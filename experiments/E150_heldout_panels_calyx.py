@@ -15,12 +15,14 @@ The interface for atlas's and hal's parts (every name below is in this module):
   'A1' (E136's A1 at its classed point, measure_strength/fit_A1.json classed_z), and step 7's 'F1000' and 'K1000'
   (E139's F_inhadd1000 and K_inhadd1000: A1's model at E139's `point_z`), each with `setting_arm(setting)` (E136's arm
   and coordinates) and `setting_wirings(step, setting)`.
-- Part B's inputs (PART_B_INPUTS): 'validation2' and 'mixtures' (E136's read panels: a mixtures read holds both the
-  control and the kiwi mixtures' stimuli, as E136's reads do). An input fly is atlas's, from E147's module:
-  `E147.input_fly(fly, panel, variant)` with atlas's panel names (`input_panel_names(input)`: 'validation2' -> its one
-  panel, 'mixtures' -> the control and kiwi mixture panels, combined as atlas's module combines them for one read), and
-  `E147.zero_deviation_input(panel)` for the identity. Fly labels `input_fly_labels(input)` ('f0', 'f1', ...; atlas's
-  `E147.input_flies(panel)` order) and IDENTITY_FLY ('zero').
+- Part B's inputs (PART_B_INPUTS): 'validation2' and 'mixtures' (E134's `panel_input('mixtures')`: one input with both
+  mixture panels' 16 stimuli, as E136's reads read it); `input_panel_names(inp)` is (inp,). An input fly is atlas's, in
+  experiments/E150_input_flies.py (`I`): `I.input_fly(fly, inp)` (variant 'repro' by default), `I.input_flies(inp)`
+  (f0..f5 for validation2, f0..f8 for the mixtures, by date and fly number: this module's `input_fly_labels(inp)`),
+  `I.zero_deviation_input(inp)` (the lab's input bitwise, for IDENTITY_FLY 'zero'), `I.lab_input(inp)`,
+  `I.fly_key(fly, inp)`; 'megamat' and 'apl16' pass through to E147's module. The lock's part_b.input_panels, written
+  at 12:21 before atlas's names were posted, lists 'control' and 'kiwi' for the mixtures; atlas's section, appended by
+  `part_lock_input_flies`, records the inputs as atlas's module reads them, and supersedes it.
 - `Point(step, setting, input, fly, wiring)` (a namedtuple, E147's form); `point_tag(setting, input, fly, wiring)` =
   '<setting>_<input>_<fly>_<wiring>', e.g. 'family_validation2_f3_P3'; `parse_tag(tag)` -> (setting, input, fly, wiring).
 - `planned_points(step)` in a forward lane's order: step 5 (the identity runs, 2): the family with IDENTITY_FLY on
@@ -41,8 +43,8 @@ The interface for atlas's and hal's parts (every name below is in this module):
   this module's `--part lock_input_flies` (`part_lock_input_flies`) as the lock's 'input_flies' with a revision entry,
   before any part-B read (PermissionError once a part-B row, claim or run exists); then commit both copies. Part A reads
   the lock without that section, so its statistics need not wait.
-- Part B's score: atlas's `E150_input_flies.score_part_b(lock) -> dict` (with its tables), called by this module's
-  `--part score` beside part A's classes.
+- Part B's score: atlas's `I.score_part_b(lock) -> dict` (with its tables), called by this module's `--part score`
+  beside part A's classes.
 
 Design (the entry's): step 0 (`--part step0`, no simulation: the identities and the prediction per reading); part A
 (`--part views` reads every setting's somata on the held-out inputs with each half's own reading, `--part part_a` its
@@ -235,9 +237,12 @@ def setting_wirings(step: int, setting: str) -> Tuple[str, ...]:
 
 
 def input_panel_names(inp: str) -> Tuple[str, ...]:
-    """atlas's panel names in E147's module for a part-B input (atlas posts them; 'mixtures' is read as one input that
-    holds both mixture panels)."""
-    return {'validation2': ('validation2',), 'mixtures': ('control', 'kiwi')}[inp]
+    """atlas's input names in experiments/E150_input_flies.py for a part-B input: (inp,) ('mixtures' is one input with
+    both mixture panels' stimuli). The committed lock's part_b.input_panels (written before atlas posted the names)
+    lists 'control' and 'kiwi' for the mixtures; atlas's appended section supersedes it."""
+    if inp not in PART_B_INPUTS:
+        raise ValueError(f'{inp=}')
+    return (inp,)
 
 
 N_INPUT_FLIES: Dict[str, int] = {'validation2': 6, 'mixtures': 9}
