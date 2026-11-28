@@ -1,4 +1,5 @@
 """Tests of E147's input flies, points and score helpers on planted values (no simulation)."""
+import json
 import numpy as np
 import pandas as pd
 import pytest
@@ -512,3 +513,42 @@ def test_score_with_and_without_step6a_reads(tmp_path, monkeypatch):
     assert 'Step 6a' in (tmp_path / 'tables.md').read_text()
     mf = pd.read_csv(tmp_path / 'score_step6a_model_flies.csv')
     assert set(mf.population) == {'familymeas/megamat', 'familyperm/megamat'}
+
+
+def test_write_variants_on_a_planted_archive(tmp_path, monkeypatch):
+    """variants.csv has one row per archived run, its parameters and hold from the reads' row (the run's own record
+    where the row lacks one), the folder and the setting's parts; an archived run with no row in the reads is refused."""
+    monkeypatch.setitem(M.DIRS, 'results', tmp_path / 'results')
+    monkeypatch.setitem(M.DIRS, 'archive', tmp_path / 'archive')
+    arch = tmp_path / 'archive'
+    pts = [(1, 'family', 'megamat', 'f0', 'M1'), (2, 'A1', 'apl16', 'f3', 'P4'), ('6a', 'familyperm', 'megamat', 'f8', 'M2'),
+           (1, 'familyfree', 'megamat', 'f0', 'M1')]
+    rows = []
+    for i, (step, setting, panel, fly, wiring) in enumerate(pts):
+        tag = M.point_tag(setting, panel, fly, wiring)
+        d = arch / M.step_folder(step) / setting / wiring / fly
+        d.mkdir(parents=True)
+        params = {k: float(i + 1 + j) for j, k in enumerate(M.PARAM_KEYS)}
+        (d / f'{tag}_run.json').write_text(json.dumps(dict(model='C2', tag=tag, step=step, setting=setting, params=params,
+                                                           params_off=params, host='h')))
+        row = dict(tag=tag, step=step, setting=setting, panel=panel, fly=fly, wiring=wiring, thr_factor=1.5, host='h',
+                   lane='h-1', time='t', **{k: float(10 * (i + 1)) for k in M.PARAM_KEYS})
+        if setting == 'familyfree':
+            row['fixed_thr'] = np.nan
+        rows.append(row)
+    (tmp_path / 'results').mkdir()
+    pd.DataFrame(rows).to_csv(tmp_path / 'results' / 'reads_h-1.csv', index=False)
+    df = M.write_variants().set_index('tag')
+    assert len(df) == 4 and (tmp_path / 'results' / 'variants.csv').exists()
+    r = df.loc['familyperm_megamat_f8_M2']
+    assert (r.step, r.arm, r.reading, r.input_deviation, r.subdir, r.part) == (
+        '6a', 'family', 'held', 'permuted', 'step6a/familyperm/M2/f8', 'step6a')
+    assert r.fixed_thr == 30.0 and r.thr_factor == 1.5
+    f = df.loc['familyfree_megamat_f0_M1']
+    assert f.reading == 'free' and f.fixed_thr == 4.0 and f.wKCKC_scale == 40.0
+    assert 'A1' in df.loc['A1_apl16_f3_P4', 'kind'] and 'f3' in df.loc['A1_apl16_f3_P4', 'kind']
+    d = arch / 'step2' / 'A1' / 'M2' / 'f1'
+    d.mkdir(parents=True)
+    (d / 'A1_megamat_f1_M2_run.json').write_text(json.dumps(dict(tag='A1_megamat_f1_M2', step=2)))
+    with pytest.raises(ValueError, match='no row in the reads'):
+        M.write_variants()

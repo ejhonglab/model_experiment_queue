@@ -85,10 +85,12 @@ Parts (CLI `--part`):
   with them, as a description; the realism bands per model fly and per population; the beside items the reads allow;
   where step-6a reads exist, its two populations beside the reproducible deviations' on the same wirings and the
   lock's three readings per stage (`score_step6a`: score_step6a_*.csv, classes.json 'step6a', a section of tables.md),
-  gating nothing; without them nothing of step 6a is written.
+  gating nothing; without them nothing of step 6a is written;
+- variants (atlas, no simulation): variants.csv in results/E147_megamat_input_flies/, for the model-output archive's
+  params.csv: one row per run the archive holds (`write_variants`).
 
 Outputs: <shared>/results/E147_megamat_input_flies/ (compact): lock.json, step0_*.csv, classes_step0.json,
-prediction.json, score_*.csv, classes.json, tables.md, provenance_<part>.json; hal's reads_<lane>.csv,
+prediction.json, score_*.csv, classes.json, tables.md, variants.csv, provenance_<part>.json; hal's reads_<lane>.csv,
 provenance_reads_<lane>.json, claims/. outputs/E147_megamat_input_flies/ (local, large): step1/, step2/ (the reads),
 step0/ (intermediates).
 
@@ -105,6 +107,7 @@ Usage (from the repository root):
     ./venv/bin/python -u experiments/E147_megamat_input_flies.py --part lock6a   # step 6a's revision; commit it likewise
     OMP_NUM_THREADS=2 OMP_THREAD_LIMIT=2 nice -n 10 ./venv/bin/python -u experiments/E147_megamat_input_flies.py --part step0
     OMP_NUM_THREADS=2 OMP_THREAD_LIMIT=2 nice -n 10 ./venv/bin/python -u experiments/E147_megamat_input_flies.py --part score
+    ./venv/bin/python -u experiments/E147_megamat_input_flies.py --part variants  # then archive_tools/archive_model_outputs.py
 """
 from __future__ import annotations
 
@@ -2589,13 +2592,85 @@ def write_tables_score(pop: pd.DataFrame, groups: pd.DataFrame, a1: Mapping, a1_
     (results_dir() / 'tables.md').write_text('\n'.join(lines))
 
 
+# ---------------------------------------------------------------------------
+# variants: the model-output archive's table
+
+# the reads' columns a variants.csv row takes (beside the archive's run files): the held parameters, the hold, the PN
+# normalization's terms, the coordinates, the response rates and where and when it ran
+VARIANT_READ_COLUMNS: Tuple[str, ...] = (
+    *PARAM_KEYS, *(f'off_{k}' for k in PARAM_KEYS), 'thr_factor', 'apl_factor', 'thr_vs_own', 'apl_vs_own', 'start',
+    'n_on', 'n_off', 'target_on', 'target_off', 'held', 'pn_inhadd', 'pn_inhsc', 'z_aplpn', 'z_kckc', 'z_inhadd',
+    'z_inhsc', 'rate_on', 'rate_off', 'max_count_on', 'max_count_off', 'input_sha256', 'queue_commit',
+    'pyolfsysm_commit')
+
+
+def run_kind(setting: str, panel: str, fly: str, wiring: str) -> str:
+    """A description of an archived run (`write_variants`): the setting, its input fly and how it was read."""
+    base, free, variant = setting_parts(setting)
+    what = {'family': 'the best family', 'A1': "E136's A1 at its classed point"}[base]
+    dev = {DEVIATION: 'its reproducible deviation (E85\'s \'repro\')', VARIANT_MEASURED: 'its deviation as measured',
+           VARIANT_PERMUTED: 'its reproducible deviation permuted over the glomeruli'}[variant]
+    reading = ("the free reading (the wiring's held parameters, nothing re-held)" if free else
+               'both response rates re-held at the panel\'s targets')
+    return f'{what} on the {panel} input of ORN fly {fly} ({dev}), wiring {wiring}, {reading}'
+
+
+def write_variants(arch: Optional[Path] = None) -> pd.DataFrame:
+    """variants.csv in results_dir(), for the model-output archive's params.csv: one row per run the archive holds
+    (`arch`, default archive_dir(); <tag>_run.json in step<step>/<setting>/<wiring>/<fly>/, written there by the runner
+    from every host that ran it). A row has the tag (the files' variant name, unique over the archive), the step, the
+    setting with its re-held setting, reading and input deviation (`setting_parts`), the panel, input fly and wiring, the
+    folder (subdir, relative to `arch`), a description (`run_kind`), the model, and from the reads' row of the tag
+    (`reads_table`) the absolute parameters of both conditions, the hold, the PN normalization's terms, the coordinates,
+    the response rates and where and when it ran (VARIANT_READ_COLUMNS; the run's own record where the row lacks one).
+    A run with no row in the reads is refused."""
+    arch = Path(arch) if arch is not None else archive_dir()
+    reads = reads_table().set_index('tag')
+    rows, unread = [], []
+    for p in sorted(arch.glob('step*/*/*/*/*_run.json')):
+        d = json.loads(p.read_text())
+        tag = d['tag']
+        setting, panel, fly, wiring = parse_tag(tag)
+        if tag not in reads.index:
+            unread.append(tag)
+            continue
+        base, free, variant = setting_parts(setting)
+        r = dict(tag=tag, variant=tag, step=str(step_key(d.get('step', step_of(setting, panel)))), setting=setting,
+                 arm=base, reading='free' if free else 'held', input_deviation=variant, panel=panel, fly=fly,
+                 wiring=wiring, subdir=p.parent.relative_to(arch).as_posix(), part=p.parent.relative_to(arch).parts[0],
+                 kind=run_kind(setting, panel, fly, wiring), model=d.get('model'))
+        row = reads.loc[tag]
+        for c in VARIANT_READ_COLUMNS:
+            v = row.get(c) if c in row.index else None
+            if v is None or (isinstance(v, float) and np.isnan(v)):
+                v = (d.get('params') or {}).get(c) if c in PARAM_KEYS else (
+                    (d.get('params_off') or {}).get(c[len('off_'):]) if c.startswith('off_') else d.get(c))
+            r[c] = v
+        r.update(host=row.get('host', d.get('host')), lane=row.get('lane', d.get('lane')),
+                 time=row.get('time', d.get('time')))
+        rows.append(r)
+    if unread:
+        raise ValueError(f'{len(unread)} archived runs have no row in the reads: {sorted(unread)[:5]}')
+    df = pd.DataFrame(rows)
+    if df.empty:
+        raise FileNotFoundError(f'no <tag>_run.json under {arch}/step*/<setting>/<wiring>/<fly>/')
+    if df.tag.duplicated().any():
+        raise ValueError(f'runs named twice: {sorted(df.loc[df.tag.duplicated(), "tag"])}')
+    df.to_csv(results_dir() / 'variants.csv', index=False)
+    return df
+
+
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('--part', required=True, choices=('lock', 'lock6a', 'step0', 'step1', 'step2', 'step6a', 'score'))
+    ap.add_argument('--part', required=True,
+                    choices=('lock', 'lock6a', 'step0', 'step1', 'step2', 'step6a', 'score', 'variants'))
     a = ap.parse_args(argv)
     if a.part in ('step1', 'step2', 'step6a'):
         raise SystemExit(f"{a.part} is the runner's: ./venv/bin/python -u {RUNNER} --part reads --step "
                          f"{a.part[len('step'):]}")
+    if a.part == 'variants':
+        print(f'variants.csv: {len(write_variants())} runs', flush=True)
+        return
     {'lock': part_lock, 'lock6a': part_lock_step6a, 'step0': part_step0, 'score': part_score}[a.part]()
 
 

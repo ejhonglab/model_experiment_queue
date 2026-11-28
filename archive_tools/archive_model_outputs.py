@@ -75,6 +75,9 @@ PARAM_COLS = ['tag', 'variant', 'base', 'config', 'kind', 'point', 'part', 'seed
     'z_aplpn', 'z_kckc', 'z_claw_thr', 'z_inhadd', 'z_inhsc',
     # E142's step1_variants.csv: the E135 table a run imposed, its route, the APL->bouton factor and the PN stage
     'table_arm', 'route', 'aplpn_factor', 'pn_stage',
+    # E147's variants.csv: the read's step, setting, ORN input fly and its deviation, the hold's start and its factors
+    # against the setting's own point, and the input's hash
+    'step', 'setting', 'fly', 'input_deviation', 'start', 'thr_vs_own', 'apl_vs_own', 'input_sha256',
     'n_kcs', 'n_glomeruli', 'rate_on', 'rate_off', 'rate_acute_off', 'rate_homeo_full_off',
     'rate_homeo_data_off', 'error']
 STATS_NAMES = ['stats_variants.csv', 'models.csv', 'wkckc_controls.csv', 'sweep.csv']
@@ -111,6 +114,8 @@ PARAMS_TABLES = {
     # E145: one row per run its script wrote into the archive (`--part variants`: <cell>/fit_A1/, <cell>/read/, the
     # control's X/fit_A1_perm*/)
     'E145_stage_fit_replication': ('variants.csv',),
+    # E147: one row per read its runner wrote into the archive (`--part variants`: step1/, step2/, step6a/)
+    'E147_megamat_input_flies': ('variants.csv',),
 }
 
 # experiments whose step folders repeat their files' names: per folder pattern (fnmatch on the file's folder under
@@ -146,6 +151,9 @@ IN_PLACE = {
     'E145_stage_fit_replication': ('per cell (X, F, W) its fit\'s archived evaluations in <cell>/fit_A1/ (tag '
                                    'A1_e<eval>_<wiring>, unique with its subdir) and its reads in <cell>/read/ (tag '
                                    '<cell>_A1_<panel>_<wiring>); the four-factor control\'s evaluations in X/fit_A1_perm*/'),
+    'E147_megamat_input_flies': ('every read in step<step>/<setting>/<wiring>/<fly>/ (tag <setting>_<panel>_<fly>_<wiring>; '
+                                 'the setting family, A1, their free readings familyfree and A1free, or step 6a\'s '
+                                 'familymeas and familyperm; the fly one of the nine megamat ORN flies, f0 to f8)'),
 }
 # folders of outputs withheld from queue work (e.g. E97's withheld_2026-11-15/, built from connectome tables that queue
 # work does not use; CLAUDE.md, "Connectome data"): never copied, at any depth
