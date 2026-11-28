@@ -36,8 +36,9 @@ Parts (CLI `--part`):
 - identity (disco's step 5, 2 runs): before any read, the input checks, then the zero-deviation input fly read as a read
   on IDENTITY_WIRING for the family on validation2 and on the mixtures: its responses and spike counts in both conditions
   and every stage matrix the reference saved must equal the reference's (the family's saved reading at the lab's input,
-  `lab_reading`) with 0 differing entries. Records in results/E150_heldout_panels_calyx/identity/identity_<lane>.json;
-  RuntimeError on any difference. Every step's points must be the lock's (its part_b points, `check_lock_points`). The reads refuse to start until every identity is exact and none has failed
+  `lab_reading`) with 0 differing entries. Their rows are in the reads' table (step 5, fly 'zero', input_variant 'zero',
+  as atlas's part-B score reads them; it leaves them out of the populations), their claims in the reads' claims/; the
+  records in results/E150_heldout_panels_calyx/identity/identity_<lane>.json. RuntimeError on any difference. Every step's points must be the lock's (its part_b points, `check_lock_points`). The reads refuse to start until every identity is exact and none has failed
   (`require_identity`).
 - reads (`--step 6|7`): one lane of a step's reads (disco's `planned_points(step)`; step 6 the 180 reads, validation2
   first; step 7 the 48 that wait on disco's `step7_open`, which disco's `planned_points(7)` enforces).
@@ -55,8 +56,8 @@ Outputs:
   read in E134's step-3 layout (every stage, the units' metadata, the input), with its twin in the model-output archive
   (data/model_outputs/E150_heldout_panels_calyx/...; `--no-archive` keeps it local); the identity runs in step5/.
 - <shared>/results/E150_heldout_panels_calyx/ (compact): reads_<host>_<lane>.csv (disco's READ_COLUMNS first, then this
-  runner's columns), provenance_read_<host>_<lane>.json, claims/; identity/ (identity_<lane>.json, its rows, claims and
-  provenance).
+  runner's columns; the identity runs' rows too), provenance_read_<host>_<lane>.json, claims/; identity/
+  (identity_<lane>.json: the identity records and the input checks).
 
 Holds (CLAUDE.md, the entry): no olfsysm change (pn_inhadd and pn_inhsc are options at olfsysm b1e89d7; the wirings keep
 'first' claws, pinned, as the family's fits have them); nothing fitted, searched or weighted (the inputs are atlas's, the
@@ -468,17 +469,11 @@ def read_one(pt, lane: str, root: Path, dirs: Sequence[Path], reclaim: bool = Fa
 # the identity
 
 def identity_root() -> Path:
-    """results/E150_heldout_panels_calyx/identity/ (created): the identity's claims, rows, provenance and records."""
+    """results/E150_heldout_panels_calyx/identity/ (created): the identity records (the identity runs' rows, claims and
+    provenance are the reads', in disco's `results_dir`, where atlas's part-B score reads step 5)."""
     d = disco().results_dir() / IDENTITY_DIR
     d.mkdir(parents=True, exist_ok=True)
     return d
-
-
-def _table(root: Path) -> pd.DataFrame:
-    fs = [pd.read_csv(f) for f in sorted(Path(root).glob('reads_*.csv'))]
-    if not fs:
-        return pd.DataFrame(columns=['tag'])
-    return pd.concat(fs, ignore_index=True, sort=False).drop_duplicates('tag', keep='last').reset_index(drop=True)
 
 
 def frame_diff(a: pd.DataFrame, b: pd.DataFrame) -> int:
@@ -564,15 +559,15 @@ def part_inputs(lock: Optional[Mapping] = None) -> dict:
 
 def part_identity(lane: Optional[str] = None, reclaim: bool = False, archive: bool = True) -> dict:
     """After the lock (disco's `require_lock('B')`, with atlas's section), the input checks of both inputs, then each
-    step-5 point read as a read (`read_one` under identity/, the run in disco's `run_dirs`) and compared with the
-    setting's reading at the lab's input (`identity_compare`), recorded in identity/identity_<lane>.json (with the input
-    checks). A point already recorded exact is skipped, one claimed by another lane is left to it, and one already read
+    step-5 point read as a read (`read_one` in disco's `results_dir`, its row in the reads' table, the run in disco's
+    `run_dirs`) and compared with the setting's reading at the lab's input (`identity_compare`), recorded in
+    identity/identity_<lane>.json (with the input checks). A point already recorded exact is skipped, one claimed by another lane is left to it, and one already read
     but not recorded is compared from its saved run. RuntimeError on any difference."""
     M = disco()
     lane = lane_name(lane)
     lock = M.require_lock('B')
-    root = identity_root()
-    path = root / f'identity_{lane}.json'
+    root = M.results_dir()
+    path = identity_root() / f'identity_{lane}.json'
     rec = _read_json(path) or dict(lane=lane, host=_host(), script=SCRIPT, records={}, input_checks={})
     check_lock_points(IDENTITY_STEP, identity_points(), lock)
     rec['input_checks'] = {k: dict(v, time=_now()) for k, v in part_inputs(lock).items()}
@@ -585,7 +580,7 @@ def part_identity(lane: Optional[str] = None, reclaim: bool = False, archive: bo
             out[tag] = done[tag]
             continue
         dirs = dirs_of(pt) if archive else dirs_of(pt)[:1]
-        if tag not in set(_table(root).tag.astype(str)):
+        if tag not in set(M.reads_table().tag.astype(str)):
             row = read_one(pt, lane, root, dirs, reclaim=reclaim, label=f'{LABEL} identity')
             gc.collect()
             if row is None:

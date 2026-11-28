@@ -289,6 +289,16 @@ def test_rows_are_what_the_score_reads(planted, monkeypatch):
         run = R.load_step3_run(r['tag'], dirs=M.run_dirs(int(r['step']), r['setting'], r['input'], r['wiring'], r['fly']))
         assert run.info['input_sha256'] == r['input_sha256'] == frame_sha256(planted.orn_of(r['fly'], r['input']))
     assert set(rows[rows.setting == 'family'].pn_inhadd) == {31.4088}
+    # atlas's part-B score: the points parsed, none taken for the identity, every run found, every input the lock's
+    pts = I.part_b_points(rows)
+    assert len(pts) == 9 and not pts.identity.any() and pts.held.all() and len(I.available_b(pts)) == 9
+    assert list(pts.step) == [int(s) for s in rows.step]
+    lock = {'input_flies': {inp: dict(inputs_sha256={f: frame_sha256(planted.orn_of(f, inp))
+                                                     for f in M.input_fly_labels(inp)},
+                                      zero_deviation_sha256=frame_sha256(planted.orn_of(M.IDENTITY_FLY, inp)))
+                            for inp in M.PART_B_INPUTS}}
+    bad, rec = I.check_inputs_b(pts, lock)
+    assert bad == [] and rec['n_bitwise'] == 9
 
 
 def test_reads_wait_for_the_identity(planted):
@@ -421,8 +431,10 @@ def test_identity_on_planted_runs(planted, monkeypatch):
     assert {c[3] for c in planted.calls} == {'zero'}
     assert set(E.require_identity()) == set(rec)
     assert (planted.res / 'identity' / 'identity_hal.json').exists()
-    tab = pd.read_csv(planted.res / 'identity' / 'reads_hal_hal.csv')
-    assert list(tab.input_variant) == ['zero', 'zero'] and M.reads_table().empty   # not among the reads
+    tab = M.reads_table()                                               # in the reads' table, as atlas's score reads
+    assert list(tab.input_variant) == ['zero', 'zero'] and list(tab.step) == [5, 5] and list(tab.fly) == ['zero'] * 2
+    pts = I.part_b_points(tab)
+    assert pts.identity.all() and list(pts.step) == [5, 5] and len(I.available_b(pts)) == 2
     assert all((planted.loc / 'step5' / 'family' / i / 'P3' / 'zero').is_dir() for i in ('validation2', 'mixtures'))
     assert E.part_identity('hal') and len(planted.calls) == 2           # recorded: not read again
 
