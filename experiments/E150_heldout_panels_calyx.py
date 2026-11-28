@@ -594,10 +594,104 @@ def require_lock(part: str = 'A', copy: Optional[Path] = None, shared: Optional[
 # ---------------------------------------------------------------------------
 # step 0, part A and the score
 
+PROBE_FAMILY: Dict[str, Tuple[str, Tuple[str, str, str], str]] = {
+    # reading -> (source, (input, panel, condition) or (views, stage, ''), measure)
+    'megamat stage error, strength': ('views', ('strength', 'stage', ''), 'strength'),
+    'megamat KC somata, all views': ('views', ('all', 'kc_soma', ''), 'all'),
+    'validation2 somata, strength': ('panels', ('validation2', 'validation2', 'on'), 'strength'),
+    'validation2 somata, all views': ('panels', ('validation2', 'validation2', 'on'), 'all'),
+    "control mixtures' somata, strength": ('panels', ('mixtures', 'cmix', 'on'), 'strength'),
+    "control mixtures' somata, all views": ('panels', ('mixtures', 'cmix', 'on'), 'all'),
+    'APL16 somata, APL on, strength': ('panels', ('apl16', 'apl16', 'on'), 'strength'),
+    'APL16 somata, APL off, strength': ('panels', ('apl16', 'apl16', 'off'), 'strength'),
+    "kiwi mixtures' somata, strength (beside)": ('panels', ('mixtures', 'kmix', 'on'), 'strength'),
+}
+
+
+def probe_table() -> pd.DataFrame:
+    """The entry's probe reproduced from saved tables: the family's error (E149's score_panels.csv and
+    score_panels_all_views.csv, the mean over its eight wirings; megamat's from E149's score_views.csv, the wirings'
+    mean views on T against all the flies), and over the nine at pn_inhadd 1000 the SD of their changes, the median of
+    half their 5 to 95 % interval and the agreement with validation2's strength (E143's intervals_changes.csv)."""
+    r = H.shared_dir() / 'results'
+    ic = pd.read_csv(r / E143 / 'intervals_changes.csv')
+    ic = ic[ic['setting'].isin(SETS['inhadd1000'])].drop_duplicates(['setting', 'statistic'])
+    pan = {'strength': pd.read_csv(r / E149 / 'score_panels.csv'), 'all': pd.read_csv(r / E149 /
+                                                                                       'score_panels_all_views.csv')}
+    sv = pd.read_csv(r / E149 / 'score_views.csv')
+    v2 = ic[ic['statistic'] == 'panel/validation2/validation2/on'].set_index('setting')['all_flies']
+    rows = []
+    for reading, (fam, sd9, hw, ag, stat) in PROBE.items():
+        src, keyt, meas = PROBE_FAMILY[reading]
+        if src == 'views':
+            x = sv[(sv['name'] == 'family') & (sv['half'] == 'all') & (sv['wiring'] == 'common') &
+                   (sv['views'] == keyt[0]) & (sv['pick'] == 'A1e46')]
+            f = float(x[keyt[1]].iloc[0]) if len(x) else np.nan
+        else:
+            t = pan[meas]
+            x = t[(t['arm'] == 'family') & (t['input'] == keyt[0]) & (t['panel'] == keyt[1]) &
+                  (t['condition'] == keyt[2]) & t['wiring'].isin(list(WIRINGS))].drop_duplicates('wiring')
+            f = float(x['error'].mean()) if len(x) == len(WIRINGS) else np.nan
+        y = ic[ic['statistic'] == stat].set_index('setting')
+        got_sd = float(np.std(y['all_flies'], ddof=1)) if len(y) == 9 else np.nan
+        got_hw = float(np.median((y['hi'] - y['lo']) / 2)) if len(y) == 9 else np.nan
+        got_ag = _rho(y['all_flies'].reindex(v2.index), v2) if ag is not None else None
+        ok = all(abs(a - b) <= PROBE_TOL for a, b in ((f, fam), (got_sd, sd9), (got_hw, hw)) if b is not None)
+        if ag is not None:
+            ok = ok and abs(got_ag - ag) <= PROBE_TOL
+        rows.append(dict(reading=reading, family=f, family_printed=fam, sd_nine=got_sd, sd_nine_printed=sd9,
+                         half_width=got_hw, half_width_printed=hw, agreement_v2_strength=got_ag,
+                         agreement_printed=ag, reproduced=bool(ok)))
+    return pd.DataFrame(rows)
+
+
+def e149_panel_identity() -> pd.DataFrame:
+    """E149's panel table reproduced through this score's path: each E149 pick's per-wiring error at each held-out
+    panel on T (E149's score_panels.csv, strength; score_panels_all_views.csv, all views) against this read's 'all'
+    reading (part A's views), the largest difference."""
+    r = H.shared_dir() / 'results'
+    err = errors_table()
+    rows = []
+    for meas, f in (('strength', 'score_panels.csv'), ('all', 'score_panels_all_views.csv')):
+        t = pd.read_csv(r / E149 / f)
+        for key in PANELS:
+            st, pan, cond = key.split('/')
+            for name in E149_PICKS:
+                x = t[(t['arm'] == name) & (t['panel'] == pan) & (t['condition'] == cond) &
+                      t['wiring'].isin(list(T_WIRINGS))].drop_duplicates('wiring').set_index('wiring')['error']
+                y = err[(err['name'] == name) & (err['key'] == key) & (err['reading'] == 'all') &
+                        err['wiring'].isin(list(T_WIRINGS))].set_index('wiring')[meas]
+                y.index = y.index.astype(str)
+                d = (x - y.reindex(x.index)).abs()
+                rows.append(dict(view=meas, key=key, name=name, n=int(d.notna().sum()),
+                                 max_abs_diff=float(d.max()) if d.notna().any() else np.nan))
+    return pd.DataFrame(rows)
+
+
 def part_step0() -> dict:
-    """Step 0 (no simulation): the identities (E143's table on strength by the size of a half, E149's panel table, the
-    probe's rows, E147's reading of the APL16 somata through this score's path) and the prediction per reading."""
-    raise NotImplementedError
+    """Step 0 (no simulation): the probe reproduced from saved tables (step0_probe.csv); E149's panel table reproduced
+    through this score's path once part A's views exist (step0_e149_panels.csv); the prediction per reading
+    (prediction.json, the lock's, written before any statistic). E143's table by the size of a half and E147's reading
+    of the APL16 somata through this path are not reproduced here (step0.json says so)."""
+    lock = require_lock()
+    probe = probe_table()
+    _write_csv(probe, 'step0_probe.csv')
+    pp = results_dir() / 'prediction.json'
+    if not pp.exists():
+        _write_json(pp, dict(lock['prediction'], written=_now(), host=_host(), from_lock=lock.get('sha256')))
+    rec = dict(part='step0', probe_reproduced=bool(probe['reproduced'].all()),
+               probe_not_reproduced=probe.loc[~probe['reproduced'], 'reading'].tolist(), host=_host(), time=_now(),
+               lock_sha256=lock.get('sha256'),
+               not_reproduced_here=["E143's table by the size of a half (count_consistency.csv)",
+                                    "E147's reading of the APL16 somata through this score's path"])
+    if (views_dir() / 'errors.parquet').exists():
+        e = e149_panel_identity()
+        _write_csv(e, 'step0_e149_panels.csv')
+        rec['e149_panels_max_abs_diff'] = float(e['max_abs_diff'].max())
+        rec['e149_panels_reproduced'] = bool(e['max_abs_diff'].max() <= 1e-9)
+    _write_json(results_dir() / 'step0.json', rec)
+    provenance('step0', lock)
+    return rec
 
 
 # ---------------------------------------------------------------------------
@@ -1296,9 +1390,30 @@ def provenance(part: str, lock: Mapping, **extra) -> None:
 
 
 def part_score() -> dict:
-    """The score: part A's classes and outcome letters, with part B's (atlas's `E150_input_flies.score_part_b`) once its
-    reads are in."""
-    raise NotImplementedError
+    """The score: part A's classes (part_a_classes.json, `--part part_a`) and, once part B's reads are in, atlas's
+    `E150_input_flies.score_part_b(lock)` (its (g) and (h) and tables); classes.json with the outcome letters (part A's
+    first letter, then (e) to (i) beside)."""
+    lock = require_lock()
+    pa = json.loads((results_dir() / 'part_a_classes.json').read_text()) if (results_dir() / 'part_a_classes.json'
+                                                                            ).exists() else None
+    if pa is None:
+        raise RuntimeError('part A is not scored yet (--part part_a)')
+    pb, why = None, ''
+    if len(reads_table()):
+        try:
+            from experiments import E150_input_flies as IF
+            pb = IF.score_part_b(require_lock('B'))
+        except Exception as e:          # part B's score is atlas's; recorded, part A's classes stand
+            why = f'{type(e).__name__}: {e}'
+    letters = list(pa.get('outcomes') or [])
+    if pb:
+        letters += [k for k in (pb.get('outcomes') or []) if k in ('g', 'h', 'i') and k not in letters]
+    rec = dict(part_a=pa, part_b=pb, part_b_waits=None if pb else (why or 'no part-B read yet'),
+               outcomes=letters, outcome_text={k: OUTCOMES[k] for k in letters}, time=_now(), host=_host(),
+               lock_sha256=lock.get('sha256'))
+    _write_json(results_dir() / 'classes.json', rec)
+    provenance('score', lock)
+    return dict(outcomes=letters, part_b=bool(pb), part_b_waits=rec['part_b_waits'])
 
 
 PARTS: Tuple[str, ...] = ('lock', 'lock_input_flies', 'step0', 'views', 'part_a', 'score')
