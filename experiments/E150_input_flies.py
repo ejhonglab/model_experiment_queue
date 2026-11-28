@@ -47,7 +47,9 @@ tables are results/E150_heldout_panels_calyx/score_part_b_*.csv and score_part_b
 readings where the entry is silent.
 
 Usage (from the repository root): `./venv/bin/python -u experiments/E150_input_flies.py --part section` prints the lock
-section; `--part identities` the identities; `--part reading_identity` the lab's input read as the score reads it
+section; `--part identities` the identities; `--part save_inputs` writes the input flies once, on atlas, to
+results/E150_heldout_panels_calyx/input_flies/<panel>/ (`save_inputs`; every host's `input_fly` then reads them);
+`--part reading_identity` the lab's input read as the score reads it
 against E136's numbers (no part-B read needed); `--part score_b` part B's score alone (disco's `--part score` runs it
 beside part A's).
 """
@@ -83,6 +85,9 @@ R2_CHECK = 0.999
 # input's largest |entry|, that `identities` calls the lab's input (the lab's input is the flies' mean through one slope
 # only if R² is 1)
 MEAN_TOL = 1e-9
+# folders in place of the defaults (tests): 'inputs' (the saved input flies' values)
+DIRS: Dict[str, Path] = {}
+LOCK_COPY = H.HERE / 'experiments' / 'E150_lock.json'
 
 
 def olfdb_path(panel: str) -> Path:
@@ -251,16 +256,127 @@ def input_fly(fly: str, panel: str, variant: str = DEVIATION, F: Optional[dict] 
     """Input fly `fly`'s model input on `panel`: `lab_input(panel)` (same index, columns and dtypes) plus the fly's
     deviation of `variant` where measured, the lab's value elsewhere. `fly` is a label (f0, ...) or an olfdb key. Pass
     it to E134's `build_family(..., orn=...)` and E77's `hold_rates` in place of the panel's input. 'megamat' and
-    'apl16' are E147's `input_fly`."""
+    'apl16' are E147's `input_fly`.
+
+    The 'repro' inputs are read from the frames atlas saved (`save_inputs`) where they exist and no `F` is given, so
+    that every host runs the bytes the lock hashed (E85's least-squares slope differs in its last bit between hosts,
+    and with it every input's sha256); otherwise, and for the other variants, they are built from the data
+    (`computed_input_fly`)."""
     if panel in E147_PANELS:
         from experiments import E147_megamat_input_flies as M
         return M.input_fly(fly, panel, variant)
+    if variant == DEVIATION and F is None and (saved_inputs_path(panel) / 'manifest.json').exists():
+        return saved_input_fly(fly, panel)
+    return computed_input_fly(fly, panel, variant, F)
+
+
+def computed_input_fly(fly: str, panel: str, variant: str = DEVIATION, F: Optional[dict] = None) -> pd.DataFrame:
+    """`input_fly` built from the data (the flies' trials by E85's rule), never from the saved values."""
     f = (orn_flies(panel)['labels'].index(fly_label(fly, panel)) if F is None else F['labels'].index(fly))
     lab = lab_input(panel)
     dev = deviations(panel, variant, F)[f]
     out = lab.astype(float).copy()
     out.iloc[:, :] = lab.to_numpy(dtype=float) + dev.T
     return out
+
+
+def inputs_dir() -> Path:
+    """<shared>/results/E150_heldout_panels_calyx/input_flies/ (not created): the saved input flies' values."""
+    return Path(DIRS['inputs']) if 'inputs' in DIRS else H.results_dir(EXPERIMENT) / 'input_flies'
+
+
+def saved_inputs_path(panel: str) -> Path:
+    """The saved input flies of a panel: <inputs_dir>/<panel>/, one <fly>.parquet per 'repro' input fly (f0, ...),
+    lab.parquet (the lab's input) and zero.parquet (the zero-deviation input), with manifest.json (the labels, keys,
+    every frame's sha256 and every file's)."""
+    return inputs_dir() / panel
+
+
+def _lock_inputs_sha256(panel: str) -> Optional[Dict[str, str]]:
+    """The committed lock's 'input_flies' hashes of a panel's 'repro' inputs (None without that section)."""
+    if not LOCK_COPY.exists():
+        return None
+    sec = json.loads(LOCK_COPY.read_text()).get('input_flies') or {}
+    return (sec.get(panel) or {}).get('inputs_sha256')
+
+
+_MANIFESTS: Dict[str, dict] = {}
+
+
+def saved_input_fly(fly: str, panel: str) -> pd.DataFrame:
+    """Input fly `fly`'s saved 'repro' input (<panel>/<fly>.parquet), checked against the sha256 recorded when it was
+    saved, against the committed lock's where the lock has the 'input_flies' section, and for the lab input's index and
+    columns (RuntimeError on a mismatch)."""
+    d = saved_inputs_path(panel)
+    key = str(d)
+    if key not in _MANIFESTS:
+        _MANIFESTS[key] = json.loads((d / 'manifest.json').read_text())
+    meta = _MANIFESTS[key]
+    label = fly if fly in meta['labels'] else meta['labels'][meta['keys'].index(fly)]
+    out = pd.read_parquet(d / f'{label}.parquet')
+    lab = lab_input(panel)
+    sha = frame_sha256(out)
+    lock = _lock_inputs_sha256(panel)
+    if not out.index.equals(lab.index) or not out.columns.equals(lab.columns):
+        raise RuntimeError(f"{panel} {label}: the saved input's glomeruli or stimuli are not the lab input's")
+    if sha != meta['sha256'][label] or (lock is not None and sha != lock.get(label)):
+        raise RuntimeError(f"{panel} {label}: the saved input's sha256 differs from the one saved or the lock's")
+    return out
+
+
+def save_inputs(panels: Sequence[str] = PANELS, check_lock: bool = True) -> dict:
+    """Writes every panel's 'repro' input flies (`computed_input_fly`), the lab's input and the zero-deviation input to
+    `saved_inputs_path(panel)` as parquet, with manifest.json, once, on the host that wrote the lock (atlas). With
+    `check_lock`, refuses unless every frame's sha256 is the committed lock's (and the lab's and zero input's too). An
+    existing file is kept if it holds the same frame (FileExistsError if it differs). Every file is read back and its
+    frame's sha256 checked."""
+    out = {}
+    for panel in panels:
+        labels = input_flies(panel)
+        frames = {f: computed_input_fly(f, panel) for f in labels}
+        frames['lab'] = lab_input(panel)
+        frames['zero'] = zero_deviation_input(panel)
+        shas = {f: frame_sha256(x) for f, x in frames.items()}
+        if check_lock:
+            if not LOCK_COPY.exists():
+                raise RuntimeError(f'{LOCK_COPY} is missing')
+            sec = (json.loads(LOCK_COPY.read_text()).get('input_flies') or {}).get(panel) or {}
+            want = dict(sec.get('inputs_sha256') or {}, lab=sec.get('lab_input_sha256'),
+                        zero=sec.get('zero_deviation_sha256'))
+            bad = [f for f in frames if want.get(f) != shas[f]]
+            if bad:
+                raise RuntimeError(f"{panel}: this host's frames {bad} are not the lock's; save them on the host that "
+                                   "wrote the lock")
+        d = saved_inputs_path(panel)
+        d.mkdir(parents=True, exist_ok=True)
+        files = {}
+        for f, x in frames.items():
+            path = d / f'{f}.parquet'
+            if path.exists():
+                if frame_sha256(pd.read_parquet(path)) != shas[f]:
+                    raise FileExistsError(f'{path} holds another frame')
+            else:
+                x.to_parquet(path)
+            if frame_sha256(pd.read_parquet(path)) != shas[f]:
+                raise RuntimeError(f'{path}: the frame read back differs from the one written')
+            files[f] = sha256_file(path)
+        meta = dict(panel=panel, variant=DEVIATION, labels=labels, keys=[fly_key(f, panel) for f in labels],
+                    sha256={f: shas[f] for f in labels}, lab_sha256=shas['lab'], zero_sha256=shas['zero'],
+                    file_sha256=files, host=_host(), time=_now(), **H.code_commits())
+        (d / 'manifest.json').write_text(json.dumps(meta, indent=1, default=_json_default) + '\n')
+        _MANIFESTS.pop(str(d), None)
+        out[panel] = dict(path=str(d), n_flies=len(labels), files=len(files))
+    return out
+
+
+def _host() -> str:
+    import socket
+    return socket.gethostname().split('.')[0]
+
+
+def _now() -> str:
+    import time
+    return time.strftime('%Y-%m-%d %H:%M')
 
 
 def input_flies_inputs(panel: str, variant: str = DEVIATION) -> Dict[str, pd.DataFrame]:
@@ -274,7 +390,7 @@ def zero_deviation_input(panel: str) -> pd.DataFrame:
     if panel in E147_PANELS:
         from experiments import E147_megamat_input_flies as M
         return M.zero_deviation_input(panel)
-    out = input_fly(input_flies(panel)[0], panel, 'zero')
+    out = computed_input_fly(input_flies(panel)[0], panel, 'zero')
     lab = lab_input(panel)
     if not (out.to_numpy(dtype=float) == lab.to_numpy(dtype=float)).all() or not out.index.equals(lab.index) \
             or not out.columns.equals(lab.columns):
@@ -323,7 +439,7 @@ def lock_section(panels: Sequence[str] = PANELS) -> dict:
             r_g=dict(zip(F['gloms'], [float(v) for v in r])), common_factor=COMMON_FACTOR,
             n_entries_measured=dict(zip(F['labels'], [int(n) for n in n_measured(F)])),
             lab_input_sha256=frame_sha256(lab_input(panel)),
-            inputs_sha256={f: frame_sha256(input_fly(f, panel)) for f in F['labels']},
+            inputs_sha256={f: frame_sha256(computed_input_fly(f, panel)) for f in F['labels']},
             zero_deviation_sha256=frame_sha256(zero_deviation_input(panel)))
     return out
 
@@ -339,7 +455,7 @@ def identities(panels: Sequence[str] = PANELS) -> dict:
         lab = lab_input(panel).to_numpy(dtype=float)
         zero = zero_deviation_input(panel).to_numpy(dtype=float)
         dev = deviations(panel)
-        mean = np.mean([input_fly(f, panel).to_numpy(dtype=float) for f in F['labels']], axis=0)
+        mean = np.mean([computed_input_fly(f, panel).to_numpy(dtype=float) for f in F['labels']], axis=0)
         scale = float(np.abs(lab).max())
         mean_diff = float(np.abs(mean - lab).max()) / scale
         n_meas = n_measured(F)
@@ -1235,8 +1351,12 @@ def _json_default(x):
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('--part', required=True, choices=('section', 'identities', 'reading_identity', 'score_b'))
+    ap.add_argument('--part', required=True,
+                    choices=('section', 'identities', 'save_inputs', 'reading_identity', 'score_b'))
     a = ap.parse_args(argv)
+    if a.part == 'save_inputs':
+        print(json.dumps(save_inputs(), indent=1, default=_json_default), flush=True)
+        return
     if a.part == 'reading_identity':
         print(lab_reading_identity().to_string(), flush=True)
         return

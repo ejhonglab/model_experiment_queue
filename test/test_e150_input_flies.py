@@ -396,3 +396,34 @@ def test_score_on_planted_reads(tmp_path, monkeypatch):
     assert len(reads) == 65 and np.allclose(reads[reads.held.astype(bool)].thr_vs_own.astype(float), 1.0)
     assert np.allclose(reads[reads.held.astype(bool)].max_count_on.astype(float) > 0, True)
     assert (tmp_path / 'r' / 'score_part_b_tables.md').exists() and json.dumps(res)
+
+
+def test_saved_inputs_are_read_and_checked(tmp_path, monkeypatch):
+    """`save_inputs` writes each input fly, the lab's input and the zero input as parquet with a manifest; `input_fly`
+    then returns the saved frame (the same bytes as the computed one); a frame whose sha256 differs from the manifest's
+    is refused; and 'measured' is still built from the data."""
+    panel = 'validation2'
+    F = I.orn_flies(panel, planted_long(panel, noise=0.2, seed=4))
+    monkeypatch.setattr(I, 'orn_flies', lambda p, df=None: F)
+    monkeypatch.setitem(I.DIRS, 'inputs', tmp_path / 'input_flies')
+    monkeypatch.setattr(I, 'LOCK_COPY', tmp_path / 'no_lock.json')
+    I._MANIFESTS.clear()
+    res = I.save_inputs([panel], check_lock=False)
+    d = tmp_path / 'input_flies' / panel
+    assert res[panel]['n_flies'] == len(F['labels']) and (d / 'manifest.json').exists()
+    assert sorted(p.name for p in d.glob('*.parquet')) == sorted([f'{f}.parquet' for f in F['labels']] +
+                                                                  ['lab.parquet', 'zero.parquet'])
+    for f in F['labels']:
+        a, b = I.input_fly(f, panel), I.computed_input_fly(f, panel)
+        assert I.frame_sha256(a) == I.frame_sha256(b)
+    assert I.save_inputs([panel], check_lock=False)[panel]['files'] == len(F['labels']) + 2
+    x = I.computed_input_fly('f2', panel)
+    x.iloc[0, 0] += 1e-12
+    x.to_parquet(d / 'f2.parquet')
+    I._MANIFESTS.clear()
+    with pytest.raises(RuntimeError, match='sha256'):
+        I.input_fly('f2', panel)
+    m = I.input_fly('f2', panel, 'measured')
+    assert I.frame_sha256(m) == I.frame_sha256(I.computed_input_fly('f2', panel, 'measured'))
+    with pytest.raises(FileExistsError):
+        I.save_inputs([panel], check_lock=False)
