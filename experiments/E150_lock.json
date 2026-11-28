@@ -1,0 +1,704 @@
+{
+ "experiment": "E150_heldout_panels_calyx",
+ "step": "lock",
+ "script": "experiments/E150_heldout_panels_calyx.py",
+ "runner": "experiments/E150_reads.py",
+ "part_b_module": "experiments/E150_input_flies.py",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-11-28 11:55",
+ "host": "disco",
+ "time": "2026-11-28 12:21",
+ "commits": {
+  "queue_commit": "605ff69d6c5cc1383e41bafb3412690f18122fa1",
+  "queue_dirty": false,
+  "pyolfsysm_commit": "b1e89d7d119bbbb4888f31de4d94938dbc4bd60a",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ },
+ "entry": "experiment_priorities.md item E150 (proposed and moved by viki 2026-11-28 12:13)",
+ "part_a": {
+  "panels": {
+   "kc_soma/validation2/on": {
+    "input": "validation2",
+    "role": "held out"
+   },
+   "kc_soma/cmix/on": {
+    "input": "mixtures",
+    "role": "held out"
+   },
+   "kc_soma/apl16/on": {
+    "input": "apl16",
+    "role": "held out"
+   },
+   "kc_soma/apl16/off": {
+    "input": "apl16",
+    "role": "held out"
+   },
+   "kc_soma/kmix/on": {
+    "input": "mixtures",
+    "role": "beside"
+   }
+  },
+  "views": [
+   "strength",
+   "sharing",
+   "breadth",
+   "all"
+  ],
+  "splits": {
+   "all_up_to": 35,
+   "seeded": 200,
+   "seed": 0
+  },
+  "settings": [
+   "family",
+   "E136:A0",
+   "E136:A1",
+   "E136:A2",
+   "E136:A3",
+   "E136:A4",
+   "E139:F_inhadd100",
+   "E139:F_inhadd314",
+   "E139:F_inhadd1000",
+   "E139:F_inhadd3141",
+   "E139:B_inhadd314",
+   "E139:B_inhadd1000",
+   "E139:K_inhadd1000",
+   "E139:A0_inhadd314",
+   "E141:D1.8_inhadd1000",
+   "E141:D5.8_inhadd1000",
+   "E141:N_inhadd1000",
+   "E141:G_inhadd1000",
+   "E141:S_inhadd1000",
+   "E145_X",
+   "E145_F",
+   "E145_W",
+   "E149_A1e46",
+   "E149_Xe21",
+   "E149_Fe86",
+   "E149_We24",
+   "E149_Fe116"
+  ],
+  "sets": {
+   "all": [
+    "family",
+    "E136:A0",
+    "E136:A1",
+    "E136:A2",
+    "E136:A3",
+    "E136:A4",
+    "E139:F_inhadd100",
+    "E139:F_inhadd314",
+    "E139:F_inhadd1000",
+    "E139:F_inhadd3141",
+    "E139:B_inhadd314",
+    "E139:B_inhadd1000",
+    "E139:K_inhadd1000",
+    "E139:A0_inhadd314",
+    "E141:D1.8_inhadd1000",
+    "E141:D5.8_inhadd1000",
+    "E141:N_inhadd1000",
+    "E141:G_inhadd1000",
+    "E141:S_inhadd1000",
+    "E145_X",
+    "E145_F",
+    "E145_W",
+    "E149_A1e46",
+    "E149_Xe21",
+    "E149_Fe86",
+    "E149_We24",
+    "E149_Fe116"
+   ],
+   "inhadd1000": [
+    "E136:A1",
+    "E139:F_inhadd1000",
+    "E139:B_inhadd1000",
+    "E139:K_inhadd1000",
+    "E141:D1.8_inhadd1000",
+    "E141:D5.8_inhadd1000",
+    "E141:N_inhadd1000",
+    "E141:G_inhadd1000",
+    "E141:S_inhadd1000"
+   ],
+   "family_norm": [
+    "family",
+    "E136:A0",
+    "E136:A2",
+    "E136:A3",
+    "E136:A4"
+   ],
+   "fit_points": [
+    "E136:A1",
+    "E145_X",
+    "E145_F",
+    "E145_W",
+    "E149_A1e46",
+    "E149_Xe21",
+    "E149_Fe86",
+    "E149_We24",
+    "E149_Fe116"
+   ]
+  },
+  "ladders": {
+   "additive_term": [
+    [
+     "family",
+     31.4088
+    ],
+    [
+     "E139:F_inhadd100",
+     100.0
+    ],
+    [
+     "E139:F_inhadd314",
+     314.0
+    ],
+    [
+     "E139:F_inhadd1000",
+     1000.0
+    ],
+    [
+     "E139:F_inhadd3141",
+     3141.0
+    ]
+   ],
+   "dose": [
+    [
+     "E139:B_inhadd1000",
+     1.0
+    ],
+    [
+     "E141:D1.8_inhadd1000",
+     1.8
+    ],
+    [
+     "E136:A1",
+     3.24
+    ],
+    [
+     "E141:D5.8_inhadd1000",
+     5.83
+    ]
+   ]
+  },
+  "thresholds": {
+   "decided_median": 0.8,
+   "decided_min": 0.5,
+   "least_percentile": 5.0,
+   "agree_median": 0.5,
+   "agree_share": 0.95,
+   "n_boot": 1000,
+   "boot_seed": 0,
+   "places_share": 0.8,
+   "check_tol": 0.02
+  },
+  "control_fall": 0.04029272444686488
+ },
+ "part_b": {
+  "settings": [
+   "family",
+   "A1",
+   "F1000",
+   "K1000"
+  ],
+  "inputs": [
+   "validation2",
+   "mixtures"
+  ],
+  "input_panels": {
+   "validation2": [
+    "validation2"
+   ],
+   "mixtures": [
+    "control",
+    "kiwi"
+   ]
+  },
+  "n_input_flies": {
+   "validation2": 6,
+   "mixtures": 9
+  },
+  "identity": {
+   "fly": "zero",
+   "wiring": "P3"
+  },
+  "input_variant": "repro",
+  "hold_tol": 0.005,
+  "points": {
+   "5": [
+    "family_validation2_zero_P3",
+    "family_mixtures_zero_P3"
+   ],
+   "6": [
+    "family_validation2_f0_P3",
+    "family_validation2_f1_P3",
+    "family_validation2_f2_P3",
+    "family_validation2_f3_P3",
+    "family_validation2_f4_P3",
+    "family_validation2_f5_P3",
+    "family_validation2_f0_P4",
+    "family_validation2_f1_P4",
+    "family_validation2_f2_P4",
+    "family_validation2_f3_P4",
+    "family_validation2_f4_P4",
+    "family_validation2_f5_P4",
+    "family_validation2_f0_M2",
+    "family_validation2_f1_M2",
+    "family_validation2_f2_M2",
+    "family_validation2_f3_M2",
+    "family_validation2_f4_M2",
+    "family_validation2_f5_M2",
+    "family_validation2_f0_M3",
+    "family_validation2_f1_M3",
+    "family_validation2_f2_M3",
+    "family_validation2_f3_M3",
+    "family_validation2_f4_M3",
+    "family_validation2_f5_M3",
+    "family_validation2_f0_real",
+    "family_validation2_f1_real",
+    "family_validation2_f2_real",
+    "family_validation2_f3_real",
+    "family_validation2_f4_real",
+    "family_validation2_f5_real",
+    "family_validation2_f0_P1",
+    "family_validation2_f1_P1",
+    "family_validation2_f2_P1",
+    "family_validation2_f3_P1",
+    "family_validation2_f4_P1",
+    "family_validation2_f5_P1",
+    "family_validation2_f0_P2",
+    "family_validation2_f1_P2",
+    "family_validation2_f2_P2",
+    "family_validation2_f3_P2",
+    "family_validation2_f4_P2",
+    "family_validation2_f5_P2",
+    "family_validation2_f0_M1",
+    "family_validation2_f1_M1",
+    "family_validation2_f2_M1",
+    "family_validation2_f3_M1",
+    "family_validation2_f4_M1",
+    "family_validation2_f5_M1",
+    "A1_validation2_f0_P3",
+    "A1_validation2_f1_P3",
+    "A1_validation2_f2_P3",
+    "A1_validation2_f3_P3",
+    "A1_validation2_f4_P3",
+    "A1_validation2_f5_P3",
+    "A1_validation2_f0_P4",
+    "A1_validation2_f1_P4",
+    "A1_validation2_f2_P4",
+    "A1_validation2_f3_P4",
+    "A1_validation2_f4_P4",
+    "A1_validation2_f5_P4",
+    "A1_validation2_f0_M2",
+    "A1_validation2_f1_M2",
+    "A1_validation2_f2_M2",
+    "A1_validation2_f3_M2",
+    "A1_validation2_f4_M2",
+    "A1_validation2_f5_M2",
+    "A1_validation2_f0_M3",
+    "A1_validation2_f1_M3",
+    "A1_validation2_f2_M3",
+    "A1_validation2_f3_M3",
+    "A1_validation2_f4_M3",
+    "A1_validation2_f5_M3",
+    "family_mixtures_f0_P3",
+    "family_mixtures_f1_P3",
+    "family_mixtures_f2_P3",
+    "family_mixtures_f3_P3",
+    "family_mixtures_f4_P3",
+    "family_mixtures_f5_P3",
+    "family_mixtures_f6_P3",
+    "family_mixtures_f7_P3",
+    "family_mixtures_f8_P3",
+    "family_mixtures_f0_P4",
+    "family_mixtures_f1_P4",
+    "family_mixtures_f2_P4",
+    "family_mixtures_f3_P4",
+    "family_mixtures_f4_P4",
+    "family_mixtures_f5_P4",
+    "family_mixtures_f6_P4",
+    "family_mixtures_f7_P4",
+    "family_mixtures_f8_P4",
+    "family_mixtures_f0_M2",
+    "family_mixtures_f1_M2",
+    "family_mixtures_f2_M2",
+    "family_mixtures_f3_M2",
+    "family_mixtures_f4_M2",
+    "family_mixtures_f5_M2",
+    "family_mixtures_f6_M2",
+    "family_mixtures_f7_M2",
+    "family_mixtures_f8_M2",
+    "family_mixtures_f0_M3",
+    "family_mixtures_f1_M3",
+    "family_mixtures_f2_M3",
+    "family_mixtures_f3_M3",
+    "family_mixtures_f4_M3",
+    "family_mixtures_f5_M3",
+    "family_mixtures_f6_M3",
+    "family_mixtures_f7_M3",
+    "family_mixtures_f8_M3",
+    "family_mixtures_f0_real",
+    "family_mixtures_f1_real",
+    "family_mixtures_f2_real",
+    "family_mixtures_f3_real",
+    "family_mixtures_f4_real",
+    "family_mixtures_f5_real",
+    "family_mixtures_f6_real",
+    "family_mixtures_f7_real",
+    "family_mixtures_f8_real",
+    "family_mixtures_f0_P1",
+    "family_mixtures_f1_P1",
+    "family_mixtures_f2_P1",
+    "family_mixtures_f3_P1",
+    "family_mixtures_f4_P1",
+    "family_mixtures_f5_P1",
+    "family_mixtures_f6_P1",
+    "family_mixtures_f7_P1",
+    "family_mixtures_f8_P1",
+    "family_mixtures_f0_P2",
+    "family_mixtures_f1_P2",
+    "family_mixtures_f2_P2",
+    "family_mixtures_f3_P2",
+    "family_mixtures_f4_P2",
+    "family_mixtures_f5_P2",
+    "family_mixtures_f6_P2",
+    "family_mixtures_f7_P2",
+    "family_mixtures_f8_P2",
+    "family_mixtures_f0_M1",
+    "family_mixtures_f1_M1",
+    "family_mixtures_f2_M1",
+    "family_mixtures_f3_M1",
+    "family_mixtures_f4_M1",
+    "family_mixtures_f5_M1",
+    "family_mixtures_f6_M1",
+    "family_mixtures_f7_M1",
+    "family_mixtures_f8_M1",
+    "A1_mixtures_f0_P3",
+    "A1_mixtures_f1_P3",
+    "A1_mixtures_f2_P3",
+    "A1_mixtures_f3_P3",
+    "A1_mixtures_f4_P3",
+    "A1_mixtures_f5_P3",
+    "A1_mixtures_f6_P3",
+    "A1_mixtures_f7_P3",
+    "A1_mixtures_f8_P3",
+    "A1_mixtures_f0_P4",
+    "A1_mixtures_f1_P4",
+    "A1_mixtures_f2_P4",
+    "A1_mixtures_f3_P4",
+    "A1_mixtures_f4_P4",
+    "A1_mixtures_f5_P4",
+    "A1_mixtures_f6_P4",
+    "A1_mixtures_f7_P4",
+    "A1_mixtures_f8_P4",
+    "A1_mixtures_f0_M2",
+    "A1_mixtures_f1_M2",
+    "A1_mixtures_f2_M2",
+    "A1_mixtures_f3_M2",
+    "A1_mixtures_f4_M2",
+    "A1_mixtures_f5_M2",
+    "A1_mixtures_f6_M2",
+    "A1_mixtures_f7_M2",
+    "A1_mixtures_f8_M2",
+    "A1_mixtures_f0_M3",
+    "A1_mixtures_f1_M3",
+    "A1_mixtures_f2_M3",
+    "A1_mixtures_f3_M3",
+    "A1_mixtures_f4_M3",
+    "A1_mixtures_f5_M3",
+    "A1_mixtures_f6_M3",
+    "A1_mixtures_f7_M3",
+    "A1_mixtures_f8_M3"
+   ]
+  },
+  "step7": [
+   "F1000_validation2_f0_P3",
+   "F1000_validation2_f1_P3",
+   "F1000_validation2_f2_P3",
+   "F1000_validation2_f3_P3",
+   "F1000_validation2_f4_P3",
+   "F1000_validation2_f5_P3",
+   "F1000_validation2_f0_P4",
+   "F1000_validation2_f1_P4",
+   "F1000_validation2_f2_P4",
+   "F1000_validation2_f3_P4",
+   "F1000_validation2_f4_P4",
+   "F1000_validation2_f5_P4",
+   "F1000_validation2_f0_M2",
+   "F1000_validation2_f1_M2",
+   "F1000_validation2_f2_M2",
+   "F1000_validation2_f3_M2",
+   "F1000_validation2_f4_M2",
+   "F1000_validation2_f5_M2",
+   "F1000_validation2_f0_M3",
+   "F1000_validation2_f1_M3",
+   "F1000_validation2_f2_M3",
+   "F1000_validation2_f3_M3",
+   "F1000_validation2_f4_M3",
+   "F1000_validation2_f5_M3",
+   "K1000_validation2_f0_P3",
+   "K1000_validation2_f1_P3",
+   "K1000_validation2_f2_P3",
+   "K1000_validation2_f3_P3",
+   "K1000_validation2_f4_P3",
+   "K1000_validation2_f5_P3",
+   "K1000_validation2_f0_P4",
+   "K1000_validation2_f1_P4",
+   "K1000_validation2_f2_P4",
+   "K1000_validation2_f3_P4",
+   "K1000_validation2_f4_P4",
+   "K1000_validation2_f5_P4",
+   "K1000_validation2_f0_M2",
+   "K1000_validation2_f1_M2",
+   "K1000_validation2_f2_M2",
+   "K1000_validation2_f3_M2",
+   "K1000_validation2_f4_M2",
+   "K1000_validation2_f5_M2",
+   "K1000_validation2_f0_M3",
+   "K1000_validation2_f1_M3",
+   "K1000_validation2_f2_M3",
+   "K1000_validation2_f3_M3",
+   "K1000_validation2_f4_M3",
+   "K1000_validation2_f5_M3"
+  ],
+  "step7_rule": "only if validation2's somata on strength read the calyx (part A's class)"
+ },
+ "probe": {
+  "megamat stage error, strength": {
+   "family": 0.897,
+   "sd_nine": 0.012,
+   "half_width": 0.024,
+   "agreement_v2_strength": 0.25,
+   "statistic": "megamat"
+  },
+  "megamat KC somata, all views": {
+   "family": 1.002,
+   "sd_nine": 0.109,
+   "half_width": 0.017,
+   "agreement_v2_strength": 0.13,
+   "statistic": "guard/kc_soma"
+  },
+  "validation2 somata, strength": {
+   "family": 1.107,
+   "sd_nine": 0.051,
+   "half_width": 0.023,
+   "agreement_v2_strength": null,
+   "statistic": "panel/validation2/validation2/on"
+  },
+  "validation2 somata, all views": {
+   "family": 1.164,
+   "sd_nine": 0.053,
+   "half_width": 0.015,
+   "agreement_v2_strength": 0.82,
+   "statistic": "guard/validation2/validation2/on"
+  },
+  "control mixtures' somata, strength": {
+   "family": 0.748,
+   "sd_nine": 0.022,
+   "half_width": 0.047,
+   "agreement_v2_strength": 0.37,
+   "statistic": "panel/mixtures/cmix/on"
+  },
+  "control mixtures' somata, all views": {
+   "family": 2.238,
+   "sd_nine": 0.142,
+   "half_width": 0.018,
+   "agreement_v2_strength": 0.72,
+   "statistic": "guard/mixtures/cmix/on"
+  },
+  "APL16 somata, APL on, strength": {
+   "family": 1.049,
+   "sd_nine": 0.032,
+   "half_width": 0.036,
+   "agreement_v2_strength": 0.48,
+   "statistic": "panel/apl16/apl16/on"
+  },
+  "APL16 somata, APL off, strength": {
+   "family": 1.161,
+   "sd_nine": 0.022,
+   "half_width": 0.023,
+   "agreement_v2_strength": -0.68,
+   "statistic": "panel/apl16/apl16/off"
+  },
+  "kiwi mixtures' somata, strength (beside)": {
+   "family": 2.517,
+   "sd_nine": 0.155,
+   "half_width": 0.013,
+   "agreement_v2_strength": 0.8,
+   "statistic": "beside/mixtures/kmix/on"
+  }
+ },
+ "probe_tol": 0.005,
+ "classes": {
+  "reads_calyx": "\"reads the calyx\": a held-out reading that is decided over the nine settings at pn_inhadd 1000",
+  "decided": "a reading over a set has a consistency of 0.8 or more at the median split and 0.5 or more at the least (the 5th percentile with more than 35 splits)",
+  "agree_oppose": "two readings of different panels that both read the calyx agree if their agreement is 0.5 or more at the median resample and above 0 on 95% of the resamples; they oppose if it is -0.5 or less and below 0 on 95%; otherwise unrelated",
+  "places_pushes_silent": "along a ladder, a reading places the factor if its lowest level is an interior one on 80% or more of the resamples of its flies, pushes if the lowest is one end on 80% or more, and is silent otherwise, or if the ladder moves it by less than its spread as scored",
+  "cost_additive": "along the additive term at the family's calyx, megamat's PN dendrites and PN boutons push it up, and two or more of validation2, the control mixtures and the APL16 somata with APL on push it down on strength",
+  "fair_stand_in": "E147's: the population of model flies reads within the spread as scored of the wirings' mean view at the lab's input",
+  "stands_through_input_flies": "a change paired by model fly on T has the sign as scored and is beyond twice its standard error, the larger of that over input flies and that over wirings (E147's)",
+  "no_class": "for a reading whose identity fails; a panel whose read-once check misses is read by each half's own reading alone; an unheld read is left out and counted"
+ },
+ "outcomes": {
+  "a": "The panels agree on the calyx (about 1 in 3): readings of two or more panels read the calyx, one of them on strength at a held-out panel, and no two oppose.",
+  "b": "The panels oppose (about 1 in 4): two readings that read the calyx oppose.",
+  "c": "One panel only (about 1 in 4): one held-out panel reads the calyx on strength, and no other reading of another panel does.",
+  "d": "No held-out panel reads the calyx on strength (about 1 in 6).",
+  "e": "The cost is the additive term's (about 2 in 3, beside).",
+  "f": "Megamat's soma sharing agrees with a held-out reading that reads the calyx (about 1 in 2, beside).",
+  "g": "The averaged input is not a fair stand-in at validation2's or a mixture's somata (about 1 in 3, beside).",
+  "h": "A scored verdict of A1 turns through the input flies (about 1 in 3, beside).",
+  "i": "An identity or a read-once check fails (about 1 in 5, beside)."
+ },
+ "outcome_rule": "the first of (a) to (d) that applies; (e) to (i) beside",
+ "prediction": {
+  "per_reading": {
+   "megamat stage error, strength": {
+    "sd_nine": 0.012,
+    "half_width": 0.024,
+    "reads_calyx": false
+   },
+   "megamat KC somata, all views": {
+    "sd_nine": 0.109,
+    "half_width": 0.017,
+    "reads_calyx": true
+   },
+   "validation2 somata, strength": {
+    "sd_nine": 0.051,
+    "half_width": 0.023,
+    "reads_calyx": true
+   },
+   "validation2 somata, all views": {
+    "sd_nine": 0.053,
+    "half_width": 0.015,
+    "reads_calyx": true
+   },
+   "control mixtures' somata, strength": {
+    "sd_nine": 0.022,
+    "half_width": 0.047,
+    "reads_calyx": false
+   },
+   "control mixtures' somata, all views": {
+    "sd_nine": 0.142,
+    "half_width": 0.018,
+    "reads_calyx": true
+   },
+   "APL16 somata, APL on, strength": {
+    "sd_nine": 0.032,
+    "half_width": 0.036,
+    "reads_calyx": false
+   },
+   "APL16 somata, APL off, strength": {
+    "sd_nine": 0.022,
+    "half_width": 0.023,
+    "reads_calyx": false
+   },
+   "kiwi mixtures' somata, strength (beside)": {
+    "sd_nine": 0.155,
+    "half_width": 0.013,
+    "reads_calyx": true
+   }
+  },
+  "chances": {
+   "validation2_strength_reads_calyx": "about 3 in 5",
+   "apl16_on_strength_reads_calyx": "about 1 in 6",
+   "apl16_off_strength_reads_calyx": "about 1 in 6",
+   "a_heldout_sharing_reads_calyx": "about 2 in 3",
+   "two_readings_oppose": "about 1 in 4",
+   "megamat_soma_sharing_agrees": "about 1 in 2",
+   "cost_is_the_additive_terms": "about 2 in 3",
+   "averaged_input_fair_stand_in": "about 2 in 3",
+   "a1_verdict_turns_through_input_flies": "about 1 in 3",
+   "source": "the planner's chances (the entry's)"
+  },
+  "rule": "the probe's SD of the nine's changes at least twice its half-width over resampled flies"
+ },
+ "judgments": [
+  "The 27 settings are E143's 19 read on all three held-out inputs (role 'setting', E135's left out), E145's three classed points (X, F, W; A1's is E136:A1) and E149's five picks; each is read on T, all eight beside where saved.",
+  "A reading's value for a setting is the mean over T of each wiring's error (E143's), against a half's mean view in all the panel's flies' one-fly units; each half read by its own flies (the curve, noise and criterion), the read-once reading beside with E143's 0.02 check (the family's value against each half of the panel's first split).",
+  "Validation2's flies are E134's six (fly_side_read: the largest odor set that six flies share, 15 odors); the mixtures as uploaded (E137's readings beside); APL16 with APL on 11 recordings, off 8.",
+  "With more than SPLITS_ALL_MAX splits (APL16 on: 462) the halves are N_SEEDED seeded halves of 5 against 6 (hal's split_halves at SPLIT_SEED), and the least is the 5th percentile.",
+  "The agreement between two readings over a set is Spearman rho of the settings' values (against all the flies, read once) on the two readings; its interval resamples both panels' flies jointly N_BOOT times (BOOT_SEED), the reference the resampled flies' mean view in all the flies' units.",
+  "A ladder's 'lowest level' is the setting with the lowest value against the resampled flies; 'its spread as scored' is E136's spread of that panel (classes.json 'spreads', 'spreads_all_views' for all views).",
+  "Megamat's pick at the panels (step 4) is a description: over the nine, the setting with the lowest megamat somata sharing against each megamat half (E148's settings views by each half's own reading), and its regret at each held-out reading that reads the calyx (E148's regret, from evaluation 0 = the family).",
+  "The prediction per reading (in this lock, before any statistic) is mechanical: a reading is predicted to read the calyx where the probe's SD of the nine's changes is at least twice its half-width over resampled flies."
+ ],
+ "holds": [
+  "no olfsysm change; nothing fitted, searched or weighted; no setting chosen by a held-out panel",
+  "no measure, class or yardstick changed: strength by odor alone chooses and gates",
+  "validation2 read as a held-out panel; nothing chosen from E138's readings of it",
+  "Pratyush's hemibrain only; Remy's processed data without the bouton fly 2022-10-21 fly02 and her older megamat flies; Yang's processed products only; no bouton region given an identity"
+ ],
+ "revisions": [],
+ "input_flies": null,
+ "files": {
+  "e134_lock": {
+   "path": "<repo>/experiments/E134_lock.json",
+   "bytes": 116395,
+   "sha256": "30015d97ea916ae42ad5c8e85535604fc9ee431b04ad27e260c71fca8636f92c"
+  },
+  "e136_classes": {
+   "path": "<shared>/results/E136_stage_population_fit/measure_strength/classes.json",
+   "bytes": 61705,
+   "sha256": "89202b44f72263a9033b88913a50927fa3e67c03d892c80bcd0f1a2adf418b88"
+  },
+  "e136_fit_a1": {
+   "path": "<shared>/results/E136_stage_population_fit/measure_strength/fit_A1.json",
+   "bytes": 24036,
+   "sha256": "772090b1224b211a8bd6def362b085dee90490fb70592f065734a6c51367bb9e"
+  },
+  "e139_classes": {
+   "path": "<shared>/results/E139_normalization_ladder/classes.json",
+   "bytes": 131402,
+   "sha256": "e0eb4f9ceaefe535fe802691bbef833ec2af6036694777c2f1bfaa0f2d3d76d0"
+  },
+  "e141_classes": {
+   "path": "<shared>/results/E141_kckc_rise_forms/classes.json",
+   "bytes": 133505,
+   "sha256": "f6553de06662353af2be58bc7536060fbc2639c1ddb5d4a40d4ff0c035d4b7fa"
+  },
+  "e143_lock": {
+   "path": "<shared>/results/E143_megamat_fly_sampling/lock.json",
+   "bytes": 70608,
+   "sha256": "0837a09a88e4faf738d4ca921b4262f39e2b918bbe817bc49649ea6962493a1c"
+  },
+  "e143_intervals_changes": {
+   "path": "<shared>/results/E143_megamat_fly_sampling/intervals_changes.csv",
+   "bytes": 77195,
+   "sha256": "fa92215edaaf8264b3c1d2fde5c1ec5e255cd0b1b70e159af94e3cb160b983ee"
+  },
+  "e145_classes": {
+   "path": "<shared>/results/E145_stage_fit_replication/classes.json",
+   "bytes": 61317,
+   "sha256": "dca875db398cde642b5b53955d815720772f1b2122de35a9ef9db3d9b664e038"
+  },
+  "e147_classes": {
+   "path": "<shared>/results/E147_megamat_input_flies/classes.json",
+   "bytes": 39718,
+   "sha256": "29c12b9f97c780cb7be7f3d6f2e08c82f3e7e9f52e176568e9e8255bc6b4c017"
+  },
+  "e148_lock": {
+   "path": "<shared>/results/E148_megamat_other_views/lock.json",
+   "bytes": 30826,
+   "sha256": "05ea54d870e3c595f1c1453f643c96164787e773e36118a743c6dc8090619bb8"
+  },
+  "e149_lock": {
+   "path": "<shared>/results/E149_two_view_picks/lock.json",
+   "bytes": 35001,
+   "sha256": "0b7a5f723826126c334ef1ecd3f1edcc900ba57165fcb0ed4a5f98701ef8276e"
+  },
+  "e149_classes": {
+   "path": "<shared>/results/E149_two_view_picks/classes.json",
+   "bytes": 87093,
+   "sha256": "3d9ed4878209bf4b75e511760e4d669f1245d5965c18ee23d3a201711499c654"
+  },
+  "e149_score_panels": {
+   "path": "<shared>/results/E149_two_view_picks/score_panels.csv",
+   "bytes": 201828,
+   "sha256": "9aec934f7866a83742111bfaec4cb35606276d88025d38b19fc5405a25901944"
+  }
+ }
+}
