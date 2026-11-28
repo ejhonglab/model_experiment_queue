@@ -52,3 +52,27 @@ def test_folders_and_rows(tmp_path, monkeypatch):
     assert P.is_held(r) and not P.is_held(dict(r, rate_off=0.1)) and not P.is_held(dict(r, at_bound_thr='True'))
     assert set(P.SETS['inhadd1000']) <= set(P.SETTINGS) and len(P.SETTINGS) == 27 and len(P.SETS['inhadd1000']) == 9
     assert [s for s, _ in P.LADDERS['additive_term']][0] == 'family'
+
+
+def test_lock_input_flies_section(tmp_path, monkeypatch):
+    import sys
+    import types
+    monkeypatch.setitem(P.DIRS, 'results', tmp_path / 'r')
+    monkeypatch.setitem(P.DIRS, 'local', tmp_path / 'l')
+    monkeypatch.setitem(P.DIRS, 'archive', tmp_path / 'a')
+    copy = tmp_path / 'E150_lock.json'
+    copy.write_text(json.dumps(dict(experiment=P.EXPERIMENT, input_flies=None, revisions=[])))
+    monkeypatch.setattr(P, 'LOCK_COPY', copy)
+    fake = types.ModuleType('experiments.E150_input_flies')
+    fake.lock_section = lambda: dict(validation2=dict(flies=['f0'], slope=1.1))
+    monkeypatch.setitem(sys.modules, 'experiments.E150_input_flies', fake)
+    lock = P.part_lock_input_flies()
+    assert lock['input_flies']['validation2']['slope'] == 1.1 and len(lock['revisions']) == 1
+    assert (tmp_path / 'r' / 'lock.json').read_bytes() == copy.read_bytes()
+    assert P.part_lock_input_flies()['revisions'] == lock['revisions']          # kept as it is
+    copy.write_text(json.dumps(dict(experiment=P.EXPERIMENT, input_flies=None, revisions=[])))
+    (tmp_path / 'r' / 'reads_hal_hal.csv').write_text('tag\nfamily_validation2_f0_P3\n')
+    with pytest.raises(PermissionError):
+        P.part_lock_input_flies()
+    with pytest.raises(PermissionError):                                      # not committed
+        P.require_lock('B', copy=copy, shared=tmp_path / 'r' / 'lock.json')

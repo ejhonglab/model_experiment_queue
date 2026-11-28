@@ -337,29 +337,253 @@ def is_held(row: Mapping) -> bool:
 # ---------------------------------------------------------------------------
 # the lock
 
+# the entry's probe (as printed): per reading, the family's error, the SD of the nine settings' changes, the half-width
+# over resampled flies (the median over the nine of half E143's 5 to 95 % interval) and the agreement with validation2's
+# strength over the nine; E143's intervals_changes.csv statistic of each reading
+PROBE: Dict[str, Tuple[Optional[float], float, float, Optional[float], str]] = {
+    'megamat stage error, strength': (0.897, 0.012, 0.024, 0.25, 'megamat'),
+    'megamat KC somata, all views': (1.002, 0.109, 0.017, 0.13, 'guard/kc_soma'),
+    'validation2 somata, strength': (1.107, 0.051, 0.023, None, 'panel/validation2/validation2/on'),
+    'validation2 somata, all views': (1.164, 0.053, 0.015, 0.82, 'guard/validation2/validation2/on'),
+    "control mixtures' somata, strength": (0.748, 0.022, 0.047, 0.37, 'panel/mixtures/cmix/on'),
+    "control mixtures' somata, all views": (2.238, 0.142, 0.018, 0.72, 'guard/mixtures/cmix/on'),
+    'APL16 somata, APL on, strength': (1.049, 0.032, 0.036, 0.48, 'panel/apl16/apl16/on'),
+    'APL16 somata, APL off, strength': (1.161, 0.022, 0.023, -0.68, 'panel/apl16/apl16/off'),
+    "kiwi mixtures' somata, strength (beside)": (2.517, 0.155, 0.013, 0.80, 'beside/mixtures/kmix/on'),
+}
+PROBE_TOL = 0.005
+CHANCES: Dict[str, str] = {
+    'validation2_strength_reads_calyx': 'about 3 in 5', 'apl16_on_strength_reads_calyx': 'about 1 in 6',
+    'apl16_off_strength_reads_calyx': 'about 1 in 6', 'a_heldout_sharing_reads_calyx': 'about 2 in 3',
+    'two_readings_oppose': 'about 1 in 4', 'megamat_soma_sharing_agrees': 'about 1 in 2',
+    'cost_is_the_additive_terms': 'about 2 in 3', 'averaged_input_fair_stand_in': 'about 2 in 3',
+    'a1_verdict_turns_through_input_flies': 'about 1 in 3', 'source': "the planner's chances (the entry's)"}
+CLASSES: Dict[str, str] = {
+    'reads_calyx': '"reads the calyx": a held-out reading that is decided over the nine settings at pn_inhadd 1000',
+    'decided': f'a reading over a set has a consistency of {DECIDED_MEDIAN:g} or more at the median split and '
+               f'{DECIDED_MIN:g} or more at the least (the {LEAST_PERCENTILE:g}th percentile with more than '
+               f'{SPLITS_ALL_MAX} splits)',
+    'agree_oppose': f'two readings of different panels that both read the calyx agree if their agreement is '
+                    f'{AGREE_MEDIAN:g} or more at the median resample and above 0 on {AGREE_SHARE:.0%} of the resamples; '
+                    f'they oppose if it is -{AGREE_MEDIAN:g} or less and below 0 on {AGREE_SHARE:.0%}; otherwise unrelated',
+    'places_pushes_silent': f'along a ladder, a reading places the factor if its lowest level is an interior one on '
+                            f'{PLACES_SHARE:.0%} or more of the resamples of its flies, pushes if the lowest is one end on '
+                            f'{PLACES_SHARE:.0%} or more, and is silent otherwise, or if the ladder moves it by less than '
+                            'its spread as scored',
+    'cost_additive': "along the additive term at the family's calyx, megamat's PN dendrites and PN boutons push it up, "
+                     'and two or more of validation2, the control mixtures and the APL16 somata with APL on push it '
+                     'down on strength',
+    'fair_stand_in': "E147's: the population of model flies reads within the spread as scored of the wirings' mean "
+                     "view at the lab's input",
+    'stands_through_input_flies': "a change paired by model fly on T has the sign as scored and is beyond twice its "
+                                  "standard error, the larger of that over input flies and that over wirings (E147's)",
+    'no_class': "for a reading whose identity fails; a panel whose read-once check misses is read by each half's own "
+                'reading alone; an unheld read is left out and counted',
+}
+OUTCOMES: Dict[str, str] = {
+    'a': 'The panels agree on the calyx (about 1 in 3): readings of two or more panels read the calyx, one of them on '
+         'strength at a held-out panel, and no two oppose.',
+    'b': 'The panels oppose (about 1 in 4): two readings that read the calyx oppose.',
+    'c': 'One panel only (about 1 in 4): one held-out panel reads the calyx on strength, and no other reading of '
+         'another panel does.',
+    'd': 'No held-out panel reads the calyx on strength (about 1 in 6).',
+    'e': "The cost is the additive term's (about 2 in 3, beside).",
+    'f': "Megamat's soma sharing agrees with a held-out reading that reads the calyx (about 1 in 2, beside).",
+    'g': "The averaged input is not a fair stand-in at validation2's or a mixture's somata (about 1 in 3, beside).",
+    'h': 'A scored verdict of A1 turns through the input flies (about 1 in 3, beside).',
+    'i': 'An identity or a read-once check fails (about 1 in 5, beside).',
+}
+JUDGMENTS: Tuple[str, ...] = (
+    "The 27 settings are E143's 19 read on all three held-out inputs (role 'setting', E135's left out), E145's three "
+    "classed points (X, F, W; A1's is E136:A1) and E149's five picks; each is read on T, all eight beside where saved.",
+    "A reading's value for a setting is the mean over T of each wiring's error (E143's), against a half's mean view in "
+    "all the panel's flies' one-fly units; each half read by its own flies (the curve, noise and criterion), the "
+    "read-once reading beside with E143's 0.02 check (the family's value against each half of the panel's first split).",
+    "Validation2's flies are E134's six (fly_side_read: the largest odor set that six flies share, 15 odors); the "
+    "mixtures as uploaded (E137's readings beside); APL16 with APL on 11 recordings, off 8.",
+    "With more than SPLITS_ALL_MAX splits (APL16 on: 462) the halves are N_SEEDED seeded halves of 5 against 6 (hal's "
+    "split_halves at SPLIT_SEED), and the least is the 5th percentile.",
+    "The agreement between two readings over a set is Spearman rho of the settings' values (against all the flies, read "
+    "once) on the two readings; its interval resamples both panels' flies jointly N_BOOT times (BOOT_SEED), the "
+    "reference the resampled flies' mean view in all the flies' units.",
+    "A ladder's 'lowest level' is the setting with the lowest value against the resampled flies; 'its spread as scored' "
+    "is E136's spread of that panel (classes.json 'spreads', 'spreads_all_views' for all views).",
+    "Megamat's pick at the panels (step 4) is a description: over the nine, the setting with the lowest megamat somata "
+    "sharing against each megamat half (E148's settings views by each half's own reading), and its regret at each "
+    "held-out reading that reads the calyx (E148's regret, from evaluation 0 = the family).",
+    "The prediction per reading (in this lock, before any statistic) is mechanical: a reading is predicted to read the "
+    "calyx where the probe's SD of the nine's changes is at least twice its half-width over resampled flies.",
+)
+HOLDS: Tuple[str, ...] = (
+    'no olfsysm change; nothing fitted, searched or weighted; no setting chosen by a held-out panel',
+    'no measure, class or yardstick changed: strength by odor alone chooses and gates',
+    "validation2 read as a held-out panel; nothing chosen from E138's readings of it",
+    "Pratyush's hemibrain only; Remy's processed data without the bouton fly 2022-10-21 fly02 and her older megamat "
+    "flies; Yang's processed products only; no bouton region given an identity",
+)
+REVISIONS: Tuple[dict, ...] = ()
+
+
+def _sha256(path: Path) -> str:
+    import hashlib
+    h = hashlib.sha256()
+    with open(path, 'rb') as f:
+        for b in iter(lambda: f.read(1 << 22), b''):
+            h.update(b)
+    return h.hexdigest()
+
+
+def lock_files() -> Dict[str, Path]:
+    r = H.shared_dir() / 'results'
+    return {'e134_lock': H.HERE / 'experiments' / 'E134_lock.json',
+            'e136_classes': r / E136 / 'measure_strength' / 'classes.json', 'e136_fit_a1': r / E136 /
+            'measure_strength' / 'fit_A1.json', 'e139_classes': r / E139 / 'classes.json',
+            'e141_classes': r / E141 / 'classes.json', 'e143_lock': r / E143 / 'lock.json',
+            'e143_intervals_changes': r / E143 / 'intervals_changes.csv', 'e145_classes': r / E145 / 'classes.json',
+            'e147_classes': r / E147 / 'classes.json', 'e148_lock': r / E148 / 'lock.json',
+            'e149_lock': r / E149 / 'lock.json', 'e149_classes': r / E149 / 'classes.json',
+            'e149_score_panels': r / E149 / 'score_panels.csv'}
+
+
+def file_record(path: Path) -> dict:
+    p = Path(path).resolve()
+    rel = str(p)
+    for root, tag in ((H.shared_dir().resolve(), '<shared>'), (H.HERE.resolve(), '<repo>')):
+        try:
+            rel = f'{tag}/{p.relative_to(root)}'
+            break
+        except ValueError:
+            continue
+    return dict(path=rel, bytes=p.stat().st_size, sha256=_sha256(p))
+
+
+def resolve(path: str) -> Path:
+    if path.startswith('<shared>/'):
+        return H.shared_dir() / path[len('<shared>/'):]
+    if path.startswith('<repo>/'):
+        return H.HERE / path[len('<repo>/'):]
+    return Path(path)
+
+
+def check_files(lock: Mapping) -> None:
+    for name, e in lock['files'].items():
+        got = _sha256(resolve(e['path']))
+        if got != e['sha256']:
+            raise ValueError(f"{name} ({e['path']}): sha256 {got[:12]} differs from the lock's {e['sha256'][:12]}")
+
+
+def prediction() -> dict:
+    """The prediction per reading (JUDGMENTS' rule) from the probe as printed, with the planner's chances."""
+    per = {k: dict(sd_nine=v[1], half_width=v[2], reads_calyx=bool(v[1] >= 2 * v[2])) for k, v in PROBE.items()}
+    return dict(per_reading=per, chances=CHANCES, rule="the probe's SD of the nine's changes at least twice its "
+                                                         "half-width over resampled flies")
+
+
 def lock_contents() -> dict:
     """The lock: part A's definitions (the panels, views, splits, settings, sets, ladders, readings, classes, outcomes,
     the prediction per reading) and part B's points and settings; 'input_flies' None until atlas's section is appended
     (`part_lock_input_flies`)."""
-    raise NotImplementedError
+    e145l = json.loads((H.results_dir(E145) / 'E145_lock.json').read_text())
+    return json.loads(json.dumps(dict(
+        experiment=EXPERIMENT, step='lock', script=SCRIPT, runner=RUNNER, part_b_module=PART_B_MODULE, planner=PLANNER,
+        host=_host(), time=_now(), commits=H.code_commits(),
+        entry='experiment_priorities.md item E150 (proposed and moved by viki 2026-11-28 12:13)',
+        part_a=dict(panels={k: dict(input=v[0], role=v[1]) for k, v in PANELS.items()}, views=list(VIEWS),
+                    splits=dict(all_up_to=SPLITS_ALL_MAX, seeded=N_SEEDED, seed=SPLIT_SEED),
+                    settings=list(SETTINGS), sets={k: list(v) for k, v in SETS.items()},
+                    ladders={k: [list(x) for x in v] for k, v in LADDERS.items()},
+                    thresholds=dict(decided_median=DECIDED_MEDIAN, decided_min=DECIDED_MIN,
+                                    least_percentile=LEAST_PERCENTILE, agree_median=AGREE_MEDIAN,
+                                    agree_share=AGREE_SHARE, n_boot=N_BOOT, boot_seed=BOOT_SEED,
+                                    places_share=PLACES_SHARE, check_tol=CHECK_TOL),
+                    control_fall=float(e145l['yardsticks']['control_fall'])),
+        part_b=dict(settings=list(PART_B_SETTINGS), inputs=list(PART_B_INPUTS),
+                    input_panels={k: list(input_panel_names(k)) for k in PART_B_INPUTS},
+                    n_input_flies=N_INPUT_FLIES, identity=dict(fly=IDENTITY_FLY, wiring=IDENTITY_WIRING),
+                    input_variant=INPUT_VARIANT, hold_tol=HOLD_TOL,
+                    points={str(s): [point_tag(p.setting, p.input, p.fly, p.wiring) for p in planned_points(s)]
+                            for s in (5, 6)},
+                    step7=[point_tag(s_, 'validation2', f, w) for s_ in STEP7_SETTINGS for w in T_WIRINGS
+                           for f in input_fly_labels('validation2')],
+                    step7_rule="only if validation2's somata on strength read the calyx (part A's class)"),
+        probe={k: dict(family=v[0], sd_nine=v[1], half_width=v[2], agreement_v2_strength=v[3], statistic=v[4])
+               for k, v in PROBE.items()}, probe_tol=PROBE_TOL,
+        classes=CLASSES, outcomes=OUTCOMES, outcome_rule='the first of (a) to (d) that applies; (e) to (i) beside',
+        prediction=prediction(), judgments=list(JUDGMENTS), holds=list(HOLDS), revisions=list(REVISIONS),
+        input_flies=None, files={k: file_record(v) for k, v in lock_files().items()}), default=str))
+
+
+def _part_b_started() -> List[str]:
+    """Part B's rows, claims or runs (any)."""
+    found = [str(f) for f in results_dir().glob('reads_*.csv')]
+    found += [str(d) for d in (results_dir() / 'claims').glob('*')] if (results_dir() / 'claims').is_dir() else []
+    found += [str(d) for d in local_dir().glob('step[567]/*')]
+    if archive_dir().is_dir():
+        found += [str(d) for d in archive_dir().glob('step[567]/*')]
+    return found
 
 
 def part_lock() -> dict:
-    """Writes the lock to results/.../lock.json and LOCK_COPY (commit the copy before any other part)."""
-    raise NotImplementedError
+    """Writes the lock to results/.../lock.json and LOCK_COPY (commit the copy before any other part); once written it
+    is kept (a different one is refused)."""
+    lock = lock_contents()
+    if LOCK_COPY.exists():
+        old = json.loads(LOCK_COPY.read_text())
+        strip = lambda d: {k: v for k, v in d.items() if k not in ('time', 'host', 'commits', 'input_flies',
+                                                                   'revisions')}
+        if strip(old) == strip(lock):
+            return old
+        raise RuntimeError(f'{LOCK_COPY.name} exists and differs: the lock is not rewritten')
+    txt = json.dumps(lock, indent=1) + '\n'
+    LOCK_COPY.write_text(txt)
+    lock_path().write_text(txt)
+    print(f'wrote {LOCK_COPY} and {lock_path()}; commit {LOCK_COPY.name} before any other part', flush=True)
+    return lock
 
 
 def part_lock_input_flies() -> dict:
     """Appends atlas's part-B section (`E150_input_flies.lock_section()`) to the committed lock as 'input_flies', with a
-    revision entry, before any part-B read (PermissionError once a part-B row, claim or run exists); writes both copies
-    (commit the copy before any part-B read)."""
-    raise NotImplementedError
+    revision entry (time, host, commits, what), before any part-B read (PermissionError once a part-B row, claim or run
+    exists); writes both copies (commit the copy before any part-B read). A lock that has the section is left as it is."""
+    from experiments import E150_input_flies as IF
+    lock = json.loads(LOCK_COPY.read_text())
+    if lock.get('input_flies'):
+        print(f'{LOCK_COPY.name} has the part-B section already', flush=True)
+        return lock
+    found = _part_b_started()
+    if found:
+        raise PermissionError(f'part B has begun ({found[:3]}): its lock section comes before any read')
+    lock['input_flies'] = json.loads(json.dumps(IF.lock_section(), default=str))
+    lock['revisions'] = list(lock.get('revisions') or []) + [dict(
+        time=_now(), host=_host(), commits=H.code_commits(),
+        what="part B's section (atlas's E150_input_flies.lock_section: the input flies of validation2 and the mixtures, "
+             "E85's slope and reliabilities for each set of flies, each input fly's sha256), before any part-B read")]
+    txt = json.dumps(lock, indent=1, default=str) + '\n'
+    LOCK_COPY.write_text(txt)
+    lock_path().write_text(txt)
+    print(f'wrote {LOCK_COPY} and {lock_path()} (the part-B section); commit {LOCK_COPY.name} before any part-B read',
+          flush=True)
+    return lock
 
 
 def require_lock(part: str = 'A', copy: Optional[Path] = None, shared: Optional[Path] = None) -> dict:
     """The committed lock (LOCK_COPY committed with no uncommitted change, the same bytes as the shared copy), its files
     checked; part 'B' also requires the 'input_flies' section. PermissionError otherwise."""
-    raise NotImplementedError
+    from kcq import stage_readings as R
+    copy = LOCK_COPY if copy is None else Path(copy)
+    if not copy.exists():
+        raise PermissionError(f'{copy.name}: no lock yet (--part lock, then commit it)')
+    if not R._committed(copy):
+        raise PermissionError(f'{copy.name} is not committed (or has uncommitted changes)')
+    shared = lock_path() if shared is None else Path(shared)
+    if not shared.exists() or shared.read_bytes() != copy.read_bytes():
+        raise PermissionError(f'{shared} differs from the committed {copy.name}')
+    lock = json.loads(copy.read_text())
+    if part == 'B' and not lock.get('input_flies'):
+        raise PermissionError(f"{copy.name} has no part-B section yet (atlas's, --part lock_input_flies)")
+    check_files(lock)
+    lock['sha256'] = _sha256(copy)
+    return lock
 
 
 # ---------------------------------------------------------------------------
