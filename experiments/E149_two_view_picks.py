@@ -509,21 +509,276 @@ def is_held(row: Mapping) -> bool:
 # ---------------------------------------------------------------------------
 # the lock
 
+# the entry's probe of saved tables (rows five to nine of its table, as printed: on each fit's searched wirings, the
+# wirings' mean views against the half of the flies the fit did not see; the family (evaluation 0) / L0's pick / L1's
+# pick), reproduced in step 0
+PROBE: Dict[str, Dict[str, Tuple[float, float, float]]] = {
+    'stage_strength': dict(A1=(1.040, 0.912, 0.902), X=(0.973, 0.909, 0.945), F=(0.975, 0.894, 0.912),
+                           W=(1.033, 0.933, 0.915)),
+    'claw_strength': dict(A1=(0.970, 0.891, 0.900), X=(0.793, 0.894, 0.937), F=(0.794, 0.882, 0.924),
+                          W=(0.967, 0.907, 0.910)),
+    'soma_strength': dict(A1=(0.967, 0.951, 0.938), X=(0.889, 0.901, 1.010), F=(0.889, 0.945, 1.003),
+                          W=(0.978, 1.016, 0.966)),
+    'soma_sharing': dict(A1=(1.480, 1.511, 1.388), X=(1.361, 1.369, 1.017), F=(1.354, 1.104, 1.025),
+                         W=(1.474, 1.653, 1.264)),
+}
+PROBE_TOL = 0.0005
+PROBE_HOLDS_PART = dict(A1=True, X=False, F=False, W=True)       # megamat's part of "holds" at L1's pick (E148)
+PROBE_STOPPED = dict(A1=45, X=14, F=80, W=15)
+
+CLASSES: Dict[str, str] = {
+    'pick_class': "a pick's class is E136's, with E139's price, as E145 scored a cell: against the unrefitted family "
+                  "where the cell is read, with E136's bar, spreads and guard; \"holds\" asks a fall of the megamat stage "
+                  "error on strength beyond the bar and the control fit's 0.040, no stage worse than its spread, the "
+                  "claws' and somata's errors over all views not worse, and no held-out panel worse",
+    'fall_transfers': 'in a cell, the megamat stage error on strength falls beyond the bar and the control fit\'s 0.040 '
+                      'where the cell is read',
+    'sharing_transfers': "in a cell, where the cell is read, the somata's sharing error is below the family's by more "
+                         "than twice the standard error over the four read wirings and by more than its spread as scored",
+    'better_where_neither_chosen': "in a cell, where the cell is read, L1's pick is below E145's classed point on L1 by "
+                                   "more than the bar, and not above it on L0 by more than the bar",
+    'hold_found_twice': 'two or more of the four picks hold',
+    'megamat_only_under_l1': 'three or more picks whose fall on strength transfers have a held-out panel worse than its '
+                             'spread',
+    'read_half': "megamat's part of \"holds\" stands at both picks read against one half of the flies and at neither "
+                 'read against the other',
+    'no_class': 'for a pick with more than one megamat read unheld, or whose eight wirings together are outside a '
+                'realism band; an unheld read is left out and counted; no pick is at a bound of E136\'s search',
+}
+OUTCOMES: Dict[str, str] = {
+    'a': 'A hold found twice (about 1 in 5): two fits end at points that hold where they were not chosen; to Tom and '
+         'Yang as the case for L1 in the decision on a further fit; a planner then asks for the two points on other '
+         'wirings or with input flies; no fit follows without their word.',
+    'b': 'The gains transfer and fewer than two picks hold (about 1 in 2): the fall on strength and the gain on sharing '
+         'each transfer in three or more cells; what megamat\'s flies agree on is then not what holds.',
+    'c': 'The gain on sharing does not transfer in two or more cells (about 1 in 6): E148\'s transfer was the searched '
+         'wirings\'; L1 is no better founded than L0 as a loss.',
+    'd': 'The fall on strength transfers in fewer than three cells, with the gain on sharing kept (about 1 in 6): '
+         'megamat\'s two views trade against each other after the PN stages.',
+    'e': "The read half's (about 3 in 5, beside): megamat's part of a class turns again on which claw and soma flies a "
+         'point is read against.',
+    'f': 'A pick is outside a realism band, or silences the KCs at low concentration (about 1 in 4, beside): its '
+         '"Realism flag:" post, and outside a band no class.',
+    'g': "The settings' consistencies or the classed points' shares move under the fits' own reading (about 1 in 6, "
+         'beside): the Summary\'s sections that quote them are read anew by a planner.',
+}
+CHANCES: Dict[str, str] = {
+    'fall_transfers_in_three_or_more': 'about 3 in 4', 'sharing_transfers_in_all_four': 'about 1 in 2',
+    'sharing_transfers_in_three_or_more': 'about 4 in 5', 'A1_holds': 'about 2 in 5', 'W_holds': 'about 1 in 3',
+    'X_holds': 'about 1 in 10', 'F_holds': 'about 1 in 10', 'two_or_more_hold': 'about 1 in 5',
+    'three_or_more_with_a_held_out_panel_worse': 'about 1 in 2', 'a_pick_outside_a_band': 'about 1 in 4',
+    'source': "the planner's chances (the entry's)"}
+JUDGMENTS: Tuple[str, ...] = (
+    "The picks are fixed from E148's losses_picks.csv (L1 and L0 on E136's split) and the cells' fit histories (each "
+    "pick's four coordinates at its evaluation); the strength pick stopped early is recomputed from the rescore tables "
+    "(the held evaluation with the lowest L0 against the fit half among evaluations 0 to k) and must be the probe's.",
+    "A read is E145's: E136's read_at of A1's model at the pick's coordinates inside E145's e136_cell of the pick's "
+    "cell, both response rates re-held at the panel's operating point; F's L0 pick and the stopped picks likewise.",
+    "The control fall is E145's lock's (E136's measure_strength control_fall, 0.0403: \"the control fit's 0.040\"), so "
+    "that E145's classes are reproduced to 0 by this score; the four-factor control's 0.050 (E145's control.json) "
+    "and E147's spreads over model flies go beside.",
+    "The sharing spread of \"the gain on sharing transfers\" is the family's SD over its eight wirings of the somata's "
+    "sharing error against all the flies (E148's, views_decided_summary.csv); the bar's standard error is E136's "
+    "(the larger of half the spread and the SD of the per-wiring changes over sqrt(4)).",
+    "The L1 bar of \"the better megamat point\" reads L1's spread as E136 reads the stage error's: the SD over the "
+    "family's eight wirings of its L1 against E136's held-out half (step 0 computes it); L0's is E136's 'stage' spread.",
+    "\"Eight wirings together outside a realism band\": the means over a pick's eight APL16 reads of the bands' "
+    "statistics (the response rates, their ratio, response rate rho with APL on, the odors-per-KC distances) flagged by "
+    "kcq.apl_effect's realism_flag, beside each wiring's own flag.",
+    "Megamat's part of \"holds\" at a pick (the read half's class) is E136's `classify` 'improves': the megamat fall "
+    "beyond the bar, no stage worse than its spread, the guard's claws and somata not worse.",
+    "The prediction per pick (in this lock, before any read) is mechanical: from the probe's values on the searched "
+    "wirings against the unseen half, a fall on strength predicted to transfer where it is above 0.040, the gain on "
+    "sharing where the somata's sharing falls by more than the spread, and \"holds\" where both do and megamat's part "
+    "of \"holds\" stood at the pick (E148), with the planner's chances beside.",
+)
+HOLDS: Tuple[str, ...] = (
+    'no olfsysm change; nothing fitted, searched or weighted; the points fixed by saved tables before any read',
+    'no measure, class or yardstick changed: strength by odor alone chooses and gates, and L1 only names the points',
+    'nothing fitted to a held-out panel; validation2 read as a held-out panel, nothing chosen from E138\'s readings of it',
+    "Pratyush's hemibrain only; Remy's processed data without the bouton fly 2022-10-21 fly02 and her older megamat "
+    "flies; Yang's processed products only; no bouton region given an identity",
+)
+
+
+def _sha256(path: Path) -> str:
+    import hashlib
+    h = hashlib.sha256()
+    with open(path, 'rb') as f:
+        for b in iter(lambda: f.read(1 << 22), b''):
+            h.update(b)
+    return h.hexdigest()
+
+
+def lock_files() -> Dict[str, Path]:
+    """The files the lock records by sha256."""
+    r = H.shared_dir() / 'results'
+    e136 = r / E136 / 'measure_strength'
+    files = {'e134_lock': H.HERE / 'experiments' / 'E134_lock.json', 'e136_classes': e136 / 'classes.json',
+             'e145_lock': r / E145 / 'E145_lock.json', 'e145_classes': r / E145 / 'classes.json',
+             'e145_score_megamat': r / E145 / 'score_megamat.csv', 'e145_control': r / E145 / 'control.json',
+             'e148_lock': r / E148 / 'lock.json', 'e148_losses_picks': r / E148 / 'losses_picks.csv',
+             'e148_views_decided_summary': r / E148 / 'views_decided_summary.csv',
+             'e148_classes': r / E148 / 'classes.json', 'e143_lock': r / E143 / 'lock.json',
+             'e139_classes': r / E139 / 'classes.json', 'e147_classes': r / E147 / 'classes.json'}
+    for c in CELLS:
+        d = cell_results(c)
+        files[f'{c}_history'] = d / f'fit_history_{ARM}.csv'
+        files[f'{c}_rescore'] = d / f'rescore_{ARM}.csv'
+        files[f'{c}_fit'] = d / f'fit_{ARM}.json'
+    return files
+
+
+def file_record(path: Path) -> dict:
+    p = Path(path).resolve()
+    rel = str(p)
+    for root, tag in ((H.shared_dir().resolve(), '<shared>'), (H.HERE.resolve(), '<repo>')):
+        try:
+            rel = f'{tag}/{p.relative_to(root)}'
+            break
+        except ValueError:
+            continue
+    return dict(path=rel, bytes=p.stat().st_size, sha256=_sha256(p))
+
+
+def resolve(path: str) -> Path:
+    if path.startswith('<shared>/'):
+        return H.shared_dir() / path[len('<shared>/'):]
+    if path.startswith('<repo>/'):
+        return H.HERE / path[len('<repo>/'):]
+    return Path(path)
+
+
+def check_files(lock: Mapping) -> None:
+    """Every file of the lock has its recorded sha256; ValueError otherwise."""
+    for name, e in lock['files'].items():
+        got = _sha256(resolve(e['path']))
+        if got != e['sha256']:
+            raise ValueError(f"{name} ({e['path']}): sha256 {got[:12]} differs from the lock's {e['sha256'][:12]}")
+
+
+def probe_values(ps: Mapping[str, Pick]) -> pd.DataFrame:
+    """The probe's rows from the rescore tables: per cell and statistic the family (evaluation 0), L0's pick (E148's)
+    and L1's pick on the searched wirings (the wirings' mean views) against the half of the flies the fit did not see."""
+    from experiments import E148_megamat_other_views as M
+    lp = pd.read_csv(H.results_dir(E148) / 'losses_picks.csv')
+    rows = []
+    for c in CELLS:
+        cc = M.get_cell(c)
+        rs = M.rescore_table(c)
+        s, a = M._tab(rs, 'strength', cc.other_half), M._tab(rs, 'all', cc.other_half)
+        l0 = int(lp[(lp.cell == c) & (lp.loss == 'L0') & (lp.split == 'e136')]['pick'].iloc[0])
+        l1 = next(p.eval for p in l1_picks(ps) if p.cell == c)
+        cols = dict(stage_strength=(s, 'stage_error'), claw_strength=(s, 'kc_claw_error'),
+                    soma_strength=(s, 'kc_soma_error'), soma_sharing=(a, 'kc_soma_view_sharing'))
+        for stat, (t, col) in cols.items():
+            got = (float(t.loc[0, col]), float(t.loc[l0, col]), float(t.loc[l1, col]))
+            want = PROBE[stat][c]
+            rows.append(dict(statistic=stat, cell=c, family=got[0], l0_pick=got[1], l1_pick=got[2], l0_eval=l0,
+                             l1_eval=l1, printed=json.dumps(list(want)),
+                             reproduced=all(abs(g - w) <= PROBE_TOL for g, w in zip(got, want))))
+    return pd.DataFrame(rows)
+
+
+def prediction(ps: Mapping[str, Pick], probe: pd.DataFrame) -> dict:
+    """The prediction per pick (JUDGMENTS' rule), from the probe's values, with the planner's chances."""
+    lp = pd.read_csv(H.results_dir(E148) / 'losses_picks.csv')
+    vd = pd.read_csv(H.results_dir(E148) / 'views_decided_summary.csv')
+    sp = float(vd[(vd.stage == 'kc_soma') & (vd.view == 'sharing')]['spread'].iloc[0])
+    out = {}
+    for p in l1_picks(ps):
+        x = probe[probe.cell == p.cell].set_index('statistic')
+        fall = float(x.loc['stage_strength', 'family'] - x.loc['stage_strength', 'l1_pick'])
+        gain = float(x.loc['soma_sharing', 'family'] - x.loc['soma_sharing', 'l1_pick'])
+        hp = lp[(lp.cell == p.cell) & (lp.loss == 'L1') & (lp.split == 'e136')]['holds_part_other_half'].iloc[0]
+        hp = str(hp) == 'True'
+        out[p.name] = dict(cell=p.cell, fall_unseen_half=fall, sharing_gain_unseen_half=gain, sharing_spread=sp,
+                           fall_transfers=bool(fall > CONTROL_FALL), sharing_transfers=bool(gain > sp),
+                           megamat_holds_part_e148=hp, holds=bool(fall > CONTROL_FALL and gain > sp and hp))
+    n = lambda k: sum(v[k] for v in out.values())
+    events = dict(fall_transfers_in_three_or_more=n('fall_transfers') >= 3,
+                  sharing_transfers_in_all_four=n('sharing_transfers') == 4,
+                  sharing_transfers_in_three_or_more=n('sharing_transfers') >= 3, two_or_more_hold=n('holds') >= 2)
+    return dict(per_pick=out, events=events, chances=CHANCES,
+                rule="mechanical, from the probe's values on the searched wirings against the unseen half (JUDGMENTS)")
+
+
 def lock_contents() -> dict:
-    """The lock: the picks (from the saved tables), the steps' points, the reading, the yardsticks, the classes, the
-    outcomes, the prediction's events, the judgments and the files with their sha256."""
-    raise NotImplementedError
+    """The lock: the picks (from the saved tables), the steps' tags, the reading, the yardsticks, the classes, the
+    outcomes, the prediction per pick, the judgments and the files with their sha256."""
+    ps = pick_table()
+    for c, k in PROBE_STOPPED.items():
+        got = next(p.eval for p in ps.values() if p.cell == c and p.loss == 'L0_stopped')
+        if got != k:
+            raise RuntimeError(f"{c}: the strength pick stopped early is {got}, the probe's {k}")
+    lock0 = dict(picks=[_pick_record(p) for p in ps.values()])
+    probe = probe_values(ps)
+    e136c = json.loads((H.results_dir(E136) / 'measure_strength' / 'classes.json').read_text())
+    e145l = json.loads((H.results_dir(E145) / 'E145_lock.json').read_text())
+    vd = pd.read_csv(H.results_dir(E148) / 'views_decided_summary.csv')
+    ctl = json.loads((H.results_dir(E145) / 'control.json').read_text())
+    return dict(
+        experiment=EXPERIMENT, step='lock', script=SCRIPT, runner=RUNNER, planner=PLANNER, host=_host(), time=_now(),
+        commits=H.code_commits(),
+        entry='experiment_priorities.md item E149 (proposed and moved by viki 2026-11-28 05:05)',
+        picks=lock0['picks'],
+        steps={str(s): [p.tag for p in planned_points(s, lock=lock0)] for s in (1, 2)},
+        step3={c: [p.tag for p in planned_points(3, cells=[c], lock=lock0)] for c in CELLS},
+        reading=dict(read="E145's: E136's read_at of A1's model at the pick's coordinates inside E145's e136_cell of "
+                          "the pick's cell, both response rates re-held at the panel's operating point (E136's "
+                          "read_targets); megamat on the cell's four read wirings against its read half, the fit half "
+                          "and all the flies beside from the same runs; the held-out panels on all eight wirings",
+                     extended="E139's read_beside of A1's model at the pick's coordinates on E98's extended input, read "
+                              "by E102's rules",
+                     own_reading="the fits' own reading: a half's own flies set the stage's curve, noise and criterion "
+                                 "(E136's); the read-once reading sets them from all the stage's flies",
+                     where_read={p.cell: dict(wirings=list(p.read), half=p.read_half) for p in l1_picks(ps)}),
+        yardsticks=dict(bar_se=IMPROVE_SE, control_fall=float(e145l['yardsticks']['control_fall']),
+                        control_fall_beside_four_factor=float(ctl['fall']), spreads=e136c['spreads'],
+                        spreads_all_views=e136c['beside']['spreads_all_views'],
+                        sharing_spread_somata=float(vd[(vd.stage == 'kc_soma') & (vd.view == 'sharing')]['spread'
+                                                                                                         ].iloc[0]),
+                        hold_tol=HOLD_TOL),
+        classes=CLASSES, outcomes=OUTCOMES, outcome_rule='the first of (a) to (d) that applies; (e) to (g) beside',
+        probe=dict(values=probe.to_dict('records'), tol=PROBE_TOL, holds_part=PROBE_HOLDS_PART,
+                   stopped=PROBE_STOPPED),
+        prediction=prediction(ps, probe), judgments=list(JUDGMENTS), holds=list(HOLDS),
+        files={k: file_record(v) for k, v in lock_files().items()})
 
 
 def part_lock() -> dict:
-    """Writes the lock to results/.../lock.json and LOCK_COPY (commit the copy before any other part)."""
-    raise NotImplementedError
+    """Writes the lock to results/.../lock.json and LOCK_COPY (commit the copy before any other part); refuses once any
+    read's row exists, unless the lock is unchanged."""
+    lock = lock_contents()
+    if LOCK_COPY.exists() and list(results_dir().glob('reads_*.csv')):
+        old = json.loads(LOCK_COPY.read_text())
+        strip = lambda d: {k: v for k, v in d.items() if k not in ('time', 'host', 'commits')}
+        if strip(old) == strip(json.loads(json.dumps(lock, default=str))):
+            return old
+        raise RuntimeError('reads exist and the lock would change')
+    txt = json.dumps(lock, indent=1, default=str) + '\n'
+    LOCK_COPY.write_text(txt)
+    lock_path().write_text(txt)
+    print(f'wrote {LOCK_COPY} and {lock_path()}; commit {LOCK_COPY.name} before any other part', flush=True)
+    return lock
 
 
 def require_lock(copy: Optional[Path] = None, shared: Optional[Path] = None) -> dict:
     """The committed lock (LOCK_COPY committed with no uncommitted change, the same bytes as the shared copy), its files
     checked; PermissionError otherwise (E147's)."""
-    raise NotImplementedError
+    from kcq import stage_readings as R
+    copy = LOCK_COPY if copy is None else Path(copy)
+    if not copy.exists():
+        raise PermissionError(f'{copy.name}: no lock yet (--part lock, then commit it)')
+    if not R._committed(copy):
+        raise PermissionError(f'{copy.name} is not committed (or has uncommitted changes)')
+    shared = lock_path() if shared is None else Path(shared)
+    if not shared.exists() or shared.read_bytes() != copy.read_bytes():
+        raise PermissionError(f'{shared} differs from the committed {copy.name}')
+    lock = json.loads(copy.read_text())
+    check_files(lock)
+    lock['sha256'] = _sha256(copy)
+    return lock
 
 
 # ---------------------------------------------------------------------------
