@@ -76,3 +76,61 @@ def test_lock_input_flies_section(tmp_path, monkeypatch):
         P.part_lock_input_flies()
     with pytest.raises(PermissionError):                                      # not committed
         P.require_lock('B', copy=copy, shared=tmp_path / 'r' / 'lock.json')
+
+
+def test_decided_and_least():
+    assert P.decided([0.9, 0.85, 0.6]) and not P.decided([0.9, 0.85, 0.4]) and not P.decided([0.7, 0.75, 0.9])
+    r = list(np.linspace(0.3, 1.0, 200))
+    assert P.least(r) == pytest.approx(np.percentile(r, 5)) and P.least([0.4, 0.9]) == 0.4
+
+
+def test_agreement_and_ladder_classes():
+    assert P.agreement_class(dict(median=0.7, share_above=0.97, share_below=0.03)) == 'agree'
+    assert P.agreement_class(dict(median=-0.6, share_above=0.02, share_below=0.98)) == 'oppose'
+    assert P.agreement_class(dict(median=0.7, share_above=0.9, share_below=0.1)) == 'unrelated'
+    rng = np.random.default_rng(0)
+    boot = np.column_stack([np.full(100, 1.0), np.full(100, 0.5), np.full(100, 0.9)]) + rng.normal(0, 0.01, (100, 3))
+    c = P.ladder_class(boot, np.array([1.0, 0.5, 0.9]), 0.05)
+    assert c['cls'] == 'places' and c['share_interior'] == 1.0
+    c = P.ladder_class(boot[:, [1, 0, 2]], np.array([0.5, 1.0, 0.9]), 0.05)
+    assert c['cls'] == 'pushes' and c['direction'] == 'down'
+    assert P.ladder_class(boot, np.array([1.0, 0.98, 0.99]), 0.05)['cls'] == 'silent'
+
+
+def _summ(decided_keys):
+    rows = []
+    for k in P.PANELS:
+        for v in P.VIEWS:
+            rows.append(dict(key=k, view=v, set='inhadd1000', n_splits=3, median=0.9, least=0.6,
+                             decided=(k, v) in decided_keys))
+    return pd.DataFrame(rows)
+
+
+def test_part_a_classes_outcomes():
+    v2s, cms = 'kc_soma/validation2/on|strength', 'kc_soma/cmix/on|all'
+    summ = _summ({('kc_soma/validation2/on', 'strength'), ('kc_soma/cmix/on', 'all')})
+    agree = pd.DataFrame([dict(set='inhadd1000', a=v2s, b=cms, median=0.7, share_above=0.99, share_below=0.01),
+                          dict(set='inhadd1000', a=v2s, b='megamat/kc_soma/sharing', median=0.6, share_above=0.97,
+                               share_below=0.03)])
+    lad = pd.DataFrame([dict(ladder='additive_term', reading='megamat/pn_dendrite/strength', cls='pushes', direction='up'),
+                        dict(ladder='additive_term', reading='megamat/pn_bouton/strength', cls='pushes', direction='up'),
+                        dict(ladder='additive_term', reading='kc_soma/validation2/on|strength', cls='pushes',
+                             direction='down'),
+                        dict(ladder='additive_term', reading='kc_soma/apl16/on|strength', cls='pushes', direction='down')])
+    check = pd.DataFrame([dict(key='kc_soma/cmix/on', passed=False), dict(key='kc_soma/validation2/on', passed=True)])
+    c = P.part_a_classes(summ, agree, lad, check)
+    assert c['reads_calyx']['kc_soma/validation2/on']['strength'] and c['agree'] == [[v2s, cms]]
+    assert c['outcomes'] == ['a', 'e', 'f', 'i'] and c['megamat_sharing_agrees'] == [v2s]
+    agree.loc[0, ['median', 'share_above', 'share_below']] = [-0.7, 0.0, 1.0]
+    assert P.part_a_classes(summ, agree, lad, check)['outcomes'][0] == 'b'
+    c = P.part_a_classes(_summ({('kc_soma/validation2/on', 'strength')}), agree.iloc[1:], lad, check)
+    assert c['outcomes'][0] == 'c'
+    assert P.part_a_classes(_summ({('kc_soma/cmix/on', 'all')}), agree.iloc[1:], lad, check)['outcomes'][0] == 'd'
+
+
+def test_setting_values_mean_over_t():
+    err = pd.DataFrame([dict(name='family', wiring=w, key='kc_soma/cmix/on', reading='all', strength=1.0 + i)
+                        for i, w in enumerate(P.T_WIRINGS)] +
+                       [dict(name='E136:A1', wiring='P3', key='kc_soma/cmix/on', reading='all', strength=0.5)])
+    v = P.setting_values(err, 'kc_soma/cmix/on', 'all', 'strength', ['family', 'E136:A1'])
+    assert v['family'] == pytest.approx(2.5) and np.isnan(v['E136:A1'])

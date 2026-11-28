@@ -600,18 +600,699 @@ def part_step0() -> dict:
     raise NotImplementedError
 
 
-def part_views() -> dict:
-    """Part A's read: every saved setting's runs on the held-out inputs (on T, all eight beside where saved) read at the
-    held-out panels' somata by all the flies and by each half of every split (each half's own reading), saved to
-    results/.../views/."""
-    raise NotImplementedError
+# ---------------------------------------------------------------------------
+# part A: the panels' flies, splits and the read of every setting's somata
+
+INPUT_KEYS: Dict[str, Tuple[str, ...]] = {'validation2': ('kc_soma/validation2/on',),
+                                          'mixtures': ('kc_soma/cmix/on', 'kc_soma/kmix/on'),
+                                          'apl16': ('kc_soma/apl16/on', 'kc_soma/apl16/off')}
+HELDOUT_INPUTS: Tuple[str, ...] = tuple(INPUT_KEYS)
+# E136's spreads as scored, by key (classes.json 'spreads' for strength, beside.spreads_all_views for all views)
+SPREAD_KEY = {'kc_soma/validation2/on': 'validation2/validation2/on', 'kc_soma/cmix/on': 'mixtures/cmix/on',
+              'kc_soma/apl16/on': 'apl16/apl16/on', 'kc_soma/apl16/off': 'apl16/apl16/off',
+              'kc_soma/kmix/on': 'mixtures/kmix/on'}
+_POP: Dict[str, object] = {}
+
+
+def panel_population(key: str):
+    """viki's recorded population of a held-out panel's somata (all its flies), cached."""
+    from kcq import stage_readings as R
+    if key not in _POP:
+        st, pan, cond = key.split('/')
+        fl = R.fly_side(st, pan, cond)
+        if fl is None:
+            raise RuntimeError(f'no recorded {key}')
+        _POP[key] = fl
+    return _POP[key]
+
+
+def panel_flies(key: str) -> List[str]:
+    """The flies a held-out panel is read against, in the reference's order (E134's `fly_side_read`: validation2's six
+    on its largest shared odor set, every other panel all its flies)."""
+    from experiments import E134_population_baseline as B
+    fp, _ = B.fly_side_read(panel_population(key))
+    return [str(f.name) for f in fp]
+
+
+def panel_splits(key: str, n: Optional[int] = None) -> List[Tuple[Tuple[int, ...], Tuple[int, ...]]]:
+    """Every split of a panel's flies (E143's `stage_splits`) where there are at most SPLITS_ALL_MAX of them, otherwise
+    N_SEEDED seeded halves (hal's `split_halves`, SPLIT_SEED)."""
+    from experiments import E143_megamat_fly_sampling as E143m
+    from kcq import population_fit as PF
+    n = len(panel_flies(key)) if n is None else int(n)
+    sp = E143m.stage_splits(n)
+    if len(sp) <= SPLITS_ALL_MAX:
+        return sp
+    return [(tuple(sorted(int(i) for i in a)), tuple(sorted(int(i) for i in b)))
+            for a, b in PF.split_halves(n, N_SEEDED, SPLIT_SEED)]
+
+
+def sub_name(idx: Sequence[int]) -> str:
+    return 'sub:' + '-'.join(str(int(i)) for i in sorted(idx))
+
+
+def key_subsets(key: str, n: Optional[int] = None) -> List[Tuple[int, ...]]:
+    """Every half of every split of a panel's flies, once each, in order."""
+    out: List[Tuple[int, ...]] = []
+    for a, b in panel_splits(key, n):
+        for h in (a, b):
+            if h not in out:
+                out.append(h)
+    return out
+
+
+def setting_runs(name: str, inp: str) -> Dict[str, object]:
+    """A saved setting's runs on a held-out input on T: E143's settings by E143's `setting_runs`, E145's classed points
+    by E145's `cell_loader`, E149's picks by E149's `load_read`."""
+    from types import SimpleNamespace
+    if name.startswith('E145_'):
+        from experiments import E145_score as S
+        load = S.cell_loader(name.split('_', 1)[1])
+        return {w: r for w in T_WIRINGS for r in [load(SimpleNamespace(panel=inp, wiring=w, half=None))]
+                if r is not None}
+    if name.startswith('E149_'):
+        from experiments import E149_two_view_picks as E149m
+        p = E149m.picks()[name.split('_', 1)[1]]
+        return {w: r for w in T_WIRINGS
+                for r in [E149m.load_read(E149m.Point(E149m.pick_step(p), p.name, inp, w))] if r is not None}
+    from experiments import E143_megamat_fly_sampling as E143m
+    return E143m.setting_runs(E143m.SETTING_BY_NAME[name], inp, T_WIRINGS)
+
+
+def views_dir() -> Path:
+    d = results_dir() / 'views'
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def read_input(name: str, inp: str, runs: Mapping[str, object], lock: Optional[Mapping] = None
+               ) -> Tuple[pd.DataFrame, pd.DataFrame]:
+    """One setting's runs on one held-out input read at each of the input's panel keys: by all the flies (its parts,
+    the views, kept: rows name, wiring, key, part, entry, value) and by each half of every split read by its own flies
+    (its view errors against that half's mean in all the flies' one-fly units: rows name, wiring, key, reading, and one
+    column per view; reading 'all' is against all the flies, read once)."""
+    from experiments import E136_stage_population_fit as F
+    from experiments import E143_megamat_fly_sampling as E143m
+    from kcq import population_fit as PF
+    from kcq import stage_readings as R
+    lock = lock if lock is not None else R.require_lock()
+    keys = INPUT_KEYS[inp]
+    flies = {k: panel_flies(k) for k in keys}
+    subs = {k: key_subsets(k) for k in keys}
+    n_groups = max(len(v) for v in subs.values())
+    parts, errs = [], []
+    for w, run in runs.items():
+        for j in [None] + list(range(n_groups)):
+            if j is None:
+                cache = R.FlyCache()
+            else:
+                fixed = {}
+                for k in keys:
+                    st, pan, cond = k.split('/')
+                    if j < len(subs[k]):
+                        fixed[(st, pan, cond)] = R.subset_flies(panel_population(k), [flies[k][i] for i in subs[k][j]])
+                    for c in R.CONDITIONS:
+                        fixed.setdefault((st, pan, c), None)
+                cache = R.FlyCache(fixed=fixed, fallback=False)
+            rd = R.read_run(run, stages=['kc_soma'], lock=lock, flies=cache, seed_index=F.seed_index(w))
+            for k in keys:
+                if j is not None and j >= len(subs[k]):
+                    continue
+                st, pan, cond = k.split('/')
+                pop = rd.populations.get((st, pan, cond))
+                if pop is None:
+                    continue
+                ref = E143m._reference(k, list(pop.values.columns))
+                v = PF.reference_views(pop, ref)
+                if j is None:
+                    for q, x in v.items():
+                        if q in ref.parts:
+                            parts.append(pd.DataFrame(dict(name=name, wiring=w, key=k, part=q, entry=list(x.index),
+                                                           value=x.to_numpy(dtype=float))))
+                    sc = PF.score_views(v, ref)
+                    reading = 'all'
+                else:
+                    sub = PF.subset_reference(ref, [flies[k][i] for i in subs[k][j]], keep_units=True)
+                    sc = PF.score_views(v, sub)
+                    reading = sub_name(subs[k][j])
+                errs.append(dict(name=name, wiring=w, key=k, reading=reading, strength=sc.views.get('strength'),
+                                 sharing=sc.views.get('sharing'), breadth=sc.views.get('breadth'), all=sc.error))
+    return (pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()), pd.DataFrame(errs)
+
+
+def _views_job(job: Tuple[str, str]) -> dict:
+    from experiments import E143_megamat_fly_sampling as E143m
+    name, inp = job
+    out = local_dir('views_chunks')
+    pp, ep = out / f'{name.replace(":", "__")}__{inp}_parts.parquet', out / f'{name.replace(":", "__")}__{inp}_errors.parquet'
+    if pp.exists() and ep.exists():
+        return dict(name=name, input=inp, status='saved before')
+    t0 = time.time()
+    runs = setting_runs(name, inp)
+    if len(runs) < len(T_WIRINGS):
+        return dict(name=name, input=inp, status=f'only {sorted(runs)} on T')
+    with E143m.views_at(views_dir()):
+        parts, errs = read_input(name, inp, runs)
+    parts.to_parquet(pp, index=False)
+    errs.to_parquet(ep, index=False)
+    return dict(name=name, input=inp, status='read', seconds=round(time.time() - t0, 1))
+
+
+def part_views(jobs: int = 1) -> dict:
+    """Part A's read: every saved setting's runs on the held-out inputs (on T) read at the held-out panels' somata by all
+    the flies and by each half of every split (each half's own reading), resumable per setting and input in
+    outputs/.../views_chunks/, written to results/.../views/parts.parquet and errors.parquet with a summary."""
+    lock = require_lock()
+    commits = {k: v for k, v in H.code_commits().items() if not isinstance(v, (dict, list))}
+    t0 = time.time()
+    todo = [(n, i) for n in SETTINGS for i in HELDOUT_INPUTS]
+    if jobs > 1:
+        import multiprocessing as mp
+        with mp.get_context('fork').Pool(jobs) as pool:
+            rows = list(pool.imap_unordered(_views_job, todo))
+    else:
+        rows = [_views_job(j) for j in todo]
+    out = local_dir('views_chunks')
+    for kind in ('parts', 'errors'):
+        fs = sorted(out.glob(f'*_{kind}.parquet'))
+        if fs:
+            df = pd.concat([pd.read_parquet(f) for f in fs], ignore_index=True)
+            for c in ('name', 'wiring', 'key') + (('part', 'entry') if kind == 'parts' else ('reading',)):
+                df[c] = df[c].astype(str).astype('category')
+            df.to_parquet(views_dir() / f'{kind}.parquet', index=False, compression='zstd')
+    rec = dict(part='views', jobs=rows, n=len(rows), missing=[r for r in rows if not str(r['status']).startswith(
+        ('read', 'saved'))], seconds=round(time.time() - t0, 1), host=_host(), time=_now(),
+        lock_sha256=lock.get('sha256'), **commits)
+    _write_json(views_dir() / 'summary.json', rec)
+    return rec
+
+
+# ---------------------------------------------------------------------------
+# part A's values and steps
+
+_ERR: Dict[str, pd.DataFrame] = {}
+
+
+def errors_table() -> pd.DataFrame:
+    if 'e' not in _ERR:
+        _ERR['e'] = pd.read_parquet(views_dir() / 'errors.parquet')
+    return _ERR['e']
+
+
+def setting_values(err: pd.DataFrame, key: str, reading: str, view: str, names: Sequence[str]) -> pd.Series:
+    """Each setting's value at a panel key, reading and view: the mean over T of each wiring's error (NaN unless all
+    four are read)."""
+    x = err[(err['key'] == key) & (err['reading'] == reading) & err['wiring'].isin(list(T_WIRINGS))]
+    g = x.groupby('name', observed=True)[view].agg(['mean', 'count'])
+    out = {}
+    for n in names:
+        out[n] = float(g.loc[n, 'mean']) if n in g.index and int(g.loc[n, 'count']) == len(T_WIRINGS) else np.nan
+    return pd.Series(out)
+
+
+def _rho(a, b) -> float:
+    from scipy import stats
+    a, b = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
+    ok = np.isfinite(a) & np.isfinite(b)
+    if ok.sum() < 3 or np.std(a[ok]) == 0 or np.std(b[ok]) == 0:
+        return np.nan
+    return float(stats.spearmanr(a[ok], b[ok])[0])
+
+
+def least(rho: Sequence[float]) -> float:
+    """The least consistency over splits: the minimum, or the LEAST_PERCENTILE-th percentile with more than
+    SPLITS_ALL_MAX splits."""
+    r = np.asarray(rho, dtype=float)
+    r = r[np.isfinite(r)]
+    if not len(r):
+        return np.nan
+    return float(np.percentile(r, LEAST_PERCENTILE)) if len(r) > SPLITS_ALL_MAX else float(r.min())
+
+
+def decided(rho: Sequence[float]) -> bool:
+    r = np.asarray(rho, dtype=float)
+    r = r[np.isfinite(r)]
+    return bool(len(r) and np.median(r) >= DECIDED_MEDIAN and least(r) >= DECIDED_MIN)
+
+
+def step1_consistency(err: pd.DataFrame) -> Tuple[pd.DataFrame, pd.DataFrame]:
+    """Part A, step 1: per panel key, view, set and split the consistency (rho over the set's settings between their
+    values against half a, each half read by its own flies, and against half b); the summary with "decided"."""
+    rows = []
+    for key in PANELS:
+        sp = panel_splits(key)
+        for view in VIEWS:
+            for i, (a, b) in enumerate(sp):
+                va = setting_values(err, key, sub_name(a), view, SETTINGS)
+                vb = setting_values(err, key, sub_name(b), view, SETTINGS)
+                for s, names in SETS.items():
+                    rows.append(dict(key=key, view=view, set=s, split=i, rho=_rho(va[list(names)], vb[list(names)])))
+    df = pd.DataFrame(rows)
+    summ = []
+    for (key, view, s), g in df.groupby(['key', 'view', 'set'], sort=False):
+        summ.append(dict(key=key, view=view, set=s, n_splits=int(g['rho'].notna().sum()),
+                         median=float(np.nanmedian(g['rho'])) if g['rho'].notna().any() else np.nan,
+                         least=least(g['rho']), decided=decided(g['rho'])))
+    return df, pd.DataFrame(summ)
+
+
+def _boot_side(key: str, parts: pd.DataFrame, names: Sequence[str]):
+    """E143's Side of a held-out key from the saved parts (rows (name, wiring) on T) and the flies' table."""
+    from experiments import E143_megamat_fly_sampling as E143m
+    with E143m.views_at(views_dir()):
+        ft = pd.read_parquet(E143m.flies_path(key))
+    m = parts[(parts['key'] == key) & parts['name'].isin(list(names)) & parts['wiring'].isin(list(T_WIRINGS))]
+    m = pd.DataFrame(dict(setting=m['name'].astype(str), wiring=m['wiring'].astype(str), part=m['part'].astype(str),
+                          entry=m['entry'].astype(str), value=m['value'].astype(float)))
+    return E143m.side_from_tables(key, ft, m)
+
+
+def resampled_values(key: str, view: str, parts: pd.DataFrame, names: Sequence[str], draws: np.ndarray) -> np.ndarray:
+    """Resamples x names: each setting's value (the mean over T of each wiring's error, read once) against each resample
+    of the panel's flies (`draws`: resamples x flies, drawn with replacement), in all the flies' units."""
+    from experiments import E143_megamat_fly_sampling as E143m
+    sd = _boot_side(key, parts, names)
+    vs = None if view == 'all' else (view,)
+    e = E143m.side_errors(sd, E143m.boot_weights(len(sd.flies), draws), vs, 'error')
+    v = E143m.values_of(e, sd.rows, T_WIRINGS)
+    return np.column_stack([v[n].to_numpy() if n in v.columns else np.full(len(draws), np.nan) for n in names])
+
+
+def draws_for(n: int, rng) -> np.ndarray:
+    return rng.integers(0, n, size=(N_BOOT, n))
+
+
+def read_once_values(key: str, view: str, parts: pd.DataFrame, names: Sequence[str],
+                     subsets: Sequence[Sequence[int]]) -> np.ndarray:
+    """Subsets x names: each setting's value against each subset of the panel's flies, read once (all the flies'
+    reading, the subset's mean the reference)."""
+    from experiments import E143_megamat_fly_sampling as E143m
+    sd = _boot_side(key, parts, names)
+    vs = None if view == 'all' else (view,)
+    e = E143m.side_errors(sd, E143m.half_weights(len(sd.flies), [list(s) for s in subsets]), vs, 'error')
+    v = E143m.values_of(e, sd.rows, T_WIRINGS)
+    return np.column_stack([v[n].to_numpy() if n in v.columns else np.full(len(subsets), np.nan) for n in names])
+
+
+def read_once_check2(err: pd.DataFrame, parts: pd.DataFrame) -> pd.DataFrame:
+    """E143's read-once check per panel key: the family's strength value against each half of the panel's first split,
+    read once against each half's own reading, within CHECK_TOL."""
+    rows = []
+    for key in PANELS:
+        a, b = panel_splits(key)[0]
+        once = read_once_values(key, 'strength', parts, ['family'], [a, b])[:, 0]
+        for h, o in zip((a, b), once):
+            own = float(setting_values(err, key, sub_name(h), 'strength', ['family'])['family'])
+            rows.append(dict(key=key, half=sub_name(h), own=own, once=float(o), diff=abs(own - float(o)),
+                             passed=bool(abs(own - float(o)) <= CHECK_TOL)))
+    return pd.DataFrame(rows)
+
+
+MEGAMAT_READINGS: Tuple[str, ...] = ('megamat/kc_soma/sharing', 'megamat/stage_error/strength')
+
+
+def megamat_values(reading: str, names: Sequence[str], weights: Optional[Mapping[str, np.ndarray]] = None
+                   ) -> np.ndarray:
+    """References x names: megamat's soma sharing or the megamat stage error on strength for each saved setting E148's
+    settings views hold (read once, the mean over T; NaN for a name E148 did not read), against all the flies or
+    against `weights` (per stage, references x flies)."""
+    from experiments import E143_megamat_fly_sampling as E143m
+    from experiments import E148_megamat_other_views as M
+    stages = ('kc_soma',) if reading.endswith('sharing') else tuple(M.LOSS_STAGES)
+    view = ('sharing',) if reading.endswith('sharing') else ('strength',)
+    per = []
+    rows = None
+    for st in stages:
+        sd = M._side(M.SETTINGS_CELL, st, 'all', 'T')
+        n = len(sd.flies)
+        W = weights[st] if weights is not None else E143m.half_weights(n, [tuple(range(n))])
+        e = pd.DataFrame(M.view_errors(sd, W, view), columns=sd.rows)
+        rows = e.columns if rows is None else rows.intersection(e.columns, sort=False)
+        per.append(e)
+    E = np.sqrt(np.mean([p[rows].to_numpy() ** 2 for p in per], axis=0))
+    v = E143m.values_of(E, rows, T_WIRINGS)
+    return np.column_stack([v[f'settings:{n}'].to_numpy() if f'settings:{n}' in v.columns else np.full(len(v), np.nan)
+                            for n in names])
+
+
+def cal_pattern(names: Sequence[str]) -> pd.Series:
+    """Each saved setting's calibrated pattern part on the APL16 input as its own experiment scored it (the mean over T
+    of the wirings' cal_pattern in score_apl16.csv): E136's arms, E139's and E141's variants, E145's and E149's points."""
+    r = H.shared_dir() / 'results'
+    tabs = [(r / E136 / 'measure_strength' / 'score_apl16.csv', 'arm', 'E136:'),
+            (r / E139 / 'score_apl16.csv', 'variant', 'E139:'), (r / E141 / 'score_apl16.csv', 'variant', 'E141:'),
+            (r / E145 / 'score_apl16.csv', 'arm', ''), (r / E149 / 'score_apl16.csv', 'arm', '')]
+    vals: Dict[str, float] = {}
+    for path, col, prefix in tabs:
+        if not path.exists():
+            continue
+        d = pd.read_csv(path)
+        d = d[d['wiring'].isin(list(T_WIRINGS))]
+        for arm, x in d.groupby(col):
+            nm = 'family' if arm == 'family' else f'{prefix}{arm}'
+            if len(x) >= len(T_WIRINGS) and nm not in vals:
+                vals[nm] = float(x.drop_duplicates('wiring')['cal_pattern'].mean())
+    return pd.Series({n: vals.get(n, np.nan) for n in names})
+
+
+def readings_list() -> List[str]:
+    """Every reading of step 2: each panel key's views, megamat's two, and the calibrated pattern part."""
+    return [f'{k}|{v}' for k in PANELS for v in VIEWS] + list(MEGAMAT_READINGS) + ['apl16/cal_pattern']
+
+
+def panel_of(reading: str) -> str:
+    """A reading's panel (APL16 with APL on and off one panel; megamat one; the pattern part its own)."""
+    if reading.startswith('megamat/'):
+        return 'megamat'
+    if reading == 'apl16/cal_pattern':
+        return 'apl16_effect'
+    return reading.split('|')[0].split('/')[1]
+
+
+def all_flies_values(reading: str, err: pd.DataFrame, names: Sequence[str]) -> pd.Series:
+    if reading.startswith('megamat/'):
+        return pd.Series(megamat_values(reading, names)[0], index=list(names))
+    if reading == 'apl16/cal_pattern':
+        return cal_pattern(names)
+    key, view = reading.split('|')
+    return setting_values(err, key, 'all', view, names)
+
+
+def boot_values(reading: str, parts: pd.DataFrame, names: Sequence[str], seed: int = BOOT_SEED) -> Optional[np.ndarray]:
+    """N_BOOT x names: a reading's values against resamples of its panel's flies (the rng seeded per panel, so that two
+    readings of one panel share their resamples and two panels' are drawn jointly on one index); None for the
+    calibrated pattern part (no flies are resampled)."""
+    from experiments import E148_megamat_other_views as M
+    pan = panel_of(reading)
+    rng = np.random.default_rng(seed + sum(ord(c) for c in pan))
+    if reading == 'apl16/cal_pattern':
+        return None
+    if reading.startswith('megamat/'):
+        stages = ('kc_soma',) if reading.endswith('sharing') else tuple(M.LOSS_STAGES)
+        w = {}
+        for st in stages:
+            n = len(M.stage_flies(st).flies)
+            from experiments import E143_megamat_fly_sampling as E143m
+            w[st] = E143m.boot_weights(n, draws_for(n, rng))
+        return megamat_values(reading, names, w)
+    key, view = reading.split('|')
+    return resampled_values(key, view, parts, names, draws_for(len(panel_flies(key)), rng))
+
+
+def step2_agreement(err: pd.DataFrame, parts: pd.DataFrame) -> pd.DataFrame:
+    """Part A, step 2: the agreement of every pair of readings (rho over the set between the settings' values against
+    all the flies, read once) over the nine and over all 27, with the median and the shares above and below 0 over
+    N_BOOT joint resamples of both panels' flies."""
+    rows = []
+    rl = readings_list()
+    for sname in ('inhadd1000', 'all'):
+        names = list(SETS[sname])
+        full = {r: all_flies_values(r, err, names) for r in rl}
+        boots = {r: boot_values(r, parts, names) for r in rl}
+        for i, a in enumerate(rl):
+            for b in rl[i + 1:]:
+                if panel_of(a) == panel_of(b):
+                    continue
+                rb = []
+                for k in range(N_BOOT):
+                    xa = boots[a][k] if boots[a] is not None else full[a].to_numpy()
+                    xb = boots[b][k] if boots[b] is not None else full[b].to_numpy()
+                    rb.append(_rho(xa, xb))
+                rb = np.asarray(rb, dtype=float)
+                rows.append(dict(set=sname, a=a, b=b, rho=_rho(full[a], full[b]),
+                                 median=float(np.nanmedian(rb)) if np.isfinite(rb).any() else np.nan,
+                                 share_above=float(np.mean(rb[np.isfinite(rb)] > 0)) if np.isfinite(rb).any() else np.nan,
+                                 share_below=float(np.mean(rb[np.isfinite(rb)] < 0)) if np.isfinite(rb).any() else np.nan,
+                                 n=int(full[a].notna().mul(full[b].notna()).sum())))
+    return pd.DataFrame(rows)
+
+
+def agreement_class(r: Mapping) -> str:
+    """"agree", "oppose" or "unrelated" (the entry's)."""
+    m, up, dn = r.get('median'), r.get('share_above'), r.get('share_below')
+    if m is None or not np.isfinite(m):
+        return 'unrelated'
+    if m >= AGREE_MEDIAN and up >= AGREE_SHARE:
+        return 'agree'
+    if m <= -AGREE_MEDIAN and dn >= AGREE_SHARE:
+        return 'oppose'
+    return 'unrelated'
+
+
+def spread_as_scored(reading: str) -> Optional[float]:
+    """E136's spread of a reading as scored: the panel's 'spreads' (strength) or 'spreads_all_views' (all views), a
+    megamat stage's likewise; None for sharing and breadth (no spread is scored on them)."""
+    cl = json.loads((H.results_dir(E136) / 'measure_strength' / 'classes.json').read_text())
+    if reading.startswith('megamat/'):
+        st = reading.split('/')[1]
+        return float(cl['spreads'].get(st)) if st in cl['spreads'] else None
+    key, view = reading.split('|')
+    k = SPREAD_KEY.get(key)
+    if view == 'strength':
+        return float(cl['spreads'][k]) if k in cl['spreads'] else None
+    if view == 'all':
+        sa = cl['beside']['spreads_all_views']
+        return float(sa[k]) if k in sa else None
+    return None
+
+
+def ladder_class(boot: np.ndarray, full: np.ndarray, spread: Optional[float]) -> dict:
+    """A reading along a ladder: the share of resamples whose lowest level is an interior one, the low end or the high
+    end; "places" (interior on PLACES_SHARE or more), "pushes" (one end on PLACES_SHARE or more; 'down' the low end,
+    'up' the high end) or "silent" (otherwise, or when the ladder moves the reading by less than its spread)."""
+    ok = np.isfinite(boot).all(axis=1)
+    b = boot[ok]
+    if not len(b):
+        return dict(cls='silent', reason='no resample')
+    arg = np.argmin(b, axis=1)
+    n = b.shape[1]
+    lo, hi = float(np.mean(arg == 0)), float(np.mean(arg == n - 1))
+    interior = 1.0 - lo - hi
+    rng = float(np.nanmax(full) - np.nanmin(full))
+    rec = dict(share_interior=interior, share_low=lo, share_high=hi, range=rng, spread=spread,
+               lowest_all_flies=int(np.nanargmin(full)))
+    if spread is not None and rng < spread:
+        return dict(rec, cls='silent', reason='moves less than its spread')
+    if interior >= PLACES_SHARE:
+        return dict(rec, cls='places')
+    if lo >= PLACES_SHARE:
+        return dict(rec, cls='pushes', direction='down')
+    if hi >= PLACES_SHARE:
+        return dict(rec, cls='pushes', direction='up')
+    return dict(rec, cls='silent')
+
+
+LADDER_READINGS_BESIDE: Tuple[str, ...] = ('megamat/pn_dendrite/strength', 'megamat/pn_bouton/strength',
+                                           'megamat/kc_claw/strength', 'megamat/kc_soma/strength')
+
+
+def megamat_stage_values(stage: str, names: Sequence[str], weights: Optional[np.ndarray] = None) -> np.ndarray:
+    """References x names: one megamat stage's strength error per saved setting (E148's settings views, read once, the
+    mean over T)."""
+    from experiments import E143_megamat_fly_sampling as E143m
+    from experiments import E148_megamat_other_views as M
+    sd = M._side(M.SETTINGS_CELL, stage, 'all', 'T')
+    n = len(sd.flies)
+    W = weights if weights is not None else E143m.half_weights(n, [tuple(range(n))])
+    v = E143m.values_of(M.view_errors(sd, W, ('strength',)), sd.rows, T_WIRINGS)
+    return np.column_stack([v[f'settings:{x}'].to_numpy() if f'settings:{x}' in v.columns else np.full(len(v), np.nan)
+                            for x in names])
+
+
+def step3_ladders(err: pd.DataFrame, parts: pd.DataFrame) -> pd.DataFrame:
+    """Part A, step 3: every held-out reading and megamat's four stages (on strength, beside) along the additive term
+    and along the dose: `ladder_class` over N_BOOT resamples of the panel's (stage's) flies."""
+    from experiments import E143_megamat_fly_sampling as E143m
+    from experiments import E148_megamat_other_views as M
+    rows = []
+    for lad, steps in LADDERS.items():
+        names = [s for s, _ in steps]
+        for reading in [f'{k}|{v}' for k in PANELS for v in VIEWS] + list(LADDER_READINGS_BESIDE):
+            if reading.startswith('megamat/'):
+                st = reading.split('/')[1]
+                n = len(M.stage_flies(st).flies)
+                rng = np.random.default_rng(BOOT_SEED + sum(ord(c) for c in st))
+                boot = megamat_stage_values(st, names, E143m.boot_weights(n, draws_for(n, rng)))
+                full = megamat_stage_values(st, names)[0]
+            else:
+                key, view = reading.split('|')
+                rng = np.random.default_rng(BOOT_SEED + sum(ord(c) for c in panel_of(reading)))
+                boot = resampled_values(key, view, parts, names, draws_for(len(panel_flies(key)), rng))
+                full = setting_values(err, key, 'all', view, names).to_numpy()
+            c = ladder_class(boot, full, spread_as_scored(reading))
+            rows.append(dict(ladder=lad, reading=reading, levels=json.dumps([lv for _, lv in steps]),
+                             values=json.dumps([float(x) for x in full]), **c))
+    return pd.DataFrame(rows)
+
+
+def fit_point_factors() -> pd.DataFrame:
+    """The nine fit points' factors: pn_inhadd (absolute), APL->bouton and KC-KC (x the family's): E136's A1 at its
+    classed point, E145's classed points, E149's picks."""
+    from experiments import E136_stage_population_fit as F
+    from experiments import E145_stage_fit_replication as E
+    from experiments import E149_two_view_picks as E149m
+    rows = []
+    with E.e136() as F0:
+        z = F0.fitted_z('A1')
+    rows.append(dict(name='E136:A1', **_factors(F, z)))
+    for c in ('X', 'F', 'W'):
+        rec = E.fit_record(c)
+        rows.append(dict(name=f'E145_{c}', **_factors(F, rec.get('classed_z') or rec.get('best_z'))))
+    for k, p in E149m.picks().items():
+        if p.loss in ('L1', 'L0'):
+            rows.append(dict(name=f'E149_{k}', **_factors(F, p.z)))
+    return pd.DataFrame(rows)
+
+
+def _factors(F, z: Mapping[str, float]) -> dict:
+    pn = F.pn_norm_kws(z)
+    return dict(pn_inhadd=pn.get('pn_inhadd', 31.4088), aplpn=float(np.exp(z.get('aplpn', 0.0))),
+                kckc=float(np.exp(z.get('kckc', 0.0))))
+
+
+def fit_points_table(err: pd.DataFrame) -> pd.DataFrame:
+    """Over the nine fit points (a description): each held-out reading's change from the family (against all the flies,
+    read once) and its rho with pn_inhadd, the APL->bouton factor and the KC-KC factor."""
+    fp = fit_point_factors().set_index('name')
+    names = list(fp.index)
+    rows = []
+    for key in PANELS:
+        for view in VIEWS:
+            v = setting_values(err, key, 'all', view, names + ['family'])
+            ch = v[names] - v['family']
+            rows.append(dict(reading=f'{key}|{view}', **{f'rho_{f}': _rho(ch, fp[f]) for f in ('pn_inhadd', 'aplpn',
+                                                                                              'kckc')},
+                             changes=json.dumps({n: float(ch[n]) for n in names})))
+    return pd.DataFrame(rows)
+
+
+def step4_megamat_pick(err: pd.DataFrame, reads_calyx: Mapping[str, Mapping[str, bool]]) -> pd.DataFrame:
+    """Part A, step 4 (a description): over the nine, the setting megamat's soma sharing puts lowest against each half
+    of E136's split (E148's settings views, each half by its own reading), and its regret at each held-out reading that
+    reads the calyx ((the pick's value - the nine's lowest) / (the family's - the nine's lowest), against all the
+    flies, read once)."""
+    from experiments import E143_megamat_fly_sampling as E143m
+    from experiments import E148_megamat_other_views as M
+    names = list(SETS['inhadd1000'])
+    rows = []
+    for half, idx in M.e136_halves('kc_soma').items():
+        sd = M._side(M.SETTINGS_CELL, 'kc_soma', M.sub_name(idx), 'T')
+        v = E143m.values_of(M.view_errors(sd, E143m.half_weights(len(sd.flies), [idx]), ('sharing',)), sd.rows,
+                            T_WIRINGS).iloc[0]
+        vals = pd.Series({n: float(v.get(f'settings:{n}', np.nan)) for n in names})
+        pick = str(vals.idxmin())
+        for key, views in reads_calyx.items():
+            for view, ok in views.items():
+                if not ok:
+                    continue
+                x = setting_values(err, key, 'all', view, names + ['family'])
+                lo = float(x[names].min())
+                den = float(x['family'] - lo)
+                rows.append(dict(megamat_half=half, pick=pick, reading=f'{key}|{view}', pick_value=float(x[pick]),
+                                 lowest=lo, lowest_setting=str(x[names].idxmin()), family=float(x['family']),
+                                 regret=float((x[pick] - lo) / den) if den > 0 else np.nan))
+        if not any(any(v.values()) for v in reads_calyx.values()):
+            rows.append(dict(megamat_half=half, pick=pick, reading='none reads the calyx'))
+    return pd.DataFrame(rows)
+
+
+def part_a_classes(summ: pd.DataFrame, agree: pd.DataFrame, ladders: pd.DataFrame, check: pd.DataFrame) -> dict:
+    """Part A's classes and outcome letters: "reads the calyx" per held-out key and view (decided over the nine),
+    agree / oppose among readings of different panels that both read it, megamat's soma sharing against them, the
+    ladders' classes, the additive term's cost, the read-once checks; (a) to (d) as the first that applies, (e), (f)
+    and (i) beside (part B gives (g) and (h))."""
+    s = summ[summ['set'] == 'inhadd1000']
+    rc = {k: {v: bool(s[(s.key == k) & (s.view == v)]['decided'].any()) for v in VIEWS} for k in HELD_OUT}
+    calyx = [f'{k}|{v}' for k, vs in rc.items() for v, ok in vs.items() if ok]
+    a9 = agree[agree['set'] == 'inhadd1000'].copy()
+    a9['cls'] = [agreement_class(r) for r in a9.to_dict('records')]
+    pairs = a9[a9.a.isin(calyx) & a9.b.isin(calyx)]
+    agree_pairs = pairs[pairs.cls == 'agree'][['a', 'b']].values.tolist()
+    oppose_pairs = pairs[pairs.cls == 'oppose'][['a', 'b']].values.tolist()
+    msh = 'megamat/kc_soma/sharing'
+    mrows = a9[((a9.a == msh) & a9.b.isin(calyx)) | ((a9.b == msh) & a9.a.isin(calyx))]
+    m_agree = [r['b'] if r['a'] == msh else r['a'] for r in mrows.to_dict('records') if r['cls'] == 'agree']
+    m_oppose = [r['b'] if r['a'] == msh else r['a'] for r in mrows.to_dict('records') if r['cls'] == 'oppose']
+    panels = {panel_of(r) for r in calyx}
+    strength_panels = {panel_of(r) for r in calyx if r.endswith('|strength')}
+    lad = ladders[ladders.ladder == 'additive_term'].set_index('reading')
+
+    def pushes(r, d):
+        return r in lad.index and lad.loc[r, 'cls'] == 'pushes' and lad.loc[r, 'direction'] == d
+    pn_up = pushes('megamat/pn_dendrite/strength', 'up') and pushes('megamat/pn_bouton/strength', 'up')
+    down = [k for k in ('kc_soma/validation2/on', 'kc_soma/cmix/on', 'kc_soma/apl16/on') if pushes(f'{k}|strength',
+                                                                                                    'down')]
+    cost = bool(pn_up and len(down) >= 2)
+    failed = sorted(set(check.loc[~check['passed'].astype(bool), 'key'])) if len(check) else []
+    letters = []
+    if len(panels) >= 2 and strength_panels and not oppose_pairs:
+        letters.append('a')
+    elif oppose_pairs:
+        letters.append('b')
+    elif len(strength_panels) == 1 and len(panels) == 1:
+        letters.append('c')
+    elif not strength_panels:
+        letters.append('d')
+    if cost:
+        letters.append('e')
+    if m_agree:
+        letters.append('f')
+    if failed:
+        letters.append('i')
+    return dict(reads_calyx=rc, calyx_readings=calyx, agree=agree_pairs, oppose=oppose_pairs,
+                megamat_sharing_agrees=m_agree, megamat_sharing_opposes=m_oppose,
+                ladders={f'{r.ladder}|{r.reading}': dict(cls=r.cls, direction=getattr(r, 'direction', None))
+                         for r in ladders.itertuples()},
+                cost_is_the_additive_terms=dict(holds=cost, pn_stages_push_up=pn_up, pushed_down=down),
+                read_once_failed=failed, outcomes=letters, outcome_text={k: OUTCOMES[k] for k in letters},
+                note="part B gives (g) and (h); a letter of (a) to (d) is the first that applies")
 
 
 def part_part_a() -> dict:
-    """Part A's steps 1 to 4: the consistency of every reading over every set on every split; the panels against each
-    other; the ladders; megamat's pick at the panels; part_a_classes.json ("reads the calyx", agree / oppose, places /
-    pushes / silent, the additive term's cost)."""
-    raise NotImplementedError
+    """Part A's steps 1 to 4 on the saved views (part_a_*.csv) and the classes (part_a_classes.json)."""
+    lock = require_lock()
+    t0 = time.time()
+    err = errors_table()
+    parts = pd.read_parquet(views_dir() / 'parts.parquet')
+    cons, summ = step1_consistency(err)
+    _write_csv(cons, 'part_a_consistency.csv')
+    _write_csv(summ, 'part_a_consistency_summary.csv')
+    check = read_once_check2(err, parts)
+    _write_csv(check, 'part_a_read_once_check.csv')
+    agree = step2_agreement(err, parts)
+    _write_csv(agree, 'part_a_agreement.csv')
+    lad = step3_ladders(err, parts)
+    _write_csv(lad, 'part_a_ladders.csv')
+    fpt = fit_points_table(err)
+    _write_csv(fpt, 'part_a_fit_points.csv')
+    cl = part_a_classes(summ, agree, lad, check)
+    pick = step4_megamat_pick(err, cl['reads_calyx'])
+    _write_csv(pick, 'part_a_megamat_pick.csv')
+    cl.update(time=_now(), host=_host(), lock_sha256=lock.get('sha256'), seconds=round(time.time() - t0, 1))
+    _write_json(results_dir() / 'part_a_classes.json', cl)
+    provenance('part_a', lock)
+    return cl
+
+
+def _write_json(path: Path, obj) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f'.{path.name}.{_host()}.{os.getpid()}.tmp')
+    tmp.write_text(json.dumps(obj, indent=1, default=lambda x: x.item() if hasattr(x, 'item') else str(x)) + '\n')
+    os.replace(tmp, path)
+
+
+def _write_csv(df: pd.DataFrame, name: str) -> Path:
+    path = results_dir() / name
+    tmp = path.with_name(f'.{path.name}.{_host()}.{os.getpid()}.tmp')
+    df.to_csv(tmp, index=False)
+    os.replace(tmp, path)
+    return path
+
+
+def provenance(part: str, lock: Mapping, **extra) -> None:
+    _write_json(results_dir() / f'provenance_{part}.json',
+                dict(part=part, script=SCRIPT, **H.code_commits(), host=_host(), time=_now(),
+                     lock_sha256=lock.get('sha256'), **extra))
 
 
 def part_score() -> dict:
@@ -626,9 +1307,10 @@ PARTS: Tuple[str, ...] = ('lock', 'lock_input_flies', 'step0', 'views', 'part_a'
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--part', required=True, choices=PARTS)
+    ap.add_argument('--jobs', type=int, default=1, help='--part views: processes')
     a = ap.parse_args(argv)
     fn = globals()[f'part_{a.part}']
-    print(json.dumps(fn(), indent=1, default=str)[:20000])
+    print(json.dumps(fn(a.jobs) if a.part == 'views' else fn(), indent=1, default=str)[:20000])
 
 
 if __name__ == '__main__':
