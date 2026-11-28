@@ -1270,13 +1270,17 @@ def view_values(F, names: Sequence[str], stages: Sequence[str], wirings: Sequenc
     """Inside a cell: each name's megamat stages on `wirings` against the read half, the fit half and all the flies,
     under every view set of VIEW_SETS: one row per name, half, view set and wiring (and 'common'), with the stage
     error and each stage's."""
+    from kcq import stage_readings as R
+    lock = R.require_lock()
     rows = []
     for n in names:
         for half in ('held', 'fit', None):
+            runs = F.megamat_runs(n, wirings, half)
+            if runs is None:
+                continue
             for vk, views in VIEW_SETS.items():
-                sc = F.score_megamat(n, stages, half, wirings, views=views)
-                if sc is None:
-                    continue
+                # E136's `score_megamat` without its strength split (which needs the strength parts)
+                sc = F.StageLoss(stages, F.Flies(half, stages, views=views), lock, split=False)(runs)
                 for w in wirings:
                     rows.append(dict(name=n, half=HALF_NAMES[half], views=vk, wiring=w, stage=sc[f'stage_error_{w}'],
                                      **{st: sc[f'{st}_error_{w}'] for st in stages}))
