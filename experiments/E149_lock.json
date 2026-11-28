@@ -1051,6 +1051,13 @@
   "nothing fitted to a held-out panel; validation2 read as a held-out panel, nothing chosen from E138's readings of it",
   "Pratyush's hemibrain only; Remy's processed data without the bouton fly 2022-10-21 fly02 and her older megamat flies; Yang's processed products only; no bouton region given an identity"
  ],
+ "revisions": [
+  {
+   "time": "2026-11-28 05:28",
+   "what": "(g)'s reading: (g) holds if the class \"is decided\" (E148's: 0.8 or more at the median split, 0.5 or more on every split) of any stage's view over the 23 settings, the 19 without E135's four or the nine at pn_inhadd 1000 moves between E148's read-once reading and the fits' own reading on every split, or the megamat stage error on strength's class on E143's 200 joint splits over the 23 or the 19 moves (E143's table, its rho and rho_without_e135, the read-once side); the four L0 classed points' megamat-part shares on the joint splits are reported beside, a description",
+   "why": "the first lock left (g)'s reading to the code, which read the calyx views only; written before any read, after step 0's saved splits and before step 0's every split was scored"
+  }
+ ],
  "files": {
   "e134_lock": {
    "path": "<repo>/experiments/E134_lock.json",
@@ -1177,5 +1184,17 @@
    "bytes": 22486,
    "sha256": "2486786c805f57a0f33ba5e8aa765356e1bfcd3c77bd0cf93cf23495fb48f16b"
   }
+ },
+ "revised": "2026-11-28 05:28",
+ "revised_host": "disco",
+ "revised_commits": {
+  "queue_commit": "2b81aa5758ca8522f9a2f511bddc6b0c0d73b4be",
+  "queue_dirty": false,
+  "pyolfsysm_commit": "b1e89d7d119bbbb4888f31de4d94938dbc4bd60a",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
  }
 }
