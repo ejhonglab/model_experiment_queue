@@ -593,6 +593,17 @@ JUDGMENTS: Tuple[str, ...] = (
     "sharing where the somata's sharing falls by more than the spread, and \"holds\" where both do and megamat's part "
     "of \"holds\" stood at the pick (E148), with the planner's chances beside.",
 )
+# revisions of the lock after it was written, appended (each with its time and why); none changes a pick or a class
+REVISIONS: Tuple[dict, ...] = (dict(
+    time='2026-11-28 05:28',
+    what=("(g)'s reading: (g) holds if the class \"is decided\" (E148's: 0.8 or more at the median split, 0.5 or more "
+          "on every split) of any stage's view over the 23 settings, the 19 without E135's four or the nine at "
+          "pn_inhadd 1000 moves between E148's read-once reading and the fits' own reading on every split, or the "
+          "megamat stage error on strength's class on E143's 200 joint splits over the 23 or the 19 moves (E143's "
+          "table, its rho and rho_without_e135, the read-once side); the four L0 classed points' megamat-part shares on "
+          "the joint splits are reported beside, a description"),
+    why=("the first lock left (g)'s reading to the code, which read the calyx views only; written before any read, "
+         "after step 0's saved splits and before step 0's every split was scored")),)
 HOLDS: Tuple[str, ...] = (
     'no olfsysm change; nothing fitted, searched or weighted; the points fixed by saved tables before any read',
     'no measure, class or yardstick changed: strength by odor alone chooses and gates, and L1 only names the points',
@@ -743,20 +754,29 @@ def lock_contents() -> dict:
         classes=CLASSES, outcomes=OUTCOMES, outcome_rule='the first of (a) to (d) that applies; (e) to (g) beside',
         probe=dict(values=probe.to_dict('records'), tol=PROBE_TOL, holds_part=PROBE_HOLDS_PART,
                    stopped=PROBE_STOPPED),
-        prediction=prediction(ps, probe), judgments=list(JUDGMENTS), holds=list(HOLDS),
+        prediction=prediction(ps, probe), judgments=list(JUDGMENTS), holds=list(HOLDS), revisions=list(REVISIONS),
         files={k: file_record(v) for k, v in lock_files().items()})
 
 
 def part_lock() -> dict:
     """Writes the lock to results/.../lock.json and LOCK_COPY (commit the copy before any other part); refuses once any
     read's row exists, unless the lock is unchanged."""
-    lock = lock_contents()
-    if LOCK_COPY.exists() and list(results_dir().glob('reads_*.csv')):
+    lock = json.loads(json.dumps(lock_contents(), default=str))
+    if LOCK_COPY.exists():
         old = json.loads(LOCK_COPY.read_text())
-        strip = lambda d: {k: v for k, v in d.items() if k not in ('time', 'host', 'commits')}
-        if strip(old) == strip(json.loads(json.dumps(lock, default=str))):
+        strip = lambda d, also=(): {k: v for k, v in d.items()
+                                    if k not in ('time', 'host', 'commits', 'revised', 'revised_host',
+                                                 'revised_commits') + tuple(also)}
+        if strip(old) == strip(lock):
             return old
-        raise RuntimeError('reads exist and the lock would change')
+        r_old, r_new = list(old.get('revisions') or []), list(lock.get('revisions') or [])
+        appended = strip(old, ('revisions',)) == strip(lock, ('revisions',)) and len(r_new) > len(r_old) \
+            and r_new[:len(r_old)] == r_old
+        if appended:
+            lock = dict(lock, time=old.get('time'), host=old.get('host'), commits=old.get('commits'), revised=_now(),
+                        revised_host=_host(), revised_commits=H.code_commits())
+        elif list(results_dir().glob('reads_*.csv')):
+            raise RuntimeError('reads exist and the lock would change: append a revision (REVISIONS) instead')
     txt = json.dumps(lock, indent=1, default=str) + '\n'
     LOCK_COPY.write_text(txt)
     lock_path().write_text(txt)
@@ -1082,7 +1102,9 @@ def every_split_consistency() -> Tuple[pd.DataFrame, pd.DataFrame]:
             ix = [allnames.index(n) for n in names]
             jrows.append(dict(set=k, joint=int(js['joint'].iloc[j]), e136=bool(js['e136'].iloc[j]),
                               rho_own=M._rho(ea[j, ix], eb[j, ix]),
-                              rho_read_once=float(ref['rho'].iloc[j]) if k == 'settings' and j < len(ref) else np.nan))
+                              rho_read_once=float(ref[{'settings': 'rho', 'settings_without_e135': 'rho_without_e135'}[k]]
+                                                  .iloc[j]) if k in ('settings', 'settings_without_e135') and j < len(ref)
+                              else np.nan))
     del E143m
     return pd.DataFrame(rows), pd.DataFrame(jrows)
 
@@ -1150,7 +1172,8 @@ def part_step0_splits() -> dict:
     _write_csv(cp, 'step0_classed_joint.csv')
     drawn = cp[~cp['e136']]
     shares = drawn.groupby(['cell', 'half'])['part'].mean().unstack().to_dict('index')
-    calyx = summ[summ.stage.isin(['kc_claw', 'kc_soma']) & summ.set.isin(['settings', 'inhadd1000'])]
+    gsets = ['settings', 'settings_without_e135', 'inhadd1000']
+    moved = summ[summ.set.isin(gsets) & summ['moves']]
     jd = jdf[~jdf['e136']]
     from experiments import E148_megamat_other_views as M
     joint = {k: dict(median=float(g.rho_own.median()), min=float(g.rho_own.min()), decided=M.decided(g.rho_own),
@@ -1159,10 +1182,12 @@ def part_step0_splits() -> dict:
              for k, g in jd.groupby('set')}
     s0p = results_dir() / 'step0.json'
     s0 = json.loads(s0p.read_text()) if s0p.exists() else {}
-    moves = calyx[calyx['moves']][['stage', 'view', 'set']].to_dict('records')
-    s0.update(every_split=dict(moves=moves, joint=joint, classed_shares=shares, seconds=round(time.time() - t0, 1),
-                               time=_now(), host=_host()),
-              g=bool(s0.get('g')) or bool(moves))
+    moves = moved[['stage', 'view', 'set']].to_dict('records')
+    joint_moves = [k for k in ('settings', 'settings_without_e135') if k in joint and joint[k]['min_read_once'] is not None
+                   and joint[k]['decided'] != M.decided(jd[jd.set == k].rho_read_once)]
+    s0.update(every_split=dict(moves=moves, joint=joint, joint_moves=joint_moves, classed_shares=shares,
+                               seconds=round(time.time() - t0, 1), time=_now(), host=_host()),
+              g=bool(moves) or bool(joint_moves), g_rule="the lock's first revision")
     _write_json(s0p, s0)
     provenance('step0_splits', lock)
     return s0['every_split']
