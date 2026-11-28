@@ -78,6 +78,8 @@ PARAM_COLS = ['tag', 'variant', 'base', 'config', 'kind', 'point', 'part', 'seed
     # E147's variants.csv: the read's step, setting, ORN input fly and its deviation, the hold's start and its factors
     # against the setting's own point, and the input's hash
     'step', 'setting', 'fly', 'input_deviation', 'start', 'thr_vs_own', 'apl_vs_own', 'input_sha256',
+    # E149's variants.csv: the pick (a saved evaluation of one megamat fit), its cell and the loss that picked it
+    'cell', 'pick', 'loss',
     'n_kcs', 'n_glomeruli', 'rate_on', 'rate_off', 'rate_acute_off', 'rate_homeo_full_off',
     'rate_homeo_data_off', 'error']
 STATS_NAMES = ['stats_variants.csv', 'models.csv', 'wkckc_controls.csv', 'sweep.csv']
@@ -116,6 +118,8 @@ PARAMS_TABLES = {
     'E145_stage_fit_replication': ('variants.csv',),
     # E147: one row per read its runner wrote into the archive (`--part variants`: step1/, step2/, step6a/)
     'E147_megamat_input_flies': ('variants.csv',),
+    # E149: one row per run its runner wrote into the archive (`--part variants`: identity/, step<k>/, step2's extended/)
+    'E149_two_view_picks': ('variants.csv',),
 }
 
 # experiments whose step folders repeat their files' names: per folder pattern (fnmatch on the file's folder under
@@ -154,6 +158,10 @@ IN_PLACE = {
     'E147_megamat_input_flies': ('every read in step<step>/<setting>/<wiring>/<fly>/ (tag <setting>_<panel>_<fly>_<wiring>; '
                                  'the setting family, A1, their free readings familyfree and A1free, or step 6a\'s '
                                  'familymeas and familyperm; the fly one of the nine megamat ORN flies, f0 to f8)'),
+    'E149_two_view_picks': ('every read in step<k>/<pick>/<panel>/<wiring>/ (tag <pick>_<panel>_<wiring>; the pick '
+                            '<cell>e<eval>, a saved evaluation of one megamat fit), step 2\'s extended runs in '
+                            'step2/<pick>/extended/B/<step>/ (E102\'s part-B layout: tag <wiring>, unique with its subdir) '
+                            'and the identity runs in identity/<pick>/ (tag identity_<pick>_<wiring>)'),
 }
 # folders of outputs withheld from queue work (e.g. E97's withheld_2026-11-15/, built from connectome tables that queue
 # work does not use; CLAUDE.md, "Connectome data"): never copied, at any depth

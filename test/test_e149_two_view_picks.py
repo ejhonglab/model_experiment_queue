@@ -185,3 +185,40 @@ def test_silences_and_extended_readings(tmp_path, monkeypatch):
     assert 'f' not in P.experiment_classes(recs)['outcomes']
     recs['Xe21']['low_concentration'] = dict(silences=True)
     assert 'f' in P.experiment_classes(recs)['outcomes']
+
+
+def test_write_variants_on_a_planted_archive(tmp_path, monkeypatch):
+    import json
+    monkeypatch.setitem(P.DIRS, 'results', tmp_path / 'r')
+    arch = tmp_path / 'arch'
+    params = dict(fixed_thr=30.0, wAPLKC_scale=0.3, wKCAPL_scale=1e-4, wAPLPN_scale=0.27, wPNAPL_scale=2e-3,
+                  wKCKC_scale=43.0)
+    off = dict(params, wAPLKC_scale=0.0, wAPLPN_scale=0.0)
+    z = dict(aplpn=-0.3, kckc=0.5, inhadd=4.3, inhsc=-0.6)
+
+    def put(path, d):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(d))
+    put(arch / 'identity/Xe21/identity_Xe21_P3_run.json',
+        dict(tag='identity_Xe21_P3', pick='Xe21', cell='X', loss='L1', panel='megamat', wiring='P3', reading='identity',
+             arm='A1', z=z, params=params, params_off=off, pn_inhadd=2272.5, pn_inhsc=406.4, host='hal', lane='hal'))
+    put(arch / 'step1/Xe21/megamat/real/Xe21_megamat_real_run.json',
+        dict(tag='Xe21_megamat_real', pick='Xe21', cell='X', loss='L1', step=1, panel='megamat', wiring='real',
+             reading='read', arm='A1', z=z, params=params, params_off=off, pn_inhadd=2272.5, pn_inhsc=406.4))
+    put(arch / 'step2/Xe21/extended/B/inhadd2272.46/real_point.json',
+        dict(tag='Xe21_extended_real', variant='Xe21', arm='A1', wiring='real', z=z, params=params, params_off=off,
+             pn_kws=dict(pn_inhadd=2272.5, pn_inhsc=406.4)))
+    put(arch / 'step2/Xe21/extended/B/inhadd2272.46/P1_point.json',
+        dict(tag='Xe21_extended_P1', variant='Xe21', arm='A1', wiring='P1', z=z, params=params, params_off=off,
+             pn_kws=dict(pn_inhadd=2272.5, pn_inhsc=406.4)))
+    pd.DataFrame([dict(tag='Xe21_megamat_real', rate_on=0.0915, rate_off=0.2, thr_factor=1.1, apl_factor=0.9)]).to_csv(
+        P.results_dir() / 'reads_hal_hal.csv', index=False)
+    df = P.write_variants(arch)
+    assert len(df) == 4 and set(df.reading) == {'identity', 'read', 'extended'}
+    x = df.set_index('tag')
+    assert x.loc['Xe21_megamat_real', 'rate_on'] == 0.0915 and x.loc['Xe21_megamat_real', 'step'] == 1
+    assert x.loc['real', 'panel'] == 'extended' and x.loc['real', 'pn_inhadd'] == 2272.5 and x.loc['real', 'step'] == 2
+    assert x.loc['real', 'subdir'] == 'step2/Xe21/extended/B/inhadd2272.46'
+    assert x.loc['identity_Xe21_P3', 'off_wAPLKC_scale'] == 0.0 and x.loc['identity_Xe21_P3', 'cell'] == 'X'
+    assert (P.results_dir() / 'variants.csv').exists()
+    assert not df.duplicated(['subdir', 'tag']).any()

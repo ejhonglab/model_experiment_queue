@@ -1586,7 +1586,100 @@ def provenance(part: str, lock: Mapping, **extra) -> None:
                      lock_sha256=lock.get('sha256'), **extra))
 
 
-PARTS: Tuple[str, ...] = ('lock', 'step0', 'step0_views', 'step0_splits', 'score')
+# ---------------------------------------------------------------------------
+# the model-output archive's params.csv
+
+VARIANT_READ_COLUMNS: Tuple[str, ...] = ('rate_on', 'rate_off', 'thr_factor', 'apl_factor', 'max_count_on',
+                                         'max_count_off', 'target_on', 'target_off')
+
+
+def run_kind(reading: str, pick: str, panel: str, wiring: str, step=None) -> str:
+    """A description of an archived run (`write_variants`)."""
+    cell, i = parse_pick(pick)
+    if reading == 'identity':
+        return (f"the identity run of pick {pick} (cell {cell}'s evaluation {i}) on searched wiring {wiring}, at the "
+                "saved evaluation's own parameters, nothing re-held")
+    what = {'extended': "E98's extended input (E102's part-B layout)"}.get(panel, f'the {panel} input')
+    return (f"pick {pick} (cell {cell}'s evaluation {i}) read at fixed parameters on {what}, wiring {wiring}, both "
+            f"response rates re-held (step {step})")
+
+
+def _extended_rows() -> pd.DataFrame:
+    """E139's rows of the extended reads (results/.../extended/reads_*.csv), the last per tag."""
+    fs = [pd.read_csv(f) for f in sorted((results_dir() / EXTENDED).glob('reads_*.csv'))]
+    if not fs:
+        return pd.DataFrame(columns=['tag'])
+    return pd.concat(fs, ignore_index=True, sort=False).drop_duplicates('tag', keep='last')
+
+
+def write_variants(arch: Optional[Path] = None) -> pd.DataFrame:
+    """variants.csv in results_dir(), for the model-output archive's params.csv: one row per run the archive holds
+    (`arch`, default archive_dir(), written there by hal's runner from every host that ran it):
+    - the identity runs, identity/<pick>/identity_<pick>_<wiring>_run.json;
+    - the reads of steps 1 to 3, step<k>/<pick>/<panel>/<wiring>/<tag>_run.json;
+    - step 2's extended runs, step2/<pick>/extended/B/<step>/<wiring>_point.json (E102's part-B layout; the tag is the
+      files' prefix, the wiring, unique with its folder).
+    A row has the tag (the files' variant name), the folder (subdir, relative to `arch`; part, its top folder), the cell,
+    pick, loss, evaluation and step, the arm, panel and wiring, the reading ('identity', 'read' or 'extended'), a
+    description (`run_kind`), the coordinates (z_<name>), both conditions' absolute parameters (E136's VARIANT_PARAMS;
+    'off_<name>' with APL off), the PN terms, the read's response rates, hold factors and largest counts where its row
+    gives them (VARIANT_READ_COLUMNS), and where and when it ran. (subdir, tag) is unique."""
+    from experiments import E136_stage_population_fit as F
+    arch = Path(arch) if arch is not None else archive_dir()
+    reads = reads_table()
+    reads = reads.set_index('tag') if len(reads) else pd.DataFrame()
+    ext = _extended_rows()
+    ext = ext.set_index('tag') if len(ext) else pd.DataFrame()
+    runs = [(q, 'identity') for q in sorted(arch.glob('identity/*/*_run.json'))]
+    runs += [(q, 'read') for q in sorted(arch.glob('step*/*/*/*/*_run.json'))]
+    runs += [(q, EXTENDED) for q in sorted(arch.glob(f'step2/*/{EXTENDED}/B/*/*_point.json'))]
+    rows = []
+    for q, reading in runs:
+        d = json.loads(q.read_text())
+        sub = q.parent.relative_to(arch).as_posix()
+        if reading == EXTENDED:
+            tag, pick, panel, wiring = q.name[:-len('_point.json')], d.get('variant') or sub.split('/')[1], EXTENDED, \
+                d.get('wiring')
+            step, src = 2, (ext.loc[d['tag']] if len(ext) and d.get('tag') in ext.index else None)
+        elif reading == 'identity':
+            tag, pick, panel, wiring, step, src = d['tag'], d.get('pick'), d.get('panel'), d.get('wiring'), None, None
+        else:
+            tag = d['tag']
+            pick, panel, wiring = parse_tag(tag)
+            step = d.get('step', int(sub.split('/')[0][len('step'):]))
+            src = reads.loc[tag] if len(reads) and tag in reads.index else None
+        cell, i = parse_pick(pick)
+        r = dict(tag=tag, variant=d.get('tag', tag), subdir=sub, part=sub.split('/')[0], cell=cell, pick=pick,
+                 loss=d.get('loss'), eval=i, step=step, arm=d.get('arm'), panel=panel, wiring=wiring, reading=reading,
+                 model=d.get('model'), kind=run_kind(reading, pick, panel, wiring, step))
+        r.update({f'z_{k}': v for k, v in (d.get('z') or {}).items()})
+        r.update({k: (d.get('params') or {}).get(k) for k in F.VARIANT_PARAMS})
+        r.update({f'off_{k}': (d.get('params_off') or {}).get(k) for k in F.VARIANT_PARAMS})
+        pn = d.get('pn_kws') if isinstance(d.get('pn_kws'), dict) else {}
+        for k in ('pn_inhadd', 'pn_inhsc'):
+            r[k] = d.get(k, pn.get(k))
+        for k in VARIANT_READ_COLUMNS:
+            v = src.get(k) if src is not None and k in src.index else d.get(k)
+            r[k] = v
+        r.update(host=d.get('host'), lane=d.get('lane'), time=d.get('time'))
+        rows.append(r)
+    df = pd.DataFrame(rows)
+    if df.empty:
+        raise FileNotFoundError(f'no <tag>_run.json or <wiring>_point.json under {arch}')
+    if df.duplicated(['subdir', 'tag']).any():
+        raise ValueError(f"runs named twice: {sorted(df.loc[df.duplicated(['subdir', 'tag']), 'tag'])}")
+    _write_csv(df, 'variants.csv')
+    return df
+
+
+def part_variants() -> dict:
+    """variants.csv for the model-output archive's params.csv (`write_variants`): counts by reading and step."""
+    df = write_variants()
+    return dict(n=int(len(df)), by_reading=df.groupby('reading').size().to_dict(),
+                by_step=df.groupby(df['step'].astype(str)).size().to_dict())
+
+
+PARTS: Tuple[str, ...] = ('lock', 'step0', 'step0_views', 'step0_splits', 'score', 'variants')
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
