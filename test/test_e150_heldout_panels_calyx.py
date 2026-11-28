@@ -66,6 +66,8 @@ def test_lock_input_flies_section(tmp_path, monkeypatch):
     fake = types.ModuleType('experiments.E150_input_flies')
     fake.lock_section = lambda: dict(validation2=dict(flies=['f0'], slope=1.1))
     monkeypatch.setitem(sys.modules, 'experiments.E150_input_flies', fake)
+    import experiments                     # the package attribute too, in case the real module was imported earlier
+    monkeypatch.setattr(experiments, 'E150_input_flies', fake, raising=False)
     lock = P.part_lock_input_flies()
     assert lock['input_flies']['validation2']['slope'] == 1.1 and len(lock['revisions']) == 1
     assert (tmp_path / 'r' / 'lock.json').read_bytes() == copy.read_bytes()
