@@ -308,6 +308,37 @@ def test_e145_cells_on_their_read_wirings_and_halves(results):
     assert all(not p['filled'] for p in pts)
 
 
+def test_e149_picks_by_their_final_class(results):
+    S_W = list(S.S_WIRINGS)
+    pick = lambda n, c, ws, half, ch, cls, loss='L1', final=None, reasons=None: dict(
+        cell=c, label=f'cell {c}', variant=f'E149_{n}', read_wirings=ws, read_half=half, loss=loss, eval=7,
+        cls=dict(_class_rec(ch, cls=cls), control_fall=0.04), cls_final=final or cls, no_class_reasons=reasons or [])
+    cl = dict(picks={'A1e46': pick('A1e46', 'A1', list(S.T_WIRINGS), 'b', -0.125, 'megamat only'),
+                     'Fe86': pick('Fe86', 'F', list(S.T_WIRINGS), 'a', -0.033, 'improves', final='no class',
+                                  reasons=['no better than the permuted control']),
+                     'Fe116': pick('Fe116', 'F', list(S.T_WIRINGS), 'a', -0.05, "one stage at another's cost",
+                                   loss='L0'),
+                     'We24': pick('We24', 'W', S_W, 'b', -0.13, 'holds')})
+    # We24's APL16 reads carry a realism flag on one wiring: no point
+    apl = _apl({'family': 0.06, 'E149_A1e46': 0.08, 'E149_We24': 0.07},
+               flags={('E149_We24', 'P1'): 'response rate ρ, APL on, 0.36 (below 0.37)'})
+    _write(results / 'E149_two_view_picks', {'classes.json': cl, 'score_apl16.csv': apl})
+    pts = S.e149_points()
+    a = _pt(pts, "A1e46: cell A1's pick under strength and sharing, evaluation 7 (cell A1)", 'stage_error')
+    assert a['drawn'] and not a['filled'] and a['value'] == pytest.approx(0.9 - 0.125)
+    assert a['why'].startswith('megamat only: not a hold') and a['reading'].startswith('the read wirings (T)')
+    assert json.loads(a['popup'])['control_fall'] == pytest.approx(0.04)
+    assert _pt(pts, "A1e46: cell A1's pick under strength and sharing, evaluation 7 (cell A1)",
+               'apl_loss')['value'] == pytest.approx(0.08)
+    # the final class decides, with its reasons: Fe86 has no class, though its E136 class read 'improves'
+    f = _pt(pts, "Fe86: cell F's pick under strength and sharing, evaluation 7 (cell F)", 'stage_error')
+    assert not f['filled'] and f['why'] == 'no class: no better than the permuted control'
+    assert not _pt(pts, "Fe116: cell F's pick under strength, evaluation 7 (cell F)", 'kc_claw')['filled']
+    w = [p for p in pts if p['variant'].startswith('We24')]
+    assert w and not any(p['drawn'] for p in w) and 'realism' in w[0]['why']
+    assert all(not p['filled'] for p in pts)
+
+
 def test_only_a_hold_fills():
     assert S._class_hollow('holds') is None
     for cls in ('megamat only', "one stage at another's cost", "strength at another view's cost", 'does not improve'):

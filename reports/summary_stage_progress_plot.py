@@ -50,7 +50,10 @@ The experiments read (`ADAPTERS`; one function each, from the experiment's own c
 - E145, the stage fit made again in three other cells of wirings by halves of the flies: X, F and W, each read on its
   four read wirings against its read half (classes.json's cells; the APL effect from score_apl16.csv), all hollow by
   their classes (X none, at KC–KC's bound; F one stage at another's cost; W strength at another view's cost); its
-  cell A1 beside is E136's arm. E145's four-factor control is a yardstick, with no point.
+  cell A1 beside is E136's arm. E145's four-factor control is a yardstick, with no point;
+- E149, the megamat fits' picks under strength and sharing: the four picks and F's strength pick beside, each read
+  where its fit did not search (classes.json's picks, E145's cell records), all hollow by their final classes.
+Not read either: E147 (a population reading, not a variant of the family) and E148 (saved evaluations re-read).
 A variant at fixed scales that carries a fitted arm's parameters (E139's B and K, E141's arms, E142's arms, E144's
 settings: A1's APL→bouton ×0.155 or KC–KC rise, fitted on S against the fit half) is read as a fitted one, where those
 were not fitted: on wirings outside S and, at the megamat stages, against the held-out half; each experiment's own
@@ -709,14 +712,39 @@ S_WIRINGS = tuple(w for w in WIRINGS if w not in T_WIRINGS)
 E145_CELLS = ('X', 'F', 'W')
 
 
+def _cell_points(exp: str, label: str, cell: dict, apl: pd.DataFrame, lv: Dict[str, float],
+                 control_fall: Optional[float], cls: Optional[str] = None,
+                 reasons: Optional[Sequence[str]] = None) -> List[dict]:
+    """One fitted point read where it was not fitted (E145's cell record: E136's `compare` dicts in 'cls', its
+    read wirings and read half): drawn at the level plus its change from the unrefitted family where it is read (the
+    megamat stages against its read half, the held-out panels against all their flies, the APL effect on its read
+    wirings from `apl`), with the control fit's fall in the popup; hollow unless its class holds (`cls`, default the
+    record's); no point on fewer than four wirings, outside the realism bands or with a hold that fails."""
+    r = cell.get('cls') or {}
+    ws = list(cell.get('read_wirings') or [])
+    if len(ws) < MIN_WIRINGS:
+        return [_undrawn(exp, label, f'read on {len(ws)} wiring{"s" if len(ws) != 1 else ""}')]
+    cls = r.get('cls') if cls is None else cls
+    reasons = list(r.get('reasons') or []) if reasons is None else list(reasons)
+    if _hold_fails(reasons):
+        return [_undrawn(exp, label, NOT_HELD + ': ' + '; '.join(_hold_fails(reasons)))]
+    variant = cell.get('variant', label)
+    flags = _flags(apl, variant)
+    drawn, why = (False, 'outside the realism bands: ' + flags[0]) if flags else (True, '')
+    name = 'T' if set(ws) == set(T_WIRINGS) else 'S' if set(ws) == set(S_WIRINGS) else f'{len(ws)} wirings'
+    where = f"the read wirings ({name}) against the held-out half ({cell.get('read_half')})"
+    comps = {**_class_comps(r, where, f"the read wirings ({name}) against all the panel's flies"),
+             **_apl_comps(apl, variant, 'family', ws, f'the read wirings ({name})')}
+    hw = _class_hollow(cls, reasons)
+    return _emit(exp, label, comps, lv, drawn, why, {'*': hw} if hw else None, cls,
+                 r.get('control_fall') if r.get('control_fall') is not None else control_fall)
+
+
 def e145_points() -> List[dict]:
     """E145's three new cells, each A1's form fitted on one set of four wirings against one half of the flies and read
-    on the other four against the other half (classes.json's `cells`, E136's form): drawn at the level plus its change
-    from the unrefitted family where it is read (the megamat stages against its read half, the held-out panels against
-    all their flies, the APL effect on its read wirings from score_apl16.csv), with the control fit's fall beside. Every
-    cell is hollow by its class (rule 3: X has none, at KC–KC's bound; F one stage at another's cost; W strength at
-    another view's cost); no point outside the realism bands or with a hold that fails. Cell A1 is E136's arm, drawn
-    under E136."""
+    on the other four against the other half (classes.json's `cells`, E136's form; `_cell_points`). Every cell is hollow
+    by its class (rule 3: X has none, at KC–KC's bound; F one stage at another's cost; W strength at another view's
+    cost). Cell A1 is E136's arm, drawn under E136."""
     d = RESULTS / 'E145_stage_fit_replication'
     cl = json.loads((d / 'classes.json').read_text())
     apl = pd.read_csv(d / 'score_apl16.csv') if (d / 'score_apl16.csv').exists() else pd.DataFrame()
@@ -724,34 +752,41 @@ def e145_points() -> List[dict]:
     out = []
     for c in E145_CELLS:
         cell = cl.get('cells', {}).get(c)
-        if not cell:
-            continue
-        r, label = cell.get('cls') or {}, f"{c}: {cell.get('label', c)}"
-        ws = list(cell.get('read_wirings') or [])
-        if len(ws) < MIN_WIRINGS:
-            out.append(_undrawn('E145', label, f'read on {len(ws)} wiring{"s" if len(ws) != 1 else ""}'))
-            continue
-        cls, reasons = r.get('cls'), r.get('reasons') or []
-        if _hold_fails(reasons):
-            out.append(_undrawn('E145', label, NOT_HELD + ': ' + '; '.join(_hold_fails(reasons))))
-            continue
-        flags = _flags(apl, cell.get('variant', f'E145_{c}'))
-        drawn, why = (False, 'outside the realism bands: ' + flags[0]) if flags else (True, '')
-        name = 'T' if set(ws) == set(T_WIRINGS) else 'S' if set(ws) == set(S_WIRINGS) else f'{len(ws)} wirings'
-        where = f"the read wirings ({name}) against the held-out half ({cell.get('read_half')})"
-        comps = {**_class_comps(r, where, f"the read wirings ({name}) against all the panel's flies"),
-                 **_apl_comps(apl, cell.get('variant', f'E145_{c}'), 'family', ws, f'the read wirings ({name})')}
-        hw = _class_hollow(cls, reasons)
-        out += _emit('E145', label, comps, lv, drawn, why, {'*': hw} if hw else None, cls,
-                     r.get('control_fall') if r.get('control_fall') is not None else cf)
+        if cell:
+            out += _cell_points('E145', f"{c}: {cell.get('label', c)}", cell, apl, lv, cf)
     if (cl.get('cells') or {}).get('A1'):
         out.append(_undrawn('E145', 'A1 (beside)', "E136's arm, drawn under E136"))
     return out
 
 
+E149_LOSSES = {'L1': 'strength and sharing', 'L0': 'strength'}
+
+
+def e149_points() -> List[dict]:
+    """E149's picks: the evaluation each megamat fit would have ended at under strength and sharing (L1; A1e46, Xe21,
+    Fe86, We24), and F's strength pick as picked beside (L0; Fe116), each read at fixed parameters where its fit did not
+    search (classes.json's `picks`, E145's cell records; `_cell_points`) with its final class (`cls_final`: rule 3 with
+    E139's price and the no-class rules); all hollow by class (A1e46 and We24 megamat only, Xe21 and Fe116 one stage
+    at another's cost, Fe86 no class, no better than the control fit)."""
+    d = RESULTS / 'E149_two_view_picks'
+    cl = json.loads((d / 'classes.json').read_text())
+    apl = pd.read_csv(d / 'score_apl16.csv') if (d / 'score_apl16.csv').exists() else pd.DataFrame()
+    lv = levels()
+    out = []
+    for name, cell in (cl.get('picks') or {}).items():
+        loss = E149_LOSSES.get(str(cell.get('loss')), str(cell.get('loss')))
+        label = (f"{name}: cell {cell.get('cell')}'s pick under {loss}, evaluation {cell.get('eval')} "
+                 f"({cell.get('label', '')})")
+        cls = cell.get('cls_final', (cell.get('cls') or {}).get('cls'))
+        reasons = cell.get('no_class_reasons')
+        out += _cell_points('E149', label, cell, apl, lv, (cell.get('cls') or {}).get('control_fall'), cls,
+                            reasons if reasons is not None else None)
+    return out
+
+
 ADAPTERS: Dict[str, Callable[[], List[dict]]] = {'E134': e134_points, 'E135': e135_points, 'E136': e136_points,
                                                  'E139': e139_points, 'E141': e141_points, 'E142': e142_points,
-                                                 'E144': e144_points, 'E145': e145_points}
+                                                 'E144': e144_points, 'E145': e145_points, 'E149': e149_points}
 # the canonical names (CLAUDE.md), for an experiment not yet in the index as completed
 CANONICAL = {'E134': 'the models as populations at every recorded stage',
              'E135': 'the antennal lobe held to the recorded PN dendrites',
@@ -763,7 +798,8 @@ CANONICAL = {'E134': 'the models as populations at every recorded stage',
                      "the stage fit's calyx",
              'E144': "the weaker antennal-lobe normalization and the rise of the inhibition among KCs on the male "
                      "CNS's two calyces",
-             'E145': 'the fit of all megamat stages made again on the other wirings and the other halves of the flies'}
+             'E145': 'the fit of all megamat stages made again on the other wirings and the other halves of the flies',
+             'E149': "the megamat fits' picks under strength and sharing read where they were not fitted"}
 
 
 def floors() -> Dict[str, float]:
