@@ -1056,6 +1056,11 @@
    "time": "2026-11-28 05:28",
    "what": "(g)'s reading: (g) holds if the class \"is decided\" (E148's: 0.8 or more at the median split, 0.5 or more on every split) of any stage's view over the 23 settings, the 19 without E135's four or the nine at pn_inhadd 1000 moves between E148's read-once reading and the fits' own reading on every split, or the megamat stage error on strength's class on E143's 200 joint splits over the 23 or the 19 moves (E143's table, its rho and rho_without_e135, the read-once side); the four L0 classed points' megamat-part shares on the joint splits are reported beside, a description",
    "why": "the first lock left (g)'s reading to the code, which read the calyx views only; written before any read, after step 0's saved splits and before step 0's every split was scored"
+  },
+  {
+   "time": "2026-11-28 05:37",
+   "what": "(f)'s \"silences the KCs at low concentration\", as E139 and E141 read it from the extended input: E102's low-concentration class (`low_conc_class`: the median over the eight wirings of the KCs' response rate at E102's carrying stimulus, ma 10^-7, against the flies', 'further' where its distance from the flies exceeds C2's, E102's identity point, by a factor of 1.25 or more) is 'further' with APL on or with APL off, by E139's `beside_readings` of the pick's extended runs",
+   "why": "the first lock named the check without its rule; written before any read (only hal's identity runs exist)"
   }
  ],
  "files": {
@@ -1185,10 +1190,10 @@
    "sha256": "2486786c805f57a0f33ba5e8aa765356e1bfcd3c77bd0cf93cf23495fb48f16b"
   }
  },
- "revised": "2026-11-28 05:28",
+ "revised": "2026-11-28 05:38",
  "revised_host": "disco",
  "revised_commits": {
-  "queue_commit": "2b81aa5758ca8522f9a2f511bddc6b0c0d73b4be",
+  "queue_commit": "39dcf185658ee05b6ee4b31df0c04498d1be3b49",
   "queue_dirty": false,
   "pyolfsysm_commit": "b1e89d7d119bbbb4888f31de4d94938dbc4bd60a",
   "pyolfsysm_dirty": false,
