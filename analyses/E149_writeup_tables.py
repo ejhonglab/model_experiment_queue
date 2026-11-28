@@ -329,8 +329,10 @@ def sites_table(d: dict, V: W.Values) -> List[str]:
     s = d['score_sites']
     if not len(s):
         return _waits('the reads')
+    from experiments import E94_bouton_share as E94
     L = ["Where APL's inhibition is made (E145's sites): the share of the claws' summed drive APL removes and the share of "
-         "that loss made at the PN boutons, mean over the wirings (range), per panel.", '',
+         "that loss made at the PN boutons, mean over the wirings (range), per panel; the connectome's share of APL's "
+         f"calyx synapses on the PN boutons is {E94.ANATOMICAL_SHARE:g} (E94).", '',
          '| pick | variant | panel | drive removed | at the boutons |', '|---|---|---|---:|---:|']
     for (pk, v, pan), x in s.groupby(['pick', 'variant', 'panel'], sort=False):
         L.append(f'| {pk} | {v} | {pan} | {_mr(x.drive_removed)} | {_mr(x.bouton_share)} |')
@@ -453,7 +455,13 @@ def prediction_table(d: dict, V: W.Values) -> List[str]:
         scored = {'fall_transfers_in_three_or_more': ex.get('fall_transfers', 0) >= 3 if ex else None,
                   'sharing_transfers_in_all_four': ex.get('sharing_transfers', 0) == 4 if ex else None,
                   'sharing_transfers_in_three_or_more': ex.get('sharing_transfers', 0) >= 3 if ex else None,
-                  'two_or_more_hold': ex.get('hold_found_twice') if ex else None}
+                  'two_or_more_hold': ex.get('hold_found_twice') if ex else None,
+                  'three_or_more_with_a_held_out_panel_worse': ex.get('megamat_only_under_l1') if ex else None,
+                  'a_pick_outside_a_band': any(bool((r.get('realism_together') or {}).get('flag'))
+                                               for r in rc.values()) if rc else None}
+        for c in P.CELLS:
+            k = next((n for n, r in rc.items() if r.get('loss') == 'L1' and n.startswith(f'{c}e')), None)
+            scored[f'{c}_holds'] = (rc[k].get('cls_final') == 'holds') if k else None
         for k, c in ch.items():
             if k == 'source':
                 continue
