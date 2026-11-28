@@ -17,6 +17,7 @@ and without aa's entry; the mixtures under E137's readings and the kiwi mixtures
 resampled reading per cell is `part_resampled` (written once the cells' reads are in)."""
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import time
@@ -157,12 +158,18 @@ def sites(F, v: str) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def score_cell(cell: str, beside: bool = True) -> dict:
+def score_cell(cell: str, beside: bool = True, name: Optional[str] = None, loader=None, fit: Optional[Mapping] = None,
+               own: bool = True, read_wirings: Optional[Sequence[str]] = None) -> dict:
     """One cell scored inside its E136 cell: the family and the cell's variant on the megamat stages against the read
     half (and against all flies and the fit half beside), on the read wirings; the held-out panels; the APL16 rows and
     their realism flags; rule 3's guard on every view; E136's `classify` with the spreads and the control's fall as E136
-    scored them; E139's price; the repeats; with `beside`, the point on its own searched wirings against both halves,
-    the somata without aa's entry, E137's readings of the mixtures and the sites. Returns dict(rec, tables)."""
+    scored them; E139's price; the repeats; with `beside`, the point on its own searched wirings against both halves
+    (`own`), the somata without aa's entry, E137's readings of the mixtures and the sites. Returns dict(rec, tables).
+
+    Another point of the cell (E149's picks) is scored the same way when `name` (its variant name with E136), `loader`
+    (its runs, made outside any E136 cell) and `fit` (its record for `classify`: 'at_bound') are given; it is
+    registered for the call only, and its repeats are not read. `read_wirings` (a subset of the cell's read wirings,
+    e.g. without an unheld read) replaces E136's T_WIRINGS for the call."""
     from experiments import E139_normalization_ladder as E139
     from kcq import stage_readings as R
     lock = E.require_lock()
@@ -171,10 +178,11 @@ def score_cell(cell: str, beside: bool = True) -> dict:
     spreads = {k: float(v) for k, v in ec['spreads'].items()}
     g_spreads = {k: float(v) for k, v in (ec.get('beside') or {}).get('spreads_all_views', {}).items()}
     control_fall = float(lock['yardsticks']['control_fall'])
-    fit = cell_fit(cell)
-    loader = cell_loader(cell)
-    with E.e136_cell(cell) as F:
-        v = register_cell(F, cell, loader)
+    own_point = name is None
+    fit = cell_fit(cell) if fit is None else dict(fit)
+    loader = cell_loader(cell) if loader is None else loader
+    with E.e136_cell(cell) as F, _registered(F, name, loader), _read_wirings(F, read_wirings):
+        v = register_cell(F, cell, loader) if own_point else name
         stages = F.readable_stages(F.require_gate()['classes'])
         names = [F.FAMILY, v]
         T, S = F.T_WIRINGS, F.S_WIRINGS
@@ -215,20 +223,21 @@ def score_cell(cell: str, beside: bool = True) -> dict:
         parts = apl_parts(F, names)
         price = E139.price_of(parts, v, F.FAMILY)
         rec = dict(cell=cell, label=c.label, variant=v, searched=list(S), read_wirings=list(T), fit_half=c.fit_half,
-                   read_half=c.read_half, stages=list(stages), cls=cls, price=price, repeats=repeats(cell, fit),
+                   read_half=c.read_half, stages=list(stages), cls=cls, price=price,
+                   repeats=repeats(cell, fit) if own_point else None,
                    fit={k: fit.get(k) for k in ('best_eval', 'n_evals', 'factors', 'at_bound', 'at_bound_classed',
                                                  'classed_z', 'classed_loss', 'pn_kws')})
         tables = dict(megamat=pd.DataFrame(mrows), panels=panels, panels_all_views=g_panels, apl16=apl)
         if beside:
-            own = []
-            for half in ('fit', 'held'):
+            own_rows = []
+            for half in (('fit', 'held') if own else ()):
                 sc = F.score_megamat(v, stages, half, S)
                 if sc is not None:
                     hname = c.fit_half if half == 'fit' else c.read_half
-                    own.append(dict(cell=cell, name=v, wirings='searched', half=hname, stage=sc['stage_error'],
+                    own_rows.append(dict(cell=cell, name=v, wirings='searched', half=hname, stage=sc['stage_error'],
                                     mean_over_wirings=float(np.mean([sc[f'stage_error_{w}'] for w in S])),
                                     **{s: sc[f'{s}_error'] for s in stages}))
-            tables['own_wirings'] = pd.DataFrame(own)
+            tables['own_wirings'] = pd.DataFrame(own_rows)
             wo = [F.stage_without_odor(n, 'kc_soma', 'aa', 'held', T) for n in names]
             tables['without_aa'] = pd.concat([x.assign(cell=cell) for x in wo if x is not None], ignore_index=True) \
                 if any(x is not None for x in wo) else pd.DataFrame()
@@ -245,6 +254,38 @@ def score_cell(cell: str, beside: bool = True) -> dict:
         if len(tables[k]):
             tables[k].insert(0, 'cell', cell) if 'cell' not in tables[k] else None
     return dict(rec=rec, tables=tables)
+
+
+@contextlib.contextmanager
+def _registered(F, name: Optional[str], loader):
+    """For the block, `loader` registered with E136 under `name` (nothing for None), removed after."""
+    if name is None:
+        yield
+        return
+    if name in F.VARIANT_LOADERS:
+        raise RuntimeError(f'{name} is already registered with E136')
+    F.register_variant(name, loader)
+    try:
+        yield
+    finally:
+        F.VARIANT_LOADERS.pop(name, None)
+
+
+@contextlib.contextmanager
+def _read_wirings(F, wirings: Optional[Sequence[str]]):
+    """For the block, E136's T_WIRINGS (a cell's read wirings inside E145's `e136_cell`) is `wirings`, a subset of them
+    (nothing for None); restored after."""
+    if wirings is None:
+        yield
+        return
+    old = F.T_WIRINGS
+    if not set(wirings) <= set(old) or not wirings:
+        raise ValueError(f'{wirings} is not a subset of the read wirings {old}')
+    F.T_WIRINGS = tuple(w for w in old if w in set(wirings))
+    try:
+        yield
+    finally:
+        F.T_WIRINGS = old
 
 
 def check_e136(rec: Mapping) -> dict:

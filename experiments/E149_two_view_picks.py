@@ -390,7 +390,8 @@ def planned_points(step: int, cells: Optional[Sequence[str]] = None, lock: Optio
             if cl is None:
                 raise RuntimeError('step 3 waits for the score (classes.json): it reads only cells whose L1 pick holds')
             cells = [c for c in CELLS if ((cl.get('picks') or {}).get(next(p.name for p in l1_picks(ps)
-                                                                           if p.cell == c)) or {}).get('cls') == 'holds']
+                                                                           if p.cell == c)) or {}).get('cls_final')
+                     == 'holds']
         pts = []
         for c in cells:
             p = next(q for q in ps.values() if q.cell == c and q.loss == 'L0_stopped')
@@ -784,25 +785,479 @@ def require_lock(copy: Optional[Path] = None, shared: Optional[Path] = None) -> 
 # ---------------------------------------------------------------------------
 # step 0 and the score
 
+def picks_identity(ps: Mapping[str, Pick]) -> pd.DataFrame:
+    """E148's picks table reproduced from the rescore tables: per cell the held evaluation with the lowest L1 (the
+    rescore's 'strength_sharing' megamat stage error) and the lowest L0 ('strength') against the fit half of E136's
+    split, against E148's losses_picks.csv and the lock's picks; the stopped strength picks against the probe's."""
+    from experiments import E148_megamat_other_views as M
+    lp = pd.read_csv(H.results_dir(E148) / 'losses_picks.csv')
+    rows = []
+    for c in CELLS:
+        cc = M.get_cell(c)
+        rs = M.rescore_table(c)
+        ev = M.cell_evals(c).set_index('eval')
+        held = [int(i) for i in ev.index[ev['held']]]
+        for L, meas in (('L1', 'strength_sharing'), ('L0', 'strength')):
+            t = M._tab(rs, meas, cc.fit_half)
+            got = int(t.loc[[i for i in held if i in t.index], 'stage_error'].idxmin())
+            want = int(lp[(lp.cell == c) & (lp.loss == L) & (lp.split == 'e136')]['pick'].iloc[0])
+            rows.append(dict(cell=c, what=f'{L} pick', got=got, e148=want, passed=got == want))
+        st = next(q.eval for q in ps.values() if q.cell == c and q.loss == 'L0_stopped')
+        rows.append(dict(cell=c, what='strength pick stopped early', got=st, e148=PROBE_STOPPED[c],
+                         passed=st == PROBE_STOPPED[c]))
+        hp = str(lp[(lp.cell == c) & (lp.loss == 'L1') & (lp.split == 'e136')]['holds_part_other_half'].iloc[0])
+        rows.append(dict(cell=c, what="megamat's part of \"holds\" at L1's pick (E148)", got=hp == 'True',
+                         e148=PROBE_HOLDS_PART[c], passed=(hp == 'True') == PROBE_HOLDS_PART[c]))
+    return pd.DataFrame(rows)
+
+
+def e145_identity() -> pd.DataFrame:
+    """E145's four classes reproduced by this score's path from E145's saved reads (E145's `score_cell` given the
+    classed point as another point: its name, loader and fit record, no repeats, no own wirings): per cell the class
+    and the largest difference of every comparison's change against E145's classes.json."""
+    from experiments import E145_score as S
+    e145 = json.loads((H.results_dir(E145) / 'classes.json').read_text())
+    rows = []
+    for c in CELLS:
+        ref = e145['cells'][c]['cls']
+        out = S.score_cell(c, beside=False, name=f'E149check_{c}', loader=S.cell_loader(c), fit=S.cell_fit(c),
+                           own=False)
+        got = out['rec']['cls']
+        diffs = [abs(float(got['megamat']['change']) - float(ref['megamat']['change']))]
+        for grp in ('stages', 'panels', 'guard'):
+            for k, v in (ref.get(grp) or {}).items():
+                g = (got.get(grp) or {}).get(k) or {}
+                if v.get('complete') and g.get('complete'):
+                    diffs.append(abs(float(g['change']) - float(v['change'])))
+        rows.append(dict(cell=c, cls=got.get('cls'), cls_e145=ref.get('cls'), same_class=got.get('cls') == ref.get('cls'),
+                         max_abs_diff=float(max(diffs)), n_compared=len(diffs),
+                         passed=got.get('cls') == ref.get('cls') and max(diffs) == 0.0))
+    return pd.DataFrame(rows)
+
+
+SETTINGS_SETS: Tuple[str, ...] = ('settings', 'settings_without_e135', 'inhadd1000', 'family_norm')
+
+
+def settings_sets() -> Dict[str, List[str]]:
+    """The saved settings' sets of E148 (E143's settings with role 'setting', without E135's four, E143's two calyx
+    groups)."""
+    from experiments import E143_megamat_fly_sampling as E143m
+    return {'settings': [x.name for x in E143m.SETTINGS if x.role == 'setting'],
+            'settings_without_e135': [x.name for x in E143m.SETTINGS if x.role == 'setting' and x.source != 'E135'],
+            **{g: list(v) for g, v in E143m.CALYX_GROUPS.items()}}
+
+
+def own_values(stage: str, subset: Sequence[int], views, names: Sequence[str]) -> pd.Series:
+    """The saved settings' values (the mean over T of each wiring's error) at a stage on `views` against one subset of
+    the stage's flies, by the fits' own reading (the subset's own flies set the curve, noise and criterion: E148's
+    'sub:' readings of the settings' views; all the flies' reading for every fly)."""
+    from experiments import E143_megamat_fly_sampling as E143m
+    from experiments import E148_megamat_other_views as M
+    n = len(M.stage_flies(stage).flies)
+    s = tuple(sorted(int(i) for i in subset))
+    rd = 'all' if s == tuple(range(n)) else M.sub_name(s)
+    sd = M._side(M.SETTINGS_CELL, stage, rd, 'T')
+    e = M.view_errors(sd, E143m.half_weights(n, [s]), views)
+    v = E143m.values_of(e, sd.rows).iloc[0]
+    return pd.Series({nm: float(v.get(f'settings:{nm}', np.nan)) for nm in names})
+
+
+def saved_split_consistency() -> pd.DataFrame:
+    """The saved settings' consistencies by the fits' own reading on the splits whose halves E148's views read by their
+    own flies (E136's split at the PN stages, the claws' and somata's three splits), per stage, view and set, with
+    E148's read-once values on the same splits beside (views_decided.csv)."""
+    from experiments import E148_megamat_other_views as M
+    vd = pd.read_csv(H.results_dir(E148) / 'views_decided.csv')
+    sets = settings_sets()
+    rows = []
+    for st in LOSS_STAGES:
+        sp = M.stage_splits_of(st)
+        e136i = M.e136_split_index(st)
+        idx = range(len(sp)) if st in M.CALYX_STAGES else [e136i]
+        for v in list(M.stage_views(st)) + [M.ALL]:
+            vs = v if v == M.ALL else (v,)
+            for i in idx:
+                a, b = sp[i]
+                for k, names in sets.items():
+                    va, vb = own_values(st, a, vs, names), own_values(st, b, vs, names)
+                    once = vd[(vd.stage == st) & (vd.view == v) & (vd.set == k) & (vd.split == i)]
+                    rows.append(dict(stage=st, view=v, set=k, split=i, e136=i == e136i, rho_own=M._rho(va, vb),
+                                     rho_read_once=float(once['rho'].iloc[0]) if len(once) else np.nan,
+                                     n=int(va.notna().sum())))
+    return pd.DataFrame(rows)
+
+
+def consistency_summary(df: pd.DataFrame) -> pd.DataFrame:
+    """Per stage, view and set: median and minimum over its splits under each reading, "is decided" under each
+    (E148's rule), and whether the class moves between the readings."""
+    from experiments import E148_megamat_other_views as M
+    rows = []
+    for (st, v, k), g in df.groupby(['stage', 'view', 'set'], sort=False):
+        d_own, d_once = M.decided(g.rho_own), M.decided(g.rho_read_once)
+        rows.append(dict(stage=st, view=v, set=k, n_splits=len(g), median_own=float(g.rho_own.median()),
+                         min_own=float(g.rho_own.min()), median_read_once=float(g.rho_read_once.median()),
+                         min_read_once=float(g.rho_read_once.min()), decided_own=d_own, decided_read_once=d_once,
+                         moves=d_own != d_once))
+    return pd.DataFrame(rows)
+
+
 def part_step0() -> dict:
-    """Step 0 (no simulation): the identities (E148's picks table, the probe's rows, E145's four classes reproduced by
-    this score from E145's saved reads); the saved settings' consistencies by the fits' own reading on the saved splits
-    and on every split's halves read anew, on E143's splits and its 200 joint splits; megamat's part of the four L0
-    classed points' classes on those joint splits; the prediction per pick (prediction.json, once, before any read)."""
-    raise NotImplementedError
+    """Step 0 (no simulation): the identities (the picks against E148's table and the probe, step0_identities.csv; E145's
+    four classes by this score's path from E145's saved reads, step0_e145_classes.csv), the saved settings'
+    consistencies by the fits' own reading on the saved splits (step0_settings_splits.csv and _summary.csv), L1's
+    spread, and the prediction per pick (prediction.json, the lock's, written before any read); step0.json."""
+    t0 = time.time()
+    lock = require_lock()
+    ps = picks(lock)
+    pid = picks_identity(ps)
+    probe = probe_values(ps)
+    _write_csv(pid, 'step0_identities.csv')
+    _write_csv(probe, 'step0_probe.csv')
+    e145 = e145_identity()
+    _write_csv(e145, 'step0_e145_classes.csv')
+    sc = saved_split_consistency()
+    summ = consistency_summary(sc)
+    _write_csv(sc, 'step0_settings_splits.csv')
+    _write_csv(summ, 'step0_settings_summary.csv')
+    l1s = l1_spread()
+    pp = results_dir() / 'prediction.json'
+    if not pp.exists():
+        if list(results_dir().glob('reads_*.csv')):
+            raise RuntimeError('reads exist and prediction.json was not written: the lock holds the prediction')
+        _write_json(pp, dict(lock['prediction'], written=_now(), host=_host(), from_lock=lock.get('sha256')))
+    calyx = summ[summ.stage.isin(['kc_claw', 'kc_soma']) & summ.set.isin(['settings', 'inhadd1000'])]
+    g = bool(calyx['moves'].any())
+    rec = dict(part='step0', identities_passed=bool(pid['passed'].all()), probe_reproduced=bool(probe['reproduced'].all()),
+               e145_classes_reproduced=bool(e145['passed'].all()), e145=e145.to_dict('records'),
+               l1_spread=l1s, settings_moves=calyx[calyx['moves']][['stage', 'view', 'set']].to_dict('records'),
+               g=g, every_split_anew='waits: the settings read anew on every split\'s halves (--part step0_views)',
+               seconds=round(time.time() - t0, 1), host=_host(), time=_now(), lock_sha256=lock.get('sha256'))
+    _write_json(results_dir() / 'step0.json', rec)
+    provenance('step0', lock)
+    return rec
 
 
-def score_pick(p: Pick) -> dict:
-    """One pick scored as E145 scored a cell (E145's `score_cell` on the pick's reads inside E145's `e136_cell`): E136's
-    classes with E139's price against the unrefitted family where the cell is read, rule 3's guard, the held-out panels;
-    with the entry's per-pick statistics."""
-    raise NotImplementedError
+# the views a pick is read on beside the adopted measure: name -> E136's views argument (None every view)
+VIEW_SETS: Dict[str, Optional[Tuple[str, ...]]] = {'strength': ('strength',), 'sharing': ('sharing',),
+                                                   'L1': ('strength', 'sharing'), 'all': None}
+HALF_NAMES: Dict[Optional[str], str] = {'held': 'read', 'fit': 'fit', None: 'all'}
 
 
-def part_score() -> dict:
-    """The score (designs 5 and 6, step 3's condition): every pick of steps 1 and 2 whose reads are in, the entry's
-    classes and outcome letters (classes.json), the tables (score_*.csv) and the items beside."""
-    raise NotImplementedError
+def pick_step(p: Pick) -> int:
+    """The step whose reads score a pick: 1 for L1's picks, 2 for F's L0 pick, 3 for a stopped strength pick."""
+    return {'L1': 1, 'L0': 2, 'L0_stopped': 3}[p.loss]
+
+
+def variant_name(p: Pick) -> str:
+    """A pick's name with E136 ('E149_<pick>')."""
+    return f'E149_{p.name}'
+
+
+def held_rows(p: Pick, reads: Optional[pd.DataFrame] = None) -> Dict[str, dict]:
+    """A pick's reads' rows in its scoring step, by tag (`reads_table`)."""
+    reads = reads_table() if reads is None else reads
+    tags = {pt.tag for pt in pick_points(pick_step(p), p)}
+    x = reads[reads['tag'].isin(tags)] if len(reads) else reads
+    return {str(r['tag']): dict(r) for _, r in x.iterrows()}
+
+
+def pick_loader(p: Pick, rows: Mapping[str, Mapping], load=None):
+    """The loader of a pick's reads for E136's `register_variant`: a read of its scoring step on a panel and wiring
+    (megamat on the cell's read wirings only), None if absent or unheld (an unheld read is left out and counted).
+    `load(pt)` reads a Point's runs (default `load_read`)."""
+    load = load_read if load is None else load
+    step = pick_step(p)
+
+    def loader(pt, claw_after: bool = False):
+        if pt.panel == 'megamat' and pt.wiring not in p.read:
+            return None
+        q = Point(step, p.name, pt.panel, pt.wiring)
+        r = rows.get(q.tag)
+        if r is None or not is_held(r):
+            return None
+        return load(q)
+    return loader
+
+
+def megamat_held(p: Pick, rows: Mapping[str, Mapping]) -> Tuple[List[str], List[str], List[str]]:
+    """(the read wirings whose megamat read is held, those unheld, those missing)."""
+    step = pick_step(p)
+    held, unheld, missing = [], [], []
+    for w in p.read:
+        r = rows.get(point_tag(p.name, 'megamat', w))
+        (missing if r is None else held if is_held(r) else unheld).append(w)
+    return held, unheld, missing
+
+
+def pick_fit(p: Pick) -> dict:
+    """A pick's record for E136's `classify`: its coordinates, and those within 2 % of a bound of E136's search (the
+    entry: none)."""
+    from experiments import E136_stage_population_fit as F
+    return dict(best_eval=p.eval, best_z=dict(p.z), classed_z=dict(p.z),
+                at_bound=list(F.at_bound(list(COORDS), [p.z[k] for k in COORDS])), loss=p.loss)
+
+
+def compare(a: Mapping[str, float], b: Mapping[str, float], spread: float, wirings: Sequence[str]) -> dict:
+    """E136's `compare` of two points' per-wiring values over `wirings` (the change a - b, its standard error)."""
+    from experiments import E136_stage_population_fit as F
+    return F.compare(a, b, spread, wirings)
+
+
+def sharing_transfers(c: Mapping, spread: float) -> Optional[bool]:
+    """"The gain on sharing transfers": the somata's sharing error below the family's by more than twice the standard
+    error and by more than its spread (`c`: `compare`'s record of the pick against the family)."""
+    if not c or not c.get('complete'):
+        return None
+    return bool(c['change'] < -IMPROVE_SE * c['se'] and -c['change'] > spread)
+
+
+def better_where_neither_chosen(c1: Mapping, c0: Mapping) -> Optional[bool]:
+    """"The better megamat point where neither was chosen": the pick below E145's classed point on L1 by more than the
+    bar (`c1`) and not above it on L0 by more than the bar (`c0`)."""
+    if not c1 or not c0 or not c1.get('complete') or not c0.get('complete'):
+        return None
+    return bool(c1['change'] < -IMPROVE_SE * c1['se'] and not c0['change'] > IMPROVE_SE * c0['se'])
+
+
+def realism_together(apl: pd.DataFrame) -> dict:
+    """The bands on a pick's eight APL16 reads together: the means of the bands' statistics flagged by
+    kcq.apl_effect's `realism_flag` (the lock's judgment), beside each wiring's own flags."""
+    from kcq import apl_effect as A
+    cols = ('rate_on', 'rate_off', 'rate_rho_on', 'opk_on_tv', 'opk_off_tv')
+    if not len(apl) or not set(cols) <= set(apl.columns):
+        return dict(n=0, flag=None)
+    m = {k: float(apl[k].mean()) for k in cols}
+    flag = A.realism_flag(m['rate_on'], m['rate_off'], m['rate_rho_on'], m['opk_on_tv'], m['opk_off_tv'],
+                          units='noise')
+    each = {str(r.wiring): (r.realism_flag if isinstance(r.realism_flag, str) else '') for r in apl.itertuples()} \
+        if 'realism_flag' in apl else {}
+    return dict(n=int(len(apl)), means=m, ratio=m['rate_off'] / m['rate_on'] if m['rate_on'] > 0 else np.nan,
+                flag=flag if isinstance(flag, str) else '', each=each)
+
+
+def view_values(F, names: Sequence[str], stages: Sequence[str], wirings: Sequence[str]) -> pd.DataFrame:
+    """Inside a cell: each name's megamat stages on `wirings` against the read half, the fit half and all the flies,
+    under every view set of VIEW_SETS: one row per name, half, view set and wiring (and 'common'), with the stage
+    error and each stage's."""
+    rows = []
+    for n in names:
+        for half in ('held', 'fit', None):
+            for vk, views in VIEW_SETS.items():
+                sc = F.score_megamat(n, stages, half, wirings, views=views)
+                if sc is None:
+                    continue
+                for w in wirings:
+                    rows.append(dict(name=n, half=HALF_NAMES[half], views=vk, wiring=w, stage=sc[f'stage_error_{w}'],
+                                     **{st: sc[f'{st}_error_{w}'] for st in stages}))
+                rows.append(dict(name=n, half=HALF_NAMES[half], views=vk, wiring='common', stage=sc['stage_error'],
+                                 **{st: sc[f'{st}_error'] for st in stages}))
+    return pd.DataFrame(rows)
+
+
+def _per_wiring(v: pd.DataFrame, name: str, views: str, col: str, wirings: Sequence[str], half: str = 'read'):
+    x = v[(v.name == name) & (v.views == views) & (v.half == half) & v.wiring.isin(list(wirings))]
+    return {str(r.wiring): float(getattr(r, col)) for r in x.itertuples()}
+
+
+def l1_spread() -> float:
+    """L1's spread (the lock's judgment): the SD over the family's eight wirings of its megamat stage error on strength
+    and sharing against E136's held-out half (E136's reading, outside any cell)."""
+    from experiments import E145_stage_fit_replication as E
+    with E.e136() as F:
+        sc = F.score_megamat(F.FAMILY, F.LOSS_STAGES, 'held', F.WIRINGS, views=VIEW_SETS['L1'])
+        return float(np.std([sc[f'stage_error_{w}'] for w in F.WIRINGS], ddof=1))
+
+
+def score_pick(p: Pick, lock: Optional[Mapping] = None, reads: Optional[pd.DataFrame] = None,
+               spreads: Optional[Mapping] = None) -> dict:
+    """One pick scored as E145 scored a cell (E145's `score_cell` with the pick's reads as its point, inside E145's
+    `e136_cell`): E136's classes with E139's price against the unrefitted family where the cell is read, rule 3's
+    guard, the held-out panels, the somata without aa, E137's readings and the sites; beside it every view set against
+    the read half, the fit half and all the flies for the pick, the family and E145's classed point (`view_values`),
+    and the entry's per-pick classes. An unheld read is left out and counted; with more than one megamat read unheld,
+    or the eight APL16 reads together outside a band, the pick has no class. Returns dict(rec, tables)."""
+    from experiments import E145_score as S
+    from experiments import E145_stage_fit_replication as E
+    lock = require_lock() if lock is None else lock
+    ys = dict(lock['yardsticks'], **(spreads or {}))
+    rows = held_rows(p, reads)
+    held, unheld, missing = megamat_held(p, rows)
+    other_unheld = [t for t, r in rows.items() if not is_held(r) and parse_tag(t)[1] != 'megamat']
+    loader = pick_loader(p, rows)
+    name = variant_name(p)
+    use = held if len(held) >= 3 else None
+    out = S.score_cell(p.cell, beside=True, name=name, loader=loader, fit=pick_fit(p), own=False,
+                       read_wirings=use if use and len(use) < 4 else None)
+    rec, tables = out['rec'], out['tables']
+    cl_loader = S.cell_loader(p.cell)
+    with E.e136_cell(p.cell) as F, S._registered(F, name, loader), S._read_wirings(F, use if use and len(use) < 4
+                                                                                    else None):
+        v145 = S.register_cell(F, p.cell, cl_loader)
+        ws = tuple(F.T_WIRINGS)
+        vv = view_values(F, [F.FAMILY, name, v145], rec['stages'], ws)
+    fam = F.FAMILY
+    c_sh = compare(_per_wiring(vv, name, 'sharing', 'kc_soma', ws), _per_wiring(vv, fam, 'sharing', 'kc_soma', ws),
+                   float(ys['sharing_spread_somata']), ws)
+    c1 = compare(_per_wiring(vv, name, 'L1', 'stage', ws), _per_wiring(vv, v145, 'L1', 'stage', ws),
+                 float(ys['l1_spread']), ws) if ys.get('l1_spread') is not None else {}
+    c0 = compare(_per_wiring(vv, name, 'strength', 'stage', ws), _per_wiring(vv, v145, 'strength', 'stage', ws),
+                 float(ys['spreads']['stage']), ws)
+    apl = tables.get('apl16', pd.DataFrame())
+    apl = apl[apl['arm'] == name] if len(apl) and 'arm' in apl else apl
+    real = realism_together(apl)
+    reasons = list(rec['cls'].get('reasons') or [])
+    if len(unheld) > 1:
+        reasons.append(f'{len(unheld)} megamat reads unheld')
+    if real.get('flag'):
+        reasons.append(f"the eight APL16 reads together outside a band: {real['flag']}")
+    if missing:
+        reasons.append(f'megamat reads missing: {missing}')
+    cls = rec['cls'].get('cls') if not reasons or reasons == list(rec['cls'].get('reasons') or []) else 'no class'
+    fall = S.fall_repeats_in(rec, float(ys['control_fall'])) if rec['cls'].get('megamat') else None
+    m = rec['cls'].get('megamat') or {}
+    rec.update(pick=p.name, loss=p.loss, eval=p.eval, step=pick_step(p), cls_e136=rec['cls'].get('cls'), cls_final=cls,
+               no_class_reasons=reasons, megamat_held=held, megamat_unheld=unheld, megamat_missing=missing,
+               other_unheld=other_unheld, read_on=list(ws),
+               classes=dict(fall_transfers=fall, sharing_transfers=sharing_transfers(c_sh, float(ys['sharing_spread_somata'])),
+                            better_where_neither_chosen=better_where_neither_chosen(c1, c0),
+                            holds_part=bool(rec['cls'].get('improves')), holds=cls == 'holds',
+                            panel_worse=list(rec['cls'].get('panel_worse') or [])),
+               compare_sharing_somata=c_sh, compare_l1_vs_e145=c1, compare_l0_vs_e145=c0, realism_together=real,
+               beside=dict(four_factor_control=dict(
+                   fall=-float(m['change']) if m.get('complete') else None,
+                   control_fall=float(ys['control_fall_beside_four_factor']),
+                   fall_transfers=bool(m.get('complete') and -m['change'] > IMPROVE_SE * m['se']
+                                       and -m['change'] > float(ys['control_fall_beside_four_factor'])))))
+    rec['beside']['e147_spreads'] = e147_reclass(rec)
+    tables['views'] = vv.assign(cell=p.cell, pick=p.name)
+    tables['stage_table_saved'] = saved_stage_table(p)
+    return dict(rec=rec, tables=tables)
+
+
+def e147_reclass(rec: Mapping) -> dict:
+    """Beside, classing nothing: the pick's class recomputed with E147's spreads over model flies (E147's
+    `classes_with_spreads`, its strength and guard spreads, on the pick's record as E145's records are read)."""
+    from experiments import E147_megamat_input_flies as E147m
+    try:
+        e147 = json.loads((H.results_dir(E147) / 'classes.json').read_text())
+        spm = e147.get('spreads_model_flies_megamat') or {}
+        t = E147m.classes_with_spreads(spm.get('strength') or {}, spm.get('guard') or {},
+                                       tables={E145: {'classes': {rec['pick']: rec['cls']}}})
+        return t.iloc[0].to_dict() if len(t) else {}
+    except Exception as e:      # a description only
+        return dict(error=f'{type(e).__name__}: {e}')
+
+
+def saved_stage_table(p: Pick) -> pd.DataFrame:
+    """Beside: the pick's saved evaluation on its four searched wirings against all the flies (E148's views, read once,
+    which for all the flies is E136's own reading), per wiring, stage and view set; empty without E148's views."""
+    from experiments import E143_megamat_fly_sampling as E143m
+    from experiments import E148_megamat_other_views as M
+    if not M.have_views(p.cell):
+        return pd.DataFrame()
+    rows = []
+    for st in LOSS_STAGES:
+        m = M.model_rows(p.cell, st, 'all', names=[f'e{p.eval}'], common=True, each=True)
+        if not len(m):
+            continue
+        sd = M.make_side(st, m)
+        W = E143m.half_weights(len(sd.flies), [tuple(range(len(sd.flies)))])
+        for vk, views in VIEW_SETS.items():
+            e = M.view_errors(sd, W, M.ALL if views is None else views)[0]
+            for (nm, w), x in zip(sd.rows, e):
+                rows.append(dict(pick=p.name, cell=p.cell, wiring=w, stage=st, views=vk, half='all', error=float(x)))
+    return pd.DataFrame(rows)
+
+
+def experiment_classes(recs: Mapping[str, Mapping]) -> dict:
+    """The entry's classes over the four L1 picks and the outcome letters (the first of (a) to (d), then (e) to (g)
+    beside; (f) from the picks' bands, (g) from step 0)."""
+    l1 = {k: r for k, r in recs.items() if r.get('loss') == 'L1'}
+    c = {k: r['classes'] for k, r in l1.items()}
+    n_fall = sum(bool(v['fall_transfers']) for v in c.values())
+    n_sh = sum(bool(v['sharing_transfers']) for v in c.values())
+    n_hold = sum(bool(v['holds']) for v in c.values())
+    n_mo = sum(bool(v['fall_transfers']) and bool(v['panel_worse']) for v in c.values())
+    by_half = {}
+    for k, r in l1.items():
+        by_half.setdefault(r.get('read_half'), []).append(bool(r['classes']['holds_part']))
+    rh = bool(len(by_half) == 2 and any(all(v) for v in by_half.values()) and any(not any(v) for v in by_half.values()))
+    out = dict(n_picks=len(l1), fall_transfers=n_fall, sharing_transfers=n_sh, holds=n_hold,
+               hold_found_twice=n_hold >= 2, megamat_only_under_l1=n_mo >= 3, read_half=rh,
+               holds_part_by_read_half={str(k): v for k, v in by_half.items()},
+               better_where_neither_chosen={k: v['better_where_neither_chosen'] for k, v in c.items()})
+    letters = []
+    if n_hold >= 2:
+        letters.append('a')
+    elif n_fall >= 3 and n_sh >= 3:
+        letters.append('b')
+    elif len(l1) - n_sh >= 2:
+        letters.append('c')
+    elif n_fall < 3 and n_sh >= 3:
+        letters.append('d')
+    if rh:
+        letters.append('e')
+    if any((r.get('realism_together') or {}).get('flag') or any((r.get('realism_together') or {}).get('each', {}).values())
+           for r in recs.values()):
+        letters.append('f')
+    out['outcomes'] = letters
+    return out
+
+
+def part_score(steps: Sequence[int] = (1, 2, 3)) -> dict:
+    """The score (designs 5 and 6, step 3's condition): every pick of `steps` whose scoring step has reads (`score_pick`),
+    the entry's classes and outcome letters (classes.json, with step 0's (g) where step0.json gives it), the tables
+    (score_<table>.csv) and provenance_score.json."""
+    t0 = time.time()
+    lock = require_lock()
+    reads = reads_table()
+    ys = dict(lock['yardsticks'])
+    s0 = json.loads((results_dir() / 'step0.json').read_text()) if (results_dir() / 'step0.json').exists() else {}
+    ys['l1_spread'] = s0.get('l1_spread') if s0.get('l1_spread') is not None else l1_spread()
+    recs, tabs = {}, {}
+    for p in picks(lock).values():
+        if pick_step(p) not in steps or not held_rows(p, reads):
+            continue
+        out = score_pick(p, lock, reads, dict(l1_spread=ys['l1_spread']))
+        recs[p.name] = out['rec']
+        for k, t in out['tables'].items():
+            if len(t):
+                tabs.setdefault(k, []).append(t.assign(pick=p.name) if 'pick' not in t else t)
+    for k, ts in tabs.items():
+        _write_csv(pd.concat(ts, ignore_index=True), f'score_{k}.csv')
+    ex = experiment_classes(recs) if recs else {}
+    if s0.get('g') is not None and ex:
+        if s0['g']:
+            ex['outcomes'].append('g')
+    complete = {p.name: len(held_rows(p, reads)) == len(pick_points(pick_step(p), p))
+                for p in picks(lock).values() if pick_step(p) in (1, 2)}
+    rec = dict(picks=recs, experiment=ex, complete=complete, l1_spread=ys['l1_spread'], time=_now(), host=_host(),
+               lock_sha256=lock.get('sha256'))
+    _write_json(results_dir() / 'classes.json', rec)
+    provenance('score', lock, picks=list(recs), seconds=round(time.time() - t0, 1))
+    return dict(picks={k: dict(cls=r['cls_final'], **r['classes']) for k, r in recs.items()}, experiment=ex)
+
+
+def _write_json(path: Path, obj) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f'.{path.name}.{_host()}.{os.getpid()}.tmp')
+    tmp.write_text(json.dumps(obj, indent=1, default=lambda x: x.item() if hasattr(x, 'item') else str(x)) + '\n')
+    os.replace(tmp, path)
+
+
+def _write_csv(df: pd.DataFrame, name: str) -> Path:
+    path = results_dir() / name
+    tmp = path.with_name(f'.{path.name}.{_host()}.{os.getpid()}.tmp')
+    df.to_csv(tmp, index=False)
+    os.replace(tmp, path)
+    return path
+
+
+def provenance(part: str, lock: Mapping, **extra) -> None:
+    """provenance_<part>.json: the script, `H.code_commits()`, host, time, the lock's sha256 and `extra`."""
+    _write_json(results_dir() / f'provenance_{part}.json',
+                dict(part=part, script=SCRIPT, **H.code_commits(), host=_host(), time=_now(),
+                     lock_sha256=lock.get('sha256'), **extra))
 
 
 PARTS: Tuple[str, ...] = ('lock', 'step0', 'score')

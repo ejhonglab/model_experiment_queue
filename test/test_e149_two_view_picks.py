@@ -89,3 +89,71 @@ def test_pick_table_from_the_saved_tables():
     assert t['Fe116'].loss == 'L0'
     x = t['Xe21']
     assert x.read == P.S_WIRINGS and x.read_half == 'a' and np.isclose(x.pn_kws['pn_inhadd'], 2272.5, atol=0.1)
+
+
+def _picks():
+    return P.picks(LOCK)
+
+
+def test_pick_loader_leaves_out_unheld_and_counts():
+    p = _picks()['Xe21']
+    held = dict(rate_on=0.0915, frac_on_target=0.0915, rate_off=0.2, frac_off_target=0.2, at_bound_thr=False,
+                at_bound_apl=False)
+    rows = {P.point_tag('Xe21', 'megamat', w): dict(held) for w in S[:3]}
+    rows[P.point_tag('Xe21', 'megamat', 'M1')] = dict(held, rate_off=0.15)            # unheld
+    rows[P.point_tag('Xe21', 'apl16', 'P3')] = dict(held)
+    seen = []
+    load = P.pick_loader(p, rows, load=lambda q: seen.append(q.tag) or q.tag)
+    pt = lambda panel, w: type('RP', (), dict(panel=panel, wiring=w))()
+    assert load(pt('megamat', 'real')) == 'Xe21_megamat_real'
+    assert load(pt('megamat', 'M1')) is None                       # unheld: left out
+    assert load(pt('megamat', 'P3')) is None                       # not a read wiring of X's megamat reads
+    assert load(pt('apl16', 'P3')) == 'Xe21_apl16_P3' and load(pt('apl16', 'P4')) is None
+    assert P.megamat_held(p, rows) == (S[:3], ['M1'], [])
+
+
+def test_class_rules():
+    c = dict(complete=True, change=-0.20, se=0.04)
+    assert P.sharing_transfers(c, 0.085) and not P.sharing_transfers(dict(c, change=-0.07), 0.085)
+    assert not P.sharing_transfers(dict(c, se=0.11), 0.085) and P.sharing_transfers({}, 0.085) is None
+    c1, c0 = dict(complete=True, change=-0.05, se=0.01), dict(complete=True, change=0.015, se=0.01)
+    assert P.better_where_neither_chosen(c1, c0)
+    assert not P.better_where_neither_chosen(c1, dict(c0, change=0.03))
+    assert not P.better_where_neither_chosen(dict(c1, change=-0.01), c0)
+
+
+def _rec(loss, read_half, fall, sh, holds, part, worse=()):
+    return dict(loss=loss, read_half=read_half, realism_together=dict(flag='', each={}),
+                classes=dict(fall_transfers=fall, sharing_transfers=sh, holds=holds, holds_part=part,
+                             panel_worse=list(worse), better_where_neither_chosen=None))
+
+
+def test_experiment_classes_and_outcomes():
+    recs = {'A1e46': _rec('L1', 'b', True, True, True, True), 'We24': _rec('L1', 'b', True, True, True, True),
+            'Xe21': _rec('L1', 'a', False, True, False, False, ['validation2/validation2/on']),
+            'Fe86': _rec('L1', 'a', True, True, False, False, ['apl16/apl16/on']),
+            'Fe116': _rec('L0', 'a', True, False, False, False)}
+    ex = P.experiment_classes(recs)
+    assert ex['n_picks'] == 4 and ex['holds'] == 2 and ex['hold_found_twice'] and ex['read_half']
+    assert ex['outcomes'] == ['a', 'e'] and not ex['megamat_only_under_l1']
+    recs['A1e46']['classes'].update(holds=False)
+    ex = P.experiment_classes(recs)
+    assert ex['outcomes'] == ['b', 'e']
+    for k in ('A1e46', 'We24'):
+        recs[k]['classes'].update(sharing_transfers=False)
+    assert P.experiment_classes(recs)['outcomes'][0] == 'c'
+    recs['A1e46']['classes'].update(sharing_transfers=True, fall_transfers=False)
+    recs['We24']['classes'].update(sharing_transfers=True, fall_transfers=False)
+    assert P.experiment_classes(recs)['outcomes'][0] == 'd'
+    recs['Xe21']['realism_together'] = dict(flag='', each={'P3': 'rate_on'})
+    assert 'f' in P.experiment_classes(recs)['outcomes']
+
+
+def test_realism_together():
+    apl = pd.DataFrame([dict(wiring=w, rate_on=0.068, rate_off=0.15, rate_rho_on=0.5, opk_on_tv=0.1, opk_off_tv=0.1,
+                             realism_flag='') for w in P.WIRINGS])
+    r = P.realism_together(apl)
+    assert r['n'] == 8 and r['flag'] == '' and np.isclose(r['ratio'], 0.15 / 0.068)
+    bad = apl.assign(rate_on=0.2)
+    assert P.realism_together(bad)['flag']
+    assert P.realism_together(pd.DataFrame())['flag'] is None
