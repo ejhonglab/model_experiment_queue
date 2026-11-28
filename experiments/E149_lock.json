@@ -1,0 +1,1181 @@
+{
+ "experiment": "E149_two_view_picks",
+ "step": "lock",
+ "script": "experiments/E149_two_view_picks.py",
+ "runner": "experiments/E149_reads.py",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-11-28 04:46",
+ "host": "disco",
+ "time": "2026-11-28 05:14",
+ "commits": {
+  "queue_commit": "43ba7279d6f8831b0e27cf514a941ddbc8b9e5ed",
+  "queue_dirty": false,
+  "pyolfsysm_commit": "b1e89d7d119bbbb4888f31de4d94938dbc4bd60a",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ },
+ "entry": "experiment_priorities.md item E149 (proposed and moved by viki 2026-11-28 05:05)",
+ "picks": [
+  {
+   "name": "A1e46",
+   "cell": "A1",
+   "eval": 46,
+   "loss": "L1",
+   "z": {
+    "aplpn": -1.493671371896677,
+    "kckc": 1.23516486008472,
+    "inhadd": 3.769590450940404,
+    "inhsc": 0.15458871219375867
+   },
+   "factors": {
+    "aplpn": 0.2245467457443183,
+    "kckc": 3.4389454188074984,
+    "inhadd": 43.36230220867479,
+    "inhsc": 1.1671778163694677
+   },
+   "pn_kws": {
+    "pn_inhadd": 1361.9578776118246,
+    "pn_inhsc": 712.1338565377733
+   },
+   "searched": [
+    "real",
+    "P1",
+    "P2",
+    "M1"
+   ],
+   "read": [
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ],
+   "fit_half": "a",
+   "read_half": "b",
+   "steps": [
+    1,
+    2
+   ],
+   "arm": "A1"
+  },
+  {
+   "name": "Xe21",
+   "cell": "X",
+   "eval": 21,
+   "loss": "L1",
+   "z": {
+    "aplpn": -0.3215147018432617,
+    "kckc": 0.49038906097412127,
+    "inhadd": 4.281531631731447,
+    "inhsc": -0.6460464477539064
+   },
+   "factors": {
+    "aplpn": 0.725049970378062,
+    "kckc": 1.6329514140505932,
+    "inhadd": 72.35117053508239,
+    "inhsc": 0.5241137973342892
+   },
+   "pn_kws": {
+    "pn_inhadd": 2272.4634451022957,
+    "pn_inhsc": 406.38370874992944
+   },
+   "searched": [
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ],
+   "read": [
+    "real",
+    "P1",
+    "P2",
+    "M1"
+   ],
+   "fit_half": "b",
+   "read_half": "a",
+   "steps": [
+    1,
+    2
+   ],
+   "arm": "A1"
+  },
+  {
+   "name": "Fe86",
+   "cell": "F",
+   "eval": 86,
+   "loss": "L1",
+   "z": {
+    "aplpn": -0.5024789340403044,
+    "kckc": 0.860466115901587,
+    "inhadd": 4.270568860583737,
+    "inhsc": -0.34315667675049777
+   },
+   "factors": {
+    "aplpn": 0.6050289722748405,
+    "kckc": 2.3642624572379396,
+    "inhadd": 71.5623330330872,
+    "inhsc": 0.7095270364606965
+   },
+   "pn_kws": {
+    "pn_inhadd": 2247.687005769629,
+    "pn_inhsc": 546.9577721586113
+   },
+   "searched": [
+    "real",
+    "P1",
+    "P2",
+    "M1"
+   ],
+   "read": [
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ],
+   "fit_half": "b",
+   "read_half": "a",
+   "steps": [
+    1,
+    2
+   ],
+   "arm": "A1"
+  },
+  {
+   "name": "We24",
+   "cell": "W",
+   "eval": 24,
+   "loss": "L1",
+   "z": {
+    "aplpn": -1.1297706842422488,
+    "kckc": 0.8752820491790768,
+    "inhadd": 3.7334232800502933,
+    "inhsc": 0.4943037986755373
+   },
+   "factors": {
+    "aplpn": 0.32310734153234516,
+    "kckc": 2.3995519902007914,
+    "inhadd": 41.82203191796391,
+    "inhsc": 1.6393565194896869
+   },
+   "pn_kws": {
+    "pn_inhadd": 1313.579836104945,
+    "pn_inhsc": 985.8326376328705
+   },
+   "searched": [
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ],
+   "read": [
+    "real",
+    "P1",
+    "P2",
+    "M1"
+   ],
+   "fit_half": "a",
+   "read_half": "b",
+   "steps": [
+    1,
+    2
+   ],
+   "arm": "A1"
+  },
+  {
+   "name": "Fe116",
+   "cell": "F",
+   "eval": 116,
+   "loss": "L0",
+   "z": {
+    "aplpn": -0.8516417987253628,
+    "kckc": 0.9273448161579346,
+    "inhadd": 3.9508752279819292,
+    "inhsc": -0.34160867260010697
+   },
+   "factors": {
+    "aplpn": 0.42671377839225666,
+    "kckc": 2.5277885160462725,
+    "inhadd": 51.98084201881087,
+    "inhsc": 0.7106262378225844
+   },
+   "pn_kws": {
+    "pn_inhadd": 1632.6558708004268,
+    "pn_inhsc": 468.487316793582
+   },
+   "searched": [
+    "real",
+    "P1",
+    "P2",
+    "M1"
+   ],
+   "read": [
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ],
+   "fit_half": "b",
+   "read_half": "a",
+   "steps": [
+    2
+   ],
+   "arm": "A1"
+  },
+  {
+   "name": "A1e45",
+   "cell": "A1",
+   "eval": 45,
+   "loss": "L0_stopped",
+   "z": {
+    "aplpn": -1.8321296209443956,
+    "kckc": 1.1490659242795378,
+    "inhadd": 3.5453809720129916,
+    "inhsc": 0.04810578111203451
+   },
+   "factors": {
+    "aplpn": 0.16007231118404014,
+    "kckc": 3.1552442957010465,
+    "inhadd": 34.65288460703068,
+    "inhsc": 1.0492816436332346
+   },
+   "pn_kws": {
+    "pn_inhadd": 1088.4055220453051,
+    "pn_inhsc": 588.1102338850437
+   },
+   "searched": [
+    "real",
+    "P1",
+    "P2",
+    "M1"
+   ],
+   "read": [
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ],
+   "fit_half": "a",
+   "read_half": "b",
+   "steps": [
+    3
+   ],
+   "arm": "A1"
+  },
+  {
+   "name": "Xe14",
+   "cell": "X",
+   "eval": 14,
+   "loss": "L0_stopped",
+   "z": {
+    "aplpn": -0.459716796875,
+    "kckc": 1.068115234375,
+    "inhadd": 3.932842211638524,
+    "inhsc": -0.5722656250000001
+   },
+   "factors": {
+    "aplpn": 0.6314624523262248,
+    "kckc": 2.9098898678716405,
+    "inhadd": 51.05187188608975,
+    "inhsc": 0.5642456204690209
+   },
+   "pn_kws": {
+    "pn_inhadd": 1603.4780336958156,
+    "pn_inhsc": 368.9966446471758
+   },
+   "searched": [
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ],
+   "read": [
+    "real",
+    "P1",
+    "P2",
+    "M1"
+   ],
+   "fit_half": "b",
+   "read_half": "a",
+   "steps": [
+    3
+   ],
+   "arm": "A1"
+  },
+  {
+   "name": "Fe80",
+   "cell": "F",
+   "eval": 80,
+   "loss": "L0_stopped",
+   "z": {
+    "aplpn": -0.8087289340403043,
+    "kckc": 0.9042161159015869,
+    "inhadd": 3.981048341193525,
+    "inhsc": -0.36815667675049774
+   },
+   "factors": {
+    "aplpn": 0.4454238696783928,
+    "kckc": 2.469994974201515,
+    "inhadd": 53.573167757432024,
+    "inhsc": 0.6920087515122054
+   },
+   "pn_kws": {
+    "pn_inhadd": 1682.6689114596309,
+    "pn_inhsc": 462.4945331227874
+   },
+   "searched": [
+    "real",
+    "P1",
+    "P2",
+    "M1"
+   ],
+   "read": [
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ],
+   "fit_half": "b",
+   "read_half": "a",
+   "steps": [
+    3
+   ],
+   "arm": "A1"
+  },
+  {
+   "name": "We15",
+   "cell": "W",
+   "eval": 15,
+   "loss": "L0_stopped",
+   "z": {
+    "aplpn": -1.03291015625,
+    "kckc": 0.4333984374999996,
+    "inhadd": 3.3374025496895143,
+    "inhsc": 0.5996093750000001
+   },
+   "factors": {
+    "aplpn": 0.35596952481379823,
+    "kckc": 1.5424906844118809,
+    "inhadd": 28.14592403728919,
+    "inhsc": 1.8214071742326394
+   },
+   "pn_kws": {
+    "pn_inhadd": 884.0296989024088,
+    "pn_inhsc": 953.3208956588983
+   },
+   "searched": [
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ],
+   "read": [
+    "real",
+    "P1",
+    "P2",
+    "M1"
+   ],
+   "fit_half": "a",
+   "read_half": "b",
+   "steps": [
+    3
+   ],
+   "arm": "A1"
+  }
+ ],
+ "steps": {
+  "1": [
+   "A1e46_megamat_P3",
+   "A1e46_megamat_P4",
+   "A1e46_megamat_M2",
+   "A1e46_megamat_M3",
+   "Xe21_megamat_real",
+   "Xe21_megamat_P1",
+   "Xe21_megamat_P2",
+   "Xe21_megamat_M1",
+   "Fe86_megamat_P3",
+   "Fe86_megamat_P4",
+   "Fe86_megamat_M2",
+   "Fe86_megamat_M3",
+   "We24_megamat_real",
+   "We24_megamat_P1",
+   "We24_megamat_P2",
+   "We24_megamat_M1",
+   "A1e46_apl16_real",
+   "A1e46_apl16_P1",
+   "A1e46_apl16_P2",
+   "A1e46_apl16_M1",
+   "A1e46_apl16_P3",
+   "A1e46_apl16_P4",
+   "A1e46_apl16_M2",
+   "A1e46_apl16_M3",
+   "Xe21_apl16_real",
+   "Xe21_apl16_P1",
+   "Xe21_apl16_P2",
+   "Xe21_apl16_M1",
+   "Xe21_apl16_P3",
+   "Xe21_apl16_P4",
+   "Xe21_apl16_M2",
+   "Xe21_apl16_M3",
+   "Fe86_apl16_real",
+   "Fe86_apl16_P1",
+   "Fe86_apl16_P2",
+   "Fe86_apl16_M1",
+   "Fe86_apl16_P3",
+   "Fe86_apl16_P4",
+   "Fe86_apl16_M2",
+   "Fe86_apl16_M3",
+   "We24_apl16_real",
+   "We24_apl16_P1",
+   "We24_apl16_P2",
+   "We24_apl16_M1",
+   "We24_apl16_P3",
+   "We24_apl16_P4",
+   "We24_apl16_M2",
+   "We24_apl16_M3",
+   "A1e46_validation2_real",
+   "A1e46_validation2_P1",
+   "A1e46_validation2_P2",
+   "A1e46_validation2_M1",
+   "A1e46_validation2_P3",
+   "A1e46_validation2_P4",
+   "A1e46_validation2_M2",
+   "A1e46_validation2_M3",
+   "Xe21_validation2_real",
+   "Xe21_validation2_P1",
+   "Xe21_validation2_P2",
+   "Xe21_validation2_M1",
+   "Xe21_validation2_P3",
+   "Xe21_validation2_P4",
+   "Xe21_validation2_M2",
+   "Xe21_validation2_M3",
+   "Fe86_validation2_real",
+   "Fe86_validation2_P1",
+   "Fe86_validation2_P2",
+   "Fe86_validation2_M1",
+   "Fe86_validation2_P3",
+   "Fe86_validation2_P4",
+   "Fe86_validation2_M2",
+   "Fe86_validation2_M3",
+   "We24_validation2_real",
+   "We24_validation2_P1",
+   "We24_validation2_P2",
+   "We24_validation2_M1",
+   "We24_validation2_P3",
+   "We24_validation2_P4",
+   "We24_validation2_M2",
+   "We24_validation2_M3",
+   "A1e46_mixtures_real",
+   "A1e46_mixtures_P1",
+   "A1e46_mixtures_P2",
+   "A1e46_mixtures_M1",
+   "A1e46_mixtures_P3",
+   "A1e46_mixtures_P4",
+   "A1e46_mixtures_M2",
+   "A1e46_mixtures_M3",
+   "Xe21_mixtures_real",
+   "Xe21_mixtures_P1",
+   "Xe21_mixtures_P2",
+   "Xe21_mixtures_M1",
+   "Xe21_mixtures_P3",
+   "Xe21_mixtures_P4",
+   "Xe21_mixtures_M2",
+   "Xe21_mixtures_M3",
+   "Fe86_mixtures_real",
+   "Fe86_mixtures_P1",
+   "Fe86_mixtures_P2",
+   "Fe86_mixtures_M1",
+   "Fe86_mixtures_P3",
+   "Fe86_mixtures_P4",
+   "Fe86_mixtures_M2",
+   "Fe86_mixtures_M3",
+   "We24_mixtures_real",
+   "We24_mixtures_P1",
+   "We24_mixtures_P2",
+   "We24_mixtures_M1",
+   "We24_mixtures_P3",
+   "We24_mixtures_P4",
+   "We24_mixtures_M2",
+   "We24_mixtures_M3"
+  ],
+  "2": [
+   "A1e46_extended_real",
+   "A1e46_extended_P1",
+   "A1e46_extended_P2",
+   "A1e46_extended_M1",
+   "A1e46_extended_P3",
+   "A1e46_extended_P4",
+   "A1e46_extended_M2",
+   "A1e46_extended_M3",
+   "Xe21_extended_real",
+   "Xe21_extended_P1",
+   "Xe21_extended_P2",
+   "Xe21_extended_M1",
+   "Xe21_extended_P3",
+   "Xe21_extended_P4",
+   "Xe21_extended_M2",
+   "Xe21_extended_M3",
+   "Fe86_extended_real",
+   "Fe86_extended_P1",
+   "Fe86_extended_P2",
+   "Fe86_extended_M1",
+   "Fe86_extended_P3",
+   "Fe86_extended_P4",
+   "Fe86_extended_M2",
+   "Fe86_extended_M3",
+   "We24_extended_real",
+   "We24_extended_P1",
+   "We24_extended_P2",
+   "We24_extended_M1",
+   "We24_extended_P3",
+   "We24_extended_P4",
+   "We24_extended_M2",
+   "We24_extended_M3",
+   "Fe116_megamat_P3",
+   "Fe116_megamat_P4",
+   "Fe116_megamat_M2",
+   "Fe116_megamat_M3",
+   "Fe116_apl16_real",
+   "Fe116_apl16_P1",
+   "Fe116_apl16_P2",
+   "Fe116_apl16_M1",
+   "Fe116_apl16_P3",
+   "Fe116_apl16_P4",
+   "Fe116_apl16_M2",
+   "Fe116_apl16_M3",
+   "Fe116_validation2_real",
+   "Fe116_validation2_P1",
+   "Fe116_validation2_P2",
+   "Fe116_validation2_M1",
+   "Fe116_validation2_P3",
+   "Fe116_validation2_P4",
+   "Fe116_validation2_M2",
+   "Fe116_validation2_M3",
+   "Fe116_mixtures_real",
+   "Fe116_mixtures_P1",
+   "Fe116_mixtures_P2",
+   "Fe116_mixtures_M1",
+   "Fe116_mixtures_P3",
+   "Fe116_mixtures_P4",
+   "Fe116_mixtures_M2",
+   "Fe116_mixtures_M3"
+  ]
+ },
+ "step3": {
+  "A1": [
+   "A1e45_megamat_P3",
+   "A1e45_megamat_P4",
+   "A1e45_megamat_M2",
+   "A1e45_megamat_M3",
+   "A1e45_apl16_real",
+   "A1e45_apl16_P1",
+   "A1e45_apl16_P2",
+   "A1e45_apl16_M1",
+   "A1e45_apl16_P3",
+   "A1e45_apl16_P4",
+   "A1e45_apl16_M2",
+   "A1e45_apl16_M3",
+   "A1e45_validation2_real",
+   "A1e45_validation2_P1",
+   "A1e45_validation2_P2",
+   "A1e45_validation2_M1",
+   "A1e45_validation2_P3",
+   "A1e45_validation2_P4",
+   "A1e45_validation2_M2",
+   "A1e45_validation2_M3",
+   "A1e45_mixtures_real",
+   "A1e45_mixtures_P1",
+   "A1e45_mixtures_P2",
+   "A1e45_mixtures_M1",
+   "A1e45_mixtures_P3",
+   "A1e45_mixtures_P4",
+   "A1e45_mixtures_M2",
+   "A1e45_mixtures_M3"
+  ],
+  "X": [
+   "Xe14_megamat_real",
+   "Xe14_megamat_P1",
+   "Xe14_megamat_P2",
+   "Xe14_megamat_M1",
+   "Xe14_apl16_real",
+   "Xe14_apl16_P1",
+   "Xe14_apl16_P2",
+   "Xe14_apl16_M1",
+   "Xe14_apl16_P3",
+   "Xe14_apl16_P4",
+   "Xe14_apl16_M2",
+   "Xe14_apl16_M3",
+   "Xe14_validation2_real",
+   "Xe14_validation2_P1",
+   "Xe14_validation2_P2",
+   "Xe14_validation2_M1",
+   "Xe14_validation2_P3",
+   "Xe14_validation2_P4",
+   "Xe14_validation2_M2",
+   "Xe14_validation2_M3",
+   "Xe14_mixtures_real",
+   "Xe14_mixtures_P1",
+   "Xe14_mixtures_P2",
+   "Xe14_mixtures_M1",
+   "Xe14_mixtures_P3",
+   "Xe14_mixtures_P4",
+   "Xe14_mixtures_M2",
+   "Xe14_mixtures_M3"
+  ],
+  "F": [
+   "Fe80_megamat_P3",
+   "Fe80_megamat_P4",
+   "Fe80_megamat_M2",
+   "Fe80_megamat_M3",
+   "Fe80_apl16_real",
+   "Fe80_apl16_P1",
+   "Fe80_apl16_P2",
+   "Fe80_apl16_M1",
+   "Fe80_apl16_P3",
+   "Fe80_apl16_P4",
+   "Fe80_apl16_M2",
+   "Fe80_apl16_M3",
+   "Fe80_validation2_real",
+   "Fe80_validation2_P1",
+   "Fe80_validation2_P2",
+   "Fe80_validation2_M1",
+   "Fe80_validation2_P3",
+   "Fe80_validation2_P4",
+   "Fe80_validation2_M2",
+   "Fe80_validation2_M3",
+   "Fe80_mixtures_real",
+   "Fe80_mixtures_P1",
+   "Fe80_mixtures_P2",
+   "Fe80_mixtures_M1",
+   "Fe80_mixtures_P3",
+   "Fe80_mixtures_P4",
+   "Fe80_mixtures_M2",
+   "Fe80_mixtures_M3"
+  ],
+  "W": [
+   "We15_megamat_real",
+   "We15_megamat_P1",
+   "We15_megamat_P2",
+   "We15_megamat_M1",
+   "We15_apl16_real",
+   "We15_apl16_P1",
+   "We15_apl16_P2",
+   "We15_apl16_M1",
+   "We15_apl16_P3",
+   "We15_apl16_P4",
+   "We15_apl16_M2",
+   "We15_apl16_M3",
+   "We15_validation2_real",
+   "We15_validation2_P1",
+   "We15_validation2_P2",
+   "We15_validation2_M1",
+   "We15_validation2_P3",
+   "We15_validation2_P4",
+   "We15_validation2_M2",
+   "We15_validation2_M3",
+   "We15_mixtures_real",
+   "We15_mixtures_P1",
+   "We15_mixtures_P2",
+   "We15_mixtures_M1",
+   "We15_mixtures_P3",
+   "We15_mixtures_P4",
+   "We15_mixtures_M2",
+   "We15_mixtures_M3"
+  ]
+ },
+ "reading": {
+  "read": "E145's: E136's read_at of A1's model at the pick's coordinates inside E145's e136_cell of the pick's cell, both response rates re-held at the panel's operating point (E136's read_targets); megamat on the cell's four read wirings against its read half, the fit half and all the flies beside from the same runs; the held-out panels on all eight wirings",
+  "extended": "E139's read_beside of A1's model at the pick's coordinates on E98's extended input, read by E102's rules",
+  "own_reading": "the fits' own reading: a half's own flies set the stage's curve, noise and criterion (E136's); the read-once reading sets them from all the stage's flies",
+  "where_read": {
+   "A1": {
+    "wirings": [
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "half": "b"
+   },
+   "X": {
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1"
+    ],
+    "half": "a"
+   },
+   "F": {
+    "wirings": [
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "half": "a"
+   },
+   "W": {
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1"
+    ],
+    "half": "b"
+   }
+  }
+ },
+ "yardsticks": {
+  "bar_se": 2.0,
+  "control_fall": 0.04029272444686488,
+  "control_fall_beside_four_factor": 0.05002434755854923,
+  "spreads": {
+   "stage": 0.02009420132970331,
+   "downstream": 0.02346348073695513,
+   "pn_dendrite": 0.044949170589268055,
+   "pn_bouton": 0.01522125744029484,
+   "kc_claw": 0.016687626204099477,
+   "kc_soma": 0.05716554682314392,
+   "validation2/validation2/on": 0.03834033497983796,
+   "mixtures/cmix/on": 0.02715752732647803,
+   "apl16/apl16/on": 0.05135184917498621,
+   "apl16/apl16/off": 0.09016680704889314,
+   "mixtures/kmix/on": 0.11659674501484249
+  },
+  "spreads_all_views": {
+   "stage": 0.04444504914542724,
+   "pn_dendrite": 0.11590361753536273,
+   "pn_bouton": 0.03766295525721317,
+   "kc_claw": 0.013728071702020709,
+   "kc_soma": 0.05236908852386968,
+   "validation2/validation2/on": 0.06794125646177118,
+   "mixtures/cmix/on": 0.2035012546754002,
+   "apl16/apl16/on": 0.03105875284554215,
+   "apl16/apl16/off": 0.028597182894246585,
+   "mixtures/kmix/on": 0.12559947899128185
+  },
+  "sharing_spread_somata": 0.0849260598674916,
+  "hold_tol": 0.005
+ },
+ "classes": {
+  "pick_class": "a pick's class is E136's, with E139's price, as E145 scored a cell: against the unrefitted family where the cell is read, with E136's bar, spreads and guard; \"holds\" asks a fall of the megamat stage error on strength beyond the bar and the control fit's 0.040, no stage worse than its spread, the claws' and somata's errors over all views not worse, and no held-out panel worse",
+  "fall_transfers": "in a cell, the megamat stage error on strength falls beyond the bar and the control fit's 0.040 where the cell is read",
+  "sharing_transfers": "in a cell, where the cell is read, the somata's sharing error is below the family's by more than twice the standard error over the four read wirings and by more than its spread as scored",
+  "better_where_neither_chosen": "in a cell, where the cell is read, L1's pick is below E145's classed point on L1 by more than the bar, and not above it on L0 by more than the bar",
+  "hold_found_twice": "two or more of the four picks hold",
+  "megamat_only_under_l1": "three or more picks whose fall on strength transfers have a held-out panel worse than its spread",
+  "read_half": "megamat's part of \"holds\" stands at both picks read against one half of the flies and at neither read against the other",
+  "no_class": "for a pick with more than one megamat read unheld, or whose eight wirings together are outside a realism band; an unheld read is left out and counted; no pick is at a bound of E136's search"
+ },
+ "outcomes": {
+  "a": "A hold found twice (about 1 in 5): two fits end at points that hold where they were not chosen; to Tom and Yang as the case for L1 in the decision on a further fit; a planner then asks for the two points on other wirings or with input flies; no fit follows without their word.",
+  "b": "The gains transfer and fewer than two picks hold (about 1 in 2): the fall on strength and the gain on sharing each transfer in three or more cells; what megamat's flies agree on is then not what holds.",
+  "c": "The gain on sharing does not transfer in two or more cells (about 1 in 6): E148's transfer was the searched wirings'; L1 is no better founded than L0 as a loss.",
+  "d": "The fall on strength transfers in fewer than three cells, with the gain on sharing kept (about 1 in 6): megamat's two views trade against each other after the PN stages.",
+  "e": "The read half's (about 3 in 5, beside): megamat's part of a class turns again on which claw and soma flies a point is read against.",
+  "f": "A pick is outside a realism band, or silences the KCs at low concentration (about 1 in 4, beside): its \"Realism flag:\" post, and outside a band no class.",
+  "g": "The settings' consistencies or the classed points' shares move under the fits' own reading (about 1 in 6, beside): the Summary's sections that quote them are read anew by a planner."
+ },
+ "outcome_rule": "the first of (a) to (d) that applies; (e) to (g) beside",
+ "probe": {
+  "values": [
+   {
+    "statistic": "stage_strength",
+    "cell": "A1",
+    "family": 1.0396065771060692,
+    "l0_pick": 0.9123039674342044,
+    "l1_pick": 0.9024838469154092,
+    "l0_eval": 122,
+    "l1_eval": 46,
+    "printed": "[1.04, 0.912, 0.902]",
+    "reproduced": true
+   },
+   {
+    "statistic": "claw_strength",
+    "cell": "A1",
+    "family": 0.9700573238515193,
+    "l0_pick": 0.8905519858789859,
+    "l1_pick": 0.8995066367340254,
+    "l0_eval": 122,
+    "l1_eval": 46,
+    "printed": "[0.97, 0.891, 0.9]",
+    "reproduced": true
+   },
+   {
+    "statistic": "soma_strength",
+    "cell": "A1",
+    "family": 0.9671874819404329,
+    "l0_pick": 0.9514259665525876,
+    "l1_pick": 0.9375237700831919,
+    "l0_eval": 122,
+    "l1_eval": 46,
+    "printed": "[0.967, 0.951, 0.938]",
+    "reproduced": true
+   },
+   {
+    "statistic": "soma_sharing",
+    "cell": "A1",
+    "family": 1.4796687111124822,
+    "l0_pick": 1.51102611194107,
+    "l1_pick": 1.3881831150214632,
+    "l0_eval": 122,
+    "l1_eval": 46,
+    "printed": "[1.48, 1.511, 1.388]",
+    "reproduced": true
+   },
+   {
+    "statistic": "stage_strength",
+    "cell": "X",
+    "family": 0.9732317649018387,
+    "l0_pick": 0.9089741343127673,
+    "l1_pick": 0.9454619482388702,
+    "l0_eval": 115,
+    "l1_eval": 21,
+    "printed": "[0.973, 0.909, 0.945]",
+    "reproduced": true
+   },
+   {
+    "statistic": "claw_strength",
+    "cell": "X",
+    "family": 0.792666817588359,
+    "l0_pick": 0.8936092605665535,
+    "l1_pick": 0.9367290339229897,
+    "l0_eval": 115,
+    "l1_eval": 21,
+    "printed": "[0.793, 0.894, 0.937]",
+    "reproduced": true
+   },
+   {
+    "statistic": "soma_strength",
+    "cell": "X",
+    "family": 0.8886838042130083,
+    "l0_pick": 0.9007129751970835,
+    "l1_pick": 1.0097985682200883,
+    "l0_eval": 115,
+    "l1_eval": 21,
+    "printed": "[0.889, 0.901, 1.01]",
+    "reproduced": true
+   },
+   {
+    "statistic": "soma_sharing",
+    "cell": "X",
+    "family": 1.3613330403021504,
+    "l0_pick": 1.3685273768569373,
+    "l1_pick": 1.0173422487859323,
+    "l0_eval": 115,
+    "l1_eval": 21,
+    "printed": "[1.361, 1.369, 1.017]",
+    "reproduced": true
+   },
+   {
+    "statistic": "stage_strength",
+    "cell": "F",
+    "family": 0.9746558189295138,
+    "l0_pick": 0.894388987626791,
+    "l1_pick": 0.9121846891896327,
+    "l0_eval": 116,
+    "l1_eval": 86,
+    "printed": "[0.975, 0.894, 0.912]",
+    "reproduced": true
+   },
+   {
+    "statistic": "claw_strength",
+    "cell": "F",
+    "family": 0.793769724294431,
+    "l0_pick": 0.8820918530641865,
+    "l1_pick": 0.9237905057891298,
+    "l0_eval": 116,
+    "l1_eval": 86,
+    "printed": "[0.794, 0.882, 0.924]",
+    "reproduced": true
+   },
+   {
+    "statistic": "soma_strength",
+    "cell": "F",
+    "family": 0.8892141101772862,
+    "l0_pick": 0.9449566180250931,
+    "l1_pick": 1.003294822630979,
+    "l0_eval": 116,
+    "l1_eval": 86,
+    "printed": "[0.889, 0.945, 1.003]",
+    "reproduced": true
+   },
+   {
+    "statistic": "soma_sharing",
+    "cell": "F",
+    "family": 1.3535161525806108,
+    "l0_pick": 1.1044595558430759,
+    "l1_pick": 1.0248779746584191,
+    "l0_eval": 116,
+    "l1_eval": 86,
+    "printed": "[1.354, 1.104, 1.025]",
+    "reproduced": true
+   },
+   {
+    "statistic": "stage_strength",
+    "cell": "W",
+    "family": 1.0328745859114972,
+    "l0_pick": 0.9334750604604976,
+    "l1_pick": 0.9146450944028197,
+    "l0_eval": 123,
+    "l1_eval": 24,
+    "printed": "[1.033, 0.933, 0.915]",
+    "reproduced": true
+   },
+   {
+    "statistic": "claw_strength",
+    "cell": "W",
+    "family": 0.9673057874172333,
+    "l0_pick": 0.9069825230946228,
+    "l1_pick": 0.9102285586782133,
+    "l0_eval": 123,
+    "l1_eval": 24,
+    "printed": "[0.967, 0.907, 0.91]",
+    "reproduced": true
+   },
+   {
+    "statistic": "soma_strength",
+    "cell": "W",
+    "family": 0.9779679557876697,
+    "l0_pick": 1.0161331122416228,
+    "l1_pick": 0.9662701227446661,
+    "l0_eval": 123,
+    "l1_eval": 24,
+    "printed": "[0.978, 1.016, 0.966]",
+    "reproduced": true
+   },
+   {
+    "statistic": "soma_sharing",
+    "cell": "W",
+    "family": 1.473744554085195,
+    "l0_pick": 1.6528166187646371,
+    "l1_pick": 1.264387792457003,
+    "l0_eval": 123,
+    "l1_eval": 24,
+    "printed": "[1.474, 1.653, 1.264]",
+    "reproduced": true
+   }
+  ],
+  "tol": 0.0005,
+  "holds_part": {
+   "A1": true,
+   "X": false,
+   "F": false,
+   "W": true
+  },
+  "stopped": {
+   "A1": 45,
+   "X": 14,
+   "F": 80,
+   "W": 15
+  }
+ },
+ "prediction": {
+  "per_pick": {
+   "A1e46": {
+    "cell": "A1",
+    "fall_unseen_half": 0.13712273019066,
+    "sharing_gain_unseen_half": 0.09148559609101903,
+    "sharing_spread": 0.0849260598674916,
+    "fall_transfers": true,
+    "sharing_transfers": true,
+    "megamat_holds_part_e148": true,
+    "holds": true
+   },
+   "Xe21": {
+    "cell": "X",
+    "fall_unseen_half": 0.027769816662968516,
+    "sharing_gain_unseen_half": 0.34399079151621814,
+    "sharing_spread": 0.0849260598674916,
+    "fall_transfers": false,
+    "sharing_transfers": true,
+    "megamat_holds_part_e148": false,
+    "holds": false
+   },
+   "Fe86": {
+    "cell": "F",
+    "fall_unseen_half": 0.062471129739881115,
+    "sharing_gain_unseen_half": 0.32863817792219163,
+    "sharing_spread": 0.0849260598674916,
+    "fall_transfers": true,
+    "sharing_transfers": true,
+    "megamat_holds_part_e148": false,
+    "holds": false
+   },
+   "We24": {
+    "cell": "W",
+    "fall_unseen_half": 0.11822949150867745,
+    "sharing_gain_unseen_half": 0.20935676162819195,
+    "sharing_spread": 0.0849260598674916,
+    "fall_transfers": true,
+    "sharing_transfers": true,
+    "megamat_holds_part_e148": true,
+    "holds": true
+   }
+  },
+  "events": {
+   "fall_transfers_in_three_or_more": true,
+   "sharing_transfers_in_all_four": true,
+   "sharing_transfers_in_three_or_more": true,
+   "two_or_more_hold": true
+  },
+  "chances": {
+   "fall_transfers_in_three_or_more": "about 3 in 4",
+   "sharing_transfers_in_all_four": "about 1 in 2",
+   "sharing_transfers_in_three_or_more": "about 4 in 5",
+   "A1_holds": "about 2 in 5",
+   "W_holds": "about 1 in 3",
+   "X_holds": "about 1 in 10",
+   "F_holds": "about 1 in 10",
+   "two_or_more_hold": "about 1 in 5",
+   "three_or_more_with_a_held_out_panel_worse": "about 1 in 2",
+   "a_pick_outside_a_band": "about 1 in 4",
+   "source": "the planner's chances (the entry's)"
+  },
+  "rule": "mechanical, from the probe's values on the searched wirings against the unseen half (JUDGMENTS)"
+ },
+ "judgments": [
+  "The picks are fixed from E148's losses_picks.csv (L1 and L0 on E136's split) and the cells' fit histories (each pick's four coordinates at its evaluation); the strength pick stopped early is recomputed from the rescore tables (the held evaluation with the lowest L0 against the fit half among evaluations 0 to k) and must be the probe's.",
+  "A read is E145's: E136's read_at of A1's model at the pick's coordinates inside E145's e136_cell of the pick's cell, both response rates re-held at the panel's operating point; F's L0 pick and the stopped picks likewise.",
+  "The control fall is E145's lock's (E136's measure_strength control_fall, 0.0403: \"the control fit's 0.040\"), so that E145's classes are reproduced to 0 by this score; the four-factor control's 0.050 (E145's control.json) and E147's spreads over model flies go beside.",
+  "The sharing spread of \"the gain on sharing transfers\" is the family's SD over its eight wirings of the somata's sharing error against all the flies (E148's, views_decided_summary.csv); the bar's standard error is E136's (the larger of half the spread and the SD of the per-wiring changes over sqrt(4)).",
+  "The L1 bar of \"the better megamat point\" reads L1's spread as E136 reads the stage error's: the SD over the family's eight wirings of its L1 against E136's held-out half (step 0 computes it); L0's is E136's 'stage' spread.",
+  "\"Eight wirings together outside a realism band\": the means over a pick's eight APL16 reads of the bands' statistics (the response rates, their ratio, response rate rho with APL on, the odors-per-KC distances) flagged by kcq.apl_effect's realism_flag, beside each wiring's own flag.",
+  "Megamat's part of \"holds\" at a pick (the read half's class) is E136's `classify` 'improves': the megamat fall beyond the bar, no stage worse than its spread, the guard's claws and somata not worse.",
+  "The prediction per pick (in this lock, before any read) is mechanical: from the probe's values on the searched wirings against the unseen half, a fall on strength predicted to transfer where it is above 0.040, the gain on sharing where the somata's sharing falls by more than the spread, and \"holds\" where both do and megamat's part of \"holds\" stood at the pick (E148), with the planner's chances beside."
+ ],
+ "holds": [
+  "no olfsysm change; nothing fitted, searched or weighted; the points fixed by saved tables before any read",
+  "no measure, class or yardstick changed: strength by odor alone chooses and gates, and L1 only names the points",
+  "nothing fitted to a held-out panel; validation2 read as a held-out panel, nothing chosen from E138's readings of it",
+  "Pratyush's hemibrain only; Remy's processed data without the bouton fly 2022-10-21 fly02 and her older megamat flies; Yang's processed products only; no bouton region given an identity"
+ ],
+ "files": {
+  "e134_lock": {
+   "path": "<repo>/experiments/E134_lock.json",
+   "bytes": 116395,
+   "sha256": "30015d97ea916ae42ad5c8e85535604fc9ee431b04ad27e260c71fca8636f92c"
+  },
+  "e136_classes": {
+   "path": "<shared>/results/E136_stage_population_fit/measure_strength/classes.json",
+   "bytes": 61705,
+   "sha256": "89202b44f72263a9033b88913a50927fa3e67c03d892c80bcd0f1a2adf418b88"
+  },
+  "e145_lock": {
+   "path": "<shared>/results/E145_stage_fit_replication/E145_lock.json",
+   "bytes": 8399,
+   "sha256": "34cdc6077c59c1a89f012f4a9940000b20ba1c591dc7123344b69591f9ae905b"
+  },
+  "e145_classes": {
+   "path": "<shared>/results/E145_stage_fit_replication/classes.json",
+   "bytes": 61317,
+   "sha256": "dca875db398cde642b5b53955d815720772f1b2122de35a9ef9db3d9b664e038"
+  },
+  "e145_score_megamat": {
+   "path": "<shared>/results/E145_stage_fit_replication/score_megamat.csv",
+   "bytes": 93491,
+   "sha256": "2e2a9c78d561cadcb427fe26b84d57be3b42d7abe50640f0208f0e9f2490532e"
+  },
+  "e145_control": {
+   "path": "<shared>/results/E145_stage_fit_replication/control.json",
+   "bytes": 11180,
+   "sha256": "7afbfcf13fb623391390aeca0494b5d4d3d0ccfb25479486c2bcf5500907cd05"
+  },
+  "e148_lock": {
+   "path": "<shared>/results/E148_megamat_other_views/lock.json",
+   "bytes": 30826,
+   "sha256": "05ea54d870e3c595f1c1453f643c96164787e773e36118a743c6dc8090619bb8"
+  },
+  "e148_losses_picks": {
+   "path": "<shared>/results/E148_megamat_other_views/losses_picks.csv",
+   "bytes": 6638,
+   "sha256": "f88dc4df223c871e85e0b04b8d870782a492c2abc601fb2b6c1f191601dc7c98"
+  },
+  "e148_views_decided_summary": {
+   "path": "<shared>/results/E148_megamat_other_views/views_decided_summary.csv",
+   "bytes": 24290,
+   "sha256": "5a8beffd5440a10a86227cf90d85893428ece1f575a6be088ba7878a0aca41db"
+  },
+  "e148_classes": {
+   "path": "<shared>/results/E148_megamat_other_views/classes.json",
+   "bytes": 4438,
+   "sha256": "013ed0e8d9fdd3d8010aa1db6e7427d05a21100dbd49658ffd421582bff57e3e"
+  },
+  "e143_lock": {
+   "path": "<shared>/results/E143_megamat_fly_sampling/lock.json",
+   "bytes": 70608,
+   "sha256": "0837a09a88e4faf738d4ca921b4262f39e2b918bbe817bc49649ea6962493a1c"
+  },
+  "e139_classes": {
+   "path": "<shared>/results/E139_normalization_ladder/classes.json",
+   "bytes": 131402,
+   "sha256": "e0eb4f9ceaefe535fe802691bbef833ec2af6036694777c2f1bfaa0f2d3d76d0"
+  },
+  "e147_classes": {
+   "path": "<shared>/results/E147_megamat_input_flies/classes.json",
+   "bytes": 39718,
+   "sha256": "29c12b9f97c780cb7be7f3d6f2e08c82f3e7e9f52e176568e9e8255bc6b4c017"
+  },
+  "A1_history": {
+   "path": "<shared>/results/E136_stage_population_fit/measure_strength/fit_history_A1.csv",
+   "bytes": 267185,
+   "sha256": "13ccb50c20166cb6b00bd2a64f43c2521c5d77db6517ee3e43645170a8d60eaa"
+  },
+  "A1_rescore": {
+   "path": "<shared>/results/E136_stage_population_fit/measure_strength/rescore_A1.csv",
+   "bytes": 785750,
+   "sha256": "cf36e1169c7502b3c9a88dc309052e938ff9925ba2eed014bfa5f31412d867ec"
+  },
+  "A1_fit": {
+   "path": "<shared>/results/E136_stage_population_fit/measure_strength/fit_A1.json",
+   "bytes": 24036,
+   "sha256": "772090b1224b211a8bd6def362b085dee90490fb70592f065734a6c51367bb9e"
+  },
+  "X_history": {
+   "path": "<shared>/results/E145_stage_fit_replication/X/fit_history_A1.csv",
+   "bytes": 299758,
+   "sha256": "0c54683c7e0baa873148ecf9c92639b16ca98fffa189effb53c6b7afab17c6f1"
+  },
+  "X_rescore": {
+   "path": "<shared>/results/E145_stage_fit_replication/X/rescore_A1.csv",
+   "bytes": 881007,
+   "sha256": "e81f79ba589aa66ceaa228e1e463f2bc026b3e6ca2200a24cea6636062f35e65"
+  },
+  "X_fit": {
+   "path": "<shared>/results/E145_stage_fit_replication/X/fit_A1.json",
+   "bytes": 22492,
+   "sha256": "6ec2c181a80898fadf03063a191d4b0caf74415499fe61c8082733aa8b597807"
+  },
+  "F_history": {
+   "path": "<shared>/results/E145_stage_fit_replication/F/fit_history_A1.csv",
+   "bytes": 272312,
+   "sha256": "9b89c85a2f1630906b75241bdb657e0729fe6251f3a2af1dcda355c4a69575e3"
+  },
+  "F_rescore": {
+   "path": "<shared>/results/E145_stage_fit_replication/F/rescore_A1.csv",
+   "bytes": 798956,
+   "sha256": "c995725714369aa8022170fe6e5d4ca148017ba31baf8a9487471957d27a18c3"
+  },
+  "F_fit": {
+   "path": "<shared>/results/E145_stage_fit_replication/F/fit_A1.json",
+   "bytes": 22324,
+   "sha256": "daca3f600efedad45b8c6a0c28170f15e845a41f97f6b75b5fa5a2dc610145ec"
+  },
+  "W_history": {
+   "path": "<shared>/results/E145_stage_fit_replication/W/fit_history_A1.csv",
+   "bytes": 299734,
+   "sha256": "a71fd5487b2e0973f5264b5c03cc62eddc9769264a06f5657b07abb6506b173c"
+  },
+  "W_rescore": {
+   "path": "<shared>/results/E145_stage_fit_replication/W/rescore_A1.csv",
+   "bytes": 880463,
+   "sha256": "85e10444c1f5a941b3d1b25c0a8eb4141c847d95a88758fe7b0d768eb0e0991e"
+  },
+  "W_fit": {
+   "path": "<shared>/results/E145_stage_fit_replication/W/fit_A1.json",
+   "bytes": 22486,
+   "sha256": "2486786c805f57a0f33ba5e8aa765356e1bfcd3c77bd0cf93cf23495fb48f16b"
+  }
+ }
+}
