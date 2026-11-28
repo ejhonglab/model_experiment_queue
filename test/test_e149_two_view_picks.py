@@ -157,3 +157,31 @@ def test_realism_together():
     bad = apl.assign(rate_on=0.2)
     assert P.realism_together(bad)['flag']
     assert P.realism_together(pd.DataFrame())['flag'] is None
+
+
+def test_silences_and_extended_readings(tmp_path, monkeypatch):
+    assert P.silences(dict(low_class_on='further', low_class_off='about the same'))
+    assert P.silences(dict(low_class_on='nearer', low_class_off='further'))
+    assert not P.silences(dict(low_class_on='about the same', low_class_off='nearer'))
+    assert P.silences(dict(low_class_on=np.nan)) is None
+    monkeypatch.setitem(P.DIRS, 'local', tmp_path / 'l')
+    monkeypatch.setitem(P.DIRS, 'archive', tmp_path / 'a')
+    d = P.extended_dir('Xe21', 'archive', lock=LOCK)
+    d.mkdir(parents=True)
+    calls = []
+
+    def fake(names, root_of=None, source='E139:beside', e102_rows=True):
+        calls.append((list(names), source, e102_rows, [str(root_of(n, 'archive')) for n in names] if root_of else None))
+        rows = [dict(variant=n, source=source, low_class_on='further' if n == 'Xe21' else 'about the same',
+                     low_class_off='about the same', low_on=0.001) for n in names]
+        return pd.DataFrame(rows), pd.DataFrame([dict(variant=n, wiring='P3') for n in names])
+    ext, ext_w = P.extended_readings(lock=LOCK, readings=fake)
+    assert calls[0][:3] == (['Xe21'], 'E149:step2', False) and calls[0][3] == [str(d.parent.parent)]
+    assert calls[1][0] == ['B_inhadd1000', 'A1']
+    assert ext.attrs['missing'] == ['A1e46', 'Fe86', 'We24']
+    assert ext.set_index('variant').loc['Xe21', 'silences'] and not ext.set_index('variant').loc['A1', 'silences']
+    recs = {'A1e46': _rec('L1', 'b', True, True, False, False), 'We24': _rec('L1', 'b', True, True, False, False),
+            'Xe21': _rec('L1', 'a', True, True, False, False), 'Fe86': _rec('L1', 'a', True, True, False, False)}
+    assert 'f' not in P.experiment_classes(recs)['outcomes']
+    recs['Xe21']['low_concentration'] = dict(silences=True)
+    assert 'f' in P.experiment_classes(recs)['outcomes']

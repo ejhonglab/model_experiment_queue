@@ -603,7 +603,15 @@ REVISIONS: Tuple[dict, ...] = (dict(
           "table, its rho and rho_without_e135, the read-once side); the four L0 classed points' megamat-part shares on "
           "the joint splits are reported beside, a description"),
     why=("the first lock left (g)'s reading to the code, which read the calyx views only; written before any read, "
-         "after step 0's saved splits and before step 0's every split was scored")),)
+         "after step 0's saved splits and before step 0's every split was scored")),
+    dict(time='2026-11-28 05:37',
+         what=("(f)'s \"silences the KCs at low concentration\", as E139 and E141 read it from the extended input: "
+               "E102's low-concentration class (`low_conc_class`: the median over the eight wirings of the KCs' response "
+               "rate at E102's carrying stimulus, ma 10^-7, against the flies', 'further' where its distance from the "
+               "flies exceeds C2's, E102's identity point, by a factor of 1.25 or more) is 'further' with APL on or with "
+               "APL off, by E139's `beside_readings` of the pick's extended runs"),
+         why="the first lock named the check without its rule; written before any read (only hal's identity runs exist)"),
+)
 HOLDS: Tuple[str, ...] = (
     'no olfsysm change; nothing fitted, searched or weighted; the points fixed by saved tables before any read',
     'no measure, class or yardstick changed: strength by odor alone chooses and gates, and L1 only names the points',
@@ -1193,6 +1201,51 @@ def part_step0_splits() -> dict:
     return s0['every_split']
 
 
+# ---------------------------------------------------------------------------
+# step 2's extended input, read by E102's rules (E139's `beside_readings`)
+
+def extended_root(pick: str, where: str = 'local', lock: Optional[Mapping] = None) -> Path:
+    """The root of a pick's extended runs, whose B/<E102 step tag>/ is `extended_dir` (E139's `beside_readings`
+    `root_of`)."""
+    return extended_dir(pick, where, lock).parent.parent
+
+
+def silences(row: Mapping) -> Optional[bool]:
+    """(f)'s "silences the KCs at low concentration" (the lock's second revision): E102's low-concentration class is
+    'further' with APL on or with APL off; None where the extended runs are not read."""
+    cls = [row.get('low_class_on'), row.get('low_class_off')]
+    cls = [c for c in cls if isinstance(c, str)]
+    if not cls:
+        return None
+    return bool('further' in cls)
+
+
+def extended_readings(lock: Optional[Mapping] = None, readings=None) -> Tuple[pd.DataFrame, pd.DataFrame]:
+    """Step 2's extended runs of the four L1 picks read by E102's rules (E139's `beside_readings` with this experiment's
+    `extended_root`, as E141 read its beside step: E98's verdict on the flies' APL along concentration, E100's W1,
+    E101's X2, the KCs at low concentration with E102's class against C2's), beside E139's A1 and B at 1000 and E102's
+    own rows of its identity point and of F at 1000; each row's `silences`. Returns (summary, per wiring); `readings`
+    (tests) stands in for E139's `beside_readings`."""
+    from experiments import E139_normalization_ladder as E139m
+    readings = E139m.beside_readings if readings is None else readings
+    ps = picks(lock)
+    names = [p.name for p in l1_picks(ps)]
+    have = [n for n in names if (extended_root(n, 'archive', lock) / 'B').is_dir()
+            or (extended_root(n, 'local', lock) / 'B').is_dir()]
+    own, own_w = readings(have, root_of=lambda n, where: extended_root(n, where, lock), source='E149:step2',
+                          e102_rows=False) if have else (pd.DataFrame(), pd.DataFrame())
+    ref, ref_w = readings(['B_inhadd1000', 'A1'])
+    ext = pd.concat([x for x in (own, ref) if len(x)], ignore_index=True, sort=False) if len(own) or len(ref) \
+        else pd.DataFrame()
+    ext_w = pd.concat([x for x in (own_w, ref_w) if len(x)], ignore_index=True, sort=False) if len(own_w) or len(ref_w) \
+        else pd.DataFrame()
+    if len(ext):
+        ext['silences'] = [silences(r) for r in ext.to_dict('records')]
+    missing = [n for n in names if n not in set(have)]
+    ext.attrs['missing'] = missing
+    return ext, ext_w
+
+
 # the views a pick is read on beside the adopted measure: name -> E136's views argument (None every view)
 VIEW_SETS: Dict[str, Optional[Tuple[str, ...]]] = {'strength': ('strength',), 'sharing': ('sharing',),
                                                    'L1': ('strength', 'sharing'), 'all': None}
@@ -1458,7 +1511,7 @@ def experiment_classes(recs: Mapping[str, Mapping]) -> dict:
     if rh:
         letters.append('e')
     if any((r.get('realism_together') or {}).get('flag') or any((r.get('realism_together') or {}).get('each', {}).values())
-           for r in recs.values()):
+           or bool((r.get('low_concentration') or {}).get('silences')) for r in recs.values()):
         letters.append('f')
     out['outcomes'] = letters
     return out
@@ -1485,10 +1538,23 @@ def part_score(steps: Sequence[int] = (1, 2, 3)) -> dict:
                 tabs.setdefault(k, []).append(t.assign(pick=p.name) if 'pick' not in t else t)
     for k, ts in tabs.items():
         _write_csv(pd.concat(ts, ignore_index=True), f'score_{k}.csv')
+    ext, ext_w = extended_readings(lock)
+    if len(ext):
+        _write_csv(ext, 'score_beside_extended.csv')
+    if len(ext_w):
+        _write_csv(ext_w, 'score_beside_extended_wirings.csv')
+    low = {str(r['variant']): dict(silences=r.get('silences'), **{k: r.get(k) for k in (
+        'low_on', 'low_off', 'low_flies_on', 'low_flies_off', 'low_class_on', 'low_class_off', 'v2', 'v2_held', 'w1',
+        'n_wirings')}) for r in (ext.to_dict('records') if len(ext) else []) if r.get('source') == 'E149:step2'}
+    for k, r in recs.items():
+        if k in low:
+            r['low_concentration'] = low[k]
     ex = experiment_classes(recs) if recs else {}
     if s0.get('g') is not None and ex:
         if s0['g']:
             ex['outcomes'].append('g')
+    if ex:
+        ex['extended_missing'] = list(ext.attrs.get('missing') or [])
     complete = {p.name: len(held_rows(p, reads)) == len(pick_points(pick_step(p), p))
                 for p in picks(lock).values() if pick_step(p) in (1, 2)}
     rec = dict(picks=recs, experiment=ex, complete=complete, l1_spread=ys['l1_spread'], time=_now(), host=_host(),
