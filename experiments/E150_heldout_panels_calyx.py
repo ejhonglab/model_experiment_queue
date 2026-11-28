@@ -1093,27 +1093,63 @@ def boot_values(reading: str, parts: pd.DataFrame, names: Sequence[str], seed: i
     return resampled_values(key, view, parts, names, draws_for(len(panel_flies(key)), rng))
 
 
-def step2_agreement(err: pd.DataFrame, parts: pd.DataFrame) -> pd.DataFrame:
-    """Part A, step 2: the agreement of every pair of readings (rho over the set between the settings' values against
-    all the flies, read once) over the nine and over all 27, with the median and the shares above and below 0 over
-    N_BOOT joint resamples of both panels' flies."""
+def halves_values(err: pd.DataFrame, key: str, view: str, names: Sequence[str]) -> np.ndarray:
+    """Halves x names: each setting's value against each half of every split of a panel's flies (`key_subsets`), each
+    half read by its own flies, in all the flies' units: the draws of a panel whose read-once check misses (outcome (i):
+    "that panel is read by each half's own reading, on the splits that it has")."""
+    return np.vstack([setting_values(err, key, sub_name(h), view, names).to_numpy() for h in key_subsets(key)])
+
+
+def reading_draws(reading: str, err: pd.DataFrame, parts: pd.DataFrame, names: Sequence[str],
+                  halves_keys: Sequence[str] = ()) -> Tuple[Optional[np.ndarray], str]:
+    """A reading's draws (draws x names) and their kind: 'halves' for a held-out key in `halves_keys` (its read-once
+    check missed), 'resamples' (N_BOOT, read once) otherwise, 'none' for the calibrated pattern part (no flies)."""
+    if reading == 'apl16/cal_pattern':
+        return None, 'none'
+    if not reading.startswith('megamat/'):
+        key, view = reading.split('|')
+        if key in halves_keys:
+            return halves_values(err, key, view, names), 'halves'
+    return boot_values(reading, parts, names), 'resamples'
+
+
+def pair_index(na: Optional[int], nb: Optional[int], kinds: Tuple[str, str]) -> List[Tuple[int, int]]:
+    """The joint draws of two readings of different panels: resamples with resamples pair by index (each draw resamples
+    both panels' flies); where either is read by halves, every combination of the two panels' draws if there are at
+    most N_BOOT of them, else N_BOOT draws pairing draw k mod n_a with draw k mod n_b; a reading without flies (None) is
+    its one value."""
+    na_, nb_ = na or 1, nb or 1
+    if kinds[0] == kinds[1] == 'resamples':
+        return [(k, k) for k in range(min(na_, nb_))]
+    if na_ * nb_ <= N_BOOT:
+        return [(i, j) for i in range(na_) for j in range(nb_)]
+    return [(k % na_, k % nb_) for k in range(N_BOOT)]
+
+
+def step2_agreement(err: pd.DataFrame, parts: pd.DataFrame, halves_keys: Sequence[str] = ()) -> pd.DataFrame:
+    """Part A, step 2: the agreement of every pair of readings of different panels (rho over the set between the
+    settings' values against all the flies) over the nine and over all 27, with the median and the shares above and
+    below 0 over their joint draws (`pair_index`: N_BOOT joint resamples of both panels' flies, read once; a panel in
+    `halves_keys` by its halves, each read by its own flies)."""
     rows = []
     rl = readings_list()
     for sname in ('inhadd1000', 'all'):
         names = list(SETS[sname])
         full = {r: all_flies_values(r, err, names) for r in rl}
-        boots = {r: boot_values(r, parts, names) for r in rl}
+        draws = {r: reading_draws(r, err, parts, names, halves_keys) for r in rl}
         for i, a in enumerate(rl):
             for b in rl[i + 1:]:
                 if panel_of(a) == panel_of(b):
                     continue
+                (da, ka), (db, kb) = draws[a], draws[b]
                 rb = []
-                for k in range(N_BOOT):
-                    xa = boots[a][k] if boots[a] is not None else full[a].to_numpy()
-                    xb = boots[b][k] if boots[b] is not None else full[b].to_numpy()
+                for ia, ib in pair_index(None if da is None else len(da), None if db is None else len(db), (ka, kb)):
+                    xa = da[ia] if da is not None else full[a].to_numpy()
+                    xb = db[ib] if db is not None else full[b].to_numpy()
                     rb.append(_rho(xa, xb))
                 rb = np.asarray(rb, dtype=float)
-                rows.append(dict(set=sname, a=a, b=b, rho=_rho(full[a], full[b]),
+                rows.append(dict(set=sname, a=a, b=b, draws_a=ka, draws_b=kb, n_draws=len(rb),
+                                 rho=_rho(full[a], full[b]),
                                  median=float(np.nanmedian(rb)) if np.isfinite(rb).any() else np.nan,
                                  share_above=float(np.mean(rb[np.isfinite(rb)] > 0)) if np.isfinite(rb).any() else np.nan,
                                  share_below=float(np.mean(rb[np.isfinite(rb)] < 0)) if np.isfinite(rb).any() else np.nan,
@@ -1193,9 +1229,10 @@ def megamat_stage_values(stage: str, names: Sequence[str], weights: Optional[np.
                             for x in names])
 
 
-def step3_ladders(err: pd.DataFrame, parts: pd.DataFrame) -> pd.DataFrame:
+def step3_ladders(err: pd.DataFrame, parts: pd.DataFrame, halves_keys: Sequence[str] = ()) -> pd.DataFrame:
     """Part A, step 3: every held-out reading and megamat's four stages (on strength, beside) along the additive term
-    and along the dose: `ladder_class` over N_BOOT resamples of the panel's (stage's) flies."""
+    and along the dose: `ladder_class` over N_BOOT resamples of the panel's (stage's) flies, read once, or, for a panel
+    in `halves_keys`, over its halves, each read by its own flies."""
     from experiments import E143_megamat_fly_sampling as E143m
     from experiments import E148_megamat_other_views as M
     rows = []
@@ -1209,12 +1246,11 @@ def step3_ladders(err: pd.DataFrame, parts: pd.DataFrame) -> pd.DataFrame:
                 boot = megamat_stage_values(st, names, E143m.boot_weights(n, draws_for(n, rng)))
                 full = megamat_stage_values(st, names)[0]
             else:
-                key, view = reading.split('|')
-                rng = np.random.default_rng(BOOT_SEED + sum(ord(c) for c in panel_of(reading)))
-                boot = resampled_values(key, view, parts, names, draws_for(len(panel_flies(key)), rng))
-                full = setting_values(err, key, 'all', view, names).to_numpy()
+                boot, kind = reading_draws(reading, err, parts, names, halves_keys)
+                full = setting_values(err, reading.split('|')[0], 'all', reading.split('|')[1], names).to_numpy()
             c = ladder_class(boot, full, spread_as_scored(reading))
-            rows.append(dict(ladder=lad, reading=reading, levels=json.dumps([lv for _, lv in steps]),
+            rows.append(dict(ladder=lad, reading=reading, draws='halves' if reading.split('|')[0] in halves_keys else
+                             'resamples', n_draws=int(len(boot)), levels=json.dumps([lv for _, lv in steps]),
                              values=json.dumps([float(x) for x in full]), **c))
     return pd.DataFrame(rows)
 
@@ -1338,7 +1374,7 @@ def part_a_classes(summ: pd.DataFrame, agree: pd.DataFrame, ladders: pd.DataFram
                 ladders={f'{r.ladder}|{r.reading}': dict(cls=r.cls, direction=getattr(r, 'direction', None))
                          for r in ladders.itertuples()},
                 cost_is_the_additive_terms=dict(holds=cost, pn_stages_push_up=pn_up, pushed_down=down),
-                read_once_failed=failed, outcomes=letters, outcome_text={k: OUTCOMES[k] for k in letters},
+                read_once_failed=failed, read_by_halves=failed, outcomes=letters, outcome_text={k: OUTCOMES[k] for k in letters},
                 note="part B gives (g) and (h); a letter of (a) to (d) is the first that applies")
 
 
@@ -1353,9 +1389,10 @@ def part_part_a() -> dict:
     _write_csv(summ, 'part_a_consistency_summary.csv')
     check = read_once_check2(err, parts)
     _write_csv(check, 'part_a_read_once_check.csv')
-    agree = step2_agreement(err, parts)
+    halves = sorted(set(check.loc[~check['passed'].astype(bool), 'key']))
+    agree = step2_agreement(err, parts, halves)
     _write_csv(agree, 'part_a_agreement.csv')
-    lad = step3_ladders(err, parts)
+    lad = step3_ladders(err, parts, halves)
     _write_csv(lad, 'part_a_ladders.csv')
     fpt = fit_points_table(err)
     _write_csv(fpt, 'part_a_fit_points.csv')

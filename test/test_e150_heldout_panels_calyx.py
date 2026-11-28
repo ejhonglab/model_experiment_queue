@@ -134,3 +134,11 @@ def test_setting_values_mean_over_t():
                        [dict(name='E136:A1', wiring='P3', key='kc_soma/cmix/on', reading='all', strength=0.5)])
     v = P.setting_values(err, 'kc_soma/cmix/on', 'all', 'strength', ['family', 'E136:A1'])
     assert v['family'] == pytest.approx(2.5) and np.isnan(v['E136:A1'])
+
+
+def test_pair_index():
+    assert P.pair_index(1000, 1000, ('resamples', 'resamples')) == [(k, k) for k in range(1000)]
+    assert len(P.pair_index(20, 6, ('halves', 'halves'))) == 120
+    pi = P.pair_index(20, 1000, ('halves', 'resamples'))
+    assert len(pi) == P.N_BOOT and pi[21] == (1, 21) and len({i for i, _ in pi}) == 20
+    assert P.pair_index(None, 20, ('none', 'halves')) == [(0, j) for j in range(20)]
