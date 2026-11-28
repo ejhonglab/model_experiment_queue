@@ -673,10 +673,12 @@ def readings_of_stage(stage: str, n: Optional[int] = None) -> Dict[str, Tuple[in
     return out
 
 
-def reading_groups() -> List[Dict[str, str]]:
+def reading_groups(readings: Optional[Mapping[str, Mapping[str, Sequence[int]]]] = None) -> List[Dict[str, str]]:
     """The reads of one run: per read, the reading of each stage it sets ('all' at every stage first, then the subsets,
-    the j-th subset of every stage that has one in the j-th read)."""
-    subs = {st: [r for r in readings_of_stage(st) if r != 'all'] for st in LOSS_STAGES}
+    the j-th subset of every stage that has one in the j-th read). `readings` (per stage, the readings by name, as
+    `readings_of_stage` gives them) replaces `readings_of_stage`'s (E149's every split's halves)."""
+    subs = {st: [r for r in (readings[st] if readings is not None else readings_of_stage(st)) if r != 'all']
+            for st in LOSS_STAGES}
     groups = [{st: 'all' for st in LOSS_STAGES}]
     for j in range(max(len(v) for v in subs.values())):
         groups.append({st: v[j] for st, v in subs.items() if j < len(v)})
@@ -696,7 +698,8 @@ def _cache_of(group: Mapping[str, str]):
     return R.FlyCache(fixed=fixed, fallback=False)
 
 
-def read_views(runs: Mapping[str, object], name: str, lock: Optional[Mapping] = None) -> pd.DataFrame:
+def read_views(runs: Mapping[str, object], name: str, lock: Optional[Mapping] = None,
+               readings: Optional[Mapping[str, Mapping[str, Sequence[int]]]] = None) -> pd.DataFrame:
     """One model's runs (per wiring) read at the four megamat stages under every reading of `readings_of_stage`:
     long rows (name, wiring, reading, stage, part, entry, value), the model's parts as E143's `views_rows` reads them
     against all the stage's flies' reference (E143's `_reference`, inside `views_at` on views_dir: the flies' parts
@@ -706,7 +709,7 @@ def read_views(runs: Mapping[str, object], name: str, lock: Optional[Mapping] = 
     from kcq import population_fit as P
     from kcq import stage_readings as R
     lock = lock if lock is not None else R.require_lock()
-    groups = reading_groups()
+    groups = reading_groups(readings)
     caches = [_cache_of(g) for g in groups]
     rows = []
     with _in_views():

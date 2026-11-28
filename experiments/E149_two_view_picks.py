@@ -937,6 +937,237 @@ def part_step0() -> dict:
     return rec
 
 
+# ---------------------------------------------------------------------------
+# step 0: the saved settings read anew on every split's halves by the fits' own reading
+
+ANEW_CELL = 'settings_e149'      # the name the anew views take in E148's view cache (E148's `model_rows`)
+
+
+def anew_readings() -> Dict[str, Dict[str, Tuple[int, ...]]]:
+    """Per stage, every reading the anew views need: all the flies and each half of every split of the stage's flies
+    (E143's `stage_splits`: 70 subsets at the PN dendrites, 20 at the boutons, 6 at the claws and the somata)."""
+    from experiments import E148_megamat_other_views as M
+    out = {}
+    for st in LOSS_STAGES:
+        n = len(M.stage_flies(st).flies)
+        r = {'all': tuple(range(n))}
+        for a, b in M.stage_splits_of(st):
+            r[M.sub_name(a)] = tuple(sorted(a))
+            r[M.sub_name(b)] = tuple(sorted(b))
+        out[st] = r
+    return out
+
+
+def anew_views_path() -> Path:
+    d = results_dir() / 'views'
+    d.mkdir(parents=True, exist_ok=True)
+    return d / 'settings_every_split.parquet'
+
+
+def part_step0_views() -> dict:
+    """Step 0 beside: the saved settings (E148's 'settings' runs: E143's settings on T, the family on all eight wirings,
+    E145's classed points) read anew with every half of every split of each stage's flies setting its own curve, noise
+    and criterion (E148's `read_views` with `anew_readings`), resumable per setting in outputs/.../step0_views/, written
+    to results/.../views/settings_every_split.parquet with a summary."""
+    from experiments import E148_megamat_other_views as M
+    from kcq import stage_readings as R
+    t0 = time.time()
+    lock = require_lock()
+    elock = R.require_lock()
+    commits = {k: v for k, v in H.code_commits().items() if not isinstance(v, (dict, list))}
+    rd = anew_readings()
+    chunks = local_dir('step0_views')
+    todo = M.setting_runs()
+    done = []
+    with M._in_views():
+        for nm, runs in todo.items():
+            path = chunks / f'{nm.replace(":", "__")}.parquet'
+            if not runs:
+                continue
+            if not path.exists():
+                df = M.read_views(runs, nm, elock, readings=rd)
+                df.insert(0, 'cell', ANEW_CELL)
+                df.insert(2, 'eval', -1)
+                df.to_parquet(path, index=False)
+                print(f'E149 step0 views {nm}: {len(runs)} wirings, {time.time() - t0:.0f} s', flush=True)
+            done.append(nm)
+    df = pd.concat([pd.read_parquet(f) for f in sorted(chunks.glob('*.parquet'))], ignore_index=True)
+    df = M._categorical(df[list(M.VIEW_COLUMNS)])
+    out = anew_views_path()
+    tmp = out.with_name(f'.{out.name}.{_host()}.{os.getpid()}.tmp')
+    df.to_parquet(tmp, index=False, compression='zstd')
+    os.replace(tmp, out)
+    rec = dict(part='step0_views', names=done, n=len(done), seconds=round(time.time() - t0, 1), host=_host(),
+               time=_now(), readings={k: len(v) for k, v in rd.items()}, lock_sha256=lock.get('sha256'), **commits)
+    _write_json(results_dir() / 'step0_views.json', rec)
+    return rec
+
+
+def _anew_loaded():
+    from experiments import E148_megamat_other_views as M
+    if ANEW_CELL not in M._VIEWS:
+        p = anew_views_path()
+        if not p.exists():
+            raise FileNotFoundError(f'{p}: run --part step0_views first')
+        M._VIEWS[ANEW_CELL] = pd.read_parquet(p)
+    return M
+
+
+def anew_values(stage: str, subsets: Sequence[Sequence[int]], views, names: Sequence[str],
+                wirings: Sequence[str] = T_WIRINGS) -> np.ndarray:
+    """References x names: each saved setting's (or point's) value at a stage on `views` against each subset of the
+    stage's flies, each subset read by its own flies (the anew views): the mean over `wirings` of each wiring's error."""
+    from experiments import E143_megamat_fly_sampling as E143m
+    M = _anew_loaded()
+    n = len(M.stage_flies(stage).flies)
+    out = np.full((len(subsets), len(names)), np.nan)
+    for k, sub in enumerate(subsets):
+        s_ = tuple(sorted(int(i) for i in sub))
+        rd = 'all' if s_ == tuple(range(n)) else M.sub_name(s_)
+        sd = M._side(ANEW_CELL, stage, rd, 'each')
+        e = M.view_errors(sd, E143m.half_weights(n, [s_]), views)
+        v = E143m.values_of(e, sd.rows, wirings).iloc[0]
+        out[k] = [float(v.get(f'{ANEW_CELL}:{nm}', np.nan)) for nm in names]
+    return out
+
+
+def anew_per_wiring(stage: str, sub: Sequence[int], views, name: str, wirings: Sequence[str]) -> Dict[str, float]:
+    """One point's per-wiring errors at a stage against one subset, read by its own flies (the anew views)."""
+    from experiments import E143_megamat_fly_sampling as E143m
+    M = _anew_loaded()
+    n = len(M.stage_flies(stage).flies)
+    s_ = tuple(sorted(int(i) for i in sub))
+    rd = 'all' if s_ == tuple(range(n)) else M.sub_name(s_)
+    sd = M._side(ANEW_CELL, stage, rd, 'each')
+    e = M.view_errors(sd, E143m.half_weights(n, [s_]), views)[0]
+    return {w: float(e[sd.rows.get_loc((f'{ANEW_CELL}:{name}', w))]) for w in wirings
+            if (f'{ANEW_CELL}:{name}', w) in sd.rows}
+
+
+def every_split_consistency() -> Tuple[pd.DataFrame, pd.DataFrame]:
+    """The saved settings' consistencies by the fits' own reading on every split of every stage (the anew views) per
+    stage, view and set, beside E148's read-once values (views_decided.csv); and the megamat stage error on strength
+    on E143's 200 joint splits and E136's, by the fits' own reading, over each set (with E143's read-once table beside
+    for the 23)."""
+    from experiments import E143_megamat_fly_sampling as E143m
+    from experiments import E148_megamat_other_views as M
+    vd = pd.read_csv(H.results_dir(E148) / 'views_decided.csv')
+    sets = settings_sets()
+    allnames = sorted({n for v in sets.values() for n in v})
+    rows = []
+    vals = {}
+    for st in LOSS_STAGES:
+        sp = M.stage_splits_of(st)
+        e136i = M.e136_split_index(st)
+        for v in list(M.stage_views(st)) + [M.ALL]:
+            vs = v if v == M.ALL else (v,)
+            A = anew_values(st, [a for a, _ in sp], vs, allnames)
+            B = anew_values(st, [b for _, b in sp], vs, allnames)
+            if v == 'strength':
+                vals[st] = (A, B)
+            for i in range(len(sp)):
+                for k, names in sets.items():
+                    ix = [allnames.index(n) for n in names]
+                    once = vd[(vd.stage == st) & (vd.view == v) & (vd.set == k) & (vd.split == i)]
+                    rows.append(dict(stage=st, view=v, set=k, split=i, e136=i == e136i,
+                                     rho_own=M._rho(A[i, ix], B[i, ix]),
+                                     rho_read_once=float(once['rho'].iloc[0]) if len(once) else np.nan))
+    js = M.joint_splits_for(True)
+    jrows = []
+    ea = np.sqrt(np.mean([vals[st][0][js[st].to_numpy(dtype=int)] ** 2 for st in LOSS_STAGES], axis=0))
+    eb = np.sqrt(np.mean([vals[st][1][js[st].to_numpy(dtype=int)] ** 2 for st in LOSS_STAGES], axis=0))
+    ref = pd.read_csv(H.results_dir(E143) / 'splits_joint_consistency.csv')
+    for j in range(len(js)):
+        for k, names in sets.items():
+            ix = [allnames.index(n) for n in names]
+            jrows.append(dict(set=k, joint=int(js['joint'].iloc[j]), e136=bool(js['e136'].iloc[j]),
+                              rho_own=M._rho(ea[j, ix], eb[j, ix]),
+                              rho_read_once=float(ref['rho'].iloc[j]) if k == 'settings' and j < len(ref) else np.nan))
+    del E143m
+    return pd.DataFrame(rows), pd.DataFrame(jrows)
+
+
+def classed_points_joint(cl145: Optional[Mapping] = None) -> pd.DataFrame:
+    """Megamat's part of the four L0 classed points' classes on E143's 200 joint splits and E136's, each half read by
+    its own flies (the anew views): per cell, joint split and half, E136's `compare` of the classed point (E145_<cell>)
+    with the family on the cell's read wirings, with E136's spreads as scored, the megamat stage error on strength's
+    fall beyond the bar and the control fall, no stage worse than its spread, the claws' and somata's errors over all
+    views not worse ('part')."""
+    from experiments import E136_stage_population_fit as F
+    from experiments import E145_stage_fit_replication as E
+    from experiments import E148_megamat_other_views as M
+    e136c = json.loads((H.results_dir(E136) / 'measure_strength' / 'classes.json').read_text())
+    sp, spa = e136c['spreads'], e136c['beside']['spreads_all_views']
+    cf = float(json.loads((H.results_dir(E145) / 'E145_lock.json').read_text())['yardsticks']['control_fall'])
+    js = M.joint_splits_for(True)
+    split_of = {st: M.stage_splits_of(st) for st in LOSS_STAGES}
+    rows = []
+    for c in CELLS:
+        ws = E.get_cell(c).read_wirings()
+        cache = {}
+        for j in range(len(js)):
+            for hi, h in enumerate('ab'):
+                per = {}
+                for st in LOSS_STAGES:
+                    sub = split_of[st][int(js[st].iloc[j])][hi]
+                    for vk, views in (('strength', ('strength',)), ('all', M.ALL)):
+                        key = (st, tuple(sub), vk)
+                        if key not in cache:
+                            cache[key] = (anew_per_wiring(st, sub, views, f'E145_{c}', ws),
+                                          anew_per_wiring(st, sub, views, 'family', ws))
+                        per[(st, vk)] = cache[key]
+                stage_a = {w: float(np.sqrt(np.mean([per[(st, 'strength')][0][w] ** 2 for st in LOSS_STAGES])))
+                           for w in ws}
+                stage_f = {w: float(np.sqrt(np.mean([per[(st, 'strength')][1][w] ** 2 for st in LOSS_STAGES])))
+                           for w in ws}
+                m = F.compare(stage_a, stage_f, sp['stage'], ws)
+                worse = [st for st in LOSS_STAGES
+                         if F.compare(per[(st, 'strength')][0], per[(st, 'strength')][1], sp[st], ws)
+                         .get('worse_than_spread')]
+                gworse = [st for st in ('kc_claw', 'kc_soma')
+                          if F.compare(per[(st, 'all')][0], per[(st, 'all')][1], spa[st], ws).get('worse_than_spread')]
+                fall = -float(m['change'])
+                part = bool(m['improves'] and fall > cf and not worse and not gworse)
+                rows.append(dict(cell=c, joint=int(js['joint'].iloc[j]), e136=bool(js['e136'].iloc[j]), half=h,
+                                 fall=fall, se=float(m['se']), stages_worse=','.join(worse), guard_worse=','.join(gworse),
+                                 part=part))
+    return pd.DataFrame(rows)
+
+
+def part_step0_splits() -> dict:
+    """Step 0 on the anew views: every split's consistencies and the joint splits' (step0_every_split.csv,
+    step0_every_split_summary.csv, step0_joint.csv) and the classed points' megamat part on the joint splits
+    (step0_classed_joint.csv), with (g) (the class of a calyx view over the nine settings or the 23 moving between the
+    readings) in step0.json."""
+    lock = require_lock()
+    t0 = time.time()
+    df, jdf = every_split_consistency()
+    summ = consistency_summary(df)
+    _write_csv(df, 'step0_every_split.csv')
+    _write_csv(summ, 'step0_every_split_summary.csv')
+    _write_csv(jdf, 'step0_joint.csv')
+    cp = classed_points_joint()
+    _write_csv(cp, 'step0_classed_joint.csv')
+    drawn = cp[~cp['e136']]
+    shares = drawn.groupby(['cell', 'half'])['part'].mean().unstack().to_dict('index')
+    calyx = summ[summ.stage.isin(['kc_claw', 'kc_soma']) & summ.set.isin(['settings', 'inhadd1000'])]
+    jd = jdf[~jdf['e136']]
+    from experiments import E148_megamat_other_views as M
+    joint = {k: dict(median=float(g.rho_own.median()), min=float(g.rho_own.min()), decided=M.decided(g.rho_own),
+                     median_read_once=float(g.rho_read_once.median()) if g.rho_read_once.notna().any() else None,
+                     min_read_once=float(g.rho_read_once.min()) if g.rho_read_once.notna().any() else None)
+             for k, g in jd.groupby('set')}
+    s0p = results_dir() / 'step0.json'
+    s0 = json.loads(s0p.read_text()) if s0p.exists() else {}
+    moves = calyx[calyx['moves']][['stage', 'view', 'set']].to_dict('records')
+    s0.update(every_split=dict(moves=moves, joint=joint, classed_shares=shares, seconds=round(time.time() - t0, 1),
+                               time=_now(), host=_host()),
+              g=bool(s0.get('g')) or bool(moves))
+    _write_json(s0p, s0)
+    provenance('step0_splits', lock)
+    return s0['every_split']
+
+
 # the views a pick is read on beside the adopted measure: name -> E136's views argument (None every view)
 VIEW_SETS: Dict[str, Optional[Tuple[str, ...]]] = {'strength': ('strength',), 'sharing': ('sharing',),
                                                    'L1': ('strength', 'sharing'), 'all': None}
@@ -1260,7 +1491,7 @@ def provenance(part: str, lock: Mapping, **extra) -> None:
                      lock_sha256=lock.get('sha256'), **extra))
 
 
-PARTS: Tuple[str, ...] = ('lock', 'step0', 'score')
+PARTS: Tuple[str, ...] = ('lock', 'step0', 'step0_views', 'step0_splits', 'score')
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
