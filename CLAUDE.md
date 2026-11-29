@@ -1305,6 +1305,7 @@ Canonical experiment names for summary reports:
 | E148 | the megamat fits' saved evaluations read on sharing and breadth and under other losses |
 | E149 | the megamat fits' picks under strength and sharing read where they were not fitted |
 | E150 | what each panel's flies can decide about the calyx and about the additive term of the antennal lobe's normalization |
+| E151 | validation2's reading of the calyx on its other flies and odors and with each ORN fly's own input |
 
 ## Model-output archive (data/model_outputs/ in the shared directory)
 
