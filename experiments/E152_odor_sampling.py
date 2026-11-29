@@ -1164,36 +1164,37 @@ def half_weights(table: Table, half: str) -> Optional[np.ndarray]:
 
 
 def rows_errors(reading: str, odors: Sequence[str], half: str = HALF_ALL, views: Sequence[str] = PART_VIEWS,
-                mode: str = 'own', names: Optional[Sequence[str]] = None) -> pd.DataFrame:
+                mode: str = 'own', names: Optional[Sequence[str]] = None, once: bool = False) -> pd.DataFrame:
     """Every saved row's errors (index name, wiring) on a part of a reading's odors, against all the flies or a half's
-    own reading (the half's rows, the half's mean in all the flies' units on the part); the megamat stage error the
-    root mean square of the four stages' (each on the part in its own units)."""
-    if reading in MEGAMAT_READINGS and str(half).startswith('e136_'):
+    own reading (the half's rows, the half's mean in all the flies' units on the part; `once` the half read once: all
+    the flies' rows against the half's mean, E143's); the megamat stage error the root mean square of the four
+    stages' (each on the part in its own units). At megamat 'e136_a' / 'e136_b' name E136's split's halves."""
+    if reading in MEGAMAT_READINGS and str(half).startswith('e136_') and reading != 'megamat/stage_error':
         from experiments import E148_megamat_other_views as M
-        if reading == 'megamat/stage_error':
-            pass
-        else:
-            half = sub_name(M.e136_halves(READINGS[reading].stage)[str(half)[5:]])
+        half = sub_name(M.e136_halves(READINGS[reading].stage)[str(half)[5:]])
     if reading == 'megamat/stage_error':
-        per = [rows_errors(f'megamat/{s}', odors, half, views, mode, names) for s in MEGAMAT_STAGES]
+        per = [rows_errors(f'megamat/{s}', odors, half, views, mode, names, once) for s in MEGAMAT_STAGES]
         idx = per[0].index
-        for p in per[1:]:
-            idx = idx.intersection(p.index, sort=False)
-        return pd.DataFrame({v: np.sqrt(np.mean([p.loc[idx, v].to_numpy() ** 2 for p in per], axis=0)) for v in views},
-                            index=idx)
+        for q in per[1:]:
+            idx = idx.intersection(q.index, sort=False)
+        return pd.DataFrame({v: np.sqrt(np.mean([q.loc[idx, v].to_numpy() ** 2 for q in per], axis=0)) for v in views
+                             if all(v in q.columns for q in per)}, index=idx)
     t = table_of(reading)
-    sel = t.rows.get_level_values('half') == str(half)
-    if names is not None:
-        sel &= t.rows.get_level_values('name').isin(list(names))
-    mp = {q: df[sel] for q, df in t.model_parts.items()}
-    mp = {q: df.set_axis(df.index.droplevel('half'), axis=0) for q, df in mp.items()}
+    sel_half = HALF_ALL if once else str(half)
+    ck = ('sel', reading, sel_half, None if names is None else tuple(names))
+    if ck not in _C:
+        sel = t.rows.get_level_values('half') == sel_half
+        if names is not None:
+            sel &= t.rows.get_level_values('name').isin(list(names))
+        mp = {q: df[sel] for q, df in t.model_parts.items()}
+        _C[ck] = {q: df.set_axis(df.index.droplevel('half'), axis=0) for q, df in mp.items()}
+    mp = _C[ck]
     w = half_weights(t, half)
     if mode == 'without':
         return _without_errors(t, mp, odors, w)
     whole = set(odors) == set(t.odors)
     vs = [v for v in views if v != 'breadth' or whole]
-    pv = part_view(t.fly_parts, mp, odors if not whole else t.odors, views=vs, mode=mode, fly_weights=w,
-                   whole=whole)
+    pv = part_view(t.fly_parts, mp, t.odors if whole else odors, views=vs, mode=mode, fly_weights=w, whole=whole)
     return pv.errors
 
 
@@ -1292,23 +1293,646 @@ def reread(run, wiring: str, reading: str, odors: Sequence[str], half: Optional[
 
 
 # ---------------------------------------------------------------------------
-# step 0, part A, the score
+# the re-read part: every held-out reading re-read on its one-odor-left-out parts and both halves of the first 20 splits
+
+def reread_parts(reading: str) -> List[Tuple[str, Tuple[str, ...]]]:
+    """The parts the re-read reading is made on (REREAD_RULES 'where'): every one-odor-left-out part ('loo:<odor>',
+    'loo:mixture') and both halves of the first N_REREAD_SPLITS splits ('split<i>:a', 'split<i>:b')."""
+    out = [(f'loo:{lab}', part) for lab, part in leave_one_out(reading)]
+    for i, (a, b) in enumerate(halves(reading)[:N_REREAD_SPLITS]):
+        out += [(f'split{i}:a', a), (f'split{i}:b', b)]
+    return out
+
+
+def _reread_job(name: str) -> dict:
+    out = local_dir('reread_chunks')
+    p = out / f"{name.replace(':', '__')}__reread.parquet"
+    if p.exists():
+        return dict(name=name, status='saved before')
+    t0 = time.time()
+    rows = []
+    for inp, readings in HELDOUT_INPUTS.items():
+        runs = _setting_runs(name, inp, T_WIRINGS)
+        for w, run in runs.items():
+            for reading in readings:
+                for lab, part in reread_parts(reading):
+                    _, sc = reread(run, w, reading, part, mode='part')
+                    rows.append(dict(name=name, wiring=w, reading=reading, part=lab, strength=sc.views.get('strength'),
+                                     sharing=sc.views.get('sharing'), breadth=sc.views.get('breadth'), all=sc.error))
+    df = pd.DataFrame(rows)
+    tmp = p.with_name(f'.{p.name}.{socket.gethostname()}.tmp')
+    df.to_parquet(tmp, index=False)
+    tmp.replace(p)
+    return dict(name=name, status='read', rows=int(len(df)), seconds=round(time.time() - t0, 1))
+
+
+def part_reread(jobs: int = 1) -> dict:
+    """The re-read reading (REREAD_RULES 'part') at every held-out reading on its one-odor-left-out parts and both
+    halves of the first 20 splits, every saved setting on T, all the reading's flies: results/.../views/reread.parquet
+    (name, wiring, reading, part, a column per view)."""
+    lock = require_lock()
+    _C['commits_at_start'] = H.code_commits()
+    t0 = time.time()
+    if jobs > 1:
+        import multiprocessing as mp
+        with mp.get_context('fork').Pool(jobs) as pool:
+            rows = list(pool.imap_unordered(_reread_job, list(SETTINGS)))
+    else:
+        rows = []
+        for nm in SETTINGS:
+            rows.append(_reread_job(nm))
+            print(json.dumps(rows[-1]), flush=True)
+    fs = sorted(local_dir('reread_chunks').glob('*__reread.parquet'))
+    df = pd.concat([pd.read_parquet(f) for f in fs], ignore_index=True)
+    df.to_parquet(views_dir() / 'reread.parquet', index=False, compression='zstd')
+    rec = dict(part='reread', jobs=rows, n_rows=int(len(df)), seconds=round(time.time() - t0, 1), host=_host(),
+               time=_now(), lock_sha256=lock.get('sha256'))
+    _write_json(views_dir() / 'reread_summary.json', rec)
+    provenance('reread', lock)
+    return dict(n=len(rows), n_rows=rec['n_rows'], seconds=rec['seconds'])
+
+
+def reread_table() -> pd.DataFrame:
+    if 'reread' not in _C:
+        x = pd.read_parquet(views_dir() / 'reread.parquet')
+        for c in ('name', 'wiring', 'reading', 'part'):
+            x[c] = x[c].astype(str)
+        _C['reread'] = x
+    return _C['reread']
+
+
+def reread_values(reading: str, part_lab: str, view: str, names: Sequence[str]) -> pd.Series:
+    """The re-read reading's values (the mean over T) on a part (`reread_parts` label)."""
+    x = reread_table()
+    x = x[(x['reading'] == reading) & (x['part'] == part_lab)]
+    return setting_values(x, view, names)
+
+
+# ---------------------------------------------------------------------------
+# step 0
+
+def _e150_errors() -> pd.DataFrame:
+    if 'e150_err' not in _C:
+        e = pd.read_parquet(H.results_dir(E150.EXPERIMENT) / 'views' / 'errors.parquet')
+        for c in ('name', 'wiring', 'key', 'reading'):
+            e[c] = e[c].astype(str)
+        _C['e150_err'] = e
+    return _C['e150_err']
+
+
+def _all_views(e: pd.DataFrame) -> pd.DataFrame:
+    e = e.copy()
+    e['all'] = np.sqrt((e['strength'] ** 2 + e['sharing'] ** 2 + e['breadth'] ** 2) / 3)
+    return e
+
+
+def identity_heldout() -> pd.DataFrame:
+    """Step 0: E150's rows at the held-out somata (every setting, T wiring, 'all' and every half) from the saved parts
+    on the whole panel; E151's rows of sets i and j and of set k's own reading of all six likewise (beside E150's)."""
+    e150 = _e150_errors()
+    e151 = pd.read_parquet(H.results_dir(E151.EXPERIMENT) / 'views' / 'errors.parquet')
+    for c in ('name', 'wiring', 'set', 'odors', 'half'):
+        e151[c] = e151[c].astype(str)
+    rows = []
+    for reading in HELDOUT_READINGS:
+        t = table_of(reading)
+        halves_ = sorted(set(t.rows.get_level_values('half')))
+        for half in halves_:
+            mine = _all_views(rows_errors(reading, t.odors, half, VIEWS[:3]).reset_index())
+            mine = mine[mine['wiring'].isin(list(T_WIRINGS))]
+            if READINGS[reading].panel == 'validation2':
+                s = reading.split('/')[1]
+                ref_half = {HALF_ALL: (HALF_AS_SCORED_E151 if s == 'k' else 'all'), HALF_OWN_ALL: 'all'}.get(half, half)
+                src = e151[(e151['set'] == s) & (e151['odors'] == 'own') & (e151['half'] == ref_half)]
+                srcname = 'E151'
+                if s == 'k' and half != HALF_OWN_ALL:
+                    src = e150[(e150['key'] == READINGS[reading].key) & (e150['reading'] == half)]
+                    srcname = 'E150'
+            else:
+                src = e150[(e150['key'] == READINGS[reading].key) & (e150['reading'] == half)]
+                srcname = 'E150'
+            m = mine.merge(src[['name', 'wiring', *VIEWS]], on=['name', 'wiring'], suffixes=('', '_ref'))
+            for r in m.itertuples():
+                d = max(abs(getattr(r, v) - getattr(r, f'{v}_ref')) for v in VIEWS)
+                rows.append(dict(reading=reading, half=half, name=r.name, wiring=r.wiring, source=srcname,
+                                 max_abs_diff=float(d)))
+    return pd.DataFrame(rows)
+
+
+HALF_AS_SCORED_E151 = 'as_scored'
+
+
+def identity_megamat() -> pd.DataFrame:
+    """Step 0: E148's megamat rows (its settings' each-wiring errors per stage and view against all the stage's flies,
+    E148's `view_errors`) from the saved parts on the whole panel."""
+    from experiments import E143_megamat_fly_sampling as E143m
+    from experiments import E148_megamat_other_views as M
+    rows = []
+    for st in MEGAMAT_STAGES:
+        sd = M._side(M.SETTINGS_CELL, st, 'all', 'each')
+        n = len(sd.flies)
+        W = E143m.half_weights(n, [tuple(range(n))])
+        mine = rows_errors(f'megamat/{st}', reading_odors(f'megamat/{st}'), HALF_ALL, VIEWS[:3])
+        for v in VIEWS[:3]:
+            ref = pd.Series(M.view_errors(sd, W, (v,))[0], index=sd.rows)
+            for (setting, wiring), x in ref.items():
+                nm = str(setting).split(':', 1)[1] if str(setting).startswith('settings:') else str(setting)
+                if (nm, wiring) in mine.index:
+                    rows.append(dict(stage=st, view=v, name=nm, wiring=wiring,
+                                     max_abs_diff=abs(float(mine.loc[(nm, wiring), v]) - float(x))))
+    return pd.DataFrame(rows)
+
+
+def identity_e151_shared(names: Sequence[str] = SETTINGS) -> pd.DataFrame:
+    """Step 0: E151's rows of set k on the odors it shares with i and with j (its own reading of all six and its
+    halves, every view, on T) through the re-read reading's 'panel' mode."""
+    e151 = pd.read_parquet(H.results_dir(E151.EXPERIMENT) / 'views' / 'errors.parquet')
+    for c in ('name', 'wiring', 'set', 'odors', 'half'):
+        e151[c] = e151[c].astype(str)
+    rows = []
+    for name in names:
+        runs = _setting_runs(name, 'validation2', T_WIRINGS)
+        for w, run in runs.items():
+            for pair in ('k|i', 'k|j'):
+                od = SHARED_ODORS_K[pair]
+                for h in [None] + list(E151.set_halves('k')):
+                    _, sc = reread(run, w, 'validation2/k', od, half=h, mode='panel')
+                    half = 'all' if h is None else sub_name(h)
+                    ref = e151[(e151['set'] == 'k') & (e151['odors'] == pair) & (e151['half'] == half) &
+                               (e151['name'] == name) & (e151['wiring'] == w)]
+                    if len(ref) != 1:
+                        rows.append(dict(name=name, wiring=w, pair=pair, half=half, found=False))
+                        continue
+                    r = ref.iloc[0]
+                    mine = dict(strength=sc.views.get('strength'), sharing=sc.views.get('sharing'),
+                                breadth=sc.views.get('breadth'), all=sc.error)
+                    rows.append(dict(name=name, wiring=w, pair=pair, half=half, found=True,
+                                     max_abs_diff=max(abs(mine[v] - float(r[v])) for v in VIEWS)))
+    return pd.DataFrame(rows)
+
+
+SHARED_ODORS_K: Dict[str, Tuple[str, ...]] = {f'{a}|{b}': v for (a, b), v in E151.SHARED_ODORS.items() if a == 'k'}
+
+
+def identity_e143_no_aa() -> pd.DataFrame:
+    """Step 0: E143's megamat somata without aa (splits_stage_values_no_aa.csv: each setting's strength error against
+    each half of each split of the four flies, read once, aa's entries counted as matching) through mode 'without'."""
+    from experiments import E143_megamat_fly_sampling as E143m
+    x = pd.read_csv(H.shared_dir() / 'results' / 'E143_megamat_fly_sampling' / 'splits_stage_values_no_aa.csv')
+    t = megamat_table('kc_soma')
+    od = [o for o in t.odors if o != 'aa']
+    sp = E143m.stage_splits(len(t.flies))
+    rows = []
+    for i, (a, b) in enumerate(sp):
+        for lab, h in (('half_a', a), ('half_b', b)):
+            e = rows_errors('megamat/kc_soma', od, sub_name(h), ('strength',), mode='without', once=True)
+            v = setting_values(e, 'strength', sorted(set(x['setting'])))
+            y = x[(x['stage'] == 'kc_soma') & (x['split'] == i)].set_index('setting')[lab]
+            for s, val in y.items():
+                if np.isfinite(v.get(s, np.nan)):
+                    rows.append(dict(split=i, half=lab, setting=s, e143=float(val), here=float(v[s]),
+                                     max_abs_diff=abs(float(val) - float(v[s]))))
+    return pd.DataFrame(rows)
+
+
+def reread_check() -> pd.DataFrame:
+    """Step 0's re-read check (REREAD_RULES 'check') at validation2's six: on every part re-read, a part's own view
+    (from the saved parts, as scored) against the re-read reading on the family's and the nine's strength errors (the
+    mean over T): the largest difference, within REREAD_TOL, and the nine's rho, REREAD_RHO or more."""
+    names = ['family'] + list(SETTING_SETS[NINE])
+    rows = []
+    for lab, part in reread_parts('validation2/k'):
+        own = setting_values(rows_errors('validation2/k', part, HALF_ALL, ('strength',)), 'strength', names)
+        rr = reread_values('validation2/k', lab, 'strength', names)
+        d = (own - rr).abs()
+        rho = E150._rho(own[list(SETTING_SETS[NINE])], rr[list(SETTING_SETS[NINE])])
+        rows.append(dict(part=lab, n_odors=len(part), max_abs_diff=float(d.max()), family_diff=float(d['family']),
+                         rho_nine=rho, passed=bool(d.max() <= REREAD_TOL and rho >= REREAD_RHO)))
+    return pd.DataFrame(rows)
+
 
 def part_step0() -> dict:
-    raise NotImplementedError
+    """Step 0 (no simulation): the prediction per class (prediction.json, the lock's); the identities (E150's
+    held-out rows and E151's sets' rows from the saved parts on the whole panel; E148's megamat rows; E151's set k on
+    its shared odors through the re-read reading's 'panel' mode; E143's somata without aa by its own definition); the
+    re-read check. step0.json and step0_*.csv."""
+    lock = require_lock()
+    _C['commits_at_start'] = H.code_commits()
+    t0 = time.time()
+    pp = results_dir() / 'prediction.json'
+    if not pp.exists():
+        _write_json(pp, dict(lock['prediction'], chances=lock['chances'], written=_now(), host=_host(),
+                             from_lock=lock.get('sha256')))
+    ih = identity_heldout()
+    _write_csv(ih, 'step0_identity_heldout.csv')
+    im = identity_megamat()
+    _write_csv(im, 'step0_identity_megamat.csv')
+    ie = identity_e151_shared()
+    _write_csv(ie, 'step0_identity_e151_shared.csv')
+    ia = identity_e143_no_aa()
+    _write_csv(ia, 'step0_identity_e143_no_aa.csv')
+    rc = reread_check()
+    _write_csv(rc, 'step0_reread_check.csv')
+
+    def summ(df, tol, by=None):
+        if not len(df):
+            return dict(rows=0, passed=False)
+        d = df['max_abs_diff'].astype(float)
+        out = dict(rows=int(len(df)), max_abs_diff=float(d.max()), passed=bool(d.max() <= tol))
+        if by:
+            out['by'] = {str(k): float(v) for k, v in df.groupby(by)['max_abs_diff'].max().items()}
+        return out
+
+    ids = dict(heldout=summ(ih, IDENTITY_TOL, 'reading'), megamat=summ(im, IDENTITY_TOL, 'stage'),
+               e151_shared=dict(summ(ie[ie['found']] if 'found' in ie else ie, 1e-9, 'pair'),
+                                not_found=int((~ie['found'].astype(bool)).sum()) if 'found' in ie else 0),
+               e143_no_aa=summ(ia, 1e-9))
+    failed = [k for k, v in ids.items() if not v.get('passed')]
+    rec = dict(part='step0', identities=ids, identities_failed=failed, identity_passed=not failed,
+               reread_check=dict(parts=int(len(rc)), passed=bool(rc['passed'].all()),
+                                 failed_parts=rc.loc[~rc['passed'], 'part'].tolist(),
+                                 max_abs_diff=float(rc['max_abs_diff'].max()), min_rho=float(rc['rho_nine'].min())),
+               host=_host(), time=_now(), lock_sha256=lock.get('sha256'), seconds=round(time.time() - t0, 1))
+    _write_json(results_dir() / 'step0.json', rec)
+    provenance('step0', lock)
+    return rec
+
+
+def require_step0() -> dict:
+    p = results_dir() / 'step0.json'
+    if not p.exists():
+        raise RuntimeError('step 0 first (--part step0)')
+    return json.loads(p.read_text())
+
+
+# ---------------------------------------------------------------------------
+# step 0, part A, the score
+
+# ---------------------------------------------------------------------------
+# part A
+
+def sets_of(reading: str) -> Dict[str, Tuple[str, ...]]:
+    """A reading's sets of settings: megamat's MEGAMAT_SETS (the PN stages deduplicated within each, `pn_dedup`),
+    every held-out reading E150's SETTING_SETS."""
+    if reading not in MEGAMAT_READINGS:
+        return dict(SETTING_SETS)
+    st = READINGS[reading].stage
+    if st not in ('pn_dendrite', 'pn_bouton'):
+        return dict(MEGAMAT_SETS)
+    key = ('dedup', st)
+    if key not in _C:
+        d = H.shared_dir() / 'results' / 'E148_megamat_other_views' / 'views'
+        x = pd.read_parquet(d / 'settings.parquet', filters=[('stage', '==', st), ('reading', '==', 'all')])
+        x = x[x['part'].isin(list(STRENGTH_PARTS + SHARING_PARTS))][['name', 'wiring', 'part', 'entry', 'value']]
+        for c in ('name', 'wiring', 'part', 'entry'):
+            x[c] = x[c].astype(str)
+        _C[key] = {k: tuple(pn_dedup(st, v, x)) for k, v in MEGAMAT_SETS.items()}
+    return _C[key]
+
+
+def _values(reading: str, odors: Sequence[str], half: str, view: str, names: Sequence[str],
+            wirings: Sequence[str] = T_WIRINGS) -> pd.Series:
+    """Each setting's value (the mean over `wirings`) on a part of a reading's odors, against all its flies or a half's
+    own reading (every saved setting and both of PART_VIEWS computed once per part and cached)."""
+    key = ('val', reading, tuple(odors), half, tuple(wirings))
+    if key not in _C:
+        e = rows_errors(reading, odors, half, PART_VIEWS)
+        alln = list(dict.fromkeys(e.index.get_level_values('name')))
+        _C[key] = {v: setting_values(e, v, alln, wirings) for v in PART_VIEWS if v in e.columns}
+    return _C[key][view].reindex(list(names))
+
+
+def _summary(rho: Sequence[float]) -> dict:
+    r = np.asarray(rho, dtype=float)
+    f = r[np.isfinite(r)]
+    if not len(f):
+        return dict(n=0, median=np.nan, p5=np.nan, p95=np.nan, share_above=np.nan, share_below=np.nan, cls='none')
+    rec = dict(n=int(len(f)), median=float(np.median(f)), p5=float(np.percentile(f, 5)),
+               p95=float(np.percentile(f, 95)), share_above=float(np.mean(f > 0)), share_below=float(np.mean(f < 0)))
+    rec['cls'] = carry_class(rec)
+    rec['reaches_rule2'] = bool(rec['median'] >= RULE2)
+    return rec
+
+
+def carry_class(rec: Mapping) -> str:
+    """'carries' (E150's agree: median AGREE_MEDIAN or more and above 0 on AGREE_SHARE of the draws), 'reverses'
+    (E150's oppose) or 'neither'."""
+    m = rec.get('median')
+    if m is None or not np.isfinite(m):
+        return 'none'
+    if m >= AGREE_MEDIAN and rec['share_above'] >= AGREE_SHARE:
+        return 'carries'
+    if m <= -AGREE_MEDIAN and rec['share_below'] >= AGREE_SHARE:
+        return 'reverses'
+    return 'neither'
+
+
+def step1_halves(readings: Sequence[str] = tuple(READINGS)) -> Tuple[pd.DataFrame, pd.DataFrame]:
+    """Step 1: per reading, view and set of settings, rho between the settings' values on the two halves of each split
+    of the odors (all the reading's flies; strength and sharing from the saved parts, breadth from the re-read
+    reading on the first 20 splits at the held-out somata), with E136's held-out half beside at megamat; the summary
+    with the classes."""
+    rows = []
+    for reading in readings:
+        sets = sets_of(reading)
+        names = list(dict.fromkeys(n for v in sets.values() for n in v))
+        halves_r = [HALF_ALL] + (['e136_b'] if reading in MEGAMAT_READINGS else [])
+        for half in halves_r:
+            for view in PART_VIEWS:
+                for i, (a, b) in enumerate(halves(reading)):
+                    va, vb = _values(reading, a, half, view, names), _values(reading, b, half, view, names)
+                    for sn, ns in sets.items():
+                        rows.append(dict(reading=reading, half=half, view=view, settings=sn, split=i,
+                                         rho=E150._rho(va[list(ns)], vb[list(ns)])))
+        if reading in HELDOUT_READINGS:
+            for i in range(N_REREAD_SPLITS):
+                for view in VIEWS:
+                    va = reread_values(reading, f'split{i}:a', view, names)
+                    vb = reread_values(reading, f'split{i}:b', view, names)
+                    for sn, ns in sets.items():
+                        rows.append(dict(reading=reading, half='reread', view=view, settings=sn, split=i,
+                                         rho=E150._rho(va[list(ns)], vb[list(ns)])))
+    df = pd.DataFrame(rows)
+    summ = [dict(reading=r, half=h, view=v, settings=s, **_summary(g['rho']))
+            for (r, h, v, s), g in df.groupby(['reading', 'half', 'view', 'settings'], sort=False)]
+    return df, pd.DataFrame(summ)
+
+
+def _crossed_halves(reading: str, fa: Sequence[int], fb: Sequence[int]) -> Tuple[str, str]:
+    if reading in MEGAMAT_READINGS:
+        return 'e136_a', 'e136_b'
+    return sub_name(fa), sub_name(fb)
+
+
+def step2_crossed(readings: Sequence[str] = tuple(READINGS)) -> Tuple[pd.DataFrame, pd.DataFrame]:
+    """Step 2: the crossed draws (one half of the flies on one half of the odors against the other flies on the other
+    odors, each half of the flies by its own reading, in the part's units of all the flies), per reading, view and set
+    of settings; the summary with the classes."""
+    rows = []
+    for reading in readings:
+        sets = sets_of(reading)
+        names = list(dict.fromkeys(n for v in sets.values() for n in v))
+        for view in PART_VIEWS:
+            for i, (fa, oa, fb, ob) in enumerate(crossed(reading)):
+                ha, hb = _crossed_halves(reading, fa, fb)
+                va, vb = _values(reading, oa, ha, view, names), _values(reading, ob, hb, view, names)
+                for sn, ns in sets.items():
+                    rows.append(dict(reading=reading, view=view, settings=sn, draw=i,
+                                     rho=E150._rho(va[list(ns)], vb[list(ns)])))
+    df = pd.DataFrame(rows)
+    summ = [dict(reading=r, view=v, settings=s, **_summary(g['rho']))
+            for (r, v, s), g in df.groupby(['reading', 'view', 'settings'], sort=False)]
+    return df, pd.DataFrame(summ)
+
+
+def flies_consistency(reading: str, odors: Sequence[str], view: str, names: Sequence[str]) -> np.ndarray:
+    """The consistency of the settings `names` over the reading's splits of its flies on a part of the odors (rho
+    between the values against the two halves, each by its own reading)."""
+    return np.array([E150._rho(_values(reading, odors, sub_name(a), view, names),
+                               _values(reading, odors, sub_name(b), view, names)) for a, b in fly_splits(reading)])
+
+
+def step3_parts(readings: Sequence[str] = tuple(READINGS)) -> Dict[str, pd.DataFrame]:
+    """Step 3: by size (a part's order against the whole panel's), one odor left out (its order's rho with the whole
+    panel's and, at the held-out somata, "reads the calyx" over the nine on the part against the whole panel's), sets i
+    and j with each of their odors left out against the six (E151's agreement over the nine on strength), and the
+    ladders on the halves of the odors."""
+    size_rows, loo_rows, ij_rows, lad_rows = [], [], [], []
+    nine = list(SETTING_SETS[NINE])
+    for reading in readings:
+        sets = sets_of(reading)
+        names = list(dict.fromkeys(n for v in sets.values() for n in v))
+        whole = reading_odors(reading)
+        for view in PART_VIEWS:
+            full = _values(reading, whole, HALF_ALL, view, names)
+            for size in SIZES:
+                parts = by_size(reading, size)
+                for sn, ns in sets.items():
+                    rr = [E150._rho(_values(reading, p, HALF_ALL, view, names)[list(ns)], full[list(ns)]) for p in parts]
+                    if rr:
+                        size_rows.append(dict(reading=reading, view=view, settings=sn, size=size, **_summary(rr)))
+            heldout = reading in HELDOUT_READINGS
+            dec_whole = E150.decided(flies_consistency(reading, whole, view, nine)) if heldout else None
+            for lab, part in leave_one_out(reading):
+                v = _values(reading, part, HALF_ALL, view, names)
+                rec = dict(reading=reading, view=view, left_out=lab, n_odors=len(part),
+                           rho_nine=E150._rho(v[nine], full[nine]))
+                for sn, ns in sets.items():
+                    rec[f'rho_{sn}'] = E150._rho(v[list(ns)], full[list(ns)])
+                if heldout:
+                    c = flies_consistency(reading, part, view, nine)
+                    rec.update(reads_calyx_whole=dec_whole, reads_calyx=E150.decided(c),
+                               consistency_median=float(np.nanmedian(c)) if np.isfinite(c).any() else np.nan,
+                               consistency_least=E150.least(c))
+                rec['rests_on_it'] = bool((np.isfinite(rec['rho_nine']) and rec['rho_nine'] < RESTS_RHO) or
+                                          (heldout and rec['reads_calyx'] != dec_whole))
+                loo_rows.append(rec)
+            if reading in ('validation2/i', 'validation2/j'):
+                ka = _values('validation2/k', reading_odors('validation2/k'), HALF_OWN_ALL, view, nine)
+                dk = np.vstack([_values('validation2/k', reading_odors('validation2/k'), sub_name(h), view,
+                                        nine).to_numpy() for h in E151.set_halves('k')])
+                s = reading.split('/')[1]
+                for lab, part in [('none', whole)] + leave_one_out(reading):
+                    fb = _values(reading, part, HALF_ALL, view, nine)
+                    db = np.vstack([_values(reading, part, sub_name(h), view, nine).to_numpy()
+                                    for h in E151.set_halves(s)])
+                    ij_rows.append(dict(reading=reading, view=view, left_out=lab, **E151.agreement_row(ka, fb, dk, db)))
+            for lad, steps in LADDERS.items():
+                lnames = [x for x, _ in steps]
+                boot = np.vstack([_values(reading, h, HALF_ALL, view, lnames).to_numpy() for a, b in halves(reading)
+                                  for h in (a, b)])
+                fullv = _values(reading, whole, HALF_ALL, view, lnames).to_numpy()
+                c = E150.ladder_class(boot, fullv, ladder_spread(reading, view))
+                lad_rows.append(dict(ladder=lad, reading=reading, view=view, n_draws=int(len(boot)),
+                                     values=json.dumps([float(x) for x in fullv]), **c))
+    return dict(by_size=pd.DataFrame(size_rows), leave_one_out=pd.DataFrame(loo_rows), sets_ij=pd.DataFrame(ij_rows),
+                ladders=pd.DataFrame(lad_rows))
+
+
+def ladder_spread(reading: str, view: str) -> Optional[float]:
+    """The spread as scored on the whole panel (JUDGMENTS 10): E150's `spread_as_scored` (E136's) at validation2's six,
+    the mixtures and the APL16 somata and megamat's stages (strength); sets i and j E151's rule (the family's SD over
+    its eight wirings by the set's own reading); None on sharing and elsewhere."""
+    if view != 'strength':
+        return None
+    rd = READINGS[reading]
+    if reading in ('validation2/i', 'validation2/j'):
+        e = rows_errors(reading, reading_odors(reading), HALF_ALL, ('strength',), names=['family']).reset_index()
+        x = e[e['wiring'].isin(list(WIRINGS))]
+        return float(np.std(x['strength'].to_numpy(dtype=float), ddof=1)) if len(x) == len(WIRINGS) else None
+    if reading in MEGAMAT_READINGS:
+        st = 'stage' if rd.stage == 'stage_error' else rd.stage
+        cl = json.loads((H.results_dir(E150.E136) / 'measure_strength' / 'classes.json').read_text())
+        return float(cl['spreads'][st]) if st in cl['spreads'] else None
+    return E150.spread_as_scored(f'{rd.key}|strength')
+
+
+def family_spread(odors: Sequence[str], half: str = HALF_ALL) -> float:
+    """The family's spread of the megamat stage error (strength) on a part: its SD (ddof 1) over the eight wirings."""
+    e = rows_errors('megamat/stage_error', odors, half, ('strength',), names=['family']).reset_index()
+    x = e[e['wiring'].isin(list(WIRINGS))]
+    return float(np.std(x['strength'].to_numpy(dtype=float), ddof=1)) if len(x) == len(WIRINGS) else np.nan
+
+
+def step4_falls() -> Tuple[pd.DataFrame, pd.DataFrame]:
+    """Step 4: the falls of the megamat stage error (strength; the family's value minus the setting's, the mean over
+    T), against all the flies and against E136's held-out half at every stage, on the whole panel, every
+    one-odor-left-out part and every half of the odors; "stands through the odors" and the share beyond the bar (the
+    family's spread on the part) beside."""
+    names = ['family'] + list(FALL_SETTINGS.values())
+    whole = reading_odors('megamat/stage_error')
+    parts = [('whole', 'all', whole)] + [('loo', lab, p) for lab, p in leave_one_out('megamat/stage_error')] + \
+            [('half', f'split{i}:{x}', h) for i, ab in enumerate(halves('megamat/stage_error'))
+             for x, h in zip('ab', ab)]
+    rows = []
+    for against in (HALF_ALL, 'e136_b'):
+        for kind, lab, p in parts:
+            v = _values('megamat/stage_error', p, against, 'strength', names)
+            bar = family_spread(p, against)
+            for k, s in FALL_SETTINGS.items():
+                rows.append(dict(against=against, kind=kind, part=lab, setting=k, name=s,
+                                 fall=float(v['family'] - v[s]), family=float(v['family']), bar=bar))
+    df = pd.DataFrame(rows)
+    summ = []
+    for (against, k), g in df.groupby(['against', 'setting'], sort=False):
+        w = g[g.kind == 'whole'].iloc[0]
+        lo, hv = g[g.kind == 'loo'], g[g.kind == 'half']
+        summ.append(dict(against=against, setting=k, name=w['name'], fall_whole=float(w['fall']),
+                         loo_min=float(lo['fall'].min()), loo_max=float(lo['fall'].max()),
+                         half_median=float(hv['fall'].median()), half_p5=float(hv['fall'].quantile(0.05)),
+                         half_p95=float(hv['fall'].quantile(0.95)), share_halves_fall=float((hv['fall'] > 0).mean()),
+                         share_halves_beyond_bar=float((hv['fall'] > hv['bar']).mean()),
+                         loo_all_fall=bool((lo['fall'] > 0).all()),
+                         stands=bool((lo['fall'] > 0).all() and (hv['fall'] > 0).mean() >= STANDS_SHARE),
+                         loo_turning=lo.loc[lo['fall'] <= 0, 'part'].tolist()))
+    return df, pd.DataFrame(summ)
+
+
+def part_a_classes(summ1: pd.DataFrame, summ2: pd.DataFrame, falls: pd.DataFrame, loo: pd.DataFrame,
+                   step0: Optional[Mapping] = None) -> dict:
+    """Part A's classes and outcome letters (the lock's CLASSES, OUTCOMES and JUDGMENTS 6 to 9): per verdict reading
+    "carries" / "reverses" on strength over the nine (all the flies, from the saved parts); the first of (a) to (d)
+    (a carry elsewhere without validation2's six recorded with no letter); (e) sharing carries at validation2's six and
+    megamat's somata; (f) A1's and F's falls stand; (g) the megamat stage error carries over E143's 19, and reaches
+    0.8; (j) an identity or the re-read check fails. Part B gives (h), part C (i)."""
+    s = summ1[(summ1['half'] == HALF_ALL)]
+
+    def cls(reading, view, settings=NINE):
+        x = s[(s['reading'] == reading) & (s['view'] == view) & (s['settings'] == settings)]
+        return str(x['cls'].iloc[0]) if len(x) else 'none'
+
+    verdict = {r: cls(r, 'strength') for r in VERDICT_READINGS}
+    carries = [r for r, c in verdict.items() if c == 'carries']
+    reverses = [r for r, c in verdict.items() if c == 'reverses']
+    v2 = 'validation2/k' in carries
+    if v2 and len(carries) >= 2:
+        first = 'a'
+    elif v2:
+        first = 'b'
+    elif not carries and not reverses:
+        first = 'c'
+    elif not carries:
+        first = 'd'
+    else:
+        first = None                      # a carry elsewhere without validation2's six (JUDGMENTS 7)
+    letters = [first] if first else []
+    e_holds = cls('validation2/k', 'sharing') == 'carries' and cls('megamat/kc_soma', 'sharing') == 'carries'
+    fl = falls[falls['against'] == HALF_ALL].set_index('setting')
+    f_by = {k: bool(fl.loc[k, 'stands']) for k in ('A1', 'F') if k in fl.index}
+    f_holds = bool(f_by) and all(f_by.values())
+    g = s[(s['reading'] == 'megamat/stage_error') & (s['view'] == 'strength') & (s['settings'] == 'megamat19')]
+    g_holds = bool(len(g) and g['cls'].iloc[0] == 'carries')
+    g_rule2 = bool(len(g) and g['median'].iloc[0] >= RULE2)
+    j_holds = bool(step0 and (not step0.get('identity_passed', True) or
+                              not (step0.get('reread_check') or {}).get('passed', True)))
+    for x, ok in (('e', e_holds), ('f', f_holds), ('g', g_holds), ('j', j_holds)):
+        if ok:
+            letters.append(x)
+    c2 = summ2[(summ2['settings'] == NINE) & (summ2['view'] == 'strength')].set_index('reading')['cls'].to_dict() \
+        if len(summ2) else {}
+    rests = loo[(loo['view'] == 'strength') & loo['rests_on_it'].astype(bool)][['reading', 'left_out']].values.tolist() \
+        if len(loo) else []
+    return dict(strength_nine=verdict, carries=carries, reverses=reverses, first_of_a_to_d=first,
+                carry_without_validation2=None if first else carries,
+                sharing_nine={r: cls(r, 'sharing') for r in VERDICT_READINGS},
+                crossed_strength_nine=c2,
+                e=dict(holds=e_holds, validation2=cls('validation2/k', 'sharing'),
+                       megamat_soma=cls('megamat/kc_soma', 'sharing')),
+                f=dict(holds=f_holds, by=f_by),
+                g=dict(holds=g_holds, reaches_rule2=g_rule2,
+                       median=float(g['median'].iloc[0]) if len(g) else None,
+                       share_above=float(g['share_above'].iloc[0]) if len(g) else None),
+                j=dict(holds=j_holds, identity_passed=(step0 or {}).get('identity_passed'),
+                       reread_check=(step0 or {}).get('reread_check')),
+                rests_on_one_odor=rests,
+                outcomes=letters, outcome_text={x: OUTCOMES[x] for x in letters},
+                note="part B gives (h), part C (i); (a) to (d): the first that applies (JUDGMENTS 7)")
 
 
 def part_part_a() -> dict:
-    raise NotImplementedError
+    """Part A's steps 1 to 4 on the saved parts (part_a_*.csv) and the classes (part_a_classes.json)."""
+    lock = require_lock()
+    s0 = require_step0()
+    _C['commits_at_start'] = H.code_commits()
+    t0 = time.time()
+    d1, s1 = step1_halves()
+    _write_csv(d1, 'part_a_halves.csv')
+    _write_csv(s1, 'part_a_halves_summary.csv')
+    print(f'step 1 {time.time() - t0:.0f} s', flush=True)
+    d2, s2 = step2_crossed(HELDOUT_READINGS + MEGAMAT_READINGS)
+    _write_csv(d2, 'part_a_crossed.csv')
+    _write_csv(s2, 'part_a_crossed_summary.csv')
+    print(f'step 2 {time.time() - t0:.0f} s', flush=True)
+    s3 = step3_parts()
+    for k, df in s3.items():
+        _write_csv(df, f'part_a_{k}.csv')
+    print(f'step 3 {time.time() - t0:.0f} s', flush=True)
+    df4, s4 = step4_falls()
+    _write_csv(df4, 'part_a_falls.csv')
+    _write_csv(s4, 'part_a_falls_summary.csv')
+    cl = part_a_classes(s1, s2, s4, s3['leave_one_out'], s0)
+    cl.update(time=_now(), host=_host(), lock_sha256=lock.get('sha256'), seconds=round(time.time() - t0, 1))
+    _write_json(results_dir() / 'part_a_classes.json', cl)
+    provenance('part_a', lock)
+    return cl
 
 
 def part_score() -> dict:
-    """Part A's classes and outcomes with hal's `E152_classes_by_odors.score_part_b(lock)` and viki's
-    `E152_planted_panels.score_part_c(lock)` where they exist (why recorded where not)."""
-    raise NotImplementedError
+    """The score: part A's classes and, where they exist, hal's `E152_classes_by_odors.score_part_b(lock)` ((h)) and
+    viki's `E152_planted_panels.score_part_c(lock)` ((i)); classes.json with the outcome letters (why recorded where a
+    part waits)."""
+    lock = require_lock()
+    p = results_dir() / 'part_a_classes.json'
+    if not p.exists():
+        raise RuntimeError('part A is not scored yet (--part part_a)')
+    pa = json.loads(p.read_text())
+    parts, waits = {}, {}
+    for key, mod, fn, letter in (('part_b', PART_B_MODULE, 'score_part_b', 'h'),
+                                 ('part_c', PART_C_MODULE, 'score_part_c', 'i')):
+        if not (H.HERE / mod).exists():
+            waits[key] = f'{mod} is not in this checkout yet'
+            continue
+        try:
+            import importlib
+            m = importlib.import_module(mod[:-3].replace('/', '.'))
+            parts[key] = getattr(m, fn)(lock)
+        except Exception as e:           # the other hosts' parts; recorded, part A's classes stand
+            waits[key] = f'{type(e).__name__}: {e}'
+    letters = list(pa.get('outcomes') or [])
+    for key, letter in (('part_b', 'h'), ('part_c', 'i')):
+        if key in parts:
+            letters += [x for x in (parts[key].get('outcomes') or []) if x == letter and x not in letters]
+    head = [x for x in letters if x in 'abcd'][:1]
+    letters = head + sorted([x for x in letters if x not in 'abcd'], key='efghij'.index)
+    rec = dict(part_a=pa, part_b=parts.get('part_b'), part_c=parts.get('part_c'), waits=waits, outcomes=letters,
+               outcome_text={x: OUTCOMES[x] for x in letters}, time=_now(), host=_host(),
+               lock_sha256=lock.get('sha256'))
+    _write_json(results_dir() / 'classes.json', rec)
+    provenance('score', lock)
+    return dict(outcomes=letters, waits=waits)
 
 
-PARTS: Tuple[str, ...] = ('lock', 'step0', 'views', 'part_a', 'score')
+PARTS: Tuple[str, ...] = ('lock', 'views', 'reread', 'step0', 'part_a', 'score')
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
@@ -1317,7 +1941,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     ap.add_argument('--jobs', type=int, default=1, help='--part views: processes')
     a = ap.parse_args(argv)
     fn = globals()[f'part_{a.part}']
-    print(json.dumps(fn(a.jobs) if a.part == 'views' else fn(), indent=1, default=str)[:20000])
+    print(json.dumps(fn(a.jobs) if a.part in ('views', 'reread') else fn(), indent=1, default=str)[:20000])
 
 
 if __name__ == '__main__':

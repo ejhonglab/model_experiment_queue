@@ -149,3 +149,81 @@ def test_loaders_on_a_planted_table(monkeypatch):
     assert np.isfinite(v['family']) and np.isnan(v['E139:K_inhadd1000'])
     wo = P.rows_errors('cmix', odors[1:], mode='without')
     assert wo.shape == (2, 1)
+
+
+# ---------------------------------------------------------------------------
+# part A on planted values: a common order carries, a trade reverses
+
+def _planted_values(patterns, seed=0):
+    """A `_values` stand-in: per reading a pattern, 'common' (setting s's value s times the part's size: the same order
+    on every part), 'trade' (the sum over the part's odors of positive weights whose total over the panel is the same
+    for every setting: what a setting gains on one half it loses on the other) or 'random'."""
+    rng = np.random.default_rng(seed)
+    w = {}
+
+    def values(reading, odors, half, view, names, wirings=P.T_WIRINGS):
+        names = list(names)
+        pat = patterns.get(reading, 'random')
+        allod = list(P.reading_odors(reading))
+        key = (reading, view)
+        if key not in w:
+            W = rng.gamma(1.0, 1.0, (len(P.SETTINGS) + 40, len(allod)))
+            w[key] = W / W.sum(axis=1, keepdims=True)
+        idx = [allod.index(o) for o in odors]
+        out = {}
+        for n in names:
+            s = (list(P.SETTINGS) + list(P.MEGAMAT_SETTINGS)).index(n)
+            if pat == 'common':
+                out[n] = (s + 1.0) * len(odors)
+            elif pat == 'trade':
+                out[n] = float(w[key][s, idx].sum())
+            else:
+                out[n] = float(np.random.default_rng(abs(hash((reading, tuple(odors), n, view))) % 2 ** 32).random())
+        return pd.Series(out)
+    return values
+
+
+def test_common_order_carries_and_trade_reverses(monkeypatch):
+    pats = {'validation2/k': 'common', 'megamat/kc_soma': 'trade', 'cmix': 'trade'}
+    monkeypatch.setattr(P, '_values', _planted_values(pats))
+    monkeypatch.setattr(P, 'reread_values', lambda r, lab, view, names: pd.Series(np.nan, index=list(names)))
+    monkeypatch.setattr(P, 'sets_of', lambda r: {P.NINE: P.SETTING_SETS[P.NINE]})
+    readings = ('validation2/k', 'megamat/kc_soma', 'cmix', 'apl16/on')
+    _, s1 = P.step1_halves(readings)
+    s = s1[(s1['half'] == 'all') & (s1['view'] == 'strength')].set_index('reading')
+    assert s.loc['validation2/k', 'cls'] == 'carries' and s.loc['validation2/k', 'reaches_rule2']
+    assert s.loc['megamat/kc_soma', 'cls'] == 'reverses' and s.loc['megamat/kc_soma', 'median'] == pytest.approx(-1.0)
+    assert s.loc['cmix', 'cls'] == 'reverses' and s.loc['apl16/on', 'cls'] == 'neither'
+    falls = pd.DataFrame([dict(against='all', setting='A1', stands=True), dict(against='all', setting='F', stands=False)])
+    s1f = pd.concat([s1, pd.DataFrame([dict(reading=r, half='all', view='strength', settings=P.NINE, median=0.0,
+                                            share_above=0.5, share_below=0.5, cls='neither')
+                                       for r in P.VERDICT_READINGS if r not in readings])], ignore_index=True)
+    c = P.part_a_classes(s1f, pd.DataFrame(), falls, pd.DataFrame(), dict(identity_passed=True,
+                                                                          reread_check=dict(passed=True)))
+    assert c['first_of_a_to_d'] == 'b' and c['carries'] == ['validation2/k'] and 'f' not in c['outcomes']
+    assert set(c['reverses']) == {'megamat/kc_soma', 'cmix'}
+    # validation2 trades too: no reading carries and some reverse -> (d)
+    monkeypatch.setattr(P, '_values', _planted_values({'validation2/k': 'trade', 'megamat/kc_soma': 'trade'}))
+    _, s1 = P.step1_halves(readings)
+    s1f = pd.concat([s1, s1f[~s1f['reading'].isin(readings)]], ignore_index=True)
+    c = P.part_a_classes(s1f, pd.DataFrame(), falls.assign(stands=True), pd.DataFrame(),
+                         dict(identity_passed=False))
+    assert c['first_of_a_to_d'] == 'd' and 'f' in c['outcomes'] and 'j' in c['outcomes']
+    # nothing carries or reverses -> (c); a carry at another reading alone -> no letter of (a) to (d)
+    monkeypatch.setattr(P, '_values', _planted_values({}))
+    _, s1 = P.step1_halves(readings)
+    s1f = pd.concat([s1, s1f[~s1f['reading'].isin(readings)]], ignore_index=True)
+    assert P.part_a_classes(s1f, pd.DataFrame(), falls, pd.DataFrame())['first_of_a_to_d'] == 'c'
+    monkeypatch.setattr(P, '_values', _planted_values({'cmix': 'common'}))
+    _, s1 = P.step1_halves(readings)
+    s1f = pd.concat([s1, s1f[~s1f['reading'].isin(readings)]], ignore_index=True)
+    c = P.part_a_classes(s1f, pd.DataFrame(), falls, pd.DataFrame())
+    assert c['first_of_a_to_d'] is None and c['carry_without_validation2'] == ['cmix']
+
+
+def test_carry_class_and_summary():
+    assert P.carry_class(dict(median=0.6, share_above=0.96, share_below=0.04)) == 'carries'
+    assert P.carry_class(dict(median=-0.6, share_above=0.02, share_below=0.98)) == 'reverses'
+    assert P.carry_class(dict(median=0.6, share_above=0.9, share_below=0.1)) == 'neither'
+    s = P._summary([0.9] * 19 + [-0.1])
+    assert s['cls'] == 'carries' and s['reaches_rule2'] and s['n'] == 20
