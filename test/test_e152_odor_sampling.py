@@ -22,7 +22,7 @@ def test_draws_are_deterministic_and_well_formed():
     h = P.halves('megamat/kc_soma')
     assert len(h) == P.N_HALVES and h == P.halves('megamat/kc_soma') and h == P.halves('megamat/pn_dendrite')
     assert all(len(a) == 8 and len(b) == 9 and not set(a) & set(b) for a, b in h)
-    assert P.halves('apl16/on') != P.halves('apl16/off')
+    assert P.halves('apl16/on') == P.halves('apl16/off') and P.halves('validation2/i') != P.halves('validation2/j')
     assert [len(P.by_size('validation2/k', s)) for s in P.SIZES] == [200, 200, 200]
     assert P.by_size('cmix', 9) == [] and all(len(x) == 6 for x in P.by_size('cmix', 6))
     tt = P.two_thirds()
@@ -90,3 +90,32 @@ def test_pn_dedup():
     t = pd.DataFrame(rows)
     assert P.pn_dedup('pn_dendrite', ['a', 'b', 'c'], t) == ['a', 'c']
     assert P.pn_dedup('kc_soma', ['a', 'b', 'c'], t) == ['a', 'b', 'c']
+
+
+def test_lock_constants_and_require_lock(tmp_path, monkeypatch):
+    import json
+    monkeypatch.setitem(P.DIRS, 'results', tmp_path / 'r')
+    monkeypatch.setitem(P.DIRS, 'local', tmp_path / 'l')
+    lock = dict(readings={r: dict(key=rd.key, odors=list(P.reading_odors(r))) for r, rd in P.READINGS.items()},
+                settings=dict(megamat=list(P.MEGAMAT_SETTINGS), heldout=list(P.SETTINGS)),
+                draws=dict(halves=dict(sha256=P.draws_record()['halves']['sha256'])), files={}, time='t')
+    P.check_lock_constants(lock)
+    bad = json.loads(json.dumps(lock))
+    bad['draws']['halves']['sha256'] = 'x'
+    with pytest.raises(ValueError, match='draws halves'):
+        P.check_lock_constants(bad)
+    copy = tmp_path / 'E152_lock.json'
+    monkeypatch.setattr(P, 'LOCK_COPY', copy)
+    monkeypatch.setattr(P, 'lock_contents', lambda: lock)
+    (tmp_path / 'r').mkdir()
+    (tmp_path / 'r' / 'step0.json').write_text('{}')
+    with pytest.raises(PermissionError):
+        P.part_lock()
+    (tmp_path / 'r' / 'step0.json').unlink()
+    P.part_lock()
+    assert copy.read_bytes() == (tmp_path / 'r' / 'lock.json').read_bytes()
+    monkeypatch.setattr(P, 'lock_contents', lambda: dict(lock, settings={}))
+    with pytest.raises(RuntimeError):
+        P.part_lock()
+    with pytest.raises(PermissionError, match='not committed'):
+        P.require_lock(copy=copy, shared=tmp_path / 'r' / 'lock.json')

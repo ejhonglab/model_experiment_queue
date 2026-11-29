@@ -155,8 +155,11 @@ def reading_flies(reading: str) -> Tuple[str, ...]:
 
 
 def draw_panel(reading: str) -> str:
-    """The panel whose odors a reading's draws are of: megamat's five readings share megamat's parts."""
-    return 'megamat' if reading in MEGAMAT_READINGS else reading
+    """The panel whose odors a reading's draws are of: megamat's five readings share megamat's parts, and the APL16
+    somata with APL on and off the APL16 panel's; every other reading its own."""
+    if reading in MEGAMAT_READINGS:
+        return 'megamat'
+    return 'apl16' if reading.startswith('apl16/') else reading
 
 
 def mixture_group(reading: str) -> Tuple[str, ...]:
@@ -286,8 +289,15 @@ def fly_splits(reading: str) -> List[Tuple[Tuple[int, ...], Tuple[int, ...]]]:
 def crossed(reading: str) -> List[Tuple[Tuple[int, ...], Tuple[str, ...], Tuple[int, ...], Tuple[str, ...]]]:
     """One half of the flies on one half of the odors against the other flies on the other odors: every combination
     of a split of the flies (`fly_splits`) and a split of the odors (`halves`), both ways of pairing them, up to
-    MAX_CROSSED; beyond, MAX_CROSSED of them drawn without replacement (seeded)."""
-    fs, os_ = fly_splits(reading), halves(reading)
+    MAX_CROSSED; beyond, MAX_CROSSED of them drawn without replacement (seeded). At megamat the flies' split is E136's
+    alone (the only one saved by each half's own reading)."""
+    if reading in MEGAMAT_READINGS:
+        from experiments import E143_megamat_fly_sampling as E143m
+        a, b = E143m.e136_split(len(reading_flies(reading)))
+        fs = [(tuple(sorted(a)), tuple(sorted(b)))]
+    else:
+        fs = fly_splits(reading)
+    os_ = halves(reading)
     combos = [(fa, oa, fb, ob) for (fa, fb) in fs for (oa, ob) in os_] + \
              [(fa, ob, fb, oa) for (fa, fb) in fs for (oa, ob) in os_]
     if len(combos) <= MAX_CROSSED:
@@ -463,6 +473,253 @@ def reread(run, wiring: str, reading: str, odors: Sequence[str], half: Optional[
 
 
 # ---------------------------------------------------------------------------
+# the lock's definitions
+
+ENTRY = 'experiment_priorities.md item E152 (proposed and moved by viki 2026-11-29 11:10)'
+# how each reading's model and flies are read on the whole panel (the views a part is cut from)
+READING_OF: Dict[str, str] = {
+    **{f'megamat/{s}': "E148's settings views (E136's reading: all the stage's flies, and E136's split by each half's "
+                       'own reading), on all eight wirings' for s in MEGAMAT_STAGES},
+    'megamat/stage_error': 'the root mean square of the four stages\' errors on the same part (each in its part units)',
+    'validation2/k': "E150's as scored: all 20 flies set the curve and the noise, the six's reference; each half of the "
+                     "six by its own flies (E151's set k halves); set k's own reading (E151's) beside for sets i and j",
+    'cmix': "E150's: all the flies, and each half of every split by its own flies",
+    'apl16/on': "E150's: all the flies, and each half of the 200 seeded splits by its own flies",
+    'apl16/off': "E150's: all the flies, and each half of every split by its own flies",
+    'kmix': "E150's: all the flies, and each half of every split by its own flies",
+    'validation2/i': "E151's set i by its own reading (its eight flies set the curve and the noise), and its halves",
+    'validation2/j': "E151's set j by its own reading, and its halves",
+}
+MEGAMAT_SETS: Dict[str, Tuple[str, ...]] = {
+    NINE: SETTING_SETS[NINE], 'megamat23': MEGAMAT_SETTINGS, 'megamat19': MEGAMAT_SETTINGS_WITHOUT_E135,
+    'family_norm': SETTING_SETS['family_norm']}
+# step 4's falls: (label, setting); the sign as scored is a fall (the family's error minus the setting's) above 0
+FALL_SETTINGS: Dict[str, str] = {'A1': 'E136:A1', 'F': 'E139:F_inhadd1000', 'K': 'E139:K_inhadd1000',
+                                 'B': 'E139:B_inhadd1000', 'D1.8': 'E141:D1.8_inhadd1000',
+                                 'D5.8': 'E141:D5.8_inhadd1000', 'X': 'E145_X', 'F_refit': 'E145_F', 'W': 'E145_W'}
+AGREE_MEDIAN, AGREE_SHARE = E150.AGREE_MEDIAN, E150.AGREE_SHARE
+RULE2 = 0.8                      # rule 2's consistency, given beside "carries"
+RESTS_RHO = 0.5                  # "rests on one odor": the order's rho with the whole panel's below this
+STANDS_SHARE = 0.95              # "stands through the odors": the sign as scored on this share of the halves
+RECOVERS_MEDIAN, RECOVERS_MIN, RECOVERS_SHARE = 0.8, 0.5, 0.95
+REREAD_TOL, REREAD_RHO = 0.02, 0.9
+IDENTITY_TOL = 1e-12
+N_REREAD_SPLITS = 20             # the re-read reading on every one-odor-left-out part and the first 20 splits
+VIEW_RULES: Dict[str, str] = {
+    'own': "a part's own view: the model and the flies read once, as scored, on the whole panel; on a part, strength is "
+           "each odor's value as a multiple of the mean over the part (model and every fly), sharing the pairs inside "
+           "the part, the one-fly unit and the floor on the part from the same flies (`part_view`, mode 'own')",
+    'entries': "the entries' view: the as-scored multiples, the error and the unit over the part's entries (mode "
+               "'entries')",
+    'without': "E143's: the left-out odors' strength entries count as matching (difference 0), the number of entries "
+               "and the whole panel's units kept (mode 'without'; step 0's identity with E143's somata without aa)",
+    'values': "a setting's value is the mean over T of each wiring's error (E150's), NaN unless all four are read; at "
+              "megamat against all the stage's flies, E136's held-out half beside; the family's spread on a part is the "
+              "SD (ddof 1) over its eight wirings",
+    'halves_of_flies': "a half of the flies is read by its own flies and scored against its own mean in the part's units "
+                       "of all the reading's flies (E150's keep_units); at megamat only E136's split is saved by each "
+                       "half's own reading",
+}
+REREAD_RULES: Dict[str, str] = {
+    'part': "the re-read reading (the entry's): the reading's flies (validation2's six as scored: all 20) set the curve "
+            "and the noise on the part's odors (kcq.stage_readings' read_stage on the part, the model's values on the "
+            "part's odors against the flies' trial means on them), the reference the reading's flies on the part with "
+            "E134's breadth edges for its size; it gives breadth on a part",
+    'panel': "E151's set reading on a list of odors (the curve and the noise on the panel's odors, the reference on the "
+             "part): the identity with E151's rows of set k on the odors it shares with i and with j",
+    'where': f"at the held-out somata, on every one-odor-left-out part and on both halves of the first "
+             f"{N_REREAD_SPLITS} splits, against all the reading's flies",
+    'check': f"at validation2's six, a part's own view and the re-read reading agree within {REREAD_TOL:g} on the "
+             f"family's and the nine's strength errors and order the nine at a rho of {REREAD_RHO:g} or more, on every "
+             "part re-read; where it misses, the held-out somata are re-read on every draw and megamat's tables say so",
+}
+CHANCES: Dict[str, str] = {
+    'carries_validation2': 'about 1 in 4', 'carries_validation2_flies_and_odors': 'about 1 in 10',
+    'reverses_megamat_soma': 'about 4 in 5', 'sharing_carries_validation2': 'about 3 in 5',
+    'sharing_carries_megamat_soma': 'about 1 in 2', 'a1_fall_stands': 'about 9 in 10', 'f_fall_stands': 'about 1 in 2',
+    'one_rule_recovers': 'about 2 in 5', 'both_rules_recover': 'about 1 in 4', 'neither_rule_recovers': 'about 1 in 3',
+    'a': 'about 1 in 10', 'b': 'about 1 in 6', 'c': 'about 1 in 6', 'd': 'about 3 in 5', 'e': 'about 2 in 5',
+    'f': 'about 1 in 2', 'g': 'about 9 in 10', 'g_reaches_rule2': 'about 1 in 5', 'h': 'about 4 in 5',
+    'i': 'about 2 in 5', 'j': 'about 1 in 5', 'source': "the planner's chances (the entry's)"}
+CLASSES: Dict[str, str] = {
+    'carries': f'a reading, a view and a set of settings: the two halves of the odors agree by E150\'s rule, a rho of '
+               f'{AGREE_MEDIAN:g} or more at the median split and above 0 on {AGREE_SHARE:.0%} of the splits (all the '
+               f"reading's flies on both sides); whether the median reaches rule 2's {RULE2:g} is given beside",
+    'reverses': f"E150's 'oppose' between the two halves: -{AGREE_MEDIAN:g} or less at the median and below 0 on "
+                f'{AGREE_SHARE:.0%} of the splits',
+    'carries_flies_and_odors': 'the same rule on the crossed draws',
+    'rests_on_one_odor': f"a lead (rule 4): with that odor left out the order's rho with the whole panel's is below "
+                         f"{RESTS_RHO:g}, or the reading's 'reads the calyx' (decided over the nine on halves of the "
+                         'flies) changes',
+    'stands_through_the_odors': f'a fall or a change as scored: the sign as scored on every one-odor-left-out part and '
+                                f'on {STANDS_SHARE:.0%} of the halves; the share beyond the bar (the family\'s spread on '
+                                'the part) beside',
+    'class_stands_through_the_odors': "part B's (hal's): its strength parts give the class as scored on every "
+                                      "one-odor-left-out part, otherwise it turns with an odor (a lead), with its share "
+                                      "of the two-thirds draws",
+    'recovers_the_complete_panel': f"part C's (viki's), a rule: rho between the rule's reading of a deal and the complete "
+                                   f"panel's of {RECOVERS_MEDIAN:g} or more at the median deal and {RECOVERS_MIN:g} or "
+                                   f"more on {RECOVERS_SHARE:.0%} of the deals; classed at validation2's six, a "
+                                   'description elsewhere',
+    'no_class': 'for a reading whose identity fails',
+}
+OUTCOMES: Dict[str, str] = {
+    'a': 'It carries at validation2\'s six and at one other reading (about 1 in 10).',
+    'b': "It carries at validation2's six alone (about 1 in 6).",
+    'c': 'It carries at no reading and reverses at none (about 1 in 6).',
+    'd': 'It carries at none and reverses at one or more (about 3 in 5).',
+    'e': "Sharing carries across odors at validation2's six and at megamat's somata (about 2 in 5, beside).",
+    'f': "Megamat's falls before the calyx stand through the odors (A1's about 9 in 10; F's about 1 in 2, beside).",
+    'g': 'The megamat stage error carries across odors over the saved settings (about 9 in 10, beside), and reaches 0.8 '
+         '(about 1 in 5).',
+    'h': "A 'holds' as scored turns with one odor left out (about 4 in 5, beside).",
+    'i': 'One rule recovers the complete panel and the other does not (about 2 in 5; both about 1 in 4; neither about '
+         '1 in 3, beside).',
+    'j': 'An identity or the re-read check fails (about 1 in 5, beside).',
+}
+OUTCOME_RULE = ("the first of (a) to (d) that applies is the outcome, read on strength over the nine at megamat's claws "
+                "and somata, validation2's six, the control mixtures and the APL16 somata with APL on and off; (e) to "
+                "(j) beside ((h) part B's, (i) part C's)")
+PROBE: Dict[str, object] = dict(
+    note="the planner's read-only probe (the entry's tables; 2,000 seeded splits at the held-out somata and 1,500 at "
+         'megamat), reproduced by step 0 where its draws are the lock\'s, never used for a class',
+    nine={'validation2/k': (0.68, -0.63, 0.84), 'kmix': (0.65, -0.55, 0.91), 'cmix': (-0.23, -0.97, 0.44),
+          'apl16/on': (-0.39, -0.92, 0.26), 'apl16/off': (-0.42, -0.82, 0.30), 'megamat/kc_soma': (-0.80, -0.95, 0.01)},
+    megamat19={'megamat/stage_error': (0.62, 0.27, 0.99), 'megamat/pn_dendrite': (0.84, -0.99, 0.83),
+               'megamat/pn_bouton': (0.81, 0.27, 0.98), 'megamat/kc_claw': (-0.32, -0.78, 0.30),
+               'megamat/kc_soma': (-0.49, -0.81, 0.02)},
+    falls={'A1': -0.102, 'F': -0.064}, family_stage_error=0.919, columns='median rho, 5th percentile, share above 0')
+JUDGMENTS: Tuple[str, ...] = (
+    "Readings where the entry is silent, fixed here before any statistic beyond the probe:",
+    "1. Validation2's six 'as scored' is E150's reading (all 20 flies set the curve and the noise); each half of the six "
+    "by its own flies. Sets i and j are E151's own readings, and are compared with set k's own reading (E151's), as E151 "
+    "compared them.",
+    "2. The re-read reading has two modes (REREAD_RULES). 'part' is the entry's (the curve and the noise set on the "
+    "part's odors) and gives breadth and the re-read check. 'panel' is E151's set reading on a list of odors (the curve "
+    "on the panel's odors), the only reading under which E151's rows of set k on its shared odors are reproduced; the "
+    "identity uses it.",
+    "3. A half of the flies is scored in the part's units of all the reading's flies (E150's keep_units). The crossed "
+    "draws pair every split of the flies with every split of the odors, both ways, up to 1,000 (seeded beyond); at "
+    "megamat, whose only split saved by each half's own reading is E136's, they use E136's split.",
+    "4. Values are means over T (E150's); the views are kept on all eight wirings, and the family's spread on a part "
+    "is its SD over the eight.",
+    "5. The megamat stage error on a part is the root mean square of the four stages' errors on that part, each in its "
+    "own part units; on strength (the adopted measure), sharing beside. Megamat's sets are the nine, E143's 23, its 19 "
+    "without E135's four arms and the family's five; E149's picks are not saved at megamat. At the PN stages settings "
+    "that share one PN stage count once within each set (pn_dedup).",
+    "6. (g) is read over E143's 19 (the probe's 'saved settings'), the 23 beside.",
+    "7. (a) to (d): (a) carries at validation2's six and at one or more other verdict readings; (b) at validation2's "
+    "six alone; (c) at none and reverses at none; (d) at none and reverses at one or more. A carry at another reading "
+    "without validation2's six fits none of the four: it is recorded as such, the readings named, with no letter of "
+    "(a) to (d).",
+    "8. (e) is sharing carrying over the nine at both validation2's six and megamat's somata.",
+    "9. (f): A1's and F's (E139's F at pn_inhadd 1000) falls of the megamat stage error each stand through the odors "
+    "(the sign as scored, a fall above 0, on every one-odor-left-out part and 95 % of the halves), against all the "
+    "flies; (f) holds when both stand. E136's reading (against its held-out half at every stage) beside, and the other "
+    "falls (K, the doses, E145's refits) beside.",
+    "10. The ladders on halves of the odors: E150's ladder class with the draws the 400 halves of the 200 splits "
+    "(all the reading's flies), the values on the whole panel and the spread as scored on the whole panel (E136's; "
+    "for sets i and j E151's rule).",
+    "11. 'Rests on one odor': the order's rho over the nine on strength with the whole panel's, and 'reads the calyx' "
+    "(E150's decided over the nine on the reading's splits of its flies, each half by its own reading) on the part "
+    "against the whole panel's. At megamat 'reads the calyx' is not read (one split of the flies is saved by own "
+    "reading).",
+    "12. Breadth on a part comes from the re-read reading only, on the parts it is made on; its 'carries' is read on "
+    "the first 20 splits.",
+    "13. The prediction per class is mechanical: a class is predicted to hold where its stated chance is above 1 in 2, "
+    "not to hold below, even at 1 in 2; the predicted outcome the most likely of (a) to (d).",
+    "14. Step 0's identities pass at a largest absolute difference of 1e-12 or less (E143's 'without aa' and E151's "
+    "rows at 1e-9, being recomputed from other code paths), a reading whose identity fails gets no class.",
+    "15. The APL16 somata with APL on and off share the APL16 panel's parts of its 16 odors (one panel), as megamat's "
+    "stages share megamat's; every other reading's draws are its own (sets i and j hold different odors).",
+)
+HOLDS: Tuple[str, ...] = (
+    'nothing run, fitted, searched or weighted; no setting chosen by a held-out panel, a part of one or a part of its '
+    'odors',
+    'no measure, class or yardstick changed: strength by odor alone chooses and gates; the classes as scored stand',
+    "validation2 read as a held-out panel; nothing chosen from E138's readings of it",
+    "Pratyush's hemibrain only; Remy's processed data without the bouton fly 2022-10-21 fly02 and her older megamat "
+    "flies; Yang's processed products only; no bouton region given an identity",
+)
+REVISIONS: Tuple[dict, ...] = ()
+
+
+def _frac(chance: str) -> float:
+    import re
+    m = re.fullmatch(r'about (\d+) in (\d+)', chance)
+    return float(m.group(1)) / float(m.group(2)) if m else float('nan')
+
+
+def prediction() -> dict:
+    """The prediction per class from the entry's chances (JUDGMENTS 13)."""
+    per = {}
+    for k, c in CHANCES.items():
+        if k == 'source':
+            continue
+        p = _frac(c)
+        per[k] = dict(chance=c, p=p, predicted='holds' if p > 0.5 else 'even' if p == 0.5 else 'does not hold')
+    return dict(per_class=per, predicted_outcome=max('abcd', key=lambda x: per[x]['p']), rule=JUDGMENTS[13],
+                source=CHANCES['source'])
+
+
+def _sha(obj) -> str:
+    import hashlib
+    return hashlib.sha256(json.dumps(obj, default=list).encode()).hexdigest()
+
+
+def draws_record() -> dict:
+    """The draws as the lock fixes them: their rules, seeds and counts, and the sha256 of each list (the code
+    regenerates them; `check_lock_constants` compares)."""
+    out = dict(seed=DRAW_SEED, rule="numpy default_rng([DRAW_SEED, crc32 of each name]) per kind and panel; megamat's "
+                                    'five readings share megamat\'s parts')
+    pans = list(dict.fromkeys(draw_panel(r) for r in READINGS))
+    rep = {p: next(r for r in READINGS if draw_panel(r) == p) for p in pans}
+    lo = {p: leave_one_out(rep[p]) for p in pans}
+    hv = {p: halves(rep[p]) for p in pans}
+    out['leave_one_out'] = dict(counts={p: len(v) for p, v in lo.items()}, sha256=_sha(lo),
+                                parts={p: [x[0] for x in v] for p, v in lo.items()})
+    out['halves'] = dict(n=N_HALVES, mixture_splits=N_MIXTURE_SPLITS, counts={p: len(v) for p, v in hv.items()},
+                         sha256=_sha(hv), first={p: [list(v[0][0]), list(v[0][1])] for p, v in hv.items()})
+    bs = {f'{p}/{s}': by_size(rep[p], s) for p in pans for s in SIZES}
+    out['by_size'] = dict(sizes=list(SIZES), n=N_BY_SIZE, counts={k: len(v) for k, v in bs.items()}, sha256=_sha(bs))
+    tt = two_thirds()
+    out['two_thirds'] = dict(n=N_TWO_THIRDS, sha256=_sha(tt), first=tt[0])
+    cr = {r: crossed(r) for r in HELDOUT_READINGS}
+    out['crossed'] = dict(max=MAX_CROSSED, counts={r: len(v) for r, v in cr.items()}, sha256=_sha(cr),
+                          megamat="E136's split by each half's own reading against every split of the odors, both ways")
+    dl = {f'{r}/{a}': [[[list(s.flies), list(s.odors)] for s in d.sets] + [list(d.anchors)] for d in deals(r, anchors=a)]
+          for r in DEAL_READINGS for a in ('panel', 'seeded')}
+    out['deals'] = dict(n=N_DEALS, seed=DEAL_SEED, readings=list(DEAL_READINGS), anchors=list(VALIDATION2_ANCHORS),
+                        sha256=_sha(dl), first={k: v[0] for k, v in dl.items()})
+    out['fly_splits'] = {r: len(fly_splits(r)) for r in READINGS if r != 'megamat/stage_error'}
+    return out
+
+
+def lock_files() -> Dict[str, Path]:
+    """The input files the statistics rest on (their sha256 in the lock, checked by `require_lock`)."""
+    from data_prep import stage_population_data as D
+    r = H.shared_dir() / 'results'
+    e148, e150, e151 = r / 'E148_megamat_other_views' / 'views', r / E150.EXPERIMENT / 'views', r / E151.EXPERIMENT
+    out = {'e134_lock': H.HERE / 'experiments' / 'E134_lock.json', 'e148_lock': r / 'E148_megamat_other_views' /
+           'lock.json', 'e150_lock': E150.LOCK_COPY, 'e151_lock': E151.LOCK_COPY, 'e148_settings': e148 /
+           'settings.parquet', 'e150_errors': e150 / 'errors.parquet', 'e151_errors': e151 / 'views' / 'errors.parquet',
+           'e143_no_aa': r / 'E143_megamat_fly_sampling' / 'splits_stage_values_no_aa.csv',
+           'e136_classes': r / E150.E136 / 'measure_strength' / 'classes.json',
+           'e139_classes': r / E150.E139 / 'classes.json', 'e141_classes': r / E150.E141 / 'classes.json',
+           'e145_classes': r / E150.E145 / 'classes.json'}
+    for st in MEGAMAT_STAGES:
+        out[f'e148_flies_{st}'] = e148 / f'flies__{st}_megamat_on.parquet'
+    for cell in ('A1', 'F', 'W', 'X'):                 # E148's fit evaluations (step 4, beside)
+        out[f'e148_cell_{cell}'] = e148 / f'{cell}.parquet'
+    for k in ('kc_soma/cmix/on', 'kc_soma/apl16/on', 'kc_soma/apl16/off', 'kc_soma/kmix/on', 'kc_soma/validation2/on'):
+        out[f"e150_flies_{k.split('/')[1]}_{k.split('/')[2]}"] = e150 / f"flies__{k.replace('/', '_')}.parquet"
+    for key in (('kc_soma', 'validation2', 'wild_type'), ('kc_soma', 'cmix', 'wild_type'),
+                ('kc_soma', 'kmix', 'wild_type'), ('kc_soma', 'apl16', 'control'), ('kc_soma', 'apl16', 'tnt')):
+        out[f'population_{key[1]}_{key[2]}'] = D.pop_path(key)
+    return out
+
+
+# ---------------------------------------------------------------------------
 # folders and the lock
 
 DIRS: Dict[str, Path] = {}
@@ -496,18 +753,92 @@ def lock_path() -> Path:
 
 
 def lock_contents() -> dict:
-    """The lock's contents (the entry's definitions, before any statistic beyond the probe)."""
-    raise NotImplementedError
+    """The lock's contents (the entry's definitions, before any statistic beyond the probe): the readings with their
+    flies and odors, the settings and sets, the draws (their rules, seeds, counts and sha256), the views, the re-read
+    reading and its check, the classes' thresholds and texts, the outcomes, the readings where the entry is silent, the
+    prediction per class, parts B and C's calls, and the sha256 of every input file."""
+    readings = {r: dict(key=rd.key, panel=rd.panel, role=rd.role, stage=rd.stage, odors=list(reading_odors(r)),
+                        flies=list(reading_flies(r)), reading=READING_OF.get(r, ''))
+                for r, rd in READINGS.items()}
+    return json.loads(json.dumps(dict(
+        experiment=EXPERIMENT, step='lock', script=SCRIPT, part_b_module=PART_B_MODULE, part_c_module=PART_C_MODULE,
+        planner=PLANNER, host=_host(), time=_now(), commits=H.code_commits(), entry=ENTRY,
+        readings=readings, verdict_readings=list(VERDICT_READINGS), megamat_readings=list(MEGAMAT_READINGS),
+        settings=dict(heldout=list(SETTINGS), heldout_sets={k: list(v) for k, v in SETTING_SETS.items()},
+                      megamat=list(MEGAMAT_SETTINGS), megamat_sets={k: list(v) for k, v in MEGAMAT_SETS.items()},
+                      ladders={k: [list(x) for x in v] for k, v in LADDERS.items()}, falls=FALL_SETTINGS,
+                      pn_dedup=f'at the PN stages settings whose saved parts are identical within {PN_DEDUP_TOL:g} on '
+                               'every wiring and entry count once (the first in order)'),
+        draws=draws_record(), views=VIEW_RULES, reread=REREAD_RULES,
+        thresholds=dict(agree_median=AGREE_MEDIAN, agree_share=AGREE_SHARE, rule2=RULE2, rests_rho=RESTS_RHO,
+                        stands_share=STANDS_SHARE, recovers_median=RECOVERS_MEDIAN, recovers_min=RECOVERS_MIN,
+                        recovers_share=RECOVERS_SHARE, decided_median=E150.DECIDED_MEDIAN,
+                        decided_min=E150.DECIDED_MIN, places_share=E150.PLACES_SHARE, reread_tol=REREAD_TOL,
+                        reread_rho=REREAD_RHO, identity_tol=IDENTITY_TOL),
+        classes=CLASSES, outcomes=OUTCOMES, outcome_rule=OUTCOME_RULE, chances=CHANCES, prediction=prediction(),
+        probe=PROBE, judgments=list(JUDGMENTS), holds=list(HOLDS), revisions=list(REVISIONS),
+        calls=dict(part_b=f'{PART_B_MODULE}: score_part_b(lock) -> dict (outcomes: (h))',
+                   part_c=f'{PART_C_MODULE}: score_part_c(lock) -> dict (outcomes: (i))'),
+        files={k: E150.file_record(v) for k, v in lock_files().items()}), default=str))
+
+
+def _strip(d: Mapping) -> dict:
+    return {k: v for k, v in d.items() if k not in ('time', 'host', 'commits', 'revisions')}
+
+
+def stats_written() -> List[str]:
+    """Any statistic of this experiment already written (results/: step 0, the views, part A, the score; the local
+    views' chunks)."""
+    rd = results_dir()
+    found = []
+    for pat in ('step0*', 'prediction.json', 'views', 'part_a_*', 'classes.json', 'score_*', 'provenance_*'):
+        found += [str(p) for p in rd.glob(pat)]
+    found += [str(p) for p in local_dir().glob('views_chunks/*')]
+    return sorted(found)
 
 
 def part_lock() -> dict:
-    """Writes the lock (results/.../lock.json and experiments/E152_lock.json, the same bytes)."""
-    raise NotImplementedError
+    """Writes the lock (results/.../lock.json and experiments/E152_lock.json, the same bytes), refusing if one exists
+    with other contents (it is never rewritten) or any statistic has been written; then commit the copy."""
+    lock = lock_contents()
+    old_p = LOCK_COPY if LOCK_COPY.exists() else (lock_path() if lock_path().exists() else None)
+    if old_p is not None:
+        old = json.loads(old_p.read_text())
+        if _strip(old) == _strip(lock):
+            print(f'{old_p} exists with these contents: not rewritten', flush=True)
+            return old
+        raise RuntimeError(f'{old_p} exists and differs: the lock is not rewritten')
+    found = stats_written()
+    if found:
+        raise PermissionError(f'statistics exist before the lock ({found[:3]}): the lock comes first')
+    txt = json.dumps(lock, indent=1) + '\n'
+    LOCK_COPY.write_text(txt)
+    lock_path().write_text(txt)
+    print(f'wrote {LOCK_COPY} and {lock_path()}; commit {LOCK_COPY.name} before any other part', flush=True)
+    return lock
+
+
+def check_lock_constants(lock: Mapping) -> None:
+    """The code's readings, settings and draws are the lock's (ValueError otherwise; the draws by their sha256)."""
+    bad = []
+    for r, rd in READINGS.items():
+        x = (lock.get('readings') or {}).get(r) or {}
+        if x.get('odors') != list(reading_odors(r)) or x.get('key') != rd.key:
+            bad.append(f'reading {r}')
+    if (lock.get('settings') or {}).get('megamat') != list(MEGAMAT_SETTINGS) or \
+            (lock.get('settings') or {}).get('heldout') != list(SETTINGS):
+        bad.append('settings')
+    got = draws_record()
+    for k, v in (lock.get('draws') or {}).items():
+        if isinstance(v, dict) and 'sha256' in v and (got.get(k) or {}).get('sha256') != v['sha256']:
+            bad.append(f'draws {k}')
+    if bad:
+        raise ValueError(f"the code's constants differ from the lock's: {bad}")
 
 
 def require_lock(copy: Optional[Path] = None, shared: Optional[Path] = None) -> dict:
     """The committed lock (LOCK_COPY committed with no uncommitted change, the same bytes as the shared copy), its files
-    checked; PermissionError otherwise."""
+    checked and the code's readings, settings and draws the lock's; PermissionError otherwise."""
     from kcq import stage_readings as R
     copy = LOCK_COPY if copy is None else Path(copy)
     if not copy.exists():
@@ -518,6 +849,7 @@ def require_lock(copy: Optional[Path] = None, shared: Optional[Path] = None) -> 
     if not shared.exists() or shared.read_bytes() != copy.read_bytes():
         raise PermissionError(f'{shared} differs from the committed {copy.name}')
     lock = json.loads(copy.read_text())
+    check_lock_constants(lock)
     E150.check_files(lock)
     lock['sha256'] = E150._sha256(copy)
     return lock
