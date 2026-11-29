@@ -7,6 +7,15 @@ from experiments import E150_input_flies as I
 from kcq import harness as H
 
 
+
+@pytest.fixture(autouse=True)
+def _private_e136_variants(monkeypatch):
+    """E143's `setting_runs` registers E139's and E141's variants with E136 and leaves them there: keep them out of the
+    tests that run after these in the same process (hal's E151 runner's tests register E141's arms themselves)."""
+    from experiments import E136_stage_population_fit as E136m
+    monkeypatch.setattr(E136m, 'VARIANT_LOADERS', dict(E136m.VARIANT_LOADERS))
+
+
 def olfdb_stimulus(col):
     """The olfdb (panel, odor1) of a lab input column: the mixtures' 'kmix0' as 'kmix @ 0', 'kmix-1' as 'kmix @ -1'."""
     panel, odor = col if isinstance(col, tuple) else ('validation2', col)
