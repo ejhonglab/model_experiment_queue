@@ -144,3 +144,32 @@ def test_pair_index():
     pi = P.pair_index(20, 1000, ('halves', 'resamples'))
     assert len(pi) == P.N_BOOT and pi[21] == (1, 21) and len({i for i, _ in pi}) == 20
     assert P.pair_index(None, 20, ('none', 'halves')) == [(0, j) for j in range(20)]
+
+
+def test_write_variants_on_a_planted_archive(tmp_path, monkeypatch):
+    monkeypatch.setitem(P.DIRS, 'results', tmp_path / 'r')
+    monkeypatch.setitem(P.DIRS, 'archive', tmp_path / 'a')
+    runs = [(5, 'family', 'validation2', 'zero', 'P3'), (6, 'A1', 'mixtures', 'f6', 'P4'),
+            (7, 'K1000', 'validation2', 'f2', 'M3')]
+    rows = []
+    for step, s, inp, fly, w in runs:
+        tag = P.point_tag(s, inp, fly, w)
+        d = tmp_path / 'a' / f'step{step}' / s / inp / w / fly
+        d.mkdir(parents=True)
+        (d / f'{tag}_run.json').write_text(json.dumps(dict(
+            tag=tag, model='C2', arm='A1', z=dict(aplpn=0.1), params=dict(fixed_thr=150.0, wKCKC_scale=149.0),
+            params_off=dict(fixed_thr=150.0), pn_inhadd=1017.3, host='hal')))
+        rows.append(dict(tag=tag, step=step, setting=s, input=inp, fly=fly, wiring=w, fixed_thr=151.0, rate_on=0.05,
+                         input_variant='zero' if fly == 'zero' else 'repro', host='viki', lane='viki', time='t'))
+    (tmp_path / 'r').mkdir()
+    pd.DataFrame(rows).to_csv(tmp_path / 'r' / 'reads_viki_viki.csv', index=False)
+    df = P.write_variants()
+    assert len(df) == 3 and df.tag.is_unique and set(df.part) == {'step5', 'step6', 'step7'}
+    r = df.set_index('tag').loc['A1_mixtures_f6_P4']
+    assert r['fixed_thr'] == 151.0 and r['wKCKC_scale'] == 149.0 and r['off_fixed_thr'] == 150.0
+    assert r['pn_inhadd'] == 1017.3 and r['z_aplpn'] == 0.1 and r['reading'] == 'read' and r['host'] == 'viki'
+    assert df.set_index('tag').loc['family_validation2_zero_P3', 'reading'] == 'identity'
+    assert (tmp_path / 'r' / 'variants.csv').exists()
+    pd.DataFrame(rows[:2]).to_csv(tmp_path / 'r' / 'reads_viki_viki.csv', index=False)
+    with pytest.raises(ValueError, match='no row in the reads'):
+        P.write_variants()

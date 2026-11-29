@@ -80,6 +80,8 @@ PARAM_COLS = ['tag', 'variant', 'base', 'config', 'kind', 'point', 'part', 'seed
     'step', 'setting', 'fly', 'input_deviation', 'start', 'thr_vs_own', 'apl_vs_own', 'input_sha256',
     # E149's variants.csv: the pick (a saved evaluation of one megamat fit), its cell and the loss that picked it
     'cell', 'pick', 'loss',
+    # E150's variants.csv: the read's part-B input (validation2 or the mixtures) and its input variant
+    'input', 'input_variant',
     'n_kcs', 'n_glomeruli', 'rate_on', 'rate_off', 'rate_acute_off', 'rate_homeo_full_off',
     'rate_homeo_data_off', 'error']
 STATS_NAMES = ['stats_variants.csv', 'models.csv', 'wkckc_controls.csv', 'sweep.csv']
@@ -120,6 +122,8 @@ PARAMS_TABLES = {
     'E147_megamat_input_flies': ('variants.csv',),
     # E149: one row per run its runner wrote into the archive (`--part variants`: identity/, step<k>/, step2's extended/)
     'E149_two_view_picks': ('variants.csv',),
+    # E150: one row per run its runner wrote into the archive (`--part variants`: step5/, step6/, step7/)
+    'E150_heldout_panels_calyx': ('variants.csv',),
 }
 
 # experiments whose step folders repeat their files' names: per folder pattern (fnmatch on the file's folder under
@@ -162,6 +166,10 @@ IN_PLACE = {
                             '<cell>e<eval>, a saved evaluation of one megamat fit), step 2\'s extended runs in '
                             'step2/<pick>/extended/B/<step>/ (E102\'s part-B layout: tag <wiring>, unique with its subdir) '
                             'and the identity runs in identity/<pick>/ (tag identity_<pick>_<wiring>)'),
+    'E150_heldout_panels_calyx': ('every read in step<k>/<setting>/<input>/<wiring>/<fly>/ (tag '
+                                  '<setting>_<input>_<fly>_<wiring>; the setting family, A1, F1000 or K1000, the '
+                                  'input validation2 or mixtures, the fly one of its ORN input flies f0, f1, ... '
+                                  'or zero for step 5\'s identity runs)'),
 }
 # folders of outputs withheld from queue work (e.g. E97's withheld_2026-11-15/, built from connectome tables that queue
 # work does not use; CLAUDE.md, "Connectome data"): never copied, at any depth
