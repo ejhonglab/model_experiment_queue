@@ -119,3 +119,33 @@ def test_lock_constants_and_require_lock(tmp_path, monkeypatch):
         P.part_lock()
     with pytest.raises(PermissionError, match='not committed'):
         P.require_lock(copy=copy, shared=tmp_path / 'r' / 'lock.json')
+
+
+def test_loaders_on_a_planted_table(monkeypatch):
+    rng = np.random.default_rng(3)
+    odors = list(P.reading_odors('cmix'))
+    fl, md = _planted_parts(rng, odors, n_flies=4, rows=range(6))
+    flies = pd.DataFrame({'fly': [f'f{i}' for i in range(4)],
+                          **{f'{q}:{e}': fl[q][e].to_numpy() for q in fl for e in fl[q].columns}})
+    halves = ['all', 'sub:0-1', 'sub:2-3']
+    rows = pd.DataFrame({'name': ['family', 'E136:A1'] * 3, 'wiring': ['P3'] * 6, 'half': np.repeat(halves, 2),
+                         **{f'{q}:{e}': md[q][e].to_numpy() for q in md for e in md[q].columns}})
+    fp = P._split_wide(flies, ['fly'])
+    mp = P._split_wide(rows, ['name', 'wiring', 'half'])
+    assert list(fp['sharing/who'].columns) == list(fl['sharing/who'].columns) and mp['strength/rate'].shape == (6, 8)
+    t = P.Table(fly_parts=fp, model_parts=mp, rows=mp['strength/rate'].index, flies=list(flies['fly']), odors=odors)
+    monkeypatch.setitem(P._C, ('table', 'cmix'), t)
+    part = odors[:5]
+    e = P.rows_errors('cmix', part)
+    assert list(e.index) == [('family', 'P3'), ('E136:A1', 'P3')]
+    pv = P.part_view(fp, {q: d.iloc[:2].set_axis(e.index) for q, d in mp.items()}, part)
+    assert np.allclose(e['strength'], pv.errors['strength'])
+    eh = P.rows_errors('cmix', part, half='sub:2-3')
+    w = P.half_weights(t, 'sub:2-3')
+    assert list(w) == [0, 0, 0.5, 0.5]
+    ph = P.part_view(fp, {q: d.iloc[4:6].set_axis(e.index) for q, d in mp.items()}, part, fly_weights=w)
+    assert np.allclose(eh['sharing'], ph.errors['sharing'])
+    v = P.setting_values(e, 'strength', ['family', 'E136:A1', 'E139:K_inhadd1000'], wirings=['P3'])
+    assert np.isfinite(v['family']) and np.isnan(v['E139:K_inhadd1000'])
+    wo = P.rows_errors('cmix', odors[1:], mode='without')
+    assert wo.shape == (2, 1)

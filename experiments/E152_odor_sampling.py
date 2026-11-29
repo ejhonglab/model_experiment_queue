@@ -43,8 +43,18 @@ The interface for hal's and viki's parts (every name below is in this module):
   wiring, strength, sharing): every saved setting's errors on a part of a reading's odors, per wiring, from part A's
   saved parts (results/E152_odor_sampling/views/parts_<reading>.parquet; megamat from E148's settings views), against
   all the reading's flies or a half's own reading ('sub:<indices>').
-- The re-read reading (breadth on a part): `reread(run, wiring, reading, odors, half=None)` -> (views, scores), E151's
-  set reading on a list of odors with the flies' curve and noise set on the part.
+- The loaders of the saved per-odor parts (part C reads these): `table_of(reading)` -> Table(fly_parts, model_parts,
+  rows, flies, odors) (flies x entries and rows (name, wiring, half) x entries per '<view>/<part>', as scored on the
+  whole panel): `heldout_table(reading)` from part A's views (results/E152_odor_sampling/views/parts_<reading>.parquet
+  and flies_<reading>.parquet: E150's readings at the mixtures and the APL16 somata, validation2's six as scored with
+  its halves and set k's own reading 'own_all', sets i and j by E151's readings; all eight wirings, every half on T),
+  `megamat_table(stage)` from E148's settings views (all eight wirings, 'all' and E136's split's halves);
+  `half_weights(table, half)`; `rows_errors(reading, odors, half='all', views=PART_VIEWS, mode='own', names=None)`
+  (index name, wiring) and `part_errors(...)` (the same as columns); `setting_values(errors, view, names, wirings=T)`
+  (the mean over T).
+- The re-read reading (breadth on a part): `reread(run, wiring, reading, odors, half=None, mode='part')` -> (views,
+  scores): mode 'part' the entry's (the curve and the noise set on the part's odors), 'panel' E151's set reading on a
+  list of odors (the curve on the panel's odors; step 0's identity with E151's shared-odor rows).
 - A deal (part C): `deals(reading, n=N_DEALS, seed=DEAL_SEED, anchors='panel')` -> [Deal(index, sets, anchors)],
   each set a DealSet(flies, odors): the reading's flies dealt at random into three sets (two for fewer than six flies),
   each set given the three anchor odors and a random half of the others, every odor in one set at least. Anchors
@@ -398,22 +408,26 @@ def restrict(table: pd.DataFrame, part: str, odors: Sequence[str], mode: str = '
 
 
 def part_view(fly_parts: Mapping[str, pd.DataFrame], model_parts: Mapping[str, pd.DataFrame], odors: Sequence[str],
-              views: Sequence[str] = PART_VIEWS, mode: str = 'own', fly_weights: Optional[np.ndarray] = None
-              ) -> PartView:
+              views: Sequence[str] = PART_VIEWS, mode: str = 'own', fly_weights: Optional[np.ndarray] = None,
+              whole: bool = False) -> PartView:
     """A part of the odors read by its own view (the entry's definition; `mode` 'entries' the entries' view): every
     model row's error per view in the part's one-fly units, from the saved as-scored parts ('<view>/<part>' ->
     flies x entries and rows x entries, the same entries). Each part's error is the root mean square over the part's
     entries of the row minus the flies' mean (weighted by `fly_weights`, e.g. a half's, default all the flies), over
     the part's one-fly unit (kcq.population_fit's: the root mean squared distance of one fly from the mean of the
     others, over the part's entries, from all the flies given); a view's error the root mean square of its parts'
-    (kcq.population_fit's score_rows). Returns PartView(errors: DataFrame rows x views, views: per part the errors,
+    (kcq.population_fit's score_rows). `whole` (the whole panel) keeps every entry of every part, breadth's bins
+    included (step 0's identities). Returns PartView(errors: DataFrame rows x views, views: per part the errors,
     units: per part, mean: per part the flies' mean, odors, mode)."""
     from kcq import population_fit as PF
     per, units, means = {}, {}, {}
     for view in views:
         for q in [q for q in model_parts if q.startswith(f'{view}/') and q in fly_parts]:
-            F = restrict(fly_parts[q], q, odors, mode)
-            M = restrict(model_parts[q], q, odors, mode).reindex(columns=F.columns)
+            if whole and not q.startswith(('strength/', 'sharing/')):
+                F, M = fly_parts[q].astype(float), model_parts[q].astype(float).reindex(columns=fly_parts[q].columns)
+            else:
+                F = restrict(fly_parts[q], q, odors, mode)
+                M = restrict(model_parts[q], q, odors, mode).reindex(columns=F.columns)
             A = F.to_numpy(dtype=float)
             units[q] = PF._one_fly_unit(A)
             if fly_weights is None:
@@ -450,26 +464,6 @@ def part_floor(fly_parts: Mapping[str, pd.DataFrame], odors: Sequence[str], view
     ref = PF._reference_from_parts(parts, flies, list(odors), ())
     fl = PF.floor_summary(PF.floor(ref, n_boot=n_boot, seed=seed))
     return {v: float(fl[f'view_{v}']) for v in views if f'view_{v}' in fl}
-
-
-def part_errors(reading: str, odors: Sequence[str], half: str = 'all', names: Optional[Sequence[str]] = None,
-                wirings: Sequence[str] = WIRINGS, mode: str = 'own') -> pd.DataFrame:
-    """Every saved setting's errors on a part of a reading's odors (`part_view`), per wiring: rows name, wiring and
-    one column per view of PART_VIEWS, against all the reading's flies ('all') or by a half's own reading
-    ('sub:<indices>', the half's mean in the part's units of all the flies). From part A's saved parts
-    (results/E152_odor_sampling/views/parts_<reading>.parquet, `--part views`) at the held-out somata and E148's
-    settings views at megamat. The megamat stage error is the root mean square of the four stages' errors on the
-    part."""
-    raise NotImplementedError('part A first (the lock, then --part views)')
-
-
-# ---------------------------------------------------------------------------
-# the re-read reading
-
-def reread(run, wiring: str, reading: str, odors: Sequence[str], half: Optional[Sequence[int]] = None):
-    """A run's KC somata at a held-out reading re-read on a part of its odors (E151's set reading on a list of odors,
-    with the flies' curve and noise set on the part): (views, scores) with breadth on the part."""
-    raise NotImplementedError('after the lock')
 
 
 # ---------------------------------------------------------------------------
@@ -632,6 +626,9 @@ JUDGMENTS: Tuple[str, ...] = (
     "rows at 1e-9, being recomputed from other code paths), a reading whose identity fails gets no class.",
     "15. The APL16 somata with APL on and off share the APL16 panel's parts of its 16 odors (one panel), as megamat's "
     "stages share megamat's; every other reading's draws are its own (sets i and j hold different odors).",
+    "16. (After the lock, before any statistic: the views' reading.) Every half's own reading is read on T, where the "
+    "values are taken; on S all the flies alone (and set k's own reading, sets i and j), for the family's spread over "
+    "the eight wirings and the all-eight values beside.",
 )
 HOLDS: Tuple[str, ...] = (
     'nothing run, fitted, searched or weighted; no setting chosen by a held-out panel, a part of one or a part of its '
@@ -856,13 +853,448 @@ def require_lock(copy: Optional[Path] = None, shared: Optional[Path] = None) -> 
 
 
 # ---------------------------------------------------------------------------
-# step 0, part A, the score
+# part A's views: the per-odor parts of every saved setting at the held-out somata (all eight wirings, every half)
 
-def part_step0() -> dict:
-    raise NotImplementedError
+HELDOUT_INPUTS: Dict[str, Tuple[str, ...]] = {'validation2': ('validation2/k', 'validation2/i', 'validation2/j'),
+                                              'mixtures': ('cmix', 'kmix'), 'apl16': ('apl16/on', 'apl16/off')}
+HALF_ALL, HALF_OWN_ALL = 'all', 'own_all'     # set k's own reading of all six (E151's) beside its as-scored 'all'
+_C: Dict[object, object] = {}
+
+
+def safe(reading: str) -> str:
+    return reading.replace('/', '_')
+
+
+def views_dir() -> Path:
+    d = results_dir() / 'views'
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def heldout_reference(reading: str, model_odors: Sequence[str]):
+    """The whole panel's reference of a held-out reading: validation2's sets E151's (`set_reference`); every other
+    panel E143's `_reference` (E134's fly_side_read of all its flies, on the model's odors the flies have)."""
+    from experiments import E134_population_baseline as B
+    from kcq import population_fit as PF
+    if READINGS[reading].panel == 'validation2':
+        return E151.set_reference(reading.split('/')[1])
+    key = ('ref', reading, tuple(model_odors))
+    if key not in _C:
+        fp, have = B.fly_side_read(E150.panel_population(READINGS[reading].key))
+        od = [o for o in model_odors if o in set(have)]
+        _C[key] = PF.fly_reference(fp, od, B.breadth_edges(len(od)))
+    return _C[key]
+
+
+def _flat(views: Mapping[str, pd.Series], parts: Sequence[str]) -> Dict[str, float]:
+    return {f'{q}:{e}': float(v) for q in parts if q in views for e, v in views[q].items()}
+
+
+def _e150_caches(inp: str):
+    """E150's reads of a held-out input: [(half index or None, FlyCache)], the j-th half of every split of each key's
+    flies read together (E150's `read_input`), None all the flies."""
+    from kcq import stage_readings as R
+    keys = [READINGS[r].key for r in HELDOUT_INPUTS[inp]]
+    subs = {k: E150.key_subsets(k) for k in keys}
+    out = []
+    for j in [None] + list(range(max(len(v) for v in subs.values()))):
+        fixed = {}
+        for k in keys:
+            st, pan, cond = k.split('/')
+            if j is None:
+                fixed[(st, pan, cond)] = E150.panel_population(k)
+            elif j < len(subs[k]):
+                fixed[(st, pan, cond)] = _subset_pop(k, tuple(E150.panel_flies(k)[i] for i in subs[k][j]))
+            for c in R.CONDITIONS:
+                fixed.setdefault((st, pan, c), None)
+        out.append((j, R.FlyCache(fixed=fixed, fallback=False)))
+    return out, subs
+
+
+def _subset_pop(key: str, names: Tuple[str, ...]):
+    from kcq import stage_readings as R
+    k = ('sub', key, names)
+    if k not in _C:
+        _C[k] = R.subset_flies(E150.panel_population(key), list(names))
+    return _C[k]
+
+
+def read_heldout_parts(name: str, inp: str, runs: Mapping[str, object]) -> Dict[str, List[dict]]:
+    """One setting's runs on a held-out input, every part of every reading kept: {reading: rows (name, wiring, half,
+    '<part>:<entry>' ...)}. Validation2: E151's paths (set k as scored, its halves and its own reading of all six;
+    sets i and j by their own readings and halves); the mixtures and the APL16 somata: E150's `read_input` path (all
+    the flies, and the j-th half of every split of each key read together)."""
+    from experiments import E136_stage_population_fit as F
+    from kcq import stage_readings as R
+    out: Dict[str, List[dict]] = {r: [] for r in HELDOUT_INPUTS[inp]}
+    for w, run in runs.items():
+        si = F.seed_index(w)
+        with_halves = w in T_WIRINGS          # every half's own reading on T, all the flies alone on S (JUDGMENTS 16)
+        if inp == 'validation2':
+            plan = [(None, 'validation2/k', HALF_ALL)]
+            plan += [(E151.set_flies('k'), 'validation2/k', HALF_OWN_ALL)]
+            for s in ('k', 'i', 'j'):
+                if s != 'k':
+                    plan.append((E151.set_flies(s), f'validation2/{s}', HALF_ALL))
+                for h in (E151.set_halves(s) if with_halves else []):
+                    plan.append((tuple(E151.set_flies(s)[i] for i in h), f'validation2/{s}', sub_name(h)))
+            for names, reading, half in plan:
+                pop = E151.read_population(run, w, E151._fly_cache(names))
+                ref = E151.set_reference(reading.split('/')[1])
+                v = E151.score_population(pop, ref)[0]
+                out[reading].append(dict(name=name, wiring=w, half=half, **_flat(v, list(ref.parts))))
+            continue
+        caches, subs = _e150_caches(inp)
+        for j, cache in (caches if with_halves else caches[:1]):
+            rd = R.read_run(run, stages=['kc_soma'], lock=E151._e134_lock(), flies=cache, seed_index=si)
+            for reading in HELDOUT_INPUTS[inp]:
+                k = READINGS[reading].key
+                if j is not None and j >= len(subs[k]):
+                    continue
+                st, pan, cond = k.split('/')
+                pop = rd.populations.get((st, pan, cond))
+                if pop is None:
+                    continue
+                ref = heldout_reference(reading, list(pop.values.columns))
+                from kcq import population_fit as PF
+                v = PF.reference_views(pop, ref)
+                half = HALF_ALL if j is None else sub_name(subs[k][j])
+                out[reading].append(dict(name=name, wiring=w, half=half, **_flat(v, list(ref.parts))))
+    return out
+
+
+def sub_name(idx: Sequence[int]) -> str:
+    return E150.sub_name(idx)
+
+
+def _views_job(name: str) -> dict:
+    out = local_dir('views_chunks')
+    done = out / f"{name.replace(':', '__')}__done.json"
+    if done.exists():
+        return dict(name=name, status='saved before')
+    t0 = time.time()
+    n = {}
+    for inp in HELDOUT_INPUTS:
+        runs = _setting_runs(name, inp, WIRINGS)
+        if not all(w in runs for w in T_WIRINGS):
+            return dict(name=name, status=f'{inp}: only {sorted(runs)}')
+        rows = read_heldout_parts(name, inp, runs)
+        for reading, rr in rows.items():
+            p = out / f"{name.replace(':', '__')}__{safe(reading)}.parquet"
+            df = pd.DataFrame(rr)
+            tmp = p.with_name(f'.{p.name}.{socket.gethostname()}.tmp')
+            df.to_parquet(tmp, index=False)
+            tmp.replace(p)
+            n[reading] = len(df)
+    done.write_text(json.dumps(dict(name=name, rows=n, seconds=round(time.time() - t0, 1))))
+    return dict(name=name, status='read', rows=n, seconds=round(time.time() - t0, 1))
+
+
+def _setting_runs(name: str, inp: str, wirings: Sequence[str]) -> Dict[str, object]:
+    """A saved setting's runs on a held-out input on `wirings` (E151's `setting_runs` given the input)."""
+    from types import SimpleNamespace
+    if name.startswith('E145_'):
+        from experiments import E145_score as S
+        load = S.cell_loader(name.split('_', 1)[1])
+        return {w: r for w in wirings for r in [load(SimpleNamespace(panel=inp, wiring=w, half=None))] if r is not None}
+    if name.startswith('E149_'):
+        from experiments import E149_two_view_picks as E149m
+        p = E149m.picks()[name.split('_', 1)[1]]
+        return {w: r for w in wirings for r in [E149m.load_read(E149m.Point(E149m.pick_step(p), p.name, inp, w))]
+                if r is not None}
+    from experiments import E143_megamat_fly_sampling as E143m
+    return E143m.setting_runs(E143m.SETTING_BY_NAME[name], inp, wirings)
+
+
+def write_flies_parts() -> Dict[str, int]:
+    """Each held-out reading's flies' parts on the whole panel (its reference's parts: flies x entries, wide) to
+    results/.../views/flies_<reading>.parquet."""
+    from data_prep import stage_population_data as D
+    out = {}
+    for reading in HELDOUT_READINGS:
+        ref = heldout_reference(reading, list(D.panel_odors(READINGS[reading].panel)))
+        rows = []
+        for f in ref.flies:
+            rows.append(dict(fly=f, **{f'{q}:{e}': float(v) for q, df in ref.parts.items() for e, v in df.loc[f].items()}))
+        df = pd.DataFrame(rows)
+        df.to_parquet(views_dir() / f'flies_{safe(reading)}.parquet', index=False)
+        out[reading] = len(df)
+    return out
 
 
 def part_views(jobs: int = 1) -> dict:
+    """Part A's views: every saved setting's runs at the held-out somata (all eight wirings) with every part of every
+    reading kept, all the flies and every half's own reading (`read_heldout_parts`), resumable per setting in
+    outputs/.../views_chunks/; results/.../views/parts_<reading>.parquet (rows name, wiring, half; a column per
+    '<part>:<entry>') and flies_<reading>.parquet, with a summary."""
+    lock = require_lock()
+    commits = {k: v for k, v in H.code_commits().items() if not isinstance(v, (dict, list))}
+    t0 = time.time()
+    _C['commits_at_start'] = H.code_commits()
+    fl = write_flies_parts()
+    if jobs > 1:
+        import multiprocessing as mp
+        with mp.get_context('fork').Pool(jobs) as pool:
+            rows = []
+            for r in pool.imap_unordered(_views_job, list(SETTINGS)):
+                print(json.dumps(r), flush=True)
+                rows.append(r)
+    else:
+        rows = []
+        for nm in SETTINGS:
+            rows.append(_views_job(nm))
+            print(json.dumps(rows[-1]), flush=True)
+    sizes = {}
+    for reading in HELDOUT_READINGS:
+        fs = sorted(local_dir('views_chunks').glob(f'*__{safe(reading)}.parquet'))
+        df = pd.concat([pd.read_parquet(f) for f in fs], ignore_index=True)
+        for c in ('name', 'wiring', 'half'):
+            df[c] = df[c].astype(str).astype('category')
+        df.to_parquet(views_dir() / f'parts_{safe(reading)}.parquet', index=False, compression='zstd')
+        sizes[reading] = int(len(df))
+    rec = dict(part='views', jobs=rows, n=len(rows), rows=sizes, flies=fl,
+               missing=[r for r in rows if not str(r['status']).startswith(('read', 'saved'))],
+               seconds=round(time.time() - t0, 1), host=_host(), time=_now(), lock_sha256=lock.get('sha256'), **commits)
+    _write_json(views_dir() / 'summary.json', rec)
+    provenance('views', lock)
+    return dict(n=rec['n'], rows=sizes, missing=rec['missing'], seconds=rec['seconds'])
+
+
+def _write_json(path: Path, obj) -> None:
+    import os
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f'.{path.name}.{_host()}.{os.getpid()}.tmp')
+    tmp.write_text(json.dumps(obj, indent=1, default=lambda x: x.item() if hasattr(x, 'item') else str(x)) + '\n')
+    os.replace(tmp, path)
+
+
+def _write_csv(df: pd.DataFrame, name: str) -> Path:
+    import os
+    path = results_dir() / name
+    tmp = path.with_name(f'.{path.name}.{_host()}.{os.getpid()}.tmp')
+    df.to_csv(tmp, index=False)
+    os.replace(tmp, path)
+    return path
+
+
+def provenance(part: str, lock: Mapping, **extra) -> None:
+    """provenance_<part>.json: the code's commits when the part started (`_C['commits_at_start']`, else now)."""
+    commits = _C.pop('commits_at_start', None) or H.code_commits()
+    _write_json(results_dir() / f'provenance_{part}.json',
+                dict(part=part, script=SCRIPT, **commits, host=_host(), time=_now(),
+                     lock_sha256=lock.get('sha256'), **extra))
+
+
+# ---------------------------------------------------------------------------
+# the saved parts as tables (held-out: part A's views; megamat: E148's settings views)
+
+Table = namedtuple('Table', 'fly_parts model_parts rows flies odors')
+
+
+def _split_wide(df: pd.DataFrame, id_cols: Sequence[str]) -> Dict[str, pd.DataFrame]:
+    cols = [c for c in df.columns if c not in id_cols]
+    by: Dict[str, List[str]] = {}
+    for c in cols:
+        q, _, e = c.partition(':')
+        by.setdefault(q, []).append(c)
+    idx = pd.MultiIndex.from_frame(df[list(id_cols)].astype(str)) if len(id_cols) > 1 else \
+        pd.Index(df[id_cols[0]].astype(str))
+    return {q: pd.DataFrame(df[cs].to_numpy(dtype=float), index=idx, columns=[c.partition(':')[2] for c in cs])
+            for q, cs in by.items()}
+
+
+def heldout_table(reading: str) -> Table:
+    """A held-out reading's saved parts: the flies' (flies x entries per part) and the model's (rows (name, wiring,
+    half) x entries per part), cached."""
+    key = ('table', reading)
+    if key not in _C:
+        fl = pd.read_parquet(views_dir() / f'flies_{safe(reading)}.parquet')
+        md = pd.read_parquet(views_dir() / f'parts_{safe(reading)}.parquet')
+        fp = _split_wide(fl, ['fly'])
+        mp = _split_wide(md, ['name', 'wiring', 'half'])
+        for q in list(mp):
+            if q in fp:
+                mp[q] = mp[q].reindex(columns=fp[q].columns)
+        _C[key] = Table(fly_parts=fp, model_parts=mp, rows=next(iter(mp.values())).index,
+                        flies=list(fl['fly'].astype(str)), odors=reading_odors(reading))
+    return _C[key]
+
+
+def megamat_table(stage: str) -> Table:
+    """A megamat stage's saved parts from E148's settings views (all eight wirings; 'all' and E136's split's halves by
+    their own readings) and its flies' parts, cached."""
+    key = ('table', 'megamat', stage)
+    if key not in _C:
+        d = H.shared_dir() / 'results' / 'E148_megamat_other_views' / 'views'
+        x = pd.read_parquet(d / 'settings.parquet', filters=[('stage', '==', stage)])
+        x = x[x['part'].isin(list(STRENGTH_PARTS + SHARING_PARTS + ('breadth/bins',)))]
+        x = x.assign(col=x['part'].astype(str) + ':' + x['entry'].astype(str), half=x['reading'].astype(str))
+        wide = x.pivot_table(index=['name', 'wiring', 'half'], columns='col', values='value', aggfunc='first',
+                             observed=True).reset_index()
+        f = pd.read_parquet(d / f'flies__{stage}_megamat_on.parquet')
+        f = f[f['part'].isin(list(STRENGTH_PARTS + SHARING_PARTS + ('breadth/bins',)))]
+        f = f.assign(col=f['part'].astype(str) + ':' + f['entry'].astype(str))
+        fw = f.pivot_table(index='fly', columns='col', values='value', aggfunc='first', observed=True)
+        order = list(dict.fromkeys(f['fly'].astype(str)))
+        fw = fw.reindex(order).reset_index()
+        fp = _split_wide(fw, ['fly'])
+        mp = _split_wide(wide, ['name', 'wiring', 'half'])
+        for q in list(mp):
+            if q in fp:
+                mp[q] = mp[q].reindex(columns=fp[q].columns)
+        _C[key] = Table(fly_parts=fp, model_parts=mp, rows=next(iter(mp.values())).index, flies=order,
+                        odors=reading_odors(f'megamat/{stage}'))
+    return _C[key]
+
+
+def table_of(reading: str) -> Table:
+    rd = READINGS[reading]
+    return megamat_table(rd.stage) if rd.panel == 'megamat' else heldout_table(reading)
+
+
+def half_weights(table: Table, half: str) -> Optional[np.ndarray]:
+    """The flies' weights of a half ('sub:<indices>': 1 / its size on its flies; None for 'all' and set k's
+    'own_all'). At megamat 'e136_a' / 'e136_b' name E136's split's halves of each stage (`rows_errors`)."""
+    if not str(half).startswith('sub:'):
+        return None
+    idx = [int(i) for i in str(half)[4:].split('-')]
+    w = np.zeros(len(table.flies))
+    w[idx] = 1.0 / len(idx)
+    return w
+
+
+def rows_errors(reading: str, odors: Sequence[str], half: str = HALF_ALL, views: Sequence[str] = PART_VIEWS,
+                mode: str = 'own', names: Optional[Sequence[str]] = None) -> pd.DataFrame:
+    """Every saved row's errors (index name, wiring) on a part of a reading's odors, against all the flies or a half's
+    own reading (the half's rows, the half's mean in all the flies' units on the part); the megamat stage error the
+    root mean square of the four stages' (each on the part in its own units)."""
+    if reading in MEGAMAT_READINGS and str(half).startswith('e136_'):
+        from experiments import E148_megamat_other_views as M
+        if reading == 'megamat/stage_error':
+            pass
+        else:
+            half = sub_name(M.e136_halves(READINGS[reading].stage)[str(half)[5:]])
+    if reading == 'megamat/stage_error':
+        per = [rows_errors(f'megamat/{s}', odors, half, views, mode, names) for s in MEGAMAT_STAGES]
+        idx = per[0].index
+        for p in per[1:]:
+            idx = idx.intersection(p.index, sort=False)
+        return pd.DataFrame({v: np.sqrt(np.mean([p.loc[idx, v].to_numpy() ** 2 for p in per], axis=0)) for v in views},
+                            index=idx)
+    t = table_of(reading)
+    sel = t.rows.get_level_values('half') == str(half)
+    if names is not None:
+        sel &= t.rows.get_level_values('name').isin(list(names))
+    mp = {q: df[sel] for q, df in t.model_parts.items()}
+    mp = {q: df.set_axis(df.index.droplevel('half'), axis=0) for q, df in mp.items()}
+    w = half_weights(t, half)
+    if mode == 'without':
+        return _without_errors(t, mp, odors, w)
+    whole = set(odors) == set(t.odors)
+    vs = [v for v in views if v != 'breadth' or whole]
+    pv = part_view(t.fly_parts, mp, odors if not whole else t.odors, views=vs, mode=mode, fly_weights=w,
+                   whole=whole)
+    return pv.errors
+
+
+def _without_errors(t: Table, mp: Mapping[str, pd.DataFrame], odors: Sequence[str], w) -> pd.DataFrame:
+    """E143's 'without': strength errors with the left-out odors' entries counted as matching (difference 0), the
+    number of entries and the whole panel's units kept (E143's `_part_errors` with `drop`)."""
+    from kcq import population_fit as PF
+    keep = set(odors)
+    per = []
+    for q in STRENGTH_PARTS:
+        if q not in mp or q not in t.fly_parts:
+            continue
+        A = t.fly_parts[q].to_numpy(dtype=float)
+        unit = PF._one_fly_unit(A)
+        if w is None:
+            mu = PF._nanmean_rows(A)
+        else:
+            fin = np.isfinite(A)
+            mu = (w @ np.where(fin, A, 0.0)) / (w @ fin.astype(float))
+        D = mp[q].to_numpy(dtype=float) - mu[None, :]
+        drop = [i for i, e in enumerate(t.fly_parts[q].columns) if e not in keep]
+        D[:, drop] = np.where(np.isfinite(D[:, drop]), 0.0, D[:, drop])
+        ok = np.isfinite(D)
+        per.append(np.sqrt(np.where(ok, D ** 2, 0.0).sum(axis=1) / np.maximum(ok.sum(axis=1), 1)) / unit)
+    idx = next(iter(mp.values())).index
+    return pd.DataFrame({'strength': np.sqrt(np.mean(np.square(per), axis=0))}, index=idx)
+
+
+def part_errors(reading: str, odors: Sequence[str], half: str = 'all', names: Optional[Sequence[str]] = None,
+                wirings: Sequence[str] = WIRINGS, mode: str = 'own') -> pd.DataFrame:
+    """Every saved setting's errors on a part of a reading's odors (`part_view`), per wiring: rows name, wiring and
+    one column per view of PART_VIEWS, against all the reading's flies ('all') or by a half's own reading
+    ('sub:<indices>', the half's mean in the part's units of all the flies). From part A's saved parts
+    (results/E152_odor_sampling/views/parts_<reading>.parquet, `--part views`) at the held-out somata and E148's
+    settings views at megamat. The megamat stage error is the root mean square of the four stages' errors on the
+    part."""
+    e = rows_errors(reading, odors, half, PART_VIEWS, mode, names).reset_index()
+    return e[e['wiring'].isin(list(wirings))].reset_index(drop=True)
+
+
+def setting_values(errors: pd.DataFrame, view: str, names: Sequence[str], wirings: Sequence[str] = T_WIRINGS
+                   ) -> pd.Series:
+    """Each setting's value: the mean over `wirings` of each wiring's error (NaN unless all are read)."""
+    e = errors.reset_index() if 'name' not in errors.columns else errors
+    x = e[e['wiring'].isin(list(wirings))]
+    g = x.groupby('name', observed=True)[view].agg(['mean', 'count'])
+    return pd.Series({n: float(g.loc[n, 'mean']) if n in g.index and int(g.loc[n, 'count']) == len(wirings) else np.nan
+                      for n in names})
+
+
+# ---------------------------------------------------------------------------
+# the re-read reading
+
+def reread(run, wiring: str, reading: str, odors: Sequence[str], half: Optional[Sequence[int]] = None,
+           mode: str = 'part'):
+    """A run's KC somata at a held-out reading re-read on a part of its odors: (views, scores). Mode 'part' (the
+    entry's): the reading's flies (validation2's six as scored: all 20; a half: its own) set the curve and the noise on
+    the part's odors (kcq.stage_readings' read_stage on the part), the reference the reading's flies on the part with
+    E134's breadth edges for its size. Mode 'panel': E151's set reading on a list of odors (validation2's sets only)."""
+    from experiments import E134_population_baseline as B
+    from experiments import E136_stage_population_fit as F
+    from kcq import population_fit as PF
+    from kcq import stage_readings as R
+    rd = READINGS[reading]
+    if mode == 'panel':
+        s = reading.split('/')[1]
+        r = E151.set_reading(s, odors, half=half)
+        return E151.read_run_at_set(run, wiring, r)
+    st, pan, cond = rd.key.split('/')
+    if rd.panel == 'validation2':
+        s = reading.split('/')[1]
+        flies = E151.set_flies(s) if half is None else tuple(E151.set_flies(s)[int(i)] for i in half)
+        curve_pop = E151.population() if (half is None and s == 'k') else E151._subset_population(flies)
+        fl = {'on': curve_pop, 'off': None}
+        ref_full = E151.set_reference(s, odors)
+    else:
+        allf = E150.panel_flies(rd.key)
+        names = tuple(allf) if half is None else tuple(allf[int(i)] for i in half)
+        pop_k = E150.panel_population(rd.key) if half is None else _subset_pop(rd.key, names)
+        if pan == 'apl16':
+            other = 'kc_soma/apl16/off' if cond == 'on' else 'kc_soma/apl16/on'
+            fl = {cond: pop_k, ('off' if cond == 'on' else 'on'): E150.panel_population(other)}
+        else:
+            fl = {'on': pop_k, 'off': None}
+        fp, have = B.fly_side_read(E150.panel_population(rd.key))
+        od = [o for o in odors if o in set(have)]
+        ref_full = PF.fly_reference(fp, od, B.breadth_edges(len(od)))
+    reading_r = R.DEFAULT_READINGS['kc_soma']
+    pops, _, _, _ = R.read_stage(run, st, pan, list(odors), reading_r, fl, F.seed_index(wiring),
+                                 lock=E151._e134_lock())
+    pop = pops[cond]
+    ref = ref_full if half is None else PF.subset_reference(ref_full, [f for f in (flies if rd.panel == 'validation2'
+                                                                                   else names)], keep_units=True)
+    views = PF.reference_views(pop, ref)
+    return views, PF.score_views(views, ref)
+
+
+# ---------------------------------------------------------------------------
+# step 0, part A, the score
+
+def part_step0() -> dict:
     raise NotImplementedError
 
 
