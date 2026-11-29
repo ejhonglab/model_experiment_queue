@@ -53,3 +53,21 @@ def test_lowest_table_reads_the_settings_classes(tmp_path):
     assert '| control mixtures, all | E136:A1 | 1.810 | 1.100 | – |' in out
     v = pd.read_csv(sd / 'writeup_values.csv')
     assert (v['panel'] == 'lowest').sum() == 3
+
+
+def test_realism_table_from_e139(tmp_path):
+    sd = tmp_path / 'E150_heldout_panels_calyx'
+    sd.mkdir()
+    (tmp_path / 'E139_normalization_ladder').mkdir()
+    pd.DataFrame([dict(arm=a, wiring=w, rate_on=0.068, rate_off=0.15 + 0.01 * i, ratio=2.2, rate_rho_on=0.6,
+                       opk_on_tv=0.02, opk_off_tv=0.04, realism_flag='x' if (a == 'A1' and w == 'P3') else None)
+                  for a in ('family', 'A1', 'F_inhadd1000') for i, w in enumerate(('P3', 'P4'))]
+                 ).to_csv(tmp_path / 'E139_normalization_ladder' / 'score_apl16.csv', index=False)
+    (tmp_path / 'data_targets').mkdir()
+    (tmp_path / 'data_targets' / 'data_targets.json').write_text(json.dumps(dict(
+        noise_ctrl_frac=dict(value=0.0683), noise_tnt_frac=dict(value=0.1557), noise_rate_ratio_fraction=dict(value=2.279))))
+    out = T.main(sd).read_text()
+    assert '| KC data | 0.068 | 0.156 | 2.28 | – | – | – |' in out
+    assert '| family | 0.068 | 0.150 to 0.160 | 2.20 | 0.60 | 0.020 / 0.040 | 0 of 2 |' in out
+    assert '| A1 | 0.068 | 0.150 to 0.160 | 2.20 | 0.60 | 0.020 / 0.040 | 1 of 2 |' in out
+    assert '| K1000 | – | – | – | – | – | – |' in out

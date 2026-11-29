@@ -84,6 +84,8 @@ def load(score_dir: Path) -> dict:
         d[n] = _js(score_dir / f'{n}.json')
     d['setting_classes'] = {e: (_js(score_dir.parent / f / 'classes.json').get('classes') or {})
                             for e, f in CLASS_DIRS.items()}
+    d['e139_apl16'] = _rd(score_dir.parent / P.E139 / 'score_apl16.csv')
+    d['targets'] = _js(score_dir.parent / 'data_targets' / 'data_targets.json')
     lp = score_dir / 'lock.json'
     d['lock_sha256'] = hashlib.sha256(lp.read_bytes()).hexdigest() if lp.exists() else '–'
     return d
@@ -292,6 +294,53 @@ def lowest_table(d: dict, V) -> List[str]:
     return out + ['']
 
 
+# part B's settings as E139's score_apl16.csv names them (the APL16 reads its realism bands were scored on)
+REALISM_ARMS = {'family': 'family', 'A1': 'A1', 'F1000': 'F_inhadd1000', 'K1000': 'K_inhadd1000'}
+
+
+def _range(x: pd.Series, spec: str = '.3f') -> str:
+    x = pd.to_numeric(x, errors='coerce').dropna()
+    if not len(x):
+        return '–'
+    lo, hi = format(x.min(), spec), format(x.max(), spec)
+    return lo if lo == hi else f'{lo} to {hi}'
+
+
+def realism_table(d: dict, V) -> List[str]:
+    """The realism bands of part B's settings on the APL16 input as E139 scored them (no run on that input here), over
+    the eight wirings, beside the KC data's values and the bands (kcq/apl_effect.py's)."""
+    from kcq import apl_effect as AE
+    a = d['e139_apl16']
+    if not len(a):
+        return _waits("E139's score_apl16.csv")
+    tg = d.get('targets') or {}
+    val = lambda k, spec='.3f': format(tg[k]['value'], spec) if k in tg and 'value' in tg[k] else '–'
+    out = ["The realism bands on the APL16 input for part B's settings, as E139 scored them (score_apl16.csv; E150 makes "
+           "no run on that input), range over the eight wirings; the KC data's values from the registry (baseline-noise "
+           "units) and the bands from kcq/apl_effect.py.", '',
+           '| setting | rate, APL on | APL off | ratio | response rate ρ, APL on | odors per KC, on / off | wirings flagged |',
+           '|---|---:|---:|---:|---:|---:|---:|',
+           f"| KC data | {val('noise_ctrl_frac')} | {val('noise_tnt_frac')} | {val('noise_rate_ratio_fraction', '.2f')} | – "
+           f"| – | – |",
+           f'| band | {AE.RATE_ON_BAND[0]} to {AE.RATE_ON_BAND[1]} | – | {AE.RATE_RATIO_BAND[0]} to {AE.RATE_RATIO_BAND[1]} '
+           f"| {AE.RATE_RHO_MIN:.2f} or more | {AE.opk_band('on', 'noise'):.3f} / {AE.opk_band('off', 'noise'):.3f} "
+           f'or less | – |']
+    for s, arm in REALISM_ARMS.items():
+        x = a[a['arm'] == arm]
+        if not len(x):
+            out.append(f'| {s} | – | – | – | – | – | – |')
+            continue
+        flagged = int(x['realism_flag'].fillna('').astype(str).str.len().gt(0).sum())
+        out.append(f"| {s} | {_range(x['rate_on'])} | {_range(x['rate_off'])} | {_range(x['ratio'], '.2f')} | "
+                   f"{_range(x['rate_rho_on'], '.2f')} | {_range(x['opk_on_tv'])} / {_range(x['opk_off_tv'])} | "
+                   f'{flagged} of {len(x)} |')
+        for c in ('rate_on', 'rate_off', 'ratio', 'rate_rho_on', 'opk_on_tv', 'opk_off_tv'):
+            for fn, nm in ((np.nanmin, 'min'), (np.nanmax, 'max')):
+                V.add(s, 'kc_soma', f'E139 apl16 {c} {nm}', fn(pd.to_numeric(x[c], errors='coerce')), panel='apl16',
+                      half='all')
+    return out + ['']
+
+
 def prediction_table(d: dict, V) -> List[str]:
     pr, s = d['prediction'], d['part_a_consistency_summary']
     if not pr:
@@ -356,7 +405,7 @@ def main(score_dir: Optional[Path] = None) -> Path:
              ('Step 3: the ladders', ladder_tables), ('Step 3, beside: the fit points', fit_point_tables),
              ("Step 4: megamat's pick at the panels", pick_table),
              ("The settings the agreeing readings put lowest", lowest_table),
-             ('The classes and outcomes', outcomes_table)]
+             ('The classes and outcomes', outcomes_table), ('Realism', realism_table)]
     lines = head
     for title, fn in parts:
         lines += [f'## {title}', ''] + fn(d, V)
