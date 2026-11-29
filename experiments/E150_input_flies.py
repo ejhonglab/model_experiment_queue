@@ -549,6 +549,27 @@ def readings_of(inp: str) -> List[str]:
     return [k for k, (i, _) in READINGS_B.items() if i == inp]
 
 
+def parse_b(tag: str) -> Tuple[str, str, str, str]:
+    """disco's `parse_tag`: (setting, input, fly, wiring)."""
+    from experiments import E150_heldout_panels_calyx as D
+    return D.parse_tag(tag)
+
+
+def planned_tags(setting: str, inp: str) -> set:
+    """The tags disco's `planned_points` plans for a setting on an input (step 6, and step 7 where it is open; empty
+    where the step is not open or the setting is not planned there), so that a population missing a planned read gets
+    no class."""
+    from experiments import E150_heldout_panels_calyx as D
+    out = set()
+    for step in (6, 7):
+        try:
+            pts = D.planned_points(step)
+        except (RuntimeError, ValueError):
+            continue
+        out |= {D.point_tag(p.setting, p.input, p.fly, p.wiring) for p in pts if p.setting == setting and p.input == inp}
+    return out
+
+
 def part_b_points(rows: Optional[pd.DataFrame]) -> pd.DataFrame:
     """The part-B reads' rows (the last per tag) with setting, input, fly and wiring parsed from their tags (rows whose
     tag does not parse are dropped), 'step' (5 for the identity fly, 7 for step 7's settings, else 6), 'identity',
@@ -1180,6 +1201,7 @@ def score_part_b(lock: Optional[dict] = None, rows: Optional[pd.DataFrame] = Non
             lab_sides[(setting, inp)] = read_panel_sides(lr, rds) if lr else {}
             own.update({(setting, inp, w): v for w, v in lp.items()})
         reasons = ['the identity run fails'] if inp in failed else []
+        planned = planned_tags(setting, inp)
         for reading in rds:
             sd = sides[group].get(reading)
             if sd is None:
@@ -1194,8 +1216,13 @@ def score_part_b(lock: Optional[dict] = None, rows: Optional[pd.DataFrame] = Non
                                 subset_wirings(lab, M.T_WIRINGS) if lab is not None else None))
             for name, s_, l_ in subsets:
                 nu = n_unheld if name == group else int((~g[g.wiring.isin(M.T_WIRINGS)].held.astype(bool)).sum())
+                want = planned if name == group else {t for t in planned if parse_b(t)[3] in M.T_WIRINGS}
+                missing = sorted(want - set(g.tag)) if want else []
                 rec, per = population_record(name, reading, s_, l_, float(spreads.get(k, np.nan)),
-                                             float(guard.get(k, np.nan)), nu, reasons=reasons)
+                                             float(guard.get(k, np.nan)), nu,
+                                             reasons=reasons + ([f'{len(missing)} planned reads missing'] if missing
+                                                                else []))
+                rec['n_missing'] = len(missing)
                 poprows.append(rec)
                 flyrows.append(per)
         print(f'score_part_b: {group} read ({len(use)} held, {n_unheld} unheld; {time.time() - t0:.0f} s)', flush=True)

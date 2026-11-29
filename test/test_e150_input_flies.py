@@ -357,6 +357,12 @@ def test_score_on_planted_reads(tmp_path, monkeypatch):
     rows.append(dict(tag=D.point_tag('family', 'validation2', 'f2', 'P3')))            # unheld: left out and counted
     rows = pd.DataFrame([dict(r, **held) for r in rows])
     rows.loc[rows.tag == 'family_validation2_f2_P3', 'rate_on'] = 0.04
+    planted = {}
+    for t in rows.tag:
+        st, inp, fly, _ = D.parse_tag(t)
+        if fly != D.IDENTITY_FLY:
+            planted.setdefault((st, inp), set()).add(t)
+    monkeypatch.setattr(I, 'planned_tags', lambda st, inp: set(planted.get((st, inp), set())))
     res = I.score_part_b({'sha256': 'planted'}, rows=rows)
     assert res['written'] and res['n_reads'] == 2 + 2 * 2 * 12 + 16 + 1 and res['n_identity'] == 2
     assert res['n_unheld']['family/validation2'] == 1
@@ -396,6 +402,15 @@ def test_score_on_planted_reads(tmp_path, monkeypatch):
     assert len(reads) == 65 and np.allclose(reads[reads.held.astype(bool)].thr_vs_own.astype(float), 1.0)
     assert np.allclose(reads[reads.held.astype(bool)].max_count_on.astype(float) > 0, True)
     assert (tmp_path / 'r' / 'score_part_b_tables.md').exists() and json.dumps(res)
+    assert (pop.n_missing == 0).all()
+    # a planned read with no row: that population (and its T subset if the read is on T) gets no class
+    planted[('family', 'validation2')].add(D.point_tag('family', 'validation2', 'f3', 'P4'))
+    I.score_part_b({'sha256': 'planted'}, rows=rows)
+    pop = pd.read_csv(tmp_path / 'r' / 'score_part_b_populations.csv').set_index(['population', 'reading'])
+    v2 = pop.loc[('family/validation2', 'kc_soma/validation2/on')]
+    assert v2.n_missing == 1 and v2.stand_in == 'no class' and 'missing' in v2.no_class_reasons
+    assert pop.loc[('family/validation2 (T)', 'kc_soma/validation2/on'), 'stand_in'] == 'no class'
+    assert pop.loc[('family/mixtures', 'kc_soma/cmix/on'), 'stand_in'] == 'a fair stand-in'
 
 
 def test_saved_inputs_are_read_and_checked(tmp_path, monkeypatch):
