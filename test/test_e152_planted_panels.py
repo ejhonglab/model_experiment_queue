@@ -187,12 +187,43 @@ def test_calyx_on_halves(planted_reading):
         r = C.deal_rows(parts, planted_reading['panel'][0], rule, comp, {C.NINE: NAMES[1:], C.ALL: NAMES}, splits)
         assert {x['set'] for x in r} == {C.NINE, C.ALL}
         assert all(x['n_splits'] == 12 and x['decided'] and x['decided_median'] > 0.9 for x in r)
-    # a half read by itself: the anchor rule's half is the whole deal's rows, its mean the half's
+        assert all(x['decided_refit'] and x['median_refit'] > 0.9 for x in r)            # the refit, beside
+        if rule == 'anchor':                                 # under the anchor rule the two halves' readings coincide
+            assert all(x['decided_median'] == x['median_refit'] and x['decided_least'] == x['least_refit'] for x in r)
+    # all the flies as one "half": the deal's own reading, in either mode
     d = planted_reading['panel'][0]
     G = C.deal_given(parts, d)
-    full = C.read_rows(parts, G, 'anchor', d.anchors)
-    E = C.half_errors(parts, G, 'anchor', d.anchors, full, [tuple(range(len(FLIES)))])
-    assert np.max(np.abs(E[0] - full.errors)) <= 1e-12
+    for rule in C.RULES:
+        full = C.read_rows(parts, G, rule, d.anchors)
+        for mode in C.HALF_MODES:
+            E = C.half_errors(parts, G, rule, d.anchors, full, [tuple(range(len(FLIES)))], mode)
+            assert np.max(np.abs(E[0] - full.errors)) <= 1e-12
+    with pytest.raises(ValueError):
+        C.half_errors(parts, G, 'anchor', d.anchors, full, [(0, 1)], 'own')
+
+
+@pytest.mark.parametrize('rule', C.RULES)
+def test_half_path_is_subset_reference(synthetic, rule):
+    """A half of a deal's flies is the deal's reference subset to its flies (E151's all-20 path): the deal's fly scales
+    and units kept, the model read against the half's mean by `reference_views`."""
+    s = synthetic
+    parts, deal = s['parts'], s['deal']
+    G = C.deal_given(parts, deal)
+    given = {f: [o for j, o in enumerate(parts.odors) if G[i, j]] for i, f in enumerate(parts.flies)}
+    masked = [_masked(f, given[f.name]) for f in s['flies']]
+    kw = dict(anchor=list(deal.anchors)) if rule == 'anchor' else {}
+    ref = PF.partial_reference(masked, rule=rule, odors=s['odors'], parts=list(C.STRENGTH_PARTS), **kw)
+    full = C.read_rows(parts, G, rule, deal.anchors)
+    halves = [(0, 1, 3), (2, 4, 5), (0, 3), (1, 2, 4, 5)]       # (0, 3) holds one set: three odors given to no fly
+    got = C.half_errors(parts, G, rule, deal.anchors, full, halves, 'subset')
+    for k, h in enumerate(halves):
+        sub = PF.subset_reference(ref, [parts.flies[i] for i in h], keep_units=True)
+        want = np.array([PF.score_views(PF.reference_views(m, sub), sub).views['strength'] for _, _, m in s['models']])
+        assert np.all(np.isfinite(want))
+        assert np.max(np.abs(got[k] - want)) <= 1e-12
+    if rule == 'fly_scale':                # the refit beside differs from the subset path on a half
+        ref_fit = C.half_errors(parts, G, rule, deal.anchors, full, halves, 'refit')
+        assert np.max(np.abs(ref_fit - got)) > 1e-6
 
 
 def test_deals_are_deterministic(planted_reading):
@@ -234,6 +265,7 @@ def test_score_part_c_planted(tmp_path, monkeypatch, planted_reading):
     S = pd.read_csv(tmp_path / 'r' / 'part_c_summary.csv')
     D = pd.read_csv(tmp_path / 'r' / 'part_c_deals.csv')
     assert len(S) == 2 * 2 * 2 and len(D) == 2 * 2 * 60 * 2
+    assert {'decided_refit', 'median_refit', 'least_refit'} <= set(D.columns) and 'share_reads_calyx_refit' in S
     for df in (S, D, pd.read_csv(tmp_path / 'r' / 'part_c_complete.csv'),
                pd.read_csv(tmp_path / 'r' / 'part_c_identities.csv')):
         assert df['key'].is_unique and all(k.isascii() and ' ' not in k and '/' not in k for k in df['key'])

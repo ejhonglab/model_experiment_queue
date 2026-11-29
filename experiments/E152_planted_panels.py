@@ -112,13 +112,16 @@ JUDGMENTS: Tuple[str, ...] = (
     "and the 5th and 95th percentiles over the deals.",
     "9. 'Reads the calyx' on a deal: E150's decided (0.8 at the median split, 0.5 at the least: the minimum, or the 5th "
     "percentile with more than 35 splits) over the nine, across the reading's splits of its flies (E152's "
-    "`fly_splits`). Each half is its flies with the odors the deal gave them; the rule is applied within the half (the "
-    "anchor rule per row, as on the whole deal; the scale per fly refitted on the half's flies alone, so that a half is "
-    "a partial panel of its own; E151's all-20 path keeps the whole set's scales on a half instead); the model is read "
-    "by the rule against the half (the anchors as on the whole deal; the scale per fly fitted onto the half's mean); it "
-    "is scored against the half's own mean in the one-fly units of all the deal's flies (E150's keep_units, the lock's "
-    "judgment 3). It is read once from the saved parts (the model as scored by all the flies), so it is a description, "
-    "not E150's own reading of each half. Over all the saved settings beside. Not read at megamat (lock judgment 11).",
+    "`fly_splits`). Each half is read as E151's all-20 path reads one (the entry: part C is on E137's two rules as that "
+    "path applies them): the deal's reference subset to the half's flies (kcq.population_fit's `subset_reference(full, "
+    "half, keep_units=True)`), each fly with the odors the deal gave it, the deal's fly scales (fly_scale) and the "
+    "deal's one-fly units kept; the model read against the half's mean as `reference_views` reads a model against that "
+    "subset reference (the anchor rule per row on the deal's anchors; the scale per fly fitted onto the half's mean). "
+    "It is read once from the saved parts (the model as scored by all the flies), so it is a description, not E150's "
+    "own reading of each half. Over all the saved settings beside. Beside it, labelled 'refit' (decided_refit, "
+    "median_refit, least_refit): the scale per fly refitted on each half's flies alone (under the anchor rule the two "
+    "coincide). Not read at megamat (lock judgment 11). (A brief before any statistic had the refit as the verdict's "
+    "half; it was corrected to the entry's path before any part C statistic.)",
     "10. The complete panel's 'reads the calyx' is E150's class as scored (part_a_classes.json: strength over the nine, "
     "each half by its own reading); beside it the complete panel's decided read once from the same saved parts (each "
     "half of the as-scored flies against its own mean in all the flies' units), the like-for-like comparison for the "
@@ -340,20 +343,30 @@ def complete_values(parts: Parts, names: Sequence[str]) -> pd.Series:
     return setting_values(read_rows(parts, G, None, ()).errors, parts.rows, names)
 
 
+HALF_MODES: Tuple[str, ...] = ('subset', 'refit')
+
+
 def half_errors(parts: Parts, given: np.ndarray, rule: Optional[str], anchors: Sequence[str], full: Reading,
-                halves: Sequence[Tuple[int, ...]]) -> np.ndarray:
+                halves: Sequence[Tuple[int, ...]], mode: str = 'subset') -> np.ndarray:
     """Halves x model rows: each row's strength error against each half of the flies (indices into `parts.flies`),
-    each half its flies with the odors of `given`, the rule applied within the half (anchor per row as on the whole
-    deal; fly_scale refitted on the half's flies), the model read by the rule against the half (anchors as on the whole
-    deal; fly_scale fitted onto the half's mean), scored against the half's own mean in the units of all the deal's
-    flies (`full.units`). Read once; NaN for a half whose scales cannot be fitted."""
+    each half its flies with the odors of `given`, read once and scored against the half's own mean in the units of all
+    the deal's flies (`full.units`).
+
+    Mode 'subset' (the verdict's, E151's all-20 path: kcq.population_fit's `subset_reference(full, half,
+    keep_units=True)`): the half's rows are the deal's ruled rows (the deal's fly scales kept), and the model is read by
+    the rule against the half as `reference_views` reads a model against that subset reference (anchors as on the whole
+    deal; fly_scale fitted onto the half's mean). Mode 'refit' (beside): the scale per fly refitted on the half's flies
+    alone, the model fitted onto that half's mean (NaN for a half whose scales cannot be fitted); under the anchor rule
+    and as scored the two modes coincide."""
+    if mode not in HALF_MODES:
+        raise ValueError(f'{mode=}; one of {HALF_MODES}')
     ai = [parts.odors.index(o) for o in anchors]
     n_rows = len(parts.rows)
     arrays, means = {q: [] for q in STRENGTH_PARTS}, {q: [] for q in STRENGTH_PARTS}
     for h in halves:
         h = list(h)
         for q in STRENGTH_PARTS:
-            if rule == 'fly_scale':
+            if rule == 'fly_scale' and mode == 'refit':
                 try:
                     R = rule_flies(parts.fly[q][h], given[h], rule, ai, q)
                 except (ValueError, RuntimeError):
@@ -361,8 +374,7 @@ def half_errors(parts: Parts, given: np.ndarray, rule: Optional[str], anchors: S
             else:
                 R = full.ruled[q][h]
             mu = PF._nanmean_rows(R)
-            M = rule_model(parts.model[q], rule, ai, mu) if rule == 'fly_scale' else \
-                rule_model(parts.model[q], rule, ai, full.mean[q])
+            M = rule_model(parts.model[q], rule, ai, mu)
             arrays[q].append(M)
             means[q].append(np.broadcast_to(mu, M.shape))
     A = {q: np.concatenate(arrays[q], axis=0) for q in STRENGTH_PARTS}
@@ -372,16 +384,16 @@ def half_errors(parts: Parts, given: np.ndarray, rule: Optional[str], anchors: S
 
 
 def split_rhos(parts: Parts, given: np.ndarray, rule: Optional[str], anchors: Sequence[str], full: Reading,
-               splits: Sequence[Tuple[Tuple[int, ...], Tuple[int, ...]]], sets: Mapping[str, Sequence[str]]
-               ) -> Dict[str, np.ndarray]:
+               splits: Sequence[Tuple[Tuple[int, ...], Tuple[int, ...]]], sets: Mapping[str, Sequence[str]],
+               mode: str = 'subset') -> Dict[str, np.ndarray]:
     """Per set of settings, the ρ over its settings between their values against half a and against half b of every
-    split (`half_errors`)."""
+    split (`half_errors` in `mode`)."""
     uniq: List[Tuple[int, ...]] = []
     for a, b in splits:
         for h in (tuple(a), tuple(b)):
             if h not in uniq:
                 uniq.append(h)
-    E = half_errors(parts, given, rule, anchors, full, uniq)
+    E = half_errors(parts, given, rule, anchors, full, uniq, mode)
     at = {h: i for i, h in enumerate(uniq)}
     out = {}
     for s, names in sets.items():
@@ -425,12 +437,18 @@ def check_deals(lock: Mapping) -> Dict[str, list]:
 def deal_rows(parts: Parts, deal, rule: str, complete: pd.Series, sets: Mapping[str, Sequence[str]],
               splits: Optional[Sequence] = None) -> List[dict]:
     """One deal read under one rule: per set of settings the ρ with the complete panel's values, the family's level
-    and, where `splits` are given, "reads the calyx" (its decided, median and least)."""
+    and, where `splits` are given, "reads the calyx" (its decided, median and least: each half the deal's reference
+    subset to the half's flies, E151's all-20 path) with the per-half refit beside ('decided_refit', 'median_refit',
+    'least_refit')."""
     G = deal_given(parts, deal)
     full = read_rows(parts, G, rule, deal.anchors)
     allnames = list(dict.fromkeys(n for ns in sets.values() for n in ns))
     vals = setting_values(full.errors, parts.rows, allnames)
-    rh = split_rhos(parts, G, rule, deal.anchors, full, splits, sets) if splits else {}
+    rh = split_rhos(parts, G, rule, deal.anchors, full, splits, sets, 'subset') if splits else {}
+    if splits and rule == 'fly_scale':
+        rf = split_rhos(parts, G, rule, deal.anchors, full, splits, sets, 'refit')
+    else:                                  # the anchor rule's halves are the same rows either way
+        rf = rh
     fam = float(vals.get(FAMILY, np.nan))
     fam_c = float(complete.get(FAMILY, np.nan))
     out = []
@@ -439,11 +457,13 @@ def deal_rows(parts: Parts, deal, rule: str, complete: pd.Series, sets: Mapping[
                  rho=E150._rho(vals[list(names)].to_numpy(), complete[list(names)].to_numpy()),
                  family_value=fam, family_complete=fam_c, family_diff=fam - fam_c)
         if splits:
-            c = calyx_summary(rh[s])
+            c, cr = calyx_summary(rh[s]), calyx_summary(rf[s])
             r.update(decided=c['decided'], decided_median=c['median'], decided_least=c['least'],
-                     n_splits=c['n_splits'])
+                     n_splits=c['n_splits'], decided_refit=cr['decided'], median_refit=cr['median'],
+                     least_refit=cr['least'])
         else:
-            r.update(decided=np.nan, decided_median=np.nan, decided_least=np.nan, n_splits=0)
+            r.update(decided=np.nan, decided_median=np.nan, decided_least=np.nan, n_splits=0, decided_refit=np.nan,
+                     median_refit=np.nan, least_refit=np.nan)
         out.append(r)
     return out
 
@@ -597,6 +617,8 @@ def score_reading(reading: str, deals: Mapping[str, list], lock: Mapping, source
                     family_diff_p5=float(np.percentile(fin, 5)) if len(fin) else np.nan,
                     family_diff_p95=float(np.percentile(fin, 95)) if len(fin) else np.nan,
                     share_reads_calyx=float(np.mean(dec.astype(float))) if splits else np.nan,
+                    share_reads_calyx_refit=float(np.mean(g['decided_refit'].to_numpy().astype(float))) if splits
+                    else np.nan,
                     complete_reads_calyx=_complete_class(reading) if s == CALYX_SET else 'not classed',
                     complete_decided_read_once=comp_calyx[s]['decided'] if splits else np.nan,
                     complete_median_read_once=comp_calyx[s]['median'] if splits else np.nan,
