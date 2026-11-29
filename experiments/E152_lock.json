@@ -1,0 +1,2018 @@
+{
+ "experiment": "E152_odor_sampling",
+ "step": "lock",
+ "script": "experiments/E152_odor_sampling.py",
+ "part_b_module": "experiments/E152_classes_by_odors.py",
+ "part_c_module": "experiments/E152_planted_panels.py",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-11-29 10:51",
+ "host": "disco",
+ "time": "2026-11-29 11:22",
+ "commits": {
+  "queue_commit": "097bb73394e19864dbab52f9a43ee43d02ad124a",
+  "queue_dirty": false,
+  "pyolfsysm_commit": "b1e89d7d119bbbb4888f31de4d94938dbc4bd60a",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ },
+ "entry": "experiment_priorities.md item E152 (proposed and moved by viki 2026-11-29 11:10)",
+ "readings": {
+  "megamat/pn_dendrite": {
+   "key": "pn_dendrite/megamat/on",
+   "panel": "megamat",
+   "role": "stage",
+   "stage": "pn_dendrite",
+   "odors": [
+    "2h",
+    "IaA",
+    "pa",
+    "2-but",
+    "eb",
+    "ep",
+    "6al",
+    "t2h",
+    "1-8ol",
+    "1-5ol",
+    "1-6ol",
+    "ms",
+    "B-cit",
+    "Lin",
+    "aa",
+    "benz",
+    "va"
+   ],
+   "flies": [
+    "2023-06-22/2",
+    "2023-06-23/1",
+    "2023-06-24/1",
+    "2023-07-19/1",
+    "2023-07-19/2",
+    "2023-07-28/1",
+    "2023-07-28/2"
+   ],
+   "reading": "E148's settings views (E136's reading: all the stage's flies, and E136's split by each half's own reading), on all eight wirings"
+  },
+  "megamat/pn_bouton": {
+   "key": "pn_bouton/megamat/on",
+   "panel": "megamat",
+   "role": "stage",
+   "stage": "pn_bouton",
+   "odors": [
+    "2h",
+    "IaA",
+    "pa",
+    "2-but",
+    "eb",
+    "ep",
+    "6al",
+    "t2h",
+    "1-8ol",
+    "1-5ol",
+    "1-6ol",
+    "ms",
+    "B-cit",
+    "Lin",
+    "aa",
+    "benz",
+    "va"
+   ],
+   "flies": [
+    "2022-10-26__fly01__megamat1_001",
+    "2022-10-26__fly02__megamat1",
+    "2022-11-13__fly01__megamat1",
+    "2022-11-13__fly02__megamat1_002",
+    "2022-11-13__fly03__megamat1"
+   ],
+   "reading": "E148's settings views (E136's reading: all the stage's flies, and E136's split by each half's own reading), on all eight wirings"
+  },
+  "megamat/kc_claw": {
+   "key": "kc_claw/megamat/on",
+   "panel": "megamat",
+   "role": "verdict",
+   "stage": "kc_claw",
+   "odors": [
+    "2h",
+    "IaA",
+    "pa",
+    "2-but",
+    "eb",
+    "ep",
+    "6al",
+    "t2h",
+    "1-8ol",
+    "1-5ol",
+    "1-6ol",
+    "ms",
+    "B-cit",
+    "Lin",
+    "aa",
+    "benz",
+    "va"
+   ],
+   "flies": [
+    "2023-04-11__fly02__megamat1",
+    "2023-04-11__fly03__megamat1",
+    "2023-04-13__fly01__megamat1_001",
+    "2023-04-15__fly02__megamat1"
+   ],
+   "reading": "E148's settings views (E136's reading: all the stage's flies, and E136's split by each half's own reading), on all eight wirings"
+  },
+  "megamat/kc_soma": {
+   "key": "kc_soma/megamat/on",
+   "panel": "megamat",
+   "role": "verdict",
+   "stage": "kc_soma",
+   "odors": [
+    "2h",
+    "IaA",
+    "pa",
+    "2-but",
+    "eb",
+    "ep",
+    "6al",
+    "t2h",
+    "1-8ol",
+    "1-5ol",
+    "1-6ol",
+    "ms",
+    "B-cit",
+    "Lin",
+    "aa",
+    "benz",
+    "va"
+   ],
+   "flies": [
+    "2022-10-10/1",
+    "2022-10-10/2",
+    "2022-10-11/1",
+    "2022-11-10/1"
+   ],
+   "reading": "E148's settings views (E136's reading: all the stage's flies, and E136's split by each half's own reading), on all eight wirings"
+  },
+  "megamat/stage_error": {
+   "key": "stage_error/megamat/on",
+   "panel": "megamat",
+   "role": "stage",
+   "stage": "stage_error",
+   "odors": [
+    "2h",
+    "IaA",
+    "pa",
+    "2-but",
+    "eb",
+    "ep",
+    "6al",
+    "t2h",
+    "1-8ol",
+    "1-5ol",
+    "1-6ol",
+    "ms",
+    "B-cit",
+    "Lin",
+    "aa",
+    "benz",
+    "va"
+   ],
+   "flies": [],
+   "reading": "the root mean square of the four stages' errors on the same part (each in its part units)"
+  },
+  "validation2/k": {
+   "key": "kc_soma/validation2/on",
+   "panel": "validation2",
+   "role": "verdict",
+   "stage": "kc_soma",
+   "odors": [
+    "paa",
+    "B-myr",
+    "-bCar",
+    "1-3ol",
+    "1o3one",
+    "1p3one",
+    "2-mib",
+    "EtOct",
+    "PEA",
+    "Z4-7al",
+    "bbenz",
+    "ger",
+    "guai",
+    "long",
+    "mchav"
+   ],
+   "flies": [
+    "2023-10-19/1",
+    "2023-10-25/1",
+    "2023-10-25/2",
+    "2023-12-13/1",
+    "2023-12-19/1",
+    "2023-12-19/2"
+   ],
+   "reading": "E150's as scored: all 20 flies set the curve and the noise, the six's reference; each half of the six by its own flies (E151's set k halves); set k's own reading (E151's) beside for sets i and j"
+  },
+  "cmix": {
+   "key": "kc_soma/cmix/on",
+   "panel": "cmix",
+   "role": "verdict",
+   "stage": "kc_soma",
+   "odors": [
+    "ms",
+    "va",
+    "fur",
+    "2h",
+    "1o3ol",
+    "cmix0",
+    "cmix-1",
+    "cmix-2"
+   ],
+   "flies": [
+    "2022-03-29/2",
+    "2022-04-04/1",
+    "2022-07-20/2",
+    "2022-07-25/2"
+   ],
+   "reading": "E150's: all the flies, and each half of every split by its own flies"
+  },
+  "apl16/on": {
+   "key": "kc_soma/apl16/on",
+   "panel": "apl16",
+   "role": "verdict",
+   "stage": "kc_soma",
+   "odors": [
+    "2h",
+    "IaA",
+    "pa",
+    "2-but",
+    "eb",
+    "ep",
+    "6al",
+    "t2h",
+    "1-8ol",
+    "1-5ol",
+    "1-6ol",
+    "ms",
+    "paa",
+    "-aPine",
+    "euc",
+    "B-myr"
+   ],
+   "flies": [
+    "2024-07-10/2/L",
+    "2024-07-10/2/R",
+    "2024-07-12/2/L",
+    "2024-07-26/4/R",
+    "2024-08-01/3/L",
+    "2024-08-01/3/R",
+    "2024-08-02/5/R",
+    "2024-08-09/3/L",
+    "2024-08-09/3/R",
+    "2024-08-14/1/L",
+    "2024-08-30/3/R"
+   ],
+   "reading": "E150's: all the flies, and each half of the 200 seeded splits by its own flies"
+  },
+  "apl16/off": {
+   "key": "kc_soma/apl16/off",
+   "panel": "apl16",
+   "role": "verdict",
+   "stage": "kc_soma",
+   "odors": [
+    "2h",
+    "IaA",
+    "pa",
+    "2-but",
+    "eb",
+    "ep",
+    "6al",
+    "t2h",
+    "1-8ol",
+    "1-5ol",
+    "1-6ol",
+    "ms",
+    "paa",
+    "-aPine",
+    "euc",
+    "B-myr"
+   ],
+   "flies": [
+    "2024-07-17/2/L",
+    "2024-07-17/3/L",
+    "2024-07-25/1/L",
+    "2024-08-01/4/R",
+    "2024-08-02/5/L",
+    "2024-08-07/3/L",
+    "2024-08-14/3/L",
+    "2024-08-14/3/R"
+   ],
+   "reading": "E150's: all the flies, and each half of every split by its own flies"
+  },
+  "kmix": {
+   "key": "kc_soma/kmix/on",
+   "panel": "kmix",
+   "role": "beside",
+   "stage": "kc_soma",
+   "odors": [
+    "EtOH",
+    "IAol",
+    "IaA",
+    "ea",
+    "eb",
+    "kmix0",
+    "kmix-1",
+    "kmix-2"
+   ],
+   "flies": [
+    "2022-07-01/1",
+    "2022-07-02/1",
+    "2022-07-02/2",
+    "2022-07-11/1",
+    "2022-07-11/2",
+    "2022-07-12/3",
+    "2022-07-12/5"
+   ],
+   "reading": "E150's: all the flies, and each half of every split by its own flies"
+  },
+  "validation2/i": {
+   "key": "kc_soma/validation2/on",
+   "panel": "validation2",
+   "role": "beside",
+   "stage": "kc_soma",
+   "odors": [
+    "paa",
+    "+pul",
+    "1-3ol",
+    "1o3one",
+    "2-mba",
+    "EtOct",
+    "PEA",
+    "guai",
+    "menth",
+    "sab"
+   ],
+   "flies": [
+    "2023-10-16/2",
+    "2023-10-16/3",
+    "2023-11-03/1",
+    "2023-11-03/3",
+    "2023-11-07/2",
+    "2023-11-21/1",
+    "2023-11-29/3",
+    "2023-11-29/4"
+   ],
+   "reading": "E151's set i by its own reading (its eight flies set the curve and the noise), and its halves"
+  },
+  "validation2/j": {
+   "key": "kc_soma/validation2/on",
+   "panel": "validation2",
+   "role": "beside",
+   "stage": "kc_soma",
+   "odors": [
+    "paa",
+    "-bCar",
+    "1p3one",
+    "2-mba",
+    "PEA",
+    "guai",
+    "long",
+    "mchav",
+    "menth",
+    "sab"
+   ],
+   "flies": [
+    "2023-10-17/1",
+    "2023-10-17/2",
+    "2023-11-02/1",
+    "2023-11-02/2",
+    "2023-12-06/1",
+    "2023-12-06/2"
+   ],
+   "reading": "E151's set j by its own reading, and its halves"
+  }
+ },
+ "verdict_readings": [
+  "megamat/kc_claw",
+  "megamat/kc_soma",
+  "validation2/k",
+  "cmix",
+  "apl16/on",
+  "apl16/off"
+ ],
+ "megamat_readings": [
+  "megamat/pn_dendrite",
+  "megamat/pn_bouton",
+  "megamat/kc_claw",
+  "megamat/kc_soma",
+  "megamat/stage_error"
+ ],
+ "settings": {
+  "heldout": [
+   "family",
+   "E136:A0",
+   "E136:A1",
+   "E136:A2",
+   "E136:A3",
+   "E136:A4",
+   "E139:F_inhadd100",
+   "E139:F_inhadd314",
+   "E139:F_inhadd1000",
+   "E139:F_inhadd3141",
+   "E139:B_inhadd314",
+   "E139:B_inhadd1000",
+   "E139:K_inhadd1000",
+   "E139:A0_inhadd314",
+   "E141:D1.8_inhadd1000",
+   "E141:D5.8_inhadd1000",
+   "E141:N_inhadd1000",
+   "E141:G_inhadd1000",
+   "E141:S_inhadd1000",
+   "E145_X",
+   "E145_F",
+   "E145_W",
+   "E149_A1e46",
+   "E149_Xe21",
+   "E149_Fe86",
+   "E149_We24",
+   "E149_Fe116"
+  ],
+  "heldout_sets": {
+   "all": [
+    "family",
+    "E136:A0",
+    "E136:A1",
+    "E136:A2",
+    "E136:A3",
+    "E136:A4",
+    "E139:F_inhadd100",
+    "E139:F_inhadd314",
+    "E139:F_inhadd1000",
+    "E139:F_inhadd3141",
+    "E139:B_inhadd314",
+    "E139:B_inhadd1000",
+    "E139:K_inhadd1000",
+    "E139:A0_inhadd314",
+    "E141:D1.8_inhadd1000",
+    "E141:D5.8_inhadd1000",
+    "E141:N_inhadd1000",
+    "E141:G_inhadd1000",
+    "E141:S_inhadd1000",
+    "E145_X",
+    "E145_F",
+    "E145_W",
+    "E149_A1e46",
+    "E149_Xe21",
+    "E149_Fe86",
+    "E149_We24",
+    "E149_Fe116"
+   ],
+   "inhadd1000": [
+    "E136:A1",
+    "E139:F_inhadd1000",
+    "E139:B_inhadd1000",
+    "E139:K_inhadd1000",
+    "E141:D1.8_inhadd1000",
+    "E141:D5.8_inhadd1000",
+    "E141:N_inhadd1000",
+    "E141:G_inhadd1000",
+    "E141:S_inhadd1000"
+   ],
+   "family_norm": [
+    "family",
+    "E136:A0",
+    "E136:A2",
+    "E136:A3",
+    "E136:A4"
+   ],
+   "fit_points": [
+    "E136:A1",
+    "E145_X",
+    "E145_F",
+    "E145_W",
+    "E149_A1e46",
+    "E149_Xe21",
+    "E149_Fe86",
+    "E149_We24",
+    "E149_Fe116"
+   ]
+  },
+  "megamat": [
+   "family",
+   "E136:A0",
+   "E136:A1",
+   "E136:A2",
+   "E136:A3",
+   "E136:A4",
+   "E139:F_inhadd100",
+   "E139:F_inhadd314",
+   "E139:F_inhadd1000",
+   "E139:F_inhadd3141",
+   "E139:B_inhadd314",
+   "E139:B_inhadd1000",
+   "E139:K_inhadd1000",
+   "E139:A0_inhadd314",
+   "E141:D1.8_inhadd1000",
+   "E141:D5.8_inhadd1000",
+   "E141:N_inhadd1000",
+   "E141:G_inhadd1000",
+   "E141:S_inhadd1000",
+   "E135:R1",
+   "E135:rung",
+   "E135:imposed",
+   "E135:imposed_dff"
+  ],
+  "megamat_sets": {
+   "inhadd1000": [
+    "E136:A1",
+    "E139:F_inhadd1000",
+    "E139:B_inhadd1000",
+    "E139:K_inhadd1000",
+    "E141:D1.8_inhadd1000",
+    "E141:D5.8_inhadd1000",
+    "E141:N_inhadd1000",
+    "E141:G_inhadd1000",
+    "E141:S_inhadd1000"
+   ],
+   "megamat23": [
+    "family",
+    "E136:A0",
+    "E136:A1",
+    "E136:A2",
+    "E136:A3",
+    "E136:A4",
+    "E139:F_inhadd100",
+    "E139:F_inhadd314",
+    "E139:F_inhadd1000",
+    "E139:F_inhadd3141",
+    "E139:B_inhadd314",
+    "E139:B_inhadd1000",
+    "E139:K_inhadd1000",
+    "E139:A0_inhadd314",
+    "E141:D1.8_inhadd1000",
+    "E141:D5.8_inhadd1000",
+    "E141:N_inhadd1000",
+    "E141:G_inhadd1000",
+    "E141:S_inhadd1000",
+    "E135:R1",
+    "E135:rung",
+    "E135:imposed",
+    "E135:imposed_dff"
+   ],
+   "megamat19": [
+    "family",
+    "E136:A0",
+    "E136:A1",
+    "E136:A2",
+    "E136:A3",
+    "E136:A4",
+    "E139:F_inhadd100",
+    "E139:F_inhadd314",
+    "E139:F_inhadd1000",
+    "E139:F_inhadd3141",
+    "E139:B_inhadd314",
+    "E139:B_inhadd1000",
+    "E139:K_inhadd1000",
+    "E139:A0_inhadd314",
+    "E141:D1.8_inhadd1000",
+    "E141:D5.8_inhadd1000",
+    "E141:N_inhadd1000",
+    "E141:G_inhadd1000",
+    "E141:S_inhadd1000"
+   ],
+   "family_norm": [
+    "family",
+    "E136:A0",
+    "E136:A2",
+    "E136:A3",
+    "E136:A4"
+   ]
+  },
+  "ladders": {
+   "additive_term": [
+    [
+     "family",
+     31.4088
+    ],
+    [
+     "E139:F_inhadd100",
+     100.0
+    ],
+    [
+     "E139:F_inhadd314",
+     314.0
+    ],
+    [
+     "E139:F_inhadd1000",
+     1000.0
+    ],
+    [
+     "E139:F_inhadd3141",
+     3141.0
+    ]
+   ],
+   "dose": [
+    [
+     "E139:B_inhadd1000",
+     1.0
+    ],
+    [
+     "E141:D1.8_inhadd1000",
+     1.8
+    ],
+    [
+     "E136:A1",
+     3.24
+    ],
+    [
+     "E141:D5.8_inhadd1000",
+     5.83
+    ]
+   ]
+  },
+  "falls": {
+   "A1": "E136:A1",
+   "F": "E139:F_inhadd1000",
+   "K": "E139:K_inhadd1000",
+   "B": "E139:B_inhadd1000",
+   "D1.8": "E141:D1.8_inhadd1000",
+   "D5.8": "E141:D5.8_inhadd1000",
+   "X": "E145_X",
+   "F_refit": "E145_F",
+   "W": "E145_W"
+  },
+  "pn_dedup": "at the PN stages settings whose saved parts are identical within 1e-12 on every wiring and entry count once (the first in order)"
+ },
+ "draws": {
+  "seed": 0,
+  "rule": "numpy default_rng([DRAW_SEED, crc32 of each name]) per kind and panel; megamat's five readings share megamat's parts",
+  "leave_one_out": {
+   "counts": {
+    "megamat": 17,
+    "validation2/k": 15,
+    "cmix": 9,
+    "apl16": 16,
+    "kmix": 9,
+    "validation2/i": 10,
+    "validation2/j": 10
+   },
+   "sha256": "76dfc44f28ec43bce0ccf96e8dfa006a0b646acb9fd1dd3e7b1f70b8a92dd1a5",
+   "parts": {
+    "megamat": [
+     "2h",
+     "IaA",
+     "pa",
+     "2-but",
+     "eb",
+     "ep",
+     "6al",
+     "t2h",
+     "1-8ol",
+     "1-5ol",
+     "1-6ol",
+     "ms",
+     "B-cit",
+     "Lin",
+     "aa",
+     "benz",
+     "va"
+    ],
+    "validation2/k": [
+     "paa",
+     "B-myr",
+     "-bCar",
+     "1-3ol",
+     "1o3one",
+     "1p3one",
+     "2-mib",
+     "EtOct",
+     "PEA",
+     "Z4-7al",
+     "bbenz",
+     "ger",
+     "guai",
+     "long",
+     "mchav"
+    ],
+    "cmix": [
+     "ms",
+     "va",
+     "fur",
+     "2h",
+     "1o3ol",
+     "cmix0",
+     "cmix-1",
+     "cmix-2",
+     "mixture"
+    ],
+    "apl16": [
+     "2h",
+     "IaA",
+     "pa",
+     "2-but",
+     "eb",
+     "ep",
+     "6al",
+     "t2h",
+     "1-8ol",
+     "1-5ol",
+     "1-6ol",
+     "ms",
+     "paa",
+     "-aPine",
+     "euc",
+     "B-myr"
+    ],
+    "kmix": [
+     "EtOH",
+     "IAol",
+     "IaA",
+     "ea",
+     "eb",
+     "kmix0",
+     "kmix-1",
+     "kmix-2",
+     "mixture"
+    ],
+    "validation2/i": [
+     "paa",
+     "+pul",
+     "1-3ol",
+     "1o3one",
+     "2-mba",
+     "EtOct",
+     "PEA",
+     "guai",
+     "menth",
+     "sab"
+    ],
+    "validation2/j": [
+     "paa",
+     "-bCar",
+     "1p3one",
+     "2-mba",
+     "PEA",
+     "guai",
+     "long",
+     "mchav",
+     "menth",
+     "sab"
+    ]
+   }
+  },
+  "halves": {
+   "n": 200,
+   "mixture_splits": 35,
+   "counts": {
+    "megamat": 200,
+    "validation2/k": 200,
+    "cmix": 35,
+    "apl16": 200,
+    "kmix": 35,
+    "validation2/i": 200,
+    "validation2/j": 200
+   },
+   "sha256": "cc97bf86f7e1f0ee95e02f83d6a9971987c2a61013fadac6606186ae7a1658e3",
+   "first": {
+    "megamat": [
+     [
+      "2h",
+      "pa",
+      "eb",
+      "6al",
+      "ms",
+      "B-cit",
+      "aa",
+      "benz"
+     ],
+     [
+      "IaA",
+      "2-but",
+      "ep",
+      "t2h",
+      "1-8ol",
+      "1-5ol",
+      "1-6ol",
+      "Lin",
+      "va"
+     ]
+    ],
+    "validation2/k": [
+     [
+      "1-3ol",
+      "2-mib",
+      "EtOct",
+      "PEA",
+      "bbenz",
+      "ger",
+      "mchav"
+     ],
+     [
+      "paa",
+      "B-myr",
+      "-bCar",
+      "1o3one",
+      "1p3one",
+      "Z4-7al",
+      "guai",
+      "long"
+     ]
+    ],
+    "cmix": [
+     [
+      "ms",
+      "va",
+      "fur",
+      "2h"
+     ],
+     [
+      "1o3ol",
+      "cmix0",
+      "cmix-1",
+      "cmix-2"
+     ]
+    ],
+    "apl16": [
+     [
+      "2h",
+      "ep",
+      "6al",
+      "t2h",
+      "1-8ol",
+      "1-6ol",
+      "ms",
+      "paa"
+     ],
+     [
+      "IaA",
+      "pa",
+      "2-but",
+      "eb",
+      "1-5ol",
+      "-aPine",
+      "euc",
+      "B-myr"
+     ]
+    ],
+    "kmix": [
+     [
+      "EtOH",
+      "IAol",
+      "IaA",
+      "ea"
+     ],
+     [
+      "eb",
+      "kmix0",
+      "kmix-1",
+      "kmix-2"
+     ]
+    ],
+    "validation2/i": [
+     [
+      "1-3ol",
+      "EtOct",
+      "PEA",
+      "menth",
+      "sab"
+     ],
+     [
+      "paa",
+      "+pul",
+      "1o3one",
+      "2-mba",
+      "guai"
+     ]
+    ],
+    "validation2/j": [
+     [
+      "1p3one",
+      "guai",
+      "long",
+      "menth",
+      "sab"
+     ],
+     [
+      "paa",
+      "-bCar",
+      "2-mba",
+      "PEA",
+      "mchav"
+     ]
+    ]
+   }
+  },
+  "by_size": {
+   "sizes": [
+    6,
+    9,
+    12
+   ],
+   "n": 200,
+   "counts": {
+    "megamat/6": 200,
+    "megamat/9": 200,
+    "megamat/12": 200,
+    "validation2/k/6": 200,
+    "validation2/k/9": 200,
+    "validation2/k/12": 200,
+    "cmix/6": 200,
+    "cmix/9": 0,
+    "cmix/12": 0,
+    "apl16/6": 200,
+    "apl16/9": 200,
+    "apl16/12": 200,
+    "kmix/6": 200,
+    "kmix/9": 0,
+    "kmix/12": 0,
+    "validation2/i/6": 200,
+    "validation2/i/9": 200,
+    "validation2/i/12": 0,
+    "validation2/j/6": 200,
+    "validation2/j/9": 200,
+    "validation2/j/12": 0
+   },
+   "sha256": "9d875ed230bf18d4f43718d2b3cda8917bf3ce0187df63440685947627c627b4"
+  },
+  "two_thirds": {
+   "n": 200,
+   "sha256": "6fe13a2df0b6d220dda83bf06578e94b07f1742d6197e5d8aded99c77df16d22",
+   "first": {
+    "megamat/pn_dendrite": [
+     "2h",
+     "pa",
+     "eb",
+     "t2h",
+     "1-8ol",
+     "1-5ol",
+     "1-6ol",
+     "ms",
+     "B-cit",
+     "aa",
+     "benz"
+    ],
+    "megamat/pn_bouton": [
+     "2h",
+     "pa",
+     "eb",
+     "t2h",
+     "1-8ol",
+     "1-5ol",
+     "1-6ol",
+     "ms",
+     "B-cit",
+     "aa",
+     "benz"
+    ],
+    "megamat/kc_claw": [
+     "2h",
+     "pa",
+     "eb",
+     "t2h",
+     "1-8ol",
+     "1-5ol",
+     "1-6ol",
+     "ms",
+     "B-cit",
+     "aa",
+     "benz"
+    ],
+    "megamat/kc_soma": [
+     "2h",
+     "pa",
+     "eb",
+     "t2h",
+     "1-8ol",
+     "1-5ol",
+     "1-6ol",
+     "ms",
+     "B-cit",
+     "aa",
+     "benz"
+    ],
+    "megamat/stage_error": [
+     "2h",
+     "pa",
+     "eb",
+     "t2h",
+     "1-8ol",
+     "1-5ol",
+     "1-6ol",
+     "ms",
+     "B-cit",
+     "aa",
+     "benz"
+    ],
+    "validation2/k": [
+     "B-myr",
+     "-bCar",
+     "1p3one",
+     "2-mib",
+     "Z4-7al",
+     "bbenz",
+     "ger",
+     "guai",
+     "long",
+     "mchav"
+    ],
+    "cmix": [
+     "ms",
+     "fur",
+     "1o3ol",
+     "cmix0",
+     "cmix-1"
+    ],
+    "apl16/on": [
+     "2h",
+     "IaA",
+     "2-but",
+     "ep",
+     "t2h",
+     "1-8ol",
+     "1-5ol",
+     "paa",
+     "-aPine",
+     "euc",
+     "B-myr"
+    ],
+    "apl16/off": [
+     "2h",
+     "IaA",
+     "2-but",
+     "ep",
+     "t2h",
+     "1-8ol",
+     "1-5ol",
+     "paa",
+     "-aPine",
+     "euc",
+     "B-myr"
+    ],
+    "kmix": [
+     "IaA",
+     "eb",
+     "kmix0",
+     "kmix-1",
+     "kmix-2"
+    ],
+    "validation2/i": [
+     "paa",
+     "+pul",
+     "1-3ol",
+     "2-mba",
+     "PEA",
+     "menth",
+     "sab"
+    ],
+    "validation2/j": [
+     "-bCar",
+     "1p3one",
+     "PEA",
+     "long",
+     "mchav",
+     "menth",
+     "sab"
+    ]
+   }
+  },
+  "crossed": {
+   "max": 1000,
+   "counts": {
+    "validation2/k": 1000,
+    "cmix": 210,
+    "apl16/on": 1000,
+    "apl16/off": 1000,
+    "kmix": 1000,
+    "validation2/i": 1000,
+    "validation2/j": 1000
+   },
+   "sha256": "fedd1ad8534d891b5cd43a85e0898b92832154970a21675c4f1d3a5a41c8a731",
+   "megamat": "E136's split by each half's own reading against every split of the odors, both ways"
+  },
+  "deals": {
+   "n": 200,
+   "seed": 0,
+   "readings": [
+    "validation2/k",
+    "megamat/kc_soma",
+    "apl16/on",
+    "apl16/off"
+   ],
+   "anchors": [
+    "paa",
+    "PEA",
+    "guai"
+   ],
+   "sha256": "1c5ee96cba3b044fd268a14c9089765841f94e073accdc0dd07f477f875cc2f5",
+   "first": {
+    "validation2/k/panel": [
+     [
+      [
+       "2023-10-25/1",
+       "2023-10-25/2"
+      ],
+      [
+       "paa",
+       "B-myr",
+       "-bCar",
+       "1p3one",
+       "EtOct",
+       "PEA",
+       "bbenz",
+       "guai",
+       "mchav"
+      ]
+     ],
+     [
+      [
+       "2023-12-13/1",
+       "2023-12-19/1"
+      ],
+      [
+       "paa",
+       "-bCar",
+       "2-mib",
+       "PEA",
+       "Z4-7al",
+       "bbenz",
+       "ger",
+       "guai",
+       "long"
+      ]
+     ],
+     [
+      [
+       "2023-10-19/1",
+       "2023-12-19/2"
+      ],
+      [
+       "paa",
+       "-bCar",
+       "1-3ol",
+       "1o3one",
+       "1p3one",
+       "EtOct",
+       "PEA",
+       "guai",
+       "long"
+      ]
+     ],
+     [
+      "paa",
+      "PEA",
+      "guai"
+     ]
+    ],
+    "validation2/k/seeded": [
+     [
+      [
+       "2023-10-19/1",
+       "2023-10-25/1"
+      ],
+      [
+       "B-myr",
+       "-bCar",
+       "1-3ol",
+       "1p3one",
+       "2-mib",
+       "EtOct",
+       "PEA",
+       "ger",
+       "mchav"
+      ]
+     ],
+     [
+      [
+       "2023-10-25/2",
+       "2023-12-19/2"
+      ],
+      [
+       "paa",
+       "1-3ol",
+       "1o3one",
+       "2-mib",
+       "EtOct",
+       "PEA",
+       "Z4-7al",
+       "bbenz",
+       "ger"
+      ]
+     ],
+     [
+      [
+       "2023-12-13/1",
+       "2023-12-19/1"
+      ],
+      [
+       "B-myr",
+       "-bCar",
+       "1-3ol",
+       "2-mib",
+       "PEA",
+       "Z4-7al",
+       "ger",
+       "guai",
+       "long"
+      ]
+     ],
+     [
+      "1-3ol",
+      "2-mib",
+      "PEA"
+     ]
+    ],
+    "megamat/kc_soma/panel": [
+     [
+      [
+       "2022-10-10/1",
+       "2022-10-11/1"
+      ],
+      [
+       "IaA",
+       "pa",
+       "2-but",
+       "ep",
+       "1-8ol",
+       "ms",
+       "B-cit",
+       "Lin",
+       "aa",
+       "benz"
+      ]
+     ],
+     [
+      [
+       "2022-10-10/2",
+       "2022-11-10/1"
+      ],
+      [
+       "2h",
+       "IaA",
+       "2-but",
+       "eb",
+       "6al",
+       "t2h",
+       "1-5ol",
+       "1-6ol",
+       "ms",
+       "va"
+      ]
+     ],
+     [
+      "IaA",
+      "2-but",
+      "ms"
+     ]
+    ],
+    "megamat/kc_soma/seeded": [
+     [
+      [
+       "2022-10-10/2",
+       "2022-11-10/1"
+      ],
+      [
+       "IaA",
+       "pa",
+       "2-but",
+       "eb",
+       "6al",
+       "1-5ol",
+       "ms",
+       "B-cit",
+       "aa",
+       "benz"
+      ]
+     ],
+     [
+      [
+       "2022-10-10/1",
+       "2022-10-11/1"
+      ],
+      [
+       "2h",
+       "2-but",
+       "eb",
+       "ep",
+       "t2h",
+       "1-8ol",
+       "1-5ol",
+       "1-6ol",
+       "Lin",
+       "va"
+      ]
+     ],
+     [
+      "2-but",
+      "eb",
+      "1-5ol"
+     ]
+    ],
+    "apl16/on/panel": [
+     [
+      [
+       "2024-08-02/5/R",
+       "2024-08-09/3/L",
+       "2024-08-14/1/L",
+       "2024-08-30/3/R"
+      ],
+      [
+       "2h",
+       "IaA",
+       "pa",
+       "eb",
+       "t2h",
+       "1-6ol",
+       "paa",
+       "-aPine",
+       "euc",
+       "B-myr"
+      ]
+     ],
+     [
+      [
+       "2024-07-12/2/L",
+       "2024-07-26/4/R",
+       "2024-08-01/3/R",
+       "2024-08-09/3/R"
+      ],
+      [
+       "2h",
+       "IaA",
+       "pa",
+       "2-but",
+       "ep",
+       "t2h",
+       "1-8ol",
+       "1-6ol",
+       "-aPine",
+       "euc"
+      ]
+     ],
+     [
+      [
+       "2024-07-10/2/L",
+       "2024-07-10/2/R",
+       "2024-08-01/3/L"
+      ],
+      [
+       "2h",
+       "IaA",
+       "pa",
+       "6al",
+       "1-8ol",
+       "1-5ol",
+       "1-6ol",
+       "ms",
+       "-aPine",
+       "euc"
+      ]
+     ],
+     [
+      "2h",
+      "pa",
+      "-aPine"
+     ]
+    ],
+    "apl16/on/seeded": [
+     [
+      [
+       "2024-07-10/2/L",
+       "2024-08-01/3/L",
+       "2024-08-01/3/R",
+       "2024-08-14/1/L"
+      ],
+      [
+       "2h",
+       "IaA",
+       "eb",
+       "6al",
+       "t2h",
+       "1-8ol",
+       "1-5ol",
+       "-aPine",
+       "euc",
+       "B-myr"
+      ]
+     ],
+     [
+      [
+       "2024-07-10/2/R",
+       "2024-07-12/2/L",
+       "2024-08-09/3/L",
+       "2024-08-30/3/R"
+      ],
+      [
+       "IaA",
+       "2-but",
+       "eb",
+       "ep",
+       "t2h",
+       "1-8ol",
+       "1-6ol",
+       "ms",
+       "-aPine",
+       "euc"
+      ]
+     ],
+     [
+      [
+       "2024-07-26/4/R",
+       "2024-08-02/5/R",
+       "2024-08-09/3/R"
+      ],
+      [
+       "pa",
+       "eb",
+       "ep",
+       "t2h",
+       "1-8ol",
+       "1-6ol",
+       "ms",
+       "paa",
+       "-aPine",
+       "euc"
+      ]
+     ],
+     [
+      "eb",
+      "t2h",
+      "euc"
+     ]
+    ],
+    "apl16/off/panel": [
+     [
+      [
+       "2024-07-17/3/L",
+       "2024-08-01/4/R",
+       "2024-08-14/3/L"
+      ],
+      [
+       "pa",
+       "2-but",
+       "ep",
+       "6al",
+       "1-8ol",
+       "1-5ol",
+       "1-6ol",
+       "ms",
+       "paa",
+       "-aPine"
+      ]
+     ],
+     [
+      [
+       "2024-07-17/2/L",
+       "2024-08-07/3/L",
+       "2024-08-14/3/R"
+      ],
+      [
+       "2h",
+       "IaA",
+       "eb",
+       "ep",
+       "6al",
+       "t2h",
+       "1-8ol",
+       "1-6ol",
+       "-aPine",
+       "B-myr"
+      ]
+     ],
+     [
+      [
+       "2024-07-25/1/L",
+       "2024-08-02/5/L"
+      ],
+      [
+       "pa",
+       "2-but",
+       "eb",
+       "ep",
+       "6al",
+       "t2h",
+       "1-8ol",
+       "-aPine",
+       "euc",
+       "B-myr"
+      ]
+     ],
+     [
+      "ep",
+      "1-8ol",
+      "-aPine"
+     ]
+    ],
+    "apl16/off/seeded": [
+     [
+      [
+       "2024-08-01/4/R",
+       "2024-08-02/5/L",
+       "2024-08-07/3/L"
+      ],
+      [
+       "IaA",
+       "2-but",
+       "eb",
+       "ep",
+       "t2h",
+       "1-5ol",
+       "1-6ol",
+       "ms",
+       "paa",
+       "B-myr"
+      ]
+     ],
+     [
+      [
+       "2024-07-25/1/L",
+       "2024-08-14/3/L",
+       "2024-08-14/3/R"
+      ],
+      [
+       "IaA",
+       "pa",
+       "ep",
+       "6al",
+       "t2h",
+       "1-6ol",
+       "paa",
+       "-aPine",
+       "euc",
+       "B-myr"
+      ]
+     ],
+     [
+      [
+       "2024-07-17/2/L",
+       "2024-07-17/3/L"
+      ],
+      [
+       "2h",
+       "IaA",
+       "pa",
+       "2-but",
+       "eb",
+       "ep",
+       "1-8ol",
+       "1-6ol",
+       "-aPine",
+       "B-myr"
+      ]
+     ],
+     [
+      "IaA",
+      "ep",
+      "1-6ol"
+     ]
+    ]
+   }
+  },
+  "fly_splits": {
+   "megamat/pn_dendrite": 35,
+   "megamat/pn_bouton": 10,
+   "megamat/kc_claw": 3,
+   "megamat/kc_soma": 3,
+   "validation2/k": 10,
+   "cmix": 3,
+   "apl16/on": 200,
+   "apl16/off": 35,
+   "kmix": 35,
+   "validation2/i": 35,
+   "validation2/j": 10
+  }
+ },
+ "views": {
+  "own": "a part's own view: the model and the flies read once, as scored, on the whole panel; on a part, strength is each odor's value as a multiple of the mean over the part (model and every fly), sharing the pairs inside the part, the one-fly unit and the floor on the part from the same flies (`part_view`, mode 'own')",
+  "entries": "the entries' view: the as-scored multiples, the error and the unit over the part's entries (mode 'entries')",
+  "without": "E143's: the left-out odors' strength entries count as matching (difference 0), the number of entries and the whole panel's units kept (mode 'without'; step 0's identity with E143's somata without aa)",
+  "values": "a setting's value is the mean over T of each wiring's error (E150's), NaN unless all four are read; at megamat against all the stage's flies, E136's held-out half beside; the family's spread on a part is the SD (ddof 1) over its eight wirings",
+  "halves_of_flies": "a half of the flies is read by its own flies and scored against its own mean in the part's units of all the reading's flies (E150's keep_units); at megamat only E136's split is saved by each half's own reading"
+ },
+ "reread": {
+  "part": "the re-read reading (the entry's): the reading's flies (validation2's six as scored: all 20) set the curve and the noise on the part's odors (kcq.stage_readings' read_stage on the part, the model's values on the part's odors against the flies' trial means on them), the reference the reading's flies on the part with E134's breadth edges for its size; it gives breadth on a part",
+  "panel": "E151's set reading on a list of odors (the curve and the noise on the panel's odors, the reference on the part): the identity with E151's rows of set k on the odors it shares with i and with j",
+  "where": "at the held-out somata, on every one-odor-left-out part and on both halves of the first 20 splits, against all the reading's flies",
+  "check": "at validation2's six, a part's own view and the re-read reading agree within 0.02 on the family's and the nine's strength errors and order the nine at a rho of 0.9 or more, on every part re-read; where it misses, the held-out somata are re-read on every draw and megamat's tables say so"
+ },
+ "thresholds": {
+  "agree_median": 0.5,
+  "agree_share": 0.95,
+  "rule2": 0.8,
+  "rests_rho": 0.5,
+  "stands_share": 0.95,
+  "recovers_median": 0.8,
+  "recovers_min": 0.5,
+  "recovers_share": 0.95,
+  "decided_median": 0.8,
+  "decided_min": 0.5,
+  "places_share": 0.8,
+  "reread_tol": 0.02,
+  "reread_rho": 0.9,
+  "identity_tol": 1e-12
+ },
+ "classes": {
+  "carries": "a reading, a view and a set of settings: the two halves of the odors agree by E150's rule, a rho of 0.5 or more at the median split and above 0 on 95% of the splits (all the reading's flies on both sides); whether the median reaches rule 2's 0.8 is given beside",
+  "reverses": "E150's 'oppose' between the two halves: -0.5 or less at the median and below 0 on 95% of the splits",
+  "carries_flies_and_odors": "the same rule on the crossed draws",
+  "rests_on_one_odor": "a lead (rule 4): with that odor left out the order's rho with the whole panel's is below 0.5, or the reading's 'reads the calyx' (decided over the nine on halves of the flies) changes",
+  "stands_through_the_odors": "a fall or a change as scored: the sign as scored on every one-odor-left-out part and on 95% of the halves; the share beyond the bar (the family's spread on the part) beside",
+  "class_stands_through_the_odors": "part B's (hal's): its strength parts give the class as scored on every one-odor-left-out part, otherwise it turns with an odor (a lead), with its share of the two-thirds draws",
+  "recovers_the_complete_panel": "part C's (viki's), a rule: rho between the rule's reading of a deal and the complete panel's of 0.8 or more at the median deal and 0.5 or more on 95% of the deals; classed at validation2's six, a description elsewhere",
+  "no_class": "for a reading whose identity fails"
+ },
+ "outcomes": {
+  "a": "It carries at validation2's six and at one other reading (about 1 in 10).",
+  "b": "It carries at validation2's six alone (about 1 in 6).",
+  "c": "It carries at no reading and reverses at none (about 1 in 6).",
+  "d": "It carries at none and reverses at one or more (about 3 in 5).",
+  "e": "Sharing carries across odors at validation2's six and at megamat's somata (about 2 in 5, beside).",
+  "f": "Megamat's falls before the calyx stand through the odors (A1's about 9 in 10; F's about 1 in 2, beside).",
+  "g": "The megamat stage error carries across odors over the saved settings (about 9 in 10, beside), and reaches 0.8 (about 1 in 5).",
+  "h": "A 'holds' as scored turns with one odor left out (about 4 in 5, beside).",
+  "i": "One rule recovers the complete panel and the other does not (about 2 in 5; both about 1 in 4; neither about 1 in 3, beside).",
+  "j": "An identity or the re-read check fails (about 1 in 5, beside)."
+ },
+ "outcome_rule": "the first of (a) to (d) that applies is the outcome, read on strength over the nine at megamat's claws and somata, validation2's six, the control mixtures and the APL16 somata with APL on and off; (e) to (j) beside ((h) part B's, (i) part C's)",
+ "chances": {
+  "carries_validation2": "about 1 in 4",
+  "carries_validation2_flies_and_odors": "about 1 in 10",
+  "reverses_megamat_soma": "about 4 in 5",
+  "sharing_carries_validation2": "about 3 in 5",
+  "sharing_carries_megamat_soma": "about 1 in 2",
+  "a1_fall_stands": "about 9 in 10",
+  "f_fall_stands": "about 1 in 2",
+  "one_rule_recovers": "about 2 in 5",
+  "both_rules_recover": "about 1 in 4",
+  "neither_rule_recovers": "about 1 in 3",
+  "a": "about 1 in 10",
+  "b": "about 1 in 6",
+  "c": "about 1 in 6",
+  "d": "about 3 in 5",
+  "e": "about 2 in 5",
+  "f": "about 1 in 2",
+  "g": "about 9 in 10",
+  "g_reaches_rule2": "about 1 in 5",
+  "h": "about 4 in 5",
+  "i": "about 2 in 5",
+  "j": "about 1 in 5",
+  "source": "the planner's chances (the entry's)"
+ },
+ "prediction": {
+  "per_class": {
+   "carries_validation2": {
+    "chance": "about 1 in 4",
+    "p": 0.25,
+    "predicted": "does not hold"
+   },
+   "carries_validation2_flies_and_odors": {
+    "chance": "about 1 in 10",
+    "p": 0.1,
+    "predicted": "does not hold"
+   },
+   "reverses_megamat_soma": {
+    "chance": "about 4 in 5",
+    "p": 0.8,
+    "predicted": "holds"
+   },
+   "sharing_carries_validation2": {
+    "chance": "about 3 in 5",
+    "p": 0.6,
+    "predicted": "holds"
+   },
+   "sharing_carries_megamat_soma": {
+    "chance": "about 1 in 2",
+    "p": 0.5,
+    "predicted": "even"
+   },
+   "a1_fall_stands": {
+    "chance": "about 9 in 10",
+    "p": 0.9,
+    "predicted": "holds"
+   },
+   "f_fall_stands": {
+    "chance": "about 1 in 2",
+    "p": 0.5,
+    "predicted": "even"
+   },
+   "one_rule_recovers": {
+    "chance": "about 2 in 5",
+    "p": 0.4,
+    "predicted": "does not hold"
+   },
+   "both_rules_recover": {
+    "chance": "about 1 in 4",
+    "p": 0.25,
+    "predicted": "does not hold"
+   },
+   "neither_rule_recovers": {
+    "chance": "about 1 in 3",
+    "p": 0.3333333333333333,
+    "predicted": "does not hold"
+   },
+   "a": {
+    "chance": "about 1 in 10",
+    "p": 0.1,
+    "predicted": "does not hold"
+   },
+   "b": {
+    "chance": "about 1 in 6",
+    "p": 0.16666666666666666,
+    "predicted": "does not hold"
+   },
+   "c": {
+    "chance": "about 1 in 6",
+    "p": 0.16666666666666666,
+    "predicted": "does not hold"
+   },
+   "d": {
+    "chance": "about 3 in 5",
+    "p": 0.6,
+    "predicted": "holds"
+   },
+   "e": {
+    "chance": "about 2 in 5",
+    "p": 0.4,
+    "predicted": "does not hold"
+   },
+   "f": {
+    "chance": "about 1 in 2",
+    "p": 0.5,
+    "predicted": "even"
+   },
+   "g": {
+    "chance": "about 9 in 10",
+    "p": 0.9,
+    "predicted": "holds"
+   },
+   "g_reaches_rule2": {
+    "chance": "about 1 in 5",
+    "p": 0.2,
+    "predicted": "does not hold"
+   },
+   "h": {
+    "chance": "about 4 in 5",
+    "p": 0.8,
+    "predicted": "holds"
+   },
+   "i": {
+    "chance": "about 2 in 5",
+    "p": 0.4,
+    "predicted": "does not hold"
+   },
+   "j": {
+    "chance": "about 1 in 5",
+    "p": 0.2,
+    "predicted": "does not hold"
+   }
+  },
+  "predicted_outcome": "d",
+  "rule": "13. The prediction per class is mechanical: a class is predicted to hold where its stated chance is above 1 in 2, not to hold below, even at 1 in 2; the predicted outcome the most likely of (a) to (d).",
+  "source": "the planner's chances (the entry's)"
+ },
+ "probe": {
+  "note": "the planner's read-only probe (the entry's tables; 2,000 seeded splits at the held-out somata and 1,500 at megamat), reproduced by step 0 where its draws are the lock's, never used for a class",
+  "nine": {
+   "validation2/k": [
+    0.68,
+    -0.63,
+    0.84
+   ],
+   "kmix": [
+    0.65,
+    -0.55,
+    0.91
+   ],
+   "cmix": [
+    -0.23,
+    -0.97,
+    0.44
+   ],
+   "apl16/on": [
+    -0.39,
+    -0.92,
+    0.26
+   ],
+   "apl16/off": [
+    -0.42,
+    -0.82,
+    0.3
+   ],
+   "megamat/kc_soma": [
+    -0.8,
+    -0.95,
+    0.01
+   ]
+  },
+  "megamat19": {
+   "megamat/stage_error": [
+    0.62,
+    0.27,
+    0.99
+   ],
+   "megamat/pn_dendrite": [
+    0.84,
+    -0.99,
+    0.83
+   ],
+   "megamat/pn_bouton": [
+    0.81,
+    0.27,
+    0.98
+   ],
+   "megamat/kc_claw": [
+    -0.32,
+    -0.78,
+    0.3
+   ],
+   "megamat/kc_soma": [
+    -0.49,
+    -0.81,
+    0.02
+   ]
+  },
+  "falls": {
+   "A1": -0.102,
+   "F": -0.064
+  },
+  "family_stage_error": 0.919,
+  "columns": "median rho, 5th percentile, share above 0"
+ },
+ "judgments": [
+  "Readings where the entry is silent, fixed here before any statistic beyond the probe:",
+  "1. Validation2's six 'as scored' is E150's reading (all 20 flies set the curve and the noise); each half of the six by its own flies. Sets i and j are E151's own readings, and are compared with set k's own reading (E151's), as E151 compared them.",
+  "2. The re-read reading has two modes (REREAD_RULES). 'part' is the entry's (the curve and the noise set on the part's odors) and gives breadth and the re-read check. 'panel' is E151's set reading on a list of odors (the curve on the panel's odors), the only reading under which E151's rows of set k on its shared odors are reproduced; the identity uses it.",
+  "3. A half of the flies is scored in the part's units of all the reading's flies (E150's keep_units). The crossed draws pair every split of the flies with every split of the odors, both ways, up to 1,000 (seeded beyond); at megamat, whose only split saved by each half's own reading is E136's, they use E136's split.",
+  "4. Values are means over T (E150's); the views are kept on all eight wirings, and the family's spread on a part is its SD over the eight.",
+  "5. The megamat stage error on a part is the root mean square of the four stages' errors on that part, each in its own part units; on strength (the adopted measure), sharing beside. Megamat's sets are the nine, E143's 23, its 19 without E135's four arms and the family's five; E149's picks are not saved at megamat. At the PN stages settings that share one PN stage count once within each set (pn_dedup).",
+  "6. (g) is read over E143's 19 (the probe's 'saved settings'), the 23 beside.",
+  "7. (a) to (d): (a) carries at validation2's six and at one or more other verdict readings; (b) at validation2's six alone; (c) at none and reverses at none; (d) at none and reverses at one or more. A carry at another reading without validation2's six fits none of the four: it is recorded as such, the readings named, with no letter of (a) to (d).",
+  "8. (e) is sharing carrying over the nine at both validation2's six and megamat's somata.",
+  "9. (f): A1's and F's (E139's F at pn_inhadd 1000) falls of the megamat stage error each stand through the odors (the sign as scored, a fall above 0, on every one-odor-left-out part and 95 % of the halves), against all the flies; (f) holds when both stand. E136's reading (against its held-out half at every stage) beside, and the other falls (K, the doses, E145's refits) beside.",
+  "10. The ladders on halves of the odors: E150's ladder class with the draws the 400 halves of the 200 splits (all the reading's flies), the values on the whole panel and the spread as scored on the whole panel (E136's; for sets i and j E151's rule).",
+  "11. 'Rests on one odor': the order's rho over the nine on strength with the whole panel's, and 'reads the calyx' (E150's decided over the nine on the reading's splits of its flies, each half by its own reading) on the part against the whole panel's. At megamat 'reads the calyx' is not read (one split of the flies is saved by own reading).",
+  "12. Breadth on a part comes from the re-read reading only, on the parts it is made on; its 'carries' is read on the first 20 splits.",
+  "13. The prediction per class is mechanical: a class is predicted to hold where its stated chance is above 1 in 2, not to hold below, even at 1 in 2; the predicted outcome the most likely of (a) to (d).",
+  "14. Step 0's identities pass at a largest absolute difference of 1e-12 or less (E143's 'without aa' and E151's rows at 1e-9, being recomputed from other code paths), a reading whose identity fails gets no class.",
+  "15. The APL16 somata with APL on and off share the APL16 panel's parts of its 16 odors (one panel), as megamat's stages share megamat's; every other reading's draws are its own (sets i and j hold different odors)."
+ ],
+ "holds": [
+  "nothing run, fitted, searched or weighted; no setting chosen by a held-out panel, a part of one or a part of its odors",
+  "no measure, class or yardstick changed: strength by odor alone chooses and gates; the classes as scored stand",
+  "validation2 read as a held-out panel; nothing chosen from E138's readings of it",
+  "Pratyush's hemibrain only; Remy's processed data without the bouton fly 2022-10-21 fly02 and her older megamat flies; Yang's processed products only; no bouton region given an identity"
+ ],
+ "revisions": [],
+ "calls": {
+  "part_b": "experiments/E152_classes_by_odors.py: score_part_b(lock) -> dict (outcomes: (h))",
+  "part_c": "experiments/E152_planted_panels.py: score_part_c(lock) -> dict (outcomes: (i))"
+ },
+ "files": {
+  "e134_lock": {
+   "path": "<repo>/experiments/E134_lock.json",
+   "bytes": 116395,
+   "sha256": "30015d97ea916ae42ad5c8e85535604fc9ee431b04ad27e260c71fca8636f92c"
+  },
+  "e148_lock": {
+   "path": "<shared>/results/E148_megamat_other_views/lock.json",
+   "bytes": 30826,
+   "sha256": "05ea54d870e3c595f1c1453f643c96164787e773e36118a743c6dc8090619bb8"
+  },
+  "e150_lock": {
+   "path": "<repo>/experiments/E150_lock.json",
+   "bytes": 30682,
+   "sha256": "4a0082f8ba1adea1f48e18dc65fec044b2f10209edde4e4b8e8e4bd0efde6fe3"
+  },
+  "e151_lock": {
+   "path": "<repo>/experiments/E151_lock.json",
+   "bytes": 92908,
+   "sha256": "ab2ced7ee93685f2f193bce7d9ad4d56f5eed9e6d0118c6f8901c45b7332765e"
+  },
+  "e148_settings": {
+   "path": "<shared>/results/E148_megamat_other_views/views/settings.parquet",
+   "bytes": 8760261,
+   "sha256": "291a449c8694418873de93f641c82ac660d84b3bfd3d2e5f17f92ad5eb740751"
+  },
+  "e150_errors": {
+   "path": "<shared>/results/E150_heldout_panels_calyx/views/errors.parquet",
+   "bytes": 2033442,
+   "sha256": "bf24c0a92d3991c5518970745088c23a02e2cfd4365e149c535b820221350221"
+  },
+  "e151_errors": {
+   "path": "<shared>/results/E151_validation2_other_flies/views/errors.parquet",
+   "bytes": 5402718,
+   "sha256": "98e7f354f0d05cef715e3729fe359fddf843deda4e8489b9dd034c62ad1d6956"
+  },
+  "e143_no_aa": {
+   "path": "<shared>/results/E143_megamat_fly_sampling/splits_stage_values_no_aa.csv",
+   "bytes": 5385,
+   "sha256": "b77236a9a75804b3bc0ae966d85b646e0805b74b6ae7fd25118cefd45a8e43ea"
+  },
+  "e136_classes": {
+   "path": "<shared>/results/E136_stage_population_fit/measure_strength/classes.json",
+   "bytes": 61705,
+   "sha256": "89202b44f72263a9033b88913a50927fa3e67c03d892c80bcd0f1a2adf418b88"
+  },
+  "e139_classes": {
+   "path": "<shared>/results/E139_normalization_ladder/classes.json",
+   "bytes": 131402,
+   "sha256": "e0eb4f9ceaefe535fe802691bbef833ec2af6036694777c2f1bfaa0f2d3d76d0"
+  },
+  "e141_classes": {
+   "path": "<shared>/results/E141_kckc_rise_forms/classes.json",
+   "bytes": 133505,
+   "sha256": "f6553de06662353af2be58bc7536060fbc2639c1ddb5d4a40d4ff0c035d4b7fa"
+  },
+  "e145_classes": {
+   "path": "<shared>/results/E145_stage_fit_replication/classes.json",
+   "bytes": 61317,
+   "sha256": "dca875db398cde642b5b53955d815720772f1b2122de35a9ef9db3d9b664e038"
+  },
+  "e148_flies_pn_dendrite": {
+   "path": "<shared>/results/E148_megamat_other_views/views/flies__pn_dendrite_megamat_on.parquet",
+   "bytes": 57863,
+   "sha256": "f0e80b62430498c7f597962ab33ecd1f51036bcbd0b7a25cef4fd083dd7e9886"
+  },
+  "e148_flies_pn_bouton": {
+   "path": "<shared>/results/E148_megamat_other_views/views/flies__pn_bouton_megamat_on.parquet",
+   "bytes": 19741,
+   "sha256": "fde52311c8406c6e45062cd6f092f083aebe3946316b1f76b4746c15f5d8a911"
+  },
+  "e148_flies_kc_claw": {
+   "path": "<shared>/results/E148_megamat_other_views/views/flies__kc_claw_megamat_on.parquet",
+   "bytes": 16746,
+   "sha256": "01d897ae3e03e0387d51957ba5fcaf9799c3ea98aceaaaf15d445354b7c4acd8"
+  },
+  "e148_flies_kc_soma": {
+   "path": "<shared>/results/E148_megamat_other_views/views/flies__kc_soma_megamat_on.parquet",
+   "bytes": 16326,
+   "sha256": "a575e8cde56c7603637375cd24734d0ee212b86f8430713c140d1e3ee9fbea42"
+  },
+  "e148_cell_A1": {
+   "path": "<shared>/results/E148_megamat_other_views/views/A1.parquet",
+   "bytes": 28628246,
+   "sha256": "a7efdffc3f33f5aac7db7432e3424126850acfcb42e9a841c58f2f04681c09f5"
+  },
+  "e148_cell_F": {
+   "path": "<shared>/results/E148_megamat_other_views/views/F.parquet",
+   "bytes": 29165145,
+   "sha256": "ab9fa5c569b8fa77a1f72e5c83ba4f8307c1c3c8b33fc973c5c60231fa5338c3"
+  },
+  "e148_cell_W": {
+   "path": "<shared>/results/E148_megamat_other_views/views/W.parquet",
+   "bytes": 32243422,
+   "sha256": "4c2bb9837c9ee4d58ed2e967eb7e865be0388fcba74ef9f7b80e8a1db64bb5cf"
+  },
+  "e148_cell_X": {
+   "path": "<shared>/results/E148_megamat_other_views/views/X.parquet",
+   "bytes": 32235495,
+   "sha256": "3625f9a1363cbece3e9e7ca9f2818a233c03ba552ffc3e1b16ea0204d0ca46e1"
+  },
+  "e150_flies_cmix_on": {
+   "path": "<shared>/results/E150_heldout_panels_calyx/views/flies__kc_soma_cmix_on.parquet",
+   "bytes": 6677,
+   "sha256": "06f45d41b73c1ee73e480b296f1ebeea0c939c5dbbbd161cfd33979f3c5f6c3e"
+  },
+  "e150_flies_apl16_on": {
+   "path": "<shared>/results/E150_heldout_panels_calyx/views/flies__kc_soma_apl16_on.parquet",
+   "bytes": 33794,
+   "sha256": "e5fc782ff1548ad2a4e0f48843c66db2fd385197f1f09fcfc0d4e56d7a0d4c13"
+  },
+  "e150_flies_apl16_off": {
+   "path": "<shared>/results/E150_heldout_panels_calyx/views/flies__kc_soma_apl16_off.parquet",
+   "bytes": 26102,
+   "sha256": "d3a490563e51b779c010b0a062c9f6b0c136467dec13a5e5c4499ce230d9fd72"
+  },
+  "e150_flies_kmix_on": {
+   "path": "<shared>/results/E150_heldout_panels_calyx/views/flies__kc_soma_kmix_on.parquet",
+   "bytes": 8549,
+   "sha256": "5d6f0da963479da845da1109a2cc65fde9f2b750775fd681d8743ddbe9d64284"
+  },
+  "e150_flies_validation2_on": {
+   "path": "<shared>/results/E150_heldout_panels_calyx/views/flies__kc_soma_validation2_on.parquet",
+   "bytes": 16660,
+   "sha256": "6c2e0e4712d6f39355fbf08a37b9d66a8f4f8bcfbab79b1d23c39016c1ae09df"
+  },
+  "population_validation2_wild_type": {
+   "path": "<shared>/data/stage_populations/populations/kc_soma__validation2__wild_type.parquet",
+   "bytes": 8363788,
+   "sha256": "63a8652c6ed49581b124b8a15bf1a6934e69c1cb865fb1d6a9008c80ee299ec9"
+  },
+  "population_cmix_wild_type": {
+   "path": "<shared>/data/stage_populations/populations/kc_soma__cmix__wild_type.parquet",
+   "bytes": 707128,
+   "sha256": "c8016a8c4e6db1c83784887b8c356b27267c45917a8928ef83ba9a2af777c064"
+  },
+  "population_kmix_wild_type": {
+   "path": "<shared>/data/stage_populations/populations/kc_soma__kmix__wild_type.parquet",
+   "bytes": 1427350,
+   "sha256": "d3040991327237cb5b70159cf77493f151ec6d4f492487ffb729ec3d2b1085e6"
+  },
+  "population_apl16_control": {
+   "path": "<shared>/data/stage_populations/populations/kc_soma__apl16__control.parquet",
+   "bytes": 8942762,
+   "sha256": "49f8f7aab40acc8a15b80f869d50d4ff507ebf60a911e0c8db5d2f27c978a405"
+  },
+  "population_apl16_tnt": {
+   "path": "<shared>/data/stage_populations/populations/kc_soma__apl16__tnt.parquet",
+   "bytes": 6709175,
+   "sha256": "8974700e8afc5b91c5f3b3b6071238cc2a96f3e34d566b8621bc119ab55f29c0"
+  }
+ }
+}
