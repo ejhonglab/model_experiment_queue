@@ -869,7 +869,8 @@ def step1_letters(cl: pd.DataFrame, r2s: pd.DataFrame, s0: Mapping) -> dict:
     read once; whether (a) / (b) can be told (some hold: they wait for hal's 'stands'); (h) a gate with sharing misses
     rule 2 at megamat's stage error over E143's 19 or at a held-out reading over the nine; (i) an identity fails."""
     ss = cl[(cl['gate'] == 'strength_sharing') & cl['fixed_scale'].astype(bool)]
-    holds_once = ss.loc[ss['cls'] == 'holds', 'name'].tolist()
+    ss = ss.assign(record=ss['table'].astype(str) + ':' + (ss['arm'] if 'arm' in ss else ss['name']).astype(str))
+    holds_once = ss.loc[ss['cls'] == 'holds', 'record'].tolist()          # by record (E139's and E141's K are two)
     h_rows = r2s[r2s['gate'].isin(['strength_sharing', 'sharing']) &
                  (((r2s['reading'] == 'megamat/stage_error') & (r2s['settings'] == 'megamat19')) |
                   (r2s['reading'].isin(['validation2/k', 'cmix', 'apl16/on', 'apl16/off']) &

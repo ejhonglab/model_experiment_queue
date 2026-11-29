@@ -110,9 +110,10 @@ def test_rule2_summary_and_step1_letters():
         ('strength_sharing', 'megamat/stage_error'): True, ('strength_sharing', 'apl16/on'): True,
         ('sharing', 'megamat/stage_error'): False, ('sharing', 'apl16/on'): False}
     assert s['key'].str.match(r'^[a-z0-9_]+$').all()
-    cl = pd.DataFrame([dict(gate='strength_sharing', table='E141', name='E141:K_inhadd1000', cls='holds',
-                            fixed_scale=True),
-                       dict(gate='strength_sharing', table='E136', name='E136:A1', cls='holds', fixed_scale=False)])
+    cl = pd.DataFrame([dict(gate='strength_sharing', table='E141', arm='K_inhadd1000', name='E139:K_inhadd1000',
+                            cls='holds', fixed_scale=True),
+                       dict(gate='strength_sharing', table='E136', arm='A1', name='E136:A1', cls='holds',
+                            fixed_scale=False)])
     lt = G.step1_letters(cl, s, dict(identity_passed=True))
     assert not lt['c'] and lt['holds_once_fixed_scale'] == ['E141:K_inhadd1000'] and lt['h'] and not lt['i']
     assert ['sharing', 'apl16/on'] in lt['h_misses']
