@@ -227,3 +227,44 @@ def test_carry_class_and_summary():
     assert P.carry_class(dict(median=0.6, share_above=0.9, share_below=0.1)) == 'neither'
     s = P._summary([0.9] * 19 + [-0.1])
     assert s['cls'] == 'carries' and s['reaches_rule2'] and s['n'] == 20
+
+
+def test_reread_units_shards_and_claims(tmp_path, monkeypatch):
+    import json
+    monkeypatch.setattr(P, '_C', {})
+    monkeypatch.setitem(P.DIRS, 'results', tmp_path / 'r')
+    six = P.E151.SETS_OF_FLIES['k']['flies']
+    monkeypatch.setattr(P, 'reading_flies', lambda r: six if r.startswith('validation2') else tuple(f'f{i}' for i in range(4)))
+    monkeypatch.setattr(P, 'fly_splits', lambda r: [((0, 1), (2, 3))] if not r.startswith('validation2')
+                        else P.E151.set_splits(r.split('/')[1]))
+    it = P.reread_items('odor', 'cmix')
+    assert it[0].part == 'whole' and len(it) == 1 + 2 * (35 - P.N_REREAD_SPLITS) + 200
+    lh = P.reread_items('loo_halves', 'validation2/k')
+    assert len(lh) == (1 + 15) * 20 + 1 and lh[-1].half == 'own_all'
+    cr = P.reread_items('crossed', 'cmix')
+    assert len({(x.half, x.part) for x in cr}) == len(cr) and all(x.part.startswith('split') for x in cr)
+    us = P.reread_units('odor')
+    assert all(len(u.items) <= P.UNIT_SIZE for u in us) and [u.index for u in us] == list(range(len(us)))
+    groups = {u.group for u in us}
+    assert len(groups) == len(P.SETTINGS) * 3 * 4
+    sg = P.shard_groups('odor', 7)
+    assert sorted(g for x in sg for g in x) == sorted(groups) and sg == P.shard_groups('odor', 7)
+    loads = P._C[('shard_cost', 'odor', 7)]
+    assert max(loads) - min(loads) <= max(P.REREAD_SECONDS.values()) * P.UNIT_SIZE * 8
+    u = us[0]
+    assert P.claim(u) and not P.claim(u)                     # exclusive while its holder lives
+    c = json.loads(P.claim_path(u).read_text())
+    c['pid'], c['epoch'] = 999999999, 0
+    P.claim_path(u).write_text(json.dumps(c))
+    assert P.claim(u)                                         # stale: taken over
+
+    class SC:
+        views, error = dict(strength=1.0, sharing=2.0, breadth=3.0), 2.16
+    monkeypatch.setattr(P, 'reread', lambda run, w, reading, odors, half=None, mode='part': ({}, SC))
+    monkeypatch.setattr(P, '_setting_runs', lambda name, inp, ws: {w: object() for w in ws})
+    small = P.Unit(u.index, u.kind, u.group, u.name, u.input, u.wiring, u.chunk, u.items[:3])
+    r = P.run_unit(small)
+    assert r['rows'] == 3 and P.unit_path(small).exists()
+    df = pd.read_parquet(P.unit_path(small))
+    assert list(df['part'][:1]) == ['whole'] and set(df.columns) >= {'name', 'wiring', 'reading', 'part', 'half'}
+    assert not list((tmp_path / 'r' / 'reread' / 'odor').glob('.*tmp'))

@@ -629,6 +629,12 @@ JUDGMENTS: Tuple[str, ...] = (
     "16. (After the lock, before any statistic: the views' reading.) Every half's own reading is read on T, where the "
     "values are taken; on S all the flies alone (and set k's own reading, sets i and j), for the family's spread over "
     "the eight wirings and the all-eight values beside.",
+    "17. (After step 0, whose re-read check missed.) The held-out somata are re-read on every draw (--part "
+    "reread_draws, sharded): 'odor' the whole panel, every half of the 200 splits and every by-size part, against all "
+    "the reading's flies; 'crossed' each half of the flies on each half of the odors a crossed draw pairs; "
+    "'loo_halves' each half of the flies on the whole panel and on every one-odor-left-out part (and set k's own "
+    "reading of all six). Part A reads nothing at the held-out somata from the saved parts' own view; megamat needs "
+    "no re-read and its tables say so.",
 )
 HOLDS: Tuple[str, ...] = (
     'nothing run, fitted, searched or weighted; no setting chosen by a held-out panel, a part of one or a part of its '
@@ -1353,19 +1359,273 @@ def part_reread(jobs: int = 1) -> dict:
 
 
 def reread_table() -> pd.DataFrame:
+    """The re-read reading's rows (name, wiring, reading, part, half, a column per view): --part reread's (against all
+    the flies) and every unit file of --part reread_draws."""
     if 'reread' not in _C:
-        x = pd.read_parquet(views_dir() / 'reread.parquet')
-        for c in ('name', 'wiring', 'reading', 'part'):
+        x = pd.read_parquet(views_dir() / 'reread.parquet').assign(half=HALF_ALL)
+        fs = sorted((results_dir() / 'reread').glob('*/u*.parquet')) if (results_dir() / 'reread').is_dir() else []
+        x = pd.concat([x] + [pd.read_parquet(f) for f in fs], ignore_index=True)
+        for c in ('name', 'wiring', 'reading', 'part', 'half'):
             x[c] = x[c].astype(str)
-        _C['reread'] = x
+        _C['reread'] = x.drop_duplicates(['name', 'wiring', 'reading', 'part', 'half'], keep='first')
+        _C['reread_idx'] = {k: g for k, g in _C['reread'].groupby(['reading', 'part', 'half'], sort=False)}
     return _C['reread']
 
 
-def reread_values(reading: str, part_lab: str, view: str, names: Sequence[str]) -> pd.Series:
-    """The re-read reading's values (the mean over T) on a part (`reread_parts` label)."""
-    x = reread_table()
-    x = x[(x['reading'] == reading) & (x['part'] == part_lab)]
+def reread_values(reading: str, part_lab: str, view: str, names: Sequence[str], half: str = HALF_ALL) -> pd.Series:
+    """The re-read reading's values (the mean over T) on a part (its label) against all the flies or a half's own
+    reading; NaN where not re-read."""
+    reread_table()
+    x = _C['reread_idx'].get((reading, part_lab, half))
+    if x is None:
+        return pd.Series(np.nan, index=list(names))
     return setting_values(x, view, names)
+
+
+# ---------------------------------------------------------------------------
+# the re-read on every draw (the re-read check missed: REREAD_RULES 'check'), sharded across hosts and processes
+
+REREAD_KINDS: Tuple[str, ...] = ('odor', 'crossed', 'loo_halves')
+UNIT_SIZE = 250                    # the most re-reads in one unit (one output file, one claim)
+CLAIM_STALE_HOURS = 6.0
+ReadItem = namedtuple('ReadItem', 'reading part odors half idx')
+Unit = namedtuple('Unit', 'index kind group name input wiring chunk items')
+
+
+def _split_label(reading: str, odors: Sequence[str]) -> str:
+    for i, (a, b) in enumerate(halves(reading)):
+        if tuple(odors) == tuple(a):
+            return f'split{i}:a'
+        if tuple(odors) == tuple(b):
+            return f'split{i}:b'
+    raise ValueError(f'{reading}: {odors} is not a half of a split')
+
+
+def _fly_halves(reading: str) -> List[Tuple[int, ...]]:
+    out, seen = [], set()
+    for a, b in fly_splits(reading):
+        for h in (tuple(a), tuple(b)):
+            if h not in seen:
+                seen.add(h)
+                out.append(h)
+    return out
+
+
+def reread_items(kind: str, reading: str) -> List[ReadItem]:
+    """One held-out reading's re-reads of a kind (beyond --part reread's, which holds the one-odor-left-out parts and
+    the first 20 splits against all the flies): 'odor' the whole panel, both halves of every later split and every
+    by-size part, against all the flies; 'crossed' each half of the flies on each half of the odors that a crossed draw
+    pairs (`crossed`); 'loo_halves' each half of the flies (`fly_splits`) on the whole panel and on every one-odor-left-
+    out part, and at validation2's six its own reading of all six on the whole panel (E151's, for sets i and j)."""
+    od = tuple(reading_odors(reading))
+    out: List[ReadItem] = []
+    if kind == 'odor':
+        out.append(ReadItem(reading, 'whole', od, HALF_ALL, None))
+        for i, (a, b) in enumerate(halves(reading)):
+            if i >= N_REREAD_SPLITS:
+                out += [ReadItem(reading, f'split{i}:a', tuple(a), HALF_ALL, None),
+                        ReadItem(reading, f'split{i}:b', tuple(b), HALF_ALL, None)]
+        for s in SIZES:
+            for k, p in enumerate(by_size(reading, s)):
+                out.append(ReadItem(reading, f'size{s}:{k}', tuple(p), HALF_ALL, None))
+    elif kind == 'crossed':
+        seen = set()
+        for fa, oa, fb, ob in crossed(reading):
+            for f, o in ((fa, oa), (fb, ob)):
+                lab = _split_label(reading, o)
+                if (tuple(f), lab) not in seen:
+                    seen.add((tuple(f), lab))
+                    out.append(ReadItem(reading, lab, tuple(o), sub_name(f), tuple(f)))
+    elif kind == 'loo_halves':
+        parts = [('whole', od)] + [(f'loo:{lab}', tuple(p)) for lab, p in leave_one_out(reading)]
+        for lab, p in parts:
+            for h in _fly_halves(reading):
+                out.append(ReadItem(reading, lab, p, sub_name(h), h))
+        if reading == 'validation2/k':
+            out.append(ReadItem(reading, 'whole', od, HALF_OWN_ALL, tuple(range(len(reading_flies(reading))))))
+    else:
+        raise ValueError(f'{kind=}')
+    return out
+
+
+def reread_units(kind: str) -> List[Unit]:
+    """A kind's units, in a fixed order: per group (a saved setting, a held-out input and a T wiring: one run loaded),
+    its readings' items in chunks of at most UNIT_SIZE (one output file and one claim each)."""
+    key = ('units', kind)
+    if key not in _C:
+        items = {inp: [it for r in readings for it in reread_items(kind, r)] for inp, readings in HELDOUT_INPUTS.items()}
+        out, g = [], 0
+        for name in SETTINGS:
+            for inp, its in items.items():
+                for w in T_WIRINGS:
+                    for c in range(0, len(its), UNIT_SIZE):
+                        out.append(Unit(len(out), kind, g, name, inp, w, c // UNIT_SIZE, its[c:c + UNIT_SIZE]))
+                    g += 1
+        _C[key] = out
+    return _C[key]
+
+
+def shard_groups(kind: str, n: int) -> List[List[int]]:
+    """A kind's groups dealt into `n` shards of nearly equal cost (REREAD_SECONDS per re-read of each input): the
+    groups by cost, largest first (ties in group order), each to the least loaded shard so far (the lowest index among
+    equals); the same on every host."""
+    key = ('shards', kind, int(n))
+    if key not in _C:
+        cost: Dict[int, float] = {}
+        for u in reread_units(kind):
+            cost[u.group] = cost.get(u.group, 0.0) + REREAD_SECONDS[u.input] * len(u.items)
+        order = sorted(cost, key=lambda gi: (-cost[gi], gi))
+        load = [0.0] * int(n)
+        out: List[List[int]] = [[] for _ in range(int(n))]
+        for gi in order:
+            k = min(range(int(n)), key=lambda x: (load[x], x))
+            out[k].append(gi)
+            load[k] += cost[gi]
+        _C[key] = [sorted(x) for x in out]
+        _C[('shard_cost', kind, int(n))] = load
+    return _C[key]
+
+
+def unit_path(u: Unit) -> Path:
+    d = results_dir() / 'reread' / u.kind
+    d.mkdir(parents=True, exist_ok=True)
+    return d / f'u{u.index:05d}.parquet'
+
+
+def claim_path(u: Unit) -> Path:
+    d = results_dir() / 'claims' / f'reread_{u.kind}'
+    d.mkdir(parents=True, exist_ok=True)
+    return d / f'u{u.index:05d}.json'
+
+
+def _pid_alive(pid: int) -> bool:
+    import os
+    try:
+        os.kill(int(pid), 0)
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def claim(u: Unit) -> bool:
+    """Claims a unit (its claim file created exclusively: host, pid, time); a claim is taken over where its output is
+    missing and it is stale (this host's and its pid gone, or older than CLAIM_STALE_HOURS). Claims are never
+    deleted."""
+    import os
+    p = claim_path(u)
+    rec = json.dumps(dict(unit=u.index, kind=u.kind, name=u.name, input=u.input, wiring=u.wiring, chunk=u.chunk,
+                          host=_host(), pid=os.getpid(), time=_now(), epoch=time.time()))
+    try:
+        fd = os.open(p, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o666)
+        with os.fdopen(fd, 'w') as f:
+            f.write(rec)
+        return True
+    except FileExistsError:
+        try:
+            old = json.loads(p.read_text())
+        except (OSError, ValueError):
+            return False
+        stale = (old.get('host') == _host() and not _pid_alive(old.get('pid', -1))) or \
+            (time.time() - float(old.get('epoch', 0)) > CLAIM_STALE_HOURS * 3600)
+        if not stale:
+            return False
+        tmp = p.with_name(f'.{p.name}.{_host()}.{os.getpid()}.tmp')
+        tmp.write_text(rec)
+        os.replace(tmp, p)
+        return True
+
+
+def run_unit(u: Unit) -> dict:
+    """A unit's re-reads (`reread`, mode 'part'), written atomically to its output file."""
+    import os
+    t0 = time.time()
+    rk = (u.name, u.input, u.wiring)
+    if rk not in _RUNS:
+        _RUNS.clear()                    # one group's run at a time
+        _RUNS[rk] = _setting_runs(u.name, u.input, [u.wiring])[u.wiring]
+    run = _RUNS[rk]
+    rows = []
+    for it in u.items:
+        _, sc = reread(run, u.wiring, it.reading, it.odors, half=it.idx, mode='part')
+        rows.append(dict(name=u.name, wiring=u.wiring, reading=it.reading, part=it.part, half=it.half,
+                         strength=sc.views.get('strength'), sharing=sc.views.get('sharing'),
+                         breadth=sc.views.get('breadth'), all=sc.error))
+    p = unit_path(u)
+    tmp = p.with_name(f'.{p.name}.{_host()}.{os.getpid()}.tmp')
+    pd.DataFrame(rows).to_parquet(tmp, index=False)
+    os.replace(tmp, p)
+    return dict(unit=u.index, rows=len(rows), seconds=round(time.time() - t0, 1))
+
+
+_RUNS: Dict[Tuple[str, str, str], object] = {}
+
+
+def _shard_worker(args) -> List[dict]:
+    """One process's share of a shard: the shard's groups at positions j, j + jobs, ... (each group's units in one
+    process, its run loaded once)."""
+    kind, k, n, j, jobs = args
+    mine = set(shard_groups(kind, n)[k][j::jobs])
+    done = []
+    for u in reread_units(kind):
+        if u.group not in mine:
+            continue
+        if unit_path(u).exists() or not claim(u):
+            continue
+        done.append(run_unit(u))
+        print(json.dumps(dict(kind=kind, **done[-1])), flush=True)
+    return done
+
+
+def reread_counts(n_shards: Optional[int] = None) -> dict:
+    """Per kind: the groups, units and re-reads, the CPU-hours (REREAD_SECONDS per re-read of each input), the units
+    done, and with `n_shards` the CPU-hours of the largest shard."""
+    out = {}
+    for kind in REREAD_KINDS:
+        us = reread_units(kind)
+        sec = sum(REREAD_SECONDS[u.input] * len(u.items) for u in us)
+        d = (results_dir() / 'reread' / kind)
+        have = {f.name for f in d.glob('u*.parquet')} if d.is_dir() else set()
+        out[kind] = dict(groups=len({u.group for u in us}), units=len(us), reads=int(sum(len(u.items) for u in us)),
+                         cpu_hours=round(sec / 3600, 1), done=int(sum(f'u{u.index:05d}.parquet' in have for u in us)))
+        if n_shards:
+            shard_groups(kind, n_shards)
+            out[kind]['largest_shard_cpu_hours'] = round(max(_C[('shard_cost', kind, int(n_shards))]) / 3600, 2)
+    return out
+
+
+REREAD_SECONDS: Dict[str, float] = {'validation2': 0.045, 'mixtures': 0.045, 'apl16': 0.10}   # measured on disco
+
+
+def part_reread_draws(jobs: int = 1, kind: str = 'odor', shard: str = '0/1') -> dict:
+    """The re-read reading on every draw of a kind at the held-out somata (REREAD_KINDS; 'all' every kind), every saved
+    setting on T, sharded: `shard` 'k/n' takes the units whose index is k mod n, `jobs` processes share them; each unit
+    is claimed (results/.../claims/reread_<kind>/), skipped where its output exists, and written atomically to
+    results/.../reread/<kind>/u<index>.parquet. Only once step 0's re-read check has missed."""
+    lock = require_lock()
+    s0 = require_step0()
+    if (s0.get('reread_check') or {}).get('passed'):
+        raise RuntimeError("step 0's re-read check passed: nothing to re-read on every draw")
+    k, n = (int(x) for x in str(shard).split('/'))
+    kinds = REREAD_KINDS if kind == 'all' else (kind,)
+    commits = H.code_commits()
+    t0 = time.time()
+    rows = []
+    for kd in kinds:
+        reread_units(kd)
+        args = [(kd, k, n, j, max(1, jobs)) for j in range(max(1, jobs))]
+        if jobs > 1:
+            import multiprocessing as mp
+            with mp.get_context('fork').Pool(jobs) as pool:
+                for r in pool.imap_unordered(_shard_worker, args):
+                    rows += r
+        else:
+            rows += _shard_worker(args[0])
+    rec = dict(part='reread_draws', kind=kind, shard=shard, jobs=jobs, units=len(rows),
+               reads=int(sum(r['rows'] for r in rows)), seconds=round(time.time() - t0, 1), host=_host(), time=_now(),
+               lock_sha256=lock.get('sha256'), counts=reread_counts(), **commits)
+    import os
+    _write_json(results_dir() / 'reread' / f'shard_{kind}_{k}of{n}_{_host()}_{os.getpid()}.json', rec)
+    return dict(units=rec['units'], reads=rec['reads'], seconds=rec['seconds'], counts=rec['counts'])
 
 
 # ---------------------------------------------------------------------------
@@ -1594,12 +1854,36 @@ def _values(reading: str, odors: Sequence[str], half: str, view: str, names: Seq
             wirings: Sequence[str] = T_WIRINGS) -> pd.Series:
     """Each setting's value (the mean over `wirings`) on a part of a reading's odors, against all its flies or a half's
     own reading (every saved setting and both of PART_VIEWS computed once per part and cached)."""
+    if use_reread(reading):
+        lab = reread_label(reading, odors)
+        if lab is None:
+            raise KeyError(f'{reading}: no re-read label for {odors}')
+        return reread_values(reading, lab, view, names, half)
     key = ('val', reading, tuple(odors), half, tuple(wirings))
     if key not in _C:
         e = rows_errors(reading, odors, half, PART_VIEWS)
         alln = list(dict.fromkeys(e.index.get_level_values('name')))
         _C[key] = {v: setting_values(e, v, alln, wirings) for v in PART_VIEWS if v in e.columns}
     return _C[key][view].reindex(list(names))
+
+
+def use_reread(reading: str) -> bool:
+    """Whether a reading's values come from the re-read reading: at the held-out somata once step 0's re-read check
+    has missed (REREAD_RULES 'check'), set by `part_part_a` (_C['reread_heldout'])."""
+    return bool(_C.get('reread_heldout')) and reading in HELDOUT_READINGS
+
+
+def reread_label(reading: str, odors: Sequence[str]) -> Optional[str]:
+    """The re-read's label of a part of a reading's odors ('whole', 'loo:<odor>', 'split<i>:a|b', 'size<s>:<k>')."""
+    key = ('labels', reading)
+    if key not in _C:
+        m = {}
+        for lab, part in reread_parts(reading):
+            m.setdefault(frozenset(part), lab)
+        for it in reread_items('odor', reading):
+            m.setdefault(frozenset(it.odors), it.part)
+        _C[key] = m
+    return _C[key].get(frozenset(odors))
 
 
 def _summary(rho: Sequence[float]) -> dict:
@@ -1638,7 +1922,7 @@ def step1_halves(readings: Sequence[str] = tuple(READINGS)) -> Tuple[pd.DataFram
         names = list(dict.fromkeys(n for v in sets.values() for n in v))
         halves_r = [HALF_ALL] + (['e136_b'] if reading in MEGAMAT_READINGS else [])
         for half in halves_r:
-            for view in PART_VIEWS:
+            for view in (VIEWS[:3] if use_reread(reading) and half == HALF_ALL else PART_VIEWS):
                 for i, (a, b) in enumerate(halves(reading)):
                     va, vb = _values(reading, a, half, view, names), _values(reading, b, half, view, names)
                     for sn, ns in sets.items():
@@ -1932,6 +2216,15 @@ def part_part_a() -> dict:
     s0 = require_step0()
     _C['commits_at_start'] = H.code_commits()
     t0 = time.time()
+    missed = not (s0.get('reread_check') or {}).get('passed', True)
+    if missed:
+        c = reread_counts()
+        short = {k: v for k, v in c.items() if v['done'] < v['units']}
+        if short:
+            raise RuntimeError(f"the re-read check missed: every draw is re-read first (--part reread_draws); units "
+                               f"missing: {short}")
+    _C['reread_heldout'] = missed
+    _C.pop('reread', None)
     d1, s1 = step1_halves()
     _write_csv(d1, 'part_a_halves.csv')
     _write_csv(s1, 'part_a_halves_summary.csv')
@@ -1951,7 +2244,9 @@ def part_part_a() -> dict:
     _write_csv(de, 'part_a_fit_evals.csv')
     _write_csv(se, 'part_a_fit_evals_summary.csv')
     cl = part_a_classes(s1, s2, s4, s3['leave_one_out'], s0)
-    cl.update(time=_now(), host=_host(), lock_sha256=lock.get('sha256'), seconds=round(time.time() - t0, 1))
+    cl.update(heldout_source=('the re-read reading on every draw (the re-read check missed: REREAD_RULES check)'
+                              if missed else "the saved parts (a part's own view)"),
+              time=_now(), host=_host(), lock_sha256=lock.get('sha256'), seconds=round(time.time() - t0, 1))
     _write_json(results_dir() / 'part_a_classes.json', cl)
     provenance('part_a', lock)
     return cl
@@ -1992,15 +2287,20 @@ def part_score() -> dict:
     return dict(outcomes=letters, waits=waits)
 
 
-PARTS: Tuple[str, ...] = ('lock', 'views', 'reread', 'step0', 'part_a', 'score')
+PARTS: Tuple[str, ...] = ('lock', 'views', 'reread', 'step0', 'reread_draws', 'part_a', 'score')
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--part', required=True, choices=PARTS)
-    ap.add_argument('--jobs', type=int, default=1, help='--part views: processes')
+    ap.add_argument('--jobs', type=int, default=1, help='--part views, reread, reread_draws: processes')
+    ap.add_argument('--kind', default='odor', choices=REREAD_KINDS + ('all',), help='--part reread_draws')
+    ap.add_argument('--shard', default='0/1', help="--part reread_draws: 'k/n', the units whose index is k mod n")
     a = ap.parse_args(argv)
     fn = globals()[f'part_{a.part}']
+    if a.part == 'reread_draws':
+        print(json.dumps(fn(a.jobs, a.kind, a.shard), indent=1, default=str)[:20000])
+        return
     print(json.dumps(fn(a.jobs) if a.part in ('views', 'reread') else fn(), indent=1, default=str)[:20000])
 
 
