@@ -66,6 +66,15 @@ def _planted_sim(orn=None, miss=0, setting='B'):
                 e135=dict(pn_mode='search', pn_rung=None, e135_outcome='e') if m['arm'] == 'A1' else None)
 
 
+@pytest.fixture(autouse=True)
+def _no_leaked_variants(monkeypatch):
+    """E136's variant registry without the names of this runner's E141 arms for each test: E143's `e136()` registers
+    E139's and E141's variants and leaves them registered, so after another test file that used it (e.g.
+    test_e150_input_flies.py) E136's `extra_arms` would refuse S, N and G as already registered (atlas, 2026-11-29)."""
+    monkeypatch.setattr(F, 'VARIANT_LOADERS', {k: v for k, v in F.VARIANT_LOADERS.items()
+                                               if not str(k).endswith('_inhadd1000')})
+
+
 @pytest.fixture
 def planted(monkeypatch, tmp_path):
     """disco's folders under tmp_path, the host 'hal', the locks, the commits, the provenance, E135's mode and the
