@@ -1583,7 +1583,74 @@ def part_score() -> dict:
     return dict(outcomes=letters, part_b=bool(pb), part_b_waits=rec['part_b_waits'])
 
 
-PARTS: Tuple[str, ...] = ('lock', 'step0', 'views', 'part_a', 'score')
+def run_kind(step: int, setting: str, fly: str, wiring: str) -> str:
+    """A part-B run's description for variants.csv."""
+    src, var = setting_source(setting)
+    what = f"{setting} at pn_inhadd 1000 ({src}'s {var})"
+    if fly == IDENTITY_FLY:
+        return (f"the identity run (step {step}): {what} on the lab's validation2 input (an input fly with no deviation), "
+                f'wiring {wiring}, both response rates re-held')
+    return (f"{what} read at fixed parameters on validation2's ORN input fly {fly} (the lab's input plus the fly's "
+            f"reproducible deviation, E85's rule; E150's frozen frame), wiring {wiring}, both response rates re-held "
+            f"(step {step})")
+
+
+def write_variants(arch: Optional[Path] = None) -> pd.DataFrame:
+    """variants.csv in results_dir(), for the model-output archive's params.csv: one row per run the archive holds
+    (`arch`, default archive_dir(); <tag>_run.json in step<k>/<setting>/<input>/<wiring>/<fly>/, written there by hal's
+    runner from every host that ran it), as E150's `write_variants`: the tag, step, setting, its source, its E136 arm,
+    input, fly, wiring, folder (subdir; part, its top folder), reading (identity or read), a description (`run_kind`), the
+    model, the coordinates (z_<name>), and from the reads' row of the tag (`reads_table`) both conditions' absolute
+    parameters, the hold, the PN terms, the input's hash and the response rates (E150's VARIANT_READ_COLUMNS; the run's
+    own record where the row lacks one), and where and when it ran. A run with no row in the reads is refused."""
+    arch = Path(arch) if arch is not None else archive_dir()
+    reads = reads_table()
+    reads = reads.set_index('tag') if len(reads) else pd.DataFrame()
+    rows, unread = [], []
+    for q in sorted(arch.glob('step*/*/*/*/*/*_run.json')):
+        d = json.loads(q.read_text())
+        tag = d['tag']
+        setting, inp, fly, wiring = parse_tag(tag)
+        if not len(reads) or tag not in reads.index:
+            unread.append(tag)
+            continue
+        row = reads.loc[tag]
+        sub = q.parent.relative_to(arch).as_posix()
+        step = int(row.get('step', d.get('step')))
+        src, var = setting_source(setting)
+        r = dict(tag=tag, variant=tag, step=step, setting=setting, source=f'{src}:{var}', arm=d.get('arm'), input=inp,
+                 panel=inp, fly=fly, wiring=wiring, subdir=sub, part=sub.split('/')[0],
+                 reading='identity' if fly == IDENTITY_FLY else 'read', kind=run_kind(step, setting, fly, wiring),
+                 model=d.get('model'))
+        r.update({f'z_{k}': v for k, v in (d.get('z') or {}).items()})
+        for c in E150.VARIANT_READ_COLUMNS:
+            v = row.get(c) if c in row.index else None
+            if v is None or (isinstance(v, float) and np.isnan(v)):
+                v = (d.get('params') or {}).get(c) if c in PARAM_KEYS else (
+                    (d.get('params_off') or {}).get(c[len('off_'):]) if c.startswith('off_') else d.get(c))
+            r[c] = v
+        r.update(host=row.get('host', d.get('host')), lane=row.get('lane', d.get('lane')),
+                 time=row.get('time', d.get('time')))
+        rows.append(r)
+    if unread:
+        raise ValueError(f'{len(unread)} archived runs have no row in the reads: {sorted(unread)[:5]}')
+    df = pd.DataFrame(rows)
+    if df.empty:
+        raise FileNotFoundError(f'no <tag>_run.json under {arch}/step<k>/<setting>/<input>/<wiring>/<fly>/')
+    if df.tag.duplicated().any():
+        raise ValueError(f'runs named twice: {sorted(df.loc[df.tag.duplicated(), "tag"])}')
+    _write_csv(df, 'variants.csv')
+    return df
+
+
+def part_variants() -> dict:
+    """variants.csv for the model-output archive's params.csv (`write_variants`): counts by step and setting."""
+    df = write_variants()
+    return dict(n=int(len(df)), by_step=df.groupby(df['step'].astype(str)).size().to_dict(),
+                by_setting=df.groupby('setting').size().to_dict())
+
+
+PARTS: Tuple[str, ...] = ('lock', 'step0', 'views', 'part_a', 'score', 'variants')
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:

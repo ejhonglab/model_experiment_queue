@@ -1,4 +1,6 @@
 """Tests of experiments/E151_validation2_other_flies.py on planted values (no simulation, no shared data)."""
+import json
+
 import pandas as pd
 import pytest
 
@@ -323,3 +325,31 @@ def test_ladders_and_picks_on_planted_values(monkeypatch):
     pk = P.picks_table(tabs)
     x = pk[(pk['set'] == 'i') & (pk['view'] == 'strength') & (pk['at'] == 'j')].iloc[0]
     assert x['pick'] == 'E141:D5.8_inhadd1000' and x['regret'] == pytest.approx(0.0) and x['class_as_scored'] == 'holds'
+
+
+def test_write_variants_on_a_planted_archive(tmp_path, monkeypatch):
+    monkeypatch.setitem(P.DIRS, 'results', tmp_path / 'r')
+    monkeypatch.setitem(P.DIRS, 'archive', tmp_path / 'a')
+    runs = [(6, 'B', 'zero', 'P3'), (7, 'D1.8', 'f3', 'M2'), (7, 'G', 'f5', 'P4')]
+    rows = []
+    for step, s, fly, w in runs:
+        tag = P.point_tag(s, fly, w)
+        d = tmp_path / 'a' / f'step{step}' / s / 'validation2' / w / fly
+        d.mkdir(parents=True)
+        (d / f'{tag}_run.json').write_text(json.dumps(dict(
+            tag=tag, model='C2', arm='A1', z=dict(aplpn=0.1), params=dict(fixed_thr=150.0, wKCKC_scale=149.0),
+            params_off=dict(fixed_thr=150.0), pn_inhadd=1000.0, host='hal')))
+        rows.append(dict(tag=tag, step=step, setting=s, input='validation2', fly=fly, wiring=w, fixed_thr=151.0,
+                         rate_on=0.05, input_variant='zero' if fly == 'zero' else 'repro', host='viki', lane='viki',
+                         time='t'))
+    (tmp_path / 'r').mkdir()
+    pd.DataFrame(rows).to_csv(tmp_path / 'r' / 'reads_viki_viki.csv', index=False)
+    df = P.write_variants()
+    assert len(df) == 3 and df.tag.is_unique and set(df.part) == {'step6', 'step7'}
+    r = df.set_index('tag').loc['D1.8_validation2_f3_M2']
+    assert r['fixed_thr'] == 151.0 and r['wKCKC_scale'] == 149.0 and r['off_fixed_thr'] == 150.0
+    assert r['source'] == 'E141:D1.8_inhadd1000' and r['reading'] == 'read' and r['pn_inhadd'] == 1000.0
+    assert df.set_index('tag').loc['B_validation2_zero_P3', 'reading'] == 'identity'
+    pd.DataFrame(rows[:2]).to_csv(tmp_path / 'r' / 'reads_viki_viki.csv', index=False)
+    with pytest.raises(ValueError, match='no row in the reads'):
+        P.write_variants()

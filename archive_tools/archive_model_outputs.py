@@ -82,6 +82,8 @@ PARAM_COLS = ['tag', 'variant', 'base', 'config', 'kind', 'point', 'part', 'seed
     'cell', 'pick', 'loss',
     # E150's variants.csv: the read's part-B input (validation2 or the mixtures) and its input variant
     'input', 'input_variant',
+    # E151's variants.csv: the saved point a part-B setting is (<experiment>:<variant>)
+    'source',
     'n_kcs', 'n_glomeruli', 'rate_on', 'rate_off', 'rate_acute_off', 'rate_homeo_full_off',
     'rate_homeo_data_off', 'error']
 STATS_NAMES = ['stats_variants.csv', 'models.csv', 'wkckc_controls.csv', 'sweep.csv']
@@ -124,6 +126,8 @@ PARAMS_TABLES = {
     'E149_two_view_picks': ('variants.csv',),
     # E150: one row per run its runner wrote into the archive (`--part variants`: step5/, step6/, step7/)
     'E150_heldout_panels_calyx': ('variants.csv',),
+    # E151: one row per run its runner wrote into the archive (`--part variants`: step6/, step7/)
+    'E151_validation2_other_flies': ('variants.csv',),
 }
 
 # experiments whose step folders repeat their files' names: per folder pattern (fnmatch on the file's folder under
@@ -170,6 +174,10 @@ IN_PLACE = {
                                   '<setting>_<input>_<fly>_<wiring>; the setting family, A1, F1000 or K1000, the '
                                   'input validation2 or mixtures, the fly one of its ORN input flies f0, f1, ... '
                                   'or zero for step 5\'s identity runs)'),
+    'E151_validation2_other_flies': ('every read in step<k>/<setting>/validation2/<wiring>/<fly>/ (tag '
+                                     '<setting>_validation2_<fly>_<wiring>; the setting B, D1.8, D5.8, S, N or G at '
+                                     'pn_inhadd 1000, the fly one of validation2\'s ORN input flies f0 to f5, or zero '
+                                     'for step 6\'s identity runs)'),
 }
 # folders of outputs withheld from queue work (e.g. E97's withheld_2026-11-15/, built from connectome tables that queue
 # work does not use; CLAUDE.md, "Connectome data"): never copied, at any depth
