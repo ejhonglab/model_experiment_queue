@@ -1809,6 +1809,62 @@ def step4_falls() -> Tuple[pd.DataFrame, pd.DataFrame]:
     return df, pd.DataFrame(summ)
 
 
+FIT_CELLS: Tuple[str, ...] = ('A1', 'X', 'F', 'W')      # E148's megamat fits (E136's A1, E145's X, F and W)
+
+
+def fit_cell_table(cell: str, stage: str) -> Table:
+    """A megamat fit's evaluations at a stage (E148's views of the cell: every evaluation on its four S wirings, all the
+    stage's flies): the wirings' mean parts per evaluation (rows (name, 'mean', 'all')), cached."""
+    key = ('cell', cell, stage)
+    if key not in _C:
+        d = H.shared_dir() / 'results' / 'E148_megamat_other_views' / 'views'
+        x = pd.read_parquet(d / f'{cell}.parquet', filters=[('stage', '==', stage), ('reading', '==', 'all')])
+        x = x[x['part'].isin(list(STRENGTH_PARTS + SHARING_PARTS))]
+        x = x.assign(col=x['part'].astype(str) + ':' + x['entry'].astype(str))
+        m = x.groupby(['name', 'col'], observed=True)['value'].mean().unstack('col')     # the wirings' mean view
+        m = m.reset_index().assign(wiring='mean', half=HALF_ALL)
+        fl = megamat_table(stage)
+        mp = _split_wide(m, ['name', 'wiring', 'half'])
+        for q in list(mp):
+            if q in fl.fly_parts:
+                mp[q] = mp[q].reindex(columns=fl.fly_parts[q].columns)
+        _C[key] = Table(fly_parts=fl.fly_parts, model_parts=mp, rows=next(iter(mp.values())).index, flies=fl.flies,
+                        odors=fl.odors)
+    return _C[key]
+
+
+def fit_cell_losses(cell: str, odors: Sequence[str]) -> pd.DataFrame:
+    """Each evaluation's E148 losses on a part of megamat's odors: L0 (the megamat stage error on strength) and L1 (the
+    root mean square of strength and sharing at the four stages), each stage on the part in its own units."""
+    per = {}
+    for st in MEGAMAT_STAGES:
+        t = fit_cell_table(cell, st)
+        mp = {q: df.set_axis(df.index.droplevel(['wiring', 'half']), axis=0) for q, df in t.model_parts.items()}
+        whole = set(odors) == set(t.odors)
+        per[st] = part_view(t.fly_parts, mp, t.odors if whole else odors, views=PART_VIEWS, whole=whole).errors
+    idx = per[MEGAMAT_STAGES[0]].index
+    L0 = np.sqrt(np.mean([per[st].loc[idx, 'strength'].to_numpy() ** 2 for st in MEGAMAT_STAGES], axis=0))
+    L1 = np.sqrt(np.mean([per[st].loc[idx, v].to_numpy() ** 2 for st in MEGAMAT_STAGES for v in PART_VIEWS], axis=0))
+    return pd.DataFrame({'L0': L0, 'L1': L1}, index=idx)
+
+
+def step4_fit_evals() -> Tuple[pd.DataFrame, pd.DataFrame]:
+    """Step 4, beside: each megamat fit's evaluations (E148's views on S, the wirings' mean view against all the flies)
+    under strength alone (L0) and strength and sharing (L1), rho over the evaluations between the two halves of each
+    split of megamat's odors; the summary with the classes."""
+    rows = []
+    for cell in FIT_CELLS:
+        for i, (a, b) in enumerate(halves('megamat/stage_error')):
+            la, lb = fit_cell_losses(cell, a), fit_cell_losses(cell, b)
+            for L in ('L0', 'L1'):
+                rows.append(dict(cell=cell, loss=L, split=i, n_evals=int(la[L].notna().sum()),
+                                 rho=E150._rho(la[L], lb[L].reindex(la.index))))
+    df = pd.DataFrame(rows)
+    summ = [dict(cell=c, loss=L, n_evals=int(g['n_evals'].max()), **_summary(g['rho']))
+            for (c, L), g in df.groupby(['cell', 'loss'], sort=False)]
+    return df, pd.DataFrame(summ)
+
+
 def part_a_classes(summ1: pd.DataFrame, summ2: pd.DataFrame, falls: pd.DataFrame, loo: pd.DataFrame,
                    step0: Optional[Mapping] = None) -> dict:
     """Part A's classes and outcome letters (the lock's CLASSES, OUTCOMES and JUDGMENTS 6 to 9): per verdict reading
@@ -1891,6 +1947,9 @@ def part_part_a() -> dict:
     df4, s4 = step4_falls()
     _write_csv(df4, 'part_a_falls.csv')
     _write_csv(s4, 'part_a_falls_summary.csv')
+    de, se = step4_fit_evals()
+    _write_csv(de, 'part_a_fit_evals.csv')
+    _write_csv(se, 'part_a_fit_evals_summary.csv')
     cl = part_a_classes(s1, s2, s4, s3['leave_one_out'], s0)
     cl.update(time=_now(), host=_host(), lock_sha256=lock.get('sha256'), seconds=round(time.time() - t0, 1))
     _write_json(results_dir() / 'part_a_classes.json', cl)
