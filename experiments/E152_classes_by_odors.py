@@ -26,8 +26,8 @@ the flies): every class record is read again by E136's `classify` ladder on its 
 The parts (disco's draws, fixed by the lock): the whole panels (the identity: every class as scored, every value
 within IDENTITY_TOL of the class table's); one odor left out, one panel at a time (megamat's four stages together, the
 APL16 panel's two conditions together, every other held-out reading alone, and at a mixture panel the mixture with all
-its dilutions), in the part's own view and, beside, in the entries' view; and the two-thirds draws (every panel on its
-part at once), in the part's own view.
+its dilutions), in the part's own view and, beside, in the entries' view and (the held-out panels) by the re-read
+reading's strength; and the two-thirds draws (every panel on its part at once), in the part's own view.
 
 Where the errors come from: disco's loaders of the saved per-odor parts (`rows_errors`, behind `strength_errors`):
 E148's settings views at megamat (all eight wirings, 'all' and E136's split's halves by their own readings), part A's
@@ -44,10 +44,19 @@ whose identity fails gets no class through the odors. CHOICES lists the readings
 Outputs (disco's `results_dir()`): part_b_identity.csv, part_b_classes.csv (every class on every part),
 part_b_statistics.csv (per class and comparison), part_b_summary.csv and part_b_summary.json (per class: stands through
 the odors, its leads and its share of the two-thirds draws; outcome (h)), part_b_comparisons.parquet (every comparison
-on every part) and provenance_part_b.json; a partial run's with the suffix '_partial'. Every table has a `key` column of
-ASCII row names.
+on every part) and provenance_part_b.json; a run that is not final with the suffix '_partial' or
+'_provisional_<held-out source>' (`part_b`). Every table has a `key` column of ASCII row names.
+
+Part B's re-read (`--part reread_b`): where step 0's re-read check missed, the held-out somata on every part are read
+by the re-read reading (the lock's rule). disco's re-reads hold the one-odor-left-out parts on T; part B re-reads, with
+disco's `reread` (mode 'part'), claims and unit files, the 200 two-thirds draws at the five held-out readings for every
+saved setting on T, and for the family and the points read on S also on S with the one-odor-left-out parts there
+(results/E152_odor_sampling/reread/part_b/u<index>.parquet, which disco's `reread_table` reads too).
 
 Usage (from the repository root; needs E152's committed lock):
+    ./venv/bin/python -u -m experiments.E152_classes_by_odors --part reread_b_counts --shard 0/8   # CPU-hours, no run
+    OMP_NUM_THREADS=1 nice -n 10 ./venv/bin/python -u -m experiments.E152_classes_by_odors --part reread_b \\
+        --shard k/n --jobs J
     ./venv/bin/python -u -m experiments.E152_classes_by_odors --part part_b
     ./venv/bin/python -u -m experiments.E152_classes_by_odors --part part_b --groups megamat --no-two-thirds  # partial
 """
@@ -89,8 +98,14 @@ PANEL_READINGS: Dict[str, str] = {**HOLDS_PANELS, **BESIDE_PANELS}
 LEAVE_OUT_GROUPS: Dict[str, Tuple[str, ...]] = {
     MEGAMAT: (MEGAMAT,), 'validation2/k': ('validation2/k',), 'cmix': ('cmix',), 'apl16': ('apl16/on', 'apl16/off'),
     'kmix': ('kmix',)}
-MODES_LEAVE_OUT: Tuple[str, ...] = ('own', 'entries')
-MODES_TWO_THIRDS: Tuple[str, ...] = ('own',)
+# the held-out somata on a part: 'saved' (the saved parts in the part's own view, disco's rows_errors) or 'reread'
+# (disco's re-read reading, the flies' curve and noise set on the part); the lock's rule: where step 0's re-read check
+# misses, the held-out somata are re-read on every draw
+HELDOUT_SOURCES: Tuple[str, ...] = ('saved', 'reread')
+# a row's mode: (the view, the held-out source) ('run' the run's own held-out source); 'own' decides
+MODE_SPECS: Dict[str, Tuple[str, str]] = {'own': ('own', 'run'), 'entries': ('entries', 'saved'),
+                                          'reread': ('own', 'reread'), 'own_view': ('own', 'saved')}
+SOURCE_LABELS: Dict[str, str] = {'saved': 'saved parts, own view', 'reread': 're-read on the part'}
 # the identity's tolerance: the class tables' values recomputed from the saved parts by another code path (the lock's
 # JUDGMENTS 14: E143's and E151's rows at 1e-9; E148's rescore identity 1e-9)
 IDENTITY_TOL = 1e-9
@@ -131,6 +146,10 @@ CHOICES: Tuple[str, ...] = (
     "readings whole",
     "the two-thirds draws are disco's `two_thirds()` (every panel on its part at once, the APL16 conditions on one)",
     "the entries' view is read beside on the one-odor-left-out parts; the part's own view decides",
+    "beside, on the held-out panels' one-odor-left-out parts: the classes with the panel's strength from disco's "
+    "re-read reading ('part' mode, the flies' curve and noise set on the part; mode 'reread'), on T only, so the "
+    "spread there is the class table's and a class read on S is not read; it decides nothing (step 0's re-read check, "
+    "the lock's (j), says how far the two readings agree)",
     "\"a class stands through the odors\": the class as scored on every one-odor-left-out part read in the part's own "
     "view; a part where the class is not read leaves it undecided ('stands on the parts read'); the two-thirds share "
     "is "
@@ -236,6 +255,8 @@ class Source:
         two_thirds: () -> [{reading: part}] (disco's).
         guard: (reading, odors) -> Series of all-view errors indexed by (name, wiring) where breadth is re-read on that
             part, else None.
+        reread: (reading, odors) -> Series of the re-read reading's strength errors on that part (beside: mode
+            'reread'), else None.
     """
     errors: Errors
     odors: Mapping[str, Tuple[str, ...]]
@@ -243,6 +264,7 @@ class Source:
     leave_one_out: Callable[[str], List[Tuple[str, Tuple[str, ...]]]]
     two_thirds: Callable[[], List[Dict[str, Tuple[str, ...]]]]
     guard: Optional[Callable[[str, Tuple[str, ...]], Optional[pd.Series]]] = None
+    reread: Optional[Callable[[str, Tuple[str, ...]], Optional[pd.Series]]] = None
 
 
 def _megamat_reading(stage: str) -> str:
@@ -360,29 +382,89 @@ def strength_errors(reading: str, odors: Sequence[str], half: str = 'all', mode:
     return e
 
 
-def reread_guard() -> Optional[Callable[[str, Tuple[str, ...]], Optional[pd.Series]]]:
-    """The guard's all-view errors where disco's re-read reading ('part' mode: the flies' curve and noise set on the
-    part, breadth on the part) is saved: per held-out reading and one-odor-left-out part (`reread_parts`' 'loo:'
-    labels), every saved setting on T; None while results/E152_odor_sampling/views/reread.parquet is not written."""
+def reread_rows() -> Optional[pd.DataFrame]:
+    """The re-read reading's rows against all the flies (half 'all'; name, wiring, reading, part, strength, sharing,
+    breadth, all): disco's `reread_table` (--part reread's one-odor-left-out parts and first 20 splits, every unit of
+    --part reread_draws, and part B's own units under results/E152_odor_sampling/reread/part_b/); None while none is
+    written."""
     try:
-        P.reread_table()
+        x = P.reread_table()
     except FileNotFoundError:
         return None
-    labels = {r: {tuple(part): lab for lab, part in P.reread_parts(r) if lab.startswith('loo:')}
-              for r in PANEL_READINGS.values()}
+    if 'half' in x.columns:
+        x = x[x['half'].astype(str) == P.HALF_ALL]
+    return x
 
-    def guard(reading: str, od: Tuple[str, ...]) -> Optional[pd.Series]:
-        lab = labels.get(reading, {}).get(tuple(od))
-        if lab is None:
+
+def _odor_key(od) -> Tuple[str, ...]:
+    if isinstance(od, str):
+        od = od.split('+')
+    return tuple(sorted(str(o) for o in od))
+
+
+def part_odors(reading: str, label: str, draws: Optional[List[Dict[str, Tuple[str, ...]]]] = None
+               ) -> Optional[Tuple[str, ...]]:
+    """A re-read part's odors from its label: 'loo:<odor>' / 'loo:mixture' (`leave_one_out`), 'split<i>:a|b'
+    (`halves`), 'two_thirds<i>' (the i-th of `two_thirds()`), 'whole', 'size<s>:<k>' (`by_size`); None otherwise."""
+    if label == 'whole':
+        return tuple(P.reading_odors(reading))
+    if label.startswith('loo:'):
+        return dict(P.leave_one_out(reading)).get(label[4:])
+    if label.startswith('two_thirds'):
+        d = P.two_thirds() if draws is None else draws
+        i = int(label[len('two_thirds'):])
+        return tuple(d[i][reading]) if 0 <= i < len(d) else None
+    if label.startswith('split') and ':' in label:
+        i, h = label[len('split'):].split(':')
+        sp = P.halves(reading)
+        return tuple(sp[int(i)][0 if h == 'a' else 1]) if int(i) < len(sp) else None
+    if label.startswith('size') and ':' in label:
+        sz, k = label[len('size'):].split(':')
+        bs = P.by_size(reading, int(sz))
+        return tuple(bs[int(k)]) if int(k) < len(bs) else None
+    return None
+
+
+def reread_lookup(column: str = 'all', rows: Optional[pd.DataFrame] = None
+                  ) -> Optional[Callable[[str, Tuple[str, ...]], Optional[pd.Series]]]:
+    """A column of the re-read reading ('part' mode: the flies' curve and noise set on the part; 'all' the three views'
+    error, the guard's, or 'strength') per held-out reading and part against all the flies, found by the part's odors:
+    the rows' 'odors' column ('+'-joined) where given, else their label (`part_odors`). None while no re-read is
+    written."""
+    x = reread_rows() if rows is None else rows
+    if x is None or not len(x):
+        return None
+    x = x.assign(name=x['name'].astype(str), wiring=x['wiring'].astype(str), reading=x['reading'].astype(str),
+                 part=x['part'].astype(str))
+    draws = None
+    lab: Dict[Tuple[str, str], Optional[Tuple[str, ...]]] = {}
+    for r, lb in set(zip(x['reading'], x['part'])):
+        if r not in P.READINGS:
+            continue
+        if lb.startswith('two_thirds') and draws is None:
+            draws = P.two_thirds()
+        od = part_odors(r, lb, draws)
+        lab[(r, lb)] = _odor_key(od) if od is not None else None
+    keys = [lab.get((r, lb)) for r, lb in zip(x['reading'], x['part'])]
+    if 'odors' in x.columns:
+        keys = [_odor_key(o) if isinstance(o, str) and o else k for o, k in zip(x['odors'], keys)]
+    x = x.assign(_key=keys)
+    x = x[x['_key'].notna()]
+    groups = {k: g.drop_duplicates(['name', 'wiring']) for k, g in x.groupby(['reading', '_key'], sort=False)}
+
+    def lookup(reading: str, od: Tuple[str, ...]) -> Optional[pd.Series]:
+        g = groups.get((reading, _odor_key(od)))
+        if g is None or not len(g):
             return None
-        x = P.reread_table()
-        x = x[(x['reading'] == reading) & (x['part'] == lab)]
-        if not len(x):
-            return None
-        return pd.Series(x['all'].to_numpy(dtype=float),
-                         index=pd.MultiIndex.from_arrays([x['name'].astype(str), x['wiring'].astype(str)],
-                                                         names=['name', 'wiring']))
-    return guard
+        return pd.Series(g[column].to_numpy(dtype=float),
+                         index=pd.MultiIndex.from_arrays([g['name'], g['wiring']], names=['name', 'wiring']))
+    return lookup
+
+
+def reread_guard(rows: Optional[pd.DataFrame] = None) -> Optional[Callable[[str, Tuple[str, ...]],
+                                                                           Optional[pd.Series]]]:
+    """The guard's all-view errors where disco's re-read reading is saved (`reread_lookup('all')`)."""
+    return reread_lookup('all', rows)
 
 
 def default_source(tables: Optional[Mapping[str, dict]] = None,
@@ -426,11 +508,207 @@ def default_source(tables: Optional[Mapping[str, dict]] = None,
     for s in STAGES:
         fit, held = E143m.e136_split(len(P.reading_flies(_megamat_reading(s))))
         halves[s] = {'a': P.E150.sub_name(fit), 'b': P.E150.sub_name(held)}
-    guard = reread_guard()
-    info['guard'] = ("re-read ('part' mode) at the held-out panels' one-odor-left-out parts, on T; the guard's spread "
+    rows = reread_rows()
+    guard = reread_guard(rows)
+    info['guard'] = ("re-read ('part' mode) at the held-out panels where re-read on the part, on T; the guard's spread "
                      'as scored' if guard is not None else 'kept as scored everywhere (no re-read saved yet)')
+    info['reread_parts'] = (dict(rows=int(len(rows)), readings=sorted(set(rows['reading'].astype(str))),
+                                 parts=int(rows[['reading', 'part']].drop_duplicates().shape[0]),
+                                 part_b_units=int(len(list((P.results_dir() / 'reread' / REREAD_B_KIND).glob(
+                                     'u*.parquet')))) if (P.results_dir() / 'reread' / REREAD_B_KIND).is_dir() else 0)
+                            if rows is not None else None)
     return Source(errors=errors, odors=odors, halves=halves, leave_one_out=P.leave_one_out, two_thirds=P.two_thirds,
-                  guard=guard), info
+                  guard=guard, reread=reread_lookup('strength', rows)), info
+
+
+# ---------------------------------------------------------------------------
+# part B's re-read (step 0's re-read check missed: the held-out somata re-read on every draw), sharded as disco's
+
+REREAD_B_KIND = 'part_b'
+HELDOUT_INPUT_OF: Dict[str, str] = {'validation2/k': 'validation2', 'cmix': 'mixtures', 'kmix': 'mixtures',
+                                    'apl16/on': 'apl16', 'apl16/off': 'apl16'}
+
+
+def reread_b_wirings(tables: Optional[Mapping[str, dict]] = None) -> Dict[str, Tuple[str, ...]]:
+    """Per saved setting at the held-out somata (disco's SETTINGS) the wirings part B re-reads: T for every one, and
+    all eight for the family (its spreads on a part) and for every classed point read on S at the held-out panels
+    (E145's and E149's cells with S read wirings)."""
+    tables = load_tables() if tables is None else tables
+    s_names = {FAMILY}
+    for cr in class_records(tables):
+        if set(cr.wirings) & set(P.S_WIRINGS) and cr.panel_name in set(P.SETTINGS):
+            s_names.add(cr.panel_name)
+    return {n: (tuple(P.WIRINGS) if n in s_names else tuple(T_WIRINGS)) for n in P.SETTINGS}
+
+
+def disco_parts() -> Dict[str, set]:
+    """Per held-out reading the parts disco's re-reads already hold against all the flies on every saved setting on T
+    (`reread_parts`: the one-odor-left-out parts and the first 20 splits; the 'odor' kind's whole panel, later splits
+    and by-size parts), as odor keys."""
+    out = {}
+    for r in HELDOUT_INPUT_OF:
+        keys = {_odor_key(pt) for _, pt in P.reread_parts(r)}
+        keys |= {_odor_key(it.odors) for it in P.reread_items('odor', r) if it.half == P.HALF_ALL}
+        out[r] = keys
+    return out
+
+
+def reread_b_items(inp: str, wiring: str) -> List['P.ReadItem']:
+    """Part B's re-reads of one held-out input on one wiring, against all the flies: the two-thirds draws at each of
+    the input's held-out readings ('two_thirds<i>'), and on an S wiring also every one-odor-left-out part ('loo:<odor>',
+    which disco's --part reread holds on T only); on T without the parts disco's re-reads already hold
+    (`disco_parts`)."""
+    have = disco_parts() if wiring in T_WIRINGS else {}
+    draws = P.two_thirds()
+    out = []
+    for r in [r for r, i in HELDOUT_INPUT_OF.items() if i == inp]:
+        seen = set(have.get(r, set()))
+        parts = [(f'two_thirds{i}', tuple(d[r])) for i, d in enumerate(draws)]
+        if wiring not in T_WIRINGS:
+            parts = [(f'loo:{lab}', tuple(pt)) for lab, pt in P.leave_one_out(r)] + parts
+        for lab, pt in parts:
+            k = _odor_key(pt)
+            if k in seen:
+                continue
+            seen.add(k)
+            out.append(P.ReadItem(r, lab, pt, P.HALF_ALL, None))
+    return out
+
+
+def reread_b_units(tables: Optional[Mapping[str, dict]] = None) -> List['P.Unit']:
+    """Part B's units, in a fixed order: per group (a saved setting, a held-out input and a wiring: one run loaded) its
+    items (`reread_b_items`) in chunks of at most disco's UNIT_SIZE (one output file, results/E152_odor_sampling/
+    reread/part_b/u<index>.parquet, and one claim each, disco's `claim`); cached."""
+    key = ('units', REREAD_B_KIND)
+    if key not in _B:
+        ws = reread_b_wirings(tables)
+        items: Dict[Tuple[str, str], list] = {}
+        out, g = [], 0
+        for name in P.SETTINGS:
+            for inp in ('validation2', 'mixtures', 'apl16'):
+                for w in ws[name]:
+                    if (inp, w) not in items:
+                        items[(inp, w)] = reread_b_items(inp, w)
+                    its = items[(inp, w)]
+                    for c in range(0, len(its), P.UNIT_SIZE):
+                        out.append(P.Unit(len(out), REREAD_B_KIND, g, name, inp, w, c // P.UNIT_SIZE,
+                                          its[c:c + P.UNIT_SIZE]))
+                    g += 1
+        _B[key] = out
+    return _B[key]
+
+
+_B: Dict[object, object] = {}
+
+
+def reread_b_shards(n: int, units: Optional[Sequence['P.Unit']] = None) -> Tuple[List[List[int]], List[float]]:
+    """Part B's groups dealt into `n` shards of nearly equal cost (disco's REREAD_SECONDS per re-read of each input):
+    largest first, each to the least loaded shard so far (disco's `shard_groups`); the same on every host. Returns (per
+    shard its groups, per shard its seconds)."""
+    units = reread_b_units() if units is None else units
+    cost: Dict[int, float] = {}
+    for u in units:
+        cost[u.group] = cost.get(u.group, 0.0) + P.REREAD_SECONDS[u.input] * len(u.items)
+    load = [0.0] * int(n)
+    out: List[List[int]] = [[] for _ in range(int(n))]
+    for gi in sorted(cost, key=lambda x: (-cost[x], x)):
+        k = min(range(int(n)), key=lambda x: (load[x], x))
+        out[k].append(gi)
+        load[k] += cost[gi]
+    return [sorted(x) for x in out], load
+
+
+def reread_b_counts(n_shards: Optional[int] = None) -> dict:
+    """Part B's re-read: groups, units, re-reads and CPU-hours (disco's REREAD_SECONDS, measured on disco), by input and
+    wiring set, the units done, and with `n_shards` the largest shard's CPU-hours."""
+    us = reread_b_units()
+    d = P.results_dir() / 'reread' / REREAD_B_KIND
+    have = {f.name for f in d.glob('u*.parquet')} if d.is_dir() else set()
+    sec = sum(P.REREAD_SECONDS[u.input] * len(u.items) for u in us)
+    by = {}
+    for u in us:
+        k = f"{u.input}/{'T' if u.wiring in T_WIRINGS else 'S'}"
+        b = by.setdefault(k, dict(units=0, reads=0, cpu_hours=0.0))
+        b['units'] += 1
+        b['reads'] += len(u.items)
+        b['cpu_hours'] += P.REREAD_SECONDS[u.input] * len(u.items) / 3600
+    out = dict(groups=len({u.group for u in us}), units=len(us), reads=int(sum(len(u.items) for u in us)),
+               cpu_hours=round(sec / 3600, 2),
+               by={k: dict(v, cpu_hours=round(v['cpu_hours'], 2)) for k, v in by.items()},
+               done=int(sum(f'u{u.index:05d}.parquet' in have for u in us)),
+               seconds_per_reread=dict(P.REREAD_SECONDS))
+    if n_shards:
+        out['largest_shard_cpu_hours'] = round(max(reread_b_shards(n_shards, us)[1]) / 3600, 2)
+    return out
+
+
+def _reread_b_worker(args) -> List[dict]:
+    """One process's share of a shard (disco's `_shard_worker` on part B's units): the shard's groups at positions j,
+    j + jobs, ...; each unit skipped where its output exists or another process holds its claim (disco's `claim`), else
+    re-read (disco's `run_unit`: `reread` in mode 'part') and written atomically."""
+    k, n, j, jobs = args
+    units = reread_b_units()
+    mine = set(reread_b_shards(n, units)[0][k][j::jobs])
+    done = []
+    for u in units:
+        if u.group not in mine:
+            continue
+        if P.unit_path(u).exists() or not P.claim(u):
+            continue
+        done.append(P.run_unit(u))
+        print(json.dumps(dict(kind=REREAD_B_KIND, **done[-1])), flush=True)
+    return done
+
+
+def part_reread_b(jobs: int = 1, shard: str = '0/1') -> dict:
+    """Part B's re-read (`reread_b_units`), sharded as disco's --part reread_draws: `shard` 'k/n' takes the shard's
+    groups (`reread_b_shards`), `jobs` processes share them; every unit claimed (results/E152_odor_sampling/claims/
+    reread_part_b/) and written to results/E152_odor_sampling/reread/part_b/u<index>.parquet. Only on the committed
+    lock and once step 0's re-read check has missed."""
+    lock = P.require_lock()
+    s0 = P.require_step0()
+    if (s0.get('reread_check') or {}).get('passed'):
+        raise RuntimeError("step 0's re-read check passed: part B reads the saved parts, nothing to re-read")
+    k, n = (int(x) for x in str(shard).split('/'))
+    reread_b_units()
+    commits = H.code_commits()
+    t0 = time.time()
+    args = [(k, n, j, max(1, int(jobs))) for j in range(max(1, int(jobs)))]
+    rows: List[dict] = []
+    if jobs > 1:
+        import multiprocessing as mp
+        with mp.get_context('fork').Pool(int(jobs)) as pool:
+            for r in pool.imap_unordered(_reread_b_worker, args):
+                rows += r
+    else:
+        rows += _reread_b_worker(args[0])
+    rec = dict(part='reread_b', shard=shard, jobs=int(jobs), units=len(rows), reads=int(sum(r['rows'] for r in rows)),
+               seconds=round(time.time() - t0, 1), host=_host(), time=_now(), lock_sha256=lock.get('sha256'),
+               counts=reread_b_counts(), script=SCRIPT, **commits)
+    _write_json(P.results_dir() / 'reread' / REREAD_B_KIND / f'shard_{k}of{n}_{_host()}_{os.getpid()}.json', rec)
+    return dict(units=rec['units'], reads=rec['reads'], seconds=rec['seconds'], counts=rec['counts'])
+
+
+def smoke_reread_b(n_items: int = 2) -> dict:
+    """A smoke test of part B's re-read on real runs, writing nothing: the first `n_items` items of the first unit
+    of each input (one T and, for the family, one S wiring), re-read by disco's `reread` (mode 'part'), with timings."""
+    out = []
+    seen = set()
+    for u in reread_b_units():
+        key = (u.input, u.wiring in T_WIRINGS)
+        if key in seen or u.chunk:
+            continue
+        seen.add(key)
+        t0 = time.time()
+        run = P._setting_runs(u.name, u.input, [u.wiring])[u.wiring]
+        t1 = time.time()
+        for it in u.items[:int(n_items)]:
+            t2 = time.time()
+            _, sc = P.reread(run, u.wiring, it.reading, it.odors, half=it.idx, mode='part')
+            out.append(dict(unit=u.index, name=u.name, input=u.input, wiring=u.wiring, reading=it.reading,
+                            part=it.part, n_odors=len(it.odors), strength=sc.views.get('strength'), all=sc.error,
+                            load_seconds=round(t1 - t0, 2), seconds=round(time.time() - t2, 3)))
+    return dict(rows=out)
 
 
 # ---------------------------------------------------------------------------
@@ -457,11 +735,24 @@ class Part:
     def assignment(self) -> Dict[str, Tuple[str, ...]]:
         return dict(self.assign)
 
-    @property
-    def modes(self) -> Tuple[str, ...]:
-        if self.kind == 'two_thirds':
-            return MODES_TWO_THIRDS
-        return MODES_LEAVE_OUT if self.kind == 'leave_one_out' else ('own',)
+
+def part_modes(part: Part, heldout: str = 'saved') -> Tuple[str, ...]:
+    """A part's modes (MODE_SPECS): 'own' (the part's own view, the held-out somata from the run's source) decides;
+    beside, on a one-odor-left-out part the entries' view and, where a held-out reading is on the part, its other
+    source ('reread' in a run on the saved parts, 'own_view' in a run on the re-read), and on a two-thirds draw of a
+    re-read run the saved parts' own view."""
+    other = 'reread' if heldout == 'saved' else 'own_view'
+    if part.kind == 'leave_one_out':
+        return ('own', 'entries') + ((other,) if part.group != MEGAMAT else ())
+    if part.kind == 'two_thirds' and heldout == 'reread':
+        return ('own', 'own_view')
+    return ('own',)
+
+
+def heldout_of(mode: str, heldout: str) -> str:
+    """The held-out source of a mode in a run whose own source is `heldout`."""
+    h = MODE_SPECS[mode][1]
+    return heldout if h == 'run' else h
 
 
 def _first_reading(group: str) -> str:
@@ -513,10 +804,16 @@ def _as_dict(s: pd.Series) -> Dict[Tuple[str, str], float]:
     return {(str(k[0]), str(k[1])): float(x) for k, x in s.items() if np.isfinite(x)}
 
 
-def compute_values(src: Source, assign: Mapping[str, Tuple[str, ...]], mode: str = 'own') -> Values:
+def compute_values(src: Source, assign: Mapping[str, Tuple[str, ...]], mode: str = 'own',
+                   heldout: str = 'saved') -> Values:
     """The values on a part: megamat's four stages against each half of E136's split by its own reading (the stage
     error and the downstream error the root mean square of their stages' errors), the held-out readings against all
-    their flies, each on its part (or whole)."""
+    their flies, each on its part (or whole); `mode` the view ('own' or 'entries'); `heldout` where a held-out reading
+    on its part is read: 'saved' (the saved parts, in `mode`'s view) or 'reread' (the re-read reading; a part it has
+    not re-read reads as not saved). Megamat is never re-read, and a whole reading is always the saved parts' (as
+    scored)."""
+    if heldout not in HELDOUT_SOURCES:
+        raise ValueError(f'{heldout=}')
     mo = tuple(assign[MEGAMAT]) if MEGAMAT in assign else None
     mega = {}
     for h in HALVES:
@@ -532,7 +829,11 @@ def compute_values(src: Source, assign: Mapping[str, Tuple[str, ...]], mode: str
     panels, guard = {}, {}
     for r in PANEL_READINGS.values():
         od = tuple(assign[r]) if r in assign else tuple(src.odors[r])
-        panels[r] = _as_dict(src.errors(r, od, 'all', mode))
+        if heldout == 'reread' and r in assign:
+            x = src.reread(r, od) if src.reread is not None else None
+            panels[r] = _as_dict(x) if x is not None else {}
+        else:
+            panels[r] = _as_dict(src.errors(r, od, 'all', mode))
         g = src.guard(r, od) if (src.guard is not None and r in assign) else None
         guard[r] = _as_dict(g) if g is not None else None
     return Values(mega=mega, panels=panels, guard=guard, parted=tuple(assign))
@@ -792,12 +1093,23 @@ def _key(*parts) -> str:
     return ''.join(ch if (ch.isascii() and (ch.isalnum() or ch in '_-.+|:/')) else '_' for ch in s)
 
 
-def class_row(cr: ClassRecord, part: Part, mode: str, res: Mapping) -> dict:
+def _heldout_label(part: Part, mode: str, heldout: str) -> str:
+    """Where a row's held-out readings on a part were read ('none on a part' where every held-out reading is whole,
+    as scored from the saved parts)."""
+    on = [r for r in part.assignment if r != MEGAMAT]
+    if not on:
+        return 'none on a part'
+    h = heldout_of(mode, heldout)
+    return 'saved parts, entries' if (h == 'saved' and MODE_SPECS[mode][0] == 'entries') else SOURCE_LABELS[h]
+
+
+def class_row(cr: ClassRecord, part: Part, mode: str, res: Mapping, heldout: str = 'saved') -> dict:
     ex = res.get('extras') or {}
     scored_ex = {'stands_in': cr.extra.get('stands_in'), 'does_more_than_a1': cr.extra.get('does_more_than_a1'),
                  'adds': cr.rec.get('adds')}
     row = dict(key=_key(cr.key, part.kind, part.group, part.label, mode), table=cr.table, arm=cr.arm, name=cr.name,
                kind=part.kind, group=part.group, label=part.label, draw=part.draw, mode=mode,
+               heldout_source=_heldout_label(part, mode, heldout),
                cls_scored=cr.cls_scored, cls=res['cls'], read=res['cls'] != NOT_READ,
                same=res['cls'] == cr.cls_scored, fall=res.get('fall', np.nan),
                reasons='; '.join(map(str, res.get('reasons') or [])),
@@ -811,15 +1123,33 @@ def class_row(cr: ClassRecord, part: Part, mode: str, res: Mapping) -> dict:
     return row
 
 
-def comparison_rows(cr: ClassRecord, part: Part, mode: str, res: Mapping) -> List[dict]:
+def _reading_of(what: str) -> str:
+    """The reading a comparison is read at: a held-out reading (PANEL_READINGS) or 'megamat'."""
+    for k, r in PANEL_READINGS.items():
+        if what.endswith(k):
+            return r
+    return MEGAMAT
+
+
+def comparison_rows(cr: ClassRecord, part: Part, mode: str, res: Mapping, heldout: str = 'saved') -> List[dict]:
     rows = []
     for what, c in (res.get('comps') or {}).items():
         if not c or not c.get('complete'):
             continue
         sc = scored_comparison(cr, what)
         flag = flag_of(what)
+        rd = _reading_of(what)
+        if rd == MEGAMAT:
+            rsrc = 'saved parts (megamat)'
+        elif what.startswith('guard/') and c.get('source') == 'part':
+            rsrc = 're-read on the part (all views)'
+        elif rd in part.assignment:
+            rsrc = _heldout_label(part, mode, heldout)
+        else:
+            rsrc = 'whole (saved parts)'
         rows.append(dict(key=_key(cr.key, part.kind, part.group, part.label, mode, what), table=cr.table, arm=cr.arm,
                          kind=part.kind, group=part.group, label=part.label, draw=part.draw, mode=mode, statistic=what,
+                         reading=rd, reading_source=rsrc,
                          source=c.get('source'), spread_source=c.get('spread_source', c.get('source')),
                          arm_value=c.get('arm'), ref=c.get('ref'), change=c.get('change'), se=c.get('se'),
                          spread=c.get('spread'), bar=c.get('bar'), improves=c.get('improves'),
@@ -832,19 +1162,23 @@ def comparison_rows(cr: ClassRecord, part: Part, mode: str, res: Mapping) -> Lis
 
 def run(src: Source, tables: Mapping[str, dict], n_two_thirds: Optional[int] = None,
         log: Optional[Callable[[str], None]] = None, groups: Optional[Sequence[str]] = None,
-        two_thirds: bool = True) -> Tuple[pd.DataFrame, pd.DataFrame]:
-    """Every class on every part (`part_list`) in each of the part's modes: (classes, comparisons)."""
+        two_thirds: bool = True, heldout: str = 'saved') -> Tuple[pd.DataFrame, pd.DataFrame]:
+    """Every class on every part (`part_list`) in each of the part's modes (`part_modes`, the held-out somata on a
+    part from `heldout`): (classes, comparisons)."""
     records = class_records(tables)
     parts = part_list(src, n_two_thirds, groups, two_thirds)
     krows, crows = [], []
     t0 = time.time()
     for i, part in enumerate(parts):
-        for mode in part.modes:
-            v = compute_values(src, part.assignment, mode)
+        for mode in part_modes(part, heldout):
+            h = heldout_of(mode, heldout)
+            if h == 'reread' and src.reread is None:
+                continue
+            v = compute_values(src, part.assignment, MODE_SPECS[mode][0], h)
             for cr in records:
                 res = reclass_on(cr, v)
-                krows.append(class_row(cr, part, mode, res))
-                crows += comparison_rows(cr, part, mode, res)
+                krows.append(class_row(cr, part, mode, res, heldout))
+                crows += comparison_rows(cr, part, mode, res, heldout)
         if log is not None and (i % 25 == 0 or i == len(parts) - 1):
             log(f'E152 part B: part {i + 1} of {len(parts)} ({part.kind} {part.group} {part.label}), '
                 f'{time.time() - t0:.0f} s')
@@ -899,6 +1233,8 @@ def class_summary(classes: pd.DataFrame, ident: pd.DataFrame) -> pd.DataFrame:
     for (table, arm), g in classes.groupby(['table', 'arm'], sort=False):
         loo = g[(g.kind == 'leave_one_out') & (g['mode'] == 'own')]
         loo_e = g[(g.kind == 'leave_one_out') & (g['mode'] == 'entries')]
+        loo_r = g[(g.kind == 'leave_one_out') & g['mode'].isin(['reread', 'own_view'])]
+        tr = loo_r[loo_r.read & ~loo_r.same]
         tt = g[(g.kind == 'two_thirds') & g.read]
         idok = bool(idm.loc[(table, arm), 'identity']) if (table, arm) in idm.index else False
         read = loo[loo.read]
@@ -928,6 +1264,12 @@ def class_summary(classes: pd.DataFrame, ident: pd.DataFrame) -> pd.DataFrame:
             not_read_groups='; '.join(sorted(set(unread['group']))),
             stands_entries_view=(None if not idok else not len(te) if len(loo_e[loo_e.read]) else None),
             turns_with_entries_view='; '.join(f'{r.group}:{r.label} -> {r.cls}' for r in te.itertuples()),
+            heldout_source='; '.join(sorted(set(loo[loo.heldout_source != 'none on a part']['heldout_source'])))
+            if len(loo) else '',
+            other_source=('; '.join(sorted(set(loo_r['heldout_source']))) if len(loo_r) else ''),
+            n_other_source_read=int(loo_r.read.sum()) if len(loo_r) else 0,
+            stands_other_source=(None if not idok or not len(loo_r) or not loo_r.read.any() else not len(tr)),
+            turns_with_other_source='; '.join(f'{r.group}:{r.label} -> {r.cls}' for r in tr.itertuples()),
             n_two_thirds_read=int(len(tt)),
             share_two_thirds=float(tt.same.mean()) if len(tt) else np.nan,
             shares_two_thirds=json.dumps(_shares(tt['cls'])),
@@ -1048,13 +1390,27 @@ OUTPUTS: Dict[str, str] = dict(identity='part_b_identity.csv', classes='part_b_c
                                provenance='provenance_part_b.json')
 
 
+def required_heldout(out: Optional[Path] = None) -> Optional[str]:
+    """The held-out source the lock's rule asks for (REREAD_RULES 'check'): 'saved' where step 0's re-read check
+    passed, 'reread' where it missed (the held-out somata re-read on every draw), None before step 0 (step0.json in
+    `out`, default results/E152_odor_sampling/)."""
+    p = (P.results_dir() if out is None else Path(out)) / 'step0.json'
+    if not p.exists():
+        return None
+    rc = json.loads(p.read_text()).get('reread_check') or {}
+    return 'saved' if rc.get('passed', True) else 'reread'
+
+
 def part_b(lock: Optional[Mapping] = None, src: Optional[Source] = None, tables: Optional[Mapping[str, dict]] = None,
            out: Optional[Path] = None, n_two_thirds: Optional[int] = None, verbose: bool = True,
-           groups: Optional[Sequence[str]] = None, two_thirds: bool = True) -> dict:
+           groups: Optional[Sequence[str]] = None, two_thirds: bool = True, heldout: Optional[str] = None) -> dict:
     """Part B on the committed lock (disco's `require_lock`; refuses before it): every class on every part, the
-    identity, the summaries and outcome (h), written to `out` (default disco's `results_dir()`). A partial run (only
-    some LEAVE_OUT_GROUPS, or no two-thirds draws) writes its files with the suffix '_partial' and is never what
-    `score_part_b` returns. Returns the summary (score_part_b's dict)."""
+    identity, the summaries and outcome (h), written to `out` (default disco's `results_dir()`). `heldout` is where the
+    held-out somata on a part are read (HELDOUT_SOURCES; default the lock's rule, `required_heldout`, else 'saved'). A
+    run is final when it is complete (every group, every two-thirds draw, no reading unsaved, no class not read for
+    want of a re-read) and reads the held-out somata from the source the lock's rule asks for; a partial run (only some
+    LEAVE_OUT_GROUPS, or no two-thirds draws) writes its files with the suffix '_partial', any other non-final run with
+    '_provisional_<source>', and neither is what `score_part_b` returns. Returns the summary (score_part_b's dict)."""
     lock = P.require_lock() if lock is None else lock
     tables = load_tables() if tables is None else tables
     info = dict(errors='given', missing=[])
@@ -1062,15 +1418,30 @@ def part_b(lock: Optional[Mapping] = None, src: Optional[Source] = None, tables:
         src, info = default_source(tables, log=(lambda s: print(s, flush=True)) if verbose else None)
     out = P.results_dir() if out is None else Path(out)
     t0 = time.time()
+    required = required_heldout(out)
+    heldout = (required or 'saved') if heldout is None else heldout
+    if heldout not in HELDOUT_SOURCES:
+        raise ValueError(f'{heldout=}')
     partial = (groups is not None and set(groups) != set(LEAVE_OUT_GROUPS)) or not two_thirds \
         or n_two_thirds is not None
     classes, comps = run(src, tables, n_two_thirds, log=(lambda s: print(s, flush=True)) if verbose else None,
-                         groups=groups, two_thirds=two_thirds)
+                         groups=groups, two_thirds=two_thirds, heldout=heldout)
+    own = classes[classes['mode'] == 'own'] if len(classes) else classes
+    pat = '|'.join(f'{r} parts not saved' for r in PANEL_READINGS.values())
+    unread_reread = int(((own['heldout_source'] == SOURCE_LABELS['reread']) & ~own['read'] &
+                         own['marks'].astype(str).str.contains(pat, regex=True)).sum()) if len(own) else 0
+    final = bool(not partial and not info['missing'] and required is not None and heldout == required
+                 and not unread_reread)
+    why = [w for w, c in (('partial', partial), ('readings not saved', bool(info['missing'])),
+                          ('no step 0', required is None),
+                          (f'held-out source {heldout}, the lock asks {required}', required is not None and
+                           heldout != required),
+                          (f'{unread_reread} classes on parts not re-read', bool(unread_reread))) if c]
     ident = identity(classes, comps)
     summ = class_summary(classes, ident)
     stats = statistic_summary(comps)
     h = outcome_h(summ)
-    sfx = '_partial' if partial else ''
+    sfx = '' if final else '_partial' if partial else f'_provisional_{heldout}'
     paths = {k: out / (v.replace('.', f'{sfx}.', 1) if sfx else v) for k, v in OUTPUTS.items()}
     _write(ident, paths['identity'])
     _write(classes, paths['classes'])
@@ -1083,7 +1454,10 @@ def part_b(lock: Optional[Mapping] = None, src: Optional[Source] = None, tables:
                                     stands=r.stands, turns_with=r.turns_with, not_read=r.not_read_groups,
                                     share_two_thirds=r.share_two_thirds,
                                     shares_two_thirds=json.loads(r.shares_two_thirds),
-                                    stands_entries_view=r.stands_entries_view)
+                                    stands_entries_view=r.stands_entries_view,
+                                    heldout_source=r.heldout_source, other_source=r.other_source,
+                                    stands_other_source=r.stands_other_source,
+                                    turns_with_other_source=r.turns_with_other_source)
                         for r in summ.itertuples()},
                identity=dict(n=int(len(ident)), passed=int(ident['identity'].sum()) if len(ident) else 0,
                              failed=list(ident.loc[~ident['identity'], 'key']) if len(ident) else [],
@@ -1093,6 +1467,8 @@ def part_b(lock: Optional[Mapping] = None, src: Optional[Source] = None, tables:
                    two_thirds=int(classes.loc[classes.kind == 'two_thirds', 'draw'].nunique()) if len(classes) else 0),
                tables={k: str(p) for k, p in paths.items() if k not in ('summary_json', 'provenance')},
                errors_source=info['errors'], not_saved=list(info['missing']), partial=bool(partial),
+               final=final, not_final_because=why, heldout_source=heldout, heldout_required=required,
+               reread_parts=info.get('reread_parts'),
                e149_megamat=info.get('e149_megamat'), guard=info.get('guard'), step0=step0_files(out),
                groups=list(groups or LEAVE_OUT_GROUPS), two_thirds=bool(two_thirds),
                guard_reread=src.guard is not None, choices=list(CHOICES),
@@ -1106,7 +1482,9 @@ def part_b(lock: Optional[Mapping] = None, src: Optional[Source] = None, tables:
     _write_json(paths['provenance'], dict(part='part_b', script=SCRIPT, **H.code_commits(), host=_host(), time=_now(),
                                           lock_sha256=lock.get('sha256'), seconds=round(time.time() - t0, 1),
                                           n_two_thirds=n_two_thirds, errors_source=info['errors'],
-                                          not_saved=list(info['missing']), partial=bool(partial),
+                                          not_saved=list(info['missing']), partial=bool(partial), final=final,
+                                          not_final_because=why, heldout_source=heldout,
+                                          heldout_required=required, reread_parts=info.get('reread_parts'),
                                           groups=list(groups or LEAVE_OUT_GROUPS), two_thirds=bool(two_thirds),
                                           guard_reread=src.guard is not None, e149_megamat=info.get('e149_megamat'),
                                           guard=info.get('guard'), step0=step0_files(out), class_tables=inputs,
@@ -1131,22 +1509,34 @@ def score_part_b(lock: Mapping) -> dict:
     p = P.results_dir() / OUTPUTS['summary_json']
     if p.exists():
         d = json.loads(p.read_text())
-        if d.get('lock_sha256') == lock.get('sha256') and not d.get('partial') and not d.get('not_saved'):
+        if d.get('lock_sha256') == lock.get('sha256') and d.get('final'):
             return d
     return part_b(lock)
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    ap.add_argument('--part', required=True, choices=('part_b',))
+    ap.add_argument('--part', required=True, choices=('part_b', 'reread_b', 'reread_b_counts', 'reread_b_smoke'))
+    ap.add_argument('--shard', default='0/1', help="--part reread_b: 'k/n', this shard of part B's re-read")
+    ap.add_argument('--jobs', type=int, default=1, help='--part reread_b: processes')
     ap.add_argument('--n-two-thirds', type=int, default=None, help='only the first N two-thirds draws (a trial)')
     ap.add_argument('--groups', nargs='+', choices=list(LEAVE_OUT_GROUPS), default=None,
                     help='only these panels\' one-odor-left-out parts (a partial run, files *_partial)')
     ap.add_argument('--no-two-thirds', action='store_true', help='no two-thirds draws (a partial run)')
+    ap.add_argument('--heldout', choices=HELDOUT_SOURCES, default=None,
+                    help="the held-out somata on a part: the saved parts' own view or the re-read (default: the lock's "
+                         'rule after step 0)')
     a = ap.parse_args(argv)
-    res = part_b(n_two_thirds=a.n_two_thirds, groups=a.groups, two_thirds=not a.no_two_thirds)
+    if a.part != 'part_b':
+        n = int(a.shard.split('/')[1]) if a.part == 'reread_b_counts' else None
+        res = (part_reread_b(a.jobs, a.shard) if a.part == 'reread_b' else
+               reread_b_counts(n) if a.part == 'reread_b_counts' else smoke_reread_b())
+        print(json.dumps(res, indent=1, default=str))
+        return
+    res = part_b(n_two_thirds=a.n_two_thirds, groups=a.groups, two_thirds=not a.no_two_thirds, heldout=a.heldout)
     print(json.dumps(dict(outcomes=res['outcomes'], outcome_h=res['outcome_h'], identity=res['identity'],
-                          h=res['h'], not_saved=res['not_saved'], partial=res['partial'],
+                          h=res['h'], not_saved=res['not_saved'], partial=res['partial'], final=res['final'],
+                          not_final_because=res['not_final_because'], heldout_source=res['heldout_source'],
                           e149_megamat=res['e149_megamat'], guard=res['guard'],
                           classes={k: (v['verdict'], v['turns_with']) for k, v in res['classes'].items()}),
                      indent=1, default=str))

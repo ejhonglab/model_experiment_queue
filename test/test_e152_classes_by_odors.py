@@ -98,9 +98,15 @@ def _source(parts, n_draws=12, seed=3):
             out.append(('mixture', od[:2]))
         return out
 
+    def reread(reading, odors):
+        if reading == 'kmix':                       # no re-read saved there: not read on its parts
+            return None
+        e = errors(reading, odors, 'all', 'own')
+        return e[[w in B.T_WIRINGS for _, w in e.index]]     # the re-read is on T only
+
     odors = {**{f'megamat/{s}': MEGA_ODORS for s in B.STAGES}, **PANEL_ODORS}
     return B.Source(errors=errors, odors=odors, halves={s: HALVES for s in B.STAGES}, leave_one_out=leave_one_out,
-                    two_thirds=lambda: draws), draws
+                    two_thirds=lambda: draws, reread=reread), draws
 
 
 def _scored(src, name, half='b', wirings=B.T_WIRINGS, panel_name=None, cls='holds', against_a1=False):
@@ -147,6 +153,12 @@ def _tables(src):
             'E149': dict(picks={'P': dict(variant='E149_P', read_wirings=list(B.T_WIRINGS), read_half='b', cls=p)})}
 
 
+def _step0(out, passed=True):
+    out.mkdir(parents=True, exist_ok=True)
+    (out / 'step0.json').write_text(json.dumps(dict(identity_passed=True, reread_check=dict(passed=passed))))
+    return out
+
+
 @pytest.fixture(scope='module')
 def planted():
     parts = _planted()
@@ -156,7 +168,7 @@ def planted():
 
 def test_whole_panels_reproduce_the_classes_as_scored(planted, tmp_path):
     _, src, _, tables = planted
-    res = B.part_b(lock=dict(sha256='planted'), src=src, tables=tables, out=tmp_path, verbose=False)
+    res = B.part_b(lock=dict(sha256='planted'), src=src, tables=tables, out=_step0(tmp_path), verbose=False)
     ident = pd.read_csv(tmp_path / B.OUTPUTS['identity']).set_index('key')
     assert ident['identity'].all(), ident[~ident['identity']]
     assert ident.loc['E136_A1', 'cls_whole'] == 'holds' and ident.loc['E136_A2', 'cls_whole'] == 'holds'
@@ -171,7 +183,7 @@ def test_whole_panels_reproduce_the_classes_as_scored(planted, tmp_path):
 
 def test_a_common_fall_stands_and_a_single_odor_fall_turns(planted, tmp_path):
     _, src, draws, tables = planted
-    res = B.part_b(lock=dict(sha256='planted'), src=src, tables=tables, out=tmp_path, verbose=False)
+    res = B.part_b(lock=dict(sha256='planted'), src=src, tables=tables, out=_step0(tmp_path), verbose=False)
     c = res['classes']
     assert c['E136_A1']['stands'] is True and c['E136_A1']['verdict'] == 'stands through the odors'
     assert c['E136_A1']['share_two_thirds'] == pytest.approx(1.0)
@@ -195,7 +207,7 @@ def test_a_common_fall_stands_and_a_single_odor_fall_turns(planted, tmp_path):
 
 def test_values_spreads_and_bars_are_taken_on_the_part(planted, tmp_path):
     _, src, _, tables = planted
-    B.part_b(lock=dict(sha256='planted'), src=src, tables=tables, out=tmp_path, verbose=False)
+    B.part_b(lock=dict(sha256='planted'), src=src, tables=tables, out=_step0(tmp_path), verbose=False)
     comps = pd.read_parquet(tmp_path / B.OUTPUTS['comparisons'])
     part = tuple(o for o in MEGA_ODORS if o != 'o5')
     row = comps[(comps.table == 'E136') & (comps.arm == 'A1') & (comps.kind == 'leave_one_out') &
@@ -224,9 +236,135 @@ def test_values_spreads_and_bars_are_taken_on_the_part(planted, tmp_path):
     assert set(ap[ap.statistic.str.startswith('panel/apl16')]['source']) == {'part'}
 
 
+def test_the_held_out_source_follows_the_locks_rule_and_is_marked(planted, tmp_path):
+    """Where step 0's re-read check missed, the held-out somata on a part come from the re-read (every row says so) and
+    the saved parts' own view goes beside; a run on another source than the rule's is provisional."""
+    _, src, _, tables = planted
+    out = _step0(tmp_path / 'missed', passed=False)
+    assert B.required_heldout(out) == 'reread' and B.required_heldout(tmp_path / 'none') is None
+    res = B.part_b(lock=dict(sha256='planted'), src=src, tables=tables, out=out, verbose=False)
+    assert res['final'] and res['heldout_source'] == 'reread' and res['heldout_required'] == 'reread'
+    cl = pd.read_csv(out / B.OUTPUTS['classes'])
+    own = cl[(cl['mode'] == 'own') & (cl.kind != 'whole') & (cl.group != 'megamat')]
+    assert set(own['heldout_source']) == {B.SOURCE_LABELS['reread']}
+    assert set(cl[cl['mode'] == 'own_view']['heldout_source']) == {B.SOURCE_LABELS['saved']}
+    assert set(cl[(cl['mode'] == 'own') & (cl.group == 'megamat')]['heldout_source']) == {'none on a part'}
+    assert res['classes']['E136_A1']['stands'] is True and res['classes']['E136_A2']['stands'] is False
+    comps = pd.read_parquet(out / B.OUTPUTS['comparisons'])
+    v = comps[(comps['mode'] == 'own') & (comps.group == 'validation2/k') & (comps.reading == 'validation2/k')]
+    assert set(v.reading_source) == {B.SOURCE_LABELS['reread']} and set(v.spread_source) == {'scored'}
+    m = comps[(comps['mode'] == 'own') & (comps.group == 'validation2/k') & (comps.reading == 'megamat')]
+    assert set(m.reading_source) == {'saved parts (megamat)'}
+    # the saved parts' own view while the rule asks for the re-read: provisional, never the score's
+    out2 = _step0(tmp_path / 'missed2', passed=False)
+    r2 = B.part_b(lock=dict(sha256='planted'), src=src, tables=tables, out=out2, verbose=False, heldout='saved')
+    assert not r2['final'] and (out2 / 'part_b_summary_provisional_saved.json').exists()
+    assert not (out2 / B.OUTPUTS['summary_json']).exists() and any('the lock asks reread' in w
+                                                                   for w in r2['not_final_because'])
+
+
+def test_the_reread_lookup_finds_parts_by_their_odors(monkeypatch):
+    rows = pd.DataFrame([dict(name='family', wiring='P3', reading='cmix', part='loo:c1', strength=1.0, all=2.0),
+                         dict(name='family', wiring='P3', reading='cmix', part='two_thirds1', strength=3.0, all=4.0)])
+    monkeypatch.setattr(P, 'leave_one_out', lambda r: [('c1', ('c0', 'c2', 'c3'))])
+    monkeypatch.setattr(P, 'two_thirds', lambda: [{'cmix': ('c0',)}, {'cmix': ('c3', 'c1')}])
+    lk = B.reread_lookup('strength', rows)
+    assert lk('cmix', ('c0', 'c2', 'c3'))[('family', 'P3')] == 1.0 and lk('cmix', ('c1', 'c3')).iloc[0] == 3.0
+    assert lk('cmix', ('c0',)) is None and lk('kmix', ('c0', 'c2', 'c3')) is None
+    by_odors = rows.assign(odors=['c0+c2+c3', 'c1+c3'])
+    lk2 = B.reread_lookup('all', by_odors)
+    assert lk2('cmix', ('c3', 'c1')).iloc[0] == 4.0
+
+
+def test_reread_rows_keep_all_the_flies(monkeypatch):
+    x = pd.DataFrame([dict(name='family', wiring='P3', reading='cmix', part='loo:c1', half=h, strength=1.0, all=2.0)
+                      for h in (P.HALF_ALL, 'sub:0-1')])
+    monkeypatch.setattr(P, 'reread_table', lambda: x)
+    assert list(B.reread_rows()['half']) == [P.HALF_ALL]
+
+    def missing():
+        raise FileNotFoundError('reread.parquet')
+    monkeypatch.setattr(P, 'reread_table', missing)
+    assert B.reread_rows() is None and B.reread_lookup('all') is None
+
+
+@pytest.fixture
+def planted_units(monkeypatch):
+    """Part B's re-read on planted settings and draws: three settings (E145's X read on S), two draws, one disco part
+    to leave out, units of at most 3 re-reads."""
+    od = {r: tuple(f'{c}{i}' for i in range(4)) for r, c in (('validation2/k', 'v'), ('cmix', 'c'), ('kmix', 'k'),
+                                                             ('apl16/on', 'a'), ('apl16/off', 'a'))}
+    draws = [{r: o[:2] for r, o in od.items()}, {r: o[2:] for r, o in od.items()}]
+    monkeypatch.setattr(P, 'SETTINGS', ('family', 'E136:A1', 'E145_X'))
+    monkeypatch.setattr(P, 'two_thirds', lambda: draws)
+    monkeypatch.setattr(P, 'leave_one_out', lambda r: [(o, tuple(x for x in od[r] if x != o)) for o in od[r]])
+    monkeypatch.setattr(P, 'reread_parts', lambda r: [(f'loo:{o}', tuple(x for x in od[r] if x != o)) for o in od[r]])
+    # disco's 'odor' kind already holds validation2's first draw's part on T
+    monkeypatch.setattr(P, 'reread_items', lambda kind, r: [P.ReadItem(r, 'size2:0', od[r][:2], P.HALF_ALL, None)]
+                        if r == 'validation2/k' else [])
+    monkeypatch.setattr(P, 'UNIT_SIZE', 3)
+    tables = {'E145': dict(cells={'X': dict(variant='E145_X', read_wirings=list(P.S_WIRINGS), read_half='a',
+                                            cls=dict(cls='no class'))})}
+    B._B.clear()
+    yield tables, draws
+    B._B.clear()
+
+
+def test_reread_b_units_cover_part_b_parts_not_disco_s(planted_units):
+    tables, draws = planted_units
+    ws = B.reread_b_wirings(tables)
+    assert ws == {'family': tuple(P.WIRINGS), 'E136:A1': tuple(P.T_WIRINGS), 'E145_X': tuple(P.WIRINGS)}
+    t = B.reread_b_items('validation2', 'P3')
+    assert [it.part for it in t] == ['two_thirds1']             # the first draw's part is disco's already
+    s = B.reread_b_items('validation2', 'real')
+    assert [it.part for it in s] == ['loo:v0', 'loo:v1', 'loo:v2', 'loo:v3', 'two_thirds0', 'two_thirds1']
+    a = B.reread_b_items('apl16', 'P3')
+    assert {it.reading for it in a} == {'apl16/on', 'apl16/off'} and all(it.half == P.HALF_ALL for it in a)
+    units = B.reread_b_units(tables)
+    assert all(len(u.items) <= 3 and u.kind == B.REREAD_B_KIND for u in units)
+    assert [u.index for u in units] == list(range(len(units)))
+    groups = {(u.name, u.input, u.wiring) for u in units}
+    assert len(groups) == 3 * (8 + 4 + 8)                           # names x inputs x their wirings
+    shards, load = B.reread_b_shards(4, units)
+    assert sorted(g for s in shards for g in s) == sorted({u.group for u in units}) and len(load) == 4
+
+
+def test_reread_b_worker_skips_done_and_claimed_units(planted_units, monkeypatch, tmp_path):
+    tables, _ = planted_units
+    units = B.reread_b_units(tables)
+    monkeypatch.setattr(P, 'unit_path', lambda u: tmp_path / f'u{u.index:05d}.parquet')
+    (tmp_path / 'u00000.parquet').write_text('done')
+    monkeypatch.setattr(P, 'claim', lambda u: u.index != 1)
+    ran = []
+    monkeypatch.setattr(P, 'run_unit', lambda u: (ran.append(u.index), dict(unit=u.index, rows=len(u.items),
+                                                                            seconds=0.0))[1])
+    done = []
+    for j in range(2):
+        done += B._reread_b_worker((0, 1, j, 2))
+    assert sorted(ran) == [u.index for u in units if u.index not in (0, 1)]
+    assert len(done) == len(units) - 2
+
+
+def test_the_reread_reading_beside_at_the_held_out_panels(planted, tmp_path):
+    _, src, _, tables = planted
+    res = B.part_b(lock=dict(sha256='planted'), src=src, tables=tables, out=_step0(tmp_path), verbose=False)
+    cl = pd.read_csv(tmp_path / B.OUTPUTS['classes'])
+    r = cl[cl['mode'] == 'reread']
+    assert len(r) and 'megamat' not in set(r.group) and set(r.kind) == {'leave_one_out'}
+    a1 = r[(r.table == 'E136') & (r.arm == 'A1')]
+    assert (a1[a1.group != 'kmix']['cls'] == 'holds').all() and (a1[a1.group == 'kmix']['cls'] == 'holds').all()
+    assert res['classes']['E136_A1']['stands_other_source'] is True
+    comps = pd.read_parquet(tmp_path / B.OUTPUTS['comparisons'])
+    c = comps[(comps['mode'] == 'reread') & (comps.statistic == 'panel/validation2/validation2/on') &
+              (comps.group == 'validation2/k')]
+    assert len(c) and set(c.spread_source) == {'scored'}       # the re-read is on T only: the spread as scored
+    kept = comps[(comps['mode'] == 'reread') & (comps.group == 'kmix') & (comps.statistic == 'beside/mixtures/kmix/on')]
+    assert not len(kept)                                         # the kiwi mixtures not re-read: not read on its parts
+
+
 def test_a_point_without_saved_megamat_parts_is_not_read_there(planted, tmp_path):
     _, src, _, tables = planted
-    res = B.part_b(lock=dict(sha256='planted'), src=src, tables=tables, out=tmp_path, verbose=False)
+    res = B.part_b(lock=dict(sha256='planted'), src=src, tables=tables, out=_step0(tmp_path), verbose=False)
     cl = pd.read_csv(tmp_path / B.OUTPUTS['classes'])
     p = cl[cl.table == 'E149']
     assert (p[(p.kind == 'leave_one_out') & (p.group == 'megamat')]['cls'] == B.NOT_READ).all()
@@ -301,7 +439,7 @@ def test_e149_picks_read_beside_disco_rows(monkeypatch):
 def test_a_partial_run_is_marked_and_not_returned_as_the_score(planted, tmp_path, monkeypatch):
     _, src, _, tables = planted
     monkeypatch.setattr(P, 'results_dir', lambda: tmp_path)
-    res = B.part_b(lock=dict(sha256='planted'), src=src, tables=tables, out=tmp_path, verbose=False,
+    res = B.part_b(lock=dict(sha256='planted'), src=src, tables=tables, out=_step0(tmp_path), verbose=False,
                    groups=['megamat'], two_thirds=False)
     assert res['partial'] and (tmp_path / 'part_b_summary_partial.json').exists()
     assert not (tmp_path / B.OUTPUTS['summary_json']).exists()
@@ -313,7 +451,7 @@ def test_a_partial_run_is_marked_and_not_returned_as_the_score(planted, tmp_path
 def test_score_part_b_reuses_the_summary_of_its_lock(planted, tmp_path, monkeypatch):
     _, src, _, tables = planted
     monkeypatch.setattr(P, 'results_dir', lambda: tmp_path)
-    res = B.part_b(lock=dict(sha256='planted'), src=src, tables=tables, out=tmp_path, verbose=False)
+    res = B.part_b(lock=dict(sha256='planted'), src=src, tables=tables, out=_step0(tmp_path), verbose=False)
     got = B.score_part_b(dict(sha256='planted'))
     assert got['outcomes'] == res['outcomes'] == ['h']
     assert json.loads((tmp_path / B.OUTPUTS['summary_json']).read_text())['lock_sha256'] == 'planted'
