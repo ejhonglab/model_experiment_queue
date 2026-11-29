@@ -264,7 +264,10 @@ def outcomes_table(d: dict, T: Tables) -> List[str]:
     rows = [dict(key=key_of('strength_nine', r), reading=READING_NAMES.get(r, r), strength=c,
                  sharing=(pa.get('sharing_nine') or {}).get(r), crossed=(pa.get('crossed_strength_nine') or {}).get(r))
             for r, c in (pa.get('strength_nine') or {}).items()]
-    out = ['On the halves of the odors over the nine (all the flies), and on the crossed draws:', ''] + T.add(
+    src = pa.get('heldout_source')
+    out = ([f"The held-out somata are read from {src}; megamat's readings from its saved parts (no re-read is needed "
+            "there).", ''] if src else [])
+    out += ['On the halves of the odors over the nine (all the flies), and on the crossed draws:', ''] + T.add(
         'verdict_readings', pd.DataFrame(rows), dict(reading='reading', strength='strength', sharing='sharing',
                                                      crossed='strength, flies and odors'))
     letters = cl.get('outcomes') or pa.get('outcomes') or []
