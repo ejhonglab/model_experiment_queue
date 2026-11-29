@@ -410,7 +410,14 @@ HOLDS: Tuple[str, ...] = (
 PART_B_READ = ("E136's read at fixed parameters with both response rates re-held at validation2's operating point (E150's "
                "runner), the input an input fly of validation2 (E150's frozen frame); the identity run an input fly with "
                "no deviation on P3, which reproduces the saved held validation2 run with 0 differing counts")
-REVISIONS: Tuple[dict, ...] = ()
+REVISIONS: Tuple[dict, ...] = (
+    dict(time='2026-11-28 20:46', host='disco',
+         what="the lock rewritten before any statistic and before either copy was pushed or read: the first write "
+              "(2026-11-28 20:44, queue 3150e22, which a rebase onto hal's runner ec742ea made 7f61635 with the same "
+              "E151 files) had part_b.input_flies as the input flies' labels; at hal's runner's request it is now E150's "
+              "lock section of validation2 as it is (inputs_sha256, lab_input_sha256, zero_deviation_sha256, ...), and "
+              "the labels are part_b.input_fly_labels; nothing else changed"),
+)
 
 
 def _frac(chance: str) -> float:
@@ -552,18 +559,22 @@ def lock_files() -> Dict[str, Path]:
     return out
 
 
-def part_b_section(e150_lock: Mapping) -> dict:
-    """Part B's settings, points, tags and input frames (E150's lock section for validation2 and its frames' files)."""
+def part_b_section(e150_lock: Mapping, manifest: Optional[Mapping] = None) -> dict:
+    """Part B's settings, points, tags and input frames (E150's lock section for validation2 and its frames' files;
+    `manifest` the frames' manifest.json, read from E150's results by default)."""
     v2 = e150_lock['input_flies'][PART_B_INPUT]
-    man = json.loads((H.shared_dir() / 'results' / E150.EXPERIMENT / 'input_flies' / PART_B_INPUT /
-                      'manifest.json').read_text())
+    man = manifest if manifest is not None else json.loads(
+        (H.shared_dir() / 'results' / E150.EXPERIMENT / 'input_flies' / PART_B_INPUT / 'manifest.json').read_text())
     if list(man['labels']) != list(input_fly_labels()):
         raise ValueError(f"E150's frames {man['labels']} are not {input_fly_labels()}")
     if dict(man['sha256']) != dict(v2['inputs_sha256']) or man['zero_sha256'] != v2['zero_deviation_sha256']:
         raise ValueError("E150's frames' manifest differs from E150's lock section")
+    # input_flies: E150's lock section of validation2 as it is (hal's runner, E151_reads.lock_input_section, reads
+    # its inputs_sha256, lab_input_sha256 and zero_deviation_sha256 there)
     return dict(settings=list(PART_B_SETTINGS), sources={s: list(v) for s, v in SETTING_SOURCE.items()},
                 nine={s: list(v) for s, v in NINE_PART_B.items()}, input=PART_B_INPUT,
-                input_flies=list(input_fly_labels()), input_fly_keys=dict(v2['flies']),
+                input_flies=json.loads(json.dumps(v2)), input_fly_labels=list(input_fly_labels()),
+                input_fly_keys=dict(v2['flies']),
                 identity=dict(fly=IDENTITY_FLY, wiring=IDENTITY_WIRING), input_variant=INPUT_VARIANT,
                 hold_tol=HOLD_TOL, read=PART_B_READ,
                 points={str(s): [point_tag(p.setting, p.fly, p.wiring) for p in planned_points(s)] for s in (6, 7)},
@@ -698,8 +709,9 @@ def require_lock(part: str = 'A', copy: Optional[Path] = None, shared: Optional[
     if not shared.exists() or shared.read_bytes() != copy.read_bytes():
         raise PermissionError(f'{shared} differs from the committed {copy.name}')
     lock = json.loads(copy.read_text())
-    if part == 'B' and not ((lock.get('part_b') or {}).get('input_frames') and (lock.get('part_b') or {}).get(
-            'points')):
+    pb = lock.get('part_b') or {}
+    if part == 'B' and not (pb.get('input_frames') and pb.get('points') and isinstance(pb.get('input_flies'), Mapping)
+                            and 'inputs_sha256' in pb['input_flies']):
         raise PermissionError(f"{copy.name} has no part-B section (settings, points and input frames)")
     check_lock_constants(lock)
     E150.check_files(lock)

@@ -141,3 +141,19 @@ def test_part_lock_and_require_lock(tmp_path, monkeypatch):
         P.require_lock('A', copy=copy, shared=tmp_path / 'r' / 'lock.json')
     with pytest.raises(PermissionError, match='no lock'):
         P.require_lock('A', copy=tmp_path / 'none.json', shared=tmp_path / 'r' / 'lock.json')
+
+
+def test_part_b_section_as_the_runner_reads_it():
+    """part_b as lock_contents writes it, on a planted E150 section and manifest: hal's runner's checks accept it."""
+    from experiments import E151_reads as RR
+    sha = {f: f'{i:064x}' for i, f in enumerate(P.input_fly_labels())}
+    v2 = dict(flies={f: f'2023-11-2{i}/1' for i, f in enumerate(P.input_fly_labels())}, inputs_sha256=sha,
+              lab_input_sha256='a' * 64, zero_deviation_sha256='a' * 64, source_sha256='b' * 64, slope=107.3)
+    man = dict(labels=list(P.input_fly_labels()), sha256=dict(sha), zero_sha256='a' * 64, file_sha256={'f0': 'c'})
+    lock = dict(part_b=P.part_b_section(dict(input_flies=dict(validation2=v2)), man))
+    assert lock['part_b']['input_flies'] == v2 and lock['part_b']['input_fly_labels'] == list(P.input_fly_labels())
+    assert RR.lock_input_section(lock)['inputs_sha256'] == sha
+    for step in (6, 7):
+        RR.check_lock_points(step, P.planned_points(step), lock)
+    with pytest.raises(ValueError):                          # the manifest must be E150's section's
+        P.part_b_section(dict(input_flies=dict(validation2=v2)), dict(man, zero_sha256='d' * 64))
