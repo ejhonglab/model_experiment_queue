@@ -97,3 +97,24 @@ def test_prediction_and_lock(tmp_path, monkeypatch):
         G.part_lock()
     with pytest.raises(PermissionError, match='not committed'):
         G.require_lock(copy=copy, shared=tmp_path / 'r' / 'lock.json')
+
+
+def test_rule2_summary_and_step1_letters():
+    rows = pd.DataFrame([dict(gate=g, reading=r, settings=s, split=i, rho=rho)
+                         for g, rho in (('strength', 0.9), ('strength_sharing', 0.95), ('sharing', 0.5))
+                         for r, s in (('megamat/stage_error', 'megamat19'), ('apl16/on', 'inhadd1000'))
+                         for i in range(3)])
+    s = G.rule2_summary(rows)
+    assert s.set_index(['gate', 'reading'])['passes'].to_dict() == {
+        ('strength', 'megamat/stage_error'): True, ('strength', 'apl16/on'): True,
+        ('strength_sharing', 'megamat/stage_error'): True, ('strength_sharing', 'apl16/on'): True,
+        ('sharing', 'megamat/stage_error'): False, ('sharing', 'apl16/on'): False}
+    assert s['key'].str.match(r'^[a-z0-9_]+$').all()
+    cl = pd.DataFrame([dict(gate='strength_sharing', table='E141', name='E141:K_inhadd1000', cls='holds',
+                            fixed_scale=True),
+                       dict(gate='strength_sharing', table='E136', name='E136:A1', cls='holds', fixed_scale=False)])
+    lt = G.step1_letters(cl, s, dict(identity_passed=True))
+    assert not lt['c'] and lt['holds_once_fixed_scale'] == ['E141:K_inhadd1000'] and lt['h'] and not lt['i']
+    assert ['sharing', 'apl16/on'] in lt['h_misses']
+    cl.loc[0, 'cls'] = 'megamat only'
+    assert G.step1_letters(cl, s, dict(identity_passed=False))['c'] and G.step1_letters(cl, s, {'identity_passed': False})['i']
