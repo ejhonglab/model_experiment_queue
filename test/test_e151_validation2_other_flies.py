@@ -157,3 +157,169 @@ def test_part_b_section_as_the_runner_reads_it():
         RR.check_lock_points(step, P.planned_points(step), lock)
     with pytest.raises(ValueError):                          # the manifest must be E150's section's
         P.part_b_section(dict(input_flies=dict(validation2=v2)), dict(man, zero_sha256='d' * 64))
+
+
+# ---------------------------------------------------------------------------
+# a set's reading on a planted population (no shared data)
+
+def _planted_flies(seed=0):
+    """Planted per-fly populations of the 20 flies: each on the odors all its set's flies were given, NaN elsewhere."""
+    import numpy as np
+    from data_prep import stage_population_data as D
+    from kcq import population_fit as PF
+    rng = np.random.default_rng(seed)
+    panel = list(D.panel_odors('validation2'))
+    out = {}
+    for s, v in P.SETS_OF_FLIES.items():
+        for f in v['flies']:
+            X = pd.DataFrame(rng.gamma(1.0, 2.0, (40, len(panel))), columns=panel)
+            X.loc[:, [o for o in panel if o not in v['odors']]] = np.nan
+            out[f] = PF.Population.from_criterion(X, 3.0, name=f)
+    return out
+
+
+def test_set_reading_on_planted_flies(monkeypatch):
+    import numpy as np
+    from kcq import population_fit as PF
+    monkeypatch.setattr(P, '_CACHE', {'fly_pops': _planted_flies()})
+    monkeypatch.setattr(P, '_fly_cache', lambda names: ('cache', names))
+    r = P.set_reading('i')
+    assert r.odors == tuple(o for o in P.reading_odors('i')) and set(r.odors) == set(P.SETS_OF_FLIES['i']['odors'])
+    assert r.flies == P.SETS_OF_FLIES['i']['flies'] and r.cache == ('cache', r.flies) and r.half is None
+    sh = P.set_reading('i', P.SHARED_ODORS[('k', 'i')])
+    assert set(sh.odors) == set(P.SHARED_ODORS[('k', 'i')]) and P.odors_label('i', sh.odors) == 'k|i'
+    h = P.set_reading('i', half=(0, 2, 5, 7))
+    assert h.flies == tuple(P.SETS_OF_FLIES['i']['flies'][x] for x in (0, 2, 5, 7))
+    assert h.ref.one_fly == r.ref.one_fly                     # the set's one-fly units
+    q = 'strength/rate'
+    assert np.allclose(h.ref.mean[q].to_numpy(), r.ref.parts[q].iloc[[0, 2, 5, 7]].mean(axis=0).to_numpy())
+    # a planted model population read through the reading: its error against the half's mean in the set's units
+    pop = _planted_flies(1)['2023-10-16/2']
+    pop = PF.Population.from_criterion(pop.values.fillna(1.0), 3.0, name='model')
+    monkeypatch.setattr(P, 'read_population', lambda run, w, cache: pop)
+    views, sc = P.read_run_at_set(None, 'P3', h)
+    assert list(views[q].index) == list(r.odors)
+    d = views[q] - h.ref.mean[q]
+    assert sc.parts[q] == pytest.approx(float(np.sqrt((d ** 2).mean())) / r.ref.one_fly[q])
+    with pytest.raises(ValueError):
+        P.set_reading(P.ALL20)                                # all 20 need a rule
+
+
+# ---------------------------------------------------------------------------
+# part A's steps on planted tables
+
+def _planted_errors(order_i=None, order_j=None, noise=0.0, seed=0):
+    """Rows of a planted views table: every set's 'all' and halves on its own odors, each setting's value its rank in a
+    planted order plus noise (the same on every wiring), on every view."""
+    import numpy as np
+    rng = np.random.default_rng(seed)
+    base = {n: float(i) for i, n in enumerate(P.SETTINGS)}
+    orders = dict(k=base, i=order_i or base, j=order_j or base)
+    rows = []
+    for s in P.PRIMARY_SETS:
+        for half in [P.HALF_ALL] + [P.sub_name(h) for h in P.set_halves(s)]:
+            eps = {n: rng.normal(0, noise) for n in P.SETTINGS}
+            for n in P.SETTINGS:
+                for w in P.T_WIRINGS:
+                    v = orders[s][n] + eps[n]
+                    rows.append(dict(name=n, wiring=w, set=s, odors=P.OWN, half=half, strength=v, sharing=v,
+                                     breadth=v, all=v))
+    return pd.DataFrame(rows)
+
+
+def test_value_tables_and_consistency():
+    err = _planted_errors()
+    tabs = P.value_tables(err)
+    v = P.values(tabs, 'k', P.OWN, 'strength', P.HALF_ALL, ['family', 'E136:A1'])
+    assert v['family'] == 0.0 and v['E136:A1'] == float(P.SETTINGS.index('E136:A1'))
+    one = err[~((err.name == 'family') & (err.wiring == 'P3'))]
+    assert pd.isna(P.values(P.value_tables(one), 'k', P.OWN, 'strength', P.HALF_ALL, ['family'])['family'])
+    cons, summ = P.consistency_table(tabs, [(s, P.OWN) for s in P.PRIMARY_SETS])
+    assert len(cons) == (10 + 35 + 10) * len(P.VIEWS) * len(P.SETTING_SETS)
+    s9 = summ[summ.settings == P.NINE]
+    assert s9['decided'].all() and (s9.loc[s9.set == 'i', 'n_splits'] == 35).all()
+
+
+def test_draw_pairs():
+    assert len(P.draw_pairs(20, 20)) == 400 and len(set(P.draw_pairs(20, 20))) == 400
+    d = P.draw_pairs(20, 70)
+    assert len(d) == P.MAX_DRAWS and len(set(d)) == P.MAX_DRAWS and d == P.draw_pairs(20, 70)   # seeded
+    assert all(0 <= i < 20 and 0 <= j < 70 for i, j in d)
+
+
+def _agree(tabs):
+    rows = []
+    for sn in (P.NINE, 'all'):
+        names = list(P.SETTING_SETS[sn])
+        for a, b in P.SET_PAIRS:
+            for view in P.VIEWS:
+                rec = P.agreement_row(P.values(tabs, a, P.OWN, view, P.HALF_ALL, names),
+                                      P.values(tabs, b, P.OWN, view, P.HALF_ALL, names),
+                                      P.halves_matrix(tabs, a, P.OWN, view, names),
+                                      P.halves_matrix(tabs, b, P.OWN, view, names))
+                rows.append(dict(settings=sn, kind='own', a=f'{a}/own', b=f'{b}/own', view=view, **rec))
+    return pd.DataFrame(rows)
+
+
+def test_agreement_and_outcomes_on_planted_orders():
+    nine = list(P.SETTING_SETS[P.NINE])
+    rev = {n: float(i) for i, n in enumerate(P.SETTINGS)}
+    for i, n in enumerate(nine):                              # set j reverses the nine
+        rev[n] = float(len(P.SETTINGS) + len(nine) - i)
+    shuf = {n: float(i) for i, n in enumerate(P.SETTINGS)}
+    perm = [nine[x] for x in (4, 0, 7, 2, 8, 1, 6, 3, 5)]   # an order unrelated to the six's
+    for i, n in enumerate(perm):
+        shuf[n] = float(100 + i)
+    summ = pd.DataFrame([dict(set=s, odors=P.OWN, view=v, settings=P.NINE, decided=True) for s in P.PRIMARY_SETS
+                         for v in P.VIEWS] + [dict(set=P.ALL20, odors=r, view=v, settings=P.NINE, decided=True)
+                                              for r in P.ALL20_RULES for v in P.VIEWS])
+    lad = pd.DataFrame([dict(ladder='dose', set=s, full=P.HALF_ALL, view='strength', cls='pushes', direction='up')
+                        for s in P.PRIMARY_SETS] +
+                       [dict(ladder='additive_term', set=s, full=P.HALF_ALL, view='strength', cls='pushes',
+                             direction='down') for s in P.PRIMARY_SETS])
+    # both found again
+    ag = _agree(P.value_tables(_planted_errors(noise=0.05)))
+    assert set(ag[ag.settings == P.NINE]['cls']) == {'agree'}
+    c = P.part_a_classes(summ, ag, lad, dict(identity_passed=True, e137_passed=True))
+    assert c['outcomes'][0] == 'a' and {'e', 'f'} <= set(c['outcomes']) and 'j' not in c['outcomes']
+    # set j opposes: (d), (b) read as excluding it
+    ag = _agree(P.value_tables(_planted_errors(order_j=rev, noise=0.05)))
+    assert P._cls(ag, 'k/own', 'j/own', 'strength') == 'oppose'
+    c = P.part_a_classes(summ, ag, lad, dict(identity_passed=False))
+    assert c['outcomes'][0] == 'd' and c['literal_conditions'] == dict(a=False, b=True, c=False, d=True)
+    assert 'j' in c['outcomes'] and 'e' not in c['outcomes']
+    # set j unrelated: (b)
+    ag = _agree(P.value_tables(_planted_errors(order_j=shuf, noise=0.05)))
+    assert P._cls(ag, 'k/own', 'j/own', 'strength') == 'unrelated'
+    assert P.part_a_classes(summ, ag, lad)['outcomes'][0] == 'b'
+    # neither: (c)
+    ag = _agree(P.value_tables(_planted_errors(order_i=shuf, order_j=shuf, noise=0.05)))
+    assert P.part_a_classes(summ, ag, lad)['outcomes'][0] == 'c'
+
+
+def test_ladders_and_picks_on_planted_values(monkeypatch):
+    import numpy as np
+    lad = P.LADDERS['dose']
+    names = [s for s, _ in lad]
+    rows = []
+    for s in P.PRIMARY_SETS:
+        for half in [P.HALF_ALL] + [P.sub_name(h) for h in P.set_halves(s)]:
+            for i, n in enumerate(names + ['family'] + [x for x in P.SETTING_SETS[P.NINE] if x not in names]):
+                v = (1.2 - 0.05 * i if n in names else 1.3 if n == 'family' else 1.25)
+                for w in P.WIRINGS:
+                    rows.append(dict(name=n, wiring=w, set=s, odors=P.OWN, half=half, strength=v + (
+                        0.01 * P.WIRINGS.index(w) if n == 'family' else 0.0), sharing=v, breadth=v, all=v))
+    err = pd.DataFrame(rows)
+    tabs = P.value_tables(err)
+    monkeypatch.setattr(P.E150, 'spread_as_scored', lambda r: 0.02)
+    assert P.set_spread(tabs, err, 'i', 'strength') == pytest.approx(np.std(0.01 * np.arange(8), ddof=1))
+    assert P.set_spread(tabs, err, 'i', 'sharing') is None and P.set_spread(tabs, err, 'k', 'all') == 0.02
+    boot = P.halves_matrix(tabs, 'i', P.OWN, 'strength', names)
+    c = P.E150.ladder_class(boot, P.values(tabs, 'i', P.OWN, 'strength', P.HALF_ALL, names).to_numpy(),
+                            P.set_spread(tabs, err, 'i', 'strength'))
+    assert c['cls'] == 'pushes' and c['direction'] == 'up'
+    monkeypatch.setattr(P, '_class_as_scored', lambda: {'E141:D5.8_inhadd1000': dict(cls='holds')})
+    tabs = P.value_tables(err[err.wiring.isin(P.T_WIRINGS)])
+    pk = P.picks_table(tabs)
+    x = pk[(pk['set'] == 'i') & (pk['view'] == 'strength') & (pk['at'] == 'j')].iloc[0]
+    assert x['pick'] == 'E141:D5.8_inhadd1000' and x['regret'] == pytest.approx(0.0) and x['class_as_scored'] == 'holds'

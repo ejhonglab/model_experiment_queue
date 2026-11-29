@@ -77,6 +77,7 @@ from collections import namedtuple
 from pathlib import Path
 from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 
+import numpy as np
 import pandas as pd
 
 from experiments import E150_heldout_panels_calyx as E150
@@ -722,39 +723,864 @@ def require_lock(part: str = 'A', copy: Optional[Path] = None, shared: Optional[
 # ---------------------------------------------------------------------------
 # a set's reading
 
-def set_reading(set_name: str, odors: Optional[Sequence[str]] = None, half: Optional[Sequence[int]] = None
-                ) -> SetReading:
+def _e134_lock() -> dict:
+    """E134's committed lock (kcq.stage_readings' require_lock), cached: read_run's provenance."""
+    from kcq import stage_readings as R
+    if 'e134_lock' not in _CACHE:
+        _CACHE['e134_lock'] = R.require_lock()
+    return _CACHE['e134_lock']
+
+
+def _fly_pops() -> Dict[str, object]:
+    """Each recorded fly's population (kcq.population_fit's fly_populations of the locked population), by name."""
+    from kcq import population_fit as PF
+    if 'fly_pops' not in _CACHE:
+        _CACHE['fly_pops'] = {str(f.name): f for f in PF.fly_populations(population())}
+    return _CACHE['fly_pops']
+
+
+def _subset_population(names: Tuple[str, ...]):
+    """The locked population restricted to `names` (kcq.stage_readings' subset_flies), cached per set of flies so
+    that the noise model cached on it is computed once; all 20 flies are the population itself."""
+    from kcq import stage_readings as R
+    names = tuple(names)
+    if names == all20_flies():
+        return population()
+    key = ('sub', names)
+    if key not in _CACHE:
+        _CACHE[key] = R.subset_flies(population(), list(names))
+    return _CACHE[key]
+
+
+def _fly_cache(names: Optional[Tuple[str, ...]]):
+    """The FlyCache of a reading: `names` the only flies of validation2's somata (no fallback), or None for E134's
+    reading as scored (all 20 flies, the population as kcq.stage_readings' fly_side loads it)."""
+    from kcq import stage_readings as R
+    key = ('cache', None if names is None else tuple(names))
+    if key not in _CACHE:
+        fixed = {(STAGE, PANEL, c): None for c in R.CONDITIONS}
+        fixed[(STAGE, PANEL, COND)] = population() if names is None else _subset_population(tuple(names))
+        _CACHE[key] = R.FlyCache(fixed=fixed, fallback=False)
+    return _CACHE[key]
+
+
+def reading_odors(set_name: str, odors: Optional[Sequence[str]] = None) -> List[str]:
+    """A reading's odors in the panel's order: the set's (SETS_OF_FLIES) or `odors`; all 22 for all 20 flies."""
+    from data_prep import stage_population_data as D
+    panel = list(D.panel_odors(PANEL))
+    if set_name == ALL20:
+        return panel
+    od = set(SETS_OF_FLIES[set_name]['odors'] if odors is None else odors)
+    return [o for o in panel if o in od]
+
+
+def odors_label(set_name: str, odors: Optional[Sequence[str]] = None, rule: Optional[str] = None) -> str:
+    """'own', a pair's 'a|b' (its shared odors), or all 20's rule."""
+    if set_name == ALL20:
+        return str(rule)
+    if odors is None or set(odors) == set(SETS_OF_FLIES[set_name]['odors']):
+        return OWN
+    for (a, b), od in SHARED_ODORS.items():
+        if set_name in (a, b) and set(od) == set(odors):
+            return f'{a}|{b}'
+    return 'odors:' + '-'.join(reading_odors(set_name, odors))
+
+
+def set_reference(set_name: str, odors: Optional[Sequence[str]] = None, rule: Optional[str] = None):
+    """The reference of a set's flies on its odors (or `odors`): kcq.population_fit's fly_reference with E134's breadth
+    edges for their number (E143's `_reference` for set k on its 15 odors); for all 20 E137's `v2_reference` under
+    `rule` ('anchor' or 'scale_per_fly'). Cached."""
+    from experiments import E134_population_baseline as B
+    from kcq import population_fit as PF
+    od = reading_odors(set_name, odors)
+    key = ('ref', set_name, tuple(od), rule)
+    if key not in _CACHE:
+        fps = [_fly_pops()[n] for n in set_flies(set_name)]
+        if set_name == ALL20:
+            from experiments import E137_heldout_readings as E137
+            if rule not in ALL20_RULES:
+                raise ValueError(f'all 20 flies need a rule of {ALL20_RULES}, not {rule!r}')
+            _CACHE[key] = E137.v2_reference(fps, od, ALL20_E137_RULE[rule])
+        else:
+            _CACHE[key] = PF.fly_reference(fps, od, B.breadth_edges(len(od)))
+    return _CACHE[key]
+
+
+def set_reading(set_name: str, odors: Optional[Sequence[str]] = None, half: Optional[Sequence[int]] = None,
+                rule: Optional[str] = None, curve: str = 'own') -> SetReading:
     """A set's own reading (E134's reading of validation2's somata given the set): its flies (or the half of them at
     the indices `half`, in SETS_OF_FLIES order) on its odors (or `odors`, e.g. SHARED_ODORS[(a, b)]) set the curve and
     the noise, the criterion is E134's lock's, and strength is a multiple of the mean over those odors. `cache` is the
-    kcq.stage_readings FlyCache for `read_run`, `ref` the reference for PF.reference_views and PF.score_views."""
-    raise NotImplementedError
+    kcq.stage_readings FlyCache for `read_run`, `ref` the reference for PF.reference_views and PF.score_views.
+
+    The lock's READING: the curve is set on the model's 22 validation2 odors against the flies' trial means on the
+    odors each was given (E134's), and `odors` restricts the reference; a half (or a group: any indices) is scored
+    against its part of the set's reference in the set's units. `set_name` ALL20 reads all 20 flies under E137's
+    `rule`; `curve` 'as_scored' is E134's reading as scored (all 20 flies set the curve and the noise; E150's 'all'
+    row for set k)."""
+    from kcq import population_fit as PF
+    flies = set_flies(set_name)
+    names = flies if half is None else tuple(flies[int(i)] for i in half)
+    full = set_reference(set_name, odors, rule)
+    ref = full if half is None else PF.subset_reference(full, list(names), keep_units=True)
+    if curve not in ('own', 'as_scored'):
+        raise ValueError(f'{curve=}')
+    cache = _fly_cache(None if curve == 'as_scored' else names)
+    return SetReading(set_name=set_name, flies=names, odors=tuple(full.odors),
+                      half=None if half is None else tuple(int(i) for i in half), cache=cache, ref=ref)
+
+
+def read_population(run, wiring: str, cache):
+    """A run's KC somata at validation2 read as kcq.stage_readings' read_run reads them with `cache`'s flies (E134's
+    lock, E136's seed index of `wiring`): the population (hal's Population)."""
+    from experiments import E136_stage_population_fit as F
+    from kcq import stage_readings as R
+    rd = R.read_run(run, stages=[STAGE], lock=_e134_lock(), flies=cache, seed_index=F.seed_index(wiring))
+    pop = rd.populations.get((STAGE, PANEL, COND))
+    if pop is None:
+        raise RuntimeError(f'{getattr(run, "tag", run)}: no {KEY} read ({rd.skipped})')
+    return pop
+
+
+def score_population(pop, ref):
+    """(views, scores) of a population against a reference (PF.reference_views restricted to its odors,
+    PF.score_views); a reference odor the population lacks is an error."""
+    from kcq import population_fit as PF
+    lack = [o for o in ref.odors if o not in pop.values.columns]
+    if lack:
+        raise ValueError(f'the model lacks {lack}')
+    views = PF.reference_views(pop, ref)
+    return views, PF.score_views(views, ref)
 
 
 def read_run_at_set(run, wiring: str, reading: SetReading):
     """A run's KC somata at validation2 read through a set's reading: (views, scores), PF.reference_views(population,
     reading.ref) restricted to the reading's odors and PF.score_views(views, reading.ref); E136's seed index of
     `wiring`."""
-    raise NotImplementedError
+    return score_population(read_population(run, wiring, reading.cache), reading.ref)
 
 
 # ---------------------------------------------------------------------------
-# step 0, part A, the score
+# the saved runs and the read of every setting
+
+def setting_runs(name: str, wirings: Sequence[str] = WIRINGS) -> Dict[str, object]:
+    """A saved setting's validation2 runs per wiring of `wirings` (missing ones left out): E150's `setting_runs` given
+    the wirings (E143's settings by E143's `setting_runs`, E145's classed points by E145's `cell_loader`, E149's picks
+    by E149's `load_read`)."""
+    from types import SimpleNamespace
+    if name.startswith('E145_'):
+        from experiments import E145_score as S
+        load = S.cell_loader(name.split('_', 1)[1])
+        return {w: r for w in wirings for r in [load(SimpleNamespace(panel=PANEL, wiring=w, half=None))]
+                if r is not None}
+    if name.startswith('E149_'):
+        from experiments import E149_two_view_picks as E149m
+        p = E149m.picks()[name.split('_', 1)[1]]
+        return {w: r for w in wirings for r in [E149m.load_read(E149m.Point(E149m.pick_step(p), p.name, PANEL, w))]
+                if r is not None}
+    from experiments import E143_megamat_fly_sampling as E143m
+    return E143m.setting_runs(E143m.SETTING_BY_NAME[name], PANEL, wirings)
+
+
+Target = namedtuple('Target', 'set odors half ref')
+
+
+def group_indices(set_name: str, group: str) -> Tuple[int, ...]:
+    """A group's flies of a set (data_prep's v2_groups, as the lock records them) as indices into the set's flies."""
+    from data_prep import stage_population_data as D
+    g = D.v2_groups()
+    fl = set_flies(set_name)
+    return tuple(i for i, f in enumerate(fl) if g.get(f) == group)
+
+
+def read_plan(on_t: bool = True, sets: Sequence[str] = PRIMARY_SETS + (ALL20,),
+              as_scored: bool = True) -> List[Tuple[Optional[Tuple[str, ...]], List[Target]]]:
+    """The reads of one run: (the flies that set the curve and the noise, None for E134's reading as scored; the
+    references each read is scored against). Set k as scored (on its odors and on its shared odors) and all 20 under
+    both rules share E134's read; each set's own read, every half of every split and its two groups, on its odors and
+    on each pair's shared odors (the groups on its own odors); all 20's 400 halves only `on_t` (READING['all20'])."""
+    plan: Dict[Optional[Tuple[str, ...]], List[Target]] = {}
+
+    def add(names, tg):
+        plan.setdefault(None if names is None else tuple(names), []).append(tg)
+
+    if as_scored and 'k' in sets:
+        add(None, Target('k', OWN, HALF_AS_SCORED, set_reading('k').ref))
+        for (a, b), od in SHARED_ODORS.items():
+            if 'k' in (a, b):
+                add(None, Target('k', f'{a}|{b}', HALF_AS_SCORED, set_reading('k', od).ref))
+    if ALL20 in sets:
+        for rule in ALL20_RULES:
+            add(None, Target(ALL20, rule, HALF_ALL, set_reading(ALL20, rule=rule).ref))
+            if on_t:
+                for h in set_halves(ALL20):
+                    rd = set_reading(ALL20, half=h, rule=rule)
+                    add(rd.flies, Target(ALL20, rule, sub_name(h), rd.ref))
+    for s in [x for x in sets if x in PRIMARY_SETS]:
+        odl = [(OWN, None)] + [(f'{a}|{b}', od) for (a, b), od in SHARED_ODORS.items() if s in (a, b)]
+        for lab, od in odl:
+            rd = set_reading(s, od)
+            add(rd.flies, Target(s, lab, HALF_ALL, rd.ref))
+            for h in set_halves(s):
+                rd = set_reading(s, od, half=h)
+                add(rd.flies, Target(s, lab, sub_name(h), rd.ref))
+        for g in GROUPS:
+            idx = group_indices(s, g)
+            if idx:
+                rd = set_reading(s, half=idx)
+                add(rd.flies, Target(s, OWN, f'{GROUP_PREFIX}{g}', rd.ref))
+    return list(plan.items())
+
+
+def read_runs(name: str, runs: Mapping[str, object], plan_t, plan_s=None) -> pd.DataFrame:
+    """One setting's runs read by a plan (`read_plan`; `plan_s` on the S wirings, default `plan_t`): rows name,
+    wiring, set, odors, half and one column per view ('all' the error over the three)."""
+    rows = []
+    for w, run in runs.items():
+        for names, targets in (plan_t if w in T_WIRINGS or plan_s is None else plan_s):
+            pop = read_population(run, w, _fly_cache(names))
+            for tg in targets:
+                _, sc = score_population(pop, tg.ref)
+                rows.append(dict(name=name, wiring=w, set=tg.set, odors=tg.odors, half=tg.half,
+                                 strength=sc.views.get('strength'), sharing=sc.views.get('sharing'),
+                                 breadth=sc.views.get('breadth'), all=sc.error))
+    return pd.DataFrame(rows)
+
+
+# ---------------------------------------------------------------------------
+# writing
+
+def _write_json(path: Path, obj) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f'.{path.name}.{_host()}.{os.getpid()}.tmp')
+    tmp.write_text(json.dumps(obj, indent=1, default=lambda x: x.item() if hasattr(x, 'item') else str(x)) + '\n')
+    os.replace(tmp, path)
+
+
+def _write_csv(df: pd.DataFrame, name: str) -> Path:
+    path = results_dir() / name
+    tmp = path.with_name(f'.{path.name}.{_host()}.{os.getpid()}.tmp')
+    df.to_csv(tmp, index=False)
+    os.replace(tmp, path)
+    return path
+
+
+def provenance(part: str, lock: Mapping, **extra) -> None:
+    _write_json(results_dir() / f'provenance_{part}.json',
+                dict(part=part, script=SCRIPT, **H.code_commits(), host=_host(), time=_now(),
+                     lock_sha256=lock.get('sha256'), **extra))
+
+
+def views_dir() -> Path:
+    d = results_dir() / 'views'
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+# ---------------------------------------------------------------------------
+# step 0
+
+def e150_errors() -> pd.DataFrame:
+    """E150's part A views (results/E150_heldout_panels_calyx/views/errors.parquet), cached."""
+    if 'e150_err' not in _CACHE:
+        e = pd.read_parquet(H.results_dir(E150.EXPERIMENT) / 'views' / 'errors.parquet')
+        for c in ('name', 'wiring', 'key', 'reading'):
+            e[c] = e[c].astype(str)
+        _CACHE['e150_err'] = e
+    return _CACHE['e150_err']
+
+
+def identity_rows(name: str, mine: pd.DataFrame) -> pd.DataFrame:
+    """Step 0's identity for one setting: E150's validation2 rows (every T wiring, its 'all' and every half) against
+    this path's set k on its odors ('as_scored' for 'all', the own reading for each half), per view; and beside, set
+    k's own reading against all six (the six set the curve) against E150's 'all'."""
+    e = e150_errors()
+    e = e[(e['key'] == KEY) & (e['name'] == name) & e['wiring'].isin(list(T_WIRINGS))]
+    m = mine[(mine['set'] == 'k') & (mine['odors'] == OWN)]
+    rows = []
+    for r in e.itertuples():
+        for half, kind in ([(HALF_AS_SCORED, 'identity'), (HALF_ALL, 'beside: own reading of all six')]
+                           if r.reading == 'all' else [(r.reading, 'identity')]):
+            x = m[(m['wiring'] == r.wiring) & (m['half'] == half)]
+            rec = dict(name=name, wiring=r.wiring, e150_reading=r.reading, half=half, kind=kind, found=len(x) == 1)
+            for v in VIEWS:
+                ours = float(x[v].iloc[0]) if len(x) == 1 else np.nan
+                rec[f'e150_{v}'], rec[v] = float(getattr(r, v)), ours
+                rec[f'diff_{v}'] = abs(ours - float(getattr(r, v)))
+            rec['max_abs_diff'] = max(rec[f'diff_{v}'] for v in VIEWS)
+            rows.append(rec)
+    out = pd.DataFrame(rows)
+    n_halves = len(set_halves('k')) + 1
+    if len(out[out.kind == 'identity']) != len(T_WIRINGS) * n_halves:
+        raise RuntimeError(f"{name}: E150 holds {len(out[out.kind == 'identity'])} validation2 rows on T, not "
+                           f"{len(T_WIRINGS) * n_halves}")
+    return out
+
+
+def _class_as_scored() -> Dict[str, dict]:
+    """The saved settings' classes as their own experiments scored them (E139's and E141's classes.json, E136's
+    measure_strength classes.json for E136:A1), by setting name."""
+    r = H.shared_dir() / 'results'
+    out = {}
+    for prefix, path in (('E139:', r / E150.E139 / 'classes.json'), ('E141:', r / E150.E141 / 'classes.json'),
+                         ('E136:', r / E150.E136 / 'measure_strength' / 'classes.json')):
+        cl = (json.loads(path.read_text()).get('classes') or {}) if path.exists() else {}
+        for arm, c in cl.items():
+            out.setdefault(f'{prefix}{arm}', c)
+    return out
+
+
+def class_as_scored(setting: str, classes: Optional[Mapping[str, dict]] = None) -> str:
+    """A setting's class as scored, with its reasons and the panels it is worse at (E150's write-up tables' form)."""
+    c = (classes if classes is not None else _class_as_scored()).get(setting)
+    if not c:
+        return '–'
+    extra = [', '.join(c['reasons'])] if c.get('reasons') else []
+    if c.get('panel_worse'):
+        extra.append('worse at ' + ', '.join(c['panel_worse']))
+    return str(c.get('cls')) + (f" ({'; '.join(extra)})" if extra else '')
+
+
+def flies_rows() -> pd.DataFrame:
+    """Each reading's flies (no model): the floor and one fly against the others (E137's `flies_summary`), for each
+    set on its odors and its shared odors, each set's two groups (on the set's odors, their own units) and all 20 under
+    both rules."""
+    from experiments import E137_heldout_readings as E137
+    from kcq import population_fit as PF
+    rows = []
+    specs = [(s, lab, od, None) for s in PRIMARY_SETS for lab, od in
+             [(OWN, None)] + [(f'{a}|{b}', v) for (a, b), v in SHARED_ODORS.items() if s in (a, b)]]
+    specs += [(ALL20, r, None, r) for r in ALL20_RULES]
+    for s, lab, od, rule in specs:
+        ref = set_reference(s, od, rule)
+        fps = [_fly_pops()[n] for n in set_flies(s)]
+        rows.append(dict(set=s, odors=lab, half=HALF_ALL, n_flies=len(fps), n_odors=len(ref.odors),
+                         **E137.flies_summary(fps, ref)))
+    for s in PRIMARY_SETS:
+        for g in GROUPS:
+            idx = group_indices(s, g)
+            if len(idx) < 2:
+                rows.append(dict(set=s, odors=OWN, half=f'{GROUP_PREFIX}{g}', n_flies=len(idx)))
+                continue
+            sub = PF.subset_reference(set_reference(s), [set_flies(s)[i] for i in idx], keep_units=False)
+            fps = [_fly_pops()[set_flies(s)[i]] for i in idx]
+            rows.append(dict(set=s, odors=OWN, half=f'{GROUP_PREFIX}{g}', n_flies=len(idx), n_odors=len(sub.odors),
+                             **E137.flies_summary(fps, sub)))
+    return pd.DataFrame(rows)
+
+
+def e137_identity(fl: pd.DataFrame) -> pd.DataFrame:
+    """E137's floors and one fly against the others on all 20 flies under both rules (validation2_flies.csv, rows
+    'all'), against this path's."""
+    t = pd.read_csv(H.shared_dir() / 'results' / 'E137_heldout_readings' / 'validation2_flies.csv')
+    rows = []
+    for rule in ALL20_RULES:
+        e = t[(t['flies'] == 'all') & (t['rule'] == ALL20_E137_RULE[rule])].iloc[0]
+        m = fl[(fl['set'] == ALL20) & (fl['odors'] == rule)].iloc[0]
+        cols = [c for c in t.columns if c.startswith(('floor_', 'loo_mean_', 'loo_max_')) and c != 'loo_max_fly']
+        d = max(abs(float(e[c]) - float(m[c])) for c in cols)
+        rows.append(dict(rule=rule, e137_rule=ALL20_E137_RULE[rule], n_columns=len(cols), max_abs_diff=d,
+                         loo_max_fly=m['loo_max_fly'], e137_loo_max_fly=e['loo_max_fly'],
+                         passed=bool(d <= 1e-9 and m['loo_max_fly'] == e['loo_max_fly'])))
+    return pd.DataFrame(rows)
+
 
 def part_step0() -> dict:
-    raise NotImplementedError
+    """Step 0 (no simulation; before part A's statistics): the prediction per class (prediction.json, the lock's); the
+    identity of this path with E150's validation2 rows for the 27 settings on T, set k against all six and both halves
+    of every split (step0_identity.csv; E151's set k as scored against E150's 'all', its own reading of each half
+    against E150's halves; its own reading of all six beside); E136's spreads of validation2 from the family's eight
+    wirings read as scored (step0_spreads.csv); E137's floors and most atypical flies on the 20 (step0_e137.csv); each
+    reading's floor and one fly against the others (step0_flies.csv); the control mixtures' readings that read the
+    calyx in E150 (CMIX_CALYX_VIEWS, checked)."""
+    lock = require_lock()
+    t0 = time.time()
+    pp = results_dir() / 'prediction.json'
+    if not pp.exists():
+        _write_json(pp, dict(lock['prediction'], chances=lock['chances'], written=_now(), host=_host(),
+                             from_lock=lock.get('sha256')))
+    plan_k = read_plan(sets=('k',))
+    plan_k = [(n, [t for t in tg if t.odors == OWN]) for n, tg in plan_k]
+    plan_k = [(n, tg) for n, tg in plan_k if tg]
+    idn, spread_rows = [], []
+    for name in SETTINGS:
+        runs = setting_runs(name, T_WIRINGS)
+        mine = read_runs(name, runs, plan_k)
+        idn.append(identity_rows(name, mine))
+        print(f'step 0: {name} read, {time.time() - t0:.0f} s', flush=True)
+    idt = pd.concat(idn, ignore_index=True)
+    _write_csv(idt, 'step0_identity.csv')
+    core = idt[idt['kind'] == 'identity']
+    by = core.groupby('name')['max_abs_diff'].max()
+    failed = sorted(by[~(by <= IDENTITY_TOL)].index)
+    # E136's spreads from the family's eight wirings, read as scored (set k, 'as_scored')
+    fam = read_runs('family', setting_runs('family', WIRINGS),
+                    [(None, [Target('k', OWN, HALF_AS_SCORED, set_reading('k').ref)])])
+    cl136 = json.loads((H.results_dir(E150.E136) / 'measure_strength' / 'classes.json').read_text())
+    for view, scored in (('strength', cl136['spreads']['validation2/validation2/on']),
+                         ('all', cl136['beside']['spreads_all_views']['validation2/validation2/on'])):
+        got = float(np.std(fam[view].to_numpy(dtype=float), ddof=1))
+        spread_rows.append(dict(view=view, n_wirings=int(fam['wiring'].nunique()), sd_as_scored_here=got,
+                                e136=float(scored), abs_diff=abs(got - float(scored))))
+    sp = pd.DataFrame(spread_rows)
+    _write_csv(sp, 'step0_spreads.csv')
+    fl = flies_rows()
+    _write_csv(fl, 'step0_flies.csv')
+    e137 = e137_identity(fl)
+    _write_csv(e137, 'step0_e137.csv')
+    pa150 = json.loads((H.results_dir(E150.EXPERIMENT) / 'part_a_classes.json').read_text())
+    cmix_calyx = [v for v, ok in pa150['reads_calyx'][CMIX_KEY].items() if ok]
+    beside = idt[idt['kind'] != 'identity']
+    rec = dict(part='step0', host=_host(), time=_now(), lock_sha256=lock.get('sha256'),
+               identity_max_abs_diff=float(core['max_abs_diff'].max()), identity_tol=IDENTITY_TOL,
+               identity_passed=not failed and bool(core['found'].all()), identity_failed_settings=failed,
+               identity_rows=int(len(core)), identity_settings=int(core['name'].nunique()),
+               own_all_six_vs_e150_all_max_abs_diff=float(beside['max_abs_diff'].max()),
+               own_all_six_vs_e150_all_median_abs_diff_strength=float(beside['diff_strength'].median()),
+               spreads_e136_max_abs_diff=float(sp['abs_diff'].max()),
+               e137_passed=bool(e137['passed'].all()), e137_max_abs_diff=float(e137['max_abs_diff'].max()),
+               cmix_calyx_views=cmix_calyx, cmix_calyx_as_locked=sorted(cmix_calyx) == sorted(CMIX_CALYX_VIEWS),
+               floors={f"{r.set}/{r.odors}/{r.half}": dict(n_flies=r.n_flies, floor=getattr(r, 'floor_error', None),
+                                                         floor_strength=getattr(r, 'floor_view_strength', None),
+                                                         loo_mean_strength=getattr(r, 'loo_mean_view_strength', None),
+                                                         loo_max_strength=getattr(r, 'loo_max_view_strength', None))
+                       for r in fl.itertuples()},
+               seconds=round(time.time() - t0, 1))
+    _write_json(results_dir() / 'step0.json', rec)
+    provenance('step0', lock)
+    return rec
+
+
+def require_step0() -> dict:
+    """step0.json (`part_step0`), with the identity found for every setting; RuntimeError before it or where the
+    identity fails for every setting (the path is then not E150's: find why first)."""
+    p = results_dir() / 'step0.json'
+    if not p.exists():
+        raise RuntimeError('step 0 first (--part step0): the identity comes before part A')
+    s0 = json.loads(p.read_text())
+    if len(s0.get('identity_failed_settings') or []) >= len(SETTINGS):
+        raise RuntimeError("step 0's identity failed for every setting: this path is not E150's")
+    return s0
+
+
+# ---------------------------------------------------------------------------
+# part A's read
+
+def _views_job(name: str) -> dict:
+    out = local_dir('views_chunks')
+    ep = out / f'{name.replace(":", "__")}__errors.parquet'
+    if ep.exists():
+        return dict(name=name, status='saved before')
+    t0 = time.time()
+    runs = setting_runs(name, WIRINGS)
+    if not all(w in runs for w in T_WIRINGS):
+        return dict(name=name, status=f'only {sorted(runs)}')
+    df = read_runs(name, runs, _CACHE['plan_t'], _CACHE['plan_s'])
+    tmp = ep.with_name(f'.{ep.name}.{os.getpid()}.tmp')
+    df.to_parquet(tmp, index=False)
+    os.replace(tmp, ep)
+    return dict(name=name, status='read', wirings=sorted(runs), rows=int(len(df)), seconds=round(time.time() - t0, 1))
 
 
 def part_views(jobs: int = 1) -> dict:
-    raise NotImplementedError
+    """Part A's read: every saved setting's validation2 runs (all eight wirings where saved) read at sets k, i and j by
+    each set's own reading and by each half of every split and each group, on its odors and on each pair's shared
+    odors, set k as scored beside, and all 20 under E137's two rules (on T with its 400 halves); resumable per setting
+    in outputs/.../views_chunks/, `jobs` processes (fork; OMP_NUM_THREADS=1 each); results/.../views/errors.parquet
+    and summary.json."""
+    lock = require_lock()
+    s0 = require_step0()
+    commits = {k: v for k, v in H.code_commits().items() if not isinstance(v, (dict, list))}
+    t0 = time.time()
+    _CACHE['plan_t'] = read_plan(on_t=True)
+    _CACHE['plan_s'] = read_plan(on_t=False)
+    if jobs > 1:
+        import multiprocessing as mp
+        with mp.get_context('fork').Pool(jobs) as pool:
+            rows = []
+            for r in pool.imap_unordered(_views_job, list(SETTINGS)):
+                print(json.dumps(r), flush=True)
+                rows.append(r)
+    else:
+        rows = []
+        for n in SETTINGS:
+            rows.append(_views_job(n))
+            print(json.dumps(rows[-1]), flush=True)
+    fs = sorted(local_dir('views_chunks').glob('*__errors.parquet'))
+    df = pd.concat([pd.read_parquet(f) for f in fs], ignore_index=True)
+    for c in ('name', 'wiring', 'set', 'odors', 'half'):
+        df[c] = df[c].astype(str).astype('category')
+    df.to_parquet(views_dir() / 'errors.parquet', index=False, compression='zstd')
+    rec = dict(part='views', jobs=rows, n=len(rows), n_rows=int(len(df)),
+               missing=[r for r in rows if not str(r['status']).startswith(('read', 'saved'))],
+               seconds=round(time.time() - t0, 1), host=_host(), time=_now(), lock_sha256=lock.get('sha256'),
+               step0_identity_passed=s0.get('identity_passed'), **commits)
+    _write_json(views_dir() / 'summary.json', rec)
+    provenance('views', lock)
+    return dict(n=rec['n'], n_rows=rec['n_rows'], missing=rec['missing'], seconds=rec['seconds'])
+
+
+# ---------------------------------------------------------------------------
+# part A's values and steps
+
+def errors_table(drop: Sequence[str] = ()) -> pd.DataFrame:
+    """Part A's views (results/.../views/errors.parquet), the settings of `drop` (no class: their identity failed)
+    left out."""
+    e = pd.read_parquet(views_dir() / 'errors.parquet')
+    for c in ('name', 'wiring', 'set', 'odors', 'half'):
+        e[c] = e[c].astype(str)
+    return e[~e['name'].isin(list(drop))].reset_index(drop=True)
+
+
+def value_tables(err: pd.DataFrame, wirings: Sequence[str] = T_WIRINGS) -> Dict[Tuple[str, str, str], pd.DataFrame]:
+    """(set, odors, view) -> halves x settings: each setting's value (the mean over `wirings` of each wiring's error,
+    NaN unless all are read)."""
+    x = err[err['wiring'].isin(list(wirings))]
+    out = {}
+    for view in VIEWS:
+        g = x.groupby(['set', 'odors', 'half', 'name'], observed=True, sort=False)[view].agg(['mean', 'count'])
+        m = g['mean'].where(g['count'] == len(wirings))
+        for (s, o), sub in m.groupby(level=[0, 1], sort=False):
+            out[(s, o, view)] = sub.droplevel([0, 1]).unstack('name')
+    return out
+
+
+def values(tabs: Mapping, set_name: str, odors: str, view: str, half: str, names: Sequence[str]) -> pd.Series:
+    """One reading's values for `names` against a half ('all', 'as_scored', 'sub:...', 'group:...'), NaN where absent."""
+    t = tabs.get((set_name, odors, view))
+    if t is None or half not in t.index:
+        return pd.Series(np.nan, index=list(names))
+    return t.loc[half].reindex(list(names)).astype(float)
+
+
+def halves_matrix(tabs: Mapping, set_name: str, odors: str, view: str, names: Sequence[str]) -> np.ndarray:
+    """Halves x names: the values against every half of every split of the set (`set_halves` order)."""
+    return np.vstack([values(tabs, set_name, odors, view, sub_name(h), names).to_numpy() for h in
+                      set_halves(set_name)])
+
+
+def readings_step1() -> List[Tuple[str, str]]:
+    """The readings whose consistency step 1 reads: each set on its odors, each set on each pair's shared odors, and
+    all 20 under both rules (step 5, beside)."""
+    out = [(s, OWN) for s in PRIMARY_SETS]
+    out += [(s, f'{a}|{b}') for (a, b) in SHARED_ODORS for s in (a, b)]
+    return out + [(ALL20, r) for r in ALL20_RULES]
+
+
+def consistency_table(tabs: Mapping, readings: Sequence[Tuple[str, str]] = None) -> Tuple[pd.DataFrame, pd.DataFrame]:
+    """Step 1: per reading, view, set of settings and split, the consistency (rho over the set's settings between
+    their values against half a and against half b, each half read by its own flies); the summary with "decided"
+    (E150's: median 0.8 or more, the least 0.5 or more, the least the 5th percentile with more than 35 splits)."""
+    rows = []
+    for s, o in (readings or readings_step1()):
+        for view in VIEWS:
+            for i, (a, b) in enumerate(set_splits(s)):
+                va = values(tabs, s, o, view, sub_name(a), SETTINGS)
+                vb = values(tabs, s, o, view, sub_name(b), SETTINGS)
+                for sn, names in SETTING_SETS.items():
+                    rows.append(dict(set=s, odors=o, view=view, settings=sn, split=i,
+                                     rho=E150._rho(va[list(names)], vb[list(names)])))
+    df = pd.DataFrame(rows)
+    summ = []
+    for (s, o, view, sn), g in df.groupby(['set', 'odors', 'view', 'settings'], sort=False):
+        r = g['rho'].to_numpy(dtype=float)
+        fin = r[np.isfinite(r)]
+        summ.append(dict(set=s, odors=o, view=view, settings=sn, n_splits=int(len(fin)),
+                         median=float(np.median(fin)) if len(fin) else np.nan, least=E150.least(r),
+                         decided=E150.decided(r)))
+    return df, pd.DataFrame(summ)
+
+
+def draw_pairs(na: int, nb: int) -> List[Tuple[int, int]]:
+    """Two readings' joint draws (DRAWS_RULE): every combination of one half of each where there are at most
+    MAX_DRAWS, else MAX_DRAWS of them drawn without replacement (numpy default_rng(BOOT_SEED))."""
+    if na * nb <= MAX_DRAWS:
+        return [(i, j) for i in range(na) for j in range(nb)]
+    pick = np.random.default_rng(BOOT_SEED).choice(na * nb, size=MAX_DRAWS, replace=False)
+    return [(int(p // nb), int(p % nb)) for p in pick]
+
+
+def agreement_row(full_a: pd.Series, full_b: pd.Series, da: np.ndarray, db: np.ndarray) -> dict:
+    """The agreement of two readings over a set of settings: rho of their values against all their flies, and over
+    their joint draws (`draw_pairs` of their halves, each read by its own flies) the median and the shares above and
+    below 0, with E150's class."""
+    rb = np.asarray([E150._rho(da[i], db[j]) for i, j in draw_pairs(len(da), len(db))], dtype=float)
+    fin = rb[np.isfinite(rb)]
+    rec = dict(rho=E150._rho(full_a, full_b), n_draws=int(len(rb)),
+               median=float(np.median(fin)) if len(fin) else np.nan,
+               share_above=float(np.mean(fin > 0)) if len(fin) else np.nan,
+               share_below=float(np.mean(fin < 0)) if len(fin) else np.nan,
+               n=int((full_a.notna() & full_b.notna()).sum()))
+    rec['cls'] = E150.agreement_class(rec)
+    return rec
+
+
+def agreement_pairs() -> List[Tuple[str, Tuple[str, str], Tuple[str, str]]]:
+    """Step 2's pairs of readings (kind, (set, odors), (set, odors)): the three sets on their own odors, each pair on
+    its shared odors, and all 20 under each rule against each set (step 5, beside)."""
+    out = [('own', (a, OWN), (b, OWN)) for a, b in SET_PAIRS]
+    out += [('shared', (a, f'{a}|{b}'), (b, f'{a}|{b}')) for a, b in SET_PAIRS]
+    return out + [('all20', (ALL20, r), (s, OWN)) for r in ALL20_RULES for s in PRIMARY_SETS]
+
+
+def agreement_table(tabs: Mapping, wirings_label: str = 'T') -> pd.DataFrame:
+    """Step 2: the agreement of each pair of readings (`agreement_pairs`) per view, over the nine and over all 27; for
+    pairs with set k, rho with set k as scored beside."""
+    rows = []
+    for sn in (NINE, 'all'):
+        names = list(SETTING_SETS[sn])
+        for kind, (sa, oa), (sb, ob) in agreement_pairs():
+            for view in VIEWS:
+                fa, fb = values(tabs, sa, oa, view, HALF_ALL, names), values(tabs, sb, ob, view, HALF_ALL, names)
+                rec = agreement_row(fa, fb, halves_matrix(tabs, sa, oa, view, names),
+                                    halves_matrix(tabs, sb, ob, view, names))
+                ks = [(x, o) for x, o in ((sa, oa), (sb, ob)) if x == 'k']
+                if ks:
+                    other = fb if sa == 'k' else fa
+                    rec['rho_k_as_scored'] = E150._rho(values(tabs, 'k', ks[0][1], view, HALF_AS_SCORED, names),
+                                                       other)
+                rows.append(dict(settings=sn, kind=kind, a=f'{sa}/{oa}', b=f'{sb}/{ob}', view=view,
+                                 wirings=wirings_label, **rec))
+    return pd.DataFrame(rows)
+
+
+def cmix_values(view: str, reading: str, names: Sequence[str]) -> pd.Series:
+    """The control mixtures' values in E150's part A (the mean over T), against all its flies ('all') or a half."""
+    return E150.setting_values(e150_errors(), CMIX_KEY, reading, view, names)
+
+
+def cmix_table(tabs: Mapping) -> pd.DataFrame:
+    """Step 5: each set's four views (on its odors) against each of the control mixtures' readings that read the
+    calyx in E150, over the nine and all 27; the draws every combination of the set's halves and E150's six halves of
+    the mixtures' four flies."""
+    e = e150_errors()
+    halves = [r for r in dict.fromkeys(e.loc[e['key'] == CMIX_KEY, 'reading']) if str(r).startswith('sub:')]
+    rows = []
+    for sn in (NINE, 'all'):
+        names = list(SETTING_SETS[sn])
+        for cv in CMIX_CALYX_VIEWS:
+            fc = cmix_values(cv, 'all', names)
+            dc = np.vstack([cmix_values(cv, h, names).to_numpy() for h in halves])
+            for s in PRIMARY_SETS:
+                for view in VIEWS:
+                    rec = agreement_row(values(tabs, s, OWN, view, HALF_ALL, names), fc,
+                                        halves_matrix(tabs, s, OWN, view, names), dc)
+                    rows.append(dict(settings=sn, a=f'{s}/{OWN}', view=view, b=f'cmix/{cv}', n_cmix_halves=len(halves),
+                                     **rec))
+    return pd.DataFrame(rows)
+
+
+def set_spread(tabs_all8: Mapping, err: pd.DataFrame, set_name: str, view: str) -> Optional[float]:
+    """A ladder's spread (SPREAD_RULE): set k's as scored (E150's `spread_as_scored`); sets i and j the SD (ddof 1)
+    over the family's eight wirings of its error by the set's own reading (strength, all); None otherwise."""
+    if view not in ('strength', 'all'):
+        return None
+    if set_name == 'k':
+        return E150.spread_as_scored(f'{KEY}|{view}')
+    x = err[(err['name'] == 'family') & (err['set'] == set_name) & (err['odors'] == OWN) & (err['half'] == HALF_ALL)]
+    x = x[x['wiring'].isin(list(WIRINGS))].drop_duplicates('wiring')
+    return float(np.std(x[view].to_numpy(dtype=float), ddof=1)) if len(x) == len(WIRINGS) else None
+
+
+def ladders_table(tabs: Mapping, err: pd.DataFrame) -> pd.DataFrame:
+    """Step 3: each set on its odors, every view, along the additive term (at the family's calyx) and the dose (at
+    pn_inhadd 1000): E150's `ladder_class` over the set's halves, each read by its own flies, with the set's spread;
+    set k as scored beside (its values against all six as scored)."""
+    rows = []
+    for lad, steps in LADDERS.items():
+        names = [s for s, _ in steps]
+        for s, half in [(x, HALF_ALL) for x in PRIMARY_SETS] + [('k', HALF_AS_SCORED)]:
+            for view in VIEWS:
+                boot = halves_matrix(tabs, s, OWN, view, names)
+                full = values(tabs, s, OWN, view, half, names).to_numpy()
+                sp = set_spread(tabs, err, s, view)
+                c = E150.ladder_class(boot, full, sp)
+                rows.append(dict(ladder=lad, set=s, full=half, view=view, n_draws=int(len(boot)),
+                                 levels=json.dumps([lv for _, lv in steps]), values=json.dumps([float(x) for x in full]),
+                                 **c))
+    return pd.DataFrame(rows)
+
+
+def picks_table(tabs: Mapping) -> pd.DataFrame:
+    """Step 4 (a description): over the nine, the setting each set puts lowest on each view (against all its flies,
+    its own reading; set k as scored beside), its regret at each other set (E150's: (the pick's value - the nine's
+    lowest) / (the family's - the nine's lowest), the other set's own reading, the same view), and its class as
+    scored."""
+    nine = list(SETTING_SETS[NINE])
+    cls = _class_as_scored()
+    rows = []
+    for s, half in [(x, HALF_ALL) for x in PRIMARY_SETS] + [('k', HALF_AS_SCORED)]:
+        for view in VIEWS:
+            v = values(tabs, s, OWN, view, half, nine + ['family'])
+            if v[nine].isna().all():
+                continue
+            pick = str(v[nine].idxmin())
+            for t in PRIMARY_SETS:
+                if t == s:
+                    continue
+                x = values(tabs, t, OWN, view, HALF_ALL, nine + ['family'])
+                lo = float(x[nine].min())
+                den = float(x['family'] - lo)
+                rows.append(dict(set=s, full=half, view=view, pick=pick, pick_value=float(v[pick]),
+                                 family=float(v['family']), at=t, value_at=float(x[pick]), lowest_at=lo,
+                                 lowest_setting_at=str(x[nine].idxmin()), family_at=float(x['family']),
+                                 regret=float((x[pick] - lo) / den) if den > 0 else np.nan,
+                                 class_as_scored=class_as_scored(pick, cls)))
+    return pd.DataFrame(rows)
+
+
+def groups_table(tabs: Mapping, summ: pd.DataFrame) -> pd.DataFrame:
+    """Step 5: each set by its two groups of recordings: the rho over a set of settings between the values against
+    the tsub03 group and against the others (each read by its own flies, in the set's units), beside the median
+    consistency over the set's splits; for set k the split the groups make."""
+    rows = []
+    for s in PRIMARY_SETS:
+        idx = {g: group_indices(s, g) for g in GROUPS}
+        sp = [i for i, (a, b) in enumerate(set_splits(s)) if {a, b} == {idx[GROUPS[0]], idx[GROUPS[1]]}]
+        for view in VIEWS:
+            for sn, names in SETTING_SETS.items():
+                va = values(tabs, s, OWN, view, f'{GROUP_PREFIX}{GROUPS[0]}', names)
+                vb = values(tabs, s, OWN, view, f'{GROUP_PREFIX}{GROUPS[1]}', names)
+                m = summ[(summ['set'] == s) & (summ['odors'] == OWN) & (summ['view'] == view) &
+                         (summ['settings'] == sn)]
+                rows.append(dict(set=s, view=view, settings=sn, n_tsub03=len(idx['tsub03']),
+                                 n_other=len(idx['other']), rho_groups=E150._rho(va, vb),
+                                 median_splits=float(m['median'].iloc[0]) if len(m) else np.nan,
+                                 group_split=sp[0] if sp else None))
+    return pd.DataFrame(rows)
+
+
+def _cls(agree: pd.DataFrame, a: str, b: str, view: str, kind: str = 'own', settings: str = NINE) -> str:
+    x = agree[(agree['settings'] == settings) & (agree['kind'] == kind) & (agree['a'] == a) & (agree['b'] == b) &
+              (agree['view'] == view)]
+    return str(x['cls'].iloc[0]) if len(x) else 'unrelated'
+
+
+def part_a_classes(summ: pd.DataFrame, agree: pd.DataFrame, ladders: pd.DataFrame, step0: Optional[Mapping] = None
+                   ) -> dict:
+    """Part A's classes and outcome letters (the lock's CLASSES, OUTCOMES and JUDGMENTS 6 to 9): "reads the calyx" per
+    set and view (and all 20 under each rule); "found again" and "opposed" in sets i and j (the six's strength over the
+    nine on the sets' own odors); the first of (a) to (d) (b and c read as excluding a set that opposes, so that d can
+    apply; each letter's literal condition beside); (e) sharing found again in both; (f) i and j push the dose up and
+    the additive term down on strength; (g) the two rules differ on strength; (j) step 0's identity fails."""
+    s9 = summ[(summ['settings'] == NINE)]
+
+    def dec(s, o, v):
+        x = s9[(s9['set'] == s) & (s9['odors'] == o) & (s9['view'] == v)]
+        return bool(x['decided'].any())
+
+    rc = {s: {v: dec(s, OWN, v) for v in VIEWS} for s in PRIMARY_SETS}
+    rc_shared = {f'{s}/{a}|{b}': {v: dec(s, f'{a}|{b}', v) for v in VIEWS} for (a, b) in SHARED_ODORS for s in (a, b)}
+    rc20 = {r: {v: dec(ALL20, r, v) for v in VIEWS} for r in ALL20_RULES}
+    k = f'k/{OWN}'
+    by_view = {v: {s: _cls(agree, k, f'{s}/{OWN}', v) for s in ('i', 'j')} for v in VIEWS}
+    shared_view = {v: {s: _cls(agree, f'k/k|{s}', f'{s}/k|{s}', v, 'shared') for s in ('i', 'j')} for v in VIEWS}
+    found = {s: by_view['strength'][s] == 'agree' for s in ('i', 'j')}
+    opposed = {s: by_view['strength'][s] == 'oppose' for s in ('i', 'j')}
+    n_found, opp = sum(found.values()), any(opposed.values())
+    literal = dict(a=n_found == 2, b=n_found == 1, c=n_found == 0, d=opp)
+    first = 'a' if n_found == 2 else 'd' if opp else 'b' if n_found == 1 else 'c'
+    letters = [first]
+    e_holds = all(by_view['sharing'][s] == 'agree' for s in ('i', 'j'))
+    lad = {(r.ladder, r.set, r.full, r.view): (r.cls, getattr(r, 'direction', None)) for r in ladders.itertuples()}
+
+    def pushes(lad_name, s, d, full=HALF_ALL):
+        c = lad.get((lad_name, s, full, 'strength'))
+        return bool(c and c[0] == 'pushes' and c[1] == d)
+
+    f_sets = {s: dict(dose_up=pushes('dose', s, 'up'), additive_down=pushes('additive_term', s, 'down'))
+              for s in PRIMARY_SETS}
+    f_holds = all(f_sets[s]['dose_up'] and f_sets[s]['additive_down'] for s in ('i', 'j'))
+    g20 = {r: dict(reads_calyx_strength=rc20[r]['strength'],
+                   agreement_with_k_strength=_cls(agree, f'{ALL20}/{r}', k, 'strength', 'all20'))
+           for r in ALL20_RULES}
+    g_holds = g20[ALL20_RULES[0]] != g20[ALL20_RULES[1]]
+    g_other = {v: [rc20[r][v] for r in ALL20_RULES] + [_cls(agree, f'{ALL20}/{r}', k, v, 'all20') for r in ALL20_RULES]
+               for v in VIEWS if v != 'strength'}
+    j_holds = bool(step0 and (not step0.get('identity_passed', True) or not step0.get('e137_passed', True)))
+    for letter, ok in (('e', e_holds), ('f', f_holds), ('g', g_holds), ('j', j_holds)):
+        if ok:
+            letters.append(letter)
+    return dict(reads_calyx=rc, reads_calyx_shared_odors=rc_shared, reads_calyx_all20=rc20,
+                agreement_with_k=by_view, agreement_with_k_shared_odors=shared_view, found_again=found,
+                opposed=opposed, literal_conditions=literal, first_of_a_to_d=first,
+                e=dict(holds=e_holds, by_view={v: by_view[v] for v in VIEWS if v != 'strength'}),
+                f=dict(holds=f_holds, sets=f_sets),
+                g=dict(holds=g_holds, strength=g20, other_views_rules_and_agreement=g_other),
+                j=dict(holds=j_holds, step0_identity_passed=(step0 or {}).get('identity_passed'),
+                       e137_passed=(step0 or {}).get('e137_passed'),
+                       failed_settings=(step0 or {}).get('identity_failed_settings')),
+                outcomes=letters, outcome_text={x: OUTCOMES[x] for x in letters},
+                note="part B gives (h), (i) and (j)'s part-B identities; (a) to (d): the first that applies, (b) and (c) "
+                     "read as excluding a set that opposes the six (the lock's JUDGMENTS 6)")
 
 
 def part_part_a() -> dict:
-    raise NotImplementedError
+    """Part A's steps 1 to 5 on the saved views (part_a_*.csv; the *_all8 tables on all eight wirings beside) and the
+    classes (part_a_classes.json)."""
+    lock = require_lock()
+    s0 = require_step0()
+    t0 = time.time()
+    failed = list(s0.get('identity_failed_settings') or [])
+    err = errors_table(drop=failed)
+    tabs = value_tables(err, T_WIRINGS)
+    cons, summ = consistency_table(tabs)
+    _write_csv(cons, 'part_a_consistency.csv')
+    _write_csv(summ, 'part_a_consistency_summary.csv')
+    agree = agreement_table(tabs)
+    _write_csv(agree, 'part_a_agreement.csv')
+    lad = ladders_table(tabs, err)
+    _write_csv(lad, 'part_a_ladders.csv')
+    picks = picks_table(tabs)
+    _write_csv(picks, 'part_a_picks.csv')
+    _write_csv(cmix_table(tabs), 'part_a_cmix.csv')
+    _write_csv(groups_table(tabs, summ), 'part_a_groups.csv')
+    # beside: all eight wirings (the sets only; all 20's halves are read on T)
+    tabs8 = value_tables(err, WIRINGS)
+    _, summ8 = consistency_table(tabs8, [(s, OWN) for s in PRIMARY_SETS])
+    _write_csv(summ8, 'part_a_consistency_summary_all8.csv')
+    a8 = agreement_table(tabs8, 'all8')
+    _write_csv(a8[a8['kind'] == 'own'], 'part_a_agreement_all8.csv')
+    cl = part_a_classes(summ, agree, lad, s0)
+    cl.update(no_class_settings=failed, time=_now(), host=_host(), lock_sha256=lock.get('sha256'),
+              seconds=round(time.time() - t0, 1))
+    _write_json(results_dir() / 'part_a_classes.json', cl)
+    provenance('part_a', lock)
+    return cl
 
 
 def part_score() -> dict:
-    raise NotImplementedError
+    """The score: part A's classes (part_a_classes.json, `--part part_a`) and, once part B's reads are in, atlas's
+    `experiments/E151_part_b_score.py` `score_part_b(lock)` ((h), (i) and part B's identities for (j), and its
+    tables); classes.json with the outcome letters (part A's first letter, then (e) to (j) beside). Where part B's score
+    cannot run, why is recorded and part A's classes stand."""
+    lock = require_lock()
+    p = results_dir() / 'part_a_classes.json'
+    if not p.exists():
+        raise RuntimeError('part A is not scored yet (--part part_a)')
+    pa = json.loads(p.read_text())
+    pb, why = None, ''
+    if not (H.HERE / PART_B_SCORE_MODULE).exists():
+        why = f'{PART_B_SCORE_MODULE} is not in this checkout yet'
+    elif not len(reads_table()):
+        why = 'no part-B read yet'
+    else:
+        try:
+            from experiments import E151_part_b_score as PB
+            pb = PB.score_part_b(require_lock('B'))
+        except Exception as e:          # part B's score is atlas's; recorded, part A's classes stand
+            why = f'{type(e).__name__}: {e}'
+    letters = list(pa.get('outcomes') or [])
+    if pb:
+        letters += [x for x in (pb.get('outcomes') or []) if x in ('h', 'i', 'j') and x not in letters]
+    order = 'abcdefghij'
+    letters = letters[:1] + sorted(letters[1:], key=order.index)
+    rec = dict(part_a=pa, part_b=pb, part_b_waits=None if pb else why, outcomes=letters,
+               outcome_text={x: OUTCOMES[x] for x in letters}, time=_now(), host=_host(),
+               lock_sha256=lock.get('sha256'))
+    _write_json(results_dir() / 'classes.json', rec)
+    provenance('score', lock)
+    return dict(outcomes=letters, part_b=bool(pb), part_b_waits=rec['part_b_waits'])
 
 
 PARTS: Tuple[str, ...] = ('lock', 'step0', 'views', 'part_a', 'score')
