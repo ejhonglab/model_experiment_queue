@@ -1703,6 +1703,7 @@ def step3_parts(readings: Sequence[str] = tuple(READINGS)) -> Dict[str, pd.DataF
         sets = sets_of(reading)
         names = list(dict.fromkeys(n for v in sets.values() for n in v))
         whole = reading_odors(reading)
+        nine = list(sets.get(NINE, SETTING_SETS[NINE]))      # the reading's nine (deduplicated at the PN stages)
         for view in PART_VIEWS:
             full = _values(reading, whole, HALF_ALL, view, names)
             for size in SIZES:
