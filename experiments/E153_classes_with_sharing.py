@@ -10,7 +10,8 @@ other than the adopted one is written "would hold under ..." and the like, in ev
 The interface for hal's and viki's parts (every name below is in this module):
 - The gates (GATES, the adopted one first): 'strength' (as adopted, the identity), 'strength_sharing' (the root mean
   square of the strength error and the sharing error: E134's two-view error, E148's L1), 'sharing' (the sharing error
-  alone); beside, step 1 only, 'all' (E148's L2: the three views, the PN dendrites on four with the matrix).
+  alone); beside, step 1 only, 'all' (the three views at every stage and reading; E152's reader carries no matrix
+  view, so at the PN dendrites it is not E148's L2 with the matrix: the lock's JUDGMENTS 1).
   `gate_views(gate)` (the views a gate reads), `gate_error(errors, gate)` (a gate's error from a DataFrame with a
   column per view, e.g. disco's E152 `rows_errors(...)`, `part_view(...).errors` or a re-read's rows), `gate_errors(reading,
   odors, half='all', gate=..., mode='own')` (every saved row's error under the gate on a part of a reading's odors,
@@ -102,8 +103,7 @@ def gate_views(gate: str) -> Tuple[str, ...]:
 
 def gate_error(errors: pd.DataFrame, gate: str) -> pd.Series:
     """A gate's error from a table with one column per view (each in its one-fly units): the root mean square of the
-    gate's views (strength with sharing: E134's two-view error; 'all' the three views, E148's L2 where the matrix view
-    is not given)."""
+    gate's views (strength with sharing: E134's two-view error and E148's L1; 'all' the three views)."""
     vs = gate_views(gate)
     missing = [v for v in vs if v not in errors.columns]
     if missing:
@@ -300,12 +300,223 @@ def lock_path() -> Path:
     return results_dir() / LOCK_NAME
 
 
+# ---------------------------------------------------------------------------
+# the lock's definitions
+
+ENTRY = 'experiment_priorities.md item E153 (proposed and moved by viki 2026-11-29 15:05)'
+FIXED_SCALE_TABLES: Tuple[str, ...] = ('E139', 'E141')     # "the settings at fixed scales": E139's and E141's records
+K_OR_N: Tuple[str, ...] = ('E139:K_inhadd1000', 'E141:K_inhadd1000', 'E141:N_inhadd1000')
+STANDS_FLIES_SHARE = 0.8
+RULE2 = 0.8
+IDENTITY_TOL, IDENTITY_TOL_OTHER = 1e-9, 5e-4
+DEFINITIONS: Dict[str, str] = {
+    'gates': "as adopted: strength by odor (the identity); strength with sharing: at every megamat stage and every "
+             "held-out soma reading the root mean square of the strength and the sharing errors (E134's two-view "
+             "error, E148's L1); sharing alone: the sharing error; beside, step 1 only: all three views (the root mean "
+             "square of strength, sharing and breadth at every stage and reading)",
+    'class_under_a_gate': "E136's classes read where E136 reads them (E152's part B's records, `reclass_on`): on T, "
+                          "megamat against the record's read half of the first fit's split by that half's own reading "
+                          "(E136's, E139's and E141's the held-out half b; E145's and E149's cells their read half), "
+                          "each held-out panel against all its flies; every value, change, spread, standard error and "
+                          "bar in the gate's error; the megamat stage error under a gate the root mean square over the "
+                          "four stages of each stage's error under the gate; the spreads the family's eight wirings "
+                          "against half b, in the gate's error",
+    'kept_as_scored': "the guard on all views, the bands, the bounds, the fixed reasons (a band, a bound, a failed hold, "
+                      "reads stopped) and E139's price; under sharing alone the mark \"sharing at strength's cost\" "
+                      "where a stage's strength error rises by more than its own spread (the adopted gate's comparison "
+                      "at that stage)",
+    'control': "no control fit was made under another loss: under a gate other than the adopted one a fitted point's "
+               "or a pick's class is given without the permuted control's condition, and marked",
+    'settings': "the records of E152's part B (E136's five arms, E139's eight settings, E141's read doses and forms, "
+                "E145's cells, E149's five picks), each where it is read; the kiwi mixtures beside, in no class",
+    'flies': "E143's 1,000 resamples (hal's step 2); beside, megamat against each half of every saved split and each "
+             "held-out panel against both halves of every split, by each half's own reading",
+    'odors': "E152's draws (one odor left out, one panel at a time, and the 200 two-thirds draws; hal's step 3); the "
+             "held-out somata from E152's re-reads, megamat from E148's saved parts",
+    'megamat_pick': "the setting that megamat's stage error under the gate puts lowest among the nine, on T, against "
+                    "each half of the first fit's split by that half's own reading (viki's step 4)",
+    'rule2': "step 1, per gate: the megamat stage error over E143's 19 and 23 saved settings between the two halves of "
+             "E136's split (each stage's own split, each half by its own reading: the only split saved at every "
+             "stage), and each of megamat's claws and somata between the halves of all three splits of its four flies; "
+             "each held-out reading over the 27 and over the nine between the halves of every split of its flies "
+             "(E150's splits, each half by its own reading, from E152's part A views): rho over the settings per split, "
+             "'passes rule 2' at a median of 0.8 or more",
+    'odor_halves': "step 1, beside: E152's halves of the odors read under strength with sharing: rho over the nine "
+                   "between the settings' errors on the two halves of each of E152's 200 splits (megamat from E148's "
+                   "parts in the part's own view, the held-out somata from E152's re-reads), E152's carry class",
+    'read': "none: no model is run; E149's picks at megamat from E152's part B's saved views of their runs",
+}
+CLASSES: Dict[str, str] = {
+    'holds_under_a_gate': "read once: E136's 'holds', with the gate's error in every part E136 reads on strength, the "
+                          'three-view part (the guard) as scored',
+    'stands_through_the_flies': f'the class under the gate as read once is the class on {STANDS_FLIES_SHARE:g} or more '
+                                "of E143's resamples (hal's)",
+    'stands_through_the_odors': "E152's rule: the class under the gate as read once on every one-odor-left-out part; "
+                                "the share of the two-thirds draws beside (hal's)",
+    'a_hold_stands': 'if it does both',
+    'megamat_pick_found_again': "against each half, the pick has no held-out panel worse by more than its spread under "
+                                "the gate (viki's)",
+    'passes_rule2': f"a gate at a reading: the settings' order between halves of the flies agrees at {RULE2:g} or more "
+                    'at the median split',
+    'no_class': 'under any gate for a setting whose identity fails, or that leaves a band as scored',
+}
+OUTCOMES: Dict[str, str] = {
+    'a': 'One or more hold and stand (about 2 in 5).',
+    'b': 'Some hold as read once and none stands (about 1 in 2).',
+    'c': 'None holds as read once (about 1 in 10).',
+    'd': 'A hold under sharing alone stands (about 1 in 5, beside).',
+    'e': 'A setting that is megamat only as scored holds and stands under strength with sharing (K or N; about 1 in 3, '
+         'beside).',
+    'f': 'Megamat\'s pick is found again under strength with sharing (about 2 in 3, beside).',
+    'g': "Megamat's part of a hold turns on the claw flies under strength with sharing (about 4 in 5, beside).",
+    'h': 'A gate with sharing misses rule 2 at a reading (at megamat about 1 in 10; at a held-out reading about 3 in 5, '
+         'beside).',
+    'i': 'An identity fails (about 1 in 10, beside).',
+}
+OUTCOME_RULE = ("the first of (a) to (c) that applies is the outcome, read under strength with sharing on the settings at "
+                "fixed scales (E139's and E141's records); (d) to (i) beside")
+LETTERS_BY_PART: Dict[str, str] = {'a': 'score (step 1 with hal)', 'b': 'score (step 1 with hal)', 'c': 'step 1',
+                                   'd': 'hal (steps 2 and 3)', 'e': 'hal (steps 2 and 3)', 'f': 'viki (step 4)',
+                                   'g': 'hal (step 2)', 'h': 'step 1', 'i': 'step 0'}
+CHANCES: Dict[str, str] = {
+    'fixed_scale_holds_once_strength_sharing': 'about 9 in 10', 'hold_stands_strength_sharing': 'about 2 in 5',
+    'hold_stands_sharing': 'about 1 in 5', 'k_or_n_holds_and_stands': 'about 1 in 3',
+    'megamat_part_turns_on_claw_flies': 'about 4 in 5', 'a': 'about 2 in 5', 'b': 'about 1 in 2', 'c': 'about 1 in 10',
+    'd': 'about 1 in 5', 'e': 'about 1 in 3', 'f': 'about 2 in 3', 'g': 'about 4 in 5', 'h_megamat': 'about 1 in 10',
+    'h_heldout': 'about 3 in 5', 'i': 'about 1 in 10', 'source': "the planner's chances (the entry's)"}
+IDENTITIES: Dict[str, str] = {
+    'adopted': f"under the adopted gate every class comes back as scored (E152's part B identity): every record's class "
+               f"and its megamat change within {IDENTITY_TOL:g} of the class table's",
+    'a1_two_view': "A1's megamat change under strength with sharing reproduces E136's beside.two_view A1 change "
+                   f"(-0.0536) within {IDENTITY_TOL:g}",
+    'fits_l1': "the four fits' L1 values at their L1 picks reproduce E148's losses_picks.csv (fit_loss and other_loss, "
+               f"the evaluation's wirings' mean view against the fit and the other half) within {IDENTITY_TOL_OTHER:g}",
+    'heldout_views': "the held-out somata's sharing and all-views rows reproduce E150's (views/errors.parquet, every "
+                     f"setting, T wiring, 'all' and every half) within {IDENTITY_TOL:g}",
+}
+JUDGMENTS: Tuple[str, ...] = (
+    "Readings where the entry is silent, fixed here before any statistic beyond the probe:",
+    "1. 'All three views' (beside, step 1) is the root mean square of strength, sharing and breadth at every stage and "
+    "reading; E152's reader carries no matrix view, so at the PN dendrites it is three views, not E148's L2 with the "
+    "matrix (named so in every table).",
+    "2. The planted test 'falls on sharing and rises on strength by the same amount' is read on the squared errors, "
+    "which the gate combines by their root mean square (equal and opposite changes of the errors themselves change it "
+    "at second order only).",
+    "3. A fitted point's or a pick's class under another gate drops the permuted control's condition (E136's arms, "
+    "E145's cells, E149's picks): a 'no class' as scored that rested on it becomes the ladder's class, marked 'no "
+    "control fit under <gate>'.",
+    "4. \"Sharing at strength's cost\": under sharing alone, a megamat stage whose strength change (the adopted gate's "
+    "comparison at that stage, against the record's half) exceeds its spread; a mark beside the class, not a class.",
+    "5. Rule 2 for the megamat stage error uses E136's split at every stage (the only split saved by each half's own "
+    "reading at the PN stages); the claws and somata alone use all three splits of their four flies.",
+    "6. The settings at fixed scales are E139's and E141's records (E141's B and K, which re-score E139's settings, "
+    "count as records of their own); (e)'s 'K or N' are E139's and E141's K and E141's N.",
+    "7. (a) and (b) need hal's 'stands' (steps 2 and 3); until hal's module scores, the score records (a) and (b) as "
+    "waiting and gives (c) where none holds as read once.",
+    "8. (h) applies where strength with sharing or sharing alone has a median below 0.8 at a reading's rule 2; the "
+    "readings are megamat's stage error over E143's 19, and each held-out reading over the nine.",
+    "9. The prediction per class is mechanical: a class is predicted to hold where its stated chance is above 1 in 2, "
+    "not to hold below, even at 1 in 2; the predicted outcome the most likely of (a) to (c).",
+)
+HOLDS: Tuple[str, ...] = (
+    'nothing run, fitted, searched or weighted; no gate adopted: strength by odor alone chooses and gates; no setting '
+    'chosen by any panel under any gate; the classes as scored stand',
+    "validation2 read as a held-out panel; nothing chosen from E138's readings of it",
+    "Pratyush's hemibrain only; Remy's processed data without the bouton fly 2022-10-21 fly02 and her older megamat "
+    "flies; Yang's processed products only; no bouton region given an identity",
+)
+REVISIONS: Tuple[dict, ...] = ()
+
+
+def _frac(chance: str) -> float:
+    import re
+    m = re.fullmatch(r'about (\d+) in (\d+)', chance)
+    return float(m.group(1)) / float(m.group(2)) if m else float('nan')
+
+
+def prediction() -> dict:
+    """The prediction per class from the entry's chances (JUDGMENTS 9)."""
+    per = {}
+    for k, c in CHANCES.items():
+        if k == 'source':
+            continue
+        p = _frac(c)
+        per[k] = dict(chance=c, p=p, predicted='holds' if p > 0.5 else 'even' if p == 0.5 else 'does not hold')
+    return dict(per_class=per, predicted_outcome=max('abc', key=lambda x: per[x]['p']), rule=JUDGMENTS[9],
+                source=CHANCES['source'])
+
+
+def lock_files() -> Dict[str, Path]:
+    r = H.shared_dir() / 'results'
+    out = {'e152_lock': P.LOCK_COPY, 'e150_errors': r / 'E150_heldout_panels_calyx' / 'views' / 'errors.parquet',
+           'e148_settings': r / 'E148_megamat_other_views' / 'views' / 'settings.parquet',
+           'e148_losses_picks': r / 'E148_megamat_other_views' / 'losses_picks.csv',
+           'e149_megamat_views': r / P.EXPERIMENT / 'part_b_e149_megamat_views.parquet'}
+    for t, parts, _ in B.CLASS_TABLES:
+        out[f'{t.lower()}_classes'] = r / Path(*parts)
+    for st in STAGES:
+        out[f'e148_flies_{st}'] = r / 'E148_megamat_other_views' / 'views' / f'flies__{st}_megamat_on.parquet'
+    for cell in ('A1', 'X', 'F', 'W'):
+        out[f'e148_cell_{cell}'] = r / 'E148_megamat_other_views' / 'views' / f'{cell}.parquet'
+    for rd in P.HELDOUT_READINGS:
+        out[f'e152_parts_{P.safe(rd)}'] = P.views_dir() / f'parts_{P.safe(rd)}.parquet'
+        out[f'e152_flies_{P.safe(rd)}'] = P.views_dir() / f'flies_{P.safe(rd)}.parquet'
+    return out
+
+
 def lock_contents() -> dict:
-    raise NotImplementedError
+    """The lock's contents (the entry's definitions, before any statistic beyond the probe)."""
+    from experiments import E150_heldout_panels_calyx as E150
+    recs = class_records()
+    return json.loads(json.dumps(dict(
+        experiment=EXPERIMENT, step='lock', script=SCRIPT, steps_23_module=STEPS_23_MODULE,
+        steps_45_module=STEPS_45_MODULE, planner=PLANNER, host=_host(), time=_now(), commits=H.code_commits(),
+        entry=ENTRY, gates=list(GATES), adopted=ADOPTED, gate_beside=GATE_ALL, gate_names=GATE_NAMES,
+        gate_views={g: list(gate_views(g)) for g in GATES + (GATE_ALL,)}, definitions=DEFINITIONS,
+        records=[dict(key=cr.key, table=cr.table, arm=cr.arm, name=cr.name, panel_name=cr.panel_name,
+                      wirings=list(cr.wirings), half=cr.half, cls_scored=cr.cls_scored) for cr in recs],
+        fixed_scale_tables=list(FIXED_SCALE_TABLES), k_or_n=list(K_OR_N), kiwi_beside=KIWI_BESIDE,
+        thresholds=dict(stands_flies_share=STANDS_FLIES_SHARE, rule2=RULE2, identity_tol=IDENTITY_TOL,
+                        identity_tol_other=IDENTITY_TOL_OTHER, improve_se=float(B._e136().IMPROVE_SE)),
+        identities=IDENTITIES, classes=CLASSES, outcomes=OUTCOMES, outcome_rule=OUTCOME_RULE,
+        letters_by_part=LETTERS_BY_PART, chances=CHANCES, prediction=prediction(), judgments=list(JUDGMENTS),
+        holds=list(HOLDS), revisions=list(REVISIONS),
+        calls=dict(steps_23=f'{STEPS_23_MODULE}: score_steps_2_3(lock) -> dict', steps_45=f'{STEPS_45_MODULE}: '
+                   'score_steps_4_5(lock) -> dict'),
+        files={k: E150.file_record(v) for k, v in lock_files().items()}), default=str))
+
+
+def _strip(d: Mapping) -> dict:
+    return {k: v for k, v in d.items() if k not in ('time', 'host', 'commits', 'revisions')}
+
+
+def stats_written() -> List[str]:
+    rd = results_dir()
+    found = []
+    for pat in ('step0*', 'step1*', 'prediction.json', 'classes*', 'score_*', 'provenance_*', 'steps_*'):
+        found += [str(p) for p in rd.glob(pat)]
+    return sorted(found)
 
 
 def part_lock() -> dict:
-    raise NotImplementedError
+    """Writes the lock (results/.../lock.json and experiments/E153_lock.json, the same bytes), refusing if one exists
+    with other contents (never rewritten) or any statistic has been written; then commit the copy."""
+    lock = lock_contents()
+    old_p = LOCK_COPY if LOCK_COPY.exists() else (lock_path() if lock_path().exists() else None)
+    if old_p is not None:
+        old = json.loads(old_p.read_text())
+        if _strip(old) == _strip(lock):
+            print(f'{old_p} exists with these contents: not rewritten', flush=True)
+            return old
+        raise RuntimeError(f'{old_p} exists and differs: the lock is not rewritten')
+    found = stats_written()
+    if found:
+        raise PermissionError(f'statistics exist before the lock ({found[:3]}): the lock comes first')
+    txt = json.dumps(lock, indent=1) + '\n'
+    LOCK_COPY.write_text(txt)
+    lock_path().write_text(txt)
+    print(f'wrote {LOCK_COPY} and {lock_path()}; commit {LOCK_COPY.name} before any other part', flush=True)
+    return lock
 
 
 def require_lock(copy: Optional[Path] = None, shared: Optional[Path] = None) -> dict:

@@ -74,3 +74,26 @@ def test_control_and_sharing_marks():
     assert r['sharing_at_strength_cost'] == list(G.STAGES) and "sharing at strength's cost" in r['marks']
     rows = G.classes('strength_sharing', v, records=[cr])
     assert rows.loc[0, 'key'] == 'e139_arm__strength_sharing' and rows.loc[0, 'megamat:change'] == pytest.approx(-0.05)
+
+
+def test_prediction_and_lock(tmp_path, monkeypatch):
+    pr = G.prediction()
+    assert pr['predicted_outcome'] == 'b' and pr['per_class']['g']['predicted'] == 'holds'
+    assert pr['per_class']['b']['predicted'] == 'even' and pr['per_class']['a']['predicted'] == 'does not hold'
+    monkeypatch.setitem(G.DIRS, 'results', tmp_path / 'r')
+    copy = tmp_path / 'E153_lock.json'
+    monkeypatch.setattr(G, 'LOCK_COPY', copy)
+    monkeypatch.setattr(G, 'lock_contents', lambda: dict(experiment=G.EXPERIMENT, gates=list(G.GATES), files={},
+                                                         time='t'))
+    (tmp_path / 'r').mkdir()
+    (tmp_path / 'r' / 'step0.json').write_text('{}')
+    with pytest.raises(PermissionError):
+        G.part_lock()
+    (tmp_path / 'r' / 'step0.json').unlink()
+    G.part_lock()
+    assert copy.read_bytes() == (tmp_path / 'r' / 'lock.json').read_bytes()
+    monkeypatch.setattr(G, 'lock_contents', lambda: dict(experiment=G.EXPERIMENT, gates=[], files={}, time='t'))
+    with pytest.raises(RuntimeError):
+        G.part_lock()
+    with pytest.raises(PermissionError, match='not committed'):
+        G.require_lock(copy=copy, shared=tmp_path / 'r' / 'lock.json')
