@@ -1363,7 +1363,7 @@ def reread_table() -> pd.DataFrame:
     the flies) and every unit file of --part reread_draws."""
     if 'reread' not in _C:
         x = pd.read_parquet(views_dir() / 'reread.parquet').assign(half=HALF_ALL)
-        fs = sorted((results_dir() / 'reread').glob('*/u*.parquet')) if (results_dir() / 'reread').is_dir() else []
+        fs = [f for kd in REREAD_KINDS for f in sorted((results_dir() / 'reread' / kd).glob('u*.parquet'))]  # not part B's
         x = pd.concat([x] + [pd.read_parquet(f) for f in fs], ignore_index=True)
         for c in ('name', 'wiring', 'reading', 'part', 'half'):
             x[c] = x[c].astype(str)
