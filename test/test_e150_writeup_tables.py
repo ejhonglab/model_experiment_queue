@@ -31,3 +31,25 @@ def test_tables_on_planted_part_a(tmp_path):
     assert '| (a) |' in out and '| (i) |' in out and 'Read by halves (the read-once check missed): control mixtures' in out
     v = pd.read_csv(tmp_path / 'writeup_values.csv')
     assert ((v['arm'] == 'inhadd1000') & (v['statistic'] == 'consistency median, strength')).sum() == 5
+
+
+def test_lowest_table_reads_the_settings_classes(tmp_path):
+    sd = tmp_path / 'E150_heldout_panels_calyx'
+    sd.mkdir()
+    pd.DataFrame([dict(megamat_half=h, pick='E141:S_inhadd1000', reading=rd, pick_value=1.06, lowest=lo,
+                       lowest_setting=s, family=1.10, regret=0.0)
+                  for h in ('a', 'b') for rd, lo, s in (('kc_soma/validation2/on|strength', 1.062, 'E141:S_inhadd1000'),
+                                                        ('kc_soma/cmix/on|breadth', 1.589, 'E139:K_inhadd1000'),
+                                                        ('kc_soma/cmix/on|all', 1.81, 'E136:A1'))]
+                 ).to_csv(sd / 'part_a_megamat_pick.csv', index=False)
+    for e, arm, c in (('E141_kckc_rise_forms', 'S_inhadd1000', dict(cls='no class', reasons=['leaves a band'])),
+                      ('E139_normalization_ladder', 'K_inhadd1000', dict(cls='megamat only', reasons=[],
+                                                                          panel_worse=['apl16/apl16/on']))):
+        (tmp_path / e).mkdir()
+        (tmp_path / e / 'classes.json').write_text(json.dumps(dict(classes={arm: c})))
+    out = T.main(sd).read_text()
+    assert '| validation2, strength | E141:S_inhadd1000 | 1.062 | 1.100 | no class (leaves a band) |' in out
+    assert '| control mixtures, breadth | E139:K_inhadd1000 | 1.589 | 1.100 | megamat only (worse at apl16/apl16/on) |' in out
+    assert '| control mixtures, all | E136:A1 | 1.810 | 1.100 | – |' in out
+    v = pd.read_csv(sd / 'writeup_values.csv')
+    assert (v['panel'] == 'lowest').sum() == 3

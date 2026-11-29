@@ -56,6 +56,11 @@ def reading_name(r: str) -> str:
     return f'{KEY_NAMES.get(k, k)}, {v}'
 
 
+# the experiments whose classes.json keys a saved setting's class by its arm ('E141:S_inhadd1000' -> E141's
+# classes['S_inhadd1000'])
+CLASS_DIRS = {'E139': P.E139, 'E141': P.E141}
+
+
 def _rd(p: Path) -> pd.DataFrame:
     return pd.read_csv(p, float_precision='round_trip') if p.exists() else pd.DataFrame()
 
@@ -69,13 +74,16 @@ def _waits(what: str) -> List[str]:
 
 
 def load(score_dir: Path) -> dict:
-    """Everything the tables read from `score_dir` (no other folder)."""
+    """Everything the tables read from `score_dir`, and the saved settings' classes as their own experiments scored
+    them (classes.json in the folders beside `score_dir`, for outcome (a)'s settings)."""
     d = {n: _rd(score_dir / f'{n}.csv') for n in (
         'step0_probe', 'step0_e149_panels', 'part_a_consistency_summary', 'part_a_read_once_check',
         'part_a_agreement', 'part_a_ladders', 'part_a_fit_points', 'part_a_megamat_pick')}
     for n in ('lock', 'step0', 'prediction', 'part_a_classes', 'classes', 'provenance_part_a', 'provenance_step0',
               'provenance_score'):
         d[n] = _js(score_dir / f'{n}.json')
+    d['setting_classes'] = {e: (_js(score_dir.parent / f / 'classes.json').get('classes') or {})
+                            for e, f in CLASS_DIRS.items()}
     lp = score_dir / 'lock.json'
     d['lock_sha256'] = hashlib.sha256(lp.read_bytes()).hexdigest() if lp.exists() else '–'
     return d
@@ -255,6 +263,35 @@ def pick_table(d: dict, V) -> List[str]:
     return out + ['']
 
 
+def setting_class(d: dict, setting: str) -> str:
+    """A saved setting's class as its own experiment scored it, with the reasons for no class and the panels it is
+    worse at ('–' where its experiment keeps no classes.json for it)."""
+    exp, _, arm = str(setting).partition(':')
+    c = (d.get('setting_classes') or {}).get(exp, {}).get(arm) if arm else None
+    if not c:
+        return '–'
+    extra = [f"{', '.join(c['reasons'])}"] if c.get('reasons') else []
+    if c.get('panel_worse'):
+        extra.append('worse at ' + ', '.join(c['panel_worse']))
+    return str(c.get('cls')) + (f" ({'; '.join(extra)})" if extra else '')
+
+
+def lowest_table(d: dict, V) -> List[str]:
+    p = d['part_a_megamat_pick']
+    if not len(p):
+        return _waits('part A')
+    out = ["Outcome (a)'s settings: over the nine, the setting that each held-out reading that reads the calyx puts "
+           "lowest (against all the flies, the mean over T), the family's value beside, and the setting's class as its "
+           "own experiment scored it (E139's or E141's classes.json; strength by odor, on the read wirings and half).",
+           '', "| reading | the nine's lowest | its value | the family | its class as scored |", '|---|---|---|---|---|']
+    for r in p.drop_duplicates('reading').itertuples():
+        out.append(f'| {reading_name(r.reading)} | {r.lowest_setting} | {_f(r.lowest)} | {_f(r.family)} | '
+                   f'{setting_class(d, r.lowest_setting)} |')
+        V.add(str(r.lowest_setting), 'kc_soma', f'lowest over the nine: {r.reading}', r.lowest, panel='lowest',
+              half='all')
+    return out + ['']
+
+
 def prediction_table(d: dict, V) -> List[str]:
     pr, s = d['prediction'], d['part_a_consistency_summary']
     if not pr:
@@ -317,7 +354,9 @@ def main(score_dir: Optional[Path] = None) -> Path:
              ('The prediction', prediction_table), ('Step 1: what each panel decides', consistency_tables),
              ('The read-once check', check_table), ('Step 2: the panels against each other', agreement_tables),
              ('Step 3: the ladders', ladder_tables), ('Step 3, beside: the fit points', fit_point_tables),
-             ("Step 4: megamat's pick at the panels", pick_table), ('The classes and outcomes', outcomes_table)]
+             ("Step 4: megamat's pick at the panels", pick_table),
+             ("The settings the agreeing readings put lowest", lowest_table),
+             ('The classes and outcomes', outcomes_table)]
     lines = head
     for title, fn in parts:
         lines += [f'## {title}', ''] + fn(d, V)
