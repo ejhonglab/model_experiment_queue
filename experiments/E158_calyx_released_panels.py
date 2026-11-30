@@ -201,6 +201,12 @@ def local_dir(part: str = '') -> Path:
     return d
 
 
+def archive_dir() -> Path:
+    """The model-output archive's folder of this experiment, <shared>/data/model_outputs/E158_calyx_released_panels/
+    (not created), where viki's runner writes the grid's runs' twins."""
+    return Path(DIRS['archive']) if 'archive' in DIRS else H.shared_dir() / 'data' / 'model_outputs' / EXPERIMENT
+
+
 # ---------------------------------------------------------------------------
 # what step 4 asks of viki's runner
 
@@ -1145,7 +1151,7 @@ def lock_contents() -> dict:
                              boutons='equal weight in megamat\'s term; every loss also without them',
                              other_flies='its own flies and the no-step yardstick as scored; the like-for-like '
                                          'readings and the difference between two sets of flies beside'),
-        definitions=DEFINITIONS, cells=[dict(name=c.name, pn_inhadd=c.pn_inhadd, kckc=c.kckc, aplpn=c.aplpn,
+        definitions=DEFINITIONS, new_cells=[c.name for c in NEW_CELLS], cells=[dict(name=c.name, pn_inhadd=c.pn_inhadd, kckc=c.kckc, aplpn=c.aplpn,
                                              saved=c.saved, part=c.part, order=c.order, z=cell_z(c))
                                         for c in CELLS],
         a1_beside=A1_BESIDE, readings=list(READINGS), tests=list(TEST_READINGS), beside=list(BESIDE_READINGS),
@@ -1156,8 +1162,12 @@ def lock_contents() -> dict:
         identities=IDENTITIES, classes=CLASSES, outcomes=OUTCOMES, outcome_rule=OUTCOME_RULE,
         letters_by_part=LETTERS_BY_PART, chances=CHANCES, prediction=prediction(), judgments=list(JUDGMENTS),
         holds=list(HOLDS), revisions=list(REVISIONS),
-        calls=dict(runner=f"{RUNNER}: the (tag, folders) of a new cell's read on an input and wiring (E134's step-3 "
-                          f"layout, kcq.stage_readings.load_step3_run) and its rows' held flag",
+        calls=dict(runner=dict(module=RUNNER,
+                               run_location="run_location(cell, input, wiring) -> (tag, folders) of a new cell's read "
+                                            "(E134's step-3 layout, kcq.stage_readings.load_step3_run), or None",
+                               read_held="read_held(cell, input, wiring) -> E150's is_held of the read's row, or None",
+                               check_lock_cells="check_lock_cells(lock): the lock's new_cells are NEW_CELLS, in order",
+                               gates="the grid refuses until require_lock() and require_step0() pass"),
                    step2=f"{RUNNER}: the family's and A1's reads with each panel's own glomeruli (PEA's entry at the "
                          f"six for (h))",
                    step5=f"{RUNNER}: the chosen cells on model flies (each class both ways, for (j))"),
@@ -1478,11 +1488,20 @@ def part_step0() -> dict:
     return rec
 
 
-def require_step0() -> dict:
+def require_step0(passed: bool = True) -> dict:
+    """Step 0's record (step0.json); RuntimeError if step 0 has not run, or, with `passed` (the grid's gate, viki's
+    runner), unless it records every identity passed. This module's later parts read it with `passed` False, so that a
+    failed identity stops only the cells concerned (letter (k))."""
     p = results_dir() / 'step0.json'
     if not p.exists():
         raise RuntimeError('step 0 first (--part step0)')
-    return json.loads(p.read_text())
+    rec = json.loads(p.read_text())
+    if passed:
+        ids = rec.get('identities') or {}
+        bad = [k for k, v in ids.items() if not (v or {}).get('passed')]
+        if not ids or bad or not rec.get('identity_passed'):
+            raise RuntimeError(f'step 0 identities not all passed: {bad or "none recorded"}')
+    return rec
 
 
 # ---------------------------------------------------------------------------
@@ -1609,7 +1628,7 @@ def without_pea(reading: str, names: Sequence[str]) -> pd.DataFrame:
 
 def part_step1() -> dict:
     lock = require_lock()
-    require_step0()
+    require_step0(passed=False)
     commits = H.code_commits()
     from experiments import E150_heldout_panels_calyx as E150
     names = list(E150.SETTINGS)
@@ -1671,7 +1690,7 @@ def part_views() -> dict:
 
 def part_step4() -> dict:
     lock = require_lock()
-    s0 = require_step0()
+    s0 = require_step0(passed=False)
     done = cells_read()
     missing = [n for n, ok in done.items() if not ok]
     if missing:
@@ -1683,7 +1702,7 @@ def part_step4() -> dict:
 
 def part_score() -> dict:
     lock = require_lock()
-    require_step0()
+    require_step0(passed=False)
     p = results_dir() / 'step4.json'
     s4 = json.loads(p.read_text()) if p.exists() else {}
     rec = dict(outcomes=[], waits=dict(step4=s4.get('waits', 'step 4 has not run')), time=_now(), host=_host(),

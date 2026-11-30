@@ -133,3 +133,38 @@ def test_permute_parts():
     out = M.permute_parts(fp, perm)
     assert out['strength/rate'].iloc[0].tolist() == [3.0, 1.0, 2.0]       # a's value goes to label b
     assert out['sharing/who'].iloc[0].tolist() == [0.2, 0.3, 0.1]         # (a,b)->(b,c), (a,c)->(b,a), (b,c)->(c,a)
+
+
+def test_require_step0(tmp_path, monkeypatch):
+    import json
+    monkeypatch.setitem(M.DIRS, 'results', tmp_path)
+    with pytest.raises(RuntimeError):
+        M.require_step0()
+    (tmp_path / 'step0.json').write_text(json.dumps(dict(identity_passed=False, identities=dict(
+        probe=dict(passed=True), e152_parts=dict(passed=False)))))
+    with pytest.raises(RuntimeError, match='e152_parts'):
+        M.require_step0()
+    assert M.require_step0(passed=False)['identity_passed'] is False
+    (tmp_path / 'step0.json').write_text(json.dumps(dict(identity_passed=True, identities=dict(
+        probe=dict(passed=True), e152_parts=dict(passed=True)))))
+    assert M.require_step0()['identity_passed'] is True
+
+
+def test_archive_dir(tmp_path, monkeypatch):
+    assert M.archive_dir().parts[-3:] == ('data', 'model_outputs', M.EXPERIMENT)
+    monkeypatch.setitem(M.DIRS, 'archive', tmp_path)
+    assert M.archive_dir() == tmp_path
+
+
+def test_lock_names_the_new_cells_and_the_runner(monkeypatch):
+    from experiments import E158_calyx_grid_reads as G
+    for k in M.RULINGS:
+        monkeypatch.setitem(M.RULINGS, k, M.RULINGS[k] or 'planted')
+    monkeypatch.setattr(M, 'RULING_PROVENANCE', 'planted')
+    monkeypatch.setattr(M, 'lock_files', lambda: {})
+    monkeypatch.setattr(M.H, 'code_commits', lambda: {})
+    lock = M.lock_contents()
+    assert lock['new_cells'] == [c.name for c in M.NEW_CELLS] and len(lock['new_cells']) == 16
+    assert set(lock['calls']['runner']) >= {'run_location', 'read_held'}
+    assert [c.name for c in G.new_cells()] == lock['new_cells']
+    G.check_lock_cells(lock)
