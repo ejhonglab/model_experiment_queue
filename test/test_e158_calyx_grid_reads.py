@@ -262,7 +262,7 @@ def planted_inputs(planted, monkeypatch, tmp_path):
         monkeypatch.setitem(G.READINGS, k, v)
     monkeypatch.setattr(G, 'wiring_glomeruli', lambda w: tuple(sorted(GL)))
     monkeypatch.setattr(R, 'require_lock', lambda: {})
-    monkeypatch.setattr(G, 'require_part_open', lambda: {})
+    monkeypatch.setattr(G, 'require_part_open', lambda step0_passed=True: {})
     monkeypatch.setattr(G, 'commits', lambda: dict(queue_commit='q', queue_dirty=False))
     from kcq import harness as H
     monkeypatch.setattr(H, 'model_provenance', lambda orn_deltas=None: {'planted': True})
@@ -399,3 +399,35 @@ def test_flies_wait_on_their_identity(planted_inputs, monkeypatch):
     reads = tab[tab.fly != G.ZERO_FLY]
     assert len(reads) == 2 * 4 * 2 and set(reads.input) == {'validation2', 'mixtures'}
     assert set(reads.wiring) == set(M.T_WIRINGS) and (reads.cell == c.name).all() and (reads.step == 5).all()
+
+
+def test_gates_call_step0(monkeypatch):
+    """The grid and step 2 refuse until disco's `require_step0()` passes with every identity passed (the entry's
+    Priority); step 5 reads step 0's record as disco's later parts do (passed=False); all after disco's lock, its new
+    cells checked, and the runner's identity; the archive twin is disco's `archive_dir()`."""
+    calls = []
+    lock = dict(new_cells=[c.name for c in M.NEW_CELLS])
+    monkeypatch.setattr(M, 'require_lock', lambda copy=None, shared=None: calls.append('lock') or lock)
+    monkeypatch.setattr(M, 'require_step0', lambda passed=True: calls.append(('step0', passed)) or {})
+    monkeypatch.setattr(G, 'require_identity', lambda: calls.append('identity') or {'x': {}})
+    monkeypatch.setattr(F, 'require_gate', lambda: calls.append('gate') or {})
+    monkeypatch.setattr(F, 'require_e135', lambda: dict(mode='search', rung=None, outcome='e'))
+    G.require_grid_open()
+    assert calls == ['lock', ('step0', True), 'identity', 'gate']
+    calls.clear()
+    G.require_part_open(step0_passed=True)
+    assert calls == ['lock', ('step0', True), 'identity']
+    calls.clear()
+    G.require_part_open(step0_passed=False)
+    assert calls == ['lock', ('step0', False), 'identity']
+
+    def refuse(passed=True):
+        raise RuntimeError('step 0 identities not all passed')
+    monkeypatch.setattr(M, 'require_step0', refuse)
+    with pytest.raises(RuntimeError, match='step 0'):
+        G.require_grid_open()
+    monkeypatch.setattr(M, 'require_lock', lambda copy=None, shared=None: dict(new_cells=lock['new_cells'][::-1]))
+    with pytest.raises(RuntimeError, match='new cells'):
+        G.require_part_open()
+    assert G.archive_root() == M.archive_dir()
+    assert G.run_dirs(G.GRID)[1] == M.archive_dir() / 'grid' / 'read'

@@ -34,8 +34,8 @@ Parts (CLI `--part`):
 - grid (step 3, 512 reads): the 16 new cells (disco's NEW_CELLS, in its run order), each run whole: per cell the four
   inputs (megamat, validation2, mixtures, apl16), per input the eight wirings (S then T). `--cells` names cells,
   `--range i:j` takes NEW_CELLS[i:j] (0-based, j exclusive), `--reverse` takes the cells from the order's far end (each
-  cell still in its own order). Refused until disco's `require_lock()` passes and an identity is recorded exact with
-  none failed (`require_identity`); the 8 saved cells are not run again.
+  cell still in its own order). Refused until disco's `require_lock()` and `require_step0()` pass and an identity is
+  recorded exact with none failed (`require_identity`); the 8 saved cells are not run again.
 - own (step 2, beside; about 100 reads): the family and A1 (E136's A1 at its classed point, its own additive term
   1017 and gain on pn_inhsc) with each panel's own glomeruli added to its input as measured (`own_input`: megamat's
   VA4 and VL1 from `megamat_orn_deltas()`, validation2's DL4 and VM4 from `validation2_orn_deltas()`, the mixtures'
@@ -235,14 +235,9 @@ def part_root(part: str) -> Path:
 
 
 def archive_root() -> Path:
-    """<shared>/data/model_outputs/E158_calyx_released_panels/ (disco's DIRS['archive'] where set, e.g. by a test, else
-    disco's `archive_dir` where it has one)."""
-    M = disco()
-    if 'archive' in getattr(M, 'DIRS', {}):
-        return Path(M.DIRS['archive'])
-    if hasattr(M, 'archive_dir'):
-        return Path(M.archive_dir())
-    return H.shared_dir() / 'data' / 'model_outputs' / EXPERIMENT
+    """The model-output archive's folder of this experiment: disco's `archive_dir()`
+    (<shared>/data/model_outputs/E158_calyx_released_panels/, or disco's DIRS['archive'] where set; not created)."""
+    return Path(disco().archive_dir())
 
 
 def run_dirs(part: str, archive: bool = True) -> List[Path]:
@@ -530,12 +525,17 @@ def check_lock_cells(lock: Mapping) -> None:
 
 
 def require_grid_open() -> dict:
-    """The gates before any new cell is read: disco's `require_lock()` (the committed lock; PermissionError until it is
-    pushed), its new cells disco's (`check_lock_cells`), an identity recorded exact with none failed
-    (`require_identity`), E134's measure gate on strength (E136's `require_gate`) and A1 in its 'search' mode. Returns the
+    """The gates before any new cell is read (the entry's Priority: "Steps 2 and 3 start once the lock is pushed, step
+    0's identities pass, step 1's tables are posted and the grid's runner returns one saved cell's saved run"): disco's
+    `require_lock()` (the committed lock; PermissionError until it is pushed), its new cells disco's
+    (`check_lock_cells`), disco's `require_step0()` (step 0's record with every identity passed), an identity of this
+    runner recorded exact with none failed (`require_identity`), E134's measure gate on strength (E136's
+    `require_gate`) and A1 in its 'search' mode. Step 1's tables in chat.md are the worker's to check. Returns the
     lock."""
-    lock = disco().require_lock()
+    M = disco()
+    lock = M.require_lock()
     check_lock_cells(lock)
+    M.require_step0()
     require_identity()
     F = e136()
     old = F.MEASURE
@@ -870,11 +870,17 @@ def identity_with_input(tag: str, setting, inp: str, wiring: str, orn_of, part: 
     return rec
 
 
-def require_part_open() -> dict:
-    """The gates of steps 2 and 5: disco's `require_lock()` and the runner's identity (`require_identity`). Returns the
-    lock."""
-    lock = disco().require_lock()
+def require_part_open(step0_passed: bool = True) -> dict:
+    """The gates of steps 2 and 5: disco's `require_lock()` (its new cells disco's, `check_lock_cells`), disco's
+    `require_step0(passed=step0_passed)` and the runner's identity (`require_identity`), A1 in its 'search' mode.
+    Step 2 passes True: the entry's Priority starts steps 2 and 3 once step 0's identities pass, as the grid. Step 5
+    passes False: it follows step 4, which reads step 0's record as disco's later parts do (a failed identity stops
+    only the cells concerned, letter (k), and the grid itself does not start before every identity passed). Returns
+    the lock."""
+    M = disco()
+    lock = M.require_lock()
     check_lock_cells(lock)
+    M.require_step0(passed=bool(step0_passed))
     require_identity()
     require_search_mode()
     return lock
@@ -1057,12 +1063,12 @@ def own_fields(setting: str, inp: str, variant: str, wiring: str) -> dict:
 
 def part_own(lane: Optional[str] = None, reverse: bool = False, reclaim: bool = False,
              max_reads: Optional[int] = None, archive: bool = True) -> dict:
-    """One lane of step 2's reads (`planned_own`; `reverse` from its other end), after disco's lock and the runner's
-    identity (`require_part_open`). The zero identities are read and compared as they come (`identity_with_input`);
+    """One lane of step 2's reads (`planned_own`; `reverse` from its other end), after disco's lock, step 0's identities
+    all passed and the runner's identity (`require_part_open(step0_passed=True)`). The zero identities are read and compared as they come (`identity_with_input`);
     a measured or permuted read of a setting and input waits until that pair's zero identities are all recorded exact
     (skipped otherwise; a failed one stops that pair's reads, letter (k)). Returns a summary."""
     lane = lane_name(lane)
-    require_part_open()
+    require_part_open(step0_passed=True)
     jobs = planned_own()
     zero = {(s, i): [own_tag(s, i, 'zero', w) for w in own_identity_wirings()] for s in OWN_SETTINGS for i in OWN_INPUTS}
     root, dirs = part_root(OWN), run_dirs(OWN, archive)
@@ -1155,12 +1161,13 @@ def part_flies(names: Sequence[str], lane: Optional[str] = None, reverse: bool =
                max_reads: Optional[int] = None, archive: bool = True) -> dict:
     """One lane of step 5's reads (`planned_flies` of `chosen_cells`; `reverse` from its other end): each chosen cell
     on the T wirings with each ORN fly's own input (`fly_input`), both rates re-held from where the cell's read at the
-    lab's input started (`model_of`), after disco's lock, the runner's identity (`require_part_open`) and the input
+    lab's input started (`model_of`), after disco's lock, step 0's record, the runner's identity
+    (`require_part_open(step0_passed=False)`) and the input
     checks. A cell's identities (the zero-deviation fly on IDENTITY_WIRING must return its read at the lab's input,
     `reference_run`) are read and compared as they come; a cell's model flies on an input wait until its identity there
     is recorded exact (a failed one stops them, letter (k)). Returns a summary."""
     lane = lane_name(lane)
-    require_part_open()
+    require_part_open(step0_passed=False)
     cells = chosen_cells(names)
     checks = {i: input_checks(i) for i in FLY_INPUTS}
     jobs = planned_flies(cells)
