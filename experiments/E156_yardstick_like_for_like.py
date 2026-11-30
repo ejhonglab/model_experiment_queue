@@ -158,8 +158,7 @@ def pair(a_views: Mapping[str, pd.Series], b_views: Mapping[str, pd.Series], ste
     downstream flies, the units as scored); per class term the values read once, the shares below and above, the ties,
     the class and its wording."""
     ref = E.reference(step_name, odors)
-    Wd, _ = E.paired_weights(step_name, n_boot)
-    means = ref.means_of(Wd)
+    means = ref.means_of(down_weights(step_name, n_boot))
     ra, rb = E.terms([a_views], ref, means), E.terms([b_views], ref, means)
     va, vb = E.terms([a_views], ref).iloc[0], E.terms([b_views], ref).iloc[0]
     out = {}
@@ -170,6 +169,12 @@ def pair(a_views: Mapping[str, pd.Series], b_views: Mapping[str, pd.Series], ste
                     f'{c}:ties': ties, f'{c}:cls': cls, f'{c}:wording': wording(cls, c)})
     out['level:a'], out['level:b'] = float(va['level']), float(vb['level'])
     return out
+
+
+def down_weights(step_name: str, n_boot: int = N_BOOT) -> np.ndarray:
+    """Resamples x flies weights of the downstream flies (E155's draws: E143's where E143 drew them)."""
+    s = E.STEPS[step_name]
+    return E.weights_of(E.draws_of(s.down, n_boot), len(E.source_flies(s.down)))
 
 
 def relation(a: Optional[str], b: Optional[str]) -> Optional[str]:
