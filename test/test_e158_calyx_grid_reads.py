@@ -511,6 +511,8 @@ def test_second_draw_decision(monkeypatch, tmp_path):
 
 def test_second_draw_waits_on_the_first(monkeypatch, tmp_path):
     _second_planted(monkeypatch, tmp_path, {})
+    for mod in (G, E147R):  # the lane 'viki' on any host that runs the tests
+        monkeypatch.setattr(mod, '_host', lambda: 'viki')
     monkeypatch.setattr(G, 'wiring_glomeruli', lambda w: tuple(sorted(GL)))
     monkeypatch.setattr(G, 'require_part_open', lambda step0_passed=True: {})
     with pytest.raises(RuntimeError, match='seed-1 reads'):
