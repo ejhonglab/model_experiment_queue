@@ -609,7 +609,12 @@ def row_errors(reading: str, half: str = HALF_ALL, mode: Optional[str] = None, p
     if key in _C:
         return _C[key]
     t = table(reading)
-    sel_half = HALF_ALL if (half in (None, HALF_ALL) or mode == 'once') else half_name(reading, half)
+    if isinstance(half, tuple) and half and half[0] == 'rows':
+        sel_half = HALF_ALL if mode == 'once' else str(half[1])
+        w = half_weights(reading, tuple(half[2]))
+    else:
+        sel_half = HALF_ALL if (half in (None, HALF_ALL) or mode == 'once') else half_name(reading, half)
+        w = half_weights(reading, half)
     sel = t.rows.get_level_values('half') == sel_half
     if names is not None:
         sel &= t.rows.get_level_values('name').isin(list(names))
@@ -619,7 +624,7 @@ def row_errors(reading: str, half: str = HALF_ALL, mode: Optional[str] = None, p
         mp = {q: (df[df.index.get_level_values('wiring').isin(list(common))].groupby(level='name', sort=False).mean()
                   .assign(wiring='common').set_index('wiring', append=True)) for q, df in mp.items()}
     fp = t.fly_parts if perm is None else permute_parts(t.fly_parts, permutations_of(reading)[int(perm)])
-    out = S.part_split(fp, mp, list(t.odors), half_weights(reading, half), True)
+    out = S.part_split(fp, mp, list(t.odors), w, True)
     _C[key] = out
     return out
 
@@ -768,20 +773,25 @@ def choose(losses: pd.Series, eligible: Optional[Sequence[str]] = None) -> dict:
 TIE_TOL = 1e-12
 
 
-def control_choice(side: str, gate: str, eligible: Optional[Sequence[str]] = None) -> dict:
+def control_choice(side: str, gate: str, eligible: Optional[Sequence[str]] = None, form: str = 'joint') -> dict:
     """The control choice (E136's control): the cell with the lowest loss over the 20 permutations of the flies' odor
     labels (the mean of each permutation's loss) on the fit side; its fall the mean over the permutations of the
     family's megamat stage error minus the cell's, where read against the permuted read halves."""
     from experiments import E136_stage_population_fit as F
     s = CHOICE_SIDES[side]
-    fl = pd.concat([side_losses(side, gate, perm=k) for k in range(F.N_PERMS)], axis=1).mean(axis=1)
+    fl = pd.concat([side_losses(side, gate, form, perm=k) for k in range(F.N_PERMS)], axis=1).mean(axis=1)
     ch = choose(fl, eligible)
     falls = []
     for k in range(F.N_PERMS):
-        e = errors_by_reading(gate, _halves_of(s['read_half']), s['read_wirings'], how='mean', perm=k,
-                              readings=MEGAMAT_READINGS)
-        m = megamat_values(e)
-        falls.append(float(m.get(FAMILY_CELL, np.nan) - m.get(ch['cell'], np.nan)) if ch['cell'] else np.nan)
+        if not ch['cell']:
+            falls.append(np.nan)
+            continue
+        pw = {r: gate_values(r, gate, s['read_half'], perm=k) for r in MEGAMAT_READINGS}
+        ch_w = [megamat_term({r: float(pw[r].get((ch['cell'], w), np.nan)) for r in MEGAMAT_READINGS})
+                for w in s['read_wirings']]
+        fa_w = [megamat_term({r: float(pw[r].get((FAMILY_CELL, w), np.nan)) for r in MEGAMAT_READINGS})
+                for w in s['read_wirings']]
+        falls.append(float(np.mean(np.asarray(fa_w) - np.asarray(ch_w))))
     return dict(ch, fall=float(np.nanmean(falls)), falls=falls)
 
 
@@ -955,21 +965,11 @@ def at_end(name: str) -> bool:
 # ---------------------------------------------------------------------------
 # rule 2 over the grid
 
-def joint_splits() -> List[Dict[str, Tuple[Tuple[int, ...], Tuple[int, ...]]]]:
-    """The joint splits of rule 2 (ruling N4): per split, per reading, (half a, half b) indices into its flies."""
-    raise NotImplementedError('waits on ruling N4')
-
-
-def consistency_over_grid(gate: str, form: str = 'joint') -> dict:
-    """Rule 2: per joint split the cells' loss against its half a and against its half b (read once: the flies' half
-    means in all the flies' units; ruling N11), ρ over the 24 cells; `consistency`."""
-    raise NotImplementedError('waits on rulings N4 and N11')
-
-
 # ---------------------------------------------------------------------------
 # the losses
 
 GATES: Tuple[str, ...] = ('strength', 'strength_pattern')
+CLASS_TERMS: Tuple[str, ...] = ('pattern', 'strength')      # E155's, for the six's letters
 TERMS: Tuple[str, ...] = ('megamat', 'six', 'apl16')
 FORMS: Tuple[str, ...] = ('joint', 'megamat', 'six', 'apl16', 'megamat_without_boutons', 'per_reading')
 
@@ -1980,16 +1980,498 @@ def part_views() -> dict:
     return rec
 
 
+def joint_splits() -> List[dict]:
+    """Rule 2's joint splits (ruling N4): E143's 200 megamat joint splits and its E136 split (the 201st, marked), each
+    with the six's split j mod 10 (E151's `set_splits('k')`; the 201st the choice's recording groups) and E134's paired
+    split j of the APL16 recordings (the 201st split 0, the choice's): per split, per reading, (half a, half b) as
+    ('rows', row name, indices) for this module's `row_errors` (megamat read once, ruling N11)."""
+    from experiments import E143_megamat_fly_sampling as E143m
+    from experiments import E151_validation2_other_flies as E151
+    key = ('joint_splits',)
+    if key in _C:
+        return _C[key]
+    sizes = {r.split('/')[1]: len(reading_flies(r)) for r in MEGAMAT_READINGS}
+    js = E143m.joint_splits(sizes)
+    k_splits = E151.set_splits('k')
+    ap = apl16_paired_splits()
+    out = []
+    for row in js.to_dict('records'):
+        j = int(row['joint'])
+        own = bool(row['e136'])
+        sp: Dict[str, Tuple[tuple, tuple]] = {}
+        for r in MEGAMAT_READINGS:
+            st = r.split('/')[1]
+            a, b = E143m.stage_splits(sizes[st])[int(row[st])]
+            sp[r] = (('rows', HALF_ALL, tuple(a)), ('rows', HALF_ALL, tuple(b)))
+        if own:
+            ha, hb = halves('validation2/k')['a'], halves('validation2/k')['b']
+        else:
+            ha, hb = k_splits[j % len(k_splits)]
+        sp['validation2/k'] = (('rows', sub_name(ha), tuple(ha)), ('rows', sub_name(hb), tuple(hb)))
+        jj = 0 if own else j
+        for r in APL16_READINGS:
+            a, b = ap[jj][r]
+            sp[r] = (('rows', apl16_half(jj, 'a'), tuple(a)), ('rows', apl16_half(jj, 'b'), tuple(b)))
+        out.append(dict(joint=j, own=own, splits=sp))
+    _C[key] = out
+    return out
+
+
+RULE2_FORMS: Tuple[str, ...] = ('joint', 'megamat', 'six', 'apl16')
+
+
+def rule2(gate: str, wirings: Sequence[str], names: Sequence[str], forms: Sequence[str] = RULE2_FORMS) -> pd.DataFrame:
+    """Per joint split and form, ρ over the cells `names` between the loss against half a and against half b on
+    `wirings` (the wirings' mean views, ruling N12): megamat read once on E143's joint splits, the six's and the APL16
+    halves by their own reading (ruling N11)."""
+    from scipy.stats import spearmanr
+    rows = []
+    for js in joint_splits():
+        L = {}
+        for hi in (0, 1):
+            errs = {}
+            for r in READINGS:
+                h = js['splits'][r][hi]
+                mode = 'once' if r in MEGAMAT_READINGS else 'own'
+                v = gate_values(r, gate, h, mode=mode, common=list(wirings))
+                errs[r] = v.droplevel('wiring')
+            L[hi] = {f: frame_losses(errs, f).reindex(list(names)) for f in forms}
+        for f in forms:
+            a, b = L[0][f], L[1][f]
+            ok = a.notna() & b.notna()
+            rho = float(spearmanr(a[ok], b[ok]).correlation) if ok.sum() > 2 else np.nan
+            rows.append(dict(joint=js['joint'], own=js['own'], form=f, rho=rho, n_cells=int(ok.sum())))
+    return pd.DataFrame(rows)
+
+
+def rule2_summary(df: pd.DataFrame) -> Dict[str, dict]:
+    """Per form, `consistency`'s statistics over the 200 joint splits (the 201st, the choice's own, beside)."""
+    out = {}
+    for f, g in df.groupby('form', sort=False):
+        x = g[~g['own'].astype(bool)]['rho']
+        own = g[g['own'].astype(bool)]['rho']
+        med, least = float(x.median()), float(x.min())
+        p5 = float(np.percentile(x.dropna(), LEAST_PERCENTILE)) if x.notna().any() else np.nan
+        out[f] = dict(n_splits=int(len(x)), median=med, least=least, p5=p5, own=float(own.iloc[0]) if len(own) else None,
+                      decides=bool(med >= CONSISTENT_MEDIAN and least >= CONSISTENT_MIN),
+                      decides_p5=bool(med >= CONSISTENT_MEDIAN and p5 >= CONSISTENT_MIN))
+    return out
+
+
+def megamat_once_check(names: Sequence[str]) -> pd.DataFrame:
+    """N11's guard: per cell and side, megamat's stage error on strength read once against E136's halves within
+    E143's CHECK_TOL of their own reading (on each side's wirings, the wirings' mean views)."""
+    from experiments import E143_megamat_fly_sampling as E143m
+    rows = []
+    for side, s in CHOICE_SIDES.items():
+        for h in ('a', 'b'):
+            once = {r: gate_values(r, 'strength', h, mode='once', common=list(s['fit_wirings'])).droplevel('wiring')
+                    for r in MEGAMAT_READINGS}
+            own = {r: gate_values(r, 'strength', h, mode='own', common=list(s['fit_wirings'])).droplevel('wiring')
+                   for r in MEGAMAT_READINGS}
+            mo, mw = megamat_values(once), megamat_values(own)
+            for n in names:
+                d = abs(float(mo.get(n, np.nan)) - float(mw.get(n, np.nan)))
+                rows.append(dict(key=_key('once_check', side, h, n), side=side, half=h, cell=n, once=mo.get(n),
+                                 own=mw.get(n), diff=d, passed=bool(d <= E143m.CHECK_TOL)))
+    return pd.DataFrame(rows)
+
+
+# ---------------------------------------------------------------------------
+# step 4: no class (D9), "stands" (N5), the six's letters, one odor left out (N10)
+
+def saved_held(setting: str) -> Dict[Tuple[str, str], bool]:
+    """A saved cell's reads' held flags per (input, wiring) from its experiment's reads (E150's `is_held`); the family's
+    E134 / E90 runs are held by construction (none listed)."""
+    from experiments import E150_heldout_panels_calyx as E150
+    if setting == 'family' or ':' not in setting:
+        return {}
+    exp, variant = setting.split(':', 1)
+    d = {'E139': H.shared_dir() / 'results' / 'E139_normalization_ladder',
+         'E141': H.shared_dir() / 'results' / 'E141_kckc_rise_forms'}[exp]
+    fs = [pd.read_csv(f) for f in sorted(d.glob('reads_*.csv'))]
+    x = pd.concat(fs, ignore_index=True, sort=False)
+    x = x[x['variant'].astype(str) == variant]
+    return {(str(r['panel']), str(r['wiring'])): bool(E150.is_held(r)) for r in x.to_dict('records')}
+
+
+def realism_of_cell(c: Cell) -> Dict[str, str]:
+    """Per wiring, the realism flag of the cell's APL16 read (E136's `apl16_realism`, '' inside every band)."""
+    from experiments import E136_stage_population_fit as F
+    from kcq import stage_readings as R
+    out = {}
+    for w, run in cell_runs(c, 'apl16', WIRINGS).items():
+        o = {k: run.conditions[k]['responses'] for k in R.CONDITIONS}
+        f = F.apl16_realism(o['on'], o['off'])['realism_flag']
+        out[w] = f if isinstance(f, str) else ''
+    return out
+
+
+def no_class() -> Dict[str, List[str]]:
+    """D9 (ruled): the cells without a class and why: a band left on any of its eight wirings where the family is inside,
+    or any read not held."""
+    fam = realism_of_cell(cell(FAMILY_CELL))
+    out = {}
+    for c in CELLS:
+        reasons = []
+        flags = realism_of_cell(c)
+        left = [w for w in WIRINGS if flags.get(w) and not fam.get(w)]
+        if left:
+            reasons.append('leaves a band on ' + ', '.join(left))
+        if c.saved is None:
+            un = [f'{i}/{w}' for i in INPUTS for w in WIRINGS if cell_held(c, i, w) is False]
+        else:
+            un = [f'{i}/{w}' for (i, w), h in saved_held(c.saved).items() if not h and w in WIRINGS]
+        if un:
+            reasons.append('not held: ' + ', '.join(un))
+        if reasons:
+            out[c.name] = reasons
+    return out
+
+
+def _class_values(name: str, side: str, gate: str, ref_means: Mapping[str, Mapping[str, np.ndarray]]
+                  ) -> Dict[str, Dict[str, Dict[str, float]]]:
+    """`side_values` for the cell and the family on the read wirings, every reading against given flies' means (one
+    resample: per reading, per part, the entries' mean), read once from the 'all' rows."""
+    s = CHOICE_SIDES[side]
+    out: Dict[str, Dict[str, Dict[str, float]]] = {}
+    for r in ALL_READINGS:
+        t = table(r)
+        sel = (t.rows.get_level_values('half') == HALF_ALL) & t.rows.get_level_values('name').isin([name, FAMILY_CELL])
+        mp = {q: df[sel].set_axis(df[sel].index.droplevel('half'), axis=0) for q, df in t.model_parts.items()}
+        mp = {q: df[df.index.get_level_values('wiring').isin(list(s['read_wirings']))] for q, df in mp.items()}
+        e = _errors_against(t, mp, ref_means[r], gate, r)
+        d: Dict[str, Dict[str, float]] = {}
+        for (n, w), x in e.items():
+            d.setdefault(n, {})[w] = float(x)
+        out[r] = d
+    st: Dict[str, Dict[str, float]] = {}
+    for n in out[MEGAMAT_READINGS[0]]:
+        for w in s['read_wirings']:
+            try:
+                st.setdefault(n, {})[w] = megamat_term({r: out[r][n][w] for r in MEGAMAT_READINGS})
+            except KeyError:
+                pass
+    out['stage'] = st
+    return out
+
+
+def _errors_against(t, mp: Mapping[str, pd.DataFrame], means: Mapping[str, np.ndarray], gate: str,
+                    reading: str) -> pd.Series:
+    """Each row's error under a gate (or 'all') against given flies' means, in all the flies' one-fly units (E152's
+    `part_view` and E154's split with the mean replaced)."""
+    from experiments import E155_no_step_by_term as E
+    from kcq import population_fit as PF
+    per: Dict[str, np.ndarray] = {}
+    pat = []
+    for q, F in t.fly_parts.items():
+        if q not in mp:
+            continue
+        A = F.to_numpy(dtype=float)
+        unit = PF._one_fly_unit(A)
+        mu = np.asarray(means[q], dtype=float)
+        M = mp[q].reindex(columns=F.columns).to_numpy(dtype=float)
+        D = M - mu[None, :]
+        ok = np.isfinite(D)
+        per[q] = np.sqrt(np.where(ok, D ** 2, 0.0).sum(axis=1) / np.maximum(ok.sum(axis=1), 1)) / unit
+        if q.startswith('sharing/'):
+            pat.append(E.split_rows(M, mu[None, :], unit)['pattern'] ** 2)
+    idx = next(iter(mp.values())).index
+
+    def view(v):
+        qs = [q for q in per if q.startswith(f'{v}/')]
+        return np.sqrt(np.mean([per[q] ** 2 for q in qs], axis=0)) if qs else None
+    strength = view('strength')
+    if gate == 'strength':
+        return pd.Series(strength, index=idx)
+    if gate == 'strength_pattern':
+        pattern = np.sqrt(np.mean(pat, axis=0))
+        return pd.Series(np.sqrt((strength ** 2 + pattern ** 2) / 2.0), index=idx)
+    vs = [view(v) for v in ('strength', 'sharing', 'breadth') + (('matrix',) if reading == 'megamat/pn_dendrite'
+                                                                 else ())]
+    vs = [v for v in vs if v is not None]
+    return pd.Series(np.sqrt(np.mean([v ** 2 for v in vs], axis=0)), index=idx)
+
+
+STAND_KEYS: Dict[str, str] = {**{r: f"{r.split('/')[1]}/megamat/on" for r in MEGAMAT_READINGS},
+                              'validation2/k': 'validation2/validation2/on', 'cmix': 'mixtures/cmix/on',
+                              'apl16/on': 'apl16/apl16/on', 'apl16/off': 'apl16/apl16/off',
+                              'kmix': 'mixtures/kmix/on'}
+
+
+def resample_means(n_boot: int = 1000) -> List[Dict[str, Dict[str, np.ndarray]]]:
+    """N5: E143's draws of every megamat stage and held-out panel on one index (`resamples` at its seed), E155's seeded
+    draws for sets i and j; per resample, per reading, per part the resampled flies' mean."""
+    from experiments import E143_megamat_fly_sampling as E143m
+    from experiments import E155_no_step_by_term as E
+    lock = E143m.require_lock()
+    dr = E143m.resamples(lock, n_boot)
+    out: List[Dict[str, Dict[str, np.ndarray]]] = [dict() for _ in range(n_boot)]
+    for r in ALL_READINGS:
+        t = table(r)
+        if r in STAND_KEYS:
+            fl = E143m.lock_flies(lock, STAND_KEYS[r])
+            if [str(f) for f in fl] != [str(f) for f in t.flies]:
+                raise RuntimeError(f"{r}: E143's flies {fl} are not the table's {t.flies}")
+            d = dr[STAND_KEYS[r]][:n_boot]
+        else:
+            d = E.draws_of(r, n_boot)
+        W = E143m.boot_weights(len(t.flies), d)
+        for q, F in t.fly_parts.items():
+            A = F.to_numpy(dtype=float)
+            fin = np.isfinite(A)
+            with np.errstate(invalid='ignore', divide='ignore'):
+                mu = (W @ np.where(fin, A, 0.0)) / (W @ fin.astype(float))
+            for b in range(n_boot):
+                out[b].setdefault(r, {})[q] = mu[b]
+    return out
+
+
+def stands(name: str, side: str, gate: str, record: str, control_fall: float, n_boot: int = 1000) -> dict:
+    """N5: the chosen cell's class recomputed on every resample (read once against all the resampled flies; the spreads,
+    the bar's floor and the control fall as scored); "stands" on 0.8 or more."""
+    s = CHOICE_SIDES[side]
+    sp, gsp = family_spreads(side, gate), family_spreads(side, 'all')
+    same = []
+    for means in resample_means(n_boot):
+        vals = _class_values(name, side, gate, means)
+        gvals = _class_values(name, side, 'all', means)
+        cls = _class_from(name, s['read_wirings'], vals, gvals, sp, gsp, control_fall)
+        same.append(cls == record)
+    share = float(np.mean(same))
+    return dict(share=share, stands=bool(share >= STANDS_SHARE), n=len(same))
+
+
+STANDS_SHARE = 0.8
+
+
+def _class_from(name, wir, vals, gvals, sp, gsp, control_fall) -> str:
+    fam = FAMILY_CELL
+    cmp = {k: compare(vals[k].get(name, {}), vals[k].get(fam, {}), sp.get(k, np.nan), wir) for k in vals}
+    gcmp = {k: compare(gvals[k].get(name, {}), gvals[k].get(fam, {}), gsp.get(k, np.nan), wir) for k in gvals}
+    m = cmp['stage']
+    if not m.get('complete'):
+        return 'no class'
+    fall = -float(m['change'])
+    improves = bool(fall > 2.0 * m['se'] and fall > control_fall)
+    worse = lambda k: bool(cmp[k].get('worse_than_spread') or gcmp[k].get('worse_than_spread'))  # noqa: E731
+    stage_worse = [r for r in MEGAMAT_READINGS if cmp[r].get('worse_than_spread')]
+    guard_worse = [r for r in MEGAMAT_READINGS if gcmp[r].get('worse_than_spread')]
+    released_worse = [r for r in RELEASED_READINGS if worse(r)]
+    sets_worse = [r for r in ('validation2/i', 'validation2/j') if worse(r)]
+    mix_worse = [r for r in ('cmix',) if worse(r)]
+    if not improves:
+        return 'does not improve'
+    if stage_worse:
+        return "one stage at another's cost"
+    if guard_worse:
+        return "strength at another view's cost"
+    if not released_worse and not sets_worse and not mix_worse:
+        return 'holds'
+    if not released_worse and sets_worse and not mix_worse:
+        return "the six's alone"
+    return 'megamat only'
+
+
+def six_mean_view(name: str) -> Dict[str, pd.Series]:
+    """A cell's mean view over T at the six (all the flies' reading, every part)."""
+    t = table('validation2/k')
+    out = {}
+    for q, df in t.model_parts.items():
+        sel = (df.index.get_level_values('half') == HALF_ALL) & (df.index.get_level_values('name') == name) & \
+            df.index.get_level_values('wiring').isin(list(T_WIRINGS))
+        out[q] = df[sel].mean(axis=0)
+    return out
+
+
+def six_letters(classed: Sequence[str]) -> dict:
+    """(f), (g) and (h) at the six: each classed cell's mean view over T against the ORN recordings as scored (E155's
+    yardstick) and against the model's own input (E156's), by E156's pairing (E155's ruled resampling); PEA's
+    strength/rate entry at every one of the 24 cells against half the flies' value."""
+    from experiments import E155_no_step_by_term as E
+    from experiments import E156_yardstick_like_for_like as L
+    st = 'orn->validation2/k'
+    ya, own = E.yardstick_views(st), L.model_input_views(st)
+    rows = []
+    for n in [c.name for c in CELLS]:
+        v = six_mean_view(n)
+        ps, po = L.pair(v, ya, st), L.pair(v, own, st)
+        rows.append(dict(cell=n, classed=n in set(classed), **{f'scored:{c}': ps[f'{c}:cls'] for c in CLASS_TERMS},
+                         **{f'own:{c}': po[f'{c}:cls'] for c in CLASS_TERMS},
+                         **{f'value:{c}': ps[f'{c}:a'] for c in CLASS_TERMS}, pea=float(v['strength/rate'].get(PEA))))
+    df = pd.DataFrame(rows)
+    df.insert(0, 'key', [_key('six', n) for n in df['cell']])
+    cl = df[df['classed']]
+    near = 'nearer than no step'
+    f = bool(not (cl['scored:strength'] == near).any() and not (cl['own:strength'] == near).any())
+    g_cells = [c.name for c in CELLS if abs(c.pn_inhadd - 314.0) < 1e-9 and c.kckc > 1.0]
+    g_own = bool(all(df.set_index('cell').loc[n, 'own:pattern'] == near for n in g_cells))
+    g_scored = bool(not (cl['scored:pattern'] == near).any())
+    flies_pea = float(table('validation2/k').fly_parts['strength/rate'][PEA].mean())
+    h = bool((df['pea'] < 0.5 * flies_pea).all())
+    return dict(table=df, f=f, g_own=g_own, g_scored=g_scored, g_cells=g_cells, h_cells=h, flies_pea=flies_pea)
+
+
+def leave_one_odor_out(gate: str, classed: Sequence[str], record: Mapping[str, dict]) -> pd.DataFrame:
+    """N10 (E152's rule), leads: one odor out of one panel at a time (megamat's four stages together, the APL16 panel's
+    two conditions together, the six alone), in the part's own view from the saved parts; each side's choice made
+    again and named where it turns."""
+    from experiments import E154_sharing_level_pattern as S
+    units = {'megamat': MEGAMAT_READINGS, 'apl16': APL16_READINGS, 'six': ('validation2/k',)}
+    rows = []
+    for unit, rs in units.items():
+        for o in reading_odors(rs[0]):
+            for side, s in CHOICE_SIDES.items():
+                errs = {}
+                for r in READINGS:
+                    h = s['fit_half']
+                    if r in rs and o in reading_odors(r):
+                        t = table(r)
+                        od = [x for x in t.odors if x != o]
+                        sel = t.rows.get_level_values('half') == half_name(r, h)
+                        mp = {q: df[sel].set_axis(df[sel].index.droplevel('half'), axis=0) for q, df in
+                              t.model_parts.items()}
+                        mp = {q: (df[df.index.get_level_values('wiring').isin(list(s['fit_wirings']))]
+                                  .groupby(level='name', sort=False).mean()) for q, df in mp.items()}
+                        mp = {q: df.assign(wiring='common').set_index('wiring', append=True) for q, df in mp.items()}
+                        e = S.gate_error(S.part_split(t.fly_parts, mp, od, half_weights(r, h), False), gate)
+                        errs[r] = e.droplevel('wiring')
+                    else:
+                        errs[r] = gate_values(r, gate, h, common=list(s['fit_wirings'])).droplevel('wiring')
+                ch = choose(frame_losses(errs).reindex(list(classed)))
+                rows.append(dict(key=_key('loo', gate, unit, o, side), gate=gate, unit=unit, odor=o, side=side,
+                                 cell=ch['cell'], record=record.get(side, {}).get('cell'),
+                                 turns=bool(ch['cell'] != record.get(side, {}).get('cell'))))
+    return pd.DataFrame(rows)
+
+
 def part_step4() -> dict:
+    """Step 4 (once all 24 cells are read): rule 2 per gate (S and T each, all eight beside, each term beside); the two
+    choices per loss over the cells that keep a class (N7), the control choices, the classes where read, the
+    determination of each factor, "stands" (N5), the six's letters, one odor left out (leads), the letters."""
     lock = require_lock()
     s0 = require_step0(passed=False)
+    commits = H.code_commits()
+    t0 = time.time()
     done = cells_read()
-    missing = [n for n, ok in done.items() if not ok]
+    missing = [n for n, ok in done.items() if not ok and n != 'A1']
     if missing:
         rec = dict(part='step4', waits=f'cells not read: {missing}', time=_now(), host=_host())
         _write('step4.json', rec)
         return rec
-    raise NotImplementedError('step 4 runs once all 24 cells are in and rulings N4 and N5 are applied')
+    names = [c.name for c in CELLS]
+    nc = no_class()
+    unheld = [n for n, rs in nc.items() if any(x.startswith('not held') for x in rs)]
+    classed = [n for n in names if n not in nc]
+    r2_names = [n for n in names if n not in unheld]
+    print(f'step 4: no class {sorted(nc)} {time.time() - t0:.0f} s', flush=True)
+    check = megamat_once_check(r2_names)
+    _write_csv(check, 'step4_once_check.csv')
+    if not check['passed'].all():
+        raise RuntimeError("N11's guard missed: megamat's term in rule 2 is to be read E136's way on E143's 20 fallback "
+                           "joint splits (not written yet)")
+    r2rows, r2 = [], {}
+    for gate in GATES:
+        for side_w, wir in (('S', S_WIRINGS), ('T', T_WIRINGS), ('all8', WIRINGS)):
+            df = rule2(gate, wir, r2_names)
+            r2rows.append(df.assign(gate=gate, wirings=side_w))
+            r2[(gate, side_w)] = rule2_summary(df)
+        print(f'step 4: rule 2 {gate} {time.time() - t0:.0f} s', flush=True)
+    r2df = pd.concat(r2rows, ignore_index=True)
+    r2df.insert(0, 'key', [_key('rule2', g, w, f, j) for g, w, f, j in
+                           zip(r2df['gate'], r2df['wirings'], r2df['form'], r2df['joint'])])
+    _write_csv(r2df, 'step4_rule2.csv')
+    decides = {g: bool(r2[(g, 'S')]['joint']['decides'] and r2[(g, 'T')]['joint']['decides']) for g in GATES}
+    choices, classes, dets = [], [], []
+    rec_choice: Dict[str, Dict[str, dict]] = {}
+    for gate in GATES:
+        for form in FORMS:
+            for side in CHOICE_SIDES:
+                fit = side_losses(side, gate, form)
+                ch = choose(fit, classed)
+                ch_all = choose(fit)
+                cc = control_choice(side, gate, classed, form)
+                read = side_losses(side, gate, form, fit=False)
+                row = dict(gate=gate, form=form, side=side, cell=ch['cell'], loss=ch['loss'], ties=ch['ties'],
+                           lowest_all24=ch_all['cell'], control_cell=cc['cell'], control_fall=cc['fall'],
+                           at_end=at_end(ch['cell']) if ch['cell'] else None)
+                choices.append(row)
+                if form == 'joint':
+                    rec_choice.setdefault(gate, {})[side] = dict(row, read_losses=read)
+                    if ch['cell']:
+                        cl = classify_choice(ch['cell'], side, gate, cc['fall'], list(nc))
+                        classes.append(dict(gate=gate, side=side, cell=ch['cell'], cls=cl['cls'],
+                                            wording=wording(cl['cls'], gate), fall=cl.get('fall'), bar=cl.get('bar'),
+                                            control_fall=cc['fall'], released_worse=cl.get('released_worse'),
+                                            sets_worse=cl.get('sets_worse'), mix_worse=cl.get('mix_worse'),
+                                            stage_worse=cl.get('stage_worse'), guard_worse=cl.get('guard_worse')))
+        print(f'step 4: choices {gate} {time.time() - t0:.0f} s', flush=True)
+        chs = {side: rec_choice[gate][side]['cell'] for side in CHOICE_SIDES}
+        rl = {side: rec_choice[gate][side]['read_losses'] for side in CHOICE_SIDES}
+        for f in GRID_STEP:
+            d = determined(chs, rl, f)
+            dets.append(dict(gate=gate, factor=f, **{k: v for k, v in d.items() if k != 'rises'},
+                             rises=json.dumps(d.get('rises'))))
+    cdf = pd.DataFrame(choices)
+    cdf.insert(0, 'key', [_key('choice', g, f, s) for g, f, s in zip(cdf['gate'], cdf['form'], cdf['side'])])
+    _write_csv(cdf, 'step4_choices.csv')
+    kdf = pd.DataFrame(classes)
+    st_rows = []
+    for rec in classes:
+        stv = stands(rec['cell'], rec['side'], rec['gate'], rec['cls'], rec['control_fall'])
+        st_rows.append(dict(gate=rec['gate'], side=rec['side'], cell=rec['cell'], **stv))
+    sdf = pd.DataFrame(st_rows)
+    if len(kdf):
+        kdf = kdf.merge(sdf[['gate', 'side', 'share', 'stands']], on=['gate', 'side'], how='left')
+        kdf.insert(0, 'key', [_key('class', g, s) for g, s in zip(kdf['gate'], kdf['side'])])
+    _write_csv(kdf, 'step4_classes.csv')
+    ddf = pd.DataFrame(dets)
+    ddf.insert(0, 'key', [_key('determined', g, f) for g, f in zip(ddf['gate'], ddf['factor'])])
+    _write_csv(ddf, 'step4_determined.csv')
+    print(f'step 4: classes and stands {time.time() - t0:.0f} s', flush=True)
+    six = six_letters(classed)
+    _write_csv(six['table'], 'step4_six.csv')
+    loo = pd.concat([leave_one_odor_out(g, classed, rec_choice[g]) for g in GATES], ignore_index=True)
+    _write_csv(loo, 'step4_leave_one_odor_out.csv')
+    letters = {g: letters_of(g, decides[g], rec_choice[g], kdf[kdf['gate'] == g] if len(kdf) else kdf, dets)
+               for g in GATES}
+    rec = dict(part='step4', no_class=nc, classed=classed, rule2={f'{g}|{w}': v for (g, w), v in r2.items()},
+               decides=decides, choices={g: {s: {k: v for k, v in rc.items() if k != 'read_losses'}
+                                             for s, rc in d.items()} for g, d in rec_choice.items()},
+               letters=letters, six=dict(f=six['f'], g_own=six['g_own'], g_scored=six['g_scored'],
+                                         h_cells=six['h_cells'], g_cells=six['g_cells'], flies_pea=six['flies_pea']),
+               loo_turns=int(loo['turns'].sum()), identity_passed=s0.get('identity_passed'), host=_host(),
+               time=_now(), lock_sha256=lock.get('sha256'), seconds=round(time.time() - t0, 1))
+    _write('step4.json', rec)
+    provenance('step4', lock, commits)
+    return rec
+
+
+def letters_of(gate: str, decides: bool, ch: Mapping[str, dict], kdf: pd.DataFrame, dets: Sequence[dict]) -> dict:
+    """The outcome among (a) to (e) under a gate, in OUTCOME_RULE's order, and (i) (D14); (a) waits on viki's step 5
+    ("readable")."""
+    cells = {s: ch[s]['cell'] for s in ch}
+    if not decides:
+        return dict(outcome='c', why='rule 2')
+    if not all(cells.values()):
+        return dict(outcome=None, why='a choice without a cell')
+    cs = [cell(v) for v in cells.values()]
+    if all(abs(c.pn_inhadd - PN_INHADD_DEFAULT) < 1e-9 for c in cs):
+        out = dict(outcome='e')
+    elif all(at_end(c.name) for c in cs):
+        out = dict(outcome='d')
+    elif any(step_apart(cs[0], cs[1], f) > 1 for f in GRID_STEP):
+        out = dict(outcome='c', why='the choices lie more than one step apart')
+    else:
+        k = kdf.set_index('side') if len(kdf) else None
+        hold = bool(k is not None and all(k.loc[s, 'cls'] == 'holds' and bool(k.loc[s, 'stands']) for s in cells))
+        below = all(c.kckc < DOSE_END - 1e-9 for c in cs)
+        out = dict(outcome='a' if (hold and below) else 'b', waits_readable=bool(hold and below),
+                   why=None if (hold and below) else 'a choice does not hold, stand or lie below x5.83')
+    same_b = len({c.aplpn for c in cs}) == 1
+    det_b = next((d for d in dets if d['gate'] == gate and d['factor'] == 'aplpn'), {})
+    out['i'] = bool(same_b and det_b.get('determined'))
+    return out
 
 
 def part_score() -> dict:

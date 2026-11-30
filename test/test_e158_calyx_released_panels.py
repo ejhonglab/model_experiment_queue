@@ -207,3 +207,55 @@ def test_lock_names_the_new_cells_and_the_runner(monkeypatch):
     assert set(lock['calls']['runner']) >= {'run_location', 'read_held'}
     assert [c.name for c in G.new_cells()] == lock['new_cells']
     G.check_lock_cells(lock)
+
+
+def test_errors_against_the_flies_mean_are_part_views():
+    """Step 4's resampled errors with the flies' own mean return E152's part_view / E154's split errors."""
+    from collections import namedtuple
+    from experiments import E154_sharing_level_pattern as S
+    from kcq import population_fit as PF
+    rng = np.random.default_rng(5)
+    od = ['o1', 'o2', 'o3', 'o4']
+    pairs = [f'{a}{PF.PAIR_SEP}{b}' for i, a in enumerate(od) for b in od[i + 1:]]
+    def parts(n):
+        out = {}
+        for q, cols in (('strength/rate', od), ('strength/mean', od), ('sharing/who', pairs),
+                        ('sharing/how_strongly', pairs)):
+            v = rng.uniform(0.2, 1.5, (n, len(cols)))
+            if q.startswith('strength/'):
+                v = v / v.mean(axis=1, keepdims=True)
+            out[q] = v
+        return out
+    fp = {q: pd.DataFrame(v, columns=pairs if q.startswith('sharing') else od) for q, v in parts(5).items()}
+    idx = pd.MultiIndex.from_tuples([('x', 'P3'), ('y', 'P3')], names=['name', 'wiring'])
+    mp = {q: pd.DataFrame(v, columns=pairs if q.startswith('sharing') else od, index=idx) for q, v in parts(2).items()}
+    T = namedtuple('T', 'fly_parts odors')
+    t = T(fp, tuple(od))
+    means = {q: df.mean(axis=0).to_numpy() for q, df in fp.items()}
+    ref = S.part_split(fp, mp, od, None, False)
+    for gate in ('strength', 'strength_pattern'):
+        mine = M._errors_against(t, mp, means, gate, 'validation2/k')
+        want = S.gate_error(ref, gate)
+        assert np.allclose(mine.to_numpy(), want.to_numpy(), atol=1e-12)
+
+
+def test_rule2_summary_and_letters():
+    df = pd.DataFrame([dict(joint=j, own=j == 200, form='joint', rho=0.9 if j != 5 else 0.6) for j in range(201)])
+    s = M.rule2_summary(df)['joint']
+    assert s['decides'] and s['least'] == pytest.approx(0.6) and s['n_splits'] == 200
+    ch = {'S_a': dict(cell='a314_k3p24_b0p155'), 'T_b': dict(cell='a314_k5p832_b0p155')}
+    k = pd.DataFrame([dict(side='S_a', cls='holds', stands=True), dict(side='T_b', cls='holds', stands=True)])
+    dets = [dict(gate='strength', factor='aplpn', determined=True)]
+    out = M.letters_of('strength', True, ch, k, dets)
+    assert out['outcome'] == 'b' and out['i']          # one choice at x5.832: not below the end
+    ch['T_b'] = dict(cell='a314_k1p8_b0p155')
+    assert M.letters_of('strength', True, ch, k, dets)['outcome'] == 'a'
+    assert M.letters_of('strength', False, ch, k, dets)['outcome'] == 'c'
+    ch = {'S_a': dict(cell='a31p4_k1_b1'), 'T_b': dict(cell='a31p4_k3p24_b0p155')}
+    assert M.letters_of('strength', True, ch, k, dets)['outcome'] == 'e'
+    ch = {'S_a': dict(cell='a314_k5p832_b1'), 'T_b': dict(cell='a1000_k5p832_b0p155')}
+    assert M.letters_of('strength', True, ch, k, dets)['outcome'] == 'd'
+    ch = {'S_a': dict(cell='a314_k1p8_b1'), 'T_b': dict(cell='a314_k5p832_b1')}
+    assert M.letters_of('strength', True, ch, k, dets)['outcome'] == 'c'
+    assert not M.letters_of('strength', True, {'S_a': dict(cell='a314_k1p8_b1'), 'T_b': dict(cell='a314_k1p8_b0p155')},
+                            k, dets)['i']
