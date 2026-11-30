@@ -61,3 +61,24 @@ def test_gates():
     assert S.wording('holds', 'strength') == 'holds'
     with pytest.raises(KeyError):
         S.gate_error(e[['strength']], 'pattern')
+
+
+def test_prediction_and_lock(tmp_path, monkeypatch):
+    pr = S.prediction()
+    assert pr['predicted_outcome'] == 'b' and pr['per_class']['e']['predicted'] == 'holds'
+    assert pr['per_class']['f']['predicted'] == 'even'
+    monkeypatch.setitem(S.DIRS, 'results', tmp_path / 'r')
+    copy = tmp_path / 'E154_lock.json'
+    monkeypatch.setattr(S, 'LOCK_COPY', copy)
+    monkeypatch.setattr(S, 'lock_contents', lambda: dict(experiment=S.EXPERIMENT, gates=list(S.GATES), files={},
+                                                         spreads_rule=S.SPREADS_RULE, time='t'))
+    (tmp_path / 'r').mkdir()
+    (tmp_path / 'r' / 'step0.json').write_text('{}')
+    with pytest.raises(PermissionError):
+        S.part_lock()
+    (tmp_path / 'r' / 'step0.json').unlink()
+    S.part_lock()
+    assert copy.read_bytes() == (tmp_path / 'r' / 'lock.json').read_bytes()
+    with pytest.raises(PermissionError, match='not committed'):
+        S.require_lock(copy=copy, shared=tmp_path / 'r' / 'lock.json')
+    assert 'recomputed per resample decide' in S.SPREADS_RULE and 'beside' in S.DEFINITIONS['spreads_through_the_flies']
