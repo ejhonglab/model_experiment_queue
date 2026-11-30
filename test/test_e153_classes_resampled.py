@@ -223,9 +223,9 @@ def test_common_class_stands_and_one_fly_or_odor_does_not(run):
         assert y['share_flies'] < S.STANDS_SHARE and _false(y['stands_flies']) and _false(y['stands']), g
         assert y['stands_odors'], g
         assert y['flies_turn_with'].startswith(f'megamat/kc_soma:f{SPECIAL}'), (g, y['flies_turn_with'])
-        # beside, the spreads recomputed against each resample: the same verdicts here
-        assert x['share_flies_per_reference'] == 1.0 and _true(x['stands_per_reference']), g
-        assert y['share_flies_per_reference'] < S.STANDS_SHARE and _false(y['stands_per_reference']), g
+        # beside, the spreads fixed at their read-once values (E143's convention): the same verdicts here
+        assert x['share_flies_fixed_spreads'] == 1.0 and _true(x['stands_fixed_spreads']), g
+        assert y['share_flies_fixed_spreads'] < S.STANDS_SHARE and _false(y['stands_fixed_spreads']), g
         y2 = _row(run, 'E139:Y2', g)
         assert y2['stands_flies'] and _false(y2['stands_odors']) and _false(y2['stands']), g
         assert y2['odors_turn_with'] == f'megamat:{SINGLE} -> does not improve', (g, y2['odors_turn_with'])
@@ -297,17 +297,13 @@ def test_refuses_before_the_lock(tmp_path):
 
 
 def test_fixed_spreads_values():
-    """With the spreads fixed, a reference standing for both halves sits under REF_HALF beside the read-once half b;
-    one with its own halves keeps them; the family's S wirings leave the held-out readings unless the class is read on
-    S wirings (their spreads then the gate's record's)."""
+    """With the spreads fixed, megamat's reference sits under REF_HALF beside the read-once half b, and the family's S
+    wirings leave the held-out readings (their spreads then the gate's record's)."""
     fam = {(S.FAMILY, w): 1.0 for w in B.WIRINGS}
-    one = {'stage': {'x': 1}}
-    v = B.Values(mega={'a': one, 'b': one}, panels={'cmix': dict(fam)}, guard={'cmix': dict(fam)}, parted=('cmix',))
+    v = B.Values(mega={'a': {'stage': {'x': 1}}, 'b': {'stage': {'x': 1}}}, panels={'cmix': dict(fam)},
+                 guard={'cmix': dict(fam)}, parted=('cmix',))
     once = B.Values(mega={'a': {'stage': {'x': 2}}, 'b': {'stage': {'x': 3}}}, panels={}, guard={}, parted=())
     f = S.with_fixed_spreads(v, once)
     assert f.mega[S.REF_HALF] == {'stage': {'x': 1}} and f.mega['b'] == {'stage': {'x': 3}}
     assert set(w for _, w in f.panels['cmix']) == set(B.T_WIRINGS) == set(w for _, w in f.guard['cmix'])
     assert f.parted == ('cmix',)
-    assert set(w for _, w in S.with_fixed_spreads(v, once, keep_s=True).panels['cmix']) == set(B.WIRINGS)
-    v2 = B.Values(mega={'a': {'stage': {'x': 4}}, 'b': {'stage': {'x': 5}}}, panels={}, guard={}, parted=())
-    assert S.with_fixed_spreads(v2, once).mega == v2.mega
