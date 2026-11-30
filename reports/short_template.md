@@ -57,14 +57,14 @@ The family is about one fly's distance from the flies at every megamat stage, fa
 
 **Read as a population of model flies, the model is nearer the flies at two stages.** With each ORN fly's own input in place of the mean input, the family's megamat stage error reads {{E147/score_populations.csv:population=family/megamat;reading=all;stage=megamat_stage_error:population_error ~ .3f}} against {{E147/score_populations.csv:population=family/megamat;reading=all;stage=megamat_stage_error:lab_common ~ .3f}}, nearer at the boutons and the claws, and the first fit's fall stands. Model flies still differ from each other less than recorded flies do.
 
-## What is open {#open}
+## What was answered for now, and what waits {#open}
 
-These are for those who direct the project, and no answer is presumed here.
+Four decisions were answered for now, each by keeping what was adopted. The answers are provisional, and those who direct the project may change any of them.
 
-- **The measure for the calyx:** strength by odor alone, as now, or strength with the pattern of sharing.
-- **The reading of the model:** one model at the averaged ORN input or a population of model flies, and over which the spreads of the classes are taken.
-- **A grid and a fit of the calyx with two more panels in the loss.** Validation2 and the APL16 recordings may now join a fit, and the mixtures stay held out. The plan is drafted, and neither approved nor started.
-- **The boutons:** their weight in the megamat stage error, and what a stage recorded in other flies is held to.
+- **The measure for the calyx:** strength by odor alone, for now, with strength with the pattern of sharing read beside. The grid below tests both on settings that neither was devised on.
+- **The reading of the model:** one model at the averaged ORN input for a class, for now, with a population of model flies beside for a setting that is chosen. The spreads of the classes stay those over the wirings.
+- **A grid and a fit of the calyx with two more panels in the loss.** Validation2 and the APL16 recordings may now join a fit, and the mixtures stay held out. The plan is approved and not started: its reads at fixed scales go ahead, and its one search waits on its condition and on a word on its loss.
+- **The boutons:** they keep an equal weight in the megamat stage error, for now, and each stage stays held to its own flies.
 
 ## The caveats that matter most {#caveats}
 
