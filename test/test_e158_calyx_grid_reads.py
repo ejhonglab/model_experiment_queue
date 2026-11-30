@@ -215,11 +215,16 @@ def test_identity_refuses_what_is_not_a_read_through_a1():
         G.saved_run(G.new_cells()[0], 'megamat', 'P3')
 
 
-def test_open_readings_refuse():
-    for k, v in G.READINGS.items():
-        if v is None:
-            with pytest.raises(RuntimeError, match='open'):
-                G.require_reading(k)
+def test_readings_as_ruled(monkeypatch):
+    """N14 to N17 (notes/E158_rulings.md), and a reading set back to None refuses."""
+    assert G.READINGS == dict(own_permutation_form='block_within_panel', own_permutation_seeds=(1,),
+                              own_permutation_wirings='all8', own_identity_wirings='P3')
+    assert 'claude-fable-5-2' in G.RULED_BY and '12:02' in G.RULED_BY
+    for k in G.READINGS:
+        assert G.require_reading(k) == G.READINGS[k]
+        monkeypatch.setitem(G.READINGS, k, None)
+        with pytest.raises(RuntimeError, match='open'):
+            G.require_reading(k)
 
 
 # ---------------------------------------------------------------------------
@@ -322,6 +327,7 @@ def test_own_inputs():
 def test_own_plan():
     """Step 2's reads: the six zero identities on P3, the 48 measured, the 48 permuted, about 100 (the entry's)."""
     with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(G, 'wiring_glomeruli', lambda w: tuple(sorted(GL)))
         for k, v in READ.items():
             mp.setitem(G.READINGS, k, v)
         jobs = G.planned_own()
@@ -431,3 +437,80 @@ def test_gates_call_step0(monkeypatch):
         G.require_part_open()
     assert G.archive_root() == M.archive_dir()
     assert G.run_dirs(G.GRID)[1] == M.archive_dir() / 'grid' / 'read'
+
+
+def test_n17_a_wiring_with_other_glomeruli_gets_its_own_identity(monkeypatch):
+    """N17: P3's identity, and one more on a wiring whose added glomeruli differ (here M2 without V, on the mixtures)."""
+    for k, v in READ.items():
+        monkeypatch.setitem(G.READINGS, k, v)
+    monkeypatch.setattr(G, 'wiring_glomeruli', lambda w: tuple(sorted(set(GL) - ({'V'} if w == 'M2' else set()))))
+    assert G.own_identity_wirings('megamat') == ('P3',) and G.own_identity_wirings('validation2') == ('P3',)
+    assert G.own_identity_wirings('mixtures') == ('P3', 'M2') and G.own_identity_wirings() == ('P3', 'M2')
+    jobs = G.planned_own()
+    assert len(jobs) == 104 and sum(j[2] == 'zero' for j in jobs) == 8
+    byw = G.own_glomeruli_by_wiring()
+    assert byw['mixtures']['M2'] == [g for g in byw['mixtures']['P3'] if g != 'V']
+
+
+def _second_planted(monkeypatch, tmp_path, moves):
+    """The decision's inputs planted: the measured runs present (`R.load_step3_run` returns a token), the references,
+    A1's fit runs and E136's spreads; `strength_errors` the family's base 1.0 + 0.01 x the wiring's index (an own spread
+    of about 0.0245), a setting's base the same, its measured rows that plus `moves[(setting, input)]`."""
+    for k, v in READ.items():
+        monkeypatch.setitem(G.READINGS, k, v)
+    monkeypatch.setitem(M.DIRS, 'results', tmp_path / 'res')
+    monkeypatch.setitem(M.DIRS, 'local', tmp_path / 'loc')
+    monkeypatch.setitem(M.DIRS, 'archive', tmp_path / 'arc')
+    monkeypatch.setattr(G, 'commits', lambda: dict(queue_commit='q'))
+    monkeypatch.setattr(R, 'load_step3_run', lambda tag, dirs=None, settled=True: ('run', tag))
+    monkeypatch.setattr(G, 'reference_run', lambda s, i, w: ('ref', s, i, w))
+    monkeypatch.setattr(G, 'a1_fit_runs', lambda ws: {w: ('fit', w) for w in ws})
+    monkeypatch.setattr(G, 'e136_spreads', lambda: {'stage': 0.020, 'validation2/validation2/on': 0.038,
+                                                    'mixtures/cmix/on': 0.027})
+    calls = []
+
+    def errs(name, inp, runs):
+        calls.append((name, inp, tuple(runs)))
+        s, kind = name.split('__')
+        base = {w: 1.0 + 0.01 * M.WIRINGS.index(w) for w in runs}
+        d = moves.get((s, inp), 0.0) if kind.startswith('measured') else 0.0
+        return {w: v + d for w, v in base.items()}
+    monkeypatch.setattr(G, 'strength_errors', errs)
+    return calls
+
+
+def test_second_draw_decision(monkeypatch, tmp_path):
+    """N15: a second draw where the measured rows move the input's reading by more than its spread, either way (megamat
+    against E136's 0.020, the six and the control mixtures against the family's own SD over its eight wirings); A1's
+    megamat change on T, its S reads beside against its fit's best evaluation."""
+    own = float(np.std([1.0 + 0.01 * k for k in range(8)], ddof=1))
+    moves = {('family', 'megamat'): -0.021, ('A1', 'megamat'): 0.019, ('family', 'validation2'): own + 0.001,
+             ('A1', 'mixtures'): -(own - 0.001)}
+    calls = _second_planted(monkeypatch, tmp_path, moves)
+    doc = G.second_draw_decision()
+    p = doc['pairs']
+    assert {k: r['second'] for k, r in p.items()} == {
+        'family/megamat': True, 'family/validation2': True, 'family/mixtures': False,
+        'A1/megamat': False, 'A1/validation2': False, 'A1/mixtures': False}
+    assert p['family/megamat']['spread'] == 0.020 and p['family/validation2']['spread'] == pytest.approx(own)
+    assert p['A1/megamat']['wirings'] == list(M.T_WIRINGS) and set(p['A1/megamat']['change']) == set(M.T_WIRINGS)
+    assert set(p['A1/megamat']['beside_S']['change']) == set(M.S_WIRINGS)
+    assert p['A1/megamat']['beside_S']['change']['real'] == pytest.approx(0.019)
+    assert set(p['family/mixtures']['change']) == set(M.WIRINGS)
+    assert (tmp_path / 'res' / 'own_glomeruli' / G.SECOND_FILE).exists()
+    assert ('family__base', 'megamat', tuple(M.WIRINGS)) in calls
+    with pytest.raises(RuntimeError, match='open'):
+        G.second_draw_pairs(doc)
+    monkeypatch.setattr(G, 'SECOND_DRAW_UNIT', 'setting_input')
+    assert G.second_draw_pairs(doc) == [('family', 'megamat'), ('family', 'validation2')]
+    monkeypatch.setattr(G, 'SECOND_DRAW_UNIT', 'input')
+    assert G.second_draw_pairs(doc) == [('family', 'megamat'), ('family', 'validation2'), ('A1', 'megamat'),
+                                        ('A1', 'validation2')]
+
+
+def test_second_draw_waits_on_the_first(monkeypatch, tmp_path):
+    _second_planted(monkeypatch, tmp_path, {})
+    monkeypatch.setattr(G, 'wiring_glomeruli', lambda w: tuple(sorted(GL)))
+    monkeypatch.setattr(G, 'require_part_open', lambda step0_passed=True: {})
+    with pytest.raises(RuntimeError, match='seed-1 reads'):
+        G.part_own_second('viki')

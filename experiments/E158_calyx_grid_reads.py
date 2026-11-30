@@ -46,7 +46,13 @@ Parts (CLI `--part`):
   a setting's and panel's reads wait until its zero identities are exact. Each read holds both rates from where the
   setting's saved read started (the family from the wiring's fit on megamat and the mixtures and from the held megamat
   point on validation2, A1 from the held megamat point; E147's and E150's STARTS) by E147's `hold_with_input`, the
-  breadth the lab input's. Four readings are open (READINGS) and the part refuses until a planner rules.
+  breadth the lab input's. Its four readings (READINGS) are N14 to N17 of notes/E158_rulings.md: the control one
+  derangement of the odor labels within each panel for all the added rows, seed 1, on the eight wirings; the zero
+  identity on P3, and on any wiring whose added glomeruli differ from P3's (none: all eight have the same).
+- own-second (N15, after step 2's 102 reads): the decision per setting and input (`second_draw_decision`: the measured
+  rows' change of the input's reading on strength from the setting's read at the lab's input, the mean over the eight
+  wirings, A1's megamat on T, against the reading's spread; second_draw.json), then seed 2 for what it names
+  (`second_draw_pairs`; SECOND_DRAW_UNIT is open: 8 reads per pair or 16 per input).
 - flies (step 5; about 100 reads per cell): the chosen cells (`--cells`, three at most, step 4's output) on the T
   wirings with each ORN fly's own input (E150's `input_fly`, the reproducible deviation: validation2's six, megamat's
   nine (E147's), the mixtures' nine), held as E147, E150 and E151 held their model flies (`hold_with_input`, from where
@@ -88,7 +94,8 @@ takes about 2 to 6 min at 16 threads on viki, several times that on hal):
         --setenv=MALLOC_ARENA_MAX=4 --setenv=PYTHONUNBUFFERED=1 nice -n 10 ./venv/bin/python -u \\
         -m experiments.E158_calyx_grid_reads --part grid --lane <host>[-<n>] [--range i:j | --cells <name> ...] [--reverse]
     ... --part identity --lane <host> [--cell D5.8 --input megamat --wiring P3]
-    ... --part own --lane <host>[-<n>] [--reverse]                    (once READINGS are ruled)
+    ... --part own --lane <host>[-<n>] [--reverse]
+    ... --part own-second --lane <host>                              (after step 2's seed-1 reads)
     ... --part flies --cells <cell> [<cell> <cell>] --lane <host>[-<n>] [--reverse]
     ./venv/bin/python -u -m experiments.E158_calyx_grid_reads --part status
 """
@@ -135,25 +142,27 @@ SAVED_SHORT: Dict[str, str] = {
 # ---------------------------------------------------------------------------
 # readings the entry and the lock leave open (None until a planner rules; the parts that depend on one refuse)
 
+RULED_BY = ('ruled by a Fable subagent, claude-fable-5-2, spawned from viki 2026-11-30 12:02 '
+            '(notes/E158_rulings.md, "N14 to N17 (the runner\'s, step 2)")')
 READINGS: Dict[str, Optional[object]] = {
-    # step 2's control, "the added rows with odor labels permuted" (E93's precedents differ): 'block_within_panel' (one
-    # derangement of the odor labels within each of the input's panels, applied to all the added rows together: each
-    # row keeps its values and the rows their joint pattern across odors, the odors are lost, as E136's permuted flies
-    # permute odor labels; the mixtures' kiwi and control stimuli apart, as E93 kept megamat's and validation's odors
-    # apart), 'block_all' (the same over all the input's columns at once) or 'per_row_within_panel' (each added row
-    # permuted over the odors on its own, within each panel: E93's PO control)
-    'own_permutation_form': None,
-    # step 2's control's draws: (1,) one seed (the entry's "about 100 reads": 48 measured, 48 permuted and the zero
-    # identities) or (1, 2) (E93's two draws)
-    'own_permutation_seeds': None,
-    # step 2's wirings for the permuted control: 'all8' (the entry's count of about 100, and the measured rows' eight)
-    # or 'T' (E93's controls, on T only)
-    'own_permutation_wirings': None,
-    # step 2's identity with the rows at zero ("an identity run with the rows at zero, which must return the saved
-    # run"): 'P3' (one T wiring per setting and panel, 6 runs, as E147, E150 and E151 checked their input flies) or
-    # 'all8' (48 runs, as E93's part 0 checked its zero rows on each wiring); against the setting's saved read at the
-    # lab's input on that wiring (`reference_run`, fixed by the runners' precedent)
-    'own_identity_wirings': None,
+    # N14, (i). Step 2's control, "the added rows with odor labels permuted": one derangement of the odor labels within
+    # each of the input's panels, applied to all the added rows together (each row keeps its values and the rows their
+    # joint pattern across odors, the odors are lost, as E136's permuted flies permute odor labels; the mixtures' kiwi
+    # and control stimuli apart, as E93 kept megamat's and validation's odors apart). The options were 'block_all' (the
+    # same over all the input's columns) and 'per_row_within_panel' (E93's PO control). RULED_BY.
+    'own_permutation_form': 'block_within_panel',
+    # N15, (i). One draw, seed 1 (the entry's "about 100 reads"). A second draw follows E93's rule: seed 2 for a setting
+    # and input, on its eight wirings, only if the measured rows move that input's reading on strength (megamat's stage
+    # error, the six's error, the control mixtures' error) by more than its spread, either way, in the mean over the
+    # wirings (`second_draw_decision`, `--part own-second`). The option was (1, 2) from the start. RULED_BY.
+    'own_permutation_seeds': (1,),
+    # N16, (i). The permuted control on all eight wirings, paired with the measured rows (the entry's count). The option
+    # was 'T' (E93's controls). RULED_BY.
+    'own_permutation_wirings': 'all8',
+    # N17, (i). The zero identity on P3 for each setting and panel, as E147, E150 and E151 checked their input flies;
+    # a wiring whose set of added glomeruli differs from P3's gets its own identity (`own_identity_wirings`). The option
+    # was 'all8' (E93's part 0). RULED_BY.
+    'own_identity_wirings': 'P3',
 }
 
 
@@ -634,9 +643,10 @@ def model_of(setting, inp: str, wiring: str) -> dict:
 def reference_run(setting, inp: str, wiring: str):
     """A setting's saved read at the lab's input on an input and a wiring (what an input with nothing added, or an input
     fly with no deviation, must return): the family's E134 megamat_held / mixtures_held run and E136's
-    family_validation2 read (E136's `load_read`, measure_strength), A1's E136 read (A1_<input>_<wiring>), a new cell's
-    grid read (`run_location`), a saved cell's E139 or E141 read (`saved_run`). FileNotFoundError where it is not
-    saved."""
+    family_validation2 read (E136's `load_read`, measure_strength), A1's E136 read (A1_<input>_<wiring>; on megamat
+    only on T: A1 has no read at the lab's megamat input on S, where its fit's best evaluation stands, `a1_fit_runs`),
+    a new cell's grid read (`run_location`), a saved cell's E139 or E141 read (`saved_run`). FileNotFoundError where it
+    is not saved."""
     from kcq import stage_readings as R
     m = model_of(setting, inp, wiring) if isinstance(setting, str) and setting in ('family', 'A1') else None
     if m is not None:
@@ -899,14 +909,19 @@ _GLOMERULI: Dict[str, Tuple[str, ...]] = {}
 
 
 def wiring_glomeruli(wiring: str) -> Tuple[str, ...]:
-    """The glomeruli with PN boutons in a wiring (the boutons' glomeruli of E134's saved megamat_held run on it, 54 on
-    the hemibrain and its shuffles); cached."""
+    """The glomeruli with PN boutons in a wiring: the boutons' glomeruli in the units' metadata of E134's saved
+    megamat_held run on it (<tag>_units.json, locally, else the archive; 54 on the hemibrain and its shuffles); cached.
+    FileNotFoundError where it is not saved."""
     if wiring not in _GLOMERULI:
         from experiments import E134_population_baseline as B
-        run = B.load_run(B.tag_of(B.Point('megamat', 'held', wiring)))
-        if run is None:
-            raise FileNotFoundError(f"E134's megamat_held_{wiring} is not saved")
-        _GLOMERULI[wiring] = tuple(sorted({str(g) for g in np.asarray(run.meta['bouton_glomerulus'])}))
+        from kcq import stage_readings as R
+        tag = B.tag_of(B.Point('megamat', 'held', wiring))
+        f = next((Path(d) / f'{tag}_units.json' for d in R.step3_dirs() if (Path(d) / f'{tag}_run.json').exists()),
+                 None)
+        if f is None:
+            raise FileNotFoundError(f"E134's {tag} is not saved")
+        meta = json.loads(f.read_text())
+        _GLOMERULI[wiring] = tuple(sorted({str(g) for g in meta['bouton_glomerulus']}))
     return _GLOMERULI[wiring]
 
 
@@ -1030,10 +1045,25 @@ def own_tag(setting: str, inp: str, variant: str, wiring: str) -> str:
     return f'own_{setting}_{inp}_{variant}_{wiring}'
 
 
-def own_identity_wirings() -> Tuple[str, ...]:
-    """The wirings of step 2's zero identities (READINGS' own_identity_wirings: 'P3' or 'all8')."""
+def own_identity_wirings(inp: Optional[str] = None) -> Tuple[str, ...]:
+    """The wirings of step 2's zero identities on an input (READINGS' own_identity_wirings): 'P3' (N17) gives P3 and
+    every wiring whose set of added glomeruli (`own_glomeruli`) differs from P3's (none where all eight hold the same);
+    'all8' the eight. Without `inp`, the union over OWN_INPUTS in WIRINGS' order."""
     v = require_reading('own_identity_wirings')
-    return (IDENTITY_WIRING,) if v == 'P3' else tuple(disco().WIRINGS)
+    M = disco()
+    if v == 'all8':
+        return tuple(M.WIRINGS)
+    if inp is None:
+        ws = {w for i in OWN_INPUTS for w in own_identity_wirings(i)}
+        return tuple(w for w in M.WIRINGS if w in ws)
+    ref = set(own_glomeruli(inp, IDENTITY_WIRING))
+    return (IDENTITY_WIRING,) + tuple(w for w in M.WIRINGS
+                                      if w != IDENTITY_WIRING and set(own_glomeruli(inp, w)) != ref)
+
+
+def own_glomeruli_by_wiring() -> Dict[str, Dict[str, List[str]]]:
+    """Per input, each wiring's added glomeruli (`own_glomeruli`), for N17's check."""
+    return {i: {w: own_glomeruli(i, w) for w in disco().WIRINGS} for i in OWN_INPUTS}
 
 
 def own_control_wirings() -> Tuple[str, ...]:
@@ -1047,7 +1077,7 @@ def planned_own() -> List[Tuple[str, str, str, str]]:
     rows on the eight wirings, then the permuted control; within each, per setting (the family, A1) and input
     (megamat, validation2, the mixtures)."""
     M = disco()
-    out = [(s, i, 'zero', w) for s in OWN_SETTINGS for i in OWN_INPUTS for w in own_identity_wirings()]
+    out = [(s, i, 'zero', w) for s in OWN_SETTINGS for i in OWN_INPUTS for w in own_identity_wirings(i)]
     out += [(s, i, 'measured', w) for s in OWN_SETTINGS for i in OWN_INPUTS for w in M.WIRINGS]
     out += [(s, i, v, w) for v in own_variants() if v.startswith('perm') for s in OWN_SETTINGS for i in OWN_INPUTS
             for w in own_control_wirings()]
@@ -1064,13 +1094,15 @@ def own_fields(setting: str, inp: str, variant: str, wiring: str) -> dict:
 def part_own(lane: Optional[str] = None, reverse: bool = False, reclaim: bool = False,
              max_reads: Optional[int] = None, archive: bool = True) -> dict:
     """One lane of step 2's reads (`planned_own`; `reverse` from its other end), after disco's lock, step 0's identities
-    all passed and the runner's identity (`require_part_open(step0_passed=True)`). The zero identities are read and compared as they come (`identity_with_input`);
-    a measured or permuted read of a setting and input waits until that pair's zero identities are all recorded exact
-    (skipped otherwise; a failed one stops that pair's reads, letter (k)). Returns a summary."""
+    all passed and the runner's identity (`require_part_open(step0_passed=True)`). The zero identities are read and
+    compared as they come (`identity_with_input`); a measured or permuted read of a setting and input waits until that
+    pair's zero identities are all recorded exact (skipped otherwise; a failed one stops that pair's reads, letter (k)).
+    The seed-2 draw of N15 is `--part own-second`. Returns a summary."""
     lane = lane_name(lane)
     require_part_open(step0_passed=True)
     jobs = planned_own()
-    zero = {(s, i): [own_tag(s, i, 'zero', w) for w in own_identity_wirings()] for s in OWN_SETTINGS for i in OWN_INPUTS}
+    zero = {(s, i): [own_tag(s, i, 'zero', w) for w in own_identity_wirings(i)] for s in OWN_SETTINGS
+            for i in OWN_INPUTS}
     root, dirs = part_root(OWN), run_dirs(OWN, archive)
     made, waiting, failed = [], set(), set()
     for s, i, v, w in (jobs[::-1] if reverse else jobs):
@@ -1095,6 +1127,194 @@ def part_own(lane: Optional[str] = None, reverse: bool = False, reclaim: bool = 
     tab = done_tags(OWN)
     summary = dict(lane=lane, made_here=len(made), waiting_on_identity=sorted(waiting), identity_failed=sorted(failed),
                    done=len(tab & {own_tag(*j) for j in jobs}), planned=len(jobs))
+    print(json.dumps(summary, indent=1, default=str), flush=True)
+    return summary
+
+
+# ---------------------------------------------------------------------------
+# step 2's second draw (N15: E93's rule)
+
+SECOND_SEED = 2
+# the reading a setting's input is judged on (strength by odor, all the flies): megamat's stage error (its four stages),
+# the six's error (validation2/k), the control mixtures' error (cmix); disco's reading names
+SECOND_READING: Dict[str, str] = {'megamat': 'stage', 'validation2': 'validation2/k', 'mixtures': 'cmix'}
+# E136's scored spreads (measure_strength classes.json 'spreads'), beside each reading's own (megamat's is the one used)
+E136_SPREAD_KEY: Dict[str, str] = {'megamat': 'stage', 'validation2': 'validation2/validation2/on',
+                                   'mixtures': 'mixtures/cmix/on'}
+# what a second draw covers once a setting's input moves (N15 says "seed 2 for a setting and input (16 reads)", while a
+# setting and input on the eight wirings is 8 reads): 'setting_input' (seed 2 for that setting on that input, 8 reads;
+# the rule's words) or 'input' (seed 2 for both settings on that input, 16 reads; the note's count). Open: a planner
+# rules before `--part own-second` runs.
+SECOND_DRAW_UNIT: Optional[str] = None
+SECOND_DRAW_UNITS: Tuple[str, ...] = ('setting_input', 'input')
+SECOND_FILE = 'second_draw.json'
+
+
+def e136_spreads() -> Dict[str, float]:
+    """E136's scored spreads on strength (results/E136_stage_population_fit/measure_strength/classes.json 'spreads': the
+    SD, ddof 1, over the family's eight wirings; 'stage' the megamat stage error, 0.020)."""
+    with e147r().e136() as F:
+        return {k: float(v) for k, v in (_read_json(F.out_dir() / 'classes.json').get('spreads') or {}).items()}
+
+
+def a1_fit_runs(wirings: Sequence[str]) -> Dict[str, object]:
+    """A1's megamat runs on the S wirings at its classed point: its fit's best evaluation (E136's `megamat_runs`,
+    measure_strength: A1_e<best_eval>_<wiring> in fit_dirs('A1'); best_eval 122, whose coordinates are the classed
+    ones), the runs E136 scored A1's S wirings on. A1 has no read at the lab's megamat input on S."""
+    from kcq import stage_readings as R
+    with e147r().e136() as F:
+        f = _read_json(F.out_dir() / 'fit_A1.json')
+        if {k: float(v) for k, v in f['best_z'].items()} != F.fitted_z('A1'):
+            raise RuntimeError("A1's best evaluation is not at its classed point")
+        return {w: R.load_step3_run(f"A1_e{f['best_eval']}_{w}", dirs=F.fit_dirs('A1')) for w in wirings}
+
+
+def _views_context():
+    """For the block, disco's views folder is own_glomeruli/views/ (so that step 2's rows never enter step 4's tables)
+    and disco's caches are emptied before and after."""
+    import contextlib
+
+    @contextlib.contextmanager
+    def ctx():
+        M = disco()
+        old = M.DIRS.get('views')
+        M.DIRS['views'] = part_root(OWN) / 'views'
+        M._C.clear()
+        try:
+            yield M
+        finally:
+            M._C.clear()
+            if old is None:
+                M.DIRS.pop('views', None)
+            else:
+                M.DIRS['views'] = old
+    return ctx()
+
+
+def strength_errors(name: str, inp: str, runs: Mapping[str, object]) -> Dict[str, float]:
+    """A set of runs' error on strength by odor against all the flies, per wiring, at SECOND_READING[inp], read by
+    disco's reader (`read_cell` into own_glomeruli/views/, `gate_values` with each reading's own reading; megamat's
+    stage error the root mean square of its four stages, disco's `megamat_term`)."""
+    with _views_context() as M:
+        M.read_cell(name, {inp: dict(runs)}, write=True)
+        key = SECOND_READING[inp]
+        rs = M.MEGAMAT_READINGS if key == 'stage' else (key,)
+        vals = {r: M.gate_values(r, 'strength', M.HALF_ALL, mode='own', names=[name]) for r in rs}
+        out = {}
+        for w in runs:
+            try:
+                e = {r: float(vals[r].loc[(name, w)]) for r in rs}
+            except KeyError:
+                continue
+            out[w] = M.megamat_term(e) if key == 'stage' else e[key]
+        return out
+
+
+def second_draw_decision(write: bool = True) -> dict:
+    """N15's rule, once step 2's seed-1 reads are in: per setting and input, the change of SECOND_READING[input] on
+    strength (`strength_errors`) from the setting's read at the lab's input (`reference_run`) to the measured rows, per
+    wiring and its mean, against the reading's spread (D8: megamat's E136's scored spread of the stage error; the six's
+    and the control mixtures' the SD, ddof 1, over the family's eight wirings of its own reading against all the flies,
+    E136's scored value beside); a second draw where the mean moves by more than the spread, either way. A1's megamat
+    change is read on T, where its read at the lab's input is saved; on S its measured reads go beside against its
+    fit's best evaluation (`a1_fit_runs`). A pair whose reads are not all in is 'reads missing' and draws nothing.
+    Written to own_glomeruli/second_draw.json with the commits."""
+    from kcq import stage_readings as R
+    M = disco()
+    e136 = e136_spreads()
+    # the family's errors at the lab's input on the eight wirings, per input: its pairs' base and the spreads (D8)
+    fam_err = {i: strength_errors('family__base', i, {w: reference_run('family', i, w) for w in M.WIRINGS})
+               for i in OWN_INPUTS}
+    out = {}
+    for s in OWN_SETTINGS:
+        for i in OWN_INPUTS:
+            T_only = (s == 'A1' and i == 'megamat')
+            ws = tuple(M.T_WIRINGS) if T_only else tuple(M.WIRINGS)
+            meas = {}
+            for w in M.WIRINGS:
+                try:
+                    meas[w] = R.load_step3_run(own_tag(s, i, 'measured', w), dirs=run_dirs(OWN))
+                except FileNotFoundError:
+                    pass
+            rec = dict(setting=s, input=i, reading=SECOND_READING[i], wirings=list(ws))
+            missing = [w for w in ws if w not in meas]
+            if missing:
+                out[f'{s}/{i}'] = dict(rec, decision='reads missing', missing=missing, second=False)
+                continue
+            em = strength_errors(f'{s}__measured', i, {w: meas[w] for w in ws})
+            eb = fam_err[i] if s == 'family' else strength_errors(f'{s}__base', i,
+                                                                  {w: reference_run(s, i, w) for w in ws})
+            ch = {w: em[w] - eb[w] for w in ws}
+            own = spread(fam_err[i])
+            sp = e136.get(E136_SPREAD_KEY['megamat']) if i == 'megamat' else own
+            rec.update(measured=em, base=eb, change=ch, mean_change=float(np.mean(list(ch.values()))), spread=sp,
+                       spread_source=("E136's scored spread of the megamat stage error" if i == 'megamat'
+                                      else "SD (ddof 1) over the family's eight wirings, the reading's own"),
+                       spread_own=own, spread_e136=e136.get(E136_SPREAD_KEY[i]))
+            rec['second'] = bool(sp is not None and np.isfinite(sp) and abs(rec['mean_change']) > sp)
+            rec['decision'] = 'second draw' if rec['second'] else 'one draw'
+            if T_only and all(w in meas for w in M.S_WIRINGS):
+                S_w = tuple(M.S_WIRINGS)
+                ef = strength_errors('A1__fit_best_eval', i, a1_fit_runs(S_w))
+                es = strength_errors('A1__measured_S', i, {w: meas[w] for w in S_w})
+                rec['beside_S'] = dict(against="A1's fit's best evaluation (E136's megamat_runs)", measured=es, fit=ef,
+                                       change={w: es[w] - ef[w] for w in S_w})
+            out[f'{s}/{i}'] = rec
+    doc = dict(rule=("N15 (notes/E158_rulings.md): seed 2 only if the measured rows move the input's reading on "
+                     "strength by more than its spread, either way, in the mean over the wirings"), seed=SECOND_SEED,
+               unit=SECOND_DRAW_UNIT, pairs=out, host=_host(), time=_now(), **commits())
+    if write:
+        _write_json(part_root(OWN) / SECOND_FILE, doc)
+    return doc
+
+
+def spread(values: Mapping[str, float]) -> float:
+    """The SD (ddof 1) over the wirings' finite values (E136's spread; disco's `spread`)."""
+    x = np.asarray([v for v in values.values() if np.isfinite(v)], dtype=float)
+    return float(np.std(x, ddof=1)) if len(x) > 1 else float('nan')
+
+
+def second_draw_pairs(doc: Mapping) -> List[Tuple[str, str]]:
+    """The (setting, input) pairs a second draw reads from a decision (`second_draw_decision`), by SECOND_DRAW_UNIT
+    (RuntimeError while it is open): the pairs that moved, or every setting on an input where one moved."""
+    if SECOND_DRAW_UNIT not in SECOND_DRAW_UNITS:
+        raise RuntimeError(f'SECOND_DRAW_UNIT is open ({SECOND_DRAW_UNITS}): a planner rules before --part own-second')
+    moved = [(r['setting'], r['input']) for r in doc['pairs'].values() if r.get('second')]
+    if SECOND_DRAW_UNIT == 'setting_input':
+        return moved
+    ins = {i for _, i in moved}
+    return [(s, i) for s in OWN_SETTINGS for i in OWN_INPUTS if i in ins]
+
+
+def part_own_second(lane: Optional[str] = None, reverse: bool = False, reclaim: bool = False,
+                    max_reads: Optional[int] = None, archive: bool = True) -> dict:
+    """N15's second draw: after the gates of step 2 (`require_part_open(step0_passed=True)`), refused until every
+    measured read (48) and every seed-1 permuted read of step 2 is in; then the decision (`second_draw_decision`,
+    written, kept once written) and, for the pairs it names (`second_draw_pairs`), the rows permuted with seed 2 on the
+    control's wirings, claimed and resumed as every read. Returns a summary."""
+    lane = lane_name(lane)
+    require_part_open(step0_passed=True)
+    done = done_tags(OWN)
+    first = [own_tag(*j) for j in planned_own() if j[2] != 'zero']
+    left = [t for t in first if t not in done]
+    if left:
+        raise RuntimeError(f"the second draw waits on step 2's seed-1 reads: {len(left)} of {len(first)} not in")
+    path = part_root(OWN) / SECOND_FILE
+    doc = _read_json(path) or second_draw_decision(write=True)
+    pairs = second_draw_pairs(doc)
+    jobs = [(s, i, f'perm{SECOND_SEED}', w) for s, i in pairs for w in own_control_wirings()]
+    root, dirs = part_root(OWN), run_dirs(OWN, archive)
+    made = []
+    for s, i, v, w in (jobs[::-1] if reverse else jobs):
+        row = read_with_input(own_tag(s, i, v, w), model_of(s, i, w), w, i,
+                              (lambda i=i, v=v, w=w: own_input(i, v, w)), lane, root, dirs, own_fields(s, i, v, w),
+                              reclaim=reclaim, done=done_tags(OWN))
+        if row is not None:
+            made.append(row['tag'])
+        if max_reads is not None and len(made) >= max_reads:
+            break
+    summary = dict(lane=lane, pairs=pairs, planned=len(jobs), made_here=len(made),
+                   decisions={k: r.get('decision') for k, r in doc['pairs'].items()})
     print(json.dumps(summary, indent=1, default=str), flush=True)
     return summary
 
@@ -1204,7 +1424,7 @@ def part_flies(names: Sequence[str], lane: Optional[str] = None, reverse: bool =
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    ap.add_argument('--part', required=True, choices=('identity', 'grid', 'own', 'flies', 'status'))
+    ap.add_argument('--part', required=True, choices=('identity', 'grid', 'own', 'own-second', 'flies', 'status'))
     ap.add_argument('--lane', help="'<host>' (default) or '<host>-<n>'")
     ap.add_argument('--cells', nargs='+', help="--part grid: these new cells (disco's names); --part flies: the chosen")
     ap.add_argument('--range', help="--part grid: NEW_CELLS[i:j] ('i:j', 0-based, j exclusive)")
@@ -1216,7 +1436,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     ap.add_argument('--input', default=IDENTITY_INPUT, help='--part identity: the input')
     ap.add_argument('--wiring', default=IDENTITY_WIRING, help='--part identity: the wiring')
     a = ap.parse_args(argv)
-    if a.part in ('identity', 'grid', 'own', 'flies'):
+    if a.part in ('identity', 'grid', 'own', 'own-second', 'flies'):
         for k in ('OMP_NUM_THREADS', 'OMP_THREAD_LIMIT'):
             if k not in os.environ:
                 print(f'{LABEL}: {k} is not set (CLAUDE.md, "Gotchas": rastermap resets OpenMP to every core without '
@@ -1227,6 +1447,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         part_grid(a.lane, a.cells, a.range, a.reverse, a.reclaim, a.max_reads, not a.no_archive)
     elif a.part == 'own':
         part_own(a.lane, reverse=a.reverse, reclaim=a.reclaim, max_reads=a.max_reads, archive=not a.no_archive)
+    elif a.part == 'own-second':
+        part_own_second(a.lane, reverse=a.reverse, reclaim=a.reclaim, max_reads=a.max_reads, archive=not a.no_archive)
     elif a.part == 'flies':
         if not a.cells:
             raise SystemExit('--part flies needs --cells (the chosen cells, three at most)')
