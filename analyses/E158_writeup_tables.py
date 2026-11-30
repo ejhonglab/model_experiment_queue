@@ -23,7 +23,7 @@ from analyses import E152_writeup_tables as W
 from experiments import E158_calyx_released_panels as M
 
 _f, _yn, Tables = W._f, W._yn, W.Tables
-READING_NAMES = {'validation2/k': "validation2's six", 'validation2/i': 'set i', 'validation2/j': 'set j',
+READING_NAMES = {'megamat/kc_soma': "megamat's somata", 'validation2/k': "validation2's six", 'validation2/i': 'set i', 'validation2/j': 'set j',
                  'apl16/on': 'APL16 somata, APL on', 'apl16/off': 'APL16 somata, APL off'}
 
 
@@ -41,7 +41,8 @@ def _waits(what: str) -> List[str]:
 
 def load(d: Path) -> dict:
     out = {n: _rd(d / f'{n}.csv') for n in ('step1_entries', 'step1_bounds', 'step1_slopes', 'step1_without_pea',
-                                             'step1_shares')}
+                                             'step1_shares', 'step4_choices', 'step4_classes', 'step4_determined',
+                                             'step4_six', 'step4_rule2')}
     for n in ('lock', 'step0', 'step1', 'step4', 'classes', 'provenance_step1'):
         out[n] = _js(d / f'{n}.json')
     return out
@@ -85,7 +86,12 @@ def step1_tables(d: dict, T: Tables) -> List[str]:
         x['reading_name'] = x['reading'].map(lambda s: READING_NAMES.get(s, s))
         out += ["How steeply the somata's strength follows the input's (the probe's slope: the flies on the ORN "
                 "recordings, a setting on the model's own input).", '']
-        out += T.add('slopes', x, dict(reading_name='reading', who='who', slope='slope'), dict(slope='.2f'))
+        cols = dict(reading_name='reading', who='who', slope='slope')
+        fmt = dict(slope='.2f')
+        for c, h in (('r', 'Pearson r'), ('lo', 'least / 5 %'), ('hi', 'most / 95 %'), ('on_orn', 'on the ORN entries')):
+            if c in x:
+                cols[c], fmt[c] = h, '.2f'
+        out += T.add('slopes', x, cols, fmt)
     wp = d['step1_without_pea']
     if len(wp):
         x = wp[wp['setting'].isin(['family', 'E136:A1', 'E141:D5.8_inhadd1000'])].copy()
@@ -110,7 +116,49 @@ def step4_tables(d: dict, T: Tables) -> List[str]:
     s4 = d['step4']
     if not s4 or s4.get('waits'):
         return _waits(f"step 4: {s4.get('waits') if s4 else 'all 24 cells'}")
-    return ['Step 4 ran: see step4.json.', '']
+    out = []
+    r2 = s4.get('rule2') or {}
+    rows = []
+    for k, forms in r2.items():
+        g, w = k.split('|')
+        for f, v in forms.items():
+            rows.append(dict(key=M._key('rule2', g, w, f), gate=g, wirings=w, form=f, median=v.get('median'),
+                             least=v.get('least'), p5=v.get('p5'), own=v.get('own'), decides=_yn(v.get('decides'))))
+    if rows:
+        out += ["Rule 2: ρ over the cells between each loss against one half of the flies and the other, over E143's 200 "
+                "joint splits (median and minimum decide; E150's 5th percentile and the choice's own split beside).",
+                '']
+        out += T.add('rule2', pd.DataFrame(rows), dict(gate='gate', wirings='wirings', form='loss', median='median',
+                                                       least='least', p5='5th percentile', own='own split',
+                                                       decides='decides'),
+                     dict(median='.2f', least='.2f', p5='.2f', own='.2f'))
+    ch = d['step4_choices']
+    if len(ch):
+        out += ['The two choices per loss (over the cells that keep a class), their control choices.', '']
+        out += T.add('choices', ch, dict(gate='gate', form='loss', side='side', cell='cell', loss='loss',
+                                         lowest_all24='lowest of all 24', control_cell='control choice',
+                                         control_fall='control fall'), dict(loss='.3f', control_fall='.3f'))
+    kc = d['step4_classes']
+    if len(kc):
+        out += ["The choices' classes where read (under strength with the pattern a description), with \"stands\".", '']
+        out += T.add('classes', kc, dict(gate='gate', side='side', cell='cell', wording='class', fall='fall', bar='bar',
+                                         control_fall='control fall', share='share of resamples',
+                                         stands='stands'), dict(fall='.3f', bar='.3f', control_fall='.3f',
+                                                                share='.2f'))
+    dt = d['step4_determined']
+    if len(dt):
+        out += T.add('determined', dt, dict(gate='gate', factor='factor', determined='determined',
+                                            within_one_step='within one step'))
+    six = d['step4_six']
+    if len(six):
+        out += ["The cells at the six against no step (mean view over T; E155's and E156's pairings), and PEA's entry.",
+                '']
+        out += T.add('six', six, {'cell': 'cell', 'value:strength': 'strength', 'scored:strength': 'as scored',
+                                  'own:strength': 'against its own input', 'value:pattern': 'pattern',
+                                  'scored:pattern': 'pattern as scored', 'own:pattern': 'pattern, own input',
+                                  'pea': "PEA's entry"},
+                     {'value:strength': '.3f', 'value:pattern': '.3f', 'pea': '.2f'})
+    return out
 
 
 def outcomes_table(d: dict, T: Tables) -> List[str]:

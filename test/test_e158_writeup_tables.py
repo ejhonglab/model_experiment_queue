@@ -40,3 +40,13 @@ def test_tables_on_planted_files(tmp_path):
     assert '| top_share_validation2_k_all_pea |' in out and '| outcome_a |' in out
     v = pd.read_csv(tmp_path / 'writeup_values.csv')
     assert v['key'].map(lambda k: bool(KEY.match(k))).all()
+
+
+def test_step4_tables_on_planted_files(tmp_path):
+    (tmp_path / 'step4.json').write_text(json.dumps(dict(rule2={'strength|S': {'joint': dict(
+        median=0.9, least=0.6, p5=0.7, own=0.85, decides=True)}})))
+    pd.DataFrame([dict(key='choice_strength_joint_s_a', gate='strength', form='joint', side='S_a', cell='a314_k1_b1',
+                       loss=0.9, lowest_all24='a314_k1_b1', control_cell='a31p4_k1_b1', control_fall=0.01)]).to_csv(
+        tmp_path / 'step4_choices.csv', index=False)
+    out = T.main(tmp_path).read_text()
+    assert '| rule2_strength_s_joint |' in out and '| choice_strength_joint_s_a |' in out
