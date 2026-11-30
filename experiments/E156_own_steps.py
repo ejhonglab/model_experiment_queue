@@ -50,9 +50,12 @@ flies, by term:
   rise is within the setting's spread over T (CLASSES 'bouton_step'); each wiring's own values beside.
 - (h): the bouton step is the counting's and the reading's for the family and A1 on strength (H_RULE).
 - Two readings the entry and the lock leave open bear on step 6's classes (STEP6_CHOICES): the curve the no-APL boutons
-  are read through, and the spread the rise is compared with. They are not decided in code: `part_step6` refuses until
-  STEP6_RULING, STEP6_CURVE and STEP6_SPREAD record a ruling. Both curves' values and both spreads go in the table
-  once it runs; the class is read under the ruled pair alone.
+  are read through, and the spread the rise is compared with. They were not decided in code: `part_step6` refuses until
+  STEP6_RULING, STEP6_CURVE and STEP6_SPREAD record a ruling, which viki's planner gave before any step-6 statistic
+  (notes/E156_rulings.md: their own curve, 'own'; the SD over T of the setting's boutons' term, 'boutons'; a rise
+  within the spread, rise <= spread, so a fall keeps no class). Both curves' values and both spreads go in the table;
+  the class and (h) are read under the ruled pair alone, and a class that would differ under the other curve, or that
+  is kept under one spread and withheld under the other, is named in step6.json ('near_ties', rule 5).
 - Guards: the four settings' runs on T read again through this module's reading equal E148's saved views at the PN
   dendrites and the PN boutons (identity_tol); each run's boutons per glomerulus equal the hemibrain's (E138's
   `wiring_counts` of 'hemibrain-first', E142's step-0 counting), so that the model's own counting is E142's; the
@@ -66,7 +69,7 @@ step6_bouton_parts_wirings.csv, step6_guard_*.csv, step6.json; provenance_step5.
 
 Usage (from the repository root, with -m; after disco's step 0):
     ./venv/bin/python -u -m experiments.E156_own_steps --part step5      # minutes
-    ./venv/bin/python -u -m experiments.E156_own_steps --part step6      # refuses until STEP6_RULING is set
+    ./venv/bin/python -u -m experiments.E156_own_steps --part step6      # on the ruling (STEP6_RULING)
 """
 from __future__ import annotations
 
@@ -112,8 +115,9 @@ H_TERM = 'strength'
 COUNTING_SHARE, APL_SHARE = 2.0 / 3.0, 1.0 / 3.0
 COUNTING, APLS, BOTH = "the counting's and the reading's", "APL's", 'both'
 H_RULE = ("(h) applies where the bouton step is the counting's and the reading's for both the family and A1 on "
-          "strength (two thirds or more of the rise from its own dendrites to its own boutons made before APL); 'not "
-          "read' (None) where either keeps no class")
+          "strength (two thirds or more of the rise from its own dendrites to its own boutons made before APL); it "
+          "does not apply where either is classed APL's or both, whatever the other; 'not read' (None) only where "
+          "neither is classed otherwise and one or both keep no class (the ruling's item 5, notes/E156_rulings.md)")
 STEP6_CURVES: Dict[str, str] = {
     'own': "the bouton reading applied whole to the no-APL boutons, as to any run: its curve set on their own pooled "
            "values against the bouton flies (kcq.stage_readings' `read_run` of the no-APL run)",
@@ -136,9 +140,13 @@ STEP6_CHOICES: Tuple[str, ...] = (
     "Read here as direct consequences (not class-bearing for (h)): F and B are E139's F and B at pn_inhadd 1000; the "
     "counts are the run's own boutons per glomerulus (the entry's limits), checked equal to the hemibrain's (E142's "
     "step-0 counting) by a guard; the three predictions are mean views over T and the share is read on their terms.")
-STEP6_RULING: Optional[str] = None      # who ruled STEP6_CHOICES and when (before any step-6 statistic)
-STEP6_CURVE: Optional[str] = None       # one of STEP6_CURVES
-STEP6_SPREAD: Optional[str] = None      # one of STEP6_SPREADS
+# the ruling of STEP6_CHOICES (notes/E156_rulings.md, "Ruling on E156's step 6 readings"), committed before step 6 ran
+STEP6_RULING: Optional[str] = (
+    "viki's planner (a Fable subagent, claude-fable-5-2, spawned from viki 2026-11-29 22:32), notes/E156_rulings.md: "
+    "the no-APL boutons through their own curve, the spread the SD over T of the setting's boutons' term; ruled from "
+    "the text before any step-6 statistic")
+STEP6_CURVE: Optional[str] = 'own'      # one of STEP6_CURVES
+STEP6_SPREAD: Optional[str] = 'boutons'  # one of STEP6_SPREADS
 _C: Dict[object, object] = {}
 
 
@@ -560,11 +568,12 @@ def guard_reread(actual: pd.DataFrame, settings: Sequence[str] = STEP6_SETTINGS,
 
 
 def bouton_class(share: float, rise: float, spread: float) -> str:
-    """CLASSES 'bouton_step': no class where the rise is within the spread (or undefined); else the counting's and the
-    reading's at two thirds or more of the rise made before APL, APL's at a third or less, both otherwise."""
+    """CLASSES 'bouton_step': no class where the rise is within the spread, read as written, rise <= spread, so that a
+    fall keeps no class too (the ruling's item 2), or where a value is undefined; else the counting's and the reading's
+    at two thirds or more of the rise made before APL, APL's at a third or less, both otherwise."""
     if not (np.isfinite(share) and np.isfinite(rise) and np.isfinite(spread)):
         return 'no class'
-    if abs(rise) <= spread:
+    if rise <= spread:
         return "no class (the rise is within the setting's spread over T)"
     if share >= COUNTING_SHARE:
         return COUNTING
@@ -628,20 +637,53 @@ def step6_rows(noapl: Optional[Mapping[str, pd.DataFrame]], curve: str, spread: 
                                       curve=k, dendrites=float(dw.loc[wi, c]), no_apl=float(w.loc[wi, c]),
                                       boutons=float(bw.loc[wi, c])))
             if c in CLASS_TERMS:
-                cls = 'no class' if st in set(no_class) else bouton_class(rec[f'share_before_apl_{curve}'], rise,
-                                                                           spreads[spread])
+                nc = st in set(no_class)
+                oc = next(k for k in STEP6_CURVES if k != curve)
+                osp = next(k for k in STEP6_SPREADS if k != spread)
+                cls = 'no class' if nc else bouton_class(rec[f'share_before_apl_{curve}'], rise, spreads[spread])
+                # beside: the class under the other curve (the ruled spread) and under the other spread (the ruled
+                # curve), descriptions deciding nothing
+                cls_oc = 'no class' if nc else bouton_class(rec[f'share_before_apl_{oc}'], rise, spreads[spread])
+                cls_os = 'no class' if nc else bouton_class(rec[f'share_before_apl_{curve}'], rise, spreads[osp])
                 rec.update(curve=curve, spread=spread, share_before_apl=rec[f'share_before_apl_{curve}'],
-                           spread_used=spreads[spread], cls=cls, wording=_describe(cls, c))
+                           spread_used=spreads[spread], cls=cls, wording=_describe(cls, c),
+                           cls_other_curve=cls_oc, cls_other_spread=cls_os,
+                           differs_under_other_curve=bool(not nc and cls_oc != cls),
+                           kept_under_one_spread_only=bool(not nc and _kept(cls) != _kept(cls_os)))
             rows.append(rec)
     return pd.DataFrame(rows), pd.DataFrame(wrows)
 
 
+def _kept(cls) -> bool:
+    """Whether a class is kept (not a 'no class' of any kind)."""
+    return isinstance(cls, str) and not cls.startswith('no class')
+
+
+def near_ties(t6: pd.DataFrame) -> List[dict]:
+    """The classes that would differ under the other curve, or that are kept under one spread and withheld under the
+    other: near-ties on the reading (rule 5), named in step6.json."""
+    if not len(t6) or 'cls' not in t6:
+        return []
+    x = t6[t6['cls'].notna()]
+    m = x['differs_under_other_curve'].astype(bool) | x['kept_under_one_spread_only'].astype(bool)
+    return [dict(key=r['key'], setting=r['setting'], term=r['term'], cls=r['cls'],
+                 cls_other_curve=r['cls_other_curve'], cls_other_spread=r['cls_other_spread'],
+                 differs_under_other_curve=bool(r['differs_under_other_curve']),
+                 kept_under_one_spread_only=bool(r['kept_under_one_spread_only'])) for r in x[m].to_dict('records')]
+
+
 def letter_h(t6: pd.DataFrame, settings: Sequence[str] = H_SETTINGS, term: str = H_TERM) -> dict:
-    """(h) (H_RULE)."""
+    """(h) (H_RULE): False where the family or A1 is classed APL's or both, whatever the other; True where both are the
+    counting's and the reading's; None ('not read') otherwise (one or both keep no class, neither classed otherwise)."""
     x = t6[(t6['term'] == term) & t6['setting'].isin(list(settings))] if len(t6) and 'term' in t6 else pd.DataFrame()
     by = {r['setting']: r.get('cls') for r in x.to_dict('records')}
-    classed = all(isinstance(by.get(s), str) and not by[s].startswith('no class') for s in settings)
-    return dict(applies=(all(by[s] == COUNTING for s in settings) if classed else None), by=by, rule=H_RULE)
+    if any(_kept(by.get(s)) and by[s] != COUNTING for s in settings):
+        applies = False
+    elif all(by.get(s) == COUNTING for s in settings):
+        applies = True
+    else:
+        applies = None
+    return dict(applies=applies, by={s: by.get(s) for s in settings}, rule=H_RULE)
 
 
 def require_step6_ruling() -> Tuple[str, str, str]:
@@ -674,7 +716,8 @@ def part_step6() -> dict:
     L._write_csv(w6, 'step6_bouton_parts_wirings.csv')
     h = letter_h(t6)
     rec = dict(part='step6', script=SCRIPT, h=h, outcomes=['h'] if h['applies'] else [], ruling=ruling,
-               curve=curve, spread=spread, choices=list(STEP6_CHOICES), no_class=sorted(set(bad)),
+               curve=curve, spread=spread, near_ties=near_ties(t6), choices=list(STEP6_CHOICES),
+               no_class=sorted(set(bad)),
                missing=rd['missing'], guards_failed=[f'{k}:{x}' for k, df in guards.items() if len(df)
                                                      for x in df.loc[~df['passed'].astype(bool), 'key'].astype(str)],
                tables=['step6_bouton_parts.csv', 'step6_bouton_parts_wirings.csv'] +
@@ -682,7 +725,7 @@ def part_step6() -> dict:
                time=_now(), lock_sha256=lock.get('sha256'))
     L._write('step6.json', rec)
     _provenance('step6', lock, commits, seconds=rec['seconds'], ruling=ruling)
-    return {k: rec[k] for k in ('h', 'no_class', 'missing', 'guards_failed', 'seconds')}
+    return {k: rec[k] for k in ('h', 'near_ties', 'no_class', 'missing', 'guards_failed', 'seconds')}
 
 
 # ---------------------------------------------------------------------------

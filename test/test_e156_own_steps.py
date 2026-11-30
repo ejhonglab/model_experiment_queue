@@ -137,10 +137,42 @@ def test_one_bouton_per_glomerulus_with_no_apl_returns_the_dendrites_table():
 
 def test_bouton_class():
     assert M.bouton_class(0.8, 0.2, 0.05) == M.COUNTING and M.bouton_class(2 / 3, 0.2, 0.05) == M.COUNTING
-    assert M.bouton_class(0.2, 0.2, 0.05) == M.APLS and M.bouton_class(1 / 3, -0.2, 0.05) == M.APLS
+    assert M.bouton_class(0.2, 0.2, 0.05) == M.APLS and M.bouton_class(1 / 3, 0.2, 0.05) == M.APLS
     assert M.bouton_class(0.5, 0.2, 0.05) == M.BOTH
     assert M.bouton_class(0.9, 0.04, 0.05).startswith('no class')
+    assert M.bouton_class(0.9, 0.05, 0.05).startswith('no class')    # at the spread: within it
     assert M.bouton_class(np.nan, 0.2, 0.05) == 'no class'
+
+
+def test_a_fall_keeps_no_class():
+    """The ruling's item 2: a rise within the spread is rise <= spread, so a fall beyond the spread keeps no class
+    (the old reading, |rise| <= spread, classed it)."""
+    for share in (0.0, 1 / 3, 0.5, 0.8, 1.2):
+        assert M.bouton_class(share, -0.2, 0.05).startswith('no class')
+        assert M.bouton_class(share, -1e-6, 0.0).startswith('no class')
+    assert M.bouton_class(0.8, 0.2, 0.0) == M.COUNTING
+
+
+def _h(cls_family, cls_a1):
+    rows = [dict(setting=s, term='strength', cls=c) for s, c in ((M.FAMILY, cls_family), (M.A1, cls_a1)) if c]
+    rows.append(dict(setting=M.FAMILY, term='pattern', cls=M.APLS))          # the pattern does not enter (h)
+    return pd.DataFrame(rows)
+
+
+def test_letter_h_cases():
+    """The ruling's item 5: False where either is classed APL's or both, whatever the other; True where both are the
+    counting's and the reading's; 'not read' only where neither is classed otherwise and one or both keep no class."""
+    nc = "no class (the rise is within the setting's spread over T)"
+    assert M.letter_h(_h(M.COUNTING, M.COUNTING))['applies'] is True
+    for other in (M.APLS, M.BOTH):
+        assert M.letter_h(_h(other, M.COUNTING))['applies'] is False
+        assert M.letter_h(_h(M.COUNTING, other))['applies'] is False
+        assert M.letter_h(_h(other, nc))['applies'] is False                # a no class beside: still False
+        assert M.letter_h(_h(None, other))['applies'] is False              # the family not read at all
+    assert M.letter_h(_h(M.COUNTING, nc))['applies'] is None
+    assert M.letter_h(_h(nc, 'no class'))['applies'] is None
+    assert M.letter_h(_h(M.COUNTING, None))['applies'] is None
+    assert M.letter_h(pd.DataFrame())['applies'] is None
 
 
 def test_step6_rows_on_planted_parts(planted):
@@ -160,13 +192,17 @@ def test_step6_rows_on_planted_parts(planted):
     for c in M.CLASS_TERMS:
         assert r.loc[c, 'rise'] > 0 and r.loc[c, 'share_before_apl_own'] == pytest.approx(0.0, abs=0.05)
         assert r.loc[c, 'share_before_apl_boutons'] == pytest.approx(1.0, abs=0.05)
-        assert r.loc[c, 'cls'] == M.APLS
+        assert r.loc[c, 'cls'] == M.APLS and r.loc[c, 'cls_other_curve'] == M.COUNTING
+        assert r.loc[c, 'differs_under_other_curve'] and not r.loc[c, 'kept_under_one_spread_only']
+    nt = M.near_ties(t6)
+    assert sorted(x['term'] for x in nt) == sorted(M.CLASS_TERMS) and all(x['differs_under_other_curve'] for x in nt)
     t6b, _ = M.step6_rows(None, 'boutons', 'rise', settings=['family'], saved_parts=lambda st, rd: saved[rd],
                           noapl_parts=lambda st, k: noapl[k])
     assert (t6b.set_index('term').loc[list(M.CLASS_TERMS), 'cls'] == M.COUNTING).all()
     assert M.letter_h(t6b.assign(setting='family').pipe(
         lambda d: pd.concat([d, d.assign(setting=M.A1)])))['applies'] is True
-    assert M.letter_h(t6.assign(setting='family'))['applies'] is None        # A1 not read
+    # the family APL's with A1 not read: False (the ruling's item 5; under the old rule 'not read')
+    assert M.letter_h(t6.assign(setting='family'))['applies'] is False
     assert 'level' in set(t6['term']) and len(w6) == 3 * 2 * len(ws)
     with pytest.raises(ValueError):
         M.step6_rows(None, 'x', 'rise', saved_parts=lambda st, rd: saved[rd])
@@ -203,4 +239,6 @@ def test_named_settings():
     assert set(L.ELEVEN) <= set(L.MEGAMAT_23)
     assert [n for n, _, _ in M.G_CELLS] == [M.BOUTON_STEP, M.BOUTON_STEP, 'pn_bouton->kc_claw', 'kc_claw->kc_soma']
     assert M.LATER_STEPS == ('pn_dendrite->pn_bouton', 'pn_bouton->kc_claw', 'kc_claw->kc_soma')
-    assert M.STEP6_RULING is None                                       # no class-bearing reading picked in code
+    # the ruling of notes/E156_rulings.md, recorded before any step-6 statistic
+    assert M.STEP6_CURVE == 'own' and M.STEP6_SPREAD == 'boutons' and 'E156_rulings.md' in M.STEP6_RULING
+    assert M.require_step6_ruling()[1:] == ('own', 'boutons')
