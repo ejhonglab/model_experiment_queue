@@ -17,26 +17,26 @@ The interface for viki's runner and for step 4 (every name below is in this modu
   highest dose down), SAVED_CELLS (8, with the saved setting each is); `cell(name)`; `cell_z(cell)` (its coordinates in
   E136's A1, log factors of each wiring's own scales, as E139's `point_z` and E141's `arm_z`: aplpn, kckc,
   inhadd = ln(pn_inhadd / olfsysm's default), inhsc = 0, pn_inhsc following by E77's `inhsc_for`); `cell_pn_kws(cell)`.
-- The reads' ids, layout and claims are viki's runner's (experiments/E158_calyx_grid_reads.py). Step 4 asks one thing
-  of it, `runner_run(cell, input, wiring)`: the (tag, folders) of a new cell's read in E134's step-3 layout, loaded by
-  `stage_readings.load_step3_run`; and its rows' held flag (`cell_held`). INPUTS: megamat, validation2, mixtures, apl16.
-- What step 4 reads from a cell: `cell_runs(cell, input, wirings)` (a saved cell's runs from its own experiment, E143's
-  `setting_runs`; a new cell's through `runner_run`) and `cell_views(cell, key, wiring)` (the views of one reading,
-  'stage/panel/condition', as E143 and E155 read a saved setting: megamat's four stages and the somata of validation2,
-  the mixtures and the APL16 panel with APL on and off).
-- The losses as functions of a cell's errors: READINGS (the seven readings: megamat's four stages, the six's somata,
-  the APL16 somata with APL on and off), GATES ('strength', 'strength_pattern'), `reading_error(views, ref, gate)`,
-  `megamat_term(errors, without_boutons=False)`, `apl16_term(errors)`, `loss_terms(errors, gate)`, `loss(errors, gate,
-  form='joint')` with the forms beside (megamat's term alone, each term alone, megamat without the boutons, equal weight
-  per reading).
-- Rule 2: `consistency(by_split_a, by_split_b)` (per joint split, ρ over the 24 cells between the loss against one half
-  of the flies and the other; it decides at 0.8 or more at the median and 0.5 at the least).
-- `classify_choice(...)`, `wording(cls)`, `results_dir()`, `local_dir()`, `archive_dir()`, `require_lock()`.
+- The reads' ids, layout and claims are viki's runner's (experiments/E158_calyx_grid_reads.py): `runner_run` and
+  `cell_held` resolve to its `run_location` and `read_held`. INPUTS: megamat, validation2, mixtures, apl16.
+- The reader: `cell_runs(cell, input, wirings)` (a saved cell's runs from its own experiment, E152's `_setting_runs`; a
+  new cell's through `runner_run`), `read_cell(name, runs_of)` (every reading by all the flies and each half by its own
+  reading, through E148's, E151's and E150's paths, into results/.../views/), `table(reading)`, `row_errors`,
+  `gate_values` (E154's split: strength, the pattern of sharing).
+- The readings by E152's names: READINGS (megamat's four stages, the six 'validation2/k', 'apl16/on', 'apl16/off'),
+  TEST_READINGS (sets i and j, the control mixtures), BESIDE_READINGS (the kiwi mixtures); `halves(reading)`.
+- The losses: GATES ('strength', 'strength_pattern'), `megamat_term(errors, without_boutons=False)`, `apl16_term`,
+  `loss_terms`, `loss(errors, form)` with the forms beside; `errors_by_reading`, `side_losses`, `choose`,
+  `control_choice`, `determined`, `classify_choice`.
+- Rule 2: `consistency(by_split_a, by_split_b)`; the joint splits wait on ruling N4.
+- The readings the entry leaves open: RULINGS N1 to N12 (placeholders that refuse until ruled), `ruled(key)`.
+- `wording(cls)`, `results_dir()`, `local_dir()`, `require_lock()`.
 
 Usage (from the repository root, with -m):
     ./venv/bin/python -u -m experiments.E158_calyx_released_panels --part lock    # then commit experiments/E158_lock.json
     ./venv/bin/python -u -m experiments.E158_calyx_released_panels --part step0
     ./venv/bin/python -u -m experiments.E158_calyx_released_panels --part step1
+    ./venv/bin/python -u -m experiments.E158_calyx_released_panels --part views   # the cells whose reads are in
     ./venv/bin/python -u -m experiments.E158_calyx_released_panels --part step4   # once all 24 cells are in
     ./venv/bin/python -u -m experiments.E158_calyx_released_panels --part score
 """
@@ -204,16 +204,22 @@ def local_dir(part: str = '') -> Path:
 # ---------------------------------------------------------------------------
 # what step 4 asks of viki's runner
 
+def _runner():
+    import importlib
+    return importlib.import_module(RUNNER[:-3].replace('/', '.'))
+
+
 def runner_run(c: Cell, inp: str, wiring: str) -> Optional[Tuple[str, List[Path]]]:
-    """Where a new cell's read is (the one thing step 4 asks of viki's runner): (tag, folders) such that kcq's
-    `stage_readings.load_step3_run(tag, dirs=folders)` loads it (E134's step-3 layout, every stage saved), or None where
-    the read is not saved. Resolved through the runner's own function once it is pushed (its name goes in the lock)."""
-    raise NotImplementedError('the stub: waits for viki\'s runner')
+    """Where a new cell's read is (the one thing step 4 asks of viki's runner, its `run_location`): (tag, folders) such
+    that kcq's `stage_readings.load_step3_run(tag, dirs=folders)` loads it (E134's step-3 layout, every stage saved), or
+    None where the read is not saved."""
+    return _runner().run_location(c, inp, wiring)
 
 
 def cell_held(c: Cell, inp: str, wiring: str) -> Optional[bool]:
-    """Whether a read held both response rates (the runner's row, E150's `is_held`); None where not read."""
-    raise NotImplementedError('the stub: waits for viki\'s runner')
+    """Whether a new cell's read held both response rates (the runner's `read_held`: E150's `is_held` of its row); None
+    where not read."""
+    return _runner().read_held(c, inp, wiring)
 
 
 # ---------------------------------------------------------------------------
