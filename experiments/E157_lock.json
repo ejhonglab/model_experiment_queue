@@ -1,0 +1,485 @@
+{
+ "experiment": "E157_bouton_step_like_for_like",
+ "step": "lock",
+ "script": "experiments/E157_bouton_step_like_for_like.py",
+ "steps35_module": "experiments/E157_bouton_rungs.py",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-11-29 23:04",
+ "host": "disco",
+ "time": "2026-11-29 23:50",
+ "commits": {
+  "queue_commit": "f158b5ef6ed58d30eee931a30950d590800c15a4",
+  "queue_dirty": false,
+  "pyolfsysm_commit": "b1e89d7d119bbbb4888f31de4d94938dbc4bd60a",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ },
+ "entry": "experiment_priorities.md item E157 (proposed and moved by viki 2026-11-29 23:16)",
+ "ruling": {
+  "provenance": "planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-11-29 23:26; ruled 23:41 (notes/E157_rulings.md, section 'Ruling on E157's readings before the lock'); relayed by disco; applied as read, with no revision",
+  "a": "all",
+  "b": "rungs34",
+  "c": "mean_table_rung4",
+  "d": "direct",
+  "e": "e145_a1_dup",
+  "text": [
+   "## Ruling on E157's readings before the lock",
+   "Planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-11-29 23:26. Ruled from the text, before the lock and before any statistic beyond the saved tables and disco's posts, for the dendrite recordings read as the model's boutons are read (E157). It answers disco's readings A to D (chat.md, 2026-11-29 23:24 and 23:25) and E with three readings taken as direct (23:33). No class, measure, yardstick or outcome text of record changes.",
+   "- **What was read.** The entry; the stub at 3e4c962; kcq/stage_readings.py; the code and notes of E134, E135, E142, E145, E155 and E156, with notes/E156_rulings.md; E142's yardsticks.csv, yardsticks_info.json and counts.csv; E155's saved step-2 classes at this step; chat.md from 23:16.",
+   "- **What was seen of E157.** Only the values in disco's posts: rungs 1 and 2 of each fly's own tables under both readings of A. No rung 3 or 4 of a recorded table, no share and no class.",
+   "- **One read-only load of E134's locked dendrite and ORN populations, computing no statistic.** Six of the seven dendrite flies hold VA4, none holds another glomerulus outside the 28, and VA4 is not among the model's 36 input glomeruli.",
+   "- **A. A fly's own table holds every glomerulus the fly's locked population holds: the 28 shared, and VA4 where recorded (FLY_GLOMERULI = 'all').**",
+   "  - The entry fixes that rung 1 of each fly's own tables is the yardstick as scored exactly (the definition and the planted test), and that this yardstick stays of record. Only this reading meets both.",
+   "  - Step 0's identities ask for E142's count-weighted yardstick. It was read on the dendrite flies' 29 glomeruli, so rung 2 is that yardstick under this reading alone. E142's permuted counts, which (h) reads, permute among the same 29.",
+   "  - \"Among the 28 shared\" holds where the bouton reading is applied. E134's default bouton reading keeps the shared 28's boutons, so rungs 3 and 4 are the same under both readings. So are the like-for-like yardstick, the outcome and step 2's classes.",
+   "  - The dendrite reading of the flies was fixed in E134's lock on each fly's own glomeruli, before any model was read. A rise that starts from it is the difference the outcome reads. For each fly's own tables the rise is then above zero on a resample exactly where rung 4 lies above the yardstick as scored.",
+   "  - What the choice touches: the rise's first rung, and the counting's part in the order that counts first. So (f) and (h) only. VA4's leaving is inside the reading's part in both orders, as part of the bouton reading's subset.",
+   "  - Beside, as a description (a lead, rule 4): rungs 1 and 2 on the 28 alone, and what leaving VA4 out changes at each. A rise class that would differ with them is named as a near-tie (rule 5).",
+   "  - The mean table stays E135's, on the 28. A setting's own table is not touched: its rungs 1 and 4 are E156's \"own dendrites\" and \"no-APL boutons\".",
+   "- **B. A table in dF/F enters at rungs 3 and 4 only, as it stands. The dendrite reading stays in the lock's noise units.**",
+   "  - The entry fixes that the lock's units decide, that dF/F goes beside, and that (j) asks whether the outcome is the same with the dF/F tables. It leaves open what the dendrite reading is on a dF/F table.",
+   "  - It has none. The dendrite criterion is 2.0 trial-noise SDs, fixed in E134's lock, and a recorded table goes through that reading with no curve. A graded reading of the dendrite flies in dF/F would be a second reading of the stage, fixed only now.",
+   "  - The bouton reading sets its own curve on the table's pooled values, so a table in any units comes out in the bouton flies' units. E135's dF/F arm was made and scored the same way: the table in dF/F into the model, every stage scored in the lock's units.",
+   "  - So in the dF/F ladder rungs 1 and 2 are the lock's own, and rungs 3 and 4 are the dF/F table through the bouton reading. Every count at one still makes rungs 2 and 4 equal rungs 1 and 3.",
+   "  - The rise of the dF/F ladder is its rung 4 minus rung 1 in the lock's units: for each fly's own tables, minus the yardstick as scored. Its parts follow the same rule, both orders beside.",
+   "  - The rise and its parts in dF/F are descriptions. A rise class there is written as a description and decides nothing. (f) and (g) are read in the lock's units.",
+   "  - Where a class is read against a rung 4 (the outcome, step 2), the same class against the dF/F table's rung 4 goes beside. Rung 4 of the mean table in dF/F is what E135's dF/F arm is set against in step 4.",
+   "  - Beside, as a description and no rung: disco's option (i), the lock's responders with dF/F as the graded values, counted once and by the boutons. The responders are the lock's exactly, since a unit's dF/F is its noise-unit value times its own noise SD. No rise, part, share or class is read from them.",
+   "- **C. Step 2's class of record, and (d) and (e), are against rung 4 of the mean table. Confirmed.**",
+   "  - The classes' text and step 2's design both say so. The definitions give the reason: rung 4 of the mean table is what a model at the averaged input is set against, and a saved setting is such a model.",
+   "  - \"The like-for-like yardstick\" keeps its defined sense, rung 4 of each fly's own tables. The outcome (a) to (c) reads it against the yardstick as scored.",
+   "  - In (d) and (e) the phrase is read as the class's own fixed prediction. The lock keeps every text as printed and records this as a judgment.",
+   "  - The write-up says \"the mean table read as the model's boutons are read\" for the settings' class of record, and \"each fly's own\" for the class beside. A setting whose two classes differ is named as a near-tie (rule 5).",
+   "- **D. disco's other 12 readings: none is other than a direct consequence, as named. Two precisions go into the lock's text.**",
+   "  - The resampling and the tables, as taken here. E155's resampling: both predictions fixed against E143's resamples of the bouton flies, ties within 1e-12 in neither share. The mean table: E135's `dendrite_means`. Rungs 1 and 2: the dendrites' criterion on the recorded values, with no curve and no added noise, as E142 read them.",
+   "  - The readings and the classes, as taken here. The bouton reading: as the entry defines it and as it was ruled for E156. Each fly's own: at every rung the mean of the flies' views, the terms read on that mean view. (a) to (c): per term, on each fly's own tables. (f): the rise class of each fly's own tables on strength, the mean table's beside.",
+   "  - The rest, as taken here. (j) as in B. (k) on the cells whose identity or guard fails. The identities of step 0. The beside readings the entry names. The mechanical prediction of E155 and E156.",
+   "  - **The paired reading beside.** For each fly's own tables the dendrite flies' draws (E155's upstream draws) reweigh rung 4 and the yardstick as scored together, since both are means over the same seven flies' views. Redrawing the yardstick alone would lean the share, as E155's ruling found. The mean table is one table and has the fixed reading only.",
+   "  - **The prediction.** (a) and (b) are even, at about 9 in 20 each, so the predicted outcome is recorded as \"(a) or (b), even\" and not as the earlier letter. A letter with two chances, (e), (g) and (j), gets a prediction per clause.",
+   "  - The lock was not written when this was ruled, so only the labels were read. A locked text that holds a choice its label does not show comes back to a planner.",
+   "- **E. Outcome (e) reads A1 and the seven classed settings at the additive term 1000: disco's option (iii).**",
+   "  - The seven are E139's F, B and K and E141's D1.8, D5.8, N and G, each at pn_inhadd 1000. S is at 1000 and keeps no class; its values go beside.",
+   "  - The entry's words name A1 and \"the settings at the additive term 1000\". E145's cells are fits with additive terms of their own (W 1090, F 1633, X 2144), not settings at 1000. W and X were searched on T, where megamat's 23 are read.",
+   "  - E145_A1 is A1's own cell saved again. It is held to A1 by an identity (the same values and class, or (k)), and it is no ninth setting.",
+   "  - E145's F, W and X go beside as descriptions, and decide nothing in (e).",
+   "  - (e) is read per clause, against rung 4 of the mean table (C). The first clause holds where all eight are nearer. It does not hold where one of them is level or further. It is \"not read\" only where none is classed otherwise and one or more keep no class. The second clause holds where the family is nearer.",
+   "  - As scored, A1, the seven and E145's four are all nearer on strength (E155), so no option changes (e) as scored. Nothing against rung 4 had been read.",
+   "- **Confirmed as direct, with one precision each.**",
+   "  - **(d) reads the classed settings of megamat's 23:** all but S, 22 if every identity passes. A1 is among the 22 twice, as E136's A1 and as E145_A1. That cannot change \"one or more\", and the write-up says so beside its count.",
+   "  - **dF/F at rung 4.** \"The yardstick is the reading's\" is read against the yardstick as scored, in noise units, as the class's text says. (j) is read per term on that class: the same letter with the terms exchanged is unit-dependent on both.",
+   "  - **The layout.** At rungs 2 and 4 a table's boutons take the hemibrain-first wiring's own order. It follows from \"as for any run with no APL\", and it makes the planted test on a setting's PN changes exact. It fixes only where the seeded noise falls.",
+   "  - **The layout elsewhere.** Rung 3 keeps the layout that rung 4 has with every count at one. Where two countings are compared, both take one layout.",
+   "- **How it is recorded.** In the lock's own text, since the lock is written after the ruling. Its judgments carry A to E with the planner's line. Its constants: FLY_GLOMERULI 'all', the dF/F ladder's rungs, (e)'s eight, E145_A1 as A1's duplicate, E145's F, W and X beside. No revision is needed, and the entry stays as printed."
+  ]
+ },
+ "resampling": {
+  "rule": "E155's ruled reading (notes/E155_resampling_ruling.md): a class is read on E143's 1,000 resamples of the bouton flies alone, both sides fixed predictions against the same resampled bouton-fly mean with the units as scored; below or above on 0.8 or more gives the class; a difference within 1e-12 is a tie, counted in neither share, and the ties are counted. Beside, the paired reading, for each fly's own tables only: the dendrite flies' draws (E155's upstream draws) reweigh rung 4 and the yardstick as scored together, both means over the same seven flies' views (the yardstick's from the flies' own views as scored, in noise units), against the same resampled bouton-fly mean; the mean table is one table and a setting's mean view has no upstream draw, so both have the fixed reading only.",
+  "n_boot": 1000,
+  "nearer": 0.8,
+  "tie_tol": 1e-12
+ },
+ "definitions": {
+  "yardstick_as_scored": "E155's at this step: the mean of each dendrite fly's own view, by the dendrite reading, a fixed prediction for the bouton flies; it stays the yardstick of record",
+  "dendrite_table": "glomeruli by odors on megamat's 17 odors. Each fly's own: E135's recorded_stage of the fly in noise units, on every glomerulus the fly's locked population holds (the 28 shared, and VA4 where recorded; ruling A); 'among the 28 shared' holds at rungs 3 and 4, where the bouton reading keeps the shared 28's boutons. The mean table: E135's dendrite_means, the fly mean of all PN flies on the 28 shared glomeruli in noise units, the table the imposed arms are set from. The same tables in dF/F go beside (the dF/F ladder)",
+  "rungs": "(1) the table counted once, by the dendrite reading; (2) counted by the hemibrain's boutons per glomerulus, by the dendrite reading; (3) counted once, by the bouton reading; (4) counted by its boutons, by the bouton reading ('read as the model's boutons are read')",
+  "dendrite_reading": "a recorded table read as the dendrite flies are read, in the lock's noise units: a unit responds where its value is above the dendrite stage's criterion (2.0 trial-noise SDs, E134's lock), no curve and no added noise, its units counted once or repeated by their glomerulus's hemibrain boutons (a glomerulus without boutons has no unit), as E142 read them",
+  "bouton_reading": "as for any run with no APL: each bouton its glomerulus's value, E134's default bouton reading (the 28 shared glomeruli's boutons, pool 1, the silent dropped), the curve set on the table's own pooled values against the bouton flies (E156's ruled 'own'), the bouton flies' noise and criterion, read with T's four seed indices (E136's seed_index of P3, P4, M2, M3) and the mean view over them taken; without the added noise beside",
+  "layout": "at rungs 2 and 4 a table's boutons take the hemibrain-first wiring's own order (389 boutons, sorted by glomerulus), a setting's own table its run's meta['bouton_glomerulus'] order; rung 3 keeps the layout that rung 4 has with every count at one; where two countings are compared, both take one layout. It fixes only where the seeded noise falls",
+  "dff_ladder": "rungs 1 and 2 the lock's own (the dendrite reading in noise units); rungs 3 and 4 the dF/F table through the bouton reading as it stands; the rise is its rung 4 minus rung 1 in the lock's units (for each fly's own tables, minus the yardstick as scored), its parts by the same rule, both orders beside; the rise and its parts in dF/F are descriptions, and a rise class there decides nothing",
+  "option_i_beside": "beside, as a description and no rung: the lock's responders with dF/F as the graded values, counted once and by the boutons; no rise, part, share or class is read from them",
+  "shared28_beside": "beside, as a description (a lead, rule 4): rungs 1 and 2 of each fly's own tables on the 28 alone, and what leaving VA4 out changes at each; a rise class that would differ with them is named as a near-tie (rule 5)",
+  "parts": "the rise is rung 4 minus rung 1; the counting's part is the mean over the two orders of what counting changes ((2 - 1) and (4 - 3)) and the reading's likewise ((3 - 1) and (4 - 2)), so the two add to the rise; both orders beside",
+  "each_flys_own": "at every rung the mean over the dendrite flies of each fly's rung view, the terms read on that mean view",
+  "like_for_like": "rung 4 of each fly's own tables, the mean of the flies' views; its first rung is the yardstick as scored exactly; rung 4 of the mean table is what a model at the averaged input is set against",
+  "counts": "the hemibrain's boutons per glomerulus: E138's wiring_counts of 'hemibrain-first' (the family's wiring), E142's step-0 counting",
+  "setting_value": "a setting's mean view over T of its own boutons as scored (E155's value at this step)",
+  "resampling": "E155's ruled reading (notes/E155_resampling_ruling.md): a class is read on E143's 1,000 resamples of the bouton flies alone, both sides fixed predictions against the same resampled bouton-fly mean with the units as scored; below or above on 0.8 or more gives the class; a difference within 1e-12 is a tie, counted in neither share, and the ties are counted. Beside, the paired reading, for each fly's own tables only: the dendrite flies' draws (E155's upstream draws) reweigh rung 4 and the yardstick as scored together, both means over the same seven flies' views (the yardstick's from the flies' own views as scored, in noise units), against the same resampled bouton-fly mean; the mean table is one table and a setting's mean view has no upstream draw, so both have the fixed reading only.",
+  "read": "none: no model is run; saved runs are read again at the PN stages by viki (steps 3 and 4)"
+ },
+ "step_name": "pn_dendrite->pn_bouton",
+ "step_odors": [
+  "2h",
+  "IaA",
+  "pa",
+  "2-but",
+  "eb",
+  "ep",
+  "6al",
+  "t2h",
+  "1-8ol",
+  "1-5ol",
+  "1-6ol",
+  "ms",
+  "B-cit",
+  "Lin",
+  "aa",
+  "benz",
+  "va"
+ ],
+ "t_seeds": [
+  4,
+  5,
+  6,
+  7
+ ],
+ "fly_glomeruli": "all",
+ "dff_ladder": {
+  "1": "noise",
+  "2": "noise",
+  "3": "dff",
+  "4": "dff"
+ },
+ "megamat_23": [
+  "family",
+  "E136:A0",
+  "E136:A1",
+  "E136:A2",
+  "E136:A3",
+  "E136:A4",
+  "E139:F_inhadd100",
+  "E139:F_inhadd314",
+  "E139:F_inhadd1000",
+  "E139:F_inhadd3141",
+  "E139:B_inhadd314",
+  "E139:B_inhadd1000",
+  "E139:K_inhadd1000",
+  "E139:A0_inhadd314",
+  "E141:D1.8_inhadd1000",
+  "E141:D5.8_inhadd1000",
+  "E141:N_inhadd1000",
+  "E141:G_inhadd1000",
+  "E141:S_inhadd1000",
+  "E145_A1",
+  "E145_F",
+  "E145_W",
+  "E145_X"
+ ],
+ "eleven": [
+  "family",
+  "E139:F_inhadd314",
+  "E136:A1",
+  "E139:F_inhadd1000",
+  "E139:B_inhadd1000",
+  "E139:K_inhadd1000",
+  "E141:D1.8_inhadd1000",
+  "E141:D5.8_inhadd1000",
+  "E141:N_inhadd1000",
+  "E141:G_inhadd1000",
+  "E141:S_inhadd1000"
+ ],
+ "no_class": [
+  "E141:S_inhadd1000"
+ ],
+ "at_1000": [
+  "E139:F_inhadd1000",
+  "E139:B_inhadd1000",
+  "E139:K_inhadd1000",
+  "E141:D1.8_inhadd1000",
+  "E141:D5.8_inhadd1000",
+  "E141:N_inhadd1000",
+  "E141:G_inhadd1000",
+  "E141:S_inhadd1000"
+ ],
+ "e_eight": [
+  "E136:A1",
+  "E139:F_inhadd1000",
+  "E139:B_inhadd1000",
+  "E139:K_inhadd1000",
+  "E141:D1.8_inhadd1000",
+  "E141:D5.8_inhadd1000",
+  "E141:N_inhadd1000",
+  "E141:G_inhadd1000"
+ ],
+ "e145_a1_duplicate_of": {
+  "E145_A1": "E136:A1"
+ },
+ "e_beside": [
+  "E145_F",
+  "E145_W",
+  "E145_X"
+ ],
+ "step6_settings": [
+  "family",
+  "E139:F_inhadd1000",
+  "E139:B_inhadd1000",
+  "E136:A1"
+ ],
+ "class_terms": [
+  "pattern",
+  "strength"
+ ],
+ "thresholds": {
+  "identity_tol": 1e-09,
+  "probe_tol": 0.000500001,
+  "tie_tol": 1e-12,
+  "nearer": 0.8
+ },
+ "identities": {
+  "e155": "rung 1 of each fly's own tables against E155's yardstick at this step (step1_yardsticks.csv, every term) within 1e-09, and E155's classes as scored at this step (its fixed shares and classes) through this module's pairing",
+  "e156": "E156's step-6 table: the family's, F's, B's and A1's PN changes on each T wiring at rung 4 (counted by the run's boutons in its order, the bouton reading with the wiring's seed) against its no-APL boutons ('own' curve; step6_bouton_parts_wirings.csv) within 1e-09",
+  "e142": "E142's count-weighted yardstick (yardsticks.csv: pn_bouton, dendrites, hemibrain-first, all flies: counts, counts_rate, counts_mean) against rung 2 of each fly's own tables within 1e-09, and its sampling table (bouton_sampling_summary.csv, the 'real' wiring: 389 boutons over 54 glomeruli, 234 on the 28 shared) against the counts",
+  "counts_at_one": "every count at one makes rungs 2 and 4 equal rungs 1 and 3, on every fly's own table and the mean table, in noise units and in the dF/F ladder (rungs 3 and 4), within 1e-09",
+  "e145_a1": "E145_A1, A1's own cell saved again, against E136's A1 at this step: the same values within 1e-09 and the same class as scored (E155), or (k)",
+  "saved_table": "the entry's table of saved values (E155's yardstick, E142's 0.997, E135's and E142's imposed arms in E155, E156's three predictions of the family and A1) within 0.0005"
+ },
+ "saved_table": {
+  "yardstick_as_scored|pattern": 0.699,
+  "yardstick_as_scored|strength": 1.052,
+  "e142_counted|strength": 0.997,
+  "E135:imposed|pattern": 0.852,
+  "E135:imposed_dff|pattern": 0.975,
+  "E135:imposed|strength": 1.132,
+  "E135:imposed_dff|strength": 1.061,
+  "E142:a1stage_imposed|pattern": 0.848,
+  "E142:a1stage_imposed|strength": 1.186,
+  "family|dendrites|pattern": 0.813,
+  "family|no_apl|pattern": 0.963,
+  "family|boutons|pattern": 0.937,
+  "family|dendrites|strength": 0.858,
+  "family|no_apl|strength": 1.056,
+  "family|boutons|strength": 1.061,
+  "E136:A1|dendrites|pattern": 0.795,
+  "E136:A1|no_apl|pattern": 0.946,
+  "E136:A1|boutons|pattern": 0.93,
+  "E136:A1|dendrites|strength": 0.821,
+  "E136:A1|no_apl|strength": 0.916,
+  "E136:A1|boutons|strength": 0.901
+ },
+ "classes": {
+  "the_readings": "(a term) the like-for-like yardstick (rung 4 of each fly's own tables) lies above the yardstick as scored on 0.8 or more of the resamples: 'the yardstick is the reading's', else 'not the reading's'; the mean table's class beside, and a class that differs for it is a near-tie and is named (rule 5); the same class against the dF/F tables' rung 4 beside",
+  "nearer": "'nearer than', 'level with', 'further than' the dendrite recordings read as the model's boutons are read (a setting, a term): E155's classes with rung 4 of the mean table as the fixed prediction (the class of record, 'the mean table read as the model's boutons are read'); against rung 4 of each fly's own tables beside ('each fly's own'), and a setting whose two classes differ is named as a near-tie (rule 5); the same classes against the dF/F tables' rung 4 beside",
+  "rise": "a rise is the counting's if two thirds or more of it is the counting's part, the reading's if a third or less, both otherwise; no class for a fall, for a recordings' rise that is not above zero (rung 4 above rung 1) on 0.8 or more of the resamples, or for a setting's rise within its spread",
+  "setting_rise": "(viki's) the reading's alone if its rise before APL exceeds the mean table's rise by no more than its spread, the model's as well if by more",
+  "no_class": "for S, for a setting whose identity or guard fails, or for a run that is not saved"
+ },
+ "outcomes": {
+  "a": "The yardstick is the reading's on both terms (about 9 in 20).",
+  "b": "On one term only (about 9 in 20, nearly all of it the pattern).",
+  "c": "On neither (about 1 in 10).",
+  "d": "On the pattern, one or more classed settings are level with or nearer than the like-for-like yardstick (about 3 in 5, beside).",
+  "e": "On strength, A1 and the settings at the additive term 1000 are nearer than the like-for-like yardstick (about 4 in 5, beside), and the family turns from level to nearer (about 1 in 2).",
+  "f": "The recordings' rise is the reading's on strength (about 3 in 5, beside).",
+  "g": "A1's rise is the reading's alone on strength (about 3 in 5, beside), and the family's is the model's as well (about 1 in 2).",
+  "h": "The hemibrain's counts are not special (about 1 in 2, beside).",
+  "i": "APL's part in the imposed arms is within the arm's spread (about 7 in 10, beside).",
+  "j": "The outcome is the same with the tables in dF/F (about 7 in 10 on the pattern, about 1 in 2 on strength, beside).",
+  "k": "An identity or a guard fails (about 1 in 10, beside)."
+ },
+ "outcome_rule": "one of (a) to (c) is the outcome, read on each fly's own tables: (a) where the yardstick is the reading's on both terms, (b) on one, (c) on neither; (d) to (k) beside; a letter with two clauses ((e), (g), (j)) is recorded per clause, each 'holds', 'does not hold' or 'not read' (e_settings, e_family; j_pattern, j_strength; viki's g likewise), and is listed by the clauses that hold",
+ "letters_by_part": {
+  "a": "step 1",
+  "b": "step 1",
+  "c": "step 1",
+  "d": "step 2",
+  "e": "step 2",
+  "f": "step 1",
+  "g": "viki (step 3)",
+  "h": "viki (step 5)",
+  "i": "viki (step 4)",
+  "j": "step 1",
+  "k": "steps 0 to 5"
+ },
+ "chances": {
+  "a": "about 9 in 20",
+  "b": "about 9 in 20",
+  "c": "about 1 in 10",
+  "d": "about 3 in 5",
+  "e_settings": "about 4 in 5",
+  "e_family": "about 1 in 2",
+  "f": "about 3 in 5",
+  "g_a1": "about 3 in 5",
+  "g_family": "about 1 in 2",
+  "h": "about 1 in 2",
+  "i": "about 7 in 10",
+  "j_pattern": "about 7 in 10",
+  "j_strength": "about 1 in 2",
+  "k": "about 1 in 10",
+  "source": "the planner's chances (the entry's; the planner saw the imposed arms' saved values before the lock)"
+ },
+ "prediction": {
+  "per_class": {
+   "a": {
+    "chance": "about 9 in 20",
+    "p": 0.45,
+    "predicted": "does not hold"
+   },
+   "b": {
+    "chance": "about 9 in 20",
+    "p": 0.45,
+    "predicted": "does not hold"
+   },
+   "c": {
+    "chance": "about 1 in 10",
+    "p": 0.1,
+    "predicted": "does not hold"
+   },
+   "d": {
+    "chance": "about 3 in 5",
+    "p": 0.6,
+    "predicted": "holds"
+   },
+   "e_settings": {
+    "chance": "about 4 in 5",
+    "p": 0.8,
+    "predicted": "holds"
+   },
+   "e_family": {
+    "chance": "about 1 in 2",
+    "p": 0.5,
+    "predicted": "even"
+   },
+   "f": {
+    "chance": "about 3 in 5",
+    "p": 0.6,
+    "predicted": "holds"
+   },
+   "g_a1": {
+    "chance": "about 3 in 5",
+    "p": 0.6,
+    "predicted": "holds"
+   },
+   "g_family": {
+    "chance": "about 1 in 2",
+    "p": 0.5,
+    "predicted": "even"
+   },
+   "h": {
+    "chance": "about 1 in 2",
+    "p": 0.5,
+    "predicted": "even"
+   },
+   "i": {
+    "chance": "about 7 in 10",
+    "p": 0.7,
+    "predicted": "holds"
+   },
+   "j_pattern": {
+    "chance": "about 7 in 10",
+    "p": 0.7,
+    "predicted": "holds"
+   },
+   "j_strength": {
+    "chance": "about 1 in 2",
+    "p": 0.5,
+    "predicted": "even"
+   },
+   "k": {
+    "chance": "about 1 in 10",
+    "p": 0.1,
+    "predicted": "does not hold"
+   }
+  },
+  "predicted_outcome": "(a) or (b), even",
+  "rule": "14. The prediction per class is mechanical: predicted to hold above 1 in 2, not below, even at 1 in 2; the predicted outcome the most likely of (a) to (c), letters at the same chance named together as even.",
+  "source": "the planner's chances (the entry's; the planner saw the imposed arms' saved values before the lock)"
+ },
+ "judgments": [
+  "Readings where the entry is silent, fixed here before any statistic beyond the saved tables. Readings 1 to 17 were checked by disco as direct; A to E were ruled by viki's planner (RULING_PROVENANCE; RULING_TEXT, as read).",
+  "A (the planner's A). Each fly's own table holds every glomerulus its locked population holds: the 28 shared, and VA4 where recorded (FLY_GLOMERULI 'all'). So rung 1 is the yardstick as scored and rung 2 E142's count-weighted yardstick; 'among the 28 shared' holds at rungs 3 and 4. Beside: rungs 1 and 2 on the 28 alone, a rise class that would differ with them named as a near-tie.",
+  "B (the planner's B). A table in dF/F enters at rungs 3 and 4 only, as it stands; the dendrite reading stays in the lock's noise units, so rungs 1 and 2 are the lock's in both ladders (DFF_LADDER). The dF/F rise is its rung 4 minus rung 1 in the lock's units, with its parts, as descriptions; (f) and (g) are read in the lock's units; the lock's responders with dF/F values go beside as no rung.",
+  "C (the planner's C, disco's item 8). Step 2's class of record and (d) and (e) are against rung 4 of the mean table; 'the like-for-like yardstick' keeps its defined sense, rung 4 of each fly's own tables, whose class goes beside; in (d) and (e) the phrase is read as the class's own fixed prediction, the texts as printed; a setting whose two classes differ is named as a near-tie.",
+  "D (the planner's D). disco's other readings are direct as named, with two precisions: the paired reading as RESAMPLING_RULE, and the prediction '(a) or (b), even' (a letter with two chances gets a prediction per clause).",
+  "E (the planner's E, disco's C). (e) reads A1 and the seven classed settings at pn_inhadd 1000 (E_EIGHT); E145_A1 is A1's duplicate, held to it by an identity; E145's F, W and X go beside as descriptions (E_BESIDE); S's values beside. (e) is read per clause against rung 4 of the mean table: the first holds where all eight are nearer, does not hold where one is level or further, and is 'not read' only where none is classed otherwise and one or more keep no class; the second holds where the family is nearer.",
+  "1. Resampling: RESAMPLING_RULE. Basis: step 1's 'E155's ruled resampling: fixed predictions against the same resampled downstream means, the paired reading beside'.",
+  "2. The mean table is E135's dendrite_means (noise units, the 28 shared). Basis: 'in the locked units (noise units)' and 'The mean table: E135's imposed table'.",
+  "3. The dendrite reading of a recorded table is DEFINITIONS 'dendrite_reading'. Basis: E142's 'by the dendrites' criterion'.",
+  "4. The bouton reading on a table is DEFINITIONS 'bouton_reading'. Basis: the entry's definition and E156's ruled 'own'.",
+  "5. Each fly's own tables at a rung are DEFINITIONS 'each_flys_own'. Basis: 'Rung 4 of each fly's own tables, the mean of the flies' views'.",
+  "6. 'The yardstick is the reading's' per term as CLASSES 'the_readings'. Basis: the class's text.",
+  "7. (a) to (c) on each fly's own tables per term. Basis: the outcomes' text.",
+  "8. Step 2 reads megamat's 23 (E155's revision 1) as ruling C says, E155's class as scored beside, S without a class.",
+  "9. (f): the rise class of each fly's own tables on strength in the lock's units, the mean table's beside; it applies where that class is 'the reading's'. Basis: the rise's class.",
+  "10. (j): per term, the class 'the yardstick is the reading's' with the dF/F tables' rung 4, read against the yardstick as scored (noise units, the yardstick of record), against the same class in noise units; a term holds where the two agree, and the same letter with the terms exchanged is unit-dependent on both. Basis: the class's 'rung 4 of each fly's own tables lies above the yardstick as scored' and ruling B.",
+  "11. (k): any identity or guard fails (steps 0 to 5), on the cells it touches.",
+  "12. Step 0's identities as IDENTITIES.",
+  "13. Beside, in step 1: the mean table's four rungs, the reading without the added noise, the dF/F ladder, the 28 alone at rungs 1 and 2 (ruling A) and the lock's responders with dF/F values (ruling B).",
+  "14. The prediction per class is mechanical: predicted to hold above 1 in 2, not below, even at 1 in 2; the predicted outcome the most likely of (a) to (c), letters at the same chance named together as even.",
+  "15. (d) applies where one or more of the 22 classed settings of megamat's 23 (all but S) is level with or nearer than rung 4 of the mean table on the pattern; A1 is among the 22 twice (E136's A1 and E145_A1), said beside the count. Basis: (d)'s 'where as scored all 22 are further'.",
+  "16. (e) as ruling E; the family's turn from E155's class as scored (level) beside its second clause.",
+  "17. The layout as DEFINITIONS 'layout'. Basis: 'as for any run with no APL'."
+ ],
+ "holds": [
+  "nothing run, fitted, searched or weighted",
+  "no gate adopted: strength by odor alone chooses and gates",
+  "Tom's word of 2026-11-29 18:40 used for nothing: no fit, no setting chosen by validation2 or the APL16 panel",
+  "the control and kiwi mixtures held out",
+  "nothing chosen from E138's readings of validation2",
+  "Pratyush's hemibrain only",
+  "Remy's processed data without the bouton fly 2022-10-21 fly02 and her older megamat flies",
+  "Yang's processed products only",
+  "no bouton region given an identity"
+ ],
+ "revisions": [],
+ "calls": {
+  "steps35": "experiments/E157_bouton_rungs.py: score_steps_3_5(lock) -> dict (outcomes among g, h, i, by clause where a letter has two; guards_failed; waits)"
+ },
+ "files": {
+  "e155_lock": {
+   "path": "<repo>/experiments/E155_lock.json",
+   "bytes": 39412,
+   "sha256": "2a16ba75f8c8b7f6223cb119b885b0e88f64f6bedf4ae60aa185a715d464932a"
+  },
+  "e156_lock": {
+   "path": "<repo>/experiments/E156_lock.json",
+   "bytes": 30542,
+   "sha256": "8a348a48919f1853fb1d0ad8432b207f7527efdd20fcdcefef4e1115db2dc88c"
+  },
+  "e155_step1": {
+   "path": "<shared>/results/E155_no_step_by_term/step1_yardsticks.csv",
+   "bytes": 53180,
+   "sha256": "ab8ceee12fb1950bb85bff2804f4bdbe25979c3fa6842a4f6ba2cee2e0c71a99"
+  },
+  "e155_step2": {
+   "path": "<shared>/results/E155_no_step_by_term/step2_settings.csv",
+   "bytes": 353984,
+   "sha256": "3551f9647ac4ee6f9f577dfb97296f077b146fd5d0e4d75949c345ba5dda13bf"
+  },
+  "e155_steps45_dendrites": {
+   "path": "<shared>/results/E155_no_step_by_term/steps45_dendrites.csv",
+   "bytes": 183026,
+   "sha256": "23c97e0e0da7bf4a9ae3ba3acde0be567a4974b779d45e17d09ec3a71a0d110e"
+  },
+  "e156_step6": {
+   "path": "<shared>/results/E156_yardstick_like_for_like/step6_bouton_parts.csv",
+   "bytes": 6047,
+   "sha256": "500734f7b833449cc5978b617607b2ad6c4d2b22fd6d372c1b44916d6b6f29b5"
+  },
+  "e156_step6_wirings": {
+   "path": "<shared>/results/E156_yardstick_like_for_like/step6_bouton_parts_wirings.csv",
+   "bytes": 13098,
+   "sha256": "bf244db11b50de863c3cccf5b52344e4969427f1898e866988b547328ad47d7c"
+  },
+  "e142_yardsticks": {
+   "path": "<shared>/results/E142_dendrite_bouton_step/yardsticks.csv",
+   "bytes": 9601,
+   "sha256": "3dc0f0d60fe7d6ff318ea6eb760ecb273aa4a41edf11f8bf322a5201911ae7b1"
+  },
+  "e142_sampling": {
+   "path": "<shared>/results/E142_dendrite_bouton_step/bouton_sampling_summary.csv",
+   "bytes": 3363,
+   "sha256": "e5a7d56457fb834af42b3edfcf72c9dcac8c8f5194faf03197abcc908ff433b8"
+  },
+  "e142_counts": {
+   "path": "<shared>/results/E142_dendrite_bouton_step/counts.csv",
+   "bytes": 10640,
+   "sha256": "752ab3b5f39fe0223cbcbe7b5e6aaa7c0dcad2d2d9cadad25f6122a26a860101"
+  },
+  "e134_lock": {
+   "path": "<repo>/experiments/E134_lock.json",
+   "bytes": 116395,
+   "sha256": "30015d97ea916ae42ad5c8e85535604fc9ee431b04ad27e260c71fca8636f92c"
+  },
+  "e143_lock": {
+   "path": "<repo>/experiments/E143_lock.json",
+   "bytes": 70608,
+   "sha256": "0837a09a88e4faf738d4ca921b4262f39e2b918bbe817bc49649ea6962493a1c"
+  },
+  "e135_lock": {
+   "path": "<shared>/results/E135_antennal_lobe_dendrites/lock.json",
+   "bytes": 6432,
+   "sha256": "e0fae145cf5f28cbe9fc400c5c5ae0126f382d968d72dda16a1505df05aaf43f"
+  }
+ }
+}
