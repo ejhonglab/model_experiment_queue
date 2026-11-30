@@ -117,3 +117,16 @@ def test_min_max_keys(monkeypatch, tmp_path):
     assert 'the lowest of 2 rows' in R.tooltip(lo)
     with pytest.raises(KeyError):
         R.resolve('min:E2:g=a:v')
+
+
+def test_last_experiment_reads_states_with_an_outcome(tmp_path, monkeypatch):
+    from reports import report_values
+    rows = ['| E1 | a | completed | hal | p | a | 11-04 17:45 | 11-26 20:42 (#27) |',
+            '| E2 | b | completed (outcomes (d) and (f); a control still running, beside) | hal | p | a | s | 11-27 17:31 (#5) |',
+            '| E3 | c | completed (outcome (a), with (e)) | hal | p | a | s | 11-29 18:21 (staged) |',
+            '| E4 | d | running | hal | p | a | s | 11-30 01:00 (#1) |']
+    (tmp_path / 'experiment_priorities.md').write_text('\n'.join(rows) + '\n')
+    monkeypatch.setattr(report_values.H, 'shared_dir', lambda: tmp_path)
+    last = report_values._last_experiment()
+    assert last.value.endswith('-11-29 18:21')
+    assert '(E3)' in str(vars(last))

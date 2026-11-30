@@ -280,6 +280,13 @@ directory's notes/ and are linked from here.
 
 ## Resolved
 
+### The Summary's "last model experiment" was stuck at 2026-11-26 20:42 (found 2026-11-29 18:37, hal; resolved 2026-11-29, hal)
+- **What.** `reports/report_values.py`'s `_last_experiment` matched only index rows whose state is exactly "completed".
+  Rows since E145 (completed 2026-11-27 17:31) read "completed (outcome ...)" and were skipped.
+- **What it affected.** The header line of every Summary built from 2026-11-27 17:31 on. No statistic.
+- **Done.** The state may carry an outcome in parentheses; a test covers it. The Summary's next build shows the right
+  time (the function reads 2026-11-29 21:30 now, E155).
+
 ### E152's part B pooled two readings in its two-thirds shares (found 2026-11-29 17:05, viki's E153 Summary planner)
 - **What.** E152's part B reads each two-thirds draw twice at the held-out somata: in the deciding reading (mode 'own',
   the re-read on the part, since step 0's re-read check missed) and on the other source beside (mode 'own_view', the
