@@ -382,6 +382,13 @@ def strength_errors(reading: str, odors: Sequence[str], half: str = 'all', mode:
     return e
 
 
+def part_b_unit_files() -> List[Path]:
+    """Part B's own re-read units (results/E152_odor_sampling/reread/part_b/u<index>.parquet), which disco's
+    `reread_table` leaves out since 01191b2."""
+    d = Path(P.results_dir()) / 'reread' / REREAD_B_KIND
+    return sorted(d.glob('u*.parquet')) if d.is_dir() else []
+
+
 def reread_rows() -> Optional[pd.DataFrame]:
     """The re-read reading's rows against all the flies (half 'all'; name, wiring, reading, part, strength, sharing,
     breadth, all): disco's `reread_table` (--part reread's one-odor-left-out parts and first 20 splits, every unit of
@@ -391,6 +398,15 @@ def reread_rows() -> Optional[pd.DataFrame]:
         x = P.reread_table()
     except FileNotFoundError:
         return None
+    # disco's reread_table reads its own kinds' folders only since 01191b2, so part B's own units are added here
+    fs = part_b_unit_files()
+    if fs:
+        x = pd.concat([x] + [pd.read_parquet(f) for f in fs], ignore_index=True)
+        for c in ('name', 'wiring', 'reading', 'part', 'half'):
+            if c in x.columns:
+                x[c] = x[c].astype(str)
+        x = x.drop_duplicates([c for c in ('name', 'wiring', 'reading', 'part', 'half') if c in x.columns],
+                              keep='first')
     if 'half' in x.columns:
         x = x[x['half'].astype(str) == P.HALF_ALL]
     return x

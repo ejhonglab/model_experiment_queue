@@ -280,6 +280,7 @@ def test_reread_rows_keep_all_the_flies(monkeypatch):
     x = pd.DataFrame([dict(name='family', wiring='P3', reading='cmix', part='loo:c1', half=h, strength=1.0, all=2.0)
                       for h in (P.HALF_ALL, 'sub:0-1')])
     monkeypatch.setattr(P, 'reread_table', lambda: x)
+    monkeypatch.setattr(B, 'part_b_unit_files', lambda: [])
     assert list(B.reread_rows()['half']) == [P.HALF_ALL]
 
     def missing():
@@ -481,3 +482,15 @@ def test_two_thirds_share_is_the_deciding_readings_only():
     assert r.n_two_thirds_read == 2 and r.share_two_thirds == pytest.approx(0.5)
     assert r.n_two_thirds_other_source_read == 2 and r.share_two_thirds_other_source == pytest.approx(1.0)
     assert json.loads(r.shares_two_thirds) == {'holds': 0.5, 'megamat only': 0.5}
+
+
+def test_reread_rows_add_part_bs_own_units(monkeypatch, tmp_path):
+    """Part B's own units are read beside disco's `reread_table`, which leaves them out since 01191b2."""
+    x = pd.DataFrame([dict(name='family', wiring='P3', reading='cmix', part='loo:c1', half=P.HALF_ALL, strength=1.0)])
+    u = pd.DataFrame([dict(name='E136:A1', wiring='P4', reading='cmix', part='tt:3', half=P.HALF_ALL, strength=2.0)])
+    f = tmp_path / 'u00000.parquet'
+    u.to_parquet(f)
+    monkeypatch.setattr(P, 'reread_table', lambda: x)
+    monkeypatch.setattr(B, 'part_b_unit_files', lambda: [f])
+    r = B.reread_rows()
+    assert set(r['part']) == {'loo:c1', 'tt:3'} and len(r) == 2
