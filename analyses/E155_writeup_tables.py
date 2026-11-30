@@ -184,6 +184,12 @@ def released_table(d: dict, T: Tables) -> List[str]:
             f"{tg.get('dose') if tg.get('dose') is not None else '–'}; at validation2's six "
             f"{_f(tg.get('v2_minus_yardstick'), '+.3f')} from the ORN recordings' {_f(tg.get('v2_yardstick'), '.3f')}; "
             f"class as scored {tg.get('cls_scored')}).", '']
+    wo = (rel.get('without_a1') or {}).get('together') or {}
+    if wo:
+        out += [f"Beside, the choice without A1: {wo.get('choice')} (on {_f(wo.get('share'), '.2f')} of the resamples; "
+                f"{'a near-tie' if wo.get('near_tie') else 'not a near-tie'}; "
+                f"{'at an end of the range' if wo.get('end_of_range') else 'inside the range'})"
+                + ("; (k) is marked: the two differ." if rel.get('k_marked') else '.'), '']
     return out
 
 
@@ -196,16 +202,20 @@ def outcomes_table(d: dict, T: Tables) -> List[str]:
     waits = cl.get('waits') or {}
     by_part = (d['lock'] or {}).get('letters_by_part') or E.LETTERS_BY_PART
     rows = []
-    for x in 'abcdefghijkl':
+    for x in ('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j_pattern', 'j_strength', 'k', 'l'):
         if x in 'abc':
             applies = 'yes, the outcome' if first == x else 'no'
         elif x == 'f' and 'step3' in waits:
             applies = 'waits for step 3'
-        elif x in 'eh' and 'steps45' in waits:
+        elif x in ('e', 'h') and 'steps45' in waits:
             applies = 'waits for steps 4 and 5'
         else:
             applies = _yn(x in letters)
-        rows.append(dict(key=f'outcome_{x}', outcome=f'({x}) {E.OUTCOMES[x]}', applies=applies, part=by_part.get(x, '')))
+        if x == 'k' and (cl.get('mine') or {}).get('k_marked'):
+            applies += ' (marked: the choice without A1 differs)'
+        lab = f'(j) on {E.TERM_LABELS[x[2:]]}' if x.startswith('j_') else f'({x})'
+        rows.append(dict(key=f'outcome_{x}', outcome=f'{lab} {E.OUTCOMES[x[0]]}', applies=applies,
+                         part=by_part.get(x[0], '')))
     out = T.add('outcomes', pd.DataFrame(rows), dict(outcome='outcome', applies='applies', part='from'))
     mine = cl.get('mine') or {}
     out += [f"On the pattern at megamat's somata from the claws, nearer than no step (described): "

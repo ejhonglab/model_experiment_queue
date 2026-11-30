@@ -198,3 +198,17 @@ def test_seeds_are_the_draws(monkeypatch):
     assert (d == np.random.default_rng([E.UP_SEED + 1, E.SOURCES.index('validation2/i')]).integers(0, 3, size=(10, 3))).all()
     u = E.draws_of('megamat/pn_dendrite', 10, upstream=True)
     assert (u == np.random.default_rng([E.UP_SEED, E.SOURCES.index('megamat/pn_dendrite')]).integers(0, 3, size=(10, 3))).all()
+
+
+def test_letter_j_per_term():
+    rows = []
+    for n in E.FLIES_ORN_STEPS:
+        for t in E.CLASS_TERMS:
+            mi = 2.0 if (n == 'orn->kc_soma' and t == 'pattern') else 1.0
+            y = 5.0 if (n == 'orn->kc_claw' and t == 'strength') else 1.0     # read once outside its own interval
+            rows.append(dict(step=n, term=t, yardstick=y, p5=0.9, p95=1.1, model_input=mi,
+                             model_input_outside=not (0.9 <= mi <= 1.1)))
+    j = E.letter_j(pd.DataFrame(rows))
+    assert j['by_term']['pattern']['applies'] and j['by_term']['pattern']['marked'] == ['orn->kc_soma']
+    assert not j['by_term']['strength']['applies'] and j['by_term']['strength']['no_class'] == ['orn->kc_claw']
+    assert E.outcome_text('j_pattern').endswith('On the pattern of sharing.')

@@ -700,12 +700,17 @@ ELEVEN: Tuple[str, ...] = ('family', 'E139:F_inhadd314', 'E136:A1', 'E139:F_inha
                            'E139:K_inhadd1000', 'E141:D1.8_inhadd1000', 'E141:D5.8_inhadd1000', 'E141:N_inhadd1000',
                            'E141:G_inhadd1000', 'E141:S_inhadd1000')
 NO_CLASS_BAND: Tuple[str, ...] = ('E141:S_inhadd1000',)        # leaves a realism band on P3 as scored (E141's record)
-# the released panels' choice (the ruling's 4): the family and the eight at pn_inhadd 1000 that keep a class decide; the
-# choice with A1 in the set goes beside; F at 314 and S beside
-CHOICE_SET: Tuple[str, ...] = ('family', 'E139:F_inhadd1000', 'E139:B_inhadd1000', 'E139:K_inhadd1000',
+# the released panels' choice (the supplementary ruling's 1): the family and E150's nine at pn_inhadd 1000 that keep a
+# class (A1, F, B, K, D1.8, D5.8, N, G) decide; the choice without A1 goes beside, (k) marked if the two differ; F at
+# 314 and S beside
+CHOICE_SET: Tuple[str, ...] = ('family', 'E136:A1', 'E139:F_inhadd1000', 'E139:B_inhadd1000', 'E139:K_inhadd1000',
                                'E141:D1.8_inhadd1000', 'E141:D5.8_inhadd1000', 'E141:N_inhadd1000', 'E141:G_inhadd1000')
-CHOICE_SET_WITH_A1: Tuple[str, ...] = CHOICE_SET + ('E136:A1',)
-CHOICE_BESIDE: Tuple[str, ...] = ('E136:A1', 'E139:F_inhadd314', 'E141:S_inhadd1000')
+CHOICE_SET_WITHOUT_A1: Tuple[str, ...] = tuple(n for n in CHOICE_SET if n != 'E136:A1')
+CHOICE_BESIDE: Tuple[str, ...] = ('E139:F_inhadd314', 'E141:S_inhadd1000')
+# (d): megamat's 23 less E135's four arms decide (their PN stage is fitted to or set from the dendrite flies); the four
+# beside (the supplementary ruling's 3)
+D_SETTINGS: Tuple[str, ...] = tuple(P.MEGAMAT_SETTINGS_WITHOUT_E135)
+D_BESIDE: Tuple[str, ...] = tuple(n for n in P.MEGAMAT_SETTINGS if n not in D_SETTINGS)
 # "at an end of the range": the family's scale of the inhibition among KCs (no rise: the family, F, B and G, E154's
 # description) or the largest dose read (E150's dose ladder)
 NO_RISE: Tuple[str, ...] = ('family', 'E139:F_inhadd1000', 'E139:B_inhadd1000', 'E141:G_inhadd1000')
@@ -742,6 +747,8 @@ PROBE_STRENGTH: Dict[str, Tuple[float, float, float, float]] = {
     'E141:N_inhadd1000': (1.102, 1.099, 1.092, 1.098), 'E141:G_inhadd1000': (1.147, 1.080, 1.086, 1.105),
     'E141:S_inhadd1000': (1.062, 1.126, 1.143, 1.111)}
 PROBE_ORN_V2_STRENGTH = (1.01, 5.0e-3 + 1e-9)
+# one fly against the others on the pattern, all of a megamat stage's odors (the probe's "for scale"), printed to 2 places
+PROBE_ONE_FLY: Dict[str, float] = {'pn_dendrite': 0.97, 'pn_bouton': 0.75, 'kc_claw': 0.80, 'kc_soma': 0.76}
 
 # the steps of E134's no-step table, by this module's names
 E134_STEP_NAMES: Dict[str, str] = {
@@ -765,6 +772,24 @@ ENTRY = 'experiment_priorities.md item E155 (proposed and moved by viki 2026-11-
 RESAMPLE_DECIDES: Optional[str] = 'fixed'
 RESAMPLE_BESIDE: Optional[str] = 'paired'
 RULING: str = 'planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-11-29 19:02; ruled 19:12'
+SUPPLEMENTARY_RULING: str = ('planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-11-29 19:02; '
+                              'posted 19:17')
+SUPPLEMENTARY_TEXT: Tuple[str, ...] = (
+    "1. Reading 3 as corrected: A1 is in the choice set. The deciding set is the family plus A1, F, B, K, D1.8, D5.8, "
+    "N and G; S and F at 314 beside. 'At an end of the range' unchanged. The choice without A1 goes beside, and (k) is "
+    "marked if the two differ. Reason: the entry's choice is 'among the family and those at pn_inhadd 1000 that keep a "
+    "class', with no 'at fixed scales'; its 'A1 and the eight at pn_inhadd 1000' lists E150's nine in their order; the "
+    "probe ranks A1 among the candidates, and (k) asks where a fit of the calyx's two scales would end, which at "
+    "megamat is A1.",
+    "2. Accepted as written: (g), with S beside for want of a class; (i) on the 15 odors, with the aggregate over flies "
+    "checked against the probe's four all-odor values; one odor left out at every main step, read as the first "
+    "ruling's reading 4 (here its 5); a term's own unit.",
+    "3. Amended, (d): the three steps stand, but E135's four arms among megamat's 23 are read beside and do not decide "
+    "(d); their PN stage is fitted to or set from the dendrite flies.",
+    "4. Amended, (j): the source stands, but it is read per term, not 'on either': the pattern marks the pattern's "
+    "classes and strength marks strength's, each with the first ruling's planted test (the yardstick read once inside "
+    "its own interval).",
+    "Everything else from the 19:12 ruling stands.")
 RULING_TEXT: Tuple[str, ...] = (
     "1. The class: the yardstick is E134's as scored, the upstream flies' full mean, a fixed prediction; a class is "
     "read on E143's resamples of the downstream flies alone, the setting and the yardstick each against the same "
@@ -826,13 +851,13 @@ DEFINITIONS: Dict[str, str] = {
                    "wirings; the same values as megamat_held's), read as the ORN flies are (a response a value above "
                    "the ORN stage's criterion, 2.0), their mean view over T as the prediction for each later megamat "
                    "stage from the ORNs",
-    'released_choice': "the setting, among the family and the eight at pn_inhadd 1000 that keep a class (F, B, K, D1.8, "
-                       "D5.8, N, G), with the lowest root mean square of its strength errors at validation2's six and "
-                       "the APL16 somata with APL on and off, each reading whole as scored (validation2's six on 15 "
-                       "odors, the APL16 somata on all 16), a setting's value there the mean over T of its wirings' "
+    'released_choice': "the setting, among the family and E150's nine at pn_inhadd 1000 that keep a class (A1, F, B, K, "
+                       "D1.8, D5.8, N, G), with the lowest root mean square of its strength errors at validation2's six "
+                       "and the APL16 somata with APL on and off, each reading whole as scored (validation2's six on "
+                       "15 odors, the APL16 somata on all 16), a setting's value there the mean over T of its wirings' "
                        "strength errors (E150's reading), the mean view's value beside; each reading's own choice "
-                       "beside; the choice with A1 in the set beside; F at 314 and S beside, outside the choice; the "
-                       "dose's ladder E150's (B 1.0, D1.8, A1 3.24, D5.8 5.83)",
+                       "beside; the choice without A1 beside, (k) marked if the two differ; F at 314 and S beside, "
+                       "outside the choice; the dose's ladder E150's (B 1.0, D1.8, A1 3.24, D5.8 5.83)",
     'read': 'none: no model is run; saved runs are read again only by hal (step 3) and viki (step 5)',
 }
 CLASSES: Dict[str, str] = {
@@ -906,29 +931,32 @@ JUDGMENTS: Tuple[str, ...] = (
     "3. The released panels' choice reads each panel whole as scored (validation2's six on 15 odors, the APL16 somata "
     "on all 16), a setting's value there the mean over T of its wirings' strength errors (E150's reading and the "
     "probe's), the mean view's value beside; the together value is the root mean square of the three.",
-    "4. The choice set deciding is the family and the eight at pn_inhadd 1000 that keep a class (F, B, K, D1.8, D5.8, "
-    "N, G); the choice with A1 in the set goes beside; F at 314 and S beside (the ruling's 4). 'At an end of the range' "
-    "is the family's scale of the inhibition among KCs (no rise: the family, F, B, G) or the largest dose read (D5.8, "
-    "on E150's ladder B, D1.8, A1, D5.8).",
+    "4. The choice set deciding is the family and E150's nine at pn_inhadd 1000 that keep a class (A1, F, B, K, D1.8, "
+    "D5.8, N, G); the choice without A1 goes beside, and (k) is marked if the two differ; F at 314 and S beside (the "
+    "supplementary ruling's 1, replacing the first ruling's 4). 'At an end of the range' is the family's scale of the "
+    "inhibition among KCs (no rise: the family, F, B, G) or the largest dose read (D5.8, on E150's ladder B, D1.8, A1, "
+    "D5.8).",
     "5. One odor left out, at megamat and at the held-out somata alike, is read like the whole from the saved per-pair "
     "parts restricted to the part (E148's and E152's tables; the units on the part), with the resamples; a mixture "
     "panel's part without the mixture and its dilutions goes with them (E152's leave_one_out); E154's split re-reads "
     "go beside at the held-out somata with no class (the ruling's 5).",
     "6. The APL16 somata beside: APL on against the control flies and APL off against APL output blocked (TNT), both "
     "from megamat's ORN flies.",
-    "7. (d) reads megamat's 23 settings at the ORNs to the dendrites, the ORNs to the boutons and the dendrites to the "
-    "boutons, and applies where every one is 'further than no step' on the pattern at all three.",
+    "7. (d) reads E143's 19 (megamat's 23 less E135's four arms, which go beside: their PN stage is fitted to or set "
+    "from the dendrite flies; the supplementary ruling's 3) at the ORNs to the dendrites, the ORNs to the boutons and "
+    "the dendrites to the boutons, and applies where every one is 'further than no step' on the pattern at all three.",
     "8. (g) reads the 27 at validation2's six from its ORNs on strength, and applies where none is 'nearer than no "
-    "step'.",
+    "step'; S, without a class, beside.",
     "9. (i) compares, on each megamat stage from the ORNs on the 15 odors, the yardstick's pattern read once with one "
     "downstream fly against the others (each fly against the mean of the others, in the units as scored on those odors, "
     "the root mean square over the flies of each fly's pattern): it applies where the yardstick is below at the "
-    "dendrites, boutons and claws and not below at the somata. The probe's 0.97 / 0.75 / 0.80 / 0.76 on all the odors "
-    "go beside.",
-    "10. (j) reads the model's input (DEFINITIONS 'model_input') at the four megamat stages from the ORNs, on the "
-    "pattern and on strength: it applies where the model's input lies outside the yardstick's 5 to 95 % interval on "
-    "either term at one stage or more; a stage and term whose yardstick read once lies outside its own interval keeps "
-    "no class there (the ruling's 2); a stage where it applies has its classes marked 'the yardstick is the reading's'.",
+    "dendrites, boutons and claws and not below at the somata. The aggregate over flies is checked in step 0 against "
+    "the probe's 0.97 / 0.75 / 0.80 / 0.76 on all the odors (PROBE_ONE_FLY; the mean over the flies beside).",
+    "10. (j) reads the model's input (DEFINITIONS 'model_input') at the four megamat stages from the ORNs, per term "
+    "(the supplementary ruling's 4): on the pattern it applies where the model's input lies outside the yardstick's 5 "
+    "to 95 % interval on the pattern at one stage or more, and marks the pattern's classes at the step from the ORNs to "
+    "that stage; likewise on strength; a stage and term whose yardstick read once lies outside its own interval keeps "
+    "no class there (the ruling's 2). The score lists it as 'j_pattern' and 'j_strength'.",
     "11. The class with one odor left out is read for the eleven at every main step; a part on which a class differs "
     "from the whole's is a lead (rule 4) and changes no class.",
     "12. 'Each term in a unit of its own' (step 1, beside): a term of the yardstick over the root mean square of the "
@@ -1001,6 +1029,7 @@ def lock_contents() -> dict:
         experiment=EXPERIMENT, step='lock', script=SCRIPT, step3_module=STEP3_MODULE, steps45_module=STEPS45_MODULE,
         planner=PLANNER, host=_host(), time=_now(), commits=H.code_commits(), entry=ENTRY,
         resampling=dict(decides=RESAMPLE_DECIDES, beside=RESAMPLE_BESIDE, ruling=RULING, ruling_text=list(RULING_TEXT),
+                        supplementary_ruling=SUPPLEMENTARY_RULING, supplementary_text=list(SUPPLEMENTARY_TEXT),
                         decides_text=RESAMPLE_MODE_TEXT[RESAMPLE_DECIDES],
                         beside_text=RESAMPLE_MODE_TEXT.get(RESAMPLE_BESIDE) if RESAMPLE_BESIDE else None,
                         paired_rule=PAIRED_RULE, n_boot=N_BOOT, up_seed=UP_SEED, sources=SOURCES, seeds=seeds()),
@@ -1010,7 +1039,9 @@ def lock_contents() -> dict:
         flies_orn_steps=list(FLIES_ORN_STEPS), class_terms=list(CLASS_TERMS), gating_terms=list(GATING_TERMS),
         term_columns=list(TERM_COLUMNS), megamat_settings=list(P.MEGAMAT_SETTINGS), e135_arms=list(E135_ARMS),
         heldout_settings=list(P.SETTINGS), eleven=list(ELEVEN), no_class_band=list(NO_CLASS_BAND),
-        choice_set=list(CHOICE_SET), choice_set_with_a1=list(CHOICE_SET_WITH_A1), choice_beside=list(CHOICE_BESIDE),
+        choice_set=list(CHOICE_SET), choice_set_without_a1=list(CHOICE_SET_WITHOUT_A1),
+        choice_beside=list(CHOICE_BESIDE), d_settings=list(D_SETTINGS), d_beside=list(D_BESIDE),
+        probe_one_fly=PROBE_ONE_FLY,
         no_rise=list(NO_RISE),
         dose_ladder=[list(x) for x in DOSE_LADDER], largest_dose=LARGEST_DOSE, end_of_range=list(END_OF_RANGE),
         released_readings=list(RELEASED_READINGS), model_input=list(MODEL_INPUT),
@@ -1253,6 +1284,12 @@ def identity_probe() -> pd.DataFrame:
         for c, v in zip(list(RELEASED_READINGS) + ['together'], vals):
             add('strength', f'{s}_{c}', float(rv.loc[s, c]), v, PROBE_TOL)
     add('strength', 'orn_validation2_k', float(yardstick('orn->validation2/k')['strength']), *PROBE_ORN_V2_STRENGTH)
+    for st, v in PROBE_ONE_FLY.items():
+        loo = loo_reading(f'megamat/{st}', P.reading_odors(f'megamat/{st}'))
+        add('one_fly', f'{st}_rms', float(np.sqrt(np.nanmean(loo['pattern'].to_numpy(dtype=float) ** 2))), v,
+            PROBE_RANGE_TOL)
+        rows.append(dict(key=_key('probe', 'one_fly', f'{st}_mean_beside'), table='one_fly', what=f'{st}_mean_beside',
+                         here=float(np.nanmean(loo['pattern'])), printed=v, max_abs_diff=0.0, passed=True))
     return pd.DataFrame(rows)
 
 
@@ -1298,7 +1335,15 @@ def require_step0() -> dict:
 def loo_terms(name: str, odors: Optional[Sequence[str]] = None) -> pd.DataFrame:
     """One downstream fly against the others: per fly, its parts against the mean of the other flies, in the units as
     scored on the step's odors (index the flies)."""
-    ref = reference(name, odors)
+    return loo_of(reference(name, odors))
+
+
+def loo_reading(reading: str, odors: Sequence[str]) -> pd.DataFrame:
+    """`loo_terms` at a reading on `odors` (the probe's check of (i)'s aggregate)."""
+    return loo_of(ref_of(reading, odors))
+
+
+def loo_of(ref: Ref) -> pd.DataFrame:
     flies = list(next(iter(ref.parts.values())).index)
     rows = []
     for i, f in enumerate(flies):
@@ -1392,8 +1437,9 @@ def letter_i(df: pd.DataFrame) -> dict:
 
 
 def letter_j(df: pd.DataFrame) -> dict:
-    """(j): the model's input outside the yardstick's interval on the pattern or on strength at one megamat stage or
-    more from the ORNs."""
+    """(j), per term (the supplementary ruling's 4): the model's input outside the yardstick's interval at one megamat
+    stage or more from the ORNs, the pattern marking the pattern's classes and strength strength's; a stage and term
+    whose yardstick read once lies outside its own interval keeps no class there."""
     x = df[df['term'].isin(list(CLASS_TERMS)) & df['step'].isin(list(FLIES_ORN_STEPS))]
     if 'model_input' not in x or not x['model_input'].notna().any():
         return dict(applies=None, by={}, marked=[])
@@ -1404,9 +1450,13 @@ def letter_j(df: pd.DataFrame) -> dict:
         by[f'{r.step}|{r.term}'] = dict(model_input=r.model_input, yardstick=r.yardstick, p5=r.p5, p95=r.p95,
                                         yardstick_inside=inside,
                                         outside=bool(r.model_input_outside) if inside else None)
-    marked = sorted({k.split('|')[0] for k, v in by.items() if v['outside']})
-    no_class = sorted(k for k, v in by.items() if v['outside'] is None)
-    return dict(applies=bool(marked), by=by, marked=marked, no_class=no_class)
+    by_term = {}
+    for t in CLASS_TERMS:
+        kt = {k: v for k, v in by.items() if k.endswith(f'|{t}')}
+        marked = sorted(k.split('|')[0] for k, v in kt.items() if v['outside'])
+        by_term[t] = dict(applies=bool(marked), marked=marked,
+                          no_class=sorted(k.split('|')[0] for k, v in kt.items() if v['outside'] is None))
+    return dict(by=by, by_term=by_term)
 
 
 # ---------------------------------------------------------------------------
@@ -1519,6 +1569,9 @@ def loo_heldout(name: str) -> pd.DataFrame:
                 out.append(dict(step=name, left_out=lab, name=st, read=False))
                 continue
             whole = mean_t_terms(s.down, st)
+            if whole is None:
+                out.append(dict(step=name, left_out=lab, name=st, read=False))
+                continue
             rec = dict(step=name, left_out=lab, name=st, read=True, n_odors=len(part))
             for c in CLASS_TERMS:
                 v = float(z[c].mean())
@@ -1569,13 +1622,13 @@ def released_part(n_boot: int = N_BOOT) -> dict:
     shares = {r: rs[r].value_counts(normalize=True).to_dict() for r in rs.columns}
     tog = choice['together']
     cc = choice_class(shares['together'], tog)
-    choice_a1 = released_choice(vals, CHOICE_SET_WITH_A1)
-    rs_a1 = released_resamples(n_boot, CHOICE_SET_WITH_A1)
-    shares_a1 = {r: rs_a1[r].value_counts(normalize=True).to_dict() for r in rs_a1.columns}
-    beside_a1 = dict(choice=choice_a1, shares=shares_a1,
-                     together=dict(choice=choice_a1['together'], **choice_class(shares_a1['together'],
-                                                                                choice_a1['together']),
-                                   dose=dict(DOSE_LADDER).get(choice_a1['together'])))
+    choice_wo = released_choice(vals, CHOICE_SET_WITHOUT_A1)
+    rs_wo = released_resamples(n_boot, CHOICE_SET_WITHOUT_A1)
+    shares_wo = {r: rs_wo[r].value_counts(normalize=True).to_dict() for r in rs_wo.columns}
+    cc_wo = choice_class(shares_wo['together'], choice_wo['together'])
+    beside_wo = dict(choice=choice_wo, shares=shares_wo,
+                     together=dict(choice=choice_wo['together'], **cc_wo,
+                                   dose=dict(DOSE_LADDER).get(choice_wo['together'])))
     dose = dict(DOSE_LADDER).get(tog)
     yv2 = float(yardstick('orn->validation2/k')['strength'])
     rec = {cr.panel_name: cr.cls_scored for cr in S4.class_records()}
@@ -1583,7 +1636,8 @@ def released_part(n_boot: int = N_BOOT) -> dict:
                 together=dict(choice=tog, **cc, dose=dose,
                               v2_minus_yardstick=float(vals.loc[tog, 'validation2/k']) - yv2,
                               v2_yardstick=yv2, cls_scored=rec.get(tog)),
-                k=cc['k'], with_a1=beside_a1)
+                k=cc['k'], without_a1=beside_wo,
+                k_marked=bool(cc['k'] != cc_wo['k'] or tog != choice_wo['together']))
 
 
 def choice_class(shares: Mapping[str, float], choice: str) -> dict:
@@ -1616,6 +1670,10 @@ def part_step2() -> dict:
                 bad = x['name'].isin(list(no_class))
                 x.loc[bad, f'{m}:{c}:cls'] = 'no class'
                 x.loc[bad, f'{m}:{c}:wording'] = 'no class'
+        s1 = json.loads((results_dir() / 'step1.json').read_text()) if (results_dir() / 'step1.json').exists() else {}
+        for c in CLASS_TERMS:
+            jt = ((s1.get('j') or {}).get('by_term') or {}).get(c) or {}
+            x[f'{c}:yardstick_is_the_readings'] = n in set(jt.get('marked') or [])
         x['beside'] = STEPS[n].beside
         x['e135_arm'] = x['name'].isin([a for a in E135_ARMS if a not in P.MEGAMAT_SETTINGS])
         x['key'] = [_key('setting', n, s) for s in x['name']]
@@ -1659,17 +1717,31 @@ def my_letters(st: pd.DataFrame, s1: Mapping, rel: Mapping, s0: Mapping, mode: s
     held = {k: nearer(SOMA_OUTCOME_STEPS[k], 'pattern', eleven) for k in ('validation2', 'cmix')}
     any_held = any(held.values())
     first = 'c' if any_held else ('a' if mega else 'b')
-    d_by = {}
+    d_by, d_beside = {}, {}
     for n in BEFORE_CALYX_STEPS:
-        x = st[(st['step'] == n) & st['name'].isin(list(P.MEGAMAT_SETTINGS))]
+        x = st[(st['step'] == n) & st['name'].isin(list(D_SETTINGS))]
         d_by[n] = dict(further=int((x[f'{mode}:pattern:cls'] == 'further than no step').sum()), of=int(len(x)))
+        z = st[(st['step'] == n) & st['name'].isin(list(D_BESIDE))]
+        d_beside[n] = dict(zip(z['name'], z[f'{mode}:pattern:cls']))
     d = all(v['further'] == v['of'] and v['of'] > 0 for v in d_by.values())
     g_x = st[(st['step'] == 'orn->validation2/k') & st['name'].isin(list(P.SETTINGS))]
     g_near = sorted(g_x.loc[g_x[f'{mode}:strength:cls'] == 'nearer than no step', 'name'])
-    return dict(first=first, megamat_nearer=mega, heldout_nearer=held, d=d, d_by=d_by, g=not g_near,
-                g_nearer=g_near, i=(s1.get('i') or {}).get('applies'), j=(s1.get('j') or {}).get('applies'),
-                j_marked=(s1.get('j') or {}).get('marked'), k=bool(rel.get('k')),
-                l=not bool(s0.get('identity_passed', True)))
+    jt = (s1.get('j') or {}).get('by_term') or {}
+    return dict(first=first, megamat_nearer=mega, heldout_nearer=held, d=d, d_by=d_by, d_beside=d_beside, g=not g_near,
+                g_nearer=g_near, g_beside={'E141:S_inhadd1000': 'no class (leaves a band)'},
+                i=(s1.get('i') or {}).get('applies'), j_pattern=(jt.get('pattern') or {}).get('applies'),
+                j_strength=(jt.get('strength') or {}).get('applies'), j=jt, k=bool(rel.get('k')),
+                k_marked=bool(rel.get('k_marked')), l=not bool(s0.get('identity_passed', True)))
+
+
+def outcome_text(letter: str) -> str:
+    """An outcome's text; (j) per term ('j_pattern', 'j_strength')."""
+    if letter.startswith('j_'):
+        return f"{OUTCOMES['j']} On {TERM_LABELS[letter[2:]]}."
+    return OUTCOMES[letter]
+
+
+TERM_LABELS: Dict[str, str] = {'pattern': 'the pattern of sharing', 'strength': 'strength by odor'}
 
 
 def part_score() -> dict:
@@ -1696,12 +1768,16 @@ def part_score() -> dict:
             waits[key] = f'{type(e).__name__}: {e}'
     hal = list((parts.get('step3') or {}).get('outcomes') or [])
     viki = list((parts.get('steps45') or {}).get('outcomes') or [])
-    beside_l = [x for x in 'defghijkl' if (x in 'dgijkl' and ml.get(x)) or (x == 'f' and x in hal) or
-                (x in 'eh' and x in viki)]
+    beside_l = []
+    for x in 'defghijkl':
+        if x == 'j':
+            beside_l += [f'j_{t}' for t in CLASS_TERMS if ml.get(f'j_{t}')]
+        elif (x in 'dgikl' and ml.get(x)) or (x == 'f' and x in hal) or (x in 'eh' and x in viki):
+            beside_l.append(x)
     letters = [ml['first']] + beside_l
     rec = dict(mine=ml, mine_beside_mode=beside, modes=dict(decides=dec, beside=bes), step3=parts.get('step3'),
                steps45=parts.get('steps45'), waits=waits, first_of_a_to_c=ml['first'], outcomes=letters,
-               outcome_text={x: OUTCOMES[x] for x in letters}, time=_now(), host=_host(),
+               outcome_text={x: outcome_text(x) for x in letters}, time=_now(), host=_host(),
                lock_sha256=lock.get('sha256'))
     _write_json(results_dir() / 'classes.json', rec)
     provenance('score', lock, commits)
