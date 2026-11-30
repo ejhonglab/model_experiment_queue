@@ -336,11 +336,21 @@ def megamat_stage_error(gate: str, half: str, names: Optional[Sequence[str]] = N
 
 def setting_levels(reading: str, part: str = 'sharing/who', half: str = 'all') -> pd.Series:
     """Each saved row's mean distance over the pairs of a sharing part (the raw level, before the flies' mean is taken
-    off), indexed (name, wiring)."""
-    t = P.table_of(reading)
-    sel = t.rows.get_level_values('half') == str(half)
-    x = t.model_parts[part][sel]
-    return pd.Series(x.mean(axis=1, skipna=True).to_numpy(), index=x.index.droplevel('half'), name=part)
+    off), indexed (name, wiring). At megamat E149's picks are added from E152's part B's views, as `split_errors` adds
+    them (E148's views lack them); a row already in E148's views is kept from there."""
+    rd = P.READINGS[reading]
+    frames = [P.table_of(reading)]
+    if rd.panel == 'megamat':
+        x = G3.e149_tables().get(rd.stage)
+        if x is not None:
+            frames.append(x)
+    out = []
+    for tab in frames:
+        sel = tab.rows.get_level_values('half') == str(half)
+        x = tab.model_parts[part][sel]
+        s = pd.Series(x.mean(axis=1, skipna=True).to_numpy(), index=x.index.droplevel('half'), name=part)
+        out.append(s if not out else s[~s.index.isin(out[0].index)])
+    return pd.concat(out).rename(part)
 
 
 def fly_levels(reading: str, part: str = 'sharing/who') -> pd.Series:

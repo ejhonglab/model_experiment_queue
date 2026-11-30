@@ -135,3 +135,21 @@ def test_reread_split_planted(monkeypatch):
     for q in S.SHARING_PARTS:
         assert r[f'{q}:error'] == pytest.approx(err[q]) and r[f'{q}:level'] > 0
     assert S.gate_error(pd.DataFrame([r]), 'strength_pattern')[0] == pytest.approx(np.sqrt((1 + r['pattern'] ** 2) / 2))
+
+
+def test_setting_levels_adds_e149_picks_at_megamat(monkeypatch):
+    from types import SimpleNamespace
+    import numpy as np
+    import pandas as pd
+    from experiments import E154_sharing_level_pattern as M
+
+    def tab(names):
+        idx = pd.MultiIndex.from_tuples([(n, 'P3', 'all') for n in names], names=['name', 'wiring', 'half'])
+        return SimpleNamespace(rows=idx, model_parts={'sharing/who': pd.DataFrame(np.arange(len(names) * 3, dtype=float
+                                                                                              ).reshape(-1, 3), index=idx)})
+    reading = next(r for r, v in M.P.READINGS.items() if v.panel == 'megamat' and r != 'megamat/stage_error')
+    monkeypatch.setattr(M.P, 'table_of', lambda r: tab(['family', 'E139:F_inhadd314']))
+    monkeypatch.setattr(M.G3, 'e149_tables', lambda: {M.P.READINGS[reading].stage: tab(['family', 'E149_A1e46'])})
+    s = M.setting_levels(reading)
+    assert list(s.index.get_level_values('name')) == ['family', 'E139:F_inhadd314', 'E149_A1e46']
+    assert s.loc[('family', 'P3')] == 1.0 and s.loc[('E149_A1e46', 'P3')] == 4.0
