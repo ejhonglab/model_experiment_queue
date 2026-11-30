@@ -970,15 +970,18 @@ def split_rows() -> pd.DataFrame:
     the flies beside) and at each held-out soma reading (against all its flies; sets i and j and the kiwi mixtures
     beside): the mean over T of each part's signed level, spread, order and pattern and of the reading's level, pattern
     and sharing error, and the falls of the squared sharing error and the squared level from the family's, with "the
-    level's"."""
+    level's"; the family's own rows first ('family_a', 'family_b': megamat against E136's half a and half b, the
+    held-out readings once)."""
     rows = []
-    recs = _record_names()
+    recs = [(f'family_{h}', FAMILY, h, FAMILY, tuple(T_WIRINGS)) for h in ('a', 'b')] + _record_names()
     specs = [(f'megamat/{st}', against) for st in STAGES for against in ('half', 'all')]
     specs += [(r, 'all') for r in STEP1_HELDOUT + STEP1_BESIDE]
     for reading, against in specs:
         mega = reading in P.MEGAMAT_READINGS
         cache = {}
         for key, name, half, pname, wir in recs:
+            if key == 'family_b' and not (mega and against == 'half'):
+                continue
             h = (f'e136_{half}' if (mega and against == 'half') else P.HALF_ALL)
             if h not in cache:
                 cache[h] = split_errors(reading, P.reading_odors(reading), h)
@@ -986,7 +989,8 @@ def split_rows() -> pd.DataFrame:
             nm = name if mega else pname
             if not (e.index.get_level_values('name') == nm).any():
                 continue
-            rec = dict(key=_key('split', key, reading, against), record=key, name=nm, reading=reading,
+            rk = key if (mega and against == 'half') or not key.startswith('family') else 'family'
+            rec = dict(key=_key('split', rk, reading, against), record=rk, name=nm, reading=reading,
                        against=against if mega else 'all', half=h)
             for c in SPLIT_COLS:
                 if c in e.columns:
