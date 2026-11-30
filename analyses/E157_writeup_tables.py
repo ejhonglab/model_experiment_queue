@@ -193,6 +193,7 @@ def outcomes_table(d: dict, T: Tables) -> List[str]:
     waits = cl.get('waits') or {}
     by_part = (d['lock'] or {}).get('letters_by_part') or M.LETTERS_BY_PART
     clauses = cl.get('clauses') or {}
+    steps35 = cl.get('steps35') or {}
     rows = []
     for x in 'abcdefghijk':
         sub = [k for k in (('e_settings', 'e_family') if x == 'e' else ('j_pattern', 'j_strength') if x == 'j' else
@@ -201,6 +202,10 @@ def outcomes_table(d: dict, T: Tables) -> List[str]:
             applies = "waits for viki's steps 3 to 5"
         elif sub:
             applies = '; '.join(f'{k}: {clauses.get(k, "not read")}' for k in sub)
+        elif x in 'hi' and isinstance(steps35.get(x), dict) and steps35[x].get('applies', False) is None:
+            # viki's score gives applies None where the letter is not read (e.g. (i) when every arm fails its identity)
+            by_term = steps35[x].get('by_term') or {}
+            applies = 'not read' + (' (' + '; '.join(f'{k}: {v}' for k, v in by_term.items()) + ')' if by_term else '')
         else:
             applies = ('yes, the outcome' if x in 'abc' else 'yes') if x in letters else 'no'
         rows.append(dict(key=f'outcome_{x}', outcome=f'({x}) {M.OUTCOMES[x]}', applies=applies, part=by_part.get(x, '')))

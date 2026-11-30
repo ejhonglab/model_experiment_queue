@@ -55,3 +55,15 @@ def test_tables_on_planted_files(tmp_path):
     assert '| option_i_mean_table_pattern |' in out
     v = pd.read_csv(tmp_path / 'writeup_values.csv')
     assert v['key'].map(lambda k: bool(KEY.match(k))).all()
+
+
+def test_outcomes_letter_not_read(tmp_path):
+    """A letter of viki's that her score gives as not read (applies None) is written 'not read', not 'no'."""
+    (tmp_path / 'classes.json').write_text(json.dumps(dict(
+        outcomes=['b', 'h', 'k'], waits={}, clauses=dict(g_a1='holds', g_family='holds'),
+        steps35=dict(h=dict(applies=True), i=dict(applies=None, by_term=dict(pattern='not read', strength='not read'))))))
+    out = T.main(tmp_path).read_text()
+    row_i = next(l for l in out.splitlines() if l.startswith('| outcome_i |'))
+    assert 'not read (pattern: not read; strength: not read)' in row_i and '| no |' not in row_i
+    row_h = next(l for l in out.splitlines() if l.startswith('| outcome_h |'))
+    assert '| yes |' in row_h
