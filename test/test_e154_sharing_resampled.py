@@ -244,12 +244,22 @@ def test_outcomes_a_to_c_d_and_i():
     assert oc['readings']['d']['records'] == ['E141:N_inhadd1000']
     assert oc['readings']['d']['fitted_beside'] == ['E139:A1']           # A1 is no setting at fixed scales
     assert set(oc['readings']['i']['turn_first_on_claw_fly_under_strength_sharing']) == {'E141:N_inhadd1000', D}
+    assert oc['readings']['i']['testable'] and set(oc['readings']['i']['tested']) == {'E141:N_inhadd1000', D}
     # (i) reads every record, the settings at fixed scales beside: a pick that still turns first on the claw fly
     extra = [dict(record_id='E149:We24', gate='strength_sharing', cls_once='holds', first_lead=claw),
              dict(record_id='E149:We24', gate='strength_pattern', cls_once='holds', stands=False, first_lead=claw)]
     oc2 = S.outcomes(_summary_rows(base + extra))
     assert oc2['outcomes'] == ['a', 'd'] and oc2['readings']['i']['still_under_pattern'] == ['E149:We24']
     assert oc2['readings']['i']['at_fixed_scales']['holds']
+    # a record that stops holding under the pattern does not test (i): listed untested; with none tested, not testable
+    gone = [dict(record_id='E149:Fe86', gate='strength_sharing', cls_once='holds', first_lead=claw),
+            dict(record_id='E149:Fe86', gate='strength_pattern', cls_once='megamat only', stands=False,
+                 first_lead=claw)]
+    ri = S.outcomes(_summary_rows(base + gone))['readings']['i']
+    assert ri['untested'] == ['E149:Fe86'] and 'E149:Fe86' not in ri['tested'] and ri['holds']
+    only = [dict(r) for r in base if r['gate'] == 'strength_pattern' and r['record_id'] in (F, D)] + gone
+    ri = S.outcomes(_summary_rows(only))['readings']['i']
+    assert not ri['testable'] and not ri['holds'] and ri['untested'] == ['E149:Fe86']
     # a first lead elsewhere at the claws, or the claw fly at the somata, is not the claw fly's
     other = [dict(r, first_lead=f'megamat/kc_soma:{S.CLAW_FLY}') if r['gate'] == 'strength_sharing' else r
              for r in base]

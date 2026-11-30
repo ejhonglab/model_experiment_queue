@@ -141,12 +141,14 @@ CHOICES: Tuple[str, ...] = (
     "F at 314 and D1.8 and other than the stage fit's A1 re-scored there (E136:A1, a point fitted to the megamat "
     "flies: CLAUDE.md's 'a setting at fixed scales that carries a factor fitted to megamat flies is a fitted "
     "variant'), which would hold and stand under strength with the pattern of sharing; A1's records beside",
-    "(i): the holds that turn first on the claw fly are every record (the entry and the lock do not restrict (i) to "
-    "the settings at fixed scales) that holds as read once under strength with sharing and whose first lead under it "
-    "(the largest positive difference between the share of resamples that turn without a fly and with it, E153's "
-    "`fly_leads`, at any reading) is the lock's fly02 (2023-04-15 fly02) at megamat's claws; (i) applies when there is "
-    "one or more and none of them, under strength with the pattern of sharing, both holds as read once and turns first "
-    "on that fly; the reading on the settings at fixed scales beside",
+    "(i), as the lock's writer read it before any step-4 statistic (disco, 2026-11-29 17:44, replacing this module's "
+    "first reading): the records in question are every record (the settings at fixed scales beside) that holds as "
+    "read once under strength with sharing and whose first lead under it (the largest positive difference between "
+    "the share of resamples that turn without a fly and with it, E153's `fly_leads`, at any reading) is the lock's "
+    "fly02 (2023-04-15 fly02) at megamat's claws; of them, those that hold as read once under strength with the "
+    "pattern of sharing are tested, the others listed beside as untested; (i) applies when one or more is tested and "
+    "none of the tested has fly02 as its first lead under strength with the pattern; with none tested, (i) is not "
+    "testable (not 'applies')",
     "a class whose identity fails gets no class through the samplings: under the adopted gate its read-once class is "
     "not as scored; under any gate the step-2 reader's read-once class or step 3's whole panels are not the read-once "
     "class, or disco's step 3 class (where written) differs; under the adopted gate its classes on E152's parts are "
@@ -628,24 +630,30 @@ def _holds_stands(s: pd.DataFrame) -> pd.DataFrame:
 
 
 def claw_fly_reading(s: pd.DataFrame) -> dict:
-    """(i) on the rows of `s` (a summary's, identity passing): the records that hold as read once under strength with
-    sharing with the claw fly as their first lead, and those of them that still hold as read once under strength with
-    the pattern of sharing with the claw fly as their first lead there; 'holds' where the first are one or more and the
-    second none."""
+    """(i) on the rows of `s` (a summary's, identity passing), as the lock's writer read it (CHOICES): the records that
+    hold as read once under strength with sharing with the claw fly as their first lead; of them the tested, those
+    that hold as read once under strength with the pattern of sharing (the others untested, beside), and the tested
+    whose first lead there is still the claw fly. 'holds' where one or more is tested and none still turns first on
+    the claw fly; 'testable' False where none is tested."""
     fly = f'{CLAW_READING}:{CLAW_FLY}'
     ss = s[(s['gate'] == E153_GATE) & (s['cls_once'] == 'holds')]
     on_claw = ss[ss['first_lead'].astype(str) == fly]
     sp = s[s['gate'] == OUTCOME_GATE].set_index('record_id')
     first = on_claw.set_index('record_id')['first_lead']
-    still, detail = [], {}
+    tested, untested, still, detail = [], [], [], {}
     for rid in _ids(on_claw):
         r = sp.loc[rid] if rid in sp.index else None
-        if r is not None and r['cls_once'] == 'holds' and str(r['first_lead']) == fly:
-            still.append(rid)
+        if r is not None and r['cls_once'] == 'holds':
+            tested.append(rid)
+            if str(r['first_lead']) == fly:
+                still.append(rid)
+        else:
+            untested.append(rid)
         detail[rid] = dict(first_lead_strength_sharing=str(first.loc[rid]),
                            cls_once_strength_pattern=None if r is None else r['cls_once'],
                            first_lead_strength_pattern=None if r is None else str(r['first_lead']))
-    return dict(holds=bool(len(on_claw)) and not still, turn_first_on_claw_fly_under_strength_sharing=_ids(on_claw),
+    return dict(holds=bool(tested) and not still, testable=bool(tested),
+                turn_first_on_claw_fly_under_strength_sharing=_ids(on_claw), tested=tested, untested=untested,
                 still_under_pattern=still, detail=detail)
 
 
