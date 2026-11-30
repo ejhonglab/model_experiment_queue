@@ -103,3 +103,84 @@ def test_resample_modes(planted, monkeypatch):
     t, u = E.split_rows(A, m, 0.3), E.S4.split_terms(A, m, 0.3)
     for k in u:
         assert np.allclose(t[k], u[k], atol=1e-12, equal_nan=True), k
+
+
+def test_lock_needs_the_ruling(monkeypatch, tmp_path):
+    monkeypatch.setattr(E, 'RESAMPLE_DECIDES', None)
+    with pytest.raises(RuntimeError, match='ruling'):
+        E.lock_contents()
+    monkeypatch.setitem(E.DIRS, 'results', tmp_path / 'r')
+    copy = tmp_path / 'E155_lock.json'
+    monkeypatch.setattr(E, 'LOCK_COPY', copy)
+    monkeypatch.setattr(E, 'lock_contents', lambda: dict(experiment=E.EXPERIMENT, resampling=dict(decides='fixed'),
+                                                         time='t'))
+    (tmp_path / 'r').mkdir()
+    (tmp_path / 'r' / 'step0.json').write_text('{}')
+    with pytest.raises(PermissionError):
+        E.part_lock()
+    (tmp_path / 'r' / 'step0.json').unlink()
+    E.part_lock()
+    assert copy.read_bytes() == (tmp_path / 'r' / 'lock.json').read_bytes()
+    with pytest.raises(PermissionError, match='not committed'):
+        E.require_lock(copy=copy, shared=tmp_path / 'r' / 'lock.json')
+    pr = E.prediction()
+    assert pr['predicted_outcome'] == 'a' and pr['per_class']['k']['predicted'] == 'holds'
+
+
+def test_classes_at_planted(planted, monkeypatch):
+    monkeypatch.setitem(E._C, ('draws', 'down', 300, False), np.random.default_rng(1).integers(0, 5, size=(300, 5)))
+    monkeypatch.setitem(E._C, ('draws', 'up', 300, True), np.random.default_rng(2).integers(0, 6, size=(300, 6)))
+    ref = E.reference('up->down')
+    views = {'at_down': dict(ref.mean), 'at_up': E.yardstick_views('up->down'), 'E141:S_inhadd1000': dict(ref.mean)}
+    monkeypatch.setattr(E, 'setting_views', lambda name, st, wirings=E.T_WIRINGS, odors=None: views.get(st))
+    x = E.classes_at('up->down', list(views), ['fixed', 'paired'], n_boot=300).set_index('name')
+    assert x.loc['at_down', 'fixed:pattern:cls'] == 'nearer than no step'
+    assert x.loc['at_up', 'fixed:pattern:cls'] == 'level with no step' and x.loc['at_up', 'fixed:pattern:below'] == 0
+    assert x.loc['E141:S_inhadd1000', 'fixed:strength:cls'] == 'no class'
+    assert 0 < x.loc['at_up', 'paired:pattern:control_below'] < 1
+    assert x.loc['at_up', 'paired:pattern:below'] == x.loc['at_up', 'paired:pattern:control_below']
+    assert 'a description' in x.loc['at_down', 'fixed:pattern:wording']
+
+
+def test_letters_and_choice_planted():
+    rows = []
+    eleven = [n for n in E.ELEVEN if n not in E.NO_CLASS_BAND]
+    for n in E.STEPS:
+        names = list(E.P.MEGAMAT_SETTINGS) if E.STEPS[n].down in E.P.MEGAMAT_READINGS else list(E.P.SETTINGS)
+        for s in names:
+            pat = 'further than no step'
+            if n == 'kc_claw->kc_soma' and s == 'E139:F_inhadd314':
+                pat = 'nearer than no step'
+            rows.append({'step': n, 'name': s, 'fixed:pattern:cls': pat, 'fixed:strength:cls': 'level with no step'})
+    st = pd.DataFrame(rows)
+    s1 = dict(i=dict(applies=True), j=dict(applies=False, marked=[]))
+    ml = E.my_letters(st, s1, dict(k=True), dict(identity_passed=True), 'fixed')
+    assert ml['first'] == 'a' and ml['megamat_nearer'] == ['E139:F_inhadd314'] and ml['d'] and ml['g'] and ml['k']
+    assert not ml['l'] and ml['i'] and not ml['j']
+    st.loc[(st['step'] == 'orn->cmix') & (st['name'] == 'family'), 'fixed:pattern:cls'] = 'nearer than no step'
+    st.loc[(st['step'] == 'orn->pn_bouton') & (st['name'] == 'family'), 'fixed:pattern:cls'] = 'level with no step'
+    ml = E.my_letters(st, s1, dict(k=False), dict(identity_passed=False), 'fixed')
+    assert ml['first'] == 'c' and not ml['d'] and ml['l'] and not ml['k']
+    assert eleven[0] == 'family'
+    vals = pd.DataFrame({'validation2/k': [1.10, 1.07, 1.12], 'apl16/on': [1.03, 1.06, 1.09],
+                         'apl16/off': [1.13, 1.10, 1.07]}, index=['family', 'E141:D5.8_inhadd1000', 'E139:K_inhadd1000'])
+    vals['together'] = np.sqrt((vals ** 2).mean(axis=1))
+    ch = E.released_choice(vals, list(vals.index))
+    assert ch['validation2/k'] == 'E141:D5.8_inhadd1000' and ch['apl16/on'] == 'family'
+    assert E.choice_class({'E139:K_inhadd1000': 0.85, 'family': 0.15}, 'E139:K_inhadd1000')['k'] is False
+    assert E.choice_class({'E139:K_inhadd1000': 0.6, 'family': 0.4}, 'E139:K_inhadd1000')['near_tie']
+    assert E.choice_class({'E141:D5.8_inhadd1000': 0.9}, 'E141:D5.8_inhadd1000')['end_of_range']
+
+
+def test_flies_alone_planted(planted):
+    loo = E.loo_terms('up->down')
+    assert list(loo.index) == [f'f{i}' for i in range(5)]
+    ref = E.reference('up->down')
+    q = 'sharing/who'
+    a = ref.parts[q].iloc[0].to_numpy()
+    m = ref.parts[q].iloc[1:].mean(axis=0).to_numpy()
+    assert loo.loc['f0', f'{q}:error'] == pytest.approx(np.sqrt(np.mean((a - m) ** 2)) / ref.units[q])
+    # the units as scored are the root mean square of one fly from the others, so the flies' errors average to 1
+    assert np.sqrt(np.mean(loo[f'{q}:error'] ** 2)) == pytest.approx(1.0)
+    up = E.upstream_terms('up->down')
+    assert len(up) == 6 and (up['sharing/who:level'] < 0).all()
