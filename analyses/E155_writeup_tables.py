@@ -202,10 +202,13 @@ def outcomes_table(d: dict, T: Tables) -> List[str]:
     waits = cl.get('waits') or {}
     by_part = (d['lock'] or {}).get('letters_by_part') or E.LETTERS_BY_PART
     rows = []
-    for x in ('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j_pattern', 'j_strength', 'k', 'l'):
+    fl = [y for y in letters if y.startswith('f')]
+    f_rows = ('f_pattern', 'f_strength') if any(y.startswith('f_') for y in fl) or \
+        ('f_pattern' in str((cl.get('step3') or {}).get('f'))) else ('f',)
+    for x in ('a', 'b', 'c', 'd', 'e', *f_rows, 'g', 'h', 'i', 'j_pattern', 'j_strength', 'k', 'l'):
         if x in 'abc':
             applies = 'yes, the outcome' if first == x else 'no'
-        elif x == 'f' and 'step3' in waits:
+        elif x.startswith('f') and 'step3' in waits:
             applies = 'waits for step 3'
         elif x in ('e', 'h') and 'steps45' in waits:
             applies = 'waits for steps 4 and 5'
@@ -217,7 +220,7 @@ def outcomes_table(d: dict, T: Tables) -> List[str]:
             applies += ' (marked: S, without a class, would not be further)'
         if x == 'd' and (cl.get('mine') or {}).get('d_all_23'):
             applies += ' (S, without a class, would be further too: all 23)'
-        lab = f'(j), on {E.TERM_LABELS[x[2:]]}:' if x.startswith('j_') else f'({x})'
+        lab = f'({x[0]}), on {E.TERM_LABELS[x[2:]]}:' if x[:2] in ('j_', 'f_') else f'({x})'
         rows.append(dict(key=f'outcome_{x}', outcome=f'{lab} {E.OUTCOMES[x[0]]}', applies=applies,
                          part=by_part.get(x[0], '')))
     out = T.add('outcomes', pd.DataFrame(rows), dict(outcome='outcome', applies='applies', part='from'))

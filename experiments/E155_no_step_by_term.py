@@ -1809,9 +1809,9 @@ def my_letters(st: pd.DataFrame, s1: Mapping, rel: Mapping, s0: Mapping, mode: s
 
 
 def outcome_text(letter: str) -> str:
-    """An outcome's text; (j) per term ('j_pattern', 'j_strength')."""
-    if letter.startswith('j_'):
-        return f"{OUTCOMES['j']} On {TERM_LABELS[letter[2:]]}."
+    """An outcome's text; (j) and (f) per term ('j_pattern', 'f_strength', ...)."""
+    if letter[:2] in ('j_', 'f_'):
+        return f"{OUTCOMES[letter[0]]} On {TERM_LABELS[letter[2:]]}."
     return OUTCOMES[letter]
 
 
@@ -1846,7 +1846,9 @@ def part_score() -> dict:
     for x in 'defghijkl':
         if x == 'j':
             beside_l += [f'j_{t}' for t in CLASS_TERMS if ml.get(f'j_{t}')]
-        elif (x in 'dgikl' and ml.get(x)) or (x == 'f' and x in hal) or (x in 'eh' and x in viki):
+        elif x == 'f':
+            beside_l += [y for y in ('f', 'f_pattern', 'f_strength') if y in hal]
+        elif (x in 'dgikl' and ml.get(x)) or (x in 'eh' and x in viki):
             beside_l.append(x)
     letters = [ml['first']] + beside_l
     rec = dict(mine=ml, mine_beside_mode=beside, modes=dict(decides=dec, beside=bes), step3=parts.get('step3'),
