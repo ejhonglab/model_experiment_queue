@@ -6,9 +6,9 @@
  "steps56_module": "experiments/E156_own_steps.py",
  "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-11-29 21:33",
  "host": "disco",
- "time": "2026-11-29 22:05",
+ "time": "2026-11-29 22:09",
  "commits": {
-  "queue_commit": "835bd95fa80e0c8a3d7a329c3ee311b631d68bd9",
+  "queue_commit": "69c558faf405831627199664182b06e79910a6c9",
   "queue_dirty": false,
   "pyolfsysm_commit": "b1e89d7d119bbbb4888f31de4d94938dbc4bd60a",
   "pyolfsysm_dirty": false,
@@ -710,7 +710,22 @@
   "Yang's processed products only",
   "no bouton region given an identity"
  ],
- "revisions": [],
+ "revisions": [
+  {
+   "revision": 1,
+   "time": "2026-11-29 22:08",
+   "host": "disco",
+   "what": "the probe's ranges read over the settings that keep a class (as its counts are: 'The counts are of the settings that keep a class', and the entry gives S no class); one probe row recorded as a mismatch touching no class: the own steps' claws-to-somata highest on the pattern, 1.0248 (G, the mean view over T on 17 odors, as the lock defines the own next stage) against the probe's printed 1.03, which 1.0248 does not round to; the probe may have read the own next stage another way, unverified; (j) marks no cell for it, since the row is a range over viki's step 5 and not a cell a class reads",
+   "why": "after step 0's probe identity failed on three rows and before any step-1 or step-2 statistic; authorized by disco, the lock's writer (the tolerance is not widened after seeing the row)",
+   "replaces": {
+    "commit": "6e4cf91",
+    "sha256": "8bd3af4d7e1dbe8e7e4eb63a9ca343d481d940cccc69fdccf901322e7d9f3a15"
+   }
+  }
+ ],
+ "probe_mismatches": {
+  "probe_own_steps_kc_claw_kc_soma_pattern_next_highest": "1.0248 (G, the mean view over T on 17 odors) against the probe's printed 1.03, which it does not round to; the probe may have read the own next stage another way (unverified); a range over viki's step 5, no cell a class reads, so (j) marks nothing for it"
+ },
  "calls": {
   "step3": "experiments/E156_model_fly_inputs.py: score_step_3(lock) -> dict (populations: step3_populations.csv rows)",
   "steps56": "experiments/E156_own_steps.py: score_steps_5_6(lock) -> dict (outcomes among g, h)"
