@@ -213,7 +213,7 @@ def outcomes_table(d: dict, T: Tables) -> List[str]:
             applies = _yn(x in letters)
         if x == 'k' and (cl.get('mine') or {}).get('k_marked'):
             applies += ' (marked: the choice without A1 differs)'
-        lab = f'(j) on {E.TERM_LABELS[x[2:]]}' if x.startswith('j_') else f'({x})'
+        lab = f'(j), on {E.TERM_LABELS[x[2:]]}:' if x.startswith('j_') else f'({x})'
         rows.append(dict(key=f'outcome_{x}', outcome=f'{lab} {E.OUTCOMES[x[0]]}', applies=applies,
                          part=by_part.get(x[0], '')))
     out = T.add('outcomes', pd.DataFrame(rows), dict(outcome='outcome', applies='applies', part='from'))
