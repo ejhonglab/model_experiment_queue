@@ -116,3 +116,22 @@ def test_my_letters_planted():
     assert not ml['f'] and ml['f_by']['apl16/off'] is False and not ml['g'] and ml['j']
     assert S.rule2_passes(_r2s(p), 'level', 'megamat/kc_soma') is True
     assert S.rule2_passes(_r2s(p), 'strength', 'cmix') is None
+
+
+def test_reread_split_planted(monkeypatch):
+    from types import SimpleNamespace
+    rng = np.random.default_rng(3)
+    pairs = [f'p{i}' for i in range(10)]
+    mean = {q: pd.Series(rng.uniform(0.3, 0.9, 10), index=pairs) for q in S.SHARING_PARTS}
+    views = {q: mean[q] + 0.1 + pd.Series(rng.normal(0, 0.05, 10), index=pairs) for q in S.SHARING_PARTS}
+    unit = {q: 0.2 for q in S.SHARING_PARTS}
+    err = {q: float(np.sqrt(np.mean((views[q] - mean[q]) ** 2)) / unit[q]) for q in S.SHARING_PARTS}
+    sharing = float(np.sqrt(np.mean([v ** 2 for v in err.values()])))
+    sc = SimpleNamespace(views=dict(strength=1.0, sharing=sharing, breadth=0.5), error=1.2)
+    monkeypatch.setattr(S.P, 'reread', lambda *a, **k: (views, sc))
+    monkeypatch.setattr(S, 'reread_reference', lambda *a, **k: SimpleNamespace(mean=mean, one_fly=unit))
+    r = S.reread_split(None, 'P3', 'validation2/k', ['a', 'b', 'c'])
+    assert r['sharing'] == sharing and r['level'] ** 2 + r['pattern'] ** 2 == pytest.approx(sharing ** 2)
+    for q in S.SHARING_PARTS:
+        assert r[f'{q}:error'] == pytest.approx(err[q]) and r[f'{q}:level'] > 0
+    assert S.gate_error(pd.DataFrame([r]), 'strength_pattern')[0] == pytest.approx(np.sqrt((1 + r['pattern'] ** 2) / 2))
