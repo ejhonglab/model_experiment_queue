@@ -184,3 +184,17 @@ def test_flies_alone_planted(planted):
     assert np.sqrt(np.mean(loo[f'{q}:error'] ** 2)) == pytest.approx(1.0)
     up = E.upstream_terms('up->down')
     assert len(up) == 6 and (up['sharing/who:level'] < 0).all()
+
+
+def test_seeds_are_the_draws(monkeypatch):
+    monkeypatch.setattr(E, '_e143_draws', lambda: {'megamat/kc_soma': None})
+    sd = E.seeds()
+    assert sd['megamat/pn_dendrite']['upstream'] == [E.UP_SEED, E.SOURCES.index('megamat/pn_dendrite')]
+    assert sd['megamat/kc_soma']['downstream'] == "E143's draws"
+    assert sd['validation2/i']['downstream'] == [E.UP_SEED + 1, E.SOURCES.index('validation2/i')]
+    monkeypatch.setattr(E, '_C', {})
+    monkeypatch.setattr(E, 'source_flies', lambda source: ['a', 'b', 'c'])
+    d = E.draws_of('validation2/i', 10)
+    assert (d == np.random.default_rng([E.UP_SEED + 1, E.SOURCES.index('validation2/i')]).integers(0, 3, size=(10, 3))).all()
+    u = E.draws_of('megamat/pn_dendrite', 10, upstream=True)
+    assert (u == np.random.default_rng([E.UP_SEED, E.SOURCES.index('megamat/pn_dendrite')]).integers(0, 3, size=(10, 3))).all()

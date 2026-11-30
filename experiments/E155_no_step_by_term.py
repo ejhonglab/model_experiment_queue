@@ -454,11 +454,10 @@ def fly_terms(model_views: Mapping[str, pd.Series], orn_fly_views: Mapping[str, 
 # the paired resamples
 
 PAIRED_RULE = ("the downstream flies' draws are E143's 1,000 (its committed lock's `resamples`, the reading's key) where "
-               "E143 drew them, else numpy's default_rng(UP_SEED + 1) on the reading's flies; the upstream flies' "
-               "draws are numpy's default_rng(UP_SEED) per upstream source, drawn once per source in STEPS' order of "
-               "first use and shared by every step from that source, so that resample b pairs the same upstream set "
-               "with each downstream stage; the setting and the yardstick are read against the same resampled "
-               "downstream mean, the units as scored")
+               "E143 drew them, else numpy.random.default_rng([UP_SEED + 1, k]).integers(0, n, size=(1000, n)); the "
+               "upstream flies' draws are numpy.random.default_rng([UP_SEED, k]).integers(0, n, size=(1000, n)), one "
+               "set per upstream source shared by every step from it; k is the source's index among the steps' "
+               "sources in STEPS' order (SEEDS lists each), n its number of flies, UP_SEED 155")
 
 
 def _e143_draws() -> Dict[str, np.ndarray]:
@@ -497,8 +496,21 @@ def draws_of(source: str, n_boot: int = N_BOOT, upstream: bool = False) -> np.nd
 
 
 def _source_index(source: str) -> int:
-    srcs = list(dict.fromkeys([s for st in STEPS.values() for s in (st.up, st.down)]))
-    return srcs.index(source)
+    return SOURCES.index(source)
+
+
+SOURCES: List[str] = list(dict.fromkeys([s for st in STEPS.values() for s in (st.up, st.down)]))
+
+
+def seeds() -> Dict[str, dict]:
+    """Every source's draws as the code makes them (the lock's SEEDS): E143's, or the seed sequence of a seeded set."""
+    out = {}
+    e143 = set(_e143_draws())
+    for st in STEPS.values():
+        out.setdefault(st.up, {})['upstream'] = [UP_SEED, _source_index(st.up)]
+        out.setdefault(st.down, {})['downstream'] = ("E143's draws" if st.down in e143 else
+                                                     [UP_SEED + 1, _source_index(st.down)])
+    return out
 
 
 def weights_of(draws: np.ndarray, n: int) -> np.ndarray:
@@ -688,9 +700,12 @@ ELEVEN: Tuple[str, ...] = ('family', 'E139:F_inhadd314', 'E136:A1', 'E139:F_inha
                            'E139:K_inhadd1000', 'E141:D1.8_inhadd1000', 'E141:D5.8_inhadd1000', 'E141:N_inhadd1000',
                            'E141:G_inhadd1000', 'E141:S_inhadd1000')
 NO_CLASS_BAND: Tuple[str, ...] = ('E141:S_inhadd1000',)        # leaves a realism band on P3 as scored (E141's record)
-# the released panels' choice: the family and E150's nine at pn_inhadd 1000 that keep a class; F at 314 beside
-CHOICE_SET: Tuple[str, ...] = ('family',) + tuple(n for n in P.SETTING_SETS[P.NINE] if n not in NO_CLASS_BAND)
-CHOICE_BESIDE: Tuple[str, ...] = ('E139:F_inhadd314', 'E141:S_inhadd1000')
+# the released panels' choice (the ruling's 4): the family and the eight at pn_inhadd 1000 that keep a class decide; the
+# choice with A1 in the set goes beside; F at 314 and S beside
+CHOICE_SET: Tuple[str, ...] = ('family', 'E139:F_inhadd1000', 'E139:B_inhadd1000', 'E139:K_inhadd1000',
+                               'E141:D1.8_inhadd1000', 'E141:D5.8_inhadd1000', 'E141:N_inhadd1000', 'E141:G_inhadd1000')
+CHOICE_SET_WITH_A1: Tuple[str, ...] = CHOICE_SET + ('E136:A1',)
+CHOICE_BESIDE: Tuple[str, ...] = ('E136:A1', 'E139:F_inhadd314', 'E141:S_inhadd1000')
 # "at an end of the range": the family's scale of the inhibition among KCs (no rise: the family, F, B and G, E154's
 # description) or the largest dose read (E150's dose ladder)
 NO_RISE: Tuple[str, ...] = ('family', 'E139:F_inhadd1000', 'E139:B_inhadd1000', 'E141:G_inhadd1000')
@@ -747,9 +762,28 @@ E134_MINE: Dict[str, str] = {'part_strength_rate': 'strength/rate', 'part_streng
 
 ENTRY = 'experiment_priorities.md item E155 (proposed and moved by viki 2026-11-29 18:47)'
 # the reading of the yardstick through the resamples: the planner's ruling (disco, 2026-11-29), set before the lock
-RESAMPLE_DECIDES: Optional[str] = None
-RESAMPLE_BESIDE: Optional[str] = None
-RULING: str = ''
+RESAMPLE_DECIDES: Optional[str] = 'fixed'
+RESAMPLE_BESIDE: Optional[str] = 'paired'
+RULING: str = 'planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-11-29 19:02; ruled 19:12'
+RULING_TEXT: Tuple[str, ...] = (
+    "1. The class: the yardstick is E134's as scored, the upstream flies' full mean, a fixed prediction; a class is "
+    "read on E143's resamples of the downstream flies alone, the setting and the yardstick each against the same "
+    "resampled downstream mean, ties in neither share. The paired share (both stages redrawn) and the upstream mean's "
+    "own share as its control go beside, as descriptions; a class that differs between them is marked and not changed. "
+    "The upstream draws give step 1's interval, with the read-once value beside.",
+    "2. The same rule elsewhere: a model's own change is put onto the full upstream mean (viki's); the model flies' "
+    "mean view and their ORN flies' mean view are two fixed predictions (hal's). For (j): the yardstick read once must "
+    "lie inside its own interval, or (j) keeps no class at that reading.",
+    "3. Readings 1, 2 and 5 accepted (here JUDGMENTS 2, 6 and the one-odor-left-out reading 5 as amended). Reading 1 "
+    "amended: the lock gives the seed exactly as the code draws it (PAIRED_RULE, SEEDS).",
+    "4. Reading 3 amended: the choice set as first proposed (the family plus F, B, K, D1.8, D5.8, N and G at 1000) "
+    "decides; the choice with A1 in the set goes beside; F at 314 and S beside. The dose's ladder is E150's: B, D1.8, "
+    "A1, D5.8 (so the entry's 1.210 is F's).",
+    "5. Reading 4 amended: with one odor left out, the class at the held-out somata is read as at megamat, from the "
+    "saved per-pair parts restricted to the part; E154's split re-reads go beside with no class.",
+    "6. The probe's resample shares were of both stages redrawn; its 'further' findings stand against the lean, and its "
+    "'nearer' ones were helped by it. No class, bar or outcome changes. The chances under the ruling: (a) about 3 in "
+    "5, (b) about 3 in 10, (c) about 1 in 10.")
 DEFINITIONS: Dict[str, str] = {
     'no_step_yardstick': "the main goal's, read as E134's lock reads it: the mean part of the upstream stage's flies, "
                          "each fly read by its own stage's criterion on the downstream reference's odors, as the "
@@ -769,10 +803,14 @@ DEFINITIONS: Dict[str, str] = {
                      "as-scored rows read against all the flies, strength as multiples of each wiring's mean over the "
                      "odors, then the mean over the four T wirings) against all the downstream flies; each wiring's "
                      "own value beside",
-    'resampling': "the yardstick through the flies' sampling: the planner's ruling (RESAMPLE_DECIDES, RESAMPLE_BESIDE, "
-                  "RULING); the downstream draws E143's 1,000 where E143 drew them (megamat's four stages, validation2's "
-                  "six, both mixture panels, the APL16 somata), else seeded draws; the upstream draws seeded, one set "
-                  "per upstream source shared by every step from it (PAIRED_RULE); the units as scored throughout",
+    'resampling': "the planner's ruling (RULING, RULING_TEXT): the yardstick is E134's as scored, the upstream flies' "
+                  "full mean, a fixed prediction; a class is read on E143's resamples of the downstream flies alone "
+                  "(mode 'fixed'), the setting and the yardstick each against the same resampled downstream mean, the "
+                  "units as scored, ties in neither share; beside, as descriptions, the paired share (mode 'paired': "
+                  "the upstream flies redrawn too) and the upstream mean's own share against the paired yardstick (its "
+                  "control); a class that differs between 'fixed' and 'paired' is marked and not changed; the "
+                  "upstream draws give step 1's interval (both stages redrawn), the read-once value beside; draws as "
+                  "PAIRED_RULE and SEEDS give them",
     'nearer': f"'nearer than no step' (a setting, a reading, a term): the setting's value below the yardstick's on "
               f"{NEARER:g} or more of the resamples; 'further than no step' above on {NEARER:g} or more; 'level with no "
               f"step' neither, a near-tie (rule 5); ties count in neither share",
@@ -788,12 +826,13 @@ DEFINITIONS: Dict[str, str] = {
                    "wirings; the same values as megamat_held's), read as the ORN flies are (a response a value above "
                    "the ORN stage's criterion, 2.0), their mean view over T as the prediction for each later megamat "
                    "stage from the ORNs",
-    'released_choice': "the setting, among the family and E150's nine at pn_inhadd 1000 that keep a class (A1, F, B, K, "
-                       "D1.8, D5.8, N, G), with the lowest root mean square of its strength errors at validation2's six "
-                       "and the APL16 somata with APL on and off, each reading whole as scored (validation2's six on "
-                       "15 odors, the APL16 somata on all 16), a setting's value there the mean over T of its wirings' "
+    'released_choice': "the setting, among the family and the eight at pn_inhadd 1000 that keep a class (F, B, K, D1.8, "
+                       "D5.8, N, G), with the lowest root mean square of its strength errors at validation2's six and "
+                       "the APL16 somata with APL on and off, each reading whole as scored (validation2's six on 15 "
+                       "odors, the APL16 somata on all 16), a setting's value there the mean over T of its wirings' "
                        "strength errors (E150's reading), the mean view's value beside; each reading's own choice "
-                       "beside; F at 314 and S beside, outside the choice",
+                       "beside; the choice with A1 in the set beside; F at 314 and S beside, outside the choice; the "
+                       "dose's ladder E150's (B 1.0, D1.8, A1 3.24, D5.8 5.83)",
     'read': 'none: no model is run; saved runs are read again only by hal (step 3) and viki (step 5)',
 }
 CLASSES: Dict[str, str] = {
@@ -804,7 +843,8 @@ CLASSES: Dict[str, str] = {
     'carries_downstream': "(viki's) an imposed arm's pattern is below its base's by more than the base's spread over T",
     'yardstick_is_the_readings': "a megamat stage from the ORNs: the model's input read as the ORN stage, taken as the "
                                  "prediction, lies outside the yardstick's 5 to 95 % interval (both stages' flies "
-                                 "resampled) on the pattern or on strength",
+                                 "resampled) on the pattern or on strength; a reading whose yardstick read once lies "
+                                 "outside its own interval keeps no class (the ruling's 2)",
     'choice_near_tie': f"the released panels' choice together is a near-tie if no setting is the choice on {NEARER:g} "
                        f"or more of E143's resamples of the three readings' flies (one index b for the three)",
     'choice_end_of_range': "the choice together lies at an end of the range if it is at the family's scale of the "
@@ -812,8 +852,8 @@ CLASSES: Dict[str, str] = {
     'no_class': 'for a setting whose identity fails, or that leaves a band as scored (S)',
 }
 OUTCOMES: Dict[str, str] = {
-    'a': 'Megamat only (about 3 in 5).', 'b': 'Nearer nowhere (about 1 in 10).',
-    'c': "Nearer at validation2's six or at the control mixtures (about 3 in 10).",
+    'a': 'Megamat only (about 3 in 5).', 'b': 'Nearer nowhere (about 3 in 10, as ruled; the entry: 1 in 10).',
+    'c': "Nearer at validation2's six or at the control mixtures (about 1 in 10, as ruled; the entry: 3 in 10).",
     'd': 'Before the calyx every setting is further than no step on the pattern, at megamat\'s dendrites and boutons '
          '(about 9 in 10, beside).',
     'e': 'No setting makes part of a step on the pattern at megamat\'s three later steps (about 3 in 4, beside).',
@@ -833,10 +873,11 @@ OUTCOME_RULE = ("the first of (a) to (c) that applies is the outcome, read on th
 LETTERS_BY_PART: Dict[str, str] = {'a': 'step 2', 'b': 'step 2', 'c': 'step 2', 'd': 'step 2', 'e': 'viki (step 4)',
                                    'f': 'hal (step 3)', 'g': 'step 2', 'h': 'viki (step 5)', 'i': 'step 1',
                                    'j': 'step 1', 'k': 'step 2 (the released panels)', 'l': 'step 0'}
-CHANCES: Dict[str, str] = {'a': 'about 3 in 5', 'b': 'about 1 in 10', 'c': 'about 3 in 10', 'd': 'about 9 in 10',
+CHANCES: Dict[str, str] = {'a': 'about 3 in 5', 'b': 'about 3 in 10', 'c': 'about 1 in 10', 'd': 'about 9 in 10',
                            'e': 'about 3 in 4', 'f': 'about 2 in 3', 'g': 'about 2 in 3', 'h': 'about 3 in 5',
                            'i': 'about 2 in 3', 'j': 'about 1 in 4', 'k': 'about 4 in 5', 'l': 'about 1 in 10',
-                           'source': "the planner's chances (the entry's)"}
+                           'source': "the planner's chances (the entry's; (b) and (c) as ruled 19:12, the entry's "
+                                     "about 1 in 10 and about 3 in 10)"}
 IDENTITIES: Dict[str, str] = {
     'e134': f"E134's 72 no-step rows (flies_no_step.csv, column no_step) from the locked populations (E134_flies' "
             f"reading, kcq.population_fit's no_step_score) within {IDENTITY_TOL:g}",
@@ -855,24 +896,24 @@ IDENTITIES: Dict[str, str] = {
 }
 JUDGMENTS: Tuple[str, ...] = (
     "Readings where the entry is silent, fixed here before any statistic beyond the probe:",
-    "1. The yardstick through the resamples is the planner's ruling (RESAMPLE_DECIDES, RESAMPLE_BESIDE, RULING), on "
-    "disco's question of 2026-11-29: under the entry's paired resamples a fixed model equal to the upstream flies' mean "
-    "read nearer on 0.64 to 0.82 of 200 resamples on the pattern.",
-    "2. The upstream flies' draws are seeded (numpy default_rng([155, the source's index])) once per upstream source and "
-    "shared by every step from it; downstream readings without E143 draws (validation2's sets i and j) get seeded draws "
-    "(default_rng([156, the source's index])).",
+    "1. The yardstick through the resamples is the planner's ruling (RULING, RULING_TEXT), on disco's question of "
+    "2026-11-29 18:5x: under the entry's paired resamples a fixed model equal to the upstream flies' mean read nearer "
+    "on 0.64 to 0.82 of 200 resamples on the pattern (disco's code subagent's check, the only statistic read beyond the "
+    "probe before the lock).",
+    "2. The upstream flies' draws are seeded once per upstream source and shared by every step from it; downstream "
+    "readings without E143 draws (validation2's sets i and j) get seeded draws; the seeds exactly as the code draws them "
+    "are PAIRED_RULE and SEEDS.",
     "3. The released panels' choice reads each panel whole as scored (validation2's six on 15 odors, the APL16 somata "
     "on all 16), a setting's value there the mean over T of its wirings' strength errors (E150's reading and the "
     "probe's), the mean view's value beside; the together value is the root mean square of the three.",
-    "4. The choice set is the family and E150's nine at pn_inhadd 1000 that keep a class (A1, F, B, K, D1.8, D5.8, N, "
-    "G); F at 314 and S beside. 'At an end of the range' is the family's scale of the inhibition among KCs (no rise: "
-    "the family, F, B, G) or the largest dose read (D5.8).",
-    "5. One odor left out at the held-out somata (validation2's six and the mixtures): E154's re-reads saved each "
-    "wiring's terms, not its views, so there a setting's value on a part is the mean over T of its wirings' terms, "
-    "against all the flies, read once against the yardstick on the same part (the ORN flies' mean on the part against "
-    "the re-read's reference); a part whose read-once side differs from the whole panel's read-once side (the mean over "
-    "T of the wirings' terms from the saved parts) is a lead. At megamat each part is read like the whole, from E148's "
-    "parts, with the resamples.",
+    "4. The choice set deciding is the family and the eight at pn_inhadd 1000 that keep a class (F, B, K, D1.8, D5.8, "
+    "N, G); the choice with A1 in the set goes beside; F at 314 and S beside (the ruling's 4). 'At an end of the range' "
+    "is the family's scale of the inhibition among KCs (no rise: the family, F, B, G) or the largest dose read (D5.8, "
+    "on E150's ladder B, D1.8, A1, D5.8).",
+    "5. One odor left out, at megamat and at the held-out somata alike, is read like the whole from the saved per-pair "
+    "parts restricted to the part (E148's and E152's tables; the units on the part), with the resamples; a mixture "
+    "panel's part without the mixture and its dilutions goes with them (E152's leave_one_out); E154's split re-reads "
+    "go beside at the held-out somata with no class (the ruling's 5).",
     "6. The APL16 somata beside: APL on against the control flies and APL off against APL output blocked (TNT), both "
     "from megamat's ORN flies.",
     "7. (d) reads megamat's 23 settings at the ORNs to the dendrites, the ORNs to the boutons and the dendrites to the "
@@ -886,13 +927,16 @@ JUDGMENTS: Tuple[str, ...] = (
     "go beside.",
     "10. (j) reads the model's input (DEFINITIONS 'model_input') at the four megamat stages from the ORNs, on the "
     "pattern and on strength: it applies where the model's input lies outside the yardstick's 5 to 95 % interval on "
-    "either term at one stage or more; that stage's classes are marked 'the yardstick is the reading's'.",
+    "either term at one stage or more; a stage and term whose yardstick read once lies outside its own interval keeps "
+    "no class there (the ruling's 2); a stage where it applies has its classes marked 'the yardstick is the reading's'.",
     "11. The class with one odor left out is read for the eleven at every main step; a part on which a class differs "
     "from the whole's is a lead (rule 4) and changes no class.",
     "12. 'Each term in a unit of its own' (step 1, beside): a term of the yardstick over the root mean square of the "
     "same term for one downstream fly against the others.",
     "13. The prediction per class is mechanical: a class is predicted to hold where its stated chance is above 1 in 2, "
     "not to hold below, even at 1 in 2; the predicted outcome the most likely of (a) to (c).",
+    "14. The probe's resample shares were of both stages redrawn: its 'further' findings stand against the lean, and its "
+    "'nearer' ones were helped by it (the ruling's 6).",
 )
 HOLDS: Tuple[str, ...] = (
     'nothing run, fitted, searched or weighted', 'no gate adopted: strength by odor alone chooses and gates',
@@ -956,17 +1000,18 @@ def lock_contents() -> dict:
     return json.loads(json.dumps(dict(
         experiment=EXPERIMENT, step='lock', script=SCRIPT, step3_module=STEP3_MODULE, steps45_module=STEPS45_MODULE,
         planner=PLANNER, host=_host(), time=_now(), commits=H.code_commits(), entry=ENTRY,
-        resampling=dict(decides=RESAMPLE_DECIDES, beside=RESAMPLE_BESIDE, ruling=RULING,
+        resampling=dict(decides=RESAMPLE_DECIDES, beside=RESAMPLE_BESIDE, ruling=RULING, ruling_text=list(RULING_TEXT),
                         decides_text=RESAMPLE_MODE_TEXT[RESAMPLE_DECIDES],
                         beside_text=RESAMPLE_MODE_TEXT.get(RESAMPLE_BESIDE) if RESAMPLE_BESIDE else None,
-                        paired_rule=PAIRED_RULE, n_boot=N_BOOT, up_seed=UP_SEED),
+                        paired_rule=PAIRED_RULE, n_boot=N_BOOT, up_seed=UP_SEED, sources=SOURCES, seeds=seeds()),
         definitions=DEFINITIONS,
         steps={k: dict(up=v.up, down=v.down, kind=v.kind, beside=v.beside) for k, v in STEPS.items()},
         main_steps=list(MAIN_STEPS), soma_outcome_steps=SOMA_OUTCOME_STEPS, before_calyx_steps=list(BEFORE_CALYX_STEPS),
         flies_orn_steps=list(FLIES_ORN_STEPS), class_terms=list(CLASS_TERMS), gating_terms=list(GATING_TERMS),
         term_columns=list(TERM_COLUMNS), megamat_settings=list(P.MEGAMAT_SETTINGS), e135_arms=list(E135_ARMS),
         heldout_settings=list(P.SETTINGS), eleven=list(ELEVEN), no_class_band=list(NO_CLASS_BAND),
-        choice_set=list(CHOICE_SET), choice_beside=list(CHOICE_BESIDE), no_rise=list(NO_RISE),
+        choice_set=list(CHOICE_SET), choice_set_with_a1=list(CHOICE_SET_WITH_A1), choice_beside=list(CHOICE_BESIDE),
+        no_rise=list(NO_RISE),
         dose_ladder=[list(x) for x in DOSE_LADDER], largest_dose=LARGEST_DOSE, end_of_range=list(END_OF_RANGE),
         released_readings=list(RELEASED_READINGS), model_input=list(MODEL_INPUT),
         thresholds=dict(nearer=NEARER, identity_tol=IDENTITY_TOL, probe_tol=PROBE_TOL,
@@ -1353,10 +1398,15 @@ def letter_j(df: pd.DataFrame) -> dict:
     if 'model_input' not in x or not x['model_input'].notna().any():
         return dict(applies=None, by={}, marked=[])
     x = x[x['model_input'].notna()]
-    by = {f'{r.step}|{r.term}': dict(model_input=r.model_input, p5=r.p5, p95=r.p95, outside=bool(r.model_input_outside))
-          for r in x.itertuples()}
+    by = {}
+    for r in x.itertuples():
+        inside = bool(r.p5 <= r.yardstick <= r.p95)
+        by[f'{r.step}|{r.term}'] = dict(model_input=r.model_input, yardstick=r.yardstick, p5=r.p5, p95=r.p95,
+                                        yardstick_inside=inside,
+                                        outside=bool(r.model_input_outside) if inside else None)
     marked = sorted({k.split('|')[0] for k, v in by.items() if v['outside']})
-    return dict(applies=bool(marked), by=by, marked=marked)
+    no_class = sorted(k for k, v in by.items() if v['outside'] is None)
+    return dict(applies=bool(marked), by=by, marked=marked, no_class=no_class)
 
 
 # ---------------------------------------------------------------------------
@@ -1381,15 +1431,20 @@ def classes_at(name: str, settings: Sequence[str], modes: Sequence[str], odors: 
         rec = dict(step=name, name=st, n_odors=len(ref.odors), **{f'value:{c}': float(val[c]) for c in TERM_COLUMNS
                                                                    if c in val},
                    **{f'yardstick:{c}': float(y[c]) for c in CLASS_TERMS + ('level',)})
-        for m in modes:
+        for k, m in enumerate(modes):
             ym = yardstick_rows(name, m, n_boot, odors)
             for c in CLASS_TERMS:
                 lo, hi = nearer_share(res, ym, c), further_share(res, ym, c)
                 cls = 'no class' if st in NO_CLASS_BAND else classify(lo, hi)
                 rec.update({f'{m}:{c}:below': lo, f'{m}:{c}:above': hi, f'{m}:{c}:cls': cls,
-                            f'{m}:{c}:wording': wording(cls, c)})
+                            f'{m}:{c}:wording': wording(cls, c) if k == 0 else
+                            f'{cls} with both stages redrawn (a description, beside)'})
                 if m == 'paired':
                     rec[f'{m}:{c}:control_below'] = nearer_share(ctrl, ym, c)
+                    rec[f'{m}:{c}:control_above'] = further_share(ctrl, ym, c)
+        if len(modes) > 1:
+            for c in CLASS_TERMS:
+                rec[f'{c}:modes_differ'] = bool(rec[f'{modes[0]}:{c}:cls'] != rec[f'{modes[1]}:{c}:cls'])
         rows.append(rec)
     return pd.DataFrame(rows)
 
@@ -1409,12 +1464,21 @@ def wiring_rows(name: str, settings: Sequence[str]) -> pd.DataFrame:
     return pd.DataFrame(out)
 
 
-def loo_megamat(name: str, modes: Sequence[str], n_boot: int = N_BOOT) -> pd.DataFrame:
-    """The eleven at a megamat step with one odor left out (E148's parts, each part read like the whole)."""
+def loo_parts(name: str) -> List[Tuple[str, Tuple[str, ...]]]:
+    """A step's parts with one odor left out (and at a mixture panel the mixture with its dilutions, E152's)."""
     od = step_odors(name)
+    out = [(o, tuple(x for x in od if x != o)) for o in od]
+    grp = P.mixture_group(STEPS[name].down)
+    if grp and any(o in grp for o in od):
+        out.append(('mixture', tuple(x for x in od if x not in grp)))
+    return out
+
+
+def loo_classes(name: str, modes: Sequence[str], n_boot: int = N_BOOT) -> pd.DataFrame:
+    """The eleven at a step with one odor left out, each part read like the whole from the saved per-pair parts
+    restricted to it (JUDGMENTS 5, the ruling's 5)."""
     out = []
-    for o in od:
-        part = tuple(x for x in od if x != o)
+    for o, part in loo_parts(name):
         x = classes_at(name, ELEVEN, modes, odors=part, n_boot=n_boot)
         x.insert(1, 'left_out', o)
         out.append(x)
@@ -1432,9 +1496,9 @@ def _reread_rows() -> pd.DataFrame:
 
 
 def loo_heldout(name: str) -> pd.DataFrame:
-    """The eleven at a held-out soma step with one odor left out, read once (JUDGMENTS 5): each part's mean over T of
-    the wirings' terms from E154's re-reads against the yardstick on the part (the ORN flies' mean against the
-    re-read's reference), beside the whole panel's read-once side."""
+    """Beside, with no class (the ruling's 5): the eleven at a held-out soma step with one odor left out from E154's
+    re-reads, read once: each part's mean over T of the wirings' terms against the yardstick on the part (the ORN flies'
+    mean against the re-read's reference), beside the whole panel's read-once side."""
     s = STEPS[name]
     rr = _reread_rows()
     rr = rr[(rr['reading'] == s.down) & rr['wiring'].isin(list(T_WIRINGS))]
@@ -1505,6 +1569,13 @@ def released_part(n_boot: int = N_BOOT) -> dict:
     shares = {r: rs[r].value_counts(normalize=True).to_dict() for r in rs.columns}
     tog = choice['together']
     cc = choice_class(shares['together'], tog)
+    choice_a1 = released_choice(vals, CHOICE_SET_WITH_A1)
+    rs_a1 = released_resamples(n_boot, CHOICE_SET_WITH_A1)
+    shares_a1 = {r: rs_a1[r].value_counts(normalize=True).to_dict() for r in rs_a1.columns}
+    beside_a1 = dict(choice=choice_a1, shares=shares_a1,
+                     together=dict(choice=choice_a1['together'], **choice_class(shares_a1['together'],
+                                                                                choice_a1['together']),
+                                   dose=dict(DOSE_LADDER).get(choice_a1['together'])))
     dose = dict(DOSE_LADDER).get(tog)
     yv2 = float(yardstick('orn->validation2/k')['strength'])
     rec = {cr.panel_name: cr.cls_scored for cr in S4.class_records()}
@@ -1512,7 +1583,7 @@ def released_part(n_boot: int = N_BOOT) -> dict:
                 together=dict(choice=tog, **cc, dose=dose,
                               v2_minus_yardstick=float(vals.loc[tog, 'validation2/k']) - yv2,
                               v2_yardstick=yv2, cls_scored=rec.get(tog)),
-                k=cc['k'])
+                k=cc['k'], with_a1=beside_a1)
 
 
 def choice_class(shares: Mapping[str, float], choice: str) -> dict:
@@ -1535,7 +1606,7 @@ def part_step2() -> dict:
     modes = [dec] + ([bes] if bes else [])
     t0 = time.time()
     no_class = set(s0.get('no_class_settings') or [])
-    rows, wrows, lrows = [], [], []
+    rows, wrows, lrows, rrows = [], [], [], []
     for n in STEPS:
         names = settings_of(n) + ([a for a in E135_ARMS if a not in P.MEGAMAT_SETTINGS]
                                   if STEPS[n].down in P.MEGAMAT_READINGS else [])
@@ -1552,9 +1623,10 @@ def part_step2() -> dict:
         wrows.append(wiring_rows(n, names))
         if not STEPS[n].beside:
             if STEPS[n].down in P.MEGAMAT_READINGS:
-                lrows.append(loo_megamat(n, modes).assign(source="E148's parts"))
-            elif n in ('orn->validation2/k', 'orn->cmix', 'orn->kmix'):
-                lrows.append(loo_heldout(n).assign(source="E154's re-reads, read once"))
+                lrows.append(loo_classes(n, modes).assign(source="E148's parts"))
+            else:
+                lrows.append(loo_classes(n, modes).assign(source="E152's parts"))
+                rrows.append(loo_heldout(n).assign(source="E154's re-reads, read once, beside, no class"))
         print(f'step 2 {n} {time.time() - t0:.0f} s', flush=True)
     st = pd.concat(rows, ignore_index=True)
     _write_csv(st, 'step2_settings.csv')
@@ -1562,6 +1634,9 @@ def part_step2() -> dict:
     lo = pd.concat(lrows, ignore_index=True)
     lo['key'] = [_key('loo', a, b, c) for a, b, c in zip(lo['step'], lo['left_out'], lo['name'])]
     _write_csv(lo, 'step2_loo.csv')
+    rr = pd.concat(rrows, ignore_index=True)
+    rr['key'] = [_key('reread', a, b, c) for a, b, c in zip(rr['step'], rr['left_out'], rr['name'])]
+    _write_csv(rr, 'step2_loo_rereads.csv')
     rel = released_part()
     _write_json(results_dir() / 'step2_released.json', rel)
     rec = dict(part='step2', modes=modes, n_rows=int(len(st)), seconds=round(time.time() - t0, 1), host=_host(),
