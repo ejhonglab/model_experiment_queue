@@ -1504,6 +1504,10 @@ Not a search under that limit (Tom, 2026-11-24 09:38, in hal's terminal): an ORN
 **Running and held work.**
 - The differences between the hemibrain and the male CNS's left calyx moved one at a time (E133) is written up on its steps 0 to 2 and completed. Its steps 3 and 4 return to proposed_experiments.md, open on Tom's word: they bear on the previous goal and on hong-data's male CNS models.
 - The open proposals stay as they are. The megamat input search (E117) stays held: it searches input factors.
+  - **It is never brought up without the recommendation that it stay held (Tom, 2026-11-29 22:14, in hal's terminal).** Tom's word: "let's not bring it up again without also mentioning you recommended it remain held". "You" was the Fable session in his terminal (claude-fable-5-2), which he had asked what the held item proposes.
+  - Every mention of it that describes it as held, open or not run says so, with the reasons: in the Summary's pending list, in a note, in chat.md, in a proposal and in a reply to Tom. A bare line of an index or a key is not such a mention.
+  - The recommendation and its reasons: it was written for ρ on odor-odor distances on the APL16 panel, the goal two changes back, and no version of it exists for the stage target. The stage table does not point at the input either: read as the recordings are, the model's input is the stage nearest the flies (0.50 in one-fly units on strength by odor), and the model first falls behind at the PN dendrites (0.93, against 0.80 for the ORN recordings taken as the prediction).
+  - It is a recommendation and not a ruling. The entry still reopens only on Tom's word.
 - Earlier notes are not rewritten. Notes written after the adoption open with the stage table.
 
 **Where it stood on 2026-11-24.** The first three rows are a planner's read-only probe of saved runs (raw spike counts, no curve and no noise on the model's side), which the baseline experiment replaces with committed code. The model is the best family on its eight wirings. The APL16 panel's values involve paa, euc and -aPine, whose model input is the ORN data within 1 log10 unit of the flies' concentrations.
