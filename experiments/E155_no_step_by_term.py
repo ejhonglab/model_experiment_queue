@@ -1000,7 +1000,19 @@ REVISIONS: Tuple[dict, ...] = (
              "('Megamat's 23 saved settings and E135's nine arms as E148 saved them'; step 2: 'Megamat's 23 at its four "
              "stages, with E135's nine arms beside'); corrected after step 0's probe identity failed on it and before "
              "any step-1 or step-2 statistic; authorized by disco, the lock's writer",
-         replaces=dict(commit='5446173', sha256='8baebc81bfffac2ceacda92aa5906f0341a178847f5e41fa275c99189ffb50c0')),)
+         replaces=dict(commit='5446173', sha256='8baebc81bfffac2ceacda92aa5906f0341a178847f5e41fa275c99189ffb50c0')),
+    dict(revision=2, time='2026-11-29 19:34', host='disco', after_statistics=True,
+         ruling='planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-11-29 19:28; posted 19:33, from '
+                'the text with no E155 result read',
+         what="(d)'s 'every setting' read as every setting that keeps a class: megamat's 23 without S (and without any "
+              "setting whose identity fails) decide, at the three steps; E135's nine arms stay beside; beside, as a "
+              "description, S's shares above the yardstick at the three steps: if S would be 'further' too the note "
+              "says so for all 23, if not (d) is marked and not changed; no class, measure, yardstick or outcome text "
+              "changes (d_settings stays the 23, judgment 7 stands as written and is read this way)",
+         why="ruled after the score ran: (d) is worded in a class; the entry gives S none ('No class for a setting ... "
+             "that leaves a band as scored'); the entry and lock read 'the eleven' and (g) the same way; E153 and E154 "
+             "decided class-worded outcomes without S; counting S's 'no class' as a miss would make (d) never apply",
+         replaces=dict(commit='c897a36', sha256='37f9ccbf4b0f06fd44e782d569c3b20882050628acb1d55824a482118f43b3b8')),)
 
 
 def _frac(chance: str) -> float:
@@ -1121,15 +1133,16 @@ def part_lock() -> dict:
 
 
 def part_revise() -> dict:
-    """Rewrites the lock with its REVISIONS (both copies, the same bytes): only before any step-1 or step-2 statistic,
-    and only when the last revision is not yet in the written lock."""
+    """Rewrites the lock with its REVISIONS (both copies, the same bytes): before any step-1 or step-2 statistic, or
+    after them only for a revision marked `after_statistics` (a ruling that came after the score ran), and only when
+    the last revision is not yet in the written lock."""
     rd = results_dir()
     later = sorted(str(p) for pat in ('step1*', 'step2*', 'classes*', 'provenance_step1*', 'provenance_step2*',
                                       'provenance_score*') for p in rd.glob(pat))
-    if later:
-        raise PermissionError(f'statistics beyond step 0 exist ({later[:3]}): the lock is not revised')
     if not REVISIONS:
         raise RuntimeError('no revision to write')
+    if later and not REVISIONS[-1].get('after_statistics'):
+        raise PermissionError(f'statistics beyond step 0 exist ({later[:3]}): the lock is not revised')
     old = json.loads(LOCK_COPY.read_text())
     if [r.get('revision') for r in old.get('revisions') or []] == [r['revision'] for r in REVISIONS]:
         print('the lock already holds these revisions: not rewritten', flush=True)
@@ -1767,17 +1780,28 @@ def my_letters(st: pd.DataFrame, s1: Mapping, rel: Mapping, s0: Mapping, mode: s
     held = {k: nearer(SOMA_OUTCOME_STEPS[k], 'pattern', eleven) for k in ('validation2', 'cmix')}
     any_held = any(held.values())
     first = 'c' if any_held else ('a' if mega else 'b')
-    d_by, d_beside = {}, {}
+    # (d) on the settings that keep a class (the lock's revision 2): the 23 without S and without any whose identity
+    # failed; S's shares above the yardstick beside, the note for all 23 if S would be further too, else (d) marked
+    no_cls = set(NO_CLASS_BAND) | set(s0.get('no_class_settings') or [])
+    d_names = [n for n in D_SETTINGS if n not in no_cls]
+    d_by, d_beside, s_above = {}, {}, {}
     for n in BEFORE_CALYX_STEPS:
-        x = st[(st['step'] == n) & st['name'].isin(list(D_SETTINGS))]
+        x = st[(st['step'] == n) & st['name'].isin(d_names)]
         d_by[n] = dict(further=int((x[f'{mode}:pattern:cls'] == 'further than no step').sum()), of=int(len(x)))
         z = st[(st['step'] == n) & st['name'].isin(list(D_BESIDE))]
         d_beside[n] = dict(zip(z['name'], z[f'{mode}:pattern:cls']))
+        for nm in sorted(no_cls & set(D_SETTINGS)):
+            w = st[(st['step'] == n) & (st['name'] == nm)]
+            s_above.setdefault(nm, {})[n] = float(w[f'{mode}:pattern:above'].iloc[0]) if len(w) else float('nan')
     d = all(v['further'] == v['of'] and v['of'] > 0 for v in d_by.values())
+    without_class_further = all(all(v >= NEARER for v in by.values()) for by in s_above.values())
+    d_all_23 = bool(d and without_class_further)
+    d_marked = bool(d and not without_class_further)
     g_x = st[(st['step'] == 'orn->validation2/k') & st['name'].isin(list(P.SETTINGS))]
     g_near = sorted(g_x.loc[g_x[f'{mode}:strength:cls'] == 'nearer than no step', 'name'])
     jt = (s1.get('j') or {}).get('by_term') or {}
-    return dict(first=first, megamat_nearer=mega, heldout_nearer=held, d=d, d_by=d_by, d_beside=d_beside, g=not g_near,
+    return dict(first=first, megamat_nearer=mega, heldout_nearer=held, d=d, d_by=d_by, d_beside=d_beside,
+                d_settings=d_names, d_without_class_above=s_above, d_all_23=d_all_23, d_marked=d_marked, g=not g_near,
                 g_nearer=g_near, g_beside={'E141:S_inhadd1000': 'no class (leaves a band)'},
                 i=(s1.get('i') or {}).get('applies'), j_pattern=(jt.get('pattern') or {}).get('applies'),
                 j_strength=(jt.get('strength') or {}).get('applies'), j=jt, k=bool(rel.get('k')),

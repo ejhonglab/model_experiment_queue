@@ -213,6 +213,10 @@ def outcomes_table(d: dict, T: Tables) -> List[str]:
             applies = _yn(x in letters)
         if x == 'k' and (cl.get('mine') or {}).get('k_marked'):
             applies += ' (marked: the choice without A1 differs)'
+        if x == 'd' and (cl.get('mine') or {}).get('d_marked'):
+            applies += ' (marked: S, without a class, would not be further)'
+        if x == 'd' and (cl.get('mine') or {}).get('d_all_23'):
+            applies += ' (S, without a class, would be further too: all 23)'
         lab = f'(j), on {E.TERM_LABELS[x[2:]]}:' if x.startswith('j_') else f'({x})'
         rows.append(dict(key=f'outcome_{x}', outcome=f'{lab} {E.OUTCOMES[x[0]]}', applies=applies,
                          part=by_part.get(x[0], '')))

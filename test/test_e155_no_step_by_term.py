@@ -151,7 +151,8 @@ def test_letters_and_choice_planted():
             pat = 'further than no step'
             if n == 'kc_claw->kc_soma' and s == 'E139:F_inhadd314':
                 pat = 'nearer than no step'
-            rows.append({'step': n, 'name': s, 'fixed:pattern:cls': pat, 'fixed:strength:cls': 'level with no step'})
+            rows.append({'step': n, 'name': s, 'fixed:pattern:cls': pat, 'fixed:pattern:above': 1.0,
+                         'fixed:strength:cls': 'level with no step'})
     st = pd.DataFrame(rows)
     s1 = dict(i=dict(applies=True), j=dict(applies=False, marked=[]))
     ml = E.my_letters(st, s1, dict(k=True), dict(identity_passed=True), 'fixed')
@@ -217,3 +218,20 @@ def test_letter_j_per_term():
 def test_megamat_23_are_the_entrys():
     assert len(E.MEGAMAT_23) == 23 and not set(E.MEGAMAT_23) & set(E.E135_ARMS) and len(E.E135_ARMS) == 9
     assert {'E145_A1', 'E145_F', 'E145_W', 'E145_X'} <= set(E.MEGAMAT_23) and E.D_BESIDE == E.E135_ARMS
+
+
+def test_d_reads_the_settings_that_keep_a_class():
+    rows = []
+    for n in E.BEFORE_CALYX_STEPS:
+        for s in E.MEGAMAT_23:
+            no = s in E.NO_CLASS_BAND
+            rows.append({'step': n, 'name': s, 'fixed:pattern:cls': 'no class' if no else 'further than no step',
+                         'fixed:pattern:above': 1.0 if no else 0.99, 'fixed:strength:cls': 'level with no step'})
+    st = pd.DataFrame(rows)
+    s1 = dict(i=dict(applies=False), j={})
+    ml = E.my_letters(st, s1, dict(k=False), dict(identity_passed=True), 'fixed')
+    assert ml['d'] and ml['d_all_23'] and not ml['d_marked'] and len(ml['d_settings']) == 22
+    st.loc[(st['name'] == 'E141:S_inhadd1000') & (st['step'] == 'orn->pn_bouton'), 'fixed:pattern:above'] = 0.5
+    ml = E.my_letters(st, s1, dict(k=False), dict(identity_passed=True), 'fixed')
+    assert ml['d'] and ml['d_marked'] and not ml['d_all_23']
+    assert ml['d_without_class_above']['E141:S_inhadd1000']['orn->pn_bouton'] == 0.5
