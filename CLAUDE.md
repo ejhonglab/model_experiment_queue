@@ -1383,6 +1383,12 @@ at each completion: `./venv/bin/python reports/build_recent_weeks.py` (from repo
 build_summary.py made), then
 `./venv/bin/python reports/save_report_copy.py outputs/_artifacts/recent_weeks/index.html recent_weeks --current current-recent-weeks.html`.
 
+The Report tab's second view, "Short", beside "Summary" (Tom, 2026-11-30: "add a Short tab that condenses the main points into
+about a 5 minute read"), is the Summary condensed into 1,000 to 1,300 words, with its numbers as placeholders: no claim that the
+Summary does not make. Its text is written by a Fable subagent and rebuilt only on request, not at each completion:
+`./venv/bin/python reports/build_short.py` (from reports/short_template.md; reads only what build_summary.py made), then
+`./venv/bin/python reports/save_report_copy.py outputs/_artifacts/short/index.html short --current current-short.html`.
+
 Every artifact page we publish (per-experiment summaries, add_to_reports pages) must also exist as a
 self-contained file under
 `<shared>/reports/`, the same document the artifact's share > export download gives. The
