@@ -30,8 +30,12 @@ The interface for hal's and viki's parts (every name below is in this module):
   wirings: the mean view over T at the averaged input); `setting_terms(step_name, name)`.
 - The paired resamples: `paired_weights(step_name, n_boot=N_BOOT)` -> (W_down, W_up) (resamples x flies weights;
   the downstream flies E143's draws where E143 drew them, the upstream flies seeded draws, PAIRED_RULE) and
-  `resampled_terms(views, step_name, W_down)` (each resample's terms against the resampled downstream mean, units
-  as scored); `nearer_share(setting_rows, yardstick_rows, term)` and `further_share(...)` (strict, ties in neither);
+  `resampled_terms(views, step_name, W_down)` (each fixed prediction's terms against the resampled downstream mean,
+  units as scored); the yardstick through the resamples under a mode (RESAMPLE_MODES: 'paired', the entry's option A,
+  the upstream flies resampled; 'fixed', option B, the yardstick at the upstream flies' full mean), with
+  `yardstick_rows(step_name, mode, n_boot)`, `interval_rows` (both stages resampled, step 1's interval),
+  `control_rows` (the upstream full mean as a fixed model: it ties exactly under 'fixed', and its share is the
+  control under 'paired') and `setting_class(setting_rows, step_name, mode, term)`; `nearer_share(setting_rows, yardstick_rows, term)` and `further_share(...)` (strict, ties in neither);
   `classify(share_below, share_above)` -> 'nearer than no step', 'further than no step' or 'level with no step';
   `wording(cls, term)`.
 - The split of a part against any prediction: `split_against(prediction, mean, unit)` (E154's `split_terms`).
@@ -214,13 +218,7 @@ class Ref:
 
     def means_of(self, W: np.ndarray) -> Dict[str, np.ndarray]:
         """Per part, resamples x entries: the weighted means of the flies' parts (W resamples x flies)."""
-        out = {}
-        for q, df in self.parts.items():
-            A = df.to_numpy(dtype=float)
-            fin = np.isfinite(A)
-            with np.errstate(invalid='ignore', divide='ignore'):
-                out[q] = (W @ np.where(fin, A, 0.0)) / (W @ fin.astype(float))
-        return out
+        return {q: _wmean_rows(df, W) for q, df in self.parts.items()}
 
 
 def reference(name: str, odors: Optional[Sequence[str]] = None) -> Ref:
@@ -267,18 +265,31 @@ def upstream_fly_views(name: str, odors: Optional[Sequence[str]] = None) -> Dict
     return {f: {q: df.loc[f] for q, df in up.items()} for f in flies}
 
 
+def split_rows(A: np.ndarray, M: np.ndarray, unit: float) -> Dict[str, np.ndarray]:
+    """E154's split (`split_terms`), vectorized over rows: each row of `A` against the same row of `M` (or one `M` for
+    every row) over the entries both define, over `unit`; NaN where fewer than two entries are defined."""
+    A = np.atleast_2d(np.asarray(A, dtype=float))
+    M = np.broadcast_to(np.asarray(M, dtype=float), A.shape)
+    ok = np.isfinite(A) & np.isfinite(M)
+    n = ok.sum(axis=1)
+    a, b = np.where(ok, A, np.nan), np.where(ok, M, np.nan)
+    with np.errstate(invalid='ignore', divide='ignore'), __import__('warnings').catch_warnings():
+        __import__('warnings').simplefilter('ignore', RuntimeWarning)
+        ma, mb = np.nanmean(a, axis=1), np.nanmean(b, axis=1)
+        da, db = a - ma[:, None], b - mb[:, None]
+        sa, sb = np.sqrt(np.nanmean(da ** 2, axis=1)), np.sqrt(np.nanmean(db ** 2, axis=1))
+        cov = np.nanmean(da * db, axis=1)
+        order2 = np.maximum(2.0 * sa * sb - 2.0 * cov, 0.0)
+        out = dict(level=np.nanmean(a - b, axis=1) / unit, spread=np.abs(sa - sb) / unit,
+                   order=np.sqrt(order2) / unit, pattern=np.sqrt((sa - sb) ** 2 + order2) / unit,
+                   error=np.sqrt(np.nanmean((a - b) ** 2, axis=1)) / unit)
+    bad = n < 2
+    return {k: np.where(bad, np.nan, v) for k, v in out.items()}
+
+
 def split_against(prediction: np.ndarray, mean: np.ndarray, unit: float) -> Dict[str, np.ndarray]:
     """E154's split of a part: rows of predictions against a mean (or one mean per row), over `unit`."""
-    M = np.atleast_2d(np.asarray(prediction, dtype=float))
-    m = np.asarray(mean, dtype=float)
-    if m.ndim == 1:
-        return S4.split_terms(M, m, unit)
-    out = {k: np.full(M.shape[0], np.nan) for k in ('level', 'spread', 'order', 'pattern', 'error')}
-    for i in range(M.shape[0]):
-        t = S4.split_terms(M[i:i + 1], m[i], unit)
-        for k in out:
-            out[k][i] = t[k][0]
-    return out
+    return split_rows(prediction, mean, unit)
 
 
 def _strength_error(pred: np.ndarray, mean: np.ndarray, unit: float) -> np.ndarray:
@@ -289,32 +300,46 @@ def _strength_error(pred: np.ndarray, mean: np.ndarray, unit: float) -> np.ndarr
     return np.where(ok.any(axis=1), r, np.nan) / unit
 
 
-def terms(views: Sequence[Mapping[str, pd.Series]], ref: Ref, means: Optional[Mapping[str, np.ndarray]] = None
-          ) -> pd.DataFrame:
-    """The split by term of predictions (each a set of parts) against the reference's mean (or `means`, per part one
-    mean per row, a resample's): one row per prediction, columns 'strength' and its parts, per sharing part
-    '<part>:level|spread|order|pattern|error', and 'level', 'pattern', 'sharing' at the reading."""
-    views = list(views)
+def _stack(views: Sequence[Mapping[str, pd.Series]], ref: 'Ref', q: str) -> np.ndarray:
+    idx = ref.mean[q].index
+    return np.array([np.asarray(v[q].reindex(idx), dtype=float) for v in views]).reshape(len(views), len(idx))
+
+
+def terms_arrays(arrays: Mapping[str, np.ndarray], ref: 'Ref', means: Optional[Mapping[str, np.ndarray]] = None
+                 ) -> pd.DataFrame:
+    """`terms` on arrays: per part, rows x the reference's entries (one prediction broadcast to every row of `means`
+    when it has one row)."""
     out: Dict[str, np.ndarray] = {}
     for q in PARTS:
-        if q not in ref.mean:
+        if q not in ref.mean or q not in arrays:
             continue
-        idx = ref.mean[q].index
-        A = np.array([np.asarray(v[q].reindex(idx), dtype=float) for v in views]).reshape(len(views), len(idx))
         m = ref.mean[q].to_numpy(dtype=float) if means is None else np.asarray(means[q], dtype=float)
+        A = np.asarray(arrays[q], dtype=float)
+        if m.ndim == 2 and A.shape[0] == 1:
+            A = np.broadcast_to(A, m.shape)
         if q in STRENGTH_PARTS:
             out[q] = _strength_error(A, m, ref.units[q])
         else:
-            t = split_against(A, m, ref.units[q])
-            for k, v in t.items():
+            for k, v in split_rows(A, m, ref.units[q]).items():
                 out[f'{q}:{k}'] = v
     df = pd.DataFrame(out)
     sp = [q for q in STRENGTH_PARTS if q in df]
-    df['strength'] = np.sqrt(np.mean([df[q].to_numpy() ** 2 for q in sp], axis=0))
+    df['strength'] = np.sqrt(np.mean([df[q].to_numpy() ** 2 for q in sp], axis=0)) if sp else np.nan
     sh = [q for q in SHARING_PARTS if f'{q}:error' in df]
     for k, col in (('level', 'level'), ('pattern', 'pattern'), ('sharing', 'error')):
-        df[k] = np.sqrt(np.mean([df[f'{q}:{col}'].to_numpy() ** 2 for q in sh], axis=0))
+        df[k] = np.sqrt(np.mean([df[f'{q}:{col}'].to_numpy() ** 2 for q in sh], axis=0)) if sh else np.nan
     return df
+
+
+def terms(views: Sequence[Mapping[str, pd.Series]], ref: 'Ref', means: Optional[Mapping[str, np.ndarray]] = None
+          ) -> pd.DataFrame:
+    """The split by term of predictions (each a set of parts) against the reference's mean (or `means`, per part one
+    mean per row, e.g. a resample's): one row per prediction (or per row of `means` for one prediction), columns
+    'strength' and its parts, per sharing part '<part>:level|spread|order|pattern|error', and 'level', 'pattern',
+    'sharing' at the reading."""
+    views = list(views)
+    return terms_arrays({q: _stack(views, ref, q) for q in PARTS if q in ref.mean and all(q in v for v in views)},
+                        ref, means)
 
 
 def yardstick(name: str) -> pd.Series:
@@ -465,15 +490,66 @@ def paired_weights(name: str, n_boot: int = N_BOOT) -> Tuple[np.ndarray, np.ndar
 
 
 def resampled_terms(views: Sequence[Mapping[str, pd.Series]], name: str, W_down: np.ndarray) -> List[pd.DataFrame]:
-    """Each prediction's terms on each resample (against the resampled downstream mean, the units as scored): one
-    DataFrame (resamples x columns) per prediction."""
+    """Each fixed prediction's terms on each resample (against the resampled downstream mean, the units as scored):
+    one DataFrame (resamples x columns) per prediction."""
     ref = reference(name)
     means = ref.means_of(W_down)
-    out = []
-    for v in views:
-        rows = [terms([v], ref, {q: means[q][b] for q in means}).iloc[0] for b in range(len(W_down))]
-        out.append(pd.DataFrame(rows).reset_index(drop=True))
-    return out
+    return [terms([v], ref, means) for v in views]
+
+
+RESAMPLE_MODES: Tuple[str, ...] = ('paired', 'fixed')
+RESAMPLE_MODE_TEXT: Dict[str, str] = {
+    'paired': "the entry's paired resamples as written (option A): on resample b the yardstick is the resampled "
+              "upstream flies' mean against the resampled downstream mean, the setting fixed against the same "
+              "resampled downstream mean",
+    'fixed': "the yardstick fixed at the upstream flies' full mean (option B): on resample b the yardstick and the "
+             "setting are each a fixed prediction against the same resampled downstream mean; the upstream draws give "
+             "the yardstick's own interval only"}
+
+
+def yardstick_rows(name: str, mode: str, n_boot: int = N_BOOT) -> pd.DataFrame:
+    """The yardstick's terms on each resample under a mode (RESAMPLE_MODES): 'paired' the resampled upstream flies'
+    mean against the resampled downstream mean; 'fixed' the upstream flies' full mean against the resampled downstream
+    mean."""
+    if mode not in RESAMPLE_MODES:
+        raise ValueError(f'{mode=}')
+    s = STEPS[name]
+    ref = reference(name)
+    Wd, Wu = paired_weights(name, n_boot)
+    means = ref.means_of(Wd)
+    if mode == 'fixed':
+        return terms([yardstick_views(name)], ref, means)
+    up = flies_parts(s.up, ref.odors)
+    arrays = {q: _wmean_rows(up[q].reindex(columns=ref.mean[q].index), Wu) for q in PARTS if q in up and q in ref.mean}
+    return terms_arrays(arrays, ref, means)
+
+
+def _wmean_rows(df: pd.DataFrame, W: np.ndarray) -> np.ndarray:
+    """Resamples x entries: the weighted means of a flies x entries table (W resamples x flies), NaN-aware."""
+    A = df.to_numpy(dtype=float)
+    fin = np.isfinite(A)
+    with np.errstate(invalid='ignore', divide='ignore'):
+        return (W @ np.where(fin, A, 0.0)) / (W @ fin.astype(float))
+
+
+def interval_rows(name: str, n_boot: int = N_BOOT) -> pd.DataFrame:
+    """The yardstick's own terms on each resample with both stages' flies resampled (step 1's 5 to 95 % interval,
+    under either mode): `yardstick_rows(name, 'paired')`."""
+    return yardstick_rows(name, 'paired', n_boot)
+
+
+def control_rows(name: str, n_boot: int = N_BOOT) -> pd.DataFrame:
+    """The control: the upstream flies' full mean read as a fixed model against the resampled downstream means (under
+    'fixed' it is the yardstick itself, so it ties exactly; under 'paired' its share is reported beside every class)."""
+    return yardstick_rows(name, 'fixed', n_boot)
+
+
+def setting_class(setting_rows: pd.DataFrame, name: str, mode: str, term: str, n_boot: int = N_BOOT) -> dict:
+    """A setting's class at a step on a term under a mode: the shares below and above the yardstick and the class."""
+    y = yardstick_rows(name, mode, n_boot)
+    lo, hi = nearer_share(setting_rows, y, term), further_share(setting_rows, y, term)
+    return dict(mode=mode, term=term, share_below=lo, share_above=hi, cls=classify(lo, hi),
+                wording=wording(classify(lo, hi), term))
 
 
 def nearer_share(setting_rows: pd.DataFrame, yardstick_rows: pd.DataFrame, term: str) -> float:

@@ -80,3 +80,26 @@ def test_own_change_equal_to_the_flies_gives_zero(planted):
     t = E.terms([E.own_change_views('up->down', m_up, m_down)], ref).iloc[0]
     for c in ('strength', 'level', 'pattern', 'sharing'):
         assert abs(t[c]) < 1e-6, c
+
+
+def test_resample_modes(planted, monkeypatch):
+    monkeypatch.setitem(E._C, ('draws', 'down', 300, False), np.random.default_rng(1).integers(0, 5, size=(300, 5)))
+    monkeypatch.setitem(E._C, ('draws', 'up', 300, True), np.random.default_rng(2).integers(0, 6, size=(300, 6)))
+    up_mean = E.yardstick_views('up->down')
+    Wd, _ = E.paired_weights('up->down', 300)
+    model, = E.resampled_terms([up_mean], 'up->down', Wd)
+    for term in ('pattern', 'strength', 'sharing/who:level'):
+        # under 'fixed' a model equal to the upstream flies' mean ties with the yardstick on every resample
+        c = E.setting_class(model, 'up->down', 'fixed', term, 300)
+        assert c['share_below'] == 0.0 and c['share_above'] == 0.0 and c['cls'] == 'level with no step'
+        assert E.control_rows('up->down', 300)[term].equals(E.yardstick_rows('up->down', 'fixed', 300)[term])
+    # under 'paired' the resampled yardstick carries the upstream flies' sampling: the control's share is reported
+    c = E.setting_class(model, 'up->down', 'paired', 'pattern', 300)
+    assert 0.0 < c['share_below'] < 1.0 and c['share_below'] + c['share_above'] == pytest.approx(1.0)
+    # the vectorized split is E154's split_terms
+    rng = np.random.default_rng(5)
+    A, m = rng.uniform(0, 1, (4, 21)), rng.uniform(0, 1, 21)
+    A[1, 3] = np.nan
+    t, u = E.split_rows(A, m, 0.3), E.S4.split_terms(A, m, 0.3)
+    for k in u:
+        assert np.allclose(t[k], u[k], atol=1e-12, equal_nan=True), k
