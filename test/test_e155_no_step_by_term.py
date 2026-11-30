@@ -235,3 +235,10 @@ def test_d_reads_the_settings_that_keep_a_class():
     ml = E.my_letters(st, s1, dict(k=False), dict(identity_passed=True), 'fixed')
     assert ml['d'] and ml['d_marked'] and not ml['d_all_23']
     assert ml['d_without_class_above']['E141:S_inhadd1000']['orn->pn_bouton'] == 0.5
+
+
+def test_side_and_the_rereads_mark():
+    assert E._side(0.9, 1.0) == 'below' and E._side(1.1, 1.0) == 'above' and E._side(1.0, 1.0) == 'tie'
+    # marked only where the two fall on opposite sides of the yardstick
+    assert {E._side(0.9, 1.0), E._side(1.2, 1.1)} == {'below', 'above'}
+    assert {E._side(0.9, 1.0), E._side(0.8, 1.1)} != {'below', 'above'}

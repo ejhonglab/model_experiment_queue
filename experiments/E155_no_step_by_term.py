@@ -1608,11 +1608,14 @@ def _reread_rows() -> pd.DataFrame:
     return _C['reread']
 
 
-def loo_heldout(name: str) -> pd.DataFrame:
-    """Beside, with no class (the ruling's 5): the eleven at a held-out soma step with one odor left out from E154's
-    re-reads, read once: each part's mean over T of the wirings' terms against the yardstick on the part (the ORN flies'
-    mean against the re-read's reference), beside the whole panel's read-once side."""
+def loo_heldout(name: str, saved: Optional[pd.DataFrame] = None) -> pd.DataFrame:
+    """Beside, with no class (the first ruling's item 6.4, the ruling's 5): the eleven at a held-out soma step with one
+    odor left out from E154's re-reads, read once: each part's mean over T of the wirings' terms against the yardstick
+    on the part (the ORN flies' mean against the re-read's reference), beside the restricted saved part's value against
+    its own yardstick on the part (step 2's one-odor-left-out rows, `saved`); an odor is marked (`<term>:marked`) where
+    the two fall on opposite sides of the yardstick. The whole panel's read-once side goes beside."""
     s = STEPS[name]
+    sv = None if saved is None else saved[saved['step'] == name].set_index(['left_out', 'name'])
     rr = _reread_rows()
     rr = rr[(rr['reading'] == s.down) & rr['wiring'].isin(list(T_WIRINGS))]
     out = []
@@ -1638,13 +1641,58 @@ def loo_heldout(name: str) -> pd.DataFrame:
             rec = dict(step=name, left_out=lab, name=st, read=True, n_odors=len(part))
             for c in CLASS_TERMS:
                 v = float(z[c].mean())
-                side = 'below' if v < y[c] else ('above' if v > y[c] else 'tie')
+                side = _side(v, float(y[c]))
                 wv = float(whole[c])
-                wside = 'below' if wv < whole_y[c] else ('above' if wv > whole_y[c] else 'tie')
+                wside = _side(wv, float(whole_y[c]))
                 rec.update({f'value:{c}': v, f'yardstick:{c}': float(y[c]), f'{c}:side': side,
-                            f'{c}:whole_side': wside, f'{c}:turns': side != wside})
+                            f'{c}:whole_side': wside})
+                if sv is not None and (lab, st) in sv.index:
+                    pv, py = float(sv.loc[(lab, st), f'value:{c}']), float(sv.loc[(lab, st), f'yardstick:{c}'])
+                    ps = _side(pv, py)
+                    rec.update({f'saved_part_value:{c}': pv, f'saved_part_yardstick:{c}': py,
+                                f'{c}:saved_part_side': ps,
+                                f'{c}:marked': bool({side, ps} == {'below', 'above'})})
             out.append(rec)
     return pd.DataFrame(out)
+
+
+def _side(v: float, y: float) -> str:
+    return 'below' if v < y else ('above' if v > y else 'tie')
+
+
+def rereads_beside(saved: pd.DataFrame, steps: Sequence[str] = ('orn->validation2/k', 'orn->cmix', 'orn->kmix')
+                   ) -> pd.DataFrame:
+    """E154's re-reads beside at the held-out soma steps (`loo_heldout`, against step 2's one-odor-left-out rows)."""
+    rr = pd.concat([loo_heldout(n, saved).assign(source="E154's re-reads, read once, beside, no class")
+                    for n in steps], ignore_index=True)
+    rr['key'] = [_key('reread', a, b, c) for a, b, c in zip(rr['step'], rr['left_out'], rr['name'])]
+    return rr
+
+
+def part_step2_beside() -> dict:
+    """The two descriptions of step 2 again, as the first ruling words them (item 6.2: the released panels' choice's
+    distance from the yardstick at validation2's six in step 2's reading; item 6.4: E154's re-reads marked per odor
+    against the restricted saved parts): step2_released.json and step2_loo_rereads.csv rewritten from step 2's own
+    step2_loo.csv; no class is computed or changed."""
+    lock = require_lock()
+    require_step0()
+    commits = H.code_commits()
+    lo = pd.read_csv(results_dir() / 'step2_loo.csv')
+    rr = rereads_beside(lo)
+    _write_csv(rr, 'step2_loo_rereads.csv')
+    rel = released_part()
+    _write_json(results_dir() / 'step2_released.json', rel)
+    marked = {}
+    for c in CLASS_TERMS:
+        col = f'{c}:marked'
+        if col in rr:
+            x = rr[rr[col].fillna(False).astype(bool)]
+            marked[c] = {f'{a}|{b}': sorted(g['left_out']) for (a, b), g in x.groupby(['step', 'name'])}
+    rec = dict(part='step2_beside', marked=marked, together=rel['together'], host=_host(), time=_now(),
+               lock_sha256=lock.get('sha256'))
+    _write_json(results_dir() / 'step2_beside.json', rec)
+    provenance('step2_beside', lock, commits)
+    return rec
 
 
 def released_choice(values: pd.DataFrame, names: Sequence[str] = CHOICE_SET) -> dict:
@@ -1694,10 +1742,15 @@ def released_part(n_boot: int = N_BOOT) -> dict:
                                    dose=dict(DOSE_LADDER).get(choice_wo['together'])))
     dose = dict(DOSE_LADDER).get(tog)
     yv2 = float(yardstick('orn->validation2/k')['strength'])
+    # the distance from the yardstick at validation2's six is step 2's reading (the first ruling's item 6.2): the
+    # choice's mean view over T on the yardstick's odors against the fixed yardstick; the mean over T of the wirings'
+    # values (the choice's own reading) beside
+    v2_mean_view = float(setting_terms('orn->validation2/k', tog)['strength'])
     rec = {cr.panel_name: cr.cls_scored for cr in S4.class_records()}
     return dict(values=vals.reset_index().to_dict('records'), choice=choice, shares=shares,
                 together=dict(choice=tog, **cc, dose=dose,
-                              v2_minus_yardstick=float(vals.loc[tog, 'validation2/k']) - yv2,
+                              v2_minus_yardstick=v2_mean_view - yv2, v2_mean_view=v2_mean_view,
+                              v2_minus_yardstick_mean_over_t=float(vals.loc[tog, 'validation2/k']) - yv2,
                               v2_yardstick=yv2, cls_scored=rec.get(tog)),
                 k=cc['k'], without_a1=beside_wo,
                 k_marked=bool(cc['k'] != cc_wo['k'] or tog != choice_wo['together']))
@@ -1723,7 +1776,7 @@ def part_step2() -> dict:
     modes = [dec] + ([bes] if bes else [])
     t0 = time.time()
     no_class = set(s0.get('no_class_settings') or [])
-    rows, wrows, lrows, rrows = [], [], [], []
+    rows, wrows, lrows, rrows, pending = [], [], [], [], []
     for n in STEPS:
         names = settings_of(n) + ([a for a in E135_ARMS if a not in MEGAMAT_23]
                                   if STEPS[n].down in P.MEGAMAT_READINGS else [])
@@ -1747,7 +1800,7 @@ def part_step2() -> dict:
                 lrows.append(loo_classes(n, modes).assign(source="E148's parts"))
             else:
                 lrows.append(loo_classes(n, modes).assign(source="E152's parts"))
-                rrows.append(loo_heldout(n).assign(source="E154's re-reads, read once, beside, no class"))
+                pending.append(n)
         print(f'step 2 {n} {time.time() - t0:.0f} s', flush=True)
     st = pd.concat(rows, ignore_index=True)
     _write_csv(st, 'step2_settings.csv')
@@ -1755,9 +1808,7 @@ def part_step2() -> dict:
     lo = pd.concat(lrows, ignore_index=True)
     lo['key'] = [_key('loo', a, b, c) for a, b, c in zip(lo['step'], lo['left_out'], lo['name'])]
     _write_csv(lo, 'step2_loo.csv')
-    rr = pd.concat(rrows, ignore_index=True)
-    rr['key'] = [_key('reread', a, b, c) for a, b, c in zip(rr['step'], rr['left_out'], rr['name'])]
-    _write_csv(rr, 'step2_loo_rereads.csv')
+    _write_csv(rereads_beside(lo, pending), 'step2_loo_rereads.csv')
     rel = released_part()
     _write_json(results_dir() / 'step2_released.json', rel)
     rec = dict(part='step2', modes=modes, n_rows=int(len(st)), seconds=round(time.time() - t0, 1), host=_host(),
@@ -1860,7 +1911,7 @@ def part_score() -> dict:
     return dict(outcomes=letters, first=ml['first'], waits=waits)
 
 
-PARTS_CLI: Tuple[str, ...] = ('lock', 'revise', 'step0', 'step1', 'step2', 'score')
+PARTS_CLI: Tuple[str, ...] = ('lock', 'revise', 'step0', 'step1', 'step2', 'step2_beside', 'score')
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:

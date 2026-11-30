@@ -51,7 +51,8 @@ def _waits(what: str) -> List[str]:
 
 
 def load(d: Path) -> dict:
-    out = {n: _rd(d / f'{n}.csv') for n in ('step1_yardsticks', 'step2_settings', 'step2_loo', 'step3_agree',
+    out = {n: _rd(d / f'{n}.csv') for n in ('step1_yardsticks', 'step2_settings', 'step2_loo', 'step2_loo_rereads',
+                                            'step3_agree',
                                             'step3_paired', 'step3_mean_views', 'step3_claws_somata')}
     for n in ('lock', 'step0', 'step1', 'step2', 'step2_released', 'prediction', 'classes', 'provenance_step2',
               'provenance_step1', 'step3', 'step3_identities'):
@@ -160,6 +161,27 @@ def loo_table(d: dict, T: Tables) -> List[str]:
                                                                       strength_classes='strength'), dict(parts='.0f'))
 
 
+def rereads_table(d: dict, T: Tables) -> List[str]:
+    """E154's re-reads beside (no class): the odors where a re-read and the restricted saved part fall on opposite
+    sides of the yardstick, by setting and step."""
+    rr = d['step2_loo_rereads']
+    if not len(rr) or not any(c.endswith(':marked') for c in rr.columns):
+        return _waits('step 2 (the re-reads beside)')
+    rows = []
+    for (stp, nm), g in rr.groupby(['step', 'name'], sort=False):
+        rec = dict(key=E._key('rereads', stp, nm), step=STEP_NAMES.get(stp, stp), name=nm, parts=int(len(g)))
+        for c in ('pattern', 'strength'):
+            col = f'{c}:marked'
+            m = g[g[col].fillna(False).astype(bool)] if col in g else g.iloc[0:0]
+            rec[f'{c}_marked'] = ' '.join(m['left_out'].astype(str)) or '–'
+        rows.append(rec)
+    return ["E154's re-reads with the split kept, beside and with no class: the odors left out on which the re-read and "
+            "the restricted saved part fall on opposite sides of the yardstick.", ''] + T.add(
+        'rereads_marked', pd.DataFrame(rows), dict(step='step', name='setting', parts='parts',
+                                                   pattern_marked='the pattern', strength_marked='strength'),
+        dict(parts='.0f'))
+
+
 def released_table(d: dict, T: Tables) -> List[str]:
     rel = d['step2_released']
     if not rel:
@@ -182,9 +204,10 @@ def released_table(d: dict, T: Tables) -> List[str]:
             f"{ch.get('apl16/off')}, together {ch.get('together')} (on {_f(tg.get('share'), '.2f')} of the resamples; "
             f"{'a near-tie' if tg.get('near_tie') else 'not a near-tie'}; "
             f"{'at an end of the range' if tg.get('end_of_range') else 'inside the range'}; dose "
-            f"{tg.get('dose') if tg.get('dose') is not None else '–'}; at validation2's six "
-            f"{_f(tg.get('v2_minus_yardstick'), '+.3f')} from the ORN recordings' {_f(tg.get('v2_yardstick'), '.3f')}; "
-            f"class as scored {tg.get('cls_scored')}).", '']
+            f"{tg.get('dose') if tg.get('dose') is not None else '–'}; at validation2's six, in step 2's reading (its "
+            f"mean view, {_f(tg.get('v2_mean_view'), '.3f')}), {_f(tg.get('v2_minus_yardstick'), '+.3f')} from the ORN "
+            f"recordings' {_f(tg.get('v2_yardstick'), '.3f')}, its own reading (the mean over T) "
+            f"{_f(tg.get('v2_minus_yardstick_mean_over_t'), '+.3f')} beside; class as scored {tg.get('cls_scored')}).", '']
     wo = (rel.get('without_a1') or {}).get('together') or {}
     if wo:
         out += [f"Beside, the choice without A1: {wo.get('choice')} (on {_f(wo.get('share'), '.2f')} of the resamples; "
@@ -302,7 +325,8 @@ def main(score_dir: Optional[Path] = None) -> Path:
             'pattern is a description. Every table has a `key` column of ASCII row names.', '']
     parts = [('Step 0: the identities', step0_table), ('Step 1: the yardsticks by term', yardstick_table),
              ('Step 2: the saved settings against the yardsticks', settings_tables),
-             ('Step 2: one odor left out', loo_table), ("Step 2, beside: the released panels' choice", released_table),
+             ('Step 2: one odor left out', loo_table), ("Step 2, beside: E154's re-reads", rereads_table),
+             ("Step 2, beside: the released panels' choice", released_table),
              ('Step 3: the model flies against their own ORN flies', step3_tables),
              ('The outcomes', outcomes_table)]
     lines = head
