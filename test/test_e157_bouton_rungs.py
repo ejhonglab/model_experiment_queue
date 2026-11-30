@@ -146,6 +146,27 @@ def test_every_count_at_one_makes_rungs_2_and_4_rungs_1_and_3(env):
         assert np.allclose(cp[lay][list(B.TERMS)].to_numpy(dtype=float), 0.0, atol=1e-12)
 
 
+def test_the_repeated_rung_2_with_every_count_at_one_is_rung_1(env):
+    """The ruled reading of a setting's rung 2 ('repeated', notes/E157_rulings.md): rung 1's population with its units
+    repeated by the run's boutons; with every count at one it is rung 1 exactly, and with the run's counts it is rung
+    1's values repeated (the same curve and noise draws)."""
+    assert B.READINGS['setting_rung2'] == 'repeated'
+    run = planted_run(counts={g: 1 for g in MODEL_GL})
+    T, bg = B.setting_table(run), B.bouton_order(run)
+    p1 = B.model_dendrite_population(T, SI)
+    p2 = B.model_dendrite_population(T, SI, bg, 'repeated')
+    assert np.array_equal(p1.values.to_numpy(), p2.values.to_numpy())
+    assert np.array_equal(p1.responds.to_numpy(), p2.responds.to_numpy())
+    wv = B.setting_wiring_views(run, 'P3', rung2=('repeated',))
+    assert B.views_diff(wv['r2']['repeated'], wv['r1']) == 0.0
+    run = planted_run()
+    T, bg = B.setting_table(run), B.bouton_order(run)
+    p1 = B.model_dendrite_population(T, SI)
+    p2 = B.model_dendrite_population(T, SI, bg, 'repeated')
+    want = np.repeat(p1.values.to_numpy(), [COUNTS[g] for g in p1.values.index], axis=0)
+    assert np.array_equal(p2.values.to_numpy(), want)
+
+
 def test_this_modules_reading_is_the_stubs(env):
     t, c = planted_table(), pd.Series(COUNTS)
     assert B.views_diff(B.variant_views(t, c, 'full'), M.bouton_reading_views(t, c)) == 0.0
@@ -279,6 +300,20 @@ def test_step4_rows_and_letter_i(env, monkeypatch):
     assert B.letter_i(t4({**both, (B.I_ARMS[1], 'strength'): None, (B.I_ARMS[0], 'strength'): False}),
                       'strength')['applies'] is False
     assert B.letter_i(pd.DataFrame(), 'both')['applies'] is None
+    # each term's status beside; holding on one term alone names that term a near-tie
+    i = B.letter_i(t4({**both, (B.I_ARMS[1], 'strength'): None}), 'both')
+    assert i['by_term'] == dict(pattern=B.HOLDS, strength=B.NOT_READ)
+    assert [x['holds_on'] for x in i['near_ties']] == ['pattern'] and i['near_ties'][0]['letter'] == 'i'
+    i = B.letter_i(t4({**both, (B.I_ARMS[0], 'pattern'): False}), 'both')
+    assert i['applies'] is False and i['by_term'] == dict(pattern=B.DOES_NOT_HOLD, strength=B.HOLDS)
+    assert [x['holds_on'] for x in i['near_ties']] == ['strength']
+    assert B.letter_i(t4(both), 'both')['near_ties'] == []
+    # a failed identity reaches (k): named in guards_failed, beside the guards' own failures
+    gf = B.step4_guards_failed({'counts': pd.DataFrame([dict(key='counts_x', passed=False),
+                                                        dict(key='counts_y', passed=True)])},
+                               ['E135:imposed', 'E142:imposed_a1'], 'terms')
+    assert gf == ['counts:counts_x', 'identity_terms:E135:imposed', 'identity_terms:E142:imposed_a1']
+    assert B.step4_guards_failed({}, [], 'terms') == []
 
 
 def test_letter_h_and_the_permuted_summary():
@@ -299,8 +334,19 @@ def test_letter_h_and_the_permuted_summary():
     lo, hi = x.loc[('fly_own', 'one_layout', 'strength'), ['lower', 'upper']]
     assert -2.0 < lo < -1.4 and 1.4 < hi < 2.0                                    # the middle 0.9 of N(0, 1)
     h = B.letter_h(s, 'fly_own', 'one_layout', 'both')
-    assert h['applies'] is True and set(h['near_ties']) == {f'{tb}|{ly}' for tb in B.TABLE_SETS for ly in B.LAYOUTS
-                                                            if (tb, ly) != ('fly_own', 'one_layout')}
+    assert h['applies'] is True and h['by_term'] == dict(pattern=B.HOLDS, strength=B.HOLDS)
+    assert {x['reading'] for x in h['near_ties'] if x['kind'] == 'reading'} == {
+        f'{tb}|{ly}' for tb in B.TABLE_SETS for ly in B.LAYOUTS if (tb, ly) != ('fly_own', 'one_layout')}
+    assert not [x for x in h['near_ties'] if x['kind'] == 'term']                 # holds on both: no term near-tie
+    # on the mean table it holds on the pattern alone: does not hold, and the pattern is named a near-tie
+    h2 = B.letter_h(s, 'mean_table', 'one_layout', 'both')
+    assert h2['applies'] is False and h2['by_term'] == dict(pattern=B.HOLDS, strength=B.DOES_NOT_HOLD)
+    assert [x['holds_on'] for x in h2['near_ties'] if x['kind'] == 'term'] == ['pattern']
+    # a term with no value is 'not read', not 'does not hold'
+    s3 = s[~((s['table_set'] == 'fly_own') & (s['layout'] == 'one_layout') & (s['term'] == 'strength'))]
+    h3 = B.letter_h(s3, 'fly_own', 'one_layout', 'both')
+    assert h3['applies'] is None and h3['by_term'] == dict(pattern=B.HOLDS, strength=B.NOT_READ)
+    assert [x['holds_on'] for x in h3['near_ties'] if x['kind'] == 'term'] == ['pattern']
     assert B.letter_h(s, 'mean_table', 'one_layout', 'strength')['applies'] is False
     assert B.letter_h(s, 'mean_table', 'one_layout', 'both')['applies'] is False
     assert B.letter_h(s.iloc[:0], 'fly_own', 'no_noise', 'both')['applies'] is None
@@ -448,8 +494,14 @@ def test_named():
     assert set(O.E142_ARMS) <= set(B.STEP4_ARMS) | set(B.NOT_READ_ARMS)
     assert {k for v in B.PART_READINGS.values() for k in v} == set(B.CHOICES)
     assert all(v is None or v in B.CHOICES[k] for k, v in B.READINGS.items())
-    assert all(bool(B.READING_BASIS[k]) == (v is not None) for k, v in B.READINGS.items())
-    assert B.READINGS['h_table'] == 'fly_own' and B.READINGS['h_layout'] == 'one_layout'   # from the lock's text
+    # the ruling of notes/E157_rulings.md ("Ruling on E157's steps 3 to 5 readings"), set before any part ran
+    assert B.READINGS == dict(setting_rung2='repeated', alone_withheld='spread', arm_identity='terms',
+                              i_within='signed', i_terms='both', h_table='fly_own', h_layout='one_layout',
+                              h_terms='both')
+    assert all(B.READING_BASIS[k].startswith(B.STEPS35_PROVENANCE) for k in B.CHOICES)
+    assert '2026-11-30 00:03' in B.STEPS35_PROVENANCE
+    for part in B.PART_READINGS:
+        assert B.require_readings(part) == {k: B.READINGS[k] for k in B.PART_READINGS[part]}
     assert set(B.G_CLAUSES) == {'g_a1', 'g_family'} and all(c.startswith('g') for c in B.G_CLAUSES)
     assert B.FLY_GLOMERULI_RULED == 'all' and M.FLY_GLOMERULI == 'all'          # notes/E157_rulings.md, A
     assert B.READING_VARIANTS['full'] == dict(curve=True, noise=True, criterion='bouton')

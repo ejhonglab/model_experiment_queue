@@ -63,8 +63,8 @@ the male CNS's two calyces' counts (E142's counts.csv); and the reading's part w
 criterion each taken alone and each left out (READING_VARIANTS). Every comparison of countings is read under both
 layouts (LAYOUTS: 'one_layout', every counting in the wiring's glomerulus order with the added noise; 'no_noise', the
 bouton reading without the added noise on both sides); (h), the hemibrain's counting's part inside the middle 0.9 of the
-permuted counts', is read on the table set READINGS 'h_table' (each fly's own: ruling A's text), under the layout
-'h_layout' (one layout with the added noise: the lock's DEFINITIONS 'layout'), on the terms 'h_terms' (waits).
+permuted counts', is read on the table set READINGS 'h_table' (each fly's own), under the layout 'h_layout' (one
+layout with the added noise), on the terms 'h_terms' (both: one letter where it holds on both, each term beside).
 Global guards stop the step (RuntimeError) before anything is written: this module's reading of a table with every part
 of the bouton reading on (and with the noise off) equals M.bouton_reading_views; the hemibrain's counts as a Series read
 as the wiring's own boutons in their order (one layout); E142's counts.csv holds the hemibrain's counts of
@@ -238,20 +238,29 @@ CHOICES_TEXT: Tuple[str, ...] = (
     "M.mean_table_ladder; the arms are E155's (its ARMS5), I_ARMS its noise-unit arms with the dendrites right; E142's "
     "permutations its own (seed 0, 1000, among its lock's 29 'dendrites'); the male CNS's counts E142's counts.csv; "
     "the reading's parts with each ingredient alone and left out, both as leads.")
-# the options chosen (None until ruled) and the basis of each (who ruled, or the locked text it follows)
-READINGS: Dict[str, Optional[str]] = {k: None for k in CHOICES}
-READING_BASIS: Dict[str, Optional[str]] = {k: None for k in CHOICES}
-READINGS['h_table'] = 'fly_own'
-READING_BASIS['h_table'] = (
-    "the lock's ruling A (notes/E157_rulings.md, viki's planner 2026-11-29 23:26, recorded in E157_lock.json): 'What "
-    "the choice touches: the rise's first rung, and the counting's part in the order that counts first. So (f) and (h) "
-    "only', and 'E142's permuted counts, which (h) reads, permute among the same 29': A touches (h) only if (h) is "
-    "read on each fly's own tables; the mean table beside")
-READINGS['h_layout'] = 'one_layout'
-READING_BASIS['h_layout'] = (
-    "the lock's DEFINITIONS 'layout' (E157_lock.json, 1a34d92): 'where two countings are compared, both take one "
-    "layout', at rung 4 with the added noise (DEFINITIONS 'bouton_reading': 'without the added noise beside'); "
-    "M.bouton_reading_views lays a Series of counts out in the hemibrain-first wiring's order; 'no_noise' beside")
+# the options chosen and the basis of each (notes/E157_rulings.md, "Ruling on E157's steps 3 to 5 readings"), committed
+# before any part ran; every other option is computed beside, and a cell that differs under it is named a near-tie
+STEPS35_PROVENANCE = ("viki's planner (a Fable subagent, claude-fable-5-2, spawned from viki 2026-11-30 00:03), "
+                      "notes/E157_rulings.md, ruled from the text before steps 3 to 5 ran")
+READINGS: Dict[str, Optional[str]] = dict(
+    setting_rung2='repeated', alone_withheld='spread', arm_identity='terms', i_within='signed', i_terms='both',
+    h_table='fly_own', h_layout='one_layout', h_terms='both')
+_WHY: Dict[str, str] = dict(
+    setting_rung2="the setting's dendrites as read stand where a recorded table stands, and rung 2 repeats those "
+                  "units with the curve and the noise they hold; 'counted' beside",
+    alone_withheld="both are classes of one rise: a setting keeps both classes or neither; 'fall' beside",
+    arm_identity="both class terms of the mean views over T within 0.0005, in the arm's units; an arm that fails keeps "
+                 "no class in (i) and is named under (k); 'views' and 'beside' beside",
+    i_within="APL's part at or below the spread, as E156's ruling read a rise 'within the spread'; 'abs' beside",
+    i_terms="(i) one letter, listed where it holds on both terms, each term's cell beside; a term with no class 'not "
+            "read'",
+    h_table="the lock's ruling A: its choice touches (f) and (h), and E142's permuted counts, which (h) reads, move "
+            "among the flies' 29; the mean table beside",
+    h_layout="the lock's DEFINITIONS 'layout': where two countings are compared, both take one layout; 'no_noise' "
+             "beside",
+    h_terms="(h) one letter, listed where it holds on both terms, each term's cell beside; a term with no class 'not "
+            "read'")
+READING_BASIS: Dict[str, Optional[str]] = {k: f'{STEPS35_PROVENANCE}: {_WHY[k]}' for k in CHOICES}
 FLY_GLOMERULI_RULED = 'all'      # notes/E157_rulings.md, A (viki's planner, 2026-11-29 23:26); the lock's fly_glomeruli
 _C: Dict[object, object] = {}
 
@@ -853,21 +862,48 @@ def step4_rows(r: Mapping, readings: Mapping[str, str], arms: Sequence[str] = ST
 
 
 def letter_i(t4: pd.DataFrame, terms: str, arms: Sequence[str] = I_ARMS) -> dict:
-    """(i) (I_RULE) from step 4's rows ('within'), on the terms of CHOICES['i_terms'][`terms`]."""
-    tt = CLASS_TERMS if terms == 'both' else ('strength',)
-    x = t4[t4['arm'].isin(list(arms)) & t4['term'].isin(list(tt))] if len(t4) and 'term' in t4 else pd.DataFrame()
+    """(i) (I_RULE) from step 4's rows ('within'): one letter on the terms of CHOICES['i_terms'][`terms`], each class
+    term's status beside ('by_term': 'holds' where every arm of `arms` is within, 'does not hold' where one is outside,
+    'not read' otherwise) and every cell; where it holds on one term alone, that term is named a near-tie."""
+    x = t4[t4['arm'].isin(list(arms)) & t4['term'].isin(list(CLASS_TERMS))] if len(t4) and 'term' in t4 \
+        else pd.DataFrame()
     cells = {f"{r['arm']}|{r['term']}": _tri(r.get('within')) for r in x.to_dict('records')}
     for a in arms:
-        for c in tt:
+        for c in CLASS_TERMS:
             cells.setdefault(f'{a}|{c}', None)
-    vals = list(cells.values())
+    by_term = {c: _status(_all_of([cells[f'{a}|{c}'] for a in arms])) for c in CLASS_TERMS}
+    tt = CLASS_TERMS if terms == 'both' else ('strength',)
+    applies = _all_of([_tri_of(by_term[c]) for c in tt])
+    return dict(applies=applies, by_term=by_term, cells=cells, terms=list(tt),
+                near_ties=term_near_ties('i', by_term, applies), rule=I_RULE)
+
+
+def _all_of(vals: Sequence[Optional[bool]]) -> Optional[bool]:
+    """False where one is False, True where all are True, None otherwise (or where there are none)."""
+    vals = list(vals)
     if any(v is False for v in vals):
-        applies = False
-    elif vals and all(v is True for v in vals):
-        applies = True
-    else:
-        applies = None
-    return dict(applies=applies, cells=cells, terms=list(tt), rule=I_RULE)
+        return False
+    if vals and all(v is True for v in vals):
+        return True
+    return None
+
+
+def _status(v: Optional[bool]) -> str:
+    return HOLDS if v is True else (DOES_NOT_HOLD if v is False else NOT_READ)
+
+
+def _tri_of(status: str) -> Optional[bool]:
+    return True if status == HOLDS else (False if status == DOES_NOT_HOLD else None)
+
+
+def term_near_ties(letter: str, by_term: Mapping[str, str], applies: Optional[bool]) -> List[dict]:
+    """A letter that does not hold on both terms but holds on one: that term named (the letter is a near-tie with the
+    reading on that term alone)."""
+    held = [c for c in CLASS_TERMS if by_term.get(c) == HOLDS]
+    if applies is True or len(held) != 1:
+        return []
+    return [dict(kind='term', letter=letter, holds_on=held[0], by_term=dict(by_term),
+                 why=f'({letter}) holds on the {held[0]} alone: a near-tie with the reading on that term alone')]
 
 
 def _tri(v) -> Optional[bool]:
@@ -902,6 +938,15 @@ def near_ties_step4(t4: pd.DataFrame) -> List[dict]:
     return out
 
 
+def step4_guards_failed(guards: Mapping[str, pd.DataFrame], identity_failed_arms: Sequence[str], rule: str
+                        ) -> List[str]:
+    """Step 4's failures for (k): each guard row that failed ('<guard>:<key>') and each arm read whose identity with
+    rung 4 of the mean table fails under the ruled `rule` ('identity_<rule>:<arm>'), every one named."""
+    out = [f'{k}:{x}' for k, df in guards.items() if len(df)
+           for x in df.loc[~df['passed'].astype(bool), 'key'].astype(str)]
+    return out + [f'identity_{rule}:{a}' for a in identity_failed_arms]
+
+
 def part_step4() -> dict:
     """Step 4 on the lock and the ruled readings: the arms read again, the identity, APL's part and (i) (step4.json)."""
     lock, rd = _require('step4')
@@ -917,11 +962,11 @@ def part_step4() -> dict:
     _write_csv(t4, 'step4_arms.csv')
     _write_csv(w4, 'step4_arms_wirings.csv')
     i = letter_i(t4, rd['i_terms'])
+    idf = identity_failed(t4, rd['arm_identity'])
     rec = dict(part='step4', script=SCRIPT, i=i, outcomes=['i'] if i['applies'] else [], readings=rd,
-               basis=basis_of(rd), no_class=sorted(set(bad)), missing=r['missing'], not_read=NOT_READ_ARMS,
-               identity_failed=identity_failed(t4, rd['arm_identity']), near_ties=near_ties_step4(t4),
-               guards_failed=[f'{k}:{x}' for k, df in r['guards'].items() if len(df)
-                                              for x in df.loc[~df['passed'].astype(bool), 'key'].astype(str)],
+               basis=basis_of(rd), no_class=sorted(set(bad) | set(idf)), missing=r['missing'], not_read=NOT_READ_ARMS,
+               identity_failed=idf, near_ties=near_ties_step4(t4) + i['near_ties'],
+               guards_failed=step4_guards_failed(r['guards'], idf, rd['arm_identity']),
                tables=['step4_arms.csv', 'step4_arms_wirings.csv'] + [f'step4_guard_{k}.csv' for k in r['guards']],
                seconds=round(time.time() - t0, 1), host=_host(), time=_now(), lock_sha256=lock.get('sha256'))
     _write('step4.json', rec)
@@ -1152,24 +1197,22 @@ def permuted_summary(actual: pd.DataFrame, perm: pd.DataFrame, middle: float = H
 
 
 def letter_h(summary: pd.DataFrame, table: str, layout: str, terms: str) -> dict:
-    """(h) (H_RULE) under the ruled table set, layout and terms; the cells that would read otherwise under the other
-    table set or layout named as near-ties."""
+    """(h) (H_RULE) under the ruled table set, layout and terms: one letter, each class term's status beside
+    ('by_term': 'holds' inside, 'does not hold' outside, 'not read' undefined); near-ties: an (h) that would read
+    otherwise under another table set or layout, and a term on which alone it holds."""
     tt = CLASS_TERMS if terms == 'both' else ('strength',)
 
     def read(tb, ly):
-        x = summary[(summary['table_set'] == tb) & (summary['layout'] == ly) & summary['term'].isin(list(tt))] \
-            if len(summary) else summary
+        x = summary[(summary['table_set'] == tb) & (summary['layout'] == ly)] if len(summary) else summary
         cells = {r['term']: _tri(r['inside']) for r in x.to_dict('records')}
-        vals = [cells.get(c) for c in tt]
-        if any(v is False for v in vals):
-            return False, cells
-        if vals and all(v is True for v in vals):
-            return True, cells
-        return None, cells
-    applies, cells = read(table, layout)
+        by_term = {c: _status(cells.get(c)) for c in CLASS_TERMS}
+        return _all_of([cells.get(c) for c in tt]), by_term
+    applies, by_term = read(table, layout)
     others = {f'{tb}|{ly}': read(tb, ly)[0] for tb in TABLE_SETS for ly in LAYOUTS if (tb, ly) != (table, layout)}
-    return dict(applies=applies, cells=cells, table_set=table, layout=layout, terms=list(tt), others=others,
-                near_ties=[k for k, v in others.items() if v != applies], rule=H_RULE)
+    near = [dict(kind='reading', reading=k, applies=v) for k, v in others.items() if v != applies]
+    return dict(applies=applies, by_term=by_term, cells={c: _tri_of(v) for c, v in by_term.items()}, table_set=table,
+                layout=layout, terms=list(tt), others=others,
+                near_ties=near + term_near_ties('h', by_term, applies), rule=H_RULE)
 
 
 def step5_compute(sets: Mapping[str, Sequence[pd.DataFrame]], counts_csv: Optional[pd.DataFrame] = None,
