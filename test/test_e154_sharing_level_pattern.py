@@ -82,3 +82,37 @@ def test_prediction_and_lock(tmp_path, monkeypatch):
     with pytest.raises(PermissionError, match='not committed'):
         S.require_lock(copy=copy, shared=tmp_path / 'r' / 'lock.json')
     assert 'recomputed per resample decide' in S.SPREADS_RULE and 'beside' in S.DEFINITIONS['spreads_through_the_flies']
+
+
+def test_shared_responders_and_diff():
+    t = np.array([[1, 1, 0, 1], [0, 1, 1, 0], [1, 1, 1, 1], [0, 0, 0, 0]])
+    a, b = S.shared_responders(t)
+    assert a == b == 3 + 1 + 6
+    assert S.identity_shared_responders(5)['passed']
+    assert S._diff(np.nan, np.nan) == 0.0 and S._diff(np.nan, 1.0) == float('inf') and S._diff(1.0, 1.5) == 0.5
+
+
+def _r2s(passes):
+    rows = []
+    for (g, r), p in passes.items():
+        sn = 'megamat19' if r.startswith('megamat/') else S.P.NINE
+        rows.append(dict(gate=g, reading=r, settings=sn, median=0.9 if p else 0.5, passes=p))
+    return pd.DataFrame(rows)
+
+
+def test_my_letters_planted():
+    readings = ('megamat/kc_claw',) + S.SOMA_READINGS
+    os_ = pd.DataFrame([dict(reading=r, part=q, reading_one_sided=r in ('validation2/k', 'cmix'))
+                        for r in readings for q in S.SHARING_PARTS])
+    # the pattern passes everywhere; the level passes at exactly the one-sided readings
+    p = {('pattern', r): True for r in readings}
+    p.update({('level', r): r in ('validation2/k', 'cmix') for r in readings})
+    ml = S.my_letters(_r2s(p), os_, dict(identity_passed=True))
+    assert ml['f'] and ml['g'] and not ml['j']
+    # the pattern misses at the APL16 somata with APL off; the level passes at a reading that is not one-sided
+    p[('pattern', 'apl16/off')] = False
+    p[('level', 'megamat/kc_soma')] = True
+    ml = S.my_letters(_r2s(p), os_, dict(identity_passed=False))
+    assert not ml['f'] and ml['f_by']['apl16/off'] is False and not ml['g'] and ml['j']
+    assert S.rule2_passes(_r2s(p), 'level', 'megamat/kc_soma') is True
+    assert S.rule2_passes(_r2s(p), 'strength', 'cmix') is None

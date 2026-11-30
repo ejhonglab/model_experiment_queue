@@ -16,7 +16,8 @@ The interface for hal's and viki's parts (every name below is in this module):
 - At a reading (`part_split(fly_parts, model_parts, odors, fly_weights=None, whole=False)`, from the saved as-scored
   parts as E152's `part_view` takes them): per row the columns 'strength', 'sharing', 'breadth' (whole panels only),
   'level' and 'pattern' (each the root mean square over the two sharing parts, so level^2 + pattern^2 = sharing^2),
-  and per sharing part '<part>:level' (signed), ':spread', ':order', ':pattern', ':error'.
+  and per sharing part '<part>:level' (signed), ':spread', ':order', ':pattern', ':error' (from the split) and ':saved'
+  (the part's error as E152's part_view gives it).
 - Every saved row's split on a part of a reading's odors: `split_errors(reading, odors, half='all', mode='own',
   once=False)` -> DataFrame indexed (name, wiring) with those columns (E152's saved per-pair parts: E148's at megamat
   with E149's picks from E152's part B's views, E152's part A views at the held-out somata; a half's own reading, or
@@ -143,6 +144,7 @@ def part_split(fly_parts: Mapping[str, pd.DataFrame], model_parts: Mapping[str, 
         t = split_terms(M.to_numpy(dtype=float), pv.mean[q].to_numpy(dtype=float), pv.units[q])
         for k, v in t.items():
             out[f'{q}:{k}'] = v
+        out[f'{q}:saved'] = pv.views[q].to_numpy(dtype=float)       # the part's error as part_view gives it
         lv.append(t['level'] ** 2)
         pt.append(t['pattern'] ** 2)
     if lv:
@@ -715,22 +717,500 @@ def require_lock(copy: Optional[Path] = None, shared: Optional[Path] = None) -> 
 
 
 # ---------------------------------------------------------------------------
-# the parts
+# writing
+
+def _write_json(path: Path, obj) -> None:
+    import os
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f'.{path.name}.{_host()}.{os.getpid()}.tmp')
+    tmp.write_text(json.dumps(obj, indent=1, default=lambda x: x.item() if hasattr(x, 'item') else str(x)) + '\n')
+    os.replace(tmp, path)
+
+
+def _write_csv(df: pd.DataFrame, name: str) -> Path:
+    import os
+    path = results_dir() / name
+    tmp = path.with_name(f'.{path.name}.{_host()}.{os.getpid()}.tmp')
+    df.to_csv(tmp, index=False)
+    os.replace(tmp, path)
+    return path
+
+
+def provenance(part: str, lock: Mapping, commits: Optional[Mapping] = None, **extra) -> None:
+    _write_json(results_dir() / f'provenance_{part}.json',
+                dict(part=part, script=SCRIPT, **(commits or H.code_commits()), host=_host(), time=_now(),
+                     lock_sha256=lock.get('sha256'), **extra))
+
+
+_key = G3._key
+
+
+def _sv(e: pd.Series, names: Sequence[str], wirings: Sequence[str] = T_WIRINGS) -> pd.Series:
+    df = e.rename('v').reset_index()
+    df.columns = ['name', 'wiring', 'v']
+    return P.setting_values(df, 'v', list(names), wirings)
+
+
+# ---------------------------------------------------------------------------
+# step 0: the identities
+
+def identity_e153() -> pd.DataFrame:
+    """E153's 99 class rows (its step1_classes.csv under its three gates) through this module's path: the class and
+    the largest difference of any comparison's change."""
+    ref = pd.read_csv(H.results_dir(G3.EXPERIMENT) / 'step1_classes.csv', float_precision='round_trip')
+    recs = class_records()
+    sv = values_under(ADOPTED)
+    rows = []
+    for g in E153_GATES:
+        mine = classes(g, sv if g == ADOPTED else values_under(g), strength_values=sv, records=recs)
+        r = ref[ref['gate'] == g].set_index(['table', 'arm'])
+        for m in mine.to_dict('records'):
+            x = r.loc[(m['table'], m['arm'])]
+            cols = [c for c in mine.columns if c.endswith(':change') and c in r.columns]
+            d = [_diff(float(m[c]), float(x[c])) for c in cols]
+            rows.append(dict(key=_key('e153', g, m['table'], m['arm']), gate=g, record=f"{m['table']}_{m['arm']}",
+                             cls=m['cls'], cls_e153=x['cls'], n_changes=len(d), max_abs_diff=max(d) if d else 0.0,
+                             passed=bool(m['cls'] == x['cls'] and (not d or max(d) <= IDENTITY_TOL))))
+    return pd.DataFrame(rows)
+
+
+def _readings_halves() -> List[Tuple[str, str]]:
+    out = []
+    for r in list(P.MEGAMAT_READINGS) + list(P.HELDOUT_READINGS):
+        if r == 'megamat/stage_error':
+            continue
+        t = P.table_of(r)
+        out += [(r, h) for h in sorted(set(t.rows.get_level_values('half')))]
+    return out
+
+
+def identity_decomposition() -> pd.DataFrame:
+    """level^2 + spread^2 + order^2 against every part's saved error (E152's part_view), whole panels, every half."""
+    rows = []
+    for r, h in _readings_halves():
+        e = split_errors(r, P.reading_odors(r), h)
+        for q in SHARING_PARTS:
+            lhs = e[f'{q}:level'] ** 2 + e[f'{q}:spread'] ** 2 + e[f'{q}:order'] ** 2
+            d = (lhs - e[f'{q}:saved'] ** 2).abs()
+            rows.append(dict(key=_key('decomp', r, h, q), reading=r, half=h, part=q, rows=int(d.notna().sum()),
+                             max_abs_diff=float(d.max())))
+    out = pd.DataFrame(rows)
+    out['passed'] = out['max_abs_diff'] <= DECOMP_TOL
+    return out
+
+
+def _diff(a: float, b: float) -> float:
+    """|a - b|, 0 where both are NaN, infinite where one is."""
+    if np.isnan(a) and np.isnan(b):
+        return 0.0
+    return float('inf') if (np.isnan(a) or np.isnan(b)) else abs(a - b)
+
+
+def e148_settings_sets() -> Dict[str, List[str]]:
+    """E148's design-4 sets made only of saved settings (read once): 'settings', 'settings_without_e135' and E143's two
+    calyx groups."""
+    from experiments import E143_megamat_fly_sampling as E143m
+    return {'settings': [s.name for s in E143m.SETTINGS if s.role == 'setting'],
+            'settings_without_e135': [s.name for s in E143m.SETTINGS if s.role == 'setting' and s.source != 'E135'],
+            **{g: list(v) for g, v in E143m.CALYX_GROUPS.items()}}
+
+
+def identity_e148() -> pd.DataFrame:
+    """E148's sharing_split.csv on its sets made only of saved settings: each term's median over the set against half a
+    and half b of E136's split (the settings read once against the half's mean, the level |mean d|, the mean over T)
+    and their rho. Its other sets (cells' held evaluations and pools) are not in E152's saved rows and are not read."""
+    ref = pd.read_csv(H.shared_dir() / 'results' / 'E148_megamat_other_views' / 'sharing_split.csv')
+    rows = []
+    for k, names in e148_settings_sets().items():
+        for st in STAGES:
+            r = f'megamat/{st}'
+            hv = G3._split(st)
+            terms = {hn: split_errors(r, P.reading_odors(r), P.sub_name(hv[hn]), once=True) for hn in ('a', 'b')}
+            for q in SHARING_PARTS:
+                for term in ('level', 'spread', 'order'):
+                    x = ref[(ref['stage'] == st) & (ref['part'] == q) & (ref['set'] == k) & (ref['term'] == term)]
+                    if not len(x):
+                        continue
+                    x = x.iloc[0]
+                    va = _sv(terms['a'][f'{q}:{term}'].abs(), names)
+                    vb = _sv(terms['b'][f'{q}:{term}'].abs(), names)
+                    got = dict(median_a=float(va.median()), median_b=float(vb.median()), rho=P.E150._rho(va, vb))
+                    d = max(_diff(got[c], float(x[c])) for c in ('median_a', 'median_b', 'rho'))
+                    rows.append(dict(key=_key('e148', k, st, q, term), set=k, stage=st, part=q, term=term, **got,
+                                     e148_median_a=float(x['median_a']), e148_median_b=float(x['median_b']),
+                                     e148_rho=float(x['rho']), max_abs_diff=d))
+    out = pd.DataFrame(rows)
+    out['passed'] = out['max_abs_diff'] <= IDENTITY_TOL
+    return out
+
+
+def megamat_all(gate: str, names: Sequence[str]) -> Tuple[pd.Series, pd.DataFrame]:
+    """The megamat stage error under a gate against all the flies: each setting's mean over T, and the per-wiring
+    values (rows name, wiring, v)."""
+    per = [gate_errors(f'megamat/{st}', P.reading_odors(f'megamat/{st}'), P.HALF_ALL, gate) for st in STAGES]
+    idx = per[0].index
+    for x in per[1:]:
+        idx = idx.intersection(x.index, sort=False)
+    e = pd.Series(np.sqrt(np.mean([x.loc[idx].to_numpy() ** 2 for x in per], axis=0)), index=idx)
+    df = e.rename('v').reset_index()
+    df.columns = ['name', 'wiring', 'v']
+    return P.setting_values(df, 'v', list(names)), df
+
+
+def identity_probe() -> pd.DataFrame:
+    """The entry's probe table: per column the family's value, its SD over the four T wirings (ddof 1) and each
+    setting's change (the mean over T of the setting minus the family on the same wiring), against the printed values."""
+    names = ['family'] + list(PROBE_SETTINGS.values())
+    rows = []
+    for col, (fam, sd, changes) in PROBE_TABLE.items():
+        parts = col.split('/')
+        gate = parts[-1]
+        reading = '/'.join(parts[:-1])
+        if reading == 'megamat':
+            vals, df = megamat_all(gate, names)
+        else:
+            e = gate_errors(reading, P.reading_odors(reading), P.HALF_ALL, gate)
+            vals = _sv(e, names)
+            df = e.rename('v').reset_index()
+            df.columns = ['name', 'wiring', 'v']
+        f = df[(df['name'] == 'family') & df['wiring'].isin(list(T_WIRINGS))]['v'].to_numpy(dtype=float)
+        got = [('family', float(vals['family']), fam), ('family_sd_t', float(np.std(f, ddof=1)), sd)]
+        got += [(k, float(vals[n] - vals['family']), c) for (k, n), c in zip(PROBE_SETTINGS.items(), changes)]
+        for what, g, printed in got:
+            rows.append(dict(key=_key('probe', col, what), column=col, what=what, here=g, printed=printed,
+                             max_abs_diff=abs(g - printed)))
+    out = pd.DataFrame(rows)
+    out['passed'] = out['max_abs_diff'] <= PROBE_TOL
+    return out
+
+
+def shared_responders(table: np.ndarray) -> Tuple[int, int]:
+    """(the number of shared responders summed over the pairs of odors, the sum over units of k(k - 1)/2): a units x
+    odors 0/1 table's two sides of the identity."""
+    T = np.asarray(table, dtype=int)
+    n = T.shape[1]
+    lhs = int(sum(int((T[:, i] & T[:, j]).sum()) for i in range(n) for j in range(i + 1, n)))
+    k = T.sum(axis=1)
+    return lhs, int((k * (k - 1) // 2).sum())
+
+
+def identity_shared_responders(n_tables: int = 20, seed: int = 0) -> dict:
+    rng = np.random.default_rng(seed)
+    ok = []
+    for _ in range(n_tables):
+        t = (rng.random((rng.integers(5, 60), rng.integers(4, 18))) < rng.uniform(0.05, 0.6)).astype(int)
+        a, b = shared_responders(t)
+        ok.append(a == b)
+    return dict(tables=n_tables, passed=bool(all(ok)))
+
 
 def part_step0() -> dict:
-    raise NotImplementedError
+    """Step 0: the prediction (prediction.json, the lock's) and the identities (step0_*.csv, step0.json)."""
+    lock = require_lock()
+    commits = H.code_commits()
+    t0 = time.time()
+    pp = results_dir() / 'prediction.json'
+    if not pp.exists():
+        _write_json(pp, dict(lock['prediction'], chances=lock['chances'], written=_now(), host=_host(),
+                             from_lock=lock.get('sha256')))
+    out = {}
+    for name, fn in (('e153', identity_e153), ('decomposition', identity_decomposition), ('e148', identity_e148),
+                     ('probe', identity_probe)):
+        df = fn()
+        _write_csv(df, f'step0_identity_{name}.csv')
+        out[name] = dict(rows=int(len(df)), passed=bool(df['passed'].all()),
+                         max_abs_diff=float(df['max_abs_diff'].max()) if len(df) else None,
+                         failed=df.loc[~df['passed'], 'key'].tolist()[:20])
+        print(f'step 0 {name}: {out[name]["passed"]} {time.time() - t0:.0f} s', flush=True)
+    out['shared_responders'] = identity_shared_responders()
+    e153 = pd.read_csv(results_dir() / 'step0_identity_e153.csv')
+    no_class = sorted(set(e153.loc[~e153['passed'].astype(bool), 'record']))
+    rec = dict(part='step0', identities=out, identity_passed=all(v.get('passed') for v in out.values()),
+               no_class_records=no_class, host=_host(), time=_now(), lock_sha256=lock.get('sha256'),
+               seconds=round(time.time() - t0, 1))
+    _write_json(results_dir() / 'step0.json', rec)
+    provenance('step0', lock, commits)
+    return rec
+
+
+def require_step0() -> dict:
+    p = results_dir() / 'step0.json'
+    if not p.exists():
+        raise RuntimeError('step 0 first (--part step0)')
+    return json.loads(p.read_text())
+
+
+# ---------------------------------------------------------------------------
+# step 1: the split, read once
+
+STEP1_HELDOUT: Tuple[str, ...] = ('validation2/k', 'cmix', 'apl16/on', 'apl16/off')
+STEP1_BESIDE: Tuple[str, ...] = ('validation2/i', 'validation2/j', 'kmix')
+SPLIT_COLS: Tuple[str, ...] = tuple(f'{q}:{t}' for q in SHARING_PARTS for t in ('level', 'spread', 'order', 'pattern',
+                                                                                 'error')) + ('level', 'pattern',
+                                                                                              'sharing', 'strength')
+
+
+def _record_names() -> List[Tuple[str, str, str, str, Tuple[str, ...]]]:
+    """(record key, its megamat name, its half, its held-out name, its wirings), per class record."""
+    return [(cr.key, cr.name, cr.half, cr.panel_name, tuple(cr.wirings)) for cr in class_records()]
+
+
+def _mean_t(e: pd.DataFrame, name: str, col: str, sq: bool = False, wirings: Sequence[str] = T_WIRINGS) -> float:
+    """The mean over `wirings` of a column (of its square) for one name (NaN unless every wiring is read)."""
+    x = e.reset_index()
+    x = x[(x['name'] == name) & x['wiring'].isin(list(wirings))]
+    if len(x) != len(wirings):
+        return np.nan
+    v = x[col].to_numpy(dtype=float)
+    return float(np.mean(v ** 2)) if sq else float(np.mean(v))
+
+
+def split_rows() -> pd.DataFrame:
+    """Every record's split at megamat's four stages (against its read half by that half's own reading, and against all
+    the flies beside) and at each held-out soma reading (against all its flies; sets i and j and the kiwi mixtures
+    beside): the mean over T of each part's signed level, spread, order and pattern and of the reading's level, pattern
+    and sharing error, and the falls of the squared sharing error and the squared level from the family's, with "the
+    level's"."""
+    rows = []
+    recs = _record_names()
+    specs = [(f'megamat/{st}', against) for st in STAGES for against in ('half', 'all')]
+    specs += [(r, 'all') for r in STEP1_HELDOUT + STEP1_BESIDE]
+    for reading, against in specs:
+        mega = reading in P.MEGAMAT_READINGS
+        cache = {}
+        for key, name, half, pname, wir in recs:
+            h = (f'e136_{half}' if (mega and against == 'half') else P.HALF_ALL)
+            if h not in cache:
+                cache[h] = split_errors(reading, P.reading_odors(reading), h)
+            e = cache[h]
+            nm = name if mega else pname
+            if not (e.index.get_level_values('name') == nm).any():
+                continue
+            rec = dict(key=_key('split', key, reading, against), record=key, name=nm, reading=reading,
+                       against=against if mega else 'all', half=h)
+            for c in SPLIT_COLS:
+                if c in e.columns:
+                    rec[c] = _mean_t(e, nm, c, wirings=wir)
+            fs = _mean_t(e, FAMILY, 'sharing', True, wir) - _mean_t(e, nm, 'sharing', True, wir)
+            fl = _mean_t(e, FAMILY, 'level', True, wir) - _mean_t(e, nm, 'level', True, wir)
+            rec.update(fall_sharing2=fs, fall_level2=fl, share_level=fl / fs if np.isfinite(fs) and fs != 0 else np.nan,
+                       the_levels=bool(np.isfinite(fs) and fs > 0 and fl >= LEVELS_SHARE * fs))
+            rows.append(rec)
+    return pd.DataFrame(rows)
+
+
+def flies_rows() -> pd.DataFrame:
+    """The flies' own split: one fly against the others by term, and each fly's level (its mean distance), per reading
+    and sharing part."""
+    out = []
+    for r in [f'megamat/{st}' for st in STAGES] + list(STEP1_HELDOUT + STEP1_BESIDE):
+        fs = fly_split(r)
+        for q in SHARING_PARTS:
+            lv = fly_levels(r, q)
+            fs.loc[fs['part'] == q, 'mean_distance'] = fs.loc[fs['part'] == q, 'fly'].map(lv).to_numpy()
+        fs['key'] = [_key('fly', x.reading, x.fly, x.part) for x in fs.itertuples()]
+        out.append(fs)
+    return pd.concat(out, ignore_index=True)
+
+
+def one_sided_rows() -> pd.DataFrame:
+    """Per reading and sharing part: the signs of every saved setting's level (E143's 23 at megamat, E150's 27 at the
+    held-out somata) on every saved wiring against all the flies and against both halves of every saved split; one-sided
+    where every one has one sign."""
+    rows = []
+    for r in ONE_SIDED_READINGS:
+        names = list(P.MEGAMAT_SETTINGS) if r in P.MEGAMAT_READINGS else list(P.SETTINGS)
+        t = P.table_of(r)
+        halves_ = sorted(set(t.rows.get_level_values('half')) - {'own_all'})
+        for q in SHARING_PARTS:
+            signs = []
+            for h in halves_:
+                e = split_errors(r, P.reading_odors(r), h)
+                x = e.reset_index()
+                x = x[x['name'].isin(names)]
+                signs += list(np.sign(x[f'{q}:level'].to_numpy(dtype=float)))
+            s = np.asarray(signs)
+            s = s[np.isfinite(s)]
+            pos, neg = int((s > 0).sum()), int((s < 0).sum())
+            rows.append(dict(key=_key('one_sided', r, q), reading=r, part=q, halves=len(halves_), n=int(len(s)),
+                             above=pos, below=neg, one_sided=bool(len(s) and (pos == 0 or neg == 0)),
+                             sign='+' if neg == 0 and pos else ('-' if pos == 0 and neg else 'both')))
+    df = pd.DataFrame(rows)
+    both = df.groupby('reading')['one_sided'].all().rename('reading_one_sided')
+    return df.merge(both, left_on='reading', right_index=True)
 
 
 def part_step1() -> dict:
-    raise NotImplementedError
+    """Step 1: the split read once (step1_split.csv), the flies' own split (step1_flies.csv) and the one-sided readings
+    (step1_one_sided.csv)."""
+    lock = require_lock()
+    require_step0()
+    commits = H.code_commits()
+    t0 = time.time()
+    sp = split_rows()
+    _write_csv(sp, 'step1_split.csv')
+    fl = flies_rows()
+    _write_csv(fl, 'step1_flies.csv')
+    os_ = one_sided_rows()
+    _write_csv(os_, 'step1_one_sided.csv')
+    rec = dict(part='step1', n_split=int(len(sp)), one_sided=sorted(set(os_.loc[os_['reading_one_sided'], 'reading'])),
+               seconds=round(time.time() - t0, 1), host=_host(), time=_now(), lock_sha256=lock.get('sha256'))
+    _write_json(results_dir() / 'step1.json', rec)
+    provenance('step1', lock, commits)
+    return rec
+
+
+# ---------------------------------------------------------------------------
+# step 3: the classes under each gate, read once; rule 2 per gate
+
+def step3_classes(no_class: Sequence[str] = ()) -> pd.DataFrame:
+    """Every record under every gate (GATES), read once, the class as scored and the class under strength with sharing
+    beside; 'no class' under every gate for a record whose identity failed in step 0 (`no_class`, 'table_arm')."""
+    recs = class_records()
+    sv = values_under(ADOPTED)
+    out = []
+    for g in GATES:
+        df = classes(g, sv if g == ADOPTED else values_under(g), strength_values=sv, records=recs)
+        df['fixed_scale'] = df['table'].isin(list(FIXED_SCALE_TABLES))
+        out.append(df)
+    df = pd.concat(out, ignore_index=True, sort=False)
+    bad = df['table'].astype(str) + '_' + df['arm'].astype(str)
+    df.loc[bad.isin(list(no_class)), 'cls'] = 'no class'
+    df.loc[bad.isin(list(no_class)), 'reasons'] = 'its identity failed in step 0'
+    df['wording'] = [wording(c, g) for c, g in zip(df['cls'], df['gate'])]
+    ss = df[df['gate'] == 'strength_sharing'].set_index(['table', 'arm'])['cls']
+    df['cls_strength_sharing'] = [ss.get((t, a)) for t, a in zip(df['table'], df['arm'])]
+    return df
+
+
+def rule2_rows() -> pd.DataFrame:
+    """Rule 2 per gate (the lock's 'rule2'), E153's readings with this module's gates."""
+    rows = []
+    m19, m23 = list(P.MEGAMAT_SETTINGS_WITHOUT_E135), list(P.MEGAMAT_SETTINGS)
+    for g in GATES:
+        a = megamat_stage_error(g, 'a', m23)
+        b = megamat_stage_error(g, 'b', m23)
+        for sn, ns in (('megamat19', m19), ('megamat23', m23)):
+            rows.append(dict(gate=g, reading='megamat/stage_error', settings=sn, split=0,
+                             rho=P.E150._rho(a[ns], b[ns])))
+        for st in ('kc_claw', 'kc_soma'):
+            r = f'megamat/{st}'
+            for i, (ha, hb) in enumerate(P.fly_splits(r)):
+                va = _sv(gate_errors(r, P.reading_odors(r), P.sub_name(ha), g), m23)
+                vb = _sv(gate_errors(r, P.reading_odors(r), P.sub_name(hb), g), m23)
+                for sn, ns in (('megamat19', m19), ('megamat23', m23)):
+                    rows.append(dict(gate=g, reading=r, settings=sn, split=i, rho=P.E150._rho(va[ns], vb[ns])))
+        for r in ('validation2/k', 'cmix', 'apl16/on', 'apl16/off', 'kmix'):
+            names = list(P.SETTINGS)
+            for i, (ha, hb) in enumerate(P.fly_splits(r)):
+                va = _sv(gate_errors(r, P.reading_odors(r), P.sub_name(ha), g), names)
+                vb = _sv(gate_errors(r, P.reading_odors(r), P.sub_name(hb), g), names)
+                for sn in ('all', P.NINE):
+                    ns = list(P.SETTING_SETS[sn])
+                    rows.append(dict(gate=g, reading=r, settings=sn, split=i, rho=P.E150._rho(va[ns], vb[ns])))
+    return pd.DataFrame(rows)
+
+
+def odor_halves_rows() -> pd.DataFrame:
+    """E152's halves of megamat's odors under the two new gates (the lock's 'odor_halves')."""
+    nine = list(P.SETTING_SETS[P.NINE])
+    rows = []
+    for g in NEW_GATES:
+        for i, (a, b) in enumerate(P.halves('megamat/stage_error')):
+            per = {}
+            for side, od in (('a', a), ('b', b)):
+                errs = {st: gate_errors(f'megamat/{st}', od, P.HALF_ALL, g) for st in STAGES}
+                idx = errs[STAGES[0]].index
+                for x in errs.values():
+                    idx = idx.intersection(x.index, sort=False)
+                errs['stage_error'] = pd.Series(np.sqrt(np.mean([errs[st].loc[idx].to_numpy() ** 2 for st in STAGES],
+                                                                axis=0)), index=idx)
+                per[side] = {k: _sv(v, nine) for k, v in errs.items()}
+            for k in per['a']:
+                rows.append(dict(gate=g, reading=f'megamat/{k}', split=i, rho=P.E150._rho(per['a'][k], per['b'][k])))
+    return pd.DataFrame(rows)
 
 
 def part_step3() -> dict:
-    raise NotImplementedError
+    """Step 3: the classes under each gate read once (step3_classes.csv), rule 2 per gate (step3_rule2.csv,
+    step3_rule2_summary.csv), E152's halves of megamat's odors under the new gates (step3_odor_halves*.csv)."""
+    lock = require_lock()
+    s0 = require_step0()
+    commits = H.code_commits()
+    t0 = time.time()
+    cl = step3_classes(s0.get('no_class_records') or [])
+    _write_csv(cl, 'step3_classes.csv')
+    print(f'step 3 classes {time.time() - t0:.0f} s', flush=True)
+    r2 = rule2_rows()
+    _write_csv(r2, 'step3_rule2.csv')
+    r2s = G3.rule2_summary(r2)
+    _write_csv(r2s, 'step3_rule2_summary.csv')
+    print(f'step 3 rule 2 {time.time() - t0:.0f} s', flush=True)
+    oh = odor_halves_rows()
+    _write_csv(oh, 'step3_odor_halves.csv')
+    ohs = pd.DataFrame([dict(key=_key('odor_halves', g, r), gate=g, reading=r, **P._summary(x['rho']))
+                        for (g, r), x in oh.groupby(['gate', 'reading'], sort=False)])
+    _write_csv(ohs, 'step3_odor_halves_summary.csv')
+    rec = dict(part='step3', n_classes=int(len(cl)), seconds=round(time.time() - t0, 1), host=_host(), time=_now(),
+               lock_sha256=lock.get('sha256'))
+    _write_json(results_dir() / 'step3.json', rec)
+    provenance('step3', lock, commits)
+    return rec
+
+
+# ---------------------------------------------------------------------------
+# the score
+
+def rule2_passes(r2s: pd.DataFrame, gate: str, reading: str) -> Optional[bool]:
+    """Whether a gate passes rule 2 at a reading (megamat's over E143's 19, the held-out readings over the nine)."""
+    sn = 'megamat19' if reading in P.MEGAMAT_READINGS else P.NINE
+    x = r2s[(r2s['gate'] == gate) & (r2s['reading'] == reading) & (r2s['settings'] == sn)]
+    return bool(x['passes'].iloc[0]) if len(x) else None
+
+
+def my_letters(r2s: pd.DataFrame, one_sided: pd.DataFrame, s0: Mapping) -> dict:
+    """(f) the pattern alone passes rule 2 at the five soma readings; (g) rule 2 under the level passes at exactly the
+    one-sided readings among megamat's claws and somata and the four held-out soma readings; (j) an identity fails."""
+    f_by = {r: rule2_passes(r2s, 'pattern', r) for r in SOMA_READINGS}
+    g_readings = ('megamat/kc_claw',) + SOMA_READINGS
+    os_ = one_sided.drop_duplicates('reading').set_index('reading')['reading_one_sided'].to_dict()
+    g_by = {r: dict(level_passes=rule2_passes(r2s, 'level', r), one_sided=bool(os_.get(r))) for r in g_readings}
+    g = all(v['level_passes'] == v['one_sided'] for v in g_by.values())
+    return dict(f=bool(all(v for v in f_by.values())), f_by=f_by, g=g, g_by=g_by,
+                j=not bool(s0.get('identity_passed', True)))
 
 
 def part_score() -> dict:
-    raise NotImplementedError
+    """The classes and outcomes: (f), (g) and (j) from steps 0, 1 and 3, and with hal's `score_step_4(lock)` ((a) to
+    (c), (d), (i)) and viki's `score_steps_2_5(lock)` ((e), (h)) where they exist (why recorded where not)."""
+    lock = require_lock()
+    s0 = require_step0()
+    commits = H.code_commits()
+    r2s = pd.read_csv(results_dir() / 'step3_rule2_summary.csv')
+    os_ = pd.read_csv(results_dir() / 'step1_one_sided.csv')
+    ml = my_letters(r2s, os_, s0)
+    parts, waits = {}, {}
+    for key, mod, fn in (('step4', STEP4_MODULE, 'score_step_4'), ('steps25', STEPS25_MODULE, 'score_steps_2_5')):
+        if not (H.HERE / mod).exists():
+            waits[key] = f'{mod} is not in this checkout yet'
+            continue
+        try:
+            import importlib
+            parts[key] = getattr(importlib.import_module(mod[:-3].replace('/', '.')), fn)(lock)
+        except Exception as e:          # the other hosts' parts; recorded, this module's letters stand
+            waits[key] = f'{type(e).__name__}: {e}'
+    hal = list((parts.get('step4') or {}).get('outcomes') or [])
+    viki = list((parts.get('steps25') or {}).get('outcomes') or [])
+    first = next((x for x in hal if x in 'abc'), None)
+    beside = [x for x in 'defghij' if (x in hal and x in 'di') or (x in viki and x in 'eh') or
+              (x == 'f' and ml['f']) or (x == 'g' and ml['g']) or (x == 'j' and ml['j'])]
+    letters = ([first] if first else []) + beside
+    rec = dict(mine=ml, step4=parts.get('step4'), steps25=parts.get('steps25'), waits=waits, first_of_a_to_c=first,
+               outcomes=letters, outcome_text={x: OUTCOMES[x] for x in letters}, time=_now(), host=_host(),
+               lock_sha256=lock.get('sha256'))
+    _write_json(results_dir() / 'classes.json', rec)
+    provenance('score', lock, commits)
+    return dict(outcomes=letters, first=first, waits=waits)
 
 
 PARTS: Tuple[str, ...] = ('lock', 'step0', 'step1', 'step3', 'score')
