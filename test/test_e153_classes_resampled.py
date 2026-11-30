@@ -223,6 +223,9 @@ def test_common_class_stands_and_one_fly_or_odor_does_not(run):
         assert y['share_flies'] < S.STANDS_SHARE and _false(y['stands_flies']) and _false(y['stands']), g
         assert y['stands_odors'], g
         assert y['flies_turn_with'].startswith(f'megamat/kc_soma:f{SPECIAL}'), (g, y['flies_turn_with'])
+        # beside, the spreads fixed at their read-once values (E143's convention): the same verdicts here
+        assert x['share_flies_fixed_spreads'] == 1.0 and _true(x['stands_fixed_spreads']), g
+        assert y['share_flies_fixed_spreads'] < S.STANDS_SHARE and _false(y['stands_fixed_spreads']), g
         y2 = _row(run, 'E139:Y2', g)
         assert y2['stands_flies'] and _false(y2['stands_odors']) and _false(y2['stands']), g
         assert y2['odors_turn_with'] == f'megamat:{SINGLE} -> does not improve', (g, y2['odors_turn_with'])
@@ -291,3 +294,16 @@ def test_row_key_is_discos(planted, run):
 def test_refuses_before_the_lock(tmp_path):
     with pytest.raises(PermissionError):
         G.require_lock(copy=tmp_path / 'no_lock.json', shared=tmp_path / 'lock.json')
+
+
+def test_fixed_spreads_values():
+    """With the spreads fixed, megamat's reference sits under REF_HALF beside the read-once half b, and the family's S
+    wirings leave the held-out readings (their spreads then the gate's record's)."""
+    fam = {(S.FAMILY, w): 1.0 for w in B.WIRINGS}
+    v = B.Values(mega={'a': {'stage': {'x': 1}}, 'b': {'stage': {'x': 1}}}, panels={'cmix': dict(fam)},
+                 guard={'cmix': dict(fam)}, parted=('cmix',))
+    once = B.Values(mega={'a': {'stage': {'x': 2}}, 'b': {'stage': {'x': 3}}}, panels={}, guard={}, parted=())
+    f = S.with_fixed_spreads(v, once)
+    assert f.mega[S.REF_HALF] == {'stage': {'x': 1}} and f.mega['b'] == {'stage': {'x': 3}}
+    assert set(w for _, w in f.panels['cmix']) == set(B.T_WIRINGS) == set(w for _, w in f.guard['cmix'])
+    assert f.parted == ('cmix',)

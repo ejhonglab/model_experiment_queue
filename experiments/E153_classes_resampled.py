@@ -100,6 +100,10 @@ CHOICES: Tuple[str, ...] = (
     "step 2's spreads: the family's SD over its eight wirings against the same resample (E152's part B's rule on "
     "parts; E143 kept the scored spreads because it read T only), every standard error and bar from it by E136's "
     "compare; the adopted gate's shares are recomputed the same way, with E143's published shares beside",
+    "step 2 beside, the spreads' convention: every resample read a second time with each spread fixed at its "
+    "read-once value under the gate (E143's convention: megamat's from the read-once half b, the held-out readings' "
+    "from the gate's record; a class read on S wirings at a held-out reading is then not read; the standard errors "
+    "still from the resample's changes), its share and \"stands\" beside; the outcomes are read per resample",
     "step 2's guard: kept as scored at megamat's stages (reclass_on's rule; E148's views hold no re-read of the "
     "guard's spread there), recomputed at the held-out panels on each resample (every view is saved there), as E143 "
     "and E152's part B did where they could",
@@ -513,20 +517,43 @@ def heldout_half_refs(fd: FlyData, gates: Sequence[str] = GATES, she=None, whole
                 guard_on=guard_on, parted=parted)
 
 
+REF_HALF = 'ref'                         # the reference's key in a Values with the read-once spreads beside
+
+
+def with_fixed_spreads(v: 'B.Values', once: 'B.Values') -> 'B.Values':
+    """A reference's Values with every spread fixed at its read-once value under the gate (E143's convention, beside):
+    megamat's values under REF_HALF and the read-once half b's beside (reclass_on takes its spreads from half b), the
+    family's S wirings left out at the held-out readings, so that their spreads are the gate's record's (read once,
+    `gate_record`); a class read on S wirings at a held-out reading is then not read."""
+    keep = lambda d: {k: x for k, x in d.items() if not (k[0] == FAMILY and k[1] in P.S_WIRINGS)}   # noqa: E731
+    return B.Values(mega={REF_HALF: v.mega['b'], 'b': once.mega['b']},
+                    panels={r: keep(d) for r, d in v.panels.items()},
+                    guard={r: (keep(d) if d is not None else None) for r, d in v.guard.items()}, parted=v.parted)
+
+
 def classify_refs(refs: Refs, records: Sequence['B.ClassRecord'], recs: Mapping[str, Mapping[str, 'B.ClassRecord']],
-                  gates: Sequence[str] = GATES, log: Optional[Callable[[str], None]] = None) -> pd.DataFrame:
+                  gates: Sequence[str] = GATES, log: Optional[Callable[[str], None]] = None,
+                  fixed: Optional[Mapping[str, 'B.Values']] = None) -> pd.DataFrame:
     """Every record's class on every reference under every gate (disco's `classify` on the gate's record): rows
-    (reference, its label, gate, record, cls, megamat's part, fall)."""
+    (reference, its label, gate, record, cls, megamat's part, fall, spreads). With `fixed` (per gate the read-once
+    Values) each reference is read a second time with its spreads fixed at their read-once values
+    (`with_fixed_spreads`; rows with spreads 'read once'; references whose megamat halves differ need not use it)."""
     out = []
     t0 = time.time()
+    fixed_recs = {g: {k: dataclasses.replace(cr, half=REF_HALF) for k, cr in d.items()} for g, d in recs.items()} \
+        if fixed is not None else None
     for k in range(refs.n):
         sv = refs.values(k, ADOPTED)
-        for g in gates:
-            v = sv if g == ADOPTED else refs.values(k, g)
-            for cr in records:
-                res = G.classify(g, recs[g][cr.key], v, sv)
-                out.append(dict(ref=k, **refs.labels[k], gate=g, record=cr.key, cls=res['cls'],
-                                megamat_part=megamat_part(res), fall=res.get('fall', np.nan)))
+        vals = {g: (sv if g == ADOPTED else refs.values(k, g)) for g in gates}
+        modes = [('per reference', vals, recs)]
+        if fixed is not None:
+            modes.append(('read once', {g: with_fixed_spreads(vals[g], fixed[g]) for g in gates}, fixed_recs))
+        for mode, vs, rs in modes:
+            for g in gates:
+                for cr in records:
+                    res = G.classify(g, rs[g][cr.key], vs[g], vs[ADOPTED])
+                    out.append(dict(ref=k, **refs.labels[k], gate=g, record=cr.key, cls=res['cls'],
+                                    megamat_part=megamat_part(res), fall=res.get('fall', np.nan), spreads=mode))
         if log is not None and (k % 200 == 0 or k == refs.n - 1):
             log(f'E153 steps 2-3: reference {k + 1} of {refs.n} ({refs.labels[k]["kind"]}), {time.time() - t0:.0f} s')
     return pd.DataFrame(out)
@@ -625,7 +652,7 @@ def fly_leads(flies: pd.DataFrame, once: Mapping[Tuple[str, str], str], draws: M
     """Leads (rule 4): per gate and record whose class turns on some resamples but not all, per reading and fly, the
     share of the resamples that turn among those without the fly, beside the share among those with it."""
     rows = []
-    rs = flies[flies['kind'] == 'resample']
+    rs = flies[(flies['kind'] == 'resample') & (flies.get('spreads', 'per reference') == 'per reference')]
     for (g, key), x in rs.groupby(['gate', 'record'], sort=False):
         c0 = once.get((g, key))
         x = x[x['cls'] != NOT_READ].sort_values('resample')
@@ -686,6 +713,12 @@ def summarize(records: Sequence['B.ClassRecord'], once: Mapping[str, Mapping[str
             row['identity'] = ok
             # through the flies
             f = flies[(flies['gate'] == g) & (flies['record'] == cr.key)] if len(flies) else flies
+            if len(f) and 'spreads' in f.columns:
+                ff = f[(f['spreads'] == 'read once') & (f['kind'] == 'resample') & (f['cls'] != NOT_READ)]
+                row['share_flies_fixed_spreads'] = float((ff['cls'] == c0).mean()) if len(ff) else np.nan
+                row['stands_flies_fixed_spreads'] = bool(row['share_flies_fixed_spreads'] >= STANDS_SHARE) \
+                    if len(ff) and ok else None
+                f = f[f['spreads'] == 'per reference']
             fr = f[f['kind'] == 'resample'] if len(f) else f
             frr = fr[fr['cls'] != NOT_READ] if len(fr) else fr
             share = float((frr['cls'] == c0).mean()) if len(frr) else np.nan
@@ -753,12 +786,17 @@ def summarize(records: Sequence['B.ClassRecord'], once: Mapping[str, Mapping[str
                 row['stands'] = False
             else:
                 row['stands'] = True if (sf and so) else None
+            sff = row.get('stands_flies_fixed_spreads')
+            row['stands_fixed_spreads'] = (None if not ok or sff is None or so is None and sff else
+                                           bool(sff and so))
             row['verdict'] = verdict(c0, g, sf, so, ok)
             rows.append(row)
     df = pd.DataFrame(rows)
     if len(df):     # the adopted gate's shares beside each gate's
         ad = df[df['gate'] == ADOPTED].set_index('record')
-        for c in ('share_flies', 'share_two_thirds', 'cls_once'):
+        for c in ('share_flies', 'share_flies_fixed_spreads', 'share_two_thirds', 'cls_once'):
+            if c not in ad.columns:
+                continue
             df[f'{c}_adopted'] = df['record'].map(ad[c])
     return df
 
@@ -799,7 +837,12 @@ def outcomes(summary: pd.DataFrame, fixed_tables: Sequence[str] = FIXED_SCALE_TA
         sh_stand = sh[sh['stands'] == True]         # noqa: E712
         e = stand[stand['record_id'].isin(list(k_or_n))]
         g = holds[holds['claw_part_turns'] == True]     # noqa: E712
+        fx = holds[holds['stands_fixed_spreads'] == True] if 'stands_fixed_spreads' in holds else holds.iloc[:0]  # noqa
+        fxs = sh[sh['stands_fixed_spreads'] == True] if 'stands_fixed_spreads' in sh else sh.iloc[:0]  # noqa: E712
         return dict(
+            fixed_spreads=dict(a=ids(fx), d=ids(fxs), e=ids(fx[fx['record_id'].isin(list(k_or_n))]),
+                               note='beside: the resamples read with every spread fixed at its read-once value '
+                                    "(E143's convention); the outcomes are read with the spreads per resample"),
             a=dict(holds=bool(len(stand)), records=ids(stand)),
             b=dict(holds=bool(len(holds) and not len(stand)), holds_once=ids(holds),
                    undecided=ids(holds[holds['stands'].isna()])),
@@ -811,7 +854,7 @@ def outcomes(summary: pd.DataFrame, fixed_tables: Sequence[str] = FIXED_SCALE_TA
                    claw_classes={r.record_id: json.loads(r.claw_classes) for r in holds.itertuples()}))
     ok = summary['identity'].astype(bool)
     read = reading(summary[summary['table'].isin(list(fixed_tables)) & ok])
-    read['all_records'] = {k: v for k, v in reading(summary[ok]).items() if k != 'c'}
+    read['all_records'] = {k: v for k, v in reading(summary[ok]).items() if k not in ('c', 'fixed_spreads')}
     letters = [k for k in ('a', 'b') if read[k]['holds']][:1] + [k for k in ('d', 'e', 'g') if read[k]['holds']]
     return dict(outcomes=letters, readings=read, gate=OUTCOME_GATE, fixed_scale_tables=list(fixed_tables),
                 k_or_n=list(k_or_n))
@@ -954,6 +997,8 @@ def score_dict(summ: pd.DataFrame, oc: Mapping, ident: pd.DataFrame, n: Optional
     classes = {r.key: dict(record=r.record, record_id=r.record_id, gate=r.gate, cls_scored=r.cls_scored,
                            cls_once=r.cls_once, wording=r.wording_once, verdict=r.verdict, share_flies=r.share_flies,
                            stands_flies=r.stands_flies, flies_turn_with=getattr(r, 'flies_turn_with', ''),
+                           share_flies_fixed_spreads=getattr(r, 'share_flies_fixed_spreads', None),
+                           stands_flies_fixed_spreads=getattr(r, 'stands_flies_fixed_spreads', None),
                            share_megamat_halves=r.share_megamat_halves, claw_part_turns=r.claw_part_turns,
                            stands_odors=r.stands_odors, odors_turn_with=r.odors_turn_with,
                            share_two_thirds=r.share_two_thirds, stands=r.stands, identity=r.identity)
@@ -979,12 +1024,14 @@ def run_core(records: Sequence['B.ClassRecord'], srcs: Mapping[str, 'B.Source'],
     recs = gate_records(records, once, gates)
     if log:
         log(f'E153 steps 2-3: read once, {time.time() - t0:.0f} s')
-    flies = classify_refs(resample_refs(fd, n_resamples, gates), records, recs, gates, log=log)
+    she = _stage_half_errors(fd, gates)
+    wp = _whole_panels(fd, gates)
+    ho = heldout_half_refs(fd, gates, she, wp)
+    fixed = {g: ho.values(0, g) for g in gates}         # the read-once reference (step 2's reader)
+    flies = classify_refs(resample_refs(fd, n_resamples, gates), records, recs, gates, log=log, fixed=fixed)
     hv = pd.DataFrame()
     if halves:
-        she = _stage_half_errors(fd, gates)
-        wp = _whole_panels(fd, gates)
-        hv = pd.concat([classify_refs(heldout_half_refs(fd, gates, she, wp), records, recs, gates, log=log),
+        hv = pd.concat([classify_refs(ho, records, recs, gates, log=log),
                         classify_refs(megamat_half_refs(fd, gates, she, wp), records, recs, gates, log=log)],
                        ignore_index=True)
     od = pd.DataFrame()
@@ -1038,7 +1085,8 @@ def steps23(lock: Optional[Mapping] = None, out: Optional[Path] = None, n_resamp
     _write(od, paths['odors'])
     _write(leads, paths['leads'])
     _write(ident, paths['identity'])
-    n = dict(resamples=int((flies['kind'] == 'resample').sum() // max(1, len(GATES) * len(records))),
+    n = dict(resamples=int(((flies['kind'] == 'resample') & (flies['spreads'] == 'per reference')).sum()
+                           // max(1, len(GATES) * len(records))),
              megamat_halves=int((hv['kind'] == 'megamat halves').sum() // max(1, len(GATES) * len(records)))
              if len(hv) else 0,
              heldout_halves=int((hv['kind'] == 'held-out halves').sum() // max(1, len(GATES) * len(records)))
