@@ -1146,7 +1146,7 @@ RULINGS: Dict[str, Optional[str]] = {
 }
 N13_FILES: Dict[str, Path] = {w: H.shared_dir() / 'data' / 'model_outputs' / 'E134_population_baseline' / 'populations' /
                               'step2' / f'E90-B__C2__{w}__orn__megamat__on.parquet' for w in T_WIRINGS}
-RUNNER_COMMIT_N14_N17: Optional[str] = None     # viki's runner commit holding N14 to N17 (named in the lock)
+RUNNER_COMMIT_N14_N17: Optional[str] = '7492b8c25c01d482584271cce1aafd41a36aa4e5'   # viki's runner: N14 to N17
 
 
 def ruled(key: str) -> str:
