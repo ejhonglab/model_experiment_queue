@@ -405,28 +405,33 @@ def found_again(values: 'B.Values', pick: str, readings: Sequence[str] = HOLDS_R
                 comps=comps)
 
 
-def _class_strings(rows: pd.DataFrame, pick: str, gate: str) -> dict:
+def _class_strings(rows: pd.DataFrame, pick: str, gate: str, mod=None) -> dict:
+    mod = G if mod is None else mod
     x = rows[(rows['gate'] == gate) & (rows['name'] == pick)] if len(rows) else rows
     recs = [f"{t}_{a}" for t, a in zip(x['table'], x['arm'])] if len(x) else []
     cls = list(dict.fromkeys(x['cls'].astype(str))) if len(x) else []
     return dict(pick_records=';'.join(recs), pick_cls=';'.join(cls),
-                pick_wording=';'.join(G.wording(c, gate) for c in cls))
+                pick_wording=';'.join(mod.wording(c, gate) for c in cls))
 
 
 def step4(values: Mapping[str, 'B.Values'], classes_rows: pd.DataFrame,
-          megamat: Optional[Mapping[Tuple[str, str], pd.Series]] = None) -> Tuple[pd.DataFrame, pd.DataFrame, dict]:
+          megamat: Optional[Mapping[Tuple[str, str], pd.Series]] = None, gates: Optional[Sequence[str]] = None,
+          mod=None) -> Tuple[pd.DataFrame, pd.DataFrame, dict]:
     """Megamat's pick under each gate against each half (`megamat`: (gate, half) -> values over the nine, default
     disco's `megamat_stage_error`), its class, "found again" and its places at every held-out reading under the same
-    gate (`values`: gate -> disco's `values_under`). Returns (picks, places, per gate and half the record)."""
+    gate (`values`: gate -> disco's `values_under`). Returns (picks, places, per gate and half the record). `gates`
+    (default GATES) and `mod` (the module whose `megamat_stage_error`, `GATE_NAMES` and `wording` are read, default
+    E153's `G`) let a later experiment read its own gates through this function (E154's steps 2 and 5)."""
+    mod = G if mod is None else mod
     picks, places, rec = [], [], {}
-    for g in GATES:
+    for g in (GATES if gates is None else tuple(gates)):
         v = values[g]
         hv = {r: _mean_over(v.panels.get(r) or {}, list(NINE) + [FAMILY]) for r in HELDOUT_READINGS}
         per = {}
         for h in HALVES:
             mv = (megamat or {}).get((g, h))
             if mv is None:
-                mv = G.megamat_stage_error(g, h, list(NINE) + [FAMILY])
+                mv = mod.megamat_stage_error(g, h, list(NINE) + [FAMILY])
             pk = pick_of(mv, NINE)
             fa = found_again(v, pk['pick']) if pk['pick'] else dict(cls=UNDECIDED, found=None, worse=[], missing=[],
                                                                      comps={})
@@ -455,18 +460,18 @@ def step4(values: Mapping[str, 'B.Values'], classes_rows: pd.DataFrame,
         for h in HALVES:
             x = per[h]
             fa = x['found']
-            picks.append(dict(key=_key('pick', g, h), gate=g, gate_name=G.GATE_NAMES[g], half=h, pick=x['pick'],
+            picks.append(dict(key=_key('pick', g, h), gate=g, gate_name=mod.GATE_NAMES[g], half=h, pick=x['pick'],
                               pick_value=x['value'], family_value=x['family_value'],
                               pick_change=x['value'] - x['family_value'], runner_up=x['runner_up'],
                               runner_up_value=x['runner_up_value'], margin=x['margin'], n_ranked=x['n'],
-                              **(_class_strings(classes_rows, x['pick'], g) if x['pick'] else {}),
-                              found_again=fa['found'], found_class=fa['cls'], found_wording=G.wording(fa['cls'], g),
+                              **(_class_strings(classes_rows, x['pick'], g, mod) if x['pick'] else {}),
+                              found_again=fa['found'], found_class=fa['cls'], found_wording=mod.wording(fa['cls'], g),
                               worse_panels=';'.join(fa['worse']), missing_panels=';'.join(fa['missing']),
                               picks_differ=differ,
                               near_ties=NEAR_TIES if differ else ''))
         rec[g] = dict(picks={h: per[h]['pick'] for h in HALVES}, found={h: per[h]['found']['found'] for h in HALVES},
                       found_class={h: per[h]['found']['cls'] for h in HALVES},
-                      found_wording={h: G.wording(per[h]['found']['cls'], g) for h in HALVES},
+                      found_wording={h: mod.wording(per[h]['found']['cls'], g) for h in HALVES},
                       worse={h: per[h]['found']['worse'] for h in HALVES}, picks_differ=differ)
     return pd.DataFrame(picks), pd.DataFrame(places), rec
 
@@ -746,21 +751,23 @@ def _bands(cr: 'B.ClassRecord', src: Sources) -> dict:
     return out
 
 
-def carries_row(cr: 'B.ClassRecord', gate: str, cls: str, src: Sources) -> dict:
+def carries_row(cr: 'B.ClassRecord', gate: str, cls: str, src: Sources, mod=None) -> dict:
     """Step 5's row for one record that holds under a gate: what it carries, as scored (every part from `Sources`;
-    a value not in the saved tables is None and its *_source says 'missing: ...')."""
-    row = dict(key=_key('carries', gate, cr.key), gate=gate, gate_name=G.GATE_NAMES[gate], record=cr.key,
+    a value not in the saved tables is None and its *_source says 'missing: ...'). `mod`: the module whose
+    `GATE_NAMES` and `wording` name the gate (default E153's `G`)."""
+    mod = G if mod is None else mod
+    row = dict(key=_key('carries', gate, cr.key), gate=gate, gate_name=mod.GATE_NAMES[gate], record=cr.key,
                table=cr.table, arm=cr.arm, name=cr.name, panel_name=cr.panel_name, wirings=';'.join(cr.wirings),
-               half=cr.half, cls_scored=cr.cls_scored, cls=cls, wording=G.wording(cls, gate))
+               half=cr.half, cls_scored=cr.cls_scored, cls=cls, wording=mod.wording(cls, gate))
     for f in (_as_scored_parts, _price, _low, _scales, _bouton_share, _bands):
         row.update(f(cr, src))
     return row
 
 
 def step5(classes_rows: pd.DataFrame, records: Sequence['B.ClassRecord'], src: Optional[Sources] = None,
-          gates: Sequence[str] = OTHER_GATES) -> pd.DataFrame:
+          gates: Sequence[str] = OTHER_GATES, mod=None) -> pd.DataFrame:
     """Every record that holds under a gate other than the adopted one (`classes_rows`: disco's `classes` rows with a
-    'gate' column), what it carries as scored."""
+    'gate' column), what it carries as scored (`mod` as `carries_row`'s)."""
     src = Sources() if src is None else src
     by = {cr.key: cr for cr in records}
     rows = []
@@ -769,7 +776,7 @@ def step5(classes_rows: pd.DataFrame, records: Sequence['B.ClassRecord'], src: O
             continue
         cr = by.get(f"{r['table']}_{r['arm']}")
         if cr is not None:
-            rows.append(carries_row(cr, r['gate'], r['cls'], src))
+            rows.append(carries_row(cr, r['gate'], r['cls'], src, mod))
     return pd.DataFrame(rows)
 
 
