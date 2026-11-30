@@ -51,9 +51,10 @@ def _waits(what: str) -> List[str]:
 
 
 def load(d: Path) -> dict:
-    out = {n: _rd(d / f'{n}.csv') for n in ('step1_yardsticks', 'step2_settings', 'step2_loo')}
+    out = {n: _rd(d / f'{n}.csv') for n in ('step1_yardsticks', 'step2_settings', 'step2_loo', 'step3_agree',
+                                            'step3_paired', 'step3_mean_views', 'step3_claws_somata')}
     for n in ('lock', 'step0', 'step1', 'step2', 'step2_released', 'prediction', 'classes', 'provenance_step2',
-              'provenance_step1'):
+              'provenance_step1', 'step3', 'step3_identities'):
         out[n] = _js(d / f'{n}.json')
     return out
 
@@ -193,6 +194,58 @@ def released_table(d: dict, T: Tables) -> List[str]:
     return out
 
 
+def step3_tables(d: dict, T: Tables) -> List[str]:
+    """Step 3: the guards, the readings' agreement (with 'not readable'), each model fly against its own ORN fly, and
+    the model flies' mean view at megamat's claws-to-somata step beside."""
+    ag = d['step3_agree']
+    if not len(ag):
+        return _waits('step 3 (the model flies)')
+    out = []
+    ids = (d['step3_identities'] or {}).get('identities') or {}
+    if ids:
+        rows = [dict(key=f'step3_identity_{k}', what=k, rows=v.get('rows'), max_abs_diff=v.get('max_abs_diff'),
+                     passed=_yn(v.get('passed'))) for k, v in ids.items()]
+        out += T.add('step3_identities', pd.DataFrame(rows), dict(what='guard', rows='rows',
+                                                                  max_abs_diff='largest difference', passed='passed'),
+                     dict(max_abs_diff='.1e'))
+    x = ag.copy()
+    x['step_name'] = x['step'].map(lambda s: STEP_NAMES.get(s, s))
+    out += ["The readings by input fly: step 2's class at the averaged input beside the model flies' mean view's (on T, "
+            "against their ORN flies' mean view, the yardstick fixed), per term; 'not readable' marks a cell where "
+            "they differ, beside the class as scored, which is kept. On the pattern the classes are descriptions.", '']
+    out += T.add('step3_agree', x, dict(step_name='step', setting='setting', term='term',
+                                        averaged_input='averaged input', averaged_input_below='its share below',
+                                        model_flies='model flies', model_flies_below='their share below',
+                                        readable='readable'),
+                 dict(averaged_input_below='.2f', model_flies_below='.2f'))
+    pa = d['step3_paired']
+    if len(pa):
+        y = pa[(pa['wirings'] == 'T') & pa['term'].isin(['pattern', 'strength'])].copy()
+        y['step_name'] = y['step'].map(lambda s: STEP_NAMES.get(s, s))
+        out += ["Each model fly against its own ORN fly (a description, leaning to the model's side): the mean "
+                "difference over the model flies on T with its standard error, the means of the model flies' and the "
+                "ORN flies' own terms, and the two mean views' terms.", '']
+        out += T.add('step3_paired', y, dict(step_name='step', setting='setting', term='term', n='model flies',
+                                             mean_difference='mean difference', se='SE',
+                                             mean_model_term='model flies', mean_orn_term='ORN flies',
+                                             mean_view_model='mean view, model', mean_view_orn='mean view, ORN'),
+                     dict(n='.0f', mean_difference='+.3f', se='.3f', mean_model_term='.3f', mean_orn_term='.3f',
+                          mean_view_model='.3f', mean_view_orn='.3f'))
+    cs = d['step3_claws_somata']
+    if len(cs):
+        out += ["Beside: the family's and A1's model flies' mean view at megamat's somata classed from the claws (the "
+                "outcome's step), with step 2's class; a difference is marked and changes nothing.", '']
+        out += T.add('step3_claws_somata', cs, dict(setting='setting', term='term', value='value', below='share below',
+                                                    model_flies='model flies', averaged_input='averaged input',
+                                                    differs='differs'), dict(value='.3f', below='.2f'))
+    lm = (d['step3'] or {}).get('letters_on_marked') or {}
+    out += [("Letters already scored that rest on a 'not readable' cell: " +
+             '; '.join(f"({k}) on {', '.join(f'{c['setting']} at {STEP_NAMES.get(c['step'], c['step'])}' for c in v)}"
+                       for k, v in lm.items())) if lm else
+            "No letter already scored rests on a 'not readable' cell.", '']
+    return out
+
+
 def outcomes_table(d: dict, T: Tables) -> List[str]:
     cl = d['classes']
     if not cl:
@@ -210,6 +263,8 @@ def outcomes_table(d: dict, T: Tables) -> List[str]:
             applies = 'yes, the outcome' if first == x else 'no'
         elif x.startswith('f') and 'step3' in waits:
             applies = 'waits for step 3'
+        elif x.startswith('f') and (d['step3'].get('f') or {}).get(x):
+            applies = d['step3']['f'][x]['status']
         elif x in ('e', 'h') and 'steps45' in waits:
             applies = 'waits for steps 4 and 5'
         else:
@@ -248,6 +303,7 @@ def main(score_dir: Optional[Path] = None) -> Path:
     parts = [('Step 0: the identities', step0_table), ('Step 1: the yardsticks by term', yardstick_table),
              ('Step 2: the saved settings against the yardsticks', settings_tables),
              ('Step 2: one odor left out', loo_table), ("Step 2, beside: the released panels' choice", released_table),
+             ('Step 3: the model flies against their own ORN flies', step3_tables),
              ('The outcomes', outcomes_table)]
     lines = head
     for title, fn in parts:

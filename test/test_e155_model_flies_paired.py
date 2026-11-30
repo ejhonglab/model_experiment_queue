@@ -74,19 +74,27 @@ def test_model_fly_against_its_own_orn_fly(planted):
 def test_mean_view_classes_and_agreement(planted, monkeypatch):
     monkeypatch.setattr(E, 'N_BOOT', 200)
     mv = S.mean_view_classes(planted, 'orn->x', ['fixed', 'paired'], wirings=('P3', 'P4'), tag='T', n_boot=200)
+    assert mv['planned'].iloc[0] == 6
     m = mv.set_index('setting')
     # the model flies' mean view equal to their ORN flies' mean view (to rounding) is level with it under 'fixed'
     for c in ('pattern', 'strength'):
         assert m.loc['orn', f'value:{c}'] == pytest.approx(m.loc['orn', f'orn:{c}'], abs=1e-12)
     assert m.loc['orn', 'fixed:pattern:cls'] == 'level with no step'
     assert m.loc['orn', 'fixed:strength:below'] == 0.0 and m.loc['orn', 'fixed:strength:above'] == 0.0
+    # 'paired' redraws every model fly with its own ORN fly: the two mean views still tie on every resample
+    for c in ('pattern', 'strength'):
+        assert m.loc['orn', f'paired:{c}:below'] == 0.0 and m.loc['orn', f'paired:{c}:above'] == 0.0
+        assert m.loc['orn', f'paired:{c}:ties'] == 200 and m.loc['near', f'fixed:{c}:ties'] == 0
+    assert m.loc['near', 'paired:pattern:cls'] == 'nearer than no step'
+    assert (mv['missing_planned'] == 0).all()                       # 3 ORN flies on the 2 planted wirings
     assert m.loc['near', 'fixed:pattern:cls'] == 'nearer than no step'
     assert m.loc['orn', 'orn_mean_vs_yardstick'] < 1e-12
     monkeypatch.setattr(S, 'DECIDING_WIRINGS', 'T')
-    st2 = pd.DataFrame([dict(step='orn->x', name='near', **{'fixed:pattern:cls': 'nearer than no step',
-                                                             'fixed:strength:cls': 'level with no step'}),
-                        dict(step='orn->x', name='orn', **{'fixed:pattern:cls': 'nearer than no step',
-                                                            'fixed:strength:cls': 'level with no step'})])
+    sh = {f'fixed:{c}:{k}': 0.5 for c in ('pattern', 'strength') for k in ('below', 'above')}
+    st2 = pd.DataFrame([dict(step='orn->x', name='near', **sh, **{'fixed:pattern:cls': 'nearer than no step',
+                                                                  'fixed:strength:cls': 'level with no step'}),
+                        dict(step='orn->x', name='orn', **sh, **{'fixed:pattern:cls': 'nearer than no step',
+                                                                 'fixed:strength:cls': 'level with no step'})])
     ag = S.agree_rows(mv, st2, 'fixed').set_index(['setting', 'term'])
     assert ag.loc[('near', 'pattern'), 'agree'] is True or ag.loc[('near', 'pattern'), 'agree'] == True  # noqa: E712
     assert ag.loc[('orn', 'pattern'), 'readable'] == 'not readable'
@@ -105,11 +113,12 @@ def test_letters_f_per_term_and_as_one():
     ag = _agree(cells)
     f = S.letters_f(ag, per_term=True)
     assert f['f_pattern']['applies'] and not f['f_strength']['applies'] and f['f_strength']['complete']
+    assert f['f_pattern']['status'] == 'holds' and f['f_strength']['status'] == 'does not hold'
     one = S.letters_f(ag, per_term=False)
     assert list(one) == ['f'] and not one['f']['applies']
     cells[('orn->kc_soma', 'family', 'pattern')] = None             # a reading without a class
     f = S.letters_f(_agree(cells), per_term=True)
-    assert not f['f_pattern']['applies'] and not f['f_pattern']['complete']
+    assert not f['f_pattern']['applies'] and not f['f_pattern']['complete'] and f['f_pattern']['status'] == 'not read'
 
 
 def test_shards_claims_and_the_final_pass(tmp_path, monkeypatch):
@@ -164,3 +173,27 @@ def test_units_list_read_while_its_creator_writes(tmp_path):
     q.write_text('')
     with pytest.raises(RuntimeError, match='stayed empty'):
         S.read_units_list(q, tries=3, wait=0.01)
+
+
+def test_letters_on_marked_cells():
+    ag = pd.DataFrame([dict(step='orn->validation2/k', setting='family', term='pattern', averaged_input='further',
+                            model_flies='level', readable='not readable'),
+                       dict(step='orn->validation2/k', setting='family', term='strength', averaged_input='further',
+                            model_flies='further', readable='readable'),
+                       dict(step='orn->pn_bouton', setting='E136:A1', term='pattern', averaged_input='further',
+                            model_flies='further', readable='readable')])
+    m = S.letters_on_marked(ag)
+    assert set(m) == {'a', 'b', 'c'} and m['a'][0]['model_flies'] == 'level'
+
+
+def test_identity_reads_planted(monkeypatch):
+    us = [S.Unit(i, 'E150', 'family', 'family', 'validation2', f'f{i % 6}', w, f't{i}', True)
+          for i, w in enumerate([w for w in E.T_WIRINGS for _ in range(6)])]
+    monkeypatch.setattr(S, 'units', lambda: us)
+    monkeypatch.setattr(E, 'source_flies', lambda source: [f'o{i}' for i in range(6 if 'validation2' in source else 9)])
+    r = S.identity_reads().set_index('key')
+    assert r.loc['unheld', 'passed'] and r.loc['planned_family_validation2', 'passed']
+    us[0] = us[0]._replace(held=False)
+    us.pop()
+    r = S.identity_reads().set_index('key')
+    assert not r.loc['unheld', 'passed'] and not r.loc['planned_family_validation2', 'passed']
