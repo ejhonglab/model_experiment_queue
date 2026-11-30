@@ -52,7 +52,7 @@ Parts (CLI `--part`):
 - own-second (N15, after step 2's 102 reads): the decision per setting and input (`second_draw_decision`: the measured
   rows' change of the input's reading on strength from the setting's read at the lab's input, the mean over the eight
   wirings, A1's megamat on T, against the reading's spread; second_draw.json), then seed 2 for what it names
-  (`second_draw_pairs`; SECOND_DRAW_UNIT is open: 8 reads per pair or 16 per input).
+  (`second_draw_pairs`; SECOND_DRAW_UNIT 'setting_input', as ruled: 8 reads per setting and input that moved).
 - flies (step 5; about 100 reads per cell): the chosen cells (`--cells`, three at most, step 4's output) on the T
   wirings with each ORN fly's own input (E150's `input_fly`, the reproducible deviation: validation2's six, megamat's
   nine (E147's), the mixtures' nine), held as E147, E150 and E151 held their model flies (`hold_with_input`, from where
@@ -1141,11 +1141,11 @@ SECOND_READING: Dict[str, str] = {'megamat': 'stage', 'validation2': 'validation
 # E136's scored spreads (measure_strength classes.json 'spreads'), beside each reading's own (megamat's is the one used)
 E136_SPREAD_KEY: Dict[str, str] = {'megamat': 'stage', 'validation2': 'validation2/validation2/on',
                                    'mixtures': 'mixtures/cmix/on'}
-# what a second draw covers once a setting's input moves (N15 says "seed 2 for a setting and input (16 reads)", while a
-# setting and input on the eight wirings is 8 reads): 'setting_input' (seed 2 for that setting on that input, 8 reads;
-# the rule's words) or 'input' (seed 2 for both settings on that input, 16 reads; the note's count). Open: a planner
-# rules before `--part own-second` runs.
-SECOND_DRAW_UNIT: Optional[str] = None
+# what a second draw covers once a setting's input moves: 'setting_input' (seed 2 for that setting on that input, 8
+# reads, 48 at most) or 'input' (seed 2 for both settings on that input, 16 reads). Ruled 'setting_input' by a Fable
+# subagent, claude-fable-5-2, spawned from viki 2026-11-30 12:02 (notes/E158_rulings.md, "N15's unit"): the trigger is
+# read per setting and input, and the "(16 reads)" in N15 was the planner's miscount; the rule's words stand.
+SECOND_DRAW_UNIT: Optional[str] = 'setting_input'
 SECOND_DRAW_UNITS: Tuple[str, ...] = ('setting_input', 'input')
 SECOND_FILE = 'second_draw.json'
 

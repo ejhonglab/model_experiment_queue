@@ -499,10 +499,11 @@ def test_second_draw_decision(monkeypatch, tmp_path):
     assert set(p['family/mixtures']['change']) == set(M.WIRINGS)
     assert (tmp_path / 'res' / 'own_glomeruli' / G.SECOND_FILE).exists()
     assert ('family__base', 'megamat', tuple(M.WIRINGS)) in calls
+    assert G.SECOND_DRAW_UNIT == 'setting_input'  # as ruled (notes/E158_rulings.md, "N15's unit")
+    assert G.second_draw_pairs(doc) == [('family', 'megamat'), ('family', 'validation2')]
+    monkeypatch.setattr(G, 'SECOND_DRAW_UNIT', None)
     with pytest.raises(RuntimeError, match='open'):
         G.second_draw_pairs(doc)
-    monkeypatch.setattr(G, 'SECOND_DRAW_UNIT', 'setting_input')
-    assert G.second_draw_pairs(doc) == [('family', 'megamat'), ('family', 'validation2')]
     monkeypatch.setattr(G, 'SECOND_DRAW_UNIT', 'input')
     assert G.second_draw_pairs(doc) == [('family', 'megamat'), ('family', 'validation2'), ('A1', 'megamat'),
                                         ('A1', 'validation2')]
