@@ -36,11 +36,23 @@ Parts (CLI `--part`):
   `--range i:j` takes NEW_CELLS[i:j] (0-based, j exclusive), `--reverse` takes the cells from the order's far end (each
   cell still in its own order). Refused until disco's `require_lock()` passes and an identity is recorded exact with
   none failed (`require_identity`); the 8 saved cells are not run again.
-- own (step 2, beside): the family and A1 on the eight wirings with each panel's own glomeruli added as measured
-  (megamat's VA4 and VL1, validation2's DL4 and VM4, the mixtures' further glomeruli that the wiring has), the added
-  rows' odor labels permuted as the control, and the rows at zero as the identity. Not written yet.
-- flies (step 5): the chosen cells (`--cells`, three at most) on T with each ORN fly's own input (validation2's six,
-  megamat's nine, the mixtures' nine; E150's `input_fly`), as E147, E150 and E151 made them. Not written yet.
+- own (step 2, beside; about 100 reads): the family and A1 (E136's A1 at its classed point, its own additive term
+  1017 and gain on pn_inhsc) with each panel's own glomeruli added to its input as measured (`own_input`: megamat's
+  VA4 and VL1 from `megamat_orn_deltas()`, validation2's DL4 and VM4 from `validation2_orn_deltas()`, the mixtures'
+  further glomeruli of `natmix_orn_deltas()` that the wiring has: DA1, V, VA1d, VA1v, VL1, DA4l, DA4m; the lab input's
+  36 rows unchanged), on the eight wirings; the control, the added rows' odor labels permuted (`permute_rows`); the
+  identity first, the rows at zero, which must return the setting's saved read at the lab's input (`reference_run`:
+  E134's megamat_held and mixtures_held runs and E136's family_validation2 read for the family, E136's A1 reads), and
+  a setting's and panel's reads wait until its zero identities are exact. Each read holds both rates from where the
+  setting's saved read started (the family from the wiring's fit on megamat and the mixtures and from the held megamat
+  point on validation2, A1 from the held megamat point; E147's and E150's STARTS) by E147's `hold_with_input`, the
+  breadth the lab input's. Four readings are open (READINGS) and the part refuses until a planner rules.
+- flies (step 5; about 100 reads per cell): the chosen cells (`--cells`, three at most, step 4's output) on the T
+  wirings with each ORN fly's own input (E150's `input_fly`, the reproducible deviation: validation2's six, megamat's
+  nine (E147's), the mixtures' nine), held as E147, E150 and E151 held their model flies (`hold_with_input`, from where
+  the cell's read at the lab's input started); per cell and input the zero-deviation fly on P3 first, which must
+  return the cell's read at the lab's input (a new cell's grid read, a saved cell's own run), and the model flies wait
+  on it.
 - status (no simulation): the grid's reads done per cell and input, the identity records.
 
 Lanes, claims and resume (E147's runner): a lane is '<host>' or '<host>-<n>' (E147's `lane_name`), so that two lanes
@@ -59,7 +71,10 @@ Outputs (<part> is grid, own_glomeruli, model_flies or identity):
   `read_at` row, with the cell's fields first after its own: cell, cell_part, cell_order, the cell's three factors and
   its PN terms; the absolute tuned parameters of both conditions, the hold's factors, bounds and simulations, the
   response rates against their targets, the largest spike counts, the input's sha256, the commits),
-  provenance_read_<host>_<lane>.json (per read: the simulator's info, the parameters and `H.model_provenance`), claims/.
+  provenance_read_<host>_<lane>.json (per read: the simulator's info, the parameters and `H.model_provenance`), claims/;
+  steps 2 and 5 rows of their own (`input_row`: the step, the setting or cell, the variant or fly, the model's
+  coordinates and start, the same parameters, hold and rates, 'held' by E150's `is_held`), and their identities'
+  records in <part>/identity_<lane>.json.
 - step 4's interface: `run_location(cell, input, wiring)` (tag, folders) for kcq.stage_readings' `load_step3_run`;
   `read_held(cell, input, wiring)` (E150's `is_held` of the read's row).
 
@@ -73,6 +88,8 @@ takes about 2 to 6 min at 16 threads on viki, several times that on hal):
         --setenv=MALLOC_ARENA_MAX=4 --setenv=PYTHONUNBUFFERED=1 nice -n 10 ./venv/bin/python -u \\
         -m experiments.E158_calyx_grid_reads --part grid --lane <host>[-<n>] [--range i:j | --cells <name> ...] [--reverse]
     ... --part identity --lane <host> [--cell D5.8 --input megamat --wiring P3]
+    ... --part own --lane <host>[-<n>] [--reverse]                    (once READINGS are ruled)
+    ... --part flies --cells <cell> [<cell> <cell>] --lane <host>[-<n>] [--reverse]
     ./venv/bin/python -u -m experiments.E158_calyx_grid_reads --part status
 """
 from __future__ import annotations
@@ -119,24 +136,24 @@ SAVED_SHORT: Dict[str, str] = {
 # readings the entry and the lock leave open (None until a planner rules; the parts that depend on one refuse)
 
 READINGS: Dict[str, Optional[object]] = {
-    # step 2's control, "the added rows with odor labels permuted": 'block' (one derangement of the panel's odor labels
-    # applied to all the added rows together, so the rows keep their joint pattern across odors and lose its odors, as
-    # E136's permuted flies permute odor labels) or 'per_row' (each added row permuted over the odors on its own, E93's
-    # PO control)
+    # step 2's control, "the added rows with odor labels permuted" (E93's precedents differ): 'block_within_panel' (one
+    # derangement of the odor labels within each of the input's panels, applied to all the added rows together: each
+    # row keeps its values and the rows their joint pattern across odors, the odors are lost, as E136's permuted flies
+    # permute odor labels; the mixtures' kiwi and control stimuli apart, as E93 kept megamat's and validation's odors
+    # apart), 'block_all' (the same over all the input's columns at once) or 'per_row_within_panel' (each added row
+    # permuted over the odors on its own, within each panel: E93's PO control)
     'own_permutation_form': None,
     # step 2's control's draws: (1,) one seed (the entry's "about 100 reads": 48 measured, 48 permuted and the zero
-    # identities) or E93's (1, 2)
+    # identities) or (1, 2) (E93's two draws)
     'own_permutation_seeds': None,
-    # step 2's wirings for the permuted control: 'all8' (the entry's count of about 100) or 'T' (E93's controls on T)
+    # step 2's wirings for the permuted control: 'all8' (the entry's count of about 100, and the measured rows' eight)
+    # or 'T' (E93's controls, on T only)
     'own_permutation_wirings': None,
-    # step 2's identity with the rows at zero: on which wirings ('P3': one T wiring per setting and panel, 6 runs, as
-    # E147, E150 and E151 checked one wiring; 'all8': 48 runs) and against which saved run (the setting's read at the
-    # lab's input on that panel and wiring: the family's E134 megamat_held / mixtures_held and E136's
-    # family_validation2 read, A1's E136 reads; fixed by precedent)
+    # step 2's identity with the rows at zero ("an identity run with the rows at zero, which must return the saved
+    # run"): 'P3' (one T wiring per setting and panel, 6 runs, as E147, E150 and E151 checked their input flies) or
+    # 'all8' (48 runs, as E93's part 0 checked its zero rows on each wiring); against the setting's saved read at the
+    # lab's input on that wiring (`reference_run`, fixed by the runners' precedent)
     'own_identity_wirings': None,
-    # step 5: whether each chosen cell's zero-deviation input fly must reproduce the cell's read at the lab's input on P3
-    # before its model flies are read (True, as E147, E150 and E151 did per setting), and on which inputs
-    'flies_identity': None,
 }
 
 
@@ -398,42 +415,16 @@ def saved_run(c, inp: str, wiring: str):
 
 
 def identity_compare(c, inp: str, wiring: str, tag: str, dirs: Sequence[Path]) -> dict:
-    """An identity run (`tag` in `dirs`) against the cell's saved run (`saved_run`): the differing entries of each
-    condition's responses and spike counts and of every stage matrix the saved run holds (E147's `frame_diff`, odor
-    columns abbreviated; -1 where shapes or labels differ; a matrix the identity run lacks is listed in 'frames_missing'),
-    and the parameters' largest relative difference (both conditions). 'exact' when every count is 0, nothing is missing
-    and the parameters agree within IDENTITY_PARAM_RTOL."""
+    """An identity run (`tag` in `dirs`) against the cell's saved run (`saved_run`), by `compare_runs`: the differing
+    entries of each condition's responses and spike counts and of every stage matrix the saved run holds, and the
+    parameters' largest relative difference; 'exact' when every count is 0, nothing is missing and the parameters agree
+    within IDENTITY_PARAM_RTOL."""
     from kcq import stage_readings as R
-    frame_diff = e147r().frame_diff
     run = R.load_step3_run(tag, dirs=dirs)
     ref = saved_run(c, inp, wiring)
-    counts, frames, missing = {}, {}, []
-    for cond in R.CONDITIONS:
-        for k in ('responses', 'spike_counts'):
-            counts[f'{cond}/{k}'] = frame_diff(run.conditions[cond][k], ref.conditions[cond][k])
-        for k in sorted(set(ref.conditions[cond]) - {'responses', 'spike_counts'}):
-            if k not in run.conditions[cond]:
-                missing.append(f'{cond}/{k}')
-                continue
-            frames[f'{cond}/{k}'] = frame_diff(run.conditions[cond][k], ref.conditions[cond][k])
-    rel = {}
-    for key in ('params', 'params_off'):
-        pa = {k: float(v) for k, v in (ref.info.get(key) or {}).items()}
-        pb = {k: float(v) for k, v in (run.info.get(key) or {}).items()}
-        for k in set(pa) | set(pb):
-            if k not in pa or k not in pb:
-                rel[f'{key}/{k}'] = float('inf')
-            else:
-                rel[f'{key}/{k}'] = abs(pb[k] / pa[k] - 1.0) if pa[k] != 0.0 else abs(pb[k])
-    worst = max(rel.values()) if rel else float('inf')
     rec = dict(tag=tag, cell=c.name, saved=c.saved, input=inp, wiring=wiring, reference=f'{c.saved}_{inp}_{wiring}',
-               reference_files=[str(f.get('path', f)) if isinstance(f, Mapping) else str(f) for f in ref.files[:1]],
-               counts=counts, frames=frames, n_frames=len(frames), frames_missing=missing,
-               params_max_rel_diff=worst, param_rtol=IDENTITY_PARAM_RTOL,
-               reference_commits={k: ref.info.get(k) for k in ('queue_commit', 'pyolfsysm_commit')},
-               reference_time=ref.info.get('time'), reference_host=ref.info.get('host'))
-    rec['exact'] = bool(all(v == 0 for v in counts.values()) and all(v == 0 for v in frames.values()) and not missing
-                        and worst <= IDENTITY_PARAM_RTOL)
+               reference_files=[str(f.get('path', f)) if isinstance(f, Mapping) else str(f) for f in ref.files[:1]])
+    rec.update(compare_runs(run, ref))
     return rec
 
 
@@ -600,41 +591,506 @@ def status() -> dict:
 
 
 # ---------------------------------------------------------------------------
+# reads with an input of the runner's (steps 2 and 5): a setting's model held on a wiring with a given input
+
+# where the family's hold starts on each input (the start of its saved read at the lab's input; E147's and E150's
+# STARTS): 'fit' the wiring's fit (E83's `saved_fit`; E134's megamat_held and mixtures_held runs), 'held_megamat_point'
+# E136's `start_params` (E136's family_validation2 reads); every A1-arm model (A1, the cells) from the held megamat point
+FAMILY_STARTS: Dict[str, str] = {'megamat': 'fit', 'validation2': 'held_megamat_point', 'mixtures': 'fit'}
+HELD_MEGAMAT_POINT = 'held_megamat_point'
+
+
+def a1_classed_z() -> Dict[str, float]:
+    """E136's A1 at its classed point (measure_strength's fit record, E136's `fitted_z('A1')`), as E147, E150 and E151
+    read A1: aplpn, kckc, inhadd (its additive term, 1017) and inhsc (its gain on pn_inhsc)."""
+    with e147r().e136() as F:
+        return {k: float(v) for k, v in F.fitted_z('A1').items()}
+
+
+def model_of(setting, inp: str, wiring: str) -> dict:
+    """A setting's model on an input and a wiring, held from where its saved read at the lab's input started:
+    dict(setting: its name, arm: E136's arm, z: its coordinates, p0: the parameters the hold starts from (None: E136's
+    `start_params`, the held megamat point), start). `setting` is 'family' (the unrefitted family, FAMILY_STARTS), 'A1'
+    (E136's A1 at its classed point, `a1_classed_z`) or a cell (disco's Cell or name; the saved cell 'family' is the
+    family; every other cell E136's A1 at disco's `cell_z`). RuntimeError for an A1-arm model unless E135 leaves A1 in
+    its 'search' mode."""
+    from experiments import E83_cross_wiring_fit as E83
+    F = e136()
+    c = None
+    if not isinstance(setting, str) or setting not in ('family', 'A1'):
+        c = setting if not isinstance(setting, str) else find_cell(setting)
+        setting = 'family' if c.saved == 'family' else c.name
+    if setting == 'family':
+        start = FAMILY_STARTS.get(inp)
+        if start is None:
+            raise ValueError(f'the family on {inp!r}: no start')
+        p0 = {k: float(v) for k, v in E83.saved_fit(wiring)['p'].items()} if start == 'fit' else None
+        return dict(setting='family', arm=F.FAMILY, z={}, p0=p0, start=start)
+    require_search_mode()
+    z = a1_classed_z() if setting == 'A1' else {k: float(v) for k, v in disco().cell_z(c).items()}
+    return dict(setting=setting, arm='A1', z=z, p0=None, start=HELD_MEGAMAT_POINT)
+
+
+def reference_run(setting, inp: str, wiring: str):
+    """A setting's saved read at the lab's input on an input and a wiring (what an input with nothing added, or an input
+    fly with no deviation, must return): the family's E134 megamat_held / mixtures_held run and E136's
+    family_validation2 read (E136's `load_read`, measure_strength), A1's E136 read (A1_<input>_<wiring>), a new cell's
+    grid read (`run_location`), a saved cell's E139 or E141 read (`saved_run`). FileNotFoundError where it is not
+    saved."""
+    from kcq import stage_readings as R
+    m = model_of(setting, inp, wiring) if isinstance(setting, str) and setting in ('family', 'A1') else None
+    if m is not None:
+        with e147r().e136() as F:
+            pt = F.ReadPoint(F.FAMILY if setting == 'family' else 'A1', inp, wiring,
+                             'held' if (setting == 'A1' and inp == F.PANEL) else None)
+            run = F.load_read(pt)
+        if run is None:
+            raise FileNotFoundError(f"{setting} {inp} {wiring}: its read at the lab's input is not saved")
+        return run
+    c = setting if not isinstance(setting, str) else find_cell(setting)
+    if c.saved == 'family':
+        return reference_run('family', inp, wiring)
+    if c.saved is not None:
+        return saved_run(c, inp, wiring)
+    loc = run_location(c, inp, wiring)
+    if loc is None:
+        raise FileNotFoundError(f"{c.name} {inp} {wiring}: its grid read is not saved")
+    return R.load_step3_run(loc[0], dirs=loc[1])
+
+
+def simulate_with_input(m: Mapping, wiring: str, inp: str, orn: pd.DataFrame, lock134: Mapping,
+                        label: str = LABEL) -> dict:
+    """One run of a model (`model_of`) on a wiring with input `orn`: both rates re-held from its start (E147's
+    `hold_with_input`: E77's `hold_rates` on E83's `build_simulator` with `orn` and the lab input's breadth, to E136's
+    `read_targets`), built at the held parameters and both conditions run with every stage saved (E134's `build_family`
+    and `run_stages`), as E150's and E151's runners do. Returns dict(out, built, params, params_off, hold, kws, targets,
+    p_start, pn, e135). RuntimeError where the run differs from the hold's outputs."""
+    from experiments import E134_population_baseline as B
+    from kcq import stage_readings as R
+    h = e147r().hold_with_input(m['arm'], m['z'], wiring, inp, orn, m['p0'], lock134, label=label)
+    hold, kws = h['hold'], dict(h['kws'])
+    p, poff = dict(hold['params']), dict(hold['params_off'])
+    with e147r().e136() as F:
+        built = B.build_family(wiring, inp, p, orn=orn, extra_kws=kws or None)
+        out = B.run_stages(B.Point(F.PANEL, 'held', wiring), built, p, poff, claw_reader=F.claw_reader_of(m['arm']))
+        e135 = None
+        if F.base_arm(m['arm']) == 'A1':
+            e = F.require_e135()
+            e135 = dict(pn_mode=e['mode'], pn_rung=e['rung'], e135_outcome=e['outcome'])
+            if F.a1_pn_check(built, wiring, inp) is not None:
+                raise RuntimeError(f"{label}: A1's PN stage is E135's table, not the searched normalization")
+    for c in R.CONDITIONS:
+        if B._differ(out[c]['spike_counts'], hold[c][1]) or B._differ(out[c]['responses'], hold[c][0]):
+            raise RuntimeError(f"{label} {c}: the saved run differs from the hold's outputs")
+    from experiments.E3_drive_dependent_gain import PN_INHADD_DEFAULT, PN_INHSC_DEFAULT
+    pn = dict(pn_inhadd=float(kws.get('pn_inhadd', PN_INHADD_DEFAULT)),
+              pn_inhsc=float(kws.get('pn_inhsc', PN_INHSC_DEFAULT)))
+    return dict(out=out, built=built, params=p, params_off=poff, hold=hold, kws=kws, targets=tuple(h['targets']),
+                p_start=dict(h['p0']), pn=pn, e135=e135)
+
+
+def _ratio(a, b) -> float:
+    try:
+        return float(a) / float(b) if float(b) != 0.0 else float('nan')
+    except (TypeError, ValueError):
+        return float('nan')
+
+
+def input_row(tag: str, m: Mapping, sim: Mapping, wiring: str, inp: str, fields: Mapping, lane: str,
+              seconds: float) -> dict:
+    """A step-2 or step-5 read's row: the tag, `fields` (the step, the setting or cell, the variant or fly), the wiring
+    and input, E136's arm and the model's coordinates (z_<name>), where the hold started (start, start_fixed_thr,
+    start_wAPLKC_scale), the absolute parameters of both conditions (off_<name>), the hold's factors, bounds and
+    simulations, the response counts and rates against their targets, 'held' (`is_held`, E150's), 'held_exact' and
+    'held_counts' (E147's `held_flags`), the APL-off / APL-on rate ratio, the largest spike counts, the input's sha256
+    and number of glomeruli, the PN normalization's terms, E135's mode for an A1-arm model, the time, host, lane, threads
+    and commits."""
+    from experiments.E77_input_screen import frame_sha256
+    out, p, poff, hd = sim['out'], sim['params'], sim['params_off'], sim['hold']
+    n = e147r().n_responses
+    n_on, n_off = n(out['on']['responses']), n(out['off']['responses'])
+    t_off, t_on, f_off, f_on = sim['targets']
+    b_thr, b_apl = bool(hd['at_bound_thr']), bool(hd['at_bound_apl'])
+    held_exact, held_counts = e147r().held_flags(n_on, n_off, int(t_on), int(t_off), b_thr or b_apl, HOLD_TOL)
+    rate = {c: float((out[c]['responses'].to_numpy(dtype=float) > 0.5).mean()) for c in ('on', 'off')}
+    row = dict(tag=tag)
+    row.update(fields)
+    row.update(wiring=wiring, input=inp, arm=m['arm'], **{f'z_{k}': float(v) for k, v in m['z'].items()},
+               start=m['start'], start_fixed_thr=float(sim['p_start']['fixed_thr']),
+               start_wAPLKC_scale=float(sim['p_start']['wAPLKC_scale']),
+               **{k: float(v) for k, v in p.items() if np.isscalar(v)},
+               **{f'off_{k}': float(v) for k, v in poff.items() if np.isscalar(v)},
+               thr_factor=float(hd['thr_factor']), apl_factor=float(hd['apl_factor']), at_bound_thr=b_thr,
+               at_bound_apl=b_apl, hold_n_sims=int(hd['n_sims']), n_on=n_on, n_off=n_off, target_on=int(t_on),
+               target_off=int(t_off), frac_on_target=float(f_on), frac_off_target=float(f_off), rate_on=rate['on'],
+               rate_off=rate['off'], rate_ratio=_ratio(rate['off'], rate['on']), held=None, held_exact=held_exact,
+               held_counts=held_counts, hold_tol=HOLD_TOL,
+               max_count_on=float(out['on']['spike_counts'].to_numpy(dtype=float).max()),
+               max_count_off=float(out['off']['spike_counts'].to_numpy(dtype=float).max()),
+               input_sha256=frame_sha256(sim['built'].orn), n_glomeruli=int(sim['built'].orn.shape[0]), **sim['pn'],
+               **(sim.get('e135') or {}), seconds=round(float(seconds), 1), host=_host(), lane=lane, time=_now(),
+               threads=os.environ.get('OMP_NUM_THREADS'), thread_limit=os.environ.get('OMP_THREAD_LIMIT'),
+               **commits())
+    row['held'] = is_held(row)
+    return row
+
+
+def read_with_input(tag: str, m: Mapping, wiring: str, inp: str, orn_of, lane: str, root: Path,
+                    dirs: Sequence[Path], fields: Mapping, reclaim: bool = False, done: Optional[set] = None,
+                    label: str = LABEL) -> Optional[dict]:
+    """One read with an input of the runner's, claimed under `root` (`claim`; None if `tag` is in `done` or claimed
+    elsewhere): `simulate_with_input` of model `m` on `wiring` with input `orn_of()` (built once the claim is held), the
+    run saved in each of `dirs` (E134's step-3 layout; its info holds `fields`, the model, the start, the hold and the
+    input's sha256), its row (`input_row`) appended to <root>/reads_<host>_<lane>.csv and its provenance (with
+    `H.model_provenance`) to <root>/provenance_read_<host>_<lane>.json. The claim is released on failure; the read's
+    simulators are collected before it returns."""
+    from experiments import E134_population_baseline as B
+    from experiments.E77_input_screen import frame_sha256
+    from kcq import stage_readings as R
+    root = Path(root)
+    if done is not None and tag in done:
+        return None
+    if not claim(tag, lane, root, reclaim):
+        print(f'{label} {tag}: claimed by another process, skipped', flush=True)
+        return None
+    t0 = time.time()
+    sim = orn = None
+    try:
+        lock134 = R.require_lock()
+        orn = orn_of()
+        sim = simulate_with_input(m, wiring, inp, orn, lock134, label=f'{label} {tag}')
+        hd = sim['hold']
+        hold_rec = {k: hd.get(k) for k in ('thr_factor', 'apl_factor', 'n_on', 'n_off', 'target_on', 'target_off',
+                                           'at_bound_thr', 'at_bound_apl', 'n_sims', 'history')}
+        info = dict(fields)
+        info.update(model=B.FAMILY, wiring=wiring, panel=inp, reading='read', experiment=EXPERIMENT,
+                    setting=m['setting'], arm=m['arm'], z=m['z'], params=sim['params'], params_off=sim['params_off'],
+                    start=m['start'], p_start=sim['p_start'], targets=list(sim['targets']), hold=hold_rec,
+                    **sim['pn'], **(sim.get('e135') or {}), tag=tag, host=_host(), lane=lane, time=_now(),
+                    input_sha256=frame_sha256(orn), input_glomeruli=[str(g) for g in orn.index])
+        R.save_step3_run(tag, sim['out'], sim['built'].meta, sim['built'].orn, info, dirs)
+        row = input_row(tag, m, sim, wiring, inp, dict(fields, setting=m['setting']), lane, time.time() - t0)
+        e136()._append_row(root / f'reads_{_host()}_{lane}.csv', row)
+        prov_path = root / f'provenance_read_{_host()}_{lane}.json'
+        prov = _read_json(prov_path) or dict(part='read', lane=lane, script=SCRIPT, points={})
+        prov['points'][tag] = dict(info={k: v for k, v in sim['built'].info.items() if not str(k).startswith('_')},
+                                   params=sim['params'], params_off=sim['params_off'], hold=hold_rec,
+                                   model=H.model_provenance(orn_deltas=sim['built'].orn))
+        _write_json(prov_path, prov)
+        print(f"{label} {tag}: {row['seconds']:.0f} s, n on {row['n_on']} / {row['target_on']}, off {row['n_off']} / "
+              f"{row['target_off']}, held {row['held']} (exact {row['held_exact']})", flush=True)
+        return row
+    except BaseException:
+        B.release(tag, root=root)
+        raise
+    finally:
+        sim = orn = None
+        gc.collect()
+
+
+def compare_runs(run, ref) -> dict:
+    """A run against a reference run: the differing entries of each condition's responses and spike counts and of every
+    stage matrix the reference holds (E147's `frame_diff`, odor columns abbreviated; -1 where shapes or labels differ; a
+    matrix the run lacks listed in 'frames_missing'), and the parameters' largest relative difference over both
+    conditions; 'exact' when every count is 0, nothing is missing and the parameters agree within
+    IDENTITY_PARAM_RTOL."""
+    from kcq import stage_readings as R
+    frame_diff = e147r().frame_diff
+    counts, frames, missing = {}, {}, []
+    for cond in R.CONDITIONS:
+        for k in ('responses', 'spike_counts'):
+            counts[f'{cond}/{k}'] = frame_diff(run.conditions[cond][k], ref.conditions[cond][k])
+        for k in sorted(set(ref.conditions[cond]) - {'responses', 'spike_counts'}):
+            if k not in run.conditions[cond]:
+                missing.append(f'{cond}/{k}')
+                continue
+            frames[f'{cond}/{k}'] = frame_diff(run.conditions[cond][k], ref.conditions[cond][k])
+    rel = {}
+    for key in ('params', 'params_off'):
+        pa = {k: float(v) for k, v in (ref.info.get(key) or {}).items() if np.isscalar(v)}
+        pb = {k: float(v) for k, v in (run.info.get(key) or {}).items() if np.isscalar(v)}
+        for k in set(pa) | set(pb):
+            if k not in pa or k not in pb:
+                rel[f'{key}/{k}'] = float('inf')
+            else:
+                rel[f'{key}/{k}'] = abs(pb[k] / pa[k] - 1.0) if pa[k] != 0.0 else abs(pb[k])
+    worst = max(rel.values()) if rel else float('inf')
+    rec = dict(counts=counts, frames=frames, n_frames=len(frames), frames_missing=missing, params_max_rel_diff=worst,
+               param_rtol=IDENTITY_PARAM_RTOL, reference_tag=getattr(ref, 'tag', None),
+               reference_source=getattr(ref, 'source', None),
+               reference_commits={k: ref.info.get(k) for k in ('queue_commit', 'pyolfsysm_commit')},
+               reference_time=ref.info.get('time'), reference_host=ref.info.get('host'))
+    rec['exact'] = bool(all(v == 0 for v in counts.values()) and all(v == 0 for v in frames.values()) and not missing
+                        and worst <= IDENTITY_PARAM_RTOL)
+    return rec
+
+
+def _records(part: str) -> Dict[str, dict]:
+    """A part's identity records (<part>/identity_*.json of every lane), by tag; a tag recorded not exact by any lane
+    stays not exact."""
+    out: Dict[str, dict] = {}
+    for f in sorted(part_root(part).glob('identity_*.json')):
+        for tag, rec in _read_json(f).get('records', {}).items():
+            if tag not in out or not rec.get('exact'):
+                out[tag] = rec
+    return out
+
+
+def _record(part: str, lane: str, tag: str, rec: Mapping) -> None:
+    path = part_root(part) / f'identity_{lane}.json'
+    d = _read_json(path) or dict(lane=lane, host=_host(), script=SCRIPT, records={})
+    d['records'][tag] = dict(rec)
+    _write_json(path, d)
+
+
+def identity_with_input(tag: str, setting, inp: str, wiring: str, orn_of, part: str, lane: str,
+                        dirs: Sequence[Path], fields: Mapping, reclaim: bool = False) -> Optional[dict]:
+    """An identity read of steps 2 and 5: `setting` on `wiring` with input `orn_of()` (the rows at zero; the
+    zero-deviation input fly), read as a read (`read_with_input`, its row in the part's table), its run compared with
+    the setting's saved read at the lab's input (`reference_run`, `compare_runs`) and recorded in
+    <part>/identity_<lane>.json. A tag recorded exact is not run again; one read but not recorded is compared from its
+    saved run; one claimed by another lane is left to it (None)."""
+    from kcq import stage_readings as R
+    prev = _records(part).get(tag)
+    if prev is not None and prev.get('exact'):
+        return prev
+    m = model_of(setting, inp, wiring)
+    if tag not in done_tags(part):
+        row = read_with_input(tag, m, wiring, inp, orn_of, lane, part_root(part), dirs, fields, reclaim=reclaim,
+                              label=f'{LABEL} identity')
+        if row is None:
+            return None
+    run = R.load_step3_run(tag, dirs=dirs)
+    rec = dict(compare_runs(run, reference_run(setting, inp, wiring)), tag=tag, setting=m['setting'], input=inp,
+               wiring=wiring, host=_host(), lane=lane, time=_now(), **commits())
+    _record(part, lane, tag, rec)
+    print(f"{LABEL} identity {tag}: exact {rec['exact']}, counts {rec['counts']}, {rec['n_frames']} stage frames "
+          f"(differing {sum(v != 0 for v in rec['frames'].values())}, missing {rec['frames_missing']}), parameters' "
+          f"largest relative difference {rec['params_max_rel_diff']:.3g}", flush=True)
+    return rec
+
+
+def require_part_open() -> dict:
+    """The gates of steps 2 and 5: disco's `require_lock()` and the runner's identity (`require_identity`). Returns the
+    lock."""
+    lock = disco().require_lock()
+    check_lock_cells(lock)
+    require_identity()
+    require_search_mode()
+    return lock
+
+
+# ---------------------------------------------------------------------------
 # step 2: each panel's own glomeruli (beside)
 
 OWN_SETTINGS: Tuple[str, ...] = ('family', 'A1')
 OWN_INPUTS: Tuple[str, ...] = ('megamat', 'validation2', 'mixtures')
-OWN_VARIANTS: Tuple[str, ...] = ('measured', 'permuted', 'zero')
+# the panels' own glomeruli as measured in the lab's ORN recordings (E93's LAB_MEGAMAT and LAB_VALIDATION); the
+# mixtures' are those of their input (`natmix_orn_deltas()`) beyond the lab input's 36 that the wiring has
+OWN_FIXED: Dict[str, Tuple[str, ...]] = {'megamat': ('VA4', 'VL1'), 'validation2': ('DL4', 'VM4')}
+PERMUTATION_FORMS: Tuple[str, ...] = ('block_within_panel', 'block_all', 'per_row_within_panel')
+_GLOMERULI: Dict[str, Tuple[str, ...]] = {}
+
+
+def wiring_glomeruli(wiring: str) -> Tuple[str, ...]:
+    """The glomeruli with PN boutons in a wiring (the boutons' glomeruli of E134's saved megamat_held run on it, 54 on
+    the hemibrain and its shuffles); cached."""
+    if wiring not in _GLOMERULI:
+        from experiments import E134_population_baseline as B
+        run = B.load_run(B.tag_of(B.Point('megamat', 'held', wiring)))
+        if run is None:
+            raise FileNotFoundError(f"E134's megamat_held_{wiring} is not saved")
+        _GLOMERULI[wiring] = tuple(sorted({str(g) for g in np.asarray(run.meta['bouton_glomerulus'])}))
+    return _GLOMERULI[wiring]
+
+
+def own_source(inp: str) -> pd.DataFrame:
+    """The full measured table a panel's own rows come from: `megamat_orn_deltas()`, `validation2_orn_deltas()` (all
+    their glomeruli), E134's `mixture_input()` (the mixture panels' stimuli, all `natmix_orn_deltas()`'s glomeruli)."""
+    if inp == 'mixtures':
+        from experiments import E134_population_baseline as B
+        return B.mixture_input()
+    from pyolfsysm.mb_model import megamat_orn_deltas, validation2_orn_deltas
+    if inp == 'megamat':
+        return megamat_orn_deltas()
+    if inp == 'validation2':
+        return validation2_orn_deltas()
+    raise ValueError(f'{inp=}')
 
 
 def own_glomeruli(inp: str, wiring: str) -> List[str]:
     """The panel's own glomeruli added to its input (E93's rows, per panel): megamat VA4 and VL1, validation2 DL4 and
-    VM4, the mixtures' further glomeruli (those of `natmix_orn_deltas()` not among the lab input's 36) that the wiring
-    has."""
-    raise NotImplementedError('step 2: not written yet')
+    VM4, the mixtures' further glomeruli (those of `own_source('mixtures')` beyond the lab input's 36: DA1, V, VA1d,
+    VA1v, VL1, DA4l, DA4m) that the wiring has (`wiring_glomeruli`), in the source's order."""
+    lab = H.apl16_orn_deltas()
+    if inp in OWN_FIXED:
+        gl = list(OWN_FIXED[inp])
+    elif inp == 'mixtures':
+        gl = [str(g) for g in own_source(inp).index if g not in lab.index]
+    else:
+        raise ValueError(f'{inp=}')
+    have = set(wiring_glomeruli(wiring))
+    return [g for g in gl if g in have]
+
+
+def own_rows(inp: str, wiring: str) -> pd.DataFrame:
+    """The panel's own glomeruli's rows as measured, on the panel input's columns (E134's `panel_input`, exactly its
+    labels and order). RuntimeError for a NaN or a column the source lacks."""
+    from experiments import E134_population_baseline as B
+    lab = B.panel_input(inp)
+    src = own_source(inp)
+    gl = own_glomeruli(inp, wiring)
+    missing = [c for c in lab.columns if c not in src.columns]
+    if missing:
+        raise RuntimeError(f'{inp}: the source lacks the input\'s columns {missing}')
+    rows = src.loc[gl, list(lab.columns)].astype(float)
+    if rows.isna().any().any():
+        raise RuntimeError(f'{inp}: NaN in the own rows {gl}')
+    rows.columns = lab.columns
+    rows.index.name = lab.index.name
+    return rows
+
+
+def _blocks(columns, within_panel: bool) -> List[np.ndarray]:
+    """The column positions permuted together: per top-level panel label of the columns (the mixtures' kiwi and control
+    stimuli apart), or all at once."""
+    if not within_panel or not isinstance(columns, pd.MultiIndex):
+        return [np.arange(len(columns))]
+    lev = np.asarray(columns.get_level_values(0))
+    return [np.flatnonzero(lev == v) for v in dict.fromkeys(lev)]
+
+
+def _derangement(n: int, rng) -> np.ndarray:
+    """The first permutation of n drawn from `rng` with no element in place (n >= 2; the identity for n < 2)."""
+    if n < 2:
+        return np.arange(n)
+    while True:
+        p = rng.permutation(n)
+        if not (p == np.arange(n)).any():
+            return p
+
+
+def permute_rows(rows: pd.DataFrame, seed: int, form: str) -> pd.DataFrame:
+    """The added rows with their odor labels permuted (READINGS' own_permutation_form): 'block_within_panel' one
+    derangement of the columns within each panel of the input applied to all the rows together (each row keeps its
+    values and loses its odors, the rows' joint pattern across odors kept), 'block_all' the same over all the columns at
+    once, 'per_row_within_panel' each row's values permuted over the odors on its own within each panel (E93's PO
+    control: one generator, rows in order). `seed` seeds numpy's default_rng."""
+    if form not in PERMUTATION_FORMS:
+        raise ValueError(f'{form=}')
+    rng = np.random.default_rng(int(seed))
+    x = rows.to_numpy(dtype=float).copy()
+    blocks = _blocks(rows.columns, within_panel=form != 'block_all')
+    if form.startswith('block'):
+        for b in blocks:
+            x[:, b] = x[:, b[_derangement(len(b), rng)]]
+    else:
+        for i in range(x.shape[0]):
+            for b in blocks:
+                x[i, b] = x[i, b[rng.permutation(len(b))]]
+    return pd.DataFrame(x, index=rows.index, columns=rows.columns)
+
+
+def own_variants() -> Tuple[str, ...]:
+    """Step 2's input variants: 'zero' (the identity), 'measured', then 'perm<seed>' for each of READINGS'
+    own_permutation_seeds (RuntimeError while open)."""
+    return ('zero', 'measured') + tuple(f'perm{int(s)}' for s in require_reading('own_permutation_seeds'))
 
 
 def own_input(inp: str, variant: str, wiring: str) -> pd.DataFrame:
-    """The panel's input with its own glomeruli's rows added (the lab input's 36 rows unchanged, then the added rows):
-    'measured' as recorded, 'permuted' with their odor labels permuted (READINGS' own_permutation_form and seeds), 'zero'
-    at 0 (the identity)."""
-    raise NotImplementedError('step 2: not written yet')
+    """The panel's input (E134's `panel_input`, the lab input's 36 rows unchanged) followed by its own glomeruli's rows
+    (`own_rows`): 'measured' as recorded, 'perm<seed>' with their odor labels permuted (`permute_rows`, READINGS'
+    own_permutation_form), 'zero' at 0 (the identity: the model zero-fills a glomerulus without input, so it must return
+    the read at the lab's input)."""
+    from experiments import E134_population_baseline as B
+    lab = B.panel_input(inp).astype(float)
+    rows = own_rows(inp, wiring)
+    if variant == 'zero':
+        rows = rows * 0.0
+    elif variant.startswith('perm') and variant[4:].isdigit():
+        rows = permute_rows(rows, int(variant[4:]), require_reading('own_permutation_form'))
+    elif variant != 'measured':
+        raise ValueError(f'{variant=}')
+    out = pd.concat([lab, rows])
+    out.index.name = lab.index.name
+    return out
 
 
 def own_tag(setting: str, inp: str, variant: str, wiring: str) -> str:
-    """A step-2 read's tag, 'own_<setting>_<input>_<variant>_<wiring>'."""
-    if setting not in OWN_SETTINGS or inp not in OWN_INPUTS or variant not in OWN_VARIANTS:
+    """A step-2 read's tag, 'own_<setting>_<input>_<variant>_<wiring>' (variant 'zero', 'measured' or 'perm<seed>')."""
+    ok = variant in ('zero', 'measured') or (variant.startswith('perm') and variant[4:].isdigit())
+    if setting not in OWN_SETTINGS or inp not in OWN_INPUTS or not ok:
         raise ValueError(f'{setting=} {inp=} {variant=}')
     return f'own_{setting}_{inp}_{variant}_{wiring}'
 
 
-def part_own(lane: Optional[str] = None, variants: Sequence[str] = ('zero', 'measured', 'permuted'),
-             reverse: bool = False, reclaim: bool = False, max_reads: Optional[int] = None,
-             archive: bool = True) -> dict:
-    """One lane of step 2's reads: the zero identities first (each must return the setting's saved read at the lab's
-    input exactly), then the measured rows on the eight wirings, then the permuted control; after disco's lock and the
-    runner's identity."""
-    raise NotImplementedError('step 2: not written yet')
+def own_identity_wirings() -> Tuple[str, ...]:
+    """The wirings of step 2's zero identities (READINGS' own_identity_wirings: 'P3' or 'all8')."""
+    v = require_reading('own_identity_wirings')
+    return (IDENTITY_WIRING,) if v == 'P3' else tuple(disco().WIRINGS)
+
+
+def own_control_wirings() -> Tuple[str, ...]:
+    """The wirings of step 2's permuted control (READINGS' own_permutation_wirings: 'all8' or 'T')."""
+    v = require_reading('own_permutation_wirings')
+    return tuple(disco().WIRINGS) if v == 'all8' else tuple(disco().T_WIRINGS)
+
+
+def planned_own() -> List[Tuple[str, str, str, str]]:
+    """Step 2's reads as (setting, input, variant, wiring), in a lane's order: the zero identities, then the measured
+    rows on the eight wirings, then the permuted control; within each, per setting (the family, A1) and input
+    (megamat, validation2, the mixtures)."""
+    M = disco()
+    out = [(s, i, 'zero', w) for s in OWN_SETTINGS for i in OWN_INPUTS for w in own_identity_wirings()]
+    out += [(s, i, 'measured', w) for s in OWN_SETTINGS for i in OWN_INPUTS for w in M.WIRINGS]
+    out += [(s, i, v, w) for v in own_variants() if v.startswith('perm') for s in OWN_SETTINGS for i in OWN_INPUTS
+            for w in own_control_wirings()]
+    return out
+
+
+def own_fields(setting: str, inp: str, variant: str, wiring: str) -> dict:
+    """A step-2 read's descriptors: step 2, the variant, the added glomeruli, READINGS' permutation form for a permuted
+    one."""
+    return dict(step=2, variant=variant, added_glomeruli=' '.join(own_glomeruli(inp, wiring)),
+                permutation_form=READINGS['own_permutation_form'] if variant.startswith('perm') else None)
+
+
+def part_own(lane: Optional[str] = None, reverse: bool = False, reclaim: bool = False,
+             max_reads: Optional[int] = None, archive: bool = True) -> dict:
+    """One lane of step 2's reads (`planned_own`; `reverse` from its other end), after disco's lock and the runner's
+    identity (`require_part_open`). The zero identities are read and compared as they come (`identity_with_input`);
+    a measured or permuted read of a setting and input waits until that pair's zero identities are all recorded exact
+    (skipped otherwise; a failed one stops that pair's reads, letter (k)). Returns a summary."""
+    lane = lane_name(lane)
+    require_part_open()
+    jobs = planned_own()
+    zero = {(s, i): [own_tag(s, i, 'zero', w) for w in own_identity_wirings()] for s in OWN_SETTINGS for i in OWN_INPUTS}
+    root, dirs = part_root(OWN), run_dirs(OWN, archive)
+    made, waiting, failed = [], set(), set()
+    for s, i, v, w in (jobs[::-1] if reverse else jobs):
+        tag = own_tag(s, i, v, w)
+        orn_of = (lambda i=i, v=v, w=w: own_input(i, v, w))
+        fields = own_fields(s, i, v, w)
+        if v == 'zero':
+            rec = identity_with_input(tag, s, i, w, orn_of, OWN, lane, dirs, fields, reclaim=reclaim)
+            if rec is not None and not rec.get('exact'):
+                failed.add((s, i))
+            continue
+        recs = _records(OWN)
+        if any(not recs.get(t, {}).get('exact', False) for t in zero[(s, i)]):
+            (failed if any(t in recs and not recs[t].get('exact') for t in zero[(s, i)]) else waiting).add((s, i))
+            continue
+        row = read_with_input(tag, model_of(s, i, w), w, i, orn_of, lane, root, dirs, fields, reclaim=reclaim,
+                              done=done_tags(OWN))
+        if row is not None:
+            made.append(row['tag'])
+        if max_reads is not None and len(made) >= max_reads:
+            break
+    tab = done_tags(OWN)
+    summary = dict(lane=lane, made_here=len(made), waiting_on_identity=sorted(waiting), identity_failed=sorted(failed),
+                   done=len(tab & {own_tag(*j) for j in jobs}), planned=len(jobs))
+    print(json.dumps(summary, indent=1, default=str), flush=True)
+    return summary
 
 
 # ---------------------------------------------------------------------------
@@ -642,19 +1098,98 @@ def part_own(lane: Optional[str] = None, variants: Sequence[str] = ('zero', 'mea
 
 FLY_INPUTS: Tuple[str, ...] = ('validation2', 'megamat', 'mixtures')
 MAX_CHOSEN = 3
+ZERO_FLY = 'zero'
+
+
+def input_flies(inp: str) -> List[str]:
+    """An input's ORN flies (E150's `input_flies`: validation2's six, megamat's nine (E147's), the mixtures' nine)."""
+    from experiments import E150_input_flies as I
+    return list(I.input_flies(inp))
+
+
+def fly_input(fly: str, inp: str) -> pd.DataFrame:
+    """Input fly `fly`'s model input (E150's `input_fly`, its reproducible deviation and frozen frames; megamat E147's);
+    the zero-deviation input (`zero_deviation_input`, the lab's input) for ZERO_FLY."""
+    from experiments import E150_input_flies as I
+    return I.zero_deviation_input(inp) if fly == ZERO_FLY else I.input_fly(fly, inp)
 
 
 def fly_tag(c, inp: str, fly: str, wiring: str) -> str:
-    """A step-5 read's tag, 'fly_<cell name>_<input>_<fly>_<wiring>'."""
+    """A step-5 read's tag, 'fly_<cell name>_<input>_<fly>_<wiring>' (fly 'zero' for the identity)."""
+    if inp not in FLY_INPUTS:
+        raise ValueError(f'{inp=}')
     return f'fly_{c.name}_{inp}_{fly}_{wiring}'
+
+
+def chosen_cells(names: Sequence[str]) -> list:
+    """The chosen cells (disco's names or the saved cells' short names), three at most, distinct, in the order given."""
+    cells = [find_cell(n) for n in names]
+    if not cells or len(cells) > MAX_CHOSEN or len({c.name for c in cells}) != len(cells):
+        raise ValueError(f'step 5 reads one to {MAX_CHOSEN} distinct cells: {list(names)}')
+    return cells
+
+
+def planned_flies(cells: Sequence) -> List[Tuple[object, str, str, str]]:
+    """Step 5's reads as (cell, input, fly, wiring), in a lane's order: per cell its identities (the zero-deviation fly
+    on IDENTITY_WIRING, one per input), then per input (validation2, megamat, the mixtures) the T wirings, each with the
+    input's flies."""
+    M = disco()
+    out = []
+    for c in cells:
+        out += [(c, i, ZERO_FLY, IDENTITY_WIRING) for i in FLY_INPUTS]
+        out += [(c, i, f, w) for i in FLY_INPUTS for w in M.T_WIRINGS for f in input_flies(i)]
+    return out
+
+
+def input_checks(inp: str) -> dict:
+    """The input flies of an input before any read: E150's runner's `input_checks` (validation2 and the mixtures) or
+    E147's (megamat): the zero-deviation input fly is the lab's input exactly, every fly has the lab input's glomeruli
+    and stimuli and no NaN, the mean over the flies is the lab's input."""
+    if inp == 'megamat':
+        return e147r().input_checks(inp)
+    from experiments import E150_reads as E150R
+    return E150R.input_checks(inp)
 
 
 def part_flies(names: Sequence[str], lane: Optional[str] = None, reverse: bool = False, reclaim: bool = False,
                max_reads: Optional[int] = None, archive: bool = True) -> dict:
-    """One lane of step 5's reads: each chosen cell (`names`, three at most, step 4's output) on the T wirings with each
-    ORN fly's own input (E150's `input_fly`: validation2's six, megamat's nine, the mixtures' nine), both rates re-held
-    as E147's `hold_with_input` holds a model fly, from where the cell's read at the lab's input started."""
-    raise NotImplementedError('step 5: not written yet')
+    """One lane of step 5's reads (`planned_flies` of `chosen_cells`; `reverse` from its other end): each chosen cell
+    on the T wirings with each ORN fly's own input (`fly_input`), both rates re-held from where the cell's read at the
+    lab's input started (`model_of`), after disco's lock, the runner's identity (`require_part_open`) and the input
+    checks. A cell's identities (the zero-deviation fly on IDENTITY_WIRING must return its read at the lab's input,
+    `reference_run`) are read and compared as they come; a cell's model flies on an input wait until its identity there
+    is recorded exact (a failed one stops them, letter (k)). Returns a summary."""
+    lane = lane_name(lane)
+    require_part_open()
+    cells = chosen_cells(names)
+    checks = {i: input_checks(i) for i in FLY_INPUTS}
+    jobs = planned_flies(cells)
+    root, dirs = part_root(FLIES), run_dirs(FLIES, archive)
+    made, waiting, failed = [], set(), set()
+    for c, i, f, w in (jobs[::-1] if reverse else jobs):
+        tag = fly_tag(c, i, f, w)
+        fields = dict(step=5, **cell_fields(c), fly=f, input_variant='zero' if f == ZERO_FLY else 'repro')
+        orn_of = (lambda f=f, i=i: fly_input(f, i))
+        if f == ZERO_FLY:
+            rec = identity_with_input(tag, c, i, w, orn_of, FLIES, lane, dirs, fields, reclaim=reclaim)
+            if rec is not None and not rec.get('exact'):
+                failed.add((c.name, i))
+            continue
+        rec = _records(FLIES).get(fly_tag(c, i, ZERO_FLY, IDENTITY_WIRING))
+        if rec is None or not rec.get('exact'):
+            (failed if rec is not None else waiting).add((c.name, i))
+            continue
+        row = read_with_input(tag, model_of(c, i, w), w, i, orn_of, lane, root, dirs, fields, reclaim=reclaim,
+                              done=done_tags(FLIES))
+        if row is not None:
+            made.append(row['tag'])
+        if max_reads is not None and len(made) >= max_reads:
+            break
+    summary = dict(lane=lane, cells=[c.name for c in cells], made_here=len(made), waiting_on_identity=sorted(waiting),
+                   identity_failed=sorted(failed), done=len(done_tags(FLIES) & {fly_tag(*j) for j in jobs}),
+                   planned=len(jobs), input_checks={i: bool(v) for i, v in checks.items()})
+    print(json.dumps(summary, indent=1, default=str), flush=True)
+    return summary
 
 
 # ---------------------------------------------------------------------------

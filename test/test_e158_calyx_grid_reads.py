@@ -220,3 +220,182 @@ def test_open_readings_refuse():
         if v is None:
             with pytest.raises(RuntimeError, match='open'):
                 G.require_reading(k)
+
+
+# ---------------------------------------------------------------------------
+# steps 2 and 5 on a planted model
+
+GL = ('DM1', 'VA4', 'VL1', 'DL4', 'VM4', 'DA1', 'V', 'VA1d', 'VA1v', 'DA4l')     # a planted wiring's glomeruli
+READ = dict(own_permutation_form='block_within_panel', own_permutation_seeds=(1,), own_permutation_wirings='all8',
+            own_identity_wirings='P3')
+
+
+def _planted_model(zero_fills=True):
+    """A planted `simulate_with_input`: the spike counts scaled by the input's total over the planted wiring's glomeruli
+    (`zero_fills`: a glomerulus outside the input counts as 0, as the model zero-fills it) or by its number of rows
+    (a model that does not), and records its calls."""
+    calls = []
+
+    def sim(m, wiring, inp, orn, lock134, label=''):
+        calls.append((m['setting'], inp, wiring, orn.shape[0]))
+        k = float(orn.reindex(list(GL)).fillna(0.0).abs().to_numpy().sum()) if zero_fills else float(orn.shape[0])
+        out, built = _out_and_built()
+        out = {c: {kk: (v * (1.0 + 1e-3 * k) if kk == 'spike_counts' else v) for kk, v in d.items()}
+               for c, d in out.items()}
+        built.info = {'model': 'C2'}
+        n_on, n_off = E147R.n_responses(out['on']['responses']), E147R.n_responses(out['off']['responses'])
+        size = out['on']['responses'].size
+        hold = dict(thr_factor=1.0, apl_factor=1.0, at_bound_thr=False, at_bound_apl=False, n_sims=5, history=[],
+                    n_on=n_on, n_off=n_off, target_on=n_on, target_off=n_off)
+        return dict(out=out, built=built, params=dict(P), params_off=dict(P, wAPLKC_scale=0.0), hold=hold, kws={},
+                    targets=(n_off, n_on, n_off / size, n_on / size), p_start=dict(P),
+                    pn=dict(pn_inhadd=31.4088, pn_inhsc=368.6631), e135=None)
+    sim.calls = calls
+    return sim
+
+
+@pytest.fixture
+def planted_inputs(planted, monkeypatch, tmp_path):
+    """The planted folders, the readings set (READ), a planted wiring (GL), E134's lock, the model's start and the
+    commits planted; `reference_run` the planted model's run at the lab's input (saved under tmp_path/ref)."""
+    for k, v in READ.items():
+        monkeypatch.setitem(G.READINGS, k, v)
+    monkeypatch.setattr(G, 'wiring_glomeruli', lambda w: tuple(sorted(GL)))
+    monkeypatch.setattr(R, 'require_lock', lambda: {})
+    monkeypatch.setattr(G, 'require_part_open', lambda: {})
+    monkeypatch.setattr(G, 'commits', lambda: dict(queue_commit='q', queue_dirty=False))
+    from kcq import harness as H
+    monkeypatch.setattr(H, 'model_provenance', lambda orn_deltas=None: {'planted': True})
+    monkeypatch.setattr(G, 'model_of', lambda s, inp, w: dict(setting=getattr(s, 'name', s), arm='A1', z={'kckc': 0.1},
+                                                                p0=None, start='held_megamat_point'))
+    ref_dir = tmp_path / 'ref'
+    from experiments import E134_population_baseline as B
+
+    def reference_run(s, inp, w, lab=None):
+        tag = f'ref_{getattr(s, "name", s)}_{inp}_{w}'
+        if not (ref_dir / f'{tag}_run.json').exists():
+            lab = B.panel_input(inp) if lab is None else lab
+            sim = _planted_model()(dict(setting=s), w, inp, lab, {})
+            R.save_step3_run(tag, sim['out'], sim['built'].meta, sim['built'].orn,
+                             dict(model='C2', wiring=w, panel=inp, tag=tag, params=P, params_off=sim['params_off']),
+                             [ref_dir])
+        return R.load_step3_run(tag, dirs=[ref_dir])
+    monkeypatch.setattr(G, 'reference_run', reference_run)
+    return planted
+
+
+def test_own_inputs():
+    """The added rows: megamat's VA4 and VL1, validation2's DL4 and VM4, the mixtures' seven further glomeruli that the
+    wiring has; the lab input's 36 rows unchanged; at zero all 0; permuted, every row keeps its values, no odor keeps
+    its label, and the mixtures' kiwi and control stimuli stay apart."""
+    from experiments import E134_population_baseline as B
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(G, 'wiring_glomeruli', lambda w: tuple(sorted(set(GL) - {'V'})))
+        for k, v in READ.items():
+            mp.setitem(G.READINGS, k, v)
+        assert G.own_glomeruli('megamat', 'P3') == ['VA4', 'VL1']
+        assert G.own_glomeruli('validation2', 'P3') == ['DL4', 'VM4']
+        assert G.own_glomeruli('mixtures', 'P3') == ['DA1', 'VA1d', 'VA1v', 'VL1', 'DA4l']   # V: not in the wiring
+        for inp in G.OWN_INPUTS:
+            lab = B.panel_input(inp)
+            gl = G.own_glomeruli(inp, 'P3')
+            meas, zero, perm = (G.own_input(inp, v, 'P3') for v in ('measured', 'zero', 'perm1'))
+            for x in (meas, zero, perm):
+                assert list(x.index) == list(lab.index) + gl and x.columns.equals(lab.columns)
+                pd.testing.assert_frame_equal(x.iloc[:36], lab.astype(float), check_names=False)
+            assert (zero.iloc[36:].to_numpy() == 0).all()
+            src = G.own_source(inp).loc[gl, list(lab.columns)].to_numpy(dtype=float)
+            assert np.array_equal(meas.iloc[36:].to_numpy(), src)
+            pm, mm = perm.iloc[36:].to_numpy(), meas.iloc[36:].to_numpy()
+            assert all(np.array_equal(np.sort(pm[i]), np.sort(mm[i])) for i in range(len(gl)))
+            for j in range(pm.shape[1]):
+                assert not np.array_equal(pm[:, j], mm[:, j]) or np.unique(mm[:, j]).size == 1
+            if inp == 'mixtures':
+                lev = np.asarray(lab.columns.get_level_values(0))
+                for b in set(lev):
+                    cols = np.flatnonzero(lev == b)
+                    assert np.array_equal(np.sort(pm[:, cols], axis=1), np.sort(mm[:, cols], axis=1))
+            assert np.array_equal(G.own_input(inp, 'perm1', 'P3').to_numpy(), perm.to_numpy())
+            assert not np.array_equal(G.own_input(inp, 'perm2', 'P3').to_numpy(), perm.to_numpy())
+
+
+def test_own_plan():
+    """Step 2's reads: the six zero identities on P3, the 48 measured, the 48 permuted, about 100 (the entry's)."""
+    with pytest.MonkeyPatch.context() as mp:
+        for k, v in READ.items():
+            mp.setitem(G.READINGS, k, v)
+        jobs = G.planned_own()
+        assert len(jobs) == 102 and len({G.own_tag(*j) for j in jobs}) == 102
+        assert [j[2] for j in jobs[:6]] == ['zero'] * 6 and {j[3] for j in jobs[:6]} == {'P3'}
+        assert {j[2] for j in jobs[6:54]} == {'measured'} and {j[2] for j in jobs[54:]} == {'perm1'}
+        mp.setitem(G.READINGS, 'own_permutation_seeds', (1, 2))
+        mp.setitem(G.READINGS, 'own_permutation_wirings', 'T')
+        mp.setitem(G.READINGS, 'own_identity_wirings', 'all8')
+        assert len(G.planned_own()) == 48 + 48 + 2 * 24
+
+
+def test_glomeruli_added_at_zero_return_the_saved_run(planted_inputs):
+    """The entry's planted test: the rows added at zero return the saved run (a model that zero-fills a glomerulus
+    without input), and the measured reads follow; a model that does not fail the identity, which stops that setting's
+    and panel's reads (letter (k))."""
+    sim = _planted_model()
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(G, 'simulate_with_input', sim)
+        s = G.part_own('viki', max_reads=3)
+    recs = G._records(G.OWN)
+    assert len(recs) == 6 and all(r['exact'] for r in recs.values())
+    assert s['made_here'] == 3 and not s['identity_failed']
+    assert [c[3] for c in sim.calls[:6]] == [38, 38, 42, 38, 38, 42]   # DA4m: not in the planted wiring
+    tab = G.reads_table(G.OWN)
+    assert set(tab.variant) == {'zero', 'measured'} and tab.held.all()
+    run = R.load_step3_run(G.own_tag('family', 'megamat', 'zero', 'P3'), dirs=G.run_dirs(G.OWN))
+    assert run.info['added_glomeruli'] == 'VA4 VL1' and len(run.info['input_glomeruli']) == 38
+
+
+def test_a_failed_zero_identity_stops_its_reads(planted_inputs):
+    sim = _planted_model(zero_fills=False)
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(G, 'simulate_with_input', sim)
+        s = G.part_own('viki', max_reads=3)
+    recs = G._records(G.OWN)
+    assert len(recs) == 6 and not any(r['exact'] for r in recs.values())
+    assert s['made_here'] == 0 and len(s['identity_failed']) == 6
+    assert set(G.reads_table(G.OWN).variant) == {'zero'}
+
+
+def test_flies_plan_and_choice(monkeypatch):
+    monkeypatch.setattr(G, 'input_flies', lambda inp: [f'f{i}' for i in range(6 if inp == 'validation2' else 9)])
+    cells = G.chosen_cells(['D5.8', G.new_cells()[0].name])
+    jobs = G.planned_flies(cells)
+    assert len(jobs) == 2 * (3 + 4 * (6 + 9 + 9)) and len({G.fly_tag(*j) for j in jobs}) == len(jobs)
+    assert [(j[1], j[2], j[3]) for j in jobs[:3]] == [(i, 'zero', 'P3') for i in G.FLY_INPUTS]
+    assert {j[3] for j in jobs[3:99]} == set(M.T_WIRINGS)
+    for bad in ([], ['D5.8', 'D5.8'], ['D5.8', 'F1000', 'B1000', 'K1000']):
+        with pytest.raises(ValueError):
+            G.chosen_cells(bad)
+
+
+def test_flies_wait_on_their_identity(planted_inputs, monkeypatch):
+    """A cell's model flies on an input are read once its zero-deviation fly returns its read at the lab's input there;
+    a failed identity on one input stops that input's reads only."""
+    from experiments import E134_population_baseline as B
+    monkeypatch.setattr(G, 'input_flies', lambda inp: ['f0', 'f1'])
+    monkeypatch.setattr(G, 'input_checks', lambda inp: {'input': inp})
+
+    def fly_input(fly, inp):
+        lab = B.panel_input(inp).astype(float)
+        if fly == G.ZERO_FLY and inp != 'megamat':
+            return lab
+        return lab * (1.0 + 0.01 * (1 + int(fly[1:]) if fly != G.ZERO_FLY else 1))
+    monkeypatch.setattr(G, 'fly_input', fly_input)
+    sim = _planted_model()
+    monkeypatch.setattr(G, 'simulate_with_input', sim)
+    c = G.new_cells()[0]
+    s = G.part_flies([c.name], 'viki')
+    recs = G._records(G.FLIES)
+    assert {r['input']: r['exact'] for r in recs.values()} == {'validation2': True, 'megamat': False, 'mixtures': True}
+    assert s['identity_failed'] == [(c.name, 'megamat')]
+    tab = G.reads_table(G.FLIES)
+    reads = tab[tab.fly != G.ZERO_FLY]
+    assert len(reads) == 2 * 4 * 2 and set(reads.input) == {'validation2', 'mixtures'}
+    assert set(reads.wiring) == set(M.T_WIRINGS) and (reads.cell == c.name).all() and (reads.step == 5).all()
