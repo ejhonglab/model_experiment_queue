@@ -44,13 +44,33 @@ def test_consistency():
     assert not M.consistency(a, c)['decides']
 
 
-def test_lock_refuses_until_ruled():
-    assert any(v is None for v in M.RULINGS.values())
+def test_lock_refuses_until_the_runner_commit_is_named(monkeypatch):
+    monkeypatch.setattr(M, 'RUNNER_COMMIT_N14_N17', None)
     with pytest.raises(RuntimeError):
         M.lock_contents()
-    with pytest.raises(RuntimeError):
-        M.ruled('N1')
     assert M.prediction()['predicted_outcome'] == '(b) or (c), even'
+
+
+def test_the_ruling_in_the_lock(monkeypatch):
+    assert all(v is not None for v in M.RULINGS.values()) and set(M.RULINGS) >= {f'N{i}' for i in range(1, 14)}
+    assert M.RULING_TEXT[0].startswith("## Ruling on E158's readings before the lock")
+    assert 'claude-fable-5-2' in M.RULING_PROVENANCE and 'viki 2026-11-30 12:02' in M.RULING_PROVENANCE
+    assert sorted(M.N13_FILES) == sorted(M.T_WIRINGS)
+    assert M.ruled('N11') == 'own' and M.ruled('N12') == 'common'
+    from experiments import E151_validation2_other_flies as E151
+    groups = {'tsub03': (0, 4, 5), 'other': (1, 2, 3)}
+    monkeypatch.setattr(E151, 'group_indices', lambda s, g: groups[g])
+    assert M.six_halves() == {'a': (0, 4, 5), 'b': (1, 2, 3)}       # N1: the group with the six's first fly
+
+
+def test_consistency_minimum_decides():
+    rng = np.random.default_rng(3)
+    base = rng.normal(size=24)
+    a = pd.DataFrame({f's{i}': base + rng.normal(0, 0.05, 24) for i in range(200)})
+    b = a.copy()
+    b['s7'] = rng.normal(size=24)                       # one split near zero
+    c = M.consistency(a, b)
+    assert not c['decides'] and c['decides_p5'] and c['least'] < 0.5 <= c['p5']
 
 
 def test_neighbours_and_steps():
@@ -83,26 +103,38 @@ def test_a_planted_cell_is_chosen_twice_and_determined(monkeypatch):
     assert not M.determined(ch, {s: flat for s in M.CHOICE_SIDES}, 'kckc')['determined']
 
 
+def _planted_side(monkeypatch, vals, gvals=None, spreads=None):
+    gvals = vals if gvals is None else gvals
+    monkeypatch.setattr(M, 'read_side_values', lambda side, gate, perm=None: gvals if gate == 'all' else vals)
+    monkeypatch.setattr(M, 'family_spreads', lambda side, view: spreads)
+
+
 def test_the_family_planted_in_every_cell_does_not_improve(monkeypatch):
-    monkeypatch.setitem(M.RULINGS, 'N2', 'twice_se')
-    monkeypatch.setitem(M.RULINGS, 'N9', 'six_first')
     rng = np.random.default_rng(1)
     keys = ['stage', *M.MEGAMAT_READINGS, *M.RELEASED_READINGS, *M.TEST_READINGS, *M.BESIDE_READINGS]
     fam = {k: {w: float(1.0 + rng.normal(0, 0.02)) for w in M.T_WIRINGS} for k in keys}
+    sp = {k: 0.02 for k in keys}
     vals = {k: {n.name: dict(fam[k]) for n in M.CELLS} for k in keys}
-    monkeypatch.setattr(M, 'read_side_values', lambda side, gate, perm=None: vals)
+    _planted_side(monkeypatch, vals, spreads=sp)
     for c in M.CELLS:
         assert M.classify_choice(c.name, 'S_a', 'strength', control_fall=0.0)['cls'] == 'does not improve'
     better = {k: {n: dict(v) for n, v in d.items()} for k, d in vals.items()}
     for k in ['stage', *M.MEGAMAT_READINGS]:
         better[k]['a314_k3p24_b1'] = {w: x - 0.2 for w, x in fam[k].items()}
-    monkeypatch.setattr(M, 'read_side_values', lambda side, gate, perm=None: better)
+    _planted_side(monkeypatch, better, vals, sp)
     assert M.classify_choice('a314_k3p24_b1', 'S_a', 'strength', control_fall=0.0)['cls'] == 'holds'
     assert M.classify_choice('a314_k3p24_b1', 'S_a', 'strength', control_fall=0.5)['cls'] == 'does not improve'
     worse = {k: {n: dict(v) for n, v in d.items()} for k, d in better.items()}
     worse['validation2/i']['a314_k3p24_b1'] = {w: x + 0.5 for w, x in fam['validation2/i'].items()}
-    monkeypatch.setattr(M, 'read_side_values', lambda side, gate, perm=None: worse)
+    _planted_side(monkeypatch, worse, vals, sp)
     assert M.classify_choice('a314_k3p24_b1', 'S_a', 'strength', control_fall=0.0)['cls'] == "the six's alone"
+    worse['cmix']['a314_k3p24_b1'] = {w: x + 0.5 for w, x in fam['cmix'].items()}
+    assert M.classify_choice('a314_k3p24_b1', 'S_a', 'strength', control_fall=0.0)['cls'] == 'megamat only'
+    guard = {k: {n: dict(v) for n, v in d.items()} for k, d in vals.items()}
+    guard['megamat/pn_dendrite']['a314_k3p24_b1'] = {w: x + 0.5 for w, x in fam['megamat/pn_dendrite'].items()}
+    _planted_side(monkeypatch, better, guard, sp)
+    assert M.classify_choice('a314_k3p24_b1', 'S_a', 'strength', control_fall=0.0)['cls'] == \
+        "strength at another view's cost"
 
 
 def test_a_view_moved_to_the_flies_at_one_odor_returns_the_shares(monkeypatch):
@@ -135,6 +167,15 @@ def test_permute_parts():
     assert out['sharing/who'].iloc[0].tolist() == [0.2, 0.3, 0.1]         # (a,b)->(b,c), (a,c)->(b,a), (b,c)->(c,a)
 
 
+def test_require_step0_recorded_only(tmp_path, monkeypatch):
+    import json
+    monkeypatch.setitem(M.DIRS, 'results', tmp_path)
+    (tmp_path / 'step0.json').write_text(json.dumps(dict(identity_passed=True, recorded_only=['probe_slopes'],
+                                                         identities=dict(probe=dict(passed=True),
+                                                                         probe_slopes=dict(passed=False)))))
+    assert M.require_step0()['identity_passed'] is True
+
+
 def test_require_step0(tmp_path, monkeypatch):
     import json
     monkeypatch.setitem(M.DIRS, 'results', tmp_path)
@@ -158,9 +199,7 @@ def test_archive_dir(tmp_path, monkeypatch):
 
 def test_lock_names_the_new_cells_and_the_runner(monkeypatch):
     from experiments import E158_calyx_grid_reads as G
-    for k in M.RULINGS:
-        monkeypatch.setitem(M.RULINGS, k, M.RULINGS[k] or 'planted')
-    monkeypatch.setattr(M, 'RULING_PROVENANCE', 'planted')
+    monkeypatch.setattr(M, 'RUNNER_COMMIT_N14_N17', 'planted')
     monkeypatch.setattr(M, 'lock_files', lambda: {})
     monkeypatch.setattr(M.H, 'code_commits', lambda: {})
     lock = M.lock_contents()

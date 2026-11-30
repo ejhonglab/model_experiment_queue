@@ -302,9 +302,36 @@ def six_halves() -> Dict[str, Tuple[int, ...]]:
     return {'a': g[a], 'b': g['other' if a == 'tsub03' else 'tsub03']}
 
 
+N_JOINT = 200                       # E143's joint splits (rule 2, ruling N4)
+APL16_READINGS: Tuple[str, ...] = ('apl16/on', 'apl16/off')
+
+
+def apl16_paired_splits(n: int = N_JOINT) -> List[Dict[str, Tuple[Tuple[int, ...], Tuple[int, ...]]]]:
+    """E134's paired splits of the APL16 recordings (`paired_splits` at its seed): split j holds the control flies' and
+    the TNT flies' j-th partitions, half A with half A; split 0 is the choice's halves."""
+    key = ('apl16_splits', n)
+    if key not in _C:
+        from experiments import E134_archive_score as AS
+        nf = {c: len(reading_flies(f'apl16/{c}')) for c in AS.CONDITIONS}
+        _C[key] = [{f'apl16/{c}': (tuple(int(i) for i in sp[c][0]), tuple(int(i) for i in sp[c][1])) for c in sp}
+                   for sp in AS.paired_splits(nf, n, AS.SEED)]
+    return _C[key]
+
+
+def apl16_half(j: int, h: str) -> str:
+    """The row name of the APL16 somata read by half 'a' / 'b' of E134's paired split j (its control and TNT halves read
+    together, so that APL off's reading is the pair's)."""
+    return f'p{int(j)}{h}'
+
+
 def half_name(reading: str, h: str) -> str:
-    """'all', or the sub name of half 'a' / 'b' of a reading."""
-    return HALF_ALL if h in (None, HALF_ALL) else sub_name(halves(reading)[h])
+    """'all', or the row name of the choice's half 'a' / 'b' of a reading (a sub name; at the APL16 somata the paired
+    split 0's)."""
+    if h in (None, HALF_ALL):
+        return HALF_ALL
+    if reading in APL16_READINGS:
+        return apl16_half(0, h)
+    return sub_name(halves(reading)[h])
 
 
 # ---------------------------------------------------------------------------
@@ -351,7 +378,7 @@ def read_validation2(name: str, runs: Mapping[str, object]) -> Dict[str, List[di
     out = {r: [] for r in READINGS_OF_INPUT['validation2']}
     k = E151.set_flies('k')
     plan = [(None, 'validation2/k', HALF_ALL)]
-    plan += [(tuple(k[i] for i in h), 'validation2/k', sub_name(h)) for h in halves('validation2/k').values()]
+    plan += [(tuple(k[i] for i in h), 'validation2/k', sub_name(h)) for h in six_rule2_halves()]
     plan += [(E151.set_flies(s), f'validation2/{s}', HALF_ALL) for s in ('i', 'j')]
     for w, run in runs.items():
         for names, reading, half in plan:
@@ -362,9 +389,20 @@ def read_validation2(name: str, runs: Mapping[str, object]) -> Dict[str, List[di
     return out
 
 
+def six_rule2_halves() -> List[Tuple[int, ...]]:
+    """The six's halves read by their own reading: every half of the six's ten splits (E151's `set_halves('k')`, 20),
+    which hold the two recording groups."""
+    from experiments import E151_validation2_other_flies as E151
+    hs = [tuple(sorted(int(i) for i in h)) for h in E151.set_halves('k')]
+    for h in halves('validation2/k').values():
+        if tuple(sorted(h)) not in hs:
+            hs.append(tuple(sorted(h)))
+    return hs
+
+
 def _held_caches(inp: str) -> List[Tuple[str, object]]:
-    """The reads of a held-out input: [(half, FlyCache)]: all the flies (E150's populations), and for the APL16 somata
-    each of E134's halves, the control flies' and the TNT flies' half read together."""
+    """The reads of a held-out input: [(row half name, FlyCache)]: all the flies (E150's populations), and for the
+    APL16 somata each half of E134's 200 paired splits, the control flies' and the TNT flies' half read together."""
     from experiments import E150_heldout_panels_calyx as E150
     from kcq import stage_readings as R
     key = ('caches', inp)
@@ -373,18 +411,22 @@ def _held_caches(inp: str) -> List[Tuple[str, object]]:
     rs = READINGS_OF_INPUT[inp]
     keys = {r: _p().READINGS[r].key for r in rs}
     out = []
-    for h in ([None, 'a', 'b'] if inp == 'apl16' else [None]):
+    plan = [(HALF_ALL, None)]
+    if inp == 'apl16':
+        plan += [(apl16_half(j, h), (j, hi)) for j in range(N_JOINT) for hi, h in enumerate(('a', 'b'))]
+    sp = apl16_paired_splits() if inp == 'apl16' else None
+    for name, jh in plan:
         fixed = {}
         for r, k in keys.items():
             st, pan, cond = k.split('/')
-            if h is None:
+            if jh is None:
                 fixed[(st, pan, cond)] = E150.panel_population(k)
             else:
                 fl = reading_flies(r)
-                fixed[(st, pan, cond)] = _p()._subset_pop(k, tuple(fl[i] for i in halves(r)[h]))
+                fixed[(st, pan, cond)] = _p()._subset_pop(k, tuple(fl[i] for i in sp[jh[0]][r][jh[1]]))
             for c in R.CONDITIONS:
                 fixed.setdefault((st, pan, c), None)
-        out.append((h, R.FlyCache(fixed=fixed, fallback=False)))
+        out.append((name, R.FlyCache(fixed=fixed, fallback=False)))
     _C[key] = out
     return out
 
@@ -407,7 +449,7 @@ def read_heldout(name: str, inp: str, runs: Mapping[str, object]) -> Dict[str, L
                     continue
                 ref = _p().heldout_reference(r, list(pop.values.columns))
                 v = PF.reference_views(pop, ref)
-                out[r].append(dict(name=name, wiring=w, half=half_name(r, h), **_flat(v, list(ref.parts))))
+                out[r].append(dict(name=name, wiring=w, half=h, **_flat(v, list(ref.parts))))
     return out
 
 
@@ -467,6 +509,7 @@ def table(reading: str, names: Optional[Sequence[str]] = None):
     if key in _C:
         return _C[key]
     base = P.table_of(reading)
+    fparts = fly_parts_full(reading)
     files = sorted(_views_dir().glob(f"{reading.replace('/', '_')}__*.parquet"))
     dfs = [pd.read_parquet(f) for f in files]
     if names is not None:
@@ -476,21 +519,45 @@ def table(reading: str, names: Optional[Sequence[str]] = None):
     md = pd.concat(dfs, ignore_index=True)
     mp = P._split_wide(md, ['name', 'wiring', 'half'])
     for q in list(mp):
-        if q in base.fly_parts:
-            mp[q] = mp[q].reindex(columns=base.fly_parts[q].columns)
+        if q in fparts:
+            mp[q] = mp[q].reindex(columns=fparts[q].columns)
         else:
             del mp[q]
-    t = P.Table(fly_parts=base.fly_parts, model_parts=mp, rows=next(iter(mp.values())).index, flies=base.flies,
+    t = P.Table(fly_parts=fparts, model_parts=mp, rows=next(iter(mp.values())).index, flies=base.flies,
                 odors=base.odors)
     _C[key] = t
     return t
 
 
+def fly_parts_full(reading: str) -> Dict[str, pd.DataFrame]:
+    """The flies' parts of a reading: megamat's from E148's flies' file with every part (the PN dendrites' matrix view
+    kept, for E136's guard; the other parts E152's exactly), the held-out readings E152's."""
+    P = _p()
+    key = ('fparts', reading)
+    if key in _C:
+        return _C[key]
+    base = P.table_of(reading)
+    if reading not in MEGAMAT_READINGS:
+        _C[key] = dict(base.fly_parts)
+        return _C[key]
+    st = reading.split('/')[1]
+    d = H.shared_dir() / 'results' / 'E148_megamat_other_views' / 'views'
+    f = pd.read_parquet(d / f'flies__{st}_megamat_on.parquet')
+    f = f.assign(col=f['part'].astype(str) + ':' + f['entry'].astype(str))
+    fw = f.pivot_table(index='fly', columns='col', values='value', aggfunc='first', observed=True)
+    order = list(dict.fromkeys(f['fly'].astype(str)))
+    fp = P._split_wide(fw.reindex(order).reset_index(), ['fly'])
+    out = {q: (base.fly_parts[q] if q in base.fly_parts else df) for q, df in fp.items()}
+    _C[key] = out
+    return out
+
+
 def half_weights(reading: str, half: str) -> Optional[np.ndarray]:
-    """The flies' weights of a half ('a' / 'b': 1 / its size on its flies), None for all the flies."""
+    """The flies' weights of a half ('a' / 'b' the choice's; or explicit indices; 1 / its size on its flies), None for
+    all the flies."""
     if half in (None, HALF_ALL):
         return None
-    idx = halves(reading)[half]
+    idx = halves(reading)[half] if isinstance(half, str) else tuple(half)
     w = np.zeros(len(reading_flies(reading)))
     w[list(idx)] = 1.0 / len(idx)
     return w
@@ -557,11 +624,40 @@ def row_errors(reading: str, half: str = HALF_ALL, mode: Optional[str] = None, p
     return out
 
 
+def all_view_values(reading: str, half: str = HALF_ALL, common: Optional[Sequence[str]] = None) -> pd.Series:
+    """E136's guard's error per row (name, wiring): the root mean square over every view (strength, sharing, breadth;
+    the PN dendrites' matrix view too, E136's 'error_with_matrix'), the half by its own reading."""
+    P = _p()
+    key = ('allv', reading, half, None if common is None else tuple(common))
+    if key in _C:
+        return _C[key]
+    t = table(reading)
+    sel_half = half_name(reading, half) if half not in (None, HALF_ALL) else HALF_ALL
+    sel = t.rows.get_level_values('half') == sel_half
+    mp = {q: df[sel] for q, df in t.model_parts.items()}
+    mp = {q: df.set_axis(df.index.droplevel('half'), axis=0) for q, df in mp.items()}
+    if common is not None:
+        mp = {q: (df[df.index.get_level_values('wiring').isin(list(common))].groupby(level='name', sort=False).mean()
+                  .assign(wiring='common').set_index('wiring', append=True)) for q, df in mp.items()}
+    views = ('strength', 'sharing', 'breadth') + (('matrix',) if reading == 'megamat/pn_dendrite' else ())
+    pv = P.part_view(t.fly_parts, mp, list(t.odors), views=views, mode='own', fly_weights=half_weights(reading, half),
+                     whole=True)
+    cols = [v for v in views if v in pv.errors.columns]
+    out = pd.Series(np.sqrt(np.mean([pv.errors[v].to_numpy(dtype=float) ** 2 for v in cols], axis=0)),
+                    index=pv.errors.index, name='all')
+    _C[key] = out
+    return out
+
+
 def gate_values(reading: str, gate: str, half: str = HALF_ALL, mode: Optional[str] = None,
                 perm: Optional[int] = None, common: Optional[Sequence[str]] = None,
                 names: Optional[Sequence[str]] = None) -> pd.Series:
-    """A reading's error under a gate per row (name, wiring), E154's `gate_error`."""
+    """A reading's error under a gate per row (name, wiring), E154's `gate_error`; gate 'all' E136's guard's error
+    (`all_view_values`)."""
     from experiments import E154_sharing_level_pattern as S
+    if gate == 'all':
+        v = all_view_values(reading, half, common)
+        return v if names is None else v[v.index.get_level_values('name').isin(list(names))]
     return S.gate_error(row_errors(reading, half, mode, perm, names, common), gate)
 
 
@@ -732,8 +828,23 @@ DOSE_END = RISE ** 1.5
 # ---------------------------------------------------------------------------
 # the classes
 
+E136_SPREAD_KEYS: Dict[str, str] = {'stage': 'stage', **{r: r.split('/')[1] for r in MEGAMAT_READINGS},
+                                     'cmix': 'mixtures/cmix/on', 'kmix': 'mixtures/kmix/on'}
+
+
+def e136_spreads(view: str) -> Dict[str, float]:
+    """E136's scored spreads (its classes under strength by odor: 'spreads'; its guard's: 'spreads_all_views'), keyed
+    as this module's readings ('stage', megamat's four stages, the mixtures)."""
+    key = ('e136_spreads', view)
+    if key not in _C:
+        d = json.loads(lock_files()['e136_classes'].read_text())
+        src = d['spreads'] if view == 'strength' else d['beside']['spreads_all_views']
+        _C[key] = {k: float(src[v]) for k, v in E136_SPREAD_KEYS.items() if v in src}
+    return _C[key]
+
+
 def spread(values: Mapping[str, float]) -> float:
-    """E136's spread: the SD (ddof 1) over the family's read wirings."""
+    """The SD (ddof 1) over the family's wirings given."""
     x = np.asarray([v for v in values.values() if np.isfinite(v)], dtype=float)
     return float(np.std(x, ddof=1)) if len(x) > 1 else float('nan')
 
@@ -744,22 +855,23 @@ def compare(arm: Mapping[str, float], base: Mapping[str, float], spread_: float,
     return F.compare(arm, base, spread_, wirings)
 
 
-def read_side_values(side: str, gate: str, perm: Optional[int] = None) -> Dict[str, Dict[str, Dict[str, float]]]:
+def side_values(side: str, view: str, wirings: Sequence[str] = WIRINGS) -> Dict[str, Dict[str, Dict[str, float]]]:
     """Per reading key ('stage' the megamat stage error, each megamat reading, the released readings' read halves, the
-    tests against all their flies), per name, per read wiring: the error under the gate where the choice is read."""
+    tests and the kiwi mixtures against all their flies), per name, per wiring of `wirings`: the error under `view` (a
+    gate, or 'all' for E136's guard) against the halves where the choice is read."""
     s = CHOICE_SIDES[side]
     half_of = {**_halves_of(s['read_half']), **{r: HALF_ALL for r in TEST_READINGS + BESIDE_READINGS}}
-    pw = per_wiring(gate, half_of, perm=perm)
     out: Dict[str, Dict[str, Dict[str, float]]] = {}
-    for r, v in pw.items():
+    for r in ALL_READINGS:
+        v = gate_values(r, view, half_of.get(r, HALF_ALL))
         d: Dict[str, Dict[str, float]] = {}
         for (n, w), x in v.items():
-            if w in s['read_wirings']:
+            if w in wirings:
                 d.setdefault(n, {})[w] = float(x)
         out[r] = d
     st: Dict[str, Dict[str, float]] = {}
     for n in out[MEGAMAT_READINGS[0]]:
-        for w in s['read_wirings']:
+        for w in wirings:
             try:
                 st.setdefault(n, {})[w] = megamat_term({r: out[r][n][w] for r in MEGAMAT_READINGS})
             except KeyError:
@@ -768,46 +880,71 @@ def read_side_values(side: str, gate: str, perm: Optional[int] = None) -> Dict[s
     return out
 
 
+def read_side_values(side: str, gate: str, perm: Optional[int] = None) -> Dict[str, Dict[str, Dict[str, float]]]:
+    """`side_values` on the choice's read wirings."""
+    return side_values(side, gate, CHOICE_SIDES[side]['read_wirings'])
+
+
+def family_spreads(side: str, view: str) -> Dict[str, float]:
+    """D8 as ruled: the spread over the family's eight wirings; megamat's stage error, its stages and the mixtures as
+    E136 scored them (under strength by odor its 'spreads', for the guard its 'spreads_all_views'); a released reading's
+    read half and sets i and j by the same statistic there (E151's rule); under strength with the pattern every spread
+    by that statistic."""
+    allw = side_values(side, view, WIRINGS)
+    out = {k: spread(allw[k].get(FAMILY_CELL, {})) for k in allw}
+    if view in ('strength', 'all'):
+        out.update(e136_spreads(view))
+    return out
+
+
 def classify_choice(name: str, side: str, gate: str, control_fall: float, no_class: Sequence[str] = ()) -> dict:
-    """A choice's class where it is read (its read wirings and halves), against the family there: "improves megamat"
-    (the megamat stage error below the family's by more than the bar, ruling N2, and more than the control choice's
-    fall); megamat's four stages and the tests kept (E136's `worse_than_spread`); "holds", "the six's alone" (ruling N9
-    for its precedence), "megamat only", "one stage at another's cost", "does not improve"; no class for `no_class`."""
+    """A choice's class where it is read (its read wirings and halves), against the family there (E136's classes with
+    the entry's tests): "improves megamat" (the megamat stage error's fall beyond E136's bar, twice the standard error
+    of the per-wiring change, never under the family's spread, ruling N2, and beyond the control choice's fall);
+    megamat's stages kept, and E136's guard on every view kept ("strength at another view's cost"); "holds", "the six's
+    alone" (only with the control mixtures kept, ruling N9), "megamat only", "one stage at another's cost", "does not
+    improve"; no class for `no_class` (D9)."""
     s = CHOICE_SIDES[side]
     wir = s['read_wirings']
-    vals = read_side_values(side, gate)
+    vals, gvals = read_side_values(side, gate), read_side_values(side, 'all')
+    sp, gsp = family_spreads(side, gate), family_spreads(side, 'all')
     fam = FAMILY_CELL
     rec = dict(name=name, side=side, gate=gate)
     if name in set(no_class):
-        rec.update(cls='no class', reasons=['no class'])
+        rec.update(cls='no class', reasons=['no class (D9)'])
         return rec
-    sp = {k: spread(vals[k].get(fam, {})) for k in vals}
-    cmp = {k: compare(vals[k].get(name, {}), vals[k].get(fam, {}), sp[k], wir) for k in vals}
+    cmp = {k: compare(vals[k].get(name, {}), vals[k].get(fam, {}), sp.get(k, np.nan), wir) for k in vals}
+    gcmp = {k: compare(gvals[k].get(name, {}), gvals[k].get(fam, {}), gsp.get(k, np.nan), wir) for k in gvals}
     m = cmp['stage']
     if not m.get('complete'):
-        rec.update(cls='no class', reasons=['reads missing'], compare=cmp)
+        rec.update(cls='no class', reasons=['reads missing'])
         return rec
     fall = -float(m['change'])
-    bar = float(2.0 * m['se']) if ruled('N2') == 'twice_se' else float(sp['stage'])
+    bar = float(2.0 * m['se'])
     improves = bool(fall > bar and fall > control_fall)
+    worse = lambda k: bool(cmp[k].get('worse_than_spread') or gcmp[k].get('worse_than_spread'))  # noqa: E731
     stage_worse = [r for r in MEGAMAT_READINGS if cmp[r].get('worse_than_spread')]
-    released_worse = [r for r in RELEASED_READINGS if cmp[r].get('worse_than_spread')]
-    sets_worse = [r for r in ('validation2/i', 'validation2/j') if cmp[r].get('worse_than_spread')]
-    mix_worse = [r for r in ('cmix',) if cmp[r].get('worse_than_spread')]
+    guard_worse = [r for r in MEGAMAT_READINGS if gcmp[r].get('worse_than_spread')]
+    released_worse = [r for r in RELEASED_READINGS if worse(r)]
+    sets_worse = [r for r in ('validation2/i', 'validation2/j') if worse(r)]
+    mix_worse = [r for r in ('cmix',) if worse(r)]
     missing = [k for k in (*RELEASED_READINGS, *TEST_READINGS) if not cmp[k].get('complete')]
-    if improves and stage_worse:
-        cls = "one stage at another's cost"
-    elif improves and not released_worse and not sets_worse and not mix_worse and not missing:
-        cls = 'holds'
-    elif improves and not released_worse and sets_worse and (ruled('N9') == 'six_first' or not mix_worse):
-        cls = "the six's alone"
-    elif improves:
-        cls = 'megamat only'
-    else:
+    if not improves:
         cls = 'does not improve'
+    elif stage_worse:
+        cls = "one stage at another's cost"
+    elif guard_worse:
+        cls = "strength at another view's cost"
+    elif not released_worse and not sets_worse and not mix_worse and not missing:
+        cls = 'holds'
+    elif not released_worse and sets_worse and not mix_worse and not missing:
+        cls = "the six's alone"
+    else:
+        cls = 'megamat only'
     rec.update(cls=cls, fall=fall, bar=bar, control_fall=control_fall, improves=improves, stage_worse=stage_worse,
-               released_worse=released_worse, sets_worse=sets_worse, mix_worse=mix_worse, missing=missing,
-               spreads=sp, compare={k: {kk: vv for kk, vv in v.items() if kk != 'changes'} for k, v in cmp.items()})
+               guard_worse=guard_worse, released_worse=released_worse, sets_worse=sets_worse, mix_worse=mix_worse,
+               missing=missing, spreads=sp, guard_spreads=gsp, kmix=cmp.get('kmix'),
+               compare={k: {kk: vv for kk, vv in v.items() if kk != 'changes'} for k, v in cmp.items()})
     return rec
 
 
@@ -883,21 +1020,23 @@ CONSISTENT_MEDIAN, CONSISTENT_MIN, LEAST_PERCENTILE = 0.8, 0.5, 5.0
 
 def consistency(by_split_a: pd.DataFrame, by_split_b: pd.DataFrame) -> dict:
     """Rule 2: per joint split (columns), ρ over the cells (rows) between the loss against one half of the flies and
-    against the other; the loss decides where the median is 0.8 or more and the least 0.5 or more (the 5th percentile
-    where there are more than E150's SPLITS_ALL_MAX splits)."""
+    against the other; the loss decides where the median is 0.8 or more and the minimum 0.5 or more (ruling N4; E150's
+    5th percentile beside)."""
     from scipy.stats import spearmanr
     cols = [c for c in by_split_a.columns if c in by_split_b.columns]
     rho = pd.Series({c: float(spearmanr(by_split_a[c], by_split_b.loc[by_split_a.index, c]).correlation)
                      for c in cols})
     from experiments import E150_heldout_panels_calyx as E150
-    least = float(rho.min()) if len(rho) <= E150.SPLITS_ALL_MAX else float(np.percentile(rho, LEAST_PERCENTILE))
+    least = float(rho.min())
+    p5 = float(np.percentile(rho, LEAST_PERCENTILE)) if len(rho) else float('nan')
     med = float(rho.median())
-    return dict(n_splits=int(len(rho)), median=med, least=least,
-                decides=bool(med >= CONSISTENT_MEDIAN and least >= CONSISTENT_MIN), rho=rho)
+    return dict(n_splits=int(len(rho)), median=med, least=least, p5=p5,
+                decides=bool(med >= CONSISTENT_MEDIAN and least >= CONSISTENT_MIN),
+                decides_p5=bool(med >= CONSISTENT_MEDIAN and p5 >= CONSISTENT_MIN), rho=rho)
 
 
 CLASS_NAMES: Tuple[str, ...] = ('holds', "the six's alone", 'megamat only', "one stage at another's cost",
-                                'does not improve', 'no class')
+                                "strength at another view's cost", 'does not improve', 'no class')
 
 
 def wording(cls: str, gate: str = 'strength') -> str:
@@ -934,22 +1073,80 @@ def require_lock(copy: Optional[Path] = None, shared: Optional[Path] = None) -> 
 # ---------------------------------------------------------------------------
 # the readings the entry leaves open: the planner's rulings (placeholders that refuse until ruled)
 
-RULING_PROVENANCE: str = ''
-RULING_TEXT: Tuple[str, ...] = ()
+RULING_PROVENANCE = ("planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-11-30 12:02; ruled 12:26 "
+                     "(notes/E158_rulings.md, section 'Ruling on E158's readings before the lock'); relayed by disco; "
+                     "applied as read, with no revision")
+RULING_TEXT: Tuple[str, ...] = (
+    "## Ruling on E158's readings before the lock",
+    "Planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-11-30 12:02. Ruled from the text, before the lock and before any statistic beyond the entry's probe, for the calyx read on a grid and fitted with validation2's baseline flies and the APL16 recordings in its loss (E158). It answers disco's N1 to N12 (chat.md, 2026-11-30 11:59, two posts) and N13 (12:10), the runner's N14 to N17, disco's fourteen direct readings and the runner's five. No class, measure, yardstick, ruling of 11:49 or outcome text of record changes.",
+    "- **What was read.** The entry with its Status; notes/rulings_2026-11-30.md; the code at origin/main 5cec61b (disco's module, viki's runner); the code and notes of E93, E134, E136, E143, E145, E148, E150 to E156; the rulings' notes of E155, E156 and E157; chat.md from 11:28.",
+    "- **What was seen.** No E158 value beyond the entry's probe numbers and the slopes in the brief. Four saved tables from before E158: E150's read-once check, E143's check.json, E136's megamat spread, and E134's saved ORN-stage populations (their shape, and whether two input tables are equal). Nothing was computed.",
+    "- **Named by ID below:** the measured input for the glomeruli without ORN input (E93), the baseline (E134), the fit of all megamat stages (E136), the megamat stage error through the flies' sampling (E143), the fits made again (E145), the megamat input flies (E147), the saved evaluations under other losses (E148), what each panel's flies can decide (E150), validation2's other flies (E151), the odors' sampling (E152), the classes with sharing (E153), the split of the sharing error (E154), the saved settings against the no-step yardstick (E155), the same read as the model is read (E156).",
+    "**N1 to N13 (disco's)**",
+    "- **N1: (i).** Half a is the group with the six's first fly, 'tsub03' (2023-10-19/1, 2023-12-19/1, 2023-12-19/2); half b is 'other'. This is E143's convention for an even split. Beside: both choices with the groups exchanged, a difference being a near-tie on the pairing.",
+    "- **N2: (i).** The bar is E136's `compare`, as E145 took it: twice the standard error of the per-wiring change, never under the family's spread of 0.020. Beside: the fixed 0.020.",
+    "- **N3: the probe's definition.** The flies' response-rate view on the ORN recordings' mean-response view, and a setting's mean view over T on the model's own input, both on the step's odors (megamat's somata 15, the six 15, sets i and j 10, the APL16 somata 12).",
+    "  - Megamat's somata are read too. The eight printed values are step 0 identities to two decimals; a mismatch is recorded and the committed value stands.",
+    "  - Beside: a setting's somata on the ORN recordings' entries, each fit's Pearson r, the flies' interval over the resamples, a setting's range over T.",
+    '  - No fallback: without a saved model input the slope is "not read". It is a lead and enters no class.',
+    '- **N4: the joint splits.**',
+    "  - Joint split j is E143's megamat joint split j, with the six's split j mod 10 and E134's paired split j of the APL16 recordings. The choice's own split is the 201st, marked.",
+    "  - S and T are read separately, each on its choice's value, and both must pass (ii). All eight wirings beside.",
+    '  - "At the least" is the minimum over the joint splits (E143\'s and E148\'s reading). E150\'s 5th percentile beside.',
+    "  - Each term's own consistency on its own splits beside.",
+    "- **N5: (ii), with E143's own draws.** All of E143's draws on one index, and E155's seeded draws for sets i and j. The chosen cell is fixed and read once; its class is recomputed per resample, with the spreads, bars and control fall as scored (E143's and E145's convention).",
+    "  - Beside: megamat's flies alone, and the spreads recomputed per resample. A class that stands under one and not another is a near-tie.",
+    '  - A resample holds flies of the fit half, so "stands" is no second held-out test.',
+    "- **N6: (i).** An exact tie goes to the earlier cell in the lock's order, named and counted. A tie between two real cells is checked as a guard.",
+    '- **N7: (ii).** A choice and its control choice are made over the cells that keep a class. Rule 2 reads all 24 cells, less any with an unheld read. Beside: the lowest cell over all 24, marked where it differs, with the "Realism flag:" post.',
+    '- **N8: (ii), and both cells.** "Agree" is within one grid step in every factor. (a) needs each choice\'s cell to hold, stand and be readable where that choice was not made, with both below ×5.83. (b) is (a)\'s complement among agreeing choices, and the write-up names what failed.',
+    '- **N9: (ii).** "The six\'s alone" only when the control mixtures are kept; "megamat only" otherwise.',
+    "- **N10: (iii).** E152's rule: one odor out of one panel at a time (megamat's four stages together, the APL16 panel's two conditions together, the six, sets i and j and the control mixtures each alone), in the part's own view from the saved parts. A choice or class that turns is a lead.",
+    '- **N11: the split.**',
+    "  - The choices, the control choices, the tests and every class of record: each half's own reading (i), as E136 read them.",
+    "  - Rule 2: megamat's term read once on E143's joint splits (ii); the six's and the APL16's terms by each half's own reading, since E150's read-once check missed there (0.030 and 0.029 against 0.02).",
+    '  - The resamples: read once (ii).',
+    "  - No run. Rule 2's own readings cost about an hour and a half of one core.",
+    "  - Guard: megamat's read-once check per cell on the choice's halves (E143's 0.02). On a miss, megamat's term in rule 2 is read E136's way on E143's 20 fallback joint splits.",
+    "- **N12: (i).** A choice's loss is that of the four wirings' mean views, E136's 'common' row. Beside: the mean over the wirings of each wiring's loss. The classes use per-wiring changes.",
+    "- **N13: (ii).** At the APL16 somata the model's own input is the ORN stage of the family's APL16 runs (E90's part B) as E134 saved it in the model-output archive, read as E156 reads megamat's: the mean view over T, for every setting, for APL on and off alike.",
+    "  - On megamat's 12 odors, with no concentration substitution. The lock records the four T files with sha256.",
+    "  - Named beside it: another reading than the loss's 16; the APL-off row sets wild-type ORN recordings against somata without APL; the family's lineage was fitted to these recordings.",
+    "**N14 to N17 (the runner's, step 2)**",
+    "- **N14: (i), `block_within_panel`.** One derangement of the odor labels for all the added rows, the mixtures' kiwi and control stimuli apart.",
+    "- **N15: (i), seed 1.** A second draw follows E93's rule: seed 2 for a setting and input (16 reads) only if the measured rows move megamat's stage error, the six's error or the control mixtures' error on strength by more than its spread, either way.",
+    '- **N16: (i), all eight wirings,** paired with the measured rows.',
+    "- **N17: (i), P3.** A wiring whose added glomeruli differ from P3's gets its own identity. Step 2 is then 102 reads.",
+    '**The direct readings**',
+    '- **Direct:** D1, D2, D3, D5, D6, D7, D10, D11, D12, D13, D15, D16. In D10 "where read" is where the choice is read; the choosing side\'s rise goes beside.',
+    "- **D8, ruled.** The spread is over the family's eight wirings. Megamat's stage error (0.020), its stages and the control mixtures as E136 scored them; a released panel's half and sets i and j by the same statistic there (E151's rule). E136's guard on the other views is kept as E136 reads it.",
+    '- **D9, ruled.** No class for a cell that leaves a band on any of its eight wirings where the family is inside, or with any read not held. E136\'s reading on the read wirings beside. A fall within the control choice\'s is "does not improve".',
+    '- **D14, ruled.** (i) needs both choices at the same APL→bouton level, each with its loss rising by more than 0.010 to the other level.',
+    "- **The runner's five: direct.** A1 at E136's classed point; the holds' starts; the lab input's breadth (E93's recomputed breadth is not read); the mixtures' seven glomeruli; step 5's identity and deviations. A1's megamat change with the rows is read on T; its S reads go beside.",
+    "**How it is recorded.** In the lock's own text, since the lock is written after the ruling: RULINGS, RULING_TEXT and the judgments, with this planner's line and no revision. N14 to N17 go into the runner's READINGS with their basis, committed before step 2 runs.",
+)
 RULINGS: Dict[str, Optional[str]] = {
-    'N1': None,     # the six's half a: 'first_fly' | 'tsub03' | 'other'
-    'N2': None,     # the bar: 'twice_se' | 'spread'
-    'N3': 'probe',  # step 1's slope: the probe's definition (viki, 2026-11-30, from the probe's transcript)
-    'N4': None,     # rule 2's joint splits
-    'N5': None,     # "stands": whose flies are resampled
-    'N6': None,     # ties in a choice: 'first_in_order' | 'near_tie'
-    'N7': None,     # cells without a class in a choice: 'all_cells' | 'classed_cells'
-    'N8': None,     # "the two choices agree": 'same_cell' | 'one_step'
-    'N9': None,     # "the six's alone" against "megamat only": 'six_first' | 'mixtures_kept'
-    'N10': None,    # one odor left out
-    'N11': None,    # how a half is read: 'own' | 'once' | 'own_choices_once_splits'
-    'N12': None,    # the loss on four wirings: 'common' | 'mean'
+    'N1': 'first_fly',                  # half a is the group with the six's first fly, 'tsub03'; 'other' is half b
+    'N2': 'twice_se',                   # E136's compare: twice the SE of the per-wiring change, never under the spread
+    'N3': 'probe',                      # the probe's slope on the step's odors, megamat's somata included
+    'N4': 'e143_joint_six_mod10_e134_paired',   # E143's 200 megamat joint splits, the six's split j mod 10, E134's
+                                                # paired split j; the choice's own the 201st; S and T each must pass;
+                                                # the minimum decides, E150's 5th percentile beside
+    'N5': 'e143_draws_all',             # all of E143's draws on one index, E155's seeded draws for sets i and j; the
+                                        # chosen cell fixed, its class per resample with spreads, bars, control as scored
+    'N6': 'first_in_order',             # an exact tie to the earlier cell in the lock's order, named and counted
+    'N7': 'classed_cells',              # choices over the cells that keep a class; rule 2 over all 24 less unheld
+    'N8': 'one_step',                   # within one grid step in every factor; both cells hold, stand, readable, < x5.83
+    'N9': 'mixtures_kept',              # "the six's alone" only with the control mixtures kept
+    'N10': 'e152_rule',                 # one odor out of one panel at a time, the part's own view
+    'N11': 'own_choices_once_splits',   # own readings for the choices, tests and classes; read once for megamat's joint
+                                        # splits and the resamples; the six's and APL16's rule-2 halves own
+    'N12': 'common',                    # the four wirings' mean views; the mean of each wiring's loss beside
+    'N13': 'e134_family_apl16_orn',     # the APL16 model input: the family's APL16 runs' ORN stage (N13_FILES)
 }
+N13_FILES: Dict[str, Path] = {w: H.shared_dir() / 'data' / 'model_outputs' / 'E134_population_baseline' / 'populations' /
+                              'step2' / f'E90-B__C2__{w}__orn__megamat__on.parquet' for w in T_WIRINGS}
+RUNNER_COMMIT_N14_N17: Optional[str] = None     # viki's runner commit holding N14 to N17 (named in the lock)
 
 
 def ruled(key: str) -> str:
@@ -1061,36 +1258,42 @@ IDENTITIES: Dict[str, str] = {
     'e155_values': f"the saved cells' strength and pattern of the mean view over T against all the flies at every "
                    f"E155 step's downstream reading against E155's step2_settings.csv, within {IDENTITY_TOL:g}",
     'probe': f"the probe's two tables against E156's saved tables and E152's parts, within {PROBE_TOL:.4g}",
+    'probe_slopes': "the probe's eight slopes (N3), to two decimals; a mismatch is recorded and the committed value "
+                    "stands (not a gate)",
 }
 JUDGMENTS: Tuple[str, ...] = (
-    "Readings where the entry is silent, fixed before any statistic beyond the planner's probe: D1 to D16 checked by "
-    "disco as direct; N1 to N12 ruled as RULING_TEXT says (RULING_PROVENANCE).",
+    "Readings where the entry is silent, fixed before any statistic beyond the planner's probe: the direct ones checked "
+    "by disco and ruled direct by the planner (D1 to D3, D5 to D7, D10 to D13, D15, D16); D8, D9 and D14 as the planner "
+    "ruled them; N1 to N13 as RULINGS and RULING_TEXT say (RULING_PROVENANCE); N14 to N17 the runner's.",
     "D1. Resampling: RESAMPLING_RULE.",
     "D2. A reading as DEFINITIONS 'readings'.",
     "D3. A gate's error per reading as DEFINITIONS 'gates'; the losses as DEFINITIONS 'losses'.",
-    "D5. Halves as DEFINITIONS 'choice'.",
-    "D6. The control choice as DEFINITIONS 'control_choice'.",
-    "D7. 'Improves megamat' on the per-wiring changes against the family (E136's compare) on the read wirings.",
-    "D8. 'Keeps a reading' as CLASSES 'keeps', the tests as DEFINITIONS 'tests', read on the choice's other wirings "
-    "against the other halves (sets i and j and the mixtures against all their flies).",
-    "D9. No class: any read not held (E150's is_held), a read wiring outside a realism band where the family is "
-    "inside (E136's realism_of), a failed identity (k). A1 read beside its cell, in no choice.",
-    "D10. 'Determined' as CLASSES 'determined'; at an end of the range one neighbour.",
-    "D11. The outcomes in OUTCOME_RULE's order; (a) needs 'readable' and waits on viki's step 5.",
+    "D5. Halves as DEFINITIONS 'choice'; the six's half a 'tsub03' (N1).",
+    "D6. The control choice as DEFINITIONS 'control_choice', over the cells that keep a class (N7).",
+    "D7. 'Improves megamat' on the per-wiring changes against the family (E136's compare) on the read wirings, beyond "
+    "E136's bar (N2) and the control choice's fall.",
+    "D8 (ruled). The spread is over the family's eight wirings: megamat's stage error (0.020), its stages and the control "
+    "mixtures as E136 scored them; a released panel's half and sets i and j by the same statistic there (E151's rule). "
+    "E136's guard on the other views kept as E136 reads it. The tests read on the choice's other wirings against the "
+    "other halves (sets i and j and the mixtures against all their flies).",
+    "D9 (ruled). No class for a cell that leaves a band on any of its eight wirings where the family is inside, or with "
+    "any read not held; E136's reading on the read wirings beside. A fall within the control choice's is 'does not "
+    "improve'. A1 read beside its cell, in no choice.",
+    "D10. 'Determined' as CLASSES 'determined', 'where read' where the choice is read; the choosing side's rise beside; "
+    "at an end of the range one neighbour.",
+    "D11. The outcomes in OUTCOME_RULE's order; (a) needs each choice's cell to hold, stand and be readable where that "
+    "choice was not made, both below x5.83 (N8); (b) its complement among agreeing choices.",
     "D12. (f) on the classed cells, the mean view over T, E155's and E156's yardsticks at the six; (g)'s cells the six "
     "at 314 with the inhibition among KCs above x1, all nearer than their own input; 'no cell nearer as scored' over "
     "the classed cells.",
     "D13. (h): PEA's strength/rate entry at the six, the mean view over T, under half the flies' value at every one of "
     "the 24 cells, and in viki's step 2 with VM4 in the input.",
-    "D14. (i): APL->bouton 'determined' under strength.",
-    "D15. Step 0 as IDENTITIES; step 1's 27 saved settings E150's SETTINGS, each strength part's per-odor share of "
-    "the squared error, the bound per part and odor the entry nearest the flies, without PEA by E143's 'without' "
-    "(E152's).",
+    "D14 (ruled). (i) needs both choices at the same APL->bouton level, each with its loss rising by more than 0.010 to "
+    "the other level.",
+    "D15. Step 0 as IDENTITIES, the probe's eight slopes beside (recorded, the committed value standing); step 1's 27 "
+    "saved settings E150's SETTINGS, megamat's somata included (N3), each strength part's per-odor share of the squared "
+    "error, the bound per part and odor the entry nearest the flies, without PEA by E143's 'without' (E152's).",
     "D16. The run order within a dose is operational and the runner's.",
-    "N3 (viki, from the probe's transcript, 2026-11-30): step 1's slope is the OLS slope over the reading's odors of "
-    "the flies' strength/rate mean view (E155's reference) on the ORN recordings' strength/mean view (E155's "
-    "yardstick_views); for a setting its strength/rate mean view on the model's own input's strength/mean (E156's "
-    "model_input_views).",
 )
 PREDICTION_RULE = ("predicted to hold above 1 in 2, not below, even at 1 in 2; the predicted outcome the most likely "
                    "of (a) to (e), letters at the same chance named together as even")
@@ -1132,19 +1335,26 @@ def lock_files() -> Dict[str, Path]:
             'e155_step2': r / 'E155_no_step_by_term' / 'step2_settings.csv',
             'e156_step1': r / 'E156_yardstick_like_for_like' / 'step1_yardsticks.csv',
             'e156_step2': r / 'E156_yardstick_like_for_like' / 'step2_settings.csv',
-            'e156_step3': r / 'E156_yardstick_like_for_like' / 'step3_populations.csv'}
+            'e156_step3': r / 'E156_yardstick_like_for_like' / 'step3_populations.csv',
+            'e136_classes': r / 'E136_stage_population_fit' / 'measure_strength' / 'classes.json',
+            **{f'n13_{w}': p for w, p in N13_FILES.items()}}
 
 
 def lock_contents() -> dict:
     """The lock's contents; refuses until every reading N1 to N12 is ruled."""
     from experiments import E150_heldout_panels_calyx as E150
     open_ = [k for k, v in RULINGS.items() if v is None]
-    if open_ or not RULING_PROVENANCE:
-        raise RuntimeError(f'readings not ruled yet: {open_} (RULINGS, RULING_PROVENANCE)')
+    if open_ or not RULING_PROVENANCE or not RULING_TEXT:
+        raise RuntimeError(f'readings not ruled yet: {open_} (RULINGS, RULING_PROVENANCE, RULING_TEXT)')
+    if not RUNNER_COMMIT_N14_N17:
+        raise RuntimeError("viki's runner commit holding N14 to N17 is not named (RUNNER_COMMIT_N14_N17)")
     return json.loads(json.dumps(dict(
         experiment=EXPERIMENT, step='lock', script=SCRIPT, runner=RUNNER, search=SEARCH, planner=PLANNER,
         rulings_note=RULINGS_NOTE, host=_host(), time=_now(), commits=H.code_commits(), entry=ENTRY,
-        ruling=dict(provenance=RULING_PROVENANCE, readings=RULINGS, text=list(RULING_TEXT)),
+        ruling=dict(provenance=RULING_PROVENANCE, readings=RULINGS, text=list(RULING_TEXT),
+                    n13_files={w: str(p) for w, p in N13_FILES.items()},
+                    n14_n17=dict(owner=RUNNER, commit=RUNNER_COMMIT_N14_N17,
+                                 rule="the runner's READINGS N14 to N17, committed before step 2 runs")),
         rulings_for_now=dict(gate='strength by odor alone; strength with the pattern of sharing beside, a description',
                              reading='the averaged ORN input as scored; the population of model flies beside for a '
                                      'chosen cell; "not readable" where the two classes differ',
@@ -1461,6 +1671,29 @@ def identity_probe() -> pd.DataFrame:
     return out
 
 
+PROBE_SLOPES: Dict[str, float] = {'megamat/kc_soma|flies': 0.85, 'megamat/kc_soma|family': 0.47,
+                                  'validation2/k|flies': 0.53, 'validation2/k|family': 1.08,
+                                  'validation2/i|flies': 0.84, 'validation2/i|family': 0.70,
+                                  'validation2/j|flies': 0.85, 'validation2/j|family': 0.84}
+STEP0_RECORDED_ONLY: Tuple[str, ...] = ('probe_slopes',)
+
+
+def identity_probe_slopes() -> pd.DataFrame:
+    """N3: the probe's eight printed slopes, to two decimals; a mismatch is recorded and the committed value stands
+    (STEP0_RECORDED_ONLY: not a gate)."""
+    rows = []
+    for r in dict.fromkeys(k.split('|')[0] for k in PROBE_SLOPES):
+        sl = slopes(r, ['family']).set_index('who')
+        for who in ('flies', 'family'):
+            printed = PROBE_SLOPES[f'{r}|{who}']
+            here = float(sl.loc[who, 'slope'])
+            rows.append(dict(key=_key('slope', r, who), reading=r, who=who, here=here, printed=printed,
+                             max_abs_diff=_diff(here, printed)))
+    out = pd.DataFrame(rows)
+    out['passed'] = out['max_abs_diff'] <= 5.0e-3 + 1e-9
+    return out
+
+
 def part_step0() -> dict:
     lock = require_lock()
     commits = H.code_commits()
@@ -1473,7 +1706,7 @@ def part_step0() -> dict:
     out = {}
     for nm, fn in (('e152_parts', lambda: identity_e152_parts(read)), ('e139_e141_megamat', identity_score_megamat),
                    ('e139_e141_panels', identity_score_panels), ('e155_values', identity_e155),
-                   ('probe', identity_probe)):
+                   ('probe', identity_probe), ('probe_slopes', identity_probe_slopes)):
         df = fn()
         _write_csv(df, f'step0_identity_{nm}.csv')
         fin = df['max_abs_diff'][np.isfinite(df['max_abs_diff'].astype(float))] if len(df) else pd.Series(dtype=float)
@@ -1481,7 +1714,8 @@ def part_step0() -> dict:
                        max_abs_diff=float(fin.max()) if len(fin) else None,
                        failed=df.loc[~df['passed'].astype(bool), 'key'].tolist()[:30] if len(df) else [])
         print(f'step 0 {nm}: {out[nm]["passed"]} {time.time() - t0:.0f} s', flush=True)
-    rec = dict(part='step0', identities=out, identity_passed=all(v['passed'] for v in out.values()), host=_host(),
+    rec = dict(part='step0', identities=out, recorded_only=list(STEP0_RECORDED_ONLY),
+               identity_passed=all(v['passed'] for k, v in out.items() if k not in STEP0_RECORDED_ONLY), host=_host(),
                time=_now(), lock_sha256=lock.get('sha256'), seconds=round(time.time() - t0, 1))
     _write('step0.json', rec)
     provenance('step0', lock, commits)
@@ -1498,7 +1732,7 @@ def require_step0(passed: bool = True) -> dict:
     rec = json.loads(p.read_text())
     if passed:
         ids = rec.get('identities') or {}
-        bad = [k for k, v in ids.items() if not (v or {}).get('passed')]
+        bad = [k for k, v in ids.items() if not (v or {}).get('passed') and k not in rec.get('recorded_only', [])]
         if not ids or bad or not rec.get('identity_passed'):
             raise RuntimeError(f'step 0 identities not all passed: {bad or "none recorded"}')
     return rec
@@ -1507,14 +1741,15 @@ def require_step0(passed: bool = True) -> dict:
 # ---------------------------------------------------------------------------
 # step 1: what a calyx can reach (no simulation)
 
-STEP1_READINGS: Tuple[str, ...] = ('validation2/k', 'validation2/i', 'validation2/j', 'apl16/on', 'apl16/off')
+STEP1_READINGS: Tuple[str, ...] = ('megamat/kc_soma', 'validation2/k', 'validation2/i', 'validation2/j', 'apl16/on',
+                                    'apl16/off')
 
 
 def step1_halves(reading: str) -> Dict[str, Optional[Tuple[int, ...]]]:
     """The halves step 1 reads a reading's error shares against: all the flies, and the six's and the APL16 somata's
     choice halves; sets i and j by their two recording groups (E151's)."""
     out: Dict[str, Optional[Tuple[int, ...]]] = {HALF_ALL: None}
-    if reading in RELEASED_READINGS:
+    if reading in RELEASED_READINGS or reading in MEGAMAT_READINGS:
         out.update(halves(reading))
     elif reading in ('validation2/i', 'validation2/j'):
         from experiments import E151_validation2_other_flies as E151
@@ -1591,23 +1826,80 @@ def slope(x: pd.Series, y: pd.Series) -> float:
     return float(np.polyfit(d['x'].to_numpy(dtype=float), d['y'].to_numpy(dtype=float), 1)[0])
 
 
+def pearson(x: pd.Series, y: pd.Series) -> float:
+    d = pd.concat([x.rename('x'), y.rename('y')], axis=1).dropna()
+    return float(d['x'].corr(d['y'])) if len(d) > 2 else float('nan')
+
+
+def n13_input_views(st: str, wirings: Sequence[str] = T_WIRINGS) -> Optional[Dict[str, pd.Series]]:
+    """N13: at the APL16 somata the model's own input is the ORN stage of the family's APL16 runs (E90's part B) as
+    E134 saved it in the archive (N13_FILES, on megamat's 12 odors), read as E156 reads megamat's (the ORN stage's
+    criterion; the mean view over T); the same for APL on and off."""
+    from data_prep import stage_population_data as D
+    from experiments import E155_no_step_by_term as E
+    from kcq import population_fit as PF
+    od = list(E.step_odors(st))
+    vs = []
+    for w in wirings:
+        p = N13_FILES[w]
+        if not p.exists():
+            return None
+        pop = PF.Population.from_criterion(pd.read_parquet(p), float(D.CRITERIA['orn']), name=f'n13_{w}',
+                                           named_units=True)
+        vs.append(PF.population_views(pop, od, parts=['strength/rate', 'strength/mean']))
+    return PF.mean_views(vs)
+
+
+def model_input_of(st: str) -> Optional[Dict[str, pd.Series]]:
+    """The model's own input at a step: E156's `model_input_views` where E156 has one, N13's at the APL16 somata."""
+    from experiments import E156_yardstick_like_for_like as L
+    if st in L.ORN_STEPS:
+        return L.model_input_views(st)
+    if st in ('orn->apl16/on', 'orn->apl16/off'):
+        return n13_input_views(st)
+    return None
+
+
 def slopes(reading: str, names: Sequence[str]) -> pd.DataFrame:
-    """N3 (the probe's): the flies' strength/rate mean view on the ORN recordings' strength/mean view (E155's yardstick
-    views at the reading's step); a setting's strength/rate mean view over T on the model's own input's strength/mean
-    (E156's model_input_views; 'not read' where E156 has no model input for the step)."""
+    """N3 (the probe's definition, on the step's odors): the flies' strength/rate mean view (E155's reference) on the ORN
+    recordings' strength/mean view (E155's yardstick views); a setting's strength/rate mean view over T, each wiring's
+    rows restricted to the step's odors first (E155's `setting_views`), on the model's own input's strength/mean
+    (`model_input_of`; 'not read' without one). Beside: a setting on the ORN recordings' entries, each fit's Pearson r,
+    the flies' 5 to 95 % interval over the resamples of the flies (E155's draws), a setting's range over the T
+    wirings."""
     from experiments import E155_no_step_by_term as E
     from experiments import E156_yardstick_like_for_like as L
     st = E155_STEP_OF[reading]
     ref = E.reference(st)
     yv = E.yardstick_views(st)
-    rows = [dict(reading=reading, who='flies', slope=slope(yv['strength/mean'], ref.mean['strength/rate']))]
-    mi = L.model_input_views(st) if st in L.ORN_STEPS else None
-    mv = _mean_view_T(reading)
+    x_orn = yv['strength/mean']
+    W = L.down_weights(st, E.N_BOOT)
+    means = ref.means_of(W)['strength/rate']
+    cols = list(ref.mean['strength/rate'].index)
+    boot = [slope(x_orn, pd.Series(means[i], index=cols)) for i in range(len(means))]
+    rows = [dict(reading=reading, step=st, who='flies', slope=slope(x_orn, ref.mean['strength/rate']),
+                 r=pearson(x_orn, ref.mean['strength/rate']), lo=float(np.nanpercentile(boot, 5)),
+                 hi=float(np.nanpercentile(boot, 95)))]
+    mi = model_input_of(st)
     for n in names:
-        if mi is None or n not in mv['strength/rate'].index:
-            rows.append(dict(reading=reading, who=n, slope=np.nan, note='not read: no model input for the step'))
+        sv = E.setting_views(st, n)
+        if sv is None:
+            rows.append(dict(reading=reading, step=st, who=n, slope=np.nan, note='not read: no saved view on T'))
             continue
-        rows.append(dict(reading=reading, who=n, slope=slope(mi['strength/mean'], mv['strength/rate'].loc[n])))
+        y = sv['strength/rate']
+        rec = dict(reading=reading, step=st, who=n, on_orn=slope(x_orn, y), r_on_orn=pearson(x_orn, y))
+        if mi is None:
+            rec.update(slope=np.nan, note='not read: no model input for the step')
+        else:
+            rec.update(slope=slope(mi['strength/mean'], y), r=pearson(mi['strength/mean'], y))
+            per = []
+            for w in T_WIRINGS:
+                vw = E.setting_views(st, n, wirings=(w,))
+                if vw is not None:
+                    per.append(slope(mi['strength/mean'], vw['strength/rate']))
+            if per:
+                rec.update(lo=float(np.nanmin(per)), hi=float(np.nanmax(per)))
+        rows.append(rec)
     return pd.DataFrame(rows)
 
 
