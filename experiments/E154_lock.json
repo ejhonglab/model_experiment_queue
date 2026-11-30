@@ -1,0 +1,973 @@
+{
+ "experiment": "E154_sharing_level_pattern",
+ "step": "lock",
+ "script": "experiments/E154_sharing_level_pattern.py",
+ "step4_module": "experiments/E154_sharing_resampled.py",
+ "steps25_module": "experiments/E154_level_margins.py",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-11-29 16:33",
+ "host": "disco",
+ "time": "2026-11-29 17:06",
+ "commits": {
+  "queue_commit": "e0ae9cd3dd9592f1a43c62c8d4d76b718bf266e1",
+  "queue_dirty": false,
+  "pyolfsysm_commit": "b1e89d7d119bbbb4888f31de4d94938dbc4bd60a",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ },
+ "entry": "experiment_priorities.md item E154 (proposed and moved by viki 2026-11-29 16:56)",
+ "gates": [
+  "strength",
+  "strength_sharing",
+  "sharing",
+  "strength_pattern",
+  "strength_level",
+  "pattern",
+  "level",
+  "strength_breadth"
+ ],
+ "new_gates": [
+  "strength_pattern",
+  "strength_level"
+ ],
+ "beside_gates": [
+  "pattern",
+  "level",
+  "strength_breadth"
+ ],
+ "adopted": "strength",
+ "gate_names": {
+  "strength": "strength by odor (as adopted)",
+  "strength_sharing": "strength with sharing",
+  "sharing": "sharing alone",
+  "all": "all three views",
+  "strength_pattern": "strength with the pattern of sharing",
+  "strength_level": "strength with the level of sharing",
+  "pattern": "the pattern of sharing alone",
+  "level": "the level of sharing alone",
+  "strength_breadth": "strength with breadth"
+ },
+ "gate_columns": {
+  "strength": [
+   "strength"
+  ],
+  "strength_sharing": [
+   "strength",
+   "sharing"
+  ],
+  "sharing": [
+   "sharing"
+  ],
+  "strength_pattern": [
+   "strength",
+   "pattern"
+  ],
+  "strength_level": [
+   "strength",
+   "level"
+  ],
+  "pattern": [
+   "pattern"
+  ],
+  "level": [
+   "level"
+  ],
+  "strength_breadth": [
+   "strength",
+   "breadth"
+  ]
+ },
+ "without_strength": [
+  "sharing",
+  "pattern",
+  "level"
+ ],
+ "sharing_parts": [
+  "sharing/who",
+  "sharing/how_strongly"
+ ],
+ "terms": [
+  "level",
+  "spread",
+  "order",
+  "pattern"
+ ],
+ "spreads_rule": "through the flies' sampling the spreads recomputed per resample decide 'stands through the flies' (as ruled for E153 on 2026-11-29 16:32); the spreads fixed at their read-once values go beside; a class on which the two readings differ is a near-tie (rule 5)",
+ "definitions": {
+  "split": "of a sharing part: with d the model's entries minus the flies' mean over the pairs both define, the level is mean(d) with its sign, the spread |sd_model - sd_flies| and the order sqrt(2 sd_model sd_flies (1 - r)) (sd over those pairs with ddof 0, r their Pearson correlation), each over the part's one-fly unit as scored (all the reading's flies on the part); the pattern is sqrt(spread^2 + order^2); level^2 + pattern^2 is the part's error^2 (`split_terms`)",
+  "at_a_reading": "a megamat stage or a held-out soma reading: the level of sharing and the pattern of sharing are each the root mean square over the two sharing parts (who responds, how strongly), so that their squares sum to the squared sharing error; the signed level of each part is kept beside",
+  "gates": "as adopted: strength by odor; E153's: strength with sharing and sharing alone; new: strength with the pattern of sharing (the root mean square of the strength error and the pattern of sharing) and strength with the level of sharing; beside: the pattern alone, the level alone and, read once, strength with breadth (GATE_COLUMNS)",
+  "class_under_a_gate": "E153's lock's: E136's classes read where E136 reads them (E152's part B's records: on T, megamat against the record's read half of the first fit's split by that half's own reading, each held-out panel against all its flies), every value, change, spread, standard error and bar in the gate's error, the megamat stage error under a gate the root mean square over the four stages of each stage's error under the gate; kept as scored: the guard on all views, the bands, the bounds, the fixed reasons and E139's price; under a gate other than the adopted one no permuted-control condition, marked; under a gate without strength (sharing alone, the pattern alone, the level alone) the mark \"sharing at strength's cost\"",
+  "spreads_through_the_flies": "through the flies' sampling the spreads recomputed per resample decide 'stands through the flies' (as ruled for E153 on 2026-11-29 16:32); the spreads fixed at their read-once values go beside; a class on which the two readings differ is a near-tie (rule 5)",
+  "odors": "E152's draws (one odor left out, one panel at a time, and the 200 two-thirds draws); megamat from E148's saved per-pair parts; the held-out somata from the saved runs read again on each part with the split kept (`reread_split`; hal's step 4)",
+  "one_sided": "a reading and a sharing part: every saved setting's level (E143's 23 at megamat's stages, E150's 27 at the held-out somata) has one sign on every wiring on which its rows are saved, against all the flies (all eight wirings) and against both halves of every saved split of the reading's flies (each half by its own reading: at megamat E136's split at the PN stages and all three splits at the claws and somata; at the held-out somata every split, on T); a reading is one-sided where both its parts are",
+  "the_levels": "the level's (a setting's gain on sharing at a reading): with the fall of the squared sharing error the family's mean over T minus the setting's, and likewise the squared level, the fall is positive and the level's fall is 0.6667 or more of it",
+  "margins": "the level expected from the margins (viki's step 2): for a table of responders, units by odors, the mean level over 200 shuffles that keep each unit's number of odors and each odor's number of responders; what is left is the level beyond the margins",
+  "rule2": "step 3, per gate (E153's): the megamat stage error over E143's 19 and 23 between the two halves of E136's split; megamat's claws and somata over the 19 and 23 between the halves of all three splits; each held-out reading over the 27 and over the nine between the halves of every split of its flies (each half by its own reading); rho over the settings per split, 'passes' at a median of 0.8 or more",
+  "odor_halves": "step 3, beside: E152's halves of megamat's odors read under the two new gates: rho over the nine between the settings' values on the two halves of each of E152's 200 splits, all the flies, E152's carry class, at the megamat stage error and each stage",
+  "read": "none: no model is run; saved runs are read again where a saved part lacks the split (the held-out odor parts, hal's step 4) or the responders (viki's step 2)"
+ },
+ "records": [
+  {
+   "key": "E136_A0",
+   "table": "E136",
+   "arm": "A0",
+   "name": "E136:A0",
+   "half": "b",
+   "cls_scored": "no class"
+  },
+  {
+   "key": "E136_A1",
+   "table": "E136",
+   "arm": "A1",
+   "name": "E136:A1",
+   "half": "b",
+   "cls_scored": "holds"
+  },
+  {
+   "key": "E136_A2",
+   "table": "E136",
+   "arm": "A2",
+   "name": "E136:A2",
+   "half": "b",
+   "cls_scored": "no class"
+  },
+  {
+   "key": "E136_A3",
+   "table": "E136",
+   "arm": "A3",
+   "name": "E136:A3",
+   "half": "b",
+   "cls_scored": "no class"
+  },
+  {
+   "key": "E136_A4",
+   "table": "E136",
+   "arm": "A4",
+   "name": "E136:A4",
+   "half": "b",
+   "cls_scored": "no class"
+  },
+  {
+   "key": "E139_F_inhadd100",
+   "table": "E139",
+   "arm": "F_inhadd100",
+   "name": "E139:F_inhadd100",
+   "half": "b",
+   "cls_scored": "does not improve"
+  },
+  {
+   "key": "E139_F_inhadd314",
+   "table": "E139",
+   "arm": "F_inhadd314",
+   "name": "E139:F_inhadd314",
+   "half": "b",
+   "cls_scored": "megamat only"
+  },
+  {
+   "key": "E139_F_inhadd1000",
+   "table": "E139",
+   "arm": "F_inhadd1000",
+   "name": "E139:F_inhadd1000",
+   "half": "b",
+   "cls_scored": "megamat only"
+  },
+  {
+   "key": "E139_F_inhadd3141",
+   "table": "E139",
+   "arm": "F_inhadd3141",
+   "name": "E139:F_inhadd3141",
+   "half": "b",
+   "cls_scored": "one stage at another's cost"
+  },
+  {
+   "key": "E139_B_inhadd314",
+   "table": "E139",
+   "arm": "B_inhadd314",
+   "name": "E139:B_inhadd314",
+   "half": "b",
+   "cls_scored": "megamat only"
+  },
+  {
+   "key": "E139_B_inhadd1000",
+   "table": "E139",
+   "arm": "B_inhadd1000",
+   "name": "E139:B_inhadd1000",
+   "half": "b",
+   "cls_scored": "megamat only"
+  },
+  {
+   "key": "E139_K_inhadd1000",
+   "table": "E139",
+   "arm": "K_inhadd1000",
+   "name": "E139:K_inhadd1000",
+   "half": "b",
+   "cls_scored": "megamat only"
+  },
+  {
+   "key": "E139_A0_inhadd314",
+   "table": "E139",
+   "arm": "A0_inhadd314",
+   "name": "E139:A0_inhadd314",
+   "half": "b",
+   "cls_scored": "megamat only"
+  },
+  {
+   "key": "E139_A1",
+   "table": "E139",
+   "arm": "A1",
+   "name": "E136:A1",
+   "half": "b",
+   "cls_scored": "holds"
+  },
+  {
+   "key": "E141_N_inhadd1000",
+   "table": "E141",
+   "arm": "N_inhadd1000",
+   "name": "E141:N_inhadd1000",
+   "half": "b",
+   "cls_scored": "megamat only"
+  },
+  {
+   "key": "E141_P_inhadd1000",
+   "table": "E141",
+   "arm": "P_inhadd1000",
+   "name": "E141:P_inhadd1000",
+   "half": "b",
+   "cls_scored": "no class"
+  },
+  {
+   "key": "E141_D1.8_inhadd1000",
+   "table": "E141",
+   "arm": "D1.8_inhadd1000",
+   "name": "E141:D1.8_inhadd1000",
+   "half": "b",
+   "cls_scored": "holds"
+  },
+  {
+   "key": "E141_D5.8_inhadd1000",
+   "table": "E141",
+   "arm": "D5.8_inhadd1000",
+   "name": "E141:D5.8_inhadd1000",
+   "half": "b",
+   "cls_scored": "holds"
+  },
+  {
+   "key": "E141_G_inhadd1000",
+   "table": "E141",
+   "arm": "G_inhadd1000",
+   "name": "E141:G_inhadd1000",
+   "half": "b",
+   "cls_scored": "strength at another view's cost"
+  },
+  {
+   "key": "E141_T_inhadd1000",
+   "table": "E141",
+   "arm": "T_inhadd1000",
+   "name": "E141:T_inhadd1000",
+   "half": "b",
+   "cls_scored": "no class"
+  },
+  {
+   "key": "E141_S_inhadd1000",
+   "table": "E141",
+   "arm": "S_inhadd1000",
+   "name": "E141:S_inhadd1000",
+   "half": "b",
+   "cls_scored": "no class"
+  },
+  {
+   "key": "E141_B_inhadd1000",
+   "table": "E141",
+   "arm": "B_inhadd1000",
+   "name": "E139:B_inhadd1000",
+   "half": "b",
+   "cls_scored": "megamat only"
+  },
+  {
+   "key": "E141_K_inhadd1000",
+   "table": "E141",
+   "arm": "K_inhadd1000",
+   "name": "E139:K_inhadd1000",
+   "half": "b",
+   "cls_scored": "megamat only"
+  },
+  {
+   "key": "E141_A1",
+   "table": "E141",
+   "arm": "A1",
+   "name": "E136:A1",
+   "half": "b",
+   "cls_scored": "holds"
+  },
+  {
+   "key": "E145_A1",
+   "table": "E145",
+   "arm": "A1",
+   "name": "E145_A1",
+   "half": "b",
+   "cls_scored": "holds"
+  },
+  {
+   "key": "E145_X",
+   "table": "E145",
+   "arm": "X",
+   "name": "E145_X",
+   "half": "a",
+   "cls_scored": "no class"
+  },
+  {
+   "key": "E145_F",
+   "table": "E145",
+   "arm": "F",
+   "name": "E145_F",
+   "half": "a",
+   "cls_scored": "one stage at another's cost"
+  },
+  {
+   "key": "E145_W",
+   "table": "E145",
+   "arm": "W",
+   "name": "E145_W",
+   "half": "b",
+   "cls_scored": "strength at another view's cost"
+  },
+  {
+   "key": "E149_A1e46",
+   "table": "E149",
+   "arm": "A1e46",
+   "name": "E149_A1e46",
+   "half": "b",
+   "cls_scored": "megamat only"
+  },
+  {
+   "key": "E149_Xe21",
+   "table": "E149",
+   "arm": "Xe21",
+   "name": "E149_Xe21",
+   "half": "a",
+   "cls_scored": "one stage at another's cost"
+  },
+  {
+   "key": "E149_Fe86",
+   "table": "E149",
+   "arm": "Fe86",
+   "name": "E149_Fe86",
+   "half": "a",
+   "cls_scored": "no class"
+  },
+  {
+   "key": "E149_We24",
+   "table": "E149",
+   "arm": "We24",
+   "name": "E149_We24",
+   "half": "b",
+   "cls_scored": "megamat only"
+  },
+  {
+   "key": "E149_Fe116",
+   "table": "E149",
+   "arm": "Fe116",
+   "name": "E149_Fe116",
+   "half": "a",
+   "cls_scored": "one stage at another's cost"
+  }
+ ],
+ "outcome_records": {
+  "F314": "E139_F_inhadd314",
+  "D1.8": "E141_D1.8_inhadd1000"
+ },
+ "fixed_scale_tables": [
+  "E139",
+  "E141"
+ ],
+ "soma_readings": [
+  "megamat/kc_soma",
+  "validation2/k",
+  "cmix",
+  "apl16/on",
+  "apl16/off"
+ ],
+ "one_sided_readings": [
+  "megamat/pn_dendrite",
+  "megamat/pn_bouton",
+  "megamat/kc_claw",
+  "megamat/kc_soma",
+  "validation2/k",
+  "cmix",
+  "apl16/on",
+  "apl16/off"
+ ],
+ "fly02": "2023-04-15__fly02__megamat1",
+ "thresholds": {
+  "levels_share": 0.6666666666666666,
+  "rule2": 0.8,
+  "identity_tol": 1e-09,
+  "decomp_tol": 1e-12,
+  "probe_tol": 0.0006,
+  "stands_flies_share": 0.8,
+  "improve_se": 2.0
+ },
+ "identities": {
+  "e153": "E153's 99 class rows (its step1_classes.csv under its three gates) through this module's path: the same class and every comparison's change within 1e-09",
+  "decomposition": "level^2 + spread^2 + order^2 against every part's saved error (E152's `part_view` per part) on the whole panel of every reading and every saved half, within 1e-12",
+  "e148": "E148's sharing_split.csv (its four sets of saved settings: median_a, median_b and rho per stage, part and term, the settings read once against each half of E136's split, the level as |mean d|) within 1e-09",
+  "probe": "the entry's probe table (megamat against all its flies, the held-out readings against all theirs, the family's SD over the four T wirings) within 0.0006 (its printed rounding)",
+  "shared_responders": "on planted responder tables, the number of shared responders summed over the pairs equals the sum over units of k(k - 1)/2, k a unit's number of odors"
+ },
+ "probe": {
+  "settings": {
+   "F314": "E139:F_inhadd314",
+   "A1": "E136:A1",
+   "F1000": "E139:F_inhadd1000",
+   "B": "E139:B_inhadd1000",
+   "K": "E139:K_inhadd1000",
+   "D1.8": "E141:D1.8_inhadd1000",
+   "D5.8": "E141:D5.8_inhadd1000",
+   "N": "E141:N_inhadd1000",
+   "G": "E141:G_inhadd1000",
+   "S": "E141:S_inhadd1000"
+  },
+  "table": {
+   "megamat/strength": [
+    0.919,
+    0.02,
+    [
+     -0.035,
+     -0.102,
+     -0.064,
+     -0.09,
+     -0.08,
+     -0.1,
+     -0.098,
+     -0.094,
+     -0.099,
+     -0.088
+    ]
+   ],
+   "megamat/strength_sharing": [
+    1.066,
+    0.01,
+    [
+     -0.044,
+     -0.06,
+     -0.088,
+     -0.064,
+     -0.093,
+     -0.062,
+     -0.051,
+     -0.087,
+     -0.015,
+     -0.09
+    ]
+   ],
+   "megamat/strength_pattern": [
+    0.952,
+    0.01,
+    [
+     -0.025,
+     -0.056,
+     -0.051,
+     -0.052,
+     -0.061,
+     -0.057,
+     -0.055,
+     -0.057,
+     -0.043,
+     -0.054
+    ]
+   ],
+   "megamat/pattern": [
+    0.984,
+    0.021,
+    [
+     -0.015,
+     -0.015,
+     -0.038,
+     -0.018,
+     -0.044,
+     -0.019,
+     -0.017,
+     -0.023,
+     0.007,
+     -0.022
+    ]
+   ],
+   "megamat/level": [
+    0.677,
+    0.025,
+    [
+     -0.071,
+     -0.032,
+     -0.143,
+     -0.057,
+     -0.124,
+     -0.035,
+     -0.005,
+     -0.118,
+     0.068,
+     -0.14
+    ]
+   ],
+   "validation2/k/strength_sharing": [
+    1.39,
+    0.048,
+    [
+     -0.029,
+     -0.096,
+     -0.051,
+     -0.021,
+     -0.104,
+     -0.07,
+     -0.13,
+     -0.124,
+     0.069,
+     -0.114
+    ]
+   ],
+   "validation2/k/strength_pattern": [
+    1.262,
+    0.025,
+    [
+     -0.005,
+     -0.087,
+     0.005,
+     -0.004,
+     -0.053,
+     -0.052,
+     -0.113,
+     -0.083,
+     0.022,
+     -0.104
+    ]
+   ],
+   "cmix/strength_sharing": [
+    2.256,
+    0.239,
+    [
+     0.007,
+     -0.279,
+     -0.005,
+     -0.063,
+     -0.345,
+     -0.216,
+     -0.307,
+     -0.371,
+     -0.081,
+     -0.389
+    ]
+   ],
+   "cmix/strength_pattern": [
+    1.228,
+    0.11,
+    [
+     0.037,
+     -0.149,
+     0.058,
+     0.013,
+     -0.085,
+     -0.077,
+     -0.186,
+     -0.155,
+     0.01,
+     -0.2
+    ]
+   ],
+   "apl16/on/strength_sharing": [
+    1.061,
+    0.033,
+    [
+     0.009,
+     0.0,
+     0.041,
+     0.045,
+     -0.002,
+     0.021,
+     -0.002,
+     0.004,
+     0.087,
+     0.001
+    ]
+   ],
+   "apl16/on/strength_pattern": [
+    1.059,
+    0.034,
+    [
+     0.01,
+     -0.003,
+     0.04,
+     0.044,
+     -0.008,
+     0.019,
+     -0.006,
+     -0.003,
+     0.07,
+     -0.005
+    ]
+   ]
+  }
+ },
+ "classes": {
+  "the_levels": "the level's (a setting's gain on sharing at a reading): with the fall of the squared sharing error the family's mean over T minus the setting's, and likewise the squared level, the fall is positive and the level's fall is 0.6667 or more of it",
+  "level_is_breadths": "(viki's) a reading, on who responds: over the saved settings the rho between the level and the level expected from the margins is 0.8 or more, and at the median setting the margins' part is two thirds or more of the squared level error",
+  "e153": "would hold under a gate, stands through the flies (the spreads recomputed per resample decide), stands through the odors, stands, megamat's pick is found again and passes rule 2: E153's, with the gate's error",
+  "panels_agree": "(viki's) E150's rule, as E153's step 4 applies it",
+  "no_class": "under any gate for a setting whose identity fails, or that leaves a band as scored"
+ },
+ "outcomes": {
+  "a": "Both would hold and stand (about 1 in 5).",
+  "b": "One would (about 2 in 5).",
+  "c": "Neither would (about 2 in 5).",
+  "d": "Another setting at fixed scales would hold and stand under strength with the pattern (about 1 in 2, beside).",
+  "e": "The level is breadth's at megamat's somata and at two or more held-out soma readings (about 3 in 4, beside).",
+  "f": "The pattern alone passes rule 2 at every soma reading, the APL16 somata included (about 1 in 2, beside).",
+  "g": "Rule 2 under the level passes at every one-sided reading and at no other (about 3 in 4, beside).",
+  "h": "The panels agree under strength with the pattern, and megamat's pick is found again (beside).",
+  "i": "The holds that turn first on 2023-04-15 fly02 under strength with sharing no longer do under strength with the pattern (about 1 in 2, beside).",
+  "j": "An identity fails (about 1 in 10, beside)."
+ },
+ "outcome_rule": "the first of (a) to (c) that applies is the outcome, read under strength with the pattern of sharing on the two settings that E153 found to hold and stand under strength with sharing (E139's F at pn_inhadd 314 and E141's D1.8); (d) to (j) beside",
+ "letters_by_part": {
+  "a": "hal (step 4)",
+  "b": "hal (step 4)",
+  "c": "hal (step 4)",
+  "d": "hal (step 4)",
+  "e": "viki (step 2)",
+  "f": "step 3",
+  "g": "steps 1 and 3",
+  "h": "viki (step 5)",
+  "i": "hal (step 4)",
+  "j": "step 0"
+ },
+ "chances": {
+  "both_stand": "about 1 in 5",
+  "one_stands": "about 2 in 5",
+  "neither_stands": "about 2 in 5",
+  "another_holds_and_stands": "about 1 in 2",
+  "level_is_breadths": "about 3 in 4",
+  "pattern_passes_rule2_everywhere": "about 1 in 2",
+  "a": "about 1 in 5",
+  "b": "about 2 in 5",
+  "c": "about 2 in 5",
+  "d": "about 1 in 2",
+  "e": "about 3 in 4",
+  "f": "about 1 in 2",
+  "g": "about 3 in 4",
+  "h_agree": "about 1 in 3",
+  "h_pick": "about 3 in 5",
+  "i": "about 1 in 2",
+  "j": "about 1 in 10",
+  "strength_pattern_passes_stage_error": "about 9 in 10",
+  "strength_pattern_passes_megamat_soma": "about 1 in 4",
+  "source": "the planner's chances (the entry's)"
+ },
+ "prediction": {
+  "per_class": {
+   "both_stand": {
+    "chance": "about 1 in 5",
+    "p": 0.2,
+    "predicted": "does not hold"
+   },
+   "one_stands": {
+    "chance": "about 2 in 5",
+    "p": 0.4,
+    "predicted": "does not hold"
+   },
+   "neither_stands": {
+    "chance": "about 2 in 5",
+    "p": 0.4,
+    "predicted": "does not hold"
+   },
+   "another_holds_and_stands": {
+    "chance": "about 1 in 2",
+    "p": 0.5,
+    "predicted": "even"
+   },
+   "level_is_breadths": {
+    "chance": "about 3 in 4",
+    "p": 0.75,
+    "predicted": "holds"
+   },
+   "pattern_passes_rule2_everywhere": {
+    "chance": "about 1 in 2",
+    "p": 0.5,
+    "predicted": "even"
+   },
+   "a": {
+    "chance": "about 1 in 5",
+    "p": 0.2,
+    "predicted": "does not hold"
+   },
+   "b": {
+    "chance": "about 2 in 5",
+    "p": 0.4,
+    "predicted": "does not hold"
+   },
+   "c": {
+    "chance": "about 2 in 5",
+    "p": 0.4,
+    "predicted": "does not hold"
+   },
+   "d": {
+    "chance": "about 1 in 2",
+    "p": 0.5,
+    "predicted": "even"
+   },
+   "e": {
+    "chance": "about 3 in 4",
+    "p": 0.75,
+    "predicted": "holds"
+   },
+   "f": {
+    "chance": "about 1 in 2",
+    "p": 0.5,
+    "predicted": "even"
+   },
+   "g": {
+    "chance": "about 3 in 4",
+    "p": 0.75,
+    "predicted": "holds"
+   },
+   "h_agree": {
+    "chance": "about 1 in 3",
+    "p": 0.3333333333333333,
+    "predicted": "does not hold"
+   },
+   "h_pick": {
+    "chance": "about 3 in 5",
+    "p": 0.6,
+    "predicted": "holds"
+   },
+   "i": {
+    "chance": "about 1 in 2",
+    "p": 0.5,
+    "predicted": "even"
+   },
+   "j": {
+    "chance": "about 1 in 10",
+    "p": 0.1,
+    "predicted": "does not hold"
+   },
+   "strength_pattern_passes_stage_error": {
+    "chance": "about 9 in 10",
+    "p": 0.9,
+    "predicted": "holds"
+   },
+   "strength_pattern_passes_megamat_soma": {
+    "chance": "about 1 in 4",
+    "p": 0.25,
+    "predicted": "does not hold"
+   }
+  },
+  "predicted_outcome": "b",
+  "rule": "10. The prediction per class is mechanical: a class is predicted to hold where its stated chance is above 1 in 2, not to hold below, even at 1 in 2; the predicted outcome the most likely of (a) to (c) (ties to the first).",
+  "source": "the planner's chances (the entry's)"
+ },
+ "judgments": [
+  "Readings where the entry is silent, fixed here before any statistic beyond the probe:",
+  "1. The spreads through the flies are named in SPREADS_RULE (the lock's text): recomputed per resample decide, fixed at the read-once values beside, a class on which they differ a near-tie.",
+  "2. 'Sharing at strength's cost' (E153's mark under sharing alone) is marked under every gate without strength: sharing alone, the pattern alone and the level alone.",
+  "3. The level at a reading is the root mean square of the two parts' levels (unsigned, so its square adds to the pattern's); each part's signed level is kept beside and decides 'one-sided'.",
+  "4. 'One-sided' is read per reading and part on the saved settings that each reading's views hold (E143's 23 at megamat, E150's 27 at the held-out somata), on the wirings and halves the views save (DEFINITIONS 'one_sided'); a reading is one-sided where both its parts are.",
+  "5. 'The level's' is read on the mean over T of the squared errors (the falls of the squared sharing error and of the squared level from the family's), at the record's read half at megamat and against all the flies at the held-out somata; no fall, no class.",
+  "6. The outcomes' two settings are E139's record of F at pn_inhadd 314 and E141's record of D1.8 (the records E153's steps 2 and 3 found to stand).",
+  "7. (f) reads rule 2 under the pattern alone at the five soma readings (megamat's somata over E143's 19; validation2's six, the control mixtures and the APL16 somata with APL on and off over the nine); the kiwi mixtures beside.",
+  "8. (g) reads rule 2 under the level alone at megamat's claws and somata (over E143's 19) and at the four held-out soma readings (over the nine), against 'one-sided' at the same readings (both parts, DEFINITIONS 'one_sided').",
+  "9. The probe's table is reproduced within its printed rounding (PROBE_TOL); its megamat columns are the megamat stage error against all the flies, the held-out columns against all their flies, each the mean over T.",
+  "10. The prediction per class is mechanical: a class is predicted to hold where its stated chance is above 1 in 2, not to hold below, even at 1 in 2; the predicted outcome the most likely of (a) to (c) (ties to the first)."
+ ],
+ "holds": [
+  "nothing run, fitted, searched or weighted; no gate adopted: strength by odor alone chooses and gates; no setting chosen by any panel under any gate; the classes as scored stand",
+  "validation2 read as a held-out panel; nothing chosen from E138's readings of it",
+  "Pratyush's hemibrain only; Remy's processed data without the bouton fly 2022-10-21 fly02 and her older megamat flies; Yang's processed products only; no bouton region given an identity"
+ ],
+ "revisions": [],
+ "calls": {
+  "step4": "experiments/E154_sharing_resampled.py: score_step_4(lock) -> dict",
+  "steps25": "experiments/E154_level_margins.py: score_steps_2_5(lock) -> dict"
+ },
+ "files": {
+  "e152_lock": {
+   "path": "<repo>/experiments/E152_lock.json",
+   "bytes": 46277,
+   "sha256": "b1923507c68ceafff406109b42b42f2ebb53b859d85d611fe8193fd3a2366544"
+  },
+  "e150_errors": {
+   "path": "<shared>/results/E150_heldout_panels_calyx/views/errors.parquet",
+   "bytes": 2033442,
+   "sha256": "bf24c0a92d3991c5518970745088c23a02e2cfd4365e149c535b820221350221"
+  },
+  "e148_settings": {
+   "path": "<shared>/results/E148_megamat_other_views/views/settings.parquet",
+   "bytes": 8760261,
+   "sha256": "291a449c8694418873de93f641c82ac660d84b3bfd3d2e5f17f92ad5eb740751"
+  },
+  "e148_losses_picks": {
+   "path": "<shared>/results/E148_megamat_other_views/losses_picks.csv",
+   "bytes": 6638,
+   "sha256": "f88dc4df223c871e85e0b04b8d870782a492c2abc601fb2b6c1f191601dc7c98"
+  },
+  "e149_megamat_views": {
+   "path": "<shared>/results/E152_odor_sampling/part_b_e149_megamat_views.parquet",
+   "bytes": 664318,
+   "sha256": "370d380af3179f0a29ef1bbda225a1a6a2078751f2c23c704720f2053a104d33"
+  },
+  "e136_classes": {
+   "path": "<shared>/results/E136_stage_population_fit/measure_strength/classes.json",
+   "bytes": 61705,
+   "sha256": "89202b44f72263a9033b88913a50927fa3e67c03d892c80bcd0f1a2adf418b88"
+  },
+  "e139_classes": {
+   "path": "<shared>/results/E139_normalization_ladder/classes.json",
+   "bytes": 131402,
+   "sha256": "e0eb4f9ceaefe535fe802691bbef833ec2af6036694777c2f1bfaa0f2d3d76d0"
+  },
+  "e141_classes": {
+   "path": "<shared>/results/E141_kckc_rise_forms/classes.json",
+   "bytes": 133505,
+   "sha256": "f6553de06662353af2be58bc7536060fbc2639c1ddb5d4a40d4ff0c035d4b7fa"
+  },
+  "e145_classes": {
+   "path": "<shared>/results/E145_stage_fit_replication/classes.json",
+   "bytes": 61317,
+   "sha256": "dca875db398cde642b5b53955d815720772f1b2122de35a9ef9db3d9b664e038"
+  },
+  "e149_classes": {
+   "path": "<shared>/results/E149_two_view_picks/classes.json",
+   "bytes": 87093,
+   "sha256": "3d9ed4878209bf4b75e511760e4d669f1245d5965c18ee23d3a201711499c654"
+  },
+  "e148_flies_pn_dendrite": {
+   "path": "<shared>/results/E148_megamat_other_views/views/flies__pn_dendrite_megamat_on.parquet",
+   "bytes": 57863,
+   "sha256": "f0e80b62430498c7f597962ab33ecd1f51036bcbd0b7a25cef4fd083dd7e9886"
+  },
+  "e148_flies_pn_bouton": {
+   "path": "<shared>/results/E148_megamat_other_views/views/flies__pn_bouton_megamat_on.parquet",
+   "bytes": 19741,
+   "sha256": "fde52311c8406c6e45062cd6f092f083aebe3946316b1f76b4746c15f5d8a911"
+  },
+  "e148_flies_kc_claw": {
+   "path": "<shared>/results/E148_megamat_other_views/views/flies__kc_claw_megamat_on.parquet",
+   "bytes": 16746,
+   "sha256": "01d897ae3e03e0387d51957ba5fcaf9799c3ea98aceaaaf15d445354b7c4acd8"
+  },
+  "e148_flies_kc_soma": {
+   "path": "<shared>/results/E148_megamat_other_views/views/flies__kc_soma_megamat_on.parquet",
+   "bytes": 16326,
+   "sha256": "a575e8cde56c7603637375cd24734d0ee212b86f8430713c140d1e3ee9fbea42"
+  },
+  "e148_cell_A1": {
+   "path": "<shared>/results/E148_megamat_other_views/views/A1.parquet",
+   "bytes": 28628246,
+   "sha256": "a7efdffc3f33f5aac7db7432e3424126850acfcb42e9a841c58f2f04681c09f5"
+  },
+  "e148_cell_X": {
+   "path": "<shared>/results/E148_megamat_other_views/views/X.parquet",
+   "bytes": 32235495,
+   "sha256": "3625f9a1363cbece3e9e7ca9f2818a233c03ba552ffc3e1b16ea0204d0ca46e1"
+  },
+  "e148_cell_F": {
+   "path": "<shared>/results/E148_megamat_other_views/views/F.parquet",
+   "bytes": 29165145,
+   "sha256": "ab9fa5c569b8fa77a1f72e5c83ba4f8307c1c3c8b33fc973c5c60231fa5338c3"
+  },
+  "e148_cell_W": {
+   "path": "<shared>/results/E148_megamat_other_views/views/W.parquet",
+   "bytes": 32243422,
+   "sha256": "4c2bb9837c9ee4d58ed2e967eb7e865be0388fcba74ef9f7b80e8a1db64bb5cf"
+  },
+  "e152_parts_validation2_k": {
+   "path": "<shared>/results/E152_odor_sampling/views/parts_validation2_k.parquet",
+   "bytes": 4897870,
+   "sha256": "13bed11cdcdc0b93ce98b3f0fe7f19f86117fa91cc06d018d98ae0f9395447ee"
+  },
+  "e152_flies_validation2_k": {
+   "path": "<shared>/results/E152_odor_sampling/views/flies_validation2_k.parquet",
+   "bytes": 183322,
+   "sha256": "56383b7cb7e0c5c82bf682fbc1e53514d41683bb7ce012826eaf9b7156f10ed1"
+  },
+  "e152_parts_cmix": {
+   "path": "<shared>/results/E152_odor_sampling/views/parts_cmix.parquet",
+   "bytes": 456647,
+   "sha256": "0083138cf219ea8b91a940f2db9ead2da419eba616a0cad874938616eba3b459"
+  },
+  "e152_flies_cmix": {
+   "path": "<shared>/results/E152_odor_sampling/views/flies_cmix.parquet",
+   "bytes": 55915,
+   "sha256": "a0a3ec27a6080e244121e8896c72f0b744a6e09b679e27e5ac132aa58c422690"
+  },
+  "e152_parts_apl16_on": {
+   "path": "<shared>/results/E152_odor_sampling/views/parts_apl16_on.parquet",
+   "bytes": 64876446,
+   "sha256": "4b33bebb96b4536e9a2971781e2bb1ec8de52a70b3fba55fc1f1011d9fd33b79"
+  },
+  "e152_flies_apl16_on": {
+   "path": "<shared>/results/E152_odor_sampling/views/flies_apl16_on.parquet",
+   "bytes": 217629,
+   "sha256": "00e14177dc6fc380eb6dea3f14274fc981e12918cd15ae76bf301a053663bb87"
+  },
+  "e152_parts_apl16_off": {
+   "path": "<shared>/results/E152_odor_sampling/views/parts_apl16_off.parquet",
+   "bytes": 17802872,
+   "sha256": "49968bd5e99b351e7802ec67ecb7b41cbabb813301197fccd175755888417212"
+  },
+  "e152_flies_apl16_off": {
+   "path": "<shared>/results/E152_odor_sampling/views/flies_apl16_off.parquet",
+   "bytes": 209605,
+   "sha256": "2eccb3c434a4ee55c8efb09af95d730d871f15393e3506c56d057cea600a42fe"
+  },
+  "e152_parts_kmix": {
+   "path": "<shared>/results/E152_odor_sampling/views/parts_kmix.parquet",
+   "bytes": 2766660,
+   "sha256": "1a690681d509d835bce09e994eaa7e63f3a41f10f258231bed8ab32112491266"
+  },
+  "e152_flies_kmix": {
+   "path": "<shared>/results/E152_odor_sampling/views/flies_kmix.parquet",
+   "bytes": 57541,
+   "sha256": "73dd8c0f6675fa3eedc1fb7a9955dc9c7a529aa9d6ed13da6a68e4d60dd907ce"
+  },
+  "e152_parts_validation2_i": {
+   "path": "<shared>/results/E152_odor_sampling/views/parts_validation2_i.parquet",
+   "bytes": 5573987,
+   "sha256": "571ab29bd97e72bc6b8a7af7e0f1ad9c6bfc0e174ad5559cf53a3fc5c22c98e1"
+  },
+  "e152_flies_validation2_i": {
+   "path": "<shared>/results/E152_odor_sampling/views/flies_validation2_i.parquet",
+   "bytes": 87762,
+   "sha256": "38639e7f740aea1adfb98db24eec9eab61757cb43ecb5123132977a58902d83a"
+  },
+  "e152_parts_validation2_j": {
+   "path": "<shared>/results/E152_odor_sampling/views/parts_validation2_j.parquet",
+   "bytes": 1988410,
+   "sha256": "3da7c111014447856805a090d011515889b4bc294667ad3090f3b0a74c189812"
+  },
+  "e152_flies_validation2_j": {
+   "path": "<shared>/results/E152_odor_sampling/views/flies_validation2_j.parquet",
+   "bytes": 85633,
+   "sha256": "b41251125dede9dda838d66049ec277d53072e2a25c0465dfce54fcbcc654bdf"
+  },
+  "e153_lock": {
+   "path": "<repo>/experiments/E153_lock.json",
+   "bytes": 27838,
+   "sha256": "a117e06e3b4add409446a56f3750e2bb8e10421cb8869eb6495030e0a61ff09a"
+  },
+  "e153_step1_classes": {
+   "path": "<shared>/results/E153_classes_with_sharing/step1_classes.csv",
+   "bytes": 166212,
+   "sha256": "76a5dfcdef89cacb90dab5ddb2d46509f53da1903ee35729cb2b5b82f64802ed"
+  },
+  "e148_sharing_split": {
+   "path": "<shared>/results/E148_megamat_other_views/sharing_split.csv",
+   "bytes": 22841,
+   "sha256": "6b9b108b294f1ee7fd38096afda6f399019d2cf64f875dc0963c198f688f99fc"
+  },
+  "e148_lock": {
+   "path": "<shared>/results/E148_megamat_other_views/lock.json",
+   "bytes": 30826,
+   "sha256": "05ea54d870e3c595f1c1453f643c96164787e773e36118a743c6dc8090619bb8"
+  }
+ }
+}
