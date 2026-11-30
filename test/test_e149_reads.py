@@ -15,6 +15,7 @@ import pandas as pd
 import pytest
 
 from experiments import E136_stage_population_fit as F
+from experiments import E139_normalization_ladder as E139
 from experiments import E145_stage_fit_replication as E145
 from experiments import E147_reads as E147R
 from experiments import E149_reads as E
@@ -65,7 +66,7 @@ def planted(monkeypatch, tmp_path):
     from experiments import E134_population_baseline as B
     for k in ('results', 'local', 'archive'):
         monkeypatch.setitem(M.DIRS, k, tmp_path / k)
-    for mod in (E, E147R, B, F):
+    for mod in (E, E147R, B, F, E139):
         monkeypatch.setattr(mod, '_host', lambda: 'hal')
     ps = planted_picks()
     monkeypatch.setattr(M, 'picks', lambda lock=None: dict(ps))
