@@ -6,9 +6,9 @@
  "steps45_module": "experiments/E155_own_change.py",
  "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-11-29 18:23",
  "host": "disco",
- "time": "2026-11-29 19:23",
+ "time": "2026-11-29 19:35",
  "commits": {
-  "queue_commit": "206cfc3ce84ffc0bb9263868ae4075de6f71ec97",
+  "queue_commit": "af18d39455df5dc0ad03c8bc618f99ca7bafe526",
   "queue_dirty": false,
   "pyolfsysm_commit": "b1e89d7d119bbbb4888f31de4d94938dbc4bd60a",
   "pyolfsysm_dirty": false,
@@ -814,6 +814,19 @@
    "replaces": {
     "commit": "5446173",
     "sha256": "8baebc81bfffac2ceacda92aa5906f0341a178847f5e41fa275c99189ffb50c0"
+   }
+  },
+  {
+   "revision": 2,
+   "time": "2026-11-29 19:34",
+   "host": "disco",
+   "after_statistics": true,
+   "ruling": "planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-11-29 19:28; posted 19:33, from the text with no E155 result read",
+   "what": "(d)'s 'every setting' read as every setting that keeps a class: megamat's 23 without S (and without any setting whose identity fails) decide, at the three steps; E135's nine arms stay beside; beside, as a description, S's shares above the yardstick at the three steps: if S would be 'further' too the note says so for all 23, if not (d) is marked and not changed; no class, measure, yardstick or outcome text changes (d_settings stays the 23, judgment 7 stands as written and is read this way)",
+   "why": "ruled after the score ran: (d) is worded in a class; the entry gives S none ('No class for a setting ... that leaves a band as scored'); the entry and lock read 'the eleven' and (g) the same way; E153 and E154 decided class-worded outcomes without S; counting S's 'no class' as a miss would make (d) never apply",
+   "replaces": {
+    "commit": "c897a36",
+    "sha256": "37f9ccbf4b0f06fd44e782d569c3b20882050628acb1d55824a482118f43b3b8"
    }
   }
  ],
