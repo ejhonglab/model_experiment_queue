@@ -360,6 +360,17 @@ def test_run_unit_keeps_the_split_and_rows_carry_the_gates(planted_units, monkey
     lk = B.reread_lookup('gate:pattern', x)
     it = u.items[0]
     assert lk(it.reading, it.odors).loc[(u.name, u.wiring)] == pytest.approx(0.4)
+    # the re-read against E152's saved re-reads of the same parts, found by their odors
+    keys = S.part_keys(x)
+    assert keys == ['+'.join(sorted(i.odors)) for i in u.items]
+    old = pd.DataFrame([dict(name=r.name, wiring=r.wiring, reading=r.reading, okey=k, strength=0.6, sharing=0.5,
+                             breadth=0.1, all=0.5) for r, k in zip(x.itertuples(), keys)][1:])
+    old = old.set_index(['name', 'wiring', 'reading', 'okey'])
+    rid = S.reread_identity(x, old)
+    assert rid['passed'].all() and rid['n'].sum() == len(x) - 1 and rid['n_missing'].sum() == 1
+    old.iloc[0, old.columns.get_loc('all')] = 0.5 + 1e-6
+    rid = S.reread_identity(x, old)
+    assert not rid['passed'].all() and rid['max_abs_diff'].max() == pytest.approx(1e-6)
 
 
 def test_check_lock():

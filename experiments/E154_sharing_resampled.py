@@ -965,9 +965,9 @@ def smoke_reread(n_items: int = 2) -> dict:
         for it in u.items[:int(n_items)]:
             t2 = time.time()
             x = L.reread_split(run, u.wiring, it.reading, list(it.odors), half=it.idx)
-            o = old.get((u.name, u.wiring, it.reading, B._odor_key(it.odors))) if old is not None else None
-            d = (max(abs(float(x[c]) - float(o[c])) for c in ('strength', 'sharing', 'breadth', 'all'))
-                 if o is not None else None)
+            k = (u.name, u.wiring, it.reading, '+'.join(B._odor_key(it.odors)))
+            o = old.loc[k] if old is not None and k in old.index else None
+            d = max(abs(float(x[c]) - float(o[c])) for c in VIEW_COLUMNS) if o is not None else None
             out.append(dict(unit=u.index, name=u.name, input=u.input, wiring=u.wiring, reading=it.reading,
                             part=it.part, n_odors=len(it.odors),
                             sum_check=abs(x['level'] ** 2 + x['pattern'] ** 2 - x['sharing'] ** 2),
@@ -975,24 +975,30 @@ def smoke_reread(n_items: int = 2) -> dict:
     return dict(rows=out)
 
 
-def saved_e152_rows() -> Optional[Dict[Tuple[str, str, str, Tuple[str, ...]], dict]]:
+VIEW_COLUMNS: Tuple[str, ...] = ('strength', 'sharing', 'breadth', 'all')
+
+
+def part_keys(x: pd.DataFrame) -> List[Optional[str]]:
+    """Each re-read row's part as an odor key ('+'-joined sorted odors, from its reading and label, `part_odors`),
+    resolved once per distinct (reading, label); None where the label names no part."""
+    draws = P.two_thirds()
+    lab = {}
+    for r, lb in set(zip(x['reading'], x['part'])):
+        od = B.part_odors(r, lb, draws) if r in P.READINGS else None
+        lab[(r, lb)] = '+'.join(B._odor_key(od)) if od is not None else None
+    return [lab[(r, lb)] for r, lb in zip(x['reading'], x['part'])]
+
+
+def saved_e152_rows() -> Optional[pd.DataFrame]:
     """E152's saved re-reads against all the flies (part B's `reread_rows`: disco's `reread_table` and part B's own
-    units), by (name, wiring, reading, odor key)."""
+    units), the views' errors indexed by (name, wiring, reading, odor key), the first row of a part met twice."""
     x = B.reread_rows()          # part B's own units among them since 7985fdb
     if x is None:
         return None
-    for c in ('name', 'wiring', 'reading', 'part'):
-        x[c] = x[c].astype(str)
-    draws = P.two_thirds()
-    out = {}
-    for r in x[['name', 'wiring', 'reading', 'part', 'strength', 'sharing', 'breadth', 'all']].itertuples(index=False):
-        if r.reading not in P.READINGS:
-            continue
-        od = B.part_odors(r.reading, r.part, draws)
-        if od is None:
-            continue
-        out.setdefault((r.name, r.wiring, r.reading, B._odor_key(od)), r._asdict())
-    return out
+    x = x.assign(**{c: x[c].astype(str) for c in ('name', 'wiring', 'reading', 'part')})
+    x = x.assign(okey=part_keys(x))
+    x = x[x['okey'].notna()].drop_duplicates(['name', 'wiring', 'reading', 'okey'], keep='first')
+    return x.set_index(['name', 'wiring', 'reading', 'okey'])[list(VIEW_COLUMNS)]
 
 
 def reread_rows(out_dir: Optional[Path] = None) -> Optional[pd.DataFrame]:
@@ -1012,29 +1018,25 @@ def reread_rows(out_dir: Optional[Path] = None) -> Optional[pd.DataFrame]:
     return x
 
 
-def reread_identity(rows: Optional[pd.DataFrame], old: Optional[Mapping]) -> pd.DataFrame:
+def reread_identity(rows: Optional[pd.DataFrame], old: Optional[pd.DataFrame]) -> pd.DataFrame:
     """Per held-out reading, the re-read's views' errors against E152's saved re-reads of the same (setting, wiring,
-    part): rows compared, the largest difference, and whether within REREAD_TOL."""
-    if rows is None or old is None:
-        return pd.DataFrame(columns=['key', 'reading', 'n', 'n_missing', 'max_abs_diff', 'passed'])
-    draws = P.two_thirds()
-    acc: Dict[str, List[float]] = {}
-    miss: Dict[str, int] = {}
-    for r in rows.itertuples(index=False):
-        od = B.part_odors(r.reading, r.part, draws)
-        o = old.get((r.name, r.wiring, r.reading, B._odor_key(od))) if od is not None else None
-        if o is None:
-            miss[r.reading] = miss.get(r.reading, 0) + 1
-            continue
-        acc.setdefault(r.reading, []).append(max(abs(float(getattr(r, c)) - float(o[c]))
-                                                 for c in ('strength', 'sharing', 'breadth', 'all')))
+    part): rows compared, rows without a saved re-read, the largest difference, and whether within REREAD_TOL."""
+    cols = ['key', 'reading', 'n', 'n_missing', 'max_abs_diff', 'passed']
+    if rows is None or old is None or not len(rows):
+        return pd.DataFrame(columns=cols)
+    x = rows.assign(okey=part_keys(rows))
+    m = x.merge(old.reset_index(), on=['name', 'wiring', 'reading', 'okey'], how='left', suffixes=('', '_e152'))
+    d = np.nanmax(np.abs(np.column_stack([m[c].to_numpy(dtype=float) - m[f'{c}_e152'].to_numpy(dtype=float)
+                                          for c in VIEW_COLUMNS])), axis=1) if len(m) else np.array([])
+    have = m[[f'{c}_e152' for c in VIEW_COLUMNS]].notna().any(axis=1).to_numpy()
     out = []
-    for rd in sorted(set(acc) | set(miss)):
-        v = acc.get(rd, [])
-        mx = float(np.nanmax(v)) if v else np.nan
-        out.append(dict(key=f'reread_{P.safe(rd)}'.replace('/', '_'), reading=rd, n=len(v), n_missing=miss.get(rd, 0),
-                        max_abs_diff=mx, passed=bool(v) and bool(mx <= REREAD_TOL)))
-    return pd.DataFrame(out)
+    for rd in sorted(set(m['reading'])):
+        sel = (m['reading'] == rd).to_numpy()
+        v = d[sel & have]
+        mx = float(np.max(v)) if len(v) else np.nan
+        out.append(dict(key=f'reread_{P.safe(rd)}', reading=rd, n=int(len(v)), n_missing=int((sel & ~have).sum()),
+                        max_abs_diff=mx, passed=bool(len(v)) and bool(mx <= REREAD_TOL)))
+    return pd.DataFrame(out, columns=cols)
 
 
 # ---------------------------------------------------------------------------
