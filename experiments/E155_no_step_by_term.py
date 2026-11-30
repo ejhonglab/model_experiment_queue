@@ -372,7 +372,7 @@ def setting_parts(name: Optional[str], setting: str, wirings: Sequence[str] = T_
     over the odors). `name` may be None when `reading` and `odors` are given."""
     rd = STEPS[name].down if reading is None else reading
     od = tuple(step_odors(name) if odors is None else odors)
-    t = P.table_of(rd)
+    t = _table_with(rd, setting)
     out = {}
     for q in PARTS:
         if q not in t.model_parts:
@@ -384,6 +384,20 @@ def setting_parts(name: Optional[str], setting: str, wirings: Sequence[str] = T_
         x = x[~x.index.duplicated()].reindex([w for w in wirings if w in set(x.index)])
         out[q] = P.restrict(x, q, od)
     return out
+
+
+def _table_with(reading: str, setting: str):
+    """The saved table holding a setting's rows at a reading: E152's (E148's settings views at megamat), or at megamat
+    E149's picks' views (E153's `e149_tables`, as E154 reads them) where E148's lack the setting."""
+    t = P.table_of(reading)
+    rd = P.READINGS[reading]
+    if rd.panel == 'megamat':
+        names = set(next(iter(t.model_parts.values())).index.get_level_values('name'))
+        if setting not in names:
+            x = S4.G3.e149_tables().get(rd.stage)
+            if x is not None and setting in set(next(iter(x.model_parts.values())).index.get_level_values('name')):
+                return x
+    return t
 
 
 def setting_views(name: str, setting: str, wirings: Sequence[str] = T_WIRINGS,
