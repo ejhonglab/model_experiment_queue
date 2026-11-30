@@ -6,9 +6,9 @@
  "steps45_module": "experiments/E155_own_change.py",
  "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-11-29 18:23",
  "host": "disco",
- "time": "2026-11-29 19:20",
+ "time": "2026-11-29 19:23",
  "commits": {
-  "queue_commit": "309ee0dbd8045c4806b3467fa5c464ca7ca222d3",
+  "queue_commit": "206cfc3ce84ffc0bb9263868ae4075de6f71ec97",
   "queue_dirty": false,
   "pyolfsysm_commit": "b1e89d7d119bbbb4888f31de4d94938dbc4bd60a",
   "pyolfsysm_dirty": false,
@@ -311,10 +311,10 @@
   "E141:N_inhadd1000",
   "E141:G_inhadd1000",
   "E141:S_inhadd1000",
-  "E135:R1",
-  "E135:rung",
-  "E135:imposed",
-  "E135:imposed_dff"
+  "E145_A1",
+  "E145_F",
+  "E145_W",
+  "E145_X"
  ],
  "e135_arms": [
   "E135:R1",
@@ -416,13 +416,22 @@
   "E141:D5.8_inhadd1000",
   "E141:N_inhadd1000",
   "E141:G_inhadd1000",
-  "E141:S_inhadd1000"
+  "E141:S_inhadd1000",
+  "E145_A1",
+  "E145_F",
+  "E145_W",
+  "E145_X"
  ],
  "d_beside": [
   "E135:R1",
   "E135:rung",
+  "E135:rung_glom_perm",
   "E135:imposed",
-  "E135:imposed_dff"
+  "E135:imposed_dff",
+  "E135:imposed_glom_perm",
+  "E135:imposed_glom_perm_dff",
+  "E135:imposed_odor_perm",
+  "E135:imposed_odor_perm_dff"
  ],
  "probe_one_fly": {
   "pn_dendrite": 0.97,
@@ -775,7 +784,7 @@
   "4. The choice set deciding is the family and E150's nine at pn_inhadd 1000 that keep a class (A1, F, B, K, D1.8, D5.8, N, G); the choice without A1 goes beside, and (k) is marked if the two differ; F at 314 and S beside (the supplementary ruling's 1, replacing the first ruling's 4). 'At an end of the range' is the family's scale of the inhibition among KCs (no rise: the family, F, B, G) or the largest dose read (D5.8, on E150's ladder B, D1.8, A1, D5.8).",
   "5. One odor left out, at megamat and at the held-out somata alike, is read like the whole from the saved per-pair parts restricted to the part (E148's and E152's tables; the units on the part), with the resamples; a mixture panel's part without the mixture and its dilutions goes with them (E152's leave_one_out); E154's split re-reads go beside at the held-out somata with no class (the ruling's 5).",
   "6. The APL16 somata beside: APL on against the control flies and APL off against APL output blocked (TNT), both from megamat's ORN flies.",
-  "7. (d) reads E143's 19 (megamat's 23 less E135's four arms, which go beside: their PN stage is fitted to or set from the dendrite flies; the supplementary ruling's 3) at the ORNs to the dendrites, the ORNs to the boutons and the dendrites to the boutons, and applies where every one is 'further than no step' on the pattern at all three.",
+  "7. (d) reads megamat's 23 (E148's saved settings without E135's arms: E143's 19 and E145's four cells) at the ORNs to the dendrites, the ORNs to the boutons and the dendrites to the boutons, and applies where every one is 'further than no step' on the pattern at all three; E135's nine arms go beside and do not decide (their PN stage is fitted to or set from the dendrite flies), so the supplementary ruling's 3 is met with every E135 arm beside (the lock's revision 1).",
   "8. (g) reads the 27 at validation2's six from its ORNs on strength, and applies where none is 'nearer than no step'; S, without a class, beside.",
   "9. (i) compares, on each megamat stage from the ORNs on the 15 odors, the yardstick's pattern read once with one downstream fly against the others (each fly against the mean of the others, in the units as scored on those odors, the root mean square over the flies of each fly's pattern): it applies where the yardstick is below at the dendrites, boutons and claws and not below at the somata. The aggregate over flies is checked in step 0 against the probe's 0.97 / 0.75 / 0.80 / 0.76 on all the odors (PROBE_ONE_FLY; the mean over the flies beside).",
   "10. (j) reads the model's input (DEFINITIONS 'model_input') at the four megamat stages from the ORNs, per term (the supplementary ruling's 4): on the pattern it applies where the model's input lies outside the yardstick's 5 to 95 % interval on the pattern at one stage or more, and marks the pattern's classes at the step from the ORNs to that stage; likewise on strength; a stage and term whose yardstick read once lies outside its own interval keeps no class there (the ruling's 2). The score lists it as 'j_pattern' and 'j_strength'.",
@@ -795,7 +804,19 @@
   "Yang's processed products only",
   "no bouton region given an identity"
  ],
- "revisions": [],
+ "revisions": [
+  {
+   "revision": 1,
+   "time": "2026-11-29 19:23",
+   "host": "disco",
+   "what": "megamat_settings from E143's 23 (P.MEGAMAT_SETTINGS, with E135's four arms) to the entry's 23 (E143's 19 and E145's four cells: E145_A1, E145_F, E145_W, E145_X); d_settings to all 23 and d_beside to E135's nine arms; judgment 7 reworded",
+   "why": "megamat's 23 read as E143's 23 by error; the entry's 23 are E148's saved settings without E135's arms ('Megamat's 23 saved settings and E135's nine arms as E148 saved them'; step 2: 'Megamat's 23 at its four stages, with E135's nine arms beside'); corrected after step 0's probe identity failed on it and before any step-1 or step-2 statistic; authorized by disco, the lock's writer",
+   "replaces": {
+    "commit": "5446173",
+    "sha256": "8baebc81bfffac2ceacda92aa5906f0341a178847f5e41fa275c99189ffb50c0"
+   }
+  }
+ ],
  "calls": {
   "step3": "experiments/E155_model_flies_paired.py: score_step_3(lock) -> dict",
   "steps45": "experiments/E155_own_change.py: score_steps_4_5(lock) -> dict"
