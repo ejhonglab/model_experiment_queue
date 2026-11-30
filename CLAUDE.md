@@ -1469,6 +1469,12 @@ A stage's reading is fixed before any model is read on it. A stage whose verdict
 
 Nothing is fitted to a held-out panel without Tom's or Yang's word.
 
+**Validation2 and the APL16 panel may join fits (Tom, 2026-11-29 18:40, in hal's terminal).** Tom's word: "APL16 and validation2 data can join whatever fits or to constrain the calyx". He gave it when shown the Summary's open decisions, among them whether validation2 may leave the held-out set to constrain the calyx and whether the APL16 recordings join the fit.
+- Validation2's KC somata and the APL16 panel's recordings may enter the loss of any fit, or be used to choose between models that differ only in the calyx. The table's "held out" for these two panels describes the fits made until then.
+- Nothing was said of the control or kiwi mixtures. They stay held out, under the sentence above.
+- A panel that a fit has used is not a test of that fit. A fit that uses one of the two says so in its entry and write-up, and names the flies, odors or panels that it is tested on (rules 3 and 5 below).
+- No measure changes with this. Strength by odor alone still chooses and gates, and the realism bands stay reported, not optimized.
+
 Validation2's odors have already served once as a test set. The strength-error experiment's item 6 (E138) regressed the family's strength residuals over megamat's and the APL16 panel's odors on a class of glomeruli, and read the result on validation2's odors. Tom allowed it on 2026-11-25 at about 10:19, in hal's terminal: "go ahead, but note the problem this causes in summary and wherever else appropriate". No class passed (outcome (b)). Validation2 is therefore no longer a clean held-out panel for anything chosen from that regression's classes or readings. Such a choice is tested on other held-out odors or flies, and every write-up that reads validation2 for one says so.
 
 **Choosing and gating** (the rules of 2026-11-13, carried over):
