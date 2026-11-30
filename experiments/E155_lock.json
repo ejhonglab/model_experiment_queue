@@ -1,0 +1,955 @@
+{
+ "experiment": "E155_no_step_by_term",
+ "step": "lock",
+ "script": "experiments/E155_no_step_by_term.py",
+ "step3_module": "experiments/E155_model_flies_paired.py",
+ "steps45_module": "experiments/E155_own_change.py",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-11-29 18:23",
+ "host": "disco",
+ "time": "2026-11-29 19:20",
+ "commits": {
+  "queue_commit": "309ee0dbd8045c4806b3467fa5c464ca7ca222d3",
+  "queue_dirty": false,
+  "pyolfsysm_commit": "b1e89d7d119bbbb4888f31de4d94938dbc4bd60a",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ },
+ "entry": "experiment_priorities.md item E155 (proposed and moved by viki 2026-11-29 18:47)",
+ "resampling": {
+  "decides": "fixed",
+  "beside": "paired",
+  "ruling": "planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-11-29 19:02; ruled 19:12",
+  "ruling_text": [
+   "1. The class: the yardstick is E134's as scored, the upstream flies' full mean, a fixed prediction; a class is read on E143's resamples of the downstream flies alone, the setting and the yardstick each against the same resampled downstream mean, ties in neither share. The paired share (both stages redrawn) and the upstream mean's own share as its control go beside, as descriptions; a class that differs between them is marked and not changed. The upstream draws give step 1's interval, with the read-once value beside.",
+   "2. The same rule elsewhere: a model's own change is put onto the full upstream mean (viki's); the model flies' mean view and their ORN flies' mean view are two fixed predictions (hal's). For (j): the yardstick read once must lie inside its own interval, or (j) keeps no class at that reading.",
+   "3. Readings 1, 2 and 5 accepted (here JUDGMENTS 2, 6 and the one-odor-left-out reading 5 as amended). Reading 1 amended: the lock gives the seed exactly as the code draws it (PAIRED_RULE, SEEDS).",
+   "4. Reading 3 amended: the choice set as first proposed (the family plus F, B, K, D1.8, D5.8, N and G at 1000) decides; the choice with A1 in the set goes beside; F at 314 and S beside. The dose's ladder is E150's: B, D1.8, A1, D5.8 (so the entry's 1.210 is F's).",
+   "5. Reading 4 amended: with one odor left out, the class at the held-out somata is read as at megamat, from the saved per-pair parts restricted to the part; E154's split re-reads go beside with no class.",
+   "6. The probe's resample shares were of both stages redrawn; its 'further' findings stand against the lean, and its 'nearer' ones were helped by it. No class, bar or outcome changes. The chances under the ruling: (a) about 3 in 5, (b) about 3 in 10, (c) about 1 in 10."
+  ],
+  "supplementary_ruling": "planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-11-29 19:02; posted 19:17",
+  "supplementary_text": [
+   "1. Reading 3 as corrected: A1 is in the choice set. The deciding set is the family plus A1, F, B, K, D1.8, D5.8, N and G; S and F at 314 beside. 'At an end of the range' unchanged. The choice without A1 goes beside, and (k) is marked if the two differ. Reason: the entry's choice is 'among the family and those at pn_inhadd 1000 that keep a class', with no 'at fixed scales'; its 'A1 and the eight at pn_inhadd 1000' lists E150's nine in their order; the probe ranks A1 among the candidates, and (k) asks where a fit of the calyx's two scales would end, which at megamat is A1.",
+   "2. Accepted as written: (g), with S beside for want of a class; (i) on the 15 odors, with the aggregate over flies checked against the probe's four all-odor values; one odor left out at every main step, read as the first ruling's reading 4 (here its 5); a term's own unit.",
+   "3. Amended, (d): the three steps stand, but E135's four arms among megamat's 23 are read beside and do not decide (d); their PN stage is fitted to or set from the dendrite flies.",
+   "4. Amended, (j): the source stands, but it is read per term, not 'on either': the pattern marks the pattern's classes and strength marks strength's, each with the first ruling's planted test (the yardstick read once inside its own interval).",
+   "Everything else from the 19:12 ruling stands."
+  ],
+  "decides_text": "the yardstick fixed at the upstream flies' full mean (option B): on resample b the yardstick and the setting are each a fixed prediction against the same resampled downstream mean; the upstream draws give the yardstick's own interval only",
+  "beside_text": "the entry's paired resamples as written (option A): on resample b the yardstick is the resampled upstream flies' mean against the resampled downstream mean, the setting fixed against the same resampled downstream mean",
+  "paired_rule": "the downstream flies' draws are E143's 1,000 (its committed lock's `resamples`, the reading's key) where E143 drew them, else numpy.random.default_rng([UP_SEED + 1, k]).integers(0, n, size=(1000, n)); the upstream flies' draws are numpy.random.default_rng([UP_SEED, k]).integers(0, n, size=(1000, n)), one set per upstream source shared by every step from it; k is the source's index among the steps' sources in STEPS' order (SEEDS lists each), n its number of flies, UP_SEED 155",
+  "n_boot": 1000,
+  "up_seed": 155,
+  "sources": [
+   "orn/megamat",
+   "megamat/pn_dendrite",
+   "megamat/pn_bouton",
+   "megamat/kc_claw",
+   "megamat/kc_soma",
+   "orn/validation2",
+   "validation2/k",
+   "orn/cmix",
+   "cmix",
+   "orn/kmix",
+   "kmix",
+   "validation2/i",
+   "validation2/j",
+   "apl16/on",
+   "apl16/off"
+  ],
+  "seeds": {
+   "orn/megamat": {
+    "upstream": [
+     155,
+     0
+    ]
+   },
+   "megamat/pn_dendrite": {
+    "downstream": "E143's draws",
+    "upstream": [
+     155,
+     1
+    ]
+   },
+   "megamat/pn_bouton": {
+    "downstream": "E143's draws",
+    "upstream": [
+     155,
+     2
+    ]
+   },
+   "megamat/kc_claw": {
+    "downstream": "E143's draws",
+    "upstream": [
+     155,
+     3
+    ]
+   },
+   "megamat/kc_soma": {
+    "downstream": "E143's draws"
+   },
+   "orn/validation2": {
+    "upstream": [
+     155,
+     5
+    ]
+   },
+   "validation2/k": {
+    "downstream": "E143's draws"
+   },
+   "orn/cmix": {
+    "upstream": [
+     155,
+     7
+    ]
+   },
+   "cmix": {
+    "downstream": "E143's draws"
+   },
+   "orn/kmix": {
+    "upstream": [
+     155,
+     9
+    ]
+   },
+   "kmix": {
+    "downstream": "E143's draws"
+   },
+   "validation2/i": {
+    "downstream": [
+     156,
+     11
+    ]
+   },
+   "validation2/j": {
+    "downstream": [
+     156,
+     12
+    ]
+   },
+   "apl16/on": {
+    "downstream": "E143's draws"
+   },
+   "apl16/off": {
+    "downstream": "E143's draws"
+   }
+  }
+ },
+ "definitions": {
+  "no_step_yardstick": "the main goal's, read as E134's lock reads it: the mean part of the upstream stage's flies, each fly read by its own stage's criterion on the downstream reference's odors, as the prediction for the downstream flies, in the downstream part's one-fly unit as scored on those odors (E134's `no_step_score`); the ORN flies from E134's locked populations, the recorded megamat stages and the held-out somata from E152's tables (E148's and E150's saved flies' parts), strength as multiples of each fly's mean over the odors read",
+  "by_term": "E154's split of a sharing part (level with its sign, spread, order, pattern; level^2 + pattern^2 the part's error^2), and at a reading the root mean square over the two sharing parts; strength by odor read whole (the root mean square of its two parts); the level goes beside and enters no class",
+  "steps": "at megamat the ORNs to each stage on the 15 odors that every ORN fly holds, and each later stage from the stage before on all 17; at the held-out somata from their ORNs on the odors every ORN fly holds (validation2's six on 15, each mixture panel on 8); beside, validation2's sets i and j on the odors the ORN flies hold and the APL16 somata with APL on and with APL off from megamat's ORN flies on the 12 odors of megamat in the panel (66 pairs)",
+  "setting_value": "the terms of the setting's mean view over T (each wiring's saved parts on the step's odors, the as-scored rows read against all the flies, strength as multiples of each wiring's mean over the odors, then the mean over the four T wirings) against all the downstream flies; each wiring's own value beside",
+  "resampling": "the planner's ruling (RULING, RULING_TEXT): the yardstick is E134's as scored, the upstream flies' full mean, a fixed prediction; a class is read on E143's resamples of the downstream flies alone (mode 'fixed'), the setting and the yardstick each against the same resampled downstream mean, the units as scored, ties in neither share; beside, as descriptions, the paired share (mode 'paired': the upstream flies redrawn too) and the upstream mean's own share against the paired yardstick (its control); a class that differs between 'fixed' and 'paired' is marked and not changed; the upstream draws give step 1's interval (both stages redrawn), the read-once value beside; draws as PAIRED_RULE and SEEDS give them",
+  "nearer": "'nearer than no step' (a setting, a reading, a term): the setting's value below the yardstick's on 0.8 or more of the resamples; 'further than no step' above on 0.8 or more; 'level with no step' neither, a near-tie (rule 5); ties count in neither share",
+  "eleven": "the family, F at pn_inhadd 314, A1 and the eight at pn_inhadd 1000 (F, B, K, D1.8, D5.8, N, G, S); S leaves a band on P3 and keeps no class",
+  "own_change": "per entry of a part, the upstream flies' mean plus the setting's downstream mean view minus its upstream mean view, as the prediction for the downstream flies (viki's step 4), at megamat's three later steps",
+  "by_input_fly": "a saved model fly's view of a stage beside its own ORN fly's view on the same odors, both against the downstream flies' mean; the population's mean view beside the ORN flies' mean view (hal's step 3)",
+  "model_input": "E134's saved ORN-stage populations of the family's runs (group megamat_fitted, model C2, the four T wirings; the same values as megamat_held's), read as the ORN flies are (a response a value above the ORN stage's criterion, 2.0), their mean view over T as the prediction for each later megamat stage from the ORNs",
+  "released_choice": "the setting, among the family and E150's nine at pn_inhadd 1000 that keep a class (A1, F, B, K, D1.8, D5.8, N, G), with the lowest root mean square of its strength errors at validation2's six and the APL16 somata with APL on and off, each reading whole as scored (validation2's six on 15 odors, the APL16 somata on all 16), a setting's value there the mean over T of its wirings' strength errors (E150's reading), the mean view's value beside; each reading's own choice beside; the choice without A1 beside, (k) marked if the two differ; F at 314 and S beside, outside the choice; the dose's ladder E150's (B 1.0, D1.8, A1 3.24, D5.8 5.83)",
+  "read": "none: no model is run; saved runs are read again only by hal (step 3) and viki (step 5)"
+ },
+ "steps": {
+  "orn->pn_dendrite": {
+   "up": "orn/megamat",
+   "down": "megamat/pn_dendrite",
+   "kind": "from_orn",
+   "beside": false
+  },
+  "orn->pn_bouton": {
+   "up": "orn/megamat",
+   "down": "megamat/pn_bouton",
+   "kind": "from_orn",
+   "beside": false
+  },
+  "orn->kc_claw": {
+   "up": "orn/megamat",
+   "down": "megamat/kc_claw",
+   "kind": "from_orn",
+   "beside": false
+  },
+  "orn->kc_soma": {
+   "up": "orn/megamat",
+   "down": "megamat/kc_soma",
+   "kind": "from_orn",
+   "beside": false
+  },
+  "pn_dendrite->pn_bouton": {
+   "up": "megamat/pn_dendrite",
+   "down": "megamat/pn_bouton",
+   "kind": "stage_before",
+   "beside": false
+  },
+  "pn_bouton->kc_claw": {
+   "up": "megamat/pn_bouton",
+   "down": "megamat/kc_claw",
+   "kind": "stage_before",
+   "beside": false
+  },
+  "kc_claw->kc_soma": {
+   "up": "megamat/kc_claw",
+   "down": "megamat/kc_soma",
+   "kind": "stage_before",
+   "beside": false
+  },
+  "orn->validation2/k": {
+   "up": "orn/validation2",
+   "down": "validation2/k",
+   "kind": "from_orn",
+   "beside": false
+  },
+  "orn->cmix": {
+   "up": "orn/cmix",
+   "down": "cmix",
+   "kind": "from_orn",
+   "beside": false
+  },
+  "orn->kmix": {
+   "up": "orn/kmix",
+   "down": "kmix",
+   "kind": "from_orn",
+   "beside": false
+  },
+  "orn->validation2/i": {
+   "up": "orn/validation2",
+   "down": "validation2/i",
+   "kind": "from_orn",
+   "beside": true
+  },
+  "orn->validation2/j": {
+   "up": "orn/validation2",
+   "down": "validation2/j",
+   "kind": "from_orn",
+   "beside": true
+  },
+  "orn->apl16/on": {
+   "up": "orn/megamat",
+   "down": "apl16/on",
+   "kind": "from_orn",
+   "beside": true
+  },
+  "orn->apl16/off": {
+   "up": "orn/megamat",
+   "down": "apl16/off",
+   "kind": "from_orn",
+   "beside": true
+  }
+ },
+ "main_steps": [
+  "orn->pn_dendrite",
+  "orn->pn_bouton",
+  "orn->kc_claw",
+  "orn->kc_soma",
+  "pn_dendrite->pn_bouton",
+  "pn_bouton->kc_claw",
+  "kc_claw->kc_soma",
+  "orn->validation2/k",
+  "orn->cmix",
+  "orn->kmix"
+ ],
+ "soma_outcome_steps": {
+  "megamat": "kc_claw->kc_soma",
+  "validation2": "orn->validation2/k",
+  "cmix": "orn->cmix"
+ },
+ "before_calyx_steps": [
+  "orn->pn_dendrite",
+  "orn->pn_bouton",
+  "pn_dendrite->pn_bouton"
+ ],
+ "flies_orn_steps": [
+  "orn->pn_dendrite",
+  "orn->pn_bouton",
+  "orn->kc_claw",
+  "orn->kc_soma"
+ ],
+ "class_terms": [
+  "pattern",
+  "strength"
+ ],
+ "gating_terms": [
+  "strength"
+ ],
+ "term_columns": [
+  "strength",
+  "strength/rate",
+  "strength/mean",
+  "sharing/who:level",
+  "sharing/who:spread",
+  "sharing/who:order",
+  "sharing/who:pattern",
+  "sharing/who:error",
+  "sharing/how_strongly:level",
+  "sharing/how_strongly:spread",
+  "sharing/how_strongly:order",
+  "sharing/how_strongly:pattern",
+  "sharing/how_strongly:error",
+  "level",
+  "pattern",
+  "sharing"
+ ],
+ "megamat_settings": [
+  "family",
+  "E136:A0",
+  "E136:A1",
+  "E136:A2",
+  "E136:A3",
+  "E136:A4",
+  "E139:F_inhadd100",
+  "E139:F_inhadd314",
+  "E139:F_inhadd1000",
+  "E139:F_inhadd3141",
+  "E139:B_inhadd314",
+  "E139:B_inhadd1000",
+  "E139:K_inhadd1000",
+  "E139:A0_inhadd314",
+  "E141:D1.8_inhadd1000",
+  "E141:D5.8_inhadd1000",
+  "E141:N_inhadd1000",
+  "E141:G_inhadd1000",
+  "E141:S_inhadd1000",
+  "E135:R1",
+  "E135:rung",
+  "E135:imposed",
+  "E135:imposed_dff"
+ ],
+ "e135_arms": [
+  "E135:R1",
+  "E135:rung",
+  "E135:rung_glom_perm",
+  "E135:imposed",
+  "E135:imposed_dff",
+  "E135:imposed_glom_perm",
+  "E135:imposed_glom_perm_dff",
+  "E135:imposed_odor_perm",
+  "E135:imposed_odor_perm_dff"
+ ],
+ "heldout_settings": [
+  "family",
+  "E136:A0",
+  "E136:A1",
+  "E136:A2",
+  "E136:A3",
+  "E136:A4",
+  "E139:F_inhadd100",
+  "E139:F_inhadd314",
+  "E139:F_inhadd1000",
+  "E139:F_inhadd3141",
+  "E139:B_inhadd314",
+  "E139:B_inhadd1000",
+  "E139:K_inhadd1000",
+  "E139:A0_inhadd314",
+  "E141:D1.8_inhadd1000",
+  "E141:D5.8_inhadd1000",
+  "E141:N_inhadd1000",
+  "E141:G_inhadd1000",
+  "E141:S_inhadd1000",
+  "E145_X",
+  "E145_F",
+  "E145_W",
+  "E149_A1e46",
+  "E149_Xe21",
+  "E149_Fe86",
+  "E149_We24",
+  "E149_Fe116"
+ ],
+ "eleven": [
+  "family",
+  "E139:F_inhadd314",
+  "E136:A1",
+  "E139:F_inhadd1000",
+  "E139:B_inhadd1000",
+  "E139:K_inhadd1000",
+  "E141:D1.8_inhadd1000",
+  "E141:D5.8_inhadd1000",
+  "E141:N_inhadd1000",
+  "E141:G_inhadd1000",
+  "E141:S_inhadd1000"
+ ],
+ "no_class_band": [
+  "E141:S_inhadd1000"
+ ],
+ "choice_set": [
+  "family",
+  "E136:A1",
+  "E139:F_inhadd1000",
+  "E139:B_inhadd1000",
+  "E139:K_inhadd1000",
+  "E141:D1.8_inhadd1000",
+  "E141:D5.8_inhadd1000",
+  "E141:N_inhadd1000",
+  "E141:G_inhadd1000"
+ ],
+ "choice_set_without_a1": [
+  "family",
+  "E139:F_inhadd1000",
+  "E139:B_inhadd1000",
+  "E139:K_inhadd1000",
+  "E141:D1.8_inhadd1000",
+  "E141:D5.8_inhadd1000",
+  "E141:N_inhadd1000",
+  "E141:G_inhadd1000"
+ ],
+ "choice_beside": [
+  "E139:F_inhadd314",
+  "E141:S_inhadd1000"
+ ],
+ "d_settings": [
+  "family",
+  "E136:A0",
+  "E136:A1",
+  "E136:A2",
+  "E136:A3",
+  "E136:A4",
+  "E139:F_inhadd100",
+  "E139:F_inhadd314",
+  "E139:F_inhadd1000",
+  "E139:F_inhadd3141",
+  "E139:B_inhadd314",
+  "E139:B_inhadd1000",
+  "E139:K_inhadd1000",
+  "E139:A0_inhadd314",
+  "E141:D1.8_inhadd1000",
+  "E141:D5.8_inhadd1000",
+  "E141:N_inhadd1000",
+  "E141:G_inhadd1000",
+  "E141:S_inhadd1000"
+ ],
+ "d_beside": [
+  "E135:R1",
+  "E135:rung",
+  "E135:imposed",
+  "E135:imposed_dff"
+ ],
+ "probe_one_fly": {
+  "pn_dendrite": 0.97,
+  "pn_bouton": 0.75,
+  "kc_claw": 0.8,
+  "kc_soma": 0.76
+ },
+ "no_rise": [
+  "family",
+  "E139:F_inhadd1000",
+  "E139:B_inhadd1000",
+  "E141:G_inhadd1000"
+ ],
+ "dose_ladder": [
+  [
+   "E139:B_inhadd1000",
+   1.0
+  ],
+  [
+   "E141:D1.8_inhadd1000",
+   1.8
+  ],
+  [
+   "E136:A1",
+   3.24
+  ],
+  [
+   "E141:D5.8_inhadd1000",
+   5.83
+  ]
+ ],
+ "largest_dose": "E141:D5.8_inhadd1000",
+ "end_of_range": [
+  "family",
+  "E139:F_inhadd1000",
+  "E139:B_inhadd1000",
+  "E141:G_inhadd1000",
+  "E141:D5.8_inhadd1000"
+ ],
+ "released_readings": [
+  "validation2/k",
+  "apl16/on",
+  "apl16/off"
+ ],
+ "model_input": [
+  "megamat_fitted",
+  "C2"
+ ],
+ "thresholds": {
+  "nearer": 0.8,
+  "identity_tol": 1e-09,
+  "probe_tol": 0.000500001,
+  "probe_range_tol": 0.0050000010000000004
+ },
+ "identities": {
+  "e134": "E134's 72 no-step rows (flies_no_step.csv, column no_step) from the locked populations (E134_flies' reading, kcq.population_fit's no_step_score) within 1e-09",
+  "e134_mine": "this module's yardstick on E134's seven steps (its strength and sharing parts and views, from E152's tables for the recorded stages) against the same rows within 1e-09",
+  "e154": "E154's step-1 rows read against all the flies (step1_split.csv, against 'all': every record at megamat's four stages and at the held-out somata, the family's included), each the mean over the record's wirings of each wiring's terms on the whole panel, within 1e-09",
+  "e150_dose": "E150's ladders along the dose (part_a_ladders.csv, ladder 'dose', values) on strength and sharing at the five held-out readings and on strength at megamat's four stages, each the mean over T of the wirings' errors against all the flies, within 1e-09",
+  "decomposition": "level^2 + spread^2 + order^2 against every yardstick's whole error of each sharing part, every step, within 1e-09",
+  "probe": "the entry's three tables (values within 0.0005, the ranges within 0.005, the counts exactly; their printed rounding)"
+ },
+ "probe": {
+  "pattern": {
+   "orn->pn_dendrite": [
+    0.68,
+    0.907,
+    0.77,
+    0.92,
+    0,
+    23
+   ],
+   "orn->pn_bouton": [
+    0.712,
+    1.017,
+    0.97,
+    1.04,
+    0,
+    23
+   ],
+   "orn->kc_claw": [
+    0.749,
+    0.871,
+    0.85,
+    0.89,
+    0,
+    23
+   ],
+   "orn->kc_soma": [
+    1.032,
+    0.945,
+    0.83,
+    1.02,
+    23,
+    23
+   ],
+   "orn->validation2/k": [
+    1.126,
+    1.349,
+    1.13,
+    1.35,
+    0,
+    27
+   ],
+   "orn->cmix": [
+    0.995,
+    1.477,
+    1.13,
+    1.77,
+    0,
+    27
+   ],
+   "orn->kmix": [
+    0.885,
+    1.558,
+    1.24,
+    1.76,
+    0,
+    27
+   ]
+  },
+  "steps": {
+   "pn_dendrite->pn_bouton": [
+    0.699,
+    0.937,
+    0.89,
+    0.98,
+    0,
+    23,
+    0.846
+   ],
+   "pn_bouton->kc_claw": [
+    1.089,
+    0.922,
+    0.91,
+    0.96,
+    23,
+    23,
+    1.2
+   ],
+   "kc_claw->kc_soma": [
+    1.014,
+    0.978,
+    0.87,
+    1.05,
+    19,
+    23,
+    1.181
+   ]
+  },
+  "strength": {
+   "family": [
+    1.102,
+    1.035,
+    1.134,
+    1.091
+   ],
+   "E139:F_inhadd314": [
+    1.151,
+    1.077,
+    1.105,
+    1.112
+   ],
+   "E139:F_inhadd1000": [
+    1.21,
+    1.152,
+    1.087,
+    1.151
+   ],
+   "E139:B_inhadd1000": [
+    1.183,
+    1.136,
+    1.088,
+    1.136
+   ],
+   "E139:K_inhadd1000": [
+    1.117,
+    1.087,
+    1.072,
+    1.092
+   ],
+   "E141:D1.8_inhadd1000": [
+    1.124,
+    1.087,
+    1.067,
+    1.093
+   ],
+   "E136:A1": [
+    1.086,
+    1.064,
+    1.089,
+    1.08
+   ],
+   "E141:D5.8_inhadd1000": [
+    1.067,
+    1.064,
+    1.104,
+    1.078
+   ],
+   "E141:N_inhadd1000": [
+    1.102,
+    1.099,
+    1.092,
+    1.098
+   ],
+   "E141:G_inhadd1000": [
+    1.147,
+    1.08,
+    1.086,
+    1.105
+   ],
+   "E141:S_inhadd1000": [
+    1.062,
+    1.126,
+    1.143,
+    1.111
+   ]
+  },
+  "orn_v2_strength": [
+   1.01,
+   0.0050000010000000004
+  ]
+ },
+ "classes": {
+  "nearer": "'nearer than no step' (a setting, a reading, a term): the setting's value below the yardstick's on 0.8 or more of the resamples; 'further than no step' above on 0.8 or more; 'level with no step' neither, a near-tie (rule 5); ties count in neither share",
+  "makes_part_of_a_step": "(viki's) a setting's own change put onto the recorded stage before is nearer than no step",
+  "readings_agree": "(hal's) the class of the setting's mean view at the averaged input is the class of its model flies' mean view against their ORN flies' mean view",
+  "carries_downstream": "(viki's) an imposed arm's pattern is below its base's by more than the base's spread over T",
+  "yardstick_is_the_readings": "a megamat stage from the ORNs: the model's input read as the ORN stage, taken as the prediction, lies outside the yardstick's 5 to 95 % interval (both stages' flies resampled) on the pattern or on strength; a reading whose yardstick read once lies outside its own interval keeps no class (the ruling's 2)",
+  "choice_near_tie": "the released panels' choice together is a near-tie if no setting is the choice on 0.8 or more of E143's resamples of the three readings' flies (one index b for the three)",
+  "choice_end_of_range": "the choice together lies at an end of the range if it is at the family's scale of the inhibition among KCs (the family, F, B, G) or at the largest dose read (D5.8)",
+  "no_class": "for a setting whose identity fails, or that leaves a band as scored (S)"
+ },
+ "outcomes": {
+  "a": "Megamat only (about 3 in 5).",
+  "b": "Nearer nowhere (about 3 in 10, as ruled; the entry: 1 in 10).",
+  "c": "Nearer at validation2's six or at the control mixtures (about 1 in 10, as ruled; the entry: 3 in 10).",
+  "d": "Before the calyx every setting is further than no step on the pattern, at megamat's dendrites and boutons (about 9 in 10, beside).",
+  "e": "No setting makes part of a step on the pattern at megamat's three later steps (about 3 in 4, beside).",
+  "f": "The readings agree at megamat's somata and at validation2's six, for the family and A1 (about 2 in 3, beside).",
+  "g": "On strength by odor no setting is nearer than the ORN recordings at validation2's six (about 2 in 3, beside).",
+  "h": "The dendrites right do not carry the pattern past the boutons (about 3 in 5, beside).",
+  "i": "The flies' pattern is the ORNs' until the claws (about 2 in 3, beside).",
+  "j": "The yardstick is the reading's at one megamat stage or more (about 1 in 4, beside).",
+  "k": "The released panels choose no calyx on strength (about 4 in 5, beside).",
+  "l": "An identity fails (about 1 in 10, beside)."
+ },
+ "outcome_rule": "the first of (a) to (c) that applies is the outcome, read on the pattern of sharing at the KC somata for the eleven (S without a class): (a) one or more nearer than no step at megamat's somata from the claws and none at validation2's six or the control mixtures from their ORNs; (b) none at megamat's somata either; (c) one or more at validation2's six or the control mixtures; (d) to (l) beside",
+ "letters_by_part": {
+  "a": "step 2",
+  "b": "step 2",
+  "c": "step 2",
+  "d": "step 2",
+  "e": "viki (step 4)",
+  "f": "hal (step 3)",
+  "g": "step 2",
+  "h": "viki (step 5)",
+  "i": "step 1",
+  "j": "step 1",
+  "k": "step 2 (the released panels)",
+  "l": "step 0"
+ },
+ "chances": {
+  "a": "about 3 in 5",
+  "b": "about 3 in 10",
+  "c": "about 1 in 10",
+  "d": "about 9 in 10",
+  "e": "about 3 in 4",
+  "f": "about 2 in 3",
+  "g": "about 2 in 3",
+  "h": "about 3 in 5",
+  "i": "about 2 in 3",
+  "j": "about 1 in 4",
+  "k": "about 4 in 5",
+  "l": "about 1 in 10",
+  "source": "the planner's chances (the entry's; (b) and (c) as ruled 19:12, the entry's about 1 in 10 and about 3 in 10)"
+ },
+ "prediction": {
+  "per_class": {
+   "a": {
+    "chance": "about 3 in 5",
+    "p": 0.6,
+    "predicted": "holds"
+   },
+   "b": {
+    "chance": "about 3 in 10",
+    "p": 0.3,
+    "predicted": "does not hold"
+   },
+   "c": {
+    "chance": "about 1 in 10",
+    "p": 0.1,
+    "predicted": "does not hold"
+   },
+   "d": {
+    "chance": "about 9 in 10",
+    "p": 0.9,
+    "predicted": "holds"
+   },
+   "e": {
+    "chance": "about 3 in 4",
+    "p": 0.75,
+    "predicted": "holds"
+   },
+   "f": {
+    "chance": "about 2 in 3",
+    "p": 0.6666666666666666,
+    "predicted": "holds"
+   },
+   "g": {
+    "chance": "about 2 in 3",
+    "p": 0.6666666666666666,
+    "predicted": "holds"
+   },
+   "h": {
+    "chance": "about 3 in 5",
+    "p": 0.6,
+    "predicted": "holds"
+   },
+   "i": {
+    "chance": "about 2 in 3",
+    "p": 0.6666666666666666,
+    "predicted": "holds"
+   },
+   "j": {
+    "chance": "about 1 in 4",
+    "p": 0.25,
+    "predicted": "does not hold"
+   },
+   "k": {
+    "chance": "about 4 in 5",
+    "p": 0.8,
+    "predicted": "holds"
+   },
+   "l": {
+    "chance": "about 1 in 10",
+    "p": 0.1,
+    "predicted": "does not hold"
+   }
+  },
+  "predicted_outcome": "a",
+  "rule": "13. The prediction per class is mechanical: a class is predicted to hold where its stated chance is above 1 in 2, not to hold below, even at 1 in 2; the predicted outcome the most likely of (a) to (c).",
+  "source": "the planner's chances (the entry's; (b) and (c) as ruled 19:12, the entry's about 1 in 10 and about 3 in 10)"
+ },
+ "judgments": [
+  "Readings where the entry is silent, fixed here before any statistic beyond the probe:",
+  "1. The yardstick through the resamples is the planner's ruling (RULING, RULING_TEXT), on disco's question of 2026-11-29 18:5x: under the entry's paired resamples a fixed model equal to the upstream flies' mean read nearer on 0.64 to 0.82 of 200 resamples on the pattern (disco's code subagent's check, the only statistic read beyond the probe before the lock).",
+  "2. The upstream flies' draws are seeded once per upstream source and shared by every step from it; downstream readings without E143 draws (validation2's sets i and j) get seeded draws; the seeds exactly as the code draws them are PAIRED_RULE and SEEDS.",
+  "3. The released panels' choice reads each panel whole as scored (validation2's six on 15 odors, the APL16 somata on all 16), a setting's value there the mean over T of its wirings' strength errors (E150's reading and the probe's), the mean view's value beside; the together value is the root mean square of the three.",
+  "4. The choice set deciding is the family and E150's nine at pn_inhadd 1000 that keep a class (A1, F, B, K, D1.8, D5.8, N, G); the choice without A1 goes beside, and (k) is marked if the two differ; F at 314 and S beside (the supplementary ruling's 1, replacing the first ruling's 4). 'At an end of the range' is the family's scale of the inhibition among KCs (no rise: the family, F, B, G) or the largest dose read (D5.8, on E150's ladder B, D1.8, A1, D5.8).",
+  "5. One odor left out, at megamat and at the held-out somata alike, is read like the whole from the saved per-pair parts restricted to the part (E148's and E152's tables; the units on the part), with the resamples; a mixture panel's part without the mixture and its dilutions goes with them (E152's leave_one_out); E154's split re-reads go beside at the held-out somata with no class (the ruling's 5).",
+  "6. The APL16 somata beside: APL on against the control flies and APL off against APL output blocked (TNT), both from megamat's ORN flies.",
+  "7. (d) reads E143's 19 (megamat's 23 less E135's four arms, which go beside: their PN stage is fitted to or set from the dendrite flies; the supplementary ruling's 3) at the ORNs to the dendrites, the ORNs to the boutons and the dendrites to the boutons, and applies where every one is 'further than no step' on the pattern at all three.",
+  "8. (g) reads the 27 at validation2's six from its ORNs on strength, and applies where none is 'nearer than no step'; S, without a class, beside.",
+  "9. (i) compares, on each megamat stage from the ORNs on the 15 odors, the yardstick's pattern read once with one downstream fly against the others (each fly against the mean of the others, in the units as scored on those odors, the root mean square over the flies of each fly's pattern): it applies where the yardstick is below at the dendrites, boutons and claws and not below at the somata. The aggregate over flies is checked in step 0 against the probe's 0.97 / 0.75 / 0.80 / 0.76 on all the odors (PROBE_ONE_FLY; the mean over the flies beside).",
+  "10. (j) reads the model's input (DEFINITIONS 'model_input') at the four megamat stages from the ORNs, per term (the supplementary ruling's 4): on the pattern it applies where the model's input lies outside the yardstick's 5 to 95 % interval on the pattern at one stage or more, and marks the pattern's classes at the step from the ORNs to that stage; likewise on strength; a stage and term whose yardstick read once lies outside its own interval keeps no class there (the ruling's 2). The score lists it as 'j_pattern' and 'j_strength'.",
+  "11. The class with one odor left out is read for the eleven at every main step; a part on which a class differs from the whole's is a lead (rule 4) and changes no class.",
+  "12. 'Each term in a unit of its own' (step 1, beside): a term of the yardstick over the root mean square of the same term for one downstream fly against the others.",
+  "13. The prediction per class is mechanical: a class is predicted to hold where its stated chance is above 1 in 2, not to hold below, even at 1 in 2; the predicted outcome the most likely of (a) to (c).",
+  "14. The probe's resample shares were of both stages redrawn: its 'further' findings stand against the lean, and its 'nearer' ones were helped by it (the ruling's 6)."
+ ],
+ "holds": [
+  "nothing run, fitted, searched or weighted",
+  "no gate adopted: strength by odor alone chooses and gates",
+  "Tom's word of 2026-11-29 18:40 used for nothing: no fit, no setting chosen by validation2 or the APL16 panel",
+  "the control and kiwi mixtures held out",
+  "nothing chosen from E138's readings of validation2",
+  "Pratyush's hemibrain only",
+  "Remy's processed data without the bouton fly 2022-10-21 fly02 and her older megamat flies",
+  "Yang's processed products only",
+  "no bouton region given an identity"
+ ],
+ "revisions": [],
+ "calls": {
+  "step3": "experiments/E155_model_flies_paired.py: score_step_3(lock) -> dict",
+  "steps45": "experiments/E155_own_change.py: score_steps_4_5(lock) -> dict"
+ },
+ "files": {
+  "e134_lock": {
+   "path": "<repo>/experiments/E134_lock.json",
+   "bytes": 116395,
+   "sha256": "30015d97ea916ae42ad5c8e85535604fc9ee431b04ad27e260c71fca8636f92c"
+  },
+  "e134_no_step": {
+   "path": "<shared>/results/E134_population_baseline/flies_no_step.csv",
+   "bytes": 11431,
+   "sha256": "b45f431e3b6cb2fe30904d6556f6a6d05bb9453aae70153e22b85b04adeda88e"
+  },
+  "e154_lock": {
+   "path": "<repo>/experiments/E154_lock.json",
+   "bytes": 31616,
+   "sha256": "aa18efddbf7619390807e85b8ef37e2a94e7b9c35525da0f4120fe013026f120"
+  },
+  "e154_step1_split": {
+   "path": "<shared>/results/E154_sharing_level_pattern/step1_split.csv",
+   "bytes": 202029,
+   "sha256": "1a2781ed592e537f9fb751c5c27d8583b36f61063ece8bb194ba0797874bbcff"
+  },
+  "e150_lock": {
+   "path": "<shared>/results/E150_heldout_panels_calyx/lock.json",
+   "bytes": 30682,
+   "sha256": "4a0082f8ba1adea1f48e18dc65fec044b2f10209edde4e4b8e8e4bd0efde6fe3"
+  },
+  "e150_ladders": {
+   "path": "<shared>/results/E150_heldout_panels_calyx/part_a_ladders.csv",
+   "bytes": 12017,
+   "sha256": "c3a50c8610617809b3d3bfbdbacccedbe62c2338aea3cdf234b03b017b358c44"
+  },
+  "e148_settings_views": {
+   "path": "<shared>/results/E148_megamat_other_views/views/settings.parquet",
+   "bytes": 8760261,
+   "sha256": "291a449c8694418873de93f641c82ac660d84b3bfd3d2e5f17f92ad5eb740751"
+  },
+  "e143_lock": {
+   "path": "<repo>/experiments/E143_lock.json",
+   "bytes": 70608,
+   "sha256": "0837a09a88e4faf738d4ca921b4262f39e2b918bbe817bc49649ea6962493a1c"
+  },
+  "e148_flies_pn_dendrite": {
+   "path": "<shared>/results/E148_megamat_other_views/views/flies__pn_dendrite_megamat_on.parquet",
+   "bytes": 57863,
+   "sha256": "f0e80b62430498c7f597962ab33ecd1f51036bcbd0b7a25cef4fd083dd7e9886"
+  },
+  "e148_flies_pn_bouton": {
+   "path": "<shared>/results/E148_megamat_other_views/views/flies__pn_bouton_megamat_on.parquet",
+   "bytes": 19741,
+   "sha256": "fde52311c8406c6e45062cd6f092f083aebe3946316b1f76b4746c15f5d8a911"
+  },
+  "e148_flies_kc_claw": {
+   "path": "<shared>/results/E148_megamat_other_views/views/flies__kc_claw_megamat_on.parquet",
+   "bytes": 16746,
+   "sha256": "01d897ae3e03e0387d51957ba5fcaf9799c3ea98aceaaaf15d445354b7c4acd8"
+  },
+  "e148_flies_kc_soma": {
+   "path": "<shared>/results/E148_megamat_other_views/views/flies__kc_soma_megamat_on.parquet",
+   "bytes": 16326,
+   "sha256": "a575e8cde56c7603637375cd24734d0ee212b86f8430713c140d1e3ee9fbea42"
+  },
+  "e152_parts_validation2_k": {
+   "path": "<shared>/results/E152_odor_sampling/views/parts_validation2_k.parquet",
+   "bytes": 4897870,
+   "sha256": "13bed11cdcdc0b93ce98b3f0fe7f19f86117fa91cc06d018d98ae0f9395447ee"
+  },
+  "e152_flies_validation2_k": {
+   "path": "<shared>/results/E152_odor_sampling/views/flies_validation2_k.parquet",
+   "bytes": 183322,
+   "sha256": "56383b7cb7e0c5c82bf682fbc1e53514d41683bb7ce012826eaf9b7156f10ed1"
+  },
+  "e152_parts_cmix": {
+   "path": "<shared>/results/E152_odor_sampling/views/parts_cmix.parquet",
+   "bytes": 456647,
+   "sha256": "0083138cf219ea8b91a940f2db9ead2da419eba616a0cad874938616eba3b459"
+  },
+  "e152_flies_cmix": {
+   "path": "<shared>/results/E152_odor_sampling/views/flies_cmix.parquet",
+   "bytes": 55915,
+   "sha256": "a0a3ec27a6080e244121e8896c72f0b744a6e09b679e27e5ac132aa58c422690"
+  },
+  "e152_parts_apl16_on": {
+   "path": "<shared>/results/E152_odor_sampling/views/parts_apl16_on.parquet",
+   "bytes": 64876446,
+   "sha256": "4b33bebb96b4536e9a2971781e2bb1ec8de52a70b3fba55fc1f1011d9fd33b79"
+  },
+  "e152_flies_apl16_on": {
+   "path": "<shared>/results/E152_odor_sampling/views/flies_apl16_on.parquet",
+   "bytes": 217629,
+   "sha256": "00e14177dc6fc380eb6dea3f14274fc981e12918cd15ae76bf301a053663bb87"
+  },
+  "e152_parts_apl16_off": {
+   "path": "<shared>/results/E152_odor_sampling/views/parts_apl16_off.parquet",
+   "bytes": 17802872,
+   "sha256": "49968bd5e99b351e7802ec67ecb7b41cbabb813301197fccd175755888417212"
+  },
+  "e152_flies_apl16_off": {
+   "path": "<shared>/results/E152_odor_sampling/views/flies_apl16_off.parquet",
+   "bytes": 209605,
+   "sha256": "2eccb3c434a4ee55c8efb09af95d730d871f15393e3506c56d057cea600a42fe"
+  },
+  "e152_parts_kmix": {
+   "path": "<shared>/results/E152_odor_sampling/views/parts_kmix.parquet",
+   "bytes": 2766660,
+   "sha256": "1a690681d509d835bce09e994eaa7e63f3a41f10f258231bed8ab32112491266"
+  },
+  "e152_flies_kmix": {
+   "path": "<shared>/results/E152_odor_sampling/views/flies_kmix.parquet",
+   "bytes": 57541,
+   "sha256": "73dd8c0f6675fa3eedc1fb7a9955dc9c7a529aa9d6ed13da6a68e4d60dd907ce"
+  },
+  "e152_parts_validation2_i": {
+   "path": "<shared>/results/E152_odor_sampling/views/parts_validation2_i.parquet",
+   "bytes": 5573987,
+   "sha256": "571ab29bd97e72bc6b8a7af7e0f1ad9c6bfc0e174ad5559cf53a3fc5c22c98e1"
+  },
+  "e152_flies_validation2_i": {
+   "path": "<shared>/results/E152_odor_sampling/views/flies_validation2_i.parquet",
+   "bytes": 87762,
+   "sha256": "38639e7f740aea1adfb98db24eec9eab61757cb43ecb5123132977a58902d83a"
+  },
+  "e152_parts_validation2_j": {
+   "path": "<shared>/results/E152_odor_sampling/views/parts_validation2_j.parquet",
+   "bytes": 1988410,
+   "sha256": "3da7c111014447856805a090d011515889b4bc294667ad3090f3b0a74c189812"
+  },
+  "e152_flies_validation2_j": {
+   "path": "<shared>/results/E152_odor_sampling/views/flies_validation2_j.parquet",
+   "bytes": 85633,
+   "sha256": "b41251125dede9dda838d66049ec277d53072e2a25c0465dfce54fcbcc654bdf"
+  },
+  "e134_model_input_P3": {
+   "path": "<shared>/results/E134_population_baseline/populations_score/megamat_fitted__C2__P3__orn__megamat__on.parquet",
+   "bytes": 14793,
+   "sha256": "30ea9e2ef2dbf668fbdfd7ee81c930e1786ed75c920554e45c90eacb40a785de"
+  },
+  "e134_model_input_P4": {
+   "path": "<shared>/results/E134_population_baseline/populations_score/megamat_fitted__C2__P4__orn__megamat__on.parquet",
+   "bytes": 14793,
+   "sha256": "b1ba921b9edf35bbea0aa822408ff6a7400e596f10d5c87d2e6baa48898d1c8c"
+  },
+  "e134_model_input_M2": {
+   "path": "<shared>/results/E134_population_baseline/populations_score/megamat_fitted__C2__M2__orn__megamat__on.parquet",
+   "bytes": 14793,
+   "sha256": "da7af8646eafe76d3a7da77abcc9c228fa306311c7c4076ea7be330b8b43e098"
+  },
+  "e134_model_input_M3": {
+   "path": "<shared>/results/E134_population_baseline/populations_score/megamat_fitted__C2__M3__orn__megamat__on.parquet",
+   "bytes": 14793,
+   "sha256": "adb939d28912ad2b5792201aff691c2b25fc33e797d3b99c9bd40b765bc99193"
+  }
+ }
+}
