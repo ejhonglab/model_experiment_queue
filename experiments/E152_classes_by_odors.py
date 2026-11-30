@@ -1226,8 +1226,8 @@ def _shares(x: pd.Series) -> Dict[str, float]:
 def class_summary(classes: pd.DataFrame, ident: pd.DataFrame) -> pd.DataFrame:
     """Per class: "stands through the odors" (the class as scored on every one-odor-left-out part, in the part's own
     view; None where a part is not read and none turns), the leads (each part on which it turns, with the class there),
-    the parts not read, the entries' view beside, and its share of the two-thirds draws (over the draws read) with the
-    shares of every class."""
+    the parts not read, the entries' view beside, and its share of the two-thirds draws (over the draws read, in the
+    deciding reading only, mode 'own'; the other source's share beside) with the shares of every class."""
     rows = []
     idm = ident.set_index(['table', 'arm'])
     for (table, arm), g in classes.groupby(['table', 'arm'], sort=False):
@@ -1235,7 +1235,10 @@ def class_summary(classes: pd.DataFrame, ident: pd.DataFrame) -> pd.DataFrame:
         loo_e = g[(g.kind == 'leave_one_out') & (g['mode'] == 'entries')]
         loo_r = g[(g.kind == 'leave_one_out') & g['mode'].isin(['reread', 'own_view'])]
         tr = loo_r[loo_r.read & ~loo_r.same]
-        tt = g[(g.kind == 'two_thirds') & g.read]
+        # the two-thirds draws in the deciding reading only (mode 'own': the re-read where the check missed); each draw
+        # is also read on the other source (mode 'own_view'), beside, never pooled with it
+        tt = g[(g.kind == 'two_thirds') & (g['mode'] == 'own') & g.read]
+        tt_o = g[(g.kind == 'two_thirds') & g['mode'].isin(['reread', 'own_view']) & g.read]
         idok = bool(idm.loc[(table, arm), 'identity']) if (table, arm) in idm.index else False
         read = loo[loo.read]
         turns = read[~read.same]
@@ -1273,6 +1276,8 @@ def class_summary(classes: pd.DataFrame, ident: pd.DataFrame) -> pd.DataFrame:
             n_two_thirds_read=int(len(tt)),
             share_two_thirds=float(tt.same.mean()) if len(tt) else np.nan,
             shares_two_thirds=json.dumps(_shares(tt['cls'])),
+            n_two_thirds_other_source_read=int(len(tt_o)),
+            share_two_thirds_other_source=float(tt_o.same.mean()) if len(tt_o) else np.nan,
             marks='; '.join(dict.fromkeys(m for s in g['marks'] for m in str(s).split('; ') if m))))
     return pd.DataFrame(rows)
 

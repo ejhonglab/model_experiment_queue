@@ -464,3 +464,20 @@ def test_setting_of_and_records():
     recs = B.class_records({'E145': dict(cells={'A1': dict(variant='E145_A1', read_wirings=['P3'], read_half='b',
                                                            cls=dict(cls='holds'))})})
     assert recs[0].panel_name == B.A1 and recs[0].half == 'b' and recs[0].cls_scored == 'holds'
+
+
+def test_two_thirds_share_is_the_deciding_readings_only():
+    """The two-thirds share is over the deciding reading's draws (mode 'own') only; each draw's other source
+    (mode 'own_view') is given beside, never pooled with it (the pooled share read 0.4625 for A1 against the deciding
+    0.42; viki's planner, 2026-11-29 17:05)."""
+    base = dict(table='E136', arm='A1', name='A1', cls_scored='holds', marks='', group='cmix', label='x', read=True,
+                heldout_source='re-read on the part')
+    rows = [dict(base, kind='leave_one_out', mode='own', cls='holds', same=True)]
+    rows += [dict(base, kind='two_thirds', mode='own', cls=c, same=c == 'holds') for c in ('holds', 'megamat only')]
+    rows += [dict(base, kind='two_thirds', mode='own_view', cls='holds', same=True,
+                  heldout_source='saved parts, own view') for _ in range(2)]
+    s = B.class_summary(pd.DataFrame(rows), pd.DataFrame([dict(table='E136', arm='A1', identity=True)]))
+    r = s.iloc[0]
+    assert r.n_two_thirds_read == 2 and r.share_two_thirds == pytest.approx(0.5)
+    assert r.n_two_thirds_other_source_read == 2 and r.share_two_thirds_other_source == pytest.approx(1.0)
+    assert json.loads(r.shares_two_thirds) == {'holds': 0.5, 'megamat only': 0.5}
