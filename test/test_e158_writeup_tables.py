@@ -1,0 +1,42 @@
+"""analyses/E158_writeup_tables.py on planted files (no shared data)."""
+import json
+import re
+
+import pandas as pd
+
+from analyses import E158_writeup_tables as T
+
+M = T.M
+KEY = re.compile(r'^[a-z0-9_]+$')
+
+
+def test_tables_wait_without_files(tmp_path):
+    out = T.main(tmp_path).read_text()
+    assert out.count('*Waits:') >= 3 and '## The outcomes' in out
+
+
+def test_tables_on_planted_files(tmp_path):
+    e = pd.DataFrame([dict(reading=r, odor=o, flies=1.1, flies_min=0.5, flies_max=1.7, orn=0.7, family=0.14,
+                           settings_min=0.02, settings_max=0.32) for r in ('validation2/k', 'validation2/i')
+                      for o in ('PEA', '-bCar')])
+    e.insert(0, 'key', [M._key('entry', a, b) for a, b in zip(e['reading'], e['odor'])])
+    e.to_csv(tmp_path / 'step1_entries.csv', index=False)
+    pd.DataFrame([dict(key='bound_validation2_k', reading='validation2/k', bound=0.89, family=1.09)]).to_csv(
+        tmp_path / 'step1_bounds.csv', index=False)
+    pd.DataFrame([dict(key=M._key('slope', 'validation2/k', w), reading='validation2/k', who=w, slope=0.5)
+                  for w in ('flies', 'family')]).to_csv(tmp_path / 'step1_slopes.csv', index=False)
+    pd.DataFrame([dict(key=M._key('without_pea', 'validation2/k', 'family'), reading='validation2/k',
+                       setting='family', with_pea=1.09, without_pea=0.95)]).to_csv(tmp_path / 'step1_without_pea.csv',
+                                                                                    index=False)
+    pd.DataFrame([dict(reading='validation2/k', setting='family', half='all', part='strength/rate', odor=o, share=s)
+                  for o, s in (('PEA', 0.4), ('-bCar', 0.3), ('Z4-7al', 0.2), ('long', 0.1))]).to_csv(
+        tmp_path / 'step1_shares.csv', index=False)
+    (tmp_path / 'step0.json').write_text(json.dumps(dict(identities=dict(probe=dict(rows=3, passed=True,
+                                                                                    max_abs_diff=1e-4)))))
+    (tmp_path / 'step4.json').write_text(json.dumps(dict(waits='cells not read')))
+    (tmp_path / 'classes.json').write_text(json.dumps(dict(outcomes=[], waits=dict(step4='cells not read'))))
+    out = T.main(tmp_path).read_text()
+    assert '| entry_validation2_k_pea |' in out and '| bound_validation2_k |' in out and 'Waits: step 4' in out
+    assert '| top_share_validation2_k_all_pea |' in out and '| outcome_a |' in out
+    v = pd.read_csv(tmp_path / 'writeup_values.csv')
+    assert v['key'].map(lambda k: bool(KEY.match(k))).all()
