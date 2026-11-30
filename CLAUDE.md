@@ -1310,6 +1310,7 @@ Canonical experiment names for summary reports:
 | E153 | the classes since the fit of all megamat stages read under strength with sharing and under sharing alone, through the flies' and the odors' sampling |
 | E154 | the sharing error split into its level and its pattern, with the classes since the fit of all megamat stages read under strength with the pattern of sharing |
 | E155 | the saved settings against the no-step yardstick on the pattern of sharing and on strength by odor, at every megamat stage and at the held-out somata |
+| E156 | the no-step yardstick read as the model is read: the saved settings against their own input, the populations of model flies against theirs, and each setting's own stage before as the prediction for its next |
 
 ## Model-output archive (data/model_outputs/ in the shared directory)
 
