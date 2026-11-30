@@ -356,10 +356,13 @@ def yardstick(name: str, odors: Optional[Sequence[str]] = None) -> pd.Series:
 # the settings
 
 def megamat_names() -> Tuple[str, ...]:
-    """E143's 23 megamat settings and E135's nine arms, as E148 saved them."""
-    return tuple(P.MEGAMAT_SETTINGS) + tuple(n for n in E135_ARMS if n not in P.MEGAMAT_SETTINGS)
+    """Megamat's 23 saved settings (MEGAMAT_23) and E135's nine arms, as E148 saved them."""
+    return MEGAMAT_23 + E135_ARMS
 
 
+# megamat's 23 saved settings, the entry's: E148's saved settings without E135's arms (E143's 19 and E145's four cells;
+# the lock's revision 1 corrected a reading of them as E143's 23)
+MEGAMAT_23: Tuple[str, ...] = tuple(P.MEGAMAT_SETTINGS_WITHOUT_E135) + ('E145_A1', 'E145_F', 'E145_W', 'E145_X')
 E135_ARMS: Tuple[str, ...] = ('E135:R1', 'E135:rung', 'E135:rung_glom_perm', 'E135:imposed', 'E135:imposed_dff',
                               'E135:imposed_glom_perm', 'E135:imposed_glom_perm_dff', 'E135:imposed_odor_perm',
                               'E135:imposed_odor_perm_dff')
@@ -721,10 +724,10 @@ CHOICE_SET: Tuple[str, ...] = ('family', 'E136:A1', 'E139:F_inhadd1000', 'E139:B
                                'E141:D1.8_inhadd1000', 'E141:D5.8_inhadd1000', 'E141:N_inhadd1000', 'E141:G_inhadd1000')
 CHOICE_SET_WITHOUT_A1: Tuple[str, ...] = tuple(n for n in CHOICE_SET if n != 'E136:A1')
 CHOICE_BESIDE: Tuple[str, ...] = ('E139:F_inhadd314', 'E141:S_inhadd1000')
-# (d): megamat's 23 less E135's four arms decide (their PN stage is fitted to or set from the dendrite flies); the four
-# beside (the supplementary ruling's 3)
-D_SETTINGS: Tuple[str, ...] = tuple(P.MEGAMAT_SETTINGS_WITHOUT_E135)
-D_BESIDE: Tuple[str, ...] = tuple(n for n in P.MEGAMAT_SETTINGS if n not in D_SETTINGS)
+# (d): megamat's 23 decide; E135's nine arms beside (their PN stage is fitted to or set from the dendrite flies; the
+# supplementary ruling's 3, met by the 23 as the lock's revision 1 reads them)
+D_SETTINGS: Tuple[str, ...] = MEGAMAT_23
+D_BESIDE: Tuple[str, ...] = E135_ARMS
 # "at an end of the range": the family's scale of the inhibition among KCs (no rise: the family, F, B and G, E154's
 # description) or the largest dose read (E150's dose ladder)
 NO_RISE: Tuple[str, ...] = ('family', 'E139:F_inhadd1000', 'E139:B_inhadd1000', 'E141:G_inhadd1000')
@@ -956,9 +959,11 @@ JUDGMENTS: Tuple[str, ...] = (
     "go beside at the held-out somata with no class (the ruling's 5).",
     "6. The APL16 somata beside: APL on against the control flies and APL off against APL output blocked (TNT), both "
     "from megamat's ORN flies.",
-    "7. (d) reads E143's 19 (megamat's 23 less E135's four arms, which go beside: their PN stage is fitted to or set "
-    "from the dendrite flies; the supplementary ruling's 3) at the ORNs to the dendrites, the ORNs to the boutons and "
-    "the dendrites to the boutons, and applies where every one is 'further than no step' on the pattern at all three.",
+    "7. (d) reads megamat's 23 (E148's saved settings without E135's arms: E143's 19 and E145's four cells) at the "
+    "ORNs to the dendrites, the ORNs to the boutons and the dendrites to the boutons, and applies where every one is "
+    "'further than no step' on the pattern at all three; E135's nine arms go beside and do not decide (their PN stage "
+    "is fitted to or set from the dendrite flies), so the supplementary ruling's 3 is met with every E135 arm beside "
+    "(the lock's revision 1).",
     "8. (g) reads the 27 at validation2's six from its ORNs on strength, and applies where none is 'nearer than no "
     "step'; S, without a class, beside.",
     "9. (i) compares, on each megamat stage from the ORNs on the 15 odors, the yardstick's pattern read once with one "
@@ -986,7 +991,16 @@ HOLDS: Tuple[str, ...] = (
     'the control and kiwi mixtures held out', "nothing chosen from E138's readings of validation2",
     "Pratyush's hemibrain only", "Remy's processed data without the bouton fly 2022-10-21 fly02 and her older megamat "
     "flies", "Yang's processed products only", 'no bouton region given an identity')
-REVISIONS: Tuple[dict, ...] = ()
+REVISIONS: Tuple[dict, ...] = (
+    dict(revision=1, time='2026-11-29 19:23', host='disco',
+         what="megamat_settings from E143's 23 (P.MEGAMAT_SETTINGS, with E135's four arms) to the entry's 23 (E143's 19 "
+              "and E145's four cells: E145_A1, E145_F, E145_W, E145_X); d_settings to all 23 and d_beside to E135's "
+              "nine arms; judgment 7 reworded",
+         why="megamat's 23 read as E143's 23 by error; the entry's 23 are E148's saved settings without E135's arms "
+             "('Megamat's 23 saved settings and E135's nine arms as E148 saved them'; step 2: 'Megamat's 23 at its four "
+             "stages, with E135's nine arms beside'); corrected after step 0's probe identity failed on it and before "
+             "any step-1 or step-2 statistic; authorized by disco, the lock's writer",
+         replaces=dict(commit='5446173', sha256='8baebc81bfffac2ceacda92aa5906f0341a178847f5e41fa275c99189ffb50c0')),)
 
 
 def _frac(chance: str) -> float:
@@ -1051,7 +1065,7 @@ def lock_contents() -> dict:
         steps={k: dict(up=v.up, down=v.down, kind=v.kind, beside=v.beside) for k, v in STEPS.items()},
         main_steps=list(MAIN_STEPS), soma_outcome_steps=SOMA_OUTCOME_STEPS, before_calyx_steps=list(BEFORE_CALYX_STEPS),
         flies_orn_steps=list(FLIES_ORN_STEPS), class_terms=list(CLASS_TERMS), gating_terms=list(GATING_TERMS),
-        term_columns=list(TERM_COLUMNS), megamat_settings=list(P.MEGAMAT_SETTINGS), e135_arms=list(E135_ARMS),
+        term_columns=list(TERM_COLUMNS), megamat_settings=list(MEGAMAT_23), e135_arms=list(E135_ARMS),
         heldout_settings=list(P.SETTINGS), eleven=list(ELEVEN), no_class_band=list(NO_CLASS_BAND),
         choice_set=list(CHOICE_SET), choice_set_without_a1=list(CHOICE_SET_WITHOUT_A1),
         choice_beside=list(CHOICE_BESIDE), d_settings=list(D_SETTINGS), d_beside=list(D_BESIDE),
@@ -1103,6 +1117,28 @@ def part_lock() -> dict:
     LOCK_COPY.write_text(txt)
     lock_path().write_text(txt)
     print(f'wrote {LOCK_COPY} and {lock_path()}; commit {LOCK_COPY.name} before any other part', flush=True)
+    return lock
+
+
+def part_revise() -> dict:
+    """Rewrites the lock with its REVISIONS (both copies, the same bytes): only before any step-1 or step-2 statistic,
+    and only when the last revision is not yet in the written lock."""
+    rd = results_dir()
+    later = sorted(str(p) for pat in ('step1*', 'step2*', 'classes*', 'provenance_step1*', 'provenance_step2*',
+                                      'provenance_score*') for p in rd.glob(pat))
+    if later:
+        raise PermissionError(f'statistics beyond step 0 exist ({later[:3]}): the lock is not revised')
+    if not REVISIONS:
+        raise RuntimeError('no revision to write')
+    old = json.loads(LOCK_COPY.read_text())
+    if [r.get('revision') for r in old.get('revisions') or []] == [r['revision'] for r in REVISIONS]:
+        print('the lock already holds these revisions: not rewritten', flush=True)
+        return old
+    lock = lock_contents()
+    txt = json.dumps(lock, indent=1) + '\n'
+    LOCK_COPY.write_text(txt)
+    lock_path().write_text(txt)
+    print(f'revised {LOCK_COPY} and {lock_path()}; commit {LOCK_COPY.name}, then rerun step 0', flush=True)
     return lock
 
 
@@ -1244,7 +1280,7 @@ def identity_decomposition() -> pd.DataFrame:
 def settings_of(name: str) -> List[str]:
     """The saved settings read at a step: megamat's 23 (E135's nine arms beside, `megamat_names`), the 27 at the
     held-out somata."""
-    return list(P.MEGAMAT_SETTINGS) if STEPS[name].down in P.MEGAMAT_READINGS else list(P.SETTINGS)
+    return list(MEGAMAT_23) if STEPS[name].down in P.MEGAMAT_READINGS else list(P.SETTINGS)
 
 
 def released_values(names: Sequence[str] = CHOICE_SET + CHOICE_BESIDE) -> pd.DataFrame:
@@ -1676,7 +1712,7 @@ def part_step2() -> dict:
     no_class = set(s0.get('no_class_settings') or [])
     rows, wrows, lrows, rrows = [], [], [], []
     for n in STEPS:
-        names = settings_of(n) + ([a for a in E135_ARMS if a not in P.MEGAMAT_SETTINGS]
+        names = settings_of(n) + ([a for a in E135_ARMS if a not in MEGAMAT_23]
                                   if STEPS[n].down in P.MEGAMAT_READINGS else [])
         x = classes_at(n, names, modes)
         for c in CLASS_TERMS:
@@ -1689,7 +1725,7 @@ def part_step2() -> dict:
             jt = ((s1.get('j') or {}).get('by_term') or {}).get(c) or {}
             x[f'{c}:yardstick_is_the_readings'] = n in set(jt.get('marked') or [])
         x['beside'] = STEPS[n].beside
-        x['e135_arm'] = x['name'].isin([a for a in E135_ARMS if a not in P.MEGAMAT_SETTINGS])
+        x['e135_arm'] = x['name'].isin(list(E135_ARMS))
         x['key'] = [_key('setting', n, s) for s in x['name']]
         rows.append(x)
         wrows.append(wiring_rows(n, names))
@@ -1798,7 +1834,7 @@ def part_score() -> dict:
     return dict(outcomes=letters, first=ml['first'], waits=waits)
 
 
-PARTS_CLI: Tuple[str, ...] = ('lock', 'step0', 'step1', 'step2', 'score')
+PARTS_CLI: Tuple[str, ...] = ('lock', 'revise', 'step0', 'step1', 'step2', 'score')
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:

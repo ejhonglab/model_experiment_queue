@@ -146,7 +146,7 @@ def test_letters_and_choice_planted():
     rows = []
     eleven = [n for n in E.ELEVEN if n not in E.NO_CLASS_BAND]
     for n in E.STEPS:
-        names = list(E.P.MEGAMAT_SETTINGS) if E.STEPS[n].down in E.P.MEGAMAT_READINGS else list(E.P.SETTINGS)
+        names = list(E.MEGAMAT_23) if E.STEPS[n].down in E.P.MEGAMAT_READINGS else list(E.P.SETTINGS)
         for s in names:
             pat = 'further than no step'
             if n == 'kc_claw->kc_soma' and s == 'E139:F_inhadd314':
@@ -212,3 +212,8 @@ def test_letter_j_per_term():
     assert j['by_term']['pattern']['applies'] and j['by_term']['pattern']['marked'] == ['orn->kc_soma']
     assert not j['by_term']['strength']['applies'] and j['by_term']['strength']['no_class'] == ['orn->kc_claw']
     assert E.outcome_text('j_pattern').endswith('On the pattern of sharing.')
+
+
+def test_megamat_23_are_the_entrys():
+    assert len(E.MEGAMAT_23) == 23 and not set(E.MEGAMAT_23) & set(E.E135_ARMS) and len(E.E135_ARMS) == 9
+    assert {'E145_A1', 'E145_F', 'E145_W', 'E145_X'} <= set(E.MEGAMAT_23) and E.D_BESIDE == E.E135_ARMS
