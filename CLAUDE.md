@@ -1308,6 +1308,7 @@ Canonical experiment names for summary reports:
 | E151 | validation2's reading of the calyx on its other flies and odors and with each ORN fly's own input |
 | E152 | the stage errors through the odors' sampling, with the two rules for partial panels on planted partial panels |
 | E153 | the classes since the fit of all megamat stages read under strength with sharing and under sharing alone, through the flies' and the odors' sampling |
+| E154 | the sharing error split into its level and its pattern, with the classes since the fit of all megamat stages read under strength with the pattern of sharing |
 
 ## Model-output archive (data/model_outputs/ in the shared directory)
 
