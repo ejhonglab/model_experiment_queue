@@ -150,13 +150,18 @@ def outcomes_table(d: dict, T: Tables) -> List[str]:
             applies = 'waits for step 4'
         elif x in 'gh' and 'steps56' in waits:
             applies = 'waits for steps 5 and 6'
+        elif x == 'g' and 'step5' in waits:
+            applies = 'waits for step 5'
+        elif x == 'h' and 'step6' in waits:
+            applies = 'waits for step 6'
         elif x == 'f' and 'step4' in waits:
             applies = 'waits for step 4'
         else:
             applies = ('yes, the outcome' if x in 'abc' else 'yes') if x in letters else 'no'
         rows.append(dict(key=f'outcome_{x}', outcome=f'({x}) {M.OUTCOMES[x]}', applies=applies, part=by_part.get(x, '')))
     out = T.add('outcomes', pd.DataFrame(rows), dict(outcome='outcome', applies='applies', part='from'))
-    names = {'step3': "step 3 (viki)", 'steps56': 'steps 5 and 6 (viki)', 'step4': 'step 4'}
+    names = {'step3': "step 3 (viki)", 'steps56': 'steps 5 and 6 (viki)', 'step4': 'step 4', 'step5': 'step 5 (viki)',
+             'step6': 'step 6 (viki)'}
     for k, w in waits.items():
         out += _waits(f'{names.get(k, k)}: {w}')
     return out

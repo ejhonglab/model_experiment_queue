@@ -1047,17 +1047,55 @@ def part_step4() -> dict:
     pops = viki_populations(lock)
     if pops is None or not len(pops):
         raise RuntimeError(f'{STEP3_MODULE} (viki\'s step 3) is not in, or wrote no populations')
+    if 'wirings' in pops:
+        pops = pops[pops['wirings'] == 'T']
     st = pd.read_csv(results_dir() / 'step2_settings.csv')
     pr = pairing_rows(st, pops)
     _write_csv(pr, 'step4_pairings.csv')
+    pl = probe_last_column(pops)
+    _write_csv(pl, 'step4_identity_probe_last.csv')
+    if not pl['passed'].all():
+        raise RuntimeError(f"the probe's last column does not hold: {pl.loc[~pl['passed'], 'key'].tolist()}")
     ol = outcome_letter(st, pr)
     rec = dict(part='step4', outcome=ol, f=letter_f(st, pr), e155_letters=e155_letters_like_for_like(st, pr),
+               probe_last_column=dict(rows=int(len(pl)), passed=bool(pl['passed'].all()),
+                                      max_abs_diff=float(pl['max_abs_diff'].max())),
+               cells=relation_counts(pr),
                relations=pr.groupby(['term', 'relation_like_for_like'], dropna=False).size().astype(int)
                .rename('n').reset_index().to_dict('records'), host=_host(), time=_now(),
                lock_sha256=lock.get('sha256'))
     _write('step4.json', rec)
     provenance('step4', lock, commits)
     return rec
+
+
+def probe_last_column(pops: pd.DataFrame) -> pd.DataFrame:
+    """The probe's two-readings table, its last column: each population's share against the model flies' own inputs
+    on the pattern (viki's step 3), within PROBE_RANGE_TOL."""
+    pp = pops.set_index(['step', 'setting', 'term'])
+    rows = []
+    for k, vals in PROBE['two_readings'].items():
+        n, st = k.split('|')
+        here = float(pp.loc[(n, st, 'pattern'), 'below']) if (n, st, 'pattern') in pp.index else np.nan
+        d = _diff(here, vals[5])
+        rows.append(dict(key=_key('probe', 'two_readings', k, 'population_share_own'), step=n, setting=st, here=here,
+                         printed=vals[5], max_abs_diff=d, passed=bool(d <= PROBE_RANGE_TOL)))
+    return pd.DataFrame(rows)
+
+
+def relation_counts(pr: pd.DataFrame) -> List[dict]:
+    """Per panel (megamat's stages, validation2's six, the control mixtures, the kiwi mixtures) and term: the cells that
+    both like-for-like readings hold, by relation, beside the as-scored relation's counts."""
+    panel = {**{f'orn->{st}': 'megamat' for st in E.STAGES}, 'orn->validation2/k': 'validation2/k',
+             'orn->cmix': 'cmix', 'orn->kmix': 'kmix'}
+    out = []
+    for (pn, c), g in pr.assign(panel=pr['step'].map(panel)).groupby(['panel', 'term'], sort=False):
+        ll = g['relation_like_for_like'].dropna()
+        sc = g.loc[ll.index, 'relation_as_scored']
+        out.append(dict(panel=pn, term=c, cells=int(len(ll)),
+                        **{f'like_for_like_{r}': int((ll == r).sum()) for r in ('agree', 'adjacent', 'oppose')},
+                        **{f'as_scored_{r}': int((sc == r).sum()) for r in ('agree', 'adjacent', 'oppose')}))
+    return out
 
 
 def e155_letters_like_for_like(st: pd.DataFrame, pr: pd.DataFrame) -> dict:
@@ -1095,7 +1133,10 @@ def part_score() -> dict:
     if s4 is None:
         waits['step4'] = 'step 4 has not run (it waits for viki\'s step 3)'
     v56 = list((parts.get('steps56') or {}).get('outcomes') or [])
-    j_guard = bool((parts.get('step3') or {}).get('guards_failed'))
+    for k, w in ((parts.get('steps56') or {}).get('waits') or {}).items():
+        waits[k] = w                               # a step of viki's that has not run (its letter waits)
+    j_guard = bool((parts.get('step3') or {}).get('guards_failed')) or \
+        bool((parts.get('steps56') or {}).get('guards_failed'))
     letters = ([s4['outcome']['first']] if s4 else [])
     for x in 'defghij':
         if x == 'd' and s2['d']['applies'] or x == 'e' and s2['e']['applies'] or \

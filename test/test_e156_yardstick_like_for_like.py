@@ -109,3 +109,22 @@ def test_letters_planted():
     assert M.outcome_letter(st, pr)['first'] == 'a'
     pr.loc[0, 'relation_like_for_like'] = 'oppose'
     assert M.outcome_letter(st, pr)['first'] == 'c'
+
+
+def test_relation_counts_and_probe_last():
+    n, f, lv = 'nearer than no step', 'further than no step', 'level with no step'
+    pr = pd.DataFrame([dict(step='orn->validation2/k', setting='family', term='pattern', relation_like_for_like='agree',
+                            relation_as_scored='adjacent'),
+                       dict(step='orn->validation2/k', setting='E136:A1', term='pattern',
+                            relation_like_for_like='oppose', relation_as_scored='oppose'),
+                       dict(step='orn->kc_soma', setting='family', term='pattern', relation_like_for_like=None,
+                            relation_as_scored='agree')])
+    c = {(r['panel'], r['term']): r for r in M.relation_counts(pr)}
+    v = c[('validation2/k', 'pattern')]
+    assert v['cells'] == 2 and v['like_for_like_agree'] == 1 and v['like_for_like_oppose'] == 1
+    assert v['as_scored_adjacent'] == 1 and c[('megamat', 'pattern')]['cells'] == 0
+    pops = pd.DataFrame([dict(step=k.split('|')[0], setting=k.split('|')[1], term='pattern', below=vals[5])
+                         for k, vals in M.PROBE['two_readings'].items()])
+    assert M.probe_last_column(pops)['passed'].all()
+    pops.loc[0, 'below'] = 0.0
+    assert not M.probe_last_column(pops)['passed'].all()
