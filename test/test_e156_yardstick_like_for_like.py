@@ -61,3 +61,51 @@ def test_inputs_named():
     assert set(M.INPUT_PANEL) == set(M.ORN_STEPS)
     p = M.model_input_path('P3', 'validation2', 'validation2')
     assert p.name == 'validation2_fitted__C2__P3__orn__validation2__on.parquet'
+
+
+def test_lock_and_prediction(tmp_path, monkeypatch):
+    pr = M.prediction()
+    assert pr['predicted_outcome'] == 'a' and pr['per_class']['h']['predicted'] == 'holds'
+    assert pr['rule'].startswith('12.')
+    assert len(M.MEGAMAT_23) == 23 and {'E145_A1', 'E145_F', 'E145_W', 'E145_X'} <= set(M.MEGAMAT_23)
+    assert not set(M.MEGAMAT_23) & set(E.E135_ARMS)
+    monkeypatch.setitem(M.DIRS, 'results', tmp_path / 'r')
+    copy = tmp_path / 'E156_lock.json'
+    monkeypatch.setattr(M, 'LOCK_COPY', copy)
+    monkeypatch.setattr(M, 'lock_contents', lambda: dict(experiment=M.EXPERIMENT, time='t'))
+    (tmp_path / 'r').mkdir()
+    (tmp_path / 'r' / 'step0.json').write_text('{}')
+    with pytest.raises(PermissionError):
+        M.part_lock()
+    (tmp_path / 'r' / 'step0.json').unlink()
+    M.part_lock()
+    assert copy.read_bytes() == (tmp_path / 'r' / 'lock.json').read_bytes()
+
+
+def _st(rows):
+    return pd.DataFrame(rows)
+
+
+def test_letters_planted():
+    n, f, lv = 'nearer than no step', 'further than no step', 'level with no step'
+    rows = []
+    for stp in M.BEFORE_CALYX_STEPS + (M.CLAW_STEP,):
+        for s in M.MEGAMAT_23:
+            rows.append({'step': stp, 'name': s, 'wirings': 'T', 'own:pattern:cls': n if stp == M.CLAW_STEP else f,
+                         'scored:pattern:cls': f})
+    st = _st(rows)
+    assert M.letter_d(st)['applies'] and M.letter_e(st)['applies']
+    st.loc[(st['step'] == 'orn->pn_bouton') & (st['name'] == 'family'), 'own:pattern:cls'] = lv
+    assert not M.letter_d(st)['applies']
+    # (a) to (c)
+    rows = [{'step': 'orn->validation2/k', 'name': s, 'wirings': 'T', 'own:pattern:cls': lv, 'own:strength:cls': lv}
+            for s in M.ELEVEN] + [{'step': 'orn->cmix', 'name': s, 'wirings': 'T', 'own:pattern:cls': lv,
+                                   'own:strength:cls': lv} for s in M.ELEVEN]
+    st = _st(rows)
+    pr = _st([dict(step='orn->validation2/k', setting='family', term='pattern', population_like_for_like=lv,
+                   relation_like_for_like='agree')])
+    assert M.outcome_letter(st, pr)['first'] == 'b'
+    st.loc[(st['step'] == 'orn->cmix') & (st['name'] == 'E136:A1'), 'own:pattern:cls'] = n
+    assert M.outcome_letter(st, pr)['first'] == 'a'
+    pr.loc[0, 'relation_like_for_like'] = 'oppose'
+    assert M.outcome_letter(st, pr)['first'] == 'c'
