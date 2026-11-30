@@ -141,3 +141,26 @@ def test_score_step_3_reads_its_own_lock(tmp_path, monkeypatch):
     with pytest.raises(RuntimeError, match='another lock'):
         S.score_step_3(dict(sha256='b'))
     assert S.F_PER_TERM and S.DECIDING_WIRINGS == 'T' and len(S.CHOICES) >= 7
+
+
+def test_units_list_read_while_its_creator_writes(tmp_path):
+    import threading
+    p = tmp_path / 'units.json'
+    p.write_text('')                                                # created, not yet written
+    body = json.dumps(dict(units=[dict(index=0, tag='t0')]))
+
+    def later():
+        import time
+        time.sleep(0.3)
+        p.write_text(body[:10])                                     # cut short first
+        time.sleep(0.2)
+        p.write_text(body)
+    th = threading.Thread(target=later)
+    th.start()
+    got = S.read_units_list(p, tries=40, wait=0.05)
+    th.join()
+    assert got['units'][0]['tag'] == 't0'
+    q = tmp_path / 'never.json'
+    q.write_text('')
+    with pytest.raises(RuntimeError, match='stayed empty'):
+        S.read_units_list(q, tries=3, wait=0.01)

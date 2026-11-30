@@ -167,6 +167,21 @@ def units_list_path() -> Path:
     return units_dir() / 'units.json'
 
 
+def read_units_list(p: Path, tries: int = 120, wait: float = 0.5) -> dict:
+    """units.json as written: its creator writes it right after creating it exclusively, so a reader that finds it empty
+    or cut short (another process between the create and the write) reads it again, every `wait` s, `tries` times."""
+    last = None
+    for _ in range(int(tries)):
+        try:
+            txt = p.read_text()
+            if txt.strip():
+                return json.loads(txt)
+        except (OSError, ValueError) as e:      # empty or partly written: the creator is still writing
+            last = e
+        time.sleep(wait)
+    raise RuntimeError(f'{p} stayed empty or unreadable ({last})')
+
+
 def units() -> List[Unit]:
     """Every unit, in a fixed order: the list written once (units.json beside the units, created exclusively by the
     first host to enumerate them) and read by every host after, so that shards never shift."""
@@ -185,7 +200,7 @@ def units() -> List[Unit]:
                                        default=str))
             except FileExistsError:
                 pass
-        listed = json.loads(p.read_text())['units']
+        listed = read_units_list(p)['units']
         _C['units'] = [Unit(**{k: u[k] for k in Unit._fields}) for u in listed]
         missing = [u.tag for u in _C['units'] if u.tag not in _C['rows']]
         if missing:
