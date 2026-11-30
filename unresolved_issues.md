@@ -8,22 +8,6 @@ directory's notes/ and are linked from here.
 
 ## Open
 
-### E152's part B pooled two readings in its two-thirds shares (found 2026-11-29 17:05, viki's E153 Summary planner)
-- **What.** E152's part B reads each two-thirds draw twice at the held-out somata: in the deciding reading (mode 'own',
-  the re-read on the part, since step 0's re-read check missed) and on the other source beside (mode 'own_view', the
-  saved parts' own view). `class_summary` (experiments/E152_classes_by_odors.py) took the share of the two-thirds draws
-  over both rows of every draw, so part_b_summary.csv's `share_two_thirds` pooled the two readings: A1 0.4625 where
-  the deciding reading gives 0.42 (and D1.8 0.3125 for 0.265, D5.8 0.2825 for 0.245, as the planner read them).
-- **What it affects.** E152's part_b_summary.csv / .json `share_two_thirds` and `shares_two_thirds`, and every place that
-  quotes them: E152's note and tables, the Summary's passages on the odors' sampling, E153's entry (its "as scored"
-  two-thirds shares) and E153's `share_two_thirds_e152` beside column if it read the summary. Part B's verdicts ("stands
-  through the odors", outcome (h)) are not affected: they read the one-odor-left-out parts in mode 'own' only.
-- **What has been done.** The share is now over mode 'own' only, with the other source's share beside
-  (`share_two_thirds_other_source`), and a test (hal, this commit). Part B's final run is to be redone from the fixed
-  commit (2 min, no simulation), and the quoting places told.
-- **What remains.** Rerun part B and post the corrected shares; disco amends E152's note and tables; viki's planner the
-  Summary's passages and E153's entry.
-
 ### E134's mixture rows read the flies under a fixed stimulus order (found 2026-11-24 22:53, viki's held-out-panels planner)
 - **What.** Remy's kiwi / control mixture sessions present their stimuli in a fixed order: solvent, the five components,
   then the mixture at -2, -1 and 0, three consecutive presentations each (her olfactometer configs,
@@ -295,6 +279,26 @@ directory's notes/ and are linked from here.
   These two tables and the structure targets' are still typed.
 
 ## Resolved
+
+### E152's part B pooled two readings in its two-thirds shares (found 2026-11-29 17:05, viki's E153 Summary planner)
+- **What.** E152's part B reads each two-thirds draw twice at the held-out somata: in the deciding reading (mode 'own',
+  the re-read on the part, since step 0's re-read check missed) and on the other source beside (mode 'own_view', the
+  saved parts' own view). `class_summary` (experiments/E152_classes_by_odors.py) took the share of the two-thirds draws
+  over both rows of every draw, so part_b_summary.csv's `share_two_thirds` pooled the two readings: A1 0.4625 where
+  the deciding reading gives 0.42 (and D1.8 0.3125 for 0.265, D5.8 0.2825 for 0.245, as the planner read them).
+- **What it affects.** E152's part_b_summary.csv / .json `share_two_thirds` and `shares_two_thirds`, and every place that
+  quotes them: E152's note and tables, the Summary's passages on the odors' sampling, E153's entry (its "as scored"
+  two-thirds shares) and E153's `share_two_thirds_e152` beside column if it read the summary. Part B's verdicts ("stands
+  through the odors", outcome (h)) are not affected: they read the one-odor-left-out parts in mode 'own' only.
+- **What has been done.** The share is now over mode 'own' only, with the other source's share beside
+  (`share_two_thirds_other_source`), and a test (hal, 47a732b). Part B's final run is to be redone from the fixed
+  commit (2 min, no simulation), and the quoting places told.
+- **Resolved 2026-11-29 17:26.** Fixed in 47a732b (the deciding reading only, the other source beside, with a test) and
+  7985fdb (part B's own re-read units read again beside disco's re-read table, which leaves them out since 01191b2);
+  part B's final rerun at 17:17 from a clean checkout at 7985fdb ('final', (h) "holds", every verdict unchanged):
+  A1 0.420, D1.8 0.265, D5.8 0.245 (the other source 0.505, 0.360, 0.320). E152's note amended by disco (17:19); E153's
+  entry annotated by viki (17:20); the Summary's placeholders refilled and one limit bullet reworded by viki (d318299).
+  E153's `share_two_thirds_e152` was never affected (it read mode 'own' rows).
 
 ### E145's write-up gave the first fit's consistency between the halves as E136's pooled value (found 2026-11-27 20:16, viki's idle-host planner; confirmed by disco 20:20; resolved 2026-11-27 20:32, queue 4e98e0d)
 - **What.** analyses/E145_writeup_tables.py read A1's `consistency_rho` from E136's consistency file, which pools E136's five
