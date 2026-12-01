@@ -301,3 +301,12 @@ def test_megamat_all_halves(monkeypatch):
     monkeypatch.setattr(M, 'reading_flies', lambda r: tuple(f'f{i}' for i in range(7 if 'dendrite' in r else 4)))
     assert len(M.megamat_all_halves('megamat/pn_dendrite')) == 70           # every 3- and 4-subset of 7
     assert len(M.megamat_all_halves('megamat/kc_soma')) == 6
+
+
+def test_letter_i_without_rule_2():
+    dets = [dict(gate='strength', factor='aplpn', determined=True)]
+    ch = {'S_a': dict(cell='a1000_k5p832_b0p155'), 'T_b': dict(cell='a1000_k5p832_b0p155')}
+    out = M.letters_of('strength', False, ch, pd.DataFrame(), dets)
+    assert out['outcome'] == 'c' and out['i']
+    dets = [dict(gate='strength', factor='aplpn', determined=False)]
+    assert not M.letters_of('strength', False, ch, pd.DataFrame(), dets)['i']

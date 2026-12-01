@@ -2690,10 +2690,11 @@ def letters_of(gate: str, decides: bool, ch: Mapping[str, dict], kdf: pd.DataFra
     """The outcome among (a) to (e) under a gate, in OUTCOME_RULE's order, and (i) (D14); (a) waits on viki's step 5
     ("readable")."""
     cells = {s: ch[s]['cell'] for s in ch}
+    i = letter_i(gate, cells, dets)
     if not decides:
-        return dict(outcome='c', why='rule 2')
+        return dict(outcome='c', why='rule 2', i=i)
     if not all(cells.values()):
-        return dict(outcome=None, why='a choice without a cell')
+        return dict(outcome=None, why='a choice without a cell', i=i)
     cs = [cell(v) for v in cells.values()]
     if all(abs(c.pn_inhadd - PN_INHADD_DEFAULT) < 1e-9 for c in cs):
         out = dict(outcome='e')
@@ -2707,20 +2708,61 @@ def letters_of(gate: str, decides: bool, ch: Mapping[str, dict], kdf: pd.DataFra
         below = all(c.kckc < DOSE_END - 1e-9 for c in cs)
         out = dict(outcome='a' if (hold and below) else 'b', waits_readable=bool(hold and below),
                    why=None if (hold and below) else 'a choice does not hold, stand or lie below x5.83')
-    same_b = len({c.aplpn for c in cs}) == 1
-    det_b = next((d for d in dets if d['gate'] == gate and d['factor'] == 'aplpn'), {})
-    out['i'] = bool(same_b and det_b.get('determined'))
+    out['i'] = i
     return out
 
 
+def letter_i(gate: str, cells: Mapping[str, Optional[str]], dets: Sequence[Mapping]) -> bool:
+    """(i), D14 as ruled: both choices at the same APL->bouton level, each with its loss rising by more than 0.010 to
+    the other level where read (the factor 'determined')."""
+    if not all(cells.values()):
+        return False
+    same_b = len({cell(v).aplpn for v in cells.values()}) == 1
+    det_b = next((d for d in dets if d['gate'] == gate and d['factor'] == 'aplpn'), {})
+    return bool(same_b and bool(det_b.get('determined')))
+
+
 def part_score() -> dict:
+    """The letters: the outcome under strength by odor (of record) and under strength with the pattern (beside, a
+    description); (f), (g) per clause, (h) at the 24 cells (its VM4 clause waits on viki's step 2), (i) per gate (D14,
+    from step 4's choices and determination), (j) and (a)'s "readable" waiting on viki's step 5, (k)."""
     lock = require_lock()
-    require_step0(passed=False)
+    s0 = require_step0(passed=False)
+    commits = H.code_commits()
     p = results_dir() / 'step4.json'
     s4 = json.loads(p.read_text()) if p.exists() else {}
-    rec = dict(outcomes=[], waits=dict(step4=s4.get('waits', 'step 4 has not run')), time=_now(), host=_host(),
+    if not s4 or s4.get('waits'):
+        rec = dict(outcomes=[], waits=dict(step4=s4.get('waits', 'step 4 has not run')), time=_now(), host=_host(),
+                   lock_sha256=lock.get('sha256'))
+        _write('classes.json', rec)
+        return rec
+    dets = pd.read_csv(results_dir() / 'step4_determined.csv').to_dict('records')
+    per_gate = {}
+    for g in GATES:
+        L = dict(s4['letters'][g])
+        cells = {sd: (s4['choices'][g][sd] or {}).get('cell') for sd in CHOICE_SIDES}
+        L['i'] = letter_i(g, cells, dets)
+        per_gate[g] = L
+    six = s4['six']
+    clauses = dict(f='holds' if six['f'] else 'does not hold',
+                   g_own='holds' if six['g_own'] else 'does not hold',
+                   g_scored='holds' if six['g_scored'] else 'does not hold',
+                   h_cells='holds' if six['h_cells'] else 'does not hold', h_vm4='waits on viki\'s step 2',
+                   i='holds' if per_gate['strength']['i'] else 'does not hold',
+                   j='waits on viki\'s step 5')
+    k = not bool(s0.get('identity_passed'))
+    rec_ = per_gate['strength']
+    letters = ([rec_['outcome']] if rec_.get('outcome') else []) + \
+        [c for c in ('f', 'g_own', 'g_scored', 'h_cells', 'i') if clauses[c] == 'holds'] + (['k'] if k else [])
+    waits = dict(step2_h="(h)'s clause with VM4 in the input: viki's step 2", step5_j="(j) and (a)'s 'readable': viki's "
+                 "step 5")
+    rec = dict(outcomes=letters, clauses=clauses, per_gate=per_gate, beside=dict(gate='strength_pattern',
+               outcome=per_gate['strength_pattern'].get('outcome'), description=True), waits=waits,
+               outcome_text={x: OUTCOMES[x[:1]] for x in letters}, prediction=lock.get('prediction'),
+               no_class=s4.get('no_class'), unheld=s4.get('unheld'), time=_now(), host=_host(),
                lock_sha256=lock.get('sha256'))
     _write('classes.json', rec)
+    provenance('score', lock, commits)
     return rec
 
 
