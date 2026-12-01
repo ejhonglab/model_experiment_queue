@@ -50,3 +50,14 @@ def test_step4_tables_on_planted_files(tmp_path):
         tmp_path / 'step4_choices.csv', index=False)
     out = T.main(tmp_path).read_text()
     assert '| rule2_strength_s_record_joint |' in out and '| choice_strength_joint_s_a |' in out
+
+
+def test_step2_tables_on_planted_files(tmp_path):
+    pd.DataFrame([dict(key='step2_strength_family_validation2_validation2_k', gate='strength', setting='family',
+                       input='validation2', reading='validation2/k', n=8, spread=0.04, base=1.09, measured=1.10,
+                       perm1=1.11, measured_change=0.01, perm1_change=0.02, measured_beyond_spread=False)]).to_csv(
+        tmp_path / 'step2_own.csv', index=False)
+    (tmp_path / 'step2_h.json').write_text(json.dumps(dict(flies=1.114, half=0.557, holds=True, settings=dict(
+        family=dict(pea=0.2, n=4, holds=True)))))
+    out = T.main(tmp_path).read_text()
+    assert '| step2_strength_family_validation2_validation2_k |' in out and '| h_vm4_family |' in out

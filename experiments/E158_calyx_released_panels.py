@@ -2785,6 +2785,129 @@ def letter_i(gate: str, cells: Mapping[str, Optional[str]], dets: Sequence[Mappi
     return bool(same_b and bool(det_b.get('determined')))
 
 
+# ---------------------------------------------------------------------------
+# step 2 (viki's runner): each panel's own glomeruli, read through this reader into own_glomeruli/views/
+
+STEP2_READINGS: Dict[str, Tuple[str, ...]] = {'megamat': ('stage',) + MEGAMAT_READINGS,
+                                              'validation2': ('validation2/k', 'validation2/i', 'validation2/j'),
+                                              'mixtures': ('cmix', 'kmix')}
+STEP2_VARIANTS: Tuple[str, ...] = ('base', 'measured', 'perm1')
+
+
+def _own_context():
+    """This reader on the runner's own_glomeruli/views/ (its `_views_context`: the views folder pointed there, the caches
+    emptied before and after)."""
+    return _runner()._views_context()
+
+
+def step2_runs(setting: str, inp: str, variant: str, wirings: Sequence[str] = WIRINGS) -> Dict[str, object]:
+    """Step 2's runs per wiring: 'base' the setting's saved read at the lab's input (the runner's `reference_run`),
+    'measured' and 'perm1' the runner's own reads (its `own_tag`, `run_dirs`); a wiring not saved left out."""
+    from kcq import stage_readings as R
+    G = _runner()
+    out = {}
+    for w in wirings:
+        try:
+            out[w] = G.reference_run(setting, inp, w) if variant == 'base' else \
+                R.load_step3_run(G.own_tag(setting, inp, variant, w), dirs=G.run_dirs(G.OWN))
+        except (FileNotFoundError, KeyError, ValueError):
+            pass
+    return out
+
+
+def step2_errors(gate: str) -> pd.DataFrame:
+    """Per setting, input, reading and variant (the lab's input, the measured rows, the permuted control), each wiring's
+    error under a gate against all the flies by this reader (the permuted control's views read into
+    own_glomeruli/views/ where missing); megamat's 'stage' the root mean square of its four stages."""
+    rows = []
+    with _own_context() as Mm:
+        for st in ('family', 'A1'):
+            for inp in STEP2_READINGS:
+                for v in STEP2_VARIANTS:
+                    name = f'{st}__{v}'
+                    rs = [r for r in ALL_READINGS if INPUT_OF[r] == inp]
+                    if not all(Mm.views_path(r, name).exists() for r in rs):
+                        runs = step2_runs(st, inp, v)
+                        if not runs:
+                            continue
+                        Mm.read_cell(name, {inp: runs}, write=True)
+                        Mm._C.clear()
+                    vals = {}
+                    for r in rs:
+                        try:
+                            vals[r] = Mm.gate_values(r, gate, HALF_ALL, mode='own', names=[name])
+                        except RuntimeError:
+                            vals[r] = pd.Series(dtype=float)
+                    for w in WIRINGS:
+                        e = {r: float(vals[r].get((name, w), np.nan)) for r in rs}
+                        for k in STEP2_READINGS[inp]:
+                            x = Mm.megamat_term({r: e[r] for r in MEGAMAT_READINGS}) if k == 'stage' else e.get(k)
+                            if x is not None and np.isfinite(x):
+                                rows.append(dict(setting=st, input=inp, reading=k, variant=v, wiring=w, gate=gate,
+                                                 value=float(x)))
+    return pd.DataFrame(rows)
+
+
+def step2_table() -> pd.DataFrame:
+    """Step 2's table: per setting, input and reading, under each gate, the mean over the wirings (A1 on megamat on T,
+    where its read at the lab's input is saved) of the lab's input, the measured rows and the permuted control, the two
+    changes from the lab's input, and the spread (D8: megamat's stage error and its stages E136's scored spreads under
+    strength; every other spread the SD over the family's eight wirings at the lab's input, the runner's own)."""
+    out = []
+    for gate in GATES:
+        e = step2_errors(gate)
+        if not len(e):
+            continue
+        sp_e136 = e136_spreads('strength') if gate == 'strength' else {}
+        for (st, inp, k), g in e.groupby(['setting', 'input', 'reading'], sort=False):
+            ws = list(T_WIRINGS) if (st == 'A1' and inp == 'megamat') else list(WIRINGS)
+            p = g[g['wiring'].isin(ws)].pivot_table(index='wiring', columns='variant', values='value')
+            fam = e[(e['setting'] == 'family') & (e['input'] == inp) & (e['reading'] == k) & (e['variant'] == 'base')]
+            sp = sp_e136.get(k) if k in sp_e136 else spread(dict(zip(fam['wiring'], fam['value'])))
+            rec = dict(key=_key('step2', gate, st, inp, k), gate=gate, setting=st, input=inp, reading=k, n=len(p),
+                       spread=sp)
+            for v in STEP2_VARIANTS:
+                rec[v] = float(p[v].mean()) if v in p else np.nan
+            for v in ('measured', 'perm1'):
+                rec[f'{v}_change'] = float((p[v] - p['base']).mean()) if v in p and 'base' in p else np.nan
+            rec['measured_beyond_spread'] = bool(np.isfinite(rec['measured_change']) and np.isfinite(sp) and
+                                                abs(rec['measured_change']) > sp)
+            out.append(rec)
+    return pd.DataFrame(out)
+
+
+def h_vm4() -> dict:
+    """(h)'s second clause (D13): PEA's strength/rate entry at the six, the mean view over T, with VM4 in the input (step
+    2's measured rows, DL4 and VM4 added) for the family and A1, under half the flies' value."""
+    flies = float(table('validation2/k').fly_parts['strength/rate'][PEA].mean())
+    out = {}
+    with _own_context() as Mm:
+        t = Mm.table('validation2/k')
+        df = t.model_parts['strength/rate']
+        for st in ('family', 'A1'):
+            name = f'{st}__measured'
+            sel = (df.index.get_level_values('half') == HALF_ALL) & (df.index.get_level_values('name') == name) & \
+                df.index.get_level_values('wiring').isin(list(T_WIRINGS))
+            x = df[sel]
+            pea = float(x[PEA].mean()) if len(x) == len(T_WIRINGS) else np.nan
+            out[st] = dict(pea=pea, n=int(len(x)), holds=bool(np.isfinite(pea) and pea < 0.5 * flies))
+    return dict(flies=flies, half=0.5 * flies, settings=out,
+                holds=bool(all(v['holds'] for v in out.values())))
+
+
+def part_step2_tables() -> dict:
+    """Step 2's table (step2_own.csv) and (h)'s VM4 clause (step2_h.json), from viki's step 2."""
+    lock = require_lock()
+    commits = H.code_commits()
+    t0 = time.time()
+    tab = step2_table()
+    _write_csv(tab, 'step2_own.csv')
+    h = h_vm4()
+    _write('step2_h.json', dict(h, time=_now(), host=_host(), lock_sha256=lock.get('sha256')))
+    provenance('step2_tables', lock, commits)
+    return dict(rows=int(len(tab)), h=h, seconds=round(time.time() - t0, 1))
+
+
 def part_score() -> dict:
     """The letters: the outcome under strength by odor (of record) and under strength with the pattern (beside, a
     description); (f), (g) per clause, (h) at the 24 cells (its VM4 clause waits on viki's step 2), (i) per gate (D14,
@@ -2800,6 +2923,8 @@ def part_score() -> dict:
         _write('classes.json', rec)
         return rec
     dets = pd.read_csv(results_dir() / 'step4_determined.csv').to_dict('records')
+    ph = results_dir() / 'step2_h.json'
+    hv = json.loads(ph.read_text()) if ph.exists() else None
     per_gate = {}
     for g in GATES:
         L = dict(s4['letters'][g])
@@ -2810,26 +2935,30 @@ def part_score() -> dict:
     clauses = dict(f='holds' if six['f'] else 'does not hold',
                    g_own='holds' if six['g_own'] else 'does not hold',
                    g_scored='holds' if six['g_scored'] else 'does not hold',
-                   h_cells='holds' if six['h_cells'] else 'does not hold', h_vm4='waits on viki\'s step 2',
+                   h_cells='holds' if six['h_cells'] else 'does not hold',
+                   h_vm4=(('holds' if hv['holds'] else 'does not hold') if hv else 'waits on viki\'s step 2'),
                    i='holds' if per_gate['strength']['i'] else 'does not hold',
                    j='waits on viki\'s step 5')
     k = not bool(s0.get('identity_passed'))
     rec_ = per_gate['strength']
     letters = ([rec_['outcome']] if rec_.get('outcome') else []) + \
-        [c for c in ('f', 'g_own', 'g_scored', 'h_cells', 'i') if clauses[c] == 'holds'] + (['k'] if k else [])
-    waits = dict(step2_h="(h)'s clause with VM4 in the input: viki's step 2", step5_j="(j) and (a)'s 'readable': viki's "
-                 "step 5")
+        [c for c in ('f', 'g_own', 'g_scored', 'h_cells', 'h_vm4', 'i') if clauses[c] == 'holds'] + (['k'] if k else [])
+    if clauses['h_cells'] == 'holds' and clauses['h_vm4'] == 'holds':
+        letters.append('h')
+    waits = dict(step5_j="(j) and (a)'s 'readable': viki's step 5")
+    if hv is None:
+        waits['step2_h'] = "(h)'s clause with VM4 in the input: viki's step 2"
     rec = dict(outcomes=letters, clauses=clauses, per_gate=per_gate, beside=dict(gate='strength_pattern',
                outcome=per_gate['strength_pattern'].get('outcome'), description=True), waits=waits,
                outcome_text={x: OUTCOMES[x[:1]] for x in letters}, prediction=lock.get('prediction'),
-               no_class=s4.get('no_class'), unheld=s4.get('unheld'), time=_now(), host=_host(),
+               no_class=s4.get('no_class'), unheld=s4.get('unheld'), h_vm4=hv, time=_now(), host=_host(),
                lock_sha256=lock.get('sha256'))
     _write('classes.json', rec)
     provenance('score', lock, commits)
     return rec
 
 
-PARTS_CLI: Tuple[str, ...] = ('lock', 'step0', 'step1', 'views', 'fallback', 'step4', 'score')
+PARTS_CLI: Tuple[str, ...] = ('lock', 'step0', 'step1', 'views', 'fallback', 'step4', 'step2_tables', 'score')
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:

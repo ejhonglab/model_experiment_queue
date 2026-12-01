@@ -42,8 +42,8 @@ def _waits(what: str) -> List[str]:
 def load(d: Path) -> dict:
     out = {n: _rd(d / f'{n}.csv') for n in ('step1_entries', 'step1_bounds', 'step1_slopes', 'step1_without_pea',
                                              'step1_shares', 'step4_choices', 'step4_classes', 'step4_determined',
-                                             'step4_six', 'step4_rule2')}
-    for n in ('lock', 'step0', 'step1', 'step4', 'classes', 'provenance_step1'):
+                                             'step4_six', 'step4_rule2', 'step2_own')}
+    for n in ('lock', 'step0', 'step1', 'step4', 'classes', 'provenance_step1', 'step2_h'):
         out[n] = _js(d / f'{n}.json')
     return out
 
@@ -213,6 +213,31 @@ def realism_rows() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def step2_tables(d: dict, T: Tables) -> List[str]:
+    x = d.get('step2_own')
+    out = []
+    if x is None or not len(x):
+        return _waits("step 2's tables (--part step2_tables)")
+    out += ["Step 2 (viki's runner), beside: the family and A1 with each panel's own glomeruli added as measured "
+            "('measured'), against the lab's input ('base') and against the added rows with their odor labels permuted "
+            "('perm1'); the mean over the wirings (A1 on megamat on T), the changes from the lab's input and the "
+            "spread (D8). Under strength with the pattern a description.", '']
+    out += T.add('step2_own', x, dict(gate='gate', setting='setting', input='input', reading='reading', n='wirings',
+                                      base="the lab's input", measured='measured rows', perm1='permuted control',
+                                      measured_change='measured change', perm1_change='permuted change',
+                                      spread='spread', measured_beyond_spread='beyond the spread'),
+                 {c: '.3f' for c in ('base', 'measured', 'perm1', 'measured_change', 'perm1_change', 'spread')})
+    h = d.get('step2_h') or {}
+    if h:
+        rows = [dict(key=M._key('h_vm4', st), setting=st, pea=v.get('pea'), half=h.get('half'), holds=_yn(v.get('holds')))
+                for st, v in (h.get('settings') or {}).items()]
+        out += ["(h)'s second clause: PEA's response-rate entry at the six with VM4 in the input (the measured rows), the "
+                "mean view over T, against half the flies' value.", '']
+        out += T.add('h_vm4', pd.DataFrame(rows), dict(setting='setting', pea="PEA's entry", half="half the flies'",
+                                                       holds='under it'), dict(pea='.3f', half='.3f'))
+    return out
+
+
 def realism_table(d: dict, T: Tables) -> List[str]:
     if not d.get('step4') or d['step4'].get('waits') or not d['step4'].get('rule2_names'):
         return _waits('step 4')
@@ -265,7 +290,8 @@ def main(score_dir: Optional[Path] = None) -> Path:
             'with the pattern of sharing a class is a description. Every table has a `key` column of ASCII row names.',
             '']
     parts = [('Step 0: the identities', step0_table), ('Step 1: what a calyx can reach', step1_tables),
-             ('Step 4: the grid under each loss', step4_tables), ('Realism', realism_table),
+             ('Step 4: the grid under each loss', step4_tables), ('Step 2: each panel\'s own glomeruli', step2_tables),
+             ('Realism', realism_table),
              ('The outcomes', outcomes_table)]
     lines = head
     for title, fn in parts:
