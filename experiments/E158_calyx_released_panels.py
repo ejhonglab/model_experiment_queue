@@ -223,9 +223,16 @@ def runner_run(c: Cell, inp: str, wiring: str) -> Optional[Tuple[str, List[Path]
 
 
 def cell_held(c: Cell, inp: str, wiring: str) -> Optional[bool]:
-    """Whether a new cell's read held both response rates (the runner's `read_held`: E150's `is_held` of its row); None
-    where not read."""
-    return _runner().read_held(c, inp, wiring)
+    """Whether a new cell's read held both response rates: the runner's `read_held` (E150's `is_held` of the read's
+    last row), its grid's reads table read once and cached; None where not read."""
+    G = _runner()
+    if ('held_table',) not in _C:
+        _C[('held_table',)] = G.reads_table(G.GRID)
+    tab = _C[('held_table',)]
+    r = tab[tab.tag.astype(str) == G.grid_tag(c, inp, wiring)]
+    if r.empty:
+        return None
+    return G.is_held(r.iloc[-1].to_dict())
 
 
 # ---------------------------------------------------------------------------
@@ -1961,6 +1968,30 @@ def cells_read() -> Dict[str, bool]:
     return {n: all(views_path(r, n).exists() for r in ALL_READINGS) for n in [c.name for c in CELLS] + ['A1']}
 
 
+MIN_AVAILABLE_GB = 10.0
+
+
+def mem_available_gb() -> float:
+    """MemAvailable of /proc/meminfo, in GB (inf where unreadable)."""
+    try:
+        for line in Path('/proc/meminfo').read_text().splitlines():
+            if line.startswith('MemAvailable:'):
+                return float(line.split()[1]) / 1024.0 ** 2
+    except OSError:
+        pass
+    return float('inf')
+
+
+def wait_for_memory(min_gb: float = MIN_AVAILABLE_GB, poll: float = 60.0) -> float:
+    """Waits until MemAvailable is above `min_gb` (other lanes run beside on a shared host); returns it."""
+    while True:
+        a = mem_available_gb()
+        if a > min_gb:
+            return a
+        print(f'views: MemAvailable {a:.1f} GB, waiting for {min_gb:g} GB', flush=True)
+        time.sleep(poll)
+
+
 def part_views() -> dict:
     """Reads every cell whose runs are all in (the saved through `saved_runs`, the new through viki's runner) into this
     experiment's views; a cell whose views exist is not read again."""
@@ -1975,8 +2006,11 @@ def part_views() -> dict:
         if not all(len(v) == len(WIRINGS) for v in runs.values()):
             rec[c.name] = 'waits: ' + ', '.join(f'{k} {len(v)}/8' for k, v in runs.items())
             continue
+        a = wait_for_memory()
+        t0 = time.time()
         read_cell(c.name, runs)
         rec[c.name] = 'read'
+        print(f'views: {c.name} read in {time.time() - t0:.0f} s (MemAvailable {a:.1f} GB before)', flush=True)
     return rec
 
 

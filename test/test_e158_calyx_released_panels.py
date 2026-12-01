@@ -259,3 +259,11 @@ def test_rule2_summary_and_letters():
     assert M.letters_of('strength', True, ch, k, dets)['outcome'] == 'c'
     assert not M.letters_of('strength', True, {'S_a': dict(cell='a314_k1p8_b1'), 'T_b': dict(cell='a314_k1p8_b0p155')},
                             k, dets)['i']
+
+
+def test_wait_for_memory(monkeypatch):
+    seq = iter([5.0, 12.0])
+    monkeypatch.setattr(M, 'mem_available_gb', lambda: next(seq))
+    monkeypatch.setattr(M.time, 'sleep', lambda s: None)
+    assert M.wait_for_memory(10.0) == 12.0
+    assert M.mem_available_gb.__name__ == '<lambda>'
