@@ -49,4 +49,4 @@ def test_step4_tables_on_planted_files(tmp_path):
                        loss=0.9, lowest_all24='a314_k1_b1', control_cell='a31p4_k1_b1', control_fall=0.01)]).to_csv(
         tmp_path / 'step4_choices.csv', index=False)
     out = T.main(tmp_path).read_text()
-    assert '| rule2_strength_s_joint |' in out and '| choice_strength_joint_s_a |' in out
+    assert '| rule2_strength_s_record_joint |' in out and '| choice_strength_joint_s_a |' in out

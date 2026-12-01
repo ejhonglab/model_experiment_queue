@@ -120,15 +120,21 @@ def step4_tables(d: dict, T: Tables) -> List[str]:
     r2 = s4.get('rule2') or {}
     rows = []
     for k, forms in r2.items():
-        g, w = k.split('|')
+        parts = k.split('|')
+        g, w, rr = parts[0], parts[1], (parts[2] if len(parts) > 2 else 'record')
         for f, v in forms.items():
-            rows.append(dict(key=M._key('rule2', g, w, f), gate=g, wirings=w, form=f, median=v.get('median'),
+            rows.append(dict(key=M._key('rule2', g, w, rr, f), gate=g, wirings=w, reading=rr, form=f,
+                             median=v.get('median'),
                              least=v.get('least'), p5=v.get('p5'), own=v.get('own'), decides=_yn(v.get('decides'))))
     if rows:
-        out += ["Rule 2: ρ over the cells between each loss against one half of the flies and the other, over E143's 200 "
-                "joint splits (median and minimum decide; E150's 5th percentile and the choice's own split beside).",
-                '']
-        out += T.add('rule2', pd.DataFrame(rows), dict(gate='gate', wirings='wirings', form='loss', median='median',
+        out += ["Rule 2: ρ over the cells between each loss against one half of the flies and the other (median and "
+                "minimum decide; E150's 5th percentile and the choice's own split beside). The record: after N11's guard "
+                "missed, megamat's term by each half's own reading on E143's 20 fallback joint splits (ruled after the "
+                "lock, with the guard's table in view); a minimum over 20 splits is a weaker test than over 200. "
+                "Beside: megamat by its own reading on N4's 200 ('own200'), and rule 2 as first ruled, megamat read "
+                "once on the 200 ('once200', the reading whose guard missed).", '']
+        out += T.add('rule2', pd.DataFrame(rows), dict(gate='gate', wirings='wirings', reading='reading', form='loss',
+                                                       median='median',
                                                        least='least', p5='5th percentile', own='own split',
                                                        decides='decides'),
                      dict(median='.2f', least='.2f', p5='.2f', own='.2f'))

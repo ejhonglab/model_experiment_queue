@@ -1151,13 +1151,17 @@ RULINGS: Dict[str, Optional[str]] = {
     'N12': 'common',                    # the four wirings' mean views; the mean of each wiring's loss beside
     'N13': 'e134_family_apl16_orn',     # the APL16 model input: the family's APL16 runs' ORN stage (N13_FILES)
     # after the lock (step 4's guard missed, 2026-12-01 01:2x; the planner's answer goes here, refusing until set):
-    'N11_guard_scope': None,            # one miss sends 'all' cells to the fallback, or only the cells that 'missed'
-    'N11_guard_halves': None,           # the guard read on 'either' half (a miss on one sends both), or 'per_half'
-    'N11_fallback_splits': None,        # E143's 20 fallback joint splits (never written there): 'own_draw' (E143's
-                                        # joint_splits drawn with n 20 at its FALLBACK_SEED) or 'first_20' (of the 200)
-    'N11_fallback_partners': None,      # the six's and the APL16 partners of fallback split j: 'j' (the six's j mod 10,
-                                        # E134's paired split j, as N4) or 'choice' (the choice's own halves)
+    # ruled by viki's planner (a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-01 01:26; notes/
+    # E158_rulings.md, "N11's guard"), after the lock and before rule 2 was read (GUARD_RULING_PROVENANCE)
+    'N11_guard_scope': 'all',           # one miss sends megamat's term in rule 2 to the fallback for all 20 cells
+    'N11_guard_halves': 'either',       # a miss on any of the 80 rows sends both halves of every fallback split
+    'N11_fallback_splits': 'own_draw',  # E143's own draw: its joint_splits with n 20 at its fallback seed 0
+    'N11_fallback_partners': 'j',       # fallback split i with the six's split i mod 10 and E134's paired split i
 }
+GUARD_RULING_PROVENANCE = ("ruled by viki's planner (a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-01 "
+                           "01:26) on disco's question of 2026-12-01 01:25 (notes/E158_rulings.md, \"N11's guard\"), "
+                           "after the lock and before rule 2 was read, with the guard's 80 checks in view; no lock "
+                           "revision")
 POST_LOCK_KEYS: Tuple[str, ...] = ('N11_guard_scope', 'N11_guard_halves', 'N11_fallback_splits',
                                    'N11_fallback_partners')
 N13_FILES: Dict[str, Path] = {w: H.shared_dir() / 'data' / 'model_outputs' / 'E134_population_baseline' / 'populations' /
@@ -2064,7 +2068,8 @@ def joint_splits() -> List[dict]:
 RULE2_FORMS: Tuple[str, ...] = ('joint', 'megamat', 'six', 'apl16')
 
 
-def rule2(gate: str, wirings: Sequence[str], names: Sequence[str], forms: Sequence[str] = RULE2_FORMS) -> pd.DataFrame:
+def rule2(gate: str, wirings: Sequence[str], names: Sequence[str], forms: Sequence[str] = RULE2_FORMS,
+          megamat_mode: str = 'once') -> pd.DataFrame:
     """Per joint split and form, ρ over the cells `names` between the loss against half a and against half b on
     `wirings` (the wirings' mean views, ruling N12): megamat read once on E143's joint splits, the six's and the APL16
     halves by their own reading (ruling N11)."""
@@ -2076,7 +2081,9 @@ def rule2(gate: str, wirings: Sequence[str], names: Sequence[str], forms: Sequen
             errs = {}
             for r in READINGS:
                 h = js['splits'][r][hi]
-                mode = 'once' if r in MEGAMAT_READINGS else 'own'
+                mode = megamat_mode if r in MEGAMAT_READINGS else 'own'
+                if r in MEGAMAT_READINGS and mode == 'own':
+                    h = ('rows', sub_name(h[2]), h[2])
                 v = gate_values(r, gate, h, mode=mode, common=list(wirings))
                 errs[r] = v.droplevel('wiring')
             L[hi] = {f: frame_losses(errs, f).reindex(list(names)) for f in forms}
@@ -2593,17 +2600,25 @@ def part_step4() -> dict:
     fallback = not bool(check['passed'].all())
     modes = fallback_modes(check, r2_names) if fallback else None
     r2rows, r2 = [], {}
+    readings_r2 = [('record', None)] + ([('own200', 'own'), ('once200', 'once')] if fallback else [])
     for gate in GATES:
         for side_w, wir in (('S', S_WIRINGS), ('T', T_WIRINGS), ('all8', WIRINGS)):
-            df = rule2_fallback(gate, wir, r2_names, modes) if fallback else rule2(gate, wir, r2_names)
-            r2rows.append(df.assign(gate=gate, wirings=side_w))
-            r2[(gate, side_w)] = rule2_summary(df)
+            for rname, mm in readings_r2:
+                if rname == 'record':
+                    df = rule2_fallback(gate, wir, r2_names, modes) if fallback else rule2(gate, wir, r2_names)
+                else:
+                    df = rule2(gate, wir, r2_names, megamat_mode=mm)
+                r2rows.append(df.assign(gate=gate, wirings=side_w, reading=rname))
+                r2[(gate, side_w, rname)] = rule2_summary(df)
         print(f'step 4: rule 2 {gate} {time.time() - t0:.0f} s', flush=True)
     r2df = pd.concat(r2rows, ignore_index=True)
-    r2df.insert(0, 'key', [_key('rule2', g, w, f, j) for g, w, f, j in
-                           zip(r2df['gate'], r2df['wirings'], r2df['form'], r2df['joint'])])
+    r2df.insert(0, 'key', [_key('rule2', g, w, rr, f, j) for g, w, rr, f, j in
+                           zip(r2df['gate'], r2df['wirings'], r2df['reading'], r2df['form'], r2df['joint'])])
     _write_csv(r2df, 'step4_rule2.csv')
-    decides = {g: bool(r2[(g, 'S')]['joint']['decides'] and r2[(g, 'T')]['joint']['decides']) for g in GATES}
+    dec = lambda g, rr: bool(r2[(g, 'S', rr)]['joint']['decides'] and r2[(g, 'T', rr)]['joint']['decides'])  # noqa
+    decides = {g: dec(g, 'record') for g in GATES}
+    near_ties_r2 = {g: {rr: dec(g, rr) for rr, _ in readings_r2 if rr != 'record' and dec(g, rr) != decides[g]}
+                    for g in GATES}
     choices, classes, dets = [], [], []
     rec_choice: Dict[str, Dict[str, dict]] = {}
     for gate in GATES:
@@ -2657,8 +2672,10 @@ def part_step4() -> dict:
     _write_csv(loo, 'step4_leave_one_odor_out.csv')
     letters = {g: letters_of(g, decides[g], rec_choice[g], kdf[kdf['gate'] == g] if len(kdf) else kdf, dets)
                for g in GATES}
-    rec = dict(part='step4', no_class=nc, classed=classed, rule2={f'{g}|{w}': v for (g, w), v in r2.items()},
-               decides=decides, choices={g: {s: {k: v for k, v in rc.items() if k != 'read_losses'}
+    rec = dict(part='step4', no_class=nc, classed=classed, unheld=unheld, rule2_names=r2_names,
+               rule2={f'{g}|{w}|{rr}': v for (g, w, rr), v in r2.items()}, decides=decides, fallback=fallback,
+               guard_rulings={k: RULINGS[k] for k in POST_LOCK_KEYS}, guard_provenance=GUARD_RULING_PROVENANCE,
+               near_ties_rule2=near_ties_r2, choices={g: {s: {k: v for k, v in rc.items() if k != 'read_losses'}
                                              for s, rc in d.items()} for g, d in rec_choice.items()},
                letters=letters, six=dict(f=six['f'], g_own=six['g_own'], g_scored=six['g_scored'],
                                          h_cells=six['h_cells'], g_cells=six['g_cells'], flies_pea=six['flies_pea']),

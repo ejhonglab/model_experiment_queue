@@ -278,6 +278,8 @@ def test_fallback_switches_refuse_until_ruled_and_read_as_set(monkeypatch):
                           dict(side='S_a', half='b', cell='c2', passed=True),
                           dict(side='S_a', half='a', cell='c3', passed=True),
                           dict(side='S_a', half='b', cell='c3', passed=True)])
+    assert [M.RULINGS[k] for k in M.POST_LOCK_KEYS] == ['all', 'either', 'own_draw', 'j']
+    assert 'viki 2026-12-01 01:26' in M.GUARD_RULING_PROVENANCE
     for k in M.POST_LOCK_KEYS:
         monkeypatch.setitem(M.RULINGS, k, None)
     with pytest.raises(RuntimeError):
