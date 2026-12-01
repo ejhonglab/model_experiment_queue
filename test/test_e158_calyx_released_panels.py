@@ -310,3 +310,8 @@ def test_letter_i_without_rule_2():
     assert out['outcome'] == 'c' and out['i']
     dets = [dict(gate='strength', factor='aplpn', determined=False)]
     assert not M.letters_of('strength', False, ch, pd.DataFrame(), dets)['i']
+
+
+def test_the_pattern_spreads_half():
+    assert M.PATTERN_SPREAD_HALF == 'b' and 'viki 2026-12-01 02:00' in M.PATTERN_SPREAD_PROVENANCE
+    assert M.E154_PATTERN_SPREADS['stage'] == 0.009529 and len(M.E154_PATTERN_SPREADS) == 5

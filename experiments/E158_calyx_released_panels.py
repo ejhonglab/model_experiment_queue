@@ -911,7 +911,44 @@ def family_spreads(side: str, view: str) -> Dict[str, float]:
     out = {k: spread(allw[k].get(FAMILY_CELL, {})) for k in allw}
     if view in ('strength', 'all'):
         out.update(e136_spreads(view))
+    else:
+        out.update(megamat_family_spreads(view, PATTERN_SPREAD_HALF))
     return out
+
+
+def megamat_family_spreads(view: str, half: str) -> Dict[str, float]:
+    """Megamat's stage error and its four stages under a gate E136 did not score: the SD (ddof 1) over the family's eight
+    wirings of its error against `half` (each half by its own reading; the planner's ruling of 02:09)."""
+    per = {r: gate_values(r, view, half) for r in MEGAMAT_READINGS}
+    vals = {r: {w: float(per[r].get((FAMILY_CELL, w), np.nan)) for w in WIRINGS} for r in MEGAMAT_READINGS}
+    out = {r: spread(v) for r, v in vals.items()}
+    out['stage'] = spread({w: megamat_term({r: vals[r][w] for r in MEGAMAT_READINGS}) for w in WIRINGS})
+    return out
+
+
+def pattern_spread_guard() -> pd.DataFrame:
+    """The ruling's guard: megamat's five spreads under the pattern, from both sides, against E154's step 3 values
+    computed again by E154's own code (its `gate_errors`, the family's rows of E152's tables against E136's half b) within
+    1e-9, and against E154's printed values (6 decimals) within their rounding."""
+    from experiments import E154_sharing_level_pattern as S
+    ref = {}
+    stage_w = {}
+    for r in MEGAMAT_READINGS:
+        e = S.gate_errors(r, list(reading_odors(r)), 'e136_b', 'strength_pattern')
+        v = {w: float(e.get(('family', w), np.nan)) for w in WIRINGS}
+        ref[r] = spread(v)
+        stage_w[r] = v
+    ref['stage'] = spread({w: megamat_term({r: stage_w[r][w] for r in MEGAMAT_READINGS}) for w in WIRINGS})
+    rows = []
+    for side in CHOICE_SIDES:
+        mine = family_spreads(side, 'strength_pattern')
+        for k in ('stage',) + MEGAMAT_READINGS:
+            rows.append(dict(key=_key('pattern_spread', side, k), side=side, reading=k, here=mine[k], e154=ref[k],
+                             printed=E154_PATTERN_SPREADS[k], diff=abs(mine[k] - ref[k]),
+                             diff_printed=abs(mine[k] - E154_PATTERN_SPREADS[k]),
+                             passed=bool(abs(mine[k] - ref[k]) <= 1e-9 and
+                                         abs(mine[k] - E154_PATTERN_SPREADS[k]) <= 5e-7 + 1e-12)))
+    return pd.DataFrame(rows)
 
 
 def classify_choice(name: str, side: str, gate: str, control_fall: float, no_class: Sequence[str] = ()) -> dict:
@@ -1158,6 +1195,16 @@ RULINGS: Dict[str, Optional[str]] = {
     'N11_fallback_splits': 'own_draw',  # E143's own draw: its joint_splits with n 20 at its fallback seed 0
     'N11_fallback_partners': 'j',       # fallback split i with the six's split i mod 10 and E134's paired split i
 }
+# megamat's half for the spreads under a gate E136 did not score (strength with the pattern): half b on both sides
+PATTERN_SPREAD_HALF = 'b'
+PATTERN_SPREAD_PROVENANCE = ("ruled by viki's planner (a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-01 "
+                             "02:00) on disco's question of 2026-12-01 01:58 (notes/E158_rulings.md, \"The pattern side's "
+                             "spreads\"), after the lock and after step 4 and the score were read: under strength with the "
+                             "pattern every spread is the SD over the family's eight wirings in the gate's error, megamat's "
+                             "stage error and its four stages against half b on both sides (E153's lock); no lock revision")
+E154_PATTERN_SPREADS: Dict[str, float] = {'stage': 0.009529, 'megamat/pn_dendrite': 0.035339,
+                                          'megamat/pn_bouton': 0.012159, 'megamat/kc_claw': 0.019027,
+                                          'megamat/kc_soma': 0.024198}       # E154's step 3, as printed (6 decimals)
 GUARD_RULING_PROVENANCE = ("ruled by viki's planner (a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-01 "
                            "01:26) on disco's question of 2026-12-01 01:25 (notes/E158_rulings.md, \"N11's guard\"), "
                            "after the lock and before rule 2 was read, with the guard's 80 checks in view; no lock "
@@ -2619,6 +2666,11 @@ def part_step4() -> dict:
     decides = {g: dec(g, 'record') for g in GATES}
     near_ties_r2 = {g: {rr: dec(g, rr) for rr, _ in readings_r2 if rr != 'record' and dec(g, rr) != decides[g]}
                     for g in GATES}
+    pg = pattern_spread_guard()
+    _write_csv(pg, 'step4_pattern_spread_guard.csv')
+    if not pg['passed'].all():
+        raise RuntimeError(f"the pattern side's spreads do not return E154's step 3 values: "
+                           f"{pg.loc[~pg['passed'], 'key'].tolist()}")
     choices, classes, dets = [], [], []
     rec_choice: Dict[str, Dict[str, dict]] = {}
     for gate in GATES:
@@ -2653,6 +2705,13 @@ def part_step4() -> dict:
     cdf.insert(0, 'key', [_key('choice', g, f, s) for g, f, s in zip(cdf['gate'], cdf['form'], cdf['side'])])
     _write_csv(cdf, 'step4_choices.csv')
     kdf = pd.DataFrame(classes)
+    pt = Path(results_dir() / 'first_scored_7eae8c0' / 'step4_classes.csv')
+    first_t = None
+    if pt.exists():
+        f = pd.read_csv(pt)
+        f = f[(f['gate'] == 'strength_pattern') & (f['side'] == 'T_b')]
+        if len(f):
+            first_t = dict(cls=str(f['cls'].iloc[0]), bar=float(f['bar'].iloc[0]), share=float(f['share'].iloc[0]))
     st_rows = []
     for rec in classes:
         stv = stands(rec['cell'], rec['side'], rec['gate'], rec['cls'], rec['control_fall'])
@@ -2675,7 +2734,11 @@ def part_step4() -> dict:
     rec = dict(part='step4', no_class=nc, classed=classed, unheld=unheld, rule2_names=r2_names,
                rule2={f'{g}|{w}|{rr}': v for (g, w, rr), v in r2.items()}, decides=decides, fallback=fallback,
                guard_rulings={k: RULINGS[k] for k in POST_LOCK_KEYS}, guard_provenance=GUARD_RULING_PROVENANCE,
-               near_ties_rule2=near_ties_r2, choices={g: {s: {k: v for k, v in rc.items() if k != 'read_losses'}
+               near_ties_rule2=near_ties_r2, pattern_spread=dict(half=PATTERN_SPREAD_HALF,
+                                                                 provenance=PATTERN_SPREAD_PROVENANCE),
+               pattern_t_first_scored=first_t,
+               near_tie_spread_half=(None if first_t is None or not len(kdf) else bool(
+                   kdf[(kdf['gate'] == 'strength_pattern') & (kdf['side'] == 'T_b')]['cls'].iloc[0] != first_t['cls'])), choices={g: {s: {k: v for k, v in rc.items() if k != 'read_losses'}
                                              for s, rc in d.items()} for g, d in rec_choice.items()},
                letters=letters, six=dict(f=six['f'], g_own=six['g_own'], g_scored=six['g_scored'],
                                          h_cells=six['h_cells'], g_cells=six['g_cells'], flies_pea=six['flies_pea']),
