@@ -167,6 +167,74 @@ def step4_tables(d: dict, T: Tables) -> List[str]:
     return out
 
 
+BAND_NAMES = (('APL-on response rate', 'APL-on response rate'), ('APL-off / APL-on', 'APL-off / APL-on ratio'),
+              ('response rate ρ', 'response rate ρ, APL on'), ('odors per KC, APL on', 'odors per KC, APL on'),
+              ('odors per KC, APL off', 'odors per KC, APL off'))
+MEGAMAT_RATE_FLIES = 0.0915        # the lock's operating point (E134's: Remy's four megamat flies)
+
+
+def realism_rows() -> pd.DataFrame:
+    """Per cell (the 24, the family among them, and A1), the APL16 reads' realism bands as E136's `apl16_realism` /
+    `realism_of` read them: the mean over T (all eight beside) of the APL-on response rate, the APL-off / APL-on ratio,
+    the response rate ρ with APL on and the odors per KC's distance from the flies (APL on, APL off); which band is
+    left on which wirings; the megamat response rate with APL on at the operating point (the megamat reads, two
+    spikes)."""
+    import numpy as np
+    from experiments import E136_stage_population_fit as F
+    from kcq import stage_readings as R
+    rows = []
+    for name, c in [(c.name, c) for c in M.CELLS] + [('A1', None)]:
+        runs = M.cell_runs(c, 'apl16', M.WIRINGS) if c is not None else M.saved_runs(M.A1_BESIDE, 'apl16', M.WIRINGS)
+        mruns = M.cell_runs(c, 'megamat', M.WIRINGS) if c is not None else M.saved_runs(M.A1_BESIDE, 'megamat',
+                                                                                         M.WIRINGS)
+        per = {}
+        for w, run in runs.items():
+            o = {k: run.conditions[k]['responses'] for k in R.CONDITIONS}
+            per[w] = F.apl16_realism(o['on'], o['off'])
+        mrate = {w: float((r.conditions['on']['responses'].to_numpy(dtype=float) > 0.5).mean())
+                 for w, r in mruns.items()}
+        left = {}
+        for w in M.WIRINGS:
+            f = (per.get(w) or {}).get('realism_flag')
+            if isinstance(f, str) and f:
+                for pat, nm in BAND_NAMES:
+                    if pat in f:
+                        left.setdefault(nm, []).append(w)
+        bands = '; '.join(f"{nm}: {', '.join(ws)}" for nm, ws in left.items()) or 'none'
+        for which, wir in (('T', M.T_WIRINGS), ('all8', M.WIRINGS)):
+            ws = [w for w in wir if w in per]
+            mean = lambda k: float(np.mean([per[w][k] for w in ws])) if ws else float('nan')  # noqa: E731
+            mw = [mrate[w] for w in wir if w in mrate]
+            rows.append(dict(key=M._key('realism', name, which), cell=name, wirings=which, n=len(ws),
+                             rate_on=mean('rate_on'), ratio=mean('rate_ratio'), rho_on=mean('rate_rho_on'),
+                             opk_on=mean('opk_on_tv'), opk_off=mean('opk_off_tv'),
+                             megamat_rate_on=float(np.mean(mw)) if mw else float('nan'), bands_left=bands,
+                             family=name == 'a31p4_k1_b1'))
+    return pd.DataFrame(rows)
+
+
+def realism_table(d: dict, T: Tables) -> List[str]:
+    if not d.get('step4') or d['step4'].get('waits') or not d['step4'].get('rule2_names'):
+        return _waits('step 4')
+    from kcq import apl_effect as A
+    x = realism_rows()
+    on, off = A.frac_data('on', 'noise').mean(), A.frac_data('off', 'noise').mean()
+    ratio = A.data_rate_ratio('noise')[0]
+    cols = dict(cell='cell (the family is a31p4_k1_b1)', wirings='wirings', n='n',
+                rate_on=f'APL-on response rate (flies {on:.3f}; band {A.RATE_ON_BAND[0]}-{A.RATE_ON_BAND[1]})',
+                ratio=f'APL-off / APL-on (flies {ratio:.2f}; band {A.RATE_RATIO_BAND[0]}-{A.RATE_RATIO_BAND[1]})',
+                rho_on=f'response rate ρ, APL on (band {A.RATE_RHO_MIN:.2f} or more)',
+                opk_on=f"odors per KC, APL on, from the flies (band {A.opk_band('on', 'noise'):.3f})",
+                opk_off=f"odors per KC, APL off, from the flies (band {A.opk_band('off', 'noise'):.3f})",
+                megamat_rate_on=f'megamat APL-on response rate (flies {MEGAMAT_RATE_FLIES})',
+                bands_left='bands left (wirings)')
+    out = ["The realism bands of every cell's APL16 reads (E136's `apl16_realism`, the KC data in baseline-noise units; "
+           "the mean over T, all eight beside), with the megamat APL-on response rate at the operating point. The flies' "
+           f"APL-off response rate is {off:.3f}.", '']
+    return out + T.add('realism', x, cols, dict(n='.0f', rate_on='.3f', ratio='.2f', rho_on='.2f', opk_on='.3f',
+                                                opk_off='.3f', megamat_rate_on='.4f'))
+
+
 def outcomes_table(d: dict, T: Tables) -> List[str]:
     cl = d['classes']
     if not cl:
@@ -197,7 +265,8 @@ def main(score_dir: Optional[Path] = None) -> Path:
             'with the pattern of sharing a class is a description. Every table has a `key` column of ASCII row names.',
             '']
     parts = [('Step 0: the identities', step0_table), ('Step 1: what a calyx can reach', step1_tables),
-             ('Step 4: the grid under each loss', step4_tables), ('The outcomes', outcomes_table)]
+             ('Step 4: the grid under each loss', step4_tables), ('Realism', realism_table),
+             ('The outcomes', outcomes_table)]
     lines = head
     for title, fn in parts:
         lines += [f'## {title}', ''] + fn(d, T)
