@@ -15,7 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-from typing import List, Optional
+from typing import Dict, List, Optional, Tuple
 
 import pandas as pd
 
@@ -43,7 +43,7 @@ def load(d: Path) -> dict:
     out = {n: _rd(d / f'{n}.csv') for n in ('step1_entries', 'step1_bounds', 'step1_slopes', 'step1_without_pea',
                                              'step1_shares', 'step4_choices', 'step4_classes', 'step4_determined',
                                              'step4_six', 'step4_rule2', 'step2_own', 'step5_classes',
-                                             'step5_verdicts')}
+                                             'step5_verdicts', 'score_apl16')}
     for n in ('lock', 'step0', 'step1', 'step4', 'classes', 'provenance_step1', 'step2_h', 'step5'):
         out[n] = _js(d / f'{n}.json')
     return out
@@ -272,6 +272,43 @@ def step5_tables(d: dict, T: Tables) -> List[str]:
     return out
 
 
+APL_COLS: Tuple[str, ...] = ('price_z8_loss', 'price_mean_effect', 'price_z8_pattern', 'price_z8_amplitude',
+                             'price_z8_shape', 'price_z8_rho', 'price_z8_pearson', 'price_halfA_pattern',
+                             'price_halfB_pattern')
+APL_FLIES: Dict[str, str] = {'price_z8_loss': 'apl_effect_rmse_floor', 'price_mean_effect': 'apl_effect_mean',
+                             'price_z8_pattern': 'apl_effect_pattern_floor',
+                             'price_z8_amplitude': 'apl_effect_amplitude_floor',
+                             'price_z8_shape': 'apl_effect_shape_floor', 'price_z8_rho': 'apl_effect_rho_ceiling',
+                             'price_z8_pearson': 'apl_effect_pearson_ceiling'}
+
+
+def apl_effect_table(d: dict, T: Tables) -> List[str]:
+    x = d.get('score_apl16')
+    if x is None or not len(x):
+        return _waits('the APL-effect statistics (--part apl_effect)')
+    import numpy as np
+    from kcq import harness as H
+    rows = [dict(key='apl_flies', cell='the flies (floors and ceilings)', wirings='',
+                 **{c: (float(H.data_target(APL_FLIES[c])) if c in APL_FLIES else np.nan) for c in APL_COLS})]
+    for cell, g in x.groupby('cell', sort=False):
+        for which, wir in (('T', M.T_WIRINGS), ('all8', M.WIRINGS)):
+            y = g[g['wiring'].isin(list(wir))]
+            rows.append(dict(key=M._key('apl', cell, which), cell=cell, wirings=f'{which} ({len(y)})',
+                             **{c: float(y[c].mean()) if c in y and len(y) else np.nan for c in APL_COLS}))
+    out = ["The APL-effect statistics of every cell's APL16 reads, as the normalization ladder's price reads them "
+           "(E139's `apl_effect_parts`: the calibrated readout against all the recordings, z8, and against halves A and "
+           "B), the mean over T and over all eight wirings. No class changes. For a cell chosen with the APL16 "
+           "recordings in its loss (every choice of this experiment) they are no held-out test: the APL16 panel is in "
+           "that cell's loss. The flies' row gives the floors of the loss, the pattern part and its two parts, the "
+           "data's mean APL effect and the ceilings of the two correlations.", '']
+    cols = dict(cell='cell (the family is a31p4_k1_b1)', wirings='wirings', price_z8_loss='loss',
+                price_mean_effect='mean APL effect', price_z8_pattern='pattern part',
+                price_z8_amplitude='amplitude part', price_z8_shape='shape part',
+                price_z8_rho='ρ on the per-pair APL effect', price_z8_pearson='Pearson r on the per-pair APL effect',
+                price_halfA_pattern='pattern part, half A', price_halfB_pattern='pattern part, half B')
+    return out + T.add('apl_effect', pd.DataFrame(rows), cols, {c: '.3f' for c in APL_COLS})
+
+
 def realism_table(d: dict, T: Tables) -> List[str]:
     if not d.get('step4') or d['step4'].get('waits') or not d['step4'].get('rule2_names'):
         return _waits('step 4')
@@ -326,7 +363,7 @@ def main(score_dir: Optional[Path] = None) -> Path:
     parts = [('Step 0: the identities', step0_table), ('Step 1: what a calyx can reach', step1_tables),
              ('Step 4: the grid under each loss', step4_tables), ('Step 2: each panel\'s own glomeruli', step2_tables),
              ('Step 5: the chosen cells as model flies', step5_tables),
-             ('Realism', realism_table),
+             ('Realism', realism_table), ('APL effect', apl_effect_table),
              ('The outcomes', outcomes_table)]
     lines = head
     for title, fn in parts:

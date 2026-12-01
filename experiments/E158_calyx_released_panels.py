@@ -3254,6 +3254,93 @@ def fly_family_spreads(side: str, gate: str) -> Dict[str, float]:
     return {k: float(v.std(ddof=1)) if len(v) > 1 else float('nan') for k, v in fv.items()}
 
 
+# ---------------------------------------------------------------------------
+# the APL-effect statistics of every cell (the normalization ladder's price, E139's functions)
+
+APL_SAVED_ARMS: Dict[str, Tuple[str, str]] = {
+    'family': ('E139_normalization_ladder', 'family'), 'E139:F_inhadd314': ('E139_normalization_ladder', 'F_inhadd314'),
+    'E139:F_inhadd1000': ('E139_normalization_ladder', 'F_inhadd1000'),
+    'E139:B_inhadd314': ('E139_normalization_ladder', 'B_inhadd314'),
+    'E139:B_inhadd1000': ('E139_normalization_ladder', 'B_inhadd1000'),
+    'E139:K_inhadd1000': ('E139_normalization_ladder', 'K_inhadd1000'),
+    'E141:D1.8_inhadd1000': ('E141_kckc_rise_forms', 'D1.8_inhadd1000'),
+    'E141:D5.8_inhadd1000': ('E141_kckc_rise_forms', 'D5.8_inhadd1000')}
+
+
+def apl16_score_rows(name: str, runs: Mapping[str, object]) -> pd.DataFrame:
+    """One cell's APL16 reads, one row per wiring, as the normalization ladder scores them (its `score_sets`): E136's
+    `apl16_rows` row (E67's `full_row`, `apl16_realism`, the largest counts) and the price's statistics (E139's
+    `apl_effect_parts` of `run_outputs`: the calibrated readout against E83's z8, halfA and halfB) as 'price_<k>'."""
+    from experiments import E136_stage_population_fit as F
+    from experiments import E139_normalization_ladder as E139
+    from experiments.E67_apl_effect_fits import full_row
+    from kcq import stage_readings as R
+    rows = []
+    for w in WIRINGS:
+        r = runs.get(w)
+        if r is None:
+            continue
+        o = {c: (r.conditions[c]['responses'], r.conditions[c]['spike_counts']) for c in R.CONDITIONS}
+        row = dict(arm=name, wiring=w, **full_row(o))
+        row.update(F.apl16_realism(o['on'][0], o['off'][0]))
+        for c in R.CONDITIONS:
+            row[f'max_count_{c}'] = float(o[c][1].to_numpy(dtype=float).max())
+        row.update({f'price_{k}': v for k, v in E139.apl_effect_parts(E139.run_outputs(r)).items()})
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def apl_effect_guard(df: pd.DataFrame) -> pd.DataFrame:
+    """The eight saved cells' rows against E139's and E141's score_apl16.csv, every column both hold, within 1e-9."""
+    rows = []
+    for c in SAVED_CELLS:
+        exp, arm = APL_SAVED_ARMS[c.saved]
+        ref = pd.read_csv(H.shared_dir() / 'results' / exp / 'score_apl16.csv', float_precision='round_trip')
+        ref = ref[ref['arm'].astype(str) == arm].set_index('wiring')
+        mine = df[df['arm'] == c.name].set_index('wiring')
+        cols = [k for k in mine.columns if k in ref.columns and pd.api.types.is_numeric_dtype(mine[k])
+                and pd.api.types.is_numeric_dtype(ref[k])]
+        for w in WIRINGS:
+            if w not in mine.index or w not in ref.index:
+                rows.append(dict(key=_key('apl_guard', c.name, w), cell=c.name, wiring=w, n_cols=0,
+                                 max_abs_diff=float('inf'), worst=''))
+                continue
+            a = mine.loc[w, cols].to_numpy(dtype=float)
+            b = ref.loc[w, cols].to_numpy(dtype=float)
+            bad = np.isfinite(a) != np.isfinite(b)
+            d = np.where(np.isfinite(a) & np.isfinite(b), np.abs(a - b), 0.0)
+            md = float('inf') if bad.any() else float(d.max())
+            rows.append(dict(key=_key('apl_guard', c.name, w), cell=c.name, wiring=w, n_cols=len(cols),
+                             max_abs_diff=md, worst=cols[int(np.argmax(d))] if len(cols) else ''))
+    out = pd.DataFrame(rows)
+    out['passed'] = out['max_abs_diff'] <= 1e-9
+    return out
+
+
+def part_apl_effect() -> dict:
+    """The APL-effect statistics of the 24 cells and A1 (score_apl16.csv, every wiring), the eight saved cells checked
+    against E139's and E141's saved rows first (apl_effect_guard.csv); a failed guard stops before writing the scores.
+    No class changes; for a cell chosen with the APL16 recordings in its loss they are no held-out test."""
+    lock = require_lock()
+    commits = H.code_commits()
+    t0 = time.time()
+    parts = []
+    for c in CELLS:
+        parts.append(apl16_score_rows(c.name, cell_runs(c, 'apl16', WIRINGS)).assign(cell=c.name, saved=c.saved or ''))
+    parts.append(apl16_score_rows('A1', saved_runs(A1_BESIDE, 'apl16', WIRINGS)).assign(cell='A1', saved=A1_BESIDE))
+    df = pd.concat(parts, ignore_index=True)
+    g = apl_effect_guard(df)
+    _write_csv(g, 'apl_effect_guard.csv')
+    if not g['passed'].all():
+        raise RuntimeError(f"the saved cells' APL-effect rows do not return E139's and E141's: "
+                           f"{g.loc[~g['passed'], ['cell', 'wiring', 'max_abs_diff', 'worst']].head(10).to_dict('records')}")
+    df.insert(0, 'key', [_key('apl', a, w) for a, w in zip(df['arm'], df['wiring'])])
+    _write_csv(df, 'score_apl16.csv')
+    provenance('apl_effect', lock, commits)
+    return dict(rows=int(len(df)), guard_rows=int(len(g)), guard_max=float(g['max_abs_diff'].max()),
+                seconds=round(time.time() - t0, 1))
+
+
 def part_score() -> dict:
     """The letters: the outcome under strength by odor (of record) and under strength with the pattern (beside, a
     description); (f), (g) per clause, (h) at the 24 cells (its VM4 clause waits on viki's step 2), (i) per gate (D14,
@@ -3309,7 +3396,7 @@ def part_score() -> dict:
 
 
 PARTS_CLI: Tuple[str, ...] = ('lock', 'step0', 'step1', 'views', 'fallback', 'step4', 'step2_tables', 'step5',
-                               'score')
+                               'apl_effect', 'score')
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:

@@ -61,3 +61,13 @@ def test_step2_tables_on_planted_files(tmp_path):
         family=dict(pea=0.2, n=4, holds=True)))))
     out = T.main(tmp_path).read_text()
     assert '| step2_strength_family_validation2_validation2_k |' in out and '| h_vm4_family |' in out
+
+
+def test_apl_effect_table_on_planted_files(tmp_path, monkeypatch):
+    from kcq import harness as H
+    monkeypatch.setattr(H, 'data_target', lambda name: 0.03)
+    rows = [dict(key=M._key('apl', 'a31p4_k1_b1', w), arm='a31p4_k1_b1', cell='a31p4_k1_b1', wiring=w,
+                 **{c: 0.05 for c in T.APL_COLS}) for w in M.WIRINGS]
+    pd.DataFrame(rows).to_csv(tmp_path / 'score_apl16.csv', index=False)
+    out = T.main(tmp_path).read_text()
+    assert '| apl_a31p4_k1_b1_t |' in out and '| apl_flies |' in out and 'no held-out test' in out
