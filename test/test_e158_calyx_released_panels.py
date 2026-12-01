@@ -52,7 +52,8 @@ def test_lock_refuses_until_the_runner_commit_is_named(monkeypatch):
 
 
 def test_the_ruling_in_the_lock(monkeypatch):
-    assert all(v is not None for v in M.RULINGS.values()) and set(M.RULINGS) >= {f'N{i}' for i in range(1, 14)}
+    assert all(v is not None for k, v in M.RULINGS.items() if k not in M.POST_LOCK_KEYS)
+    assert set(M.RULINGS) >= {f'N{i}' for i in range(1, 14)}
     assert M.RULING_TEXT[0].startswith("## Ruling on E158's readings before the lock")
     assert 'claude-fable-5-2' in M.RULING_PROVENANCE and 'viki 2026-11-30 12:02' in M.RULING_PROVENANCE
     assert sorted(M.N13_FILES) == sorted(M.T_WIRINGS)
@@ -267,3 +268,34 @@ def test_wait_for_memory(monkeypatch):
     monkeypatch.setattr(M.time, 'sleep', lambda s: None)
     assert M.wait_for_memory(10.0) == 12.0
     assert M.mem_available_gb.__name__ == '<lambda>'
+
+
+def test_fallback_switches_refuse_until_ruled_and_read_as_set(monkeypatch):
+    names = ['c1', 'c2', 'c3']
+    check = pd.DataFrame([dict(side='S_a', half='a', cell='c1', passed=False),
+                          dict(side='S_a', half='b', cell='c1', passed=True),
+                          dict(side='S_a', half='a', cell='c2', passed=True),
+                          dict(side='S_a', half='b', cell='c2', passed=True),
+                          dict(side='S_a', half='a', cell='c3', passed=True),
+                          dict(side='S_a', half='b', cell='c3', passed=True)])
+    for k in M.POST_LOCK_KEYS:
+        monkeypatch.setitem(M.RULINGS, k, None)
+    with pytest.raises(RuntimeError):
+        M.fallback_modes(check, names)
+    with pytest.raises(RuntimeError):
+        M.fallback_joint_splits()
+    cases = {('all', 'either'): {(n, h): 'own' for n in names for h in 'ab'},
+             ('all', 'per_half'): {(n, h): 'own' if h == 'a' else 'once' for n in names for h in 'ab'},
+             ('missed', 'either'): {(n, h): 'own' if n == 'c1' else 'once' for n in names for h in 'ab'},
+             ('missed', 'per_half'): {(n, h): 'own' if (n, h) == ('c1', 'a') else 'once' for n in names
+                                      for h in 'ab'}}
+    for (scope, hv), want in cases.items():
+        monkeypatch.setitem(M.RULINGS, 'N11_guard_scope', scope)
+        monkeypatch.setitem(M.RULINGS, 'N11_guard_halves', hv)
+        assert M.fallback_modes(check, names) == want
+
+
+def test_megamat_all_halves(monkeypatch):
+    monkeypatch.setattr(M, 'reading_flies', lambda r: tuple(f'f{i}' for i in range(7 if 'dendrite' in r else 4)))
+    assert len(M.megamat_all_halves('megamat/pn_dendrite')) == 70           # every 3- and 4-subset of 7
+    assert len(M.megamat_all_halves('megamat/kc_soma')) == 6

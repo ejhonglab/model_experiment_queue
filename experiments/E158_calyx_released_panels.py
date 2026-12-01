@@ -1150,7 +1150,16 @@ RULINGS: Dict[str, Optional[str]] = {
                                         # splits and the resamples; the six's and APL16's rule-2 halves own
     'N12': 'common',                    # the four wirings' mean views; the mean of each wiring's loss beside
     'N13': 'e134_family_apl16_orn',     # the APL16 model input: the family's APL16 runs' ORN stage (N13_FILES)
+    # after the lock (step 4's guard missed, 2026-12-01 01:2x; the planner's answer goes here, refusing until set):
+    'N11_guard_scope': None,            # one miss sends 'all' cells to the fallback, or only the cells that 'missed'
+    'N11_guard_halves': None,           # the guard read on 'either' half (a miss on one sends both), or 'per_half'
+    'N11_fallback_splits': None,        # E143's 20 fallback joint splits (never written there): 'own_draw' (E143's
+                                        # joint_splits drawn with n 20 at its FALLBACK_SEED) or 'first_20' (of the 200)
+    'N11_fallback_partners': None,      # the six's and the APL16 partners of fallback split j: 'j' (the six's j mod 10,
+                                        # E134's paired split j, as N4) or 'choice' (the choice's own halves)
 }
+POST_LOCK_KEYS: Tuple[str, ...] = ('N11_guard_scope', 'N11_guard_halves', 'N11_fallback_splits',
+                                   'N11_fallback_partners')
 N13_FILES: Dict[str, Path] = {w: H.shared_dir() / 'data' / 'model_outputs' / 'E134_population_baseline' / 'populations' /
                               'step2' / f'E90-B__C2__{w}__orn__megamat__on.parquet' for w in T_WIRINGS}
 RUNNER_COMMIT_N14_N17: Optional[str] = '7492b8c25c01d482584271cce1aafd41a36aa4e5'   # viki's runner: N14 to N17
@@ -1350,7 +1359,7 @@ def lock_files() -> Dict[str, Path]:
 def lock_contents() -> dict:
     """The lock's contents; refuses until every reading N1 to N12 is ruled."""
     from experiments import E150_heldout_panels_calyx as E150
-    open_ = [k for k, v in RULINGS.items() if v is None]
+    open_ = [k for k, v in RULINGS.items() if v is None and k not in POST_LOCK_KEYS]
     if open_ or not RULING_PROVENANCE or not RULING_TEXT:
         raise RuntimeError(f'readings not ruled yet: {open_} (RULINGS, RULING_PROVENANCE, RULING_TEXT)')
     if not RUNNER_COMMIT_N14_N17:
@@ -1358,7 +1367,8 @@ def lock_contents() -> dict:
     return json.loads(json.dumps(dict(
         experiment=EXPERIMENT, step='lock', script=SCRIPT, runner=RUNNER, search=SEARCH, planner=PLANNER,
         rulings_note=RULINGS_NOTE, host=_host(), time=_now(), commits=H.code_commits(), entry=ENTRY,
-        ruling=dict(provenance=RULING_PROVENANCE, readings=RULINGS, text=list(RULING_TEXT),
+        ruling=dict(provenance=RULING_PROVENANCE, readings={k: v for k, v in RULINGS.items() if k not in POST_LOCK_KEYS},
+                    text=list(RULING_TEXT),
                     n13_files={w: str(p) for w, p in N13_FILES.items()},
                     n14_n17=dict(owner=RUNNER, commit=RUNNER_COMMIT_N14_N17,
                                  rule="the runner's READINGS N14 to N17, committed before step 2 runs")),
@@ -2092,6 +2102,185 @@ def rule2_summary(df: pd.DataFrame) -> Dict[str, dict]:
     return out
 
 
+# ---------------------------------------------------------------------------
+# N11's fallback: megamat's halves by their own reading (E136's way)
+
+def fallback_views_path(reading: str, name: str) -> Path:
+    """The fallback halves' views of a cell at a megamat reading (beside its main views, in the same folder, so that
+    `table` reads them; halves already in the main views are not written again)."""
+    return _views_dir() / f"{reading.replace('/', '_')}__{name.replace(':', '__')}__fallback.parquet"
+
+
+def megamat_all_halves(reading: str) -> Dict[str, Tuple[int, ...]]:
+    """Every half of every split of a megamat stage's flies (E143's `stage_splits`: 35, 10, 3, 3 splits), by sub name:
+    the superset of the halves of any 20 fallback joint splits."""
+    from experiments import E143_megamat_fly_sampling as E143m
+    out = {}
+    for a, b in E143m.stage_splits(len(reading_flies(reading))):
+        for h in (a, b):
+            out[sub_name(h)] = tuple(sorted(int(i) for i in h))
+    return out
+
+
+def read_megamat_fallback(name: str, runs: Mapping[str, object]) -> Dict[str, pd.DataFrame]:
+    """A cell's megamat runs read by every half of every stage split, each by its own reading (E148's `read_views`,
+    E136's way), as wide rows; the halves already in the main views (all the flies, E136's two halves) left out."""
+    from experiments import E148_megamat_other_views as E148
+    rd = {r.split('/')[1]: {'all': tuple(range(len(reading_flies(r)))), **megamat_all_halves(r)}
+          for r in MEGAMAT_READINGS}
+    long = E148.read_views(runs, name, readings=rd)
+    out = {}
+    for r in MEGAMAT_READINGS:
+        main = {HALF_ALL, *(sub_name(h) for h in halves(r).values())}
+        x = long[(long['stage'] == r.split('/')[1]) & ~long['reading'].isin(list(main))]
+        x = x.assign(col=x['part'].astype(str) + ':' + x['entry'].astype(str))
+        out[r] = x.pivot_table(index=['name', 'wiring', 'reading'], columns='col', values='value', aggfunc='first',
+                               observed=True).reset_index().rename(columns={'reading': 'half'})
+    return out
+
+
+def fallback_read(names: Sequence[str]) -> Dict[str, str]:
+    """Reads the fallback halves of `names` (their megamat runs on all eight wirings), waiting for MemAvailable before
+    each cell; a cell whose fallback views exist is not read again."""
+    import os
+    rec = {}
+    for n in names:
+        if all(fallback_views_path(r, n).exists() for r in MEGAMAT_READINGS):
+            rec[n] = 'read before'
+            continue
+        runs = cell_runs(cell(n), 'megamat', WIRINGS)
+        if len(runs) != len(WIRINGS):
+            rec[n] = f'waits: megamat {len(runs)}/8'
+            continue
+        a = wait_for_memory()
+        t0 = time.time()
+        for r, df in read_megamat_fallback(n, runs).items():
+            p = fallback_views_path(r, n)
+            tmp = p.with_name(f'.{p.name}.{_host()}.{os.getpid()}.tmp')
+            df.to_parquet(tmp, index=False)
+            os.replace(tmp, p)
+        rec[n] = f'read in {time.time() - t0:.0f} s'
+        print(f'fallback: {n} read in {time.time() - t0:.0f} s (MemAvailable {a:.1f} GB before)', flush=True)
+    _C.clear()                                  # the tables are read again with the fallback halves
+    return rec
+
+
+def rule2_names() -> List[str]:
+    """The cells rule 2 reads: all 24 less any with a read not held (N7)."""
+    names = [c.name for c in CELLS]
+    unheld = []
+    for c in CELLS:
+        if c.saved is None:
+            if any(cell_held(c, i, w) is False for i in INPUTS for w in WIRINGS):
+                unheld.append(c.name)
+        elif any(not h for (i, w), h in saved_held(c.saved).items() if w in WIRINGS):
+            unheld.append(c.name)
+    return [n for n in names if n not in unheld]
+
+
+def part_fallback() -> dict:
+    """N11's fallback halves read for the cells rule 2 reads (step 4 waits on the planner's answer before using them)."""
+    lock = require_lock()
+    require_step0(passed=False)
+    commits = H.code_commits()
+    t0 = time.time()
+    names = rule2_names()
+    rec = dict(part='fallback', names=names, read=fallback_read(names), seconds=round(time.time() - t0, 1),
+               host=_host(), time=_now(), lock_sha256=lock.get('sha256'))
+    _write('fallback.json', rec)
+    provenance('fallback', lock, commits)
+    return rec
+
+
+def fallback_joint_splits() -> List[dict]:
+    """The 20 fallback joint splits (ruling 'N11_fallback_splits'), with the six's and APL16 partners
+    ('N11_fallback_partners'), in `joint_splits`' form (megamat's halves named by their sub names, read by their own
+    reading)."""
+    from experiments import E143_megamat_fly_sampling as E143m
+    from experiments import E151_validation2_other_flies as E151
+    rule, partners = ruled('N11_fallback_splits'), ruled('N11_fallback_partners')
+    sizes = {r.split('/')[1]: len(reading_flies(r)) for r in MEGAMAT_READINGS}
+    if rule == 'own_draw':
+        js = E143m.joint_splits(sizes, E143m.N_FALLBACK, E143m.FALLBACK_SEED)
+        js = js[~js['e136'].astype(bool)]
+    elif rule == 'first_20':
+        js = E143m.joint_splits(sizes)
+        js = js[~js['e136'].astype(bool)].head(E143m.N_FALLBACK)
+    else:
+        raise ValueError(f'N11_fallback_splits {rule!r}')
+    k_splits, ap = E151.set_splits('k'), apl16_paired_splits()
+    out = []
+    for i, row in enumerate(js.to_dict('records')):
+        sp: Dict[str, Tuple[tuple, tuple]] = {}
+        for r in MEGAMAT_READINGS:
+            st = r.split('/')[1]
+            a, b = E143m.stage_splits(sizes[st])[int(row[st])]
+            sp[r] = (('rows', sub_name(a), tuple(a)), ('rows', sub_name(b), tuple(b)))
+        if partners == 'j':
+            ha, hb = k_splits[i % len(k_splits)]
+            jj = i
+        elif partners == 'choice':
+            ha, hb = halves('validation2/k')['a'], halves('validation2/k')['b']
+            jj = 0
+        else:
+            raise ValueError(f'N11_fallback_partners {partners!r}')
+        sp['validation2/k'] = (('rows', sub_name(ha), tuple(ha)), ('rows', sub_name(hb), tuple(hb)))
+        for r in APL16_READINGS:
+            a, b = ap[jj][r]
+            sp[r] = (('rows', apl16_half(jj, 'a'), tuple(a)), ('rows', apl16_half(jj, 'b'), tuple(b)))
+        out.append(dict(joint=i, own=False, splits=sp))
+    return out
+
+
+def fallback_modes(check: pd.DataFrame, names: Sequence[str]) -> Dict[Tuple[str, str], str]:
+    """Per (cell, half 'a' / 'b'), megamat's reading in rule 2 after a miss: 'own' or 'once', by the planner's answer
+    ('N11_guard_scope': 'all' every cell own once any cell misses, 'missed' only the cells that missed;
+    'N11_guard_halves': 'either' a miss on one half sends both, 'per_half' only the half that missed)."""
+    scope, hv = ruled('N11_guard_scope'), ruled('N11_guard_halves')
+    miss = check[~check['passed'].astype(bool)]
+    out = {}
+    for n in names:
+        for h in ('a', 'b'):
+            if scope == 'all':
+                hit = len(miss) > 0 if hv == 'either' else bool((miss['half'] == h).any())
+            elif scope == 'missed':
+                mc = miss[miss['cell'] == n]
+                hit = len(mc) > 0 if hv == 'either' else bool((mc['half'] == h).any())
+            else:
+                raise ValueError(f'N11_guard_scope {scope!r}')
+            out[(n, h)] = 'own' if hit else 'once'
+    return out
+
+
+def rule2_fallback(gate: str, wirings: Sequence[str], names: Sequence[str], modes: Mapping[Tuple[str, str], str],
+                   forms: Sequence[str] = RULE2_FORMS) -> pd.DataFrame:
+    """Rule 2 on the 20 fallback joint splits: megamat's term per cell and half by its own reading or read once
+    (`fallback_modes`), the six's and APL16 halves by their own reading (N11)."""
+    from scipy.stats import spearmanr
+    rows = []
+    for js in fallback_joint_splits():
+        L = {}
+        for hi, hname in ((0, 'a'), (1, 'b')):
+            errs = {}
+            for r in READINGS:
+                spec = js['splits'][r][hi]
+                if r in MEGAMAT_READINGS:
+                    own = gate_values(r, gate, spec, mode='own', common=list(wirings)).droplevel('wiring')
+                    once = gate_values(r, gate, ('rows', HALF_ALL, spec[2]), mode='once',
+                                       common=list(wirings)).droplevel('wiring')
+                    errs[r] = pd.Series({n: (own if modes[(n, hname)] == 'own' else once).get(n, np.nan)
+                                         for n in names})
+                else:
+                    errs[r] = gate_values(r, gate, spec, mode='own', common=list(wirings)).droplevel('wiring')
+            L[hi] = {f: frame_losses(errs, f).reindex(list(names)) for f in forms}
+        for f in forms:
+            a, b = L[0][f], L[1][f]
+            ok = a.notna() & b.notna()
+            rho = float(spearmanr(a[ok], b[ok]).correlation) if ok.sum() > 2 else np.nan
+            rows.append(dict(joint=js['joint'], own=False, form=f, rho=rho, n_cells=int(ok.sum())))
+    return pd.DataFrame(rows)
+
+
 def megamat_once_check(names: Sequence[str]) -> pd.DataFrame:
     """N11's guard: per cell and side, megamat's stage error on strength read once against E136's halves within
     E143's CHECK_TOL of their own reading (on each side's wirings, the wirings' mean views)."""
@@ -2401,13 +2590,12 @@ def part_step4() -> dict:
     print(f'step 4: no class {sorted(nc)} {time.time() - t0:.0f} s', flush=True)
     check = megamat_once_check(r2_names)
     _write_csv(check, 'step4_once_check.csv')
-    if not check['passed'].all():
-        raise RuntimeError("N11's guard missed: megamat's term in rule 2 is to be read E136's way on E143's 20 fallback "
-                           "joint splits (not written yet)")
+    fallback = not bool(check['passed'].all())
+    modes = fallback_modes(check, r2_names) if fallback else None
     r2rows, r2 = [], {}
     for gate in GATES:
         for side_w, wir in (('S', S_WIRINGS), ('T', T_WIRINGS), ('all8', WIRINGS)):
-            df = rule2(gate, wir, r2_names)
+            df = rule2_fallback(gate, wir, r2_names, modes) if fallback else rule2(gate, wir, r2_names)
             r2rows.append(df.assign(gate=gate, wirings=side_w))
             r2[(gate, side_w)] = rule2_summary(df)
         print(f'step 4: rule 2 {gate} {time.time() - t0:.0f} s', flush=True)
@@ -2519,7 +2707,7 @@ def part_score() -> dict:
     return rec
 
 
-PARTS_CLI: Tuple[str, ...] = ('lock', 'step0', 'step1', 'views', 'step4', 'score')
+PARTS_CLI: Tuple[str, ...] = ('lock', 'step0', 'step1', 'views', 'fallback', 'step4', 'score')
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
