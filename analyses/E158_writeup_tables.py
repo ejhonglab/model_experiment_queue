@@ -42,8 +42,9 @@ def _waits(what: str) -> List[str]:
 def load(d: Path) -> dict:
     out = {n: _rd(d / f'{n}.csv') for n in ('step1_entries', 'step1_bounds', 'step1_slopes', 'step1_without_pea',
                                              'step1_shares', 'step4_choices', 'step4_classes', 'step4_determined',
-                                             'step4_six', 'step4_rule2', 'step2_own')}
-    for n in ('lock', 'step0', 'step1', 'step4', 'classes', 'provenance_step1', 'step2_h'):
+                                             'step4_six', 'step4_rule2', 'step2_own', 'step5_classes',
+                                             'step5_verdicts')}
+    for n in ('lock', 'step0', 'step1', 'step4', 'classes', 'provenance_step1', 'step2_h', 'step5'):
         out[n] = _js(d / f'{n}.json')
     return out
 
@@ -238,6 +239,39 @@ def step2_tables(d: dict, T: Tables) -> List[str]:
     return out
 
 
+def step5_tables(d: dict, T: Tables) -> List[str]:
+    x = d.get('step5_classes')
+    if x is None or not len(x):
+        return _waits('step 5 (--part step5)')
+    s5 = d.get('step5') or {}
+    g = s5.get('guards') or {}
+    out = ["Step 5 (ruled after step 4's score and before step 5's values were read): each chosen cell of the S side, "
+           "read on T against half b, as a population of model flies (each ORN fly's own input; the family's from E147 "
+           "and E150) beside its class at the averaged input. The T side's choices read on S have no model flies: "
+           "'not read'. The APL16 readings keep their averaged-input verdicts, so 'readable' says nothing about them. "
+           f"Guards: {g.get('pairs')} pairs, inputs equal ({g.get('hash_equal')} by hash, the rest by value, largest "
+           f"{g.get('max_diff_hz')} Hz), {g.get('unheld_pairs')} unheld; the family's model flies return E147's and "
+           f"E150's values (largest {(g.get('family_guard') or {}).get('max_abs_diff')}).", '']
+    out += T.add('step5', x, dict(gate='gate', role='role', cell='cell', cls_averaged='at the averaged input',
+                                  cls_flies='as model flies', readable='readable', j='(j)',
+                                  fall_averaged='fall (averaged)', fall_flies='fall (model flies)', se_flies='SE',
+                                  bar_flies='bar', control_fall='control fall', n_pairs='pairs',
+                                  cls_flies_no_floor='as model flies, bar without the floor',
+                                  cls_averaged_no_apl16='averaged, without APL16',
+                                  cls_flies_no_apl16='model flies, without APL16',
+                                  cls_flies_family_fly_spreads="model flies, the family's model flies' spreads"),
+                 dict(fall_averaged='.3f', fall_flies='.3f', se_flies='.4f', bar_flies='.4f', control_fall='.4f',
+                      n_pairs='.0f'))
+    v = d.get('step5_verdicts')
+    if v is not None and len(v):
+        out += ["Every reading's mean change both ways (cell minus family; negative is better).", '']
+        out += T.add('step5_verdicts', v, dict(gate='gate', role='role', reading='reading',
+                                               change_averaged='averaged input', change_flies='model flies',
+                                               guard_change_flies='model flies, every view'),
+                     dict(change_averaged='.4f', change_flies='.4f', guard_change_flies='.4f'))
+    return out
+
+
 def realism_table(d: dict, T: Tables) -> List[str]:
     if not d.get('step4') or d['step4'].get('waits') or not d['step4'].get('rule2_names'):
         return _waits('step 4')
@@ -291,6 +325,7 @@ def main(score_dir: Optional[Path] = None) -> Path:
             '']
     parts = [('Step 0: the identities', step0_table), ('Step 1: what a calyx can reach', step1_tables),
              ('Step 4: the grid under each loss', step4_tables), ('Step 2: each panel\'s own glomeruli', step2_tables),
+             ('Step 5: the chosen cells as model flies', step5_tables),
              ('Realism', realism_table),
              ('The outcomes', outcomes_table)]
     lines = head

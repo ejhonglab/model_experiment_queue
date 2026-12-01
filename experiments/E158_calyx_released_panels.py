@@ -2908,6 +2908,352 @@ def part_step2_tables() -> dict:
     return dict(rows=int(len(tab)), h=h, seconds=round(time.time() - t0, 1))
 
 
+# ---------------------------------------------------------------------------
+# step 5 (viki's runner): the chosen cells as populations of model flies, read as ruled at 08:15
+
+STEP5_RULINGS: Dict[str, str] = {
+    'R1': 'S_side_on_T_half_b',     # "readable" for the S side's choice (read on T against half b); the T side's "not
+                                    # read"; (j) per choice; beside: the T side's cell under the pattern on T, half b
+    'R2': 'apl16_averaged',         # the APL16 readings keep their averaged-input verdicts in the model-fly class
+    'R3': 'e147_e150_pairs',        # the family's model flies: E147 (megamat) and E150 part B (validation2, mixtures)
+    'R4': 'per_model_fly',          # each model fly read as a wiring is; the change the mean over the pairs
+    'R5': 'twice_larger_se_floor',  # bar 2 x the larger SE (input flies, wirings), never under the spread as scored
+}
+STEP5_PROVENANCE = ("ruled by viki's planner (a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-01 08:06) on "
+                    "disco's question of 2026-12-01 08:04 (notes/E158_rulings.md, \"Step 5's readings\"), with step 4's "
+                    "score in view and before step 5's values were read; no lock revision")
+STEP5_INPUTS: Tuple[str, ...] = ('megamat', 'validation2', 'mixtures')
+ORN_VALUE_TOL = 1e-9
+UNHELD_MAX_SHARE = 1.0 / 9.0
+
+
+def _flies_context():
+    """This reader on results/.../model_flies/views_classes/ (the caches emptied before and after), so that step 5's
+    rows never enter step 4's tables."""
+    import contextlib
+
+    @contextlib.contextmanager
+    def ctx():
+        old = DIRS.get('views')
+        DIRS['views'] = results_dir() / 'model_flies' / 'views_classes'
+        _C.clear()
+        try:
+            yield
+        finally:
+            _C.clear()
+            if old is None:
+                DIRS.pop('views', None)
+            else:
+                DIRS['views'] = old
+    return ctx()
+
+
+def fly_runs(setting: str, inp: str, fly: str) -> Dict[str, object]:
+    """A model fly's runs on the T wirings: a chosen cell's from viki's step 5, the family's from E147 (megamat) and
+    E150's part B (validation2, the mixtures; its step 6)."""
+    from kcq import stage_readings as R
+    out = {}
+    for w in T_WIRINGS:
+        try:
+            if setting == 'family':
+                if inp == 'megamat':
+                    from experiments import E147_megamat_input_flies as E147
+                    r = E147.load_point(E147.point_tag('family', 'megamat', fly, w))
+                else:
+                    from experiments import E150_heldout_panels_calyx as E150
+                    r = R.load_step3_run(E150.point_tag('family', inp, fly, w), dirs=E150.run_dirs(6, 'family', inp, w,
+                                                                                                   fly))
+            else:
+                G = _runner()
+                r = R.load_step3_run(G.fly_tag(cell(setting), inp, fly, w), dirs=G.run_dirs(G.FLIES))
+        except (FileNotFoundError, ValueError):
+            r = None
+        if r is not None:
+            out[w] = r
+    return out
+
+
+def fly_rows(setting: str) -> pd.DataFrame:
+    """The model flies' reads' rows (tag, wiring, fly, input, held flag by E150's `is_held`, input_sha256)."""
+    from experiments import E150_heldout_panels_calyx as E150
+    if setting == 'family':
+        from experiments import E147_megamat_input_flies as E147
+        a = E147.reads_table()
+        a = a[(a['setting'] == 'family')].assign(input='megamat')
+        b = E150.reads_table()
+        b = b[(b['setting'] == 'family')]
+        x = pd.concat([a, b], ignore_index=True, sort=False)
+    else:
+        G = _runner()
+        x = G.reads_table(G.FLIES)
+        x = x[x['cell'].astype(str) == setting]
+    x = x[x['wiring'].astype(str).isin(list(T_WIRINGS))]
+    return x.assign(held_e150=[bool(E150.is_held(r)) for r in x.to_dict('records')])
+
+
+def step5_guards(cells: Sequence[str]) -> pd.DataFrame:
+    """R3's guards: per pair (cell and family on one T wiring and input fly) the inputs equal by hash or by value within
+    1e-9 Hz; both reads held (a population with more than a ninth unheld is not read)."""
+    rows = []
+    fam = fly_rows('family')
+    for cname in cells:
+        cr = fly_rows(cname)
+        for inp in STEP5_INPUTS:
+            for fly in _runner().input_flies(inp):
+                rc = fly_runs(cname, inp, fly)
+                rf = fly_runs('family', inp, fly)
+                for w in T_WIRINGS:
+                    a = cr[(cr['input'].astype(str) == inp) & (cr['fly'].astype(str) == fly) & (cr['wiring'] == w)]
+                    b = fam[(fam['input'].astype(str) == inp) & (fam['fly'].astype(str) == fly) & (fam['wiring'] == w)]
+                    ha = str(a['input_sha256'].iloc[-1]) if len(a) else None
+                    hb = str(b['input_sha256'].iloc[-1]) if len(b) else None
+                    d = np.nan
+                    if ha != hb and w in rc and w in rf and rc[w].orn is not None and rf[w].orn is not None:
+                        x, y = rc[w].orn, rf[w].orn.reindex(index=rc[w].orn.index, columns=rc[w].orn.columns)
+                        d = float(np.nanmax(np.abs(x.to_numpy(dtype=float) - y.to_numpy(dtype=float))))
+                    same = bool(ha is not None and ha == hb) or bool(np.isfinite(d) and d <= ORN_VALUE_TOL)
+                    rows.append(dict(key=_key('guard5', cname, inp, fly, w), cell=cname, input=inp, fly=fly, wiring=w,
+                                     hash_equal=bool(ha is not None and ha == hb), max_abs_diff_hz=d, input_equal=same,
+                                     held_cell=bool(a['held_e150'].iloc[-1]) if len(a) else False,
+                                     held_family=bool(b['held_e150'].iloc[-1]) if len(b) else False,
+                                     host_cell=str(a['host'].iloc[-1]) if len(a) and 'host' in a else '',
+                                     host_family=str(b['host'].iloc[-1]) if len(b) and 'host' in b else ''))
+    return pd.DataFrame(rows)
+
+
+def read_flies(settings: Sequence[str]) -> None:
+    """Reads every model fly of `settings` through this reader (inside `_flies_context`): names '<setting>__<input>__
+    <fly>', rows per T wiring; a name whose views exist is not read again."""
+    for st in settings:
+        for inp in STEP5_INPUTS:
+            rs = [r for r in ALL_READINGS if INPUT_OF[r] == inp]
+            for fly in _runner().input_flies(inp):
+                name = f'{st}__{inp}__{fly}'
+                if all(views_path(r, name).exists() for r in rs):
+                    continue
+                runs = fly_runs(st, inp, fly)
+                if runs:
+                    wait_for_memory()
+                    read_cell(name, {inp: runs}, write=True)
+                    _C.clear()
+
+
+STEP5_SAVED_KEYS: Dict[str, Tuple[str, str]] = {
+    **{r: ('E147', r.split('/')[1]) for r in MEGAMAT_READINGS},
+    'validation2/k': ('E150', 'kc_soma/validation2/on'), 'cmix': ('E150', 'kc_soma/cmix/on'),
+    'kmix': ('E150', 'kc_soma/kmix/on')}
+
+
+def family_fly_guard() -> pd.DataFrame:
+    """R3's third guard: the family's model flies through this path against E147's and E150's saved strength values per
+    model fly, against all the flies, within 1e-9."""
+    s147 = pd.read_csv(H.shared_dir() / 'results' / 'E147_megamat_input_flies' / 'score_model_flies.csv',
+                       float_precision='round_trip')
+    s147 = s147[(s147['population'] == 'family/megamat') & (s147['reading'] == 'all')]
+    s150 = pd.read_csv(H.shared_dir() / 'results' / 'E150_heldout_panels_calyx' / 'score_part_b_model_flies.csv',
+                       float_precision='round_trip')
+    rows = []
+    for r, (src, q) in STEP5_SAVED_KEYS.items():
+        inp = INPUT_OF[r]
+        v = gate_values(r, 'strength', HALF_ALL, mode='own')
+        for fly in _runner().input_flies(inp):
+            name = f'family__{inp}__{fly}'
+            for w in T_WIRINGS:
+                here = float(v.get((name, w), np.nan))
+                if src == 'E147':
+                    x = s147[(s147['quantity'] == q) & (s147['wiring'] == w) & (s147['fly'] == fly)]['value']
+                else:
+                    x = s150[(s150['population'] == f'family/{inp}') & (s150['reading'] == q) & (s150['wiring'] == w)
+                             & (s150['fly'] == fly)]['strength']
+                saved = float(x.iloc[0]) if len(x) else np.nan
+                rows.append(dict(key=_key('family_fly', r, fly, w), reading=r, fly=fly, wiring=w, here=here,
+                                 saved=saved, max_abs_diff=_diff(here, saved)))
+    out = pd.DataFrame(rows)
+    out['passed'] = out['max_abs_diff'] <= 1e-9
+    return out
+
+
+def fly_values(setting: str, view: str, half_of: Mapping[str, str]) -> Dict[str, pd.Series]:
+    """Per reading key ('stage', each megamat stage, the six, sets i and j, the mixtures), each model fly's error under a
+    view (a gate, or 'all' for E136's guard), indexed (wiring, fly), the read halves by their own reading."""
+    out: Dict[str, pd.Series] = {}
+    per = {}
+    for r in [x for x in ALL_READINGS if INPUT_OF[x] in STEP5_INPUTS]:
+        inp = INPUT_OF[r]
+        v = gate_values(r, view, half_of.get(r, HALF_ALL), mode='own')
+        d = {}
+        for fly in _runner().input_flies(inp):
+            name = f'{setting}__{inp}__{fly}'
+            for w in T_WIRINGS:
+                x = v.get((name, w))
+                if x is not None and np.isfinite(x):
+                    d[(w, fly)] = float(x)
+        per[r] = pd.Series(d)
+        out[r] = per[r]
+    idx = None
+    for r in MEGAMAT_READINGS:
+        idx = per[r].index if idx is None else idx.intersection(per[r].index)
+    out['stage'] = pd.Series({i: megamat_term({r: per[r][i] for r in MEGAMAT_READINGS}) for i in idx})
+    return out
+
+
+def paired(cell_v: pd.Series, fam_v: pd.Series) -> dict:
+    """E147's `a1_fall` on the pairs (cell minus family on the same wiring and input fly): the mean change and the larger
+    of its standard errors over input flies and over wirings."""
+    from experiments import E147_megamat_input_flies as E147
+    idx = cell_v.index.intersection(fam_v.index)
+    ch = pd.DataFrame({'change': (cell_v[idx] - fam_v[idx]).to_numpy()},
+                      index=pd.MultiIndex.from_tuples(list(idx), names=['wiring', 'fly']))
+    return E147.a1_fall(ch) if len(ch) else dict(n=0)
+
+
+def class_as_flies(name: str, side: str, gate: str, control_fall: float, avg: Mapping, sp0: Mapping[str, float],
+                   gsp: Mapping[str, float], with_apl16: bool = True, floor: bool = True,
+                   spreads: Optional[Mapping[str, float]] = None) -> dict:
+    """The class as a population of model flies (R4, R5): per reading the paired mean change (cell minus family) on T
+    against the read halves; "improves megamat" the mean fall beyond twice the larger standard error (never under the
+    family's spread as scored, `floor`) and beyond the side's control fall; "keeps" the paired mean against the spread
+    as scored (or `spreads`); the APL16 readings their verdicts at the averaged input (`avg`, R2; left out without
+    `with_apl16`)."""
+    s = CHOICE_SIDES[side]
+    half_of = {**_halves_of(s['read_half']), **{r: HALF_ALL for r in TEST_READINGS + BESIDE_READINGS}}
+    cv, fv = fly_values(name, gate, half_of), fly_values('family', gate, half_of)
+    cg, fg = fly_values(name, 'all', half_of), fly_values('family', 'all', half_of)
+    sp = dict(spreads) if spreads is not None else dict(sp0)
+    pc = {k: paired(cv[k], fv[k]) for k in cv}
+    pg = {k: paired(cg[k], fg[k]) for k in cg}
+    m = pc['stage']
+    fall = -float(m.get('mean_change', np.nan))
+    se = float(m.get('se', np.nan))
+    bar = max(2.0 * se, float(sp0['stage'])) if floor else 2.0 * se
+    improves = bool(fall > bar and fall > control_fall)
+    worse = lambda k: bool(pc[k].get('mean_change', np.nan) > sp.get(k, np.nan) or  # noqa: E731
+                           pg[k].get('mean_change', np.nan) > gsp.get(k, np.nan))
+    stage_worse = [r for r in MEGAMAT_READINGS if pc[r].get('mean_change', np.nan) > sp.get(r, np.nan)]
+    guard_worse = [r for r in MEGAMAT_READINGS if pg[r].get('mean_change', np.nan) > gsp.get(r, np.nan)]
+    released_worse = [r for r in ('validation2/k',) if worse(r)]
+    if with_apl16:
+        released_worse += [r for r in APL16_READINGS if r in (avg.get('released_worse') or [])]
+    sets_worse = [r for r in ('validation2/i', 'validation2/j') if worse(r)]
+    mix_worse = [r for r in ('cmix',) if worse(r)]
+    if not improves:
+        cls = 'does not improve'
+    elif stage_worse:
+        cls = "one stage at another's cost"
+    elif guard_worse:
+        cls = "strength at another view's cost"
+    elif not released_worse and not sets_worse and not mix_worse:
+        cls = 'holds'
+    elif not released_worse and sets_worse and not mix_worse:
+        cls = "the six's alone"
+    else:
+        cls = 'megamat only'
+    return dict(cls=cls, fall=fall, se=se, bar=bar, control_fall=control_fall, improves=improves,
+                stage_worse=stage_worse, guard_worse=guard_worse, released_worse=released_worse, sets_worse=sets_worse,
+                mix_worse=mix_worse, n_pairs=int(m.get('n', 0)),
+                changes={k: pc[k].get('mean_change') for k in pc}, guard_changes={k: pg[k].get('mean_change') for k in pg})
+
+
+def class_avg_without_apl16(avg: Mapping) -> str:
+    """The averaged-input class with the APL16 readings left out (R2's beside)."""
+    rw = [r for r in (avg.get('released_worse') or []) if r not in APL16_READINGS]
+    if not avg.get('improves'):
+        return 'does not improve'
+    if avg.get('stage_worse'):
+        return "one stage at another's cost"
+    if avg.get('guard_worse'):
+        return "strength at another view's cost"
+    sw, mw = avg.get('sets_worse') or [], avg.get('mix_worse') or []
+    if not rw and not sw and not mw:
+        return 'holds'
+    if not rw and sw and not mw:
+        return "the six's alone"
+    return 'megamat only'
+
+
+def part_step5() -> dict:
+    """Step 5 as ruled at 08:15: the guards first (R3), then per gate the S side's choice (and, beside, the T side's cell
+    under the pattern on T against half b) as a population of model flies, its class beside the averaged input's,
+    "readable" and (j); the T side's choice "not read" (R1)."""
+    lock = require_lock()
+    require_step0(passed=False)
+    commits = H.code_commits()
+    t0 = time.time()
+    s4 = json.loads((results_dir() / 'step4.json').read_text())
+    ch = s4['choices']
+    cells_ = sorted({ch[g][sd]['cell'] for g in GATES for sd in CHOICE_SIDES if ch[g][sd].get('cell')})
+    g5 = step5_guards(cells_)
+    _write_csv(g5, 'step5_guards.csv')
+    bad_in = g5[~g5['input_equal'].astype(bool)]
+    if len(bad_in):
+        raise RuntimeError(f"R3's input guard fails on {len(bad_in)} pairs (largest {bad_in['max_abs_diff_hz'].max()} Hz; "
+                           f"hosts {sorted(set(bad_in['host_cell']) | set(bad_in['host_family']))})")
+    unheld = g5[~(g5['held_cell'].astype(bool) & g5['held_family'].astype(bool))]
+    with _flies_context():
+        read_flies(cells_ + ['family'])
+        ff = family_fly_guard()
+        _write_csv(ff, 'step5_family_guard.csv')
+        if not ff['passed'].all():
+            raise RuntimeError(f"R3's family guard fails: {ff.loc[~ff['passed'], 'key'].tolist()[:10]}")
+        print(f'step 5: guards passed {time.time() - t0:.0f} s', flush=True)
+    rows, verdicts = [], []
+    plan = [(g, 'S_a', ch[g]['S_a']['cell'], 'record') for g in GATES] + \
+        [('strength_pattern', 'S_a', ch['strength_pattern']['T_b']['cell'], 'beside_T_cell_on_T')]
+    avg_recs, sps = {}, {}
+    for gate, side, name, role in plan:
+        avg_recs[(gate, name)] = classify_choice(name, side, gate, float(ch[gate][side]['control_fall']), [])
+        sps[(gate, side)] = (family_spreads(side, gate), family_spreads(side, 'all'))
+    with _flies_context():
+        for gate, side, name, role in plan:
+            cf = float(ch[gate][side]['control_fall'])
+            avg = avg_recs[(gate, name)]
+            sp0, gsp = sps[(gate, side)]
+            fl = class_as_flies(name, side, gate, cf, avg, sp0, gsp)
+            nofl = class_as_flies(name, side, gate, cf, avg, sp0, gsp, floor=False)
+            noapl = class_as_flies(name, side, gate, cf, avg, sp0, gsp, with_apl16=False)
+            fam_sp = fly_family_spreads(side, gate)
+            spfl = class_as_flies(name, side, gate, cf, avg, sp0, gsp, spreads=fam_sp)
+            readable = bool(fl['cls'] == avg['cls'])
+            rows.append(dict(key=_key('step5', gate, role, name), gate=gate, role=role, side='S_a (read on T, half b)',
+                             cell=name, cls_averaged=avg['cls'], cls_flies=fl['cls'], readable=readable,
+                             j=(not readable) if role == 'record' else None, fall_averaged=avg.get('fall'),
+                             bar_averaged=avg.get('bar'), fall_flies=fl['fall'], se_flies=fl['se'], bar_flies=fl['bar'],
+                             control_fall=cf, n_pairs=fl['n_pairs'], cls_flies_no_floor=nofl['cls'],
+                             cls_averaged_no_apl16=class_avg_without_apl16(avg), cls_flies_no_apl16=noapl['cls'],
+                             cls_flies_family_fly_spreads=spfl['cls'],
+                             unheld_pairs=int(len(unheld[unheld['cell'] == name]))))
+            for k in ('stage',) + MEGAMAT_READINGS + ('validation2/k', 'validation2/i', 'validation2/j', 'cmix'):
+                verdicts.append(dict(key=_key('verdict5', gate, role, k), gate=gate, role=role, cell=name, reading=k,
+                                     change_flies=fl['changes'].get(k), guard_change_flies=fl['guard_changes'].get(k),
+                                     change_averaged=(avg.get('compare') or {}).get(k, {}).get('change')))
+            print(f'step 5: {gate} {role} {time.time() - t0:.0f} s', flush=True)
+    t5 = pd.DataFrame(rows)
+    _write_csv(t5, 'step5_classes.csv')
+    _write_csv(pd.DataFrame(verdicts), 'step5_verdicts.csv')
+    j = {g: dict(S_a=('holds' if bool(t5[(t5['gate'] == g) & (t5['role'] == 'record')]['j'].iloc[0])
+                      else 'does not hold'), T_b='not read') for g in GATES}
+    rec = dict(part='step5', rulings=STEP5_RULINGS, provenance=STEP5_PROVENANCE, cells=cells_, j=j,
+               readable={g: dict(S_a=bool(t5[(t5['gate'] == g) & (t5['role'] == 'record')]['readable'].iloc[0]),
+                                 T_b='not read') for g in GATES},
+               guards=dict(inputs_equal=bool(g5['input_equal'].all()), hash_equal=int(g5['hash_equal'].sum()),
+                           pairs=int(len(g5)), max_diff_hz=float(np.nanmax(g5['max_abs_diff_hz'])) if
+                           g5['max_abs_diff_hz'].notna().any() else None, unheld_pairs=int(len(unheld)),
+                           family_guard=dict(rows=int(len(ff)), passed=bool(ff['passed'].all()),
+                                             max_abs_diff=float(ff['max_abs_diff'].max()))),
+               host=_host(), time=_now(), lock_sha256=lock.get('sha256'), seconds=round(time.time() - t0, 1))
+    _write('step5.json', rec)
+    provenance('step5', lock, commits)
+    return rec
+
+
+def fly_family_spreads(side: str, gate: str) -> Dict[str, float]:
+    """Beside (R5): the spreads over the family's model flies (the SD, ddof 1, of its model flies' errors) per reading."""
+    s = CHOICE_SIDES[side]
+    half_of = {**_halves_of(s['read_half']), **{r: HALF_ALL for r in TEST_READINGS + BESIDE_READINGS}}
+    fv = fly_values('family', gate, half_of)
+    return {k: float(v.std(ddof=1)) if len(v) > 1 else float('nan') for k, v in fv.items()}
+
+
 def part_score() -> dict:
     """The letters: the outcome under strength by odor (of record) and under strength with the pattern (beside, a
     description); (f), (g) per clause, (h) at the 24 cells (its VM4 clause waits on viki's step 2), (i) per gate (D14,
@@ -2925,6 +3271,8 @@ def part_score() -> dict:
     dets = pd.read_csv(results_dir() / 'step4_determined.csv').to_dict('records')
     ph = results_dir() / 'step2_h.json'
     hv = json.loads(ph.read_text()) if ph.exists() else None
+    p5 = results_dir() / 'step5.json'
+    s5 = json.loads(p5.read_text()) if p5.exists() else None
     per_gate = {}
     for g in GATES:
         L = dict(s4['letters'][g])
@@ -2938,14 +3286,16 @@ def part_score() -> dict:
                    h_cells='holds' if six['h_cells'] else 'does not hold',
                    h_vm4=(('holds' if hv['holds'] else 'does not hold') if hv else 'waits on viki\'s step 2'),
                    i='holds' if per_gate['strength']['i'] else 'does not hold',
-                   j='waits on viki\'s step 5')
+                   j=(dict(s5['j']) if s5 else 'waits on viki\'s step 5'))
     k = not bool(s0.get('identity_passed'))
     rec_ = per_gate['strength']
     letters = ([rec_['outcome']] if rec_.get('outcome') else []) + \
         [c for c in ('f', 'g_own', 'g_scored', 'h_cells', 'h_vm4', 'i') if clauses[c] == 'holds'] + (['k'] if k else [])
     if clauses['h_cells'] == 'holds' and clauses['h_vm4'] == 'holds':
         letters.append('h')
-    waits = dict(step5_j="(j) and (a)'s 'readable': viki's step 5")
+    if s5 and s5['j']['strength']['S_a'] == 'holds':
+        letters.append('j_S_a')
+    waits = {} if s5 else dict(step5_j="(j) and (a)'s 'readable': viki's step 5")
     if hv is None:
         waits['step2_h'] = "(h)'s clause with VM4 in the input: viki's step 2"
     rec = dict(outcomes=letters, clauses=clauses, per_gate=per_gate, beside=dict(gate='strength_pattern',
@@ -2958,7 +3308,8 @@ def part_score() -> dict:
     return rec
 
 
-PARTS_CLI: Tuple[str, ...] = ('lock', 'step0', 'step1', 'views', 'fallback', 'step4', 'step2_tables', 'score')
+PARTS_CLI: Tuple[str, ...] = ('lock', 'step0', 'step1', 'views', 'fallback', 'step4', 'step2_tables', 'step5',
+                               'score')
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:

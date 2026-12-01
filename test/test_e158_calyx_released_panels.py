@@ -315,3 +315,30 @@ def test_letter_i_without_rule_2():
 def test_the_pattern_spreads_half():
     assert M.PATTERN_SPREAD_HALF == 'b' and 'viki 2026-12-01 02:00' in M.PATTERN_SPREAD_PROVENANCE
     assert M.E154_PATTERN_SPREADS['stage'] == 0.009529 and len(M.E154_PATTERN_SPREADS) == 5
+
+
+def test_step5_switches_and_paired():
+    assert M.STEP5_RULINGS == {'R1': 'S_side_on_T_half_b', 'R2': 'apl16_averaged', 'R3': 'e147_e150_pairs',
+                               'R4': 'per_model_fly', 'R5': 'twice_larger_se_floor'}
+    assert 'viki 2026-12-01 08:06' in M.STEP5_PROVENANCE
+    idx = [(w, f) for w in M.T_WIRINGS for f in ('f0', 'f1', 'f2')]
+    fam = pd.Series(1.0, index=pd.MultiIndex.from_tuples(idx))
+    cel = pd.Series([0.9 + 0.01 * i for i in range(len(idx))], index=pd.MultiIndex.from_tuples(idx))
+    p = M.paired(cel, fam)
+    assert p['n'] == 12 and p['mean_change'] == pytest.approx(float((cel - fam).mean()))
+
+
+def test_class_as_flies_planted(monkeypatch):
+    idx = [(w, f) for w in M.T_WIRINGS for f in ('f0', 'f1', 'f2')]
+    keys = ['stage', *M.MEGAMAT_READINGS, 'validation2/k', 'validation2/i', 'validation2/j', 'cmix', 'kmix']
+    def vals(shift):
+        return {k: pd.Series(1.0 + (shift if k in ('stage', *M.MEGAMAT_READINGS) else 0.0) +
+                             np.random.default_rng(0).normal(0, 0.001, len(idx)), index=pd.MultiIndex.from_tuples(idx))
+                for k in keys}
+    monkeypatch.setattr(M, 'fly_values', lambda st, view, half_of: vals(-0.1 if st == 'cell' else 0.0))
+    sp = {k: 0.02 for k in keys}
+    avg = dict(released_worse=['apl16/on'])
+    c = M.class_as_flies('cell', 'S_a', 'strength', 0.0, avg, sp, sp)
+    assert c['cls'] == 'megamat only' and 'apl16/on' in c['released_worse']           # R2: APL16 as averaged
+    assert M.class_as_flies('cell', 'S_a', 'strength', 0.0, avg, sp, sp, with_apl16=False)['cls'] == 'holds'
+    assert M.class_as_flies('cell', 'S_a', 'strength', 0.5, avg, sp, sp)['cls'] == 'does not improve'
