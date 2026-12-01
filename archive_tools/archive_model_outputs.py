@@ -84,6 +84,10 @@ PARAM_COLS = ['tag', 'variant', 'base', 'config', 'kind', 'point', 'part', 'seed
     'input', 'input_variant',
     # E151's variants.csv: the saved point a part-B setting is (<experiment>:<variant>)
     'source',
+    # E158's variants.csv: the grid cell's additive term, step 2's added glomeruli and their permutation, the hold's
+    # targets and bounds, and whether the read is held
+    'inhadd_level', 'added_glomeruli', 'permutation_form', 'target_on', 'target_off', 'at_bound_thr', 'at_bound_apl',
+    'held',
     'n_kcs', 'n_glomeruli', 'rate_on', 'rate_off', 'rate_acute_off', 'rate_homeo_full_off',
     'rate_homeo_data_off', 'error']
 STATS_NAMES = ['stats_variants.csv', 'models.csv', 'wkckc_controls.csv', 'sweep.csv']
@@ -128,6 +132,9 @@ PARAMS_TABLES = {
     'E150_heldout_panels_calyx': ('variants.csv',),
     # E151: one row per run its runner wrote into the archive (`--part variants`: step6/, step7/)
     'E151_validation2_other_flies': ('variants.csv',),
+    # E158: one row per run its runner (experiments/E158_calyx_grid_reads.py, `--part variants`) wrote into the archive
+    # (grid/, own_glomeruli/, model_flies/)
+    'E158_calyx_released_panels': ('variants.csv',),
 }
 
 # experiments whose step folders repeat their files' names: per folder pattern (fnmatch on the file's folder under
@@ -178,6 +185,12 @@ IN_PLACE = {
                                      '<setting>_validation2_<fly>_<wiring>; the setting B, D1.8, D5.8, S, N or G at '
                                      'pn_inhadd 1000, the fly one of validation2\'s ORN input flies f0 to f5, or zero '
                                      'for step 6\'s identity runs)'),
+    'E158_calyx_released_panels': ('every read in <part>/read/: the grid\'s in grid/ (tag <cell>_<panel>_<wiring>; the '
+                                   'cell a<pn_inhadd>_k<KC-KC factor>_b<APL->bouton factor>), step 2\'s in '
+                                   'own_glomeruli/ (tag own_<setting>_<input>_<variant>_<wiring>; the setting family or A1, '
+                                   'the variant zero, measured or perm1) and step 5\'s in model_flies/ (tag '
+                                   'fly_<cell>_<input>_<fly>_<wiring>; the fly one of the panel\'s ORN input flies f0, f1, '
+                                   '... or zero for the identity runs)'),
 }
 # folders of outputs withheld from queue work (e.g. E97's withheld_2026-11-15/, built from connectome tables that queue
 # work does not use; CLAUDE.md, "Connectome data"): never copied, at any depth

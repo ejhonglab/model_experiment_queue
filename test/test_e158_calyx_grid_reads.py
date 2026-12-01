@@ -517,3 +517,47 @@ def test_second_draw_waits_on_the_first(monkeypatch, tmp_path):
     monkeypatch.setattr(G, 'require_part_open', lambda step0_passed=True: {})
     with pytest.raises(RuntimeError, match='seed-1 reads'):
         G.part_own_second('viki')
+
+
+def test_write_variants(monkeypatch, tmp_path):
+    """`write_variants`: one row per archived run of the three parts, its reads' row joined (the cell's own PN terms where
+    the read recorded none, step 2's input variant, held from `is_held`), and a run with no row refused."""
+    monkeypatch.setitem(M.DIRS, 'results', tmp_path / 'res')
+    monkeypatch.setitem(M.DIRS, 'archive', tmp_path / 'arc')
+    base = dict(rate_on=0.0915, frac_on_target=0.0915, rate_off=0.2, frac_off_target=0.2, at_bound_thr=False,
+                at_bound_apl=False, fixed_thr=100.0, wKCKC_scale=60.0, off_wKCKC_scale=61.0, host='viki', lane='viki',
+                time='2026-12-01 08:00')
+    reads = {
+        G.GRID: [dict(base, tag='a31p4_k1_b1_megamat_M1', step=3, cell='a31p4_k1_b1', panel='megamat', wiring='M1',
+                      inhadd_level=31.4, kckc_factor=1.0, aplpn_factor=1.0, cell_pn_inhadd=31.4088,
+                      cell_pn_inhsc=368.6631, z_kckc=0.0),
+                 dict(base, tag='a1000_k1_b1_megamat_M1', step=3, cell='a1000_k1_b1', panel='megamat', wiring='M1',
+                      inhadd_level=1000.0, kckc_factor=1.0, aplpn_factor=1.0, pn_inhadd=1000.0, pn_inhsc=544.4,
+                      cell_pn_inhadd=1000.0, cell_pn_inhsc=544.4, at_bound_thr=True)],
+        G.OWN: [dict(base, tag='own_A1_megamat_zero_M1', step=2, setting='A1', input='megamat', variant='zero',
+                     wiring='M1', pn_inhadd=1017.3, pn_inhsc=598.9)],
+        G.FLIES: [dict(base, tag='fly_a1000_k1_b1_megamat_f0_M2', step=5, cell='a1000_k1_b1', setting='a1000_k1_b1',
+                       input='megamat', fly='f0', wiring='M2', input_variant='repro', pn_inhadd=1000.0, pn_inhsc=544.4)],
+    }
+    for part, rows in reads.items():
+        pd.DataFrame(rows).to_csv(G.part_root(part) / 'reads_viki_viki.csv', index=False)
+        d = tmp_path / 'arc' / part / G.READ_SUB
+        d.mkdir(parents=True)
+        for r in rows:
+            (d / f"{r['tag']}_run.json").write_text(json.dumps(dict(tag=r['tag'], model='C2', params_off=dict(
+                fixed_thr=120.0))))
+    df = G.write_variants().set_index('tag')
+    assert (tmp_path / 'res' / 'variants.csv').exists()
+    assert len(df) == 4 and set(df.part) == {G.GRID, G.OWN, G.FLIES}
+    g = df.loc['a31p4_k1_b1_megamat_M1']
+    assert g.pn_inhadd == 31.4088 and g.pn_inhsc == 368.6631 and g.setting == 'a31p4_k1_b1' and g.input == 'megamat'
+    assert g.off_fixed_thr == 120.0 and g.held and g.reading == 'read' and g.subdir == f'{G.GRID}/{G.READ_SUB}'
+    assert not df.loc['a1000_k1_b1_megamat_M1', 'held']
+    o = df.loc['own_A1_megamat_zero_M1']
+    assert o.input_variant == 'zero' and o.reading == 'identity' and o.setting == 'A1' and o.step == 2
+    f = df.loc['fly_a1000_k1_b1_megamat_f0_M2']
+    assert f.fly == 'f0' and f.input_variant == 'repro' and f.reading == 'read' and 'model fly' in f.kind
+    (tmp_path / 'arc' / G.OWN / G.READ_SUB / 'own_family_megamat_zero_M1_run.json').write_text(
+        json.dumps(dict(tag='own_family_megamat_zero_M1')))
+    with pytest.raises(ValueError, match='no row'):
+        G.write_variants()

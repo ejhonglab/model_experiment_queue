@@ -60,6 +60,8 @@ Parts (CLI `--part`):
   return the cell's read at the lab's input (a new cell's grid read, a saved cell's own run), and the model flies wait
   on it.
 - status (no simulation): the grid's reads done per cell and input, the identity records.
+- variants (no simulation; atlas, 2026-12-01, at viki's word): variants.csv in disco's results_dir(), for the model-output
+  archive's params.csv: one row per run the archive holds (`write_variants`).
 
 Lanes, claims and resume (E147's runner): a lane is '<host>' or '<host>-<n>' (E147's `lane_name`), so that two lanes
 never write one table. Each read is claimed by mkdir of <part root>/claims/<tag>/ before it starts (E147's `claim`:
@@ -98,6 +100,7 @@ takes about 2 to 6 min at 16 threads on viki, several times that on hal):
     ... --part own-second --lane <host>                              (after step 2's seed-1 reads)
     ... --part flies --cells <cell> [<cell> <cell>] --lane <host>[-<n>] [--reverse]
     ./venv/bin/python -u -m experiments.E158_calyx_grid_reads --part status
+    ./venv/bin/python -u -m experiments.E158_calyx_grid_reads --part variants   # then archive_tools/archive_model_outputs.py
 """
 from __future__ import annotations
 
@@ -1422,9 +1425,103 @@ def part_flies(names: Sequence[str], lane: Optional[str] = None, reverse: bool =
 # ---------------------------------------------------------------------------
 # the CLI
 
+# ---------------------------------------------------------------------------
+# variants: the model-output archive's table
+
+# the parts whose runs the archive holds (identity's runs are local only), in this order
+ARCHIVED_PARTS: Tuple[str, ...] = (GRID, OWN, FLIES)
+# the reads' columns a variants.csv row takes: the cell and its factors, the input's variant, both conditions' absolute
+# parameters, the hold, the PN normalization's terms, the coordinates, the response rates, the input's hash, the commits
+VARIANT_PARAM_KEYS: Tuple[str, ...] = ('fixed_thr', 'wAPLKC_scale', 'wKCAPL_scale', 'wAPLPN_scale', 'wPNAPL_scale',
+                                       'wKCKC_scale')
+VARIANT_READ_COLUMNS: Tuple[str, ...] = (
+    'cell', 'inhadd_level', 'kckc_factor', 'aplpn_factor', 'added_glomeruli', 'permutation_form', 'input_variant',
+    *VARIANT_PARAM_KEYS, *(f'off_{k}' for k in VARIANT_PARAM_KEYS), 'thr_factor', 'apl_factor', 'at_bound_thr',
+    'at_bound_apl', 'pn_inhadd', 'pn_inhsc', 'z_aplpn', 'z_kckc', 'z_inhadd', 'z_inhsc', 'rate_on', 'rate_off',
+    'max_count_on', 'max_count_off', 'target_on', 'target_off', 'input_sha256', 'queue_commit', 'pyolfsysm_commit')
+
+
+def run_kind(part: str, r: Mapping) -> str:
+    """A description of an archived run (`write_variants`): its step, setting or cell, input and wiring."""
+    if part == GRID:
+        return (f"the calyx grid's cell {r.get('cell')} (pn_inhadd {r.get('inhadd_level')}, KC-KC x{r.get('kckc_factor')}, "
+                f"APL->bouton x{r.get('aplpn_factor')}) on the {r.get('panel')} input, wiring {r.get('wiring')}, both "
+                "response rates re-held at the panel's operating point")
+    if part == OWN:
+        return (f"step 2: {r.get('setting')} on the {r.get('input')} input with the panel's own glomeruli added "
+                f"({r.get('input_variant')}), wiring {r.get('wiring')}, both response rates re-held")
+    return (f"step 5: the chosen cell {r.get('cell')} on the {r.get('input')} input of ORN fly {r.get('fly')} (a model "
+            f"fly), wiring {r.get('wiring')}, both response rates re-held")
+
+
+def write_variants(arch: Optional[Path] = None, out: Optional[Path] = None) -> pd.DataFrame:
+    """variants.csv in disco's results_dir(), for the model-output archive's params.csv: one row per run the archive
+    holds (`arch`, default `archive_root()`; <part>/read/<tag>_run.json of ARCHIVED_PARTS, written there by this runner
+    from every host that ran it). A row has the tag (the files' variant name, unique over the archive), the part and its
+    folder (subdir), the step, the setting (the cell's name in the grid and step 5, 'family' or 'A1' in step 2), the
+    input, fly and wiring, the input's variant ('zero', 'measured' or the permutation in step 2; the input flies' variant
+    in step 5), a description (`run_kind`), the model, and from the reads' row of the tag (`reads_table` of its part)
+    VARIANT_READ_COLUMNS (the run's own record where the row lacks one; pn_inhadd and pn_inhsc the cell's own terms where
+    the read ran olfsysm's default PN stage and recorded none), whether the read is held (`is_held`), and where
+    and when it ran. Written to `out` (default variants.csv in disco's results_dir()). A run with no row in its part's
+    reads, or a tag twice, is refused."""
+    arch = Path(arch) if arch is not None else archive_root()
+    rows, unread = [], []
+    for part in ARCHIVED_PARTS:
+        reads = reads_table(part)
+        reads = reads.set_index('tag') if len(reads) else pd.DataFrame()
+        for q in sorted((arch / part / READ_SUB).glob('*_run.json')):
+            d = json.loads(q.read_text())
+            tag = str(d.get('tag') or q.name[:-len('_run.json')])
+            if not len(reads) or tag not in reads.index:
+                unread.append(f'{part}/{tag}')
+                continue
+            row = reads.loc[tag]
+
+            def get(c, default=None):
+                v = row.get(c) if c in row.index else None
+                if v is None or (isinstance(v, float) and np.isnan(v)):
+                    v = d.get(c, default)
+                return v
+
+            r = dict(tag=tag, variant=tag, part=part, subdir=f'{part}/{READ_SUB}', step=get('step'),
+                     setting=get('setting') or get('cell'), input=get('input') or get('panel'), panel=get('panel'),
+                     fly=get('fly'), wiring=get('wiring'), reading='identity' if 'zero' in (get('variant'), get('fly'))
+                     else 'read', model=d.get('model'))
+            for c in VARIANT_READ_COLUMNS:
+                v = get(c)
+                if v is None and c in VARIANT_PARAM_KEYS:
+                    v = (d.get('params') or {}).get(c)
+                elif v is None and c.startswith('off_'):
+                    v = (d.get('params_off') or {}).get(c[len('off_'):])
+                r[c] = v
+            for k in ('pn_inhadd', 'pn_inhsc'):
+                if r.get(k) is None:
+                    # a cell at the family's additive term runs olfsysm's default PN stage: the cell's own terms
+                    r[k] = get(f'cell_{k}')
+            if part == OWN:
+                r['input_variant'] = get('variant')
+            if not r.get('z_aplpn') and isinstance(d.get('z'), dict):
+                r.update({f'z_{k}': v for k, v in d['z'].items()})
+            r['held'] = is_held(row)
+            r['kind'] = run_kind(part, r)
+            r.update(host=get('host'), lane=get('lane'), time=get('time'))
+            rows.append(r)
+    if unread:
+        raise ValueError(f'{len(unread)} archived runs have no row in their part\'s reads: {sorted(unread)[:5]}')
+    df = pd.DataFrame(rows)
+    if df.empty:
+        raise FileNotFoundError(f'no <part>/{READ_SUB}/<tag>_run.json under {arch}')
+    if df.tag.duplicated().any():
+        raise ValueError(f'runs named twice: {sorted(df.loc[df.tag.duplicated(), "tag"])[:5]}')
+    df.to_csv(Path(out) if out is not None else Path(disco().results_dir()) / 'variants.csv', index=False)
+    return df
+
+
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    ap.add_argument('--part', required=True, choices=('identity', 'grid', 'own', 'own-second', 'flies', 'status'))
+    ap.add_argument('--part', required=True,
+                    choices=('identity', 'grid', 'own', 'own-second', 'flies', 'status', 'variants'))
     ap.add_argument('--lane', help="'<host>' (default) or '<host>-<n>'")
     ap.add_argument('--cells', nargs='+', help="--part grid: these new cells (disco's names); --part flies: the chosen")
     ap.add_argument('--range', help="--part grid: NEW_CELLS[i:j] ('i:j', 0-based, j exclusive)")
@@ -1453,6 +1550,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         if not a.cells:
             raise SystemExit('--part flies needs --cells (the chosen cells, three at most)')
         part_flies(a.cells, a.lane, a.reverse, a.reclaim, a.max_reads, not a.no_archive)
+    elif a.part == 'variants':
+        print(f'variants.csv: {len(write_variants())} runs', flush=True)
     else:
         print(json.dumps(status(), indent=1, default=str))
 
