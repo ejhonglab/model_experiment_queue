@@ -39,9 +39,12 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import socket
+import time
 from pathlib import Path
 from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 
+import numpy as np
 import pandas as pd
 
 from kcq import harness as H
@@ -69,45 +72,343 @@ N_RESAMPLES = 1000
 SEED = 0
 
 
+MEGAMAT_ODORS: Tuple[str, ...] = ('2h', 'IaA', 'pa', '2-but', 'eb', 'ep', 'aa', 'va', 'B-cit', 'Lin', '6al', 't2h',
+                                   '1-8ol', '1-5ol', '1-6ol', 'benz', 'ms')   # pyolfsysm.util.panel2name_order
+RESPONSE_FILE = 'respvec/xrds_responses.nc'     # the file pyolfsysm's loader reads
+TWIN_FILE = 'respvec/responses.nc'              # the same arrays with the odor names (checked identical)
+TI_FILE = 'stim_info/ti.json'
+ACQUISITIONS_GLOB = 'acquisitions_*.json'
+CONCAT_CORRS = 'xrda_stim_rdm_concat__iscell_good_xid0__correlation.nc'
+RESPONSE_VARS = ('peak_amp', 'peak_response', 'bin_response', 'baseline_std', 'baseline_med', 'peak_idx')
+WINDOWS = (('baseline', 'baseline_start', 'baseline_end'), ('peakresp', 'peakresp_start', 'peakresp_end'),
+           ('resp', 'resp_start', 'resp_end'), ('response', 'response_start', 'response_end'),
+           ('stim', 'stim_on', 'stim_off'))
+
+
+def _host() -> str:
+    return socket.gethostname().split('.')[0]
+
+
+def _now() -> str:
+    return time.strftime('%Y-%m-%d %H:%M')
+
+
 def results_dir() -> Path:
     """The experiment's folder in the shared directory's results/ (created on first use)."""
-    d = H.SHARED / 'results' / EXPERIMENT
+    d = H.results_dir(EXPERIMENT)
     d.mkdir(parents=True, exist_ok=True)
     return d
 
 
 def older_root() -> Path:
     """The older flies' processed files: pyolfsysm's data/from_remy/2024-11-12 in the queue's olfsysm checkout."""
-    raise NotImplementedError
+    from pyolfsysm import mb_model
+    return Path(mb_model.remy_data_dir) / '2024-11-12'
+
+
+def _sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, 'rb') as f:
+        for chunk in iter(lambda: f.read(1 << 20), b''):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def older_files() -> pd.DataFrame:
     """Every file under `older_root()`: relative path, size, sha256 (one row per file)."""
-    raise NotImplementedError
+    root = older_root()
+    rows = [dict(path=str(f.relative_to(root)), bytes=f.stat().st_size, sha256=_sha256(f))
+            for f in sorted(root.rglob('*')) if f.is_file()]
+    return pd.DataFrame(rows)
 
 
-def recording_inventory(path: Path) -> dict:
+def recording_dirs() -> List[Path]:
+    """One folder per recording (<date>__fly<NN>__<thorimage>), sorted."""
+    return sorted(p for p in older_root().iterdir() if p.is_dir())
+
+
+def _stim_name_conc(stim: str) -> Tuple[str, float]:
+    from hong2p import olf
+    o = olf.parse_odor(str(stim))
+    return str(o['name']), float(o['log10_conc'])
+
+
+def _window_frames(ti: Mapping[str, object]) -> Dict[str, object]:
+    """Each window's length in frames (end - start + 1, the files' 1-based closed ranges) and its start relative to
+    the trial's, over the trials where the lists are as long as the trial list."""
+    out: Dict[str, object] = {}
+    n_trials = len(ti.get('trial_start', []))
+    for name, a, b in WINDOWS:
+        if a in ti and b in ti and len(ti[a]) == len(ti[b]) and len(ti[a]) > 0:
+            lo, hi = np.asarray(ti[a], float), np.asarray(ti[b], float)
+            lens = sorted(set((hi - lo + 1).astype(int).tolist()))
+            out[f'{name}_frames'] = lens
+            if len(ti[a]) == n_trials:
+                rel = sorted(set((lo - np.asarray(ti['trial_start'], float)).astype(int).tolist()))
+                out[f'{name}_start_rel_trial'] = rel
+            else:
+                out[f'{name}_list_length'] = len(ti[a])
+    return out
+
+
+def _unit_checks(ds) -> Dict[str, float]:
+    """How the stored values relate, over all trials and cells of one recording (no view by odor): whether
+    peak_response is peak_amp over baseline_std, whether bin_response is peak_response above std_thr, and how many
+    baseline SDs are zero."""
+    pa, pr, bs, bm, bi = (ds[v].values.astype(float) for v in ('peak_amp', 'peak_response', 'baseline_std',
+                                                                'baseline_med', 'bin_response'))
+    pos = np.isfinite(bs) & (bs > 0)
+    resp = ds['iscell_responder'].values == 1
+    thr = float(ds.attrs.get('std_thr', np.nan))
+    with np.errstate(all='ignore'):
+        q = pr[pos] / (pa[pos] / bs[pos])
+        out = dict(
+            entries=int(pa.size),
+            frac_sd_zero=float(np.mean(~pos)),
+            frac_sd_zero_responders=float(np.mean(~pos[:, resp])) if resp.any() else np.nan,
+            frac_sd_zero_others=float(np.mean(~pos[:, ~resp])) if (~resp).any() else np.nan,
+            cells_sd_zero_every_trial=int((~pos).all(axis=0).sum()),
+            responders_sd_zero_every_trial=int((~pos[:, resp]).all(axis=0).sum()) if resp.any() else 0,
+            frac_peak_amp_zero=float(np.mean(pa == 0)),
+            frac_peak_response_eq_peak_amp=float(np.mean(np.isclose(pr, pa, rtol=1e-9, atol=0))),
+            frac_peak_response_eq_amp_over_sd=float(np.mean(np.isclose(q, 1.0, rtol=1e-6))) if pos.any() else np.nan,
+            median_peak_response_over_amp_over_sd=float(np.median(q)) if pos.any() else np.nan,
+            corr_peak_response_peak_amp=float(np.corrcoef(pr.ravel(), pa.ravel())[0, 1]),
+            frac_bin_eq_peak_response_above_std_thr=float(np.mean(bi == (pr > thr))),
+            frac_bin_eq_amp_over_sd_above_std_thr=float(np.mean(bi[pos] == (pa[pos] / bs[pos] > thr))) if pos.any() else np.nan,
+            median_baseline_std_nonzero=float(np.median(bs[pos])) if pos.any() else np.nan,
+            median_baseline_med=float(np.median(bm)),
+            median_peak_amp=float(np.median(pa)),
+        )
+    return out
+
+
+def recording_inventory(path: Path, acquisitions: Optional[Mapping[str, dict]] = None) -> dict:
     """One recording's processed file: its fly, date and acquisition; its stimuli with concentrations and trials; its
     cells by flag; its variables with dimensions, dtypes and attributes; frames and indicator where the file says."""
-    raise NotImplementedError
+    import xarray as xr
+    ds = xr.load_dataset(path / RESPONSE_FILE)
+    twin = xr.load_dataset(path / TWIN_FILE)
+    ti = json.loads((path / TI_FILE).read_text())
+    same = all(np.array_equal(ds[v].values, twin[v].values, equal_nan=ds[v].dtype.kind == 'f') for v in RESPONSE_VARS)
+    same_stim = np.array_equal(ds['stim'].values.astype(str), twin['stim'].values.astype(str))
+    stims = [str(s) for s in ds['stim'].values]
+    parsed = [_stim_name_conc(s) for s in stims]
+    trials = pd.Series([f'{n} @ {c:g}' for n, c in parsed]).value_counts(sort=False)
+    stimuli = []
+    for s in dict.fromkeys(f'{n} @ {c:g}' for n, c in parsed):
+        n, c = s.split(' @ ')
+        stimuli.append(dict(odor=n, log10_conc=float(c), trials=int(trials[s]), megamat=n in MEGAMAT_ODORS))
+    resp = ds['iscell_responder'].values
+    date, fly, thorimage = str(ds.attrs['date_imaged']), int(ds.attrs['fly_num']), str(ds.attrs['thorimage'])
+    acq = (acquisitions or {}).get(f'{date}/{fly}/{thorimage}', {})
+    rec = dict(
+        recording=path.name, fly=f'{date}/{fly}', date=date, fly_num=fly, thorimage=thorimage,
+        attrs={k: (v.item() if hasattr(v, 'item') else v) for k, v in ds.attrs.items()},
+        dims={k: int(v) for k, v in ds.sizes.items()},
+        variables={v: dict(dims=list(ds[v].dims), dtype=str(ds[v].dtype), attrs=dict(ds[v].attrs)) for v in ds.data_vars},
+        coords={c: dict(dims=list(ds[c].dims), dtype=str(ds[c].dtype)) for c in ds.coords},
+        twin_identical=bool(same and same_stim),
+        n_trials=int(ds.sizes['trials']), n_cells=int(ds.sizes['cells']),
+        n_responder_cells=int((resp == 1).sum()), n_other_cells=int((resp != 1).sum()),
+        stimuli=stimuli,
+        frame_rate=ti.get('fr'), ti_keys=sorted(ti), ti_num_trials=ti.get('num_trials'),
+        active_planes=len(ti['active_planes']) if 'active_planes' in ti else None,
+        windows=_window_frames(ti),
+        indicator=None,          # no file of the recording names it
+        acquisition=acq,
+        units=_unit_checks(ds),
+    )
+    return rec
 
 
-def inventory() -> dict:
+def _acquisitions() -> Dict[str, dict]:
+    files = sorted(older_root().glob(ACQUISITIONS_GLOB))
+    out: Dict[str, dict] = {}
+    for f in files:
+        for a in json.loads(f.read_text()):
+            out[f"{a['date_imaged']}/{int(a['fly_num'])}/{a['thorimage']}"] = a
+    return out
+
+
+def odor_coverage(recs: Sequence[Mapping[str, object]]) -> pd.DataFrame:
+    """Per megamat odor (aa first, then megamat's order): the flies and recordings given it at any concentration,
+    within `CONC_TOLERANCE` of 10^-3, and within it with `MIN_TRIALS` or more trials; the concentrations given."""
+    rows = []
+    order = ('aa',) + tuple(o for o in MEGAMAT_ODORS if o != 'aa')
+    for o in order:
+        any_f, near_f, near_ok_f, any_r, near_ok_r, concs = set(), set(), set(), 0, 0, set()
+        for r in recs:
+            for s in r['stimuli']:
+                if s['odor'] != o:
+                    continue
+                concs.add(s['log10_conc'])
+                any_f.add(r['fly']); any_r += 1
+                if abs(s['log10_conc'] - MEGAMAT_LOG10_CONC) <= CONC_TOLERANCE:
+                    near_f.add(r['fly'])
+                    if s['trials'] >= MIN_TRIALS:
+                        near_ok_f.add(r['fly']); near_ok_r += 1
+        rows.append(dict(key=f'odor_{o}', odor=o, flies_any_conc=len(any_f), recordings_any_conc=any_r,
+                         flies_within_1=len(near_f), flies_within_1_two_trials=len(near_ok_f),
+                         recordings_within_1_two_trials=near_ok_r,
+                         concentrations=' '.join(f'{c:g}' for c in sorted(concs)) or '-'))
+    return pd.DataFrame(rows)
+
+
+def other_stimuli(recs: Sequence[Mapping[str, object]]) -> pd.DataFrame:
+    """The stimuli outside megamat: listed, never read."""
+    rows: Dict[str, dict] = {}
+    for r in recs:
+        for s in r['stimuli']:
+            if s['megamat']:
+                continue
+            k = f"{s['odor']} @ {s['log10_conc']:g}"
+            d = rows.setdefault(k, dict(key=f"other_{s['odor']}_{s['log10_conc']:g}".replace(' ', ''), stimulus=k,
+                                        flies=set(), recordings=0))
+            d['flies'].add(r['fly']); d['recordings'] += 1
+    return pd.DataFrame([dict(v, flies=len(v['flies'])) for v in rows.values()])
+
+
+def inventory() -> Tuple[dict, pd.DataFrame]:
     """Part I: the files, flies, recordings and stimuli, the flies given each megamat odor (aa first), what exists only
     as raw movies, and the stop rules' findings. Reads no view by odor and no setting."""
-    raise NotImplementedError
+    acq = _acquisitions()
+    recs = [recording_inventory(p, acq) for p in recording_dirs()]
+    files = older_files()
+    flies = sorted({r['fly'] for r in recs})
+    inv = dict(
+        experiment=EXPERIMENT, written=_now(), host=_host(), root=str(older_root()),
+        scope=('the files in the queue olfsysm checkout, pyolfsysm/data/from_remy/2024-11-12, only (the entry; other '
+               'processed files of the same flies are located by name only and opened only on Tom\'s confirmation)'),
+        toms_condition=TOMS_CONDITION,
+        n_files=int(len(files)), n_bytes=int(files['bytes'].sum()),
+        n_flies=len(flies), flies=flies, n_recordings=len(recs),
+        recordings=recs,
+        acquisitions_listed=sorted(acq),
+        odor_coverage=odor_coverage(recs).to_dict('records'),
+        other_stimuli=other_stimuli(recs).to_dict('records'),
+        raw_only=('the frames: the files hold, per trial and cell, a peak amplitude, a peak response, a binary '
+                  'response, a baseline SD, a baseline median and a peak frame index, and no trace, frame or window '
+                  'mean; stim_info/ti.json holds frame and stimulus timing only. Traces exist only upstream (raw '
+                  'movies and Remy\'s other processed outputs), which are not read.'),
+    )
+    return inv, files
 
 
 def reproduce_corrs() -> pd.DataFrame:
     """The inventory's identity: Remy's per-fly correlations on megamat's pairs reproduced from the files, against
-    her concatenated correlation file, as pyolfsysm's loader checks them."""
-    raise NotImplementedError
+    her concatenated correlation file, as pyolfsysm's loader checks them (its `checks` block asserts that every fly's
+    correlations match). Returns one row per fly: the pairs compared and the largest absolute difference."""
+    import xarray as xr
+    from hong2p import olf
+    from pyolfsysm import mb_model as M
+    fly_corrs = M._remy_megamat_flymean_kc_corrs()      # raises if any fly's correlations differ from Remy's file
+    da = xr.load_dataarray(older_root() / CONCAT_CORRS)
+    da = da.set_index({'acq': list(M.remy_fly_cols) + ['thorimage_name']})
+    meta = da.coords['acq'].to_index().to_frame(index=False)
+    datefly = meta[list(M.remy_fly_cols)].astype(str).agg('/'.join, axis=1)
+    da = da.assign_coords({'datefly': ('acq', datefly)}).set_index({'acq': 'datefly'})
+    rows = []
+    for fly in fly_corrs.index:
+        mine = fly_corrs.loc[fly].dropna()
+        m = da.sel(acq=fly).to_pandas()
+        names = [olf.format_odor(olf.parse_odor(x), cast_int_concs=True) for x in m.index]
+        m.index, m.columns = names, names
+        m.index.name = m.columns.name = 'odor'
+        theirs = M.corr_triangular(1 - m, ordered_pairs=mine.index).dropna()
+        common = mine.index.intersection(theirs.index)
+        diff = (mine.loc[common] - theirs.loc[common]).abs()
+        rows.append(dict(key=f"corr_{fly.replace('/', '_')}", fly=fly, older=fly.split('-')[0] != '2022',
+                         pairs=int(len(common)), max_abs_diff=float(diff.max()) if len(diff) else np.nan))
+    return pd.DataFrame(rows)
 
 
 def stop_findings(inv: Mapping[str, object]) -> pd.DataFrame:
     """The entry's stop rules, one row each: what the inventory found and what follows (outcome (z), a reading by the
-    peak, strength and sharing without breadth, an odor named or left out, or a question for viki's planner)."""
-    raise NotImplementedError
+    peak, strength and sharing without breadth, an odor named or left out, or a question for viki's planner). Where
+    the entry does not settle a finding, the row says so and nothing follows until viki's planner rules."""
+    recs = inv['recordings']
+    u = pd.DataFrame([dict(recording=r['recording'], **r['units']) for r in recs])
+    sd_zero_recs = int((u['frac_sd_zero'] > 0).sum())
+    cov = pd.DataFrame(inv['odor_coverage'])
+    n_odors6 = int((cov['flies_within_1_two_trials'] >= MIN_FLIES).sum())
+    rows = [
+        dict(key='stop_sd', rule='no SD of a cell\'s own pre-odor frames in the processed files',
+             found=(f'a baseline_std per trial and cell in all {len(recs)} recordings, over the file\'s baseline frames; '
+                    f'zero for some entries in {sd_zero_recs} of them (up to {u["frac_sd_zero"].max():.2f} of a '
+                    f'recording\'s entries, mostly cells that Remy did not flag as responders)'),
+             follows='not settled by the entry: whether a zero SD is a cell\'s own pre-odor SD (for viki\'s planner)'),
+        dict(key='stop_window_mean', rule='a window mean and a baseline SD',
+             found='no window mean and no frames in the processed files', follows='does not apply'),
+        dict(key='stop_peak', rule='a peak and a baseline SD, and no window mean',
+             found=('peak_amp and peak_response per trial and cell; peak_response is not peak_amp over baseline_std '
+                    f'(it equals it on at most {u["frac_peak_response_eq_amp_over_sd"].max():.3f} of a recording\'s '
+                    'entries) and follows peak_amp (median correlation '
+                    f'{u["corr_peak_response_peak_amp"].median():.3f}); no file defines either'),
+             follows='the reading by the peak applies, if the units are ruled; its definition is not in the files'),
+        dict(key='stop_responders', rule='only the cells that Remy flagged as responders',
+             found=(f'every cell is held, flagged or not: {sum(r["n_cells"] for r in recs)} cells, '
+                    f'{sum(r["n_responder_cells"] for r in recs)} flagged as responders'),
+             follows='does not apply; breadth can be read if the units are ruled'),
+        dict(key='stop_flies_odors', rule='fewer than six flies or eight odors that can be read',
+             found=(f'{inv["n_flies"]} flies, {inv["n_recordings"]} recordings; {n_odors6} megamat odors given to six '
+                    'or more flies within 1 log10 unit of 10^-3 with two or more trials (before the recording rule)'),
+             follows='passes before the recording rule' if (inv['n_flies'] >= MIN_FLIES and n_odors6 >= MIN_ODORS)
+             else 'outcome (z)'),
+        dict(key='stop_conc', rule='an odor not at 10^-3',
+             found=('; '.join(f"{r['odor']} at {r['concentrations']}" for r in inv['odor_coverage']
+                              if r['concentrations'] not in ('-', '-3')) or 'none'),
+             follows='read within 1 log10 unit and named; left out beyond it'),
+        dict(key='stop_raw', rule='something that exists only as raw movies',
+             found='the frames and traces (no window mean can be formed from the processed files)',
+             follows='that part ends; nothing raw is read'),
+    ]
+    return pd.DataFrame(rows)
+
+
+def write_inventory() -> dict:
+    """Runs part I and writes its files to results/E159_older_megamat_somata/: inventory.json, inventory_files.csv,
+    inventory_recordings.csv, inventory_units.csv, inventory_odors.csv, inventory_other_stimuli.csv,
+    inventory_corrs.csv, stop_findings.csv, README.md (Tom's condition) and provenance_inventory.json."""
+    t0 = time.time()
+    d = results_dir()
+    inv, files = inventory()
+    files.to_csv(d / 'inventory_files.csv', index=False)
+    recs = inv['recordings']
+    pd.DataFrame([dict(key=f"rec_{r['recording']}".replace('-', '_'), recording=r['recording'], fly=r['fly'],
+                       thorimage=r['thorimage'], trials=r['n_trials'], cells=r['n_cells'],
+                       responder_cells=r['n_responder_cells'], stimuli=len(r['stimuli']),
+                       megamat_stimuli=sum(s['megamat'] for s in r['stimuli']),
+                       frame_rate=r['frame_rate'], active_planes=r['active_planes'],
+                       windows=json.dumps(r['windows']), movie_type=r['acquisition'].get('movie_type'),
+                       imaging_type=r['acquisition'].get('imaging_type'),
+                       bad_trials=json.dumps(r['acquisition'].get('bad_trials')), twin_identical=r['twin_identical'],
+                       attrs=json.dumps(r['attrs']))
+                  for r in recs]).to_csv(d / 'inventory_recordings.csv', index=False)
+    pd.DataFrame([dict(key=f"units_{r['recording']}".replace('-', '_'), recording=r['recording'], **r['units'])
+                  for r in recs]).to_csv(d / 'inventory_units.csv', index=False)
+    pd.DataFrame(inv['odor_coverage']).to_csv(d / 'inventory_odors.csv', index=False)
+    pd.DataFrame(inv['other_stimuli']).to_csv(d / 'inventory_other_stimuli.csv', index=False)
+    try:
+        corrs = reproduce_corrs()
+        inv['identity_corrs'] = dict(passed=True, max_abs_diff=float(corrs['max_abs_diff'].max()),
+                                     flies=int(len(corrs)), older_flies=int(corrs['older'].sum()))
+    except AssertionError as e:          # the loader's own check failed
+        corrs = pd.DataFrame()
+        inv['identity_corrs'] = dict(passed=False, error=repr(e))
+    corrs.to_csv(d / 'inventory_corrs.csv', index=False)
+    stops = stop_findings(inv)
+    stops.to_csv(d / 'stop_findings.csv', index=False)
+    inv['stop_findings'] = stops.to_dict('records')
+    (d / 'inventory.json').write_text(json.dumps(inv, indent=1, default=str))
+    (d / 'README.md').write_text(
+        f'# {EXPERIMENT}\n\nThe older megamat soma recordings read held out (E159; experiment_priorities.md).\n\n'
+        f'**Condition:** {TOMS_CONDITION}\n\nNo other lock names these flies. Files here are written by '
+        f'{SCRIPT} (parts I, L and R) and {PLANTED} (part P).\n')
+    prov = dict(experiment=EXPERIMENT, part='inventory', script=SCRIPT, host=_host(), written=_now(),
+                seconds=round(time.time() - t0, 1), root=str(older_root()), **H.code_commits())
+    (d / 'provenance_inventory.json').write_text(json.dumps(prov, indent=1, default=str))
+    return inv
 
 
 def layout(inv: Mapping[str, object]) -> pd.DataFrame:
@@ -179,6 +480,11 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--part', required=True, choices=('inventory', 'lock', 'read', 'score'))
     args = ap.parse_args(argv)
+    if args.part == 'inventory':
+        inv = write_inventory()
+        print(json.dumps(dict(flies=inv['n_flies'], recordings=inv['n_recordings'],
+                              identity=inv['identity_corrs']), indent=1))
+        return
     raise NotImplementedError(args.part)
 
 
