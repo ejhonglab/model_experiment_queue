@@ -101,19 +101,41 @@ def test_dealt_raw_one_recording_is_complete():
 
 
 def test_every_odor_given_returns_complete_reading():
-    """A layout with every odor given: the anchor rule with every odor an anchor returns the complete reading
-    exactly; a scale per fly (scales fitted onto the other flies' mean, not each row's own mean) orders the settings
-    as the complete reading does."""
+    """A layout with every odor given in one recording per fly: the anchor rule with every odor an anchor returns the
+    complete reading exactly; a scale per fly (scales fitted onto the other flies' mean, not each row's own mean)
+    orders the settings as the complete reading does, and the scale per recording is the whole fly's."""
     lay = _layout(full=True)
     cells, view = _cells(n_flies=6, uniform=True, noise=0.05)
     model = _model(view)
     deal = P.planted_deals(list(cells), lay, n=1, label='t')[0]
-    full, _ = P.deal_parts(cells, None, None, ODORS, model)
-    cv = P.complete_values(full, NAMES)
-    parts, given = P.deal_parts(cells, deal, lay, ODORS, model)
-    assert given.all()
-    assert np.allclose(P.deal_values(parts, given, 'anchor', ODORS, NAMES), cv, atol=1e-12, equal_nan=True)
-    assert P.rho(P.deal_values(parts, given, 'fly_scale', ODORS[:3], NAMES), cv) > 0.95
+    cv = P.complete_values(cells, deal.flies, ODORS, model, NAMES)
+    assert P.recording_anchors(lay, ODORS) == ODORS
+    assert np.allclose(P.deal_values(cells, deal, lay, ODORS, model, 'anchor', NAMES), cv, atol=1e-12,
+                       equal_nan=True)
+    a = P.deal_values(cells, deal, lay, ODORS, model, 'fly_scale', NAMES)
+    assert np.allclose(a, P.deal_values(cells, deal, lay, ODORS, model, 'fly_scale_whole', NAMES), atol=1e-12)
+    assert P.rho(a, cv) > 0.95
+
+
+def test_scale_per_recording_recovers_factor_per_recording():
+    """Recordings planted as one view times a factor per recording: a scale per recording puts every fly's row on the
+    view (up to one common factor), which one scale for the whole fly cannot."""
+    rng = np.random.default_rng(3)
+    view = _view(rng)
+    rec_fly = np.array([0, 0, 1, 1, 2])
+    masks = [ODORS[:6], ODORS[:3] + ODORS[6:], ODORS[:5], ODORS[:3] + ODORS[5:], ODORS]
+    rec = {}
+    for q in P.STRENGTH_PARTS:
+        X = np.full((len(rec_fly), len(ODORS)), np.nan)
+        for k, m in enumerate(masks):
+            idx = [ODORS.index(o) for o in m]
+            X[k, idx] = view[idx] * (0.3 + 2 * rng.random())
+        rec[q] = X
+    pooled = {q: np.full((3, len(ODORS)), np.nan) for q in P.STRENGTH_PARTS}
+    Y = P.rule_rows(rec, rec_fly, pooled, 'fly_scale', [])
+    for q in P.STRENGTH_PARTS:
+        r = Y[q] / view[None, :]
+        assert np.allclose(r, r[0, 0], rtol=1e-6)
 
 
 def test_scale_per_fly_recovers_planted_order():
@@ -123,10 +145,9 @@ def test_scale_per_fly_recovers_planted_order():
     cells, view = _cells(n_flies=8, noise=0.05, uniform=True)
     model = _model(view)
     df, classes = P.score_population('P3', cells, lay, model, NAMES, n=20)
-    assert classes['fly_scale']['recovers']
+    assert classes['fly_scale']['recovers'] and classes['fly_scale_whole']['recovers']
     assert df.loc[df.rule == 'fly_scale', 'rho'].min() > 0.9
-    full, _ = P.deal_parts(cells, None, None, ODORS, model)
-    cv = P.complete_values(full, NAMES)
+    cv = P.complete_values(cells, list(cells), ODORS, model, NAMES)
     assert P.rho(cv, pd.Series(np.arange(len(NAMES)), index=NAMES)) > 0.9
 
 
@@ -137,7 +158,8 @@ def test_planted_deals_and_reading_of_record():
     assert d == P.planted_deals([f'm{i}' for i in range(72)], lay, n=5, per_deal=14, label='P2')
     d = P.planted_deals(['a', 'b', 'c'], lay, n=3, label='P3')
     assert all(len(set(x.layouts)) == 3 for x in d)
-    cls = {'P1': {'fly_scale': True, 'anchor': False}, 'P2': {'fly_scale': False, 'anchor': True}}
+    cls = {'P1': {'fly_scale': {'recovers': True}, 'anchor': {'recovers': False}},
+           'P2': {'fly_scale': {'recovers': False}, 'anchor': True}}
     assert P.usable(cls, 'fly_scale') == 'in doubt' and P.usable(cls, 'anchor') == 'not usable'
     assert P.reading_of_record('usable', None, True) == 'fly_scale'
     assert P.reading_of_record('not usable', 'usable', True) == 'complete_block'

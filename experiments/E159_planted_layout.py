@@ -20,18 +20,22 @@ The complete populations (`complete_cells`):
   somata as E147 reads them, 14 to a deal, against E158's saved views at megamat's somata;
 - P3, beside: megamat's four flies (kc_soma/megamat/wild_type), four layouts to a deal, against the same views.
 
-How a deal is read (E152's part C, experiments/E152_planted_panels.py, on these raw parts): a rule applied as
-kcq.population_fit's `partial_reference` applies it ('anchor': each row over its mean on the anchors, the lock's
-complete block; 'fly_scale': each row times its `_fit_scales` scale), the flies' reference by `_reference_from_parts`,
-each model row read by the rule (`rule_model`) and scored by `score_rows`; a setting's value the mean over the four T
-wirings of its strength error. The complete reading is the anchor rule with every odor read an anchor (each row as a
+How a deal is read (E152's part C, experiments/E152_planted_panels.py, on these raw parts), by the entry's
+Definitions: a scale per fly (of record, 'fly_scale') is one scale per recording and strength part, fitted as E137's
+rule fits a fly's (kcq.population_fit's `_fit_scales` over all the deal's recordings, each its cells' parts on its
+odors), a fly's row the mean of its recordings' scaled rows; one scale for the whole fly ('fly_scale_whole', its
+recordings' cells pooled per odor) beside; the anchor rule ('anchor') each recording's row over its mean on the odors
+that every read recording was given, a fly's row the mean of its recordings' rows (not read where there is no such
+odor). Then the flies' reference by `_reference_from_parts`, each model row read by the rule (E152's `rule_model`) and
+scored by `score_rows`; a setting's value the mean over the four T wirings of its strength error. The complete reading is the anchor rule with every odor read an anchor (each row as a
 multiple of its mean over the odors read: as scored). The model rows are E158's saved views ('all' half), multiples
 of one factor per row, which both rules ignore.
 
 The classes (the entry's, fixed beforehand): "recovers the complete panel" (a rule, on a planted population): the ρ
 over the eight cells at the additive term 1000 between a deal's values and the complete values is 0.8 or more at the
 median deal and 0.5 or more on 95 % of the deals (E152's `recovers`); "usable here": it recovers on P1, and "in doubt"
-where P2 gives the other verdict. The reading of record follows the entry's table (`reading_of_record`).
+where P2 gives the other verdict. The reading of record follows the entry's table (`reading_of_record`), with the scale per recording (of record) as "a scale
+per fly"; the whole fly's scale and the anchor rule are classed beside.
 
 Outputs (results/E159_older_megamat_somata/, written only by `score_part_p`): part_p_deals.csv (every deal, rule and
 population), part_p_summary.csv, part_p_classes.json, provenance_part_p.json; every table has a `key` column of plain
@@ -63,8 +67,13 @@ from kcq import population_fit as PF
 EXPERIMENT = 'E159_older_megamat_somata'
 PART = 'part_p'
 AUTHOR = "atlas's part P; code by atlas's session (claude-opus-5-5)"
-RULES: Tuple[str, ...] = tuple(PF.PARTIAL_RULES)              # ('anchor', 'fly_scale')
+# the entry's Definitions: 'fly_scale' one scale per recording and strength part (E137's fit, each recording one set
+# of cells given part of the panel), a fly's row the mean of its recordings' scaled rows; 'fly_scale_whole' one scale
+# for the whole fly (its recordings' cells pooled per odor), beside; 'anchor' E137's on the odors that every read
+# recording was given, per recording, a fly's row the mean of its recordings' rows
+RULES: Tuple[str, ...] = ('fly_scale', 'fly_scale_whole', 'anchor')
 RULE_OF_RECORD = 'fly_scale'
+MODEL_RULE: Dict[str, str] = {'fly_scale': 'fly_scale', 'fly_scale_whole': 'fly_scale', 'anchor': 'anchor'}
 STRENGTH_PARTS: Tuple[str, ...] = E152P.STRENGTH_PARTS
 T_WIRINGS: Tuple[str, ...] = E152P.T_WIRINGS
 SOURCES: Tuple[str, ...] = ('P1', 'P2', 'P3')
@@ -233,39 +242,104 @@ Model = namedtuple('Model', 'rows parts odors')
 of E158's saved views), `odors`."""
 
 
-def deal_parts(cells: Mapping[str, Cells], deal: Optional[PlantedDeal], layout: Optional[Layout], odors: Sequence[str],
-               model: Model) -> Tuple[E152P.Parts, np.ndarray]:
-    """The deal's raw strength parts as E152's `Parts` (with the model's rows) and its given mask (flies x odors); with
-    `deal` None, every population fly read complete."""
+def deal_rows(cells: Mapping[str, Cells], deal: PlantedDeal, layout: Layout, odors: Sequence[str]
+              ) -> Tuple[Dict[str, np.ndarray], np.ndarray, Dict[str, np.ndarray]]:
+    """A deal's raw strength parts: per recording (rows: every dealt fly's recordings in order; `rec_fly` the fly's
+    index of each) on its own cells and odors, and per fly with its recordings' cells pooled per odor."""
     odors = list(odors)
-    if deal is None:
-        flies = list(cells)
-        raw = [complete_raw(cells[f], odors) for f in flies]
-    else:
-        flies = list(deal.flies)
-        rng = np.random.default_rng(deal.seed)
-        raw = []
-        for f, older in zip(deal.flies, deal.layouts):
-            recs = layout.flies[older]
-            raw.append(dealt_raw(cells[f], assign_cells(cells[f].values.shape[0], recs, rng), recs, odors))
-    fly = {q: np.vstack([r[q] for r in raw]) for q in STRENGTH_PARTS}
-    given = np.isfinite(fly['strength/rate']) & np.isfinite(fly['strength/mean'])
+    rng = np.random.default_rng(deal.seed)
+    rec, rec_fly, pooled = {q: [] for q in STRENGTH_PARTS}, [], []
+    for i, (f, older) in enumerate(zip(deal.flies, deal.layouts)):
+        recs = layout.flies[older]
+        a = assign_cells(cells[f].values.shape[0], recs, rng)
+        pooled.append(dealt_raw(cells[f], a, recs, odors))
+        for k, r in enumerate(recs):
+            one = dealt_raw(cells[f], np.where(a == k, 0, -1), [r], odors)
+            for q in STRENGTH_PARTS:
+                rec[q].append(one[q])
+            rec_fly.append(i)
+    return ({q: np.vstack(v) for q, v in rec.items()}, np.asarray(rec_fly, dtype=int),
+            {q: np.vstack([x[q] for x in pooled]) for q in STRENGTH_PARTS})
+
+
+def _fly_mean(X: np.ndarray, rec_fly: np.ndarray, n_flies: int) -> np.ndarray:
+    """Flies x odors: each fly's mean of its recordings' rows over the recordings that hold an odor."""
+    import warnings
+    out = np.full((n_flies, X.shape[1]), np.nan)
+    with warnings.catch_warnings():
+        warnings.simplefilter('ignore', RuntimeWarning)             # an odor none of a fly's recordings holds
+        for i in range(n_flies):
+            out[i] = np.nanmean(X[rec_fly == i], axis=0)
+    return out
+
+
+def recording_anchors(layout: Layout, odors: Sequence[str]) -> List[str]:
+    """The anchor rule's odors: those of `odors` that every read recording of the layout was given."""
+    common = set(odors)
+    for recs in layout.flies.values():
+        for r in recs:
+            common &= set(r.odors)
+    return [o for o in odors if o in common]
+
+
+def rule_rows(rec: Mapping[str, np.ndarray], rec_fly: np.ndarray, pooled: Mapping[str, np.ndarray], rule: str,
+              anchor_idx: Sequence[int]) -> Dict[str, np.ndarray]:
+    """The flies' ruled strength parts (flies x odors) of a deal under a rule (`RULES`)."""
+    n = pooled[STRENGTH_PARTS[0]].shape[0]
+    out = {}
+    for q in STRENGTH_PARTS:
+        if rule == 'fly_scale_whole':
+            out[q] = E152P.rule_flies(pooled[q], np.isfinite(pooled[q]), 'fly_scale', anchor_idx, q)
+            continue
+        X = rec[q]
+        given = np.isfinite(X)
+        if rule == 'fly_scale':
+            Y = E152P.rule_flies(X, given, 'fly_scale', anchor_idx, q)
+        elif rule == 'anchor':
+            Y = E152P.rule_flies(X, given, 'anchor', anchor_idx, q)
+        else:
+            raise ValueError(f'unknown rule {rule!r}; one of {RULES}')
+        out[q] = _fly_mean(Y, rec_fly, n)
+    return out
+
+
+def read_ruled(ruled: Mapping[str, np.ndarray], flies: Sequence[str], odors: Sequence[str], model: Model,
+               model_rule: Optional[str], anchor_idx: Sequence[int]) -> np.ndarray:
+    """Every model row's strength error against the flies' ruled table (E152's `read_rows` after its rule): the
+    reference by `_reference_from_parts`, the model rows read by `model_rule`, scored by `score_rows`."""
+    odors = list(odors)
+    ref = PF._reference_from_parts({q: pd.DataFrame(ruled[q], index=list(flies), columns=odors)
+                                    for q in STRENGTH_PARTS}, list(flies), odors, ())
+    mean = {q: ref.mean[q].to_numpy(dtype=float) for q in STRENGTH_PARTS}
     mp = {q: model.parts[q][:, [model.odors.index(o) for o in odors]] for q in STRENGTH_PARTS}
-    parts = E152P.Parts(reading='E159', flies=tuple(flies), odors=tuple(odors), fly=fly, model=mp,
-                        rows=list(model.rows), source='planted')
-    return parts, given
+    arrays = {q: E152P.rule_model(mp[q], model_rule, anchor_idx, mean[q]) for q in STRENGTH_PARTS}
+    sc = PF.score_rows(arrays, mean, {q: ref.one_fly[q] for q in STRENGTH_PARTS})
+    return sc['view_strength'].to_numpy(dtype=float)
 
 
-def deal_values(parts: E152P.Parts, given: np.ndarray, rule: str, anchors: Sequence[str],
-                names: Sequence[str]) -> pd.Series:
-    """Each setting's value on a deal under a rule: its strength error, the mean over the four T wirings."""
-    return E152P.setting_values(E152P.read_rows(parts, given, rule, anchors).errors, parts.rows, names)
+def deal_values(cells: Mapping[str, Cells], deal: PlantedDeal, layout: Layout, odors: Sequence[str], model: Model,
+                rule: str, names: Sequence[str], anchors: Optional[Sequence[str]] = None) -> pd.Series:
+    """Each setting's value on a deal under a rule: its strength error, the mean over the four T wirings (anchors
+    default `recording_anchors`)."""
+    odors = list(odors)
+    anchors = recording_anchors(layout, odors) if anchors is None else list(anchors)
+    ai = [odors.index(o) for o in anchors]
+    rec, rec_fly, pooled = deal_rows(cells, deal, layout, odors)
+    ruled = rule_rows(rec, rec_fly, pooled, rule, ai)
+    e = read_ruled(ruled, deal.flies, odors, model, MODEL_RULE[rule], ai)
+    return E152P.setting_values(e, model.rows, names)
 
 
-def complete_values(parts: E152P.Parts, names: Sequence[str]) -> pd.Series:
-    """The complete reading: every fly given every odor, each row a multiple of its mean over the odors (as scored)."""
-    G = np.ones((len(parts.flies), len(parts.odors)), dtype=bool)
-    return deal_values(parts, G, 'anchor', parts.odors, names)
+def complete_values(cells: Mapping[str, Cells], flies: Sequence[str], odors: Sequence[str], model: Model,
+                    names: Sequence[str]) -> pd.Series:
+    """The complete reading of `flies`: every cell given every odor, each fly's row a multiple of its mean over the
+    odors (as scored), the model rows likewise."""
+    odors = list(odors)
+    raw = [complete_raw(cells[f], odors) for f in flies]
+    X = {q: np.vstack([r[q] for r in raw]) for q in STRENGTH_PARTS}
+    ai = list(range(len(odors)))
+    ruled = {q: E152P.rule_flies(X[q], np.isfinite(X[q]), 'anchor', ai, q) for q in STRENGTH_PARTS}
+    return E152P.setting_values(read_ruled(ruled, flies, odors, model, 'anchor', ai), model.rows, names)
 
 
 def rho(a: pd.Series, b: pd.Series) -> float:
@@ -278,13 +352,15 @@ def rho(a: pd.Series, b: pd.Series) -> float:
 def usable(classes: Mapping[str, Mapping[str, bool]], rule: str) -> Optional[str]:
     """A rule's standing on this layout: 'usable' (recovers on P1, and on P2 where read), 'in doubt' (recovers on P1,
     not on P2), 'not usable' (not on P1); None where P1 was not read."""
-    p1 = classes.get('P1', {}).get(rule)
+    def rec(source):
+        c = classes.get(source, {}).get(rule)
+        return c.get('recovers') if isinstance(c, Mapping) else c
+    p1 = rec('P1')
     if p1 is None:
         return None
     if not p1:
         return 'not usable'
-    p2 = classes.get('P2', {}).get(rule)
-    return 'in doubt' if p2 is False else 'usable'
+    return 'in doubt' if rec('P2') is False else 'usable'
 
 
 def reading_of_record(scale: Optional[str], anchor: Optional[str], has_block: bool) -> str:
@@ -385,23 +461,21 @@ def model_fly_cells(cache: Optional[Path] = None) -> Dict[str, Cells]:
 
 def score_population(source: str, cells: Mapping[str, Cells], layout: Layout, model: Model, names: Sequence[str],
                      n: int = N_DEALS, seed: int = DEAL_SEED, thresholds: Mapping = THRESHOLDS
-                     ) -> Tuple[pd.DataFrame, Dict[str, dict]]:
+                     ) -> Tuple[pd.DataFrame, Dict[str, Optional[dict]]]:
     """One population's deals under each rule: per deal the ρ over `names` between its values and the complete
-    values (the deal's flies read complete on the layout's odors), and per rule E152's `recovers`."""
+    values (the deal's flies read complete on the layout's odors), and per rule E152's `recovers` (None for the anchor
+    rule where no odor was given to every read recording)."""
     odors = [o for o in layout.odors if o in set(model.odors) and all(o in set(c.odors) for c in cells.values())]
     per = P2_PER_DEAL if source == 'P2' else None
     deals = planted_deals(list(cells), layout, n=n, seed=seed, per_deal=per, label=source)
-    anchors = [o for o in layout.complete_block if o in odors]
+    anchors = recording_anchors(layout, odors)
     rows = []
     for d in deals:
-        sub = {f: cells[f] for f in d.flies}
-        full, _ = deal_parts(sub, None, None, odors, model)
-        cv = complete_values(full, names)
-        parts, given = deal_parts(sub, d, layout, odors, model)
+        cv = complete_values(cells, d.flies, odors, model, names)
         for rule in RULES:
             if rule == 'anchor' and not anchors:
                 continue
-            v = deal_values(parts, given, rule, anchors, names)
+            v = deal_values(cells, d, layout, odors, model, rule, names, anchors)
             rows.append(dict(key=f'{source}__{rule}__deal{d.index:03d}', source=source, rule=rule, deal=d.index,
                              rho=rho(v, cv), n_odors=len(odors), anchors='|'.join(anchors)))
     df = pd.DataFrame(rows)
