@@ -1,0 +1,6671 @@
+{
+ "experiment": "E160_coresponders",
+ "step": "lock (part L)",
+ "script": "experiments/E160_coresponders.py",
+ "zones_script": "experiments/E160_calyx_zones.py",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-03 11:37",
+ "entry": "experiment_priorities.md item E160 (proposed by viki 2026-12-03 12:00; moved by viki on Tom's request of 2026-12-03 about 11:33, relayed by hal at 11:35)",
+ "host": "disco",
+ "time": "2026-12-03 13:08",
+ "commits": {
+  "queue_commit": "f87f10c101a894260a59710782b7b5052fd42c10",
+  "queue_dirty": false,
+  "pyolfsysm_commit": "b1e89d7d119bbbb4888f31de4d94938dbc4bd60a",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ },
+ "statistics": {
+  "response": "a unit's trial mean strictly above the reading's criterion, in its stage's units (baseline-noise SDs; session z at the mixtures), as E134 fixed it for each soma reading; the model by the reading of record responds where its value after the curve and the noise is above the flies' criterion; under the second reading at two or more spikes",
+  "co_response": "over the panel's pairs of odors, the summed number of KCs that respond to both, divided by the summed number expected if each odor's responders were independent (per pair the KCs times the product of the two odors' response rates); 1 at chance. With k a KC's number of odors and p an odor's response rate it is the sum over KCs of k (k - 1) over n ((sum p)^2 - sum p^2) for n KCs",
+  "number_of_odors_per_kc": "the shares of KCs in E134's breadth bins for the panel (viki's breadth_bins of the reading's number of odors), with 'none' (0), 'one to three' and 'four or more' beside",
+  "level_who": "E154's level on who responds (the mean cosine distance over the pairs between the odors' response vectors across the KCs): read only for the identity",
+  "reading_of_record": "E134's default soma reading (kcq.stage_readings DEFAULT_READINGS['kc_soma'], 'curve_noise'): one quantile curve per wiring set on the run's pooled APL-on values against the flies' pooled trial means (each fly weighted equally), applied unchanged with APL off; the flies' trial-to-trial residual noise ('residual') at NOISE_SEED plus the wiring's seed index; the flies' criterion. A model's value is the mean over its wirings",
+  "second_reading": "the stage's second reading, E134's first alternative at the KC somata ('raw'): the model's spike counts at two or more spikes, no curve, no noise; the flies at their criterion of record. Read for outcome (d) only; no matched-rate reading on raw counts (ties among integer counts)",
+  "matched_rates": "beside: for each fly, the model's criterion moved (kcq's matched_criterion on the model's values after the curve and the noise) until the model's response rate equals that fly's; the model's matched value is the mean over the flies of its co-response at each fly's rate, compared with the flies' mean as by the reading of record. A fly's rate: the share of its KC x odor trial means above the criterion of record, over the reading's odors (data_prep's fly_rate). Megamat's four soma flies respond at two levels (MEGAMAT_LEVELS), so every megamat matched value is also given per level (the mean over the level's two flies)",
+  "criterion_ladder": "the co-response at 2, 3, 4 and 8 noise SDs beside the criterion of record at megamat and validation2, and at 1, 3 and 4 (noise SDs; session z at the mixtures) at the APL16 panel and the mixtures, the model through the same curve and noise",
+  "error": "the model's value minus the flies' mean, over the one-fly unit: the root mean squared distance of one fly's value from the other flies' mean (kcq.population_fit's one-fly unit, as every view); signed for a value, the root mean square over the entries for breadth's bins",
+  "floor": "sets of the same flies resampled with replacement (N_RESAMPLES = 1000, seed 0, kcq.population_fit's floor draws), each set's mean against the measured mean in the measured set's one-fly unit; the mean and the 90 % range over the draws",
+  "one_fly_against_the_others": "each fly's value minus the other flies' mean, in one-fly units; the most atypical fly is the one with the largest absolute distance"
+ },
+ "readings": {
+  "megamat/kc_soma": {
+   "role": "exploring",
+   "key": "kc_soma/megamat/on",
+   "input": "megamat",
+   "population": "kc_soma__megamat__wild_type",
+   "flies": [
+    "2022-10-10/1",
+    "2022-10-10/2",
+    "2022-10-11/1",
+    "2022-11-10/1"
+   ],
+   "n_flies": 4,
+   "odors": [
+    "2h",
+    "IaA",
+    "pa",
+    "2-but",
+    "eb",
+    "ep",
+    "6al",
+    "t2h",
+    "1-8ol",
+    "1-5ol",
+    "1-6ol",
+    "ms",
+    "B-cit",
+    "Lin",
+    "aa",
+    "benz",
+    "va"
+   ],
+   "n_odors": 17,
+   "criterion": 5.9486,
+   "criterion_rule": "Remy's megamat somata: the level, in their baseline-noise units, at which the mean over her four flies of each fly's response rate over the 17 odors equals 0.0915, the megamat operating point (the model's held rate, two or more spikes); the geometric bisection of kcq.data_targets.criterion_threshold, rounded to 4 decimals",
+   "units": "baseline-noise SD",
+   "breadth_bins": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     4,
+     8
+    ],
+    [
+     9,
+     17
+    ]
+   ],
+   "ladder": [
+    2.0,
+    3.0,
+    4.0,
+    8.0
+   ],
+   "model_read": "the curve and the noise of Remy's four megamat flies (all of them)",
+   "splits": {
+    "n": 3,
+    "lists": [
+     [
+      [
+       0,
+       1
+      ],
+      [
+       2,
+       3
+      ]
+     ],
+     [
+      [
+       0,
+       2
+      ],
+      [
+       1,
+       3
+      ]
+     ],
+     [
+      [
+       0,
+       3
+      ],
+      [
+       1,
+       2
+      ]
+     ]
+    ],
+    "sha256": "5efa95fc94387580169fe6d054d56317abd851370edd64d22617612b4a0ac963"
+   },
+   "splits_beside": {
+    "n": 3,
+    "sha256": "5efa95fc94387580169fe6d054d56317abd851370edd64d22617612b4a0ac963",
+    "first": [
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      3
+     ]
+    ]
+   }
+  },
+  "apl16/on": {
+   "role": "exploring",
+   "key": "kc_soma/apl16/on",
+   "input": "apl16",
+   "population": "kc_soma__apl16__control",
+   "flies": [
+    "2024-07-10/2/L",
+    "2024-07-10/2/R",
+    "2024-07-12/2/L",
+    "2024-07-26/4/R",
+    "2024-08-01/3/L",
+    "2024-08-01/3/R",
+    "2024-08-02/5/R",
+    "2024-08-09/3/L",
+    "2024-08-09/3/R",
+    "2024-08-14/1/L",
+    "2024-08-30/3/R"
+   ],
+   "n_flies": 11,
+   "odors": [
+    "2h",
+    "IaA",
+    "pa",
+    "2-but",
+    "eb",
+    "ep",
+    "6al",
+    "t2h",
+    "1-8ol",
+    "1-5ol",
+    "1-6ol",
+    "ms",
+    "paa",
+    "-aPine",
+    "euc",
+    "B-myr"
+   ],
+   "n_odors": 16,
+   "criterion": 1.9684,
+   "criterion_rule": "APL16 somata: 1.9684 baseline-noise SDs, unchanged (the level at which the control flies keep the response rate of their recorder's own criterion, 1 z; notes/response_criterion_decision.md)",
+   "units": "baseline-noise SD",
+   "breadth_bins": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     4,
+     7
+    ],
+    [
+     8,
+     16
+    ]
+   ],
+   "ladder": [
+    1.0,
+    3.0,
+    4.0
+   ],
+   "model_read": "the curve and the noise of the 11 control recordings",
+   "splits": {
+    "n": 20,
+    "lists": [
+     [
+      [
+       0,
+       2,
+       4,
+       6,
+       7
+      ],
+      [
+       1,
+       3,
+       5,
+       8,
+       9,
+       10
+      ]
+     ],
+     [
+      [
+       0,
+       2,
+       3,
+       6,
+       10
+      ],
+      [
+       1,
+       4,
+       5,
+       7,
+       8,
+       9
+      ]
+     ],
+     [
+      [
+       0,
+       4,
+       5,
+       8,
+       10
+      ],
+      [
+       1,
+       2,
+       3,
+       6,
+       7,
+       9
+      ]
+     ],
+     [
+      [
+       4,
+       5,
+       6,
+       7,
+       9
+      ],
+      [
+       0,
+       1,
+       2,
+       3,
+       8,
+       10
+      ]
+     ],
+     [
+      [
+       0,
+       1,
+       2,
+       5,
+       8
+      ],
+      [
+       3,
+       4,
+       6,
+       7,
+       9,
+       10
+      ]
+     ],
+     [
+      [
+       2,
+       3,
+       4,
+       6,
+       8
+      ],
+      [
+       0,
+       1,
+       5,
+       7,
+       9,
+       10
+      ]
+     ],
+     [
+      [
+       0,
+       5,
+       6,
+       7,
+       8
+      ],
+      [
+       1,
+       2,
+       3,
+       4,
+       9,
+       10
+      ]
+     ],
+     [
+      [
+       2,
+       3,
+       5,
+       6,
+       9
+      ],
+      [
+       0,
+       1,
+       4,
+       7,
+       8,
+       10
+      ]
+     ],
+     [
+      [
+       0,
+       2,
+       4,
+       5,
+       7
+      ],
+      [
+       1,
+       3,
+       6,
+       8,
+       9,
+       10
+      ]
+     ],
+     [
+      [
+       1,
+       4,
+       5,
+       6,
+       8
+      ],
+      [
+       0,
+       2,
+       3,
+       7,
+       9,
+       10
+      ]
+     ],
+     [
+      [
+       1,
+       3,
+       5,
+       8,
+       10
+      ],
+      [
+       0,
+       2,
+       4,
+       6,
+       7,
+       9
+      ]
+     ],
+     [
+      [
+       1,
+       2,
+       4,
+       6,
+       9
+      ],
+      [
+       0,
+       3,
+       5,
+       7,
+       8,
+       10
+      ]
+     ],
+     [
+      [
+       0,
+       2,
+       6,
+       7,
+       10
+      ],
+      [
+       1,
+       3,
+       4,
+       5,
+       8,
+       9
+      ]
+     ],
+     [
+      [
+       1,
+       6,
+       7,
+       8,
+       10
+      ],
+      [
+       0,
+       2,
+       3,
+       4,
+       5,
+       9
+      ]
+     ],
+     [
+      [
+       0,
+       1,
+       4,
+       8,
+       9
+      ],
+      [
+       2,
+       3,
+       5,
+       6,
+       7,
+       10
+      ]
+     ],
+     [
+      [
+       1,
+       5,
+       6,
+       8,
+       10
+      ],
+      [
+       0,
+       2,
+       3,
+       4,
+       7,
+       9
+      ]
+     ],
+     [
+      [
+       1,
+       2,
+       4,
+       6,
+       8
+      ],
+      [
+       0,
+       3,
+       5,
+       7,
+       9,
+       10
+      ]
+     ],
+     [
+      [
+       0,
+       1,
+       2,
+       4,
+       7
+      ],
+      [
+       3,
+       5,
+       6,
+       8,
+       9,
+       10
+      ]
+     ],
+     [
+      [
+       0,
+       1,
+       4,
+       5,
+       10
+      ],
+      [
+       2,
+       3,
+       6,
+       7,
+       8,
+       9
+      ]
+     ],
+     [
+      [
+       1,
+       2,
+       3,
+       5,
+       7
+      ],
+      [
+       0,
+       4,
+       6,
+       8,
+       9,
+       10
+      ]
+     ]
+    ],
+    "sha256": "da8754c1912b69d043f1b1864f8258c7ab6a70b91b1331bb6c210aa6d7f12c41"
+   },
+   "splits_beside": {
+    "n": 200,
+    "sha256": "16c22549fd6ae78047860d838b4f83dc65e214edd09d33f1fccc6370cbe8c864",
+    "first": [
+     [
+      0,
+      2,
+      4,
+      6,
+      7
+     ],
+     [
+      1,
+      3,
+      5,
+      8,
+      9,
+      10
+     ]
+    ]
+   }
+  },
+  "apl16/off": {
+   "role": "exploring",
+   "key": "kc_soma/apl16/off",
+   "input": "apl16",
+   "population": "kc_soma__apl16__tnt",
+   "flies": [
+    "2024-07-17/2/L",
+    "2024-07-17/3/L",
+    "2024-07-25/1/L",
+    "2024-08-01/4/R",
+    "2024-08-02/5/L",
+    "2024-08-07/3/L",
+    "2024-08-14/3/L",
+    "2024-08-14/3/R"
+   ],
+   "n_flies": 8,
+   "odors": [
+    "2h",
+    "IaA",
+    "pa",
+    "2-but",
+    "eb",
+    "ep",
+    "6al",
+    "t2h",
+    "1-8ol",
+    "1-5ol",
+    "1-6ol",
+    "ms",
+    "paa",
+    "-aPine",
+    "euc",
+    "B-myr"
+   ],
+   "n_odors": 16,
+   "criterion": 1.9684,
+   "criterion_rule": "APL16 somata: 1.9684 baseline-noise SDs, unchanged (the level at which the control flies keep the response rate of their recorder's own criterion, 1 z; notes/response_criterion_decision.md)",
+   "units": "baseline-noise SD",
+   "breadth_bins": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     4,
+     7
+    ],
+    [
+     8,
+     16
+    ]
+   ],
+   "ladder": [
+    1.0,
+    3.0,
+    4.0
+   ],
+   "model_read": "the curve set with APL on against the control recordings and applied unchanged; the noise and the criterion of the 8 recordings with APL output blocked (TNT)",
+   "splits": {
+    "n": 20,
+    "lists": [
+     [
+      [
+       2,
+       3,
+       4,
+       6
+      ],
+      [
+       0,
+       1,
+       5,
+       7
+      ]
+     ],
+     [
+      [
+       2,
+       4,
+       6,
+       7
+      ],
+      [
+       0,
+       1,
+       3,
+       5
+      ]
+     ],
+     [
+      [
+       1,
+       2,
+       3,
+       7
+      ],
+      [
+       0,
+       4,
+       5,
+       6
+      ]
+     ],
+     [
+      [
+       0,
+       3,
+       4,
+       5
+      ],
+      [
+       1,
+       2,
+       6,
+       7
+      ]
+     ],
+     [
+      [
+       1,
+       2,
+       3,
+       6
+      ],
+      [
+       0,
+       4,
+       5,
+       7
+      ]
+     ],
+     [
+      [
+       4,
+       5,
+       6,
+       7
+      ],
+      [
+       0,
+       1,
+       2,
+       3
+      ]
+     ],
+     [
+      [
+       0,
+       1,
+       2,
+       4
+      ],
+      [
+       3,
+       5,
+       6,
+       7
+      ]
+     ],
+     [
+      [
+       3,
+       5,
+       6,
+       7
+      ],
+      [
+       0,
+       1,
+       2,
+       4
+      ]
+     ],
+     [
+      [
+       2,
+       4,
+       6,
+       7
+      ],
+      [
+       0,
+       1,
+       3,
+       5
+      ]
+     ],
+     [
+      [
+       0,
+       2,
+       5,
+       6
+      ],
+      [
+       1,
+       3,
+       4,
+       7
+      ]
+     ],
+     [
+      [
+       0,
+       3,
+       5,
+       7
+      ],
+      [
+       1,
+       2,
+       4,
+       6
+      ]
+     ],
+     [
+      [
+       0,
+       2,
+       3,
+       5
+      ],
+      [
+       1,
+       4,
+       6,
+       7
+      ]
+     ],
+     [
+      [
+       1,
+       3,
+       5,
+       6
+      ],
+      [
+       0,
+       2,
+       4,
+       7
+      ]
+     ],
+     [
+      [
+       2,
+       3,
+       5,
+       6
+      ],
+      [
+       0,
+       1,
+       4,
+       7
+      ]
+     ],
+     [
+      [
+       2,
+       3,
+       5,
+       6
+      ],
+      [
+       0,
+       1,
+       4,
+       7
+      ]
+     ],
+     [
+      [
+       0,
+       3,
+       5,
+       7
+      ],
+      [
+       1,
+       2,
+       4,
+       6
+      ]
+     ],
+     [
+      [
+       1,
+       2,
+       5,
+       6
+      ],
+      [
+       0,
+       3,
+       4,
+       7
+      ]
+     ],
+     [
+      [
+       2,
+       4,
+       5,
+       6
+      ],
+      [
+       0,
+       1,
+       3,
+       7
+      ]
+     ],
+     [
+      [
+       2,
+       5,
+       6,
+       7
+      ],
+      [
+       0,
+       1,
+       3,
+       4
+      ]
+     ],
+     [
+      [
+       0,
+       3,
+       4,
+       5
+      ],
+      [
+       1,
+       2,
+       6,
+       7
+      ]
+     ]
+    ],
+    "sha256": "4e2b5b04834b47223bd8fafb5f1903d5605fbb194065af1b621b6cbd91cad521"
+   },
+   "splits_beside": {
+    "n": 35,
+    "sha256": "8fb4e327e7743346c66481046f46afc0e5a81007bd72adba2ae5b2e26f90d1db",
+    "first": [
+     [
+      0,
+      1,
+      2,
+      3
+     ],
+     [
+      4,
+      5,
+      6,
+      7
+     ]
+    ]
+   }
+  },
+  "validation2/k": {
+   "role": "exploring",
+   "key": "kc_soma/validation2/on",
+   "input": "validation2",
+   "population": "kc_soma__validation2__wild_type",
+   "flies": [
+    "2023-10-19/1",
+    "2023-10-25/1",
+    "2023-10-25/2",
+    "2023-12-13/1",
+    "2023-12-19/1",
+    "2023-12-19/2"
+   ],
+   "n_flies": 6,
+   "odors": [
+    "paa",
+    "B-myr",
+    "-bCar",
+    "1-3ol",
+    "1o3one",
+    "1p3one",
+    "2-mib",
+    "EtOct",
+    "PEA",
+    "Z4-7al",
+    "bbenz",
+    "ger",
+    "guai",
+    "long",
+    "mchav"
+   ],
+   "n_odors": 15,
+   "criterion": 5.9486,
+   "criterion_rule": "validation2 somata: each group's values (the recordings whose ThorImage name ends in _tsub03, and the others) multiplied by megamat's median noise bridge over the group's, then megamat's level",
+   "units": "baseline-noise SD",
+   "breadth_bins": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     4,
+     7
+    ],
+    [
+     8,
+     15
+    ]
+   ],
+   "ladder": [
+    2.0,
+    3.0,
+    4.0,
+    8.0
+   ],
+   "model_read": "as scored: all 20 flies set the curve and the noise (E134's reading, E150's 'all' row); the six's reference on their 15 odors",
+   "splits": {
+    "n": 10,
+    "lists": [
+     [
+      [
+       0,
+       1,
+       2
+      ],
+      [
+       3,
+       4,
+       5
+      ]
+     ],
+     [
+      [
+       0,
+       1,
+       3
+      ],
+      [
+       2,
+       4,
+       5
+      ]
+     ],
+     [
+      [
+       0,
+       1,
+       4
+      ],
+      [
+       2,
+       3,
+       5
+      ]
+     ],
+     [
+      [
+       0,
+       1,
+       5
+      ],
+      [
+       2,
+       3,
+       4
+      ]
+     ],
+     [
+      [
+       0,
+       2,
+       3
+      ],
+      [
+       1,
+       4,
+       5
+      ]
+     ],
+     [
+      [
+       0,
+       2,
+       4
+      ],
+      [
+       1,
+       3,
+       5
+      ]
+     ],
+     [
+      [
+       0,
+       2,
+       5
+      ],
+      [
+       1,
+       3,
+       4
+      ]
+     ],
+     [
+      [
+       0,
+       3,
+       4
+      ],
+      [
+       1,
+       2,
+       5
+      ]
+     ],
+     [
+      [
+       0,
+       3,
+       5
+      ],
+      [
+       1,
+       2,
+       4
+      ]
+     ],
+     [
+      [
+       0,
+       4,
+       5
+      ],
+      [
+       1,
+       2,
+       3
+      ]
+     ]
+    ],
+    "sha256": "904dde92e5d0651ac1958eb2bbd6163c6f8bcca31d40c8b516f5c8267b547e46"
+   },
+   "splits_beside": {
+    "n": 10,
+    "sha256": "904dde92e5d0651ac1958eb2bbd6163c6f8bcca31d40c8b516f5c8267b547e46",
+    "first": [
+     [
+      0,
+      1,
+      2
+     ],
+     [
+      3,
+      4,
+      5
+     ]
+    ]
+   }
+  },
+  "validation2/i": {
+   "role": "confirming",
+   "key": "kc_soma/validation2/on",
+   "input": "validation2",
+   "population": "kc_soma__validation2__wild_type",
+   "flies": [
+    "2023-10-16/2",
+    "2023-10-16/3",
+    "2023-11-03/1",
+    "2023-11-03/3",
+    "2023-11-07/2",
+    "2023-11-21/1",
+    "2023-11-29/3",
+    "2023-11-29/4"
+   ],
+   "n_flies": 8,
+   "odors": [
+    "paa",
+    "+pul",
+    "1-3ol",
+    "1o3one",
+    "2-mba",
+    "EtOct",
+    "PEA",
+    "guai",
+    "menth",
+    "sab"
+   ],
+   "n_odors": 10,
+   "criterion": 5.9486,
+   "criterion_rule": "validation2 somata: each group's values (the recordings whose ThorImage name ends in _tsub03, and the others) multiplied by megamat's median noise bridge over the group's, then megamat's level",
+   "units": "baseline-noise SD",
+   "breadth_bins": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     5,
+     10
+    ]
+   ],
+   "ladder": [
+    2.0,
+    3.0,
+    4.0,
+    8.0
+   ],
+   "model_read": "the set's own reading (E151): its eight flies set the curve and the noise",
+   "splits": {
+    "n": 20,
+    "lists": [
+     [
+      [
+       2,
+       3,
+       4,
+       6
+      ],
+      [
+       0,
+       1,
+       5,
+       7
+      ]
+     ],
+     [
+      [
+       2,
+       4,
+       6,
+       7
+      ],
+      [
+       0,
+       1,
+       3,
+       5
+      ]
+     ],
+     [
+      [
+       1,
+       2,
+       3,
+       7
+      ],
+      [
+       0,
+       4,
+       5,
+       6
+      ]
+     ],
+     [
+      [
+       0,
+       3,
+       4,
+       5
+      ],
+      [
+       1,
+       2,
+       6,
+       7
+      ]
+     ],
+     [
+      [
+       1,
+       2,
+       3,
+       6
+      ],
+      [
+       0,
+       4,
+       5,
+       7
+      ]
+     ],
+     [
+      [
+       4,
+       5,
+       6,
+       7
+      ],
+      [
+       0,
+       1,
+       2,
+       3
+      ]
+     ],
+     [
+      [
+       0,
+       1,
+       2,
+       4
+      ],
+      [
+       3,
+       5,
+       6,
+       7
+      ]
+     ],
+     [
+      [
+       3,
+       5,
+       6,
+       7
+      ],
+      [
+       0,
+       1,
+       2,
+       4
+      ]
+     ],
+     [
+      [
+       2,
+       4,
+       6,
+       7
+      ],
+      [
+       0,
+       1,
+       3,
+       5
+      ]
+     ],
+     [
+      [
+       0,
+       2,
+       5,
+       6
+      ],
+      [
+       1,
+       3,
+       4,
+       7
+      ]
+     ],
+     [
+      [
+       0,
+       3,
+       5,
+       7
+      ],
+      [
+       1,
+       2,
+       4,
+       6
+      ]
+     ],
+     [
+      [
+       0,
+       2,
+       3,
+       5
+      ],
+      [
+       1,
+       4,
+       6,
+       7
+      ]
+     ],
+     [
+      [
+       1,
+       3,
+       5,
+       6
+      ],
+      [
+       0,
+       2,
+       4,
+       7
+      ]
+     ],
+     [
+      [
+       2,
+       3,
+       5,
+       6
+      ],
+      [
+       0,
+       1,
+       4,
+       7
+      ]
+     ],
+     [
+      [
+       2,
+       3,
+       5,
+       6
+      ],
+      [
+       0,
+       1,
+       4,
+       7
+      ]
+     ],
+     [
+      [
+       0,
+       3,
+       5,
+       7
+      ],
+      [
+       1,
+       2,
+       4,
+       6
+      ]
+     ],
+     [
+      [
+       1,
+       2,
+       5,
+       6
+      ],
+      [
+       0,
+       3,
+       4,
+       7
+      ]
+     ],
+     [
+      [
+       2,
+       4,
+       5,
+       6
+      ],
+      [
+       0,
+       1,
+       3,
+       7
+      ]
+     ],
+     [
+      [
+       2,
+       5,
+       6,
+       7
+      ],
+      [
+       0,
+       1,
+       3,
+       4
+      ]
+     ],
+     [
+      [
+       0,
+       3,
+       4,
+       5
+      ],
+      [
+       1,
+       2,
+       6,
+       7
+      ]
+     ]
+    ],
+    "sha256": "4e2b5b04834b47223bd8fafb5f1903d5605fbb194065af1b621b6cbd91cad521"
+   },
+   "splits_beside": {
+    "n": 35,
+    "sha256": "8fb4e327e7743346c66481046f46afc0e5a81007bd72adba2ae5b2e26f90d1db",
+    "first": [
+     [
+      0,
+      1,
+      2,
+      3
+     ],
+     [
+      4,
+      5,
+      6,
+      7
+     ]
+    ]
+   }
+  },
+  "validation2/j": {
+   "role": "confirming",
+   "key": "kc_soma/validation2/on",
+   "input": "validation2",
+   "population": "kc_soma__validation2__wild_type",
+   "flies": [
+    "2023-10-17/1",
+    "2023-10-17/2",
+    "2023-11-02/1",
+    "2023-11-02/2",
+    "2023-12-06/1",
+    "2023-12-06/2"
+   ],
+   "n_flies": 6,
+   "odors": [
+    "paa",
+    "-bCar",
+    "1p3one",
+    "2-mba",
+    "PEA",
+    "guai",
+    "long",
+    "mchav",
+    "menth",
+    "sab"
+   ],
+   "n_odors": 10,
+   "criterion": 5.9486,
+   "criterion_rule": "validation2 somata: each group's values (the recordings whose ThorImage name ends in _tsub03, and the others) multiplied by megamat's median noise bridge over the group's, then megamat's level",
+   "units": "baseline-noise SD",
+   "breadth_bins": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     5,
+     10
+    ]
+   ],
+   "ladder": [
+    2.0,
+    3.0,
+    4.0,
+    8.0
+   ],
+   "model_read": "the set's own reading (E151): its six flies set the curve and the noise",
+   "splits": {
+    "n": 10,
+    "lists": [
+     [
+      [
+       0,
+       1,
+       2
+      ],
+      [
+       3,
+       4,
+       5
+      ]
+     ],
+     [
+      [
+       0,
+       1,
+       3
+      ],
+      [
+       2,
+       4,
+       5
+      ]
+     ],
+     [
+      [
+       0,
+       1,
+       4
+      ],
+      [
+       2,
+       3,
+       5
+      ]
+     ],
+     [
+      [
+       0,
+       1,
+       5
+      ],
+      [
+       2,
+       3,
+       4
+      ]
+     ],
+     [
+      [
+       0,
+       2,
+       3
+      ],
+      [
+       1,
+       4,
+       5
+      ]
+     ],
+     [
+      [
+       0,
+       2,
+       4
+      ],
+      [
+       1,
+       3,
+       5
+      ]
+     ],
+     [
+      [
+       0,
+       2,
+       5
+      ],
+      [
+       1,
+       3,
+       4
+      ]
+     ],
+     [
+      [
+       0,
+       3,
+       4
+      ],
+      [
+       1,
+       2,
+       5
+      ]
+     ],
+     [
+      [
+       0,
+       3,
+       5
+      ],
+      [
+       1,
+       2,
+       4
+      ]
+     ],
+     [
+      [
+       0,
+       4,
+       5
+      ],
+      [
+       1,
+       2,
+       3
+      ]
+     ]
+    ],
+    "sha256": "904dde92e5d0651ac1958eb2bbd6163c6f8bcca31d40c8b516f5c8267b547e46"
+   },
+   "splits_beside": {
+    "n": 10,
+    "sha256": "904dde92e5d0651ac1958eb2bbd6163c6f8bcca31d40c8b516f5c8267b547e46",
+    "first": [
+     [
+      0,
+      1,
+      2
+     ],
+     [
+      3,
+      4,
+      5
+     ]
+    ]
+   }
+  },
+  "cmix": {
+   "role": "confirming",
+   "key": "kc_soma/cmix/on",
+   "input": "mixtures",
+   "population": "kc_soma__cmix__wild_type",
+   "flies": [
+    "2022-03-29/2",
+    "2022-04-04/1",
+    "2022-07-20/2",
+    "2022-07-25/2"
+   ],
+   "n_flies": 4,
+   "odors": [
+    "ms",
+    "va",
+    "fur",
+    "2h",
+    "1o3ol",
+    "cmix0",
+    "cmix-1",
+    "cmix-2"
+   ],
+   "n_odors": 8,
+   "criterion": 1.9086,
+   "criterion_rule": "the mixtures' somata (session z): the z bridge's rule unchanged (the z at which the pooled Fc_zscore trial means of Remy's four megamat flies respond at the pooled rate of their baseline-noise trial means above the criterion), at megamat's level",
+   "units": "session z (Fc_zscore)",
+   "breadth_bins": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     3,
+     3
+    ],
+    [
+     4,
+     8
+    ]
+   ],
+   "ladder": [
+    1.0,
+    3.0,
+    4.0
+   ],
+   "model_read": "all four control-mixture flies set the curve; no noise (no single trials, kcq.stage_readings' NO_TRIALS_RULE)",
+   "splits": {
+    "n": 3,
+    "lists": [
+     [
+      [
+       0,
+       1
+      ],
+      [
+       2,
+       3
+      ]
+     ],
+     [
+      [
+       0,
+       2
+      ],
+      [
+       1,
+       3
+      ]
+     ],
+     [
+      [
+       0,
+       3
+      ],
+      [
+       1,
+       2
+      ]
+     ]
+    ],
+    "sha256": "5efa95fc94387580169fe6d054d56317abd851370edd64d22617612b4a0ac963"
+   },
+   "splits_beside": {
+    "n": 3,
+    "sha256": "5efa95fc94387580169fe6d054d56317abd851370edd64d22617612b4a0ac963",
+    "first": [
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      3
+     ]
+    ]
+   }
+  },
+  "kmix": {
+   "role": "beside",
+   "key": "kc_soma/kmix/on",
+   "input": "mixtures",
+   "population": "kc_soma__kmix__wild_type",
+   "flies": [
+    "2022-07-01/1",
+    "2022-07-02/1",
+    "2022-07-02/2",
+    "2022-07-11/1",
+    "2022-07-11/2",
+    "2022-07-12/3",
+    "2022-07-12/5"
+   ],
+   "n_flies": 7,
+   "odors": [
+    "EtOH",
+    "IAol",
+    "IaA",
+    "ea",
+    "eb",
+    "kmix0",
+    "kmix-1",
+    "kmix-2"
+   ],
+   "n_odors": 8,
+   "criterion": 1.9086,
+   "criterion_rule": "the mixtures' somata (session z): the z bridge's rule unchanged (the z at which the pooled Fc_zscore trial means of Remy's four megamat flies respond at the pooled rate of their baseline-noise trial means above the criterion), at megamat's level",
+   "units": "session z (Fc_zscore)",
+   "breadth_bins": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     3,
+     3
+    ],
+    [
+     4,
+     8
+    ]
+   ],
+   "ladder": [
+    1.0,
+    3.0,
+    4.0
+   ],
+   "model_read": "all seven kiwi-mixture flies set the curve; no noise (no single trials); beside, classes nothing",
+   "splits": {
+    "n": 20,
+    "lists": [
+     [
+      [
+       2,
+       3,
+       4
+      ],
+      [
+       0,
+       1,
+       5,
+       6
+      ]
+     ],
+     [
+      [
+       2,
+       4,
+       5
+      ],
+      [
+       0,
+       1,
+       3,
+       6
+      ]
+     ],
+     [
+      [
+       1,
+       2,
+       3
+      ],
+      [
+       0,
+       4,
+       5,
+       6
+      ]
+     ],
+     [
+      [
+       0,
+       4,
+       6
+      ],
+      [
+       1,
+       2,
+       3,
+       5
+      ]
+     ],
+     [
+      [
+       2,
+       3,
+       4
+      ],
+      [
+       0,
+       1,
+       5,
+       6
+      ]
+     ],
+     [
+      [
+       2,
+       3,
+       4
+      ],
+      [
+       0,
+       1,
+       5,
+       6
+      ]
+     ],
+     [
+      [
+       1,
+       4,
+       6
+      ],
+      [
+       0,
+       2,
+       3,
+       5
+      ]
+     ],
+     [
+      [
+       0,
+       1,
+       4
+      ],
+      [
+       2,
+       3,
+       5,
+       6
+      ]
+     ],
+     [
+      [
+       1,
+       3,
+       6
+      ],
+      [
+       0,
+       2,
+       4,
+       5
+      ]
+     ],
+     [
+      [
+       2,
+       4,
+       6
+      ],
+      [
+       0,
+       1,
+       3,
+       5
+      ]
+     ],
+     [
+      [
+       1,
+       4,
+       6
+      ],
+      [
+       0,
+       2,
+       3,
+       5
+      ]
+     ],
+     [
+      [
+       0,
+       1,
+       2
+      ],
+      [
+       3,
+       4,
+       5,
+       6
+      ]
+     ],
+     [
+      [
+       0,
+       1,
+       3
+      ],
+      [
+       2,
+       4,
+       5,
+       6
+      ]
+     ],
+     [
+      [
+       2,
+       3,
+       5
+      ],
+      [
+       0,
+       1,
+       4,
+       6
+      ]
+     ],
+     [
+      [
+       0,
+       1,
+       3
+      ],
+      [
+       2,
+       4,
+       5,
+       6
+      ]
+     ],
+     [
+      [
+       2,
+       4,
+       5
+      ],
+      [
+       0,
+       1,
+       3,
+       6
+      ]
+     ],
+     [
+      [
+       4,
+       5,
+       6
+      ],
+      [
+       0,
+       1,
+       2,
+       3
+      ]
+     ],
+     [
+      [
+       0,
+       1,
+       5
+      ],
+      [
+       2,
+       3,
+       4,
+       6
+      ]
+     ],
+     [
+      [
+       0,
+       1,
+       3
+      ],
+      [
+       2,
+       4,
+       5,
+       6
+      ]
+     ],
+     [
+      [
+       1,
+       2,
+       6
+      ],
+      [
+       0,
+       3,
+       4,
+       5
+      ]
+     ]
+    ],
+    "sha256": "d43152c9958555a17e326670f3c0a225f7f0dec935abcbdcaf51c85a33a5d37f"
+   },
+   "splits_beside": {
+    "n": 35,
+    "sha256": "f7c791d4249746da424a4bdd6e751bf21df7aadb39d286590f4917b5f351251b",
+    "first": [
+     [
+      0,
+      1,
+      2
+     ],
+     [
+      3,
+      4,
+      5,
+      6
+     ]
+    ]
+   }
+  }
+ },
+ "exploring": [
+  "megamat/kc_soma",
+  "apl16/on",
+  "apl16/off",
+  "validation2/k"
+ ],
+ "confirming": [
+  "validation2/i",
+  "validation2/j",
+  "cmix"
+ ],
+ "beside": [
+  "kmix"
+ ],
+ "reading_of_record": {
+  "name": "curve_noise",
+  "stage": "kc_soma",
+  "curve": "quantile",
+  "curve_set_on": "on",
+  "curve_scope": "wiring",
+  "fly_weighting": "fly",
+  "noise_aware_curve": false,
+  "noise": "residual",
+  "criterion": "flies",
+  "pool": null,
+  "subset": null,
+  "claw_spike_share": 0.0,
+  "glomeruli": null,
+  "settled_pre": true
+ },
+ "second_reading": {
+  "name": "raw",
+  "stage": "kc_soma",
+  "curve": "none",
+  "curve_set_on": "on",
+  "curve_scope": "wiring",
+  "fly_weighting": "fly",
+  "noise_aware_curve": false,
+  "noise": "none",
+  "criterion": "model_spikes",
+  "pool": null,
+  "subset": null,
+  "claw_spike_share": 0.0,
+  "glomeruli": null,
+  "settled_pre": true
+ },
+ "ladder": {
+  "megamat": [
+   2.0,
+   3.0,
+   4.0,
+   8.0
+  ],
+  "validation2": [
+   2.0,
+   3.0,
+   4.0,
+   8.0
+  ],
+  "apl16": [
+   1.0,
+   3.0,
+   4.0
+  ],
+  "cmix": [
+   1.0,
+   3.0,
+   4.0
+  ],
+  "kmix": [
+   1.0,
+   3.0,
+   4.0
+  ]
+ },
+ "matched_rates": {
+  "rule": "beside: for each fly, the model's criterion moved (kcq's matched_criterion on the model's values after the curve and the noise) until the model's response rate equals that fly's; the model's matched value is the mean over the flies of its co-response at each fly's rate, compared with the flies' mean as by the reading of record. A fly's rate: the share of its KC x odor trial means above the criterion of record, over the reading's odors (data_prep's fly_rate). Megamat's four soma flies respond at two levels (MEGAMAT_LEVELS), so every megamat matched value is also given per level (the mean over the level's two flies)",
+  "megamat_levels": {
+   "low": [
+    "2022-10-10/1",
+    "2022-10-10/2"
+   ],
+   "high": [
+    "2022-10-11/1",
+    "2022-11-10/1"
+   ]
+  },
+  "megamat_per_fly_rate": {
+   "2022-10-10/1": 0.06197036523118093,
+   "2022-10-10/2": 0.05416152474976004,
+   "2022-10-11/1": 0.12421739233937201,
+   "2022-11-10/1": 0.12565262791507134
+  },
+  "fly_rate": "data_prep.stage_population_data.fly_rate on the reading's odors at the criterion of record"
+ },
+ "seeds": {
+  "seed": 0,
+  "seed_index": "E136's seed_index for the family's wirings (the position in WIRINGS: real 0, P1 1, P2 2, M1 3, P3 4, P4 5, M2 6, M3 7); E144's seed_index(calyx, wiring) for a male calyx's; 0 for another model's single run, as E134's score read it"
+ },
+ "kc_classes": {
+  "classes": [
+   "kc_type",
+   "n_claws",
+   "lead_glomerulus",
+   "claws_for_half_drive",
+   "apl_weight",
+   "zone"
+  ],
+  "definitions": {
+   "kc_type": "the KC's type as the run's spike counts index it (level 'kc_type': ab, a'b', g on the hemibrain wirings; the male CNS's types on E144's calyces)",
+   "n_claws": "the KC's number of claws in the wiring (the run's meta kc_of_claw), each count a class, 10 or more pooled ('10plus')",
+   "lead_glomerulus": "the glomerulus (meta claw_glomerulus) of the KC's claw with the largest drive, the drive summed over the reading's odors with APL on (ties: the first claw in the wiring's order); no class where no claw has positive drive",
+   "claws_for_half_drive": "at each of the KC's responses (APL on, the reading of record), the fewest of its claws, ranked by their drive at that odor, whose drive sums to half of the KC's summed positive claw drive there; the KC's class the median over its responses rounded down, '1', '2', '3' or '4plus'. A KC with no response has no class, and this class is read among the KCs with one or more responses",
+   "apl_weight": "the KC's weight from APL: the wiring's APL->KC weight of the KC as the family's builder sets it (E83's build_simulator, info['wAPLKC']: the hemibrain's APL->KC synapse weights normalized as pyolfsysm does, then breadth-weighted with k = 2 on the lab input's breadth), in quartiles within the wiring ('q1' lowest to 'q4'), the setting's common APL->KC scale leaving the quartiles unchanged; the weights before breadth weighting (wnorm['wAPLKC']) beside; on the male calyces E130's builder's",
+   "zone": "each zone family of part Z's table (zone_radial, zone_half1, zone_half2, zone_half3, zone_sector, and zone_module on the male CNS) a class of its own, from the KC's kc_id",
+   "drive": "a claw's drive is the claw stage's window activity with APL on: the saved run's claw_win minus its settled pre-odor mean (kcq.stage_readings' stage_changes at the claws, spike share 0), its positive part (disco's reading, pending the planner's)",
+   "number_of_odors": "a KC's number of odors is its number at the reading of record with APL on, at megamat's KC somata (17 odors) unless a table says otherwise; under the second reading beside",
+   "variance_explained": "the between-group sum of squares of the KCs' numbers of odors over the total, over the KCs with a class; against the same with the class permuted among those KCs (200 permutations, seed 0, per wiring): the permutations' mean and 95th percentile",
+   "shares": "each class value's share of the KCs, of the responses and of the co-responses (a KC at k odors gives k (k - 1) / 2)"
+  },
+  "n_claws_cap": 10,
+  "half_drive_cap": 4,
+  "apl_quantiles": 4,
+  "n_permutations": 200,
+  "permutation_seed": 0,
+  "carries_share": 0.1,
+  "perm_percentile": 95.0
+ },
+ "zones": {
+  "calyces": [
+   "hemibrain",
+   "malecns_left",
+   "malecns_right"
+  ],
+  "tables": {
+   "hemibrain": "Pratyush's hemibrain PN-to-KCclaw tables of 2025-12-05 (olfsysm's pyolfsysm/data/from_pratyush/2025-12-05/)",
+   "malecns": "Pratyush's male CNS tables of 2026-10-25 (the shared directory's data/Male-CNS_Tom/), the left and the right calyx each a calyx of its own"
+  },
+  "positions": "synapse positions as the connectome tables give them, and nothing else (no recorded region is placed); a claw's place is the centroid of its PN->KC synapses, a KC's place the centroid of all its PN->KC synapses in the calyx, a bouton's the centroid of its presynapses (atlas's proposal of 2026-12-03 12:02)",
+  "frame": "each calyx its own: the centre is the centroid of its PN->KC synapses (each synapse one point); the axes are the principal axes of those synapse positions (the eigenvectors of their covariance), the long axis first, then by decreasing variance; each axis signed so that its component of largest magnitude is positive; the scales are the SD of the synapse positions along each axis",
+  "coordinates": "a place's frame coordinates: its position minus the centre, projected on each axis, over that axis's scale",
+  "radial": {
+   "index": "the square root of the sum of the three squared frame coordinates of the KC's place",
+   "thirds": [
+    "core",
+    "middle",
+    "shell"
+   ],
+   "cuts": "the calyx's KCs' own terciles of the radial index (each third a third of the KCs)"
+  },
+  "halves": {
+   "axes": [
+    1,
+    2,
+    3
+   ],
+   "cut": "the median over the calyx's KCs of the place's coordinate along the axis",
+   "labels": [
+    "lo",
+    "hi"
+   ],
+   "note": "a place at the median goes to lo"
+  },
+  "sectors": {
+   "about": "the long axis (axis 1)",
+   "angle": "atan2(coordinate on axis 3, coordinate on axis 2) in degrees",
+   "n": 4,
+   "labels": [
+    "a2_pos",
+    "a3_pos",
+    "a2_neg",
+    "a3_neg"
+   ],
+   "edges_deg": "a2_pos [-45, 45), a3_pos [45, 135), a2_neg [135, 180] and [-180, -135), a3_neg [-135, -45)"
+  },
+  "modules": "on the male CNS the tables' own calyx modules beside, as the tables label them (none on the hemibrain)",
+  "output": "results/E160_coresponders/zones_<calyx>.parquet (calyx one of hemibrain, malecns_left, malecns_right): one row per KC with kc_id (its bodyId), zone_radial, zone_half1, zone_half2, zone_half3, zone_sector and on the male CNS zone_module, beside x, y, z of its place, its frame coordinates c1, c2, c3 and its radial index r",
+  "model_kcs": "a model KC takes the zones of its kc_id: the hemibrain bodyId on the family's eight wirings (and on E144's hemibrain calyx), the male CNS bodyId on E144's male calyces. On a re-drawn wiring a KC keeps its kc_id's zones (its place in the calyx) whatever inputs the draw gave its claws. Zones are of the model's KCs only"
+ },
+ "part_m": {
+  "settings": [
+   {
+    "group": "family_fitted",
+    "name": "family_fitted",
+    "source": "the family as fitted: E134's step-3 megamat_fitted and mixtures_fitted runs, E90's part B on the APL16 input, E107's validation2_fitted runs",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "saved",
+    "name": "family",
+    "source": "E150's 27 saved settings (E143's 19 by E143's setting_runs, E145's classed points by E145's cell_loader, E149's picks by E149's load_read; 'family' the family held, E136:A1 the fitted model)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "saved",
+    "name": "E136:A0",
+    "source": "E150's 27 saved settings (E143's 19 by E143's setting_runs, E145's classed points by E145's cell_loader, E149's picks by E149's load_read; 'family' the family held, E136:A1 the fitted model)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "saved",
+    "name": "E136:A1",
+    "source": "E150's 27 saved settings (E143's 19 by E143's setting_runs, E145's classed points by E145's cell_loader, E149's picks by E149's load_read; 'family' the family held, E136:A1 the fitted model)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "saved",
+    "name": "E136:A2",
+    "source": "E150's 27 saved settings (E143's 19 by E143's setting_runs, E145's classed points by E145's cell_loader, E149's picks by E149's load_read; 'family' the family held, E136:A1 the fitted model)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "saved",
+    "name": "E136:A3",
+    "source": "E150's 27 saved settings (E143's 19 by E143's setting_runs, E145's classed points by E145's cell_loader, E149's picks by E149's load_read; 'family' the family held, E136:A1 the fitted model)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "saved",
+    "name": "E136:A4",
+    "source": "E150's 27 saved settings (E143's 19 by E143's setting_runs, E145's classed points by E145's cell_loader, E149's picks by E149's load_read; 'family' the family held, E136:A1 the fitted model)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "saved",
+    "name": "E139:F_inhadd100",
+    "source": "E150's 27 saved settings (E143's 19 by E143's setting_runs, E145's classed points by E145's cell_loader, E149's picks by E149's load_read; 'family' the family held, E136:A1 the fitted model)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "saved",
+    "name": "E139:F_inhadd314",
+    "source": "E150's 27 saved settings (E143's 19 by E143's setting_runs, E145's classed points by E145's cell_loader, E149's picks by E149's load_read; 'family' the family held, E136:A1 the fitted model)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "saved",
+    "name": "E139:F_inhadd1000",
+    "source": "E150's 27 saved settings (E143's 19 by E143's setting_runs, E145's classed points by E145's cell_loader, E149's picks by E149's load_read; 'family' the family held, E136:A1 the fitted model)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "saved",
+    "name": "E139:F_inhadd3141",
+    "source": "E150's 27 saved settings (E143's 19 by E143's setting_runs, E145's classed points by E145's cell_loader, E149's picks by E149's load_read; 'family' the family held, E136:A1 the fitted model)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "saved",
+    "name": "E139:B_inhadd314",
+    "source": "E150's 27 saved settings (E143's 19 by E143's setting_runs, E145's classed points by E145's cell_loader, E149's picks by E149's load_read; 'family' the family held, E136:A1 the fitted model)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "saved",
+    "name": "E139:B_inhadd1000",
+    "source": "E150's 27 saved settings (E143's 19 by E143's setting_runs, E145's classed points by E145's cell_loader, E149's picks by E149's load_read; 'family' the family held, E136:A1 the fitted model)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "saved",
+    "name": "E139:K_inhadd1000",
+    "source": "E150's 27 saved settings (E143's 19 by E143's setting_runs, E145's classed points by E145's cell_loader, E149's picks by E149's load_read; 'family' the family held, E136:A1 the fitted model)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "saved",
+    "name": "E139:A0_inhadd314",
+    "source": "E150's 27 saved settings (E143's 19 by E143's setting_runs, E145's classed points by E145's cell_loader, E149's picks by E149's load_read; 'family' the family held, E136:A1 the fitted model)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "saved",
+    "name": "E141:D1.8_inhadd1000",
+    "source": "E150's 27 saved settings (E143's 19 by E143's setting_runs, E145's classed points by E145's cell_loader, E149's picks by E149's load_read; 'family' the family held, E136:A1 the fitted model)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "saved",
+    "name": "E141:D5.8_inhadd1000",
+    "source": "E150's 27 saved settings (E143's 19 by E143's setting_runs, E145's classed points by E145's cell_loader, E149's picks by E149's load_read; 'family' the family held, E136:A1 the fitted model)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "saved",
+    "name": "E141:N_inhadd1000",
+    "source": "E150's 27 saved settings (E143's 19 by E143's setting_runs, E145's classed points by E145's cell_loader, E149's picks by E149's load_read; 'family' the family held, E136:A1 the fitted model)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "saved",
+    "name": "E141:G_inhadd1000",
+    "source": "E150's 27 saved settings (E143's 19 by E143's setting_runs, E145's classed points by E145's cell_loader, E149's picks by E149's load_read; 'family' the family held, E136:A1 the fitted model)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "saved",
+    "name": "E141:S_inhadd1000",
+    "source": "E150's 27 saved settings (E143's 19 by E143's setting_runs, E145's classed points by E145's cell_loader, E149's picks by E149's load_read; 'family' the family held, E136:A1 the fitted model)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "saved",
+    "name": "E145_X",
+    "source": "E150's 27 saved settings (E143's 19 by E143's setting_runs, E145's classed points by E145's cell_loader, E149's picks by E149's load_read; 'family' the family held, E136:A1 the fitted model)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "saved",
+    "name": "E145_F",
+    "source": "E150's 27 saved settings (E143's 19 by E143's setting_runs, E145's classed points by E145's cell_loader, E149's picks by E149's load_read; 'family' the family held, E136:A1 the fitted model)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "saved",
+    "name": "E145_W",
+    "source": "E150's 27 saved settings (E143's 19 by E143's setting_runs, E145's classed points by E145's cell_loader, E149's picks by E149's load_read; 'family' the family held, E136:A1 the fitted model)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "saved",
+    "name": "E149_A1e46",
+    "source": "E150's 27 saved settings (E143's 19 by E143's setting_runs, E145's classed points by E145's cell_loader, E149's picks by E149's load_read; 'family' the family held, E136:A1 the fitted model)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "saved",
+    "name": "E149_Xe21",
+    "source": "E150's 27 saved settings (E143's 19 by E143's setting_runs, E145's classed points by E145's cell_loader, E149's picks by E149's load_read; 'family' the family held, E136:A1 the fitted model)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "saved",
+    "name": "E149_Fe86",
+    "source": "E150's 27 saved settings (E143's 19 by E143's setting_runs, E145's classed points by E145's cell_loader, E149's picks by E149's load_read; 'family' the family held, E136:A1 the fitted model)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "saved",
+    "name": "E149_We24",
+    "source": "E150's 27 saved settings (E143's 19 by E143's setting_runs, E145's classed points by E145's cell_loader, E149's picks by E149's load_read; 'family' the family held, E136:A1 the fitted model)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "saved",
+    "name": "E149_Fe116",
+    "source": "E150's 27 saved settings (E143's 19 by E143's setting_runs, E145's classed points by E145's cell_loader, E149's picks by E149's load_read; 'family' the family held, E136:A1 the fitted model)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "grid",
+    "name": "a314_k5p832_b1",
+    "source": "E158's grid, a new cell (viki's runner, E158's cell_runs); the grid's eight saved cells are the saved settings E139:B_inhadd1000, E139:B_inhadd314, E139:F_inhadd1000, E139:F_inhadd314, E139:K_inhadd1000, E141:D1.8_inhadd1000, E141:D5.8_inhadd1000, family",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "grid",
+    "name": "a314_k5p832_b0p155",
+    "source": "E158's grid, a new cell (viki's runner, E158's cell_runs); the grid's eight saved cells are the saved settings E139:B_inhadd1000, E139:B_inhadd314, E139:F_inhadd1000, E139:F_inhadd314, E139:K_inhadd1000, E141:D1.8_inhadd1000, E141:D5.8_inhadd1000, family",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "grid",
+    "name": "a314_k3p24_b1",
+    "source": "E158's grid, a new cell (viki's runner, E158's cell_runs); the grid's eight saved cells are the saved settings E139:B_inhadd1000, E139:B_inhadd314, E139:F_inhadd1000, E139:F_inhadd314, E139:K_inhadd1000, E141:D1.8_inhadd1000, E141:D5.8_inhadd1000, family",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "grid",
+    "name": "a314_k3p24_b0p155",
+    "source": "E158's grid, a new cell (viki's runner, E158's cell_runs); the grid's eight saved cells are the saved settings E139:B_inhadd1000, E139:B_inhadd314, E139:F_inhadd1000, E139:F_inhadd314, E139:K_inhadd1000, E141:D1.8_inhadd1000, E141:D5.8_inhadd1000, family",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "grid",
+    "name": "a314_k1p8_b1",
+    "source": "E158's grid, a new cell (viki's runner, E158's cell_runs); the grid's eight saved cells are the saved settings E139:B_inhadd1000, E139:B_inhadd314, E139:F_inhadd1000, E139:F_inhadd314, E139:K_inhadd1000, E141:D1.8_inhadd1000, E141:D5.8_inhadd1000, family",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "grid",
+    "name": "a314_k1p8_b0p155",
+    "source": "E158's grid, a new cell (viki's runner, E158's cell_runs); the grid's eight saved cells are the saved settings E139:B_inhadd1000, E139:B_inhadd314, E139:F_inhadd1000, E139:F_inhadd314, E139:K_inhadd1000, E141:D1.8_inhadd1000, E141:D5.8_inhadd1000, family",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "grid",
+    "name": "a31p4_k5p832_b1",
+    "source": "E158's grid, a new cell (viki's runner, E158's cell_runs); the grid's eight saved cells are the saved settings E139:B_inhadd1000, E139:B_inhadd314, E139:F_inhadd1000, E139:F_inhadd314, E139:K_inhadd1000, E141:D1.8_inhadd1000, E141:D5.8_inhadd1000, family",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "grid",
+    "name": "a31p4_k5p832_b0p155",
+    "source": "E158's grid, a new cell (viki's runner, E158's cell_runs); the grid's eight saved cells are the saved settings E139:B_inhadd1000, E139:B_inhadd314, E139:F_inhadd1000, E139:F_inhadd314, E139:K_inhadd1000, E141:D1.8_inhadd1000, E141:D5.8_inhadd1000, family",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "grid",
+    "name": "a31p4_k3p24_b1",
+    "source": "E158's grid, a new cell (viki's runner, E158's cell_runs); the grid's eight saved cells are the saved settings E139:B_inhadd1000, E139:B_inhadd314, E139:F_inhadd1000, E139:F_inhadd314, E139:K_inhadd1000, E141:D1.8_inhadd1000, E141:D5.8_inhadd1000, family",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "grid",
+    "name": "a31p4_k3p24_b0p155",
+    "source": "E158's grid, a new cell (viki's runner, E158's cell_runs); the grid's eight saved cells are the saved settings E139:B_inhadd1000, E139:B_inhadd314, E139:F_inhadd1000, E139:F_inhadd314, E139:K_inhadd1000, E141:D1.8_inhadd1000, E141:D5.8_inhadd1000, family",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "grid",
+    "name": "a31p4_k1p8_b1",
+    "source": "E158's grid, a new cell (viki's runner, E158's cell_runs); the grid's eight saved cells are the saved settings E139:B_inhadd1000, E139:B_inhadd314, E139:F_inhadd1000, E139:F_inhadd314, E139:K_inhadd1000, E141:D1.8_inhadd1000, E141:D5.8_inhadd1000, family",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "grid",
+    "name": "a31p4_k1p8_b0p155",
+    "source": "E158's grid, a new cell (viki's runner, E158's cell_runs); the grid's eight saved cells are the saved settings E139:B_inhadd1000, E139:B_inhadd314, E139:F_inhadd1000, E139:F_inhadd314, E139:K_inhadd1000, E141:D1.8_inhadd1000, E141:D5.8_inhadd1000, family",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "grid",
+    "name": "a31p4_k1_b0p155",
+    "source": "E158's grid, a new cell (viki's runner, E158's cell_runs); the grid's eight saved cells are the saved settings E139:B_inhadd1000, E139:B_inhadd314, E139:F_inhadd1000, E139:F_inhadd314, E139:K_inhadd1000, E141:D1.8_inhadd1000, E141:D5.8_inhadd1000, family",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "grid",
+    "name": "a1000_k5p832_b1",
+    "source": "E158's grid, a new cell (viki's runner, E158's cell_runs); the grid's eight saved cells are the saved settings E139:B_inhadd1000, E139:B_inhadd314, E139:F_inhadd1000, E139:F_inhadd314, E139:K_inhadd1000, E141:D1.8_inhadd1000, E141:D5.8_inhadd1000, family",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "grid",
+    "name": "a1000_k3p24_b0p155",
+    "source": "E158's grid, a new cell (viki's runner, E158's cell_runs); the grid's eight saved cells are the saved settings E139:B_inhadd1000, E139:B_inhadd314, E139:F_inhadd1000, E139:F_inhadd314, E139:K_inhadd1000, E141:D1.8_inhadd1000, E141:D5.8_inhadd1000, family",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "grid",
+    "name": "a1000_k1p8_b1",
+    "source": "E158's grid, a new cell (viki's runner, E158's cell_runs); the grid's eight saved cells are the saved settings E139:B_inhadd1000, E139:B_inhadd314, E139:F_inhadd1000, E139:F_inhadd314, E139:K_inhadd1000, E141:D1.8_inhadd1000, E141:D5.8_inhadd1000, family",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "male",
+    "name": "L:family",
+    "source": "E144's reads of malecns-left (E144_score's load_run)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "P3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "male",
+    "name": "L:B",
+    "source": "E144's reads of malecns-left (E144_score's load_run)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "P3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "male",
+    "name": "L:A1",
+    "source": "E144's reads of malecns-left (E144_score's load_run)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "P3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "male",
+    "name": "L:F",
+    "source": "E144's reads of malecns-left (E144_score's load_run)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "male",
+    "name": "L:D1.8",
+    "source": "E144's reads of malecns-left (E144_score's load_run)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "male",
+    "name": "L:D5.8",
+    "source": "E144's reads of malecns-left (E144_score's load_run)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "male",
+    "name": "R:family",
+    "source": "E144's reads of malecns-right (E144_score's load_run)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "P3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "male",
+    "name": "R:B",
+    "source": "E144's reads of malecns-right (E144_score's load_run)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "P3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "male",
+    "name": "R:A1",
+    "source": "E144's reads of malecns-right (E144_score's load_run)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "P3"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "male",
+    "name": "R:F",
+    "source": "E144's reads of malecns-right (E144_score's load_run)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "male",
+    "name": "R:D1.8",
+    "source": "E144's reads of malecns-right (E144_score's load_run)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "male",
+    "name": "R:D5.8",
+    "source": "E144's reads of malecns-right (E144_score's load_run)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "male_beside",
+    "name": "H:family",
+    "source": "E144's reads of hemibrain-argmax (E144_score's load_run)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real"
+    ],
+    "role": "beside"
+   },
+   {
+    "group": "male_beside",
+    "name": "H:B",
+    "source": "E144's reads of hemibrain-argmax (E144_score's load_run)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real"
+    ],
+    "role": "beside"
+   },
+   {
+    "group": "male_beside",
+    "name": "H:A1",
+    "source": "E144's reads of hemibrain-argmax (E144_score's load_run)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real"
+    ],
+    "role": "beside"
+   },
+   {
+    "group": "male_beside",
+    "name": "H:F",
+    "source": "E144's reads of hemibrain-argmax (E144_score's load_run)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real"
+    ],
+    "role": "beside"
+   },
+   {
+    "group": "male_beside",
+    "name": "H:D1.8",
+    "source": "E144's reads of hemibrain-argmax (E144_score's load_run)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real"
+    ],
+    "role": "beside"
+   },
+   {
+    "group": "male_beside",
+    "name": "H:D5.8",
+    "source": "E144's reads of hemibrain-argmax (E144_score's load_run)",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "real"
+    ],
+    "role": "beside"
+   },
+   {
+    "group": "beside_models",
+    "name": "published_hemibrain",
+    "source": "E134's step-3 '<panel>_fitted_published_hemibrain' runs; on the APL16 input E90's D1 fit 1 for the firing ceiling, none saved for the others",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "published_hemibrain"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "beside_models",
+    "name": "uniform_draw",
+    "source": "E134's step-3 '<panel>_fitted_uniform_draw' runs; on the APL16 input E90's D1 fit 1 for the firing ceiling, none saved for the others",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "uniform_draw"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "beside_models",
+    "name": "bouton_baseline",
+    "source": "E134's step-3 '<panel>_fitted_bouton_baseline' runs; on the APL16 input E90's D1 fit 1 for the firing ceiling, none saved for the others",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "bouton_baseline"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "beside_models",
+    "name": "reference",
+    "source": "E134's step-3 '<panel>_fitted_reference' runs; on the APL16 input E90's D1 fit 1 for the firing ceiling, none saved for the others",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "reference"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "beside_models",
+    "name": "firing_ceiling",
+    "source": "E134's step-3 '<panel>_fitted_firing_ceiling' runs; on the APL16 input E90's D1 fit 1 for the firing ceiling, none saved for the others",
+    "inputs": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "wirings": [
+     "firing_ceiling"
+    ],
+    "role": "model"
+   },
+   {
+    "group": "model_flies",
+    "name": "E147",
+    "source": "E147's model flies (E147's load_point; family on megamat on 8 wirings x 9 input flies, A1 on megamat and family and A1 on APL16 on T)",
+    "inputs": [
+     "megamat",
+     "apl16"
+    ],
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "role": "beside"
+   }
+  ],
+  "inventory": {
+   "per_setting": {
+    "family_fitted|family_fitted": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     }
+    },
+    "saved|family": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "saved|E136:A0": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M2",
+       "M3",
+       "P3",
+       "P4"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {
+      "megamat": [
+       "M1",
+       "P1",
+       "P2",
+       "real"
+      ]
+     },
+     "no_claw_win": {}
+    },
+    "saved|E136:A1": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M2",
+       "M3",
+       "P3",
+       "P4"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {
+      "megamat": [
+       "M1",
+       "P1",
+       "P2",
+       "real"
+      ]
+     },
+     "no_claw_win": {}
+    },
+    "saved|E136:A2": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M2",
+       "M3",
+       "P3",
+       "P4"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {
+      "megamat": [
+       "M1",
+       "P1",
+       "P2",
+       "real"
+      ]
+     },
+     "no_claw_win": {}
+    },
+    "saved|E136:A3": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M2",
+       "M3",
+       "P3",
+       "P4"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {
+      "megamat": [
+       "M1",
+       "P1",
+       "P2",
+       "real"
+      ]
+     },
+     "no_claw_win": {}
+    },
+    "saved|E136:A4": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M2",
+       "M3",
+       "P3",
+       "P4"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {
+      "megamat": [
+       "M1",
+       "P1",
+       "P2",
+       "real"
+      ]
+     },
+     "no_claw_win": {}
+    },
+    "saved|E139:F_inhadd100": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     }
+    },
+    "saved|E139:F_inhadd314": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     }
+    },
+    "saved|E139:F_inhadd1000": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     }
+    },
+    "saved|E139:F_inhadd3141": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     }
+    },
+    "saved|E139:B_inhadd314": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "saved|E139:B_inhadd1000": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "saved|E139:K_inhadd1000": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "saved|E139:A0_inhadd314": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "saved|E141:D1.8_inhadd1000": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "saved|E141:D5.8_inhadd1000": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "saved|E141:N_inhadd1000": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "saved|E141:G_inhadd1000": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "saved|E141:S_inhadd1000": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "saved|E145_X": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "saved|E145_F": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "saved|E145_W": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "saved|E149_A1e46": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M2",
+       "M3",
+       "P3",
+       "P4"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {
+      "megamat": [
+       "M1",
+       "P1",
+       "P2",
+       "real"
+      ]
+     },
+     "no_claw_win": {}
+    },
+    "saved|E149_Xe21": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M1",
+       "P1",
+       "P2",
+       "real"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {
+      "megamat": [
+       "M2",
+       "M3",
+       "P3",
+       "P4"
+      ]
+     },
+     "no_claw_win": {}
+    },
+    "saved|E149_Fe86": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M2",
+       "M3",
+       "P3",
+       "P4"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {
+      "megamat": [
+       "M1",
+       "P1",
+       "P2",
+       "real"
+      ]
+     },
+     "no_claw_win": {}
+    },
+    "saved|E149_We24": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M1",
+       "P1",
+       "P2",
+       "real"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {
+      "megamat": [
+       "M2",
+       "M3",
+       "P3",
+       "P4"
+      ]
+     },
+     "no_claw_win": {}
+    },
+    "saved|E149_Fe116": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M2",
+       "M3",
+       "P3",
+       "P4"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {
+      "megamat": [
+       "M1",
+       "P1",
+       "P2",
+       "real"
+      ]
+     },
+     "no_claw_win": {}
+    },
+    "grid|a314_k5p832_b1": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "grid|a314_k5p832_b0p155": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "grid|a314_k3p24_b1": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "grid|a314_k3p24_b0p155": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "grid|a314_k1p8_b1": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "grid|a314_k1p8_b0p155": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "grid|a31p4_k5p832_b1": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "grid|a31p4_k5p832_b0p155": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "grid|a31p4_k3p24_b1": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "grid|a31p4_k3p24_b0p155": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "grid|a31p4_k1p8_b1": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "grid|a31p4_k1p8_b0p155": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "grid|a31p4_k1_b0p155": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "grid|a1000_k5p832_b1": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "grid|a1000_k3p24_b0p155": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "grid|a1000_k1p8_b1": {
+     "saved": {
+      "apl16": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "megamat": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "mixtures": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ],
+      "validation2": [
+       "M1",
+       "M2",
+       "M3",
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "male|L:family": {
+     "saved": {
+      "apl16": [
+       "P1",
+       "P2",
+       "P3",
+       "real"
+      ],
+      "megamat": [
+       "P1",
+       "P2",
+       "P3",
+       "real"
+      ],
+      "mixtures": [
+       "P1",
+       "P2",
+       "P3",
+       "real"
+      ],
+      "validation2": [
+       "P1",
+       "P2",
+       "P3",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "male|L:B": {
+     "saved": {
+      "apl16": [
+       "P1",
+       "P2",
+       "P3",
+       "real"
+      ],
+      "megamat": [
+       "P1",
+       "P2",
+       "P3",
+       "real"
+      ],
+      "mixtures": [
+       "P1",
+       "P2",
+       "P3",
+       "real"
+      ],
+      "validation2": [
+       "P1",
+       "P2",
+       "P3",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "male|L:A1": {
+     "saved": {
+      "apl16": [
+       "P1",
+       "P2",
+       "P3",
+       "real"
+      ],
+      "megamat": [
+       "P1",
+       "P2",
+       "P3",
+       "real"
+      ],
+      "mixtures": [
+       "P1",
+       "P2",
+       "P3",
+       "real"
+      ],
+      "validation2": [
+       "P1",
+       "P2",
+       "P3",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "male|L:F": {
+     "saved": {
+      "apl16": [
+       "real"
+      ],
+      "megamat": [
+       "real"
+      ],
+      "mixtures": [
+       "real"
+      ],
+      "validation2": [
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "male|L:D1.8": {
+     "saved": {
+      "apl16": [
+       "real"
+      ],
+      "megamat": [
+       "real"
+      ],
+      "mixtures": [
+       "real"
+      ],
+      "validation2": [
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "male|L:D5.8": {
+     "saved": {
+      "apl16": [
+       "real"
+      ],
+      "megamat": [
+       "real"
+      ],
+      "mixtures": [
+       "real"
+      ],
+      "validation2": [
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "male|R:family": {
+     "saved": {
+      "apl16": [
+       "P1",
+       "P2",
+       "P3",
+       "real"
+      ],
+      "megamat": [
+       "P1",
+       "P2",
+       "P3",
+       "real"
+      ],
+      "mixtures": [
+       "P1",
+       "P2",
+       "P3",
+       "real"
+      ],
+      "validation2": [
+       "P1",
+       "P2",
+       "P3",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "male|R:B": {
+     "saved": {
+      "apl16": [
+       "P1",
+       "P2",
+       "P3",
+       "real"
+      ],
+      "megamat": [
+       "P1",
+       "P2",
+       "P3",
+       "real"
+      ],
+      "mixtures": [
+       "P1",
+       "P2",
+       "P3",
+       "real"
+      ],
+      "validation2": [
+       "P1",
+       "P2",
+       "P3",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "male|R:A1": {
+     "saved": {
+      "apl16": [
+       "P1",
+       "P2",
+       "P3",
+       "real"
+      ],
+      "megamat": [
+       "P1",
+       "P2",
+       "P3",
+       "real"
+      ],
+      "mixtures": [
+       "P1",
+       "P2",
+       "P3",
+       "real"
+      ],
+      "validation2": [
+       "P1",
+       "P2",
+       "P3",
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "male|R:F": {
+     "saved": {
+      "apl16": [
+       "real"
+      ],
+      "megamat": [
+       "real"
+      ],
+      "mixtures": [
+       "real"
+      ],
+      "validation2": [
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "male|R:D1.8": {
+     "saved": {
+      "apl16": [
+       "real"
+      ],
+      "megamat": [
+       "real"
+      ],
+      "mixtures": [
+       "real"
+      ],
+      "validation2": [
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "male|R:D5.8": {
+     "saved": {
+      "apl16": [
+       "real"
+      ],
+      "megamat": [
+       "real"
+      ],
+      "mixtures": [
+       "real"
+      ],
+      "validation2": [
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "male_beside|H:family": {
+     "saved": {
+      "apl16": [
+       "real"
+      ],
+      "megamat": [
+       "real"
+      ],
+      "mixtures": [
+       "real"
+      ],
+      "validation2": [
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "male_beside|H:B": {
+     "saved": {
+      "apl16": [
+       "real"
+      ],
+      "megamat": [
+       "real"
+      ],
+      "mixtures": [
+       "real"
+      ],
+      "validation2": [
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "male_beside|H:A1": {
+     "saved": {
+      "apl16": [
+       "real"
+      ],
+      "megamat": [
+       "real"
+      ],
+      "mixtures": [
+       "real"
+      ],
+      "validation2": [
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "male_beside|H:F": {
+     "saved": {
+      "apl16": [
+       "real"
+      ],
+      "megamat": [
+       "real"
+      ],
+      "mixtures": [
+       "real"
+      ],
+      "validation2": [
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "male_beside|H:D1.8": {
+     "saved": {
+      "apl16": [
+       "real"
+      ],
+      "megamat": [
+       "real"
+      ],
+      "mixtures": [
+       "real"
+      ],
+      "validation2": [
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "male_beside|H:D5.8": {
+     "saved": {
+      "apl16": [
+       "real"
+      ],
+      "megamat": [
+       "real"
+      ],
+      "mixtures": [
+       "real"
+      ],
+      "validation2": [
+       "real"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "beside_models|published_hemibrain": {
+     "saved": {
+      "megamat": [
+       "published_hemibrain"
+      ],
+      "mixtures": [
+       "published_hemibrain"
+      ],
+      "validation2": [
+       "published_hemibrain"
+      ]
+     },
+     "no_soma_table": {
+      "apl16": [
+       "published_hemibrain"
+      ]
+     },
+     "no_claw_win": {
+      "megamat": [
+       "published_hemibrain"
+      ],
+      "mixtures": [
+       "published_hemibrain"
+      ],
+      "validation2": [
+       "published_hemibrain"
+      ]
+     }
+    },
+    "beside_models|uniform_draw": {
+     "saved": {
+      "megamat": [
+       "uniform_draw"
+      ],
+      "mixtures": [
+       "uniform_draw"
+      ],
+      "validation2": [
+       "uniform_draw"
+      ]
+     },
+     "no_soma_table": {
+      "apl16": [
+       "uniform_draw"
+      ]
+     },
+     "no_claw_win": {
+      "megamat": [
+       "uniform_draw"
+      ],
+      "mixtures": [
+       "uniform_draw"
+      ],
+      "validation2": [
+       "uniform_draw"
+      ]
+     }
+    },
+    "beside_models|bouton_baseline": {
+     "saved": {
+      "megamat": [
+       "bouton_baseline"
+      ],
+      "mixtures": [
+       "bouton_baseline"
+      ],
+      "validation2": [
+       "bouton_baseline"
+      ]
+     },
+     "no_soma_table": {
+      "apl16": [
+       "bouton_baseline"
+      ]
+     },
+     "no_claw_win": {}
+    },
+    "beside_models|reference": {
+     "saved": {
+      "megamat": [
+       "reference"
+      ],
+      "mixtures": [
+       "reference"
+      ],
+      "validation2": [
+       "reference"
+      ]
+     },
+     "no_soma_table": {
+      "apl16": [
+       "reference"
+      ]
+     },
+     "no_claw_win": {
+      "megamat": [
+       "reference"
+      ],
+      "mixtures": [
+       "reference"
+      ],
+      "validation2": [
+       "reference"
+      ]
+     }
+    },
+    "beside_models|firing_ceiling": {
+     "saved": {
+      "apl16": [
+       "firing_ceiling"
+      ],
+      "megamat": [
+       "firing_ceiling"
+      ],
+      "mixtures": [
+       "firing_ceiling"
+      ],
+      "validation2": [
+       "firing_ceiling"
+      ]
+     },
+     "no_soma_table": {},
+     "no_claw_win": {}
+    },
+    "model_flies|E147:family": {
+     "n_saved": 108,
+     "n_not_saved": 0,
+     "not_saved": [],
+     "no_claw_win": 0
+    },
+    "model_flies|E147:A1": {
+     "n_saved": 72,
+     "n_not_saved": 0,
+     "not_saved": [],
+     "no_claw_win": 0
+    }
+   },
+   "settings_with_runs_missing": [
+    "saved|E136:A0",
+    "saved|E136:A1",
+    "saved|E136:A2",
+    "saved|E136:A3",
+    "saved|E136:A4",
+    "saved|E149_A1e46",
+    "saved|E149_Xe21",
+    "saved|E149_Fe86",
+    "saved|E149_We24",
+    "saved|E149_Fe116",
+    "beside_models|published_hemibrain",
+    "beside_models|uniform_draw",
+    "beside_models|bouton_baseline",
+    "beside_models|reference"
+   ],
+   "n_rows": 1752,
+   "n_saved": 1708
+  },
+  "rule": "a setting without a saved soma table at an input and wiring is listed (inventory) and not read there; the hemibrain wiring is set against the seven re-drawn ones; E147's model flies go beside"
+ },
+ "splits": {
+  "n": 20,
+  "n_beside": 200,
+  "seed": 0,
+  "rule": "splits: every division where a reading has at most 20 (megamat 3, validation2/k 10), otherwise 20 seeded halves (split_halves(n, 20, 0)); the 200 beside likewise (apl16/off: all 35); each half read by its own flies (the curve, the noise, the reference and the one-fly unit); at apl16/off a half of the TNT recordings sets the noise and the reference while the curve is set on all control recordings, as E152's re-read reads a half"
+ },
+ "resamples": {
+  "n": 1000,
+  "seed": 0,
+  "rule": "sets of the same flies resampled with replacement (N_RESAMPLES = 1000, seed 0, kcq.population_fit's floor draws), each set's mean against the measured mean in the measured set's one-fly unit; the mean and the 90 % range over the draws"
+ },
+ "thresholds": {
+  "above_share": 0.75,
+  "strong_record": 1.2,
+  "strong_lowest": 1.1,
+  "carries_share": 0.1,
+  "perm_percentile": 95.0,
+  "usable_median": 0.8,
+  "confirmed_min": 2,
+  "identity_tol": 1e-09
+ },
+ "classes": {
+  "above": "\"above the flies'\" at a reading: the model's co-response is higher than the flies' mean by more than the most atypical fly's distance (from the other flies' mean), on six of the eight wirings (three of four where four are read), by the reading of record and at matched rates. \"Inside\" otherwise",
+  "strong": "\"sits in the strong responses\": the model's co-response over the flies' is 1.2 or more at the criterion of record and 1.1 or less at the ladder's lowest (each the model's mean over its wirings over the flies' mean)",
+  "carries": "a class of KCs \"carries\" the co-responders if it explains 0.10 or more of the variance of a KC's number of odors on six of the eight wirings (three of four); \"a handle\" if it does not and lies above the permutations' 95th percentile on as many; \"none\" below",
+  "passes": "a rule's bound \"passes\" if megamat's co-response and level of sharing come inside (each within the most atypical fly's distance of the flies' mean, on six of eight wirings), megamat's soma strength error rises by no more than its spread over the wirings (the SD over the eight wirings of the family's strength error before the rule), and the random control does not pass",
+  "usable": "\"usable\" for the statistic: rule 2 (Spearman's rho over the saved settings between the co-response's error against one half of the flies and against the other) is 0.8 or more at the median split at the APL16 panel with APL on and with APL off, and at megamat's and validation2's baseline readings (megamat/kc_soma, validation2/k); the least split beside",
+  "confirmed": "\"confirmed\": the family is above the flies' at two of the three confirming readings (validation2/i, validation2/j, cmix)"
+ },
+ "bound": {
+  "where": "on the family's saved megamat soma tables (held, eight wirings), by the reading of record, APL on",
+  "removal": "a removed response's value is set to the criterion of record (it no longer responds); every view is read again on the table so changed",
+  "order": "within a rule's set of responses, KC by KC in a seeded random order (seed 0 and the wiring's seed index), all of a KC's responses in the set at once, until the wiring's co-response is at or below the flies' mean; a set exhausted first is read where it stops (recorded)",
+  "zone": "the responses of the KCs in the zone (of any zone family of the calyx) whose share of the co-responses over its share of the KCs is largest on that wiring",
+  "lead_glomeruli": "the responses of the KCs whose lead glomerulus is among the glomeruli ranked by their share of the co-responses over their share of the KCs, taken in that order",
+  "single_claw": "the responses whose claws_for_half_drive is 1",
+  "broad": "the responses of the KCs at four or more odors",
+  "random": "the responses of KCs drawn at random among the KCs that respond (the control)",
+  "additive": "instead of removing: each KC's values divided by (its largest value over the odors over the median over KCs of the largest values) to the power g, g on 0, 0.25, ..., 2, the smallest g that brings the co-response to the flies' mean; values read at the criterion of record",
+  "reading": "disco's reading of the entry's rules (the entry names the rules, not their order or removal), pending the planner's"
+ },
+ "outcomes": {
+  "z": "An identity fails (about 1 in 20). The experiment stops at the lock.",
+  "d": "The excess is the reading's (1 in 10): it is not there under a stage's second reading. It is called not readable, and nothing is built on it.",
+  "c": "It is not confirmed (1 in 10). It is megamat's four flies', and stays a lead.",
+  "b": "Confirmed, and no class carries it (1 in 4). The excess lies in how responses are spread among KCs of every kind. That is a question of the model's spiking or of the reading, and goes to Tom and Yang before any mechanism.",
+  "a": "Confirmed, and a class carries it (1 in 2). Single-claw responses point to the claw forms (E163), claw number or type to a KC's excitability (E161), and a zone to a local APL (E162).",
+  "e": "The statistic is usable, or not.",
+  "f": "The hemibrain wiring differs from its re-drawn versions, or not.",
+  "g": "A zone carries, is a handle or is none, on each of three calyces.",
+  "h": "How much of the bouton baseline's excess the family removed.",
+  "i": "Which bounds pass."
+ },
+ "outcome_rule": "the first of (z), (d), (c), (b), (a) that applies; (e) to (i) go beside",
+ "chances": {
+  "z": "about 1 in 20",
+  "d": "1 in 10",
+  "c": "1 in 10",
+  "b": "1 in 4",
+  "a": "1 in 2",
+  "source": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-03 11:37"
+ },
+ "identities": {
+  "experiment": "E160_coresponders",
+  "part": "identities",
+  "host": "disco",
+  "time": "2026-12-03 12:57",
+  "tolerance": 1e-09,
+  "seconds": 13.6,
+  "commits": {
+   "queue_commit": "f87f10c101a894260a59710782b7b5052fd42c10",
+   "queue_dirty": false,
+   "pyolfsysm_commit": "b1e89d7d119bbbb4888f31de4d94938dbc4bd60a",
+   "pyolfsysm_dirty": false,
+   "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+   "al_analysis_dirty": false,
+   "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+   "hong2p_dirty": false
+  },
+  "identities": {
+   "e134_breadth": {
+    "n": 48,
+    "n_passed": 48,
+    "max_abs_diff": 2.7755575615628914e-16,
+    "passed": true,
+    "n_responses_differ": 0
+   },
+   "e154_level": {
+    "n": 45,
+    "n_passed": 45,
+    "max_abs_diff": 1.1102230246251565e-16,
+    "passed": true,
+    "n_responses_differ": 0
+   },
+   "e134_flies_breadth": {
+    "n": 16,
+    "n_passed": 16,
+    "max_abs_diff": 8.881784197001252e-16,
+    "passed": true,
+    "n_responses_differ": 0
+   }
+  },
+  "named": [
+   "e134_breadth",
+   "e154_level"
+  ],
+  "beside": [
+   "e134_flies_breadth"
+  ],
+  "passed": true,
+  "sources": {
+   "e134_breadth": [
+    "results/E134_population_baseline/score_scores.csv group megamat_fitted",
+    "results/E134_population_baseline/score_scores.csv group megamat_held",
+    "results/E134_population_baseline/step2_scores.csv group B",
+    "results/E134_population_baseline/step2_scores.csv group B",
+    "results/E134_population_baseline/step2_scores.csv group validation2_fitted",
+    "results/E134_population_baseline/step2_scores.csv group validation2_held"
+   ],
+   "e154_level": [
+    "results/E154_sharing_level_pattern/step2_levels.csv (family, T)",
+    "results/E154_sharing_level_pattern/step2_flies.csv"
+   ],
+   "e134_flies_breadth": [
+    "results/E134_population_baseline/flies_views.csv"
+   ]
+  },
+  "table": "results/E160_coresponders/identities.csv",
+  "table_sha256": "b9c50e606dc47ee6d6608d9a4d93f915f89445890f72c534a599d86e0ea46009"
+ },
+ "prediction": {
+  "source": "the planner's probe and chances in the entry (no other prediction is made)",
+  "per_class": {
+   "above/megamat/kc_soma": {
+    "predicted": "above",
+    "from_probe": "the family as fitted 2.53 to 2.64 and held 2.72 to 3.00 against the flies' 1.75 to 2.06; matched rates: more silent KCs (0.60 to 0.68 against 0.49 to 0.54) at each low-rate fly's rate"
+   },
+   "above/validation2/k": {
+    "predicted": "above",
+    "from_probe": "all 20 flies on their own odors at their own rates, medians 3.60 against 2.43 (not set k alone)"
+   },
+   "above/apl16/on": {
+    "predicted": "none given",
+    "from_probe": "not probed"
+   },
+   "above/apl16/off": {
+    "predicted": "none given",
+    "from_probe": "not probed"
+   },
+   "strong/megamat/kc_soma": {
+    "predicted": "sits in the strong responses",
+    "from_probe": "the family held at 2 noise SDs 1.34 to 1.38 against the flies' 1.32 to 1.43 (ratio about 1.0), at the criterion of record about 1.4 to 1.5"
+   },
+   "carries": {
+    "predicted": "a class carries (1 in 2)",
+    "from_probe": "the planner's chances: (a) 1 in 2 against (b) 1 in 4"
+   },
+   "passes": {
+    "predicted": "none given",
+    "from_probe": "not probed"
+   },
+   "usable": {
+    "predicted": "none given",
+    "from_probe": "not probed"
+   },
+   "confirmed": {
+    "predicted": "confirmed (3 in 4: (a) 1 in 2 plus (b) 1 in 4)",
+    "from_probe": "validation2, all 20 flies, medians 3.60 against 2.43; the mixtures not probed"
+   },
+   "f_hemibrain": {
+    "predicted": "does not differ",
+    "from_probe": "2.53 against 2.54 to 2.64 as fitted"
+   },
+   "h_bouton_baseline": {
+    "predicted": "most of the bouton baseline's excess removed, not all",
+    "from_probe": "bouton baseline 3.83 (one wiring), the family as fitted 2.53 to 2.64, the flies 1.75 to 2.06"
+   }
+  },
+  "outcome": {
+   "predicted": "a",
+   "chance": "1 in 2",
+   "rule": "the first of (z), (d), (c), (b), (a) that applies; (e) to (i) go beside"
+  }
+ },
+ "probe": {
+  "source": "the planner's probe, before any committed code (megamat's KC somata, APL on, criterion of record, each model through the stage's curve and the flies' noise); the entry's table",
+  "rows": [
+   {
+    "reading": "co-response, the family as fitted, eight wirings",
+    "flies": "1.75 to 2.06",
+    "model": "2.53 to 2.64"
+   },
+   {
+    "reading": "the same, the family held at the flies' response rate",
+    "flies": "1.75 to 2.06",
+    "model": "2.72 to 3.00"
+   },
+   {
+    "reading": "the same, the bouton baseline / the reference model (one wiring each)",
+    "flies": "1.75 to 2.06",
+    "model": "3.83 / 2.58"
+   },
+   {
+    "reading": "the same at a criterion of 2 noise SDs, the family held",
+    "flies": "1.32 to 1.43",
+    "model": "1.34 to 1.38"
+   },
+   {
+    "reading": "silent KCs at each low-rate fly's own response rate",
+    "flies": "0.49 to 0.54",
+    "model": "0.60 to 0.68"
+   },
+   {
+    "reading": "KCs at one to three odors, likewise",
+    "flies": "0.41 to 0.43",
+    "model": "0.22 to 0.30"
+   },
+   {
+    "reading": "validation2, all 20 flies, each on its own odors at its own rate (medians)",
+    "flies": "2.43",
+    "model": "3.60"
+   }
+  ],
+  "notes": [
+   "The model packs its strong responses into fewer KCs: more silent KCs and fewer narrow responders than a fly at the same response rate, and about as many KCs at four or more odors.",
+   "The hemibrain wiring reads like its seven re-drawn versions (2.53 against 2.54 to 2.64 as fitted).",
+   "The planner's chances: about 1 in 2 that the excess is confirmed and one class of KCs carries it, 1 in 4 that it is confirmed and no class does.",
+   "The probe already read all 20 of validation2's flies together, with the sets not kept apart: part C is not blind to the sign at sets i and j. The control mixtures were not read on this statistic."
+  ]
+ },
+ "choices": [
+  "one-fly unit: the root mean squared distance of one fly from the other flies' mean (kcq.population_fit's, 'as every view'); the entry's 'mean distance' is read so",
+  "the flies' value at a reading is the mean over the flies of each fly's co-response (each fly a population, as each wiring is one); a set's co-response is never pooled over flies",
+  "'above the flies'': the most atypical fly's distance is its distance from the other flies' mean (raw units); a wiring is above where model minus the flies' mean exceeds it",
+  "matched rates: the model's matched value is the mean over the flies of its co-response at each fly's rate; per level at megamat beside (MEGAMAT_LEVELS from E134's lock's per-fly rates at 5.9486: 0.062 and 0.054 low, 0.124 and 0.126 high)",
+  "the classes' primary model is the family held at each panel's operating point (E143's / E150's 'family': E134's megamat_held and mixtures_held runs, E90's part B on the APL16 input, E136's validation2 reads); the family as fitted and A1 beside",
+  "'six of eight wirings' is read as three of four where a setting is read on four (A1 and E136's arms on megamat on T; the male calyces on their four wirings)",
+  "(d): the family is above at megamat by the reading of record but inside under the second reading ('raw', two or more spikes; no matched rates on raw counts); the flies keep their criterion of record",
+  "(f): the hemibrain wiring differs from its re-drawn versions where its value lies outside the range of the seven others, by the reading of record at megamat (the other exploring readings beside)",
+  "(g): a calyx's zone class is the strongest class over its zone families (carries over a handle over none), each family read as a class of its own",
+  "part W: a claw's drive is its window activity with APL on (claw_win minus the settled pre-odor mean, positive part), disco's reading pending the planner's; a KC's number of odors at megamat's somata by the reading of record",
+  "the KC's weight from APL: E83's builder's breadth-weighted APL->KC weight, in quartiles within a wiring",
+  "zones: halves cut at the KCs' median, radial thirds at the KCs' terciles, sectors of 90 degrees about the long axis centred on axes 2 and 3; a model KC keeps its kc_id's zones on every wiring",
+  "splits: every division where a reading has at most 20 (megamat 3, validation2/k 10), otherwise 20 seeded halves (split_halves(n, 20, 0)); the 200 beside likewise (apl16/off: all 35); each half read by its own flies (the curve, the noise, the reference and the one-fly unit); at apl16/off a half of the TNT recordings sets the noise and the reference while the curve is set on all control recordings, as E152's re-read reads a half",
+  "part R: the saved settings are E150's 27, each the mean over its T wirings; the least split beside the median",
+  "part O's rules (BOUND_RULES): the removal, its order and the additive rule's grid are disco's reading",
+  "part F: megamat against the control flies on the 12 shared odors at three criteria: each set's own of record, the megamat flies at the APL16 criterion (E134's beside), and each megamat fly at the control flies' mean rate; the APL change also at matched rates (each TNT fly at the control flies' mean rate)",
+  "every table has a plain ASCII key column; validation2/i, validation2/j and cmix are not read by any function before the addendum (a guard refuses them)"
+ ],
+ "holds": [
+  "not a fit and not a search; no measure, gate, yardstick or class of record changes; the megamat stage error is not scored again; no setting is chosen or made a base; a bound enters no model",
+  "validation2's sets i and j and the control mixtures are not read before part C",
+  "no olfsysm change; part W's replays (if any) use the family's committed builder after an identity of 0 differing counts",
+  "Pratyush's hemibrain and male CNS only; no recorded bouton or claw region is given an identity or a place",
+  "Yang's processed products only; Remy's processed data without the bouton fly 2022-10-21 fly02 and without her older megamat soma flies",
+  "megamat at 10^-3 on both sides; every number of the APL16 panel involves paa, euc and -aPine, whose model input is the ORN data within 1 log10 unit of the flies' concentrations"
+ ],
+ "files": {
+  "e134_lock": {
+   "path": "<repo>/experiments/E134_lock.json",
+   "bytes": 116395,
+   "sha256": "30015d97ea916ae42ad5c8e85535604fc9ee431b04ad27e260c71fca8636f92c"
+  },
+  "population_megamat_wild_type": {
+   "path": "<shared>/data/stage_populations/populations/kc_soma__megamat__wild_type.parquet",
+   "bytes": 4131703,
+   "sha256": "b7abd9ef92731a52bf8fec0bf001909f47e617dc337ae22281c2eedad5833fd6"
+  },
+  "population_apl16_control": {
+   "path": "<shared>/data/stage_populations/populations/kc_soma__apl16__control.parquet",
+   "bytes": 8942762,
+   "sha256": "49f8f7aab40acc8a15b80f869d50d4ff507ebf60a911e0c8db5d2f27c978a405"
+  },
+  "population_apl16_tnt": {
+   "path": "<shared>/data/stage_populations/populations/kc_soma__apl16__tnt.parquet",
+   "bytes": 6709175,
+   "sha256": "8974700e8afc5b91c5f3b3b6071238cc2a96f3e34d566b8621bc119ab55f29c0"
+  },
+  "population_validation2_wild_type": {
+   "path": "<shared>/data/stage_populations/populations/kc_soma__validation2__wild_type.parquet",
+   "bytes": 8363788,
+   "sha256": "63a8652c6ed49581b124b8a15bf1a6934e69c1cb865fb1d6a9008c80ee299ec9"
+  },
+  "population_cmix_wild_type": {
+   "path": "<shared>/data/stage_populations/populations/kc_soma__cmix__wild_type.parquet",
+   "bytes": 707128,
+   "sha256": "c8016a8c4e6db1c83784887b8c356b27267c45917a8928ef83ba9a2af777c064"
+  },
+  "population_kmix_wild_type": {
+   "path": "<shared>/data/stage_populations/populations/kc_soma__kmix__wild_type.parquet",
+   "bytes": 1427350,
+   "sha256": "d3040991327237cb5b70159cf77493f151ec6d4f492487ffb729ec3d2b1085e6"
+  }
+ }
+}
