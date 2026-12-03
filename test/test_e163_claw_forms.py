@@ -189,12 +189,57 @@ def test_lanes_and_part_g_waits(monkeypatch, tmp_path):
     with pytest.raises(ValueError):
         G.planned_reads(['C1'], ['inhadd100'], ('P3',))
     monkeypatch.setattr(G, 'out_dir', lambda: tmp_path)
-    done = {G.read_tag(a, 'fam', p, w) for a in ('C1', 'C2') for p in G.PANELS for w in ('P3', 'P4')}
-    assert G.part_g_waits('fam', ('P3', 'P4'), done) is None
-    assert 'not read' in G.part_g_waits('inhadd314', ('P3', 'P4'), done)
-    assert 'not read' in G.part_g_waits('fam', ('P3', 'P4'), done - {G.read_tag('C2', 'fam', 'apl16', 'P4')})
+    T = ('P3', 'P4', 'M2', 'M3')
+    done = {G.read_tag(a, 'fam', p, w) for a in ('C1', 'C2') for p in G.PANELS for w in T}
+    # part C on T at the base is the condition, whatever wiring the G read is on (the hemibrain's included)
+    assert G.part_g_waits('fam', done) is None
+    assert 'not read' in G.part_g_waits('inhadd314', done)
+    assert 'not read' in G.part_g_waits('fam', done - {G.read_tag('C2', 'fam', 'apl16', 'M3')})
     (tmp_path / G.PART_G_DROPPED).write_text('{}\n')
-    assert 'dropped' in G.part_g_waits('fam', ('P3', 'P4'), done)
+    assert 'dropped' in G.part_g_waits('fam', done)
+
+
+def test_one_wiring_and_groups():
+    assert G.wirings_of('T') == ('P3', 'P4', 'M2', 'M3') and G.wirings_of('S') == ('real', 'P1', 'P2', 'M1')
+    assert len(G.wirings_of('all')) == 8
+    assert G.wirings_of('real') == ('real',) and G.wirings_of('real,P3') == ('real', 'P3')
+    for bad in ('hemibrain', 'real,P9', ''):
+        with pytest.raises(ValueError):
+            G.wirings_of(bad)
+
+
+def _identity(tmp_path, wiring, exact=True, lock='L', bases=('fam', 'inhadd314'), drop=None):
+    rec = dict(wiring=wiring, lock_sha256=lock, exact=exact,
+               bases={b: {f'B/{p}': dict(exact=True) for p in G.PANELS if (b, p) != drop} for b in bases})
+    (tmp_path / f'identity_{wiring}.json').write_text(json.dumps(rec) + '\n')
+
+
+def test_reads_wait_for_the_wirings_identity(monkeypatch, tmp_path):
+    lock = dict(sha256='L')
+    monkeypatch.setattr(G, 'out_dir', lambda: tmp_path)
+    monkeypatch.setattr(G, 'require_lock', lambda check_git=True: lock)
+    assert 'not done' in G.identity_waits('P3', 'fam', lock)
+    _identity(tmp_path, 'P3')
+    assert G.identity_waits('P3', 'fam', lock) is None and G.identity_waits('P3', 'inhadd314', lock) is None
+    _identity(tmp_path, 'P4', exact=False)
+    assert 'not exact' in G.identity_waits('P4', 'fam', lock)
+    _identity(tmp_path, 'M2', lock='other')
+    assert 'another lock' in G.identity_waits('M2', 'fam', lock)
+    _identity(tmp_path, 'M3', bases=('fam',))
+    assert G.identity_waits('M3', 'fam', lock) is None and 'no exact B check' in G.identity_waits('M3', 'inhadd314', lock)
+    _identity(tmp_path, 'real', drop=('fam', 'apl16'))
+    assert "['apl16']" in G.identity_waits('real', 'fam', lock)
+    # read refuses before any claim or model; part_read skips those wirings and reads the others
+    with pytest.raises(RuntimeError, match='not exact'):
+        G.read('C1', 'fam', 'P4', 'megamat', 'test')
+    assert not (tmp_path / 'claims').exists()
+    called = []
+    monkeypatch.setattr(G, 'reads_table', lambda: pd.DataFrame(columns=['tag']))
+    monkeypatch.setattr(G, 'read', lambda a, b, w, p, lane, reclaim, done: called.append((a, b, p, w)))
+    G.part_read('test', ['C1', 'N2'], ['fam', 'inhadd314'], ('P3', 'P4', 'M2', 'M3'))
+    assert {(a, b, w) for a, b, p, w in called} == {('C1', 'fam', 'P3'), ('C1', 'inhadd314', 'P3'),
+                                                     ('C1', 'fam', 'M3')}
+    assert len(called) == 3 * len(G.PANELS)
 
 
 def test_the_hold_of_record_is_e161s():

@@ -46,8 +46,10 @@ Parts (CLI `--part`):
 - lock: experiments/E163_lock.json and results/.../lock.json, byte-identical (commit it before any read);
 - identity (part I): on one wiring, B at both bases on every panel against the saved runs, and C0 and G0 on megamat and
   APL16 against the base (0 differing counts and responses, both holds at factor 1); results/.../identity_<wiring>.json;
-- read (parts C, G, S): `--arms ... --bases ... --wirings T|S|all [--reverse]`; part G's reads of a base wait until part
-  C's reads of that base on those wirings are done, and refuse once results/.../part_g_dropped.json exists;
+- read (parts C, G, S): `--arms ... --bases ... --wirings T|S|all|<label>[,<label>] [--reverse]` (G1's hemibrain reads
+  beside: `--arms G1 --wirings real`); a wiring's reads wait for its exact identity at the base (`identity_waits`),
+  part G's reads of a base until part C's reads of that base on T are done, and refuse once
+  results/.../part_g_dropped.json exists; N2 is not read (the rulings' point 1);
 - score: the classes as scored in E139 of each arm against its own base, the co-response, the single-claw share, the
   KCs at a low concentration, the bands and the APL-effect statistics (`part_score`).
 
@@ -777,7 +779,8 @@ def save_read(tag: str, rr: Mapping, lane: str, lock: Mapping, part: str = 'read
 def read(arm: str, base: str, wiring: str, panel: str, lane: str, reclaim: bool = False,
          done: Optional[set] = None) -> Optional[dict]:
     """One read of one arm at one base on one wiring and panel, claimed by mkdir of results/.../claims/<tag>/ (E134's
-    `claim`; None if done or claimed elsewhere; released on failure): `run_read`, then `save_read`."""
+    `claim`; None if done or claimed elsewhere; released on failure): `run_read`, then `save_read`. RuntimeError
+    before any claim while the wiring's identity is not exact at the base (`identity_waits`; the rulings' point 16)."""
     from experiments import E134_population_baseline as B
     tag = read_tag(arm, base, panel, wiring)
     if done is not None and tag in done:
@@ -785,6 +788,9 @@ def read(arm: str, base: str, wiring: str, panel: str, lane: str, reclaim: bool 
     lock = require_lock()
     if ARMS[arm].form == 'coincidence':
         raise NotAnOption(f'{tag}: ' + ' | '.join(N2_REFUSALS))
+    why = identity_waits(wiring, base, lock)
+    if why:
+        raise RuntimeError(f'{tag}: {why}')
     if not B.claim(tag, lane, reclaim, root=out_dir()):
         print(f'E163 {tag}: claimed by another process, skipped', flush=True)
         return None
@@ -802,9 +808,36 @@ def read(arm: str, base: str, wiring: str, panel: str, lane: str, reclaim: bool 
 
 
 def wirings_of(which: str) -> Tuple[str, ...]:
-    """'T', 'S' or 'all' as wiring labels (E136's)."""
+    """'T', 'S' or 'all' as wiring labels (E136's), or one wiring's label or several comma-separated (e.g. 'real', the
+    hemibrain wiring of G1's reads beside, the rulings' point 6). ValueError for an unknown label."""
     from experiments import E136_stage_population_fit as F
-    return {'T': F.T_WIRINGS, 'S': F.S_WIRINGS, 'all': F.WIRINGS}[which]
+    groups = {'T': F.T_WIRINGS, 'S': F.S_WIRINGS, 'all': F.WIRINGS}
+    if which in groups:
+        return tuple(groups[which])
+    ws = tuple(w for w in str(which).split(',') if w)
+    bad = [w for w in ws if w not in F.WIRINGS]
+    if bad or not ws:
+        raise ValueError(f'unknown wirings {bad or which!r}: T, S, all or labels of {list(F.WIRINGS)}')
+    return ws
+
+
+def identity_waits(wiring: str, base: str, lock: Optional[Mapping] = None) -> Optional[str]:
+    """Why a wiring's reads at a base must wait for part I (None if they need not; the rulings' point 16, as in E161: a
+    wiring's identity before its reads): results/.../identity_<wiring>.json absent, not exact, under another lock than
+    the committed one, or without the base's B checks on all four panels."""
+    rec = _read_json(out_dir() / f'identity_{wiring}.json')
+    if not rec:
+        return f'part I is not done on {wiring} (no identity_{wiring}.json)'
+    lock = lock if lock is not None else require_lock()
+    if rec.get('lock_sha256') != lock['sha256']:
+        return f'identity_{wiring}.json is under another lock'
+    if rec.get('exact') is not True:
+        return f'the identity on {wiring} is not exact (outcome (z): its reads stop)'
+    rb = (rec.get('bases') or {}).get(base) or {}
+    missing = [p for p in PANELS if not (rb.get(f'B/{p}') or {}).get('exact')]
+    if missing:
+        return f'the identity on {wiring} has no exact B check at {base} on {missing}'
+    return None
 
 
 def planned_reads(arms: Sequence[str], bases: Sequence[str], wirings: Sequence[str]) -> List[Tuple[str, str, str, str]]:
@@ -816,34 +849,40 @@ def planned_reads(arms: Sequence[str], bases: Sequence[str], wirings: Sequence[s
     return [(a, b, p, w) for b in bases for a in arms for w in wirings for p in PANELS]
 
 
-def part_g_waits(base: str, wirings: Sequence[str], done: set) -> Optional[str]:
+def part_g_waits(base: str, done: set) -> Optional[str]:
     """Why a G read of a base must wait (None if it need not): part G dropped (PART_G_DROPPED exists), or a read of
-    part C's runnable arms (C1, C2) at that base on `wirings` not done (the entry: no arm of part G is read before the
-    claw arms of the same base)."""
+    part C's runnable arms (C1, C2) at that base on the T wirings not done (the entry: no arm of part G is read before
+    the claw arms of the same base; the rulings' edits: part C on T at that base is the condition, on any wiring the G
+    read is on, the hemibrain's included)."""
+    from experiments import E136_stage_population_fit as F
     if (out_dir() / PART_G_DROPPED).exists():
         return f'part G is dropped ({PART_G_DROPPED})'
-    missing = [read_tag(a, base, p, w) for a in ('C1', 'C2') for w in wirings for p in PANELS
+    missing = [read_tag(a, base, p, w) for a in ('C1', 'C2') for w in F.T_WIRINGS for p in PANELS
                if read_tag(a, base, p, w) not in done]
-    return f'part C at {base} is not read ({len(missing)} reads left)' if missing else None
+    return f'part C on T at {base} is not read ({len(missing)} reads left)' if missing else None
 
 
 def part_read(lane: str, arms: Sequence[str], bases: Sequence[str], wirings: Sequence[str], reverse: bool = False,
               reclaim: bool = False) -> None:
     """A lane of reads: every planned read (`planned_reads`; reversed with `reverse`) not done or claimed elsewhere; N2
-    is skipped (not an existing option), part G's reads of a base while `part_g_waits` says so."""
-    require_lock()
+    is skipped (not read in this experiment: the rulings' point 1), a wiring's reads at a base while its identity is
+    not exact there (`identity_waits`), part G's reads of a base while `part_g_waits` says so."""
+    lock = require_lock()
     jobs = planned_reads(arms, bases, wirings)
     for a, b, p, w in (jobs[::-1] if reverse else jobs):
         tag = read_tag(a, b, p, w)
         done = set(reads_table().tag)
-        if ARMS[a].form == 'coincidence':
-            print(f'E163 {tag}: skipped, N2 is not an existing option (the lock\'s open points)', flush=True)
+        if tag in done:
             continue
-        if ARMS[a].part == 'G':
-            why = part_g_waits(b, wirings, done)
-            if why:
-                print(f'E163 {tag}: skipped, {why}', flush=True)
-                continue
+        if ARMS[a].form == 'coincidence':
+            print(f'E163 {tag}: skipped, N2 is not read in this experiment (the rulings\' point 1)', flush=True)
+            continue
+        why = identity_waits(w, b, lock)
+        if why is None and ARMS[a].part == 'G':
+            why = part_g_waits(b, done)
+        if why:
+            print(f'E163 {tag}: skipped, {why}', flush=True)
+            continue
         read(a, b, w, p, lane, reclaim, done)
 
 
@@ -1441,7 +1480,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     ap.add_argument('--lane', default='1')
     ap.add_argument('--arms', nargs='+', help="--part read / score: arms, or a part's name (C, G) for its arms")
     ap.add_argument('--bases', nargs='+', default=list(BASES), choices=list(BASES))
-    ap.add_argument('--wirings', default='T', choices=('T', 'S', 'all'))
+    ap.add_argument('--wirings', default='T', help="T, S, all, or wiring labels comma-separated (e.g. real)")
     ap.add_argument('--wiring', default='real', help='--part identity: the wiring')
     ap.add_argument('--panels', nargs='+', default=list(PANELS), choices=PANELS, help='--part identity: B\'s panels')
     ap.add_argument('--reverse', action='store_true')
