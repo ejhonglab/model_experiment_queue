@@ -361,8 +361,9 @@ def model_fly_cells(cache: Optional[Path] = None) -> Dict[str, Cells]:
                 run = R.load_step3_run(tag, dirs=E147.run_dirs(P2_STEP, P2_SETTING, w, f))
                 rd = R.read_run(run, stages=['kc_soma'], lock=lock, flies=flies, seed_index=E136m.seed_index(w))
                 pop = rd.populations[('kc_soma', 'megamat', 'on')]
-                v = pop.values.stack(future_stack=True).rename('value')
-                r = pop.responds.stack(future_stack=True).rename('responds')
+                units = pd.Index([str(i[0]) if isinstance(i, tuple) else str(i) for i in pop.values.index])
+                v = pop.values.set_axis(units, axis=0).stack(future_stack=True).rename('value')
+                r = pop.responds.set_axis(units, axis=0).stack(future_stack=True).rename('responds')
                 d = pd.concat([v, r], axis=1).rename_axis(['unit', 'odor']).reset_index()
                 rows.append(d.assign(fly=f'{f}_{w}', unit=d['unit'].astype(str)))
                 del rd, run
