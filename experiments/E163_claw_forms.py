@@ -44,6 +44,8 @@ wiring) is the four panels.
 
 Parts (CLI `--part`):
 - lock: experiments/E163_lock.json and results/.../lock.json, byte-identical (commit it before any read);
+- rulings: experiments/E163_rulings.json and results/.../rulings.json, byte-identical, the rulings of 2026-12-03 15:52
+  (notes/E163_rulings.md and its edits; commit it before the first score; the lock stands byte for byte);
 - identity (part I): on one wiring, B at both bases on every panel against the saved runs, and C0 and G0 on megamat and
   APL16 against the base (0 differing counts and responses, both holds at factor 1); results/.../identity_<wiring>.json;
 - read (parts C, G, S): `--arms ... --bases ... --wirings T|S|all|<label>[,<label>] [--reverse]` (G1's hemibrain reads
@@ -1075,6 +1077,128 @@ def require_lock(check_git: bool = True) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# the rulings of 2026-12-03 15:52 (notes/E163_rulings.md, its Section 5 edits in notes/E163_rulings_edits.md), recorded
+# before the first score; the lock stands byte for byte
+
+RULINGS_COPY = H.HERE / 'experiments' / 'E163_rulings.json'
+RULINGS_NAME = 'rulings.json'
+RULINGS_NOTES: Tuple[str, ...] = ('notes/E163_rulings.md', 'notes/E163_rulings_edits.md')
+RULINGS_PLANNER = 'a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-03 15:36'
+N2_NOT_READ = 'not read: not an existing option at the bases'
+RULINGS: Dict[str, object] = dict(
+    source=("notes/E163_rulings.md, 'Before any arm was read: the lock's open points' (planned by " + RULINGS_PLANNER
+            + ", ruled 2026-12-03 15:52, before any arm was read), and its Section 5 edits, notes/E163_rulings_edits.md "
+              "(applied verbatim by viki), applied by disco's code subagent"),
+    lock=("the lock stands byte for byte, part I's records with it; where a ruling differs from a line of the lock (N2 in "
+          "part C and in the outcomes) or adds to it (points 5, 6, 9, 11, 13 and 15), the ruling is of record"),
+    points={
+        '1': ("N2 is not read in this experiment: part C is C1 and C2 at both bases on T (16 reads); N2's reads keep "
+              "refusing; the letters are read over C1 and C2 and the entry's chances stand; C2 is the rule's three-claw "
+              "point by E16's reading on the bouton base; (d) is narrowed to a per-claw threshold up to 70 Hz; beside: "
+              "the bases' single-claw share and E160's bound (2.16 at the lowest against the family's 2.85 and the "
+              "flies' 1.93); nothing is put to Yang"),
+        '2': ("accepted as locked: the weaker base is E139's saved setting as it was scored, E139's reads on megamat, "
+              "validation2 and the mixtures, E102's point at 314 on the APL16 input with E102's breadth"),
+        '3': "accepted as locked: each read starts from the base's saved run, held at that run's own two counts",
+        '4': "accepted as locked: one level per arm for all wirings, 38.13 and 69.08 Hz at the weaker base",
+        '5': ("made precise: megamat's class is read on the claws before the threshold; as E136 scored its threshold "
+              "arm, the class with the claws after the threshold goes beside, and an arm whose class differs between "
+              "the two has no class"),
+        '6': ("changed: on the re-drawn wirings a claw keeps its own count (G1 there is a weight of the claw, not of the "
+              "glomerulus); G1 is read on the hemibrain wiring at both bases whatever T shows: with part S's reads if "
+              "sent there, else as two reads beside after part G on T; one wiring gives values and no class"),
+        '7': ("accepted as locked: G2's peaks over the 55 stimuli on hand, no leave-out; the typical peak the geometric "
+              "mean (128.3 Hz); the median (139.7 Hz) is not read as an arm"),
+        '8': "accepted as locked: the breadth held at each base's",
+        '9': ("made precise: the single-claw share as locked, on E160's reading and claw drive; a 'through the single "
+              "claws' that differs on two-spike responses is a near-tie (rule 5)"),
+        '10': "accepted as locked: 'a quarter or more' relative, the arm's share at most 0.75 of its base's",
+        '11': ("made precise: (c), (d) and 'through the single claws' read 'moves toward the flies' at megamat's somata, "
+               "validation2's baseline somata beside; the spread is the base's own over its eight wirings; beside every "
+               "value E160's reading at matched response rates, a class that differs there a near-tie; 'the same at "
+               "both bases' only for an arm with a class at both, otherwise its T comparisons at the two bases side by "
+               "side"),
+        '12': "accepted as locked: E102's reading at ma 10^-7",
+        '13': ("made precise: E139's bar at both bases, as E161's point 3 reads it (megamat's spreads against E136's "
+               "held-out half of record, 0.020 on the megamat stage error); the spreads against all flies beside with "
+               "the classes under them, a class that differs a near-tie"),
+        '14': "accepted as locked: part G after C1 and C2 of the same base on the same wirings; Tom had no objection",
+        '15': ("made precise: part S and the holds as E161's; (z) stays the identity's; an arm whose holds fail on two or "
+               "more T wirings at a base stops there and is reported as not held; a wiring with a failed hold counts as "
+               "not fallen, and an arm with one has no class and is not 'free on the gate'; if no claw arm is held at "
+               "either base, no letter is given and a planner is asked"),
+        '16': ("accepted as locked: part I on all four panels; a wiring's identity before its reads (each T wiring "
+               "before the T lanes reach it; P1, P2 and M1 before part S)"),
+    },
+    edits={
+        'before_the_lanes': 'none',
+        'before_the_first_score': [
+            '1. the rulings\' record: experiments/E163_rulings.json with a copy at results/E163_claw_forms/rulings.json, '
+            'never the lock; its sha256 in provenance_score.json and classes.json',
+            '2. the letters: outcome_letter over C1 and C2 at the two bases, counting only variants with no failed '
+            'hold; N2 recorded as "' + N2_NOT_READ + '"; no letter if no claw arm is held at either base',
+            "3. point 13, as E161's score has it: spreads_all and the guard's all-flies spreads, the classes under them "
+            "(on_T_all_flies_spreads, beside_all_flies_spreads), near_tie; also E161's check of the guard's spreads "
+            'against E139\'s and of the "not readable" stages',
+            "4. point 5: megamat scored again with <tag>_clawafter for C1 and C2 (E136's claws_after_threshold); a "
+            "differing class gives 'no class'",
+            "5. point 11: the co-response at matched response rates beside, through E160's part-M path, with the same "
+            'classes under it and a near-tie flag; "the same at both bases" stays None unless a class exists at both',
+            '6. point 15: a wiring with a failed hold counts as not fallen in n_fall; free_on_the_gate is False for a '
+            'variant with any failed hold',
+            '7. point 9: "through the single claws" also on the raw (two-spike) shares, with a near-tie flag',
+        ],
+        'before_g1_hemibrain_reads': [
+            'a way to read one wiring (for example --wirings real)',
+            'part_g_waits taking part C on T at that base as the condition',
+            "G1's hemibrain rows tabled beside in the score with no class",
+        ],
+    },
+    n2=N2_NOT_READ,
+)
+
+
+def rulings_contents() -> dict:
+    """The rulings' record: RULINGS, the two notes' sha256 as they stood when it was written, the lock's sha256."""
+    notes = {n: _sha256_file(H.shared_dir() / n) for n in RULINGS_NOTES}
+    return json.loads(json.dumps(dict(
+        experiment=EXPERIMENT, planner=RULINGS_PLANNER, ruled='2026-12-03 15:52', rulings=RULINGS,
+        notes_sha256=notes, lock_sha256=_sha256_file(LOCK_COPY), host=_host(), time=_now(), commits=_commits()),
+        default=_json_default))
+
+
+def write_rulings() -> dict:
+    """The rulings' record (`rulings_contents`), written to experiments/E163_rulings.json and results/.../rulings.json
+    with the same bytes (never the lock); commit the first before the first score."""
+    rec = rulings_contents()
+    txt = json.dumps(rec, indent=1, default=_json_default) + '\n'
+    RULINGS_COPY.write_text(txt)
+    tmp = (out_dir() / RULINGS_NAME).with_name(f'.{RULINGS_NAME}.{_host()}.{os.getpid()}.tmp')
+    tmp.write_text(txt)
+    os.replace(tmp, out_dir() / RULINGS_NAME)
+    return rec
+
+
+def require_rulings(check_git: bool = True) -> dict:
+    """The committed rulings' record: experiments/E163_rulings.json committed with no uncommitted change (unless not
+    `check_git`), the same bytes as results/.../rulings.json, its rulings the code's RULINGS; PermissionError otherwise
+    (ValueError for other rulings). Its sha256 (of the file) in 'sha256'. The score refuses without it."""
+    from kcq import stage_readings as R
+    if not RULINGS_COPY.exists():
+        raise PermissionError(f'{RULINGS_COPY.name}: no rulings record yet (--part rulings, then commit it)')
+    if check_git and not R._committed(RULINGS_COPY):
+        raise PermissionError(f'{RULINGS_COPY.name} is not committed (or has uncommitted changes)')
+    shared = out_dir() / RULINGS_NAME
+    if not shared.exists() or shared.read_bytes() != RULINGS_COPY.read_bytes():
+        raise PermissionError(f'{shared} differs from {RULINGS_COPY.name}')
+    rec = json.loads(RULINGS_COPY.read_text())
+    if rec.get('rulings') != json.loads(json.dumps(RULINGS)):
+        raise ValueError("the code's RULINGS differ from the committed record")
+    rec['sha256'] = _sha256_file(RULINGS_COPY)
+    return rec
+
+
+# ---------------------------------------------------------------------------
 # part I, the identity
 
 def _differ(a: pd.DataFrame, b: pd.DataFrame) -> int:
@@ -1476,7 +1600,7 @@ def part_score(arms: Optional[Sequence[str]] = None) -> dict:
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    ap.add_argument('--part', required=True, choices=('lock', 'identity', 'read', 'score'))
+    ap.add_argument('--part', required=True, choices=('lock', 'rulings', 'identity', 'read', 'score'))
     ap.add_argument('--lane', default='1')
     ap.add_argument('--arms', nargs='+', help="--part read / score: arms, or a part's name (C, G) for its arms")
     ap.add_argument('--bases', nargs='+', default=list(BASES), choices=list(BASES))
@@ -1491,6 +1615,10 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         rec = write_lock()
         print(f"E163 lock: {LOCK_COPY} and {lock_path()} (levels at {RUNG:g}: {rec['quantile_rule']['levels']}); "
               f"commit it", flush=True)
+    elif a.part == 'rulings':
+        rec = write_rulings()
+        print(f"E163 rulings: {RULINGS_COPY} and {out_dir() / RULINGS_NAME} (notes {rec['notes_sha256']}); commit it",
+              flush=True)
     elif a.part == 'identity':
         print(json.dumps(part_identity(a.wiring, a.bases, a.panels), indent=1, default=_json_default), flush=True)
     elif a.part == 'read':

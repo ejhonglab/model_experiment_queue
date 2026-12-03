@@ -264,3 +264,37 @@ def test_the_lock_matches_the_code():
     assert np.isclose(g2['typical_peak'], G.typical_peak(peaks))
     for a, gains in g2['gains'].items():
         assert np.isclose(G.typical_peak(peaks * pd.Series(gains)), g2['typical_peak'], rtol=1e-12, atol=0)
+
+
+def test_the_rulings_record(monkeypatch, tmp_path):
+    (tmp_path / 'notes').mkdir()
+    for n in G.RULINGS_NOTES:
+        (tmp_path / n).write_text(f'# {n}\n')
+    res = tmp_path / 'results'
+    res.mkdir()
+    monkeypatch.setattr(G.H, 'shared_dir', lambda: tmp_path)
+    monkeypatch.setattr(G, 'out_dir', lambda: res)
+    monkeypatch.setattr(G, 'RULINGS_COPY', tmp_path / 'E163_rulings.json')
+    monkeypatch.setattr(G, '_commits', lambda: dict(queue_commit='x'))
+    with pytest.raises(PermissionError):
+        G.require_rulings(check_git=False)
+    rec = G.write_rulings()
+    assert (res / G.RULINGS_NAME).read_bytes() == G.RULINGS_COPY.read_bytes()
+    assert rec['rulings'] == json.loads(json.dumps(G.RULINGS)) and set(rec['notes_sha256']) == set(G.RULINGS_NOTES)
+    got = G.require_rulings(check_git=False)
+    assert len(got['sha256']) == 64
+    # never the lock, and a changed copy refuses
+    assert G.RULINGS_COPY != G.LOCK_COPY and G.RULINGS_NAME != G.LOCK_NAME
+    (res / G.RULINGS_NAME).write_text('{}\n')
+    with pytest.raises(PermissionError):
+        G.require_rulings(check_git=False)
+    # the points the score applies are all there
+    assert set(G.RULINGS['points']) == {str(i) for i in range(1, 17)}
+    assert G.RULINGS['n2'] == G.N2_NOT_READ
+
+
+@pytest.mark.skipif(not G.RULINGS_COPY.exists(), reason='no rulings record written yet')
+def test_the_committed_rulings_record_is_the_codes():
+    rec = json.loads(G.RULINGS_COPY.read_text())
+    assert rec['rulings'] == json.loads(json.dumps(G.RULINGS))
+    assert rec['lock_sha256'] == G._sha256_file(G.LOCK_COPY)
