@@ -185,7 +185,9 @@ def build_simulator(label: str, orn: Optional[pd.DataFrame] = None, breadth: Opt
         input_tag: see `breadth`.
         extra_kws: further `make_fixed_param_kc_simulator` kwargs (scalars, e.g. dict(pn_inhadd=1000.0, pn_inhsc=...),
             E102's PN normalization); they do not enter the breadth recomputed for `orn`, so pass the breadth of the
-            same kwargs (E77_input_screen.handle_breadth with the wiring's claw x bouton matrix) with them.
+            same kwargs (E77_input_screen.handle_breadth with the wiring's claw x bouton matrix) with them. With
+            'apl_unit_coupling' (and optionally kcq.apl_units.TABLES_KW), APL is split into the hemibrain's units with
+            the same four weights (`kcq.apl_units.units_simulator`; E162); the tables' name and sha256 are in 'kws'.
 
     Returns:
         (simulate, info): info has 'label', 'params', 'kws' (the scalar model kwargs, as E77's `build_c2_simulator`
@@ -211,10 +213,18 @@ def build_simulator(label: str, orn: Optional[pd.DataFrame] = None, breadth: Opt
             raise RuntimeError(f'{label}: the wiring built with input {input_tag} differs from the lab input\'s')
     wAPLKC = J.breadth_weights(wnorm['wAPLKC'], breadth, BREADTH_K)
     extra = dict(extra_kws or {})
-    sim, _ = make_fixed_param_kc_simulator(orn, initial_params=p, **dict(J.base_kws(None), **extra), _wPNKC=W,
-                                           _wAPLKC=wAPLKC, _wKCAPL=wnorm['wKCAPL'], _wAPLPN=wnorm['wAPLPN'],
-                                           _wPNAPL=wnorm['wPNAPL'], kc_kc_inh=p['wKCKC_scale'], kc_kc_tau=J.TAU)
-    cells = dict(zip(sim.__code__.co_freevars, sim.__closure__))
+    if 'apl_unit_coupling' in extra:
+        # APL split into units (E162): built by pyolfsysm's units path, the same weights set in place
+        from kcq import apl_units as AU
+        sim, cells, units = AU.units_simulator(
+            orn, p, dict(J.base_kws(None), **extra, kc_kc_inh=p['wKCKC_scale'], kc_kc_tau=J.TAU), W,
+            dict(wAPLKC=wAPLKC, wKCAPL=wnorm['wKCAPL'], wAPLPN=wnorm['wAPLPN'], wPNAPL=wnorm['wPNAPL']))
+        extra.update({AU.TABLES_KW: units['tables'], '_apl_unit_tables_sha256': units['tables_sha256']})
+    else:
+        sim, _ = make_fixed_param_kc_simulator(orn, initial_params=p, **dict(J.base_kws(None), **extra), _wPNKC=W,
+                                               _wAPLKC=wAPLKC, _wKCAPL=wnorm['wKCAPL'], _wAPLPN=wnorm['wAPLPN'],
+                                               _wPNAPL=wnorm['wPNAPL'], kc_kc_inh=p['wKCKC_scale'], kc_kc_tau=J.TAU)
+        cells = dict(zip(sim.__code__.co_freevars, sim.__closure__))
     if not (np.array_equal(cells['wAPLKC_unscaled'].cell_contents.ravel(), wAPLKC.to_numpy())
             and np.array_equal(cells['wAPLPN_unscaled'].cell_contents.ravel(), wnorm['wAPLPN'].to_numpy())):
         raise RuntimeError("the simulator's unscaled APL weights are not the ones it was built with")

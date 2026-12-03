@@ -1,0 +1,102 @@
+{
+ "experiment": "E162_local_apl",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-03 11:37",
+ "script": "experiments/E162_local_apl.py",
+ "family": "C2's breadth-2 APL-effect fit (E67) on E72 part B's eight wirings, each at its own fit (E83)",
+ "wirings": {
+  "S": [
+   "real",
+   "P1",
+   "P2",
+   "M1"
+  ],
+  "T": [
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ],
+  "U": [
+   "real",
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ],
+  "hemibrain": "real",
+  "redrawn": [
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ]
+ },
+ "couplings": {
+  "0": 0.0,
+  "0.3": 0.3,
+  "1": 1.0,
+  "3": 3.0,
+  "max": 15.829020992329966
+ },
+ "coupling_definition": "pyolfsysm's get_apl_unit_coupling(c): neighbours on the minimum spanning tree of the arbor's path distances between units, conductance c * d_ref / d(u, v) over each unit's leak, d_ref the median nearest-unit path distance; 'max' is max_apl_unit_coupling(), the largest with time_dt / apl_taum * (1 + largest total coupling of a unit) <= 1",
+ "time_dt": 0.0005,
+ "apl_taum": 0.05,
+ "n_units": 529,
+ "unit_distances": {
+  "file": "APL_Pairwise_UNIT_Distances_2025-12-05-13-39-22.parquet",
+  "sha256": "1715914be6cde5a95ec997c7f2dcb5ee1dd7fffb326fb64a505c5b78e5112e88"
+ },
+ "unit": "one spatial region of the hemibrain's APL arbor in the calyx (Pratyush's segmentation, 2025-12-05); each claw's and bouton's APL synapses shared among the units by where they lie (pyolfsysm's connectome_APL_weights(apl_units=True)); each unit its own potential (olfsysm n_apl_units)",
+ "weights": "the family's: the breadth-weighted APL->KC weights and the normalized KC->APL, APL->bouton and bouton->APL weights (E83's build_simulator), set in place on the units simulator (kcq.apl_units.units_simulator)",
+ "base": "the unrefitted family with its single APL, on the same wiring (E136's FAMILY reads)",
+ "redrawn": "P3, P4, M2, M3: a claw keeps its place, its claw index and its APL synapses (and so its unit shares) and takes another bouton (shuffle_wPNKC moves only which column holds each claw's 1)",
+ "permuted": {
+  "seeds": [
+   1,
+   2
+  ],
+  "couplings": [
+   "0",
+   "1"
+  ],
+  "wiring": "real",
+  "rule": "the claws' unit shares (APL->claw and claw->APL rows together) permuted among claws of one KC type, the boutons' (both rows together) among boutons, numpy default_rng(seed); rows move only among rows with shares on the same sides, so every claw's and bouton's summed weight is kept (kcq.apl_units.permuted)"
+ },
+ "panels": [
+  "megamat",
+  "validation2",
+  "mixtures",
+  "apl16"
+ ],
+ "reads": {
+  "U": 100,
+  "P": 16,
+  "definition": "one coupling (and tables) on one wiring and one panel: E136's read_at of the arm at z = 0, held by `hold`, as E139's settings were read; 'a read' of the entry is the four panels"
+ },
+ "hold": {
+  "form": "E139",
+  "definition": "E136's hold_at (E77's hold_rates on E83's simulator): from the wiring's held megamat point (E136's start_params), the somatic threshold bisected with APL off, then one factor on the APL->KC scale with KC->APL and bouton->APL tied (brackets 0.1 to 10 from the read's start), to E136's read_targets; APL->bouton and KC-KC stay the family's",
+  "fails": "E139's rule: a read whose hold ends at a bracket's bound or whose response rate is more than E136's HOLD_TOL (0.005, relative) from its target; such a read gets no class",
+  "ruling": "viki's planner, 2026-12-03 12:55 (notes/E161_rulings.md, point 1): E160 to E163 hold as E139's settings were held; the entry's E71 form is not read"
+ },
+ "claws": "read with each claw's own inhibition from the units' potentials, integrated again from the run's bouton rates and checked against olfsysm's mean over units to 1e-9 (kcq.apl_units.UnitsClawReader)",
+ "change": "against the base on the same wiring and flies",
+ "order_part": "the change on the hemibrain wiring minus the mean change on the four re-drawn wirings",
+ "classes": {
+  "gate": "as scored in E139, over the five wirings together; a coupling whose rates cannot be held on a wiring gets no class there",
+  "nothing": "every coupling within the bar on the megamat stage error, and within the family's spread on the co-response, on every wiring",
+  "does_something": "a coupling moves either beyond that on four of the five wirings",
+  "the_orders": "the change on the hemibrain wiring lies outside the range of the four re-drawn wirings' changes, by more than the bar, and the permuted units do not show it",
+  "outcomes": "the first of (z), (a), (d), (b), (c) that applies, as the entry gives them"
+ },
+ "bar": {
+  "bar": "megamat's spreads as E136 scored them: the SD over the family's eight wirings against E136's held-out half of the flies, on the measure and in rule 3's guard; the held-out panels' spreads as E139 scores them",
+  "beside": "the same spreads against all flies, with the classes under them; a class that differs between the two is a near-tie (rule 5)",
+  "ruling": "viki's planner, 2026-12-03 12:55 (notes/E161_rulings.md, point 3)"
+ },
+ "measure": "strength by odor (E139's, E136's MEASURES['strength']); every view beside",
+ "co_response": "as E160's lock fixes it, through E160's run_coresponse(run, reading, wiring); the zones as E160's part Z gives them; before E160's lock it refuses (PermissionError) and the score records 'waiting on E160' (notes/E161_rulings.md, point 10)",
+ "time": "2026-12-03 12:58",
+ "host": "hal",
+ "sha256": "f41d5adf40cab2704a6a69fd580fb9616541976d7ef24b123578ec1e5536e604"
+}

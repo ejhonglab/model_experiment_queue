@@ -737,8 +737,13 @@ def claw_reader_after_threshold(claw_thr: float, divisive: bool = False) -> Call
 
 def claw_reader_of(arm: str) -> Optional[Callable]:
     """The claw reader of an arm's runs (atlas's `run_stages` `claw_reader`): `claw_inputs_divisive` where the arm's
-    kwargs make APL's inhibition of the claws divisive, else None (E90's subtractive `claw_inputs`)."""
-    return claw_inputs_divisive if ARMS[base_arm(arm)].kws.get('apl_inh_divisive') else None
+    kwargs make APL's inhibition of the claws divisive, kcq.apl_units' `UnitsClawReader` where they split APL into units
+    (E162's arms), else None (E90's subtractive `claw_inputs`)."""
+    kws = ARMS[base_arm(arm)].kws
+    if 'apl_unit_coupling' in kws:
+        from kcq import apl_units as AU
+        return AU.UnitsClawReader()
+    return claw_inputs_divisive if kws.get('apl_inh_divisive') else None
 
 
 def claw_identity(arm: str = 'A2', odors: Sequence[str] = ('eb', '1-8ol'), wiring: str = 'real') -> dict:

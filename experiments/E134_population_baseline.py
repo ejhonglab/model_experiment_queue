@@ -898,7 +898,10 @@ def read_model_stages(mp, rv, W: Optional[pd.DataFrame], order: np.ndarray, odor
     E90's PRE_WINDOW ('<stage>_pre') and SETTLED_PRE_WINDOW ('<stage>_pre_settled'), the claws as E90's
     `claw_inputs` (or `claw_reader`, with its signature: wiring, boutons x steps, APL's activity at the steps before,
     the claws' scaled APL weights -> claws x steps; for a model whose claws are inhibited otherwise, e.g. E136's
-    divisive APL), and 'apl' (APL's activity over the three windows, per odor) where APL's activity was saved."""
+    divisive APL; a reader with a `for_run(mp, rv, windows)` method is called through it once per run, which returns
+    f(olfsysm's odor index, odor, window name) giving the reader of that signature for the odor and window, for state
+    the signature does not carry, e.g. kcq.apl_units' APL units), and 'apl' (APL's activity over the three windows, per
+    odor; with APL units their mean) where APL's activity was saved."""
     from experiments import E90_model_stages as E90
     claw_reader = E90.claw_inputs if claw_reader is None else claw_reader
     from pyolfsysm.mb_model import get_sim_var
@@ -924,6 +927,7 @@ def read_model_stages(mp, rv, W: Optional[pd.DataFrame], order: np.ndarray, odor
             inh = None
     out = {f'{k}_{x}': {} for k in stages for x in win}
     apl = {}
+    odor_reader = claw_reader.for_run(mp, rv, win) if want_b and hasattr(claw_reader, 'for_run') else None
     for j, o in enumerate(odors):
         i = int(order[j])
         for x, idx in win.items():
@@ -935,7 +939,8 @@ def read_model_stages(mp, rv, W: Optional[pd.DataFrame], order: np.ndarray, odor
                 if 'bouton' in stages:
                     out[f'bouton_{x}'][o] = b.mean(axis=1)
                 if 'claw' in stages:
-                    out[f'claw_{x}'][o] = claw_reader(Wm, b, np.asarray(inh[i]).ravel()[idx - 1], wk).mean(axis=1)
+                    rd = claw_reader if odor_reader is None else odor_reader(i, o, x)
+                    out[f'claw_{x}'][o] = rd(Wm, b, np.asarray(inh[i]).ravel()[idx - 1], wk).mean(axis=1)
         if inh is not None and len(inh):
             a = np.asarray(inh[i]).ravel()
             apl[o] = {x: float(a[idx].mean()) for x, idx in win.items()}
