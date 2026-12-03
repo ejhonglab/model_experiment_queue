@@ -426,26 +426,119 @@ def write_inventory() -> dict:
     return inv
 
 
-def layout(inv: Mapping[str, object]) -> pd.DataFrame:
-    """The table of read recordings by odors read (given or not), with each recording's fly and its numbers of cells
-    and trials. It holds no response. Written for part P as layout.json (atlas's form) and layout.csv."""
-    raise NotImplementedError
+def _near(conc: float) -> bool:
+    return abs(float(conc) - MEGAMAT_LOG10_CONC) <= CONC_TOLERANCE + 1e-9
 
 
-def odors_read(inv: Mapping[str, object]) -> Tuple[str, ...]:
+def _given(rec: Mapping[str, object]) -> Dict[str, int]:
+    """A recording's megamat odors within `CONC_TOLERANCE` of 10^-3, with their trials (the largest if one is given
+    at two concentrations in range)."""
+    out: Dict[str, int] = {}
+    for s in rec['stimuli']:
+        if s['odor'] in MEGAMAT_ODORS and _near(s['log10_conc']):
+            out[s['odor']] = max(out.get(s['odor'], 0), int(s['trials']))
+    return out
+
+
+def read_recordings(inv: Mapping[str, object], recordings: Optional[Sequence[str]] = None
+                    ) -> Tuple[Tuple[str, ...], Tuple[str, ...]]:
+    """(the recordings read, the odors read), at the fixed point of the entry's two rules: an odor is read if
+    `MIN_FLIES` or more flies with a read recording were given it (within `CONC_TOLERANCE` of 10^-3, with `MIN_TRIALS`
+    or more trials); a recording is read if it holds `MIN_RECORDING_ODORS` or more odors read with `MIN_TRIALS` or more
+    trials each. Starts from every recording (or `recordings`, those a ruling admits) and drops until neither set
+    changes. Odors in megamat's order."""
+    recs = [r for r in inv['recordings'] if recordings is None or r['recording'] in set(recordings)]
+    cur = {r['recording'] for r in recs}
+    while True:
+        flies_given: Dict[str, set] = {}
+        for r in recs:
+            if r['recording'] in cur:
+                for o, n in _given(r).items():
+                    if n >= MIN_TRIALS:
+                        flies_given.setdefault(o, set()).add(r['fly'])
+        odors = {o for o, f in flies_given.items() if len(f) >= MIN_FLIES}
+        new = {r['recording'] for r in recs if r['recording'] in cur
+               and sum(1 for o, n in _given(r).items() if o in odors and n >= MIN_TRIALS) >= MIN_RECORDING_ODORS}
+        if new == cur:
+            break
+        cur = new
+    return (tuple(r['recording'] for r in recs if r['recording'] in cur),
+            tuple(o for o in MEGAMAT_ODORS if o in odors))
+
+
+def odors_read(inv: Mapping[str, object], recordings: Optional[Sequence[str]] = None) -> Tuple[str, ...]:
     """Megamat's odors that `MIN_FLIES` or more read flies were given, within `CONC_TOLERANCE` of 10^-3."""
-    raise NotImplementedError
+    return read_recordings(inv, recordings)[1]
 
 
-def complete_block(lay: pd.DataFrame) -> Tuple[Tuple[str, ...], Tuple[str, ...]]:
-    """The complete block (flies, odors): every fly given every odor in one recording; among blocks of six or more
-    flies and eight or more odors, the one with the most entries, then the most flies. From the layout alone."""
-    raise NotImplementedError
+def layout(inv: Mapping[str, object], recordings: Optional[Sequence[str]] = None) -> pd.DataFrame:
+    """The table of read recordings by odors read (given or not), with each recording's fly and its numbers of cells
+    and trials. It holds no response. One row per read recording: key, fly, recording, cells, responder_cells, trials,
+    and one 0 / 1 column per odor read (given with `MIN_TRIALS` or more trials). Written for part P as layout.json
+    (atlas's form) and layout.csv."""
+    recs_read, odors = read_recordings(inv, recordings)
+    rows = []
+    for r in inv['recordings']:
+        if r['recording'] not in recs_read:
+            continue
+        g = _given(r)
+        row = dict(key=f"rec_{r['recording']}".replace('-', '_'), fly=r['fly'], recording=r['recording'],
+                   cells=int(r['n_cells']), responder_cells=int(r['n_responder_cells']), trials=int(r['n_trials']))
+        row.update({o: int(g.get(o, 0) >= MIN_TRIALS) for o in odors})
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def _fly_odor_sets(lay: pd.DataFrame, odors: Sequence[str]) -> Dict[str, List[frozenset]]:
+    out: Dict[str, List[frozenset]] = {}
+    for _, r in lay.iterrows():
+        out.setdefault(r['fly'], []).append(frozenset(o for o in odors if int(r[o]) == 1))
+    return out
+
+
+def complete_block(lay: pd.DataFrame, min_flies: int = MIN_FLIES, min_odors: int = MIN_ODORS
+                   ) -> Tuple[Tuple[str, ...], Tuple[str, ...]]:
+    """The complete block (flies, odors): every fly given every odor in one recording; among blocks of `min_flies` or
+    more flies and `min_odors` or more odors, the one with the most entries (flies times odors), then the most flies,
+    then the first odor set in megamat's order. From the layout alone. ((), ()) if there is none."""
+    import itertools
+    odors = [c for c in lay.columns if c in MEGAMAT_ODORS]
+    sets = _fly_odor_sets(lay, odors)
+    best: Optional[Tuple[int, int, Tuple[str, ...], Tuple[str, ...]]] = None
+    for k in range(len(odors), min_odors - 1, -1):
+        for combo in itertools.combinations(odors, k):
+            need = frozenset(combo)
+            flies = tuple(sorted(f for f, ss in sets.items() if any(need <= s for s in ss)))
+            if len(flies) < min_flies:
+                continue
+            cand = (len(flies) * k, len(flies), combo, flies)
+            if best is None or cand[:2] > best[:2]:
+                best = cand
+    if best is None:
+        return (), ()
+    return best[3], best[2]
 
 
 def splits(flies: Sequence[str], n: int = N_SPLITS, seed: int = SEED) -> List[Tuple[Tuple[str, ...], Tuple[str, ...]]]:
-    """Seeded halvings of the older flies (the fly is the unit)."""
-    raise NotImplementedError
+    """Seeded halvings of the older flies, the fly the unit: hal's `split_halves(len(flies), n, seed)` (as E150's
+    seeded halves), as tuples of fly names."""
+    from kcq import population_fit as PF
+    flies = list(flies)
+    return [(tuple(flies[int(i)] for i in sorted(a)), tuple(flies[int(i)] for i in sorted(b)))
+            for a, b in PF.split_halves(len(flies), n, seed)]
+
+
+def layout_json(inv: Mapping[str, object], recordings: Optional[Sequence[str]] = None) -> dict:
+    """atlas's form (2026-12-03 10:38): the odors read and the complete block at the top; per older fly its read
+    recordings, each with the odors read that it was given (abbreviations) and its number of cells."""
+    lay = layout(inv, recordings)
+    odors = [c for c in lay.columns if c in MEGAMAT_ODORS]
+    bf, bo = complete_block(lay)
+    flies: Dict[str, List[dict]] = {}
+    for _, r in lay.iterrows():
+        flies.setdefault(r['fly'], []).append(dict(recording=r['recording'], cells=int(r['cells']),
+                                                   odors=[o for o in odors if int(r[o]) == 1]))
+    return dict(odors_read=odors, complete_block=dict(flies=list(bf), odors=list(bo)), flies=flies)
 
 
 def make_lock() -> dict:
