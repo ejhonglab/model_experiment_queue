@@ -1314,6 +1314,8 @@ Canonical experiment names for summary reports:
 | E157 | the dendrite recordings read as the model's boutons are read: the bouton step's counting and reading on the flies' own dendrites and on each setting's |
 | E158 | the calyx read on a grid and fitted with validation2's baseline flies and the APL16 recordings in its loss |
 | E159 | the older megamat soma recordings read held out: the saved settings and the calyx grid's cells at their somata |
+| E160 | the co-response and the number of odors per KC read at matched response rates at every soma reading, and what the model's co-responders are made of |
+| E161 | the KC-specific gains under the stage target: the breadth that weights APL taken over more odors and on both directions of the KC–APL loop, and a KC's threshold scaled to its input |
 
 ## Model-output archive (data/model_outputs/ in the shared directory)
 
