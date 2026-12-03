@@ -541,6 +541,99 @@ def layout_json(inv: Mapping[str, object], recordings: Optional[Sequence[str]] =
     return dict(odors_read=odors, complete_block=dict(flies=list(bf), odors=list(bo)), flies=flies)
 
 
+# viki's planner's ruling of 2026-12-03 10:57 (notes/E159_rulings.md; a Fable subagent, claude-fable-5-2, spawned from
+# viki 10:46), made before any response of the older flies was read by odor: outcome (z).
+RULING_NOTE = 'notes/E159_rulings.md'
+RULING_PLANNER = 'a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-03 10:46'
+NOT_RULED = ('2019-03-06__fly04___003',)       # zero SD on 0.011 of its entries; with it five flies, so no change
+
+
+def units_group(row: Mapping[str, object]) -> str:
+    """The ruling's three groups of recordings: 'noise SD' (a positive baseline SD on every entry: read as a noise SD),
+    'zeroed' (zero on 0.20 to 0.71 of the entries, the non-zero median at 1.1e-4 or less: not read), 'not ruled'."""
+    if row['recording'] in NOT_RULED:
+        return 'not ruled'
+    return 'noise SD' if float(row['frac_sd_zero']) == 0 else 'zeroed'
+
+
+def units_detail() -> pd.DataFrame:
+    """Per recording, pooled over stimuli and cells and reading no odor: the ruling's group, the attributes, the frame
+    windows, the zero SDs (all entries, with a non-zero amplitude, cells zero on every trial) and the 5th, 50th and
+    95th percentiles of the non-zero baseline SD (all cells, Remy's flagged cells, the others), the median baseline and
+    amplitude."""
+    import xarray as xr
+    rows = []
+    for path in recording_dirs():
+        ds = xr.load_dataset(path / RESPONSE_FILE)
+        ti = json.loads((path / TI_FILE).read_text())
+        bs, pa, bm = (ds[v].values.astype(float) for v in ('baseline_std', 'peak_amp', 'baseline_med'))
+        flag = ds['iscell_responder'].values == 1
+        pos = np.isfinite(bs) & (bs > 0)
+
+        def q(x):
+            return np.quantile(x, [0.05, 0.5, 0.95]) if x.size else np.full(3, np.nan)
+        qa, qf, qo = q(bs[pos]), q(bs[:, flag][pos[:, flag]]), q(bs[:, ~flag][pos[:, ~flag]])
+        w = _window_frames(ti)
+        row = dict(key=f"units_{path.name}".replace('-', '_'), recording=path.name,
+                   fly=f"{ds.attrs['date_imaged']}/{int(ds.attrs['fly_num'])}",
+                   std_thr=int(ds.attrs['std_thr']), thr=float(ds.attrs['thr']), max_k=int(ds.attrs['max_k']),
+                   frame_rate=ti.get('fr'), baseline_frames=' '.join(map(str, w.get('baseline_frames', []))),
+                   peak_frames=' '.join(map(str, w.get('peakresp_frames', []))),
+                   cells=int(ds.sizes['cells']), flagged_cells=int(flag.sum()),
+                   frac_sd_zero=float(np.mean(~pos)), frac_sd_zero_amp_nonzero=float(np.mean(~pos & (pa != 0))),
+                   cells_sd_zero_every_trial=int((~pos).all(axis=0).sum()),
+                   sd_p05=qa[0], sd_p50=qa[1], sd_p95=qa[2], sd_flagged_p05=qf[0], sd_flagged_p50=qf[1],
+                   sd_flagged_p95=qf[2], sd_others_p05=qo[0], sd_others_p50=qo[1], sd_others_p95=qo[2],
+                   median_baseline_med=float(np.median(bm)), median_peak_amp=float(np.median(pa)))
+        row['group'] = units_group(row)
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def fly_odors(inv: Mapping[str, object], units: pd.DataFrame) -> pd.DataFrame:
+    """Per fly, from the stimulus lists: its recordings, cells, the ruling's group(s) and the megamat odors given
+    within 1 log10 unit of 10^-3 with two or more trials, in megamat's order."""
+    grp = dict(zip(units['recording'], units['group']))
+    rows = []
+    for fly in inv['flies']:
+        recs = [r for r in inv['recordings'] if r['fly'] == fly]
+        given = {o for r in recs for o, n in _given(r).items() if n >= MIN_TRIALS}
+        rows.append(dict(key=f"fly_{fly.replace('/', '_').replace('-', '_')}", fly=fly, recordings=len(recs),
+                         cells=sum(int(r['n_cells']) for r in recs),
+                         group=' / '.join(sorted({grp[r['recording']] for r in recs})),
+                         megamat_odors=len(given), odors=' '.join(o for o in MEGAMAT_ODORS if o in given),
+                         missing=' '.join(o for o in MEGAMAT_ODORS if o not in given)))
+    return pd.DataFrame(rows)
+
+
+def write_units() -> None:
+    """The write-up's tables of the units and the flies' odors: inventory_units_detail.csv, inventory_fly_odors.csv and
+    the layout as a description (layout_description.json: the recordings and odors read, the largest blocks, the
+    recordings given each odor, the odors given in every recording), with provenance_units.json."""
+    t0 = time.time()
+    d = results_dir()
+    inv = json.loads((d / 'inventory.json').read_text())
+    units = units_detail()
+    units.to_csv(d / 'inventory_units_detail.csv', index=False)
+    fly_odors(inv, units).to_csv(d / 'inventory_fly_odors.csv', index=False)
+    lay = layout(inv)
+    odors = [c for c in lay.columns if c in MEGAMAT_ODORS]
+    blocks = {}
+    for mf, mo in ((MIN_FLIES, MIN_ODORS), (MIN_FLIES, 1), (2, MIN_ODORS)):
+        bf, bo = complete_block(lay, min_flies=mf, min_odors=mo)
+        blocks[f'{mf}_flies_{mo}_odors'] = dict(flies=list(bf), odors=list(bo))
+    noise = units.loc[units['group'] == 'noise SD', 'recording'].tolist()
+    desc = dict(recordings_read=lay['recording'].tolist(), odors_read=odors, blocks=blocks,
+                recordings_given=dict((o, int(lay[o].sum())) for o in odors),
+                odors_in_every_recording=[o for o in odors if bool(lay[o].all())],
+                noise_sd_recordings=noise, noise_sd_read=list(map(list, read_recordings(inv, noise))),
+                ruling=RULING_NOTE, planner=RULING_PLANNER)
+    (d / 'layout_description.json').write_text(json.dumps(desc, indent=1))
+    prov = dict(experiment=EXPERIMENT, part='units', script=SCRIPT, host=_host(), written=_now(),
+                seconds=round(time.time() - t0, 1), **H.code_commits())
+    (d / 'provenance_units.json').write_text(json.dumps(prov, indent=1, default=str))
+
+
 def make_lock() -> dict:
     """Part L: writes the lock (files, flies, recordings, layout, odors read, complete block, units, criterion, splits,
     seeds, settings, classes, the identities and a prediction per class) to results/ and experiments/E159_lock.json."""
@@ -586,8 +679,11 @@ def score() -> dict:
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('--part', required=True, choices=('inventory', 'lock', 'read', 'score'))
+    ap.add_argument('--part', required=True, choices=('inventory', 'units', 'lock', 'read', 'score'))
     args = ap.parse_args(argv)
+    if args.part == 'units':
+        write_units()
+        return
     if args.part == 'inventory':
         inv = write_inventory()
         print(json.dumps(dict(flies=inv['n_flies'], recordings=inv['n_recordings'],
