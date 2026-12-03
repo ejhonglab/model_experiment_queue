@@ -12,7 +12,11 @@ The zones (the entry's Definitions, fixed by disco's lock): a frame of each caly
 PN->KC synapses; the core, middle and shell thirds of a radial index; the halves along each axis; four sectors about the
 long axis; in the male CNS the tables' own calyx modules as well. A claw's place is the centroid of its synapses, a
 KC's the centroid of its PN->KC synapses in the calyx, a bouton's the centroid of its presynapses (atlas's proposal of
-2026-12-03 12:02, for the lock).
+2026-12-03 12:02, in the lock). The male CNS's module (viki's planner's ruling of 2026-12-03 13:28,
+notes/E160_rulings_edits.md): `zone_module` is the r0.1_s0 module with the largest sum of n_synapses over the KC's
+claws (ties: its largest claw's module, then the lower label), with that share saved; k0.1_s0 and r0.1_s1 to s4 go
+beside in columns named `module_*`, never `zone_*` (disco's `kc_classes` takes every `zone_` column as a zone family);
+no ROI rule on the male CNS.
 
 The tables (part Z):
 - how much of a bouton's position its glomerulus gives: per axis of the frame, the share of the variance of the
@@ -104,6 +108,17 @@ def claw_spread(claws: pd.DataFrame, n: int = N_PERMUTATIONS, seed: int = PERMUT
 
 def write_kc_zones(calyx: str, kc_zones: pd.DataFrame) -> Path:
     """zones_<calyx>.parquet in the results folder: one row per KC, kc_id and its zone labels."""
+    raise NotImplementedError
+
+
+MODULE_OF_RECORD = 'r0.1_s0'
+MODULES_BESIDE: Tuple[str, ...] = ('k0.1_s0', 'r0.1_s1', 'r0.1_s2', 'r0.1_s3', 'r0.1_s4')
+
+
+def kc_modules(calyx: str) -> pd.DataFrame:
+    """The male CNS's modules per KC: `zone_module` (MODULE_OF_RECORD by the largest sum of n_synapses over the KC's
+    claws; ties its largest claw's module, then the lower label) with its share `zone_module_share`, and `module_<name>`
+    for each of MODULES_BESIDE by the same rule."""
     raise NotImplementedError
 
 
