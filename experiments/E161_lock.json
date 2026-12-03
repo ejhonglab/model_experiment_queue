@@ -1,0 +1,875 @@
+{
+ "experiment": "E161_kc_specific_gains",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-03 11:37",
+ "script": "experiments/E161_kc_specific_gains.py",
+ "family": "C2's breadth-2 APL-effect fit (E67) on E72 part B's eight wirings, each at its own fit (E83)",
+ "wirings": {
+  "S": [
+   "real",
+   "P1",
+   "P2",
+   "M1"
+  ],
+  "T": [
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ]
+ },
+ "arms": {
+  "F": {
+   "name": "F",
+   "part": "I",
+   "breadth": "family",
+   "apl_exp": 2.0,
+   "kcapl_exp": 0.0,
+   "thr_form": null,
+   "thr_power": 0.0,
+   "drive_leave_out": false,
+   "description": "the family through the arms' path"
+  },
+  "K0": {
+   "name": "K0",
+   "part": "B",
+   "breadth": "family",
+   "apl_exp": 0.0,
+   "kcapl_exp": 0.0,
+   "thr_form": null,
+   "thr_power": 0.0,
+   "drive_leave_out": false,
+   "description": "no breadth weighting of APL->KC (exponent 0)"
+  },
+  "KP1": {
+   "name": "KP1",
+   "part": "B",
+   "breadth": "perm",
+   "apl_exp": 2.0,
+   "kcapl_exp": 0.0,
+   "thr_form": null,
+   "thr_power": 0.0,
+   "drive_leave_out": false,
+   "description": "the family's breadth permuted among KCs of the same type and claw number, draw 1"
+  },
+  "KP2": {
+   "name": "KP2",
+   "part": "B",
+   "breadth": "perm",
+   "apl_exp": 2.0,
+   "kcapl_exp": 0.0,
+   "thr_form": null,
+   "thr_power": 0.0,
+   "drive_leave_out": false,
+   "description": "the family's breadth permuted among KCs of the same type and claw number, draw 2"
+  },
+  "B1": {
+   "name": "B1",
+   "part": "B",
+   "breadth": "on_hand",
+   "apl_exp": 2.0,
+   "kcapl_exp": 0.0,
+   "thr_form": null,
+   "thr_power": 0.0,
+   "drive_leave_out": false,
+   "description": "the breadth over all the odors on hand, exponent 2"
+  },
+  "B2": {
+   "name": "B2",
+   "part": "B",
+   "breadth": "leave_out",
+   "apl_exp": 2.0,
+   "kcapl_exp": 0.0,
+   "thr_form": null,
+   "thr_power": 0.0,
+   "drive_leave_out": false,
+   "description": "the breadth over the odors on hand without the read panel's odors, exponent 2"
+  },
+  "T1": {
+   "name": "T1",
+   "part": "T",
+   "breadth": "family",
+   "apl_exp": 2.0,
+   "kcapl_exp": 1.0,
+   "thr_form": null,
+   "thr_power": 0.0,
+   "drive_leave_out": false,
+   "description": "KC->APL times the family's breadth factor at exponent 1, APL->KC kept"
+  },
+  "T2": {
+   "name": "T2",
+   "part": "T",
+   "breadth": "family",
+   "apl_exp": 2.0,
+   "kcapl_exp": 2.0,
+   "thr_form": null,
+   "thr_power": 0.0,
+   "drive_leave_out": false,
+   "description": "KC->APL times the family's breadth factor at exponent 2, APL->KC kept"
+  },
+  "T3": {
+   "name": "T3",
+   "part": "T",
+   "breadth": "on_hand",
+   "apl_exp": 2.0,
+   "kcapl_exp": 1.0,
+   "thr_form": null,
+   "thr_power": 0.0,
+   "drive_leave_out": false,
+   "description": "B1 with T1"
+  },
+  "H1": {
+   "name": "H1",
+   "part": "H",
+   "breadth": "under_thr",
+   "apl_exp": 2.0,
+   "kcapl_exp": 0.0,
+   "thr_form": "claws",
+   "thr_power": 0.25,
+   "drive_leave_out": false,
+   "description": "each KC's threshold times (W / mean W) ** 0.25, the breadth taken again under it"
+  },
+  "H2": {
+   "name": "H2",
+   "part": "H",
+   "breadth": "under_thr",
+   "apl_exp": 2.0,
+   "kcapl_exp": 0.0,
+   "thr_form": "claws",
+   "thr_power": 0.5,
+   "drive_leave_out": false,
+   "description": "each KC's threshold times (W / mean W) ** 0.5, the breadth taken again under it"
+  },
+  "D1": {
+   "name": "D1",
+   "part": "H",
+   "breadth": "under_thr",
+   "apl_exp": 2.0,
+   "kcapl_exp": 0.0,
+   "thr_form": "drive",
+   "thr_power": 0.5,
+   "drive_leave_out": false,
+   "description": "each KC's threshold times (drive / mean drive) ** 0.5 over the odors on hand"
+  },
+  "D2": {
+   "name": "D2",
+   "part": "H",
+   "breadth": "under_thr",
+   "apl_exp": 2.0,
+   "kcapl_exp": 0.0,
+   "thr_form": "drive",
+   "thr_power": 1.0,
+   "drive_leave_out": false,
+   "description": "each KC's threshold times (drive / mean drive) ** 1 over the odors on hand"
+  },
+  "DL": {
+   "name": "DL",
+   "part": "H",
+   "breadth": "under_thr",
+   "apl_exp": 2.0,
+   "kcapl_exp": 0.0,
+   "thr_form": "drive",
+   "thr_power": "dl",
+   "drive_leave_out": true,
+   "description": "the better of D1 and D2 with the drive leaving the read panel's odors out"
+  }
+ },
+ "part_arms": {
+  "B": [
+   "K0",
+   "KP1",
+   "KP2",
+   "B1",
+   "B2"
+  ],
+  "T": [
+   "T1",
+   "T2",
+   "T3"
+  ],
+  "H": [
+   "H1",
+   "H2",
+   "D1",
+   "D2",
+   "DL"
+  ]
+ },
+ "panels": [
+  "megamat",
+  "validation2",
+  "mixtures",
+  "apl16"
+ ],
+ "odors_on_hand": [
+  {
+   "key": "megamat|2h @ -3",
+   "session": "megamat",
+   "odor": "2h @ -3",
+   "model_odor": "2h @ -3",
+   "abbrev": "2h",
+   "inputs": "megamat+apl16"
+  },
+  {
+   "key": "megamat|IaA @ -3",
+   "session": "megamat",
+   "odor": "IaA @ -3",
+   "model_odor": "IaA @ -3",
+   "abbrev": "IaA",
+   "inputs": "megamat+apl16"
+  },
+  {
+   "key": "megamat|pa @ -3",
+   "session": "megamat",
+   "odor": "pa @ -3",
+   "model_odor": "pa @ -3",
+   "abbrev": "pa",
+   "inputs": "megamat+apl16"
+  },
+  {
+   "key": "megamat|2-but @ -3",
+   "session": "megamat",
+   "odor": "2-but @ -3",
+   "model_odor": "2-but @ -3",
+   "abbrev": "2-but",
+   "inputs": "megamat+apl16"
+  },
+  {
+   "key": "megamat|eb @ -3",
+   "session": "megamat",
+   "odor": "eb @ -3",
+   "model_odor": "eb @ -3",
+   "abbrev": "eb",
+   "inputs": "megamat+apl16"
+  },
+  {
+   "key": "megamat|ep @ -3",
+   "session": "megamat",
+   "odor": "ep @ -3",
+   "model_odor": "ep @ -3",
+   "abbrev": "ep",
+   "inputs": "megamat+apl16"
+  },
+  {
+   "key": "megamat|aa @ -3",
+   "session": "megamat",
+   "odor": "aa @ -3",
+   "model_odor": "aa @ -3",
+   "abbrev": "aa",
+   "inputs": "megamat"
+  },
+  {
+   "key": "megamat|va @ -3",
+   "session": "megamat",
+   "odor": "va @ -3",
+   "model_odor": "va @ -3",
+   "abbrev": "va",
+   "inputs": "megamat"
+  },
+  {
+   "key": "megamat|B-cit @ -3",
+   "session": "megamat",
+   "odor": "B-cit @ -3",
+   "model_odor": "B-cit @ -3",
+   "abbrev": "B-cit",
+   "inputs": "megamat"
+  },
+  {
+   "key": "megamat|Lin @ -3",
+   "session": "megamat",
+   "odor": "Lin @ -3",
+   "model_odor": "Lin @ -3",
+   "abbrev": "Lin",
+   "inputs": "megamat"
+  },
+  {
+   "key": "megamat|6al @ -3",
+   "session": "megamat",
+   "odor": "6al @ -3",
+   "model_odor": "6al @ -3",
+   "abbrev": "6al",
+   "inputs": "megamat+apl16"
+  },
+  {
+   "key": "megamat|t2h @ -3",
+   "session": "megamat",
+   "odor": "t2h @ -3",
+   "model_odor": "t2h @ -3",
+   "abbrev": "t2h",
+   "inputs": "megamat+apl16"
+  },
+  {
+   "key": "megamat|1-8ol @ -3",
+   "session": "megamat",
+   "odor": "1-8ol @ -3",
+   "model_odor": "1-8ol @ -3",
+   "abbrev": "1-8ol",
+   "inputs": "megamat+apl16"
+  },
+  {
+   "key": "megamat|1-5ol @ -3",
+   "session": "megamat",
+   "odor": "1-5ol @ -3",
+   "model_odor": "1-5ol @ -3",
+   "abbrev": "1-5ol",
+   "inputs": "megamat+apl16"
+  },
+  {
+   "key": "megamat|1-6ol @ -3",
+   "session": "megamat",
+   "odor": "1-6ol @ -3",
+   "model_odor": "1-6ol @ -3",
+   "abbrev": "1-6ol",
+   "inputs": "megamat+apl16"
+  },
+  {
+   "key": "megamat|benz @ -3",
+   "session": "megamat",
+   "odor": "benz @ -3",
+   "model_odor": "benz @ -3",
+   "abbrev": "benz",
+   "inputs": "megamat"
+  },
+  {
+   "key": "megamat|ms @ -3",
+   "session": "megamat",
+   "odor": "ms @ -3",
+   "model_odor": "ms @ -3",
+   "abbrev": "ms",
+   "inputs": "megamat+apl16"
+  },
+  {
+   "key": "validation2|+pul @ -2",
+   "session": "validation2",
+   "odor": "+pul @ -2",
+   "model_odor": "+pul @ -2",
+   "abbrev": "+pul",
+   "inputs": "validation2"
+  },
+  {
+   "key": "validation2|menth @ -3",
+   "session": "validation2",
+   "odor": "menth @ -3",
+   "model_odor": "menth @ -3",
+   "abbrev": "menth",
+   "inputs": "validation2"
+  },
+  {
+   "key": "validation2|long @ -2",
+   "session": "validation2",
+   "odor": "long @ -2",
+   "model_odor": "long @ -2",
+   "abbrev": "long",
+   "inputs": "validation2"
+  },
+  {
+   "key": "validation2|sab @ -3",
+   "session": "validation2",
+   "odor": "sab @ -3",
+   "model_odor": "sab @ -3",
+   "abbrev": "sab",
+   "inputs": "validation2"
+  },
+  {
+   "key": "validation2|-bCar @ -3",
+   "session": "validation2",
+   "odor": "-bCar @ -3",
+   "model_odor": "-bCar @ -3",
+   "abbrev": "-bCar",
+   "inputs": "validation2"
+  },
+  {
+   "key": "validation2|-aPine @ -1.5",
+   "session": "validation2",
+   "odor": "-aPine @ -1.5",
+   "model_odor": "-aPine @ -1.5",
+   "abbrev": "-aPine",
+   "inputs": "validation2+apl16"
+  },
+  {
+   "key": "validation2|euc @ -1.75",
+   "session": "validation2",
+   "odor": "euc @ -1.75",
+   "model_odor": "euc @ -1.75",
+   "abbrev": "euc",
+   "inputs": "validation2+apl16"
+  },
+  {
+   "key": "validation2|2-mib @ -4",
+   "session": "validation2",
+   "odor": "2-mib @ -4",
+   "model_odor": "2-mib @ -4",
+   "abbrev": "2-mib",
+   "inputs": "validation2"
+  },
+  {
+   "key": "validation2|geos @ -4",
+   "session": "validation2",
+   "odor": "geos @ -4",
+   "model_odor": "geos @ -4",
+   "abbrev": "geos",
+   "inputs": "validation2"
+  },
+  {
+   "key": "validation2|guai @ -3",
+   "session": "validation2",
+   "odor": "guai @ -3",
+   "model_odor": "guai @ -3",
+   "abbrev": "guai",
+   "inputs": "validation2"
+  },
+  {
+   "key": "validation2|mchav @ -3",
+   "session": "validation2",
+   "odor": "mchav @ -3",
+   "model_odor": "mchav @ -3",
+   "abbrev": "mchav",
+   "inputs": "validation2"
+  },
+  {
+   "key": "validation2|PEA @ -4",
+   "session": "validation2",
+   "odor": "PEA @ -4",
+   "model_odor": "PEA @ -4",
+   "abbrev": "PEA",
+   "inputs": "validation2"
+  },
+  {
+   "key": "validation2|paa @ -4",
+   "session": "validation2",
+   "odor": "paa @ -4",
+   "model_odor": "paa @ -4",
+   "abbrev": "paa",
+   "inputs": "validation2+apl16"
+  },
+  {
+   "key": "validation2|bbenz @ -2",
+   "session": "validation2",
+   "odor": "bbenz @ -2",
+   "model_odor": "bbenz @ -2",
+   "abbrev": "bbenz",
+   "inputs": "validation2"
+  },
+  {
+   "key": "validation2|B-myr @ -2",
+   "session": "validation2",
+   "odor": "B-myr @ -2",
+   "model_odor": "B-myr @ -2",
+   "abbrev": "B-myr",
+   "inputs": "validation2+apl16"
+  },
+  {
+   "key": "validation2|ger @ -2",
+   "session": "validation2",
+   "odor": "ger @ -2",
+   "model_odor": "ger @ -2",
+   "abbrev": "ger",
+   "inputs": "validation2"
+  },
+  {
+   "key": "validation2|1-3ol @ -3",
+   "session": "validation2",
+   "odor": "1-3ol @ -3",
+   "model_odor": "1-3ol @ -3",
+   "abbrev": "1-3ol",
+   "inputs": "validation2"
+  },
+  {
+   "key": "validation2|1p3one @ -5",
+   "session": "validation2",
+   "odor": "1p3one @ -5",
+   "model_odor": "1p3one @ -5",
+   "abbrev": "1p3one",
+   "inputs": "validation2"
+  },
+  {
+   "key": "validation2|1o3one @ -4",
+   "session": "validation2",
+   "odor": "1o3one @ -4",
+   "model_odor": "1o3one @ -4",
+   "abbrev": "1o3one",
+   "inputs": "validation2"
+  },
+  {
+   "key": "validation2|EtOct @ -2",
+   "session": "validation2",
+   "odor": "EtOct @ -2",
+   "model_odor": "EtOct @ -2",
+   "abbrev": "EtOct",
+   "inputs": "validation2"
+  },
+  {
+   "key": "validation2|2-mba @ -3",
+   "session": "validation2",
+   "odor": "2-mba @ -3",
+   "model_odor": "2-mba @ -3",
+   "abbrev": "2-mba",
+   "inputs": "validation2"
+  },
+  {
+   "key": "validation2|Z4-7al @ -4",
+   "session": "validation2",
+   "odor": "Z4-7al @ -4",
+   "model_odor": "Z4-7al @ -4",
+   "abbrev": "Z4-7al",
+   "inputs": "validation2"
+  },
+  {
+   "key": "kiwi|EtOH @ -2",
+   "session": "kiwi",
+   "odor": "EtOH @ -2",
+   "model_odor": "EtOH @ -2",
+   "abbrev": "EtOH",
+   "inputs": "mixtures"
+  },
+  {
+   "key": "kiwi|IAol @ -3.6",
+   "session": "kiwi",
+   "odor": "IAol @ -3.6",
+   "model_odor": "IAol @ -3.6",
+   "abbrev": "IAol",
+   "inputs": "mixtures"
+  },
+  {
+   "key": "kiwi|IaA @ -3.7",
+   "session": "kiwi",
+   "odor": "IaA @ -3.7",
+   "model_odor": "IaA @ -3.7",
+   "abbrev": "IaA",
+   "inputs": "mixtures"
+  },
+  {
+   "key": "kiwi|ea @ -4.2",
+   "session": "kiwi",
+   "odor": "ea @ -4.2",
+   "model_odor": "ea @ -4.2",
+   "abbrev": "ea",
+   "inputs": "mixtures"
+  },
+  {
+   "key": "kiwi|eb @ -3.5",
+   "session": "kiwi",
+   "odor": "eb @ -3.5",
+   "model_odor": "eb @ -3.5",
+   "abbrev": "eb",
+   "inputs": "mixtures"
+  },
+  {
+   "key": "kiwi|kmix0 @ 0",
+   "session": "kiwi",
+   "odor": "kmix0 @ 0",
+   "model_odor": "kmix0 @ 0",
+   "abbrev": "kmix0",
+   "inputs": "mixtures"
+  },
+  {
+   "key": "kiwi|kmix-1 @ 0",
+   "session": "kiwi",
+   "odor": "kmix-1 @ 0",
+   "model_odor": "kmix-1 @ 0",
+   "abbrev": "kmix-1",
+   "inputs": "mixtures"
+  },
+  {
+   "key": "kiwi|kmix-2 @ 0",
+   "session": "kiwi",
+   "odor": "kmix-2 @ 0",
+   "model_odor": "kmix-2 @ 0",
+   "abbrev": "kmix-2",
+   "inputs": "mixtures"
+  },
+  {
+   "key": "control|ms @ -3",
+   "session": "control",
+   "odor": "ms @ -3",
+   "model_odor": "ms-control @ -3",
+   "abbrev": "ms",
+   "inputs": "mixtures"
+  },
+  {
+   "key": "control|va @ -3",
+   "session": "control",
+   "odor": "va @ -3",
+   "model_odor": "va-control @ -3",
+   "abbrev": "va",
+   "inputs": "mixtures"
+  },
+  {
+   "key": "control|fur @ -4",
+   "session": "control",
+   "odor": "fur @ -4",
+   "model_odor": "fur @ -4",
+   "abbrev": "fur",
+   "inputs": "mixtures"
+  },
+  {
+   "key": "control|2h @ -5",
+   "session": "control",
+   "odor": "2h @ -5",
+   "model_odor": "2h @ -5",
+   "abbrev": "2h",
+   "inputs": "mixtures"
+  },
+  {
+   "key": "control|1o3ol @ -3",
+   "session": "control",
+   "odor": "1o3ol @ -3",
+   "model_odor": "1o3ol @ -3",
+   "abbrev": "1o3ol",
+   "inputs": "mixtures"
+  },
+  {
+   "key": "control|cmix0 @ 0",
+   "session": "control",
+   "odor": "cmix0 @ 0",
+   "model_odor": "cmix0 @ 0",
+   "abbrev": "cmix0",
+   "inputs": "mixtures"
+  },
+  {
+   "key": "control|cmix-1 @ 0",
+   "session": "control",
+   "odor": "cmix-1 @ 0",
+   "model_odor": "cmix-1 @ 0",
+   "abbrev": "cmix-1",
+   "inputs": "mixtures"
+  },
+  {
+   "key": "control|cmix-2 @ 0",
+   "session": "control",
+   "odor": "cmix-2 @ 0",
+   "model_odor": "cmix-2 @ 0",
+   "abbrev": "cmix-2",
+   "inputs": "mixtures"
+  }
+ ],
+ "n_stimuli": 55,
+ "panel_odors": {
+  "megamat": [
+   "1-5ol",
+   "1-6ol",
+   "1-8ol",
+   "2-but",
+   "2h",
+   "6al",
+   "B-cit",
+   "IaA",
+   "Lin",
+   "aa",
+   "benz",
+   "eb",
+   "ep",
+   "ms",
+   "pa",
+   "t2h",
+   "va"
+  ],
+  "validation2": [
+   "+pul",
+   "-aPine",
+   "-bCar",
+   "1-3ol",
+   "1o3one",
+   "1p3one",
+   "2-mba",
+   "2-mib",
+   "B-myr",
+   "EtOct",
+   "PEA",
+   "Z4-7al",
+   "bbenz",
+   "euc",
+   "geos",
+   "ger",
+   "guai",
+   "long",
+   "mchav",
+   "menth",
+   "paa",
+   "sab"
+  ],
+  "mixtures": [
+   "1o3ol",
+   "2h",
+   "EtOH",
+   "IAol",
+   "IaA",
+   "cmix-1",
+   "cmix-2",
+   "cmix0",
+   "ea",
+   "eb",
+   "fur",
+   "kmix-1",
+   "kmix-2",
+   "kmix0",
+   "ms",
+   "va"
+  ],
+  "apl16": [
+   "-aPine",
+   "1-5ol",
+   "1-6ol",
+   "1-8ol",
+   "2-but",
+   "2h",
+   "6al",
+   "B-myr",
+   "IaA",
+   "eb",
+   "ep",
+   "euc",
+   "ms",
+   "pa",
+   "paa",
+   "t2h"
+  ]
+ },
+ "left_out": {
+  "megamat": [
+   "megamat|2h @ -3",
+   "megamat|IaA @ -3",
+   "megamat|pa @ -3",
+   "megamat|2-but @ -3",
+   "megamat|eb @ -3",
+   "megamat|ep @ -3",
+   "megamat|aa @ -3",
+   "megamat|va @ -3",
+   "megamat|B-cit @ -3",
+   "megamat|Lin @ -3",
+   "megamat|6al @ -3",
+   "megamat|t2h @ -3",
+   "megamat|1-8ol @ -3",
+   "megamat|1-5ol @ -3",
+   "megamat|1-6ol @ -3",
+   "megamat|benz @ -3",
+   "megamat|ms @ -3",
+   "kiwi|IaA @ -3.7",
+   "kiwi|eb @ -3.5",
+   "control|ms @ -3",
+   "control|va @ -3",
+   "control|2h @ -5"
+  ],
+  "validation2": [
+   "validation2|+pul @ -2",
+   "validation2|menth @ -3",
+   "validation2|long @ -2",
+   "validation2|sab @ -3",
+   "validation2|-bCar @ -3",
+   "validation2|-aPine @ -1.5",
+   "validation2|euc @ -1.75",
+   "validation2|2-mib @ -4",
+   "validation2|geos @ -4",
+   "validation2|guai @ -3",
+   "validation2|mchav @ -3",
+   "validation2|PEA @ -4",
+   "validation2|paa @ -4",
+   "validation2|bbenz @ -2",
+   "validation2|B-myr @ -2",
+   "validation2|ger @ -2",
+   "validation2|1-3ol @ -3",
+   "validation2|1p3one @ -5",
+   "validation2|1o3one @ -4",
+   "validation2|EtOct @ -2",
+   "validation2|2-mba @ -3",
+   "validation2|Z4-7al @ -4"
+  ],
+  "mixtures": [
+   "megamat|2h @ -3",
+   "megamat|IaA @ -3",
+   "megamat|eb @ -3",
+   "megamat|va @ -3",
+   "megamat|ms @ -3",
+   "kiwi|EtOH @ -2",
+   "kiwi|IAol @ -3.6",
+   "kiwi|IaA @ -3.7",
+   "kiwi|ea @ -4.2",
+   "kiwi|eb @ -3.5",
+   "kiwi|kmix0 @ 0",
+   "kiwi|kmix-1 @ 0",
+   "kiwi|kmix-2 @ 0",
+   "control|ms @ -3",
+   "control|va @ -3",
+   "control|fur @ -4",
+   "control|2h @ -5",
+   "control|1o3ol @ -3",
+   "control|cmix0 @ 0",
+   "control|cmix-1 @ 0",
+   "control|cmix-2 @ 0"
+  ],
+  "apl16": [
+   "megamat|2h @ -3",
+   "megamat|IaA @ -3",
+   "megamat|pa @ -3",
+   "megamat|2-but @ -3",
+   "megamat|eb @ -3",
+   "megamat|ep @ -3",
+   "megamat|6al @ -3",
+   "megamat|t2h @ -3",
+   "megamat|1-8ol @ -3",
+   "megamat|1-5ol @ -3",
+   "megamat|1-6ol @ -3",
+   "megamat|ms @ -3",
+   "validation2|-aPine @ -1.5",
+   "validation2|euc @ -1.75",
+   "validation2|paa @ -4",
+   "validation2|B-myr @ -2",
+   "kiwi|IaA @ -3.7",
+   "kiwi|eb @ -3.5",
+   "control|ms @ -3",
+   "control|2h @ -5"
+  ]
+ },
+ "leave_out_rule": "a stimulus is left out when its abbreviation is among the read panel's, at any concentration",
+ "breadth": "each KC's summed APL-off spike count over the stimuli, in E10's bouton base at E3's parameters on the wiring (the family's breadth over the APL16 input)",
+ "breadth_factor": "((breadth + 1) / mean(breadth + 1)) ** k over the KCs (pyolfsysm.rebuild.breadth_weights)",
+ "family_exp": 2.0,
+ "kp": {
+  "seed": 161,
+  "draws": {
+   "KP1": 1,
+   "KP2": 2
+  },
+  "groups": "KC type and number of claws in the wiring"
+ },
+ "drive": {
+  "window": "win",
+  "pre": "pre_settled",
+  "definition": "the mean over the stimuli of the KC's summed claw input in the response window, APL off, spontaneous input included ('drive'); window minus settled pre-odor beside ('drive_evoked')"
+ },
+ "threshold_factor": "(x / mean x) ** p over the KCs; kc_thr_factor in the APL-on and APL-off runs alike",
+ "prepass": "E71's: the base with APL off and the factor, fixed_thr re-tuned by E69's bisect_factor (E10's PREPASS brackets) to the factor-free run's APL-off count, the breadth over the APL16 input",
+ "hold": {
+  "form": "E71",
+  "tied_on": [
+   "wAPLKC_scale",
+   "wAPLPN_scale"
+  ],
+  "thr_bracket": [
+   0.1,
+   10.0
+  ],
+  "thr_step": 1.1,
+  "apl_bracket": [
+   0.03125,
+   32.0
+  ],
+  "apl_step": 1.4,
+  "off": {
+   "wAPLKC_scale": 0.0,
+   "wAPLPN_scale": 0.0
+  },
+  "note": "the entry's: E69's two bisections as E71 held them; E139's reads held the rates by E77's hold_rates (HOLD_FORMS['E139'])"
+ },
+ "start": "the family's saved run on the panel and wiring (megamat E134 megamat_held, validation2 E136's family read, mixtures E134 mixtures_held, APL16 the wiring's fit), at E136's read_targets",
+ "dl": {
+  "choose_from": [
+   "D1",
+   "D2"
+  ],
+  "rule": "the lower mean over T of the megamat stage error on strength by odor against all flies (E136's score_megamat, half None)"
+ },
+ "measure": "strength by odor (E139's, E136's MEASURES['strength']); every view beside",
+ "time": "2026-12-03 12:14",
+ "host": "viki",
+ "sha256": "17fca28dc514faafc123aea850f60de16d5b8bde4c43327d4a375c4c470eed83"
+}
