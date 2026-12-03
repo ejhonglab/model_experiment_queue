@@ -2569,10 +2569,12 @@ def _o_matched(V: np.ndarray, mask: np.ndarray, fs) -> float:
 def _run_removal(V, order, entries, k0, c0, fs, template, ref, held: bool) -> dict:
     """Removes the rule's entries KC by KC in `order` until the table's co-response is at or below the flies' mean
     (held: the criterion lowered to keep `k0` responses, removed entries at the held criterion; unheld: the criterion
-    of record, removed entries at it), and reads the stopped table."""
+    of record, removed entries at it), and reads the stopped table; beside, the lowest co-response along the way and
+    after how many KCs (a set exhausted first is read where it stops, ruling 14)."""
     mask = np.zeros(V.shape, dtype=bool)
     reached, n_kcs = False, 0
     c, R_ = (c0, V > c0)
+    low = (float('inf'), 0)
     for i, kc in enumerate(order):
         mask[entries[kc]] = True
         if held:
@@ -2580,12 +2582,16 @@ def _run_removal(V, order, entries, k0, c0, fs, template, ref, held: bool) -> di
         else:
             c, R_ = c0, (V > c0) & ~mask
         n_kcs = i + 1
-        if co_response(R_.astype(float)) <= fs['mean']:
+        co = co_response(R_.astype(float))
+        if np.isfinite(co) and co < low[0]:
+            low = (co, n_kcs)
+        if co <= fs['mean']:
             reached = True
             break
     Vs = np.where(mask, c, V)
     out = dict(reached=reached, exhausted=not reached, n_kcs_removed=n_kcs, n_entries_removed=int(mask.sum()),
-               n_candidates=int(len(order)), **_o_table_stats(Vs, R_, c, template, ref, fs))
+               n_candidates=int(len(order)), co_min_path=low[0], n_kcs_at_min=low[1],
+               **_o_table_stats(Vs, R_, c, template, ref, fs))
     out['matched_co'] = _o_matched(V, mask, fs)
     return out
 
@@ -2699,7 +2705,8 @@ def part_o(log=print) -> dict:
                          strength_ok=cond_strength, co_mean=float(x.co_response.mean()),
                          level_mean=float(x.level_who.mean()), flies_co_mean=fs['mean'],
                          flies_level_mean=fs['level_mean'], kcs_removed_mean=float(x.n_kcs_removed.mean())
-                         if 'n_kcs_removed' in x else float('nan'), matched_co_mean=float(x.matched_co.mean())))
+                         if 'n_kcs_removed' in x else float('nan'), matched_co_mean=float(x.matched_co.mean()),
+                         co_min_path_mean=float(x.co_min_path.mean()) if 'co_min_path' in x else float('nan')))
     summary = pd.DataFrame(summ)
     for rd_ in ('held', 'unheld'):
         ctl = summary[(summary.rule == 'random') & (summary.reading == rd_)]

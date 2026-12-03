@@ -354,4 +354,5 @@ def test_removal_held_and_unheld(monkeypatch):
     assert held['rate'] == pytest.approx(k0 / V.size, abs=1.0 / V.size)    # the response rate held
     assert unheld['rate'] < k0 / V.size and unheld['criterion'] == c0
     assert held['reached'] and held['co_response'] <= fs['mean']
-    assert held['n_entries_removed'] == 17 * held['n_kcs_removed']
+    assert held["n_entries_removed"] == 17 * held["n_kcs_removed"]
+    assert held["co_min_path"] == pytest.approx(held["co_response"]) and held["n_kcs_at_min"] == held["n_kcs_removed"]
