@@ -1199,7 +1199,7 @@ def coresponse_table(F, names: Sequence[str], wirings_of: Mapping[str, Sequence[
                     run = F.load_read(F.ReadPoint(v, panel, w, None))
                     if run is None:
                         continue
-                    rows.append(dict(name=v, reading=reading, wiring=w, **coresponse(run, reading, w)))
+                    rows.append(dict(coresponse(run, reading, w), name=v, reading=reading, wiring=w))
     except RuntimeError as e:
         return pd.DataFrame(), str(e)
     return pd.DataFrame(rows), 'read'

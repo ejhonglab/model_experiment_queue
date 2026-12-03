@@ -232,3 +232,13 @@ def test_k0_off_its_panel_is_not_read_on_fewer_than_its_three_readings():
     assert G.k0_off_its_panel(F, k0, spreads, pat, ps, {})['cls'] == 'not read'
     far = pat.assign(pattern=np.where(pat.name == 'K0', 1.2, 0.9))
     assert G.k0_off_its_panel(F, k0, spreads, far, ps, co)['cls'] is False
+
+
+def test_coresponse_table_takes_e160s_record_with_its_own_reading_and_wiring(monkeypatch):
+    from experiments import E136_stage_population_fit as F
+    monkeypatch.setattr(G, 'coresponse', lambda run, reading, wiring: dict(value=2.0, error=-0.4, flies_max_error=1.1,
+                                                                           reading=reading, wiring=wiring))
+    monkeypatch.setattr(F, 'load_read', lambda pt, claw_after=False: object())
+    co, status = G.coresponse_table(F, ['family'], {'family': ('P3', 'P4')})
+    assert status == 'read' and len(co) == len(G.CO_READINGS) * 2
+    assert set(co.reading) == set(G.CO_READINGS) and set(co.wiring) == {'P3', 'P4'} and (co.name == 'family').all()
