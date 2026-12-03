@@ -745,9 +745,15 @@
    "megamat|ms @ -3",
    "kiwi|IaA @ -3.7",
    "kiwi|eb @ -3.5",
+   "kiwi|kmix0 @ 0",
+   "kiwi|kmix-1 @ 0",
+   "kiwi|kmix-2 @ 0",
    "control|ms @ -3",
    "control|va @ -3",
-   "control|2h @ -5"
+   "control|2h @ -5",
+   "control|cmix0 @ 0",
+   "control|cmix-1 @ 0",
+   "control|cmix-2 @ 0"
   ],
   "validation2": [
    "validation2|+pul @ -2",
@@ -815,11 +821,17 @@
    "validation2|B-myr @ -2",
    "kiwi|IaA @ -3.7",
    "kiwi|eb @ -3.5",
+   "kiwi|kmix0 @ 0",
+   "kiwi|kmix-1 @ 0",
+   "kiwi|kmix-2 @ 0",
    "control|ms @ -3",
-   "control|2h @ -5"
+   "control|2h @ -5",
+   "control|cmix0 @ 0",
+   "control|cmix-1 @ 0",
+   "control|cmix-2 @ 0"
   ]
  },
- "leave_out_rule": "a stimulus is left out when its abbreviation is among the read panel's, at any concentration",
+ "leave_out_rule": "a stimulus is left out when its abbreviation is among the read panel's, at any concentration, and a mixture (kmix, cmix, at any dilution) when a single odor of its session is among them",
  "breadth": "each KC's summed APL-off spike count over the stimuli, in E10's bouton base at E3's parameters on the wiring (the family's breadth over the APL16 input)",
  "breadth_factor": "((breadth + 1) / mean(breadth + 1)) ** k over the KCs (pyolfsysm.rebuild.breadth_weights)",
  "family_exp": 2.0,
@@ -839,10 +851,11 @@
  "threshold_factor": "(x / mean x) ** p over the KCs; kc_thr_factor in the APL-on and APL-off runs alike",
  "prepass": "E71's: the base with APL off and the factor, fixed_thr re-tuned by E69's bisect_factor (E10's PREPASS brackets) to the factor-free run's APL-off count, the breadth over the APL16 input",
  "hold": {
-  "form": "E71",
+  "form": "E139",
   "tied_on": [
    "wAPLKC_scale",
-   "wAPLPN_scale"
+   "wKCAPL_scale",
+   "wPNAPL_scale"
   ],
   "thr_bracket": [
    0.1,
@@ -850,15 +863,16 @@
   ],
   "thr_step": 1.1,
   "apl_bracket": [
-   0.03125,
-   32.0
+   0.1,
+   10.0
   ],
-  "apl_step": 1.4,
+  "apl_step": 1.25,
   "off": {
    "wAPLKC_scale": 0.0,
    "wAPLPN_scale": 0.0
   },
-  "note": "the entry's: E69's two bisections as E71 held them; E139's reads held the rates by E77's hold_rates (HOLD_FORMS['E139'])"
+  "note": "E139's, of record as ruled (rulings, point 1): E136's hold_at, E77's hold_rates: the somatic threshold bisected with APL off, then one factor on APL->KC with KC->APL and bouton->APL tied; APL->bouton and KC-KC the family's; 'cannot hold a response rate' is E139's rule (a bracket's bound, or a rate more than E136's HOLD_TOL from its target); the entry's E71 form is superseded and not read",
+  "hold_tol": 0.005
  },
  "start": "the family's saved run on the panel and wiring (megamat E134 megamat_held, validation2 E136's family read, mixtures E134 mixtures_held, APL16 the wiring's fit), held at that run's own response counts with APL on and off (E136's read_targets recorded beside)",
  "dl": {
@@ -866,10 +880,47 @@
    "D1",
    "D2"
   ],
-  "rule": "the lower mean over T of the megamat stage error on strength by odor against all flies (E136's score_megamat, half None)"
+  "rule": "the lower mean over T of the megamat stage error on strength by odor against all flies (E136's score_megamat, half None), among the D arms whose megamat reads are held on every T wiring; an exact tie to D1; neither held, DL is not read"
+ },
+ "spread": {
+  "bar": "megamat's spreads, on the measure and in the guard: the SD over the family's eight wirings of its values against E136's held-out half, as E136 scored them (checked against E139's classes.json within 1e-9); the held-out panels' are the same under both",
+  "beside": "the spreads against all flies, with the classes under them; a class that differs between the two is a near-tie (rule 5)",
+  "e139_values": {
+   "stage": 0.02009420132970331,
+   "downstream": 0.02346348073695513,
+   "pn_dendrite": 0.044949170589268055,
+   "pn_bouton": 0.01522125744029484,
+   "kc_claw": 0.016687626204099477,
+   "kc_soma": 0.05716554682314392,
+   "validation2/validation2/on": 0.03834033497983796,
+   "mixtures/cmix/on": 0.02715752732647803,
+   "apl16/apl16/on": 0.05135184917498621,
+   "apl16/apl16/off": 0.09016680704889314,
+   "mixtures/kmix/on": 0.11659674501484249
+  }
+ },
+ "classes": "megamat read against all its flies; an arm read on S classed on all eight wirings, an arm read on T only compared and not classed; outcome (z): an arm whose holds fail on two or more of the four T wirings stops and is not read on S, with one failed hold it keeps no class",
+ "coresponse": {
+  "source": "E160's run_coresponse(run, reading, wiring) after E160's lock",
+  "readings": [
+   "megamat/kc_soma",
+   "apl16/on",
+   "apl16/off",
+   "validation2/k"
+  ],
+  "falls_and_moves": "read on the error's absolute value",
+  "part_s": "part S's list is final only once the co-response is read; none is closed before"
+ },
+ "pattern_of_sharing": "E154's pattern term (split_terms on the read's own sharing views, E154's reread_split), for K0 and the family, at megamat's somata and validation2's baseline somata (validation2/k), against all flies; its spread the SD over the family's eight wirings, megamat's against E136's held-out half; until read, 'the weighting does nothing off its panel' is 'not read'",
+ "kp_share": "the score records, per wiring and draw, the share of KCs whose breadth a draw changed",
+ "rulings": {
+  "note": "notes/E161_rulings.md",
+  "planner": "planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-03 12:40",
+  "points": 11,
+  "superseded_lock": "36dfa63e19c1 (2026-12-03 12:20)"
  },
  "measure": "strength by odor (E139's, E136's MEASURES['strength']); every view beside",
- "time": "2026-12-03 12:20",
+ "time": "2026-12-03 12:57",
  "host": "viki",
- "sha256": "36dfa63e19c15d563cd156f95829a873a0bc43ef71fed88a31d8da6c0756a88a"
+ "sha256": "582579929ac585ce50af4cbbbd2a6708775128a806bba508ceaf8d9ce51f95ec"
 }

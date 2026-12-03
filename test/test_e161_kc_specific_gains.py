@@ -72,9 +72,34 @@ def test_b2_never_holds_the_read_panels_odors():
         # every stimulus of the panel's own input is left out
         own = st[st.inputs.str.split('+').apply(lambda x: p in x)].key
         assert set(own) <= set(lock['left_out'][p])
-    # planted: one odor at two concentrations in two sessions, both left out
-    pl = pd.DataFrame(dict(key=['a|eb @ -3', 'b|eb @ -5', 'b|ms @ -3'], abbrev=['eb', 'eb', 'ms']))
-    assert G.kept_stimuli(pl, ['eb']) == ['b|ms @ -3']
+        # the mixture rule: no kept stimulus is a mixture of a session that has a single odor among the panel's
+        hit = {x for x, a in zip(st.session, st.abbrev) if not G.is_mixture(a) and a in mine}
+        assert not any(G.is_mixture(ab[k]) and dict(zip(st.key, st.session))[k] in hit for k in kept)
+    # the counts the rulings expect (point 4)
+    assert {p: len(v) for p, v in lock['left_out'].items()} == dict(megamat=28, validation2=22, mixtures=21, apl16=26)
+    # planted: one odor at two concentrations in two sessions, both left out, and the second session's mixtures with
+    # them; a session with no single odor among the panel's keeps its mixtures
+    pl = pd.DataFrame(dict(key=['a|eb @ -3', 'b|eb @ -5', 'b|ms @ -3', 'b|kmix0 @ 0', 'b|kmix-1 @ 0', 'c|cmix0 @ 0',
+                                'c|fur @ -4'],
+                           abbrev=['eb', 'eb', 'ms', 'kmix0', 'kmix-1', 'cmix0', 'fur'],
+                           session=['a', 'b', 'b', 'b', 'b', 'c', 'c']))
+    assert G.kept_stimuli(pl, ['eb']) == ['b|ms @ -3', 'c|cmix0 @ 0', 'c|fur @ -4']
+    assert G.kept_stimuli(pl, ['fur']) == ['a|eb @ -3', 'b|eb @ -5', 'b|ms @ -3', 'b|kmix0 @ 0', 'b|kmix-1 @ 0']
+    assert G.kept_stimuli(pl.drop(columns='session'), ['eb']) == ['b|ms @ -3', 'b|kmix0 @ 0', 'b|kmix-1 @ 0',
+                                                                  'c|cmix0 @ 0', 'c|fur @ -4']
+
+
+def test_the_hold_of_record_is_e139s():
+    from experiments import E69_kc_firing_ceiling as E69
+    from experiments import E77_input_screen as E77
+    hf = G.HOLD_FORMS[G.HOLD_FORM]
+    assert G.HOLD_FORM == 'E139'
+    assert tuple(hf['tied_on']) == tuple(E77.TIED_ON) and tuple(hf['thr_bracket']) == tuple(E77.THR_BRACKET)
+    assert hf['thr_step'] == E77.THR_STEP and tuple(hf['apl_bracket']) == tuple(E77.APL_BRACKET)
+    assert hf['apl_step'] == E77.APL_STEP and E69.BISECT_ITERS == 20
+    assert G.APL_OFF == {'wAPLKC_scale': 0.0, 'wAPLPN_scale': 0.0}
+    lock = json.loads(G.LOCK_PATH.read_text())
+    assert lock['hold']['form'] == 'E139' and lock['rulings']['planner'].startswith('planned by a Fable subagent')
 
 
 def test_exponent_0_returns_k0_and_the_family_is_e83s():

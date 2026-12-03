@@ -23,7 +23,9 @@ Definitions (the lock, experiments/E161_lock.json, written by `--part lock` and 
   control session's ms and va at -3) kept under a renamed odor string ('<abbrev>-<session> @ <conc>'): 55 stimuli.
   These are ORN recordings; no KC recording enters a weight or a threshold;
 - a panel's odors (for the leave-out arms B2 and DL): the abbreviations of its input's stimuli; a stimulus of the odors
-  on hand is left out when its abbreviation is among them, at any concentration (the strictest reading);
+  on hand is left out when its abbreviation is among them, at any concentration, and a mixture of a session (kmix,
+  cmix, at any dilution) when a single odor of its session is among them (rulings, point 4): megamat's read leaves 28
+  of the 55 out, validation2's 22, the mixtures' 21, the APL16 panel's 26;
 - a breadth: each KC's summed APL-off spike count over a set of stimuli in the family's tuned base (E10's bouton base at
   E3's parameters, on the wiring), as the family's own (E83's `wiring_parts`) is taken over the APL16 input; the odors on
   hand are run in one APL-off pass (per-stimulus independence checked in part I: the pass's APL16 columns give the
@@ -38,10 +40,13 @@ Definitions (the lock, experiments/E161_lock.json, written by `--part lock` and 
   0 gives exactly 1 for every KC; "the breadth taken again under it": E71's pre-pass (E10's `input_scaled_prepass`, here
   for any factor, `prepass_breadth`): the base with APL off and the factor, its common threshold re-tuned to the
   factor-free run's APL-off response count, the breadth over the APL16 input;
-- the hold (HOLD_FORM, the entry's): both response rates held again by E69's two bisections as E71 held them, the
-  somatic threshold on the APL-off count, then one factor on the APL->KC and APL->bouton scales on the APL-on count
-  (E71's brackets); the KC->APL, bouton->APL and KC-KC scales stay the family's. E139's reads held them by E77's
-  `hold_rates` instead (the APL->KC scale with KC->APL and bouton->APL tied, APL->bouton kept), HOLD_FORMS['E139'];
+- the hold (HOLD_FORM, E139's, of record as ruled; notes/E161_rulings.md, point 1): both response rates held again
+  as E139's reads held them (E136's `hold_at`, E77's `hold_rates`, E69's bisections): the somatic threshold bisected
+  with APL off on the APL-off count, then one factor on the APL->KC scale with KC->APL and bouton->APL tied on the
+  APL-on count (brackets 0.1 to 10 from the read's start); APL->bouton and KC-KC stay the family's. "Cannot hold a
+  response rate" is E139's rule: a bracket's bound, or a rate more than E136's HOLD_TOL from its target. The entry's
+  E71 form (one factor on APL->KC and APL->bouton) is superseded and not read (HOLD_FORMS['E71'] is kept for the
+  record);
 - a read's start and targets: the family's own saved run on that panel and wiring (megamat E134's megamat_held,
   validation2 E136's family read, the mixtures E134's mixtures_held, APL16 the wiring's fit, E90's part B) and that
   run's own response counts with APL on and off (E136's `read_targets` recorded beside: E134's held runs lie up to a
@@ -53,9 +58,11 @@ Definitions (the lock, experiments/E161_lock.json, written by `--part lock` and 
 Parts (CLI `--part`):
 - lock: writes experiments/E161_lock.json (commit it before any arm is read; `require_lock` checks it is committed and
   unchanged);
-- identity (part I, once, on the hemibrain): the odors on hand in one pass against each panel's own pass and against the
-  family's breadth, then F through the arms' path on the megamat and APL16 inputs against the family's saved runs (0
-  differing counts and responses, both holds at factor 1); results/.../identity_<wiring>.json;
+- identity (part I, on the hemibrain with all four panels at the pushed commit, and on each wiring before its arms are
+  read: the T wirings before the T lanes, the S wirings before part S): the odors on hand in one pass against each
+  panel's own pass and against the family's breadth, then F through the arms' path on each panel's input against the
+  family's saved run (0 differing counts and responses, both holds at factor 1); results/.../identity_<wiring>.json; a
+  wiring that fails stops its arms (outcome (z));
 - read (parts B, T, H and S): `--arms ... --wirings T|S|all [--reverse]`, every (arm, wiring, panel) not done or
   claimed elsewhere; DL is skipped until `choose_dl` has written dl_choice.json (`--part dl`);
 - dl: the better of D1 and D2 on T (the lower mean megamat stage error on strength against all flies), for DL;
@@ -107,14 +114,21 @@ FAMILY_EXP = 2.0
 # the permuted control's draws: arm -> draw (the generator's seed is [KP_SEED, draw, the wiring's seed index])
 KP_SEED = 161
 KP_DRAWS: Dict[str, int] = {'KP1': 1, 'KP2': 2}
-# the hold forms: the entry's (E71's two bisections) and E139's (E77's `hold_rates`)
+# the hold forms: E139's (E136's `hold_at`, E77's `hold_rates`: E77's TIED_ON, THR_BRACKET, THR_STEP, APL_BRACKET and
+# APL_STEP, E69's BISECT_ITERS; the tests check they are E77's), of record as ruled, and the entry's E71 form, superseded
+# before any arm was read and kept for the record
 HOLD_FORMS: Dict[str, dict] = {
     'E71': dict(tied_on=('wAPLKC_scale', 'wAPLPN_scale'), thr_bracket=(0.1, 10.0), thr_step=1.1,
                 apl_bracket=(1 / 32, 32.0), apl_step=1.4),
     'E139': dict(tied_on=('wAPLKC_scale', 'wKCAPL_scale', 'wPNAPL_scale'), thr_bracket=(0.1, 10.0), thr_step=1.1,
                  apl_bracket=(0.1, 10.0), apl_step=1.25),
 }
-HOLD_FORM = 'E71'
+HOLD_FORM = 'E139'
+# the rulings of 2026-12-03 on the code's eleven points, before any arm was read
+RULINGS = dict(note='notes/E161_rulings.md',
+               planner='planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-03 12:40')
+# mixtures (any dilution) are named by these prefixes; a mixture is left out with a single odor of its session
+MIXTURE_PREFIXES: Tuple[str, ...] = ('kmix', 'cmix')
 # the APL-off condition (APL->KC and APL->bouton at 0; the family has no APL-off parameters of its own)
 APL_OFF: Dict[str, float] = {'wAPLKC_scale': 0.0, 'wAPLPN_scale': 0.0}
 # the drive's window (kcq.stage_readings' windows: 'win' MODEL_WINDOW, 'pre_settled' SETTLED_PRE_WINDOW)
@@ -309,11 +323,21 @@ def permuted_breadth(breadth: pd.Series, kc_type: pd.Series, n_claws: pd.Series,
     return out
 
 
+def is_mixture(abbrev: str) -> bool:
+    """Whether a stimulus is a mixture of its session (kmix, cmix at any dilution: MIXTURE_PREFIXES)."""
+    return str(abbrev).startswith(MIXTURE_PREFIXES)
+
+
 def kept_stimuli(stimuli: pd.DataFrame, exclude_abbrevs: Sequence[str] = ()) -> List[str]:
-    """The stimuli of the odors on hand (`stimuli`: one row per stimulus, columns 'key' and 'abbrev', as `on_hand`
-    gives) whose abbreviation is not among `exclude_abbrevs` (any concentration), as keys in order."""
+    """The stimuli of the odors on hand (`stimuli`: one row per stimulus, columns 'key', 'abbrev' and, for the mixture
+    rule, 'session', as `on_hand` gives) not left out for `exclude_abbrevs` (a read panel's odors), as keys in order: a
+    stimulus is left out when its abbreviation is among them (any concentration), and a mixture (`is_mixture`) when a
+    single odor of its session is among them (rulings, point 4)."""
     ex = set(map(str, exclude_abbrevs))
-    return [str(k) for k, a in zip(stimuli['key'], stimuli['abbrev']) if str(a) not in ex]
+    ab = [str(a) for a in stimuli['abbrev']]
+    ses = [str(x) for x in stimuli['session']] if 'session' in stimuli.columns else [None] * len(ab)
+    hit = {x for x, a in zip(ses, ab) if x is not None and not is_mixture(a) and a in ex}
+    return [str(k) for k, a, x in zip(stimuli['key'], ab, ses) if a not in ex and not (is_mixture(a) and x in hit)]
 
 
 def arm_weights(spec: ArmSpec, wAPLKC0: pd.Series, wKCAPL0: pd.Series, breadths: Mapping[str, pd.Series]
@@ -338,6 +362,13 @@ def stimuli_table() -> pd.DataFrame:
     return on_hand()[1]
 
 
+def _e139_spreads() -> Dict[str, float]:
+    """E139's spreads of the family as scored (results/E139_normalization_ladder/classes.json 'spreads': megamat's on
+    the measure against E136's held-out half, and the held-out panels'), the bar the score checks its own against."""
+    rec = _read_json(H.results_dir('E139_normalization_ladder') / 'classes.json')
+    return {k: float(v) for k, v in (rec.get('spreads') or {}).items()}
+
+
 def lock_contents() -> dict:
     """The definitions the lock fixes (`write_lock`), with the odors on hand and each panel's left-out stimuli."""
     from experiments import E134_population_baseline as B
@@ -354,7 +385,8 @@ def lock_contents() -> dict:
         odors_on_hand=json.loads(st.to_json(orient='records')),
         n_stimuli=int(len(st)),
         panel_odors=panel_odors, left_out=left,
-        leave_out_rule="a stimulus is left out when its abbreviation is among the read panel's, at any concentration",
+        leave_out_rule=("a stimulus is left out when its abbreviation is among the read panel's, at any concentration, "
+                        "and a mixture (kmix, cmix, at any dilution) when a single odor of its session is among them"),
         breadth=("each KC's summed APL-off spike count over the stimuli, in E10's bouton base at E3's parameters on the "
                  "wiring (the family's breadth over the APL16 input)"),
         breadth_factor='((breadth + 1) / mean(breadth + 1)) ** k over the KCs (pyolfsysm.rebuild.breadth_weights)',
@@ -368,13 +400,39 @@ def lock_contents() -> dict:
         prepass=("E71's: the base with APL off and the factor, fixed_thr re-tuned by E69's bisect_factor (E10's "
                  "PREPASS brackets) to the factor-free run's APL-off count, the breadth over the APL16 input"),
         hold=dict(form=HOLD_FORM, **HOLD_FORMS[HOLD_FORM], off=APL_OFF,
-                  note=("the entry's: E69's two bisections as E71 held them; E139's reads held the rates by E77's "
-                        "hold_rates (HOLD_FORMS['E139'])")),
+                  note=("E139's, of record as ruled (rulings, point 1): E136's hold_at, E77's hold_rates: the somatic "
+                        "threshold bisected with APL off, then one factor on APL->KC with KC->APL and bouton->APL tied; "
+                        "APL->bouton and KC-KC the family's; 'cannot hold a response rate' is E139's rule (a bracket's "
+                        "bound, or a rate more than E136's HOLD_TOL from its target); the entry's E71 form is "
+                        "superseded and not read"),
+                  hold_tol=0.005),
         start=("the family's saved run on the panel and wiring (megamat E134 megamat_held, validation2 E136's family "
                "read, mixtures E134 mixtures_held, APL16 the wiring's fit), held at that run's own response counts "
                "with APL on and off (E136's read_targets recorded beside)"),
         dl=dict(choose_from=list(DL_FROM), rule=("the lower mean over T of the megamat stage error on strength by odor "
-                                                  "against all flies (E136's score_megamat, half None)")),
+                                                  "against all flies (E136's score_megamat, half None), among the D arms "
+                                                  "whose megamat reads are held on every T wiring; an exact tie to D1; "
+                                                  "neither held, DL is not read")),
+        spread=dict(
+            bar=("megamat's spreads, on the measure and in the guard: the SD over the family's eight wirings of its "
+                 "values against E136's held-out half, as E136 scored them (checked against E139's classes.json within "
+                 "1e-9); the held-out panels' are the same under both"),
+            beside=("the spreads against all flies, with the classes under them; a class that differs between the "
+                    "two is a near-tie (rule 5)"),
+            e139_values=_e139_spreads()),
+        classes=("megamat read against all its flies; an arm read on S classed on all eight wirings, an arm read on T "
+                 "only compared and not classed; outcome (z): an arm whose holds fail on two or more of the four T "
+                 "wirings stops and is not read on S, with one failed hold it keeps no class"),
+        coresponse=dict(source="E160's run_coresponse(run, reading, wiring) after E160's lock",
+                        readings=list(CO_READINGS),
+                        falls_and_moves="read on the error's absolute value",
+                        part_s="part S's list is final only once the co-response is read; none is closed before"),
+        pattern_of_sharing=("E154's pattern term (split_terms on the read's own sharing views, E154's reread_split), for "
+                            "K0 and the family, at megamat's somata and validation2's baseline somata (validation2/k), "
+                            "against all flies; its spread the SD over the family's eight wirings, megamat's against "
+                            "E136's held-out half; until read, 'the weighting does nothing off its panel' is 'not read'"),
+        kp_share="the score records, per wiring and draw, the share of KCs whose breadth a draw changed",
+        rulings=dict(RULINGS, points=11, superseded_lock='36dfa63e19c1 (2026-12-03 12:20)'),
         measure="strength by odor (E139's, E136's MEASURES['strength']); every view beside",
         time=_now(), host=_host())
 
@@ -949,7 +1007,7 @@ def onepass_check(wiring: str) -> dict:
     return rec
 
 
-def part_identity(wiring: str = 'real', panels: Sequence[str] = ('megamat', 'apl16')) -> dict:
+def part_identity(wiring: str = 'real', panels: Sequence[str] = PANELS) -> dict:
     """Part I: on one wiring, the odors on hand in one pass (`onepass_check`), then the family through the arms' path
     (arm F: `run_read`) on each of `panels` against its saved run (`start_point`): 0 differing spike counts and responses
     with APL on and off, both holds at factor 1; and the arms' factors at exponent 0 and power 0 (K0's APL->KC weights
@@ -1350,7 +1408,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
                                               "s_arms.json's (the arms part S reads on the S wirings)")
     ap.add_argument('--wirings', default='T', choices=('T', 'S', 'all'))
     ap.add_argument('--wiring', default='real', help='--part identity: the wiring')
-    ap.add_argument('--panels', nargs='+', default=['megamat', 'apl16'], choices=PANELS,
+    ap.add_argument('--panels', nargs='+', default=list(PANELS), choices=PANELS,
                     help='--part identity: the panels')
     ap.add_argument('--reverse', action='store_true')
     ap.add_argument('--reclaim', action='store_true')
