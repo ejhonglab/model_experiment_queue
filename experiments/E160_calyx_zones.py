@@ -25,9 +25,10 @@ The tables (part Z):
   co-responses, and the share of the variance of a KC's number of odors it explains against 200 permutations, the
   class "carries" / "a handle" / "none" (the entry's).
 
-Outputs (results/E160_coresponders/, written by `score_part_z`): part_z_frames.json, part_z_positions.csv,
-part_z_claw_spread.csv, part_z_types_by_zone.csv, part_z_coresponders.csv, provenance_part_z.json; every table has a
-`key` column of plain ASCII row names.
+Outputs (results/E160_coresponders/, disco's folder, written by `score_part_z`): zones_<calyx>.parquet (one row per KC:
+kc_id, the body ID of its calyx's table, and its zone labels; disco's form of 2026-12-03 12:06, for parts W and O),
+part_z_frames.json, part_z_positions.csv, part_z_claw_spread.csv, part_z_types_by_zone.csv, part_z_coresponders.csv,
+provenance_part_z.json; every table has a `key` column of plain ASCII row names.
 
 Usage (from the repository root, with -m; waits for disco's lock):
     ./venv/bin/python -u -m experiments.E160_calyx_zones --part z
@@ -98,6 +99,11 @@ def glomerulus_position_share(boutons: pd.DataFrame, frame: Frame, n: int = N_PE
 def claw_spread(claws: pd.DataFrame, n: int = N_PERMUTATIONS, seed: int = PERMUTATION_SEED) -> pd.DataFrame:
     """The mean distance of a KC's claws from its centroid, against claws permuted among KCs (each KC keeping its
     number of claws)."""
+    raise NotImplementedError
+
+
+def write_kc_zones(calyx: str, kc_zones: pd.DataFrame) -> Path:
+    """zones_<calyx>.parquet in the results folder: one row per KC, kc_id and its zone labels."""
     raise NotImplementedError
 
 
