@@ -5,14 +5,81 @@ at the family's antennal lobe and at the weaker normalization (experiment_priori
 subagent, claude-fable-5-2, spawned from viki 2026-12-03 11:37). Fixed scales with both response rates held again; no
 fit, no search, no gate adopted, no setting chosen.
 
-STUB (interface first): signatures and docstrings; the bodies follow in the next commit.
+"The family", the classes as scored, the bar and the wirings S = real, P1, P2, M1 and T = P3, P4, M2, M3 as in E136 and
+E139; the readings as in E134; both response rates held again as E139's settings were (E161's hold, E139's form); the
+co-response as E160's lock fixes it (E160's `run_coresponse`), and "the claws behind a response" as E160's part W reads
+them (`single_claw_share`).
+
+The bases (BASES; `base_start`):
+- 'fam', the unrefitted family: each wiring at its saved runs (megamat E134's megamat_held, validation2 E136's family
+  read, the mixtures E134's mixtures_held, APL16 the wiring's fit, E90's part B), the breadth behind APL->KC the lab
+  input's (E161's `start_point`);
+- 'inhadd314', the family's calyx at the additive term 314 of the antennal lobe's normalization (E139's saved setting
+  F_inhadd314, megamat only as scored): megamat, validation2 and the mixtures E139's reads (E136's A1 model at E139's
+  `point_z('F', 314)`, the lab input's breadth); APL16 E102's part-B point at 314 (E139 scores F's APL16 rows from it),
+  whose breadth E102 took again at the rung (`E102.point_breadth`), so an arm at this base reads the APL16 panel on
+  E102's model.
+
+The arms (ARMS; each an existing olfsysm / pyolfsysm option, named in the lock):
+- C1, C2: the per-claw threshold, `fit_mb_model`'s `claw_thr` (olfsysm mp.kc.claw_thr: each claw's drive enters the KC's
+  sum as max(x - claw_thr, 0)), 40 and 70 Hz at 'fam'; at 'inhadd314' the Hz at the same quantiles of the claws' drive
+  over megamat's odors with APL off (`claw_drive_quantiles`, written into the lock);
+- N2: the claw coincidence rule, `n_claws_active_to_spike=2` (E13's). NOT an existing option at either base: olfsysm
+  refuses it beside the family's KC-KC inhibition, and pyolfsysm's fixed-parameter simulator refuses it outright
+  (`N2_REFUSALS`); its reads refuse until a ruling (the lock's open points);
+- G1 (part G): each claw weighted by its PN->KC synapse count over the mean (`connectome_wPNKC`'s
+  claw_weight='synapses', Pratyush's hemibrain, E27's anatomical arm), as the `_wPNKC` override;
+- G2a, G2b (part G): each glomerulus's PN->claw weights times (the typical peak over its own peak) to the powers 0.5 and
+  1 (E20's form, `gained_wPNKC`), the peaks the largest ORN input over the odors on hand (E161's 55 stimuli), as the
+  `_wPNKC` override;
+- B (part I): the base itself through the arms' path; C0, G0 (part I): a threshold of 0 Hz and G2's form at power 0,
+  which must return the base.
+
+A read is one arm at one base on one wiring and one panel's input (`read`; E161's): the arm built from the base's saved
+run on the panel (`base_start`), both response counts held again at that run's own counts (E161's `hold_arm`), both
+conditions run with every stage saved (E134's `run_stages`); the APL16 read also runs the arm at its held parameters on
+E98's extended input (`run_extended`, the KCs at a low concentration by E102's reading); a threshold arm's megamat read
+also saves its claws after the threshold ('<tag>_clawafter', E136's A3). "A read" of the entry (one arm, one base, one
+wiring) is the four panels.
+
+Parts (CLI `--part`):
+- lock: experiments/E163_lock.json and results/.../lock.json, byte-identical (commit it before any read);
+- identity (part I): on one wiring, B at both bases on every panel against the saved runs, and C0 and G0 on megamat and
+  APL16 against the base (0 differing counts and responses, both holds at factor 1); results/.../identity_<wiring>.json;
+- read (parts C, G, S): `--arms ... --bases ... --wirings T|S|all [--reverse]`; part G's reads of a base wait until part
+  C's reads of that base on those wirings are done, and refuse once results/.../part_g_dropped.json exists;
+- score: the classes as scored in E139 of each arm against its own base, the co-response, the single-claw share, the
+  KCs at a low concentration, the bands and the APL-effect statistics (`part_score`).
+
+Outputs: results/E163_claw_forms/ (lock.json, reads_<host>_<lane>.csv, provenance_read_<host>_<lane>.json, claims/,
+identity_<wiring>.json, score_*.csv, classes.json); runs in outputs/E163_claw_forms/read/ and
+data/model_outputs/E163_claw_forms/read/ (E134's step-3 layout; '<tag>_extended_<on|acute_off>_<responses|
+spike_counts>.parquet' beside the APL16 reads, '<tag>_clawafter' beside the threshold arms' megamat reads, and
+'<tag>_factors.parquet', each KC's type, claws and threshold after the hold).
+
+Holds (CLAUDE.md): Pratyush's hemibrain only (the family's wirings); no olfsysm change; no free input factor (G1's counts
+and G2's one exponent); nothing published.
+
+Usage (from the repository root):
+    OMP_NUM_THREADS=16 OMP_THREAD_LIMIT=16 MALLOC_ARENA_MAX=4 PYTHONUNBUFFERED=1 nice -n 10 ./venv/bin/python -u \\
+        -m experiments.E163_claw_forms --part read --lane <host> --arms C --bases fam inhadd314 --wirings T [--reverse]
+    ./venv/bin/python -u -m experiments.E163_claw_forms --part identity --wiring real
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+import argparse
+import gc
+import hashlib
+import json
+import os
+import resource
+import socket
+import time
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 
+import numpy as np
 import pandas as pd
 
 from kcq import harness as H
@@ -21,117 +88,1345 @@ EXPERIMENT = 'E163_claw_forms'
 SCRIPT = 'experiments/E163_claw_forms.py'
 LOCK_COPY = H.HERE / 'experiments' / 'E163_lock.json'
 LOCK_NAME = 'lock.json'
+PLANNER = 'a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-03 11:37'
+ENTRY = ("experiment_priorities.md item E163 (proposed by viki 2026-12-03 12:05; moved by viki on Tom's request of "
+         "2026-12-03 about 11:33, relayed by hal at 11:35)")
+# the panels a read covers (E136's READ_PANELS)
 PANELS: Tuple[str, ...] = ('megamat', 'validation2', 'mixtures', 'apl16')
+# the weaker normalization's additive term (E139's rung) and E139's variant there
+RUNG = 314.0
+E139_VARIANT = 'F_inhadd314'
+# the family's per-claw levels (Hz) of C1 and C2
+FAMILY_LEVELS: Dict[str, float] = {'C1': 40.0, 'C2': 70.0}
+# the coincidence rule's claws (E13's n_claws_active_to_spike)
+N_CLAWS = 2
+# G2's powers
+G2_POWERS: Dict[str, float] = {'G2a': 0.5, 'G2b': 1.0}
+# the low concentration (E102's outcome (e)): the stimulus of E98's extended input and the flies' response rate there
+# (control flies, APL on; E102's `flies_low`, quoted by the entry)
+FLIES_LOW_ON = 0.050
+# the classes (the entry's): "through the single claws" lowers the single-claw share by this share of the base's or more
+SINGLE_CLAW_FALL = 0.25
+# a claw "carries" a response when it alone has half of the response's drive or more (E160's `_claws_for_half` == 1)
+SINGLE_CLAW_CLAWS = 1
+# the reading the single-claw share and the co-response's "moves toward the flies" are read at (megamat's somata)
+SINGLE_CLAW_READING = 'megamat/kc_soma'
+# Tom's objection to part G drops it whole: this file in out_dir() stops every G read
+PART_G_DROPPED = 'part_g_dropped.json'
+# why N2 is not an existing option at the family's bases (pyolfsysm's own refusals)
+N2_REFUSALS: Tuple[str, ...] = (
+    "pyolfsysm.mb_model.fit_mb_model: 'kc_kc_inh not supported with n_claws_active_to_spike (inhibition acts on somatic "
+    "Vm, which then does not determine spiking)'; the family's KC-KC inhibition (wKCKC_scale > 0) is a model kwarg",
+    "pyolfsysm.mb_model._simulator_unsupported_kws holds 'n_claws_active_to_spike': make_fixed_param_kc_simulator, the "
+    "path of every hold and read of E136, E139, E161 and here, refuses it",
+    "fit_mb_model also refuses claw_thr / claw_sat / claw_pow and ext_inh_kc beside it (the rule replaces the summed "
+    "drive by a count of claws above a per-claw threshold)",
+)
+
+
+class NotAnOption(RuntimeError):
+    """An arm that is not an existing olfsysm / pyolfsysm option at the family's bases (N2): it waits on a ruling."""
 
 
 @dataclass(frozen=True)
 class BaseSpec:
-    """One of the two bases: 'fam' (the unrefitted family) and 'inhadd314' (the family's calyx at the additive term
-    314 of the antennal lobe's normalization, E139's saved setting F_inhadd314)."""
+    """One of the two bases.
+
+    Attributes:
+        name: 'fam' or 'inhadd314'.
+        description: in plain words.
+        reference: the name E136's score functions read the base's saved runs under (E136's FAMILY, or E139's
+            variant).
+    """
     name: str
     description: str
+    reference: str
+
+
+BASES: Dict[str, BaseSpec] = {b.name: b for b in (
+    BaseSpec('fam', 'the unrefitted family (C2 on E72 part B\'s eight wirings, each at its own fit; E83)', 'family'),
+    BaseSpec('inhadd314', "the family's calyx at the additive term 314 of the antennal lobe's normalization (E139's "
+             "saved setting F_inhadd314; its APL16 runs E102's part-B point at 314)", E139_VARIANT),
+)}
 
 
 @dataclass(frozen=True)
 class ArmSpec:
-    """One arm: 'B' (the base itself through the arms' path, part I), C1 / C2 (the per-claw threshold), N2 (the claw
-    coincidence rule), G1 (synapse-count claw weights), G2a / G2b (the drive normalization)."""
+    """One arm.
+
+    Attributes:
+        name: the arm's name.
+        part: 'I' (the identities), 'C' (the claw arms) or 'G' (the glomerulus gains).
+        form: 'base', 'claw_thr', 'coincidence', 'synapses' or 'drive_norm'.
+        level: the per-claw threshold (Hz) at 'fam' ('claw_thr'; at 'inhadd314' the quantile rule's, `claw_level`).
+        power: G2's power ('drive_norm').
+        description: in plain words.
+    """
     name: str
     part: str
     form: str
+    level: Optional[float] = None
+    power: Optional[float] = None
     description: str = ''
 
 
+ARMS: Dict[str, ArmSpec] = {a.name: a for a in (
+    ArmSpec('B', 'I', 'base', description="the base itself through the arms' path"),
+    ArmSpec('C0', 'I', 'claw_thr', level=0.0, description='a per-claw threshold of 0 Hz (returns the base)'),
+    ArmSpec('G0', 'I', 'drive_norm', power=0.0, description="G2's form at power 0 (returns the base)"),
+    ArmSpec('C1', 'C', 'claw_thr', level=FAMILY_LEVELS['C1'],
+            description="each claw's drive enters the KC's sum as its excess over 40 Hz at the family's base (at the "
+                        "weaker normalization the Hz at the same quantile of the claws' drive)"),
+    ArmSpec('C2', 'C', 'claw_thr', level=FAMILY_LEVELS['C2'],
+            description="each claw's drive enters the KC's sum as its excess over 70 Hz at the family's base (at the "
+                        "weaker normalization the Hz at the same quantile of the claws' drive)"),
+    ArmSpec('N2', 'C', 'coincidence',
+            description="a KC spikes only if two of its claws are each driven above the rule's per-claw level (E13); "
+                        "not an existing option beside the family's KC-KC inhibition (N2_REFUSALS)"),
+    ArmSpec('G1', 'G', 'synapses',
+            description="each claw weighted by its PN->KC synapse count over the mean (Pratyush's hemibrain)"),
+    ArmSpec('G2a', 'G', 'drive_norm', power=G2_POWERS['G2a'],
+            description="each glomerulus's PN->claw weights times (typical peak / its peak) ** 0.5"),
+    ArmSpec('G2b', 'G', 'drive_norm', power=G2_POWERS['G2b'],
+            description="each glomerulus's PN->claw weights times (typical peak / its peak) ** 1"),
+)}
+# the families of parts (a lane's --arms may name a part)
+PART_ARMS: Dict[str, Tuple[str, ...]] = {'I': ('B', 'C0', 'G0'), 'C': ('C1', 'C2', 'N2'), 'G': ('G1', 'G2a', 'G2b')}
+
+
+# ---------------------------------------------------------------------------
+# folders and records
+
 def out_dir() -> Path:
     """<shared>/results/E163_claw_forms/ (created)."""
-    raise NotImplementedError
+    d = H.results_dir(EXPERIMENT)
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def archive_dir() -> Path:
+    """<shared>/data/model_outputs/E163_claw_forms/."""
+    return H.shared_dir() / 'data' / 'model_outputs' / EXPERIMENT
+
+
+def local_dir(part: str = '') -> Path:
+    """outputs/E163_claw_forms/[<part>/] (created)."""
+    d = H.outputs_dir(EXPERIMENT) / part if part else H.outputs_dir(EXPERIMENT)
+    d.mkdir(parents=True, exist_ok=True)
+    return d
 
 
 def read_dirs() -> List[Path]:
-    """Where the reads' runs are: outputs/E163_claw_forms/read/, then the archive's read/."""
-    raise NotImplementedError
+    """Where the reads' runs are: outputs/.../read/, then the archive's read/."""
+    return [local_dir('read'), archive_dir() / 'read']
+
+
+def lock_path() -> Path:
+    """The shared copy of the lock, results/.../lock.json."""
+    return out_dir() / LOCK_NAME
+
+
+def _host() -> str:
+    return socket.gethostname().split('.')[0]
+
+
+def _now() -> str:
+    return time.strftime('%Y-%m-%d %H:%M')
+
+
+def _json_default(x):
+    return x.item() if hasattr(x, 'item') else str(x)
+
+
+def _write_json(path: Path, obj) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f'.{path.name}.{_host()}.{os.getpid()}.tmp')
+    tmp.write_text(json.dumps(obj, indent=1, default=_json_default) + '\n')
+    os.replace(tmp, path)
+
+
+def _read_json(path: Path) -> dict:
+    return json.loads(path.read_text()) if path.exists() else {}
+
+
+def _put_parquet(df: pd.DataFrame, path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f'.{path.name}.{_host()}.{os.getpid()}.tmp')
+    y = df.copy()
+    y.columns = [str(c) for c in y.columns]
+    y.to_parquet(tmp)
+    os.replace(tmp, path)
+
+
+def _sha(x) -> str:
+    """sha256 of float64 values (E77's breadth_sha256)."""
+    a = np.ascontiguousarray(np.asarray(x, dtype=float), dtype='<f8')
+    return hashlib.sha256(a.tobytes()).hexdigest()
+
+
+def _sha256_file(path: Path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def _commits() -> dict:
+    return {k: v for k, v in H.code_commits().items() if not isinstance(v, (dict, list))}
+
+
+def _peak_rss_gb() -> float:
+    """The process's peak resident memory so far (GB; Linux ru_maxrss in KB)."""
+    return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024 ** 2, 2)
+
+
+def _family_module():
+    """E136's module with its measure set to E139's (strength by odor alone; restored by the caller's context)."""
+    from experiments import E139_normalization_ladder as E139
+    return E139.e136()
+
+
+# ---------------------------------------------------------------------------
+# pure pieces (no simulation; the tests plant values)
+
+def variant_name(arm: str, base: str) -> str:
+    """'<arm>_<base>', the name an arm at a base is scored under (e.g. 'C1_fam')."""
+    if arm not in ARMS or base not in BASES:
+        raise ValueError(f'{arm=} {base=}')
+    return f'{arm}_{base}'
+
+
+def parse_variant(name: str) -> Tuple[str, str]:
+    """(arm, base) of a variant name (`variant_name`)."""
+    arm, sep, base = str(name).partition('_')
+    if not sep or arm not in ARMS or base not in BASES:
+        raise ValueError(f'{name!r} is not an E163 variant')
+    return arm, base
+
+
+def read_tag(arm: str, base: str, panel: str, wiring: str) -> str:
+    """'<arm>_<base>_<panel>_<wiring>', e.g. 'C1_fam_megamat_P3'."""
+    if panel not in PANELS:
+        raise ValueError(f'{panel=}')
+    return f'{variant_name(arm, base)}_{panel}_{wiring}'
+
+
+def quantile_levels(fam_drive: np.ndarray, weak_drive: np.ndarray, levels: Mapping[str, float]) -> Dict[str, dict]:
+    """The quantile rule on pooled drives: for each named level (Hz) of the family's base, the share q of the family's
+    claws' drive at or below it, and the weaker normalization's drive at that share (numpy's default, linear,
+    quantile): {name: dict(level_fam, share, level_weak)}. A level of 0 stays 0."""
+    f = np.asarray(fam_drive, dtype=float).ravel()
+    w = np.asarray(weak_drive, dtype=float).ravel()
+    if not (np.isfinite(f).all() and np.isfinite(w).all()) or not len(f) or not len(w):
+        raise ValueError('the drives must be finite and not empty')
+    out = {}
+    for k, v in levels.items():
+        v = float(v)
+        q = float(np.mean(f <= v))
+        out[k] = dict(level_fam=v, share=q, level_weak=0.0 if v == 0.0 else float(np.quantile(w, q)))
+    return out
+
+
+def typical_peak(peaks: pd.Series) -> float:
+    """The typical peak of G2: the geometric mean of the glomeruli's peaks (all positive), which G2's gain keeps at
+    every power (`drive_norm_gains_of`). ValueError where a peak is not positive."""
+    p = peaks.astype(float)
+    if not (p > 0).all():
+        raise ValueError(f'{int((p <= 0).sum())} glomeruli with a peak <= 0')
+    return float(np.exp(np.log(p.to_numpy()).mean()))
+
+
+def drive_norm_gains_of(peaks: pd.Series, power: float) -> pd.Series:
+    """G2's gain per glomerulus: (typical peak / its peak) ** power (E20's form; `typical_peak`); exactly 1 for every
+    glomerulus at power 0."""
+    p = peaks.astype(float)
+    if float(power) == 0.0:
+        return pd.Series(1.0, index=p.index)
+    return (typical_peak(p) / p) ** float(power)
+
+
+def scale_columns(W: pd.DataFrame, gains: pd.Series, level: str = 'glomerulus') -> pd.DataFrame:
+    """A claw x bouton matrix with each column times its glomerulus's gain (`gains` by glomerulus; a glomerulus
+    without a gain keeps 1, E20's rule for the glomeruli without ORN input)."""
+    g = gains.reindex(W.columns.get_level_values(level)).fillna(1.0).to_numpy(dtype=float)
+    return pd.DataFrame(W.to_numpy(dtype=float) * g[None, :], index=W.index, columns=W.columns)
+
+
+def scale_rows(W: pd.DataFrame, weights: pd.Series) -> pd.DataFrame:
+    """A claw x bouton matrix with each claw's row times its weight (`weights` indexed like W's rows)."""
+    if not weights.index.equals(W.index):
+        raise ValueError("the claw weights' index is not the wiring's rows")
+    w = weights.to_numpy(dtype=float)
+    return pd.DataFrame(W.to_numpy(dtype=float) * w[:, None], index=W.index, columns=W.columns)
+
+
+def claws_for_half(d: np.ndarray) -> float:
+    """E160's `_claws_for_half`: the fewest claws (by drive) whose positive drive sums to half the KC's summed positive
+    drive; NaN without positive drive."""
+    from experiments import E160_coresponders as E160
+    return E160._claws_for_half(d)
+
+
+def single_claw_counts(D: np.ndarray, kc_of_claw: np.ndarray, kc_ids: np.ndarray, responds: np.ndarray) -> dict:
+    """The single-claw share's counts: of the responses (`responds`: KCs x odors, KCs in `kc_ids` order), those whose
+    drive (`D`: claws x odors, positive part taken here; claws of KC `kc_of_claw`) is carried by one claw by half or more
+    (`claws_for_half` == SINGLE_CLAW_CLAWS); a response with no positive drive counts as not carried by one claw.
+    Returns dict(n_responses, n_single, share)."""
+    D = np.clip(np.asarray(D, dtype=float), 0.0, None)
+    R_ = np.asarray(responds, dtype=float) > 0.5
+    kc_of = np.asarray(kc_of_claw)
+    rows = pd.Series(np.arange(len(kc_of))).groupby(kc_of).apply(list).to_dict()
+    n, k = 0, 0
+    for i, kc in enumerate(np.asarray(kc_ids)):
+        js = np.flatnonzero(R_[i])
+        if not len(js):
+            continue
+        idx = rows.get(kc, [])
+        for j in js:
+            n += 1
+            if idx and claws_for_half(D[idx, j]) == SINGLE_CLAW_CLAWS:
+                k += 1
+    return dict(n_responses=int(n), n_single=int(k), share=float(k / n) if n else float('nan'))
+
+
+def through_single_claws(moves_toward: bool, arm_share: float, base_share: float,
+                         fall: float = SINGLE_CLAW_FALL) -> bool:
+    """"Through the single claws": an arm that moves the co-response toward the flies also lowers the single-claw share
+    by `fall` (a quarter) of its base's or more (both the means over the arm's wirings)."""
+    return bool(moves_toward and np.isfinite(arm_share) and np.isfinite(base_share) and base_share > 0
+                and arm_share <= (1.0 - fall) * base_share)
+
+
+def same_at_both_bases(cls: Mapping[str, Optional[str]], moves: Mapping[str, Optional[bool]]) -> Optional[bool]:
+    """"The same at both bases": an arm's class on the gate (`cls`, per base) and whether it moves the co-response
+    toward the flies (`moves`, per base) do not differ between the two bases; None unless both are known at both."""
+    if any(cls.get(b) is None or moves.get(b) is None for b in BASES):
+        return None
+    return bool(len({cls[b] for b in BASES}) == 1 and len({bool(moves[b]) for b in BASES}) == 1)
+
+
+def outcome_letter(identity_failed: bool, arms: Mapping[str, Mapping]) -> str:
+    """The entry's outcome over the claw arms, the first of (z), (a), (b), (c), (d) that applies: (z) an identity
+    fails; (a) an arm holds (E136's class 'holds' at either base); (b) none holds and one is free on the gate; (c) arms
+    move the co-response toward the flies only at a cost on the gate; (d) no arm moves the co-response. `arms`: per
+    (arm, base) name, its 'cls', 'free_on_the_gate' and 'moves_toward' (at megamat's somata)."""
+    if identity_failed:
+        return 'z'
+    if any(r.get('cls') == 'holds' for r in arms.values()):
+        return 'a'
+    if any(r.get('free_on_the_gate') for r in arms.values()):
+        return 'b'
+    if any(r.get('moves_toward') for r in arms.values()):
+        return 'c'
+    return 'd'
+
+
+# ---------------------------------------------------------------------------
+# the bases, the levels and the gains
+
+def _e139():
+    from experiments import E139_normalization_ladder as E139
+    return E139
 
 
 def base_start(base: str, wiring: str, panel: str) -> dict:
-    """A read's start at a base: the base's saved run on the panel and wiring, its APL-on parameters, its model kwargs
-    beside the family's and the breadth behind its APL->KC weights."""
-    raise NotImplementedError
+    """A read's start at a base: the base's saved run on the panel and wiring and its APL-on parameters (E161's
+    `start_point` at 'fam'; at 'inhadd314' E139's read F_inhadd314 on megamat, validation2 and the mixtures, and E102's
+    point at 314 on the APL16 input), the model kwargs beside the family's (the run's own pn_inhadd and pn_inhsc at
+    'inhadd314') and the breadth behind the APL->KC weights (None: the lab input's; E102's at the rung on 'inhadd314's
+    APL16 input, checked against the point's breadth_sha256). Returns dict(params, run, kws, breadth, breadth_source)."""
+    from experiments import E161_kc_specific_gains as E161
+    if base not in BASES or panel not in PANELS:
+        raise ValueError(f'{base=} {panel=}')
+    if base == 'fam':
+        p, run = E161.start_point(wiring, panel)
+        return dict(params=p, run=run, kws={}, breadth=None, breadth_source="the lab input's (E83 wiring_parts)")
+    E139 = _e139()
+    if panel == 'apl16':
+        from experiments import E102_antennal_lobe_normalization as E102
+        run = E139.load_e102_run(RUNG, wiring)
+        if run is None:
+            raise FileNotFoundError(f"E102's point at {RUNG:g} on {wiring} is not saved")
+        info = run.info
+        kws = dict(pn_inhadd=float(info['pn_inhadd']), pn_inhsc=float(info['pn_inhsc']))
+        breadth = E102.point_breadth(wiring, kws)
+        if _sha(breadth.to_numpy()) != info.get('breadth_sha256'):
+            raise RuntimeError(f"{wiring}: E102's breadth at {RUNG:g} taken again differs from its point's")
+        return dict(params={k: float(v) for k, v in info['params'].items()}, run=run, kws=kws, breadth=breadth,
+                    breadth_source=f"E102's at {RUNG:g} (E102.point_breadth; its point's breadth_sha256)")
+    with _family_module() as F:
+        run = E139.load_variant_run(F.ReadPoint(E139_VARIANT, panel, wiring, None))
+    if run is None:
+        raise FileNotFoundError(f"E139's {E139_VARIANT} {panel} run on {wiring} is not saved")
+    info = run.info
+    kws = dict(pn_inhadd=float(info['pn_inhadd']), pn_inhsc=float(info['pn_inhsc']))
+    return dict(params={k: float(v) for k, v in info['params'].items()}, run=run, kws=kws, breadth=None,
+                breadth_source="the lab input's (E83 wiring_parts), as E136's read_at holds it")
 
 
-def claw_drive_quantiles(wirings: Sequence[str]) -> dict:
-    """The quantile rule: the share of the family's claws' drive (megamat, APL off) at or below each of the family's
-    levels (40 and 70 Hz), and the weaker normalization's drive at those shares (Hz)."""
-    raise NotImplementedError
+def claw_drive(run, condition: str = 'off') -> np.ndarray:
+    """A saved run's claws' drive: the window mean of each claw's input (E90's claw_win: the claw's PN input minus
+    APL's inhibition, clipped at 0, before any per-claw transfer) on every odor of the run, with APL off by default."""
+    return run.conditions[condition]['claw_win'].to_numpy(dtype=float)
 
 
-def synapse_claw_weights(wiring: str) -> pd.Series:
-    """G1: each claw's PN->KC synapse count over the mean (Pratyush's hemibrain, claw_weight='synapses')."""
-    raise NotImplementedError
+def claw_drive_quantiles(wirings: Optional[Sequence[str]] = None) -> dict:
+    """The quantile rule (the entry's): the claws' drive over megamat's odors with APL off at each base's saved megamat
+    run (`claw_drive`), pooled over `wirings` (default all eight); the share of the family's drive at or below each of
+    FAMILY_LEVELS and the weaker normalization's drive at that share (`quantile_levels`), the pooled values of record
+    and each wiring's beside."""
+    from experiments import E136_stage_population_fit as F
+    ws = tuple(F.WIRINGS if wirings is None else wirings)
+    drives = {b: {} for b in BASES}
+    for w in ws:
+        for b in BASES:
+            drives[b][w] = claw_drive(base_start(b, w, 'megamat')['run'])
+    pooled = quantile_levels(np.concatenate([drives['fam'][w].ravel() for w in ws]),
+                             np.concatenate([drives['inhadd314'][w].ravel() for w in ws]), FAMILY_LEVELS)
+    per = {w: quantile_levels(drives['fam'][w], drives['inhadd314'][w], FAMILY_LEVELS) for w in ws}
+    desc = {b: {w: dict(n=int(d.size), mean=float(d.mean()), median=float(np.median(d)), p90=float(np.quantile(d, 0.9)),
+                        max=float(d.max())) for w, d in drives[b].items()} for b in BASES}
+    return dict(wirings=list(ws), pooled=pooled, per_wiring=per, drive=desc,
+                levels={'fam': {k: float(v) for k, v in FAMILY_LEVELS.items()},
+                        'inhadd314': {k: float(v['level_weak']) for k, v in pooled.items()}})
+
+
+def claw_level(arm: str, base: str, lock: Optional[Mapping] = None) -> float:
+    """A threshold arm's level (Hz) at a base: the arm's own at 'fam' (and 0 for C0 at both); at 'inhadd314' the lock's
+    quantile rule (`claw_drive_quantiles`' 'levels', written into the lock)."""
+    spec = ARMS[arm]
+    if spec.form != 'claw_thr':
+        raise ValueError(f'{arm} has no per-claw threshold')
+    if base == 'fam' or float(spec.level) == 0.0:
+        return float(spec.level)
+    lock = lock if lock is not None else require_lock(check_git=False)
+    return float(lock['quantile_rule']['levels'][base][arm])
+
+
+_C: dict = {}
+
+
+def synapse_claw_weights() -> pd.Series:
+    """G1's claw weights: each claw's PN->KC synapse count over the mean over the hemibrain's claws, from
+    `connectome_wPNKC` with the family's wiring kwargs and claw_weight='synapses' (Pratyush's hemibrain; E27's
+    anatomical arm), one value per claw row (its one non-zero entry), indexed like the family's claw x bouton matrix.
+    RuntimeError unless that matrix has the hemibrain wiring's rows, columns and non-zero entries exactly. Cached."""
+    if 'syn' not in _C:
+        from experiments import E10_joint_fit as J
+        from experiments import E83_cross_wiring_fit as E83
+        from pyolfsysm import mb_model as M
+        W = E83.wiring_parts('real')['W']
+        S = M.connectome_wPNKC(**M.get_connectome_wPNKC_params(dict(J.base_kws(None), claw_weight='synapses')))
+        if not (S.index.equals(W.index) and S.columns.equals(W.columns)
+                and np.array_equal(S.to_numpy() > 0, W.to_numpy() > 0)):
+            raise RuntimeError("claw_weight='synapses' gives another matrix than the family's hemibrain wiring")
+        if ((S.to_numpy() > 0).sum(axis=1) != 1).any():
+            raise RuntimeError('a claw without exactly one synapse-weighted entry')
+        _C['syn'] = pd.Series(S.to_numpy(dtype=float).sum(axis=1), index=S.index, name='claw_weight')
+    return _C['syn']
+
+
+def glomerulus_peaks() -> pd.Series:
+    """G2's peaks: each glomerulus's largest ORN input over the odors on hand (E161's `on_hand`: the model inputs of
+    megamat, validation2, the mixture sessions and the APL16 panel, 55 stimuli; Hz, as the model takes them)."""
+    from experiments import E161_kc_specific_gains as E161
+    X, _ = E161.on_hand()
+    return X.max(axis=1).astype(float).rename('peak')
 
 
 def drive_norm_gains(power: float) -> pd.Series:
-    """G2: each glomerulus's gain (typical peak / its peak) ** power, the peaks over the odors on hand."""
-    raise NotImplementedError
+    """G2's gains at a power on the glomeruli with ORN input (`drive_norm_gains_of` of `glomerulus_peaks`)."""
+    return drive_norm_gains_of(glomerulus_peaks(), power)
 
 
-def arm_wiring(arm: str, wiring: str) -> pd.DataFrame:
-    """An arm's claw x bouton matrix on a wiring (the wiring's own for every arm but G1 and G2)."""
-    raise NotImplementedError
+def arm_wiring(arm: str, wiring: str) -> Optional[pd.DataFrame]:
+    """An arm's claw x bouton matrix on a wiring: None (the wiring's own) for every arm but G1, G0, G2a and G2b; G1 the
+    wiring's matrix with each claw's row times its synapse weight (`synapse_claw_weights`: a claw keeps its own count on
+    a re-drawn wiring, whose rows are the hemibrain's claws); G0, G2a, G2b each glomerulus's columns times its gain
+    (`drive_norm_gains`)."""
+    from experiments import E83_cross_wiring_fit as E83
+    spec = ARMS[arm]
+    if spec.form not in ('synapses', 'drive_norm'):
+        return None
+    W = E83.wiring_parts(wiring)['W']
+    if spec.form == 'synapses':
+        s = synapse_claw_weights()
+        if not s.index.equals(W.index):
+            raise RuntimeError(f"{wiring}: the wiring's rows are not the hemibrain's claws")
+        return scale_rows(W, s)
+    return scale_columns(W, drive_norm_gains(float(spec.power)))
 
 
-def build_arm(arm: str, base: str, wiring: str, panel: str, params: Mapping[str, float], orn=None):
-    """An arm's model at a base on a wiring and a panel's input at `params` (E134's Built)."""
-    raise NotImplementedError
+# ---------------------------------------------------------------------------
+# the model of an arm, its hold and its read
+
+def build_model(wiring: str, panel: str, params: Mapping[str, float], kws: Optional[Mapping] = None,
+                breadth: Optional[pd.Series] = None, W: Optional[pd.DataFrame] = None,
+                orn: Optional[pd.DataFrame] = None):
+    """The family on one wiring as E134's `build_family` builds it (E83's `build_simulator`: the bouton base's kwargs,
+    the wiring's normalized APL weights, APL->KC breadth-weighted at E83's BREADTH_K, the KC-KC scale and tau), with
+    three overrides, each the family's when None: `kws` (model kwargs beside the family's, e.g. claw_thr, pn_inhadd),
+    `breadth` (behind the APL->KC weights; the lab input's) and `W` (the claw x bouton matrix passed as `_wPNKC`).
+    With none given its outputs are build_family's. Returns E134's Built."""
+    from experiments import E10_joint_fit as J
+    from experiments import E134_population_baseline as B
+    from experiments import E83_cross_wiring_fit as E83
+    from experiments.E77_input_screen import _scalar_kws
+    from kcq import stage_readings as R
+    from pyolfsysm.mb_model import make_fixed_param_kc_simulator
+    Pp = E83.wiring_parts(wiring)
+    given = orn
+    orn = B.panel_input(panel) if orn is None else orn
+    p = dict(params)
+    W0 = Pp['W']
+    W = W0 if W is None else W
+    if not (W.index.equals(W0.index) and W.columns.equals(W0.columns)):
+        raise ValueError(f"{wiring}: a claw x bouton matrix with other rows or columns than the wiring's")
+    b = Pp['breadth'] if breadth is None else breadth
+    wnorm = Pp['wnorm']
+    wAPLKC = J.breadth_weights(wnorm['wAPLKC'], b, E83.BREADTH_K)
+    extra = dict(kws or {})
+    sim, _ = make_fixed_param_kc_simulator(orn, initial_params=p, **dict(J.base_kws(None), **extra), _wPNKC=W,
+                                           _wAPLKC=wAPLKC, _wKCAPL=wnorm['wKCAPL'], _wAPLPN=wnorm['wAPLPN'],
+                                           _wPNAPL=wnorm['wPNAPL'], kc_kc_inh=p['wKCKC_scale'], kc_kc_tau=J.TAU)
+    cells = dict(zip(sim.__code__.co_freevars, sim.__closure__))
+    if not np.array_equal(cells['wAPLKC_unscaled'].cell_contents.ravel(), wAPLKC.to_numpy()):
+        raise RuntimeError("the simulator's unscaled APL->KC weights are not the ones it was built with")
+    info = dict(model=B.FAMILY, wiring=wiring, fit_folder=Pp['folder'], fit_tag=Pp['tag'],
+                kws=_scalar_kws(dict(J.base_kws(None), **extra, kc_kc_inh=p['wKCKC_scale'], kc_kc_tau=J.TAU)),
+                breadth='the lab input\'s (E83 wiring_parts)' if breadth is None else f'given, sha256 {_sha(b)}',
+                e163_W_sha256=None if W is W0 else _sha(W.to_numpy()), **B._override_record(given, extra))
+    return B._simulator_built(sim, cells, W, p, orn, R.STAGE_FILES, info)
 
 
-def run_read(arm: str, base: str, wiring: str, panel: str) -> dict:
-    """One read without claiming or saving: the arm built from the base's saved run, both rates held again at that
-    run's own response counts (E161's hold), every stage saved."""
-    raise NotImplementedError
+def build_arm(arm: str, base: str, wiring: str, panel: str, params: Mapping[str, float], start: Optional[dict] = None,
+              orn: Optional[pd.DataFrame] = None, lock: Optional[Mapping] = None):
+    """An arm's model at a base on a wiring and a panel's input (or `orn`) at `params` (`build_model` with the base's
+    kwargs and breadth, `base_start`, and the arm's option: claw_thr at `claw_level`, or the `_wPNKC` override of
+    `arm_wiring`). NotAnOption for N2. Returns (Built, the arm's record: form, claw_thr, W_sha256, kws)."""
+    spec = ARMS[arm]
+    if spec.form == 'coincidence':
+        raise NotAnOption(f'{arm} is not an existing option at the family\'s bases: ' + ' | '.join(N2_REFUSALS))
+    st = start if start is not None else base_start(base, wiring, panel)
+    kws = dict(st['kws'])
+    ct = None
+    if spec.form == 'claw_thr':
+        ct = claw_level(arm, base, lock)
+        kws['claw_thr'] = float(ct)
+    W = arm_wiring(arm, wiring)
+    built = build_model(wiring, panel, params, kws=kws, breadth=st['breadth'], W=W, orn=orn)
+    rec = dict(arm=arm, base=base, form=spec.form, claw_thr=ct, power=spec.power,
+               W_sha256=None if W is None else _sha(W.to_numpy()), kws={k: float(v) for k, v in kws.items()},
+               breadth_source=st['breadth_source'])
+    built.info.update(e163=rec)
+    return built, rec
+
+
+def run_extended(arm: str, base: str, wiring: str, params: Mapping[str, float], params_off: Mapping[str, float],
+                 start: dict, held: Mapping[str, Tuple[pd.DataFrame, pd.DataFrame]],
+                 lock: Optional[Mapping] = None) -> Tuple[Dict[str, Dict[str, pd.DataFrame]], dict]:
+    """The KCs at a low concentration (E102's reading): the arm at its APL16 read's held parameters on E98's extended
+    input (`E98.b1_input`: the lab's 16 odors first, then the added stimuli), APL on and acutely off; the 16 panel
+    columns must equal the held APL16 run's counts and responses (E102's check). Returns ({'on', 'off'}: {'responses',
+    'spike_counts'}, record: the stimulus' rates, the check)."""
+    from experiments import E102_antennal_lobe_normalization as E102
+    from experiments import E98_apl_response_strength as E98
+    from kcq import stage_readings as R
+    x, _ = E98.b1_input()
+    built, _ = build_arm(arm, base, wiring, 'apl16', params, start=start, orn=x, lock=lock)
+    out = {}
+    for c, p in (('on', params), ('off', params_off)):
+        r, s = built.sim(dict(p))
+        out[c] = dict(responses=r, spike_counts=s)
+    del built
+    gc.collect()
+    chk = {}
+    for c in R.CONDITIONS:
+        for k, i in (('responses', 0), ('spike_counts', 1)):
+            ext = H.abbrev_columns(out[c][k].iloc[:, :16])
+            hd = H.abbrev_columns(held[c][i])
+            same = ext.shape == hd.shape and list(ext.columns) == list(hd.columns)
+            chk[f'{c}_{k}'] = int((ext.to_numpy(dtype=float) != hd.to_numpy(dtype=float)).sum()) if same else -1
+    rates = {}
+    od = out['on']['responses'].columns.get_level_values('odor') if isinstance(out['on']['responses'].columns,
+                                                                               pd.MultiIndex) else out['on']['responses'].columns
+    j = [i for i, o in enumerate(od) if str(o) == E102.LOW_CARRYING]
+    for c in R.CONDITIONS:
+        rates[c] = float(out[c]['responses'].iloc[:, j[0]].astype(float).mean()) if j else float('nan')
+    return out, dict(stimulus=E102.LOW_CARRYING, rate_on=rates['on'], rate_off=rates['off'], panel_columns_differ=chk,
+                     matches_held=bool(all(v == 0 for v in chk.values())), n_stimuli=int(x.shape[1]))
+
+
+def run_read(arm: str, base: str, wiring: str, panel: str, label: str = 'E163', lock: Optional[Mapping] = None,
+             extended: bool = True, claw_after: bool = True) -> dict:
+    """One read without claiming or saving: the arm at the base built from the base's saved run on the panel
+    (`base_start`, `build_arm`), both rates held at that run's own response counts (E161's `family_counts` and
+    `hold_arm`: E139's hold, the threshold with APL off, then one factor on APL->KC with KC->APL and bouton->APL tied),
+    both conditions run with every stage saved (E134's `run_stages`, which must give the hold's outputs exactly). With
+    `claw_after`, a threshold arm's megamat read also reads its claws after the threshold (E136's
+    `claw_reader_after_threshold`); with `extended`, the APL16 read also runs E98's extended input (`run_extended`).
+    Returns dict(out, out_clawafter, ext, ext_record, hold, params, params_off, targets, start, built, arm_record,
+    thresholds, start_params, seconds, peak_rss_gb)."""
+    from experiments import E134_population_baseline as B
+    from experiments import E161_kc_specific_gains as E161
+    from kcq import stage_readings as R
+    t0 = time.time()
+    st = base_start(base, wiring, panel)
+    p0, start = st['params'], st['run']
+    t_off, t_on = E161.family_counts(start)
+    size = int(start.conditions['on']['responses'].size)
+    targets = (t_off, t_on, t_off / size, t_on / size)
+    built, arec = build_arm(arm, base, wiring, panel, p0, start=st, lock=lock)
+    hold = E161.hold_arm(built, p0, targets[:2], size, label=f'{label} {read_tag(arm, base, panel, wiring)}')
+    if int(hold['on'][0].size) != size:
+        raise RuntimeError(f"{arm} {base} {panel} {wiring}: {hold['on'][0].size} entries, the base's saved run {size}")
+    p, poff = dict(hold['params']), dict(hold['params_off'])
+    out = B.run_stages(B.Point(panel, 'held', wiring), built, p, poff)
+    for c in R.CONDITIONS:
+        if B._differ(out[c]['spike_counts'], hold[c][1]) or B._differ(out[c]['responses'], hold[c][0]):
+            raise RuntimeError(f"{arm} {base} {panel} {wiring} {c}: the saved run differs from the hold's outputs")
+    out2 = None
+    if claw_after and arec['claw_thr'] and panel == 'megamat':
+        from experiments import E136_stage_population_fit as F
+        out2 = B.run_stages(B.Point(panel, 'held', wiring), built, p, poff,
+                            claw_reader=F.claw_reader_after_threshold(float(arec['claw_thr'])))
+    mp, rv, _ = built.vars()
+    thr = np.asarray(rv.kc.thr, dtype=float).ravel()
+    ext, erec = None, None
+    if extended and panel == 'apl16':
+        held = {c: (out[c]['responses'], out[c]['spike_counts']) for c in R.CONDITIONS}
+        ext, erec = run_extended(arm, base, wiring, p, poff, st, held, lock=lock)
+    return dict(arm=arm, base=base, wiring=wiring, panel=panel, out=out, out_clawafter=out2, ext=ext, ext_record=erec,
+                hold=hold, params=p, params_off=poff, targets=targets, start=start, start_params=p0, built=built,
+                arm_record=arec, thresholds=thr, seconds=round(time.time() - t0, 1), peak_rss_gb=_peak_rss_gb())
+
+
+def reads_table() -> pd.DataFrame:
+    """Every lane's reads_<host>_<lane>.csv, the last row per tag."""
+    fs = [pd.read_csv(f) for f in sorted(out_dir().glob('reads_*.csv'))]
+    if not fs:
+        return pd.DataFrame(columns=['tag'])
+    return pd.concat(fs, ignore_index=True, sort=False).drop_duplicates('tag', keep='last').reset_index(drop=True)
+
+
+def _rates_by_type(responses: pd.DataFrame) -> Dict[str, float]:
+    from experiments import E161_kc_specific_gains as E161
+    return E161._rates_by_type(responses)
+
+
+def save_read(tag: str, rr: Mapping, lane: str, lock: Mapping, part: str = 'read') -> dict:
+    """A read's runs saved in `read_dirs` (E134's step-3 layout; the claws after the threshold as '<tag>_clawafter';
+    the extended input's responses and spike counts as '<tag>_extended_<on|acute_off>_<...>.parquet'; each KC's type,
+    claws and threshold after the hold as '<tag>_factors.parquet'), its row in reads_<host>_<lane>.csv and its
+    provenance (H.model_provenance) in provenance_read_<host>_<lane>.json. Returns the row."""
+    from experiments import E136_stage_population_fit as F
+    from experiments.E77_input_screen import frame_sha256
+    from kcq import stage_readings as R
+    arm, base, panel, wiring = rr['arm'], rr['base'], rr['panel'], rr['wiring']
+    if tag != read_tag(arm, base, panel, wiring):
+        raise ValueError(f'{tag} is not the read of {arm} {base} {panel} {wiring}')
+    built, hold, p, poff = rr['built'], rr['hold'], rr['params'], rr['params_off']
+    info = dict(model='C2', wiring=wiring, panel=panel, reading='read', arm=arm, base=base, spec=asdict(ARMS[arm]),
+                params=p, params_off=poff, start_params=rr['start_params'], start_run=rr['start'].tag,
+                start_source=rr['start'].source, e163=rr['arm_record'],
+                hold={k: v for k, v in hold.items() if k not in ('on', 'off', 'params', 'params_off')},
+                lock_sha256=lock['sha256'], tag=tag, host=_host(), lane=lane, part=part, time=_now())
+    R.save_step3_run(tag, rr['out'], built.meta, built.orn, info, read_dirs())
+    if rr.get('out_clawafter') is not None:
+        R.save_step3_run(f'{tag}_clawafter', rr['out_clawafter'], built.meta, built.orn,
+                         dict(info, tag=f'{tag}_clawafter', reading='read, claws after the threshold'), read_dirs())
+    sc = rr['out']['on']['spike_counts']
+    tab = pd.DataFrame(index=pd.Index(np.asarray(sc.index.get_level_values(H.KC_ID_LEVEL)), name=H.KC_ID_LEVEL))
+    if H.KC_TYPE_LEVEL in sc.index.names:
+        tab['kc_type'] = np.asarray(sc.index.get_level_values(H.KC_TYPE_LEVEL)).astype(str)
+    nc = pd.Series(np.asarray(built.meta['kc_of_claw'])).value_counts()
+    tab['n_claws'] = nc.reindex(tab.index).fillna(0).astype(int).to_numpy()
+    thr = rr['thresholds']
+    tab['threshold'] = thr if len(thr) == len(tab) else np.nan
+    for d in read_dirs():
+        _put_parquet(tab, Path(d) / f'{tag}_factors.parquet')
+        if rr.get('ext') is not None:
+            for c in R.CONDITIONS:
+                for k in ('responses', 'spike_counts'):
+                    _put_parquet(rr['ext'][c][k], Path(d) / f'{tag}_extended_{R.CONDITION_FILE[c]}_{k}.parquet')
+    t_off, t_on, f_off, f_on = rr['targets']
+    row = dict(tag=tag, arm=arm, base=base, part=ARMS[arm].part, panel=panel, wiring=wiring,
+               claw_thr=rr['arm_record']['claw_thr'], power=rr['arm_record']['power'],
+               W_sha256=rr['arm_record']['W_sha256'], **{k: float(v) for k, v in p.items()},
+               **{f'off_{k}': float(v) for k, v in poff.items()})
+    for c in R.CONDITIONS:
+        resp = rr['out'][c]['responses']
+        row.update({f'rate_{c}': float((resp.to_numpy(dtype=float) > 0.5).mean()),
+                    f'max_count_{c}': float(rr['out'][c]['spike_counts'].to_numpy(dtype=float).max()),
+                    **{f'rate_{c}_{t}': v for t, v in _rates_by_type(resp).items()}})
+    erec = rr.get('ext_record') or {}
+    row.update(target_on=t_on, target_off=t_off, frac_on_target=f_on, frac_off_target=f_off,
+               thr_factor=hold['thr_factor'], apl_factor=hold['apl_factor'], at_bound_thr=hold['at_bound_thr'],
+               at_bound_apl=hold['at_bound_apl'], hold_n_sims=hold['n_sims'],
+               thr_mean=float(np.nanmean(thr)) if len(thr) else np.nan,
+               low_rate_on=erec.get('rate_on', np.nan), low_rate_off=erec.get('rate_off', np.nan),
+               low_matches_held=erec.get('matches_held'), seconds=rr['seconds'], peak_rss_gb=rr['peak_rss_gb'],
+               host=_host(), lane=lane, time=_now(), threads=os.environ.get('OMP_NUM_THREADS'),
+               input_sha256=frame_sha256(built.orn), lock_sha256=lock['sha256'], **_commits())
+    F._append_row(out_dir() / f'reads_{_host()}_{lane}.csv', row)
+    prov_path = out_dir() / f'provenance_read_{_host()}_{lane}.json'
+    prov = _read_json(prov_path) or dict(part='read', lane=lane, script=SCRIPT, points={})
+    prov['points'][tag] = dict(info={k: v for k, v in built.info.items() if not str(k).startswith('_')},
+                               params=p, params_off=poff, model=H.model_provenance(orn_deltas=built.orn))
+    _write_json(prov_path, prov)
+    return row
 
 
 def read(arm: str, base: str, wiring: str, panel: str, lane: str, reclaim: bool = False,
          done: Optional[set] = None) -> Optional[dict]:
-    """One read, claimed by mkdir under results/.../claims/<tag>/, saved, its row and provenance written."""
-    raise NotImplementedError
+    """One read of one arm at one base on one wiring and panel, claimed by mkdir of results/.../claims/<tag>/ (E134's
+    `claim`; None if done or claimed elsewhere; released on failure): `run_read`, then `save_read`."""
+    from experiments import E134_population_baseline as B
+    tag = read_tag(arm, base, panel, wiring)
+    if done is not None and tag in done:
+        return None
+    lock = require_lock()
+    if ARMS[arm].form == 'coincidence':
+        raise NotAnOption(f'{tag}: ' + ' | '.join(N2_REFUSALS))
+    if not B.claim(tag, lane, reclaim, root=out_dir()):
+        print(f'E163 {tag}: claimed by another process, skipped', flush=True)
+        return None
+    try:
+        rr = run_read(arm, base, wiring, panel, lock=lock)
+        row = save_read(tag, rr, lane, lock)
+        print(f"E163 {tag}: {row['seconds']:.0f} s, peak {row['peak_rss_gb']} GB, rate on {row['rate_on']:.4f} / off "
+              f"{row['rate_off']:.4f}, hold x{row['thr_factor']:.4g} / x{row['apl_factor']:.4g}", flush=True)
+        del rr
+        gc.collect()
+        return row
+    except BaseException:
+        B.release(tag, root=out_dir())
+        raise
 
 
-def part_read(lane: str, arms: Sequence[str], bases: Sequence[str], wirings: Sequence[str],
-              reverse: bool = False, reclaim: bool = False) -> None:
-    """A lane of reads: every (arm, base, wiring, panel) not done or claimed elsewhere."""
-    raise NotImplementedError
+def wirings_of(which: str) -> Tuple[str, ...]:
+    """'T', 'S' or 'all' as wiring labels (E136's)."""
+    from experiments import E136_stage_population_fit as F
+    return {'T': F.T_WIRINGS, 'S': F.S_WIRINGS, 'all': F.WIRINGS}[which]
 
 
-def single_claw_share(run, wiring: str) -> dict:
-    """Of a run's responses at megamat's somata, the share whose drive is carried by one claw by half or more."""
-    raise NotImplementedError
+def planned_reads(arms: Sequence[str], bases: Sequence[str], wirings: Sequence[str]) -> List[Tuple[str, str, str, str]]:
+    """(arm, base, panel, wiring) in a forward lane's order: per base, per arm, per wiring, the four panels (one read
+    of the entry)."""
+    bad = [a for a in arms if a not in ARMS] + [b for b in bases if b not in BASES]
+    if bad:
+        raise ValueError(f'unknown arms or bases {bad}')
+    return [(a, b, p, w) for b in bases for a in arms for w in wirings for p in PANELS]
+
+
+def part_g_waits(base: str, wirings: Sequence[str], done: set) -> Optional[str]:
+    """Why a G read of a base must wait (None if it need not): part G dropped (PART_G_DROPPED exists), or a read of
+    part C's runnable arms (C1, C2) at that base on `wirings` not done (the entry: no arm of part G is read before the
+    claw arms of the same base)."""
+    if (out_dir() / PART_G_DROPPED).exists():
+        return f'part G is dropped ({PART_G_DROPPED})'
+    missing = [read_tag(a, base, p, w) for a in ('C1', 'C2') for w in wirings for p in PANELS
+               if read_tag(a, base, p, w) not in done]
+    return f'part C at {base} is not read ({len(missing)} reads left)' if missing else None
+
+
+def part_read(lane: str, arms: Sequence[str], bases: Sequence[str], wirings: Sequence[str], reverse: bool = False,
+              reclaim: bool = False) -> None:
+    """A lane of reads: every planned read (`planned_reads`; reversed with `reverse`) not done or claimed elsewhere; N2
+    is skipped (not an existing option), part G's reads of a base while `part_g_waits` says so."""
+    require_lock()
+    jobs = planned_reads(arms, bases, wirings)
+    for a, b, p, w in (jobs[::-1] if reverse else jobs):
+        tag = read_tag(a, b, p, w)
+        done = set(reads_table().tag)
+        if ARMS[a].form == 'coincidence':
+            print(f'E163 {tag}: skipped, N2 is not an existing option (the lock\'s open points)', flush=True)
+            continue
+        if ARMS[a].part == 'G':
+            why = part_g_waits(b, wirings, done)
+            if why:
+                print(f'E163 {tag}: skipped, {why}', flush=True)
+                continue
+        read(a, b, w, p, lane, reclaim, done)
+
+
+# ---------------------------------------------------------------------------
+# the lock
+
+# the classes, outcomes and predictions as the entry fixes them (copied, not paraphrased where it matters)
+CLASSES: Dict[str, str] = {
+    'on_the_gate': 'as scored in E139, each arm against its own base',
+    'moves_toward_the_flies': ("as in E161: |error| of the co-response (E160's one-fly units) falls by more than the "
+                               "base's spread over its wirings on six of the eight wirings (CO_MOVES_ON)"),
+    'at_the_flies': "as in E161: the arm's mean |error| inside the most atypical fly's",
+    'free_on_the_gate': ("as in E161: moves the co-response toward the flies at megamat's somata and validation2's "
+                         "baseline somata, and no worsening of the megamat stage error, of a stage or of a held-out "
+                         "panel beyond the spread"),
+    'through_the_single_claws': ('an arm that moves the co-response toward the flies also lowers the single-claw share '
+                                 'by a quarter or more'),
+    'the_same_at_both_bases': "an arm's class on the gate and on the co-response does not differ between the two bases",
+}
+OUTCOMES: Dict[str, str] = {
+    'z': 'An identity fails (1 in 20). The arms concerned stop.',
+    'a': ("An arm holds (1 in 8). It goes to Tom and Yang as a candidate, is read as a population of model flies, and is "
+          "confirmed on the co-response at validation2's sets i and j and at the control mixtures, once."),
+    'b': ('No arm holds, and one is free on the gate (1 in 4). A rule at the claw filters co-responders at no cost on '
+          'strength. It is the arm for the combination.'),
+    'c': ('Arms move the co-response only at a cost on the gate (1 in 3). The filter works and is paid for in strength '
+          "by odor, as on the earlier target. The trade is tabled beside E161's."),
+    'd': ('No arm moves the co-response (1 in 4). The co-responders are not single-claw responses that a claw rule '
+          'removes.'),
+    'beside': "whether a class is the same at both bases; what each arm does to the KCs at a low concentration; what "
+              "part G's arms do",
+    'rule': ("the first of (z), (a), (b), (c), (d) that applies, over the claw arms; part G is classed the same way and "
+             "reported beside, so that its dropping changes no outcome"),
+}
+PREDICTIONS: Dict[str, str] = {
+    'z': '1 in 20', 'a': '1 in 8', 'b': '1 in 4', 'c': '1 in 3', 'd': '1 in 4',
+    'megamat_stage_error': ('the claw arms are expected to raise megamat\'s soma error more often than lower it (the '
+                            'reference model, a 40 Hz per-claw threshold and a glomerulus gain, reads 1.12 at megamat\'s '
+                            'somata on one wiring against the family\'s 0.90); about 1 in 8 that an arm holds'),
+    'coresponse': ('about 1 in 2 that the coincidence rule or the higher threshold lowers it beyond the family\'s '
+                   'spread, and about 1 in 4 that one does so at no cost on the gate'),
+}
+# the points where the entry is silent and this code chose (for the planner before any arm is read)
+OPEN_POINTS: Tuple[str, ...] = (
+    "N2 (the claw coincidence rule) is not an existing option at either base (N2_REFUSALS): olfsysm refuses "
+    "n_claws_active_to_spike beside the family's KC-KC inhibition, and the fixed-parameter simulator every hold uses "
+    "refuses it outright. Its reads refuse until a ruling: drop N2; or N2 with the KC-KC scale at 0 (under the rule it "
+    "cannot act on spiking) through a fit_mb_model call per simulation of the hold (existing options; about 20 to 40 "
+    "full model calls a panel); or an olfsysm change, which waits on Yang's OK. Part C is C1 and C2 until then.",
+    "The base at the weaker normalization on the APL16 panel is E102's point at 314 (its breadth taken again at the "
+    "rung, E102.point_breadth), as E139 scores F_inhadd314's APL16 rows; on the other panels E139's reads (the lab "
+    "input's breadth). Every arm at that base reads the APL16 panel on E102's model with the arm's change.",
+    "A read starts from the base's saved run on the panel and wiring and holds both response counts at that run's own "
+    "counts (E161's rule, point 1 of its rulings), so that the base through the arms' path returns its saved run.",
+    "The quantile rule: the claws' drive is E90's claw_win (the window mean, 0 to 0.5 s, of each claw's PN input with "
+    "APL off, spontaneous input included: the drive claw_thr acts on), over every claw and megamat's 17 odors, pooled "
+    "over the eight wirings (each wiring's beside); the share is the family's drive at or below 40 and 70 Hz, the "
+    "weaker normalization's level its drive at that share (numpy's linear quantile).",
+    "A threshold arm's saved claw stage is the claws' input before the threshold (E90's claw_inputs, as E136's A3 reads "
+    "were saved), the claws after the threshold beside at megamat ('<tag>_clawafter').",
+    "G1 on the re-drawn wirings: a claw keeps its own synapse count (the shuffles keep a claw's row and change its "
+    "bouton); the counts over their mean over the hemibrain's 9867 claws (claw_weight='synapses', all claws with input).",
+    "G2's peaks are each glomerulus's largest ORN input (the model's input, Hz) over the 55 stimuli on hand (E161's "
+    "odors on hand); the typical peak is their geometric mean over the 36 glomeruli with ORN input (kept exactly at "
+    "every power; the median beside); the gain multiplies the PN->claw weights of the glomerulus's boutons (E20's form, "
+    "spontaneous drive included); glomeruli without ORN input keep 1.",
+    "The breadth behind APL->KC is held at each base's for every arm (the lab input's; E102's at 314 on the APL16 "
+    "input), as E136, E139 and E161 hold it; it is not taken again under an arm.",
+    "The single-claw share: per response (KC and odor) at megamat's somata by E160's reading of record (APL on); a "
+    "claw's drive E160 part W's (claw_win minus the settled pre-odor mean, positive part, APL on, before any per-claw "
+    "transfer); 'carried by one claw by half or more' E160's _claws_for_half equal to 1; per wiring, the mean over the "
+    "arm's wirings; on two-spike responses and, for the threshold arms, on the claws after the threshold beside.",
+    "'Lowers the single-claw share by a quarter or more': the arm's mean over its wirings at or below three quarters of "
+    "its base's mean on the same wirings (relative, not 0.25 absolute).",
+    "'Moves the co-response toward the flies' in outcomes (c) and (d) and in 'through the single claws' is read at "
+    "megamat's somata; 'free on the gate' as E161 (megamat's and validation2's baseline somata); 'the same at both "
+    "bases' compares E136's class on the gate and that megamat reading.",
+    "The KCs at a low concentration: E102's reading (ma [kiwi-control/diag] @ -7 of E98's extended input, two or more "
+    "spikes, APL on, APL off beside; the flies' 0.050), the arm run at its APL16 read's held parameters; the base's "
+    "from part I's read of B where saved, else E102's saved extended run.",
+    "The bar is E139's (the family's spreads against E136's held-out half) at both bases: each arm is compared with its "
+    "own base on the same wirings with the family's spreads.",
+    "Part G's reads of a base wait until C1's and C2's of that base on the same wirings are done; Tom's objection is "
+    "written as results/.../part_g_dropped.json, which stops every G read.",
+    "Part S's list, the classes on fewer than eight wirings (none) and outcome (z)'s stopping as E161's.",
+    "Part I checks the base on all four panels (the entry names megamat and APL16), and the threshold of 0 and the "
+    "power of 0 on megamat and APL16.",
+)
+
+
+def lock_contents() -> dict:
+    """The definitions the lock fixes (`write_lock`), with the quantile rule's Hz (`claw_drive_quantiles`), G1's and
+    G2's weights' records and E160's lock's sha256."""
+    from experiments import E160_coresponders as E160
+    from experiments import E161_kc_specific_gains as E161
+    q = claw_drive_quantiles()
+    syn = synapse_claw_weights()
+    peaks = glomerulus_peaks()
+    gains = {a: drive_norm_gains(G2_POWERS[a]) for a in G2_POWERS}
+    e160 = E160.LOCK_COPY
+    return dict(
+        experiment=EXPERIMENT, planner=PLANNER, entry=ENTRY, script=SCRIPT,
+        family="C2's breadth-2 APL-effect fit (E67) on E72 part B's eight wirings, each at its own fit (E83)",
+        wirings=dict(S=['real', 'P1', 'P2', 'M1'], T=['P3', 'P4', 'M2', 'M3']),
+        panels=list(PANELS),
+        bases={k: asdict(v) for k, v in BASES.items()},
+        base_sources=dict(
+            fam=("E161's start_point: megamat E134's megamat_held, validation2 E136's family read, the mixtures E134's "
+                 "mixtures_held, APL16 the wiring's fit (E90's part B); the lab input's breadth"),
+            inhadd314=(f"megamat, validation2 and the mixtures E139's reads {E139_VARIANT}_<panel>_<wiring> (E136's A1 "
+                       f"model at E139's point_z('F', {RUNG:g}), each run's own pn_inhadd and pn_inhsc, the lab input's "
+                       f"breadth); APL16 E102's part-B point at {RUNG:g} (its own pn_inhadd and pn_inhsc, its breadth "
+                       f"E102.point_breadth, checked against the point's breadth_sha256)")),
+        arms={k: asdict(v) for k, v in ARMS.items()},
+        part_arms={k: list(v) for k, v in PART_ARMS.items()},
+        options=dict(
+            C1_C2=("fit_mb_model's claw_thr (olfsysm mp.kc.claw_thr; each claw's drive enters the KC's sum as max(x - "
+                   "claw_thr, 0), spontaneous input included), passed as a model kwarg to make_fixed_param_kc_simulator "
+                   "(E136's A3, E16)"),
+            C0='claw_thr = 0.0 (has no effect but is recorded: returns the base)',
+            N2=dict(option='fit_mb_model n_claws_active_to_spike=2 (E13)', status='not an existing option at the bases',
+                    refusals=list(N2_REFUSALS)),
+            G1=("fit_mb_model's _wPNKC override: the wiring's claw x bouton matrix with each claw's row times its "
+                "weight from connectome_wPNKC(..., claw_weight='synapses') with the family's wiring kwargs (prat_claws, "
+                "prat_boutons, multibouton_claws='first'; E27's anatomical arm)"),
+            G2=("fit_mb_model's _wPNKC override: each column (bouton) times its glomerulus's gain (typical peak / "
+                "peak) ** power (E20's gained_wPNKC form); power 0 (G0) returns the base"),
+        ),
+        quantile_rule=dict(q, definition=OPEN_POINTS[3]),
+        g1=dict(n_claws=int(len(syn)), mean=float(syn.mean()), cv=float(syn.std(ddof=0) / syn.mean()),
+                min=float(syn.min()), max=float(syn.max()), sha256=_sha(syn.to_numpy())),
+        g2=dict(peaks={str(k): float(v) for k, v in peaks.items()}, typical_peak=typical_peak(peaks),
+                median_peak_beside=float(np.median(peaks.to_numpy())), powers=dict(G2_POWERS),
+                gains={a: {str(k): float(v) for k, v in g.items()} for a, g in gains.items()},
+                n_stimuli=int(E161.on_hand()[0].shape[1])),
+        hold=dict(form=E161.HOLD_FORM, **E161.HOLD_FORMS[E161.HOLD_FORM], off=E161.APL_OFF,
+                  targets="the base's saved run's own response counts with APL on and off (E161's family_counts)",
+                  note=("E139's hold as E161 rules it: the somatic threshold bisected with APL off, then one factor on "
+                        "APL->KC with KC->APL and bouton->APL tied; APL->bouton and KC-KC the base's; 'cannot hold a "
+                        "response rate' is E139's rule (a bracket's bound, or a rate more than E136's HOLD_TOL from its "
+                        "target)"), hold_tol=0.005),
+        readings=("E134's lock (kcq.stage_readings.require_lock) for every stage; the score E136's score_megamat and "
+                  "score_panels under E139's measure (strength by odor; every view beside)"),
+        low_concentration=dict(stimulus='ma [kiwi-control/diag] @ -7', input="E98's b1_input (the extended input)",
+                               flies_on=FLIES_LOW_ON, reading=OPEN_POINTS[11]),
+        single_claw_share=dict(definition=OPEN_POINTS[8], fall=SINGLE_CLAW_FALL, reading=SINGLE_CLAW_READING),
+        e160=dict(lock=str(e160.relative_to(H.HERE)), lock_sha256=_sha256_file(e160),
+                  provides=("run_coresponse(run, reading, wiring): the co-response at a soma reading by the reading of "
+                            "record, 'value', 'error' (one-fly units), 'flies_max_error'; the exploring readings "
+                            "megamat/kc_soma, apl16/on, apl16/off, validation2/k; the confirming readings (validation2/i, "
+                            "validation2/j, cmix) only with this experiment's own committed claims (outcome (a) or (b)); "
+                            "part W's claw drive and _claws_for_half (the single-claw share)")),
+        classes=CLASSES, outcomes=OUTCOMES, predictions=PREDICTIONS, open_points=list(OPEN_POINTS),
+        realism=("the four bands for every arm and wiring (any flag posted as 'Realism flag:'); named hard to defend: a "
+                 "hard per-claw threshold (PN input below 40 to 70 Hz adds nothing to a claw's drive, against the graded "
+                 "claw calcium); the KCs at a low concentration (flies 0.050, the family 0.015); for every arm the "
+                 "somatic threshold and the APL scales after the hold, the largest spike counts and the response rates "
+                 "by KC type"),
+        must_not=("not a fit and not a search: no level, rule or power beyond those named is read; no measure, gate, "
+                  "yardstick or class of record changes; no arm becomes a base; no glomerulus gets a factor chosen from a "
+                  "KC recording; no dose of the inhibition among KCs changes"),
+        time=_now(), host=_host())
 
 
 def write_lock() -> dict:
-    """The definitions, written to experiments/E163_lock.json and results/.../lock.json (byte-identical)."""
-    raise NotImplementedError
+    """The definitions (`lock_contents`), written to experiments/E163_lock.json and results/.../lock.json with the
+    same bytes; commit the first before any read."""
+    rec = lock_contents()
+    text = json.dumps(rec, indent=1, default=_json_default) + '\n'
+    LOCK_COPY.write_text(text)
+    tmp = lock_path().with_name(f'.{LOCK_NAME}.{_host()}.{os.getpid()}.tmp')
+    tmp.write_text(text)
+    os.replace(tmp, lock_path())
+    return rec
 
 
 def require_lock(check_git: bool = True) -> dict:
-    """The committed lock (PermissionError before it)."""
-    raise NotImplementedError
+    """The committed lock: experiments/E163_lock.json committed with no uncommitted change (unless not `check_git`)
+    and the same bytes as results/.../lock.json; PermissionError otherwise. Its sha256 (of the file) in 'sha256'."""
+    from kcq import stage_readings as R
+    if not LOCK_COPY.exists():
+        raise PermissionError(f'{LOCK_COPY.name}: no lock yet (--part lock, then commit it)')
+    if check_git and not R._committed(LOCK_COPY):
+        raise PermissionError(f'{LOCK_COPY.name} is not committed (or has uncommitted changes)')
+    if not lock_path().exists() or lock_path().read_bytes() != LOCK_COPY.read_bytes():
+        raise PermissionError(f'{lock_path()} differs from {LOCK_COPY.name}')
+    lock = json.loads(LOCK_COPY.read_text())
+    lock['sha256'] = _sha256_file(LOCK_COPY)
+    return lock
 
 
-def part_identity(wiring: str = 'real', bases: Sequence[str] = ('fam', 'inhadd314'),
-                  panels: Sequence[str] = ('megamat', 'apl16')) -> dict:
-    """Part I on one wiring: each base through the arms' path returns its saved runs with 0 differing counts; a
-    threshold of 0 and a power of 0 return the base. results/.../identity_<wiring>.json."""
-    raise NotImplementedError
+# ---------------------------------------------------------------------------
+# part I, the identity
+
+def _differ(a: pd.DataFrame, b: pd.DataFrame) -> int:
+    from experiments import E161_kc_specific_gains as E161
+    return E161._differ(a, b)
+
+
+def identity_check(rr: Mapping, saved) -> dict:
+    """A run of the arms' path against a saved run: the differing spike counts and responses with APL on and off
+    (columns by abbreviated odor; -1 where shapes, KCs or odors differ) and both holds' factors."""
+    d = {f'{c}_{k}': _differ(rr['out'][c][k], saved.conditions[c][k])
+         for c in ('on', 'off') for k in ('spike_counts', 'responses')}
+    return dict(saved=saved.tag, source=saved.source, differ=d, thr_factor=rr['hold']['thr_factor'],
+                apl_factor=rr['hold']['apl_factor'], n_sims=rr['hold']['n_sims'], targets=list(rr['targets'][:2]),
+                params_equal_start=rr['params'] == rr['start_params'], seconds=rr['seconds'],
+                peak_rss_gb=rr['peak_rss_gb'],
+                exact=bool(all(v == 0 for v in d.values()) and rr['hold']['thr_factor'] == 1.0
+                           and rr['hold']['apl_factor'] == 1.0))
+
+
+def e102_extended(base: str, wiring: str) -> Optional[Dict[str, pd.DataFrame]]:
+    """E102's saved extended-input run of a base on a wiring (its identity step for 'fam', its step at 314 for
+    'inhadd314'; part-B layout, local, else the archive): {'on', 'off'}: responses; None if not saved."""
+    from experiments import E102_antennal_lobe_normalization as E102
+    from kcq import stage_readings as R
+    step = E102.step_tag(E102.STEP_IDENTITY if base == 'fam' else RUNG)
+    for d, prefix in ((H.HERE / 'outputs' / E102.EXPERIMENT / 'B' / step, ''),
+                      (H.shared_dir() / 'data' / 'model_outputs' / E102.EXPERIMENT / 'B' / step, f'B_{step}_')):
+        ps = {c: d / f'{prefix}{wiring}_{R.CONDITION_FILE[c]}_responses.parquet' for c in R.CONDITIONS}
+        if all(p.exists() for p in ps.values()):
+            return {c: pd.read_parquet(p) for c, p in ps.items()}
+    return None
+
+
+def part_identity(wiring: str = 'real', bases: Sequence[str] = tuple(BASES), panels: Sequence[str] = PANELS,
+                  zero_panels: Sequence[str] = ('megamat', 'apl16'), lane: str = 'identity') -> dict:
+    """Part I on one wiring: B (each base through the arms' path, `run_read`) on each of `panels` against the base's
+    saved run (`base_start`: 0 differing counts and responses with APL on and off, both holds at factor 1), each saved as
+    a read of B (`save_read`, part 'I'; its extended run beside the APL16 read, compared with E102's saved one where it
+    exists, beside); then C0 (a threshold of 0) and G0 (G2's form at power 0) on `zero_panels` against the same saved
+    run. results/.../identity_<wiring>.json (with each read's seconds and the process's peak memory); RuntimeError if
+    anything differs (outcome (z): that wiring's arms stop)."""
+    t0 = time.time()
+    lock = require_lock()
+    rec = dict(wiring=wiring, host=_host(), time=_now(), threads=os.environ.get('OMP_NUM_THREADS'),
+               lock_sha256=lock['sha256'], **_commits(), bases={})
+    for b in bases:
+        rb = rec['bases'][b] = {}
+        for p in panels:
+            rr = run_read('B', b, wiring, p, label='E163 identity', lock=lock)
+            chk = identity_check(rr, rr['start'])
+            if rr.get('ext_record') is not None:
+                chk['extended'] = rr['ext_record']
+                e102 = e102_extended(b, wiring)
+                if e102 is not None:
+                    chk['extended_vs_e102'] = {c: _differ(rr['ext'][c]['responses'], e102[c]) for c in ('on', 'off')}
+            if chk['exact']:
+                save_read(read_tag('B', b, p, wiring), rr, lane, lock, part='I')
+            rb[f'B/{p}'] = chk
+            print(f"E163 identity {wiring} {b} B {p}: exact {chk['exact']} {chk['differ']} ({chk['seconds']:.0f} s, "
+                  f"peak {chk['peak_rss_gb']} GB)", flush=True)
+            del rr
+            gc.collect()
+        for a in ('C0', 'G0'):
+            for p in zero_panels:
+                rr = run_read(a, b, wiring, p, label='E163 identity', lock=lock, extended=False, claw_after=False)
+                chk = identity_check(rr, rr['start'])
+                chk['W_equal_base'] = None if rr['arm_record']['W_sha256'] is None else bool(
+                    rr['arm_record']['W_sha256'] == _sha(rr['built'].W.to_numpy()))
+                rb[f'{a}/{p}'] = chk
+                print(f"E163 identity {wiring} {b} {a} {p}: exact {chk['exact']} {chk['differ']} "
+                      f"({chk['seconds']:.0f} s, peak {chk['peak_rss_gb']} GB)", flush=True)
+                del rr
+                gc.collect()
+    rec['seconds'] = round(time.time() - t0, 1)
+    rec['peak_rss_gb'] = _peak_rss_gb()
+    rec['exact'] = bool(all(c['exact'] for rb in rec['bases'].values() for c in rb.values()))
+    _write_json(out_dir() / f'identity_{wiring}.json', rec)
+    if not rec['exact']:
+        raise RuntimeError(f'the identity fails on {wiring}: {json.dumps(rec, default=_json_default)[:2000]}')
+    return rec
+
+
+# ---------------------------------------------------------------------------
+# the score (E139's classes of each arm against its own base; E160's co-response; the single-claw share)
+
+def lock_reads() -> pd.DataFrame:
+    """`reads_table`'s rows read under the committed lock: the only rows the score reads."""
+    rt = reads_table()
+    if not len(rt) or 'lock_sha256' not in rt.columns:
+        return rt.iloc[:0]
+    return rt[rt.lock_sha256.astype(str) == require_lock()['sha256']].reset_index(drop=True)
+
+
+def load_variant_run(pt, claw_after: bool = False):
+    """The run of an arm's read at a base for E136's score functions (`pt.arm` a variant name, `variant_name`), None if
+    absent or read under another lock than the committed one; with `claw_after`, a threshold arm's megamat claws after
+    the threshold."""
+    from kcq import stage_readings as R
+    arm, base = parse_variant(pt.arm)
+    tag = read_tag(arm, base, pt.panel, pt.wiring)
+    try:
+        run = R.load_step3_run(f'{tag}_clawafter' if claw_after else tag, dirs=read_dirs())
+    except FileNotFoundError:
+        return None
+    return run if (run.info or {}).get('lock_sha256') == require_lock()['sha256'] else None
+
+
+def register(F, names: Sequence[str]) -> None:
+    """Registers each variant with E136's score functions, and E139's F_inhadd314 (the reference at 'inhadd314')."""
+    _e139().register_variants(F, [E139_VARIANT])
+    for v in names:
+        parse_variant(v)
+        F.register_variant(v, load_variant_run)
+
+
+def reference_of(F, base: str) -> str:
+    """The name E136's score functions read a base under: E136's FAMILY at 'fam', E139's F_inhadd314 at 'inhadd314'."""
+    return F.FAMILY if base == 'fam' else BASES[base].reference
+
+
+def variant_wirings(name: str, reads: pd.DataFrame) -> Tuple[str, ...]:
+    """The wirings a variant is read on with all four panels: all eight, else T, else () (incomplete)."""
+    from experiments import E136_stage_population_fit as F
+    arm, base = parse_variant(name)
+    have = set(reads.tag)
+    for ws in (F.WIRINGS, F.T_WIRINGS):
+        if all(read_tag(arm, base, p, w) in have for p in PANELS for w in ws):
+            return tuple(ws)
+    return ()
+
+
+def single_claw_share(run, wiring: str, claws_run=None, raw: bool = False) -> dict:
+    """Of a run's responses at megamat's somata, the share whose drive is carried by one claw by half or more
+    (`single_claw_counts`): the responses by E160's reading of record (`values_at`'s responds; two or more spikes with
+    `raw`), a claw's drive E160 part W's (kcq.stage_readings' `stage_changes` at the claws with APL on, the window mean
+    minus the settled pre-odor mean; of `claws_run`, e.g. the claws after the threshold, where given)."""
+    from experiments import E160_coresponders as E160
+    from kcq import stage_readings as R
+    od = list(E160.reading_odors(SINGLE_CLAW_READING))
+    sc = run.conditions['on']['spike_counts']
+    kc_ids = np.asarray(sc.index.get_level_values(H.KC_ID_LEVEL))
+    if raw:
+        resp = H.abbrev_columns(run.conditions['on']['responses']).reindex(columns=od).astype(float)
+        resp.index = pd.Index(kc_ids, name=H.KC_ID_LEVEL)
+    else:
+        pop = E160.values_at(run, SINGLE_CLAW_READING, wiring)
+        resp = pop.responds.copy()
+        resp.index = pd.Index(np.asarray(resp.index.get_level_values(H.KC_ID_LEVEL) if H.KC_ID_LEVEL in
+                                         (resp.index.names or []) else resp.index), name=H.KC_ID_LEVEL)
+        resp = resp.reindex(index=pd.Index(kc_ids, name=H.KC_ID_LEVEL), columns=od)
+    cr = run if claws_run is None else claws_run
+    X = R.stage_changes(cr, 'kc_claw', 'on', od)
+    return single_claw_counts(X.to_numpy(dtype=float), np.asarray(cr.meta['kc_of_claw']), kc_ids,
+                              resp.fillna(False).to_numpy(dtype=float))
+
+
+def low_concentration(name: str, wirings: Sequence[str]) -> pd.DataFrame:
+    """The KCs at a low concentration of a variant (its APL16 reads' extended runs) or of a base's reference (B's reads
+    from part I where saved, else E102's saved extended run): per wiring the response rates at E102's stimulus with
+    APL on and off."""
+    from experiments import E102_antennal_lobe_normalization as E102
+    from kcq import stage_readings as R
+    rows = []
+    arm, base = parse_variant(name)
+    for w in wirings:
+        tag = read_tag(arm, base, 'apl16', w)
+        resp = None
+        for d in read_dirs():
+            ps = {c: Path(d) / f'{tag}_extended_{R.CONDITION_FILE[c]}_responses.parquet' for c in R.CONDITIONS}
+            if all(p.exists() for p in ps.values()):
+                resp = {c: pd.read_parquet(p) for c, p in ps.items()}
+                break
+        src = 'read'
+        if resp is None and arm == 'B':
+            resp, src = e102_extended(base, w), 'E102'
+        if resp is None:
+            continue
+        rec = dict(name=name, wiring=w, source=src)
+        for c in R.CONDITIONS:
+            cols = [i for i, o in enumerate(resp[c].columns) if E102.LOW_CARRYING in str(o)]
+            rec[f'rate_{c}'] = float(resp[c].iloc[:, cols[0]].astype(float).mean()) if cols else float('nan')
+        rows.append(rec)
+    return pd.DataFrame(rows)
+
+
+def _remap(d: Mapping, name: str, ref: str, family: str) -> dict:
+    """{name: d[name], family: d[ref]}: a reference in the family's place, for E136's `classify`."""
+    return {name: d.get(name, {}), family: d.get(ref, {})}
 
 
 def part_score(arms: Optional[Sequence[str]] = None) -> dict:
-    """The score: E139's classes of each arm against its own base, the co-response, the single-claw share, the KCs at a
-    low concentration, the bands and the APL-effect statistics."""
-    raise NotImplementedError
+    """The score (part S's and the classes, as scored in E139 at fixed scales: megamat read against all its flies):
+    every arm at each base read on all four panels of T (or of all eight wirings), through E136's score functions as a
+    registered variant (`register`), against its own base on the same wirings and flies (E136's `classify` with the
+    base in the family's place, the family's spreads as the bar, E139's), with E139's guard on every view;
+    score_megamat.csv, score_panels.csv, score_apl16.csv, score_apl_effect.csv, score_coresponse.csv,
+    score_single_claw.csv, score_low_concentration.csv and classes.json (per variant the comparisons on T, the class on
+    all eight for a variant read there, the co-response classes, "free on the gate", "through the single claws"; per
+    arm "the same at both bases"; the outcome over the claw arms, part G's beside; the variants to read on S)."""
+    from experiments import E139_normalization_ladder as E139
+    from experiments import E161_kc_specific_gains as E161
+    from kcq import stage_readings as R
+    t0 = time.time()
+    reads = lock_reads()
+    want = arms or [a for p in ('C', 'G') for a in PART_ARMS[p]]
+    names = [variant_name(a, b) for a in want for b in BASES if variant_wirings(variant_name(a, b), reads)]
+    with _family_module() as F:
+        gate = F.require_gate()
+        cl = F.stage_classes_on_measure(F.MEASURES[F.MEASURE])
+        stages = tuple(F.LOSS_STAGES)
+        register(F, names)
+        refs = {b: reference_of(F, b) for b in BASES}
+        ws_of = {**{r: tuple(F.WIRINGS) for r in refs.values()}, **{v: variant_wirings(v, reads) for v in names}}
+        allv = list(refs.values()) + names
+        mega, g_mega, mrows = {}, {}, []
+        for v in allv:
+            sc = F.score_megamat(v, stages, None, ws_of[v])
+            if sc is None:
+                continue
+            mega[v] = F.megamat_values(sc, stages, ws_of[v])
+            for w, x in mega[v].items():
+                mrows.append(dict(name=v, half='all', wiring=w, **x))
+            gs = F.score_megamat(v, stages, None, ws_of[v], views=None)
+            if gs is not None:
+                g_mega[v] = F.megamat_values(gs, stages, ws_of[v])
+        prow = [F.score_panels(v, wirings=ws_of[v]) for v in allv]
+        panels = pd.concat([p for p in prow if len(p)], ignore_index=True) if any(len(p) for p in prow) \
+            else pd.DataFrame()
+        pv = {v: F.panel_values(panels, v) for v in allv}
+        g_rows = [F.score_panels(v, views=None, wirings=ws_of[v]) for v in allv]
+        g_panels = pd.concat([p for p in g_rows if len(p)], ignore_index=True) if any(len(p) for p in g_rows) \
+            else pd.DataFrame()
+        g_pv = {v: F.panel_values(g_panels, v) for v in allv}
+
+        def mega_spreads(vals):
+            return dict(stage=F._sd(x['stage'] for x in vals.values()),
+                        downstream=F._sd(x['downstream'] for x in vals.values()),
+                        **{s: F._sd(x[s] for x in vals.values()) for s in stages})
+        # the bar: E139's (the family's spreads against E136's held-out half), at both bases
+        held = F.megamat_values(F.score_megamat(F.FAMILY, stages, 'held', F.WIRINGS), stages, F.WIRINGS)
+        g_held = F.megamat_values(F.score_megamat(F.FAMILY, stages, 'held', F.WIRINGS, views=None), stages, F.WIRINGS)
+        spreads, g_spreads = mega_spreads(held), mega_spreads(g_held)
+        for key in F.SCORED_PANELS:
+            k = '/'.join(key)
+            spreads[k] = F._sd(pv[F.FAMILY].get(key, {}).values())
+            g_spreads[k] = F._sd(g_pv[F.FAMILY].get(key, {}).values())
+        e139 = _read_json(H.results_dir('E139_normalization_ladder') / 'classes.json')
+        bar_check = {f'measure/{k}': abs(float(spreads[k]) - float(v)) for k, v in (e139.get('spreads') or {}).items()
+                     if k in spreads}
+        bad = {k: d for k, d in bar_check.items() if not d <= 1e-9}
+        if bad:
+            raise RuntimeError(f"the bar's spreads differ from E139's classes.json by more than 1e-9: {bad}")
+        apl_rows, eff_rows = [], []
+        for v in allv:
+            r = F.apl16_rows(v)
+            if len(r):
+                apl_rows.append(r.assign(name=v))
+            for w in ws_of[v]:
+                run = F.load_read(F.ReadPoint(v, 'apl16', w, None))
+                if run is not None:
+                    eff_rows.append(dict(name=v, wiring=w, **E139.apl_effect_parts(E139.run_outputs(run))))
+        apl = pd.concat(apl_rows, ignore_index=True) if apl_rows else pd.DataFrame()
+        realism = {v: F.realism_of(apl[apl.name == v]) if len(apl) else {} for v in allv}
+        co, co_status = E161.coresponse_table(F, allv, ws_of)
+        # the single-claw share at megamat's somata (of record; two-spike responses and the claws after the
+        # threshold beside)
+        scs = []
+        for v in allv:
+            for w in ws_of[v]:
+                run = F.load_read(F.ReadPoint(v, 'megamat', w, None))
+                if run is None:
+                    continue
+                rec = dict(name=v, wiring=w)
+                try:
+                    rec.update(single_claw_share(run, w))
+                except (PermissionError, NotImplementedError, RuntimeError) as e:
+                    rec.update(why=f'{type(e).__name__}: {e}'[:300])
+                rec.update({f'raw_{k}': x for k, x in single_claw_share(run, w, raw=True).items()})
+                if v in names and ARMS[parse_variant(v)[0]].form == 'claw_thr':
+                    after = load_variant_run(F.ReadPoint(v, 'megamat', w, None), claw_after=True)
+                    if after is not None and 'why' not in rec:
+                        rec.update({f'after_{k}': x for k, x in single_claw_share(run, w, claws_run=after).items()})
+                scs.append(rec)
+        scs = pd.DataFrame(scs)
+        lows = [low_concentration(v, ws_of[v]) for v in names] + \
+            [low_concentration(f'B_{b}', ws_of[refs[b]]).assign(reference=refs[b]) for b in BASES]
+        low = pd.concat([x for x in lows if len(x)], ignore_index=True) if any(len(x) for x in lows) \
+            else pd.DataFrame()
+        classes, s_list, claw_arms = {}, [], {}
+        for v in names:
+            arm, base = parse_variant(v)
+            ref = refs[base]
+            if v not in mega or ref not in mega:
+                classes[v] = dict(cls='reads missing')
+                continue
+            m2, p2 = _remap(mega, v, ref, F.FAMILY), _remap(pv, v, ref, F.FAMILY)
+            r2 = _remap(realism, v, ref, F.FAMILY)
+            guard = dict(mega=_remap(g_mega, v, ref, F.FAMILY), panels=_remap(g_pv, v, ref, F.FAMILY),
+                         spreads=g_spreads)
+            on_t = F.classify(v, stages, m2, p2, spreads, r2, {}, None, guard, wirings=F.T_WIRINGS)
+            rec = dict(name=v, arm=arm, base=base, reference=ref, wirings=list(ws_of[v]), on_T=on_t)
+            failed = E161.holds_failed(arm, reads[(reads.arm == arm) & (reads.base == base)], F.HOLD_TOL) \
+                if len(reads) else []
+            n_failed_t = len({t.rsplit('_', 1)[1] for t in failed} & set(F.T_WIRINGS))
+            rec.update(holds_failed=failed, rates_not_held_on_half=bool(n_failed_t >= len(F.T_WIRINGS) / 2))
+            if len(ws_of[v]) == len(F.WIRINGS):
+                c8 = F.classify(v, stages, m2, p2, spreads, r2, {}, None, guard, wirings=F.WIRINGS)
+                if failed:
+                    c8['reasons'].append('a hold fails: ' + ', '.join(failed))
+                    c8['cls'] = 'no class'
+                rec.update(all_eight=c8, cls=c8['cls'])
+            else:
+                rec.update(cls=None, why_no_class="read on T only (the entry's part S)")
+            co_cls = E161.coresponse_classes(co, v, ref)
+            rec['coresponse'] = co_cls
+            mv = co_cls.get(SINGLE_CLAW_READING, {})
+            rec['moves_toward'] = bool(mv.get('moves_toward')) if mv else None
+            moved_stage = bool(on_t['megamat'].get('complete') and abs(on_t['megamat']['change']) > spreads['stage'])
+            moved_co = any(x.get('moved_beyond_spread_T') for x in co_cls.values())
+            rec.update(moved_stage_on_T=moved_stage, moved_coresponse_on_T=moved_co)
+            if (moved_stage or moved_co) and len(ws_of[v]) < len(F.WIRINGS) and not rec['rates_not_held_on_half']:
+                s_list.append(v)
+            if co_cls:
+                c = rec.get('all_eight') or on_t
+                rec['free_on_the_gate'] = bool(
+                    all(co_cls.get(r, {}).get('moves_toward') for r in E161.CO_GATE_READINGS)
+                    and not c['megamat'].get('worse_than_spread') and not c['stage_worse'] and not c['panel_worse'])
+            if len(scs) and 'share' in scs.columns:
+                a_sh = scs[(scs.name == v)].set_index('wiring').share
+                b_sh = scs[(scs.name == ref)].set_index('wiring').share.reindex(a_sh.index)
+                rec['single_claw'] = dict(arm=float(a_sh.mean()), base=float(b_sh.mean()), n_wirings=int(a_sh.notna().sum()))
+                rec['through_the_single_claws'] = through_single_claws(bool(rec['moves_toward']), rec['single_claw']['arm'],
+                                                                       rec['single_claw']['base'])
+            classes[v] = rec
+            if ARMS[arm].part == 'C':
+                claw_arms[v] = rec
+        same = {a: same_at_both_bases({b: (classes.get(variant_name(a, b)) or {}).get('cls') for b in BASES},
+                                      {b: (classes.get(variant_name(a, b)) or {}).get('moves_toward') for b in BASES})
+                for a in want}
+        idents = {p.stem.split('_', 1)[1]: _read_json(p).get('exact') for p in out_dir().glob('identity_*.json')}
+        outcome = outcome_letter(any(v is False for v in idents.values()), claw_arms)
+        part_g = outcome_letter(False, {v: r for v, r in classes.items() if ARMS[parse_variant(v)[0]].part == 'G'})
+        pd.DataFrame(mrows).to_csv(out_dir() / 'score_megamat.csv', index=False)
+        panels.to_csv(out_dir() / 'score_panels.csv', index=False)
+        g_panels.to_csv(out_dir() / 'score_panels_all_views.csv', index=False)
+        apl.to_csv(out_dir() / 'score_apl16.csv', index=False)
+        pd.DataFrame(eff_rows).to_csv(out_dir() / 'score_apl_effect.csv', index=False)
+        co.to_csv(out_dir() / 'score_coresponse.csv', index=False)
+        scs.to_csv(out_dir() / 'score_single_claw.csv', index=False)
+        low.to_csv(out_dir() / 'score_low_concentration.csv', index=False)
+        out = dict(stages=list(stages), measure=F.MEASURE, stage_classes=cl, variants=names, references=refs,
+                   spreads=spreads, spreads_all_views=g_spreads, spreads_bar_check_e139=bar_check,
+                   coresponse_status=co_status, identities=idents, outcome=outcome, part_g_beside=part_g,
+                   same_at_both_bases=same, s_variants=s_list, s_provisional=co_status != 'read',
+                   lock_sha256=require_lock()['sha256'], classes=classes, time=_now(), host=_host())
+        _write_json(out_dir() / 'classes.json', out)
+        _write_json(out_dir() / 'provenance_score.json', dict(
+            part='score', script=SCRIPT, lock=require_lock()['sha256'], stage_lock=R.require_lock().get('sha256'),
+            gate_measure=gate['gate'].get('measure'), seconds=round(time.time() - t0, 1), host=_host(), time=_now(),
+            variants=names, **_commits()))
+    return {v: c.get('cls') for v, c in classes.items()}
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
-    raise NotImplementedError
+    ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
+    ap.add_argument('--part', required=True, choices=('lock', 'identity', 'read', 'score'))
+    ap.add_argument('--lane', default='1')
+    ap.add_argument('--arms', nargs='+', help="--part read / score: arms, or a part's name (C, G) for its arms")
+    ap.add_argument('--bases', nargs='+', default=list(BASES), choices=list(BASES))
+    ap.add_argument('--wirings', default='T', choices=('T', 'S', 'all'))
+    ap.add_argument('--wiring', default='real', help='--part identity: the wiring')
+    ap.add_argument('--panels', nargs='+', default=list(PANELS), choices=PANELS, help='--part identity: B\'s panels')
+    ap.add_argument('--reverse', action='store_true')
+    ap.add_argument('--reclaim', action='store_true')
+    a = ap.parse_args(argv)
+    arms = [x for n in (a.arms or []) for x in (PART_ARMS[n] if n in PART_ARMS else (n,))]
+    if a.part == 'lock':
+        rec = write_lock()
+        print(f"E163 lock: {LOCK_COPY} and {lock_path()} (levels at {RUNG:g}: {rec['quantile_rule']['levels']}); "
+              f"commit it", flush=True)
+    elif a.part == 'identity':
+        print(json.dumps(part_identity(a.wiring, a.bases, a.panels), indent=1, default=_json_default), flush=True)
+    elif a.part == 'read':
+        if not arms:
+            raise SystemExit('--part read needs --arms')
+        with _family_module() as F:
+            F.require_gate()
+        part_read(a.lane, arms, a.bases, wirings_of(a.wirings), a.reverse, a.reclaim)
+    elif a.part == 'score':
+        print(json.dumps(part_score(arms or None), indent=1, default=_json_default), flush=True)
 
 
 if __name__ == '__main__':

@@ -1,0 +1,623 @@
+{
+ "experiment": "E163_claw_forms",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-03 11:37",
+ "entry": "experiment_priorities.md item E163 (proposed by viki 2026-12-03 12:05; moved by viki on Tom's request of 2026-12-03 about 11:33, relayed by hal at 11:35)",
+ "script": "experiments/E163_claw_forms.py",
+ "family": "C2's breadth-2 APL-effect fit (E67) on E72 part B's eight wirings, each at its own fit (E83)",
+ "wirings": {
+  "S": [
+   "real",
+   "P1",
+   "P2",
+   "M1"
+  ],
+  "T": [
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ]
+ },
+ "panels": [
+  "megamat",
+  "validation2",
+  "mixtures",
+  "apl16"
+ ],
+ "bases": {
+  "fam": {
+   "name": "fam",
+   "description": "the unrefitted family (C2 on E72 part B's eight wirings, each at its own fit; E83)",
+   "reference": "family"
+  },
+  "inhadd314": {
+   "name": "inhadd314",
+   "description": "the family's calyx at the additive term 314 of the antennal lobe's normalization (E139's saved setting F_inhadd314; its APL16 runs E102's part-B point at 314)",
+   "reference": "F_inhadd314"
+  }
+ },
+ "base_sources": {
+  "fam": "E161's start_point: megamat E134's megamat_held, validation2 E136's family read, the mixtures E134's mixtures_held, APL16 the wiring's fit (E90's part B); the lab input's breadth",
+  "inhadd314": "megamat, validation2 and the mixtures E139's reads F_inhadd314_<panel>_<wiring> (E136's A1 model at E139's point_z('F', 314), each run's own pn_inhadd and pn_inhsc, the lab input's breadth); APL16 E102's part-B point at 314 (its own pn_inhadd and pn_inhsc, its breadth E102.point_breadth, checked against the point's breadth_sha256)"
+ },
+ "arms": {
+  "B": {
+   "name": "B",
+   "part": "I",
+   "form": "base",
+   "level": null,
+   "power": null,
+   "description": "the base itself through the arms' path"
+  },
+  "C0": {
+   "name": "C0",
+   "part": "I",
+   "form": "claw_thr",
+   "level": 0.0,
+   "power": null,
+   "description": "a per-claw threshold of 0 Hz (returns the base)"
+  },
+  "G0": {
+   "name": "G0",
+   "part": "I",
+   "form": "drive_norm",
+   "level": null,
+   "power": 0.0,
+   "description": "G2's form at power 0 (returns the base)"
+  },
+  "C1": {
+   "name": "C1",
+   "part": "C",
+   "form": "claw_thr",
+   "level": 40.0,
+   "power": null,
+   "description": "each claw's drive enters the KC's sum as its excess over 40 Hz at the family's base (at the weaker normalization the Hz at the same quantile of the claws' drive)"
+  },
+  "C2": {
+   "name": "C2",
+   "part": "C",
+   "form": "claw_thr",
+   "level": 70.0,
+   "power": null,
+   "description": "each claw's drive enters the KC's sum as its excess over 70 Hz at the family's base (at the weaker normalization the Hz at the same quantile of the claws' drive)"
+  },
+  "N2": {
+   "name": "N2",
+   "part": "C",
+   "form": "coincidence",
+   "level": null,
+   "power": null,
+   "description": "a KC spikes only if two of its claws are each driven above the rule's per-claw level (E13); not an existing option beside the family's KC-KC inhibition (N2_REFUSALS)"
+  },
+  "G1": {
+   "name": "G1",
+   "part": "G",
+   "form": "synapses",
+   "level": null,
+   "power": null,
+   "description": "each claw weighted by its PN->KC synapse count over the mean (Pratyush's hemibrain)"
+  },
+  "G2a": {
+   "name": "G2a",
+   "part": "G",
+   "form": "drive_norm",
+   "level": null,
+   "power": 0.5,
+   "description": "each glomerulus's PN->claw weights times (typical peak / its peak) ** 0.5"
+  },
+  "G2b": {
+   "name": "G2b",
+   "part": "G",
+   "form": "drive_norm",
+   "level": null,
+   "power": 1.0,
+   "description": "each glomerulus's PN->claw weights times (typical peak / its peak) ** 1"
+  }
+ },
+ "part_arms": {
+  "I": [
+   "B",
+   "C0",
+   "G0"
+  ],
+  "C": [
+   "C1",
+   "C2",
+   "N2"
+  ],
+  "G": [
+   "G1",
+   "G2a",
+   "G2b"
+  ]
+ },
+ "options": {
+  "C1_C2": "fit_mb_model's claw_thr (olfsysm mp.kc.claw_thr; each claw's drive enters the KC's sum as max(x - claw_thr, 0), spontaneous input included), passed as a model kwarg to make_fixed_param_kc_simulator (E136's A3, E16)",
+  "C0": "claw_thr = 0.0 (has no effect but is recorded: returns the base)",
+  "N2": {
+   "option": "fit_mb_model n_claws_active_to_spike=2 (E13)",
+   "status": "not an existing option at the bases",
+   "refusals": [
+    "pyolfsysm.mb_model.fit_mb_model: 'kc_kc_inh not supported with n_claws_active_to_spike (inhibition acts on somatic Vm, which then does not determine spiking)'; the family's KC-KC inhibition (wKCKC_scale > 0) is a model kwarg",
+    "pyolfsysm.mb_model._simulator_unsupported_kws holds 'n_claws_active_to_spike': make_fixed_param_kc_simulator, the path of every hold and read of E136, E139, E161 and here, refuses it",
+    "fit_mb_model also refuses claw_thr / claw_sat / claw_pow and ext_inh_kc beside it (the rule replaces the summed drive by a count of claws above a per-claw threshold)"
+   ]
+  },
+  "G1": "fit_mb_model's _wPNKC override: the wiring's claw x bouton matrix with each claw's row times its weight from connectome_wPNKC(..., claw_weight='synapses') with the family's wiring kwargs (prat_claws, prat_boutons, multibouton_claws='first'; E27's anatomical arm)",
+  "G2": "fit_mb_model's _wPNKC override: each column (bouton) times its glomerulus's gain (typical peak / peak) ** power (E20's gained_wPNKC form); power 0 (G0) returns the base"
+ },
+ "quantile_rule": {
+  "wirings": [
+   "real",
+   "P1",
+   "P2",
+   "M1",
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ],
+  "pooled": {
+   "C1": {
+    "level_fam": 40.0,
+    "share": 0.7193347998974597,
+    "level_weak": 38.13021243772973
+   },
+   "C2": {
+    "level_fam": 70.0,
+    "share": 0.8978271302440101,
+    "level_weak": 69.0762422417824
+   }
+  },
+  "per_wiring": {
+   "real": {
+    "C1": {
+     "level_fam": 40.0,
+     "share": 0.7191470081495657,
+     "level_weak": 38.13021243772973
+    },
+    "C2": {
+     "level_fam": 70.0,
+     "share": 0.8982109109986348,
+     "level_weak": 69.0762422417824
+    }
+   },
+   "P1": {
+    "C1": {
+     "level_fam": 40.0,
+     "share": 0.7191470081495657,
+     "level_weak": 38.13021243772973
+    },
+    "C2": {
+     "level_fam": 70.0,
+     "share": 0.8982109109986348,
+     "level_weak": 69.0762422417824
+    }
+   },
+   "P2": {
+    "C1": {
+     "level_fam": 40.0,
+     "share": 0.7191470081495657,
+     "level_weak": 38.13021243772973
+    },
+    "C2": {
+     "level_fam": 70.0,
+     "share": 0.8982109109986348,
+     "level_weak": 69.0762422417824
+    }
+   },
+   "M1": {
+    "C1": {
+     "level_fam": 40.0,
+     "share": 0.7189920054370182,
+     "level_weak": 38.13021243772973
+    },
+    "C2": {
+     "level_fam": 70.0,
+     "share": 0.8970424290117385,
+     "level_weak": 69.0762422417824
+    }
+   },
+   "P3": {
+    "C1": {
+     "level_fam": 40.0,
+     "share": 0.7191470081495657,
+     "level_weak": 38.13021243772973
+    },
+    "C2": {
+     "level_fam": 70.0,
+     "share": 0.8982109109986348,
+     "level_weak": 69.0762422417824
+    }
+   },
+   "P4": {
+    "C1": {
+     "level_fam": 40.0,
+     "share": 0.7191470081495657,
+     "level_weak": 38.13021243772973
+    },
+    "C2": {
+     "level_fam": 70.0,
+     "share": 0.8982109109986348,
+     "level_weak": 69.0762422417824
+    }
+   },
+   "M2": {
+    "C1": {
+     "level_fam": 40.0,
+     "share": 0.719922021712303,
+     "level_weak": 38.13021243772973
+    },
+    "C2": {
+     "level_fam": 70.0,
+     "share": 0.8971437769391734,
+     "level_weak": 69.0762422417824
+    }
+   },
+   "M3": {
+    "C1": {
+     "level_fam": 40.0,
+     "share": 0.7200293312825282,
+     "level_weak": 38.13021243772973
+    },
+    "C2": {
+     "level_fam": 70.0,
+     "share": 0.8973762810079946,
+     "level_weak": 69.0762422417824
+    }
+   }
+  },
+  "drive": {
+   "fam": {
+    "real": {
+     "n": 167739,
+     "mean": 32.10211013621772,
+     "median": 24.93642709218361,
+     "p90": 70.92800179689642,
+     "max": 124.54347645209421
+    },
+    "P1": {
+     "n": 167739,
+     "mean": 32.10211013621772,
+     "median": 24.93642709218361,
+     "p90": 70.92800179689642,
+     "max": 124.54347645209421
+    },
+    "P2": {
+     "n": 167739,
+     "mean": 32.10211013621772,
+     "median": 24.93642709218361,
+     "p90": 70.92800179689642,
+     "max": 124.54347645209421
+    },
+    "M1": {
+     "n": 167739,
+     "mean": 32.157217788193854,
+     "median": 24.982587905353036,
+     "p90": 70.92800179689642,
+     "max": 124.54347645209421
+    },
+    "P3": {
+     "n": 167739,
+     "mean": 32.10211013621772,
+     "median": 24.93642709218361,
+     "p90": 70.92800179689642,
+     "max": 124.54347645209421
+    },
+    "P4": {
+     "n": 167739,
+     "mean": 32.10211013621772,
+     "median": 24.93642709218361,
+     "p90": 70.92800179689642,
+     "max": 124.54347645209421
+    },
+    "M2": {
+     "n": 167739,
+     "mean": 32.1172519930567,
+     "median": 24.93642709218361,
+     "p90": 70.92800179689642,
+     "max": 124.54347645209421
+    },
+    "M3": {
+     "n": 167739,
+     "mean": 32.10458614179948,
+     "median": 24.93642709218361,
+     "p90": 70.92800179689642,
+     "max": 124.54347645209421
+    }
+   },
+   "inhadd314": {
+    "real": {
+     "n": 167739,
+     "mean": 30.988728664691035,
+     "median": 22.990774413924658,
+     "p90": 69.3926563547393,
+     "max": 124.32005318942045
+    },
+    "P1": {
+     "n": 167739,
+     "mean": 30.988728664691028,
+     "median": 22.990774413924658,
+     "p90": 69.3926563547393,
+     "max": 124.32005318942045
+    },
+    "P2": {
+     "n": 167739,
+     "mean": 30.988728664691035,
+     "median": 22.990774413924658,
+     "p90": 69.3926563547393,
+     "max": 124.32005318942045
+    },
+    "M1": {
+     "n": 167739,
+     "mean": 31.049891038611825,
+     "median": 23.093137417153876,
+     "p90": 69.8354292582347,
+     "max": 124.32005318942045
+    },
+    "P3": {
+     "n": 167739,
+     "mean": 30.988728664691035,
+     "median": 22.990774413924658,
+     "p90": 69.3926563547393,
+     "max": 124.32005318942045
+    },
+    "P4": {
+     "n": 167739,
+     "mean": 30.988728664691035,
+     "median": 22.990774413924658,
+     "p90": 69.3926563547393,
+     "max": 124.32005318942045
+    },
+    "M2": {
+     "n": 167739,
+     "mean": 31.011174651339353,
+     "median": 22.990774413924658,
+     "p90": 69.8354292582347,
+     "max": 124.32005318942045
+    },
+    "M3": {
+     "n": 167739,
+     "mean": 30.99529425476035,
+     "median": 22.990774413924658,
+     "p90": 69.8354292582347,
+     "max": 124.32005318942045
+    }
+   }
+  },
+  "levels": {
+   "fam": {
+    "C1": 40.0,
+    "C2": 70.0
+   },
+   "inhadd314": {
+    "C1": 38.13021243772973,
+    "C2": 69.0762422417824
+   }
+  },
+  "definition": "The quantile rule: the claws' drive is E90's claw_win (the window mean, 0 to 0.5 s, of each claw's PN input with APL off, spontaneous input included: the drive claw_thr acts on), over every claw and megamat's 17 odors, pooled over the eight wirings (each wiring's beside); the share is the family's drive at or below 40 and 70 Hz, the weaker normalization's level its drive at that share (numpy's linear quantile)."
+ },
+ "g1": {
+  "n_claws": 9867,
+  "mean": 1.0,
+  "cv": 0.42986924157498657,
+  "min": 0.31159209761766415,
+  "max": 3.427513073794306,
+  "sha256": "70f280cd85250dafbdaed5eae4529364a22b980d24be0b855a1895c3305cc46b"
+ },
+ "g2": {
+  "peaks": {
+   "D": 136.78967484668476,
+   "DA2": 112.10655522312412,
+   "DC1": 143.87136624181048,
+   "DC2": 205.76928686498093,
+   "DC3": 118.7335195336308,
+   "DC4": 172.1334155768736,
+   "DL1": 90.2592762186068,
+   "DL2d": 76.17187903268602,
+   "DL2v": 77.86464170192976,
+   "DL5": 147.17548401835936,
+   "DM1": 212.7064618049398,
+   "DM2": 236.6519070597783,
+   "DM3": 274.2793436918425,
+   "DM4": 191.93955727923864,
+   "DM5": 184.94713218365712,
+   "DM6": 174.60583001188047,
+   "DP1l": 40.030745276036086,
+   "DP1m": 172.3917198681247,
+   "VA2": 84.6207322339615,
+   "VA3": 57.78524082858746,
+   "VA5": 88.2185068379362,
+   "VA6": 94.47210151803571,
+   "VA7l": 125.66359584208963,
+   "VA7m": 127.78158333241792,
+   "VC1": 175.3337514465384,
+   "VC2": 211.78863523958884,
+   "VC3": 144.38653194385282,
+   "VC4": 69.20329860905224,
+   "VL2a": 111.91459106344912,
+   "VL2p": 70.17799863072396,
+   "VM2": 182.78054159847176,
+   "VM3": 116.5316740886605,
+   "VM5d": 158.48210579103696,
+   "VM5v": 142.59917327916244,
+   "VM7d": 188.57861474401145,
+   "VM7v": 105.82376499272122
+  },
+  "typical_peak": 128.31588845404812,
+  "median_peak_beside": 139.6944240629236,
+  "powers": {
+   "G2a": 0.5,
+   "G2b": 1.0
+  },
+  "gains": {
+   "G2a": {
+    "D": 0.9685310740716712,
+    "DA2": 1.069854490094313,
+    "DC1": 0.9443935967204333,
+    "DC2": 0.7896778226645771,
+    "DC3": 1.0395695423889784,
+    "DC4": 0.8633912131724083,
+    "DL1": 1.1923240233455463,
+    "DL2d": 1.2979049332092558,
+    "DL2v": 1.283719306756008,
+    "DL5": 0.9337325127490432,
+    "DM1": 0.7766938670933806,
+    "DM2": 0.7363515636368613,
+    "DM3": 0.6839804157876419,
+    "DM4": 0.8176321751112358,
+    "DM5": 0.8329451752555571,
+    "DM6": 0.8572566197145665,
+    "DP1l": 1.7903724229818145,
+    "DP1m": 0.8627441366822872,
+    "VA2": 1.2314075957967086,
+    "VA3": 1.4901560620230172,
+    "VA5": 1.2060362628842747,
+    "VA6": 1.1654360008808866,
+    "VA7l": 1.0104980418150469,
+    "VA7m": 1.0020885159557549,
+    "VC1": 0.855475261356214,
+    "VC2": 0.7783750233855135,
+    "VC3": 0.9427073108523513,
+    "VC4": 1.36168552160447,
+    "VL2a": 1.0707716436291097,
+    "VL2p": 1.3521962536111714,
+    "VM2": 0.8378672932222959,
+    "VM3": 1.0493448245611745,
+    "VM5d": 0.8998085201021611,
+    "VM5v": 0.9485969278930827,
+    "VM7d": 0.8248861220801594,
+    "VM7v": 1.1011554009943907
+   },
+   "G2b": {
+    "D": 0.9380524414424251,
+    "DA2": 1.1445886299749626,
+    "DC1": 0.8918792655265564,
+    "DC2": 0.6235910636082673,
+    "DC3": 1.0807048334628298,
+    "DC4": 0.7454443869833229,
+    "DL1": 1.421636576646911,
+    "DL2d": 1.6845572156489228,
+    "DL2v": 1.6479352585381255,
+    "DL5": 0.8718564053646422,
+    "DM1": 0.60325336318047,
+    "DM2": 0.5422136252704506,
+    "DM3": 0.46782920918103554,
+    "DM4": 0.6685223737771305,
+    "DM5": 0.6937976649815107,
+    "DM6": 0.7348889120444448,
+    "DP1l": 3.2054334129737736,
+    "DP1m": 0.7443274453796651,
+    "VA2": 1.51636466698583,
+    "VA3": 2.220565089183946,
+    "VA5": 1.4545234673918672,
+    "VA6": 1.3582410721492342,
+    "VA7l": 1.0211062925120444,
+    "VA7m": 1.0041813938104072,
+    "VC1": 0.7318379227924827,
+    "VC2": 0.6058676770303987,
+    "VC3": 0.8886970739344716,
+    "VC4": 1.8541874597472376,
+    "VL2a": 1.1465519128001853,
+    "VL2p": 1.8284347082800871,
+    "VM2": 0.7020216010516569,
+    "VM3": 1.1011245608333222,
+    "VM5d": 0.8096553728484411,
+    "VM5v": 0.8998361316081943,
+    "VM7d": 0.6804371144004437,
+    "VM7v": 1.2125432171391175
+   }
+  },
+  "n_stimuli": 55
+ },
+ "hold": {
+  "form": "E139",
+  "tied_on": [
+   "wAPLKC_scale",
+   "wKCAPL_scale",
+   "wPNAPL_scale"
+  ],
+  "thr_bracket": [
+   0.1,
+   10.0
+  ],
+  "thr_step": 1.1,
+  "apl_bracket": [
+   0.1,
+   10.0
+  ],
+  "apl_step": 1.25,
+  "off": {
+   "wAPLKC_scale": 0.0,
+   "wAPLPN_scale": 0.0
+  },
+  "targets": "the base's saved run's own response counts with APL on and off (E161's family_counts)",
+  "note": "E139's hold as E161 rules it: the somatic threshold bisected with APL off, then one factor on APL->KC with KC->APL and bouton->APL tied; APL->bouton and KC-KC the base's; 'cannot hold a response rate' is E139's rule (a bracket's bound, or a rate more than E136's HOLD_TOL from its target)",
+  "hold_tol": 0.005
+ },
+ "readings": "E134's lock (kcq.stage_readings.require_lock) for every stage; the score E136's score_megamat and score_panels under E139's measure (strength by odor; every view beside)",
+ "low_concentration": {
+  "stimulus": "ma [kiwi-control/diag] @ -7",
+  "input": "E98's b1_input (the extended input)",
+  "flies_on": 0.05,
+  "reading": "The KCs at a low concentration: E102's reading (ma [kiwi-control/diag] @ -7 of E98's extended input, two or more spikes, APL on, APL off beside; the flies' 0.050), the arm run at its APL16 read's held parameters; the base's from part I's read of B where saved, else E102's saved extended run."
+ },
+ "single_claw_share": {
+  "definition": "The single-claw share: per response (KC and odor) at megamat's somata by E160's reading of record (APL on); a claw's drive E160 part W's (claw_win minus the settled pre-odor mean, positive part, APL on, before any per-claw transfer); 'carried by one claw by half or more' E160's _claws_for_half equal to 1; per wiring, the mean over the arm's wirings; on two-spike responses and, for the threshold arms, on the claws after the threshold beside.",
+  "fall": 0.25,
+  "reading": "megamat/kc_soma"
+ },
+ "e160": {
+  "lock": "experiments/E160_lock.json",
+  "lock_sha256": "2b8b4658b2ddcafc658dbab84381843985806d1e21523f3952ea8f982feb0dc7",
+  "provides": "run_coresponse(run, reading, wiring): the co-response at a soma reading by the reading of record, 'value', 'error' (one-fly units), 'flies_max_error'; the exploring readings megamat/kc_soma, apl16/on, apl16/off, validation2/k; the confirming readings (validation2/i, validation2/j, cmix) only with this experiment's own committed claims (outcome (a) or (b)); part W's claw drive and _claws_for_half (the single-claw share)"
+ },
+ "classes": {
+  "on_the_gate": "as scored in E139, each arm against its own base",
+  "moves_toward_the_flies": "as in E161: |error| of the co-response (E160's one-fly units) falls by more than the base's spread over its wirings on six of the eight wirings (CO_MOVES_ON)",
+  "at_the_flies": "as in E161: the arm's mean |error| inside the most atypical fly's",
+  "free_on_the_gate": "as in E161: moves the co-response toward the flies at megamat's somata and validation2's baseline somata, and no worsening of the megamat stage error, of a stage or of a held-out panel beyond the spread",
+  "through_the_single_claws": "an arm that moves the co-response toward the flies also lowers the single-claw share by a quarter or more",
+  "the_same_at_both_bases": "an arm's class on the gate and on the co-response does not differ between the two bases"
+ },
+ "outcomes": {
+  "z": "An identity fails (1 in 20). The arms concerned stop.",
+  "a": "An arm holds (1 in 8). It goes to Tom and Yang as a candidate, is read as a population of model flies, and is confirmed on the co-response at validation2's sets i and j and at the control mixtures, once.",
+  "b": "No arm holds, and one is free on the gate (1 in 4). A rule at the claw filters co-responders at no cost on strength. It is the arm for the combination.",
+  "c": "Arms move the co-response only at a cost on the gate (1 in 3). The filter works and is paid for in strength by odor, as on the earlier target. The trade is tabled beside E161's.",
+  "d": "No arm moves the co-response (1 in 4). The co-responders are not single-claw responses that a claw rule removes.",
+  "beside": "whether a class is the same at both bases; what each arm does to the KCs at a low concentration; what part G's arms do",
+  "rule": "the first of (z), (a), (b), (c), (d) that applies, over the claw arms; part G is classed the same way and reported beside, so that its dropping changes no outcome"
+ },
+ "predictions": {
+  "z": "1 in 20",
+  "a": "1 in 8",
+  "b": "1 in 4",
+  "c": "1 in 3",
+  "d": "1 in 4",
+  "megamat_stage_error": "the claw arms are expected to raise megamat's soma error more often than lower it (the reference model, a 40 Hz per-claw threshold and a glomerulus gain, reads 1.12 at megamat's somata on one wiring against the family's 0.90); about 1 in 8 that an arm holds",
+  "coresponse": "about 1 in 2 that the coincidence rule or the higher threshold lowers it beyond the family's spread, and about 1 in 4 that one does so at no cost on the gate"
+ },
+ "open_points": [
+  "N2 (the claw coincidence rule) is not an existing option at either base (N2_REFUSALS): olfsysm refuses n_claws_active_to_spike beside the family's KC-KC inhibition, and the fixed-parameter simulator every hold uses refuses it outright. Its reads refuse until a ruling: drop N2; or N2 with the KC-KC scale at 0 (under the rule it cannot act on spiking) through a fit_mb_model call per simulation of the hold (existing options; about 20 to 40 full model calls a panel); or an olfsysm change, which waits on Yang's OK. Part C is C1 and C2 until then.",
+  "The base at the weaker normalization on the APL16 panel is E102's point at 314 (its breadth taken again at the rung, E102.point_breadth), as E139 scores F_inhadd314's APL16 rows; on the other panels E139's reads (the lab input's breadth). Every arm at that base reads the APL16 panel on E102's model with the arm's change.",
+  "A read starts from the base's saved run on the panel and wiring and holds both response counts at that run's own counts (E161's rule, point 1 of its rulings), so that the base through the arms' path returns its saved run.",
+  "The quantile rule: the claws' drive is E90's claw_win (the window mean, 0 to 0.5 s, of each claw's PN input with APL off, spontaneous input included: the drive claw_thr acts on), over every claw and megamat's 17 odors, pooled over the eight wirings (each wiring's beside); the share is the family's drive at or below 40 and 70 Hz, the weaker normalization's level its drive at that share (numpy's linear quantile).",
+  "A threshold arm's saved claw stage is the claws' input before the threshold (E90's claw_inputs, as E136's A3 reads were saved), the claws after the threshold beside at megamat ('<tag>_clawafter').",
+  "G1 on the re-drawn wirings: a claw keeps its own synapse count (the shuffles keep a claw's row and change its bouton); the counts over their mean over the hemibrain's 9867 claws (claw_weight='synapses', all claws with input).",
+  "G2's peaks are each glomerulus's largest ORN input (the model's input, Hz) over the 55 stimuli on hand (E161's odors on hand); the typical peak is their geometric mean over the 36 glomeruli with ORN input (kept exactly at every power; the median beside); the gain multiplies the PN->claw weights of the glomerulus's boutons (E20's form, spontaneous drive included); glomeruli without ORN input keep 1.",
+  "The breadth behind APL->KC is held at each base's for every arm (the lab input's; E102's at 314 on the APL16 input), as E136, E139 and E161 hold it; it is not taken again under an arm.",
+  "The single-claw share: per response (KC and odor) at megamat's somata by E160's reading of record (APL on); a claw's drive E160 part W's (claw_win minus the settled pre-odor mean, positive part, APL on, before any per-claw transfer); 'carried by one claw by half or more' E160's _claws_for_half equal to 1; per wiring, the mean over the arm's wirings; on two-spike responses and, for the threshold arms, on the claws after the threshold beside.",
+  "'Lowers the single-claw share by a quarter or more': the arm's mean over its wirings at or below three quarters of its base's mean on the same wirings (relative, not 0.25 absolute).",
+  "'Moves the co-response toward the flies' in outcomes (c) and (d) and in 'through the single claws' is read at megamat's somata; 'free on the gate' as E161 (megamat's and validation2's baseline somata); 'the same at both bases' compares E136's class on the gate and that megamat reading.",
+  "The KCs at a low concentration: E102's reading (ma [kiwi-control/diag] @ -7 of E98's extended input, two or more spikes, APL on, APL off beside; the flies' 0.050), the arm run at its APL16 read's held parameters; the base's from part I's read of B where saved, else E102's saved extended run.",
+  "The bar is E139's (the family's spreads against E136's held-out half) at both bases: each arm is compared with its own base on the same wirings with the family's spreads.",
+  "Part G's reads of a base wait until C1's and C2's of that base on the same wirings are done; Tom's objection is written as results/.../part_g_dropped.json, which stops every G read.",
+  "Part S's list, the classes on fewer than eight wirings (none) and outcome (z)'s stopping as E161's.",
+  "Part I checks the base on all four panels (the entry names megamat and APL16), and the threshold of 0 and the power of 0 on megamat and APL16."
+ ],
+ "realism": "the four bands for every arm and wiring (any flag posted as 'Realism flag:'); named hard to defend: a hard per-claw threshold (PN input below 40 to 70 Hz adds nothing to a claw's drive, against the graded claw calcium); the KCs at a low concentration (flies 0.050, the family 0.015); for every arm the somatic threshold and the APL scales after the hold, the largest spike counts and the response rates by KC type",
+ "must_not": "not a fit and not a search: no level, rule or power beyond those named is read; no measure, gate, yardstick or class of record changes; no arm becomes a base; no glomerulus gets a factor chosen from a KC recording; no dose of the inhibition among KCs changes",
+ "time": "2026-12-03 15:01",
+ "host": "disco"
+}

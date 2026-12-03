@@ -1,0 +1,221 @@
+"""Tests of experiments/E163_claw_forms.py (E163, the claw forms under the stage target), on planted values and the
+committed lock: the identities' code path (a threshold of 0 and a power of 0 give the base's settings, N2 refuses), G2
+keeps the typical peak at any power, G1 keeps the mean claw weight, the quantile rule, the single-claw share, the
+classes and the outcome, the lanes' order. No model is run."""
+import dataclasses
+import json
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from experiments import E163_claw_forms as G
+
+
+@pytest.fixture(autouse=True)
+def no_simulation(monkeypatch):
+    """No test here runs the model: the simulator builders raise unless a test plants its own."""
+    from experiments import E134_population_baseline as B
+    from experiments import E83_cross_wiring_fit as E83
+    from pyolfsysm import mb_model as M
+
+    def refuse(*a, **k):
+        raise RuntimeError('a test reached a model simulation')
+    for mod, name in ((E83, 'build_simulator'), (E83, 'wiring_parts'), (B, 'build_family'),
+                      (M, 'make_fixed_param_kc_simulator'), (M, 'fit_mb_model')):
+        monkeypatch.setattr(mod, name, refuse)
+
+
+def _planted_wiring(n_kc=40, seed=0):
+    """A claw x bouton matrix of presence weights (one 1 per claw row), rows (kc_id, claw_id), columns (glomerulus,
+    bouton_id); and per claw a synapse weight with mean 1."""
+    rng = np.random.default_rng(seed)
+    gl = ['DM1', 'DM2', 'VA2', 'DL5', 'VM7d', 'X1']
+    cols = pd.MultiIndex.from_tuples([(g, f'{g}_{i}') for g in gl for i in range(2)], names=['glomerulus', 'bouton_id'])
+    rows = [(k, c) for k in range(n_kc) for c in range(int(rng.integers(3, 8)))]
+    idx = pd.MultiIndex.from_tuples(rows, names=['kc_id', 'claw_id'])
+    M = np.zeros((len(rows), len(cols)))
+    M[np.arange(len(rows)), rng.integers(0, len(cols), len(rows))] = 1.0
+    syn = rng.gamma(5.0, 1.0, len(rows))
+    return pd.DataFrame(M, index=idx, columns=cols), pd.Series(syn / syn.mean(), index=idx)
+
+
+def test_names_and_tags_round_trip():
+    for a in G.ARMS:
+        for b in G.BASES:
+            v = G.variant_name(a, b)
+            assert G.parse_variant(v) == (a, b)
+            for p in G.PANELS:
+                t = G.read_tag(a, b, p, 'P3')
+                assert t == f'{a}_{b}_{p}_P3' and t.count('_') == 3
+    with pytest.raises(ValueError):
+        G.variant_name('C9', 'fam')
+    with pytest.raises(ValueError):
+        G.parse_variant('C1_inhadd100')
+
+
+def test_the_arms_and_their_options():
+    assert {a: s.part for a, s in G.ARMS.items()} == {'B': 'I', 'C0': 'I', 'G0': 'I', 'C1': 'C', 'C2': 'C', 'N2': 'C',
+                                                       'G1': 'G', 'G2a': 'G', 'G2b': 'G'}
+    assert (G.ARMS['C1'].level, G.ARMS['C2'].level, G.ARMS['C0'].level) == (40.0, 70.0, 0.0)
+    assert (G.ARMS['G2a'].power, G.ARMS['G2b'].power, G.ARMS['G0'].power) == (0.5, 1.0, 0.0)
+    # the levels at the family's base are the arm's own, a threshold of 0 is 0 at both bases, and the weaker
+    # normalization's come from the lock's quantile rule
+    lock = dict(quantile_rule=dict(levels=dict(fam={'C1': 40.0, 'C2': 70.0}, inhadd314={'C1': 33.3, 'C2': 61.5})))
+    assert G.claw_level('C1', 'fam', lock) == 40.0 and G.claw_level('C2', 'fam', lock) == 70.0
+    assert G.claw_level('C0', 'fam', lock) == 0.0 and G.claw_level('C0', 'inhadd314', lock) == 0.0
+    assert G.claw_level('C1', 'inhadd314', lock) == 33.3 and G.claw_level('C2', 'inhadd314', lock) == 61.5
+    with pytest.raises(ValueError):
+        G.claw_level('G1', 'fam', lock)
+    # N2 is not an existing option at the bases: its model refuses before anything is built or loaded
+    with pytest.raises(G.NotAnOption):
+        G.build_arm('N2', 'fam', 'real', 'megamat', {})
+    # the bases' references for E136's score functions
+    assert G.BASES['inhadd314'].reference == G.E139_VARIANT == 'F_inhadd314'
+
+
+def test_power_0_and_threshold_0_return_the_base():
+    W, _ = _planted_wiring()
+    peaks = pd.Series([40.0, 90.0, 140.0, 210.0, 275.0], index=['DM1', 'DM2', 'VA2', 'DL5', 'VM7d'])
+    g0 = G.drive_norm_gains_of(peaks, 0.0)
+    assert (g0 == 1.0).all()
+    W0 = G.scale_columns(W, g0)
+    assert W0.index.equals(W.index) and W0.columns.equals(W.columns)
+    assert np.array_equal(W0.to_numpy(), W.to_numpy())
+    # a weight of 1 per claw likewise
+    W1 = G.scale_rows(W, pd.Series(1.0, index=W.index))
+    assert np.array_equal(W1.to_numpy(), W.to_numpy())
+
+
+def test_g2_keeps_the_typical_peak_at_any_power():
+    rng = np.random.default_rng(3)
+    peaks = pd.Series(rng.uniform(40, 275, 36), index=[f'g{i}' for i in range(36)])
+    typ = G.typical_peak(peaks)
+    for power in (0.0, 0.25, 0.5, 1.0, 1.5, 2.0):
+        g = G.drive_norm_gains_of(peaks, power)
+        assert np.isclose(G.typical_peak(peaks * g), typ, rtol=1e-12, atol=0)
+    # at power 1 every glomerulus's peak is the typical one
+    assert np.allclose(peaks * G.drive_norm_gains_of(peaks, 1.0), typ, rtol=1e-12, atol=0)
+    with pytest.raises(ValueError):
+        G.typical_peak(pd.Series([10.0, 0.0]))
+    # on a wiring, each glomerulus's columns take its gain and a glomerulus without one (no ORN input) keeps 1
+    W, _ = _planted_wiring()
+    pk = pd.Series([40.0, 90.0, 140.0, 210.0, 275.0], index=['DM1', 'DM2', 'VA2', 'DL5', 'VM7d'])
+    g = G.drive_norm_gains_of(pk, 0.5)
+    Wg = G.scale_columns(W, g)
+    for (gl, b) in W.columns:
+        want = W[(gl, b)].to_numpy() * (g[gl] if gl in g.index else 1.0)
+        assert np.array_equal(Wg[(gl, b)].to_numpy(), want)
+    assert ((Wg.to_numpy() > 0) == (W.to_numpy() > 0)).all()
+
+
+def test_g1_keeps_the_mean_claw_weight():
+    W, syn = _planted_wiring()
+    Wg = G.scale_rows(W, syn)
+    v0, v1 = W.to_numpy()[W.to_numpy() > 0], Wg.to_numpy()[Wg.to_numpy() > 0]
+    assert ((Wg.to_numpy() > 0) == (W.to_numpy() > 0)).all()
+    assert np.isclose(v0.mean(), 1.0) and np.isclose(v1.mean(), v0.mean(), rtol=1e-12, atol=0)
+    assert np.allclose(Wg.to_numpy().sum(axis=1), syn.to_numpy())
+    # a re-drawn wiring (same claws, other boutons) keeps each claw's weight
+    rng = np.random.default_rng(1)
+    M = np.zeros_like(W.to_numpy())
+    M[np.arange(len(W)), rng.integers(0, W.shape[1], len(W))] = 1.0
+    Wr = pd.DataFrame(M, index=W.index, columns=W.columns)
+    assert np.allclose(G.scale_rows(Wr, syn).to_numpy().sum(axis=1), syn.to_numpy())
+    with pytest.raises(ValueError):
+        G.scale_rows(W, syn.iloc[1:])
+
+
+def test_the_quantile_rule():
+    rng = np.random.default_rng(0)
+    fam = rng.gamma(4.0, 12.0, 20000)
+    lv = G.quantile_levels(fam, fam + 10.0, {'C1': 40.0, 'C2': 70.0, 'C0': 0.0})
+    assert np.isclose(lv['C1']['share'], np.mean(fam <= 40.0)) and np.isclose(lv['C2']['share'], np.mean(fam <= 70.0))
+    assert abs(lv['C1']['level_weak'] - 50.0) < 0.5 and abs(lv['C2']['level_weak'] - 80.0) < 0.5
+    assert lv['C0']['level_weak'] == 0.0
+    # the same drive at both bases returns the family's levels (to the data's resolution)
+    same = G.quantile_levels(fam, fam, {'C1': 40.0})
+    assert abs(same['C1']['level_weak'] - 40.0) < 0.2
+    with pytest.raises(ValueError):
+        G.quantile_levels(np.array([1.0, np.nan]), fam, {'C1': 40.0})
+
+
+def test_the_single_claw_share():
+    # three KCs: KC 10 one strong claw (single), KC 11 three equal claws (not), KC 12 no positive drive (not)
+    kc_of = np.array([10, 10, 10, 11, 11, 11, 12, 12])
+    D = np.array([[90.0, 5.0], [5.0, 5.0], [5.0, 5.0],
+                  [20.0, 20.0], [20.0, 20.0], [20.0, 20.0],
+                  [-3.0, 0.0], [0.0, -1.0]])
+    responds = np.array([[1, 0], [1, 1], [1, 0]], dtype=float)
+    r = G.single_claw_counts(D, kc_of, np.array([10, 11, 12]), responds)
+    assert r == dict(n_responses=4, n_single=1, share=0.25)
+    # exactly half by one claw counts as carried by one claw
+    r2 = G.single_claw_counts(np.array([[10.0], [5.0], [5.0]]), np.array([1, 1, 1]), np.array([1]), np.array([[1.0]]))
+    assert r2['n_single'] == 1
+    assert np.isnan(G.single_claw_counts(D, kc_of, np.array([10, 11, 12]), np.zeros((3, 2)))['share'])
+
+
+def test_the_classes_and_the_outcome():
+    assert G.through_single_claws(True, 0.30, 0.40)
+    assert not G.through_single_claws(True, 0.31, 0.40)
+    assert not G.through_single_claws(False, 0.10, 0.40)
+    assert not G.through_single_claws(True, float('nan'), 0.40)
+    assert G.same_at_both_bases({'fam': 'does not improve', 'inhadd314': 'does not improve'},
+                                {'fam': True, 'inhadd314': True})
+    assert not G.same_at_both_bases({'fam': 'holds', 'inhadd314': 'does not improve'},
+                                    {'fam': True, 'inhadd314': True})
+    assert not G.same_at_both_bases({'fam': 'holds', 'inhadd314': 'holds'}, {'fam': True, 'inhadd314': False})
+    assert G.same_at_both_bases({'fam': 'holds', 'inhadd314': None}, {'fam': True, 'inhadd314': True}) is None
+    hold = dict(cls='holds', free_on_the_gate=True, moves_toward=True)
+    free = dict(cls='does not improve', free_on_the_gate=True, moves_toward=True)
+    cost = dict(cls='megamat only', free_on_the_gate=False, moves_toward=True)
+    none = dict(cls='does not improve', free_on_the_gate=False, moves_toward=False)
+    assert G.outcome_letter(True, {'a': hold}) == 'z'
+    assert G.outcome_letter(False, {'a': none, 'b': hold}) == 'a'
+    assert G.outcome_letter(False, {'a': none, 'b': free, 'c': cost}) == 'b'
+    assert G.outcome_letter(False, {'a': none, 'c': cost}) == 'c'
+    assert G.outcome_letter(False, {'a': none}) == 'd'
+    assert G.outcome_letter(False, {}) == 'd'
+
+
+def test_lanes_and_part_g_waits(monkeypatch, tmp_path):
+    jobs = G.planned_reads(['C1', 'C2', 'G1'], ['fam', 'inhadd314'], ('P3', 'P4'))
+    assert len(jobs) == 3 * 2 * 2 * 4
+    # per base, per arm, per wiring, the four panels: part G of a base comes after part C of that base
+    assert jobs[0] == ('C1', 'fam', 'megamat', 'P3') and jobs[4] == ('C1', 'fam', 'megamat', 'P4')
+    fam = [j for j in jobs if j[1] == 'fam']
+    assert jobs[:len(fam)] == fam
+    assert max(i for i, j in enumerate(fam) if j[0] != 'G1') < min(i for i, j in enumerate(fam) if j[0] == 'G1')
+    with pytest.raises(ValueError):
+        G.planned_reads(['C1'], ['inhadd100'], ('P3',))
+    monkeypatch.setattr(G, 'out_dir', lambda: tmp_path)
+    done = {G.read_tag(a, 'fam', p, w) for a in ('C1', 'C2') for p in G.PANELS for w in ('P3', 'P4')}
+    assert G.part_g_waits('fam', ('P3', 'P4'), done) is None
+    assert 'not read' in G.part_g_waits('inhadd314', ('P3', 'P4'), done)
+    assert 'not read' in G.part_g_waits('fam', ('P3', 'P4'), done - {G.read_tag('C2', 'fam', 'apl16', 'P4')})
+    (tmp_path / G.PART_G_DROPPED).write_text('{}\n')
+    assert 'dropped' in G.part_g_waits('fam', ('P3', 'P4'), done)
+
+
+def test_the_hold_of_record_is_e161s():
+    from experiments import E161_kc_specific_gains as E161
+    assert E161.HOLD_FORM == 'E139'
+    assert E161.HOLD_FORMS['E139']['tied_on'] == ('wAPLKC_scale', 'wKCAPL_scale', 'wPNAPL_scale')
+
+
+@pytest.mark.skipif(not G.LOCK_COPY.exists(), reason='no lock written yet')
+def test_the_lock_matches_the_code():
+    lock = json.loads(G.LOCK_COPY.read_text())
+    assert lock['arms'] == json.loads(json.dumps({k: dataclasses.asdict(v) for k, v in G.ARMS.items()}))
+    assert lock['bases'] == {k: dataclasses.asdict(v) for k, v in G.BASES.items()}
+    assert lock['quantile_rule']['levels']['fam'] == G.FAMILY_LEVELS
+    lv = lock['quantile_rule']['levels']['inhadd314']
+    assert set(lv) == set(G.FAMILY_LEVELS) and all(0 < v < 400 for v in lv.values())
+    assert lock['classes'] == G.CLASSES and lock['outcomes'] == G.OUTCOMES and lock['predictions'] == G.PREDICTIONS
+    assert lock['open_points'] == list(G.OPEN_POINTS)
+    assert np.isclose(lock['g1']['mean'], 1.0)
+    g2 = lock['g2']
+    peaks = pd.Series(g2['peaks'])
+    assert np.isclose(g2['typical_peak'], G.typical_peak(peaks))
+    for a, gains in g2['gains'].items():
+        assert np.isclose(G.typical_peak(peaks * pd.Series(gains)), g2['typical_peak'], rtol=1e-12, atol=0)
