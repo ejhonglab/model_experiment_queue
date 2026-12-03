@@ -356,3 +356,46 @@ def test_removal_held_and_unheld(monkeypatch):
     assert held['reached'] and held['co_response'] <= fs['mean']
     assert held["n_entries_removed"] == 17 * held["n_kcs_removed"]
     assert held["co_min_path"] == pytest.approx(held["co_response"]) and held["n_kcs_at_min"] == held["n_kcs_removed"]
+
+
+def test_confirmed_counts_not_classed_as_not_above():
+    c = C.confirmed_of({'validation2/i': 'above', 'validation2/j': C.NOT_CLASSED, 'cmix/first': 'inside'})
+    assert not c['confirmed'] and c['n_above'] == 1 and c['not_classed'] == ['validation2/j']
+    assert c['wording'] == 'not confirmed for want of a reading (validation2/j)'
+    assert C.confirmed_of({'validation2/i': 'above', 'validation2/j': 'above', 'cmix/first': None})['confirmed']
+    assert C.confirmed_of({'validation2/i': 'inside', 'validation2/j': 'inside', 'cmix/first': 'above'})[
+        'wording'] == 'not confirmed'
+    assert [C.claim_status(x) for x in ('above', 'inside', C.NOT_CLASSED, None)] == [
+        'held', 'did not hold', 'not classed', 'not classed']
+
+
+def test_mixtures_path_returns_a_planted_tables_co_response():
+    from data_prep import stage_population_data as D
+    rng = np.random.default_rng(10)
+    od = list(D.panel_odors('cmix'))
+    x = rng.normal(size=(3000, len(od))) + 6.0 * (rng.random((3000, len(od))) < 0.08)
+    x[:150] += 6.0 * (rng.random((150, len(od))) < 0.5)            # broad cells: a co-response above 1
+    table = pd.DataFrame(x, columns=od)
+    pop = D.Population(stage='kc_soma', panel='cmix', cohort='wild_type', odors=tuple(od), flies=('f',),
+                       tables={'f': table}, criterion=5.9486, units=D.UNITS_BASELINE)
+    V = C.e137_model_values(table.copy(), pop, None, 0)            # the model's units are the fly's own
+    fly_co = C.co_response(C.responses(table, 5.9486))
+    assert fly_co > 1.5
+    assert C.co_response(C.responses(V, 5.9486)) == pytest.approx(fly_co, rel=0.03)
+    from experiments import E137_heldout_readings as E137
+    noisy = C.e137_model_values(table.copy(), pop, E137.TrialNoise(sd=1.0, n={o: 3 for o in od}), 0)
+    assert not np.allclose(noisy.to_numpy(), V.to_numpy())          # the flies' trial noise after the curve
+
+
+def test_hook_stays_closed_at_confirming_readings_after_the_addendum(tmp_path, monkeypatch):
+    monkeypatch.setattr(C, 'addendum_open', lambda: True)
+    monkeypatch.setattr(C, '_C', {})
+    for reading in ('validation2/i', 'validation2/j', 'cmix'):
+        with pytest.raises(PermissionError, match='own committed claims'):
+            C.run_coresponse(None, reading, 'P3')
+    claims = tmp_path / 'claims.json'
+    claims.write_text('{}')
+    with pytest.raises(PermissionError, match='own committed claims'):
+        C.run_coresponse(None, 'cmix', 'P3', claims=claims)      # not committed in a repository
+    C._guard('cmix/first')                                     # the addendum open: part C's own reads pass the guard
+    assert C.is_confirming('cmix/second') and not C.is_confirming('kmix/first')

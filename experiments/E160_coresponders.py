@@ -37,8 +37,10 @@ The interface (every name below is in this module):
   results/E160_coresponders/rulings.json (`make_rulings_record`, `require_rulings`; parts M onward refuse without
   it, and every later part's provenance carries its sha256). It is never lock_addendum.json.
 - Parts: `part_f()` (the flies alone), `part_m(jobs)` (the models against the flies), `part_r(n_splits)` (rule 2),
-  `part_w()` (the classes of KCs, the zone class not read until part Z), `part_o()` (the bound); `part_c()` and
-  `score()` wait.
+  `part_w()` (the classes of KCs, the zone class not read until part Z), `part_o()` (the bound); the ruling before
+  part C (14:24): the control mixtures on E137's reading (`read_e137`, E137_READINGS, `identity_kmix_e137`), the
+  addendum (`make_addendum`, experiments/E160_lock_addendum.json, whose committed bytes open the confirming readings),
+  `part_c()` once, and `score()`.
 - The hook for other experiments (viki's E161 score): `run_coresponse(run, reading, wiring)` -> {'value', 'error',
   'flies_max_error', ...}, after the lock; the confirming readings refuse before part C's addendum.
 
@@ -51,6 +53,10 @@ Usage (from the repository root, with -m):
     ./venv/bin/python -u -m experiments.E160_coresponders --part m --jobs 3
     ./venv/bin/python -u -m experiments.E160_coresponders --part r [--beside]
     ./venv/bin/python -u -m experiments.E160_coresponders --part w|o
+    ./venv/bin/python -u -m experiments.E160_coresponders --part identity_kmix
+    ./venv/bin/python -u -m experiments.E160_coresponders --part addendum   # then commit experiments/E160_lock_addendum.json
+    ./venv/bin/python -u -m experiments.E160_coresponders --part c          # once
+    ./venv/bin/python -u -m experiments.E160_coresponders --part score
     ./venv/bin/python -u -m experiments.E160_coresponders --part addendum   # the claims of M and W, before C
     ./venv/bin/python -u -m experiments.E160_coresponders --part c|score
 """
@@ -577,7 +583,10 @@ def set_of(reading: str) -> Optional[str]:
 
 def reading_odors(reading: str) -> List[str]:
     """A reading's odors in the panel's order (E152's `reading_odors`: megamat's 17, the APL16 panel's 16,
-    validation2's sets' odors (k: the six's 15), the mixture panels' 8 entries)."""
+    validation2's sets' odors (k: the six's 15), the mixture panels' 8 entries; E137's readings their panel's 8)."""
+    if is_e137(reading):
+        from data_prep import stage_population_data as D
+        return list(D.panel_odors(E137_READINGS[reading][0]))
     return list(_e152().reading_odors(reading))
 
 
@@ -587,6 +596,9 @@ def reading_flies(reading: str) -> List[str]:
 
 
 def ladder_of(reading: str) -> Tuple[float, ...]:
+    """The criterion ladder: the lock's per panel; E137's baseline-noise readings megamat's (E137_LADDER, beside)."""
+    if is_e137(reading):
+        return E137_LADDER if E137_READINGS[reading][2] == 'noise' else LADDER[E137_READINGS[reading][0]]
     return LADDER[reading_panel(reading)]
 
 
@@ -594,9 +606,16 @@ def addendum_path() -> Path:
     return results_dir() / 'lock_addendum.json'
 
 
+def is_confirming(reading: str) -> bool:
+    """A confirming reading: validation2's sets i and j, the control mixtures under any reading."""
+    return reading in CONFIRMING or reading.startswith('cmix/')
+
+
 def _guard(reading: str) -> None:
-    """The confirming readings are read once, in part C, after the lock's addendum (PermissionError before)."""
-    if reading in CONFIRMING and not addendum_path().exists():
+    """The confirming readings are read once, in part C, after the lock's addendum: they open only where
+    results/E160_coresponders/lock_addendum.json has the bytes of a committed experiments/E160_lock_addendum.json
+    (PermissionError otherwise)."""
+    if is_confirming(reading) and not addendum_open():
         raise PermissionError(f'{reading} is a confirming reading: read in part C only, after the addendum')
 
 
@@ -612,7 +631,10 @@ def _population(reading: str):
 
 
 def criterion_of(reading: str) -> float:
-    """The flies' criterion of record at a reading (E134's lock, as the population carries it)."""
+    """The flies' criterion of record at a reading (E134's lock, as the population carries it; E137's lock's for its
+    readings)."""
+    if is_e137(reading):
+        return float(e137_population(reading)[0].criterion)
     return float(_population(reading).criterion)
 
 
@@ -627,6 +649,9 @@ def flies_of(reading: str, odors: Optional[Sequence[str]] = None) -> Dict[str, p
     _guard(reading)
     from experiments import E134_population_baseline as B
     od = reading_odors(reading) if odors is None else list(odors)
+    if is_e137(reading):
+        fp = P.fly_populations(e137_population(reading)[0])
+        return {str(f.name): f.values.reindex(columns=od).astype(float) for f in fp}
     if reading.startswith('validation2/'):
         pops = _e151()._fly_pops()
         fp = [pops[n] for n in _e151().set_flies(set_of(reading))]
@@ -1771,19 +1796,27 @@ def flies_coresponse(reading: str) -> Dict[str, float]:
     return dict(_C[k])
 
 
-def run_coresponse(run, reading: str, wiring: str, calyx: Optional[str] = None) -> dict:
+def run_coresponse(run, reading: str, wiring: str, calyx: Optional[str] = None,
+                   claims: Optional[Path] = None) -> dict:
     """The hook for other experiments' scores (viki's E161): a saved run's co-response at a soma reading by the reading
     of record (`model_population`, the part-M path), with keys 'value', 'error' (in one-fly units as the lock defines
     it: the run's value minus the flies' mean over the root mean squared distance of one fly from the other flies'
     mean) and 'flies_max_error' (the most atypical fly's distance in the same units: the wiring is "above the flies'"
     where 'error' exceeds it), beside 'flies_mean', 'one_fly_unit', 'rate', 'n_flies', 'reading', 'wiring'. Refuses
-    before the committed lock (`require_lock`) and, for a confirming reading (validation2/i, validation2/j, cmix),
-    before part C's addendum."""
-    _guard(reading)
+    before the committed lock (`require_lock`). A confirming reading (validation2/i, validation2/j, cmix) stays closed
+    after E160's addendum too: it opens for a caller only with `claims`, the path of that experiment's own committed
+    claims, and the addendum open; at the control mixtures it then reads E137's reading of record (CMIX_OF_RECORD)."""
+    if is_confirming(reading):
+        from kcq import stage_readings as R
+        if claims is None or not Path(claims).exists() or not R._committed(Path(claims)):
+            raise PermissionError(f"{reading}: a confirming reading opens only with the caller's own committed claims")
+        _guard(reading)
+        if reading == 'cmix':
+            reading = CMIX_OF_RECORD
     if 'lock_checked' not in _C:
         require_lock()
         _C['lock_checked'] = True
-    pop = model_population(run, reading, wiring, calyx=calyx)
+    pop = values_at(run, reading, wiring) if is_e137(reading) else model_population(run, reading, wiring, calyx=calyx)
     out = coresponse_against_flies(pop.values, criterion_of(reading), list(flies_coresponse(reading).values()))
     out.update(reading=reading, wiring=wiring)
     return out
@@ -2454,25 +2487,32 @@ def apl_weights(wiring: str) -> Tuple[pd.Series, pd.Series]:
     return _C[k]
 
 
-def part_w(log=print) -> dict:
-    """Part W (without the zone class; ZONE_CLASS_READ): for the family held and A1 on every wiring saved at megamat,
-    each class's share of the variance of a KC's number of odors (by the reading of record; on raw counts beside),
-    among all KCs and among the responding KCs, against 200 permutations, and its shares of the co-responses; the
-    verdicts "carries" / "a handle" / "none" (ruling 10's guard) over the wirings."""
-    lock, rul = _require_all()
+def input_of(reading: str) -> str:
+    return INPUT_OF[base_panel(reading)]
+
+
+def part_w_tables(reading: str = W_READING, models: Sequence[Tuple[str, str]] = W_MODELS,
+                  log=print) -> Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Part W's tables at a reading (megamat's of record; validation2's sets i and j for claim 4 and the control
+    mixtures' values in part C, after the addendum): for each model on every wiring saved there, each class's share of
+    the variance of a KC's number of odors over the reading's odors (by its reading of record; on raw counts beside),
+    among all KCs and among the responding KCs, against 200 permutations (seed 0), its shares of the co-responses, and
+    the verdicts over the wirings (ruling 10's guard). (variance, shares, verdicts)."""
     t0 = time.time()
-    od = reading_odors(W_READING)
+    od = reading_odors(reading)
     rows, shares = [], []
-    for g, n in W_MODELS:
-        runs = setting_runs(n, INPUT_OF[W_READING], WIRINGS)
+    for g, n in models:
+        runs = setting_runs(n, input_of(reading), WIRINGS) if g == 'saved' else group_runs(g, n, input_of(reading),
+                                                                                         list(WIRINGS))
         for w, run in runs.items():
-            pop = model_population(run, W_READING, w)
-            raw = read_reading(run, W_READING, w, SECOND_READING).values
+            pop = values_at(run, reading, w)
+            raw = read_reading(run, base_panel(reading), w, SECOND_READING).values
             rec_w, bes_w = apl_weights(w)
             cl = kc_classes(run, od, pop.responds, apl_weights=rec_w)
             cl['apl_weight_breadth'] = _quartiles(bes_w.reindex(cl.index).astype(float))
             ids = np.asarray(raw.index.get_level_values('kc_id'))
-            n_raw = pd.Series((raw.to_numpy(dtype=float) >= MODEL_SPIKES).sum(axis=1).astype(float), index=ids)
+            rawv = raw.reindex(columns=od).to_numpy(dtype=float)
+            n_raw = pd.Series((rawv >= MODEL_SPIKES).sum(axis=1).astype(float), index=ids)
             cl['n_odors_raw'] = n_raw.reindex(cl.index)
             for cname in W_CLASSES + W_BESIDE_CLASSES:
                 for count in ('record', 'raw'):
@@ -2480,26 +2520,35 @@ def part_w(log=print) -> dict:
                     for scope in ('all', 'responding'):
                         f = cl[cname] if scope == 'all' else cl[cname].where(cl['n_odors'] >= 1)
                         ve = variance_explained(f, y, N_PERMUTATIONS, SEED)
-                        rows.append(dict(key=_key('w', n, w, cname, count, scope), model=n, wiring=w, cls=cname,
-                                         count=count, scope=scope, of_record=bool(cname in W_CLASSES and
-                                                                                  count == 'record' and scope == 'all'),
+                        rows.append(dict(key=_key('w', reading, n, w, cname, count, scope), reading=reading, model=n,
+                                         wiring=w, cls=cname, count=count, scope=scope,
+                                         of_record=bool(cname in W_CLASSES and count == 'record' and scope == 'all'),
                                          **ve))
                 sh = class_shares(cl[cname], cl['n_odors'])
                 for r in sh.to_dict(orient='records'):
-                    shares.append(dict(key=_key('wsh', n, w, cname, r['value']), model=n, wiring=w, cls=cname, **r))
-            log(f'part W {n} {w}: {time.time() - t0:.0f} s')
+                    shares.append(dict(key=_key('wsh', reading, n, w, cname, r['value']), reading=reading, model=n,
+                                       wiring=w, cls=cname, **r))
+            log(f'part W {reading} {n} {w}: {time.time() - t0:.0f} s')
     ve = pd.DataFrame(rows)
     sh = pd.DataFrame(shares)
     ver = []
     for (m, c, count, scope), x in ve.groupby(['model', 'cls', 'count', 'scope'], sort=False):
         v = class_verdict(x.share.to_numpy(), x.perm_p95.to_numpy())
-        ver.append(dict(key=_key('wv', m, c, count, scope), model=m, cls=c, count=count, scope=scope,
-                        of_record=bool(x.of_record.iloc[0]), share_mean=float(x.share.mean()),
+        ver.append(dict(key=_key('wv', reading, m, c, count, scope), reading=reading, model=m, cls=c, count=count,
+                        scope=scope, of_record=bool(x.of_record.iloc[0]), share_mean=float(x.share.mean()),
                         share_min=float(x.share.min()), share_max=float(x.share.max()),
                         perm_p95_mean=float(x.perm_p95.mean()), verdict=v['cls'], n_carries=v['n_carries'],
                         n_above_perm=v['n_above_perm'], n_wirings=v['n_wirings'], need=v['need'],
                         wirings=' '.join(x.wiring)))
-    verdicts = pd.DataFrame(ver)
+    return ve, sh, pd.DataFrame(ver)
+
+
+def part_w(log=print) -> dict:
+    """Part W (without the zone class; ZONE_CLASS_READ) at megamat's somata: `part_w_tables` for the family held and
+    A1, written to part_w_variance.csv, part_w_shares.csv, part_w_verdicts.csv and part_w_record.json."""
+    lock, rul = _require_all()
+    t0 = time.time()
+    ve, sh, verdicts = part_w_tables(W_READING, W_MODELS, log)
     outs = _write_outputs({'part_w_variance.csv': ve, 'part_w_shares.csv': sh, 'part_w_verdicts.csv': verdicts})
     fam = verdicts[(verdicts.model == FAMILY_HELD[1]) & verdicts.of_record]
     rec = dict(zone='not read: part Z waits for atlas (blocked on Tom); ZONE_CLASS_READ False',
@@ -2726,19 +2775,451 @@ def part_o(log=print) -> dict:
     return dict(summary=summary, record=rec, provenance=prov)
 
 
-def part_c() -> dict:
-    raise NotImplementedError('part C waits for the addendum (and, under (d), for a planner\'s word)')
+# ---------------------------------------------------------------------------
+# the ruling before part C (notes/E160_rulings.md, 'Before part C', planned by a Fable subagent, claude-fable-5-2,
+# spawned from viki 2026-12-03 14:09; ruled 14:24): the control mixtures on E137's reading, the addendum's claims
+
+ADDENDUM_NAME = 'lock_addendum.json'
+ADDENDUM_COPY = H.HERE / 'experiments' / 'E160_lock_addendum.json'
+PART_C_PLANNER = 'a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-03 14:09'
+CLAIMS_TEXT: Tuple[str, ...] = (
+    "For the family held on its eight wirings, a class on six of them. Written before part C and read once.",
+    "1. **Validation2's set i** (8 flies, 10 odors): above the flies', by the reading of record and at matched response "
+    "rates.",
+    "2. **Validation2's set j** (6 flies, 10 odors): above the flies', by the reading of record and at matched response "
+    "rates.",
+    "3. **The control mixtures** (4 flies, 8 stimuli): above the flies', by the reading of point 2, at its criterion and "
+    "at matched response rates.",
+    "4. **Beside, changing no letter:** the lead glomerulus carries at validation2's sets i and j. The lead is taken "
+    "over the set's own odors, the number of odors by the set's reading of record, with the lock's thresholds.",
+    '- **"Confirmed":** claims 1 to 3 hold at two or more. A reading that cannot be classed counts as not above. Under '
+    'two the outcome is (c); where that rests on a reading not classed, the write-up says "not confirmed for want of a '
+    'reading" and names it.',
+    "- **No claim:**",
+    "  - the control mixtures by the lock's line, and the kiwi mixtures;",
+    "  - the family as fitted and A1 (beside; a class that differs from the family held's is a near-tie);",
+    '  - raw counts, "sits in the strong responses" and the numbers of odors per KC;',
+    "  - the lead glomerulus at the control mixtures (values only: three of its eight stimuli are dilutions of one "
+    "mixture);",
+    "  - any glomerulus by name.",
+    "- **How claim 4 is read.** It is one model run read on two sets of odors. At both sets: the carry holds off "
+    "megamat's odors. At one or none: the carry is megamat's. The letter is the lock's either way, by megamat's class.",
+    "- **Part W stays megamat's until part C.** It is not read at validation2's baseline flies first. The three sets "
+    "share one model run and most odors, so claim 4 would be no prediction.",
+    "- **Part Z does not hold part C.** A zone's class is megamat's when it arrives. Part C saves each wiring's number "
+    "of odors per KC at the confirming readings, so a zone's share there is read later from saved tables, beside and "
+    "without a second read.",
+    "- **Read once.** Part C runs after the addendum is committed and refuses a second run. A code error found "
+    "afterwards is named in chat.md before any re-read, and the first values are kept.",
+)
+# the claims as part C reads them: (claim, reading of record, what holds)
+CLAIMS: Tuple[Tuple[str, str, str], ...] = (
+    ('1', 'validation2/i', 'above'), ('2', 'validation2/j', 'above'), ('3', 'cmix/first', 'above'),
+    ('4', 'validation2/i+validation2/j', 'lead_glomerulus carries'))
+# E137's readings of the mixture panels (its committed lock): name -> (panel, E137 reading, units, with noise)
+E137_READINGS: Dict[str, Tuple[str, str, str, bool]] = {
+    'cmix/first': ('cmix', 'components_first_block', 'noise', True),       # of record for the control mixtures
+    'cmix/second': ('cmix', 'components_second_block', 'noise', True),     # beside (E136's beside reading)
+    'kmix/first': ('kmix', 'components_first_block', 'noise', True),       # beside
+    'kmix/second': ('kmix', 'components_second_block', 'noise', True),     # beside
+    'kmix/uploaded': ('kmix', 'as_uploaded', 'z', False),                  # the identity's reading (no noise)
+}
+CMIX_OF_RECORD = 'cmix/first'
+E137_LADDER: Tuple[float, ...] = (2.0, 3.0, 4.0, 8.0)   # megamat's ladder in E137's baseline-noise units (beside)
+PART_C_RECORD = 'part_c_record.json'
 
 
-def score() -> dict:
-    raise NotImplementedError('the score waits')
+def is_e137(reading: str) -> bool:
+    return reading in E137_READINGS
+
+
+def base_panel(reading: str) -> str:
+    """The lock's reading of a mixture panel behind an E137 reading ('cmix', 'kmix'); the reading itself otherwise."""
+    return E137_READINGS[reading][0] if is_e137(reading) else reading
+
+
+def e137_lock() -> dict:
+    """E137's committed lock (E137's `load_lock`: PermissionError with uncommitted changes), cached."""
+    if 'e137_lock' not in _C:
+        from experiments import E137_heldout_readings as E137
+        _C['e137_lock'] = E137.load_lock()
+    return _C['e137_lock']
+
+
+def e137_population(reading: str):
+    """An E137 reading's flies (data_prep's Population, E137's `reading_population` under its committed lock) and its
+    TrialNoise (None for a reading without noise), cached."""
+    k = ('e137', reading)
+    if k not in _C:
+        from experiments import E137_heldout_readings as E137
+        panel, rd, units, noisy = E137_READINGS[reading]
+        pop, noise = E137.reading_population(panel, rd, units, e137_lock())
+        _C[k] = (pop, noise if noisy else None)
+    return _C[k]
+
+
+def read_e137(run, reading: str, wiring: str):
+    """A run's KC somata at a mixture panel under an E137 reading, as E137's `read_model_panel` reads a run: the APL-on
+    spike counts, the quantile curve set per wiring on the reading's flies' pooled trial means, E137's TrialNoise
+    after the curve at NOISE_SEED plus the wiring's seed index (none for the identity's reading), the reading's
+    criterion; kcq.population_fit's Population on the panel's stimuli."""
+    _guard(reading)
+    from kcq import stage_readings as R
+    panel = E137_READINGS[reading][0]
+    pop, noise = e137_population(reading)
+    rd = R.DEFAULT_READINGS['kc_soma']
+    si = seed_index(wiring)
+    odors = list(dict(R.run_panels(run, 'kc_soma'))[panel])
+    U = R.sample_units(run, 'kc_soma', 'on', odors, rd, si)
+    V = e137_model_values(U, pop, noise, si)[reading_odors(reading)]
+    return P.Population.from_criterion(V, float(pop.criterion), at_or_above=False, name=f'{run.model}/{run.wiring}',
+                                       graded=True)
+
+
+def e137_model_values(U: pd.DataFrame, flies, noise, si: int) -> pd.DataFrame:
+    """E137's read of a model's units x stimuli spike counts `U`: E134's default soma curve set on `U`'s pooled
+    values against `flies` (data_prep's Population: their pooled trial means), then `noise` (E137's TrialNoise) at
+    NOISE_SEED + `si`, none where None."""
+    from kcq import stage_readings as R
+    rd = R.DEFAULT_READINGS['kc_soma']
+    curve = R.set_curve(R.pooled_values([U]), flies, list(U.columns), rd, si)
+    V = R.apply_curve(U, curve)
+    if noise is not None:
+        V = noise.add(V, np.random.default_rng(R.NOISE_SEED + int(si)))
+    return V
+
+
+def values_at(run, reading: str, wiring: str, reading_name: str = 'curve_noise', calyx: Optional[str] = None):
+    """A run read at any reading of this module: E137's readings at the mixtures (`read_e137`; the record only),
+    every other by `read_reading`."""
+    if is_e137(reading):
+        if reading_name != RECORD_READING:
+            raise ValueError(f'{reading}: only the reading of record')
+        return read_e137(run, reading, wiring)
+    return read_reading(run, reading, wiring, reading_name, calyx)
+
+
+def identity_kmix_e137(log=print) -> pd.DataFrame:
+    """The identity of the mixtures' path (the ruling's edits): E137's 'as_uploaded' reading with no noise returns part
+    M's saved kiwi-mixture values within IDENTITY_TOL, the seven flies' co-responses and the family held's eight.
+    Writes identity_kmix_e137.csv and .json; no like-for-like value at either mixture panel is read."""
+    reading = 'kmix/uploaded'
+    mv = pd.read_csv(results_dir() / 'part_m_values.csv', keep_default_na=False)
+    mm = pd.read_csv(results_dir() / 'part_m_matched.csv', keep_default_na=False)
+    sel = lambda d: d[(d.group == FAMILY_HELD[0]) & (d.name == FAMILY_HELD[1]) & (d.reading == 'kmix') &
+                      (d.reading_name == RECORD_READING)]
+    saved_model = sel(mv).set_index('wiring').co_response.astype(float)
+    sf = sel(mm)
+    saved_flies = sf[sf.wiring == sf.wiring.iloc[0]].set_index('flies_fly').fly_co.astype(float)
+    fs = fly_side(reading)
+    rows = []
+    for f, co in zip(fs['names'], fs['co']):
+        theirs = float(saved_flies.get(f, np.nan))
+        rows.append(dict(key=_key('ikmix', 'fly', f), who='fly', name=f, mine=float(co), saved=theirs,
+                         abs_diff=abs(float(co) - theirs), passed=bool(abs(float(co) - theirs) <= IDENTITY_TOL)))
+    runs = setting_runs(FAMILY_HELD[1], 'mixtures', WIRINGS)
+    crit = criterion_of(reading)
+    for w in WIRINGS:
+        co = co_response(responses(read_e137(runs[w], reading, w).values, crit))
+        theirs = float(saved_model.get(w, np.nan))
+        rows.append(dict(key=_key('ikmix', 'family', w), who='family', name=w, mine=co, saved=theirs,
+                         abs_diff=abs(co - theirs), passed=bool(abs(co - theirs) <= IDENTITY_TOL)))
+    df = pd.DataFrame(rows)
+    p = _write_csv(df, 'identity_kmix_e137.csv')
+    rec = dict(experiment=EXPERIMENT, part='identity of the mixtures\' path', reading=E137_READINGS[reading],
+               host=_host(), time=_now(), commits=H.code_commits(), tolerance=IDENTITY_TOL,
+               n=int(len(df)), max_abs_diff=float(df.abs_diff.max()), passed=bool(df.passed.all()),
+               e137_lock_sha256=_sha256_file(H.HERE / 'experiments' / 'E137_lock.json'),
+               table='results/E160_coresponders/identity_kmix_e137.csv', table_sha256=_sha256_file(p))
+    _write_json(results_dir() / 'identity_kmix_e137.json', rec)
+    log(f"identity kmix (E137's as_uploaded, no noise): max diff {rec['max_abs_diff']:.2e}, passed {rec['passed']}")
+    return df
+
+
+# ---------------------------------------------------------------------------
+# the addendum (the last commit before part C)
+
+def addendum_open() -> bool:
+    """Whether the confirming readings are open: results/E160_coresponders/lock_addendum.json has the bytes of a
+    committed experiments/E160_lock_addendum.json."""
+    from kcq import stage_readings as R
+    shared = results_dir() / ADDENDUM_NAME
+    if not (ADDENDUM_COPY.exists() and shared.exists()):
+        return False
+    return bool(R._committed(ADDENDUM_COPY) and shared.read_bytes() == ADDENDUM_COPY.read_bytes())
+
+
+def require_addendum() -> dict:
+    """The committed addendum (PermissionError otherwise), with its 'sha256'."""
+    if not addendum_open():
+        raise PermissionError('no committed addendum matching results/E160_coresponders/lock_addendum.json')
+    rec = json.loads(ADDENDUM_COPY.read_text())
+    rec['sha256'] = _sha256_file(ADDENDUM_COPY)
+    return rec
+
+
+def addendum_contents() -> dict:
+    """The addendum: the claims verbatim as ruled, how part C reads them, the control mixtures' reading, the rule for
+    "confirmed", the ruling's provenance line, the sha256 of the lock, the rulings' record, notes/E160_rulings.md as it
+    stands and parts M, R, W and O's provenance, the identity of the mixtures' path and the predictions."""
+    from kcq import stage_readings as R
+    ident = json.loads((results_dir() / 'identity_kmix_e137.json').read_text())
+    if not ident.get('passed'):
+        raise RuntimeError('the identity of the mixtures\' path failed: the control mixtures are not classed (the '
+                           'ruling); the addendum is written only on a planner\'s word')
+    rd = results_dir()
+    prov = {f'provenance_part_{p}.json': _sha256_file(rd / f'provenance_part_{p}.json')
+            for p in ('m', 'r', 'r_beside', 'w', 'o')}
+    return json.loads(json.dumps(_jsonable(dict(
+        experiment=EXPERIMENT, record='the lock\'s addendum: the claims of parts M and W before part C',
+        ruling=("notes/E160_rulings.md, 'Before part C: the carrying class, the mixtures' matched reading and the "
+                "addendum's claims' (planned by " + PART_C_PLANNER + ', with the exploring readings\' results in view, '
+                'before any confirming reading; ruled 2026-12-03 14:24), and its edits in notes/E160_rulings_edits.md'),
+        claims_text=list(CLAIMS_TEXT),
+        claims=[dict(claim=c, reading=r, holds_if=h) for c, r, h in CLAIMS],
+        model="the family held (E143's / E150's 'family') on its eight wirings, a class on six of them",
+        confirmed_rule='confirmed where claims 1 to 3 hold at two or more; a reading not classed counts as not above',
+        control_mixtures_reading=dict(
+            name=CMIX_OF_RECORD, e137_reading=E137_READINGS[CMIX_OF_RECORD][1],
+            units="E137's 'noise': baseline-noise units on megamat's footing (E137's lock 'footing')",
+            criterion=float(e137_lock()['criteria']['noise']),
+            noise="E137's TrialNoise after the curve (the flies' single-trial residual SD about each cell's block "
+                  'mean, pooled, over sqrt of the trials a mean averages)',
+            seeds=f'NOISE_SEED ({R.NOISE_SEED}) plus the wiring\'s seed index (its position in WIRINGS)',
+            curve="E134's default soma curve set per wiring on the reading's flies' pooled trial means",
+            e137_lock_sha256=_sha256_file(H.HERE / 'experiments' / 'E137_lock.json'),
+            beside=['cmix (the lock\'s line, session z, no noise: an upper bound, classing nothing)', 'cmix/second',
+                    'kmix/first', 'kmix/second', 'kmix (part M\'s)'],
+            ladder_beside=list(E137_LADDER)),
+        identity=dict(ident),
+        predictions=dict(source="the claims (the planner's, 14:24) and the lock's chances (planned 11:37)",
+                         per_claim={c: h for c, _, h in CLAIMS},
+                         confirmed='confirmed (the lock: 3 in 4)', outcome='(a), the lead glomerulus carrying at '
+                         "megamat (part W); route: E163's part G as a lead, nothing added to E163"),
+        sha256=dict(lock=_sha256_file(LOCK_COPY), rulings_record=_sha256_file(RULINGS_COPY),
+                    rulings_note=_sha256_file(H.shared_dir() / RULINGS_NOTES[0]),
+                    rulings_edits=_sha256_file(H.shared_dir() / RULINGS_NOTES[1]), **prov),
+        host=_host(), time=_now(), commits=H.code_commits()))))
+
+
+def make_addendum() -> dict:
+    """Writes the addendum, results/E160_coresponders/lock_addendum.json and experiments/E160_lock_addendum.json (the
+    same bytes), from a clean checkout; refuses to rewrite one that exists. Its committed copy opens the confirming
+    readings (`_guard`); commit it before part C."""
+    lock, rul = _require_all()
+    if ADDENDUM_COPY.exists() or (results_dir() / ADDENDUM_NAME).exists():
+        raise RuntimeError('the addendum exists: it is never rewritten')
+    rec = addendum_contents()
+    if rec['commits'].get('queue_dirty'):
+        raise RuntimeError('the addendum is written from a clean checkout')
+    txt = json.dumps(rec, indent=1) + '\n'
+    ADDENDUM_COPY.write_text(txt)
+    (results_dir() / ADDENDUM_NAME).write_text(txt)
+    print(f'wrote {ADDENDUM_COPY} and {results_dir() / ADDENDUM_NAME}; commit {ADDENDUM_COPY.name}, then part C',
+          flush=True)
+    return rec
+
+
+# ---------------------------------------------------------------------------
+# part C, the confirming read (once)
+
+PART_C_MODELS: Tuple[Tuple[str, str], ...] = (FAMILY_HELD, FAMILY_FITTED, A1)
+PART_C_READINGS: Dict[str, Tuple[str, ...]] = {'validation2': ('validation2/i', 'validation2/j'),
+                                               'mixtures': (CMIX_OF_RECORD, 'cmix', 'cmix/second', 'kmix/first',
+                                                            'kmix/second')}
+PART_C_OF_RECORD: Tuple[str, ...] = ('validation2/i', 'validation2/j', CMIX_OF_RECORD)
+
+
+def claim_status(cls: Optional[str]) -> str:
+    """A claim's status from its reading's class: 'held' (above), 'did not hold' (inside), 'not classed'."""
+    return 'held' if cls == 'above' else ('did not hold' if cls == 'inside' else 'not classed')
+
+
+def confirmed_of(classes: Mapping[str, Optional[str]]) -> dict:
+    """"Confirmed": claims 1 to 3 above at two or more of their readings; a reading not classed counts as not above."""
+    n = sum(1 for r in PART_C_OF_RECORD if classes.get(r) == 'above')
+    want = [r for r in PART_C_OF_RECORD if classes.get(r) not in ('above', 'inside')]
+    return dict(confirmed=bool(n >= CONFIRMED_MIN), n_above=n, not_classed=want,
+                wording=('confirmed' if n >= CONFIRMED_MIN else
+                         ('not confirmed for want of a reading (' + ', '.join(want) + ')' if want and
+                          n + len(want) >= CONFIRMED_MIN else 'not confirmed')))
+
+
+def _part_c_runs(model: Tuple[str, str], inp: str) -> Dict[str, object]:
+    g, n = model
+    return setting_runs(n, inp, WIRINGS) if g == 'saved' else group_runs(g, n, inp, list(WIRINGS))
+
+
+def part_c(log=print) -> dict:
+    """Part C, once: the family held (class of record), the family as fitted and A1 at validation2's sets i and j
+    (each set by its own flies) and the control mixtures (E137's reading of record; the lock's line, E137's second
+    block and the kiwi mixtures beside), by the reading of record and at matched response rates; the classes, the
+    claims and "confirmed"; claim 4 (part W's lead glomerulus at sets i and j); each wiring's number of odors per KC at
+    the confirming readings saved for part Z."""
+    lock, rul = _require_all()
+    add = require_addendum()
+    if (results_dir() / PART_C_RECORD).exists():
+        raise RuntimeError('part C has run: it refuses a second run (the first values are kept)')
+    t0 = time.time()
+    vals, mats, nod = [], [], []
+    for model in PART_C_MODELS:
+        g, n = model
+        for inp, readings in PART_C_READINGS.items():
+            runs = _part_c_runs(model, inp)
+            for w, run in runs.items():
+                for reading in readings:
+                    names = [RECORD_READING]
+                    if reading in ('validation2/i', 'validation2/j', 'cmix'):
+                        names.append(SECOND_READING)
+                    for rn in names:
+                        pop = values_at(run, reading, w, rn)
+                        row, matched = model_stats(pop.values, reading, rn)
+                        base = dict(group=g, name=n, input=inp, reading=reading, wiring=w, fly='', calyx='',
+                                    tag=getattr(run, 'tag', ''))
+                        vals.append(dict(key=_key('c', g, n, reading, rn, w), **base, **row))
+                        for m in matched:
+                            m = dict(m, flies_fly=m.pop('fly'))
+                            mats.append(dict(key=_key('cm', g, n, reading, rn, w, m['flies_fly']), **base,
+                                             reading_name=rn, **m))
+                        if rn == RECORD_READING and reading in PART_C_OF_RECORD:
+                            k = pop.responds.sum(axis=1)
+                            ids = np.asarray(pop.values.index.get_level_values('kc_id'))
+                            types = np.asarray(pop.values.index.get_level_values('kc_type')).astype(str)
+                            nod += [dict(model=n, reading=reading, wiring=w, kc_id=int(i), kc_type=t, n_odors=int(x))
+                                    for i, t, x in zip(ids, types, k.to_numpy())]
+            log(f'part C {n} {inp}: {time.time() - t0:.0f} s')
+    values = pd.DataFrame(vals)
+    matched = pd.DataFrame(mats)
+    classes = class_rows(values)
+    n_odors = pd.DataFrame(nod)
+    n_odors.insert(0, 'key', [_key('cn', a, b, c, d) for a, b, c, d in zip(n_odors.model, n_odors.reading,
+                                                                           n_odors.wiring, n_odors.kc_id)])
+
+    def cls_of(model, reading, rn=RECORD_READING):
+        x = classes[(classes.group == model[0]) & (classes.name == model[1]) & (classes.reading == reading) &
+                    (classes.reading_name == rn)]
+        return x.iloc[0].to_dict() if len(x) else {}
+
+    fam = {r: cls_of(FAMILY_HELD, r) for r in PART_C_OF_RECORD}
+    conf = confirmed_of({r: fam[r].get('above') for r in PART_C_OF_RECORD})
+    # claim 4: part W's lead glomerulus at sets i and j (the family held's eight wirings), other classes beside
+    w_tabs, carry = {}, {}
+    for reading in ('validation2/i', 'validation2/j'):
+        ve, sh, ver = part_w_tables(reading, (FAMILY_HELD,), log)
+        pre = f"part_c_w_{_key(reading)}"
+        w_tabs[f'{pre}_variance.csv'] = ve
+        w_tabs[f'{pre}_shares.csv'] = sh
+        w_tabs[f'{pre}_verdicts.csv'] = ver
+        x = ver[(ver.cls == 'lead_glomerulus') & ver.of_record]
+        carry[reading] = str(x.verdict.iloc[0]) if len(x) else NOT_CLASSED
+    claims = {
+        '1': claim_status(fam['validation2/i'].get('above')),
+        '2': claim_status(fam['validation2/j'].get('above')),
+        '3': claim_status(fam[CMIX_OF_RECORD].get('above')),
+        '4': ('held' if all(v == 'carries' for v in carry.values()) else 'did not hold'),
+    }
+    beside = {}
+    for model in (FAMILY_FITTED, A1):
+        beside[model[1]] = {r: cls_of(model, r).get('above') for r in PART_C_OF_RECORD}
+    near = {f'{m}|{r}': (v != fam[r].get('above')) for m, d in beside.items() for r, v in d.items()}
+    rec = dict(claims=claims, confirmed=conf, family_held={r: {k: fam[r].get(k) for k in (
+        'above', 'above_own', 'above_matched', 'n_above_own', 'n_above_matched', 'n_wirings', 'model_mean',
+        'flies_mean', 'error_mean', 'matched_mean', 'matched_error_mean')} for r in PART_C_OF_RECORD},
+        claim_4=dict(lead_glomerulus=carry, reading='the carry holds off megamat\'s odors where it carries at both '
+                     'sets; at one or none it is megamat\'s'),
+        beside=dict(classes=beside, near_tie=near,
+                    upper_bound_cmix_lock_line=cls_of(FAMILY_HELD, 'cmix').get('above'),
+                    cmix_second_block=cls_of(FAMILY_HELD, 'cmix/second').get('above'),
+                    kmix_first_block=cls_of(FAMILY_HELD, 'kmix/first').get('above'),
+                    raw={r: cls_of(FAMILY_HELD, r, SECOND_READING).get('above') for r in
+                         ('validation2/i', 'validation2/j', 'cmix')}),
+        addendum_sha256=add['sha256'])
+    outs = _write_outputs({'part_c_values.csv': values, 'part_c_matched.csv': matched, 'part_c_classes.csv': classes,
+                           **w_tabs})
+    p = results_dir() / 'part_c_n_odors.parquet'
+    n_odors.to_parquet(p, index=False)
+    outs['part_c_n_odors.parquet'] = dict(rows=int(len(n_odors)), sha256=_sha256_file(p))
+    _write_json(results_dir() / PART_C_RECORD, rec)
+    _provenance('c', lock, rul, t0, outs, addendum_sha256=add['sha256'])
+    return dict(classes=classes, record=rec)
+
+
+# ---------------------------------------------------------------------------
+# the score
+
+def score(log=print) -> dict:
+    """The outcome letter and (e) to (i) from the parts' records: (z) an identity failed, (d) the reading's, (c) not
+    confirmed, (b) confirmed with no class carrying, (a) confirmed with a class carrying (the first that applies);
+    score.json and score_outcomes.csv."""
+    lock, rul = _require_all()
+    add = require_addendum()
+    t0 = time.time()
+    rd = results_dir()
+    rj = lambda n: json.loads((rd / n).read_text())
+    ident, m, w, r, o, c = (rj('identities.json'), rj('part_m_outcomes.json'), rj('part_w_record.json'),
+                            rj('part_r_usable.json'), rj('part_o_record.json'), rj(PART_C_RECORD))
+    carrying = [k for k, v in w['family_of_record'].items() if v == 'carries']
+    if not ident.get('passed'):
+        letter, why = 'z', 'an identity failed'
+    elif m['d']['applies']:
+        letter, why = 'd', 'the excess is the reading\'s: ' + '; '.join(m['d']['failed'])
+    elif not c['confirmed']['confirmed']:
+        letter, why = 'c', c['confirmed']['wording']
+    elif not carrying:
+        letter, why = 'b', 'confirmed, and no class of KCs carries the co-responders'
+    else:
+        letter, why = 'a', 'confirmed, and ' + ', '.join(carrying) + ' carries'
+    route = None
+    if letter == 'a':
+        route = ("the lead glomerulus points to E163's part G as a lead (DM2, VM2 and VM7d, the largest of megamat's "
+                 'glomeruli by ORN input); nothing is added to E163; no pointer to E161, E162 or E163\'s claw arms'
+                 if carrying == ['lead_glomerulus'] else
+                 'single-claw responses -> E163, claw number or type -> E161, a zone -> E162 (the entry)')
+    rsum = pd.read_csv(rd / 'part_r_summary.csv')
+    rb = pd.read_csv(rd / 'part_r_beside_summary.csv')
+    e = dict(usable=bool(r['usable']), per_reading={x['reading']: dict(
+        rho_abs_median=x['rho_abs_median'], rho_abs_least=x['rho_abs_least'], rho_signed_median=x['rho_signed_median'],
+        all_one_side_splits=x['all_one_side_splits']) for x in rsum.to_dict('records')},
+        beside_200={x['reading']: x['rho_abs_median'] for x in rb.to_dict('records')},
+        note="the signed error orders the settings alike (ruling 13's named case at megamat and validation2/k)")
+    f = dict(m['f'])
+    h = m['h']
+    g = dict(read=False, why='part Z waits for atlas (blocked on Tom); ZONE_CLASS_READ False',
+             saved_for_later='part_c_n_odors.parquet (each wiring\'s number of odors per KC at the confirming '
+                             'readings)')
+    i = dict(passes=o['passes'], random_control_passes=o['random_control_passes'], not_read=o['not_read'],
+             strength_spread_sd=o['strength_spread_sd'])
+    rec = dict(outcome=letter, why=why, route=route, rule=OUTCOME_RULE, claims=c['claims'],
+               confirmed=c['confirmed'], claim_4=c['claim_4'], d=m['d'], e=e, f=f, g=g, h=h, i=i,
+               carrying_classes_megamat=carrying, addendum_sha256=add['sha256'])
+    rows = [dict(key='outcome', item='outcome', value=letter, detail=why),
+            dict(key='route', item='route', value='' if route is None else 'E163 part G' if 'part G' in route else '',
+                 detail=route or '')]
+    where = {cl: rr for cl, rr, _ in CLAIMS}
+    for k_, v in c['claims'].items():
+        rows.append(dict(key=f'claim_{k_}', item=f'claim {k_}', value=v, detail=where.get(k_, '')))
+    rows.append(dict(key='confirmed', item='confirmed', value=str(c['confirmed']['confirmed']),
+                     detail=c['confirmed']['wording']))
+    rows += [dict(key='e_usable', item='(e)', value=str(e['usable']), detail=json.dumps(_jsonable(e['per_reading']))),
+             dict(key='f_differs', item='(f)', value=str(f.get('differs')), detail=json.dumps(_jsonable(f))),
+             dict(key='g_zones', item='(g)', value='not read', detail=g['why']),
+             dict(key='h_share_removed', item='(h)', value='; '.join(f"{x['reading']} {x['value']} "
+                                                                     f"{x['share_removed']:.3f}" for x in h),
+                  detail='the bouton baseline against the family as fitted on the hemibrain wiring'),
+             dict(key='i_bounds', item='(i)', value='; '.join(f'{k_} {v}' for k_, v in i['passes'].items()),
+                  detail=f"random control passes: {i['random_control_passes']}")]
+    tab = pd.DataFrame(rows)
+    outs = _write_outputs({'score_outcomes.csv': tab})
+    _write_json(rd / 'score.json', rec)
+    _provenance('score', lock, rul, t0, outs, addendum_sha256=add['sha256'])
+    return rec
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--part', required=True,
-                    choices=('identities', 'inventory', 'lock', 'rulings', 'f', 'm', 'w', 'o', 'r', 'addendum', 'c',
-                             'score'))
+                    choices=('identities', 'inventory', 'lock', 'rulings', 'f', 'm', 'w', 'o', 'r', 'identity_kmix',
+                             'addendum', 'c', 'score'))
     ap.add_argument('--jobs', type=int, default=1, help='part M: settings read in parallel processes')
     ap.add_argument('--beside', action='store_true', help=f'part R: the {N_SPLITS_BESIDE} splits beside')
     args = ap.parse_args(argv)
@@ -2771,10 +3252,17 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         print(out['verdicts'].to_string(index=False), flush=True)
     elif args.part == 'o':
         print(part_o()['summary'].to_string(index=False), flush=True)
+    elif args.part == 'identity_kmix':
+        df = identity_kmix_e137()
+        print(df.to_string(index=False), flush=True)
     elif args.part == 'addendum':
-        raise NotImplementedError("the addendum waits for parts M and W's claims")
-    else:
-        {'c': part_c, 'score': score}[args.part]()
+        rec = make_addendum()
+        print(json.dumps(rec['claims'], indent=1), flush=True)
+    elif args.part == 'c':
+        out = part_c()
+        print(json.dumps(_jsonable(out['record']), indent=1), flush=True)
+    elif args.part == 'score':
+        print(json.dumps(_jsonable(score()), indent=1), flush=True)
 
 
 if __name__ == '__main__':
