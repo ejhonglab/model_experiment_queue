@@ -213,7 +213,8 @@ def recording_inventory(path: Path, acquisitions: Optional[Mapping[str, dict]] =
         n_responder_cells=int((resp == 1).sum()), n_other_cells=int((resp != 1).sum()),
         stimuli=stimuli,
         frame_rate=ti.get('fr'), ti_keys=sorted(ti), ti_num_trials=ti.get('num_trials'),
-        active_planes=len(ti['active_planes']) if 'active_planes' in ti else None,
+        active_planes=(len(ti['active_planes']) if isinstance(ti.get('active_planes'), list)
+                       else ti.get('active_planes')),
         windows=_window_frames(ti),
         indicator=None,          # no file of the recording names it
         acquisition=acq,
@@ -296,13 +297,28 @@ def inventory() -> Tuple[dict, pd.DataFrame]:
 
 
 def reproduce_corrs() -> pd.DataFrame:
-    """The inventory's identity: Remy's per-fly correlations on megamat's pairs reproduced from the files, against
-    her concatenated correlation file, as pyolfsysm's loader checks them (its `checks` block asserts that every fly's
-    correlations match). Returns one row per fly: the pairs compared and the largest absolute difference."""
+    """The inventory's identity: Remy's per-fly correlations on megamat's pairs reproduced from the files, against her
+    concatenated correlation file, as pyolfsysm's loader (`_remy_megamat_flymean_kc_corrs`) checks them, for the older
+    flies only (the loader's own call also opens the four 2022 flies' megamat17 files, which this checkout does not
+    hold): per recording the trial mean of peak_amp over the cells flagged as responders, Pearson correlations between
+    megamat odors across those cells, averaged over the fly's recordings. One row per fly: the pairs compared and the
+    largest absolute difference."""
     import xarray as xr
     from hong2p import olf
     from pyolfsysm import mb_model as M
-    fly_corrs = M._remy_megamat_flymean_kc_corrs()      # raises if any fly's correlations differ from Remy's file
+    per_rec = []
+    for path in recording_dirs():
+        ds = xr.load_dataset(path / RESPONSE_FILE)
+        ds = ds.sel(cells=ds['iscell_responder'] == 1)
+        mean = ds['peak_amp'].groupby('stim').mean(dim='trials').to_pandas().T.reset_index(drop=True)
+        odors = [olf.parse_odor(x) for x in mean.columns]
+        mean.columns = [olf.format_odor(o, cast_int_concs=True) for o in odors]
+        mean = mean.loc[:, [o['name'] in MEGAMAT_ODORS for o in odors]]
+        mean.columns.name = 'odor1'
+        fly = f"{ds.attrs['date_imaged']}/{int(ds.attrs['fly_num'])}"
+        per_rec.append((fly, M.corr_triangular(mean.corr())))
+    recs = pd.DataFrame([c for _, c in per_rec], index=pd.Index([f for f, _ in per_rec], name='datefly'))
+    fly_corrs = recs.groupby(level='datefly', sort=False).mean()
     da = xr.load_dataarray(older_root() / CONCAT_CORRS)
     da = da.set_index({'acq': list(M.remy_fly_cols) + ['thorimage_name']})
     meta = da.coords['acq'].to_index().to_frame(index=False)
@@ -318,8 +334,9 @@ def reproduce_corrs() -> pd.DataFrame:
         theirs = M.corr_triangular(1 - m, ordered_pairs=mine.index).dropna()
         common = mine.index.intersection(theirs.index)
         diff = (mine.loc[common] - theirs.loc[common]).abs()
-        rows.append(dict(key=f"corr_{fly.replace('/', '_')}", fly=fly, older=fly.split('-')[0] != '2022',
-                         pairs=int(len(common)), max_abs_diff=float(diff.max()) if len(diff) else np.nan))
+        rows.append(dict(key=f"corr_{fly.replace('/', '_').replace('-', '_')}", fly=fly, pairs_mine=int(len(mine)),
+                         pairs_remy=int(len(theirs)), pairs_compared=int(len(common)),
+                         max_abs_diff=float(diff.max()) if len(diff) else np.nan))
     return pd.DataFrame(rows)
 
 
@@ -389,13 +406,11 @@ def write_inventory() -> dict:
                   for r in recs]).to_csv(d / 'inventory_units.csv', index=False)
     pd.DataFrame(inv['odor_coverage']).to_csv(d / 'inventory_odors.csv', index=False)
     pd.DataFrame(inv['other_stimuli']).to_csv(d / 'inventory_other_stimuli.csv', index=False)
-    try:
-        corrs = reproduce_corrs()
-        inv['identity_corrs'] = dict(passed=True, max_abs_diff=float(corrs['max_abs_diff'].max()),
-                                     flies=int(len(corrs)), older_flies=int(corrs['older'].sum()))
-    except AssertionError as e:          # the loader's own check failed
-        corrs = pd.DataFrame()
-        inv['identity_corrs'] = dict(passed=False, error=repr(e))
+    corrs = reproduce_corrs()
+    worst = float(corrs['max_abs_diff'].max())
+    inv['identity_corrs'] = dict(passed=bool(worst <= 1e-6 and (corrs['pairs_compared'] == corrs['pairs_mine']).all()),
+                                 max_abs_diff=worst, flies=int(len(corrs)),
+                                 pairs_compared=int(corrs['pairs_compared'].sum()))
     corrs.to_csv(d / 'inventory_corrs.csv', index=False)
     stops = stop_findings(inv)
     stops.to_csv(d / 'stop_findings.csv', index=False)
