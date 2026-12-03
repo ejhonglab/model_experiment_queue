@@ -166,6 +166,20 @@ def test_units_claw_reader_planted():
     assert list(t.columns) == [0, 1, 2]
 
 
+def test_saved_stage_diffs_like_for_like():
+    """A saved run as loaded holds the settled levels under '<stage>_pre' and E90's window under '_pre_e90': the fresh
+    run's two are compared with those, and APL's table on the columns both have."""
+    win = pd.DataFrame([[1.0, 2.0]], columns=['a', 'b'])
+    pre, settled = win - 0.5, win * 0 + 0.25
+    fresh = dict(claw_win=win, claw_pre=pre, claw_pre_settled=settled,
+                 apl=pd.DataFrame({'win': [3.0], 'pre': [1.0], 'pre_settled': [1.5]}))
+    saved = dict(claw_win=win, claw_pre=settled, claw_pre_e90=pre, apl=pd.DataFrame({'win': [3.0], 'pre': [1.0]}))
+    assert E._stage_diffs(fresh, saved)['claw_pre'] > 0
+    d = E._saved_stage_diffs(fresh, saved)
+    assert d == dict(apl=0.0, claw_pre=0.0, claw_pre_settled=0.0, claw_win=0.0)
+    assert E._saved_stage_diffs(dict(fresh, claw_pre=pre + 1), saved)['claw_pre'] == 1.0
+
+
 @pytest.mark.skipif(QUICK, reason='runs the model')
 def test_equal_shares_return_single_apl():
     """The family with every synapse shared equally by two units returns the family with its single APL exactly, on

@@ -619,6 +619,22 @@ def _stage_diffs(a: Mapping[str, pd.DataFrame], b: Mapping[str, pd.DataFrame]) -
     return out
 
 
+def _saved_stage_diffs(fresh: Mapping[str, pd.DataFrame], saved: Mapping[str, pd.DataFrame]) -> Dict[str, float]:
+    """`_stage_diffs` of a fresh run against a saved one as loaded (E136's `load_read`), like for like: a saved run's
+    '<stage>_pre' holds the settled pre-odor levels and E90's window is its '<stage>_pre_e90' (stage_readings'
+    `apply_settled`), so those are compared with the fresh run's '<stage>_pre_settled' and '<stage>_pre'; APL's table on
+    the columns both have (E90's saved runs have no settled column)."""
+    s = dict(saved)
+    for k in [k[:-len('_pre_e90')] for k in saved if k.endswith('_pre_e90')]:
+        s[f'{k}_pre_settled'] = saved[f'{k}_pre']
+        s[f'{k}_pre'] = saved[f'{k}_pre_e90']
+    f = dict(fresh)
+    if isinstance(f.get('apl'), pd.DataFrame) and isinstance(s.get('apl'), pd.DataFrame):
+        cols = [c for c in f['apl'].columns if c in s['apl'].columns]
+        f['apl'], s['apl'] = f['apl'][cols], s['apl'][cols]
+    return _stage_diffs(f, s)
+
+
 def claw_identity(wiring: str = 'real', coupling: float = IDENTITY_COUPLING,
                   odors: Sequence[str] = CLAW_IDENTITY_ODORS) -> dict:
     """The units' reading against olfsysm's own on two odors: the family with the hemibrain's units at `coupling` on
@@ -712,7 +728,7 @@ def part_identity(wirings: Sequence[str] = ('real',)) -> dict:
                    for c in R.CONDITIONS for k in ('spike_counts', 'responses')}
             rp = dict(saved=saved.tag, source=saved.source, differ=chk, build_s=round(tb, 1),
                       two_runs_with_stages_s=round(tr, 1),
-                      stages_vs_saved=_stage_diffs(of['on'], saved.conditions['on']))
+                      stages_vs_saved={c: _saved_stage_diffs(of[c], saved.conditions[c]) for c in R.CONDITIONS})
             del fam
             gc.collect()
             t1 = time.time()
