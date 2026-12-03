@@ -1043,6 +1043,17 @@ def _differ(a: pd.DataFrame, b: pd.DataFrame) -> int:
     return E161._differ(a, b)
 
 
+def _differ_values(a: pd.DataFrame, b: pd.DataFrame) -> dict:
+    """Two outputs compared by position (beside, for E102's saved extended runs, whose odor labels repeat
+    abbreviations): the differing entries (-1 where shapes or KCs differ) and whether the column labels agree as
+    strings."""
+    ia, ib = (np.asarray(x.index.get_level_values(H.KC_ID_LEVEL)).astype(str) for x in (a, b))
+    if a.shape != b.shape or not np.array_equal(ia, ib):
+        return dict(differ=-1, labels_equal=False)
+    return dict(differ=int((a.to_numpy(dtype=float) != b.to_numpy(dtype=float)).sum()),
+                labels_equal=bool([str(c) for c in a.columns] == [str(c) for c in b.columns]))
+
+
 def identity_check(rr: Mapping, saved) -> dict:
     """A run of the arms' path against a saved run: the differing spike counts and responses with APL on and off
     (columns by abbreviated odor; -1 where shapes, KCs or odors differ) and both holds' factors."""
@@ -1089,9 +1100,11 @@ def part_identity(wiring: str = 'real', bases: Sequence[str] = tuple(BASES), pan
             chk = identity_check(rr, rr['start'])
             if rr.get('ext_record') is not None:
                 chk['extended'] = rr['ext_record']
+                chk['exact'] = bool(chk['exact'] and rr['ext_record']['matches_held'])
                 e102 = e102_extended(b, wiring)
                 if e102 is not None:
-                    chk['extended_vs_e102'] = {c: _differ(rr['ext'][c]['responses'], e102[c]) for c in ('on', 'off')}
+                    chk['extended_vs_e102'] = {c: _differ_values(rr['ext'][c]['responses'], e102[c])
+                                               for c in ('on', 'off')}
             if chk['exact']:
                 save_read(read_tag('B', b, p, wiring), rr, lane, lock, part='I')
             rb[f'B/{p}'] = chk
