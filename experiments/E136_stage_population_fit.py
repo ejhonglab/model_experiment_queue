@@ -2154,32 +2154,35 @@ def stage_without_odor(arm: str, stage: str = 'kc_soma', odor: str = 'aa', half:
     return out.reset_index(drop=True)
 
 
-def score_panels(arm: str, flies: Optional['R.FlyCache'] = None, views='measure') -> pd.DataFrame:
-    """An arm's KC somata on the held-out panels (the validation2, mixture and APL16 inputs on the eight wirings, every
-    panel and condition the runs are read on with flies to read them against, default readings), under the measure in
-    force: per (input, panel, condition) each wiring's population error, their mean and the error of their mean views
-    (hal's `wirings_as_flies` against all the panel's flies, E134's `fly_side_read`), with the views and the strength
-    split ('split_...', `strength_split`)."""
+def score_panels(arm: str, flies: Optional['R.FlyCache'] = None, views='measure',
+                 wirings: Optional[Sequence[str]] = None) -> pd.DataFrame:
+    """An arm's KC somata on the held-out panels (the validation2, mixture and APL16 inputs on the eight wirings, or on
+    `wirings`, every panel and condition the runs are read on with flies to read them against, default readings), under
+    the measure in force: per (input, panel, condition) each wiring's population error, their mean and the error of
+    their mean views (hal's `wirings_as_flies` against all the panel's flies, E134's `fly_side_read`), with the views and
+    the strength split ('split_...', `strength_split`). A wiring's own error does not depend on the wirings read with it
+    (each is read at its own seed index)."""
     from experiments import E134_population_baseline as B
     from kcq import population_fit as P
     flies = flies if flies is not None else R.FlyCache()
     lock = R.require_lock()
     views = MEASURES[MEASURE] if views == 'measure' else views
+    ws = tuple(WIRINGS if wirings is None else wirings)
     rows = []
     for panel in READ_PANELS:
         if panel == PANEL:
             continue
-        runs = [load_read(ReadPoint(arm, panel, w, None)) for w in WIRINGS]
+        runs = [load_read(ReadPoint(arm, panel, w, None)) for w in ws]
         if any(r is None for r in runs):
             continue
         reads = {w: R.read_run(r, stages=['kc_soma'], lock=lock, flies=flies, seed_index=seed_index(w))
-                 for w, r in zip(WIRINGS, runs)}
+                 for w, r in zip(ws, runs)}
         for key in sorted({k for rd in reads.values() for k in rd.populations}):
             st, pan, cond = key
             fl = flies.get(key)
             if fl is None:
                 continue
-            pops = [reads[w].populations[key] for w in WIRINGS]
+            pops = [reads[w].populations[key] for w in ws]
             fp, have = B.fly_side_read(fl)
             od = [o for o in pops[0].values.columns if o in set(have)]
             ref = P.fly_reference(fp, od, B.breadth_edges(len(od)), parts=measure_parts(views))
@@ -2335,7 +2338,7 @@ def compare(arm_v: Mapping[str, float], base_v: Mapping[str, float], spread: flo
 def classify(arm: str, stages: Sequence[str], mega: Mapping[str, Mapping[str, Dict[str, float]]],
              panels: Mapping[str, Mapping[Tuple[str, str, str], Dict[str, float]]], spreads: Mapping[str, float],
              realism: Mapping[str, Mapping[str, str]], fit: Mapping, control_fall: Optional[float],
-             guard: Optional[Mapping] = None) -> dict:
+             guard: Optional[Mapping] = None, wirings: Optional[Sequence[str]] = None) -> dict:
     """One arm's class as the entry fixes it and the rulings read it, on the T wirings and the held-out half, against
     the unrefitted family there (`mega` / `panels`: per arm, FAMILY included, the values of `megamat_values` /
     `panel_values`; `spreads`: 'stage', each stage and each SCORED_PANELS key as 'input/panel/condition', the SD over the
@@ -2347,15 +2350,18 @@ def classify(arm: str, stages: Sequence[str], mega: Mapping[str, Mapping[str, Di
     arm that lowers the strength error "strength at another view's cost" (it does not improve), and a held-out panel is
     worse when either error is. A fit's 'at_bound_classed' (the determined factors of its classed point, `determined`)
     stands in for 'at_bound' where it exists. BESIDE_PANELS are compared the same way, into 'panels_beside' (their guard
-    into 'guard'), and gate nothing."""
+    into 'guard'), and gate nothing. `wirings` (default T_WIRINGS) are the wirings every comparison and the realism
+    check read (E161 classes an arm read at fixed scales on all eight)."""
+    wirings = T_WIRINGS if wirings is None else tuple(wirings)
     a, f = mega[arm], mega[FAMILY]
-    m = compare({w: v['stage'] for w, v in a.items()}, {w: v['stage'] for w, v in f.items()}, spreads['stage'])
-    st = {s: compare({w: v[s] for w, v in a.items()}, {w: v[s] for w, v in f.items()}, spreads[s]) for s in stages}
+    m = compare({w: v['stage'] for w, v in a.items()}, {w: v['stage'] for w, v in f.items()}, spreads['stage'], wirings)
+    st = {s: compare({w: v[s] for w, v in a.items()}, {w: v[s] for w, v in f.items()}, spreads[s], wirings)
+          for s in stages}
     pn, pb = {}, {}
     for keys, out in ((HOLDS_PANELS, pn), (BESIDE_PANELS, pb)):
         for key in keys:
             k = '/'.join(key)
-            out[k] = compare(panels[arm].get(key, {}), panels[FAMILY].get(key, {}), spreads.get(k, np.nan))
+            out[k] = compare(panels[arm].get(key, {}), panels[FAMILY].get(key, {}), spreads.get(k, np.nan), wirings)
     rec = dict(arm=arm, megamat=m, stages=st, panels=pn, panels_beside=pb)
     reasons = []
     if not m.get('complete') or not all(v.get('complete') for v in st.values()):
@@ -2363,7 +2369,7 @@ def classify(arm: str, stages: Sequence[str], mega: Mapping[str, Mapping[str, Di
     bounds = fit.get('at_bound_classed') if 'at_bound_classed' in fit else fit.get('at_bound')
     if bounds:
         reasons.append('at a bound: ' + ', '.join(bounds))
-    left = [w for w in T_WIRINGS if realism.get(arm, {}).get(w) and not realism.get(FAMILY, {}).get(w)]
+    left = [w for w in wirings if realism.get(arm, {}).get(w) and not realism.get(FAMILY, {}).get(w)]
     if left:
         reasons.append('leaves a realism band on ' + ', '.join(left))
     fall = -m['change'] if m.get('complete') else np.nan
@@ -2377,14 +2383,15 @@ def classify(arm: str, stages: Sequence[str], mega: Mapping[str, Mapping[str, Di
     if guard is not None:
         ga, gf = guard['mega'].get(arm, {}), guard['mega'].get(FAMILY, {})
         for s in stages:
-            c = compare({w: v[s] for w, v in ga.items()}, {w: v[s] for w, v in gf.items()}, guard['spreads'].get(s, np.nan))
+            c = compare({w: v[s] for w, v in ga.items()}, {w: v[s] for w, v in gf.items()}, guard['spreads'].get(s, np.nan),
+                        wirings)
             guard_rec[s] = c
             if c.get('worse_than_spread'):
                 guard_worse.append(s)
         for key in SCORED_PANELS:
             k = '/'.join(key)
             c = compare(guard['panels'].get(arm, {}).get(key, {}), guard['panels'].get(FAMILY, {}).get(key, {}),
-                        guard['spreads'].get(k, np.nan))
+                        guard['spreads'].get(k, np.nan), wirings)
             guard_rec[k] = c
             if key in HOLDS_PANELS and c.get('complete') and c.get('worse_than_spread') and k not in panel_worse:
                 panel_worse.append(k)

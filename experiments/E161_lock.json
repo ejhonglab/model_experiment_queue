@@ -860,7 +860,7 @@
   },
   "note": "the entry's: E69's two bisections as E71 held them; E139's reads held the rates by E77's hold_rates (HOLD_FORMS['E139'])"
  },
- "start": "the family's saved run on the panel and wiring (megamat E134 megamat_held, validation2 E136's family read, mixtures E134 mixtures_held, APL16 the wiring's fit), at E136's read_targets",
+ "start": "the family's saved run on the panel and wiring (megamat E134 megamat_held, validation2 E136's family read, mixtures E134 mixtures_held, APL16 the wiring's fit), held at that run's own response counts with APL on and off (E136's read_targets recorded beside)",
  "dl": {
   "choose_from": [
    "D1",
@@ -869,7 +869,7 @@
   "rule": "the lower mean over T of the megamat stage error on strength by odor against all flies (E136's score_megamat, half None)"
  },
  "measure": "strength by odor (E139's, E136's MEASURES['strength']); every view beside",
- "time": "2026-12-03 12:14",
+ "time": "2026-12-03 12:20",
  "host": "viki",
- "sha256": "17fca28dc514faafc123aea850f60de16d5b8bde4c43327d4a375c4c470eed83"
+ "sha256": "36dfa63e19c15d563cd156f95829a873a0bc43ef71fed88a31d8da6c0756a88a"
 }

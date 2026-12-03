@@ -43,9 +43,10 @@ Definitions (the lock, experiments/E161_lock.json, written by `--part lock` and 
   (E71's brackets); the KC->APL, bouton->APL and KC-KC scales stay the family's. E139's reads held them by E77's
   `hold_rates` instead (the APL->KC scale with KC->APL and bouton->APL tied, APL->bouton kept), HOLD_FORMS['E139'];
 - a read's start and targets: the family's own saved run on that panel and wiring (megamat E134's megamat_held,
-  validation2 E136's family read, the mixtures E134's mixtures_held, APL16 the wiring's fit, E90's part B), at E136's
-  `read_targets` (the counts those runs hold), so that the family through the arms' path returns them unchanged and an
-  arm differs from the family only by its gain;
+  validation2 E136's family read, the mixtures E134's mixtures_held, APL16 the wiring's fit, E90's part B) and that
+  run's own response counts with APL on and off (E136's `read_targets` recorded beside: E134's held runs lie up to a
+  response or so from them), so that the family through the arms' path returns them unchanged and an arm differs from
+  the family only by its gain, at the family's counts;
 - a read: one arm on one wiring and one panel (`read`), claimed by file under results/.../claims/<tag>/; "a read" of
   the entry (one arm on one wiring, all four panels) is four of them.
 
@@ -370,7 +371,8 @@ def lock_contents() -> dict:
                   note=("the entry's: E69's two bisections as E71 held them; E139's reads held the rates by E77's "
                         "hold_rates (HOLD_FORMS['E139'])")),
         start=("the family's saved run on the panel and wiring (megamat E134 megamat_held, validation2 E136's family "
-               "read, mixtures E134 mixtures_held, APL16 the wiring's fit), at E136's read_targets"),
+               "read, mixtures E134 mixtures_held, APL16 the wiring's fit), held at that run's own response counts "
+               "with APL on and off (E136's read_targets recorded beside)"),
         dl=dict(choose_from=list(DL_FROM), rule=("the lower mean over T of the megamat stage error on strength by odor "
                                                   "against all flies (E136's score_megamat, half None)")),
         measure="strength by odor (E139's, E136's MEASURES['strength']); every view beside",
@@ -761,20 +763,32 @@ def _rates_by_type(responses: pd.DataFrame) -> Dict[str, float]:
     return {str(t): float(g.to_numpy().mean()) for t, g in r.groupby(level=H.KC_TYPE_LEVEL)}
 
 
+def family_counts(run) -> Tuple[int, int]:
+    """(APL-off, APL-on) response counts (two or more spikes) of a saved run."""
+    return tuple(int((run.conditions[c]['responses'].to_numpy(dtype=float) > 0.5).sum()) for c in ('off', 'on'))
+
+
 def run_read(arm: str, wiring: str, panel: str, label: str = 'E161') -> dict:
     """One read without claiming or saving: the arm built from the family's saved run on the panel (`start_point`),
-    both rates held at E136's `read_targets` (`hold_arm`), both conditions run with every stage saved (E134's
+    both rates held at that run's own response counts (`family_counts`; E136's `read_targets` beside, from which E134's
+    held runs lie up to a response or so), by `hold_arm`, both conditions run with every stage saved (E134's
     `run_stages`, which must give the hold's outputs exactly). Returns dict(out (run_stages'), hold, params, params_off,
-    targets, fac (`arm_factors`), built, start_run, thresholds (per KC, after the last run))."""
+    targets (target_off, target_on, fraction_off, fraction_on), read_targets (E136's), fac (`arm_factors`), built,
+    start_run, thresholds (per KC, after the last run))."""
     from experiments import E134_population_baseline as B
     from kcq import stage_readings as R
     with _family_module() as F:
         lock = R.require_lock()
         p0, start = start_point(wiring, panel)
         orn = B.panel_input(panel)
-        targets = F.read_targets(wiring, panel, orn.shape[1], lock)
+        read_targets = F.read_targets(wiring, panel, orn.shape[1], lock)
+    t_off, t_on = family_counts(start)
+    size = int(start.conditions['on']['responses'].size)
+    targets = (t_off, t_on, t_off / size, t_on / size)
     built, fac = build_arm(arm, wiring, panel, p0)
-    hold = hold_arm(built, p0, targets[:2], len(fac['meta']) * orn.shape[1], label=f'{label} {read_tag(arm, panel, wiring)}')
+    if len(fac['meta']) * orn.shape[1] != size:
+        raise RuntimeError(f'{arm} {panel} {wiring}: the family\'s saved run has {size} entries')
+    hold = hold_arm(built, p0, targets[:2], size, label=f'{label} {read_tag(arm, panel, wiring)}')
     p, poff = dict(hold['params']), dict(hold['params_off'])
     out = B.run_stages(B.Point(panel, 'held', wiring), built, p, poff)
     for c in R.CONDITIONS:
@@ -782,8 +796,8 @@ def run_read(arm: str, wiring: str, panel: str, label: str = 'E161') -> dict:
             raise RuntimeError(f"{arm} {panel} {wiring} {c}: the saved run differs from the hold's outputs")
     mp, rv, _ = built.vars()
     thr = np.asarray(rv.kc.thr, dtype=float).ravel()
-    return dict(out=out, hold=hold, params=p, params_off=poff, targets=targets, fac=fac, built=built, start_run=start,
-                thresholds=thr, start_params=p0)
+    return dict(out=out, hold=hold, params=p, params_off=poff, targets=targets, read_targets=read_targets, fac=fac,
+                built=built, start_run=start, thresholds=thr, start_params=p0)
 
 
 def reads_table() -> pd.DataFrame:
@@ -843,6 +857,7 @@ def read(arm: str, wiring: str, panel: str, lane: str, reclaim: bool = False, do
                         **{f'rate_{c}_{t}': v for t, v in _rates_by_type(resp).items()}})
         thr = tab['threshold'].to_numpy(dtype=float)
         row.update(target_on=t_on, target_off=t_off, frac_on_target=f_on, frac_off_target=f_off,
+                   read_target_off=int(rr['read_targets'][0]), read_target_on=int(rr['read_targets'][1]),
                    thr_factor=hold['thr_factor'], apl_factor=hold['apl_factor'], at_bound_thr=hold['at_bound_thr'],
                    at_bound_apl=hold['at_bound_apl'], hold_n_sims=hold['n_sims'],
                    thr_max_over_min=float(np.nanmax(thr) / np.nanmin(thr)) if np.isfinite(thr).any() else np.nan,
@@ -960,6 +975,7 @@ def part_identity(wiring: str = 'real', panels: Sequence[str] = ('megamat', 'apl
         rec['family'][p] = dict(saved=saved.tag, source=saved.source, entries_per_condition=n, differ=chk,
                                 thr_factor=rr['hold']['thr_factor'], apl_factor=rr['hold']['apl_factor'],
                                 n_sims=rr['hold']['n_sims'], targets=list(rr['targets'][:2]),
+                                read_targets=[int(x) for x in rr['read_targets'][:2]],
                                 params_equal_start=rr['params'] == rr['start_params'],
                                 seconds=round(time.time() - t1, 1))
         del rr
@@ -1029,18 +1045,307 @@ def require_e160_lock() -> dict:
         raise RuntimeError("E160's lock is not written yet (the co-response waits on it)") from e
 
 
+# the co-response's readings (E160's EXPLORING) and the input each reads
+CO_READINGS: Dict[str, str] = {'megamat/kc_soma': 'megamat', 'apl16/on': 'apl16', 'apl16/off': 'apl16',
+                               'validation2/k': 'validation2'}
+# "moves the co-response toward the flies" at a reading: on this many of the eight wirings
+CO_MOVES_ON = 6
+# the read panels' keys of the co-response readings the "free on the gate" class reads
+CO_GATE_READINGS: Tuple[str, ...] = ('megamat/kc_soma', 'validation2/k')
+WITHOUT_ODOR = 'aa'
+# the flies' aa entry at megamat's somata (the entry's (g), E140)
+AA_FLIES = 1.35
+
+
+def arm_wirings(arm: str, reads: Optional[pd.DataFrame] = None) -> Tuple[str, ...]:
+    """The wirings an arm is read on with all four panels: all eight, else T, else () (incomplete)."""
+    from experiments import E136_stage_population_fit as F
+    have = set((reads if reads is not None else reads_table()).tag)
+    for ws in (F.WIRINGS, F.T_WIRINGS):
+        if all(read_tag(arm, p, w) in have for p in PANELS for w in ws):
+            return tuple(ws)
+    return ()
+
+
+def holds_failed(arm: str, reads: pd.DataFrame, tol: float) -> List[str]:
+    """An arm's reads whose hold ended at a bracket's bound or whose rate is more than `tol` (relative) from its
+    target (E139's rule), as tags."""
+    bad = []
+    for r in reads[reads.arm == arm].itertuples():
+        miss = [abs(float(getattr(r, f'rate_{c}')) - float(getattr(r, f'frac_{c}_target')))
+                / float(getattr(r, f'frac_{c}_target')) for c in ('on', 'off')]
+        if str(r.at_bound_thr).lower() in ('true', '1', '1.0') or str(r.at_bound_apl).lower() in ('true', '1', '1.0') \
+                or not max(miss) <= tol:
+            bad.append(str(r.tag))
+    return bad
+
+
+def coresponse(run, reading: str) -> dict:
+    """E160's co-response of a saved run at a soma reading and its error in one-fly units, as E160's lock fixes them:
+    E160's `run_coresponse(run, reading)` (dict with 'value' and 'error', and 'flies_max_error', the most atypical fly's
+    error, where E160 gives it). The hook E161's score waits on: RuntimeError until E160's lock is written and E160 gives
+    `run_coresponse`."""
+    from experiments import E160_coresponders as E160
+    require_e160_lock()
+    fn = getattr(E160, 'run_coresponse', None)
+    if fn is None:
+        raise RuntimeError("E160 gives no run_coresponse(run, reading) yet (E161's score reads the co-response by it)")
+    try:
+        return dict(fn(run, reading))
+    except NotImplementedError as e:
+        raise RuntimeError(f"E160's run_coresponse is not written yet: {e}") from e
+
+
+def coresponse_table(F, names: Sequence[str], wirings_of: Mapping[str, Sequence[str]]) -> Tuple[pd.DataFrame, str]:
+    """Each name's co-response at every reading of CO_READINGS on its wirings (`coresponse`): rows name, reading,
+    wiring, value, error (and E160's other fields); (empty table, why) while it waits on E160."""
+    rows = []
+    try:
+        for v in names:
+            for reading, panel in CO_READINGS.items():
+                for w in wirings_of[v]:
+                    run = F.load_read(F.ReadPoint(v, panel, w, None))
+                    if run is None:
+                        continue
+                    rows.append(dict(name=v, reading=reading, wiring=w, **coresponse(run, reading)))
+    except RuntimeError as e:
+        return pd.DataFrame(), str(e)
+    return pd.DataFrame(rows), 'read'
+
+
+def coresponse_classes(co: pd.DataFrame, arm: str, family: str) -> dict:
+    """The co-response classes of an arm against the family (the entry's): per reading the per-wiring changes of the
+    error, the family's spread over its wirings, "moves toward the flies" (the error falls by more than that spread on
+    CO_MOVES_ON of the eight wirings, or on every wiring when the arm is read on T only, beside), "at the flies'"
+    (inside the most atypical fly's error on the arm's mean, where E160 gives it) and "moved beyond the spread on T"
+    (the mean change over T beyond the spread either way, which sends an arm to S)."""
+    from experiments import E136_stage_population_fit as F
+    out = {}
+    if not len(co):
+        return out
+    for reading in CO_READINGS:
+        f = co[(co.name == family) & (co.reading == reading)].set_index('wiring')
+        a = co[(co.name == arm) & (co.reading == reading)].set_index('wiring')
+        if not len(f) or not len(a):
+            continue
+        spread = float(f.error.std(ddof=1)) if len(f) > 1 else np.nan
+        ch = {w: float(a.error[w] - f.error[w]) for w in a.index if w in f.index}
+        n_fall = sum(c < -spread for c in ch.values())
+        t = [ch[w] for w in F.T_WIRINGS if w in ch]
+        rec = dict(changes=ch, spread=spread, n_wirings=len(ch), n_fall=int(n_fall),
+                   moves_toward=bool(len(ch) == len(F.WIRINGS) and n_fall >= CO_MOVES_ON),
+                   moves_toward_on_T=bool(len(t) == len(F.T_WIRINGS) and all(c < -spread for c in t)),
+                   moved_beyond_spread_T=bool(len(t) == len(F.T_WIRINGS) and abs(np.mean(t)) > spread),
+                   arm_mean_error=float(a.error.mean()), family_mean_error=float(f.error.mean()))
+        if 'flies_max_error' in a.columns:
+            rec['at_the_flies'] = bool(abs(rec['arm_mean_error']) <= float(a.flies_max_error.iloc[0]))
+        out[reading] = rec
+    return out
+
+
+def aa_entries(F, name: str, wirings: Sequence[str]) -> Optional[pd.DataFrame]:
+    """aa's entry at megamat's somata (the entry's (g)): E138's `odor_entries` of the name's megamat runs on `wirings`
+    against all flies (as E136's `stage_without_odor` reads them, rows per wiring and 'common'), aa's rows: the model's
+    and the flies' rate and mean entries, the view's error with and without aa's entry. None while a run is missing."""
+    from experiments import E138_strength_by_odor_entries as E138
+    from kcq import stage_readings as R
+    runs = F.megamat_runs(name, wirings, None)
+    if runs is None:
+        return None
+    flies = F.Flies(None, ['kc_soma'])
+    lock = R.require_lock()
+    pops = [R.read_run(runs[w], stages=['kc_soma'], lock=lock, flies=flies.cache, seed_index=F.seed_index(w)
+                       ).populations[('kc_soma', F.PANEL, 'on')] for w in wirings]
+    ref = flies.reference('kc_soma', list(pops[0].values.columns))
+    ent = E138.odor_entries(pops, ref, names=list(wirings))
+    ent = ent[ent['odor'].astype(str) == WITHOUT_ODOR].copy()
+    ent.insert(0, 'name', name)
+    return ent.reset_index(drop=True)
+
+
+def realism_rows(reads: pd.DataFrame, arm: str) -> dict:
+    """The realism the entry names for every arm, from its reads' rows: the largest ratio of the largest to the smallest
+    KC threshold, the spreads (CV over KCs) of the weights to and from APL, the largest spike counts, the response rates
+    by KC type and the gamma KCs' response rate over the alpha/beta KCs' with APL on (the entry's (i)), per panel."""
+    r = reads[reads.arm == arm]
+    out = {}
+    for p, g in r.groupby('panel'):
+        rec = dict(thr_max_over_min=float(g.thr_max_over_min.max()), wAPLKC_kc_cv=float(g.wAPLKC_kc_cv.mean()),
+                   wKCAPL_kc_cv=float(g.wKCAPL_kc_cv.mean()), max_count_on=float(g.max_count_on.max()),
+                   max_count_off=float(g.max_count_off.max()))
+        for c in ('on', 'off'):
+            rec.update({k: float(g[k].mean()) for k in g.columns if k.startswith(f'rate_{c}_')})
+        ga, gb = [k for k in g.columns if k == 'rate_on_g'], [k for k in g.columns if k == 'rate_on_ab']
+        if ga and gb:
+            rec['gamma_over_ab_on'] = float((g[ga[0]] / g[gb[0]]).mean())
+        out[str(p)] = rec
+    return out
+
+
 def part_score(arms: Optional[Sequence[str]] = None) -> dict:
-    """The score: the classes as scored in E139 on the wirings each arm is read on, the co-response (E160's lock), aa's
-    entry at megamat's somata, the bands and the APL-effect statistics. Not written yet: the reads come first (the
-    entry's part S reads on S only the arms that move on T)."""
-    raise NotImplementedError("E161's score is not written yet; the reads and part I are")
+    """The score (part S's and the classes, as scored in E139, at fixed scales: nothing held out, megamat read against
+    all its flies): every arm read on all four panels of T (or of all eight wirings) through E136's score functions as a
+    registered variant (`register_arms`) against the unrefitted family on the same wirings and flies:
+    - the megamat stages per wiring, their means and the wirings' mean views (score_megamat.csv);
+    - the held-out panels' KC somata on the measure and on every view (score_panels.csv, score_panels_all_views.csv);
+    - the APL16 rows (E136's `apl16_rows`: the APL-effect statistics, the two rho's, the bands) and the APL effect
+      through the calibrated readout per wiring (E139's `apl_effect_parts`; score_apl16.csv, score_apl_effect.csv);
+    - aa's entry at megamat's somata (score_aa.csv), the co-response (`coresponse_table`, waiting on E160's lock;
+      score_coresponse.csv);
+    - classes.json: per arm the comparisons on T (E136's `classify` on T, all flies), the class on all eight wirings
+      for an arm read there (E136's classes, "no class" where a hold fails or a band is left), the co-response classes,
+      "free on the gate", the realism (`realism_rows`); the arms to read on S (s_arms.json: the megamat stage error's or
+      the co-response's mean change over T beyond the family's spread), "the weighting does nothing off its panel" (K0),
+      B1 against B2. Classes on fewer than the eight wirings are none (the entry's part S)."""
+    from experiments import E139_normalization_ladder as E139
+    from kcq import stage_readings as R
+    t0 = time.time()
+    reads = reads_table()
+    names = [a for a in (arms or [x for v in PART_ARMS.values() for x in v]) if arm_wirings(a, reads)]
+    with _family_module() as F:
+        gate = F.require_gate()
+        cl = F.stage_classes_on_measure(F.MEASURES[F.MEASURE])
+        bad = [s for s in F.LOSS_STAGES if cl[s]['cls'] in ('not readable', 'not scored')]
+        if bad:
+            raise RuntimeError(f'on the measure {F.MEASURE!r} the stages {bad} are not readable: {cl}')
+        stages = tuple(F.LOSS_STAGES)
+        register_arms(F, names)
+        ws_of = {F.FAMILY: tuple(F.WIRINGS), **{a: arm_wirings(a, reads) for a in names}}
+        allv = [F.FAMILY, *names]
+        mrows, mega, g_mega = [], {}, {}
+        for v in allv:
+            sc = F.score_megamat(v, stages, None, ws_of[v])
+            if sc is None:
+                continue
+            mega[v] = F.megamat_values(sc, stages, ws_of[v])
+            base = dict(arm=v, half='all', n_wirings=len(ws_of[v]))
+            for w, x in mega[v].items():
+                mrows.append(dict(base, wiring=w, **x))
+            for lab, ws in (('mean_S', F.S_WIRINGS), ('mean_T', F.T_WIRINGS)):
+                if all(w in mega[v] for w in ws):
+                    mrows.append(dict(base, wiring=lab, **pd.DataFrame([mega[v][w] for w in ws]).mean().to_dict()))
+            mrows.append(dict(base, wiring='common', stage=sc['stage_error'], downstream=sc['stage_error_downstream'],
+                              **{s: sc[f'{s}_error'] for s in stages}))
+            gs = F.score_megamat(v, stages, None, ws_of[v], views=None)
+            if gs is not None:
+                g_mega[v] = F.megamat_values(gs, stages, ws_of[v])
+        prow = [F.score_panels(v, wirings=ws_of[v]) for v in allv]
+        panels = pd.concat([p for p in prow if len(p)], ignore_index=True) if any(len(p) for p in prow) \
+            else pd.DataFrame()
+        pv = {v: F.panel_values(panels, v) for v in allv}
+        g_rows = [F.score_panels(v, views=None, wirings=ws_of[v]) for v in allv]
+        g_panels = pd.concat([p for p in g_rows if len(p)], ignore_index=True) if any(len(p) for p in g_rows) \
+            else pd.DataFrame()
+        g_pv = {v: F.panel_values(g_panels, v) for v in allv}
+        fam, gf = mega.get(F.FAMILY, {}), g_mega.get(F.FAMILY, {})
+        spreads = dict(stage=F._sd(x['stage'] for x in fam.values()),
+                       downstream=F._sd(x['downstream'] for x in fam.values()),
+                       **{s: F._sd(x[s] for x in fam.values()) for s in stages})
+        g_spreads = dict(stage=F._sd(x['stage'] for x in gf.values()), **{s: F._sd(x[s] for x in gf.values())
+                                                                          for s in stages})
+        for key in F.SCORED_PANELS:
+            spreads['/'.join(key)] = F._sd(pv[F.FAMILY].get(key, {}).values())
+            g_spreads['/'.join(key)] = F._sd(g_pv[F.FAMILY].get(key, {}).values())
+        guard = dict(mega=g_mega, panels=g_pv, spreads=g_spreads)
+        apl_rows, eff_rows, parts = [], [], {}
+        for v in allv:
+            r = F.apl16_rows(v)
+            if len(r):
+                apl_rows.append(r.assign(name=v))
+            parts[v] = {}
+            for w in ws_of[v]:
+                run = F.load_read(F.ReadPoint(v, 'apl16', w, None))
+                if run is not None:
+                    parts[v][w] = E139.apl_effect_parts(E139.run_outputs(run))
+                    eff_rows.append(dict(name=v, wiring=w, **parts[v][w]))
+        apl = pd.concat(apl_rows, ignore_index=True) if apl_rows else pd.DataFrame()
+        realism = {v: F.realism_of(apl[apl.name == v]) if len(apl) else {} for v in allv}
+        aa = [aa_entries(F, v, ws_of[v]) for v in allv]
+        aa = pd.concat([x for x in aa if x is not None], ignore_index=True) if any(x is not None for x in aa) \
+            else pd.DataFrame()
+        co, co_status = coresponse_table(F, allv, ws_of)
+        classes, s_arms = {}, []
+        for v in names:
+            if v not in mega or F.FAMILY not in mega:
+                classes[v] = dict(cls='reads missing')
+                continue
+            on_t = F.classify(v, stages, mega, pv, spreads, realism, {}, None, guard, wirings=F.T_WIRINGS)
+            rec = dict(arm=v, spec=asdict(ARMS[v]), wirings=list(ws_of[v]), on_T=on_t)
+            failed = holds_failed(v, reads, F.HOLD_TOL)
+            n_failed_w = len({t.rsplit('_', 1)[1] for t in failed})
+            rec.update(holds_failed=failed, n_wirings_failed=n_failed_w,
+                       rates_not_held_on_half=bool(n_failed_w >= len(ws_of[v]) / 2))
+            if len(ws_of[v]) == len(F.WIRINGS):
+                c8 = F.classify(v, stages, mega, pv, spreads, realism, {}, None, guard, wirings=F.WIRINGS)
+                if failed:
+                    c8['reasons'].append('a hold fails: ' + ', '.join(failed))
+                    c8['cls'] = 'no class'
+                rec.update(all_eight=c8, cls=c8['cls'])
+            else:
+                rec['cls'] = None
+                rec['why_no_class'] = 'read on T only (the entry\'s part S: an arm that moved neither keeps no class)'
+            rec['coresponse'] = coresponse_classes(co, v, F.FAMILY)
+            moved_stage = bool(on_t['megamat'].get('complete') and abs(on_t['megamat']['change']) > spreads['stage'])
+            moved_co = any(x.get('moved_beyond_spread_T') for x in rec['coresponse'].values())
+            rec.update(moved_stage_on_T=moved_stage, moved_coresponse_on_T=moved_co)
+            if (moved_stage or moved_co) and len(ws_of[v]) < len(F.WIRINGS):
+                s_arms.append(v)
+            if rec['coresponse']:
+                c = rec.get('all_eight') or on_t
+                rec['free_on_the_gate'] = bool(
+                    all(rec['coresponse'].get(r, {}).get('moves_toward') for r in CO_GATE_READINGS)
+                    and not c['megamat'].get('worse_than_spread') and not c['stage_worse'] and not c['panel_worse'])
+            rec['realism'] = realism_rows(reads, v)
+            rec['apl_effect'] = {w: {k: x for k, x in d.items() if k.endswith(('_pattern', '_loss')) or k == 'mean_effect'}
+                                 for w, d in parts.get(v, {}).items()}
+            classes[v] = rec
+        beside = {}
+        if 'on_T' in classes.get('K0', {}):
+            k = classes['K0']
+            c = k.get('all_eight') or k['on_T']
+            soma = c['stages'].get('kc_soma', {})
+            v2 = c['panels'].get('validation2/validation2/on', {})
+            beside['k0_does_nothing_off_its_panel'] = dict(
+                strength_megamat_soma=bool(soma.get('complete') and abs(soma['change']) <= spreads['kc_soma']),
+                strength_validation2=bool(v2.get('complete') and abs(v2['change']) <= spreads['validation2/validation2/on']),
+                pattern_of_sharing=None, coresponse={r: (abs(np.mean(list(x['changes'].values()))) <= x['spread'])
+                                                     for r, x in k.get('coresponse', {}).items()
+                                                     if r in CO_GATE_READINGS},
+                note=("the pattern of sharing (E154's split) is not read here yet; the co-response waits on E160's "
+                      "lock where it is empty"))
+        if all('on_T' in classes.get(a, {}) for a in ('B1', 'B2')):
+            beside['b1_against_b2'] = {a: dict(megamat_stage_change_T=classes[a]['on_T']['megamat'].get('change'),
+                                               validation2_change_T=classes[a]['on_T']['panels'].get(
+                                                   'validation2/validation2/on', {}).get('change'))
+                                       for a in ('B1', 'B2')}
+        pd.DataFrame(mrows).to_csv(out_dir() / 'score_megamat.csv', index=False)
+        panels.to_csv(out_dir() / 'score_panels.csv', index=False)
+        g_panels.to_csv(out_dir() / 'score_panels_all_views.csv', index=False)
+        apl.to_csv(out_dir() / 'score_apl16.csv', index=False)
+        pd.DataFrame(eff_rows).to_csv(out_dir() / 'score_apl_effect.csv', index=False)
+        aa.to_csv(out_dir() / 'score_aa.csv', index=False)
+        co.to_csv(out_dir() / 'score_coresponse.csv', index=False)
+        out = dict(stages=list(stages), measure=F.MEASURE, stage_classes=cl, arms=names, reference=F.FAMILY,
+                   spreads=spreads, spreads_all_views=g_spreads, coresponse_status=co_status, aa_flies=AA_FLIES,
+                   hold_form=HOLD_FORM, s_arms=s_arms, beside=beside, classes=classes, time=_now(), host=_host())
+        _write_json(out_dir() / 'classes.json', out)
+        _write_json(out_dir() / 's_arms.json', dict(arms=s_arms, rule=("the megamat stage error's or the "
+                                                                       "co-response's mean change over T beyond the "
+                                                                       "family's spread over its eight wirings"),
+                                                    coresponse_status=co_status, time=_now(), host=_host()))
+        _write_json(out_dir() / 'provenance_score.json', dict(
+            part='score', script=SCRIPT, lock=require_lock()['sha256'], stage_lock=R.require_lock().get('sha256'),
+            gate_measure=gate['gate'].get('measure'), seconds=round(time.time() - t0, 1), host=_host(), time=_now(),
+            arms=names, **_commits()))
+    return {v: c.get('cls') for v, c in classes.items()}
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--part', required=True, choices=('lock', 'identity', 'read', 'dl', 'score'))
     ap.add_argument('--lane', default='1')
-    ap.add_argument('--arms', nargs='+', help="--part read: arms, or a part's name (B, T, H) for its arms")
+    ap.add_argument('--arms', nargs='+', help="--part read: arms, a part's name (B, T, H) for its arms, or S for "
+                                              "s_arms.json's (the arms part S reads on the S wirings)")
     ap.add_argument('--wirings', default='T', choices=('T', 'S', 'all'))
     ap.add_argument('--wiring', default='real', help='--part identity: the wiring')
     ap.add_argument('--panels', nargs='+', default=['megamat', 'apl16'], choices=PANELS,
@@ -1057,14 +1362,16 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     elif a.part == 'read':
         if not a.arms:
             raise SystemExit('--part read needs --arms')
-        arms = [x for name in a.arms for x in (PART_ARMS[name] if name in PART_ARMS else (name,))]
+        arms = [x for name in a.arms for x in (PART_ARMS[name] if name in PART_ARMS else
+                                                (_read_json(out_dir() / 's_arms.json').get('arms') or [])
+                                                if name == 'S' else (name,))]
         with _family_module() as F:
             F.require_gate()
         part_read(a.lane, arms, wirings_of(a.wirings), a.reverse, a.reclaim)
     elif a.part == 'dl':
         print(json.dumps(choose_dl(), indent=1, default=_json_default), flush=True)
     elif a.part == 'score':
-        print(json.dumps(part_score(), indent=1, default=_json_default), flush=True)
+        print(json.dumps(part_score(a.arms), indent=1, default=_json_default), flush=True)
 
 
 if __name__ == '__main__':
