@@ -1086,16 +1086,37 @@ def part_identity(wiring: str = 'real', bases: Sequence[str] = tuple(BASES), pan
     """Part I on one wiring: B (each base through the arms' path, `run_read`) on each of `panels` against the base's
     saved run (`base_start`: 0 differing counts and responses with APL on and off, both holds at factor 1), each saved as
     a read of B (`save_read`, part 'I'; its extended run beside the APL16 read, compared with E102's saved one where it
-    exists, beside); then C0 (a threshold of 0) and G0 (G2's form at power 0) on `zero_panels` against the same saved
-    run. results/.../identity_<wiring>.json (with each read's seconds and the process's peak memory); RuntimeError if
-    anything differs (outcome (z): that wiring's arms stop)."""
+    exists, beside); then C0 (a threshold of 0) and G0 (G2's form at power 0, its matrix the wiring's own exactly) on
+    `zero_panels` against the same saved run. Resumable check by check (a host that yields to other jobs stops it at
+    any time): each exact check is kept in results/.../identity_<wiring>.partial.json with the lock's sha256 and the
+    queue's commit, and a run under the same lock and commit skips it. results/.../identity_<wiring>.json (with each
+    check's seconds and its process's peak memory); RuntimeError if anything differs (outcome (z): that wiring's arms
+    stop)."""
+    from experiments import E83_cross_wiring_fit as E83
     t0 = time.time()
     lock = require_lock()
+    commits = _commits()
+    part_path = out_dir() / f'identity_{wiring}.partial.json'
+    prev = _read_json(part_path)
+    keep = prev.get('lock_sha256') == lock['sha256'] and prev.get('queue_commit') == commits.get('queue_commit') \
+        and not commits.get('queue_dirty')
     rec = dict(wiring=wiring, host=_host(), time=_now(), threads=os.environ.get('OMP_NUM_THREADS'),
-               lock_sha256=lock['sha256'], **_commits(), bases={})
+               lock_sha256=lock['sha256'], **commits, bases={b: dict(prev['bases'].get(b, {})) if keep else {}
+                                                             for b in bases})
+    rec['resumed_checks'] = sorted(f'{b}/{k}' for b, rb in rec['bases'].items() for k in rb)
+
+    def done(b, key, chk):
+        rec['bases'][b][key] = chk
+        if chk['exact']:
+            _write_json(part_path, dict(rec, seconds=None))
+        print(f"E163 identity {wiring} {b} {key}: exact {chk['exact']} {chk['differ']} ({chk['seconds']:.0f} s, "
+              f"peak {chk['peak_rss_gb']} GB)", flush=True)
+
     for b in bases:
-        rb = rec['bases'][b] = {}
+        rb = rec['bases'][b]
         for p in panels:
+            if rb.get(f'B/{p}', {}).get('exact'):
+                continue
             rr = run_read('B', b, wiring, p, label='E163 identity', lock=lock)
             chk = identity_check(rr, rr['start'])
             if rr.get('ext_record') is not None:
@@ -1107,22 +1128,22 @@ def part_identity(wiring: str = 'real', bases: Sequence[str] = tuple(BASES), pan
                                                for c in ('on', 'off')}
             if chk['exact']:
                 save_read(read_tag('B', b, p, wiring), rr, lane, lock, part='I')
-            rb[f'B/{p}'] = chk
-            print(f"E163 identity {wiring} {b} B {p}: exact {chk['exact']} {chk['differ']} ({chk['seconds']:.0f} s, "
-                  f"peak {chk['peak_rss_gb']} GB)", flush=True)
             del rr
             gc.collect()
+            done(b, f'B/{p}', chk)
         for a in ('C0', 'G0'):
             for p in zero_panels:
+                if rb.get(f'{a}/{p}', {}).get('exact'):
+                    continue
                 rr = run_read(a, b, wiring, p, label='E163 identity', lock=lock, extended=False, claw_after=False)
                 chk = identity_check(rr, rr['start'])
-                chk['W_equal_base'] = None if rr['arm_record']['W_sha256'] is None else bool(
-                    rr['arm_record']['W_sha256'] == _sha(rr['built'].W.to_numpy()))
-                rb[f'{a}/{p}'] = chk
-                print(f"E163 identity {wiring} {b} {a} {p}: exact {chk['exact']} {chk['differ']} "
-                      f"({chk['seconds']:.0f} s, peak {chk['peak_rss_gb']} GB)", flush=True)
+                if rr['arm_record']['W_sha256'] is not None:
+                    chk['W_equal_wiring'] = bool(np.array_equal(rr['built'].W.to_numpy(),
+                                                                E83.wiring_parts(wiring)['W'].to_numpy()))
+                    chk['exact'] = bool(chk['exact'] and chk['W_equal_wiring'])
                 del rr
                 gc.collect()
+                done(b, f'{a}/{p}', chk)
     rec['seconds'] = round(time.time() - t0, 1)
     rec['peak_rss_gb'] = _peak_rss_gb()
     rec['exact'] = bool(all(c['exact'] for rb in rec['bases'].values() for c in rb.values()))
@@ -1389,7 +1410,8 @@ def part_score(arms: Optional[Sequence[str]] = None) -> dict:
         same = {a: same_at_both_bases({b: (classes.get(variant_name(a, b)) or {}).get('cls') for b in BASES},
                                       {b: (classes.get(variant_name(a, b)) or {}).get('moves_toward') for b in BASES})
                 for a in want}
-        idents = {p.stem.split('_', 1)[1]: _read_json(p).get('exact') for p in out_dir().glob('identity_*.json')}
+        idents = {p.stem.split('_', 1)[1]: _read_json(p).get('exact') for p in out_dir().glob('identity_*.json')
+                  if not p.name.endswith('.partial.json')}
         outcome = outcome_letter(any(v is False for v in idents.values()), claw_arms)
         part_g = outcome_letter(False, {v: r for v, r in classes.items() if ARMS[parse_variant(v)[0]].part == 'G'})
         pd.DataFrame(mrows).to_csv(out_dir() / 'score_megamat.csv', index=False)
