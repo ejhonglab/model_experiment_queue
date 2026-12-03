@@ -1,0 +1,55 @@
+{
+ "experiment": "E160_coresponders",
+ "record": "the planner's rulings before part M (not the lock's addendum)",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-03 13:12",
+ "ruled": "2026-12-03 13:28",
+ "rulings": {
+  "source": "notes/E160_rulings.md, 'Before part M: the lock's choices' (planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-03 13:12, with part F's values of the flies in view, before any model's co-response was read; ruled 2026-12-03 13:28) and its edits, notes/E160_rulings_edits.md (applied verbatim by viki), applied by disco's code subagent",
+  "lock": "the lock is not revised and stands byte for byte (part F with it); where a ruling differs from a line of the lock (8, 10, 14) the ruling is of record and the lock's reading goes beside",
+  "items": {
+   "1": "the one-fly unit: as locked (the root mean squared distance of one fly from the other flies' mean)",
+   "2": "the flies' value: as locked (the mean of each fly's co-response; KCs never pooled over flies)",
+   "3": "'above the flies'': as locked (the largest unsigned distance of one fly from the other flies' mean, in the statistic's own units)",
+   "4": "matched response rates: as locked, made precise: paired (the model at each fly's response rate against that fly), every matched value saved with the rate attained beside the fly's; megamat's two levels beside, each against its own two flies, classing nothing; the mixtures held to part C",
+   "5": "the class of record: the family held at each panel's operating point carries the classes and the letters; the family as fitted and A1 beside; a class that differs between held and as fitted is a near-tie (rule 5)",
+   "6": "six of eight: three of four, the same share rounded up for five to seven; a model read on fewer than four wirings gets values and no class",
+   "7": "(d): of record the family held is above at megamat by the class and inside on raw counts; (d) also where the family is inside at megamat by the class itself (the write-up names the reading that failed); beside the class under E134's other soma readings ('affine_noise'; with APL off 'curve_noise_own'), a class that differs there a near-tie; under (d) part C is not read without a planner's word",
+   "8": "(f), changed: 'differs' where the hemibrain's value lies further from the mean of the seven re-drawn wirings than the most atypical of the seven lies from the other six's mean; by the reading of record at megamat; matched rates and the other exploring readings beside; the bare range beside",
+   "9": "(g): a calyx's class the strongest over its zone families (on a male calyx the module family one of them); over the five frame families alone beside; the real wiring's share and verdict against the re-drawn wirings' range beside; each zone family against permutations within KC type (200, seed 0) beside; a zone's pointer to a local APL is a lead",
+   "10": "part W: the drive and the number of odors as locked, the number on raw counts beside; claws for half the drive as locked (among responding KCs), every other class also among responding KCs beside; the weight from APL changed: of record the weight before the breadth weighting (wnorm['wAPLKC'], summed over a KC's claws) in quartiles within a wiring, the breadth-weighted one beside; 'carries' counts a wiring only where its share also exceeds its permutations' 95th percentile",
+   "11": "the zones as locked; zone_module is r0.1_s0, a KC's module the one holding the largest sum of n_synapses over its claws (ties: its largest claw's module, then the lower label); k0.1_s0 and r0.1_s1 to s4 beside as module_* columns; no ROI rule on the male CNS (atlas's part Z)",
+   "12": "the splits as locked (with APL off a half of the TNT recordings sets the noise and the reference, the curve on all control flies)",
+   "13": "part R: rule 2 orders the settings by the absolute error (the setting's mean co-response over T minus the half's flies' mean, unsigned), the signed error beside; at megamat the 25 settings saved on all four T wirings, 27 at the other readings; where every setting lies on one side of both halves' flies rule 2 reads only whether the halves' curves and noise order the settings alike",
+   "14": "part O, changed: of record the response rate held (after each removal the criterion lowered on the changed table until its response rate is the table's own before the rule; a removed KC stays silent and a removed response out at every criterion); the stop at the first removal that brings the held co-response to the flies' mean or below (a set exhausted first read where it stops); zone, leading glomeruli, broad and random KCs silence the KC, the single-claw rule takes a KC's entries at which one claw carries half its positive drive, responding or not; sets and ranks fixed on the table before the rule, the lock's order; the additive rule held too, a KC whose largest value is not positive unchanged and counted, the g of the lowest co-response where none reaches the flies' mean; \"passes\" on the held table, the rise of megamat's soma strength error the mean over the eight wirings against its SD (ddof 1) over them before the rule, against all four flies; a guard: before any rule the eight tables' strength errors return E134's saved values within 1e-9; beside the unheld reading (the lock's lines) and each stopped table at matched response rates"
+  },
+  "misfits": [
+   "A1 and E136's arms: megamat on T only; they class on three of four, with the family on T beside",
+   "E149's picks at megamat: three on T only, two on S only; read where saved",
+   "E134's other models: one wiring each, four without an APL16 soma table; values only",
+   "(h): the bouton baseline's run is as fitted, so it is set against the family as fitted on the hemibrain wiring, by the reading of record and at matched response rates",
+   "claw activity missing for E107's validation2 runs and E139's F arms on the APL16 input: listed, not read, no replay",
+   "validation2's baseline flies: their 10 divisions, each once"
+  ],
+  "held_to_part_c": [
+   "the mixtures at matched response rates: part M records the response rates attained at the kiwi mixtures; how the control mixtures' class is read is ruled with the addendum, without reading them",
+   "under (d) part C waits for a planner's word"
+  ]
+ },
+ "notes_sha256": {
+  "notes/E160_rulings.md": "00dd909f09ba3ddbf1309bd77f9a666cb2aea6ae62b6a316445d41d182961d8c",
+  "notes/E160_rulings_edits.md": "ec5929de06263345f4c7625f188d63851d7b381c3ea36fb3d2f0a925b16f5d7b"
+ },
+ "lock_sha256": "2b8b4658b2ddcafc658dbab84381843985806d1e21523f3952ea8f982feb0dc7",
+ "host": "disco",
+ "time": "2026-12-03 13:42",
+ "commits": {
+  "queue_commit": "1b62440ee27ed90407823502db29f2c290d7d8eb",
+  "queue_dirty": false,
+  "pyolfsysm_commit": "b1e89d7d119bbbb4888f31de4d94938dbc4bd60a",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ }
+}
