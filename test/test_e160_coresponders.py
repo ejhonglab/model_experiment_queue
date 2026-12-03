@@ -114,6 +114,8 @@ def test_above_and_strong_classes():
     assert a['cls'] == 'above' and a['n_above'] == 6 and a['need'] == 6
     assert C.above_class([2.6] * 5 + [1.9] * 3, flies)['cls'] == 'inside'
     assert C.above_class([2.6, 2.6, 2.6, 1.9], flies)['need'] == 3
+    assert C.above_class([2.6, 2.6, 2.6], flies)['cls'] == C.NOT_CLASSED      # ruling 6: under four wirings
+    assert C.above_class([2.6] * 5, flies)['need'] == 4 and C.above_class([2.6] * 7, flies)['need'] == 6
     assert C.strong_class(2.8, 1.9, 1.36, 1.37)['cls'] == 'sits in the strong responses'
     assert C.strong_class(2.0, 1.9, 1.36, 1.37)['cls'] == 'no'
 
@@ -144,6 +146,13 @@ def test_planted_broad_kcs_found_by_their_class_only():
     # a handle: above the permutations, below 0.10
     assert C.class_verdict([0.05] * 8, [0.01] * 8)['cls'] == 'a handle'
     assert C.class_verdict([0.05] * 4, [0.01] * 4)['need'] == 3
+    assert C.class_verdict([0.5] * 3, [0.01] * 3)['cls'] == C.NOT_CLASSED      # ruling 6
+    # ruling 10's guard: a share of 0.10 or more counts for "carries" only above its permutations' 95th percentile
+    v = C.class_verdict([0.12] * 8, [0.2] * 8)
+    assert v['cls'] == 'none' and v['n_carries'] == 0
+    assert C.class_verdict([0.12] * 6 + [0.3] * 2, [0.05] * 6 + [0.4] * 2)['cls'] == 'carries'
+    assert C.class_verdict([0.12] * 5 + [0.3] * 3, [0.05] * 5 + [0.4] * 3)['cls'] == 'none'
+    assert C.class_verdict([0.12] * 5 + [0.08] * 3, [0.05] * 8)['cls'] == 'a handle'
 
 
 def test_variance_explained_is_the_between_share():
@@ -216,6 +225,13 @@ def test_guard_and_lock_refusals(tmp_path, monkeypatch):
     (tmp_path / 'results' / 'lock.json').write_text('{}')
     with pytest.raises(PermissionError, match='not committed'):
         C.require_lock()                                    # not tracked by git
+    monkeypatch.setattr(C, 'RULINGS_COPY', tmp_path / 'E160_rulings.json')
+    with pytest.raises(PermissionError, match='no rulings record'):
+        C.require_rulings()                                 # parts M onward refuse without the rulings' record
+    (tmp_path / 'E160_rulings.json').write_text('{}')
+    with pytest.raises(PermissionError, match='not committed'):
+        C.require_rulings()
+    assert C.RULINGS_NAME != 'lock_addendum.json' and not (tmp_path / 'results' / 'lock_addendum.json').exists()
 
 
 def test_need_of_and_keys():
@@ -260,3 +276,82 @@ def test_run_coresponse_hook(tmp_path, monkeypatch):
     assert out['value'] == pytest.approx(C.co_response(C.responses(vals, 2.0)))
     assert out['error'] == pytest.approx(C.one_fly_error(out['value'], [1.7, 1.9, 2.1]))
     assert set(out) >= {'value', 'error', 'flies_max_error', 'reading', 'wiring'}
+
+
+def test_hemibrain_yardstick():
+    # the probe's values: the hemibrain outside the bare range of the seven, yet not further than their most atypical
+    v = dict(zip(C.WIRINGS, [2.53, 2.54, 2.64, 2.55, 2.63, 2.56, 2.62, 2.58]))
+    y = C.hemibrain_yardstick(v)
+    assert y['outside_range'] and not y['differs']
+    x = np.array([v[w] for w in C.WIRINGS[1:]])
+    assert y['distance_real'] == pytest.approx(abs(2.53 - x.mean()))
+    assert y['atypical_of_seven'] == pytest.approx(max(abs(a - np.delete(x, i).mean()) for i, a in enumerate(x)))
+    v[C.REAL] = 3.5
+    assert C.hemibrain_yardstick(v)['differs']
+
+
+def test_held_criterion_keeps_the_rate_and_the_removed_out():
+    rng = np.random.default_rng(7)
+    V = rng.normal(size=(300, 12))
+    k0 = int((V > 1.5).sum())
+    mask = np.zeros(V.shape, dtype=bool)
+    mask[:30] = True                                       # thirty KCs silenced
+    c, R_ = C.held_criterion(V, mask, k0)
+    assert R_.sum() == k0 and not R_[mask].any() and c < 1.5
+
+
+def _planted_fly_side(monkeypatch, rng, rates=(0.06, 0.055, 0.125, 0.126), broad=0.0):
+    names = list(C.MEGAMAT_LEVELS['low'] + C.MEGAMAT_LEVELS['high'])
+    od = [f'o{i}' for i in range(17)]
+    tabs = {}
+    for f, r in zip(names, rates):
+        x = rng.normal(size=(800, 17)) + 2.0 * (rng.random((800, 17)) < r)
+        x[:int(broad * 800)] += 2.5 * (rng.random((int(broad * 800), 17)) < 0.5)
+        tabs[f] = pd.DataFrame(x, columns=od)
+    monkeypatch.setattr(C, '_C', {})
+    monkeypatch.setattr(C, 'flies_of', lambda reading, odors=None: tabs)
+    monkeypatch.setattr(C, 'criterion_of', lambda reading: 1.5)
+    monkeypatch.setattr(C, 'reading_odors', lambda reading: od)
+    return C.fly_side('megamat/kc_soma'), od
+
+
+def test_model_stats_paired_matched_rates(monkeypatch):
+    rng = np.random.default_rng(8)
+    fs, od = _planted_fly_side(monkeypatch, rng)
+    V = pd.DataFrame(rng.normal(size=(1500, 17)), columns=od)
+    row, matched = C.model_stats(V, 'megamat/kc_soma', C.RECORD_READING)
+    assert len(matched) == 4 and row['co_response'] == pytest.approx(C.co_response(C.responses(V, 1.5)))
+    assert row['error'] == pytest.approx((row['co_response'] - fs['mean']) / fs['unit'])
+    for m in matched:                                       # the model at each fly's response rate, paired
+        assert m['attained_rate'] == pytest.approx(m['fly_rate'], abs=1.0 / V.size)
+        assert m['paired_diff'] == pytest.approx(m['model_co'] - m['fly_co'])
+    assert row['matched_value'] == pytest.approx(np.mean([m['model_co'] for m in matched]))
+    assert row['matched_error'] == pytest.approx(np.mean([m['paired_diff'] for m in matched]) / fs['unit'])
+    low = [m for m in matched if m['level'] == 'low']
+    assert row['matched_low_diff'] == pytest.approx(np.mean([m['paired_diff'] for m in low]))
+    assert {'co_ladder_2', 'co_ladder_8', 'rate_ladder_4'} <= set(row)
+    raw, none = C.model_stats(V.round().clip(lower=0), 'megamat/kc_soma', C.SECOND_READING)
+    assert none == [] and raw['criterion'] == 2.0 and 'matched_value' not in raw
+
+
+def test_removal_held_and_unheld(monkeypatch):
+    rng = np.random.default_rng(9)
+    fs, od = _planted_fly_side(monkeypatch, rng, broad=0.03)
+    assert fs['mean'] > 1.2
+    monkeypatch.setattr(C, '_strength_error', lambda V, R_, template, ref: 0.0)
+    n = 600
+    V = rng.normal(size=(n, 17))
+    broad = np.arange(n) < 60
+    V[broad] += 2.5 * (rng.random((60, 17)) < 0.6)          # planted broad KCs carry the co-responses
+    c0 = 1.5
+    R0 = V > c0
+    k0 = int(R0.sum())
+    ids = np.arange(n)
+    entries = {i: (np.full(17, i), np.arange(17)) for i in ids}
+    order = list(rng.permutation(ids[broad]))
+    held = C._run_removal(V, order, entries, k0, c0, fs, pd.DataFrame(V), None, True)
+    unheld = C._run_removal(V, order, entries, k0, c0, fs, pd.DataFrame(V), None, False)
+    assert held['rate'] == pytest.approx(k0 / V.size, abs=1.0 / V.size)    # the response rate held
+    assert unheld['rate'] < k0 / V.size and unheld['criterion'] == c0
+    assert held['reached'] and held['co_response'] <= fs['mean']
+    assert held['n_entries_removed'] == 17 * held['n_kcs_removed']

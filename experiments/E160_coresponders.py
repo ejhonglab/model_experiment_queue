@@ -33,7 +33,12 @@ The interface (every name below is in this module):
 - The saved settings of part M: `part_m_settings()`, `load_run(group, name, input, wiring, fly)` and `inventory()`.
 - The lock: `identities()` (E134's breadth errors and E154's levels on who responds through this path, before the
   lock), `make_lock()`, `require_lock()`, `results_dir()`.
-- Parts: `part_f()` (the flies alone); `part_m()`, `part_w()`, `part_o()`, `part_r()`, `part_c()`, `score()` wait.
+- The rulings of 2026-12-03 13:28 (notes/E160_rulings.md): RULINGS, recorded in experiments/E160_rulings.json and
+  results/E160_coresponders/rulings.json (`make_rulings_record`, `require_rulings`; parts M onward refuse without
+  it, and every later part's provenance carries its sha256). It is never lock_addendum.json.
+- Parts: `part_f()` (the flies alone), `part_m(jobs)` (the models against the flies), `part_r(n_splits)` (rule 2),
+  `part_w()` (the classes of KCs, the zone class not read until part Z), `part_o()` (the bound); `part_c()` and
+  `score()` wait.
 - The hook for other experiments (viki's E161 score): `run_coresponse(run, reading, wiring)` -> {'value', 'error',
   'flies_max_error', ...}, after the lock; the confirming readings refuse before part C's addendum.
 
@@ -41,7 +46,11 @@ Usage (from the repository root, with -m):
     ./venv/bin/python -u -m experiments.E160_coresponders --part identities  # before the lock
     ./venv/bin/python -u -m experiments.E160_coresponders --part inventory   # part M's saved runs, before the lock
     ./venv/bin/python -u -m experiments.E160_coresponders --part lock    # then commit experiments/E160_lock.json
-    ./venv/bin/python -u -m experiments.E160_coresponders --part f|m|w|o|r
+    ./venv/bin/python -u -m experiments.E160_coresponders --part f
+    ./venv/bin/python -u -m experiments.E160_coresponders --part rulings # then commit experiments/E160_rulings.json
+    ./venv/bin/python -u -m experiments.E160_coresponders --part m --jobs 3
+    ./venv/bin/python -u -m experiments.E160_coresponders --part r [--beside]
+    ./venv/bin/python -u -m experiments.E160_coresponders --part w|o
     ./venv/bin/python -u -m experiments.E160_coresponders --part addendum   # the claims of M and W, before C
     ./venv/bin/python -u -m experiments.E160_coresponders --part c|score
 """
@@ -100,6 +109,7 @@ POPULATION_OF: Dict[str, str] = {'megamat/kc_soma': 'kc_soma__megamat__wild_type
 LADDER: Dict[str, Tuple[float, ...]] = {'megamat': (2.0, 3.0, 4.0, 8.0), 'validation2': (2.0, 3.0, 4.0, 8.0),
                                          'apl16': (1.0, 3.0, 4.0), 'cmix': (1.0, 3.0, 4.0), 'kmix': (1.0, 3.0, 4.0)}
 RECORD = 'record'
+RECORD_READING = 'curve_noise'   # E134's default soma reading
 SECOND_READING = 'raw'           # E134's first alternative at the KC somata: two or more spikes, no curve, no noise
 KC_CLASSES: Tuple[str, ...] = ('kc_type', 'n_claws', 'lead_glomerulus', 'claws_for_half_drive', 'apl_weight', 'zone')
 ZONE_FAMILIES: Tuple[str, ...] = ('zone_radial', 'zone_half1', 'zone_half2', 'zone_half3', 'zone_sector',
@@ -122,6 +132,8 @@ N_CLAWS_CAP = 10                 # n_claws classes: 1 .. 9 and '10plus'
 HALF_DRIVE_CAP = 4               # claws_for_half_drive classes: '1', '2', '3', '4plus'
 APL_QUANTILES = 4                # apl_weight classes: quartiles within a wiring
 IDENTITY_TOL = 1e-9
+MIN_CLASS_WIRINGS = 4            # ruling 6: fewer wirings get values and no class
+NOT_CLASSED = 'not classed'
 # Remy's four megamat soma flies at their two response levels (E134's lock, soma_criteria -> megamat ->
 # per_fly_rate at 5.9486: 0.062, 0.054 and 0.124, 0.126); `megamat_levels` checks them against the lock
 MEGAMAT_LEVELS: Dict[str, Tuple[str, ...]] = {'low': ('2022-10-10/1', '2022-10-10/2'),
@@ -374,7 +386,8 @@ def fly_summary(fly_values, names: Optional[Sequence[str]] = None, n_resamples: 
 # the classes of the statistic
 
 def need_of(n_wirings: int) -> int:
-    """How many of `n_wirings` wirings a class needs: six of eight, three of four (ceil(6 / 8 of them))."""
+    """How many of `n_wirings` wirings a class needs: six of eight, three of four, the same share rounded up for five
+    to seven (ceil(6 / 8 of them)); a model read on fewer than MIN_CLASS_WIRINGS gets values and no class (ruling 6)."""
     return int(math.ceil(ABOVE_SHARE * int(n_wirings) - 1e-12))
 
 
@@ -387,11 +400,13 @@ def above_class(model_values: Sequence[float], fly_values: Sequence[float]) -> d
     loo = P._loo_diffs(f[:, None])[:, 0]
     atyp = float(np.nanmax(np.abs(loo)))
     m = np.asarray(model_values, dtype=float)
+    m = m[np.isfinite(m)]
     d = m - float(np.nanmean(f))
     n_above = int(np.sum(d > atyp))
     need = need_of(len(m))
-    return dict(cls='above' if n_above >= need else 'inside', n_above=n_above, n_wirings=int(len(m)), need=need,
-                atypical_distance=atyp, flies_mean=float(np.nanmean(f)), model_mean=float(np.nanmean(m)))
+    cls = NOT_CLASSED if len(m) < MIN_CLASS_WIRINGS else ('above' if n_above >= need else 'inside')
+    return dict(cls=cls, n_above=n_above, n_wirings=int(len(m)), need=need, atypical_distance=atyp,
+                flies_mean=float(np.nanmean(f)), model_mean=float(np.nanmean(m)) if len(m) else float('nan'))
 
 
 def strong_class(model_record: float, flies_record: float, model_lowest: float, flies_lowest: float) -> dict:
@@ -435,14 +450,18 @@ def variance_explained(feature: pd.Series, n_odors: pd.Series, n_perm: int = N_P
 
 def class_verdict(shares: Sequence[float], p95s: Sequence[float]) -> dict:
     """A class of KCs over a model's wirings: "carries" where it explains CARRIES_SHARE or more of the variance of a
-    KC's number of odors on six of eight wirings (three of four), "a handle" where it does not and lies above the
-    permutations' 95th percentile on as many, "none" otherwise."""
+    KC's number of odors and lies above its permutations' 95th percentile (ruling 10's guard) on six of eight wirings
+    (three of four), "a handle" where it does not and lies above the permutations' 95th percentile on as many, "none"
+    otherwise; "not classed" on fewer than four wirings (ruling 6)."""
     s = np.asarray(shares, dtype=float)
     p = np.asarray(p95s, dtype=float)
     need = need_of(len(s))
-    n_carry = int(np.sum(s >= CARRIES_SHARE))
+    n_carry = int(np.sum((s >= CARRIES_SHARE) & (s > p)))       # ruling 10: a wiring counts only above its p95 too
     n_above = int(np.sum(s > p))
-    cls = 'carries' if n_carry >= need else ('a handle' if n_above >= need else 'none')
+    if len(s) < MIN_CLASS_WIRINGS:
+        cls = NOT_CLASSED
+    else:
+        cls = 'carries' if n_carry >= need else ('a handle' if n_above >= need else 'none')
     return dict(cls=cls, n_carries=n_carry, n_above_perm=n_above, n_wirings=int(len(s)), need=need)
 
 
@@ -637,25 +656,46 @@ def _model_cache(reading: str):
     return _C['flycache']
 
 
-def model_population(run, reading: str, wiring: str, second: bool = False, calyx: Optional[str] = None):
-    """A saved run's KC somata read at a reading (kcq.population_fit's Population, on the reading's odors): by the
-    reading of record, E134's default soma reading (one quantile curve per wiring set on the run's pooled APL-on values
-    against the flies' pooled trial means, the flies' trial-to-trial noise at the wiring's seed, the flies'
-    criterion), or with `second` the stage's second reading (two or more spikes, no curve, no noise)."""
+def flies_map(reading: str) -> Dict[str, object]:
+    """The flies a model is read against at a reading, per condition ('on' / 'off'; kcq.stage_readings' read_stage
+    takes it): `_model_cache`'s for the reading's panel."""
+    from kcq import stage_readings as R
+    st, pan, _ = reading_key(reading)
+    cache = _model_cache(reading)
+    return {c: cache.get((st, pan, c)) for c in R.CONDITIONS}
+
+
+def read_reading(run, reading: str, wiring: str, reading_name: str = 'curve_noise', calyx: Optional[str] = None,
+                 flies: Optional[Mapping[str, object]] = None):
+    """A saved run's KC somata read at one soma reading on its own panel only (kcq.stage_readings' read_stage, as
+    read_run reads that panel): under E134's soma reading `reading_name` ('curve_noise' of record, 'raw' the second,
+    'affine_noise', 'curve_noise_own' beside), against `flies` (default `flies_map`), at the wiring's seed index;
+    kcq.population_fit's Population on the reading's odors."""
     _guard(reading)
     from kcq import stage_readings as R
     st, pan, cond = reading_key(reading)
-    readings = {st: R.reading_by_name(st, SECOND_READING)} if second else None
-    rd = R.read_run(run, stages=[st], readings=readings, lock=_e151()._e134_lock(), flies=_model_cache(reading),
-                    seed_index=seed_index(wiring, calyx))
-    pop = rd.populations.get((st, pan, cond))
-    if pop is None:
-        raise RuntimeError(f'{getattr(run, "tag", run)}: {reading} not read ({rd.skipped})')
+    panels = dict(R.run_panels(run, st))
+    if pan not in panels:
+        raise ValueError(f'{getattr(run, "tag", run)}: no {pan} panel at {st}')
+    rd = R.reading_by_name(st, reading_name)
+    fm = dict(flies_map(reading) if flies is None else flies)
+    pops, _, _, _ = R.read_stage(run, st, pan, list(panels[pan]), rd, fm, seed_index(wiring, calyx),
+                                 lock=_e151()._e134_lock())
+    pop = pops[cond]
     od = reading_odors(reading)
     lack = [o for o in od if o not in pop.values.columns]
     if lack:
         raise ValueError(f'{getattr(run, "tag", run)}: the run lacks {lack} at {reading}')
     return P.Population(pop.values[od], pop.responds[od], name=pop.name, graded=True)
+
+
+def model_population(run, reading: str, wiring: str, second: bool = False, calyx: Optional[str] = None):
+    """A saved run's KC somata read at a reading (kcq.population_fit's Population, on the reading's odors): by the
+    reading of record, E134's default soma reading (one quantile curve per wiring set on the run's pooled APL-on values
+    against the flies' pooled trial means, the flies' trial-to-trial noise at the wiring's seed, the flies'
+    criterion), or with `second` the stage's second reading (two or more spikes, no curve, no noise). Read on the
+    reading's panel alone (`read_reading`), as read_run reads it."""
+    return read_reading(run, reading, wiring, SECOND_READING if second else RECORD_READING, calyx)
 
 
 def model_values(run, reading: str, wiring: str, second: bool = False, calyx: Optional[str] = None) -> pd.DataFrame:
@@ -1486,13 +1526,14 @@ def criteria_of(reading: str) -> List[Tuple[str, float]]:
     return [(RECORD, criterion_of(reading))] + [(f'ladder_{c:g}', float(c)) for c in ladder_of(reading)]
 
 
-def table_stats(table: pd.DataFrame, criterion: float, edges) -> dict:
+def table_stats(table: pd.DataFrame, criterion: float, edges, at_or_above: bool = False) -> dict:
     """One table's statistics at a criterion: its response rate, co-response, breadth shares (bins as 'bin_<label>',
-    and none / one to three / four or more) and level on who responds."""
-    resp = responses(table, criterion)
+    and none / one to three / four or more) and level on who responds (`at_or_above` for the model's own "two or more
+    spikes")."""
+    resp = responses(table, criterion, at_or_above)
     sh = breadth_shares(resp, edges)
     labs = bin_labels(edges)
-    out = dict(rate=fly_rate(table, criterion), co_response=co_response(resp), level_who=level_who(resp),
+    out = dict(rate=fly_rate(table, criterion, at_or_above), co_response=co_response(resp), level_who=level_who(resp),
                none=float(sh['none']), one_to_three=float(sh['one_to_three']),
                four_or_more=float(sh['four_or_more']))
     out.update({f'bin_{b}': float(sh[b]) for b in labs})
@@ -1749,26 +1790,937 @@ def run_coresponse(run, reading: str, wiring: str, calyx: Optional[str] = None) 
 
 
 # ---------------------------------------------------------------------------
-# the parts that wait
+# the rulings of 2026-12-03 13:28 (notes/E160_rulings.md), recorded before part M
 
-def part_m() -> dict:
-    raise NotImplementedError('part M waits (this round: parts L and F)')
+RULINGS_COPY = H.HERE / 'experiments' / 'E160_rulings.json'
+RULINGS_NAME = 'rulings.json'         # never lock_addendum.json, whose existence opens the confirming readings
+RULINGS_NOTES: Tuple[str, ...] = ('notes/E160_rulings.md', 'notes/E160_rulings_edits.md')
+RULINGS_PLANNER = 'a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-03 13:12'
+RULINGS: Dict[str, object] = dict(
+    source=("notes/E160_rulings.md, 'Before part M: the lock's choices' (planned by " + RULINGS_PLANNER + ", with part "
+            "F's values of the flies in view, before any model's co-response was read; ruled 2026-12-03 13:28) and its "
+            "edits, notes/E160_rulings_edits.md (applied verbatim by viki), applied by disco's code subagent"),
+    lock=('the lock is not revised and stands byte for byte (part F with it); where a ruling differs from a line of '
+          "the lock (8, 10, 14) the ruling is of record and the lock's reading goes beside"),
+    items={
+        '1': "the one-fly unit: as locked (the root mean squared distance of one fly from the other flies' mean)",
+        '2': "the flies' value: as locked (the mean of each fly's co-response; KCs never pooled over flies)",
+        '3': "'above the flies'': as locked (the largest unsigned distance of one fly from the other flies' mean, in "
+             "the statistic's own units)",
+        '4': "matched response rates: as locked, made precise: paired (the model at each fly's response rate against "
+             "that fly), every matched value saved with the rate attained beside the fly's; megamat's two levels "
+             'beside, each against its own two flies, classing nothing; the mixtures held to part C',
+        '5': 'the class of record: the family held at each panel\'s operating point carries the classes and the '
+             'letters; the family as fitted and A1 beside; a class that differs between held and as fitted is a '
+             'near-tie (rule 5)',
+        '6': "six of eight: three of four, the same share rounded up for five to seven; a model read on fewer than four "
+             'wirings gets values and no class',
+        '7': "(d): of record the family held is above at megamat by the class and inside on raw counts; (d) also where "
+             "the family is inside at megamat by the class itself (the write-up names the reading that failed); beside "
+             "the class under E134's other soma readings ('affine_noise'; with APL off 'curve_noise_own'), a class that "
+             "differs there a near-tie; under (d) part C is not read without a planner's word",
+        '8': "(f), changed: 'differs' where the hemibrain's value lies further from the mean of the seven re-drawn "
+             'wirings than the most atypical of the seven lies from the other six\'s mean; by the reading of record at '
+             'megamat; matched rates and the other exploring readings beside; the bare range beside',
+        '9': "(g): a calyx's class the strongest over its zone families (on a male calyx the module family one of "
+             'them); over the five frame families alone beside; the real wiring\'s share and verdict against the '
+             're-drawn wirings\' range beside; each zone family against permutations within KC type (200, seed 0) '
+             "beside; a zone's pointer to a local APL is a lead",
+        '10': "part W: the drive and the number of odors as locked, the number on raw counts beside; claws for half the "
+              'drive as locked (among responding KCs), every other class also among responding KCs beside; the '
+              "weight from APL changed: of record the weight before the breadth weighting (wnorm['wAPLKC'], summed "
+              "over a KC's claws) in quartiles within a wiring, the breadth-weighted one beside; 'carries' counts a "
+              "wiring only where its share also exceeds its permutations' 95th percentile",
+        '11': "the zones as locked; zone_module is r0.1_s0, a KC's module the one holding the largest sum of "
+              "n_synapses over its claws (ties: its largest claw's module, then the lower label); k0.1_s0 and "
+              "r0.1_s1 to s4 beside as module_* columns; no ROI rule on the male CNS (atlas's part Z)",
+        '12': 'the splits as locked (with APL off a half of the TNT recordings sets the noise and the reference, the '
+              "curve on all control flies)",
+        '13': "part R: rule 2 orders the settings by the absolute error (the setting's mean co-response over T minus "
+              "the half's flies' mean, unsigned), the signed error beside; at megamat the 25 settings saved on all "
+              'four T wirings, 27 at the other readings; where every setting lies on one side of both halves\' flies '
+              "rule 2 reads only whether the halves' curves and noise order the settings alike",
+        '14': "part O, changed: of record the response rate held (after each removal the criterion lowered on the "
+              "changed table until its response rate is the table's own before the rule; a removed KC stays silent "
+              'and a removed response out at every criterion); the stop at the first removal that brings the held '
+              "co-response to the flies' mean or below (a set exhausted first read where it stops); zone, leading "
+              'glomeruli, broad and random KCs silence the KC, the single-claw rule takes a KC\'s entries at which one '
+              'claw carries half its positive drive, responding or not; sets and ranks fixed on the table before the '
+              "rule, the lock's order; the additive rule held too, a KC whose largest value is not positive unchanged "
+              'and counted, the g of the lowest co-response where none reaches the flies\' mean; "passes" on the held '
+              "table, the rise of megamat's soma strength error the mean over the eight wirings against its SD (ddof "
+              '1) over them before the rule, against all four flies; a guard: before any rule the eight tables\' '
+              "strength errors return E134's saved values within 1e-9; beside the unheld reading (the lock's lines) "
+              'and each stopped table at matched response rates',
+    },
+    misfits=[
+        "A1 and E136's arms: megamat on T only; they class on three of four, with the family on T beside",
+        "E149's picks at megamat: three on T only, two on S only; read where saved",
+        "E134's other models: one wiring each, four without an APL16 soma table; values only",
+        '(h): the bouton baseline\'s run is as fitted, so it is set against the family as fitted on the hemibrain '
+        'wiring, by the reading of record and at matched response rates',
+        "claw activity missing for E107's validation2 runs and E139's F arms on the APL16 input: listed, not read, "
+        'no replay',
+        "validation2's baseline flies: their 10 divisions, each once",
+    ],
+    held_to_part_c=[
+        'the mixtures at matched response rates: part M records the response rates attained at the kiwi mixtures; '
+        "how the control mixtures' class is read is ruled with the addendum, without reading them",
+        "under (d) part C waits for a planner's word",
+    ],
+)
+ZONE_CLASS_READ = False          # part W's zone class: not read until part Z's tables exist (atlas's part Z waits)
 
 
-def part_w() -> dict:
-    raise NotImplementedError('part W waits')
+def rulings_contents() -> dict:
+    """The rulings' record: RULINGS, the two notes' sha256 as they stood when it was written, the lock's sha256."""
+    notes = {n: _sha256_file(H.shared_dir() / n) for n in RULINGS_NOTES}
+    return json.loads(json.dumps(_jsonable(dict(
+        experiment=EXPERIMENT, record="the planner's rulings before part M (not the lock's addendum)",
+        planner=RULINGS_PLANNER, ruled='2026-12-03 13:28', rulings=RULINGS, notes_sha256=notes,
+        lock_sha256=_sha256_file(LOCK_COPY), host=_host(), time=_now(), commits=H.code_commits()))))
 
 
-def part_o() -> dict:
-    raise NotImplementedError('part O waits')
+def make_rulings_record() -> dict:
+    """Writes the rulings' record, experiments/E160_rulings.json and results/E160_coresponders/rulings.json (the same
+    bytes); refuses to rewrite one that differs in substance. Then commit the copy."""
+    rec = rulings_contents()
+    shared = results_dir() / RULINGS_NAME
+    old_p = RULINGS_COPY if RULINGS_COPY.exists() else (shared if shared.exists() else None)
+    if old_p is not None:
+        old = json.loads(old_p.read_text())
+        if _strip(old) == _strip(rec):
+            print(f'{old_p} exists with these contents: not rewritten', flush=True)
+            return old
+        raise RuntimeError(f'{old_p} exists and differs: the rulings record is not rewritten')
+    txt = json.dumps(rec, indent=1) + '\n'
+    RULINGS_COPY.write_text(txt)
+    shared.write_text(txt)
+    print(f'wrote {RULINGS_COPY} and {shared}; commit {RULINGS_COPY.name} before part M', flush=True)
+    return rec
 
 
-def part_r() -> dict:
-    raise NotImplementedError('part R waits')
+def require_rulings() -> dict:
+    """The committed rulings' record (committed with no uncommitted change, the same bytes as the shared copy, its
+    rulings the code's RULINGS), with its 'sha256'; PermissionError otherwise. Parts M onward refuse without it."""
+    from kcq import stage_readings as R
+    if not RULINGS_COPY.exists():
+        raise PermissionError(f'{RULINGS_COPY.name}: no rulings record yet (--part rulings, then commit it)')
+    if not R._committed(RULINGS_COPY):
+        raise PermissionError(f'{RULINGS_COPY.name} is not committed (or has uncommitted changes)')
+    shared = results_dir() / RULINGS_NAME
+    if not shared.exists() or shared.read_bytes() != RULINGS_COPY.read_bytes():
+        raise PermissionError(f'{shared} differs from the committed {RULINGS_COPY.name}')
+    rec = json.loads(RULINGS_COPY.read_text())
+    if rec.get('rulings') != json.loads(json.dumps(_jsonable(RULINGS))):
+        raise ValueError("the code's RULINGS differ from the committed record")
+    rec['sha256'] = _sha256_file(RULINGS_COPY)
+    return rec
+
+
+def _require_all() -> Tuple[dict, dict]:
+    """The lock and the rulings' record, both required (parts M onward)."""
+    lock = require_lock()
+    rul = require_rulings()
+    lock['rulings_sha256'] = rul['sha256']
+    return lock, rul
+
+
+def _provenance(part: str, lock: Mapping, rul: Mapping, t0: float, outputs: Mapping, **extra) -> dict:
+    prov = dict(experiment=EXPERIMENT, part=part, script=SCRIPT, host=_host(), time=_now(),
+                seconds=round(time.time() - t0, 1), commits=H.code_commits(), lock_sha256=lock['sha256'],
+                rulings_sha256=rul['sha256'], outputs=dict(outputs), **extra)
+    _write_json(results_dir() / f'provenance_part_{part}.json', prov)
+    return prov
+
+
+def _write_outputs(tables: Mapping[str, pd.DataFrame]) -> Dict[str, dict]:
+    outs = {}
+    for name, df in tables.items():
+        p = _write_csv(df, name)
+        outs[name] = dict(rows=int(len(df)), sha256=_sha256_file(p))
+    return outs
+
+
+# ---------------------------------------------------------------------------
+# the flies' side of every reading, once
+
+def fly_side(reading: str) -> dict:
+    """The flies at a reading (cached): per fly its statistics at the criterion of record and along the ladder
+    (`table_stats`), their co-responses, mean, one-fly unit and the most atypical fly's distance."""
+    k = ('fly_side', reading)
+    if k not in _C:
+        od = reading_odors(reading)
+        e = breadth_edges(len(od))
+        tabs = flies_of(reading)
+        crits = criteria_of(reading)
+        stats = {lab: pd.DataFrame({f: table_stats(t, c, e) for f, t in tabs.items()}).T for lab, c in crits}
+        co = stats[RECORD]['co_response'].to_numpy(dtype=float)
+        loo = P._loo_diffs(co[:, None])[:, 0]
+        lev = stats[RECORD]['level_who'].to_numpy(dtype=float)
+        _C[k] = dict(names=list(tabs), tables=tabs, stats=stats, crits=dict(crits), co=co, mean=float(co.mean()),
+                     unit=one_fly_unit(co), atyp=float(np.max(np.abs(loo))), edges=e, odors=od,
+                     levels={f: _level_of(reading, f) for f in tabs}, level_mean=float(lev.mean()),
+                     level_atyp=float(np.max(np.abs(P._loo_diffs(lev[:, None])[:, 0]))))
+    return _C[k]
+
+
+def lowest_ladder(reading: str) -> str:
+    return f'ladder_{min(ladder_of(reading)):g}'
+
+
+# ---------------------------------------------------------------------------
+# part M, the models against the flies
+
+INPUT_READINGS: Dict[str, Tuple[str, ...]] = {'megamat': ('megamat/kc_soma',), 'apl16': ('apl16/on', 'apl16/off'),
+                                              'validation2': ('validation2/k',), 'mixtures': ('kmix',)}
+BESIDE_SOMA_READINGS: Dict[str, Tuple[str, ...]] = {'megamat/kc_soma': ('affine_noise',),
+                                                    'apl16/off': ('curve_noise_own',)}
+KMIX_GROUPS: Tuple[str, ...] = ('family_fitted', 'saved')     # the kiwi mixtures read beside, attained rates only
+FAMILY_HELD = ('saved', 'family')
+FAMILY_FITTED = ('family_fitted', 'family_fitted')
+A1 = ('saved', 'E136:A1')
+MODEL_SPIKES = 2.0
+
+
+def model_stats(values: pd.DataFrame, reading: str, reading_name: str) -> Tuple[dict, List[dict]]:
+    """One model table at one reading: its statistics at the criterion (the flies' of record; two or more spikes under
+    the second reading) with its error in one-fly units, along the ladder, and at each fly's response rate (paired:
+    the matched criterion, the rate attained, the model's co-response and breadth there, the fly's, the difference),
+    with the matched value (the mean over the flies) and its error, and per megamat level beside."""
+    fs = fly_side(reading)
+    e = fs['edges']
+    raw = reading_name == SECOND_READING
+    crit = MODEL_SPIKES if raw else fs['crits'][RECORD]
+    st = table_stats(values, crit, e, at_or_above=raw)
+    row = dict(reading_name=reading_name, criterion=crit, n_kcs=int(values.shape[0]), **st,
+               error=float((st['co_response'] - fs['mean']) / fs['unit']), flies_mean=fs['mean'],
+               flies_unit=fs['unit'], flies_atyp=fs['atyp'])
+    matched = []
+    if raw:
+        return row, matched
+    for lab, c in list(fs['crits'].items())[1:]:
+        r = responses(values, c)
+        row[f'co_{lab}'] = co_response(r)
+        row[f'rate_{lab}'] = fly_rate(values, c)
+    fst = fs['stats'][RECORD]
+    for f in fs['names']:
+        rate_f = float(fst.loc[f, 'rate'])
+        cm = matched_criterion(values.to_numpy(), rate_f)
+        sm = table_stats(values, cm, e)
+        matched.append(dict(fly=f, level=fs['levels'][f], fly_rate=rate_f, matched_criterion=cm,
+                            attained_rate=sm['rate'], model_co=sm['co_response'], fly_co=float(fst.loc[f, 'co_response']),
+                            paired_diff=sm['co_response'] - float(fst.loc[f, 'co_response']),
+                            model_none=sm['none'], fly_none=float(fst.loc[f, 'none']),
+                            model_one_to_three=sm['one_to_three'], fly_one_to_three=float(fst.loc[f, 'one_to_three']),
+                            model_four_or_more=sm['four_or_more'], fly_four_or_more=float(fst.loc[f, 'four_or_more'])))
+    mv = float(np.mean([m['model_co'] for m in matched]))
+    row.update(matched_value=mv, matched_error=float((mv - fs['mean']) / fs['unit']),
+               matched_attained_minus_fly=float(np.mean([m['attained_rate'] - m['fly_rate'] for m in matched])),
+               matched_none=float(np.mean([m['model_none'] for m in matched])),
+               matched_one_to_three=float(np.mean([m['model_one_to_three'] for m in matched])),
+               matched_four_or_more=float(np.mean([m['model_four_or_more'] for m in matched])))
+    if reading == 'megamat/kc_soma':
+        for lev, fl in MEGAMAT_LEVELS.items():
+            ms = [m for m in matched if m['fly'] in fl]
+            row[f'matched_{lev}_model'] = float(np.mean([m['model_co'] for m in ms]))
+            row[f'matched_{lev}_flies'] = float(np.mean([m['fly_co'] for m in ms]))
+            row[f'matched_{lev}_diff'] = row[f'matched_{lev}_model'] - row[f'matched_{lev}_flies']
+    return row, matched
+
+
+def _calyx_of(group: str, name: str) -> Optional[str]:
+    return name.split(':', 1)[0] if group in ('male', 'male_beside') else None
+
+
+def inventory_table() -> pd.DataFrame:
+    """inventory.csv as read (booleans parsed)."""
+    inv = pd.read_csv(results_dir() / 'inventory.csv', keep_default_na=False)
+    for c in ('saved', 'has_spike_counts', 'has_claw_win'):
+        inv[c] = inv[c].astype(str).str.lower().eq('true')
+    return inv
+
+
+def part_m_setting(group: str, name: str, rows: Sequence[Mapping]) -> Tuple[List[dict], List[dict]]:
+    """One setting of part M (its inventory rows with a soma table): every saved run read at the exploring readings of
+    its input (and the kiwi mixtures beside for the family and the saved settings), by the reading of record with the
+    ladder and matched rates, the second reading, and E134's other soma readings beside."""
+    vals, mats = [], []
+    calyx = _calyx_of(group, name)
+    by_input: Dict[str, List[Mapping]] = {}
+    for r in rows:
+        by_input.setdefault(r['input'], []).append(r)
+    for inp, rs in by_input.items():
+        readings = [x for x in INPUT_READINGS[inp] if x != 'kmix' or group in KMIX_GROUPS]
+        if not readings:
+            continue
+        if group == 'model_flies':
+            runs = {(r['wiring'], r['fly']): load_run(group, r['tag'], inp, r['wiring'], r['fly']) for r in rs}
+        else:
+            got = group_runs(group, name, inp, [r['wiring'] for r in rs])
+            runs = {(w, ''): run for w, run in got.items()}
+        for (w, fly), run in runs.items():
+            if run is None:
+                continue
+            for reading in readings:
+                names = [RECORD_READING] if reading == 'kmix' else [RECORD_READING, SECOND_READING]
+                if group != 'model_flies':
+                    names += list(BESIDE_SOMA_READINGS.get(reading, ()))
+                for rn in names:
+                    pop = read_reading(run, reading, w, rn, calyx)
+                    row, matched = model_stats(pop.values, reading, rn)
+                    base = dict(group=group, name=name, input=inp, reading=reading, wiring=w, fly=fly or '',
+                                calyx=calyx or '', tag=getattr(run, 'tag', ''))
+                    vals.append(dict(key=_key('m', group, name, reading, rn, w, fly), **base, **row))
+                    for m in matched:
+                        m = dict(m, flies_fly=m.pop('fly'))
+                        mats.append(dict(key=_key('mm', group, name, reading, rn, w, fly, m['flies_fly']), **base,
+                                         reading_name=rn, **m))
+    return vals, mats
+
+
+def _m_job(args) -> Tuple[List[dict], List[dict]]:
+    group, name, rows = args
+    return part_m_setting(group, name, rows)
+
+
+def class_rows(values: pd.DataFrame) -> pd.DataFrame:
+    """Per model (group, name, calyx), reading and soma reading: "above the flies'" by the reading's own criterion and
+    at matched rates and both together, "sits in the strong responses" (the reading of record), the means over the
+    wirings; "not classed" under four wirings; E147's model flies by their wirings' means over input flies."""
+    rows = []
+    v = values.copy()
+    if (v.group == 'model_flies').any():
+        mf = v[v.group == 'model_flies']
+        num = [c for c in mf.columns if mf[c].dtype.kind in 'fi']
+        agg = mf.groupby(['group', 'name', 'input', 'reading', 'reading_name', 'wiring'], as_index=False)[num].mean()
+        v = pd.concat([v[v.group != 'model_flies'], agg.assign(fly='', calyx='')], ignore_index=True)
+    for (g, n, cx, reading, rn), sub in v.groupby(['group', 'name', 'calyx', 'reading', 'reading_name'], sort=False):
+        if reading == 'kmix':
+            continue
+        fs = fly_side(reading)
+        rec = above_class(sub.co_response.to_numpy(), fs['co'])
+        out = dict(key=_key('class', g, n, cx, reading, rn), group=g, name=n, calyx=cx, reading=reading,
+                   reading_name=rn, n_wirings=rec['n_wirings'], wirings=' '.join(sub.wiring.astype(str)),
+                   flies_mean=fs['mean'], flies_unit=fs['unit'], atypical_distance=fs['atyp'],
+                   model_mean=float(sub.co_response.mean()), error_mean=float(sub.error.mean()),
+                   error_min=float(sub.error.min()), error_max=float(sub.error.max()),
+                   above_own=rec['cls'], n_above_own=rec['n_above'], need=rec['need'])
+        if rn != SECOND_READING and 'matched_value' in sub:
+            mat = above_class(sub.matched_value.to_numpy(), fs['co'])
+            out.update(matched_mean=float(sub.matched_value.mean()), matched_error_mean=float(sub.matched_error.mean()),
+                       above_matched=mat['cls'], n_above_matched=mat['n_above'])
+            both = (NOT_CLASSED if NOT_CLASSED in (rec['cls'], mat['cls'])
+                    else ('above' if rec['cls'] == mat['cls'] == 'above' else 'inside'))
+            out['above'] = both
+            low = lowest_ladder(reading)
+            flies_low = float(fs['stats'][low]['co_response'].mean())
+            sc = strong_class(out['model_mean'], fs['mean'], float(sub[f'co_{low}'].mean()), flies_low)
+            out.update(strong=(sc['cls'] if rec['cls'] != NOT_CLASSED else NOT_CLASSED),
+                       ratio_record=sc['ratio_record'], ratio_lowest=sc['ratio_lowest'], lowest=low,
+                       model_mean_lowest=float(sub[f'co_{low}'].mean()), flies_mean_lowest=flies_low)
+            for lev in MEGAMAT_LEVELS if reading == 'megamat/kc_soma' else ():
+                out[f'matched_{lev}_diff_mean'] = float(sub[f'matched_{lev}_diff'].mean())
+        else:
+            out['above'] = rec['cls']
+        rows.append(out)
+    return pd.DataFrame(rows)
+
+
+def hemibrain_yardstick(values: Mapping[str, float]) -> dict:
+    """(f) as ruled: the hemibrain wiring 'differs' where its value lies further from the mean of the seven re-drawn
+    wirings than the most atypical of the seven lies from the other six's mean; the bare range beside."""
+    others = {w: float(v) for w, v in values.items() if w != REAL}
+    x = np.array(list(others.values()))
+    real = float(values[REAL])
+    d_real = abs(real - float(x.mean()))
+    atyp = float(np.max(np.abs(P._loo_diffs(x[:, None])[:, 0])))
+    return dict(real=real, seven_mean=float(x.mean()), seven_min=float(x.min()), seven_max=float(x.max()),
+                distance_real=d_real, atypical_of_seven=atyp, differs=bool(d_real > atyp),
+                outside_range=bool(real < x.min() or real > x.max()), n_others=int(len(x)))
+
+
+def part_m_outcomes(values: pd.DataFrame, classes: pd.DataFrame) -> Tuple[pd.DataFrame, pd.DataFrame, dict]:
+    """(d), (f) and (h) and the family's classes: the hemibrain table, the bouton baseline table and the record."""
+    def cls_of(model, reading, rn=RECORD_READING):
+        g, n = model
+        x = classes[(classes.group == g) & (classes.name == n) & (classes.reading == reading) &
+                    (classes.reading_name == rn) & (classes.calyx == '')]
+        return x.iloc[0].to_dict() if len(x) else {}
+
+    fam = {r: cls_of(FAMILY_HELD, r) for r in EXPLORING}
+    fit = {r: cls_of(FAMILY_FITTED, r) for r in EXPLORING}
+    a1 = {r: cls_of(A1, r) for r in EXPLORING}
+    raw = cls_of(FAMILY_HELD, 'megamat/kc_soma', SECOND_READING)
+    aff = cls_of(FAMILY_HELD, 'megamat/kc_soma', 'affine_noise')
+    own = cls_of(FAMILY_HELD, 'apl16/off', 'curve_noise_own')
+    mm = fam['megamat/kc_soma']
+    failed = []
+    if mm.get('above') != 'above':
+        failed.append('the class of record at megamat (' + ', '.join(
+            f"{k} {mm.get(k)}" for k in ('above_own', 'above_matched')) + ')')
+    elif raw.get('above') != 'above':
+        failed.append(f"the second reading at megamat (raw counts: {raw.get('above')})")
+    d = dict(applies=bool(failed), failed=failed, record=mm.get('above'), record_own=mm.get('above_own'),
+             record_matched=mm.get('above_matched'), raw=raw.get('above'), affine_noise=aff.get('above'),
+             near_tie_affine=(aff.get('above') != mm.get('above')) if aff else None,
+             apl16_off_curve_noise_own=own.get('above'),
+             near_tie_own=(own.get('above') != fam['apl16/off'].get('above')) if own else None,
+             note="under (d) part C is not read without a planner's word")
+    near = {r: (fam[r].get('above') != fit[r].get('above')) if fam[r] and fit[r] else None for r in EXPLORING}
+    # (f): the hemibrain against the seven re-drawn wirings
+    hrows = []
+    for model in (FAMILY_HELD, FAMILY_FITTED):
+        for reading in EXPLORING:
+            sub = values[(values.group == model[0]) & (values.name == model[1]) & (values.reading == reading) &
+                         (values.reading_name == RECORD_READING)].set_index('wiring')
+            if REAL not in sub.index or len(sub) < 8:
+                continue
+            for col, lab in (('co_response', 'record'), ('matched_value', 'matched')):
+                y = hemibrain_yardstick(sub[col].to_dict())
+                hrows.append(dict(key=_key('f', model[1], reading, lab), model=model[1], reading=reading,
+                                  value=lab, of_record=bool(model == FAMILY_HELD and reading == 'megamat/kc_soma'
+                                                            and lab == 'record'), **y))
+    htab = pd.DataFrame(hrows)
+    f_rec = htab[htab.of_record].iloc[0].to_dict() if len(htab) and htab.of_record.any() else {}
+    # (h): the bouton baseline against the family as fitted on the hemibrain wiring
+    brows = []
+    for reading in ('megamat/kc_soma', 'validation2/k'):
+        bb = values[(values.group == 'beside_models') & (values.name == 'bouton_baseline') &
+                    (values.reading == reading) & (values.reading_name == RECORD_READING)]
+        ff = values[(values.group == FAMILY_FITTED[0]) & (values.name == FAMILY_FITTED[1]) &
+                    (values.reading == reading) & (values.reading_name == RECORD_READING) & (values.wiring == REAL)]
+        if bb.empty or ff.empty:
+            continue
+        fs = fly_side(reading)
+        for col, lab in (('co_response', 'record'), ('matched_value', 'matched')):
+            b, f_ = float(bb[col].iloc[0]), float(ff[col].iloc[0])
+            ex_b, ex_f = b - fs['mean'], f_ - fs['mean']
+            brows.append(dict(key=_key('h', reading, lab), reading=reading, value=lab, bouton_baseline=b,
+                              family_fitted_real=f_, flies_mean=fs['mean'], excess_bouton=ex_b, excess_family=ex_f,
+                              share_removed=float((ex_b - ex_f) / ex_b) if ex_b != 0 else float('nan'),
+                              bouton_error=ex_b / fs['unit'], family_error=ex_f / fs['unit']))
+    btab = pd.DataFrame(brows)
+    rec = dict(family_held=fam, family_fitted=fit, a1=a1, near_tie_held_vs_fitted=near, d=d, f=f_rec,
+               h=btab.to_dict(orient='records'))
+    return htab, btab, rec
+
+
+def path_identities(log=print) -> dict:
+    """The identities through part M's single-panel read (`read_reading`): E134's breadth errors and E154's levels
+    again, in memory (identities.csv is not rewritten); RuntimeError if one fails."""
+    b, lv = identity_breadth(log), identity_levels(log)
+    out = dict(e134_breadth=dict(n=int(len(b)), passed=bool(b.passed.all()), max_abs_diff=float(b.abs_diff.max())),
+               e154_level=dict(n=int(len(lv)), passed=bool(lv.passed.all()), max_abs_diff=float(lv.abs_diff.max())))
+    if not (out['e134_breadth']['passed'] and out['e154_level']['passed']):
+        raise RuntimeError(f"an identity fails through part M's path: {out}")
+    return out
+
+
+def part_m(jobs: int = 1, log=print) -> dict:
+    """Part M: every saved setting with a soma table at the exploring readings (the inventory's runs), by the reading
+    of record with the ladder and paired matched rates, the second reading and E134's other soma readings beside; the
+    classes per model and reading; (d), (f) and (h). Never the confirming readings."""
+    lock, rul = _require_all()
+    t0 = time.time()
+    ident = path_identities(log)
+    inv = inventory_table()
+    inv = inv[inv.has_spike_counts]
+    jobs_list = [(g, n, sub.to_dict(orient='records')) for (g, n), sub in inv.groupby(['group', 'name'], sort=False)]
+    vals, mats = [], []
+    if jobs > 1:
+        from concurrent.futures import ProcessPoolExecutor
+        with ProcessPoolExecutor(max_workers=int(jobs)) as ex:
+            for (g, n, _), (v, m) in zip(jobs_list, ex.map(_m_job, jobs_list)):
+                vals += v
+                mats += m
+                log(f'part M {g} {n}: {time.time() - t0:.0f} s')
+    else:
+        for j in jobs_list:
+            v, m = _m_job(j)
+            vals += v
+            mats += m
+            log(f'part M {j[0]} {j[1]}: {time.time() - t0:.0f} s')
+    values = pd.DataFrame(vals)
+    matched = pd.DataFrame(mats)
+    classes = class_rows(values)
+    htab, btab, rec = part_m_outcomes(values, classes)
+    mf = values[values.group == 'model_flies']
+    mfs = (mf[mf.reading_name == RECORD_READING].groupby(['name', 'input', 'reading'], as_index=False)
+           .agg(n=('co_response', 'size'), co_mean=('co_response', 'mean'), co_min=('co_response', 'min'),
+                co_max=('co_response', 'max'), error_mean=('error', 'mean'), matched_mean=('matched_value', 'mean'),
+                matched_error_mean=('matched_error', 'mean'))) if len(mf) else pd.DataFrame()
+    if len(mfs):
+        mfs.insert(0, 'key', [_key('mf', a, b, c) for a, b, c in zip(mfs.name, mfs.input, mfs.reading)])
+    kmix = values[values.reading == 'kmix']
+    km = (kmix.groupby(['group', 'name'], as_index=False).agg(
+        n=('co_response', 'size'), co_mean=('co_response', 'mean'),
+        attained_minus_fly=('matched_attained_minus_fly', 'mean'))) if len(kmix) else pd.DataFrame()
+    if len(km):
+        km.insert(0, 'key', [_key('kmix', a, b) for a, b in zip(km.group, km.name)])
+    outs = _write_outputs({'part_m_values.csv': values, 'part_m_matched.csv': matched, 'part_m_classes.csv': classes,
+                           'part_m_hemibrain.csv': htab, 'part_m_bouton_baseline.csv': btab,
+                           'part_m_model_flies.csv': mfs, 'part_m_kmix.csv': km})
+    _write_json(results_dir() / 'part_m_outcomes.json', rec)
+    prov = _provenance('m', lock, rul, t0, outs, path_identities=ident, n_settings=len(jobs_list),
+                       readings=list(EXPLORING) + ['kmix (beside, attained rates)'],
+                       note='never the confirming readings (validation2/i, validation2/j, cmix)')
+    return dict(classes=classes, outcomes=rec, provenance=prov)
+
+
+# ---------------------------------------------------------------------------
+# part R, rule 2 for the statistic
+
+def part_r_settings(reading: str, inv: Optional[pd.DataFrame] = None) -> List[str]:
+    """The saved settings read at a reading for rule 2: E150's 27, those saved with a soma table on all four T wirings
+    at the reading's input (25 at megamat)."""
+    from experiments import E150_heldout_panels_calyx as E150
+    inv = inventory_table() if inv is None else inv
+    x = inv[(inv.group == 'saved') & (inv.input == INPUT_OF[reading]) & inv.has_spike_counts &
+            inv.wiring.isin(T_WIRINGS)]
+    have = x.groupby('name').wiring.nunique()
+    return [n for n in E150.SETTINGS if have.get(n, 0) == len(T_WIRINGS)]
+
+
+def _half_population(reading: str, names: Sequence[str]):
+    """The recorded population of a half of a reading's flies (kcq.stage_readings' subset_flies), cached."""
+    from kcq import stage_readings as R
+    k = ('half', reading, tuple(names))
+    if k not in _C:
+        _C[k] = R.subset_flies(_population(reading), list(names))
+    return _C[k]
+
+
+def read_half(run, reading: str, wiring: str, curve_flies, cond_flies, curve=None):
+    """A run's KC somata at a reading read with a half's flies (each half by its own flies: the half sets the curve,
+    the noise and the criterion; with APL off the curve is set with APL on against `curve_flies`, all control flies),
+    on the reading's condition only, as read_stage reads it: (values on the reading's odors, the curve)."""
+    from kcq import stage_readings as R
+    st, pan, cond = reading_key(reading)
+    odors = list(dict(R.run_panels(run, st))[pan])
+    rd = R.DEFAULT_READINGS[st]
+    si = seed_index(wiring)
+    U = R.sample_units(run, st, cond, odors, rd, si)
+    if curve is None:
+        U_on = U if cond == 'on' else R.sample_units(run, st, 'on', odors, rd, si)
+        curve = R.set_curve(R.pooled_values([U_on]), curve_flies, odors, rd, si)
+    pop, _, _ = R.finish_population(U, st, cond, rd, curve, cond_flies, odors, si, f'{run.model}/{run.wiring}')
+    return pop.values[reading_odors(reading)], curve
+
+
+def _spearman(a: np.ndarray, b: np.ndarray) -> float:
+    from scipy.stats import spearmanr
+    ok = np.isfinite(a) & np.isfinite(b)
+    return float(spearmanr(a[ok], b[ok]).correlation) if ok.sum() >= 3 else float('nan')
+
+
+def part_r_reading(reading: str, n_splits: int = N_SPLITS, inv: Optional[pd.DataFrame] = None,
+                   log=print) -> Tuple[pd.DataFrame, pd.DataFrame]:
+    """Rule 2 at one reading: per split, Spearman's rho over the settings between the co-response's absolute error
+    against one half of the flies and against the other (each half read by its own flies; the setting's value the mean
+    over its T wirings, the error in the half's one-fly unit), with the signed error, breadth's error and the level's
+    absolute error beside; (per split rows, per setting and half rows)."""
+    fs = fly_side(reading)
+    names = fs['names']
+    splits = reading_splits(reading, n_splits)
+    halves = sorted({h for sp in splits for h in sp})
+    settings = part_r_settings(reading, inv)
+    st, pan, cond = reading_key(reading)
+    full_on = flies_map(reading)['on']
+    labs = bin_labels(fs['edges'])
+    fst = fs['stats'][RECORD]
+    vals: Dict[Tuple[str, str, Tuple[int, ...]], dict] = {}
+    checked = False
+    t0 = time.time()
+    for s in settings:
+        runs = setting_runs(s, INPUT_OF[reading], T_WIRINGS)
+        for w in T_WIRINGS:
+            run = runs[w]
+            if not checked:                              # the fast path is read_reading's, bitwise
+                a, _ = read_half(run, reading, w, full_on, flies_map(reading)[cond] or full_on)
+                b = read_reading(run, reading, w).values
+                if not np.array_equal(a.to_numpy(), b.to_numpy(), equal_nan=True):
+                    raise RuntimeError(f'part R: the half reading with all flies differs from the record at {reading}')
+                checked = True
+            curve_off = None
+            for h in halves:
+                hp = _half_population(reading, [names[i] for i in h])
+                if cond == 'off':
+                    v, curve_off = read_half(run, reading, w, full_on, hp, curve_off)
+                else:
+                    v, _ = read_half(run, reading, w, hp, hp)
+                r = responses(v, fs['crits'][RECORD])
+                sh = breadth_shares(r, fs['edges'])
+                vals[(s, w, h)] = dict(co=co_response(r), level=level_who(r), bins=sh[labs].to_numpy(dtype=float))
+        log(f'part R {reading} {s}: {time.time() - t0:.0f} s')
+    rows, srows = [], []
+    for i, (ha, hb) in enumerate(splits):
+        errs = {}
+        for side, h in (('a', ha), ('b', hb)):
+            fl = [names[j] for j in h]
+            fco = fst.loc[fl, 'co_response'].to_numpy(dtype=float)
+            flev = fst.loc[fl, 'level_who'].to_numpy(dtype=float)
+            fbins = fst.loc[fl, [f'bin_{x}' for x in labs]].to_numpy(dtype=float)
+            u_co, u_lev = one_fly_unit(fco), one_fly_unit(flev)
+            e = dict(abs=[], signed=[], breadth=[], level=[])
+            for s in settings:
+                co = float(np.mean([vals[(s, w, h)]['co'] for w in T_WIRINGS]))
+                lev = float(np.mean([vals[(s, w, h)]['level'] for w in T_WIRINGS]))
+                bins = np.mean([vals[(s, w, h)]['bins'] for w in T_WIRINGS], axis=0)
+                sg = (co - float(fco.mean())) / u_co
+                e['signed'].append(sg)
+                e['abs'].append(abs(sg))
+                e['breadth'].append(vector_error(bins, fbins))
+                e['level'].append(abs(lev - float(flev.mean())) / u_lev)
+                srows.append(dict(key=_key('rset', reading, i, side, s), reading=reading, split=i, side=side,
+                                  half=' '.join(map(str, h)), setting=s, co_mean_T=co, flies_mean=float(fco.mean()),
+                                  flies_unit=u_co, error=sg, abs_error=abs(sg), breadth_error=e['breadth'][-1],
+                                  level_abs_error=e['level'][-1]))
+            errs[side] = {k: np.array(v) for k, v in e.items()}
+        a, b = errs['a'], errs['b']
+        one_side = bool((np.all(a['signed'] > 0) and np.all(b['signed'] > 0)) or
+                        (np.all(a['signed'] < 0) and np.all(b['signed'] < 0)))
+        rows.append(dict(key=_key('rsplit', reading, i), reading=reading, split=i, half_a=' '.join(map(str, ha)),
+                         half_b=' '.join(map(str, hb)), n_settings=len(settings),
+                         rho_abs=_spearman(a['abs'], b['abs']), rho_signed=_spearman(a['signed'], b['signed']),
+                         rho_breadth=_spearman(a['breadth'], b['breadth']), rho_level=_spearman(a['level'], b['level']),
+                         all_one_side=one_side))
+    return pd.DataFrame(rows), pd.DataFrame(srows)
+
+
+def part_r(n_splits: int = N_SPLITS, log=print) -> dict:
+    """Part R, rule 2 for the statistic (ruling 13): at each exploring reading the rho over the settings between the
+    halves' absolute errors, per split; "usable" where the median is USABLE_MEDIAN or more at all four (the least split
+    beside). `n_splits` N_SPLITS of record, N_SPLITS_BESIDE beside (files part_r_beside_*)."""
+    lock, rul = _require_all()
+    t0 = time.time()
+    inv = inventory_table()
+    sp, ss = [], []
+    for reading in EXPLORING:
+        a, b = part_r_reading(reading, n_splits, inv, log)
+        sp.append(a)
+        ss.append(b)
+    splits = pd.concat(sp, ignore_index=True)
+    sets = pd.concat(ss, ignore_index=True)
+    summ = []
+    for reading, x in splits.groupby('reading', sort=False):
+        d = dict(key=_key('rsum', reading), reading=reading, n_splits=int(len(x)), n_settings=int(x.n_settings.iloc[0]))
+        for c in ('rho_abs', 'rho_signed', 'rho_breadth', 'rho_level'):
+            d[f'{c}_median'] = float(x[c].median())
+            d[f'{c}_least'] = float(x[c].min())
+        d['usable_here'] = bool(d['rho_abs_median'] >= USABLE_MEDIAN)
+        d['all_one_side_splits'] = int(x.all_one_side.sum())
+        summ.append(d)
+    summary = pd.DataFrame(summ)
+    usable = bool(summary.usable_here.all())
+    pre = 'part_r' if n_splits == N_SPLITS else 'part_r_beside'
+    outs = _write_outputs({f'{pre}_splits.csv': splits, f'{pre}_settings.csv': sets, f'{pre}_summary.csv': summary})
+    rec = dict(usable=usable, n_splits=n_splits, rule=f'median rho of the absolute error >= {USABLE_MEDIAN} at the '
+               'four exploring readings', per_reading=summary.to_dict(orient='records'))
+    _write_json(results_dir() / f'{pre}_usable.json', rec)
+    prov = _provenance('r' if n_splits == N_SPLITS else 'r_beside', lock, rul, t0, outs, n_splits=n_splits)
+    return dict(summary=summary, usable=usable, provenance=prov)
+
+
+# ---------------------------------------------------------------------------
+# part W, what the model's co-responders are made of
+
+W_MODELS: Tuple[Tuple[str, str], ...] = (FAMILY_HELD, A1)
+W_READING = 'megamat/kc_soma'
+W_CLASSES: Tuple[str, ...] = ('kc_type', 'n_claws', 'lead_glomerulus', 'claws_for_half_drive', 'apl_weight')
+W_BESIDE_CLASSES: Tuple[str, ...] = ('apl_weight_breadth',)
+
+
+def _quartiles(w: pd.Series) -> pd.Series:
+    q = pd.qcut(w.rank(method='first'), APL_QUANTILES, labels=[f'q{i + 1}' for i in range(APL_QUANTILES)])
+    return q.astype(object).where(w.notna())
+
+
+def apl_weights(wiring: str) -> Tuple[pd.Series, pd.Series]:
+    """The KCs' weights from APL on a wiring, by kc_id: of record the weight before the breadth weighting (the family's
+    builder's wnorm['wAPLKC'], E83's `wiring_parts`, summed over a KC's claws), and the breadth-weighted weight beside
+    (E83's build_simulator's wAPLKC: the same times the KC's breadth to the power BREADTH_K, summed). One run of the
+    bouton base per wiring (its normalized weights; the breadth from the saved APL-off runs)."""
+    k = ('apl', wiring)
+    if k not in _C:
+        from experiments import E10_joint_fit as J
+        from experiments import E83_cross_wiring_fit as E83
+        parts = E83.wiring_parts(wiring)
+        wn = parts['wnorm']['wAPLKC']
+        bw = J.breadth_weights(wn, parts['breadth'], E83.BREADTH_K)
+        rec = wn.groupby(level='kc_id').sum()
+        bes = bw.groupby(level='kc_id').sum()
+        _C[k] = (rec, bes)
+    return _C[k]
+
+
+def part_w(log=print) -> dict:
+    """Part W (without the zone class; ZONE_CLASS_READ): for the family held and A1 on every wiring saved at megamat,
+    each class's share of the variance of a KC's number of odors (by the reading of record; on raw counts beside),
+    among all KCs and among the responding KCs, against 200 permutations, and its shares of the co-responses; the
+    verdicts "carries" / "a handle" / "none" (ruling 10's guard) over the wirings."""
+    lock, rul = _require_all()
+    t0 = time.time()
+    od = reading_odors(W_READING)
+    rows, shares = [], []
+    for g, n in W_MODELS:
+        runs = setting_runs(n, INPUT_OF[W_READING], WIRINGS)
+        for w, run in runs.items():
+            pop = model_population(run, W_READING, w)
+            raw = read_reading(run, W_READING, w, SECOND_READING).values
+            rec_w, bes_w = apl_weights(w)
+            cl = kc_classes(run, od, pop.responds, apl_weights=rec_w)
+            cl['apl_weight_breadth'] = _quartiles(bes_w.reindex(cl.index).astype(float))
+            ids = np.asarray(raw.index.get_level_values('kc_id'))
+            n_raw = pd.Series((raw.to_numpy(dtype=float) >= MODEL_SPIKES).sum(axis=1).astype(float), index=ids)
+            cl['n_odors_raw'] = n_raw.reindex(cl.index)
+            for cname in W_CLASSES + W_BESIDE_CLASSES:
+                for count in ('record', 'raw'):
+                    y = cl['n_odors'] if count == 'record' else cl['n_odors_raw']
+                    for scope in ('all', 'responding'):
+                        f = cl[cname] if scope == 'all' else cl[cname].where(cl['n_odors'] >= 1)
+                        ve = variance_explained(f, y, N_PERMUTATIONS, SEED)
+                        rows.append(dict(key=_key('w', n, w, cname, count, scope), model=n, wiring=w, cls=cname,
+                                         count=count, scope=scope, of_record=bool(cname in W_CLASSES and
+                                                                                  count == 'record' and scope == 'all'),
+                                         **ve))
+                sh = class_shares(cl[cname], cl['n_odors'])
+                for r in sh.to_dict(orient='records'):
+                    shares.append(dict(key=_key('wsh', n, w, cname, r['value']), model=n, wiring=w, cls=cname, **r))
+            log(f'part W {n} {w}: {time.time() - t0:.0f} s')
+    ve = pd.DataFrame(rows)
+    sh = pd.DataFrame(shares)
+    ver = []
+    for (m, c, count, scope), x in ve.groupby(['model', 'cls', 'count', 'scope'], sort=False):
+        v = class_verdict(x.share.to_numpy(), x.perm_p95.to_numpy())
+        ver.append(dict(key=_key('wv', m, c, count, scope), model=m, cls=c, count=count, scope=scope,
+                        of_record=bool(x.of_record.iloc[0]), share_mean=float(x.share.mean()),
+                        share_min=float(x.share.min()), share_max=float(x.share.max()),
+                        perm_p95_mean=float(x.perm_p95.mean()), verdict=v['cls'], n_carries=v['n_carries'],
+                        n_above_perm=v['n_above_perm'], n_wirings=v['n_wirings'], need=v['need'],
+                        wirings=' '.join(x.wiring)))
+    verdicts = pd.DataFrame(ver)
+    outs = _write_outputs({'part_w_variance.csv': ve, 'part_w_shares.csv': sh, 'part_w_verdicts.csv': verdicts})
+    fam = verdicts[(verdicts.model == FAMILY_HELD[1]) & verdicts.of_record]
+    rec = dict(zone='not read: part Z waits for atlas (blocked on Tom); ZONE_CLASS_READ False',
+               family_of_record={r['cls']: r['verdict'] for r in fam.to_dict(orient='records')},
+               a_class_carries=bool((fam.verdict == 'carries').any()))
+    _write_json(results_dir() / 'part_w_record.json', rec)
+    prov = _provenance('w', lock, rul, t0, outs, models=[list(m) for m in W_MODELS], reading=W_READING,
+                       zone_class_read=ZONE_CLASS_READ, n_permutations=N_PERMUTATIONS, seed=SEED)
+    return dict(verdicts=verdicts, record=rec, provenance=prov)
+
+
+# ---------------------------------------------------------------------------
+# part O, the bound
+
+O_RULES: Tuple[str, ...] = ('lead_glomeruli', 'single_claw', 'broad', 'random')
+O_RULES_NOT_READ: Dict[str, str] = {'zone': 'part Z waits (atlas, blocked on Tom)'}
+ADDITIVE_G: Tuple[float, ...] = tuple(float(g) for g in np.arange(0.0, 2.0001, 0.25))
+SENTINEL = -1e300
+
+
+def held_criterion(V: np.ndarray, mask: np.ndarray, k0: int) -> Tuple[float, np.ndarray]:
+    """The criterion at which the table `V` (removed entries `mask` never responding) has `k0` responses, the nearest
+    count attainable (`matched_criterion` on the table with the removed entries at SENTINEL), and its responses."""
+    Vm = np.where(mask, SENTINEL, V)
+    c = matched_criterion(Vm, k0 / Vm.size)
+    return c, (Vm > c)
+
+
+def claws_for_half_table(run, odors: Sequence[str]) -> pd.DataFrame:
+    """Per KC (kc_id) and odor, the fewest of the KC's claws whose positive drive sums to half its summed positive
+    claw drive at that odor (NaN without positive drive; every entry, responding or not, ruling 14)."""
+    from kcq import stage_readings as R
+    X = R.stage_changes(run, 'kc_claw', 'on', list(odors))
+    D = np.clip(X.to_numpy(dtype=float), 0.0, None)
+    kc_of = np.asarray(run.meta['kc_of_claw'])
+    out = {}
+    for kc, idx in pd.Series(np.arange(len(kc_of))).groupby(kc_of).apply(list).items():
+        out[kc] = [_claws_for_half(D[idx, j]) for j in range(len(odors))]
+    return pd.DataFrame.from_dict(out, orient='index', columns=list(odors)).rename_axis('kc_id')
+
+
+def _strength_error(V: np.ndarray, R_: np.ndarray, template: pd.DataFrame, ref) -> float:
+    pop = P.Population(pd.DataFrame(V, index=template.index, columns=template.columns),
+                       pd.DataFrame(R_.astype(float), index=template.index, columns=template.columns), graded=True)
+    return float(P.score(pop, ref).views['strength'])
+
+
+def _o_table_stats(V: np.ndarray, R_: np.ndarray, crit: float, template, ref, fs) -> dict:
+    co = co_response(R_.astype(float))
+    lev = level_who(R_.astype(float))
+    return dict(co_response=co, level_who=lev, rate=float(R_.mean()), criterion=float(crit),
+                strength_error=_strength_error(V, R_, template, ref),
+                co_inside=bool(abs(co - fs['mean']) <= fs['atyp']),
+                level_inside=bool(abs(lev - fs['level_mean']) <= fs['level_atyp']))
+
+
+def _o_matched(V: np.ndarray, mask: np.ndarray, fs) -> float:
+    """Beside: the stopped table at each fly's response rate (removed entries never respond): the mean co-response."""
+    Vm = np.where(mask, SENTINEL, V)
+    out = []
+    for f in fs['names']:
+        c = matched_criterion(Vm, float(fs['stats'][RECORD].loc[f, 'rate']))
+        out.append(co_response((Vm > c).astype(float)))
+    return float(np.mean(out))
+
+
+def _run_removal(V, order, entries, k0, c0, fs, template, ref, held: bool) -> dict:
+    """Removes the rule's entries KC by KC in `order` until the table's co-response is at or below the flies' mean
+    (held: the criterion lowered to keep `k0` responses, removed entries at the held criterion; unheld: the criterion
+    of record, removed entries at it), and reads the stopped table."""
+    mask = np.zeros(V.shape, dtype=bool)
+    reached, n_kcs = False, 0
+    c, R_ = (c0, V > c0)
+    for i, kc in enumerate(order):
+        mask[entries[kc]] = True
+        if held:
+            c, R_ = held_criterion(V, mask, k0)
+        else:
+            c, R_ = c0, (V > c0) & ~mask
+        n_kcs = i + 1
+        if co_response(R_.astype(float)) <= fs['mean']:
+            reached = True
+            break
+    Vs = np.where(mask, c, V)
+    out = dict(reached=reached, exhausted=not reached, n_kcs_removed=n_kcs, n_entries_removed=int(mask.sum()),
+               n_candidates=int(len(order)), **_o_table_stats(Vs, R_, c, template, ref, fs))
+    out['matched_co'] = _o_matched(V, mask, fs)
+    return out
+
+
+def _additive(V: np.ndarray, k0: int, c0: float, fs, template, ref, held: bool) -> dict:
+    """The additive rule: each KC's values divided by (its largest value over the median of the KCs' largest values)
+    to the power g; a KC whose largest value is not positive is left unchanged (counted); the smallest g of ADDITIVE_G
+    that brings the co-response to the flies' mean (else the g of the lowest), held or at the criterion of record."""
+    mx = V.max(axis=1)
+    med = float(np.median(mx))
+    pos = mx > 0
+    best = None
+    for g in ADDITIVE_G:
+        sc = np.ones_like(mx)
+        if med > 0:
+            sc[pos] = (mx[pos] / med) ** g
+        Vg = V / sc[:, None]
+        c, R_ = held_criterion(Vg, np.zeros(V.shape, dtype=bool), k0) if held else (c0, Vg > c0)
+        co = co_response(R_.astype(float))
+        if best is None or co < best[1]:
+            best = (g, co, Vg, c, R_)
+        if co <= fs['mean']:
+            best = (g, co, Vg, c, R_)
+            break
+    g, co, Vg, c, R_ = best
+    out = dict(reached=bool(co <= fs['mean']), exhausted=False, g=g, n_kcs_unchanged=int((~pos).sum()),
+               median_largest=med, **_o_table_stats(Vg, R_, c, template, ref, fs))
+    out['matched_co'] = _o_matched(Vg, np.zeros(V.shape, dtype=bool), fs)
+    return out
+
+
+def part_o(log=print) -> dict:
+    """Part O, the bound (ruling 14): on the family held's eight megamat soma tables (reading of record, APL on), each
+    rule's responses removed KC by KC with the response rate held until megamat's co-response is the flies' mean, every
+    view read again; the lock's unheld reading and each stopped table at matched rates beside; the guard (the eight
+    tables' strength errors are E134's within 1e-9); "passes" per rule, the random control beside."""
+    from experiments import E134_population_baseline as B
+    lock, rul = _require_all()
+    t0 = time.time()
+    fs = fly_side(W_READING)
+    od = reading_odors(W_READING)
+    fp, _ = B.fly_side_read(_population(W_READING))
+    ref = P.fly_reference(fp, od, B.breadth_edges(len(od)))
+    saved = pd.read_csv(H.shared_dir() / 'results' / E134_RESULTS / 'score_scores.csv')
+    saved = saved[(saved.group == 'megamat_held') & (saved.stage == 'kc_soma') & (saved.reading == 'curve_noise') &
+                  (saved.model == 'C2')].set_index('wiring')
+    runs = setting_runs(FAMILY_HELD[1], 'megamat', WIRINGS)
+    rows, guard = [], []
+    for w in WIRINGS:
+        run = runs[w]
+        pop = model_population(run, W_READING, w)
+        Vdf = pop.values
+        V = Vdf.to_numpy(dtype=float)
+        c0 = fs['crits'][RECORD]
+        R0 = V > c0
+        k0 = int(R0.sum())
+        se0 = _strength_error(V, R0, Vdf, ref)
+        theirs = float(saved.loc[w, 'view_strength'])
+        guard.append(dict(key=_key('oguard', w), wiring=w, mine=se0, saved=theirs, abs_diff=abs(se0 - theirs),
+                          passed=bool(abs(se0 - theirs) <= IDENTITY_TOL)))
+        if not guard[-1]['passed']:
+            raise RuntimeError(f"part O's guard: {w} strength error {se0} differs from E134's {theirs}")
+        base = dict(wiring=w, k0=k0, rate0=float(R0.mean()), co0=co_response(R0.astype(float)),
+                    strength0=se0, level0=level_who(R0.astype(float)))
+        ids = np.asarray(Vdf.index.get_level_values('kc_id'))
+        k = R0.sum(axis=1)
+        rng = np.random.default_rng([SEED, seed_index(w)])
+        cl = kc_classes(run, od, pop.responds)
+        kc_pos = {kc: i for i, kc in enumerate(ids)}
+        silence = {kc: (np.full(len(od), kc_pos[kc]), np.arange(len(od))) for kc in ids}
+        sets = {}
+        sets['broad'] = (list(rng.permutation(ids[k >= 4])), silence)
+        sets['random'] = (list(rng.permutation(ids[k >= 1])), silence)
+        n_by = pd.Series(k.astype(float), index=ids)
+        shg = class_shares(cl['lead_glomerulus'].reindex(ids), n_by).sort_values(
+            ['coresponses_over_kcs', 'value'], ascending=[False, True])
+        lead = cl['lead_glomerulus'].reindex(ids)
+        order = []
+        for gname in shg['value']:
+            members = ids[(lead == gname).to_numpy()]
+            order += list(rng.permutation(members))
+        sets['lead_glomeruli'] = (order, silence)
+        half = claws_for_half_table(run, od).reindex(ids)
+        one = (half.to_numpy(dtype=float) == 1.0)
+        sc_kcs = ids[one.any(axis=1)]
+        sc_entries = {kc: (np.full(int(one[kc_pos[kc]].sum()), kc_pos[kc]), np.flatnonzero(one[kc_pos[kc]]))
+                      for kc in sc_kcs}
+        sets['single_claw'] = (list(rng.permutation(sc_kcs)), sc_entries)
+        for rule in O_RULES:
+            order, entries = sets[rule]
+            for held in (True, False):
+                r = _run_removal(V, order, entries, k0, c0, fs, Vdf, ref, held)
+                rows.append(dict(key=_key('o', rule, 'held' if held else 'unheld', w), rule=rule,
+                                 reading='held' if held else 'unheld', of_record=held, **base, **r))
+        for held in (True, False):
+            r = _additive(V, k0, c0, fs, Vdf, ref, held)
+            rows.append(dict(key=_key('o', 'additive', 'held' if held else 'unheld', w), rule='additive',
+                             reading='held' if held else 'unheld', of_record=held, **base, **r))
+        log(f'part O {w}: {time.time() - t0:.0f} s')
+    tab = pd.DataFrame(rows)
+    sd0 = float(np.std(tab.drop_duplicates('wiring').strength0.to_numpy(), ddof=1))
+    summ = []
+    for (rule, rd_), x in tab.groupby(['rule', 'reading'], sort=False):
+        n_in = int((x.co_inside & x.level_inside).sum())
+        rise = float((x.strength_error - x.strength0).mean())
+        cond_inside = n_in >= need_of(len(x))
+        cond_strength = rise <= sd0
+        summ.append(dict(key=_key('osum', rule, rd_), rule=rule, reading=rd_, n_wirings=int(len(x)),
+                         n_reached=int(x.reached.sum()), n_inside_co_and_level=n_in, need=need_of(len(x)),
+                         inside=cond_inside, strength_rise_mean=rise, strength_spread_sd=sd0,
+                         strength_ok=cond_strength, co_mean=float(x.co_response.mean()),
+                         level_mean=float(x.level_who.mean()), flies_co_mean=fs['mean'],
+                         flies_level_mean=fs['level_mean'], kcs_removed_mean=float(x.n_kcs_removed.mean())
+                         if 'n_kcs_removed' in x else float('nan'), matched_co_mean=float(x.matched_co.mean())))
+    summary = pd.DataFrame(summ)
+    for rd_ in ('held', 'unheld'):
+        ctl = summary[(summary.rule == 'random') & (summary.reading == rd_)]
+        ctl_pass = bool(ctl.inside.iloc[0] and ctl.strength_ok.iloc[0]) if len(ctl) else False
+        m = summary.reading == rd_
+        summary.loc[m, 'random_control_passes'] = ctl_pass
+        summary.loc[m, 'passes'] = summary.loc[m, 'inside'] & summary.loc[m, 'strength_ok'] & (not ctl_pass) & \
+            (summary.loc[m, 'rule'] != 'random')
+    outs = _write_outputs({'part_o_tables.csv': tab, 'part_o_summary.csv': summary,
+                           'part_o_guard.csv': pd.DataFrame(guard)})
+    rec = dict(passes={r['rule']: bool(r['passes']) for r in summary[summary.reading == 'held'].to_dict('records')},
+               random_control_passes=bool(summary[summary.reading == 'held'].random_control_passes.iloc[0]),
+               not_read=O_RULES_NOT_READ, strength_spread_sd=sd0)
+    _write_json(results_dir() / 'part_o_record.json', rec)
+    prov = _provenance('o', lock, rul, t0, outs, guard_max_abs_diff=float(pd.DataFrame(guard).abs_diff.max()),
+                       additive_g=list(ADDITIVE_G))
+    return dict(summary=summary, record=rec, provenance=prov)
 
 
 def part_c() -> dict:
-    raise NotImplementedError('part C waits for the addendum')
+    raise NotImplementedError('part C waits for the addendum (and, under (d), for a planner\'s word)')
 
 
 def score() -> dict:
@@ -1778,8 +2730,13 @@ def score() -> dict:
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--part', required=True,
-                    choices=('identities', 'inventory', 'lock', 'f', 'm', 'w', 'o', 'r', 'addendum', 'c', 'score'))
+                    choices=('identities', 'inventory', 'lock', 'rulings', 'f', 'm', 'w', 'o', 'r', 'addendum', 'c',
+                             'score'))
+    ap.add_argument('--jobs', type=int, default=1, help='part M: settings read in parallel processes')
+    ap.add_argument('--beside', action='store_true', help=f'part R: the {N_SPLITS_BESIDE} splits beside')
     args = ap.parse_args(argv)
+    pd.set_option('display.width', 250)
+    pd.set_option('display.max_columns', 40)
     if args.part == 'identities':
         rec = identities()
         print(json.dumps(rec['identities'], indent=1), flush=True)
@@ -1789,14 +2746,28 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         print(json.dumps(inventory_summary(df)['settings_with_runs_missing'], indent=1), flush=True)
     elif args.part == 'lock':
         make_lock()
+    elif args.part == 'rulings':
+        make_rulings_record()
     elif args.part == 'f':
-        out = part_f()
-        with pd.option_context('display.width', 250, 'display.max_columns', 30):
-            print(out['headline'].to_string(index=False), flush=True)
+        print(part_f()['headline'].to_string(index=False), flush=True)
+    elif args.part == 'm':
+        out = part_m(jobs=args.jobs)
+        c = out['classes']
+        print(c[c.group.isin(['saved', 'family_fitted']) & c.name.isin(['family', 'family_fitted', 'E136:A1'])]
+              .to_string(index=False), flush=True)
+        print(json.dumps(_jsonable(out['outcomes']['d']), indent=1), flush=True)
+    elif args.part == 'r':
+        out = part_r(N_SPLITS_BESIDE if args.beside else N_SPLITS)
+        print(out['summary'].to_string(index=False), '\nusable:', out['usable'], flush=True)
+    elif args.part == 'w':
+        out = part_w()
+        print(out['verdicts'].to_string(index=False), flush=True)
+    elif args.part == 'o':
+        print(part_o()['summary'].to_string(index=False), flush=True)
     elif args.part == 'addendum':
         raise NotImplementedError("the addendum waits for parts M and W's claims")
     else:
-        {'m': part_m, 'w': part_w, 'o': part_o, 'r': part_r, 'c': part_c, 'score': score}[args.part]()
+        {'c': part_c, 'score': score}[args.part]()
 
 
 if __name__ == '__main__':
