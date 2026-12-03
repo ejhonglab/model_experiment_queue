@@ -222,3 +222,41 @@ def test_need_of_and_keys():
     assert C.need_of(8) == 6 and C.need_of(4) == 3 and C.need_of(7) == 6
     assert C._key('fly', 'apl16/on', 'ladder_1', '2024-07-10/2/L') == 'fly_apl16_on_ladder_1_2024_07_10_2_l'
     assert C.need_of(8) == int(np.ceil(C.ABOVE_SHARE * 8))
+
+
+def test_coresponse_against_flies_planted():
+    rng = np.random.default_rng(5)
+    v = pd.DataFrame(rng.normal(size=(3000, 12)))
+    flies = [1.8, 1.9, 2.0, 2.3]
+    out = C.coresponse_against_flies(v, 1.5, flies)
+    assert out['value'] == pytest.approx(C.co_response(C.responses(v, 1.5)))
+    assert out['value'] == pytest.approx(1.0, abs=0.1)           # independent noise reads about 1
+    unit = C.one_fly_unit(flies)
+    assert out['error'] == pytest.approx((out['value'] - np.mean(flies)) / unit)
+    loo = np.array([x - np.mean(np.delete(flies, i)) for i, x in enumerate(flies)])
+    assert out['flies_max_error'] == pytest.approx(np.max(np.abs(loo)) / unit)
+    # "above the flies'" by the hook's numbers is above_class's
+    assert (out['error'] > out['flies_max_error']) == (C.above_class([out['value']], flies)['n_above'] == 1)
+
+
+def test_run_coresponse_hook(tmp_path, monkeypatch):
+    monkeypatch.setitem(C.DIRS, 'results', tmp_path / 'results')
+    monkeypatch.setattr(C, 'LOCK_COPY', tmp_path / 'E160_lock.json')
+    monkeypatch.setattr(C, '_C', {})
+    with pytest.raises(PermissionError):
+        C.run_coresponse(None, 'validation2/i', 'P3')          # a confirming reading before the addendum
+    with pytest.raises(PermissionError):
+        C.run_coresponse(None, 'cmix', 'P3')
+    with pytest.raises(PermissionError):
+        C.run_coresponse(None, 'apl16/on', 'P3')               # no lock yet
+    rng = np.random.default_rng(6)
+    vals = pd.DataFrame(rng.normal(size=(2000, 16)))
+    monkeypatch.setattr(C, 'require_lock', lambda: {})
+    monkeypatch.setattr(C, 'model_population', lambda run, reading, wiring, calyx=None: P.Population(
+        vals, C.responses(vals, 2.0)))
+    monkeypatch.setattr(C, 'criterion_of', lambda reading: 2.0)
+    monkeypatch.setattr(C, 'flies_coresponse', lambda reading: {'a': 1.7, 'b': 1.9, 'c': 2.1})
+    out = C.run_coresponse(object(), 'apl16/on', 'P3')
+    assert out['value'] == pytest.approx(C.co_response(C.responses(vals, 2.0)))
+    assert out['error'] == pytest.approx(C.one_fly_error(out['value'], [1.7, 1.9, 2.1]))
+    assert set(out) >= {'value', 'error', 'flies_max_error', 'reading', 'wiring'}

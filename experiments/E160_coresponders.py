@@ -34,6 +34,8 @@ The interface (every name below is in this module):
 - The lock: `identities()` (E134's breadth errors and E154's levels on who responds through this path, before the
   lock), `make_lock()`, `require_lock()`, `results_dir()`.
 - Parts: `part_f()` (the flies alone); `part_m()`, `part_w()`, `part_o()`, `part_r()`, `part_c()`, `score()` wait.
+- The hook for other experiments (viki's E161 score): `run_coresponse(run, reading, wiring)` -> {'value', 'error',
+  'flies_max_error', ...}, after the lock; the confirming readings refuse before part C's addendum.
 
 Usage (from the repository root, with -m):
     ./venv/bin/python -u -m experiments.E160_coresponders --part identities  # before the lock
@@ -736,11 +738,8 @@ def load_run(group: str, name: str, inp: str, wiring: str, fly: Optional[str] = 
             if inp == 'apl16':
                 return R.load_e90_run(wiring, 'B')
             return R.load_e107_run('validation2', 'fitted', wiring)
-        if group == 'saved':
-            return setting_runs(name, inp, [wiring]).get(wiring)
-        if group == 'grid':
-            from experiments import E158_calyx_released_panels as E158
-            return E158.cell_runs(E158.cell(name), inp, [wiring]).get(wiring)
+        if group in ('saved', 'grid'):
+            return group_runs(group, name, inp, [wiring]).get(wiring)
         if group in ('male', 'male_beside'):
             from experiments import E144_score as S144
             from experiments.E144_a1_malecns_calyces import Point as P144
@@ -795,33 +794,59 @@ def _model_fly_points() -> List[Tuple[str, str, str, str, str]]:
     return out
 
 
+def group_runs(group: str, name: str, inp: str, wirings: Sequence[str]) -> Dict[str, object]:
+    """A part M setting's saved runs on an input per wiring of `wirings` (missing ones left out): the saved settings
+    and the grid's cells through their own loaders in one call, every other group run by run (`load_run`)."""
+    if group == 'saved':
+        return setting_runs(name, inp, list(wirings))
+    if group == 'grid':
+        from experiments import E158_calyx_released_panels as E158
+        return E158.cell_runs(E158.cell(name), inp, list(wirings))
+    out = {}
+    for w in wirings:
+        r = load_run(group, name, inp, w)
+        if r is not None:
+            out[w] = r
+    return out
+
+
+def _inventory_row(group: str, name: str, inp: str, w: str, fly: Optional[str], role: str, run, tag: str = '',
+                   err: str = '') -> dict:
+    on = run.conditions.get('on', {}) if run is not None else {}
+    sc = on.get('spike_counts')
+    return dict(key=_key(group, name, inp, w, fly), group=group, name=name, input=inp, wiring=w, fly=fly or '',
+                role=role, saved=run is not None, has_spike_counts=sc is not None, has_claw_win='claw_win' in on,
+                n_kcs=int(sc.shape[0]) if sc is not None else 0, n_odors=int(sc.shape[1]) if sc is not None else 0,
+                tag=getattr(run, 'tag', tag), source=getattr(run, 'source', ''), error=err)
+
+
 def inventory(log=print) -> pd.DataFrame:
     """Every run part M would read, loaded once to see what is saved (no statistic): one row per group, name, input,
     wiring (and input fly) with whether the run is saved, whether it has the KC somata's spike counts and the claws'
-    window activity with APL on, its KCs and odors; results/E160_coresponders/inventory.csv."""
+    window activity with APL on, its KCs and odors; results/E160_coresponders/inventory.csv. A loader's failure is
+    recorded in the row's `error` and the run counted as not saved."""
     rows = []
     t0 = time.time()
     for st in part_m_settings():
-        if st['group'] == 'model_flies':
-            pts = _model_fly_points()
+        g = st['group']
+        if g == 'model_flies':
+            for tag, setting, inp, fly, w in _model_fly_points():
+                err, run = '', None
+                try:
+                    run = load_run(g, tag, inp, w, fly)
+                except Exception as e:          # an inventory records a loader's failure, it does not stop on it
+                    err = f'{type(e).__name__}: {e}'[:300]
+                rows.append(_inventory_row(g, f'E147:{setting}', inp, w, fly, st['role'], run, tag, err))
         else:
-            pts = [(None, st['name'], inp, None, w) for inp in st['inputs'] for w in st['wirings']]
-        for tag, name, inp, fly, w in pts:
-            err = ''
-            try:
-                run = load_run(st['group'], tag if st['group'] == 'model_flies' else name, inp, w, fly)
-            except Exception as e:          # an inventory records a loader's failure, it does not stop on it
-                run, err = None, f'{type(e).__name__}: {e}'[:300]
-            on = run.conditions.get('on', {}) if run is not None else {}
-            sc = on.get('spike_counts')
-            rows.append(dict(key=_key(st['group'], name, inp, w, fly), group=st['group'],
-                             name=(f'E147:{name}' if st['group'] == 'model_flies' else name), input=inp, wiring=w,
-                             fly=fly or '', role=st['role'], saved=run is not None,
-                             has_spike_counts=sc is not None, has_claw_win='claw_win' in on,
-                             n_kcs=int(sc.shape[0]) if sc is not None else 0,
-                             n_odors=int(sc.shape[1]) if sc is not None else 0,
-                             tag=getattr(run, 'tag', tag or ''), source=getattr(run, 'source', ''), error=err))
-        log(f"inventory {st['group']} {st['name']}: {time.time() - t0:.0f} s")
+            for inp in st['inputs']:
+                err, runs = '', {}
+                try:
+                    runs = group_runs(g, st['name'], inp, st['wirings'])
+                except Exception as e:
+                    err = f'{type(e).__name__}: {e}'[:300]
+                for w in st['wirings']:
+                    rows.append(_inventory_row(g, st['name'], inp, w, None, st['role'], runs.get(w), '', err))
+        log(f"inventory {g} {st['name']}: {time.time() - t0:.0f} s")
     df = pd.DataFrame(rows)
     _write_csv(df, 'inventory.csv')
     return df
@@ -1676,6 +1701,51 @@ def part_f() -> dict:
                 note='the flies alone: no model is read; the confirming readings are not read')
     _write_json(results_dir() / 'provenance_part_f.json', prov)
     return dict(headline=head, provenance=prov)
+
+
+# ---------------------------------------------------------------------------
+# the hook other experiments call (viki's E161 score)
+
+def coresponse_against_flies(values: pd.DataFrame, criterion: float, fly_values: Sequence[float]) -> dict:
+    """A model table's co-response at a criterion against the flies' co-responses: 'value', 'error' (the model's
+    value minus the flies' mean in one-fly units, signed), 'flies_max_error' (the most atypical fly's distance from the
+    other flies' mean in the same units, so that a wiring is "above the flies'" where 'error' exceeds it), the flies'
+    mean and one-fly unit, and the model's response rate."""
+    v = co_response(responses(values, criterion))
+    f = np.asarray(fly_values, dtype=float)
+    unit = one_fly_unit(f)
+    loo = P._loo_diffs(f[:, None])[:, 0]
+    return dict(value=float(v), error=float((v - float(np.mean(f))) / unit),
+                flies_max_error=float(np.max(np.abs(loo)) / unit), flies_mean=float(np.mean(f)), one_fly_unit=unit,
+                rate=fly_rate(values, criterion), n_flies=int(len(f)))
+
+
+def flies_coresponse(reading: str) -> Dict[str, float]:
+    """Each fly's co-response at a reading at the criterion of record (cached; `flies_of`, so a confirming reading
+    refuses before part C's addendum)."""
+    k = ('flies_co', reading)
+    if k not in _C:
+        crit = criterion_of(reading)
+        _C[k] = {f: co_response(responses(t, crit)) for f, t in flies_of(reading).items()}
+    return dict(_C[k])
+
+
+def run_coresponse(run, reading: str, wiring: str, calyx: Optional[str] = None) -> dict:
+    """The hook for other experiments' scores (viki's E161): a saved run's co-response at a soma reading by the reading
+    of record (`model_population`, the part-M path), with keys 'value', 'error' (in one-fly units as the lock defines
+    it: the run's value minus the flies' mean over the root mean squared distance of one fly from the other flies'
+    mean) and 'flies_max_error' (the most atypical fly's distance in the same units: the wiring is "above the flies'"
+    where 'error' exceeds it), beside 'flies_mean', 'one_fly_unit', 'rate', 'n_flies', 'reading', 'wiring'. Refuses
+    before the committed lock (`require_lock`) and, for a confirming reading (validation2/i, validation2/j, cmix),
+    before part C's addendum."""
+    _guard(reading)
+    if 'lock_checked' not in _C:
+        require_lock()
+        _C['lock_checked'] = True
+    pop = model_population(run, reading, wiring, calyx=calyx)
+    out = coresponse_against_flies(pop.values, criterion_of(reading), list(flies_coresponse(reading).values()))
+    out.update(reading=reading, wiring=wiring)
+    return out
 
 
 # ---------------------------------------------------------------------------
