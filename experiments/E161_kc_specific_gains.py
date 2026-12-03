@@ -530,7 +530,7 @@ def drive_table(wiring: str) -> Dict[str, pd.DataFrame]:
     r, s = built.sim(dict(p, **APL_OFF))
     mp, rv, order = built.vars()
     keys = _stim_columns(s)
-    stg = B.read_model_stages(mp, rv, built.W, order, keys, built.glomeruli, ('claw',))
+    stg = B.read_model_stages(mp, rv, built.W, order, keys, built.glomeruli, ('pn', 'claw'))
     kc = built.W.index.get_level_values(H.KC_ID_LEVEL)
     out = {}
     for k, frame in (('win', stg[f'claw_{DRIVE_WINDOW}']), ('evoked', stg[f'claw_{DRIVE_WINDOW}'] - stg[f'claw_{DRIVE_PRE}'])):
