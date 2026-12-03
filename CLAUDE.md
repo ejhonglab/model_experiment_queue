@@ -1313,6 +1313,7 @@ Canonical experiment names for summary reports:
 | E156 | the no-step yardstick read as the model is read: the saved settings against their own input, the populations of model flies against theirs, and each setting's own stage before as the prediction for its next |
 | E157 | the dendrite recordings read as the model's boutons are read: the bouton step's counting and reading on the flies' own dendrites and on each setting's |
 | E158 | the calyx read on a grid and fitted with validation2's baseline flies and the APL16 recordings in its loss |
+| E159 | the older megamat soma recordings read held out: the saved settings and the calyx grid's cells at their somata |
 
 ## Model-output archive (data/model_outputs/ in the shared directory)
 
