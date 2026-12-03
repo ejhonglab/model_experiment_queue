@@ -1080,18 +1080,20 @@ def holds_failed(arm: str, reads: pd.DataFrame, tol: float) -> List[str]:
     return bad
 
 
-def coresponse(run, reading: str) -> dict:
-    """E160's co-response of a saved run at a soma reading and its error in one-fly units, as E160's lock fixes them:
-    E160's `run_coresponse(run, reading)` (dict with 'value' and 'error', and 'flies_max_error', the most atypical fly's
-    error, where E160 gives it). The hook E161's score waits on: RuntimeError until E160's lock is written and E160 gives
-    `run_coresponse`."""
+def coresponse(run, reading: str, wiring: str) -> dict:
+    """E160's co-response of a saved run (one wiring) at a soma reading and its error in one-fly units, as E160's lock
+    fixes them: E160's `run_coresponse(run, reading, wiring)` (a dict with 'value' and 'error', and 'flies_max_error',
+    the most atypical fly's error, where E160 gives it; built on E160's `model_values(run, reading, wiring)`,
+    `matched_criterion`, `co_response`, `flies_of` and `one_fly_error` as its lock reads them). The hook E161's score
+    waits on: RuntimeError until E160's lock is written and E160 gives `run_coresponse`."""
     from experiments import E160_coresponders as E160
     require_e160_lock()
     fn = getattr(E160, 'run_coresponse', None)
     if fn is None:
-        raise RuntimeError("E160 gives no run_coresponse(run, reading) yet (E161's score reads the co-response by it)")
+        raise RuntimeError("E160 gives no run_coresponse(run, reading, wiring) yet (E161's score reads the "
+                           "co-response by it)")
     try:
-        return dict(fn(run, reading))
+        return dict(fn(run, reading, wiring))
     except NotImplementedError as e:
         raise RuntimeError(f"E160's run_coresponse is not written yet: {e}") from e
 
@@ -1107,7 +1109,7 @@ def coresponse_table(F, names: Sequence[str], wirings_of: Mapping[str, Sequence[
                     run = F.load_read(F.ReadPoint(v, panel, w, None))
                     if run is None:
                         continue
-                    rows.append(dict(name=v, reading=reading, wiring=w, **coresponse(run, reading)))
+                    rows.append(dict(name=v, reading=reading, wiring=w, **coresponse(run, reading, w)))
     except RuntimeError as e:
         return pd.DataFrame(), str(e)
     return pd.DataFrame(rows), 'read'
