@@ -1,0 +1,133 @@
+{
+ "experiment": "E160_coresponders",
+ "record": "the lock's addendum: the claims of parts M and W before part C",
+ "ruling": "notes/E160_rulings.md, 'Before part C: the carrying class, the mixtures' matched reading and the addendum's claims' (planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-03 14:09, with the exploring readings' results in view, before any confirming reading; ruled 2026-12-03 14:24), and its edits in notes/E160_rulings_edits.md",
+ "claims_text": [
+  "For the family held on its eight wirings, a class on six of them. Written before part C and read once.",
+  "1. **Validation2's set i** (8 flies, 10 odors): above the flies', by the reading of record and at matched response rates.",
+  "2. **Validation2's set j** (6 flies, 10 odors): above the flies', by the reading of record and at matched response rates.",
+  "3. **The control mixtures** (4 flies, 8 stimuli): above the flies', by the reading of point 2, at its criterion and at matched response rates.",
+  "4. **Beside, changing no letter:** the lead glomerulus carries at validation2's sets i and j. The lead is taken over the set's own odors, the number of odors by the set's reading of record, with the lock's thresholds.",
+  "- **\"Confirmed\":** claims 1 to 3 hold at two or more. A reading that cannot be classed counts as not above. Under two the outcome is (c); where that rests on a reading not classed, the write-up says \"not confirmed for want of a reading\" and names it.",
+  "- **No claim:**",
+  "  - the control mixtures by the lock's line, and the kiwi mixtures;",
+  "  - the family as fitted and A1 (beside; a class that differs from the family held's is a near-tie);",
+  "  - raw counts, \"sits in the strong responses\" and the numbers of odors per KC;",
+  "  - the lead glomerulus at the control mixtures (values only: three of its eight stimuli are dilutions of one mixture);",
+  "  - any glomerulus by name.",
+  "- **How claim 4 is read.** It is one model run read on two sets of odors. At both sets: the carry holds off megamat's odors. At one or none: the carry is megamat's. The letter is the lock's either way, by megamat's class.",
+  "- **Part W stays megamat's until part C.** It is not read at validation2's baseline flies first. The three sets share one model run and most odors, so claim 4 would be no prediction.",
+  "- **Part Z does not hold part C.** A zone's class is megamat's when it arrives. Part C saves each wiring's number of odors per KC at the confirming readings, so a zone's share there is read later from saved tables, beside and without a second read.",
+  "- **Read once.** Part C runs after the addendum is committed and refuses a second run. A code error found afterwards is named in chat.md before any re-read, and the first values are kept."
+ ],
+ "claims": [
+  {
+   "claim": "1",
+   "reading": "validation2/i",
+   "holds_if": "above"
+  },
+  {
+   "claim": "2",
+   "reading": "validation2/j",
+   "holds_if": "above"
+  },
+  {
+   "claim": "3",
+   "reading": "cmix/first",
+   "holds_if": "above"
+  },
+  {
+   "claim": "4",
+   "reading": "validation2/i+validation2/j",
+   "holds_if": "lead_glomerulus carries"
+  }
+ ],
+ "model": "the family held (E143's / E150's 'family') on its eight wirings, a class on six of them",
+ "confirmed_rule": "confirmed where claims 1 to 3 hold at two or more; a reading not classed counts as not above",
+ "control_mixtures_reading": {
+  "name": "cmix/first",
+  "e137_reading": "components_first_block",
+  "units": "E137's 'noise': baseline-noise units on megamat's footing (E137's lock 'footing')",
+  "criterion": 5.9486,
+  "noise": "E137's TrialNoise after the curve (the flies' single-trial residual SD about each cell's block mean, pooled, over sqrt of the trials a mean averages)",
+  "seeds": "NOISE_SEED (0) plus the wiring's seed index (its position in WIRINGS)",
+  "curve": "E134's default soma curve set per wiring on the reading's flies' pooled trial means",
+  "e137_lock_sha256": "3d685036606eaae78c82eb0209e94aa979bf61c2e940b8275faccd4a9545d619",
+  "beside": [
+   "cmix (the lock's line, session z, no noise: an upper bound, classing nothing)",
+   "cmix/second",
+   "kmix/first",
+   "kmix/second",
+   "kmix (part M's)"
+  ],
+  "ladder_beside": [
+   2.0,
+   3.0,
+   4.0,
+   8.0
+  ]
+ },
+ "identity": {
+  "experiment": "E160_coresponders",
+  "part": "identity of the mixtures' path",
+  "reading": [
+   "kmix",
+   "as_uploaded",
+   "z",
+   false
+  ],
+  "host": "disco",
+  "time": "2026-12-03 14:32",
+  "commits": {
+   "queue_commit": "ff242c590f37325e0dc08219c8c878973feb9671",
+   "queue_dirty": false,
+   "pyolfsysm_commit": "b1e89d7d119bbbb4888f31de4d94938dbc4bd60a",
+   "pyolfsysm_dirty": false,
+   "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+   "al_analysis_dirty": false,
+   "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+   "hong2p_dirty": false
+  },
+  "tolerance": 1e-09,
+  "n": 15,
+  "max_abs_diff": 8.881784197001252e-16,
+  "passed": true,
+  "e137_lock_sha256": "3d685036606eaae78c82eb0209e94aa979bf61c2e940b8275faccd4a9545d619",
+  "table": "results/E160_coresponders/identity_kmix_e137.csv",
+  "table_sha256": "519ed2fd2cd0f7534c1b6d23865b250b885456bfa2390d1c50ea75e1518bb933"
+ },
+ "predictions": {
+  "source": "the claims (the planner's, 14:24) and the lock's chances (planned 11:37)",
+  "per_claim": {
+   "1": "above",
+   "2": "above",
+   "3": "above",
+   "4": "lead_glomerulus carries"
+  },
+  "confirmed": "confirmed (the lock: 3 in 4)",
+  "outcome": "(a), the lead glomerulus carrying at megamat (part W); route: E163's part G as a lead, nothing added to E163"
+ },
+ "sha256": {
+  "lock": "2b8b4658b2ddcafc658dbab84381843985806d1e21523f3952ea8f982feb0dc7",
+  "rulings_record": "dd9b2f1683d2332d27c985d478c630c102dbad461be08694a604a8c65ead4b25",
+  "rulings_note": "657cd275f3bc6e241716a165ff4b0a209fa6e29f90b2d00fdef9238f62c53f1b",
+  "rulings_edits": "cae30b47012008a1df8cbfd2565a687116ed01f635af4d20f0a512e625168c09",
+  "provenance_part_m.json": "7bd6a13250963be4bb96deefb458f8fa7caf34fccf08121b61f5c07c7a773fb9",
+  "provenance_part_r.json": "9cd5203b589efe48f2897f9f5187f4d406ddb0e8aedacda349cb00a54d367532",
+  "provenance_part_r_beside.json": "4ea49dcd48066b7f85d8b3069945b273eaf9c6a575c9f99e0f27eced4121e90c",
+  "provenance_part_w.json": "83d741b6dcfa072376dde10367771f6c66a48b1405e059a6909d6dbc47b815cf",
+  "provenance_part_o.json": "10f4a10bce32550e703618e47da33c1afd8151da281576799c7bdfe8220e709a"
+ },
+ "host": "disco",
+ "time": "2026-12-03 14:32",
+ "commits": {
+  "queue_commit": "ff242c590f37325e0dc08219c8c878973feb9671",
+  "queue_dirty": false,
+  "pyolfsysm_commit": "b1e89d7d119bbbb4888f31de4d94938dbc4bd60a",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ }
+}
