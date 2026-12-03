@@ -180,3 +180,55 @@ def test_score_pieces_on_planted_tables():
     assert G.arm_wirings('B1', pd.DataFrame(dict(tag=[G.read_tag('B1', p, w) for p in G.PANELS
                                                       for w in F.T_WIRINGS]))) == tuple(F.T_WIRINGS)
     assert G.arm_wirings('B1', pd.DataFrame(dict(tag=['B1_megamat_P3']))) == ()
+
+
+def test_score_rules_of_the_rulings(monkeypatch):
+    from experiments import E136_stage_population_fit as F
+    # the co-response read on the error's absolute value: an arm whose error crosses zero toward the flies falls
+    ws = list(F.WIRINGS)
+    fam = [-1.0, 1.1, -0.9, 1.0, -1.05, 0.95, 1.0, -1.0]
+    rows = [dict(name='family', reading='megamat/kc_soma', wiring=w, error=e, flies_max_error=1.2)
+            for w, e in zip(ws, fam)]
+    sd = float(np.std(np.abs(fam), ddof=1))
+    arm = [(abs(e) - 3 * sd) * (1 if i % 2 else -1) for i, e in enumerate(fam)]
+    rows += [dict(name='K0', reading='megamat/kc_soma', wiring=w, error=e, flies_max_error=1.2)
+             for w, e in zip(ws, arm)]
+    rec = G.coresponse_classes(pd.DataFrame(rows), 'K0', 'family')['megamat/kc_soma']
+    assert rec['spread'] == pytest.approx(sd) and rec['n_fall'] == 8 and rec['moves_toward']
+    assert rec['moved_beyond_spread_T'] and rec['at_the_flies']
+    # DL: the lower value among held D arms, a tie to D1, none held: none
+    assert G.pick_dl({'D1': 0.9, 'D2': 0.8}) == 'D2' and G.pick_dl({'D1': 0.8, 'D2': 0.8}) == 'D1'
+    assert G.pick_dl({'D2': 0.95}) == 'D2' and G.pick_dl({}) is None
+    # the score reads only rows of the committed lock
+    sha = G.require_lock(check_git=False)['sha256']
+    monkeypatch.setattr(G, 'require_lock', lambda check_git=True: {'sha256': sha})
+    monkeypatch.setattr(G, 'reads_table', lambda: pd.DataFrame(dict(tag=['K0_megamat_P3', 'K0_apl16_P3'],
+                                                                    lock_sha256=[sha, '36dfa63e19c1'])))
+    assert list(G.lock_reads().tag) == ['K0_megamat_P3']
+    # E160's refusal before its lock is "waiting on E160"
+    from experiments import E160_coresponders as E160
+
+    def refuse(*a, **k):
+        raise PermissionError('E160_lock.json: no lock yet')
+    monkeypatch.setattr(E160, 'require_lock', refuse)
+    with pytest.raises(RuntimeError, match='waiting on E160'):
+        G.require_e160_lock()
+    co, status = G.coresponse_table(None, [], {})
+    assert status == 'read' and co.empty
+
+
+def test_k0_off_its_panel_is_not_read_on_fewer_than_its_three_readings():
+    from experiments import E136_stage_population_fit as F
+    k0 = dict(stages={'kc_soma': dict(complete=True, change=0.01)},
+              panels={'validation2/validation2/on': dict(complete=True, change=-0.01)})
+    spreads = {'kc_soma': 0.057, 'validation2/validation2/on': 0.038}
+    co = {r: dict(changes={'P3': 0.0, 'P4': 0.01}, spread=0.05) for r in G.CO_GATE_READINGS}
+    pat = pd.DataFrame([dict(name=n, reading=r, wiring=w, half='all', pattern=v)
+                        for n, v in ((F.FAMILY, 0.9), ('K0', 0.91)) for r in G.PATTERN_READINGS
+                        for w in ('P3', 'P4')])
+    ps = {r: 0.05 for r in G.PATTERN_READINGS}
+    assert G.k0_off_its_panel(F, k0, spreads, pat, ps, co)['cls'] is True
+    assert G.k0_off_its_panel(F, k0, spreads, pat.iloc[:0], ps, co)['cls'] == 'not read'
+    assert G.k0_off_its_panel(F, k0, spreads, pat, ps, {})['cls'] == 'not read'
+    far = pat.assign(pattern=np.where(pat.name == 'K0', 1.2, 0.9))
+    assert G.k0_off_its_panel(F, k0, spreads, far, ps, co)['cls'] is False

@@ -672,6 +672,8 @@ def prepass_breadth(wiring: str, factor: pd.Series, tag: str) -> Tuple[pd.Series
 def dl_power() -> float:
     """DL's power: that of the D arm dl_choice.json names (`choose_dl`); RuntimeError until it is written."""
     rec = _read_json(out_dir() / 'dl_choice.json')
+    if rec and rec.get('arm') is None and rec.get('why'):
+        raise RuntimeError(f"DL is not read: {rec['why']}")
     if not rec.get('arm'):
         raise RuntimeError('DL waits on dl_choice.json (--part dl, once D1 and D2 are read on T)')
     return float(ARMS[rec['arm']].thr_power)
@@ -1056,14 +1058,23 @@ def part_identity(wiring: str = 'real', panels: Sequence[str] = PANELS) -> dict:
 # ---------------------------------------------------------------------------
 # the score (E139's classes on the wirings each arm is read on; E160's co-response)
 
+def lock_reads() -> pd.DataFrame:
+    """`reads_table`'s rows read under the committed lock (lock_sha256 its sha256): the only rows the score reads."""
+    rt = reads_table()
+    if not len(rt) or 'lock_sha256' not in rt.columns:
+        return rt.iloc[:0]
+    return rt[rt.lock_sha256.astype(str) == require_lock()['sha256']].reset_index(drop=True)
+
+
 def load_variant_run(pt, claw_after: bool = False):
-    """The run of an arm's read for E136's score functions (E136's `ReadPoint` with the arm as its arm), None if
-    absent."""
+    """The run of an arm's read for E136's score functions (E136's `ReadPoint` with the arm as its arm), None if absent
+    or read under another lock than the committed one."""
     from kcq import stage_readings as R
     try:
-        return R.load_step3_run(read_tag(pt.arm, pt.panel, pt.wiring), dirs=read_dirs())
+        run = R.load_step3_run(read_tag(pt.arm, pt.panel, pt.wiring), dirs=read_dirs())
     except FileNotFoundError:
         return None
+    return run if (run.info or {}).get('lock_sha256') == require_lock()['sha256'] else None
 
 
 def register_arms(F, arms: Sequence[str]) -> None:
@@ -1072,35 +1083,57 @@ def register_arms(F, arms: Sequence[str]) -> None:
         F.register_variant(a, load_variant_run)
 
 
+def pick_dl(values: Mapping[str, float]) -> Optional[str]:
+    """The D arm of DL_FROM with the lowest value among those in `values` (the held ones), an exact tie to the first in
+    DL_FROM's order (D1); None when none is held."""
+    arm = None
+    for a in DL_FROM:
+        if a in values and (arm is None or values[a] < values[arm]):
+            arm = a
+    return arm
+
+
 def choose_dl() -> dict:
-    """DL's power (the lock's rule): the D arm of DL_FROM with the lower mean over T of the megamat stage error on
-    strength by odor against all flies (E136's `score_megamat`, half None); dl_choice.json. RuntimeError while a read
-    is missing."""
+    """DL's power (the lock's rule): among the D arms of DL_FROM whose megamat reads are held on every T wiring
+    (`holds_failed`, on reads of the committed lock), the one with the lower mean over T of the megamat stage error on
+    strength by odor against all flies (E136's `score_megamat`, half None); an exact tie goes to D1; with neither held
+    DL is not read (arm None). dl_choice.json. RuntimeError while a megamat read of a D arm on T is missing."""
     from experiments import E136_stage_population_fit as Fm
+    reads = lock_reads()
     with _family_module() as F:
         register_arms(F, DL_FROM)
         stages = tuple(F.LOSS_STAGES)
-        vals = {}
+        vals, failed = {}, {}
         for a in DL_FROM:
+            have = set(reads.tag)
+            missing = [w for w in F.T_WIRINGS if read_tag(a, 'megamat', w) not in have]
+            if missing:
+                raise RuntimeError(f'{a} is not read on megamat on {missing}')
+            mt = reads[(reads.arm == a) & (reads.panel == 'megamat') & reads.wiring.isin(F.T_WIRINGS)]
+            failed[a] = holds_failed(a, mt, F.HOLD_TOL)
+            if failed[a]:
+                continue
             sc = F.score_megamat(a, stages, None, F.T_WIRINGS)
             if sc is None:
                 raise RuntimeError(f'{a} is not read on megamat on every T wiring')
             vals[a] = float(np.mean([sc[f'stage_error_{w}'] for w in F.T_WIRINGS]))
-    arm = min(vals, key=vals.get)
-    rec = dict(arm=arm, power=float(ARMS[arm].thr_power), values=vals, rule=require_lock()['dl']['rule'],
-               host=_host(), time=_now(), **{k: v for k, v in Fm._commits().items()})
+    arm = pick_dl(vals)
+    rec = dict(arm=arm, power=None if arm is None else float(ARMS[arm].thr_power), values=vals, holds_failed=failed,
+               why=None if arm is not None else 'neither D arm is held on every T wiring: DL is not read',
+               rule=require_lock()['dl']['rule'], lock_sha256=require_lock()['sha256'], host=_host(), time=_now(),
+               **{k: v for k, v in Fm._commits().items()})
     _write_json(out_dir() / 'dl_choice.json', rec)
     return rec
 
 
 def require_e160_lock() -> dict:
-    """E160's lock (the co-response and its error), which the score's co-response waits on; RuntimeError until E160's
-    `require_lock` returns it (its stub raises NotImplementedError until disco writes it)."""
+    """E160's lock (the co-response and its error), which the score's co-response waits on; RuntimeError ('waiting on
+    E160: ...') while E160's `require_lock` refuses (PermissionError before its committed lock)."""
     from experiments import E160_coresponders as E160
     try:
         return E160.require_lock()
-    except NotImplementedError as e:
-        raise RuntimeError("E160's lock is not written yet (the co-response waits on it)") from e
+    except (NotImplementedError, PermissionError) as e:
+        raise RuntimeError(f'waiting on E160: {e}') from e
 
 
 # the co-response's readings (E160's EXPLORING) and the input each reads
@@ -1148,12 +1181,11 @@ def coresponse(run, reading: str, wiring: str) -> dict:
     require_e160_lock()
     fn = getattr(E160, 'run_coresponse', None)
     if fn is None:
-        raise RuntimeError("E160 gives no run_coresponse(run, reading, wiring) yet (E161's score reads the "
-                           "co-response by it)")
+        raise RuntimeError("waiting on E160: it gives no run_coresponse(run, reading, wiring) yet")
     try:
         return dict(fn(run, reading, wiring))
-    except NotImplementedError as e:
-        raise RuntimeError(f"E160's run_coresponse is not written yet: {e}") from e
+    except (NotImplementedError, PermissionError) as e:
+        raise RuntimeError(f'waiting on E160: {e}') from e
 
 
 def coresponse_table(F, names: Sequence[str], wirings_of: Mapping[str, Sequence[str]]) -> Tuple[pd.DataFrame, str]:
@@ -1174,11 +1206,12 @@ def coresponse_table(F, names: Sequence[str], wirings_of: Mapping[str, Sequence[
 
 
 def coresponse_classes(co: pd.DataFrame, arm: str, family: str) -> dict:
-    """The co-response classes of an arm against the family (the entry's): per reading the per-wiring changes of the
-    error, the family's spread over its wirings, "moves toward the flies" (the error falls by more than that spread on
-    CO_MOVES_ON of the eight wirings, or on every wiring when the arm is read on T only, beside), "at the flies'"
-    (inside the most atypical fly's error on the arm's mean, where E160 gives it) and "moved beyond the spread on T"
-    (the mean change over T beyond the spread either way, which sends an arm to S)."""
+    """The co-response classes of an arm against the family (the entry's, read on the error's absolute value as ruled,
+    point 10): per reading the per-wiring changes of |error|, the family's spread over its wirings (the SD of its
+    |error|), "moves toward the flies" (|error| falls by more than that spread on CO_MOVES_ON of the eight wirings; on
+    every T wiring when the arm is read on T only, beside), "at the flies'" (the arm's mean |error| inside the most
+    atypical fly's, where E160 gives it) and "moved beyond the spread on T" (the mean change of |error| over T beyond
+    the spread either way, which sends an arm to S)."""
     from experiments import E136_stage_population_fit as F
     out = {}
     if not len(co):
@@ -1188,17 +1221,18 @@ def coresponse_classes(co: pd.DataFrame, arm: str, family: str) -> dict:
         a = co[(co.name == arm) & (co.reading == reading)].set_index('wiring')
         if not len(f) or not len(a):
             continue
-        spread = float(f.error.std(ddof=1)) if len(f) > 1 else np.nan
-        ch = {w: float(a.error[w] - f.error[w]) for w in a.index if w in f.index}
+        fa, aa = f.error.abs(), a.error.abs()
+        spread = float(fa.std(ddof=1)) if len(fa) > 1 else np.nan
+        ch = {w: float(aa[w] - fa[w]) for w in aa.index if w in fa.index}
         n_fall = sum(c < -spread for c in ch.values())
         t = [ch[w] for w in F.T_WIRINGS if w in ch]
         rec = dict(changes=ch, spread=spread, n_wirings=len(ch), n_fall=int(n_fall),
                    moves_toward=bool(len(ch) == len(F.WIRINGS) and n_fall >= CO_MOVES_ON),
                    moves_toward_on_T=bool(len(t) == len(F.T_WIRINGS) and all(c < -spread for c in t)),
                    moved_beyond_spread_T=bool(len(t) == len(F.T_WIRINGS) and abs(np.mean(t)) > spread),
-                   arm_mean_error=float(a.error.mean()), family_mean_error=float(f.error.mean()))
+                   arm_mean_abs_error=float(aa.mean()), family_mean_abs_error=float(fa.mean()))
         if 'flies_max_error' in a.columns:
-            rec['at_the_flies'] = bool(abs(rec['arm_mean_error']) <= float(a.flies_max_error.iloc[0]))
+            rec['at_the_flies'] = bool(rec['arm_mean_abs_error'] <= float(a.flies_max_error.abs().max()))
         out[reading] = rec
     return out
 
@@ -1221,6 +1255,98 @@ def aa_entries(F, name: str, wirings: Sequence[str]) -> Optional[pd.DataFrame]:
     ent = ent[ent['odor'].astype(str) == WITHOUT_ODOR].copy()
     ent.insert(0, 'name', name)
     return ent.reset_index(drop=True)
+
+
+# K0's pattern of sharing: the readings (E152's names) and the input each reads (rulings, point 11)
+PATTERN_READINGS: Dict[str, str] = {'megamat/kc_soma': 'megamat', 'validation2/k': 'validation2'}
+
+
+def _held_indices(F) -> List[int]:
+    """E136's held-out half of megamat's soma flies as indices among E150's megamat soma flies (E154's `reread` half)."""
+    from experiments import E152_odor_sampling as P
+    held = F.fly_halves(stages=['kc_soma'])['kc_soma']['held']
+    allf = [str(x) for x in P.E150.panel_flies(P.READINGS['megamat/kc_soma'].key)]
+    return [allf.index(str(n)) for n in held]
+
+
+def pattern_of_sharing(F, name: str, wirings: Sequence[str], half: Optional[Sequence[int]] = None,
+                       readings: Sequence[str] = tuple(PATTERN_READINGS)) -> pd.DataFrame:
+    """The pattern of sharing of a name's reads (E154's pattern term: `reread_split`, `split_terms` on the read's own
+    sharing views) at megamat's somata and validation2's baseline somata, against all flies (or `half`, indices of the
+    reading's flies, at megamat): rows name, reading, wiring, half, pattern, level, sharing, strength. A missing read is
+    left out."""
+    from experiments import E152_odor_sampling as P
+    from experiments import E154_sharing_level_pattern as E154
+    rows = []
+    for reading in readings:
+        panel = PATTERN_READINGS[reading]
+        od = list(P.reading_odors(reading))
+        for w in wirings:
+            run = F.load_read(F.ReadPoint(name, panel, w, None))
+            if run is None:
+                continue
+            hv = half if reading.startswith('megamat/') else None
+            r = E154.reread_split(run, w, reading, od, half=hv)
+            rows.append(dict(name=name, reading=reading, wiring=w, half='all' if hv is None else 'e136_held',
+                             **{k: float(r[k]) if r.get(k) is not None else np.nan
+                                for k in ('pattern', 'level', 'sharing', 'strength')}))
+    return pd.DataFrame(rows)
+
+
+def k0_off_its_panel(F, k0: Mapping, spreads: Mapping[str, float], pat: pd.DataFrame, pat_spreads: Mapping[str, float],
+                     co: Mapping) -> dict:
+    """"The weighting does nothing off its panel" (the entry's, rulings point 11): K0 within the family's spread at
+    megamat's and validation2's baseline somata on strength (the class's comparisons), on the pattern of sharing
+    (`pattern_of_sharing`, the mean change over K0's wirings against the family's spread in that error) and on the
+    co-response (its |error|); 'not read' unless all three are read at both, never given on fewer."""
+    soma = k0['stages'].get('kc_soma', {})
+    v2 = k0['panels'].get('validation2/validation2/on', {})
+    strength = dict(megamat=bool(soma.get('complete') and abs(soma['change']) <= spreads['kc_soma']),
+                    validation2=bool(v2.get('complete') and abs(v2['change']) <= spreads['validation2/validation2/on']))
+    pattern = {}
+    if len(pat):
+        for reading in PATTERN_READINGS:
+            a = pat[(pat.name == 'K0') & (pat.reading == reading) & (pat.half == 'all')].set_index('wiring').pattern
+            f = pat[(pat.name == F.FAMILY) & (pat.reading == reading) & (pat.half == 'all')].set_index('wiring').pattern
+            ws = [w for w in a.index if w in f.index]
+            if ws:
+                ch = float(np.mean([a[w] - f[w] for w in ws]))
+                pattern[reading] = dict(change=ch, spread=pat_spreads.get(reading), n_wirings=len(ws),
+                                        within=bool(abs(ch) <= pat_spreads.get(reading, np.nan)))
+    corr = {r: x for r, x in co.items() if r in CO_GATE_READINGS}
+    co_within = {r: bool(abs(np.mean(list(x['changes'].values()))) <= x['spread']) for r, x in corr.items()}
+    readings = dict(strength=strength, pattern_of_sharing=pattern, coresponse=co_within)
+    complete = len(pattern) == len(PATTERN_READINGS) and len(co_within) == len(CO_GATE_READINGS)
+    if not complete:
+        return dict(cls='not read', readings=readings)
+    ok = all(strength.values()) and all(x['within'] for x in pattern.values()) and all(co_within.values())
+    return dict(cls=bool(ok), readings=readings)
+
+
+def kp_changed_shares(names: Sequence[str], wirings_of: Mapping[str, Sequence[str]]) -> pd.DataFrame:
+    """Per KP draw and wiring, the share of KCs whose breadth the draw changed (its factors table's breadth against
+    the family's, E83's `wiring_parts`)."""
+    from experiments import E83_cross_wiring_fit as E83
+    rows = []
+    for a in names:
+        if a not in KP_DRAWS:
+            continue
+        for w in wirings_of.get(a, ()):
+            f = None
+            for p in PANELS:
+                for d in read_dirs():
+                    q = Path(d) / f'{read_tag(a, p, w)}_factors.parquet'
+                    if q.exists():
+                        f = pd.read_parquet(q)
+                        break
+                if f is not None:
+                    break
+            if f is None:
+                continue
+            fam = E83.wiring_parts(w)['breadth'].astype(float).reindex(f.index)
+            rows.append(dict(arm=a, draw=KP_DRAWS[a], wiring=w, n_kcs=len(f),
+                             share_changed=float((f.breadth.to_numpy() != fam.to_numpy()).mean())))
+    return pd.DataFrame(rows)
 
 
 def realism_rows(reads: pd.DataFrame, arm: str) -> dict:
@@ -1260,7 +1386,7 @@ def part_score(arms: Optional[Sequence[str]] = None) -> dict:
     from experiments import E139_normalization_ladder as E139
     from kcq import stage_readings as R
     t0 = time.time()
-    reads = reads_table()
+    reads = lock_reads()
     names = [a for a in (arms or [x for v in PART_ARMS.values() for x in v]) if arm_wirings(a, reads)]
     with _family_module() as F:
         gate = F.require_gate()
@@ -1297,16 +1423,33 @@ def part_score(arms: Optional[Sequence[str]] = None) -> dict:
         g_panels = pd.concat([p for p in g_rows if len(p)], ignore_index=True) if any(len(p) for p in g_rows) \
             else pd.DataFrame()
         g_pv = {v: F.panel_values(g_panels, v) for v in allv}
-        fam, gf = mega.get(F.FAMILY, {}), g_mega.get(F.FAMILY, {})
-        spreads = dict(stage=F._sd(x['stage'] for x in fam.values()),
-                       downstream=F._sd(x['downstream'] for x in fam.values()),
-                       **{s: F._sd(x[s] for x in fam.values()) for s in stages})
-        g_spreads = dict(stage=F._sd(x['stage'] for x in gf.values()), **{s: F._sd(x[s] for x in gf.values())
-                                                                          for s in stages})
+        def mega_spreads(vals):
+            return dict(stage=F._sd(x['stage'] for x in vals.values()),
+                        downstream=F._sd(x['downstream'] for x in vals.values()),
+                        **{s: F._sd(x[s] for x in vals.values()) for s in stages})
+        # the bar (rulings, point 3): megamat's spreads against E136's held-out half, as E136 scored them, on the
+        # measure and in the guard; the spreads against all flies beside
+        held = F.megamat_values(F.score_megamat(F.FAMILY, stages, 'held', F.WIRINGS), stages, F.WIRINGS)
+        g_held = F.megamat_values(F.score_megamat(F.FAMILY, stages, 'held', F.WIRINGS, views=None), stages, F.WIRINGS)
+        spreads, g_spreads = mega_spreads(held), mega_spreads(g_held)
+        spreads_all = mega_spreads(mega.get(F.FAMILY, {}))
+        g_spreads_all = mega_spreads(g_mega.get(F.FAMILY, {}))
         for key in F.SCORED_PANELS:
-            spreads['/'.join(key)] = F._sd(pv[F.FAMILY].get(key, {}).values())
-            g_spreads['/'.join(key)] = F._sd(g_pv[F.FAMILY].get(key, {}).values())
+            k = '/'.join(key)
+            spreads[k] = spreads_all[k] = F._sd(pv[F.FAMILY].get(key, {}).values())
+            g_spreads[k] = g_spreads_all[k] = F._sd(g_pv[F.FAMILY].get(key, {}).values())
+        e139 = _read_json(H.results_dir('E139_normalization_ladder') / 'classes.json')
+        bar_check = {}
+        for mine, theirs in ((spreads, e139.get('spreads') or {}),
+                             (g_spreads, (e139.get('beside') or {}).get('spreads_all_views') or {})):
+            for k, v in theirs.items():
+                if k in mine:
+                    bar_check[f"{'measure' if mine is spreads else 'guard'}/{k}"] = abs(float(mine[k]) - float(v))
+        bad = {k: d for k, d in bar_check.items() if not d <= 1e-9}
+        if bad:
+            raise RuntimeError(f"the bar's spreads differ from E139's classes.json by more than 1e-9: {bad}")
         guard = dict(mega=g_mega, panels=g_pv, spreads=g_spreads)
+        guard_all = dict(mega=g_mega, panels=g_pv, spreads=g_spreads_all)
         apl_rows, eff_rows, parts = [], [], {}
         for v in allv:
             r = F.apl16_rows(v)
@@ -1324,6 +1467,18 @@ def part_score(arms: Optional[Sequence[str]] = None) -> dict:
         aa = pd.concat([x for x in aa if x is not None], ignore_index=True) if any(x is not None for x in aa) \
             else pd.DataFrame()
         co, co_status = coresponse_table(F, allv, ws_of)
+        # K0's pattern of sharing (rulings, point 11): K0 and the family against all flies, the family's megamat spread
+        # against E136's held-out half
+        pat, pat_spreads = pd.DataFrame(), {}
+        if 'K0' in names:
+            pat = pd.concat([pattern_of_sharing(F, F.FAMILY, F.WIRINGS), pattern_of_sharing(F, 'K0', ws_of['K0']),
+                             pattern_of_sharing(F, F.FAMILY, F.WIRINGS, half=_held_indices(F),
+                                                readings=('megamat/kc_soma',))], ignore_index=True)
+            for reading in PATTERN_READINGS:
+                hf = 'e136_held' if reading.startswith('megamat/') else 'all'
+                x = pat[(pat.name == F.FAMILY) & (pat.reading == reading) & (pat.half == hf)].pattern
+                pat_spreads[reading] = F._sd(x) if len(x) == len(F.WIRINGS) else np.nan
+        kp = kp_changed_shares(names, ws_of)
         classes, s_arms = {}, []
         for v in names:
             if v not in mega or F.FAMILY not in mega:
@@ -1333,14 +1488,21 @@ def part_score(arms: Optional[Sequence[str]] = None) -> dict:
             rec = dict(arm=v, spec=asdict(ARMS[v]), wirings=list(ws_of[v]), on_T=on_t)
             failed = holds_failed(v, reads, F.HOLD_TOL)
             n_failed_w = len({t.rsplit('_', 1)[1] for t in failed})
-            rec.update(holds_failed=failed, n_wirings_failed=n_failed_w,
-                       rates_not_held_on_half=bool(n_failed_w >= len(ws_of[v]) / 2))
+            n_failed_t = len({t.rsplit('_', 1)[1] for t in failed} & set(F.T_WIRINGS))
+            # outcome (z): holds failed on two or more of the four T wirings: the arm stops and is not read on S
+            rec.update(holds_failed=failed, n_wirings_failed=n_failed_w, n_t_wirings_failed=n_failed_t,
+                       rates_not_held_on_half=bool(n_failed_t >= len(F.T_WIRINGS) / 2))
+            rec['on_T_all_flies_spreads'] = F.classify(v, stages, mega, pv, spreads_all, realism, {}, None, guard_all,
+                                                       wirings=F.T_WIRINGS)
             if len(ws_of[v]) == len(F.WIRINGS):
                 c8 = F.classify(v, stages, mega, pv, spreads, realism, {}, None, guard, wirings=F.WIRINGS)
-                if failed:
-                    c8['reasons'].append('a hold fails: ' + ', '.join(failed))
-                    c8['cls'] = 'no class'
-                rec.update(all_eight=c8, cls=c8['cls'])
+                b8 = F.classify(v, stages, mega, pv, spreads_all, realism, {}, None, guard_all, wirings=F.WIRINGS)
+                for c in (c8, b8):
+                    if failed:
+                        c['reasons'].append('a hold fails: ' + ', '.join(failed))
+                        c['cls'] = 'no class'
+                rec.update(all_eight=c8, cls=c8['cls'], beside_all_flies_spreads=dict(cls=b8['cls'], record=b8),
+                           near_tie=bool(c8['cls'] != b8['cls']))
             else:
                 rec['cls'] = None
                 rec['why_no_class'] = 'read on T only (the entry\'s part S: an arm that moved neither keeps no class)'
@@ -1348,7 +1510,7 @@ def part_score(arms: Optional[Sequence[str]] = None) -> dict:
             moved_stage = bool(on_t['megamat'].get('complete') and abs(on_t['megamat']['change']) > spreads['stage'])
             moved_co = any(x.get('moved_beyond_spread_T') for x in rec['coresponse'].values())
             rec.update(moved_stage_on_T=moved_stage, moved_coresponse_on_T=moved_co)
-            if (moved_stage or moved_co) and len(ws_of[v]) < len(F.WIRINGS):
+            if (moved_stage or moved_co) and len(ws_of[v]) < len(F.WIRINGS) and not rec['rates_not_held_on_half']:
                 s_arms.append(v)
             if rec['coresponse']:
                 c = rec.get('all_eight') or on_t
@@ -1362,17 +1524,8 @@ def part_score(arms: Optional[Sequence[str]] = None) -> dict:
         beside = {}
         if 'on_T' in classes.get('K0', {}):
             k = classes['K0']
-            c = k.get('all_eight') or k['on_T']
-            soma = c['stages'].get('kc_soma', {})
-            v2 = c['panels'].get('validation2/validation2/on', {})
-            beside['k0_does_nothing_off_its_panel'] = dict(
-                strength_megamat_soma=bool(soma.get('complete') and abs(soma['change']) <= spreads['kc_soma']),
-                strength_validation2=bool(v2.get('complete') and abs(v2['change']) <= spreads['validation2/validation2/on']),
-                pattern_of_sharing=None, coresponse={r: (abs(np.mean(list(x['changes'].values()))) <= x['spread'])
-                                                     for r, x in k.get('coresponse', {}).items()
-                                                     if r in CO_GATE_READINGS},
-                note=("the pattern of sharing (E154's split) is not read here yet; the co-response waits on E160's "
-                      "lock where it is empty"))
+            beside['k0_does_nothing_off_its_panel'] = k0_off_its_panel(
+                F, k.get('all_eight') or k['on_T'], spreads, pat, pat_spreads, k.get('coresponse', {}))
         if all('on_T' in classes.get(a, {}) for a in ('B1', 'B2')):
             beside['b1_against_b2'] = {a: dict(megamat_stage_change_T=classes[a]['on_T']['megamat'].get('change'),
                                                validation2_change_T=classes[a]['on_T']['panels'].get(
@@ -1385,13 +1538,22 @@ def part_score(arms: Optional[Sequence[str]] = None) -> dict:
         pd.DataFrame(eff_rows).to_csv(out_dir() / 'score_apl_effect.csv', index=False)
         aa.to_csv(out_dir() / 'score_aa.csv', index=False)
         co.to_csv(out_dir() / 'score_coresponse.csv', index=False)
+        pat.to_csv(out_dir() / 'score_pattern_of_sharing.csv', index=False)
+        kp.to_csv(out_dir() / 'score_kp_changed.csv', index=False)
+        provisional = co_status != 'read'
         out = dict(stages=list(stages), measure=F.MEASURE, stage_classes=cl, arms=names, reference=F.FAMILY,
-                   spreads=spreads, spreads_all_views=g_spreads, coresponse_status=co_status, aa_flies=AA_FLIES,
-                   hold_form=HOLD_FORM, s_arms=s_arms, beside=beside, classes=classes, time=_now(), host=_host())
+                   spreads=spreads, spreads_all_views=g_spreads, spreads_bar_check_e139=bar_check,
+                   spreads_all_flies=spreads_all, spreads_all_flies_all_views=g_spreads_all,
+                   pattern_of_sharing_spreads=pat_spreads, coresponse_status=co_status, aa_flies=AA_FLIES,
+                   hold_form=HOLD_FORM, lock_sha256=require_lock()['sha256'], s_arms=s_arms,
+                   s_arms_provisional=provisional, kp_changed=json.loads(kp.to_json(orient='records')),
+                   beside=beside, classes=classes, time=_now(), host=_host())
         _write_json(out_dir() / 'classes.json', out)
-        _write_json(out_dir() / 's_arms.json', dict(arms=s_arms, rule=("the megamat stage error's or the "
-                                                                       "co-response's mean change over T beyond the "
-                                                                       "family's spread over its eight wirings"),
+        _write_json(out_dir() / 's_arms.json', dict(arms=s_arms, provisional=provisional,
+                                                    rule=("the megamat stage error's or the co-response's (|error|) "
+                                                          "mean change over T beyond the family's spread over its "
+                                                          "eight wirings; not an arm whose holds fail on two or more "
+                                                          "T wirings; final only once the co-response is read"),
                                                     coresponse_status=co_status, time=_now(), host=_host()))
         _write_json(out_dir() / 'provenance_score.json', dict(
             part='score', script=SCRIPT, lock=require_lock()['sha256'], stage_lock=R.require_lock().get('sha256'),
