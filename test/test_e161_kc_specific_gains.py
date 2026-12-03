@@ -128,3 +128,30 @@ def test_arms_and_lanes():
     lock = json.loads(G.LOCK_PATH.read_text())
     assert lock['hold']['form'] == G.HOLD_FORM and lock['sha256'] == G._lock_sha(lock)
     assert lock['arms'] == {k: dataclasses.asdict(v) for k, v in G.ARMS.items()}
+
+
+def test_score_pieces_on_planted_tables():
+    from experiments import E136_stage_population_fit as F
+    # a hold that ends at a bound or off its counts fails; one at its counts does not
+    reads = pd.DataFrame([
+        dict(tag='B1_megamat_P3', arm='B1', rate_on=0.1, frac_on_target=0.1, rate_off=0.2, frac_off_target=0.2,
+             at_bound_thr=False, at_bound_apl=False),
+        dict(tag='B1_apl16_P4', arm='B1', rate_on=0.1, frac_on_target=0.1, rate_off=0.2, frac_off_target=0.2,
+             at_bound_thr='True', at_bound_apl=False),
+        dict(tag='B1_mixtures_M2', arm='B1', rate_on=0.11, frac_on_target=0.1, rate_off=0.2, frac_off_target=0.2,
+             at_bound_thr=False, at_bound_apl=False)])
+    assert G.holds_failed('B1', reads, F.HOLD_TOL) == ['B1_apl16_P4', 'B1_mixtures_M2']
+    # the co-response classes: an arm whose error falls by more than the family's spread on six of eight wirings
+    ws = list(F.WIRINGS)
+    fam = [1.0, 1.1, 0.9, 1.0, 1.05, 0.95, 1.0, 1.0]
+    rows = [dict(name='family', reading='megamat/kc_soma', wiring=w, error=e) for w, e in zip(ws, fam)]
+    sd = float(np.std(fam, ddof=1))
+    arm = [e - (2 * sd if i < 6 else 0.0) for i, e in enumerate(fam)]
+    rows += [dict(name='D1', reading='megamat/kc_soma', wiring=w, error=e) for w, e in zip(ws, arm)]
+    rec = G.coresponse_classes(pd.DataFrame(rows), 'D1', 'family')['megamat/kc_soma']
+    assert rec['n_fall'] == 6 and rec['moves_toward'] and rec['spread'] == pytest.approx(sd)
+    # on T only (P3, P4 fall, M2, M3 do not): beside, not the class
+    assert not rec['moves_toward_on_T']
+    assert G.arm_wirings('B1', pd.DataFrame(dict(tag=[G.read_tag('B1', p, w) for p in G.PANELS
+                                                      for w in F.T_WIRINGS]))) == tuple(F.T_WIRINGS)
+    assert G.arm_wirings('B1', pd.DataFrame(dict(tag=['B1_megamat_P3']))) == ()
