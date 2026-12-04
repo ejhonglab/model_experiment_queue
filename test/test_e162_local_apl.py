@@ -358,7 +358,11 @@ def test_parse_arm_inverts_arm_name():
 def test_coupling_class_nothing_does_something_between():
     zero = {w: 0.0 for w in U5}
     r = E.coupling_class(dict(zero, real=0.019), dict(zero, P3=-0.4), 0.02, 0.5)
-    assert r['cls'] == 'nothing' and r['n_union_moved'] == 0
+    assert r['cls'] == 'nothing' and r['n_union_moved'] == 0 and r['cells_beyond'] == []
+    # one cell beyond the co-response's spread: between, the cell named
+    r = E.coupling_class(zero, dict(zero, P3=0.644), 0.02, 0.637)
+    assert r['cls'] == 'between'
+    assert r['cells_beyond'] == [dict(wiring='P3', quantity='coresponse', change=0.644, bar=0.637)]
     # the stage error beyond the bar on four wirings: does something
     st = dict(zero, real=0.03, P3=0.03, P4=-0.03, M2=0.05)
     r = E.coupling_class(st, zero, 0.02, 0.5)
@@ -368,9 +372,12 @@ def test_coupling_class_nothing_does_something_between():
     # two by the stage error and two by the co-response: the union counts four, each quantity by itself two
     r = E.coupling_class(dict(zero, real=0.03, P3=0.03), dict(zero, P4=-0.6, M2=-0.6), 0.02, 0.5)
     assert r['cls'] == 'between' and r['cls_union'] == 'does something'
+    assert [(c['wiring'], c['quantity']) for c in r['cells_beyond']] == [
+        ('real', 'stage'), ('P3', 'stage'), ('P4', 'coresponse'), ('M2', 'coresponse')]
     # a wiring with a failed hold counts as not moved
     r = E.coupling_class(dict(zero, real=0.03, P3=0.03, P4=0.03, M2=0.03), zero, 0.02, 0.5, failed=['M2'])
     assert r['cls'] == 'between' and r['failed'] == ['M2'] and r['stage_moved']['M2'] is False
+    assert [c['wiring'] for c in r['cells_beyond']] == ['real', 'P3', 'P4']
     # a missing change: not read
     r = E.coupling_class({w: 0.0 for w in U5[:4]}, zero, 0.02, 0.5)
     assert r['cls'] == 'not read' and r['missing'] == ['M3']
@@ -405,7 +412,9 @@ def _cp(cls, stage=None, co=None):
 
 def test_outcome_letter_first_that_applies():
     nothing = {c: _cp('nothing') for c in E.COUPLINGS}
-    assert E.outcome_letter(False, nothing)['letter'] == 'c'
+    rec = E.outcome_letter(False, nothing)
+    assert rec['letter'] == 'c' and rec['nothing_on_every_wiring'] is True and rec['between'] == []
+    assert rec['carrying'] == list(E.COUPLINGS) and rec['why'] == ''
     assert E.outcome_letter(True, nothing)['letter'] == 'z'
     b = dict(nothing, **{'3': _cp('does something')})
     assert E.outcome_letter(False, b) == dict(letter='b', why='', carrying=['3'])
@@ -419,9 +428,14 @@ def test_outcome_letter_first_that_applies():
     v = dict(b, **{'0.3': _cp('between', stage=dict(orders_vacuous=True, nearer=True))})
     assert E.outcome_letter(False, v)['letter'] == 'b'
     assert E.outcome_letter(False, v, orders_key='orders_vacuous')['letter'] == 'a'
-    # a coupling that moves on fewer than four wirings and nothing else: no letter, a planner is asked
-    rec = E.outcome_letter(False, dict(nothing, **{'max': _cp('between')}))
-    assert rec['letter'] is None and 'planner' in rec['why']
+    # a coupling that moves on one to three wirings among couplings that do nothing: (c), values and no class (ruled
+    # after the score, point 2)
+    rec = E.outcome_letter(False, dict(nothing, **{'0.3': _cp('between')}))
+    assert rec['letter'] == 'c' and rec['between'] == ['0.3'] and rec['nothing_on_every_wiring'] is False
+    assert '0.3' in rec['why'] and 'planner' not in rec['why']
+    # beside one that does something it is still (b)
+    rec = E.outcome_letter(False, dict(b, **{'0.3': _cp('between')}))
+    assert rec['letter'] == 'b' and rec['carrying'] == ['3']
     rec = E.outcome_letter(False, dict(nothing, **{'max': dict(cls='not read')}))
     assert rec['letter'] is None and 'not read' in rec['why']
 
@@ -436,6 +450,9 @@ def test_coresponse_changes_on_abs_error():
     co = pd.DataFrame(rows)
     rec = E.coresponse_changes(co, 'U1', 'family')['megamat/kc_soma']
     assert rec['changes'] == pytest.approx({w: -0.5 for w in U5})
+    # the signed error beside (edit 7 after the score): the arm's sign flipped, the family's signed spread
+    assert rec['signed_changes'] == pytest.approx({w: -2 * fam[w] + 0.5 for w in U5})
+    assert rec['signed_spread'] == pytest.approx(rec['spread'])
     assert rec['spread'] == pytest.approx(float(np.std(list(fam.values()), ddof=1)))
     assert rec['n_family_wirings'] == 8 and rec['at_the_flies'] is False
     assert rec['family_mean_abs_same_wirings'] == pytest.approx(np.mean([fam[w] for w in U5]))
@@ -471,8 +488,13 @@ def test_open_points_listed():
     ids = [p['id'] for p in E.OPEN_POINTS]
     assert ids == list(range(1, len(ids) + 1))
     for p in E.OPEN_POINTS:
-        assert p['point'] and p['record'] and len(p['alternatives']) >= 2
+        assert p['point'] and p['record'] and p['ruled'] and len(p['alternatives']) >= 2
     assert E.SCORE_RULINGS['open_points'] == list(E.OPEN_POINTS)
+    after = E.SCORE_RULINGS['after_the_score']
+    assert set(after['points']) == {'1', '2', '3', '4'} and 'with the score\'s results in view' in after['source']
+    assert '622b786b3f21e5c21ec2190f4e03e51bd3d43af1ca0a280259b276ee1fc2c627' in after['supersedes']
+    assert '5842fe5' in after['supersedes'] and E.SCORE_BEFORE_RULING in after['supersedes']
+    assert E.OPEN_POINTS[6]['record'] == "both tabled; the evoked part beside the flies' in the write-up"
 
 
 def test_the_score_rulings_record(monkeypatch, tmp_path):
@@ -508,3 +530,40 @@ def test_the_committed_score_rulings_record_is_the_codes():
     rec = json.loads(path.read_text())
     assert rec['rulings'] == json.loads(json.dumps(E.SCORE_RULINGS))
     assert rec['lock_sha256'] == E.require_lock(check_git=False)['sha256']
+
+
+def test_write_variants_from_planted_runs(monkeypatch, tmp_path):
+    """variants.csv has one row per archived read, its parameters from the reads' row (the run's own record where the
+    row lacks one), the units' build from the run, the builder's kwargs from the lane's provenance; an archived run with
+    no row in the reads is refused."""
+    res, arch = tmp_path / 'res', tmp_path / 'arch'
+    (arch / 'read').mkdir(parents=True)
+    res.mkdir()
+    monkeypatch.setattr(E, 'out_dir', lambda: res)
+    p = {k: float(i + 1) for i, k in enumerate(E.VARIANT_PARAM_KEYS)}
+    poff = dict(p, wAPLKC_scale=0.0, wAPLPN_scale=0.0)
+    hold = dict(thr_factor=1.0, apl_factor=0.76, at_bound_thr=False, at_bound_apl=False, target_on=10, target_off=20)
+    for c, t in (('1', 'hemibrain'), ('0', 'perm1')):
+        tag = E.read_tag(c, t, 'megamat', 'real')
+        (arch / 'read' / f'{tag}_run.json').write_text(json.dumps(dict(
+            model='C2', wiring='real', panel='megamat', reading='read', arm=E.arm_name(c, t), coupling=c,
+            coupling_value=float(c), tables=t, params=p, params_off=poff, hold=hold, start_run='megamat_held_real',
+            start_source='E134:step3', apl_unit_build=dict(tables_sha256='abc', n_units=529), tag=tag)))
+    t1, t0 = E.read_tag('1', 'hemibrain', 'megamat', 'real'), E.read_tag('0', 'perm1', 'megamat', 'real')
+    pd.DataFrame([dict(tag=t1, arm='U1', coupling='1', coupling_value=1.0, tables='hemibrain', panel='megamat',
+                       wiring='real', fixed_thr=7.0, rate_on=0.09, host='h', lane='l', time='t'),
+                  dict(tag=t0, arm='U0_perm1', coupling='0', coupling_value=0.0, tables='perm1', panel='megamat',
+                       wiring='real', host='h', lane='l', time='t')]).to_csv(res / 'reads_h_l.csv', index=False)
+    kws = dict(apl_unit_coupling=1.0, kc_kc_tau=0.05, multibouton_claws='first', prat_claws=True)
+    (res / 'provenance_read_h_l.json').write_text(json.dumps(dict(points={t1: dict(info=dict(
+        kws=kws, fit_folder='E67_apl_effect_fits', fit_tag='rate0.068'))})))
+    df = E.write_variants(arch).set_index('tag')
+    assert (res / 'variants.csv').exists() and sorted(df.index) == sorted([t1, t0])
+    u1, u0 = df.loc[t1], df.loc[t0]
+    assert u1.fixed_thr == 7.0 and u0.fixed_thr == p['fixed_thr'] and u0.off_wAPLKC_scale == 0.0
+    assert u1.apl_factor == 0.76 and u1.n_units == 529 and u1.tables_sha256 == 'abc' and u0.tables == 'perm1'
+    assert u1.multibouton_claws == 'first' and u1.apl_unit_coupling == 1.0 and u1.fit_tag == 'rate0.068'
+    assert pd.isna(u0.fit_tag) and u1.start_source == 'E134:step3' and 'coupling 1' in u1.kind
+    (arch / 'read' / 'U3_megamat_real_run.json').write_text(json.dumps(dict(tag='U3_megamat_real', arm='U3')))
+    with pytest.raises(ValueError):
+        E.write_variants(arch)

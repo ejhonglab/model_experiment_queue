@@ -95,6 +95,9 @@ PARAM_COLS = ['tag', 'variant', 'base', 'config', 'kind', 'point', 'part', 'seed
     'kc_thr_factor_min', 'kc_thr_factor_max', 'thr_max_over_min', 'wAPLKC_kc_cv', 'wKCAPL_kc_cv', 'breadth_sha256',
     'start_run', 'n_spikes_for_response', 'one_row_per_claw', 'prat_boutons', 'prat_claws', 'use_connectome_APL_weights',
     'fit_folder', 'fit_tag',
+    # E162's variants.csv: the APL units' coupling value, their tables ('hemibrain' or a permuted draw) with the tables'
+    # sha256 and the number of units, the hold's simulations, and where the family's saved run came from
+    'coupling_value', 'tables', 'tables_sha256', 'n_units', 'hold_n_sims', 'start_source',
     'n_kcs', 'n_glomeruli', 'rate_on', 'rate_off', 'rate_acute_off', 'rate_homeo_full_off',
     'rate_homeo_data_off', 'error']
 STATS_NAMES = ['stats_variants.csv', 'models.csv', 'wkckc_controls.csv', 'sweep.csv']
@@ -145,6 +148,9 @@ PARAMS_TABLES = {
     # E161: one row per read its script wrote into the archive (`--part variants`: read/); its reads_*.csv and score_*.csv
     # tables are the reads' records and readings
     'E161_kc_specific_gains': ('variants.csv',),
+    # E162: one row per read its script wrote into the archive (`--part variants`: read/); its reads_*.csv and score_*.csv
+    # tables are the reads' records and readings
+    'E162_local_apl': ('variants.csv',),
 }
 
 # experiments whose step folders repeat their files' names: per folder pattern (fnmatch on the file's folder under
@@ -207,6 +213,13 @@ IN_PLACE = {
                                'weights to and from APL and threshold factor); the APL-off runs behind the breadths and '
                                'the drives over the odors on hand stay in results/E161_kc_specific_gains/onhand/ and '
                                'prepass/'),
+    'E162_local_apl': ('every read in read/ (tag <arm>_<panel>_<wiring>; the arm U0, U0.3, U1, U3 or Umax, the APL '
+                       'units\' coupling, with the hemibrain\'s unit tables, or U0_perm1, U1_perm1, U0_perm2 or U1_perm2, '
+                       'permuted units, on the hemibrain wiring only; the panel megamat, validation2, mixtures or apl16, '
+                       'the wiring real, P3, P4, M2 or M3), each with <tag>_units.json (the unit tables\' summary) and '
+                       '<tag>_unit_potentials.parquet (each unit\'s potential by odor and window); the identities and the '
+                       'builder check are records in results/E162_local_apl/ (identity_<wiring>.json, '
+                       'builder_check.json), with no runs saved'),
 }
 # folders of outputs withheld from queue work (e.g. E97's withheld_2026-11-15/, built from connectome tables that queue
 # work does not use; CLAUDE.md, "Connectome data"): never copied, at any depth

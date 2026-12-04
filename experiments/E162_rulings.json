@@ -1,9 +1,9 @@
 {
  "experiment": "E162_local_apl",
  "planner": "planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-03 16:19",
- "ruled": "2026-12-03 16:32, before part U",
+ "ruled": "2026-12-03 16:32, before part U; after the score (planned 2026-12-04 04:35)",
  "rulings": {
-  "source": "notes/E162_rulings.md, 'Before part U' (planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-03 16:19; ruled 16:32, before any arm was read), and its Section 5 edits, notes/E162_rulings_edits.md, of which two are for the score; the readings of E161's score (its rulings of 16:37) and E163's (its rulings of 15:52) taken so that the three experiments read alike, as hal's session asked of its code subagent (2026-12-04); and the score's open points, pending a planner",
+  "source": "notes/E162_rulings.md, 'Before part U' (planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-03 16:19; ruled 16:32, before any arm was read), and its Section 5 edits, notes/E162_rulings_edits.md, of which two are for the score; the readings of E161's score (its rulings of 16:37) and E163's (its rulings of 15:52) taken so that the three experiments read alike, as hal's session asked of its code subagent (2026-12-04); and the score's open points, ruled after the score ('after_the_score')",
   "lock": "the lock stands byte for byte (sha256 a449c289...); its sha256 selects the reads; this record is never the lock; no class, outcome or threshold of the entry changes",
   "before_part_u": {
    "1": "each read starts from the family's saved run on its panel and wiring and is held at that run's own two counts (E161's point 2, E163's point 3), E136's read_targets beside; the hold E139's; with APL off the units act on nothing, so every read's threshold factor is 1 and its APL-off run is the family's (checked in every read)",
@@ -30,7 +30,8 @@
      "megamat/kc_soma alone, by E160's reading of record (E161's and E163's (c) and (d))",
      "each of E161's CO_READINGS by itself (validation2/k, apl16/on, apl16/off)"
     ],
-    "record": "megamat/kc_soma alone; the other readings' classes and letters beside"
+    "record": "megamat/kc_soma alone; the other readings' classes and letters beside",
+    "ruled": "megamat's somata alone, as coded: the entry names one spread, at megamat's somata (E161's and E163's precedent); the APL16 panel with APL off is the family's by construction, and with APL on the family straddles the flies' mean and E160 read the absolute error inconsistent there; the other readings beside"
    },
    {
     "id": 2,
@@ -40,7 +41,8 @@
      "the union: a wiring counts where either quantity moves",
      "each quantity by itself, the wirings counted in one direction only"
     ],
-    "record": "each quantity by itself, in either direction"
+    "record": "each quantity by itself, in either direction",
+    "ruled": "accepted as coded: each quantity by itself, in either direction; the union and the one-direction count beside"
    },
    {
     "id": 3,
@@ -49,7 +51,8 @@
      "no letter: a planner is asked",
      "counted as 'nothing' for (c)"
     ],
-    "record": "no letter: a planner is asked"
+    "record": "no letter: a planner is asked",
+    "ruled": "values and no class: a coupling that moves on one to three wirings ('between') is recorded with its cells beyond a bar, and (c), the list's last outcome, applies wherever no coupling is the order's or does something"
    },
    {
     "id": 4,
@@ -59,7 +62,8 @@
      "the megamat stage error alone (the entry says \"by more than the bar\")",
      "the co-response alone (the entry's 1 in 5 for the co-response)"
     ],
-    "record": "either quantity, each with its own bar"
+    "record": "either quantity, each with its own bar",
+    "ruled": "accepted as coded: either quantity, each with its own bar, the co-response at megamat's somata"
    },
    {
     "id": 5,
@@ -69,7 +73,8 @@
      "elsewhere the order's without the control (taken as not showing it)",
      "'show it' read as a draw's change within the bar of the hemibrain wiring's (beside, as 'permuted_within_bar_of_hemibrain')"
     ],
-    "record": "at couplings 0 and 1 only; a draw shows it when its change on the hemibrain wiring lies outside the re-drawn wirings' range by more than the bar on the same side"
+    "record": "at couplings 0 and 1 only; a draw shows it when its change on the hemibrain wiring lies outside the re-drawn wirings' range by more than the bar on the same side",
+    "ruled": "accepted as coded: of record at couplings 0 and 1; elsewhere a change outside the range is tabled with the control not read and returns to a planner (moot: none lies outside)"
    },
    {
     "id": 6,
@@ -78,7 +83,8 @@
      "the hemibrain wiring's change against its base lowers the error",
      "the hemibrain wiring's change lies below the re-drawn wirings' range (the order's part lowers the error)"
     ],
-    "record": "the hemibrain wiring's change against its base; where the two differ it is flagged"
+    "record": "the hemibrain wiring's change against its base; where the two differ it is flagged",
+    "ruled": "accepted as coded: the hemibrain wiring's change against its base (the entry's (d), 'moves the model away'); moot"
    },
    {
     "id": 7,
@@ -88,7 +94,8 @@
      "the same on the evoked part (the window mean minus the settled pre-odor level)",
      "E79's rendered posterior-view maps over the calyx's APL nodes (units weighted by their nodes, blurred): not computed"
     ],
-    "record": "the window means (E79's form, the lock's saved tables), all of a panel's odors; the evoked part beside"
+    "record": "both tabled; the evoked part beside the flies' in the write-up",
+    "ruled": "changed in one respect: both tables stay; the write-up sets the evoked part beside the flies' 88 to 96 % (E79's maps are changes from a baseline), each odor's mean kept and removed, the window means beside"
    },
    {
     "id": 8,
@@ -97,7 +104,8 @@
      "not read: E160's part Z is not written (it waits on Tom)",
      "the score waits for part Z"
     ],
-    "record": "not read; no class or letter depends on it; read from the saved runs when part Z is in"
+    "record": "not read; no class or letter depends on it; read from the saved runs when part Z is in",
+    "ruled": "accepted as coded: not read while E160's part Z waits on Tom; read from the saved runs later"
    },
    {
     "id": 9,
@@ -106,13 +114,24 @@
      "as E139 and E161: any failed hold gives no gate class; a wiring with one counts as not moved",
      "the wiring alone left out of every class"
     ],
-    "record": "as E139 and E161 (moot when no hold fails)"
+    "record": "as E139 and E161 (moot when no hold fails)",
+    "ruled": "accepted as coded: as E139 and E161 (none failed in 116 reads)"
    }
-  ]
+  ],
+  "after_the_score": {
+   "source": "notes/E162_rulings.md, 'After the score: the open points of part S' (planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-04 04:35; with the score's results in view, after every read and before the letter was taken as final), and its edits, notes/E162_rulings_edits.md, 'After the score'",
+   "points": {
+    "1": "the co-response's reading in the classes (open point 1): megamat's somata alone, as coded",
+    "2": "a coupling that moves on one to three of the five wirings (open point 3): values and no class; (c), the list's last outcome, applies where no coupling is the order's or does something; a class that differs at matched response rates is a near-tie of that class and changes no letter (rule 5); the co-response describes, and no letter is held back on one cell of it (rule 2)",
+    "3": "the other seven open points accepted as coded, point 7 changed in one respect: both tables of the APL maps stay, the evoked part set beside the flies' 88 to 96 % in the write-up",
+    "4": "the letter: (c), nothing, by all three readings (of record, at matched response rates, under the all-flies spreads), coupling 0.3 on P3 named beside it as a near-tie of its coupling's class; no confirming read"
+   },
+   "supersedes": "the record of 2026-12-04 04:28 (file sha256 622b786b3f21e5c21ec2190f4e03e51bd3d43af1ca0a280259b276ee1fc2c627, at 5842fe5), kept with the first score's classes.json and score_open_points.json in results/E162_local_apl/score_before_ruling/"
+  }
  },
  "notes_sha256": {
-  "notes/E162_rulings.md": "68d20b19ffeb2dae96900dd60ad62f7d7260da90b957d3a1bc26fb247bde9a35",
-  "notes/E162_rulings_edits.md": "e16a0135b0b3bc08f842c22c4c9f6a100d681bc1e8381ce159a575c7d6787368",
+  "notes/E162_rulings.md": "3a1041987b25ee81ac40c4360fa85ac52fe5ac47482ad8e06b479cde21207e55",
+  "notes/E162_rulings_edits.md": "9a3b7500ed26bca81cd5f5ee3dfa9d7a45dc89b025eb760e9796d6def218bb31",
   "notes/E161_rulings.md": "2732c796562e2d4b49c74f748804fc25ce8fdc53bb2bfc92e0a5239d14cce6be",
   "notes/E161_rulings_edits.md": "e37ce1be5c414388e2a805481a7e2b56280e6ed4c4a13914fe635df9fbc7f848",
   "notes/E163_rulings.md": "e7bb4f4da2180f76a0a783b64406b3f231f13b016684cb1d66466f08246806fb",
@@ -121,9 +140,9 @@
  "lock_sha256": "a449c289dc2ff34eb8470eb5c81f8cf46ec5f634e80a73b1a35435f5a4c097b6",
  "lock_file_sha256": "a99eeb83b4a1f729218ba14d942af9ec163289625798c6e450056bc2aa2273c8",
  "host": "hal",
- "time": "2026-12-04 04:28",
+ "time": "2026-12-04 04:54",
  "commits": {
-  "queue_commit": "f8628ab28e0ff0c778bce1ebea792f310d89cbba",
+  "queue_commit": "5842fe56fe6342fb745da0ba8e3c2ce79d8d2f46",
   "queue_dirty": true,
   "pyolfsysm_commit": "b1e89d7d119bbbb4888f31de4d94938dbc4bd60a",
   "pyolfsysm_dirty": false,

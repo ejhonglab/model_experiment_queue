@@ -59,18 +59,22 @@ Parts (CLI `--part`):
   (the permuted units, 4 reads per panel), lanes and claims as E136's;
 - rulings: the score's rulings' record (experiments/E162_rulings.json, the same bytes in results/; commit it before
   the score): the rulings of 16:32, the readings taken from E161's and E163's scores so that the three read alike, and
-  the score's open points (OPEN_POINTS), pending a planner;
+  the score's open points (OPEN_POINTS) as ruled after the score (`after_the_score`: a coupling that moves on one to
+  three wirings gives values and no class, and (c) applies wherever no coupling is the order's or does something);
 - score: part S, after the reads (`part_score`: the gate as scored in E139 over the five wirings, the entry's classes
   "nothing", "does something" and "the order's" per coupling, the letter of record, at matched response rates and
   under the all-flies spreads and under every open point's alternatives; beside, every stage and view, the held-out
   somata, the co-response, the permuted units, the check at the largest coupling, the bands, the APL-effect
   statistics, the units' potentials and how much of the model's APL map is one pattern shared by all odors,
-  `apl_map_shared`; the zones are not read while E160's part Z is not written).
+  `apl_map_shared`; the zones are not read while E160's part Z is not written);
+- variants: the model-output archive's table of the reads (`write_variants`: variants.csv in results/, one row per
+  read the archive holds, for its params.csv; no simulation).
 
 Outputs: results/E162_local_apl/ in the shared directory (lock.json, builder_check.json, identity.json,
 identity_<wiring>.json, reads_<host>_<lane>.csv, provenance_read_<host>_<lane>.json, claims/,
 unit_potentials/<tag>.parquet; the score's rulings.json, classes.json, score_*.csv, score_open_points.json and
-provenance_score.json); runs in
+provenance_score.json; the first score's classes.json, score_open_points.json and rulings.json, kept as they stood
+before the ruling, in score_before_ruling/); runs in
 outputs/E162_local_apl/read/ and the archive's data/model_outputs/E162_local_apl/read/ (E134's step-3 layout, with
 <tag>_unit_potentials.parquet beside).
 
@@ -82,6 +86,7 @@ Usage (from the repository root):
         -m experiments.E162_local_apl --part read --set U --lane <host>[-<n>] [--reverse]
     ./venv/bin/python -u -m experiments.E162_local_apl --part rulings    # then commit experiments/E162_rulings.json
     nice -n 10 ./venv/bin/python -u -m experiments.E162_local_apl --part score   # from a clean checkout
+    ./venv/bin/python -u -m experiments.E162_local_apl --part variants   # then archive_tools/archive_model_outputs.py
 """
 from __future__ import annotations
 
@@ -1353,7 +1358,10 @@ def coresponse_changes(co: pd.DataFrame, name: str, family: str, value: str = 'e
     """Per reading of the co-response table (`co`: E163's `coresponse_table`), an arm's change of |`value`| from the
     family's on each of its wirings ('error' of record, 'matched_error' at matched response rates; read on the error's
     absolute value, E161's point 10), the family's spread (the SD of its |`value`| over its wirings, all eight), the
-    two means over the arm's wirings, and 'at_the_flies' (the arm's mean |`value`| inside the most atypical fly's)."""
+    two means over the arm's wirings, and 'at_the_flies' (the arm's mean |`value`| inside the most atypical fly's).
+    Beside, classing nothing (ruled after the score, edit 7): the signed `value`'s changes ('signed_changes', with
+    'arm_signed' and 'family_signed') and the family's signed spread ('signed_spread', the SD of its `value` over its
+    wirings)."""
     out = {}
     if not len(co) or value not in co.columns:
         return out
@@ -1370,7 +1378,11 @@ def coresponse_changes(co: pd.DataFrame, name: str, family: str, value: str = 'e
                    family_abs={str(w): float(fa[w]) for w in aa.index if w in fa.index},
                    spread=float(fa.std(ddof=1)) if len(fa) > 1 else np.nan, n_family_wirings=len(fa),
                    arm_mean_abs=float(aa.mean()), family_mean_abs_same_wirings=float(fa.reindex(aa.index).mean()),
-                   family_mean_abs_all=float(fa.mean()))
+                   family_mean_abs_all=float(fa.mean()),
+                   signed_changes={str(w): float(a[value][w] - f[value][w]) for w in a.index if w in f.index},
+                   arm_signed={str(w): float(x) for w, x in a[value].items()},
+                   family_signed={str(w): float(f[value][w]) for w in a.index if w in f.index},
+                   signed_spread=float(f[value].std(ddof=1)) if len(f) > 1 else np.nan)
         if flies in a.columns:
             rec['at_the_flies'] = bool(rec['arm_mean_abs'] <= float(a[flies].abs().max()))
         out[str(reading)] = rec
@@ -1383,9 +1395,10 @@ def coupling_class(stage_ch: Mapping[str, float], co_ch: Mapping[str, float], ba
     stage error's (`stage_ch`, beyond `bar`) and the co-response's |error| (`co_ch`, beyond the family's spread
     `co_spread`). A wiring with a failed hold (`failed`) has no class there and counts as not moved. 'nothing': no
     wiring moves either; 'does something' (of record): either quantity moves on `moves_on` or more of the wirings,
-    each quantity counted by itself, in either direction; 'between' otherwise; 'not read' while a change is missing.
-    Beside (open point 2): 'cls_union' (a wiring counts where either moves) and 'cls_same_direction' (a quantity's
-    wirings counted in one direction only)."""
+    each quantity counted by itself, in either direction; 'between' otherwise: moves on one to three wirings: values
+    and no class (ruled after the score, point 2); 'not read' while a change is missing. 'cells_beyond': one record per
+    moved cell (wiring, quantity 'stage' or 'coresponse', change, bar). Beside (open point 2): 'cls_union' (a wiring
+    counts where either moves) and 'cls_same_direction' (a quantity's wirings counted in one direction only)."""
     ws = list(wirings)
     miss = [w for w in ws if not (np.isfinite(stage_ch.get(w, np.nan)) and np.isfinite(co_ch.get(w, np.nan)))]
     if miss or not (np.isfinite(bar) and np.isfinite(co_spread)):
@@ -1401,6 +1414,9 @@ def coupling_class(stage_ch: Mapping[str, float], co_ch: Mapping[str, float], ba
                stage_changes={w: float(stage_ch[w]) for w in ws}, co_changes={w: float(co_ch[w]) for w in ws},
                stage_moved=st, co_moved=co, n_stage_moved=int(n_st), n_co_moved=int(n_co), n_union_moved=int(n_union),
                n_stage_one_direction=int(one_direction(st, stage_ch)), n_co_one_direction=int(one_direction(co, co_ch)))
+    rec['cells_beyond'] = [dict(wiring=w, quantity=q, change=float(chs[w]), bar=float(b))
+                           for w in ws for q, moved, chs, b in (('stage', st, stage_ch, bar),
+                                                                ('coresponse', co, co_ch, co_spread)) if moved[w]]
 
     def cls_of(does: bool) -> str:
         return 'does something' if does else 'nothing' if n_union == 0 else 'between'
@@ -1452,9 +1468,11 @@ def outcome_letter(identity_failed: bool, couplings: Mapping[str, Mapping], quan
     coupling its class under `cls_key` from `coupling_class` and 'orders', per quantity of `quantities`, from
     `the_orders`): (z) an identity is not exact (the builder runs it with no olfsysm change, as ruled at 16:32);
     (a) a coupling is the order's (`orders_key`) and nearer the flies (`nearer_key`); (d) the order's and further from
-    them; (b) a coupling does something; (c) every coupling does nothing. No letter while a coupling is not read, and
-    'a planner is asked' where none applies (a coupling moves on fewer than MOVES_ON wirings and none does something).
-    Returns dict(letter, why, carrying)."""
+    them; (b) a coupling does something; (c), the list's last, whenever no coupling is the order's or does something
+    (ruled after the score, point 2: a coupling that moves on one to three wirings, 'between', gives values and no
+    class). No letter while a coupling is not read. Returns dict(letter, why, carrying); (c) also
+    'nothing_on_every_wiring' (every coupling's class 'nothing') and 'between' (the couplings classed 'between', which
+    `why` names when there are any)."""
     if identity_failed:
         return dict(letter='z', why='an identity record is not exact', carrying=[])
     unread = [c for c, r in couplings.items() if r.get(cls_key) in (None, 'not read')]
@@ -1476,11 +1494,12 @@ def outcome_letter(identity_failed: bool, couplings: Mapping[str, Mapping], quan
     does = [c for c, r in couplings.items() if r[cls_key] == 'does something']
     if does:
         return dict(letter='b', why='', carrying=does)
-    if all(r[cls_key] == 'nothing' for r in couplings.values()):
-        return dict(letter='c', why='', carrying=list(couplings))
     between = [c for c, r in couplings.items() if r[cls_key] == 'between']
-    return dict(letter=None, carrying=[], why=(f'no outcome applies: {between} move on fewer than {MOVES_ON} wirings and '
-                                               'none does something or is the order\'s; a planner is asked'))
+    why = (f'{between} move on one to three of the wirings: values and no class (ruled after the score, point 2)'
+           if between else '')
+    return dict(letter='c', why=why, carrying=list(couplings),
+                nothing_on_every_wiring=bool(all(r[cls_key] == 'nothing' for r in couplings.values())),
+                between=between)
 
 
 # ---------------------------------------------------------------------------
@@ -1493,31 +1512,43 @@ SCORE_RULINGS_NOTES: Tuple[str, ...] = ('notes/E162_rulings.md', 'notes/E162_rul
 SCORE_PRECEDENT_NOTES: Tuple[str, ...] = ('notes/E161_rulings.md', 'notes/E161_rulings_edits.md',
                                           'notes/E163_rulings.md', 'notes/E163_rulings_edits.md')
 SCORE_OPEN_POINTS_NAME = 'score_open_points.json'
-# the choices the entry and the rulings leave to the score: each with its alternatives and the one the code uses as the
-# record, computed beside each other where cheap (score_open_points.json gives the letter under each); pending a
-# planner's ruling before the letter is treated as final
+# the first score's classes.json, score_open_points.json and rulings.json (04:33), kept as they stood, never rewritten
+SCORE_BEFORE_RULING = 'score_before_ruling'
+# the choices the entry and the rulings leave to the score: each with its alternatives, the one the code uses as the
+# record, computed beside each other where cheap (score_open_points.json gives the letter under each), and how it was
+# ruled after the score ('ruled')
 OPEN_POINTS: Tuple[Dict[str, object], ...] = (
     dict(id=1, point="the co-response's reading in the classes ('nothing', 'does something', 'the order's') and the "
                      "letter",
          alternatives=['megamat/kc_soma alone, by E160\'s reading of record (E161\'s and E163\'s (c) and (d))',
                        'each of E161\'s CO_READINGS by itself (validation2/k, apl16/on, apl16/off)'],
-         record="megamat/kc_soma alone; the other readings' classes and letters beside"),
+         record="megamat/kc_soma alone; the other readings' classes and letters beside",
+         ruled=("megamat's somata alone, as coded: the entry names one spread, at megamat's somata (E161's and E163's "
+                "precedent); the APL16 panel with APL off is the family's by construction, and with APL on the family "
+                "straddles the flies' mean and E160 read the absolute error inconsistent there; the other readings "
+                "beside")),
     dict(id=2, point="'does something: a coupling moves either beyond that on four of the five wirings'",
          alternatives=['each quantity by itself: the megamat stage error beyond the bar on four or more wirings, or '
                        "the co-response's |error| beyond the family's spread on four or more, in either direction",
                        'the union: a wiring counts where either quantity moves',
                        "each quantity by itself, the wirings counted in one direction only"],
-         record='each quantity by itself, in either direction'),
+         record='each quantity by itself, in either direction',
+         ruled=("accepted as coded: each quantity by itself, in either direction; the union and the one-direction "
+                "count beside")),
     dict(id=3, point="a coupling that moves on one to three of the five wirings (neither 'nothing' nor 'does "
                      "something') when no coupling does something or is the order's",
          alternatives=['no letter: a planner is asked', "counted as 'nothing' for (c)"],
-         record='no letter: a planner is asked'),
+         record='no letter: a planner is asked',
+         ruled=("values and no class: a coupling that moves on one to three wirings ('between') is recorded with its "
+                "cells beyond a bar, and (c), the list's last outcome, applies wherever no coupling is the order's or "
+                "does something")),
     dict(id=4, point="the quantity and bar of 'the order's'",
          alternatives=["either quantity: the megamat stage error with the bar (0.020), or the co-response's |error| at "
                        "megamat's somata with the family's spread there",
                        'the megamat stage error alone (the entry says "by more than the bar")',
                        "the co-response alone (the entry's 1 in 5 for the co-response)"],
-         record='either quantity, each with its own bar'),
+         record='either quantity, each with its own bar',
+         ruled=("accepted as coded: either quantity, each with its own bar, the co-response at megamat's somata")),
     dict(id=5, point="'the permuted units do not show it' at the couplings where part P read none (0.3, 3, the "
                      "largest), and what 'show it' means",
          alternatives=["the order's only at couplings 0 and 1, where the permuted units are read; elsewhere tabled as "
@@ -1526,33 +1557,43 @@ OPEN_POINTS: Tuple[Dict[str, object], ...] = (
                        "'show it' read as a draw's change within the bar of the hemibrain wiring's (beside, as "
                        "'permuted_within_bar_of_hemibrain')"],
          record=("at couplings 0 and 1 only; a draw shows it when its change on the hemibrain wiring lies outside the "
-                 "re-drawn wirings' range by more than the bar on the same side")),
+                 "re-drawn wirings' range by more than the bar on the same side"),
+         ruled=("accepted as coded: of record at couplings 0 and 1; elsewhere a change outside the range is tabled "
+                "with the control not read and returns to a planner (moot: none lies outside)")),
     dict(id=6, point="'nearer the flies' for (a) against (d)",
          alternatives=["the hemibrain wiring's change against its base lowers the error",
                        "the hemibrain wiring's change lies below the re-drawn wirings' range (the order's part lowers "
                        "the error)"],
-         record="the hemibrain wiring's change against its base; where the two differ it is flagged"),
+         record="the hemibrain wiring's change against its base; where the two differ it is flagged",
+         ruled=("accepted as coded: the hemibrain wiring's change against its base (the entry's (d), 'moves the model "
+                "away'); moot")),
     dict(id=7, point="how much of the model's APL map is one pattern shared by all odors",
          alternatives=["E79's svd_shared on the odor x unit table of window means with APL on, each odor's mean kept "
                        "and removed",
                        "the same on the evoked part (the window mean minus the settled pre-odor level)",
                        "E79's rendered posterior-view maps over the calyx's APL nodes (units weighted by their nodes, "
                        "blurred): not computed"],
-         record="the window means (E79's form, the lock's saved tables), all of a panel's odors; the evoked part beside"),
+         record="both tabled; the evoked part beside the flies' in the write-up",
+         ruled=("changed in one respect: both tables stay; the write-up sets the evoked part beside the flies' 88 to "
+                "96 % (E79's maps are changes from a baseline), each odor's mean kept and removed, the window means "
+                "beside")),
     dict(id=8, point="the co-responders by zone (the entry's part S)",
          alternatives=["not read: E160's part Z is not written (it waits on Tom)", 'the score waits for part Z'],
-         record="not read; no class or letter depends on it; read from the saved runs when part Z is in"),
+         record="not read; no class or letter depends on it; read from the saved runs when part Z is in",
+         ruled=("accepted as coded: not read while E160's part Z waits on Tom; read from the saved runs later")),
     dict(id=9, point='a failed hold in the classes',
          alternatives=["as E139 and E161: any failed hold gives no gate class; a wiring with one counts as not moved",
                        'the wiring alone left out of every class'],
-         record='as E139 and E161 (moot when no hold fails)'),
+         record='as E139 and E161 (moot when no hold fails)',
+         ruled=("accepted as coded: as E139 and E161 (none failed in 116 reads)")),
 )
 SCORE_RULINGS: Dict[str, object] = dict(
     source=("notes/E162_rulings.md, 'Before part U' (planned by a Fable subagent, claude-fable-5-2, spawned from viki "
             "2026-12-03 16:19; ruled 16:32, before any arm was read), and its Section 5 edits, "
             "notes/E162_rulings_edits.md, of which two are for the score; the readings of E161's score (its rulings of "
             "16:37) and E163's (its rulings of 15:52) taken so that the three experiments read alike, as hal's session "
-            "asked of its code subagent (2026-12-04); and the score's open points, pending a planner"),
+            "asked of its code subagent (2026-12-04); and the score's open points, ruled after the score "
+            "('after_the_score')"),
     lock=("the lock stands byte for byte (sha256 a449c289...); its sha256 selects the reads; this record is never the "
           "lock; no class, outcome or threshold of the entry changes"),
     before_part_u={
@@ -1587,6 +1628,28 @@ SCORE_RULINGS: Dict[str, object] = dict(
                    "classes.json and provenance_score.json (E161's edit 1, E163's edit 1)"),
     },
     open_points=list(OPEN_POINTS),
+    after_the_score=dict(
+        source=("notes/E162_rulings.md, 'After the score: the open points of part S' (planned by a Fable subagent, "
+                "claude-fable-5-2, spawned from viki 2026-12-04 04:35; with the score's results in view, after every "
+                "read and before the letter was taken as final), and its edits, notes/E162_rulings_edits.md, 'After the "
+                "score'"),
+        points={
+            '1': "the co-response's reading in the classes (open point 1): megamat's somata alone, as coded",
+            '2': ("a coupling that moves on one to three of the five wirings (open point 3): values and no class; (c), "
+                  "the list's last outcome, applies where no coupling is the order's or does something; a class that "
+                  "differs at matched response rates is a near-tie of that class and changes no letter (rule 5); the "
+                  "co-response describes, and no letter is held back on one cell of it (rule 2)"),
+            '3': ("the other seven open points accepted as coded, point 7 changed in one respect: both tables of the "
+                  "APL maps stay, the evoked part set beside the flies' 88 to 96 % in the write-up"),
+            '4': ("the letter: (c), nothing, by all three readings (of record, at matched response rates, under the "
+                  "all-flies spreads), coupling 0.3 on P3 named beside it as a near-tie of its coupling's class; no "
+                  "confirming read"),
+        },
+        supersedes=("the record of 2026-12-04 04:28 (file sha256 "
+                    "622b786b3f21e5c21ec2190f4e03e51bd3d43af1ca0a280259b276ee1fc2c627, at 5842fe5), kept with the "
+                    "first score's classes.json and score_open_points.json in results/E162_local_apl/"
+                    "score_before_ruling/"),
+    ),
 )
 
 
@@ -1599,7 +1662,8 @@ def score_rulings_contents() -> dict:
     precedents'), the lock's sha256 (its own, which selects the reads, and its file's)."""
     notes = {n: _sha256_file(H.shared_dir() / n) for n in SCORE_RULINGS_NOTES + SCORE_PRECEDENT_NOTES}
     return json.loads(json.dumps(dict(
-        experiment=EXPERIMENT, planner=RULINGS['planner'], ruled='2026-12-03 16:32, before part U',
+        experiment=EXPERIMENT, planner=RULINGS['planner'],
+        ruled='2026-12-03 16:32, before part U; after the score (planned 2026-12-04 04:35)',
         rulings=SCORE_RULINGS, notes_sha256=notes, lock_sha256=require_lock(check_git=False)['sha256'],
         lock_file_sha256=_sha256_file(LOCK_COPY), host=_host(), time=_now(), commits=_commits()),
         default=_json_default))
@@ -1638,6 +1702,101 @@ def require_score_rulings(check_git: bool = True) -> dict:
         raise ValueError("the rulings' record is of another lock")
     rec['sha256'] = _sha256_file(SCORE_RULINGS_COPY)
     return rec
+
+
+# ---------------------------------------------------------------------------
+# the model-output archive's table of the reads (as E161's `write_variants`)
+
+VARIANT_PARAM_KEYS: Tuple[str, ...] = ('fixed_thr', 'wAPLKC_scale', 'wKCAPL_scale', 'wAPLPN_scale', 'wPNAPL_scale',
+                                       'wKCKC_scale')
+VARIANT_READ_COLUMNS: Tuple[str, ...] = (
+    *VARIANT_PARAM_KEYS, *(f'off_{k}' for k in VARIANT_PARAM_KEYS), 'thr_factor', 'apl_factor', 'at_bound_thr',
+    'at_bound_apl', 'hold_n_sims', 'target_on', 'target_off', 'rate_on', 'rate_off', 'max_count_on', 'max_count_off',
+    'input_sha256')
+# the model's keyword arguments a row takes from its lane's provenance (the point's info['kws'] in
+# provenance_read_<host>_<lane>.json): the family's builder, the same for every read, and the units' coupling
+VARIANT_KWS: Tuple[str, ...] = ('apl_unit_coupling', 'kc_kc_tau', 'multibouton_claws', 'n_spikes_for_response',
+                                'one_row_per_claw', 'pn_claw_to_apl', 'prat_boutons', 'prat_claws',
+                                'use_connectome_APL_weights')
+
+
+def _provenance_kws() -> Dict[str, dict]:
+    """Per read tag, the model's keyword arguments and the wiring's fit its lane recorded (every
+    provenance_read_<host>_<lane>.json's points)."""
+    out = {}
+    for p in sorted(out_dir().glob('provenance_read_*.json')):
+        for tag, pt in (_read_json(p).get('points') or {}).items():
+            info = (pt or {}).get('info') or {}
+            out[str(tag)] = dict(kws=info.get('kws') or {}, fit_folder=info.get('fit_folder'),
+                                 fit_tag=info.get('fit_tag'))
+    return out
+
+
+def write_variants(arch: Optional[Path] = None, out: Optional[Path] = None) -> pd.DataFrame:
+    """variants.csv in out_dir(), for the model-output archive's params.csv (as E161's `write_variants`): one row per
+    read the archive holds (`arch`, default archive_dir(); read/<tag>_run.json, written there by `save_read` from every
+    host and lane). A row has the tag (the files' variant name), the arm, its coupling (name and value), the unit tables
+    ('hemibrain', or a permuted draw), their sha256 and the number of units, the panel and wiring, the family's saved
+    run the read started from, a description (kind), VARIANT_READ_COLUMNS from the tag's row of `reads_table` (the
+    run's own record where the row lacks one), the model's keyword arguments and the wiring's fit from the lane's
+    provenance (VARIANT_KWS, fit_folder, fit_tag), and where and when it ran. Each read's units (<tag>_units.json) and
+    their potentials (<tag>_unit_potentials.parquet) are in the archive beside the run. Written to `out` (default
+    variants.csv in out_dir()). A run with no row in the reads, or a tag twice, is refused."""
+    arch = Path(arch) if arch is not None else archive_dir()
+    reads = reads_table()
+    reads = reads.set_index('tag') if len(reads) else pd.DataFrame()
+    kws = _provenance_kws()
+    rows, unread = [], []
+    for q in sorted((arch / 'read').glob('*_run.json')):
+        d = json.loads(q.read_text())
+        tag = str(d.get('tag') or q.name[:-len('_run.json')])
+        if not len(reads) or tag not in reads.index:
+            unread.append(tag)
+            continue
+        row = reads.loc[tag]
+
+        def get(c, default=None):
+            v = row.get(c) if c in row.index else None
+            if v is None or (isinstance(v, float) and np.isnan(v)):
+                v = d.get(c, default)
+            return v
+        build = d.get('apl_unit_build') or {}
+        r = dict(tag=tag, variant=tag, arm=get('arm'), coupling=get('coupling'), coupling_value=get('coupling_value'),
+                 tables=get('tables'), tables_sha256=get('tables_sha256', build.get('tables_sha256')),
+                 n_units=get('n_units', build.get('n_units')), panel=get('panel'), wiring=get('wiring'),
+                 reading=d.get('reading', 'read'), model=d.get('model'), subdir='read', start_run=d.get('start_run'),
+                 start_source=d.get('start_source'))
+        r['kind'] = (f"APL as {r['n_units']} units ({r['tables']} unit tables) at coupling {r['coupling']} "
+                     f"({r['coupling_value']}) in the best family, on the {r['panel']} input, wiring {r['wiring']}, at "
+                     f"fixed scales from the family's saved run {r['start_run']}, both response rates held again at its "
+                     "own counts (E139's hold)")
+        for c in VARIANT_READ_COLUMNS:
+            v = get(c)
+            if v is None and c in VARIANT_PARAM_KEYS:
+                v = (d.get('params') or {}).get(c)
+            elif v is None and c.startswith('off_'):
+                v = (d.get('params_off') or {}).get(c[len('off_'):])
+            elif v is None and c in ('thr_factor', 'apl_factor', 'at_bound_thr', 'at_bound_apl', 'target_on',
+                                     'target_off'):
+                v = (d.get('hold') or {}).get(c)
+            elif v is None and c == 'hold_n_sims':
+                v = (d.get('hold') or {}).get('n_sims')
+            r[c] = v
+        k = kws.get(tag) or {}
+        r.update({c: (k.get('kws') or {}).get(c) for c in VARIANT_KWS})
+        r.update(fit_folder=k.get('fit_folder'), fit_tag=k.get('fit_tag'), host=get('host'), lane=get('lane'),
+                 time=get('time'), lock_sha256=get('lock_sha256'), queue_commit=get('queue_commit'),
+                 pyolfsysm_commit=get('pyolfsysm_commit'))
+        rows.append(r)
+    if unread:
+        raise ValueError(f'{len(unread)} archived runs have no row in the reads: {sorted(unread)[:5]}')
+    df = pd.DataFrame(rows)
+    if df.empty:
+        raise FileNotFoundError(f'no read/<tag>_run.json under {arch}')
+    if df.tag.duplicated().any():
+        raise ValueError(f'runs named twice: {sorted(df.loc[df.tag.duplicated(), "tag"])[:5]}')
+    df.to_csv(Path(out) if out is not None else out_dir() / 'variants.csv', index=False)
+    return df
 
 
 # ---------------------------------------------------------------------------
@@ -1760,8 +1919,9 @@ def score_values(F, allv: Sequence[str], ws_of: Mapping[str, Sequence[str]], sta
 def change_rows(F, names: Sequence[str], ws_of: Mapping[str, Sequence[str]], V: Mapping, co_ch: Mapping) -> pd.DataFrame:
     """Every arm's change against the family on each of its wirings, one row per quantity and wiring: the megamat stage
     error and each stage's population error (strength by odor, all flies), the held-out panels' KC somata (strength,
-    and every view beside), the co-response's |error| at each reading (of record and at matched rates) and the APL
-    effect's calibrated pattern parts. Columns name, coupling, tables, quantity, wiring, group ('hemibrain' or
+    and every view beside), the co-response's |error| at each reading (of record and at matched rates), beside its
+    signed error ('coresponse_signed_<value>/<reading>', classing nothing) and the APL effect's calibrated pattern
+    parts. Columns name, coupling, tables, quantity, wiring, group ('hemibrain' or
     'redrawn'), value, family, change."""
     from experiments import E139_normalization_ladder as E139
     fam = F.FAMILY
@@ -1791,6 +1951,8 @@ def change_rows(F, names: Sequence[str], ws_of: Mapping[str, Sequence[str]], V: 
                 for reading, rec in d.items():
                     if w in rec['changes']:
                         add(v, f'coresponse_abs_{val}/{reading}', w, rec['arm_abs'][w], rec['family_abs'][w])
+                    if w in rec.get('signed_changes', {}):
+                        add(v, f'coresponse_signed_{val}/{reading}', w, rec['arm_signed'][w], rec['family_signed'][w])
             pa, pf = V['parts'].get(v, {}).get(w), V['parts'].get(fam, {}).get(w)
             if pa and pf:
                 for k in ['mean_effect', *[f'{t}_{s}' for t in E139.PRICE_TARGETS for s in ('loss', 'pattern')]]:
@@ -1943,8 +2105,13 @@ def part_score() -> dict:
         rec_letter = dict(letters['record'], letter_matched=letters['matched']['letter'],
                           letter_all_flies_spreads=letters['all_flies_spreads']['letter'],
                           letter_near_tie=bool(len({x['letter'] for x in letters.values()}) > 1), readings=letters,
+                          between_by_reading={k: {c: xs[c].get('cells_beyond') for c in letters[k].get('between') or []}
+                                              for k, xs in readings.items()},
+                          class_near_ties={c: {k: xs[c].get('cls') for k, xs in readings.items()} for c in COUPLINGS
+                                           if len({xs[c].get('cls') for xs in readings.values()}) > 1},
                           rule_2=("E160 read the co-response not usable by rule 2 (its (e)): named beside every letter; "
-                                  "no choice rests on the co-response"))
+                                  "it describes, and no letter is held back on one cell of it (ruled after the score, "
+                                  "point 2)"))
         waits = []
         if co_status != 'read':
             waits.append(f'the co-response is not read ({co_status})')
@@ -1953,7 +2120,13 @@ def part_score() -> dict:
             waits.append(f'arms not read on all four panels of their wirings: {missing}')
         if waits:
             rec_letter.update(letter=None, why='; '.join(waits))
-        # the open points: the letter under every alternative (score_open_points.json)
+        fco = co[co.name == fam] if len(co) else co
+        co_family_spreads = {val: {str(r): dict(abs=float(g[val].abs().std(ddof=1)), signed=float(g[val].std(ddof=1)),
+                                                n_wirings=int(len(g)))
+                                   for r, g in fco.groupby('reading', sort=False)}
+                             for val in ('error', 'matched_error') if len(fco) and val in fco.columns}
+        # the open points: the letter under every alternative (score_open_points.json), now under the ruled letter;
+        # the letters that were in view when they were ruled are the first score's (score_before_ruling/)
         rd = readings['record']
         by_reading = {r: couplings_under(spreads['stage'], 'error', r) for r in E161.CO_READINGS}
         by_reading_brief = {r: {c: {k: x.get(k) for k in ('cls', 'n_stage_moved', 'n_co_moved', 'co_spread',
@@ -1986,12 +2159,13 @@ def part_score() -> dict:
                 x['letters'] = None
                 x['changes_the_letter'] = False
             open_points.append(x)
-        # beside: the permuted units against the hemibrain's units on the hemibrain wiring
+        # beside: the permuted units against the hemibrain's units on the hemibrain wiring (the signed co-response of
+        # edit 7 after the score stays in score_changes.csv and score_order.csv only)
         perm_side = []
         for p in [v for v in names if parse_arm(v)[1] != 'hemibrain']:
             c, _ = parse_arm(p)
             u = arm_name(c)
-            for q in sorted(set(ch[ch.name == p].quantity)):
+            for q in sorted(q for q in set(ch[ch.name == p].quantity) if not q.startswith('coresponse_signed_')):
                 a = ch[(ch.name == p) & (ch.quantity == q) & (ch.wiring == HEMIBRAIN)].change
                 b = ch[(ch.name == u) & (ch.quantity == q) & (ch.wiring == HEMIBRAIN)].change
                 s = summ[(summ.name == u) & (summ.quantity == q)]
@@ -2062,20 +2236,29 @@ def part_score() -> dict:
                    wirings=dict(U=list(U_WIRINGS), hemibrain=HEMIBRAIN, redrawn=list(REDRAWN)),
                    letter=rec_letter, couplings=readings['record'], couplings_matched=readings['matched'],
                    couplings_all_flies_spreads=readings['all_flies_spreads'],
-                   couplings_by_coresponse_reading=by_reading_brief, arms_detail=arms,
+                   couplings_by_coresponse_reading=by_reading_brief, coresponse_family_spreads=co_family_spreads,
+                   arms_detail=arms,
                    identities={w: r.get('exact') for w, r in idents.items()}, max_coupling_check=max_check,
                    realism=realism_beside, zones=zones, coresponse_status=co_status, spreads=spreads,
                    spreads_all_views=V['g_spreads'], spreads_all_flies=spreads_all,
                    spreads_all_flies_all_views=V['g_spreads_all'], spreads_bar_check_e139=V['bar_check'],
-                   open_points=[dict(id=x['id'], record=x['record'], changes_the_letter=x['changes_the_letter'])
-                                for x in open_points],
+                   open_points=[dict(id=x['id'], record=x['record'], ruled=x.get('ruled'),
+                                     changes_the_letter=x['changes_the_letter']) for x in open_points],
                    lock_sha256=lock['sha256'], lock_file_sha256=_sha256_file(LOCK_COPY), rulings_sha256=rul['sha256'],
                    time=_now(), host=_host())
         _write_json(out_dir() / 'classes.json', out)
+        before = _read_json(out_dir() / SCORE_BEFORE_RULING / SCORE_OPEN_POINTS_NAME)
+        in_view = {str(x['id']): x.get('letters') for x in before.get('open_points') or []}
+        for x in open_points:
+            x['letters_in_view'] = in_view.get(str(x['id']))
         _write_json(out_dir() / SCORE_OPEN_POINTS_NAME, dict(
-            experiment=EXPERIMENT, status='pending a planner: the letter is not final until these are ruled',
-            letter_of_record=rec_letter['letter'], open_points=open_points, rulings_sha256=rul['sha256'],
-            lock_sha256=lock['sha256'], time=_now(), host=_host(), **_commits()))
+            experiment=EXPERIMENT, status='ruled after the score', ruled=SCORE_RULINGS['after_the_score']['source'],
+            letter_of_record=rec_letter['letter'], open_points=open_points,
+            first_score=dict(folder=f'{SCORE_BEFORE_RULING}/', letter_of_record=before.get('letter_of_record'),
+                             rulings_sha256=before.get('rulings_sha256'),
+                             note=("the letters under each alternative as they were in view when the points were ruled "
+                                   "('letters_in_view'); 'letters' are under the ruled letter's rule")),
+            rulings_sha256=rul['sha256'], lock_sha256=lock['sha256'], time=_now(), host=_host(), **_commits()))
         _write_json(out_dir() / 'provenance_score.json', dict(
             part='score', script=SCRIPT, lock=lock['sha256'], lock_file_sha256=_sha256_file(LOCK_COPY),
             rulings=rul['sha256'], stage_lock=R.require_lock().get('sha256'), gate_measure=gate['gate'].get('measure'),
@@ -2089,7 +2272,7 @@ def part_score() -> dict:
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--part', required=True,
-                    choices=('lock', 'check', 'identity', 'identity-family', 'read', 'rulings', 'score'))
+                    choices=('lock', 'check', 'identity', 'identity-family', 'read', 'rulings', 'score', 'variants'))
     ap.add_argument('--set', default='U', choices=('U', 'P'))
     ap.add_argument('--lane', default='1')
     ap.add_argument('--reverse', action='store_true')
@@ -2114,6 +2297,9 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
               f"{rec['seconds']:.0f} s", flush=True)
     elif a.part == 'read':
         part_read(a.lane, a.set, a.reverse, a.reclaim)
+    elif a.part == 'variants':
+        df = write_variants()
+        print(f'E162 variants: {len(df)} reads -> {out_dir() / "variants.csv"}', flush=True)
     elif a.part == 'rulings':
         rec = write_score_rulings()
         print(f"E162 rulings: {SCORE_RULINGS_COPY} and {out_dir() / SCORE_RULINGS_NAME} (notes {rec['notes_sha256']}); "
