@@ -1,0 +1,90 @@
+{
+ "experiment": "E164_apl_evenness_stages",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-04 10:08",
+ "ruled": "2026-12-04 10:23",
+ "rulings": {
+  "source": "notes/E164_rulings.md, 'Before any arm was read: the lock's open points' (planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-04 10:08, posted by viki 2026-12-04 10:23, before any arm was read), and its Section 5 edits, notes/E164_rulings_edits.md (applied verbatim by viki), applied by hal's Opus code subagent",
+  "lock": "the lock stands byte for byte (sha256 011163a7...), the predictions and the hemibrain's identity with it; where a ruling corrects a line of the lock (points 1 and 10) or adds to it (the draws on S, the tables beside, the near-ties, part L at matched response rates), the ruling is of record",
+  "points": {
+   "2": "accepted as locked",
+   "4": "accepted as locked",
+   "5": "accepted as locked",
+   "11": "accepted as locked",
+   "12": "accepted as locked",
+   "13": "accepted as locked",
+   "14": "accepted as locked",
+   "16": "accepted as locked",
+   "18": "accepted as locked",
+   "1": "accepted: c_kj the loader's kept count, a_k the calyx's synapses on no claw, p_k the peduncle's (E96's counts; X1 and X2 E99's T2 and T1); the synapses on claws the wiring lacks are in no arm and number 2,816 for APL->KC (E96; the lock's 2,587 is the KC->APL count); X1 holds 22,042 of the calyx's 24,858 APL->KC synapses (88.7 %), not all",
+   "3": "accepted: Q2 in a pooled group n_k m_G (only under it does the entry's identity hold and are Q2's amounts Q3's); it concerns the 45 KCs of the one pooled group (11 and 12 claws)",
+   "6": "accepted: a KC's vector of counted claw weights moves as a whole, the breadth factor stays with its KC (E160's ruling 10); one permutation per wiring for all four panels, as E161's KP",
+   "7": "accepted: E161's class at megamat's somata on eight wirings, matched response rates beside; a T-only arm has no move for the letter and for (e) to (g) alike; 'Q3 does not move it' labels the case the entry leaves open, with Q1's and Q2's moves tabled",
+   "8": "accepted: a draw beyond is its mean change of |error| at megamat's somata over the wirings read, beyond the family's spread (0.637), either way; the three classes' order as locked; near-ties and two tables added (below)",
+   "9": "accepted: D1L by E161's points 4 and 6 (D1's power, DL's leave-out with the mixtures, the breadth taken again over the APL16 input); all eight wirings, no part S",
+   "10": "made precise: D1 moved the co-response on 6 of 8 wirings at megamat's somata and on 7 at validation2's baseline somata, at matched response rates on 5 and 7 (at validation2 only); part L's class is given again at matched response rates against D1's there, a differing class a near-tie (rule 5)",
+   "15": "accepted: part S's list as E161's and E163's, any exploring reading; the APL16 panel with APL on has a narrow spread (0.050) and may send most arms to S",
+   "17": "accepted: APL off as E161's ruling of 16:50; a failure is the builder's: no class, not counted for the letter, not (z), and a planner is asked"
+  },
+  "f_and_the_controls": {
+   "f": "(f) reads as written, with point 8's thresholds; no class or threshold is added to it",
+   "predictions": "the committed predictions stand and are scored as committed, each arm's shift beside the draws'; part A's shift for the draws is the index's own (it holds the family's responders fixed, which are by selection KCs with small weights)",
+   "draws_on_s": "QP1 and QP2 go to part S whatever T shows, while held and not yet read on all eight wirings",
+   "beside": "each arm's mean change minus the draws' on the same wirings ('not told apart' within the spread), with (e), (f) and (g); each arm's and draw's change on the hemibrain against the seven re-drawn wirings by E160's ruling 8, a lead (rule 4)",
+   "near_ties": "'the weight's' where Q3's mean change is not beyond the two draws' mean by more than the spread; 'the assignment's' where one draw of the two carries it; any class that differs at matched response rates",
+   "failed_holds": "a draw's mean over the wirings without a failed hold; a draw that stops is 'not read' for (f)"
+  },
+  "part_v": "settled for E161's arms: D2 and DL 'found again' at sets i and j (atlas, fcc7d6e), a lead by rules 3 and 4; E161's record is not rewritten; 'in one set' accepted as a near-tie; E164's arms read the same way once the score names any beyond the spread at validation2 (point 16)",
+  "edits": {
+   "before_the_lanes": "none",
+   "before_the_first_score": [
+    "1. the rulings' record: experiments/E164_rulings.json with the same bytes at results/E164_apl_evenness_stages/rulings.json, never the lock, with the points as ruled, the notes' provenance and the lock's and the predictions' sha256; the score refuses while it is missing",
+    "2. part S's list: QP1 and QP2 on s_arms whatever T shows, while held and not yet read on all eight wirings; the letter waits on them as on any arm of the list",
+    "3. each arm against the draws (entry_classes' versus_draws): at megamat's somata, of record and at matched response rates, the arm's mean change of |error| minus each draw's and minus the two draws' mean on the wirings both are read on; not_told_apart within the family's spread",
+    "4. (f)'s near-ties: also where 'the weight's' and Q3's mean change is not beyond the draws' mean by more than the spread, and where 'the assignment's' and exactly one draw is beyond",
+    "5. the hemibrain against the seven (a table, no class): for each draw and every arm read on eight wirings, its change on 'real', the seven's mean and E160's ruling-8 test on the changes",
+    "6. part L at matched response rates: part_l_matched from D1L's and D1's coresponse_matched, part_l_near_tie, the per-reading moves",
+    "7. a draw's mean: coresponse_beyond_spread and its matched twin over the arm's wirings without a failed hold; a draw not held gives None, so (f) reads 'not read'",
+    "8. predictions against reads: each arm's committed mean shift, the two draws' mean shift and their difference",
+    "9. in the record and the write-up, not the lock: 2,816 for point 1; D1's 6 and 7 of 8 for point 10; X1's 88.7 % of the calyx's APL->KC synapses"
+   ],
+   "before_a_confirming_read": "only under (a) or (b): experiments/E164_claims.json, as E161's ruling of 16:50, section 2, committed as the last commit before the read"
+  },
+  "record": {
+   "dropped_claw_aplkc": 2816,
+   "dropped_claw_kcapl": 2587,
+   "d1_moves_of_8": {
+    "megamat_kc_soma": 6,
+    "validation2_k": 7
+   },
+   "d1_moves_of_8_matched": {
+    "megamat_kc_soma": 5,
+    "validation2_k": 7
+   },
+   "x1_calyx_aplkc": {
+    "held": 22042,
+    "calyx": 24858,
+    "share": 0.887
+   },
+   "coresponse_spread_megamat": 0.637,
+   "apl16_on_spread": 0.05
+  }
+ },
+ "notes_sha256": {
+  "notes/E164_rulings.md": "77596a9d2f142ac08ede970c400e1a1b7a6ce81d429176203db4de1940426852",
+  "notes/E164_rulings_edits.md": "dc092f8f3e422f89580cd9ecdd49cca58647575d0151e5f5e05d019110f34398"
+ },
+ "lock_sha256": "011163a77999a85a0af49fabed44effad6734b6474dd28b3428f36e95afbe665",
+ "predictions_sha256": "548320936c097c0e92cd564d7811d2a8ef2ffc50a2f83be319e44808393ea267",
+ "host": "hal",
+ "time": "2026-12-04 10:30",
+ "commits": {
+  "queue_commit": "d71936e5c2644108cf36e07bd7722d064009aa64",
+  "queue_dirty": false,
+  "pyolfsysm_commit": "b1e89d7d119bbbb4888f31de4d94938dbc4bd60a",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ }
+}
