@@ -1898,6 +1898,9 @@ VARIANT_KWS: Tuple[str, ...] = ('pn_inhadd', 'pn_inhsc', 'kc_kc_tau', 'multibout
                                 'use_connectome_APL_weights')
 # the suffix of a threshold arm's megamat run read with its claws after the threshold (`save_read`)
 CLAW_AFTER_SUFFIX = '_clawafter'
+# the suffix of an APL16 read's run on E98's extended input (`run_extended`, saved by `save_read` as
+# '<tag>_extended_<on|acute_off>_<responses|spike_counts>.parquet', with no run record of its own)
+EXTENDED_SUFFIX = '_extended'
 
 
 def _provenance_kws() -> Dict[str, dict]:
@@ -1924,8 +1927,10 @@ def write_variants(arch: Optional[Path] = None, out: Optional[Path] = None) -> p
     (the run's own record where the row lacks one), whether its hold held (E161's `holds_failed`, E136's HOLD_TOL), the
     model's keyword arguments and the wiring's fit from the lane's provenance (VARIANT_KWS, fit_folder, fit_tag), and
     where and when it ran. Each KC's type, claws and threshold after the hold are in the archive beside the run
-    (<tag>_factors.parquet), and the APL16 reads' runs at a low concentration as <tag>_extended_*.parquet. Written to
-    `out` (default variants.csv in out_dir()). A run whose read has no row in the reads, or a tag twice, is refused."""
+    (<tag>_factors.parquet). An APL16 read's run on E98's extended input (the KCs at a low concentration, saved as
+    <tag>_extended_*.parquet with no run record) is a row of its own, '<tag>_extended', with its read's parameters and
+    the reading 'extended input'. Written to `out` (default variants.csv in out_dir()). A run whose read has no row in
+    the reads, or a tag twice, is refused."""
     from experiments import E136_stage_population_fit as F
     from experiments import E161_kc_specific_gains as E161
     arch = Path(arch) if arch is not None else archive_dir()
@@ -1987,6 +1992,12 @@ def write_variants(arch: Optional[Path] = None, out: Optional[Path] = None) -> p
                  time=get('time'), lock_sha256=get('lock_sha256'), queue_commit=get('queue_commit'),
                  pyolfsysm_commit=get('pyolfsysm_commit'))
         rows.append(r)
+        if not after and r['panel'] == 'apl16' and \
+                (arch / 'read' / f'{tag}{EXTENDED_SUFFIX}_on_spike_counts.parquet').exists():
+            rows.append(dict(r, tag=f'{tag}{EXTENDED_SUFFIX}', variant=f'{tag}{EXTENDED_SUFFIX}',
+                             reading="extended input (E98's b1_input: the APL16 panel's 16 odors, then the added "
+                                     "stimuli; the KCs at a low concentration by E102's reading)",
+                             kind=r['kind'] + "; run again at the read's held parameters on E98's extended input"))
     if unread:
         raise ValueError(f'{len(unread)} archived runs have no row in the reads: {sorted(unread)[:5]}')
     df = pd.DataFrame(rows)

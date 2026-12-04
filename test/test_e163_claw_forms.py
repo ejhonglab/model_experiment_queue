@@ -384,7 +384,8 @@ def test_the_same_at_both_bases_only_with_a_class_at_both():
 
 def test_write_variants_from_planted_runs(monkeypatch, tmp_path):
     """variants.csv has one row per archived run, its parameters from its read's row (the run's own record where the row
-    lacks one): a threshold arm's run with the claws after the threshold takes its read's row, part I's base runs are
+    lacks one): a threshold arm's run with the claws after the threshold and an APL16 read's run on the extended input
+    take their read's row, part I's base runs are
     rows with the role 'identity', a failed hold reads as not held, the builder's kwargs come from the lane's provenance
     (the weaker base's normalization from the run's record where the lane lacks it); an archived run with no row in the
     reads is refused."""
@@ -425,8 +426,9 @@ def test_write_variants_from_planted_runs(monkeypatch, tmp_path):
     kws = dict(kc_kc_tau=0.05, multibouton_claws='first', prat_claws=True, claw_thr=40.0)
     (res / 'provenance_read_h_l.json').write_text(json.dumps(dict(points={'C1_fam_megamat_P3': dict(info=dict(
         kws=kws, fit_folder='E72_wiring_population', fit_tag='w3'))})))
+    (arch / 'read' / 'G2b_inhadd314_apl16_M1_extended_on_spike_counts.parquet').write_bytes(b'')
     df = G.write_variants(arch).set_index('tag')
-    assert (res / 'variants.csv').exists() and len(df) == 5
+    assert (res / 'variants.csv').exists() and len(df) == 6
     c1, ca, g2, b, c2 = (df.loc[t] for t in ('C1_fam_megamat_P3', 'C1_fam_megamat_P3_clawafter',
                                              'G2b_inhadd314_apl16_M1', 'B_fam_megamat_real', 'C2_fam_megamat_P4'))
     assert c1.fixed_thr == 7.0 and ca.fixed_thr == 7.0 and g2.fixed_thr == p['fixed_thr'] and c1.off_wAPLKC_scale == 0.0
@@ -437,6 +439,9 @@ def test_write_variants_from_planted_runs(monkeypatch, tmp_path):
     assert c1.multibouton_claws == 'first' and c1.fit_tag == 'w3' and pd.isna(g2.fit_tag)
     assert bool(c1.held) and bool(g2.held) and bool(b.held) and not bool(c2.held)
     assert c1.thr_factor == 1.2 and c1.hold_n_sims == 37 and c1.start_source == 'E134:step3'
+    ext = df.loc['G2b_inhadd314_apl16_M1_extended']
+    assert ext.reading.startswith('extended input') and ext.power == 1.0 and ext.arm == 'G2b'
+    assert ext.role == 'glomerulus gain' and ext.fixed_thr == g2.fixed_thr
     # a run with no row in the reads, or a run after the threshold whose read has none, is refused
     for tag in ('G1_fam_megamat_P4', 'C1_fam_megamat_M2_clawafter'):
         q = arch / 'read' / f'{tag}_run.json'
