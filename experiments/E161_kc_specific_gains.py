@@ -883,6 +883,9 @@ def read(arm: str, wiring: str, panel: str, lane: str, reclaim: bool = False, do
     if done is not None and tag in done:
         return None
     lock = require_lock()
+    why = identity_waits(wiring, lock)
+    if why:
+        raise RuntimeError(f'{tag}: {why}')
     if not B.claim(tag, lane, reclaim, root=out_dir()):
         print(f'E161 {tag}: claimed by another process, skipped', flush=True)
         return None
@@ -945,6 +948,25 @@ def read(arm: str, wiring: str, panel: str, lane: str, reclaim: bool = False, do
         raise
 
 
+def identity_waits(wiring: str, lock: Optional[Mapping] = None) -> Optional[str]:
+    """Why a wiring's reads must wait for part I (None if they need not; as E163's `identity_waits`, the rulings of
+    16:37, point 3): results/.../identity_<wiring>.json absent, under another lock than the committed one, not exact, or
+    without the family's exact check on every panel."""
+    rec = _read_json(out_dir() / f'identity_{wiring}.json')
+    if not rec:
+        return f'part I is not done on {wiring} (no identity_{wiring}.json)'
+    lock = lock if lock is not None else require_lock()
+    if rec.get('lock_sha256') != lock['sha256']:
+        return f'identity_{wiring}.json is under another lock'
+    if rec.get('exact') is not True:
+        return f'the identity on {wiring} is not exact (outcome (z): its reads stop)'
+    fam = rec.get('family') or {}
+    missing = [p for p in PANELS if p not in fam or any(v != 0 for v in (fam[p].get('differ') or {'x': 1}).values())]
+    if missing:
+        return f'the identity on {wiring} has no exact check of the family on {missing}'
+    return None
+
+
 def wirings_of(which: str) -> Tuple[str, ...]:
     """'T', 'S' or 'all' as wiring labels (E136's)."""
     from experiments import E136_stage_population_fit as F
@@ -962,10 +984,17 @@ def planned_reads(arms: Sequence[str], wirings: Sequence[str]) -> List[Tuple[str
 def part_read(lane: str, arms: Sequence[str], wirings: Sequence[str], reverse: bool = False,
               reclaim: bool = False) -> None:
     """A lane of reads: every planned read (`planned_reads`; reversed with `reverse`) not done or claimed elsewhere;
-    DL's reads are skipped while dl_choice.json is not written."""
-    require_lock()
+    DL's reads are skipped while dl_choice.json is not written, and a wiring's reads while its identity is not exact
+    (`identity_waits`: P1, P2 and M1 before part S)."""
+    lock = require_lock()
     jobs = planned_reads(arms, wirings)
+    waits = {w: identity_waits(w, lock) for w in dict.fromkeys(w for _, _, w in jobs)}
+    for w, why in waits.items():
+        if why:
+            print(f'E161 {w}: its reads are skipped, {why}', flush=True)
     for a, p, w in (jobs[::-1] if reverse else jobs):
+        if waits[w]:
+            continue
         if ARMS[a].thr_power == 'dl':
             try:
                 dl_power()
@@ -1176,16 +1205,25 @@ def coresponse(run, reading: str, wiring: str) -> dict:
     fixes them: E160's `run_coresponse(run, reading, wiring)` (a dict with 'value' and 'error', and 'flies_max_error',
     the most atypical fly's error, where E160 gives it; built on E160's `model_values(run, reading, wiring)`,
     `matched_criterion`, `co_response`, `flies_of` and `one_fly_error` as its lock reads them). The hook E161's score
-    waits on: RuntimeError until E160's lock is written and E160 gives `run_coresponse`."""
+    waits on: RuntimeError until E160's lock is written and E160 gives `run_coresponse`. Beside, at matched response
+    rates through E160's part-M path (the rulings of 16:37, edit 3): 'matched_value', 'matched_error' (the same one-fly
+    units), 'matched_flies_max_error' and 'matched_attained_minus_fly'."""
     from experiments import E160_coresponders as E160
     require_e160_lock()
     fn = getattr(E160, 'run_coresponse', None)
     if fn is None:
         raise RuntimeError("waiting on E160: it gives no run_coresponse(run, reading, wiring) yet")
     try:
-        return dict(fn(run, reading, wiring))
+        rec = dict(fn(run, reading, wiring))
+        # beside, at matched response rates through E160's part-M path (`model_stats` of `model_values` under the
+        # reading of record), as E163's `coresponse_rows`
+        row, _ = E160.model_stats(E160.model_values(run, reading, wiring), reading, E160.RECORD_READING)
     except (NotImplementedError, PermissionError) as e:
         raise RuntimeError(f'waiting on E160: {e}') from e
+    rec.update(matched_value=float(row['matched_value']), matched_error=float(row['matched_error']),
+               matched_flies_max_error=float(row['flies_atyp'] / row['flies_unit']),
+               matched_attained_minus_fly=float(row['matched_attained_minus_fly']))
+    return rec
 
 
 def coresponse_table(F, names: Sequence[str], wirings_of: Mapping[str, Sequence[str]]) -> Tuple[pd.DataFrame, str]:
@@ -1205,36 +1243,76 @@ def coresponse_table(F, names: Sequence[str], wirings_of: Mapping[str, Sequence[
     return pd.DataFrame(rows), 'read'
 
 
-def coresponse_classes(co: pd.DataFrame, arm: str, family: str) -> dict:
+def failed_wirings(failed_tags: Sequence[str]) -> set:
+    """The wirings of failed holds' read tags ('<arm>_<panel>_<wiring>'), on any panel."""
+    return {str(t).rsplit('_', 1)[1] for t in failed_tags}
+
+
+def coresponse_classes(co: pd.DataFrame, arm: str, family: str, failed: Sequence[str] = (), value: str = 'error',
+                       flies: str = 'flies_max_error', wirings: Optional[Sequence[str]] = None) -> dict:
     """The co-response classes of an arm against the family (the entry's, read on the error's absolute value as ruled,
-    point 10): per reading the per-wiring changes of |error|, the family's spread over its wirings (the SD of its
-    |error|), "moves toward the flies" (|error| falls by more than that spread on CO_MOVES_ON of the eight wirings; on
-    every T wiring when the arm is read on T only, beside), "at the flies'" (the arm's mean |error| inside the most
-    atypical fly's, where E160 gives it) and "moved beyond the spread on T" (the mean change of |error| over T beyond
-    the spread either way, which sends an arm to S)."""
+    point 10, with E163's point 15 as the rulings of 16:37 take it: a wiring in `failed`, one where a hold of any of the
+    arm's reads failed, counts as not fallen and is listed), per reading of CO_READINGS: the per-wiring changes of
+    |error| (`value`: 'error' of record, 'matched_error' at matched response rates), the family's spread over its
+    wirings (the SD of its |error|), 'moves_toward' (|error| falls by more than that spread on CO_MOVES_ON of the eight
+    wirings), 'moves_toward_on_T' (on every T wiring, beside), 'moved_beyond_spread_T' (the mean change over T beyond the
+    spread either way, which sends an arm to S), 'at_the_flies' (the arm's mean |error| inside the most atypical fly's,
+    `flies`). The same as E163's `coresponse_classes` on the same table (tested)."""
     from experiments import E136_stage_population_fit as F
     out = {}
-    if not len(co):
+    if not len(co) or value not in co.columns:
         return out
+    bad = set(failed)
     for reading in CO_READINGS:
         f = co[(co.name == family) & (co.reading == reading)].set_index('wiring')
         a = co[(co.name == arm) & (co.reading == reading)].set_index('wiring')
+        if wirings is not None:
+            a = a[a.index.isin(list(wirings))]
         if not len(f) or not len(a):
             continue
-        fa, aa = f.error.abs(), a.error.abs()
+        fa, aa = f[value].abs(), a[value].abs()
         spread = float(fa.std(ddof=1)) if len(fa) > 1 else np.nan
         ch = {w: float(aa[w] - fa[w]) for w in aa.index if w in fa.index}
-        n_fall = sum(c < -spread for c in ch.values())
+        fell = {w: bool(c < -spread and w not in bad) for w, c in ch.items()}
         t = [ch[w] for w in F.T_WIRINGS if w in ch]
-        rec = dict(changes=ch, spread=spread, n_wirings=len(ch), n_fall=int(n_fall),
-                   moves_toward=bool(len(ch) == len(F.WIRINGS) and n_fall >= CO_MOVES_ON),
-                   moves_toward_on_T=bool(len(t) == len(F.T_WIRINGS) and all(c < -spread for c in t)),
+        rec = dict(changes=ch, spread=spread, n_wirings=len(ch), n_fall=int(sum(fell.values())),
+                   failed_wirings=sorted(bad & set(ch)),
+                   moves_toward=bool(len(ch) == len(F.WIRINGS) and sum(fell.values()) >= CO_MOVES_ON),
+                   moves_toward_on_T=bool(len(t) == len(F.T_WIRINGS) and all(fell.get(w) for w in F.T_WIRINGS)),
                    moved_beyond_spread_T=bool(len(t) == len(F.T_WIRINGS) and abs(np.mean(t)) > spread),
-                   arm_mean_abs_error=float(aa.mean()), family_mean_abs_error=float(fa.mean()))
-        if 'flies_max_error' in a.columns:
-            rec['at_the_flies'] = bool(rec['arm_mean_abs_error'] <= float(a.flies_max_error.abs().max()))
+                   arm_mean_abs_error=float(aa.mean()), base_mean_abs_error=float(fa.mean()))
+        if flies in a.columns:
+            rec['at_the_flies'] = bool(rec['arm_mean_abs_error'] <= float(a[flies].abs().max()))
         out[reading] = rec
     return out
+
+
+def coresponse_near_ties(record: Mapping, matched: Mapping) -> Dict[str, bool]:
+    """Per reading read both ways, whether a co-response class ('moves_toward', 'moves_toward_on_T', 'at_the_flies')
+    differs between the reading of record and matched response rates (a near-tie, rule 5; E163's)."""
+    keys = ('moves_toward', 'moves_toward_on_T', 'at_the_flies')
+    return {r: bool(any(record[r].get(k) != matched[r].get(k) for k in keys if k in record[r] or k in matched[r]))
+            for r in record if r in matched}
+
+
+def free_on_the_gate(co_classes: Mapping, gate: Mapping, failed: Sequence[str]) -> Tuple[bool, List[str]]:
+    """"Free on the gate" (the entry's, the rulings of 16:37): the arm moves the co-response toward the flies at
+    megamat's and validation2's baseline somata (CO_GATE_READINGS, `co_classes`) and raises neither the megamat stage
+    error nor any stage or held-out panel by more than its spread (`gate`: E136's `classify` record); never with a
+    failed hold. Returns (whether, what it failed on)."""
+    why = []
+    if failed:
+        why.append('a failed hold: ' + ', '.join(failed))
+    for r in CO_GATE_READINGS:
+        if not (co_classes.get(r) or {}).get('moves_toward'):
+            why.append(f'does not move the co-response toward the flies at {r}')
+    if (gate.get('megamat') or {}).get('worse_than_spread'):
+        why.append('the megamat stage error rises by more than its spread')
+    if gate.get('stage_worse'):
+        why.append('a stage rises by more than its spread: ' + ', '.join(gate['stage_worse']))
+    if gate.get('panel_worse'):
+        why.append('a held-out panel is worse by more than its spread: ' + ', '.join(gate['panel_worse']))
+    return (not why and bool(co_classes)), why
 
 
 def aa_entries(F, name: str, wirings: Sequence[str]) -> Optional[pd.DataFrame]:
@@ -1323,6 +1401,35 @@ def k0_off_its_panel(F, k0: Mapping, spreads: Mapping[str, float], pat: pd.DataF
     return dict(cls=bool(ok), readings=readings)
 
 
+def apl_off_check(arm: str, reads: pd.DataFrame, wirings: Sequence[str]) -> dict:
+    """APL off, the family's (the rulings of 16:37, point 3, E162's point 1): for an arm with no threshold factor (K0,
+    KP1, KP2, B1, B2, T1, T2, T3: they change only weights to or from APL, which APL off silences), every read's hold has
+    a threshold factor of exactly 1 and its APL-off spike counts and responses differ in 0 entries from the family's
+    saved run on that panel and wiring (`start_point`). Returns dict(apl_off_is_family, n_reads, failures); None for
+    an arm with a threshold factor."""
+    if ARMS[arm].thr_form is not None:
+        return dict(apl_off_is_family=None, why='the arm has a threshold factor')
+    from experiments import E136_stage_population_fit as F
+    fails, n = [], 0
+    for w in wirings:
+        for panel in PANELS:
+            tag = read_tag(arm, panel, w)
+            r = reads[reads.tag == tag]
+            run = load_variant_run(F.ReadPoint(arm, panel, w, None))
+            if not len(r) or run is None:
+                fails.append(dict(tag=tag, why='read missing'))
+                continue
+            n += 1
+            if float(r.thr_factor.iloc[-1]) != 1.0:
+                fails.append(dict(tag=tag, why=f'threshold factor {float(r.thr_factor.iloc[-1])!r}'))
+            _, fam = start_point(w, panel)
+            d = {k: _differ(run.conditions['off'][k], fam.conditions['off'][k]) for k in ('spike_counts', 'responses')}
+            if any(v != 0 for v in d.values()):
+                fails.append(dict(tag=tag, why=f'APL off differs from the family: {d}'))
+    return dict(apl_off_is_family=not fails, n_reads=n, failures=fails,
+                note="the APL-off runs are the family's by construction (both APL output scales 0)")
+
+
 def kp_changed_shares(names: Sequence[str], wirings_of: Mapping[str, Sequence[str]]) -> pd.DataFrame:
     """Per KP draw and wiring, the share of KCs whose breadth the draw changed (its factors table's breadth against
     the family's, E83's `wiring_parts`)."""
@@ -1349,6 +1456,54 @@ def kp_changed_shares(names: Sequence[str], wirings_of: Mapping[str, Sequence[st
     return pd.DataFrame(rows)
 
 
+# the letter's arms (the rulings of 16:37, point 1): the gain arms carry it; K0 and KP are controls, classed and
+# tabled beside with (e)
+GAIN_ARMS: Tuple[str, ...] = ('B1', 'B2', 'T1', 'T2', 'T3', 'H1', 'H2', 'D1', 'D2', 'DL')
+CONTROL_ARMS: Tuple[str, ...] = ('K0', 'KP1', 'KP2')
+# the three readings of the letter: of record, at matched response rates, under the all-flies spreads (rule 5)
+LETTER_KEYS: Dict[str, Tuple[str, str, str]] = {
+    'record': ('cls', 'free_on_the_gate', 'moves_toward'),
+    'matched': ('cls', 'free_on_the_gate_matched', 'moves_toward_matched'),
+    'all_flies_spreads': ('cls_all_flies_spreads', 'free_on_the_gate_all_flies_spreads', 'moves_toward'),
+}
+
+
+def gain_letter(classes: Mapping[str, Mapping], identity_failed: bool, waits: Sequence[str] = (),
+                reading: str = 'record') -> dict:
+    """The entry's letter over the gain arms (the rulings of 16:37, point 1 and edit 4), by E163's `outcome_letter`:
+    (z) if an identity is not exact or every gain arm read is not held (its holds failing on two or more T wirings);
+    no letter while anything in `waits` (the co-response not read, a gain arm's T reads missing, an arm waiting on part
+    S); no letter, 'a planner is asked', if no gain arm is counted; otherwise the first of (a) to (d) over the gain arms
+    counted: held, with no failed hold, APL off the family's where it has no threshold factor. `reading`: LETTER_KEYS'
+    reading of the class, "free on the gate" and "moves the co-response" (at megamat's somata). The controls never
+    enter. Returns dict(letter, why, reading, counted, carrying, and for (c) what each moving arm's "free on the gate"
+    failed on)."""
+    from experiments.E163_claw_forms import outcome_letter
+    ck, fk, mk = LETTER_KEYS[reading]
+    have = [a for a in GAIN_ARMS if a in classes]
+    held = [a for a in have if classes[a].get('held')]
+    counted = [a for a in held if not classes[a].get('holds_failed') and classes[a].get('apl_off_is_family') is not False]
+    rec = dict(reading=reading, gain_arms=list(GAIN_ARMS), read=have, held=held, counted=counted, carrying=[])
+    if identity_failed:
+        return dict(rec, letter='z', why='an identity record is not exact')
+    if waits:
+        return dict(rec, letter=None, why='; '.join(waits))
+    if have and not held:
+        return dict(rec, letter='z', why='every gain arm is not held (its holds fail on two or more T wirings)')
+    if not counted:
+        return dict(rec, letter=None, why='no gain arm is counted: no letter, a planner is asked')
+    view = {a: dict(cls=classes[a].get(ck), free_on_the_gate=classes[a].get(fk), moves_toward=classes[a].get(mk))
+            for a in counted}
+    letter = outcome_letter(False, view)
+    carry = {'a': [a for a in counted if view[a]['cls'] == 'holds'],
+             'b': [a for a in counted if view[a]['free_on_the_gate']],
+             'c': [a for a in counted if view[a]['moves_toward']], 'd': []}[letter]
+    rec.update(letter=letter, why='', carrying=carry)
+    if letter == 'c':
+        rec['c_free_on_the_gate_failed_on'] = {a: classes[a].get(f'{fk}_failed_on') for a in carry}
+    return rec
+
+
 def realism_rows(reads: pd.DataFrame, arm: str) -> dict:
     """The realism the entry names for every arm, from its reads' rows: the largest ratio of the largest to the smallest
     KC threshold, the spreads (CV over KCs) of the weights to and from APL, the largest spike counts, the response rates
@@ -1368,6 +1523,127 @@ def realism_rows(reads: pd.DataFrame, arm: str) -> dict:
     return out
 
 
+# ---------------------------------------------------------------------------
+# the rulings of 2026-12-03 16:37 before the first score (notes/E161_rulings.md, "Before the first score: reading alike
+# with E160 and E163", and its Section 5 edits, notes/E161_rulings_edits.md), a record of their own; the lock stands
+# byte for byte (its sha256 selects the reads)
+
+SCORE_RULINGS_COPY = H.HERE / 'experiments' / 'E161_rulings.json'
+SCORE_RULINGS_NAME = 'rulings.json'
+SCORE_RULINGS_NOTES: Tuple[str, ...] = ('notes/E161_rulings.md', 'notes/E161_rulings_edits.md')
+SCORE_RULINGS_PLANNER = 'a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-03 16:37'
+SCORE_RULINGS: Dict[str, object] = dict(
+    source=("notes/E161_rulings.md, 'Before the first score: reading alike with E160 and E163' (planned by "
+            + SCORE_RULINGS_PLANNER + "; after parts B and T were read and before any arm's value was read or scored), "
+            "and its Section 5 edits, notes/E161_rulings_edits.md (applied verbatim by viki), applied by viki's code "
+            "subagent"),
+    lock=("the lock stands byte for byte (sha256 58257992...); its sha256 selects the reads; this record is never the "
+          "lock; no class, outcome or threshold of the entry changes"),
+    points={
+        '1': ("the classes and the letter made precise: 'moves the co-response toward the flies' on |error| by E160's "
+              "reading of record, the spread the SD over the family's eight wirings of its |error| at that reading, a "
+              "wiring where the hold of any of the arm's four reads failed counted as not fallen (E163's point 15); "
+              "matched response rates beside (E160's reading at each fly's response rate), the same classes under "
+              "them, a class that differs a near-tie; 'free on the gate' at megamat's and validation2's baseline "
+              "somata by the reading of record, never with a failed hold; an arm with a failed hold has no class, one "
+              "whose holds fail on two or more T wirings stops; (z) is the experiment's letter only where an identity "
+              "fails or every gain arm stops; (c) and (d) read 'moves the co-response' at megamat's somata, "
+              "validation2's baseline somata and the APL16 readings beside; the letter the first of (a) to (d) over "
+              "the gain arms without a failed hold (B1, B2, T1, T2, T3, H1, H2, D1, D2, and DL where read) by E163's "
+              "rule, K0 and KP controls classed and tabled with (e); given again at matched rates and under the "
+              "all-flies spreads, a differing letter a near-tie; none while an arm waits on part S; if no gain arm is "
+              "left without a failed hold, a planner is asked"),
+        '2': ("the confirming read of (a) and (b): once, after the final score, only for a letter (a) or (b) and the "
+              "arms that carry it, at validation2's sets i and j and the control mixtures, with committed claims "
+              "first (experiments/E161_claims.json); not opened by this record (edits 8 to 10 wait for such a letter)"),
+        '3': ("the rulings' record a file of its own; APL off for K0, KP1, KP2, B1, B2, T1, T2, T3 checked as the "
+              "family's (the hold's threshold factor 1, 0 differing APL-off counts) and tabled as the family's, a "
+              "failure the builder's for a planner; reads refuse a wiring whose identity is not exact (P1, P2, M1 "
+              "before part S); rule 2 (E160's (e)) named beside every letter, no choice rests on the co-response; not "
+              "taken over: E163's point 9, E160's four-wiring minimum, E162's start and targets, E163's point 13"),
+    },
+    edits={
+        'applied_before_the_first_score': [
+            "1. the rulings' record: experiments/E161_rulings.json and results/E161_kc_specific_gains/rulings.json, the "
+            "same bytes, both notes' sha256 and the lock's; require_rulings; part_score refuses without it and writes "
+            "its sha256 into classes.json and provenance_score.json",
+            "2. failed holds (E163's point 15): coresponse_classes takes the arm's failed wirings (holds_failed's tags, "
+            "any panel), not counted as fallen and listed; free_on_the_gate False with any failed hold; per arm 'held' "
+            "(holds failed on fewer than two T wirings), cls 'not held' otherwise",
+            "3. matched response rates: each co-response row with matched_value, matched_error, "
+            "matched_flies_max_error, matched_attained_minus_fly through E160's part-M path; per arm "
+            "coresponse_matched, coresponse_near_ties, free_on_the_gate at matched rates and under the all-flies "
+            "spreads; part S's list on the reading of record, an arm moved on T at matched rates only named beside",
+            "4. the letter: GAIN_ARMS and CONTROL_ARMS; per arm moves_toward of record at megamat/kc_soma; letter by "
+            "E163's outcome_letter over the gain arms with no failed hold; 'z' where an identity record is not exact "
+            "or every gain arm is not held; None with its reason while the co-response is not read, a gain arm's T "
+            "reads are missing (DL unless dl_choice.json says it is not read) or s_arms is not empty; None, a "
+            "planner is asked, if no gain arm is counted; letter_matched, letter_all_flies_spreads, letter_near_tie; "
+            "the arms that carry it; for (c) what each moving arm's 'free on the gate' failed on; the controls' "
+            "classes beside, flagged where one has the class that would carry (a) or (b)",
+            "5. APL off: for the arms with no threshold factor, every read's threshold factor 1 and 0 differing APL-off "
+            "spike counts and responses against the family's saved run; apl_off_is_family per arm; an arm that fails "
+            "gets no class and no part in the letter and is named for a planner",
+            "6. tests on planted tables",
+            "7. read refuses a wiring whose identity_<wiring>.json is not exact (identity_waits)",
+        ],
+        'waiting_for_a_final_letter_a_or_b': [
+            '8. --part claims', '9. --part confirm', '10. their tests on planted values',
+        ],
+    },
+)
+
+
+def _sha256_file(path: Path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def rulings_contents() -> dict:
+    """The rulings' record: SCORE_RULINGS, the two notes' sha256 as they stand when it is written, the lock's sha256
+    (its own, which selects the reads, and its file's)."""
+    notes = {n: _sha256_file(H.shared_dir() / n) for n in SCORE_RULINGS_NOTES}
+    return json.loads(json.dumps(dict(
+        experiment=EXPERIMENT, planner=SCORE_RULINGS_PLANNER, ruled='2026-12-03, before the first score',
+        rulings=SCORE_RULINGS, notes_sha256=notes, lock_sha256=require_lock()['sha256'],
+        lock_file_sha256=_sha256_file(LOCK_PATH), host=_host(), time=_now(), commits=_commits()),
+        default=_json_default))
+
+
+def write_rulings() -> dict:
+    """The rulings' record (`rulings_contents`), written to experiments/E161_rulings.json and results/.../rulings.json
+    with the same bytes (never the lock); commit the first before the first score."""
+    rec = rulings_contents()
+    txt = json.dumps(rec, indent=1, default=_json_default) + '\n'
+    SCORE_RULINGS_COPY.write_text(txt)
+    dst = out_dir() / SCORE_RULINGS_NAME
+    tmp = dst.with_name(f'.{SCORE_RULINGS_NAME}.{_host()}.{os.getpid()}.tmp')
+    tmp.write_text(txt)
+    os.replace(tmp, dst)
+    return rec
+
+
+def require_rulings(check_git: bool = True) -> dict:
+    """The committed rulings' record (as E163's): experiments/E161_rulings.json committed with no uncommitted change
+    (unless not `check_git`), the same bytes as results/.../rulings.json, its rulings the code's SCORE_RULINGS, its lock
+    the committed lock; PermissionError otherwise (ValueError for other rulings or another lock). Its sha256 (of the
+    file) in 'sha256'. The score refuses without it."""
+    from kcq import stage_readings as R
+    if not SCORE_RULINGS_COPY.exists():
+        raise PermissionError(f'{SCORE_RULINGS_COPY.name}: no rulings record yet (--part rulings, then commit it)')
+    if check_git and not R._committed(SCORE_RULINGS_COPY):
+        raise PermissionError(f'{SCORE_RULINGS_COPY.name} is not committed (or has uncommitted changes)')
+    shared = out_dir() / SCORE_RULINGS_NAME
+    if not shared.exists() or shared.read_bytes() != SCORE_RULINGS_COPY.read_bytes():
+        raise PermissionError(f'{shared} differs from {SCORE_RULINGS_COPY.name}')
+    rec = json.loads(SCORE_RULINGS_COPY.read_text())
+    if rec.get('rulings') != json.loads(json.dumps(SCORE_RULINGS)):
+        raise ValueError("the code's SCORE_RULINGS differ from the committed record")
+    if rec.get('lock_sha256') != require_lock(check_git=check_git)['sha256']:
+        raise ValueError("the rulings' record is of another lock")
+    rec['sha256'] = _sha256_file(SCORE_RULINGS_COPY)
+    return rec
+
+
 def part_score(arms: Optional[Sequence[str]] = None) -> dict:
     """The score (part S's and the classes, as scored in E139, at fixed scales: nothing held out, megamat read against
     all its flies): every arm read on all four panels of T (or of all eight wirings) through E136's score functions as a
@@ -1382,10 +1658,18 @@ def part_score(arms: Optional[Sequence[str]] = None) -> dict:
       for an arm read there (E136's classes, "no class" where a hold fails or a band is left), the co-response classes,
       "free on the gate", the realism (`realism_rows`); the arms to read on S (s_arms.json: the megamat stage error's or
       the co-response's mean change over T beyond the family's spread), "the weighting does nothing off its panel" (K0),
-      B1 against B2. Classes on fewer than the eight wirings are none (the entry's part S)."""
+      B1 against B2. Classes on fewer than the eight wirings are none (the entry's part S).
+    As ruled at 16:37 (the rulings' record required, `require_rulings`; its sha256 in classes.json and
+    provenance_score.json): the holds (an arm whose holds fail on two or more T wirings 'not held', any failed hold no
+    class, never "free on the gate", a failed wiring not fallen); the co-response of record and at matched response
+    rates beside, with near-ties; "free on the gate" of record, at matched rates and under the all-flies spreads; APL
+    off checked as the family's for the arms with no threshold factor (`apl_off_check`); the letter over the gain arms
+    (`gain_letter`) of record, at matched rates and under the all-flies spreads, a differing one a near-tie, the
+    controls' classes beside; part S's list on the reading of record, an arm moved at matched rates only named beside."""
     from experiments import E139_normalization_ladder as E139
     from kcq import stage_readings as R
     t0 = time.time()
+    rul = require_rulings()
     reads = lock_reads()
     names = [a for a in (arms or [x for v in PART_ARMS.values() for x in v]) if arm_wirings(a, reads)]
     with _family_module() as F:
@@ -1479,19 +1763,25 @@ def part_score(arms: Optional[Sequence[str]] = None) -> dict:
                 x = pat[(pat.name == F.FAMILY) & (pat.reading == reading) & (pat.half == hf)].pattern
                 pat_spreads[reading] = F._sd(x) if len(x) == len(F.WIRINGS) else np.nan
         kp = kp_changed_shares(names, ws_of)
-        classes, s_arms = {}, []
+        classes, s_arms, s_matched_only = {}, [], []
         for v in names:
             if v not in mega or F.FAMILY not in mega:
                 classes[v] = dict(cls='reads missing')
                 continue
             on_t = F.classify(v, stages, mega, pv, spreads, realism, {}, None, guard, wirings=F.T_WIRINGS)
-            rec = dict(arm=v, spec=asdict(ARMS[v]), wirings=list(ws_of[v]), on_T=on_t)
+            rec = dict(arm=v, spec=asdict(ARMS[v]), role='gain' if v in GAIN_ARMS else 'control',
+                       wirings=list(ws_of[v]), on_T=on_t)
             failed = holds_failed(v, reads, F.HOLD_TOL)
-            n_failed_w = len({t.rsplit('_', 1)[1] for t in failed})
-            n_failed_t = len({t.rsplit('_', 1)[1] for t in failed} & set(F.T_WIRINGS))
-            # outcome (z): holds failed on two or more of the four T wirings: the arm stops and is not read on S
-            rec.update(holds_failed=failed, n_wirings_failed=n_failed_w, n_t_wirings_failed=n_failed_t,
+            fw = failed_wirings(failed)
+            n_failed_t = len(fw & set(F.T_WIRINGS))
+            # the holds (point 1, E163's point 15): an arm whose holds fail on two or more T wirings is not held and
+            # stops (not read on S); one with any failed hold has no class and is never "free on the gate"
+            rec.update(holds_failed=failed, failed_wirings=sorted(fw), n_wirings_failed=len(fw),
+                       n_t_wirings_failed=n_failed_t, held=bool(n_failed_t < len(F.T_WIRINGS) / 2),
                        rates_not_held_on_half=bool(n_failed_t >= len(F.T_WIRINGS) / 2))
+            # APL off (point 3): the family's for an arm with no threshold factor, checked on the saved reads
+            rec['apl_off'] = apl_off_check(v, reads, ws_of[v])
+            rec['apl_off_is_family'] = rec['apl_off'].get('apl_off_is_family')
             rec['on_T_all_flies_spreads'] = F.classify(v, stages, mega, pv, spreads_all, realism, {}, None, guard_all,
                                                        wirings=F.T_WIRINGS)
             if len(ws_of[v]) == len(F.WIRINGS):
@@ -1501,27 +1791,76 @@ def part_score(arms: Optional[Sequence[str]] = None) -> dict:
                     if failed:
                         c['reasons'].append('a hold fails: ' + ', '.join(failed))
                         c['cls'] = 'no class'
+                    if rec['apl_off_is_family'] is False:
+                        c['reasons'].append("APL off is not the family's: the builder's, for a planner")
+                        c['cls'] = 'no class'
                 rec.update(all_eight=c8, cls=c8['cls'], beside_all_flies_spreads=dict(cls=b8['cls'], record=b8),
-                           near_tie=bool(c8['cls'] != b8['cls']))
+                           cls_all_flies_spreads=b8['cls'], near_tie=bool(c8['cls'] != b8['cls']))
             else:
-                rec['cls'] = None
-                rec['why_no_class'] = 'read on T only (the entry\'s part S: an arm that moved neither keeps no class)'
-            rec['coresponse'] = coresponse_classes(co, v, F.FAMILY)
+                rec.update(cls=None, cls_all_flies_spreads=None,
+                           why_no_class="read on T only (the entry's part S: an arm that moved neither keeps no class)")
+            if not rec['held']:
+                rec.update(cls='not held', cls_all_flies_spreads='not held',
+                           why_no_class=f'holds fail on {n_failed_t} of the T wirings: it stops (point 1)')
+            if rec['apl_off_is_family'] is False:
+                rec['for_a_planner'] = "APL off is not the family's (point 3): " + json.dumps(rec['apl_off']['failures'])
+            # the co-response: of record, and at matched response rates beside (point 1, edits 2 and 3)
+            rec['coresponse'] = coresponse_classes(co, v, F.FAMILY, fw, wirings=ws_of[v])
+            rec['coresponse_matched'] = coresponse_classes(co, v, F.FAMILY, fw, value='matched_error',
+                                                           flies='matched_flies_max_error', wirings=ws_of[v])
+            rec['coresponse_near_ties'] = coresponse_near_ties(rec['coresponse'], rec['coresponse_matched'])
+            mv = rec['coresponse'].get('megamat/kc_soma') or {}
+            mm = rec['coresponse_matched'].get('megamat/kc_soma') or {}
+            rec['moves_toward'] = bool(mv.get('moves_toward')) if mv else None
+            rec['moves_toward_matched'] = bool(mm.get('moves_toward')) if mm else None
+            rec['near_tie_coresponse'] = bool(rec['coresponse_near_ties'].get('megamat/kc_soma'))
             moved_stage = bool(on_t['megamat'].get('complete') and abs(on_t['megamat']['change']) > spreads['stage'])
             moved_co = any(x.get('moved_beyond_spread_T') for x in rec['coresponse'].values())
-            rec.update(moved_stage_on_T=moved_stage, moved_coresponse_on_T=moved_co)
-            if (moved_stage or moved_co) and len(ws_of[v]) < len(F.WIRINGS) and not rec['rates_not_held_on_half']:
-                s_arms.append(v)
-            if rec['coresponse']:
-                c = rec.get('all_eight') or on_t
-                rec['free_on_the_gate'] = bool(
-                    all(rec['coresponse'].get(r, {}).get('moves_toward') for r in CO_GATE_READINGS)
-                    and not c['megamat'].get('worse_than_spread') and not c['stage_worse'] and not c['panel_worse'])
+            moved_co_m = any(x.get('moved_beyond_spread_T') for x in rec['coresponse_matched'].values())
+            rec.update(moved_stage_on_T=moved_stage, moved_coresponse_on_T=moved_co,
+                       moved_coresponse_on_T_matched=moved_co_m)
+            if len(ws_of[v]) < len(F.WIRINGS) and rec['held']:
+                if moved_stage or moved_co:
+                    s_arms.append(v)
+                elif moved_co_m:
+                    s_matched_only.append(v)
+            gate = rec.get('all_eight') or on_t
+            gate_all = (rec.get('beside_all_flies_spreads') or {}).get('record') or rec['on_T_all_flies_spreads']
+            for key, cc, gg in (('free_on_the_gate', rec['coresponse'], gate),
+                                ('free_on_the_gate_matched', rec['coresponse_matched'], gate),
+                                ('free_on_the_gate_all_flies_spreads', rec['coresponse'], gate_all)):
+                ok, why = free_on_the_gate(cc, gg, failed)
+                rec[key], rec[f'{key}_failed_on'] = bool(ok), why
             rec['realism'] = realism_rows(reads, v)
             rec['apl_effect'] = {w: {k: x for k, x in d.items() if k.endswith(('_pattern', '_loss')) or k == 'mean_effect'}
                                  for w, d in parts.get(v, {}).items()}
             classes[v] = rec
-        beside = {}
+        # the letter over the gain arms (point 1, edit 4), of record, at matched rates, under the all-flies spreads
+        idents = {pth.stem.split('_', 1)[1]: _read_json(pth) for pth in out_dir().glob('identity_*.json')}
+        identity_failed = any(r.get('exact') is not True or r.get('lock_sha256') != require_lock()['sha256']
+                              for r in idents.values())
+        dl_rec = _read_json(out_dir() / 'dl_choice.json')
+        dl_not_read = bool(dl_rec) and dl_rec.get('arm') is None and bool(dl_rec.get('why'))
+        waits = []
+        if co_status != 'read':
+            waits.append(f'the co-response is not read ({co_status})')
+        missing = [a for a in GAIN_ARMS if a not in names and not (a == 'DL' and dl_not_read)]
+        if missing:
+            waits.append(f'gain arms not read on every T wiring: {missing}')
+        if s_arms:
+            waits.append(f'arms wait on part S: {s_arms}')
+        letters = {k: gain_letter(classes, identity_failed, waits, k) for k in LETTER_KEYS}
+        letter = dict(letters['record'], letter_matched=letters['matched']['letter'],
+                      letter_all_flies_spreads=letters['all_flies_spreads']['letter'],
+                      letter_near_tie=bool(len({x['letter'] for x in letters.values()}) > 1),
+                      readings=letters, rule_2=("E160 read the co-response not usable by rule 2 (its (e)): named beside "
+                                                "every letter; no choice rests on the co-response"))
+        controls = {a: dict(cls=classes[a].get('cls'), free_on_the_gate=classes[a].get('free_on_the_gate'),
+                            moves_toward=classes[a].get('moves_toward'), held=classes[a].get('held'),
+                            would_carry=('a' if classes[a].get('cls') == 'holds' else
+                                         'b' if classes[a].get('free_on_the_gate') else None))
+                    for a in CONTROL_ARMS if a in classes}
+        beside = dict(controls=controls)
         if 'on_T' in classes.get('K0', {}):
             k = classes['K0']
             beside['k0_does_nothing_off_its_panel'] = k0_off_its_panel(
@@ -1540,8 +1879,16 @@ def part_score(arms: Optional[Sequence[str]] = None) -> dict:
         co.to_csv(out_dir() / 'score_coresponse.csv', index=False)
         pat.to_csv(out_dir() / 'score_pattern_of_sharing.csv', index=False)
         kp.to_csv(out_dir() / 'score_kp_changed.csv', index=False)
+        # the APL-off rows of the arms with no threshold factor whose check holds: the family's by construction
+        fam_off = [a for a in names if (classes.get(a) or {}).get('apl_off_is_family') is True]
+        for tab in (panels, g_panels):
+            if len(tab) and 'condition' in tab.columns:
+                tab['apl_off_family_by_construction'] = tab['arm'].isin(fam_off) & (tab['condition'] == 'off')
         provisional = co_status != 'read'
         out = dict(stages=list(stages), measure=F.MEASURE, stage_classes=cl, arms=names, reference=F.FAMILY,
+                   letter=letter, gain_arms=list(GAIN_ARMS), control_arms=list(CONTROL_ARMS),
+                   identities={w: r.get('exact') for w, r in idents.items()}, dl_choice=dl_rec or None,
+                   rulings_sha256=rul['sha256'],
                    spreads=spreads, spreads_all_views=g_spreads, spreads_bar_check_e139=bar_check,
                    spreads_all_flies=spreads_all, spreads_all_flies_all_views=g_spreads_all,
                    pattern_of_sharing_spreads=pat_spreads, coresponse_status=co_status, aa_flies=AA_FLIES,
@@ -1550,21 +1897,23 @@ def part_score(arms: Optional[Sequence[str]] = None) -> dict:
                    beside=beside, classes=classes, time=_now(), host=_host())
         _write_json(out_dir() / 'classes.json', out)
         _write_json(out_dir() / 's_arms.json', dict(arms=s_arms, provisional=provisional,
+                                                    moved_at_matched_rates_only=s_matched_only,
                                                     rule=("the megamat stage error's or the co-response's (|error|) "
                                                           "mean change over T beyond the family's spread over its "
                                                           "eight wirings; not an arm whose holds fail on two or more "
                                                           "T wirings; final only once the co-response is read"),
                                                     coresponse_status=co_status, time=_now(), host=_host()))
         _write_json(out_dir() / 'provenance_score.json', dict(
-            part='score', script=SCRIPT, lock=require_lock()['sha256'], stage_lock=R.require_lock().get('sha256'),
+            part='score', script=SCRIPT, lock=require_lock()['sha256'], rulings=rul['sha256'],
+            stage_lock=R.require_lock().get('sha256'),
             gate_measure=gate['gate'].get('measure'), seconds=round(time.time() - t0, 1), host=_host(), time=_now(),
             arms=names, **_commits()))
-    return {v: c.get('cls') for v, c in classes.items()}
+    return dict(letter=letter['letter'], why=letter['why'], classes={v: c.get('cls') for v, c in classes.items()})
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    ap.add_argument('--part', required=True, choices=('lock', 'identity', 'read', 'dl', 'score'))
+    ap.add_argument('--part', required=True, choices=('lock', 'rulings', 'identity', 'read', 'dl', 'score'))
     ap.add_argument('--lane', default='1')
     ap.add_argument('--arms', nargs='+', help="--part read: arms, a part's name (B, T, H) for its arms, or S for "
                                               "s_arms.json's (the arms part S reads on the S wirings)")
@@ -1579,6 +1928,10 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         rec = write_lock()
         print(f"E161 lock: {LOCK_PATH} ({rec['n_stimuli']} stimuli on hand, sha256 {rec['sha256'][:12]}); commit it",
               flush=True)
+    elif a.part == 'rulings':
+        rec = write_rulings()
+        print(f"E161 rulings: {SCORE_RULINGS_COPY} and {out_dir() / SCORE_RULINGS_NAME} (notes {rec['notes_sha256']}); "
+              'commit it', flush=True)
     elif a.part == 'identity':
         print(json.dumps(part_identity(a.wiring, a.panels), indent=1, default=_json_default), flush=True)
     elif a.part == 'read':

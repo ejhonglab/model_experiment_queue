@@ -242,3 +242,118 @@ def test_coresponse_table_takes_e160s_record_with_its_own_reading_and_wiring(mon
     co, status = G.coresponse_table(F, ['family'], {'family': ('P3', 'P4')})
     assert status == 'read' and len(co) == len(G.CO_READINGS) * 2
     assert set(co.reading) == set(G.CO_READINGS) and set(co.wiring) == {'P3', 'P4'} and (co.name == 'family').all()
+
+
+def _co_table(arm='B1', fall=3.0):
+    from experiments import E136_stage_population_fit as F
+    ws = list(F.WIRINGS)
+    fam = [1.0, 1.1, -0.9, 1.0, -1.05, 0.95, 1.0, 1.0]
+    sd = float(np.std(np.abs(fam), ddof=1))
+    rows = []
+    for r in G.CO_READINGS:
+        rows += [dict(name='family', reading=r, wiring=w, error=e, matched_error=e, flies_max_error=1.2,
+                      matched_flies_max_error=1.3) for w, e in zip(ws, fam)]
+        rows += [dict(name=arm, reading=r, wiring=w, error=abs(e) - fall * sd, matched_error=e,
+                      flies_max_error=1.2, matched_flies_max_error=1.3) for w, e in zip(ws, fam)]
+    return pd.DataFrame(rows)
+
+
+def test_a_failed_wiring_is_not_fallen_and_e163s_classes_are_the_same():
+    from experiments import E163_claw_forms as E163
+    co = _co_table()
+    fw = G.failed_wirings(['B1_apl16_P3', 'B1_megamat_P3'])
+    assert fw == {'P3'}
+    rec = G.coresponse_classes(co, 'B1', 'family', fw)['megamat/kc_soma']
+    assert rec['n_fall'] == 7 and rec['failed_wirings'] == ['P3'] and rec['moves_toward']
+    assert not rec['moves_toward_on_T']
+    for value, flies in (('error', 'flies_max_error'), ('matched_error', 'matched_flies_max_error')):
+        for failed in ((), fw):
+            assert G.coresponse_classes(co, 'B1', 'family', failed, value, flies) == \
+                E163.coresponse_classes(co, 'B1', 'family', failed, value, flies)
+    # at matched rates nothing moved here: a near-tie with the reading of record
+    rec_m = G.coresponse_classes(co, 'B1', 'family', (), 'matched_error', 'matched_flies_max_error')
+    nt = G.coresponse_near_ties(G.coresponse_classes(co, 'B1', 'family'), rec_m)
+    assert nt['megamat/kc_soma'] is True
+    # "free on the gate": never with a failed hold
+    gate = dict(megamat=dict(worse_than_spread=False), stage_worse=[], panel_worse=[])
+    ok, why = G.free_on_the_gate(G.coresponse_classes(co, 'B1', 'family'), gate, [])
+    assert ok and not why
+    ok, why = G.free_on_the_gate(G.coresponse_classes(co, 'B1', 'family'), gate, ['B1_apl16_P3'])
+    assert not ok and why[0].startswith('a failed hold')
+    ok, why = G.free_on_the_gate({}, gate, [])
+    assert not ok
+
+
+def _cls(cls='does not improve', free=False, moves=False, held=True, failed=(), apl_off=True, **kw):
+    return dict(cls=cls, cls_all_flies_spreads=kw.get('cls_all', cls), free_on_the_gate=free,
+                free_on_the_gate_matched=kw.get('free_m', free), free_on_the_gate_all_flies_spreads=free,
+                moves_toward=moves, moves_toward_matched=kw.get('moves_m', moves), held=held,
+                holds_failed=list(failed), apl_off_is_family=apl_off, free_on_the_gate_failed_on=['x'])
+
+
+def test_the_letter_comes_from_the_gain_arms_only():
+    base = {a: _cls() for a in G.GAIN_ARMS}
+    # a control that holds or is free never carries the letter
+    cl = dict(base, K0=_cls('holds', free=True, moves=True), KP1=_cls(free=True, moves=True))
+    rec = G.gain_letter(cl, False)
+    assert rec['letter'] == 'd' and rec['carrying'] == [] and 'K0' not in rec['counted']
+    cl['B1'] = _cls(moves=True)
+    rec = G.gain_letter(cl, False)
+    assert rec['letter'] == 'c' and rec['carrying'] == ['B1'] and rec['c_free_on_the_gate_failed_on'] == {'B1': ['x']}
+    cl['T2'] = _cls(free=True, moves=True)
+    assert G.gain_letter(cl, False)['letter'] == 'b'
+    cl['H1'] = _cls('holds')
+    rec = G.gain_letter(cl, False)
+    assert rec['letter'] == 'a' and rec['carrying'] == ['H1']
+    # an arm with a failed hold, or whose APL off is not the family's, is not counted
+    cl2 = dict(base, H1=_cls('holds', failed=['H1_megamat_P3']), B1=_cls('holds', apl_off=False))
+    assert G.gain_letter(cl2, False)['letter'] == 'd'
+    # (z): an identity not exact, or every gain arm not held
+    assert G.gain_letter(cl, True)['letter'] == 'z'
+    assert G.gain_letter({a: _cls('not held', held=False) for a in G.GAIN_ARMS}, False)['letter'] == 'z'
+    # no letter while an arm waits on part S (or the co-response, or a missing arm), nor with no gain arm counted
+    rec = G.gain_letter(cl, False, ['arms wait on part S: [\'B1\']'])
+    assert rec['letter'] is None and 'part S' in rec['why']
+    rec = G.gain_letter({a: _cls(failed=['x_megamat_P3']) for a in G.GAIN_ARMS}, False)
+    assert rec['letter'] is None and 'a planner is asked' in rec['why']
+    # the near-tie: the letter read at matched rates differs
+    cl3 = dict(base, B1=_cls(moves=True, moves_m=False))
+    assert G.gain_letter(cl3, False)['letter'] == 'c' and G.gain_letter(cl3, False, (), 'matched')['letter'] == 'd'
+    cl4 = dict(base, B1=_cls('holds', cls_all='does not improve'))
+    assert G.gain_letter(cl4, False)['letter'] == 'a'
+    assert G.gain_letter(cl4, False, (), 'all_flies_spreads')['letter'] == 'd'
+
+
+def test_apl_off_is_checked_for_the_arms_without_a_threshold_factor():
+    assert [a for a, s in G.ARMS.items() if s.thr_form is None and a != 'F'] == \
+        ['K0', 'KP1', 'KP2', 'B1', 'B2', 'T1', 'T2', 'T3']
+    assert G.apl_off_check('H1', pd.DataFrame(), ())['apl_off_is_family'] is None
+    assert set(G.GAIN_ARMS) | set(G.CONTROL_ARMS) == set(G.ARMS) - {'F'}
+
+
+def test_reads_wait_for_an_exact_identity(monkeypatch, tmp_path):
+    monkeypatch.setattr(G, 'out_dir', lambda: tmp_path)
+    lock = {'sha256': 'L'}
+    assert 'part I is not done' in G.identity_waits('P1', lock)
+    fam = {p: dict(differ={'on_spike_counts': 0, 'off_responses': 0}) for p in G.PANELS}
+    (tmp_path / 'identity_P1.json').write_text(json.dumps(dict(lock_sha256='L', exact=True, family=fam)))
+    assert G.identity_waits('P1', lock) is None
+    (tmp_path / 'identity_P2.json').write_text(json.dumps(dict(lock_sha256='old', exact=True, family=fam)))
+    assert 'another lock' in G.identity_waits('P2', lock)
+    (tmp_path / 'identity_M1.json').write_text(json.dumps(dict(lock_sha256='L', exact=False, family=fam)))
+    assert 'not exact' in G.identity_waits('M1', lock)
+    two = {p: fam[p] for p in ('megamat', 'apl16')}
+    (tmp_path / 'identity_M2.json').write_text(json.dumps(dict(lock_sha256='L', exact=True, family=two)))
+    assert 'no exact check' in G.identity_waits('M2', lock)
+
+
+def test_require_rulings(monkeypatch):
+    if not (G.out_dir() / G.SCORE_RULINGS_NAME).exists() or not G.SCORE_RULINGS_COPY.exists():
+        pytest.skip("the rulings' record is not written")
+    rec = G.require_rulings(check_git=False)
+    assert rec['sha256'] == G._sha256_file(G.SCORE_RULINGS_COPY)
+    assert set(rec['notes_sha256']) == set(G.SCORE_RULINGS_NOTES)
+    assert rec['lock_sha256'] == G.require_lock(check_git=False)['sha256']
+    monkeypatch.setattr(G, 'SCORE_RULINGS', dict(G.SCORE_RULINGS, points={}))
+    with pytest.raises(ValueError):
+        G.require_rulings(check_git=False)

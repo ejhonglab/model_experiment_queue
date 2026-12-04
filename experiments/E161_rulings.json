@@ -1,0 +1,48 @@
+{
+ "experiment": "E161_kc_specific_gains",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-03 16:37",
+ "ruled": "2026-12-03, before the first score",
+ "rulings": {
+  "source": "notes/E161_rulings.md, 'Before the first score: reading alike with E160 and E163' (planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-03 16:37; after parts B and T were read and before any arm's value was read or scored), and its Section 5 edits, notes/E161_rulings_edits.md (applied verbatim by viki), applied by viki's code subagent",
+  "lock": "the lock stands byte for byte (sha256 58257992...); its sha256 selects the reads; this record is never the lock; no class, outcome or threshold of the entry changes",
+  "points": {
+   "1": "the classes and the letter made precise: 'moves the co-response toward the flies' on |error| by E160's reading of record, the spread the SD over the family's eight wirings of its |error| at that reading, a wiring where the hold of any of the arm's four reads failed counted as not fallen (E163's point 15); matched response rates beside (E160's reading at each fly's response rate), the same classes under them, a class that differs a near-tie; 'free on the gate' at megamat's and validation2's baseline somata by the reading of record, never with a failed hold; an arm with a failed hold has no class, one whose holds fail on two or more T wirings stops; (z) is the experiment's letter only where an identity fails or every gain arm stops; (c) and (d) read 'moves the co-response' at megamat's somata, validation2's baseline somata and the APL16 readings beside; the letter the first of (a) to (d) over the gain arms without a failed hold (B1, B2, T1, T2, T3, H1, H2, D1, D2, and DL where read) by E163's rule, K0 and KP controls classed and tabled with (e); given again at matched rates and under the all-flies spreads, a differing letter a near-tie; none while an arm waits on part S; if no gain arm is left without a failed hold, a planner is asked",
+   "2": "the confirming read of (a) and (b): once, after the final score, only for a letter (a) or (b) and the arms that carry it, at validation2's sets i and j and the control mixtures, with committed claims first (experiments/E161_claims.json); not opened by this record (edits 8 to 10 wait for such a letter)",
+   "3": "the rulings' record a file of its own; APL off for K0, KP1, KP2, B1, B2, T1, T2, T3 checked as the family's (the hold's threshold factor 1, 0 differing APL-off counts) and tabled as the family's, a failure the builder's for a planner; reads refuse a wiring whose identity is not exact (P1, P2, M1 before part S); rule 2 (E160's (e)) named beside every letter, no choice rests on the co-response; not taken over: E163's point 9, E160's four-wiring minimum, E162's start and targets, E163's point 13"
+  },
+  "edits": {
+   "applied_before_the_first_score": [
+    "1. the rulings' record: experiments/E161_rulings.json and results/E161_kc_specific_gains/rulings.json, the same bytes, both notes' sha256 and the lock's; require_rulings; part_score refuses without it and writes its sha256 into classes.json and provenance_score.json",
+    "2. failed holds (E163's point 15): coresponse_classes takes the arm's failed wirings (holds_failed's tags, any panel), not counted as fallen and listed; free_on_the_gate False with any failed hold; per arm 'held' (holds failed on fewer than two T wirings), cls 'not held' otherwise",
+    "3. matched response rates: each co-response row with matched_value, matched_error, matched_flies_max_error, matched_attained_minus_fly through E160's part-M path; per arm coresponse_matched, coresponse_near_ties, free_on_the_gate at matched rates and under the all-flies spreads; part S's list on the reading of record, an arm moved on T at matched rates only named beside",
+    "4. the letter: GAIN_ARMS and CONTROL_ARMS; per arm moves_toward of record at megamat/kc_soma; letter by E163's outcome_letter over the gain arms with no failed hold; 'z' where an identity record is not exact or every gain arm is not held; None with its reason while the co-response is not read, a gain arm's T reads are missing (DL unless dl_choice.json says it is not read) or s_arms is not empty; None, a planner is asked, if no gain arm is counted; letter_matched, letter_all_flies_spreads, letter_near_tie; the arms that carry it; for (c) what each moving arm's 'free on the gate' failed on; the controls' classes beside, flagged where one has the class that would carry (a) or (b)",
+    "5. APL off: for the arms with no threshold factor, every read's threshold factor 1 and 0 differing APL-off spike counts and responses against the family's saved run; apl_off_is_family per arm; an arm that fails gets no class and no part in the letter and is named for a planner",
+    "6. tests on planted tables",
+    "7. read refuses a wiring whose identity_<wiring>.json is not exact (identity_waits)"
+   ],
+   "waiting_for_a_final_letter_a_or_b": [
+    "8. --part claims",
+    "9. --part confirm",
+    "10. their tests on planted values"
+   ]
+  }
+ },
+ "notes_sha256": {
+  "notes/E161_rulings.md": "2732c796562e2d4b49c74f748804fc25ce8fdc53bb2bfc92e0a5239d14cce6be",
+  "notes/E161_rulings_edits.md": "e37ce1be5c414388e2a805481a7e2b56280e6ed4c4a13914fe635df9fbc7f848"
+ },
+ "lock_sha256": "582579929ac585ce50af4cbbbd2a6708775128a806bba508ceaf8d9ce51f95ec",
+ "lock_file_sha256": "fb58209888c0c364d3c5443f1fdc21f9845cd979494ed85dfb5cbacbcdffc658",
+ "host": "viki",
+ "time": "2026-12-03 16:54",
+ "commits": {
+  "queue_commit": "43888a0c9a5e1dc239c910f74dfd4155a855611f",
+  "queue_dirty": true,
+  "pyolfsysm_commit": "b1e89d7d119bbbb4888f31de4d94938dbc4bd60a",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ }
+}
