@@ -2,6 +2,7 @@
 the largest one the time step allows, the unit tables (permuted, equal shares) and their invariants, the planned reads,
 the units' potentials and claws on a planted network against a direct loop, and (not with QUICK=1) the family with every
 synapse shared equally by two units returning the single-APL family, and the units' reading against olfsysm's own."""
+import json
 import os
 from types import SimpleNamespace
 
@@ -335,3 +336,175 @@ def test_units_reading_matches_olfsysm():
     assert r['n_units'] > 100 and r['steps_compared'] > 0
     assert r['potentials_max_abs_diff'] <= 1e-9 * r['potentials_max_abs']
     assert r['claw_max_abs_diff'] <= 1e-9 * r['claw_max_abs']
+
+
+# ---------------------------------------------------------------------------
+# part S, the score: its pure pieces on planted values
+
+U5 = ('real', 'P3', 'P4', 'M2', 'M3')
+
+
+def test_parse_arm_inverts_arm_name():
+    for n in E.u_arms() + E.p_arms() + ['U1_equal2']:
+        assert E.arm_name(*E.parse_arm(n)) == n
+    assert E.parse_arm('U0.3') == ('0.3', 'hemibrain') and E.parse_arm('U0_perm2') == ('0', 'perm2')
+    assert E.u_arms() == ['U0', 'U0.3', 'U1', 'U3', 'Umax'] and len(E.p_arms()) == 4
+    for bad in ('U2', 'family', 'U1_perm9', 'K0', 'U0.30'):
+        with pytest.raises(ValueError):
+            E.parse_arm(bad)
+    assert E.REDRAWN == ('P3', 'P4', 'M2', 'M3') and E.HEMIBRAIN == 'real'
+
+
+def test_coupling_class_nothing_does_something_between():
+    zero = {w: 0.0 for w in U5}
+    r = E.coupling_class(dict(zero, real=0.019), dict(zero, P3=-0.4), 0.02, 0.5)
+    assert r['cls'] == 'nothing' and r['n_union_moved'] == 0
+    # the stage error beyond the bar on four wirings: does something
+    st = dict(zero, real=0.03, P3=0.03, P4=-0.03, M2=0.05)
+    r = E.coupling_class(st, zero, 0.02, 0.5)
+    assert r['cls'] == 'does something' and r['n_stage_moved'] == 4
+    # one direction only: three up, one down
+    assert r['n_stage_one_direction'] == 3 and r['cls_same_direction'] == 'between'
+    # two by the stage error and two by the co-response: the union counts four, each quantity by itself two
+    r = E.coupling_class(dict(zero, real=0.03, P3=0.03), dict(zero, P4=-0.6, M2=-0.6), 0.02, 0.5)
+    assert r['cls'] == 'between' and r['cls_union'] == 'does something'
+    # a wiring with a failed hold counts as not moved
+    r = E.coupling_class(dict(zero, real=0.03, P3=0.03, P4=0.03, M2=0.03), zero, 0.02, 0.5, failed=['M2'])
+    assert r['cls'] == 'between' and r['failed'] == ['M2'] and r['stage_moved']['M2'] is False
+    # a missing change: not read
+    r = E.coupling_class({w: 0.0 for w in U5[:4]}, zero, 0.02, 0.5)
+    assert r['cls'] == 'not read' and r['missing'] == ['M3']
+
+
+def test_the_orders():
+    # the hemibrain wiring below the re-drawn wirings' range by more than the bar; the permuted units inside it
+    o = E.the_orders(-0.08, [0.0, 0.01, -0.01, 0.02], 0.02, [0.0, -0.02])
+    assert o['outside'] == -1 and o['orders'] and o['orders_vacuous'] and o['nearer'] and o['nearer_side']
+    assert o['order_part'] == pytest.approx(-0.085) and o['permuted_show'] is False
+    # a permuted draw shows it on the same side: not the order's
+    o = E.the_orders(-0.08, [0.0, 0.01, -0.01, 0.02], 0.02, [0.0, -0.06])
+    assert o['permuted_show'] and not o['orders'] and not o['orders_vacuous']
+    # a draw outside on the other side does not show it
+    assert E.the_orders(-0.08, [0.0, 0.01, -0.01, 0.02], 0.02, [0.06])['orders']
+    # no permuted read: of record not the order's, beside the order's without the control
+    o = E.the_orders(0.08, [0.0, 0.01, -0.01, 0.02], 0.02, None)
+    assert o['outside'] == 1 and not o['orders'] and o['orders_vacuous'] and o['nearer'] is False
+    # inside the range by the bar
+    o = E.the_orders(0.035, [0.0, 0.01, -0.01, 0.02], 0.02, [0.0])
+    assert o['outside'] == 0 and not o['orders'] and o['nearer_side'] is None
+    # the two readings of "nearer" can differ: above a range of falls, still a fall
+    o = E.the_orders(-0.01, [-0.2, -0.15, -0.1, -0.12], 0.02, [-0.15])
+    assert o['outside'] == 1 and o['nearer'] is True and o['nearer_side'] is False and o['directions_agree'] is False
+
+
+def _cp(cls, stage=None, co=None):
+    """A planted coupling record for `outcome_letter`: its class and the order's per quantity."""
+    blank = dict(orders=False, orders_vacuous=False, nearer=None, nearer_side=None)
+    return dict(cls=cls, orders=dict(stage=dict(blank, **(stage or {})), coresponse=dict(blank, **(co or {}))))
+
+
+def test_outcome_letter_first_that_applies():
+    nothing = {c: _cp('nothing') for c in E.COUPLINGS}
+    assert E.outcome_letter(False, nothing)['letter'] == 'c'
+    assert E.outcome_letter(True, nothing)['letter'] == 'z'
+    b = dict(nothing, **{'3': _cp('does something')})
+    assert E.outcome_letter(False, b) == dict(letter='b', why='', carrying=['3'])
+    d = dict(b, **{'1': _cp('between', co=dict(orders=True, nearer=False))})
+    assert E.outcome_letter(False, d)['letter'] == 'd' and E.outcome_letter(False, d)['carrying'] == ['1/coresponse']
+    a = dict(d, **{'0': _cp('nothing', stage=dict(orders=True, nearer=True))})
+    rec = E.outcome_letter(False, a)
+    assert rec['letter'] == 'a' and rec['carrying'] == ['0/stage'] and rec['further_beside'] == ['1/coresponse']
+    # the quantities and keys of the open points
+    assert E.outcome_letter(False, a, quantities=('coresponse',))['letter'] == 'd'
+    v = dict(b, **{'0.3': _cp('between', stage=dict(orders_vacuous=True, nearer=True))})
+    assert E.outcome_letter(False, v)['letter'] == 'b'
+    assert E.outcome_letter(False, v, orders_key='orders_vacuous')['letter'] == 'a'
+    # a coupling that moves on fewer than four wirings and nothing else: no letter, a planner is asked
+    rec = E.outcome_letter(False, dict(nothing, **{'max': _cp('between')}))
+    assert rec['letter'] is None and 'planner' in rec['why']
+    rec = E.outcome_letter(False, dict(nothing, **{'max': dict(cls='not read')}))
+    assert rec['letter'] is None and 'not read' in rec['why']
+
+
+def test_coresponse_changes_on_abs_error():
+    rows = []
+    fam = dict(real=5.0, P1=6.0, P2=6.2, M1=5.3, P3=6.4, P4=5.2, M2=5.0, M3=4.7)
+    for w, e in fam.items():
+        rows.append(dict(name='family', reading='megamat/kc_soma', wiring=w, error=e, flies_max_error=1.5))
+    for w in U5:
+        rows.append(dict(name='U1', reading='megamat/kc_soma', wiring=w, error=-fam[w] + 0.5, flies_max_error=1.5))
+    co = pd.DataFrame(rows)
+    rec = E.coresponse_changes(co, 'U1', 'family')['megamat/kc_soma']
+    assert rec['changes'] == pytest.approx({w: -0.5 for w in U5})
+    assert rec['spread'] == pytest.approx(float(np.std(list(fam.values()), ddof=1)))
+    assert rec['n_family_wirings'] == 8 and rec['at_the_flies'] is False
+    assert rec['family_mean_abs_same_wirings'] == pytest.approx(np.mean([fam[w] for w in U5]))
+    assert E.coresponse_changes(co, 'U1', 'family', value='matched_error') == {}
+
+
+def test_map_row_and_potential_spread():
+    odors, units = ['eb', 'pa', 'IaA'], [0, 1, 2, 3]
+    v = np.array([1.0, 2.0, 3.0, 4.0])
+    win = pd.DataFrame(np.outer([1.0, 2.0, 0.5], v) + 10.0, index=odors, columns=units)
+    pre = pd.DataFrame(np.full((3, 4), 10.0), index=odors, columns=units)
+    idx = pd.MultiIndex.from_tuples([(c, k, o) for c in ('on', 'off') for k in ('pre_settled', 'win') for o in odors],
+                                    names=['condition', 'window', 'odor'])
+    pot = pd.DataFrame(np.vstack([pre, win, pre, win]), index=idx, columns=units)
+    row = E.map_row(pot)
+    # the evoked part is one pattern scaled by odor: all of it in the first singular vector, means kept
+    assert row['evoked_shared'] == pytest.approx(1.0) and row['n_odors'] == 3 and row['n_units'] == 4
+    assert 0.9 < row['shared'] <= 1.0
+    sp = E.potential_spread(pd.DataFrame(np.outer([1.0, 1.0], v)))
+    assert sp['sd_across_odors'] == 0 and sp['sd_across_units'] == pytest.approx(np.std(v))
+    assert sp['cv_across_units'] == pytest.approx(np.std(v) / 2.5)
+
+
+def test_group_summary_order_part():
+    ch = pd.DataFrame([dict(name='U1', quantity='megamat/stage', wiring=w, group='hemibrain' if w == 'real' else 'redrawn',
+                            change=x) for w, x in zip(U5, (-0.05, 0.01, 0.0, -0.01, 0.02))])
+    s = E.group_summary(ch).iloc[0]
+    assert s.hemibrain == -0.05 and s.redrawn_mean == pytest.approx(0.005)
+    assert s.order_part == pytest.approx(-0.055) and s.redrawn_min == -0.01 and s.redrawn_max == 0.02
+
+
+def test_open_points_listed():
+    ids = [p['id'] for p in E.OPEN_POINTS]
+    assert ids == list(range(1, len(ids) + 1))
+    for p in E.OPEN_POINTS:
+        assert p['point'] and p['record'] and len(p['alternatives']) >= 2
+    assert E.SCORE_RULINGS['open_points'] == list(E.OPEN_POINTS)
+
+
+def test_the_score_rulings_record(monkeypatch, tmp_path):
+    (tmp_path / 'notes').mkdir()
+    for n in E.SCORE_RULINGS_NOTES + E.SCORE_PRECEDENT_NOTES:
+        (tmp_path / n).write_text(f'# {n}\n')
+    res = tmp_path / 'results'
+    res.mkdir()
+    monkeypatch.setattr(E.H, 'shared_dir', lambda: tmp_path)
+    monkeypatch.setattr(E, 'out_dir', lambda: res)
+    monkeypatch.setattr(E, 'SCORE_RULINGS_COPY', tmp_path / 'E162_rulings.json')
+    monkeypatch.setattr(E, '_commits', lambda: dict(queue_commit='x'))
+    with pytest.raises(PermissionError):
+        E.require_score_rulings(check_git=False)
+    rec = E.write_score_rulings()
+    assert (res / E.SCORE_RULINGS_NAME).read_bytes() == E.SCORE_RULINGS_COPY.read_bytes()
+    assert rec['rulings'] == json.loads(json.dumps(E.SCORE_RULINGS))
+    assert set(rec['notes_sha256']) == set(E.SCORE_RULINGS_NOTES + E.SCORE_PRECEDENT_NOTES)
+    got = E.require_score_rulings(check_git=False)
+    assert len(got['sha256']) == 64 and got['lock_sha256'] == E.require_lock(check_git=False)['sha256']
+    # never the lock, and a changed copy refuses
+    assert E.SCORE_RULINGS_COPY != E.LOCK_COPY and E.SCORE_RULINGS_NAME != 'lock.json'
+    (res / E.SCORE_RULINGS_NAME).write_text('{}\n')
+    with pytest.raises(PermissionError):
+        E.require_score_rulings(check_git=False)
+
+
+def test_the_committed_score_rulings_record_is_the_codes():
+    from kcq import harness as H
+    path = H.HERE / 'experiments' / 'E162_rulings.json'
+    if not path.exists():
+        pytest.skip("the score's rulings' record is not written")
+    rec = json.loads(path.read_text())
+    assert rec['rulings'] == json.loads(json.dumps(E.SCORE_RULINGS))
+    assert rec['lock_sha256'] == E.require_lock(check_git=False)['sha256']

@@ -1,0 +1,135 @@
+{
+ "experiment": "E162_local_apl",
+ "planner": "planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-03 16:19",
+ "ruled": "2026-12-03 16:32, before part U",
+ "rulings": {
+  "source": "notes/E162_rulings.md, 'Before part U' (planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-03 16:19; ruled 16:32, before any arm was read), and its Section 5 edits, notes/E162_rulings_edits.md, of which two are for the score; the readings of E161's score (its rulings of 16:37) and E163's (its rulings of 15:52) taken so that the three experiments read alike, as hal's session asked of its code subagent (2026-12-04); and the score's open points, pending a planner",
+  "lock": "the lock stands byte for byte (sha256 a449c289...); its sha256 selects the reads; this record is never the lock; no class, outcome or threshold of the entry changes",
+  "before_part_u": {
+   "1": "each read starts from the family's saved run on its panel and wiring and is held at that run's own two counts (E161's point 2, E163's point 3), E136's read_targets beside; the hold E139's; with APL off the units act on nothing, so every read's threshold factor is 1 and its APL-off run is the family's (checked in every read)",
+   "2": "the route around pyolfsysm's guard (pyolfsysm's units build, then the family's four unscaled APL weights set in place) is queue code, not an olfsysm change and not outcome (z); the weights' checks (built_vs_given, supports) recorded; the unit potentials integrated again are a reading"
+  },
+  "before_the_score": [
+   "the entry's check at the largest coupling is read from part U's own megamat reads at 15.829; it gates nothing",
+   "the APL-off rows (the APL16 panel with APL off among them) are tabled as the family's by construction"
+  ],
+  "read_alike": {
+   "bar": "megamat's spreads against E136's held-out half of record (0.020 on the megamat stage error), the spreads against all flies beside with the classes under them, a class that differs a near-tie (E161's point 3, E163's point 13); the bar's spreads checked against E139's classes.json to 1e-9",
+   "megamat": "read against all its flies (E161, E163)",
+   "holds": "E139's rule (a bracket's bound, or a rate more than 0.5 % from its target); a wiring with a failed hold counts as not moved, and an arm with any has no gate class (E161's point 1, E163's point 15)",
+   "coresponse": "E160's hook of record (run_coresponse) on |error|, the family's spread the SD of its |error| over its eight wirings; matched response rates beside through E160's part-M path, a class that differs there a near-tie; (c) and (d) read at megamat's somata, validation2's baseline somata and the APL16 readings beside (E161's point 1 of 16:37, E163's point 11)",
+   "letter": "given again at matched response rates and under the all-flies spreads; a letter that differs is a near-tie (rule 5); E160's (e), the co-response not usable by rule 2, named beside every letter",
+   "one_wiring": "the permuted units, read on the hemibrain wiring only, give values and no class (E163's point 6)",
+   "record": "this record, experiments/E162_rulings.json with the same bytes in results/, its sha256 in classes.json and provenance_score.json (E161's edit 1, E163's edit 1)"
+  },
+  "open_points": [
+   {
+    "id": 1,
+    "point": "the co-response's reading in the classes ('nothing', 'does something', 'the order's') and the letter",
+    "alternatives": [
+     "megamat/kc_soma alone, by E160's reading of record (E161's and E163's (c) and (d))",
+     "each of E161's CO_READINGS by itself (validation2/k, apl16/on, apl16/off)"
+    ],
+    "record": "megamat/kc_soma alone; the other readings' classes and letters beside"
+   },
+   {
+    "id": 2,
+    "point": "'does something: a coupling moves either beyond that on four of the five wirings'",
+    "alternatives": [
+     "each quantity by itself: the megamat stage error beyond the bar on four or more wirings, or the co-response's |error| beyond the family's spread on four or more, in either direction",
+     "the union: a wiring counts where either quantity moves",
+     "each quantity by itself, the wirings counted in one direction only"
+    ],
+    "record": "each quantity by itself, in either direction"
+   },
+   {
+    "id": 3,
+    "point": "a coupling that moves on one to three of the five wirings (neither 'nothing' nor 'does something') when no coupling does something or is the order's",
+    "alternatives": [
+     "no letter: a planner is asked",
+     "counted as 'nothing' for (c)"
+    ],
+    "record": "no letter: a planner is asked"
+   },
+   {
+    "id": 4,
+    "point": "the quantity and bar of 'the order's'",
+    "alternatives": [
+     "either quantity: the megamat stage error with the bar (0.020), or the co-response's |error| at megamat's somata with the family's spread there",
+     "the megamat stage error alone (the entry says \"by more than the bar\")",
+     "the co-response alone (the entry's 1 in 5 for the co-response)"
+    ],
+    "record": "either quantity, each with its own bar"
+   },
+   {
+    "id": 5,
+    "point": "'the permuted units do not show it' at the couplings where part P read none (0.3, 3, the largest), and what 'show it' means",
+    "alternatives": [
+     "the order's only at couplings 0 and 1, where the permuted units are read; elsewhere tabled as outside the range with the control not read",
+     "elsewhere the order's without the control (taken as not showing it)",
+     "'show it' read as a draw's change within the bar of the hemibrain wiring's (beside, as 'permuted_within_bar_of_hemibrain')"
+    ],
+    "record": "at couplings 0 and 1 only; a draw shows it when its change on the hemibrain wiring lies outside the re-drawn wirings' range by more than the bar on the same side"
+   },
+   {
+    "id": 6,
+    "point": "'nearer the flies' for (a) against (d)",
+    "alternatives": [
+     "the hemibrain wiring's change against its base lowers the error",
+     "the hemibrain wiring's change lies below the re-drawn wirings' range (the order's part lowers the error)"
+    ],
+    "record": "the hemibrain wiring's change against its base; where the two differ it is flagged"
+   },
+   {
+    "id": 7,
+    "point": "how much of the model's APL map is one pattern shared by all odors",
+    "alternatives": [
+     "E79's svd_shared on the odor x unit table of window means with APL on, each odor's mean kept and removed",
+     "the same on the evoked part (the window mean minus the settled pre-odor level)",
+     "E79's rendered posterior-view maps over the calyx's APL nodes (units weighted by their nodes, blurred): not computed"
+    ],
+    "record": "the window means (E79's form, the lock's saved tables), all of a panel's odors; the evoked part beside"
+   },
+   {
+    "id": 8,
+    "point": "the co-responders by zone (the entry's part S)",
+    "alternatives": [
+     "not read: E160's part Z is not written (it waits on Tom)",
+     "the score waits for part Z"
+    ],
+    "record": "not read; no class or letter depends on it; read from the saved runs when part Z is in"
+   },
+   {
+    "id": 9,
+    "point": "a failed hold in the classes",
+    "alternatives": [
+     "as E139 and E161: any failed hold gives no gate class; a wiring with one counts as not moved",
+     "the wiring alone left out of every class"
+    ],
+    "record": "as E139 and E161 (moot when no hold fails)"
+   }
+  ]
+ },
+ "notes_sha256": {
+  "notes/E162_rulings.md": "68d20b19ffeb2dae96900dd60ad62f7d7260da90b957d3a1bc26fb247bde9a35",
+  "notes/E162_rulings_edits.md": "e16a0135b0b3bc08f842c22c4c9f6a100d681bc1e8381ce159a575c7d6787368",
+  "notes/E161_rulings.md": "2732c796562e2d4b49c74f748804fc25ce8fdc53bb2bfc92e0a5239d14cce6be",
+  "notes/E161_rulings_edits.md": "e37ce1be5c414388e2a805481a7e2b56280e6ed4c4a13914fe635df9fbc7f848",
+  "notes/E163_rulings.md": "e7bb4f4da2180f76a0a783b64406b3f231f13b016684cb1d66466f08246806fb",
+  "notes/E163_rulings_edits.md": "b3f6a202db716a2543623ceb9babde58662afb1f7f6f23ca2bf42a162f9a1f40"
+ },
+ "lock_sha256": "a449c289dc2ff34eb8470eb5c81f8cf46ec5f634e80a73b1a35435f5a4c097b6",
+ "lock_file_sha256": "a99eeb83b4a1f729218ba14d942af9ec163289625798c6e450056bc2aa2273c8",
+ "host": "hal",
+ "time": "2026-12-04 04:28",
+ "commits": {
+  "queue_commit": "f8628ab28e0ff0c778bce1ebea792f310d89cbba",
+  "queue_dirty": true,
+  "pyolfsysm_commit": "b1e89d7d119bbbb4888f31de4d94938dbc4bd60a",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ }
+}
