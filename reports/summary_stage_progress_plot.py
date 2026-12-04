@@ -63,7 +63,17 @@ The experiments read (`ADAPTERS`; one function each, from the experiment's own c
   (classes.json's `arms_detail[arm].gate`, E136's `compare` over the five; the APL effect from score_apl16.csv over the
   same five), drawn at the level plus that change, all hollow by E139's gate (does not improve), with the experiment's
   own class beside it in the popup; no point for the four permuted-unit reads (controls, on the hemibrain wiring only)
-  (ruled 2026-12-04 by a Fable subagent, claude-fable-5-2, spawned from viki 05:12).
+  (ruled 2026-12-04 by a Fable subagent, claude-fable-5-2, spawned from viki 05:12);
+- E163, the feedforward forms at the claws under the stage target: its ten variants (C1, C2, G1, G2a, G2b, each at the
+  family and at the family's calyx with the additive term 314), fitted to no flies (the weaker base a rung of the
+  normalization, with no fitted factor), so read on all eight wirings against all the flies and drawn at the level
+  plus the change from the family on the same wirings (score_megamat.csv, score_panels.csv, score_apl16.csv, their
+  rows 'family'): its own value, not its change from its own base. G1 at 314 and G2a at the family have points, hollow
+  by their class (does not improve, against the own base: classes.json's `cls`), G1 at 314's popup with its change from
+  its own base (the normalization ladder's setting) beside; no point outside a realism band on any wiring (C1 at both
+  bases, G1 at the family, G2a at 314, G2b at both), not held (C2 at both), nor for part I's runs (the bases, drawn
+  under E134 and E139), N2 (not read) and G1's reads on the hemibrain's wiring alone (one wiring of eight) (ruled
+  2026-12-04 by a Fable subagent, claude-fable-5-2, spawned from viki 09:12).
 Not read either: E147 (a population reading, not a variant of the family) and E148 (saved evaluations re-read).
 A variant at fixed scales that carries a fitted arm's parameters (E139's B and K, E141's arms, E142's arms, E144's
 settings: A1's APL→bouton ×0.155 or KC–KC rise, fitted on S against the fit half) is read as a fitted one, where those
@@ -455,24 +465,30 @@ def _flags(apl: pd.DataFrame, name: str, key: str = 'arm') -> List[str]:
 
 def _emit(exp: str, label: str, comps: Dict[str, tuple], lv: Dict[str, float], drawn: bool = True, why: str = '',
           hollow: Optional[Dict[str, str]] = None, cls: Optional[str] = None, control_fall: Optional[float] = None,
-          fitted: bool = True, level_note: Optional[str] = None) -> List[dict]:
+          fitted: bool = True, level_note: Optional[str] = None,
+          own: Optional[Dict[str, tuple]] = None) -> List[dict]:
     """A variant's points: each complete comparison drawn at the series' level plus its change (`lv`, `levels`), with
     the popup's readings; `hollow` the series drawn open, by reason ('*' every series); `fitted` False for a variant
     fitted to no flies, read on all eight wirings (no bar: the class is read elsewhere); `level_note` names a level
-    that is not the unrefitted family's (E144's calyx families), and the popup then gives it. None complete: one row on
+    that is not the unrefitted family's (E144's calyx families), and the popup then gives it; `own` per series a
+    variant's comparison with its own base when that base is not the family, as (comparison, the base in words): the
+    popup gives that change beside the one drawn (E163's arms at the weaker normalization). None complete: one row on
     the stage error, not drawn, saying why."""
-    hollow = hollow or {}
+    hollow, own = hollow or {}, own or {}
     out = []
     for k, (c, where) in comps.items():
         if not c.get('complete') or k not in lv:
             continue
         se = c.get('se')
         hw = hollow.get(k, hollow.get('*'))
+        oc, ob = own.get(k, ({}, ''))
         out.append(_point(exp, label, k, lv[k] + float(c['change']), where, drawn, hw is None,
                           why if (why or not drawn) else (hw or ''), arm=c.get('arm'), family=c.get('ref'),
                           change=c.get('change'), se=se, bar=-IMPROVE_SE * se if fitted and se is not None else None,
                           cls=cls, control_fall=control_fall, where=where,
-                          **(dict(level=lv[k], level_note=level_note) if level_note else {})))
+                          **(dict(level=lv[k], level_note=level_note) if level_note else {}),
+                          **(dict(own_base=ob, own_change=oc.get('change'), own_arm=oc.get('arm'),
+                                  own_ref=oc.get('ref')) if oc.get('complete') else {})))
     if not out:
         out.append(_point(exp, label, 'stage_error', np.nan, '-', drawn=False,
                           why=why or 'no comparison with the family on four wirings or more'))
@@ -936,10 +952,118 @@ def e162_points() -> List[dict]:
     return out
 
 
+# E163's arms and bases in words (its ARMS and BASES); C1's and C2's Hz at 314 come from the lock's quantile rule
+E163_LEVELS = {'C1': 40.0, 'C2': 70.0}
+E163_FORMS = {'G1': 'claw weights by synapse count',
+              'G2a': 'the drive normalization from the ORN recordings at power 0.5',
+              'G2b': 'the drive normalization from the ORN recordings at power 1',
+              'N2': 'the claw coincidence rule at two claws'}
+E163_BASES = {'fam': 'at the family', 'inhadd314': "at the family's calyx with the additive term 314"}
+# the bases' saved runs as E163's score reads them (classes.json's `references`), in words
+E163_REFERENCES = {'family': 'the unrefitted family',
+                   'F_inhadd314': "the normalization ladder's setting at the additive term 314 (E139's F_inhadd314)"}
+
+
+def _e163_label(arm: str, base: str, lock: Optional[dict] = None) -> str:
+    """An E163 variant's label: its arm and its base in words; C1's and C2's per-claw threshold in Hz (at 314 the Hz
+    at the same quantile of the claws' drive, the lock's `quantile_rule`)."""
+    if arm in E163_LEVELS:
+        q = (((lock or {}).get('quantile_rule') or {}).get('pooled') or {}).get(arm) or {}
+        hz = float(q.get('level_fam', E163_LEVELS[arm]))
+        if base == 'fam':
+            form = f'a per-claw threshold of {hz:g} Hz'
+        elif q.get('level_weak') is not None:
+            form = (f"a per-claw threshold of {float(q['level_weak']):.1f} Hz (the quantile of the claws' drive that "
+                    f"{hz:g} Hz is at the family)")
+        else:
+            form = f"a per-claw threshold at the quantile of the claws' drive that {hz:g} Hz is at the family"
+    else:
+        form = E163_FORMS.get(arm, arm)
+    return f'{arm}: {form}, {E163_BASES.get(base, base)}'
+
+
+def e163_points() -> List[dict]:
+    """E163's ten variants (C1, C2, G1, G2a and G2b, each at the family and at the family's calyx with the additive
+    term 314 of the antennal lobe's normalization), each one claw form at fixed scales with both response rates held
+    again: fitted to no flies (the weaker base is a rung of the normalization with the family's calyx and carries no
+    fitted factor), so each read on its wirings against all the flies and drawn at the series' level plus its mean
+    change from the family on the same wirings (score_megamat.csv's half 'all', score_panels.csv and score_apl16.csv,
+    their rows named 'family'): its own value, not its change from its own base. Hollow by its class (classes.json's
+    `cls`, read against its own base: G1 at 314 and G2a at the family do not improve), with that class in the popup
+    and, at 314, the change from its own base (the normalization ladder's setting) beside the one drawn. No point on
+    fewer than four wirings, with a hold that fails (`held`, `holds_failed`, `failed_wirings`: C2 at both bases),
+    outside a realism band on any wiring (`realism`: C1 at both bases, G1 at the family, G2a at 314, G2b at both),
+    for part I's runs (the bases, drawn under E134 and E139), for N2 (not read) and for G1's reads on the hemibrain's
+    wiring alone (one wiring of its eight). Ruled 2026-12-04 by a Fable subagent, claude-fable-5-2, spawned from viki
+    09:12."""
+    d = RESULTS / 'E163_claw_forms'
+    cl = json.loads((d / 'classes.json').read_text())
+    lock = json.loads((d / 'lock.json').read_text()) if (d / 'lock.json').exists() else {}
+    mega, pan, apl = (pd.read_csv(d / f) if (d / f).exists() else pd.DataFrame()
+                      for f in ('score_megamat.csv', 'score_panels.csv', 'score_apl16.csv'))
+    lv, spreads = levels(), cl.get('spreads') or {}
+    refs = cl.get('references') or {'fam': 'family', 'inhadd314': 'F_inhadd314'}
+    out = []
+    for v in cl.get('variants', []):
+        r = cl['classes'].get(v) or {}
+        arm, base = r.get('arm', v.split('_', 1)[0]), r.get('base', v.split('_', 1)[-1])
+        label, ref = _e163_label(arm, base, lock), r.get('reference', refs.get(base, 'family'))
+        ws = list(r.get('wirings') or [])
+        rec = r.get('all_eight') or r.get('on_T') or {}
+        reasons = list(rec.get('reasons') or [])
+        if len(ws) < MIN_WIRINGS:
+            out.append(_undrawn('E163', label, f'read on {len(ws)} wiring{"s" if len(ws) != 1 else ""}'))
+            continue
+        if r.get('held') is False or r.get('holds_failed') or r.get('failed_wirings') or _hold_fails(reasons):
+            fails = [str(r['why_no_class'])] if r.get('why_no_class') else _hold_fails(reasons)
+            failed = [str(x) for x in r.get('holds_failed') or []]
+            out.append(_undrawn('E163', label, NOT_HELD + ': ' + '; '.join(fails or ['a hold fails'])
+                                + (f" (failed holds: {', '.join(failed)})" if failed else '')))
+            continue
+        flags = [f'{w}: {f}' for w, f in (r.get('realism') or {}).items() if isinstance(f, str) and f.strip()] or \
+            _flags(apl, v, 'name')
+        if flags:
+            out.append(_undrawn('E163', label, 'outside the realism bands: ' + '; '.join(flags)))
+            continue
+        cls = r.get('cls')
+        hw = _class_hollow(cls, reasons or ([str(r['why_no_class'])] if r.get('why_no_class') else []))
+        if set(ws) == set(WIRINGS):
+            where, pwhere, awhere, note = ALL8, ALL8_PANEL, ALL8_APL, 'read on all eight wirings against all the flies'
+        else:
+            its = 'the held-out wirings (T)' if set(ws) == set(T_WIRINGS) else f'its {len(ws)} wirings'
+            where, pwhere = (f'{its} against all the flies (fitted to none)',
+                             f"{its} against all the panel's flies (fitted to none)")
+            awhere, note = f'{its} (fitted to none)', f'read on {its} against all the flies'
+        comps = _table_comps(mega, pan, apl, v, 'family', ws, 'all', spreads, where, pwhere, awhere, key='name',
+                             panel_key='arm', apl_key='name')
+        own = None
+        if ref != 'family':
+            # the class's own comparisons, against the base on the same wirings and flies, beside the one drawn
+            base_words = E163_REFERENCES.get(ref, ref)
+            own = {k: (c, base_words) for k, (c, _) in {**_class_comps(rec), **_apl_comps(apl, v, ref, ws, '', 'name')}
+                   .items()}
+            note = f'{cls} (its class, against its own base, {base_words}, {note})'
+        else:
+            note = f'{cls} (its class, {note})'
+        out += _emit('E163', label, comps, lv, True, '', {'*': hw} if hw else None, note, rec.get('control_fall'),
+                     fitted=False, own=own)
+    for b, ref in refs.items():
+        under = "the series' level, drawn under E134" if ref == 'family' else 'drawn under E139'
+        out.append(_undrawn('E163', f"B: {E163_REFERENCES.get(ref, ref)} (part I, the base {E163_BASES.get(b, b)})",
+                            f"a base of the arms, not a variant: part I's runs (B, C0 and G0) return it; {under}"))
+    if cl.get('n2'):
+        out.append(_undrawn('E163', f"N2: {E163_FORMS['N2']}", str(cl['n2'])))
+    for v in dict.fromkeys(str(x.get('name')) for x in cl.get('hemibrain_g1') or []):
+        arm, base = v.split('_', 1)
+        out.append(_undrawn('E163', _e163_label(arm, base, lock) + ", on the hemibrain's wiring alone (beside)",
+                            "read on one wiring of its eight (values and no class), beside its reading on all eight"))
+    return out
+
+
 ADAPTERS: Dict[str, Callable[[], List[dict]]] = {'E134': e134_points, 'E135': e135_points, 'E136': e136_points,
                                                  'E139': e139_points, 'E141': e141_points, 'E142': e142_points,
                                                  'E144': e144_points, 'E145': e145_points, 'E149': e149_points,
-                                                 'E161': e161_points, 'E162': e162_points}
+                                                 'E161': e161_points, 'E162': e162_points, 'E163': e163_points}
 # the canonical names (CLAUDE.md), for an experiment not yet in the index as completed
 CANONICAL = {'E134': 'the models as populations at every recorded stage',
              'E135': 'the antennal lobe held to the recorded PN dendrites',
@@ -956,7 +1080,8 @@ CANONICAL = {'E134': 'the models as populations at every recorded stage',
              'E161': 'the KC-specific gains under the stage target: the breadth that weights APL taken over more odors '
                      "and on both directions of the KC–APL loop, and a KC's threshold scaled to its input",
              'E162': "a local APL in the best family: APL as the hemibrain's arbor units at the claws and the boutons, "
-                     'along the coupling'}
+                     'along the coupling',
+             'E163': 'the feedforward forms at the claws under the stage target'}
 
 
 def floors() -> Dict[str, float]:
@@ -1104,6 +1229,8 @@ def plot_html(pts: pd.DataFrame, fl: Dict[str, float], lv: Optional[Dict[str, fl
       h += '<br><span class="muted">drawn at ' + (p.fit.level_note ? 'the ' + p.fit.level_note + ' ' + f3(p.fit.level) : 'the unrefitted family’s ' + f3(p.level) + ' (eight wirings, all flies)') + ' plus its change where it was not fitted, on ' + p.fit.where +
         ': the variant ' + f3(p.fit.arm) + ', the family ' + f3(p.fit.family) + ', change ' + f3(p.fit.change, true) +
         (p.fit.se !== undefined && p.fit.se !== null ? ' (SE ' + f3(p.fit.se) + ', bar ' + f3(p.fit.bar, true) + ')' : '') +
+        (p.fit.own_change !== undefined && p.fit.own_change !== null ? '; its change from its own base, ' + p.fit.own_base + ': ' +
+          f3(p.fit.own_change, true) + ' (the variant ' + f3(p.fit.own_arm) + ', the base ' + f3(p.fit.own_ref) + ')' : '') +
         '; class: ' + p.fit.cls + (p.fit.control_fall !== null && p.fit.control_fall !== undefined ? '; the control fit’s fall ' + f3(p.fit.control_fall) : '') + '</span>';
     } else {
       h += '<br><span class="muted">read on ' + p.reading + '</span>';

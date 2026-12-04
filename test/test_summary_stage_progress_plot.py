@@ -1,8 +1,8 @@
 """Tests of the Summary's stage-target progress plot (reports/summary_stage_progress_plot.py) on planted points: the
 stage error's root mean square, each experiment's point (lowest filled, else lowest hollow), the staircase over filled
 points only, no point for undrawn variants, and the figure's data; each adapter from E139 on, on small planted tables
-in its experiment's layout; the table route against E139's own classes, E161's all-eight records and E162's gates
-against their tables, on the shared tables (skipped where they are not mounted)."""
+in its experiment's layout; the table route against E139's own classes, E161's all-eight records, E162's gates and
+E163's classes against their tables, and E163's points, on the shared tables (skipped where they are not mounted)."""
 import html
 import json
 import re
@@ -485,6 +485,116 @@ def test_e162_gates_are_its_score_tables_on_its_five_wirings():
             assert c['complete'] and c['n'] == len(U), (v, k)
             assert comps[k][0]['change'] == pytest.approx(c['change'], abs=1e-12), (v, k)
             assert comps[k][0]['se'] == pytest.approx(c['se'], abs=1e-12), (v, k)
+
+
+def test_e163_variants_from_the_family_on_all_eight_wirings_and_the_rest_without_a_point(results, monkeypatch):
+    W8 = list(S.WIRINGS)
+
+    def var(name, rec, ref, ws=W8, realism=None, **extra):
+        arm, base = name.split('_', 1)
+        return {name: dict(dict(name=name, arm=arm, base=base, reference=ref, wirings=list(ws), held=True,
+                                holds_failed=[], failed_wirings=[], cls=rec.get('cls') if rec else None,
+                                on_T=_class_rec(-0.5), realism=realism or {w: '' for w in ws},
+                                **({'all_eight': rec} if rec else {})), **extra)}
+    T = list(S.T_WIRINGS)
+    cl = dict(variants=['C1_fam', 'C2_fam', 'G1_inhadd314', 'G2a_fam'], references=dict(fam='family',
+                                                                                       inhadd314='F_inhadd314'),
+              n2='not read: not an existing option at the bases', spreads=SPREADS,
+              hemibrain_g1=[dict(name='G1_inhadd314', quantity='megamat/stage')] * 2,
+              classes={**var('C1_fam', _class_rec(0.07, cls='no class'), 'family',
+                             realism={**{w: '' for w in W8}, 'P1': 'response rate ρ, APL on, 0.30 (below 0.37)'}),
+                       **var('C2_fam', None, 'family', ws=T, held=False, cls='not held',
+                             holds_failed=[f'C2_fam_megamat_{w}' for w in T], failed_wirings=T,
+                             why_no_class='holds fail on 4 of the T wirings at fam: it stops there (point 15)'),
+                       # G1 at 314: its class against its own base (-0.005 there), drawn from the family
+                       **var('G1_inhadd314', _class_rec(-0.005, cls='does not improve'), 'F_inhadd314'),
+                       **var('G2a_fam', _class_rec(0.05, cls='does not improve'), 'family')})
+    lock = dict(quantile_rule=dict(pooled=dict(C1=dict(level_fam=40.0, level_weak=38.13))))
+    # against all the flies: the base at 314 is 0.04 below the family, G1 at 314 0.005 below its base; the held-out
+    # half is not read for a variant fitted to no flies
+    mega = _mega({'family': 1.0, 'F_inhadd314': 0.96, 'G1_inhadd314': 0.955, 'G2a_fam': 1.05, 'C1_fam': 1.07},
+                 key='name', halves=('all',))
+    mega = pd.concat([mega, _mega({'family': 2.0, 'G1_inhadd314': 0.0}, key='name', halves=('held',))])
+    pan = _panels({'family': 1.0, 'F_inhadd314': 1.02, 'G1_inhadd314': 0.99, 'G2a_fam': 1.03})
+    apl = _apl({'family': 0.06, 'F_inhadd314': 0.065, 'G1_inhadd314': 0.07, 'G2a_fam': 0.062, 'C1_fam': 0.05},
+               key='name')
+    _write(results / 'E163_claw_forms', {'classes.json': cl, 'lock.json': lock, 'score_megamat.csv': mega,
+                                         'score_panels.csv': pan, 'score_apl16.csv': apl})
+    pts = S.e163_points()
+    g1 = "G1: claw weights by synapse count, at the family's calyx with the additive term 314"
+    p = _pt(pts, g1, 'stage_error')
+    # fitted to no flies: the level plus its change from the family on all eight wirings, its own value; hollow by its
+    # class, no bar, and its change from its own base (the class's) beside in the popup
+    assert p['drawn'] and not p['filled'] and p['value'] == pytest.approx(0.9 - 0.045) and p['reading'] == S.ALL8
+    assert p['why'].startswith('does not improve: not a hold')
+    fp = json.loads(p['popup'])
+    assert fp['bar'] is None and fp['family'] == pytest.approx(1.0) and fp['change'] == pytest.approx(-0.045)
+    assert fp['own_change'] == pytest.approx(-0.005) and "normalization ladder's setting" in fp['own_base']
+    assert 'against its own base' in fp['cls'] and 'all eight wirings' in fp['cls']
+    assert _pt(pts, g1, 'kc_soma')['value'] == pytest.approx(0.8 - 0.045)
+    assert json.loads(_pt(pts, g1, 'kc_soma')['popup'])['own_change'] == pytest.approx(-0.0025)
+    assert _pt(pts, g1, 'validation2')['value'] == pytest.approx(1.0 - 0.01)
+    assert _pt(pts, g1, 'validation2')['reading'] == S.ALL8_PANEL
+    a = _pt(pts, g1, 'apl_loss')
+    assert a['value'] == pytest.approx(0.06 + 0.01) and json.loads(a['popup'])['own_change'] == pytest.approx(0.005)
+    g2 = _pt(pts, 'G2a: the drive normalization from the ORN recordings at power 0.5, at the family', 'stage_error')
+    assert g2['drawn'] and not g2['filled'] and g2['value'] == pytest.approx(0.9 + 0.05)
+    assert 'own_change' not in json.loads(g2['popup'])
+    # outside a realism band on one wiring, or not held: no point
+    c1 = _pt(pts, 'C1: a per-claw threshold of 40 Hz, at the family', 'stage_error')
+    assert not c1['drawn'] and 'realism' in c1['why'] and 'P1' in c1['why']
+    c2 = _pt(pts, 'C2: a per-claw threshold of 70 Hz, at the family', 'stage_error')
+    assert not c2['drawn'] and c2['why'].startswith(S.NOT_HELD) and 'C2_fam_megamat_M3' in c2['why']
+    # part I's bases, N2 and G1's hemibrain-only reads: no point
+    undrawn = [p for p in pts if not p['drawn']]
+    assert len([p for p in undrawn if p['variant'].startswith('B: ')]) == 2
+    assert 'not read' in _pt(pts, 'N2: the claw coincidence rule at two claws', 'stage_error')['why']
+    hb = [p for p in undrawn if p['variant'].endswith("on the hemibrain's wiring alone (beside)")]
+    assert len(hb) == 1 and 'one wiring of its eight' in hb[0]['why']
+    assert all(not p['filled'] for p in pts)
+    assert {p['variant'] for p in pts if p['drawn']} == {g1, g2['variant']}
+    # E163's point on a series is the lower of its two hollow points, and no staircase steps on it
+    idx = pd.DataFrame([dict(exp='E163', name='the feedforward forms at the claws (design)',
+                             completed=datetime(2026, 12, 4, 9, 10))])
+    monkeypatch.setattr(SP, 'experiment_index', lambda: idx)
+    monkeypatch.setattr(S, 'ADAPTERS', {'E163': S.e163_points})
+    b = S.collect()
+    b = b[b.best_of_exp].set_index('series')
+    assert b.loc['stage_error', 'variant'] == g1 and not b.new_best.any() and not b.filled.any()
+    assert b.loc['apl_loss', 'variant'] == g2['variant']
+
+
+@pytest.mark.skipif(not (S.RESULTS / 'E163_claw_forms' / 'classes.json').exists(),
+                    reason='the shared results are not mounted')
+def test_e163_on_its_shared_tables():
+    """On E163's own tables: each variant's classes (against its own base) are the comparisons read from the score
+    tables on its wirings against all the flies; two variants have points, G1 at 314 and G2a at the family, both
+    hollow, each at the level plus its change from the family there, G1 at 314 with its class's change beside."""
+    d = S.RESULTS / 'E163_claw_forms'
+    cl = json.loads((d / 'classes.json').read_text())
+    mega, pan = pd.read_csv(d / 'score_megamat.csv'), pd.read_csv(d / 'score_panels.csv')
+    for v, r in cl['classes'].items():
+        if not r.get('all_eight'):
+            continue
+        comps = S._table_comps(mega, pan, pd.DataFrame(), v, r['reference'], S.WIRINGS, 'all', cl['spreads'], 'a',
+                               'b', 'c', key='name')
+        for k, (c, _) in S._class_comps(r['all_eight']).items():
+            assert comps[k][0]['change'] == pytest.approx(c['change'], abs=1e-12), (v, k)
+            assert comps[k][0]['se'] == pytest.approx(c['se'], abs=1e-12), (v, k)
+    pts = pd.DataFrame(S.e163_points())
+    drawn = pts[pts.drawn]
+    assert sorted(drawn.variant.unique()) == [
+        "G1: claw weights by synapse count, at the family's calyx with the additive term 314",
+        'G2a: the drive normalization from the ORN recordings at power 0.5, at the family']
+    assert not pts.filled.any() and (drawn.groupby('series').size() == 2).all()
+    assert set(drawn.series) == set(S.SERIES)
+    lv = S.levels()
+    for r in drawn.itertuples():
+        fit = json.loads(r.popup)
+        assert r.value == pytest.approx(lv[r.series] + fit['change'], abs=1e-12)
+    g1 = json.loads(drawn[drawn.variant.str.startswith('G1') & (drawn.series == 'stage_error')].popup.iloc[0])
+    assert g1['own_change'] == pytest.approx(cl['classes']['G1_inhadd314']['all_eight']['megamat']['change'])
+    assert len(pts[~pts.drawn].variant.unique()) == 8 + 2 + 1 + 2
 
 
 def test_only_a_hold_fills():
