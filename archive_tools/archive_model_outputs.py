@@ -103,7 +103,11 @@ PARAM_COLS = ['tag', 'variant', 'base', 'config', 'kind', 'point', 'part', 'seed
     # base is scored under, the KCs' mean threshold after the hold and the KCs' response rates at a low concentration
     'power', 'W_sha256', 'claws', 'breadth_source', 'base_reference', 'thr_mean', 'low_rate_on', 'low_rate_off',
     'n_kcs', 'n_glomeruli', 'rate_on', 'rate_off', 'rate_acute_off', 'rate_homeo_full_off',
-    'rate_homeo_data_off', 'error']
+    'rate_homeo_data_off', 'error',
+    # E164's variants.csv: the arm's APL->KC shape (counted, Q1, Q2, Q3, X1, X2 or QP) and KC->APL weights (family or
+    # Q3), the claws and KCs at zero weight, and the hashes of the weights to and from APL
+    'aplkc_shape', 'kcapl_shape', 'claws_zero_share', 'weights_sha256', 'kcapl_sha256', 'prepass_thr_factor',
+    'prepass_fixed_thr']
 STATS_NAMES = ['stats_variants.csv', 'models.csv', 'wkckc_controls.csv', 'sweep.csv']
 # archive folders whose params.csv (and file names / README) were rebuilt by hand, so that olfdb lists one
 # row per saved model; re-archiving them would overwrite that with the stats tables' rows (and, for E6, copy
@@ -159,6 +163,9 @@ PARAMS_TABLES = {
     # threshold arms' runs read with the claws after the threshold included); its reads_*.csv and score_*.csv tables are
     # the reads' records and readings
     'E163_claw_forms': ('variants.csv',),
+    # E164: one row per read its script wrote into the archive (`--part variants`: read/); its reads_*.csv and score_*.csv
+    # tables are the reads' records and readings
+    'E164_apl_evenness_stages': ('variants.csv',),
 }
 
 # experiments whose step folders repeat their files' names: per folder pattern (fnmatch on the file's folder under
@@ -237,6 +244,15 @@ IN_PLACE = {
                         'at a low concentration, E98\'s extended input), beside the threshold arms\' megamat reads '
                         '<tag>_clawafter (the claws read after the threshold); the identities are records in '
                         'results/E163_claw_forms/identity_<wiring>.json'),
+    'E164_apl_evenness_stages': ('every read in read/ (tag <arm>_<panel>_<wiring>; the arm Q1, Q2, Q3, X1, X2 or R3, APL\'s '
+                                 'weights evened or taken from all its counted synapses on a KC, QP1 or QP2, the counted '
+                                 'claw weights exchanged among KCs of one type and claw number, or D1L, E161\'s D1 with the '
+                                 'drive leaving the read panel\'s odors out; the panel megamat, validation2, mixtures or '
+                                 'apl16, the wiring real, P1 to P4 or M1 to M3), each with <tag>_factors.parquet (every '
+                                 'KC\'s type, claws, claw-count group, counts, weights to and from APL, threshold factor '
+                                 'and threshold); the identities are records in '
+                                 'results/E164_apl_evenness_stages/identity_<wiring>.json, D1L\'s breadths in its '
+                                 'prepass/'),
 }
 # folders of outputs withheld from queue work (e.g. E97's withheld_2026-11-15/, built from connectome tables that queue
 # work does not use; CLAUDE.md, "Connectome data"): never copied, at any depth

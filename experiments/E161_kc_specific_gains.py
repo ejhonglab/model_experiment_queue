@@ -628,16 +628,17 @@ def kc_meta(wiring: str) -> pd.DataFrame:
     return out
 
 
-def prepass_breadth(wiring: str, factor: pd.Series, tag: str) -> Tuple[pd.Series, dict]:
+def prepass_breadth(wiring: str, factor: pd.Series, tag: str, root: Optional[Path] = None,
+                    label: str = 'E161') -> Tuple[pd.Series, dict]:
     """The breadth taken again under a threshold factor (E71's pre-pass, E10's `input_scaled_prepass` for any factor):
     the base on the APL16 input with APL off and each KC's threshold times `factor` (indexed by KC id), its common
     threshold re-tuned by E69's `bisect_factor` (E10's PREPASS brackets) to the factor-free run's APL-off response count;
-    the factor-free run must give the family's breadth exactly. Cached in results/.../prepass/<wiring>_<tag>_*.
-    Returns (breadth, record)."""
+    the factor-free run must give the family's breadth exactly. Cached in <root>/prepass/<wiring>_<tag>_* (`root`
+    default results/E161_kc_specific_gains/; E164's D1L caches in its own results folder). Returns (breadth, record)."""
     from experiments import E10_joint_fit as J
     from experiments import E83_cross_wiring_fit as E83
     from experiments.E69_kc_firing_ceiling import bisect_factor
-    d = out_dir() / 'prepass'
+    d = (Path(root) if root is not None else out_dir()) / 'prepass'
     sp, rp = d / f'{wiring}_{tag}_off_spike_counts.parquet', d / f'{wiring}_{tag}.json'
     fsha = _sha(factor.to_numpy())
     if sp.exists() and rp.exists():
@@ -659,7 +660,7 @@ def prepass_breadth(wiring: str, factor: pd.Series, tag: str) -> Tuple[pd.Series
     target = int((r0.to_numpy(dtype=float) > 0.5).sum())
     g, (r, s), hist, at_bound = bisect_factor(
         lambda x: sim(dict(init, **APL_OFF, fixed_thr=init['fixed_thr'] * x), kc_thr_factor=f), target, int(r0.size),
-        J.PREPASS_THR_BRACKET, J.PREPASS_THR_STEP, f'E161 pre-pass {wiring} {tag}')
+        J.PREPASS_THR_BRACKET, J.PREPASS_THR_STEP, f'{label} pre-pass {wiring} {tag}')
     del sim
     gc.collect()
     rec = dict(wiring=wiring, tag=tag, thr_factor=float(g), fixed_thr=init['fixed_thr'] * float(g),

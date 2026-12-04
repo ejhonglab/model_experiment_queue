@@ -1,0 +1,597 @@
+{
+ "experiment": "E164_apl_evenness_stages",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-04 08:55",
+ "entry": "experiment_priorities.md item E164 (proposed by viki 2026-12-04 09:16; moved by viki under the idle-host rule 2026-12-04 09:16, planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-04 08:55; claimed by hal 2026-12-04 09:17)",
+ "script": "experiments/E164_apl_evenness_stages.py",
+ "family": "C2's breadth-2 APL-effect fit (E67) on E72 part B's eight wirings, each at its own fit (E83)",
+ "wirings": {
+  "S": [
+   "real",
+   "P1",
+   "P2",
+   "M1"
+  ],
+  "T": [
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ]
+ },
+ "panels": [
+  "megamat",
+  "validation2",
+  "mixtures",
+  "apl16"
+ ],
+ "arms": {
+  "F": {
+   "name": "F",
+   "part": "I",
+   "aplkc": "counted",
+   "kcapl": "family",
+   "thr_power": 0.0,
+   "role": "identity",
+   "description": "the family through the arms' path"
+  },
+  "Q1": {
+   "name": "Q1",
+   "part": "E",
+   "aplkc": "Q1",
+   "kcapl": "family",
+   "thr_power": 0.0,
+   "role": "letter",
+   "description": "the placement evened: c_k / n_k on each claw"
+  },
+  "Q2": {
+   "name": "Q2",
+   "part": "E",
+   "aplkc": "Q2",
+   "kcapl": "family",
+   "thr_power": 0.0,
+   "role": "letter",
+   "description": "the amounts evened: each KC's amount n_k m_G, placed as its counted synapses lie (m_G on each claw of a KC with none)"
+  },
+  "Q3": {
+   "name": "Q3",
+   "part": "E",
+   "aplkc": "Q3",
+   "kcapl": "family",
+   "thr_power": 0.0,
+   "role": "letter",
+   "description": "both evened: the group's mean count per claw m_G on each claw"
+  },
+  "X1": {
+   "name": "X1",
+   "part": "E",
+   "aplkc": "X1",
+   "kcapl": "family",
+   "thr_power": 0.0,
+   "role": "letter",
+   "description": "all counted synapses of the calyx: (c_k + a_k) / n_k on each claw"
+  },
+  "X2": {
+   "name": "X2",
+   "part": "E",
+   "aplkc": "X2",
+   "kcapl": "family",
+   "thr_power": 0.0,
+   "role": "letter",
+   "description": "with the peduncle's: (c_k + a_k + p_k) / n_k on each claw"
+  },
+  "R3": {
+   "name": "R3",
+   "part": "E",
+   "aplkc": "counted",
+   "kcapl": "Q3",
+   "thr_power": 0.0,
+   "role": "letter",
+   "description": "the KC->APL weights in Q3's form from their own counts, APL->KC the family's"
+  },
+  "QP1": {
+   "name": "QP1",
+   "part": "E",
+   "aplkc": "QP",
+   "kcapl": "family",
+   "thr_power": 0.0,
+   "role": "control",
+   "description": "each KC's counted claw weights exchanged with a KC of the same type and claw number, draw 1"
+  },
+  "QP2": {
+   "name": "QP2",
+   "part": "E",
+   "aplkc": "QP",
+   "kcapl": "family",
+   "thr_power": 0.0,
+   "role": "control",
+   "description": "each KC's counted claw weights exchanged with a KC of the same type and claw number, draw 2"
+  },
+  "D1L": {
+   "name": "D1L",
+   "part": "L",
+   "aplkc": "counted",
+   "kcapl": "family",
+   "thr_power": 0.5,
+   "role": "lead",
+   "description": "E161's D1 (threshold times (drive / mean drive) ** 0.5, the breadth taken again under it) with the drive leaving the read panel's odors out"
+  }
+ },
+ "part_arms": {
+  "I": [
+   "F"
+  ],
+  "E": [
+   "Q1",
+   "Q2",
+   "Q3",
+   "X1",
+   "X2",
+   "R3",
+   "QP1",
+   "QP2"
+  ],
+  "L": [
+   "D1L"
+  ]
+ },
+ "letter_arms": [
+  "Q1",
+  "Q2",
+  "Q3",
+  "X1",
+  "X2",
+  "R3"
+ ],
+ "control_arms": [
+  "QP1",
+  "QP2"
+ ],
+ "counts": {
+  "source": "pyolfsysm's connectome_APL_KC_synapse_counts on the family's claws (E10's aplkc_flat_counts for APL>KC), Pratyush's hemibrain",
+  "totals_aplkc": {
+   "n_claws": 9867.0,
+   "kept": 14808.0,
+   "kept_unassigned": 238.0,
+   "dropped_claw": 2816.0,
+   "no_claw": 7234.0,
+   "no_claw_nan": 1.0,
+   "peduncle": 8701.0
+  },
+  "totals_kcapl": {
+   "n_claws": 9867.0,
+   "kept": 9175.0,
+   "kept_unassigned": 229.0,
+   "dropped_claw": 2587.0,
+   "no_claw": 6520.0,
+   "no_claw_nan": 3.0,
+   "peduncle": 10720.0
+  },
+  "group_min": 20,
+  "groups": [
+   {
+    "group": 1,
+    "n_kcs": 39,
+    "c": 83.0,
+    "claws": 39,
+    "claw_numbers": "1",
+    "m_G": 2.1282051282
+   },
+   {
+    "group": 2,
+    "n_kcs": 70,
+    "c": 194.0,
+    "claws": 140,
+    "claw_numbers": "2",
+    "m_G": 1.3857142857
+   },
+   {
+    "group": 3,
+    "n_kcs": 180,
+    "c": 813.0,
+    "claws": 540,
+    "claw_numbers": "3",
+    "m_G": 1.5055555556
+   },
+   {
+    "group": 4,
+    "n_kcs": 285,
+    "c": 1571.0,
+    "claws": 1140,
+    "claw_numbers": "4",
+    "m_G": 1.3780701754
+   },
+   {
+    "group": 5,
+    "n_kcs": 329,
+    "c": 2078.0,
+    "claws": 1645,
+    "claw_numbers": "5",
+    "m_G": 1.2632218845
+   },
+   {
+    "group": 6,
+    "n_kcs": 250,
+    "c": 1905.0,
+    "claws": 1500,
+    "claw_numbers": "6",
+    "m_G": 1.27
+   },
+   {
+    "group": 7,
+    "n_kcs": 187,
+    "c": 1978.0,
+    "claws": 1309,
+    "claw_numbers": "7",
+    "m_G": 1.5110771581
+   },
+   {
+    "group": 8,
+    "n_kcs": 146,
+    "c": 2084.0,
+    "claws": 1168,
+    "claw_numbers": "8",
+    "m_G": 1.7842465753
+   },
+   {
+    "group": 9,
+    "n_kcs": 129,
+    "c": 2051.0,
+    "claws": 1161,
+    "claw_numbers": "9",
+    "m_G": 1.766580534
+   },
+   {
+    "group": 10,
+    "n_kcs": 72,
+    "c": 1207.0,
+    "claws": 720,
+    "claw_numbers": "10",
+    "m_G": 1.6763888889
+   },
+   {
+    "group": 11,
+    "n_kcs": 45,
+    "c": 844.0,
+    "claws": 505,
+    "claw_numbers": "11 12",
+    "m_G": 1.6712871287
+   }
+  ],
+  "claws_sha256": "942101f61f2175d3e99f665fc63f115738655fb664daae2b6f1c185bc0ac9f72",
+  "kcapl_claws_sha256": "3d7e2a7ca43ac00e33fa59c33bbdf5a57ac3eecbe0fef47683ff311717f02437"
+ },
+ "shapes": {
+  "counted": {
+   "sha256": "44b594016e3e4deed44c740abd7462770b97af26f9ba766c932f3a48baaefd4d",
+   "mean": 1.0000000000000002,
+   "between": 0.018899515569667923,
+   "among": 0.22465943327767113,
+   "within": 0.76685755364332,
+   "total": 1.010416502490659,
+   "parts_sum": 1.010416502490659,
+   "per_claw_cv": 1.005194758487458,
+   "claws_zero_share": 0.3028276071754333,
+   "kcs_zero_share": 0.023094688221709007,
+   "kc_cv_within_groups": 0.5248363036771299,
+   "kc_cv": 0.6933967350821386
+  },
+  "Q1": {
+   "sha256": "6b27ab5d7552a563aed924acf8b07886e1d49ad1a67107db4417f48a30c526c0",
+   "mean": 1.0,
+   "between": 0.018899515569667912,
+   "among": 0.22465943327767124,
+   "within": 1.0068629801486893e-33,
+   "total": 0.24355894884733917,
+   "parts_sum": 0.24355894884733914,
+   "per_claw_cv": 0.4935169185016246,
+   "claws_zero_share": 0.011148272017837236,
+   "kcs_zero_share": 0.023094688221709007,
+   "kc_cv_within_groups": 0.5248363036771299,
+   "kc_cv": 0.6933967350821386
+  },
+  "Q2": {
+   "sha256": "6eb8eec21ca0117d19ed102d9bea129b28fc9f337f62f6052291535e710f104a",
+   "mean": 1.0,
+   "between": 0.018899515569667916,
+   "among": 1.0393424311212277e-32,
+   "within": 0.896041367207856,
+   "total": 0.9149408827775238,
+   "parts_sum": 0.914940882777524,
+   "per_claw_cv": 0.9565254219191061,
+   "claws_zero_share": 0.29167933515759603,
+   "kcs_zero_share": 0.0,
+   "kc_cv_within_groups": 0.0009625144765100297,
+   "kc_cv": 0.5139987685730549
+  },
+  "Q3": {
+   "sha256": "91b6c9caa602b6a3350fd9035d594bab084b34c1cabebd490c076cd80389e68e",
+   "mean": 1.0,
+   "between": 0.018899515569667933,
+   "among": 3.472802834756025e-33,
+   "within": 0.0,
+   "total": 0.01889951556966793,
+   "parts_sum": 0.018899515569667933,
+   "per_claw_cv": 0.13747550898130156,
+   "claws_zero_share": 0.0,
+   "kcs_zero_share": 0.0,
+   "kc_cv_within_groups": 0.0009625144765099235,
+   "kc_cv": 0.513998768573055
+  },
+  "X1": {
+   "sha256": "40aee0ebbabf376ec31dd31ff3b6c0ecbc3c2c702727acda30de287e7ba6b175",
+   "mean": 1.0,
+   "between": 0.013745646740136574,
+   "among": 0.1376650548767094,
+   "within": 7.53898025458727e-34,
+   "total": 0.15141070161684597,
+   "parts_sum": 0.15141070161684597,
+   "per_claw_cv": 0.3891152806262509,
+   "claws_zero_share": 0.0011148272017837235,
+   "kcs_zero_share": 0.003464203233256351,
+   "kc_cv_within_groups": 0.38473426518531656,
+   "kc_cv": 0.5559595727273032
+  },
+  "X2": {
+   "sha256": "71e26faebff836a32e693a0492580d6b42537785e07c7dbaae4ec68c94b12aba",
+   "mean": 1.0,
+   "between": 0.014852007145542025,
+   "among": 0.1168582389778091,
+   "within": 1.2879351520264252e-33,
+   "total": 0.1317102461233511,
+   "parts_sum": 0.13171024612335114,
+   "per_claw_cv": 0.36291906277206093,
+   "claws_zero_share": 0.0008107834194790716,
+   "kcs_zero_share": 0.002886836027713626,
+   "kc_cv_within_groups": 0.34441903086159664,
+   "kc_cv": 0.5079752121106997
+  },
+  "R3_kcapl": {
+   "sha256": "8a5f5a3bae7e2b322d728752cac4a598b1b2d57f6348a981afda801efb762c5b",
+   "mean": 1.0,
+   "between": 0.028513829175017654,
+   "among": 0.0,
+   "within": 0.0,
+   "total": 0.028513829175017654,
+   "parts_sum": 0.028513829175017654,
+   "per_claw_cv": 0.1688603836754425,
+   "claws_zero_share": 0.0,
+   "kcs_zero_share": 0.0,
+   "kc_cv_within_groups": 0.0009625144765099561,
+   "kc_cv": 0.3929201342277078
+  }
+ },
+ "weights": "an arm's per-claw shape (mean 1) times the mean of the family's normalized APL->KC weights in their place, then the family's breadth factor at exponent 2 (E161's weighted; the family's breadth over the APL16 input; D1L's taken again under its threshold factor); KC->APL the family's normalized weights, R3's Q3's form of the KC>APL counts; set in place on the built simulator (E161's build_arm)",
+ "qp": {
+  "seed": 164,
+  "draws": {
+   "QP1": 1,
+   "QP2": 2
+  },
+  "groups": "KC type and number of claws",
+  "seeds": "[QP_SEED, draw, E136 seed_index(wiring)]"
+ },
+ "d1l": {
+  "power": 0.5,
+  "from_e161": "D1's drive (E161's kc_drive over the stimuli kept; E161's drive tables) and pre-pass (E161's prepass_breadth, cached here); DL's leave-out",
+  "left_out": {
+   "megamat": [
+    "megamat|2h @ -3",
+    "megamat|IaA @ -3",
+    "megamat|pa @ -3",
+    "megamat|2-but @ -3",
+    "megamat|eb @ -3",
+    "megamat|ep @ -3",
+    "megamat|aa @ -3",
+    "megamat|va @ -3",
+    "megamat|B-cit @ -3",
+    "megamat|Lin @ -3",
+    "megamat|6al @ -3",
+    "megamat|t2h @ -3",
+    "megamat|1-8ol @ -3",
+    "megamat|1-5ol @ -3",
+    "megamat|1-6ol @ -3",
+    "megamat|benz @ -3",
+    "megamat|ms @ -3",
+    "kiwi|IaA @ -3.7",
+    "kiwi|eb @ -3.5",
+    "kiwi|kmix0 @ 0",
+    "kiwi|kmix-1 @ 0",
+    "kiwi|kmix-2 @ 0",
+    "control|ms @ -3",
+    "control|va @ -3",
+    "control|2h @ -5",
+    "control|cmix0 @ 0",
+    "control|cmix-1 @ 0",
+    "control|cmix-2 @ 0"
+   ],
+   "validation2": [
+    "validation2|+pul @ -2",
+    "validation2|menth @ -3",
+    "validation2|long @ -2",
+    "validation2|sab @ -3",
+    "validation2|-bCar @ -3",
+    "validation2|-aPine @ -1.5",
+    "validation2|euc @ -1.75",
+    "validation2|2-mib @ -4",
+    "validation2|geos @ -4",
+    "validation2|guai @ -3",
+    "validation2|mchav @ -3",
+    "validation2|PEA @ -4",
+    "validation2|paa @ -4",
+    "validation2|bbenz @ -2",
+    "validation2|B-myr @ -2",
+    "validation2|ger @ -2",
+    "validation2|1-3ol @ -3",
+    "validation2|1p3one @ -5",
+    "validation2|1o3one @ -4",
+    "validation2|EtOct @ -2",
+    "validation2|2-mba @ -3",
+    "validation2|Z4-7al @ -4"
+   ],
+   "mixtures": [
+    "megamat|2h @ -3",
+    "megamat|IaA @ -3",
+    "megamat|eb @ -3",
+    "megamat|va @ -3",
+    "megamat|ms @ -3",
+    "kiwi|EtOH @ -2",
+    "kiwi|IAol @ -3.6",
+    "kiwi|IaA @ -3.7",
+    "kiwi|ea @ -4.2",
+    "kiwi|eb @ -3.5",
+    "kiwi|kmix0 @ 0",
+    "kiwi|kmix-1 @ 0",
+    "kiwi|kmix-2 @ 0",
+    "control|ms @ -3",
+    "control|va @ -3",
+    "control|fur @ -4",
+    "control|2h @ -5",
+    "control|1o3ol @ -3",
+    "control|cmix0 @ 0",
+    "control|cmix-1 @ 0",
+    "control|cmix-2 @ 0"
+   ],
+   "apl16": [
+    "megamat|2h @ -3",
+    "megamat|IaA @ -3",
+    "megamat|pa @ -3",
+    "megamat|2-but @ -3",
+    "megamat|eb @ -3",
+    "megamat|ep @ -3",
+    "megamat|6al @ -3",
+    "megamat|t2h @ -3",
+    "megamat|1-8ol @ -3",
+    "megamat|1-5ol @ -3",
+    "megamat|1-6ol @ -3",
+    "megamat|ms @ -3",
+    "validation2|-aPine @ -1.5",
+    "validation2|euc @ -1.75",
+    "validation2|paa @ -4",
+    "validation2|B-myr @ -2",
+    "kiwi|IaA @ -3.7",
+    "kiwi|eb @ -3.5",
+    "kiwi|kmix0 @ 0",
+    "kiwi|kmix-1 @ 0",
+    "kiwi|kmix-2 @ 0",
+    "control|ms @ -3",
+    "control|2h @ -5",
+    "control|cmix0 @ 0",
+    "control|cmix-1 @ 0",
+    "control|cmix-2 @ 0"
+   ]
+  }
+ },
+ "hold": {
+  "form": "E139",
+  "tied_on": [
+   "wAPLKC_scale",
+   "wKCAPL_scale",
+   "wPNAPL_scale"
+  ],
+  "thr_bracket": [
+   0.1,
+   10.0
+  ],
+  "thr_step": 1.1,
+  "apl_bracket": [
+   0.1,
+   10.0
+  ],
+  "apl_step": 1.25,
+  "off": {
+   "wAPLKC_scale": 0.0,
+   "wAPLPN_scale": 0.0
+  },
+  "hold_tol": 0.005,
+  "note": "E161's as ruled (point 1): E139's hold; 'cannot hold a response rate' is E139's rule"
+ },
+ "start": "E161's start_point (the family's saved run on the panel and wiring), held at that run's own response counts with APL on and off (E161's family_counts; E136's read_targets recorded beside)",
+ "readings": "E134's lock for every stage; the score E136's score_megamat and score_panels under E139's measure",
+ "coresponse": {
+  "hook": "E161's coresponse (E160's run_coresponse and part-M path)",
+  "readings": [
+   "megamat/kc_soma",
+   "apl16/on",
+   "apl16/off",
+   "validation2/k"
+  ],
+  "moves_on": 6,
+  "e160_lock_sha256": "2b8b4658b2ddcafc658dbab84381843985806d1e21523f3952ea8f982feb0dc7"
+ },
+ "part_a": {
+  "fifths": "12. Part A's fifths: each KC's counted amount per claw over its group's mean per claw, (c_k / n_k) / m_G, ranked over all KCs into fifths with ties broken in the KCs' order (E99's _rank_fifths); the KCs with no counted synapse (2.3 % of the KCs on the hemibrain) all fall in the first fifth, ordered among themselves by the table's order. Responses and co-responses by E160's reading of record (one KC at k odors gives k (k - 1) / 2 co-responses, E160's class_shares) and with two or more spikes beside.",
+  "strongest_claw": "13. Part A's strongest claw: per response at megamat's somata by the reading of record, the claw of the KC with the largest positive drive (E160's claw drive: the claw stage's window mean minus the settled pre-odor mean, APL on); responses with no positive claw drive are left out. The same with the drive with APL off (before any inhibition) beside, since with APL on a claw with counted synapses is the one inhibited.",
+  "prediction_rule": "Part A's prediction of an arm's direction on the co-response at megamat's somata (the reading of record), from the family's saved megamat runs on the eight wirings, before any read. Each claw is clipped at zero after APL's inhibition (olfsysm's default), so APL's weight inhibits a KC at an odor only on the claws the odor drives. Per KC, the arm's APL->KC weight (the family's breadth factor at exponent 2 included) summed over the claws with a positive drive with APL off at an odor, averaged over the reading's odors, relative to the mean over KCs; its mean weighted by each KC's co-responses in the family's run (k (k - 1) / 2 at k odors) over its mean weighted by the KC's responses (k) is the arm's co-response index; the shift is the arm's index over the family's minus 1, averaged over the eight wirings. The hold keeps the number of responses, so inhibition moved onto the co-responders relative to the responders should lower the co-response: a mean shift of +0.02 or more predicts 'falls (toward the flies)', of -0.02 or less 'rises (away from the flies)', otherwise 'no clear direction'. The same index of the per-KC amount (all claws) is given beside. It is a first-order reading of who is inhibited with the family's responders and drive held fixed; it is not a model run.",
+  "prediction_fixed": {
+   "R3": "no clear direction: R3 changes only the KC->APL weights; with one APL they change how strongly each odor drives APL, not which KCs it inhibits, so the co-response index of its APL->KC weights is the family's",
+   "D1L": "falls (toward the flies), as E161's D1 did at megamat's somata (the family 2.85, D1 2.64, the flies 1.93; co-response, lower is nearer the flies), if the move is not the panel's own odors'; part L's class reads whether it stays"
+  },
+  "min_shift": 0.02
+ },
+ "part_v": {
+  "module": "experiments/E164_part_v.py (atlas)",
+  "reading": "16. Part V for an arm here: one whose validation2 change (strength by odor, APL on, the arm's wirings) lies beyond the family's spread there, through atlas's part_v(arms, arm_run=E164's loader, source='E164'), its six's sign from this experiment's score_panels.csv (E136's score_panels: panel 'validation2', views 'strength', condition 'on', columns wiring, arm, view_strength); 'waiting on part V' until atlas's six_change reads that source."
+ },
+ "classes": {
+  "on_the_gate": "as scored in E139 (E136's classify against the family on the same wirings and flies; megamat against all its flies, the bar megamat's spreads against E136's held-out half, the all-flies spreads beside, a class that differs a near-tie); a variant outside a realism band keeps no class",
+  "moves_toward_the_flies": "as in E161 as ruled: |error| of the co-response (E160's one-fly units, reading of record) at megamat's somata falls by more than the family's spread over its eight wirings on six of the eight; a wiring with a failed hold counts as not fallen; matched response rates beside",
+  "at_the_flies": "as in E161: the arm's mean |error| inside the most atypical fly's",
+  "free_on_the_gate": "as in E161: moves the co-response toward the flies at megamat's and validation2's baseline somata, with no worsening of the megamat stage error, of a stage or of a held-out panel beyond the spread; never with a failed hold",
+  "amounts_or_placement": "'the amounts'' where Q3 moves the co-response, Q2 moves it and Q1 does not; 'the placement's' the reverse; otherwise 'both together' (OPEN_POINTS 7)",
+  "weight_or_assignment": "'the weight's': Q3 moves it, and both QP draws stay within the family's spread at megamat's somata; 'the assignment's': a QP draw lies beyond the spread, in either direction (OPEN_POINTS 8)",
+  "counted_anatomy": "'the counted anatomy does it': X1 or X2 moves the co-response toward the flies",
+  "part_l": "'the move stays': D1L moves the co-response toward the flies at megamat's or at validation2's baseline somata by the class, where D1 did (E161's classes.json); otherwise 'the panel's own odors''",
+  "part_v": "'found again': the change has the six flies' sign and exceeds the set's spread over the family's wirings, in both sets; 'the six's alone': in neither (atlas's experiments/E164_part_v.py)"
+ },
+ "outcomes": {
+  "rule": "the first of (z), (a), (b), (c), (d) that applies, over Q1, Q2, Q3, X1, X2 and R3; (e) to (i) go beside; QP1 and QP2 are controls, classed and tabled with (f); D1L is part L's (h)",
+  "z": "An identity fails, or the rates cannot be held on half of the wirings (1 in 20). The arms concerned stop. (z) is the experiment's letter only where an identity fails or every letter arm stops (E161).",
+  "a": "An arm holds (1 in 12). It goes to Tom and Yang as a candidate, is read as a population of model flies, and is confirmed on the co-response at validation2's sets i and j and at the control mixtures, once.",
+  "b": "No arm holds, and one is free on the gate (1 in 6). The co-responders are in part the KCs that the counted claw synapses leave under-inhibited. It goes to Tom and Yang, with the case for reading the co-response as a guard. It becomes no base here.",
+  "c": "Arms move the co-response only at a cost on the gate (1 in 3). With E161 and E163 this is the third trade, for a mechanism that touches neither the drive nor the runs with APL off. The trade is then the model's own, and it is tabled beside theirs.",
+  "d": "No arm moves the co-response toward the flies (1 in 3). The KCs with little counted APL respond together for another reason. An arm that moves it away says that the unequal amounts hold the family's co-response down.",
+  "e": "the amounts' or the placement's",
+  "f": "the weight's or the assignment's",
+  "g": "whether the counted anatomy does it",
+  "h": "part L",
+  "i": "part V"
+ },
+ "chances": {
+  "z": "1 in 20",
+  "a": "1 in 12",
+  "b": "1 in 6",
+  "c": "1 in 3",
+  "d": "1 in 3",
+  "megamat_stage_error": "on strength by odor the unrefitted family reads 0.918 on its eight wirings against all the flies (one-fly units, lower is better), bar 0.020; most arms within the bar; about 1 in 12 that an arm holds",
+  "coresponse": "the family 2.85 at megamat's somata, the flies 1.93 (absolute error 5.46 one-fly units, spread 0.64); the planner's probe: 0.34 of the co-responses in the fifth with the least counted APL for the claw number, 0.12 in the fifth with the most; a fall of 0.1 to 0.2 if evened amounts spread the responses; about 1 in 2 that an arm moves it toward the flies, 1 in 6 at no cost on the gate"
+ },
+ "open_points": [
+  "1. The counts: c_kj is pyolfsysm's per-claw kept count of APL>KC synapses on the family's claws (E10's aplkc_flat_counts; a (KC, claw) with several rows of the wiring has its count split evenly over them, as the loader does), and the family's normalized APL->KC weights are these times one constant on every wiring (checked in part I). a_k is the counts' no_claw (calyx synapses on no claw of the wiring, including claw ID -1 where the wiring has no claw -1 for the KC) and p_k the peduncle's; the calyx synapses on a claw the wiring does not have (dropped_claw, 2587 on the hemibrain) are in neither, as in E96's and E99's X forms (T2, T1).",
+  "2. The same counts and groups on all eight wirings: the re-drawn wirings keep every claw's row (KC, claw, type) and change its bouton, so c_kj, a_k, p_k, the groups and Q1 to Q3, X1, X2 and R3 are the hemibrain's on every wiring; only the breadth factor (the family's breadth on that wiring) and QP's draws differ.",
+  "3. Q2 for a KC in a pooled group (a group under 20 KCs pooled with the next lower claw count): its amount is n_k m_G (the group's mean per claw times its own claws), not the group's mean amount per KC, so that Q1 * Q2 / Q3 is the counted weights claw by claw and Q2 and Q3 keep every group's total. In unpooled groups the two are the same.",
+  "4. 'Q1's and Q2's shapes multiply to the counted weights claw by claw' (part I) is read as Q1 * Q2 / Q3 = the counted shape (all four scaled to a mean of 1, which they share): Q1 carries the amount and Q2 the placement, each with the group's level m_G = Q3 once. Checked within 1e-12, with Q1, Q2 and Q3 keeping every group's total and X1's and X2's sums per KC the counts'.",
+  "5. The scale: an arm's shape (mean 1 over the claws) times the mean of the family's normalized weights (1 to rounding) takes their place, then the family's breadth factor; F and QP use the normalized weights' own values, so F is the family exactly and QP's amounts are the family's. The hold's one factor on the tied APL scales absorbs any change of the overall amount. R3's KC->APL weights are Q3's form of the KC>APL counts, scaled likewise; its groups are E99's on the same claw numbers.",
+  "6. QP: KC k takes the weights of KC p(k), claw j for claw j in the wiring's order of a KC's claws, p a permutation within each (type, claw number) group (groups in sorted order), seeds [164, draw, E136's seed index of the wiring], one permutation per wiring for all four panels, as E161's KP. The exchange is of the normalized weights before the breadth factor; each KC keeps its own breadth factor.",
+  "7. 'Moves the co-response' in the classes (e), (f) and (g) is E161's 'moves the co-response toward the flies' at megamat's somata by the reading of record, on the eight wirings; an arm read on T only (not sent to part S) does not move it. Where Q3 does not move it, (e) is 'Q3 does not move it' (the entry gives 'both together' only as the alternative to the two named classes). The same at matched response rates beside, a differing class a near-tie.",
+  "8. (f): 'beyond the spread' for a QP draw is the mean change of |error| at megamat's somata over the wirings it is read on (T, or all eight) beyond the family's spread, either direction. 'The assignment's' is given whenever a draw is beyond, whatever Q3 does; 'the weight's' needs Q3 to move it and both draws within; otherwise 'neither'.",
+  "9. D1L: E161's D1 (power 0.5 on the drive, E161's drive tables over the 55 stimuli on hand, which this experiment reads from E161's results) with E161's DL leave-out: the read panel's odors by abbreviation at any concentration, and a mixture with a single odor of its session among them (E161's rulings, point 4). Its breadth is taken again under the factor over the APL16 input, as DL's (E161's rulings, point 6), cached in this experiment's prepass/. Read on all eight wirings at once (the entry's 32 reads), with no part S of its own. E161's DL was D2, so D1L is new, not a re-read of DL.",
+  "10. Part L's class: 'the move stays' if D1L moves the co-response toward the flies at a reading (megamat's somata or validation2's baseline somata) where E161's D1 did (D1 did at both, on all eight wirings, by E161's classes.json); 'the panel's own odors'' otherwise.",
+  "11. Part I on all four panels (the entry names megamat and APL16), as E161's and E163's were ruled; on the hemibrain first, and on each other wiring by the lane that reaches it first (E162's ensure_identity); a wiring whose identity is not exact is not read.",
+  "12. Part A's fifths: each KC's counted amount per claw over its group's mean per claw, (c_k / n_k) / m_G, ranked over all KCs into fifths with ties broken in the KCs' order (E99's _rank_fifths); the KCs with no counted synapse (2.3 % of the KCs on the hemibrain) all fall in the first fifth, ordered among themselves by the table's order. Responses and co-responses by E160's reading of record (one KC at k odors gives k (k - 1) / 2 co-responses, E160's class_shares) and with two or more spikes beside.",
+  "13. Part A's strongest claw: per response at megamat's somata by the reading of record, the claw of the KC with the largest positive drive (E160's claw drive: the claw stage's window mean minus the settled pre-odor mean, APL on); responses with no positive claw drive are left out. The same with the drive with APL off (before any inhibition) beside, since with APL on a claw with counted synapses is the one inhibited.",
+  "14. Part A's predictions: the rule in PREDICTION_RULE (the co-response index of each arm's APL->KC weight on the claws each odor drives with APL off, breadth factor included, on the family's responders; a shift of 0.02 or more names a direction). The weight on the driven claws and not the KC's whole amount, because each claw is clipped at zero after inhibition, so Q1 (which keeps every KC's amount) would otherwise be predicted to change nothing. R3 and D1L are predicted by reasoning (PREDICTION_FIXED), not by the index.",
+  "15. Part S's list as E161's: an arm of part E whose megamat stage error or co-response (|error| at any exploring reading) moved, as a mean over T, beyond the family's spread, and that is held (its holds fail on fewer than two T wirings); the letter waits while any is not read on S.",
+  "16. Part V for an arm here: one whose validation2 change (strength by odor, APL on, the arm's wirings) lies beyond the family's spread there, through atlas's part_v(arms, arm_run=E164's loader, source='E164'), its six's sign from this experiment's score_panels.csv (E136's score_panels: panel 'validation2', views 'strength', condition 'on', columns wiring, arm, view_strength); 'waiting on part V' until atlas's six_change reads that source.",
+  "17. The APL-off check: Q1 to X2, R3 and QP change only weights to or from APL, so their APL-off runs must be the family's (the hold's threshold factor 1 and 0 differing APL-off counts, E161's point 3); an arm that fails it gets no class and goes to a planner. D1L, with a threshold factor, is not checked so.",
+  "18. The realism for every arm: the bands through E136's classify (APL16 rows), and in the reads' rows the APL scales after the hold, the CV over KCs of the summed weights to and from APL (after and before the breadth factor), the shares of claws and KCs at zero APL->KC weight, the largest spike counts and the response rates by KC type."
+ ],
+ "e161": {
+  "lock_sha256": "fb58209888c0c364d3c5443f1fdc21f9845cd979494ed85dfb5cbacbcdffc658",
+  "rulings_note": "notes/E161_rulings.md",
+  "rulings_record_sha256": "daa2ed966ade4d5c5d05c4e56e389ecd1ae7621b93590e0f7ac7bd78fea3950f"
+ },
+ "realism": "reported, not optimized: the four bands for every arm and wiring (any flag posted as 'Realism flag:'); named hard to defend in advance: Q1 to Q3 rearrange counted synapses (not anatomy), X1 and X2 put synapses of the dendrite and the peduncle on the claws; the family's 0.70 of APL's inhibition at the PN boutons stays (the connectome's 0.105); The realism for every arm: the bands through E136's classify (APL16 rows), and in the reads' rows the APL scales after the hold, the CV over KCs of the summed weights to and from APL (after and before the breadth factor), the shares of claws and KCs at zero APL->KC weight, the largest spike counts and the response rates by KC type.",
+ "must_not": "not a fit and not a search: no form beyond those named is read; no measure, gate, yardstick or class of record changes; no arm becomes a base; no KC recording enters a weight; no dose of the inhibition among KCs changes and the bouton path stays the family's; E161's lock, archive and classes are not rewritten",
+ "time": "2026-12-04 09:52",
+ "host": "hal"
+}
