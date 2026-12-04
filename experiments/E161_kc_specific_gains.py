@@ -1824,10 +1824,10 @@ def part_score(arms: Optional[Sequence[str]] = None) -> dict:
                     s_arms.append(v)
                 elif moved_co_m:
                     s_matched_only.append(v)
-            gate = rec.get('all_eight') or on_t
+            arm_gate = rec.get('all_eight') or on_t
             gate_all = (rec.get('beside_all_flies_spreads') or {}).get('record') or rec['on_T_all_flies_spreads']
-            for key, cc, gg in (('free_on_the_gate', rec['coresponse'], gate),
-                                ('free_on_the_gate_matched', rec['coresponse_matched'], gate),
+            for key, cc, gg in (('free_on_the_gate', rec['coresponse'], arm_gate),
+                                ('free_on_the_gate_matched', rec['coresponse_matched'], arm_gate),
                                 ('free_on_the_gate_all_flies_spreads', rec['coresponse'], gate_all)):
                 ok, why = free_on_the_gate(cc, gg, failed)
                 rec[key], rec[f'{key}_failed_on'] = bool(ok), why
