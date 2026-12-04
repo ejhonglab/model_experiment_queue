@@ -187,7 +187,8 @@ def build_simulator(label: str, orn: Optional[pd.DataFrame] = None, breadth: Opt
             E102's PN normalization); they do not enter the breadth recomputed for `orn`, so pass the breadth of the
             same kwargs (E77_input_screen.handle_breadth with the wiring's claw x bouton matrix) with them. With
             'apl_unit_coupling' (and optionally kcq.apl_units.TABLES_KW), APL is split into the hemibrain's units with
-            the same four weights (`kcq.apl_units.units_simulator`; E162); the tables' name and sha256 are in 'kws'.
+            the same four weights (`kcq.apl_units.units_simulator`; E162); the tables' name and sha256 are in 'kws',
+            and its record (with 'built_vs_given' and 'support') in 'apl_unit_build'.
 
     Returns:
         (simulate, info): info has 'label', 'params', 'kws' (the scalar model kwargs, as E77's `build_c2_simulator`
@@ -229,8 +230,11 @@ def build_simulator(label: str, orn: Optional[pd.DataFrame] = None, breadth: Opt
             and np.array_equal(cells['wAPLPN_unscaled'].cell_contents.ravel(), wnorm['wAPLPN'].to_numpy())):
         raise RuntimeError("the simulator's unscaled APL weights are not the ones it was built with")
     kws = _scalar_kws(dict(J.base_kws(None), **extra, kc_kc_inh=p['wKCKC_scale'], kc_kc_tau=J.TAU))
-    return sim, dict(label=label, params=p, kws=kws, breadth=breadth, wAPLKC=wAPLKC, wAPLPN=wnorm['wAPLPN'], W=W, orn=orn,
-                     cells=cells)
+    out = dict(label=label, params=p, kws=kws, breadth=breadth, wAPLKC=wAPLKC, wAPLPN=wnorm['wAPLPN'], W=W, orn=orn,
+               cells=cells)
+    if 'apl_unit_coupling' in extra:
+        out['apl_unit_build'] = units
+    return sim, out
 
 
 def input_tag_for(orn: pd.DataFrame, prefix: str = 'E83') -> str:

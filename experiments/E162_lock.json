@@ -48,7 +48,7 @@
  },
  "unit": "one spatial region of the hemibrain's APL arbor in the calyx (Pratyush's segmentation, 2025-12-05); each claw's and bouton's APL synapses shared among the units by where they lie (pyolfsysm's connectome_APL_weights(apl_units=True)); each unit its own potential (olfsysm n_apl_units)",
  "weights": "the family's: the breadth-weighted APL->KC weights and the normalized KC->APL, APL->bouton and bouton->APL weights (E83's build_simulator), set in place on the units simulator (kcq.apl_units.units_simulator)",
- "base": "the unrefitted family with its single APL, on the same wiring (E136's FAMILY reads)",
+ "base": "the unrefitted family with its single APL: its saved run on the same panel and wiring (E161's start_point: megamat E134's megamat_held, validation2 E136's family read, the mixtures E134's mixtures_held, APL16 E90's part B at the wiring's own fit)",
  "redrawn": "P3, P4, M2, M3: a claw keeps its place, its claw index and its APL synapses (and so its unit shares) and takes another bouton (shuffle_wPNKC moves only which column holds each claw's 1)",
  "permuted": {
   "seeds": [
@@ -71,13 +71,30 @@
  "reads": {
   "U": 100,
   "P": 16,
-  "definition": "one coupling (and tables) on one wiring and one panel: E136's read_at of the arm at z = 0, held by `hold`, as E139's settings were read; 'a read' of the entry is the four panels"
+  "definition": "one coupling (and tables) on one wiring and one panel (`run_read`, as E163's run_read): built by `build_units` from the base's saved run on the panel and wiring (E161's start_point), held by `hold` to that run's own two counts, the APL-off check and the build's checks, both conditions run with every stage, the claws read by kcq.apl_units.UnitsClawReader; 'a read' of the entry is the four panels; E136's read_at is not the read"
+ },
+ "start": {
+  "definition": "each read starts from the base's saved run on its panel and wiring (E161's start_point, its APL-on parameters) and holds both rates at that run's own two response counts (E161's family_counts); E136's read_targets are recorded beside (read_target_off, read_target_on)",
+  "ruling": "viki's planner, 2026-12-03 16:32 (notes/E162_rulings.md, point 1; E161's point 2, E163's point 3)"
+ },
+ "apl_off_check": "in every read: RuntimeError (claim released) unless the hold's threshold factor is exactly 1 and its APL-off spike counts and responses differ in 0 entries from the base's saved APL-off run (with APL off the units act on nothing); both in the read's row (`apl_off_check`; notes/E162_rulings_edits.md, edit 2)",
+ "weights_checks": {
+  "support": "a build is refused when a claw or bouton has a non-zero given weight and unit shares that sum to 0 (kcq.apl_units.support / check_support)",
+  "built_vs_given": "the given KC->APL, APL->bouton and bouton->APL weights equal pyolfsysm's own to 1e-09 (relative; kcq.apl_units.check_built_vs_given); a larger difference stops the read and returns to a planner; recorded in each read's info and in part I's record",
+  "tables_sha256": "the hemibrain's unit tables on every wiring are those of the hemibrain wiring, sha256 c9a20cfb1279acd30ea3614fb8d4dd0bbebad7b82e4b6d739b6de093e5ed0ebd",
+  "edit": "notes/E162_rulings_edits.md, edit 3"
+ },
+ "route": "pyolfsysm refuses apl_unit_coupling with given APL weights (fit_mb_model's NotImplementedError), having no unit shares for them; the units are built through pyolfsysm's own units path on the same wiring, which gives the shares, and the four unscaled weights are then set in the simulator (kcq.apl_units.units_simulator), as E77, E83 and E161 set weights; no olfsysm or pyolfsysm code or default changes (notes/E162_rulings.md, point 2: acceptable as queue code)",
+ "identity": {
+  "definition": "part I through the read's path, at the committed lock, per wiring (identity_<wiring>.json): the equal-shares units ('equal2') at coupling 1 through `run_read` return the base's saved run on all four panels (both hold factors 1, 0 differing spike counts and responses, APL on and off); the hemibrain's units built on the wiring pass the weights' checks, with the builder check's (d) on a re-drawn wiring (the hemibrain wiring's claw index and tables' sha256); on the hemibrain wiring the units' reading equals olfsysm's own at couplings 0, 1 and the largest (claw_identity, to 1e-9)",
+  "lanes": "a lane reads no wiring whose identity is not written and exact under this lock; it runs a missing one itself first (claimed), and a wiring whose identity is not exact is not read",
+  "edit": "notes/E162_rulings_edits.md, edits 4 and 6"
  },
  "hold": {
   "form": "E139",
-  "definition": "E136's hold_at (E77's hold_rates on E83's simulator): from the wiring's held megamat point (E136's start_params), the somatic threshold bisected with APL off, then one factor on the APL->KC scale with KC->APL and bouton->APL tied (brackets 0.1 to 10 from the read's start), to E136's read_targets; APL->bouton and KC-KC stay the family's",
+  "definition": "E161's hold_arm (pyolfsysm.tuning's hold_rates on the read's own model, E161's HOLD_FORMS['E139']): from `start`, the somatic threshold bisected with APL off, then one factor on the APL->KC scale with KC->APL and bouton->APL tied (brackets 0.1 to 10 from the read's start), to `start`'s two counts; APL->bouton and KC-KC stay the family's",
   "fails": "E139's rule: a read whose hold ends at a bracket's bound or whose response rate is more than E136's HOLD_TOL (0.005, relative) from its target; such a read gets no class",
-  "ruling": "viki's planner, 2026-12-03 12:55 (notes/E161_rulings.md, point 1): E160 to E163 hold as E139's settings were held; the entry's E71 form is not read"
+  "ruling": "viki's planner, 2026-12-03 12:55 (notes/E161_rulings.md, point 1): E160 to E163 hold as E139's settings were held; the entry's E71 form is not read; the start and targets as ruled at 16:32 (notes/E162_rulings.md, point 1)"
  },
  "claws": "read with each claw's own inhibition from the units' potentials, integrated again from the run's bouton rates and checked against olfsysm's mean over units to 1e-9 (kcq.apl_units.UnitsClawReader)",
  "change": "against the base on the same wiring and flies",
@@ -96,7 +113,24 @@
  },
  "measure": "strength by odor (E139's, E136's MEASURES['strength']); every view beside",
  "co_response": "as E160's lock fixes it, through E160's run_coresponse(run, reading, wiring); the zones as E160's part Z gives them; before E160's lock it refuses (PermissionError) and the score records 'waiting on E160' (notes/E161_rulings.md, point 10)",
- "time": "2026-12-03 12:58",
+ "rulings": [
+  {
+   "note": "notes/E161_rulings.md",
+   "time": "2026-12-03 12:55",
+   "planner": "planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-03 12:40"
+  },
+  {
+   "note": "notes/E162_rulings.md",
+   "edits": "notes/E162_rulings_edits.md",
+   "planner": "planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-03 16:19",
+   "time": "2026-12-03 16:32"
+  }
+ ],
+ "supersedes": {
+  "lock_sha256": "f41d5adf40cab2704a6a69fd580fb9616541976d7ef24b123578ec1e5536e604",
+  "why": "the start and targets, the APL-off check, the weights' checks and the route as ruled at 16:32, before any arm was read"
+ },
+ "time": "2026-12-03 16:47",
  "host": "hal",
- "sha256": "f41d5adf40cab2704a6a69fd580fb9616541976d7ef24b123578ec1e5536e604"
+ "sha256": "a449c289dc2ff34eb8470eb5c81f8cf46ec5f634e80a73b1a35435f5a4c097b6"
 }

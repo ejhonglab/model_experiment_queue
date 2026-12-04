@@ -35,6 +35,10 @@ TABLES_KW = '_apl_unit_tables'
 MEAN_CHECK_TOL = 1e-9
 # the four APL weights, as pyolfsysm's simulator holds them unscaled (closure cells '<name>_unscaled')
 WEIGHTS = ('wAPLKC', 'wKCAPL', 'wAPLPN', 'wPNAPL')
+# the weights given in place of pyolfsysm's own that must equal its own to rounding (the APL->KC weights are the
+# family's breadth-weighted ones, so they differ by design; E162's rulings of 2026-12-03 16:32, edit 3)
+BUILT_EQUAL = ('wKCAPL', 'wAPLPN', 'wPNAPL')
+BUILT_EQUAL_TOL = 1e-9
 
 # the units' potentials of each run a `UnitsClawReader` read, in order (one record per run: 'windows' the window names,
 # 'potentials' odor -> {window: units' mean potentials}); a caller clears it before a read and takes it after
@@ -199,6 +203,48 @@ def tables_for(name: str, rv, claw_kc_type: Sequence) -> UnitTables:
     raise ValueError(f'unit tables {name!r}: not hemibrain, perm<seed> or equal<n>')
 
 
+def _share_sums(tables: UnitTables) -> dict:
+    """Each weight's rows' sums of shares (claws for wAPLKC / wKCAPL, boutons for wAPLPN / wPNAPL)."""
+    m = dict(wAPLKC=tables.apl_kc, wKCAPL=tables.kc_apl, wAPLPN=tables.apl_pn, wPNAPL=tables.pn_apl)
+    return {k: np.asarray(v.sum(axis=1)).ravel() for k, v in m.items()}
+
+
+def support(tables: UnitTables, weights: Mapping) -> dict:
+    """Per weight (WEIGHTS), the rows with a non-zero weight, with shares, with a weight and no shares (olfsysm would
+    inhibit or drive nothing through them: the units' path assumes none) and with shares and no weight.
+
+    Args:
+        tables: the unit tables.
+        weights: the four weights, each over the tables' rows.
+    """
+    out = {}
+    for k, sh in _share_sums(tables).items():
+        w = np.asarray(weights[k].to_numpy(dtype=float) if hasattr(weights[k], 'to_numpy') else weights[k],
+                       dtype=float).ravel()
+        if w.size != sh.size:
+            raise ValueError(f'{k}: {w.size} weights, {sh.size} rows of shares')
+        out[k] = dict(weighted=int((w != 0).sum()), shared=int((sh != 0).sum()),
+                      weight_without_shares=int(((w != 0) & (sh == 0)).sum()),
+                      shares_without_weight=int(((w == 0) & (sh != 0)).sum()))
+    return out
+
+
+def check_support(sup: Mapping) -> None:
+    """ValueError if any claw or bouton has a non-zero weight and shares that sum to 0 (`support`)."""
+    bad = {k: v['weight_without_shares'] for k, v in sup.items() if v['weight_without_shares']}
+    if bad:
+        raise ValueError(f'rows with a weight and no unit shares: {bad}')
+
+
+def check_built_vs_given(built_vs_given: Mapping[str, float], tol: float = BUILT_EQUAL_TOL) -> None:
+    """RuntimeError unless the given KC->APL, APL->bouton and bouton->APL weights (BUILT_EQUAL) equal pyolfsysm's own to
+    `tol` (relative; `units_simulator`'s 'built_vs_given'). The APL->KC weights are not compared."""
+    bad = {k: built_vs_given.get(k) for k in BUILT_EQUAL
+           if built_vs_given.get(k) is None or not built_vs_given[k] <= tol}
+    if bad:
+        raise RuntimeError(f"given APL weights differ from pyolfsysm's own by more than {tol:g} (relative): {bad}")
+
+
 def summed_weights(weights, shares) -> np.ndarray:
     """Each claw's (or bouton's) weight summed over the units: its weight times each of its shares, summed."""
     w = np.asarray(weights, dtype=float).ravel()
@@ -229,7 +275,11 @@ def units_simulator(orn: pd.DataFrame, params: Mapping[str, float], model_kws: M
     Returns:
         (simulate, cells, record): the closure cells ('mp', 'rv', 'odor_order', '<name>_unscaled', 'apl_unit_dists',
         ...), and a record: 'tables' (name), 'tables_sha256', 'n_units', 'built_vs_given' (per weight the largest
-        relative difference between pyolfsysm's own normalized weights and the given ones).
+        relative difference between pyolfsysm's own normalized weights and the given ones), 'support' (`support` of
+        the tables set and the given weights).
+
+    Raises:
+        ValueError: a claw or bouton has a given weight and no shares in the tables set (`check_support`).
     """
     from pyolfsysm.mb_model import make_fixed_param_kc_simulator
     kws = dict(model_kws)
@@ -255,6 +305,8 @@ def units_simulator(orn: pd.DataFrame, params: Mapping[str, float], model_kws: M
     t = tables_for(name, rv, claw_kc_types(W))
     if name != 'hemibrain':
         set_simulator_tables(cells, t)
+    rec['support'] = support(t, weights)
+    check_support(rec['support'])
     rec.update(tables=t.name, tables_sha256=t.digest(), n_units=t.n_units)
     return sim, cells, rec
 

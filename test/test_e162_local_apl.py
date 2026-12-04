@@ -180,6 +180,127 @@ def test_saved_stage_diffs_like_for_like():
     assert E._saved_stage_diffs(dict(fresh, claw_pre=pre + 1), saved)['claw_pre'] == 1.0
 
 
+def test_weights_support_checked():
+    """A claw or bouton with a given weight and no unit shares is refused; shares without a weight are counted."""
+    rng = np.random.default_rng(3)
+    t = _planted_tables(rng)
+    sums = {k: np.asarray(m.sum(axis=1)).ravel() for k, m in (('wAPLKC', t.apl_kc), ('wKCAPL', t.kc_apl),
+                                                              ('wAPLPN', t.apl_pn), ('wPNAPL', t.pn_apl))}
+    w = {k: (v > 0) * (rng.random(v.size) + 0.5) for k, v in sums.items()}
+    sup = AU.support(t, w)
+    assert all(v['weight_without_shares'] == 0 and v['shares_without_weight'] == 0 for v in sup.values())
+    assert sup['wAPLKC']['weighted'] == sup['wAPLKC']['shared'] == int((sums['wAPLKC'] > 0).sum())
+    AU.check_support(sup)
+    i = int(np.flatnonzero(sums['wAPLKC'] == 0)[0])
+    w2 = dict(w, wAPLKC=w['wAPLKC'].copy())
+    w2['wAPLKC'][i] = 0.3
+    sup2 = AU.support(t, w2)
+    assert sup2['wAPLKC']['weight_without_shares'] == 1
+    with pytest.raises(ValueError, match='wAPLKC'):
+        AU.check_support(sup2)
+    j = int(np.flatnonzero(sums['wKCAPL'] > 0)[0])
+    w3 = dict(w, wKCAPL=w['wKCAPL'].copy())
+    w3['wKCAPL'][j] = 0.0
+    assert AU.support(t, w3)['wKCAPL']['shares_without_weight'] == 1
+    AU.check_support(AU.support(t, w3))
+    with pytest.raises(ValueError):
+        AU.support(t, dict(w, wAPLKC=w['wAPLKC'][:-1]))
+
+
+def test_built_vs_given_checked():
+    """KC->APL, APL->bouton and bouton->APL must equal pyolfsysm's own to 1e-9; the APL->KC weights are not compared."""
+    ok = dict(wAPLKC=0.4, wKCAPL=0.0, wAPLPN=1e-10, wPNAPL=1e-9)
+    AU.check_built_vs_given(ok)
+    for k in AU.BUILT_EQUAL:
+        with pytest.raises(RuntimeError, match=k):
+            AU.check_built_vs_given(dict(ok, **{k: 2e-9}))
+    with pytest.raises(RuntimeError):
+        AU.check_built_vs_given({k: v for k, v in ok.items() if k != 'wAPLPN'})
+
+
+def _build_record(tables='hemibrain', sha=None, **bvg):
+    sup = {k: dict(weighted=3, shared=3, weight_without_shares=0, shares_without_weight=0) for k in AU.WEIGHTS}
+    return SimpleNamespace(info=dict(apl_unit_build=dict(
+        tables=tables, tables_sha256=E.HEMIBRAIN_TABLES_SHA256 if sha is None else sha, n_units=529, support=sup,
+        built_vs_given=dict(dict(wAPLKC=0.3, wKCAPL=0.0, wAPLPN=0.0, wPNAPL=0.0), **bvg))))
+
+
+def test_check_build():
+    assert E.check_build(_build_record(), 'hemibrain')['n_units'] == 529
+    assert E.check_build(_build_record('equal2', sha='x'), 'equal2')['tables'] == 'equal2'
+    with pytest.raises(RuntimeError, match='sha256'):
+        E.check_build(_build_record(sha='0' * 64), 'hemibrain')
+    with pytest.raises(RuntimeError, match='asked for'):
+        E.check_build(_build_record('perm1', sha='x'), 'perm2')
+    with pytest.raises(RuntimeError, match='wKCAPL'):
+        E.check_build(_build_record(wKCAPL=1e-6), 'hemibrain')
+    bad = _build_record()
+    bad.info['apl_unit_build']['support']['wAPLPN']['weight_without_shares'] = 2
+    with pytest.raises(ValueError):
+        E.check_build(bad, 'hemibrain')
+    with pytest.raises(RuntimeError, match='not built with APL units'):
+        E.check_build(SimpleNamespace(info={}), 'hemibrain')
+
+
+def _kc_frame(x):
+    x = np.asarray(x, dtype=float)
+    return pd.DataFrame(x, index=pd.Index([f'k{i}' for i in range(x.shape[0])], name='kc_id'),
+                        columns=pd.Index(['eb', 'pa', 'IaA'][:x.shape[1]], name='odor'))
+
+
+def test_apl_off_check():
+    """A read stops unless its threshold factor is 1 and its APL-off run is the base's saved one, count for count."""
+    counts = np.array([[0, 3, 1], [2, 0, 5]])
+    start = SimpleNamespace(conditions=dict(off=dict(spike_counts=_kc_frame(counts),
+                                                     responses=_kc_frame(counts >= 2))))
+    hold = dict(thr_factor=1.0, off=(_kc_frame(counts >= 2), _kc_frame(counts)))
+    assert E.apl_off_check(hold, start) == dict(thr_factor=1.0, apl_off_spike_counts_differ=0,
+                                                apl_off_responses_differ=0)
+    with pytest.raises(RuntimeError, match='APL-off check'):
+        E.apl_off_check(dict(hold, thr_factor=1.0 + 1e-12), start)
+    c2 = counts.copy()
+    c2[0, 2] = 2
+    with pytest.raises(RuntimeError, match="'apl_off_spike_counts_differ': 1, 'apl_off_responses_differ': 1"):
+        E.apl_off_check(dict(hold, off=(_kc_frame(c2 >= 2), _kc_frame(c2))), start)
+    with pytest.raises(RuntimeError):
+        E.apl_off_check(dict(hold, off=(_kc_frame(counts[:1] >= 2), _kc_frame(counts[:1]))), start)
+
+
+def test_identity_state(tmp_path, monkeypatch):
+    """A lane reads a wiring only once its identity is written and exact under the committed lock."""
+    monkeypatch.setattr(E, 'out_dir', lambda: tmp_path)
+    lock = dict(sha256='a' * 64)
+    assert E.identity_state('P3', lock) == 'missing' and 'not done on P3' in E.identity_waits('P3', lock)
+    E._write_json(E.identity_path('P3'), dict(lock_sha256='b' * 64, exact=True))
+    assert E.identity_state('P3', lock) == 'missing'
+    E._write_json(E.identity_path('P3'), dict(lock_sha256=lock['sha256'], exact=False))
+    assert E.identity_state('P3', lock) == 'failed' and 'not exact' in E.identity_waits('P3', lock)
+    E._write_json(E.identity_path('P3'), dict(lock_sha256=lock['sha256'], exact=True))
+    assert E.identity_state('P3', lock) == 'exact' and E.identity_waits('P3', lock) is None
+
+
+def test_lane_plan():
+    jobs = [('0', 'hemibrain', 'megamat', w) for w in ('real', 'P3', 'P4', 'M2')] + [('1', 'hemibrain', 'apl16', 'P3')]
+    done = {E.read_tag('0', 'hemibrain', 'megamat', 'real')}
+    state = dict(real='exact', P3='missing', P4='failed', M2='exact')
+    now, missing, failed = E.lane_plan(jobs, done, state)
+    assert now == [('0', 'hemibrain', 'megamat', 'M2')] and missing == ['P3'] and failed == ['P4']
+    now, missing, failed = E.lane_plan(jobs, done, dict(state, P3='exact'))
+    assert now == [('0', 'hemibrain', 'megamat', w) for w in ('P3', 'M2')] + [('1', 'hemibrain', 'apl16', 'P3')]
+    assert missing == [] and failed == ['P4']
+
+
+def test_committed_lock_carries_the_rulings():
+    """The lock as ruled at 16:32: the start and targets, the APL-off check, the weights' checks, the identity's path."""
+    rec = E.require_lock(check_git=False)
+    assert rec['hold']['form'] == 'E139' and 'family_counts' in rec['start']['definition']
+    assert 'read_targets' in rec['start']['definition'] and 'E162_rulings.md' in rec['start']['ruling']
+    assert 'threshold factor is exactly 1' in rec['apl_off_check']
+    assert E.HEMIBRAIN_TABLES_SHA256 in rec['weights_checks']['tables_sha256']
+    assert 'equal2' in rec['identity']['definition'] and rec['supersedes']['lock_sha256'].startswith('f41d5adf')
+    assert [r['note'] for r in rec['rulings']] == ['notes/E161_rulings.md', 'notes/E162_rulings.md']
+
+
 @pytest.mark.skipif(QUICK, reason='runs the model')
 def test_equal_shares_return_single_apl():
     """The family with every synapse shared equally by two units returns the family with its single APL exactly, on

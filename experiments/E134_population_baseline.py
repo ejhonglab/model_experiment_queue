@@ -767,7 +767,8 @@ def build_family(label: str, panel: str, params: Optional[Mapping[str, float]] =
     return _simulator_built(sim, info['cells'], info['W'], p, orn, R.STAGE_FILES,
                             dict(model=FAMILY, wiring=label, fit_folder=Pp['folder'], fit_tag=Pp['tag'],
                                  kws=info['kws'], breadth='held at the lab input\'s (E83 wiring_parts)',
-                                 **_override_record(given, extra_kws)))
+                                 **_override_record(given, extra_kws),
+                                 **({'apl_unit_build': info['apl_unit_build']} if 'apl_unit_build' in info else {})))
 
 
 def _fit_mb_model_built(name: str, orn: pd.DataFrame, kws: Mapping, params: Mapping[str, float], info: dict) -> Built:
