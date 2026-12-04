@@ -116,12 +116,17 @@ def spread(family: pd.DataFrame, view: str = 'strength') -> float:
     return float(np.std(x.to_numpy(dtype=float), ddof=1))
 
 
+# where each source's score keeps its held-out panels' values (score_panels.csv: arm, panel, views, condition, wiring,
+# view_strength; the family's rows have arm 'family')
+SOURCE_EXPERIMENTS: Dict[str, str] = {'E161': 'E161_kc_specific_gains', 'E164': EXPERIMENT}
+
+
 def six_change(arm: str, source: str = 'E161') -> Tuple[float, int]:
-    """The arm's mean change of the strength error at validation2's six as `source` scored it, and its sign (E161's
-    score_panels.csv: strength, APL on, the arm minus the family on each of the arm's wirings)."""
-    if source != 'E161':
+    """The arm's mean change of the strength error at validation2's six as `source` scored it, and its sign (the
+    source's score_panels.csv: strength, APL on, the arm minus the family on each of the arm's wirings)."""
+    if source not in SOURCE_EXPERIMENTS:
         raise NotImplementedError(f'{source=}')
-    d = pd.read_csv(H.results_dir('E161_kc_specific_gains') / 'score_panels.csv')
+    d = pd.read_csv(H.results_dir(SOURCE_EXPERIMENTS[source]) / 'score_panels.csv')
     v = d[(d['panel'] == 'validation2') & (d['views'] == 'strength') & (d['condition'] == 'on')]
     p = v.pivot_table(index='wiring', columns='arm', values='view_strength')
     w = [x for x in wirings() if x in p.index and np.isfinite(p.loc[x, arm]) and np.isfinite(p.loc[x, 'family'])]
