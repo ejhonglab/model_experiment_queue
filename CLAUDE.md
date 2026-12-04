@@ -1318,6 +1318,7 @@ Canonical experiment names for summary reports:
 | E161 | the KC-specific gains under the stage target: the breadth that weights APL taken over more odors and on both directions of the KC–APL loop, and a KC's threshold scaled to its input |
 | E162 | a local APL in the best family: APL as the hemibrain's arbor units at the claws and the boutons, along the coupling |
 | E163 | the feedforward forms at the claws under the stage target |
+| E164 | the evenness of APL's weights under the stage target: APL's counted synapses evened among KCs and over a KC's claws in the best family, with the two leads of the KC-specific gains checked |
 
 ## Model-output archive (data/model_outputs/ in the shared directory)
 
