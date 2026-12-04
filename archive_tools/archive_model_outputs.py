@@ -88,6 +88,13 @@ PARAM_COLS = ['tag', 'variant', 'base', 'config', 'kind', 'point', 'part', 'seed
     # targets and bounds, and whether the read is held
     'inhadd_level', 'added_glomeruli', 'permutation_form', 'target_on', 'target_off', 'at_bound_thr', 'at_bound_apl',
     'held',
+    # E161's variants.csv: the arm's role and definition (the two breadth exponents, the threshold factor's form and
+    # power, the drive's leave-out, the stimuli a leave-out arm kept), the hold's form, the per-KC factors' summary and
+    # the breadth's hash, the family's saved run a read started from, the family's builder kwargs and the wiring's fit
+    'role', 'apl_exp', 'kcapl_exp', 'thr_form', 'thr_power', 'drive_leave_out', 'n_stimuli_kept', 'hold_form',
+    'kc_thr_factor_min', 'kc_thr_factor_max', 'thr_max_over_min', 'wAPLKC_kc_cv', 'wKCAPL_kc_cv', 'breadth_sha256',
+    'start_run', 'n_spikes_for_response', 'one_row_per_claw', 'prat_boutons', 'prat_claws', 'use_connectome_APL_weights',
+    'fit_folder', 'fit_tag',
     'n_kcs', 'n_glomeruli', 'rate_on', 'rate_off', 'rate_acute_off', 'rate_homeo_full_off',
     'rate_homeo_data_off', 'error']
 STATS_NAMES = ['stats_variants.csv', 'models.csv', 'wkckc_controls.csv', 'sweep.csv']
@@ -135,6 +142,9 @@ PARAMS_TABLES = {
     # E158: one row per run its runner (experiments/E158_calyx_grid_reads.py, `--part variants`) wrote into the archive
     # (grid/, own_glomeruli/, model_flies/)
     'E158_calyx_released_panels': ('variants.csv',),
+    # E161: one row per read its script wrote into the archive (`--part variants`: read/); its reads_*.csv and score_*.csv
+    # tables are the reads' records and readings
+    'E161_kc_specific_gains': ('variants.csv',),
 }
 
 # experiments whose step folders repeat their files' names: per folder pattern (fnmatch on the file's folder under
@@ -191,6 +201,12 @@ IN_PLACE = {
                                    'the variant zero, measured or perm1) and step 5\'s in model_flies/ (tag '
                                    'fly_<cell>_<input>_<fly>_<wiring>; the fly one of the panel\'s ORN input flies f0, f1, '
                                    '... or zero for the identity runs)'),
+    'E161_kc_specific_gains': ('every read in read/ (tag <arm>_<panel>_<wiring>; the arm K0, KP1, KP2, B1, B2, T1, T2, '
+                               'T3, H1, H2, D1, D2 or DL, the panel megamat, validation2, mixtures or apl16, the wiring '
+                               'real, P1 to P4 or M1 to M3), each with <tag>_factors.parquet (every KC\'s breadth, '
+                               'weights to and from APL and threshold factor); the APL-off runs behind the breadths and '
+                               'the drives over the odors on hand stay in results/E161_kc_specific_gains/onhand/ and '
+                               'prepass/'),
 }
 # folders of outputs withheld from queue work (e.g. E97's withheld_2026-11-15/, built from connectome tables that queue
 # work does not use; CLAUDE.md, "Connectome data"): never copied, at any depth

@@ -357,3 +357,41 @@ def test_require_rulings(monkeypatch):
     monkeypatch.setattr(G, 'SCORE_RULINGS', dict(G.SCORE_RULINGS, points={}))
     with pytest.raises(ValueError):
         G.require_rulings(check_git=False)
+
+
+def test_write_variants_from_planted_runs(monkeypatch, tmp_path):
+    """variants.csv has one row per archived read, its parameters from the reads' row (the run's own record where the
+    row lacks one), DL's power resolved from dl_choice.json, the builder's kwargs from the lane's provenance; an
+    archived run with no row in the reads is refused."""
+    res, arch = tmp_path / 'res', tmp_path / 'arch'
+    (arch / 'read').mkdir(parents=True)
+    res.mkdir()
+    monkeypatch.setattr(G, 'out_dir', lambda: res)
+    p = {k: float(i + 1) for i, k in enumerate(G.VARIANT_PARAM_KEYS)}
+    poff = dict(p, wAPLKC_scale=0.0, wAPLPN_scale=0.0)
+    hold = dict(thr_factor=1.2, apl_factor=0.9, at_bound_thr=False, at_bound_apl=False, target_on=10, target_off=20)
+    for arm, keep in (('DL', ['a', 'b']), ('K0', None)):
+        tag = G.read_tag(arm, 'megamat', 'P3')
+        (arch / 'read' / f'{tag}_run.json').write_text(json.dumps(dict(
+            model='C2', wiring='P3', panel='megamat', reading='read', arm=arm, spec=dataclasses.asdict(G.ARMS[arm]),
+            params=p, params_off=poff, hold=hold, keep=keep, prepass=dict(thr_factor=0.98, fixed_thr=251.0) if
+            arm == 'DL' else None, start_run='megamat_held_P3', tag=tag)))
+    pd.DataFrame([dict(tag='DL_megamat_P3', arm='DL', part='H', panel='megamat', wiring='P3', fixed_thr=7.0,
+                       rate_on=0.09, host='h', lane='l', time='t'),
+                  dict(tag='K0_megamat_P3', arm='K0', part='B', panel='megamat', wiring='P3', host='h', lane='l2',
+                       time='t')]).to_csv(res / 'reads_h_l.csv', index=False)
+    (res / 'dl_choice.json').write_text(json.dumps(dict(arm='D2')))
+    kws = dict(kc_kc_tau=0.05, multibouton_claws='first', prat_claws=True)
+    (res / 'provenance_read_h_l.json').write_text(json.dumps(dict(points={'DL_megamat_P3': dict(info=dict(
+        kws=kws, fit_folder='E72_wiring_population', fit_tag='w3'))})))
+    df = G.write_variants(arch).set_index('tag')
+    assert (res / 'variants.csv').exists() and list(df.index) == ['DL_megamat_P3', 'K0_megamat_P3']
+    dl, k0 = df.loc['DL_megamat_P3'], df.loc['K0_megamat_P3']
+    assert dl.fixed_thr == 7.0 and k0.fixed_thr == p['fixed_thr'] and k0.off_wAPLKC_scale == 0.0
+    assert dl.thr_power == G.ARMS['D2'].thr_power and dl.thr_form == 'drive' and bool(dl.drive_leave_out)
+    assert dl.n_stimuli_kept == 2 and pd.isna(k0.n_stimuli_kept) and dl.prepass_thr_factor == 0.98
+    assert (dl.role, k0.role) == ('gain', 'control') and k0.apl_exp == 0.0 and k0.thr_factor == 1.2
+    assert dl.multibouton_claws == 'first' and dl.fit_tag == 'w3' and pd.isna(k0.fit_tag)
+    (arch / 'read' / 'B1_megamat_P3_run.json').write_text(json.dumps(dict(tag='B1_megamat_P3', arm='B1')))
+    with pytest.raises(ValueError):
+        G.write_variants(arch)
