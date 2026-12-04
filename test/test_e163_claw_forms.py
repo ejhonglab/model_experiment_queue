@@ -298,3 +298,85 @@ def test_the_committed_rulings_record_is_the_codes():
     rec = json.loads(G.RULINGS_COPY.read_text())
     assert rec['rulings'] == json.loads(json.dumps(G.RULINGS))
     assert rec['lock_sha256'] == G._sha256_file(G.LOCK_COPY)
+
+
+WIRINGS8 = ('real', 'P1', 'P2', 'M1', 'P3', 'P4', 'M2', 'M3')
+
+
+def _co(arm_err, ref_err, reading='megamat/kc_soma', matched=None, flies=1.0):
+    """A planted co-response table: per wiring the variant's and the base's errors (and matched errors)."""
+    rows = []
+    for name, errs in (('V', arm_err), ('REF', ref_err)):
+        for w, e in errs.items():
+            rows.append(dict(name=name, reading=reading, wiring=w, error=e, flies_max_error=flies,
+                             matched_error=(matched or {}).get((name, w), e), matched_flies_max_error=flies))
+    return pd.DataFrame(rows)
+
+
+def test_coresponse_classes_count_a_failed_hold_as_not_fallen():
+    rng = np.random.default_rng(0)
+    ref = {w: 3.0 + 0.05 * rng.standard_normal() for w in WIRINGS8}
+    arm = {w: ref[w] - 1.0 for w in WIRINGS8}
+    co = _co(arm, ref)
+    c = G.coresponse_classes(co, 'V', 'REF')['megamat/kc_soma']
+    assert c['n_fall'] == 8 and c['moves_toward'] and c['moves_toward_on_T'] and c['moved_beyond_spread_T']
+    # three failed wirings: 5 of 8 fall, under E161's six
+    c = G.coresponse_classes(co, 'V', 'REF', failed={'P3', 'real', 'M1'})['megamat/kc_soma']
+    assert c['n_fall'] == 5 and not c['moves_toward'] and not c['moves_toward_on_T']
+    assert c['failed_wirings'] == ['M1', 'P3', 'real']
+    # a variant read on T with its hemibrain read beside is classed on T alone
+    t_only = _co({w: arm[w] for w in ('P3', 'P4', 'M2', 'M3', 'real')}, ref)
+    c = G.coresponse_classes(t_only, 'V', 'REF', wirings=('P3', 'P4', 'M2', 'M3'))['megamat/kc_soma']
+    assert c['n_wirings'] == 4 and not c['moves_toward'] and c['moves_toward_on_T']
+    # at matched response rates the class may differ: a near-tie
+    m = {('V', w): ref[w] for w in WIRINGS8}
+    co2 = _co(arm, ref, matched=m)
+    rec = G.coresponse_classes(co2, 'V', 'REF')
+    mat = G.coresponse_classes(co2, 'V', 'REF', value='matched_error', flies='matched_flies_max_error')
+    assert rec['megamat/kc_soma']['moves_toward'] and not mat['megamat/kc_soma']['moves_toward']
+    assert G.coresponse_near_ties(rec, mat) == {'megamat/kc_soma': True}
+    assert G.coresponse_near_ties(rec, rec) == {'megamat/kc_soma': False}
+    assert G.failed_wirings(['C1_fam_megamat_P3', 'C1_fam_apl16_P3', 'C1_fam_mixtures_real']) == {'P3', 'real'}
+
+
+def test_the_letters_over_c1_and_c2():
+    def v(cls='does not improve', held=True, failed=(), free=False, moves=False):
+        return dict(cls=cls, held=held, holds_failed=list(failed), free_on_the_gate=free, moves_toward=moves)
+    base = {G.variant_name(a, b): v() for a in ('C1', 'C2') for b in G.BASES}
+    assert G.claw_letters(base, False)['letter'] == 'd'
+    assert G.claw_letters(base, True)['letter'] == 'z'
+    assert G.claw_letters(dict(base, C2_inhadd314=v(cls='holds')), False)['letter'] == 'a'
+    assert G.claw_letters(dict(base, C1_fam=v(free=True, moves=True)), False)['letter'] == 'b'
+    assert G.claw_letters(dict(base, C1_fam=v(cls='megamat only', moves=True)), False)['letter'] == 'c'
+    # a variant with a failed hold is not counted: its 'holds' gives no (a)
+    got = G.claw_letters(dict(base, C1_fam=v(cls='holds', failed=['C1_fam_megamat_P3'])), False)
+    assert got['letter'] == 'd' and 'C1_fam' not in got['counted']
+    # no claw arm held at either base: no letter, a planner is asked
+    none = {k: v(cls='not held', held=False) for k in base}
+    got = G.claw_letters(none, False)
+    assert got['letter'] is None and 'planner' in got['why'] and got['n2'] == G.N2_NOT_READ
+    # held but every one with a failed hold: no letter either
+    got = G.claw_letters({k: v(failed=['x_fam_megamat_P3']) for k in base}, False)
+    assert got['letter'] is None and 'planner' in got['why']
+    # N2 is never among the variants the letter reads
+    assert all(not k.startswith('N2') for k in G.claw_letters(base, False)['variants'])
+
+
+def test_the_same_at_both_bases_only_with_a_class_at_both():
+    def rec(cls, moves, change):
+        return dict(cls=cls, moves_toward=moves, on_T=dict(megamat=dict(change=change, se=0.01)),
+                    coresponse={'megamat/kc_soma': dict(changes={'P3': -0.5, 'P4': -0.3, 'real': -9.0})},
+                    coresponse_matched={'megamat/kc_soma': dict(changes={'P3': -0.1})})
+    cls = {'C1_fam': rec('does not improve', True, 0.03), 'C1_inhadd314': rec('does not improve', True, 0.01)}
+    assert G.bases_side_by_side(cls, 'C1') == dict(same=True, classes={'fam': 'does not improve',
+                                                                       'inhadd314': 'does not improve'})
+    cls['C1_inhadd314'] = rec('megamat only', True, -0.05)
+    assert G.bases_side_by_side(cls, 'C1')['same'] is False
+    cls['C1_inhadd314'] = rec(None, True, -0.05)
+    got = G.bases_side_by_side(cls, 'C1')
+    assert got['same'] is None and set(got['side_by_side']) == set(G.BASES)
+    assert got['side_by_side']['fam']['megamat_change_T'] == 0.03
+    assert np.isclose(got['side_by_side']['fam']['coresponse_change_T_record'], -0.4)
+    assert np.isclose(got['side_by_side']['fam']['coresponse_change_T_matched'], -0.1)
+    cls['C1_inhadd314'] = rec('no class', True, -0.05)
+    assert G.bases_side_by_side(cls, 'C1')['same'] is None

@@ -53,7 +53,9 @@ Parts (CLI `--part`):
   part G's reads of a base until part C's reads of that base on T are done, and refuse once
   results/.../part_g_dropped.json exists; N2 is not read (the rulings' point 1);
 - score: the classes as scored in E139 of each arm against its own base, the co-response, the single-claw share, the
-  KCs at a low concentration, the bands and the APL-effect statistics (`part_score`).
+  KCs at a low concentration, the bands and the APL-effect statistics, as ruled at 15:52 (`part_score`: the rulings'
+  record required, the all-flies spreads and the claws after the threshold beside, failed holds, the co-response at
+  matched response rates, the near-ties, the letter over C1 and C2, G1's hemibrain reads beside with no class).
 
 Outputs: results/E163_claw_forms/ (lock.json, reads_<host>_<lane>.csv, provenance_read_<host>_<lane>.json, claims/,
 identity_<wiring>.json, score_*.csv, classes.json); runs in outputs/E163_claw_forms/read/ and
@@ -1424,31 +1426,263 @@ def _remap(d: Mapping, name: str, ref: str, family: str) -> dict:
     return {name: d.get(name, {}), family: d.get(ref, {})}
 
 
+# the claw arms the letters are read over (the rulings' point 1: N2 is not read) and part G's, beside
+CLAW_LETTER_ARMS: Tuple[str, ...] = ('C1', 'C2')
+G_ARMS: Tuple[str, ...] = PART_ARMS['G']
+# a variant's class that is a class (E136's), as against no class
+NO_CLASSES: Tuple[Optional[str], ...] = (None, 'no class', 'not held', 'reads missing')
+# the hemibrain wiring of G1's reads beside (the rulings' point 6)
+HEMIBRAIN = 'real'
+
+
+def failed_wirings(failed_tags: Sequence[str]) -> set:
+    """The wirings of failed holds' read tags ('<arm>_<base>_<panel>_<wiring>')."""
+    return {str(t).rsplit('_', 1)[1] for t in failed_tags}
+
+
+def coresponse_classes(co: pd.DataFrame, name: str, ref: str, failed: Sequence[str] = (), value: str = 'error',
+                       flies: str = 'flies_max_error', wirings: Optional[Sequence[str]] = None) -> dict:
+    """The co-response classes of a variant against its base (E161's `coresponse_classes`, read on the error's
+    absolute value, with the rulings' point 15: a wiring in `failed`, one with a failed hold, counts as not fallen),
+    per reading of E161's CO_READINGS: the per-wiring changes of |error| (`value`: 'error' of record, 'matched_error'
+    at matched response rates), the base's spread over its wirings (the SD of its |error|), 'moves_toward' (|error|
+    falls by more than that spread on E161's CO_MOVES_ON of the eight wirings), 'moves_toward_on_T' (on every T
+    wiring), 'moved_beyond_spread_T' (the mean change over T beyond the spread either way), 'at_the_flies' (the
+    variant's mean |error| inside the most atypical fly's, `flies`). `wirings` (default all it has) are the variant's
+    wirings read (G1's hemibrain read beside is left out of its classes on T)."""
+    from experiments import E136_stage_population_fit as F
+    from experiments import E161_kc_specific_gains as E161
+    out = {}
+    if not len(co) or value not in co.columns:
+        return out
+    bad = set(failed)
+    for reading in E161.CO_READINGS:
+        f = co[(co.name == ref) & (co.reading == reading)].set_index('wiring')
+        a = co[(co.name == name) & (co.reading == reading)].set_index('wiring')
+        if wirings is not None:
+            a = a[a.index.isin(list(wirings))]
+        if not len(f) or not len(a):
+            continue
+        fa, aa = f[value].abs(), a[value].abs()
+        spread = float(fa.std(ddof=1)) if len(fa) > 1 else np.nan
+        ch = {w: float(aa[w] - fa[w]) for w in aa.index if w in fa.index}
+        fell = {w: bool(c < -spread and w not in bad) for w, c in ch.items()}
+        t = [ch[w] for w in F.T_WIRINGS if w in ch]
+        rec = dict(changes=ch, spread=spread, n_wirings=len(ch), n_fall=int(sum(fell.values())),
+                   failed_wirings=sorted(bad & set(ch)),
+                   moves_toward=bool(len(ch) == len(F.WIRINGS) and sum(fell.values()) >= E161.CO_MOVES_ON),
+                   moves_toward_on_T=bool(len(t) == len(F.T_WIRINGS) and all(fell.get(w) for w in F.T_WIRINGS)),
+                   moved_beyond_spread_T=bool(len(t) == len(F.T_WIRINGS) and abs(np.mean(t)) > spread),
+                   arm_mean_abs_error=float(aa.mean()), base_mean_abs_error=float(fa.mean()))
+        if flies in a.columns:
+            rec['at_the_flies'] = bool(rec['arm_mean_abs_error'] <= float(a[flies].abs().max()))
+        out[reading] = rec
+    return out
+
+
+def coresponse_near_ties(record: Mapping, matched: Mapping) -> Dict[str, bool]:
+    """Per reading read both ways, whether a co-response class ('moves_toward', 'moves_toward_on_T', 'at_the_flies')
+    differs between the reading of record and matched response rates (the rulings' point 11: a near-tie)."""
+    keys = ('moves_toward', 'moves_toward_on_T', 'at_the_flies')
+    return {r: bool(any(record[r].get(k) != matched[r].get(k) for k in keys if k in record[r] or k in matched[r]))
+            for r in record if r in matched}
+
+
+def claw_letters(classes: Mapping[str, Mapping], identity_failed: bool,
+                 arms: Sequence[str] = CLAW_LETTER_ARMS) -> dict:
+    """The entry's letter over `arms` at the two bases (the rulings' point 1 and edit 2): (z) if an identity fails;
+    no letter ('a planner is asked') if no variant of `arms` is held at either base (its holds failing on two or more
+    T wirings, point 15), or none is free of failed holds; otherwise `outcome_letter` over the variants with no failed
+    hold. Returns dict(letter, why, counted, held, variants)."""
+    vs = [variant_name(a, b) for a in arms for b in BASES]
+    have = [v for v in vs if v in classes]
+    held = [v for v in have if classes[v].get('held')]
+    counted = [v for v in held if not classes[v].get('holds_failed')]
+    rec = dict(variants=vs, held=held, counted=counted, n2=N2_NOT_READ)
+    if identity_failed:
+        return dict(rec, letter='z', why='an identity fails')
+    if not held:
+        return dict(rec, letter=None, why='no claw arm is held at either base: no letter, a planner is asked')
+    if not counted:
+        return dict(rec, letter=None, why='every held claw variant has a failed hold: no letter, a planner is asked')
+    return dict(rec, letter=outcome_letter(False, {v: classes[v] for v in counted}), why='')
+
+
+def bases_side_by_side(classes: Mapping[str, Mapping], arm: str) -> dict:
+    """"The same at both bases" (the rulings' point 11): `same_at_both_bases` for an arm with a class at both bases;
+    otherwise None, with its T comparisons at the two bases side by side (the megamat stage error's mean change over T
+    and its standard error, the co-response's mean change of |error| over T at megamat's somata, both readings)."""
+    recs = {b: classes.get(variant_name(arm, b)) or {} for b in BASES}
+    cls = {b: r.get('cls') for b, r in recs.items()}
+    if all(c not in NO_CLASSES for c in cls.values()):
+        return dict(same=same_at_both_bases(cls, {b: r.get('moves_toward') for b, r in recs.items()}), classes=cls)
+    side = {}
+    for b, r in recs.items():
+        m = (r.get('on_T') or {}).get('megamat') or {}
+        side[b] = dict(cls=cls[b], megamat_change_T=m.get('change'), megamat_se_T=m.get('se'))
+        for lab, key in (('record', 'coresponse'), ('matched', 'coresponse_matched')):
+            c = (r.get(key) or {}).get(SINGLE_CLAW_READING) or {}
+            ch = [v for w, v in (c.get('changes') or {}).items() if w in ('P3', 'P4', 'M2', 'M3')]
+            side[b][f'coresponse_change_T_{lab}'] = float(np.mean(ch)) if ch else None
+    return dict(same=None, why='no class at both bases: the T comparisons side by side', side_by_side=side)
+
+
+def coresponse_rows(run, reading: str, wiring: str) -> dict:
+    """A saved run's co-response at a soma reading: by the reading of record (E160's hook `run_coresponse`: 'value',
+    'error', 'flies_max_error', ...) and, beside, at matched response rates through E160's part-M path (`model_stats`
+    of `model_values` under the reading of record: 'matched_value', 'matched_error' in the same one-fly units,
+    'matched_flies_max_error', 'matched_attained_minus_fly')."""
+    from experiments import E160_coresponders as E160
+    rec = dict(E160.run_coresponse(run, reading, wiring))
+    row, _ = E160.model_stats(E160.model_values(run, reading, wiring), reading, E160.RECORD_READING)
+    rec.update(matched_value=float(row['matched_value']), matched_error=float(row['matched_error']),
+               matched_flies_max_error=float(row['flies_atyp'] / row['flies_unit']),
+               matched_attained_minus_fly=float(row['matched_attained_minus_fly']))
+    return rec
+
+
+def coresponse_table(F, names: Sequence[str], wirings_of: Mapping[str, Sequence[str]]) -> Tuple[pd.DataFrame, str]:
+    """Each name's co-response at every reading of E161's CO_READINGS on its wirings (`coresponse_rows`): rows name,
+    reading, wiring and the values; (empty table, why) while E160 refuses."""
+    from experiments import E161_kc_specific_gains as E161
+    rows = []
+    try:
+        E161.require_e160_lock()
+        for v in names:
+            for reading, panel in E161.CO_READINGS.items():
+                for w in wirings_of[v]:
+                    run = F.load_read(F.ReadPoint(v, panel, w, None))
+                    if run is not None:
+                        rows.append(dict(coresponse_rows(run, reading, w), name=v, reading=reading, wiring=w))
+    except (RuntimeError, PermissionError, NotImplementedError) as e:
+        return pd.DataFrame(), f'{type(e).__name__}: {e}'
+    return pd.DataFrame(rows), 'read'
+
+
+def single_claw_rows(F, names: Sequence[str], wirings_of: Mapping[str, Sequence[str]]) -> pd.DataFrame:
+    """Each name's single-claw share at megamat's somata per wiring (`single_claw_share`): of record ('share'), on
+    two-spike responses ('raw_share') and, for a threshold arm, on its claws after the threshold ('after_share')."""
+    rows = []
+    for v in names:
+        thr = v not in [BASES[b].reference for b in BASES] and v != F.FAMILY and \
+            ARMS[parse_variant(v)[0]].form == 'claw_thr'
+        for w in wirings_of[v]:
+            run = F.load_read(F.ReadPoint(v, 'megamat', w, None))
+            if run is None:
+                continue
+            rec = dict(name=v, wiring=w)
+            try:
+                rec.update(single_claw_share(run, w))
+            except (PermissionError, NotImplementedError, RuntimeError) as e:
+                rec.update(why=f'{type(e).__name__}: {e}'[:300])
+            rec.update({f'raw_{k}': x for k, x in single_claw_share(run, w, raw=True).items()})
+            if thr and 'why' not in rec:
+                after = load_variant_run(F.ReadPoint(v, 'megamat', w, None), claw_after=True)
+                if after is not None:
+                    rec.update({f'after_{k}': x for k, x in single_claw_share(run, w, claws_run=after).items()})
+            rows.append(rec)
+    return pd.DataFrame(rows)
+
+
+def _mean_share(scs: pd.DataFrame, name: str, col: str, wirings: Optional[Sequence[str]] = None) -> float:
+    if not len(scs) or col not in scs.columns:
+        return float('nan')
+    x = scs[scs.name == name].set_index('wiring')[col]
+    if wirings is not None:
+        x = x.reindex(list(wirings))
+    return float(x.mean())
+
+
+def hemibrain_beside(F, names: Sequence[str], refs: Mapping[str, str], stages: Sequence[str], reads: pd.DataFrame,
+                     mega: Mapping, pv: Mapping, co: pd.DataFrame, scs: pd.DataFrame) -> pd.DataFrame:
+    """G1's hemibrain reads beside (the rulings' point 6: one wiring gives values and no class): for each G1 variant
+    read on all four panels of the hemibrain wiring, its values there against its base's on the same wiring and flies:
+    the megamat stage error and each stage's (strength by odor, all flies), the held-out panels' errors, the
+    co-response's |error| at each reading (of record and at matched rates), the single-claw share. Rows name, base,
+    quantity, value, base_value, change."""
+    rows = []
+    for v in names:
+        arm, base = parse_variant(v)
+        if arm != 'G1' or not all(read_tag(arm, base, p, HEMIBRAIN) in set(reads.tag) for p in PANELS):
+            continue
+        ref = refs[base]
+        sc = F.score_megamat(v, stages, None, (HEMIBRAIN,))
+        vals = F.megamat_values(sc, stages, (HEMIBRAIN,))[HEMIBRAIN] if sc is not None else {}
+        rv = (mega.get(ref) or {}).get(HEMIBRAIN) or {}
+        for k in ['stage', 'downstream', *stages]:
+            if k in vals:
+                rows.append(dict(name=v, base=base, quantity=f'megamat/{k}', value=vals[k], base_value=rv.get(k)))
+        pr = F.score_panels(v, wirings=(HEMIBRAIN,))
+        pvv = F.panel_values(pr, v) if len(pr) else {}
+        for key in F.SCORED_PANELS:
+            a, b = (pvv.get(key) or {}).get(HEMIBRAIN), ((pv.get(ref) or {}).get(key) or {}).get(HEMIBRAIN)
+            if a is not None:
+                rows.append(dict(name=v, base=base, quantity='/'.join(key), value=a, base_value=b))
+        if len(co):
+            for (reading,), g in co[co.wiring == HEMIBRAIN].groupby(['reading']):
+                for col in ('error', 'matched_error'):
+                    a = g[g.name == v][col].abs()
+                    b = g[g.name == ref][col].abs()
+                    if len(a):
+                        rows.append(dict(name=v, base=base, quantity=f'coresponse_abs_{col}/{reading}',
+                                         value=float(a.iloc[0]), base_value=float(b.iloc[0]) if len(b) else None))
+        for col in ('share', 'raw_share'):
+            a, b = _mean_share(scs, v, col, (HEMIBRAIN,)), _mean_share(scs, ref, col, (HEMIBRAIN,))
+            rows.append(dict(name=v, base=base, quantity=f'single_claw/{col}', value=a, base_value=b))
+    out = pd.DataFrame(rows)
+    if len(out):
+        out['change'] = out['value'].astype(float) - out['base_value'].astype(float)
+        out['cls'] = 'none: one wiring gives values and no class'
+    return out
+
+
 def part_score(arms: Optional[Sequence[str]] = None) -> dict:
-    """The score (part S's and the classes, as scored in E139 at fixed scales: megamat read against all its flies):
-    every arm at each base read on all four panels of T (or of all eight wirings), through E136's score functions as a
-    registered variant (`register`), against its own base on the same wirings and flies (E136's `classify` with the
-    base in the family's place, the family's spreads as the bar, E139's), with E139's guard on every view;
-    score_megamat.csv, score_panels.csv, score_apl16.csv, score_apl_effect.csv, score_coresponse.csv,
-    score_single_claw.csv, score_low_concentration.csv and classes.json (per variant the comparisons on T, the class on
-    all eight for a variant read there, the co-response classes, "free on the gate", "through the single claws"; per
-    arm "the same at both bases"; the outcome over the claw arms, part G's beside; the variants to read on S)."""
+    """The score, as ruled at 15:52 (the rulings' record required; its sha256 in classes.json and
+    provenance_score.json): every arm but N2 (not read: point 1) at each base read on all four panels of T (or of all
+    eight wirings), through E136's score functions as a registered variant (`register`), against its own base on the
+    same wirings and flies (E136's `classify` with the base in the family's place), megamat against all its flies.
+    - The bar (point 13): E139's, the family's spreads against E136's held-out half, checked against E139's
+      classes.json (measure and guard) within 1e-9; the spreads against all flies beside with the classes under them
+      ('on_T_all_flies_spreads', 'beside_all_flies_spreads'), a class that differs a near-tie ('near_tie'); the loss's
+      stages must be readable on the measure.
+    - The claws after the threshold (point 5): C1's and C2's megamat scored again on their '<tag>_clawafter' runs;
+      the class beside ('claws_after'), and a class that differs gives 'no class'.
+    - The holds (point 15): a variant whose holds fail on two or more T wirings is 'not held' (it stops; not read on
+      S); one with any failed hold has no class and is not "free on the gate"; a wiring with a failed hold counts as
+      not fallen in the co-response classes.
+    - The co-response (point 11): of record and at matched response rates beside (`coresponse_table`), the classes
+      under both (`coresponse_classes`), a class that differs a near-tie; "moves toward the flies" at megamat's somata;
+      "free on the gate" as in E161 (megamat's and validation2's baseline somata).
+    - The single-claw share (point 9): of record, on two-spike responses and after the threshold beside; "through the
+      single claws" both ways, a near-tie where they differ.
+    - "The same at both bases" only for an arm with a class at both (`bases_side_by_side`).
+    - The letter over C1 and C2 (`claw_letters`), part G's beside; N2 recorded as not read.
+    - G1's hemibrain reads beside with no class (point 6; `hemibrain_beside`).
+    Writes score_megamat.csv, score_megamat_clawafter.csv, score_panels.csv, score_panels_all_views.csv,
+    score_apl16.csv, score_apl_effect.csv, score_coresponse.csv, score_single_claw.csv, score_low_concentration.csv,
+    score_hemibrain_g1.csv, classes.json, s_variants.json, provenance_score.json."""
     from experiments import E139_normalization_ladder as E139
     from experiments import E161_kc_specific_gains as E161
     from kcq import stage_readings as R
     t0 = time.time()
+    rul = require_rulings()
+    lock = require_lock()
     reads = lock_reads()
-    want = arms or [a for p in ('C', 'G') for a in PART_ARMS[p]]
+    want = [a for a in (arms or CLAW_LETTER_ARMS + G_ARMS) if ARMS[a].form != 'coincidence']
     names = [variant_name(a, b) for a in want for b in BASES if variant_wirings(variant_name(a, b), reads)]
     with _family_module() as F:
         gate = F.require_gate()
         cl = F.stage_classes_on_measure(F.MEASURES[F.MEASURE])
+        bad = [s for s in F.LOSS_STAGES if cl[s]['cls'] in ('not readable', 'not scored')]
+        if bad:
+            raise RuntimeError(f'on the measure {F.MEASURE!r} the stages {bad} are not readable: {cl}')
         stages = tuple(F.LOSS_STAGES)
         register(F, names)
         refs = {b: reference_of(F, b) for b in BASES}
         ws_of = {**{r: tuple(F.WIRINGS) for r in refs.values()}, **{v: variant_wirings(v, reads) for v in names}}
         allv = list(refs.values()) + names
-        mega, g_mega, mrows = {}, {}, []
+        thr_names = [v for v in names if ARMS[parse_variant(v)[0]].form == 'claw_thr']
+        mega, g_mega, mega_after, g_mega_after, mrows, arows = {}, {}, {}, {}, [], []
         for v in allv:
             sc = F.score_megamat(v, stages, None, ws_of[v])
             if sc is None:
@@ -1459,6 +1693,14 @@ def part_score(arms: Optional[Sequence[str]] = None) -> dict:
             gs = F.score_megamat(v, stages, None, ws_of[v], views=None)
             if gs is not None:
                 g_mega[v] = F.megamat_values(gs, stages, ws_of[v])
+            if v in thr_names:
+                sa = F.score_megamat(v, stages, None, ws_of[v], claw_after=True)
+                ga = F.score_megamat(v, stages, None, ws_of[v], claw_after=True, views=None)
+                if sa is not None and ga is not None:
+                    mega_after[v] = F.megamat_values(sa, stages, ws_of[v])
+                    g_mega_after[v] = F.megamat_values(ga, stages, ws_of[v])
+                    for w, x in mega_after[v].items():
+                        arows.append(dict(name=v, half='all', wiring=w, claws='after the threshold', **x))
         prow = [F.score_panels(v, wirings=ws_of[v]) for v in allv]
         panels = pd.concat([p for p in prow if len(p)], ignore_index=True) if any(len(p) for p in prow) \
             else pd.DataFrame()
@@ -1472,17 +1714,24 @@ def part_score(arms: Optional[Sequence[str]] = None) -> dict:
             return dict(stage=F._sd(x['stage'] for x in vals.values()),
                         downstream=F._sd(x['downstream'] for x in vals.values()),
                         **{s: F._sd(x[s] for x in vals.values()) for s in stages})
-        # the bar: E139's (the family's spreads against E136's held-out half), at both bases
+        # the bar (point 13): megamat's spreads against E136's held-out half, as E136 scored them, on the measure and
+        # in the guard; the spreads against all flies beside
         held = F.megamat_values(F.score_megamat(F.FAMILY, stages, 'held', F.WIRINGS), stages, F.WIRINGS)
         g_held = F.megamat_values(F.score_megamat(F.FAMILY, stages, 'held', F.WIRINGS, views=None), stages, F.WIRINGS)
         spreads, g_spreads = mega_spreads(held), mega_spreads(g_held)
+        spreads_all = mega_spreads(mega.get(F.FAMILY, {}))
+        g_spreads_all = mega_spreads(g_mega.get(F.FAMILY, {}))
         for key in F.SCORED_PANELS:
             k = '/'.join(key)
-            spreads[k] = F._sd(pv[F.FAMILY].get(key, {}).values())
-            g_spreads[k] = F._sd(g_pv[F.FAMILY].get(key, {}).values())
+            spreads[k] = spreads_all[k] = F._sd(pv[F.FAMILY].get(key, {}).values())
+            g_spreads[k] = g_spreads_all[k] = F._sd(g_pv[F.FAMILY].get(key, {}).values())
         e139 = _read_json(H.results_dir('E139_normalization_ladder') / 'classes.json')
-        bar_check = {f'measure/{k}': abs(float(spreads[k]) - float(v)) for k, v in (e139.get('spreads') or {}).items()
-                     if k in spreads}
+        bar_check = {}
+        for lab, mine, theirs in (('measure', spreads, e139.get('spreads') or {}),
+                                  ('guard', g_spreads, (e139.get('beside') or {}).get('spreads_all_views') or {})):
+            for k, x in theirs.items():
+                if k in mine:
+                    bar_check[f'{lab}/{k}'] = abs(float(mine[k]) - float(x))
         bad = {k: d for k, d in bar_check.items() if not d <= 1e-9}
         if bad:
             raise RuntimeError(f"the bar's spreads differ from E139's classes.json by more than 1e-9: {bad}")
@@ -1497,87 +1746,108 @@ def part_score(arms: Optional[Sequence[str]] = None) -> dict:
                     eff_rows.append(dict(name=v, wiring=w, **E139.apl_effect_parts(E139.run_outputs(run))))
         apl = pd.concat(apl_rows, ignore_index=True) if apl_rows else pd.DataFrame()
         realism = {v: F.realism_of(apl[apl.name == v]) if len(apl) else {} for v in allv}
-        co, co_status = E161.coresponse_table(F, allv, ws_of)
-        # the single-claw share at megamat's somata (of record; two-spike responses and the claws after the
-        # threshold beside)
-        scs = []
-        for v in allv:
-            for w in ws_of[v]:
-                run = F.load_read(F.ReadPoint(v, 'megamat', w, None))
-                if run is None:
-                    continue
-                rec = dict(name=v, wiring=w)
-                try:
-                    rec.update(single_claw_share(run, w))
-                except (PermissionError, NotImplementedError, RuntimeError) as e:
-                    rec.update(why=f'{type(e).__name__}: {e}'[:300])
-                rec.update({f'raw_{k}': x for k, x in single_claw_share(run, w, raw=True).items()})
-                if v in names and ARMS[parse_variant(v)[0]].form == 'claw_thr':
-                    after = load_variant_run(F.ReadPoint(v, 'megamat', w, None), claw_after=True)
-                    if after is not None and 'why' not in rec:
-                        rec.update({f'after_{k}': x for k, x in single_claw_share(run, w, claws_run=after).items()})
-                scs.append(rec)
-        scs = pd.DataFrame(scs)
+        # the co-response and the single-claw share, on each name's wirings and, for G1, the hemibrain beside
+        co_ws = {v: tuple(dict.fromkeys(list(ws_of[v]) + ([HEMIBRAIN] if parse_variant(v)[0] == 'G1' and all(
+            read_tag('G1', parse_variant(v)[1], p, HEMIBRAIN) in set(reads.tag) for p in PANELS) else [])))
+                 if v in names else ws_of[v] for v in allv}
+        co, co_status = coresponse_table(F, allv, co_ws)
+        scs = single_claw_rows(F, allv, co_ws)
         lows = [low_concentration(v, ws_of[v]) for v in names] + \
             [low_concentration(f'B_{b}', ws_of[refs[b]]).assign(reference=refs[b]) for b in BASES]
         low = pd.concat([x for x in lows if len(x)], ignore_index=True) if any(len(x) for x in lows) \
             else pd.DataFrame()
-        classes, s_list, claw_arms = {}, [], {}
+        hemi = hemibrain_beside(F, names, refs, stages, reads, mega, pv, co, scs)
+        classes, s_list = {}, []
         for v in names:
             arm, base = parse_variant(v)
             ref = refs[base]
             if v not in mega or ref not in mega:
-                classes[v] = dict(cls='reads missing')
+                classes[v] = dict(name=v, arm=arm, base=base, cls='reads missing')
                 continue
             m2, p2 = _remap(mega, v, ref, F.FAMILY), _remap(pv, v, ref, F.FAMILY)
             r2 = _remap(realism, v, ref, F.FAMILY)
             guard = dict(mega=_remap(g_mega, v, ref, F.FAMILY), panels=_remap(g_pv, v, ref, F.FAMILY),
                          spreads=g_spreads)
+            guard_all = dict(guard, spreads=g_spreads_all)
             on_t = F.classify(v, stages, m2, p2, spreads, r2, {}, None, guard, wirings=F.T_WIRINGS)
-            rec = dict(name=v, arm=arm, base=base, reference=ref, wirings=list(ws_of[v]), on_T=on_t)
-            failed = E161.holds_failed(arm, reads[(reads.arm == arm) & (reads.base == base)], F.HOLD_TOL) \
-                if len(reads) else []
-            n_failed_t = len({t.rsplit('_', 1)[1] for t in failed} & set(F.T_WIRINGS))
-            rec.update(holds_failed=failed, rates_not_held_on_half=bool(n_failed_t >= len(F.T_WIRINGS) / 2))
+            rec = dict(name=v, arm=arm, base=base, reference=ref, wirings=list(ws_of[v]), on_T=on_t,
+                       on_T_all_flies_spreads=F.classify(v, stages, m2, p2, spreads_all, r2, {}, None, guard_all,
+                                                         wirings=F.T_WIRINGS))
+            vr = reads[(reads.arm == arm) & (reads.base == base)] if len(reads) else reads
+            failed = E161.holds_failed(arm, vr, F.HOLD_TOL) if len(vr) else []
+            fw = failed_wirings(failed)
+            n_failed_t = len(fw & set(F.T_WIRINGS))
+            rec.update(holds_failed=failed, failed_wirings=sorted(fw), held=bool(n_failed_t < len(F.T_WIRINGS) / 2))
+            after = None
+            if v in mega_after:
+                ma2 = _remap({**mega_after, ref: mega[ref]}, v, ref, F.FAMILY)
+                ga = dict(guard, mega=_remap({**g_mega_after, ref: g_mega[ref]}, v, ref, F.FAMILY))
+                after = dict(on_T=F.classify(v, stages, ma2, p2, spreads, r2, {}, None, ga, wirings=F.T_WIRINGS))
+            elif v in thr_names:
+                after = dict(missing='no <tag>_clawafter runs on every wiring')
             if len(ws_of[v]) == len(F.WIRINGS):
                 c8 = F.classify(v, stages, m2, p2, spreads, r2, {}, None, guard, wirings=F.WIRINGS)
-                if failed:
-                    c8['reasons'].append('a hold fails: ' + ', '.join(failed))
+                b8 = F.classify(v, stages, m2, p2, spreads_all, r2, {}, None, guard_all, wirings=F.WIRINGS)
+                for c in (c8, b8):
+                    if failed:
+                        c['reasons'].append('a hold fails: ' + ', '.join(failed))
+                        c['cls'] = 'no class'
+                if after is not None and 'on_T' in after:
+                    a8 = F.classify(v, stages, ma2, p2, spreads, r2, {}, None, ga, wirings=F.WIRINGS)
+                    after['all_eight'] = a8
+                    if a8['cls'] != c8['cls'] and c8['cls'] != 'no class':
+                        c8['reasons'].append(f"point 5: the class with the claws after the threshold is {a8['cls']!r}")
+                        c8['cls'] = 'no class'
+                elif after is not None:
+                    c8['reasons'].append('point 5: the claws after the threshold are not read on every wiring')
                     c8['cls'] = 'no class'
-                rec.update(all_eight=c8, cls=c8['cls'])
+                rec.update(all_eight=c8, cls=c8['cls'], beside_all_flies_spreads=dict(cls=b8['cls'], record=b8),
+                           near_tie=bool(c8['cls'] != b8['cls']))
             else:
                 rec.update(cls=None, why_no_class="read on T only (the entry's part S)")
-            co_cls = E161.coresponse_classes(co, v, ref)
-            rec['coresponse'] = co_cls
-            mv = co_cls.get(SINGLE_CLAW_READING, {})
+            rec['claws_after'] = after
+            if not rec['held']:
+                rec.update(cls='not held', why_no_class=(f'holds fail on {n_failed_t} of the T wirings at {base}: it '
+                                                         'stops there (point 15)'))
+            rec['coresponse'] = coresponse_classes(co, v, ref, fw, wirings=ws_of[v])
+            rec['coresponse_matched'] = coresponse_classes(co, v, ref, fw, value='matched_error',
+                                                           flies='matched_flies_max_error', wirings=ws_of[v])
+            rec['coresponse_near_ties'] = coresponse_near_ties(rec['coresponse'], rec['coresponse_matched'])
+            mv = rec['coresponse'].get(SINGLE_CLAW_READING) or {}
             rec['moves_toward'] = bool(mv.get('moves_toward')) if mv else None
+            rec['moves_toward_matched'] = bool((rec['coresponse_matched'].get(SINGLE_CLAW_READING) or {})
+                                               .get('moves_toward')) if mv else None
+            rec['near_tie_coresponse'] = bool(rec['coresponse_near_ties'].get(SINGLE_CLAW_READING))
             moved_stage = bool(on_t['megamat'].get('complete') and abs(on_t['megamat']['change']) > spreads['stage'])
-            moved_co = any(x.get('moved_beyond_spread_T') for x in co_cls.values())
+            moved_co = any(x.get('moved_beyond_spread_T') for x in rec['coresponse'].values())
             rec.update(moved_stage_on_T=moved_stage, moved_coresponse_on_T=moved_co)
-            if (moved_stage or moved_co) and len(ws_of[v]) < len(F.WIRINGS) and not rec['rates_not_held_on_half']:
+            if (moved_stage or moved_co) and len(ws_of[v]) < len(F.WIRINGS) and rec['held']:
                 s_list.append(v)
-            if co_cls:
-                c = rec.get('all_eight') or on_t
-                rec['free_on_the_gate'] = bool(
-                    all(co_cls.get(r, {}).get('moves_toward') for r in E161.CO_GATE_READINGS)
-                    and not c['megamat'].get('worse_than_spread') and not c['stage_worse'] and not c['panel_worse'])
-            if len(scs) and 'share' in scs.columns:
-                a_sh = scs[(scs.name == v)].set_index('wiring').share
-                b_sh = scs[(scs.name == ref)].set_index('wiring').share.reindex(a_sh.index)
-                rec['single_claw'] = dict(arm=float(a_sh.mean()), base=float(b_sh.mean()), n_wirings=int(a_sh.notna().sum()))
-                rec['through_the_single_claws'] = through_single_claws(bool(rec['moves_toward']), rec['single_claw']['arm'],
-                                                                       rec['single_claw']['base'])
+            c = rec.get('all_eight') or on_t
+            rec['free_on_the_gate'] = bool(
+                not failed and rec['coresponse']
+                and all(rec['coresponse'].get(r, {}).get('moves_toward') for r in E161.CO_GATE_READINGS)
+                and not c['megamat'].get('worse_than_spread') and not c['stage_worse'] and not c['panel_worse'])
+            ws = list(ws_of[v])
+            sh = {col: (_mean_share(scs, v, col, ws), _mean_share(scs, ref, col, ws))
+                  for col in ('share', 'raw_share', 'after_share')}
+            rec['single_claw'] = {col: dict(arm=a_, base=b_) for col, (a_, b_) in sh.items()}
+            rec['through_the_single_claws'] = through_single_claws(bool(rec['moves_toward']), *sh['share'])
+            rec['through_the_single_claws_raw'] = through_single_claws(bool(rec['moves_toward']), *sh['raw_share'])
+            rec['near_tie_single_claw'] = bool(rec['through_the_single_claws'] != rec['through_the_single_claws_raw'])
+            rec['realism'] = realism.get(v, {})
             classes[v] = rec
-            if ARMS[arm].part == 'C':
-                claw_arms[v] = rec
-        same = {a: same_at_both_bases({b: (classes.get(variant_name(a, b)) or {}).get('cls') for b in BASES},
-                                      {b: (classes.get(variant_name(a, b)) or {}).get('moves_toward') for b in BASES})
-                for a in want}
+        same = {a: bases_side_by_side(classes, a) for a in want}
         idents = {p.stem.split('_', 1)[1]: _read_json(p).get('exact') for p in out_dir().glob('identity_*.json')
                   if not p.name.endswith('.partial.json')}
-        outcome = outcome_letter(any(v is False for v in idents.values()), claw_arms)
-        part_g = outcome_letter(False, {v: r for v, r in classes.items() if ARMS[parse_variant(v)[0]].part == 'G'})
+        identity_failed = any(x is False for x in idents.values())
+        letter = claw_letters(classes, identity_failed)
+        part_g = claw_letters(classes, False, G_ARMS)
+        # a variant sent to part S has no class until it is read there: the letters wait on it
+        for rec_, arms_ in ((letter, CLAW_LETTER_ARMS), (part_g, G_ARMS)):
+            rec_['waits_on_part_S'] = sorted(v for v in s_list if parse_variant(v)[0] in arms_)
         pd.DataFrame(mrows).to_csv(out_dir() / 'score_megamat.csv', index=False)
+        pd.DataFrame(arows).to_csv(out_dir() / 'score_megamat_clawafter.csv', index=False)
         panels.to_csv(out_dir() / 'score_panels.csv', index=False)
         g_panels.to_csv(out_dir() / 'score_panels_all_views.csv', index=False)
         apl.to_csv(out_dir() / 'score_apl16.csv', index=False)
@@ -1585,17 +1855,26 @@ def part_score(arms: Optional[Sequence[str]] = None) -> dict:
         co.to_csv(out_dir() / 'score_coresponse.csv', index=False)
         scs.to_csv(out_dir() / 'score_single_claw.csv', index=False)
         low.to_csv(out_dir() / 'score_low_concentration.csv', index=False)
+        hemi.to_csv(out_dir() / 'score_hemibrain_g1.csv', index=False)
+        provisional = co_status != 'read'
         out = dict(stages=list(stages), measure=F.MEASURE, stage_classes=cl, variants=names, references=refs,
-                   spreads=spreads, spreads_all_views=g_spreads, spreads_bar_check_e139=bar_check,
-                   coresponse_status=co_status, identities=idents, outcome=outcome, part_g_beside=part_g,
-                   same_at_both_bases=same, s_variants=s_list, s_provisional=co_status != 'read',
-                   lock_sha256=require_lock()['sha256'], classes=classes, time=_now(), host=_host())
+                   n2=N2_NOT_READ, spreads=spreads, spreads_all_views=g_spreads, spreads_all_flies=spreads_all,
+                   spreads_all_flies_all_views=g_spreads_all, spreads_bar_check_e139=bar_check,
+                   coresponse_status=co_status, identities=idents, letter=letter, part_g_beside=part_g,
+                   same_at_both_bases=same, s_variants=s_list, s_provisional=provisional,
+                   hemibrain_g1=json.loads(hemi.to_json(orient='records')) if len(hemi) else [],
+                   lock_sha256=lock['sha256'], rulings_sha256=rul['sha256'], classes=classes, time=_now(),
+                   host=_host())
         _write_json(out_dir() / 'classes.json', out)
+        _write_json(out_dir() / 's_variants.json', dict(
+            variants=s_list, provisional=provisional, coresponse_status=co_status, time=_now(), host=_host(),
+            rule=("the megamat stage error's or the co-response's (|error|) mean change over T beyond the base's spread; "
+                  "not a variant that is not held (point 15); final only once the co-response is read")))
         _write_json(out_dir() / 'provenance_score.json', dict(
-            part='score', script=SCRIPT, lock=require_lock()['sha256'], stage_lock=R.require_lock().get('sha256'),
-            gate_measure=gate['gate'].get('measure'), seconds=round(time.time() - t0, 1), host=_host(), time=_now(),
-            variants=names, **_commits()))
-    return {v: c.get('cls') for v, c in classes.items()}
+            part='score', script=SCRIPT, lock=lock['sha256'], rulings=rul['sha256'],
+            stage_lock=R.require_lock().get('sha256'), gate_measure=gate['gate'].get('measure'),
+            seconds=round(time.time() - t0, 1), host=_host(), time=_now(), variants=names, **_commits()))
+    return dict(letter=letter['letter'], why=letter['why'], classes={v: c.get('cls') for v, c in classes.items()})
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
