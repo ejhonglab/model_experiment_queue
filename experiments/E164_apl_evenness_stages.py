@@ -52,7 +52,12 @@ Parts (CLI `--part`):
 - read (parts E, L, S): `--arms E|L|S|<arm> ... --wirings T|S|all [--reverse]`; a lane runs a missing identity of a
   wiring itself before that wiring's reads (E162's `ensure_identity`), and no read runs before the committed lock and
   predictions;
-- score (part S): E161's score on this experiment's arms (`part_score`) with the entry's new classes; part V from
+- rulings: experiments/E164_rulings.json and results/.../rulings.json, byte-identical (the rulings of 10:23 on the
+  lock's open points and their edits, notes/E164_rulings.md and notes/E164_rulings_edits.md; never the lock); commit
+  it before the first score;
+- score (part S): E161's score on this experiment's arms (`part_score`) with the entry's new classes and the rulings'
+  edits (the draws on part S's list whatever T shows, each arm against the draws, (f)'s near-ties, the hemibrain
+  against the seven, part L at matched response rates); refused without the committed rulings' record; part V from
   atlas's experiments/E164_part_v.py where it can read E164's arms, else 'waiting on part V';
 - variants (no simulation): variants.csv for the archive's params.csv (archive_tools/archive_model_outputs.py).
 
@@ -1492,6 +1497,137 @@ def require_lock(check_git: bool = True) -> dict:
 # the score (part S)
 
 RULINGS_COPY = H.HERE / 'experiments' / 'E164_rulings.json'
+RULINGS_NAME = 'rulings.json'
+RULINGS_NOTES: Tuple[str, ...] = ('notes/E164_rulings.md', 'notes/E164_rulings_edits.md')
+RULINGS_PLANNER = 'a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-04 10:08'
+RULINGS: Dict[str, object] = dict(
+    source=("notes/E164_rulings.md, 'Before any arm was read: the lock's open points' (planned by " + RULINGS_PLANNER
+            + ", posted by viki 2026-12-04 10:23, before any arm was read), and its Section 5 edits, "
+              "notes/E164_rulings_edits.md (applied verbatim by viki), applied by hal's Opus code subagent"),
+    lock=("the lock stands byte for byte (sha256 011163a7...), the predictions and the hemibrain's identity with it; "
+          "where a ruling corrects a line of the lock (points 1 and 10) or adds to it (the draws on S, the tables beside, "
+          "the near-ties, part L at matched response rates), the ruling is of record"),
+    points={
+        **{str(i): 'accepted as locked' for i in (2, 4, 5, 11, 12, 13, 14, 16, 18)},
+        '1': ("accepted: c_kj the loader's kept count, a_k the calyx's synapses on no claw, p_k the peduncle's (E96's "
+              "counts; X1 and X2 E99's T2 and T1); the synapses on claws the wiring lacks are in no arm and number 2,816 "
+              "for APL->KC (E96; the lock's 2,587 is the KC->APL count); X1 holds 22,042 of the calyx's 24,858 APL->KC "
+              "synapses (88.7 %), not all"),
+        '3': ("accepted: Q2 in a pooled group n_k m_G (only under it does the entry's identity hold and are Q2's amounts "
+              "Q3's); it concerns the 45 KCs of the one pooled group (11 and 12 claws)"),
+        '6': ("accepted: a KC's vector of counted claw weights moves as a whole, the breadth factor stays with its KC "
+              "(E160's ruling 10); one permutation per wiring for all four panels, as E161's KP"),
+        '7': ("accepted: E161's class at megamat's somata on eight wirings, matched response rates beside; a T-only arm "
+              "has no move for the letter and for (e) to (g) alike; 'Q3 does not move it' labels the case the entry "
+              "leaves open, with Q1's and Q2's moves tabled"),
+        '8': ("accepted: a draw beyond is its mean change of |error| at megamat's somata over the wirings read, beyond "
+              "the family's spread (0.637), either way; the three classes' order as locked; near-ties and two tables "
+              "added (below)"),
+        '9': ("accepted: D1L by E161's points 4 and 6 (D1's power, DL's leave-out with the mixtures, the breadth taken "
+              "again over the APL16 input); all eight wirings, no part S"),
+        '10': ("made precise: D1 moved the co-response on 6 of 8 wirings at megamat's somata and on 7 at validation2's "
+               "baseline somata, at matched response rates on 5 and 7 (at validation2 only); part L's class is given "
+               "again at matched response rates against D1's there, a differing class a near-tie (rule 5)"),
+        '15': ("accepted: part S's list as E161's and E163's, any exploring reading; the APL16 panel with APL on has a "
+               "narrow spread (0.050) and may send most arms to S"),
+        '17': ("accepted: APL off as E161's ruling of 16:50; a failure is the builder's: no class, not counted for the "
+               "letter, not (z), and a planner is asked"),
+    },
+    f_and_the_controls=dict(
+        f="(f) reads as written, with point 8's thresholds; no class or threshold is added to it",
+        predictions=("the committed predictions stand and are scored as committed, each arm's shift beside the draws'; "
+                     "part A's shift for the draws is the index's own (it holds the family's responders fixed, which "
+                     "are by selection KCs with small weights)"),
+        draws_on_s="QP1 and QP2 go to part S whatever T shows, while held and not yet read on all eight wirings",
+        beside=("each arm's mean change minus the draws' on the same wirings ('not told apart' within the spread), "
+                "with (e), (f) and (g); each arm's and draw's change on the hemibrain against the seven re-drawn "
+                "wirings by E160's ruling 8, a lead (rule 4)"),
+        near_ties=("'the weight's' where Q3's mean change is not beyond the two draws' mean by more than the spread; "
+                   "'the assignment's' where one draw of the two carries it; any class that differs at matched "
+                   "response rates"),
+        failed_holds="a draw's mean over the wirings without a failed hold; a draw that stops is 'not read' for (f)",
+    ),
+    part_v=("settled for E161's arms: D2 and DL 'found again' at sets i and j (atlas, fcc7d6e), a lead by rules 3 and "
+            "4; E161's record is not rewritten; 'in one set' accepted as a near-tie; E164's arms read the same way "
+            "once the score names any beyond the spread at validation2 (point 16)"),
+    edits=dict(
+        before_the_lanes='none',
+        before_the_first_score=[
+            "1. the rulings' record: experiments/E164_rulings.json with the same bytes at "
+            "results/E164_apl_evenness_stages/rulings.json, never the lock, with the points as ruled, the notes' "
+            "provenance and the lock's and the predictions' sha256; the score refuses while it is missing",
+            "2. part S's list: QP1 and QP2 on s_arms whatever T shows, while held and not yet read on all eight "
+            "wirings; the letter waits on them as on any arm of the list",
+            "3. each arm against the draws (entry_classes' versus_draws): at megamat's somata, of record and at "
+            "matched response rates, the arm's mean change of |error| minus each draw's and minus the two draws' "
+            "mean on the wirings both are read on; not_told_apart within the family's spread",
+            "4. (f)'s near-ties: also where 'the weight's' and Q3's mean change is not beyond the draws' mean by more "
+            "than the spread, and where 'the assignment's' and exactly one draw is beyond",
+            "5. the hemibrain against the seven (a table, no class): for each draw and every arm read on eight "
+            "wirings, its change on 'real', the seven's mean and E160's ruling-8 test on the changes",
+            "6. part L at matched response rates: part_l_matched from D1L's and D1's coresponse_matched, "
+            "part_l_near_tie, the per-reading moves",
+            "7. a draw's mean: coresponse_beyond_spread and its matched twin over the arm's wirings without a failed "
+            "hold; a draw not held gives None, so (f) reads 'not read'",
+            "8. predictions against reads: each arm's committed mean shift, the two draws' mean shift and their "
+            "difference",
+            "9. in the record and the write-up, not the lock: 2,816 for point 1; D1's 6 and 7 of 8 for point 10; X1's "
+            "88.7 % of the calyx's APL->KC synapses",
+        ],
+        before_a_confirming_read=("only under (a) or (b): experiments/E164_claims.json, as E161's ruling of 16:50, "
+                                  "section 2, committed as the last commit before the read"),
+    ),
+    record=dict(dropped_claw_aplkc=2816, dropped_claw_kcapl=2587, d1_moves_of_8=dict(megamat_kc_soma=6, validation2_k=7),
+                d1_moves_of_8_matched=dict(megamat_kc_soma=5, validation2_k=7),
+                x1_calyx_aplkc=dict(held=22042, calyx=24858, share=0.887), coresponse_spread_megamat=0.637,
+                apl16_on_spread=0.050),
+)
+
+
+def rulings_contents() -> dict:
+    """The rulings' record: RULINGS, the two notes' sha256 as they stood when it was written, the lock's and the
+    committed predictions' sha256."""
+    notes = {n: _sha256_file(H.shared_dir() / n) for n in RULINGS_NOTES}
+    return json.loads(json.dumps(dict(
+        experiment=EXPERIMENT, planner=RULINGS_PLANNER, ruled='2026-12-04 10:23', rulings=RULINGS,
+        notes_sha256=notes, lock_sha256=_sha256_file(LOCK_COPY), predictions_sha256=_sha256_file(PREDICTIONS_COPY),
+        host=_host(), time=_now(), commits=_commits()), default=_json_default))
+
+
+def write_rulings() -> dict:
+    """The rulings' record (`rulings_contents`), written to experiments/E164_rulings.json and results/.../rulings.json
+    with the same bytes (never the lock); commit the first before the first score."""
+    rec = rulings_contents()
+    txt = json.dumps(rec, indent=1, default=_json_default) + '\n'
+    RULINGS_COPY.write_text(txt)
+    tmp = (out_dir() / RULINGS_NAME).with_name(f'.{RULINGS_NAME}.{_host()}.{os.getpid()}.tmp')
+    tmp.write_text(txt)
+    os.replace(tmp, out_dir() / RULINGS_NAME)
+    return rec
+
+
+def require_rulings(check_git: bool = True) -> dict:
+    """The committed rulings' record: experiments/E164_rulings.json committed with no uncommitted change (unless not
+    `check_git`), the same bytes as results/.../rulings.json, its rulings the code's RULINGS, its lock and predictions
+    the committed ones; PermissionError otherwise (ValueError for other rulings). Its sha256 (of the file) in 'sha256'.
+    The score refuses without it."""
+    from kcq import stage_readings as R
+    if not RULINGS_COPY.exists():
+        raise PermissionError(f'{RULINGS_COPY.name}: no rulings record yet (--part rulings, then commit it)')
+    if check_git and not R._committed(RULINGS_COPY):
+        raise PermissionError(f'{RULINGS_COPY.name} is not committed (or has uncommitted changes)')
+    shared = out_dir() / RULINGS_NAME
+    if not shared.exists() or shared.read_bytes() != RULINGS_COPY.read_bytes():
+        raise PermissionError(f'{shared} differs from {RULINGS_COPY.name}')
+    rec = json.loads(RULINGS_COPY.read_text())
+    if rec.get('rulings') != json.loads(json.dumps(RULINGS)):
+        raise ValueError("the code's RULINGS differ from the committed record")
+    if rec.get('lock_sha256') != require_lock(check_git)['sha256']:
+        raise PermissionError('the rulings are of another lock')
+    if rec.get('predictions_sha256') != require_predictions(check_git)['sha256']:
+        raise PermissionError('the rulings are of other predictions')
+    rec['sha256'] = _sha256_file(RULINGS_COPY)
+    return rec
 
 
 def lock_reads() -> pd.DataFrame:
@@ -1603,6 +1739,71 @@ def class_part_l(d1l: Mapping[str, Optional[bool]], d1: Mapping[str, Optional[bo
     return 'the move stays' if any(d1l[r] for r in where) else "the panel's own odors'"
 
 
+def held_changes(rec: Mapping, key: str = 'coresponse', reading: str = CO_READING) -> Tuple[Dict[str, float], float]:
+    """An arm's per-wiring changes of |error| at a co-response reading (its classes' `key`: 'coresponse' of record or
+    'coresponse_matched'), without the wirings where a hold of the arm failed, and the family's spread there."""
+    cc = ((rec.get(key) or {}).get(reading)) or {}
+    bad = set(rec.get('failed_wirings') or ())
+    return ({str(w): float(x) for w, x in (cc.get('changes') or {}).items() if w not in bad},
+            float(cc.get('spread', np.nan)))
+
+
+def draw_beyond(changes: Mapping[str, float], spread: float, held: bool) -> Optional[bool]:
+    """Whether an arm's mean change of |error| (over `changes`, its wirings without a failed hold) lies beyond the
+    family's spread, either way (the rulings' edit 7); None for an arm that is not held or has no change."""
+    if not held or not changes or not np.isfinite(spread):
+        return None
+    return bool(abs(float(np.mean(list(changes.values())))) > spread)
+
+
+def versus_draws(arm: Mapping[str, float], draws: Mapping[str, Mapping[str, float]], spread: float) -> dict:
+    """An arm against the draws (the rulings' edit 3): its mean change of |error| minus each draw's, on the wirings
+    both are read on, and minus the draws' mean (the mean of each draw's mean), on the wirings the arm and every draw
+    are read on; 'not_told_apart' where that difference is within the family's spread. `arm` and `draws`' values:
+    per-wiring changes without failed holds."""
+    out = dict(spread=spread, per_draw={})
+    for d, ch in draws.items():
+        ws = sorted(set(arm) & set(ch))
+        out['per_draw'][d] = (dict(n_wirings=len(ws), minus_draw=float(np.mean([arm[w] - ch[w] for w in ws])))
+                              if ws else dict(n_wirings=0, minus_draw=None))
+    ws = sorted(set(arm).intersection(*[set(ch) for ch in draws.values()])) if draws else []
+    if not ws:
+        return dict(out, wirings=[], arm_mean=None, draws_mean=None, minus_draws_mean=None, not_told_apart=None)
+    am = float(np.mean([arm[w] for w in ws]))
+    dm = float(np.mean([np.mean([ch[w] for w in ws]) for ch in draws.values()]))
+    diff = am - dm
+    return dict(out, wirings=ws, arm_mean=am, draws_mean=dm, minus_draws_mean=diff,
+                not_told_apart=bool(abs(diff) <= spread) if np.isfinite(spread) else None)
+
+
+def weight_or_assignment_near_tie(cls: str, cls_matched: str, q3_minus_draws: Optional[float], spread: float,
+                                  qp_beyond: Mapping[str, Optional[bool]]) -> Tuple[bool, List[str]]:
+    """(f)'s near-ties (the rulings' edit 4, with rule 5's): the class differs at matched response rates; it is "the
+    weight's" and Q3's mean change is not beyond the two draws' mean by more than the spread (Q3 does not fall below
+    the draws' mean by more than the spread; unknown counts as not beyond); it is "the assignment's" and exactly one
+    draw is beyond. Returns (whether, why)."""
+    why = []
+    if cls != cls_matched:
+        why.append(f'the class differs at matched response rates ({cls_matched})')
+    if cls == "the weight's" and not (q3_minus_draws is not None and np.isfinite(spread)
+                                      and q3_minus_draws < -spread):
+        why.append("Q3's mean change is not beyond the two draws' mean by more than the spread")
+    if cls == "the assignment's" and sum(bool(qp_beyond.get(a)) for a in CONTROL_ARMS) == 1:
+        why.append('exactly one draw is beyond the spread')
+    return bool(why), why
+
+
+def hemibrain_vs_seven(changes: Mapping[str, float]) -> Optional[dict]:
+    """E160's ruling 8 on an arm's changes (E160's `hemibrain_yardstick`): its change on the hemibrain wiring, the
+    mean over the seven re-drawn wirings, and whether the hemibrain lies further from that mean than the most atypical
+    of the seven from the other six's; None unless all eight wirings are given. A lead, no class (rule 4)."""
+    from experiments import E136_stage_population_fit as F
+    from experiments import E160_coresponders as E160
+    if set(F.WIRINGS) - set(changes):
+        return None
+    return E160.hemibrain_yardstick({w: float(changes[w]) for w in F.WIRINGS})
+
+
 def letter_over(classes: Mapping[str, Mapping], identity_failed: bool, waits: Sequence[str] = (),
                 reading: str = 'record') -> dict:
     """The entry's letter over LETTER_ARMS (E161's `gain_letter` rule, by E163's `outcome_letter`): (z) if an identity
@@ -1658,10 +1859,12 @@ def fifth_shares(F, names: Sequence[str], ws_of: Mapping[str, Sequence[str]]) ->
     return pd.DataFrame(rows)
 
 
-def d1_moves() -> Dict[str, Optional[bool]]:
-    """E161's D1, 'moves the co-response toward the flies' per exploring reading, from E161's classes.json."""
+def d1_moves(matched: bool = False) -> Dict[str, Optional[bool]]:
+    """E161's D1, 'moves the co-response toward the flies' per exploring reading, from E161's classes.json: of record,
+    or with `matched` at matched response rates (its 'coresponse_matched')."""
     rec = _read_json(H.results_dir('E161_kc_specific_gains') / 'classes.json')
-    co = (((rec.get('classes') or {}).get('D1') or {}).get('coresponse') or {})
+    key = 'coresponse_matched' if matched else 'coresponse'
+    co = (((rec.get('classes') or {}).get('D1') or {}).get(key) or {})
     return {r: (x.get('moves_toward') if isinstance(x, dict) else None) for r, x in co.items()}
 
 
@@ -1701,13 +1904,19 @@ def part_score(arms: Optional[Sequence[str]] = None) -> dict:
       `realism_rows`) and the APL effect; the entry's classes (e) to (h) (`class_amounts_or_placement`,
       `class_weight_or_assignment`, `class_counted_anatomy`, `class_part_l`), part V (`part_v_status`); the letter over
       LETTER_ARMS (`letter_over`) of record, at matched rates and under the all-flies spreads, a differing one a
-      near-tie; part S's list (s_arms.json)."""
+      near-tie; part S's list (s_arms.json).
+    The rulings' edits (notes/E164_rulings_edits.md): the committed rulings' record required (`require_rulings`; its
+    sha256 in classes.json and provenance_score.json); QP1 and QP2 on part S's list whatever T shows while held and
+    not on all eight wirings, and (f) reading them only on eight; a draw's mean over its wirings without a failed hold
+    (`held_changes`, `draw_beyond`); `versus_draws` per arm of record and at matched rates; (f)'s near-ties
+    (`weight_or_assignment_near_tie`); score_hemibrain_vs_seven.csv (`hemibrain_vs_seven`, a lead); part L at matched
+    response rates against D1's there; the predictions' shifts beside the draws'."""
     from experiments import E139_normalization_ladder as E139
     from kcq import stage_readings as R
     E161 = _e161()
     t0 = time.time()
     lock = require_lock()
-    rul = {'sha256': _sha256_file(RULINGS_COPY)} if RULINGS_COPY.exists() else {'sha256': None}
+    rul = require_rulings()
     reads = lock_reads()
     names = [a for a in (arms or [x for p in ('E', 'L') for x in PART_ARMS[p]]) if arm_wirings(a, reads)]
     with _family_module() as F:
@@ -1833,12 +2042,13 @@ def part_score(arms: Optional[Sequence[str]] = None) -> dict:
             rec['moves_toward'] = bool(mv.get('moves_toward')) if mv else None
             rec['moves_toward_matched'] = bool(mm.get('moves_toward')) if mm else None
             rec['moves_toward_by_reading'] = {r: x.get('moves_toward') for r, x in rec['coresponse'].items()}
-            ch = list((mv.get('changes') or {}).values())
-            rec['coresponse_beyond_spread'] = (bool(abs(np.mean(ch)) > mv['spread']) if ch and np.isfinite(
-                mv.get('spread', np.nan)) else None)
-            mch = list((mm.get('changes') or {}).values())
-            rec['coresponse_beyond_spread_matched'] = (bool(abs(np.mean(mch)) > mm['spread']) if mch and np.isfinite(
-                mm.get('spread', np.nan)) else None)
+            rec['moves_toward_by_reading_matched'] = {r: x.get('moves_toward')
+                                                      for r, x in rec['coresponse_matched'].items()}
+            # the rulings' edit 7: the mean over the wirings without a failed hold; None for an arm not held
+            for key, suffix in (('coresponse', ''), ('coresponse_matched', '_matched')):
+                ch, sp = held_changes(rec, key)
+                rec[f'coresponse_mean_change{suffix}'] = float(np.mean(list(ch.values()))) if ch else None
+                rec[f'coresponse_beyond_spread{suffix}'] = draw_beyond(ch, sp, rec['held'])
             moved_stage = bool(on_t['megamat'].get('complete') and abs(on_t['megamat']['change']) > spreads['stage'])
             moved_co = any(x.get('moved_beyond_spread_T') for x in rec['coresponse'].values())
             moved_co_m = any(x.get('moved_beyond_spread_T') for x in rec['coresponse_matched'].values())
@@ -1877,23 +2087,64 @@ def part_score(arms: Optional[Sequence[str]] = None) -> dict:
                 else:
                     out[a] = bool(c.get(key))
             return out
+        # the rulings' edit 2: the draws go to part S whatever T shows, while held and not read on all eight wirings
+        for a in CONTROL_ARMS:
+            c = classes.get(a) or {}
+            if (c.get('held') and c.get('cls') != 'reads missing' and len(ws_of.get(a, ())) < len(F.WIRINGS)
+                    and a not in s_arms):
+                s_arms.append(a)
         moves, moves_m = moves_of('moves_toward'), moves_of('moves_toward_matched')
-        qp_beyond = {a: (classes.get(a) or {}).get('coresponse_beyond_spread') for a in CONTROL_ARMS}
-        qp_beyond_m = {a: (classes.get(a) or {}).get('coresponse_beyond_spread_matched') for a in CONTROL_ARMS}
-        d1 = d1_moves()
-        d1l = (classes.get('D1L') or {}).get('moves_toward_by_reading') or {}
-        d1l = {r: d1l.get(r) for r in ('megamat/kc_soma', 'validation2/k')} if 'D1L' in classes and len(
-            classes['D1L'].get('wirings', ())) == len(F.WIRINGS) else {}
+        # (f) reads the draws on the eight wirings Q3's class is on (the rulings' edit 2): None while on T only
+        qp_on_t = {s_: {a: (classes.get(a) or {}).get(f'coresponse_beyond_spread{s_}') for a in CONTROL_ARMS}
+                   for s_ in ('', '_matched')}
+        qp_beyond, qp_beyond_m = ({a: (None if len(ws_of.get(a, ())) < len(F.WIRINGS) else x[a]) for a in CONTROL_ARMS}
+                                  for x in (qp_on_t[''], qp_on_t['_matched']))
+        d1, d1_m = d1_moves(), d1_moves(matched=True)
+        d1l_on8 = 'D1L' in classes and len(classes['D1L'].get('wirings', ())) == len(F.WIRINGS)
+        d1l, d1l_m = ({r: ((classes['D1L'].get(k) or {}).get(r)) for r in E161.CO_GATE_READINGS} if d1l_on8 else {}
+                      for k in ('moves_toward_by_reading', 'moves_toward_by_reading_matched'))
+        # the rulings' edit 3: each arm against the draws, of record and at matched response rates
+        vs_draws = {}
+        for key, suffix in (('coresponse', 'record'), ('coresponse_matched', 'matched')):
+            draws = {a: held_changes(classes[a], key)[0] for a in CONTROL_ARMS
+                     if (classes.get(a) or {}).get('held') and a in names}
+            for a in names:
+                if a in CONTROL_ARMS or (classes.get(a) or {}).get('cls') == 'reads missing':
+                    continue
+                ch, sp = held_changes(classes[a], key)
+                vs_draws.setdefault(a, {})[suffix] = (versus_draws(ch, draws, sp) if len(draws) == len(CONTROL_ARMS)
+                                                      else dict(not_told_apart=None, why='a draw is not read or held'))
+        # the rulings' edit 5: the hemibrain against the seven, for the draws and every arm read on eight wirings
+        hb_rows = []
+        for a in names:
+            c = classes.get(a) or {}
+            if len(ws_of.get(a, ())) != len(F.WIRINGS) or c.get('cls') == 'reads missing':
+                continue
+            for key, suffix in (('coresponse', 'record'), ('coresponse_matched', 'matched')):
+                cc = ((c.get(key) or {}).get(CO_READING)) or {}
+                y = hemibrain_vs_seven(cc.get('changes') or {})
+                if y is not None:
+                    hb_rows.append(dict(arm=a, role=ARMS[a].role, reading=CO_READING, rates=suffix,
+                                        failed_wirings=' '.join(c.get('failed_wirings') or ()), **y))
+        hb = pd.DataFrame(hb_rows)
         entry_classes = dict(
             amounts_or_placement=class_amounts_or_placement(moves),
             amounts_or_placement_matched=class_amounts_or_placement(moves_m),
             weight_or_assignment=class_weight_or_assignment(moves.get('Q3'), qp_beyond),
             weight_or_assignment_matched=class_weight_or_assignment(moves_m.get('Q3'), qp_beyond_m),
             counted_anatomy=class_counted_anatomy(moves), counted_anatomy_matched=class_counted_anatomy(moves_m),
-            part_l=class_part_l(d1l, d1), d1_moves=d1, d1l_moves=d1l, moves=moves, moves_matched=moves_m,
-            qp_beyond=qp_beyond)
-        for k_ in ('amounts_or_placement', 'weight_or_assignment', 'counted_anatomy'):
+            part_l=class_part_l(d1l, d1), part_l_matched=class_part_l(d1l_m, d1_m), d1_moves=d1,
+            d1_moves_matched=d1_m, d1l_moves=d1l, d1l_moves_matched=d1l_m, moves=moves, moves_matched=moves_m,
+            qp_beyond=qp_beyond, qp_beyond_matched=qp_beyond_m, qp_beyond_on_T=qp_on_t[''],
+            qp_beyond_on_T_matched=qp_on_t['_matched'], versus_draws=vs_draws,
+            hemibrain_vs_seven=hb.to_dict(orient='records'))
+        for k_ in ('amounts_or_placement', 'counted_anatomy', 'part_l'):
             entry_classes[f'{k_}_near_tie'] = bool(entry_classes[k_] != entry_classes[f'{k_}_matched'])
+        q3v = (vs_draws.get('Q3') or {}).get('record') or {}
+        entry_classes['weight_or_assignment_near_tie'], entry_classes['weight_or_assignment_near_tie_why'] = \
+            weight_or_assignment_near_tie(entry_classes['weight_or_assignment'],
+                                          entry_classes['weight_or_assignment_matched'], q3v.get('minus_draws_mean'),
+                                          float(q3v.get('spread', np.nan)), qp_beyond)
         v2_arms = [a for a in names if (classes.get(a) or {}).get('validation2_beyond_spread')]
         part_v = part_v_status(v2_arms)
         idents = {pth.stem.split('_', 1)[1]: _read_json(pth) for pth in out_dir().glob('identity_*.json')}
@@ -1920,12 +2171,20 @@ def part_score(arms: Optional[Sequence[str]] = None) -> dict:
                             beyond_spread=classes[a].get('coresponse_beyond_spread'))
                     for a in CONTROL_ARMS if a in classes}
         preds = _read_json(PREDICTIONS_COPY).get('predictions') or {}
-        against = {a: dict(predicted=(preds.get(a) or {}).get('direction'), moves_toward=moves.get(a),
-                           mean_change=(float(np.mean(list(((classes.get(a) or {}).get('coresponse') or {}).get(
-                               CO_READING, {}).get('changes', {}).values())))
-                               if ((classes.get(a) or {}).get('coresponse') or {}).get(CO_READING, {}).get('changes')
-                               else None))
-                   for a in names}
+        draws_shift = [(preds.get(a) or {}).get('mean_shift') for a in CONTROL_ARMS]
+        draws_shift = float(np.mean(draws_shift)) if all(isinstance(x, (int, float)) for x in draws_shift) else None
+        against = {}
+        for a in names:
+            shift = (preds.get(a) or {}).get('mean_shift')
+            shift = float(shift) if isinstance(shift, (int, float)) and np.isfinite(shift) else None
+            against[a] = dict(predicted=(preds.get(a) or {}).get('direction'), moves_toward=moves.get(a),
+                              mean_change=(float(np.mean(list(((classes.get(a) or {}).get('coresponse') or {}).get(
+                                  CO_READING, {}).get('changes', {}).values())))
+                                  if ((classes.get(a) or {}).get('coresponse') or {}).get(CO_READING, {}).get('changes')
+                                  else None),
+                              predicted_mean_shift=shift, draws_mean_shift=draws_shift,
+                              shift_minus_draws=(shift - draws_shift if shift is not None and draws_shift is not None
+                                                 else None))
         d = out_dir()
         pd.DataFrame(mrows).to_csv(d / 'score_megamat.csv', index=False)
         fam_off = [a for a in names if (classes.get(a) or {}).get('apl_off_is_family') is True]
@@ -1938,6 +2197,7 @@ def part_score(arms: Optional[Sequence[str]] = None) -> dict:
         pd.DataFrame(eff_rows).to_csv(d / 'score_apl_effect.csv', index=False)
         co.to_csv(d / 'score_coresponse.csv', index=False)
         fifths.to_csv(d / 'score_fifths.csv', index=False)
+        hb.to_csv(d / 'score_hemibrain_vs_seven.csv', index=False)
         provisional = co_status != 'read'
         out = dict(stages=list(stages), measure=F.MEASURE, stage_classes=cl, arms=names, reference=F.FAMILY,
                    letter=letter, letter_arms=list(LETTER_ARMS), control_arms=list(CONTROL_ARMS),
@@ -1952,7 +2212,9 @@ def part_score(arms: Optional[Sequence[str]] = None) -> dict:
         _write_json(d / 'classes.json', out)
         _write_json(d / 's_arms.json', dict(arms=s_arms, provisional=provisional,
                                             moved_at_matched_rates_only=s_matched_only,
-                                            rule=OPEN_POINTS[14], coresponse_status=co_status, time=_now(),
+                                            rule=OPEN_POINTS[14],
+                                            draws_on_s=RULINGS['f_and_the_controls']['draws_on_s'],
+                                            coresponse_status=co_status, time=_now(),
                                             host=_host()))
         _write_json(d / 'provenance_score.json', dict(
             part='score', script=SCRIPT, lock=lock['sha256'], rulings=rul['sha256'],
@@ -2052,7 +2314,8 @@ def write_variants(arch: Optional[Path] = None, out: Optional[Path] = None) -> p
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    ap.add_argument('--part', required=True, choices=('lock', 'a', 'identity', 'read', 'score', 'variants'))
+    ap.add_argument('--part', required=True, choices=('lock', 'a', 'identity', 'read', 'rulings', 'score',
+                                                      'variants'))
     ap.add_argument('--lane', default='1')
     ap.add_argument('--arms', nargs='+', help="--part read: arms, a part's name (E, L) for its arms, or S for "
                                               "s_arms.json's (the arms part S reads on the S wirings)")
@@ -2078,6 +2341,10 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         with _family_module() as F:
             F.require_gate()
         part_read(a.lane, arms, wirings_of(a.wirings), a.reverse, a.reclaim)
+    elif a.part == 'rulings':
+        rec = write_rulings()
+        print(f"E164 rulings: {RULINGS_COPY} and {out_dir() / RULINGS_NAME} (notes {rec['notes_sha256']}); commit it",
+              flush=True)
     elif a.part == 'score':
         print(json.dumps(part_score(a.arms), indent=1, default=_json_default), flush=True)
     elif a.part == 'variants':

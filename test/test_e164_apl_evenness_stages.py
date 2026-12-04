@@ -285,3 +285,91 @@ def test_the_lock_matches_the_code():
         assert np.isclose(rec['mean'], 1.0), s
     for s, part in (('Q3', 'within'), ('Q3', 'among'), ('Q1', 'within'), ('Q2', 'among')):
         assert abs(lock['shapes'][s][part]) < 1e-12, (s, part)
+
+
+def test_a_draws_mean_leaves_out_failed_holds_and_unheld_draws():
+    rec = dict(failed_wirings=['P4'], coresponse={G.CO_READING: dict(changes={'P3': -1.0, 'P4': -9.0, 'M2': -0.5,
+                                                                               'M3': -0.6}, spread=0.637)})
+    ch, sp = G.held_changes(rec)
+    assert set(ch) == {'P3', 'M2', 'M3'} and sp == 0.637
+    assert G.draw_beyond(ch, sp, True) is True              # mean -0.7, beyond 0.637
+    assert G.draw_beyond({'P3': -0.2, 'M2': 0.1}, sp, True) is False
+    assert G.draw_beyond(ch, sp, False) is None and G.draw_beyond({}, sp, True) is None
+
+
+def test_versus_draws_on_shared_wirings():
+    arm = {'P3': -1.0, 'P4': -1.2, 'M2': -0.8, 'M3': -1.0}
+    draws = {'QP1': {'P3': -0.1, 'P4': 0.1, 'M2': 0.0, 'M3': 0.0}, 'QP2': {'P3': 0.2, 'P4': 0.0, 'M2': 0.2}}
+    v = G.versus_draws(arm, draws, 0.637)
+    assert v['wirings'] == ['M2', 'P3', 'P4']
+    assert np.isclose(v['arm_mean'], -1.0) and np.isclose(v['draws_mean'], np.mean([0.0, 0.4 / 3]))
+    assert np.isclose(v['minus_draws_mean'], v['arm_mean'] - v['draws_mean'])
+    assert v['not_told_apart'] is False
+    assert v['per_draw']['QP1']['n_wirings'] == 4 and np.isclose(v['per_draw']['QP1']['minus_draw'], -1.0)
+    assert v['per_draw']['QP2']['n_wirings'] == 3
+    near = G.versus_draws({'P3': -0.3}, {'QP1': {'P3': 0.0}, 'QP2': {'P3': -0.1}}, 0.637)
+    assert near['not_told_apart'] is True
+    assert G.versus_draws(arm, {'QP1': {'X': 0.0}, 'QP2': {}}, 0.6)['not_told_apart'] is None
+
+
+def test_weight_or_assignment_near_ties():
+    w = "the weight's"
+    assert G.weight_or_assignment_near_tie(w, w, -1.0, 0.637, {})[0] is False
+    assert G.weight_or_assignment_near_tie(w, w, -0.5, 0.637, {})[0] is True     # not beyond the draws by the spread
+    assert G.weight_or_assignment_near_tie(w, w, None, 0.637, {})[0] is True
+    assert G.weight_or_assignment_near_tie(w, 'neither', -1.0, 0.637, {})[0] is True
+    a = "the assignment's"
+    assert G.weight_or_assignment_near_tie(a, a, None, 0.637, dict(QP1=True, QP2=False))[0] is True
+    assert G.weight_or_assignment_near_tie(a, a, None, 0.637, dict(QP1=True, QP2=True))[0] is False
+
+
+def test_hemibrain_against_the_seven():
+    ch = {'real': -2.0, 'P1': -0.1, 'P2': 0.1, 'M1': 0.0, 'P3': -0.2, 'P4': 0.2, 'M2': 0.05, 'M3': -0.05}
+    y = G.hemibrain_vs_seven(ch)
+    assert y['differs'] is True and np.isclose(y['seven_mean'], 0.0) and y['real'] == -2.0
+    assert G.hemibrain_vs_seven(dict(ch, real=0.01))['differs'] is False
+    assert G.hemibrain_vs_seven({k: v for k, v in ch.items() if k != 'M3'}) is None
+
+
+def test_part_l_at_matched_rates():
+    d1_m = {'megamat/kc_soma': False, 'validation2/k': True}
+    assert G.class_part_l({'megamat/kc_soma': True, 'validation2/k': False}, d1_m) == "the panel's own odors'"
+    assert G.class_part_l({'megamat/kc_soma': False, 'validation2/k': True}, d1_m) == 'the move stays'
+
+
+def test_the_rulings_record(monkeypatch, tmp_path):
+    (tmp_path / 'notes').mkdir()
+    for n in G.RULINGS_NOTES:
+        (tmp_path / n).write_text(f'# {n}\n')
+    res = tmp_path / 'results'
+    res.mkdir()
+    monkeypatch.setattr(G.H, 'shared_dir', lambda: tmp_path)
+    monkeypatch.setattr(G, 'out_dir', lambda: res)
+    monkeypatch.setattr(G, 'RULINGS_COPY', tmp_path / 'E164_rulings.json')
+    monkeypatch.setattr(G, '_commits', lambda: dict(queue_commit='x'))
+    lock_sha = G._sha256_file(G.LOCK_COPY)
+    pred_sha = G._sha256_file(G.PREDICTIONS_COPY)
+    monkeypatch.setattr(G, 'require_lock', lambda check_git=True: {'sha256': lock_sha})
+    monkeypatch.setattr(G, 'require_predictions', lambda check_git=True: {'sha256': pred_sha})
+    with pytest.raises(PermissionError):
+        G.require_rulings(check_git=False)
+    rec = G.write_rulings()
+    assert (res / G.RULINGS_NAME).read_bytes() == (tmp_path / 'E164_rulings.json').read_bytes()
+    got = G.require_rulings(check_git=False)
+    assert got['lock_sha256'] == lock_sha and got['predictions_sha256'] == pred_sha
+    assert set(got['notes_sha256']) == set(G.RULINGS_NOTES) and rec['rulings']['points'].keys() == got['rulings'][
+        'points'].keys()
+    assert sorted(map(int, got['rulings']['points'])) == list(range(1, len(G.OPEN_POINTS) + 1))
+    monkeypatch.setattr(G, 'require_predictions', lambda check_git=True: {'sha256': 'other'})
+    with pytest.raises(PermissionError):
+        G.require_rulings(check_git=False)
+    monkeypatch.setattr(G, 'RULINGS', dict(G.RULINGS, points={}))
+    with pytest.raises(ValueError):
+        G.require_rulings(check_git=False)
+
+
+@pytest.mark.skipif(not G.RULINGS_COPY.exists(), reason='the rulings record is not written yet')
+def test_the_committed_rulings_record():
+    rec = G.require_rulings(check_git=False)
+    assert rec['lock_sha256'] == G._sha256_file(G.LOCK_COPY)
+    assert rec['predictions_sha256'] == G._sha256_file(G.PREDICTIONS_COPY)
