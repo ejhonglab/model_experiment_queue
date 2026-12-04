@@ -1,8 +1,8 @@
 """Tests of the Summary's stage-target progress plot (reports/summary_stage_progress_plot.py) on planted points: the
 stage error's root mean square, each experiment's point (lowest filled, else lowest hollow), the staircase over filled
 points only, no point for undrawn variants, and the figure's data; each adapter from E139 on, on small planted tables
-in its experiment's layout; the table route against E139's own classes on the shared tables (skipped where they are not
-mounted)."""
+in its experiment's layout; the table route against E139's own classes, and E161's all-eight records against its
+tables, on the shared tables (skipped where they are not mounted)."""
 import html
 import json
 import re
@@ -337,6 +337,78 @@ def test_e149_picks_by_their_final_class(results):
     w = [p for p in pts if p['variant'].startswith('We24')]
     assert w and not any(p['drawn'] for p in w) and 'realism' in w[0]['why']
     assert all(not p['filled'] for p in pts)
+
+
+def test_e161_gain_arms_on_all_eight_wirings_and_the_controls_without_a_point(results):
+    W8 = list(S.WIRINGS)
+    arm = lambda desc, rec, ws=W8, **extra: {**dict(spec=dict(description=desc), wirings=list(ws), held=True,
+                                                     holds_failed=[], cls=rec.get('cls') if rec else None,
+                                                     on_T=_class_rec(-0.5), **({'all_eight': rec} if rec else {})),
+                                             **extra}
+    dl_fail = dict(_class_rec(-0.03, cls='no class'), reasons=['a hold fails: DL_megamat_P3'])
+    cl = dict(gain_arms=['D2', 'DL', 'T1', 'B2'], control_arms=['K0', 'KP2'], reference='family',
+              dl_choice=dict(arm='D2', power=1.0),
+              classes={'D2': arm("each KC's threshold times (drive / mean drive) ** 1 over the odors on hand",
+                                 _class_rec(-0.02, cls='does not improve')),
+                       'DL': arm("the better of D1 and D2 with the drive leaving the read panel's odors out", dl_fail,
+                                 holds_failed=['DL_megamat_P3']),
+                       'T1': arm("KC->APL times the family's breadth factor at exponent 1, APL->KC kept",
+                                 _class_rec(0.01, cls='does not improve')),
+                       # an arm read on T only: no all-eight record and no class, read on T against all the flies
+                       'B2': dict(arm('the breadth without the read panel', None, ws=S.T_WIRINGS),
+                                  on_T=_class_rec(-0.04, cls='does not improve')),
+                       'K0': arm('no breadth weighting of APL->KC (exponent 0)', _class_rec(-0.2)),
+                       'KP2': arm("the family's breadth permuted, draw 2", _class_rec(-0.2, cls='no class'))})
+    # D2's APL effect is read on all eight wirings: +0.03 on T and +0.01 on S, +0.02 over the eight
+    apl = _apl({'family': 0.06, 'D2': lambda w: 0.09 if w in S.T_WIRINGS else 0.07, 'T1': 0.06, 'K0': 0.05,
+                'KP2': 0.05, 'B2': lambda w: 0.07 if w in S.T_WIRINGS else 0.5},
+               flags={('T1', 'P1'): 'response rate ρ, APL on, 0.36 (below 0.37)',
+                      ('KP2', 'M3'): 'odors per KC, APL on, 0.16 from the flies (band 0.16)'})
+    _write(results / 'E161_kc_specific_gains', {'classes.json': cl, 'score_apl16.csv': apl})
+    pts = S.e161_points()
+    d2 = "D2: each KC's threshold times (drive / mean drive) ** 1 over the odors on hand"
+    p = _pt(pts, d2, 'stage_error')
+    # fitted to no flies: all eight wirings against all the flies, hollow by its class, no bar
+    assert p['drawn'] and not p['filled'] and p['value'] == pytest.approx(0.9 - 0.02) and p['reading'] == S.ALL8
+    assert p['why'].startswith('does not improve: not a hold')
+    fp = json.loads(p['popup'])
+    assert fp['bar'] is None and fp['family'] == pytest.approx(1.1) and 'all eight wirings' in fp['cls']
+    assert _pt(pts, d2, 'kc_soma')['value'] == pytest.approx(0.8 - 0.01)
+    assert _pt(pts, d2, 'validation2')['value'] == pytest.approx(1.0 + 0.01)
+    assert _pt(pts, d2, 'validation2')['reading'] == S.ALL8_PANEL
+    assert _pt(pts, d2, 'apl_loss')['value'] == pytest.approx(0.06 + 0.02)
+    b2 = _pt(pts, 'B2: the breadth without the read panel', 'stage_error')
+    assert b2['drawn'] and not b2['filled'] and b2['value'] == pytest.approx(0.9 - 0.04)
+    assert b2['reading'].startswith('the held-out wirings (T)') and b2['why'].startswith('no class')
+    assert _pt(pts, 'B2: the breadth without the read panel', 'apl_loss')['value'] == pytest.approx(0.07)
+    # a hold that fails: no point; DL is labelled with the power its choice took
+    dl = _pt(pts, "DL: each KC's threshold times (drive / mean drive) ** 1, the drive leaving the read panel's odors "
+                  "out (D2's power, the better of D1 and D2 on T)", 'stage_error')
+    assert not dl['drawn'] and dl['why'].startswith(S.NOT_HELD) and 'DL_megamat_P3' in dl['why']
+    t1 = [p for p in pts if p['variant'].startswith('T1: KC→APL')]
+    assert t1 and not any(p['drawn'] for p in t1) and 'realism' in t1[0]['why']
+    # the controls are yardsticks: no point, KP2's realism flag named
+    k0 = _pt(pts, 'K0: no breadth weighting of APL→KC (exponent 0)', 'stage_error')
+    assert not k0['drawn'] and k0['why'].startswith('a control')
+    kp2 = _pt(pts, "KP2: the family's breadth permuted, draw 2", 'stage_error')
+    assert not kp2['drawn'] and 'realism' in kp2['why'] and 'M3' in kp2['why']
+    assert all(not p['filled'] for p in pts)
+
+
+@pytest.mark.skipif(not (S.RESULTS / 'E161_kc_specific_gains' / 'classes.json').exists(),
+                    reason='the shared results are not mounted')
+def test_e161_all_eight_records_are_its_score_tables():
+    """On E161's own tables, its classes' all-eight comparisons (the adapter's route) are those read from the score
+    tables on all eight wirings against all the flies (E139's route for its rungs F)."""
+    d = S.RESULTS / 'E161_kc_specific_gains'
+    cl = json.loads((d / 'classes.json').read_text())
+    mega, pan = pd.read_csv(d / 'score_megamat.csv'), pd.read_csv(d / 'score_panels.csv')
+    for v in cl['gain_arms']:
+        comps = S._table_comps(mega, pan, pd.DataFrame(), v, 'family', S.WIRINGS, 'all', cl['spreads'], 'a', 'b', 'c',
+                               key='arm')
+        for k, (c, _) in S._class_comps(cl['classes'][v]['all_eight']).items():
+            assert comps[k][0]['change'] == pytest.approx(c['change'], abs=1e-12), (v, k)
+            assert comps[k][0]['se'] == pytest.approx(c['se'], abs=1e-12), (v, k)
 
 
 def test_only_a_hold_fills():

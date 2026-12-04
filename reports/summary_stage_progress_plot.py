@@ -52,7 +52,12 @@ The experiments read (`ADAPTERS`; one function each, from the experiment's own c
   their classes (X none, at KC–KC's bound; F one stage at another's cost; W strength at another view's cost); its
   cell A1 beside is E136's arm. E145's four-factor control is a yardstick, with no point;
 - E149, the megamat fits' picks under strength and sharing: the four picks and F's strength pick beside, each read
-  where its fit did not search (classes.json's picks, E145's cell records), all hollow by their final classes.
+  where its fit did not search (classes.json's picks, E145's cell records), all hollow by their final classes;
+- E161, the KC-specific gains under the stage target: its ten gain arms (B1, B2, T1, T2, T3, H1, H2, D1, D2, DL), each
+  one KC-specific gain at fixed scales on the unrefitted family, fitted to no flies, so read on all eight wirings
+  against all the flies (classes.json's `all_eight`; the APL effect from score_apl16.csv) and drawn at the level plus
+  that change, all hollow by their class (does not improve); no point for its controls K0, KP1 and KP2 (KP2 also
+  outside a realism band on M3) (ruled 2026-12-04 by a Fable subagent, claude-fable-5-2, spawned from viki 02:08).
 Not read either: E147 (a population reading, not a variant of the family) and E148 (saved evaluations re-read).
 A variant at fixed scales that carries a fitted arm's parameters (E139's B and K, E141's arms, E142's arms, E144's
 settings: A1's APL→bouton ×0.155 or KC–KC rise, fitted on S against the fit half) is read as a fitted one, where those
@@ -784,9 +789,75 @@ def e149_points() -> List[dict]:
     return out
 
 
+ALL8_APL = 'all eight wirings (fitted to none)'
+# E161's labels where its classes.json's description names other arms (T3); DL's is built from dl_choice
+E161_LABELS = {'T3': 'T3: B1 with T1 (the breadth over all the odors on hand, on APL→KC at exponent 2 and on KC→APL at '
+                     'exponent 1)'}
+
+
+def _e161_label(v: str, r: dict, dl: Optional[dict] = None) -> str:
+    """An E161 arm's label: its name and its description in classes.json (`spec.description`, '->' written '→'), T3
+    spelled out, and DL with the power that E161's `choose_dl` chose (classes.json's `dl_choice`)."""
+    if v in E161_LABELS:
+        return E161_LABELS[v]
+    if v == 'DL' and dl and dl.get('arm') and dl.get('power') is not None:
+        return (f"DL: each KC's threshold times (drive / mean drive) ** {float(dl['power']):g}, the drive leaving the "
+                f"read panel's odors out ({dl['arm']}'s power, the better of D1 and D2 on T)")
+    return f"{v}: {str((r.get('spec') or {}).get('description') or v).replace('->', '→')}"
+
+
+def e161_points() -> List[dict]:
+    """E161's ten gain arms (B1, B2, T1, T2, T3, H1, H2, D1, D2, DL), each one KC-specific gain changed at fixed scales
+    on the unrefitted family with both response rates held again: fitted to no flies, so read on all eight wirings
+    against all the flies (classes.json's `all_eight`, E136's `compare`; the APL effect from score_apl16.csv), as
+    E139's rungs F are, each drawn at the level plus its change from the family on the same wirings; hollow by class
+    (rule 3: every arm does not improve), with the class of record (read on all eight wirings) in the popup. An arm
+    without an all-eight record is read on T against all the flies. No point on fewer than four wirings, outside the
+    realism bands or with a hold that fails; none for the controls K0, KP1 and KP2 (yardsticks, not models; KP2 also
+    leaves a realism band on M3). Ruled 2026-12-04 by a Fable subagent, claude-fable-5-2, spawned from viki 02:08."""
+    d = RESULTS / 'E161_kc_specific_gains'
+    cl = json.loads((d / 'classes.json').read_text())
+    apl = pd.read_csv(d / 'score_apl16.csv')
+    lv, ref, dl = levels(), cl.get('reference', 'family'), cl.get('dl_choice') or {}
+    out = []
+    for v in cl.get('gain_arms', []):
+        r = cl['classes'].get(v) or {}
+        label, cls = _e161_label(v, r, dl), r.get('cls')
+        ws = list(r.get('wirings') or [])
+        rec = r.get('all_eight') or r.get('on_T') or {}
+        reasons = list(rec.get('reasons') or [])
+        if len(ws) < MIN_WIRINGS:
+            out.append(_undrawn('E161', label, f'read on {len(ws)} wiring{"s" if len(ws) != 1 else ""}'))
+            continue
+        if r.get('held') is False or _hold_fails(reasons) or r.get('holds_failed'):
+            fails = _hold_fails(reasons) or [str(x) for x in r.get('holds_failed') or []] or \
+                [str(r.get('why_no_class', 'not held'))]
+            out.append(_undrawn('E161', label, NOT_HELD + ': ' + '; '.join(fails)))
+            continue
+        flags = _flags(apl, v)
+        drawn, why = (False, 'outside the realism bands: ' + flags[0]) if flags else (True, '')
+        hw = _class_hollow(cls, reasons)
+        if r.get('all_eight'):
+            comps = {**_class_comps(rec, ALL8, ALL8_PANEL), **_apl_comps(apl, v, ref, WIRINGS, ALL8_APL)}
+            note = 'read on all eight wirings against all the flies'
+        else:
+            comps = {**_class_comps(rec, 'the held-out wirings (T) against all the flies (fitted to none)', T_PANEL),
+                     **_apl_comps(apl, v, ref, T_WIRINGS, 'the held-out wirings (T)')}
+            note = 'read on T against all the flies'
+        out += _emit('E161', label, comps, lv, drawn, why, {'*': hw} if hw else None, f'{cls} (its class, {note})',
+                     fitted=False)
+    for v in cl.get('control_arms', []):
+        flags = _flags(apl, v)
+        out.append(_undrawn('E161', _e161_label(v, cl['classes'].get(v) or {}, dl),
+                            'a control of the arms (a yardstick, not a model)'
+                            + ('; also outside the realism bands: ' + flags[0] if flags else '')))
+    return out
+
+
 ADAPTERS: Dict[str, Callable[[], List[dict]]] = {'E134': e134_points, 'E135': e135_points, 'E136': e136_points,
                                                  'E139': e139_points, 'E141': e141_points, 'E142': e142_points,
-                                                 'E144': e144_points, 'E145': e145_points, 'E149': e149_points}
+                                                 'E144': e144_points, 'E145': e145_points, 'E149': e149_points,
+                                                 'E161': e161_points}
 # the canonical names (CLAUDE.md), for an experiment not yet in the index as completed
 CANONICAL = {'E134': 'the models as populations at every recorded stage',
              'E135': 'the antennal lobe held to the recorded PN dendrites',
@@ -799,7 +870,9 @@ CANONICAL = {'E134': 'the models as populations at every recorded stage',
              'E144': "the weaker antennal-lobe normalization and the rise of the inhibition among KCs on the male "
                      "CNS's two calyces",
              'E145': 'the fit of all megamat stages made again on the other wirings and the other halves of the flies',
-             'E149': "the megamat fits' picks under strength and sharing read where they were not fitted"}
+             'E149': "the megamat fits' picks under strength and sharing read where they were not fitted",
+             'E161': 'the KC-specific gains under the stage target: the breadth that weights APL taken over more odors '
+                     "and on both directions of the KC–APL loop, and a KC's threshold scaled to its input"}
 
 
 def floors() -> Dict[str, float]:
