@@ -1,8 +1,8 @@
 """Tests of the Summary's stage-target progress plot (reports/summary_stage_progress_plot.py) on planted points: the
 stage error's root mean square, each experiment's point (lowest filled, else lowest hollow), the staircase over filled
 points only, no point for undrawn variants, and the figure's data; each adapter from E139 on, on small planted tables
-in its experiment's layout; the table route against E139's own classes, and E161's all-eight records against its
-tables, on the shared tables (skipped where they are not mounted)."""
+in its experiment's layout; the table route against E139's own classes, E161's all-eight records and E162's gates
+against their tables, on the shared tables (skipped where they are not mounted)."""
 import html
 import json
 import re
@@ -407,6 +407,82 @@ def test_e161_all_eight_records_are_its_score_tables():
         comps = S._table_comps(mega, pan, pd.DataFrame(), v, 'family', S.WIRINGS, 'all', cl['spreads'], 'a', 'b', 'c',
                                key='arm')
         for k, (c, _) in S._class_comps(cl['classes'][v]['all_eight']).items():
+            assert comps[k][0]['change'] == pytest.approx(c['change'], abs=1e-12), (v, k)
+            assert comps[k][0]['se'] == pytest.approx(c['se'], abs=1e-12), (v, k)
+
+
+E162_U = ['real', 'P3', 'P4', 'M2', 'M3']
+E162_WHERE = "its five wirings (the hemibrain's and four re-drawn), against all the flies (fitted to none)"
+
+
+def test_e162_couplings_on_their_five_wirings_and_the_permuted_units_without_a_point(results):
+    def arm(name, c, val, change=-0.01, tables='hemibrain', ws=E162_U, **extra):
+        gate = dict(_class_rec(change, cls='does not improve'), **extra.pop('gate', {}))
+        return {name: dict(dict(name=name, coupling=c, coupling_value=val, tables=tables, wirings=list(ws),
+                                holds_failed=[], failed_wirings=[], gate=gate if tables == 'hemibrain' else {},
+                                gate_cls=gate['cls'] if tables == 'hemibrain' else None, realism_flags={}),
+                           **extra)}
+    cl = dict(arms=['U0', 'U0.3', 'U1', 'U2', 'U3', 'Umax', 'U0_perm1'], reference='family',
+              wirings=dict(U=E162_U, hemibrain='real', redrawn=E162_U[1:]),
+              couplings={'0': dict(cls='nothing'), '0.3': dict(cls='between'), '1': dict(cls='nothing'),
+                         '2': dict(cls='nothing'), '3': dict(cls='nothing'), 'max': dict(cls='nothing')},
+              arms_detail={**arm('U0', '0', 0.0, -0.02), **arm('U0.3', '0.3', 0.3, 0.01),
+                           # a realism flag, a read on three wirings and a hold that fails: no point
+                           **arm('U1', '1', 1.0, realism_flags={'M2': 'response rate ρ, APL on, 0.36 (below 0.37)'}),
+                           **arm('U2', '2', 2.0, failed_wirings=['P3', 'P4']),
+                           **arm('U3', '3', 3.0, gate=dict(reasons=['a hold fails: U3_megamat_P4'])),
+                           **arm('Umax', 'max', 15.829), **arm('U0_perm1', '0', 0.0, tables='perm1', ws=['real'])})
+    # U0's APL effect over its five wirings: 0.08 on the hemibrain's, 0.065 on the four re-drawn (+0.008 over the
+    # five); its values on P1, P2 and M1, where the units were not read, are not used
+    apl = _apl({'family': 0.06, 'U0': lambda w: 0.08 if w == 'real' else 0.065 if w in E162_U else 0.5,
+                'U0.3': 0.06, 'Umax': 0.06, 'U0_perm1': 0.04})
+    _write(results / 'E162_local_apl', {'classes.json': cl, 'score_apl16.csv': apl})
+    pts = S.e162_points()
+    u0 = "U0: coupling 0 between APL's arbor units (the units uncoupled)"
+    p = _pt(pts, u0, 'stage_error')
+    # fitted to no flies: the level plus the mean change over the five wirings, hollow by E139's gate, no bar
+    assert p['drawn'] and not p['filled'] and p['value'] == pytest.approx(0.9 - 0.02) and p['reading'] == E162_WHERE
+    assert p['why'].startswith('does not improve: not a hold')
+    fp = json.loads(p['popup'])
+    assert fp['bar'] is None and fp['family'] == pytest.approx(1.1)
+    assert "E139's gate" in fp['cls'] and fp['cls'].endswith("the experiment's own class: nothing")
+    assert _pt(pts, u0, 'kc_soma')['value'] == pytest.approx(0.8 - 0.01)
+    assert _pt(pts, u0, 'validation2')['value'] == pytest.approx(1.0 + 0.01)
+    assert "the panel's flies" in _pt(pts, u0, 'validation2')['reading']
+    assert _pt(pts, u0, 'apl_loss')['value'] == pytest.approx(0.06 + 0.008)
+    assert _pt(pts, u0, 'apl_pattern')['value'] == pytest.approx(0.05 + 0.008)
+    u03 = json.loads(_pt(pts, "U0.3: coupling 0.3 between APL's arbor units", 'stage_error')['popup'])
+    assert 'values and no class' in u03['cls']
+    um = _pt(pts, "Umax: coupling 15.8 between APL's arbor units, the largest the time step allows", 'stage_error')
+    assert um['drawn'] and not um['filled'] and um['value'] == pytest.approx(0.9 - 0.01)
+    u1 = [p for p in pts if p['variant'].startswith('U1:')]
+    assert u1 and not any(p['drawn'] for p in u1) and 'realism' in u1[0]['why'] and 'M2' in u1[0]['why']
+    assert _pt(pts, "U2: coupling 2 between APL's arbor units", 'stage_error')['why'] == 'read on 3 wirings'
+    u3 = _pt(pts, "U3: coupling 3 between APL's arbor units", 'stage_error')
+    assert not u3['drawn'] and u3['why'].startswith(S.NOT_HELD) and 'U3_megamat_P4' in u3['why']
+    # the permuted units are controls: no point
+    perm = [p for p in pts if p['variant'].startswith('U0_perm1')]
+    assert len(perm) == 1 and not perm[0]['drawn'] and perm[0]['why'].startswith('a control')
+    assert 'draw 1' in perm[0]['variant']
+    assert all(not p['filled'] for p in pts)
+
+
+@pytest.mark.skipif(not (S.RESULTS / 'E162_local_apl' / 'classes.json').exists(),
+                    reason='the shared results are not mounted')
+def test_e162_gates_are_its_score_tables_on_its_five_wirings():
+    """On E162's own tables, each coupling's gate (the adapter's route) is the comparison read from the score tables on
+    its five wirings against all the flies (half 'all')."""
+    d = S.RESULTS / 'E162_local_apl'
+    cl = json.loads((d / 'classes.json').read_text())
+    mega, pan = pd.read_csv(d / 'score_megamat.csv'), pd.read_csv(d / 'score_panels.csv')
+    U = cl['wirings']['U']
+    arms = [v for v, r in cl['arms_detail'].items() if r.get('tables') == 'hemibrain']
+    assert len(arms) == 5
+    for v in arms:
+        comps = S._table_comps(mega, pan, pd.DataFrame(), v, 'family', U, 'all', cl['spreads'], 'a', 'b', 'c',
+                               key='name')
+        for k, (c, _) in S._class_comps(cl['arms_detail'][v]['gate']).items():
+            assert c['complete'] and c['n'] == len(U), (v, k)
             assert comps[k][0]['change'] == pytest.approx(c['change'], abs=1e-12), (v, k)
             assert comps[k][0]['se'] == pytest.approx(c['se'], abs=1e-12), (v, k)
 

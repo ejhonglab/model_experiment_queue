@@ -57,7 +57,13 @@ The experiments read (`ADAPTERS`; one function each, from the experiment's own c
   one KC-specific gain at fixed scales on the unrefitted family, fitted to no flies, so read on all eight wirings
   against all the flies (classes.json's `all_eight`; the APL effect from score_apl16.csv) and drawn at the level plus
   that change, all hollow by their class (does not improve); no point for its controls K0, KP1 and KP2 (KP2 also
-  outside a realism band on M3) (ruled 2026-12-04 by a Fable subagent, claude-fable-5-2, spawned from viki 02:08).
+  outside a realism band on M3) (ruled 2026-12-04 by a Fable subagent, claude-fable-5-2, spawned from viki 02:08);
+- E162, a local APL in the best family: its five couplings between APL's arbor units (U0, U0.3, U1, U3, Umax), fitted
+  to no flies and read on the five wirings they ran on (the hemibrain's and four re-drawn) against all the flies
+  (classes.json's `arms_detail[arm].gate`, E136's `compare` over the five; the APL effect from score_apl16.csv over the
+  same five), drawn at the level plus that change, all hollow by E139's gate (does not improve), with the experiment's
+  own class beside it in the popup; no point for the four permuted-unit reads (controls, on the hemibrain wiring only)
+  (ruled 2026-12-04 by a Fable subagent, claude-fable-5-2, spawned from viki 05:12).
 Not read either: E147 (a population reading, not a variant of the family) and E148 (saved evaluations re-read).
 A variant at fixed scales that carries a fitted arm's parameters (E139's B and K, E141's arms, E142's arms, E144's
 settings: A1's APL→bouton ×0.155 or KC–KC rise, fitted on S against the fit half) is read as a fitted one, where those
@@ -854,10 +860,86 @@ def e161_points() -> List[dict]:
     return out
 
 
+_NUMBER_WORDS = {1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight'}
+# E162's own classes (classes.json's `couplings[c].cls`) in words, for the popup beside E139's gate
+E162_OWN = {'nothing': 'nothing',
+            'between': 'values and no class (it moves on one to three of the wirings; ruled after the score, point 2)'}
+
+
+def _e162_label(arm: str, d: dict) -> str:
+    """An E162 arm's label: its name and its coupling between APL's arbor units in words (classes.json's
+    `arms_detail[arm]`: `coupling`, `coupling_value`), and for a permuted control its draw."""
+    c, val = str(d.get('coupling', '')), d.get('coupling_value')
+    if c == 'max' and val is not None:
+        out = f"{arm}: coupling {float(val):.1f} between APL's arbor units, the largest the time step allows"
+    elif val is not None and float(val) == 0.0:
+        out = f"{arm}: coupling 0 between APL's arbor units (the units uncoupled)"
+    else:
+        out = f"{arm}: coupling {c} between APL's arbor units"
+    tables = str(d.get('tables', 'hemibrain'))
+    if tables != 'hemibrain':
+        out += f", the units permuted among the claws and among the boutons ({tables.replace('perm', 'draw ')})"
+    return out
+
+
+def e162_points() -> List[dict]:
+    """E162's five couplings (U0, U0.3, U1, U3, Umax: the hemibrain's APL arbor as coupled units at the claws and the
+    boutons, in the unrefitted family with its response counts held), fitted to no flies, so each read against all
+    the flies on the five wirings it ran on (the hemibrain's and four re-drawn: classes.json's `wirings.U`): drawn at
+    the series' level (the family on its eight wirings) plus the mean over its five wirings of the coupling minus the
+    family on the same wiring and flies (`arms_detail[arm].gate`, E136's `compare` over the five; the APL effect from
+    score_apl16.csv over the same five). Every point hollow by E139's gate (every coupling does not improve), with the
+    experiment's own class beside it in the popup ('nothing', or values and no class for 0.3). No point on fewer than
+    four wirings, outside the realism bands or with a hold that fails; none for the four permuted-unit reads (controls,
+    on the hemibrain wiring only). Ruled 2026-12-04 by a Fable subagent, claude-fable-5-2, spawned from viki 05:12."""
+    d = RESULTS / 'E162_local_apl'
+    cl = json.loads((d / 'classes.json').read_text())
+    apl = pd.read_csv(d / 'score_apl16.csv') if (d / 'score_apl16.csv').exists() else pd.DataFrame()
+    lv, ref = levels(), cl.get('reference', 'family')
+    detail, couplings = cl.get('arms_detail') or {}, cl.get('couplings') or {}
+    out = []
+    for v in cl.get('arms') or list(detail):
+        r = detail.get(v) or {}
+        label = _e162_label(v, r)
+        if str(r.get('tables', 'hemibrain')) != 'hemibrain':
+            out.append(_undrawn('E162', label, 'a control of the couplings (the units permuted, read on the hemibrain '
+                                               'wiring only; a yardstick, not a model)'))
+            continue
+        failed = set(r.get('failed_wirings') or [])
+        ws = [w for w in (r.get('wirings') or (cl.get('wirings') or {}).get('U') or []) if w not in failed]
+        if len(ws) < MIN_WIRINGS:
+            out.append(_undrawn('E162', label, f'read on {len(ws)} wiring{"s" if len(ws) != 1 else ""}'))
+            continue
+        g = r.get('gate') or {}
+        reasons = list(g.get('reasons') or [])
+        if r.get('holds_failed') or _hold_fails(reasons):
+            fails = _hold_fails(reasons) or [str(x) for x in r.get('holds_failed') or []]
+            out.append(_undrawn('E162', label, NOT_HELD + ': ' + '; '.join(fails)))
+            continue
+        rf = r.get('realism_flags') or (cl.get('realism', {}).get(v) or {}).get('flagged') or {}
+        flags = ([f'{w}: {f}' for w, f in rf.items()] if isinstance(rf, dict) else [str(f) for f in rf]) or \
+            _flags(apl, v)
+        drawn, why = (False, 'outside the realism bands: ' + flags[0]) if flags else (True, '')
+        cls = g.get('cls', r.get('gate_cls'))
+        hw = _class_hollow(cls, reasons)
+        n, k = len(ws), len([w for w in ws if w != 'real'])
+        its = (f"its {_NUMBER_WORDS.get(n, n)} wirings (the hemibrain's and {_NUMBER_WORDS.get(k, k)} re-drawn)"
+               if 'real' in ws else f'its {_NUMBER_WORDS.get(n, n)} wirings')
+        comps = {**_class_comps(g, f'{its}, against all the flies (fitted to none)',
+                                f"{its}, against all the panel's flies (fitted to none)"),
+                 **_apl_comps(apl, v, ref, ws, f'{its}, fitted to none')}
+        own = (couplings.get(str(r.get('coupling'))) or {}).get('cls')
+        note = (f"{cls} (E139's gate, over its {_NUMBER_WORDS.get(n, n)} wirings against all the flies); the "
+                f"experiment's own class: {E162_OWN.get(own, own) if own else 'none recorded'}")
+        out += _emit('E162', label, comps, lv, drawn, why, {'*': hw} if hw else None, note, g.get('control_fall'),
+                     fitted=False)
+    return out
+
+
 ADAPTERS: Dict[str, Callable[[], List[dict]]] = {'E134': e134_points, 'E135': e135_points, 'E136': e136_points,
                                                  'E139': e139_points, 'E141': e141_points, 'E142': e142_points,
                                                  'E144': e144_points, 'E145': e145_points, 'E149': e149_points,
-                                                 'E161': e161_points}
+                                                 'E161': e161_points, 'E162': e162_points}
 # the canonical names (CLAUDE.md), for an experiment not yet in the index as completed
 CANONICAL = {'E134': 'the models as populations at every recorded stage',
              'E135': 'the antennal lobe held to the recorded PN dendrites',
@@ -872,7 +954,9 @@ CANONICAL = {'E134': 'the models as populations at every recorded stage',
              'E145': 'the fit of all megamat stages made again on the other wirings and the other halves of the flies',
              'E149': "the megamat fits' picks under strength and sharing read where they were not fitted",
              'E161': 'the KC-specific gains under the stage target: the breadth that weights APL taken over more odors '
-                     "and on both directions of the KC–APL loop, and a KC's threshold scaled to its input"}
+                     "and on both directions of the KC–APL loop, and a KC's threshold scaled to its input",
+             'E162': "a local APL in the best family: APL as the hemibrain's arbor units at the claws and the boutons, "
+                     'along the coupling'}
 
 
 def floors() -> Dict[str, float]:
