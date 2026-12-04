@@ -380,3 +380,67 @@ def test_the_same_at_both_bases_only_with_a_class_at_both():
     assert np.isclose(got['side_by_side']['fam']['coresponse_change_T_matched'], -0.1)
     cls['C1_inhadd314'] = rec('no class', True, -0.05)
     assert G.bases_side_by_side(cls, 'C1')['same'] is None
+
+
+def test_write_variants_from_planted_runs(monkeypatch, tmp_path):
+    """variants.csv has one row per archived run, its parameters from its read's row (the run's own record where the row
+    lacks one): a threshold arm's run with the claws after the threshold takes its read's row, part I's base runs are
+    rows with the role 'identity', a failed hold reads as not held, the builder's kwargs come from the lane's provenance
+    (the weaker base's normalization from the run's record where the lane lacks it); an archived run with no row in the
+    reads is refused."""
+    res, arch = tmp_path / 'res', tmp_path / 'arch'
+    (arch / 'read').mkdir(parents=True)
+    res.mkdir()
+    monkeypatch.setattr(G, 'out_dir', lambda: res)
+    p = {k: float(i + 1) for i, k in enumerate(G.VARIANT_PARAM_KEYS)}
+    poff = dict(p, wAPLKC_scale=0.0, wAPLPN_scale=0.0)
+    runs = (('C1', 'fam', 'megamat', 'P3', 'C1_fam_megamat_P3', dict(claw_thr=40.0)),
+            ('C1', 'fam', 'megamat', 'P3', 'C1_fam_megamat_P3_clawafter', dict(claw_thr=40.0)),
+            ('G2b', 'inhadd314', 'apl16', 'M1', 'G2b_inhadd314_apl16_M1', dict(pn_inhadd=314.0, pn_inhsc=420.0)),
+            ('B', 'fam', 'megamat', 'real', 'B_fam_megamat_real', {}),
+            ('C2', 'fam', 'megamat', 'P4', 'C2_fam_megamat_P4', dict(claw_thr=70.0)))
+    for arm, base, panel, wiring, tag, kw in runs:
+        hold = dict(thr_factor=1.2, apl_factor=5.6, at_bound_thr=False, at_bound_apl=False, target_on=10,
+                    target_off=20, n_sims=37)
+        (arch / 'read' / f'{tag}_run.json').write_text(json.dumps(dict(
+            model='C2', wiring=wiring, panel=panel, arm=arm, base=base, spec=dataclasses.asdict(G.ARMS[arm]),
+            reading='read, claws after the threshold' if tag.endswith('_clawafter') else 'read', params=p,
+            params_off=poff, hold=hold, start_run=f'{panel}_held_{wiring}', start_source='E134:step3',
+            e163=dict(arm=arm, base=base, form=G.ARMS[arm].form, claw_thr=kw.get('claw_thr'), power=G.ARMS[arm].power,
+                      W_sha256='w' if arm == 'G2b' else None, kws=kw, breadth_source='lab'), tag=tag)))
+    rows = [dict(tag='C1_fam_megamat_P3', arm='C1', base='fam', part='C', panel='megamat', wiring='P3', claw_thr=40.0,
+                 fixed_thr=7.0, rate_on=0.0915, frac_on_target=0.0915, rate_off=0.2, frac_off_target=0.2,
+                 at_bound_thr=False, at_bound_apl=False, host='h', lane='l', time='t'),
+            dict(tag='G2b_inhadd314_apl16_M1', arm='G2b', base='inhadd314', part='G', panel='apl16', wiring='M1',
+                 power=1.0, rate_on=0.068, frac_on_target=0.068, rate_off=0.15, frac_off_target=0.15,
+                 at_bound_thr=False, at_bound_apl=False, host='h', lane='l', time='t'),
+            dict(tag='C2_fam_megamat_P4', arm='C2', base='fam', part='C', panel='megamat', wiring='P4', claw_thr=70.0,
+                 rate_on=0.0916, frac_on_target=0.0915, rate_off=0.175, frac_off_target=0.191, at_bound_thr=True,
+                 at_bound_apl=True, host='h', lane='l', time='t')]
+    pd.DataFrame(rows).to_csv(res / 'reads_h_l.csv', index=False)
+    pd.DataFrame([dict(tag='B_fam_megamat_real', arm='B', base='fam', part='I', panel='megamat', wiring='real',
+                       rate_on=0.0915, frac_on_target=0.0915, rate_off=0.2, frac_off_target=0.2, at_bound_thr=False,
+                       at_bound_apl=False, host='h', lane='identity', time='t')]).to_csv(res / 'reads_h_identity.csv',
+                                                                                          index=False)
+    kws = dict(kc_kc_tau=0.05, multibouton_claws='first', prat_claws=True, claw_thr=40.0)
+    (res / 'provenance_read_h_l.json').write_text(json.dumps(dict(points={'C1_fam_megamat_P3': dict(info=dict(
+        kws=kws, fit_folder='E72_wiring_population', fit_tag='w3'))})))
+    df = G.write_variants(arch).set_index('tag')
+    assert (res / 'variants.csv').exists() and len(df) == 5
+    c1, ca, g2, b, c2 = (df.loc[t] for t in ('C1_fam_megamat_P3', 'C1_fam_megamat_P3_clawafter',
+                                             'G2b_inhadd314_apl16_M1', 'B_fam_megamat_real', 'C2_fam_megamat_P4'))
+    assert c1.fixed_thr == 7.0 and ca.fixed_thr == 7.0 and g2.fixed_thr == p['fixed_thr'] and c1.off_wAPLKC_scale == 0.0
+    assert (c1.claws, ca.claws, pd.isna(g2.claws)) == ('before the threshold', 'after the threshold', True)
+    assert ca.reading == 'read, claws after the threshold' and ca.claw_thr == 40.0 and ca.arm == 'C1'
+    assert (c1.role, g2.role, b.role) == ('claw', 'glomerulus gain', 'identity') and b.part == 'I'
+    assert g2.power == 1.0 and g2.W_sha256 == 'w' and g2.pn_inhadd == 314.0 and g2.base_reference == 'F_inhadd314'
+    assert c1.multibouton_claws == 'first' and c1.fit_tag == 'w3' and pd.isna(g2.fit_tag)
+    assert bool(c1.held) and bool(g2.held) and bool(b.held) and not bool(c2.held)
+    assert c1.thr_factor == 1.2 and c1.hold_n_sims == 37 and c1.start_source == 'E134:step3'
+    # a run with no row in the reads, or a run after the threshold whose read has none, is refused
+    for tag in ('G1_fam_megamat_P4', 'C1_fam_megamat_M2_clawafter'):
+        q = arch / 'read' / f'{tag}_run.json'
+        q.write_text(json.dumps(dict(tag=tag, arm=tag.split('_')[0])))
+        with pytest.raises(ValueError):
+            G.write_variants(arch)
+        q.unlink()

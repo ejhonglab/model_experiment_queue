@@ -55,10 +55,12 @@ Parts (CLI `--part`):
 - score: the classes as scored in E139 of each arm against its own base, the co-response, the single-claw share, the
   KCs at a low concentration, the bands and the APL-effect statistics, as ruled at 15:52 (`part_score`: the rulings'
   record required, the all-flies spreads and the claws after the threshold beside, failed holds, the co-response at
-  matched response rates, the near-ties, the letter over C1 and C2, G1's hemibrain reads beside with no class).
+  matched response rates, the near-ties, the letter over C1 and C2, G1's hemibrain reads beside with no class);
+- variants (no simulation): variants.csv, one row per run the model-output archive holds with its parameters, for the
+  archive's params.csv (`write_variants`; archive_tools/archive_model_outputs.py takes it, the runs written in place).
 
 Outputs: results/E163_claw_forms/ (lock.json, reads_<host>_<lane>.csv, provenance_read_<host>_<lane>.json, claims/,
-identity_<wiring>.json, score_*.csv, classes.json); runs in outputs/E163_claw_forms/read/ and
+identity_<wiring>.json, score_*.csv, classes.json, variants.csv); runs in outputs/E163_claw_forms/read/ and
 data/model_outputs/E163_claw_forms/read/ (E134's step-3 layout; '<tag>_extended_<on|acute_off>_<responses|
 spike_counts>.parquet' beside the APL16 reads, '<tag>_clawafter' beside the threshold arms' megamat reads, and
 '<tag>_factors.parquet', each KC's type, claws and threshold after the hold).
@@ -1877,9 +1879,128 @@ def part_score(arms: Optional[Sequence[str]] = None) -> dict:
     return dict(letter=letter['letter'], why=letter['why'], classes={v: c.get('cls') for v, c in classes.items()})
 
 
+# ---------------------------------------------------------------------------
+# the model-output archive's params.csv (no simulation; written after the final score, 2026-12-04)
+
+# the reads' columns a variants.csv row takes from the tag's row of `reads_table` (the run's own record where the row
+# lacks one): both conditions' absolute parameters, the arm's option, the hold, the targets, the response rates and
+# largest counts, the KCs' mean threshold after the hold, the KCs at a low concentration and the input's hash
+VARIANT_PARAM_KEYS: Tuple[str, ...] = ('fixed_thr', 'wAPLKC_scale', 'wKCAPL_scale', 'wAPLPN_scale', 'wPNAPL_scale',
+                                       'wKCKC_scale')
+VARIANT_READ_COLUMNS: Tuple[str, ...] = (
+    *VARIANT_PARAM_KEYS, *(f'off_{k}' for k in VARIANT_PARAM_KEYS), 'claw_thr', 'power', 'W_sha256', 'thr_factor',
+    'apl_factor', 'at_bound_thr', 'at_bound_apl', 'target_on', 'target_off', 'hold_n_sims', 'rate_on', 'rate_off',
+    'max_count_on', 'max_count_off', 'thr_mean', 'low_rate_on', 'low_rate_off', 'input_sha256')
+# the model's keyword arguments a row takes from its lane's provenance (the point's info['kws'] in
+# provenance_read_<host>_<lane>.json): the family's builder, with the weaker base's normalization (pn_inhadd, pn_inhsc)
+VARIANT_KWS: Tuple[str, ...] = ('pn_inhadd', 'pn_inhsc', 'kc_kc_tau', 'multibouton_claws', 'n_spikes_for_response',
+                                'one_row_per_claw', 'pn_claw_to_apl', 'prat_boutons', 'prat_claws',
+                                'use_connectome_APL_weights')
+# the suffix of a threshold arm's megamat run read with its claws after the threshold (`save_read`)
+CLAW_AFTER_SUFFIX = '_clawafter'
+
+
+def _provenance_kws() -> Dict[str, dict]:
+    """Per read tag, the model's keyword arguments and the wiring's fit its lane recorded (every
+    provenance_read_<host>_<lane>.json's points, part I's included)."""
+    out = {}
+    for p in sorted(out_dir().glob('provenance_read_*.json')):
+        for tag, pt in (_read_json(p).get('points') or {}).items():
+            info = (pt or {}).get('info') or {}
+            out[str(tag)] = dict(kws=info.get('kws') or {}, fit_folder=info.get('fit_folder'),
+                                 fit_tag=info.get('fit_tag'))
+    return out
+
+
+def write_variants(arch: Optional[Path] = None, out: Optional[Path] = None) -> pd.DataFrame:
+    """variants.csv in out_dir(), for the model-output archive's params.csv (as E161's `write_variants`): one row per
+    run the archive holds (`arch`, default archive_dir(); read/<tag>_run.json, written there by `save_read` from every
+    host and lane, part I's included). A threshold arm's megamat run read with its claws after the threshold
+    ('<tag>_clawafter') is a row of its own with its read's row of `reads_table` and claws 'after the threshold'. A row
+    has the tag (the files' variant name), the arm, its part and role ('identity', 'claw' or 'glomerulus gain'), the
+    base and the name E136's score reads it under, the panel and wiring, the arm's form, per-claw threshold (Hz, at the
+    weaker base the quantile rule's) or power, the claw x bouton matrix's sha256 (G1, G2a, G2b), the breadth behind
+    APL->KC, the base's saved run the read started from, a description (kind), VARIANT_READ_COLUMNS from the read's row
+    (the run's own record where the row lacks one), whether its hold held (E161's `holds_failed`, E136's HOLD_TOL), the
+    model's keyword arguments and the wiring's fit from the lane's provenance (VARIANT_KWS, fit_folder, fit_tag), and
+    where and when it ran. Each KC's type, claws and threshold after the hold are in the archive beside the run
+    (<tag>_factors.parquet), and the APL16 reads' runs at a low concentration as <tag>_extended_*.parquet. Written to
+    `out` (default variants.csv in out_dir()). A run whose read has no row in the reads, or a tag twice, is refused."""
+    from experiments import E136_stage_population_fit as F
+    from experiments import E161_kc_specific_gains as E161
+    arch = Path(arch) if arch is not None else archive_dir()
+    reads = reads_table()
+    reads_i = reads.set_index('tag') if len(reads) else pd.DataFrame()
+    kws = _provenance_kws()
+    roles = {'I': 'identity', 'C': 'claw', 'G': 'glomerulus gain'}
+    rows, unread = [], []
+    for q in sorted((arch / 'read').glob('*_run.json')):
+        d = json.loads(q.read_text())
+        tag = str(d.get('tag') or q.name[:-len('_run.json')])
+        after = tag.endswith(CLAW_AFTER_SUFFIX)
+        rtag = tag[:-len(CLAW_AFTER_SUFFIX)] if after else tag
+        if not len(reads_i) or rtag not in reads_i.index:
+            unread.append(tag)
+            continue
+        row = reads_i.loc[rtag]
+
+        def get(c, default=None):
+            v = row.get(c) if c in row.index else None
+            if v is None or (isinstance(v, float) and np.isnan(v)):
+                v = d.get(c, default)
+            return v
+
+        arm, base = str(get('arm')), str(get('base'))
+        spec = dict(d.get('spec') or asdict(ARMS[arm]))
+        rec = d.get('e163') or {}
+        part = str(get('part', spec.get('part')))
+        r = dict(tag=tag, variant=tag, arm=arm, part=part, role=roles.get(part), base=base,
+                 base_reference=BASES[base].reference if base in BASES else None, panel=get('panel'),
+                 wiring=get('wiring'), reading=d.get('reading', 'read'), model=d.get('model'), subdir='read',
+                 form=spec.get('form'), claws=('after the threshold' if after else 'before the threshold')
+                 if spec.get('form') == 'claw_thr' else None, breadth_source=rec.get('breadth_source'),
+                 start_run=d.get('start_run'), start_source=d.get('start_source'))
+        r['kind'] = (f"{arm} ({spec.get('description')}) at {base} ({BASES[base].description if base in BASES else ''})"
+                     f" on the {r['panel']} input, wiring {r['wiring']}, at fixed scales from the base's saved run "
+                     f"{r['start_run']}, both response rates held again at its own counts (E139's hold)"
+                     + ('; the claws read after the threshold' if after else ''))
+        for c in VARIANT_READ_COLUMNS:
+            v = get(c)
+            if v is None and c in VARIANT_PARAM_KEYS:
+                v = (d.get('params') or {}).get(c)
+            elif v is None and c.startswith('off_'):
+                v = (d.get('params_off') or {}).get(c[len('off_'):])
+            elif v is None and c in ('thr_factor', 'apl_factor', 'at_bound_thr', 'at_bound_apl', 'target_on',
+                                     'target_off'):
+                v = (d.get('hold') or {}).get(c)
+            elif v is None and c == 'hold_n_sims':
+                v = (d.get('hold') or {}).get('n_sims')
+            elif v is None and c in ('claw_thr', 'power', 'W_sha256'):
+                v = rec.get(c)
+            r[c] = v
+        one = reads[reads.tag == rtag].tail(1)
+        need = {'at_bound_thr', 'at_bound_apl', 'rate_on', 'rate_off', 'frac_on_target', 'frac_off_target'}
+        r['held'] = (not E161.holds_failed(arm, one, F.HOLD_TOL)) if need <= set(one.columns) else None
+        k = kws.get(rtag) or {}
+        r.update({c: (k.get('kws') or {}).get(c, (rec.get('kws') or {}).get(c)) for c in VARIANT_KWS})
+        r.update(fit_folder=k.get('fit_folder'), fit_tag=k.get('fit_tag'), host=get('host'), lane=get('lane'),
+                 time=get('time'), lock_sha256=get('lock_sha256'), queue_commit=get('queue_commit'),
+                 pyolfsysm_commit=get('pyolfsysm_commit'))
+        rows.append(r)
+    if unread:
+        raise ValueError(f'{len(unread)} archived runs have no row in the reads: {sorted(unread)[:5]}')
+    df = pd.DataFrame(rows)
+    if df.empty:
+        raise FileNotFoundError(f'no read/<tag>_run.json under {arch}')
+    if df.tag.duplicated().any():
+        raise ValueError(f'runs named twice: {sorted(df.loc[df.tag.duplicated(), "tag"])[:5]}')
+    df.to_csv(Path(out) if out is not None else out_dir() / 'variants.csv', index=False)
+    return df
+
+
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    ap.add_argument('--part', required=True, choices=('lock', 'rulings', 'identity', 'read', 'score'))
+    ap.add_argument('--part', required=True, choices=('lock', 'rulings', 'identity', 'read', 'score', 'variants'))
     ap.add_argument('--lane', default='1')
     ap.add_argument('--arms', nargs='+', help="--part read / score: arms, or a part's name (C, G) for its arms")
     ap.add_argument('--bases', nargs='+', default=list(BASES), choices=list(BASES))
@@ -1908,6 +2029,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         part_read(a.lane, arms, a.bases, wirings_of(a.wirings), a.reverse, a.reclaim)
     elif a.part == 'score':
         print(json.dumps(part_score(arms or None), indent=1, default=_json_default), flush=True)
+    elif a.part == 'variants':
+        print(f'variants.csv: {len(write_variants())} runs', flush=True)
 
 
 if __name__ == '__main__':
