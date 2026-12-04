@@ -455,6 +455,8 @@ The plot follows the best model so far on each statistic of the stage target, ag
 
 **The picks under strength and sharing take no step either.** Each is a point of a fit read where it was not chosen, so it is drawn as a fitted model is, and each is open: none holds ([below](#two-view-picks)). On the megamat stage error the lowest of them lies below the fitted model's point, at a change of {{min:E149/writeup_values.csv:statistic=change;stage=megamat:value ~ +.3f}} from the family against {{E145/writeup_values.csv:arm=A1;stage=stage;panel=megamat;condition=on;half=read;statistic=change:value ~ +.3f}}, and at the PN dendrites and the PN boutons as well. An open point below the staircase is a fall that did not keep the held-out panels.
 
+**The KC-specific gains take no step.** Each of the {{json:results/E161_kc_specific_gains/classes.json:len(gain_arms) ~ w}} is drawn at its own value on all eight wirings, and each is open: none lowers the megamat stage error beyond its bar ([below](#kc-specific-gains)). On validation2's line the lowest of them lies well below the staircase, at a change of {{json:results/E161_kc_specific_gains/classes.json:classes.D2.all_eight.panels.validation2/validation2/on.change ~ +.3f}} from the family. It is a threshold at the full power of a KC's drive, which raises the control mixtures' error and the errors over all three views.
+
 ## What the stage experiments found {#stage-experiments}
 
 ### Before the calyx the model is too even across odors {#before-calyx}
