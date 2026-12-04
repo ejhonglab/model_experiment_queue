@@ -461,6 +461,8 @@ The plot follows the best model so far on each statistic of the stage target, ag
 
 **The KC-specific gains take no step.** Each of the {{json:results/E161_kc_specific_gains/classes.json:len(gain_arms) ~ w}} is drawn at its own value on all eight wirings, and each is open: none lowers the megamat stage error beyond its bar ([below](#kc-specific-gains)). On validation2's line the lowest of them lies well below the staircase, at a change of {{json:results/E161_kc_specific_gains/classes.json:classes.D2.all_eight.panels.validation2/validation2/on.change ~ +.3f}} from the family. It is a threshold at the full power of a KC's drive, which raises the control mixtures' error and the errors over all three views.
 
+**A local APL takes no step.** Each of its {{json:results/E162_local_apl/lock.json:len(couplings) ~ w}} couplings is drawn at the family's value plus its change from the family on the {{json:results/E162_local_apl/lock.json:len(wirings.U) ~ w}} wirings that it was read on, and each is open: none lowers the megamat stage error beyond its bar ([below](#local-apl)). On the PN boutons' line its points lie above the family's value and on the KC claws' line below it, by about each stage's spread. The units permuted as a control have no point.
+
 ## What the stage experiments found {#stage-experiments}
 
 ### Before the calyx the model is too even across odors {#before-calyx}
