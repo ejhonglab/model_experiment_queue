@@ -466,6 +466,8 @@ The plot follows the best model so far on each statistic of the stage target, ag
 
 **A local APL takes no step.** Each of its {{json:results/E162_local_apl/lock.json:len(couplings) ~ w}} couplings is drawn at the family's value plus its change from the family on the {{json:results/E162_local_apl/lock.json:len(wirings.U) ~ w}} wirings that it was read on, and each is open: none lowers the megamat stage error beyond its bar ([below](#local-apl)). On the PN boutons' line its points lie above the family's value and on the KC claws' line below it, by about each stage's spread. The units permuted as a control have no point.
 
+**The feedforward forms at the claws take no step.** Of their {{json:results/E163_claw_forms/classes.json:len(variants) ~ w}} variants, an arm at a base each, the ones that were held and stay inside the realism bands on every wiring have a point: claw weights by synapse count on the family's calyx with the weaker normalization, and the drive normalization at the lower power on the family. Each is drawn at its own value on all eight wirings, and each is open: neither lowers the megamat stage error beyond its bar ([below](#claw-forms)). The others have none: the higher per-claw threshold could not be held, and the rest leave a realism band on at least one wiring, the lower threshold at both bases among them. On the megamat stage error the point of the claw weights lies below the family's value by its base's fall, that of the weaker normalization: against its base it changes by {{json:results/E163_claw_forms/classes.json:classes.G1_inhadd314.all_eight.megamat.change ~ +.3f}}.
+
 ## What the stage experiments found {#stage-experiments}
 
 ### Before the calyx the model is too even across odors {#before-calyx}
