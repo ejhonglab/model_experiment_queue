@@ -1,0 +1,386 @@
+{
+ "experiment": "E164_apl_evenness_stages",
+ "rule": "Part A's prediction of an arm's direction on the co-response at megamat's somata (the reading of record), from the family's saved megamat runs on the eight wirings, before any read. Each claw is clipped at zero after APL's inhibition (olfsysm's default), so APL's weight inhibits a KC at an odor only on the claws the odor drives. Per KC, the arm's APL->KC weight (the family's breadth factor at exponent 2 included) summed over the claws with a positive drive with APL off at an odor, averaged over the reading's odors, relative to the mean over KCs; its mean weighted by each KC's co-responses in the family's run (k (k - 1) / 2 at k odors) over its mean weighted by the KC's responses (k) is the arm's co-response index; the shift is the arm's index over the family's minus 1, averaged over the eight wirings. The hold keeps the number of responses, so inhibition moved onto the co-responders relative to the responders should lower the co-response: a mean shift of +0.02 or more predicts 'falls (toward the flies)', of -0.02 or less 'rises (away from the flies)', otherwise 'no clear direction'. The same index of the per-KC amount (all claws) is given beside. It is a first-order reading of who is inhibited with the family's responders and drive held fixed; it is not a model run.",
+ "min_shift": 0.02,
+ "predictions": {
+  "Q1": {
+   "mean_shift": 0.016192971209709695,
+   "shifts": {
+    "real": 0.009257197463663713,
+    "P1": 0.05328586572702387,
+    "P2": 0.008406378329694375,
+    "M1": 0.001478325556709903,
+    "P3": 0.00990093337285769,
+    "P4": 0.017680662762868726,
+    "M2": 0.001306101186186126,
+    "M3": 0.02822830527867315
+   },
+   "n_wirings_positive": 8,
+   "n_wirings": 8,
+   "mean_shift_raw": 0.018005875585099584,
+   "mean_shift_amount": -4.163336342344337e-17,
+   "direction": "no clear direction",
+   "rule": "part A"
+  },
+  "Q2": {
+   "mean_shift": 0.2879389593482856,
+   "shifts": {
+    "real": 0.6923713976361823,
+    "P1": 0.35273008539248907,
+    "P2": 0.15957221526870335,
+    "M1": 0.16711211776709534,
+    "P3": 0.1512053910350426,
+    "P4": 0.13392356259033456,
+    "M2": 0.27413542128250645,
+    "M3": 0.3724614838139313
+   },
+   "n_wirings_positive": 8,
+   "n_wirings": 8,
+   "mean_shift_raw": 0.2954817794717862,
+   "mean_shift_amount": 0.28309342540352656,
+   "direction": "falls (toward the flies)",
+   "rule": "part A"
+  },
+  "Q3": {
+   "mean_shift": 0.30625238267748783,
+   "shifts": {
+    "real": 0.7009164498638769,
+    "P1": 0.42854073275485627,
+    "P2": 0.16601752800216496,
+    "M1": 0.17028297254130442,
+    "P3": 0.15999713200710142,
+    "P4": 0.16655871705452374,
+    "M2": 0.27150526653398144,
+    "M3": 0.3862002626620935
+   },
+   "n_wirings_positive": 8,
+   "n_wirings": 8,
+   "mean_shift_raw": 0.31495449640723283,
+   "mean_shift_amount": 0.28309342540352656,
+   "direction": "falls (toward the flies)",
+   "rule": "part A"
+  },
+  "X1": {
+   "mean_shift": 0.152390397726198,
+   "shifts": {
+    "real": 0.2467705463111478,
+    "P1": 0.3077758535648596,
+    "P2": 0.06847928713099583,
+    "M1": 0.08096510124795686,
+    "P3": 0.026001603545297236,
+    "P4": 0.0749292266953947,
+    "M2": 0.15439457126190148,
+    "M3": 0.2598069920520305
+   },
+   "n_wirings_positive": 8,
+   "n_wirings": 8,
+   "mean_shift_raw": 0.15802779422478871,
+   "mean_shift_amount": 0.1322462528493243,
+   "direction": "falls (toward the flies)",
+   "rule": "part A"
+  },
+  "X2": {
+   "mean_shift": 0.2521193271089073,
+   "shifts": {
+    "real": 0.46133399842828315,
+    "P1": 0.3720293751029258,
+    "P2": 0.14614567565284942,
+    "M1": 0.13346915298183792,
+    "P3": 0.11223924132781837,
+    "P4": 0.09163932275514064,
+    "M2": 0.24958167406853837,
+    "M3": 0.45051617655386433
+   },
+   "n_wirings_positive": 8,
+   "n_wirings": 8,
+   "mean_shift_raw": 0.25825762335408453,
+   "mean_shift_amount": 0.2300061280262783,
+   "direction": "falls (toward the flies)",
+   "rule": "part A"
+  },
+  "R3": {
+   "mean_shift": 0.0,
+   "shifts": {
+    "real": 0.0,
+    "P1": 0.0,
+    "P2": 0.0,
+    "M1": 0.0,
+    "P3": 0.0,
+    "P4": 0.0,
+    "M2": 0.0,
+    "M3": 0.0
+   },
+   "n_wirings_positive": 0,
+   "n_wirings": 8,
+   "mean_shift_raw": 0.0,
+   "mean_shift_amount": 0.0,
+   "direction": "no clear direction",
+   "rule": "fixed beforehand",
+   "why": "no clear direction: R3 changes only the KC->APL weights; with one APL they change how strongly each odor drives APL, not which KCs it inhibits, so the co-response index of its APL->KC weights is the family's"
+  },
+  "QP1": {
+   "mean_shift": 0.1927222073972567,
+   "shifts": {
+    "real": 0.5128482536237062,
+    "P1": 0.21013434668685438,
+    "P2": 0.08883005146824319,
+    "M1": 0.11690312363334776,
+    "P3": 0.025811885102599685,
+    "P4": 0.035743376771797175,
+    "M2": 0.08129101855516785,
+    "M3": 0.4702156033363374
+   },
+   "n_wirings_positive": 8,
+   "n_wirings": 8,
+   "mean_shift_raw": 0.21372149250659064,
+   "mean_shift_amount": 0.17473391761944895,
+   "direction": "falls (toward the flies)",
+   "rule": "part A"
+  },
+  "QP2": {
+   "mean_shift": 0.21585754311412422,
+   "shifts": {
+    "real": 0.4164104491232665,
+    "P1": 0.3159057701266508,
+    "P2": 0.06358310517043053,
+    "M1": 0.2724914948404953,
+    "P3": 0.06365434489797028,
+    "P4": 0.10844498933142366,
+    "M2": 0.22700674411701605,
+    "M3": 0.2593634473057407
+   },
+   "n_wirings_positive": 8,
+   "n_wirings": 8,
+   "mean_shift_raw": 0.23156377775875828,
+   "mean_shift_amount": 0.20222835493115085,
+   "direction": "falls (toward the flies)",
+   "rule": "part A"
+  },
+  "D1L": {
+   "mean_shift": NaN,
+   "shifts": {},
+   "n_wirings_positive": 0,
+   "n_wirings": 0,
+   "mean_shift_raw": NaN,
+   "mean_shift_amount": NaN,
+   "direction": "falls (toward the flies)",
+   "rule": "fixed beforehand",
+   "why": "falls (toward the flies), as E161's D1 did at megamat's somata (the family 2.85, D1 2.64, the flies 1.93; co-response, lower is nearer the flies), if the move is not the panel's own odors'; part L's class reads whether it stays"
+  }
+ },
+ "part_a": {
+  "shifts": {
+   "raw": {
+    "F": {
+     "mean": 0.0,
+     "min": 0.0,
+     "max": 0.0,
+     "n_positive": 0,
+     "n_wirings": 8,
+     "mean_amount": 0.0
+    },
+    "Q1": {
+     "mean": 0.018005875585099584,
+     "min": 0.0032297867040276262,
+     "max": 0.05397629679913152,
+     "n_positive": 8,
+     "n_wirings": 8,
+     "mean_amount": 8.326672684688674e-17
+    },
+    "Q2": {
+     "mean": 0.2954817794717862,
+     "min": 0.13280047637989778,
+     "max": 0.7079629308513213,
+     "n_positive": 8,
+     "n_wirings": 8,
+     "mean_amount": 0.28853670796292274
+    },
+    "Q3": {
+     "mean": 0.31495449640723283,
+     "min": 0.15534730525898555,
+     "max": 0.7122889551635441,
+     "n_positive": 8,
+     "n_wirings": 8,
+     "mean_amount": 0.2885367079629225
+    },
+    "X1": {
+     "mean": 0.15802779422478871,
+     "min": 0.02255684246135581,
+     "max": 0.31440150310558934,
+     "n_positive": 8,
+     "n_wirings": 8,
+     "mean_amount": 0.13509470881503918
+    },
+    "X2": {
+     "mean": 0.25825762335408453,
+     "min": 0.10452396265761466,
+     "max": 0.5338508989394077,
+     "n_positive": 8,
+     "n_wirings": 8,
+     "mean_amount": 0.2327254738667728
+    },
+    "R3": {
+     "mean": 0.0,
+     "min": 0.0,
+     "max": 0.0,
+     "n_positive": 0,
+     "n_wirings": 8,
+     "mean_amount": 0.0
+    },
+    "QP1": {
+     "mean": 0.21372149250659064,
+     "min": 0.052313278118582884,
+     "max": 0.5610861596502357,
+     "n_positive": 8,
+     "n_wirings": 8,
+     "mean_amount": 0.19195985603951943
+    },
+    "QP2": {
+     "mean": 0.23156377775875828,
+     "min": 0.06827348098938413,
+     "max": 0.43156857089756073,
+     "n_positive": 8,
+     "n_wirings": 8,
+     "mean_amount": 0.21300200285755486
+    }
+   },
+   "record": {
+    "F": {
+     "mean": 0.0,
+     "min": 0.0,
+     "max": 0.0,
+     "n_positive": 0,
+     "n_wirings": 8,
+     "mean_amount": 0.0
+    },
+    "Q1": {
+     "mean": 0.016192971209709695,
+     "min": 0.001306101186186126,
+     "max": 0.05328586572702387,
+     "n_positive": 8,
+     "n_wirings": 8,
+     "mean_amount": -4.163336342344337e-17
+    },
+    "Q2": {
+     "mean": 0.2879389593482856,
+     "min": 0.13392356259033456,
+     "max": 0.6923713976361823,
+     "n_positive": 8,
+     "n_wirings": 8,
+     "mean_amount": 0.28309342540352656
+    },
+    "Q3": {
+     "mean": 0.30625238267748783,
+     "min": 0.15999713200710142,
+     "max": 0.7009164498638769,
+     "n_positive": 8,
+     "n_wirings": 8,
+     "mean_amount": 0.28309342540352656
+    },
+    "X1": {
+     "mean": 0.152390397726198,
+     "min": 0.026001603545297236,
+     "max": 0.3077758535648596,
+     "n_positive": 8,
+     "n_wirings": 8,
+     "mean_amount": 0.1322462528493243
+    },
+    "X2": {
+     "mean": 0.2521193271089073,
+     "min": 0.09163932275514064,
+     "max": 0.46133399842828315,
+     "n_positive": 8,
+     "n_wirings": 8,
+     "mean_amount": 0.2300061280262783
+    },
+    "R3": {
+     "mean": 0.0,
+     "min": 0.0,
+     "max": 0.0,
+     "n_positive": 0,
+     "n_wirings": 8,
+     "mean_amount": 0.0
+    },
+    "QP1": {
+     "mean": 0.1927222073972567,
+     "min": 0.025811885102599685,
+     "max": 0.5128482536237062,
+     "n_positive": 8,
+     "n_wirings": 8,
+     "mean_amount": 0.17473391761944895
+    },
+    "QP2": {
+     "mean": 0.21585754311412422,
+     "min": 0.06358310517043053,
+     "max": 0.4164104491232665,
+     "n_positive": 8,
+     "n_wirings": 8,
+     "mean_amount": 0.20222835493115085
+    }
+   }
+  },
+  "strongest_claw": {
+   "off": {
+    "n_responses": 2789.375,
+    "strongest_claw_zero": 0.3941389084045689,
+    "claws_zero_share": 0.3028276071754333,
+    "responding_kcs_claws_zero_share": 0.3419044702265595
+   },
+   "on": {
+    "n_responses": 2789.375,
+    "strongest_claw_zero": 0.44885068605862966,
+    "claws_zero_share": 0.3028276071754333,
+    "responding_kcs_claws_zero_share": 0.3419044702265595
+   }
+  },
+  "fifths_record": {
+   "1": {
+    "share_kcs": 0.1997690531177829,
+    "share_responses": 0.3071327267775339,
+    "share_coresponses": 0.36677610967247687
+   },
+   "2": {
+    "share_kcs": 0.1997690531177829,
+    "share_responses": 0.2162423575905007,
+    "share_coresponses": 0.20959122040487393
+   },
+   "3": {
+    "share_kcs": 0.20034642032332564,
+    "share_responses": 0.16355581024218857,
+    "share_coresponses": 0.15314169934130753
+   },
+   "4": {
+    "share_kcs": 0.1997690531177829,
+    "share_responses": 0.1500718687403891,
+    "share_coresponses": 0.12832946235551249
+   },
+   "5": {
+    "share_kcs": 0.20034642032332564,
+    "share_responses": 0.16299723664938776,
+    "share_coresponses": 0.14216150822582915
+   }
+  }
+ },
+ "entry_chances": {
+  "z": "1 in 20",
+  "a": "1 in 12",
+  "b": "1 in 6",
+  "c": "1 in 3",
+  "d": "1 in 3",
+  "megamat_stage_error": "on strength by odor the unrefitted family reads 0.918 on its eight wirings against all the flies (one-fly units, lower is better), bar 0.020; most arms within the bar; about 1 in 12 that an arm holds",
+  "coresponse": "the family 2.85 at megamat's somata, the flies 1.93 (absolute error 5.46 one-fly units, spread 0.64); the planner's probe: 0.34 of the co-responses in the fifth with the least counted APL for the claw number, 0.12 in the fifth with the most; a fall of 0.1 to 0.2 if evened amounts spread the responses; about 1 in 2 that an arm moves it toward the flies, 1 in 6 at no cost on the gate"
+ },
+ "lock_sha256": "011163a77999a85a0af49fabed44effad6734b6474dd28b3428f36e95afbe665",
+ "host": "hal",
+ "time": "2026-12-04 10:05",
+ "commits": {
+  "queue_commit": "8a04cc8fd6cc50a4dd41095796674d530d2d2da2",
+  "queue_dirty": false,
+  "pyolfsysm_commit": "b1e89d7d119bbbb4888f31de4d94938dbc4bd60a",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ }
+}
