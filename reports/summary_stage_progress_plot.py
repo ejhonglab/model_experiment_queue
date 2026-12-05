@@ -73,7 +73,16 @@ The experiments read (`ADAPTERS`; one function each, from the experiment's own c
   its own base (the normalization ladder's setting) beside; no point outside a realism band on any wiring (C1 at both
   bases, G1 at the family, G2a at 314, G2b at both), not held (C2 at both), nor for part I's runs (the bases, drawn
   under E134 and E139), N2 (not read) and G1's reads on the hemibrain's wiring alone (one wiring of eight) (ruled
-  2026-12-04 by a Fable subagent, claude-fable-5-2, spawned from viki 09:12).
+  2026-12-04 by a Fable subagent, claude-fable-5-2, spawned from viki 09:12);
+- E164, the evenness of APL's weights under the stage target: its seven arms but the controls (Q1, Q2, Q3, X1 and X2,
+  the counted APL→KC weights evened among KCs or over a KC's claws; R3, the KC→APL weights evened; D1L, E161's D1
+  with the read panel's odors left out of the drive), each at fixed scales on the unrefitted family, fitted to no
+  flies: Q1 to X2 and D1L read on all eight wirings against all the flies (classes.json's `all_eight`; the APL effect
+  from score_apl16.csv), R3 on the four it was read on, T (`on_T`, "read on T against all the flies"), each drawn at
+  the level plus that change; all hollow, by their class (does not improve) or, for R3, by its lack of one; D1L's popup
+  with its cost on the APL16 panel (the error over all three views beyond its spread with APL on and off); no point
+  for its controls QP1 and QP2 (yardsticks, not models) (ruled 2026-12-04 by a Fable subagent, claude-fable-5-2,
+  spawned from viki 21:08).
 Not read either: E147 (a population reading, not a variant of the family) and E148 (saved evaluations re-read).
 A variant at fixed scales that carries a fitted arm's parameters (E139's B and K, E141's arms, E142's arms, E144's
 settings: A1's APL→bouton ×0.155 or KC–KC rise, fitted on S against the fit half) is read as a fitted one, where those
@@ -1060,10 +1069,111 @@ def e163_points() -> List[dict]:
     return out
 
 
+# E164's arms in plain words (its ARMS' descriptions write the counts as symbols); an arm not named here is labelled
+# from its classes.json description (`spec.description`, '->' written '→')
+E164_LABELS = {
+    'Q1': "Q1: the placement evened, a KC's counted APL synapses spread evenly over its claws",
+    'Q2': "Q2: APL's counted amounts evened among KCs with the same number of claws, placed as each KC's counted "
+          "synapses lie",
+    'Q3': "Q3: both evened, every claw at the mean count per claw of the KCs with its number of claws",
+    'X1': "X1: all of APL's counted synapses on a KC in the calyx, those off its claws included, spread evenly over "
+          "its claws",
+    'X2': "X2: all of APL's counted synapses on a KC, the calyx's and the peduncle's, spread evenly over its claws",
+    'R3': "R3: the KCs' weights onto APL evened as in Q3, from their own counts, APL's weights onto the KCs as counted",
+    'QP1': "QP1: each KC's counted claw weights exchanged with those of a KC of the same type and number of claws, "
+           "draw 1",
+    'QP2': "QP2: each KC's counted claw weights exchanged with those of a KC of the same type and number of claws, "
+           "draw 2",
+    'D1L': "D1L: the threshold at the lower power of a KC's drive, with the read panel's odors left out"}
+# the held-out panels of the classes' records in words, for an arm's cost in its popup
+E164_PANEL_WORDS = {'validation2/validation2/on': 'validation2', 'mixtures/cmix/on': 'the control mixtures',
+                    'apl16/apl16/on': 'the APL16 panel with APL on', 'apl16/apl16/off': 'the APL16 panel with APL off'}
+
+
+def _e164_label(v: str, r: dict) -> str:
+    """An E164 arm's label: E164_LABELS, else its name and its description in classes.json."""
+    if v in E164_LABELS:
+        return E164_LABELS[v]
+    return f"{v}: {str((r.get('spec') or {}).get('description') or v).replace('->', '→')}"
+
+
+def _e164_cost(rec: dict) -> str:
+    """The held-out panels a classes record names as worse (`panel_worse`) in words, each with its change and spread:
+    from the guard (the error over all three views) where that rises beyond its spread, else on strength by odor; ''
+    for none."""
+    parts: Dict[str, List[str]] = {}
+    for k in rec.get('panel_worse') or []:
+        g, p = (rec.get('guard') or {}).get(k) or {}, (rec.get('panels') or {}).get(k) or {}
+        c, what = (g, 'over all three views') if g.get('worse_than_spread') else (p, 'on strength by odor')
+        if c.get('change') is None:
+            continue
+        parts.setdefault(what, []).append(f"{E164_PANEL_WORDS.get(k, k)} ({float(c['change']):+.3f} against a spread "
+                                          f"of {float(c['spread']):.3f})")
+    return ''.join(f"; its cost: the error {what} rises beyond its spread on {' and '.join(x)}"
+                   for what, x in parts.items())
+
+
+def e164_points() -> List[dict]:
+    """E164's arms but its controls (Q1, Q2, Q3, X1 and X2, the counted APL→KC weights evened among KCs or over a
+    KC's claws; R3, the KC→APL weights evened; D1L, E161's D1 with the read panel's odors left out of the drive), each
+    at fixed scales on the unrefitted family with both response rates held again: fitted to no flies, so read against
+    all the flies and drawn at the series' level plus its change from the family on the same wirings. Q1 to X2 and D1L
+    on all eight wirings (classes.json's `all_eight`, E136's `compare`; the APL effect from score_apl16.csv), R3 on the
+    four it was read on, T (`on_T`), with the note "read on T against all the flies". Every point hollow: Q1 to X2 and
+    D1L by their class (does not improve), R3 with none (`cls` null: read on T only); D1L's popup names its cost, the
+    APL16 panel's error over all three views beyond its spread with APL on and off (`panel_worse`, the `guard`
+    records). No point on fewer than four wirings, outside the realism bands (score_apl16.csv's flags) or with a hold
+    that fails; none for the controls QP1 and QP2 (yardsticks, not models). Ruled 2026-12-04 by a Fable subagent,
+    claude-fable-5-2, spawned from viki 21:08."""
+    d = RESULTS / 'E164_apl_evenness_stages'
+    cl = json.loads((d / 'classes.json').read_text())
+    apl = pd.read_csv(d / 'score_apl16.csv') if (d / 'score_apl16.csv').exists() else pd.DataFrame()
+    lv, ref = levels(), cl.get('reference', 'family')
+    controls = list(cl.get('control_arms') or [])
+    out = []
+    for v in [a for a in cl.get('arms') or [] if a not in controls]:
+        r = cl['classes'].get(v) or {}
+        label, cls = _e164_label(v, r), r.get('cls')
+        ws = list(r.get('wirings') or [])
+        rec = r.get('all_eight') or r.get('on_T') or {}
+        reasons = list(rec.get('reasons') or [])
+        if len(ws) < MIN_WIRINGS:
+            out.append(_undrawn('E164', label, f'read on {len(ws)} wiring{"s" if len(ws) != 1 else ""}'))
+            continue
+        if r.get('held') is False or _hold_fails(reasons) or r.get('holds_failed'):
+            fails = _hold_fails(reasons) or [str(x) for x in r.get('holds_failed') or []] or \
+                [str(r.get('why_no_class', 'not held'))]
+            out.append(_undrawn('E164', label, NOT_HELD + ': ' + '; '.join(fails)))
+            continue
+        flags = _flags(apl, v)
+        drawn, why = (False, 'outside the realism bands: ' + flags[0]) if flags else (True, '')
+        hw = _class_hollow(cls, reasons or ([str(r['why_no_class'])] if not cls and r.get('why_no_class') else []))
+        if r.get('all_eight'):
+            comps = {**_class_comps(rec, ALL8, ALL8_PANEL), **_apl_comps(apl, v, ref, WIRINGS, ALL8_APL)}
+            note = 'read on all eight wirings against all the flies'
+        else:
+            comps = {**_class_comps(rec, 'the held-out wirings (T) against all the flies (fitted to none)', T_PANEL),
+                     **_apl_comps(apl, v, ref, T_WIRINGS, 'the held-out wirings (T)')}
+            note = 'read on T against all the flies'
+        if cls:
+            note = f'{cls} (its class, {note})'
+        else:
+            note = f"no class: {r.get('why_no_class') or 'none recorded'}; {note}"
+        out += _emit('E164', label, comps, lv, drawn, why, {'*': hw} if hw else None, note + _e164_cost(rec),
+                     rec.get('control_fall'), fitted=False)
+    for v in controls:
+        flags = _flags(apl, v)
+        out.append(_undrawn('E164', _e164_label(v, cl['classes'].get(v) or {}),
+                            'a control of the arms (a yardstick, not a model)'
+                            + ('; also outside the realism bands: ' + flags[0] if flags else '')))
+    return out
+
+
 ADAPTERS: Dict[str, Callable[[], List[dict]]] = {'E134': e134_points, 'E135': e135_points, 'E136': e136_points,
                                                  'E139': e139_points, 'E141': e141_points, 'E142': e142_points,
                                                  'E144': e144_points, 'E145': e145_points, 'E149': e149_points,
-                                                 'E161': e161_points, 'E162': e162_points, 'E163': e163_points}
+                                                 'E161': e161_points, 'E162': e162_points, 'E163': e163_points,
+                                                 'E164': e164_points}
 # the canonical names (CLAUDE.md), for an experiment not yet in the index as completed
 CANONICAL = {'E134': 'the models as populations at every recorded stage',
              'E135': 'the antennal lobe held to the recorded PN dendrites',
@@ -1081,7 +1191,9 @@ CANONICAL = {'E134': 'the models as populations at every recorded stage',
                      "and on both directions of the KC–APL loop, and a KC's threshold scaled to its input",
              'E162': "a local APL in the best family: APL as the hemibrain's arbor units at the claws and the boutons, "
                      'along the coupling',
-             'E163': 'the feedforward forms at the claws under the stage target'}
+             'E163': 'the feedforward forms at the claws under the stage target',
+             'E164': "the evenness of APL's weights under the stage target: APL's counted synapses evened among KCs "
+                     "and over a KC's claws in the best family, with the two leads of the KC-specific gains checked"}
 
 
 def floors() -> Dict[str, float]:

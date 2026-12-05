@@ -2,7 +2,8 @@
 stage error's root mean square, each experiment's point (lowest filled, else lowest hollow), the staircase over filled
 points only, no point for undrawn variants, and the figure's data; each adapter from E139 on, on small planted tables
 in its experiment's layout; the table route against E139's own classes, E161's all-eight records, E162's gates and
-E163's classes against their tables, and E163's points, on the shared tables (skipped where they are not mounted)."""
+E163's and E164's classes against their tables, and E163's and E164's points, on the shared tables (skipped where they
+are not mounted)."""
 import html
 import json
 import re
@@ -595,6 +596,122 @@ def test_e163_on_its_shared_tables():
     g1 = json.loads(drawn[drawn.variant.str.startswith('G1') & (drawn.series == 'stage_error')].popup.iloc[0])
     assert g1['own_change'] == pytest.approx(cl['classes']['G1_inhadd314']['all_eight']['megamat']['change'])
     assert len(pts[~pts.drawn].variant.unique()) == 8 + 2 + 1 + 2
+
+
+def test_e164_arms_on_all_eight_wirings_r3_on_t_and_the_controls_without_a_point(results, monkeypatch):
+    W8, T = list(S.WIRINGS), list(S.T_WIRINGS)
+
+    def arm(name, rec, ws=W8, desc='', **extra):
+        return {name: dict(dict(arm=name, spec=dict(name=name, description=desc or name), wirings=list(ws), held=True,
+                                holds_failed=[], failed_wirings=[], cls=rec.get('cls') if rec else None,
+                                on_T=_class_rec(-0.5), **({'all_eight': rec} if rec else {})), **extra)}
+    worse = lambda change, spread: dict(_cmp(change), spread=spread, worse_than_spread=True)
+    d1l = dict(_class_rec(0.01, cls='does not improve'), panel_worse=['apl16/apl16/on', 'apl16/apl16/off'],
+               guard={'apl16/apl16/on': worse(0.036, 0.031), 'apl16/apl16/off': worse(0.254, 0.029),
+                      'kc_soma': _cmp(-0.02)})
+    cl = dict(arms=['Q2', 'R3', 'X1', 'Q1', 'Y3', 'QP1', 'D1L'], letter_arms=['Q2', 'R3', 'X1', 'Q1', 'Y3'],
+              control_arms=['QP1'], reference='family', spreads=SPREADS,
+              classes={**arm('Q2', _class_rec(-0.02, cls='does not improve')),
+                       # read on T only: no all-eight record and no class, read on T against all the flies
+                       **arm('R3', None, ws=T, on_T=_class_rec(-0.04, cls='does not improve'),
+                             why_no_class="read on T only (the entry's part S: an arm that moved neither keeps no "
+                                          "class)"),
+                       # outside a realism band on one wiring, a hold that fails, read on three wirings: no point
+                       **arm('X1', _class_rec(-0.03, cls='does not improve')),
+                       **arm('Q1', _class_rec(-0.03, cls='no class'), holds_failed=['Q1_megamat_P3']),
+                       **arm('Y3', None, ws=T[:3], desc='an arm on three wirings'),
+                       **arm('QP1', _class_rec(-0.2, cls='does not improve'),
+                             desc="each KC's counted claw weights exchanged, draw 1"),
+                       **arm('D1L', d1l)})
+    # Q2's APL effect on all eight wirings, +0.02 on T and 0 on S (+0.01 over the eight); R3's on T only, +0.01 (its S
+    # values are not read)
+    apl = _apl({'family': 0.06, 'Q2': lambda w: 0.08 if w in T else 0.06, 'R3': lambda w: 0.07 if w in T else 0.5,
+                'X1': 0.06, 'QP1': 0.05, 'D1L': 0.1},
+               flags={('X1', 'P1'): 'response rate ρ, APL on, 0.36 (below 0.37)'})
+    _write(results / 'E164_apl_evenness_stages', {'classes.json': cl, 'score_apl16.csv': apl})
+    pts = S.e164_points()
+    p = _pt(pts, S.E164_LABELS['Q2'], 'stage_error')
+    # fitted to no flies: all eight wirings against all the flies (not its record on T), hollow by its class, no bar
+    assert p['drawn'] and not p['filled'] and p['value'] == pytest.approx(0.9 - 0.02) and p['reading'] == S.ALL8
+    assert p['why'].startswith('does not improve: not a hold')
+    fp = json.loads(p['popup'])
+    assert fp['bar'] is None and fp['family'] == pytest.approx(1.1) and 'all eight wirings' in fp['cls']
+    assert 'its cost' not in fp['cls']
+    assert _pt(pts, S.E164_LABELS['Q2'], 'kc_soma')['value'] == pytest.approx(0.8 - 0.01)
+    assert _pt(pts, S.E164_LABELS['Q2'], 'validation2')['reading'] == S.ALL8_PANEL
+    assert _pt(pts, S.E164_LABELS['Q2'], 'apl_loss')['value'] == pytest.approx(0.06 + 0.01)
+    # R3: the level plus its mean change on T, with no class and the note "read on T against all the flies"
+    r3 = _pt(pts, S.E164_LABELS['R3'], 'stage_error')
+    assert r3['drawn'] and not r3['filled'] and r3['value'] == pytest.approx(0.9 - 0.04)
+    assert r3['reading'].startswith('the held-out wirings (T)') and r3['why'].startswith('no class: read on T only')
+    assert json.loads(r3['popup'])['cls'].endswith('read on T against all the flies')
+    assert _pt(pts, S.E164_LABELS['R3'], 'apl_loss')['value'] == pytest.approx(0.06 + 0.01)
+    assert _pt(pts, S.E164_LABELS['R3'], 'apl16_on')['reading'] == S.T_PANEL
+    # D1L's popup names its cost on the APL16 panel, over all three views, with APL on and off
+    d = json.loads(_pt(pts, S.E164_LABELS['D1L'], 'stage_error')['popup'])['cls']
+    assert d.startswith('does not improve (its class')
+    assert ('its cost: the error over all three views rises beyond its spread on the APL16 panel with APL on (+0.036 '
+            'against a spread of 0.031) and the APL16 panel with APL off (+0.254 against a spread of 0.029)') in d
+    assert _pt(pts, S.E164_LABELS['D1L'], 'apl_loss')['value'] == pytest.approx(0.06 + 0.04)
+    x1 = [q for q in pts if q['variant'] == S.E164_LABELS['X1']]
+    assert x1 and not any(q['drawn'] for q in x1) and 'realism' in x1[0]['why'] and 'P1' in x1[0]['why']
+    q1 = _pt(pts, S.E164_LABELS['Q1'], 'stage_error')
+    assert not q1['drawn'] and q1['why'].startswith(S.NOT_HELD) and 'Q1_megamat_P3' in q1['why']
+    assert _pt(pts, 'Y3: an arm on three wirings', 'stage_error')['why'] == 'read on 3 wirings'
+    # the control is a yardstick: no point
+    qp = _pt(pts, S.E164_LABELS['QP1'], 'stage_error')
+    assert not qp['drawn'] and qp['why'] == 'a control of the arms (a yardstick, not a model)'
+    assert all(not q['filled'] for q in pts)
+    assert {q['variant'] for q in pts if q['drawn']} == {S.E164_LABELS[a] for a in ('Q2', 'R3', 'D1L')}
+    # E164's point on a series is its lowest hollow one, and no staircase steps on it
+    idx = pd.DataFrame([dict(exp='E164', name="the evenness of APL's weights (design)",
+                             completed=datetime(2026, 12, 4, 21, 5))])
+    monkeypatch.setattr(SP, 'experiment_index', lambda: idx)
+    monkeypatch.setattr(S, 'ADAPTERS', {'E164': S.e164_points})
+    b = S.collect()
+    b = b[b.best_of_exp].set_index('series')
+    assert b.loc['stage_error', 'variant'] == S.E164_LABELS['R3'] and not b.new_best.any() and not b.filled.any()
+    assert b.loc['apl_loss', 'variant'] in {S.E164_LABELS['Q2'], S.E164_LABELS['R3']}
+
+
+@pytest.mark.skipif(not (S.RESULTS / 'E164_apl_evenness_stages' / 'classes.json').exists(),
+                    reason='the shared results are not mounted')
+def test_e164_on_its_shared_tables():
+    """On E164's own tables: each arm's comparisons (all eight wirings, or T for an arm read there only) are those read
+    from the score tables against all the flies; its seven arms but the controls are drawn, all hollow, each at the
+    level plus its change from the family on every series; QP1 and QP2 have no point; D1L's popup names its cost on the
+    APL16 panel."""
+    d = S.RESULTS / 'E164_apl_evenness_stages'
+    cl = json.loads((d / 'classes.json').read_text())
+    mega, pan = pd.read_csv(d / 'score_megamat.csv'), pd.read_csv(d / 'score_panels.csv')
+    for v in cl['arms']:
+        r = cl['classes'][v]
+        rec, ws = (r['all_eight'], S.WIRINGS) if r.get('all_eight') else (r['on_T'], S.T_WIRINGS)
+        comps = S._table_comps(mega, pan, pd.DataFrame(), v, 'family', ws, 'all', cl['spreads'], 'a', 'b', 'c',
+                               key='arm')
+        for k, (c, _) in S._class_comps(rec).items():
+            assert c['complete'] and c['n'] == len(ws), (v, k)
+            assert comps[k][0]['change'] == pytest.approx(c['change'], abs=1e-12), (v, k)
+            assert comps[k][0]['se'] == pytest.approx(c['se'], abs=1e-12), (v, k)
+    pts = pd.DataFrame(S.e164_points())
+    drawn = pts[pts.drawn]
+    arms = [a for a in cl['arms'] if a not in cl['control_arms']]
+    assert sorted(arms) == ['D1L', 'Q1', 'Q2', 'Q3', 'R3', 'X1', 'X2']
+    assert set(drawn.variant) == {S.E164_LABELS[a] for a in arms}
+    assert not pts.filled.any() and (drawn.groupby('series').size() == len(arms)).all()
+    assert set(drawn.series) == set(S.SERIES)
+    lv = S.levels()
+    for r in drawn.itertuples():
+        assert r.value == pytest.approx(lv[r.series] + json.loads(r.popup)['change'], abs=1e-12)
+    r3 = drawn[drawn.variant == S.E164_LABELS['R3']]
+    assert r3.reading.str.startswith('the held-out wirings (T)').all() and r3.why.str.startswith('no class').all()
+    assert (drawn[drawn.variant != S.E164_LABELS['R3']].why.str.startswith('does not improve')).all()
+    d1l = json.loads(drawn[(drawn.variant == S.E164_LABELS['D1L']) & (drawn.series == 'stage_error')].popup.iloc[0])
+    assert ('its cost: the error over all three views rises beyond its spread on the APL16 panel with APL on'
+            in d1l['cls'])
+    undrawn = pts[~pts.drawn]
+    assert set(undrawn.variant) == {S.E164_LABELS['QP1'], S.E164_LABELS['QP2']}
+    assert (undrawn.why == 'a control of the arms (a yardstick, not a model)').all()
 
 
 def test_only_a_hold_fills():
