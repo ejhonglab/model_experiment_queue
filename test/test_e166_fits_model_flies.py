@@ -313,3 +313,35 @@ def test_rulings_record_round_trip(planted, monkeypatch, tmp_path):
     monkeypatch.setattr(E, 'RULINGS', {'1': 'changed'})
     with pytest.raises(ValueError, match='differ'):
         E.require_rulings(check_git=False)
+
+
+def test_part_read_writes_the_rulings_sha256(planted, monkeypatch):
+    """The rulings' edit 2: a lane's reads carry the committed rulings record's sha256 at the top level of
+    provenance_reads_<lane>.json; an identity read (no rulings) does not."""
+    monkeypatch.setattr(E, 'require_lock', lambda check_git=True: dict(planted.lock, files={}))
+    monkeypatch.setattr(E, 'require_rulings', lambda check_git=True: dict(sha256='r' * 64))
+    monkeypatch.setattr(E, 'check_files', lambda lock: None)
+    monkeypatch.setattr(E, 'require_identity', lambda fit=None, wiring=None: {})
+    monkeypatch.setattr(E, 'identity_records', lambda: {'3/F/P3': dict(exact=True)})
+    monkeypatch.setattr(E147R, 'input_checks', lambda panel: {})
+    monkeypatch.setattr(E, 'input_of', lambda fly, variant=None: _orn())
+    s = E.part_read('hal', fits=('F',), wirings=['P3'], max_reads=2, archive=False)
+    assert s['made_here'] == 2 and s['planned'] == 9
+    prov = json.loads((planted.res / 'provenance_reads_hal.json').read_text())
+    assert prov['rulings_sha256'] == 'r' * 64
+    assert set(prov['points']) == {E.point_tag('F', 'f0', 'P3'), E.point_tag('F', 'f1', 'P3')}
+    assert not (planted.arch / 'read').exists()                                    # --no-archive
+    root = E.identity_root()
+    E.read_one(E.identity_tag('W', 'real'), 'W', 'zero', 'real', _orn, 'hal', root, E.identity_dirs('W', 'real'),
+               planted.lock)
+    assert 'rulings_sha256' not in json.loads((root / 'provenance_reads_hal.json').read_text())
+
+
+def test_rulings_are_the_planners():
+    """RULINGS is the dict of notes/E166_rulings_edits.md (edit 1): every open point ruled, its source and the
+    lock's sha256 named."""
+    assert E.RULINGS is not None and sorted(E.RULINGS['points'], key=int) == [str(i) for i in range(1, 19)]
+    assert len(E.OPEN_POINTS) == 18
+    assert E.RULINGS['lock'].startswith('the lock stands byte for byte (sha256 6091328a5974')
+    assert 'claude-fable-5-2' in E.RULINGS['source']
+    assert all(v.startswith('accepted') for v in E.RULINGS['points'].values())

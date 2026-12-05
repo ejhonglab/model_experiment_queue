@@ -814,8 +814,73 @@ def require_lock(check_git: bool = True) -> dict:
 # ---------------------------------------------------------------------------
 # the rulings' record
 
-# the planner's rulings on OPEN_POINTS (None until they are given; then written here verbatim, with their source)
-RULINGS: Optional[Dict[str, object]] = None
+# the planner's rulings on OPEN_POINTS, verbatim (notes/E166_rulings_edits.md, edit 1: the ruling of a Fable subagent,
+# claude-fable-5-2, spawned from viki 2026-12-05 00:18); never changed afterwards (`require_rulings` compares it)
+RULINGS: Optional[Dict[str, object]] = {
+    'source': ("notes/E166_rulings.md, 'Before any read: the lock's open points' (planned by a Fable subagent, "
+               'claude-fable-5-2, spawned from viki 2026-12-05 00:18; before any read), and its edits 1 to 10, '
+               "applied by hal's Opus code subagent"),
+    'lock': ('the lock stands byte for byte (sha256 6091328a5974...), the committed prediction and identities 1a, 1b '
+             'and 2 with it; where a ruling adds to a line of the lock, the ruling is of record'),
+    'points': {
+        '1': ("accepted: E145's classed_z, the entry's own words ('E145's classed point, as its reads used it'), as "
+              "E145's reads and classes and E147's A1; F's best point (APL->bouton x0.43) is not read"),
+        '2': ("accepted: the entry's comparison as written and E147's for A1; both sides end at the same two "
+              "response counts on the same input and differ in where the hold started; beside every pair both sides' "
+              "counts against their targets, whether each is exact and each hold's factors against its start; the "
+              "family is not run again from the fit's start"),
+        '3': ("accepted, identity 1b with it; F's fall is against half a, A1's and W's against half b: said wherever "
+              'the three stand side by side'),
+        '4': ("accepted: the entry's 0.040 and 0.050 (E147's rule for A1, unchanged); the readings under the stored "
+              '0.04029 and 0.05002 beside, one that differs named with the near-ties'),
+        '5': ("accepted: the stored spreads ('as E145 scored it'); a rise between a stored spread and the entry's "
+              'rounded value named'),
+        '6': ("accepted: (z) at more than 18 of 36 (the entry's), a lane stopping a fit's reads at 19 unheld; E147's "
+              "ninth is its rule for a population's class: beyond 4 of 36 unheld the population's fall is tabled "
+              'without a reading, the letter is provisional and a planner is asked; with any unheld, the fall over '
+              "the input flies held on all four read wirings beside and the family's population over the fit's held "
+              'pairs'),
+        '7': ("accepted: the letter is (z), the other fit's reading beside, no letter of (c), (b), (a); added: where "
+              "(z) stops F alone and W's fall does not stand, what (c) asks is done all the same ((c) reads 'with or "
+              "without F'); a fit stopped by its holds goes to a planner"),
+        '8': ('accepted as locked; all the flies hold the half the fit was fitted to (F: half b; W: half a), said '
+              'beside'),
+        '9': 'accepted as locked',
+        '10': 'accepted as locked',
+        '11': ("accepted: all eight on hal, which made neither reference (F's four tie hal to disco, W's four to "
+               "viki); lanes on hal, viki and disco only, viki's and disco's once all eight are exact; one not exact "
+               'on hal is posted with its counts and largest differences and that fit is not read, then it is run on '
+               "the host that made E145's read (F: disco; W: viki): exact there, the difference is the hosts' and "
+               'not (z), and that fit is read only on hosts whose own identity is exact on the wiring; not exact '
+               "there, (z) for that fit; the other fit's lanes go on"),
+        '12': "accepted as locked; the rulings' sha256 also in each lane's reads provenance",
+        '13': 'accepted as locked',
+        '14': 'accepted as locked: no name and no standard error',
+        '15': ("accepted as committed: scored on each fit's 'stands' and on the letter, the falls beside; its "
+               "all-flies fields repeat the read half's and predict nothing"),
+        '16': 'accepted as locked',
+        '17': ("accepted: hal's lanes forward; viki's, and disco's if free, with --reverse, after all eight "
+               "identities are exact and the rulings' record is committed"),
+        '18': ("accepted; added: each read's saved input against its family twin's saved input, by hash and "
+               "otherwise value by value within 1e-9 Hz (E147's input check); a pair that fails is not scored, is "
+               'posted and is read again'),
+    },
+    'beside': {
+        'f_rule': ('(f) lists the input flies whose mean fall over the four read wirings, against the read half, is '
+                   "not above 0.040, those at or below zero marked; A1's list by the same rule beside (f2 and f3); "
+                   'leads (rule 4)'),
+        'letter_once': ('no letter while a fit that is not stopped lacks any of its 36 reads; a score on fewer '
+                        'checks the path and is not posted; a code error found after the letter is named in chat.md '
+                        'before any re-score, and the first tables are kept under a dated name'),
+        'failed_read': 'a read that fails is posted; if it fails again on a second host a planner is asked',
+        'not_presumed': ("which reading is a stage's and which control a class is held to stay Tom's and Yang's; no "
+                         'measure, gate, class of record, control or yardstick changes'),
+    },
+    'edits': [
+        'edit 1', 'edit 2', 'edit 3', 'edit 4', 'edit 5', 'edit 6', 'edit 7', 'edit 8', 'edit 9',
+        'edit 10 (only if an identity 3 is not exact on hal)',
+    ],
+}
 
 
 def rulings_contents() -> dict:
@@ -1197,12 +1262,13 @@ def own_reading(fit: str, wiring: str, lock: Optional[Mapping]) -> Optional[dict
 
 def read_one(tag: str, fit: str, fly: str, wiring: str, orn_of: Callable[[], pd.DataFrame], lane: str, root: Path,
              dirs: Sequence[Path], lock: Mapping, reclaim: bool = False, done: Optional[set] = None,
-             label: str = 'E166') -> Optional[dict]:
+             label: str = 'E166', rulings_sha256: Optional[str] = None) -> Optional[dict]:
     """One read, claimed under `root` (E147's runner's `claim`; None if done, i.e. in `done`, or claimed elsewhere):
     `simulate` on the input `orn_of()` (called once the claim is held), the run saved in each of `dirs` (E134's step-3
     layout, with the read's fit, fly, point and hold in its info), its row (`read_row`) appended to
-    <root>/reads_<lane>.csv and its provenance (`H.model_provenance`) to <root>/provenance_reads_<lane>.json. The claim
-    is released on failure; the read's simulators are dropped and collected before it returns."""
+    <root>/reads_<lane>.csv and its provenance (`H.model_provenance`) to <root>/provenance_reads_<lane>.json, with
+    `rulings_sha256` (the committed rulings' record's, part R's reads) at its top level where given. The claim is
+    released on failure; the read's simulators are dropped and collected before it returns."""
     from experiments import E134_population_baseline as B
     from experiments import E136_stage_population_fit as F136
     from experiments.E77_input_screen import frame_sha256
@@ -1235,6 +1301,8 @@ def read_one(tag: str, fit: str, fly: str, wiring: str, orn_of: Callable[[], pd.
         F136._append_row(root / f'reads_{lane}.csv', row)
         prov_path = root / f'provenance_reads_{lane}.json'
         prov = _read_json(prov_path) or dict(part='read', lane=lane, script=SCRIPT, points={})
+        if rulings_sha256 is not None:
+            prov['rulings_sha256'] = rulings_sha256
         prov['points'][tag] = dict(info={k: v for k, v in sim['built'].info.items() if not str(k).startswith('_')},
                                    params=sim['params'], params_off=sim['params_off'], hold=hold_rec,
                                    model=H.model_provenance(orn_deltas=sim['built'].orn))
@@ -1381,11 +1449,12 @@ def part_read(lane: Optional[str] = None, fits: Sequence[str] = READ_FITS, wirin
     E147's `input_fly`, saved in `run_dirs` (local only without `archive`), its row in reads_<lane>.csv; after the
     committed lock and rulings and the path and family identities. A (fit, wiring) whose zero-deviation identity is
     missing is run first by this lane; its reads are skipped while it is claimed elsewhere or not exact. `max_reads`
-    stops the lane after that many reads of its own. Returns a summary."""
+    stops the lane after that many reads of its own. The rulings' record's sha256 goes to the top level of the lane's
+    provenance_reads_<lane>.json (the rulings' edit 2). Returns a summary."""
     E = e147_runner()
     lane = E.lane_name(lane)
     lock = require_lock()
-    require_rulings()
+    rulings = require_rulings()
     check_files(lock)
     require_identity()
     for f in fits:
@@ -1409,7 +1478,8 @@ def part_read(lane: Optional[str] = None, fits: Sequence[str] = READ_FITS, wirin
         tag = point_tag(fit, fly, wiring)
         dirs = run_dirs(fit, wiring, fly)
         row = read_one(tag, fit, fly, wiring, lambda x=fly: input_of(x), lane, root, dirs if archive else dirs[:1],
-                       lock, reclaim=reclaim, done=set(reads_table().tag.astype(str)))
+                       lock, reclaim=reclaim, done=set(reads_table().tag.astype(str)),
+                       rulings_sha256=rulings['sha256'])
         gc.collect()
         if row is None:
             continue
