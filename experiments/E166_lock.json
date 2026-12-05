@@ -1,0 +1,912 @@
+{
+ "experiment": "E166_fits_model_flies",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-04 22:34",
+ "entry": "experiment_priorities.md item E166 (proposed by viki 2026-12-04 22:58, moved by viki under the idle-host rule 2026-12-04 22:58, planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-04 22:34; claimed by hal 2026-12-04 22:59)",
+ "script": "experiments/E166_fits_model_flies.py",
+ "host": "hal",
+ "time": "2026-12-05 00:14",
+ "commits": {
+  "queue_commit": "ca453f800ddb28abe40fe874e49c51191f628a41",
+  "queue_dirty": false,
+  "pyolfsysm_commit": "b1e89d7d119bbbb4888f31de4d94938dbc4bd60a",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ },
+ "files": {
+  "e134_lock": {
+   "path": "<repo>/experiments/E134_lock.json",
+   "bytes": 116395,
+   "sha256": "30015d97ea916ae42ad5c8e85535604fc9ee431b04ad27e260c71fca8636f92c"
+  },
+  "e145_lock": {
+   "path": "<repo>/experiments/E145_lock.json",
+   "bytes": 8399,
+   "sha256": "34cdc6077c59c1a89f012f4a9940000b20ba1c591dc7123344b69591f9ae905b"
+  },
+  "e147_lock": {
+   "path": "<repo>/experiments/E147_lock.json",
+   "bytes": 35242,
+   "sha256": "2ac1e4061e9965396b95ad869923e1437f3b837f475594896eaeb0d0829e4db3"
+  },
+  "e136_classes": {
+   "path": "<shared>/results/E136_stage_population_fit/measure_strength/classes.json",
+   "bytes": 61705,
+   "sha256": "89202b44f72263a9033b88913a50927fa3e67c03d892c80bcd0f1a2adf418b88"
+  },
+  "e145_classes": {
+   "path": "<shared>/results/E145_stage_fit_replication/classes.json",
+   "bytes": 61317,
+   "sha256": "dca875db398cde642b5b53955d815720772f1b2122de35a9ef9db3d9b664e038"
+  },
+  "e145_control": {
+   "path": "<shared>/results/E145_stage_fit_replication/control.json",
+   "bytes": 11180,
+   "sha256": "7afbfcf13fb623391390aeca0494b5d4d3d0ccfb25479486c2bcf5500907cd05"
+  },
+  "e147_score_a1": {
+   "path": "<shared>/results/E147_megamat_input_flies/score_a1.json",
+   "bytes": 8395,
+   "sha256": "a6a4379ec1ce6217478a408ec97c07a1ccd2228fb52a7a034ec30fb62049554a"
+  },
+  "e147_classes": {
+   "path": "<shared>/results/E147_megamat_input_flies/classes.json",
+   "bytes": 39718,
+   "sha256": "29c12b9f97c780cb7be7f3d6f2e08c82f3e7e9f52e176568e9e8255bc6b4c017"
+  },
+  "e147_archive_params": {
+   "path": "<shared>/data/model_outputs/E147_megamat_input_flies/params.csv",
+   "bytes": 362046,
+   "sha256": "16b76024d76604410fd62c4bba99823cb712f379d9c8fe996e34c70bd1729648"
+  },
+  "olfdb_dataset_1": {
+   "path": "<shared>/data/stage_populations/sources/olfdb/ds1_long.csv",
+   "bytes": 2000173,
+   "sha256": "8032591a7c6451c0cb7036ece856a20e38ec0964d806a824577c7cd9141e5dac"
+  },
+  "e145_F_fit": {
+   "path": "<shared>/results/E145_stage_fit_replication/F/fit_A1.json",
+   "bytes": 22324,
+   "sha256": "daca3f600efedad45b8c6a0c28170f15e845a41f97f6b75b5fa5a2dc610145ec"
+  },
+  "e145_F_reads_disco_disco": {
+   "path": "<shared>/results/E145_stage_fit_replication/F/reads_disco_disco.csv",
+   "bytes": 23202,
+   "sha256": "b72c95694cd97feb9875106083e9fbb35ba10e3cf2f9112ffcae0f41b7a11fb2"
+  },
+  "e145_W_fit": {
+   "path": "<shared>/results/E145_stage_fit_replication/W/fit_A1.json",
+   "bytes": 22486,
+   "sha256": "2486786c805f57a0f33ba5e8aa765356e1bfcd3c77bd0cf93cf23495fb48f16b"
+  },
+  "e145_W_reads_viki_viki": {
+   "path": "<shared>/results/E145_stage_fit_replication/W/reads_viki_viki.csv",
+   "bytes": 23655,
+   "sha256": "774bee44e7fbe7a1bfcdf3f0f2eedee96ea26c953aefdd81b1edfcb3121b8f1f"
+  },
+  "e147_reads_disco": {
+   "path": "<shared>/results/E147_megamat_input_flies/reads_disco.csv",
+   "bytes": 85005,
+   "sha256": "aef98e7e284bfda89a034f007e9cf4be53e11618aa1423236a32c0c3cee13f48"
+  },
+  "e147_reads_hal-1": {
+   "path": "<shared>/results/E147_megamat_input_flies/reads_hal-1.csv",
+   "bytes": 60705,
+   "sha256": "ae2693a1c7c80b7277a7f0064cfa374512585cfcde1dcc7db16eeb4fe2a84e32"
+  },
+  "e147_reads_viki-2": {
+   "path": "<shared>/results/E147_megamat_input_flies/reads_viki-2.csv",
+   "bytes": 98211,
+   "sha256": "626b1e450165888541ee3ad3b399edac7eca72fbe5703b995a3cc41f055be413"
+  },
+  "e147_reads_viki": {
+   "path": "<shared>/results/E147_megamat_input_flies/reads_viki.csv",
+   "bytes": 224616,
+   "sha256": "e7e1ef9ab46d0b1c04a6cf8e94b40378399da2dd9873d5aef9913c5b81702637"
+  }
+ },
+ "fits": {
+  "F": {
+   "name": "F",
+   "label": "the fit against the other flies (E145's cell F: S against half b, read on T against half a)",
+   "read_set": "T",
+   "read_half": "a",
+   "e136_half": "fit",
+   "cost": [
+    "kc_claw",
+    "strength"
+   ],
+   "cost_name": "F's rise at the KC claws (strength by odor)",
+   "read_wirings": [
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ]
+  },
+  "W": {
+   "name": "W",
+   "label": "the fit on the other wirings (E145's cell W: T against half a, read on S against half b)",
+   "read_set": "S",
+   "read_half": "b",
+   "e136_half": "held",
+   "cost": [
+    "kc_soma",
+    null
+   ],
+   "cost_name": "W's rise of the KC somata's error over all views",
+   "read_wirings": [
+    "real",
+    "P1",
+    "P2",
+    "M1"
+   ]
+  }
+ },
+ "not_read": {
+  "fits": [
+   "X"
+  ],
+  "why": "X's point stands at x7.3 of the family's scale of the inhibition among KCs, beyond the largest dose that may be read (x5.83)"
+ },
+ "points": {
+  "F": {
+   "cell": "F",
+   "classed_z": {
+    "aplpn": 0.0,
+    "kckc": 0.9273448161579346,
+    "inhadd": 3.9508752279819292,
+    "inhsc": -0.34160867260010697
+   },
+   "best_z": {
+    "aplpn": -0.8516417987253628,
+    "kckc": 0.9273448161579346,
+    "inhadd": 3.9508752279819292,
+    "inhsc": -0.34160867260010697
+   },
+   "factors": {
+    "aplpn": 1.0,
+    "kckc": 2.5277885160462725,
+    "inhadd": 1632.6558708004268,
+    "inhsc": 0.7106262378225844
+   },
+   "pn_kws": {
+    "pn_inhadd": 1632.6558708004268,
+    "pn_inhsc": 468.487316793582
+   },
+   "pn_kws_stored": {
+    "pn_inhadd": 1632.6558708004268,
+    "pn_inhsc": 468.487316793582
+   },
+   "classed_loss": 0.912166628845042,
+   "at_bound_classed": [],
+   "entry_check": {
+    "aplpn": {
+     "entry": null,
+     "stored": 1.0,
+     "agrees": true,
+     "note": "the entry gives the family's scale (x1, not determined in the fit)"
+    },
+    "kckc": {
+     "entry": 2.53,
+     "stored": 2.5277885160462725,
+     "digits": 3,
+     "agrees": true
+    },
+    "inhadd": {
+     "entry": 1633.0,
+     "stored": 1632.6558708004268,
+     "digits": 4,
+     "agrees": true
+    },
+    "inhsc": {
+     "entry": 0.71,
+     "stored": 0.7106262378225844,
+     "digits": 2,
+     "agrees": true
+    }
+   },
+   "differs_from_entry": [],
+   "e145_reads": {
+    "P3": {
+     "tag": "F_A1_megamat_P3",
+     "host": "disco",
+     "half": "held",
+     "fixed_thr": 39.48672818476063,
+     "wAPLKC_scale": 0.3310200849063499,
+     "wKCAPL_scale": 0.0001911201414008,
+     "wAPLPN_scale": 0.363256877996367,
+     "wPNAPL_scale": 0.0008998343374036,
+     "wKCKC_scale": 107.94529184613418,
+     "off_fixed_thr": 39.48672818476063,
+     "off_wAPLKC_scale": 0.0,
+     "off_wKCAPL_scale": 0.0001856351921013,
+     "off_wAPLPN_scale": 0.0,
+     "off_wPNAPL_scale": 0.0008740100277189,
+     "off_wKCKC_scale": 107.94529184613418,
+     "pn_inhadd": 1632.6558708004268,
+     "pn_inhsc": 468.487316793582,
+     "thr_factor": 1.4129408514468678,
+     "apl_factor": 1.0295469260829608,
+     "rate_on": 0.0914957206901236,
+     "rate_off": 0.2017388941719875,
+     "max_count_on": 109.0,
+     "max_count_off": 149.0,
+     "target_on": 2694,
+     "target_off": 5939,
+     "at_bound_thr": false,
+     "at_bound_apl": false,
+     "input_sha256": "6f445280a985f79664b2458b53a5558fd1710652110d91a50d33fcfc36f981c3"
+    },
+    "P4": {
+     "tag": "F_A1_megamat_P4",
+     "host": "disco",
+     "half": "held",
+     "fixed_thr": 44.37372877386752,
+     "wAPLKC_scale": 0.2595572988723099,
+     "wKCAPL_scale": 0.0001498598723281,
+     "wAPLPN_scale": 0.3750339362861024,
+     "wPNAPL_scale": 0.0007055722015028,
+     "wKCKC_scale": 116.44218847950972,
+     "off_fixed_thr": 44.37372877386752,
+     "off_wAPLKC_scale": 0.0,
+     "off_wKCAPL_scale": 0.000149700946496,
+     "off_wAPLPN_scale": 0.0,
+     "off_wPNAPL_scale": 0.0007048239448318,
+     "off_wKCKC_scale": 116.44218847950972,
+     "pn_inhadd": 1632.6558708004268,
+     "pn_inhsc": 468.487316793582,
+     "thr_factor": 1.3996385786124053,
+     "apl_factor": 1.0010616220922242,
+     "rate_on": 0.0914957206901236,
+     "rate_off": 0.190836842820269,
+     "max_count_on": 99.0,
+     "max_count_off": 130.0,
+     "target_on": 2694,
+     "target_off": 5618,
+     "at_bound_thr": false,
+     "at_bound_apl": false,
+     "input_sha256": "6f445280a985f79664b2458b53a5558fd1710652110d91a50d33fcfc36f981c3"
+    },
+    "M2": {
+     "tag": "F_A1_megamat_M2",
+     "host": "disco",
+     "half": "held",
+     "fixed_thr": 45.69853182266056,
+     "wAPLKC_scale": 0.3060990613457182,
+     "wKCAPL_scale": 0.0001767315596684,
+     "wAPLPN_scale": 0.3576447930326655,
+     "wPNAPL_scale": 0.0008320898296059,
+     "wKCKC_scale": 64.52488252531889,
+     "off_fixed_thr": 45.69853182266056,
+     "off_wAPLKC_scale": 0.0,
+     "off_wKCAPL_scale": 0.0001339134608503,
+     "off_wAPLPN_scale": 0.0,
+     "off_wPNAPL_scale": 0.0006304930994214,
+     "off_wKCKC_scale": 64.52488252531889,
+     "pn_inhadd": 1632.6558708004268,
+     "pn_inhsc": 468.487316793582,
+     "thr_factor": 0.7819405908998888,
+     "apl_factor": 1.319744546561185,
+     "rate_on": 0.0915296834669202,
+     "rate_off": 0.1973237331884255,
+     "max_count_on": 106.0,
+     "max_count_off": 144.0,
+     "target_on": 2694,
+     "target_off": 5811,
+     "at_bound_thr": false,
+     "at_bound_apl": false,
+     "input_sha256": "6f445280a985f79664b2458b53a5558fd1710652110d91a50d33fcfc36f981c3"
+    },
+    "M3": {
+     "tag": "F_A1_megamat_M3",
+     "host": "disco",
+     "half": "held",
+     "fixed_thr": 44.900766285011365,
+     "wAPLKC_scale": 0.2833050553547866,
+     "wKCAPL_scale": 0.0001635710481263,
+     "wAPLPN_scale": 0.3588501210877634,
+     "wPNAPL_scale": 0.0007701273378635,
+     "wKCKC_scale": 62.742097583378985,
+     "off_fixed_thr": 44.900766285011365,
+     "off_wAPLKC_scale": 0.0,
+     "off_wKCAPL_scale": 0.0001341677681891,
+     "off_wAPLPN_scale": 0.0,
+     "off_wPNAPL_scale": 0.0006316904325438,
+     "off_wKCKC_scale": 62.742097583378985,
+     "pn_inhadd": 1632.6558708004268,
+     "pn_inhsc": 468.487316793582,
+     "thr_factor": 0.7974063372521389,
+     "apl_factor": 1.2191530822497092,
+     "rate_on": 0.0914957206901236,
+     "rate_off": 0.1979350631707648,
+     "max_count_on": 115.0,
+     "max_count_off": 141.0,
+     "target_on": 2694,
+     "target_off": 5841,
+     "at_bound_thr": false,
+     "at_bound_apl": false,
+     "input_sha256": "6f445280a985f79664b2458b53a5558fd1710652110d91a50d33fcfc36f981c3"
+    }
+   }
+  },
+  "W": {
+   "cell": "W",
+   "classed_z": {
+    "aplpn": -2.4981966799037476,
+    "kckc": 0.9749817317811509,
+    "inhadd": 3.5469344410557477,
+    "inhsc": 0.8716038733066773
+   },
+   "best_z": {
+    "aplpn": -2.4981966799037476,
+    "kckc": 0.9749817317811509,
+    "inhadd": 3.5469344410557477,
+    "inhsc": 0.8716038733066773
+   },
+   "factors": {
+    "aplpn": 0.0822331577004876,
+    "kckc": 2.6511187793221724,
+    "inhadd": 1090.0976403161483,
+    "inhsc": 2.3907422278258257
+   },
+   "pn_kws": {
+    "pn_inhadd": 1090.0976403161483,
+    "pn_inhsc": 1340.7175556166528
+   },
+   "pn_kws_stored": {
+    "pn_inhadd": 1090.0976403161483,
+    "pn_inhsc": 1340.7175556166528
+   },
+   "classed_loss": 0.8862157297366884,
+   "at_bound_classed": [],
+   "entry_check": {
+    "aplpn": {
+     "entry": 0.082,
+     "stored": 0.0822331577004876,
+     "digits": 2,
+     "agrees": true
+    },
+    "kckc": {
+     "entry": 2.65,
+     "stored": 2.6511187793221724,
+     "digits": 3,
+     "agrees": true
+    },
+    "inhadd": {
+     "entry": 1090.0,
+     "stored": 1090.0976403161483,
+     "digits": 4,
+     "agrees": true
+    },
+    "inhsc": {
+     "entry": 2.39,
+     "stored": 2.3907422278258257,
+     "digits": 3,
+     "agrees": true
+    }
+   },
+   "differs_from_entry": [],
+   "e145_reads": {
+    "real": {
+     "tag": "W_A1_megamat_real",
+     "host": "viki",
+     "half": "held",
+     "fixed_thr": 104.60712514638796,
+     "wAPLKC_scale": 0.6593020308611832,
+     "wKCAPL_scale": 0.0003806593711669,
+     "wAPLPN_scale": 0.0309160546920172,
+     "wPNAPL_scale": 0.00470795509041,
+     "wKCKC_scale": 70.07000567171252,
+     "off_fixed_thr": 104.60712514638796,
+     "off_wAPLKC_scale": 0.0,
+     "off_wKCAPL_scale": 0.000114124970773,
+     "off_wAPLPN_scale": 0.0,
+     "off_wPNAPL_scale": 0.0014114856425228,
+     "off_wKCKC_scale": 70.07000567171252,
+     "pn_inhadd": 1090.0976403161485,
+     "pn_inhsc": 1340.7175556166528,
+     "thr_factor": 2.605603539656315,
+     "apl_factor": 3.3354608425170134,
+     "rate_on": 0.0914957206901236,
+     "rate_off": 0.2011275641896481,
+     "max_count_on": 74.0,
+     "max_count_off": 112.0,
+     "target_on": 2694,
+     "target_off": 5916,
+     "at_bound_thr": false,
+     "at_bound_apl": false,
+     "input_sha256": "6f445280a985f79664b2458b53a5558fd1710652110d91a50d33fcfc36f981c3"
+    },
+    "P1": {
+     "tag": "W_A1_megamat_P1",
+     "host": "viki",
+     "half": "held",
+     "fixed_thr": 106.58391391046712,
+     "wAPLKC_scale": 0.7973374127301018,
+     "wKCAPL_scale": 0.0004603564738624,
+     "wAPLPN_scale": 0.0294208066535434,
+     "wPNAPL_scale": 0.0021674563423366,
+     "wKCKC_scale": 109.14947395133063,
+     "off_fixed_thr": 106.58391391046712,
+     "off_wAPLKC_scale": 0.0,
+     "off_wKCAPL_scale": 0.0001625317095916,
+     "off_wAPLPN_scale": 0.0,
+     "off_wPNAPL_scale": 0.0007652339106467,
+     "off_wKCKC_scale": 109.14947395133063,
+     "pn_inhadd": 1090.0976403161485,
+     "pn_inhsc": 1340.7175556166528,
+     "thr_factor": 3.425993068512748,
+     "apl_factor": 2.8324102110227387,
+     "rate_on": 0.0914957206901236,
+     "rate_off": 0.1981388398315446,
+     "max_count_on": 84.0,
+     "max_count_off": 98.0,
+     "target_on": 2694,
+     "target_off": 5833,
+     "at_bound_thr": false,
+     "at_bound_apl": false,
+     "input_sha256": "6f445280a985f79664b2458b53a5558fd1710652110d91a50d33fcfc36f981c3"
+    },
+    "P2": {
+     "tag": "W_A1_megamat_P2",
+     "host": "viki",
+     "half": "held",
+     "fixed_thr": 95.36674152116947,
+     "wAPLKC_scale": 1.1420235418899305,
+     "wKCAPL_scale": 0.0006593669410448,
+     "wAPLPN_scale": 0.0268103440198013,
+     "wPNAPL_scale": 0.003104440014287,
+     "wKCKC_scale": 60.722884126704194,
+     "off_fixed_thr": 95.36674152116947,
+     "off_wAPLKC_scale": 0.0,
+     "off_wKCAPL_scale": 0.0002105801898173,
+     "off_wAPLPN_scale": 0.0,
+     "off_wPNAPL_scale": 0.0009914563906542,
+     "off_wKCKC_scale": 60.722884126704194,
+     "pn_inhadd": 1090.0976403161485,
+     "pn_inhsc": 1340.7175556166528,
+     "thr_factor": 2.356678381215473,
+     "apl_factor": 3.1311916928978927,
+     "rate_on": 0.0914957206901236,
+     "rate_off": 0.2247316940633066,
+     "max_count_on": 78.0,
+     "max_count_off": 117.0,
+     "target_on": 2694,
+     "target_off": 6614,
+     "at_bound_thr": false,
+     "at_bound_apl": false,
+     "input_sha256": "6f445280a985f79664b2458b53a5558fd1710652110d91a50d33fcfc36f981c3"
+    },
+    "M1": {
+     "tag": "W_A1_megamat_M1",
+     "host": "viki",
+     "half": "held",
+     "fixed_thr": 116.02194451868392,
+     "wAPLKC_scale": 0.8285257244512415,
+     "wKCAPL_scale": 0.0004783635822466,
+     "wAPLPN_scale": 0.0299042715157079,
+     "wPNAPL_scale": 0.0022522376444149,
+     "wKCKC_scale": 91.19994758223216,
+     "off_fixed_thr": 116.02194451868392,
+     "off_wAPLKC_scale": 0.0,
+     "off_wKCAPL_scale": 0.000144037374657,
+     "off_wAPLPN_scale": 0.0,
+     "off_wPNAPL_scale": 0.0006781586421809,
+     "off_wKCKC_scale": 91.19994758223216,
+     "pn_inhadd": 1090.0976403161485,
+     "pn_inhsc": 1340.7175556166528,
+     "thr_factor": 2.459759501939616,
+     "apl_factor": 3.3211073402701143,
+     "rate_on": 0.0914957206901236,
+     "rate_off": 0.1962029615541366,
+     "max_count_on": 64.0,
+     "max_count_off": 106.0,
+     "target_on": 2694,
+     "target_off": 5776,
+     "at_bound_thr": false,
+     "at_bound_apl": false,
+     "input_sha256": "6f445280a985f79664b2458b53a5558fd1710652110d91a50d33fcfc36f981c3"
+    }
+   }
+  }
+ },
+ "wirings": {
+  "S": [
+   "real",
+   "P1",
+   "P2",
+   "M1"
+  ],
+  "T": [
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ],
+  "seed_index": "E136's seed_index (the wiring's position in WIRINGS), the same for every input fly on a wiring",
+  "claws": "'first', pinned"
+ },
+ "input_flies": {
+  "labels": [
+   "f0",
+   "f1",
+   "f2",
+   "f3",
+   "f4",
+   "f5",
+   "f6",
+   "f7",
+   "f8"
+  ],
+  "keys": [
+   "2023-04-22/2",
+   "2023-04-22/3",
+   "2023-04-26/2",
+   "2023-04-26/3",
+   "2023-05-08/1",
+   "2023-05-08/3",
+   "2023-05-09/1",
+   "2023-05-10/1",
+   "2023-06-22/1"
+  ],
+  "deviation": "repro",
+  "source": "E147's `input_fly(fly, 'megamat')` (E147's lock, sha256 in files.e147_lock)",
+  "e147_r_g": {
+   "D": 0.8614756800508881,
+   "DA2": 0.7558219394414538,
+   "DC1": 0.9442677676281854,
+   "DC2": 0.7921039439848262,
+   "DC3": 0.7821667400702303,
+   "DC4": 0.8648663110945014,
+   "DL1": 0.708431145235732,
+   "DL2d": 0.8684562280048871,
+   "DL2v": 0.9419738236869741,
+   "DL5": 0.6756822505324994,
+   "DM1": 0.8329198205480228,
+   "DM2": 0.7923080015427275,
+   "DM3": 0.6029254782707623,
+   "DM4": 0.907596936434723,
+   "DM5": 0.8930579795190013,
+   "DM6": 0.8278639135763329,
+   "DP1l": 0.9070408296390555,
+   "DP1m": 0.9337529399704366,
+   "VA2": 0.9452339396863265,
+   "VA3": 0.9634053515554512,
+   "VA5": 0.9538294737549462,
+   "VA6": 0.9500211283651911,
+   "VA7l": 0.9454764777473071,
+   "VA7m": 0.9454864940039194,
+   "VC1": 0.9098978698616608,
+   "VC2": 0.9500712500216554,
+   "VC3": 0.7201586182261619,
+   "VC4": 0.9342385179799797,
+   "VL2a": 0.9670825136069403,
+   "VL2p": 0.970457790114463,
+   "VM2": 0.9622090790648055,
+   "VM3": 0.9530249520363288,
+   "VM5d": 0.8771402205834018,
+   "VM5v": 0.9015486905367455,
+   "VM7d": 0.901316288332513,
+   "VM7v": 0.9387662773649883
+  }
+ },
+ "definitions": {
+  "point": "E145's classed_z (fit_A1.json), applied as E136's log factors to each read wiring's held megamat point (E136's start_params); the antennal lobe's normalization by E136's pn_norm_kws",
+  "model_fly": "one read wiring with one input fly at the fit's point, both response rates held again at megamat's operating point by E147's runner's hold_with_input (arm 'A1', p0 None), built and run with every stage saved; the family's model flies E147's step-1 reads",
+  "paired_change": "the fit's model fly minus the family's on the same wiring and input fly, per megamat stage (strength by odor) and for the megamat stage error (root mean square of the four), against the fit's read half (E136 Flies(e136_half) outside a cell), all the flies beside",
+  "fall": "minus the mean paired change over the held pairs; standard error the larger of the SD (ddof 1) of the per-input-fly means over sqrt(their number) and the SD of the per-wiring means over sqrt(theirs)",
+  "population_fall": "the family's population error minus the fit's, each the error of the mean view over its model flies (E147's population_score), per stage and for the megamat stage error",
+  "controls": {
+   "control_fall": 0.04,
+   "control_fall_4": 0.05
+  },
+  "held": "E147's is_held: both counts within HOLD_TOL (0.5 %) of their targets, no factor at a bound",
+  "unheld_stop_share": 0.5,
+  "e147_unheld_max_share": 0.1111111111111111
+ },
+ "readings": {
+  "stands": "against the fit's read half the fall exceeds 2 standard errors and 0.04",
+  "near_tie": "the fall stands and does not exceed 0.05, or it stands against the read half and not against all the flies",
+  "cost_stands": "the cost's mean rise exceeds 2 of its standard errors and the spread as E145 scored it (stored)",
+  "improve_se": 2.0
+ },
+ "outcomes": {
+  "z": "an identity fails, or more than half of a fit's model flies are unheld (about 1 in 20): that fit stops there",
+  "c": "W's fall does not stand (about 1 in 10): model fly by model fly the fall before the calyx then stands in the first fit, with or without F; to Tom and Yang at once, with the question of which reading is a stage's",
+  "b": "W's stands and F's does not (about 3 in 5): F's fall is then the averaged input's, the second reading under which the fit against the other flies does not count toward 'the fall repeats', beside the four-factor control's; to Tom and Yang with the open question on the control; no class as scored changes",
+  "a": "both stand (about 1 in 4): in the three fits that can be read, the fall before the calyx does not depend on which reading of the model is taken; nothing follows by itself",
+  "d": "beside: whether F's cost at the claws and W's cost on the somata's other views stand",
+  "e": "beside: the population's fall for each fit",
+  "f": "beside: the input flies on which a fall is lost, as leads (rule 4); A1's was near zero on f2 and f3",
+  "g": "beside: the near-ties"
+ },
+ "chances": {
+  "z": "about 1 in 20",
+  "c": "about 1 in 10",
+  "b": "about 3 in 5",
+  "a": "about 1 in 4"
+ },
+ "stored": {
+  "cells": {
+   "A1": {
+    "family": 1.0494421643286103,
+    "point": 0.9344649023291363,
+    "change": -0.11497726199947392,
+    "fall": 0.11497726199947392,
+    "se": 0.010047100664851654,
+    "spread": 0.02009420132970331,
+    "changes": [
+     -0.11564146420161503,
+     -0.12682854455496695,
+     -0.09852563354537902,
+     -0.11891340569593467
+    ],
+    "cls": "holds",
+    "read_wirings": [
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "read_half": "b",
+    "entry": {
+     "family": 1.049,
+     "point": 0.934,
+     "fall": 0.115
+    }
+   },
+   "F": {
+    "family": 0.9910665974748549,
+    "point": 0.9438666651369907,
+    "change": -0.04719993233786421,
+    "fall": 0.04719993233786421,
+    "se": 0.01124618987175788,
+    "spread": 0.02009420132970331,
+    "changes": [
+     -0.06217550869693844,
+     -0.02434961767357835,
+     -0.03189787685837109,
+     -0.07037672612256896
+    ],
+    "cls": "one stage at another's cost",
+    "read_wirings": [
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "read_half": "a",
+    "entry": {
+     "family": 0.991,
+     "point": 0.944,
+     "fall": 0.047
+    }
+   },
+   "W": {
+    "family": 1.0592337508929717,
+    "point": 0.9529056447441835,
+    "change": -0.10632810614878829,
+    "fall": 0.10632810614878829,
+    "se": 0.010339247472472161,
+    "spread": 0.02009420132970331,
+    "changes": [
+     -0.07596339041433842,
+     -0.12049412619909439,
+     -0.11062551350402372,
+     -0.11822939447769665
+    ],
+    "cls": "strength at another view's cost",
+    "read_wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1"
+    ],
+    "read_half": "b",
+    "entry": {
+     "family": 1.059,
+     "point": 0.953,
+     "fall": 0.106
+    }
+   },
+   "X": {
+    "family": 0.987999552163779,
+    "point": 0.8945010829378692,
+    "change": -0.09349846922590993,
+    "fall": 0.09349846922590993,
+    "se": 0.012219032222258468,
+    "spread": 0.02009420132970331,
+    "changes": [
+     -0.10033900811760643,
+     -0.08400722442857078,
+     -0.1235576625098822,
+     -0.0660899818475803
+    ],
+    "cls": "no class",
+    "read_wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1"
+    ],
+    "read_half": "a",
+    "entry": {
+     "family": 0.988,
+     "point": 0.895,
+     "fall": 0.093
+    }
+   }
+  },
+  "control_fall_stored": 0.04029272444686488,
+  "control_fall_4_stored": 0.05002434755854923,
+  "control_fall": 0.04,
+  "control_fall_4": 0.05,
+  "cost": {
+   "F": {
+    "stage": "kc_claw",
+    "views": "strength",
+    "spread": 0.016687626204099477,
+    "change_averaged_input": 0.10509134607910106,
+    "entry_spread": 0.017
+   },
+   "W": {
+    "stage": "kc_soma",
+    "views": "all",
+    "spread": 0.05236908852386968,
+    "change_averaged_input": 0.18070230957575706,
+    "entry_spread": 0.052
+   }
+  },
+  "a1_model_flies": {
+   "fall": 0.0820964941942198,
+   "se": 0.018239868219753617,
+   "falling": 33,
+   "n": 36,
+   "entry": {
+    "fall": 0.082,
+    "se": 0.018,
+    "falling": 33,
+    "of": 36
+   }
+  }
+ },
+ "prediction": {
+  "rule": "each fit's fall model fly by model fly = its fall at the averaged input (E145's classes.json megamat change, negated) times A1's ratio of its two readings (E147's score_a1.json held fall over E145's A1 fall at the averaged input), its standard error A1's model-fly one; read by 'the fall stands' (above IMPROVE_SE standard errors and CONTROL_FALL) and 'a near-tie' (not above CONTROL_FALL_4); the outcome the first of (z), (c), (b), (a)",
+  "a1_ratio": 0.7140237362287809,
+  "se": 0.018239868219753617,
+  "fits": {
+   "F": {
+    "fall_averaged_input": 0.04719993233786421,
+    "fall": 0.03370187203762746,
+    "se": 0.018239868219753617,
+    "stands": false,
+    "stands_all_flies": false,
+    "near_tie": null,
+    "near_tie_why": [],
+    "above_control_4": false
+   },
+   "W": {
+    "fall_averaged_input": 0.10632810614878829,
+    "fall": 0.07592079161848823,
+    "se": 0.018239868219753617,
+    "stands": true,
+    "stands_all_flies": true,
+    "near_tie": false,
+    "near_tie_why": [],
+    "above_control_4": true
+   }
+  },
+  "outcome": "b",
+  "chances": {
+   "z": "about 1 in 20",
+   "c": "about 1 in 10",
+   "b": "about 3 in 5",
+   "a": "about 1 in 4"
+  }
+ },
+ "identities": {
+  "paths": "1a: E147's A1 fall (score_a1.json, held and all) from its saved reads through model_fly_values and paired_fall within IDENTITY_TOL; 1b: E145's falls of F and W at the averaged input (classes.json megamat change, arm, ref, per-wiring changes) from E145's saved reads and E134's held runs, against the read half, within IDENTITY_TOL",
+  "family": "the copy of each of the 72 family model flies the score loads has the archive's file hashes, its run hash is the lock's, its input_sha256 the archive's params.csv's and E147's row's",
+  "zero": "a zero-deviation input fly at each fit's point on each read wiring: 0 differing entries against E145's saved megamat read (responses, spike counts and every stage both saved, both conditions)",
+  "tol": 1e-09
+ },
+ "family_run_hashes": {
+  "family_megamat_f0_real": "ea9329a677bf876383eb4d6b8cc15e3001bcc988edc57a7cfdd9490cf8181d55",
+  "family_megamat_f1_real": "1b01a49b5c906014496b5cb1c505f0af613a258915c723d83badabb2ccb0cae1",
+  "family_megamat_f2_real": "4c52dc6f15f9e826b5a8d11460609d76bedde4bee33a7da34fd4f34aa1d0c03a",
+  "family_megamat_f3_real": "11d5c3eacd3c938e390fd18335c87684855931b275e95216fdd21cad32df0fab",
+  "family_megamat_f4_real": "22331ac2b25e4434042dc5cd9683df411a532f4e97aa695106ff0decad56b02f",
+  "family_megamat_f5_real": "9e65fed67d74d1166a158dfcac8dff8cd930e0405cd0e242ffb1ff200536d18c",
+  "family_megamat_f6_real": "0c300cad1e8e153c6fb06e44f60841ab5b03f6ad467c495613b7c8ea6cf44bf5",
+  "family_megamat_f7_real": "61e02ef88af6d5ce8cf8caf59eb3276b04d535f336c2d460485f76ae2a400f40",
+  "family_megamat_f8_real": "98618138c3f9a60e4ffd034c8fc725c9c424dd5e6b5ccd62e3e48cb04865fa7f",
+  "family_megamat_f0_P1": "e28834d0ccd7b13ba447c70492a703e1000c8ad276ac9cad54de52b2533dc8f2",
+  "family_megamat_f1_P1": "a4b7f538ff82391bf88d61f87bff37d207ec67ee805cd11cc1743328fecc09e9",
+  "family_megamat_f2_P1": "2469efd9028924c7ce87132cfb6512031da03f72521a1422ca55a4c7d570af40",
+  "family_megamat_f3_P1": "e46445a3f31aa7f8a23040c407aef505f637f2bb937901d3ddeb72aaeb04da58",
+  "family_megamat_f4_P1": "e5f12f318e011bcaade1faa133258d4e6dffb08b85410b3b8f2c490e6204d2d1",
+  "family_megamat_f5_P1": "d71129a50fc8cd168ae3a5086c42178998141e115b98aabfd3e9195030e2f898",
+  "family_megamat_f6_P1": "bbf02575099b214d6251a14a82471eb7ea451f7d4947c5a8d91a885125f31ec9",
+  "family_megamat_f7_P1": "93845e20e6320cbcaf416ad0685cf99cf59b7505e1c5da90b3f728c48f43f6f8",
+  "family_megamat_f8_P1": "6e4366933b7d54be0216db04733dcd6fcddb9ffa21fe0dbea959c75a429714a9",
+  "family_megamat_f0_P2": "19202bf330317251b8a5f8e3ef98fcfafc5242551d33e3a1cf1ab7f377718370",
+  "family_megamat_f1_P2": "d036f511627d392d81d53cbb82f3fcb20e424dda765adf60ac7bc54e345ea0c5",
+  "family_megamat_f2_P2": "1cd5a0fbd350047a2e609d5f816f75784a0ce05efed2ad119d228ec687cae7e3",
+  "family_megamat_f3_P2": "94c4b250698e4824d878997fb34dd31dc3b559d85905eea368ddb70d17375b4f",
+  "family_megamat_f4_P2": "067473abea1fe8426ef009e26470ce4263594c913bf5365d7657b315ddda37b0",
+  "family_megamat_f5_P2": "3c85cedc856f11df6bb44ac1229431929c56c9d6dc3ef4cb65daab73acdf6cab",
+  "family_megamat_f6_P2": "7a7a19f5b08ccb06e74b1a4d505eb60f1e90f163968d7f7bc9841c638f3b1c2c",
+  "family_megamat_f7_P2": "81edec69739f9346a5dc683d42e34b22e848c61b9782fe21d361a3084541d203",
+  "family_megamat_f8_P2": "5ef2048899c4f7025bccaff60d8f5f6f38c6781b069d1141df61df4d090bdeda",
+  "family_megamat_f0_M1": "8e9cf793cb07130e484b6ef162bfd6fa64035f23e60b48556ef8dccb9bb21b73",
+  "family_megamat_f1_M1": "fc050ed28b2bb39fc12712dd042ed7ebe917f104381f0023a01605dd74651259",
+  "family_megamat_f2_M1": "8b58a0da4166b510d270596cc54d3eb25b022912324aba86aba5fac369e86e3f",
+  "family_megamat_f3_M1": "ab2ee3e94fb3ecc599a231e4a4cf78df84bc3c9332c470b23a650d72ffe9fc04",
+  "family_megamat_f4_M1": "999c16b3c1ecb8c9ef3828ad00ebe7b797d19f7c59b2f7fe2e3deaab4b484fc2",
+  "family_megamat_f5_M1": "cd15c796deeefcc739cc4f54d18a9c546eb990f3895d922f8267206098f7f001",
+  "family_megamat_f6_M1": "b66708d64e20f14511729794020f2a889200071299a6807f08df12008848642c",
+  "family_megamat_f7_M1": "e0374ad4748deb659501da8c525a265100f3ad7523e8b021ff0e79d2a927cec6",
+  "family_megamat_f8_M1": "1dd77329985ef3ad870cdfc0263f19c8b2d7c570d3ca01bab19bcb9057bbe2b8",
+  "family_megamat_f0_P3": "7bf140c712b4ee1171e587c056f99ad8703c70ae09398a87b90a2c4a806bb88a",
+  "family_megamat_f1_P3": "99ffddac4e53d8e9cca117340fc59be2c6afd28c1ae830acca3da4463e7a6d5d",
+  "family_megamat_f2_P3": "a72dd67388f46bbab836dbdc7c18081aebd1fec07c2a4d7e64c19a67e214c6d9",
+  "family_megamat_f3_P3": "3226086e4fbe1fffa112e9c46ea7349cbb719086674e22b73c73e2810d24dfd7",
+  "family_megamat_f4_P3": "79ab2a04a39c9399574092d15f4d6d70590efc52347f5c0bf9857844aeb6949a",
+  "family_megamat_f5_P3": "cf348092c568b46d442c3b9456798156675f84c25355b078ee1e2e8c26d740b7",
+  "family_megamat_f6_P3": "83b0c6b4bf530ca5b67cee29ff4337a41520b18d4aa028b8790a290a39c3cb3b",
+  "family_megamat_f7_P3": "e5ca796c27e14e5f2d10db98a399a517310350f2d51599d23a113d4f76229611",
+  "family_megamat_f8_P3": "588810e405c09dc63b95f3b9392574b9915ca38d0cfa8dba307d53f0ae7a9e66",
+  "family_megamat_f0_P4": "807b7de9a5b10cd1981a4c708731494384d29f53bce846ff8760cc7b04ccc06c",
+  "family_megamat_f1_P4": "f5ca4c3e1e8dc8794d8796e837a5f94796360732e6c52340209c50c6a5dfba61",
+  "family_megamat_f2_P4": "dfbeb33be21712c4e9d7d35a1b0feee06fb7e7ee3f3387bf7f83c8b92641f02d",
+  "family_megamat_f3_P4": "d7124e13b42074d765e073235ced8cccac0241b9d1b566b6547aa4295fc643bd",
+  "family_megamat_f4_P4": "5d873d417ff7acd19a69a7145c82796e676cd3f440b6f1ad3da0c33b52a4c653",
+  "family_megamat_f5_P4": "f8d888207cefa8b7062bbb57606ae6fb7a77848c341f4b142332c72309cbb035",
+  "family_megamat_f6_P4": "4586768397f124086b4d541df05ff82d1df6b91e6e977d0e2f8060945692e2c0",
+  "family_megamat_f7_P4": "1b9353d4c91c75641a0fde420f80841327b31976e6c4af9ddb0a516d39060f06",
+  "family_megamat_f8_P4": "bc04db2636dbc80106ebfc34e7b6e338ae90d0f1e50b73bb7a1d1b58f229c823",
+  "family_megamat_f0_M2": "a827472b84d258189c8138594ef1f17b1ed4b1a74eed2446ab569ee74f9c518b",
+  "family_megamat_f1_M2": "26a047717f7bb1f846eb372e5911ba4285d3238ced262592e69b59abf6e1199f",
+  "family_megamat_f2_M2": "fd30a8d3b89cca45fed50415008ac4554f85fc7ae699bcbc82c1a3dc8bb16ff1",
+  "family_megamat_f3_M2": "46d48c2d328774d6d3854daddef26d5b399fb603cf359e12e696b8d26a0d61cf",
+  "family_megamat_f4_M2": "f3d573a8f12544e53f6e26db64f7706177f1038d9568842f189760948cae0853",
+  "family_megamat_f5_M2": "a9155ed3ee40851980f7c373d0704546432d981637c96db6e16956a694d7a340",
+  "family_megamat_f6_M2": "2229986e2c51c8c67c3f67ad71cd7fcbd023be46e3c10255a206645c472a6b60",
+  "family_megamat_f7_M2": "eead96172b1849234c205c6d6a9efbaa0882e4479e1dadc33a5ceec517627209",
+  "family_megamat_f8_M2": "6c7a3848085b2b08ec681796d2c19710d9f361f897290fb8d708c70b6511d6fa",
+  "family_megamat_f0_M3": "d942c08ce6d1534fe26815050ce587cf8f6a5ce8ea5441b5ba7c26692fe44793",
+  "family_megamat_f1_M3": "ca5fd378bf37f928f3f6d75176b39483271e3df57417ce3ab9a6f4a6558cdb2f",
+  "family_megamat_f2_M3": "8305308ed67be19d4896fa15703ddff2e77ef73140047af2a8e8c4f9ce699772",
+  "family_megamat_f3_M3": "6b4793c7fdad6be44e6811064233c29e97961f3f86a02cfa311ba4b601d4bfca",
+  "family_megamat_f4_M3": "b340cb587c10ce5be90734bd6495ba301f20775099db3714b7a98afd01582a6e",
+  "family_megamat_f5_M3": "4d178e07990d5d27a01dc62edbc6b3aee512ecceeb2ad68c42ba2635fca8b74e",
+  "family_megamat_f6_M3": "b25952b6174f7032e6a6c036ef1cf1f6472a7984ddfb92ac9cca507fe19d87fd",
+  "family_megamat_f7_M3": "ac697bf4331c5033a5412585dd24fb7159176b61bdd86fe5f3b2eb7771541016",
+  "family_megamat_f8_M3": "cf6cb4282bc288f3f451bc2953b77d92206d6eda22a87d5b35301037f08a2cbc"
+ },
+ "open_points": [
+  "1. The points: E145's classed_z (fit_A1.json), not its best_z. For F they differ in the APL->bouton factor only: the best point's x0.43 was returned to the family's x1 by E145's single-factor returns (not determined), as the entry says. The stored values agree with the entry's x2.53, 1633, x0.71 (F) and x0.082, x2.65, 1090, x2.39 (W) to the digits the entry gives (the lock's points.<fit>.entry_check); no difference is carried.",
+  "2. The hold's form: E147's runner's `hold_with_input` (E136's `hold_at` line for line, with the input fly's input in place of the lab's), arm 'A1' at the fit's classed_z, starting from the wiring's held megamat point with the fit's factors applied (E136's `start_params`; E147's start for A1, and E145's for its reads), held at E134's held targets (2694 responses with APL on; the wiring's own APL-off count), E136's bracket and tolerance, the lab input's breadth and the wiring's seed. So a zero-deviation input fly gives E145's read exactly. The family's model flies (E147 step 1) were held from each wiring's own fit instead (E147's start for the family); the pair therefore differs in where its two holds started, as A1's pairs in E147 did.",
+  "3. The read half: F's half a is E136's Flies('fit') and W's half b E136's Flies('held'), each outside any cell (E136's FIT_PART 0): the half's curve and noise, all the flies' one-fly units, seed index the wiring's. Checked by identity 1b (E145's averaged-input falls 0.047 and 0.106 come back through this path from E145's saved reads), an addition to the entry's three identities.",
+  "4. The control falls: the entry's 0.040 and 0.050 as constants (E147's CONTROL_FALL is 0.040), not the stored 0.0403 (E136's and E145's classes.json control_fall) and 0.0500 (E145's control.json fall, 0.05002); the stored values are in the lock beside. A fall between 0.0400 and 0.0403 would read 'stands' here and not on the stored value.",
+  "5. The cost's spreads: as E145 scored them, the stored values (F: stages.kc_claw spread 0.01669 on strength; W: guard.kc_soma spread 0.05237 on every view), not the entry's rounded 0.017 and 0.052. The cost's standard error is the fall's rule (the larger of the one over input flies and the one over wirings) on the paired changes of that quantity; 'rise' is the mean paired change. The cost is read against the fit's read half; all the flies beside.",
+  "6. Unheld model flies: a read is held by E147's `is_held` (both counts within 0.5 % of their targets, no factor at a bound). An unheld model fly is saved and counted and left out of every value; a pair counts only where both the fit's and the family's model fly are held (all 72 of the family's are). The standard error then takes per-fly means over the wirings present and per-wiring means over the flies present. (z) stops a fit with more than half of its 36 unheld (the entry's); E147's own rule (no class beyond a ninth unheld) is reported beside and stops nothing.",
+  "7. Outcome order: the first of (z), (c), (b), (a). Where (z) stops one fit only, the other fit's reading is given beside (z) and no letter of (c), (b), (a) is read, since each names both fits or W.",
+  "8. 'Against all the flies' (the near-tie's second clause) is the same rule (two standard errors and 0.040) on the paired changes read against all of each stage's flies (E134's reading).",
+  "9. The family's 72 saved model flies 'match the archive's hashes': the lock records, for each of E147's step-1 family reads, a hash of its archived run (the sha256 of the sorted list of '<file name> <file sha256>' of its files in the archive folder). Identity 2 checks that the copy the score loads (E147's `load_point`: local first, else the archive) has the same file hashes as the archive, file by file, and that its run.json input_sha256 is the archive's params.csv's and E147's reads row's; the score checks the lock's hashes again.",
+  "10. Identity 1a reads E147's A1 and family model flies on T against half b ('held') and all the flies through this module's score path (`model_fly_values`, `paired_fall`) and must return E147's score_a1.json fall, standard error, model flies falling and per-fly and per-wiring means, at every stage and for the megamat stage error, within 1e-9.",
+  "11. Identity 3 (a zero-deviation input fly at each fit's point reproduces E145's saved read with 0 differing counts) is run on all four read wirings of each fit (8 simulations), each the gate of that (fit, wiring)'s nine reads; 'exact' is 0 differing entries of the responses and spike counts (both conditions) and of every stage matrix both runs saved. E145's reads ran on disco (F) and viki (W); the identities on hal test the reproduction across hosts.",
+  "12. The reads wait on the committed rulings record as well as the lock (the entry: the planner rules before any read); the score waits on it too.",
+  "13. Per model fly beside (the entry's design item 3): F's change at the KC claws (strength) and W's change of the KC somata's error over all views, with the fall's table (per fly, per wiring); every stage's paired change on strength and on every view for both fits; no class from any of them.",
+  "14. The population's fall (beside): against the read half and all the flies, the family's population on the same read wirings and input flies (36 model flies), each stage's population error on strength and the megamat stage error the root mean square of the four; no standard error.",
+  "15. The prediction per fit (the lock's 'prediction'): each fit's fall at the averaged input times A1's ratio of its two readings (E147's 0.0821 over E145's A1 0.1150, from the stored values), with A1's model-fly standard error (0.0182) as the expected one, read by the names above. It gives F 'does not stand' and W 'stands' (outcome (b)), the planner's most likely outcome; the entry's chances beside.",
+  "16. Realism on megamat: per model fly the response rates with APL on and off beside the flies' 0.0915, the held threshold and APL->KC scale against the fit's own at the averaged input on the same wiring (E145's read: thr_vs_own, apl_vs_own), the hold's factors against its start, the largest spike counts and any factor at a bound. No APL16 run, so no band is read again.",
+  "17. Lanes and order: a forward lane takes F on T, then W on S, wiring by wiring in E136's order, the nine input flies in order within a wiring; `--reverse` the other end. A lane runs a (fit, wiring)'s missing zero-deviation identity itself before its reads (claimed), as E164's lanes do; a wiring whose identity is claimed elsewhere or not exact is skipped by that lane.",
+  "18. Which saved reads are reused, and how: E147's 72 step-1 family reads (all eight wirings, all held) are the family's model flies, F's paired with the 36 on T and W's with the 36 on S; E145's eight megamat reads of F and W are identity 3's references and each read's 'own' parameters (thr_vs_own, apl_vs_own); E147's A1 reads enter identity 1a only and E134's held megamat runs identity 1b only; no free reading, step-6a or APL16 read of E147 is used. Each read is saved with every stage locally and in the model-output archive (data/model_outputs/E166_fits_model_flies/read/<fit>/<wiring>/<fly>/, E147's layout), identity 3's runs locally only; the reads' rows carry the lock's sha256, and the score reads only rows made under the committed lock."
+ ],
+ "realism": "reported, not optimized: per model fly the response rates with APL on and off beside the flies' 0.0915, the held threshold and APL->KC scale against the fit's own at the averaged input (E145's read), the largest spike counts and any factor at a bound; named hard to defend: W's bouton scale at x0.082, both fits' KC-KC scale at x2.5 to x2.7, APL's share at the PN boutons",
+ "must_not": "no fit, no search, no factor moves; X is not read; no measure, gate, yardstick, reading, spread, control or class of record changes; no point is chosen or made a base; E145's and E147's locks, tables and scripts are not rewritten; no olfsysm change"
+}
