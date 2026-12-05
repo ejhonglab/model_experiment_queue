@@ -53,10 +53,12 @@ Parts (CLI `--part`):
   this module), byte-identical; refused while RULINGS is None; commit it before any read and before the score;
 - score (part S, no simulation): per fit the paired changes at every megamat stage and for the megamat stage error,
   the fall, its standard error and the number of model flies that fall, by input fly and by wiring, the population's
-  fall, the costs, the readings and the outcomes, the realism rows; refused without the committed rulings record.
+  fall, the costs, the readings and the outcomes, the realism rows; refused without the committed rulings record;
+- variants (no simulation): variants.csv for the model-output archive's params.csv (`write_variants`; then
+  archive_tools/archive_model_outputs.py and archive_tools/migrate_model_output_params.py).
 
 Outputs: <shared>/results/E166_fits_model_flies/ (lock.json, rulings.json, identity/, reads_<lane>.csv,
-provenance_reads_<lane>.json, claims/, score_*.csv, classes.json, tables.md, provenance_score.json);
+provenance_reads_<lane>.json, claims/, score_*.csv, classes.json, tables.md, provenance_score.json, variants.csv);
 outputs/E166_fits_model_flies/read/<fit>/<wiring>/<fly>/ and data/model_outputs/E166_fits_model_flies/read/... (each
 read in E134's step-3 layout); outputs/E166_fits_model_flies/identity/<fit>/<wiring>/ (the identity's runs, local).
 
@@ -71,6 +73,7 @@ Usage (from the repository root, with -m, so that a worktree's own experiments/ 
         -m experiments.E166_fits_model_flies --part identity --lane <host>[-<n>] [--fits F W] [--wirings ...]
     ... --part read --lane <host>[-<n>] --fits F W [--wirings T|S|all] [--reverse]
     ./venv/bin/python -u -m experiments.E166_fits_model_flies --part score
+    ./venv/bin/python -u -m experiments.E166_fits_model_flies --part variants  # then archive_tools/archive_model_outputs.py
 """
 from __future__ import annotations
 
@@ -1894,11 +1897,116 @@ def part_score() -> dict:
 
 
 # ---------------------------------------------------------------------------
+# variants: the model-output archive's table (no simulation)
+
+# the reads' columns a variants.csv row takes (the run's own record where the row lacks one): both conditions' absolute
+# parameters, the hold against its start and against the fit's own reading at the averaged input, the counts and
+# targets, the fit's coordinates and the antennal lobe's normalization, the response rates and largest counts, and the
+# input's and the lock's hashes
+VARIANT_READ_COLUMNS: Tuple[str, ...] = (
+    *PARAM_KEYS, *(f'off_{k}' for k in PARAM_KEYS), 'thr_factor', 'apl_factor', 'start', 'start_fixed_thr',
+    'start_wAPLKC_scale', 'thr_vs_own', 'apl_vs_own', 'n_on', 'n_off', 'target_on', 'target_off', 'held',
+    'held_exact', 'at_bound_thr', 'at_bound_apl', 'hold_n_sims', 'pn_inhadd', 'pn_inhsc', 'z_aplpn', 'z_kckc',
+    'z_inhadd', 'z_inhsc', 'rate_on', 'rate_off', 'max_count_on', 'max_count_off', 'input_sha256', 'lock_sha256')
+# the model's keyword arguments a row takes from its lane's provenance
+VARIANT_KWS: Tuple[str, ...] = ('kc_kc_tau', 'multibouton_claws', 'n_spikes_for_response', 'one_row_per_claw',
+                                'pn_claw_to_apl', 'prat_boutons', 'prat_claws', 'use_connectome_APL_weights')
+
+
+def _provenance_points() -> Dict[str, dict]:
+    """Per read tag, from every lane's provenance_reads_<lane>.json: the model's keyword arguments, the wiring's fit
+    and the lane's rulings' sha256."""
+    out = {}
+    for p in sorted(results_dir().glob('provenance_reads_*.json')):
+        prov = _read_json(p)
+        for tag, pt in (prov.get('points') or {}).items():
+            info = (pt or {}).get('info') or {}
+            out[str(tag)] = dict(kws=info.get('kws') or {}, fit_folder=info.get('fit_folder'),
+                                 fit_tag=info.get('fit_tag'), rulings_sha256=prov.get('rulings_sha256'))
+    return out
+
+
+def variant_kind(fit: str, fly: str, wiring: str) -> str:
+    """A description of an archived read (`write_variants`)."""
+    f = get_fit(fit)
+    return (f"{f.label} at E145's classed point, on the {PANEL} input of ORN fly {fly} (its reproducible deviation, "
+            f"E147's input fly), wiring {wiring}, both response rates held again at the panel's operating point "
+            f"(E147's hold with the input); scored against half {f.read_half} of each stage's flies")
+
+
+def write_variants(arch: Optional[Path] = None, out: Optional[Path] = None) -> pd.DataFrame:
+    """variants.csv in results_dir() (or `out`), for the model-output archive's params.csv: one row per read the
+    archive holds (`arch`, default archive_dir(); read/<fit>/<wiring>/<fly>/<tag>_run.json, written there by every
+    lane). A row has the tag, the cell (F or W), the arm, panel, input fly and wiring, the read set and half, the folder
+    (subdir, relative to `arch`), a description (`variant_kind`), the model, VARIANT_READ_COLUMNS from the tag's row of
+    `reads_table` (the run's own record where the row lacks one), the model's keyword arguments (VARIANT_KWS), the
+    wiring's fit and the rulings' sha256 from the lane's provenance, and where and when it ran. A run with no row in the
+    reads, or a tag twice, is refused."""
+    arch = Path(arch) if arch is not None else archive_dir()
+    reads = reads_table()
+    reads = reads.set_index('tag') if len(reads) else pd.DataFrame()
+    prov = _provenance_points()
+    rows, unread = [], []
+    for q in sorted((arch / 'read').glob('*/*/*/*_run.json')):
+        d = json.loads(q.read_text())
+        tag = str(d.get('tag') or q.name[:-len('_run.json')])
+        fit, fly, wiring = parse_tag(tag)
+        if not len(reads) or tag not in reads.index:
+            unread.append(tag)
+            continue
+        row = reads.loc[tag]
+        hold, z = d.get('hold') or {}, d.get('z') or {}
+
+        def get(c):
+            v = row.get(c) if c in row.index else None
+            if v is None or (isinstance(v, float) and np.isnan(v)):
+                if c in PARAM_KEYS:
+                    v = (d.get('params') or {}).get(c)
+                elif c.startswith('off_'):
+                    v = (d.get('params_off') or {}).get(c[len('off_'):])
+                elif c.startswith('z_'):
+                    v = z.get(c[len('z_'):])
+                elif c in ('thr_factor', 'apl_factor', 'at_bound_thr', 'at_bound_apl', 'n_on', 'n_off', 'target_on',
+                           'target_off'):
+                    v = hold.get(c)
+                    if v is None and c in ('target_on', 'target_off') and len(d.get('targets') or ()) == 4:
+                        v = d['targets'][1 if c == 'target_on' else 0]     # (off, on, off share, on share)
+                elif c == 'hold_n_sims':
+                    v = hold.get('n_sims')
+                elif c in ('start_fixed_thr', 'start_wAPLKC_scale'):
+                    v = (d.get('p_start') or {}).get(c[len('start_'):])
+                else:
+                    v = d.get(c)
+            return v
+        f = get_fit(fit)
+        r = dict(tag=tag, variant=tag, cell=fit, arm=d.get('arm', ARM), panel=PANEL, fly=fly, wiring=wiring,
+                 read_set=f.read_set, read_half=f.read_half, input_deviation='repro', part='read',
+                 reading=d.get('reading', 'read'), model=d.get('model'),
+                 subdir=q.parent.relative_to(arch).as_posix(), kind=variant_kind(fit, fly, wiring))
+        r.update({c: get(c) for c in VARIANT_READ_COLUMNS})
+        pv = prov.get(tag) or {}
+        r.update({c: (pv.get('kws') or {}).get(c) for c in VARIANT_KWS})
+        r.update(fit_folder=pv.get('fit_folder'), fit_tag=pv.get('fit_tag'), rulings_sha256=pv.get('rulings_sha256'),
+                 host=get('host'), lane=get('lane'), time=get('time'), queue_commit=get('queue_commit'),
+                 pyolfsysm_commit=get('pyolfsysm_commit'))
+        rows.append(r)
+    if unread:
+        raise ValueError(f'{len(unread)} archived runs have no row in the reads: {sorted(unread)[:5]}')
+    df = pd.DataFrame(rows)
+    if df.empty:
+        raise FileNotFoundError(f'no read/<fit>/<wiring>/<fly>/<tag>_run.json under {arch}')
+    if df.tag.duplicated().any():
+        raise ValueError(f'runs named twice: {sorted(df.loc[df.tag.duplicated(), "tag"])[:5]}')
+    df.to_csv(Path(out) if out is not None else results_dir() / 'variants.csv', index=False)
+    return df
+
+
+# ---------------------------------------------------------------------------
 # the command line
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    ap.add_argument('--part', required=True, choices=('lock', 'identity', 'read', 'rulings', 'score'))
+    ap.add_argument('--part', required=True, choices=('lock', 'identity', 'read', 'rulings', 'score', 'variants'))
     ap.add_argument('--lane', help="'<host>' (default) or '<host>-<n>'")
     ap.add_argument('--fits', nargs='+', default=list(READ_FITS), choices=list(READ_FITS))
     ap.add_argument('--wirings', nargs='+', help="wiring names, or S, T, all")
@@ -1924,6 +2032,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     elif a.part == 'rulings':
         rec = write_rulings()
         print(f"wrote {RULINGS_COPY} (lock {rec['lock_sha256'][:12]}); commit it before any read", flush=True)
+    elif a.part == 'variants':
+        print(f'variants.csv: {len(write_variants())} runs', flush=True)
     else:
         part_score()
 

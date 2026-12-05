@@ -472,3 +472,42 @@ def test_rulings_are_the_planners():
     assert E.RULINGS['lock'].startswith('the lock stands byte for byte (sha256 6091328a5974')
     assert 'claude-fable-5-2' in E.RULINGS['source']
     assert all(v.startswith('accepted') for v in E.RULINGS['points'].values())
+
+
+def test_write_variants_from_planted_reads(planted):
+    """variants.csv has one row per archived read (read/<fit>/<wiring>/<fly>/<tag>_run.json, as `read_one` saves it):
+    its parameters, hold and coordinates from its read's row, the run's own record where the row lacks one, the cell,
+    read set and half, the model's keyword arguments and the rulings' sha256 from the lane's provenance; an archived
+    run with no row in the reads is refused."""
+    tags = []
+    for fit, fly, wiring in (('F', 'f3', 'P4'), ('W', 'f8', 'real')):
+        tag = E.point_tag(fit, fly, wiring)
+        E.read_one(tag, fit, fly, wiring, _orn, 'hal', planted.res, E.run_dirs(fit, wiring, fly), planted.lock,
+                   rulings_sha256='r' * 64)
+        tags.append(tag)
+    pp = planted.res / 'provenance_reads_hal.json'
+    prov = json.loads(pp.read_text())
+    prov['points'][tags[0]]['info'].update(kws=dict(kc_kc_tau=0.05, multibouton_claws='first', prat_claws=True),
+                                           fit_folder='E72_wiring_population', fit_tag='w4')
+    pp.write_text(json.dumps(prov))
+    rp = planted.res / 'reads_hal.csv'
+    rows = pd.read_csv(rp)
+    rows.loc[rows.tag == tags[1], ['fixed_thr', 'z_kckc', 'target_on']] = np.nan
+    rows.to_csv(rp, index=False)
+    df = E.write_variants().set_index('tag')
+    assert (planted.res / 'variants.csv').exists() and list(df.index) == tags
+    f, w = df.loc[tags[0]], df.loc[tags[1]]
+    assert (f.cell, f.arm, f.read_set, f.read_half, f.subdir) == ('F', 'A1', 'T', 'a', 'read/F/P4/f3')
+    assert (w.cell, w.read_set, w.read_half, w.subdir, w.fly, w.wiring) == ('W', 'S', 'b', 'read/W/real/f8', 'f8', 'real')
+    assert f.fixed_thr == P['fixed_thr'] and f.off_wAPLKC_scale == 0.0 and f.thr_vs_own == pytest.approx(0.8)
+    assert w.fixed_thr == P['fixed_thr'] and w.z_kckc == 0.93 and w.target_on == f.target_on   # from the run's record
+    assert bool(f.held) and bool(f.held_exact) and f.hold_n_sims == 7 and f.lock_sha256 == 'abc'
+    assert f.pn_inhadd == 1632.6 and f.start_fixed_thr == P['fixed_thr'] and f.input_deviation == 'repro'
+    assert f.multibouton_claws == 'first' and f.fit_tag == 'w4' and pd.isna(w.fit_tag) and pd.isna(w.kc_kc_tau)
+    assert f.rulings_sha256 == 'r' * 64 and f.queue_commit == 'q' and f.host == 'hal'
+    assert "against the other flies" in f.kind and 'f3' in f.kind and 'half a' in f.kind
+    q = planted.arch / 'read' / 'F' / 'M2' / 'f0'
+    q.mkdir(parents=True)
+    (q / 'F_megamat_f0_M2_run.json').write_text(json.dumps(dict(tag='F_megamat_f0_M2')))
+    with pytest.raises(ValueError, match='no row in the reads'):
+        E.write_variants()

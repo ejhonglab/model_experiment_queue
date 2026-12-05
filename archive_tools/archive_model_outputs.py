@@ -107,7 +107,10 @@ PARAM_COLS = ['tag', 'variant', 'base', 'config', 'kind', 'point', 'part', 'seed
     # E164's variants.csv: the arm's APL->KC shape (counted, Q1, Q2, Q3, X1, X2 or QP) and KC->APL weights (family or
     # Q3), the claws and KCs at zero weight, and the hashes of the weights to and from APL
     'aplkc_shape', 'kcapl_shape', 'claws_zero_share', 'weights_sha256', 'kcapl_sha256', 'prepass_thr_factor',
-    'prepass_fixed_thr']
+    'prepass_fixed_thr',
+    # E166's variants.csv: the wirings a fit is read on and the half of each stage's flies it is scored against, whether
+    # the hold reached both counts exactly, and the hold's start (the wiring's held megamat point with the fit's factors)
+    'read_set', 'read_half', 'held_exact', 'start_fixed_thr', 'start_wAPLKC_scale']
 STATS_NAMES = ['stats_variants.csv', 'models.csv', 'wkckc_controls.csv', 'sweep.csv']
 # archive folders whose params.csv (and file names / README) were rebuilt by hand, so that olfdb lists one
 # row per saved model; re-archiving them would overwrite that with the stats tables' rows (and, for E6, copy
@@ -166,6 +169,9 @@ PARAMS_TABLES = {
     # E164: one row per read its script wrote into the archive (`--part variants`: read/); its reads_*.csv and score_*.csv
     # tables are the reads' records and readings
     'E164_apl_evenness_stages': ('variants.csv',),
+    # E166: one row per read its script wrote into the archive (`--part variants`: read/); its reads_*.csv and score_*.csv
+    # tables are the reads' records and readings
+    'E166_fits_model_flies': ('variants.csv',),
 }
 
 # experiments whose step folders repeat their files' names: per folder pattern (fnmatch on the file's folder under
@@ -253,6 +259,11 @@ IN_PLACE = {
                                  'and threshold); the identities are records in '
                                  'results/E164_apl_evenness_stages/identity_<wiring>.json, D1L\'s breadths in its '
                                  'prepass/'),
+    'E166_fits_model_flies': ('every read in read/<fit>/<wiring>/<fly>/ (tag <fit>_megamat_<fly>_<wiring>; the fit F, '
+                              'E145\'s fit against the other flies, read on P3, P4, M2 and M3, or W, its fit on the '
+                              'other wirings, read on real, P1, P2 and M1, each at its classed point; the fly one of the '
+                              'nine megamat ORN flies f0 to f8, E147\'s input flies), with every stage saved; the '
+                              'identities are records in results/E166_fits_model_flies/identity/, their runs local'),
 }
 # folders of outputs withheld from queue work (e.g. E97's withheld_2026-11-15/, built from connectome tables that queue
 # work does not use; CLAUDE.md, "Connectome data"): never copied, at any depth
