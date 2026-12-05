@@ -995,11 +995,15 @@ def cost_reading(changes: pd.DataFrame, spread: float) -> dict:
 def outcomes(fits: Mapping[str, Mapping]) -> dict:
     """The outcome: the first of (z), (c), (b), (a) that applies, from per-fit records with 'stands' and 'stopped'
     (and optionally 'stopped_why'); (z) names the fits it stops, and the other fit's reading goes beside it (the lock's
-    open point 7)."""
+    open point 7); where (z) stops F alone and W's fall does not stand, 'c_word' (what (c) asks is done all the
+    same)."""
     z = sorted(f for f, r in fits.items() if r.get('stopped'))
     if z:
-        return dict(letter='z', stopped=z, why={f: fits[f].get('stopped_why') for f in z},
-                    beside={f: fits[f].get('stands') for f in fits if f not in z})
+        oc = dict(letter='z', stopped=z, why={f: fits[f].get('stopped_why') for f in z},
+                  beside={f: fits[f].get('stands') for f in fits if f not in z})
+        if z == ['F'] and fits.get('W', {}).get('stands') is False:
+            oc['c_word'] = True     # the rulings' point 7: (c) reads 'with or without F', so what it asks is done
+        return oc
     w, f = fits.get('W', {}).get('stands'), fits.get('F', {}).get('stands')
     if w is None or f is None:
         return dict(letter=None, why='not every fit is read')
@@ -1525,68 +1529,213 @@ def load_read(tag: str):
     return R.load_step3_run(tag, dirs=run_dirs(fit, wiring, fly, create=False))
 
 
+INPUT_ATOL = 1e-9     # Hz: a read's saved input within this of its family twin's is the same input (E147's INPUT_ATOL)
+POPULATION_UNHELD_MAX = 4  # beyond this many unheld of a fit's 36 its population's fall is tabled without a reading
+
+
+def family_tag(fly: str, wiring: str) -> str:
+    """The family twin of a read: E147's step-1 family model fly on the same wiring and input fly."""
+    return f'family_{PANEL}_{fly}_{wiring}'
+
+
+def saved_orn(tag: str, dirs: Sequence[Path]) -> Optional[pd.DataFrame]:
+    """A run's saved input (`<tag>_orn.parquet`, the first of `dirs` that has it), or None."""
+    for d in dirs:
+        f = Path(d) / f'{tag}_orn.parquet'
+        if f.exists():
+            return pd.read_parquet(f)
+    return None
+
+
+def pair_inputs(rows: pd.DataFrame) -> Tuple[List[dict], dict]:
+    """Each read's saved input against its family twin's (the rulings' edit 3; E147's input check): the same
+    `frame_sha256`, or the same shape and index with every entry within INPUT_ATOL. Returns (the failing pairs, each
+    with its reason and largest difference; {'n_bitwise', 'n_within_atol', 'max_abs_diff', 'n_bad'})."""
+    from experiments.E77_input_screen import frame_sha256
+    bad, n_bit, n_tol, worst = [], 0, 0, 0.0
+    for r in rows.to_dict('records'):
+        twin = family_tag(r['fly'], r['wiring'])
+        rec = dict(tag=r['tag'], twin=twin)
+        x = saved_orn(r['tag'], run_dirs(r['fit'], r['wiring'], r['fly'], create=False))
+        y = saved_orn(twin, e147_dirs(twin))
+        if x is None or y is None:
+            bad.append(dict(rec, why='input not saved', read_saved=x is not None, twin_saved=y is not None))
+            continue
+        if frame_sha256(x) == frame_sha256(y):
+            n_bit += 1
+            continue
+        if x.shape != y.shape or [str(i) for i in x.index] != [str(i) for i in y.index]:
+            bad.append(dict(rec, why='shape or index differ'))
+            continue
+        d = float(np.max(np.abs(x.to_numpy(dtype=float) - y.to_numpy(dtype=float))))
+        if not np.isfinite(d) or d > INPUT_ATOL:
+            bad.append(dict(rec, why='beyond INPUT_ATOL', max_abs_diff=d))
+        else:
+            n_tol += 1
+            worst = max(worst, d)
+    return bad, dict(n_bitwise=n_bit, n_within_atol=n_tol, max_abs_diff=worst, n_bad=len(bad))
+
+
+def family_rows(wirings: Sequence[str]) -> pd.DataFrame:
+    """E147's rows of the family's model flies on `wirings` (its reads table, indexed by (wiring, fly))."""
+    t = e147().reads_table()
+    t = t[t.tag.astype(str).isin(e147_family_tags(wirings))].copy()
+    return t.set_index(['wiring', 'fly'])
+
+
+def lost_flies(per_fly: Mapping[str, float]) -> dict:
+    """(f): the input flies whose mean change against the read half is at or above minus CONTROL_FALL (their fall is
+    not above it), and among them those at or above zero (no fall at all). Leads (rule 4)."""
+    lost = sorted(f for f, v in per_fly.items() if v >= -CONTROL_FALL)
+    return dict(not_above_control=lost, at_or_above_zero=sorted(f for f in lost if per_fly[f] >= 0))
+
+
+def a1_lost_flies() -> dict:
+    """A1's (f) by the same rule, from E147's score_a1.json (its per-fly mean changes against half b)."""
+    a1 = json.loads((H.results_dir(E147) / 'score_a1.json').read_text())
+    return lost_flies(a1['held']['stage']['per_fly'])
+
+
 def score_fit(fit: str, rows: pd.DataFrame, lock: Mapping) -> dict:
-    """One fit's score: its reads (rows of `lock_reads`), held and unheld, read with the family's model flies on its
-    read wirings against its read half and all the flies (`model_fly_values`); the falls of every quantity (`falls`),
-    the readings, the cost, the population's fall, the per-model-fly table and whether (z) stops it."""
+    """One fit's score: its reads (rows of `lock_reads`), held and unheld; the held reads whose input is their family
+    twin's (`pair_inputs`) read with the family's model flies on the same (wiring, fly) pairs against the fit's read
+    half and all the flies (`model_fly_values`); the falls of every quantity (`falls`), the readings, beside them the
+    readings under the stored controls (`stands_stored`, `above_control_4_stored`), the cost (with `stands_rounded`
+    under the entry's spread), the population's fall (the family's population over the same pairs; tabled without a
+    reading beyond POPULATION_UNHELD_MAX unheld), with any unheld the fall over the input flies held on all four
+    wirings (`balanced`), (f)'s input flies, the holds that are exact on each side, the per-model-fly table and whether
+    (z) stops the fit."""
     M = e147()
     f = get_fit(fit)
     rows = rows[rows.fit.astype(str) == fit]
     rows = rows[[saved(t) for t in rows.tag]] if len(rows) else rows
     n_planned = len(f.read_wirings) * N_INPUT_FLIES
     n_unheld = int((~rows.held.astype(bool)).sum()) if len(rows) else 0
-    use = rows[rows.held.astype(bool)] if len(rows) else rows
+    held = rows[rows.held.astype(bool)] if len(rows) else rows
+    bad, check = pair_inputs(held) if len(held) else ([], dict(n_bitwise=0, n_within_atol=0, max_abs_diff=0.0,
+                                                                 n_bad=0))
+    bad_tags = {b['tag'] for b in bad}
+    use = held[~held.tag.isin(bad_tags)] if len(held) else held
+    fam = family_rows(f.read_wirings)
     rec = dict(fit=fit, label=f.label, read_set=f.read_set, read_half=f.read_half, n_planned=n_planned,
-               n_read=int(len(rows)), n_unheld=n_unheld, n_used=int(len(use)),
-               unheld_share=n_unheld / n_planned, e147_no_class=bool(n_unheld > E147_UNHELD_MAX_SHARE * n_planned))
+               n_read=int(len(rows)), n_unheld=n_unheld, n_bad_inputs=len(bad), n_used=int(len(use)),
+               unheld_share=n_unheld / n_planned, e147_no_class=bool(n_unheld > E147_UNHELD_MAX_SHARE * n_planned),
+               population_no_reading=bool(n_unheld > POPULATION_UNHELD_MAX), bad_inputs=bad, input_check=check,
+               all_flies_half=('b' if f.read_half == 'a' else 'a'),
+               holds_exact=dict(fit=int(rows.held_exact.astype(bool).sum()) if len(rows) else 0,
+                                fit_of=int(len(rows)),
+                                family=int(fam.held_exact.astype(bool).sum()) if len(fam) else 0,
+                                family_of=int(len(fam))))
+    rec['complete'] = bool(len(rows) == n_planned)
     rec['stopped'] = bool(n_unheld > UNHELD_STOP_SHARE * n_planned)
     if rec['stopped']:
         rec['stopped_why'] = f'{n_unheld} of {n_planned} model flies unheld'
     if use.empty:
-        return dict(rec, stands=None, complete=False)
-    rec['complete'] = bool(len(rows) == n_planned)
+        return dict(rec, stands=None)
+    pairs = set(zip(use.wiring, use.fly))
     runs = {r.tag: (r.wiring, r.fly, (lambda t=r.tag: load_read(t))) for r in use.itertuples()}
+    fam_runs = {t: v for t, v in e147_runs('family', f.read_wirings).items() if (v[0], v[1]) in pairs}
     halves = (f.e136_half, None)
     fv = model_fly_values(runs, halves)
-    fam = model_fly_values(e147_runs('family', f.read_wirings), halves)
+    fmv = model_fly_values(fam_runs, halves)
+    stored = lock['stored']
     out = {}
     for h, name in ((f.e136_half, 'read_half'), (None, 'all')):
-        fl = falls(fv[h]['values'], fam[h]['values'])
-        pop = {st: dict(family=fam[h]['population'][st], fit=fv[h]['population'][st]) for st in fv[h]['population']}
+        fl = falls(fv[h]['values'], fmv[h]['values'])
+        pop = {st: dict(family=fmv[h]['population'][st], fit=fv[h]['population'][st]) for st in fv[h]['population']}
         popfall = {st: dict(strength=pop[st]['family']['strength'] - pop[st]['fit']['strength'],
                             **({'all': pop[st]['family']['all'] - pop[st]['fit']['all']} if 'all' in pop[st]['fit']
                                else {}))
                    for st in pop}
         st, views = f.cost
         q = st if views == 'strength' else f'guard/{st}'
-        cost = cost_reading(M.paired(fv[h]['values'][q], fam[h]['values'][q]),
-                            lock['stored']['cost'][fit]['spread'])
-        out[name] = dict(falls=fl, population=pop, population_fall=popfall, cost=dict(cost, quantity=q))
-    r = readings(out['read_half']['falls']['stage'], out['all']['falls']['stage'])
+        cost = cost_reading(M.paired(fv[h]['values'][q], fmv[h]['values'][q]), stored['cost'][fit]['spread'])
+        if cost.get('n'):
+            cost['stands_rounded'] = bool(np.isfinite(cost['se']) and cost['rise'] > IMPROVE_SE * cost['se']
+                                          and cost['rise'] > stored['cost'][fit]['entry_spread'])
+        out[name] = dict(falls=fl, population=pop, population_fall=popfall, cost=dict(cost, quantity=q),
+                         family_population_pairs=len(fam_runs), population_no_reading=rec['population_no_reading'])
+    rh, al = out['read_half']['falls']['stage'], out['all']['falls']['stage']
+    r = readings(rh, al)
+    r.update(stands_stored=stands(rh['fall'], rh['se'], stored['control_fall_stored']),
+             stands_all_flies_stored=stands(al['fall'], al['se'], stored['control_fall_stored']),
+             above_control_4_stored=bool(rh['fall'] > stored['control_fall_4_stored']))
+    if n_unheld:
+        whole = sorted(fl_ for fl_ in FLY_LABELS if all((w, fl_) in pairs for w in f.read_wirings))
+        bal = {}
+        for h, name in ((f.e136_half, 'read_half'), (None, 'all')):
+            ch = M.paired(fv[h]['values']['stage'], fmv[h]['values']['stage'])
+            ch = ch[ch.index.get_level_values(1).isin(whole)]
+            bal[name] = paired_fall(ch)
+        br = readings(bal['read_half'], bal['all']) if bal['read_half'].get('n') else dict(stands=None)
+        rec['balanced'] = dict(flies=whole, read_half=bal['read_half'], all=bal['all'], **br,
+                               stands_differs=bool(br.get('stands') != r['stands']))
     tab = []
     for h, name in ((f.e136_half, 'read_half'), (None, 'all')):
-        for q in QUANTITIES:
-            if q not in fv[h]['values'] or q not in fam[h]['values']:
+        for qq in QUANTITIES:
+            if qq not in fv[h]['values'] or qq not in fmv[h]['values']:
                 continue
-            j = M.paired(fv[h]['values'][q], fam[h]['values'][q])
+            j = M.paired(fv[h]['values'][qq], fmv[h]['values'][qq])
             for (w, fl_), x in j.iterrows():
-                tab.append(dict(fit=fit, reading=name, quantity=q, wiring=w, fly=fl_, fit_value=float(x['a']),
+                tab.append(dict(fit=fit, reading=name, quantity=qq, wiring=w, fly=fl_, fit_value=float(x['a']),
                                 family_value=float(x['b']), change=float(x['change'])))
-    return dict(rec, **r, fall=out['read_half']['falls']['stage']['fall'], se=out['read_half']['falls']['stage']['se'],
-                readings_detail=out, model_flies=pd.DataFrame(tab),
-                prediction=lock['prediction']['fits'][fit])
+    return dict(rec, **r, fall=rh['fall'], se=rh['se'], lost_flies=lost_flies(rh.get('per_fly', {})),
+                readings_detail=out, model_flies=pd.DataFrame(tab), prediction=lock['prediction']['fits'][fit])
 
 
-def realism_rows(rows: pd.DataFrame) -> pd.DataFrame:
-    """Per model fly (the reads' rows): the response rates with APL on and off beside the flies' FLIES_RATE, the held
-    threshold and APL->KC scale against the fit's own at the averaged input (thr_vs_own, apl_vs_own) and against the
-    hold's start (thr_factor, apl_factor), the held parameters, the largest spike counts and any factor at a bound."""
-    cols = ['tag', 'fit', 'wiring', 'fly', 'held', 'rate_on', 'rate_off', 'rate_ratio', 'thr_vs_own', 'apl_vs_own',
-            'thr_factor', 'apl_factor', *PARAM_KEYS, 'max_count_on', 'max_count_off', 'at_bound_thr', 'at_bound_apl']
+def differs_under_stored(fit: str, s: Mapping) -> List[str]:
+    """(g): the readings of a fit that differ under the stored controls (0.0403, 0.05002) or the entry's rounded cost
+    spread, in words."""
+    out = []
+    for k, k0, what in (('stands_stored', 'stands', 'the fall stands'),
+                        ('stands_all_flies_stored', 'stands_all_flies', 'the fall stands against all the flies'),
+                        ('above_control_4_stored', 'above_control_4', 'the fall is above the four-factor control')):
+        if s.get(k) is not None and s.get(k0) is not None and bool(s[k]) != bool(s[k0]):
+            out.append(f"{fit}: '{what}' is {s[k0]} under the entry's control and {s[k]} under the stored one")
+    c = ((s.get('readings_detail_summary') or {}).get('read_half') or {}).get('cost') or {}
+    if c.get('stands_rounded') is not None and c.get('stands') is not None and c['stands_rounded'] != c['stands']:
+        out.append(f"{fit}: the cost stands is {c['stands']} under the stored spread and {c['stands_rounded']} under "
+                   "the entry's rounded one")
+    return out
+
+
+def score_outcome(fits: Mapping[str, Mapping], identities_bad: Sequence[str] = ()) -> dict:
+    """The score's outcome (the rulings' edits 4, 6 and 8 on `outcomes`): no letter while a fit that is not stopped
+    lacks any of its reads ('reads incomplete') or any pair's inputs differ ('inputs differ'); (z) for every fit where
+    an identity outside the fits' own is not exact; provisional where a fit has more than POPULATION_UNHELD_MAX
+    unheld."""
+    oc = outcomes({f: dict(stands=s.get('stands'), stopped=s.get('stopped'), stopped_why=s.get('stopped_why'))
+                   for f, s in fits.items()})
+    if identities_bad and oc.get('letter') != 'z':
+        oc = dict(letter='z', stopped=list(READ_FITS), why={'identities': list(identities_bad)})
+    incomplete = sorted(f for f, s in fits.items() if not s.get('stopped') and not s.get('complete'))
+    bad = sorted(f for f, s in fits.items() if s.get('n_bad_inputs'))
+    if incomplete:
+        oc = dict(letter=None, why='reads incomplete', incomplete=incomplete, as_read=oc)
+    elif bad:
+        oc = dict(letter=None, why='inputs differ', fits=bad, as_read=oc)
+    if any(s.get('population_no_reading') for s in fits.values()):
+        oc['provisional'] = True
+    return oc
+
+
+def realism_rows(rows: pd.DataFrame, fam: Optional[pd.DataFrame] = None) -> pd.DataFrame:
+    """Per model fly (the reads' rows): the host, the counts against their targets and whether exact, the response
+    rates with APL on and off beside the flies' FLIES_RATE, the held threshold and APL->KC scale against the fit's own
+    at the averaged input (thr_vs_own, apl_vs_own) and against the hold's start (thr_factor, apl_factor), the held
+    parameters, the largest spike counts and any factor at a bound; beside them the family twin's host, counts,
+    exactness and hold factors from E147's rows (`fam`, indexed by (wiring, fly); the rulings' edit 9)."""
+    cols = ['tag', 'fit', 'wiring', 'fly', 'host', 'held', 'n_on', 'n_off', 'target_on', 'target_off', 'held_exact',
+            'rate_on', 'rate_off', 'rate_ratio', 'thr_vs_own', 'apl_vs_own', 'thr_factor', 'apl_factor', *PARAM_KEYS,
+            'max_count_on', 'max_count_off', 'at_bound_thr', 'at_bound_apl']
+    fcols = ('host', 'n_on', 'n_off', 'held_exact', 'thr_factor', 'apl_factor')
     if rows.empty:
-        return pd.DataFrame(columns=cols + ['flies_rate'])
+        return pd.DataFrame(columns=cols + ['flies_rate'] + [f'family_{c}' for c in fcols])
     out = rows[[c for c in cols if c in rows.columns]].copy()
     out['flies_rate'] = FLIES_RATE
+    for c in fcols:
+        out[f'family_{c}'] = [fam[c].get((w, fl), np.nan) if fam is not None and c in fam.columns else np.nan
+                              for w, fl in zip(out.wiring, out.fly)]
     return out
 
 
@@ -1601,9 +1750,10 @@ def _md(df: pd.DataFrame, floatfmt: str = '.3f') -> str:
 
 
 def part_score() -> dict:
-    """Part S (no simulation; refused without the committed rulings): per fit `score_fit`, then the outcome; writes
-    score_falls.csv, score_model_flies.csv, score_by_fly.csv, score_population.csv, score_costs.csv,
-    score_realism.csv, classes.json, tables.md and provenance_score.json."""
+    """Part S (no simulation; refused without the committed rulings): per fit `score_fit`, then the outcome
+    (`score_outcome`); writes score_falls.csv, score_model_flies.csv, score_by_fly.csv, score_population.csv,
+    score_costs.csv, score_realism.csv, classes.json, tables.md and provenance_score.json. Tables are written whether
+    or not a letter is read."""
     t0 = time.time()
     lock = require_lock()
     rulings = require_rulings()
@@ -1640,25 +1790,37 @@ def part_score() -> dict:
                                   fit_strength=v['fit']['strength'],
                                   fall_strength=d['population_fall'][st]['strength'],
                                   family_all=v['family'].get('all'), fit_all=v['fit'].get('all'),
-                                  fall_all=d['population_fall'][st].get('all')))
+                                  fall_all=d['population_fall'][st].get('all'),
+                                  family_pairs=d['family_population_pairs'], no_reading=d['population_no_reading']))
             c = d['cost']
             crows.append(dict(fit=fit, reading=name, quantity=c['quantity'], n=c.get('n'), rise=c.get('rise'),
-                              se=c.get('se'), spread=c.get('spread'), stands=c.get('stands')))
+                              se=c.get('se'), spread=c.get('spread'), stands=c.get('stands'),
+                              entry_spread=lock['stored']['cost'][fit]['entry_spread'],
+                              stands_rounded=c.get('stands_rounded')))
         s['readings_detail_summary'] = {n: dict(stage=d['falls'].get('stage'), cost=d['cost'],
-                                                population_fall=d['population_fall'].get('stage'))
+                                                population_fall=d['population_fall'].get('stage'),
+                                                population_no_reading=d['population_no_reading'])
                                         for n, d in det.items()}
         fits[fit] = s
-    oc = outcomes({f: dict(stands=s.get('stands'), stopped=s.get('stopped'), stopped_why=s.get('stopped_why'))
-                   for f, s in fits.items()})
-    if bad and oc.get('letter') != 'z':
-        oc = dict(letter='z', stopped=list(READ_FITS), why={'identities': bad})
+    oc = score_outcome(fits, bad)
+    rd = {f: fits[f].get('readings_detail_summary', {}).get('read_half', {}) for f in fits}
     beside = dict(
-        d={f: fits[f].get('readings_detail_summary', {}).get('read_half', {}).get('cost', {}).get('stands')
+        d={f: dict(stands=rd[f].get('cost', {}).get('stands'),
+                   stands_rounded=rd[f].get('cost', {}).get('stands_rounded')) for f in fits},
+        e={f: dict(population_fall=rd[f].get('population_fall'), no_reading=rd[f].get('population_no_reading'))
            for f in fits},
-        e={f: fits[f].get('readings_detail_summary', {}).get('read_half', {}).get('population_fall') for f in fits},
-        f={f: sorted(k for k, v in (fits[f].get('readings_detail_summary', {}).get('read_half', {}).get('stage') or {})
-                     .get('per_fly', {}).items() if v >= 0) for f in fits},
-        g={f: dict(near_tie=fits[f].get('near_tie'), why=fits[f].get('near_tie_why')) for f in fits})
+        f=dict(**{f: fits[f].get('lost_flies') for f in fits}, A1=a1_lost_flies()),
+        g=dict(near_ties={f: dict(near_tie=fits[f].get('near_tie'), why=fits[f].get('near_tie_why')) for f in fits},
+               differs_under_stored=[x for f in fits for x in differs_under_stored(f, fits[f])]),
+        halves=dict(read={f: FITS[f].read_half for f in fits}, all_flies_hold=dict(F='b', W='a'), A1='b',
+                    note="F's fall is against half a, A1's and W's against half b; all the flies hold the half each "
+                         "fit was fitted to (F: half b; W: half a)"))
+    bad_inputs = dict(tags=[b['tag'] for f in fits for b in fits[f].get('bad_inputs', [])],
+                      details=[b for f in fits for b in fits[f].get('bad_inputs', [])],
+                      n_bitwise=sum(fits[f].get('input_check', {}).get('n_bitwise', 0) for f in fits),
+                      n_within_atol=sum(fits[f].get('input_check', {}).get('n_within_atol', 0) for f in fits),
+                      max_abs_diff=max([fits[f].get('input_check', {}).get('max_abs_diff', 0.0) for f in fits]
+                                       or [0.0]))
     if frows:
         _write_csv(pd.DataFrame(frows), 'score_falls.csv')
     if mrows:
@@ -1669,19 +1831,57 @@ def part_score() -> dict:
         _write_csv(pd.DataFrame(prows), 'score_population.csv')
     if crows:
         _write_csv(pd.DataFrame(crows), 'score_costs.csv')
-    _write_csv(realism_rows(rows), 'score_realism.csv')
+    _write_csv(realism_rows(rows, family_rows(WIRINGS)), 'score_realism.csv')
     classes = dict(time=_now(), host=_host(), lock_sha256=lock['sha256'], rulings_sha256=rulings['sha256'],
-                   n_reads=int(len(rows)), fits=fits, outcome=oc, beside=beside, identities_not_exact=bad,
-                   prediction=lock['prediction'])
+                   n_reads=int(len(rows)), fits=fits, outcome=oc, beside=beside, bad_inputs=bad_inputs,
+                   identities_not_exact=bad, prediction=lock['prediction'])
     _write_json(results_dir() / 'classes.json', classes)
-    lines = [f'# E166 score ({_now()}, {_host()})', '', f"outcome: ({oc.get('letter')}) "
-             f"{OUTCOMES.get(oc.get('letter'), '')}", '']
+    letter = oc.get('letter')
+    lines = [f'# E166 score ({_now()}, {_host()})', '',
+             f"outcome: ({letter}) {OUTCOMES.get(letter, '')}" if letter else f"outcome: no letter ({oc.get('why')})",
+             '']
+    if oc.get('provisional'):
+        lines += ['the letter is provisional: a fit has more than '
+                  f'{POPULATION_UNHELD_MAX} of its model flies unheld (a planner is asked)', '']
+    if oc.get('c_word'):
+        lines += ["(z) stops F alone and W's fall does not stand: what (c) asks is done", '']
+    lines += [beside['halves']['note'], '']
+    hold_rows = [dict(fit=f, read=fits[f]['n_read'], planned=fits[f]['n_planned'], unheld=fits[f]['n_unheld'],
+                      bad_inputs=fits[f]['n_bad_inputs'], used=fits[f]['n_used'],
+                      fit_holds_exact=f"{fits[f]['holds_exact']['fit']} of {fits[f]['holds_exact']['fit_of']}",
+                      family_holds_exact=f"{fits[f]['holds_exact']['family']} of "
+                                         f"{fits[f]['holds_exact']['family_of']}")
+                 for f in fits]
+    lines += ['## Reads and holds', '', _md(pd.DataFrame(hold_rows))]
+    if bad_inputs['tags']:
+        lines += ["## Pairs whose inputs differ (not scored; posted and read again)", '',
+                  _md(pd.DataFrame(bad_inputs['details']))]
     if frows:
         fr = pd.DataFrame(frows)
         lines += ['## Falls (megamat stage error and stages, strength; guard/ every view)', '',
                   _md(fr[['fit', 'reading', 'quantity', 'n', 'fall', 'se', 'n_model_flies_falling', 'stands']])]
+    stored_rows = [dict(fit=f, stands=fits[f].get('stands'), stands_stored=fits[f].get('stands_stored'),
+                        stands_all_flies=fits[f].get('stands_all_flies'),
+                        stands_all_flies_stored=fits[f].get('stands_all_flies_stored'),
+                        above_control_4=fits[f].get('above_control_4'),
+                        above_control_4_stored=fits[f].get('above_control_4_stored'),
+                        near_tie=fits[f].get('near_tie')) for f in fits]
+    lines += ["## The readings under the entry's and the stored controls (g)", '', _md(pd.DataFrame(stored_rows))]
+    lines += [f'- {x}' for x in beside['g']['differs_under_stored']] or ['- none differs']
+    lines += ['']
+    bal = [dict(fit=f, flies=' '.join(fits[f]['balanced']['flies']), fall=fits[f]['balanced']['read_half'].get('fall'),
+                se=fits[f]['balanced']['read_half'].get('se'), stands=fits[f]['balanced'].get('stands'),
+                stands_differs=fits[f]['balanced']['stands_differs']) for f in fits if 'balanced' in fits[f]]
+    if bal:
+        lines += ['## With unheld: the fall over the input flies held on all four wirings', '', _md(pd.DataFrame(bal))]
+    lines += ["## (f): input flies whose fall is not above the control (leads)", '']
+    for f, v in beside['f'].items():
+        if v:
+            lines.append(f"- {f}: {', '.join(v['not_above_control']) or 'none'} (at or above zero: "
+                         f"{', '.join(v['at_or_above_zero']) or 'none'})")
+    lines += ['']
     if prows:
-        lines += ["## The population's fall", '', _md(pd.DataFrame(prows))]
+        lines += ["## The population's fall (no reading where no_reading)", '', _md(pd.DataFrame(prows))]
     if crows:
         lines += ['## Costs (beside)', '', _md(pd.DataFrame(crows))]
     (results_dir() / 'tables.md').write_text('\n'.join(lines) + '\n')
@@ -1689,7 +1889,7 @@ def part_score() -> dict:
                 dict(part='score', script=SCRIPT, **commits(), host=_host(), time=_now(), lock_sha256=lock['sha256'],
                      rulings_sha256=rulings['sha256'], seconds=round(time.time() - t0, 1),
                      reads=sorted(rows.tag.astype(str)) if len(rows) else []))
-    print(f"score: outcome ({oc.get('letter')}) in {time.time() - t0:.0f} s", flush=True)
+    print(f"score: outcome ({letter}) in {time.time() - t0:.0f} s", flush=True)
     return classes
 
 

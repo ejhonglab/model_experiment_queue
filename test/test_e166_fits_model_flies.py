@@ -253,37 +253,164 @@ def _values(m, wirings, noise=0.0, seed=0):
     return {q: pd.Series(1.0 - m + noise * rng.standard_normal(len(idx)), index=idx) for q in E.QUANTITIES}
 
 
-def test_score_fit_on_planted_model_flies(planted, monkeypatch):
-    """The score's assembly: a fit whose planted values fall by 0.07 against the family on every quantity stands;
-    its cost (a quantity planted to rise) stands; unheld model flies are left out and counted; more than half unheld
-    stops the fit."""
+def _score_planted(monkeypatch, fit_m=0.07, noise=0.001, cost_rise=0.14, bad_tags=()):
+    """`score_fit`'s inputs planted: the reads saved, their inputs their twins' except `bad_tags`, E147's family rows,
+    and `model_fly_values` returning planted values (the fit's falling by `fit_m`); records the family runs read."""
     fit = E.FITS['F']
-    rows = pd.DataFrame([dict(tag=E.point_tag('F', f, w), fit='F', fly=f, wiring=w, held=True)
-                         for w in fit.read_wirings for f in E.FLY_LABELS])
-    rows.loc[0, 'held'] = False
+    seen = {}
     monkeypatch.setattr(E, 'saved', lambda tag: True)
-    monkeypatch.setattr(E, 'e147_runs', lambda setting, wirings: {'family': None})
-    fit_vals = _values(0.07, fit.read_wirings, 0.001, seed=1)
-    fit_vals['kc_claw'] = fit_vals['kc_claw'] + 0.14                               # a rise of 0.07 at the claws
+    monkeypatch.setattr(E, 'e147_runs', lambda setting, wirings: {E.family_tag(f, w): (w, f, None)
+                                                                  for w in wirings for f in E.FLY_LABELS})
+    monkeypatch.setattr(E, 'pair_inputs', lambda rows: (
+        [dict(tag=t, twin='x', why='beyond INPUT_ATOL', max_abs_diff=1e-6) for t in rows.tag if t in bad_tags],
+        dict(n_bitwise=int((~rows.tag.isin(bad_tags)).sum()), n_within_atol=0, max_abs_diff=0.0,
+             n_bad=int(rows.tag.isin(bad_tags).sum()))))
+    fam_rows = pd.DataFrame([dict(wiring=w, fly=f, host='disco', n_on=2694, n_off=5939, held_exact=f != 'f0',
+                                  thr_factor=1.0, apl_factor=1.0) for w in fit.read_wirings for f in E.FLY_LABELS])
+    monkeypatch.setattr(E, 'family_rows', lambda wirings: fam_rows.set_index(['wiring', 'fly']))
+    fit_vals = _values(fit_m, fit.read_wirings, noise, seed=1)
+    fit_vals['kc_claw'] = fit_vals['kc_claw'] + cost_rise
     fam_vals = _values(0.0, fit.read_wirings)
 
     def mfv(runs, halves):
-        vals = fam_vals if 'family' in runs else {q: v.drop(index=[('P3', 'f0')]) for q, v in fit_vals.items()}
+        keys = [(w, f) for w, f, _ in runs.values()]
+        is_fam = all(str(t).startswith('family_') for t in runs)
+        if is_fam:
+            seen['family'] = keys
+        src = fam_vals if is_fam else fit_vals
+        vals = {q: v.loc[keys] for q, v in src.items()}
         pop = {st: dict(strength=0.9, all=1.0) for st in E.LOSS_STAGES}
-        pop['stage'] = dict(strength=0.9 if 'family' in runs else 0.85)
+        pop['stage'] = dict(strength=0.9 if is_fam else 0.85)
         return {h: dict(values=vals, population=pop, sides={}) for h in halves}
     monkeypatch.setattr(E, 'model_fly_values', mfv)
-    lock = dict(sha256='abc', stored=dict(cost=dict(F=dict(spread=0.0167))), prediction=dict(fits=dict(F={})))
+    lock = dict(sha256='abc', stored=dict(cost=dict(F=dict(spread=0.0167, entry_spread=0.017)),
+                                          control_fall_stored=0.04029272444686488,
+                                          control_fall_4_stored=0.05002434755854923),
+                prediction=dict(fits=dict(F={})))
+    rows = pd.DataFrame([dict(tag=E.point_tag('F', f, w), fit='F', fly=f, wiring=w, held=True, held_exact=True)
+                         for w in fit.read_wirings for f in E.FLY_LABELS])
+    return rows, lock, seen
+
+
+def test_score_fit_on_planted_model_flies(planted, monkeypatch):
+    """The score's assembly: a fit whose planted values fall by 0.07 against the family on every quantity stands;
+    its cost (a quantity planted to rise) stands; an unheld model fly is left out and counted, the family's population
+    is read over the fit's held pairs and the fall over the input flies held on all four wirings goes beside; more
+    than half unheld stops the fit (the rulings' edits 5 and 6)."""
+    rows, lock, seen = _score_planted(monkeypatch)
+    rows.loc[0, 'held'] = False                                                    # P3 f0
     s = E.score_fit('F', rows, lock)
     assert s['n_unheld'] == 1 and s['n_used'] == 35 and not s['stopped'] and not s['e147_no_class']
+    assert s['complete'] and not s['population_no_reading'] and s['all_flies_half'] == 'b'
     assert s['fall'] == pytest.approx(0.07, abs=2e-3) and s['stands'] and s['near_tie'] is False
+    assert s['stands_stored'] and s['above_control_4_stored']
     det = s['readings_detail']['read_half']
     assert det['falls']['stage']['n'] == 35 and det['cost']['stands'] and det['cost']['quantity'] == 'kc_claw'
+    assert det['cost']['stands_rounded'] and det['family_population_pairs'] == 35
     assert det['population_fall']['stage']['strength'] == pytest.approx(0.05)
+    assert len(seen['family']) == 35 and ('P3', 'f0') not in seen['family']
+    assert s['balanced']['flies'] == list(E.FLY_LABELS[1:]) and s['balanced']['read_half']['n'] == 32
+    assert s['balanced']['stands'] and not s['balanced']['stands_differs']
+    assert s['holds_exact'] == dict(fit=36, fit_of=36, family=32, family_of=36)
+    assert s['lost_flies'] == dict(not_above_control=[], at_or_above_zero=[])
     assert set(s['model_flies'].reading) == {'read_half', 'all'} and len(s['model_flies']) == 2 * 35 * len(E.QUANTITIES)
+    rows['held'] = [i >= 5 for i in range(36)]                                     # 5 of 36 unheld
+    s = E.score_fit('F', rows, lock)
+    assert s['population_no_reading'] and not s['stopped'] and s['readings_detail']['all']['population_no_reading']
     rows['held'] = [i >= 19 for i in range(36)]                                    # 19 of 36 unheld
     s = E.score_fit('F', rows, lock)
     assert s['stopped'] and '19 of 36' in s['stopped_why'] and s['e147_no_class']
+
+
+def test_score_fit_leaves_out_pairs_whose_inputs_differ(planted, monkeypatch):
+    """The rulings' edit 3: a pair whose inputs differ is left out of every value and listed."""
+    bad = E.point_tag('F', 'f4', 'M2')
+    rows, lock, seen = _score_planted(monkeypatch, bad_tags=(bad,))
+    s = E.score_fit('F', rows, lock)
+    assert s['n_bad_inputs'] == 1 and s['n_used'] == 35 and [b['tag'] for b in s['bad_inputs']] == [bad]
+    assert ('M2', 'f4') not in seen['family'] and s['readings_detail']['read_half']['falls']['stage']['n'] == 35
+    assert E.score_outcome({'F': dict(s, complete=True), 'W': dict(stands=True, complete=True)})['why'] == \
+        'inputs differ'
+
+
+def test_readings_under_the_stored_controls(planted, monkeypatch):
+    """The rulings' edit 5: a fall of 0.0402 with a tiny standard error stands under the entry's 0.040 and not under
+    the stored 0.0403, and (g) names it; a cost rise of 0.0168 stands under the stored spread 0.0167 and not under the
+    entry's 0.017."""
+    rows, lock, _ = _score_planted(monkeypatch, fit_m=0.0402, noise=1e-6, cost_rise=0.0402 + 0.0168)
+    s = E.score_fit('F', rows, lock)
+    assert s['stands'] and s['stands_stored'] is False and s['near_tie']
+    c = s['readings_detail']['read_half']['cost']
+    assert c['stands'] and not c['stands_rounded']
+    s['readings_detail_summary'] = {n: dict(cost=d['cost']) for n, d in s['readings_detail'].items()}
+    d = E.differs_under_stored('F', s)
+    assert any("'the fall stands'" in x for x in d) and any('cost stands' in x for x in d)
+    assert not any('four-factor' in x for x in d)
+
+
+def test_score_outcome_letter_once_provisional_and_c_word():
+    """The rulings' edits 4, 6 and 8: no letter while a fit that is not stopped lacks reads or any pair's inputs
+    differ; provisional beyond four unheld; (z) for every fit on an identity outside the fits'; (z) stopping F alone
+    with W's fall not standing says what (c) asks is done."""
+    full = dict(complete=True, stopped=False, n_bad_inputs=0)
+    oc = E.score_outcome(dict(F=dict(full, stands=False), W=dict(full, stands=True)))
+    assert oc['letter'] == 'b' and 'provisional' not in oc
+    oc = E.score_outcome(dict(F=dict(full, stands=False, complete=False), W=dict(full, stands=True)))
+    assert oc['letter'] is None and oc['why'] == 'reads incomplete' and oc['incomplete'] == ['F']
+    assert oc['as_read']['letter'] == 'b'
+    oc = E.score_outcome(dict(F=dict(full, stopped=True, stopped_why='x', complete=False), W=dict(full, stands=False)))
+    assert oc['letter'] == 'z' and oc['c_word'] and oc['beside'] == {'W': False}
+    oc = E.score_outcome(dict(F=dict(full, stands=True), W=dict(full, stands=True, population_no_reading=True)))
+    assert oc['letter'] == 'a' and oc['provisional']
+    oc = E.score_outcome(dict(F=dict(full, stands=True), W=dict(full, stands=True)), identities_bad=['2'])
+    assert oc['letter'] == 'z' and oc['stopped'] == ['F', 'W']
+    assert 'c_word' not in E.outcomes(dict(F=dict(stopped=True), W=dict(stands=True)))
+    assert 'c_word' not in E.outcomes(dict(F=dict(stopped=True), W=dict(stopped=True)))
+
+
+def test_lost_flies_and_a1s():
+    """The rulings' edit 7: (f) lists the input flies whose mean change is at or above minus 0.040, those at or above
+    zero marked; A1's f2 and f3 (falls 0.007 and 0.004) are listed."""
+    per_fly = dict(f0=-0.09, f1=-0.041, f2=-0.007, f3=-0.004, f4=0.0, f5=0.02, f6=-0.04)
+    r = E.lost_flies(per_fly)
+    assert r == dict(not_above_control=['f2', 'f3', 'f4', 'f5', 'f6'], at_or_above_zero=['f4', 'f5'])
+    assert E.a1_lost_flies() == dict(not_above_control=['f2', 'f3'], at_or_above_zero=[])
+
+
+def test_pair_inputs_on_saved_inputs(planted, monkeypatch, tmp_path):
+    """The rulings' edit 3: each read's saved input against its family twin's: the same hash, or every entry within
+    1e-9 Hz; beyond it, or not saved, the pair fails."""
+    orn = _orn().astype(float)
+    fam_dir = tmp_path / 'fam'
+    fam_dir.mkdir()
+    monkeypatch.setattr(E, 'e147_dirs', lambda tag: [fam_dir])
+    rows = []
+    for i, (fly, shift) in enumerate((('f0', 0.0), ('f1', 1e-12), ('f2', 1e-6), ('f3', None))):
+        tag = E.point_tag('F', fly, 'P3')
+        rows.append(dict(tag=tag, fit='F', fly=fly, wiring='P3'))
+        orn.to_parquet(fam_dir / f'{E.family_tag(fly, "P3")}_orn.parquet')
+        if shift is not None:
+            d = E.run_dirs('F', 'P3', fly)[0]
+            x = orn.copy()
+            x.iloc[0, 0] += shift
+            x.to_parquet(d / f'{tag}_orn.parquet')
+    bad, check = E.pair_inputs(pd.DataFrame(rows))
+    assert check['n_bitwise'] == 1 and check['n_within_atol'] == 1 and check['n_bad'] == 2
+    assert 0 < check['max_abs_diff'] <= 1e-9
+    assert [(b['tag'][-5:], b['why']) for b in bad] == [('f2_P3', 'beyond INPUT_ATOL'), ('f3_P3', 'input not saved')]
+
+
+def test_realism_rows_carry_the_family_twin():
+    """The rulings' edit 9: score_realism.csv's rows carry the read's host and the family twin's host, counts,
+    exactness and hold factors."""
+    rows = pd.DataFrame([dict(tag='F_megamat_f0_P3', fit='F', wiring='P3', fly='f0', host='hal', held=True, n_on=2694,
+                              n_off=5939, target_on=2694, target_off=5939, held_exact=True)])
+    fam = pd.DataFrame([dict(wiring='P3', fly='f0', host='disco', n_on=2694, n_off=5941, held_exact=False,
+                             thr_factor=0.98, apl_factor=1.02)]).set_index(['wiring', 'fly'])
+    r = E.realism_rows(rows, fam).iloc[0]
+    assert r['host'] == 'hal' and r['family_host'] == 'disco' and r['family_n_off'] == 5941
+    assert not r['family_held_exact'] and r['family_apl_factor'] == 1.02 and r['flies_rate'] == E.FLIES_RATE
+    assert 'family_thr_factor' in E.realism_rows(rows.iloc[:0]).columns
 
 
 def test_reads_and_score_refuse_without_the_rulings(planted, monkeypatch, tmp_path):
