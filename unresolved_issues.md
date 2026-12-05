@@ -280,6 +280,16 @@ directory's notes/ and are linked from here.
 
 ## Resolved
 
+### E164's score read part V from the previous score's table (found 2026-12-04 20:00, hal's E164 write-up subagent; resolved 2026-12-04 21:05, queue e2d09f1)
+- **What.** `part_score` (experiments/E164_apl_evenness_stages.py) called `part_v_status` before writing its own
+  score_panels.csv, and atlas's `six_change` reads the six flies' sign from that file. The final score (19:55) therefore
+  read the second score's table, which lacked D1L, and recorded `part_v.e164` as "waiting on part V (KeyError: 'D1L')".
+- **What it affected.** classes.json's `part_v` field only; D1L is the one arm of E164 beyond the spread at validation2.
+  No class, letter or other table.
+- **Done.** The call moved after the table is written (e2d09f1). Part V for D1L was read from the saved runs at bb49208
+  (results/E164_apl_evenness_stages/part_v_e164.csv, part_v_e164_wirings.csv, part_v_e164.json; "the six's alone"),
+  and E164's note gives that reading and says why classes.json still waits. The score was not rerun.
+
 ### The Summary's "last model experiment" was stuck at 2026-11-26 20:42 (found 2026-11-29 18:37, hal; resolved 2026-11-29, hal)
 - **What.** `reports/report_values.py`'s `_last_experiment` matched only index rows whose state is exactly "completed".
   Rows since E145 (completed 2026-11-27 17:31) read "completed (outcome ...)" and were skipped.
