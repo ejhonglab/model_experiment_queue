@@ -270,6 +270,9 @@ def test_part_v_waits_without_atlas_reading_this_experiment(monkeypatch, tmp_pat
         raise NotImplementedError(f'{source=}')
     fake.part_v = part_v
     monkeypatch.setitem(sys.modules, 'experiments.E164_part_v', fake)
+    # `from experiments import E164_part_v` takes the package's attribute once another test imported the real module
+    import experiments
+    monkeypatch.setattr(experiments, 'E164_part_v', fake, raising=False)
     assert G.part_v_status(['Q3'])['e164'].startswith('waiting on part V')
 
 

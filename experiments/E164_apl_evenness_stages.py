@@ -2146,7 +2146,6 @@ def part_score(arms: Optional[Sequence[str]] = None) -> dict:
                                           entry_classes['weight_or_assignment_matched'], q3v.get('minus_draws_mean'),
                                           float(q3v.get('spread', np.nan)), qp_beyond)
         v2_arms = [a for a in names if (classes.get(a) or {}).get('validation2_beyond_spread')]
-        part_v = part_v_status(v2_arms)
         idents = {pth.stem.split('_', 1)[1]: _read_json(pth) for pth in out_dir().glob('identity_*.json')}
         identity_failed = any(r.get('exact') is not True or r.get('lock_sha256') != lock['sha256']
                               for r in idents.values())
@@ -2193,6 +2192,8 @@ def part_score(arms: Optional[Sequence[str]] = None) -> dict:
                 tab['apl_off_family_by_construction'] = tab['arm'].isin(fam_off) & (tab['condition'] == 'off')
         panels.to_csv(d / 'score_panels.csv', index=False)
         g_panels.to_csv(d / 'score_panels_all_views.csv', index=False)
+        # after score_panels.csv: part V's six_change reads this score's table, not the previous score's
+        part_v = part_v_status(v2_arms)
         apl.to_csv(d / 'score_apl16.csv', index=False)
         pd.DataFrame(eff_rows).to_csv(d / 'score_apl_effect.csv', index=False)
         co.to_csv(d / 'score_coresponse.csv', index=False)
