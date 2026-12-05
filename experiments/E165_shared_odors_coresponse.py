@@ -10,8 +10,11 @@ response rate) and its APL16 run on its eight wirings, each read through its own
 noise, set on the whole panel, then on the shared odors only; the saved runs of D1, K0 (E161), D1L, Q2 (E164), C1 at
 the family (E163) and A1 (E136, on its four wirings) beside.
 
-Phase 1 (this code): the lock and part L's identities. No run is read on the shared odors before the planner's rulings
-on the lock's open points are committed (`shared_values` refuses); parts F, M, T and the score are phase 2.
+Phase 1: the lock and part L's identities. Phase 2, after the planner's rulings on the lock's 16 open points
+(notes/E165_rulings.md and its edits, notes/E165_rulings_edits.md; planned by a Fable subagent, claude-fable-5-2,
+spawned from viki 2026-12-04 21:48), recorded in experiments/E165_rulings.json before any run is read on the shared odors
+(`shared_values` and parts F, M, T and the score refuse without it): parts F, M (read once), T (read once) and the
+score. The lock stands byte for byte; where a ruling differs from a line of it, the ruling is of record.
 
 The interface (every name below is in this module):
 - The shared odors, the sets and the runs: SHARED_ODORS, SETS, RUNS, ARMS, ARM_SOURCES, ARM_WIRINGS; `shared_odors()`,
@@ -23,14 +26,21 @@ The interface (every name below is in this module):
 - The statistics (E160's): `table_stats`, `set_stats`, `set_values`, `set_summary`; the joint resamples
   `joint_draws`; `gap`, `excess_rows`, `exceeds_gap`, `above_class`, `no_room`, `between_sets`; the outcome
   `outcome`.
-- The lock: `lock_contents()`, `make_lock()`, `require_lock()`, OPEN_POINTS; the rulings' gate `require_rulings()`.
+- The lock: `lock_contents()`, `make_lock()`, `require_lock()`, OPEN_POINTS; the rulings: RULINGS,
+  `make_rulings_record()`, `require_rulings()`.
 - Part L's identities: `identity_flies()`, `identity_runs()`, `identity_arms()`, `part_identity()`.
-- Parts F, M, T and the score: `part_f()`, `part_m()`, `part_t()`, `score()` (phase 2, after the planner's rulings).
+- Parts F, M, T and the score: FOOTING_LABELS, `fly_footings()`, `set_side`, `run_footings`, `model_block` (with
+  `xg_check`: X - G = H + Y), `matched_beside` (E160's matched reading, beside), `arm_rows`, `arm_summary`,
+  `score_letters`; `part_f()`, `part_m()`, `part_t()`, `score()`.
 
 Usage (from the repository root, with -m):
     ./venv/bin/python -u -m experiments.E165_shared_odors_coresponse --part lock      # then commit experiments/E165_lock.json
     ./venv/bin/python -u -m experiments.E165_shared_odors_coresponse --part identity  # part L's identities
-    ./venv/bin/python -u -m experiments.E165_shared_odors_coresponse --part flies|model|arms|score   # phase 2
+    ./venv/bin/python -u -m experiments.E165_shared_odors_coresponse --part rulings   # then commit experiments/E165_rulings.json
+    ./venv/bin/python -u -m experiments.E165_shared_odors_coresponse --part flies     # part F (may be run again)
+    ./venv/bin/python -u -m experiments.E165_shared_odors_coresponse --part model     # part M, once
+    ./venv/bin/python -u -m experiments.E165_shared_odors_coresponse --part arms      # part T, once
+    ./venv/bin/python -u -m experiments.E165_shared_odors_coresponse --part score
 """
 from __future__ import annotations
 
@@ -433,61 +443,85 @@ def above_class(model: Sequence[float], flies: Sequence[float]) -> dict:
 
 
 def no_room(megamat: Sequence[float], control: Sequence[float]) -> dict:
-    """"No room" as written: megamat's flies' mean plus their most atypical fly's distance lies below the control
-    flies' mean minus theirs. Beside: "the room", the overlap of the two spreads (each set's mean plus or minus its most
-    atypical fly's distance), its ends, and whether the spreads are apart in either direction."""
+    """"No room" as ruled (notes/E165_rulings.md, no_room_direction; edit 2): the two sets' spreads (each set's mean
+    plus or minus its most atypical fly's distance from the other flies' mean) do not overlap, in either direction
+    (`no_room` = `apart_either_way`), with `direction` 'megamat below', 'megamat above' or ''. The lock's one-direction
+    line (megamat's flies' mean plus their most atypical fly's distance below the control flies' mean minus theirs)
+    stays as `megamat_below_control`. Beside: "the room", the overlap of the two spreads, and its ends."""
     m = np.asarray(megamat, dtype=float)
     c = np.asarray(control, dtype=float)
     am, ac = atypical_distance(m), atypical_distance(c)
     m_lo, m_hi = float(m.mean() - am), float(m.mean() + am)
     c_lo, c_hi = float(c.mean() - ac), float(c.mean() + ac)
     lo, hi = max(m_lo, c_lo), min(m_hi, c_hi)
-    return dict(no_room=bool(m_hi < c_lo), megamat_spread=(m_lo, m_hi), control_spread=(c_lo, c_hi),
+    apart = bool(lo > hi)
+    direction = ('megamat below' if m_hi < c_lo else 'megamat above' if m_lo > c_hi else '')
+    return dict(no_room=apart, apart_either_way=apart, direction=direction, megamat_below_control=bool(m_hi < c_lo),
+                megamat_spread_lo=m_lo, megamat_spread_hi=m_hi, control_spread_lo=c_lo, control_spread_hi=c_hi,
                 room=bool(lo <= hi), room_lo=lo if lo <= hi else float('nan'), room_hi=hi if lo <= hi else float('nan'),
-                apart_either_way=bool(lo > hi), megamat_atypical=am, control_atypical=ac)
+                megamat_atypical=am, control_atypical=ac)
 
 
 def between_sets(arm_megamat: Mapping[str, float], arm_apl16: Mapping[str, float], megamat: Sequence[float],
-                 control: Sequence[float]) -> dict:
-    """"Between the sets" (an arm): on six of the eight wirings (three of four) its megamat run lies above megamat's
-    flies' mean and its APL16 run below the control flies' mean, each by more than that set's floor (the distance in
-    the set's one-fly units above the set's floor, E160's mean over 1,000 resamples). Read on the wirings with both
-    runs."""
+                 control: Sequence[float], wirings: Optional[Sequence[str]] = None) -> dict:
+    """"Between the sets" (an arm; edit 3): on six of the eight wirings (three of four; `E160.need_of` of the wirings
+    read) its megamat run lies above megamat's flies' mean and its APL16 run below the control flies' mean, each by
+    more than that set's floor (the distance in the set's one-fly units above the set's floor, E160's mean over 1,000
+    resamples, at the same footing and rung). The name ('between' / 'not between') is given only where the control
+    flies' mean lies above megamat's flies' there; elsewhere the class is 'not named', with the per-wiring halves still
+    given. Read on the wirings with both runs (of `wirings`, default all)."""
     fm, fc = set_summary(megamat), set_summary(control)
-    ws = [w for w in WIRINGS if w in arm_megamat and w in arm_apl16
+    pool = list(WIRINGS) if wirings is None else list(wirings)
+    ws = [w for w in pool if w in arm_megamat and w in arm_apl16
           and np.isfinite(arm_megamat[w]) and np.isfinite(arm_apl16[w])]
     per = {}
     for w in ws:
         dm = (float(arm_megamat[w]) - fm['mean']) / fm['one_fly_unit']
         dc = (fc['mean'] - float(arm_apl16[w])) / fc['one_fly_unit']
-        per[w] = dict(megamat_above_in_units=dm, control_below_in_units=dc,
-                      between=bool(dm > fm['floor'] and dc > fc['floor']))
+        per[w] = dict(megamat_above_in_units=dm, control_below_in_units=dc, megamat_half=bool(dm > fm['floor']),
+                      control_half=bool(dc > fc['floor']), between=bool(dm > fm['floor'] and dc > fc['floor']))
     n, need = len(ws), E160.need_of(len(ws))
     k = int(sum(v['between'] for v in per.values()))
-    cls = NOT_CLASSED if n < E160.MIN_CLASS_WIRINGS else ('between' if k >= need else 'not between')
-    return dict(cls=cls, n_between=k, n_wirings=n, need=need, megamat_floor=fm['floor'], control_floor=fc['floor'],
+    named = bool(fc['mean'] > fm['mean'])
+    if n < E160.MIN_CLASS_WIRINGS:
+        cls = NOT_CLASSED
+    elif not named:
+        cls = 'not named'
+    else:
+        cls = 'between' if k >= need else 'not between'
+    return dict(cls=cls, named=named, n_between=k, n_wirings=n, need=need, wirings=ws,
+                n_megamat_half=int(sum(v['megamat_half'] for v in per.values())),
+                n_control_half=int(sum(v['control_half'] for v in per.values())),
+                megamat_floor=fm['floor'], control_floor=fc['floor'], megamat_mean=fm['mean'], control_mean=fc['mean'],
                 per_wiring=per)
 
 
 OUTCOME_ORDER: Tuple[str, ...] = ('z', 'e', 'd', 'b', 'a', 'c')
+CLASS_KEYS: Tuple[str, ...] = ('A', 'B_control', 'B_megamat')
 
 
-def outcome(classes: Mapping[str, str], sets_differ: bool, exceeds: bool, identity_passed: bool) -> dict:
+def outcome(classes: Mapping[str, str], sets_differ: Optional[bool], exceeds: Optional[bool],
+            identity_passed: bool) -> dict:
     """The first of (z), (e), (d), (b), (a), (c) that applies (the entry's order). `classes`: the megamat run's class
     against megamat's flies at footing A ('A') and at footing B's two main rungs ('B_control', of record, and
-    'B_megamat'); `sets_differ` and `exceeds` at footing B's rung of record. (z) an identity fails; (e) inside at A and
-    at both main rungs; (d) the class differs among the three (open point 'class_turns'); (b) above on all three and
-    the excess exceeds the gap; (a) above, the sets differ and it does not; (c) above, and the sets do not differ."""
-    keys = ('A', 'B_control', 'B_megamat')
-    cl = [classes.get(k) for k in keys]
+    'B_megamat'); `sets_differ` and `exceeds` at the rung the letter is read at (B_control of record; B_megamat for the
+    second rung's letter). (z) an identity fails; (e) inside at A and at both main rungs; (d) the class differs among
+    the three, either way (class_turns); (b) above on all three and the excess exceeds the gap; (a) above, the sets
+    differ and it does not; (c) above, and the sets do not differ (by elimination). No letter (None) where a class is
+    not read or `exceeds` is not classed (None; edit 4)."""
+    cl = [classes.get(k) for k in CLASS_KEYS]
     if not identity_passed:
         return dict(letter='z', why='an identity failed: it stops at the lock')
     if any(c not in ('above', 'inside') for c in cl):
-        return dict(letter=None, why=f'a class is not read ({dict(zip(keys, cl))})')
+        return dict(letter=None, why=f'a class is not read ({dict(zip(CLASS_KEYS, cl))})')
+    if exceeds is None or sets_differ is None:
+        return dict(letter=None, why='"the excess exceeds the gap" or "the sets differ" is not classed')
     if all(c == 'inside' for c in cl):
         return dict(letter='e', why='inside on both footings')
     if len(set(cl)) > 1:
-        return dict(letter='d', why=f'the class turns with the footing ({dict(zip(keys, cl))})')
+        turned = [f'{a}: {x} -> {b}: {y}' for (a, x), (b, y) in zip(zip(CLASS_KEYS, cl), list(zip(CLASS_KEYS, cl))[1:])
+                  if x != y]
+        return dict(letter='d', why=f'the class turns with the footing ({"; ".join(turned)})', turned=turned)
     if exceeds:
         return dict(letter='b', why='above on both footings, and the excess exceeds the gap')
     if sets_differ:
@@ -907,9 +941,105 @@ def require_lock(copy: Optional[Path] = None, shared: Optional[Path] = None, che
     return lock
 
 
-def require_rulings(copy: Optional[Path] = None, shared: Optional[Path] = None) -> dict:
+# ---------------------------------------------------------------------------
+# the rulings on the lock's open points (notes/E165_rulings.md, 2026-12-04 21:48), recorded before parts F, M and T
+
+RULINGS_NOTES: Tuple[str, ...] = ('notes/E165_rulings.md', 'notes/E165_rulings_edits.md')
+RULINGS_PLANNER = 'a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-04 21:48'
+RULE_2 = 'E160 read the co-response not usable (rule 2, its outcome (e)): named beside the letter; no choice rests on it'
+RULINGS: Dict[str, object] = dict(
+    source=("notes/E165_rulings.md, 'Before any run was read on the shared odors: the lock's open points' (planned by "
+            + RULINGS_PLANNER + ', before any run was read on the shared odors) and its Section 5, '
+            "notes/E165_rulings_edits.md (12 edits, applied by viki's Opus code subagent)"),
+    lock=('the lock stands byte for byte (sha256 c5b7d1de06dd...), and part L\'s identities with it; where a ruling '
+          'differs from a line of the lock or adds to it, the ruling is of record'),
+    points={
+        'unreachable_rung': "as coded; a miss is a fault: saved, printed and posted in chat.md before the score; "
+                            "megamat's class at a rung is given on all four flies or not at all",
+        'criterion_moved_for_a_run': 'accepted as locked',
+        'per_fly_or_per_set': 'accepted as locked',
+        'rung_values': 'accepted as locked',
+        'rung_of_record': "as coded: the control flies' response rate carries (b), (a), (c) and the names; the letter "
+                          "again at megamat's flies' response rate, a letter that differs there a near-tie (rule 5); "
+                          'footing A and the rungs 0.05 and 0.125 give values and no letter',
+        'class_turns': "as coded: (d) where the megamat run's class against megamat's flies differs anywhere among "
+                       'footing A and the two main rungs, either way; a class not read at one of the three gives no '
+                       'letter',
+        'outcome_c': "as coded, by elimination; beside, on how many wirings X minus G's interval lies above zero, "
+                     'contains it or lies below',
+        'x_minus_g_cancels': "reads as written: X minus G is the megamat run minus the control flies' mean (= H + Y); "
+                             "no separate draws of megamat's flies; under (b) and (a) the letter is given with H and Y "
+                             'and the megamat run\'s class against the control flies',
+        'joint_draws': 'accepted as locked',
+        'floor_in_between': "as coded (E160's floor in the set's one-fly units, at the same footing and rung); 'between "
+                            "the sets' named only where the control flies' mean lies above megamat's flies' there",
+        'no_room_direction': "changed: 'no room' and (f) read both directions (the spreads do not overlap), with the "
+                             "direction named; the lock's one-direction line tabled",
+        'arm_sources': 'accepted as locked',
+        'a1_wirings': "as coded: T on both inputs, three of four, with the family on T beside",
+        'megamat_levels': "as coded, beside and classing nothing; part F saves every fly's criterion, attained "
+                          'response rate and value at every footing and rung',
+        'x_share_of_17': 'as coded, quoted at footing A only; at footing B a ratio across footings, labelled so',
+        'c1_flagged_wirings': 'as coded: all eight wirings with P1 and P3 marked; beside, its counts on the six other '
+                              'wirings (five of six)',
+    },
+    beside=dict(
+        matched_e160="E160's matched reading beside, megamat only: the megamat run at each megamat fly's footing-A "
+                     "response rate on the shared odors, against the flies at footing A; it classes nothing",
+        moved_toward="part T: the family's |X| less the arm's |X| on the same wiring and footing (positive toward "
+                     "megamat's flies), as E161's point 10; the signed values beside",
+        rule_2=RULE_2,
+        read_once='parts M and T refuse a second run; a code error found afterwards is named in chat.md before any '
+                  're-read, and the first tables are kept under a dated name; part F and the score may be run again',
+        hazard="experiments/E160_coresponders.py is not pulled before the score (the lock checks its sha256)"),
+    edits=[f'edit {i}' for i in range(1, 13)],
+)
+
+
+def rulings_contents() -> dict:
+    """The rulings' record: RULINGS, the two notes' provenance and sha256 as they stood when it was written, the
+    lock's sha256 and identity.csv's."""
+    notes = {n: _sha256_file(_shared(n)) for n in RULINGS_NOTES}
+    return json.loads(json.dumps(E160._jsonable(dict(
+        experiment=EXPERIMENT, record="the planner's rulings on the lock's open points (not the lock)",
+        planner=RULINGS_PLANNER, ruled='2026-12-04, before any run was read on the shared odors', rulings=RULINGS,
+        notes=list(RULINGS_NOTES), notes_sha256=notes, lock_sha256=_sha256_file(LOCK_COPY),
+        identity_csv_sha256=_sha256_file(results_dir() / 'identity.csv'), host=_host(), time=_now(),
+        commits=H.code_commits()))))
+
+
+def make_rulings_record() -> dict:
+    """Writes the rulings' record, experiments/E165_rulings.json and results/.../rulings.json (the same bytes; never
+    the lock), after the committed lock and the identities (identity.json passed); refuses to rewrite one that differs
+    in substance. Then commit the copy."""
+    lock = require_lock()
+    ip = results_dir() / 'identity.json'
+    if not ip.exists() or not json.loads(ip.read_text()).get('passed'):
+        raise RuntimeError('identity.json is missing or an identity failed: outcome (z), it stops at the lock')
+    if json.loads(ip.read_text()).get('lock_sha256') != lock['sha256']:
+        raise RuntimeError("identity.json was not read under the committed lock")
+    rec = rulings_contents()
+    shared = results_dir() / RULINGS_NAME
+    old_p = RULINGS_COPY if RULINGS_COPY.exists() else (shared if shared.exists() else None)
+    if old_p is not None:
+        old = json.loads(old_p.read_text())
+        if _strip(old) == _strip(rec):
+            print(f'{old_p} exists with these contents: not rewritten', flush=True)
+            return dict(old, sha256=_sha256_file(old_p))
+        raise RuntimeError(f'{old_p} exists and differs: the rulings record is not rewritten')
+    txt = json.dumps(rec, indent=1) + '\n'
+    RULINGS_COPY.write_text(txt)
+    shared.write_text(txt)
+    sha = _sha256_file(RULINGS_COPY)
+    print(f'wrote {RULINGS_COPY} and {shared} (sha256 {sha}); commit {RULINGS_COPY.name} before part F', flush=True)
+    return dict(rec, sha256=sha)
+
+
+def require_rulings(copy: Optional[Path] = None, shared: Optional[Path] = None, check: bool = True) -> dict:
     """The planner's rulings on the lock's open points, committed (experiments/E165_rulings.json, the same bytes as
-    results/.../rulings.json); PermissionError before. Every reading of a run on the shared odors waits on it."""
+    results/.../rulings.json), with the code's RULINGS and (with `check`) the committed lock's sha256; PermissionError
+    before (ValueError for a record that differs from the code or the lock). Parts F, M, T, the score and every reading
+    of a run on the shared odors wait on it. Its sha256 in 'sha256'."""
     from kcq import stage_readings as R
     copy = RULINGS_COPY if copy is None else Path(copy)
     if not copy.exists():
@@ -921,6 +1051,11 @@ def require_rulings(copy: Optional[Path] = None, shared: Optional[Path] = None) 
     if not shared.exists() or shared.read_bytes() != copy.read_bytes():
         raise PermissionError(f'{shared} differs from the committed {copy.name}')
     rec = json.loads(copy.read_text())
+    if check:
+        if rec.get('rulings') != json.loads(json.dumps(E160._jsonable(RULINGS))):
+            raise ValueError("the code's RULINGS differ from the committed record")
+        if rec.get('lock_sha256') != _sha256_file(LOCK_COPY):
+            raise ValueError("the rulings record names another lock")
     rec['sha256'] = _sha256_file(copy)
     return rec
 
@@ -1153,43 +1288,573 @@ def part_identity(log=print) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# parts F, M, T and the score (phase 2, after the planner's rulings on the open points)
+# parts F, M, T and the score (after the committed rulings; notes/E165_rulings.md and its edits)
 
-def part_f() -> dict:
-    """Part F, the flies alone: on the shared odors at each footing and rung, each set's co-response, one-fly unit,
-    floor and most atypical fly, and G with its interval; beside, the shares of KCs at no odor, one to three and four
-    or more, megamat's two response levels apart, and the room. Phase 2."""
-    raise NotImplementedError('part F is phase 2: after the planner rules on the lock\'s open points')
-
-
-def part_m() -> dict:
-    """Part M, the family: the two runs on the shared odors on each wiring, X, Y and H, X minus G with its interval, X
-    as a share of megamat's 17-odor excess; the megamat run classed against megamat's flies and against the control
-    flies. Phase 2 (reads runs on the shared odors: `shared_values` refuses before the rulings)."""
-    require_rulings()
-    raise NotImplementedError('part M is phase 2')
+FOOTING_LABELS: Tuple[Tuple[str, str, Optional[str]], ...] = (
+    ('A', 'A', None), ('B_control', 'B', 'control'), ('B_megamat', 'B', 'megamat'),
+    ('B_r0p05', 'B', 'r0p05'), ('B_r0p125', 'B', 'r0p125'))
+OF_RECORD = 'B_control'          # footing B's first main rung: the letter, the classes and the names
+SECOND = 'B_megamat'             # the second main rung: the letter again, a difference a near-tie
+STAT_COLS: Tuple[str, ...] = ('rate', 'co_response', 'none', 'one_to_three', 'four_or_more', 'level_who')
+XG_TOL = 1e-12
+READ_ONCE: Dict[str, str] = {'m': 'part_m_wirings.csv', 't': 'part_t_wirings.csv'}
 
 
-def part_t() -> dict:
-    """Part T, the arms: each arm's megamat run against megamat's flies and its APL16 run against the control flies on
-    the shared odors; how far each moved toward megamat's flies, how far it lies from the control flies, G beside,
-    "between the sets". Phase 2."""
-    require_rulings()
-    raise NotImplementedError('part T is phase 2')
+def _label_rate(label: str, rg: Mapping[str, float]) -> Optional[float]:
+    rung = dict((lb, r) for lb, _, r in FOOTING_LABELS)[label]
+    return None if rung is None else float(rg[rung])
 
 
-def score() -> dict:
-    """Part S, the score: the outcome (the first of (z), (e), (d), (b), (a), (c)) at footing B and (f) to (i) beside.
-    Phase 2."""
-    require_rulings()
-    raise NotImplementedError('the score is phase 2')
+def _provenance(part: str, lock: Mapping, rul: Mapping, t0: float, outputs: Mapping, **extra) -> dict:
+    prov = dict(experiment=EXPERIMENT, part=part, script=SCRIPT, host=_host(), time=_now(),
+                seconds=round(time.time() - t0, 1), commits=H.code_commits(), lock_sha256=lock['sha256'],
+                rulings_sha256=rul['sha256'], outputs=dict(outputs), **extra)
+    _write_json(results_dir() / f'provenance_part_{part}.json', prov)
+    return prov
+
+
+def _write_outputs(tables: Mapping[str, pd.DataFrame]) -> Dict[str, dict]:
+    outs = {}
+    for name, df in tables.items():
+        p = _write_csv(df, name)
+        outs[name] = dict(rows=int(len(df)), sha256=_sha256_file(p))
+    return outs
+
+
+def _read_once(part: str) -> None:
+    """Parts M and T are read once (edit 10): PermissionError where their table exists. A re-read after a code error
+    is named in chat.md first, and the first tables are kept under a dated name."""
+    p = results_dir() / READ_ONCE[part]
+    if p.exists():
+        raise PermissionError(f'{p.name} exists: part {part.upper()} is read once (a re-read after a code error is '
+                              'named in chat.md first, and the first tables are kept under a dated name)')
+
+
+def _miss_rows(stats: pd.DataFrame, who: str, label: str, rate: Optional[float]) -> List[dict]:
+    """The tables of `stats` that did not reach their rung (edit 4: every miss is saved and printed)."""
+    out = []
+    for k, r in stats.iterrows():
+        if not bool(r['reached']):
+            out.append(dict(who=who, table=str(k), footing_label=label, rung_rate=rate,
+                            attained=float(r['attained']), miss=float(r['attained']) - float(rate or np.nan),
+                            criterion=float(r['criterion'])))
+    return out
+
+
+def _print_misses(misses: Sequence[Mapping], log) -> None:
+    for m in misses:
+        log(f"MISS: {m['who']} {m['table']} at {m['footing_label']}: rate {m['attained']:.6g} against "
+            f"{m['rung_rate']:.6g}")
+    if not misses:
+        log('every table reached every rung')
+
+
+def fly_footings() -> Tuple[Dict[str, Dict[str, pd.DataFrame]], Dict[str, float]]:
+    """The two sets' flies on the shared odors at every footing and rung (FOOTING_LABELS; cached): per label, per set,
+    `set_stats` (criterion, attained rate, reached, the statistics); and the rungs (`rungs` from footing A), checked
+    against the lock's expected main rungs (E160's part F) to 1e-12."""
+    k = 'fly_footings'
+    if k not in _C:
+        tabs = {n: set_tables(n) for n in SETS}
+        rec = {n: record_criterion(n) for n in SETS}
+        a = {n: set_stats(tabs[n], footing_criteria(tabs[n], 'A', rec[n])) for n in SETS}
+        rg = rungs(a)
+        want = json.loads(LOCK_COPY.read_text())['footings']['B']['expected_main_rungs']
+        bad = {r: (rg[r], want[r]) for r in MAIN_RUNGS if abs(rg[r] - float(want[r])) > 1e-12}
+        if bad:
+            raise ValueError(f"the main rungs differ from the lock's: {bad}")
+        out = {'A': a}
+        for label, footing, rung in FOOTING_LABELS[1:]:
+            out[label] = {n: set_stats(tabs[n], footing_criteria(tabs[n], footing, rec[n], rg[rung])) for n in SETS}
+        _C[k] = (out, rg)
+    return _C[k]
+
+
+def set_side(stats_m: pd.DataFrame, stats_c: pd.DataFrame) -> dict:
+    """The two sets at one footing and rung: each set's values (the flies that reached it), whether each set is
+    complete, each set's summary (`set_summary`), the joint draws, the gap (`gap`) and the room (`no_room`)."""
+    m, c = set_values(stats_m), set_values(stats_c)
+    draws = joint_draws(len(m), len(c))
+    return dict(m=m.to_numpy(dtype=float), c=c.to_numpy(dtype=float), m_names=list(m.index), c_names=list(c.index),
+                complete_megamat=bool(stats_m['reached'].astype(bool).all()),
+                complete_control=bool(stats_c['reached'].astype(bool).all()),
+                summary_m=set_summary(m.to_numpy(dtype=float), list(m.index)),
+                summary_c=set_summary(c.to_numpy(dtype=float), list(c.index)), draws=draws,
+                gap=gap(m.to_numpy(dtype=float), c.to_numpy(dtype=float), draws),
+                room=no_room(m.to_numpy(dtype=float), c.to_numpy(dtype=float)))
+
+
+def _stat_cols(df: pd.DataFrame) -> List[str]:
+    return list(STAT_COLS) + [c for c in df.columns if str(c).startswith('bin_')]
+
+
+def part_f(log=print) -> dict:
+    """Part F, the flies alone, on the shared odors at every footing and rung (edit 5): a per-fly table (criterion,
+    attained response rate, reached, co-response, the three shares, level, the bins), each set's mean, unit, floor and
+    most atypical fly per statistic, G with its interval, `sets_differ` and G in each set's unit, megamat's two levels,
+    the room (both directions, edit 2) and the misses. Writes part_f_flies.csv, part_f_sets.csv, part_f_gap.csv,
+    part_f_room.csv, part_f_levels.csv, part_f_misses.csv and provenance_part_f.json. No run is read. May be run
+    again."""
+    lock, rul = require_lock(), require_rulings()
+    t0 = time.time()
+    fl, rg = fly_footings()
+    frows, srows, grows, rrows, lrows, misses = [], [], [], [], [], []
+    for label, footing, rung in FOOTING_LABELS:
+        rate = _label_rate(label, rg)
+        base = dict(footing_label=label, footing=footing, rung=rung or '', rung_rate=rate)
+        for n in SETS:
+            st = fl[label][n]
+            for f, r in st.iterrows():
+                frows.append(dict(key=_key('f', label, n, f), **base, set=n, fly=f, level=r['level'],
+                                  criterion=float(r['criterion']), attained=float(r['attained']),
+                                  reached=bool(r['reached']),
+                                  miss=(float(r['attained']) - rate) if rate is not None else 0.0,
+                                  **{c: float(r[c]) for c in _stat_cols(st)}))
+            misses += _miss_rows(st, n, label, rate)
+            for stat in _stat_cols(st):
+                v = set_values(st, stat)
+                fs = set_summary(v.to_numpy(dtype=float), list(v.index))
+                srows.append(dict(key=_key('s', label, n, stat), **base, set=n, statistic=stat,
+                                  n_flies=int(len(v)), complete=bool(st['reached'].astype(bool).all()),
+                                  mean=fs['mean'], min=fs['min'], max=fs['max'], one_fly_unit=fs['one_fly_unit'],
+                                  floor=fs['floor'], floor_lo=fs['floor_lo'], floor_hi=fs['floor_hi'],
+                                  most_atypical_fly=fs['most_atypical_fly'], most_atypical=fs['most_atypical'],
+                                  most_atypical_abs=fs['most_atypical_abs'],
+                                  most_atypical_distance=fs['most_atypical_distance']))
+            if n == 'megamat':
+                for lev, fls in MEGAMAT_LEVELS.items():
+                    x = st.loc[[f for f in fls if f in st.index]]
+                    for stat in ('criterion', 'attained') + tuple(_stat_cols(st)):
+                        lrows.append(dict(key=_key('l', label, lev, stat), **base, level=lev, flies=' '.join(fls),
+                                          statistic=stat, mean=float(x[stat].astype(float).mean()),
+                                          min=float(x[stat].astype(float).min()),
+                                          max=float(x[stat].astype(float).max())))
+        side = set_side(fl[label]['megamat'], fl[label]['control'])
+        grows.append(dict(key=_key('g', label), **base, megamat_complete=side['complete_megamat'],
+                          control_complete=side['complete_control'], **side['gap']))
+        rrows.append(dict(key=_key('r', label), **base, **side['room']))
+    _print_misses(misses, log)
+    outs = _write_outputs({'part_f_flies.csv': pd.DataFrame(frows), 'part_f_sets.csv': pd.DataFrame(srows),
+                           'part_f_gap.csv': pd.DataFrame(grows), 'part_f_room.csv': pd.DataFrame(rrows),
+                           'part_f_levels.csv': pd.DataFrame(lrows),
+                           'part_f_misses.csv': pd.DataFrame(misses, columns=['who', 'table', 'footing_label',
+                                                                              'rung_rate', 'attained', 'miss',
+                                                                              'criterion'])})
+    prov = _provenance('f', lock, rul, t0, outs, rungs=rg, n_misses=len(misses), n_resamples=N_RESAMPLES, seed=SEED,
+                       note='the flies alone: no run is read')
+    return dict(gap=pd.DataFrame(grows), room=pd.DataFrame(rrows), misses=misses, provenance=prov)
+
+
+def run_footings(values: Mapping[str, pd.DataFrame], record: float, rg: Mapping[str, float]) -> Dict[str, pd.DataFrame]:
+    """A run's wirings (KCs x the shared odors, per wiring) at every footing and rung: `set_stats` per label (footing A
+    at the run's panel's criterion of record; footing B its criterion moved on the shared odors to the rung)."""
+    return {label: set_stats(values, footing_criteria(values, footing, record, _label_rate(label, rg)))
+            for label, footing, _ in FOOTING_LABELS}
+
+
+def xg_check(rows: pd.DataFrame) -> float:
+    """Edit 6's identity: X minus G equals H plus Y and the megamat run minus the control flies' mean on every wiring,
+    to XG_TOL (ValueError otherwise); the largest difference."""
+    x = rows['X_minus_G'].to_numpy(dtype=float)
+    d1 = x - (rows['H'] + rows['Y']).to_numpy(dtype=float)
+    d2 = x - (rows['megamat_run'] - rows['control_mean']).to_numpy(dtype=float)
+    d = np.abs(np.concatenate([d1, d2]))
+    d = d[np.isfinite(d)]
+    err = float(d.max()) if len(d) else 0.0
+    if err > XG_TOL:
+        raise ValueError(f'X minus G differs from H + Y or the megamat run minus the control mean by {err:g}')
+    return err
+
+
+def interval_position(lo: float, hi: float) -> str:
+    """Where an interval lies against zero: 'above', 'below', 'contains' ('' without one)."""
+    if not (np.isfinite(lo) and np.isfinite(hi)):
+        return ''
+    return 'above' if lo > 0 else ('below' if hi < 0 else 'contains')
+
+
+def _class_or_not(rec: dict, complete: bool) -> dict:
+    """E160's above class, kept as values but NOT_CLASSED where the set is not complete at the rung (edit 4)."""
+    return rec if complete else dict(rec, cls=NOT_CLASSED)
+
+
+def model_block(label: str, side: Mapping, mm_stats: pd.DataFrame, apl_stats: pd.DataFrame,
+                x17: Optional[Mapping[str, float]] = None) -> Tuple[pd.DataFrame, dict]:
+    """The two runs against the two sets at one footing and rung (edit 6): per wiring the runs' values, X, Y, H and X
+    minus G with their intervals (`excess_rows`), the identity X - G = H + Y (`xg_check`), X minus G in the control
+    flies' one-fly units and where its interval lies, X over the 17-odor excess; and the classes: `above_megamat`
+    (NOT_CLASSED where a megamat fly missed the rung), `above_control`, the APL16 run against the control flies,
+    "the excess exceeds the gap", G and `sets_differ`."""
+    mm = set_values(mm_stats).to_dict()
+    ap = set_values(apl_stats).to_dict()
+    rows = excess_rows(mm, ap, side['m'], side['c'], side['draws'])
+    err = xg_check(rows)
+    uc = side['summary_c']['one_fly_unit']
+    rows['X_minus_G_in_control_units'] = rows['X_minus_G'] / uc
+    rows['X_minus_G_position'] = [interval_position(lo, hi) for lo, hi in zip(rows['X_minus_G_lo'],
+                                                                               rows['X_minus_G_hi'])]
+    rows['G_lo'], rows['G_hi'] = side['gap']['G_lo'], side['gap']['G_hi']
+    rows['X_in_megamat_units'] = rows['X'] / side['summary_m']['one_fly_unit']
+    rows['Y_in_control_units'] = rows['Y'] / uc
+    for run, st in (('megamat', mm_stats), ('apl16', apl_stats)):
+        s = st.reindex(rows['wiring'])
+        for c in ('criterion', 'attained', 'reached', 'none', 'one_to_three', 'four_or_more'):
+            rows[f'{run}_run_{c}'] = s[c].to_numpy()
+    x17_col = 'X_over_17_odor_excess' if label == 'A' else 'X_over_17_odor_excess_across_footings'
+    if x17 is not None:
+        rows['excess_17'] = rows['wiring'].map(lambda w: x17.get(w, np.nan)).astype(float)
+        rows[x17_col] = rows['X'] / rows['excess_17']
+    am = _class_or_not(above_class(list(mm.values()), side['m']), side['complete_megamat'])
+    ac = above_class(list(mm.values()), side['c'])
+    apc = above_class(list(ap.values()), side['c'])
+    ex = exceeds_gap(rows)
+    pos = rows['X_minus_G_position'].value_counts().to_dict()
+    rec = dict(footing_label=label, megamat_complete=side['complete_megamat'],
+               control_complete=side['complete_control'], n_megamat=int(len(side['m'])), n_control=int(len(side['c'])),
+               megamat_mean=float(np.mean(side['m'])), control_mean=float(np.mean(side['c'])),
+               megamat_unit=side['summary_m']['one_fly_unit'], control_unit=uc,
+               megamat_atypical=atypical_distance(side['m']), control_atypical=atypical_distance(side['c']),
+               megamat_floor=side['summary_m']['floor'], control_floor=side['summary_c']['floor'],
+               G=side['gap']['G'], G_lo=side['gap']['G_lo'], G_hi=side['gap']['G_hi'],
+               sets_differ=side['gap']['sets_differ'],
+               above_megamat=am['cls'], n_above_megamat=am['n_above'], need_megamat=am['need'],
+               n_wirings_megamat=am['n_wirings'],
+               above_control=ac['cls'], n_above_control=ac['n_above'], need_control=ac['need'],
+               apl16_vs_control=apc['cls'], n_apl16_above_control=apc['n_above'], need_apl16=apc['need'],
+               exceeds=ex['cls'], n_xg_above_zero=ex['n_above_zero'], need_exceeds=ex['need'],
+               n_wirings_exceeds=ex['n_wirings'], n_xg_contains_zero=int(pos.get('contains', 0)),
+               n_xg_below_zero=int(pos.get('below', 0)),
+               X_mean=float(rows['X'].mean()), Y_mean=float(rows['Y'].mean()), H_mean=float(rows['H'].mean()),
+               X_minus_G_mean=float(rows['X_minus_G'].mean()), megamat_run_mean=float(rows['megamat_run'].mean()),
+               apl16_run_mean=float(rows['apl16_run'].mean()), xg_identity_max_error=err,
+               n_megamat_run_wirings=int(len(mm)), n_apl16_run_wirings=int(len(ap)))
+    if x17 is not None:
+        rec[f'{x17_col}_ratio_of_means'] = float(rows['X'].mean() / rows['excess_17'].mean())
+        rec[f'{x17_col}_mean_of_ratios'] = float(rows[x17_col].mean())
+    return rows, rec
+
+
+def excess_17() -> Dict[str, float]:
+    """Megamat's 17-odor excess per wiring by the criteria of record: E160's part M co-response of the family held
+    ('saved', 'family', megamat/kc_soma, curve_noise) minus megamat's flies' mean on 17 odors (its flies_mean)."""
+    t = _e160_table(E160_PART_M)
+    t = t[(t['group'] == E160.FAMILY_HELD[0]) & (t['name'] == E160.FAMILY_HELD[1]) &
+          (t['reading'] == 'megamat/kc_soma') & (t['reading_name'] == E160.RECORD_READING)]
+    return {str(r.wiring): float(r.co_response - r.flies_mean) for r in t.itertuples()}
+
+
+def matched_beside(values: Mapping[str, pd.DataFrame], fly_a: pd.DataFrame, flies_a: Sequence[float]) \
+        -> Tuple[pd.DataFrame, dict]:
+    """E160's matched reading beside, megamat only (edit 7): per wiring the megamat run on the shared odors at each
+    megamat fly's footing-A response rate (`reach`: E160's matched_criterion), the attained rates saved; the mean over
+    the four flies; E160's above class of those means against the flies' footing-A values. It enters no letter."""
+    rows, per = [], {}
+    for w, v in values.items():
+        cos = []
+        for f, r in fly_a.iterrows():
+            rc = reach(v.to_numpy(dtype=float), float(r['attained']))
+            co = table_stats(v, rc['criterion'])['co_response']
+            cos.append(co)
+            rows.append(dict(key=_key('mb', w, f), wiring=w, fly=f, level=r['level'], fly_rate=float(r['attained']),
+                             matched_criterion=rc['criterion'], attained=rc['attained'], reached=rc['reached'],
+                             model_co=co, fly_co=float(r['co_response']), paired_diff=co - float(r['co_response'])))
+        per[w] = float(np.mean(cos))
+    cls = above_class(list(per.values()), flies_a)
+    return pd.DataFrame(rows), dict(cls=cls['cls'], n_above=cls['n_above'], need=cls['need'],
+                                    n_wirings=cls['n_wirings'], per_wiring=per, flies_mean=float(np.mean(flies_a)),
+                                    model_mean=float(np.mean(list(per.values()))), enters_no_letter=True)
+
+
+def _save_values(values: Mapping[str, Mapping[str, pd.DataFrame]], name: str) -> str:
+    """The runs' tables on the shared odors as read (one parquet, outputs/E165_shared_odors_coresponse/)."""
+    d = H.outputs_dir(EXPERIMENT)
+    frames = []
+    for who, by_w in values.items():
+        for w, v in by_w.items():
+            x = v.copy()
+            x.index = pd.MultiIndex.from_arrays([[who] * len(x), [w] * len(x), np.arange(len(x))],
+                                                names=['run', 'wiring', 'row'])
+            frames.append(x)
+    p = d / name
+    pd.concat(frames).to_parquet(p)
+    return str(p)
+
+
+def part_m(log=print) -> dict:
+    """Part M, the family, read once (edit 10): the two runs on the shared odors on each wiring (`shared_values`) at
+    every footing and rung (`model_block`): X, Y, H, X minus G with their intervals, X over the 17-odor excess, the
+    classes; E160's matched reading beside (edit 7); the misses. Writes part_m_wirings.csv, part_m_classes.csv,
+    part_m_matched.csv, part_m_misses.csv, part_m_record.json and provenance_part_m.json."""
+    lock, rul = require_lock(), require_rulings()
+    _read_once('m')
+    t0 = time.time()
+    fl, rg = fly_footings()
+    vals = {}
+    for name, (inp, reading) in RUNS.items():
+        runs = family_runs(inp, WIRINGS)
+        lack = [w for w in WIRINGS if w not in runs]
+        if lack:
+            raise RuntimeError(f'the {name} run is not saved on {lack}')
+        vals[name] = {w: shared_values(runs[w], reading, w) for w in WIRINGS}
+    saved = _save_values(vals, 'part_m_run_values.parquet')
+    rf = {name: run_footings(vals[name], record_criterion(name), rg) for name in RUNS}
+    x17 = excess_17()
+    wtabs, crows, misses = [], [], []
+    for label, footing, rung in FOOTING_LABELS:
+        rate = _label_rate(label, rg)
+        side = set_side(fl[label]['megamat'], fl[label]['control'])
+        rows, rec = model_block(label, side, rf['megamat'][label], rf['apl16'][label], x17)
+        rows.insert(0, 'key', [_key('m', label, w) for w in rows['wiring']])
+        rows.insert(1, 'footing_label', label)
+        rows.insert(2, 'rung_rate', rate)
+        wtabs.append(rows)
+        crows.append(dict(key=_key('mc', label), rung_rate=rate, of_record=bool(label == OF_RECORD), **rec))
+        for name in RUNS:
+            misses += _miss_rows(rf[name][label], f'{name}_run', label, rate)
+        for n in SETS:
+            misses += _miss_rows(fl[label][n], n, label, rate)
+    _print_misses(misses, log)
+    mb_rows, mb = matched_beside(vals['megamat'], fl['A']['megamat'], set_values(fl['A']['megamat']).to_numpy())
+    wt = pd.concat(wtabs, ignore_index=True)
+    ct = pd.DataFrame(crows)
+    outs = _write_outputs({'part_m_wirings.csv': wt, 'part_m_classes.csv': ct, 'part_m_matched.csv': mb_rows,
+                           'part_m_misses.csv': pd.DataFrame(misses, columns=['who', 'table', 'footing_label',
+                                                                              'rung_rate', 'attained', 'miss',
+                                                                              'criterion'])})
+    record = dict(matched_e160_beside=mb, rungs=rg, n_misses=len(misses), values_saved=saved,
+                  x17_note="X over the 17-odor excess is quoted at footing A only (ratio of the means); at footing B "
+                           'it is a ratio across footings')
+    _write_json(results_dir() / 'part_m_record.json', record)
+    prov = _provenance('m', lock, rul, t0, outs, n_misses=len(misses), values_saved=saved,
+                       note='read once: the two runs on the shared odors')
+    return dict(classes=ct, wirings=wt, record=record, provenance=prov)
+
+
+def arm_rows(arm: str, label: str, side: Mapping, mm: Mapping[str, float], ap: Mapping[str, float],
+             fam: pd.DataFrame, wirings: Sequence[str], flagged: Sequence[str] = ()) -> List[dict]:
+    """Part T's per-wiring rows of an arm at one footing and rung (edit 9): the arm's X and Y, `moved_toward` (the
+    family's |X| less the arm's on the same wiring: positive toward megamat's flies) with the signed values, Y in the
+    control flies' one-fly units, G beside, the flagged wirings marked. `fam`: part M's rows at the label, by
+    wiring."""
+    mmean, cmean = float(np.mean(side['m'])), float(np.mean(side['c']))
+    uc = side['summary_c']['one_fly_unit']
+    out = []
+    for w in wirings:
+        xa = float(mm.get(w, np.nan)) - mmean
+        ya = float(ap.get(w, np.nan)) - cmean
+        xf = float(fam.loc[w, 'X']) if w in fam.index else np.nan
+        yf = float(fam.loc[w, 'Y']) if w in fam.index else np.nan
+        out.append(dict(arm=arm, footing_label=label, wiring=w, flagged=bool(w in flagged),
+                        arm_megamat_run=float(mm.get(w, np.nan)), arm_apl16_run=float(ap.get(w, np.nan)),
+                        X_arm=xa, Y_arm=ya, X_family=xf, Y_family=yf, moved_toward=abs(xf) - abs(xa),
+                        moved_signed=xf - xa, Y_arm_in_control_units=ya / uc,
+                        X_arm_in_megamat_units=xa / side['summary_m']['one_fly_unit'], G=side['gap']['G'],
+                        sets_differ=side['gap']['sets_differ']))
+    return out
+
+
+def arm_summary(arm: str, label: str, side: Mapping, rows: Sequence[Mapping], mm: Mapping[str, float],
+                ap: Mapping[str, float], wirings: Sequence[str], which: str) -> dict:
+    """Part T's summary of an arm (or the family) at one footing and rung on `wirings`: means of X, Y, moved_toward
+    and the signed move, on how many wirings it moved toward megamat's flies, and "between the sets" (edit 3)."""
+    r = pd.DataFrame([x for x in rows if x['wiring'] in wirings])
+    b = between_sets(mm, ap, side['m'], side['c'], wirings)
+    return dict(key=_key('ts', arm, label, which), arm=arm, footing_label=label, wirings=which,
+                n_wirings=int(len(wirings)), of_record=bool(label == OF_RECORD),
+                X_arm_mean=float(r['X_arm'].mean()) if len(r) else np.nan,
+                Y_arm_mean=float(r['Y_arm'].mean()) if len(r) else np.nan,
+                moved_toward_mean=float(r['moved_toward'].mean()) if len(r) else np.nan,
+                moved_signed_mean=float(r['moved_signed'].mean()) if len(r) else np.nan,
+                n_moved_toward=int((r['moved_toward'] > 0).sum()) if len(r) else 0,
+                Y_arm_in_control_units_mean=float(r['Y_arm_in_control_units'].mean()) if len(r) else np.nan,
+                between_sets=b['cls'], named=b['named'], n_between=b['n_between'], need_between=b['need'],
+                n_wirings_between=b['n_wirings'], n_megamat_half=b['n_megamat_half'],
+                n_control_half=b['n_control_half'], G=side['gap']['G'], sets_differ=side['gap']['sets_differ'],
+                megamat_floor=b['megamat_floor'], control_floor=b['control_floor'])
+
+
+def part_t(log=print) -> dict:
+    """Part T, the arms, read once (edit 10): each arm's megamat run and APL16 run on the shared odors on its wirings
+    at every footing and rung, against megamat's flies and the control flies (edit 9): X and Y, `moved_toward` against
+    the family's X (part M's table) with the signed values, Y in the control flies' units, G beside, "between the sets"
+    (edit 3; C1 also on its six unflagged wirings; A1 on T with the family's rows on T, and the family on all eight).
+    Writes part_t_wirings.csv, part_t_arms.csv, part_t_misses.csv and provenance_part_t.json."""
+    lock, rul = require_lock(), require_rulings()
+    _read_once('t')
+    mp = results_dir() / READ_ONCE['m']
+    if not mp.exists():
+        raise RuntimeError("part M's table is missing: part T reads the family's X from it")
+    t0 = time.time()
+    mt = pd.read_csv(mp, float_precision='round_trip')
+    fl, rg = fly_footings()
+    flagged = {'C1': list(json.loads(LOCK_COPY.read_text())['arms']['C1']['flagged_wirings'])}
+    wrows, srows, misses, vals = [], [], [], {}
+    for arm in ARMS:
+        ws = list(ARM_WIRINGS[arm])
+        av = {}
+        for inp in INPUTS:
+            runs = arm_runs(arm, inp, ws)
+            lack = [w for w in ws if w not in runs]
+            if lack:
+                raise RuntimeError(f'{arm} is not saved on {inp} on {lack}')
+            av[inp] = {w: shared_values(runs[w], READING_OF_INPUT[inp], w) for w in ws}
+        vals.update({f'{arm}_{inp}': av[inp] for inp in INPUTS})
+        af = {inp: run_footings(av[inp], record_criterion('megamat' if inp == 'megamat' else 'apl16'), rg)
+              for inp in INPUTS}
+        for label, footing, rung in FOOTING_LABELS:
+            rate = _label_rate(label, rg)
+            side = set_side(fl[label]['megamat'], fl[label]['control'])
+            mm = set_values(af['megamat'][label]).to_dict()
+            ap = set_values(af['apl16'][label]).to_dict()
+            fam = mt[mt['footing_label'] == label].set_index('wiring')
+            rows = arm_rows(arm, label, side, mm, ap, fam, ws, flagged.get(arm, ()))
+            for x in rows:
+                x.update(key=_key('t', arm, label, x['wiring']), rung_rate=rate)
+            wrows += rows
+            srows.append(arm_summary(arm, label, side, rows, mm, ap, ws, 'T' if arm == 'A1' else 'all eight'))
+            if arm in flagged:
+                six = [w for w in ws if w not in flagged[arm]]
+                srows.append(arm_summary(arm, label, side, rows, mm, ap, six, 'six unflagged'))
+            for inp in INPUTS:
+                misses += _miss_rows(af[inp][label], f'{arm}_{inp}', label, rate)
+    # the family in the same table: on all eight wirings and on T (A1's)
+    for label, footing, rung in FOOTING_LABELS:
+        side = set_side(fl[label]['megamat'], fl[label]['control'])
+        fam = mt[mt['footing_label'] == label].set_index('wiring')
+        mm = {w: float(v) for w, v in fam['megamat_run'].items() if np.isfinite(v)}
+        ap = {w: float(v) for w, v in fam['apl16_run'].items() if np.isfinite(v)}
+        rows = arm_rows('family', label, side, mm, ap, fam, list(WIRINGS))
+        for which, ws in (('all eight', list(WIRINGS)), ('T', list(T_WIRINGS))):
+            srows.append(arm_summary('family', label, side, rows, mm, ap, ws, which))
+    _print_misses(misses, log)
+    saved = _save_values(vals, 'part_t_run_values.parquet')
+    outs = _write_outputs({'part_t_wirings.csv': pd.DataFrame(wrows), 'part_t_arms.csv': pd.DataFrame(srows),
+                           'part_t_misses.csv': pd.DataFrame(misses, columns=['who', 'table', 'footing_label',
+                                                                              'rung_rate', 'attained', 'miss',
+                                                                              'criterion'])})
+    prov = _provenance('t', lock, rul, t0, outs, n_misses=len(misses), values_saved=saved, flagged=flagged,
+                       note='read once: the arms on the shared odors; C1 on P1 and P3 outside the band on response '
+                            'rate rho, read as a description')
+    return dict(arms=pd.DataFrame(srows), wirings=pd.DataFrame(wrows), provenance=prov)
+
+
+def score_letters(classes: pd.DataFrame, identity_passed: bool) -> dict:
+    """The letter (edit 8): `outcome` with the classes at A, B_control and B_megamat and `exceeds` and `sets_differ` at
+    B_control; `letter_second_rung` with them at B_megamat; `near_tie` where the two letters differ. `classes`: part
+    M's classes table indexed by footing_label."""
+    c = classes.set_index('footing_label') if 'footing_label' in classes.columns else classes
+    cl = {k: str(c.loc[k, 'above_megamat']) for k in CLASS_KEYS}
+
+    def ex(label):
+        v = str(c.loc[label, 'exceeds'])
+        return None if v == NOT_CLASSED else bool(v == 'exceeds')
+
+    def sd(label):
+        v = c.loc[label, 'sets_differ']
+        return None if pd.isna(v) else bool(str(v).lower() in ('true', '1', '1.0'))
+
+    first = outcome(cl, sd(OF_RECORD), ex(OF_RECORD), identity_passed)
+    second = outcome(cl, sd(SECOND), ex(SECOND), identity_passed)
+    return dict(letter=first['letter'], why=first['why'], turned=first.get('turned'),
+                letter_second_rung=second['letter'], why_second_rung=second['why'],
+                near_tie=bool(first['letter'] != second['letter']), classes=cl,
+                exceeds_of_record=ex(OF_RECORD), sets_differ_of_record=sd(OF_RECORD),
+                exceeds_second_rung=ex(SECOND), sets_differ_second_rung=sd(SECOND))
+
+
+def score(log=print) -> dict:
+    """Part S, the score (edit 8): the letter at footing B's rung of record and again at the second main rung (a
+    difference a near-tie); footing A's and the beside rungs' `exceeds` and `sets_differ` tabled with no letter; under
+    (d) the readings that turned and the direction; under (b) or (a) the means of H and Y and the megamat run's class
+    against the control flies; rule 2's line; beside, (f) the room, (g) the arms between the sets, (h) H, (i) the
+    numbers of odors per KC at one response rate, E160's matched reading, X over the 17-odor excess at footing A.
+    Writes score.json, score_outcomes.csv and provenance_part_score.json. May be run again."""
+    lock, rul = require_lock(), require_rulings()
+    t0 = time.time()
+    rd = results_dir()
+    need = ['identity.json', 'part_f_gap.csv', 'part_f_room.csv', 'part_f_sets.csv', 'part_m_classes.csv',
+            'part_m_wirings.csv', 'part_m_record.json', 'part_t_arms.csv']
+    lack = [n for n in need if not (rd / n).exists()]
+    if lack:
+        raise RuntimeError(f'the score waits on {lack}')
+    ident = json.loads((rd / 'identity.json').read_text())
+    passed = bool(ident.get('passed')) and ident.get('lock_sha256') == lock['sha256']
+    ct = pd.read_csv(rd / 'part_m_classes.csv', float_precision='round_trip')
+    letters = score_letters(ct, passed)
+    c = ct.set_index('footing_label')
+    rows = []
+    for label, footing, rung in FOOTING_LABELS:
+        x = c.loc[label]
+        rows.append(dict(key=_key('score', label), footing_label=label, rung_rate=x['rung_rate'],
+                         letter=(letters['letter'] if label == OF_RECORD else
+                                 letters['letter_second_rung'] if label == SECOND else ''),
+                         above_megamat=x['above_megamat'], n_above_megamat=x['n_above_megamat'],
+                         above_control=x['above_control'], n_above_control=x['n_above_control'],
+                         apl16_vs_control=x['apl16_vs_control'], exceeds=x['exceeds'],
+                         n_xg_above_zero=x['n_xg_above_zero'], n_xg_contains_zero=x['n_xg_contains_zero'],
+                         n_xg_below_zero=x['n_xg_below_zero'], need_exceeds=x['need_exceeds'],
+                         sets_differ=x['sets_differ'], G=x['G'], G_lo=x['G_lo'], G_hi=x['G_hi'], X_mean=x['X_mean'],
+                         Y_mean=x['Y_mean'], H_mean=x['H_mean'], X_minus_G_mean=x['X_minus_G_mean'],
+                         megamat_complete=x['megamat_complete']))
+    rec = dict(experiment=EXPERIMENT, part='score', lock_sha256=lock['sha256'], rulings_sha256=rul['sha256'],
+               identity_passed=passed, rule=OUTCOME_RULE, of_record=OF_RECORD, second_rung=SECOND, **letters,
+               outcome_text=OUTCOMES.get(letters['letter'] or '', ''), rule_2=RULE_2)
+    if letters['letter'] in ('b', 'a'):
+        x = c.loc[OF_RECORD]
+        rec['with_the_letter'] = dict(H_mean=float(x['H_mean']), Y_mean=float(x['Y_mean']),
+                                      above_control=str(x['above_control']),
+                                      n_above_control=int(x['n_above_control']))
+    if letters['letter'] == 'c':
+        x = c.loc[OF_RECORD]
+        rec['with_the_letter'] = dict(n_xg_above_zero=int(x['n_xg_above_zero']),
+                                      n_xg_contains_zero=int(x['n_xg_contains_zero']),
+                                      n_xg_below_zero=int(x['n_xg_below_zero']))
+    room = pd.read_csv(rd / 'part_f_room.csv').set_index('footing_label')
+    arms = pd.read_csv(rd / 'part_t_arms.csv')
+    sets_ = pd.read_csv(rd / 'part_f_sets.csv')
+    wt = pd.read_csv(rd / 'part_m_wirings.csv', float_precision='round_trip')
+    mrec = json.loads((rd / 'part_m_record.json').read_text())
+    br = {}
+    for label in (OF_RECORD, SECOND):
+        s = sets_[(sets_['footing_label'] == label) & sets_['statistic'].isin(['none', 'one_to_three',
+                                                                               'four_or_more'])]
+        w = wt[wt['footing_label'] == label]
+        br[label] = dict(sets={f'{r.set}_{r.statistic}': float(r.mean) for r in s.itertuples()},
+                         runs={f'{run}_run_{k}': float(w[f'{run}_run_{k}'].astype(float).mean())
+                               for run in ('megamat', 'apl16') for k in ('none', 'one_to_three', 'four_or_more')})
+    a_rec = c.loc['A']
+    rec['beside'] = dict(
+        f_room={lb: dict(no_room=bool(room.loc[lb, 'no_room']), direction=str(room.loc[lb, 'direction'])
+                         if pd.notna(room.loc[lb, 'direction']) else '',
+                         megamat_below_control=bool(room.loc[lb, 'megamat_below_control']))
+                for lb in room.index},
+        g_arms={str(r.arm) + ' (' + str(r.wirings) + ')': dict(between_sets=r.between_sets,
+                                                               n_between=int(r.n_between),
+                                                               moved_toward_mean=float(r.moved_toward_mean),
+                                                               n_moved_toward=int(r.n_moved_toward))
+                for r in arms[arms['footing_label'] == OF_RECORD].itertuples()},
+        h={lb: float(c.loc[lb, 'H_mean']) for lb in c.index},
+        i=br,
+        matched_e160=mrec.get('matched_e160_beside', {}).get('cls'),
+        x_over_17_odor_excess_at_A=dict(ratio_of_means=float(a_rec['X_over_17_odor_excess_ratio_of_means']),
+                                        mean_of_ratios=float(a_rec['X_over_17_odor_excess_mean_of_ratios'])),
+        no_letter_rows=[lb for lb in c.index if lb not in (OF_RECORD, SECOND)])
+    outs = _write_outputs({'score_outcomes.csv': pd.DataFrame(rows)})
+    _write_json(rd / 'score.json', rec)
+    outs['score.json'] = dict(sha256=_sha256_file(rd / 'score.json'))
+    _provenance('score', lock, rul, t0, outs)
+    log(f"letter {letters['letter']} at {OF_RECORD} ({letters['why']}); at {SECOND} {letters['letter_second_rung']}"
+        f"{' (near-tie)' if letters['near_tie'] else ''}")
+    return rec
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('--part', required=True, choices=('lock', 'identity', 'flies', 'model', 'arms', 'score'))
+    ap.add_argument('--part', required=True,
+                    choices=('lock', 'identity', 'rulings', 'flies', 'model', 'arms', 'score'))
     args = ap.parse_args(argv)
     pd.set_option('display.width', 250)
+    pd.set_option('display.max_columns', 60)
     if args.part == 'lock':
         rec = make_lock()
         print(f"lock sha256 {rec['sha256']}; {len(rec['open_points'])} open points", flush=True)
@@ -1198,8 +1863,20 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         print(json.dumps({k: {x: v[x] for x in ('n', 'n_passed', 'passed', 'max_abs_diff', 'worst')}
                           for k, v in rec['identities'].items()}, indent=1), flush=True)
         print('passed' if rec['passed'] else 'AN IDENTITY FAILED: outcome (z), it stops at the lock', flush=True)
-    else:
-        {'flies': part_f, 'model': part_m, 'arms': part_t, 'score': score}[args.part]()
+    elif args.part == 'rulings':
+        rec = make_rulings_record()
+        print(f"rulings sha256 {rec['sha256']}", flush=True)
+    elif args.part == 'flies':
+        out = part_f()
+        print(out['gap'].to_string(index=False), '\n', out['room'].to_string(index=False), flush=True)
+    elif args.part == 'model':
+        out = part_m()
+        print(out['classes'].to_string(index=False), flush=True)
+    elif args.part == 'arms':
+        out = part_t()
+        print(out['arms'].to_string(index=False), flush=True)
+    elif args.part == 'score':
+        print(json.dumps(E160._jsonable(score()), indent=1), flush=True)
 
 
 if __name__ == '__main__':

@@ -1,5 +1,5 @@
-"""Tests of experiments/E165_shared_odors_coresponse.py on planted values (no simulation; no run is read on the shared
-odors; no shared data)."""
+"""Tests of experiments/E165_shared_odors_coresponse.py on planted values (no simulation; no saved run is read; no
+shared data)."""
 import json
 from types import SimpleNamespace
 
@@ -258,9 +258,10 @@ def test_runs_are_not_read_on_the_shared_odors_before_the_rulings(tmp_path, monk
     def never(*a, **k):
         raise AssertionError('a run was read')
     monkeypatch.setattr(S, 'panel_values', never)
+    monkeypatch.setattr(S, 'require_lock', lambda *a, **k: dict(sha256='x'))
     with pytest.raises(PermissionError):
         S.shared_values(object(), 'megamat/kc_soma', 'real')
-    for fn in (S.part_m, S.part_t, S.score):
+    for fn in (S.part_f, S.part_m, S.part_t, S.score):
         with pytest.raises(PermissionError):
             fn()
     # written but not committed: still refused
@@ -353,3 +354,197 @@ def test_identity_summary_counts_and_failures():
     s = S.identity_summary(df)['a']
     assert s['n'] == 2 and s['n_passed'] == 1 and not s['passed'] and s['max_abs_diff'] == 1.0
     assert s['failed'] == ['k2:y'] and s['n_beside'] == 1
+
+
+# ---------------------------------------------------------------------------
+# phase 2: the rulings' edits (notes/E165_rulings_edits.md, edit 11)
+
+def test_no_room_reads_both_directions():
+    low = np.array([2.0, 2.1, 2.2, 2.1])
+    high = 3.0 + 0.05 * np.arange(-5, 6)
+    below = S.no_room(low, high)
+    assert below['no_room'] and below['direction'] == 'megamat below' and below['megamat_below_control']
+    above = S.no_room(high[:4] + 1.0, low.repeat(3)[:11])
+    assert above['no_room'] and above['apart_either_way'] and above['direction'] == 'megamat above'
+    assert not above['megamat_below_control']          # the lock's one-direction line, kept as a column
+    both = S.no_room(np.array([2.5, 2.7, 2.6, 2.8]), 2.6 + 0.1 * np.arange(-5, 6))
+    assert not both['no_room'] and both['direction'] == '' and both['room']
+
+
+def test_between_not_named_where_control_is_not_above_megamat():
+    m = np.array([3.0, 3.1, 3.2, 3.1])
+    c = 2.0 + 0.05 * np.arange(-5, 6)
+    fm, fc = S.set_summary(m), S.set_summary(c)
+    up = {w: fm['mean'] + 10 * fm['one_fly_unit'] for w in W8}
+    down = {w: fc['mean'] - 10 * fc['one_fly_unit'] for w in W8}
+    b = S.between_sets(up, down, m, c)
+    assert b['cls'] == 'not named' and not b['named']
+    assert b['n_between'] == 8 and b['n_megamat_half'] == 8 and b['n_control_half'] == 8   # the halves still given
+    # named where the control flies' mean lies above megamat's; six unflagged wirings need five
+    b2 = S.between_sets(up, down, c[:4] - 1.0, m.repeat(3)[:11] + 1.0)
+    assert b2['named']
+    six = [w for w in W8 if w not in ('P1', 'P3')]
+    b6 = S.between_sets({w: 99.0 for w in W8}, {w: -99.0 for w in W8}, c[:4] - 1.0, m.repeat(3)[:11] + 1.0, six)
+    assert b6['n_wirings'] == 6 and b6['need'] == 5 and b6['cls'] == 'between'
+
+
+def test_x_minus_g_is_h_plus_y_and_checked():
+    rng = np.random.default_rng(7)
+    m, c = _sets(rng)
+    mm = {w: 3.0 + 0.3 * rng.standard_normal() for w in W8}
+    ap = {w: 2.9 + 0.2 * rng.standard_normal() for w in W8}
+    rows = S.excess_rows(mm, ap, m, c)
+    assert S.xg_check(rows) <= S.XG_TOL
+    assert np.allclose(rows['X_minus_G'], rows['H'] + rows['Y'], atol=1e-12, rtol=0)
+    bad = rows.copy()
+    bad.loc[0, 'X_minus_G'] += 1e-9
+    with pytest.raises(ValueError):
+        S.xg_check(bad)
+    assert [S.interval_position(*x) for x in ((0.1, 0.2), (-0.1, 0.2), (-0.2, -0.1), (np.nan, 1.0))] == \
+        ['above', 'contains', 'below', '']
+
+
+def _planted_stats(values, reached=None):
+    names = [f'k{i}' for i in range(len(values))] if not isinstance(values, dict) else list(values)
+    vals = list(values.values()) if isinstance(values, dict) else list(values)
+    reached = [True] * len(vals) if reached is None else reached
+    return pd.DataFrame({'co_response': vals, 'reached': reached, 'criterion': 1.0, 'attained': 0.07,
+                         'none': 0.5, 'one_to_three': 0.4, 'four_or_more': 0.1, 'level': ''}, index=names)
+
+
+def test_a_megamat_set_short_of_a_fly_gives_no_class_and_no_letter():
+    rng = np.random.default_rng(8)
+    m, c = _sets(rng)
+    sm = _planted_stats(m, [True, True, True, False])
+    sc = _planted_stats(c)
+    side = S.set_side(sm, sc)
+    assert not side['complete_megamat'] and len(side['m']) == 3
+    runs = _planted_stats({w: float(c.mean() + 2.0) for w in W8})
+    rows, rec = S.model_block('B_control', side, runs, _planted_stats({w: float(c.mean()) for w in W8}))
+    assert rec['above_megamat'] == S.NOT_CLASSED and rec['n_above_megamat'] == 8   # the values kept
+    assert rec['above_control'] == 'above' and rec['exceeds'] == 'exceeds'
+    classes = pd.DataFrame([dict(footing_label=lb, above_megamat=('above' if lb != 'B_control' else S.NOT_CLASSED),
+                                 exceeds='exceeds', sets_differ=True) for lb in S.CLASS_KEYS])
+    sl = S.score_letters(classes, True)
+    assert sl['letter'] is None and sl['letter_second_rung'] is None
+    # exceeds not classed: no letter either
+    classes2 = pd.DataFrame([dict(footing_label=lb, above_megamat='above', exceeds=S.NOT_CLASSED, sets_differ=True)
+                             for lb in S.CLASS_KEYS])
+    assert S.score_letters(classes2, True)['letter'] is None
+
+
+def test_second_rungs_letter_and_the_near_tie():
+    def table(ex_first, sd_first, ex_second, sd_second, cls=('above', 'above', 'above')):
+        return pd.DataFrame([dict(footing_label='A', above_megamat=cls[0], exceeds='does not exceed',
+                                  sets_differ=False),
+                             dict(footing_label='B_control', above_megamat=cls[1], exceeds=ex_first,
+                                  sets_differ=sd_first),
+                             dict(footing_label='B_megamat', above_megamat=cls[2], exceeds=ex_second,
+                                  sets_differ=sd_second)])
+    s1 = S.score_letters(table('exceeds', True, 'does not exceed', True), True)
+    assert (s1['letter'], s1['letter_second_rung'], s1['near_tie']) == ('b', 'a', True)
+    s2 = S.score_letters(table('does not exceed', True, 'does not exceed', True), True)
+    assert (s2['letter'], s2['letter_second_rung'], s2['near_tie']) == ('a', 'a', False)
+    s3 = S.score_letters(table('does not exceed', False, 'does not exceed', True), True)
+    assert (s3['letter'], s3['letter_second_rung'], s3['near_tie']) == ('c', 'a', True)
+    s4 = S.score_letters(table('exceeds', True, 'exceeds', True, ('above', 'inside', 'inside')), True)
+    assert s4['letter'] == 'd' and s4['letter_second_rung'] == 'd' and s4['turned'] == ['A: above -> B_control: inside']
+    assert S.score_letters(table('exceeds', True, 'exceeds', True), False)['letter'] == 'z'
+
+
+def test_model_block_on_planted_runs_and_footings():
+    rng = np.random.default_rng(9)
+    vals = {w: pd.DataFrame(rng.normal(size=(500, len(ODORS))) * 3.0, columns=ODORS) for w in W8}
+    rg = {'control': 0.0747, 'megamat': 0.1029, 'r0p05': 0.05, 'r0p125': 0.125}
+    rf = S.run_footings(vals, 5.9486, rg)
+    assert list(rf) == [lb for lb, _, _ in S.FOOTING_LABELS]
+    assert (rf['A']['criterion'] == 5.9486).all()
+    for lb in ('B_control', 'B_megamat', 'B_r0p05', 'B_r0p125'):
+        assert rf[lb]['reached'].all()
+        assert np.allclose(rf[lb]['attained'], S._label_rate(lb, rg), atol=1.0 / (500 * 12))
+    m, c = _sets(rng, m_center=1.0, c_center=1.3, m_sd=0.05, c_sd=0.05)
+    side = S.set_side(_planted_stats(m), _planted_stats(c))
+    rows, rec = S.model_block('A', side, rf['A'], rf['A'], {w: 1.0 for w in W8})
+    assert rec['xg_identity_max_error'] <= S.XG_TOL
+    assert np.allclose(rows['X_over_17_odor_excess'], rows['X'])
+    assert rec['X_over_17_odor_excess_ratio_of_means'] == pytest.approx(rows['X'].mean())
+    assert np.allclose(rows['H'], 0.0) and (rows['megamat_run_reached'] == True).all()  # noqa: E712
+    _, rec_b = S.model_block('B_control', side, rf['B_control'], rf['B_control'], {w: 1.0 for w in W8})
+    assert 'X_over_17_odor_excess_across_footings_ratio_of_means' in rec_b
+
+
+def test_matched_beside_on_planted_values():
+    rng = np.random.default_rng(10)
+    vals = {w: pd.DataFrame(rng.normal(size=(400, len(ODORS))), columns=ODORS) for w in W8[:4]}
+    fly_a = pd.DataFrame({'attained': [0.06, 0.05, 0.12, 0.13], 'co_response': [1.8, 1.9, 2.0, 2.1],
+                          'level': ['low', 'low', 'high', 'high']}, index=['a', 'b', 'c', 'd'])
+    rows, rec = S.matched_beside(vals, fly_a, fly_a['co_response'].to_numpy())
+    assert len(rows) == 16 and rows['reached'].all()
+    assert np.allclose(rows['attained'], np.tile(fly_a['attained'].to_numpy(), 4), atol=1.0 / (400 * 12))
+    assert rec['enters_no_letter'] and rec['n_wirings'] == 4 and rec['cls'] in ('above', 'inside')
+    assert rec['per_wiring'][W8[0]] == pytest.approx(rows[rows.wiring == W8[0]]['model_co'].mean())
+
+
+def test_parts_m_and_t_are_read_once(tmp_path, monkeypatch):
+    monkeypatch.setitem(S.DIRS, 'results', tmp_path)
+    monkeypatch.setattr(S, 'require_lock', lambda *a, **k: dict(sha256='x'))
+    monkeypatch.setattr(S, 'require_rulings', lambda *a, **k: dict(sha256='y'))
+    for part, fn in (('m', S.part_m), ('t', S.part_t)):
+        (tmp_path / S.READ_ONCE[part]).write_text('x\n')
+        with pytest.raises(PermissionError, match='read once'):
+            fn()
+
+
+def test_rulings_record_written_once(tmp_path, monkeypatch):
+    monkeypatch.setitem(S.DIRS, 'results', tmp_path / 'results')
+    monkeypatch.setattr(S, 'RULINGS_COPY', tmp_path / 'E165_rulings.json')
+    monkeypatch.setattr(S, 'require_lock', lambda *a, **k: dict(sha256='L'))
+    planted = dict(experiment=S.EXPERIMENT, rulings=json.loads(json.dumps(S.E160._jsonable(S.RULINGS))),
+                   lock_sha256='L', time='t0', host='h', commits={})
+    monkeypatch.setattr(S, 'rulings_contents', lambda: dict(planted))
+    with pytest.raises(RuntimeError, match='identity'):
+        S.make_rulings_record()
+    (S.results_dir() / 'identity.json').write_text(json.dumps(dict(passed=True, lock_sha256='L')))
+    rec = S.make_rulings_record()
+    assert S.RULINGS_COPY.read_bytes() == (S.results_dir() / S.RULINGS_NAME).read_bytes()
+    assert rec['sha256'] == S._sha256_file(S.RULINGS_COPY)
+    monkeypatch.setattr(S, 'rulings_contents', lambda: dict(planted, time='t1'))
+    assert S.make_rulings_record()['sha256'] == rec['sha256']
+    monkeypatch.setattr(S, 'rulings_contents', lambda: dict(planted, rulings={}))
+    with pytest.raises(RuntimeError, match='differs'):
+        S.make_rulings_record()
+    with pytest.raises(PermissionError, match='not committed'):
+        S.require_rulings()
+
+
+def test_part_f_on_planted_flies(tmp_path, monkeypatch):
+    rng = np.random.default_rng(11)
+    _plant_flies(monkeypatch, rng)
+    monkeypatch.setitem(S.DIRS, 'results', tmp_path)
+    monkeypatch.setattr(S, '_C', {})
+    monkeypatch.setattr(S, 'require_lock', lambda *a, **k: dict(sha256='x'))
+    monkeypatch.setattr(S, 'require_rulings', lambda *a, **k: dict(sha256='y'))
+    tabs = {n: S.set_tables(n) for n in S.SETS}
+    a = {n: S.set_stats(tabs[n], S.footing_criteria(tabs[n], 'A', S.record_criterion(n))) for n in S.SETS}
+    rg = S.rungs(a)
+    lock = tmp_path / 'E165_lock.json'
+    lock.write_text(json.dumps(dict(footings=dict(B=dict(expected_main_rungs={r: rg[r] for r in S.MAIN_RUNGS})))))
+    monkeypatch.setattr(S, 'LOCK_COPY', lock)
+    out = S.part_f(log=lambda *a: None)
+    flies = pd.read_csv(tmp_path / 'part_f_flies.csv')
+    assert len(flies) == 5 * 15 and set(flies.footing_label) == {lb for lb, _, _ in S.FOOTING_LABELS}
+    assert flies['reached'].all() and not out['misses']
+    gap = out['gap'].set_index('footing_label')
+    assert gap.loc['A', 'G'] == pytest.approx(a['control']['co_response'].mean() - a['megamat']['co_response'].mean())
+    room = out['room'].set_index('footing_label')
+    assert set(room.columns) >= {'no_room', 'direction', 'megamat_below_control'}
+    lv = pd.read_csv(tmp_path / 'part_f_levels.csv')
+    assert set(lv.level) == {'low', 'high'}
+    prov = json.loads((tmp_path / 'provenance_part_f.json').read_text())
+    assert prov['rulings_sha256'] == 'y' and prov['lock_sha256'] == 'x'
+    # a lock whose rungs differ: refused
+    monkeypatch.setattr(S, '_C', {})
+    lock.write_text(json.dumps(dict(footings=dict(B=dict(expected_main_rungs={r: rg[r] + 1e-6
+                                                                              for r in S.MAIN_RUNGS})))))
+    with pytest.raises(ValueError, match='rungs'):
+        S.part_f(log=lambda *a: None)
