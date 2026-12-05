@@ -1320,6 +1320,7 @@ Canonical experiment names for summary reports:
 | E163 | the feedforward forms at the claws under the stage target |
 | E164 | the evenness of APL's weights under the stage target: APL's counted synapses evened among KCs and over a KC's claws in the best family, with the two leads of the KC-specific gains checked |
 | E165 | the co-response on the odors that megamat and the APL16 panel share: the best family and the arms that moved the co-response against two sets of flies at one response rate |
+| E166 | the megamat fits made again read on model flies: the fits against the other flies and on the other wirings with each ORN fly's own input |
 
 ## Model-output archive (data/model_outputs/ in the shared directory)
 
