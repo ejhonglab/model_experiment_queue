@@ -1,0 +1,71 @@
+{
+ "experiment": "E165_shared_odors_coresponse",
+ "record": "the planner's rulings on the lock's open points (not the lock)",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-04 21:48",
+ "ruled": "2026-12-04, before any run was read on the shared odors",
+ "rulings": {
+  "source": "notes/E165_rulings.md, 'Before any run was read on the shared odors: the lock's open points' (planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-04 21:48, before any run was read on the shared odors) and its Section 5, notes/E165_rulings_edits.md (12 edits, applied by viki's Opus code subagent)",
+  "lock": "the lock stands byte for byte (sha256 c5b7d1de06dd...), and part L's identities with it; where a ruling differs from a line of the lock or adds to it, the ruling is of record",
+  "points": {
+   "unreachable_rung": "as coded; a miss is a fault: saved, printed and posted in chat.md before the score; megamat's class at a rung is given on all four flies or not at all",
+   "criterion_moved_for_a_run": "accepted as locked",
+   "per_fly_or_per_set": "accepted as locked",
+   "rung_values": "accepted as locked",
+   "rung_of_record": "as coded: the control flies' response rate carries (b), (a), (c) and the names; the letter again at megamat's flies' response rate, a letter that differs there a near-tie (rule 5); footing A and the rungs 0.05 and 0.125 give values and no letter",
+   "class_turns": "as coded: (d) where the megamat run's class against megamat's flies differs anywhere among footing A and the two main rungs, either way; a class not read at one of the three gives no letter",
+   "outcome_c": "as coded, by elimination; beside, on how many wirings X minus G's interval lies above zero, contains it or lies below",
+   "x_minus_g_cancels": "reads as written: X minus G is the megamat run minus the control flies' mean (= H + Y); no separate draws of megamat's flies; under (b) and (a) the letter is given with H and Y and the megamat run's class against the control flies",
+   "joint_draws": "accepted as locked",
+   "floor_in_between": "as coded (E160's floor in the set's one-fly units, at the same footing and rung); 'between the sets' named only where the control flies' mean lies above megamat's flies' there",
+   "no_room_direction": "changed: 'no room' and (f) read both directions (the spreads do not overlap), with the direction named; the lock's one-direction line tabled",
+   "arm_sources": "accepted as locked",
+   "a1_wirings": "as coded: T on both inputs, three of four, with the family on T beside",
+   "megamat_levels": "as coded, beside and classing nothing; part F saves every fly's criterion, attained response rate and value at every footing and rung",
+   "x_share_of_17": "as coded, quoted at footing A only; at footing B a ratio across footings, labelled so",
+   "c1_flagged_wirings": "as coded: all eight wirings with P1 and P3 marked; beside, its counts on the six other wirings (five of six)"
+  },
+  "beside": {
+   "matched_e160": "E160's matched reading beside, megamat only: the megamat run at each megamat fly's footing-A response rate on the shared odors, against the flies at footing A; it classes nothing",
+   "moved_toward": "part T: the family's |X| less the arm's |X| on the same wiring and footing (positive toward megamat's flies), as E161's point 10; the signed values beside",
+   "rule_2": "E160 read the co-response not usable (rule 2, its outcome (e)): named beside the letter; no choice rests on it",
+   "read_once": "parts M and T refuse a second run; a code error found afterwards is named in chat.md before any re-read, and the first tables are kept under a dated name; part F and the score may be run again",
+   "hazard": "experiments/E160_coresponders.py is not pulled before the score (the lock checks its sha256)"
+  },
+  "edits": [
+   "edit 1",
+   "edit 2",
+   "edit 3",
+   "edit 4",
+   "edit 5",
+   "edit 6",
+   "edit 7",
+   "edit 8",
+   "edit 9",
+   "edit 10",
+   "edit 11",
+   "edit 12"
+  ]
+ },
+ "notes": [
+  "notes/E165_rulings.md",
+  "notes/E165_rulings_edits.md"
+ ],
+ "notes_sha256": {
+  "notes/E165_rulings.md": "c7715bcc1bf7d01822fd427c6b65738dd0fdcc43730c20795660cd9faab4ee8f",
+  "notes/E165_rulings_edits.md": "f101adc5254d8aca6eb22a5d2279a3ebccc4fe74c1c2b4198da1f9ff4e91936e"
+ },
+ "lock_sha256": "c5b7d1de06dd71714adf35457cafe008216c5600671df801987f059386912f0e",
+ "identity_csv_sha256": "3adcb65e8f5b491d6515006cbf6a055656c4115a4478b87e5fe2f42fb0e9bbf5",
+ "host": "viki",
+ "time": "2026-12-04 22:23",
+ "commits": {
+  "queue_commit": "ba385ef360814b7a66efb2b3f70cb4575b1881e8",
+  "queue_dirty": false,
+  "pyolfsysm_commit": "b1e89d7d119bbbb4888f31de4d94938dbc4bd60a",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ }
+}
