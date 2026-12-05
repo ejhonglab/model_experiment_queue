@@ -1,0 +1,681 @@
+{
+ "experiment": "E165_shared_odors_coresponse",
+ "step": "lock (part L)",
+ "script": "experiments/E165_shared_odors_coresponse.py",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-04 21:08",
+ "entry": "experiment_priorities.md item E165 (proposed by viki 2026-12-04 21:30; moved by viki under the idle-host rule 2026-12-04 21:30; claimed by viki 21:31)",
+ "host": "viki",
+ "time": "2026-12-04 21:46",
+ "commits": {
+  "queue_commit": "a07b3b41c28b6ff3fbeb283e7bade9164cdfb657",
+  "queue_dirty": false,
+  "pyolfsysm_commit": "b1e89d7d119bbbb4888f31de4d94938dbc4bd60a",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ },
+ "shared_odors": {
+  "odors": [
+   "2h",
+   "IaA",
+   "pa",
+   "2-but",
+   "eb",
+   "ep",
+   "6al",
+   "t2h",
+   "1-8ol",
+   "1-5ol",
+   "1-6ol",
+   "ms"
+  ],
+  "n": 12,
+  "n_pairs": 66,
+  "check": "data_prep.stage_population_data.APL16_ODORS[:12]"
+ },
+ "sets": {
+  "megamat": {
+   "reading": "megamat/kc_soma",
+   "population": "kc_soma__megamat__wild_type",
+   "flies": [
+    "2022-10-10/1",
+    "2022-10-10/2",
+    "2022-10-11/1",
+    "2022-11-10/1"
+   ],
+   "n_flies": 4,
+   "criterion_of_record": 5.9486,
+   "criterion_rule": "Remy's megamat somata: the level, in their baseline-noise units, at which the mean over her four flies of each fly's response rate over the 17 odors equals 0.0915, the megamat operating point (the model's held rate, two or more spikes); the geometric bisection of kcq.data_targets.criterion_threshold, rounded to 4 decimals",
+   "units": "baseline-noise SD",
+   "levels": {
+    "low": [
+     "2022-10-10/1",
+     "2022-10-10/2"
+    ],
+    "high": [
+     "2022-10-11/1",
+     "2022-11-10/1"
+    ]
+   }
+  },
+  "control": {
+   "reading": "apl16/on",
+   "population": "kc_soma__apl16__control",
+   "flies": [
+    "2024-07-10/2/L",
+    "2024-07-10/2/R",
+    "2024-07-12/2/L",
+    "2024-07-26/4/R",
+    "2024-08-01/3/L",
+    "2024-08-01/3/R",
+    "2024-08-02/5/R",
+    "2024-08-09/3/L",
+    "2024-08-09/3/R",
+    "2024-08-14/1/L",
+    "2024-08-30/3/R"
+   ],
+   "n_flies": 11,
+   "criterion_of_record": 1.9684,
+   "criterion_rule": "APL16 somata: 1.9684 baseline-noise SDs, unchanged (the level at which the control flies keep the response rate of their recorder's own criterion, 1 z; notes/response_criterion_decision.md)",
+   "units": "baseline-noise SD"
+  }
+ },
+ "runs": {
+  "megamat": {
+   "input": "megamat",
+   "reading": "megamat/kc_soma",
+   "wirings": [
+    "real",
+    "P1",
+    "P2",
+    "M1",
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ],
+   "read_against": "megamat",
+   "group_name": [
+    "saved",
+    "family"
+   ],
+   "panel_odors": [
+    "2h",
+    "IaA",
+    "pa",
+    "2-but",
+    "eb",
+    "ep",
+    "6al",
+    "t2h",
+    "1-8ol",
+    "1-5ol",
+    "1-6ol",
+    "ms",
+    "B-cit",
+    "Lin",
+    "aa",
+    "benz",
+    "va"
+   ],
+   "source": "E134's megamat_held runs (the family held at megamat's response rate)"
+  },
+  "apl16": {
+   "input": "apl16",
+   "reading": "apl16/on",
+   "wirings": [
+    "real",
+    "P1",
+    "P2",
+    "M1",
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ],
+   "read_against": "control",
+   "group_name": [
+    "saved",
+    "family"
+   ],
+   "panel_odors": [
+    "2h",
+    "IaA",
+    "pa",
+    "2-but",
+    "eb",
+    "ep",
+    "6al",
+    "t2h",
+    "1-8ol",
+    "1-5ol",
+    "1-6ol",
+    "ms",
+    "paa",
+    "-aPine",
+    "euc",
+    "B-myr"
+   ],
+   "source": "E90's part B (the wirings' own fits on the APL16 input)"
+  }
+ },
+ "arms": {
+  "D1": {
+   "experiment": "E161",
+   "name": "D1",
+   "wirings": [
+    "real",
+    "P1",
+    "P2",
+    "M1",
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ],
+   "inputs": [
+    "megamat",
+    "apl16"
+   ],
+   "readings": [
+    "megamat/kc_soma",
+    "apl16/on"
+   ],
+   "source": "E161's D1: each KC's threshold times (drive / mean drive) ** 0.5 over the odors on hand (E161's reads, `E161.load_variant_run`, checked against E161's committed lock)",
+   "score_table": "results/E161_kc_specific_gains/score_coresponse.csv",
+   "flagged_wirings": []
+  },
+  "K0": {
+   "experiment": "E161",
+   "name": "K0",
+   "wirings": [
+    "real",
+    "P1",
+    "P2",
+    "M1",
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ],
+   "inputs": [
+    "megamat",
+    "apl16"
+   ],
+   "readings": [
+    "megamat/kc_soma",
+    "apl16/on"
+   ],
+   "source": "E161's K0: the family without its breadth weighting of APL->KC (exponent 0) (E161's reads, `E161.load_variant_run`)",
+   "score_table": "results/E161_kc_specific_gains/score_coresponse.csv",
+   "flagged_wirings": []
+  },
+  "D1L": {
+   "experiment": "E164",
+   "name": "D1L",
+   "wirings": [
+    "real",
+    "P1",
+    "P2",
+    "M1",
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ],
+   "inputs": [
+    "megamat",
+    "apl16"
+   ],
+   "readings": [
+    "megamat/kc_soma",
+    "apl16/on"
+   ],
+   "source": "E164's D1L (E164's reads, `E164.load_variant_run`, checked against E164's committed lock)",
+   "score_table": "results/E164_apl_evenness_stages/score_coresponse.csv",
+   "flagged_wirings": []
+  },
+  "Q2": {
+   "experiment": "E164",
+   "name": "Q2",
+   "wirings": [
+    "real",
+    "P1",
+    "P2",
+    "M1",
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ],
+   "inputs": [
+    "megamat",
+    "apl16"
+   ],
+   "readings": [
+    "megamat/kc_soma",
+    "apl16/on"
+   ],
+   "source": "E164's Q2 (E164's reads, `E164.load_variant_run`)",
+   "score_table": "results/E164_apl_evenness_stages/score_coresponse.csv",
+   "flagged_wirings": []
+  },
+  "C1": {
+   "experiment": "E163",
+   "name": "C1_fam",
+   "wirings": [
+    "real",
+    "P1",
+    "P2",
+    "M1",
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ],
+   "inputs": [
+    "megamat",
+    "apl16"
+   ],
+   "readings": [
+    "megamat/kc_soma",
+    "apl16/on"
+   ],
+   "source": "E163's C1 at the family's base, 'C1_fam' (E163's reads, `E163.load_variant_run`, checked against E163's committed lock); not C1 at E139's inhadd314 base",
+   "score_table": "results/E163_claw_forms/score_coresponse.csv",
+   "flagged_wirings": [
+    "P1",
+    "P3"
+   ]
+  },
+  "A1": {
+   "experiment": "E160",
+   "name": "E136:A1",
+   "wirings": [
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ],
+   "inputs": [
+    "megamat",
+    "apl16"
+   ],
+   "readings": [
+    "megamat/kc_soma",
+    "apl16/on"
+   ],
+   "source": "E136's fitted arm A1 through E160's part M path (E150's saved setting 'E136:A1': E143's setting_runs on megamat, E152's _setting_runs on the APL16 input), on its four wirings P3, P4, M2, M3",
+   "score_table": "results/E160_coresponders/part_m_values.csv ('saved', 'E136:A1')",
+   "flagged_wirings": []
+  }
+ },
+ "footings": {
+  "A": {
+   "text": "as scored: every fly and every run at its criterion of record (the flies at their set's, the megamat run at megamat's 5.9486, the APL16 run at the APL16 somata's 1.9684)",
+   "code": "footing_criteria(tables, 'A', record_criterion(...))"
+  },
+  "B": {
+   "text": "one response rate (this experiment's reading of record): every fly's and every run's criterion is moved until its response rate over the shared odors is the rung's. The two main rungs are the control flies' mean response rate on the shared odors (the first, of record) and megamat's flies'; 0.05 and 0.125 beside",
+   "code": "rungs (from set_stats at footing A), footing_criteria(tables, 'B', ..., rate) and reach (E160.matched_criterion, a rung reached within one entry)",
+   "main_rungs": [
+    "control",
+    "megamat"
+   ],
+   "rung_of_record": "control",
+   "beside_rungs": [
+    0.05,
+    0.125
+   ],
+   "beside_labels": [
+    "r0p05",
+    "r0p125"
+   ],
+   "expected_main_rungs": {
+    "control": 0.07467501710052896,
+    "megamat": 0.10293780213627043
+   },
+   "expected_from": "results/E160_coresponders/part_f_megamat_vs_control.csv",
+   "reach_rule": "within one entry: |attained - rung| <= 1 / the table's finite entries"
+  }
+ },
+ "definitions": {
+  "shared_odors": {
+   "text": "2h, IaA, pa, 2-but, eb, ep, 6al, t2h, 1-8ol, 1-5ol, 1-6ol and ms: the 12 odors that megamat and the APL16 panel both hold, at the same concentrations (66 pairs)",
+   "code": "shared_odors (checked against data_prep.stage_population_data.APL16_ODORS[:12], megamat's odors and both readings' odors)"
+  },
+  "sets": {
+   "text": "megamat's four soma flies in use (E134's locked population kc_soma__megamat__wild_type, E160's reading megamat/kc_soma) and the 11 control recordings of the APL16 panel (kc_soma__apl16__control, E160's apl16/on); each fly's KCs x odors trial means in its stage's units (baseline-noise SDs)",
+   "code": "set_tables (E160.flies_of on the set's reading and the shared odors), record_criterion (E160.criterion_of)"
+  },
+  "runs": {
+   "text": "the family held at megamat's response rate on megamat's input (E134's megamat_held runs) and the family on the APL16 input (E90's part B), each on its eight wirings as E160's part M read them ('saved', 'family'); each read through its own panel's curve and its own flies' noise, set on the whole panel (E160.model_values: the reading of record, curve_noise, at the wiring's seed index), and then on the shared odors only",
+   "code": "family_runs (E160.group_runs(*E160.FAMILY_HELD, ...)), panel_values (E160.model_values), shared_values (panel_values on the shared odors; refuses before the committed rulings)"
+  },
+  "footing_A": {
+   "text": "as scored: every fly and every run at its criterion of record (the flies at their set's, the megamat run at megamat's 5.9486, the APL16 run at the APL16 somata's 1.9684)",
+   "code": "footing_criteria(tables, 'A', record_criterion(...))"
+  },
+  "footing_B": {
+   "text": "one response rate (this experiment's reading of record): every fly's and every run's criterion is moved until its response rate over the shared odors is the rung's. The two main rungs are the control flies' mean response rate on the shared odors (the first, of record) and megamat's flies'; 0.05 and 0.125 beside",
+   "code": "rungs (from set_stats at footing A), footing_criteria(tables, 'B', ..., rate) and reach (E160.matched_criterion, a rung reached within one entry)"
+  },
+  "G": {
+   "text": "the gap: the control flies' mean co-response minus megamat's flies', on the shared odors at a footing (and rung)",
+   "code": "gap"
+  },
+  "X": {
+   "text": "the excess: the megamat run's co-response minus megamat's flies' mean, per wiring",
+   "code": "excess_rows"
+  },
+  "Y": {
+   "text": "the APL16 run's co-response minus the control flies' mean, per wiring (small by construction: the APL16 run was fitted to the control flies)",
+   "code": "excess_rows"
+  },
+  "H": {
+   "text": "the megamat run's co-response minus the APL16 run's, per wiring",
+   "code": "excess_rows"
+  },
+  "X_minus_G": {
+   "text": "X minus G per wiring, with its interval over the joint resamples (algebraically the megamat run minus the control flies' mean: megamat's flies cancel in every resample)",
+   "code": "excess_rows"
+  },
+  "X_share_of_17": {
+   "text": "X as a share of megamat's 17-odor excess: per wiring X over the same run's excess on megamat's 17 odors by the criteria of record (E160's part M co-response minus megamat's flies' mean, results/E160_coresponders/part_m_values.csv)",
+   "code": "excess_17 (phase 2)"
+  },
+  "units": {
+   "text": "each set's one-fly unit (the root mean squared distance of one fly's value from the other flies' mean), floor and most atypical fly (its distance from the other flies' mean), taken again on the shared odors at each footing and rung",
+   "code": "set_summary (E160.fly_summary), atypical_distance"
+  },
+  "intervals": {
+   "text": "an interval is the 5th to 95th percentile over 1,000 joint resamples of the two sets' flies (with replacement, seed 0)",
+   "n_resamples": 1000,
+   "seed": 0,
+   "percentiles": [
+    5.0,
+    95.0
+   ],
+   "code": "joint_draws, gap, excess_rows"
+  },
+  "co_response": {
+   "text": "over the panel's pairs of odors, the summed number of KCs that respond to both, divided by the summed number expected if each odor's responders were independent (per pair the KCs times the product of the two odors' response rates); 1 at chance. With k a KC's number of odors and p an odor's response rate it is the sum over KCs of k (k - 1) over n ((sum p)^2 - sum p^2) for n KCs",
+   "code": "table_stats (E160.table_stats, E160.co_response)"
+  },
+  "response": {
+   "text": "a unit's trial mean strictly above its criterion (the model's value after its panel's curve and its flies' noise)",
+   "code": "E160.responses"
+  },
+  "numbers_of_odors_per_kc": {
+   "text": "the shares of KCs in E134's breadth bins for 12 odors, with 'none', 'one to three' and 'four or more' beside",
+   "code": "table_stats (E160.breadth_shares)"
+  }
+ },
+ "reading_names": {
+  "the_sets_differ": {
+   "text": "G's interval excludes zero",
+   "code": "gap -> sets_differ"
+  },
+  "above_megamat": {
+   "text": "\"above megamat's flies'\" or \"inside\": E160's class on the shared odors; X exceeds the most atypical megamat fly's distance on six of the eight wirings",
+   "code": "above_class (E160.above_class)"
+  },
+  "excess_exceeds_gap": {
+   "text": "the interval of X minus G lies above zero on six of the eight wirings",
+   "code": "exceeds_gap"
+  },
+  "no_room": {
+   "text": "megamat's flies' mean plus their most atypical fly's distance lies below the control flies' mean minus theirs",
+   "code": "no_room"
+  },
+  "between_the_sets": {
+   "text": "an arm: on six of the eight wirings its megamat run lies above megamat's flies' mean and its APL16 run below the control flies' mean, each by more than that set's floor",
+   "code": "between_sets"
+  },
+  "note": "descriptions: no model's class of record is made or changed by them"
+ },
+ "outcomes": {
+  "z": "An identity fails (1 in 20). It stops at the lock.",
+  "e": "The megamat run is inside megamat's flies' on the shared odors on both footings (1 in 20). The excess is then carried by megamat's five other odors, aa among them, and it goes to the lead on aa.",
+  "d": "Its class turns with the footing (1 in 3): above by the criteria of record and inside at one response rate, or different between the two main rungs. Megamat's part of the co-responders' result then depends on how four flies at two response levels are read; a question of reading for Tom and Yang, and E160's class of record stands meanwhile.",
+  "b": "Above on both footings, and the excess exceeds the gap (1 in 6). The excess is the model's on odors that both sets were given; what is left unread is a fit, which is Tom's and Yang's.",
+  "a": "Above on both, the sets differ, and the excess does not exceed the gap (1 in 5). On these odors the family is no further from megamat's flies than the control flies are; it goes to Tom and Yang with the question of the yardstick.",
+  "c": "Above on both, and megamat's flies decide neither (1 in 5): the sets are not told apart, and the excess is not told from the gap. Four flies do not carry the comparison, and the note says so.",
+  "f": "Beside: whether there is room inside both sets.",
+  "g": "Beside: which arms lie between the sets.",
+  "h": "Beside: H, how much of the family's own difference between the two panels is the hold's and the reading's.",
+  "i": "Beside: the numbers of odors per KC of the two sets and of the two runs at one response rate."
+ },
+ "outcome_order": [
+  "z",
+  "e",
+  "d",
+  "b",
+  "a",
+  "c"
+ ],
+ "outcome_rule": "the first of (z), (e), (d), (b), (a), (c) that applies, read at footing B; (f) to (i) go beside",
+ "chances": {
+  "z": "1 in 20",
+  "e": "1 in 20",
+  "d": "1 in 3",
+  "b": "1 in 6",
+  "a": "1 in 5",
+  "c": "1 in 5",
+  "source": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-04 21:08"
+ },
+ "six_of_eight": {
+  "rule": "E160's need_of: six of eight, three of four (A1), the same share rounded up for five to seven; fewer than four wirings: values and no class",
+  "need": {
+   "4": 3,
+   "5": 4,
+   "6": 5,
+   "7": 6,
+   "8": 6
+  },
+  "min_wirings": 4,
+  "code": "E160.need_of"
+ },
+ "resamples": {
+  "n": 1000,
+  "seed": 0,
+  "percentiles": [
+   5.0,
+   95.0
+  ],
+  "ci": 0.9,
+  "floor": "E160's fly_summary (1,000 resamples, seed 0, each set on its own)"
+ },
+ "identities": {
+  "a": "E160's part F values for the two sets on the shared odors return from this code (results/E160_coresponders/part_f_megamat_vs_control.csv, rows mvc_record_co_response_* and mvc_matched_co_response_*: every numeric field; the rows' response rates control_rate_12 and megamat_rate_12 beside); the flies only",
+  "b": "on all of each panel's odors the two runs return E160's values of record on every wiring (results/E160_coresponders/part_m_values.csv, 'saved' 'family', reading curve_noise: co_response, rate, error, flies_mean, flies_unit, the breadth shares, level_who)",
+  "c": "each arm's run returns its own experiment's co-response on each panel's own odors (E161's, E163's and E164's score_coresponse.csv: value, rate, error; A1, which none of them read, against E160's part M ('saved', 'E136:A1')); beside, the family's rows of the three arms' tables",
+  "reads": "every identity reads each panel's own full odor set only, never the shared-odor subset of a run",
+  "tolerance": "1e-09 on every compared value"
+ },
+ "identity_tolerance": 1e-09,
+ "open_points": [
+  {
+   "id": "unreachable_rung",
+   "point": "a fly or a run that cannot reach a rung",
+   "code_now": "reach() calls a rung reached where the attained response rate over the shared odors lies within one entry (1 / the table's finite entries) of the rung. A fly that does not reach it is left out of its set at that rung (the set's mean, unit, floor and resamples on the other flies); a run that does not is NaN on that wiring, which leaves the wiring out of the six-of-eight counts (E160's need_of of the rest; fewer than four wirings: not classed). Every miss is recorded",
+   "alternative": "keep every fly and run at the nearest attainable rate, with the miss recorded beside"
+  },
+  {
+   "id": "criterion_moved_for_a_run",
+   "point": "how the criterion is moved for a run",
+   "code_now": "on the run's values after its panel's curve and its flies' noise (set on the whole panel, unchanged), restricted to the 12 shared odors: E160's matched_criterion until the response rate over the shared odors is the rung",
+   "alternative": "move it on the whole panel's values until the whole panel's rate is the rung, then read the shared odors; or set the curve again on the shared odors"
+  },
+  {
+   "id": "per_fly_or_per_set",
+   "point": "footing B's criterion for the flies",
+   "code_now": "every fly's criterion is moved on its own until its rate is the rung (the entry's \"every fly's\"); at the control rung megamat's flies are as in E160's part F 'matched' line",
+   "alternative": "one criterion per set, moved until the set's mean rate is the rung (the flies' own differences in response rate kept)"
+  },
+  {
+   "id": "rung_values",
+   "point": "the main rungs' values",
+   "code_now": "computed from the flies at footing A: the control flies' mean rate over the shared odors (0.07467501710052896 in E160's part F) and megamat's flies' (0.10293780213627043); the runs moved to the same numbers; identity (a) checks both against E160",
+   "alternative": "the entry's rounded 0.075 and 0.103"
+  },
+  {
+   "id": "rung_of_record",
+   "point": "which main rung footing B's readings are of record at",
+   "code_now": "the first main rung (the control flies' rate) is of record for the classes, (b), (a) and (c) and the reading names; the second (megamat's rate) is read beside, and a letter that differs there is called a near-tie; (e) and (d) read the class at footing A and at both main rungs",
+   "alternative": "both main rungs required to agree, a disagreement read as (d)"
+  },
+  {
+   "id": "class_turns",
+   "point": "(d), 'its class turns with the footing'",
+   "code_now": "the megamat run's class against megamat's flies differs anywhere among footing A, footing B's first main rung and its second (in either direction)",
+   "alternative": "only 'above at footing A and inside at B's first main rung', or a difference between the two main rungs"
+  },
+  {
+   "id": "outcome_c",
+   "point": "(c) when (b) does not apply and the sets do not differ",
+   "code_now": "(c) wherever the run is above on both footings, the excess does not exceed the gap and the sets are not told apart, whatever the interval of X minus G",
+   "alternative": "also require the interval of X minus G to contain zero on three or more wirings, with no letter (recorded as such) otherwise"
+  },
+  {
+   "id": "x_minus_g_cancels",
+   "point": "X minus G under the joint resamples",
+   "code_now": "computed literally per draw as X* - G*; since X* - G* = (run - M*) - (C* - M*) = run - C*, megamat's flies cancel and the interval is over the control flies' resamples alone: \"the excess exceeds the gap\" reads whether the megamat run lies above the control flies' mean",
+   "alternative": "draw X's and G's megamat flies independently (two resamples of megamat's flies), so that megamat's four flies enter the interval twice"
+  },
+  {
+   "id": "joint_draws",
+   "point": "the joint resamples",
+   "code_now": "one generator seeded 0: megamat's draws first (1,000 x its flies), then the control flies' (1,000 x theirs); a set read on fewer flies at a rung (a fly that cannot reach it) gets draws of its own size from the same seed",
+   "alternative": "separate generators per set (seeds 0 and 1)"
+  },
+  {
+   "id": "floor_in_between",
+   "point": "\"by more than that set's floor\" (between the sets)",
+   "code_now": "the arm run's distance from the set's mean, in the set's one-fly units, above the set's floor (E160's fly_summary: the mean over 1,000 resamples of a resampled set's mean against the measured mean, in one-fly units), at the same footing and rung",
+   "alternative": "the floor's upper 90 % bound (floor_hi), or the most atypical fly's distance"
+  },
+  {
+   "id": "no_room_direction",
+   "point": "'no room' when megamat's flies lie above the control flies",
+   "code_now": "as written, one direction only (megamat's top below the control flies' bottom); the overlap of the two spreads and whether they are apart either way go beside",
+   "alternative": "the symmetric reading of record (no overlap in either direction)"
+  },
+  {
+   "id": "arm_sources",
+   "point": "which archived runs give each arm on each panel and wiring",
+   "code_now": "D1 and K0: E161's reads (E161.load_variant_run, lock-checked; archive data/model_outputs/E161_kc_specific_gains/read); D1L and Q2: E164's; C1: E163's 'C1_fam' (at the family's base); A1: E136's fitted arm through E160's part M path ('saved', 'E136:A1'). Each on megamat's and on the APL16 input, read at megamat/kc_soma and apl16/on (APL on only)",
+   "alternative": "C1 at E139's inhadd314 base ('C1_inhadd314') beside, or another arm of E161 / E164"
+  },
+  {
+   "id": "a1_wirings",
+   "point": "A1's four wirings",
+   "code_now": "A1 is read on T (P3, P4, M2, M3) on both inputs, its megamat runs being saved on T only; three of four; its APL16 runs on S (real, P1, P2, M1) are read in identity (c) only",
+   "alternative": "A1's APL16 run on all eight wirings, its megamat run on four"
+  },
+  {
+   "id": "megamat_levels",
+   "point": "how megamat's two response levels are reported",
+   "code_now": "beside, classing nothing: each statistic's mean over each level's two flies (E160's MEGAMAT_LEVELS: low 2022-10-10/1 and /2, high 2022-10-11/1 and 2022-11-10/1) at every footing and rung; at footing B each fly is at the rung, so the levels' rates are equal by construction",
+   "alternative": "each fly given alone, or the levels as two sets with their own units"
+  },
+  {
+   "id": "x_share_of_17",
+   "point": "X as a share of megamat's 17-odor excess",
+   "code_now": "per wiring, X on the shared odors over the same run's 17-odor excess by the criteria of record (E160's part M co-response minus megamat's flies' mean on 17 odors), the mean over the wirings and the ratio of the means beside; at footing B over the same 17-odor excess (E160's, unmoved)",
+   "alternative": "the ratio of the means only, or the 17-odor excess also moved to the rung"
+  },
+  {
+   "id": "c1_flagged_wirings",
+   "point": "C1's two wirings outside the band on response rate rho",
+   "code_now": "taken from E163's classes.json (variants C1_fam, realism: P1 and P3 at this lock) and marked in every table of C1; C1's classes beside, of no record",
+   "alternative": "C1 read without those two wirings (on six)"
+  }
+ ],
+ "holds": [
+  "no simulation, no fit, no search; no measure, gate, yardstick, reading or class of record changes; the megamat stage error is not scored again; no setting is chosen or made a base; no olfsysm change",
+  "E160's lock, tables and script are not rewritten; its confirming readings stay closed",
+  "no run is read on the shared odors before the planner's rulings on the open points are committed (experiments/E165_rulings.json; shared_values refuses)",
+  "Yang's processed products only (the 11 control recordings in olfdb); Remy's processed data without the bouton fly 2022-10-21 fly02 and without her older megamat soma flies; the mixtures and validation2 are not read; no connectome table",
+  "the 12 shared odors are at the same concentrations in both sets and both inputs; the APL16 run's fit, hold and curve are over all 16 odors, paa, euc and -aPine among them (model input within 1 log10 unit of the flies' concentrations), so Y, H and the arms' APL16 values involve them through the run"
+ ],
+ "files": {
+  "e134_lock": {
+   "path": "<repo>/experiments/E134_lock.json",
+   "bytes": 116395,
+   "sha256": "30015d97ea916ae42ad5c8e85535604fc9ee431b04ad27e260c71fca8636f92c"
+  },
+  "e160_lock": {
+   "path": "<repo>/experiments/E160_lock.json",
+   "bytes": 123489,
+   "sha256": "2b8b4658b2ddcafc658dbab84381843985806d1e21523f3952ea8f982feb0dc7"
+  },
+  "e160_rulings": {
+   "path": "<repo>/experiments/E160_rulings.json",
+   "bytes": 7073,
+   "sha256": "dd9b2f1683d2332d27c985d478c630c102dbad461be08694a604a8c65ead4b25"
+  },
+  "e160_script": {
+   "path": "<repo>/experiments/E160_coresponders.py",
+   "bytes": 201361,
+   "sha256": "145ec24a54b34a0b7484acfb87a6516364fb3a6a7686c88cdfe79c24189c0cec"
+  },
+  "e160_part_f": {
+   "path": "<shared>/results/E160_coresponders/part_f_megamat_vs_control.csv",
+   "bytes": 13347,
+   "sha256": "1b0ecdf4b4c21ea3bb3f2a0b87639e2b7e8715ec53a46d6b2a80c6db690d4ab2"
+  },
+  "e160_part_m": {
+   "path": "<shared>/results/E160_coresponders/part_m_values.csv",
+   "bytes": 2776943,
+   "sha256": "489aa09d3de40f98f018e8b26dd9a3d3c4180e3802b78500ee9a489b6995107a"
+  },
+  "e163_classes": {
+   "path": "<shared>/results/E163_claw_forms/classes.json",
+   "bytes": 491748,
+   "sha256": "6426228f705b2998ec166d94e8808ef2cb9c04afcf5ca655c5d2f27625ce7ca6"
+  },
+  "population_megamat": {
+   "path": "<shared>/data/stage_populations/populations/kc_soma__megamat__wild_type.parquet",
+   "bytes": 4131703,
+   "sha256": "b7abd9ef92731a52bf8fec0bf001909f47e617dc337ae22281c2eedad5833fd6"
+  },
+  "population_control": {
+   "path": "<shared>/data/stage_populations/populations/kc_soma__apl16__control.parquet",
+   "bytes": 8942762,
+   "sha256": "49f8f7aab40acc8a15b80f869d50d4ff507ebf60a911e0c8db5d2f27c978a405"
+  },
+  "e161_score_coresponse": {
+   "path": "<shared>/results/E161_kc_specific_gains/score_coresponse.csv",
+   "bytes": 96103,
+   "sha256": "95a4f396d0797e9cafa14c8694d7b15dd405aa27756f789948bbe522abd8a4cd"
+  },
+  "e161_lock": {
+   "path": "<repo>/experiments/E161_lock.json",
+   "bytes": 22081,
+   "sha256": "fb58209888c0c364d3c5443f1fdc21f9845cd979494ed85dfb5cbacbcdffc658"
+  },
+  "e163_score_coresponse": {
+   "path": "<shared>/results/E163_claw_forms/score_coresponse.csv",
+   "bytes": 78134,
+   "sha256": "886b5243dece72eb805279b90e666c5d40f610b8d4c3cda5db8e6f962272eb55"
+  },
+  "e163_lock": {
+   "path": "<repo>/experiments/E163_lock.json",
+   "bytes": 24796,
+   "sha256": "d400ba0dd3eb656cd6db0ac093dbbcd7d9d0b828ecbf1cff00a6153c901bfc69"
+  },
+  "e164_score_coresponse": {
+   "path": "<shared>/results/E164_apl_evenness_stages/score_coresponse.csv",
+   "bytes": 65513,
+   "sha256": "66776e7db86b154c768c9bf09e94587f79c0d703668e2ff407991a206d03201c"
+  },
+  "e164_lock": {
+   "path": "<repo>/experiments/E164_lock.json",
+   "bytes": 29352,
+   "sha256": "011163a77999a85a0af49fabed44effad6734b6474dd28b3428f36e95afbe665"
+  }
+ }
+}
