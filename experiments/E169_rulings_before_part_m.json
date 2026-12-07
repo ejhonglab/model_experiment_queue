@@ -1,0 +1,107 @@
+{
+ "experiment": "E169_flies_per_half",
+ "record": "the planner's rulings before part M (the second record; not the lock)",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-07 14:34",
+ "note": "notes/E169_rulings.md",
+ "note_sha256": "b0d6bb3f034d6d472715457f42a5e123cbcd1a494896f7ed62a035db34dad440",
+ "rulings_before_part_m": {
+  "source": "notes/E169_rulings.md, 'Before part M: two questions of reading' (planned by a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-07 14:34; after parts S, V, K and H were read and before any megamat value of this experiment), applied by atlas's Opus code subagent",
+  "first_record": "RULINGS and experiments/E169_rulings.json stand byte for byte (sha256 b7908c79...); this record is beside them, and what it adds is of record",
+  "entry": "no class, outcome, threshold or name of the entry changes, and no definition of the lock; nothing is chosen; whether Remy is asked is not decided here",
+  "seen": "every value of parts S, V, K and H; no megamat value of this experiment (results/E169_flies_per_half/ held no part_m_* file at 14:34 and at 14:48)",
+  "letter": {
+   "a": "cannot apply: 'four flies can say it' reads no at all four readings of record over the nine (set i 0.19, all 20 under a scale per fly 0.48, the APL16 panel with APL on 0.00 and with APL off 0.31, where 0.8 is asked); by fly the APL16 panel reads no too (0.05 and 0.37), so (a) is not a near-tie",
+   "yardstick": "ideal flies planted with a need of 12 or more read no in 0.79 to 1.00 of plantings (part planted); the four needs of record are 15.8 or more",
+   "follows": "megamat's name alone: 'no gain with number', tested first, gives (c); 'out of reach' gives (b); every other name gives (d); a 'within reach' that takes (d) is written with the four readings that read no"
+  },
+  "all20_need": {
+   "values": "all 20 under a scale per fly, read once, strength over the nine: at halves of 2 the signal is -0.00005 and the noise 0.00097 (need inf, range 27.6 to inf); the consistency is 0.02 / -0.92 at 2, 0.26 / -0.55 at 5 and 0.44 / -0.27 at 10; the two halves share a median of 16 of the 22 odors at 2 (least 9), 20 at 3, 21 at 4 and 22 from 5 (least 20 to 21); the need from the parts at 5 is 98.9 and at 10 78.9 (75.8 to 98.9 from 5 to 10); under the anchor rule 2.6 at 2 and 2.1 at 10",
+   "of_record": "inf stays the need of record, with its range: the lock takes the parts at halves of 2, fixed before any curve",
+   "beside": "for every reading, set and size alike, with no name: the need from the parts taken at that size (part B); for all 20 the note quotes the rows at 5 (the first size at which the two halves share all 22 odors in at least half the draws) and at 10 (the largest), both fixed after the values were seen, which the note says",
+   "reading": "inf says that two flies to a half of this layout carry no calyx signal on strength, not that the flies carry none; 'rises with number' and 'no gain with number' both stand, the rule taking a signal that does not change with the size of a half",
+   "odors": "a lead (rule 4): the scale per fly fits each half's reference on the odors the half holds; part B splits the draws of one size by the odors their halves share; the note says the signal follows the shared odors only if, at halves of 2 and of 3 over the nine, the draws that share more odors have the larger signal; the odors a half holds and the sets its flies are from are one variable",
+   "e": "all 20 under a scale per fly rises with number; its 'follows the rule' is not read (no positive signal at halves of 2), in neither class; the form table's signal ratios are not quoted for it; (e) is counted over the entry's six main readings, the anchor rule's row beside",
+   "stand_ins": "under (d), per reading over the nine: the need of record with its range; beside, the need in the other mode, the need from the parts at the largest half, and by fly for the APL16 panel",
+   "part_o": "a lead only: this reading is the nearest to the older megamat flies' layout (parts of a panel, a scale per fly)",
+   "megamat": "nothing of part M changes: megamat's parts are at halves of 2, its largest, with halves of 1 beside; part B's ratio of the need from the largest half to the need from halves of 2 at the other readings is quoted as its yardstick (0.55 to 1.13 at six readings, 3.8 at the APL16 panel with APL on, by the planner's arithmetic on part S's curves)"
+  },
+  "both_ways": {
+   "values": "at the largest half on the same splits, read once against by own flies (median / least): set j 0.32 / -0.10 against 0.42 / -0.08; all 20 under a scale per fly 0.44 / -0.27 against 0.56 / -0.00; under the anchor rule 0.98 / 0.88 against 0.88 / 0.82; the APL16 panel with APL off 0.35 / -0.17 against 0.20 / -0.47; the checks' differences 0.001 to 0.014",
+   "same_splits": "set j and APL off: every division; all 20: E151's 200 and this experiment's 200 are the same draws (numpy default_rng(0) permutations of 20, cut at 10)",
+   "check": "the read-once check does not bound the order of the nine, and the note says so: it holds the family's value at one split within 0.02, and the nine's values differ by an SD of about 0.01 to 0.02 at set j, all 20 under a scale per fly and APL off; it stays the lock's rule for the mode of record",
+   "tabled": "every main and beside reading over the nine, strength, read once and by own flies on the same draws: at halves of 2 the parts, the need and its range; at the largest half the median, the least and 'decided at a size'; the mode of record marked, the ratio of the two needs given",
+   "apl_off": "three ways at its largest half: read once; this experiment's own reader (all 11 control recordings set the curve); E150's own reading of record (a paired half of the control flies sets the curve)",
+   "missing": "a pair that cannot be read by its own flies is left out of both modes' draws and counted; it is not read once in its place",
+   "not_both_ways": "the grid's sets, part K's subsets and part H; (a) stays by the mode of record",
+   "megamat": "stands as ruled (both ways; the name and the letter the check's mode's; a letter that differs a near-tie); added: its need, lower bound and range quoted both ways wherever quoted, a name that differs under one letter written with both names, its check's differences beside the SD of its values over the set"
+  },
+  "process": {
+   "fast_path": "all 20's read-once path was vectorized (`_all20_once_fast`; on main ae12b11, made as 1618aca before a rebase); it changes no other reading's path; part S checks it against the per-row scoring before all 20 is read (largest difference 0.0 on 6 rows by 6 halves, both rules, the nine and the grid at 1000) and was rerun from the start; part B repeats the check over all 36 rows of the nine",
+   "first_tables": "the first run's rows of the six, set i and set j were overwritten by the rerun, from the same kept own reads and seeded draws; not a code error, so no dated copy was due",
+   "commits": "parts S, V and H's provenance name 1618aca, 584b397 and 5177761, which a rebase replaced by ae12b11, d0d7d86 and abda231; part K's c3c7105 is on main; at all of them the script is git blob 407a99ac517c5c5ea8254f44da9e8c29b4fd28e4, and kcq/ and the experiments it imports do not differ from main's",
+   "dirty": "queue_dirty is true for parts S and K: the flag is of the whole checkout, which other experiments' code subagents share (an inference: the provenance lists no file); from part B on the provenance carries the script's sha256, its git blob and whether it is committed",
+   "redo": "nothing is re-read"
+  },
+  "part_b": {
+   "what": "beside, before part M: no megamat reading, no name, no letter; strength; its tables part_b_need_by_size.csv, part_b_both_ways.csv, part_b_largest.csv, part_b_spread.csv, part_b_all20_draws.csv and part_b_all20_by_odors.csv",
+   "identity": "at halves of 2 over the nine each reading's row in its mode of record returns part S's and part V's within 1e-9; a miss is a code error: chat.md before any re-read, the first tables kept under a dated name; it is not (z)",
+   "cost": "about 12,000 reads of saved runs, no simulation; all 20 timed at its first 200 reads"
+  },
+  "discipline": "megamat is read last: part M refuses before this record is committed and part B's tables exist; `--part rulings` is not run again (the note has grown, and the first record is not rewritten)",
+  "edits": {
+   "before_part_b": [
+    "1",
+    "2",
+    "3",
+    "6"
+   ],
+   "before_part_m": [
+    "4"
+   ],
+   "before_the_score": [
+    "5"
+   ],
+   "order": [
+    "tests",
+    "commit",
+    "rulings_m",
+    "commit the record",
+    "b",
+    "m",
+    "o",
+    "score"
+   ],
+   "note": "the edits are in notes/E169_rulings.md"
+  }
+ },
+ "first_record_sha256": "b7908c7923d1ed8b9748582fb652b984514c7c771797deba6b4e235707a3d1c4",
+ "lock_sha256": "cac6a1870222df98125d2927b848d34a3d93081d1fdbb4ab8407b5e44b2c1bb3",
+ "tables_sha256": {
+  "part_s_all20_odors.csv": "f1733a48b046bc1d18f1a0b3126284e2d439f4070e2d769e01c3e20e34710a41",
+  "part_s_check.csv": "8a05abd10de65f0993a0fc2f08fd4986c50a0ede9d3cfe1305665d8cbaee9cb2",
+  "part_s_curves.csv": "cf5695f20bbf5fd66fb1e3b0b65439b90d5217f1b5288afb99c242a4d0f257f1",
+  "part_s_draws.csv": "74e0e72fc1421987f035af8cd1f8bfe137676d6db86b7730374da20d4404b2eb",
+  "part_s_of_record.csv": "44f3fd90a45727ab06c44893d86ad70e9164ce84cd517e32b03fb5e4cc7c3b25",
+  "part_s_sizes.csv": "b38592fc41ce460ee0146fa508c6882c054ed4f059e88ed8a1dc8bab90d1ba01",
+  "part_v_form.csv": "acd54f97797679445516ab33fa8f4f2d048f0f6a73aaa8b603374f38529c876e",
+  "part_v_parts.csv": "ff385f8653b338290ebf691287b3517351405a95ff80967bbdf2a25e76324dfc",
+  "part_v_range.csv": "f03c45fcaad800eae9276789713ae71ed422e6c67e98df29a64c716441d335c2",
+  "part_k_subsets.csv": "e9882b72e5a06927f35decd13b03259bfdd33c81104d79b0b5b13d4c9a9f36ab",
+  "part_k_summary.csv": "525568fed437b1b16faaefd09c8b000450e2f6393f4f843d4cd97975f5f338a1",
+  "part_h_curves.csv": "db8da100c6dc1c153c2dc60c291616de7cf1c48467b6bb826a440ee733b65aa4",
+  "part_h_k.csv": "759ddb56c0903672db179d85035fef10379a5bae66f47197e3de2f3f537aff47",
+  "part_h_needs.csv": "4cc0fa81a47b13662c74cde4861647799628915ee619495a244c25c67cbb45c0"
+ },
+ "host": "atlas",
+ "time": "2026-12-07 15:00",
+ "commits": {
+  "queue_commit": "1f139dd2362fd3c246d1f7295842ad1002bf5535",
+  "queue_dirty": false,
+  "pyolfsysm_commit": "b1e89d7d119bbbb4888f31de4d94938dbc4bd60a",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ }
+}
