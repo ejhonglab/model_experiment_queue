@@ -1393,6 +1393,16 @@ at each completion: `./venv/bin/python reports/build_recent_weeks.py` (from repo
 build_summary.py made), then
 `./venv/bin/python reports/save_report_copy.py outputs/_artifacts/recent_weeks/index.html recent_weeks --current current-recent-weeks.html`.
 
+The Report tab's view "Calyx organization effects", after "The last 1.5 weeks", is what the experiments have learned about
+the ideas Tom's boss raised (relayed by Tom on 2026-12-03): the calyx's spatial organization (PNs favouring its shell, core or
+quadrants) filtering the model's co-responders, glomerulus- and KC-specific gains to and from APL in combination, and a local
+or compartmented APL, older experiments included (Tom, 2026-12-07, in atlas's terminal: "Have a fable xhigh agent summarize
+what we've learned when specifically trying to address my bosses ideas ... Add to a new tab called calyx organization effects
+in monitor server"). Its text is written by a Fable subagent and rebuilt only on request, not at each completion:
+`./venv/bin/python reports/build_calyx_organization.py` (from reports/calyx_organization_template.md; reads only what
+build_summary.py made), then
+`./venv/bin/python reports/save_report_copy.py outputs/_artifacts/calyx_organization/index.html calyx_organization --current current-calyx-organization.html`.
+
 The Report tab's second view, "Short", beside "Summary" (Tom, 2026-11-30: "add a Short tab that condenses the main points into
 about a 5 minute read"), is the Summary condensed into 1,000 to 1,300 words, with its numbers as placeholders: no claim that the
 Summary does not make. Its text is written by a Fable subagent and rebuilt only on request, not at each completion:

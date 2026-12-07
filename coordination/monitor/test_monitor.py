@@ -504,7 +504,9 @@ def test_http(tmp_path):
         'since-yang-new-data'),
     ('since-yang-new-data', "Since Yang's new data", 'since_yang_new_data', 'since-priority-changes',
         'recent-weeks'),
-    ('recent-weeks', 'The last 1.5 weeks', 'recent_weeks', 'since-yang-new-data', 'questions-for-yang'),
+    ('recent-weeks', 'The last 1.5 weeks', 'recent_weeks', 'since-yang-new-data', 'calyx-organization'),
+    ('calyx-organization', 'Calyx organization effects', 'calyx_organization', 'recent-weeks',
+        'questions-for-yang'),
 ])
 def test_digest_views(tmp_path, view, label, name, prev, nxt):
     """The APL16 Summary and the digest pages: their sub-tabs (in REPORTS' order) and frame
@@ -526,9 +528,9 @@ def test_digest_views(tmp_path, view, label, name, prev, nxt):
             experiments=dict(src='/report/experiments', rep=1),
             monitor=dict(src='/monitor'),
             **{v: dict(src='/report/' + v, rep=1) for v in ('since-priority-changes', 'since-yang-new-data',
-                'recent-weeks', 'questions-for-yang')})
+                'recent-weeks', 'calyx-organization', 'questions-for-yang')})
         assert list(views) == ['summary', 'short', 'apl16-summary', 'experiments', 'since-priority-changes', 'since-yang-new-data',
-            'recent-weeks', 'questions-for-yang', 'monitor']
+            'recent-weeks', 'calyx-organization', 'questions-for-yang', 'monitor']
         # no copy saved yet: the missing-file page, and nothing listed
         with pytest.raises(urllib.error.HTTPError) as e:
             urllib.request.urlopen(base + '/report/' + view)
