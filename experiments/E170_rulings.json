@@ -1,0 +1,110 @@
+{
+ "experiment": "E170_calyx_gains_fit",
+ "part": "rulings",
+ "script": "experiments/E170_calyx_gains_fit.py",
+ "note": "notes/E170_rulings.md",
+ "note_sha256": "74a9b29fee393d946ea0a68d4c729a784367aaabc4a1b31921164120e2dbff11",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-07 13:43",
+ "rulings": {
+  "source": "notes/E170_rulings.md, 'Before the first fit: the lock's open points' (planned by a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-07 13:43, before any fit started and from no fit's value), with its section 'The edits' (applied by atlas's Opus code subagent)",
+  "lock": "the lock stands byte for byte (content sha256 e11b66cc5136..., file sha256 687709c7ac97...), and step 0's start values and the identities with it; where a ruling makes a line of the lock precise, adds to it or replaces it (the prediction, the lanes), the ruling is of record",
+  "entry": "no class, outcome, threshold, range, first step or budget of the entry changes; three of its lines on the saved co-responses are corrected from E160's table and its estimates of time are revised; nothing is chosen, no gate, guard, yardstick or base is adopted, and Yang's two questions stay open",
+  "points": {
+   "claws_in_loss": "stands: the claws before the threshold, as E136's A3 and E163's ruling 5; made precise at the score: for a fitted point with a per-claw threshold the megamat stage error on T and the price are also given with the claws read after it, and a 'within the bar' that differs is a near-tie",
+   "claw_rebuild": "stands: E136's check reads the in-place setting not exact, and E136's rule then rebuilds",
+   "co_reading_flies": "stands, named: the entry asks for E160's reading and its identity (exact to 4.4e-16); half b's two flies so enter the constraint by the reading's noise, by the one-fly unit and by the most atypical fly's distance, and 'inside where read' is held out in its wirings, its response rates and its ceiling's mean, not in the reading's noise",
+   "ceiling": "stands: 2.2202 for half a and 2.1401 for half b are of record (the entry's 2.18 was arithmetic on the four flies' mean); named: half b's is the stricter (the start stands 3.33 units over half a's on S and 4.51 over half b's on the same runs)",
+   "start_check": "stands, made precise: a failed start check stops that lane only and is posted in chat.md; a planner says whether it is (z) before any lane goes on from it",
+   "new_bounds": "stands",
+   "at_bound": "stands",
+   "determined_con": "stands, with 'meets the ceiling' as ruled (departures, meets_and_the_holds)",
+   "budget": "stands",
+   "drive_chunks": "stands; its identity of record is still to be written: identity.csv holds the comparison of 12:01 (-1, made before 3dfe193); no fit starts before part I returns 0 there",
+   "drive_params": "stands",
+   "prepass": "stands; named: the factor's drive is taken at the rung and the pre-pass's base at the family's antennal lobe, as the entry's line has it",
+   "restart": "stands, with 'meets the ceiling' as ruled",
+   "no_meeting": "stands, made precise: under (c) the twin and the control still take their returns, reads (40) and score; the lowest excess is given among the evaluations with both holds met, and over all evaluations beside",
+   "control_reading": "stands",
+   "memory": "stands, made precise: the limit holds on every host, so every lane runs under a loop that starts it again on exit code 75",
+   "prediction": "changed: the prediction of record is this record's (prediction); the lock's and prediction.json's text stays as first written at 11:54 and is quoted as such",
+   "reads_drive": "stands; named: with a power above 0 a fitted point's KC thresholds differ by read panel (E164's form), and megamat's read on T has the fit's own"
+  },
+  "departures": {
+   "meets_and_the_holds": "made precise: an evaluation meets a ceiling where its reading has no excess and both response rates are held on all four wirings (E136's hold, within 0.5 %); a co-response from a missed hold is not at the operating point and does not count (E163's ruling 15); so the constrained fit's point, its restart, its returns and (c) read 'meets' so; the search's loss is unchanged; evaluations with no excess and a missed hold are counted beside",
+   "identities_of_record": "made precise: the constraint's reading on eight wirings, the start on S's four, each of the builder's three on S's four, the drive on the hemibrain, every row 0 in identity.csv under the lock's sha256; require_identity reads the table, not the flag",
+   "step0_committed": "made precise: step 0 is committed by digest in this record; its beside tables were written from a checkout recorded dirty (6058350), so they are run again and must return the digests below, with the uncommitted paths recorded",
+   "values_first_read": "made precise: a lane is watched by its liveness lines to its end; a fit's values are first read when its record (fit_<arm>.json) is written, and the first reading of the classes is the score's",
+   "letter_and_holds": "made precise: a T wiring whose megamat read misses its hold counts as above the ceiling; (a) needs both fitted points classed, so a point with a failed hold reads (b) at best",
+   "ceiling_is_one_sided": "as the entry defines it; beside: each half's floor (its mean minus the same distance, 1.7232 and 1.6430) and a mark 'below the flies' range' for a point under it; the mark names nothing",
+   "halves_offset": "named: at the start 'inside where read' asks a fall of 3.92 units on T against half b (its second lowest wiring) where the wall asks 3.33 on S against half a; beside every letter the reading and the excess of the start, the twin's point and the constrained point on S and on T against each half, and the number of the constrained fit's evaluations that meet both halves' ceilings on S with the lowest strength among them (a description: no point, no read)",
+   "resampled_reading": "the score as coded lacks E145's resampled reading (E143's 1,000 resamples), which the entry's score and near-tie ask for: added before the score is first run",
+   "confirming_readings": "(g) as coded reads validation2's baseline six; its sets i and j and the control mixtures are E160's confirming readings and open only with this experiment's own committed claims, once, after the score, by E161's ruling of 2026-12-03 16:50, section 2, against the start",
+   "lanes": "the lock's lanes are not a definition: the lane plan in the entry's Status is of record, and a fit moves between hosts by its history after --part archive"
+  },
+  "prediction": {
+   "written": "2026-12-07, before any fit started, with step 0's table of saved runs and E160's table in view; the planner's estimates",
+   "corrected": "the start's co-response error is 5.10 one-fly units at matched response rates (E160's table; the family 7.09), not 'near 6'; the lowest saved setting there is 2.95 (E136's A4), not 4.42",
+   "con": "the ceiling not met with both rates held inside the ranges 8 in 20; met on the fit half's flies only 6 in 20; met at a price 4 in 20; a candidate 1 in 20; an identity fails 1 in 20; where met, expected above the twin by more than the bar (a 40 Hz threshold alone cost 0.05 on S against half a)",
+   "twin": "as first written: may fall about 0.02 below the start; its new factors fitted away or not determined 4 in 5, the drive's power determined near 1 1 in 5; that it adds and holds about 1 in 10",
+   "perm": "as first written: its fall from the start beside E136's 0.040 and E145's 0.050",
+   "first": "the lock's: not met 9 in 20, met at a price 3 in 10, met on the fit half's flies only 1 in 10, a candidate 1 in 10, an identity fails 1 in 20"
+  },
+  "seen": {
+   "step0_start_json": "285dc3c0034850cea983173fcbba372c97fd550a67d56c33239d4427543bb4fb",
+   "step0_table_csv": "51cdf0fd6b5cb2f3952ebd0709cf31a1a5336d487a9c3b2ea4c64e024da40291",
+   "step0_rule2_csv": "7279c8bffce3581d59b04a7216eb629a0f932b347cda25ff38577297a271e845",
+   "prediction_json": "3c44529316de2153013ae5e4cfaa4dce811116172a8d339c708fead0ee99eb84",
+   "e160_part_m_classes_csv": "ae4295e2c95237d1cdb655db3f75017c565206e8c2fe70b9235d6909d3417e96"
+  }
+ },
+ "lock_sha256": "e11b66cc5136aa0a61930c0235ab84c46c2ce430246e15ca84989b328fc64503",
+ "lock_file_sha256": "687709c7ac9767e4e606df8844a07b249db38eb021b61e29380c3a40352d2d19",
+ "digests": {
+  "identity.csv": "a4f173567d244e3ee4ac387372a2d12473e69fa872b42581d9805574a3b2688a",
+  "identity.json": "c5be12b6717bbfdfca4d8b2188bab3347884a4557e88f9e05539c74a80576fd6",
+  "step0_start.json": "285dc3c0034850cea983173fcbba372c97fd550a67d56c33239d4427543bb4fb",
+  "step0_table.csv": "51cdf0fd6b5cb2f3952ebd0709cf31a1a5336d487a9c3b2ea4c64e024da40291",
+  "step0_rule2.csv": "7279c8bffce3581d59b04a7216eb629a0f932b347cda25ff38577297a271e845",
+  "prediction.json": "3c44529316de2153013ae5e4cfaa4dce811116172a8d339c708fead0ee99eb84"
+ },
+ "identity_rows_by_host": {
+  "identity_atlas.csv": "183def69e2637f2e4778acc3475eabc2a1db518ee334be807188437f31fd4494",
+  "identity_viki.csv": "068e22a58bb213f2e8afba074c25ebc418667f537b73ce202ba1066106f2917a"
+ },
+ "identities": {
+  "exact": true,
+  "n_rows": 103
+ },
+ "step0_seen_check": {
+  "ok": true,
+  "tables": {
+   "step0_table_csv": {
+    "table": "step0_table.csv",
+    "sha256": "51cdf0fd6b5cb2f3952ebd0709cf31a1a5336d487a9c3b2ea4c64e024da40291",
+    "seen": "51cdf0fd6b5cb2f3952ebd0709cf31a1a5336d487a9c3b2ea4c64e024da40291",
+    "verdict": "same bytes",
+    "ok": true
+   },
+   "step0_rule2_csv": {
+    "table": "step0_rule2.csv",
+    "sha256": "7279c8bffce3581d59b04a7216eb629a0f932b347cda25ff38577297a271e845",
+    "seen": "7279c8bffce3581d59b04a7216eb629a0f932b347cda25ff38577297a271e845",
+    "verdict": "same bytes",
+    "ok": true
+   }
+  }
+ },
+ "commits": {
+  "queue_commit": "a89b1c6b7089da337e69d60236823ddaa2f3e496",
+  "queue_dirty": false,
+  "pyolfsysm_commit": "b1e89d7d119bbbb4888f31de4d94938dbc4bd60a",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ },
+ "host": "atlas",
+ "time": "2026-12-07 14:52",
+ "sha256": "5bbfc8caf830a71a640aae83c9b67ed8f362ff9f4f461238604a19e72c60cb30"
+}
