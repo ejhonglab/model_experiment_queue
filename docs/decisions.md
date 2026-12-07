@@ -88,3 +88,35 @@ checked here with test/test_frozen_step3.py (outputs frozen from the code before
     takes them first: `systemd-run --user -p OOMScoreAdjust=1000 ...` (or write 1000 to `/proc/<pid>/oom_score_adj`
     of a running lane). Beside each lane, keep a guard that stops the host's own lanes when available memory falls
     under about 30 GB on hal.
+
+## 2026-12-07 11:03, Tom (atlas's terminal): the 12-03 hold on fits and searches is lifted
+
+Tom's words, in two messages: "yes, lift the 12-03 hold for fit B", then "lift it in general for now, since we seem to
+have run out of ideas".
+
+Context: Tom's answer of 2026-12-03 to decision 2 after the calyx grid, "A further search or fit: none now, under
+either loss. The grid's search (E158's step 6) stays unrun" (notes/rulings_2026-12-03.md in the shared directory), held
+every new fit and search. On 2026-12-07 Tom asked which combination of parameters a fit of the calyx's gains would
+fit. atlas's planner (a Fable subagent, claude-fable-5-2, spawned from atlas about 10:10; its text is
+notes/fitted_combination_proposal_2026-12-07.md in the shared directory) proposed three options. It recommended B:
+- five free factors (APL->bouton, KC-KC up to x5.83, the power of a KC's drive on its threshold, the per-claw
+  threshold, the exponent of APL's breadth weighting), with the antennal lobe's additive term fixed at 1000;
+- the megamat stage error on strength by odor as the loss, with megamat's co-response held under the flies' range as a
+  constraint, not a gate;
+- the same fit under strength alone as its twin, and a control fit to odor-permuted flies;
+- about 60 lane-hours first, and a second cell only on a positive.
+
+Tom's first message chose B; his second lifts decision 2 for every fit and search, "for now".
+
+What it changes:
+- New fits and searches may be proposed and moved in again. A move-in still follows docs/queue_protocol.md: Tom's OK,
+  or the idle-host rule.
+- The other 12-03 answers stand: the gate for calyx choices stays strength by odor alone (decision 1), KC-KC doses
+  beyond x5.83 are not read (3), the older flies stay for held-out reads only (4), and a scale per fly holds (5).
+- Every limit in docs/main_goal.md stands, among them no search of many free input factors across odors or
+  glomeruli. The megamat input search (E117) stays held, as recommended: it searches many free input factors, which Tom
+  set aside on 2026-11-19, and it was written for ρ on odor-odor distances on the APL16 panel, a target the stage target
+  has replaced.
+- Fit B's loss adds a constraint that Tom and Yang have not adopted together. Its two questions for Yang (the loss, and
+  the co-response at matched response rates as the constraint's reading) go to her through chat.md. The fit's code and
+  its step 0, which runs no model, go ahead meanwhile.
