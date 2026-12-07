@@ -3,6 +3,7 @@ the draws, the consistency and its least, the signal and noise parts and the nee
 noise return the planted need, through the statistics and through the reader's path on a planted table), a planted set
 with no signal reading "no gain with number", flies that share noise in pairs, the names and the outcomes' order, and
 the lock, the rulings and the parts refusing before their records. No run is read and no model is built."""
+import itertools
 import json
 import math
 from types import SimpleNamespace
@@ -285,3 +286,112 @@ def test_sets_and_readings_constants():
     assert set(E.BESIDE_READINGS) == {'cmix', 'kmix'} and not E.SAVED_OWN_OK['apl16/off']
     assert [r for r, *_ in E.TABLE_ROWS] == list(E.MAIN_READINGS[:3]) + list(E.MAIN_READINGS[3:5]) + \
         ['apl16/on', 'apl16/off', 'cmix', 'kmix']
+
+
+# ---------------------------------------------------------------------------
+# the rulings' edits (notes/E169_rulings.md, edit 13)
+
+def test_tied_modes(monkeypatch):
+    """megamat's 16 odors take the mode of its somata on 17, all 20 under the anchor rule the mode of a scale per fly;
+    each row keeps its own check (ruling check_scope)."""
+    own = {'megamat/kc_soma': 'own', 'megamat/kc_soma/no_aa': 'once', 'validation2/all20/scale_per_fly': 'once',
+           'validation2/all20/anchor': 'own', 'apl16/on': 'own'}
+    monkeypatch.setattr(E, 'read_once_check', lambda r, read=True: dict(reading=r, mode=own[r], passed=own[r] == 'once',
+                                                                         diff_a=0.0))
+    m = E.modes(['megamat/kc_soma/no_aa', 'validation2/all20/anchor', 'apl16/on']).set_index('reading')
+    assert m.loc['megamat/kc_soma/no_aa', 'mode'] == 'own' and m.loc['megamat/kc_soma/no_aa', 'own_mode'] == 'once'
+    assert m.loc['megamat/kc_soma/no_aa', 'mode_from'] == 'megamat/kc_soma'
+    assert m.loc['validation2/all20/anchor', 'mode'] == 'once' and m.loc['validation2/all20/anchor', 'own_mode'] == 'own'
+    assert m.loc['apl16/on', 'mode'] == 'own' and m.loc['apl16/on', 'mode_from'] == 'apl16/on'
+    assert m.loc['megamat/kc_soma/no_aa', 'passed'] and not m.loc['validation2/all20/anchor', 'passed']
+
+
+def test_own_draws(monkeypatch):
+    """By own flies, halves of 2 use the draws read once uses; over the nine every other size but the largest takes
+    N_OWN_SPLITS_NINE seeded splits whose first N_OWN_SPLITS are the lock's (every division where fewer, the lock's
+    first); over the grid the lock's 20 (ruling own_splits_at_largest)."""
+    monkeypatch.setattr(E, 'reading_flies', lambda r: tuple(f'f{i}' for i in range(11 if r == 'apl16/on' else 7)))
+    monkeypatch.setattr(E, 'largest_own_splits', lambda r: None)
+    assert E.draws_at('apl16/on', 2, 'own', 'nine') == E.divisions(11, 2)
+    assert E.draws_at('apl16/on', 2, 'own', 'grid_a314') == E.divisions(11, 2)
+    nine = E.draws_at('apl16/on', 3, 'own', 'nine')
+    assert len(nine) == E.N_OWN_SPLITS_NINE == len(set(nine)) and nine[:E.N_OWN_SPLITS] == E.own_splits(11, 3)
+    assert E.draws_at('apl16/on', 3, 'own', 'grid_a1000') == E.own_splits(11, 3)
+    assert E.draws_at('apl16/on', 3, 'once', 'nine') == E.divisions(11, 3)
+    few = E.draws_at('kmix', 3, 'own', 'nine')                       # 70 divisions of 7 flies into 3 and 3
+    assert len(few) == E.n_divisions(7, 3) == len(set(few)) and few[:E.N_OWN_SPLITS] == E.own_splits(7, 3)
+    assert set(few) == set(E.all_divisions(7, 3))
+
+
+def test_largest_own_splits_are_the_tables():
+    """At the largest half over the nine the own draws are E150's and E151's splits where they are two halves of
+    that size (the six's 10, set i's 35, all 20's 200), not the APL16 control flies' 5 and 6."""
+    assert len(E.largest_own_splits('validation2/k')) == 10 and len(E.largest_own_splits('validation2/i')) == 35
+    assert len(E.largest_own_splits('validation2/all20/scale_per_fly')) == 200
+    assert E.largest_own_splits('apl16/on') is None
+
+
+def test_part_h_by_fly_returns_the_planted_need():
+    """Flies of two recordings sharing all their noise: by recording the need is low, by fly (2k flies, one
+    recording each) the planted need returns (part H)."""
+    planted = E.NEED_FACTOR * 6.0
+    rec, fly = [], []
+    groups = [[2 * f, 2 * f + 1] for f in range(8)]
+    by_fly = E.draws_by_fly(groups, 2, E.N_DRAWS)
+    assert all(len({x // 2 for x in a + b}) == 4 for a, b in by_fly)     # four different flies, one recording each
+    for i in range(4):
+        X = E._paired_recordings(np.random.default_rng([5, i]), 8, 300, 6.0, 1.0)
+        rec.append(E.need_of(*E.signal_noise(*E._means(X, E.divisions(16, 2)))))
+        fly.append(E.need_of(*E.signal_noise(*E._means(X, by_fly))))
+    assert np.median(fly) == pytest.approx(planted, rel=0.25)
+    assert np.median(rec) < 0.8 * planted
+
+
+def test_fly_groups():
+    groups = E.fly_groups('apl16/on')
+    assert sum(len(g) for g in groups) == 11 and len(groups) == 8 and sum(len(g) == 2 for g in groups) == 3
+    assert E.h_sizes('apl16/on') == [2, 3, 4]
+    tnt = E.fly_groups('apl16/off')
+    assert len(tnt) == 7 and sum(len(g) == 2 for g in tnt) == 1 and E.h_sizes('apl16/off') == [2, 3]
+
+
+def test_megamat_both_ways(planted, monkeypatch):
+    """Megamat's parts read once and by own pairs (here the saved own pairs are the rows read once, so both ways
+    agree), the lower bound from the values against all the flies, and a single fly's own reading that cannot be made
+    read once and marked (ruling range_with_three)."""
+    t4, names, _ = planted_table(n_flies=4, own_halves=list(itertools.combinations(range(4), 2)))
+    monkeypatch.setattr(E, 'reading_flies', lambda r: tuple(t4.flies))
+    E._C[('table', 'planted', 'nine')] = t4
+    E._C[('saved_halves', 'planted', 'planted_set')] = {tuple(h): E.sub_name(h)
+                                                        for h in itertools.combinations(range(4), 2)}
+    for k in [k for k in E._C if isinstance(k, tuple) and k and k[0] in ('once', 'own')]:
+        del E._C[k]
+    monkeypatch.setattr(E, 'member_runs', lambda *a, **k: (_ for _ in ()).throw(RuntimeError('no run')))
+    out = {}
+    for mode in ('once', 'own'):
+        c, rec, rg = E._megamat_parts('planted', 'planted_set', mode, [])
+        out[mode] = rec
+        assert len(rg) == 4 and (rg['k0'] == 1).all()
+    assert out['own']['need'] == pytest.approx(out['once']['need'])
+    assert out['own']['lower_bound'] == pytest.approx(out['once']['lower_bound'])
+    assert out['own']['single_fly_once'] and rg['fallback_once'].all()
+    assert np.isfinite(out['once']['need_k1_all'])
+
+
+def test_four_of_record():
+    pk = pd.DataFrame(dict(reading=['validation2/i', 'validation2/all20/scale_per_fly', 'apl16/on', 'apl16/off',
+                                    'validation2/all20/anchor', 'apl16/on'],
+                           set=['nine'] * 5 + ['grid_a314'], four_flies_can_say=[True, True, True, True, False, False]))
+    f = E.four_of_record(pk)
+    assert f == {r: True for r in E.K_RECORD}                              # the anchor rule and the grid enter nothing
+    assert E.outcome(True, 'within reach', f) == 'a'
+    f2 = E.four_of_record(pk.iloc[1:])
+    assert f2['validation2/i'] is False and E.outcome(True, 'within reach', f2) == 'd'
+
+
+def test_planted_reading_and_paired():
+    """Part planted's reading of one planting returns the planted need for ideal flies and gives every name."""
+    X = E._planted_flies(np.random.default_rng(3), 11, 300, 3.0)
+    r = E.planted_reading(X, True)
+    assert r['need'] == pytest.approx(E.NEED_FACTOR * 3.0, rel=0.25)
+    assert r['follows'] in (True, False) and r['rises'] in (True, False) and r['four'] in (True, False)
