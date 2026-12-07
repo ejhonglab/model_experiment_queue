@@ -7,11 +7,13 @@ APL->KC weights of a set of KCs multiplied by a dose; no fit, no search, no gate
 olfsysm change.
 
 Bases (BASES): F, the unrefitted best family on its eight wirings (S = real, P1, P2, M1; T = P3, P4, M2, M3, as in E136
-and E139), each read starting from the family's saved run on the panel (E161's `start_point`); K, E161's K0 (the
-family with the breadth exponent of APL->KC at 0), from E161's saved K0 reads; S, the fit's start (the family's calyx
-at the PN normalization's additive term 1000, E139's F_inhadd1000 reads), megamat only. Every read holds its start
-run's own two response counts (E139's hold as E161 rules it: the threshold with APL off, then one factor on APL->KC
-with KC->APL and bouton->APL tied, brackets 0.1 to 10 from the start).
+and E139), each read starting from the family's saved run on the panel (E161's `start_point`); K, E161's K0 (the family
+with the breadth exponent of APL->KC at 0), from E161's saved K0 reads; S, the fit's start (the family's calyx at the PN
+normalization's additive term 1000, E139's F_inhadd1000 reads), megamat only; A1, the fit of all megamat stages (E136's
+A1 at its fitted point, its saved megamat runs: the fit's best evaluation on S, its reads on T), megamat only, added on
+Tom's word of 2026-12-07 (RULINGS). Every read holds its start run's own two response counts (E139's hold as E161 rules
+it: the threshold with APL off, then one factor on APL->KC with KC->APL and bouton->APL tied, brackets 0.1 to 10 from
+the start).
 
 Sets (fixed in the lock from each base's own megamat run, on raw counts at two or more spikes; no fly value enters a
 set; megamat's set is applied on all four inputs; `set_n`, `set_x`, `draw_matched`, `set_v`, `base_sets`):
@@ -41,8 +43,9 @@ above 1 toward the bracket's 10, not fall (part A's part_a_weights.csv; `probe_h
 Arms (ARMS; a variant is an arm at a dose, '<arm>_x<dose>'; a read is a variant on one wiring with one panel's input,
 '<arm>_x<dose>_<panel>_<wiring>'): F-N (x2, x4, x8, x1000, four panels), F-X, K-N, K-X (x4, x1000, four panels),
 F-R1, F-R2, K-R1, K-R2 (x4, x1000, megamat), F-V (x4, x1000, megamat and validation2), F-Ne14 (E14's form, x4, x1000,
-megamat), S-N (the fit's start, x4, x1000, megamat): 448 reads. Tom may add A1 (the fitted model as a base, one more
-megamat arm of 16 reads): one BaseSpec in BASES (its source and start loader in `start_of`) and one ArmSpec in ARMS.
+megamat), S-N (the fit's start, x4, x1000, megamat), A1-N (the fit of all megamat stages, its own N, x4, x1000,
+megamat): 464 reads. A further base is one BaseSpec in BASES (its source in `start_of`, its kwargs in `base_kws`) and
+an arm one ArmSpec in ARMS.
 
 Parts (CLI `--part`):
 - a (part A, no simulation): from the bases' saved runs and the counts on the eight wirings (`part_a`): the sets'
@@ -56,8 +59,8 @@ Parts (CLI `--part`):
   (rescaled and not) on one wiring and panel, to probe_hold_<tag>.json (`probe_hold`);
 - lock: experiments/E171_lock.json and results/.../lock.json, byte-identical (`lock_contents`: the set rules, the sets
   per base and wiring, the doses, the form, the seeds, the start runs with their hashes, the hold's counts, the classes
-  and the planner's chances); commit it before any read. It waits on Tom's word on A1 (open point 1);
-- identity (part I, a model run): F and K on the four panels and S on megamat through the arms' path at dose 1
+  and the planner's chances, the rulings); commit it before any read;
+- identity (part I, a model run): F and K on the four panels, S and A1 on megamat, through the arms' path at dose 1
   without the fill against their saved runs, 0 differing counts and responses, both holds at factor 1, on
   IDENTITY_WIRINGS (`identity_on`); the tests run it only with E171_RUN_IDENTITY=1;
 - read: `--arms <arm> ... --wirings T|S|all [--reverse]` (`part_read`), after the committed lock and an exact
@@ -148,10 +151,11 @@ class BaseSpec:
     """One base.
 
     Attributes:
-        name: 'F', 'K', 'S' (and e.g. 'A' if Tom adds A1).
+        name: 'F', 'K', 'S', 'A1'.
         apl_exp: the breadth exponent of its APL->KC weights (E161's `weighted`).
         source: where its start runs are (`start_of`): 'family' (E161's `start_point`), 'E161:K0' (E161's saved K0
-            reads), 'E139:F_inhadd1000' (E139's saved reads at the additive term 1000).
+            reads), 'E139:F_inhadd1000' (E139's saved reads at the additive term 1000), 'E136:A1' (E136's
+            `megamat_runs` of A1 under E139's measure).
         pn_rung: the PN normalization's additive term of its model (None: the family's normalization).
         panels: the panels it has start runs on.
         seed: its code in the draws' seeds.
@@ -172,6 +176,9 @@ BASES: Dict[str, BaseSpec] = {b.name: b for b in (
              description='the family without its breadth weighting of APL->KC (E161 K0, exponent 0)'),
     BaseSpec('S', FAMILY_EXP, 'E139:F_inhadd1000', pn_rung=1000.0, panels=('megamat',), seed=2,
              description="the fit's start: the family's calyx at the PN normalization's additive term 1000 (E139)"),
+    BaseSpec('A1', FAMILY_EXP, 'E136:A1', panels=('megamat',), seed=3,
+             description="the fit of all megamat stages (E136's A1 at its fitted point, measure strength by odor; its "
+                         "PN normalization searched with the calyx); added on Tom's word of 2026-12-07"),
 )}
 
 
@@ -214,6 +221,8 @@ ARMS: Dict[str, ArmSpec] = {a.name: a for a in (
     ArmSpec('F-Ne14', 'F', 'N', panels=('megamat',), fill=False, role='beside',
             description="the family's N in E14's form (no fill)"),
     ArmSpec('S-N', 'S', 'N', panels=('megamat',), role='beside', description="the fit's start, its N"),
+    ArmSpec('A1-N', 'A1', 'N', panels=('megamat',), role='beside',
+            description="the fit of all megamat stages, its own N (Tom, 2026-12-07)"),
 )}
 SETS: Tuple[str, ...] = ('N', 'X', 'R1', 'R2', 'V')
 
@@ -606,6 +615,13 @@ def start_of(base: str, wiring: str, panel: str):
         raise ValueError(f'base {base} has no {panel} start')
     if b.source == 'family':
         return _e161().start_point(wiring, panel)
+    if b.source == 'E136:A1':
+        with _family_module() as F:
+            runs = F.megamat_runs('A1', [wiring], 'held')
+        if not runs:
+            raise FileNotFoundError(f'base {base}: no saved {panel} run on {wiring}')
+        run = runs[wiring]
+        return {k: float(v) for k, v in run.info['params'].items()}, run
     if b.source == 'E161:K0':
         run = _e161().load_variant_run(SimpleNamespace(arm='K0', panel=panel, wiring=wiring))
     elif b.source == 'E139:F_inhadd1000':
@@ -624,19 +640,22 @@ def base_run(base: str, panel: str, wiring: str):
 
 
 def base_kws(base: str, wiring: str, panel: str, orn: Optional[pd.DataFrame] = None) -> Optional[dict]:
-    """A base's model kwargs beside the family's: S's PN normalization (E139's `point_z` of F at its rung through
-    E136's A1, which must be in its 'search' mode, as E139's reads require); None for F and K."""
+    """A base's model kwargs beside the family's, through E136's A1 (which must be in its 'search' mode: its PN
+    normalization's two kwargs): S's at E139's `point_z` of F at its rung; A1's at its fitted coordinates (E136's
+    `fitted_z`, whose scale factors are already in its saved runs' parameters); None for F and K."""
     b = BASES[base]
-    if b.pn_rung is None:
+    if b.pn_rung is None and b.source != 'E136:A1':
         return None
     from experiments import E134_population_baseline as B
     from experiments import E139_normalization_ladder as E139
     with _family_module() as F:
         mode = F.require_e135()['mode']
         if mode != 'search':
-            raise RuntimeError(f"E135's verdict puts A1 in mode {mode!r}: the S base's normalization is not E139's")
+            raise RuntimeError(f"E135's verdict puts A1 in mode {mode!r}: base {base}'s normalization is not the one "
+                               f"its saved runs were made with")
         orn = B.panel_input(panel) if orn is None else orn
-        return dict(F.arm_kws('A1'), **F.a1_kws(wiring, panel, orn, E139.point_z('F', b.pn_rung)))
+        z = F.fitted_z('A1') if b.source == 'E136:A1' else E139.point_z('F', b.pn_rung)
+        return dict(F.arm_kws('A1'), **F.a1_kws(wiring, panel, orn, z))
 
 
 def run_tables(run, condition: str) -> Tuple[pd.DataFrame, pd.DataFrame]:
@@ -1154,15 +1173,17 @@ def identity_path(wiring: str) -> Path:
     return out_dir() / f'identity_{wiring}.json'
 
 
-def identity_on(wiring: str, panels: Sequence[str] = PANELS, bases: Sequence[str] = ('F', 'K', 'S'),
+def identity_on(wiring: str, panels: Sequence[str] = PANELS, bases: Optional[Sequence[str]] = None,
                 write: bool = True) -> dict:
-    """Part I on one wiring: each base through the arms' path at dose 1 without the fill (`weights_of` with no set)
-    on each of `panels` it has (S: megamat), against its saved run: 0 differing spike counts and responses with APL on
-    and off, both holds at factor 1; beside, the weights at dose 1 are the base's own exactly (no simulation). A check
-    that raises is recorded (exact False). Written to identity_<wiring>.json with `write`."""
+    """Part I on one wiring: each base (default every base in BASES) through the arms' path at dose 1 without the fill
+    (`weights_of` with no set) on each of `panels` it has (S and A1: megamat), against its saved run: 0 differing spike
+    counts and responses with APL on and off, both holds at factor 1; beside, the weights at dose 1 are the base's own
+    exactly (no simulation). A check that raises is recorded (exact False). Written to identity_<wiring>.json with
+    `write`."""
     from kcq import stage_readings as R
     E161 = _e161()
     t0 = time.time()
+    bases = tuple(BASES) if bases is None else tuple(bases)
     rec = dict(wiring=wiring, host=_host(), time=_now(), threads=os.environ.get('OMP_NUM_THREADS'),
                hold_form=E161.HOLD_FORM, rescale=RESCALE, runs={}, errors={}, **_commits())
     parts = wiring_weights(wiring)
@@ -1403,10 +1424,20 @@ ENTRY_CHANCES: Dict[str, str] = {
     'z': '1 in 20', 'a': '1 in 10', 'b': '3 in 10', 'c': '7 in 20', 'd': '1 in 5',
     'soft_oracle': 'about 3 in 5', 'redundant_under_the_oracle': 'about 1 in 2 on megamat, about 1 in 3 with APL16',
 }
+# Tom's decisions on the planner's open points (relayed by hal's queue session, which quotes his words)
+RULINGS: Dict[str, dict] = {
+    'A1': dict(open_point=1, decided_by='Tom', when='2026-12-07', where="hal's terminal",
+               relayed_by="hal's queue session (message to the code subagent)",
+               words='go with your recommendation, add A1 as an extra arm',
+               reading=("bases F and K stay; one megamat arm on A1 (E136's fit of all megamat stages at its fitted "
+                        "point) as a base: its own N from its own megamat run, at x4 and x1000, on the eight wirings, "
+                        "megamat input only (16 reads): A1-N")),
+}
 # the places where the entry is silent and this code chose (for the lock; the planner's open points answered)
 OPEN_POINTS: Tuple[str, ...] = (
-    "1. The base: the unrefitted family (F), K0 (K) and the fit's start (S) as the entry reads them; A1 would be one "
-    "more BaseSpec and one ArmSpec, waiting on Tom's word (the planner's point 1).",
+    "1. The bases (the planner's point 1): the unrefitted family (F), K0 (K) and the fit's start (S) as the entry "
+    "reads them, and A1 (the fit of all megamat stages at its fitted point) with one megamat arm on its own N at x4 "
+    "and x1000 (16 reads), on Tom's word of 2026-12-07 (RULINGS).",
     "2. The rescale (the planner's point 3), following E164's arms (a shape scaled to the counted mean before the "
     "breadth factor) and E161's (a per-KC factor of mean 1 over the KCs): the dosed per-claw APL->KC table, before the "
     "breadth factor, is rescaled to the base's summed weight, then the base's breadth factor. The bracket stays E139's "
@@ -1425,7 +1456,7 @@ OPEN_POINTS: Tuple[str, ...] = (
     "code].",
     "5. V: four or more of validation2's odors with APL on in the family's validation2 run; cut to N's size (broadest "
     "first by the number of odors, then summed APL-on spike count, then KC id) when it holds more than twice N's KCs.",
-    "6. The identity (part I): F and K on the four panels and S on megamat, at dose 1 without the fill, on the "
+    "6. The identity (part I): F and K on the four panels, S and A1 on megamat, at dose 1 without the fill, on the "
     "hemibrain (the entry's one wiring per panel); every wiring's reads wait on it.",
 )
 
@@ -1510,7 +1541,7 @@ def lock_contents(sets: Optional[Mapping] = None) -> dict:
                   targets="the start run's own two response counts (E161's family_counts)"),
         identity=dict(wirings=list(IDENTITY_WIRINGS), dose=IDENTITY_DOSE, fill=False),
         read_list=json.loads(read_list().to_json(orient='records')),
-        classes=CLASSES, outcomes=OUTCOMES, chances=ENTRY_CHANCES, open_points=list(OPEN_POINTS),
+        classes=CLASSES, outcomes=OUTCOMES, chances=ENTRY_CHANCES, open_points=list(OPEN_POINTS), rulings=RULINGS,
         locks=dict(e160=_sha256_file(E160.LOCK_COPY), e161=_sha256_file(E161.LOCK_PATH),
                    e164=_sha256_file(E164.LOCK_COPY)),
         time=_now(), host=_host())

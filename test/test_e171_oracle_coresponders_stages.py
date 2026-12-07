@@ -1,6 +1,6 @@
 """Tests of experiments/E171_oracle_coresponders_stages.py (E171, the oracle co-responder suppression under the stage
 target), on planted tables: the set rules and their ties (N, X, V's cut, E14's ester rule), the draws' strata and
-their fallback, the fill and the dose, the rescale, the arms' list (448 reads, an A1 arm added in one entry), the read
+their fallback, the fill and the dose, the rescale, the arms' list (464 reads with A1's arm; a further arm one entry), the read
 tags. No model is run, except the identity with E171_RUN_IDENTITY=1."""
 import dataclasses
 import os
@@ -224,14 +224,14 @@ def test_breadth_at_exponent_zero_leaves_the_weights():
 # ---------------------------------------------------------------------------
 # the arms, the reads and their names
 
-def test_the_arms_make_448_reads_and_their_tags():
+def test_the_arms_make_464_reads_and_their_tags():
     from experiments import E136_stage_population_fit as F
     jobs = M.planned_reads()
-    assert len(jobs) == 448 and len(set(jobs)) == 448
+    assert len(jobs) == 464 and len(set(jobs)) == 464
     assert [j[3] for j in jobs[:4]] == [F.T_WIRINGS[0]] * 4      # the held-out wirings first
     per = pd.Series([a for a, *_ in jobs]).value_counts().to_dict()
     assert per == {'F-N': 128, 'F-X': 64, 'K-N': 64, 'K-X': 64, 'F-R1': 16, 'F-R2': 16, 'K-R1': 16, 'K-R2': 16,
-                   'F-V': 32, 'F-Ne14': 16, 'S-N': 16}
+                   'F-V': 32, 'F-Ne14': 16, 'S-N': 16, 'A1-N': 16}
     assert M.read_tag('F-N', 1000, 'megamat', 'P3') == 'F-N_x1000_megamat_P3'
     assert M.parse_tag('K-X_x4_apl16_real') == ('K-X', 4.0, 'apl16', 'real')
     with pytest.raises(ValueError):
@@ -242,11 +242,14 @@ def test_the_arms_make_448_reads_and_their_tags():
     assert all(M.ARMS[a].set in M.SETS for a in M.ARMS)
 
 
-def test_an_a1_arm_is_one_entry_each(monkeypatch):
-    monkeypatch.setitem(M.BASES, 'A', M.BaseSpec('A', M.FAMILY_EXP, 'E136:A1', panels=('megamat',), seed=3))
-    monkeypatch.setitem(M.ARMS, 'A-N', M.ArmSpec('A-N', 'A', 'N', panels=('megamat',), role='beside'))
-    assert len(M.planned_reads()) == 464
-    assert M.read_tag('A-N', 4, 'megamat', 'M2') == 'A-N_x4_megamat_M2'
+def test_a1_and_a_further_arm_are_one_entry_each(monkeypatch):
+    assert M.ARMS['A1-N'].base == 'A1' and M.ARMS['A1-N'].panels == ('megamat',)
+    assert M.ARMS['A1-N'].doses == (4.0, 1000.0) and M.BASES['A1'].source == 'E136:A1'
+    assert M.RULINGS['A1']['words'] == 'go with your recommendation, add A1 as an extra arm'
+    monkeypatch.setitem(M.BASES, 'Z', M.BaseSpec('Z', M.FAMILY_EXP, 'E136:A1', panels=('megamat',), seed=4))
+    monkeypatch.setitem(M.ARMS, 'Z-X', M.ArmSpec('Z-X', 'Z', 'X', panels=('megamat',), role='beside'))
+    assert len(M.planned_reads()) == 480
+    assert M.read_tag('Z-X', 4, 'megamat', 'M2') == 'Z-X_x4_megamat_M2'
 
 
 def test_the_specs_are_frozen_and_named():
@@ -255,6 +258,7 @@ def test_the_specs_are_frozen_and_named():
         assert all(np.isfinite(s.doses)) and min(s.doses) > 1
     assert M.ARMS['F-Ne14'].fill is False and all(s.fill for a, s in M.ARMS.items() if a != 'F-Ne14')
     assert M.BASES['K'].apl_exp == 0.0 and M.BASES['F'].apl_exp == M.FAMILY_EXP == 2.0
+    assert len({b.seed for b in M.BASES.values()}) == len(M.BASES)
 
 
 def test_reads_refuse_without_the_lock(monkeypatch, tmp_path):
@@ -273,11 +277,11 @@ def test_the_read_list():
 
 
 @pytest.mark.skipif(os.environ.get('E171_RUN_IDENTITY') != '1',
-                    reason='a model run (F and K on four panels, S on megamat; about an hour on 16 threads): set '
-                           'E171_RUN_IDENTITY=1 on a lane')
+                    reason='a model run (F and K on four panels, S and A1 on megamat; about an hour on 16 threads): '
+                           'set E171_RUN_IDENTITY=1 on a lane')
 def test_identity_against_the_saved_runs(monkeypatch, tmp_path):
-    """F and K through the arms' path at dose 1 without the fill give their saved runs exactly on the hemibrain, on
-    every panel (S on megamat), with the record in a temporary folder."""
+    """Every base through the arms' path at dose 1 without the fill gives its saved runs exactly on the hemibrain, on
+    every panel it has (S and A1 on megamat), with the record in a temporary folder."""
     monkeypatch.setitem(M.DIRS, 'results', tmp_path / 'results')
     rec = M.identity_on('real')
     assert rec['exact'], rec
