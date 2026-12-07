@@ -1,0 +1,2231 @@
+{
+ "experiment": "E170_calyx_gains_fit",
+ "part": "lock",
+ "script": "experiments/E170_calyx_gains_fit.py",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-07 about 10:10 (option B); the move's definitions by a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-07 11:05, addendum 11:20",
+ "entry": "experiment_priorities.md item E170 (proposed by atlas's Fable planner, claude-fable-5-2, 2026-12-07 about 10:10, as option B of notes/fitted_combination_proposal_2026-12-07.md; approved by Tom 2026-12-07 11:03 and 11:09 in atlas's terminal; moved and claimed by atlas 2026-12-07 11:22)",
+ "commits": {
+  "queue_commit": "a3d1e10caaa119954356f9b4e1d9ba34bad11276",
+  "queue_dirty": false,
+  "pyolfsysm_commit": "b1e89d7d119bbbb4888f31de4d94938dbc4bd60a",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ },
+ "definitions": {
+  "model": "E136's family on S with the antennal lobe's additive term fixed at 1000 (pn_inhadd 1000, pn_inhsc by E77's inhsc_for: E139's fit_arm_def(1000)); the start every factor at the family's value: E139's saved setting F at 1000",
+  "free": "APL->bouton x1/30 to x1.07 and KC-KC x0.1 to x5.83 (E136's shared log factors on each wiring's own scales), the power of a KC's drive on its threshold 0 to 1 (E161's D arms), the per-claw threshold 0 to 50 Hz (E136's A3, E163's C arms), the exponent of APL's breadth weighting 0 to 3 (the family's 2)",
+  "held": "the somatic threshold and the APL->KC scale with its two tied scales, set at every evaluation by E136's hold of megamat's two response rates",
+  "drive": "E161's: each KC's mean summed claw input in the response window with APL off over the odors on hand, at the fit's own antennal lobe (1000), the read panel's odors left out (E164's form)",
+  "breadth": "the family's own, taken again under the threshold factor by E161's pre-pass; not taken again under the per-claw threshold or at the rung",
+  "twin_loss": "E136's: the megamat stage error on strength by odor, on S's mean views, against half a",
+  "constraint": "E160's co-response at megamat's somata at matched response rates: on each S wiring the mean over half a's two soma flies of the model's co-response at each fly's response rate; the mean over S; the reading at the criterion of record saved beside",
+  "ceiling": "half a's flies' mean co-response plus the most atypical megamat fly's distance (in one-fly units of all four flies); half b's by the same rule, for the reads; the bare range beside",
+  "constrained_loss": "the twin's loss plus the excess: the constraint's reading minus the ceiling, in the co-response's one-fly units, where positive; a wall, not a weight",
+  "fitted_point": "the twin's E136's: the best evaluation, each factor returned alone, the 0.010 rule; the constrained fit's the lowest loss among the evaluations that meet the ceiling, with the same returns, a returned point still meeting the ceiling",
+  "fitted_away": "a new factor at its start value, or not determined; the upper ends (power 1, 50 Hz, exponent 3), the exponent at 0 and E136's rule for the two factors are bounds; KC-KC's x5.83 is Tom's limit",
+  "search": "E136's Nelder-Mead with its tolerances and its bound and hold penalties, 170 evaluations per fit with one restart; the constrained fit restarts from its best point that meets the ceiling, or from its lowest loss if none does",
+  "control": "the twin's form and loss against half a's flies with odor labels permuted (E136's 20 permutations); it tests strength only",
+  "a_value": "a fit's loss, its co-response or its factors at any evaluation after the start's; a lane's liveness (the evaluation count, the seconds, the holds met, the memory) is not a value"
+ },
+ "model": {
+  "rung": 1000.0,
+  "kws": {
+   "pn_inhadd": 1000.0000000000001,
+   "pn_inhsc": 544.44447616846
+  },
+  "arms": {
+   "con": {
+    "name": "con",
+    "arm": "E170con",
+    "constrained": true,
+    "control": false,
+    "description": "the constrained fit: strength by odor with megamat's co-response held under half a's ceiling"
+   },
+   "twin": {
+    "name": "twin",
+    "arm": "E170twin",
+    "constrained": false,
+    "control": false,
+    "description": "the twin: the same five factors under strength by odor alone"
+   },
+   "perm": {
+    "name": "perm",
+    "arm": "E170perm",
+    "constrained": false,
+    "control": true,
+    "description": "the control: the twin's form against odor-permuted flies"
+   }
+  },
+  "family": "C2's breadth-2 APL-effect fit (E67) on E72 part B's eight wirings, each at its own fit (E83)",
+  "wirings": {
+   "S": [
+    "real",
+    "P1",
+    "P2",
+    "M1"
+   ],
+   "T": [
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ]
+  },
+  "claw_mode": "rebuild",
+  "claw_thr_check": {
+   "path": "/mnt/tensor/Tom/claude_kc_remapping/results/E136_stage_population_fit/measure_strength/claw_thr_check.json",
+   "sha256": "8668600d418f245c42f8188df1b71998b64f577d3bb2944ffbe9bb97d35a24d9",
+   "exact": false
+  }
+ },
+ "coords": {
+  "names": [
+   "aplpn",
+   "kckc",
+   "power",
+   "claw_thr",
+   "bexp"
+  ],
+  "bounds": {
+   "aplpn": [
+    -3.4011973816621555,
+    0.06765864847381486
+   ],
+   "kckc": [
+    -2.3025850929940455,
+    1.763017000362401
+   ],
+   "power": [
+    0.0,
+    1.0
+   ],
+   "claw_thr": [
+    0.0,
+    1.0
+   ],
+   "bexp": [
+    -2.0,
+    1.0
+   ]
+  },
+  "bounds_as_values": {
+   "aplpn": [
+    0.03333333333333333,
+    1.07
+   ],
+   "kckc": [
+    0.10000000000000002,
+    5.83
+   ],
+   "power": [
+    0.0,
+    1.0
+   ],
+   "claw_thr": [
+    0.0,
+    50.0
+   ],
+   "bexp": [
+    0.0,
+    3.0
+   ]
+  },
+  "first_steps": {
+   "aplpn": -1.8643301620628905,
+   "kckc": 1.1755733298042381,
+   "power": 0.5,
+   "claw_thr": 0.8,
+   "bexp": -1.0
+  },
+  "first_steps_as_values": {
+   "aplpn": 0.155,
+   "kckc": 3.24,
+   "power": 0.5,
+   "claw_thr": 40.0,
+   "bexp": 1.0
+  },
+  "first_simplex": [
+   [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   [
+    -1.8643301620628905,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    1.1755733298042381,
+    0.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    0.5,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    0.8,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    -1.0
+   ]
+  ],
+  "start_settings": [
+   "F",
+   "B",
+   "K"
+  ],
+  "start_settings_coords": {
+   "F": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "B": [
+    -1.8643301620628905,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "K": [
+    0.0,
+    1.1755733298042381,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "bound_ends": {
+   "aplpn": [
+    "low",
+    "high"
+   ],
+   "kckc": [
+    "low",
+    "high"
+   ],
+   "power": [
+    "high"
+   ],
+   "claw_thr": [
+    "high"
+   ],
+   "bexp": [
+    "low",
+    "high"
+   ]
+  },
+  "at_bound_tol": {
+   "aplpn": 0.019802627296179712,
+   "kckc": 0.019802627296179712,
+   "power": 0.02,
+   "claw_thr": 0.04,
+   "bexp": 0.06
+  },
+  "family_exp": 2.0,
+  "claw_thr_unit": 50.0,
+  "kckc_limit": 5.83,
+  "free": 5,
+  "held": [
+   "thr",
+   "apl"
+  ],
+  "max_free": 8
+ },
+ "search": {
+  "method": "Nelder-Mead (scipy), E136 fit_arm's form",
+  "maxfev": 170,
+  "restarts": 1,
+  "restart_min_left": 15,
+  "restart_steps": "half the first steps",
+  "xatol": 0.02,
+  "fatol": 0.005,
+  "bound_penalty_per": 0.1,
+  "not_determined": 0.01,
+  "start_check_tol": 6e-05,
+  "start_check_keys": [
+   "loss_stages",
+   "stage_error",
+   "co_matched_a",
+   "co_matched_b",
+   "co_record"
+  ]
+ },
+ "hold": {
+  "tol": 0.005,
+  "max_sims": 8,
+  "first_max_sims": 20,
+  "range": [
+   0.1,
+   10.0
+  ],
+  "miss_per": 0.1,
+  "slope0": {
+   "thr": -3.0,
+   "apl": -1.0
+  },
+  "targets": "E134's held_targets for megamat on each wiring (E136's ArmModel)",
+  "seeds": "E139's saved held parameters of F, B and K at 1000 on each S wiring"
+ },
+ "loss": {
+  "measure": "strength",
+  "stages": [
+   "pn_dendrite",
+   "pn_bouton",
+   "kc_claw",
+   "kc_soma"
+  ],
+  "half": "a (E136's fit half)",
+  "views": [
+   "strength"
+  ],
+  "reading": "E136's StageLoss on S's mean views ('common'), check_pn",
+  "control": {
+   "perm_seed": 136,
+   "n_perms": 20,
+   "odors": [
+    "2h",
+    "IaA",
+    "pa",
+    "2-but",
+    "eb",
+    "ep",
+    "6al",
+    "t2h",
+    "1-8ol",
+    "1-5ol",
+    "1-6ol",
+    "ms",
+    "B-cit",
+    "Lin",
+    "aa",
+    "benz",
+    "va"
+   ]
+  }
+ },
+ "constraint": {
+  "reading": "megamat/kc_soma",
+  "reading_name": "curve_noise",
+  "criterion": 5.9486,
+  "flies": [
+   "2022-10-10/1",
+   "2022-10-10/2",
+   "2022-10-11/1",
+   "2022-11-10/1"
+  ],
+  "rates": {
+   "2022-10-10/1": 0.06197036523118093,
+   "2022-10-10/2": 0.05416152474976004,
+   "2022-10-11/1": 0.12421739233937201,
+   "2022-11-10/1": 0.12565262791507134
+  },
+  "co": {
+   "2022-10-10/1": 2.057014264345706,
+   "2022-10-10/2": 2.0378914480854466,
+   "2022-10-11/1": 1.8863636596282336,
+   "2022-11-10/1": 1.7452209146595032
+  },
+  "levels": {
+   "low": [
+    "2022-10-10/1",
+    "2022-10-10/2"
+   ],
+   "high": [
+    "2022-10-11/1",
+    "2022-11-10/1"
+   ]
+  },
+  "halves": {
+   "a": [
+    "2022-10-10/1",
+    "2022-10-11/1"
+   ],
+   "b": [
+    "2022-10-10/2",
+    "2022-11-10/1"
+   ]
+  },
+  "ceilings": {
+   "a": {
+    "ceiling": 2.2202245046805955,
+    "half_mean": 1.9716889619869697,
+    "atyp": 0.24853554269362577,
+    "atyp_units": 1.4758256702524035,
+    "unit": 0.1684044041943788,
+    "flies": [
+     "2022-10-10/1",
+     "2022-10-11/1"
+    ],
+    "range": [
+     1.7452209146595032,
+     2.057014264345706
+    ],
+    "flies_mean": 1.9316225716797226
+   },
+   "b": {
+    "ceiling": 2.1400917240661004,
+    "half_mean": 1.8915561813724748,
+    "atyp": 0.24853554269362577,
+    "atyp_units": 1.4758256702524035,
+    "unit": 0.1684044041943788,
+    "flies": [
+     "2022-10-10/2",
+     "2022-11-10/1"
+    ],
+    "range": [
+     1.7452209146595032,
+     2.057014264345706
+    ],
+    "flies_mean": 1.9316225716797226
+   }
+  },
+  "flies_mean": 1.9316225716797226,
+  "unit": 0.1684044041943788,
+  "atyp": 0.24853554269362577
+ },
+ "drive": {
+  "window": "win",
+  "chunk": 17,
+  "kept_for_megamat": [
+   "validation2|+pul @ -2",
+   "validation2|menth @ -3",
+   "validation2|long @ -2",
+   "validation2|sab @ -3",
+   "validation2|-bCar @ -3",
+   "validation2|-aPine @ -1.5",
+   "validation2|euc @ -1.75",
+   "validation2|2-mib @ -4",
+   "validation2|geos @ -4",
+   "validation2|guai @ -3",
+   "validation2|mchav @ -3",
+   "validation2|PEA @ -4",
+   "validation2|paa @ -4",
+   "validation2|bbenz @ -2",
+   "validation2|B-myr @ -2",
+   "validation2|ger @ -2",
+   "validation2|1-3ol @ -3",
+   "validation2|1p3one @ -5",
+   "validation2|1o3one @ -4",
+   "validation2|EtOct @ -2",
+   "validation2|2-mba @ -3",
+   "validation2|Z4-7al @ -4",
+   "kiwi|EtOH @ -2",
+   "kiwi|IAol @ -3.6",
+   "kiwi|ea @ -4.2",
+   "control|fur @ -4",
+   "control|1o3ol @ -3"
+  ],
+  "n_kept": 27,
+  "n_on_hand": 55,
+  "rung_kws": {
+   "pn_inhadd": 1000.0000000000001,
+   "pn_inhsc": 544.44447616846
+  },
+  "prepass": "E161's prepass_breadth (E10's PREPASS brackets; the base at the family's antennal lobe on the APL16 input)"
+ },
+ "budgets": {
+  "evaluations_per_fit": 170,
+  "restarts": 1,
+  "returns": "each factor alone, then all not determined",
+  "reads": 68,
+  "fits": [
+   "con",
+   "twin",
+   "perm"
+  ]
+ },
+ "lanes": {
+  "con": "viki, 16 threads, first",
+  "twin": "atlas, 8 threads, then to viki by its history",
+  "perm": "behind the twin"
+ },
+ "classes": {
+  "per_point": "E136's classes with E139's price, on T against half b, against the start and against the family",
+  "control_fall": "from the start, on T, against the permuted held-out half; the twin has no class if its own fall from the start is not larger; E136's 0.040 and E145's 0.050 beside",
+  "meets_where_fitted": "the fitted point's reading on S against half a has no excess",
+  "inside_where_read": "at megamat's somata on T against half b, at matched response rates, the point is above the most atypical fly's distance on fewer than three of the four wirings (E160's class)",
+  "price": "the constrained point's megamat stage error on T against half b minus the twin's, wiring by wiring; within the bar under twice its standard error over wirings (E136's, so 0.020 or more), with no stage above the twin's by more than that stage's spread",
+  "near_tie": "a name that differs between matched response rates and the criterion of record, or that returns on under 0.8 of the resamples; given with its share",
+  "no_class": "a point outside a realism band on a wiring, at a bound on a determined factor, or with a failed hold"
+ },
+ "outcomes": {
+  "z": "an identity fails; it stops at the lock",
+  "c": "the ceiling is not met inside the ranges: no evaluation meets it",
+  "d": "met on the fit half's flies only: met where fitted and not inside where read",
+  "b": "met at a price: met and inside where read, with a price beyond the bar, a band left or a bound",
+  "a": "a candidate: met, inside where read, the price within the bar, every band kept, no bound",
+  "e": "the twin's new factors: fitted away or not determined, or the drive's power determined near 1",
+  "f": "the twin's class against the start and the control",
+  "g": "the co-response where nothing was fitted to it: validation2's baseline six, sets i and j and the control mixtures beside",
+  "h": "the APL16 panel: strength, all views, its co-response, the bands and the APL-effect statistics",
+  "i": "which factors carry the constraint, from the constrained point's returns",
+  "j": "the control's fall beside 0.040 and 0.050",
+  "k": "Yang's answer, and the point under her reading"
+ },
+ "outcome_order": [
+  "z",
+  "c",
+  "d",
+  "b",
+  "a"
+ ],
+ "chances": {
+  "z": "1 in 20",
+  "c": "9 in 20",
+  "d": "1 in 10",
+  "b": "3 in 10",
+  "a": "1 in 10",
+  "e": "fitted away or not determined 4 in 5; the power near 1 1 in 5",
+  "f": "about 1 in 10"
+ },
+ "prediction": {
+  "con": "the planner's: the ceiling not met inside the ranges 9 in 20, met at a price 3 in 10, met on the fit half's flies only 1 in 10, a candidate 1 in 10; expected to rise above the twin, the rise being the price of removing the excess; the start is expected near 6 units at matched response rates, the two forms that moved it reached 4.4 to 5.9",
+  "twin": "may fall about 0.02 below the start; its new factors fitted away or not determined 4 in 5, the drive's power determined near 1 1 in 5; that it adds and holds about 1 in 10",
+  "perm": "its fall from the start beside E136's 0.040 and E145's 0.050"
+ },
+ "named_hard_to_defend": [
+  "thresholds that differ 51 times among KCs at power 0.5 and 316 times at power 1 (the family's 9.0)",
+  "APL->KC at 4.1 to 7.5 times the family's under a 40 Hz threshold (response rate rho with APL on left its band on P1 and P3)",
+  "KC-KC at x5.83, a scale of 134 to 269 against the family's 23 to 46, with no named carrier in the calyx",
+  "the additive term at 1000 (the mixtures' rise at the top of the flies' range, E168; the KCs nearly silent at low concentration on estimated input, E139)",
+  "about seven tenths of APL's inhibition at the boutons, against the connectome's 0.105"
+ ],
+ "table_settings": [
+  {
+   "name": "family",
+   "what": "the unrefitted family (E134's megamat_held)"
+  },
+  {
+   "name": "E161:D1",
+   "what": "a KC's threshold scaled to its drive, power 0.5 (E161's D1, the drive over all the odors on hand)"
+  },
+  {
+   "name": "E164:D1L",
+   "what": "the same, the read panel's odors left out of the drive (E164's D1L)"
+  },
+  {
+   "name": "E161:D2",
+   "what": "the same form at power 1 (E161 D2)"
+  },
+  {
+   "name": "E163:C1_fam",
+   "what": "the per-claw threshold at 40 Hz (E163's C1 at the family's antennal lobe)"
+  },
+  {
+   "name": "E161:K0",
+   "what": "APL's breadth exponent at 0 (E161's K0)"
+  },
+  {
+   "name": "E139:F_inhadd314",
+   "what": "the family's calyx at the additive term 314 (E139's F_inhadd314)"
+  },
+  {
+   "name": "E163:C1_inhadd314",
+   "what": "that calyx with the per-claw threshold at 38 Hz (E163's C1 at inhadd314)"
+  },
+  {
+   "name": "E139:F_inhadd1000",
+   "what": "the start: the family's calyx at the additive term 1000 (E139's F_inhadd1000)"
+  },
+  {
+   "name": "E139:B_inhadd1000",
+   "what": "E139's setting B at 1000 (APL->bouton x0.155)"
+  },
+  {
+   "name": "E139:K_inhadd1000",
+   "what": "E139's setting K at 1000 (KC-KC x3.24)"
+  }
+ ],
+ "builder_identities": {
+  "E164:D1L": {
+   "experiment": "E164_apl_evenness_stages",
+   "tag": "D1L_megamat_{w}",
+   "z": {
+    "power": 0.5
+   },
+   "rung": null,
+   "prepass": "E164_apl_evenness_stages"
+  },
+  "E163:C1_fam": {
+   "experiment": "E163_claw_forms",
+   "tag": "C1_fam_megamat_{w}",
+   "z": {
+    "claw_thr": 0.8
+   },
+   "rung": null,
+   "prepass": null
+  },
+  "E161:K0": {
+   "experiment": "E161_kc_specific_gains",
+   "tag": "K0_megamat_{w}",
+   "z": {
+    "bexp": -2.0
+   },
+   "rung": null,
+   "prepass": null
+  }
+ },
+ "inventory": [
+  {
+   "group": "table",
+   "setting": "family",
+   "wiring": "real",
+   "what": "the unrefitted family (E134's megamat_held)",
+   "tag": "megamat_held_real",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3",
+   "files": {
+    "megamat_held_real_run.json": "0eacbadbfeb97789fcd1a193b4a8ba75f4d96ec70a0cb168c29e30f5571d9807",
+    "megamat_held_real_on_responses.parquet": "f8e63a955e7c3ef3bb12a0d0e6d46248cee6782a23e7ad920c8845384abb8b37",
+    "megamat_held_real_on_spike_counts.parquet": "58a2c8284b68ced1fe3b53682d5e2e26783c14bed2958d611b25a66cfcff2891",
+    "megamat_held_real_acute_off_responses.parquet": "ce9488752e28247d6094d0e202e7f898e5c387a9e76e788da09606325d59ee4d",
+    "megamat_held_real_acute_off_spike_counts.parquet": "0bb8b77e0d836f31f403aa5c1c6fc65f50acc67080a4d1ec9dec4532c68dd2ec"
+   },
+   "sha256": "3ada045cb45599e703b3011c1182f8389b4f33f5481730336dea1f456d5d7c8f"
+  },
+  {
+   "group": "table",
+   "setting": "family",
+   "wiring": "P1",
+   "what": "the unrefitted family (E134's megamat_held)",
+   "tag": "megamat_held_P1",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3",
+   "files": {
+    "megamat_held_P1_run.json": "28b817ac45626dfa03ecc2b285f3daa64b42521ce81382b2efbd475561a5b7f0",
+    "megamat_held_P1_on_responses.parquet": "172273f24c4e1b20a839db5104b73065d130e28b302555725763ff51bfbe1b4a",
+    "megamat_held_P1_on_spike_counts.parquet": "7ef1f29a60143a4625d0cd99b962d1a43ef3209308d7a98c2b616acf7434c0b2",
+    "megamat_held_P1_acute_off_responses.parquet": "31085df85a49a7c58d47380a210048c58e5a88dfb9eb8d844fc6778247c381bd",
+    "megamat_held_P1_acute_off_spike_counts.parquet": "2615fc9831a69dac064e6d90c8409ca0352b869a7f16a47fda69d6dc493042fb"
+   },
+   "sha256": "773d64b8e2f4b95f1b5b14af2cf101d829a8b18ad990cb4d5347df745a9507f6"
+  },
+  {
+   "group": "table",
+   "setting": "family",
+   "wiring": "P2",
+   "what": "the unrefitted family (E134's megamat_held)",
+   "tag": "megamat_held_P2",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3",
+   "files": {
+    "megamat_held_P2_run.json": "579b91a043bfd773bedb481f1dece8257c0ec055afd9c4a24cdeb2867037c61f",
+    "megamat_held_P2_on_responses.parquet": "b381430e71b0a7b8731423b35d2de28d1852b27b79d7783f58b9f4dc522337a0",
+    "megamat_held_P2_on_spike_counts.parquet": "6891dd0ed43773ec6f74a3c2aeef4d480073a7c52332dd12a728426a108cb010",
+    "megamat_held_P2_acute_off_responses.parquet": "4cf6466cca269c271ddea7cba2a03fc8a8c66322d52db498a6f31a8cd9294e63",
+    "megamat_held_P2_acute_off_spike_counts.parquet": "369fda2e337b9fe3449f9d04fc61fe40689c465628e3155a85d4ded269995c86"
+   },
+   "sha256": "49db5b7aa0ccfc68b2591460d1356f5dcf9366cae2d1c309b7c1cab79c06f982"
+  },
+  {
+   "group": "table",
+   "setting": "family",
+   "wiring": "M1",
+   "what": "the unrefitted family (E134's megamat_held)",
+   "tag": "megamat_held_M1",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3",
+   "files": {
+    "megamat_held_M1_run.json": "5bd73fbcedc9b8673eb3fa42a925976ad8f3403bedc943e2fb1207ef246b3f1b",
+    "megamat_held_M1_on_responses.parquet": "64a3f0e8b0dee69f5f05007456d07c50d7a7cd0b39f5577710807bd4ee2b45aa",
+    "megamat_held_M1_on_spike_counts.parquet": "f88ec4fd22a052ce4d27045764b84a04bdf48b2d7ac14a87737663260be89380",
+    "megamat_held_M1_acute_off_responses.parquet": "e9e17d954b8affcd14e7da5be65a0f472fcc4b5559400976c34a8c38a7f7f54f",
+    "megamat_held_M1_acute_off_spike_counts.parquet": "e11f6438ad19068256590649086905ccec3c225668de1f62569cea027e956b37"
+   },
+   "sha256": "6bbf5bfdfbe4ba892ccfc2f5337131d66c7c99c944b0e5c2273d8122dacd634d"
+  },
+  {
+   "group": "table",
+   "setting": "family",
+   "wiring": "P3",
+   "what": "the unrefitted family (E134's megamat_held)",
+   "tag": "megamat_held_P3",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3",
+   "files": {
+    "megamat_held_P3_run.json": "e24a94eec1af9e8e365e556174e69367382e4c45f09b55762d152968ed4750e8",
+    "megamat_held_P3_on_responses.parquet": "3e04b3cbfac7a149f72ba8c7b2d07f9368e6e3627243f4bb90470b401a04255f",
+    "megamat_held_P3_on_spike_counts.parquet": "02a22a90fdaef87e9ac313425ccc844ab86873227a055adf60462ebf4a53fb48",
+    "megamat_held_P3_acute_off_responses.parquet": "fa09437529969a4b3bf5d3a14d85785b082b27ac155889751c90306df51317da",
+    "megamat_held_P3_acute_off_spike_counts.parquet": "647d4ea585b433076d70316e38095648bbd567b04cb9a443225b055da3f789d5"
+   },
+   "sha256": "a4f65d4ab8826ee8b9c7122a5b9c7e2d4a9a54fcb17614dd2f4fd97b56efa508"
+  },
+  {
+   "group": "table",
+   "setting": "family",
+   "wiring": "P4",
+   "what": "the unrefitted family (E134's megamat_held)",
+   "tag": "megamat_held_P4",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3",
+   "files": {
+    "megamat_held_P4_run.json": "ccf18cf126b6184eb59ab88f6e6b0bfa5dc14c0a3e97bef14733559d295aee8e",
+    "megamat_held_P4_on_responses.parquet": "08ab25c9d4ec1f19c3d3377319acaa989cf005f1d04b7a60abecafc43f557398",
+    "megamat_held_P4_on_spike_counts.parquet": "943c74e6f2c37bae0be032818920c379bac7d3c30a8a57f3b8127f1e3bcb4cc4",
+    "megamat_held_P4_acute_off_responses.parquet": "4d3ead030cc52e3ed8f7fdb6fa311e1e3a74ba6ef654a8be8880ff99f6e3fa9a",
+    "megamat_held_P4_acute_off_spike_counts.parquet": "14370fd352430f336425646ee071737f3eabb79f5e47e871ac08bc2f2e977151"
+   },
+   "sha256": "ac7297e10aff20a4bfcb508235a70deb2466ba228742bac508e0cdcc8236b8ee"
+  },
+  {
+   "group": "table",
+   "setting": "family",
+   "wiring": "M2",
+   "what": "the unrefitted family (E134's megamat_held)",
+   "tag": "megamat_held_M2",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3",
+   "files": {
+    "megamat_held_M2_run.json": "676da461b5412709506f507bc763e758dc6986db56ca3075e5b9da7dcc9136bb",
+    "megamat_held_M2_on_responses.parquet": "4092654ccd98d8a7471b22a11339dcd9b4bad5f01f304881eddf8adb34a843fd",
+    "megamat_held_M2_on_spike_counts.parquet": "c4a801fa884ded16ebc5fd19ac69081e9c29a8ce17d6e51a1f52db8dbf945401",
+    "megamat_held_M2_acute_off_responses.parquet": "420aabbdff301072c9babb0cbd8c856fdff25bc05af8cdadb790158e09d192fc",
+    "megamat_held_M2_acute_off_spike_counts.parquet": "7028c8d892a0c0cbb5bcd7c28ddd56873a87c9552efe31a9d6f677714355b239"
+   },
+   "sha256": "6d2389f2fbfc293acc38b8eb2a3a90a81a06cf5b5374d11220333772188ff21e"
+  },
+  {
+   "group": "table",
+   "setting": "family",
+   "wiring": "M3",
+   "what": "the unrefitted family (E134's megamat_held)",
+   "tag": "megamat_held_M3",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3",
+   "files": {
+    "megamat_held_M3_run.json": "71f22cd224cd09c9de5f6a6a4c4e25bff43d7fa71e580b38da7d482716a295e6",
+    "megamat_held_M3_on_responses.parquet": "793640a45e07fd972e1bf26079bb0704d07f5d09bbeb0a782eb1eab0bc74e2ed",
+    "megamat_held_M3_on_spike_counts.parquet": "6ffe2ed86ca641ccae40ee06f4f18d7f7d62565af90e6b98d9d6da3c34c4519c",
+    "megamat_held_M3_acute_off_responses.parquet": "085cd37d5f287419cde0af02cbcc00c749ea499d0c07d94bb8fb100e1f319102",
+    "megamat_held_M3_acute_off_spike_counts.parquet": "9c27416e1958f2dd0cb8abee618500db60b8281f92edc3ee6fa8d0e96b31ae27"
+   },
+   "sha256": "4d0f4cf283761ae907daa03fd7f895458c57b59c15db93b1420c65d5b7ec4f0e"
+  },
+  {
+   "group": "table",
+   "setting": "E161:D1",
+   "wiring": "real",
+   "what": "a KC's threshold scaled to its drive, power 0.5 (E161's D1, the drive over all the odors on hand)",
+   "tag": "D1_megamat_real",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read",
+   "files": {
+    "D1_megamat_real_run.json": "3119c58fa1cb2979d91351d27d64cf18c935ac3ebeb19f3181b9ddadac1f190b",
+    "D1_megamat_real_on_responses.parquet": "c88d98f3e92aa40ee5f53f6263abe85bd4cf4ce8fce67c53592a267f269b7f6a",
+    "D1_megamat_real_on_spike_counts.parquet": "ac449ccf5bd26af75053e1e5bfa322fef7ee8a5956c5753c4e55356d5f15820a",
+    "D1_megamat_real_acute_off_responses.parquet": "132ec77272da9a72267d7006b6520bf9217ae42d9c8a51e7cfef5863f99edc49",
+    "D1_megamat_real_acute_off_spike_counts.parquet": "72843399685c6fac48e95228e30bf29f633691bbcce3a6443b699abed128c878"
+   },
+   "sha256": "8b4e38e1eb29aaf4a5f963bd418ede8854b785a0c6bd8d3a217c178ab8b85b5f"
+  },
+  {
+   "group": "table",
+   "setting": "E161:D1",
+   "wiring": "P1",
+   "what": "a KC's threshold scaled to its drive, power 0.5 (E161's D1, the drive over all the odors on hand)",
+   "tag": "D1_megamat_P1",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read",
+   "files": {
+    "D1_megamat_P1_run.json": "ba2a78efdb8ae750e0fdb682c5dc004a9fa0f2e4b538276ef32e2efb2d571eb0",
+    "D1_megamat_P1_on_responses.parquet": "1619e16704d3b5b2ac645a316074db389029c069e280667482f72c694d5923b6",
+    "D1_megamat_P1_on_spike_counts.parquet": "2337fe5c8a1452d538471c28a08a71e1fb06d68000bdeaa0b3de681374209de1",
+    "D1_megamat_P1_acute_off_responses.parquet": "48909154d752f956bc6a9a5311feb651c9f38b9536e29742bb8bf86623bf0e1e",
+    "D1_megamat_P1_acute_off_spike_counts.parquet": "ece3aed32597bea72a38c578b5be0d841aa3e7961c0833fa2c19b0e44ae0a68f"
+   },
+   "sha256": "d5dcb12c89642d9ec8f6d263efe293f1149f285644939cd193dda9811d89264b"
+  },
+  {
+   "group": "table",
+   "setting": "E161:D1",
+   "wiring": "P2",
+   "what": "a KC's threshold scaled to its drive, power 0.5 (E161's D1, the drive over all the odors on hand)",
+   "tag": "D1_megamat_P2",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read",
+   "files": {
+    "D1_megamat_P2_run.json": "ad3ad204949889587a33ddbbed1e8ce5bfed6cc7dd46a4adce85c814289ccc3f",
+    "D1_megamat_P2_on_responses.parquet": "75c4f206983440aa684b18dc970a54486cc3511128d98664d786eb98e300a68d",
+    "D1_megamat_P2_on_spike_counts.parquet": "bced939d9e510bfcc7da5b871f69e8b149f9eca33030f50a1c099fa7464bbaec",
+    "D1_megamat_P2_acute_off_responses.parquet": "24dd6500cd073b384aeb577afb378af927439395a7aa2041087a3dc49e950c1e",
+    "D1_megamat_P2_acute_off_spike_counts.parquet": "7d82eac0a70fc5d53d268beda8916bf85b47c6158577d796de305a517507ba07"
+   },
+   "sha256": "717f8befc87b0d630ed559ce455dd018ecf61970d557a815345575b7f265beb7"
+  },
+  {
+   "group": "table",
+   "setting": "E161:D1",
+   "wiring": "M1",
+   "what": "a KC's threshold scaled to its drive, power 0.5 (E161's D1, the drive over all the odors on hand)",
+   "tag": "D1_megamat_M1",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read",
+   "files": {
+    "D1_megamat_M1_run.json": "122ab6102ccf5f34af3a9a585eab6560388973e7ece0fca1a0ebbb0cecb4d9b6",
+    "D1_megamat_M1_on_responses.parquet": "b488bdc2581fef0761f0a33858d95296c108ad760262a0d1637af0636592ec5e",
+    "D1_megamat_M1_on_spike_counts.parquet": "e8e608440d46fca35495749c18af4b5d67b33fbdf496255564ff5bcb974c2a26",
+    "D1_megamat_M1_acute_off_responses.parquet": "ada637499f7e90cdb625f1824594590f18cb23b4b93c62935abf219fcedcaaa1",
+    "D1_megamat_M1_acute_off_spike_counts.parquet": "f706a1643699b3a8f5f0521851a0e5901492c38b774c859e943668e4ea88cd04"
+   },
+   "sha256": "e065966f131fd5434cab27ea8f2ae33f61cab67e3c9e40dbeaae90204b2c1e73"
+  },
+  {
+   "group": "table",
+   "setting": "E161:D1",
+   "wiring": "P3",
+   "what": "a KC's threshold scaled to its drive, power 0.5 (E161's D1, the drive over all the odors on hand)",
+   "tag": "D1_megamat_P3",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read",
+   "files": {
+    "D1_megamat_P3_run.json": "7cb351b10a2c695efb00f641cef3c1f1bd6a993bc2a56ec330b6a4f811bbdcf0",
+    "D1_megamat_P3_on_responses.parquet": "e57f32f8b0609e66fb0327dfe8d3655f9a5c20088d23eb4906ce99d12e8915ea",
+    "D1_megamat_P3_on_spike_counts.parquet": "b98f36a6a03b989bad6252d9c5bad564047653bb740064b09c18c155883aa042",
+    "D1_megamat_P3_acute_off_responses.parquet": "480a2013170043c78290ae7b989703c128fef325d1d82ac1de17a7d509a200ce",
+    "D1_megamat_P3_acute_off_spike_counts.parquet": "7a6c6f9a7ad70009d5af0956f3859c6400b0155dfe037e37e20dd8af7f9f0ea7"
+   },
+   "sha256": "64fafecb0fb94f284b21ae1afa5b8ef0ff851309560aef889a673d357eb0173e"
+  },
+  {
+   "group": "table",
+   "setting": "E161:D1",
+   "wiring": "P4",
+   "what": "a KC's threshold scaled to its drive, power 0.5 (E161's D1, the drive over all the odors on hand)",
+   "tag": "D1_megamat_P4",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read",
+   "files": {
+    "D1_megamat_P4_run.json": "9e25de0cd25624da9d91149f5a9016651a0dcdd2cc8b859e0641c3cc716bd487",
+    "D1_megamat_P4_on_responses.parquet": "9bb0c514eb8453757c5f1018c6129572392a543b4563a90df8bf0aea0d1d0412",
+    "D1_megamat_P4_on_spike_counts.parquet": "a2a70ed71c4ce606b6d640f6e1406e577b7c36cbc4d057133e308b83f8caf7b2",
+    "D1_megamat_P4_acute_off_responses.parquet": "4c8cd7453ce32399abfefae55afda0c7956084a281c80efa74e921b3e5ac26f5",
+    "D1_megamat_P4_acute_off_spike_counts.parquet": "096bb3188a5e4b1bfee09782962fc7a67d7229a2cfda4fe5fb2fa557b29c2aa6"
+   },
+   "sha256": "f606c8da6ad4b2b5aef75bc27e0a6437a396959193b6cec07db320db58d0e77c"
+  },
+  {
+   "group": "table",
+   "setting": "E161:D1",
+   "wiring": "M2",
+   "what": "a KC's threshold scaled to its drive, power 0.5 (E161's D1, the drive over all the odors on hand)",
+   "tag": "D1_megamat_M2",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read",
+   "files": {
+    "D1_megamat_M2_run.json": "309534b36cf83a670d696294fcc0e308325c7a2ca237f9fd1cfa9b221dbad56f",
+    "D1_megamat_M2_on_responses.parquet": "41381b0bc0afc885dfe872ae252f9eea5e906669fe3765b38a0d357ced9c4acd",
+    "D1_megamat_M2_on_spike_counts.parquet": "d37b4ec794ad2572fb83b6316cef8245fc1dc9b5dbaf6c13f8cd30282b8fde3e",
+    "D1_megamat_M2_acute_off_responses.parquet": "b624fac1020be5406985318050ab703bca8c828fa6ffd9704e82aea0da0e3c9e",
+    "D1_megamat_M2_acute_off_spike_counts.parquet": "1be04fe4599dfb4a303dab986d32dad4f85f17244c10583fa2e0752aae484767"
+   },
+   "sha256": "82fc4a76926e3cff2b57961a6eecc8187dbba4192b505ff0100344dd0684f852"
+  },
+  {
+   "group": "table",
+   "setting": "E161:D1",
+   "wiring": "M3",
+   "what": "a KC's threshold scaled to its drive, power 0.5 (E161's D1, the drive over all the odors on hand)",
+   "tag": "D1_megamat_M3",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read",
+   "files": {
+    "D1_megamat_M3_run.json": "a6bb47f7a246ba4575e8ac478864b66bf16e4681dd71f24224768e04e60af877",
+    "D1_megamat_M3_on_responses.parquet": "4713e768908b265ce2c6767780d127af2c5366569e8bdc7a2a0ff63d57f61849",
+    "D1_megamat_M3_on_spike_counts.parquet": "b5948e30c6361350be2d31196d6fc6ebb641e213024af35a16af001b038277bf",
+    "D1_megamat_M3_acute_off_responses.parquet": "57600ca13374994e1b3f9823535be65941de913a86c07e73b34a484e4f620bd2",
+    "D1_megamat_M3_acute_off_spike_counts.parquet": "e768b0227ed3d8b0be7e931edbe256b394e6b89ab1f61957b7fa950c9c55eb6f"
+   },
+   "sha256": "52e6353a5bb4adb3aeeda5a272234ce9b64c18efa5ff6d329f0c8d5914af82b5"
+  },
+  {
+   "group": "table",
+   "setting": "E164:D1L",
+   "wiring": "real",
+   "what": "the same, the read panel's odors left out of the drive (E164's D1L)",
+   "tag": "D1L_megamat_real",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E164_apl_evenness_stages/read",
+   "files": {
+    "D1L_megamat_real_run.json": "c7531ee5e2d9caf676b59ceceb34333f531fb21d019f895e19934598e1a9939d",
+    "D1L_megamat_real_on_responses.parquet": "0d15dab515e5fed349f9874b1f1e84802198a51f86fc0ee468a2ec9a01c0cbda",
+    "D1L_megamat_real_on_spike_counts.parquet": "362a8f22a7352c03cfd7ab6be8ffd0babc89db86b2cfeaaaab456bf1c9db48ce",
+    "D1L_megamat_real_acute_off_responses.parquet": "0546badb386655a2c834b404e69a58a0573c05df419fdd4246798c14ca2057c1",
+    "D1L_megamat_real_acute_off_spike_counts.parquet": "bbc40a380231eb52390de6aa04c05ea482e415ccf315a23d157549aa2c8dd2ce"
+   },
+   "sha256": "d5042f05d8eae8cfcbc1022f9cf49fb11b923ecd5657e48bc5e84dfbcac81488"
+  },
+  {
+   "group": "table",
+   "setting": "E164:D1L",
+   "wiring": "P1",
+   "what": "the same, the read panel's odors left out of the drive (E164's D1L)",
+   "tag": "D1L_megamat_P1",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E164_apl_evenness_stages/read",
+   "files": {
+    "D1L_megamat_P1_run.json": "9387daef78707b444b77db86ae8d7349dc8a2fdbeebc6a38e9dc73bd5b90f1c3",
+    "D1L_megamat_P1_on_responses.parquet": "d0e559ae161a6684adbce8b28c6c9000e2197e0fe2c5eb299dcf59e92e736ae6",
+    "D1L_megamat_P1_on_spike_counts.parquet": "1b6d1e877339eec1ab1a9135966fcfa5af4804a1bab9a1d588b29d3b5a9cdf83",
+    "D1L_megamat_P1_acute_off_responses.parquet": "c729bb9a84288aa8602a412cf979f22cf52468b5b3b1879e2e6877f1db1a6202",
+    "D1L_megamat_P1_acute_off_spike_counts.parquet": "34aa3eaacc89df9e0554eb9b99930bf908af1f3e6f8f3bcc211bd05fdd6d9aef"
+   },
+   "sha256": "522cee57e2d2ac68efc5a0c958bc4c585f1848e86a7e2de673e4bca1e9e9ac12"
+  },
+  {
+   "group": "table",
+   "setting": "E164:D1L",
+   "wiring": "P2",
+   "what": "the same, the read panel's odors left out of the drive (E164's D1L)",
+   "tag": "D1L_megamat_P2",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E164_apl_evenness_stages/read",
+   "files": {
+    "D1L_megamat_P2_run.json": "064477eee6725121241d0fb605db2bed62be1f5b81e1a81c4c819fa2bfc6a7f6",
+    "D1L_megamat_P2_on_responses.parquet": "55374e5668b4f2ec4c57b4c4fe3a4c86cf4c81f900e9b21d2a5d6285edf12f3f",
+    "D1L_megamat_P2_on_spike_counts.parquet": "8a590d78516927a9295f6a916ec8f692e3c40a38e0e93c13917d79610793fe3b",
+    "D1L_megamat_P2_acute_off_responses.parquet": "8eb15956848ecd6a8d35ceab28d2885e9768bd90a89cddf7f85ce4ba55ca1d8c",
+    "D1L_megamat_P2_acute_off_spike_counts.parquet": "7ce7f63f129eff4940f0db00f53ea9eb2c358d0fc72399076ef484bf55414eaa"
+   },
+   "sha256": "ea04cdfa3d4f40cfe2289572f34860ad64bc172ac0a672b38b143d5750c5bb46"
+  },
+  {
+   "group": "table",
+   "setting": "E164:D1L",
+   "wiring": "M1",
+   "what": "the same, the read panel's odors left out of the drive (E164's D1L)",
+   "tag": "D1L_megamat_M1",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E164_apl_evenness_stages/read",
+   "files": {
+    "D1L_megamat_M1_run.json": "44f729daafe9c25ce305b7eb1a76b7b84858da981f4285a5ee103ae6adb73d7f",
+    "D1L_megamat_M1_on_responses.parquet": "eff0d017a630f50a94f31326ab87d942ac2fba5430e65bffcb870a2f69dfe8f5",
+    "D1L_megamat_M1_on_spike_counts.parquet": "77ad23dca99b190b9e18449472f8dfd66f2dbdb9eca282dfed56287930c9772f",
+    "D1L_megamat_M1_acute_off_responses.parquet": "af8354beff87ae9d39a51c73899ed864a8b9525c66c00cef2933e1931c77db01",
+    "D1L_megamat_M1_acute_off_spike_counts.parquet": "a7450334bdf5e2c645c28ab25c0eb9f6d3e9d2084cecb0796a0595c8f50aa903"
+   },
+   "sha256": "322010e14f76b5d7dff29319725564edcf2744cdfc0c6fbb91989265b896ff64"
+  },
+  {
+   "group": "table",
+   "setting": "E164:D1L",
+   "wiring": "P3",
+   "what": "the same, the read panel's odors left out of the drive (E164's D1L)",
+   "tag": "D1L_megamat_P3",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E164_apl_evenness_stages/read",
+   "files": {
+    "D1L_megamat_P3_run.json": "93986952c84026185d5de35c1760f40eac5399a5f6fba5228d3317c0161bb586",
+    "D1L_megamat_P3_on_responses.parquet": "ff04b69d7fbd68352e48a82b83b82981149627c18c6b4f94d47264a902c3585d",
+    "D1L_megamat_P3_on_spike_counts.parquet": "51695d295d6e750ab11dd4494c2896e1d670bc9009ea54eaaa9809868d5612e7",
+    "D1L_megamat_P3_acute_off_responses.parquet": "c620dc5bace40503df22c668946f482a1f819708d9370ce385df1e3800a6aeb2",
+    "D1L_megamat_P3_acute_off_spike_counts.parquet": "cb671abb5d36a4a3ff058204b80a776d8bb1b30cda6c5696de05e1630f8eb897"
+   },
+   "sha256": "20a47dc77cf41dcf19b97404bd4625701da4fa676a033ff32fcc24d760fec9ab"
+  },
+  {
+   "group": "table",
+   "setting": "E164:D1L",
+   "wiring": "P4",
+   "what": "the same, the read panel's odors left out of the drive (E164's D1L)",
+   "tag": "D1L_megamat_P4",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E164_apl_evenness_stages/read",
+   "files": {
+    "D1L_megamat_P4_run.json": "6b0c1f7dd1b3435148b407cd73020d6c573b19403e6cae0f6a70ef62950edbe5",
+    "D1L_megamat_P4_on_responses.parquet": "67fbad2eb4c804e0217cf8da6485914a5bc526a0cfde758a2d132dbf042fe75a",
+    "D1L_megamat_P4_on_spike_counts.parquet": "288d88d22c6568ecfddbc42605af337a8d9bdbd0472fe605fed3cd8e20e1f5f5",
+    "D1L_megamat_P4_acute_off_responses.parquet": "2ae3792479b24143a1a5bce5d6746df2ad8072490950b4468dafbabc3e41bc81",
+    "D1L_megamat_P4_acute_off_spike_counts.parquet": "94c846f570f6a1be712a64955811e41e37551eb115807407aaeeb0afd442cfb4"
+   },
+   "sha256": "68230cb47bc77eaa3e4eaa5d0b928e423dd977f5b21529276bdd5ca491e0f45a"
+  },
+  {
+   "group": "table",
+   "setting": "E164:D1L",
+   "wiring": "M2",
+   "what": "the same, the read panel's odors left out of the drive (E164's D1L)",
+   "tag": "D1L_megamat_M2",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E164_apl_evenness_stages/read",
+   "files": {
+    "D1L_megamat_M2_run.json": "6e556d1fb0397a326a3c8f429044a2c8ae276a23fd08b344b44171f98e7a4ec8",
+    "D1L_megamat_M2_on_responses.parquet": "dd70c83441d1df28d744b69e7e465b18f0ff1062c7101c7e7bfeff11c97dc064",
+    "D1L_megamat_M2_on_spike_counts.parquet": "2421315ea198fd9a448a20895c43f12016be4348c4b5b5dcd6f1fee59531c90e",
+    "D1L_megamat_M2_acute_off_responses.parquet": "0a04e7706736e47110f7d66b50eda644131e880b5507c60d15af1a78027643b8",
+    "D1L_megamat_M2_acute_off_spike_counts.parquet": "2e344dfc709dea267b7f148ba594013555f045a480f4bd9e6e783c6dbec31919"
+   },
+   "sha256": "d9d457a642cc85461b59c6461bd08cf80e7bd3acb163461b65146b7c023e1d06"
+  },
+  {
+   "group": "table",
+   "setting": "E164:D1L",
+   "wiring": "M3",
+   "what": "the same, the read panel's odors left out of the drive (E164's D1L)",
+   "tag": "D1L_megamat_M3",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E164_apl_evenness_stages/read",
+   "files": {
+    "D1L_megamat_M3_run.json": "1bfeaca8feaf1c3476b94886565c77a09252e9c8b2b62d63d9fdbd315459de5a",
+    "D1L_megamat_M3_on_responses.parquet": "4ee29f595034e09adace57b29188b29d65cf43a5c1ccaecda4c64724a24c3515",
+    "D1L_megamat_M3_on_spike_counts.parquet": "b6cafeb1f8eeaa594b183011807cf60d5c38160669baa9d5c12e6040ad72a730",
+    "D1L_megamat_M3_acute_off_responses.parquet": "eb5bdf45528bfb887e0bed4e19e55b53f469364ded340d83af041f703be567c5",
+    "D1L_megamat_M3_acute_off_spike_counts.parquet": "2c62c6c7a68552a8c618affb47ac8eaf3c0a9245041627b51c7ff74faceb1454"
+   },
+   "sha256": "3d560dc4a8f3db05e760fdd4d4607bb0f99369bb3449319c3af6991a39f26059"
+  },
+  {
+   "group": "table",
+   "setting": "E161:D2",
+   "wiring": "real",
+   "what": "the same form at power 1 (E161 D2)",
+   "tag": "D2_megamat_real",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read",
+   "files": {
+    "D2_megamat_real_run.json": "b9129a77ac2b0f8f87d344444e8511e1e3383c396a714af65d3032bf1d67730b",
+    "D2_megamat_real_on_responses.parquet": "ea64fe7cfa710c09f425119b8b2fcd74fec7c5054096460714752a15da6ef48b",
+    "D2_megamat_real_on_spike_counts.parquet": "bce0b826bc94021c91cfb00066afca33f70ddc271bfbd0f25abbf8e6f6c6a865",
+    "D2_megamat_real_acute_off_responses.parquet": "0845eafc97dacdaa2ca0822aa3766d984fa8c572d3ad11f0545e1740292bd897",
+    "D2_megamat_real_acute_off_spike_counts.parquet": "500b357c4432e4426ba6d3c3e23ddef0a137caeebf98e267eec29eda3b59a972"
+   },
+   "sha256": "4452a4b012ef2b817617c574d48ce8c591a2f6cd0ab7bad3956ea9c689a6cae7"
+  },
+  {
+   "group": "table",
+   "setting": "E161:D2",
+   "wiring": "P1",
+   "what": "the same form at power 1 (E161 D2)",
+   "tag": "D2_megamat_P1",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read",
+   "files": {
+    "D2_megamat_P1_run.json": "5668048c1c3c6612560bba98986f69e82742283ff74d853f0dd71091319cb2e5",
+    "D2_megamat_P1_on_responses.parquet": "2503a0d438f3250e3a336e2bd1282d493ef79280aed2a98db1ead809ed1d2e66",
+    "D2_megamat_P1_on_spike_counts.parquet": "e89bac3575a2dca00ebd67b6b6f926fd7b517cf941adf68fdd77453f51666f3b",
+    "D2_megamat_P1_acute_off_responses.parquet": "2035f76142fea6167fdb326cacf2ad0451dc3a3b544d7fe39ac6fb3a9296fe8f",
+    "D2_megamat_P1_acute_off_spike_counts.parquet": "ecfa57ea0dd37f4449656bdb259d52b85d71acbd0d4891fcbaab4910ac88a9b6"
+   },
+   "sha256": "07a1a5e1a8db47eb5a110b2353ee6c82c5f1825a9e5409f6300c982d25f9cb54"
+  },
+  {
+   "group": "table",
+   "setting": "E161:D2",
+   "wiring": "P2",
+   "what": "the same form at power 1 (E161 D2)",
+   "tag": "D2_megamat_P2",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read",
+   "files": {
+    "D2_megamat_P2_run.json": "77c595dfb293fb03a16e2c83d83ffd6ddc25f846bfd71913e4b0017f16a59ba3",
+    "D2_megamat_P2_on_responses.parquet": "fd7e748b45fcb205ccc38b374eadc094d59aef5528bec8b62cbc672e67a8839d",
+    "D2_megamat_P2_on_spike_counts.parquet": "5b6ebcc5b88693d8190c89cdfd4a25e3e9e9fa52406cdf8972a83de4f4b0747c",
+    "D2_megamat_P2_acute_off_responses.parquet": "eb903fe8c63961d0d79b36ff976b9845d78b2c43b003d5ce118be6e83ace4738",
+    "D2_megamat_P2_acute_off_spike_counts.parquet": "39193d76eb5e69b26f70d0a5ed052596a67c75cc03f3fa821537f34bcc1204dc"
+   },
+   "sha256": "ae9ad9d818b4a0e782752e46f93b2ab5a39c9a24e7d2e091e4764edfe9a40887"
+  },
+  {
+   "group": "table",
+   "setting": "E161:D2",
+   "wiring": "M1",
+   "what": "the same form at power 1 (E161 D2)",
+   "tag": "D2_megamat_M1",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read",
+   "files": {
+    "D2_megamat_M1_run.json": "ec341c429baea9de1ffbdcf9524041728e386c5f37d19ce9aaadf61a1a02fe41",
+    "D2_megamat_M1_on_responses.parquet": "ef3fbff3f4fe338569b35625a143e7a444088864c6adc41502b07dfb0f15b71b",
+    "D2_megamat_M1_on_spike_counts.parquet": "ab64e92c7cfcdbb588e5c17d580ecec8bc6110b968a72ac7b6aa551ff724e812",
+    "D2_megamat_M1_acute_off_responses.parquet": "1a0d16c682b6285c31cea9abc89d26685878dc36c1ad0983437ccda63dad4037",
+    "D2_megamat_M1_acute_off_spike_counts.parquet": "8ccd105e8c9b0b3c386c09328906ca198529c5141a1ad3245882d958389bf986"
+   },
+   "sha256": "bf0492dd58756e36f147e68444abb2b259a6f994697a55e3ba2d397bca039cdd"
+  },
+  {
+   "group": "table",
+   "setting": "E161:D2",
+   "wiring": "P3",
+   "what": "the same form at power 1 (E161 D2)",
+   "tag": "D2_megamat_P3",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read",
+   "files": {
+    "D2_megamat_P3_run.json": "95ee7d010ca2ccb3792f0c10a81335afef3d14315dde0a4f2a10f49ffc4149d9",
+    "D2_megamat_P3_on_responses.parquet": "f67f66db2b52d7032db6652d34e597b0556c911d59d6dee062dabdfa8df7fcb4",
+    "D2_megamat_P3_on_spike_counts.parquet": "2f0a65ffcf403056b8f0ceb81de9e36a0c42b369f15f47d0aaa024a10831532d",
+    "D2_megamat_P3_acute_off_responses.parquet": "07cba8a5aa26edc92b5bf3e77405f59fef6396db20186355ad38e9d43c555cb4",
+    "D2_megamat_P3_acute_off_spike_counts.parquet": "d4ebaeb4e39fffe2b52f622ac143558f9dcb45583fc017a47748defcdd6a6c3d"
+   },
+   "sha256": "71a6346eb1e84c2367feec327afe46e31f86512c93cd20baf6da67eb2492dd5f"
+  },
+  {
+   "group": "table",
+   "setting": "E161:D2",
+   "wiring": "P4",
+   "what": "the same form at power 1 (E161 D2)",
+   "tag": "D2_megamat_P4",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read",
+   "files": {
+    "D2_megamat_P4_run.json": "a4090824567170b54032ff59d75173b3147373d206a30ab286c7052334a62a38",
+    "D2_megamat_P4_on_responses.parquet": "69054f1e0cc7c8e655f494b24d287a2cfff11dd8d129326bbd5428b9558a3b33",
+    "D2_megamat_P4_on_spike_counts.parquet": "9b79c72aa8c97e02cb162f604be32f0dbd5acddd34194167533c902af7105557",
+    "D2_megamat_P4_acute_off_responses.parquet": "ed0ee127af7dc6c046f777cca429d8ffa11763d7b595b5ccb7da26f2b958a835",
+    "D2_megamat_P4_acute_off_spike_counts.parquet": "819613a63ec7947fa12c5c57fe52102e17d441985352f04dd0bf8c6b84cd5a72"
+   },
+   "sha256": "155c2e6a367462c32d8561f332567f668cb4453a30ac186bc6e1a50fdb5a94a2"
+  },
+  {
+   "group": "table",
+   "setting": "E161:D2",
+   "wiring": "M2",
+   "what": "the same form at power 1 (E161 D2)",
+   "tag": "D2_megamat_M2",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read",
+   "files": {
+    "D2_megamat_M2_run.json": "e484d1fa68853f503e11c209a4d90e43ed6d656cfc0d6f9fd3a9b3df843be879",
+    "D2_megamat_M2_on_responses.parquet": "16ff8b1be6d36b75d2dced7bab09f82a618cb0025a43410488e08d2c01160225",
+    "D2_megamat_M2_on_spike_counts.parquet": "c55ee80dfc1c106c1cdfa3b7f93a2a7493d9dae818ebf023a6e3cb009cf58a71",
+    "D2_megamat_M2_acute_off_responses.parquet": "b301a7191513480944b748065774cf86d219320741aa1505c6d96c87afff2be2",
+    "D2_megamat_M2_acute_off_spike_counts.parquet": "b0df8e64b0227046395485b18751b35f40a96d6df18e6b9ae7e3c1689ebe59cf"
+   },
+   "sha256": "c13eba7661028268bc058d5c69be048f3987652fee9a66e9e3b999d5b4b84f1a"
+  },
+  {
+   "group": "table",
+   "setting": "E161:D2",
+   "wiring": "M3",
+   "what": "the same form at power 1 (E161 D2)",
+   "tag": "D2_megamat_M3",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read",
+   "files": {
+    "D2_megamat_M3_run.json": "1b0891adda609b7a31c72b1f748ebd50c60da87f4f963f85bee85a486d64f6b0",
+    "D2_megamat_M3_on_responses.parquet": "0e5a9b5f92d89da3315f421bff2b31f95a970b09919ae5251ac8a91ff6afbce2",
+    "D2_megamat_M3_on_spike_counts.parquet": "cbb616d6ed73cab141b310b03e19f5345db0a45c816732c5bf5db15dda9fb584",
+    "D2_megamat_M3_acute_off_responses.parquet": "cc5491bd90424277fda86be538230dd25f98da500cc67d6c89c1f994d18557d7",
+    "D2_megamat_M3_acute_off_spike_counts.parquet": "6429247b3282bd310646b53b70cbd33ec7494256e53774cf74feb5e1c9c922f8"
+   },
+   "sha256": "cf8f47b52db47e1fe6939ed72032b732120407d6b6a5bd0a5d2d08691971aa3c"
+  },
+  {
+   "group": "table",
+   "setting": "E163:C1_fam",
+   "wiring": "real",
+   "what": "the per-claw threshold at 40 Hz (E163's C1 at the family's antennal lobe)",
+   "tag": "C1_fam_megamat_real",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E163_claw_forms/read",
+   "files": {
+    "C1_fam_megamat_real_run.json": "7e3e8261a29f7e723e2ab092f480fc1630d56bb3d504b01632cd3503628bd6d6",
+    "C1_fam_megamat_real_on_responses.parquet": "903923c7e6347b9517fe23ceafba9839e2cb65d388f658296f7fcf428ad50a2e",
+    "C1_fam_megamat_real_on_spike_counts.parquet": "db426b8cc1790356598b65dbb0dabd8a9a9e30dea9e82dba8341651a49f78477",
+    "C1_fam_megamat_real_acute_off_responses.parquet": "fefd5764976b0ad0ce870c1ae88a5862357bd6cdb8947e90420c5c3aa47655d5",
+    "C1_fam_megamat_real_acute_off_spike_counts.parquet": "a8ce1127e7e1e1c75fffbbdb24049e0bf0393893dfd681da767dee097a170be0"
+   },
+   "sha256": "1cebcf7afce50d2a96ca22feb52a38e4021646029cbf8cc1a4890a766197e30b"
+  },
+  {
+   "group": "table",
+   "setting": "E163:C1_fam",
+   "wiring": "P1",
+   "what": "the per-claw threshold at 40 Hz (E163's C1 at the family's antennal lobe)",
+   "tag": "C1_fam_megamat_P1",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E163_claw_forms/read",
+   "files": {
+    "C1_fam_megamat_P1_run.json": "e15794c5f9dc579123dcd8f26e0540b8ae94be5caa2740942e0c196b9d636109",
+    "C1_fam_megamat_P1_on_responses.parquet": "e09535232c0f06ffad65ffeb200c12278a30b47f8e175d5bc396849c8e377d5c",
+    "C1_fam_megamat_P1_on_spike_counts.parquet": "0031df49abb610d043ff107c1794b16fd1ff38cd4a95bc879c38f2d2873eefba",
+    "C1_fam_megamat_P1_acute_off_responses.parquet": "eb9c00fdee7a60f492d246ec075aa7e4891787a242424d870ed3046042c1a7d3",
+    "C1_fam_megamat_P1_acute_off_spike_counts.parquet": "1d5f569220d8d50bea6ccfd0887254cf079792c030c16eb64967459a5e0bcf13"
+   },
+   "sha256": "4f2d298fda75cd108c49aae1393191529b80ea346045b6023f6a0ac391c5666a"
+  },
+  {
+   "group": "table",
+   "setting": "E163:C1_fam",
+   "wiring": "P2",
+   "what": "the per-claw threshold at 40 Hz (E163's C1 at the family's antennal lobe)",
+   "tag": "C1_fam_megamat_P2",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E163_claw_forms/read",
+   "files": {
+    "C1_fam_megamat_P2_run.json": "36a24d7e86c58c89074ef53c7494b720c9771014b0ea90a70a54c19af6eb04b1",
+    "C1_fam_megamat_P2_on_responses.parquet": "ada3d1f852ac41b3f611b9b54e689e88edf0d23196fc06f636adb5b4a7d5940f",
+    "C1_fam_megamat_P2_on_spike_counts.parquet": "2d8830b68c8149a3b3cfc60be5cb6e569e046413878dc086ccbccf4043a28752",
+    "C1_fam_megamat_P2_acute_off_responses.parquet": "6b18707bca2b7d5b20d690c976be013e0e7a0ba3772434df2f1aef7112acd320",
+    "C1_fam_megamat_P2_acute_off_spike_counts.parquet": "47e0001785b117f7d856dacd840ac20a058145e8b86841c0f9f7e24eb324ad44"
+   },
+   "sha256": "34766a0ffc5dcac41515873c209710a5579b26bc3b7be9898e083f89f5f9f142"
+  },
+  {
+   "group": "table",
+   "setting": "E163:C1_fam",
+   "wiring": "M1",
+   "what": "the per-claw threshold at 40 Hz (E163's C1 at the family's antennal lobe)",
+   "tag": "C1_fam_megamat_M1",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E163_claw_forms/read",
+   "files": {
+    "C1_fam_megamat_M1_run.json": "bda18dfb856f1a75a6d942553f2e808bde8103eebc0629e1ad525ddbf07f28c6",
+    "C1_fam_megamat_M1_on_responses.parquet": "57b8e014cad2719d338855bff7dbf98a3724659cb202fe70d89a76397cc60e4b",
+    "C1_fam_megamat_M1_on_spike_counts.parquet": "7f9a13c5a76ff8a789553d5851651cb816fc53aa3f261632d8455ac167ad8397",
+    "C1_fam_megamat_M1_acute_off_responses.parquet": "1fdf847510ea77ef6d095f9cf14498a686c187961fed888e841451822e02e940",
+    "C1_fam_megamat_M1_acute_off_spike_counts.parquet": "3572b43670c8f8851bb3c568981abb27a356859607e3c668a5de0aa610e58943"
+   },
+   "sha256": "e797126071f51d096b1bae07813836edbb341361961ff39592b580f5f20313d2"
+  },
+  {
+   "group": "table",
+   "setting": "E163:C1_fam",
+   "wiring": "P3",
+   "what": "the per-claw threshold at 40 Hz (E163's C1 at the family's antennal lobe)",
+   "tag": "C1_fam_megamat_P3",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E163_claw_forms/read",
+   "files": {
+    "C1_fam_megamat_P3_run.json": "cfcefafbdc9fb22d1d687013faec3344700400545eefb57b816c88b4f24f3578",
+    "C1_fam_megamat_P3_on_responses.parquet": "13562b4c2697c61f5ff142172be65e04f51dc38781fae9d734fd863b61688f8d",
+    "C1_fam_megamat_P3_on_spike_counts.parquet": "49010fd7a15cb015f7a13b4020c62fb969c1d5177ca6c288aa3d09ad367eefd3",
+    "C1_fam_megamat_P3_acute_off_responses.parquet": "28aa0ca7fa73561f5e629641631ce69417dfaaa00ffc7ca8c2df5f2364d3a3cf",
+    "C1_fam_megamat_P3_acute_off_spike_counts.parquet": "a334169c6fb1a65b92cd1c75ea972aa1c2c0fbfdcd8ca045ed8968c0d17297eb"
+   },
+   "sha256": "da7bafc49e65cca95de6cac3ad32312d83d0a52054d33bdc0876d40befd2b15f"
+  },
+  {
+   "group": "table",
+   "setting": "E163:C1_fam",
+   "wiring": "P4",
+   "what": "the per-claw threshold at 40 Hz (E163's C1 at the family's antennal lobe)",
+   "tag": "C1_fam_megamat_P4",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E163_claw_forms/read",
+   "files": {
+    "C1_fam_megamat_P4_run.json": "4e4a223aaba4dbbecc5ac260e5198da843937b987359cdb61310845b6a4c3f09",
+    "C1_fam_megamat_P4_on_responses.parquet": "c513c9df0cf9fdc074d350f622bf927aaf95551c5dab52832322b8cfb52bfcc9",
+    "C1_fam_megamat_P4_on_spike_counts.parquet": "0c4d0fa2ac9820c5111a21d71ad6d187f71429dbfa9ecb051dceef28750f2b42",
+    "C1_fam_megamat_P4_acute_off_responses.parquet": "0a7554f115ecb4977d65631be6bb1185f11c110bedc213d79cc09c87a5111f85",
+    "C1_fam_megamat_P4_acute_off_spike_counts.parquet": "e0a277397dac35eb927096b0a8cac0721d5e4b2da2bf966369848ebf46850d19"
+   },
+   "sha256": "3d9df1f2d84ef7d0c0e97b455fb355bfb70a5eac71331305a3b25fa779473fc5"
+  },
+  {
+   "group": "table",
+   "setting": "E163:C1_fam",
+   "wiring": "M2",
+   "what": "the per-claw threshold at 40 Hz (E163's C1 at the family's antennal lobe)",
+   "tag": "C1_fam_megamat_M2",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E163_claw_forms/read",
+   "files": {
+    "C1_fam_megamat_M2_run.json": "f3b8a63cad6998cd4a4aab6fc964a58cbd730220efcf10ce0ebee03d37bfde78",
+    "C1_fam_megamat_M2_on_responses.parquet": "75c2001cae980340085a6f711ecae30a18c296abd0ce8178692f2bbecbdc32fd",
+    "C1_fam_megamat_M2_on_spike_counts.parquet": "421479151db939fdd00b51ae9a34c6bc24aea922378d13dcc59049e1aa88588d",
+    "C1_fam_megamat_M2_acute_off_responses.parquet": "4767138064a27e1d85c64acb007f7a179c1316f3ee23fbcd334a504e63244e42",
+    "C1_fam_megamat_M2_acute_off_spike_counts.parquet": "437d39948a70c043680a6773490521ca292afed96cd9013784a1589aaa4477bc"
+   },
+   "sha256": "62bb5279c82caf58fdd0b5fdbd3a5af508f000bd7eb304d944bb10bfeb885479"
+  },
+  {
+   "group": "table",
+   "setting": "E163:C1_fam",
+   "wiring": "M3",
+   "what": "the per-claw threshold at 40 Hz (E163's C1 at the family's antennal lobe)",
+   "tag": "C1_fam_megamat_M3",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E163_claw_forms/read",
+   "files": {
+    "C1_fam_megamat_M3_run.json": "12e1af7f2ea6df426f620d590abb53c2d0c7385c4bd0bc8a7df5b0b93f57d921",
+    "C1_fam_megamat_M3_on_responses.parquet": "f9fe5393d6696c5c3ed6a1c285b7eb3a141da1c6dbdbcb0413eb15ccf080fcae",
+    "C1_fam_megamat_M3_on_spike_counts.parquet": "852a6090ec7ab492b8327443d6113da78aae94eb55568456a94289c87ef69cd5",
+    "C1_fam_megamat_M3_acute_off_responses.parquet": "7f30dffeb8c0b73639406e385dba1611158d31c8309b3740b2b7f06de141e132",
+    "C1_fam_megamat_M3_acute_off_spike_counts.parquet": "b6f2836d193a0a5caedff91c32b942264fade60e104ce7c954df1369718066a1"
+   },
+   "sha256": "8073c11030e932218fbe967d94cf9e5e9e7e7f01b60b521dbee8bd1f2307b743"
+  },
+  {
+   "group": "table",
+   "setting": "E161:K0",
+   "wiring": "real",
+   "what": "APL's breadth exponent at 0 (E161's K0)",
+   "tag": "K0_megamat_real",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read",
+   "files": {
+    "K0_megamat_real_run.json": "03b6bad089c3471a40182a90a281ce2aa593d7075651f53aa5d44a1f69c96c4d",
+    "K0_megamat_real_on_responses.parquet": "a636732be8e2798884c536b37683124338598b6f565d16bc064e9b8be496de75",
+    "K0_megamat_real_on_spike_counts.parquet": "efb4b24b97ce628a9cbd652649bd2acfeb07d80874dfb20130b1d9b572c549d8",
+    "K0_megamat_real_acute_off_responses.parquet": "ce9488752e28247d6094d0e202e7f898e5c387a9e76e788da09606325d59ee4d",
+    "K0_megamat_real_acute_off_spike_counts.parquet": "0bb8b77e0d836f31f403aa5c1c6fc65f50acc67080a4d1ec9dec4532c68dd2ec"
+   },
+   "sha256": "25d87d90f143239bc3b399c641928154c98b731143f488a46e94604281f8b2fd"
+  },
+  {
+   "group": "table",
+   "setting": "E161:K0",
+   "wiring": "P1",
+   "what": "APL's breadth exponent at 0 (E161's K0)",
+   "tag": "K0_megamat_P1",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read",
+   "files": {
+    "K0_megamat_P1_run.json": "5ac5d75910b8c7ed11cd3df5b7d0693f74293793e133a492b4e13f87d90587d3",
+    "K0_megamat_P1_on_responses.parquet": "51600b7ca96e5579352e16f488f0d73b49640a4313e807d59fd1f3fbbeccd20f",
+    "K0_megamat_P1_on_spike_counts.parquet": "45610fc4ade28ef206656fe50e3f9bc6c02fd9a2f096b91c9c0cb31e4b9e7c96",
+    "K0_megamat_P1_acute_off_responses.parquet": "31085df85a49a7c58d47380a210048c58e5a88dfb9eb8d844fc6778247c381bd",
+    "K0_megamat_P1_acute_off_spike_counts.parquet": "2615fc9831a69dac064e6d90c8409ca0352b869a7f16a47fda69d6dc493042fb"
+   },
+   "sha256": "dc3442dbcd0284dc1fdf68e10839cee7e9713b95e0170a1387c21311160eb209"
+  },
+  {
+   "group": "table",
+   "setting": "E161:K0",
+   "wiring": "P2",
+   "what": "APL's breadth exponent at 0 (E161's K0)",
+   "tag": "K0_megamat_P2",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read",
+   "files": {
+    "K0_megamat_P2_run.json": "39002f693f42c24caf2b8d1efe37fb9fdf9a393779a2902c0509fc323c01690b",
+    "K0_megamat_P2_on_responses.parquet": "d71b7caf099c20fd8ec4809259be83cef66fcefaf7fafcca89806e46fc6ea2be",
+    "K0_megamat_P2_on_spike_counts.parquet": "788330b83dc84f1fe318bb5420d490ecdd5cd9362b457343b95ba285fae022cc",
+    "K0_megamat_P2_acute_off_responses.parquet": "4cf6466cca269c271ddea7cba2a03fc8a8c66322d52db498a6f31a8cd9294e63",
+    "K0_megamat_P2_acute_off_spike_counts.parquet": "369fda2e337b9fe3449f9d04fc61fe40689c465628e3155a85d4ded269995c86"
+   },
+   "sha256": "261d05bdf9925c48fe81b2d8d0006f539413b789f331bd50429f6920fc43e94f"
+  },
+  {
+   "group": "table",
+   "setting": "E161:K0",
+   "wiring": "M1",
+   "what": "APL's breadth exponent at 0 (E161's K0)",
+   "tag": "K0_megamat_M1",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read",
+   "files": {
+    "K0_megamat_M1_run.json": "11c58e6b24b67a6e16b920c921c7f66b712634df3e5486684824a59ef2ffc4d2",
+    "K0_megamat_M1_on_responses.parquet": "cd2c25c4171bba603e342765a9c47826979ff6368064b2789b8e7801499ed1ee",
+    "K0_megamat_M1_on_spike_counts.parquet": "e54473af4fe8eb28b8eeef49124d2741067b192ad7ab37685869c48133a98d1f",
+    "K0_megamat_M1_acute_off_responses.parquet": "e9e17d954b8affcd14e7da5be65a0f472fcc4b5559400976c34a8c38a7f7f54f",
+    "K0_megamat_M1_acute_off_spike_counts.parquet": "e11f6438ad19068256590649086905ccec3c225668de1f62569cea027e956b37"
+   },
+   "sha256": "fe32c6125336fc97d9bf8e0affad252fc911bdbd5de3eff3655d301c45dfd4ba"
+  },
+  {
+   "group": "table",
+   "setting": "E161:K0",
+   "wiring": "P3",
+   "what": "APL's breadth exponent at 0 (E161's K0)",
+   "tag": "K0_megamat_P3",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read",
+   "files": {
+    "K0_megamat_P3_run.json": "67c230377a425f3abfeea9cc086b2afd58a4028ad2ca5ec6cd095a3192c68945",
+    "K0_megamat_P3_on_responses.parquet": "c0f5fa5cf8fef4ab62c9cceff03063ba1a3bd0e03caef438c64818870125834b",
+    "K0_megamat_P3_on_spike_counts.parquet": "1627c8b94eab74ac074820b298a11ce4e1b52ad06ab99eb9d180bd4ed5cbdeaf",
+    "K0_megamat_P3_acute_off_responses.parquet": "fa09437529969a4b3bf5d3a14d85785b082b27ac155889751c90306df51317da",
+    "K0_megamat_P3_acute_off_spike_counts.parquet": "647d4ea585b433076d70316e38095648bbd567b04cb9a443225b055da3f789d5"
+   },
+   "sha256": "fb72d7ba26acb9d29beabf985888368c4455d43c612cbf9a3649e8f59f34a29b"
+  },
+  {
+   "group": "table",
+   "setting": "E161:K0",
+   "wiring": "P4",
+   "what": "APL's breadth exponent at 0 (E161's K0)",
+   "tag": "K0_megamat_P4",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read",
+   "files": {
+    "K0_megamat_P4_run.json": "0ab50a6afe073551a3918ec63e7e41f7ff998994fce9244b9f8742700065fdc6",
+    "K0_megamat_P4_on_responses.parquet": "6a67edc0934e60860f064410d05f8e238559755877f9fa84dd7de40c3b240474",
+    "K0_megamat_P4_on_spike_counts.parquet": "eba593e268066c7980a421c2038203b0d9f747389d5c93644abb2b2217348893",
+    "K0_megamat_P4_acute_off_responses.parquet": "4d3ead030cc52e3ed8f7fdb6fa311e1e3a74ba6ef654a8be8880ff99f6e3fa9a",
+    "K0_megamat_P4_acute_off_spike_counts.parquet": "14370fd352430f336425646ee071737f3eabb79f5e47e871ac08bc2f2e977151"
+   },
+   "sha256": "c32af11290d9dfd15b47c1276bf8e15202fe8e030b4ece082c4926be40f275cc"
+  },
+  {
+   "group": "table",
+   "setting": "E161:K0",
+   "wiring": "M2",
+   "what": "APL's breadth exponent at 0 (E161's K0)",
+   "tag": "K0_megamat_M2",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read",
+   "files": {
+    "K0_megamat_M2_run.json": "4a5ff59f3be965f8c54634f57cbcaae1adad98968f5e6f47f9a4ddd969232623",
+    "K0_megamat_M2_on_responses.parquet": "31276df05310e40438bed87c423469c9aef431f29036df3e666c0d4d61ff5185",
+    "K0_megamat_M2_on_spike_counts.parquet": "2ff87b1879212fdb66da4955dcb6c0f748d6289dbd64bdd2752a972a6b632a47",
+    "K0_megamat_M2_acute_off_responses.parquet": "420aabbdff301072c9babb0cbd8c856fdff25bc05af8cdadb790158e09d192fc",
+    "K0_megamat_M2_acute_off_spike_counts.parquet": "7028c8d892a0c0cbb5bcd7c28ddd56873a87c9552efe31a9d6f677714355b239"
+   },
+   "sha256": "6ebacd9aa072c33fca676803f87aa68a12c3c9bd4c327c47f7cfb82880969bb7"
+  },
+  {
+   "group": "table",
+   "setting": "E161:K0",
+   "wiring": "M3",
+   "what": "APL's breadth exponent at 0 (E161's K0)",
+   "tag": "K0_megamat_M3",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read",
+   "files": {
+    "K0_megamat_M3_run.json": "48d9ee7570706d38e21d6bc1d37cd2ca90855be0f6781ea5e40187cc9bdb2268",
+    "K0_megamat_M3_on_responses.parquet": "e78e8dc2bfb1b26f77e338353acba0355c7ac9a6ebd62ff4e0afb2598abd511d",
+    "K0_megamat_M3_on_spike_counts.parquet": "d7c91c6f2a6c3538ef39f0796b3fb5fab7ea5b0cec1edadd8e09b8fba949aef2",
+    "K0_megamat_M3_acute_off_responses.parquet": "085cd37d5f287419cde0af02cbcc00c749ea499d0c07d94bb8fb100e1f319102",
+    "K0_megamat_M3_acute_off_spike_counts.parquet": "9c27416e1958f2dd0cb8abee618500db60b8281f92edc3ee6fa8d0e96b31ae27"
+   },
+   "sha256": "51b615278a4723cad3871f1aaf4c9d7d8ad19584703d35357a1adfc6cc08fb70"
+  },
+  {
+   "group": "table",
+   "setting": "E139:F_inhadd314",
+   "wiring": "real",
+   "what": "the family's calyx at the additive term 314 (E139's F_inhadd314)",
+   "tag": "F_inhadd314_megamat_real",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+   "files": {
+    "F_inhadd314_megamat_real_run.json": "0ff2490e5ea9116dc952d688f60a8a1fa63fb704b76ca948ff84c13affe91c0c",
+    "F_inhadd314_megamat_real_on_responses.parquet": "1a22f0a3c931ead21bb8044d8e7dcdc8d280374c30910273c895e0ec5d2e3e2a",
+    "F_inhadd314_megamat_real_on_spike_counts.parquet": "f97171b82223d2eccd3d01316cd491b4fa6e778608a1e06829caa92550a74a86",
+    "F_inhadd314_megamat_real_acute_off_responses.parquet": "f034cdba9c7cedbe86912a54cbaa28702fdfb37b7b8c2694fac4b7e9a3c97a99",
+    "F_inhadd314_megamat_real_acute_off_spike_counts.parquet": "d595dc0660eb746f8ab4000f3c9f7f7bd7a59b67e26824035a20cf450454b83b"
+   },
+   "sha256": "ced1b9c1e3018915919aa371a1587f48fcf1d5c567d9034cdb82515ae0602c1e"
+  },
+  {
+   "group": "table",
+   "setting": "E139:F_inhadd314",
+   "wiring": "P1",
+   "what": "the family's calyx at the additive term 314 (E139's F_inhadd314)",
+   "tag": "F_inhadd314_megamat_P1",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+   "files": {
+    "F_inhadd314_megamat_P1_run.json": "b69ca0716293b3ffb0538a7fad20fa4e908f201a9c501ca00777da9b9e490ab5",
+    "F_inhadd314_megamat_P1_on_responses.parquet": "525cfb92373b2f38991fedffda805f5f9136de48fc90651e54db277d4f03a542",
+    "F_inhadd314_megamat_P1_on_spike_counts.parquet": "a3af602969fde3e18904988de6cb01185e1ce89a1ebec95bd1d789427b3ad439",
+    "F_inhadd314_megamat_P1_acute_off_responses.parquet": "42dd774929a728869437f0c8fcd964f062a8cb777a145463ff4bc0e0486dcac7",
+    "F_inhadd314_megamat_P1_acute_off_spike_counts.parquet": "8e50d61dbf6a0c65d17ad9a24ee4dd2beaa4a8ed770b889eaf2bbc39dd95072e"
+   },
+   "sha256": "25ecfd1b4a1057b44e145e63145c96658ed39e402a615bf1d970200a0a5b7194"
+  },
+  {
+   "group": "table",
+   "setting": "E139:F_inhadd314",
+   "wiring": "P2",
+   "what": "the family's calyx at the additive term 314 (E139's F_inhadd314)",
+   "tag": "F_inhadd314_megamat_P2",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+   "files": {
+    "F_inhadd314_megamat_P2_run.json": "79847728c534a14776894a85e8584fcdb014b7bb845836d88b0874fa23555cca",
+    "F_inhadd314_megamat_P2_on_responses.parquet": "b27405aed08aa90f0798650d1c0637d153e7947d46dd47006ae703b4608cbf4c",
+    "F_inhadd314_megamat_P2_on_spike_counts.parquet": "1f6b554253be51813d96a8868009a6f7f7d14f0a9969108c6755089cb8920117",
+    "F_inhadd314_megamat_P2_acute_off_responses.parquet": "9d01979907d1fd79bcef957fd619419c0a2ebc0d80996491ceeefdf492871da4",
+    "F_inhadd314_megamat_P2_acute_off_spike_counts.parquet": "f6ca8679b439ef79d36a1daa8e0b03c97c4ce4f3a69d8aadc1bb11463d721866"
+   },
+   "sha256": "e86a71908f978ce022bea74ad097d59f526a07e987fdbf7781b1cc78b406638c"
+  },
+  {
+   "group": "table",
+   "setting": "E139:F_inhadd314",
+   "wiring": "M1",
+   "what": "the family's calyx at the additive term 314 (E139's F_inhadd314)",
+   "tag": "F_inhadd314_megamat_M1",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+   "files": {
+    "F_inhadd314_megamat_M1_run.json": "b42c743a0b5daf540b58704bef5710fb06dba400b6c9290f3ffa88c0a6f35dd7",
+    "F_inhadd314_megamat_M1_on_responses.parquet": "43c2c3e12bc3846b18d99d6b9e4f0ba66dc934981d1fcf43dfa63d924b4236b1",
+    "F_inhadd314_megamat_M1_on_spike_counts.parquet": "1ce3a696e15953c9e3d67560fd228437503344480f473419b231fe5d6ab2c64c",
+    "F_inhadd314_megamat_M1_acute_off_responses.parquet": "62d197f6edc71fe81bacca7967696887c6e8858f16434170841238bf45a76d2f",
+    "F_inhadd314_megamat_M1_acute_off_spike_counts.parquet": "cceff246f9be06e08813a4a54f7f62d6936c1493932587cad8d6fd827470d160"
+   },
+   "sha256": "afd2c6a5c77995643b99e316d46f624b5d82eef557659eb64bff30a131ed5de8"
+  },
+  {
+   "group": "table",
+   "setting": "E139:F_inhadd314",
+   "wiring": "P3",
+   "what": "the family's calyx at the additive term 314 (E139's F_inhadd314)",
+   "tag": "F_inhadd314_megamat_P3",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+   "files": {
+    "F_inhadd314_megamat_P3_run.json": "b5c18d79aa96661d1abf1a206accb6c23f0f177d26beeedcd6dcfa3d6f51d5c6",
+    "F_inhadd314_megamat_P3_on_responses.parquet": "b8e9622420e6db1f58db50d85fcf6a47f037356c52ccaed2d9afe253f3b685ea",
+    "F_inhadd314_megamat_P3_on_spike_counts.parquet": "0c5d6d6e61d024c6cc74d10908534e5c1d813c1408ddd2b5b1b5ae156caccf9d",
+    "F_inhadd314_megamat_P3_acute_off_responses.parquet": "4af017ee593f87fd0c9c5d67c974e68ec216908ae5ebc1721549ebac15a379ec",
+    "F_inhadd314_megamat_P3_acute_off_spike_counts.parquet": "1e954d7a761c9bcca60324e913367f3eb3bb30e188841b4d57450e5f8fb32bd8"
+   },
+   "sha256": "1edb9117aaa692f6c472cb52ab244b2f2fe935061399210800a5b4233d1afa6f"
+  },
+  {
+   "group": "table",
+   "setting": "E139:F_inhadd314",
+   "wiring": "P4",
+   "what": "the family's calyx at the additive term 314 (E139's F_inhadd314)",
+   "tag": "F_inhadd314_megamat_P4",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+   "files": {
+    "F_inhadd314_megamat_P4_run.json": "95ae1f31361203fa17784e0954aeb40fec5d32ba2ce94aece2a3e44a4c9bb8f1",
+    "F_inhadd314_megamat_P4_on_responses.parquet": "ee66c0e6a44e29ac7d8c7de7eb176e54476740406ac748a3dc840e7e0edb697e",
+    "F_inhadd314_megamat_P4_on_spike_counts.parquet": "f55e6752425598dfe1925d0dafe726d774f3ac99395b3458e26969f3ae5c17e7",
+    "F_inhadd314_megamat_P4_acute_off_responses.parquet": "04c00bd2a49c3e2c7b4d0cef29cbb1996ab1afb32c04b0d52e6c2f1060a31588",
+    "F_inhadd314_megamat_P4_acute_off_spike_counts.parquet": "79e54bc99126ce5a3362f7394c1c01fb1e1eae070a2610552ed872698366b7d4"
+   },
+   "sha256": "a90796f2f28da08cf83318e50fe1695e0786b5adcc355c0e72265b9dc6dc1c68"
+  },
+  {
+   "group": "table",
+   "setting": "E139:F_inhadd314",
+   "wiring": "M2",
+   "what": "the family's calyx at the additive term 314 (E139's F_inhadd314)",
+   "tag": "F_inhadd314_megamat_M2",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+   "files": {
+    "F_inhadd314_megamat_M2_run.json": "edc20054f03bc31d9595bb72b84bc968af239b5993d7bcf19417c82d40475bf6",
+    "F_inhadd314_megamat_M2_on_responses.parquet": "6570fcde2a70240650f93c7290980ef81f284cebc78fce7f56b193c92bea7de7",
+    "F_inhadd314_megamat_M2_on_spike_counts.parquet": "11fcb8886f4b4067e6b7ca00b308fb47bd009ced81005ffdca89fc181fb5603e",
+    "F_inhadd314_megamat_M2_acute_off_responses.parquet": "de08dd158d8343eff1fcf4f3946a133039e287839a92ae1c476ebda71c24c1b1",
+    "F_inhadd314_megamat_M2_acute_off_spike_counts.parquet": "4b3287bb3cbdb64919f5de094566024d7c5b5b2a8144d93f6f4b37f20c192254"
+   },
+   "sha256": "974569c1abf5d789acf9ede8a2e438bea35ad1e765b09c761227e57493c66957"
+  },
+  {
+   "group": "table",
+   "setting": "E139:F_inhadd314",
+   "wiring": "M3",
+   "what": "the family's calyx at the additive term 314 (E139's F_inhadd314)",
+   "tag": "F_inhadd314_megamat_M3",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+   "files": {
+    "F_inhadd314_megamat_M3_run.json": "95eea3a8a04197772e1865ff9e252ab101c1615a9790606a93d524e39ba50244",
+    "F_inhadd314_megamat_M3_on_responses.parquet": "ddda6a82dffed4d888b6311f8c2716f22566370c7d5cb144f840d7a16eff51cd",
+    "F_inhadd314_megamat_M3_on_spike_counts.parquet": "4d38cbd8a6266bb04c30cdb62c8a3aac3e7f90ff2b5dc22e0e1658c902d29792",
+    "F_inhadd314_megamat_M3_acute_off_responses.parquet": "223477a0cb2fb2f9ab3903c7aa30c0b2e921a5f90cc1fd79e7da1b4e52d51e14",
+    "F_inhadd314_megamat_M3_acute_off_spike_counts.parquet": "17b97c46a4a3463428b63bcffe8d8718b670b0efe447b577bc8f3a0bd6a1d1b7"
+   },
+   "sha256": "6ca9ca456f5713251bafc67e1d5a8ce51496b377337b5d0bbc672697364f2978"
+  },
+  {
+   "group": "table",
+   "setting": "E163:C1_inhadd314",
+   "wiring": "real",
+   "what": "that calyx with the per-claw threshold at 38 Hz (E163's C1 at inhadd314)",
+   "tag": "C1_inhadd314_megamat_real",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E163_claw_forms/read",
+   "files": {
+    "C1_inhadd314_megamat_real_run.json": "9e92c79b109ab75ba4dc0b852b730e5c9e4b914e8ef646aed60142f1a7390e63",
+    "C1_inhadd314_megamat_real_on_responses.parquet": "d1c90c2fa0a311ca4523262fe7d1b86bd6f5b4bc55a283ce1b7122ad69d82c49",
+    "C1_inhadd314_megamat_real_on_spike_counts.parquet": "42a82810c4f235022e9fce99f74903583e2185be56074381baf227a83b755a46",
+    "C1_inhadd314_megamat_real_acute_off_responses.parquet": "b527d590ef69f4677226383a037f29c44edce077d3b8af9904ce74cfd19b5074",
+    "C1_inhadd314_megamat_real_acute_off_spike_counts.parquet": "a791779d90da5b0caae58725e8f35f945ae642f2dd79190c9be5e59c93f0b95e"
+   },
+   "sha256": "ac745e7fbea0621f52e72bd1cd828d1a87aebe4ea0545db9b66c15b90645a9b6"
+  },
+  {
+   "group": "table",
+   "setting": "E163:C1_inhadd314",
+   "wiring": "P1",
+   "what": "that calyx with the per-claw threshold at 38 Hz (E163's C1 at inhadd314)",
+   "tag": "C1_inhadd314_megamat_P1",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E163_claw_forms/read",
+   "files": {
+    "C1_inhadd314_megamat_P1_run.json": "26866dfc2cb50e809a7342a8fe11f0b878cbce1ddbde0af7790696c7b2ffd53a",
+    "C1_inhadd314_megamat_P1_on_responses.parquet": "0eac633387e76a6b0b8cfdf2484d8f8ad4fbdee1ac3b27f0a6764793963d9890",
+    "C1_inhadd314_megamat_P1_on_spike_counts.parquet": "8e17e415c769b413344c40a445d1181c55d01eba560837996ca6804cf70cb376",
+    "C1_inhadd314_megamat_P1_acute_off_responses.parquet": "3870f864f527aa023b67984b059a0716c96fa2da5130380440298d234bcc3231",
+    "C1_inhadd314_megamat_P1_acute_off_spike_counts.parquet": "a75f05b2fc15232a51c288aecf444ce90f225f64235943a12e5fdf0d5d4d742b"
+   },
+   "sha256": "7fdc91e192a69c62c356ca37ec8c2c27efd1a0ec1f5289396b717fb2b1f1f5e0"
+  },
+  {
+   "group": "table",
+   "setting": "E163:C1_inhadd314",
+   "wiring": "P2",
+   "what": "that calyx with the per-claw threshold at 38 Hz (E163's C1 at inhadd314)",
+   "tag": "C1_inhadd314_megamat_P2",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E163_claw_forms/read",
+   "files": {
+    "C1_inhadd314_megamat_P2_run.json": "27715899c129029bedf010b7a7200248c208610946301ccddcafa535cfdee398",
+    "C1_inhadd314_megamat_P2_on_responses.parquet": "fe712534b0a767c16d465c432ef2ee57d8ec2b03599f5163f38f86b8ad02ee66",
+    "C1_inhadd314_megamat_P2_on_spike_counts.parquet": "347e39d1a15ab50a602a6ca1698416c0d0eff472162af69e809a74b6daff7dab",
+    "C1_inhadd314_megamat_P2_acute_off_responses.parquet": "37a03acc40b517423345a094326a5e5681bd25fe231ab3553034664144224b71",
+    "C1_inhadd314_megamat_P2_acute_off_spike_counts.parquet": "93c6e135be8129ab7db270ee85f2786d57c6747c7572de5c871b4fd46d5758dd"
+   },
+   "sha256": "b13f03a88afa4346c3edd347e199d3419391842d43f469f4c0aae74de0fd4b17"
+  },
+  {
+   "group": "table",
+   "setting": "E163:C1_inhadd314",
+   "wiring": "M1",
+   "what": "that calyx with the per-claw threshold at 38 Hz (E163's C1 at inhadd314)",
+   "tag": "C1_inhadd314_megamat_M1",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E163_claw_forms/read",
+   "files": {
+    "C1_inhadd314_megamat_M1_run.json": "8088bf92db1d54af0e97982ce4fbfa3669c7029e46eeab749d2d0fc73c525e5b",
+    "C1_inhadd314_megamat_M1_on_responses.parquet": "9ee05d5e80b14b8c33abf20f89374aacf1b1b4ee8825569e15f8c4e31643e0a5",
+    "C1_inhadd314_megamat_M1_on_spike_counts.parquet": "a42e4bcc3e5c088ea10ae51e572e6d76f34eeb1263aee21fcaca58c1cff6196a",
+    "C1_inhadd314_megamat_M1_acute_off_responses.parquet": "d847754752dc4849180666d697e4540c5183500ecc82b87175af4de4db18052f",
+    "C1_inhadd314_megamat_M1_acute_off_spike_counts.parquet": "ebbb1f1ad24c47a594742aad728df9c6a9d93f72cd5eab37bbc5fc67a6cd54f5"
+   },
+   "sha256": "0ee589cefcdf3c8816d8cbd8017271c61b76ac836b014abba74e181e1b483330"
+  },
+  {
+   "group": "table",
+   "setting": "E163:C1_inhadd314",
+   "wiring": "P3",
+   "what": "that calyx with the per-claw threshold at 38 Hz (E163's C1 at inhadd314)",
+   "tag": "C1_inhadd314_megamat_P3",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E163_claw_forms/read",
+   "files": {
+    "C1_inhadd314_megamat_P3_run.json": "8c70b1485af57433075271c4963197ab9ab1e815319649a0f523c8be1347f0c3",
+    "C1_inhadd314_megamat_P3_on_responses.parquet": "31414ec183f1828ea96edf345d4b83fe3c1f722f423ecd8b209aa671d08cea02",
+    "C1_inhadd314_megamat_P3_on_spike_counts.parquet": "49ff547751c930da8884fcea7682d0d69f5936603bfaacdf014669ac92cf1a5e",
+    "C1_inhadd314_megamat_P3_acute_off_responses.parquet": "f422e8ba3f23eea4c5e74426bbbcb7cd04e3628546dc3dccf2d7a407045d7179",
+    "C1_inhadd314_megamat_P3_acute_off_spike_counts.parquet": "00ec6c7409df00c767f8ee372c4b0539a34987435d349107bd6ed2aba82b264e"
+   },
+   "sha256": "c1d295b347a1ac16d3f06e999ffb8ea84e5f70d27ea99d477995b8278929cd01"
+  },
+  {
+   "group": "table",
+   "setting": "E163:C1_inhadd314",
+   "wiring": "P4",
+   "what": "that calyx with the per-claw threshold at 38 Hz (E163's C1 at inhadd314)",
+   "tag": "C1_inhadd314_megamat_P4",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E163_claw_forms/read",
+   "files": {
+    "C1_inhadd314_megamat_P4_run.json": "6c6f72b29ffab7698efe965b62b27f3be844ee15cbd793263e34628ff2dce0f6",
+    "C1_inhadd314_megamat_P4_on_responses.parquet": "9f7f8dc1e9315d32c5c595e3664c789bec0931988744fdb975a7c19d8eb5f25f",
+    "C1_inhadd314_megamat_P4_on_spike_counts.parquet": "e4ab07e33d04d89cbb38d63267a1e490e15edbdea037be8f48edbc9b85a376ab",
+    "C1_inhadd314_megamat_P4_acute_off_responses.parquet": "211ce6b14f8be2ddb19ceef0e5ac2db5aeb82a9f556912c14c73714ec1cc1afa",
+    "C1_inhadd314_megamat_P4_acute_off_spike_counts.parquet": "21e79967195fc63df3be72e3de713ba3554f6e7ae9783d457ccbe9d22a84b983"
+   },
+   "sha256": "8f2bc1dfe3dffd3eb32f9bad71a2e379edc3a6d616f187c5c1ce92e60f3d809e"
+  },
+  {
+   "group": "table",
+   "setting": "E163:C1_inhadd314",
+   "wiring": "M2",
+   "what": "that calyx with the per-claw threshold at 38 Hz (E163's C1 at inhadd314)",
+   "tag": "C1_inhadd314_megamat_M2",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E163_claw_forms/read",
+   "files": {
+    "C1_inhadd314_megamat_M2_run.json": "61cdb7a00acbe03c385dd272d975782120d55cf3012df57f0d2e2c7d6afd93bf",
+    "C1_inhadd314_megamat_M2_on_responses.parquet": "6e00f59d6ad336af65f8d2f555989eaa49d65151ba7582789cc3de8cd469c457",
+    "C1_inhadd314_megamat_M2_on_spike_counts.parquet": "7b9a340abd336261b84d9a61e2b1f5bed8b61024167cf054f68a30c2b9b772f5",
+    "C1_inhadd314_megamat_M2_acute_off_responses.parquet": "864976d6538207eae147a7ef28479eb21e9779f4cfd71940c13679dce3d1f6f2",
+    "C1_inhadd314_megamat_M2_acute_off_spike_counts.parquet": "714e2427f3f1788c5232616b03d9ef2200491bb1bcaa2cee20612a1ca860a145"
+   },
+   "sha256": "b7d73ad8575f926cd91a1c9a406bc620a97c70228582b632276fd2f09fe405e2"
+  },
+  {
+   "group": "table",
+   "setting": "E163:C1_inhadd314",
+   "wiring": "M3",
+   "what": "that calyx with the per-claw threshold at 38 Hz (E163's C1 at inhadd314)",
+   "tag": "C1_inhadd314_megamat_M3",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E163_claw_forms/read",
+   "files": {
+    "C1_inhadd314_megamat_M3_run.json": "258f4720d70e8cbe84aa919167879a93d8175ca2b6cceb4b6c88c4e3208b5c7a",
+    "C1_inhadd314_megamat_M3_on_responses.parquet": "f65b9c11055b274ec5fad9991a7cdfde80097bba9b043fdb92b6ad5956e6e235",
+    "C1_inhadd314_megamat_M3_on_spike_counts.parquet": "1abda9044040fb977a2cf7ed016ab1f3523fe945ebc0003ecb891f6bd326f403",
+    "C1_inhadd314_megamat_M3_acute_off_responses.parquet": "62470b758be2972b624d51a515ee39d34c04fde6befccd301d7c6b8aebf25009",
+    "C1_inhadd314_megamat_M3_acute_off_spike_counts.parquet": "e814edbfb6b9323b15120292ae039771f7ef5074ecfc4406583f9faddb48e86b"
+   },
+   "sha256": "a3270686997ae4e0195e90d8df63429f82df2d0c9f1c1055ca59b76e4377a72f"
+  },
+  {
+   "group": "table",
+   "setting": "E139:F_inhadd1000",
+   "wiring": "real",
+   "what": "the start: the family's calyx at the additive term 1000 (E139's F_inhadd1000)",
+   "tag": "F_inhadd1000_megamat_real",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+   "files": {
+    "F_inhadd1000_megamat_real_run.json": "867ddb95f7c2a4708ddc242f10dba2f582c665404df984fde7c03a8211576445",
+    "F_inhadd1000_megamat_real_on_responses.parquet": "d1f325aacc15e4c51b2c583eee1c19b6c306e0aa313d6a9663d6e565db58bfb5",
+    "F_inhadd1000_megamat_real_on_spike_counts.parquet": "d3ace528e1dbc883e4121ca047dc37f5381a436af8f2423c209620c744a902ca",
+    "F_inhadd1000_megamat_real_acute_off_responses.parquet": "ffdb8bff60edf3566b1f5bfcab6e505588f6d713af5106191061386a6cf121b7",
+    "F_inhadd1000_megamat_real_acute_off_spike_counts.parquet": "7454c4b238261ffffe0a08d2d75478f6ce241d138dff120b4f73e9f193269c65"
+   },
+   "sha256": "ab11b6b67ae80c203fcac2b3e8b6ddb46c443faf2ae3f23c28f9be97c1ce6062"
+  },
+  {
+   "group": "table",
+   "setting": "E139:F_inhadd1000",
+   "wiring": "P1",
+   "what": "the start: the family's calyx at the additive term 1000 (E139's F_inhadd1000)",
+   "tag": "F_inhadd1000_megamat_P1",
+   "saved": true,
+   "folder": "/home/tom/src/model_experiment_queue/outputs/E139_normalization_ladder/read",
+   "files": {
+    "F_inhadd1000_megamat_P1_run.json": "82f639cd6eb091fca11b984ee9085db9a6728a74105558df9966bf64af838796",
+    "F_inhadd1000_megamat_P1_on_responses.parquet": "177f67882d6b7d399dd7b9a2280aa079348364aefdc44ccc9b62eedab09335f1",
+    "F_inhadd1000_megamat_P1_on_spike_counts.parquet": "64068bbfadc3f71d4598f26c56c839a6c323204cf1b4aea61d690aa17926c9f3",
+    "F_inhadd1000_megamat_P1_acute_off_responses.parquet": "c7f2cf5979b6403e2a31af68b09e208047b18152f2a109426f7b2aaed0ba9fa6",
+    "F_inhadd1000_megamat_P1_acute_off_spike_counts.parquet": "4ad1df883d9c705730b296696f0e84fb63e7a605959872470b9c25bd2f7e337a"
+   },
+   "sha256": "a6f0c8e01ab1a20519f965633d2ffbf35d594f07bd683c5b7027c2543b659cbc"
+  },
+  {
+   "group": "table",
+   "setting": "E139:F_inhadd1000",
+   "wiring": "P2",
+   "what": "the start: the family's calyx at the additive term 1000 (E139's F_inhadd1000)",
+   "tag": "F_inhadd1000_megamat_P2",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+   "files": {
+    "F_inhadd1000_megamat_P2_run.json": "143a0f4d16cea44a368f097e12a09371385b6a26b3384c5e97be9ccf77080493",
+    "F_inhadd1000_megamat_P2_on_responses.parquet": "c24bce009fbfe6bb934c4d7cc19ba33c6b71fdd8e28497ef69779c1f94339457",
+    "F_inhadd1000_megamat_P2_on_spike_counts.parquet": "8e9d4c792e4e4e633d3fa54550052971f130113fcd3d543f9ca2511437a9ff59",
+    "F_inhadd1000_megamat_P2_acute_off_responses.parquet": "fc982dad2f08da7584221ecf8ccccaef953a99f2f22cc90c10220c98a9200d9f",
+    "F_inhadd1000_megamat_P2_acute_off_spike_counts.parquet": "6f15aaf13dabae69b5331bcd1934bb0cc6852893a2096c796eef0b228845ed83"
+   },
+   "sha256": "f0e0486a1eaafcd135605ec8c0e2a6cc807d4c1d2586f8c04b8d4c18ccd8b737"
+  },
+  {
+   "group": "table",
+   "setting": "E139:F_inhadd1000",
+   "wiring": "M1",
+   "what": "the start: the family's calyx at the additive term 1000 (E139's F_inhadd1000)",
+   "tag": "F_inhadd1000_megamat_M1",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+   "files": {
+    "F_inhadd1000_megamat_M1_run.json": "124766c7ca45ab0f441eed7d8a7d6b7961a5bf4106acda25b1865d20d3cf7efa",
+    "F_inhadd1000_megamat_M1_on_responses.parquet": "d47d9f6accd52c99af73d0523d218eedeccac64134f627e98f1188510fff6b3f",
+    "F_inhadd1000_megamat_M1_on_spike_counts.parquet": "c6e7f8adef9375dfd95d6b6b0904f1a63356f1ed62ee2712b54ac0cfc9264d9c",
+    "F_inhadd1000_megamat_M1_acute_off_responses.parquet": "f8c98562abfe36922242ba14f9f0ad12ed6f423238a0f488654dfb764e17b610",
+    "F_inhadd1000_megamat_M1_acute_off_spike_counts.parquet": "12a51106d23cca34051238f286f687d407ecba3cfdfb3bf4f94601d0c0bf137d"
+   },
+   "sha256": "18ad54c1deaff267f47d34e755709c659c92333c61720d03a15e9a6743ef96be"
+  },
+  {
+   "group": "table",
+   "setting": "E139:F_inhadd1000",
+   "wiring": "P3",
+   "what": "the start: the family's calyx at the additive term 1000 (E139's F_inhadd1000)",
+   "tag": "F_inhadd1000_megamat_P3",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+   "files": {
+    "F_inhadd1000_megamat_P3_run.json": "b323c0ac2e8c6f2c80b00de971f9f2c3d4326391743f30748f9179ff50739f5d",
+    "F_inhadd1000_megamat_P3_on_responses.parquet": "c8b200ed0bcbe584e983d541e9ab12e376c496649cc71eb0b2e2bdd76e2b0964",
+    "F_inhadd1000_megamat_P3_on_spike_counts.parquet": "0cd9e78f148bc9cb03b9db95811bf52360f9babe1dfe6ab62f8d9b7298d82d84",
+    "F_inhadd1000_megamat_P3_acute_off_responses.parquet": "0d7c58dc22e8688e3e7c1f55e509fb9cbb6be7d39e6cfe814e502a9ea72348a9",
+    "F_inhadd1000_megamat_P3_acute_off_spike_counts.parquet": "07694d375bb1632f7f2ef046eb0fcd14c0220e10f5853c4f4da3b80a555ed7f7"
+   },
+   "sha256": "60b957e1c56c0680b95855652b0c38cda8ad149ccdc92375f829da64ea6a81b9"
+  },
+  {
+   "group": "table",
+   "setting": "E139:F_inhadd1000",
+   "wiring": "P4",
+   "what": "the start: the family's calyx at the additive term 1000 (E139's F_inhadd1000)",
+   "tag": "F_inhadd1000_megamat_P4",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+   "files": {
+    "F_inhadd1000_megamat_P4_run.json": "086ffdcb0a9b4db3c37efc9045b08eb30a5a18be60877745cccf86e92c3abb34",
+    "F_inhadd1000_megamat_P4_on_responses.parquet": "4a27cef5453f019c174ac6d31f890d4f4f20972ff6d39d065c38818dc886c566",
+    "F_inhadd1000_megamat_P4_on_spike_counts.parquet": "59b8145c5686cda07d0d82221628d42c794ffbb116bdd8ff9902d6510baedc31",
+    "F_inhadd1000_megamat_P4_acute_off_responses.parquet": "45cb69fff5c3394c137addc4ffcdb48a6333f004d721d29ac0c0f8112888a25f",
+    "F_inhadd1000_megamat_P4_acute_off_spike_counts.parquet": "1955ef99d60c08361a568a79f7c405d1f539075c837dcd7f0f6ce161464dabfb"
+   },
+   "sha256": "d72ea0de9ce87367833b7f780e1506c4f719105ec8f5a8dc8545ca0cab2905e5"
+  },
+  {
+   "group": "table",
+   "setting": "E139:F_inhadd1000",
+   "wiring": "M2",
+   "what": "the start: the family's calyx at the additive term 1000 (E139's F_inhadd1000)",
+   "tag": "F_inhadd1000_megamat_M2",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+   "files": {
+    "F_inhadd1000_megamat_M2_run.json": "1b7b305a7c9079dce1bc2c2c6e9e694d7708f7f58737e12636054f6eae890165",
+    "F_inhadd1000_megamat_M2_on_responses.parquet": "ddc433c263873310ee1a73fc0c43547918e36ba7ce39171a580b788b62d3b1cd",
+    "F_inhadd1000_megamat_M2_on_spike_counts.parquet": "3bce604b54c6769175bb1326ffd693b64416e5c02d47c9703a7da44361e309f4",
+    "F_inhadd1000_megamat_M2_acute_off_responses.parquet": "81b3d51636f4ed700fa4572a840c90df9d6202fb258f9f74a69e5f4db56e67ef",
+    "F_inhadd1000_megamat_M2_acute_off_spike_counts.parquet": "c7ed88fa81dc0c18dc09b64d7c14c78017d45378fbe91fc4e87616313bee8b83"
+   },
+   "sha256": "aab3ffecaa7c0a230067786215f85528ddb49aa315b91885c218fa47465ece3c"
+  },
+  {
+   "group": "table",
+   "setting": "E139:F_inhadd1000",
+   "wiring": "M3",
+   "what": "the start: the family's calyx at the additive term 1000 (E139's F_inhadd1000)",
+   "tag": "F_inhadd1000_megamat_M3",
+   "saved": true,
+   "folder": "/home/tom/src/model_experiment_queue/outputs/E139_normalization_ladder/read",
+   "files": {
+    "F_inhadd1000_megamat_M3_run.json": "ef03eaf0bca8f9a5705c187dca9167a82a1adb07aa92a898f0e8099f70fab477",
+    "F_inhadd1000_megamat_M3_on_responses.parquet": "f61747fa46ea305e39a53197c9a32e4dc8a5c4c8b1bc3939a8d29e6132238acc",
+    "F_inhadd1000_megamat_M3_on_spike_counts.parquet": "352ce81402e12a34ff43d93a4b2004f4c5b07cea8c0fce17392e53c8e9658886",
+    "F_inhadd1000_megamat_M3_acute_off_responses.parquet": "110d21fe2fa9ac2390d74bae180d50f8c73e712202ed570d81dc20b833398759",
+    "F_inhadd1000_megamat_M3_acute_off_spike_counts.parquet": "ffc68f8a860005acf4c8606f37643e06233875693c4788dffc2bed9e2fcc1102"
+   },
+   "sha256": "67949ba7370ae9aa187781317a22628c2de772b4f9eef781275b6b9ff1a939cd"
+  },
+  {
+   "group": "table",
+   "setting": "E139:B_inhadd1000",
+   "wiring": "real",
+   "what": "E139's setting B at 1000 (APL->bouton x0.155)",
+   "tag": "B_inhadd1000_megamat_real",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+   "files": {
+    "B_inhadd1000_megamat_real_run.json": "5a107d745296e97b4b0045c38057ca65a952e5536c8b3062b2b6f9e9dc196db2",
+    "B_inhadd1000_megamat_real_on_responses.parquet": "cbdb8a1eb562bec74b5842695db74824905047541230f7328c23df9d72c27290",
+    "B_inhadd1000_megamat_real_on_spike_counts.parquet": "cf5b9ecf2f7d3dc05545c58ee109afe5c41e5251d5d5618ec8182d0ad0dad97d",
+    "B_inhadd1000_megamat_real_acute_off_responses.parquet": "ffdb8bff60edf3566b1f5bfcab6e505588f6d713af5106191061386a6cf121b7",
+    "B_inhadd1000_megamat_real_acute_off_spike_counts.parquet": "7454c4b238261ffffe0a08d2d75478f6ce241d138dff120b4f73e9f193269c65"
+   },
+   "sha256": "87d6c5d337d5e3687d33ae23ff8d93cd5e0bdf3607f722611815116c85a85d28"
+  },
+  {
+   "group": "table",
+   "setting": "E139:B_inhadd1000",
+   "wiring": "P1",
+   "what": "E139's setting B at 1000 (APL->bouton x0.155)",
+   "tag": "B_inhadd1000_megamat_P1",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+   "files": {
+    "B_inhadd1000_megamat_P1_run.json": "707c7363c3c0f06fdd1a5c7e3dc2582e9da3a61ff20e63408a552ec693ea86e2",
+    "B_inhadd1000_megamat_P1_on_responses.parquet": "499e26e6d360a9965c4c2207f51f7a2c0c69388727daf5c29336819531c9e3cb",
+    "B_inhadd1000_megamat_P1_on_spike_counts.parquet": "f6b0148ca226d6419b50a30274282b5ebf8311ba669180da79eb4b9213bf04ee",
+    "B_inhadd1000_megamat_P1_acute_off_responses.parquet": "c7f2cf5979b6403e2a31af68b09e208047b18152f2a109426f7b2aaed0ba9fa6",
+    "B_inhadd1000_megamat_P1_acute_off_spike_counts.parquet": "4ad1df883d9c705730b296696f0e84fb63e7a605959872470b9c25bd2f7e337a"
+   },
+   "sha256": "d031c1d35361d0efe9dab9dedfbefd03dcbe944baf7946fc9908ec0161d1d98f"
+  },
+  {
+   "group": "table",
+   "setting": "E139:B_inhadd1000",
+   "wiring": "P2",
+   "what": "E139's setting B at 1000 (APL->bouton x0.155)",
+   "tag": "B_inhadd1000_megamat_P2",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+   "files": {
+    "B_inhadd1000_megamat_P2_run.json": "76e24f97fcb079c3f5659b88632b1d1f89a8840a74b4413329a475158213bd0d",
+    "B_inhadd1000_megamat_P2_on_responses.parquet": "481ed4c52a5cbfb346a0064783fdfacf6362c03496553e838c576b8f4e74ed46",
+    "B_inhadd1000_megamat_P2_on_spike_counts.parquet": "267540c02a2b86f1ad824964d9c35d7fd675322a1d9ca56e72566bb5b17a5558",
+    "B_inhadd1000_megamat_P2_acute_off_responses.parquet": "fc982dad2f08da7584221ecf8ccccaef953a99f2f22cc90c10220c98a9200d9f",
+    "B_inhadd1000_megamat_P2_acute_off_spike_counts.parquet": "6f15aaf13dabae69b5331bcd1934bb0cc6852893a2096c796eef0b228845ed83"
+   },
+   "sha256": "60d4abcf1c19a444ddb55740ca88d63f8e39e28dcfb7ced86f0459973812bb55"
+  },
+  {
+   "group": "table",
+   "setting": "E139:B_inhadd1000",
+   "wiring": "M1",
+   "what": "E139's setting B at 1000 (APL->bouton x0.155)",
+   "tag": "B_inhadd1000_megamat_M1",
+   "saved": true,
+   "folder": "/home/tom/src/model_experiment_queue/outputs/E139_normalization_ladder/read",
+   "files": {
+    "B_inhadd1000_megamat_M1_run.json": "6e8c229838469d5c703b18fc723afc5bb146985804a34ed38b3da63037e5d065",
+    "B_inhadd1000_megamat_M1_on_responses.parquet": "4580ed98ae69ca3bbac5fa2f380fdb95340bca0936b6d1068b617e679240057d",
+    "B_inhadd1000_megamat_M1_on_spike_counts.parquet": "ad9b952e45afcc6ea1e87d581a91bd23b784ac04384b73b896d448eaaf2e9a25",
+    "B_inhadd1000_megamat_M1_acute_off_responses.parquet": "f8c98562abfe36922242ba14f9f0ad12ed6f423238a0f488654dfb764e17b610",
+    "B_inhadd1000_megamat_M1_acute_off_spike_counts.parquet": "12a51106d23cca34051238f286f687d407ecba3cfdfb3bf4f94601d0c0bf137d"
+   },
+   "sha256": "cf71d0f384e04a3ee21c992563d3300ad5aed720276ca1d82daff11b98a4fdcf"
+  },
+  {
+   "group": "table",
+   "setting": "E139:B_inhadd1000",
+   "wiring": "P3",
+   "what": "E139's setting B at 1000 (APL->bouton x0.155)",
+   "tag": "B_inhadd1000_megamat_P3",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+   "files": {
+    "B_inhadd1000_megamat_P3_run.json": "6ed96232616797b06a12d4bce923080e51a6b24d1695bbc3143bab1c26563a9b",
+    "B_inhadd1000_megamat_P3_on_responses.parquet": "df40826d78453f8a9a2784459b1999134ae7b5ea5c8c2147421d1c56c001aa55",
+    "B_inhadd1000_megamat_P3_on_spike_counts.parquet": "82b0cea0c749890c72bd5a14a5bfa767f42f1c8219648d5c5efb130b44eb0a2d",
+    "B_inhadd1000_megamat_P3_acute_off_responses.parquet": "0d7c58dc22e8688e3e7c1f55e509fb9cbb6be7d39e6cfe814e502a9ea72348a9",
+    "B_inhadd1000_megamat_P3_acute_off_spike_counts.parquet": "07694d375bb1632f7f2ef046eb0fcd14c0220e10f5853c4f4da3b80a555ed7f7"
+   },
+   "sha256": "3b7623b31995b3a997dd6e797964ffcc949a065962c9631d75c958a6633a41d4"
+  },
+  {
+   "group": "table",
+   "setting": "E139:B_inhadd1000",
+   "wiring": "P4",
+   "what": "E139's setting B at 1000 (APL->bouton x0.155)",
+   "tag": "B_inhadd1000_megamat_P4",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+   "files": {
+    "B_inhadd1000_megamat_P4_run.json": "12c4cd936ab577fbbd440f1f76b431469fa3ad22a745701d09e4fbfd42fb5066",
+    "B_inhadd1000_megamat_P4_on_responses.parquet": "ff55f40a85cfe1100165c5ec9d0ede387c405b57c25b566d1bbb53c034a48dc8",
+    "B_inhadd1000_megamat_P4_on_spike_counts.parquet": "3abaf93c88157fca11b73bd312d33339425de8f2e4f601b5febc5f0e22fa3565",
+    "B_inhadd1000_megamat_P4_acute_off_responses.parquet": "45cb69fff5c3394c137addc4ffcdb48a6333f004d721d29ac0c0f8112888a25f",
+    "B_inhadd1000_megamat_P4_acute_off_spike_counts.parquet": "1955ef99d60c08361a568a79f7c405d1f539075c837dcd7f0f6ce161464dabfb"
+   },
+   "sha256": "54bb89e0bc389ac448c26415f296787e3c22629e466c251921e9c6608c3c329a"
+  },
+  {
+   "group": "table",
+   "setting": "E139:B_inhadd1000",
+   "wiring": "M2",
+   "what": "E139's setting B at 1000 (APL->bouton x0.155)",
+   "tag": "B_inhadd1000_megamat_M2",
+   "saved": true,
+   "folder": "/home/tom/src/model_experiment_queue/outputs/E139_normalization_ladder/read",
+   "files": {
+    "B_inhadd1000_megamat_M2_run.json": "1dab9dc73875eb1ec02d82a67ea02504ffd8c2b4feb7d89e7fceb3acc4a42f56",
+    "B_inhadd1000_megamat_M2_on_responses.parquet": "da951f03a30ef628a0999d47d1a9178f8826f7af444c9a145242c6a442dddbdd",
+    "B_inhadd1000_megamat_M2_on_spike_counts.parquet": "53ee421ab0c16a97ce6bbddd2ebb28dc6859e8c01f0acf4c61673b2e01c13974",
+    "B_inhadd1000_megamat_M2_acute_off_responses.parquet": "81b3d51636f4ed700fa4572a840c90df9d6202fb258f9f74a69e5f4db56e67ef",
+    "B_inhadd1000_megamat_M2_acute_off_spike_counts.parquet": "c7ed88fa81dc0c18dc09b64d7c14c78017d45378fbe91fc4e87616313bee8b83"
+   },
+   "sha256": "083842497b57e7d821794c1a4211d50ceab4709abb233352da678ad7e1e7c2ab"
+  },
+  {
+   "group": "table",
+   "setting": "E139:B_inhadd1000",
+   "wiring": "M3",
+   "what": "E139's setting B at 1000 (APL->bouton x0.155)",
+   "tag": "B_inhadd1000_megamat_M3",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+   "files": {
+    "B_inhadd1000_megamat_M3_run.json": "bc9160b0bddcbac101b8615fbf4872b786a59b529dfe154ae98d558e260abdc8",
+    "B_inhadd1000_megamat_M3_on_responses.parquet": "00c689eb237a42a666a7699421dd60b57baefb72b91b65527d35f4d144addc3f",
+    "B_inhadd1000_megamat_M3_on_spike_counts.parquet": "5a04be086b26aeb16fb1a003e9feb7f4a27f3a61d736ac8ef5e4b65d9897695a",
+    "B_inhadd1000_megamat_M3_acute_off_responses.parquet": "110d21fe2fa9ac2390d74bae180d50f8c73e712202ed570d81dc20b833398759",
+    "B_inhadd1000_megamat_M3_acute_off_spike_counts.parquet": "ffc68f8a860005acf4c8606f37643e06233875693c4788dffc2bed9e2fcc1102"
+   },
+   "sha256": "d3b14696d1c1c6cd42be36bcf84d7abbfc65d1e65c9403dc02067d7a3da5120b"
+  },
+  {
+   "group": "table",
+   "setting": "E139:K_inhadd1000",
+   "wiring": "real",
+   "what": "E139's setting K at 1000 (KC-KC x3.24)",
+   "tag": "K_inhadd1000_megamat_real",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+   "files": {
+    "K_inhadd1000_megamat_real_run.json": "4ea35116558d1709a1c952d6dec2f30aad3a762f8430c23443c08db662c6ef6f",
+    "K_inhadd1000_megamat_real_on_responses.parquet": "faeaba437efef06cd022a3ff77b3ed78023bdc958d0bbe9a3e02f6713754cff6",
+    "K_inhadd1000_megamat_real_on_spike_counts.parquet": "8098e5b3f078c9ac89894d59a3da24499012411a38f6f2811931424b25627397",
+    "K_inhadd1000_megamat_real_acute_off_responses.parquet": "cdbb71067568c26737c1995c7976df877163dada5e5df8d86f529aefb8daea3f",
+    "K_inhadd1000_megamat_real_acute_off_spike_counts.parquet": "3428942076a7eb84066dc7d15b507c94a873ae381fd9f327a15872b817647431"
+   },
+   "sha256": "ef275bfcdbd3e95e5d585e561737083e9555110ba3132fe1398bb99788b7d19c"
+  },
+  {
+   "group": "table",
+   "setting": "E139:K_inhadd1000",
+   "wiring": "P1",
+   "what": "E139's setting K at 1000 (KC-KC x3.24)",
+   "tag": "K_inhadd1000_megamat_P1",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+   "files": {
+    "K_inhadd1000_megamat_P1_run.json": "62b65b23d8e299ed07b84db5cf6e655619514f7c0c215f5eda2dcd7013e2f9d2",
+    "K_inhadd1000_megamat_P1_on_responses.parquet": "4324241f6f3e33238eb36cd51cd73c642cd68d7360439d0a3f78e5ef9fe80149",
+    "K_inhadd1000_megamat_P1_on_spike_counts.parquet": "6e89790c0cf0b8f358fb2b5d231b17936b0854abcd4006985406a78869f9ef71",
+    "K_inhadd1000_megamat_P1_acute_off_responses.parquet": "f1e264966ff0a36dcba94df4ad24ed6438b28ee58299b59dd311b9e975b4ef5a",
+    "K_inhadd1000_megamat_P1_acute_off_spike_counts.parquet": "91bb7baea75210eeda0bc27bd5b995fc6484cd67764e77cd919f165e2edeb3e9"
+   },
+   "sha256": "fd538738e14ee427da9500141ae4deb3667553cd800febc98ce4abb1f61bc934"
+  },
+  {
+   "group": "table",
+   "setting": "E139:K_inhadd1000",
+   "wiring": "P2",
+   "what": "E139's setting K at 1000 (KC-KC x3.24)",
+   "tag": "K_inhadd1000_megamat_P2",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+   "files": {
+    "K_inhadd1000_megamat_P2_run.json": "45578122ae1a625963c250c2cb0e5f03e085378c277b90d3fc036411bde1d4c3",
+    "K_inhadd1000_megamat_P2_on_responses.parquet": "e3efddff8f56ca9fd2b3c1237728f7825f3ccd7df59b3276ad441e5e56245b0e",
+    "K_inhadd1000_megamat_P2_on_spike_counts.parquet": "6af42edcdbad97616fa8894fc2a38cb56d5c78e8f908a33ce18a8db449d29bb6",
+    "K_inhadd1000_megamat_P2_acute_off_responses.parquet": "719ce143562e0ecc0db5cd2ba1214c2ca3121ec17c0f69cf3f1a536240bfdbdf",
+    "K_inhadd1000_megamat_P2_acute_off_spike_counts.parquet": "2b780ffc0b018481b4ff3b27873e3a12a3a867083bf770b59a8a1ad3da3fdedf"
+   },
+   "sha256": "51a8677e99ef67256dce2d5957b8342a37cb80da6d4b73589362807d71014663"
+  },
+  {
+   "group": "table",
+   "setting": "E139:K_inhadd1000",
+   "wiring": "M1",
+   "what": "E139's setting K at 1000 (KC-KC x3.24)",
+   "tag": "K_inhadd1000_megamat_M1",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+   "files": {
+    "K_inhadd1000_megamat_M1_run.json": "94de968fd804ab83b51eea7d316eb9dafed59ec96f09f7ad0d7c17a51976847d",
+    "K_inhadd1000_megamat_M1_on_responses.parquet": "600385ae1db91c19b3540750dd44f3b67a4472426af6d166233860e39ec59a98",
+    "K_inhadd1000_megamat_M1_on_spike_counts.parquet": "5494b1c43c9c86fedacee3127e1d74d638072702ac2d0fa7b99ee3ee11f8f2fe",
+    "K_inhadd1000_megamat_M1_acute_off_responses.parquet": "f65e36ec2e17e7fc0e1a3e0daa941379cb6c68547b844e1b28b3c06c0f05ca88",
+    "K_inhadd1000_megamat_M1_acute_off_spike_counts.parquet": "72297b2c8121186faa85fa9bc9d0cbc45ce01b0b5562ac8990cef11e418eb132"
+   },
+   "sha256": "18aeb73cf7a0d23c1bc9d3c4f7d194b4aa60ad842b3dbfe5d4ad069169260216"
+  },
+  {
+   "group": "table",
+   "setting": "E139:K_inhadd1000",
+   "wiring": "P3",
+   "what": "E139's setting K at 1000 (KC-KC x3.24)",
+   "tag": "K_inhadd1000_megamat_P3",
+   "saved": true,
+   "folder": "/home/tom/src/model_experiment_queue/outputs/E139_normalization_ladder/read",
+   "files": {
+    "K_inhadd1000_megamat_P3_run.json": "e9716fc6368cc8b14153f1d4ea0a5f4506f5cde93d272f92a2d79b5e82bcf4bb",
+    "K_inhadd1000_megamat_P3_on_responses.parquet": "118b72fed413755979ce34ff87e6c3d3a186358efd1740d79ccb58a5d30cfb91",
+    "K_inhadd1000_megamat_P3_on_spike_counts.parquet": "eb1450104fabcb33b82a2d1fa316b9bbb81d5b548a57f4456a8df28aeb572648",
+    "K_inhadd1000_megamat_P3_acute_off_responses.parquet": "37a32d57cd6c2f40d9653e3e1bc7249e7d8e9fcb5c1e9687cf8853d73da5d320",
+    "K_inhadd1000_megamat_P3_acute_off_spike_counts.parquet": "c763a5677c543df863ff7db6fb7481076bfc321128e9f6502aa4096732c20a53"
+   },
+   "sha256": "1cd090786666162b9b4237b1ad7ac6a5d1d9ff9393267951d286ec70360a725f"
+  },
+  {
+   "group": "table",
+   "setting": "E139:K_inhadd1000",
+   "wiring": "P4",
+   "what": "E139's setting K at 1000 (KC-KC x3.24)",
+   "tag": "K_inhadd1000_megamat_P4",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+   "files": {
+    "K_inhadd1000_megamat_P4_run.json": "88085066396e9d325492a0b7abb5223db46e0091fb6fbf1ae14194abdc81b706",
+    "K_inhadd1000_megamat_P4_on_responses.parquet": "f3ff03e62301ed3cd31864c9a451d27f7b93a302160b6d4443660fe73fe91426",
+    "K_inhadd1000_megamat_P4_on_spike_counts.parquet": "9d80a949bfa916b10e47a831663a62a1b9680a08647f0af1df42813e540e61d9",
+    "K_inhadd1000_megamat_P4_acute_off_responses.parquet": "478efdbf7939b6f7a2d1065a1b889595738ca815241c5f95156b89e9678480bb",
+    "K_inhadd1000_megamat_P4_acute_off_spike_counts.parquet": "deacb8c70702363ada73d89065f55f734afb1202613d9955b628997d51e9308f"
+   },
+   "sha256": "72d2dcf445d5a6650b7435e1a3802f5b343ca81e91987b43c8da333dd8324066"
+  },
+  {
+   "group": "table",
+   "setting": "E139:K_inhadd1000",
+   "wiring": "M2",
+   "what": "E139's setting K at 1000 (KC-KC x3.24)",
+   "tag": "K_inhadd1000_megamat_M2",
+   "saved": true,
+   "folder": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+   "files": {
+    "K_inhadd1000_megamat_M2_run.json": "5d45cebf55b260dc49db6a9c8ad8279086401b57112bcee450f1c3f9e808e376",
+    "K_inhadd1000_megamat_M2_on_responses.parquet": "8b7784a3fdf91b216c79bf804a1690e8fc9ec75e11325221504881e974f6a4cf",
+    "K_inhadd1000_megamat_M2_on_spike_counts.parquet": "cebf79db25f2337d18386c64d8ed3e175abc17b60424f932fe0437015512b887",
+    "K_inhadd1000_megamat_M2_acute_off_responses.parquet": "b9d5c8ea7375fa8c5cbd456e5b5ebc82f2bb6bff1342330e2f5e540397fe7a28",
+    "K_inhadd1000_megamat_M2_acute_off_spike_counts.parquet": "3f2f58df63c04acd42d79d63f1e692e5bbded6f7feb8567b1914198cf377ca27"
+   },
+   "sha256": "aeeab9739e21cd259d71c614aed46682e8baed2eb4cf1d36e68c88edf74f1d16"
+  },
+  {
+   "group": "table",
+   "setting": "E139:K_inhadd1000",
+   "wiring": "M3",
+   "what": "E139's setting K at 1000 (KC-KC x3.24)",
+   "tag": "K_inhadd1000_megamat_M3",
+   "saved": true,
+   "folder": "/home/tom/src/model_experiment_queue/outputs/E139_normalization_ladder/read",
+   "files": {
+    "K_inhadd1000_megamat_M3_run.json": "b591a52cb0d4926156254a12861601c77e0ab3569d377f042edcd0c7ca1acb1e",
+    "K_inhadd1000_megamat_M3_on_responses.parquet": "8ac4a860322a8006f05c0435f2e332b5b8b71c087799be2797ff5ce6236be1e1",
+    "K_inhadd1000_megamat_M3_on_spike_counts.parquet": "33d4a9a768e5576197b7e20377bea103d0f73a7b9de9cc8d6acc2db9797d685f",
+    "K_inhadd1000_megamat_M3_acute_off_responses.parquet": "aca9ad22da700ec3db155136ec042333597213ec467e35368a23c00953220644",
+    "K_inhadd1000_megamat_M3_acute_off_spike_counts.parquet": "3696b55c9bcf9e3e05eede6cdd1ff03f703312569fc0b952776c75943f0c3c1b"
+   },
+   "sha256": "b375d76aa224528b59c4353c49d18b7b7621a1d2ae326a9364f260d5422f6e41"
+  }
+ ],
+ "inventory_summary": {
+  "n": 88,
+  "n_saved": 88,
+  "missing": []
+ },
+ "locks": {
+  "e134": {
+   "path": "experiments/E134_lock.json",
+   "sha256": "30015d97ea916ae42ad5c8e85535604fc9ee431b04ad27e260c71fca8636f92c"
+  },
+  "e160": {
+   "path": "experiments/E160_lock.json",
+   "sha256": "2b8b4658b2ddcafc658dbab84381843985806d1e21523f3952ea8f982feb0dc7"
+  },
+  "e161": {
+   "path": "experiments/E161_lock.json",
+   "sha256": "fb58209888c0c364d3c5443f1fdc21f9845cd979494ed85dfb5cbacbcdffc658"
+  },
+  "e139_script": {
+   "path": "experiments/E139_normalization_ladder.py",
+   "sha256": "c43c772287c0d2214d270c9c7394649cd57f780f811e2a041177fe415dc8e46c"
+  },
+  "e136_script": {
+   "path": "experiments/E136_stage_population_fit.py",
+   "sha256": "a1ec2a4e77b86c8dd1f809acb0888d31cf3a0270ed93fcec529923307b9c5b0c"
+  }
+ },
+ "open_points": [
+  {
+   "id": "claws_in_loss",
+   "point": "which claws the loss's claw stage reads under a per-claw threshold",
+   "chosen": "the claws before the threshold (E90's claw_inputs), as E136's A3 read its claws in its loss; the claws after the threshold are saved beside at the megamat reads",
+   "why": "E136's convention for the same option; the claw regions' curve is set on the pooled values"
+  },
+  {
+   "id": "claw_rebuild",
+   "point": "how the per-claw threshold is set at an evaluation",
+   "chosen": "by rebuilding each wiring's simulator with claw_thr (E136's 'rebuild' mode), four builds per new value",
+   "why": "E136's claw_thr_check.json (hal 2026-11-24 16:01, and disco's) reads the in-place setting not exact: 3839 responses differ on real at 40 Hz"
+  },
+  {
+   "id": "co_reading_flies",
+   "point": "whose curve and noise the constraint's reading reads the model's somata with",
+   "chosen": "E160's reading of record: all four megamat soma flies' curve and noise at the wiring's seed index (E160's model_population); half a gives only the two matched response rates and the ceiling",
+   "why": "the identity with E160's matched values on saved runs; at matched rates the curve plays no part (the criterion is a quantile), the noise does, and E160's lock fixes it"
+  },
+  {
+   "id": "ceiling",
+   "point": "the ceilings' numbers",
+   "chosen": "half a (2022-10-10/1, low; 2022-10-11/1, high): mean 1.9717 + 0.2485 (1.476 one-fly units of 0.1684) = 2.2202; half b (2022-10-10/2, low; 2022-11-10/1, high): 1.8916 + 0.2485 = 2.1401; the flies' range 1.745 to 2.057 (the lock's constraint.ceilings hold the exact values)",
+   "why": "the entry's rule with E160's flies (the atypical distance from all four flies, the same for both halves); the proposal's 2.18 used the four flies' mean"
+  },
+  {
+   "id": "start_check",
+   "point": "how the first three evaluations return step 0's values",
+   "chosen": "the hold's memory is seeded with E139's saved held parameters of F, B and K at 1000 on each S wiring (as log factors over E134's held point), so the hold's first simulation of each is E139's run; the loss, each stage's error and the constraint's reading must match step 0's to E136's 6e-5, else the lane stops",
+   "why": "E145's start check; E139's reads were held by E77's bisection, the fit holds by E136's secant, which accepts a run within 0.5 % of its target, so a seeded start reproduces E139's run exactly"
+  },
+  {
+   "id": "new_bounds",
+   "point": "the new coordinates' scales and bound penalty",
+   "chosen": "power and the exponent linear (0 to 1; 0 to 3 as k - 2), the per-claw threshold in units of 50 Hz (0 to 1); E136's overshoot penalty, one one-fly unit per 0.1 of a coordinate, on every coordinate",
+   "why": "the entry's ranges in E136's form (A3's unit for the threshold); the first steps 0.5, 0.8 and -1 are of the size of E136's log steps"
+  },
+  {
+   "id": "at_bound",
+   "point": "'at a bound' for the new factors",
+   "chosen": "power at 0.98 or more, the per-claw threshold at 48 Hz or more (E136's 2 Hz), the exponent at 0.06 or less or 2.94 or more (2 % of its range); APL->bouton and KC-KC within 2 % of either bound (E136's; KC-KC's upper bound is Tom's x5.83); power 0 and 0 Hz are the start, fitted away and not bounds",
+   "why": "the entry names the ends; the tolerances are E136's in kind"
+  },
+  {
+   "id": "determined_con",
+   "point": "the 0.010 rule for the constrained fit",
+   "chosen": "a factor is not determined when its return raises the constrained loss by under 0.010 and the returned point still meets the ceiling; the point with every such factor returned is classed when its loss is within 0.010 and it meets the ceiling",
+   "why": "'a returned point must still meet the ceiling'; a factor whose return leaves the ceiling carries the constraint (outcome (i))"
+  },
+  {
+   "id": "budget",
+   "point": "what counts toward 170 evaluations",
+   "chosen": "E136's maxfev: 170 calls of the loss per fit, the restart included, a revisited point counted; the restart (half the first steps) when 15 or more are left",
+   "why": "E136's semantics, so that a resumed fit retraces the same calls"
+  },
+  {
+   "id": "drive_chunks",
+   "point": "the drive at the rung over the 55 stimuli on hand",
+   "chosen": "computed in chunks of 17 stimuli (E161's drive_table did one pass); the chunked drive at the family's antennal lobe must equal E161's one-pass table exactly on the hemibrain (part I)",
+   "why": "memory on atlas's 14 GB lane; with APL off a stimulus's claw input does not depend on the others"
+  },
+  {
+   "id": "drive_params",
+   "point": "the parameters the drive at the rung is run at",
+   "chosen": "each wiring's APL16 fit's parameters (E161's drive_table), APL off, pn_inhadd 1000 and pn_inhsc as the arm's",
+   "why": "with APL off the claws' input does not depend on the KCs' parameters; only the antennal lobe changes"
+  },
+  {
+   "id": "prepass",
+   "point": "the breadth under the threshold factor",
+   "chosen": "E161's prepass_breadth (the base at the family's antennal lobe on the APL16 input, no per-claw threshold), cached per wiring, power, read panel and rung in results/.../prepass/; at power 0 the family's breadth itself, no pre-pass",
+   "why": "the entry's 'not taken again under the per-claw threshold or at the rung'"
+  },
+  {
+   "id": "restart",
+   "point": "where each fit restarts",
+   "chosen": "the constrained fit from its best evaluation that meets the ceiling, else its lowest constrained loss; the twin and the control from their lowest loss (E136's); the restart's point kept in fit_restart_<arm>.json",
+   "why": "the entry; E136's record so that a resumed fit restarts where it did"
+  },
+  {
+   "id": "no_meeting",
+   "point": "the constrained fit's records when no evaluation meets the ceiling",
+   "chosen": "no fitted point, no returns and no reads at it; fit_<arm>.json gives the lowest excess reached and its evaluation, which is archived",
+   "why": "outcome (c): 'the note gives the lowest excess reached and the strength error there'"
+  },
+  {
+   "id": "control_reading",
+   "point": "the constraint's reading in the control",
+   "chosen": "computed and saved at every evaluation, steering nothing",
+   "why": "cheap, and the rescore reads it beside; a permutation leaves the flies' co-response unchanged"
+  },
+  {
+   "id": "memory",
+   "point": "atlas's supervisor",
+   "chosen": "the lane exits with code 75 after an evaluation once its memory passes 12 GB and is restarted from its history; the history is written atomically; a SIGTERM (the meshing guard) keeps the claim",
+   "why": "the entry's supervisor; a restart retraces through the history with no simulation"
+  },
+  {
+   "id": "prediction",
+   "point": "the written prediction per fit",
+   "chosen": "the entry's estimates quoted (PREDICTION), written by step 0's beside part before any fit's value is read",
+   "why": "the entry gives the planner's odds; a planner may replace them before then"
+  },
+  {
+   "id": "reads_drive",
+   "point": "the reads' drive",
+   "chosen": "at the rung, each read panel's odors left out (validation2's, the mixtures' sessions, the APL16 panel's), its own pre-pass per panel",
+   "why": "the entry: 'no held-out read is set by its own odors'"
+  }
+ ],
+ "host": "atlas",
+ "time": "2026-12-07 11:48",
+ "sha256": "e11b66cc5136aa0a61930c0235ab84c46c2ce430246e15ca84989b328fc64503"
+}
