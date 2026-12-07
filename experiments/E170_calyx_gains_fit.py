@@ -1167,7 +1167,6 @@ def lock_contents(inv: Optional[List[dict]] = None, log=print) -> dict:
     from the flies, the drive's kept stimuli, the classes, outcomes, chances and the prediction, the saved runs with
     digests, the locks and records it rests on, and OPEN_POINTS."""
     from data_prep import stage_population_data as D
-    from kcq import stage_readings as R
     E161 = _e161()
     inv = inventory(log) if inv is None else inv
     co = constraint_record()
@@ -1226,7 +1225,6 @@ def lock_contents(inv: Optional[List[dict]] = None, log=print) -> dict:
                    e161=_file_entry(H.HERE / 'experiments' / 'E161_lock.json'),
                    e139_script=_file_entry(H.HERE / 'experiments' / 'E139_normalization_ladder.py'),
                    e136_script=_file_entry(H.HERE / 'experiments' / 'E136_stage_population_fit.py')),
-        e134_lock_sha256=R.require_lock().get('sha256'),
         open_points=[dict(p) for p in OPEN_POINTS],
         host=_host(), time=_now())
     rec = json.loads(json.dumps(_jsonable(rec), default=str))
