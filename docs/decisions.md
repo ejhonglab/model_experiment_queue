@@ -120,3 +120,10 @@ What it changes:
 - Fit B's loss adds a constraint that Tom and Yang have not adopted together. Its two questions for Yang (the loss, and
   the co-response at matched response rates as the constraint's reading) go to her through chat.md. The fit's code and
   its step 0, which runs no model, go ahead meanwhile.
+
+## 2026-12-07 11:09, Tom (atlas's terminal): fit B's fits do not wait for Yang
+
+Tom's words: "don't wait for Yang, start the fits". Fit B's three fits (B, its twin under strength alone, and the control
+on odor-permuted flies) start as soon as their code and lock are in, without Yang's answer on the loss. Her two
+questions (put to her through viki at 11:04) stay open, and her answer is applied to the reading when it comes: the
+fits' classes are read under the loss as Tom chose it, and a different answer from Yang is written beside them.
