@@ -2,7 +2,7 @@
 
 written 2026-12-07 at Tom's request; last model experiment: {{meta:last_experiment}}, built: {{meta:generated}}
 
-This page sums up what the model experiments have learned about three ideas that Tom's supervisor raised and that Tom relayed on 2026-12-03. All three concern KCs that respond to several odors in the model and not in the flies. Tom asked how exhaustively each idea has been tried, whether the evidence says that it is or is not behind those KCs, and what to do next. Six experiments were read for these questions from 2026-12-03 to 2026-12-05, and earlier experiments bear on them. The Summary tab holds every table and method.
+This page sums up what the model experiments have learned about three ideas that Tom's supervisor raised and that Tom relayed on 2026-12-03. All three concern KCs that respond to several odors in the model and not in the flies. Tom asked how exhaustively each idea has been tried, whether the evidence says that it is or is not behind those KCs, and what to do next. Six experiments were read for these questions from 2026-12-03 to 2026-12-05, the first of them was read again by calyx zone on 2026-12-07, and earlier experiments bear on them. The Summary tab holds every table and method.
 
 The three ideas, as relayed:
 
@@ -26,7 +26,7 @@ megamat stage error: The root mean square, over the megamat panel's PN dendrites
 strength by odor: One of the three views of a population: each odor's response rate (the fraction of units that respond to it) and each odor's mean response, both as multiples of their mean over the panel's odors. It alone chooses and gates.
 sharing between odors: One of the three views of a population: for each pair of odors, the cosine distance between their responses across the units, once on which units respond and once on how strongly the responders respond.
 breadth among units: One of the three views of a population: the distribution, over the units, of the number of odors that a unit responds to.
-zone: A part of the calyx by position, defined on the calyx's own frame from its PN→KC synapses: the core, middle and shell thirds by distance from its centre, halves along each of its three axes, and four sectors about its long axis. A KC's zone is that of the centroid of its PN→KC synapses.
+zone: A part of the calyx by position, defined on the calyx's own frame from its PN→KC synapses: the core, middle and shell thirds by distance from its centre, halves along each of its three axes, and four sectors about its long axis. A KC's zone is that of the centroid of its PN→KC synapses. On the male CNS the tables' own calyx modules are read as zones too.
 bar: The spread, as a standard deviation, of the unchanged best family over its eight wirings. A change that is smaller than the bar is not told apart from a change of wiring.
 free on the gate: Of a change that moves the co-response toward the flies: nothing that the gate or its guards read gets worse by more than its bar.
 matched response rates: A model's response criterion moved until its response rate is each fly's own, before the co-response is taken. The flies' co-response rises with the criterion, so models are read this way as well as by the reading of record.
@@ -88,7 +88,7 @@ quality caveat: The experimenter has released these recordings for use and has n
 - E133: the differences between the hemibrain and the male CNS's left calyx moved one at a time (completed)
 - E141: the rise of the inhibition among KCs beside the weaker antennal-lobe normalization, along its dose and in other forms (completed)
 - E154: the sharing error split into its level and its pattern, with the classes since the fit of all megamat stages read under strength with the pattern of sharing (completed)
-- E160: the co-response and the number of odors per KC read at matched response rates at every soma reading, and what the model's co-responders are made of (completed; its zone reading still to come)
+- E160: the co-response and the number of odors per KC read at matched response rates at every soma reading, and what the model's co-responders are made of (completed)
 - E161: the KC-specific gains under the stage target: the breadth that weights APL taken over more odors and on both directions of the KC–APL loop, and a KC's threshold scaled to its input (completed)
 - E162: a local APL in the best family: APL as the hemibrain's arbor units at the claws and the boutons, along the coupling (completed)
 - E163: the feedforward forms at the claws under the stage target (completed)
@@ -100,12 +100,12 @@ quality caveat: The experimenter has released these recordings for use and has n
 ## In brief {#brief}
 
 - **What the model has and the flies lack.** Where the best family was not fitted, its responding KCs respond together more often than the flies'. The co-response at megamat's KC somata is 2.85 in the family and 1.93 in the flies. On the APL16 panel, which the family was fitted to, it is 2.76 against the flies' 2.80. The model lacks narrow responders more than it has extra broad ones ([the co-responders](#co-responders)).
-- **How exhaustively the ideas were tried.** Each has been read in the best family under the stage target, at fixed scales: ten KC-specific gains, five couplings of a local APL, two per-claw thresholds, three glomerulus gains and six ways of evening APL's weights. Earlier, on the APL16 panel's targets, the same kinds of mechanism went through single runs, a grid and four rounds of joint fits. None of the new forms was fitted, and no combination of them was run.
+- **How exhaustively the ideas were tried.** Each has been read in the best family under the stage target, at fixed scales: ten KC-specific gains, five couplings of a local APL, two per-claw thresholds, three glomerulus gains and six ways of evening APL's weights. The model's co-responders were also read by the zone of the calyx that each KC lies in, on three calyces. Earlier, on the APL16 panel's targets, the same kinds of mechanism went through single runs, a grid and four rounds of joint fits. None of the new forms was fitted, and no combination of them was run.
 - **Whether the ideas are behind the excess.**
-  - **The calyx's space: unlikely as far as it has been read, with one direct reading still to come.** The order is real in the connectome tables. The hemibrain's wiring carries it as connectivity, and that wiring has the same excess as seven versions of it without the order: 2.76 against a mean of 2.86. A local APL, through which place could act as inhibition, moved nothing ([idea 1](#space)).
+  - **The calyx's space: unlikely, by every reading made so far.** The order is real in the connectome tables. The hemibrain's wiring carries it as connectivity, and that wiring has the same excess as seven versions of it without the order: 2.76 against a mean of 2.86. Read directly, a KC's zone explains under 0.01 of the variance of its number of odors on each of three calyces, where the lead glomerulus explains 0.141. A filter by zone moves the co-response away from the flies, and a local APL moved nothing ([idea 1](#space)).
   - **Gains in combination: behind a part of the excess, and not shown to be behind the rest.** The earlier mechanisms removed 0.69 of the excess of the model before them. Of the new forms two move the co-response toward the flies, and both pay for it. A fitted combination is untested ([idea 2](#gains)).
-  - **A local APL: closed in the forms that were run.** As the 529 units of the hemibrain's APL arbor, APL changes neither the megamat stage error nor the co-response, in the early model or in the best family ([idea 3](#local-apl)).
-- **What comes next.** One experiment on the calyx's space is running: the inhibition among KCs by calyx neighbourhood. The reading of the co-responders zone by zone was asked for on 2026-12-07. Most other steps wait on a decision ([what is open](#open)).
+  - **A local APL: closed in the forms that were run.** As the 529 units of the hemibrain's APL arbor, APL changes neither the megamat stage error nor the co-response, in the early model or in the best family. No zone of the calyx holds the co-responders, so a local inhibition has none to find zone by zone ([idea 3](#local-apl)).
+- **What comes next.** One experiment on the calyx's space is running: the inhibition among KCs by calyx neighbourhood. The co-responders were read zone by zone on 2026-12-07, and no zone carries them. Most other steps wait on a decision ([what is open](#open)).
 - **How firm this is.** Megamat has four soma flies, and the co-response cannot choose between models by the rule set for a measure. Every result is of a mechanism at fixed scales in one family of models. Probes and leads are marked as such.
 
 ## What the model's co-responders are, and how far they lie from the flies {#co-responders}
@@ -143,11 +143,12 @@ What the model's co-responders are made of: the share of the variance of a KC's 
 | the KC's number of claws | 0.071 | 0.010 | a handle |
 | the KC type | 0.063 | 0.003 | a handle |
 | how many claws carry half of a response's drive | 0.009 | 0.007 | a handle |
-| the zone of the calyx that the KC lies in | not read yet | — | — |
+| the zone of the calyx that the KC lies in, by its thirds from core to shell | 0.008 | 0.003 | a handle, and none within KC type: a near-tie |
 
 - **The lead glomerulus carries them, as a lead.** KCs led by DM2 are 12 % of KCs and hold 29 % of the co-responses, those led by VM2 6 % and 16 %, and those led by VM7d 4 % and 9 %. These are megamat's three most strongly driven glomeruli in the ORN input, so the carry may be the input's strength as much as the wiring's.
+- **A KC's zone carries none of them.** No kind of zone explains more than 0.008 at the mean on any of three calyces, and the handle here does not stand against permutations within the KC type ([idea 1](#space-zone)).
 - **A KC's weight from APL says which KCs, not how many.** The quarter of KCs with the lowest weight holds 46 % of the co-responses and the highest quarter 4 %. Evening those weights was read later and leaves the co-response where it was ([idea 3](#local-apl)).
-- **No rule that removes responses reaches the flies at no cost.** As a bound, removing the KCs at four or more odors brings the co-response to the flies' and raises the soma strength error by 0.24. Dividing each KC by a power of its own largest values does so for 0.047, against a spread over the wirings of 0.032. Removing single-claw responses stops at 2.16, and removing the KCs led by the strongest glomeruli at 2.55.
+- **No rule that removes responses reaches the flies at no cost.** As a bound, removing the KCs at four or more odors brings the co-response to the flies' and raises the soma strength error by 0.24. Dividing each KC by a power of its own largest values does so for 0.047, against a spread over the wirings of 0.032. Removing single-claw responses stops at 2.16, and removing the KCs led by the strongest glomeruli at 2.55. Removing the zone that is richest in co-responders raises it, to 3.17.
 - **The earlier mechanisms removed a part of the excess.** On the hemibrain's wiring the bouton baseline reads 3.83 at megamat and the family as fitted 2.53, for the flies' 1.93. That is 0.69 of the baseline's excess by the reading of record, 0.51 at matched response rates and 0.38 at validation2's baseline flies.
 - **An oracle had shown what removing them can do.** On the APL16 panel an APL that inhibits the 8 to 11 % of KCs that respond to both ester groups without APL four to eight times harder than the rest gives the fruity × small-ester block at its measured size, at a cost in the per-odor response rates (oracle co-responder suppression).
 
@@ -211,7 +212,7 @@ The spatial order was read from the hemibrain's and the male CNS's tables as cur
 
 - **The calyx has the order that the idea needs.** A glomerulus's boutons sit together: its label explains about a third of a bouton's position, two to three times the permuted level. In the hemibrain it explains 0.60 along one axis, for a permuted 0.17. A KC's claws lie about two thirds as far apart as claws dealt at random.
 - **The shell, the core and the quadrants are readable by position.** The radial thirds and the sectors of the zone tables are those parts. They are of a KC's place, and the glomerulus's share above is of a PN bouton's place.
-- **KC types are not spread evenly over them.** Between the main plane's quadrants and KC type, Cramér's V is 0.21 to 0.34. So a reading by zone has to be made within KC type.
+- **KC types are not spread evenly over them.** Between the main plane's quadrants and KC type, Cramér's V is 0.21 to 0.34. So a reading by zone has to be made within KC type, and it was ([below](#space-zone)).
 - **Quadrants by lineage cannot be read.** The tables hold no lineage, soma or cell-body-fibre field. A proxy from the dendrites' positions finds four stable groups of the late-born α/β KCs, mirrored between the two male calyces, and nothing ties the other KC types to them. It is not a usable stand-in for clone labels.
 
 ### How much of the order the model's wiring already carries {#space-wiring}
@@ -234,9 +235,29 @@ The best family runs on the hemibrain's wiring and on seven re-drawn versions of
 
 ### What a zone explains of the model's broad KCs {#space-zone}
 
-- **The direct reading is not in yet.** The zone tables for the three calyces were written on 2026-12-04. The reading of the model's co-responders by zone, the sixth class of the table above, needs no model run. Tom asked for it on 2026-12-07, and it is not in as this page is written.
-- **A probe, as a lead.** By a planner's probe, the model's KCs at four or more megamat odors are 11 % of the core third and 22 % of the shell third. A KC's zone explains 0.013 of its number of odors on megamat and 0.036 on validation2, where the lead glomerulus explains 0.141 at megamat.
-- **Why the probe decides nothing.** It is not committed code, and its post does not say that it was read within KC type. The KC type is itself a handle on a KC's number of odors, at 0.063.
+The direct reading was made on 2026-12-07, from the zone tables and saved runs, with no model run. It is the sixth class of the table of classes ([above](#co-responders)), and its rules were fixed with that table's, before any class was read.
+
+The share of the variance of a KC's number of megamat odors that the KC's zone explains, in the best family at megamat's KC somata by the reading of record: the mean over a calyx's wirings, with the largest wiring in parentheses. The zones were permuted 200 times among all KCs and 200 times among the KCs of each type. A kind of zone carries the co-responders at 0.10 or more on six of eight wirings, or three of four, and it is a handle under that and above the permutations on as many.
+
+| calyx (wirings) | kind of zone | share of the variance of a KC's number of odors | permuted among all KCs, 95th percentile | permuted within KC type, 95th percentile | verdict | verdict within KC type |
+|---|---|---|---|---|---|---|
+| hemibrain (8) | thirds from core to shell | 0.0078 (0.0138) | 0.0034 | 0.0109 | a handle | none |
+| hemibrain (8) | halves along the second axis | 0.0038 (0.0065) | 0.0022 | 0.0109 | a handle | none |
+| hemibrain (8) | halves along the first and third axes, and the sectors | 0.0003 to 0.0043 (0.0150) | 0.0021 to 0.0044 | 0.0020 to 0.0156 | none | none |
+| male CNS, left (4) | all five kinds, and the calyx modules | 0.0013 to 0.0078 (0.0195) | 0.0019 to 0.0064 | 0.0019 to 0.0060 | none | none |
+| male CNS, right (4) | halves along the third axis | 0.0053 (0.0129) | 0.0019 | 0.0030 | a handle | none |
+| male CNS, right (4) | the other four kinds, and the calyx modules | 0.0001 to 0.0041 (0.0093) | 0.0019 to 0.0053 | 0.0023 to 0.0060 | none | none |
+| for scale: the lead glomerulus, hemibrain (8) | — | 0.141 (0.177) | 0.030 | — | carries | — |
+
+- **No zone carries the co-responders, on any calyx.** A class that carries explains 0.10 or more. No kind of zone explains more than 0.008 at the mean over a calyx's wirings, or more than 0.020 on any one wiring. The lead glomerulus explains 0.141.
+- **What a zone explains is mostly the KC type's.** Two kinds of zone on the hemibrain and one on the right male calyx lie above their permutations among all KCs. KC types lie unevenly over the zones. Against permutations within the KC type the hemibrain's thirds lie above on two of eight wirings and the right calyx's halves on two of four, where six and three are asked. So the handles are near-ties.
+- **Where the co-responders sit.** On the hemibrain's eight wirings the shell third holds 0.30 of the KCs and 0.38 of the co-responses, and the core third 0.35 and 0.27. That is a small tilt toward the shell.
+- **A filter by zone does not reach the flies.** As a bound, the KCs of the zone that is richest in co-responders were removed with the response rate held: the shell third on seven wirings and a sector on the eighth, 351 to 522 KCs. The co-response rises on every wiring, from 2.85 to 3.17 at the mean, where the flies read 1.93. The responses pass to other KCs. The soma strength error rises by 0.075, against a spread over the wirings of 0.032.
+- **The other readings agree.** At validation2's two other sets of flies and at the control mixtures no kind of zone is a handle, with mean shares of 0.0002 to 0.0059. On raw spike counts the family's classes are the same. In the first fit to all megamat stages, on four wirings, three kinds of zone are handles and none stands within KC type.
+- **Each brain's own wiring reads a little higher, as a lead.** On a re-drawn wiring a KC keeps its zone and its claws take other boutons, so only a brain's own wiring can show the PNs' order acting through a zone. The hemibrain's own reads 0.014 for the thirds, against at most 0.012 on its re-drawn versions, and 0.015 against at most 0.008 for the sectors. The male calyces' own wirings reach 0.019 and 0.013, against at most 0.006 on theirs. At validation2's two other sets the hemibrain's own reaches 0.030, against at most 0.005.
+- **Even there a zone explains a quarter of what the lead glomerulus does, or less.** On the hemibrain's own wiring the lead glomerulus explains 0.147 at megamat, and 0.120 and 0.125 at validation2's two other sets. These are single wirings. The comparisons on the male calyces and at validation2 are read off the saved tables' rows.
+- **What it means for the idea.** In the model, where a KC lies in the calyx says almost nothing about how many odors it responds to. Most of the little it says is found on the re-drawn wirings too, where a claw's place no longer goes with its glomerulus, so it is not the PNs' order. With no zone that holds the co-responders, a filter that acts zone by zone has nothing to act on, whatever its mechanism.
+- **What it does not read.** A zone is of a whole KC, by the centroid of its claws, which lie about 10.5 µm from it. Zones of single claws or of PN boutons were not read, and quadrants by lineage cannot be ([above](#space-tables)). The running experiment asks something else: whether the inhibition among KCs needs place ([below](#space-next)).
 - **One earlier reading is withheld.** Whether inhibition that follows the calyx space that glomeruli share carries the common error was read in the APL calyx maps against the connectome. It rests on connectome tables that are on hold, and no number or verdict of it is shown.
 
 ### What the running experiment will and will not tell {#space-next}
@@ -335,6 +356,7 @@ Each change against the best family. The family's megamat stage error is 0.918 w
 | the evenness of APL's weights under the stage target | whether the model's co-responders are the KCs that APL's counted synapses leave under-inhibited | no. Evening the weights changes which KCs respond together and not how often | megamat stage error +0.002 to +0.013 (bar 0.020); co-response 2.83 with both evened, for the family's 2.85 and the flies' 1.93 | !button[amounts evened](results/apl_effect/matrices/stage__E164__Q2.png) !button[both evened](results/apl_effect/matrices/stage__E164__Q3.png) |
 
 - **A local APL is closed in the best family at the couplings read.** The reason given for the early model was that a KC averages over five to six claws spread through the calyx. A bouton is one place, and the family makes about 0.70 of its APL inhibition there, so the units were run again with the bouton path. Nothing moved.
+- **By zone a local inhibition has nothing to find.** With one APL, a KC's zone explains under 0.01 of the variance of its number of odors on each of three calyces, and removing the zone that is richest in co-responders raises the co-response ([idea 1](#space-zone)). The same reading with APL split into its units was planned for the hemibrain's wiring and was not made.
 - **The claws are clustered, and not confined.** A KC's claws lie 10.5 µm from their centroid in the hemibrain, for 16.4 µm if dealt at random. A unit of APL's arbor still meets claws of many KCs.
 - **The flies' APL is mostly global, with a measured local part.** The common map holds 88 to 96 % of a recording. The model's units share 0.860 to 0.967 of their evoked map over the couplings, which spans the flies' range. With each odor's mean removed the model's maps are less alike between odors than the flies': 0.68 to 0.73 against 0.74 to 0.83.
 - **Nothing ties that local part to the wiring.** The predictions from bouton positions are withheld or lack the power to be tested, and the dual-colour reading is undecided.
@@ -346,7 +368,8 @@ Each change against the best family. The family's megamat stage error is 0.918 w
 
 | what has not been tried | why not | what it needs |
 |---|---|---|
-| the model's co-responders read zone by zone | the zone tables exist since 2026-12-04, and the reading was not made | nothing: Tom asked for it on 2026-12-07 |
+| the co-responders by zone with APL split into its local units | planned in the local APL experiment for the hemibrain's wiring, and not made. With one APL no zone carries them ([idea 1](#space-zone)) | a reading of saved runs, with no model run; no class depends on it |
+| zones of single claws or of PN boutons | the zone that was read is of a whole KC, by the centroid of its claws, which lie about 10.5 µm from it | a new proposal |
 | quadrants by lineage | the tables hold no clone, soma or cell-body-fibre field, and the proxy fails its checks | soma positions or clone labels from Pratyush, asked for on 2026-12-03 and not received by 2026-12-04 |
 | a fit of any new form, or of a combination | every new form was read at fixed scales, and no fit of the megamat stages has found the same calyx twice | Tom's and Yang's word |
 | the combination at fixed scales | withdrawn by its own rule: no experiment gave a change that is free on the gate | a new proposal |
@@ -359,7 +382,7 @@ Each change against the best family. The family's megamat stage error is 0.918 w
 | the flies' response rates by KC type | the lab has no such recordings | driver lines for each type, if they exist |
 
 - **Running: the inhibition among KCs by calyx neighbourhood.** Tom approved it on 2026-12-07, and its code and its first step, which runs no model, come first ([above](#space-next)).
-- **Asked for on 2026-12-07: the co-responders by zone.** It is the one direct reading of the first idea that costs no model run.
+- **Read on 2026-12-07: the co-responders by zone.** No zone carries them on any of three calyces, and a filter by zone moves the co-response away from the flies ([idea 1](#space-zone)).
 - **Why little else moved.** After the six experiments, nearly every further step waits on a decision: a fit and its loss, the co-response as a guard, the two sets of flies as a yardstick, and a dose of the inhibition among KCs beyond 5.83 times the family's.
 - **Not proposed: the megamat odors' input searched for ρ on odor-odor distances.** It is held, and it is recommended to stay held. It searches many free input factors, which Tom set aside on 2026-11-19. It was written for ρ on odor-odor distances on the APL16 panel, a target that the stage target has replaced. It reopens only on Tom's word.
 - **Limits that stay in force.** Only the hemibrain and the male CNS as curated by Pratyush are used. No new wet-lab experiment is planned: a result that ends in "a recording would test this" is a prediction to report.
