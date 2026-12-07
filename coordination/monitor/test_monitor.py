@@ -615,6 +615,27 @@ def test_note_pages(tmp_path):
         assert 'note_manoim2022_calyx' not in urllib.request.urlopen(base + '/').read().decode()
 
 
+def test_report_index(tmp_path):
+    """/report/ lists the Report views whose files exist, the notes' pages and the experiments' pages
+    (by number), with titles from reports/README.md; /report redirects there."""
+    make_shared(tmp_path, time.time())
+    reports = tmp_path / 'reports'
+    reports.mkdir()
+    for name in ('E10_joint_fit.html', 'E9_centrifugal_input.html', 'note_mbc1_inputs.html',
+            'current-summary.html', 'notes.html'):
+        (reports / name).write_text('<body>x</body>')
+    (reports / 'README.md').write_text('| name | title | artifact | copied | host |\n|---|---|---|---|---|\n'
+        '| E10_joint_fit | the joint fit | local | t | hal |\n| note_mbc1_inputs | MB-C1 & PNs | local | t | hal |\n')
+    page = server.report_index(str(tmp_path))
+    assert '<a href="summary">Summary</a>' in page and 'href="short"' not in page
+    assert '<a href="note_mbc1_inputs.html">MB-C1 &amp; PNs</a>' in page
+    assert page.index('E9_centrifugal_input.html') < page.index('E10_joint_fit.html')
+    assert '>the joint fit<' in page and 'notes.html' not in page
+    with serving(tmp_path) as base:
+        assert '<h1>Reports</h1>' in urllib.request.urlopen(base + '/report/').read().decode()
+        assert urllib.request.urlopen(base + '/report').geturl().endswith('/report/')
+
+
 def test_report_link_script():
     """The link script sends links to other sites to a new tab, and links to experiments' pages too when
     the page is in the Report tab's frame; in-page anchors and other relative links are left alone."""

@@ -954,6 +954,46 @@ def render_shell(server_host):
         script=SHELL_SCRIPT.replace('@VIEWS@', shell_views()))
 
 
+def report_titles(shared):
+    """{name: title} from the table in <shared>/reports/README.md (save_report_copy.py's rows)."""
+    out = {}
+    try:
+        with open(os.path.join(shared, 'reports', 'README.md'), encoding='utf-8') as f:
+            for line in f:
+                cells = [c.strip() for c in line.strip().strip('|').split('|')]
+                if line.startswith('|') and len(cells) >= 2 and cells[0] not in ('name', '') \
+                        and not cells[0].startswith('---'):
+                    out[cells[0]] = cells[1]
+    except OSError:
+        pass
+    return out
+
+
+def report_index(shared):
+    """The page at /report/: links to every Report view whose file exists, then to every note's page
+    and experiment's page in <shared>/reports/ (NOTE_PAGE, EXPERIMENT_PAGE), with their titles from
+    reports/README.md; links are relative, so they resolve to /report/<name>."""
+    titles = report_titles(shared)
+    try:
+        names = os.listdir(os.path.join(shared, 'reports'))
+    except OSError:
+        names = []
+    notes = sorted(n for n in names if NOTE_PAGE.fullmatch(n) and experiment_page_path(shared, n))
+    exps = sorted((n for n in names if EXPERIMENT_PAGE.fullmatch(n) and experiment_page_path(shared, n)),
+                  key=lambda n: (int(re.match(r'E(\d+)', n).group(1)), n))
+
+    def items(pairs):
+        return ''.join('<li><a href="{}">{}</a></li>'.format(esc(href), esc(label)) for href, label in pairs)
+    views = [(v, label) for v, (label, _) in REPORTS.items() if report_path(shared, v)]
+    sections = [('Report views', views),
+                ('Notes', [(n, titles.get(n[:-5], n[:-5])) for n in notes]),
+                ('Experiments', [(n, titles.get(n[:-5], n[:-5])) for n in exps])]
+    body = ''.join('<h2>{}</h2><ul>{}</ul>'.format(esc(h), items(pairs)) for h, pairs in sections if pairs)
+    return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="color-scheme" '
+            'content="light dark"><title>Reports</title><style>{}</style></head><body style="padding:12px '
+            '24px"><h1>Reports</h1>{}</body></html>').format(CSS, body)
+
+
 def missing_report(view):
     label = REPORTS[view][0] if view in REPORTS else view
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="color-scheme" '
@@ -1725,6 +1765,15 @@ def make_handler(monitor, refresh):
                 ctype = 'text/html; charset=utf-8'
             elif path == '/monitor':
                 body = render(monitor.get(), refresh, parse_opts(url.query)).encode()
+                ctype = 'text/html; charset=utf-8'
+            elif path == '/report':
+                self.send_response(301)
+                self.send_header('Location', '/report/')
+                self.send_header('Content-Length', '0')
+                self.end_headers()
+                return
+            elif path == '/report/':
+                body = report_index(monitor.shared).encode()
                 ctype = 'text/html; charset=utf-8'
             elif path.startswith('/report/'):
                 view = path[len('/report/'):]
