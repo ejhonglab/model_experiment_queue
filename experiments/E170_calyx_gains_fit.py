@@ -1,226 +1,2214 @@
 #!/usr/bin/env python3
 """E170, the calyx's gains fitted in combination, with megamat's co-response held inside the flies' range and the same
-fit under strength alone beside (experiment_priorities.md, E170; option B of notes/fitted_combination_proposal_2026-12-07.md,
-planned by a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-07 about 10:10; moved by atlas on Tom's words of
-2026-12-07 11:03 and 11:09).
+fit under strength alone beside (experiment_priorities.md, E170; option B of
+notes/fitted_combination_proposal_2026-12-07.md, planned by a Fable subagent, claude-fable-5-2, spawned from atlas
+2026-12-07 about 10:10; moved by atlas on Tom's words of 2026-12-07 11:03 and 11:09; code by atlas's Opus code
+subagent).
 
-STUB (interface first): the parts' signatures and docstrings; the bodies are written next.
+"The family", S (real, P1, P2, M1), T (P3, P4, M2, M3), halves a ('fit') and b ('held'), the readings, the stage loss,
+the hold, the bar and the classes are E136's; the start is E139's step-3 arm at pn_inhadd 1000 (`fit_arm_def(1000)`,
+E139's saved setting F at that rung); the co-response, its one-fly units and matched response rates are E160's lock's;
+the drive, the breadth and the threshold factor are E161's (the drive with the read panel's odors left out, E164's
+form); the per-claw threshold is E136's A3 and E163's C arms.
 
-The model is E136's family on S with the antennal lobe's additive term fixed at 1000 (E139's step-3 arm at that rung,
-`fit_arm_def(1000)`), and five free factors (`COORDS`): APL->bouton and KC-KC (E136's shared log factors on each
-wiring's own scales), the power of a KC's drive on its threshold (E161's D arms, the drive at the fit's own antennal
-lobe with megamat's stimuli left out, E164's form), the per-claw threshold (E136's A3, E163's C arms) and the exponent of
-APL's breadth weighting (E161's K0 at 0; the family's 2). The somatic threshold and the APL->KC scale with its two tied
-scales are held at every evaluation by E136's hold of megamat's two response rates.
+The model (`FitModel`, E136's `ArmModel` with two more coordinates): the family on S with the antennal lobe's additive
+term fixed at 1000, five free factors (`COORDS`; 0 is the start, the family's value of each):
+- 'aplpn', 'kckc': E136's shared log factors on each wiring's own APL->bouton and KC-KC scales;
+- 'power': p, each KC's threshold times (drive / mean drive) ** p (the simulator's `kc_thr_factor`; E161's D arms), the
+  drive E161's at the fit's own antennal lobe (`drive_table` at RUNG) over the odors on hand without the read panel's
+  (megamat's evaluations keep 27 of the 55 stimuli), the breadth behind APL->KC taken again under the factor by
+  E161's pre-pass (`prepass_breadth`, at the family's antennal lobe on the APL16 input, no per-claw threshold);
+- 'claw_thr': olfsysm's per-claw threshold in units of E136's CLAW_THR_UNIT (50 Hz), set by rebuilding each wiring
+  (E136's claw_thr_check found the in-place setting not exact);
+- 'bexp': the exponent k of APL's breadth weighting minus the family's 2 (pyolfsysm.rebuild's `breadth_weights` on
+  each claw's normalized APL->KC weight; E161's K0 is k = 0), the weights set in place.
+At power 0 and k = 2 the weights are the build's own, byte for byte, and no threshold factor is passed: the start is
+E139's step-3 arm exactly. The somatic threshold and the APL->KC scale with its two tied scales are held at every
+evaluation by E136's hold of megamat's two response rates (seven parameters, under E136's cap of eight).
 
-Three fits (`FITS`), one lane each:
-- 'con', the constrained fit: E136's loss (the megamat stage error on strength by odor, S's mean views, against half a)
-  plus the excess of the co-response at megamat's somata at matched response rates over the ceiling, as a wall: the
-  fitted point only among evaluations with no excess;
-- 'twin', the same five factors under E136's loss alone;
-- 'perm', the control: the twin's form and loss against half a's flies with odor labels permuted (E136's 20).
+The fits (`FITS`), one lane each, E136's Nelder-Mead with its tolerances, its bound and hold penalties, MAXFEV calls
+and one restart:
+- 'con', the constrained fit: E136's loss plus the excess of the constraint's reading over half a's ceiling, in the
+  co-response's one-fly units, where positive (`constrained_loss`); a wall, not a weight: the fitted point is the
+  lowest strength loss among the evaluations with no excess (`fitted_point`), and none where none meets the ceiling;
+- 'twin': the same five factors under E136's loss alone (the megamat stage error on strength by odor, S's mean views,
+  against half a);
+- 'perm', the control: the twin's form against half a with odor labels permuted (E136's 20 permutations).
+The constraint's reading (`ConstraintReading`): E160's co-response at megamat's somata at matched response rates, by
+E160's reading of record (its curve and noise from all four soma flies at the wiring's seed index); on each S wiring
+the mean over half a's two soma flies of the model's co-response at each fly's response rate, the mean over S. Every
+fly's matched value and the reading at the criterion of record are saved beside at every evaluation, so the other half
+is read with no simulation. A lane's first three evaluations are the start and E139's settings B and K at 1000: the
+hold starts them from E139's saved held parameters, and their losses must return step 0's values from the saved runs
+(`start_values`, E145's start check). A lane prints one liveness line per evaluation (`liveness_line`: the count, the
+seconds, the holds met, the memory) and no value.
 
-The parts (CLI `--part`): lock, identity, step0, fit, determined, rescore, archive, read, score, variants.
+Parts (CLI `--part`):
+- lock (no simulation): experiments/E170_lock.json and results/.../lock.json, byte-identical, with its sha256 of
+  contents (E168's rule): the definitions, the ceilings of both halves read from the flies, the first steps, the
+  budgets, the saved runs with digests, OPEN_POINTS; commit it before any other part;
+- step0 (no simulation): `--tables start` the start values of the three fits' first three evaluations from E139's
+  saved runs (step0_start.json; before any fit); `--tables beside` (beside the fits, before any fit's value is read)
+  the two losses on the saved settings against both halves on S and on T, E160's rule-2 row for megamat on this split,
+  and the written prediction per fit;
+- prep: the drive tables at the rung on the eight wirings, before the lanes start;
+- identity (a few model runs): the start through the fit's path against E139's saved megamat reads on S; the builder
+  against E164's power-0.5, E163's 40 Hz and E161's exponent-0 megamat runs at their own held parameters; the drive in
+  chunks against E161's one-pass table; the constraint's reading against E160's matched values on the family's saved
+  runs; identity.csv and identity.json under the lock's sha256 (a failure stops the fits: outcome (z));
+- fit (`--fit con|twin|perm --lane <lane>`): one fit, claimed, resumable from its history (also on another host after
+  `--part archive` on the host it leaves), exiting with code EXIT_RESTART after an evaluation once its memory passes
+  `--max-rss-gb` (its supervisor restarts it from its history);
+- determined, rescore, archive: E136's single-factor returns of a fitted point, every evaluation scored again against
+  both halves (no simulation), and the handover (a host's evaluations copied to the model-output archive);
+- read: the reads at the fitted points (E136's 28 each), the control's four and the start at the APL16 input;
+- score: the classes, the price and the letter (not written yet: before the fits end);
+- variants: variants.csv for the model-output archive's params.csv.
+
+Holds (CLAUDE.md, the entry): Pratyush's hemibrain only, 'first' claws pinned (the family's wirings); no olfsysm change
+(every factor is an existing option: E136's scales, `kc_thr_factor`, `claw_thr`, the unscaled APL->KC weights in
+place); no input factor changed or searched; no held-out panel in a loss; no dose of KC-KC beyond x5.83; nothing
+published.
+
+Usage (from the repository root):
+    ./venv/bin/python -u -m experiments.E170_calyx_gains_fit --part lock
+    OMP_NUM_THREADS=16 OMP_THREAD_LIMIT=16 MALLOC_ARENA_MAX=4 PYTHONUNBUFFERED=1 nice -n 10 ./venv/bin/python -u \\
+        -m experiments.E170_calyx_gains_fit --part fit --fit con --lane <host>-fit
 """
 from __future__ import annotations
 
 import argparse
+import contextlib
+import gc
+import hashlib
+import json
+import os
+import resource
+import signal
+import socket
+import time
+from dataclasses import asdict, dataclass
+from functools import partial
 from pathlib import Path
-from typing import Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Callable, Dict, Iterator, List, Mapping, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
 
+from experiments import E136_stage_population_fit as F
 from kcq import harness as H
 
 EXPERIMENT = 'E170_calyx_gains_fit'
 SCRIPT = 'experiments/E170_calyx_gains_fit.py'
 LOCK_NAME = 'lock.json'
 LOCK_COPY = H.HERE / 'experiments' / 'E170_lock.json'
-PLANNER = 'a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-07 about 10:10 (addendum 11:05, 11:20)'
+PLANNER = ('a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-07 about 10:10 (option B); the move\'s '
+           'definitions by a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-07 11:05, addendum 11:20')
+ENTRY = ("experiment_priorities.md item E170 (proposed by atlas's Fable planner, claude-fable-5-2, 2026-12-07 about "
+         "10:10, as option B of notes/fitted_combination_proposal_2026-12-07.md; approved by Tom 2026-12-07 11:03 and "
+         "11:09 in atlas's terminal; moved and claimed by atlas 2026-12-07 11:22)")
 MEASURE = 'strength'
+PANEL = 'megamat'
 RUNG = 1000.0
+PANELS: Tuple[str, ...] = ('megamat', 'validation2', 'mixtures', 'apl16')
 
-# the fits: name -> (E136-style arm name, constrained, control)
-FITS: Dict[str, Tuple[str, bool, bool]] = {
-    'con': ('E170con', True, False),
-    'twin': ('E170twin', False, False),
-    'perm': ('E170perm', False, True),
-}
-# the searched coordinates (0 is the start, the family's value): ln factors for aplpn and kckc, the power p itself, the
-# per-claw threshold in units of E136's CLAW_THR_UNIT (50 Hz), the breadth exponent minus the family's 2
+
+@dataclass(frozen=True)
+class FitSpec:
+    """One of the three fits.
+
+    Attributes:
+        name: the fit's short name ('con', 'twin', 'perm').
+        arm: its arm's name among E136's arms (`extra_arms`), naming its records and evaluations.
+        constrained: whether the constraint's excess enters its loss.
+        control: whether it reads half a with odor labels permuted.
+        description: in plain words.
+    """
+    name: str
+    arm: str
+    constrained: bool
+    control: bool
+    description: str
+
+
+FITS: Dict[str, FitSpec] = {s.name: s for s in (
+    FitSpec('con', 'E170con', True, False,
+            "the constrained fit: strength by odor with megamat's co-response held under half a's ceiling"),
+    FitSpec('twin', 'E170twin', False, False, 'the twin: the same five factors under strength by odor alone'),
+    FitSpec('perm', 'E170perm', False, True, "the control: the twin's form against odor-permuted flies"),
+)}
+FIT_OF_ARM: Dict[str, str] = {s.arm: s.name for s in FITS.values()}
+
+# the searched coordinates (0 is the start, the family's value): ln factors (aplpn, kckc), the power p itself, the
+# per-claw threshold in units of CLAW_THR_UNIT, the breadth exponent minus the family's
 COORDS: Tuple[str, ...] = ('aplpn', 'kckc', 'power', 'claw_thr', 'bexp')
+NEW_COORDS: Tuple[str, ...] = ('power', 'claw_thr', 'bexp')
 FAMILY_EXP = 2.0
+CLAW_THR_UNIT = 50.0
+KCKC_LIMIT = 5.83
 BOUNDS: Dict[str, Tuple[float, float]] = {
     'aplpn': (float(np.log(1.0 / 30.0)), float(np.log(1.07))),
-    'kckc': (float(np.log(0.1)), float(np.log(5.83))),
+    'kckc': (float(np.log(0.1)), float(np.log(KCKC_LIMIT))),
     'power': (0.0, 1.0),
-    'claw_thr': (0.0, 1.0),
-    'bexp': (-FAMILY_EXP, 3.0 - FAMILY_EXP),
+    'claw_thr': (0.0, 50.0 / CLAW_THR_UNIT),
+    'bexp': (0.0 - FAMILY_EXP, 3.0 - FAMILY_EXP),
 }
-# the first steps: E139's settings B and K at 1000, then power 0.5, 40 Hz and exponent 1
+# the first steps: E139's settings B (APL->bouton x0.155) and K (KC-KC x3.24) at 1000, then power 0.5, 40 Hz and
+# exponent 1; Nelder-Mead's first simplex is evaluated in this order after the start
 FIRST_STEP: Dict[str, float] = {'aplpn': float(np.log(0.155)), 'kckc': float(np.log(3.24)), 'power': 0.5,
-                                'claw_thr': 40.0 / 50.0, 'bexp': 1.0 - FAMILY_EXP}
+                                'claw_thr': 40.0 / CLAW_THR_UNIT, 'bexp': 1.0 - FAMILY_EXP}
+# E139's settings at the rung that the first three evaluations are (the start F, then B, then K)
+START_SETTINGS: Tuple[str, ...] = ('F', 'B', 'K')
 MAXFEV = 170
+# "at a bound" (the entry: the upper ends, the exponent at 0, and E136's rule for the two factors): per coordinate,
+# the ends that are bounds and the tolerance (E136's 2 % of a factor's bound and 2 Hz; 0.02 of the power; 2 % of the
+# exponent's range, 0.06)
+BOUND_ENDS: Dict[str, Tuple[str, ...]] = {'aplpn': ('low', 'high'), 'kckc': ('low', 'high'), 'power': ('high',),
+                                          'claw_thr': ('high',), 'bexp': ('low', 'high')}
+AT_BOUND_TOL: Dict[str, float] = {'aplpn': float(np.log1p(0.02)), 'kckc': float(np.log1p(0.02)), 'power': 0.02,
+                                  'claw_thr': 2.0 / CLAW_THR_UNIT, 'bexp': 0.06}
+# the per-claw threshold is set by rebuilding the wiring's simulator (E136's claw_thr_check.json: not exact in place)
+CLAW_MODE = 'rebuild'
+# the constraint's reading: E160's soma reading at megamat
+CO_READING = 'megamat/kc_soma'
+HALF_OF: Dict[str, str] = {'a': 'fit', 'b': 'held'}
+# the drive's stimuli are computed in chunks of this many (memory; per-stimulus independence checked in part I)
+DRIVE_CHUNK = 17
+# a lane exits after an evaluation with this code once its memory passes its limit; its supervisor restarts it
+EXIT_RESTART = 75
+DEFAULT_MAX_RSS_GB = 12.0
+IDENTITY_TOL = 1e-9
+
+# per E170 fit: its saved settings in the entry's table (step 0's beside tables): name -> (source, loader key, the
+# coordinates it is in E170's form where it is one, its antennal lobe)
+TABLE_SETTINGS: Tuple[Tuple[str, str], ...] = (
+    ('family', "the unrefitted family (E134's megamat_held)"),
+    ('E161:D1', "a KC's threshold scaled to its drive, power 0.5 (E161's D1, the drive over all the odors on hand)"),
+    ('E164:D1L', "the same, the read panel's odors left out of the drive (E164's D1L)"),
+    ('E161:D2', 'the same form at power 1 (E161 D2)'),
+    ('E163:C1_fam', "the per-claw threshold at 40 Hz (E163's C1 at the family's antennal lobe)"),
+    ('E161:K0', "APL's breadth exponent at 0 (E161's K0)"),
+    ('E139:F_inhadd314', "the family's calyx at the additive term 314 (E139's F_inhadd314)"),
+    ('E163:C1_inhadd314', "that calyx with the per-claw threshold at 38 Hz (E163's C1 at inhadd314)"),
+    ('E139:F_inhadd1000', "the start: the family's calyx at the additive term 1000 (E139's F_inhadd1000)"),
+    ('E139:B_inhadd1000', "E139's setting B at 1000 (APL->bouton x0.155)"),
+    ('E139:K_inhadd1000', "E139's setting K at 1000 (KC-KC x3.24)"),
+)
+# the builder's identities (part I): name -> (saved megamat read's experiment and tag prefix, E170's coordinates, the
+# antennal lobe (None: the family's), where its pre-pass is cached)
+BUILDER_IDENTITIES: Dict[str, dict] = {
+    'E164:D1L': dict(experiment='E164_apl_evenness_stages', tag='D1L_megamat_{w}', z=dict(power=0.5), rung=None,
+                     prepass='E164_apl_evenness_stages'),
+    'E163:C1_fam': dict(experiment='E163_claw_forms', tag='C1_fam_megamat_{w}', z=dict(claw_thr=40.0 / CLAW_THR_UNIT),
+                        rung=None, prepass=None),
+    'E161:K0': dict(experiment='E161_kc_specific_gains', tag='K0_megamat_{w}', z=dict(bexp=-FAMILY_EXP), rung=None,
+                    prepass=None),
+}
+
+DEFINITIONS: Dict[str, str] = {
+    'model': ("E136's family on S with the antennal lobe's additive term fixed at 1000 (pn_inhadd 1000, pn_inhsc by "
+              "E77's inhsc_for: E139's fit_arm_def(1000)); the start every factor at the family's value: E139's saved "
+              "setting F at 1000"),
+    'free': ("APL->bouton x1/30 to x1.07 and KC-KC x0.1 to x5.83 (E136's shared log factors on each wiring's own "
+             "scales), the power of a KC's drive on its threshold 0 to 1 (E161's D arms), the per-claw threshold 0 to "
+             "50 Hz (E136's A3, E163's C arms), the exponent of APL's breadth weighting 0 to 3 (the family's 2)"),
+    'held': ("the somatic threshold and the APL->KC scale with its two tied scales, set at every evaluation by E136's "
+             "hold of megamat's two response rates"),
+    'drive': ("E161's: each KC's mean summed claw input in the response window with APL off over the odors on hand, "
+              "at the fit's own antennal lobe (1000), the read panel's odors left out (E164's form)"),
+    'breadth': ("the family's own, taken again under the threshold factor by E161's pre-pass; not taken again under "
+                "the per-claw threshold or at the rung"),
+    'twin_loss': "E136's: the megamat stage error on strength by odor, on S's mean views, against half a",
+    'constraint': ("E160's co-response at megamat's somata at matched response rates: on each S wiring the mean over "
+                   "half a's two soma flies of the model's co-response at each fly's response rate; the mean over S; "
+                   "the reading at the criterion of record saved beside"),
+    'ceiling': ("half a's flies' mean co-response plus the most atypical megamat fly's distance (in one-fly units of "
+                "all four flies); half b's by the same rule, for the reads; the bare range beside"),
+    'constrained_loss': ("the twin's loss plus the excess: the constraint's reading minus the ceiling, in the "
+                         "co-response's one-fly units, where positive; a wall, not a weight"),
+    'fitted_point': ("the twin's E136's: the best evaluation, each factor returned alone, the 0.010 rule; the "
+                     "constrained fit's the lowest loss among the evaluations that meet the ceiling, with the same "
+                     "returns, a returned point still meeting the ceiling"),
+    'fitted_away': ("a new factor at its start value, or not determined; the upper ends (power 1, 50 Hz, exponent 3), "
+                    "the exponent at 0 and E136's rule for the two factors are bounds; KC-KC's x5.83 is Tom's limit"),
+    'search': ("E136's Nelder-Mead with its tolerances and its bound and hold penalties, 170 evaluations per fit with "
+               "one restart; the constrained fit restarts from its best point that meets the ceiling, or from its "
+               "lowest loss if none does"),
+    'control': ("the twin's form and loss against half a's flies with odor labels permuted (E136's 20 "
+                "permutations); it tests strength only"),
+    'a_value': ("a fit's loss, its co-response or its factors at any evaluation after the start's; a lane's liveness "
+                "(the evaluation count, the seconds, the holds met, the memory) is not a value"),
+}
+
+# the classes, outcomes and their chances, as the entry fixes them (the planner's estimates)
+CLASSES: Dict[str, str] = {
+    'per_point': "E136's classes with E139's price, on T against half b, against the start and against the family",
+    'control_fall': ("from the start, on T, against the permuted held-out half; the twin has no class if its own fall "
+                     "from the start is not larger; E136's 0.040 and E145's 0.050 beside"),
+    'meets_where_fitted': "the fitted point's reading on S against half a has no excess",
+    'inside_where_read': ("at megamat's somata on T against half b, at matched response rates, the point is above the "
+                          "most atypical fly's distance on fewer than three of the four wirings (E160's class)"),
+    'price': ("the constrained point's megamat stage error on T against half b minus the twin's, wiring by wiring; "
+              "within the bar under twice its standard error over wirings (E136's, so 0.020 or more), with no stage "
+              "above the twin's by more than that stage's spread"),
+    'near_tie': ("a name that differs between matched response rates and the criterion of record, or that returns on "
+                 "under 0.8 of the resamples; given with its share"),
+    'no_class': "a point outside a realism band on a wiring, at a bound on a determined factor, or with a failed hold",
+}
+OUTCOME_ORDER: Tuple[str, ...] = ('z', 'c', 'd', 'b', 'a')
+OUTCOMES: Dict[str, str] = {
+    'z': 'an identity fails; it stops at the lock',
+    'c': 'the ceiling is not met inside the ranges: no evaluation meets it',
+    'd': "met on the fit half's flies only: met where fitted and not inside where read",
+    'b': 'met at a price: met and inside where read, with a price beyond the bar, a band left or a bound',
+    'a': 'a candidate: met, inside where read, the price within the bar, every band kept, no bound',
+    'e': "the twin's new factors: fitted away or not determined, or the drive's power determined near 1",
+    'f': "the twin's class against the start and the control",
+    'g': "the co-response where nothing was fitted to it: validation2's baseline six, sets i and j and the control "
+         "mixtures beside",
+    'h': 'the APL16 panel: strength, all views, its co-response, the bands and the APL-effect statistics',
+    'i': "which factors carry the constraint, from the constrained point's returns",
+    'j': "the control's fall beside 0.040 and 0.050",
+    'k': "Yang's answer, and the point under her reading",
+}
+CHANCES: Dict[str, str] = {'z': '1 in 20', 'c': '9 in 20', 'd': '1 in 10', 'b': '3 in 10', 'a': '1 in 10',
+                           'e': 'fitted away or not determined 4 in 5; the power near 1 1 in 5', 'f': 'about 1 in 10'}
+# the written prediction per fit (the entry's estimates, quoted; step 0 writes it before any fit's value is read)
+PREDICTION: Dict[str, str] = {
+    'con': ("the planner's: the ceiling not met inside the ranges 9 in 20, met at a price 3 in 10, met on the fit "
+            "half's flies only 1 in 10, a candidate 1 in 10; expected to rise above the twin, the rise being the price "
+            "of removing the excess; the start is expected near 6 units at matched response rates, the two forms "
+            "that moved it reached 4.4 to 5.9"),
+    'twin': ("may fall about 0.02 below the start; its new factors fitted away or not determined 4 in 5, the drive's "
+             "power determined near 1 1 in 5; that it adds and holds about 1 in 10"),
+    'perm': "its fall from the start beside E136's 0.040 and E145's 0.050",
+}
+NAMED_HARD_TO_DEFEND: Tuple[str, ...] = (
+    'thresholds that differ 51 times among KCs at power 0.5 and 316 times at power 1 (the family\'s 9.0)',
+    'APL->KC at 4.1 to 7.5 times the family\'s under a 40 Hz threshold (response rate rho with APL on left its band '
+    'on P1 and P3)',
+    'KC-KC at x5.83, a scale of 134 to 269 against the family\'s 23 to 46, with no named carrier in the calyx',
+    'the additive term at 1000 (the mixtures\' rise at the top of the flies\' range, E168; the KCs nearly silent at '
+    'low '
+    'concentration on estimated input, E139)',
+    "about seven tenths of APL's inhibition at the boutons, against the connectome's 0.105",
+)
+
+# the places where the entry is silent and this code chose (point / chosen / why), for atlas's planner before any fit
+OPEN_POINTS: Tuple[dict, ...] = (
+    dict(id='claws_in_loss', point="which claws the loss's claw stage reads under a per-claw threshold",
+         chosen="the claws before the threshold (E90's claw_inputs), as E136's A3 read its claws in its loss; the "
+                "claws after the threshold are saved beside at the megamat reads",
+         why="E136's convention for the same option; the claw regions' curve is set on the pooled values"),
+    dict(id='claw_rebuild', point='how the per-claw threshold is set at an evaluation',
+         chosen="by rebuilding each wiring's simulator with claw_thr (E136's 'rebuild' mode), four builds per new "
+                "value",
+         why="E136's claw_thr_check.json (hal 2026-11-24 16:01, and disco's) reads the in-place setting not exact: "
+             "3839 responses differ on real at 40 Hz"),
+    dict(id='co_reading_flies', point="whose curve and noise the constraint's reading reads the model's somata with",
+         chosen="E160's reading of record: all four megamat soma flies' curve and noise at the wiring's seed index "
+                "(E160's model_population); half a gives only the two matched response rates and the ceiling",
+         why="the identity with E160's matched values on saved runs; at matched rates the curve plays no part (the "
+             "criterion is a quantile), the noise does, and E160's lock fixes it"),
+    dict(id='ceiling', point="the ceilings' numbers",
+         chosen="half a (2022-10-10/1, low; 2022-10-11/1, high): mean 1.9717 + 0.2485 (1.476 one-fly units of "
+                "0.1684) = 2.2202; half b (2022-10-10/2, low; 2022-11-10/1, high): 1.8916 + 0.2485 = 2.1401; the "
+                "flies' range 1.745 to 2.057 (the lock's constraint.ceilings hold the exact values)",
+         why="the entry's rule with E160's flies (the atypical distance from all four flies, the same for both "
+             "halves); the proposal's 2.18 used the four flies' mean"),
+    dict(id='start_check', point="how the first three evaluations return step 0's values",
+         chosen="the hold's memory is seeded with E139's saved held parameters of F, B and K at 1000 on each S wiring "
+                "(as log factors over E134's held point), so the hold's first simulation of each is E139's run; the "
+                "loss, each stage's error and the constraint's reading must match step 0's to E136's 6e-5, else the "
+                "lane stops",
+         why="E145's start check; E139's reads were held by E77's bisection, the fit holds by E136's secant, which "
+             "accepts a run within 0.5 % of its target, so a seeded start reproduces E139's run exactly"),
+    dict(id='new_bounds', point="the new coordinates' scales and bound penalty",
+         chosen="power and the exponent linear (0 to 1; 0 to 3 as k - 2), the per-claw threshold in units of 50 Hz "
+                "(0 to 1); E136's overshoot penalty, one one-fly unit per 0.1 of a coordinate, on every coordinate",
+         why="the entry's ranges in E136's form (A3's unit for the threshold); the first steps 0.5, 0.8 and -1 are "
+             "of the size of E136's log steps"),
+    dict(id='at_bound', point="'at a bound' for the new factors",
+         chosen="power at 0.98 or more, the per-claw threshold at 48 Hz or more (E136's 2 Hz), the exponent at 0.06 "
+                "or less or 2.94 or more (2 % of its range); APL->bouton and KC-KC within 2 % of either bound (E136's; "
+                "KC-KC's upper bound is Tom's x5.83); power 0 and 0 Hz are the start, fitted away and not bounds",
+         why="the entry names the ends; the tolerances are E136's in kind"),
+    dict(id='determined_con', point="the 0.010 rule for the constrained fit",
+         chosen="a factor is not determined when its return raises the constrained loss by under 0.010 and the "
+                "returned point still meets the ceiling; the point with every such factor returned is classed when "
+                "its loss is within 0.010 and it meets the ceiling",
+         why="'a returned point must still meet the ceiling'; a factor whose return leaves the ceiling carries the "
+             "constraint (outcome (i))"),
+    dict(id='budget', point='what counts toward 170 evaluations',
+         chosen="E136's maxfev: 170 calls of the loss per fit, the restart included, a revisited point counted; the "
+                "restart (half the first steps) when 15 or more are left",
+         why="E136's semantics, so that a resumed fit retraces the same calls"),
+    dict(id='drive_chunks', point="the drive at the rung over the 55 stimuli on hand",
+         chosen="computed in chunks of 17 stimuli (E161's drive_table did one pass); the chunked drive at the "
+                "family's antennal lobe must equal E161's one-pass table exactly on the hemibrain (part I)",
+         why="memory on atlas's 14 GB lane; with APL off a stimulus's claw input does not depend on the others"),
+    dict(id='drive_params', point="the parameters the drive at the rung is run at",
+         chosen="each wiring's APL16 fit's parameters (E161's drive_table), APL off, pn_inhadd 1000 and pn_inhsc as "
+                "the arm's",
+         why="with APL off the claws' input does not depend on the KCs' parameters; only the antennal lobe changes"),
+    dict(id='prepass', point="the breadth under the threshold factor",
+         chosen="E161's prepass_breadth (the base at the family's antennal lobe on the APL16 input, no per-claw "
+                "threshold), cached per wiring, power, read panel and rung in results/.../prepass/; at power 0 the "
+                "family's breadth itself, no pre-pass",
+         why="the entry's 'not taken again under the per-claw threshold or at the rung'"),
+    dict(id='restart', point="where each fit restarts",
+         chosen="the constrained fit from its best evaluation that meets the ceiling, else its lowest constrained "
+                "loss; the twin and the control from their lowest loss (E136's); the restart's point kept in "
+                "fit_restart_<arm>.json",
+         why="the entry; E136's record so that a resumed fit restarts where it did"),
+    dict(id='no_meeting', point="the constrained fit's records when no evaluation meets the ceiling",
+         chosen="no fitted point, no returns and no reads at it; fit_<arm>.json gives the lowest excess reached and "
+                "its evaluation, which is archived",
+         why="outcome (c): 'the note gives the lowest excess reached and the strength error there'"),
+    dict(id='control_reading', point="the constraint's reading in the control",
+         chosen="computed and saved at every evaluation, steering nothing",
+         why="cheap, and the rescore reads it beside; a permutation leaves the flies' co-response unchanged"),
+    dict(id='memory', point="atlas's supervisor",
+         chosen="the lane exits with code 75 after an evaluation once its memory passes 12 GB and is restarted from "
+                "its history; the history is written atomically; a SIGTERM (the meshing guard) keeps the claim",
+         why="the entry's supervisor; a restart retraces through the history with no simulation"),
+    dict(id='prediction', point="the written prediction per fit",
+         chosen="the entry's estimates quoted (PREDICTION), written by step 0's beside part before any fit's value is "
+                "read",
+         why="the entry gives the planner's odds; a planner may replace them before then"),
+    dict(id='reads_drive', point="the reads' drive",
+         chosen="at the rung, each read panel's odors left out (validation2's, the mixtures' sessions, the APL16 "
+                "panel's), its own pre-pass per panel",
+         why="the entry: 'no held-out read is set by its own odors'"),
+)
 
 
 # ---------------------------------------------------------------------------
-# pure pieces (no simulation; the tests plant values)
+# folders and small helpers
+
+DIRS: Dict[str, Path] = {}       # 'results', 'local', 'archive' in tests
+
+
+def out_dir() -> Path:
+    """<shared>/results/E170_calyx_gains_fit/ (created)."""
+    d = DIRS['results'] if 'results' in DIRS else H.results_dir(EXPERIMENT)
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def local_dir(part: str = '') -> Path:
+    """outputs/E170_calyx_gains_fit/[<part>/] (created)."""
+    d = DIRS['local'] if 'local' in DIRS else H.outputs_dir(EXPERIMENT)
+    d = d / part if part else d
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def archive_dir() -> Path:
+    """<shared>/data/model_outputs/E170_calyx_gains_fit/."""
+    return DIRS['archive'] if 'archive' in DIRS else H.shared_dir() / 'data' / 'model_outputs' / EXPERIMENT
+
+
+def read_dirs() -> List[Path]:
+    """Where the reads' runs are: outputs/.../read/, then the archive's."""
+    return [local_dir('read'), archive_dir() / 'read']
+
+
+def lock_path() -> Path:
+    return out_dir() / LOCK_NAME
+
+
+def _host() -> str:
+    return socket.gethostname().split('.')[0]
+
+
+def _now() -> str:
+    return time.strftime('%Y-%m-%d %H:%M')
+
+
+def _jsonable(x):
+    if isinstance(x, dict):
+        return {str(k): _jsonable(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_jsonable(v) for v in x]
+    if isinstance(x, (np.integer,)):
+        return int(x)
+    if isinstance(x, (np.floating,)):
+        return float(x)
+    if isinstance(x, np.bool_):
+        return bool(x)
+    if isinstance(x, np.ndarray):
+        return [_jsonable(v) for v in x.tolist()]
+    if isinstance(x, Path):
+        return str(x)
+    return x
+
+
+def _write_json(path: Path, obj) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f'.{path.name}.{_host()}.{os.getpid()}.tmp')
+    tmp.write_text(json.dumps(_jsonable(obj), indent=1, default=str) + '\n')
+    os.replace(tmp, path)
+
+
+def _read_json(path: Path) -> dict:
+    return json.loads(path.read_text()) if path.exists() else {}
+
+
+def _write_csv(df: pd.DataFrame, path: Path) -> Path:
+    """`df` to `path` atomically (a temporary file renamed), so that a stopped process never leaves it truncated."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f'.{path.name}.{_host()}.{os.getpid()}.tmp')
+    df.to_csv(tmp, index=False)
+    os.replace(tmp, path)
+    return path
+
+
+def _sha(x) -> str:
+    return hashlib.sha256(np.ascontiguousarray(np.asarray(x, dtype='<f8')).tobytes()).hexdigest()
+
+
+def _sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, 'rb') as f:
+        for b in iter(lambda: f.read(1 << 20), b''):
+            h.update(b)
+    return h.hexdigest()
+
+
+def _commits() -> dict:
+    return {k: v for k, v in H.code_commits().items() if not isinstance(v, (dict, list))}
+
+
+def rss_gb() -> float:
+    """This process's resident memory now (GB, /proc/self/status's VmRSS)."""
+    try:
+        for line in Path('/proc/self/status').read_text().splitlines():
+            if line.startswith('VmRSS:'):
+                return float(line.split()[1]) / 1024 ** 2
+    except OSError:
+        pass
+    return float('nan')
+
+
+def peak_rss_gb() -> float:
+    """This process's peak resident memory (GB)."""
+    return float(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss) / 1024 ** 2
+
+
+def fly_key(fly: str) -> str:
+    """A fly's name as a column suffix ('2022-10-10/1' -> '2022-10-10_1')."""
+    return str(fly).replace('/', '_')
+
+
+def _e160():
+    from experiments import E160_coresponders as E160
+    return E160
+
+
+def _e161():
+    from experiments import E161_kc_specific_gains as E161
+    return E161
+
+
+def _e139():
+    from experiments import E139_normalization_ladder as E139
+    return E139
+
+
+class MemoryRestart(RuntimeError):
+    """A lane's memory passed its limit after an evaluation: the process exits with EXIT_RESTART, to be restarted
+    from its history."""
+
+
+# ---------------------------------------------------------------------------
+# the coordinates (pure)
+
+def coord_value(k: str, v: float) -> float:
+    """A coordinate's value as reported: the factor for aplpn and kckc, the power, the per-claw threshold in Hz, the
+    breadth exponent k."""
+    if k in ('aplpn', 'kckc'):
+        return float(np.exp(v))
+    if k == 'power':
+        return float(v)
+    if k == 'claw_thr':
+        return CLAW_THR_UNIT * float(v)
+    if k == 'bexp':
+        return FAMILY_EXP + float(v)
+    raise ValueError(f'{k=}')
+
+
+def clip_coords(zv: Sequence[float]) -> Tuple[Tuple[float, ...], float]:
+    """COORDS' values clipped to BOUNDS and the bound penalty (E136's: one one-fly unit per BOUND_PENALTY_PER of
+    overshoot, summed over the coordinates)."""
+    zc, over = [], 0.0
+    for k, v in zip(COORDS, zv):
+        lo, hi = BOUNDS[k]
+        c = float(min(max(float(v), lo), hi))
+        over += abs(float(v) - c)
+        zc.append(c)
+    return tuple(zc), float(over / F.BOUND_PENALTY_PER)
+
+
+def at_bound(z: Mapping[str, float], keys: Optional[Sequence[str]] = None) -> List[str]:
+    """The coordinates of `keys` (default COORDS) at a bound (BOUND_ENDS, AT_BOUND_TOL): e.g. 'power high'."""
+    out = []
+    for k in (COORDS if keys is None else keys):
+        lo, hi = BOUNDS[k]
+        v, tol = float(z[k]), AT_BOUND_TOL[k]
+        if 'low' in BOUND_ENDS[k] and v - lo <= tol:
+            out.append(f'{k} low')
+        if 'high' in BOUND_ENDS[k] and hi - v <= tol:
+            out.append(f'{k} high')
+    return out
+
+
+def setting_coords(setting: str) -> Tuple[float, ...]:
+    """The coordinates of one of E139's settings at RUNG in E170's form (E139's `point_z`: aplpn and kckc; the new
+    factors at their start)."""
+    pz = _e139().point_z(setting, RUNG)
+    z = dict(aplpn=float(pz['aplpn']), kckc=float(pz['kckc']), power=0.0, claw_thr=0.0, bexp=0.0)
+    return tuple(z[k] for k in COORDS)
+
+
+def first_simplex() -> np.ndarray:
+    """Nelder-Mead's first simplex: the start, then the start plus each first step (E136's `run_nm`)."""
+    x0 = np.zeros(len(COORDS))
+    steps = np.array([FIRST_STEP[k] for k in COORDS], dtype=float)
+    return np.vstack([x0] + [x0 + steps[i] * np.eye(len(x0))[i] for i in range(len(x0))])
+
+
+# ---------------------------------------------------------------------------
+# the constraint (pure; the tests plant values)
 
 def matched_coresponse(values: pd.DataFrame, fly_rates: Mapping[str, float]) -> Dict[str, dict]:
-    """The model's co-response at each fly's response rate (E160's `matched_criterion`, `co_response`): per fly, the
-    matched criterion, the rate attained and the model's co-response."""
-    raise NotImplementedError
+    """The model's co-response at each fly's response rate (E160's `matched_criterion`, `responses`, `co_response`,
+    `fly_rate`, as E160's `model_stats` reads them): per fly, the matched criterion, the rate attained and the model's
+    co-response."""
+    E160 = _e160()
+    out = {}
+    for f, r in fly_rates.items():
+        cm = E160.matched_criterion(values.to_numpy(), float(r))
+        out[str(f)] = dict(criterion=float(cm), rate=float(E160.fly_rate(values, cm)),
+                           co=float(E160.co_response(E160.responses(values, cm))))
+    return out
 
 
 def ceiling_of(fly_co: Mapping[str, float], half: Sequence[str]) -> dict:
-    """The ceiling of one half: the half's flies' mean co-response plus the most atypical fly's distance among all the
-    flies (in one-fly units of all the flies, E160's `one_fly_unit` and `_loo_diffs`), with the unit, the atypical
-    distance and the bare range beside."""
-    raise NotImplementedError
+    """The ceiling of one half: the mean co-response of the half's flies plus the most atypical fly's distance from
+    the other flies' mean among all the flies of `fly_co` (E160's `one_fly_unit` and the largest leave-one-out
+    distance), with the unit, that distance (also in units), the half's mean and the flies' bare range beside."""
+    from kcq import population_fit as P
+    names = list(fly_co)
+    co = np.asarray([float(fly_co[f]) for f in names])
+    unit = float(P._one_fly_unit(co[:, None]))
+    atyp = float(np.max(np.abs(P._loo_diffs(co[:, None])[:, 0])))
+    miss = [f for f in half if f not in fly_co]
+    if miss or not half:
+        raise ValueError(f'the half names flies without a co-response: {miss}')
+    m = float(np.mean([float(fly_co[f]) for f in half]))
+    return dict(ceiling=m + atyp, half_mean=m, atyp=atyp, atyp_units=atyp / unit, unit=unit, flies=list(half),
+                range=[float(co.min()), float(co.max())], flies_mean=float(co.mean()))
 
 
 def excess_of(reading: float, ceiling: float, unit: float) -> float:
-    """The constraint's excess: (reading - ceiling) / unit where positive, else 0."""
-    raise NotImplementedError
+    """The constraint's excess: (reading - ceiling) / unit where positive, else 0 (NaN for a NaN reading)."""
+    if not np.isfinite(reading):
+        return float('nan')
+    return float(max(0.0, (float(reading) - float(ceiling)) / float(unit)))
 
 
-def constrained_loss(strength_loss: float, excess: float) -> float:
-    """The constrained loss: the twin's loss plus the excess (a wall: it steers only while outside)."""
-    raise NotImplementedError
+def constrained_loss(loss: float, excess: float) -> float:
+    """The constrained loss: the twin's loss plus the excess (a wall: zero inside, steering only outside)."""
+    return float(loss) + float(excess)
 
 
-def fitted_point(hist: pd.DataFrame, constrained: bool) -> Optional[dict]:
-    """A fit's best evaluation: the twin's (and the control's) the lowest loss; the constrained fit's the lowest
-    strength loss among the evaluations with no excess (None where none meets the ceiling)."""
-    raise NotImplementedError
+def meets(row: Mapping, half: str = 'a') -> bool:
+    """Whether an evaluation's constraint reading against `half` meets that half's ceiling (no excess)."""
+    v = float(row[f'excess_{half}'])
+    return bool(np.isfinite(v) and v <= 0.0)
 
 
-def liveness_line(fit: str, i: int, seconds: float, holds_met: int, n_holds: int, rss_gb: float) -> str:
-    """One evaluation's liveness line: the count, the seconds, the holds met and the memory; no value."""
-    raise NotImplementedError
+def _rows(hist) -> List[dict]:
+    return hist.to_dict('records') if isinstance(hist, pd.DataFrame) else [dict(r) for r in hist]
+
+
+def fitted_point(hist, constrained: bool) -> Optional[dict]:
+    """A fit's best evaluation: the lowest loss ('loss_sim': strength with the holds' penalty; the control's the
+    permutations' mean), among the evaluations that meet half a's ceiling for the constrained fit (None where none
+    does); the earlier on a tie."""
+    rows = _rows(hist)
+    if constrained:
+        rows = [r for r in rows if meets(r)]
+    if not rows:
+        return None
+    return min(rows, key=lambda r: (float(r['loss_sim']), int(r['eval'])))
+
+
+def lowest_excess(hist) -> Optional[dict]:
+    """The evaluation with the lowest excess over half a's ceiling (then the lowest loss): the constrained fit's record
+    where none meets it."""
+    rows = [r for r in _rows(hist) if np.isfinite(float(r['excess_a']))]
+    if not rows:
+        return None
+    return min(rows, key=lambda r: (float(r['excess_a']), float(r['loss_sim']), int(r['eval'])))
+
+
+def restart_row(hist, constrained: bool) -> dict:
+    """The evaluation a fit restarts from: the constrained fit's best that meets the ceiling, else its lowest
+    constrained loss; the twin's and the control's lowest loss (E136's)."""
+    rows = _rows(hist)
+    if constrained:
+        best = fitted_point(rows, True)
+        if best is not None:
+            return best
+        return min(rows, key=lambda r: (float(r['loss_fit']), int(r['eval'])))
+    return min(rows, key=lambda r: (float(r['loss_sim']), int(r['eval'])))
+
+
+def liveness_line(fit: str, i, seconds: float, holds_met: int, n_holds: int, rss: float, peak: float,
+                  what: str = 'eval') -> str:
+    """One evaluation's liveness line: the count, the seconds, the holds met and the memory, and no value."""
+    return (f'E170 {fit} {what} {i}: {seconds:.0f} s, holds met {int(holds_met)}/{int(n_holds)}, memory {rss:.1f} GB '
+            f'(peak {peak:.1f} GB), {_now()}')
+
+
+def outcome_letter(identity_failed: bool, any_meets: bool, met_where_fitted: Optional[bool],
+                   inside_where_read: Optional[bool], price_within_bar: Optional[bool], bands_kept: Optional[bool],
+                   at_bound_determined: Optional[bool]) -> str:
+    """The first of (z), (c), (d), (b), (a) that applies (the entry's order): (z) an identity failed; (c) no evaluation
+    met the ceiling; (d) met where fitted and not inside where read; (b) met and inside where read with a price beyond
+    the bar, a band left or a bound on a determined factor; (a) otherwise."""
+    if identity_failed:
+        return 'z'
+    if not any_meets or met_where_fitted is False:
+        return 'c'
+    if not inside_where_read:
+        return 'd'
+    if not price_within_bar or not bands_kept or at_bound_determined:
+        return 'b'
+    return 'a'
 
 
 # ---------------------------------------------------------------------------
-# the model
+# E136 in this experiment's folders, with the fits' arms
 
-def arm_def(name: str):
-    """A fit's arm as an E136 `Arm`: E139's step-3 arm at RUNG with COORDS searched."""
-    raise NotImplementedError
-
-
-def drive_at_rung(wiring: str) -> pd.Series:
-    """A KC's drive (E161's `kc_drive`) at the fit's own antennal lobe (RUNG), megamat's stimuli left out (E164's
-    form)."""
-    raise NotImplementedError
+def rung_kws(rung: Optional[float] = RUNG) -> Dict[str, float]:
+    """The antennal lobe's model kwargs at a rung (E139's `fit_arm_def`: pn_inhadd and pn_inhsc); {} for None, the
+    family's."""
+    if rung is None:
+        return {}
+    return dict(_e139().fit_arm_def(float(rung)).kws)
 
 
-def kc_factors(wiring: str, power: float, bexp: float) -> dict:
-    """The per-KC threshold factor (drive / mean) ** power and the APL->KC weights at exponent FAMILY_EXP + bexp on the
-    family's breadth taken again under that factor (E161's `prepass_breadth`; the family's own at power 0)."""
-    raise NotImplementedError
+def arm_defs() -> List[object]:
+    """The three fits' arms as E136 `Arm`s: E139's step-3 arm at RUNG with COORDS searched."""
+    base = _e139().fit_arm_def(RUNG)
+    return [F.Arm(s.arm, f'E170 {s.name}: {s.description} (at pn_inhadd {RUNG:g})', COORDS, dict(base.kws))
+            for s in FITS.values()]
 
 
-class FitModel:
-    """E136's ArmModel with the power and the exponent set at every evaluation (the weights in place, the threshold
-    factor on the simulator), before the hold."""
+@contextlib.contextmanager
+def context() -> Iterator[object]:
+    """E136 on the adopted measure (E139's `e136`) with its fit records, evaluations and archived evaluations in this
+    experiment's folders (`paths`) and the three fits' arms among its arms (`extra_arms`)."""
+    with _e139().e136() as F_, F_.paths(out=out_dir(), local=local_dir(), archive=archive_dir()), \
+            F_.extra_arms(*arm_defs()):
+        yield F_
 
-    def __init__(self, fit: str, wirings: Optional[Sequence[str]] = None):
-        raise NotImplementedError
+
+# ---------------------------------------------------------------------------
+# the KC factors: the drive, the threshold factor, the breadth and the APL->KC weights
+
+_DRIVE: Dict[tuple, Dict[str, pd.DataFrame]] = {}
+
+
+def drive_keep(panel: str) -> List[str]:
+    """The stimuli of the odors on hand kept for a read panel's drive (E161's `kept_stimuli` without the panel's
+    odors, E164's form); RuntimeError if a kept stimulus is one of them."""
+    E161 = _e161()
+    st = E161.on_hand()[1]
+    od = E161.panel_abbrevs(panel)
+    keep = E161.kept_stimuli(st, od)
+    ab = dict(zip(st['key'].astype(str), st['abbrev'].astype(str)))
+    bad = [k for k in keep if ab[str(k)] in set(od)]
+    if bad:
+        raise RuntimeError(f"the drive for {panel} would hold its odors: {bad}")
+    return keep
+
+
+def compute_drive_table(wiring: str, kws: Mapping[str, float], chunk: int = DRIVE_CHUNK) -> Dict[str, pd.DataFrame]:
+    """E161's `drive_table` at the antennal lobe of `kws` ({} the family's), run in chunks of `chunk` stimuli: each
+    KC's summed claw input on the odors on hand with APL off ('win' the response window, 'evoked' the window minus the
+    settled pre-odor window), the family on the combined input at the wiring's APL16 fit's parameters (with APL off the
+    claws' input does not depend on the KCs' parameters). Returns {'win', 'evoked'}: KCs x stimulus keys."""
+    from experiments import E134_population_baseline as B
+    from experiments import E83_cross_wiring_fit as E83
+    E161 = _e161()
+    X, _ = E161.on_hand()
+    p = dict(E83.saved_fit(wiring)['p'])
+    parts: Dict[str, list] = {'win': [], 'evoked': []}
+    for j0 in range(0, X.shape[1], int(chunk)):
+        Xc = X.iloc[:, j0:j0 + int(chunk)]
+        built = B.build_family(wiring, 'apl16', p, orn=Xc, extra_kws=dict(kws) or None)
+        r, s = built.sim(dict(p, **E161.APL_OFF))
+        mp, rv, order = built.vars()
+        keys = E161._stim_columns(s)
+        stg = B.read_model_stages(mp, rv, built.W, order, keys, built.glomeruli, ('pn', 'claw'))
+        kc = built.W.index.get_level_values(H.KC_ID_LEVEL)
+        for k, frame in (('win', stg[f'claw_{E161.DRIVE_WINDOW}']),
+                         ('evoked', stg[f'claw_{E161.DRIVE_WINDOW}'] - stg[f'claw_{E161.DRIVE_PRE}'])):
+            t = frame.groupby(np.asarray(kc), sort=False).sum()
+            t.index.name = H.KC_ID_LEVEL
+            t = t.reindex(s.index.get_level_values(H.KC_ID_LEVEL))
+            t.columns = pd.Index([str(c) for c in t.columns], name='stimulus')
+            parts[k].append(t.astype(float))
+        del built, r, s, mp, rv, stg
+        gc.collect()
+    return {k: pd.concat(v, axis=1) for k, v in parts.items()}
+
+
+def drive_table(wiring: str, rung: Optional[float] = RUNG) -> Dict[str, pd.DataFrame]:
+    """The drive tables at a rung's antennal lobe (`compute_drive_table`), cached in results/.../onhand/
+    <wiring>_inhadd<rung>_drive_<win|evoked>.parquet and in memory; at None (the family's) E161's own table."""
+    key = (wiring, rung)
+    if key in _DRIVE:
+        return _DRIVE[key]
+    if rung is None:
+        _DRIVE[key] = _e161().drive_table(wiring)
+        return _DRIVE[key]
+    paths = {k: out_dir() / 'onhand' / f'{wiring}_inhadd{float(rung):g}_drive_{k}.parquet' for k in ('win', 'evoked')}
+    if all(p.exists() for p in paths.values()):
+        _DRIVE[key] = {k: pd.read_parquet(p) for k, p in paths.items()}
+        return _DRIVE[key]
+    t = compute_drive_table(wiring, rung_kws(rung))
+    want = list(_e161().on_hand()[1]['key'].astype(str))
+    for k, d in t.items():
+        if [str(c) for c in d.columns] != want:
+            raise RuntimeError(f'{wiring}: the chunked drive table has other stimuli than the odors on hand')
+        p = paths[k]
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_name(f'.{p.name}.{_host()}.{os.getpid()}.tmp')
+        d.to_parquet(tmp)
+        os.replace(tmp, p)
+    _DRIVE[key] = t
+    return t
+
+
+def kc_drive_at(wiring: str, panel: str, rung: Optional[float] = RUNG, kind: str = 'win') -> pd.Series:
+    """A KC's drive for a read panel: its mean over the kept stimuli (`drive_keep`) of the drive table at the rung,
+    indexed as E161's `kc_meta`."""
+    meta = _e161().kc_meta(wiring)
+    t = drive_table(wiring, rung)[kind]
+    return t[drive_keep(panel)].mean(axis=1).reindex(meta.index)
+
+
+def prepass_tag(power: float, panel: str, rung: Optional[float]) -> str:
+    """A pre-pass's cache tag: 'drive<power>[_inhadd<rung>]_without_<panel>' (power by repr, so that 0.5 is E164's
+    'drive0.5_without_megamat' at the family's antennal lobe)."""
+    return f'drive{float(power)!r}' + ('' if rung is None else f'_inhadd{float(rung):g}') + f'_without_{panel}'
+
+
+def kc_factors(wiring: str, power: float, bexp: float, panel: str = PANEL, rung: Optional[float] = RUNG,
+               prepass_root: Optional[Path] = None) -> dict:
+    """The per-KC factors of a point on a wiring for a read panel: 'thr_factor' (None at power 0; else (drive / mean)
+    ** power, E161's `power_factor`, the drive `kc_drive_at`), 'breadth' (the family's at power 0; else taken again
+    under the factor by E161's `prepass_breadth`, cached under `prepass_root`, default this experiment's results),
+    'wAPLKC' (None at power 0 and exponent 2: the build's own weights; else the family's normalized per-claw APL->KC
+    weights times the breadth factor at FAMILY_EXP + bexp, E161's `weighted`), 'prepass' and 'record' (the factors'
+    summary for the run's info: power, exponent, panel, rung, the factor's range and sha256, the pre-pass's)."""
+    from experiments import E83_cross_wiring_fit as E83
+    E161 = _e161()
+    power, bexp = float(power), float(bexp)
+    Pp = E83.wiring_parts(wiring)
+    fam = Pp['breadth'].astype(float)
+    thr, breadth, prep = None, fam, None
+    if power != 0.0:
+        drive = kc_drive_at(wiring, panel, rung)
+        thr = E161.power_factor(drive, power)
+        root = Path(prepass_root) if prepass_root is not None else out_dir()
+        breadth, prep = E161.prepass_breadth(wiring, thr, prepass_tag(power, panel, rung), root=root, label='E170')
+    wa = None if (power == 0.0 and bexp == 0.0) else E161.weighted(Pp['wnorm']['wAPLKC'], breadth, FAMILY_EXP + bexp)
+    rec = dict(power=power, exponent=FAMILY_EXP + bexp, panel=panel, rung=rung,
+               thr_factor_min=None if thr is None else float(thr.min()),
+               thr_factor_max=None if thr is None else float(thr.max()),
+               thr_factor_sha256=None if thr is None else _sha(thr.to_numpy()),
+               breadth_sha256=_sha(breadth.to_numpy()), wAPLKC_sha256=None if wa is None else _sha(wa.to_numpy()),
+               prepass=None if prep is None else {k: v for k, v in prep.items() if k != 'history'})
+    return dict(thr_factor=thr, breadth=breadth, wAPLKC=wa, prepass=prep, record=rec,
+                meta_index=E161.kc_meta(wiring).index if thr is not None else None)
+
+
+def _closure(sim) -> dict:
+    return dict(zip(sim.__code__.co_freevars, sim.__closure__))
+
+
+def apply_kc(built, fac: Mapping, w0: np.ndarray, sim0: Callable) -> None:
+    """A point's KC factors set on a built wiring: its unscaled APL->KC weights (in the simulator's own array, in
+    place) to `fac`'s, or back to the build's own `w0` byte for byte; its simulator `sim0` called with the threshold
+    factor (`kc_thr_factor`, per KC in output order), or `sim0` itself without one."""
+    c = _closure(sim0)['wAPLKC_unscaled'].cell_contents
+    w = w0 if fac['wAPLKC'] is None else np.asarray(fac['wAPLKC'].to_numpy(dtype=float))
+    if c.size != np.asarray(w).size:
+        raise RuntimeError(f'wAPLKC_unscaled: {c.size} weights in the simulator, {np.asarray(w).size} given')
+    c[...] = np.asarray(w).reshape(c.shape)
+    thr = fac['thr_factor']
+    if thr is None:
+        built.sim = sim0
+    else:
+        built.sim = partial(sim0, kc_thr_factor=thr.reindex(fac['meta_index']).to_numpy(dtype=float))
+
+
+def build_model(wiring: str, panel: str, params: Mapping[str, float], z: Mapping[str, float],
+                rung: Optional[float] = RUNG, orn: Optional[pd.DataFrame] = None,
+                prepass_root: Optional[Path] = None):
+    """A point's model on one wiring and a panel's input (or `orn`) at `params`: E134's `build_family` with the rung's
+    antennal lobe and the per-claw threshold (`claw_thr` in Hz where above 0), then its KC factors for the panel
+    (`kc_factors`, `apply_kc`). Returns (Built, the factors)."""
+    from experiments import E134_population_baseline as B
+    kws = rung_kws(rung)
+    ct = CLAW_THR_UNIT * float(z.get('claw_thr', 0.0))
+    if ct > 0:
+        kws['claw_thr'] = ct
+    built = B.build_family(wiring, panel, dict(params), orn=orn, extra_kws=kws or None)
+    sim0 = built.sim
+    w0 = _closure(sim0)['wAPLKC_unscaled'].cell_contents.copy()
+    fac = kc_factors(wiring, float(z.get('power', 0.0)), float(z.get('bexp', 0.0)), panel, rung, prepass_root)
+    apply_kc(built, fac, w0, sim0)
+    built.info.update(e170=dict(fac['record'], claw_thr=ct if ct > 0 else None, kws=kws))
+    return built, fac
+
+
+class FitModel(F.ArmModel):
+    """E136's `ArmModel` of one fit's arm on the S wirings, with the threshold factor's power and the breadth
+    exponent set on each wiring before its hold (`set_kc`: the APL->KC weights in place, the simulator called with the
+    threshold factor), the per-claw threshold by rebuilding (CLAW_MODE), and the hold's memory seeded with E139's held
+    points (`seed`). Each run's info carries its factors' record under 'e170'."""
+
+    def __init__(self, arm: str, wirings: Optional[Sequence[str]] = None, lock: Optional[Mapping] = None,
+                 rung: Optional[float] = RUNG, prepass_root: Optional[Path] = None):
+        super().__init__(arm, wirings, claw_mode=CLAW_MODE, lock=lock)
+        self.rung = rung
+        self.prepass_root = prepass_root
+        self._sim0: Dict[str, Callable] = {}
+        self._seen: Dict[str, object] = {}
+        self._w0: Dict[str, np.ndarray] = {}
+        self.kc_records: Dict[str, dict] = {}
+        for w in self.wirings:
+            self._capture(w)
+
+    def _capture(self, wiring: str) -> None:
+        """Keeps a new build's own simulator and checks its unscaled APL->KC weights are the first build's."""
+        b = self.built[wiring]
+        if self._seen.get(wiring) is b:
+            return
+        self._sim0[wiring] = b.sim
+        w = _closure(b.sim)['wAPLKC_unscaled'].cell_contents
+        if wiring not in self._w0:
+            self._w0[wiring] = w.copy()
+        elif not np.array_equal(w, self._w0[wiring]):
+            raise RuntimeError(f"{wiring}: a rebuild's APL->KC weights differ from the first build's")
+        self._seen[wiring] = b
+
+    def _rebuild(self, wiring: str, kws: Mapping) -> None:
+        self._sim0.pop(wiring, None)
+        self._seen.pop(wiring, None)
+        super()._rebuild(wiring, kws)
+        self._capture(wiring)
+
+    def set_kc(self, wiring: str, z: Mapping[str, float]) -> None:
+        """The KC factors of `z` on a wiring's current build (`kc_factors` on megamat, `apply_kc`)."""
+        self._capture(wiring)
+        fac = kc_factors(wiring, float(z.get('power', 0.0)), float(z.get('bexp', 0.0)), PANEL, self.rung,
+                         self.prepass_root)
+        apply_kc(self.built[wiring], fac, self._w0[wiring], self._sim0[wiring])
+        self.kc_records[wiring] = fac['record']
+
+    def hold(self, wiring: str, z: Mapping[str, float]):
+        self.set_kc(wiring, z)
+        return super().hold(wiring, z)
 
     def run(self, z: Mapping[str, float], tag_prefix: str = '') -> Dict[str, object]:
-        raise NotImplementedError
+        runs = super().run(z, tag_prefix)
+        for w, run in runs.items():
+            run.info['e170'] = dict(self.kc_records[w])
+        return runs
+
+    def seed(self, seeds: Sequence[Mapping]) -> None:
+        """The hold's memory seeded with held points (`start_seeds`: per setting its coordinates and, per wiring, the
+        log factors of its held threshold and APL->KC scale over the start, and the held parameters, which
+        `params_for` must return to 1e-12)."""
+        for s in seeds:
+            z = dict(zip(COORDS, s['coords']))
+            for w in self.wirings:
+                xt, xa = s['x'][w]
+                p, _, _ = self.params_for(w, z, xt, xa)
+                want = s['params'][w]
+                bad = {k: (p[k], v) for k, v in want.items() if k in p
+                       and abs(p[k] - float(v)) > 1e-12 * max(abs(float(v)), 1e-300)}
+                if bad:
+                    raise RuntimeError(f"{s['setting']} {w}: the seed does not return E139's held parameters: {bad}")
+                self.memory[w].append((tuple(float(c) for c in s['coords']), float(xt), float(xa)))
+
+
+def _run_info(tag: str, dirs: Sequence[Path]) -> dict:
+    d = next((Path(x) for x in dirs if (Path(x) / f'{tag}_run.json').exists()), None)
+    if d is None:
+        raise FileNotFoundError(f'{tag}_run.json not in {[str(x) for x in dirs]}')
+    return json.loads((d / f'{tag}_run.json').read_text())
+
+
+def start_seeds(wirings: Sequence[str]) -> List[dict]:
+    """The hold's seeds: for each of E139's settings F, B, K at RUNG, its coordinates (`setting_coords`) and per
+    wiring E139's saved megamat read's held parameters, with the log factors of its threshold and APL->KC scale over
+    the wiring's start (E134's held point, E136's `start_params`)."""
+    E139 = _e139()
+    out = []
+    for s in START_SETTINGS:
+        rec = dict(setting=s, coords=setting_coords(s), x={}, params={})
+        for w in wirings:
+            info = _run_info(E139.point_tag(E139.Point(s, RUNG, PANEL, w)), E139.read_dirs())
+            p = {k: float(v) for k, v in info['params'].items()}
+            base, _ = F.start_params(w)
+            rec['x'][w] = (float(np.log(p['fixed_thr'] / base['fixed_thr'])),
+                           float(np.log(p['wAPLKC_scale'] / base['wAPLKC_scale'])))
+            rec['params'][w] = p
+        out.append(rec)
+    return out
 
 
 # ---------------------------------------------------------------------------
 # the loss
 
-class ConstraintReading:
-    """The constraint's reading on a set of S runs: per wiring, E160's megamat soma reading of record, the model's
-    co-response at each half-a fly's response rate, their mean; the mean over S; the excess over the ceiling; the
-    reading at the criterion of record beside."""
+def constraint_record() -> dict:
+    """The constraint's flies (E160's at its reading of record): their names, response rates and co-responses at the
+    criterion of record, the criterion, the halves' fly names (E136's split of the soma flies) and each half's ceiling
+    (`ceiling_of`)."""
+    E160 = _e160()
+    fs = E160.fly_side(CO_READING)
+    names = [str(f) for f in fs['names']]
+    st = fs['stats'][E160.RECORD]
+    rates = {f: float(st.loc[f, 'rate']) for f in names}
+    co = {f: float(st.loc[f, 'co_response']) for f in names}
+    halves_e136 = F.split_names(F.all_flies(('kc_soma',))['kc_soma'])
+    halves = {h: [str(f) for f in halves_e136[HALF_OF[h]]] for h in HALF_OF}
+    if sorted(halves['a'] + halves['b']) != sorted(names):
+        raise RuntimeError(f"E136's soma halves {halves} are not E160's flies {names}")
+    levels = E160.megamat_levels()
+    return dict(reading=CO_READING, reading_name=E160.RECORD_READING, criterion=float(fs['crits'][E160.RECORD]),
+                flies=names, rates=rates, co=co, levels={k: list(v) for k, v in levels.items()}, halves=halves,
+                ceilings={h: ceiling_of(co, halves[h]) for h in halves}, flies_mean=float(fs['mean']),
+                unit=float(fs['unit']), atyp=float(fs['atyp']))
 
-    def __init__(self, half: str = 'fit'):
-        raise NotImplementedError
+
+class ConstraintReading:
+    """The constraint's reading of a set of runs (E160's soma reading of record at megamat, `model_values`): on each
+    wiring the model's co-response at each fly's response rate (`matched_coresponse`) and at the criterion of record;
+    per half the mean over the wirings of the mean over the half's flies, and its excess over the half's ceiling. Keys:
+    'co_matched_<a|b>', 'excess_<a|b>', 'co_record', 'excess_record_<a|b>', each wiring's 'co_matched_<a|b>_<w>', and
+    each fly's 'co_<w>_<fly>', 'rate_attained_<w>_<fly>'."""
+
+    def __init__(self, rec: Mapping):
+        self.rec = dict(rec)
+        self.rates = {str(f): float(r) for f, r in rec['rates'].items()}
+        if 'lock_checked' not in _e160()._C:
+            _e160().require_lock()
+            _e160()._C['lock_checked'] = True
+
+    def wiring_values(self, run, wiring: str) -> pd.DataFrame:
+        return _e160().model_values(run, CO_READING, wiring)
 
     def __call__(self, runs: Mapping[str, object]) -> Dict[str, float]:
-        raise NotImplementedError
+        E160 = _e160()
+        out: Dict[str, float] = {}
+        per = {h: [] for h in HALF_OF}
+        rec_vals = []
+        for w, run in runs.items():
+            v = self.wiring_values(run, w)
+            m = matched_coresponse(v, self.rates)
+            for f, x in m.items():
+                out[f'co_{w}_{fly_key(f)}'] = x['co']
+                out[f'rate_attained_{w}_{fly_key(f)}'] = x['rate']
+            for h in HALF_OF:
+                x = float(np.mean([m[f]['co'] for f in self.rec['halves'][h]]))
+                out[f'co_matched_{h}_{w}'] = x
+                per[h].append(x)
+            r = float(E160.co_response(E160.responses(v, float(self.rec['criterion']))))
+            out[f'co_record_{w}'] = r
+            out[f'rate_record_{w}'] = float(E160.fly_rate(v, float(self.rec['criterion'])))
+            rec_vals.append(r)
+        unit = float(self.rec['unit'])
+        for h in HALF_OF:
+            ce = float(self.rec['ceilings'][h]['ceiling'])
+            out[f'co_matched_{h}'] = float(np.mean(per[h]))
+            out[f'excess_{h}'] = excess_of(out[f'co_matched_{h}'], ce, unit)
+        out['co_record'] = float(np.mean(rec_vals))
+        for h in HALF_OF:
+            out[f'excess_record_{h}'] = excess_of(out['co_record'], float(self.rec['ceilings'][h]['ceiling']), unit)
+        return out
+
+
+class FitLoss:
+    """A fit's loss on a set of S runs: E136's `StageLoss` on the readable stages against half a (permuted for the
+    control), the holds' penalty ('loss_sim'), the constraint's reading (`ConstraintReading`) and the fit's objective
+    'loss_fit' (`constrained_loss` against half a for the constrained fit, 'loss_sim' otherwise)."""
+
+    def __init__(self, spec: FitSpec, stages: Sequence[str], lock134: Mapping, co_rec: Mapping,
+                 check_pn: bool = True):
+        from data_prep import stage_population_data as D
+        perms = F.permutations(list(D.panel_odors(PANEL))) if spec.control else None
+        self.spec = spec
+        self.stage = F.StageLoss(stages, F.Flies('fit', stages, perms=perms), lock134, check_pn=check_pn)
+        self.co = ConstraintReading(co_rec)
+
+    def __call__(self, runs: Mapping[str, object]) -> Dict[str, float]:
+        res = dict(self.stage(runs))
+        res['hold_penalty'] = F.hold_penalty(runs)
+        res['loss_sim'] = res['loss_stages'] + res['hold_penalty']
+        res.update(self.co(runs))
+        res['loss_fit'] = (constrained_loss(res['loss_sim'], res['excess_a']) if self.spec.constrained
+                           else res['loss_sim'])
+        return res
+
+
+# the values the start check compares (step 0's from the saved runs, the fit's first three evaluations)
+START_KEYS: Tuple[str, ...] = ('loss_stages', 'stage_error', 'co_matched_a', 'co_matched_b', 'co_record')
+
+
+def start_check(got: Mapping[str, float], want: Mapping[str, float], tol: float = F.START_CHECK_TOL) -> List[str]:
+    """The keys of `want` (step 0's values) that `got` does not return to `tol` (a NaN on either side fails)."""
+    bad = []
+    for k, v in want.items():
+        g = got.get(k)
+        if g is None or not np.isfinite(float(g)) or not np.isfinite(float(v)) or abs(float(g) - float(v)) > tol:
+            bad.append(k)
+    return bad
 
 
 # ---------------------------------------------------------------------------
-# the lock and the parts
+# the lock
 
-def lock_contents() -> dict:
-    """The definitions, the ceilings of both halves, the first steps, the budgets, the saved runs with digests and the
-    open points."""
-    raise NotImplementedError
-
-
-def write_lock() -> dict:
-    """experiments/E170_lock.json and results/.../lock.json with the same bytes."""
-    raise NotImplementedError
-
-
-def require_lock(check: bool = True) -> dict:
-    """The committed lock (PermissionError before)."""
-    raise NotImplementedError
+def run_digest(tag: str, dirs: Sequence[Path]) -> dict:
+    """A saved run's digest: the sha256 of its run.json and of its responses and spike counts with APL on and off,
+    and one sha256 over them; the folder it was found in."""
+    from kcq import stage_readings as R
+    d = next((Path(x) for x in dirs if (Path(x) / f'{tag}_run.json').exists()), None)
+    if d is None:
+        return dict(tag=tag, saved=False)
+    names = [f'{tag}_run.json'] + [f'{tag}_{R.CONDITION_FILE[c]}_{k}.parquet' for c in R.CONDITIONS
+                                   for k in ('responses', 'spike_counts')]
+    shas = {n: _sha256_file(d / n) for n in names if (d / n).exists()}
+    return dict(tag=tag, saved=len(shas) == len(names), folder=str(d), files=shas,
+                sha256=hashlib.sha256(json.dumps(shas, sort_keys=True).encode()).hexdigest())
 
 
-def part_identity(log=print) -> dict:
-    """The identities: the start through the fit's path against E139's saved megamat reads on S; the builder against
-    E164's power-0.5, E163's 40 Hz and E161's exponent-0 runs; the constraint's reading against E160's matched
-    values."""
-    raise NotImplementedError
+def saved_run_tags(setting: str, wiring: str) -> Tuple[str, List[Path]]:
+    """A saved setting's megamat run on a wiring: (its tag, the folders it is in)."""
+    from experiments import E134_population_baseline as B
+    from kcq import stage_readings as R
+    if setting == 'family':
+        return B.tag_of(B.Point(PANEL, 'held', wiring)), R.step3_dirs()
+    exp, name = setting.split(':')
+    if exp == 'E139':
+        E139 = _e139()
+        s, r = E139.parse_variant(name)
+        return E139.point_tag(E139.Point(s, r, PANEL, wiring)), E139.read_dirs()
+    if exp == 'E161':
+        E161 = _e161()
+        return E161.read_tag(name, PANEL, wiring), E161.read_dirs()
+    if exp == 'E163':
+        from experiments import E163_claw_forms as E163
+        arm, base = name.split('_', 1)
+        return E163.read_tag(arm, base, PANEL, wiring), E163.read_dirs()
+    if exp == 'E164':
+        from experiments import E164_apl_evenness_stages as E164
+        return E164.read_tag(name, PANEL, wiring), E164.read_dirs()
+    raise ValueError(f'{setting=}')
 
 
-def part_step0(log=print) -> dict:
-    """Step 0's tables (no simulation): both losses on the saved runs against both halves, on S and on T."""
-    raise NotImplementedError
+def load_saved(setting: str, wiring: str):
+    """A saved setting's megamat run on a wiring (`saved_run_tags`, kcq.stage_readings' `load_step3_run`)."""
+    from kcq import stage_readings as R
+    tag, dirs = saved_run_tags(setting, wiring)
+    return R.load_step3_run(tag, dirs=dirs)
 
 
-def part_fit(fit: str, lane: str) -> dict:
-    """One fit, resumable from its history, liveness lines only in the log."""
-    raise NotImplementedError
+def inventory(log=print) -> List[dict]:
+    """The saved runs the lock lists, with digests (`run_digest`): every setting of TABLE_SETTINGS on the eight
+    wirings, and the builder identities' runs on S."""
+    rows = []
+    for name, what in TABLE_SETTINGS:
+        for w in F.WIRINGS:
+            tag, dirs = saved_run_tags(name, w)
+            rows.append(dict(group='table', setting=name, wiring=w, what=what, **run_digest(tag, dirs)))
+    for name, spec in BUILDER_IDENTITIES.items():
+        if any(r['setting'] == name for r in rows):
+            continue
+        for w in F.S_WIRINGS:
+            tag, dirs = saved_run_tags(name, w)
+            rows.append(dict(group='builder_identity', setting=name, wiring=w, **run_digest(tag, dirs)))
+    log(f'E170 lock: {len(rows)} saved runs digested ({sum(r["saved"] for r in rows)} saved)')
+    return rows
 
 
-def part_determined(fit: str) -> dict:
-    """The single-factor returns of a fitted point."""
-    raise NotImplementedError
+def _lock_sha(rec: Mapping) -> str:
+    body = {k: v for k, v in rec.items() if k not in ('sha256', 'time', 'host')}
+    return hashlib.sha256(json.dumps(_jsonable(body), sort_keys=True).encode()).hexdigest()
 
 
-def part_rescore(fit: str) -> pd.DataFrame:
-    """Every evaluation scored against both halves on strength, the constraint's two readings and every view."""
-    raise NotImplementedError
+def _file_entry(path: Path) -> dict:
+    return dict(path=str(Path(path).relative_to(H.HERE)) if str(path).startswith(str(H.HERE)) else str(path),
+                sha256=_sha256_file(Path(path)))
 
 
-def part_archive(fit: str, evals: Optional[Sequence[int]] = None) -> List[int]:
-    """The handover: this host's evaluations copied to the model-output archive."""
-    raise NotImplementedError
+def lock_contents(inv: Optional[List[dict]] = None, log=print) -> dict:
+    """The lock: the definitions, the model and its five coordinates with their bounds, first steps and the start
+    settings, the budgets and the hold, the stage loss's stages, the constraint with the ceilings of both halves read
+    from the flies, the drive's kept stimuli, the classes, outcomes, chances and the prediction, the saved runs with
+    digests, the locks and records it rests on, and OPEN_POINTS."""
+    from data_prep import stage_population_data as D
+    from kcq import stage_readings as R
+    E161 = _e161()
+    inv = inventory(log) if inv is None else inv
+    co = constraint_record()
+    with context() as F_:
+        gate = F_.require_gate()
+        stages = list(F_.readable_stages(gate['classes']))
+    claw_chk = H.results_dir(F.EXPERIMENT) / 'measure_strength' / 'claw_thr_check.json'
+    keep = drive_keep(PANEL)
+    rec = dict(
+        experiment=EXPERIMENT, part='lock', script=SCRIPT, planner=PLANNER, entry=ENTRY,
+        commits=_commits(), definitions=DEFINITIONS,
+        model=dict(rung=RUNG, kws=rung_kws(RUNG), arms={s.name: asdict(s) for s in FITS.values()},
+                   family=("C2's breadth-2 APL-effect fit (E67) on E72 part B's eight wirings, each at its own fit "
+                           "(E83)"),
+                   wirings=dict(S=list(F.S_WIRINGS), T=list(F.T_WIRINGS)), claw_mode=CLAW_MODE,
+                   claw_thr_check=dict(path=str(claw_chk), sha256=_sha256_file(claw_chk) if claw_chk.exists() else None,
+                                       exact=_read_json(claw_chk).get('exact'))),
+        coords=dict(names=list(COORDS), bounds={k: list(v) for k, v in BOUNDS.items()},
+                    bounds_as_values={k: [coord_value(k, v) for v in BOUNDS[k]] for k in COORDS},
+                    first_steps=dict(FIRST_STEP), first_steps_as_values={k: coord_value(k, v)
+                                                                         for k, v in FIRST_STEP.items()},
+                    first_simplex=first_simplex().tolist(), start_settings=list(START_SETTINGS),
+                    start_settings_coords={s: list(setting_coords(s)) for s in START_SETTINGS},
+                    bound_ends={k: list(v) for k, v in BOUND_ENDS.items()}, at_bound_tol=dict(AT_BOUND_TOL),
+                    family_exp=FAMILY_EXP, claw_thr_unit=CLAW_THR_UNIT, kckc_limit=KCKC_LIMIT,
+                    free=len(COORDS), held=list(F.HELD), max_free=F.MAX_FREE),
+        search=dict(method='Nelder-Mead (scipy), E136 fit_arm\'s form', maxfev=MAXFEV, restarts=1,
+                    restart_min_left=F.RESTART_MIN_LEFT, restart_steps='half the first steps', xatol=F.XATOL,
+                    fatol=F.FATOL, bound_penalty_per=F.BOUND_PENALTY_PER, not_determined=F.NOT_DETERMINED,
+                    start_check_tol=F.START_CHECK_TOL, start_check_keys=list(START_KEYS)),
+        hold=dict(tol=F.HOLD_TOL, max_sims=F.HOLD_MAX_SIMS, first_max_sims=F.HOLD_FIRST_MAX_SIMS,
+                  range=list(F.HOLD_RANGE), miss_per=F.HOLD_MISS_PER, slope0=dict(F.HOLD_SLOPE0),
+                  targets="E134's held_targets for megamat on each wiring (E136's ArmModel)",
+                  seeds="E139's saved held parameters of F, B and K at 1000 on each S wiring"),
+        loss=dict(measure=MEASURE, stages=stages, half='a (E136\'s fit half)', views=list(F.MEASURES[MEASURE]),
+                  reading="E136's StageLoss on S's mean views ('common'), check_pn",
+                  control=dict(perm_seed=F.PERM_SEED, n_perms=F.N_PERMS,
+                               odors=list(D.panel_odors(PANEL)))),
+        constraint=co,
+        drive=dict(window=E161.DRIVE_WINDOW, chunk=DRIVE_CHUNK, kept_for_megamat=keep, n_kept=len(keep),
+                   n_on_hand=int(E161.on_hand()[0].shape[1]), rung_kws=rung_kws(RUNG),
+                   prepass="E161's prepass_breadth (E10's PREPASS brackets; the base at the family's antennal lobe on "
+                           "the APL16 input)"),
+        budgets=dict(evaluations_per_fit=MAXFEV, restarts=1, returns='each factor alone, then all not determined',
+                     reads=68, fits=list(FITS)),
+        lanes=dict(con="viki, 16 threads, first", twin="atlas, 8 threads, then to viki by its history",
+                   perm="behind the twin"),
+        classes=CLASSES, outcomes=OUTCOMES, outcome_order=list(OUTCOME_ORDER), chances=CHANCES,
+        prediction=PREDICTION, named_hard_to_defend=list(NAMED_HARD_TO_DEFEND),
+        table_settings=[dict(name=n, what=w) for n, w in TABLE_SETTINGS],
+        builder_identities={k: dict(v) for k, v in BUILDER_IDENTITIES.items()},
+        inventory=inv, inventory_summary=dict(n=len(inv), n_saved=int(sum(bool(r['saved']) for r in inv)),
+                                              missing=[f"{r['setting']}|{r['wiring']}" for r in inv if not r['saved']]),
+        locks=dict(e134=_file_entry(H.HERE / 'experiments' / 'E134_lock.json'),
+                   e160=_file_entry(H.HERE / 'experiments' / 'E160_lock.json'),
+                   e161=_file_entry(H.HERE / 'experiments' / 'E161_lock.json'),
+                   e139_script=_file_entry(H.HERE / 'experiments' / 'E139_normalization_ladder.py'),
+                   e136_script=_file_entry(H.HERE / 'experiments' / 'E136_stage_population_fit.py')),
+        e134_lock_sha256=R.require_lock().get('sha256'),
+        open_points=[dict(p) for p in OPEN_POINTS],
+        host=_host(), time=_now())
+    rec = json.loads(json.dumps(_jsonable(rec), default=str))
+    rec['sha256'] = _lock_sha(rec)
+    return rec
 
 
-def part_read(lane: str, reverse: bool = False, reclaim: bool = False) -> None:
-    """The 68 reads."""
-    raise NotImplementedError
+def stats_written() -> List[str]:
+    """Any statistic or fit record of this experiment already in results/ (the lock comes first)."""
+    found = []
+    for pat in ('identity*', 'step0*', 'fit_*', 'reads_*', 'rescore_*', 'determined_*', 'score*', 'classes.json'):
+        found += [str(p) for p in out_dir().glob(pat)]
+    return sorted(found)
+
+
+def make_lock(log=print) -> dict:
+    """Writes the lock (results/.../lock.json and experiments/E170_lock.json, the same bytes, with 'sha256' of its
+    contents); refuses a different existing lock or any statistic written before it. Then commit the copy."""
+    rec = lock_contents(log=log)
+    old_p = LOCK_COPY if LOCK_COPY.exists() else (lock_path() if lock_path().exists() else None)
+    if old_p is not None:
+        old = json.loads(old_p.read_text())
+        if old.get('sha256') == rec['sha256']:
+            log(f'{old_p} exists with these contents: not rewritten')
+            return old
+        raise RuntimeError(f'{old_p} exists and differs: the lock is not rewritten')
+    found = stats_written()
+    if found:
+        raise PermissionError(f'statistics exist before the lock ({found[:3]}): the lock comes first')
+    txt = json.dumps(rec, indent=1) + '\n'
+    LOCK_COPY.write_text(txt)
+    tmp = lock_path().with_name(f'.{LOCK_NAME}.{_host()}.{os.getpid()}.tmp')
+    tmp.write_text(txt)
+    os.replace(tmp, lock_path())
+    log(f'wrote {LOCK_COPY} and {lock_path()} (sha256 {rec["sha256"]}); commit {LOCK_COPY.name} before any other part')
+    return rec
+
+
+def check_lock_constants(lock: Mapping) -> None:
+    """The code's coordinates, bounds, first steps, budget and open points are the lock's (ValueError otherwise)."""
+    bad = []
+    c = lock.get('coords') or {}
+    if c.get('names') != list(COORDS) or c.get('bounds') != {k: list(v) for k, v in BOUNDS.items()}:
+        bad.append('coordinates')
+    if c.get('first_steps') != dict(FIRST_STEP):
+        bad.append('first steps')
+    if (lock.get('search') or {}).get('maxfev') != MAXFEV:
+        bad.append('budget')
+    if [p.get('id') for p in lock.get('open_points') or []] != [p['id'] for p in OPEN_POINTS]:
+        bad.append('open points')
+    if (lock.get('model') or {}).get('claw_mode') != CLAW_MODE:
+        bad.append('claw mode')
+    if bad:
+        raise ValueError(f"the code's constants differ from the lock's: {bad}")
+
+
+def require_lock(check: bool = True, copy: Optional[Path] = None, shared: Optional[Path] = None) -> dict:
+    """The committed lock: LOCK_COPY committed with no uncommitted change, the same bytes as the shared copy, its
+    sha256 its contents'; with `check` the code's constants the lock's. PermissionError before; ValueError for a
+    changed constant or sha256."""
+    from kcq import stage_readings as R
+    copy = LOCK_COPY if copy is None else Path(copy)
+    if not copy.exists():
+        raise PermissionError(f'{copy.name}: no lock yet (--part lock, then commit it)')
+    if not R._committed(copy):
+        raise PermissionError(f'{copy.name} is not committed (or has uncommitted changes)')
+    shared = lock_path() if shared is None else Path(shared)
+    if not shared.exists() or shared.read_bytes() != copy.read_bytes():
+        raise PermissionError(f'{shared} differs from the committed {copy.name}')
+    lock = json.loads(copy.read_text())
+    if lock.get('sha256') != _lock_sha(lock):
+        raise ValueError(f'{copy.name}: its sha256 does not match its contents')
+    if check:
+        check_lock_constants(lock)
+    return lock
+
+
+# ---------------------------------------------------------------------------
+# step 0 (no simulation)
+
+def _readable(F_) -> Tuple[str, ...]:
+    return tuple(F_.readable_stages(F_.require_gate()['classes']))
+
+
+def start_values(log=print) -> dict:
+    """The values the fits' first three evaluations must return (the start, E139's F, then B and K at 1000), from
+    E139's saved megamat reads on S: per setting and fit, its loss (E136's StageLoss against half a, the control's
+    permuted), the megamat stage error and the constraint's readings (START_KEYS)."""
+    from kcq import stage_readings as R
+    lock = require_lock()
+    out = dict(lock_sha256=lock['sha256'], settings={}, host=_host(), time=_now())
+    with context() as F_:
+        stages = _readable(F_)
+        lock134 = R.require_lock()
+        for s in START_SETTINGS:
+            runs = {w: load_saved(f'E139:{_e139().variant(s, RUNG)}', w) for w in F_.S_WIRINGS}
+            out['settings'][s] = dict(coords=list(setting_coords(s)), fits={})
+            for name, spec in FITS.items():
+                res = FitLoss(spec, stages, lock134, lock['constraint'])(runs)
+                out['settings'][s]['fits'][name] = {k: float(res[k]) for k in START_KEYS + tuple(
+                    f'{st}_error' for st in stages)}
+            log(f'E170 step 0: the start values of {s} written')
+            del runs
+            gc.collect()
+    _write_json(out_dir() / 'step0_start.json', out)
+    return out
+
+
+def require_start_values(lock: Mapping) -> dict:
+    """step0_start.json under the committed lock's sha256 (RuntimeError before `start_values`)."""
+    rec = _read_json(out_dir() / 'step0_start.json')
+    if not rec or rec.get('lock_sha256') != lock['sha256']:
+        raise RuntimeError('step 0\'s start values are not written under the committed lock (--part step0 --tables '
+                           'start)')
+    return rec
+
+
+def table_rows(settings: Sequence[str], log=print) -> pd.DataFrame:
+    """Step 0's table: each saved setting's megamat runs on S and on T against halves a and b: the megamat stage error
+    on strength of the wirings' mean views (the loss's reading) and the mean of each wiring's (the classes'), each
+    stage's, the constraint's reading against the half and its excess, the constrained loss, and the reading at the
+    criterion of record."""
+    from kcq import stage_readings as R
+    lock = require_lock()
+    rows = []
+    with context() as F_:
+        stages = _readable(F_)
+        lock134 = R.require_lock()
+        co = ConstraintReading(lock['constraint'])
+        for name in settings:
+            for which, ws in (('S', F_.S_WIRINGS), ('T', F_.T_WIRINGS)):
+                runs = {w: load_saved(name, w) for w in ws}
+                cr = co(runs)
+                for h in HALF_OF:
+                    sl = F_.StageLoss(stages, F_.Flies(HALF_OF[h], stages), lock134)(runs)
+                    per = [sl[f'stage_error_{w}'] for w in ws]
+                    rows.append(dict(setting=name, wirings=which, half=h, stage_error=sl['stage_error'],
+                                     stage_error_mean_wirings=float(np.mean(per)),
+                                     **{f'{st}_error': sl[f'{st}_error'] for st in stages},
+                                     co_matched=cr[f'co_matched_{h}'], excess=cr[f'excess_{h}'],
+                                     constrained_loss=constrained_loss(sl['stage_error'], cr[f'excess_{h}']),
+                                     co_record=cr['co_record'], excess_record=cr[f'excess_record_{h}'],
+                                     co_matched_error_all_flies=(cr[f'co_matched_{h}'] - lock['constraint'][
+                                         'flies_mean']) / lock['constraint']['unit'],
+                                     **{f'co_matched_{h}_{w}': cr[f'co_matched_{h}_{w}'] for w in ws}))
+                log(f'E170 step 0: {name} on {which}')
+                del runs
+                gc.collect()
+    return pd.DataFrame(rows)
+
+
+def rule2_row() -> pd.DataFrame:
+    """E160's rule-2 row for megamat's somata on this split (part_r_splits.csv: the split whose halves, as indices into
+    E160's `reading_flies`, are E136's a and b), as a description; every megamat split where it is not identified."""
+    E160 = _e160()
+    lock = require_lock()
+    p = E160.results_dir() / 'part_r_splits.csv'
+    if not p.exists():
+        return pd.DataFrame()
+    df = pd.read_csv(p, dtype={'half_a': str, 'half_b': str})
+    df = df[df.reading.astype(str) == CO_READING].copy()
+    flies = E160.reading_flies(CO_READING)
+    a = set(lock['constraint']['halves']['a'])
+
+    def names(x) -> set:
+        return {flies[int(i)] for i in str(x).split()}
+    hit = df[[names(r.half_a) in (a, set(flies) - a) for r in df.itertuples()]]
+    if len(hit) == 1:
+        return hit.assign(this_split=True)
+    return df.assign(this_split=False, note='the split was not identified; every megamat split given')
+
+
+def part_step0(tables: Sequence[str] = ('start',), log=print) -> dict:
+    """Step 0 (no simulation): 'start' the fits' start values (`start_values`, before any fit); 'beside' the table of
+    the saved settings (step0_table.csv), E160's rule-2 row on this split (step0_rule2.csv) and the written prediction
+    per fit (prediction.json, only if not written)."""
+    out = {}
+    if 'start' in tables:
+        out['start'] = start_values(log)['time']
+    if 'beside' in tables:
+        lock = require_lock()
+        t = table_rows([n for n, _ in TABLE_SETTINGS], log)
+        _write_csv(t, out_dir() / 'step0_table.csv')
+        r2 = rule2_row()
+        _write_csv(r2, out_dir() / 'step0_rule2.csv')
+        fits_started = [s.name for s in FITS.values() if (out_dir() / f'fit_history_{s.arm}.csv').exists()]
+        if not (out_dir() / 'prediction.json').exists():
+            _write_json(out_dir() / 'prediction.json',
+                        dict(prediction=PREDICTION, chances=CHANCES, lock_sha256=lock['sha256'],
+                             fits_started_at_writing=fits_started, host=_host(), time=_now()))
+        out['beside'] = dict(table_rows=len(t), rule2_rows=len(r2))
+        _write_json(out_dir() / 'step0.json', dict(out, lock_sha256=lock['sha256'], host=_host(), time=_now(),
+                                                   **_commits()))
+    return out
+
+
+# ---------------------------------------------------------------------------
+# the identities (a few model runs)
+
+def _differ(a: pd.DataFrame, b: pd.DataFrame) -> int:
+    from experiments import E134_population_baseline as B
+    from kcq import stage_readings as R
+    return int(B._differ(R._abbrev(a), R._abbrev(b)))
+
+
+def identity_start(log=print) -> List[dict]:
+    """The start through the fit's path (the twin's `FitModel`, seeded, at the start) on S against E139's saved
+    F_inhadd1000 megamat reads: 0 differing counts and responses, one simulation per hold, and the twin's loss and the
+    constraint's readings equal to step 0's start values."""
+    from kcq import stage_readings as R
+    lock = require_lock()
+    sv = require_start_values(lock)['settings']['F']['fits']['twin']
+    rows = []
+    with context() as F_:
+        stages = _readable(F_)
+        lock134 = R.require_lock()
+        spec = FITS['twin']
+        m = FitModel(spec.arm, F_.S_WIRINGS, lock=lock134)
+        m.seed(start_seeds(F_.S_WIRINGS))
+        t0 = time.time()
+        runs = m.run(dict(zip(COORDS, setting_coords('F'))), tag_prefix='identity_start_')
+        for w, run in runs.items():
+            saved = load_saved(f'E139:{_e139().variant("F", RUNG)}', w)
+            h = run.info['hold']
+            for c in R.CONDITIONS:
+                for k in ('spike_counts', 'responses'):
+                    rows.append(dict(identity='start', wiring=w, item=f'{c}/{k}',
+                                     differ=_differ(run.conditions[c][k], saved.conditions[c][k])))
+            rows.append(dict(identity='start', wiring=w, item='hold_sims',
+                             differ=int(h['off']['n_sims'] + h['on']['n_sims'] - 2)))
+        res = FitLoss(spec, stages, lock134, lock['constraint'])(runs)
+        for k in start_check(res, sv):
+            rows.append(dict(identity='start', wiring='S', item=f'start value {k}', differ=1))
+        rows.append(dict(identity='start', wiring='S', item='start values', differ=len(start_check(res, sv)),
+                         seconds=round(time.time() - t0, 1)))
+        log(liveness_line('identity', 'start', time.time() - t0,
+                          sum(bool(r.info['hold']['off']['ok']) + bool(r.info['hold']['on']['ok'])
+                              for r in runs.values()), 2 * len(runs), rss_gb(), peak_rss_gb(), what='part'))
+        del runs, m
+        gc.collect()
+    return rows
+
+
+def identity_builder(wirings: Sequence[str], log=print) -> List[dict]:
+    """The builder (`build_model`, at the family's antennal lobe) against saved megamat reads at their own held
+    parameters (BUILDER_IDENTITIES: E164's D1L at power 0.5, E163's C1 at 40 Hz, E161's K0 at exponent 0): 0
+    differing spike counts and responses with APL on and off."""
+    from kcq import stage_readings as R
+    rows = []
+    for name, spec in BUILDER_IDENTITIES.items():
+        for w in wirings:
+            t0 = time.time()
+            saved = load_saved(name, w)
+            z = dict(dict.fromkeys(COORDS, 0.0), **spec['z'])
+            root = None if spec['prepass'] is None else H.results_dir(spec['prepass'])
+            built, fac = build_model(w, PANEL, saved.info['params'], z, rung=spec['rung'], prepass_root=root)
+            for c, p in (('on', saved.info['params']), ('off', saved.info['params_off'])):
+                r, s = built.sim(dict(p))
+                for k, x in (('responses', r), ('spike_counts', s)):
+                    rows.append(dict(identity=f'builder {name}', wiring=w, item=f'{c}/{k}',
+                                     differ=_differ(x, saved.conditions[c][k]), seconds=round(time.time() - t0, 1)))
+            log(liveness_line('identity', f'{name} {w}', time.time() - t0, 0, 0, rss_gb(), peak_rss_gb(),
+                              what='builder'))
+            del built, fac, saved
+            gc.collect()
+    return rows
+
+
+def identity_drive(wiring: str = 'real', log=print) -> List[dict]:
+    """The drive in chunks (`compute_drive_table` at the family's antennal lobe) against E161's one-pass table on one
+    wiring: every value equal."""
+    t0 = time.time()
+    mine = compute_drive_table(wiring, {})
+    ref = _e161().drive_table(wiring)
+    rows = []
+    for k in ('win', 'evoked'):
+        a, b = mine[k], ref[k]
+        same = list(map(str, a.columns)) == list(map(str, b.columns)) and a.shape == b.shape
+        d = int((a.to_numpy() != b.reindex(index=a.index).to_numpy()).sum()) if same else -1
+        rows.append(dict(identity='drive chunks', wiring=wiring, item=k, differ=d, seconds=round(time.time() - t0, 1)))
+    log(liveness_line('identity', f'drive {wiring}', time.time() - t0, 0, 0, rss_gb(), peak_rss_gb(), what='part'))
+    return rows
+
+
+def identity_co(wirings: Sequence[str] = F.WIRINGS, log=print) -> List[dict]:
+    """The constraint's reading on the family's saved megamat runs (E134's megamat_held) against E160's part M matched
+    values (part_m_matched.csv: group 'saved', name 'family', the reading of record): every fly's model co-response on
+    every wiring to IDENTITY_TOL."""
+    E160 = _e160()
+    lock = require_lock()
+    mm = pd.read_csv(E160.results_dir() / 'part_m_matched.csv')
+    mm = mm[(mm.group == E160.FAMILY_HELD[0]) & (mm.name == E160.FAMILY_HELD[1]) & (mm.reading == CO_READING)
+            & (mm.reading_name == E160.RECORD_READING) & mm.fly.isna() & mm.calyx.isna()]
+    co = ConstraintReading(lock['constraint'])
+    rows = []
+    for w in wirings:
+        run = load_saved('family', w)
+        res = co({w: run})
+        for f in lock['constraint']['flies']:
+            x = mm[(mm.wiring == w) & (mm.flies_fly.astype(str) == f)]
+            d = abs(float(x.model_co.iloc[0]) - res[f'co_{w}_{fly_key(f)}']) if len(x) == 1 else float('inf')
+            rows.append(dict(identity='constraint reading', wiring=w, item=f'matched co {f}',
+                             differ=int(d > IDENTITY_TOL), max_abs_diff=d))
+    log(f'E170 identity: the constraint reading on {len(wirings)} wirings')
+    return rows
+
+
+def part_identity(parts: Sequence[str] = ('co', 'start', 'builder', 'drive'), wirings: Optional[Sequence[str]] = None,
+                  log=print) -> dict:
+    """The identities (`identity_co`, `identity_start`, `identity_builder` on `wirings` (default S), `identity_drive`
+    on the hemibrain), written to identity.csv and identity.json under the lock's sha256 (rows merged with those of
+    earlier calls by identity, wiring and item); 'exact' only when every part has run and nothing differs."""
+    lock = require_lock()
+    t0 = time.time()
+    rows: List[dict] = []
+    if 'co' in parts:
+        rows += identity_co(log=log)
+    if 'start' in parts:
+        rows += identity_start(log)
+    if 'builder' in parts:
+        rows += identity_builder(tuple(F.S_WIRINGS if wirings is None else wirings), log)
+    if 'drive' in parts:
+        rows += identity_drive(log=log)
+    df = pd.DataFrame(rows)
+    df['lock_sha256'] = lock['sha256']
+    df['host'], df['time'] = _host(), _now()
+    p = out_dir() / 'identity.csv'
+    if p.exists():
+        old = pd.read_csv(p)
+        old = old[old.lock_sha256.astype(str) == lock['sha256']]
+        key = ['identity', 'wiring', 'item']
+        old = old[~old.set_index(key).index.isin(df.set_index(key).index)]
+        df = pd.concat([old, df], ignore_index=True)
+    _write_csv(df, p)
+    done = {'co': 'constraint reading', 'start': 'start', 'drive': 'drive chunks'}
+    have = set(df.identity.astype(str))
+    complete = all(v in have for v in done.values()) and all(f'builder {n}' in have for n in BUILDER_IDENTITIES)
+    failed = df[df.differ.astype(float) != 0]
+    rec = dict(lock_sha256=lock['sha256'], exact=bool(complete and failed.empty), complete=bool(complete),
+               failed=failed[['identity', 'wiring', 'item']].to_dict('records'), n_rows=int(len(df)),
+               parts_run=list(parts), seconds=round(time.time() - t0, 1), host=_host(), time=_now(), **_commits())
+    _write_json(out_dir() / 'identity.json', rec)
+    return rec
+
+
+def part_prep(wirings: Sequence[str] = F.WIRINGS, log=print) -> dict:
+    """The drive tables at the rung (`drive_table`, cached in results/.../onhand/) on `wirings`, computed once before
+    the lanes start so that two lanes do not compute them at once (no fit value; one APL-off pass per chunk)."""
+    lock = require_lock()
+    done = {}
+    for w in wirings:
+        t0 = time.time()
+        t = drive_table(w, RUNG)
+        done[w] = int(t['win'].shape[1])
+        log(liveness_line('prep', f'drive {w}', time.time() - t0, 0, 0, rss_gb(), peak_rss_gb(), what='part'))
+    return dict(lock_sha256=lock['sha256'], drive_tables=done)
+
+
+def require_identity(lock: Mapping) -> dict:
+    """identity.json exact under the committed lock (RuntimeError otherwise: outcome (z) stops the fits)."""
+    rec = _read_json(out_dir() / 'identity.json')
+    if not rec or rec.get('lock_sha256') != lock['sha256'] or not rec.get('exact'):
+        raise RuntimeError('the identities are not exact under the committed lock (identity.json): no fit starts')
+    return rec
+
+
+# ---------------------------------------------------------------------------
+# the fit
+
+def history_path(spec: FitSpec) -> Path:
+    return out_dir() / f'fit_history_{spec.arm}.csv'
+
+
+def history_row(i, z: Mapping[str, float], res: Mapping[str, float], runs: Mapping[str, object], seconds: float,
+                lane: str) -> dict:
+    """One evaluation's history row: its coordinates (z_<name>) and their values (value_<name>), the loss and its
+    parts, the constraint's readings, the rates, the holds (E136's columns, so that `restore_memory` reads them), each
+    wiring's held parameters and per-claw threshold and its KC factors' record, the seconds and the memory."""
+    row = dict(eval=i, **{f'z_{k}': float(z[k]) for k in COORDS},
+               **{f'value_{k}': coord_value(k, z[k]) for k in COORDS})
+    row.update({k: v for k, v in res.items()})
+    row.update(seconds=round(seconds, 1), rss_gb=round(rss_gb(), 2), peak_rss_gb=round(peak_rss_gb(), 2), host=_host(),
+               lane=lane, time=_now(), threads=os.environ.get('OMP_NUM_THREADS'))
+    for w, run in runs.items():
+        hd = run.info['hold']
+        row.update({f'x_thr_{w}': hd['x_thr'], f'x_apl_{w}': hd['x_apl'],
+                    f'slope_thr_{w}': hd['off']['slope'], f'slope_apl_{w}': hd['on']['slope'],
+                    f'hold_sims_{w}': hd['off']['n_sims'] + hd['on']['n_sims'],
+                    f'hold_ok_{w}': bool(hd['off']['ok'] and hd['on']['ok']),
+                    f'hold_at_end_{w}': bool(hd['off']['at_end'] or hd['on']['at_end'])})
+        row.update({f'{k}_{w}': v for k, v in run.info['params'].items()})
+        row[f'claw_thr_{w}'] = run.info.get('claw_thr')
+        e = run.info.get('e170') or {}
+        row.update({f'thr_factor_min_{w}': e.get('thr_factor_min'), f'thr_factor_max_{w}': e.get('thr_factor_max'),
+                    f'prepass_n_sims_{w}': (e.get('prepass') or {}).get('n_sims'),
+                    f'prepass_at_bound_{w}': (e.get('prepass') or {}).get('at_bound')})
+        sc = run.conditions['on']['spike_counts'].to_numpy(dtype=float)
+        row[f'max_count_on_{w}'] = float(sc.max())
+    return row
+
+
+def holds_met(runs: Mapping[str, object]) -> int:
+    return int(sum(bool(r.info['hold'][c]['ok']) for r in runs.values() for c in ('off', 'on')))
+
+
+def restart_point(spec: FitSpec, hist: Sequence[dict], resumed: bool) -> dict:
+    """The row a fit's restart starts from (`restart_row`), kept in fit_restart_<arm>.json so that a resumed fit
+    restarts where it did (E136's `restart_point`)."""
+    path = out_dir() / f'fit_restart_{spec.arm}.json'
+    rec = _read_json(path) if resumed else {}
+    if rec:
+        rows = [r for r in hist if int(r['eval']) == int(rec['from_eval'])]
+        if not rows:
+            raise RuntimeError(f"{path} names eval {rec['from_eval']}, which is not in the history")
+        return rows[0]
+    best = restart_row(hist, spec.constrained)
+    _write_json(path, dict(arm=spec.arm, fit=spec.name, from_eval=int(best['eval']), n_evals=len(hist), host=_host(),
+                           time=_now()))
+    return best
+
+
+def fit(fit_name: str, lane: str, maxfev: int = MAXFEV, resume: bool = True,
+        max_rss_gb: Optional[float] = DEFAULT_MAX_RSS_GB, log=print) -> dict:
+    """One fit (FITS) on S against half a, as the module docstring says: E136's Nelder-Mead from the start with the
+    first simplex `first_simplex`, `maxfev` calls with one restart; every simulated evaluation's row appended to
+    fit_history_<arm>.csv (atomically) and its stages saved (E136's `save_eval`, outputs/.../fit_<arm>/); the first
+    three evaluations checked against step 0's start values (`start_check`); resumable from the history (an
+    evaluation whose clipped coordinates are in it is not simulated again, the holds' memory and slopes restored), on
+    any host. Prints one liveness line per evaluation and no value; raises MemoryRestart after an evaluation once the
+    memory passes `max_rss_gb`. Writes fit_<arm>.json (the fitted point, `fitted_point`; for the constrained fit
+    where none meets the ceiling, the lowest excess reached) and archives that evaluation."""
+    from scipy.optimize import minimize
+    from kcq import stage_readings as R
+    spec = FITS[fit_name]
+    lock = require_lock()
+    require_identity(lock)
+    sv = require_start_values(lock)['settings']
+    start_of = {tuple(v['coords']): (s, v['fits'][spec.name]) for s, v in sv.items()}
+    with context() as F_:
+        stages = _readable(F_)
+        lock134 = R.require_lock()
+        loss = FitLoss(spec, stages, lock134, lock['constraint'])
+        m = FitModel(spec.arm, F_.S_WIRINGS, lock=lock134)
+        m.seed(start_seeds(F_.S_WIRINGS))
+        hp = history_path(spec)
+        memo: Dict[Tuple[float, ...], float] = {}
+        hist: List[dict] = []
+        if resume and hp.exists():
+            for r in F_.restore_memory(m, pd.read_csv(hp, float_precision='round_trip')):
+                memo[tuple(float(r[f'z_{k}']) for k in COORDS)] = float(r['loss_fit'])
+                hist.append(r)
+            log(f'E170 {spec.name}: resumed from {len(hist)} evaluations')
+        resumed = bool(hist)
+        if not resumed:
+            (out_dir() / f'fit_restart_{spec.arm}.json').unlink(missing_ok=True)
+        calls = {'n': 0}
+        t0 = time.time()
+
+        def f(zv: np.ndarray) -> float:
+            calls['n'] += 1
+            zc, bpen = clip_coords(zv)
+            if zc not in memo:
+                i = len(hist)
+                z = dict(zip(COORDS, zc))
+                t1 = time.time()
+                runs = m.run(z, tag_prefix=f'{spec.arm}_e{i}_')
+                res = loss(runs)
+                F_.save_eval(spec.arm, i, runs)
+                row = history_row(i, z, res, runs, time.time() - t1, lane)
+                if i < len(START_SETTINGS) and zc in start_of:
+                    s, want = start_of[zc]
+                    bad = start_check(res, want)
+                    row['start_check'] = 'pass' if not bad else 'fail'
+                    if bad:
+                        _write_json(out_dir() / f'start_check_failed_{spec.arm}.json',
+                                    dict(eval=i, setting=s, keys=bad, got={k: res.get(k) for k in want}, want=want,
+                                         host=_host(), time=_now()))
+                        raise RuntimeError(f'E170 {spec.name}: the start check fails at eval {i} ({s}) on {bad}; see '
+                                           f'start_check_failed_{spec.arm}.json')
+                hist.append(row)
+                memo[zc] = float(row['loss_fit'])
+                _write_csv(pd.DataFrame(hist), hp)
+                log(liveness_line(spec.name, i, row['seconds'], holds_met(runs), 2 * len(runs), rss_gb(),
+                                  peak_rss_gb()) + (f", start check {row['start_check']}" if 'start_check' in row
+                                                    else ''))
+                del runs
+                gc.collect()
+                if max_rss_gb and rss_gb() > float(max_rss_gb):
+                    raise MemoryRestart(f'memory {rss_gb():.1f} GB above {max_rss_gb} GB after eval {i}')
+            return memo[zc] + bpen
+
+        def run_nm(simplex: np.ndarray, n: int):
+            return minimize(f, simplex[0], method='Nelder-Mead',
+                            options=dict(maxfev=n, initial_simplex=simplex, xatol=F_.XATOL, fatol=F_.FATOL))
+
+        res1 = run_nm(first_simplex(), int(maxfev))
+        messages = [str(res1.message)]
+        left = int(maxfev) - calls['n']
+        restarted, restart_from = False, None
+        if left >= F_.RESTART_MIN_LEFT:
+            st = restart_point(spec, hist, resumed)
+            restart_from = int(st['eval'])
+            x1 = np.array([float(st[f'z_{k}']) for k in COORDS])
+            steps = np.array([FIRST_STEP[k] for k in COORDS], dtype=float) / 2.0
+            res2 = run_nm(np.vstack([x1] + [x1 + steps[i] * np.eye(len(x1))[i] for i in range(len(x1))]), left)
+            messages.append(str(res2.message))
+            restarted = True
+        best = fitted_point(hist, spec.constrained)
+        low = lowest_excess(hist)
+        out = dict(fit=spec.name, arm=spec.arm, constrained=spec.constrained, control=spec.control,
+                   searched=list(COORDS), stages=list(stages), measure=MEASURE, lock_sha256=lock['sha256'],
+                   n_evals=len(hist), n_calls=calls['n'], budget=int(maxfev), restarted=restarted,
+                   restart_from=restart_from, messages=messages, any_meets=any(meets(r) for r in hist),
+                   best_eval=None if best is None else int(best['eval']),
+                   best_z=None if best is None else {k: float(best[f'z_{k}']) for k in COORDS},
+                   best=None if best is None else dict(best),
+                   lowest_excess_eval=None if low is None else int(low['eval']),
+                   lowest_excess=None if low is None else float(low['excess_a']),
+                   seconds=round(time.time() - t0, 1), host=_host(), lane=lane, time=_now(), **_commits())
+        if best is not None:
+            bz = out['best_z']
+            out['factors'] = {k: coord_value(k, v) for k, v in bz.items()}
+            out['at_bound'] = at_bound(bz) + [f'hold at an end on {w}' for w in F_.S_WIRINGS
+                                              if best.get(f'hold_at_end_{w}')]
+        archived = []
+        for i in sorted({e for e in (out['best_eval'], out['lowest_excess_eval']) if e is not None}):
+            archived += [str(p) for p in F_.archive_best(spec.arm, int(i))]
+        out['archived'] = archived
+        _write_json(out_dir() / f'fit_{spec.arm}.json', out)
+    log(f'E170 {spec.name}: the fit ended after {len(hist)} evaluations ({calls["n"]} calls), '
+        f'{time.time() - t0:.0f} s, {_now()}')
+    return dict(fit=spec.name, n_evals=len(hist), n_calls=calls['n'])
+
+
+def fit_record(spec: FitSpec) -> dict:
+    return _read_json(out_dir() / f'fit_{spec.arm}.json')
+
+
+def fitted_z(fit_name: str) -> Dict[str, float]:
+    """A fit's coordinates for the reads: its classed point after the returns (the control's best point); RuntimeError
+    where it has none."""
+    spec = FITS[fit_name]
+    rec = fit_record(spec)
+    z = rec.get('classed_z') if not spec.control else rec.get('best_z')
+    if not z:
+        raise RuntimeError(f'{fit_name} has no {"best" if spec.control else "classed"} point (fit_{spec.arm}.json)')
+    return {k: float(v) for k, v in z.items()}
+
+
+def determined(fit_name: str, lane: str = 'det', threshold: float = F.NOT_DETERMINED, log=print) -> dict:
+    """The single-factor returns of a fitted point (E136's `determined` with the constrained rule, OPEN_POINTS
+    'determined_con'): each coordinate not at its start returned alone to it, both rates held again (warm starts from
+    the fit's history), one evaluation each on S against half a; a factor is not determined when its return raises the
+    fit's loss by under `threshold` and, for the constrained fit, the returned point still meets the ceiling; the point
+    with every such factor returned is classed when its loss is within `threshold` of the best's (and meets the
+    ceiling). Rows in determined_<arm>.csv, stages saved ('<arm>_det_<label>_<wiring>'); fit_<arm>.json gains
+    'determined', 'classed_z', 'classed_loss', 'classed_meets', 'at_bound_classed'. Not for the control; a constrained
+    fit with no point meeting the ceiling gets none."""
+    from kcq import stage_readings as R
+    spec = FITS[fit_name]
+    if spec.control:
+        raise ValueError('the control has no single-factor returns')
+    lock = require_lock()
+    rec = fit_record(spec)
+    if not rec:
+        raise RuntimeError(f'{fit_name} is not fitted yet (fit_{spec.arm}.json)')
+    if rec.get('best_eval') is None:
+        rec.update(determined=None, classed_z=None, classed_loss=None, determined_time=_now())
+        _write_json(out_dir() / f'fit_{spec.arm}.json', rec)
+        return rec
+    with context() as F_:
+        stages = _readable(F_)
+        lock134 = R.require_lock()
+        loss = FitLoss(spec, stages, lock134, lock['constraint'])
+        m = FitModel(spec.arm, F_.S_WIRINGS, lock=lock134)
+        m.seed(start_seeds(F_.S_WIRINGS))
+        F_.restore_memory(m, pd.read_csv(history_path(spec), float_precision='round_trip'))
+        best_z = {k: float(v) for k, v in rec['best_z'].items()}
+        best_loss = float(rec['best']['loss_fit'])
+        rows: List[dict] = []
+        det: Dict[str, dict] = {}
+
+        def evaluate(label: str, z: Dict[str, float]) -> dict:
+            t1 = time.time()
+            runs = m.run(z, tag_prefix=f'{spec.arm}_det_{label}_')
+            res = loss(runs)
+            F_.save_eval(spec.arm, f'det_{label}', runs)
+            row = dict(label=label, **history_row(f'det_{label}', z, res, runs, time.time() - t1, lane))
+            rows.append(row)
+            _write_csv(pd.DataFrame(rows), out_dir() / f'determined_{spec.arm}.csv')
+            log(liveness_line(spec.name, label, row['seconds'], holds_met(runs), 2 * len(runs), rss_gb(),
+                              peak_rss_gb(), what='return'))
+            del runs
+            gc.collect()
+            return row
+
+        for k in COORDS:
+            if best_z[k] == 0.0:
+                det[k] = dict(returned_loss=best_loss, rise=0.0, determined=False, meets=True,
+                              note='at its start value already')
+                continue
+            r = evaluate(f'{k}0', dict(best_z, **{k: 0.0}))
+            rise = float(r['loss_fit']) - best_loss
+            ok = (not spec.constrained) or meets(r)
+            det[k] = dict(returned_loss=float(r['loss_fit']), rise=rise, determined=bool(rise >= threshold or not ok),
+                          meets=bool(meets(r)), excess=float(r['excess_a']))
+        free = [k for k in COORDS if not det[k]['determined'] and best_z[k] != 0.0]
+        classed, classed_loss, classed_meets = dict(best_z), best_loss, True
+        if free:
+            z_all = dict(best_z, **{k: 0.0 for k in free})
+            if len(free) == 1:
+                l_all, m_all = det[free[0]]['returned_loss'], det[free[0]]['meets']
+            else:
+                r = evaluate('none', z_all)
+                l_all, m_all = float(r['loss_fit']), meets(r)
+            if l_all - best_loss <= threshold and (m_all or not spec.constrained):
+                classed, classed_loss, classed_meets = z_all, l_all, bool(m_all)
+        dets = [k for k in COORDS if det[k]['determined']]
+        rec.update(determined=det, classed_z=classed, classed_loss=classed_loss, classed_meets=classed_meets,
+                   not_determined_threshold=threshold, at_bound_classed=at_bound(classed, dets),
+                   fitted_away=[k for k in NEW_COORDS if k not in dets], determined_time=_now(),
+                   determined_commits=_commits())
+        _write_json(out_dir() / f'fit_{spec.arm}.json', rec)
+    log(f'E170 {fit_name}: the returns ended ({len(rows)} evaluations), {_now()}')
+    return dict(fit=fit_name, n_returns=len(rows))
+
+
+def saved_evals(spec: FitSpec) -> List[int]:
+    """The evaluations of a fit whose stages this host saved (every S wiring's run.json under
+    outputs/.../fit_<arm>/)."""
+    d = local_dir(f'fit_{spec.arm}')
+    hp = history_path(spec)
+    evals = [int(i) for i in pd.read_csv(hp)['eval']] if hp.exists() else []
+    return [i for i in evals if all((d / f'{spec.arm}_e{i}_{w}_run.json').exists() for w in F.S_WIRINGS)]
+
+
+def part_archive(fit_name: str, evals: Optional[Sequence[int]] = None, log=print) -> List[int]:
+    """The handover (E145's): the evaluations this host saved of a fit (default all, `saved_evals`) copied to the
+    archive's fit_<arm>/ (E136's `archive_evals`), so that the host that resumes the fit, its archive of the best and
+    the rescore find them. Run before another host resumes the fit."""
+    spec = FITS[fit_name]
+    evals = saved_evals(spec) if evals is None else [int(i) for i in evals]
+    if not evals:
+        return []
+    with context() as F_:
+        done = F_.archive_evals(spec.arm, evals)
+    log(f'E170 {fit_name}: {len(done)} evaluations archived from {_host()}')
+    return done
+
+
+def co_rescore(spec: FitSpec) -> pd.DataFrame:
+    """The constraint's two readings against both halves for every evaluation of a fit, from its history (no
+    simulation): the matched reading and its excess, the reading at the criterion of record and its excess, and the
+    constrained loss, per half; rescore_co_<arm>.csv."""
+    h = pd.read_csv(history_path(spec), float_precision='round_trip')
+    rows = []
+    for _, r in h.iterrows():
+        for half in HALF_OF:
+            rows.append(dict(arm=spec.arm, eval=int(r['eval']), half=half, co_matched=r[f'co_matched_{half}'],
+                             excess=r[f'excess_{half}'], co_record=r['co_record'],
+                             excess_record=r[f'excess_record_{half}'], loss_sim=r['loss_sim'],
+                             meets=bool(meets(r, half))))
+    df = pd.DataFrame(rows)
+    _write_csv(df, out_dir() / f'rescore_co_{spec.arm}.csv')
+    return df
+
+
+def part_rescore(fit_name: str, log=print) -> dict:
+    """Every evaluation of a fit that this host saved scored again with no simulation (E136's `rescore` in this
+    experiment's folders: every measure, against half a and half b; merged with other hosts' rows), and the
+    constraint's readings against both halves from the history (`co_rescore`)."""
+    spec = FITS[fit_name]
+    evals = saved_evals(spec)
+    with context() as F_:
+        df = F_.rescore(spec.arm, evals=evals) if evals else pd.DataFrame()
+    co = co_rescore(spec)
+    log(f'E170 {fit_name}: {len(evals)} evaluations rescored here')
+    return dict(rescored_here=len(evals), rows=int(len(df)), co_rows=int(len(co)))
+
+
+def own_claim(tag: str, lane: str) -> bool:
+    """Whether a fit's claim is this host's and lane's (a lane restarted by its supervisor or after the meshing guard
+    takes it again)."""
+    rec = _read_json(out_dir() / 'claims' / tag / 'claim.json')
+    return bool(rec) and rec.get('host') == _host() and str(rec.get('lane')) == str(lane)
+
+
+def part_fit(fit_name: str, lane: str, reclaim: bool = False, parts: Sequence[str] = ('fit', 'determined', 'rescore'),
+             max_rss_gb: Optional[float] = DEFAULT_MAX_RSS_GB, log=print) -> dict:
+    """One fit's lane: claimed ('fit_<name>' in results/.../claims/; this host's and lane's own claim is taken again;
+    another's only with `reclaim`), then each part skipped where its record is complete: the fit, the returns (not for
+    the control) and the rescore. The claim is released on an error, kept when the lane is stopped (SIGTERM) or
+    restarts for its memory."""
+    from experiments import E134_population_baseline as B
+    spec = FITS[fit_name]
+    tag = f'fit_{fit_name}'
+    if not B.claim(tag, lane, reclaim or own_claim(tag, lane), root=out_dir()):
+        raise RuntimeError(f'{fit_name} is claimed by another lane ({out_dir()}/claims/{tag}); --reclaim to take it')
+    try:
+        if 'fit' in parts and not fit_record(spec):
+            fit(fit_name, lane, max_rss_gb=max_rss_gb, log=log)
+        rec = fit_record(spec)
+        if 'determined' in parts and rec and not spec.control and 'determined' not in rec:
+            determined(fit_name, lane, log=log)
+        if 'rescore' in parts and rec:
+            part_rescore(fit_name, log)
+    except (MemoryRestart, SystemExit, KeyboardInterrupt):
+        raise
+    except BaseException:
+        B.release(tag, root=out_dir())
+        raise
+    return dict(fit=fit_name, lane=lane, done=bool(fit_record(spec)))
+
+
+# ---------------------------------------------------------------------------
+# the reads (E136's 28 at each fitted point, the control's 4, the start at the APL16 input)
+
+@dataclass(frozen=True)
+class ReadPt:
+    """One read: a fitted point ('con', 'twin'), the control's best point ('perm') or the start ('start') on one
+    wiring and one panel's input."""
+    point: str
+    panel: str
+    wiring: str
+
+
+def read_tag(pt: ReadPt) -> str:
+    """'<point>_<panel>_<wiring>', e.g. 'con_megamat_P3'."""
+    if pt.point not in (*FITS, 'start') or pt.panel not in PANELS or pt.wiring not in F.WIRINGS:
+        raise ValueError(f'{pt}')
+    return f'{pt.point}_{pt.panel}_{pt.wiring}'
+
+
+def planned_reads() -> List[ReadPt]:
+    """The 68 reads in a forward lane's order: for each fitted point (con, twin) megamat on T, then validation2, the
+    mixtures and the APL16 input on the eight wirings; the control's megamat on T; the start on the APL16 input on the
+    eight wirings."""
+    pts = []
+    for p in ('con', 'twin'):
+        pts += [ReadPt(p, PANEL, w) for w in F.T_WIRINGS]
+        pts += [ReadPt(p, q, w) for q in PANELS if q != PANEL for w in F.WIRINGS]
+    pts += [ReadPt('perm', PANEL, w) for w in F.T_WIRINGS]
+    pts += [ReadPt('start', 'apl16', w) for w in F.WIRINGS]
+    return pts
+
+
+def point_z(point: str) -> Dict[str, float]:
+    """A read's coordinates: the start's (all 0), the control's best point, a fit's classed point."""
+    if point == 'start':
+        return dict.fromkeys(COORDS, 0.0)
+    return fitted_z(point)
+
+
+def reads_table() -> pd.DataFrame:
+    """Every lane's reads_<host>_<lane>.csv, the last row per tag."""
+    fs = [pd.read_csv(f) for f in sorted(out_dir().glob('reads_*.csv'))]
+    if not fs:
+        return pd.DataFrame(columns=['tag'])
+    return pd.concat(fs, ignore_index=True, sort=False).drop_duplicates('tag', keep='last').reset_index(drop=True)
+
+
+def run_read(pt: ReadPt, z: Mapping[str, float], label: str = 'E170') -> dict:
+    """One read without claiming or saving, E136's read at E170's model: on the wiring's held megamat point times the
+    aplpn and kckc factors, the model built with the rung, the per-claw threshold and the KC factors for the read
+    panel (`build_model`), both rates held exactly at the panel's operating point (E77's `hold_rates`, E136's
+    `read_targets`), both conditions run with every stage saved (which must give the hold's outputs exactly); a
+    megamat read with a per-claw threshold also reads its claws after it."""
+    from experiments import E134_population_baseline as B
+    from experiments.E77_input_screen import hold_rates
+    from kcq import stage_readings as R
+    t0 = time.time()
+    lock134 = R.require_lock()
+    p0, _ = F.start_params(pt.wiring)
+    for k in ('aplpn', 'kckc'):
+        for kk in F.FACTORS[k]:
+            p0[kk] = p0[kk] * float(np.exp(z[k]))
+    orn = B.panel_input(pt.panel)
+    targets = F.read_targets(pt.wiring, pt.panel, orn.shape[1], lock134)
+    built, fac = build_model(pt.wiring, pt.panel, p0, z, RUNG)
+    hold = hold_rates(lambda: built.sim, target_off=targets[0], target_on=targets[1], params=dict(p0),
+                      label=f'{label} {read_tag(pt)}', apl_bracket=F.HOLD_RANGE)
+    p, poff = dict(hold['params']), dict(hold['params_off'])
+    out = B.run_stages(B.Point(PANEL, 'held', pt.wiring), built, p, poff)
+    for c in R.CONDITIONS:
+        if B._differ(out[c]['spike_counts'], hold[c][1]) or B._differ(out[c]['responses'], hold[c][0]):
+            raise RuntimeError(f"{read_tag(pt)} {c}: the saved run differs from the hold's outputs")
+    ct = CLAW_THR_UNIT * float(z['claw_thr'])
+    out2 = None
+    if ct > 0 and pt.panel == PANEL:
+        out2 = B.run_stages(B.Point(PANEL, 'held', pt.wiring), built, p, poff,
+                            claw_reader=F.claw_reader_after_threshold(ct))
+    mp, rv, _ = built.vars()
+    thr = np.asarray(rv.kc.thr, dtype=float).ravel()
+    return dict(out=out, out_clawafter=out2, hold=hold, params=p, params_off=poff, targets=targets, built=built,
+                fac=fac, thresholds=thr, claw_thr=ct if ct > 0 else None, p0=p0, seconds=round(time.time() - t0, 1),
+                peak_rss_gb=round(peak_rss_gb(), 2))
+
+
+def save_read(pt: ReadPt, z: Mapping[str, float], rr: Mapping, lane: str, lock: Mapping) -> dict:
+    """A read's run saved in `read_dirs` (E134's step-3 layout; the claws after the threshold as '<tag>_clawafter'),
+    its row in reads_<host>_<lane>.csv and its provenance (H.model_provenance) in provenance_read_<host>_<lane>.json.
+    Returns the row."""
+    from experiments import E134_population_baseline as B
+    from experiments.E77_input_screen import frame_sha256
+    from kcq import stage_readings as R
+    tag = read_tag(pt)
+    built, hold, p, poff = rr['built'], rr['hold'], rr['params'], rr['params_off']
+    info = dict(model=B.FAMILY, wiring=pt.wiring, panel=pt.panel, reading='read', arm=pt.point,
+                point=pt.point, z=dict(z), params=p, params_off=poff, claw_thr=rr['claw_thr'],
+                e170=built.info.get('e170'), lock_sha256=lock['sha256'], tag=tag, host=_host(), lane=lane,
+                time=_now(), hold={k: v for k, v in hold.items() if k not in ('on', 'off', 'params', 'params_off')})
+    R.save_step3_run(tag, rr['out'], built.meta, built.orn, info, read_dirs())
+    if rr.get('out_clawafter') is not None:
+        R.save_step3_run(f'{tag}_clawafter', rr['out_clawafter'], built.meta, built.orn,
+                         dict(info, tag=f'{tag}_clawafter', reading='read, claws after the threshold'), read_dirs())
+    t_off, t_on, f_off, f_on = rr['targets']
+    thr = rr['thresholds']
+    row = dict(tag=tag, point=pt.point, panel=pt.panel, wiring=pt.wiring, **{f'z_{k}': float(z[k]) for k in COORDS},
+               **{f'value_{k}': coord_value(k, z[k]) for k in COORDS}, claw_thr=rr['claw_thr'],
+               **{k: float(v) for k, v in p.items()}, **{f'off_{k}': float(v) for k, v in poff.items()})
+    for c in R.CONDITIONS:
+        row.update({f'rate_{c}': float((rr['out'][c]['responses'].to_numpy(dtype=float) > 0.5).mean()),
+                    f'max_count_{c}': float(rr['out'][c]['spike_counts'].to_numpy(dtype=float).max())})
+    e = built.info.get('e170') or {}
+    row.update(target_on=t_on, target_off=t_off, frac_on_target=f_on, frac_off_target=f_off,
+               thr_factor=hold['thr_factor'], apl_factor=hold['apl_factor'], at_bound_thr=hold['at_bound_thr'],
+               at_bound_apl=hold['at_bound_apl'], hold_n_sims=hold['n_sims'],
+               thr_max_over_min=float(np.nanmax(thr) / np.nanmin(thr)) if len(thr) and np.nanmin(thr) > 0 else np.nan,
+               kc_thr_factor_min=e.get('thr_factor_min'), kc_thr_factor_max=e.get('thr_factor_max'),
+               seconds=rr['seconds'], peak_rss_gb=rr['peak_rss_gb'], host=_host(), lane=lane, time=_now(),
+               threads=os.environ.get('OMP_NUM_THREADS'), input_sha256=frame_sha256(built.orn),
+               lock_sha256=lock['sha256'], **_commits())
+    F._append_row(out_dir() / f'reads_{_host()}_{lane}.csv', row)
+    prov_path = out_dir() / f'provenance_read_{_host()}_{lane}.json'
+    prov = _read_json(prov_path) or dict(part='read', lane=lane, script=SCRIPT, points={})
+    prov['points'][tag] = dict(info={k: v for k, v in built.info.items() if not str(k).startswith('_')}, params=p,
+                               params_off=poff, model=H.model_provenance(orn_deltas=built.orn))
+    _write_json(prov_path, prov)
+    return row
+
+
+def read(pt: ReadPt, lane: str, reclaim: bool = False, done: Optional[set] = None, log=print) -> Optional[dict]:
+    """One read, claimed by mkdir of results/.../claims/<tag>/ (None if done or claimed elsewhere; released on
+    failure): `run_read` at the point's coordinates, then `save_read`. Prints its seconds and memory only."""
+    from experiments import E134_population_baseline as B
+    tag = read_tag(pt)
+    if done is not None and tag in done:
+        return None
+    lock = require_lock()
+    z = point_z(pt.point)
+    if not B.claim(tag, lane, reclaim, root=out_dir()):
+        log(f'E170 {tag}: claimed by another process, skipped')
+        return None
+    try:
+        rr = run_read(pt, z)
+        row = save_read(pt, z, rr, lane, lock)
+        log(f"E170 read {tag}: {row['seconds']:.0f} s, peak {row['peak_rss_gb']} GB, {_now()}")
+        del rr
+        gc.collect()
+        return row
+    except BaseException:
+        B.release(tag, root=out_dir())
+        raise
+
+
+def part_read(lane: str, reverse: bool = False, reclaim: bool = False, log=print) -> None:
+    """A lane of reads: every planned read whose point is written (the fits' classed points, the control's best, the
+    start always), skipping what is done or claimed elsewhere."""
+    def ready(p: str) -> bool:
+        if p == 'start':
+            return True
+        try:
+            fitted_z(p)
+            return True
+        except RuntimeError:
+            return False
+    pts = [pt for pt in planned_reads() if ready(pt.point)]
+    for pt in (pts[::-1] if reverse else pts):
+        read(pt, lane, reclaim, set(reads_table().tag), log)
 
 
 def part_score() -> dict:
-    """The classes, the price and the outcome letter."""
-    raise NotImplementedError
+    """The score (the classes per fitted point against the start and the family on T against half b, with E139's
+    price; the control's fall; 'meets the ceiling where fitted', 'inside where read', the price, the near-ties, the
+    realism bands, E145's resampled reading and the letter, `outcome_letter`). Written before the fits end."""
+    raise NotImplementedError('the score is written before the fits end')
 
 
-def write_variants() -> pd.DataFrame:
-    """variants.csv for the model-output archive's params.csv."""
-    raise NotImplementedError
+# ---------------------------------------------------------------------------
+# the archive's params.csv
+
+def write_variants(arch: Optional[Path] = None) -> pd.DataFrame:
+    """variants.csv in out_dir(), for the model-output archive's params.csv: one row per run the archive holds
+    (<tag>_run.json in fit_<arm>/ and read/), with its point, panel, wiring, reading, evaluation, coordinates and
+    their values, both conditions' absolute parameters, the per-claw threshold, the antennal lobe's terms, the KC
+    factors' record and where and when it ran."""
+    arch = Path(arch) if arch is not None else archive_dir()
+    rows = []
+    for p in sorted(arch.glob('*/*_run.json')):
+        d = json.loads(p.read_text())
+        z = d.get('z') or {}
+        e = d.get('e170') or {}
+        r = dict(tag=d['tag'], variant=d['tag'], subdir=p.parent.name, arm=d.get('arm'), panel=d.get('panel'),
+                 wiring=d.get('wiring'), reading=d.get('reading'), eval=d.get('eval'), model=d.get('model'),
+                 kind=(f"{FIT_OF_ARM.get(str(d.get('arm')), d.get('arm'))}: evaluation {d.get('eval')} on searched "
+                       f"wiring {d.get('wiring')}" if d.get('reading') == 'fit' else
+                       f"{d.get('point', d.get('arm'))} read on the {d.get('panel')} input, wiring {d.get('wiring')}, "
+                       f"both response rates held"))
+        r.update({f'z_{k}': v for k, v in z.items()})
+        r.update({f'value_{k}': coord_value(k, v) for k, v in z.items() if k in COORDS})
+        r.update({k: (d.get('params') or {}).get(k) for k in F.VARIANT_PARAMS})
+        r.update({f'off_{k}': (d.get('params_off') or {}).get(k) for k in F.VARIANT_PARAMS})
+        r.update(claw_thr=d.get('claw_thr'), pn_inhadd=rung_kws(RUNG)['pn_inhadd'], pn_inhsc=rung_kws(RUNG)['pn_inhsc'],
+                 power=e.get('power'), exponent=e.get('exponent'), thr_factor_min=e.get('thr_factor_min'),
+                 thr_factor_max=e.get('thr_factor_max'), host=d.get('host'), lane=d.get('lane'), time=d.get('time'))
+        rows.append(r)
+    df = pd.DataFrame(rows)
+    if df.empty:
+        raise FileNotFoundError(f'no <tag>_run.json under {arch}/<folder>/')
+    _write_csv(df, out_dir() / 'variants.csv')
+    return df
+
+
+# ---------------------------------------------------------------------------
+
+def _term(signum, frame):
+    raise SystemExit(128 + int(signum))
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    ap.add_argument('--part', required=True, choices=('lock', 'identity', 'step0', 'fit', 'determined', 'rescore',
-                                                      'archive', 'read', 'score', 'variants'))
+    ap.add_argument('--part', required=True, choices=('lock', 'identity', 'prep', 'step0', 'fit', 'determined',
+                                                      'rescore', 'archive', 'read', 'score', 'variants'))
     ap.add_argument('--fit', choices=tuple(FITS))
     ap.add_argument('--lane', default='1')
+    ap.add_argument('--reclaim', action='store_true')
+    ap.add_argument('--reverse', action='store_true')
+    ap.add_argument('--tables', nargs='+', default=['start'], choices=('start', 'beside'),
+                    help='--part step0: the start values (before the fits) or the tables beside them')
+    ap.add_argument('--identities', nargs='+', default=['co', 'start', 'builder', 'drive'],
+                    choices=('co', 'start', 'builder', 'drive'))
+    ap.add_argument('--wirings', nargs='+', help="--part identity: the builder's wirings (default S); --part prep: "
+                                                  "the drive's (default all eight)")
+    ap.add_argument('--evals', nargs='+', type=int, help='--part archive: these evaluations (default all saved here)')
+    ap.add_argument('--fit-parts', nargs='+', default=['fit', 'determined', 'rescore'],
+                    choices=('fit', 'determined', 'rescore'))
+    ap.add_argument('--max-rss-gb', type=float, default=DEFAULT_MAX_RSS_GB,
+                    help='--part fit: exit with code 75 after an evaluation above this memory (0: never)')
     a = ap.parse_args(argv)
-    raise NotImplementedError(f'--part {a.part}: not written yet (stub)')
+    signal.signal(signal.SIGTERM, _term)
+    if a.part == 'lock':
+        rec = make_lock()
+        print(f"E170 lock: sha256 {rec['sha256']}, {len(rec['open_points'])} open points", flush=True)
+    elif a.part == 'step0':
+        print(json.dumps(part_step0(a.tables), default=str), flush=True)
+    elif a.part == 'identity':
+        rec = part_identity(a.identities, a.wirings)
+        print(json.dumps({k: rec[k] for k in ('exact', 'complete', 'failed', 'n_rows', 'seconds')}, default=str),
+              flush=True)
+    elif a.part == 'prep':
+        print(json.dumps(part_prep(tuple(a.wirings or F.WIRINGS))), flush=True)
+    elif a.part in ('fit', 'determined', 'rescore', 'archive'):
+        if a.fit is None:
+            raise SystemExit(f'--part {a.part} needs --fit')
+        if a.part == 'fit':
+            try:
+                print(json.dumps(part_fit(a.fit, a.lane, a.reclaim, a.fit_parts, a.max_rss_gb or None)), flush=True)
+            except MemoryRestart as e:
+                print(f'E170 {a.fit}: {e}; exiting for a restart from the history', flush=True)
+                raise SystemExit(EXIT_RESTART)
+        elif a.part == 'determined':
+            print(json.dumps(determined(a.fit, a.lane)), flush=True)
+        elif a.part == 'rescore':
+            print(json.dumps(part_rescore(a.fit)), flush=True)
+        else:
+            print(json.dumps(part_archive(a.fit, a.evals)), flush=True)
+    elif a.part == 'read':
+        part_read(a.lane, a.reverse, a.reclaim)
+    elif a.part == 'score':
+        part_score()
+    elif a.part == 'variants':
+        print(f'variants.csv: {len(write_variants())} runs', flush=True)
 
 
 if __name__ == '__main__':
