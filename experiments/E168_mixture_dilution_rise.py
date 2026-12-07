@@ -1851,6 +1851,22 @@ def no_allowance_fly(flies: pd.DataFrame, m: pd.DataFrame, panel: str) -> Option
     return out
 
 
+def all_name_ties(names: pd.DataFrame) -> List[str]:
+    """Every setting and panel whose name differs between the reading of record and raw counts (rule 5)."""
+    x = names[(names['reading'] == RECORD) & names['near_tie'].astype(bool)]
+    return [f'{r.group}|{r.name}|{r.panel}: {r.label} by the record' for r in x.itertuples()]
+
+
+def all_move_ties(ch: pd.DataFrame) -> List[str]:
+    """Every setting's change from its base, at each panel, whose move differs between the reading of record and raw
+    counts (rule 5)."""
+    x = ch[(ch['kind'] == 'setting') & (ch['column'] == RISE)]
+    a = x[x['reading'] == RECORD].set_index(['group', 'name', 'panel'])['move']
+    b = x[x['reading'] == RAW].set_index(['group', 'name', 'panel'])['move']
+    return [f'{g}|{n}|{p}: {a[(g, n, p)]} by the record, {b[(g, n, p)]} on raw counts' for g, n, p in a.index
+            if (g, n, p) in b.index and a[(g, n, p)] != b[(g, n, p)]]
+
+
 def part_score(log=print) -> dict:
     """Part S: the names (score_names.csv), the changes' moves (from part_n_changes.csv), the outcome by each model
     reading, the records of the rung 1000 and of A1, (e) to (i), the held marks, the price and the realism marks
@@ -1898,8 +1914,10 @@ def part_score(log=print) -> dict:
         which_c = {p: rung_change[p][RECORD]['move'] for p in PANELS}
     near_ties = dict(letter=by_reading[RECORD]['letter'] != by_reading[RAW]['letter'],
                      moves={p: rung_change[p][RECORD]['move'] != rung_change[p][RAW]['move'] for p in PANELS},
+                     a1_moves={p: a1_change[p][RECORD]['move'] != a1_change[p][RAW]['move'] for p in PANELS},
                      names={lab: {p: named[lab][p][RECORD]['label'] != named[lab][p][RAW]['label'] for p in PANELS}
-                            for lab in named})
+                            for lab in named},
+                     all_names=all_name_ties(names), all_moves=all_move_ties(ch))
     # the held marks (edit 6)
     held = held_table(m, op)
     _write_csv(held, 'score_held.csv')
