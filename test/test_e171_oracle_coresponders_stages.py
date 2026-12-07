@@ -1,0 +1,283 @@
+"""Tests of experiments/E171_oracle_coresponders_stages.py (E171, the oracle co-responder suppression under the stage
+target), on planted tables: the set rules and their ties (N, X, V's cut, E14's ester rule), the draws' strata and
+their fallback, the fill and the dose, the rescale, the arms' list (448 reads, an A1 arm added in one entry), the read
+tags. No model is run, except the identity with E171_RUN_IDENTITY=1."""
+import dataclasses
+import os
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from experiments import E171_oracle_coresponders_stages as M
+
+
+@pytest.fixture(autouse=True)
+def no_simulation(monkeypatch):
+    """No test here runs the model unless E171_RUN_IDENTITY=1: the simulator builders raise."""
+    if os.environ.get('E171_RUN_IDENTITY') == '1':
+        return
+    from experiments import E134_population_baseline as B
+    from experiments import E83_cross_wiring_fit as E83
+    from pyolfsysm import mb_model as PM
+
+    def refuse(*a, **k):
+        raise RuntimeError('a test reached a model simulation')
+    for mod, name in ((E83, 'build_simulator'), (B, 'build_family'), (PM, 'make_fixed_param_kc_simulator')):
+        monkeypatch.setattr(mod, name, refuse)
+
+
+def _table(rows, odors=None, ids=None):
+    a = np.asarray(rows, dtype=float)
+    odors = odors or [f'o{j}' for j in range(a.shape[1])]
+    ids = ids if ids is not None else list(range(100, 100 + a.shape[0]))
+    return pd.DataFrame(a, index=pd.Index(ids, name='kc_id'), columns=odors)
+
+
+# ---------------------------------------------------------------------------
+# the set rules
+
+def test_n_takes_four_or_more_odors():
+    r = _table([[1, 1, 1, 1, 0], [1, 1, 1, 0, 0], [1, 1, 1, 1, 1], [0, 0, 0, 0, 0]])
+    assert M.set_n(r) == [100, 102]
+    assert M.set_n(r, 3) == [100, 101, 102]
+    # a multi-index (kc_id, kc_type) reads the same
+    r2 = r.copy()
+    r2.index = pd.MultiIndex.from_arrays([r.index, ['g'] * 4], names=['kc_id', 'kc_type'])
+    assert M.set_n(r2) == [100, 102]
+
+
+def test_responses_are_two_or_more_spikes():
+    s = _table([[0, 1, 2, 3], [5, 0, 1.9, 2]])
+    assert M.responds(s).to_numpy().tolist() == [[0, 0, 1, 1], [1, 0, 0, 1]]
+
+
+def test_x_order_breaks_ties_by_spikes_then_id():
+    resp = _table([[1, 1, 0], [1, 1, 0], [1, 1, 1], [1, 1, 0], [1, 0, 0]], ids=[7, 3, 9, 5, 1])
+    sp = _table([[2, 2, 0], [3, 3, 0], [2, 2, 2], [2, 2, 0], [9, 0, 0]], ids=[7, 3, 9, 5, 1])
+    # 9 (3 odors), then the 2-odor KCs by summed spikes (3: 6; 7 and 5: 4, by id 5 then 7), then 1
+    assert M.x_order(resp, sp) == [9, 3, 5, 7, 1]
+
+
+def test_x_is_the_fewest_from_the_top_holding_half_the_coresponses():
+    # co-responses k (k - 1) / 2: 6 (k=4), 3 (k=3), 1, 1, 1, 0 -> total 12, half 6: the first KC alone
+    resp = _table([[1, 1, 1, 1], [1, 1, 1, 0], [1, 1, 0, 0], [0, 1, 1, 0], [1, 0, 0, 1], [1, 0, 0, 0]])
+    sp = resp * 2
+    assert M.set_x(resp, sp) == [100]
+    # a share just above half takes the next
+    assert M.set_x(resp, sp, share=0.51) == [100, 101]
+    # ties at the cut go by summed spikes, then id: three 2-odor KCs, the cut takes the one with more spikes
+    resp2 = _table([[1, 1, 0], [0, 1, 1], [1, 0, 1]], ids=[4, 2, 6])
+    sp2 = _table([[2, 2, 0], [0, 2, 2], [2, 0, 5]], ids=[4, 2, 6])
+    assert M.set_x(resp2, sp2, share=0.3) == [6]
+    sp3 = _table([[2, 2, 0], [0, 2, 2], [2, 0, 2]], ids=[4, 2, 6])
+    assert M.set_x(resp2, sp3, share=0.3) == [2]
+    # no co-response: no set
+    assert M.set_x(_table([[1, 0], [0, 1]]), _table([[2, 0], [0, 2]])) == []
+
+
+def test_v_is_cut_to_n_size_only_beyond_twice():
+    rows = [[1] * 5] * 3 + [[1, 1, 1, 1, 0]] * 4 + [[1, 1, 0, 0, 0]] * 3
+    resp = _table(rows)
+    sp = resp * 2
+    sp.iloc[4, 0] = 9          # KC 104 the strongest of the 4-odor KCs
+    v, rec = M.set_v(resp, sp, n_size=4)
+    assert rec['n_rule'] == 7 and not rec['cut'] and v == list(range(100, 107))
+    v, rec = M.set_v(resp, sp, n_size=3)
+    assert rec['cut'] and rec['n'] == 3 and v == [100, 101, 102]
+    v, rec = M.set_v(resp, sp, n_size=2, cut_ratio=2.0)
+    assert rec['cut'] and v == [100, 101]
+    # at exactly twice no cut
+    v, rec = M.set_v(resp.iloc[:6], sp.iloc[:6], n_size=3)
+    assert rec['n_rule'] == 6 and not rec['cut']
+    # the cut goes broadest first, then by summed spikes: 3 five-odor KCs, then 104
+    v, rec = M.set_v(resp, sp, n_size=2.0 + 1)
+    assert v == [100, 101, 102]
+    v, rec = M.set_v(resp.iloc[3:], sp.iloc[3:], n_size=1)
+    assert rec['cut'] and v == [104]
+
+
+def test_ester_rule_needs_one_of_each_group():
+    od = ['2h @ -3', 'IaA @ -3', 'pa @ -3', '2-but @ -3', 'eb @ -3', 'ep @ -3', 'aa @ -3']
+    r = _table([[1, 0, 0, 0, 1, 0, 0], [1, 1, 1, 0, 0, 0, 1], [0, 0, 0, 1, 1, 1, 0], [0, 0, 1, 0, 0, 1, 0]], odors=od)
+    assert M.ester_set(r) == [100, 103]
+
+
+def test_coresponse_share():
+    r = _table([[1, 1, 1], [1, 1, 0], [1, 0, 0]])
+    assert M.coresponse_share([100], r) == pytest.approx(3 / 4)
+    assert M.coresponse_share([102], r) == 0.0
+
+
+# ---------------------------------------------------------------------------
+# the draws
+
+def _meta(n=300, seed=0):
+    rng = np.random.default_rng(seed)
+    return pd.DataFrame({'kc_type': rng.choice(['ab', "a'b'", 'g'], n), 'n_claws': rng.integers(2, 9, n)},
+                        index=pd.Index(range(1000, 1000 + n), name='kc_id'))
+
+
+def test_draws_match_type_and_claws_outside_the_set():
+    meta = _meta(3000)
+    within = list(meta.index[::5])
+    d1, rec1 = M.draw_matched(within, meta, within, [171, 1, 0, 0])
+    d1b, _ = M.draw_matched(within, meta, within, [171, 1, 0, 0])
+    d2, _ = M.draw_matched(within, meta, within, [171, 2, 0, 0])
+    assert d1 == d1b and d1 != d2
+    assert len(d1) == len(within) and not set(d1) & set(within) and len(set(d1)) == len(d1)
+    key = ['kc_type', 'n_claws']
+    a = meta.loc[within].groupby(key).size().sort_index()
+    b = meta.loc[d1].groupby(key).size().sort_index()
+    assert rec1['n_short'] == 0 and a.equals(b)
+
+
+def test_a_short_stratum_draws_from_the_nearest_claw_number_of_its_type():
+    meta = pd.DataFrame({'kc_type': ['g'] * 10 + ['ab'] * 4,
+                         'n_claws': [5, 5, 5, 4, 4, 6, 6, 6, 3, 3, 5, 5, 5, 5]},
+                        index=pd.Index(range(14), name='kc_id'))
+    within = [0, 1, 2]                 # three g KCs with 5 claws; none left outside at 5
+    d, rec = M.draw_matched(within, meta, within, 0)
+    assert len(d) == 3 and rec['n_short'] == 3
+    # the nearest claw numbers, the lower first on a tie: 4 (two KCs) then 6 (one of three)
+    assert set(d) >= {3, 4} and len(set(d) & {5, 6, 7}) == 1
+    assert all(meta.loc[k, 'kc_type'] == 'g' for k in d)
+    with pytest.raises(ValueError):
+        M.draw_matched(list(range(10)), meta, list(range(10)), 0)
+
+
+# ---------------------------------------------------------------------------
+# the fill, the dose and the rescale
+
+def _claws():
+    kc = np.repeat([10, 11, 12, 13], [3, 2, 4, 1])
+    kept = np.array([2., 0., 4., 0., 0., 1., 1., 0., 3., 5.])
+    idx = pd.MultiIndex.from_arrays([kc, np.arange(len(kc))], names=['kc_id', 'claw_id'])
+    unit = 0.25
+    w0 = pd.Series(kept * unit, index=idx, name='weight')
+    m_g = np.array([1.5] * 3 + [2.0] * 2 + [1.5] * 4 + [3.0])
+    return w0, kept, m_g, unit
+
+
+def test_dose_one_without_the_fill_is_the_base_exactly():
+    w0, kept, m_g, _ = _claws()
+    for kcs in ([], [10, 12], [11]):
+        w = M.oracle_weights(w0, kept, m_g, kcs, 1.0, fill=False)
+        assert np.array_equal(w.to_numpy(), w0.to_numpy()) and w.index.equals(w0.index)
+    # an empty set at any dose, with the fill, is the base too
+    assert np.array_equal(M.oracle_weights(w0, kept, m_g, [], 1000.0).to_numpy(), w0.to_numpy())
+
+
+def test_the_fill_and_the_dose_act_on_the_set_only():
+    w0, kept, m_g, unit = _claws()
+    w = M.oracle_weights(w0, kept, m_g, [10, 11], 4.0, fill=True, rescale='none')
+    exp = w0.to_numpy().copy()
+    exp[1] = m_g[1] * unit           # KC 10's zero claw filled with its group's m_G
+    exp[3:5] = m_g[3:5] * unit       # KC 11 had no counted synapse: both claws filled
+    exp[:5] *= 4.0
+    assert np.allclose(w.to_numpy(), exp, rtol=0, atol=1e-15)
+    # KC 12's zero claw (outside the set) stays zero
+    assert w.to_numpy()[7] == 0.0
+    # E14's form: no fill, the zeros stay zeros at any dose
+    w14 = M.oracle_weights(w0, kept, m_g, [10, 11], 1000.0, fill=False, rescale='none')
+    assert w14.to_numpy()[1] == 0.0 and (w14.to_numpy()[3:5] == 0).all()
+    assert np.allclose(w14.to_numpy()[[0, 2]], w0.to_numpy()[[0, 2]] * 1000)
+    assert np.array_equal(w14.to_numpy()[5:], w0.to_numpy()[5:])
+
+
+def test_fill_values():
+    kept = np.array([0., 2., 0.])
+    assert M.fill_values(kept, np.array([1.5, 9., 3.])).tolist() == [1.5, 2.0, 3.0]
+
+
+def test_the_rescale_keeps_the_sum_and_the_set_over_the_rest():
+    w0, kept, m_g, _ = _claws()
+    a = M.oracle_weights(w0, kept, m_g, [12], 1000.0, fill=True, rescale='none')
+    b = M.oracle_weights(w0, kept, m_g, [12], 1000.0, fill=True)
+    assert b.sum() == pytest.approx(w0.sum(), rel=1e-12)
+    assert np.allclose(b.to_numpy() * a.sum() / b.sum(), a.to_numpy(), rtol=1e-12)
+    with pytest.raises(ValueError):
+        M.oracle_weights(w0, kept, m_g, [12], 2.0, rescale='other')
+
+
+def test_the_fill_refuses_weights_not_proportional_to_the_counts():
+    w0, kept, m_g, _ = _claws()
+    bad = w0.copy()
+    bad.iloc[0] *= 1.5
+    with pytest.raises(ValueError):
+        M.oracle_weights(bad, kept, m_g, [10], 4.0, fill=True)
+    # without the fill nothing needs the unit
+    M.oracle_weights(bad, kept, m_g, [10], 4.0, fill=False)
+
+
+def test_breadth_at_exponent_zero_leaves_the_weights():
+    from experiments import E161_kc_specific_gains as E161
+    w0, kept, m_g, _ = _claws()
+    br = pd.Series([3., 10., 0., 50.], index=pd.Index([10, 11, 12, 13], name='kc_id'))
+    w = M.oracle_weights(w0, kept, m_g, [10], 4.0)
+    assert np.array_equal(E161.weighted(w, br, 0.0).to_numpy(), w.to_numpy())
+    f = E161.weighted(w, br, 2.0) / w.where(w != 0)
+    spread = f.dropna().groupby(level='kc_id').agg(lambda x: x.max() / x.min() - 1)
+    assert (spread.abs() < 1e-12).all()
+
+
+# ---------------------------------------------------------------------------
+# the arms, the reads and their names
+
+def test_the_arms_make_448_reads_and_their_tags():
+    from experiments import E136_stage_population_fit as F
+    jobs = M.planned_reads()
+    assert len(jobs) == 448 and len(set(jobs)) == 448
+    assert [j[3] for j in jobs[:4]] == [F.T_WIRINGS[0]] * 4      # the held-out wirings first
+    per = pd.Series([a for a, *_ in jobs]).value_counts().to_dict()
+    assert per == {'F-N': 128, 'F-X': 64, 'K-N': 64, 'K-X': 64, 'F-R1': 16, 'F-R2': 16, 'K-R1': 16, 'K-R2': 16,
+                   'F-V': 32, 'F-Ne14': 16, 'S-N': 16}
+    assert M.read_tag('F-N', 1000, 'megamat', 'P3') == 'F-N_x1000_megamat_P3'
+    assert M.parse_tag('K-X_x4_apl16_real') == ('K-X', 4.0, 'apl16', 'real')
+    with pytest.raises(ValueError):
+        M.read_tag('F-R1', 4, 'apl16', 'real')          # the draws read megamat only
+    with pytest.raises(ValueError):
+        M.read_tag('F-X', 2, 'megamat', 'real')         # F-X has no x2
+    assert all(M.ARMS[a].base in M.BASES for a in M.ARMS)
+    assert all(M.ARMS[a].set in M.SETS for a in M.ARMS)
+
+
+def test_an_a1_arm_is_one_entry_each(monkeypatch):
+    monkeypatch.setitem(M.BASES, 'A', M.BaseSpec('A', M.FAMILY_EXP, 'E136:A1', panels=('megamat',), seed=3))
+    monkeypatch.setitem(M.ARMS, 'A-N', M.ArmSpec('A-N', 'A', 'N', panels=('megamat',), role='beside'))
+    assert len(M.planned_reads()) == 464
+    assert M.read_tag('A-N', 4, 'megamat', 'M2') == 'A-N_x4_megamat_M2'
+
+
+def test_the_specs_are_frozen_and_named():
+    for a, s in M.ARMS.items():
+        assert s.name == a and dataclasses.is_dataclass(s)
+        assert all(np.isfinite(s.doses)) and min(s.doses) > 1
+    assert M.ARMS['F-Ne14'].fill is False and all(s.fill for a, s in M.ARMS.items() if a != 'F-Ne14')
+    assert M.BASES['K'].apl_exp == 0.0 and M.BASES['F'].apl_exp == M.FAMILY_EXP == 2.0
+
+
+def test_reads_refuse_without_the_lock(monkeypatch, tmp_path):
+    monkeypatch.setattr(M, 'LOCK_COPY', tmp_path / 'E171_lock.json')
+    monkeypatch.setitem(M.DIRS, 'results', tmp_path / 'results')
+    with pytest.raises(PermissionError):
+        M.read('F-N', 4, 'P3', 'megamat', 'test')
+    with pytest.raises(PermissionError):
+        M.part_read('test', ['F-N'], ('P3',))
+
+
+def test_the_read_list():
+    rl = M.read_list()
+    assert {'megamat', 'validation2', 'mixtures', 'apl16'} <= set(rl.panel)
+    assert rl.reading.str.contains('co-response').sum() >= 3
+
+
+@pytest.mark.skipif(os.environ.get('E171_RUN_IDENTITY') != '1',
+                    reason='a model run (F and K on four panels, S on megamat; about an hour on 16 threads): set '
+                           'E171_RUN_IDENTITY=1 on a lane')
+def test_identity_against_the_saved_runs(monkeypatch, tmp_path):
+    """F and K through the arms' path at dose 1 without the fill give their saved runs exactly on the hemibrain, on
+    every panel (S on megamat), with the record in a temporary folder."""
+    monkeypatch.setitem(M.DIRS, 'results', tmp_path / 'results')
+    rec = M.identity_on('real')
+    assert rec['exact'], rec
