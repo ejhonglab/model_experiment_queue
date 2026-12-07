@@ -783,9 +783,10 @@ def drive_table(wiring: str, rung: Optional[float] = RUNG) -> Dict[str, pd.DataF
         return _DRIVE[key]
     t = compute_drive_table(wiring, rung_kws(rung))
     want = list(_e161().on_hand()[1]['key'].astype(str))
-    for k, d in t.items():
-        if [str(c) for c in d.columns] != want:
+    for k, d in list(t.items()):
+        if sorted(str(c) for c in d.columns) != sorted(want):
             raise RuntimeError(f'{wiring}: the chunked drive table has other stimuli than the odors on hand')
+        d = t[k] = d[want]
         p = paths[k]
         p.parent.mkdir(parents=True, exist_ok=True)
         tmp = p.with_name(f'.{p.name}.{_host()}.{os.getpid()}.tmp')
@@ -1495,15 +1496,17 @@ def identity_builder(wirings: Sequence[str], log=print) -> List[dict]:
 
 def identity_drive(wiring: str = 'real', log=print) -> List[dict]:
     """The drive in chunks (`compute_drive_table` at the family's antennal lobe) against E161's one-pass table on one
-    wiring: every value equal."""
+    wiring: every value equal, stimulus by stimulus (the one-pass table's columns come in the simulator's order of the
+    sessions, the chunks' in the odors on hand's; -1 where the KCs or the stimuli differ)."""
     t0 = time.time()
     mine = compute_drive_table(wiring, {})
     ref = _e161().drive_table(wiring)
     rows = []
     for k in ('win', 'evoked'):
         a, b = mine[k], ref[k]
-        same = list(map(str, a.columns)) == list(map(str, b.columns)) and a.shape == b.shape
-        d = int((a.to_numpy() != b.reindex(index=a.index).to_numpy()).sum()) if same else -1
+        same = sorted(map(str, a.columns)) == sorted(map(str, b.columns)) and a.shape == b.shape \
+            and a.index.equals(b.index)
+        d = int((a.to_numpy() != b[a.columns].to_numpy()).sum()) if same else -1
         rows.append(dict(identity='drive chunks', wiring=wiring, item=k, differ=d, seconds=round(time.time() - t0, 1)))
     log(liveness_line('identity', f'drive {wiring}', time.time() - t0, 0, 0, rss_gb(), peak_rss_gb(), what='part'))
     return rows
