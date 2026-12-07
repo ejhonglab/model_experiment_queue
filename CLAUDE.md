@@ -228,10 +228,11 @@ Each of these cost real time to diagnose; check them before blaming a script.
   - Anything else that can grow without bound (a buffered pipe, a log held in memory) runs in a shell with `ulimit -v`
     set, and never in the background without a `timeout`.
   - Tom's bouldermesh worker runs meshing jobs on hal and atlas whose COLMAP step takes up to ~150 GB on hal and
-    ~22 GB on atlas, and earlyoom has killed both them and queue fits (2026-11-24). Run queue lanes with a high OOM
-    score, so that earlyoom takes them first: `systemd-run --user -p OOMScoreAdjust=1000 ...` (or write 1000 to
-    `/proc/<pid>/oom_score_adj` of a running lane). Beside each lane, keep a guard that stops the host's own lanes
-    when available memory falls under about 30 GB on hal.
+    ~22 GB on atlas, and earlyoom has killed both them and queue fits (2026-11-24). Queue lanes run beside the
+    meshing jobs, without a high OOM score: Tom would rather the meshing jobs carried it (Tom, 2026-12-07). Beside
+    each lane, keep a guard that stops the host's own lanes when available memory falls under about 30 GB on hal
+    (about 8 GB on atlas) and starts them again from their history when it recovers; a guard does not stop a lane
+    only because a meshing job runs.
 
 - Thread count: importing `pyolfsysm.mb_model` (`al_analysis.mb_model` before 2026-11-12) imports rastermap, which resets OpenMP to all of the machine's cores, so
   olfsysm runs on 48 threads on hal however OMP_NUM_THREADS is set (found by E69's code subagent, 2026-11-10). Set

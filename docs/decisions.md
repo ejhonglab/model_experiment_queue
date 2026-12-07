@@ -127,3 +127,18 @@ Tom's words: "don't wait for Yang, start the fits". Fit B's three fits (B, its t
 on odor-permuted flies) start as soon as their code and lock are in, without Yang's answer on the loss. Her two
 questions (put to her through viki at 11:04) stay open, and her answer is applied to the reading when it comes: the
 fits' classes are read under the loss as Tom chose it, and a different answer from Yang is written beside them.
+
+## 2026-12-07 14:08, Tom (atlas's terminal): queue lanes run beside the meshing jobs, without a high OOM score
+
+Tom's words: "Oom doesn't need to kill your stuff first, if anything I'd want to he meshing jobs to have the high
+oom score". Context: atlas asked whether fit B's (E170's) lanes on disco and atlas may run beside his meshing jobs, under a
+memory guard and a high OOM score, since those lanes had paused for every meshing job and the jobs had run almost back
+to back since 12:40.
+
+What it changes (CLAUDE.md, "Gotchas", the earlyoom entry):
+- Queue lanes no longer pause because a meshing job runs, and no longer need `OOMScoreAdjust=1000`.
+- The memory guard stays: it stops the host's own lanes when available memory falls under about 30 GB on hal (about 8
+  GB on atlas) and starts them again from their history. hal's earlyoom prefers Python processes, anyone's, so the
+  guard is what keeps earlyoom from firing.
+- Giving the meshing jobs the high OOM score is in Tom's bouldermesh worker, and in hal's earlyoom settings (its
+  --prefer for Python), neither of which the queue changes.
