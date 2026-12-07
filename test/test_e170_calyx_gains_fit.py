@@ -475,3 +475,40 @@ def test_planned_reads_and_tags():
     assert M.read_tag(M.ReadPt('con', 'megamat', 'P3')) == 'con_megamat_P3'
     with pytest.raises(ValueError):
         M.read_tag(M.ReadPt('A1', 'megamat', 'P3'))
+
+
+# ---------------------------------------------------------------------------
+# the score's pure pieces
+
+def test_inside_where_read():
+    v = dict(P3=2.30, P4=2.10, M2=2.20, M3=2.00)
+    r = M.inside_where_read(v, 2.14)
+    assert r['above'] == ['M2', 'P3'] and r['need'] == 3 and r['inside'] and r['complete']
+    r = M.inside_where_read(dict(v, M3=2.5), 2.14)
+    assert r['n_above'] == 3 and not r['inside']
+    assert not M.inside_where_read(dict(P3=2.0, P4=2.0, M2=2.0), 2.14)['inside']     # three wirings: incomplete
+
+
+def test_constraint_price():
+    stages = ('kc_claw', 'kc_soma')
+    twin = {w: dict(stage=0.90, kc_claw=0.8, kc_soma=0.9) for w in F.T_WIRINGS}
+    con = {w: dict(stage=0.90 + d, kc_claw=0.8, kc_soma=0.9 + d) for w, d in zip(F.T_WIRINGS, (0.01, 0.0, 0.005, 0.005))}
+    sp = dict(stage=0.020, kc_claw=0.03, kc_soma=0.04)
+    r = M.constraint_price(con, twin, sp, stages, F.T_WIRINGS)
+    assert r['price'] == pytest.approx(0.005) and r['bar'] == pytest.approx(F.IMPROVE_SE * 0.010) and r['within_bar']
+    con2 = {w: dict(x, stage=x['stage'] + 0.05, kc_soma=x['kc_soma'] + 0.05) for w, x in con.items()}
+    r = M.constraint_price(con2, twin, sp, stages, F.T_WIRINGS)
+    assert not r['within_bar'] and r['stage_worse'] == ['kc_soma']
+    assert M.constraint_price({}, twin, sp, stages, F.T_WIRINGS)['within_bar'] is None
+
+
+def test_classed_tag(monkeypatch):
+    rec = dict(best_eval=17, best_z=dict(aplpn=-1.0, kckc=0.5, power=0.3, claw_thr=0.0, bexp=0.0))
+    monkeypatch.setattr(M, 'fit_record', lambda spec: rec)
+    rec['classed_z'] = dict(rec['best_z'])
+    assert M.classed_tag('twin', 'real') == 'E170twin_e17_real'
+    rec['classed_z'] = dict(rec['best_z'], power=0.0)
+    assert M.classed_tag('con', 'P1') == 'E170con_det_power0_P1'
+    rec['classed_z'] = dict(rec['best_z'], power=0.0, kckc=0.0)
+    assert M.classed_tag('con', 'P1') == 'E170con_det_none_P1'
+    assert M.classed_tag('perm', 'M1') == 'E170perm_e17_M1'
