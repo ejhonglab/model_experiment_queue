@@ -395,3 +395,88 @@ def test_planted_reading_and_paired():
     r = E.planted_reading(X, True)
     assert r['need'] == pytest.approx(E.NEED_FACTOR * 3.0, rel=0.25)
     assert r['follows'] in (True, False) and r['rises'] in (True, False) and r['four'] in (True, False)
+
+
+# ---------------------------------------------------------------------------
+# the rulings before part M (notes/E169_rulings.md, 'Before part M: two questions of reading', edit 6)
+
+def test_need_by_size_returns_the_planted_need():
+    """Ideal flies: the need from the parts taken at each size returns the planted need at every size."""
+    planted = E.NEED_FACTOR * 3.0
+    X = planted_flies(10, 300, 1.0, 3.0, seed=11)
+    c = curve_of(X, [2, 3, 4, 5]).assign(reading='planted', set='s', mode='once')
+    rows = pd.DataFrame(E.need_by_size_rows(c))
+    assert list(rows['half']) == [2, 3, 4, 5]
+    assert all(abs(x / planted - 1) < 0.25 for x in rows['need'])
+    rr = pd.DataFrame(E.need_ratio_rows(rows))
+    assert rr['ratio_largest_over_two'].iloc[0] == pytest.approx(rows['need'].iloc[-1] / rows['need'].iloc[0])
+
+
+def _planted_both_ways(monkeypatch, extra: float, n: int = 8, members: int = 300):
+    """Planted readings for `both_ways_rows`: read once, a half's value is its flies' mean of X; by own flies, of
+    X + Y, Y each fly's own extra noise of variance `extra` (a reading whose noise is planted larger)."""
+    X = planted_flies(n, members, 1.0, 3.0, seed=21)
+    Y = np.random.default_rng(22).normal(size=X.shape) * math.sqrt(extra)
+
+    def values(reading, set_name, halves, mode, views=('strength',), read=True):
+        Z = X if mode == 'once' else X + Y
+        va = np.array([Z[list(a)].mean(axis=0) for a, _ in halves])
+        vb = np.array([Z[list(b)].mean(axis=0) for _, b in halves])
+        return {v: (va, vb) for v in views}
+
+    monkeypatch.setattr(E, 'values', values)
+    monkeypatch.setattr(E, 'reading_flies', lambda r: tuple(f'f{i}' for i in range(n)))
+
+
+def test_both_ways_agree_and_return_the_planted_ratio(monkeypatch):
+    _planted_both_ways(monkeypatch, 0.0)
+    rows, rg = E.both_ways_rows('planted', 'once', 'nine')
+    a, b = rows
+    assert a['mode'] == 'once' and a['of_record'] and not b['of_record']
+    assert a['need'] == pytest.approx(b['need']) and a['need_own_over_once'] == pytest.approx(1.0)
+    assert a['n_draws'] == b['n_draws'] == min(E.N_DRAWS, E.n_divisions(8, 2)) and a['n_dropped'] == 0
+    assert set(rg['mode']) == {'once', 'own'} and len(rg) == 2 * (8 + 28)
+    _planted_both_ways(monkeypatch, 3.0)
+    rows, _ = E.both_ways_rows('planted', 'own', 'nine')
+    assert rows[0]['need_own_over_once'] == pytest.approx((3.0 + 3.0) / 3.0, rel=0.25)
+    assert rows[1]['of_record'] and rows[1]['mode'] == 'own'
+
+
+def test_a_pair_that_cannot_be_read_is_dropped_from_both_modes(monkeypatch):
+    _planted_both_ways(monkeypatch, 0.0)
+    draws = E.divisions(8, 2)
+    holding = sum(1 for a, b in draws if (0, 1) in (tuple(a), tuple(b)))
+    assert holding > 0
+    rows, rg = E.both_ways_rows('planted', 'once', 'nine', exclude={(0, 1)})
+    for r in rows:
+        assert r['n_dropped'] == holding and r['n_draws'] == len(draws) - holding and r['n_unreadable'] == 1
+    assert (rg['n_dropped'] >= 0).all() and (rg[rg['left_out'] == '2']['n_dropped'] > 0).all()
+
+
+def test_e_three_classes():
+    pv = pd.DataFrame(dict(reading=list(E.E_READINGS) + ['validation2/all20/anchor'], set='nine',
+                           follows_rule=[True, False, True, np.nan, False, False, True],
+                           rises_with_number=[False, True, False, True, False, False, True]))
+    e = E.e_classes(pv)
+    assert e['follows_rule']['yes'] == ['validation2/k', 'validation2/j']
+    assert e['follows_rule']['not read'] == ['validation2/all20/scale_per_fly']
+    assert len(e['follows_rule']['no']) == 3 and len(e['rises_with_number']['yes']) == 2
+    assert sum(len(v) for v in e['follows_rule'].values()) == 6                      # the anchor rule is beside
+
+
+def test_rulings_m_refuses_after_part_m(monkeypatch, tmp_path):
+    monkeypatch.setitem(E.DIRS, 'results', tmp_path)
+    monkeypatch.setattr(E, 'require_lock', lambda *a, **k: dict(sha256='x'))
+    monkeypatch.setattr(E, 'require_identity', lambda lock: {})
+    monkeypatch.setattr(E, 'require_rulings', lambda: dict(sha256='y'))
+    (tmp_path / 'part_m_parts.csv').write_text('x\n')
+    with pytest.raises(PermissionError):
+        E.part_rulings_m()
+
+
+def test_parts_refuse_before_the_second_record(monkeypatch, tmp_path):
+    monkeypatch.setattr(E, '_require_all', lambda: (dict(sha256='x'), dict(sha256='y')))
+    monkeypatch.setattr(E, 'RULINGS_BEFORE_M_COPY', tmp_path / 'none.json')
+    for f in (E.part_b, E.part_m, E.part_o, E.part_score):
+        with pytest.raises(PermissionError):
+            f()

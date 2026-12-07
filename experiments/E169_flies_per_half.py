@@ -1200,10 +1200,16 @@ def _own_file_set(p: Path, df: pd.DataFrame) -> None:
     _C.pop(('ownindex', str(p)), None)
 
 
-def read_own_halves(reading: str, set_name: str, member: str, wiring: str, halves: Sequence[Tuple[int, ...]]
-                    ) -> pd.DataFrame:
+def _failed(reading: str, half: Tuple[int, ...], e: Exception) -> None:
+    """Records a half that could not be read by its own flies (`catch`): _C['read_failures'][reading]."""
+    _C.setdefault('read_failures', {}).setdefault(reading, {})[tuple(sorted(half))] = f'{type(e).__name__}: {e}'
+
+
+def read_own_halves(reading: str, set_name: str, member: str, wiring: str, halves: Sequence[Tuple[int, ...]],
+                    catch: bool = False) -> pd.DataFrame:
     """A member's run on one wiring read by each half of `halves` not yet kept (`read_half`), added to its file in
-    outputs/.../own/ (rows: half, then the flat parts or the errors); the whole file returned."""
+    outputs/.../own/ (rows: half, then the flat parts or the errors); the whole file returned. With `catch`, a half
+    that cannot be read is recorded (`_failed`) and the others are read."""
     p = own_path(reading, set_name, member, wiring)
     have = _own_file(p)
     have = have if have is not None else pd.DataFrame(columns=['half'])
@@ -1215,15 +1221,24 @@ def read_own_halves(reading: str, set_name: str, member: str, wiring: str, halve
     if wiring not in runs:
         return have
     if is_all20(reading):
-        return _read_all20_both(set_name, member, wiring, runs[wiring], todo, reading)
-    rows = [dict(half=sub_name(h), **read_half(reading, runs[wiring], wiring, h)) for h in dict.fromkeys(todo)]
+        return _read_all20_both(set_name, member, wiring, runs[wiring], todo, reading, catch)
+    rows = []
+    for h in dict.fromkeys(todo):
+        try:
+            rows.append(dict(half=sub_name(h), **read_half(reading, runs[wiring], wiring, h)))
+        except Exception as e:
+            if not catch:
+                raise
+            _failed(reading, h, e)
+    if not rows:
+        return have
     df = pd.concat([have, pd.DataFrame(rows)], ignore_index=True) if len(have) else pd.DataFrame(rows)
     _own_file_set(p, df)
     return df
 
 
 def _read_all20_both(set_name: str, member: str, wiring: str, run, halves: Sequence[Tuple[int, ...]],
-                     reading: str) -> pd.DataFrame:
+                     reading: str, catch: bool = False) -> pd.DataFrame:
     """All 20 flies: each half's population read once (E151's `read_population` with the half's flies) and scored
     under both rules (E151's set_reading of each rule), each rule's file in outputs/.../own/ extended; `reading`'s
     file returned (RULINGS cost.shared_read)."""
@@ -1240,7 +1255,14 @@ def _read_all20_both(set_name: str, member: str, wiring: str, run, halves: Seque
         if not todo:
             continue
         tg0 = _all20_target(todo[0], h)
-        pop = M.E151.read_population(run, wiring, tg0.cache)
+        try:
+            pop = M.E151.read_population(run, wiring, tg0.cache)
+        except Exception as e:
+            if not catch:
+                raise
+            for r in todo:
+                _failed(r, h, e)
+            continue
         for r in todo:
             _, sc = M.E151.score_population(pop, _all20_target(r, h).ref)
             new[r].append(dict(half=lab, strength=sc.views.get('strength'), sharing=sc.views.get('sharing'),
@@ -1283,10 +1305,12 @@ def own_rows(reading: str, set_name: str, half: Tuple[int, ...], read: bool = Tr
     return out
 
 
-def prefetch_own(reading: str, set_name: str, halves: Sequence[Tuple[int, ...]], jobs: int = 1) -> dict:
+def prefetch_own(reading: str, set_name: str, halves: Sequence[Tuple[int, ...]], jobs: int = 1,
+                 catch: bool = False) -> dict:
     """Reads every (member, wiring) of a set by each half of `halves` not yet kept (in `jobs` processes, one per
-    member and wiring); a summary."""
-    todo = [(reading, set_name, m, w, [tuple(sorted(h)) for h in halves]) for (m, w) in _set_rows_index(set_name)]
+    member and wiring; with `catch` a half that cannot be read is recorded, `_failed`); a summary."""
+    todo = [(reading, set_name, m, w, [tuple(sorted(h)) for h in halves], catch) for (m, w) in
+            _set_rows_index(set_name)]
     t0 = time.time()
     if jobs > 1:
         import multiprocessing as mp
@@ -1301,8 +1325,8 @@ def prefetch_own(reading: str, set_name: str, halves: Sequence[Tuple[int, ...]],
 
 
 def _prefetch_job(job) -> int:
-    reading, set_name, m, w, halves = job
-    return int(len(read_own_halves(reading, set_name, m, w, halves)))
+    reading, set_name, m, w, halves, catch = job
+    return int(len(read_own_halves(reading, set_name, m, w, halves, catch)))
 
 
 # ---------------------------------------------------------------------------
@@ -1434,7 +1458,7 @@ def curve_rows(reading: str, set_name: str, mode: str, sizes: Optional[Sequence[
 
 def parts_at_two(reading: str, set_name: str, mode: str, flies: Optional[Sequence[int]] = None,
                  view: str = 'strength', read: bool = True, k0: int = PARTS_HALF,
-                 halves: Optional[Sequence] = None) -> dict:
+                 halves: Optional[Sequence] = None, exclude: Optional[set] = None) -> dict:
     """The parts at halves of k0 over the reading's flies (or the subset `flies`, indices into the reading's): the
     draws read once uses (`divisions` of those flies, in either mode: ruling own_splits_at_largest) or `halves`
     (indices into the reading's flies), the signal, the noise and the need."""
@@ -1447,13 +1471,19 @@ def parts_at_two(reading: str, set_name: str, mode: str, flies: Optional[Sequenc
         hv = [(tuple(fl[i] for i in a), tuple(fl[i] for i in b)) for a, b in base]
     else:
         hv = [(tuple(a), tuple(b)) for a, b in halves]
+    n_all = len(hv)
+    if exclude:
+        hv = [(a, b) for a, b in hv if tuple(sorted(a)) not in exclude and tuple(sorted(b)) not in exclude]
+    if not hv:
+        return dict(n=n, k0=k0, n_draws=0, n_dropped=n_all, signal=np.nan, noise=np.nan, need=np.nan, median=np.nan)
     va, vb = values(reading, set_name, hv, mode, (view,), read)[view]
     s, nz = signal_noise(va, vb)
-    return dict(n=n, k0=k0, n_draws=len(hv), signal=s, noise=nz, need=need_of(s, nz, k0),
+    return dict(n=n, k0=k0, n_draws=len(hv), n_dropped=n_all - len(hv), signal=s, noise=nz, need=need_of(s, nz, k0),
                 median=summary(consistency_draws(va, vb))['median'])
 
 
-def need_range(reading: str, set_name: str, mode: str, view: str = 'strength', read: bool = True) -> pd.DataFrame:
+def need_range(reading: str, set_name: str, mode: str, view: str = 'strength', read: bool = True,
+               exclude: Optional[set] = None) -> pd.DataFrame:
     """The need with each fly left out, and with each pair left out where the reading has RANGE_PAIRS_MIN or more flies
     (rows left_out, n, n_draws, signal, noise, need); where a left-out set has fewer than four flies the parts are taken
     at halves of 1 (OPEN_POINTS 'range_with_three')."""
@@ -1464,7 +1494,7 @@ def need_range(reading: str, set_name: str, mode: str, view: str = 'strength', r
     rows = []
     for lo, keep in outs:
         k0 = PARTS_HALF if len(keep) >= 2 * PARTS_HALF else 1
-        r = parts_at_two(reading, set_name, mode, keep, view, read, k0)
+        r = parts_at_two(reading, set_name, mode, keep, view, read, k0, exclude=exclude)
         rows.append(dict(reading=reading, set=set_name, mode=mode, view=view, left_out='-'.join(map(str, lo)), **r))
     return pd.DataFrame(rows)
 
@@ -1726,6 +1756,118 @@ RULINGS: Optional[Dict[str, object]] = dict(
                before_part_m=['8', '9'], before_the_score=['10'], note='the edits are in notes/E169_rulings.md'),
 )
 
+RULINGS_BEFORE_M_NAME = 'rulings_before_part_m.json'
+RULINGS_BEFORE_M_COPY = H.HERE / 'experiments' / 'E169_rulings_before_part_m.json'
+RULINGS_BEFORE_M_PLANNER = 'a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-07 14:34'
+RULINGS_BEFORE_M: Dict[str, object] = dict(
+    source=("notes/E169_rulings.md, 'Before part M: two questions of reading' (planned by "
+            + RULINGS_BEFORE_M_PLANNER + "; after parts S, V, K and H were read and before any megamat value of "
+            "this experiment), applied by atlas's Opus code subagent"),
+    first_record=("RULINGS and experiments/E169_rulings.json stand byte for byte (sha256 b7908c79...); this record "
+                  "is beside them, and what it adds is of record"),
+    entry=("no class, outcome, threshold or name of the entry changes, and no definition of the lock; nothing is "
+           "chosen; whether Remy is asked is not decided here"),
+    seen=("every value of parts S, V, K and H; no megamat value of this experiment (results/E169_flies_per_half/ "
+          "held no part_m_* file at 14:34 and at 14:48)"),
+    letter=dict(
+        a=("cannot apply: 'four flies can say it' reads no at all four readings of record over the nine (set i "
+           "0.19, all 20 under a scale per fly 0.48, the APL16 panel with APL on 0.00 and with APL off 0.31, where "
+           "0.8 is asked); by fly the APL16 panel reads no too (0.05 and 0.37), so (a) is not a near-tie"),
+        yardstick=("ideal flies planted with a need of 12 or more read no in 0.79 to 1.00 of plantings (part "
+                   "planted); the four needs of record are 15.8 or more"),
+        follows=("megamat's name alone: 'no gain with number', tested first, gives (c); 'out of reach' gives (b); "
+                 "every other name gives (d); a 'within reach' that takes (d) is written with the four readings "
+                 "that read no"),
+    ),
+    all20_need=dict(
+        values=("all 20 under a scale per fly, read once, strength over the nine: at halves of 2 the signal is "
+                "-0.00005 and the noise 0.00097 (need inf, range 27.6 to inf); the consistency is 0.02 / -0.92 at "
+                "2, 0.26 / -0.55 at 5 and 0.44 / -0.27 at 10; the two halves share a median of 16 of the 22 odors "
+                "at 2 (least 9), 20 at 3, 21 at 4 and 22 from 5 (least 20 to 21); the need from the parts at 5 is "
+                "98.9 and at 10 78.9 (75.8 to 98.9 from 5 to 10); under the anchor rule 2.6 at 2 and 2.1 at 10"),
+        of_record=("inf stays the need of record, with its range: the lock takes the parts at halves of 2, fixed "
+                   "before any curve"),
+        beside=("for every reading, set and size alike, with no name: the need from the parts taken at that size "
+                "(part B); for all 20 the note quotes the rows at 5 (the first size at which the two halves share "
+                "all 22 odors in at least half the draws) and at 10 (the largest), both fixed after the values "
+                "were seen, which the note says"),
+        reading=("inf says that two flies to a half of this layout carry no calyx signal on strength, not that "
+                 "the flies carry none; 'rises with number' and 'no gain with number' both stand, the rule taking "
+                 "a signal that does not change with the size of a half"),
+        odors=("a lead (rule 4): the scale per fly fits each half's reference on the odors the half holds; part B "
+               "splits the draws of one size by the odors their halves share; the note says the signal follows "
+               "the shared odors only if, at halves of 2 and of 3 over the nine, the draws that share more odors "
+               "have the larger signal; the odors a half holds and the sets its flies are from are one variable"),
+        e=("all 20 under a scale per fly rises with number; its 'follows the rule' is not read (no positive signal "
+           "at halves of 2), in neither class; the form table's signal ratios are not quoted for it; (e) is "
+           "counted over the entry's six main readings, the anchor rule's row beside"),
+        stand_ins=("under (d), per reading over the nine: the need of record with its range; beside, the need in "
+                   "the other mode, the need from the parts at the largest half, and by fly for the APL16 panel"),
+        part_o=("a lead only: this reading is the nearest to the older megamat flies' layout (parts of a panel, a "
+                "scale per fly)"),
+        megamat=("nothing of part M changes: megamat's parts are at halves of 2, its largest, with halves of 1 "
+                 "beside; part B's ratio of the need from the largest half to the need from halves of 2 at the "
+                 "other readings is quoted as its yardstick (0.55 to 1.13 at six readings, 3.8 at the APL16 panel "
+                 "with APL on, by the planner's arithmetic on part S's curves)"),
+    ),
+    both_ways=dict(
+        values=("at the largest half on the same splits, read once against by own flies (median / least): set j "
+                "0.32 / -0.10 against 0.42 / -0.08; all 20 under a scale per fly 0.44 / -0.27 against 0.56 / "
+                "-0.00; under the anchor rule 0.98 / 0.88 against 0.88 / 0.82; the APL16 panel with APL off 0.35 "
+                "/ -0.17 against 0.20 / -0.47; the checks' differences 0.001 to 0.014"),
+        same_splits=("set j and APL off: every division; all 20: E151's 200 and this experiment's 200 are the same "
+                     "draws (numpy default_rng(0) permutations of 20, cut at 10)"),
+        check=("the read-once check does not bound the order of the nine, and the note says so: it holds the "
+               "family's value at one split within 0.02, and the nine's values differ by an SD of about 0.01 to "
+               "0.02 at set j, all 20 under a scale per fly and APL off; it stays the lock's rule for the mode of "
+               "record"),
+        tabled=("every main and beside reading over the nine, strength, read once and by own flies on the same "
+                "draws: at halves of 2 the parts, the need and its range; at the largest half the median, the "
+                "least and 'decided at a size'; the mode of record marked, the ratio of the two needs given"),
+        apl_off=("three ways at its largest half: read once; this experiment's own reader (all 11 control "
+                 "recordings set the curve); E150's own reading of record (a paired half of the control flies "
+                 "sets the curve)"),
+        missing=("a pair that cannot be read by its own flies is left out of both modes' draws and counted; it is "
+                 "not read once in its place"),
+        not_both_ways="the grid's sets, part K's subsets and part H; (a) stays by the mode of record",
+        megamat=("stands as ruled (both ways; the name and the letter the check's mode's; a letter that differs a "
+                 "near-tie); added: its need, lower bound and range quoted both ways wherever quoted, a name that "
+                 "differs under one letter written with both names, its check's differences beside the SD of its "
+                 "values over the set"),
+    ),
+    process=dict(
+        fast_path=("all 20's read-once path was vectorized (`_all20_once_fast`; on main ae12b11, made as 1618aca "
+                   "before a rebase); it changes no other reading's path; part S checks it against the per-row "
+                   "scoring before all 20 is read (largest difference 0.0 on 6 rows by 6 halves, both rules, the "
+                   "nine and the grid at 1000) and was rerun from the start; part B repeats the check over all 36 "
+                   "rows of the nine"),
+        first_tables=("the first run's rows of the six, set i and set j were overwritten by the rerun, from the "
+                      "same kept own reads and seeded draws; not a code error, so no dated copy was due"),
+        commits=("parts S, V and H's provenance name 1618aca, 584b397 and 5177761, which a rebase replaced by "
+                 "ae12b11, d0d7d86 and abda231; part K's c3c7105 is on main; at all of them the script is git "
+                 "blob 407a99ac517c5c5ea8254f44da9e8c29b4fd28e4, and kcq/ and the experiments it imports do not "
+                 "differ from main's"),
+        dirty=("queue_dirty is true for parts S and K: the flag is of the whole checkout, which other "
+               "experiments' code subagents share (an inference: the provenance lists no file); from part B on "
+               "the provenance carries the script's sha256, its git blob and whether it is committed"),
+        redo='nothing is re-read',
+    ),
+    part_b=dict(
+        what=("beside, before part M: no megamat reading, no name, no letter; strength; its tables "
+              "part_b_need_by_size.csv, part_b_both_ways.csv, part_b_largest.csv, part_b_spread.csv, "
+              "part_b_all20_draws.csv and part_b_all20_by_odors.csv"),
+        identity=("at halves of 2 over the nine each reading's row in its mode of record returns part S's and "
+                  "part V's within 1e-9; a miss is a code error: chat.md before any re-read, the first tables "
+                  "kept under a dated name; it is not (z)"),
+        cost='about 12,000 reads of saved runs, no simulation; all 20 timed at its first 200 reads',
+    ),
+    discipline=("megamat is read last: part M refuses before this record is committed and part B's tables exist; "
+                "`--part rulings` is not run again (the note has grown, and the first record is not rewritten)"),
+    edits=dict(before_part_b=['1', '2', '3', '6'], before_part_m=['4'], before_the_score=['5'],
+               order=['tests', 'commit', 'rulings_m', 'commit the record', 'b', 'm', 'o', 'score'],
+               note='the edits are in notes/E169_rulings.md'),
+)
+
 DEFINITIONS: Dict[str, str] = {
     'readings': "megamat's four (part M); validation2's six (set k), sets i and j, all 20 under a scale per fly with "
                 'the anchor rule beside; the APL16 panel with APL on and APL off; beside, the two mixture panels',
@@ -1937,8 +2079,9 @@ def require_lock(copy: Optional[Path] = None, shared: Optional[Path] = None, che
 
 def provenance(part: str, lock: Mapping, **extra) -> None:
     commits = _C.get('commits_at_start') or H.code_commits()
+    script = _C.get('script_at_start') or {}
     _write_json(results_dir() / f'provenance_{part}.json',
-                dict(part=part, script=SCRIPT, **commits, host=_host(), time=_now(),
+                dict(part=part, script=SCRIPT, **commits, **script, host=_host(), time=_now(),
                      lock_sha256=lock.get('sha256'), **extra))
 
 
@@ -2268,9 +2411,25 @@ N_PLANTINGS, PLANTED_SEED = 100, 169
 PAIRS_FLIES, PAIRS_NOISE, PAIRS_SHARED, PAIRS_MEMBERS = 8, 6.0, (0.0, 0.5, 1.0), (9, 300)
 
 
+def script_record() -> dict:
+    """The script as it stands: its sha256, its git blob and whether it is committed (kcq.stage_readings'
+    `_committed`: tracked, no uncommitted change)."""
+    import subprocess
+    from kcq import stage_readings as R
+    path = H.HERE / SCRIPT
+    try:
+        blob = subprocess.run(['git', 'hash-object', str(path)], cwd=H.HERE, capture_output=True, text=True,
+                              check=True).stdout.strip()
+    except Exception as e:      # noqa: BLE001 (recorded, never fatal)
+        blob = f'unknown ({type(e).__name__})'
+    return dict(script_sha256=_sha256(path), script_git_blob=blob, script_committed=bool(R._committed(path)))
+
+
 def _start(part: str) -> None:
-    """The code's commits at a part's start (its provenance records these, not the tree at its end)."""
+    """The code's commits and the script's record at a part's start (its provenance records these, not the tree at its
+    end; ruling before part M, edit 2)."""
     _C['commits_at_start'] = H.code_commits()
+    _C['script_at_start'] = script_record()
     _C['part_t0'] = time.time()
 
 
@@ -2894,6 +3053,359 @@ def part_h(jobs: int = 1, readings: Optional[Sequence[str]] = None) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# the second record (ruling before part M, edit 1)
+
+STAT_TABLES_BEFORE_M: Tuple[str, ...] = ('part_s_*', 'part_v_*', 'part_k_*', 'part_h_*')
+
+
+def rulings_m_contents() -> dict:
+    """The second record: RULINGS_BEFORE_M, the note's sha256 as it now stands, the first record's and the lock's
+    sha256, and the sha256 of every table of parts S, V, K and H."""
+    tables = {}
+    for pat in STAT_TABLES_BEFORE_M:
+        for f in sorted(results_dir().glob(pat)):
+            if f.suffix == '.csv':
+                tables[f.name] = _sha256(f)
+    return json.loads(json.dumps(_jsonable(dict(
+        experiment=EXPERIMENT, record="the planner's rulings before part M (the second record; not the lock)",
+        planner=RULINGS_BEFORE_M_PLANNER, note=RULINGS_NOTE, note_sha256=_sha256(_shared(RULINGS_NOTE)),
+        rulings_before_part_m=RULINGS_BEFORE_M, first_record_sha256=_sha256(RULINGS_COPY),
+        lock_sha256=_sha256(LOCK_COPY), tables_sha256=tables, host=_host(), time=_now(),
+        commits=H.code_commits()))))
+
+
+def part_rulings_m() -> dict:
+    """Writes the second record, experiments/E169_rulings_before_part_m.json and results/.../rulings_before_part_m.json
+    (the same bytes); refuses if a part_m_* file exists, or to rewrite a record that differs."""
+    lock = require_lock()
+    require_identity(lock)
+    require_rulings()
+    found = sorted(str(f) for f in results_dir().glob('part_m_*'))
+    if found:
+        raise PermissionError(f'part M has been read ({found[:2]}): the record before part M is not written')
+    rec = rulings_m_contents()
+    shared = results_dir() / RULINGS_BEFORE_M_NAME
+    old_p = RULINGS_BEFORE_M_COPY if RULINGS_BEFORE_M_COPY.exists() else (shared if shared.exists() else None)
+    if old_p is not None:
+        old = json.loads(old_p.read_text())
+        if _strip(old) == _strip(rec):
+            return dict(old, sha256=_sha256(old_p))
+        raise RuntimeError(f'{old_p} exists and differs: the record before part M is not rewritten')
+    txt = json.dumps(rec, indent=1) + '\n'
+    RULINGS_BEFORE_M_COPY.write_text(txt)
+    shared.write_text(txt)
+    print(f'wrote {RULINGS_BEFORE_M_COPY} and {shared}; commit {RULINGS_BEFORE_M_COPY.name} before part B', flush=True)
+    return dict(rec, sha256=_sha256(RULINGS_BEFORE_M_COPY))
+
+
+def require_rulings_m() -> dict:
+    """The committed second record (parts B, M and O and the score refuse before it): committed, the same bytes in
+    results/, its constant the code's RULINGS_BEFORE_M."""
+    from kcq import stage_readings as R
+    if not RULINGS_BEFORE_M_COPY.exists():
+        raise PermissionError(f'{RULINGS_BEFORE_M_COPY.name}: no record before part M yet (--part rulings_m)')
+    if not R._committed(RULINGS_BEFORE_M_COPY):
+        raise PermissionError(f'{RULINGS_BEFORE_M_COPY.name} is not committed (or has uncommitted changes)')
+    shared = results_dir() / RULINGS_BEFORE_M_NAME
+    if not shared.exists() or shared.read_bytes() != RULINGS_BEFORE_M_COPY.read_bytes():
+        raise PermissionError(f'{shared} differs from the committed {RULINGS_BEFORE_M_COPY.name}')
+    rec = json.loads(RULINGS_BEFORE_M_COPY.read_text())
+    if rec.get('rulings_before_part_m') != json.loads(json.dumps(_jsonable(RULINGS_BEFORE_M))):
+        raise ValueError("the code's RULINGS_BEFORE_M differ from the committed record")
+    rec['sha256'] = _sha256(RULINGS_BEFORE_M_COPY)
+    return rec
+
+
+def _require_all_m() -> Tuple[dict, dict, dict]:
+    lock, rul = _require_all()
+    return lock, rul, require_rulings_m()
+
+
+# ---------------------------------------------------------------------------
+# part B (ruling before part M, edit 3): beside, before part M; strength; no megamat reading, no name
+
+B_READINGS: Tuple[str, ...] = MAIN_READINGS + BESIDE_READINGS
+E_READINGS: Tuple[str, ...] = tuple(r for r in MAIN_READINGS if r != 'validation2/all20/anchor')  # the entry's six
+ALL20_B_SIZES: Tuple[int, ...] = (2, 3, 4)
+N_ALL20_TIMED = 200
+ALL20_PROJECTION_POST_S = 2 * 3600.0
+
+
+def need_by_size_rows(c: pd.DataFrame) -> List[dict]:
+    """The need by the size its parts are taken at (no read): per reading, set and size of a curve table (strength),
+    the signal, the noise, the need from the parts at that size, the rule's value at the largest half from those parts
+    and the measured median there."""
+    rows = []
+    for (r, s), g in c.groupby(['reading', 'set'], sort=False):
+        g = g.sort_values('half')
+        kmax = int(g['half'].max())
+        med_max = float(g.loc[g['half'] == kmax, 'median'].iloc[0])
+        for x in g.itertuples():
+            k = int(x.half)
+            rows.append(dict(reading=r, set=s, mode=x.mode, half=k, signal=float(x.signal), noise=float(x.noise),
+                             need=need_of(float(x.signal), float(x.noise), k), largest_half=kmax,
+                             rule_at_largest=float(rule_consistency(float(x.signal), float(x.noise), k, [kmax])[0]),
+                             median_at_largest=med_max))
+    return rows
+
+
+def need_ratio_rows(nb: pd.DataFrame) -> List[dict]:
+    """Per reading and set: the need from the largest half over the need from halves of 2."""
+    out = []
+    for (r, s), g in nb.groupby(['reading', 'set'], sort=False):
+        two = g[g['half'] == PARTS_HALF]['need']
+        big = g[g['half'] == g['half'].max()]['need']
+        n2, nk = (float(two.iloc[0]) if len(two) else np.nan), (float(big.iloc[0]) if len(big) else np.nan)
+        ratio = nk / n2 if np.isfinite(n2) and np.isfinite(nk) and n2 > 0 else np.nan
+        out.append(dict(reading=r, set=s, need_two=n2, need_largest=nk, largest_half=int(g['half'].max()),
+                        ratio_largest_over_two=ratio))
+    return out
+
+
+def unreadable(reading: str) -> set:
+    """The halves of a reading that could not be read by their own flies (recorded by part B's reads)."""
+    return set((_C.get('read_failures') or {}).get(reading, {}))
+
+
+def both_ways_rows(reading: str, mode_record: str, set_name: str = 'nine', read: bool = True,
+                   exclude: Optional[set] = None) -> Tuple[List[dict], pd.DataFrame]:
+    """A reading read once and by own flies at halves of 2 over a set, on the draws of record (`divisions`), the draws
+    that hold a half that could not be read by its own flies left out of both modes and counted: per mode the draws
+    used and dropped, the median, the least, the signal, the noise, the need and its range (rows), and the ranges."""
+    n = len(reading_flies(reading))
+    draws = divisions(n, PARTS_HALF)
+    ex = set(exclude or ())
+    keep = [(a, b) for a, b in draws if tuple(sorted(a)) not in ex and tuple(sorted(b)) not in ex]
+    rows, rgs = [], []
+    for mode in ('once', 'own'):
+        if reading in ONCE_ONLY and mode == 'own':
+            continue
+        va, vb = values(reading, set_name, keep, mode, ('strength',), read)['strength'] if keep else (
+            np.empty((0, 0)), np.empty((0, 0)))
+        sm = summary(consistency_draws(va, vb)) if keep else dict(median=np.nan, least=np.nan)
+        s, nz = signal_noise(va, vb) if keep else (np.nan, np.nan)
+        rg = need_range(reading, set_name, mode, read=read, exclude=ex)
+        fin = rg['need'].to_numpy(dtype=float)
+        rows.append(dict(reading=reading, set=set_name, mode=mode, of_record=mode == mode_record, half=PARTS_HALF,
+                         n_draws=len(keep), n_dropped=len(draws) - len(keep), n_unreadable=len(ex),
+                         median=sm['median'], least=sm['least'], signal=s, noise=nz, need=need_of(s, nz),
+                         range_min=float(np.nanmin(fin)) if len(fin) else np.nan,
+                         range_max=float(np.nanmax(fin)) if len(fin) else np.nan))
+        rgs.append(rg)
+    ow = [r for r in rows if r['mode'] == 'own']
+    on = [r for r in rows if r['mode'] == 'once']
+    if ow and on:
+        a, b = ow[0]['need'], on[0]['need']
+        ratio = a / b if np.isfinite(a) and np.isfinite(b) and b > 0 else np.nan
+        for r in rows:
+            r['need_own_over_once'] = ratio
+    return rows, pd.concat(rgs, ignore_index=True) if rgs else pd.DataFrame()
+
+
+def largest_rows(reading: str, mode_record: str, read: bool = True) -> List[dict]:
+    """A reading at its largest size with two halves of equal size over the nine, on the splits part S used there,
+    read once and by own flies; APL off a third row, E150's saved own reading (identity 2's path)."""
+    n = len(reading_flies(reading))
+    k = n // 2
+    sp = draws_at(reading, k, mode_record, 'nine')
+    rows = []
+    for mode in ('once', 'own'):
+        va, vb = values(reading, 'nine', sp, mode, ('strength',), read)['strength']
+        sm = summary(consistency_draws(va, vb))
+        rows.append(dict(reading=reading, mode=mode, of_record=mode == mode_record, half=k, n_splits=len(sp),
+                         median=sm['median'], least=sm['least'], decided=sm['decided'],
+                         reader='read once' if mode == 'once' else "this experiment's own reader"))
+    if reading == 'apl16/off':
+        old = SAVED_OWN_OK.get(reading)
+        for key in [x for x in _C if isinstance(x, tuple) and x[:2] == ('own', reading)]:
+            del _C[key]
+        SAVED_OWN_OK[reading] = True
+        try:
+            va, vb = values(reading, 'nine', sp, 'own', ('strength',), read=False)['strength']
+        finally:
+            SAVED_OWN_OK[reading] = old
+            for key in [x for x in _C if isinstance(x, tuple) and x[:2] == ('own', reading)]:
+                del _C[key]
+        sm = summary(consistency_draws(va, vb))
+        rows.append(dict(reading=reading, mode='own', of_record=False, half=k, n_splits=len(sp), median=sm['median'],
+                         least=sm['least'], decided=sm['decided'],
+                         reader="E150's saved own reading (a paired half of the control flies sets the curve)"))
+    return rows
+
+
+def spread_row(reading: str, check: pd.DataFrame) -> dict:
+    """The SD over the nine of the values against all the flies (read once), the check's two differences, the
+    tolerance and the larger difference over the SD."""
+    v = all_values(reading, 'nine').to_numpy(dtype=float)
+    sd = float(np.std(v[np.isfinite(v)], ddof=1))
+    c = check.set_index('reading').loc[reading]
+    da, db = float(c['diff_a']), float(c['diff_b'])
+    return dict(reading=reading, sd_over_nine=sd, diff_a=da, diff_b=db, tolerance=CHECK_TOL,
+                larger_diff_over_sd=max(da, db) / sd if sd > 0 else np.nan, mode=str(c['mode']))
+
+
+def all20_draw_rows(rule_reading: str, sizes: Sequence[int] = ALL20_B_SIZES) -> List[dict]:
+    """All 20 read once over the nine, per draw at halves of `sizes`: the odors half a, half b and both hold, the
+    draw's covariance over the nine, the mean of the two halves' variances, and the consistency."""
+    M = _modules()
+    fps = M.E151._fly_pops()
+    flies = reading_flies(rule_reading)
+    given = [set(str(o) for o in fps[f].odors) for f in flies]
+    rows = []
+    for k in sizes:
+        hv = divisions(len(flies), k)
+        va, vb = values(rule_reading, 'nine', hv, 'once', ('strength',))['strength']
+        rho = consistency_draws(va, vb)
+        for i, ((a, b), x, y, r) in enumerate(zip(hv, va, vb, rho)):
+            oa = set().union(*(given[j] for j in a))
+            ob = set().union(*(given[j] for j in b))
+            ok = np.isfinite(x) & np.isfinite(y)
+            cov = float(np.cov(x[ok], y[ok], ddof=1)[0, 1]) if ok.sum() >= 3 else np.nan
+            var = 0.5 * (float(np.var(x[ok], ddof=1)) + float(np.var(y[ok], ddof=1))) if ok.sum() >= 3 else np.nan
+            rows.append(dict(reading=rule_reading, half=k, draw=i, odors_a=len(oa), odors_b=len(ob),
+                             odors_both=len(oa & ob), covariance=cov, variance=var, consistency=float(r)))
+    return rows
+
+
+def all20_by_odor_rows(d: pd.DataFrame) -> List[dict]:
+    """Per rule and size: Spearman over the draws between the odors both halves hold and the covariance; for the
+    draws that share more odors than the size's median and for the rest, the draws, the signal (mean covariance),
+    the noise (mean variance less it) and the median consistency (a group of fewer than 20 draws marked)."""
+    from scipy import stats
+    out = []
+    for (r, k), g in d.groupby(['reading', 'half'], sort=False):
+        ok = g['covariance'].notna()
+        rho = float(stats.spearmanr(g.loc[ok, 'odors_both'], g.loc[ok, 'covariance'])[0]) if ok.sum() >= 3 and \
+            g.loc[ok, 'odors_both'].nunique() > 1 else np.nan
+        med = float(g['odors_both'].median())
+        for grp, x in (('more', g[g['odors_both'] > med]), ('rest', g[g['odors_both'] <= med])):
+            sig = float(x['covariance'].mean()) if len(x) else np.nan
+            out.append(dict(reading=r, half=int(k), spearman_odors_covariance=rho, median_odors_both=med, group=grp,
+                            n_draws=int(len(x)), small_group=bool(len(x) < 20), signal=sig,
+                            noise=float(x['variance'].mean()) - sig if len(x) else np.nan,
+                            median_consistency=float(x['consistency'].median()) if len(x) else np.nan))
+    return out
+
+
+def part_b_identity(bw: pd.DataFrame) -> dict:
+    """At halves of 2 over the nine, each reading's row in its mode of record against part S's median, least, signal
+    and noise and part V's need (within IDENTITY_TOL); `all20_fast_check` over all 36 rows of the nine."""
+    cur = pd.read_csv(results_dir() / 'part_s_curves.csv')
+    pv = pd.read_csv(results_dir() / 'part_v_parts.csv')
+    rows = []
+    for r in bw[bw['of_record']].itertuples():
+        c = cur[(cur['reading'] == r.reading) & (cur['set'] == 'nine') & (cur['view'] == 'strength') &
+                (cur['half'] == PARTS_HALF)].iloc[0]
+        v = pv[(pv['reading'] == r.reading) & (pv['set'] == 'nine')].iloc[0]
+        for k, a, b in (('median', r.median, c['median']), ('least', r.least, c['least']),
+                        ('signal', r.signal, c['signal']), ('noise', r.noise, c['noise']), ('need', r.need, v['need'])):
+            a, b = float(a), float(b)
+            d = 0.0 if (np.isinf(a) and np.isinf(b) and a == b) or (np.isnan(a) and np.isnan(b)) else abs(a - b)
+            rows.append(dict(reading=r.reading, what=k, got=a, expected=b, diff=d, passed=bool(d <= IDENTITY_TOL)))
+    fast = all20_fast_check('nine', n_halves=6, rows=len(_set_rows_index('nine')))
+    return dict(rows=rows, passed=bool(all(x['passed'] for x in rows)) and fast['passed'], all20_fast_check=fast)
+
+
+def _b_read_pairs(reading: str, jobs: int, mode_record: str = 'once') -> dict:
+    """Part B's reads: every pair of a reading's flies not yet kept by its own flies over the nine (a pair that cannot
+    be read recorded, not read once in its place), then the halves of its largest splits that part B reads by own
+    flies; all 20 timed at its first N_ALL20_TIMED reads."""
+    n = len(reading_flies(reading))
+    pairs = [tuple(p) for p in itertools.combinations(range(n), PARTS_HALF)]
+    need = _own_needed(reading, 'nine', pairs)
+    rec = dict(reading=reading, pairs=len(pairs), to_read=len(need))
+    t0 = time.time()
+    rows = len(_set_rows_index('nine'))
+    if is_all20(reading) and need:
+        first = need[:max(1, N_ALL20_TIMED // rows)]
+        prefetch_own(reading, 'nine', first, jobs, catch=True)
+        t1 = time.time() - t0
+        per = t1 / max(1, len(first) * rows)
+        proj = per * len(need) * rows
+        rec.update(timed_reads=len(first) * rows, timed_seconds=round(t1, 1), projection_s=round(proj, 1),
+                   projection_over_2h=bool(proj > ALL20_PROJECTION_POST_S))
+        print(f'E169 part B {reading}: {len(first) * rows} reads in {t1:.0f} s; projection {proj / 3600:.2f} h',
+              flush=True)
+        need = need[len(first):]
+    if need:
+        prefetch_own(reading, 'nine', need, jobs, catch=True)
+    big = _own_needed(reading, 'nine', [h for ab in draws_at(reading, n // 2, mode_record, 'nine') for h in ab])
+    if big:
+        prefetch_own(reading, 'nine', big, jobs, catch=True)
+    rec.update(largest_to_read=len(big))
+    rec['seconds'] = round(time.time() - t0, 1)
+    rec['unreadable'] = sorted(sub_name(h) for h in unreadable(reading))
+    return rec
+
+
+def part_b(jobs: int = 1, readings: Optional[Sequence[str]] = None) -> dict:
+    """Part B (beside, before part M; strength; no megamat reading, no name): part_b_need_by_size.csv (and
+    part_b_need_ratio.csv), part_b_both_ways.csv (with part_b_both_ways_range.csv), part_b_largest.csv,
+    part_b_spread.csv, part_b_all20_draws.csv and part_b_all20_by_odors.csv; its identities in provenance_part_b.json.
+    A miss of an identity is a code error, not (z): the tables stand and the provenance says so."""
+    lock, rul, rulm = _require_all_m()
+    _start('part_b')
+    t0 = time.time()
+    readings = list(readings or B_READINGS)
+    cur = pd.read_csv(results_dir() / 'part_s_curves.csv')
+    chk = pd.read_csv(results_dir() / 'part_s_check.csv')
+    mode_of = dict(zip(chk['reading'], chk['mode']))
+    nb = pd.DataFrame(need_by_size_rows(cur[(cur['view'] == 'strength') & cur['reading'].isin(readings)]))
+    od = pd.read_csv(results_dir() / 'part_s_all20_odors.csv')
+    nb = nb.merge(od[['reading', 'set', 'half', 'both_median', 'both_least']].rename(
+        columns={'both_median': 'odors_both_median', 'both_least': 'odors_both_least'}),
+        on=['reading', 'set', 'half'], how='left')
+    _write_csv(nb, 'part_b_need_by_size.csv')
+    _write_csv(pd.DataFrame(need_ratio_rows(nb)), 'part_b_need_ratio.csv')
+    reads = [_b_read_pairs(r, jobs, mode_of[r]) for r in readings]     # all 20's anchor rule: read with its twin's
+    bw, bwr, lg, sp = [], [], [], []
+    for r in readings:
+        rows, rg = both_ways_rows(r, mode_of[r], exclude=unreadable(r))
+        bw += rows
+        bwr.append(rg)
+        for x in largest_rows(r, mode_of[r]):
+            lg.append(x)
+        sp.append(spread_row(r, chk))
+        print(f'E169 part B {r}: {time.time() - t0:.0f} s', flush=True)
+    bw = pd.DataFrame(bw)
+    _write_csv(bw, 'part_b_both_ways.csv')
+    _write_csv(pd.concat(bwr, ignore_index=True), 'part_b_both_ways_range.csv')
+    _write_csv(pd.DataFrame(lg), 'part_b_largest.csv')
+    _write_csv(pd.DataFrame(sp), 'part_b_spread.csv')
+    d = pd.DataFrame([x for r in ALL20_RULE if r in readings for x in all20_draw_rows(r)])
+    if len(d):
+        _write_csv(d, 'part_b_all20_draws.csv')
+        _write_csv(pd.DataFrame(all20_by_odor_rows(d)), 'part_b_all20_by_odors.csv')
+    ident = part_b_identity(bw)
+    if not ident['passed']:
+        print(f'E169 part B: an identity missed (a code error, not (z)): {ident}', flush=True)
+    provenance('part_b', lock, rulings_sha256=rul['sha256'], rulings_before_m_sha256=rulm['sha256'],
+               readings=readings, reads=reads, identity=ident, seconds=round(time.time() - t0, 1),
+               failures={r: {sub_name(h): e for h, e in v.items()} for r, v in (_C.get('read_failures') or {}).items()})
+    print(f"E169 part B: identity {'passed' if ident['passed'] else 'MISSED'}; {time.time() - t0:.0f} s", flush=True)
+    return dict(identity=ident, reads=reads)
+
+
+PART_B_TABLES: Tuple[str, ...] = ('part_b_need_by_size.csv', 'part_b_both_ways.csv', 'part_b_largest.csv',
+                                  'part_b_spread.csv', 'part_b_all20_draws.csv', 'part_b_all20_by_odors.csv')
+
+
+def e_classes(pv: pd.DataFrame, readings: Sequence[str] = E_READINGS, set_name: str = 'nine') -> Dict[str, dict]:
+    """(e)'s three classes over a set: per name ("follows the rule", "rises with number"), the readings that read yes,
+    no and not read (a NaN or None)."""
+    out = {}
+    g = pv[(pv['set'] == set_name) & pv['reading'].isin(list(readings))]
+    for col in ('follows_rule', 'rises_with_number'):
+        cls = {'yes': [], 'no': [], 'not read': []}
+        for r in readings:
+            x = g[g['reading'] == r][col]
+            t = _truth(x.iloc[0]) if len(x) else None
+            cls['yes' if t is True else ('no' if t is False else 'not read')].append(r)
+        out[col] = cls
+    return out
+
+
+# ---------------------------------------------------------------------------
 # part M (edit 9): megamat, read last
 
 def _megamat_parts(r: str, s: str, mode: str, draws: List[dict]) -> Tuple[pd.DataFrame, dict, pd.DataFrame]:
@@ -2926,11 +3438,11 @@ def part_m(jobs: int = 1) -> dict:
     the need at halves of 1 over all four flies, the range), the fifth fly read once; names for the somata on 16 (the
     outcome's) and 17 (beside) in both modes, the check's mode of record: part_m_check.csv, part_m_curves.csv,
     part_m_parts.csv, part_m_range.csv, part_m_draws.csv."""
-    lock, rul = _require_all()
+    lock, rul, rulm = _require_all_m()
     _start('part_m')
-    for f in ('part_s_curves.csv', 'part_v_parts.csv', 'part_k_summary.csv', 'part_h_needs.csv'):
+    for f in ('part_s_curves.csv', 'part_v_parts.csv', 'part_k_summary.csv', 'part_h_needs.csv') + PART_B_TABLES:
         if not (results_dir() / f).exists():
-            raise RuntimeError(f'{f} is missing: part M is read after parts S, V, K and H')
+            raise RuntimeError(f'{f} is missing: part M is read after parts S, V, K, H and B')
     t0 = time.time()
     chk = modes(['megamat/kc_soma', 'megamat/kc_soma/no_aa', PART16, 'megamat/kc_claw', 'megamat/kc_soma/fifth'])
     _write_csv(chk, 'part_m_check.csv')
@@ -2952,6 +3464,10 @@ def part_m(jobs: int = 1) -> dict:
                 c, rec, rg = _megamat_parts(r, s, mode, draws)
                 rec['of_record'] = mode == mode_of[r]
                 rec['check_mode'] = mode_of[r]
+                ck = chk.set_index('reading').loc[r]
+                rec['sd_over_set'] = math.sqrt(rec['var_all']) if np.isfinite(rec['var_all']) else np.nan
+                rec['check_diff_a'] = float(ck['diff_a']) if 'diff_a' in ck and pd.notna(ck['diff_a']) else np.nan
+                rec['check_diff_b'] = float(ck['diff_b']) if 'diff_b' in ck and pd.notna(ck['diff_b']) else np.nan
                 if r in M_NAMED:
                     rec['name'] = megamat_name([rec['need']] + list(rg['need']), rec['lower_bound'],
                                                [rec['signal']] + list(rg['signal']))
@@ -2963,7 +3479,8 @@ def part_m(jobs: int = 1) -> dict:
     _write_csv(pd.DataFrame(prow), 'part_m_parts.csv')
     _write_csv(pd.concat(rrow, ignore_index=True), 'part_m_range.csv')
     _write_csv(pd.DataFrame(draws), 'part_m_draws.csv')
-    provenance('part_m', lock, rulings_sha256=rul['sha256'], seconds=round(time.time() - t0, 1))
+    provenance('part_m', lock, rulings_sha256=rul['sha256'], rulings_before_m_sha256=rulm['sha256'],
+               seconds=round(time.time() - t0, 1))
     return dict(n=len(prow))
 
 
@@ -2971,7 +3488,7 @@ def part_o() -> dict:
     """Part O: the need against the flies that exist (megamat's four, the fifth, the 14 older flies, 4 readable now),
     with megamat's lower bound and the largest need of its range beside the need, and each megamat odor's number of
     older flies (E159's saved tables only): part_o_flies.csv, part_o_odors.csv."""
-    lock, rul = _require_all()
+    lock, rul, rulm = _require_all_m()
     _start('part_o')
     pm = pd.read_csv(results_dir() / 'part_m_parts.csv')
     pm = pm[pm['reading'].isin(M_NAMED + (PART16, 'megamat/kc_claw'))]
@@ -3002,7 +3519,8 @@ def part_o() -> dict:
                           need_to_a_half=need, enough=bool(np.isfinite(need) and n >= 2 * need)))
     _write_csv(pd.DataFrame(frows), 'part_o_flies.csv')
     _write_csv(pd.DataFrame(orows), 'part_o_odors.csv')
-    provenance('part_o', lock, rulings_sha256=rul['sha256'], n_older=n_older, n_readable=n_readable)
+    provenance('part_o', lock, rulings_sha256=rul['sha256'], rulings_before_m_sha256=rulm['sha256'],
+               n_older=n_older, n_readable=n_readable)
     return dict(n_older=n_older, n_readable=n_readable)
 
 
@@ -3037,34 +3555,62 @@ def four_of_record(pk: pd.DataFrame) -> Dict[str, bool]:
     return {r: got.get(r, False) for r in K_RECORD}
 
 
+def stand_in_rows(pv: pd.DataFrame, bw: pd.DataFrame, nr: pd.DataFrame, ph: pd.DataFrame) -> List[dict]:
+    """The stand-ins under (d): per reading over the nine, the need of record with its range; beside, the need in the
+    other mode (part B), the need from the parts at the largest half (part B) and, at the APL16 panel, by fly (part
+    H)."""
+    rows = []
+    for r in MAIN_READINGS + BESIDE_READINGS:
+        v = pv[(pv['reading'] == r) & (pv['set'] == 'nine')]
+        if not len(v):
+            continue
+        v = v.iloc[0]
+        o = bw[(bw['reading'] == r) & (bw['of_record'] == False)]           # noqa: E712
+        x = nr[(nr['reading'] == r) & (nr['set'] == 'nine')]
+        h = ph[(ph['reading'] == r) & (ph['set'] == 'nine')]
+        rows.append(dict(reading=r, mode=str(v['mode']), need=float(v['need']), range_min=float(v['range_min']),
+                         range_max=float(v['range_max']), other_mode=str(o['mode'].iloc[0]) if len(o) else '',
+                         need_other_mode=float(o['need'].iloc[0]) if len(o) else np.nan,
+                         need_from_largest=float(x['need_largest'].iloc[0]) if len(x) else np.nan,
+                         largest_half=int(x['largest_half'].iloc[0]) if len(x) else np.nan,
+                         need_by_fly=float(h['need_by_fly'].iloc[0]) if len(h) else np.nan,
+                         of_e=r in E_READINGS, of_k=r in K_RECORD))
+    return rows
+
+
 def part_score() -> dict:
     """Part W: the letter from megamat's name on 16 odors over the nine in the check's mode and "four flies can say it"
-    over K_RECORD; the name and letter in the other mode beside (a near-tie where the letter differs); (e)'s counts
-    over the nine; (h)'s ratios; "at the edge" recorded with (d) by elimination: score.json and tables.md."""
-    lock, rul = _require_all()
+    over K_RECORD; the other mode's name, letter, need, lower bound and range beside (a near-tie where the letter
+    differs, a flag where the name differs); (e) in three classes over the entry's six main readings (the anchor
+    rule's row beside); (h)'s ratios; the stand-ins; "at the edge" recorded with (d) by elimination: score.json,
+    score_stand_ins.csv and tables.md."""
+    lock, rul, rulm = _require_all_m()
     _start('score')
     ident = require_identity(lock)
-    pv = pd.read_csv(results_dir() / 'part_v_parts.csv')
-    pk = pd.read_csv(results_dir() / 'part_k_summary.csv')
-    pm = pd.read_csv(results_dir() / 'part_m_parts.csv')
-    ph = pd.read_csv(results_dir() / 'part_h_needs.csv')
-    phk = pd.read_csv(results_dir() / 'part_h_k.csv')
+    R_ = results_dir()
+    pv = pd.read_csv(R_ / 'part_v_parts.csv')
+    pk = pd.read_csv(R_ / 'part_k_summary.csv')
+    pm = pd.read_csv(R_ / 'part_m_parts.csv')
+    ph = pd.read_csv(R_ / 'part_h_needs.csv')
+    phk = pd.read_csv(R_ / 'part_h_k.csv')
+    bw = pd.read_csv(R_ / 'part_b_both_ways.csv')
+    nr = pd.read_csv(R_ / 'part_b_need_ratio.csv')
     four = four_of_record(pk)
     meg = pm[(pm['reading'] == 'megamat/kc_soma/no_aa') & (pm['set'] == 'nine')]
     rec_row = meg[meg['of_record'] == True].iloc[0]          # noqa: E712
     oth_row = meg[meg['of_record'] == False]                  # noqa: E712
-    letter = outcome(bool(ident.get('passed')), str(rec_row['name']), four)
-    other = dict(mode=str(oth_row['mode'].iloc[0]), name=str(oth_row['name'].iloc[0]),
-                 letter=outcome(bool(ident.get('passed')), str(oth_row['name'].iloc[0]), four)) if len(oth_row) else None
+    passed = bool(ident.get('passed'))
+    letter = outcome(passed, str(rec_row['name']), four)
+    other = None
+    if len(oth_row):
+        o = oth_row.iloc[0]
+        other = dict(mode=str(o['mode']), name=str(o['name']), letter=outcome(passed, str(o['name']), four),
+                     need=float(o['need']), lower_bound=float(o['lower_bound']), range_min=float(o['range_min']),
+                     range_max=float(o['range_max']), need_k1_all=float(o['need_k1_all']))
     m17 = pm[(pm['reading'] == 'megamat/kc_soma') & (pm['set'] == 'nine')]
     names17 = {str(r['mode']): str(r['name']) for _, r in m17.iterrows()}
-    main9 = pv[(pv['set'] == 'nine') & pv['reading'].isin(MAIN_READINGS)]
-    e = dict(follows={str(k): int(v) for k, v in main9['follows_rule'].astype(str).value_counts().items()},
-             rises={str(k): int(v) for k, v in main9['rises_with_number'].astype(str).value_counts().items()},
-             follows_k_record=int((main9[main9['reading'].isin(K_RECORD)]['follows_rule'].astype(str) == 'True').sum()),
-             rises_k_record=int((main9[main9['reading'].isin(K_RECORD)]['rises_with_number'].astype(str) ==
-                                 'True').sum()),
-             n_main=int(len(main9)), n_k_record=int(main9['reading'].isin(K_RECORD).sum()))
+    e = e_classes(pv)
+    e_beside = e_classes(pv, ('validation2/all20/anchor',))
     h9 = ph[ph['set'] == 'nine']
     h = {str(r['reading']): dict(need_by_fly=float(r['need_by_fly']), need_by_recording=float(r['need_by_recording']),
                                   ratio=float(r['ratio_fly_over_recording']),
@@ -3072,43 +3618,60 @@ def part_score() -> dict:
     for _, r in phk[phk['set'] == 'nine'].iterrows():
         h.setdefault(str(r['reading']), {})['four_flies_can_say_by_fly'] = bool(_truth(r['four_flies_can_say_by_fly']))
     near = bool(other is not None and other['letter'] != letter)
-    h_near = any(h.get(r, {}).get('four_flies_can_say_by_fly') is not None and
-                 h[r]['four_flies_can_say_by_fly'] != four.get(r) for r in H_READINGS) and letter == 'a'
-    n_follow = int(e['follows'].get('True', 0))
+    name_differs = bool(other is not None and other['name'] != str(rec_row['name']))
+    h_near = letter == 'a' and any(h.get(r, {}).get('four_flies_can_say_by_fly') is not None and
+                                   h[r]['four_flies_can_say_by_fly'] != four.get(r) for r in H_READINGS)
+    si = pd.DataFrame(stand_in_rows(pv, bw, nr, ph))
+    _write_csv(si, 'score_stand_ins.csv')
+    fol = e['follows_rule']
+    sentence = (f"Of the entry's six main readings over the nine, {len(fol['yes'])} follow the rule "
+                f"({', '.join(fol['yes']) or 'none'}), {len(fol['no'])} do not ({', '.join(fol['no']) or 'none'}) and "
+                f"{len(fol['not read'])} cannot be read ({', '.join(fol['not read']) or 'none'})"
+                + ('' if fol['yes'] else '; the need is written as by a rule that the other readings do not follow'))
     rec = dict(experiment=EXPERIMENT, outcome=letter, outcome_text=OUTCOMES[letter],
                megamat=dict(mode=str(rec_row['mode']), name=str(rec_row['name']), need=float(rec_row['need']),
                             lower_bound=float(rec_row['lower_bound']), range_min=float(rec_row['range_min']),
-                            range_max=float(rec_row['range_max']), need_k1_all=float(rec_row['need_k1_all'])),
-               megamat_other_mode=other, near_tie=near, near_tie_by_fly=h_near, megamat_17_names=names17,
+                            range_max=float(rec_row['range_max']), need_k1_all=float(rec_row['need_k1_all']),
+                            sd_over_set=float(rec_row.get('sd_over_set', np.nan)),
+                            check_diff_a=float(rec_row.get('check_diff_a', np.nan)),
+                            check_diff_b=float(rec_row.get('check_diff_b', np.nan))),
+               megamat_other_mode=other, near_tie=near, name_differs=name_differs,
+               names_written=(f"{rec_row['name']} ({rec_row['mode']}) / {other['name']} ({other['mode']})"
+                              if name_differs else str(rec_row['name'])),
+               near_tie_by_fly=h_near, megamat_17_names=names17,
                at_the_edge_by_elimination=bool(str(rec_row['name']) == 'at the edge'),
-               four_flies_can_say=four, e=e, h=h,
-               letter_sentence=(f"{n_follow} of {e['n_main']} main readings follow the rule over the nine"
-                                + ("" if n_follow else "; the need is written as by a rule that the other readings "
-                                                       "do not follow")),
-               lock_sha256=lock['sha256'], rulings_sha256=rul['sha256'], host=_host(), time=_now(),
-               commits=_C['commits_at_start'], names=NAMES)
-    _write_json(results_dir() / 'score.json', rec)
+               four_flies_can_say=four, e=e, e_beside=e_beside, h=h, letter_sentence=sentence,
+               lock_sha256=lock['sha256'], rulings_sha256=rul['sha256'], rulings_before_m_sha256=rulm['sha256'],
+               host=_host(), time=_now(), commits=_C['commits_at_start'], script=_C.get('script_at_start'),
+               names=NAMES)
+    _write_json(R_ / 'score.json', rec)
     md = ['# E169 tables', '', '## Part V (strength)', '', _md(pv), '', '## Part K', '', _md(pk), '',
-          '## Part H (by fly)', '', _md(ph), '', _md(phk), '', '## Part M', '', _md(pm), '']
-    (results_dir() / 'tables.md').write_text('\n'.join(md) + '\n')
-    provenance('score', lock, rulings_sha256=rul['sha256'], outcome=letter)
-    print(f'E169 score: ({letter}) {rec["megamat"]["name"]}; other mode {other}; near-tie {near}', flush=True)
+          '## Part H (by fly)', '', _md(ph), '', _md(phk), '', '## Part B', '']
+    for f in ('part_b_need_ratio.csv', 'part_b_both_ways.csv', 'part_b_largest.csv', 'part_b_spread.csv',
+              'part_b_all20_by_odors.csv'):
+        if (R_ / f).exists():
+            md += [f'### {f}', '', _md(pd.read_csv(R_ / f)), '']
+    md += ['## Part M', '', _md(pm), '', '## The stand-ins', '', _md(si), '']
+    (R_ / 'tables.md').write_text('\n'.join(md) + '\n')
+    provenance('score', lock, rulings_sha256=rul['sha256'], rulings_before_m_sha256=rulm['sha256'], outcome=letter)
+    print(f'E169 score: ({letter}) {rec["names_written"]}; other mode {other}; near-tie {near}', flush=True)
     return rec
 
 
 PARTS: Tuple[str, ...] = ('lock', 'views', 'identity', 'rulings', 'identity_grid', 'planted', 's', 'v', 'k', 'h',
-                          'm', 'o', 'score')
+                          'rulings_m', 'b', 'm', 'o', 'score')
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--part', required=True, choices=PARTS)
     ap.add_argument('--jobs', type=int, default=1)
-    ap.add_argument('--readings', nargs='*', default=None, help='parts s, v, k and h: these readings only')
+    ap.add_argument('--readings', nargs='*', default=None, help='parts s, v, k, h and b: these readings only')
     a = ap.parse_args(argv)
     rd = a.readings or None
     fn = {'lock': part_lock, 'views': lambda: part_views(a.jobs), 'identity': part_identity, 'rulings': part_rulings,
-          'identity_grid': part_identity_grid, 'planted': part_planted,
+          'identity_grid': part_identity_grid, 'planted': part_planted, 'rulings_m': part_rulings_m,
+          'b': lambda: part_b(a.jobs, rd),
           's': lambda: part_s(a.jobs, rd), 'v': lambda: part_v(a.jobs, rd), 'k': lambda: part_k(a.jobs, rd),
           'h': lambda: part_h(a.jobs, rd), 'm': lambda: part_m(a.jobs), 'o': part_o, 'score': part_score}[a.part]
     fn()
