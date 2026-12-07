@@ -1,7 +1,7 @@
 """Tests of experiments/E171_oracle_coresponders_stages.py (E171, the oracle co-responder suppression under the stage
 target), on planted tables: the set rules and their ties (N, X, V's cut, E14's ester rule), the draws' strata and
-their fallback, the fill and the dose, the rescale, the arms' list (464 reads with A1's arm; a further arm one entry), the read
-tags. No model is run, except the identity with E171_RUN_IDENTITY=1."""
+their fallback, the fill and the dose, the rescale (none of record; F-Nsum's beside), the arms' list (504 reads; a
+further arm one entry), the read tags and indices. No model is run, except the identity with E171_RUN_IDENTITY=1."""
 import dataclasses
 import os
 
@@ -193,11 +193,68 @@ def test_fill_values():
 def test_the_rescale_keeps_the_sum_and_the_set_over_the_rest():
     w0, kept, m_g, _ = _claws()
     a = M.oracle_weights(w0, kept, m_g, [12], 1000.0, fill=True, rescale='none')
-    b = M.oracle_weights(w0, kept, m_g, [12], 1000.0, fill=True)
+    b = M.oracle_weights(w0, kept, m_g, [12], 1000.0, fill=True, rescale='pre_breadth_sum')
     assert b.sum() == pytest.approx(w0.sum(), rel=1e-12)
     assert np.allclose(b.to_numpy() * a.sum() / b.sum(), a.to_numpy(), rtol=1e-12)
     with pytest.raises(ValueError):
         M.oracle_weights(w0, kept, m_g, [12], 2.0, rescale='other')
+
+
+def test_without_the_rescale_the_rest_keeps_the_base_weights_exactly():
+    w0, kept, m_g, unit = _claws()
+    kc = w0.index.get_level_values('kc_id')
+    for kcs, dose in (([12], 1000.0), ([10, 11], 4.0), ([13], 32.0)):
+        w = M.oracle_weights(w0, kept, m_g, kcs, dose)          # RESCALE, 'none'
+        rest = ~np.isin(kc, kcs)
+        assert np.array_equal(w.to_numpy()[rest], w0.to_numpy()[rest])
+        # the set's claws: the counts (or m_G where none) in the weights' unit, times the dose
+        exp = M.fill_values(kept, m_g)[~rest] * unit * dose
+        assert np.allclose(w.to_numpy()[~rest], exp, rtol=1e-15, atol=0)
+
+
+def _parts():
+    """A toy wiring's pieces for `weights_of` (`wiring_weights`' keys that the form reads)."""
+    w0, kept, m_g, _ = _claws()
+    br = pd.Series([3., 10., 0., 50.], index=pd.Index([10, 11, 12, 13], name='kc_id'))
+    wk = pd.Series(np.linspace(0.1, 1.0, len(w0)), index=w0.index, name='wKCAPL')
+    return dict(wAPLKC0=w0, wKCAPL0=wk, kept=kept, m_g=m_g, breadth=br)
+
+
+def test_arm_weights_use_the_arms_own_form():
+    from experiments import E161_kc_specific_gains as E161
+    parts, sets = _parts(), {'N': [10, 12]}
+    base = E161.weighted(parts['wAPLKC0'], parts['breadth'], M.FAMILY_EXP).to_numpy()
+    rest = ~np.isin(parts['wAPLKC0'].index.get_level_values('kc_id'), sets['N'])
+    n, wk = M.arm_weights('F-N', 1000, 'real', sets, parts)
+    s, wk2 = M.arm_weights('F-Nsum', 1000, 'real', sets, parts)
+    none = M.weights_of('F', 'real', sets['N'], 1000, True, 'none', parts)[0].to_numpy()
+    fixed = M.weights_of('F', 'real', sets['N'], 1000, True, 'pre_breadth_sum', parts)[0].to_numpy()
+    # F-N: no rescale, so after the breadth factor the rest's weights are the base's exactly
+    assert np.array_equal(n.to_numpy(), none) and np.array_equal(n.to_numpy()[rest], base[rest])
+    # F-Nsum: its own form, the rescale
+    assert np.array_equal(s.to_numpy(), fixed) and not np.allclose(s.to_numpy(), n.to_numpy())
+    # a form passed overrides the arm's (the probes pass both)
+    assert np.array_equal(M.arm_weights('F-N', 1000, 'real', sets, parts, rescale='pre_breadth_sum')[0].to_numpy(),
+                          fixed)
+    assert np.array_equal(M.arm_weights('F-Nsum', 1000, 'real', sets, parts, rescale='none')[0].to_numpy(), none)
+    assert wk.equals(parts['wKCAPL0']) and wk2.equals(parts['wKCAPL0'])
+
+
+def test_f_nsum_keeps_the_sum():
+    spec = M.ARMS['F-Nsum']
+    assert (spec.base, spec.set, spec.doses, spec.panels, spec.fill, spec.rescale, spec.role) == (
+        'F', 'N', (1000.0,), ('megamat',), True, 'pre_breadth_sum', 'beside')
+    parts, sets = _parts(), {'N': [10, 12]}
+    w0 = parts['wAPLKC0']
+    pre_none = M.oracle_weights(w0, parts['kept'], parts['m_g'], sets['N'], 1000.0, True, 'none')
+    pre_sum = M.oracle_weights(w0, parts['kept'], parts['m_g'], sets['N'], 1000.0, True, 'pre_breadth_sum')
+    assert pre_sum.sum() == pytest.approx(w0.sum(), rel=1e-12)
+    assert pre_none.sum() > 100 * w0.sum()
+    # the breadth factor is per KC, so F-Nsum's weights are F-N's times one constant, the base's sum over F-N's
+    # before the breadth factor
+    n, _ = M.arm_weights('F-N', 1000, 'real', sets, parts)
+    s, _ = M.arm_weights('F-Nsum', 1000, 'real', sets, parts)
+    assert np.allclose(s.to_numpy(), n.to_numpy() * (w0.sum() / pre_none.sum()), rtol=1e-12, atol=0)
 
 
 def test_the_fill_refuses_weights_not_proportional_to_the_counts():
@@ -224,14 +281,16 @@ def test_breadth_at_exponent_zero_leaves_the_weights():
 # ---------------------------------------------------------------------------
 # the arms, the reads and their names
 
-def test_the_arms_make_464_reads_and_their_tags():
+def test_the_arms_make_504_reads_and_their_tags():
     from experiments import E136_stage_population_fit as F
     jobs = M.planned_reads()
-    assert len(jobs) == 464 and len(set(jobs)) == 464
+    assert len(jobs) == 504 and len(set(jobs)) == 504
     assert [j[3] for j in jobs[:4]] == [F.T_WIRINGS[0]] * 4      # the held-out wirings first
     per = pd.Series([a for a, *_ in jobs]).value_counts().to_dict()
-    assert per == {'F-N': 128, 'F-X': 64, 'K-N': 64, 'K-X': 64, 'F-R1': 16, 'F-R2': 16, 'K-R1': 16, 'K-R2': 16,
-                   'F-V': 32, 'F-Ne14': 16, 'S-N': 16, 'A1-N': 16}
+    assert per == {'F-N': 160, 'F-X': 64, 'K-N': 64, 'K-X': 64, 'F-R1': 16, 'F-R2': 16, 'K-R1': 16, 'K-R2': 16,
+                   'F-V': 32, 'F-Ne14': 16, 'F-Nsum': 8, 'S-N': 16, 'A1-N': 16}
+    assert M.ARMS['F-N'].doses == (2.0, 4.0, 8.0, 32.0, 1000.0)
+    assert M.read_tag('F-N', 32, 'apl16', 'M3') == 'F-N_x32_apl16_M3'
     assert M.read_tag('F-N', 1000, 'megamat', 'P3') == 'F-N_x1000_megamat_P3'
     assert M.parse_tag('K-X_x4_apl16_real') == ('K-X', 4.0, 'apl16', 'real')
     with pytest.raises(ValueError):
@@ -248,7 +307,7 @@ def test_a1_and_a_further_arm_are_one_entry_each(monkeypatch):
     assert M.RULINGS['A1']['words'] == 'go with your recommendation, add A1 as an extra arm'
     monkeypatch.setitem(M.BASES, 'Z', M.BaseSpec('Z', M.FAMILY_EXP, 'E136:A1', panels=('megamat',), seed=4))
     monkeypatch.setitem(M.ARMS, 'Z-X', M.ArmSpec('Z-X', 'Z', 'X', panels=('megamat',), role='beside'))
-    assert len(M.planned_reads()) == 480
+    assert len(M.planned_reads()) == 520
     assert M.read_tag('Z-X', 4, 'megamat', 'M2') == 'Z-X_x4_megamat_M2'
 
 
@@ -257,8 +316,34 @@ def test_the_specs_are_frozen_and_named():
         assert s.name == a and dataclasses.is_dataclass(s)
         assert all(np.isfinite(s.doses)) and min(s.doses) > 1
     assert M.ARMS['F-Ne14'].fill is False and all(s.fill for a, s in M.ARMS.items() if a != 'F-Ne14')
+    assert M.RESCALE == 'none' and set(M.RESCALES) == {'none', 'pre_breadth_sum'}
+    assert {a: s.rescale for a, s in M.ARMS.items() if s.rescale != M.RESCALE} == {'F-Nsum': 'pre_breadth_sum'}
     assert M.BASES['K'].apl_exp == 0.0 and M.BASES['F'].apl_exp == M.FAMILY_EXP == 2.0
     assert len({b.seed for b in M.BASES.values()}) == len(M.BASES)
+
+
+def test_read_indices_and_the_locks_arms():
+    import json
+    assert M.parse_indices(['3', '0-2', '2-4'], 504) == [3, 0, 1, 2, 4]
+    assert M.parse_indices(['503'], 504) == [503]
+    for bad in (['500-504'], ['5-4'], ['-1']):
+        with pytest.raises(ValueError):
+            M.parse_indices(bad, 504)
+    # each wiring holds 63 reads, F-N's 20 first
+    jobs = M.planned_reads()
+    for k in range(8):
+        blk = jobs[63 * k:63 * (k + 1)]
+        assert len({j[3] for j in blk}) == 1 and [j[0] for j in blk[:20]] == ['F-N'] * 20 and blk[20][0] == 'F-X'
+
+    def arms():
+        return json.loads(json.dumps({a: dataclasses.asdict(s) for a, s in M.ARMS.items()}))
+    M._same_arms(dict(arms=arms(), n_reads=504))
+    changed = arms()
+    changed['F-Nsum']['rescale'] = 'none'
+    with pytest.raises(RuntimeError):
+        M._same_arms(dict(arms=changed, n_reads=504))
+    with pytest.raises(RuntimeError):
+        M._same_arms(dict(arms=arms(), n_reads=464))
 
 
 def test_reads_refuse_without_the_lock(monkeypatch, tmp_path):

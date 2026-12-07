@@ -31,31 +31,33 @@ set; megamat's set is applied on all four inputs; `set_n`, `set_x`, `draw_matche
 The form (`oracle_weights`, `weights_of`): on the base's normalized per-claw APL->KC weights before the breadth factor
 (E83's `wiring_parts` wnorm: the counted synapses times one constant), a set KC's claws with no counted APL synapse
 first take their claw-number group's mean count per claw (E164's m_G, in the same unit); then every claw of the set's
-KCs is multiplied by the dose; the table is rescaled to the base's summed weight (RESCALE, as E164's arms: a shape
-scaled to the counted mean before the breadth factor); then the base's breadth factor (F and S at exponent 2, K at 0;
-E161's `weighted`). E14's form (an arm with fill False) skips the fill. KC->APL, APL->bouton and KC-KC are the
-family's. The hold's one factor scales APL->KC, KC->APL and bouton->APL together, so the form's constant is not
-cosmetic: the rescaled and unrescaled tables differ by one constant on APL->KC, which the tied hold turns into a
-different APL activity and output to the boutons. The probe of the hold at x1000 on the hemibrain's megamat input
-(`probe_hold`, probe_hold_<tag>.json) found both forms inside the bracket, the rescaled one's factor above 1 (F-N 1.32,
-F-X 1.39) and the unrescaled one's below (0.66, 0.90). Under the rescale the dose saturates (the set can take at
-most all of the weight): at x1000 F-N's set is not silenced (its APL-on response rate 0.088, the rest's 0.092), where
-the unrescaled form silences it (0.009). part A's part_a_weights.csv gives the weights' guides.
+KCs is multiplied by the dose, and the table goes on as it is (RESCALE 'none': the dose is a multiplication and
+nothing else, so the rest's weights are the base's until the hold; the planner's ruling, notes/E171_rulings.md,
+RULINGS['rescale']); then the base's breadth factor (F and S at exponent 2, K at 0; E161's `weighted`). One arm
+beside, F-Nsum, keeps the superseded lock's form (its ArmSpec's rescale 'pre_breadth_sum', as E164's arms: the dosed
+table rescaled to the base's summed weight before the breadth factor). E14's form (an arm with fill False) skips the
+fill. KC->APL, APL->bouton and KC-KC are the family's. The hold's one factor scales APL->KC, KC->APL and bouton->APL
+together, so the form's constant is not cosmetic: the rescaled and unrescaled tables differ by one constant on
+APL->KC, which the tied hold turns into a different APL activity and output to the boutons. The probe of the hold at
+x1000 on the hemibrain's megamat input (`probe_hold`, probe_hold_<tag>.json) found both forms inside the bracket, the
+unrescaled one's factor below 1 (F-N 0.66, F-X 0.90) and the rescaled one's above (1.32, 1.39). Without the rescale
+x1000 silences F-N's set (its APL-on response rate 0.009, the rest's 0.108); under it the dose saturates (the set can
+take at most all of the weight; 0.088, the rest's 0.092). part A's part_a_weights.csv gives the weights' guides.
 
 Arms (ARMS; a variant is an arm at a dose, '<arm>_x<dose>'; a read is a variant on one wiring with one panel's input,
-'<arm>_x<dose>_<panel>_<wiring>'): F-N (x2, x4, x8, x1000, four panels), F-X, K-N, K-X (x4, x1000, four panels),
+'<arm>_x<dose>_<panel>_<wiring>'): F-N (x2, x4, x8, x32, x1000, four panels), F-X, K-N, K-X (x4, x1000, four panels),
 F-R1, F-R2, K-R1, K-R2 (x4, x1000, megamat), F-V (x4, x1000, megamat and validation2), F-Ne14 (E14's form, x4, x1000,
-megamat), S-N (the fit's start, x4, x1000, megamat), A1-N (the fit of all megamat stages, its own N, x4, x1000,
-megamat): 464 reads. A further base is one BaseSpec in BASES (its source in `start_of`, its kwargs in `base_kws`) and
-an arm one ArmSpec in ARMS.
+megamat), F-Nsum (F-N with the rescale, x1000, megamat), S-N (the fit's start, x4, x1000, megamat), A1-N (the fit of
+all megamat stages, its own N, x4, x1000, megamat): 504 reads. A further base is one BaseSpec in BASES (its source in
+`start_of`, its kwargs in `base_kws`) and an arm one ArmSpec in ARMS.
 
 Parts (CLI `--part`):
 - a (part A, no simulation): from the bases' saved runs and the counts on the eight wirings (`part_a`): the sets'
   sizes, type mix, claw numbers, lead glomeruli, shares of APL's weight and of zero-count claws, and their overlaps
   (part_a_sets.csv, part_a_overlaps.csv); part O's table bound per set (E160's part O on the base's saved megamat soma
   table by the reading of record, part_a_table_bound.csv); the planner's probes reproduced (part_a_probes.csv); the
-  summed APL->KC weight after the breadth factor per arm and dose, with and without the rescale (open point 3,
-  part_a_weights.csv); K0's saved runs and their hold counts (open point 8, part_a_k0_runs.csv); E14's random arms
+  summed APL->KC weight after the breadth factor per arm and dose, in both forms (open point 3, part_a_weights.csv,
+  with each arm's own form); K0's saved runs and their hold counts (open point 8, part_a_k0_runs.csv); E14's random arms
   (open point 4, part_a_e14_random.csv); part_a.json and provenance_part_a.json;
 - probe (open point 3, a model run outside the reads): `--arms F-N --dose 1000 --wirings real`, one hold of each form
   (rescaled and not) on one wiring and panel, to probe_hold_<tag>.json (`probe_hold`);
@@ -65,8 +67,8 @@ Parts (CLI `--part`):
 - identity (part I, a model run): F and K on the four panels, S and A1 on megamat, through the arms' path at dose 1
   without the fill against their saved runs, 0 differing counts and responses, both holds at factor 1, on
   IDENTITY_WIRINGS (`identity_on`); the tests run it only with E171_RUN_IDENTITY=1;
-- read: `--arms <arm> ... --wirings T|S|all [--reverse]` (`part_read`), after the committed lock and an exact
-  identity;
+- read: `--lane <host>-<n>` with `--arms <arm> ... --wirings T|S|all [--reverse]` or `--index <i> [<j>-<k> ...]`
+  (reads of `planned_reads()`, indexed 0 to 503) (`part_read`), after the committed lock and an exact identity;
 - score: the read list (`read_list`) and the classes fixed in the entry (CLASSES); the score itself waits on the reads
   (`part_score`).
 
@@ -87,7 +89,7 @@ Usage (from the repository root):
     OMP_NUM_THREADS=16 OMP_THREAD_LIMIT=16 MALLOC_ARENA_MAX=4 PYTHONUNBUFFERED=1 nice -n 10 ./venv/bin/python -u \\
         -m experiments.E171_oracle_coresponders_stages --part identity
     OMP_NUM_THREADS=16 OMP_THREAD_LIMIT=16 MALLOC_ARENA_MAX=4 PYTHONUNBUFFERED=1 nice -n 10 ./venv/bin/python -u \\
-        -m experiments.E171_oracle_coresponders_stages --part read --lane <host> --arms F-N --wirings T [--reverse]
+        -m experiments.E171_oracle_coresponders_stages --part read --lane <host>-<n> --index <i>-<j> ... [--reverse]
 """
 from __future__ import annotations
 
@@ -134,10 +136,14 @@ SPIKES = 2.0
 # E14's ester rule (part A only)
 FRUITY: Tuple[str, ...] = ('2h', 'IaA', 'pa')
 SMALL: Tuple[str, ...] = ('2-but', 'eb', 'ep')
-# the form: the dosed table rescaled to the base's summed weight before the breadth factor (E164's arms' path; open
-# point 3); 'none' leaves it
-RESCALE = 'pre_breadth_sum'
+# the form of record: the dosed table as it is, the dose a multiplication and nothing else (the planner's ruling,
+# RULINGS['rescale']); 'pre_breadth_sum' rescales it to the base's summed weight before the breadth factor (E164's
+# arms' path; the superseded lock's form, kept by F-Nsum, part A's weights table and the probes)
+RESCALE = 'none'
 RESCALES: Tuple[str, ...] = ('pre_breadth_sum', 'none')
+# the planner's ruling on the rescale, in the shared directory, and its sha256 as saved
+RULINGS_NOTE = 'notes/E171_rulings.md'
+RULINGS_NOTE_SHA256 = '9a7e4c57b93baa4e54d1fbc85c91251bb37c32b042d9f4ccbb4059d172b23cee'
 # the hold's bracket on the APL factor from the read's start (E161's HOLD_FORMS['E139'])
 APL_BRACKET: Tuple[float, float] = (0.1, 10.0)
 CO_READING = 'megamat/kc_soma'
@@ -195,6 +201,7 @@ class ArmSpec:
         doses: the doses read.
         panels: the inputs read.
         fill: whether a set KC's zero-count claws take m_G first (False: E14's form).
+        rescale: its form after the dose (RESCALES; RESCALE, 'none', of record; 'pre_breadth_sum' for F-Nsum alone).
         role: 'letter' (F-N, the outcome's arm), 'bases' (Tom's question), 'control' (the draws), 'beside'.
         description: in plain words.
     """
@@ -204,13 +211,14 @@ class ArmSpec:
     doses: Tuple[float, ...] = (4.0, 1000.0)
     panels: Tuple[str, ...] = PANELS
     fill: bool = True
+    rescale: str = RESCALE
     role: str = 'bases'
     description: str = ''
 
 
 ARMS: Dict[str, ArmSpec] = {a.name: a for a in (
-    ArmSpec('F-N', 'F', 'N', (2.0, 4.0, 8.0, 1000.0), role='letter',
-            description="the family's N, E14's whole ladder"),
+    ArmSpec('F-N', 'F', 'N', (2.0, 4.0, 8.0, 32.0, 1000.0), role='letter',
+            description="the family's N, E14's whole ladder and x32 (the planner's ruling)"),
     ArmSpec('F-X', 'F', 'X', description='the family, X'),
     ArmSpec('K-N', 'K', 'N', description="K0's N"),
     ArmSpec('K-X', 'K', 'X', description='K0, X'),
@@ -222,6 +230,9 @@ ARMS: Dict[str, ArmSpec] = {a.name: a for a in (
             description="the family, validation2's set"),
     ArmSpec('F-Ne14', 'F', 'N', panels=('megamat',), fill=False, role='beside',
             description="the family's N in E14's form (no fill)"),
+    ArmSpec('F-Nsum', 'F', 'N', (1000.0,), panels=('megamat',), rescale='pre_breadth_sum', role='beside',
+            description="the family's N with the superseded lock's rescale to the base's summed weight (the planner's "
+                        "ruling)"),
     ArmSpec('S-N', 'S', 'N', panels=('megamat',), role='beside', description="the fit's start, its N"),
     ArmSpec('A1-N', 'A1', 'N', panels=('megamat',), role='beside',
             description="the fit of all megamat stages, its own N (Tom, 2026-12-07)"),
@@ -543,8 +554,8 @@ def oracle_weights(w0: pd.Series, kept: np.ndarray, m_g: np.ndarray, kcs: Sequen
     """An arm's per-claw APL->KC weights before the breadth factor: the base's normalized weights `w0` (index with a
     kc_id level; `kept` the counted synapses per claw, w0 = kept x one constant), the set's claws with no counted
     synapse filled with m_G in the same unit (`fill`), the set's claws times `dose`, the table then rescaled to w0's
-    sum (`rescale` 'pre_breadth_sum'; 'none' leaves it). Where nothing changes (dose 1 without the fill, or an empty
-    set) the values are w0's exactly."""
+    sum (`rescale` 'pre_breadth_sum'; 'none', of record, leaves it, so the claws outside the set keep w0's values
+    exactly). Where nothing changes (dose 1 without the fill, or an empty set) the values are w0's exactly."""
     if rescale not in RESCALES:
         raise ValueError(f'{rescale=}')
     base = w0.to_numpy(dtype=float)
@@ -598,11 +609,13 @@ def weights_of(base: str, wiring: str, kcs: Sequence, dose: float, fill: bool = 
 
 
 def arm_weights(arm: str, dose: float, wiring: str, sets: Mapping[str, Sequence], parts: Optional[dict] = None,
-                rescale: str = RESCALE) -> Tuple[pd.Series, pd.Series]:
-    """An arm's unscaled weights at a dose on a wiring (`weights_of` with the arm's base, set and form); `sets` the
-    base's sets on the wiring (the lock's)."""
+                rescale: Optional[str] = None) -> Tuple[pd.Series, pd.Series]:
+    """An arm's unscaled weights at a dose on a wiring (`weights_of` with the arm's base, set and form: its fill and
+    its own rescale, unless `rescale` is passed, as the probes pass both forms); `sets` the base's sets on the wiring
+    (the lock's)."""
     spec = ARMS[arm]
-    return weights_of(spec.base, wiring, sets[spec.set], dose, spec.fill, rescale, parts)
+    rs = spec.rescale if rescale is None else rescale
+    return weights_of(spec.base, wiring, sets[spec.set], dose, spec.fill, rs, parts)
 
 
 # ---------------------------------------------------------------------------
@@ -860,14 +873,15 @@ def table_bound(run, wiring: str, sets: Mapping[str, Sequence], fs: Mapping, ref
 
 
 def _weights_rows(wiring: str, base: str, sets: Mapping[str, Sequence], parts: dict) -> List[dict]:
-    """Open point 3: per arm of the base and dose, with the rescale (of record) and without ('none'), after the base's
-    breadth factor: the summed APL->KC weight over the base's ('sum_ratio'), the set's share of it, and the rest's
-    (the KCs outside the set) summed weight over the base's ('rest_ratio'). Beside, two guides to the hold's tied
-    factor (the inhibition on a KC goes with the factor squared, APL->KC times APL's input, while APL's output to the
-    boutons goes with the factor once): 'factor_sum' = sum_ratio ** -0.5, the factor that keeps the summed inhibition
-    (the planner's reading: "the factor will fall far below 1"), and 'factor_rest' = rest_ratio ** -0.5, the factor
-    that gives the rest its base inhibition again at APL's base input (the reading when the set is silenced and the
-    rest carries the held responses). The two forms differ only by a constant on APL->KC (the rescale's, 'constant'),
+    """Open point 3: per arm of the base and dose (with the arm's own form, 'rescale'), in both forms, with the rescale
+    ('pre_breadth_sum', F-Nsum's) and without ('none', of record), after the base's breadth factor: the summed APL->KC
+    weight over the base's ('sum_ratio'), the set's share of it, and the rest's (the KCs outside the set) summed
+    weight over the base's ('rest_ratio'). Beside, two guides to the hold's tied factor (the inhibition on a KC goes
+    with the factor squared, APL->KC times APL's input, while APL's output to the boutons goes with the factor once):
+    'factor_sum' = sum_ratio ** -0.5, the factor that keeps the summed inhibition (the planner's reading: "the factor
+    will fall far below 1"), and 'factor_rest' = rest_ratio ** -0.5, the factor that gives the rest its base
+    inhibition again at APL's base input (the reading when the set is silenced and the rest carries the held
+    responses). The two forms differ only by a constant on APL->KC (the rescale's, 'constant'),
     so at the same inhibition of the KCs the rescaled form's factor, and with it APL's activity and its inhibition at
     the boutons, is constant ** -0.5 times the other's. Neither guide is the hold: the first reads settle it."""
     E161 = _e161()
@@ -881,7 +895,8 @@ def _weights_rows(wiring: str, base: str, sets: Mapping[str, Sequence], parts: d
         m = np.isin(kc_of, sets[spec.set])
         rest0 = float(w0.to_numpy()[~m].sum())
         for d in spec.doses:
-            row = dict(wiring=wiring, base=base, arm=arm, dose=float(d), fill=spec.fill, n_kcs=len(sets[spec.set]),
+            row = dict(wiring=wiring, base=base, arm=arm, dose=float(d), fill=spec.fill, rescale=spec.rescale,
+                       n_kcs=len(sets[spec.set]),
                        zero_claws_filled=int((m & (parts['kept'] == 0)).sum()) if spec.fill else 0,
                        set_share_base=float(w0.to_numpy()[m].sum() / tot0))
             for rs in RESCALES:
@@ -1288,7 +1303,7 @@ def save_read(arm: str, dose: float, wiring: str, panel: str, rr: Mapping, lane:
     tab = factors_table(arm, wiring, rr)
     info = dict(model='C2', wiring=wiring, panel=panel, reading='read', arm=arm, dose=float(dose), base=spec.base,
                 spec=asdict(spec), params=p, params_off=poff, start_params=rr['start_params'],
-                start_run=rr['start_run'].tag, hold_form=E161.HOLD_FORM, rescale=RESCALE,
+                start_run=rr['start_run'].tag, hold_form=E161.HOLD_FORM, rescale=spec.rescale,
                 hold={k: v for k, v in hold.items() if k not in ('on', 'off', 'params', 'params_off')},
                 lock_sha256=lock['sha256'], tag=tag, host=_host(), lane=lane, time=_now(),
                 **{k: v for k, v in built.info.items() if str(k).startswith('e171_')})
@@ -1296,7 +1311,7 @@ def save_read(arm: str, dose: float, wiring: str, panel: str, rr: Mapping, lane:
     for d in read_dirs():
         _put_parquet(tab, Path(d) / f'{tag}_factors.parquet')
     row = dict(tag=tag, arm=arm, dose=float(dose), base=spec.base, set=spec.set, role=spec.role, fill=spec.fill,
-               panel=panel, wiring=wiring, hold_form=E161.HOLD_FORM, rescale=RESCALE,
+               panel=panel, wiring=wiring, hold_form=E161.HOLD_FORM, rescale=spec.rescale,
                **{k: float(v) for k, v in p.items()}, **{f'off_{k}': float(v) for k, v in poff.items()})
     for c in R.CONDITIONS:
         resp = out[c]['responses']
@@ -1370,15 +1385,44 @@ def wirings_of(which: str) -> Tuple[str, ...]:
     return ws
 
 
-def part_read(lane: str, arms: Sequence[str], wirings: Sequence[str], reverse: bool = False,
-              reclaim: bool = False) -> None:
-    """A lane of reads (`planned_reads`, reversed with `reverse`), skipping what is done or claimed elsewhere; refuses
-    before the committed lock and an exact identity."""
-    require_lock()
-    st = identity_state(wirings[0])
+def parse_indices(specs: Sequence[str], n: int) -> List[int]:
+    """Read indices from '<i>' and '<i>-<j>' (inclusive) specs, each in [0, n), in the order given without repeats
+    (E167's)."""
+    out: List[int] = []
+    for s in specs:
+        a, sep, b = str(s).partition('-')
+        lo, hi = int(a), int(b) if sep else int(a)
+        if not (0 <= lo <= hi < n):
+            raise ValueError(f'read index {s!r} outside 0 to {n - 1}')
+        out += list(range(lo, hi + 1))
+    return list(dict.fromkeys(out))
+
+
+def _same_arms(lock: Mapping) -> None:
+    """RuntimeError unless the lock's arms and read count are the code's (`planned_reads()`, which `--index` counts)."""
+    code = json.loads(json.dumps({a: asdict(s) for a, s in ARMS.items()}, default=_json_default))
+    if lock.get('arms') != code or lock.get('n_reads') != len(planned_reads()):
+        raise RuntimeError("the lock's arms or read count are not the code's")
+
+
+def part_read(lane: str, arms: Optional[Sequence[str]] = None, wirings: Optional[Sequence[str]] = None,
+              reverse: bool = False, reclaim: bool = False, indices: Optional[Sequence[str]] = None) -> None:
+    """A lane of reads: those of `arms` (default every arm) on `wirings` (default the eight) in a forward lane's order
+    (`planned_reads`), or those of `planned_reads()` at `indices` ('<i>' or '<i>-<j>', 0 to 503), reversed with
+    `reverse`, skipping what is done or claimed elsewhere; refuses before the committed lock (with the code's arms) and
+    an exact identity."""
+    lock = require_lock()
+    _same_arms(lock)
+    st = identity_state(IDENTITY_WIRINGS[0])
     if st != 'exact':
         raise RuntimeError(f'the identity on {IDENTITY_WIRINGS[0]} is {st}: no read runs (outcome (z) if failed)')
-    jobs = planned_reads(arms, wirings)
+    if indices:
+        if arms is not None or wirings is not None:
+            raise ValueError('--index reads planned_reads() of every arm and wiring: no --arms or --wirings with it')
+        allr = planned_reads()
+        jobs = [allr[i] for i in parse_indices(indices, len(allr))]
+    else:
+        jobs = planned_reads(arms, wirings)
     for a, d, p, w in (jobs[::-1] if reverse else jobs):
         read(a, d, w, p, lane, reclaim, set(reads_table().tag))
 
@@ -1426,7 +1470,8 @@ ENTRY_CHANCES: Dict[str, str] = {
     'z': '1 in 20', 'a': '1 in 10', 'b': '3 in 10', 'c': '7 in 20', 'd': '1 in 5',
     'soft_oracle': 'about 3 in 5', 'redundant_under_the_oracle': 'about 1 in 2 on megamat, about 1 in 3 with APL16',
 }
-# Tom's decisions on the planner's open points (relayed by hal's queue session, which quotes his words)
+# the decisions on the planner's open points: Tom's (relayed by hal's queue session, which quotes his words) and a
+# planner's ruling (a Fable subagent's, its note in the shared directory named with its sha256 as saved)
 RULINGS: Dict[str, dict] = {
     'A1': dict(open_point=1, decided_by='Tom', when='2026-12-07', where="hal's terminal",
                relayed_by="hal's queue session (message to the code subagent)",
@@ -1434,23 +1479,39 @@ RULINGS: Dict[str, dict] = {
                reading=("bases F and K stay; one megamat arm on A1 (E136's fit of all megamat stages at its fitted "
                         "point) as a base: its own N from its own megamat run, at x4 and x1000, on the eight wirings, "
                         "megamat input only (16 reads): A1-N")),
+    'rescale': dict(open_point=2, planner_point=3, decided_by='a planner',
+                    planner='a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-07 14:23',
+                    when='2026-12-07, before the identity and before any read', note=RULINGS_NOTE,
+                    note_sha256=RULINGS_NOTE_SHA256,
+                    section="Before any read: the rescale (the planner's open point 3)",
+                    relayed_by="hal's queue session (the code subagent's brief)",
+                    supersedes=('experiments/E171_lock.json of 2026-12-07 14:21, sha256 '
+                                '12479e9d2df20db6a44e28d9339a5a74a519a094c90511a3c4b8cd292ec4cbc4'),
+                    reading=("the dose is a multiplication and nothing else: RESCALE 'none' for every arm, the rest's "
+                             "weights the base's until the hold; F-Nsum beside (the family's N at x1000 with the "
+                             "superseded lock's rescale to the base's summed weight, megamat, eight wirings, 8 reads, "
+                             "no class, no letter); F-N gains x32 (x2, x4, x8, x32, x1000 on four panels, 32 reads "
+                             "more); 504 reads (464 before); no class, outcome, chance, set, base or hold changes")),
 }
 # the places where the entry is silent and this code chose (for the lock; the planner's open points answered)
 OPEN_POINTS: Tuple[str, ...] = (
     "1. The bases (the planner's point 1): the unrefitted family (F), K0 (K) and the fit's start (S) as the entry "
     "reads them, and A1 (the fit of all megamat stages at its fitted point) with one megamat arm on its own N at x4 "
     "and x1000 (16 reads), on Tom's word of 2026-12-07 (RULINGS).",
-    "2. The rescale (the planner's point 3), following E164's arms (a shape scaled to the counted mean before the "
-    "breadth factor) and E161's (a per-KC factor of mean 1 over the KCs): the dosed per-claw APL->KC table, before the "
-    "breadth factor, is rescaled to the base's summed weight, then the base's breadth factor. The bracket stays E139's "
-    "(0.1 to 10 from the start). The planner's 'the factor will fall far below 1' is the unrescaled form's reading. "
-    "The probe of the hold at x1000 on the hemibrain's megamat input (probe_hold_*.json, recorded below) ended inside "
-    "the bracket in both forms: with the rescale at x1.316 (F-N) and x1.392 (F-X), without it at x0.656 and x0.895, "
-    "the threshold at x1 in all four. Under the rescale the dose saturates: the set can take at most all of APL->KC's "
-    "weight, so at x1000 F-N's set responds with APL on at 0.088 against the rest's 0.092 (the base's set about 0.37), "
-    "not silenced as E14's x1000 silenced it (0.009 without the rescale); F-X's set is silenced in both forms (0.007, "
-    "0). The tied scales of APL's input (KC->APL, bouton->APL) rise by about a third under the rescale and fall "
-    "without it; APL->bouton is not tied.",
+    "2. The rescale (the planner's point 3), ruled by a planner before the identity and any read (RULINGS['rescale'], "
+    "notes/E171_rulings.md, which supersedes the lock of 14:21): the dose is a multiplication and nothing else. A set "
+    "KC's zero-count claws are filled, the set's claws are multiplied by the dose, and the table goes to the base's "
+    "breadth factor as it is (RESCALE 'none'), so the rest's weights are the base's until the hold. One arm, F-Nsum "
+    "(the family's N at x1000, megamat), keeps the superseded lock's form beside: the dosed table rescaled to the "
+    "base's summed weight before the breadth factor (as E164's arms), with no class and no letter. F-N gains x32 (the "
+    "ladder x2, x4, x8, x32, x1000), between x8 and x1000, where N should pass the rest's response rate without the "
+    "rescale. The bracket stays E139's (0.1 to 10 from the start). The probe of the hold at x1000 on the hemibrain's "
+    "megamat input (probe_hold_*.json, recorded below) ended inside the bracket in both forms, the threshold at x1 in "
+    "all four: without the rescale at x0.656 (F-N) and x0.895 (F-X), with it at x1.316 and x1.392. Without the "
+    "rescale x1000 silences F-N's set (its APL-on response rate 0.009, the rest's 0.108; the base's set about 0.37); "
+    "under it the dose saturates (0.088, the rest's 0.092). F-X's set is silenced in both forms (0 and 0.007). The "
+    "tied scales of APL's input (KC->APL, bouton->APL) fall without the rescale and rise by about a third under it; "
+    "APL->bouton is not tied.",
     "3. The fill (E164's m_G): the claw-number group's mean count per claw (E99's groups, GROUP_MIN 20), in the "
     "normalized weights' unit (their constant per count, checked: the normalized weights are the counts times one "
     "constant); only the set's KCs are filled; the fill comes before the dose.",
@@ -1510,10 +1571,13 @@ def lock_contents(sets: Optional[Mapping] = None) -> dict:
     on E136's eight wirings unless `sets` is given), the form, the seeds, the start runs with their tags, sources,
     files and both response counts, the hold, the probes of the hold (`probe_hold`'s records) and part A's files with
     their sha256, the read list, the classes, outcomes, chances, RULINGS and OPEN_POINTS, with E160's, E161's and
-    E164's locks' sha256."""
+    E164's locks' sha256. RuntimeError if the planner's ruling (RULINGS_NOTE) is not the one saved."""
     from experiments import E136_stage_population_fit as F
     from experiments import E160_coresponders as E160
     E161, E164 = _e161(), _e164()
+    note = H.shared_dir() / RULINGS_NOTE
+    if _sha256_file(note) != RULINGS_NOTE_SHA256:
+        raise RuntimeError(f'{RULINGS_NOTE} is not the ruling of record (sha256 {RULINGS_NOTE_SHA256[:8]}...)')
     if sets is None:
         sets, recs = {}, {}
         for b in BASES:
@@ -1539,8 +1603,12 @@ def lock_contents(sets: Optional[Mapping] = None) -> dict:
                        set_seed=SET_SEED, draws=DRAWS, seeds='[SET_SEED, draw, E136 seed_index(wiring), base seed]',
                        x_order='odors with APL off, summed APL-off spike count (descending), KC id (ascending)'),
         sets=sets, set_records=recs,
-        form=dict(fill="E164's m_G on a set KC's zero-count claws, before the dose", rescale=RESCALE,
-                  breadth="E161's weighted at the base's exponent, after the rescale",
+        form=dict(fill="E164's m_G on a set KC's zero-count claws, before the dose",
+                  dose="the set's claws multiplied by the dose, the table then as it is (RULINGS['rescale'])",
+                  rescale=RESCALE,
+                  rescale_differs={a: s.rescale for a, s in ARMS.items() if s.rescale != RESCALE},
+                  breadth=("E161's weighted at the base's exponent, after the dose (after the rescale on an arm "
+                           "whose rescale differs)"),
                   e164_group_min=E164.GROUP_MIN),
         starts=starts,
         hold=dict(form=E161.HOLD_FORM, **E161.HOLD_FORMS[E161.HOLD_FORM], off=E161.APL_OFF,
@@ -1559,7 +1627,7 @@ def lock_contents(sets: Optional[Mapping] = None) -> dict:
 
 def write_lock() -> dict:
     """The definitions (`lock_contents`), written to experiments/E171_lock.json and results/.../lock.json with the
-    same bytes; commit the first before any read. Not run until Tom has answered on A1."""
+    same bytes; commit the first before any read."""
     rec = lock_contents()
     text = json.dumps(rec, indent=1, default=_json_default) + '\n'
     LOCK_COPY.write_text(text)
@@ -1600,19 +1668,20 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
                     choices=('a', 'probe', 'lock', 'identity', 'read', 'score', 'read_list'))
     ap.add_argument('--dose', type=float, default=1000.0, help='--part probe: the dose')
     ap.add_argument('--panel', default='megamat', help='--part probe: the input')
-    ap.add_argument('--wirings', default='all')
+    ap.add_argument('--wirings', default=None, help="'T', 'S', 'all' (the default) or a comma-separated list")
     ap.add_argument('--arms', nargs='*', default=None, help='default: every arm')
     ap.add_argument('--lane', default=None)
     ap.add_argument('--reverse', action='store_true')
     ap.add_argument('--reclaim', action='store_true')
+    ap.add_argument('--index', nargs='+', help="--part read: reads of planned_reads() ('<i>' or '<i>-<j>', 0 to 503)")
     ap.add_argument('--no-bound', action='store_true', help="part A without part O's table bound")
     a = ap.parse_args(argv)
     if a.part == 'a':
-        res = part_a(wirings_of(a.wirings), bound=not a.no_bound)
+        res = part_a(wirings_of(a.wirings or 'all'), bound=not a.no_bound)
         print(res['tables']['part_a_probes.csv'].to_string(index=False))
     elif a.part == 'probe':
         for arm in a.arms or ['F-N']:
-            for w in wirings_of(a.wirings if a.wirings != 'all' else 'real'):
+            for w in wirings_of(a.wirings if a.wirings not in (None, 'all') else 'real'):
                 probe_hold(arm, a.dose, w, a.panel)
     elif a.part == 'lock':
         write_lock()
@@ -1625,7 +1694,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     elif a.part == 'read':
         if not a.lane:
             raise SystemExit('--lane is required')
-        part_read(a.lane, a.arms or list(ARMS), wirings_of(a.wirings), a.reverse, a.reclaim)
+        part_read(a.lane, a.arms or None, wirings_of(a.wirings) if a.wirings else None, a.reverse, a.reclaim,
+                  a.index)
     elif a.part == 'read_list':
         print(read_list().to_string(index=False))
     else:
