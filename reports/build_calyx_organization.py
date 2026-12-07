@@ -8,7 +8,8 @@ included. Written by a Fable subagent at Tom's request on 2026-12-07 and rebuilt
 current at each completion, unlike the summary). It is built as the other digest pages are (build_summary.page_main:
 the same template syntax and steps, reading only what build_summary.py already produced), to the shared directory's
 add_to_reports/calyx_organization.md (generated: edit the template, never that file) with its sidecar
-calyx_organization.values.json, and the page outputs/_artifacts/calyx_organization/index.html. Then save the copy
+calyx_organization.values.json, and the page outputs/_artifacts/calyx_organization/index.html, after drawing the APL16 distance-matrix figures its tables'
+buttons open (reports/stage_matrices.py). Then save the copy
 the queue monitor shows (Report tab, "Calyx organization effects"; not published as an artifact):
     ./venv/bin/python reports/save_report_copy.py outputs/_artifacts/calyx_organization/index.html \\
         calyx_organization --current current-calyx-organization.html
@@ -16,9 +17,13 @@ Usage: ./venv/bin/python reports/build_calyx_organization.py [--template T] [--o
 """
 from __future__ import annotations
 
+from kcq import harness as H
 from reports.build_summary import page_main
+from reports.stage_matrices import make_figures
 
 NAME = 'calyx_organization'
 
 if __name__ == '__main__':
+    # the APL16 distance-matrix figures its buttons open (reports/stage_matrices.py), drawn before the page embeds them
+    make_figures([H.HERE / 'reports' / f'{NAME}_template.md'])
     page_main(NAME, __doc__)

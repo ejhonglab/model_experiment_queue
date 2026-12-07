@@ -490,6 +490,8 @@ def make_figures(df: pd.DataFrame, data_on: pd.Series, data_off: pd.Series) -> L
             labels.update(button_targets(t.read_text()))
     made = []
     for name, label in labels.items():
+        if name.startswith('stage__'):
+            continue                    # a stage-target model's figure: reports/stage_matrices.py draws it
         out = OUT / 'matrices' / f'{name}.png'
         if name == 'data':
             draw(name, 'KC data (Yang\'s APL16 recordings): the control flies (APL on), APL output blocked (TNT) (APL off) and their difference',
