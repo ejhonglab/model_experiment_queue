@@ -52,6 +52,9 @@ Parts (CLI `--part`):
   the two losses on the saved settings against both halves on S and on T, E160's rule-2 row for megamat on this split,
   and the written prediction per fit;
 - prep: the drive tables at the rung on the eight wirings, before the lanes start;
+- rulings (no simulation): the rulings' record (notes/E170_rulings.md; experiments/E170_rulings.json and
+  results/.../rulings.json, byte-identical), written once after the identities of record are exact and step 0's beside
+  tables are checked, and committed before any fit; fit, determined, read and score refuse without it;
 - identity (a few model runs): the start through the fit's path against E139's saved megamat reads on S; the builder
   against E164's power-0.5, E163's 40 Hz and E161's exponent-0 megamat runs at their own held parameters; the drive in
   chunks against E161's one-pass table; the constraint's reading against E160's matched values on the family's saved
@@ -384,6 +387,118 @@ OPEN_POINTS: Tuple[dict, ...] = (
 )
 
 
+# the rulings on the lock's open points (notes/E170_rulings.md, before any fit), pasted verbatim; recorded by
+# `--part rulings` in experiments/E170_rulings.json (the same bytes in results/) before any fit
+RULINGS_NAME = 'rulings.json'
+RULINGS_COPY = H.HERE / 'experiments' / 'E170_rulings.json'
+RULINGS_NOTE = 'notes/E170_rulings.md'
+RULINGS_PLANNER = 'a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-07 13:43'
+RULINGS: Optional[Dict[str, object]] = dict(
+    source=("notes/E170_rulings.md, 'Before the first fit: the lock's open points' (planned by " + RULINGS_PLANNER
+            + ", before any fit started and from no fit's value), with its section 'The edits' (applied by atlas's "
+            "Opus code subagent)"),
+    lock=("the lock stands byte for byte (content sha256 e11b66cc5136..., file sha256 687709c7ac97...), and step 0's "
+          "start values and the identities with it; where a ruling makes a line of the lock precise, adds to it or "
+          "replaces it (the prediction, the lanes), the ruling is of record"),
+    entry=("no class, outcome, threshold, range, first step or budget of the entry changes; three of its lines on the "
+           "saved co-responses are corrected from E160's table and its estimates of time are revised; nothing is "
+           "chosen, no gate, guard, yardstick or base is adopted, and Yang's two questions stay open"),
+    points={
+        'claws_in_loss': ("stands: the claws before the threshold, as E136's A3 and E163's ruling 5; made precise at "
+                          "the score: for a fitted point with a per-claw threshold the megamat stage error on T and "
+                          "the price are also given with the claws read after it, and a 'within the bar' that differs "
+                          "is a near-tie"),
+        'claw_rebuild': ("stands: E136's check reads the in-place setting not exact, and E136's rule then rebuilds"),
+        'co_reading_flies': ("stands, named: the entry asks for E160's reading and its identity (exact to 4.4e-16); "
+                             "half b's two flies so enter the constraint by the reading's noise, by the one-fly unit "
+                             "and by the most atypical fly's distance, and 'inside where read' is held out in its "
+                             "wirings, its response rates and its ceiling's mean, not in the reading's noise"),
+        'ceiling': ("stands: 2.2202 for half a and 2.1401 for half b are of record (the entry's 2.18 was arithmetic on "
+                    "the four flies' mean); named: half b's is the stricter (the start stands 3.33 units over half "
+                    "a's on S and 4.51 over half b's on the same runs)"),
+        'start_check': ("stands, made precise: a failed start check stops that lane only and is posted in chat.md; "
+                        "a planner says whether it is (z) before any lane goes on from it"),
+        'new_bounds': 'stands',
+        'at_bound': 'stands',
+        'determined_con': "stands, with 'meets the ceiling' as ruled (departures, meets_and_the_holds)",
+        'budget': 'stands',
+        'drive_chunks': ("stands; its identity of record is still to be written: identity.csv holds the comparison "
+                         "of 12:01 (-1, made before 3dfe193); no fit starts before part I returns 0 there"),
+        'drive_params': 'stands',
+        'prepass': ("stands; named: the factor's drive is taken at the rung and the pre-pass's base at the family's "
+                    "antennal lobe, as the entry's line has it"),
+        'restart': "stands, with 'meets the ceiling' as ruled",
+        'no_meeting': ("stands, made precise: under (c) the twin and the control still take their returns, reads "
+                       "(40) and score; the lowest excess is given among the evaluations with both holds met, and "
+                       "over all evaluations beside"),
+        'control_reading': 'stands',
+        'memory': ("stands, made precise: the limit holds on every host, so every lane runs under a loop that starts "
+                   "it again on exit code 75"),
+        'prediction': ("changed: the prediction of record is this record's (prediction); the lock's and "
+                       "prediction.json's text stays as first written at 11:54 and is quoted as such"),
+        'reads_drive': ("stands; named: with a power above 0 a fitted point's KC thresholds differ by read panel "
+                        "(E164's form), and megamat's read on T has the fit's own"),
+    },
+    departures=dict(
+        meets_and_the_holds=("made precise: an evaluation meets a ceiling where its reading has no excess and both "
+                             "response rates are held on all four wirings (E136's hold, within 0.5 %); a co-response "
+                             "from a missed hold is not at the operating point and does not count (E163's ruling "
+                             "15); so the constrained fit's point, its restart, its returns and (c) read 'meets' so; "
+                             "the search's loss is unchanged; evaluations with no excess and a missed hold are "
+                             "counted beside"),
+        identities_of_record=("made precise: the constraint's reading on eight wirings, the start on S's four, each "
+                              "of the builder's three on S's four, the drive on the hemibrain, every row 0 in "
+                              "identity.csv under the lock's sha256; require_identity reads the table, not the "
+                              "flag"),
+        step0_committed=("made precise: step 0 is committed by digest in this record; its beside tables were written "
+                         "from a checkout recorded dirty (6058350), so they are run again and must return the "
+                         "digests below, with the uncommitted paths recorded"),
+        values_first_read=("made precise: a lane is watched by its liveness lines to its end; a fit's values are "
+                           "first read when its record (fit_<arm>.json) is written, and the first reading of the "
+                           "classes is the score's"),
+        letter_and_holds=("made precise: a T wiring whose megamat read misses its hold counts as above the ceiling; "
+                          "(a) needs both fitted points classed, so a point with a failed hold reads (b) at best"),
+        ceiling_is_one_sided=("as the entry defines it; beside: each half's floor (its mean minus the same distance, "
+                              "1.7232 and 1.6430) and a mark 'below the flies' range' for a point under it; the mark "
+                              "names nothing"),
+        halves_offset=("named: at the start 'inside where read' asks a fall of 3.92 units on T against half b (its "
+                       "second lowest wiring) where the wall asks 3.33 on S against half a; beside every letter the "
+                       "reading and the excess of the start, the twin's point and the constrained point on S and on "
+                       "T against each half, and the number of the constrained fit's evaluations that meet both "
+                       "halves' ceilings on S with the lowest strength among them (a description: no point, no read)"),
+        resampled_reading=("the score as coded lacks E145's resampled reading (E143's 1,000 resamples), which the "
+                           "entry's score and near-tie ask for: added before the score is first run"),
+        confirming_readings=("(g) as coded reads validation2's baseline six; its sets i and j and the control "
+                             "mixtures are E160's confirming readings and open only with this experiment's own "
+                             "committed claims, once, after the score, by E161's ruling of 2026-12-03 16:50, "
+                             "section 2, against the start"),
+        lanes=("the lock's lanes are not a definition: the lane plan in the entry's Status is of record, and a fit "
+               "moves between hosts by its history after --part archive"),
+    ),
+    prediction=dict(
+        written=("2026-12-07, before any fit started, with step 0's table of saved runs and E160's table in view; "
+                 "the planner's estimates"),
+        corrected=("the start's co-response error is 5.10 one-fly units at matched response rates (E160's table; the "
+                   "family 7.09), not 'near 6'; the lowest saved setting there is 2.95 (E136's A4), not 4.42"),
+        con=("the ceiling not met with both rates held inside the ranges 8 in 20; met on the fit half's flies only "
+             "6 in 20; met at a price 4 in 20; a candidate 1 in 20; an identity fails 1 in 20; where met, expected "
+             "above the twin by more than the bar (a 40 Hz threshold alone cost 0.05 on S against half a)"),
+        twin=("as first written: may fall about 0.02 below the start; its new factors fitted away or not determined "
+              "4 in 5, the drive's power determined near 1 1 in 5; that it adds and holds about 1 in 10"),
+        perm="as first written: its fall from the start beside E136's 0.040 and E145's 0.050",
+        first=("the lock's: not met 9 in 20, met at a price 3 in 10, met on the fit half's flies only 1 in 10, a "
+               "candidate 1 in 10, an identity fails 1 in 20"),
+    ),
+    seen=dict(
+        step0_start_json='285dc3c0034850cea983173fcbba372c97fd550a67d56c33239d4427543bb4fb',
+        step0_table_csv='51cdf0fd6b5cb2f3952ebd0709cf31a1a5336d487a9c3b2ea4c64e024da40291',
+        step0_rule2_csv='7279c8bffce3581d59b04a7216eb629a0f932b347cda25ff38577297a271e845',
+        prediction_json='3c44529316de2153013ae5e4cfaa4dce811116172a8d339c708fead0ee99eb84',
+        e160_part_m_classes_csv='ae4295e2c95237d1cdb655db3f75017c565206e8c2fe70b9235d6909d3417e96',
+    ),
+)
+
+
 # ---------------------------------------------------------------------------
 # folders and small helpers
 
@@ -624,10 +739,37 @@ def constrained_loss(loss: float, excess: float) -> float:
     return float(loss) + float(excess)
 
 
-def meets(row: Mapping, half: str = 'a') -> bool:
-    """Whether an evaluation's constraint reading against `half` meets that half's ceiling (no excess)."""
+def _truthy(x) -> bool:
+    """A flag as read back from a CSV (a bool, or its text)."""
+    return str(x).strip().lower() in ('true', '1', '1.0')
+
+
+def holds_met_row(row: Mapping) -> bool:
+    """Whether both response rates were held on every wiring of an evaluation's row (every 'hold_ok_<wiring>' true; a
+    row without such columns reads as held)."""
+    return all(_truthy(v) for k, v in row.items() if str(k).startswith('hold_ok_'))
+
+
+def no_excess(row: Mapping, half: str = 'a') -> bool:
+    """Whether an evaluation's reading against `half` has no excess over that half's ceiling (finite, not above 0)."""
     v = float(row[f'excess_{half}'])
     return bool(np.isfinite(v) and v <= 0.0)
+
+
+def meets(row: Mapping, half: str = 'a') -> bool:
+    """Whether an evaluation meets a half's ceiling as ruled (notes/E170_rulings.md, 'meets the ceiling needs both
+    response rates held'): its reading has no excess (`no_excess`) and both response rates are held on every wiring
+    (`holds_met_row`; a row without hold columns reads as before)."""
+    return no_excess(row, half) and holds_met_row(row)
+
+
+def meets_counts(hist) -> Dict[str, int]:
+    """The numbers of evaluations with no excess against half a, with no excess and a missed hold, and with a missed
+    hold (the rulings' counts beside the constrained fit's point)."""
+    rows = _rows(hist)
+    return dict(n_no_excess=int(sum(no_excess(r) for r in rows)),
+                n_no_excess_missed_hold=int(sum(no_excess(r) and not holds_met_row(r) for r in rows)),
+                n_missed_hold=int(sum(not holds_met_row(r) for r in rows)), n_meets=int(sum(meets(r) for r in rows)))
 
 
 def _rows(hist) -> List[dict]:
@@ -646,10 +788,11 @@ def fitted_point(hist, constrained: bool) -> Optional[dict]:
     return min(rows, key=lambda r: (float(r['loss_sim']), int(r['eval'])))
 
 
-def lowest_excess(hist) -> Optional[dict]:
-    """The evaluation with the lowest excess over half a's ceiling (then the lowest loss): the constrained fit's record
-    where none meets it."""
-    rows = [r for r in _rows(hist) if np.isfinite(float(r['excess_a']))]
+def lowest_excess(hist, held_only: bool = True) -> Optional[dict]:
+    """The evaluation with the lowest excess over half a's ceiling (then the lowest loss), among the evaluations with
+    both holds met (`held_only`, the ruling's) or over all of them (beside): the constrained fit's record where none
+    meets it."""
+    rows = [r for r in _rows(hist) if np.isfinite(float(r['excess_a'])) and (holds_met_row(r) or not held_only)]
     if not rows:
         return None
     return min(rows, key=lambda r: (float(r['excess_a']), float(r['loss_sim']), int(r['eval'])))
@@ -1305,6 +1448,79 @@ def require_lock(check: bool = True, copy: Optional[Path] = None, shared: Option
 
 
 # ---------------------------------------------------------------------------
+# the rulings' record (notes/E170_rulings.md, edit 1), written once before any fit
+
+RULINGS_DIGESTS: Tuple[str, ...] = ('identity.csv', 'identity.json', 'step0_start.json', 'step0_table.csv',
+                                    'step0_rule2.csv', 'prediction.json')
+
+
+def rulings_path() -> Path:
+    return out_dir() / RULINGS_NAME
+
+
+def rulings_contents() -> dict:
+    """The rulings' record: RULINGS_NOTE, RULINGS_PLANNER and RULINGS with the note's sha256, the lock's two sha256
+    (of its contents and of its file), the sha256 of identity.csv, identity.json, step0_start.json, step0_table.csv,
+    step0_rule2.csv and prediction.json (and of each host's identity rows beside), the identities' status and step 0's
+    check, and its own sha256 of contents (E168's rule)."""
+    lock = require_lock()
+    note = H.shared_dir() / RULINGS_NOTE
+    digests = {n: _sha256_file(out_dir() / n) for n in RULINGS_DIGESTS}
+    hosts = {p.name: _sha256_file(p) for p in sorted(out_dir().glob('identity_*.csv'))}
+    st = require_identity(lock)
+    s0 = require_step0_seen()
+    rec = dict(experiment=EXPERIMENT, part='rulings', script=SCRIPT, note=RULINGS_NOTE, note_sha256=_sha256_file(note),
+               planner=RULINGS_PLANNER, rulings=RULINGS, lock_sha256=lock['sha256'],
+               lock_file_sha256=_sha256_file(LOCK_COPY), digests=digests, identity_rows_by_host=hosts,
+               identities=dict(exact=st['exact'], n_rows=st['n_rows']), step0_seen_check=s0['seen_check'],
+               commits=_commits(), host=_host(), time=_now())
+    rec = json.loads(json.dumps(_jsonable(rec), default=str))
+    rec['sha256'] = _lock_sha(rec)
+    return rec
+
+
+def make_rulings(log=print) -> dict:
+    """Writes the rulings' record (experiments/E170_rulings.json and results/.../rulings.json, the same bytes);
+    refuses before the identities of record are exact (`require_identity`) and step 0's beside tables are checked
+    (`require_step0_seen`), and never writes over a record that exists. Then commit the copy before any fit."""
+    if RULINGS_COPY.exists() or rulings_path().exists():
+        raise RuntimeError(f'the rulings\' record exists ({RULINGS_COPY.name} or {rulings_path()}): it is never '
+                           f'written again')
+    rec = rulings_contents()
+    txt = json.dumps(rec, indent=1) + '\n'
+    RULINGS_COPY.write_text(txt)
+    tmp = rulings_path().with_name(f'.{RULINGS_NAME}.{_host()}.{os.getpid()}.tmp')
+    tmp.write_text(txt)
+    os.replace(tmp, rulings_path())
+    log(f"wrote {RULINGS_COPY} and {rulings_path()} (sha256 {rec['sha256']}); commit {RULINGS_COPY.name} before any "
+        f"fit")
+    return rec
+
+
+def require_rulings(copy: Optional[Path] = None, shared: Optional[Path] = None) -> dict:
+    """The committed rulings' record: RULINGS_COPY committed with no uncommitted change, the same bytes as the shared
+    copy, its sha256 its contents', its rulings this module's RULINGS and its lock the committed lock's.
+    PermissionError before; ValueError for a changed record."""
+    from kcq import stage_readings as R
+    copy = RULINGS_COPY if copy is None else Path(copy)
+    shared = rulings_path() if shared is None else Path(shared)
+    if not copy.exists():
+        raise PermissionError(f'{copy.name}: no rulings\' record yet (--part rulings, then commit it): no fit starts')
+    if not R._committed(copy):
+        raise PermissionError(f'{copy.name} is not committed (or has uncommitted changes)')
+    if not shared.exists() or shared.read_bytes() != copy.read_bytes():
+        raise PermissionError(f'{shared} differs from the committed {copy.name}')
+    rec = json.loads(copy.read_text())
+    if rec.get('sha256') != _lock_sha(rec):
+        raise ValueError(f'{copy.name}: its sha256 does not match its contents')
+    if rec.get('rulings') != json.loads(json.dumps(_jsonable(RULINGS), default=str)):
+        raise ValueError(f"{copy.name}: its rulings are not this module's RULINGS")
+    if rec.get('lock_sha256') != require_lock()['sha256']:
+        raise ValueError(f"{copy.name} was written under another lock")
+    return rec
+
+
+# ---------------------------------------------------------------------------
 # step 0 (no simulation)
 
 def _readable(F_) -> Tuple[str, ...]:
@@ -1399,15 +1615,63 @@ def rule2_row() -> pd.DataFrame:
     return df.assign(this_split=False, note='the split was not identified; every megamat split given')
 
 
+SEEN_TOL = 1e-12
+
+
+def uncommitted_paths() -> List[str]:
+    """The paths of this checkout with uncommitted changes (`git status --porcelain`), recorded beside step 0."""
+    import subprocess
+    r = subprocess.run(['git', '-C', str(H.HERE), 'status', '--porcelain'], capture_output=True, text=True)
+    return [line[3:] for line in r.stdout.splitlines() if line.strip()]
+
+
+def same_table(a: pd.DataFrame, b: pd.DataFrame, tol: float = SEEN_TOL) -> bool:
+    """Whether two tables have the same columns and rows, their text equal and their numbers within `tol`."""
+    if list(a.columns) != list(b.columns) or a.shape != b.shape:
+        return False
+    for c in a.columns:
+        x, y = a[c], b[c]
+        if pd.api.types.is_numeric_dtype(x) and pd.api.types.is_numeric_dtype(y):
+            xv, yv = x.to_numpy(dtype=float), y.to_numpy(dtype=float)
+            both = np.isnan(xv) & np.isnan(yv)
+            if not (both | (np.abs(xv - yv) <= tol)).all():
+                return False
+        elif not (x.astype(str).to_numpy() == y.astype(str).to_numpy()).all():
+            return False
+    return True
+
+
+def seen_check(name: str, path: Path, seen_copy: Optional[Path]) -> dict:
+    """A table of step 0 written again against the digest the rulings saw (RULINGS['seen']): 'same bytes', or 'equal
+    within 1e-12' against the copy kept of the seen file, else 'differs' (post it and ask a planner before any fit)."""
+    want = RULINGS['seen'][name]
+    got = _sha256_file(path)
+    if got == want:
+        return dict(table=path.name, sha256=got, seen=want, verdict='same bytes', ok=True)
+    if seen_copy is not None and seen_copy.exists() and _sha256_file(seen_copy) == want:
+        ok = same_table(pd.read_csv(path), pd.read_csv(seen_copy))
+        return dict(table=path.name, sha256=got, seen=want, verdict='equal within 1e-12' if ok else 'differs', ok=ok)
+    return dict(table=path.name, sha256=got, seen=want, verdict='differs (no copy of the seen table)', ok=False)
+
+
 def part_step0(tables: Sequence[str] = ('start',), log=print) -> dict:
     """Step 0 (no simulation): 'start' the fits' start values (`start_values`, before any fit); 'beside' the table of
     the saved settings (step0_table.csv), E160's rule-2 row on this split (step0_rule2.csv) and the written prediction
-    per fit (prediction.json, only if not written)."""
+    per fit (prediction.json, only if not written). The beside tables run again (the rulings' edit 4) are checked
+    against the digests the rulings saw (`seen_check`; the seen files are kept as '<name>.seen.csv' before they are
+    written over), and step0.json records the checkout's uncommitted paths and the check."""
     out = {}
     if 'start' in tables:
         out['start'] = start_values(log)['time']
     if 'beside' in tables:
         lock = require_lock()
+        dirty = uncommitted_paths()
+        keep = {}
+        for name, fn in (('step0_table_csv', 'step0_table.csv'), ('step0_rule2_csv', 'step0_rule2.csv')):
+            path, copy = out_dir() / fn, out_dir() / fn.replace('.csv', '.seen.csv')
+            if path.exists() and not copy.exists() and _sha256_file(path) == RULINGS['seen'][name]:
+                copy.write_bytes(path.read_bytes())
+            keep[name] = (path, copy)
         t = table_rows([n for n, _ in TABLE_SETTINGS], log)
         _write_csv(t, out_dir() / 'step0_table.csv')
         r2 = rule2_row()
@@ -1417,10 +1681,24 @@ def part_step0(tables: Sequence[str] = ('start',), log=print) -> dict:
             _write_json(out_dir() / 'prediction.json',
                         dict(prediction=PREDICTION, chances=CHANCES, lock_sha256=lock['sha256'],
                              fits_started_at_writing=fits_started, host=_host(), time=_now()))
+        checks = {k: seen_check(k, *v) for k, v in keep.items()}
         out['beside'] = dict(table_rows=len(t), rule2_rows=len(r2))
-        _write_json(out_dir() / 'step0.json', dict(out, lock_sha256=lock['sha256'], host=_host(), time=_now(),
-                                                   **_commits()))
+        out['seen_check'] = dict(ok=all(c['ok'] for c in checks.values()), tables=checks)
+        _write_json(out_dir() / 'step0.json', dict(out, lock_sha256=lock['sha256'], uncommitted_paths=dirty,
+                                                   host=_host(), time=_now(), **_commits()))
+        if not out['seen_check']['ok']:
+            log("E170 step 0: a beside table differs from the digest the rulings saw: post it and ask a planner "
+                "before any fit")
     return out
+
+
+def require_step0_seen() -> dict:
+    """step0.json's check of the beside tables run again against the rulings' digests (RuntimeError unless ok)."""
+    rec = _read_json(out_dir() / 'step0.json')
+    if not (rec.get('seen_check') or {}).get('ok'):
+        raise RuntimeError("step 0's beside tables are not checked against the rulings' digests (--part step0 "
+                           "--tables beside), or differ")
+    return rec
 
 
 # ---------------------------------------------------------------------------
@@ -1536,40 +1814,141 @@ def identity_co(wirings: Sequence[str] = F.WIRINGS, log=print) -> List[dict]:
     return rows
 
 
+IDENTITY_KEY: Tuple[str, ...] = ('identity', 'wiring')
+IDENTITY_LOCK_STALE = 600.0
+
+
+def required_identities(lock: Mapping) -> List[Tuple[str, str, str]]:
+    """The identities of record (the rulings): (identity, wiring, item) of every row that must be in identity.csv
+    with differ 0: the constraint's reading on the eight wirings (each fly), the start on S's four (counts and
+    responses with APL on and off, the holds' simulations) with its start values, each of the builder's three on S's
+    four, and the drive in chunks on the hemibrain."""
+    from kcq import stage_readings as R
+    items = [f'{c}/{k}' for c in R.CONDITIONS for k in ('spike_counts', 'responses')]
+    out = [('constraint reading', w, f'matched co {f}') for w in F.WIRINGS for f in lock['constraint']['flies']]
+    out += [('start', w, x) for w in F.S_WIRINGS for x in items + ['hold_sims']] + [('start', 'S', 'start values')]
+    out += [(f'builder {n}', w, x) for n in BUILDER_IDENTITIES for w in F.S_WIRINGS for x in items]
+    out += [('drive chunks', 'real', k) for k in ('win', 'evoked')]
+    return out
+
+
+def latest_batches(df: pd.DataFrame) -> pd.DataFrame:
+    """Per (identity, wiring), the rows of its latest batch (the latest 'time'; a part run again replaces its earlier
+    rows, failed ones included)."""
+    if not len(df):
+        return df
+    t = df.groupby(list(IDENTITY_KEY))['time'].transform('max')
+    return df[df['time'].astype(str) == t.astype(str)].reset_index(drop=True)
+
+
+def identity_status(df: pd.DataFrame, lock: Mapping) -> dict:
+    """identity.csv's rows under the lock against the identities of record (`required_identities`): 'exact' where
+    every required row is there with differ 0 and no row under the lock differs; the missing and failed rows."""
+    d = df[df.lock_sha256.astype(str) == lock['sha256']] if len(df) else df
+    d = latest_batches(d)
+    have = {(str(r.identity), str(r.wiring), str(r.item)): float(r.differ) for r in d.itertuples()} if len(d) else {}
+    missing = [list(k) for k in required_identities(lock) if k not in have]
+    failed = [list(k) for k, v in have.items() if not v == 0.0]
+    return dict(exact=bool(not missing and not failed), missing=missing, failed=failed, n_rows=len(have))
+
+
+@contextlib.contextmanager
+def _identity_lock() -> Iterator[None]:
+    """An mkdir lock on results/.../identity.lock (atomic on NFS) around the rebuild of identity.csv; a lock older than
+    IDENTITY_LOCK_STALE seconds is taken as stale."""
+    d = out_dir() / 'identity.lock'
+    t0 = time.time()
+    while True:
+        try:
+            d.mkdir()
+            break
+        except FileExistsError:
+            try:
+                if time.time() - d.stat().st_mtime > IDENTITY_LOCK_STALE:
+                    d.rmdir()
+                    continue
+            except OSError:
+                pass
+            if time.time() - t0 > 2 * IDENTITY_LOCK_STALE:
+                raise RuntimeError(f'{d} held for too long')
+            time.sleep(2)
+    try:
+        yield
+    finally:
+        try:
+            d.rmdir()
+        except OSError:
+            pass
+
+
+def write_identity_rows(df: pd.DataFrame) -> pd.DataFrame:
+    """A batch of identity rows written so that hosts do not clobber each other: into this host's own
+    identity_<host>.csv (its earlier rows of the same identity and wiring replaced), then identity.csv rebuilt, under
+    an mkdir lock, as every host's file together (rows of a host that has no file of its own yet, from before the
+    per-host files, are moved into one first). Returns identity.csv's rows."""
+    own = out_dir() / f'identity_{_host()}.csv'
+    union = out_dir() / 'identity.csv'
+    with _identity_lock():
+        if union.exists():
+            old = pd.read_csv(union)
+            for h, g in old.groupby(old.host.astype(str)):
+                hp = out_dir() / f'identity_{h}.csv'
+                if not hp.exists():
+                    _write_csv(g, hp)
+        if own.exists():
+            prev = pd.read_csv(own)
+            keys = set(map(tuple, df[list(IDENTITY_KEY)].astype(str).to_numpy()))
+            prev = prev[[tuple(x) not in keys for x in prev[list(IDENTITY_KEY)].astype(str).to_numpy()]]
+            df = pd.concat([prev, df], ignore_index=True)
+        _write_csv(df, own)
+        files = sorted(out_dir().glob('identity_*.csv'))
+        allr = pd.concat([pd.read_csv(f) for f in files], ignore_index=True) if files else df
+        _write_csv(allr, union)
+    return allr
+
+
 def part_identity(parts: Sequence[str] = ('co', 'start', 'builder', 'drive'), wirings: Optional[Sequence[str]] = None,
-                  log=print) -> dict:
+                  skip_done: bool = False, log=print) -> dict:
     """The identities (`identity_co`, `identity_start`, `identity_builder` on `wirings` (default S), `identity_drive`
-    on the hemibrain), written to identity.csv and identity.json under the lock's sha256 (rows merged with those of
-    earlier calls by identity, wiring and item); 'exact' only when every part has run and nothing differs."""
+    on the hemibrain), written under the lock's sha256 to this host's identity_<host>.csv and identity.csv, every
+    host's rows together (`write_identity_rows`); identity.json the status against the identities of record
+    (`identity_status`). With `skip_done`, a part (a builder's wiring) already in identity.csv with differ 0 is not
+    run again (two hosts sharing the identities)."""
     lock = require_lock()
     t0 = time.time()
     rows: List[dict] = []
+    ws = tuple(F.S_WIRINGS if wirings is None else wirings)
+    if skip_done:
+        p = out_dir() / 'identity.csv'
+        have = identity_status(pd.read_csv(p) if p.exists() else pd.DataFrame(), lock)
+        undone = {(i, w) for i, w, _ in map(tuple, have['missing'] + have['failed'])}
+        done = {'co': not any(i == 'constraint reading' for i, _ in undone),
+                'start': not any(i == 'start' for i, _ in undone),
+                'drive': not any(i == 'drive chunks' for i, _ in undone)}
+        ws = tuple(w for w in ws if any(i.startswith('builder ') and x == w for i, x in undone))
+        for k in [k for k in parts if done.get(k)]:
+            log(f'E170 identity: {k} is in identity.csv with differ 0, skipped')
+        parts = [k for k in parts if not done.get(k) and (k != 'builder' or ws)]
     if 'co' in parts:
         rows += identity_co(log=log)
     if 'start' in parts:
         rows += identity_start(log)
     if 'builder' in parts:
-        rows += identity_builder(tuple(F.S_WIRINGS if wirings is None else wirings), log)
+        rows += identity_builder(ws, log)
     if 'drive' in parts:
         rows += identity_drive(log=log)
+    if not rows:
+        log('E170 identity: nothing to run')
+        return dict(lock_sha256=lock['sha256'], skipped=True, **identity_status(
+            pd.read_csv(out_dir() / 'identity.csv'), lock))
     df = pd.DataFrame(rows)
     df['lock_sha256'] = lock['sha256']
-    df['host'], df['time'] = _host(), _now()
-    p = out_dir() / 'identity.csv'
-    if p.exists():
-        old = pd.read_csv(p)
-        old = old[old.lock_sha256.astype(str) == lock['sha256']]
-        key = ['identity', 'wiring', 'item']
-        old = old[~old.set_index(key).index.isin(df.set_index(key).index)]
-        df = pd.concat([old, df], ignore_index=True)
-    _write_csv(df, p)
-    done = {'co': 'constraint reading', 'start': 'start', 'drive': 'drive chunks'}
-    have = set(df.identity.astype(str))
-    complete = all(v in have for v in done.values()) and all(f'builder {n}' in have for n in BUILDER_IDENTITIES)
-    failed = df[df.differ.astype(float) != 0]
-    rec = dict(lock_sha256=lock['sha256'], exact=bool(complete and failed.empty), complete=bool(complete),
-               failed=failed[['identity', 'wiring', 'item']].to_dict('records'), n_rows=int(len(df)),
-               parts_run=list(parts), seconds=round(time.time() - t0, 1), host=_host(), time=_now(), **_commits())
+    df['host'], df['time'] = _host(), time.strftime('%Y-%m-%d %H:%M:%S')
+    allr = write_identity_rows(df)
+    st = identity_status(allr, lock)
+    rec = dict(lock_sha256=lock['sha256'], exact=st['exact'], complete=not st['missing'], failed=st['failed'],
+               missing=st['missing'], n_rows=st['n_rows'], parts_run=list(parts), seconds=round(time.time() - t0, 1),
+               host=_host(), time=_now(), **_commits())
     _write_json(out_dir() / 'identity.json', rec)
     return rec
 
@@ -1588,11 +1967,14 @@ def part_prep(wirings: Sequence[str] = F.WIRINGS, log=print) -> dict:
 
 
 def require_identity(lock: Mapping) -> dict:
-    """identity.json exact under the committed lock (RuntimeError otherwise: outcome (z) stops the fits)."""
-    rec = _read_json(out_dir() / 'identity.json')
-    if not rec or rec.get('lock_sha256') != lock['sha256'] or not rec.get('exact'):
-        raise RuntimeError('the identities are not exact under the committed lock (identity.json): no fit starts')
-    return rec
+    """The identities of record in identity.csv under the committed lock, every row with differ 0 (`identity_status`;
+    the flag in identity.json opens nothing). RuntimeError otherwise: no fit starts (outcome (z) where one fails)."""
+    p = out_dir() / 'identity.csv'
+    st = identity_status(pd.read_csv(p) if p.exists() else pd.DataFrame(), lock)
+    if not st['exact']:
+        raise RuntimeError(f"the identities of record are not all in identity.csv with differ 0 under the committed "
+                           f"lock ({len(st['missing'])} missing, {len(st['failed'])} failed): no fit starts")
+    return st
 
 
 # ---------------------------------------------------------------------------
@@ -1665,6 +2047,7 @@ def fit(fit_name: str, lane: str, maxfev: int = MAXFEV, resume: bool = True,
     spec = FITS[fit_name]
     lock = require_lock()
     require_identity(lock)
+    require_rulings()
     sv = require_start_values(lock)['settings']
     start_of = {tuple(v['coords']): (s, v['fits'][spec.name]) for s, v in sv.items()}
     with context() as F_:
@@ -1738,6 +2121,7 @@ def fit(fit_name: str, lane: str, maxfev: int = MAXFEV, resume: bool = True,
             restarted = True
         best = fitted_point(hist, spec.constrained)
         low = lowest_excess(hist)
+        low_all = lowest_excess(hist, held_only=False)
         out = dict(fit=spec.name, arm=spec.arm, constrained=spec.constrained, control=spec.control,
                    searched=list(COORDS), stages=list(stages), measure=MEASURE, lock_sha256=lock['sha256'],
                    n_evals=len(hist), n_calls=calls['n'], budget=int(maxfev), restarted=restarted,
@@ -1747,6 +2131,9 @@ def fit(fit_name: str, lane: str, maxfev: int = MAXFEV, resume: bool = True,
                    best=None if best is None else dict(best),
                    lowest_excess_eval=None if low is None else int(low['eval']),
                    lowest_excess=None if low is None else float(low['excess_a']),
+                   lowest_excess_all_eval=None if low_all is None else int(low_all['eval']),
+                   lowest_excess_all=None if low_all is None else float(low_all['excess_a']),
+                   **meets_counts(hist),
                    seconds=round(time.time() - t0, 1), host=_host(), lane=lane, time=_now(), **_commits())
         if best is not None:
             bz = out['best_z']
@@ -1754,7 +2141,8 @@ def fit(fit_name: str, lane: str, maxfev: int = MAXFEV, resume: bool = True,
             out['at_bound'] = at_bound(bz) + [f'hold at an end on {w}' for w in F_.S_WIRINGS
                                               if best.get(f'hold_at_end_{w}')]
         archived = []
-        for i in sorted({e for e in (out['best_eval'], out['lowest_excess_eval']) if e is not None}):
+        for i in sorted({e for e in (out['best_eval'], out['lowest_excess_eval'], out['lowest_excess_all_eval'])
+                         if e is not None}):
             archived += [str(p) for p in F_.archive_best(spec.arm, int(i))]
         out['archived'] = archived
         _write_json(out_dir() / f'fit_{spec.arm}.json', out)
@@ -1792,6 +2180,7 @@ def determined(fit_name: str, lane: str = 'det', threshold: float = F.NOT_DETERM
     if spec.control:
         raise ValueError('the control has no single-factor returns')
     lock = require_lock()
+    require_rulings()
     rec = fit_record(spec)
     if not rec:
         raise RuntimeError(f'{fit_name} is not fitted yet (fit_{spec.arm}.json)')
@@ -2078,6 +2467,7 @@ def read(pt: ReadPt, lane: str, reclaim: bool = False, done: Optional[set] = Non
     if done is not None and tag in done:
         return None
     lock = require_lock()
+    require_rulings()
     z = point_z(pt.point)
     if not B.claim(tag, lane, reclaim, root=out_dir()):
         log(f'E170 {tag}: claimed by another process, skipped')
@@ -2237,6 +2627,7 @@ def part_score(log=print) -> dict:
     from kcq import stage_readings as R
     t0 = time.time()
     lock = require_lock()
+    require_rulings()
     ident = _read_json(out_dir() / 'identity.json')
     recs = {n: fit_record(FITS[n]) for n in FITS}
     co = ConstraintReading(lock['constraint'])
@@ -2373,8 +2764,8 @@ def _term(signum, frame):
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    ap.add_argument('--part', required=True, choices=('lock', 'identity', 'prep', 'step0', 'fit', 'determined',
-                                                      'rescore', 'archive', 'read', 'score', 'variants'))
+    ap.add_argument('--part', required=True, choices=('lock', 'identity', 'prep', 'step0', 'rulings', 'fit',
+                                                      'determined', 'rescore', 'archive', 'read', 'score', 'variants'))
     ap.add_argument('--fit', choices=tuple(FITS))
     ap.add_argument('--lane', default='1')
     ap.add_argument('--reclaim', action='store_true')
@@ -2385,6 +2776,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
                     choices=('co', 'start', 'builder', 'drive'))
     ap.add_argument('--wirings', nargs='+', help="--part identity: the builder's wirings (default S); --part prep: "
                                                   "the drive's (default all eight)")
+    ap.add_argument('--skip-done', action='store_true',
+                    help='--part identity: skip what identity.csv already holds with differ 0')
     ap.add_argument('--evals', nargs='+', type=int, help='--part archive: these evaluations (default all saved here)')
     ap.add_argument('--fit-parts', nargs='+', default=['fit', 'determined', 'rescore'],
                     choices=('fit', 'determined', 'rescore'))
@@ -2398,9 +2791,12 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     elif a.part == 'step0':
         print(json.dumps(part_step0(a.tables), default=str), flush=True)
     elif a.part == 'identity':
-        rec = part_identity(a.identities, a.wirings)
-        print(json.dumps({k: rec[k] for k in ('exact', 'complete', 'failed', 'n_rows', 'seconds')}, default=str),
+        rec = part_identity(a.identities, a.wirings, a.skip_done)
+        print(json.dumps({k: rec.get(k) for k in ('exact', 'missing', 'failed', 'n_rows', 'seconds')}, default=str),
               flush=True)
+    elif a.part == 'rulings':
+        rec = make_rulings()
+        print(f"E170 rulings' record: sha256 {rec['sha256']}", flush=True)
     elif a.part == 'prep':
         print(json.dumps(part_prep(tuple(a.wirings or F.WIRINGS))), flush=True)
     elif a.part in ('fit', 'determined', 'rescore', 'archive'):

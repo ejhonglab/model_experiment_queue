@@ -383,6 +383,7 @@ def planted_fit(monkeypatch, tmp_path):
     monkeypatch.setattr(M, 'context', ctx)
     monkeypatch.setattr(M, 'require_lock', lambda **kw: dict(sha256='abc', constraint=CO_REC))
     monkeypatch.setattr(M, 'require_identity', lambda lock: dict(exact=True))
+    monkeypatch.setattr(M, 'require_rulings', lambda **kw: dict(sha256='rul'))
     starts = {s: dict(coords=list(M.setting_coords(s)), fits={
         n: {k: planted_loss(dict(zip(M.COORDS, M.setting_coords(s))))[k] for k in M.START_KEYS}
         for n in M.FITS}) for s in M.START_SETTINGS}
@@ -512,3 +513,166 @@ def test_classed_tag(monkeypatch):
     rec['classed_z'] = dict(rec['best_z'], power=0.0, kckc=0.0)
     assert M.classed_tag('con', 'P1') == 'E170con_det_none_P1'
     assert M.classed_tag('perm', 'M1') == 'E170perm_e17_M1'
+
+
+# ---------------------------------------------------------------------------
+# the rulings' edits 1 to 5
+
+def _held_hist(rows):
+    """Planted history rows (loss, excess, holds met on the two wirings)."""
+    return pd.DataFrame([dict(eval=i, loss_sim=l, excess_a=e, loss_fit=l + e, hold_ok_real=h[0], hold_ok_P1=h[1])
+                         for i, (l, e, h) in enumerate(rows)])
+
+
+def test_meets_needs_both_holds():
+    h = _held_hist([(0.95, 2.0, (True, True)), (0.90, 0.0, (True, False)), (0.97, 0.0, (True, True)),
+                    (0.93, 0.0, ('False', 'True'))])
+    rows = h.to_dict('records')
+    assert not M.meets(rows[1]) and M.no_excess(rows[1]) and M.meets(rows[2]) and not M.meets(rows[3])
+    assert M.meets(dict(excess_a=0.0, hold_ok_real='True', hold_ok_P1=True))
+    # the constrained point skips the rows with no excess and a missed hold
+    assert M.fitted_point(h, True)['eval'] == 2 and M.restart_row(h, True)['eval'] == 2
+    assert M.meets_counts(h) == dict(n_no_excess=3, n_no_excess_missed_hold=2, n_missed_hold=2, n_meets=1)
+    # "none meets" where only rows with a missed hold have no excess
+    none = _held_hist([(0.95, 2.0, (True, True)), (0.90, 0.0, (True, False)), (0.92, 0.5, (True, True))])
+    # none meets: the restart from the lowest constrained loss (the search's loss, its holds' penalty in it)
+    assert M.fitted_point(none, True) is None and M.restart_row(none, True)['eval'] == 1
+    # the lowest excess among the held evaluations, and over all beside
+    assert M.lowest_excess(none)['eval'] == 2 and M.lowest_excess(none, held_only=False)['eval'] == 1
+    assert M.outcome_letter(False, any(M.meets(r) for r in none.to_dict('records')), None, None, None, None,
+                            None) == 'c'
+
+
+def _identity_rows(lock, builder_wirings=None, drive=0, start=True):
+    from kcq import stage_readings as R
+    items = [f'{c}/{k}' for c in R.CONDITIONS for k in ('spike_counts', 'responses')]
+    rows = [dict(identity='constraint reading', wiring=w, item=f'matched co {f}', differ=0)
+            for w in F.WIRINGS for f in lock['constraint']['flies']]
+    if start:
+        rows += [dict(identity='start', wiring=w, item=x, differ=0) for w in F.S_WIRINGS for x in items + ['hold_sims']]
+        rows += [dict(identity='start', wiring='S', item='start values', differ=0)]
+    for n in M.BUILDER_IDENTITIES:
+        rows += [dict(identity=f'builder {n}', wiring=w, item=x, differ=0)
+                 for w in (builder_wirings or F.S_WIRINGS) for x in items]
+    rows += [dict(identity='drive chunks', wiring='real', item=k, differ=drive) for k in ('win', 'evoked')]
+    df = pd.DataFrame(rows)
+    df['lock_sha256'], df['host'], df['time'] = lock['sha256'], 'atlas', '2026-12-07 12:00:00'
+    return df
+
+
+def test_require_identity_reads_the_table(monkeypatch, tmp_path):
+    monkeypatch.setitem(M.DIRS, 'results', tmp_path)
+    lock = dict(sha256='abc', constraint=dict(flies=['f1', 'f2', 'f3', 'f4']))
+    with pytest.raises(RuntimeError):
+        M.require_identity(lock)
+    full = _identity_rows(lock)
+    full.to_csv(tmp_path / 'identity.csv', index=False)
+    assert M.require_identity(lock)['exact']
+    # the builder on the hemibrain only (the flag of 12:18 turned true so)
+    _identity_rows(lock, builder_wirings=['real']).to_csv(tmp_path / 'identity.csv', index=False)
+    with pytest.raises(RuntimeError):
+        M.require_identity(lock)
+    # a -1 (the drive's comparison of 12:01)
+    _identity_rows(lock, drive=-1).to_csv(tmp_path / 'identity.csv', index=False)
+    with pytest.raises(RuntimeError):
+        M.require_identity(lock)
+    # ... replaced by a later batch of the same identity and wiring
+    later = full[full.identity == 'drive chunks'].assign(time='2026-12-07 15:00:00', host='viki')
+    pd.concat([_identity_rows(lock, drive=-1), later]).to_csv(tmp_path / 'identity.csv', index=False)
+    assert M.require_identity(lock)['exact']
+    # rows under another lock do not count; the flag in identity.json opens nothing
+    full.assign(lock_sha256='old').to_csv(tmp_path / 'identity.csv', index=False)
+    (tmp_path / 'identity.json').write_text(json.dumps(dict(lock_sha256='abc', exact=True)))
+    with pytest.raises(RuntimeError):
+        M.require_identity(lock)
+
+
+def test_identity_rows_of_two_hosts(monkeypatch, tmp_path):
+    monkeypatch.setitem(M.DIRS, 'results', tmp_path)
+    lock = dict(sha256='abc', constraint=dict(flies=['f1', 'f2', 'f3', 'f4']))
+    full = _identity_rows(lock)
+    # rows of before the per-host files (atlas's), then viki's batches, then atlas's again
+    old = full[~full.identity.isin(['start', 'drive chunks'])]
+    old = pd.concat([old, full[full.identity == 'drive chunks'].assign(differ=-1)])
+    old.to_csv(tmp_path / 'identity.csv', index=False)
+    monkeypatch.setattr(M, '_host', lambda: 'viki')
+    M.write_identity_rows(full[full.identity == 'start'].assign(host='viki', time='2026-12-07 15:00:00'))
+    M.write_identity_rows(full[full.identity == 'drive chunks'].assign(host='viki', time='2026-12-07 15:10:00'))
+    assert (tmp_path / 'identity_atlas.csv').exists() and (tmp_path / 'identity_viki.csv').exists()
+    assert len(pd.read_csv(tmp_path / 'identity_viki.csv')) == int((full.identity.isin(['start', 'drive chunks'])).sum())
+    union = pd.read_csv(tmp_path / 'identity.csv')
+    assert M.identity_status(union, lock)['exact']
+    monkeypatch.setattr(M, '_host', lambda: 'atlas')
+    b = full[full.identity == 'builder E161:K0'].assign(host='atlas', time='2026-12-07 15:20:00', differ=1)
+    M.write_identity_rows(b)
+    st = M.identity_status(pd.read_csv(tmp_path / 'identity.csv'), lock)
+    assert not st['exact'] and len(st['failed']) == len(b) and not (tmp_path / 'identity.lock').exists()
+    assert len(pd.read_csv(tmp_path / 'identity_viki.csv')) == int((full.identity.isin(['start', 'drive chunks'])).sum())
+
+
+def test_step0_seen_check(monkeypatch, tmp_path):
+    t = pd.DataFrame(dict(setting=['family', 'start'], stage_error=[0.975, 0.931], co=[3.054, 2.79]))
+    seen = tmp_path / 'step0_table.seen.csv'
+    t.to_csv(seen, index=False)
+    monkeypatch.setitem(M.RULINGS['seen'], 'step0_table_csv', M._sha256_file(seen))
+    new = tmp_path / 'step0_table.csv'
+    t.to_csv(new, index=False)
+    assert M.seen_check('step0_table_csv', new, seen)['verdict'] == 'same bytes'
+    t.assign(stage_error=t.stage_error + 1e-14).to_csv(new, index=False, float_format='%.17g')
+    assert M.seen_check('step0_table_csv', new, seen)['verdict'] == 'equal within 1e-12'
+    t.assign(stage_error=t.stage_error + 1e-9).to_csv(new, index=False)
+    assert not M.seen_check('step0_table_csv', new, seen)['ok']
+    assert not M.seen_check('step0_table_csv', new, None)['ok']
+    assert not M.same_table(t, t.assign(setting=['family', 'B']))
+
+
+def test_rulings_record_and_its_checks(monkeypatch, tmp_path):
+    from kcq import stage_readings as R
+    monkeypatch.setitem(M.DIRS, 'results', tmp_path)
+    copy = tmp_path / 'E170_rulings.json'
+    monkeypatch.setattr(M, 'RULINGS_COPY', copy)
+    monkeypatch.setattr(M, 'require_lock', lambda **kw: dict(sha256='abc'))
+    rec = dict(experiment=M.EXPERIMENT, rulings=json.loads(json.dumps(M._jsonable(M.RULINGS))), lock_sha256='abc',
+               host='h', time='t')
+    rec['sha256'] = M._lock_sha(rec)
+    txt = json.dumps(rec, indent=1) + '\n'
+    copy.write_text(txt)
+    M.rulings_path().write_text(txt)
+    monkeypatch.setattr(R, '_committed', lambda p: True)
+    assert M.require_rulings()['sha256'] == rec['sha256']
+    with pytest.raises(RuntimeError):         # never written again
+        M.make_rulings()
+    monkeypatch.setattr(R, '_committed', lambda p: False)
+    with pytest.raises(PermissionError):
+        M.require_rulings()
+    monkeypatch.setattr(R, '_committed', lambda p: True)
+    bad = dict(rec, rulings=dict(rec['rulings'], lock='another'))
+    bad['sha256'] = M._lock_sha(bad)
+    copy.write_text(json.dumps(bad, indent=1) + '\n')
+    M.rulings_path().write_text(copy.read_text())
+    with pytest.raises(ValueError):
+        M.require_rulings()
+    copy.unlink()
+    with pytest.raises(PermissionError):
+        M.require_rulings()
+
+
+def test_identity_skips_what_is_done(monkeypatch, tmp_path):
+    monkeypatch.setitem(M.DIRS, 'results', tmp_path)
+    lock = dict(sha256='abc', constraint=dict(flies=['f1', 'f2', 'f3', 'f4']))
+    monkeypatch.setattr(M, 'require_lock', lambda **kw: lock)
+    monkeypatch.setattr(M, '_commits', lambda: {})
+    full = _identity_rows(lock)
+    full[~((full.identity.str.startswith('builder')) & (full.wiring == 'P1'))].to_csv(tmp_path / 'identity.csv',
+                                                                                    index=False)
+    calls = []
+    monkeypatch.setattr(M, 'identity_co', lambda log=print: calls.append('co') or [])
+    monkeypatch.setattr(M, 'identity_start', lambda log=print: calls.append('start') or [])
+    monkeypatch.setattr(M, 'identity_drive', lambda log=print: calls.append('drive') or [])
+    monkeypatch.setattr(M, 'identity_builder', lambda ws, log=print: calls.append(('builder', ws))
+                        or full[full.identity.str.startswith('builder') & (full.wiring.isin(ws))]
+                        [['identity', 'wiring', 'item', 'differ']].to_dict('records'))
+    rec = M.part_identity(skip_done=True, log=lambda *a: None)
+    assert calls == [('builder', ('P1',))] and rec['exact']
+    calls.clear()
+    assert M.part_identity(skip_done=True, log=lambda *a: None)['skipped'] and calls == []
