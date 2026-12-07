@@ -814,15 +814,30 @@ def paired_change(rises: pd.Series, base: pd.Series, silent: Optional[pd.Series]
                 changes={w: (float(v) if np.isfinite(v) else None) for w, v in ch.items()})
 
 
+def signs_alone(change: Mapping[str, object]) -> bool:
+    """Whether a change's move is named by its signs alone (the rulings' edit 3): fewer than four finite changes and
+    four or more signed wirings."""
+    return int(change.get('n', 0)) < MIN_NAME_WIRINGS and int(change.get('n_signed', 0)) >= MIN_NAME_WIRINGS
+
+
 def move_name(change: Mapping[str, object]) -> str:
     """"steepens the rise" where the mean change is positive beyond MOVE_SE standard errors with its sign on seven of
     the eight wirings (`need_of` with MOVE_SHARE of the wirings with a sign); "flattens it" likewise; otherwise "does
-    not move it"."""
+    not move it". As ruled (edit 3): fewer than four signed wirings read NO_NAME; with fewer than four finite changes
+    and four or more signed wirings the move is named by the signs alone (`signs_alone`), with no size test."""
     mean, se = float(change.get('mean', np.nan)), float(change.get('se', np.nan))
-    n = int(change.get('n_signed', 0))
-    if n < MIN_NAME_WIRINGS or not np.isfinite(mean) or not np.isfinite(se):
+    n_signed = int(change.get('n_signed', 0))
+    if n_signed < MIN_NAME_WIRINGS:
+        return NO_NAME
+    need = need_of(n_signed, MOVE_SHARE)
+    if signs_alone(change):
+        if int(change['n_pos']) >= need:
+            return STEEPENS
+        if int(change['n_neg']) >= need:
+            return FLATTENS
         return NO_MOVE
-    need = need_of(n, MOVE_SHARE)
+    if not np.isfinite(mean) or not np.isfinite(se):
+        return NO_MOVE
     if mean > MOVE_SE * se and int(change['n_pos']) >= need:
         return STEEPENS
     if -mean > MOVE_SE * se and int(change['n_neg']) >= need:
@@ -1351,6 +1366,13 @@ def _gate() -> Tuple[dict, dict]:
     return lock, rul
 
 
+def _read_once(name: str) -> None:
+    """Parts M and G are read once (the rulings' edit 2): PermissionError where their table exists. A code error found
+    afterwards is named before any re-read, and the first table is kept under a dated name."""
+    if (results_dir() / name).exists():
+        raise PermissionError(f'{name} exists: this part is read once (keep it under a dated name before any re-read)')
+
+
 def provenance(part: str, lock: Mapping, rul: Mapping, **extra) -> None:
     rec = dict(experiment=EXPERIMENT, part=part, script=SCRIPT, host=_host(), time=_now(), lock_sha256=lock['sha256'],
                rulings_sha256=rul.get('sha256'), commits=H.code_commits(),
@@ -1410,7 +1432,8 @@ def realism_of_record(group: str, name: str, wirings: Sequence[str]) -> Dict[str
 def part_m(log=print) -> pd.DataFrame:
     """Part M: every setting's rises on every wiring at each panel by every model reading (part_m_rises.csv; a setting
     or wiring without a soma table is listed in part_m_missing.csv and not read) and the realism flags of record per
-    wiring (part_m_realism.csv)."""
+    wiring (part_m_realism.csv). Read once: refuses where part_m_rises.csv exists (the rulings' edit 2)."""
+    _read_once('part_m_rises.csv')
     lock, rul = _gate()
     t0 = time.time()
     rows, missing, real = [], [], []
@@ -1421,8 +1444,9 @@ def part_m(log=print) -> pd.DataFrame:
                 missing.append(dict(group=s['group'], name=s['name'], wiring=w))
         runs = {w: r for w, r in runs.items() if r.conditions.get('on', {}).get('spike_counts') is not None}
         df = model_rises(s['group'], s['name'], runs)
-        df.insert(2, 'role', s['role'])
-        rows.append(df)
+        if len(df):
+            df.insert(2, 'role', s['role'])
+            rows.append(df)
         for w, f in realism_of_record(s['group'], s['name'], s['wirings']).items():
             real.append(dict(group=s['group'], name=s['name'], wiring=w, realism_flag=f, has_apl16=f is not None))
         log(f"part M {s['group']} {s['name']}: {len(runs)} runs ({time.time() - t0:.0f} s)")
@@ -1489,6 +1513,7 @@ def change_of(m: pd.DataFrame, setting: Tuple[str, str], base: Tuple[str, str], 
     b, bs = _series(m, base[0], base[1], panel, reading, column)
     ch = paired_change(r, b, s, bs)
     ch['move'] = move_name(ch)
+    ch['signs_alone'] = signs_alone(ch)
     return ch
 
 
@@ -1581,7 +1606,9 @@ def stage_sums(run, panel: str) -> pd.DataFrame:
 
 def part_g(log=print) -> pd.DataFrame:
     """Part G: the ladder's five settings on all eight wirings, the rise of the summed response at each stage and the
-    step from the stage before (part_g_stages.csv)."""
+    step from the stage before (part_g_stages.csv). Read once: refuses where part_g_stages.csv exists (the rulings'
+    edit 2)."""
+    _read_once('part_g_stages.csv')
     lock, rul = _gate()
     rows = []
     for name, a in LADDER:
