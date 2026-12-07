@@ -411,3 +411,4 @@ Canonical experiment names for summary reports:
 | E167 | the inhibition among KCs by calyx neighbourhood, and the features of the hemibrain's matrix moved into the male CNS's two calyces |
 | E168 | the mixtures' rise over their dilutions at the saved settings |
 | E169 | how many flies a soma reading needs to order the calyx |
+| E170 | the calyx's gains fitted in combination, with megamat's co-response held inside the flies' range and the same fit under strength alone beside |
