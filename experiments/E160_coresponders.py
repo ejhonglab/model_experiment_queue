@@ -1902,7 +1902,7 @@ RULINGS: Dict[str, object] = dict(
         "under (d) part C waits for a planner's word",
     ],
 )
-ZONE_CLASS_READ = False          # part W's zone class: not read until part Z's tables exist (atlas's part Z waits)
+ZONE_CLASS_READ = True           # part W's zone class: read by `part_zone` (atlas, 2026-12-07, on disco's release), after part Z's tables
 
 
 def rulings_contents() -> dict:
@@ -2558,6 +2558,287 @@ def part_w(log=print) -> dict:
     prov = _provenance('w', lock, rul, t0, outs, models=[list(m) for m in W_MODELS], reading=W_READING,
                        zone_class_read=ZONE_CLASS_READ, n_permutations=N_PERMUTATIONS, seed=SEED)
     return dict(verdicts=verdicts, record=rec, provenance=prov)
+
+
+# ---------------------------------------------------------------------------
+# the zone read (atlas, 2026-12-07 10:13, on disco's release and Tom's word of about 09:40): part W's zone class, part O's
+# zone rule and (g), as the lock and the rulings of 2026-12-03 13:28 (points 9, 11, 14) and 14:24 fix them; nothing added
+# (planned by a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-07 09:38)
+
+ZONE_CALYX_RUNS: Dict[str, Tuple[str, str, Optional[str]]] = {
+    # calyx -> (group, name, E144's calyx letter): the family held on the hemibrain's eight wirings, E144's family on
+    # each male calyx's four
+    'hemibrain': (FAMILY_HELD[0], FAMILY_HELD[1], None),
+    'malecns_left': ('male', 'L:family', 'L'),
+    'malecns_right': ('male', 'R:family', 'R'),
+}
+ZONE_FRAME_FAMILIES: Tuple[str, ...] = tuple(f for f in ZONE_FAMILIES if f != 'zone_module')
+ZONE_ORDER: Dict[str, int] = {'carries': 3, 'a handle': 2, 'none': 1, NOT_CLASSED: 0}
+ZONE_CONFIRMING: Tuple[str, ...] = ('validation2/i', 'validation2/j')
+
+
+def zone_table(calyx: str) -> pd.DataFrame:
+    """Part Z's zones of a calyx (results/E160_coresponders/zones_<calyx>.parquet), indexed by kc_id: its zone_*
+    columns (the families of the lock and ruling 11; on the male CNS zone_module as well)."""
+    z = pd.read_parquet(results_dir() / f'zones_{calyx}.parquet')
+    return z.set_index('kc_id')[[c for c in ZONE_FAMILIES if c in z.columns]]
+
+
+def variance_explained_within(feature: pd.Series, n_odors: pd.Series, strata: pd.Series,
+                              n_perm: int = N_PERMUTATIONS, seed: int = SEED) -> dict:
+    """`variance_explained`'s share, against the class permuted among the KCs of each stratum (ruling 9's permutations
+    within the KC type): the permutations' mean and 95th percentile."""
+    df = pd.DataFrame({'f': feature, 'y': n_odors, 's': strata}).dropna()
+    y = df['y'].to_numpy(dtype=float)
+    codes, uniq = pd.factorize(df['f'].astype(str), sort=True)
+    G = len(uniq)
+    tot = float(np.sum((y - y.mean()) ** 2)) if len(y) else 0.0
+
+    def ve(c: np.ndarray) -> float:
+        if tot <= 0:
+            return float('nan')
+        n = np.bincount(c, minlength=G).astype(float)
+        sm = np.bincount(c, weights=y, minlength=G)
+        ok = n > 0
+        return float(np.sum(sm[ok] ** 2 / n[ok]) - len(y) * y.mean() ** 2) / tot
+
+    groups = [np.flatnonzero(df['s'].to_numpy() == g) for g in pd.unique(df['s'])]
+    rng = np.random.default_rng(seed)
+    perms = []
+    for _ in range(int(n_perm)):
+        c = codes.copy()
+        for idx in groups:
+            c[idx] = codes[idx][rng.permutation(len(idx))]
+        perms.append(ve(c))
+    perms = np.asarray(perms, dtype=float)
+    return dict(share=ve(codes), within_perm_mean=float(np.mean(perms)) if len(perms) else float('nan'),
+                within_perm_p95=float(np.percentile(perms, PERM_PERCENTILE)) if len(perms) else float('nan'))
+
+
+def zone_frame(run, responds: pd.DataFrame, odors: Sequence[str], zones: pd.DataFrame) -> pd.DataFrame:
+    """Per model KC (index kc_id): its type, its number of odors (`n_odors`, from `responds` on `odors`) and its zones
+    (`zones`' columns by kc_id; a model KC keeps its kc_id's zones on every wiring, the lock's model_kcs)."""
+    sc = run.conditions['on']['spike_counts']
+    ids = np.asarray(sc.index.get_level_values('kc_id'))
+    out = pd.DataFrame(index=pd.Index(ids, name='kc_id'))
+    out['kc_type'] = np.asarray(sc.index.get_level_values('kc_type')).astype(str)
+    resp = responds.copy()
+    resp.index = pd.Index(np.asarray(resp.index.get_level_values('kc_id') if 'kc_id' in (resp.index.names or [])
+                                     else resp.index), name='kc_id')
+    out['n_odors'] = resp.reindex(index=out.index, columns=list(odors)).sum(axis=1, min_count=1)
+    for c in zones.columns:
+        out[c] = zones[c].reindex(out.index)
+    return out
+
+
+def zone_identity(log=print) -> pd.DataFrame:
+    """The identity before the zone read: part W's five classes of record (the family held, megamat's somata, the
+    reading of record, all KCs) recomputed on each wiring return part_w_variance.csv's shares exactly."""
+    saved = pd.read_csv(results_dir() / 'part_w_variance.csv')
+    saved = saved[(saved.model == FAMILY_HELD[1]) & saved.of_record.astype(bool)].set_index(['wiring', 'cls'])
+    od = reading_odors(W_READING)
+    runs = setting_runs(FAMILY_HELD[1], input_of(W_READING), WIRINGS)
+    rows = []
+    for w, run in runs.items():
+        pop = values_at(run, W_READING, w)
+        rec_w, _ = apl_weights(w)
+        cl = kc_classes(run, od, pop.responds, apl_weights=rec_w)
+        for cname in W_CLASSES:
+            mine = variance_explained(cl[cname], cl['n_odors'], 0, SEED)['share']
+            theirs = float(saved.loc[(w, cname), 'share'])
+            rows.append(dict(key=_key('zid', w, cname), wiring=w, cls=cname, mine=mine, saved=theirs,
+                             abs_diff=abs(mine - theirs), passed=bool(mine == theirs or abs(mine - theirs) <= 1e-12)))
+        log(f'zone identity {w}: {time.time():.0f}')
+    return pd.DataFrame(rows)
+
+
+def _zone_rows(calyx: str, model: str, w: str, zf: pd.DataFrame, n_raw: pd.Series) -> List[dict]:
+    rows = []
+    for fam in [c for c in ZONE_FAMILIES if c in zf.columns]:
+        for count in ('record', 'raw'):
+            y = zf['n_odors'] if count == 'record' else n_raw.reindex(zf.index)
+            for scope in ('all', 'responding'):
+                f = zf[fam] if scope == 'all' else zf[fam].where(zf['n_odors'] >= 1)
+                ve = variance_explained(f, y, N_PERMUTATIONS, SEED)
+                vw = variance_explained_within(f, y, zf['kc_type'], N_PERMUTATIONS, SEED)
+                rows.append(dict(key=_key('z', calyx, model, w, fam, count, scope), calyx=calyx, model=model,
+                                 wiring=w, family=fam, count=count, scope=scope,
+                                 of_record=bool(count == 'record' and scope == 'all'), **ve,
+                                 within_perm_mean=vw['within_perm_mean'], within_perm_p95=vw['within_perm_p95']))
+    return rows
+
+
+def part_zone(log=print) -> dict:
+    """The zone read: the identity first (`zone_identity`; RuntimeError where it fails), then part W's zone class (each
+    zone family's share of the variance of a KC's number of odors at megamat's somata, the family held by the reading
+    of record, against 200 permutations and, beside, 200 within the KC type; raw counts and the responding KCs beside;
+    A1 beside on the hemibrain), (g) (a calyx's class the strongest over its zone families; the five frame families
+    alone beside; a class of record that the within-type permutations do not support a near-tie, rule 5), the real
+    wiring's share against the re-drawn ones' range, part O's zone rule (the responses of the KCs in the zone of any
+    family whose share of the co-responses over its share of the KCs is largest, removed KC by KC with the rate held,
+    as part O's rules) and, beside, a zone's share at the confirming readings from part_c_n_odors.parquet (part C not
+    read again). Writes part_zone_identity.csv, part_zone_variance.csv, part_zone_shares.csv, part_zone_verdicts.csv,
+    part_zone_o.csv, part_zone_o_summary.csv, part_zone_confirming.csv and part_zone_record.json."""
+    from experiments import E134_population_baseline as B
+    from experiments import E144_a1_malecns_calyces as E144
+    lock, rul = _require_all()
+    t0 = time.time()
+    ident = zone_identity(log)
+    if not ident.passed.all():
+        _write_outputs({'part_zone_identity.csv': ident})
+        raise RuntimeError(f"the zone read's identity fails: {ident[~ident.passed].key.tolist()[:5]}")
+    od = reading_odors(W_READING)
+    rows, shares = [], []
+    for calyx, (g, n, cx) in ZONE_CALYX_RUNS.items():
+        zones = zone_table(calyx)
+        models = [(g, n)] + ([A1] if calyx == 'hemibrain' else [])
+        for gg, nn in models:
+            if gg == 'male':
+                runs = {w: load_run('male', nn, 'megamat', w) for w in E144.WIRINGS_OF[cx]}
+                runs = {w: r for w, r in runs.items() if r is not None}
+            else:
+                runs = setting_runs(nn, input_of(W_READING), WIRINGS)
+            for w, run in runs.items():
+                pop = values_at(run, W_READING, w, calyx=cx)
+                raw = read_reading(run, base_panel(W_READING), w, SECOND_READING, cx).values
+                ids = np.asarray(raw.index.get_level_values('kc_id'))
+                n_raw = pd.Series((raw.reindex(columns=od).to_numpy(dtype=float) >= MODEL_SPIKES).sum(axis=1)
+                                  .astype(float), index=ids)
+                zf = zone_frame(run, pop.responds, od, zones)
+                rows += _zone_rows(calyx, nn, w, zf, n_raw)
+                for fam in [c for c in ZONE_FAMILIES if c in zf.columns]:
+                    for r in class_shares(zf[fam], zf['n_odors']).to_dict(orient='records'):
+                        shares.append(dict(key=_key('zsh', calyx, nn, w, fam, r['value']), calyx=calyx, model=nn,
+                                           wiring=w, family=fam, **r))
+                log(f'zone {calyx} {nn} {w}: {time.time() - t0:.0f} s')
+    ve, sh = pd.DataFrame(rows), pd.DataFrame(shares)
+    ver = []
+    for (calyx, m, fam, count, scope), x in ve.groupby(['calyx', 'model', 'family', 'count', 'scope'], sort=False):
+        v = class_verdict(x.share.to_numpy(), x.perm_p95.to_numpy())
+        vw = class_verdict(x.share.to_numpy(), x.within_perm_p95.to_numpy())
+        ver.append(dict(key=_key('zv', calyx, m, fam, count, scope), calyx=calyx, model=m, family=fam, count=count,
+                        scope=scope, of_record=bool(x.of_record.iloc[0]), share_mean=float(x.share.mean()),
+                        share_min=float(x.share.min()), share_max=float(x.share.max()),
+                        perm_p95_mean=float(x.perm_p95.mean()), within_perm_p95_mean=float(x.within_perm_p95.mean()),
+                        verdict=v['cls'], verdict_within_type=vw['cls'], n_carries=v['n_carries'],
+                        n_above_perm=v['n_above_perm'], n_above_within=vw['n_above_perm'], n_wirings=v['n_wirings'],
+                        need=v['need'], wirings=' '.join(x.wiring)))
+    verdicts = pd.DataFrame(ver)
+    g_rec = {}
+    for calyx, (_, n, _) in ZONE_CALYX_RUNS.items():
+        rec = verdicts[(verdicts.calyx == calyx) & (verdicts.model == n) & verdicts.of_record]
+        if not len(rec):
+            g_rec[calyx] = dict(cls=NOT_CLASSED, why='no run read')
+            continue
+        best = rec.loc[rec.verdict.map(ZONE_ORDER).idxmax()]
+        frame = rec[rec.family.isin(ZONE_FRAME_FAMILIES)]
+        fbest = frame.loc[frame.verdict.map(ZONE_ORDER).idxmax()] if len(frame) else None
+        near = bool(ZONE_ORDER[best.verdict_within_type] < ZONE_ORDER[best.verdict])
+        g_rec[calyx] = dict(cls=best.verdict, family=best.family, share_mean=best.share_mean,
+                            within_type=best.verdict_within_type, near_tie_within_type=near,
+                            by_family={r['family']: r['verdict'] for r in rec.to_dict('records')},
+                            frame_only=None if fbest is None else dict(cls=fbest.verdict, family=fbest.family))
+    # the real wiring against the re-drawn ones (the hemibrain's family held, of record)
+    hb = ve[(ve.calyx == 'hemibrain') & (ve.model == FAMILY_HELD[1]) & ve.of_record]
+    real_vs = {}
+    for fam, x in hb.groupby('family'):
+        real = x[x.wiring == REAL].share
+        other = x[x.wiring != REAL].share
+        real_vs[fam] = dict(real=float(real.iloc[0]) if len(real) else float('nan'),
+                            redrawn_min=float(other.min()), redrawn_max=float(other.max()),
+                            outside=bool(len(real) and (real.iloc[0] > other.max() or real.iloc[0] < other.min())))
+    # part O's zone rule (the lock's bound: the zone of any family with the largest share of the co-responses over its
+    # share of the KCs, on each wiring), as part O's rules, held and unheld
+    fs = fly_side(W_READING)
+    fp, _ = B.fly_side_read(_population(W_READING))
+    ref = P.fly_reference(fp, od, B.breadth_edges(len(od)))
+    zones_h = zone_table('hemibrain')
+    runs = setting_runs(FAMILY_HELD[1], 'megamat', WIRINGS)
+    orows = []
+    for w in WIRINGS:
+        run = runs[w]
+        pop = model_population(run, W_READING, w)
+        Vdf = pop.values
+        V = Vdf.to_numpy(dtype=float)
+        c0 = fs['crits'][RECORD]
+        R0 = V > c0
+        k0 = int(R0.sum())
+        se0 = _strength_error(V, R0, Vdf, ref)
+        ids = np.asarray(Vdf.index.get_level_values('kc_id'))
+        k = pd.Series(R0.sum(axis=1).astype(float), index=ids)
+        best = None
+        for fam in zones_h.columns:
+            zc = zones_h[fam].reindex(ids)
+            shz = class_shares(pd.Series(zc.to_numpy(), index=ids), k)
+            if not len(shz):
+                continue
+            top = shz.sort_values(['coresponses_over_kcs', 'value'], ascending=[False, True]).iloc[0]
+            if best is None or top.coresponses_over_kcs > best[2]:
+                best = (fam, top.value, float(top.coresponses_over_kcs))
+        fam, val, ratio = best
+        members = ids[(zones_h[fam].reindex(ids).astype(str) == str(val)).to_numpy()]
+        rng = np.random.default_rng([SEED, seed_index(w)])
+        order = list(rng.permutation(members))
+        kc_pos = {kc: i for i, kc in enumerate(ids)}
+        silence = {kc: (np.full(len(od), kc_pos[kc]), np.arange(len(od))) for kc in members}
+        base = dict(wiring=w, k0=k0, rate0=float(R0.mean()), co0=co_response(R0.astype(float)), strength0=se0,
+                    level0=level_who(R0.astype(float)), zone_family=fam, zone_value=str(val),
+                    zone_coresponses_over_kcs=ratio, zone_kcs=int(len(members)))
+        for held in (True, False):
+            r = _run_removal(V, order, silence, k0, c0, fs, Vdf, ref, held)
+            orows.append(dict(key=_key('oz', 'held' if held else 'unheld', w), rule='zone',
+                              reading='held' if held else 'unheld', of_record=held, **base, **r))
+        log(f'zone rule {w}: {time.time() - t0:.0f} s')
+    otab = pd.DataFrame(orows)
+    osaved = pd.read_csv(results_dir() / 'part_o_summary.csv')
+    sd0 = float(osaved.strength_spread_sd.iloc[0])
+    osum = []
+    for rd_, x in otab.groupby('reading', sort=False):
+        n_in = int((x.co_inside & x.level_inside).sum())
+        rise = float((x.strength_error - x.strength0).mean())
+        ctl = osaved[(osaved.rule == 'random') & (osaved.reading == rd_)]
+        ctl_pass = bool(ctl.inside.iloc[0] and ctl.strength_ok.iloc[0]) if len(ctl) else False
+        inside, ok = n_in >= need_of(len(x)), rise <= sd0
+        osum.append(dict(key=_key('ozsum', rd_), rule='zone', reading=rd_, n_wirings=int(len(x)),
+                         n_reached=int(x.reached.sum()), n_inside_co_and_level=n_in, need=need_of(len(x)),
+                         inside=inside, strength_rise_mean=rise, strength_spread_sd=sd0, strength_ok=ok,
+                         co_mean=float(x.co_response.mean()), level_mean=float(x.level_who.mean()),
+                         flies_co_mean=fs['mean'], kcs_removed_mean=float(x.n_kcs_removed.mean()),
+                         random_control_passes=ctl_pass, passes=bool(inside and ok and not ctl_pass)))
+    osummary = pd.DataFrame(osum)
+    # beside: a zone's share at the confirming readings (part C's saved numbers of odors per KC; part C not read again)
+    cn = pd.read_parquet(results_dir() / 'part_c_n_odors.parquet')
+    crow = []
+    for (m, reading, w), x in cn.groupby(['model', 'reading', 'wiring'], sort=False):
+        if m != FAMILY_HELD[1]:
+            continue
+        y = pd.Series(x['n_odors'].to_numpy(dtype=float), index=x['kc_id'].to_numpy())
+        for fam in zones_h.columns:
+            f = zones_h[fam].reindex(y.index)
+            ve_ = variance_explained(f, y, N_PERMUTATIONS, SEED)
+            crow.append(dict(key=_key('zc', reading, w, fam), model=m, reading=reading, wiring=w, family=fam, **ve_))
+    conf = pd.DataFrame(crow)
+    cver = []
+    for (reading, fam), x in conf.groupby(['reading', 'family'], sort=False):
+        v = class_verdict(x.share.to_numpy(), x.perm_p95.to_numpy())
+        cver.append(dict(key=_key('zcv', reading, fam), reading=reading, family=fam, share_mean=float(x.share.mean()),
+                         perm_p95_mean=float(x.perm_p95.mean()), verdict=v['cls'], n_wirings=v['n_wirings']))
+    outs = _write_outputs({'part_zone_identity.csv': ident, 'part_zone_variance.csv': ve, 'part_zone_shares.csv': sh,
+                           'part_zone_verdicts.csv': verdicts, 'part_zone_o.csv': otab,
+                           'part_zone_o_summary.csv': osummary, 'part_zone_confirming.csv': conf,
+                           'part_zone_confirming_verdicts.csv': pd.DataFrame(cver)})
+    rec = dict(g=g_rec, real_vs_redrawn=real_vs,
+               part_o_zone=dict(passes=bool(osummary[osummary.reading == 'held'].passes.iloc[0]),
+                                record=osummary[osummary.reading == 'held'].iloc[0].to_dict()),
+               confirming={f"{r['reading']}|{r['family']}": r['verdict'] for r in cver},
+               identity=dict(passed=bool(ident.passed.all()), max_abs_diff=float(ident.abs_diff.max()),
+                             n=int(len(ident))),
+               planned_by='a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-07 09:38',
+               taken_over='atlas, 2026-12-07 10:13, on disco\'s release (10:12)')
+    _write_json(results_dir() / 'part_zone_record.json', rec)
+    prov = _provenance('zone', lock, rul, t0, outs, n_permutations=N_PERMUTATIONS, seed=SEED,
+                       calyces=list(ZONE_CALYX_RUNS), zone_families=list(ZONE_FAMILIES))
+    return dict(record=rec, verdicts=verdicts, o_summary=osummary, provenance=prov)
 
 
 # ---------------------------------------------------------------------------
@@ -3219,7 +3500,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--part', required=True,
                     choices=('identities', 'inventory', 'lock', 'rulings', 'f', 'm', 'w', 'o', 'r', 'identity_kmix',
-                             'addendum', 'c', 'score'))
+                             'addendum', 'c', 'score', 'zone'))
     ap.add_argument('--jobs', type=int, default=1, help='part M: settings read in parallel processes')
     ap.add_argument('--beside', action='store_true', help=f'part R: the {N_SPLITS_BESIDE} splits beside')
     args = ap.parse_args(argv)
@@ -3252,6 +3533,9 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         print(out['verdicts'].to_string(index=False), flush=True)
     elif args.part == 'o':
         print(part_o()['summary'].to_string(index=False), flush=True)
+    elif args.part == 'zone':
+        out = part_zone()
+        print(json.dumps(out['record'], indent=1, default=str), flush=True)
     elif args.part == 'identity_kmix':
         df = identity_kmix_e137()
         print(df.to_string(index=False), flush=True)
