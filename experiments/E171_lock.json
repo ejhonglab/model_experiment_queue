@@ -84,6 +84,7 @@
     2.0,
     4.0,
     8.0,
+    32.0,
     1000.0
    ],
    "panels": [
@@ -93,8 +94,9 @@
     "apl16"
    ],
    "fill": true,
+   "rescale": "none",
    "role": "letter",
-   "description": "the family's N, E14's whole ladder"
+   "description": "the family's N, E14's whole ladder and x32 (the planner's ruling)"
   },
   "F-X": {
    "name": "F-X",
@@ -111,6 +113,7 @@
     "apl16"
    ],
    "fill": true,
+   "rescale": "none",
    "role": "bases",
    "description": "the family, X"
   },
@@ -129,6 +132,7 @@
     "apl16"
    ],
    "fill": true,
+   "rescale": "none",
    "role": "bases",
    "description": "K0's N"
   },
@@ -147,6 +151,7 @@
     "apl16"
    ],
    "fill": true,
+   "rescale": "none",
    "role": "bases",
    "description": "K0, X"
   },
@@ -162,6 +167,7 @@
     "megamat"
    ],
    "fill": true,
+   "rescale": "none",
    "role": "control",
    "description": "the family, draw 1 outside its N"
   },
@@ -177,6 +183,7 @@
     "megamat"
    ],
    "fill": true,
+   "rescale": "none",
    "role": "control",
    "description": "the family, draw 2 outside its N"
   },
@@ -192,6 +199,7 @@
     "megamat"
    ],
    "fill": true,
+   "rescale": "none",
    "role": "control",
    "description": "K0, draw 1 outside its N"
   },
@@ -207,6 +215,7 @@
     "megamat"
    ],
    "fill": true,
+   "rescale": "none",
    "role": "control",
    "description": "K0, draw 2 outside its N"
   },
@@ -223,6 +232,7 @@
     "validation2"
    ],
    "fill": true,
+   "rescale": "none",
    "role": "beside",
    "description": "the family, validation2's set"
   },
@@ -238,8 +248,24 @@
     "megamat"
    ],
    "fill": false,
+   "rescale": "none",
    "role": "beside",
    "description": "the family's N in E14's form (no fill)"
+  },
+  "F-Nsum": {
+   "name": "F-Nsum",
+   "base": "F",
+   "set": "N",
+   "doses": [
+    1000.0
+   ],
+   "panels": [
+    "megamat"
+   ],
+   "fill": true,
+   "rescale": "pre_breadth_sum",
+   "role": "beside",
+   "description": "the family's N with the superseded lock's rescale to the base's summed weight (the planner's ruling)"
   },
   "S-N": {
    "name": "S-N",
@@ -253,6 +279,7 @@
     "megamat"
    ],
    "fill": true,
+   "rescale": "none",
    "role": "beside",
    "description": "the fit's start, its N"
   },
@@ -268,11 +295,12 @@
     "megamat"
    ],
    "fill": true,
+   "rescale": "none",
    "role": "beside",
    "description": "the fit of all megamat stages, its own N (Tom, 2026-12-07)"
   }
  },
- "n_reads": 464,
+ "n_reads": 504,
  "set_rules": {
   "spikes": 2.0,
   "n_min_odors": 4,
@@ -34283,8 +34311,12 @@
  },
  "form": {
   "fill": "E164's m_G on a set KC's zero-count claws, before the dose",
-  "rescale": "pre_breadth_sum",
-  "breadth": "E161's weighted at the base's exponent, after the rescale",
+  "dose": "the set's claws multiplied by the dose, the table then as it is (RULINGS['rescale'])",
+  "rescale": "none",
+  "rescale_differs": {
+   "F-Nsum": "pre_breadth_sum"
+  },
+  "breadth": "E161's weighted at the base's exponent, after the dose (after the rescale on an arm whose rescale differs)",
   "e164_group_min": 20
  },
  "starts": {
@@ -45594,7 +45626,7 @@
   }
  },
  "part_a": {
-  "part_a.json": "035ed28869f8ad101437e66fa42ac00450b4cbe80fa769a2e19b3122c5deefbf",
+  "part_a.json": "6aedb8cf271781ba243d51ad787297d2244ede9b533b9194ee1c79e9d77fc23e",
   "part_a_draws.csv": "dce489ff62b284b35bcaf7dc25b1a94a8c88752f2ea839130b353a91e8c902cf",
   "part_a_e14_random.csv": "209cd293022da8ffe9c6bf3a084cf2eb08374b181cf7df01893bf99fa24fbb67",
   "part_a_extra.csv": "c0b7b31ef26af75c0f1d040738434c678622ef30828c69db6ac56c3146e94094",
@@ -45604,7 +45636,7 @@
   "part_a_sets.csv": "b288886532c8d98bc7a7ea0c1ac22129ef98292ecac66ddf05ea1c01f568e394",
   "part_a_table_bound.csv": "3644b6e2d4668839ea80bd8f91b9e8e250d41a16c4619ec90a635305ef5720bd",
   "part_a_v.csv": "0244a551e9f4d1d56928d119dd1338f9191620f4ddb26a914ccd98646298567a",
-  "part_a_weights.csv": "94fe780cf5e8e853ec7c4f2b33c91c02abcb23e5fae11d7495b6327676dc63e9"
+  "part_a_weights.csv": "2a05390d63f7c2e3e8c4d32aac87f985d24cd770900fe1d65e68ce6b2da9815d"
  },
  "read_list": [
   {
@@ -45796,7 +45828,7 @@
  },
  "open_points": [
   "1. The bases (the planner's point 1): the unrefitted family (F), K0 (K) and the fit's start (S) as the entry reads them, and A1 (the fit of all megamat stages at its fitted point) with one megamat arm on its own N at x4 and x1000 (16 reads), on Tom's word of 2026-12-07 (RULINGS).",
-  "2. The rescale (the planner's point 3), following E164's arms (a shape scaled to the counted mean before the breadth factor) and E161's (a per-KC factor of mean 1 over the KCs): the dosed per-claw APL->KC table, before the breadth factor, is rescaled to the base's summed weight, then the base's breadth factor. The bracket stays E139's (0.1 to 10 from the start). The planner's 'the factor will fall far below 1' is the unrescaled form's reading. The probe of the hold at x1000 on the hemibrain's megamat input (probe_hold_*.json, recorded below) ended inside the bracket in both forms: with the rescale at x1.316 (F-N) and x1.392 (F-X), without it at x0.656 and x0.895, the threshold at x1 in all four. Under the rescale the dose saturates: the set can take at most all of APL->KC's weight, so at x1000 F-N's set responds with APL on at 0.088 against the rest's 0.092 (the base's set about 0.37), not silenced as E14's x1000 silenced it (0.009 without the rescale); F-X's set is silenced in both forms (0.007, 0). The tied scales of APL's input (KC->APL, bouton->APL) rise by about a third under the rescale and fall without it; APL->bouton is not tied.",
+  "2. The rescale (the planner's point 3), ruled by a planner before the identity and any read (RULINGS['rescale'], notes/E171_rulings.md, which supersedes the lock of 14:21): the dose is a multiplication and nothing else. A set KC's zero-count claws are filled, the set's claws are multiplied by the dose, and the table goes to the base's breadth factor as it is (RESCALE 'none'), so the rest's weights are the base's until the hold. One arm, F-Nsum (the family's N at x1000, megamat), keeps the superseded lock's form beside: the dosed table rescaled to the base's summed weight before the breadth factor (as E164's arms), with no class and no letter. F-N gains x32 (the ladder x2, x4, x8, x32, x1000), between x8 and x1000, where N should pass the rest's response rate without the rescale. The bracket stays E139's (0.1 to 10 from the start). The probe of the hold at x1000 on the hemibrain's megamat input (probe_hold_*.json, recorded below) ended inside the bracket in both forms, the threshold at x1 in all four: without the rescale at x0.656 (F-N) and x0.895 (F-X), with it at x1.316 and x1.392. Without the rescale x1000 silences F-N's set (its APL-on response rate 0.009, the rest's 0.108; the base's set about 0.37); under it the dose saturates (0.088, the rest's 0.092). F-X's set is silenced in both forms (0 and 0.007). The tied scales of APL's input (KC->APL, bouton->APL) fall without the rescale and rise by about a third under it; APL->bouton is not tied.",
   "3. The fill (E164's m_G): the claw-number group's mean count per claw (E99's groups, GROUP_MIN 20), in the normalized weights' unit (their constant per count, checked: the normalized weights are the counts times one constant); only the set's KCs are filled; the fill comes before the dose.",
   "4. N, X and the draws are on raw counts at two or more spikes (the saved runs' responses, the unit the hold uses); N by E160's reading of record goes beside in part A only (fly values enter it). X's ties: summed APL-off spike count, then KC id (ascending). The draws: matched in (KC type, claw number) outside the base's N, a short stratum filled from the same type at the nearest claw number; seeds [171, draw, E136's seed index, the base's code].",
   "5. V: four or more of validation2's odors with APL on in the family's validation2 run; cut to N's size (broadest first by the number of odors, then summed APL-on spike count, then KC id) when it holds more than twice N's KCs.",
@@ -45811,6 +45843,19 @@
    "relayed_by": "hal's queue session (message to the code subagent)",
    "words": "go with your recommendation, add A1 as an extra arm",
    "reading": "bases F and K stay; one megamat arm on A1 (E136's fit of all megamat stages at its fitted point) as a base: its own N from its own megamat run, at x4 and x1000, on the eight wirings, megamat input only (16 reads): A1-N"
+  },
+  "rescale": {
+   "open_point": 2,
+   "planner_point": 3,
+   "decided_by": "a planner",
+   "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-07 14:23",
+   "when": "2026-12-07, before the identity and before any read",
+   "note": "notes/E171_rulings.md",
+   "note_sha256": "9a7e4c57b93baa4e54d1fbc85c91251bb37c32b042d9f4ccbb4059d172b23cee",
+   "section": "Before any read: the rescale (the planner's open point 3)",
+   "relayed_by": "hal's queue session (the code subagent's brief)",
+   "supersedes": "experiments/E171_lock.json of 2026-12-07 14:21, sha256 12479e9d2df20db6a44e28d9339a5a74a519a094c90511a3c4b8cd292ec4cbc4",
+   "reading": "the dose is a multiplication and nothing else: RESCALE 'none' for every arm, the rest's weights the base's until the hold; F-Nsum beside (the family's N at x1000 with the superseded lock's rescale to the base's summed weight, megamat, eight wirings, 8 reads, no class, no letter); F-N gains x32 (x2, x4, x8, x32, x1000 on four panels, 32 reads more); 504 reads (464 before); no class, outcome, chance, set, base or hold changes"
   }
  },
  "locks": {
@@ -45818,6 +45863,6 @@
   "e161": "fb58209888c0c364d3c5443f1fdc21f9845cd979494ed85dfb5cbacbcdffc658",
   "e164": "011163a77999a85a0af49fabed44effad6734b6474dd28b3428f36e95afbe665"
  },
- "time": "2026-12-07 14:21",
+ "time": "2026-12-07 15:06",
  "host": "hal"
 }
