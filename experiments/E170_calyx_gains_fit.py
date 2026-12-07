@@ -66,7 +66,8 @@ Parts (CLI `--part`):
   both halves (no simulation), and the handover (a host's evaluations copied to the model-output archive);
 - read: the reads at the fitted points (E136's 28 each), the control's four and the start at the APL16 input;
 - score: the classes per fitted point against the family and the start, the control's fall, the constraint's classes,
-  the price against the twin and the letter (`part_score`; E143's resampled reading not yet);
+  the price against the twin (and beside with the claws after the threshold), score_constraint.csv, E143's resampled
+  reading and the letter (`part_score`);
 - variants: variants.csv for the model-output archive's params.csv.
 
 Holds (CLAUDE.md, the entry): Pratyush's hemibrain only, 'first' claws pinned (the family's wirings); no olfsysm change
@@ -819,17 +820,18 @@ def liveness_line(fit: str, i, seconds: float, holds_met: int, n_holds: int, rss
 
 def outcome_letter(identity_failed: bool, any_meets: bool, met_where_fitted: Optional[bool],
                    inside_where_read: Optional[bool], price_within_bar: Optional[bool], bands_kept: Optional[bool],
-                   at_bound_determined: Optional[bool]) -> str:
+                   at_bound_determined: Optional[bool], both_classed: Optional[bool] = True) -> str:
     """The first of (z), (c), (d), (b), (a) that applies (the entry's order): (z) an identity failed; (c) no evaluation
-    met the ceiling; (d) met where fitted and not inside where read; (b) met and inside where read with a price beyond
-    the bar, a band left or a bound on a determined factor; (a) otherwise."""
+    met the ceiling (both rates held, `meets`); (d) met where fitted and not inside where read; (b) met and inside where
+    read with a price beyond the bar, a band left, a bound on a determined factor, or not both fitted points classed
+    (the rulings: a point with a failed hold reads (b) at best); (a) otherwise."""
     if identity_failed:
         return 'z'
     if not any_meets or met_where_fitted is False:
         return 'c'
     if not inside_where_read:
         return 'd'
-    if not price_within_bar or not bands_kept or at_bound_determined:
+    if not price_within_bar or not bands_kept or at_bound_determined or not both_classed:
         return 'b'
     return 'a'
 
@@ -2553,16 +2555,19 @@ def types_ns(**kw):
     return SimpleNamespace(**kw)
 
 
-def inside_where_read(values: Mapping[str, float], ceiling: float, n_wirings: int = 4) -> dict:
+def inside_where_read(values: Mapping[str, float], ceiling: float, n_wirings: int = 4,
+                      failed: Sequence[str] = ()) -> dict:
     """E160's class at megamat's somata against half b: a wiring is above where its reading exceeds half b's ceiling
-    (half b's mean plus the most atypical fly's distance); the point is inside where read when it is above on fewer
-    than E160's `need_of` of the wirings (three of four)."""
+    (half b's mean plus the most atypical fly's distance), or where its megamat read missed its hold (`failed`, the
+    rulings: a co-response off the operating point does not count); the point is inside where read when it is above
+    on fewer than E160's `need_of` of the wirings (three of four)."""
     need = _e160().need_of(n_wirings)
     v = {w: float(x) for w, x in values.items() if np.isfinite(float(x))}
-    above = sorted(w for w, x in v.items() if x > float(ceiling))
-    complete = len(v) == int(n_wirings)
-    return dict(n_above=len(above), above=above, need=need, n_wirings=len(v), complete=complete,
-                inside=bool(complete and len(above) < need))
+    failed = sorted(set(map(str, failed)))
+    above = sorted(set(w for w, x in v.items() if x > float(ceiling)) | set(failed))
+    complete = len(set(v) | set(failed)) == int(n_wirings)
+    return dict(n_above=len(above), above=above, failed_holds=failed, need=need, n_wirings=len(set(v) | set(failed)),
+                complete=complete, inside=bool(complete and len(above) < need))
 
 
 def constraint_price(con: Mapping[str, Mapping[str, float]], twin: Mapping[str, Mapping[str, float]],
@@ -2597,6 +2602,147 @@ def _reads_failed(point: str, reads: pd.DataFrame) -> List[str]:
     return bad
 
 
+NO_CLASSES: Tuple[Optional[str], ...] = (None, 'no class', 'reads missing')
+NEAR_TIE_SHARE = 0.8
+CLAWS_AFTER = 'claws after the threshold'
+
+
+def is_classed(rec: Optional[Mapping]) -> bool:
+    """Whether a point's class record gives it a class (not 'no class', not 'reads missing')."""
+    return bool(rec) and rec.get('cls') not in NO_CLASSES
+
+
+def restrict_to(rv, name: str, ref: str, wirings: Sequence[str]):
+    """E143's `Resampled` (on the eight wirings) kept to one comparison: `name` and the reference `ref` (E143's
+    `reclass` reads it as 'family'), both on `wirings` (E145's `restrict` with any reference)."""
+    from experiments import E143_megamat_fly_sampling as E143
+    idx = [F.WIRINGS.index(w) for w in wirings]
+
+    def pick(d: Mapping[str, np.ndarray]) -> Dict[str, np.ndarray]:
+        return {name: d[name][:, idx], 'family': d[ref][:, idx]} if name in d and ref in d else {}
+    return E143.Resampled(mega={k: pick(d) for k, d in rv.mega.items()},
+                          guard={k: pick(d) for k, d in rv.guard.items()},
+                          panels={k: pick(d) for k, d in rv.panels.items()},
+                          guard_panels={k: pick(d) for k, d in rv.guard_panels.items()})
+
+
+def class_shares(rec: Mapping, name: str, ref: str, rv, wirings: Sequence[str]) -> Tuple[dict, List[dict]]:
+    """One class through E143's resamples (as E145's score): the class recomputed on every reference (E143's
+    `class_interval_rows` on `restrict_to`), the share of resamples giving the scored class, and 'near_tie' where that
+    share is under NEAR_TIE_SHARE (the entry's rule 5). Returns (the class row, the comparisons' rows)."""
+    from experiments import E143_megamat_fly_sampling as E143
+    krow, rows = E143.class_interval_rows(EXPERIMENT, name, name, rec, restrict_to(rv, name, ref, wirings), None)
+    krow = dict(krow, reference=ref, near_tie=bool(not (krow['share_scored'] >= NEAR_TIE_SHARE)))
+    return krow, [dict(r, reference=ref) for r in rows]
+
+
+def resampled_reading(classes: Mapping[str, Mapping], points: Sequence[str], log=print) -> Tuple[dict, pd.DataFrame,
+                                                                                               pd.DataFrame]:
+    """E143's resampled reading of the score's classes (the rulings' edit 6, as E145's `part_resampled`): the family,
+    the start and the fitted points read once against all the flies on each input (E143's `read_runs`, saved under
+    outputs/.../views/ and read again only where their wirings changed), E143's 1,000 resamples of its lock's flies as
+    references with all the flies last (`resampled_values` on the eight wirings), and each point's classes against the
+    family and against the start recomputed on each (`class_shares` on T). Returns (per point and reference the
+    share, the class against all the flies and the near-tie; the class rows; the comparisons' rows)."""
+    from experiments import E143_megamat_fly_sampling as E143
+    e143_lock = E143.require_lock()
+    names = [F.FAMILY, START] + [POINT_VARIANTS[n] for n in points]
+    with score_context() as F_, E143.views_at(local_dir('views')):
+        for name in names:
+            load = (lambda pt, claw_after=False: F_.load_read(pt)) if name == F_.FAMILY else load_point_run
+            for panel in PANELS:
+                runs = {w: load(F_.ReadPoint(name, panel, w, None)) for w in F_.WIRINGS}
+                runs = {w: r for w, r in runs.items() if r is not None}
+                if not runs:
+                    continue
+                path = E143.views_path(name, panel)
+                if path.exists() and sorted(set(pd.read_parquet(path, columns=['wiring'])['wiring'])) == sorted(runs):
+                    continue
+                t1 = time.time()
+                df = E143.read_runs(name, panel, runs)
+                df['n_wirings'] = len(runs)
+                tmp = path.with_name(f'.{path.name}.{_host()}.{os.getpid()}.tmp')
+                df.to_parquet(tmp, index=False)
+                os.replace(tmp, path)
+                log(f'E170 views {name} {panel}: {len(runs)} wirings, {time.time() - t1:.0f} s')
+        keys = {E143.megamat_key(st): E143.megamat_key(st) for st in E143.LOSS_STAGES}
+        keys.update({E143.side_key(k): k for k in E143.HOLDS_PANELS + E143.BESIDE_PANELS})
+        sides = {}
+        for key, lock_key in keys.items():
+            sides[key] = E143.load_side(key, names)
+            E143.check_side_flies(sides[key], E143.lock_flies(e143_lock, lock_key))
+        draws = E143.resamples(e143_lock)
+        rv = E143.resampled_values(e143_lock, draws, side_of=sides.__getitem__, wirings=F_.WIRINGS)
+    out, krows, crows = {}, [], []
+    for n in points:
+        v = POINT_VARIANTS[n]
+        for lab, ref in (('family', F.FAMILY), ('start', START)):
+            rec = (classes.get(n) or {}).get(f'against_{lab}')
+            if not rec or 'megamat' not in rec:
+                continue
+            krow, rows = class_shares(rec, v, ref, rv, F.T_WIRINGS)
+            out.setdefault(n, {})[lab] = dict(cls=rec.get('cls'), share=krow['share_scored'],
+                                              cls_all_flies=krow['cls_all_flies'], shares=krow['shares'],
+                                              near_tie=krow['near_tie'])
+            krows.append(dict(point=n, against=lab, **{k: (json.dumps(x) if k == 'shares' else x)
+                                                       for k, x in krow.items()}))
+            crows += [dict(point=n, against=lab, **r) for r in rows]
+    rec = dict(points=out, n_boot=int(len(next(iter(rv.mega['stage'].values()))) - 1), boot_seed=E143.BOOT_SEED,
+               near_tie_below=NEAR_TIE_SHARE, e143_lock_sha256=e143_lock.get('sha256'),
+               reference="E143's resamples of all the stage's or panel's flies (the last reference all the flies); the "
+                         "model read once against all the flies; the classes as scored on T against half b")
+    return rec, pd.DataFrame(krows), pd.DataFrame(crows)
+
+
+def constraint_rows(readings: Mapping[Tuple[str, str], Mapping[str, float]], co_rec: Mapping) -> pd.DataFrame:
+    """score_constraint.csv's rows (the rulings' edit 8, a description: no point and no read): per point and set of
+    wirings (`readings`: (point, 'S' or 'T') -> `ConstraintReading`'s dict on those runs), against each half its
+    matched reading and excess, the half's ceiling and floor (its mean minus the most atypical fly's distance) with the
+    mark 'below the flies\' range' under the floor, and the reading at the criterion of record with its excess."""
+    rows = []
+    for (point, which), cr in readings.items():
+        for h in HALF_OF:
+            ce = co_rec['ceilings'][h]
+            floor = float(ce['half_mean']) - float(ce['atyp'])
+            x = float(cr[f'co_matched_{h}'])
+            rows.append(dict(point=point, wirings=which, half=h, co_matched=x, excess=float(cr[f'excess_{h}']),
+                             ceiling=float(ce['ceiling']), floor=floor,
+                             mark="below the flies' range" if x < floor else '',
+                             co_record=float(cr['co_record']), excess_record=float(cr[f'excess_record_{h}'])))
+    return pd.DataFrame(rows)
+
+
+def meets_both(hist) -> dict:
+    """From a fit's history (no simulation): the number of evaluations that meet both halves' ceilings on S (`meets`,
+    both rates held) and the lowest strength loss among them (a description beside the letter: no point)."""
+    rows = [r for r in _rows(hist) if meets(r, 'a') and meets(r, 'b')]
+    best = min(rows, key=lambda r: (float(r['loss_sim']), int(r['eval']))) if rows else None
+    return dict(n_meet_both=len(rows), lowest_strength=None if best is None else float(best['loss_sim']),
+                lowest_strength_eval=None if best is None else int(best['eval']))
+
+
+def claws_after_beside(before: Mapping[str, Mapping[str, Mapping[str, float]]],
+                       after: Mapping[str, Mapping[str, Mapping[str, float]]], spreads: Mapping[str, float],
+                       stages: Sequence[str], wirings: Sequence[str]) -> dict:
+    """The rulings' edit 9, beside: per point the megamat stage error on `wirings` (the mean of each wiring's) with
+    the claws read before the per-claw threshold (`before`, as the loss reads them) and after it (`after`; a point
+    without a threshold the same runs), and the price of the constrained point against the twin both ways
+    (`constraint_price`), a near-tie where 'within the bar' differs."""
+    out = {}
+    for n in before:
+        out[n] = dict(stage_before=float(np.mean([before[n][w]['stage'] for w in wirings])) if before[n] else None,
+                      stage_after=float(np.mean([after[n][w]['stage'] for w in wirings]))
+                      if after.get(n) else None)
+    if 'con' in before and 'twin' in before and after.get('con') and after.get('twin'):
+        pb = constraint_price(before['con'], before['twin'], spreads, stages, wirings)
+        pa = constraint_price(after['con'], after['twin'], spreads, stages, wirings)
+        out['price'] = dict(before=pb.get('price'), after=pa.get('price'), within_bar_before=pb.get('within_bar'),
+                            within_bar_after=pa.get('within_bar'),
+                            near_tie=bool(pb.get('within_bar') is not None and pa.get('within_bar') is not None
+                                          and pb['within_bar'] != pa['within_bar']))
+    return out
+
+
 @contextlib.contextmanager
 def score_context() -> Iterator[object]:
     """E136 on the adopted measure with its records in this experiment's folders (no arms added) and the score's names
@@ -2612,26 +2758,31 @@ def score_context() -> Iterator[object]:
                 F_.VARIANT_LOADERS.pop(n, None)
 
 
-def part_score(log=print) -> dict:
-    """The score (the entry's classes and names): the start, the twin's and the constrained fit's points through
-    E139's `score_sets` (the megamat stages on all eight wirings against both halves and all flies, the held-out panels
-    on the measure and on every view, the APL16 rows with the price's statistics and the realism flags, E137's readings
-    and the somata without aa beside); per fitted point E136's classes (`classify`, on T against half b) against the
-    unrefitted family and against the start (the family's spreads; against the start with the control's fall from the
-    start under the permutations, as E136 reads it); E139's price on the APL effect against both; the failed holds;
-    'meets the ceiling where fitted' (the classed point's reading on S against half a); 'inside where read' at matched
-    response rates and at the criterion of record (a near-tie where they differ; `inside_where_read`); the price
-    against the twin (`constraint_price`); the co-response at the APL16 panel and at validation2's baseline six (E160's
-    `run_coresponse`); and the outcome letter (`outcome_letter`). E143's resampled reading is not read here.
-    classes.json, score_*.csv, provenance_score.json."""
+def part_score(resampled: bool = True, log=print) -> dict:
+    """The score (the entry's classes and names, with the rulings' edits 6 to 9): the start, the twin's and the
+    constrained fit's points through E139's `score_sets` (the megamat stages on all eight wirings against both halves
+    and all flies, the held-out panels on the measure and on every view, the APL16 rows with the price's statistics and
+    the realism flags, E137's readings and the somata without aa beside); per fitted point E136's classes (`classify`,
+    on T against half b) against the unrefitted family and against the start (the family's spreads; against the start
+    with the control's fall from the start under the permutations, as E136 reads it); E139's price on the APL effect
+    against both; the failed holds; 'meets the ceiling where fitted' (the classed point's reading on S against half a);
+    'inside where read' at matched response rates and at the criterion of record, a T wiring whose megamat read missed
+    its hold counted above (a near-tie where they differ; `inside_where_read`); the price against the twin
+    (`constraint_price`), and beside it with the claws read after the per-claw threshold (`claws_after_beside`); the
+    co-response at the APL16 panel and at validation2's baseline six (E160's `run_coresponse`); score_constraint.csv
+    (`constraint_rows`, `meets_both`); E143's resampled reading of every class (`resampled_reading`, a near-tie under
+    0.8); and the outcome letter (`outcome_letter`; (a) only with both points classed). classes.json, score_*.csv,
+    e143_class_shares.csv, e143_intervals_changes.csv, provenance_score.json."""
     from kcq import stage_readings as R
     t0 = time.time()
     lock = require_lock()
     require_rulings()
-    ident = _read_json(out_dir() / 'identity.json')
+    ip = out_dir() / 'identity.csv'
+    ident = identity_status(pd.read_csv(ip) if ip.exists() else pd.DataFrame(), lock)
     recs = {n: fit_record(FITS[n]) for n in FITS}
-    co = ConstraintReading(lock['constraint'])
-    ce_b = float(lock['constraint']['ceilings']['b']['ceiling'])
+    co_rec = lock['constraint']
+    co = ConstraintReading(co_rec)
+    ce_b = float(co_rec['ceilings']['b']['ceiling'])
     with score_context() as F_:
         stages = _readable(F_)
         pts = [n for n in ('twin', 'con') if recs[n].get('classed_z')]
@@ -2650,7 +2801,11 @@ def part_score(log=print) -> dict:
         reads = reads[reads.lock_sha256.astype(str) == lock['sha256']] if 'lock_sha256' in reads else reads.iloc[:0]
         swap = lambda d: {**d, F_.FAMILY: d.get(START, {})}
         guard_start = dict(mega=swap(guard['mega']), panels=swap(guard['panels']), spreads=guard['spreads'])
-        classes, co_rows = {}, []
+        classes, co_rows, readings = {}, [], {}
+        for which, ws in (('S', F_.S_WIRINGS), ('T', F_.T_WIRINGS)):
+            runs = {w: load_point_run(types_ns(arm=START, panel=PANEL, wiring=w)) for w in ws}
+            if all(r is not None for r in runs.values()):
+                readings[('start', which)] = co(runs)
         for n in pts:
             v = POINT_VARIANTS[n]
             if v not in mega:
@@ -2673,15 +2828,21 @@ def part_score(log=print) -> dict:
                            determined=recs[n].get('determined'), fitted_away=recs[n].get('fitted_away'),
                            at_bound_classed=recs[n].get('at_bound_classed'),
                            classed_meets=recs[n].get('classed_meets')))
-            runs_t = {w: load_point_run(types_ns(arm=v, panel=PANEL, wiring=w)) for w in F_.T_WIRINGS}
-            if all(r is not None for r in runs_t.values()):
-                cr = co(runs_t)
-                rec['inside_where_read'] = inside_where_read({w: cr[f'co_matched_b_{w}'] for w in F_.T_WIRINGS}, ce_b)
-                rec['inside_at_record'] = inside_where_read({w: cr[f'co_record_{w}'] for w in F_.T_WIRINGS}, ce_b)
+            failed_t = [str(t).rsplit('_', 1)[-1] for t in failed if str(t).startswith(f'{n}_{PANEL}_')]
+            for which, ws in (('S', F_.S_WIRINGS), ('T', F_.T_WIRINGS)):
+                runs = {w: load_point_run(types_ns(arm=v, panel=PANEL, wiring=w)) for w in ws}
+                if all(r is not None for r in runs.values()):
+                    readings[(n, which)] = co(runs)
+            cr = readings.get((n, 'T'))
+            if cr is not None:
+                rec['inside_where_read'] = inside_where_read({w: cr[f'co_matched_b_{w}'] for w in F_.T_WIRINGS}, ce_b,
+                                                             failed=failed_t)
+                rec['inside_at_record'] = inside_where_read({w: cr[f'co_record_{w}'] for w in F_.T_WIRINGS}, ce_b,
+                                                            failed=failed_t)
                 rec['near_tie_inside'] = bool(rec['inside_where_read']['inside'] != rec['inside_at_record']['inside'])
                 co_rows += [dict(point=n, wiring=w, reading='megamat/kc_soma, half b',
-                                 co_matched=cr[f'co_matched_b_{w}'], co_record=cr[f'co_record_{w}'], ceiling=ce_b)
-                            for w in F_.T_WIRINGS]
+                                 co_matched=cr[f'co_matched_b_{w}'], co_record=cr[f'co_record_{w}'], ceiling=ce_b,
+                                 hold_failed=w in failed_t) for w in F_.T_WIRINGS]
             for reading, inp in (('apl16/on', 'apl16'), ('apl16/off', 'apl16'), ('validation2/k', 'validation2')):
                 for w in F_.WIRINGS:
                     run = load_point_run(types_ns(arm=v, panel=inp, wiring=w))
@@ -2690,33 +2851,65 @@ def part_score(log=print) -> dict:
                         co_rows.append(dict(point=n, wiring=w, reading=reading, co_record=x['value'],
                                             error=x['error'], flies_max_error=x['flies_max_error']))
             classes[n] = rec
-        letter = None
+        # beside: the megamat stage error on T and the price with the claws read after the per-claw threshold
+        before = {n: {w: mega[POINT_VARIANTS[n]][w] for w in F_.T_WIRINGS} for n in pts if POINT_VARIANTS[n] in mega}
+        after = {}
+        for n in before:
+            if float((recs[n].get('classed_z') or {}).get('claw_thr', 0.0)) > 0.0:
+                sc = F_.score_megamat(POINT_VARIANTS[n], stages, 'held', F_.T_WIRINGS, claw_after=True)
+                after[n] = F_.megamat_values(sc, stages, F_.T_WIRINGS) if sc is not None else None
+            else:
+                after[n] = before[n]
+        claws = claws_after_beside(before, after, spreads, stages, F_.T_WIRINGS)
+        letter, price = None, None
+        both_classed = all(is_classed(classes.get(n, {}).get(f'against_{r}')) for n in ('con', 'twin')
+                           for r in ('start', 'family'))
         if 'con' in classes and 'twin' in classes and 'against_start' in classes['con']:
-            con_m, twin_m = mega.get(POINT_VARIANTS['con'], {}), mega.get(POINT_VARIANTS['twin'], {})
-            price = constraint_price(con_m, twin_m, spreads, stages, F_.T_WIRINGS)
+            price = constraint_price(mega.get(POINT_VARIANTS['con'], {}), mega.get(POINT_VARIANTS['twin'], {}),
+                                     spreads, stages, F_.T_WIRINGS)
             classes['con']['price_against_twin'] = price
+            classes['con']['price_claws_after'] = claws.get('price')
             c = classes['con']
-            letter = outcome_letter(not ident.get('exact'), bool(recs['con'].get('any_meets')),
+            letter = outcome_letter(not ident['exact'], bool(recs['con'].get('any_meets')),
                                     bool(recs['con'].get('classed_meets')),
                                     (c.get('inside_where_read') or {}).get('inside'), price.get('within_bar'),
-                                    not c['flagged_wirings'], bool(recs['con'].get('at_bound_classed')))
+                                    not c['flagged_wirings'], bool(recs['con'].get('at_bound_classed')),
+                                    both_classed)
         elif recs['con'] and not recs['con'].get('any_meets'):
-            letter = outcome_letter(not ident.get('exact'), False, None, None, None, None, None)
+            letter = outcome_letter(not ident['exact'], False, None, None, None, None, None)
+        con_rows = constraint_rows(readings, co_rec)
+        hp = history_path(FITS['con'])
+        mb = meets_both(pd.read_csv(hp, float_precision='round_trip')) if hp.exists() else None
         pd.DataFrame(S['mrows']).to_csv(out_dir() / 'score_megamat.csv', index=False)
         S['panels'].to_csv(out_dir() / 'score_panels.csv', index=False)
         S['g_panels'].to_csv(out_dir() / 'score_panels_all_views.csv', index=False)
         S['apl'].to_csv(out_dir() / 'score_apl16.csv', index=False)
         S['e137'].to_csv(out_dir() / 'score_panels_e137.csv', index=False)
         pd.DataFrame(co_rows).to_csv(out_dir() / 'score_coresponse.csv', index=False)
-        out = dict(lock_sha256=lock['sha256'], stages=list(stages), measure=F_.MEASURE, points=pts,
-                   spreads=spreads, control_fall=control_fall, control_fall_beside=dict(E136=0.040, E145=0.050),
-                   identity_exact=ident.get('exact'), letter=letter, classes=classes, beside=S['beside'],
-                   resampled='not read here (E143\'s resampled reading of E145_score, to be added)')
-        _write_json(out_dir() / 'classes.json', out)
-        _write_json(out_dir() / 'provenance_score.json', dict(part='score', script=SCRIPT, lock_sha256=lock['sha256'],
-                                                              e134_lock=R.require_lock().get('written'),
-                                                              seconds=round(time.time() - t0, 1), host=_host(),
-                                                              time=_now(), **_commits()))
+        con_rows.to_csv(out_dir() / 'score_constraint.csv', index=False)
+    res = None
+    if resampled and pts:
+        res, krows, crows = resampled_reading(classes, pts, log)
+        krows.to_csv(out_dir() / 'e143_class_shares.csv', index=False)
+        crows.to_csv(out_dir() / 'e143_intervals_changes.csv', index=False)
+        for n, by in res['points'].items():
+            classes[n]['resampled'] = by
+            classes[n]['near_ties'] = sorted(f'against the {r}' for r, x in by.items() if x['near_tie']) + \
+                (['inside where read'] if classes[n].get('near_tie_inside') else []) + \
+                (['within the bar, claws after the threshold'] if n == 'con' and (claws.get('price') or {}).get(
+                    'near_tie') else [])
+    out = dict(lock_sha256=lock['sha256'], stages=list(stages), measure=MEASURE, points=pts, spreads=spreads,
+               control_fall=control_fall, control_fall_beside=dict(E136=0.040, E145=0.050), identities=ident,
+               letter=letter, both_classed=both_classed, classes=classes, claws_after=claws,
+               constraint=dict(file='score_constraint.csv', meets_both_on_S=mb,
+                               note='a description: no point and no read'),
+               resampled=res if res is not None else 'not read (resampled=False)', beside=S['beside'])
+    _write_json(out_dir() / 'classes.json', out)
+    _write_json(out_dir() / 'provenance_score.json', dict(part='score', script=SCRIPT, lock_sha256=lock['sha256'],
+                                                          rulings_sha256=require_rulings()['sha256'],
+                                                          e134_lock=R.require_lock().get('written'),
+                                                          seconds=round(time.time() - t0, 1), host=_host(),
+                                                          time=_now(), **_commits()))
     log(f'E170 score: written ({time.time() - t0:.0f} s)')
     return dict(letter=letter, points=pts)
 

@@ -676,3 +676,84 @@ def test_identity_skips_what_is_done(monkeypatch, tmp_path):
     assert calls == [('builder', ('P1',))] and rec['exact']
     calls.clear()
     assert M.part_identity(skip_done=True, log=lambda *a: None)['skipped'] and calls == []
+
+
+# ---------------------------------------------------------------------------
+# the rulings' edits 6 to 9 (the score's pieces)
+
+def test_inside_where_read_counts_failed_holds():
+    v = dict(P3=2.30, P4=2.10, M2=2.00, M3=2.00)
+    assert M.inside_where_read(v, 2.14)['inside']
+    r = M.inside_where_read(v, 2.14, failed=['M2', 'M3'])
+    assert r['above'] == ['M2', 'M3', 'P3'] and not r['inside'] and r['failed_holds'] == ['M2', 'M3']
+    # a failed read with no reading still counts, and completes the four
+    r = M.inside_where_read(dict(P3=2.0, P4=2.0, M2=2.0), 2.14, failed=['M3'])
+    assert r['complete'] and r['n_above'] == 1 and r['inside']
+
+
+def test_letter_needs_both_points_classed():
+    good = dict(any_meets=True, met_where_fitted=True, inside_where_read=True, price_within_bar=True,
+                bands_kept=True, at_bound_determined=False)
+    assert M.outcome_letter(False, **good, both_classed=True) == 'a'
+    assert M.outcome_letter(False, **good, both_classed=False) == 'b'
+    assert M.outcome_letter(False, **dict(good, inside_where_read=False), both_classed=False) == 'd'
+    assert M.is_classed(dict(cls='holds')) and not M.is_classed(dict(cls='no class')) and not M.is_classed(None)
+
+
+def _resampled(share_improves, K=101, seed=0):
+    """A planted E143 Resampled: per reference the name's stage error below the reference's by 0.05 on a share of
+    the resamples (and on all the flies, the last reference), by 0 on the rest."""
+    from experiments import E143_megamat_fly_sampling as E143
+    rng = np.random.default_rng(seed)
+    ref = 1.0 + 0.01 * rng.standard_normal((K, 8))
+    good = np.zeros(K, bool)
+    good[:int(round(share_improves * (K - 1)))] = True
+    good[-1] = True
+    name = ref - np.where(good, 0.05, 0.0)[:, None]
+    return E143.Resampled(mega={'stage': {'E170:con': name, 'E170:start': ref, 'family': ref + 0.1}}, guard={},
+                          panels={}, guard_panels={})
+
+
+def test_class_shares_and_the_near_tie():
+    rec = dict(cls='holds', megamat=dict(complete=True, se=0.01, spread=0.02, change=-0.05), stages={}, panels={},
+               reasons=[], control_fall=None)
+    krow, rows = M.class_shares(rec, 'E170:con', 'E170:start', _resampled(0.9), F.T_WIRINGS)
+    assert krow['share_scored'] == pytest.approx(0.9) and not krow['near_tie'] and krow['cls_all_flies'] == 'holds'
+    assert krow['reference'] == 'E170:start' and rows and rows[0]['statistic'] == 'megamat'
+    krow, _ = M.class_shares(rec, 'E170:con', 'E170:start', _resampled(0.7), F.T_WIRINGS)
+    assert krow['share_scored'] == pytest.approx(0.7) and krow['near_tie']
+    # against the family the same name improves on every resample
+    krow, _ = M.class_shares(rec, 'E170:con', 'family', _resampled(0.7), F.T_WIRINGS)
+    assert krow['share_scored'] == 1.0
+    sub = M.restrict_to(_resampled(0.5), 'E170:con', 'E170:start', F.T_WIRINGS)
+    assert set(sub.mega['stage']) == {'E170:con', 'family'} and sub.mega['stage']['family'].shape == (101, 4)
+
+
+def test_constraint_rows_and_meets_both():
+    rec = _co_rec()
+    cr = dict(co_matched_a=rec['ceilings']['a']['ceiling'] + 0.1, co_matched_b=1.0, excess_a=0.5, excess_b=0.0,
+              co_record=2.5, excess_record_a=1.0, excess_record_b=2.0)
+    df = M.constraint_rows({('start', 'S'): cr, ('con', 'T'): cr}, rec)
+    assert len(df) == 4 and set(df.half) == {'a', 'b'}
+    b = df[(df.point == 'start') & (df.half == 'b')].iloc[0]
+    assert b.floor == pytest.approx(rec['ceilings']['b']['half_mean'] - rec['ceilings']['b']['atyp'])
+    assert b.mark == "below the flies' range" and df[df.half == 'a'].mark.eq('').all()
+    h = pd.DataFrame([dict(eval=0, loss_sim=0.95, excess_a=0.0, excess_b=0.0, hold_ok_real=True),
+                      dict(eval=1, loss_sim=0.90, excess_a=0.0, excess_b=0.0, hold_ok_real=False),
+                      dict(eval=2, loss_sim=0.93, excess_a=0.0, excess_b=0.3, hold_ok_real=True),
+                      dict(eval=3, loss_sim=0.97, excess_a=0.0, excess_b=0.0, hold_ok_real=True)])
+    assert M.meets_both(h) == dict(n_meet_both=2, lowest_strength=0.95, lowest_strength_eval=0)
+    assert M.meets_both(h.iloc[1:3])['n_meet_both'] == 0
+
+
+def test_claws_after_beside():
+    stages = ('kc_claw', 'kc_soma')
+    sp = dict(stage=0.020, kc_claw=0.03, kc_soma=0.04)
+    twin = {w: dict(stage=0.90, kc_claw=0.8, kc_soma=0.9) for w in F.T_WIRINGS}
+    con = {w: dict(stage=0.905, kc_claw=0.8, kc_soma=0.9) for w in F.T_WIRINGS}
+    con_after = {w: dict(stage=0.95, kc_claw=0.85, kc_soma=0.9) for w in F.T_WIRINGS}
+    r = M.claws_after_beside(dict(con=con, twin=twin), dict(con=con_after, twin=twin), sp, stages, F.T_WIRINGS)
+    assert r['con']['stage_before'] == pytest.approx(0.905) and r['con']['stage_after'] == pytest.approx(0.95)
+    assert r['price']['within_bar_before'] and not r['price']['within_bar_after'] and r['price']['near_tie']
+    r = M.claws_after_beside(dict(con=con, twin=twin), dict(con=con, twin=twin), sp, stages, F.T_WIRINGS)
+    assert not r['price']['near_tie']
