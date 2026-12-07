@@ -1303,7 +1303,129 @@ OPEN_POINTS: Tuple[dict, ...] = (
                   "of its flies for part K; on atlas about an hour or two per reading in one process",
          alternative='the grid by its own flies at halves of 2 and the largest half only'),
 )
-RULINGS: Optional[Dict[str, object]] = None
+RULINGS_NOTE = 'notes/E169_rulings.md'
+RULINGS_PLANNER = 'a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-07 10:30'
+N_OWN_SPLITS_NINE = 100                 # ruling own_splits_at_largest (N_OWN_SPLITS, the lock's 20, stays)
+RULINGS: Optional[Dict[str, object]] = dict(
+    source=("notes/E169_rulings.md, 'Before any consistency was read by size over a calyx-only set: the lock's open "
+            "points' (planned by " + RULINGS_PLANNER + "; before parts S, V, K, H, M and O and the score), applied by "
+            "atlas's Opus code subagent"),
+    lock=("the lock stands byte for byte (sha256 cac6a187...), the identities with it; where a ruling differs from a "
+          "line of the lock (own_splits_at_largest, grid_identity, pairs_and_the_rule) or adds to it (the modes tied, "
+          "megamat read both ways, part H, the values beside), the ruling is of record"),
+    entry=("no class, outcome, threshold or name of the entry changes; its third planted test is withdrawn "
+           "(pairs_and_the_rule); nothing is chosen; whether Remy is asked is not decided here"),
+    points={
+        'check_scope': ("stands as coded: E150's check per reading on its first split, one mode per reading for every "
+                        "set, size and view. Tied: megamat's 16 odors take the mode of megamat's somata on 17, and all "
+                        "20 under the anchor rule takes the mode of all 20 under a scale per fly; each row's own check "
+                        "stays tabled. E143's check on the megamat stage error is not carried to a single stage"),
+        'own_splits_at_largest': ("changed (the draws; no class): read by own flies, halves of 2 use the draws read "
+                                  "once uses (N_DRAWS seeded, or every division); over the nine the largest half uses "
+                                  "E150's or E151's own splits where they are two halves of that size (the six 10, "
+                                  "set i 35, set j 10, all 20 E151's 200) and every other size 100 seeded splits or "
+                                  "every division where fewer (the first 20 are the lock's); over the grid's sets, "
+                                  "sizes above 2 keep the lock's 20"),
+        'odd_number_of_flies': ("stands as coded: two halves of k at every size; the entry's rows at 5 and 6 and at 3 "
+                                "and 4 are quoted beside the curve as the values of record"),
+        'read_once_reading_of_the_six': "stands as coded: E134's reading as scored, the one E150's check used",
+        'apl16_off_curve': ("stands as coded: a half of the TNT recordings sets the noise and the criterion and all 11 "
+                            "control recordings set the curve; it applies only if APL off fails its check here"),
+        'parts_statistics': "stands as coded: on the values, as the entry defines the parts",
+        'follows_rule_reading': ("stands as coded: the rule against the median Spearman consistency; beside, naming "
+                                 "nothing: the median Pearson correlation per size, the rule's value and the departure "
+                                 "per size, the departure at halves of 2, the first size at which the measured median "
+                                 "reaches 0.8, and the two ratios of part_h['form']"),
+        'range_with_three': ("stands as coded, in the reading's mode: megamat's range is each fly left out, at halves "
+                             "of 1; a single fly's own reading that cannot be made is read once and marked; the need "
+                             "at halves of 1 over all four flies goes beside the need at halves of 2"),
+        'lower_bound_noise': ("stands as coded: the noise at halves of 2; the variance against all four flies is the "
+                              "as-scored one (read once) in either mode"),
+        'megamat_16_odors': ("stands as coded: E143's rule, the value of record and the identity; beside, with no "
+                             "name: the 16 odors by E152's part view (strength a multiple of the mean over the 16, the "
+                             "one-fly unit on the 16, no re-read)"),
+        'fifth_fly': ("stands as coded: read once, beside, no name; megamat's four are tabled read once beside it "
+                      "whatever their mode"),
+        'grid_saved_halves': ("stands as coded for a reading whose grid identity returns (grid_identity); otherwise "
+                              "every half of the grid is read here for that reading"),
+        'pattern_at_all20': "stands as coded: not given for all 20",
+        'four_flies_inf': ("stands as coded: a subset with no positive signal is not within a factor of two of a "
+                           "finite need; the share of such subsets goes beside"),
+        'megamat_name_order': ("stands as coded: a megamat has one name and the letter follows it; with no signal the "
+                               "lower bound is about 16, so 'out of reach' first would leave (c) unreachable, and the "
+                               "entry's planted test asks that a set with no signal read 'no gain with number'; 'at "
+                               "the edge' takes (d) by elimination and is written with its own name"),
+        'outcome_a_scope': ("made precise: (a) counts validation2's set i, all 20 under a scale per fly, and the APL16 "
+                            "panel with APL on and with APL off, on strength over the nine; the anchor rule's row is "
+                            "beside and enters no letter"),
+        'grid_identity': ("changed: one identity is added before part S: the own reader returns E158's saved parts for "
+                          "the family's cell on P3 at two saved halves of each reading with saved grid halves, within "
+                          "1e-9; a reading that misses is posted in chat.md and its grid halves are all read here; it "
+                          "is not (z)"),
+        'pairs_and_the_rule': ("the entry's third planted test is withdrawn: with halves drawn uniformly from one set "
+                               "of flies, noise that flies share enters the signal and the rest still falls as one "
+                               "over the flies to a half, so the curve keeps the rule's form; the test as coded stands "
+                               "in its place and a planted test of part H is added. 'Follows the rule' keeps its "
+                               "definition and tolerance: it reads the curve's form, not the flies' independence, and "
+                               "does not vouch for a need's level. Shared noise makes a need too low. Outcome (h) is "
+                               "coded before part S, as part H"),
+        'own_reads_cost': ("accepted: every reading whose check fails is read by each half's own flies; about 2 to 3 h "
+                           "of one atlas process if all 20 passes its check and up to about 8 h if it does not, no "
+                           "simulation, under the resource rules; all 20 is timed at its first size, and if its "
+                           "projection passes 6 h it is read at halves of 2, 3, 4, 6, 8 and 10, said in the note"),
+    },
+    part_h=dict(
+        what="outcome (h), beside: no name and no letter; after part K and before part M",
+        flies=("a fly is a date and a fly number: the 11 control recordings are of 8 flies (3 with both hemispheres), "
+               "the 8 TNT recordings of 7 flies (1 with both)"),
+        draw=("a draw by fly at size k takes 2k different flies, k to a half, and one recording of each (the seed takes "
+              "the hemisphere): a half holds k recordings, as by recording"),
+        sizes="2 to half the flies: control 2, 3, 4; TNT 2, 3",
+        draws=("in the reading's mode: N_DRAWS seeded per size read once; by own flies N_DRAWS at halves of 2 (the "
+               "pairs are read) and N_OWN_SPLITS_NINE at each larger size"),
+        sets="the nine at every size; the grid's three sets at halves of 2, and beyond only where no read is new",
+        reads=("per size the consistency, the signal and the noise; at halves of 2 the need by fly with the need by "
+               "recording, their ratio and the signals' difference; part K's subsets of four recordings of four flies "
+               "against the need by fly"),
+        reading=("both needs are always tabled; the stand-ins under (d) and the caveats under (a) quote the APL16 "
+                 "panel by fly beside by recording; (a)'s condition stays by recording, and a 'four flies can say it' "
+                 "that differs by fly makes (a) a near-tie"),
+        bound=("from the lock's counts alone: fully shared hemispheres leave the control flies' need by recording too "
+               "low by (1 + 0.055 x) / 0.945 and the TNT flies' by (1 + 0.036 x) / 0.964, x one recording's noise over "
+               "the signal; under a factor of two unless the need by fly passes about 65 and 104 to a half"),
+        form=("beside every 'follows the rule': the noise at each size times the size over the same at halves of 2, "
+              "and the signal at each size over the signal at halves of 2; under the rule both are 1"),
+        not_tested="noise shared by flies of one day or one batch",
+    ),
+    megamat=dict(
+        mode="the somata's check on 17 odors gives the mode of both odor sets; the claws have their own",
+        both_ways=("the somata on 17 and on 16 odors and the claws are tabled read once and by own pairs at halves of "
+                   "2, whatever the check: the need and the lower bound both ways; the range in the check's mode, and "
+                   "read once beside where the mode is own"),
+        letter=("the name and the letter are the check's mode's; the name in the other mode goes beside, and a letter "
+                "that differs there is a near-tie (rule 5)"),
+        names=("names for the somata on 16 odors (the outcome's) and on 17 (beside, (g)); the claws', the fifth fly's "
+               "and the part view's rows carry values and no name"),
+        rule=("'the rule is used at megamat only where the other readings follow it' is how the need is quoted, not a "
+              "condition of a letter: the letter's sentence says how many main readings follow the rule over the nine; "
+              "if none does, the need is written as by a rule that the other readings do not follow"),
+        a_and_d=("as coded, (a) needs all four readings of part K to say it; ideal flies planted with a need of 12 or "
+                 "more read 'no' in at least five of six plantings, so a megamat 'within reach' that takes (d) is "
+                 "written with the readings that read 'no' and the planted yardstick beside"),
+    ),
+    beside=["all 20: the odors that each half and both halves hold, per size",
+            "(e) for every main reading, summed over part K's four of record",
+            "part O: megamat's lower bound and the largest need of its range beside the need",
+            "the planted yardsticks (part planted), which replace the planner's figures in the note"],
+    cost=dict(accepted="about 2 to 3 h of one process if all 20 passes its check, up to about 8 h if not",
+              shared_read="all 20's two rules may share one read of a run by a half, if identity 2b still returns",
+              fallback="all 20 at halves of 2, 3, 4, 6, 8 and 10 if its projection passes 6 h"),
+    discipline=("megamat is read last; a question of reading raised by parts S, V, K or H goes to a planner before "
+                "part M, with the values named; a code error found after a part is read is named in chat.md before "
+                "the re-read, and the first tables are kept under a dated name"),
+    edits=dict(before_part_s=['1', '2', '3', '4', '5', '11', '12', '13'], before_part_v=['6'], before_part_k=['7'],
+               before_part_m=['8', '9'], before_the_score=['10'], note='the edits are in notes/E169_rulings.md'),
+)
 
 DEFINITIONS: Dict[str, str] = {
     'readings': "megamat's four (part M); validation2's six (set k), sets i and j, all 20 under a scale per fly with "
@@ -1760,8 +1882,11 @@ def require_identity(lock: Mapping) -> dict:
 # the rulings
 
 def rulings_contents() -> dict:
+    """The rulings' record: RULINGS, the note's sha256 as it stood when it was written, the lock's and identity.json's
+    sha256."""
     return json.loads(json.dumps(_jsonable(dict(
         experiment=EXPERIMENT, record="the planner's rulings on the lock's open points (not the lock)",
+        planner=RULINGS_PLANNER, note=RULINGS_NOTE, note_sha256=_sha256(_shared(RULINGS_NOTE)),
         rulings=RULINGS, lock_sha256=_sha256(LOCK_COPY),
         identity_json_sha256=_sha256(results_dir() / 'identity.json'), host=_host(), time=_now(),
         commits=H.code_commits()))))
