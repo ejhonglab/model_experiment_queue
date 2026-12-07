@@ -1,0 +1,1372 @@
+{
+ "experiment": "E169_flies_per_half",
+ "part": "lock (part L)",
+ "script": "experiments/E169_flies_per_half.py",
+ "planner": "atlas's Fable planner, claude-fable-5-2 (proposed 2026-12-07 09:30; moved 09:38)",
+ "entry": "experiment_priorities.md item E169 (proposed by atlas's Fable planner 2026-12-07 09:30, moved on Tom's word of 2026-12-07 about 09:40; claimed by atlas 2026-12-07 09:58)",
+ "host": "atlas",
+ "time": "2026-12-07 10:27",
+ "commits": {
+  "queue_commit": "0e1a184cbae90508dce77bc3ce7ff62e0c50b064",
+  "queue_dirty": true,
+  "pyolfsysm_commit": "b1e89d7d119bbbb4888f31de4d94938dbc4bd60a",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ },
+ "definitions": {
+  "readings": "megamat's four (part M); validation2's six (set k), sets i and j, all 20 under a scale per fly with the anchor rule beside; the APL16 panel with APL on and APL off; beside, the two mixture panels",
+  "sets": "the nine at pn_inhadd 1000 (E150's SETS['inhadd1000']), a value the mean over T; the grid's eight cells at each of its three rungs (E158's CELLS), a value the mean over the eight wirings",
+  "error": "strength by odor in the reading's one-fly units of all its flies (E154's part_split on the saved parts, kcq/population_fit.py's units); the pattern of sharing and all views beside; read once by all the reading's flies and a half changing the reference only where the reading's check passes, otherwise each half by its own flies on 20 seeded splits",
+  "consistency": "Spearman rho over a set between its values against two disjoint halves of k flies, over 200 seeded draws (E143's disjoint_halves, seed 0) or every division where there are fewer: the median and the least (the 5th percentile with more than 35 draws)",
+  "parts": "the signal the covariance over the set between the values against the two halves, averaged over the draws; the noise the variance within a half less the signal; the rule: noise falls as 1 / k",
+  "need": "4 x the noise of one fly over the signal, both at halves of 2; a signal not positive: \"no gain with number\"",
+  "range": "the need with each fly left out, and each pair left out where the reading has six or more",
+  "lower_bound": "megamat's need with the signal replaced by the variance over the set of the values against all four flies",
+  "megamat_odors": "megamat's 17 of record and the 16 without aa",
+  "part_k": "200 seeded subsets of four (seed 0) at each reading with 8 or more flies, each subset's need from its own three divisions, against the reading's own",
+  "flies_that_exist": "megamat's four with the fifth beside; the 14 older flies, 4 readable now (E159's group 'noise SD'); each megamat odor but aa given to 6 to 14 older flies (E159's inventory_odors.csv)"
+ },
+ "readings": {
+  "validation2/k": {
+   "label": "validation2, the six that every score uses",
+   "role": "main",
+   "key": "kc_soma/validation2/on",
+   "table": "validation2/k",
+   "input": "validation2",
+   "flies": [
+    "2023-10-19/1",
+    "2023-10-25/1",
+    "2023-10-25/2",
+    "2023-12-13/1",
+    "2023-12-19/1",
+    "2023-12-19/2"
+   ],
+   "n_flies": 6,
+   "odors": [
+    "paa",
+    "B-myr",
+    "-bCar",
+    "1-3ol",
+    "1o3one",
+    "1p3one",
+    "2-mib",
+    "EtOct",
+    "PEA",
+    "Z4-7al",
+    "bbenz",
+    "ger",
+    "guai",
+    "long",
+    "mchav"
+   ],
+   "kept_odors": null,
+   "sizes": [
+    2,
+    3
+   ],
+   "first_split": [
+    [
+     0,
+     1,
+     2
+    ],
+    [
+     3,
+     4,
+     5
+    ]
+   ],
+   "saved_own_ok": true,
+   "once_only": false
+  },
+  "validation2/i": {
+   "label": "validation2, set i",
+   "role": "main",
+   "key": "kc_soma/validation2/on",
+   "table": "validation2/i",
+   "input": "validation2",
+   "flies": [
+    "2023-10-16/2",
+    "2023-10-16/3",
+    "2023-11-03/1",
+    "2023-11-03/3",
+    "2023-11-07/2",
+    "2023-11-21/1",
+    "2023-11-29/3",
+    "2023-11-29/4"
+   ],
+   "n_flies": 8,
+   "odors": [
+    "paa",
+    "+pul",
+    "1-3ol",
+    "1o3one",
+    "2-mba",
+    "EtOct",
+    "PEA",
+    "guai",
+    "menth",
+    "sab"
+   ],
+   "kept_odors": null,
+   "sizes": [
+    2,
+    3,
+    4
+   ],
+   "first_split": [
+    [
+     0,
+     1,
+     2,
+     3
+    ],
+    [
+     4,
+     5,
+     6,
+     7
+    ]
+   ],
+   "saved_own_ok": true,
+   "once_only": false
+  },
+  "validation2/j": {
+   "label": "validation2, set j",
+   "role": "main",
+   "key": "kc_soma/validation2/on",
+   "table": "validation2/j",
+   "input": "validation2",
+   "flies": [
+    "2023-10-17/1",
+    "2023-10-17/2",
+    "2023-11-02/1",
+    "2023-11-02/2",
+    "2023-12-06/1",
+    "2023-12-06/2"
+   ],
+   "n_flies": 6,
+   "odors": [
+    "paa",
+    "-bCar",
+    "1p3one",
+    "2-mba",
+    "PEA",
+    "guai",
+    "long",
+    "mchav",
+    "menth",
+    "sab"
+   ],
+   "kept_odors": null,
+   "sizes": [
+    2,
+    3
+   ],
+   "first_split": [
+    [
+     0,
+     1,
+     2
+    ],
+    [
+     3,
+     4,
+     5
+    ]
+   ],
+   "saved_own_ok": true,
+   "once_only": false
+  },
+  "validation2/all20/scale_per_fly": {
+   "label": "validation2, all 20 under a scale per fly",
+   "role": "main",
+   "key": "kc_soma/validation2/on",
+   "table": "",
+   "input": "validation2",
+   "flies": [
+    "2023-10-16/2",
+    "2023-10-16/3",
+    "2023-10-17/1",
+    "2023-10-17/2",
+    "2023-10-19/1",
+    "2023-10-25/1",
+    "2023-10-25/2",
+    "2023-11-02/1",
+    "2023-11-02/2",
+    "2023-11-03/1",
+    "2023-11-03/3",
+    "2023-11-07/2",
+    "2023-11-21/1",
+    "2023-11-29/3",
+    "2023-11-29/4",
+    "2023-12-06/1",
+    "2023-12-06/2",
+    "2023-12-13/1",
+    "2023-12-19/1",
+    "2023-12-19/2"
+   ],
+   "n_flies": 20,
+   "odors": [
+    "paa",
+    "-aPine",
+    "euc",
+    "B-myr",
+    "+pul",
+    "-bCar",
+    "1-3ol",
+    "1o3one",
+    "1p3one",
+    "2-mba",
+    "2-mib",
+    "EtOct",
+    "PEA",
+    "Z4-7al",
+    "bbenz",
+    "geos",
+    "ger",
+    "guai",
+    "long",
+    "mchav",
+    "menth",
+    "sab"
+   ],
+   "kept_odors": null,
+   "sizes": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "first_split": [
+    [
+     2,
+     3,
+     4,
+     6,
+     8,
+     10,
+     11,
+     13,
+     16,
+     19
+    ],
+    [
+     0,
+     1,
+     5,
+     7,
+     9,
+     12,
+     14,
+     15,
+     17,
+     18
+    ]
+   ],
+   "saved_own_ok": true,
+   "once_only": false
+  },
+  "validation2/all20/anchor": {
+   "label": "validation2, all 20 under the anchor rule",
+   "role": "main",
+   "key": "kc_soma/validation2/on",
+   "table": "",
+   "input": "validation2",
+   "flies": [
+    "2023-10-16/2",
+    "2023-10-16/3",
+    "2023-10-17/1",
+    "2023-10-17/2",
+    "2023-10-19/1",
+    "2023-10-25/1",
+    "2023-10-25/2",
+    "2023-11-02/1",
+    "2023-11-02/2",
+    "2023-11-03/1",
+    "2023-11-03/3",
+    "2023-11-07/2",
+    "2023-11-21/1",
+    "2023-11-29/3",
+    "2023-11-29/4",
+    "2023-12-06/1",
+    "2023-12-06/2",
+    "2023-12-13/1",
+    "2023-12-19/1",
+    "2023-12-19/2"
+   ],
+   "n_flies": 20,
+   "odors": [
+    "paa",
+    "-aPine",
+    "euc",
+    "B-myr",
+    "+pul",
+    "-bCar",
+    "1-3ol",
+    "1o3one",
+    "1p3one",
+    "2-mba",
+    "2-mib",
+    "EtOct",
+    "PEA",
+    "Z4-7al",
+    "bbenz",
+    "geos",
+    "ger",
+    "guai",
+    "long",
+    "mchav",
+    "menth",
+    "sab"
+   ],
+   "kept_odors": null,
+   "sizes": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "first_split": [
+    [
+     2,
+     3,
+     4,
+     6,
+     8,
+     10,
+     11,
+     13,
+     16,
+     19
+    ],
+    [
+     0,
+     1,
+     5,
+     7,
+     9,
+     12,
+     14,
+     15,
+     17,
+     18
+    ]
+   ],
+   "saved_own_ok": true,
+   "once_only": false
+  },
+  "apl16/on": {
+   "label": "the APL16 panel, control flies",
+   "role": "main",
+   "key": "kc_soma/apl16/on",
+   "table": "apl16/on",
+   "input": "apl16",
+   "flies": [
+    "2024-07-10/2/L",
+    "2024-07-10/2/R",
+    "2024-07-12/2/L",
+    "2024-07-26/4/R",
+    "2024-08-01/3/L",
+    "2024-08-01/3/R",
+    "2024-08-02/5/R",
+    "2024-08-09/3/L",
+    "2024-08-09/3/R",
+    "2024-08-14/1/L",
+    "2024-08-30/3/R"
+   ],
+   "n_flies": 11,
+   "odors": [
+    "2h",
+    "IaA",
+    "pa",
+    "2-but",
+    "eb",
+    "ep",
+    "6al",
+    "t2h",
+    "1-8ol",
+    "1-5ol",
+    "1-6ol",
+    "ms",
+    "paa",
+    "-aPine",
+    "euc",
+    "B-myr"
+   ],
+   "kept_odors": null,
+   "sizes": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "first_split": [
+    [
+     0,
+     2,
+     4,
+     6,
+     7
+    ],
+    [
+     1,
+     3,
+     5,
+     8,
+     9,
+     10
+    ]
+   ],
+   "saved_own_ok": true,
+   "once_only": false
+  },
+  "apl16/off": {
+   "label": "the APL16 panel, APL output blocked (TNT)",
+   "role": "main",
+   "key": "kc_soma/apl16/off",
+   "table": "apl16/off",
+   "input": "apl16",
+   "flies": [
+    "2024-07-17/2/L",
+    "2024-07-17/3/L",
+    "2024-07-25/1/L",
+    "2024-08-01/4/R",
+    "2024-08-02/5/L",
+    "2024-08-07/3/L",
+    "2024-08-14/3/L",
+    "2024-08-14/3/R"
+   ],
+   "n_flies": 8,
+   "odors": [
+    "2h",
+    "IaA",
+    "pa",
+    "2-but",
+    "eb",
+    "ep",
+    "6al",
+    "t2h",
+    "1-8ol",
+    "1-5ol",
+    "1-6ol",
+    "ms",
+    "paa",
+    "-aPine",
+    "euc",
+    "B-myr"
+   ],
+   "kept_odors": null,
+   "sizes": [
+    2,
+    3,
+    4
+   ],
+   "first_split": [
+    [
+     0,
+     1,
+     2,
+     3
+    ],
+    [
+     4,
+     5,
+     6,
+     7
+    ]
+   ],
+   "saved_own_ok": false,
+   "once_only": false
+  },
+  "cmix": {
+   "label": "the control mixtures (held out)",
+   "role": "beside",
+   "key": "kc_soma/cmix/on",
+   "table": "cmix",
+   "input": "mixtures",
+   "flies": [
+    "2022-03-29/2",
+    "2022-04-04/1",
+    "2022-07-20/2",
+    "2022-07-25/2"
+   ],
+   "n_flies": 4,
+   "odors": [
+    "ms",
+    "va",
+    "fur",
+    "2h",
+    "1o3ol",
+    "cmix0",
+    "cmix-1",
+    "cmix-2"
+   ],
+   "kept_odors": null,
+   "sizes": [
+    2
+   ],
+   "first_split": [
+    [
+     0,
+     1
+    ],
+    [
+     2,
+     3
+    ]
+   ],
+   "saved_own_ok": true,
+   "once_only": false
+  },
+  "kmix": {
+   "label": "the kiwi mixtures (beside)",
+   "role": "beside",
+   "key": "kc_soma/kmix/on",
+   "table": "kmix",
+   "input": "mixtures",
+   "flies": [
+    "2022-07-01/1",
+    "2022-07-02/1",
+    "2022-07-02/2",
+    "2022-07-11/1",
+    "2022-07-11/2",
+    "2022-07-12/3",
+    "2022-07-12/5"
+   ],
+   "n_flies": 7,
+   "odors": [
+    "EtOH",
+    "IAol",
+    "IaA",
+    "ea",
+    "eb",
+    "kmix0",
+    "kmix-1",
+    "kmix-2"
+   ],
+   "kept_odors": null,
+   "sizes": [
+    2,
+    3
+   ],
+   "first_split": [
+    [
+     0,
+     1,
+     2
+    ],
+    [
+     3,
+     4,
+     5,
+     6
+    ]
+   ],
+   "saved_own_ok": true,
+   "once_only": false
+  },
+  "megamat/kc_soma": {
+   "label": "megamat's KC somata, 17 odors",
+   "role": "megamat",
+   "key": "kc_soma/megamat/on",
+   "table": "megamat/kc_soma",
+   "input": "megamat",
+   "flies": [
+    "2022-10-10/1",
+    "2022-10-10/2",
+    "2022-10-11/1",
+    "2022-11-10/1"
+   ],
+   "n_flies": 4,
+   "odors": [
+    "2h",
+    "IaA",
+    "pa",
+    "2-but",
+    "eb",
+    "ep",
+    "6al",
+    "t2h",
+    "1-8ol",
+    "1-5ol",
+    "1-6ol",
+    "ms",
+    "B-cit",
+    "Lin",
+    "aa",
+    "benz",
+    "va"
+   ],
+   "kept_odors": null,
+   "sizes": [
+    2
+   ],
+   "first_split": [
+    [
+     0,
+     1
+    ],
+    [
+     2,
+     3
+    ]
+   ],
+   "saved_own_ok": true,
+   "once_only": false
+  },
+  "megamat/kc_soma/no_aa": {
+   "label": "megamat's KC somata without aa, 16 odors",
+   "role": "megamat",
+   "key": "kc_soma/megamat/on",
+   "table": "megamat/kc_soma",
+   "input": "megamat",
+   "flies": [
+    "2022-10-10/1",
+    "2022-10-10/2",
+    "2022-10-11/1",
+    "2022-11-10/1"
+   ],
+   "n_flies": 4,
+   "odors": [
+    "2h",
+    "IaA",
+    "pa",
+    "2-but",
+    "eb",
+    "ep",
+    "6al",
+    "t2h",
+    "1-8ol",
+    "1-5ol",
+    "1-6ol",
+    "ms",
+    "B-cit",
+    "Lin",
+    "aa",
+    "benz",
+    "va"
+   ],
+   "kept_odors": [
+    "2h",
+    "IaA",
+    "pa",
+    "2-but",
+    "eb",
+    "ep",
+    "6al",
+    "t2h",
+    "1-8ol",
+    "1-5ol",
+    "1-6ol",
+    "ms",
+    "B-cit",
+    "Lin",
+    "benz",
+    "va"
+   ],
+   "sizes": [
+    2
+   ],
+   "first_split": [
+    [
+     0,
+     1
+    ],
+    [
+     2,
+     3
+    ]
+   ],
+   "saved_own_ok": true,
+   "once_only": false
+  },
+  "megamat/kc_claw": {
+   "label": "megamat's KC claws (beside)",
+   "role": "megamat",
+   "key": "kc_claw/megamat/on",
+   "table": "megamat/kc_claw",
+   "input": "megamat",
+   "flies": [
+    "2023-04-11__fly02__megamat1",
+    "2023-04-11__fly03__megamat1",
+    "2023-04-13__fly01__megamat1_001",
+    "2023-04-15__fly02__megamat1"
+   ],
+   "n_flies": 4,
+   "odors": [
+    "2h",
+    "IaA",
+    "pa",
+    "2-but",
+    "eb",
+    "ep",
+    "6al",
+    "t2h",
+    "1-8ol",
+    "1-5ol",
+    "1-6ol",
+    "ms",
+    "B-cit",
+    "Lin",
+    "aa",
+    "benz",
+    "va"
+   ],
+   "kept_odors": null,
+   "sizes": [
+    2
+   ],
+   "first_split": [
+    [
+     0,
+     1
+    ],
+    [
+     2,
+     3
+    ]
+   ],
+   "saved_own_ok": true,
+   "once_only": false
+  },
+  "megamat/kc_soma/fifth": {
+   "label": "megamat's KC somata with the fifth soma fly (beside; read once)",
+   "role": "megamat",
+   "key": "kc_soma/megamat/on",
+   "table": "megamat/kc_soma",
+   "input": "megamat",
+   "flies": [
+    "2022-10-10/1",
+    "2022-10-10/2",
+    "2022-10-11/1",
+    "2022-11-10/1",
+    "2023-04-11/3/megamat1_redo"
+   ],
+   "n_flies": 5,
+   "odors": [
+    "2h",
+    "IaA",
+    "pa",
+    "2-but",
+    "eb",
+    "ep",
+    "6al",
+    "t2h",
+    "1-8ol",
+    "1-5ol",
+    "1-6ol",
+    "ms",
+    "B-cit",
+    "Lin",
+    "aa",
+    "benz",
+    "va"
+   ],
+   "kept_odors": null,
+   "sizes": [
+    2
+   ],
+   "first_split": [
+    [
+     0,
+     1
+    ],
+    [
+     2,
+     3,
+     4
+    ]
+   ],
+   "saved_own_ok": true,
+   "once_only": true
+  }
+ },
+ "sets": {
+  "nine": {
+   "members": [
+    "E136:A1",
+    "E139:F_inhadd1000",
+    "E139:B_inhadd1000",
+    "E139:K_inhadd1000",
+    "E141:D1.8_inhadd1000",
+    "E141:D5.8_inhadd1000",
+    "E141:N_inhadd1000",
+    "E141:G_inhadd1000",
+    "E141:S_inhadd1000"
+   ],
+   "wirings": [
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ]
+  },
+  "grid_a31p4": {
+   "members": [
+    "a31p4_k5p832_b1",
+    "a31p4_k5p832_b0p155",
+    "a31p4_k3p24_b1",
+    "a31p4_k3p24_b0p155",
+    "a31p4_k1p8_b1",
+    "a31p4_k1p8_b0p155",
+    "a31p4_k1_b0p155",
+    "a31p4_k1_b1"
+   ],
+   "wirings": [
+    "real",
+    "P1",
+    "P2",
+    "M1",
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ]
+  },
+  "grid_a314": {
+   "members": [
+    "a314_k5p832_b1",
+    "a314_k5p832_b0p155",
+    "a314_k3p24_b1",
+    "a314_k3p24_b0p155",
+    "a314_k1p8_b1",
+    "a314_k1p8_b0p155",
+    "a314_k1_b1",
+    "a314_k1_b0p155"
+   ],
+   "wirings": [
+    "real",
+    "P1",
+    "P2",
+    "M1",
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ]
+  },
+  "grid_a1000": {
+   "members": [
+    "a1000_k5p832_b1",
+    "a1000_k3p24_b0p155",
+    "a1000_k1p8_b1",
+    "a1000_k5p832_b0p155",
+    "a1000_k3p24_b1",
+    "a1000_k1p8_b0p155",
+    "a1000_k1_b1",
+    "a1000_k1_b0p155"
+   ],
+   "wirings": [
+    "real",
+    "P1",
+    "P2",
+    "M1",
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ]
+  }
+ },
+ "draws": {
+  "n_draws": 200,
+  "draw_seed": 0,
+  "n_own_splits": 20,
+  "own_seed": 0,
+  "check_tol": 0.02,
+  "splits_all_max": 35,
+  "least_percentile": 5.0,
+  "n_subsets_of_four": 200,
+  "subset_seed": 0,
+  "k_min_flies": 8
+ },
+ "rule": {
+  "target_rho": 0.8,
+  "need_factor": 4.000000000000001,
+  "parts_half": 2,
+  "range_pairs_min": 6
+ },
+ "thresholds": {
+  "decided_median": 0.8,
+  "decided_least": 0.5,
+  "rises_by": 0.1,
+  "rule_tol": 0.1,
+  "four_share": 0.8,
+  "four_factor": 2.0,
+  "within_reach_max": 7,
+  "at_edge": [
+   8,
+   9
+  ],
+  "out_of_reach_lb": 10
+ },
+ "views": [
+  "strength",
+  "pattern",
+  "sharing",
+  "breadth",
+  "all"
+ ],
+ "names": {
+  "decided_at_size": "\"decided at a size\": 0.8 or more at the median and 0.5 or more at the least (E150's)",
+  "rises_with_number": "\"rises with number\": the consistency at a reading's largest half exceeds that at halves of 2 by 0.1 or more at the median",
+  "follows_rule": "\"follows the rule\": the parts taken at halves of 2 give the measured consistency at every larger size within 0.1",
+  "four_flies_can_say": "\"four flies can say it\" (a reading): 0.8 or more of its subsets of four give a need within a factor of 2 of the reading's own",
+  "within_reach": "megamat \"within reach\": its need is 7 to a half or fewer over its whole range",
+  "at_the_edge": "megamat \"at the edge\": 8 or 9",
+  "out_of_reach": "megamat \"out of reach\": its lower bound is 10 or more",
+  "no_gain_with_number": "megamat \"no gain with number\": its signal is not positive anywhere in its range",
+  "not_told_by_four_flies": "megamat otherwise \"not told by four flies\"",
+  "note": "descriptions only: no class of record is made or changed by them"
+ },
+ "outcomes": {
+  "z": "An identity fails (1 in 20): it stops at the lock.",
+  "b": "Out of reach (1 in 4): twenty flies or more would be needed, and 18 exist if every older fly could be read; asking Remy is not supported on this count.",
+  "c": "No gain with number (1 in 4): on strength the calyx settings do not differ at megamat's somata by more than its flies' noise at any number; (b)'s conclusion by another route.",
+  "a": "Within reach (1 in 10): megamat's need is within reach, and four flies can say it at the readings where that was checked; asking Remy for the older flies' traces is supported on this count, and goes to Tom with the caveats named.",
+  "d": "Not told by four flies (7 in 20): megamat's own flies cannot give the number; the other soma readings' needs over the calyx-only sets are given as stand-ins and as a description, and the decision stays open.",
+  "e": "Beside: whether the readings with many flies rise with number and follow the rule.",
+  "f": "Beside: whether the views that decide do so at 2 or 3 flies to a half.",
+  "g": "Beside: megamat with aa, with the fifth soma fly, and at its claws.",
+  "h": "Beside: the APL16 panel's halves drawn by fly and not by recording.",
+  "i": "Beside: the need against the flies per odor of the older flies."
+ },
+ "outcome_order": [
+  "z",
+  "b",
+  "c",
+  "a",
+  "d"
+ ],
+ "outcome_rule": "the first of (z), (b), (c), (a), (d) that applies, on strength over the nine at megamat's 16 odors; (e) to (i) beside",
+ "identities": {
+  "1": "E143's table by the size of a half over all its settings (count_consistency.csv: median, lo, hi, share_ge_high, share_lt_low, n_settings) returns through `values` read once and `consistency_draws` with E143's draws (disjoint_halves, 200, seed 0) on E152's and E148's saved parts (E135's three settings on the APL16 panel read by E143's read path, part views)",
+  "2": "E150's and E151's rows of the entry's table (strength over the nine at each reading's largest half, median and least) return through `own_errors` on E150's and E151's splits and `consistency_draws` / `summary`",
+  "2b": "the own reader (`read_half`) returns E152's saved own reading (E148's at megamat; E151's saved errors for all 20) of the family on P3 at both halves of each reading's first split (APL off with E150's paired control half)",
+  "3": "megamat's nine return E143's calyx.json kc_soma/inhadd1000 (median -0.17, least -0.23) and calyx_no_aa.json (0.52 / 0.28) read once on E143's three splits",
+  "tolerance": "1e-09 on every compared value (1e-09 on the reader's parts)"
+ },
+ "identity_tolerance": 1e-09,
+ "table_rows": [
+  {
+   "reading": "validation2/k",
+   "source": "E150_heldout_panels_calyx",
+   "keys": {
+    "key": "kc_soma/validation2/on"
+   },
+   "entry": [
+    0.9,
+    0.72
+   ]
+  },
+  {
+   "reading": "validation2/i",
+   "source": "E151_validation2_other_flies",
+   "keys": {
+    "set": "i",
+    "odors": "own"
+   },
+   "entry": [
+    0.48,
+    -0.4
+   ]
+  },
+  {
+   "reading": "validation2/j",
+   "source": "E151_validation2_other_flies",
+   "keys": {
+    "set": "j",
+    "odors": "own"
+   },
+   "entry": [
+    0.42,
+    -0.08
+   ]
+  },
+  {
+   "reading": "validation2/all20/scale_per_fly",
+   "source": "E151_validation2_other_flies",
+   "keys": {
+    "set": "all20",
+    "odors": "scale_per_fly"
+   },
+   "entry": [
+    0.56,
+    -0.0
+   ]
+  },
+  {
+   "reading": "validation2/all20/anchor",
+   "source": "E151_validation2_other_flies",
+   "keys": {
+    "set": "all20",
+    "odors": "anchor"
+   },
+   "entry": [
+    0.88,
+    0.82
+   ]
+  },
+  {
+   "reading": "apl16/on",
+   "source": "E150_heldout_panels_calyx",
+   "keys": {
+    "key": "kc_soma/apl16/on"
+   },
+   "entry": [
+    0.42,
+    -0.5
+   ]
+  },
+  {
+   "reading": "apl16/off",
+   "source": "E150_heldout_panels_calyx",
+   "keys": {
+    "key": "kc_soma/apl16/off"
+   },
+   "entry": [
+    0.2,
+    -0.47
+   ]
+  },
+  {
+   "reading": "cmix",
+   "source": "E150_heldout_panels_calyx",
+   "keys": {
+    "key": "kc_soma/cmix/on"
+   },
+   "entry": [
+    -0.58,
+    -0.75
+   ]
+  },
+  {
+   "reading": "kmix",
+   "source": "E150_heldout_panels_calyx",
+   "keys": {
+    "key": "kc_soma/kmix/on"
+   },
+   "entry": [
+    0.93,
+    0.85
+   ]
+  }
+ ],
+ "open_points": [
+  {
+   "id": "check_scope",
+   "point": "what \"where E143's check of 0.02 passes\" checks for a soma reading",
+   "code_now": "E150's read-once check per reading (`read_once_check`): the family's strength value (mean over T) against each half of the reading's first split (E150's, E151's or E143's), read once and by each half's own flies, within 0.02 on both; one mode per reading for every set, size and view, decided at the start of part S. On record already (E150's part_a_read_once_check.csv): validation2's six, the control mixtures and the APL16 panel with APL on fail it, APL off and the kiwi mixtures pass; sets i and j, all 20 and megamat's somata are not yet checked",
+   "alternative": "E143's own check (the megamat stage error on E136's split, passed) for every reading; or a check per reading and size (the family at every draw)"
+  },
+  {
+   "id": "own_splits_at_largest",
+   "point": "the own reading's splits at a reading's largest half",
+   "code_now": "20 seeded divisions at every size (`own_splits`), the largest included, read by this experiment's reader where not saved; the saved halves of E150's, E151's and E158's splits are used where a drawn half is one of them; the identity reads the largest half on E150's and E151's own splits",
+   "alternative": "at the largest half, all of E150's and E151's saved splits (10, 35, 200, ...) in place of the 20 seeded ones (no new read there, uneven numbers of draws by size)"
+  },
+  {
+   "id": "odd_number_of_flies",
+   "point": "the halves at a size where the number of flies is odd (the APL16 control flies 11, the kiwi mixtures 7)",
+   "code_now": "two disjoint halves of k each at every size, one fly or more left out (E143's count rule); the entry's '5 and 6' (E150's whole splits) only in identity 2",
+   "alternative": "at the largest size the whole split (k against n - k), as E150 drew it"
+  },
+  {
+   "id": "read_once_reading_of_the_six",
+   "point": "'read once by all the reading's flies' at validation2's six",
+   "code_now": "E134's reading as scored (all 20 flies set the curve and the noise; E143's and E150's 'all' row, which E143's shortcut and E150's check used)",
+   "alternative": "the six's own reading of all six (E152's 'own_all' row)"
+  },
+  {
+   "id": "apl16_off_curve",
+   "point": "APL off's own reading (the kc_soma reading sets APL off's curve on the control flies)",
+   "code_now": "a half of the APL output blocked (TNT) recordings sets the noise and the criterion; the curve is set on all 11 control recordings at every size (`read_half`); E150's and E158's saved APL-off halves, whose curve a paired half of the control flies set, are used only in identity 2",
+   "alternative": "the curve set on a paired control half of the same size (E150's pairing), or on the TNT half itself"
+  },
+  {
+   "id": "parts_statistics",
+   "point": "how the parts are computed over a set",
+   "code_now": "covariance and variances over the members with ddof 1 (members not finite in a draw left out), averaged over the draws; the noise at halves of 2 the mean within-half variance less the signal; the need NEED_FACTOR x 2 x noise / signal (4 x the noise of one fly over the signal), on the values (not their ranks) though the consistency is Spearman's",
+   "alternative": "the parts on the ranks of the values (so that the rule speaks to the Spearman consistency)"
+  },
+  {
+   "id": "follows_rule_reading",
+   "point": "what \"the parts taken at halves of 2 give the measured consistency\" compares",
+   "code_now": "the rule's S / (S + noise x 2 / k) against the median Spearman consistency at each larger size, within 0.10 at every one",
+   "alternative": "against the median Pearson correlation of the values"
+  },
+  {
+   "id": "range_with_three",
+   "point": "megamat's range (four flies: one left out leaves three, which have no halves of 2)",
+   "code_now": "where a left-out set has fewer than four flies the parts are taken at halves of 1 (three divisions of one fly against one; the noise of one fly read directly, need 4 x noise / signal); pairs are left out only where the reading has six or more",
+   "alternative": "megamat's range is its need alone (no fly left out), with the leave-one-out needs at halves of 1 beside"
+  },
+  {
+   "id": "lower_bound_noise",
+   "point": "the noise in megamat's lower bound",
+   "code_now": "the noise at halves of 2 over its three divisions, the variance of the values against all four flies in place of the signal (`lower_bound`)",
+   "alternative": "the noise from each fly left out (halves of 1)"
+  },
+  {
+   "id": "megamat_16_odors",
+   "point": "megamat's 16 odors without aa",
+   "code_now": "E143's rule (E138's 'without'): aa's entry counts as matching in strength, the number of entries and the 17 odors' units, curve and criterion kept (E143's 0.52 / 0.28 is the identity); the other views on 17",
+   "alternative": "a reading on 16 odors (strength relative to the mean over 16, the one-fly units on 16)"
+  },
+  {
+   "id": "fifth_fly",
+   "point": "megamat's somata with the fifth soma fly",
+   "code_now": "read once only (the model's rows read by the four flies' reading; the fifth fly's parts by E143's `_extra_fly_parts` rule), one-fly units of the five; beside, never a name",
+   "alternative": "each half by its own flies (the fifth fly is in no population a reading can hold now)"
+  },
+  {
+   "id": "grid_saved_halves",
+   "point": "the grid's saved own halves",
+   "code_now": "E158's saved halves where a drawn half is one of them (validation2's six: E151's 20; megamat: the six pairs; APL on: E134's paired halves, by their control flies), every other half read here; sets i and j, all 20 and the mixtures have none saved",
+   "alternative": "every half of the grid read here (no saved half used)"
+  },
+  {
+   "id": "pattern_at_all20",
+   "point": "the pattern of sharing for all 20 flies",
+   "code_now": "not given (E151's reading scores whole views under E137's partial reference; no split of its sharing parts exists); strength, sharing, breadth and all views given",
+   "alternative": "E154's split on E137's reference"
+  },
+  {
+   "id": "four_flies_inf",
+   "point": "\"within a factor of two\" where a need is infinite",
+   "code_now": "two infinite needs count as within; an infinite and a finite one do not; a need of 0 (noise not positive) is within only of another 0",
+   "alternative": "subsets with no positive signal left out of the share"
+  },
+  {
+   "id": "megamat_name_order",
+   "point": "the order of megamat's names where several apply",
+   "code_now": "'no gain with number', then 'out of reach' (lower bound 10 or more), then 'within reach' (every need over the range 7 or fewer), then 'at the edge' (every need 9 or fewer), else 'not told by four flies'; a need is rounded up to whole flies",
+   "alternative": "the entry's outcome order (z, b, c, a, d) read on the names directly"
+  },
+  {
+   "id": "outcome_a_scope",
+   "point": "(a)'s \"four flies can say it at the readings where that was checked\"",
+   "code_now": "every reading of part K (validation2's set i and all 20 under both rules, the APL16 panel with APL on and off) says it on strength over the nine; otherwise (a) falls to (d)",
+   "alternative": "a majority of the readings of part K"
+  },
+  {
+   "id": "grid_identity",
+   "point": "an identity for the grid",
+   "code_now": "none (the entry names none); the grid's reads are E158's, whose own step 0 had its identities",
+   "alternative": "E158's rule-2 consistency at its largest halves (step4_rule2.csv) through this path"
+  },
+  {
+   "id": "pairs_and_the_rule",
+   "point": "the entry's planted test \"flies that share noise in pairs fail 'follows the rule'\"",
+   "code_now": "not testable as written: averaged over uniform draws of disjoint halves, noise shared in any fixed way among flies enters the signal (as the mean covariance between flies) and the noise still falls exactly as 1 / k in expectation (the noise at k is (the mean variance less the mean covariance) / k), so the rule holds for paired flies in expectation; on planted pairs (8 to 14 flies, 200 to 300 members) the curve departed from the rule by 0.05 to 0.16, around the 0.10 tolerance, against 0.00 to 0.04 for independent flies, and the need came out at 0.15 to 0.45 of the need of the same noise drawn per fly. The test asserts what holds: the need biased low and the departure larger than independent flies' (test_planted_pairs_share_noise)",
+   "alternative": "detect pairs another way (outcome (h): the APL16 panel's halves drawn by fly, so that two hemispheres of one fly are never split), and read \"follows the rule\" as a description only"
+  },
+  {
+   "id": "own_reads_cost",
+   "point": "the own readings' cost",
+   "code_now": "every half not saved is read (no simulation; about 0.05 to 0.1 s a read): for a reading read by its own flies, 20 splits at each size over the nine (36 runs) and the grid (192 runs), and every pair of its flies for part K; on atlas about an hour or two per reading in one process",
+   "alternative": "the grid by its own flies at halves of 2 and the largest half only"
+  }
+ ],
+ "holds": [
+  "no simulation, no model run, no olfsysm change; nothing fitted, searched, chosen or weighted",
+  "no measure, gate, yardstick, rule for partial panels or class of record changed; the names are descriptions",
+  "validation2 has served once as a test set (E138's item 6); nothing here is chosen from that regression's classes or readings",
+  "the mixtures held out and described only",
+  "Pratyush's hemibrain only (the saved runs); no connectome table",
+  "Remy's processed data without the bouton fly 2022-10-21 fly02 and without her older megamat soma flies, of which only E159's saved stimulus-list tables are read",
+  "Yang's processed products only",
+  "whether Remy is asked is not decided here"
+ ],
+ "files": {
+  "e134_lock": {
+   "path": "<repo>/experiments/E134_lock.json",
+   "bytes": 116395,
+   "sha256": "30015d97ea916ae42ad5c8e85535604fc9ee431b04ad27e260c71fca8636f92c"
+  },
+  "e143_lock": {
+   "path": "<repo>/experiments/E143_lock.json",
+   "bytes": 70608,
+   "sha256": "0837a09a88e4faf738d4ca921b4262f39e2b918bbe817bc49649ea6962493a1c"
+  },
+  "e143_count": {
+   "path": "<shared>/results/E143_megamat_fly_sampling/count_consistency.csv",
+   "bytes": 2062,
+   "sha256": "ea56c689f33104bc0101243c58b325dafae72b1a4b0638016af87485f09e3237"
+  },
+  "e143_calyx": {
+   "path": "<shared>/results/E143_megamat_fly_sampling/calyx.json",
+   "bytes": 1514,
+   "sha256": "20dfea0cf30bf0163b03106b0ec2c28846193404cfad105578fbd1b09556c0ff"
+  },
+  "e143_calyx_no_aa": {
+   "path": "<shared>/results/E143_megamat_fly_sampling/calyx_no_aa.json",
+   "bytes": 602,
+   "sha256": "6e90c005f96145ee12d474bb4d9c13af1f47f2b6a9672824824dcacca238ce63"
+  },
+  "e150_lock": {
+   "path": "<repo>/experiments/E150_lock.json",
+   "bytes": 30682,
+   "sha256": "4a0082f8ba1adea1f48e18dc65fec044b2f10209edde4e4b8e8e4bd0efde6fe3"
+  },
+  "e150_summary": {
+   "path": "<shared>/results/E150_heldout_panels_calyx/part_a_consistency_summary.csv",
+   "bytes": 6112,
+   "sha256": "5c3b037708f16a23f15c1c90f24a2ee4e78cf80888ddd4cc083e5f5a88156af4"
+  },
+  "e150_check": {
+   "path": "<shared>/results/E150_heldout_panels_calyx/part_a_read_once_check.csv",
+   "bytes": 957,
+   "sha256": "443ef4f047c6ee29eeb0d09b06223f6bb1574f2d6ad1835b2f2df9e22333ace7"
+  },
+  "e151_lock": {
+   "path": "<repo>/experiments/E151_lock.json",
+   "bytes": 92908,
+   "sha256": "ab2ced7ee93685f2f193bce7d9ad4d56f5eed9e6d0118c6f8901c45b7332765e"
+  },
+  "e151_summary": {
+   "path": "<shared>/results/E151_validation2_other_flies/part_a_consistency_summary.csv",
+   "bytes": 11663,
+   "sha256": "bfbf8a5d9d28c47435bb61c27b04c8eccecb7cb7c412a07467c2d97cba019f38"
+  },
+  "e151_errors": {
+   "path": "<shared>/results/E151_validation2_other_flies/views/errors.parquet",
+   "bytes": 5402718,
+   "sha256": "98e7f354f0d05cef715e3729fe359fddf843deda4e8489b9dd034c62ad1d6956"
+  },
+  "e152_lock": {
+   "path": "<repo>/experiments/E152_lock.json",
+   "bytes": 46277,
+   "sha256": "b1923507c68ceafff406109b42b42f2ebb53b859d85d611fe8193fd3a2366544"
+  },
+  "e158_lock": {
+   "path": "<repo>/experiments/E158_lock.json",
+   "bytes": 36721,
+   "sha256": "4ffe42a1f7d6908f325cc7318cd25e5a75c5165755a95739bd9711cf40771814"
+  },
+  "e148_settings": {
+   "path": "<shared>/results/E148_megamat_other_views/views/settings.parquet",
+   "bytes": 8760261,
+   "sha256": "291a449c8694418873de93f641c82ac660d84b3bfd3d2e5f17f92ad5eb740751"
+  },
+  "e159_fly_odors": {
+   "path": "<shared>/results/E159_older_megamat_somata/inventory_fly_odors.csv",
+   "bytes": 1730,
+   "sha256": "f520849118e6988f0c43fa5f01985b394307f7b66b70a82234d4f5c1c8fb0265"
+  },
+  "e159_odors": {
+   "path": "<shared>/results/E159_older_megamat_somata/inventory_odors.csv",
+   "bytes": 635,
+   "sha256": "e7e7fe6f9e8ae9821402baecb47c817ab686209a8371cf7fee63b241030e9802"
+  },
+  "e148_flies_kc_soma": {
+   "path": "<shared>/results/E148_megamat_other_views/views/flies__kc_soma_megamat_on.parquet",
+   "bytes": 16326,
+   "sha256": "a575e8cde56c7603637375cd24734d0ee212b86f8430713c140d1e3ee9fbea42"
+  },
+  "e148_flies_kc_claw": {
+   "path": "<shared>/results/E148_megamat_other_views/views/flies__kc_claw_megamat_on.parquet",
+   "bytes": 16746,
+   "sha256": "01d897ae3e03e0387d51957ba5fcaf9799c3ea98aceaaaf15d445354b7c4acd8"
+  },
+  "e148_flies_pn_dendrite": {
+   "path": "<shared>/results/E148_megamat_other_views/views/flies__pn_dendrite_megamat_on.parquet",
+   "bytes": 57863,
+   "sha256": "f0e80b62430498c7f597962ab33ecd1f51036bcbd0b7a25cef4fd083dd7e9886"
+  },
+  "e148_flies_pn_bouton": {
+   "path": "<shared>/results/E148_megamat_other_views/views/flies__pn_bouton_megamat_on.parquet",
+   "bytes": 19741,
+   "sha256": "fde52311c8406c6e45062cd6f092f083aebe3946316b1f76b4746c15f5d8a911"
+  },
+  "e152_parts_validation2_k": {
+   "path": "<shared>/results/E152_odor_sampling/views/parts_validation2_k.parquet",
+   "bytes": 4897870,
+   "sha256": "13bed11cdcdc0b93ce98b3f0fe7f19f86117fa91cc06d018d98ae0f9395447ee"
+  },
+  "e152_flies_validation2_k": {
+   "path": "<shared>/results/E152_odor_sampling/views/flies_validation2_k.parquet",
+   "bytes": 183322,
+   "sha256": "56383b7cb7e0c5c82bf682fbc1e53514d41683bb7ce012826eaf9b7156f10ed1"
+  },
+  "e152_parts_validation2_i": {
+   "path": "<shared>/results/E152_odor_sampling/views/parts_validation2_i.parquet",
+   "bytes": 5573987,
+   "sha256": "571ab29bd97e72bc6b8a7af7e0f1ad9c6bfc0e174ad5559cf53a3fc5c22c98e1"
+  },
+  "e152_flies_validation2_i": {
+   "path": "<shared>/results/E152_odor_sampling/views/flies_validation2_i.parquet",
+   "bytes": 87762,
+   "sha256": "38639e7f740aea1adfb98db24eec9eab61757cb43ecb5123132977a58902d83a"
+  },
+  "e152_parts_validation2_j": {
+   "path": "<shared>/results/E152_odor_sampling/views/parts_validation2_j.parquet",
+   "bytes": 1988410,
+   "sha256": "3da7c111014447856805a090d011515889b4bc294667ad3090f3b0a74c189812"
+  },
+  "e152_flies_validation2_j": {
+   "path": "<shared>/results/E152_odor_sampling/views/flies_validation2_j.parquet",
+   "bytes": 85633,
+   "sha256": "b41251125dede9dda838d66049ec277d53072e2a25c0465dfce54fcbcc654bdf"
+  },
+  "e152_parts_apl16_on": {
+   "path": "<shared>/results/E152_odor_sampling/views/parts_apl16_on.parquet",
+   "bytes": 64876446,
+   "sha256": "4b33bebb96b4536e9a2971781e2bb1ec8de52a70b3fba55fc1f1011d9fd33b79"
+  },
+  "e152_flies_apl16_on": {
+   "path": "<shared>/results/E152_odor_sampling/views/flies_apl16_on.parquet",
+   "bytes": 217629,
+   "sha256": "00e14177dc6fc380eb6dea3f14274fc981e12918cd15ae76bf301a053663bb87"
+  },
+  "e152_parts_apl16_off": {
+   "path": "<shared>/results/E152_odor_sampling/views/parts_apl16_off.parquet",
+   "bytes": 17802872,
+   "sha256": "49968bd5e99b351e7802ec67ecb7b41cbabb813301197fccd175755888417212"
+  },
+  "e152_flies_apl16_off": {
+   "path": "<shared>/results/E152_odor_sampling/views/flies_apl16_off.parquet",
+   "bytes": 209605,
+   "sha256": "2eccb3c434a4ee55c8efb09af95d730d871f15393e3506c56d057cea600a42fe"
+  },
+  "e152_parts_cmix": {
+   "path": "<shared>/results/E152_odor_sampling/views/parts_cmix.parquet",
+   "bytes": 456647,
+   "sha256": "0083138cf219ea8b91a940f2db9ead2da419eba616a0cad874938616eba3b459"
+  },
+  "e152_flies_cmix": {
+   "path": "<shared>/results/E152_odor_sampling/views/flies_cmix.parquet",
+   "bytes": 55915,
+   "sha256": "a0a3ec27a6080e244121e8896c72f0b744a6e09b679e27e5ac132aa58c422690"
+  },
+  "e152_parts_kmix": {
+   "path": "<shared>/results/E152_odor_sampling/views/parts_kmix.parquet",
+   "bytes": 2766660,
+   "sha256": "1a690681d509d835bce09e994eaa7e63f3a41f10f258231bed8ab32112491266"
+  },
+  "e152_flies_kmix": {
+   "path": "<shared>/results/E152_odor_sampling/views/flies_kmix.parquet",
+   "bytes": 57541,
+   "sha256": "73dd8c0f6675fa3eedc1fb7a9955dc9c7a529aa9d6ed13da6a68e4d60dd907ce"
+  }
+ },
+ "e158_views": {
+  "n": 355,
+  "sha256": "8b53c0587ccf7af9a2efd1466134819fe1dc58b493c42bd85f9b9956c7042f60",
+  "path": "<shared>/results/E158_calyx_released_panels/views"
+ }
+}
