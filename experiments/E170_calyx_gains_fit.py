@@ -1893,16 +1893,16 @@ def co_rescore(spec: FitSpec) -> pd.DataFrame:
 
 
 def part_rescore(fit_name: str, log=print) -> dict:
-    """Every evaluation of a fit that this host saved scored again with no simulation (E136's `rescore` in this
-    experiment's folders: every measure, against half a and half b; merged with other hosts' rows), and the
-    constraint's readings against both halves from the history (`co_rescore`)."""
+    """Every evaluation of a fit scored again with no simulation (E136's `rescore` in this experiment's folders: every
+    measure, against half a and half b; the evaluations saved on this host or handed over to the archive, merged with
+    other hosts' rows), and the constraint's readings against both halves from the history (`co_rescore`)."""
     spec = FITS[fit_name]
-    evals = saved_evals(spec)
     with context() as F_:
-        df = F_.rescore(spec.arm, evals=evals) if evals else pd.DataFrame()
+        df = F_.rescore(spec.arm)
     co = co_rescore(spec)
-    log(f'E170 {fit_name}: {len(evals)} evaluations rescored here')
-    return dict(rescored_here=len(evals), rows=int(len(df)), co_rows=int(len(co)))
+    n = int(df['eval'].nunique()) if len(df) else 0
+    log(f'E170 {fit_name}: {n} evaluations rescored')
+    return dict(rescored=n, rows=int(len(df)), co_rows=int(len(co)))
 
 
 def own_claim(tag: str, lane: str) -> bool:
