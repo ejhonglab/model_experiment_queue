@@ -10,14 +10,31 @@ the APL16 Summary's buttons read them. A name is one of:
 - `data`: the KC data alone;
 - `<results folder>__<tag>`: a variant of an earlier experiment, from its results/<folder>/model_pair_distances_long.csv
   (kcq.apl_effect's own path);
-- `stage__<source>__<arm>`: a stage-target model from its saved APL16 runs, the distances the mean over the wirings it
-  was read on (E83's `population` of each run's `pair_distances(o, 'raw')`), its response rates the mean over them.
-  `<source>` is one of SOURCES: 'E136' (the best family, 'family', and E136's arms such as A1, by E136's `load_read`),
-  'E161', 'E162', 'E163' and 'E164' (each experiment's `load_variant_run`, which reads only runs under its committed lock;
-  E163's arm is '<arm>_<base>', e.g. 'C1_fam'; E162's 'U<coupling>').
+- `stage__<source>__<arm>[__<wiring>]`: a stage-target model from its saved APL16 runs, the distances the mean over the
+  wirings it was read on (E83's `population` of each run's `pair_distances(o, 'raw')`), its response rates the mean over
+  them; with `__<wiring>` that one wiring alone. `<source>` is one of SOURCES (each with the arms its loader takes):
+  - 'E136': the best family ('family', E90's part-B runs) and E136's arms (A0 to A4), by E136's `load_read` on its
+    adopted measure (strength by odor; MEASURE_E136);
+  - 'E135': the PN stages put into the family ('imposed', 'R1', 'rung'), E135's step-2 runs;
+  - 'E139': E139's settings ('F_inhadd<rung>', whose APL16 runs are E102's part-B points, 'B_inhadd<rung>',
+    'K_inhadd<rung>') by its `load_variant_run`, and its step-3 fits ('A0_inhadd<rung>') from its reads;
+  - 'E141': the forms of the rise of the inhibition among KCs ('<arm>_inhadd1000'), by its `load_variant_run`;
+  - 'E142': step 1's arms ('a1stage_imposed', ...), by E142_imposed_calyx_runs' `load_variant_run`;
+  - 'E102': E102's part-B points by step ('inhadd<rung>', 'gain_fixed', 'identity'), by E139's `load_e102_run`;
+  - 'E144': '<calyx>_<setting>' (e.g. 'L_A1') on that calyx's wirings (E144's WIRINGS_OF);
+  - 'E145': the fits made again ('X', 'F', 'W'), by E145_score's `cell_loader`;
+  - 'E149': the picks under strength and sharing ('A1e46', 'Xe21', ...), from step 1's reads, else step 2's;
+  - 'E158': a new cell of the grid ('a1000_k5p832_b1', ...), by E158_calyx_grid_reads' `run_location` (a saved cell is
+    read from its own experiment);
+  - 'E161', 'E162', 'E163' and 'E164': each experiment's `load_variant_run`, which reads only runs under its committed
+    lock (E163's arm is '<arm>_<base>', e.g. 'C1_fam'; E162's 'U<coupling>').
 The figures go to <shared>/results/apl_effect/matrices/<name>.png, where the page builder embeds them.
 
-Usage: ./venv/bin/python -m reports.stage_matrices reports/calyx_organization_template.md [more templates]
+A stage-target figure is drawn once and kept (STAGE_INDEX records its label and the wirings read; saved runs do not
+change, and its title is the label of the first page that drew it); `--redraw` (make_figures' `redraw`) draws them all
+again, with the labels of the templates given.
+
+Usage: ./venv/bin/python -m reports.stage_matrices [--redraw] reports/calyx_organization_template.md [more templates]
 """
 from __future__ import annotations
 
@@ -36,23 +53,114 @@ from kcq import harness as H
 
 STAGE_PREFIX = 'stage__'
 APL16 = 'apl16'
+# E136's measure in force, under which its arms' reads are saved (E136's measure_<name>/ folders)
+MEASURE_E136 = 'strength'
+# the stage-target figures drawn so far: name -> label, wirings read, when (make_figures keeps them)
+STAGE_INDEX = A.OUT / 'matrices' / 'stage_figures.json'
 
 
 def _e136_loader(arm: str, wiring: str):
     from experiments import E136_stage_population_fit as F
-    return F.load_read(F.ReadPoint(arm, APL16, wiring, None))
+    old = F.MEASURE
+    F.set_measure(MEASURE_E136)
+    try:
+        return F.load_read(F.ReadPoint(arm, APL16, wiring, None))
+    finally:
+        F.set_measure(old)
 
 
-def _variant_loader(module: str) -> Callable[[str, str], object]:
+def _variant_loader(module: str, prefix: str = '') -> Callable[[str, str], object]:
+    """A loader through `module`'s `load_variant_run` (a point with .arm, .panel, .wiring), the arm `prefix` + arm."""
     def load(arm: str, wiring: str):
         import importlib
         m = importlib.import_module(f'experiments.{module}')
-        return m.load_variant_run(SimpleNamespace(arm=arm, panel=APL16, wiring=wiring))
+        return m.load_variant_run(SimpleNamespace(arm=prefix + arm, panel=APL16, wiring=wiring))
     return load
+
+
+def _step3(tag: str, dirs):
+    from kcq import stage_readings as R
+    try:
+        return R.load_step3_run(tag, dirs=dirs)
+    except FileNotFoundError:
+        return None
+
+
+def _e135_loader(arm: str, wiring: str):
+    from experiments import E135_antennal_lobe_dendrites as E
+    return _step3(f'{APL16}_{arm}_{wiring}', E.step2_dirs())
+
+
+def _e139_loader(arm: str, wiring: str):
+    from experiments import E139_normalization_ladder as E
+    if E.fit_rung(arm) is not None:
+        return _step3(f'{arm}_{APL16}_{wiring}', E.read_dirs())
+    return E.load_variant_run(SimpleNamespace(arm=arm, panel=APL16, wiring=wiring))
+
+
+def _e102_loader(arm: str, wiring: str):
+    from experiments import E102_antennal_lobe_normalization as E102
+    from experiments import E139_normalization_ladder as E
+    if arm == E102.STEP_IDENTITY:
+        rung = None
+    elif arm == 'gain_fixed':
+        rung = E102.FIXED_GAIN_INHADD
+    elif arm.startswith('inhadd'):
+        rung = float(arm[len('inhadd'):])
+    else:
+        raise ValueError(f'{arm!r}: not a step of E102 part B')
+    return E.load_e102_run(rung, wiring)
+
+
+def _e144_loader(arm: str, wiring: str):
+    from experiments import E144_a1_malecns_calyces as E
+    calyx, _, setting = arm.partition('_')
+    return _step3(E.point_tag(E.Point(calyx, setting, wiring, APL16)), E.read_dirs())
+
+
+_E145_LOADERS: Dict[str, Callable] = {}
+
+
+def _e145_loader(arm: str, wiring: str):
+    from experiments import E145_score as E
+    if arm not in _E145_LOADERS:
+        _E145_LOADERS[arm] = E.cell_loader(arm)
+    return _E145_LOADERS[arm](SimpleNamespace(arm=arm, panel=APL16, wiring=wiring))
+
+
+def _e149_loader(arm: str, wiring: str):
+    from experiments import E149_two_view_picks as E
+    for step in (1, 2):
+        rel = Path(f'step{step}') / arm / APL16 / wiring
+        dirs = [d for d in (H.HERE / 'outputs' / E.EXPERIMENT / rel, E.archive_dir() / rel) if d.is_dir()]
+        if dirs:
+            run = _step3(E.point_tag(arm, APL16, wiring), dirs)
+            if run is not None:
+                return run
+    return None
+
+
+def _e158_loader(arm: str, wiring: str):
+    from experiments import E158_calyx_grid_reads as G
+    from experiments import E158_calyx_released_panels as M
+    cells = {c.name: c for c in M.CELLS}
+    if arm not in cells:
+        raise ValueError(f'{arm!r}: not a cell of E158\'s grid')
+    loc = G.run_location(cells[arm], APL16, wiring)
+    return None if loc is None else _step3(*loc)
 
 
 SOURCES: Dict[str, Callable[[str, str], object]] = {
     'E136': _e136_loader,
+    'E135': _e135_loader,
+    'E139': _e139_loader,
+    'E141': _variant_loader('E141_kckc_rise_forms'),
+    'E142': _variant_loader('E142_imposed_calyx_runs', prefix='E142_'),
+    'E102': _e102_loader,
+    'E144': _e144_loader,
+    'E145': _e145_loader,
+    'E149': _e149_loader,
+    'E158': _e158_loader,
     'E161': _variant_loader('E161_kc_specific_gains'),
     'E162': _variant_loader('E162_local_apl'),
     'E163': _variant_loader('E163_claw_forms'),
@@ -60,19 +168,23 @@ SOURCES: Dict[str, Callable[[str, str], object]] = {
 }
 
 
-def wirings() -> Tuple[str, ...]:
+def wirings(source: str = 'E136', arm: str = '') -> Tuple[str, ...]:
+    """The wirings a source's arm is read on: E136's eight, or for E144 its calyx's (WIRINGS_OF)."""
+    if source == 'E144':
+        from experiments import E144_a1_malecns_calyces as E
+        return tuple(E.WIRINGS_OF[arm.partition('_')[0]])
     from experiments import E136_stage_population_fit as F
     return tuple(F.WIRINGS)
 
 
-def parse_stage(name: str) -> Tuple[str, str]:
-    """(source, arm) of a `stage__<source>__<arm>` name; ValueError for any other."""
+def parse_stage(name: str) -> Tuple[str, str, Optional[str]]:
+    """(source, arm, wiring or None) of a `stage__<source>__<arm>[__<wiring>]` name; ValueError for any other."""
     if not name.startswith(STAGE_PREFIX):
         raise ValueError(name)
-    source, sep, arm = name[len(STAGE_PREFIX):].partition('__')
-    if not sep or source not in SOURCES or not arm:
-        raise ValueError(f'{name!r}: not stage__<source>__<arm> with a source of {sorted(SOURCES)}')
-    return source, arm
+    parts = name[len(STAGE_PREFIX):].split('__')
+    if len(parts) not in (2, 3) or parts[0] not in SOURCES or not all(parts):
+        raise ValueError(f'{name!r}: not stage__<source>__<arm>[__<wiring>] with a source of {sorted(SOURCES)}')
+    return parts[0], parts[1], (parts[2] if len(parts) == 3 else None)
 
 
 def run_outputs(run) -> Dict[str, tuple]:
@@ -92,7 +204,7 @@ def stage_model(source: str, arm: str, wirings_: Optional[Sequence[str]] = None)
     from experiments import E83_cross_wiring_fit as E83
     load = SOURCES[source]
     ds, rates, read = [], [], []
-    for w in (wirings_ or wirings()):
+    for w in (wirings_ or wirings(source, arm)):
         run = load(arm, w)
         if run is None:
             continue
@@ -117,35 +229,89 @@ def _cells(line: str) -> List[str]:
 
 def _plain(text: str) -> str:
     t = re.sub(r'\{span=\d+\}', '', text)
-    t = re.sub(r'\s*<br>\s*', ', ', t)
+    t = re.sub(r'\s*<br>\s*', ' ', t)
     t = re.sub(r'!button\[[^\]]*\]\([^)]*\)', '', t)
     return re.sub(r'[*`]', '', t).strip(' ,')
 
 
-def button_labels(template: str) -> Dict[str, str]:
-    """{figure name: label} for every matrices button of a template: the row's first cell, with the column's header
-    where the first cell is empty or only names the buttons, and the button's own text where it is not 'matrices'."""
+def _filled(text: str) -> str:
+    """`text` with its placeholders filled (reports/fill_report.py), or removed where one does not resolve."""
+    if '{{' not in text:
+        return text
+    try:
+        from reports import fill_report as F
+        return F.fill(text, tooltips=False)[0]
+    except Exception:
+        return re.sub(r'\s*\{\{[^}]*\}\}', '', text)
+
+
+def _expand(cells: List[str]) -> List[str]:
+    """A header row's cells by column (a cell ending in `{span=N}` repeated N times)."""
+    out: List[str] = []
+    for c in cells:
+        m = re.search(r'\{span=(\d+)\}\s*$', c)
+        out += [c] * (int(m.group(1)) if m else 1)
+    return out
+
+
+def button_labels(template: str, fill: bool = False) -> Dict[str, str]:
+    """{figure name: label} for every matrices button of a template, from the first button that names it: the row's
+    first cell (the row above's where it is empty, as in a first column merged down, with the second cell beside it; the
+    second cell beside it too where the same first cell is on several rows), or where the first cell is empty in the
+    first row or only names the buttons, the column's headers (a spanning header above it first); then the button's own
+    text where it is not 'matrices'. With `fill`, placeholders in a label are filled (`_filled`)."""
     out: Dict[str, str] = {}
-    header: List[str] = []
-    pending: List[str] = []
-    for ln in template.split('\n'):
+    header: List[List[str]] = []
+    rows: List[List[str]] = []
+    f = (lambda t: _plain(_filled(t))) if fill else _plain
+
+    def column(k: int) -> str:
+        parts: List[str] = []
+        for h in header:
+            c = f(h[k]) if k < len(h) else ''
+            if c and c not in parts:
+                parts.append(c)
+        return ', '.join(parts)
+
+    def flush():
+        firsts = [r[0] for r in rows if r and r[0]]
+        last = ''
+        for cells in rows:
+            first = cells[0] if cells else ''
+            carried = not first and bool(last)
+            first = first or last
+            last = first
+            for k, cell in enumerate(cells):
+                for text, name in A.BUTTON.findall(cell):
+                    if name in out:
+                        continue
+                    row = f(first)
+                    row = row if row and 'matrices' not in row.lower() else ''
+                    if row and not re.search(r'[A-Za-z]', row) and header[-1]:
+                        row = f'{f(header[-1][0])} {row}'
+                    if row and (carried or firsts.count(first) > 1) and k > 1 and not A.BUTTON.search(cells[1]):
+                        second = f(cells[1])
+                        if second and second not in ('—', '-'):
+                            if not re.search(r'[A-Za-z]', second) and len(header[-1]) > 1:
+                                second = f'{f(header[-1][1])} {second}'
+                            row = f'{row}, {second}'
+                    parts = [q for q in (row, '' if row else column(k), text if text != 'matrices' else '') if q]
+                    out[name] = ': '.join(parts) or name
+
+    pending: List[List[str]] = []
+    for ln in template.split('\n') + ['']:
         if not ln.startswith('|'):
-            header, pending = [], []
+            flush()
+            header, pending, rows = [], [], []
             continue
         cells = _cells(ln)
         if all(re.fullmatch(r':?-{3,}:?', c) for c in cells if c):
-            header = pending[-1] if pending else []
+            header = [_expand(h) for h in pending]
             continue
         if not header:
             pending.append(cells)
             continue
-        for k, cell in enumerate(cells):
-            for text, name in A.BUTTON.findall(cell):
-                first = _plain(cells[0]) if cells else ''
-                col = _plain(header[k]) if k < len(header) else ''
-                row = first if first and 'matrices' not in first.lower() else ''
-                parts = [p for p in (row, col if not row else '', text if text != 'matrices' else '') if p]
-                out[name] = ': '.join(parts) or name
+        rows.append(cells)
     return out
 
 
@@ -159,14 +325,16 @@ def draw_button(name: str, label: str, data_on: pd.Series, data_off: pd.Series, 
         return out
     target = H.apl_effect(data_on, data_off)
     if name.startswith(STAGE_PREFIX):
-        source, arm = parse_stage(name)
-        m = stage_model(source, arm)
+        source, arm, wiring = parse_stage(name)
+        m = stage_model(source, arm, None if wiring is None else (wiring,))
         if m is None:
             raise KeyError(f'button {name!r}: no saved APL16 run of {arm!r} in {source}')
         model = dict(on=m['on'], off=m['off'], stats=H.apl_effect_stats(m['on'], m['off'], target),
                      rates=m['rates'], flag='')
-        A.draw(name, f"{label}  ({source}, {arm}; cosine on spike counts, the mean over {len(m['wirings'])} wirings: "
-               f"{' '.join(m['wirings'])})", data_on, data_off, model, out)
+        where = (f"the wiring {m['wirings'][0]}" if len(m['wirings']) == 1 else
+                 f"the mean over {len(m['wirings'])} wirings: {' '.join(m['wirings'])}")
+        A.draw(name, f"{label}  ({source}, {arm}; cosine on spike counts, {where})", data_on, data_off, model, out)
+        _index_put(name, label, m['wirings'])
         return out
     folder, _, tag = name.partition('__')
     pairs = A.model_pairs(A.RESULTS / folder).get(tag)
@@ -183,18 +351,40 @@ def draw_button(name: str, label: str, data_on: pd.Series, data_off: pd.Series, 
     return out
 
 
-def make_figures(templates: Sequence[Path]) -> List[str]:
-    """Draws every matrices button's figure of `templates`; returns the names drawn."""
+def _index() -> Dict[str, dict]:
+    import json
+    try:
+        return json.loads(STAGE_INDEX.read_text())
+    except (FileNotFoundError, ValueError):
+        return {}
+
+
+def _index_put(name: str, label: str, read: Sequence[str]) -> None:
+    import json
+    import time
+    idx = _index()
+    idx[name] = dict(label=label, wirings=list(read), drawn=time.strftime('%Y-%m-%d %H:%M'))
+    STAGE_INDEX.parent.mkdir(parents=True, exist_ok=True)
+    STAGE_INDEX.write_text(json.dumps(idx, indent=1, sort_keys=True) + '\n')
+
+
+def make_figures(templates: Sequence[Path], redraw: bool = False) -> List[str]:
+    """Draws every matrices button's figure of `templates` (labelled as the first template that names it labels it; a
+    stage-target figure only where this module has not drawn it yet, unless `redraw`); returns the names drawn."""
     labels: Dict[str, str] = {}
     for t in templates:
-        labels.update(button_labels(Path(t).read_text()))
+        for name, label in button_labels(Path(t).read_text(), fill=True).items():
+            labels.setdefault(name, label)
     if not labels:
         return []
     data_on, data_off = H.yang_mean_rdm('TNT3c'), H.yang_mean_rdm('TNT')
     bv = A.OUT / 'by_variant.csv'
     by_variant = pd.read_csv(bv) if bv.exists() else None
+    idx = _index()
     made = []
     for name, label in labels.items():
+        if name.startswith(STAGE_PREFIX) and not redraw and name in idx and (A.OUT / 'matrices' / f'{name}.png').exists():
+            continue
         draw_button(name, label, data_on, data_off, by_variant)
         made.append(name)
     return made
@@ -203,8 +393,9 @@ def make_figures(templates: Sequence[Path]) -> List[str]:
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('templates', nargs='+', type=Path)
+    ap.add_argument('--redraw', action='store_true', help='draw the stage-target figures again even where kept')
     a = ap.parse_args(argv)
-    made = make_figures(a.templates)
+    made = make_figures(a.templates, redraw=a.redraw)
     print(f'{len(made)} figures -> {A.OUT / "matrices"}: {", ".join(made)}', flush=True)
 
 

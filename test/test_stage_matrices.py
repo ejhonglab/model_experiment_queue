@@ -7,11 +7,30 @@ M = 'results/apl_effect/matrices/'
 
 
 def test_parse_stage():
-    assert S.parse_stage('stage__E163__C1_fam') == ('E163', 'C1_fam')
-    assert S.parse_stage('stage__E136__family') == ('E136', 'family')
-    for bad in ('E12_breadth_apl__spikes_k2', 'stage__E999__x', 'stage__E161'):
+    assert S.parse_stage('stage__E163__C1_fam') == ('E163', 'C1_fam', None)
+    assert S.parse_stage('stage__E136__family') == ('E136', 'family', None)
+    assert S.parse_stage('stage__E141__D1.8_inhadd1000') == ('E141', 'D1.8_inhadd1000', None)
+    assert S.parse_stage('stage__E144__L_family__real') == ('E144', 'L_family', 'real')
+    for bad in ('E12_breadth_apl__spikes_k2', 'stage__E999__x', 'stage__E161', 'stage__E144__L_A1__real__x',
+                'stage__E144____real'):
         with pytest.raises(ValueError):
             S.parse_stage(bad)
+
+
+def test_wirings():
+    assert S.wirings('E136', 'family') == ('real', 'P1', 'P2', 'M1', 'P3', 'P4', 'M2', 'M3')
+    assert S.wirings('E161', 'K0') == S.wirings()
+    assert S.wirings('E144', 'H_A1') == ('real',)
+    assert S.wirings('E144', 'L_family') == ('real', 'P1', 'P2', 'P3')
+
+
+def test_names_are_ascii_file_names():
+    """Every source's arms as the templates name them make file names of letters, digits, '_', '-' and '.' only."""
+    import re
+    for name in ('stage__E141__D1.8_inhadd1000', 'stage__E144__L_D5.8__real', 'stage__E149__A1e46',
+                 'stage__E158__a1000_k5p832_b1', 'stage__E102__gain_fixed', 'stage__E162__U0.3'):
+        S.parse_stage(name)
+        assert re.fullmatch(r'[A-Za-z0-9_.-]+', name)
 
 
 def test_button_labels():
@@ -30,3 +49,98 @@ def test_button_labels():
     assert lab['stage__E161__T1'] == 'two exponents: exponent 1'
     assert lab['stage__E136__family'] == 'the best family'
     assert lab['data'] == 'the flies: KC data'
+
+
+def test_button_labels_repeated_and_merged_rows():
+    """Where a table's first cells repeat, the second cell goes beside the first; an empty first cell carries the one
+    above (a first column merged down); placeholders are filled, or dropped where they do not resolve."""
+    t = '\n'.join([
+        '| calyx | additive term | value | APL16 distance matrices |',
+        '|---|---|---|---|',
+        f"| the family's | 100 | 1 | !button[matrices]({M}stage__E139__F_inhadd100.png) |",
+        f"| the family's | 314 | 2 | !button[matrices]({M}stage__E139__F_inhadd314.png) |",
+        f"| the fit's bouton scale | {{{{data:no_such_key ~ .0f}}}} | 3 | !button[matrices]({M}stage__E139__B_inhadd314.png) |",
+        '',
+        '| fit | loss | APL16 distance matrices |',
+        '|---|---|---|',
+        f"| the first fit | the fits' own loss | !button[matrices]({M}stage__E136__A1.png) |",
+        f"|  | strength and sharing together | !button[matrices]({M}stage__E149__A1e46.png) |",
+        f"| both exchanged | the fits' own loss | !button[matrices]({M}stage__E145__X.png) |",
+    ])
+    lab = S.button_labels(t, fill=True)
+    assert lab['stage__E139__F_inhadd100'] == "the family's, additive term 100"
+    assert lab['stage__E139__F_inhadd314'] == "the family's, additive term 314"
+    assert lab['stage__E139__B_inhadd314'] == "the fit's bouton scale"
+    assert lab['stage__E136__A1'] == 'the first fit'
+    assert lab['stage__E149__A1e46'] == 'the first fit, strength and sharing together'
+    assert lab['stage__E145__X'] == 'both exchanged'
+
+
+def test_make_figures_keeps_drawn_stage_figures(tmp_path, monkeypatch):
+    """A stage-target figure drawn once is not drawn again (no saved run is read), whatever its label; `redraw` draws it;
+    the KC data's figure is drawn every time."""
+    from kcq import apl_effect as A
+    monkeypatch.setattr(A, 'OUT', tmp_path)
+    monkeypatch.setattr(S, 'STAGE_INDEX', tmp_path / 'matrices' / 'stage_figures.json')
+    drawn = []
+
+    def fake_draw(name, label, data_on, data_off, by_variant):
+        drawn.append(name)
+        out = tmp_path / 'matrices' / f'{name}.png'
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_bytes(b'png')
+        if name.startswith(S.STAGE_PREFIX):
+            S._index_put(name, label, ['real'])
+        return out
+
+    monkeypatch.setattr(S, 'draw_button', fake_draw)
+    monkeypatch.setattr(S.H, 'yang_mean_rdm', lambda which: None)
+    t = tmp_path / 't.md'
+    t.write_text('\n'.join(['| model | APL16 distance matrices |', '|---|---|',
+                            f'| the family | !button[matrices]({M}stage__E136__family.png) |',
+                            f'| the flies | !button[KC data]({M}data.png) |']))
+    assert S.make_figures([t]) == ['stage__E136__family', 'data']
+    assert S.make_figures([t]) == ['data']
+    t.write_text(t.read_text().replace('| the family |', '| the best family |'))
+    assert S.make_figures([t]) == ['data']
+    assert S.make_figures([t], redraw=True) == ['stage__E136__family', 'data']
+
+
+@pytest.mark.parametrize('template', ['summary_template.md', 'short_template.md', 'calyx_organization_template.md'])
+def test_templates_buttons_name_figures(template):
+    """Every matrices button of the pages that carry them names a figure make_figures can draw: the KC data, an earlier
+    experiment's `<folder>__<tag>`, or a stage-target model of a known source; a button row or column has a label."""
+    from pathlib import Path
+    from kcq import apl_effect as A
+    text = (Path(S.__file__).parent / template).read_text()
+    names = [n for _, n in A.BUTTON.findall(text)]
+    assert names
+    for n in names:
+        if n.startswith(S.STAGE_PREFIX):
+            S.parse_stage(n)
+        else:
+            assert n == 'data' or '__' in n, n
+    assert set(S.button_labels(text)) == set(names)
+
+
+def test_button_labels_columns_and_first_use():
+    """A button under a column takes its headers, a spanning one first; a name keeps the label of its first button;
+    a value beside a row's name is not added where the row's name is its own."""
+    t = '\n'.join([
+        '| | the flies {span=2} | the best family<br>model {span=2} |',
+        '| stage | floor | one fly | as fitted | held |',
+        '|---|---|---|---|---|',
+        '| KC somata | 0.2 | 1 | 0.9 | 0.8 |',
+        f'| APL16 distance matrices | !button[KC data]({M}data.png) | | !button[matrices]({M}stage__E136__family.png) | — |',
+        '',
+        '| arm | change | APL16 distance matrices |',
+        '|---|---|---|',
+        f'| the family | 0 | !button[matrices]({M}stage__E136__family.png) |',
+        '| its spread | 0.02 | |',
+        f'| the lower threshold | +0.068 | !button[matrices]({M}stage__E163__C1_fam.png) |',
+        '| its spread | 0.03 | |',
+    ])
+    lab = S.button_labels(t)
+    assert lab['data'] == 'the flies, floor: KC data'
+    assert lab['stage__E136__family'] == 'the best family model, as fitted'
+    assert lab['stage__E163__C1_fam'] == 'the lower threshold'

@@ -481,6 +481,16 @@ def draw(name: str, label: str, data_on: pd.Series, data_off: pd.Series, model: 
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out, dpi=95, bbox_inches='tight')
     plt.close(fig)
+    palette_png(out)
+
+
+def palette_png(path: Path) -> None:
+    """Rewrites a PNG as a 256-colour palette PNG (no dithering): about a third of the bytes, so that pages embedding
+    a hundred of these figures (the Summary's buttons, each about 190 KB as drawn) stay a few MB."""
+    from PIL import Image
+    with Image.open(path) as im:
+        q = im.convert('RGB').quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    q.save(path, optimize=True)
 
 
 def make_figures(df: pd.DataFrame, data_on: pd.Series, data_off: pd.Series) -> List[str]:

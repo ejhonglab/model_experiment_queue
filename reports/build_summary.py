@@ -7,6 +7,8 @@ built by build_apl16_summary.py on request).
 
 1. scores every saved model variant's per-pair APL effect and draws the matrix figures of both summaries'
    buttons (kcq/apl_effect.py), regenerates the APL16 Summary's progress plot (summary_progress_plot.py),
+   draws the APL16 distance-matrix figures that the Summary's buttons open for the stage-target models
+   (reports/stage_matrices.py, after kcq/apl_effect.py; a figure already drawn under the same label is kept),
    draws the Summary's stage figures (summary_stage_figures.py) and regenerates its stage-target progress plot
    (summary_stage_progress_plot.py; the template inserts it once the fit of all megamat stages is scored);
 2. fills the template from the data-target registry and the experiments' results tables
@@ -139,6 +141,9 @@ def main() -> None:
     if not args.skip_progress_plot:
         subprocess.run([py, str(H.HERE / 'kcq' / 'apl_effect.py')], check=True)
         subprocess.run([py, str(H.HERE / 'reports' / 'summary_progress_plot.py')], check=True)
+    # the APL16 distance matrices of the stage-target models that the template's buttons open (kcq/apl_effect.py draws
+    # the earlier experiments' and leaves these)
+    subprocess.run([py, '-m', 'reports.stage_matrices', str(TEMPLATE)], check=True, cwd=H.HERE)
     if not args.skip_stage_figures:
         subprocess.run([py, str(H.HERE / 'reports' / 'summary_stage_figures.py')], check=True)
     if not args.skip_stage_progress_plot:

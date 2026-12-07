@@ -189,7 +189,9 @@ text holds.
   panel, their ratio, response rate ρ, odors per KC, wirings outside a band); and the seven APL-effect rows as a
   held-out test (loss, mean, pattern part, amplitude / shape, the model's spread as a multiple of the flies', ρ and
   Pearson r on the per-pair APL effect), read through the calibrated readout. A second table gives the models that are
-  not variants of the family. There are no matrix buttons; those stay in the APL16 Summary, whose best-models table
+  not variants of the family. Every table of models in the Summary, the Short page and the Calyx organization effects
+  page carries APL16 matrix buttons (Tom, 2026-12-07: "yes, add the buttons to the Summary and Short pages too"), drawn
+  by reports/stage_matrices.py. The APL16 Summary's best-models table
   (Tom, 2026-11-09; rows added 2026-11-13 16:22) carries the seven APL-effect rows on results/apl_effect/by_variant.csv
   and the response rates with APL on and off, and ends with a row of buttons, one under every column, written
   `!button[matrices](results/apl_effect/matrices/<results folder>__<tag>.png)` (the KC data column:

@@ -41,6 +41,10 @@ links the ID at the start of each item of an experiment key (a fold whose title 
 key", items `E<n>: name (state)`) to that experiment's own page in DIR, the shared directory's reports/
 (`E<n>_<short>.html`, as a relative link, so it works from that folder and from the queue monitor's
 /report/); an experiment without a page keeps its ID as plain text. build_summary.py's pages pass it.
+The command line embeds each distinct figure of the table buttons once (`convert_markdown(..., embed_once=True)`; off
+by default, for the pages that bring their own script for the buttons, yang_summary.py's): the buttons then name it
+(`data-fig`) in a list of data URIs written once before the page's script, where a page whose tables open the same
+figures from many rows (the Summary's APL16 distance matrices) would otherwise hold each copy.
 """
 from __future__ import annotations
 
@@ -123,7 +127,9 @@ ZOOM_JS = """<script>
     hide();
   }
   function open(img) {
-    big.src = img.getAttribute('data-src') || img.src; big.alt = img.alt || img.title || ''; ov.classList.add('open');
+    var k = img.getAttribute('data-fig');
+    big.src = img.getAttribute('data-src') || (k !== null ? (window.ZOOM_FIGS || [])[+k] : img.src);
+    big.alt = img.alt || img.title || ''; ov.classList.add('open');
     if (ov.requestFullscreen) ov.requestFullscreen().catch(function () {});
   }
   imgs.forEach(function (img) {
@@ -531,18 +537,42 @@ def convert_body(md: str, figdir: Optional[Path] = None, *, byline: bool = True,
     return '\n'.join(out)
 
 
+_DATA_SRC_RE = re.compile(r'(<button type="button" class="zoombtn") data-src="(data:[^"]+)"')
+
+
+def share_button_figures(body: str) -> Tuple[str, str]:
+    """(body, script): each table button's `data-src` data URI replaced by `data-fig="<k>"`, the k-th of the distinct
+    URIs in order of first use, and the script that holds them (`window.ZOOM_FIGS`; empty where no button has one)."""
+    figs: Dict[str, int] = {}
+
+    def sub(m):
+        k = figs.setdefault(m.group(2), len(figs))
+        return f'{m.group(1)} data-fig="{k}"'
+
+    body = _DATA_SRC_RE.sub(sub, body)
+    if not figs:
+        return body, ''
+    import json
+    return body, f'<script>window.ZOOM_FIGS = {json.dumps(list(figs))};</script>'
+
+
 def convert_markdown(md: str, figdir: Optional[Path] = None, title: Optional[str] = None, *,
-        nested_items: bool = False, experiment_pages: Optional[Dict[int, str]] = None) -> str:
+        nested_items: bool = False, experiment_pages: Optional[Dict[int, str]] = None, embed_once: bool = False) -> str:
     body = convert_body(md, figdir, nested_items=nested_items, experiment_pages=experiment_pages)
     if '@@TOC@@' in body:
         body = body.replace('@@TOC@@', build_toc(body.replace('@@TOC@@', '')))
     if title is None:
         mt = re.search(r'<h1[^>]*>(.*?)</h1>', body)
         title = re.sub(r'<[^>]+>', '', mt.group(1)) if mt else 'page'
+    figs = ''
+    if embed_once:
+        body, figs = share_button_figures(body)
+    zoom = (figs + '\n' if figs else '') + ZOOM_JS + '\n' if ('class="zoomable"' in body or 'class="zoombtn"' in body) else ''
     return (f'<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
         f'<meta name="viewport" content="width=device-width, initial-scale=1">\n'
         f'<title>{title}</title>\n<style>{CSS}</style>\n</head>\n<body>\n<main>\n{body}\n'
-        f'</main>\n' + (ZOOM_JS + '\n' if ('class="zoomable"' in body or 'class="zoombtn"' in body) else '') + '</body>\n</html>\n')
+        f'</main>\n' + zoom + '</body>\n</html>\n')
+
 
 
 def lint(page: str) -> List[str]:
@@ -604,7 +634,7 @@ def main() -> None:
     args = ap.parse_args()
     pages = experiment_pages(args.experiment_pages) if args.experiment_pages else None
     page = convert_markdown(args.markdown.read_text(), args.figdir or args.markdown.parent, args.title,
-        experiment_pages=pages)
+        experiment_pages=pages, embed_once=True)
     probs = lint(page)
     args.out.write_text(page)
     counts = {tag: len(re.findall(f'<{tag}[ >]', page)) for tag in ('h1', 'h2', 'h3', 'p', 'ol', 'ul', 'li', 'table', 'figure')}
