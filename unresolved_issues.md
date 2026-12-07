@@ -8,6 +8,20 @@ directory's notes/ and are linked from here.
 
 ## Open
 
+### E14's note says its dose acted "after olfsysm's mean normalization"; the model used the dosed table as it was (found 2026-12-07 14:23, hal's E171 planner; checked 14:47 by hal's E171 code subagent)
+- **What.** The first oracle (E14) multiplied the connectome APL->KC counts of its set's claws by f and passed the table
+  to `fit_mb_model` as `_wAPLKC` (with `_wKCAPL`, the raw KC->APL counts), with the APL scale re-tuned. At al_analysis
+  d3bcfd8, a passed table set `mp.kc.normalize_apl_weights = False` ("used as-is"), and olfsysm's `init_apl_weights`
+  then returns a preset table unchanged (olfsysm b4e1033). So no mean normalization acted on the dosed table, and
+  "f = 1000 means the APL acts on C only" holds only through the re-tuned scale, not through a normalization.
+- **What it affects.** Only the phrase: E14's note (E14_oracle_coresponders.md in the shared directory, "Setup") and
+  the docstring of experiments/E14_oracle_coresponders.py. E14's numbers stand: they are what ran (the APL scale
+  re-tuned to the response rate in every variant), and its random-set control at x1000 left the co-responders' APL-on
+  response rate at 0.25 against the base's 0.26 (E14's note). E171's planner read E14's form from the code, not the
+  phrase (notes/E171_rulings.md), and E171's arm in E14's form (F-Ne14) is the multiplication alone.
+- **Remains.** A dated line in E14's note and the docstring corrected ("the dosed table as it was, the APL scale
+  re-tuned"); then move this entry to Resolved.
+
 ### E134's mixture rows read the flies under a fixed stimulus order (found 2026-11-24 22:53, viki's held-out-panels planner)
 - **What.** Remy's kiwi / control mixture sessions present their stimuli in a fixed order: solvent, the five components,
   then the mixture at -2, -1 and 0, three consecutive presentations each (her olfactometer configs,
