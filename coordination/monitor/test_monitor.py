@@ -592,6 +592,27 @@ def test_experiment_pages(tmp_path):
         assert json.loads(urllib.request.urlopen(base + '/api/reports').read()) == {}
 
 
+def test_note_pages(tmp_path):
+    """/report/note_<short>.html serves a note's page from reports/ as a direct link, like an experiment's
+    page; other names are not served."""
+    make_shared(tmp_path, time.time())
+    reports = tmp_path / 'reports'
+    reports.mkdir()
+    (reports / 'note_manoim2022_calyx.html').write_text('<!doctype html><html><body><h1>calyx</h1></body></html>')
+    for name in ('note_Upper.html', 'note_.html', 'note_x.md'):
+        (reports / name).write_text('<body>not a page</body>')
+    for name in ('note_Upper.html', 'note_.html', 'note_x.md', 'note_missing.html', 'notes.html'):
+        assert server.experiment_page_path(str(tmp_path), name) is None, name
+    with serving(tmp_path) as base:
+        body = urllib.request.urlopen(base + '/report/note_manoim2022_calyx.html').read().decode()
+        assert '<h1>calyx</h1>' in body and server.REPORT_LINK_SCRIPT in body
+        for name in ('note_Upper.html', 'note_x.md', '..%2Fnote_manoim2022_calyx.html'):
+            with pytest.raises(urllib.error.HTTPError) as e:
+                urllib.request.urlopen(base + '/report/' + name)
+            assert e.value.code == 404, name
+        assert 'note_manoim2022_calyx' not in urllib.request.urlopen(base + '/').read().decode()
+
+
 def test_report_link_script():
     """The link script sends links to other sites to a new tab, and links to experiments' pages too when
     the page is in the Report tab's frame; in-page anchors and other relative links are left alone."""

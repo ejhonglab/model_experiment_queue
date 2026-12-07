@@ -802,6 +802,9 @@ REPORTS = {
 # /report/<name>; the summary's and the digests' experiment keys and the report page's experiment list
 # link to them with relative links (reports/md_to_artifact.py, experiment_pages)
 EXPERIMENT_PAGE = re.compile(r'E\d+_[a-z0-9_]+\.html')
+# a note's page in <shared>/reports/ (save_report_copy.py's note_<short>.html), served the same way at
+# /report/<name> as a direct link; nothing links to it and it is not a Report view
+NOTE_PAGE = re.compile(r'note_[a-z0-9_]+\.html')
 # added to each report page served: links to other sites open in a new browser tab, not in the frame,
 # and so do the links to experiments' pages from a page shown in the Report tab's frame (the view
 # stays where it was; a page opened alone follows them in place)
@@ -839,9 +842,10 @@ def report_info(shared):
 
 
 def experiment_page_path(shared, name):
-    """The file of an experiment's own page, <shared>/reports/<name>, or None if `name` is not an
-    experiment page's name (EXPERIMENT_PAGE), the file is missing or a link leads out of reports/."""
-    if not EXPERIMENT_PAGE.fullmatch(name):
+    """The file of an experiment's own page or a note's page, <shared>/reports/<name>, or None if `name`
+    is neither page's name (EXPERIMENT_PAGE, NOTE_PAGE), the file is missing or a link leads out of
+    reports/."""
+    if not (EXPERIMENT_PAGE.fullmatch(name) or NOTE_PAGE.fullmatch(name)):
         return None
     base = os.path.realpath(os.path.join(shared, 'reports'))
     path = os.path.realpath(os.path.join(base, name))
