@@ -1322,6 +1322,8 @@ Canonical experiment names for summary reports:
 | E165 | the co-response on the odors that megamat and the APL16 panel share: the best family and the arms that moved the co-response against two sets of flies at one response rate |
 | E166 | the megamat fits made again read on model flies: the fits against the other flies and on the other wirings with each ORN fly's own input |
 | E167 | the inhibition among KCs by calyx neighbourhood, and the features of the hemibrain's matrix moved into the male CNS's two calyces |
+| E168 | the mixtures' rise over their dilutions at the saved settings |
+| E169 | how many flies a soma reading needs to order the calyx |
 
 ## Model-output archive (data/model_outputs/ in the shared directory)
 
