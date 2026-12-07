@@ -1,0 +1,1632 @@
+{
+ "experiment": "E167_calyx_neighbourhood_kckc",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-07 09:25",
+ "entry": "experiment_priorities.md item E167 (proposed by viki 2026-12-03 12:05; approved by Tom 2026-12-07 07:11, in hal's terminal; moved by hal 2026-12-07 09:36, planned by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-07 09:25; claimed by hal 2026-12-07 09:36)",
+ "script": "experiments/E167_calyx_neighbourhood_kckc.py",
+ "host": "hal",
+ "time": "2026-12-07 10:09",
+ "commits": {
+  "queue_commit": "f80169a900409c2ce125514594c5cb99f401ecbe",
+  "queue_dirty": false,
+  "pyolfsysm_commit": "b1e89d7d119bbbb4888f31de4d94938dbc4bd60a",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ },
+ "files": {
+  "rulings_note": {
+   "path": "<shared>/notes/E167_rulings.md",
+   "bytes": 5381,
+   "sha256": "d07575a526b87c1cae20a11df1fe80e965d6285753e4320d3c4447f5a21547f0"
+  },
+  "e134_lock": {
+   "path": "<repo>/experiments/E134_lock.json",
+   "bytes": 116395,
+   "sha256": "30015d97ea916ae42ad5c8e85535604fc9ee431b04ad27e260c71fca8636f92c"
+  },
+  "e144_lock": {
+   "path": "<repo>/experiments/E144_lock.json",
+   "bytes": 13237,
+   "sha256": "cb40836445b8535cb4c5d01a2d971a75d9ad36c1695aa40262b1a744dc0a4bc2"
+  },
+  "e160_lock": {
+   "path": "<repo>/experiments/E160_lock.json",
+   "bytes": 123489,
+   "sha256": "2b8b4658b2ddcafc658dbab84381843985806d1e21523f3952ea8f982feb0dc7"
+  },
+  "e160_frames": {
+   "path": "<shared>/results/E160_coresponders/part_z_frames.json",
+   "bytes": 2435,
+   "sha256": "f84cead358ef4302748e7b01df8ec648a7060d694473ed90af1216022d399a3c"
+  },
+  "step0_json": {
+   "path": "<shared>/results/E167_calyx_neighbourhood_kckc/step0.json",
+   "bytes": 3215,
+   "sha256": "de1b2e664ad9372e561ab663e356ed635c9ff0676d29bd151d8e8fbc4dbb9365"
+  },
+  "zones_H": {
+   "path": "<shared>/results/E160_coresponders/zones_hemibrain.parquet",
+   "bytes": 165581,
+   "sha256": "7f100f32ab65b814adfebf572652e339ff1a8cd06520432dcd62fe42cb338599"
+  },
+  "zones_L": {
+   "path": "<shared>/results/E160_coresponders/zones_malecns_left.parquet",
+   "bytes": 187772,
+   "sha256": "9635aaaf94d413c28ec00e125ad046a92c123e1efd9027e6d4646fe5bb76b12f"
+  },
+  "zones_R": {
+   "path": "<shared>/results/E160_coresponders/zones_malecns_right.parquet",
+   "bytes": 190253,
+   "sha256": "4eed706db32ad4bd7652b149ba4f4d2d801cd303d5142213512e84872653cf99"
+  },
+  "e160_input_hemibrain_pn_claw": {
+   "path": "/home/tom/src/olfsysm/pyolfsysm/data/from_pratyush/2025-12-05/PNbouton-to-KCclaw_Connectivity_2025-12-09-19-47-36.parquet",
+   "bytes": 6237868,
+   "sha256": "c3cfb6a056f82f11034246d0839e7cc71736e6d1cb4a92be22e175b9923c3d5e"
+  },
+  "e160_input_hemibrain_pn_synapses": {
+   "path": "/home/tom/src/olfsysm/pyolfsysm/data/from_pratyush/2025-12-05/PN_Synapse_Assignments_Hemibrain_2025-12-05-13-39-22.parquet",
+   "bytes": 1065153,
+   "sha256": "d2b95ade6a71cac89106adec21b5bdad7a993c271f07d704ef5430167c937b45"
+  },
+  "e160_input_malecns_pn_claw": {
+   "path": "<shared>/data/Male-CNS_Tom/PNbouton-to-KCclaw_Connectivity_Male-CNS_2026-10-25-17-31-06.parquet",
+   "bytes": 13030387,
+   "sha256": "185053f5f0aaec5b16e27fb653941793815ebc8b313da1688641ecbed177cbbc"
+  },
+  "e160_input_malecns_pn_synapses": {
+   "path": "<shared>/data/Male-CNS_Tom/PN_Synapse_Assignments_Male-CNS_2026-10-25-17-31-06.parquet",
+   "bytes": 4032934,
+   "sha256": "370bba5399ce7f361b40b3bd487d6243a0f89e856fc56e3e54f24cb1527ecbc2"
+  },
+  "e160_input_malecns_modules_left": {
+   "path": "<shared>/data/Male-CNS_Tom/Calyx_Modules_Left_Male-CNS_2026-10-25-17-31-06.parquet",
+   "bytes": 1930047,
+   "sha256": "1d4784c5f5c4b8831bcb5a548080eefbca54e0ffc1feac4d74fdf195bbc7d1d9"
+  },
+  "e160_input_malecns_modules_right": {
+   "path": "<shared>/data/Male-CNS_Tom/Calyx_Modules_Right_Male-CNS_2026-10-25-17-31-06.parquet",
+   "bytes": 1925910,
+   "sha256": "b9114d61c826361dcf2eaa9b15f7f895b28853237be5c9ee7fdde982be383eb2"
+  }
+ },
+ "rulings": {
+  "source": "notes/E167_rulings.md",
+  "sha256": "d07575a526b87c1cae20a11df1fe80e965d6285753e4320d3c4447f5a21547f0",
+  "text": "# E167: the planner's rulings on the open points before the lock\n\nThe answers of the planning subagent that moved E167 into the list (planned by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-07 09:25), given from the notes and from no arm's value; applied by hal 2026-12-07 09:37 as returned, formatting only. The lock records them.\n\nEach has this planner's answer, given from the notes and from no arm's value. hal can record them with the lock (a notes/E167_rulings.md, as E160 to E166 did), or ask for another ruling where it disagrees.\n\n1. **What a read is, and the arms behind \"about 40\" and \"32\".** The proposal does not break the counts down.\n   - My reading: a read is one form at one dose on one wiring over the four inputs, as in the local-APL entry (E162), written by the same planner in the same session.\n   - Hemibrain, 40: both new forms at \u00d71, \u00d71.8 and \u00d75.83 with seed 0 (6 arm-doses), plus a second draw of each at \u00d71.8 and \u00d75.83 (4), on four wirings.\n   - Male calyces, 32: two features \u00d7 two doses \u00d7 two calyces \u00d7 four wirings.\n2. **Base point, wirings and the male doses.**\n   - Hemibrain: E141's base point (pn_inhadd 1000, APL\u2192bouton \u00d70.155), on T (P3, P4, M2, M3), where the counted matrix's reads are saved.\n   - Male calyces: E144's setting B on the real wiring and P1 to P3, at \u00d71.8 and \u00d75.83 of the calyx's own scale. The proposal names no male doses. These two match step 1, and \u00d73.24 is not read.\n3. **The distance and the distance-alone rule.** Fix it after step 0's tables and before any read.\n   - Distance between two KCs: the smallest distance between their claws' places, a claw's place being E160's (the centroid of its synapses).\n   - The matrix: each receiving KC keeps its number of partners and its row's weights. Partners are drawn with the counted matrix's rate of contact at that distance, with no KC type used.\n   - A nearest-neighbour matrix has a shorter reach than the counted one, so I would give it a step-0 table only, and no read.\n4. **The zone and the permutation.**\n   - The cell: the radial third crossed with the sector (12 cells). Both families exist on all three calyces and are the ones Tom's question names.\n   - Permute the sending KCs within cell and KC type, and keep the receivers' rows. KC types are unevenly spread over the zones, so a permutation within zone alone would also change the shares by pair of KC types.\n5. **The density builder for the male calyces.** It must move density alone.\n   - Each KC takes the hemibrain's number of KC\u2013KC inputs at its rank within type, as E133's builders match ranks.\n   - Added partners are drawn by the calyx's own rate of contact by distance within the pair of KC types.\n   - The matrix is then renormalized to the calyx's own shares by pair of KC types and its own summed weight, so the dose stays the same multiple of the calyx's scale.\n6. **Step 0 also tabulates what each built matrix keeps:** E144's step-0 statistics (unevenness, reciprocity, co-input preference, within-type share, inputs per KC) for every matrix of steps 1 and 2. Without it (a) and (b) cannot be read. The zone permutation, for one, loses reciprocity.\n7. **Near-ties and \"not told apart\".**\n   - A class is a near-tie when the margin that decides it is under the standard error of that change over the four wirings. The share of E143's resamples goes beside.\n   - A form and the counted matrix whose classes differ at a dose, while every panel's difference between them is inside that panel's spread, are \"not told apart\" there. This is E141's table of each arm against A1.\n   - (a) and (b) need \u00d75.83, where the counted matrix's hold has margin (+0.029 against a spread of 0.051 at the APL16 somata with APL on). \u00d71.8 alone decides nothing.\n8. **\"Carries a hold\" on a male calyx.**\n   - The calyx with the moved feature holds, beyond a near-tie, at a dose where its own matrix does not: the left at \u00d71.8 and \u00d75.83, the right at \u00d71.8.\n   - At the right's \u00d75.83 the own matrix already holds by 0.001, so only the difference from it is read there.\n   - A read whose hold fails at a bound gets no class, as in E144. The left's \u00d75.83 on its real wiring is likely to be one.\n9. **The saved shuffle stays beside, with no new read of it.** Place and each KC's own amount are confounded as designed. The amount-kept shuffle that would separate them (E123's form) is not in steps 0 to 2, so it is not run. If (a) comes out, hal raises it with Tom.\n10. **A committed prediction** after step 0 and before any read, as in E144 and E164. Mine, as judgment: megamat inside the bar for every form; about 1 in 2 that no form is told apart from the counted matrix at \u00d75.83; about 1 in 3 that a form by place stands in there; about 1 in 6 that only the counted matrix holds; about 1 in 5 that a moved feature carries a hold into a male calyx.\n\nNot asked, for hal to note:\n- The Summary's pending item on this lead still reads \"a lead, not yet a proposal\", and says the hemibrain would also be given a male calyx's features. The entry does not do that. A planner's edit of that item and of the key is due at the next Summary change.\n- I could not open the zone parquet files (running Python was refused to this subagent). The zone columns named above are from experiments/E160_calyx_zones.py: zone_radial, zone_half1 to zone_half3, zone_sector, and zone_module on the male CNS.\n",
+  "applied": {
+   "1": "READS: 40 on the hemibrain (DA and ZP, seed 0 at x1, x1.8, x5.83, seed 1 at x1.8, x5.83, on four wirings), 32 on the male calyces; a read is one form at one dose on one wiring over the four inputs",
+   "2": "the hemibrain at E141's base point on T; the male calyces at E144's D1.8 and D5.8 (from setting B) on the real wiring and P1 to P3; x3.24 not read",
+   "3": "DA_RULE (fixed after step 0's counted tables); NN a step-0 table only",
+   "4": "ZP_RULE",
+   "5": "KD_RULE",
+   "6": "step 0's built tables (step0_*_built.csv)",
+   "7": "CLASSES['near_tie'], ['not_told_apart'], ['decides']",
+   "8": "CLASSES['carries_a_hold'], ['no_class']",
+   "9": "CLASSES['saved_shuffle']",
+   "10": "prediction (verbatim, before any read)"
+  }
+ },
+ "arms": {
+  "DA0-D5.8": {
+   "name": "DA0-D5.8",
+   "calyx": "H",
+   "form": "DA",
+   "seed": 0,
+   "dose": "D5.8",
+   "step": "1",
+   "factor": 5.832000000000001,
+   "matrix": "H-DA0",
+   "label": "the matrix by claw distance alone (each KC's number of partners and row weights kept, partners drawn by the counted matrix's rate of contact at their distance)",
+   "wirings": [
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ]
+  },
+  "ZP0-D5.8": {
+   "name": "ZP0-D5.8",
+   "calyx": "H",
+   "form": "ZP",
+   "seed": 0,
+   "dose": "D5.8",
+   "step": "1",
+   "factor": 5.832000000000001,
+   "matrix": "H-ZP0",
+   "label": "the counted matrix with its senders permuted within zone cell (radial third x sector) and KC type",
+   "wirings": [
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ]
+  },
+  "DA0-D1.8": {
+   "name": "DA0-D1.8",
+   "calyx": "H",
+   "form": "DA",
+   "seed": 0,
+   "dose": "D1.8",
+   "step": "1",
+   "factor": 1.8,
+   "matrix": "H-DA0",
+   "label": "the matrix by claw distance alone (each KC's number of partners and row weights kept, partners drawn by the counted matrix's rate of contact at their distance)",
+   "wirings": [
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ]
+  },
+  "ZP0-D1.8": {
+   "name": "ZP0-D1.8",
+   "calyx": "H",
+   "form": "ZP",
+   "seed": 0,
+   "dose": "D1.8",
+   "step": "1",
+   "factor": 1.8,
+   "matrix": "H-ZP0",
+   "label": "the counted matrix with its senders permuted within zone cell (radial third x sector) and KC type",
+   "wirings": [
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ]
+  },
+  "DA0-D1": {
+   "name": "DA0-D1",
+   "calyx": "H",
+   "form": "DA",
+   "seed": 0,
+   "dose": "D1",
+   "step": "1",
+   "factor": 1.0,
+   "matrix": "H-DA0",
+   "label": "the matrix by claw distance alone (each KC's number of partners and row weights kept, partners drawn by the counted matrix's rate of contact at their distance)",
+   "wirings": [
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ]
+  },
+  "ZP0-D1": {
+   "name": "ZP0-D1",
+   "calyx": "H",
+   "form": "ZP",
+   "seed": 0,
+   "dose": "D1",
+   "step": "1",
+   "factor": 1.0,
+   "matrix": "H-ZP0",
+   "label": "the counted matrix with its senders permuted within zone cell (radial third x sector) and KC type",
+   "wirings": [
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ]
+  },
+  "DA1-D5.8": {
+   "name": "DA1-D5.8",
+   "calyx": "H",
+   "form": "DA",
+   "seed": 1,
+   "dose": "D5.8",
+   "step": "1",
+   "factor": 5.832000000000001,
+   "matrix": "H-DA1",
+   "label": "the matrix by claw distance alone (each KC's number of partners and row weights kept, partners drawn by the counted matrix's rate of contact at their distance)",
+   "wirings": [
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ]
+  },
+  "ZP1-D5.8": {
+   "name": "ZP1-D5.8",
+   "calyx": "H",
+   "form": "ZP",
+   "seed": 1,
+   "dose": "D5.8",
+   "step": "1",
+   "factor": 5.832000000000001,
+   "matrix": "H-ZP1",
+   "label": "the counted matrix with its senders permuted within zone cell (radial third x sector) and KC type",
+   "wirings": [
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ]
+  },
+  "DA1-D1.8": {
+   "name": "DA1-D1.8",
+   "calyx": "H",
+   "form": "DA",
+   "seed": 1,
+   "dose": "D1.8",
+   "step": "1",
+   "factor": 1.8,
+   "matrix": "H-DA1",
+   "label": "the matrix by claw distance alone (each KC's number of partners and row weights kept, partners drawn by the counted matrix's rate of contact at their distance)",
+   "wirings": [
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ]
+  },
+  "ZP1-D1.8": {
+   "name": "ZP1-D1.8",
+   "calyx": "H",
+   "form": "ZP",
+   "seed": 1,
+   "dose": "D1.8",
+   "step": "1",
+   "factor": 1.8,
+   "matrix": "H-ZP1",
+   "label": "the counted matrix with its senders permuted within zone cell (radial third x sector) and KC type",
+   "wirings": [
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ]
+  },
+  "L-KD-D5.8": {
+   "name": "L-KD-D5.8",
+   "calyx": "L",
+   "form": "KD",
+   "seed": 0,
+   "dose": "D5.8",
+   "step": "2",
+   "factor": 5.832000000000001,
+   "matrix": "L-KD",
+   "label": "the calyx's matrix given the hemibrain's density (inputs per KC at its rank within type)",
+   "wirings": [
+    "real",
+    "P1",
+    "P2",
+    "P3"
+   ]
+  },
+  "L-KS-D5.8": {
+   "name": "L-KS-D5.8",
+   "calyx": "L",
+   "form": "KS",
+   "seed": 0,
+   "dose": "D5.8",
+   "step": "2",
+   "factor": 5.832000000000001,
+   "matrix": "L-KS",
+   "label": "the calyx's matrix given the hemibrain's shares by pair of KC types (E133's arm K)",
+   "wirings": [
+    "real",
+    "P1",
+    "P2",
+    "P3"
+   ]
+  },
+  "L-KD-D1.8": {
+   "name": "L-KD-D1.8",
+   "calyx": "L",
+   "form": "KD",
+   "seed": 0,
+   "dose": "D1.8",
+   "step": "2",
+   "factor": 1.8,
+   "matrix": "L-KD",
+   "label": "the calyx's matrix given the hemibrain's density (inputs per KC at its rank within type)",
+   "wirings": [
+    "real",
+    "P1",
+    "P2",
+    "P3"
+   ]
+  },
+  "L-KS-D1.8": {
+   "name": "L-KS-D1.8",
+   "calyx": "L",
+   "form": "KS",
+   "seed": 0,
+   "dose": "D1.8",
+   "step": "2",
+   "factor": 1.8,
+   "matrix": "L-KS",
+   "label": "the calyx's matrix given the hemibrain's shares by pair of KC types (E133's arm K)",
+   "wirings": [
+    "real",
+    "P1",
+    "P2",
+    "P3"
+   ]
+  },
+  "R-KD-D5.8": {
+   "name": "R-KD-D5.8",
+   "calyx": "R",
+   "form": "KD",
+   "seed": 0,
+   "dose": "D5.8",
+   "step": "2",
+   "factor": 5.832000000000001,
+   "matrix": "R-KD",
+   "label": "the calyx's matrix given the hemibrain's density (inputs per KC at its rank within type)",
+   "wirings": [
+    "real",
+    "P1",
+    "P2",
+    "P3"
+   ]
+  },
+  "R-KS-D5.8": {
+   "name": "R-KS-D5.8",
+   "calyx": "R",
+   "form": "KS",
+   "seed": 0,
+   "dose": "D5.8",
+   "step": "2",
+   "factor": 5.832000000000001,
+   "matrix": "R-KS",
+   "label": "the calyx's matrix given the hemibrain's shares by pair of KC types (E133's arm K)",
+   "wirings": [
+    "real",
+    "P1",
+    "P2",
+    "P3"
+   ]
+  },
+  "R-KD-D1.8": {
+   "name": "R-KD-D1.8",
+   "calyx": "R",
+   "form": "KD",
+   "seed": 0,
+   "dose": "D1.8",
+   "step": "2",
+   "factor": 1.8,
+   "matrix": "R-KD",
+   "label": "the calyx's matrix given the hemibrain's density (inputs per KC at its rank within type)",
+   "wirings": [
+    "real",
+    "P1",
+    "P2",
+    "P3"
+   ]
+  },
+  "R-KS-D1.8": {
+   "name": "R-KS-D1.8",
+   "calyx": "R",
+   "form": "KS",
+   "seed": 0,
+   "dose": "D1.8",
+   "step": "2",
+   "factor": 1.8,
+   "matrix": "R-KS",
+   "label": "the calyx's matrix given the hemibrain's shares by pair of KC types (E133's arm K)",
+   "wirings": [
+    "real",
+    "P1",
+    "P2",
+    "P3"
+   ]
+  }
+ },
+ "doses": {
+  "D1": 1.0,
+  "D1.8": 1.8,
+  "D5.8": 5.832000000000001
+ },
+ "panels": [
+  "megamat",
+  "validation2",
+  "mixtures",
+  "apl16"
+ ],
+ "wirings": {
+  "hemibrain": [
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ],
+  "male": [
+   "real",
+   "P1",
+   "P2",
+   "P3"
+  ]
+ },
+ "base_points": {
+  "hemibrain": {
+   "rung": 1000.0,
+   "aplpn": 0.155,
+   "pn_terms": {
+    "pn_inhadd": 1000.0000000000001,
+    "pn_inhsc": 544.44447616846
+   },
+   "z": {
+    "D1": {
+     "aplpn": -1.8643301620628905,
+     "kckc": 0.0
+    },
+    "D1.8": {
+     "aplpn": -1.8643301620628905,
+     "kckc": 0.5877866649021191
+    },
+    "D5.8": {
+     "aplpn": -1.8643301620628905,
+     "kckc": 1.7633599947063572
+    }
+   },
+   "start": "each T wiring's held megamat point (E136's start_params); both rates held at each panel's operating point (E136's read_targets) by E136's hold_at",
+   "counted_reads": {
+    "D1": "E139 B_inhadd1000",
+    "D1.8": "E141 D1.8_inhadd1000",
+    "D5.8": "E141 D5.8_inhadd1000"
+   },
+   "saved_shuffle": "E141 S_inhadd1000 (x3.24)"
+  },
+  "male": {
+   "settings": {
+    "D1.8": {
+     "label": "B with the calyx's matrix at x1.8 of its fitted scale",
+     "rung": 1000.0,
+     "aplpn": 0.155,
+     "kckc": 1.8,
+     "kckc_abs": null,
+     "calyces": [
+      "H",
+      "L",
+      "R"
+     ]
+    },
+    "D5.8": {
+     "label": "B with the calyx's matrix at x5.83 of its fitted scale",
+     "rung": 1000.0,
+     "aplpn": 0.155,
+     "kckc": 5.832000000000001,
+     "kckc_abs": null,
+     "calyces": [
+      "H",
+      "L",
+      "R"
+     ]
+    }
+   },
+   "fits": {
+    "L": {
+     "connectome": "malecns-left",
+     "fit": "malecns-left",
+     "tag": "cx-malecns-left_rate0.068_aplboth_kcm-malecns-left_k2_cap3",
+     "folder": "results/E130_malecns_family/fits/malecns-left",
+     "params": {
+      "fixed_thr": 157.21125279569935,
+      "wAPLKC_scale": 0.0971005441805128,
+      "wKCAPL_scale": 5.2092566620446765e-05,
+      "wAPLPN_scale": 0.2837131126132225,
+      "wPNAPL_scale": 0.0002180010442756,
+      "wKCKC_scale": 7.718367577065198
+     },
+     "target_on": 2072,
+     "target_off": 4780,
+     "size": 29824,
+     "n_kcs": 1864,
+     "off_on_ratio": 2.306949806949807,
+     "outputs_sha256": {
+      "on": "6b587427df354c12f167c94b7013544446f6833ca5d9b0f67eda6d53f2f9bee9",
+      "off": "27e98f330ff7d2ff0f089fab00dc6b5a203c86d5ac9903204e0606fdf3115d45"
+     }
+    },
+    "R": {
+     "connectome": "malecns-right",
+     "fit": "malecns-right_s2",
+     "tag": "cx-malecns-right_rate0.068_aplboth_kcm-malecns-right_k2_cap3_s2",
+     "folder": "results/E130_malecns_family/fits/malecns-right_s2",
+     "params": {
+      "fixed_thr": 111.3978612630546,
+      "wAPLKC_scale": 0.1118072594717893,
+      "wKCAPL_scale": 5.934567912515395e-05,
+      "wAPLPN_scale": 0.4078675617957331,
+      "wPNAPL_scale": 0.0007156122598039,
+      "wKCKC_scale": 25.83986541880706
+     },
+     "target_on": 2102,
+     "target_off": 4413,
+     "size": 30144,
+     "n_kcs": 1884,
+     "off_on_ratio": 2.099429115128449,
+     "outputs_sha256": {
+      "on": "95826d5fc37a52d96ce71ff4fc58b5cfd4d6c80bdccb8773895dd9f6f05363b4",
+      "off": "9b6f730fedd816fa869a9b00824802aa5dea9eb8e4112a465af32ec59234e697"
+     }
+    }
+   },
+   "e144_lock_sha256": "cb40836445b8535cb4c5d01a2d971a75d9ad36c1695aa40262b1a744dc0a4bc2",
+   "start": "E144's setting_params (the calyx's fit's absolute parameters with the setting's factors); both rates held by E144's hold_point at E144's read_targets",
+   "counted_reads": {
+    "D1.8": "E144 <calyx>_D1.8",
+    "D5.8": "E144 <calyx>_D5.8"
+   }
+  }
+ },
+ "reads": {
+  "n": 72,
+  "n_points": 288,
+  "by_step": {
+   "1": 40,
+   "2": 32
+  },
+  "list": [
+   {
+    "index": 0,
+    "arm": "DA0-D5.8",
+    "wiring": "P3",
+    "points": [
+     "DA0-D5.8_megamat_P3",
+     "DA0-D5.8_validation2_P3",
+     "DA0-D5.8_mixtures_P3",
+     "DA0-D5.8_apl16_P3"
+    ]
+   },
+   {
+    "index": 1,
+    "arm": "DA0-D5.8",
+    "wiring": "P4",
+    "points": [
+     "DA0-D5.8_megamat_P4",
+     "DA0-D5.8_validation2_P4",
+     "DA0-D5.8_mixtures_P4",
+     "DA0-D5.8_apl16_P4"
+    ]
+   },
+   {
+    "index": 2,
+    "arm": "DA0-D5.8",
+    "wiring": "M2",
+    "points": [
+     "DA0-D5.8_megamat_M2",
+     "DA0-D5.8_validation2_M2",
+     "DA0-D5.8_mixtures_M2",
+     "DA0-D5.8_apl16_M2"
+    ]
+   },
+   {
+    "index": 3,
+    "arm": "DA0-D5.8",
+    "wiring": "M3",
+    "points": [
+     "DA0-D5.8_megamat_M3",
+     "DA0-D5.8_validation2_M3",
+     "DA0-D5.8_mixtures_M3",
+     "DA0-D5.8_apl16_M3"
+    ]
+   },
+   {
+    "index": 4,
+    "arm": "ZP0-D5.8",
+    "wiring": "P3",
+    "points": [
+     "ZP0-D5.8_megamat_P3",
+     "ZP0-D5.8_validation2_P3",
+     "ZP0-D5.8_mixtures_P3",
+     "ZP0-D5.8_apl16_P3"
+    ]
+   },
+   {
+    "index": 5,
+    "arm": "ZP0-D5.8",
+    "wiring": "P4",
+    "points": [
+     "ZP0-D5.8_megamat_P4",
+     "ZP0-D5.8_validation2_P4",
+     "ZP0-D5.8_mixtures_P4",
+     "ZP0-D5.8_apl16_P4"
+    ]
+   },
+   {
+    "index": 6,
+    "arm": "ZP0-D5.8",
+    "wiring": "M2",
+    "points": [
+     "ZP0-D5.8_megamat_M2",
+     "ZP0-D5.8_validation2_M2",
+     "ZP0-D5.8_mixtures_M2",
+     "ZP0-D5.8_apl16_M2"
+    ]
+   },
+   {
+    "index": 7,
+    "arm": "ZP0-D5.8",
+    "wiring": "M3",
+    "points": [
+     "ZP0-D5.8_megamat_M3",
+     "ZP0-D5.8_validation2_M3",
+     "ZP0-D5.8_mixtures_M3",
+     "ZP0-D5.8_apl16_M3"
+    ]
+   },
+   {
+    "index": 8,
+    "arm": "DA0-D1.8",
+    "wiring": "P3",
+    "points": [
+     "DA0-D1.8_megamat_P3",
+     "DA0-D1.8_validation2_P3",
+     "DA0-D1.8_mixtures_P3",
+     "DA0-D1.8_apl16_P3"
+    ]
+   },
+   {
+    "index": 9,
+    "arm": "DA0-D1.8",
+    "wiring": "P4",
+    "points": [
+     "DA0-D1.8_megamat_P4",
+     "DA0-D1.8_validation2_P4",
+     "DA0-D1.8_mixtures_P4",
+     "DA0-D1.8_apl16_P4"
+    ]
+   },
+   {
+    "index": 10,
+    "arm": "DA0-D1.8",
+    "wiring": "M2",
+    "points": [
+     "DA0-D1.8_megamat_M2",
+     "DA0-D1.8_validation2_M2",
+     "DA0-D1.8_mixtures_M2",
+     "DA0-D1.8_apl16_M2"
+    ]
+   },
+   {
+    "index": 11,
+    "arm": "DA0-D1.8",
+    "wiring": "M3",
+    "points": [
+     "DA0-D1.8_megamat_M3",
+     "DA0-D1.8_validation2_M3",
+     "DA0-D1.8_mixtures_M3",
+     "DA0-D1.8_apl16_M3"
+    ]
+   },
+   {
+    "index": 12,
+    "arm": "ZP0-D1.8",
+    "wiring": "P3",
+    "points": [
+     "ZP0-D1.8_megamat_P3",
+     "ZP0-D1.8_validation2_P3",
+     "ZP0-D1.8_mixtures_P3",
+     "ZP0-D1.8_apl16_P3"
+    ]
+   },
+   {
+    "index": 13,
+    "arm": "ZP0-D1.8",
+    "wiring": "P4",
+    "points": [
+     "ZP0-D1.8_megamat_P4",
+     "ZP0-D1.8_validation2_P4",
+     "ZP0-D1.8_mixtures_P4",
+     "ZP0-D1.8_apl16_P4"
+    ]
+   },
+   {
+    "index": 14,
+    "arm": "ZP0-D1.8",
+    "wiring": "M2",
+    "points": [
+     "ZP0-D1.8_megamat_M2",
+     "ZP0-D1.8_validation2_M2",
+     "ZP0-D1.8_mixtures_M2",
+     "ZP0-D1.8_apl16_M2"
+    ]
+   },
+   {
+    "index": 15,
+    "arm": "ZP0-D1.8",
+    "wiring": "M3",
+    "points": [
+     "ZP0-D1.8_megamat_M3",
+     "ZP0-D1.8_validation2_M3",
+     "ZP0-D1.8_mixtures_M3",
+     "ZP0-D1.8_apl16_M3"
+    ]
+   },
+   {
+    "index": 16,
+    "arm": "DA0-D1",
+    "wiring": "P3",
+    "points": [
+     "DA0-D1_megamat_P3",
+     "DA0-D1_validation2_P3",
+     "DA0-D1_mixtures_P3",
+     "DA0-D1_apl16_P3"
+    ]
+   },
+   {
+    "index": 17,
+    "arm": "DA0-D1",
+    "wiring": "P4",
+    "points": [
+     "DA0-D1_megamat_P4",
+     "DA0-D1_validation2_P4",
+     "DA0-D1_mixtures_P4",
+     "DA0-D1_apl16_P4"
+    ]
+   },
+   {
+    "index": 18,
+    "arm": "DA0-D1",
+    "wiring": "M2",
+    "points": [
+     "DA0-D1_megamat_M2",
+     "DA0-D1_validation2_M2",
+     "DA0-D1_mixtures_M2",
+     "DA0-D1_apl16_M2"
+    ]
+   },
+   {
+    "index": 19,
+    "arm": "DA0-D1",
+    "wiring": "M3",
+    "points": [
+     "DA0-D1_megamat_M3",
+     "DA0-D1_validation2_M3",
+     "DA0-D1_mixtures_M3",
+     "DA0-D1_apl16_M3"
+    ]
+   },
+   {
+    "index": 20,
+    "arm": "ZP0-D1",
+    "wiring": "P3",
+    "points": [
+     "ZP0-D1_megamat_P3",
+     "ZP0-D1_validation2_P3",
+     "ZP0-D1_mixtures_P3",
+     "ZP0-D1_apl16_P3"
+    ]
+   },
+   {
+    "index": 21,
+    "arm": "ZP0-D1",
+    "wiring": "P4",
+    "points": [
+     "ZP0-D1_megamat_P4",
+     "ZP0-D1_validation2_P4",
+     "ZP0-D1_mixtures_P4",
+     "ZP0-D1_apl16_P4"
+    ]
+   },
+   {
+    "index": 22,
+    "arm": "ZP0-D1",
+    "wiring": "M2",
+    "points": [
+     "ZP0-D1_megamat_M2",
+     "ZP0-D1_validation2_M2",
+     "ZP0-D1_mixtures_M2",
+     "ZP0-D1_apl16_M2"
+    ]
+   },
+   {
+    "index": 23,
+    "arm": "ZP0-D1",
+    "wiring": "M3",
+    "points": [
+     "ZP0-D1_megamat_M3",
+     "ZP0-D1_validation2_M3",
+     "ZP0-D1_mixtures_M3",
+     "ZP0-D1_apl16_M3"
+    ]
+   },
+   {
+    "index": 24,
+    "arm": "DA1-D5.8",
+    "wiring": "P3",
+    "points": [
+     "DA1-D5.8_megamat_P3",
+     "DA1-D5.8_validation2_P3",
+     "DA1-D5.8_mixtures_P3",
+     "DA1-D5.8_apl16_P3"
+    ]
+   },
+   {
+    "index": 25,
+    "arm": "DA1-D5.8",
+    "wiring": "P4",
+    "points": [
+     "DA1-D5.8_megamat_P4",
+     "DA1-D5.8_validation2_P4",
+     "DA1-D5.8_mixtures_P4",
+     "DA1-D5.8_apl16_P4"
+    ]
+   },
+   {
+    "index": 26,
+    "arm": "DA1-D5.8",
+    "wiring": "M2",
+    "points": [
+     "DA1-D5.8_megamat_M2",
+     "DA1-D5.8_validation2_M2",
+     "DA1-D5.8_mixtures_M2",
+     "DA1-D5.8_apl16_M2"
+    ]
+   },
+   {
+    "index": 27,
+    "arm": "DA1-D5.8",
+    "wiring": "M3",
+    "points": [
+     "DA1-D5.8_megamat_M3",
+     "DA1-D5.8_validation2_M3",
+     "DA1-D5.8_mixtures_M3",
+     "DA1-D5.8_apl16_M3"
+    ]
+   },
+   {
+    "index": 28,
+    "arm": "ZP1-D5.8",
+    "wiring": "P3",
+    "points": [
+     "ZP1-D5.8_megamat_P3",
+     "ZP1-D5.8_validation2_P3",
+     "ZP1-D5.8_mixtures_P3",
+     "ZP1-D5.8_apl16_P3"
+    ]
+   },
+   {
+    "index": 29,
+    "arm": "ZP1-D5.8",
+    "wiring": "P4",
+    "points": [
+     "ZP1-D5.8_megamat_P4",
+     "ZP1-D5.8_validation2_P4",
+     "ZP1-D5.8_mixtures_P4",
+     "ZP1-D5.8_apl16_P4"
+    ]
+   },
+   {
+    "index": 30,
+    "arm": "ZP1-D5.8",
+    "wiring": "M2",
+    "points": [
+     "ZP1-D5.8_megamat_M2",
+     "ZP1-D5.8_validation2_M2",
+     "ZP1-D5.8_mixtures_M2",
+     "ZP1-D5.8_apl16_M2"
+    ]
+   },
+   {
+    "index": 31,
+    "arm": "ZP1-D5.8",
+    "wiring": "M3",
+    "points": [
+     "ZP1-D5.8_megamat_M3",
+     "ZP1-D5.8_validation2_M3",
+     "ZP1-D5.8_mixtures_M3",
+     "ZP1-D5.8_apl16_M3"
+    ]
+   },
+   {
+    "index": 32,
+    "arm": "DA1-D1.8",
+    "wiring": "P3",
+    "points": [
+     "DA1-D1.8_megamat_P3",
+     "DA1-D1.8_validation2_P3",
+     "DA1-D1.8_mixtures_P3",
+     "DA1-D1.8_apl16_P3"
+    ]
+   },
+   {
+    "index": 33,
+    "arm": "DA1-D1.8",
+    "wiring": "P4",
+    "points": [
+     "DA1-D1.8_megamat_P4",
+     "DA1-D1.8_validation2_P4",
+     "DA1-D1.8_mixtures_P4",
+     "DA1-D1.8_apl16_P4"
+    ]
+   },
+   {
+    "index": 34,
+    "arm": "DA1-D1.8",
+    "wiring": "M2",
+    "points": [
+     "DA1-D1.8_megamat_M2",
+     "DA1-D1.8_validation2_M2",
+     "DA1-D1.8_mixtures_M2",
+     "DA1-D1.8_apl16_M2"
+    ]
+   },
+   {
+    "index": 35,
+    "arm": "DA1-D1.8",
+    "wiring": "M3",
+    "points": [
+     "DA1-D1.8_megamat_M3",
+     "DA1-D1.8_validation2_M3",
+     "DA1-D1.8_mixtures_M3",
+     "DA1-D1.8_apl16_M3"
+    ]
+   },
+   {
+    "index": 36,
+    "arm": "ZP1-D1.8",
+    "wiring": "P3",
+    "points": [
+     "ZP1-D1.8_megamat_P3",
+     "ZP1-D1.8_validation2_P3",
+     "ZP1-D1.8_mixtures_P3",
+     "ZP1-D1.8_apl16_P3"
+    ]
+   },
+   {
+    "index": 37,
+    "arm": "ZP1-D1.8",
+    "wiring": "P4",
+    "points": [
+     "ZP1-D1.8_megamat_P4",
+     "ZP1-D1.8_validation2_P4",
+     "ZP1-D1.8_mixtures_P4",
+     "ZP1-D1.8_apl16_P4"
+    ]
+   },
+   {
+    "index": 38,
+    "arm": "ZP1-D1.8",
+    "wiring": "M2",
+    "points": [
+     "ZP1-D1.8_megamat_M2",
+     "ZP1-D1.8_validation2_M2",
+     "ZP1-D1.8_mixtures_M2",
+     "ZP1-D1.8_apl16_M2"
+    ]
+   },
+   {
+    "index": 39,
+    "arm": "ZP1-D1.8",
+    "wiring": "M3",
+    "points": [
+     "ZP1-D1.8_megamat_M3",
+     "ZP1-D1.8_validation2_M3",
+     "ZP1-D1.8_mixtures_M3",
+     "ZP1-D1.8_apl16_M3"
+    ]
+   },
+   {
+    "index": 40,
+    "arm": "L-KD-D5.8",
+    "wiring": "real",
+    "points": [
+     "L-KD-D5.8_megamat_real",
+     "L-KD-D5.8_validation2_real",
+     "L-KD-D5.8_mixtures_real",
+     "L-KD-D5.8_apl16_real"
+    ]
+   },
+   {
+    "index": 41,
+    "arm": "L-KD-D5.8",
+    "wiring": "P1",
+    "points": [
+     "L-KD-D5.8_megamat_P1",
+     "L-KD-D5.8_validation2_P1",
+     "L-KD-D5.8_mixtures_P1",
+     "L-KD-D5.8_apl16_P1"
+    ]
+   },
+   {
+    "index": 42,
+    "arm": "L-KD-D5.8",
+    "wiring": "P2",
+    "points": [
+     "L-KD-D5.8_megamat_P2",
+     "L-KD-D5.8_validation2_P2",
+     "L-KD-D5.8_mixtures_P2",
+     "L-KD-D5.8_apl16_P2"
+    ]
+   },
+   {
+    "index": 43,
+    "arm": "L-KD-D5.8",
+    "wiring": "P3",
+    "points": [
+     "L-KD-D5.8_megamat_P3",
+     "L-KD-D5.8_validation2_P3",
+     "L-KD-D5.8_mixtures_P3",
+     "L-KD-D5.8_apl16_P3"
+    ]
+   },
+   {
+    "index": 44,
+    "arm": "L-KS-D5.8",
+    "wiring": "real",
+    "points": [
+     "L-KS-D5.8_megamat_real",
+     "L-KS-D5.8_validation2_real",
+     "L-KS-D5.8_mixtures_real",
+     "L-KS-D5.8_apl16_real"
+    ]
+   },
+   {
+    "index": 45,
+    "arm": "L-KS-D5.8",
+    "wiring": "P1",
+    "points": [
+     "L-KS-D5.8_megamat_P1",
+     "L-KS-D5.8_validation2_P1",
+     "L-KS-D5.8_mixtures_P1",
+     "L-KS-D5.8_apl16_P1"
+    ]
+   },
+   {
+    "index": 46,
+    "arm": "L-KS-D5.8",
+    "wiring": "P2",
+    "points": [
+     "L-KS-D5.8_megamat_P2",
+     "L-KS-D5.8_validation2_P2",
+     "L-KS-D5.8_mixtures_P2",
+     "L-KS-D5.8_apl16_P2"
+    ]
+   },
+   {
+    "index": 47,
+    "arm": "L-KS-D5.8",
+    "wiring": "P3",
+    "points": [
+     "L-KS-D5.8_megamat_P3",
+     "L-KS-D5.8_validation2_P3",
+     "L-KS-D5.8_mixtures_P3",
+     "L-KS-D5.8_apl16_P3"
+    ]
+   },
+   {
+    "index": 48,
+    "arm": "L-KD-D1.8",
+    "wiring": "real",
+    "points": [
+     "L-KD-D1.8_megamat_real",
+     "L-KD-D1.8_validation2_real",
+     "L-KD-D1.8_mixtures_real",
+     "L-KD-D1.8_apl16_real"
+    ]
+   },
+   {
+    "index": 49,
+    "arm": "L-KD-D1.8",
+    "wiring": "P1",
+    "points": [
+     "L-KD-D1.8_megamat_P1",
+     "L-KD-D1.8_validation2_P1",
+     "L-KD-D1.8_mixtures_P1",
+     "L-KD-D1.8_apl16_P1"
+    ]
+   },
+   {
+    "index": 50,
+    "arm": "L-KD-D1.8",
+    "wiring": "P2",
+    "points": [
+     "L-KD-D1.8_megamat_P2",
+     "L-KD-D1.8_validation2_P2",
+     "L-KD-D1.8_mixtures_P2",
+     "L-KD-D1.8_apl16_P2"
+    ]
+   },
+   {
+    "index": 51,
+    "arm": "L-KD-D1.8",
+    "wiring": "P3",
+    "points": [
+     "L-KD-D1.8_megamat_P3",
+     "L-KD-D1.8_validation2_P3",
+     "L-KD-D1.8_mixtures_P3",
+     "L-KD-D1.8_apl16_P3"
+    ]
+   },
+   {
+    "index": 52,
+    "arm": "L-KS-D1.8",
+    "wiring": "real",
+    "points": [
+     "L-KS-D1.8_megamat_real",
+     "L-KS-D1.8_validation2_real",
+     "L-KS-D1.8_mixtures_real",
+     "L-KS-D1.8_apl16_real"
+    ]
+   },
+   {
+    "index": 53,
+    "arm": "L-KS-D1.8",
+    "wiring": "P1",
+    "points": [
+     "L-KS-D1.8_megamat_P1",
+     "L-KS-D1.8_validation2_P1",
+     "L-KS-D1.8_mixtures_P1",
+     "L-KS-D1.8_apl16_P1"
+    ]
+   },
+   {
+    "index": 54,
+    "arm": "L-KS-D1.8",
+    "wiring": "P2",
+    "points": [
+     "L-KS-D1.8_megamat_P2",
+     "L-KS-D1.8_validation2_P2",
+     "L-KS-D1.8_mixtures_P2",
+     "L-KS-D1.8_apl16_P2"
+    ]
+   },
+   {
+    "index": 55,
+    "arm": "L-KS-D1.8",
+    "wiring": "P3",
+    "points": [
+     "L-KS-D1.8_megamat_P3",
+     "L-KS-D1.8_validation2_P3",
+     "L-KS-D1.8_mixtures_P3",
+     "L-KS-D1.8_apl16_P3"
+    ]
+   },
+   {
+    "index": 56,
+    "arm": "R-KD-D5.8",
+    "wiring": "real",
+    "points": [
+     "R-KD-D5.8_megamat_real",
+     "R-KD-D5.8_validation2_real",
+     "R-KD-D5.8_mixtures_real",
+     "R-KD-D5.8_apl16_real"
+    ]
+   },
+   {
+    "index": 57,
+    "arm": "R-KD-D5.8",
+    "wiring": "P1",
+    "points": [
+     "R-KD-D5.8_megamat_P1",
+     "R-KD-D5.8_validation2_P1",
+     "R-KD-D5.8_mixtures_P1",
+     "R-KD-D5.8_apl16_P1"
+    ]
+   },
+   {
+    "index": 58,
+    "arm": "R-KD-D5.8",
+    "wiring": "P2",
+    "points": [
+     "R-KD-D5.8_megamat_P2",
+     "R-KD-D5.8_validation2_P2",
+     "R-KD-D5.8_mixtures_P2",
+     "R-KD-D5.8_apl16_P2"
+    ]
+   },
+   {
+    "index": 59,
+    "arm": "R-KD-D5.8",
+    "wiring": "P3",
+    "points": [
+     "R-KD-D5.8_megamat_P3",
+     "R-KD-D5.8_validation2_P3",
+     "R-KD-D5.8_mixtures_P3",
+     "R-KD-D5.8_apl16_P3"
+    ]
+   },
+   {
+    "index": 60,
+    "arm": "R-KS-D5.8",
+    "wiring": "real",
+    "points": [
+     "R-KS-D5.8_megamat_real",
+     "R-KS-D5.8_validation2_real",
+     "R-KS-D5.8_mixtures_real",
+     "R-KS-D5.8_apl16_real"
+    ]
+   },
+   {
+    "index": 61,
+    "arm": "R-KS-D5.8",
+    "wiring": "P1",
+    "points": [
+     "R-KS-D5.8_megamat_P1",
+     "R-KS-D5.8_validation2_P1",
+     "R-KS-D5.8_mixtures_P1",
+     "R-KS-D5.8_apl16_P1"
+    ]
+   },
+   {
+    "index": 62,
+    "arm": "R-KS-D5.8",
+    "wiring": "P2",
+    "points": [
+     "R-KS-D5.8_megamat_P2",
+     "R-KS-D5.8_validation2_P2",
+     "R-KS-D5.8_mixtures_P2",
+     "R-KS-D5.8_apl16_P2"
+    ]
+   },
+   {
+    "index": 63,
+    "arm": "R-KS-D5.8",
+    "wiring": "P3",
+    "points": [
+     "R-KS-D5.8_megamat_P3",
+     "R-KS-D5.8_validation2_P3",
+     "R-KS-D5.8_mixtures_P3",
+     "R-KS-D5.8_apl16_P3"
+    ]
+   },
+   {
+    "index": 64,
+    "arm": "R-KD-D1.8",
+    "wiring": "real",
+    "points": [
+     "R-KD-D1.8_megamat_real",
+     "R-KD-D1.8_validation2_real",
+     "R-KD-D1.8_mixtures_real",
+     "R-KD-D1.8_apl16_real"
+    ]
+   },
+   {
+    "index": 65,
+    "arm": "R-KD-D1.8",
+    "wiring": "P1",
+    "points": [
+     "R-KD-D1.8_megamat_P1",
+     "R-KD-D1.8_validation2_P1",
+     "R-KD-D1.8_mixtures_P1",
+     "R-KD-D1.8_apl16_P1"
+    ]
+   },
+   {
+    "index": 66,
+    "arm": "R-KD-D1.8",
+    "wiring": "P2",
+    "points": [
+     "R-KD-D1.8_megamat_P2",
+     "R-KD-D1.8_validation2_P2",
+     "R-KD-D1.8_mixtures_P2",
+     "R-KD-D1.8_apl16_P2"
+    ]
+   },
+   {
+    "index": 67,
+    "arm": "R-KD-D1.8",
+    "wiring": "P3",
+    "points": [
+     "R-KD-D1.8_megamat_P3",
+     "R-KD-D1.8_validation2_P3",
+     "R-KD-D1.8_mixtures_P3",
+     "R-KD-D1.8_apl16_P3"
+    ]
+   },
+   {
+    "index": 68,
+    "arm": "R-KS-D1.8",
+    "wiring": "real",
+    "points": [
+     "R-KS-D1.8_megamat_real",
+     "R-KS-D1.8_validation2_real",
+     "R-KS-D1.8_mixtures_real",
+     "R-KS-D1.8_apl16_real"
+    ]
+   },
+   {
+    "index": 69,
+    "arm": "R-KS-D1.8",
+    "wiring": "P1",
+    "points": [
+     "R-KS-D1.8_megamat_P1",
+     "R-KS-D1.8_validation2_P1",
+     "R-KS-D1.8_mixtures_P1",
+     "R-KS-D1.8_apl16_P1"
+    ]
+   },
+   {
+    "index": 70,
+    "arm": "R-KS-D1.8",
+    "wiring": "P2",
+    "points": [
+     "R-KS-D1.8_megamat_P2",
+     "R-KS-D1.8_validation2_P2",
+     "R-KS-D1.8_mixtures_P2",
+     "R-KS-D1.8_apl16_P2"
+    ]
+   },
+   {
+    "index": 71,
+    "arm": "R-KS-D1.8",
+    "wiring": "P3",
+    "points": [
+     "R-KS-D1.8_megamat_P3",
+     "R-KS-D1.8_validation2_P3",
+     "R-KS-D1.8_mixtures_P3",
+     "R-KS-D1.8_apl16_P3"
+    ]
+   }
+  ]
+ },
+ "rules": {
+  "DA": {
+   "distance": "the smallest distance between two KCs' claws' places (E160's kc_places: a claw's place the centroid of its PN->KC synapses; 8 nm voxels x 0.008 um), symmetric; a KC without a placed claw (on the hemibrain one, 332003899, whose PN->KC synapses carry no claw label) takes its KC place (the centroid of its PN->KC synapses) as its one claw place",
+   "bins_um": [
+    0.0,
+    0.5,
+    1.0,
+    1.5,
+    2.0,
+    2.5,
+    3.0,
+    3.5,
+    4.0,
+    4.5,
+    5.0,
+    5.5,
+    6.0,
+    6.5,
+    7.0,
+    7.5,
+    8.0,
+    8.5,
+    9.0,
+    9.5,
+    10.0,
+    11.0,
+    12.0,
+    13.0,
+    14.0,
+    15.0,
+    16.0,
+    17.0,
+    18.0,
+    19.0,
+    20.0,
+    25.0,
+    30.0,
+    1000.0
+   ],
+   "bins_reason": "0.5 um bins to 10 um, 1 um to 20 um, then 20 to 25, 25 to 30 and beyond: step 0's counted tables put half of each matrix's contacts within about 3.5 to 4 um and 95 % within about 8.5 to 9 um, with the rate of contact falling about fifty-fold from below 1 um to 10 to 15 um",
+   "rate": "the counted matrix's share of ordered KC pairs (receiver, sender; the diagonal excluded) with a nonzero entry, per distance bin, over all pairs (no KC type used)",
+   "partners": "each receiving KC draws as many senders as it has partners in the counted matrix, without replacement among all other KCs, with probability proportional to the rate of the sender's distance bin (numpy default_rng([seed, 1]), receivers in the matrix's order)",
+   "weights": "the receiving KC's own nonzero weights, given to its drawn senders in a random order: step 0 finds no relation of a contact's weight to the distance (Spearman over all contacts and within rows within 0.05 of 0 on all three calyces; most contacts are one synapse), so the weights are not ranked by distance",
+   "keeps": "every row's weights (so its sum and its number of partners) and the density; not the columns, the reciprocity or the shares by pair of KC types",
+   "nearest_neighbour": "NN (each KC's nearest KCs as its partners, its weights in a random order) gets a step-0 table only and no read (ruling 3)"
+  },
+  "ZP": {
+   "cell": "E160's zone_radial (core, middle, shell) crossed with zone_sector (a2_pos, a3_pos, a2_neg, a3_neg) of the hemibrain's zones_hemibrain.parquet: 12 cells",
+   "permutation": "one permutation of the sending KCs (the matrix's columns) within each (cell, KC type) group, numpy default_rng([seed, 2]) over the groups in sorted order; each receiver's row is kept, its weights moving with their senders",
+   "self_contacts": "a receiver that would receive from itself has the sender landing on it swapped with another sender of the same group, drawn at random among those whose swap leaves no self-contact, until none is left (counted in the builders' records)",
+   "keeps": "every row's weights, each sender's column of weights (moved to another KC of its cell and type), the shares by pair of KC types and by pair of cells, and the density; not who contacts whom, nor the reciprocity"
+  },
+  "KD": {
+   "donor": "the hemibrain with 'argmax' claws (E133's donor; the same KCs, order and matrix as the family's 'first')",
+   "counts": "each KC's number of KC-KC inputs (its row's nonzero entries) becomes the donor's at its rank within type (E133's rank_match; default_rng([0, 3, type index]) over the sorted types for the ties)",
+   "added": "a KC that gains draws its added senders among the KCs not yet its partners (itself excluded), without replacement, with probability proportional to the calyx's own rate of contact in their distance bin (DA's bins) within the pair (its type, the sender's type); each added entry takes a weight drawn at random from the calyx's own nonzero weights of that pair of types (default_rng([0, 3, 100]))",
+   "dropped": "a KC that loses drops that many of its partners, drawn uniformly at random (the same generator)",
+   "renormalized": "each block (receiving type, sending type) scaled to the calyx's own summed weight of the block, then the matrix by one factor to its own summed weight (mean row sum 1)",
+   "judgments": "ruling 5 does not say which partners a losing KC drops or what weight an added partner takes: the narrowest reading is taken (dropped at random; added weights the calyx's own for the pair of types), each recorded in the builders' records"
+  },
+  "KS": "E133's arm K (E133_builders.kckc_blocks) with the hemibrain ('argmax') as the donor: each block (receiving type, sending type) of the calyx's matrix scaled by the donor's share of the summed weight over the calyx's, then the matrix to the calyx's summed weight; an empty block stays empty"
+ },
+ "matrices": {
+  "H-DA0": {
+   "form": "DA",
+   "seed": 0,
+   "n_kcs": 1732,
+   "n_bins": 33,
+   "partners": 27834,
+   "partners_kept_share": 0.032765682259107566,
+   "calyx": "H",
+   "sha256": "c4a29c6b2b2c28c3e476354287777833e3f635945c60c8df62b968128500482d",
+   "counted_sha256": "8293706565b0ee69ad30eece8305621d9c9822d4aa412605444076411fe93629"
+  },
+  "H-DA1": {
+   "form": "DA",
+   "seed": 1,
+   "n_kcs": 1732,
+   "n_bins": 33,
+   "partners": 27834,
+   "partners_kept_share": 0.031436372781490265,
+   "calyx": "H",
+   "sha256": "f5c27fb48994144a7b9f0fdafeb8f87719fedfd25476630fecfc3f4dbbb00538",
+   "counted_sha256": "8293706565b0ee69ad30eece8305621d9c9822d4aa412605444076411fe93629"
+  },
+  "H-ZP0": {
+   "form": "ZP",
+   "seed": 0,
+   "n_kcs": 1732,
+   "n_groups": 36,
+   "n_singleton_groups": 0,
+   "kcs_moved": 1683,
+   "self_contacts_repaired": 50,
+   "calyx": "H",
+   "sha256": "c87c7b0674944ba85a12056619cc63d79f944a5e558fecc97a3c8d20dbf236ae",
+   "counted_sha256": "8293706565b0ee69ad30eece8305621d9c9822d4aa412605444076411fe93629"
+  },
+  "H-ZP1": {
+   "form": "ZP",
+   "seed": 1,
+   "n_kcs": 1732,
+   "n_groups": 36,
+   "n_singleton_groups": 0,
+   "kcs_moved": 1698,
+   "self_contacts_repaired": 62,
+   "calyx": "H",
+   "sha256": "60f2fc82880ef3bd998c5758e8535abd50e1f1c43ab3b50fa55ac29bb668734c",
+   "counted_sha256": "8293706565b0ee69ad30eece8305621d9c9822d4aa412605444076411fe93629"
+  },
+  "L-KD": {
+   "form": "KD",
+   "seed": 0,
+   "n_kcs": 1864,
+   "inputs_per_kc_host": 11.406115879828326,
+   "inputs_per_kc_donor": 16.07043879907621,
+   "inputs_per_kc_after": 16.157188841201716,
+   "kcs_gaining": 1830,
+   "kcs_losing": 3,
+   "partners_added": 8859,
+   "partners_dropped": 3,
+   "block_factor_min": 0.6678023850085179,
+   "block_factor_max": 0.8140900195694717,
+   "global_factor": 1.0,
+   "calyx": "L",
+   "sha256": "88eee8fdc2ab6c335ca917c87cf9cb19be373df34ecc10529dd20278871d18a1",
+   "counted_sha256": "bc49173c38d8c1a5e9520ff38f5a7d421dba497c8871b682f23adfaac633b688"
+  },
+  "L-KS": {
+   "form": "KS",
+   "seed": 0,
+   "n_kcs": 1864,
+   "rescale": 1.0,
+   "blocks_empty_in_host": "",
+   "f_apbp_from_apbp": 0.701865802382621,
+   "f_apbp_from_ab": 1.1113713418986437,
+   "f_apbp_from_g": 0.9380634014423076,
+   "f_ab_from_apbp": 0.8444940476190474,
+   "f_ab_from_ab": 1.083065931852193,
+   "f_ab_from_g": 1.0709993131868132,
+   "f_g_from_apbp": 1.1459661989795917,
+   "f_g_from_ab": 1.5006908086096566,
+   "f_g_from_g": 0.8050706529555588,
+   "within_type_share_host": 0.7254835281615303,
+   "within_type_share_donor": 0.6804596174282679,
+   "within_type_share_after": 0.6804596174282679,
+   "mean_row_sum_after": 0.9999999999999999,
+   "calyx": "L",
+   "sha256": "fe5852afeb84ce8d8b8c9688e64bbf516ca970dc3bb533f92593877a2634387d",
+   "counted_sha256": "bc49173c38d8c1a5e9520ff38f5a7d421dba497c8871b682f23adfaac633b688"
+  },
+  "R-KD": {
+   "form": "KD",
+   "seed": 0,
+   "n_kcs": 1884,
+   "inputs_per_kc_host": 11.512738853503185,
+   "inputs_per_kc_donor": 16.07043879907621,
+   "inputs_per_kc_after": 16.089171974522294,
+   "kcs_gaining": 1870,
+   "kcs_losing": 6,
+   "partners_added": 8864,
+   "partners_dropped": 242,
+   "block_factor_min": 0.6679280983916746,
+   "block_factor_max": 0.8137493905411993,
+   "global_factor": 1.0000000000000002,
+   "calyx": "R",
+   "sha256": "eced2d07cad55fa7c3b34d8c81920621494e5bc1a9829f4a78af953624a72054",
+   "counted_sha256": "be35f3ae74df8b6117c7cefe22c1f61918bef23871f6cf2600ed5d4f5fb16419"
+  },
+  "R-KS": {
+   "form": "KS",
+   "seed": 0,
+   "n_kcs": 1884,
+   "rescale": 1.0,
+   "blocks_empty_in_host": "",
+   "f_apbp_from_apbp": 0.8201663853639225,
+   "f_apbp_from_ab": 0.9740361766640412,
+   "f_apbp_from_g": 1.014785068082893,
+   "f_ab_from_apbp": 0.9136243331911738,
+   "f_ab_from_ab": 1.0060765835133159,
+   "f_ab_from_g": 1.2066058126078973,
+   "f_g_from_apbp": 1.3286704142118713,
+   "f_g_from_ab": 1.575088946684813,
+   "f_g_from_g": 0.8331297534583172,
+   "within_type_share_host": 0.7350378633661754,
+   "within_type_share_donor": 0.6804596174282679,
+   "within_type_share_after": 0.6804596174282678,
+   "mean_row_sum_after": 0.9999999999999999,
+   "calyx": "R",
+   "sha256": "963682f3016788309732d121a18ee7388c16dbf845db301e956783cf583c173e",
+   "counted_sha256": "be35f3ae74df8b6117c7cefe22c1f61918bef23871f6cf2600ed5d4f5fb16419"
+  },
+  "H": {
+   "calyx": "H",
+   "sha256": "8293706565b0ee69ad30eece8305621d9c9822d4aa412605444076411fe93629",
+   "counted": true
+  },
+  "L": {
+   "calyx": "L",
+   "sha256": "bc49173c38d8c1a5e9520ff38f5a7d421dba497c8871b682f23adfaac633b688",
+   "counted": true
+  },
+  "R": {
+   "calyx": "R",
+   "sha256": "be35f3ae74df8b6117c7cefe22c1f61918bef23871f6cf2600ed5d4f5fb16419",
+   "counted": true
+  }
+ },
+ "identity": {
+  "defaults": {
+   "H": {
+    "dose": "D1.8",
+    "wiring": "M3",
+    "panel": "mixtures"
+   },
+   "L": {
+    "dose": "D5.8",
+    "wiring": "P2",
+    "panel": "apl16"
+   },
+   "R": {
+    "dose": "D1.8",
+    "wiring": "P2",
+    "panel": "mixtures"
+   }
+  },
+  "rule": "the calyx's counted matrix through this module's read path (H: E136's read_at with the matrix as `_wKCKC` of an arm of its own; L, R: E144's hold_point and build with the tables' matrix replaced) against the saved read of E141 (H) or E144 (L, R) at the same dose, wiring and panel: 0 differing spike counts and responses in both conditions; a calyx's reads wait on its identity"
+ },
+ "classes": {
+  "e136": "E141's score on the hemibrain: E136's classes with E139's price, each form at each dose against the unrefitted family on T (P3, P4, M2, M3) against the held-out half of the flies, the spreads over the family's eight wirings, rule 3's guard on every view; no class for a read whose holds fail or that leaves a realism band.",
+  "against_counted": "Each hemibrain form against the counted matrix at the same dose (E139's B at x1, E141's D1.8 and D5.8), as E141's comparisons with A1: the megamat stage error, each held-out panel of the class (better or worse than the counted matrix by more than the family's spread) and the price on the APL effect.",
+  "male": "E144's score on the male calyces: each feature at each dose against the calyx's own family on the same wiring and against the calyx's own matrix at the same dose (E144's D1.8 and D5.8) on its four wirings; a calyx's bar twice the standard error of a change over its four wirings; the spreads the hemibrain family's (E136's), the calyx's own beside.",
+  "near_tie": "Ruling 7: a class is a near-tie when the margin that decides it is under the standard error of that change over the four wirings; the share of E143's resamples that give the class goes beside.",
+  "not_told_apart": "Ruling 7: a form and the counted matrix whose classes differ at a dose, while every panel's difference between them is inside that panel's spread, are 'not told apart' there (E141's table of each arm against A1).",
+  "decides": "Ruling 7: (a) and (b) need x5.83, where the counted matrix's hold has margin (+0.029 against a spread of 0.051 at the APL16 somata with APL on); x1.8 alone decides nothing.",
+  "carries_a_hold": "Ruling 8: the calyx with the moved feature holds, beyond a near-tie, at a dose where its own matrix does not: the left at x1.8 and x5.83, the right at x1.8; at the right's x5.83 the own matrix already holds by 0.001, so only the difference from it is read there.",
+  "no_class": "Ruling 8 and E144: a read whose hold fails at a bound gets no class (the left's x5.83 on its real wiring is likely to be one); no class for a wiring outside a realism band.",
+  "saved_shuffle": "Ruling 9: E141's shuffle within type pairs (S, at the summed weight of x3.24) stays beside with no new read; place and each KC's own amount are confounded as designed; if (a) comes out, hal raises the amount-kept shuffle (E123's form) with Tom."
+ },
+ "outcomes": {
+  "a": "Distance alone holds where the matrix holds: the hold needs place, and a carrier would be any inhibition among neighbours; or it needs each KC's own amount, which both new forms keep and the saved shuffle does not.",
+  "b": "Only the counted matrix holds: it needs who contacts whom.",
+  "c": "A moved feature carries a hold into a male calyx: that feature is what a carrier must have.",
+  "d": "Nothing holds beyond a near-tie: the lead closes as megamat's flies can read it.",
+  "rule": "Step 1 gives (a), (b) or neither; step 2 gives (c) or not; (d) applies if no hold in either step is beyond a near-tie."
+ },
+ "prediction": {
+  "source": "notes/E167_rulings.md, ruling 10, verbatim",
+  "text": "10. **A committed prediction** after step 0 and before any read, as in E144 and E164. Mine, as judgment: megamat inside the bar for every form; about 1 in 2 that no form is told apart from the counted matrix at \u00d75.83; about 1 in 3 that a form by place stands in there; about 1 in 6 that only the counted matrix holds; about 1 in 5 that a moved feature carries a hold into a male calyx."
+ },
+ "realism": "Reported, not optimized: the four bands for every form, dose and wiring, any flag posted as \"Realism flag:\". Named in advance as hard to defend: at x5.83 the KC-KC scale reaches 134 to 269 on the hemibrain's wirings against the family's 23 to 46 (E141); on the right calyx 150.7 against 25.8, on the left 45.0 against 7.7 (E144). The saved shuffle left the response-rate-rho band on one wiring (E141); the new forms may do the same. A matrix by distance alone is a construction, not a claim about synapses.",
+ "must_not": "Not a fit and not a search: no dose beyond the three is read on the hemibrain, and none beyond 5.83 times a calyx's own scale anywhere; no measure, gate, yardstick or class of record changes; no form becomes a base; no olfsysm change without Yang's word; nothing chosen from E138's regression's classes or readings.",
+ "step0": {
+  "written": {
+   "counted": "2026-12-07 10:08",
+   "built": "2026-12-07 10:09"
+  },
+  "tables": [
+   "step0_builders.csv",
+   "step0_distance_built.csv",
+   "step0_distance_counted.csv",
+   "step0_matrices_built.csv",
+   "step0_matrices_counted.csv",
+   "step0_near_built.csv",
+   "step0_near_counted.csv",
+   "step0_rates_built.csv",
+   "step0_rates_counted.csv",
+   "step0_weight_distance_built.csv",
+   "step0_weight_distance_counted.csv",
+   "step0_zones_built.csv",
+   "step0_zones_counted.csv"
+  ]
+ }
+}
