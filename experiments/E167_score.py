@@ -5,9 +5,12 @@ Kept out of the read module, which the read lanes load, so that this file can ch
 
 The rulings: notes/E167_rulings.md (the planner's, before the lock, recorded in it) and notes/E167_rulings_edits.md (the
 planner's rulings on the code's eight points, planned by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-07
-10:13, given at 10:30 from step 0's tables, the lock and the module, and from no read). The second is held verbatim in
-the rulings' record (`--part rulings`), never in the lock, and the score refuses without it. How the code reads the
-edits is in APPLIED, which the record holds too.
+10:13, given at 10:30 from step 0's tables, the lock and the module, and from no read; and its "Second rulings" on the
+score code's four points, appended by a second Fable subagent, claude-fable-5-2, spawned from hal 2026-12-07, given at
+12:10 from the score identity and before any E167 read was scored). The edits are held verbatim in the rulings' record
+(`--part rulings`), never in the lock, and the score refuses without it; the text above the second rulings' heading is
+checked against its sha256 of 10:31 (EDITS_FIRST_SHA256), so the first rulings are shown unchanged. How the code reads
+the edits is in APPLIED, which the record holds too.
 
 The score (`--part score`), on the measure in force (strength by odor; E139's `e136`), its stages E136's readable ones:
 - the hemibrain (step 1): each form at each dose and draw (an E167 arm, 'DA0-D5.8', ...) against the unrefitted family
@@ -20,8 +23,9 @@ The score (`--part score`), on the measure in force (strength by odor; E139's `e
   D1.8 and D5.8) through the same path beside;
 - the rulings' reading: near-ties (`near_tie_of`), a form's class at a dose from its two draws (`form_class`), the
   difference between the draws on each panel, the forms against the counted matrix and against each other ("told
-  apart", `versus`, `told_apart`), the step-1 pattern table (`pattern_row`: the letter at x5.83, a description at x1.8),
-  "carries a hold" on a male calyx (`carries`) with the KD note's text, and the outcomes (a) to (d) (`outcomes`);
+  apart", `versus`, `told_apart`), the step-1 pattern table (`pattern_row`: the letter at x5.83, a description at x1.8;
+  `pattern_firmness`: whether its reading is "as a near-tie"), "carries a hold" on a male calyx (`carries`) with the KD
+  note's text, and the outcomes (a) to (d) (`outcomes`; (d) of record with the references counted);
 - beside: all flies and the fit half, the held-out panels on every view, the APL16 reads with the realism bands and
   E67's APL-effect statistics, and the price on the APL effect (E139's calibrated pattern part) against the family and
   against the counted matrix (`E144_score.price_on`).
@@ -32,7 +36,9 @@ their classes of record through this path, or the score stops.
 
 Outputs: <shared>/results/E167_calyx_neighbourhood_kckc/ (rulings.json, score_identity.json, score_identity_values.csv,
 score.json, tables.md, score_megamat.csv, score_panels.csv, score_panels_all_views.csv, score_apl16.csv,
-score_realism.csv, stage_classes.json, provenance_score.json; after `--part resampled` e143_*.csv, e143_intervals.json and provenance_resampled.json; after
+score_realism.csv, stage_classes.json, provenance_score.json; after `--part resampled` e143_*.csv, e143_intervals.json and
+provenance_resampled.json; after `--part resampled --references` (a check of the path only, before the reads are in)
+e143_references_check.csv and e143_references_check.json; after
 `--part step0_side` step0_side_kcs.csv, step0_side_kcs.md and step0_side.json; after `--part coinput`
 coinput_by_wiring.csv and coinput_by_wiring.md, a note's table).
 
@@ -41,6 +47,7 @@ Usage (from the repository root, with -m, so that a worktree's own experiments/ 
     ./venv/bin/python -u -m experiments.E167_score --part score_identity
     ./venv/bin/python -u -m experiments.E167_score --part score
     ./venv/bin/python -u -m experiments.E167_score --part resampled  # after the score
+    ./venv/bin/python -u -m experiments.E167_score --part resampled --references  # the path's check on the references
     ./venv/bin/python -u -m experiments.E167_score --part step0_side
     ./venv/bin/python -u -m experiments.E167_score --part coinput
 """
@@ -65,9 +72,13 @@ EXPERIMENT = M.EXPERIMENT
 SCRIPT = 'experiments/E167_score.py'
 RULINGS_NAME = 'rulings.json'
 EDITS_NOTE = 'notes/E167_rulings_edits.md'
-# the edits' note as ruled (its sha256 when hal posted it, 2026-12-07 10:31; the record holds its text verbatim)
-EDITS_SHA256 = 'a0f4187a7f9f31990209c67467859ce437f8fba1ddc7c34f152152f2cbabc112'
-EDITS_PLANNER = 'a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-07 10:13 (the rulings given at 10:30)'
+# the edits' note as ruled, with its second rulings appended (given at 12:10; the record holds its text verbatim)
+EDITS_SHA256 = '0d3c9b6c11c787ce0c70f895634e497d8c720dcb112f4fd4ebf2f681d06d959a'
+# the text above the second rulings' heading: the note as hal posted it, 2026-12-07 10:31 (the first rulings)
+EDITS_FIRST_SHA256 = 'a0f4187a7f9f31990209c67467859ce437f8fba1ddc7c34f152152f2cbabc112'
+SECOND_HEADING = '## Second rulings: the score code\'s four points, before any E167 read is scored'
+EDITS_PLANNER = ('a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-07 10:13 (the rulings given at 10:30), '
+                 'and a second, claude-fable-5-2, spawned from hal 2026-12-07 (the second rulings given at 12:10)')
 # paths in place of the defaults (tests): 'rulings_copy', 'edits'
 PATHS: Dict[str, Path] = {}
 
@@ -94,11 +105,33 @@ RECORD_CLASSES: Dict[str, Tuple[str, str]] = {
     'R_D1.8': ('E144_a1_malecns_calyces', 'megamat only'),
     'R_D5.8': ('E144_a1_malecns_calyces', 'holds'),
 }
+# the second rulings' point 1: every reference whose class is 'holds' holds as a near-tie through this path (the counted
+# matrix at x1.8 and x5.83, the right calyx's own matrix at x5.83); the score identity checks it, since (d) of record
+# rests on it (the second rulings' point 2)
+RECORD_NEAR_TIES: Dict[str, bool] = {'D1.8_inhadd1000': True, 'D5.8_inhadd1000': True, 'R_D5.8': True}
+# the second rulings' point 4: E143's shares of resamples giving each reference's class (E143's class_shares.csv for the
+# counted matrix, E144's e143_class_shares.csv for the male calyces' own matrices); `--part resampled --references`
+# checks this path against them
+RECORD_SHARES: Dict[str, Tuple[str, float]] = {
+    'B_inhadd1000': ('E143_megamat_fly_sampling', 0.836),
+    'D1.8_inhadd1000': ('E143_megamat_fly_sampling', 0.380),
+    'D5.8_inhadd1000': ('E143_megamat_fly_sampling', 0.260),
+    'L_D1.8': ('E144_a1_malecns_calyces', 0.857),
+    'R_D1.8': ('E144_a1_malecns_calyces', 0.285),
+    'R_D5.8': ('E144_a1_malecns_calyces', 0.189),
+}
+SHARE_TOL = 0.0005        # the shares of record are given to three decimals
 # a per-wiring value of this path against its table of record: equal within this (the same runs, the same reading)
 VALUE_TOL = 1e-9
 NO_CLASS = ('no class', 'reads missing')
+# a form's states (`form_class`): a hold shared by every draw is one of the first two; the pattern table reads both as
+# "holds", (c) and (d) count only the first (the second rulings' point 1)
+HOLDS_BEYOND = 'holds beyond a near-tie'
+HOLDS_NEAR = 'holds as a near-tie'
+HOLDING: Tuple[str, ...] = (HOLDS_BEYOND, HOLDS_NEAR)
 
-# the edits' point 1: the step-1 pattern table (its rows' texts verbatim)
+# the edits' point 1: the step-1 pattern table (its rows' texts verbatim), with the second rulings' point 5's row added
+# after the second
 PATTERNS: Tuple[Tuple[str, str, str, str], ...] = (
     ('holds', 'does not hold, and is told apart from DA', 'a',
      'Proximity within a few um is enough, without the type structure, reciprocity or the partners themselves. Each '
@@ -106,6 +139,9 @@ PATTERNS: Tuple[Tuple[str, str, str, str], ...] = (
     ('holds', 'holds', 'a',
      "Both keep each KC's own amount whole and little else in common. Place is not shown. Ruling 9's follow-up applies "
      'here, and only here.'),
+    ('holds', 'anything else', 'a',
+     'Distance alone holds where the matrix holds. ZP is neither read as holding nor shown to fall short of DA, so place '
+     'is not separated from amount.'),
     ('does not hold', 'holds', 'neither',
      "The type structure, each sender's column or the question's zones, with each KC's amount. Fine proximity is "
      'neither needed nor enough.'),
@@ -115,6 +151,24 @@ PATTERNS: Tuple[Tuple[str, str, str, str], ...] = (
     ('anything else', '', 'neither, or (d)',
      'Draws that differ, a form with no class, or a form not told apart from the counted matrix.'),
 )
+# the rows (0-based) that read a form as holding, and which forms
+ROWS_HOLDING: Dict[int, Tuple[str, ...]] = {0: ('DA',), 1: ('DA', 'ZP'), 2: ('DA',), 3: ('ZP',)}
+ROW_B = 4
+# the second rulings' point 1: a row's reading "as a near-tie" (texts verbatim): for a row that reads a form as holding,
+# and for (b)
+FIRMNESS_TEXTS: Dict[str, str] = {
+    'holding': ("As a near-tie: the counted matrix's own hold at this dose is a near-tie, so a form that holds where the "
+                'matrix holds does so no more firmly than the matrix. A lead, to be confirmed on held-out flies, wirings '
+                'or panels.'),
+    'b': ("The counted matrix's own hold at this dose is a near-tie. What stands is that both forms fall short beyond a "
+          'near-tie in both draws and are told apart from the counted matrix.'),
+}
+# the second rulings' point 1: (d) beside a letter (verbatim)
+D_BESIDE_LETTER = ('Where (d) applies beside a letter, no claim that rests on a hold is carried forward: the lead closes '
+                   "as megamat's flies can read it. A difference that is told apart in both draws is kept, as a "
+                   'description of the model.')
+NOT_THEREBY_BETTER = ('A form that holds beyond a near-tie where the counted matrix does not is not thereby better than '
+                      'it. Only a told-apart difference says that.')
 # the edits' point 2: what (c) means through KD and KS (the note's text, verbatim)
 KD_TEXT: Tuple[str, ...] = (
     "KD gives each KC the hemibrain's number of KC-KC inputs at its rank within type, each contact weaker (block "
@@ -138,11 +192,18 @@ TOLD_PANELS: Tuple[str, ...] = ('megamat', 'validation2/validation2/on', 'mixtur
 APPLIED: Dict[str, str] = {
     'lock': ('the lock stands byte for byte (experiments/E167_lock.json); no builder, matrix, arm, dose or read '
              'changes (points 1 to 7 accepted as built)'),
-    'point_1': ("the step-1 pattern table (PATTERNS, the rows' texts verbatim) at x5.83 gives the letter and is filled "
-                "at x1.8 as a description (`pattern_row`); 'holds' is the class 'holds' beyond a near-tie in both "
-                "draws; 'does not hold' (the narrowest reading) is one class other than 'holds' that both draws share, "
-                "not 'no class' and beyond a near-tie in both; anything else (draws that differ, a near-tie, no class, "
-                "reads missing) is row 5"),
+    'point_1': ("the step-1 pattern table (PATTERNS: the edits' point 1 rows with their texts verbatim, and the second "
+                "rulings' point 5 row after the second) at x5.83 gives the letter and is filled at x1.8 as a description "
+                "(`pattern_row`, its rows checked in order); 'holds' (the second rulings' point 1, in place of the "
+                "first rulings' sentence) is the class 'holds' in both draws, whether or not a draw's hold is a "
+                "near-tie (`form_class`'s two hold states, 'holds beyond a near-tie' in every draw and 'holds as a "
+                "near-tie', both read as holding); 'does not hold' (the narrowest reading, accepted as built) is one "
+                "class other than 'holds' that both draws share, not 'no class' and beyond a near-tie in both; "
+                "anything else (draws that differ, a class other than 'holds' as a near-tie, no class, reads missing) "
+                "is the last row; 'told apart' as built; each row's reading is 'as a near-tie' where the counted "
+                "matrix's hold at that dose is a near-tie or a form the row reads as holding holds as a near-tie "
+                "(`pattern_firmness`), with the second rulings' texts (FIRMNESS_TEXTS, verbatim) for a row that reads "
+                'a form as holding and for (b)'),
     'told_apart': ("ruling 7's test: a panel's difference (the mean over the four wirings of the per-wiring "
                    "difference) beyond that panel's spread (the family's, as the classes read it), on the same panel "
                    "and in the same direction in both draws, on the panels of E141's table against A1 (the megamat "
@@ -156,7 +217,10 @@ APPLIED: Dict[str, str] = {
                  "class is a near-tie when a deciding margin is under the standard error of that change over the four "
                  "wirings (the SD of the per-wiring changes over sqrt(4)); the same with E136's standard error (the "
                  "larger of that and half the spread) beside; E143's share of resamples giving the class beside "
-                 "(`--part resampled`)"),
+                 "(`--part resampled`), never in its place; the rule kept by the second rulings' point 1, with the "
+                 "record's correction that the counted matrix's hold at x5.83 is a near-tie, as at x1.8 and as the "
+                 "right calyx's own matrix's at x5.83, so that no reference holds beyond a near-tie; the score identity "
+                 'checks these near-ties (RECORD_NEAR_TIES) beside the classes of record'),
     'point_2': ("KD as built, no rebuild; (c) through KD and KS (`carries`) with the note's text (KD_TEXT, verbatim); "
                 'the six KCs (step0_side_kcs.csv) named beside a (c) through KD on the right calyx alone'),
     'point_8': ("this record; each draw classed by itself; a form's class at a dose the class both draws share, else "
@@ -166,20 +230,51 @@ APPLIED: Dict[str, str] = {
                 'identity on every score (`score_identity_of`); the added prediction beside the committed one'),
     'point_8_carries': ("ruling 8: a male feature carries a hold where it holds beyond a near-tie against its calyx's "
                         "family at a dose where the calyx's own matrix does not hold (as the score reads the own "
-                        "matrix); where the own matrix holds (the right's x5.83) only the difference from it is read"),
-    'outcomes': ("(a) or (b) from the pattern at x5.83 only, with every read of its two forms in; (c) where any male "
-                 "feature carries a hold; (d) where no E167 arm holds beyond a near-tie in either step (its class at "
-                 "a dose from both draws on the hemibrain, its one class on a male calyx), given once every read is "
-                 "in or, while reads are missing, None unless a hold beyond a near-tie is already read; beside it the "
-                 "same with the references read in the steps (the counted matrix at each dose, each male "
-                 "calyx's own matrix) counted as holds where they hold beyond a near-tie ('d_with_references'), since "
-                 "the lock's rule says 'no hold in either step'"),
+                        "matrix); where the own matrix holds (the right's x5.83) only the difference from it is read; "
+                        "a feature that holds as a near-tie does not carry (the second rulings' point 1), and where "
+                        "the own matrix's class is itself a near-tie or the feature is not told apart from the own "
+                        "matrix, (c) says so beside it"),
+    'outcomes': ("(a) or (b) from the pattern at x5.83 only, with every read of its two forms in, said 'as a near-tie' "
+                 "where its row's reading is, with the second rulings' text; (c) where any male feature carries a "
+                 "hold; (d) of record (the second rulings' point 2) is 'd_with_references': no hold beyond a near-tie "
+                 "in either step, counting E167's arms (a form's class at a dose from both draws on the hemibrain, a "
+                 "feature's one class on a male calyx) and the references the steps read them against (the counted "
+                 "matrix at each dose, each male calyx's own matrix), given once every read is in or, while reads "
+                 "are missing, None unless a hold beyond a near-tie is already read; beside it the value over E167's "
+                 "arms alone ('d_arms_only'); where (d) applies beside a letter, the second rulings' text for it "
+                 "(D_BESIDE_LETTER), and where a form holds beyond a near-tie, that it is not thereby better than "
+                 "the counted matrix (NOT_THEREBY_BETTER); ruling 9's follow-up named for the second row and for the "
+                 "added row (that ZP, the form nearest that shuffle, gave no reading), with (d) said beside it where "
+                 '(d) applies'),
+    'second_point_3': ("'does not hold' accepted as built (the second rulings' point 3): both draws share one class "
+                       "other than 'holds', not 'no class', beyond a near-tie in both; draws with two different "
+                       "classes other than 'holds', and a form with no class, stay in the last row and give neither "
+                       "(a) nor (b), each draw's class, its class as scored and the told-apart tests beside"),
+    'second_point_4': ("E143's resampled part (`--part resampled`) runs once, after all 288 points are in and the "
+                       "final score is written, and decides nothing (no class, no letter, not (c), not (d)); each "
+                       "class is quoted with its share and each form's class at a dose with the share of resamples on "
+                       "which both draws give it (`resampled_form_shares`), E143's 0.8 beside as a description; "
+                       "before then only as a check of the path on the references (`--part resampled --references`: "
+                       "their classes through this path, with no score.json, against the shares of record, "
+                       "RECORD_SHARES); on the male calyces the shares are approximate (E143's read-once shortcut is "
+                       'loose there)'),
+    'second_point_5': ("the added row (the pattern table's third, checked after the first two): DA holds (either hold "
+                       "state) and ZP anything else gives (a), with its text verbatim; ruling 9's follow-up raised "
+                       "with Tom there too, said with it that ZP, the form nearest that shuffle, gave no reading; with "
+                       'DA not read as holding, the last row stands'),
+    'second_prediction': ("the committed prediction read on this reading: 'a form by place stands in there' is (a), "
+                          "as a near-tie or not; 'only the counted matrix holds' is (b); 'no form is told apart from "
+                          "the counted matrix at x5.83' is the told-apart test as built; the second rulings' added "
+                          'prediction beside the first (ADDED_PREDICTIONS)'),
     'not_asked': ("the six right-calyx KCs with the largest summed input before and after KD and each calyx's largest-"
                   'input KC (step0_side_kcs.csv, `part_step0_side`, from the saved matrices; no existing step-0 file '
                   'changes)'),
 }
 ADDED_PREDICTION = ('If one form is told apart from the counted matrix at x5.83, it is DA and not ZP, about 2 to 1. If '
                     '(c) comes out, it is through KD and not KS, about 2 to 1.')
+# the second rulings' added prediction (judgment, from the references and before any read)
+ADDED_PREDICTION_SECOND = '(d) applies, about 2 in 3.'
+ADDED_PREDICTIONS: Tuple[str, ...] = (ADDED_PREDICTION, ADDED_PREDICTION_SECOND)
 
 
 # ---------------------------------------------------------------------------
@@ -224,18 +319,35 @@ def edits_text() -> str:
     return edits_path().read_text()
 
 
+def first_part(text: str) -> str:
+    """The edits' text above the second rulings' heading (SECOND_HEADING, and the blank line before it): the note as
+    ruled at 10:30. ValueError if the heading is not in the text once."""
+    if text.count('\n' + SECOND_HEADING + '\n') != 1:
+        raise ValueError(f'{EDITS_NOTE}: its heading {SECOND_HEADING!r} is not in it once')
+    return text[:text.index('\n' + SECOND_HEADING + '\n')]
+
+
 def rulings_contents(text: Optional[str] = None, lock_sha256: Optional[str] = None) -> dict:
     """The rulings' record, in E164's and E166's form (experiment, rulings, lock_sha256, host, time, commits): its
-    'rulings' the edits' note verbatim ('text') with its path and sha256 (which must be EDITS_SHA256), the planner,
-    how the code reads it (APPLIED) and the added prediction."""
+    'rulings' the edits' note verbatim ('text') with its path and sha256 (which must be EDITS_SHA256), the sha256 of
+    its first part (`first_part`, which must be EDITS_FIRST_SHA256: the first rulings unchanged), the planners, how the
+    code reads it (APPLIED) and the added predictions."""
     text = edits_text() if text is None else text
     sha = sha256_text(text)
     if sha != EDITS_SHA256:
         raise ValueError(f'{EDITS_NOTE} has sha256 {sha[:16]}, not the one ruled ({EDITS_SHA256[:16]})')
+    first = sha256_text(first_part(text))
+    if first != EDITS_FIRST_SHA256:
+        raise ValueError(f'{EDITS_NOTE}: the text above its second rulings has sha256 {first[:16]}, not the first '
+                         f'rulings\' ({EDITS_FIRST_SHA256[:16]})')
     lock_sha256 = M.sha256_file(M.LOCK_COPY) if lock_sha256 is None else lock_sha256
-    rulings = dict(source=(f"{EDITS_NOTE} ('E167: rulings on the code's eight points, before any read'), verbatim, "
-                           f"planned by {EDITS_PLANNER}; applied by hal's Opus code subagent, never in the lock"),
-                   path=EDITS_NOTE, sha256=sha, text=text, applied=APPLIED, added_prediction=ADDED_PREDICTION,
+    rulings = dict(source=(f"{EDITS_NOTE} ('E167: rulings on the code's eight points, before any read', with its "
+                           f"'{SECOND_HEADING[3:]}'), verbatim, planned by {EDITS_PLANNER}; applied by hal's Opus code "
+                           'subagents, never in the lock'),
+                   path=EDITS_NOTE, sha256=sha, text=text,
+                   first_part=dict(sha256=first, ends_before=SECOND_HEADING,
+                                   what='the first rulings (10:30), unchanged: the text above the second heading'),
+                   applied=APPLIED, added_prediction=ADDED_PREDICTION, added_predictions=list(ADDED_PREDICTIONS),
                    rulings_note=dict(path=M.RULINGS_NOTE, recorded='in the lock (its rulings)'))
     return json.loads(json.dumps(dict(experiment=EXPERIMENT, rulings=rulings, lock_sha256=lock_sha256, host=M._host(),
                                       time=M._now(), commits=M.commits(), script=SCRIPT), default=M._json_default))
@@ -272,6 +384,12 @@ def require_rulings(check_git: bool = True, lock: Optional[Mapping] = None) -> d
     ed = rec.get('rulings') or {}
     if sha256_text(ed.get('text', '')) != ed.get('sha256') or ed.get('sha256') != EDITS_SHA256:
         raise PermissionError("the record's note is not the edits as ruled")
+    try:
+        first = sha256_text(first_part(ed['text']))
+    except ValueError as e:
+        raise PermissionError(str(e))
+    if first != EDITS_FIRST_SHA256 or (ed.get('first_part') or {}).get('sha256') != first:
+        raise PermissionError("the record's first rulings are not those of 10:30")
     on_share = edits_path()
     if on_share.exists() and sha256_text(on_share.read_text()) != EDITS_SHA256:
         raise PermissionError(f'{EDITS_NOTE} has changed since the record was written: a new record is needed')
@@ -284,11 +402,13 @@ def require_rulings(check_git: bool = True, lock: Optional[Mapping] = None) -> d
     return rec
 
 
-def kd_text_in(text: str) -> bool:
-    """Whether every sentence of KD_TEXT and every row of PATTERNS is in the edits' note verbatim (a check of the
-    copies)."""
+def texts_in(text: str) -> bool:
+    """Whether every copy of the edits' texts is in the note verbatim (a check of the copies): KD_TEXT, every row of
+    PATTERNS, FIRMNESS_TEXTS, D_BESIDE_LETTER, NOT_THEREBY_BETTER and ADDED_PREDICTION_SECOND."""
     t = ' '.join(text.split())
-    return all(' '.join(s.split()) in t for s in KD_TEXT) and all(' '.join(p[3].split()) in t for p in PATTERNS)
+    copies = [*KD_TEXT, *(p[3] for p in PATTERNS), *FIRMNESS_TEXTS.values(), D_BESIDE_LETTER, NOT_THEREBY_BETTER,
+              ADDED_PREDICTION_SECOND]
+    return all(' '.join(s.split()) in t for s in copies)
 
 
 # ---------------------------------------------------------------------------
@@ -399,9 +519,11 @@ def near_tie_of(rec: Mapping, stages: Sequence[str]) -> dict:
 def form_class(recs: Sequence[Optional[Mapping]]) -> dict:
     """A form's class at a dose from its draws' records (the edits' point 8): each draw classed by itself; the class
     both share, else none ('draws differ', counted as a near-tie); with one draw (x1, a male feature) its class. The
-    state the pattern table reads: 'holds' (the class 'holds' beyond a near-tie in every draw), 'does not hold' (one
-    class other than 'holds' and 'no class', beyond a near-tie in every draw), 'no class' (a draw with no class: no
-    (a); its class as scored beside), 'reads missing', or 'undetermined' (draws that differ, a near-tie)."""
+    state the pattern table reads: a hold shared by every draw is HOLDS_BEYOND ('holds beyond a near-tie': in every
+    draw) or HOLDS_NEAR ('holds as a near-tie': in a draw), both read as holding (HOLDING; the second rulings' point
+    1), of which (c) and (d) count only the first; 'does not hold' (one class other than 'holds' and 'no class', beyond
+    a near-tie in every draw); 'no class' (a draw with no class: no (a); its class as scored beside); 'reads missing';
+    or 'undetermined' (draws that differ, another class as a near-tie, held-out panels not all read)."""
     if not recs or any(r is None or r.get('cls') in (None, 'reads missing') for r in recs):
         return dict(cls=None, state='reads missing', near_tie=None, draws=[None if r is None else r.get('cls')
                                                                            for r in recs], n_draws=len(recs))
@@ -417,14 +539,17 @@ def form_class(recs: Sequence[Optional[Mapping]]) -> dict:
         return dict(rec, cls=None, state='undetermined', near_tie=True, why='the draws differ')
     near = any(bool(x) for x in nts)
     c = cls[0]
-    if near:
-        state, why = 'undetermined', 'a near-tie in ' + ('a draw' if len(recs) > 1 else 'its draw')
-    elif c == 'holds':
-        state, why = 'holds', 'holds beyond a near-tie' + (' in both draws' if len(recs) > 1 else '')
+    both = ' in both draws' if len(recs) > 1 else ''
+    if c == 'holds':
+        state = HOLDS_NEAR if near else HOLDS_BEYOND
+        why = (('holds' + both + ', as a near-tie in ' + ('a draw' if len(recs) > 1 else 'its draw')) if near
+               else 'holds beyond a near-tie' + both)
+    elif near:
+        state, why = 'undetermined', f'{c} as a near-tie in ' + ('a draw' if len(recs) > 1 else 'its draw')
     elif c == 'improves (held-out panels not all read)':
         state, why = 'undetermined', 'held-out panels not all read'
     else:
-        state, why = 'does not hold', f'{c} beyond a near-tie' + (' in both draws' if len(recs) > 1 else '')
+        state, why = 'does not hold', f'{c} beyond a near-tie' + both
     return dict(rec, cls=c, state=state, near_tie=near, why=why)
 
 
@@ -505,19 +630,40 @@ def draws_difference(vals: Mapping, d0: str, d1: str, ws: Sequence[str], spreads
 
 def pattern_row(da: Mapping, zp: Mapping, zp_vs_da: Mapping, da_vs_c: Mapping, zp_vs_c: Mapping) -> Tuple[int, str]:
     """The row of PATTERNS (0-based) and its letter from DA's and ZP's form classes (`form_class`) and the told-apart
-    tests (`told_apart`): ZP against DA, DA against the counted matrix and ZP against the counted matrix."""
+    tests (`told_apart`): ZP against DA, DA against the counted matrix and ZP against the counted matrix. Either hold
+    state reads as "holds"; the second rulings' added row (DA holds, ZP anything else) is checked after the first two."""
     a, z = da.get('state'), zp.get('state')
-    if a == 'holds' and z == 'does not hold' and zp_vs_da.get('told_apart'):
+    if a in HOLDING and z == 'does not hold' and zp_vs_da.get('told_apart'):
         i = 0
-    elif a == 'holds' and z == 'holds':
+    elif a in HOLDING and z in HOLDING:
         i = 1
-    elif a == 'does not hold' and z == 'holds':
+    elif a in HOLDING:
         i = 2
-    elif a == 'does not hold' and z == 'does not hold' and da_vs_c.get('told_apart') and zp_vs_c.get('told_apart'):
+    elif a == 'does not hold' and z in HOLDING:
         i = 3
+    elif a == 'does not hold' and z == 'does not hold' and da_vs_c.get('told_apart') and zp_vs_c.get('told_apart'):
+        i = ROW_B
     else:
-        i = 4
+        i = 5
     return i, PATTERNS[i][2]
+
+
+def pattern_firmness(i: int, da: Mapping, zp: Mapping, counted: Mapping) -> dict:
+    """Whether row `i`'s reading (`pattern_row`) is "as a near-tie" (the second rulings' point 1): where the counted
+    matrix's hold at the dose is a near-tie (`counted`: its class and near-tie), or where a form the row reads as
+    holding (ROWS_HOLDING) holds as a near-tie; with the second rulings' text for a row that reads a form as holding
+    and for (b) ('text'; None for the other rows, or where only a form's near-tie makes it so)."""
+    counted_near = bool(counted.get('cls') == 'holds' and counted.get('near_tie'))
+    forms = dict(DA=da, ZP=zp)
+    near_forms = [f for f in ROWS_HOLDING.get(i, ()) if forms[f].get('state') == HOLDS_NEAR]
+    why = (["the counted matrix's hold at this dose is a near-tie"] if counted_near else []) \
+        + [f'{f} holds as a near-tie' for f in near_forms]
+    text = None
+    if counted_near and i in ROWS_HOLDING:
+        text = FIRMNESS_TEXTS['holding']
+    elif counted_near and i == ROW_B:
+        text = FIRMNESS_TEXTS['b']
+    return dict(as_near_tie=bool(why), why=why, text=text)
 
 
 # ---------------------------------------------------------------------------
@@ -901,15 +1047,25 @@ def score_identity_of(hemi: Mapping, male: Mapping[str, dict]) -> dict:
     """The score identity (the edits' point 8): the references' classes through this path (the counted matrix at x1,
     x1.8 and x5.83 and the saved shuffle on the hemibrain's T, each male calyx's own matrix at x1.8 and x5.83) against
     their classes of record, and their per-wiring values against their tables (`value_checks`). 'passes' where every
-    class is its record's; the values' largest difference beside."""
+    class is its record's and every near-tie of record (RECORD_NEAR_TIES, the second rulings' point 1) is this path's;
+    each reference's deciding comparisons (margin, standard error over the wirings, near-tie) and the values' largest
+    difference beside."""
     rec = record_classes()
     got = dict(hemi['classes'])
     for c in male:
         got.update(male[c]['classes'])
-    classes = {v: dict(r, score_path=(got.get(v) or {}).get('cls'),
-                       reasons=(got.get(v) or {}).get('reasons'),
-                       passes=bool((got.get(v) or {}).get('cls') == r['ruled'] == r['classes_json']))
-               for v, r in rec.items()}
+    classes = {}
+    for v, r in rec.items():
+        g = got.get(v) or {}
+        nt_ruled = RECORD_NEAR_TIES.get(v)
+        nt_ok = nt_ruled is None or g.get('near_tie') is nt_ruled
+        classes[v] = dict(r, score_path=g.get('cls'), reasons=g.get('reasons'), near_tie=g.get('near_tie'),
+                          near_tie_class_se=g.get('near_tie_class_se'), near_tie_ruled=nt_ruled,
+                          near_tie_passes=bool(nt_ok), closest=g.get('closest'),
+                          deciding=[{k: x.get(k) for k in ('name', 'change', 'threshold', 'margin', 'se_wirings',
+                                                           'se_class', 'near_tie', 'flipped_class')}
+                                    for x in g.get('deciding') or []],
+                          passes=bool(g.get('cls') == r['ruled'] == r['classes_json'] and nt_ok))
     vc = value_checks(hemi, male)
     d = vc['diff'].abs() if len(vc) else pd.Series(dtype=float)
     return dict(passes=all(x['passes'] for x in classes.values()), classes=classes,
@@ -919,13 +1075,12 @@ def score_identity_of(hemi: Mapping, male: Mapping[str, dict]) -> dict:
                             tol=VALUE_TOL), value_rows=vc)
 
 
-def part_score_identity() -> dict:
-    """The score identity alone (no E167 read is scored; no simulation): the references read through this path
-    (`score_hemibrain` and `score_male` with no arms), their classes against the classes of record and their values
-    against their tables; score_identity.json and score_identity_values.csv. Needs the committed lock."""
+def reference_scores() -> Tuple[dict, Tuple[str, ...], dict, dict, Dict[str, dict]]:
+    """The references read and classed through this path with no E167 arm (`score_hemibrain` and `score_male` with no
+    arms; no simulation): (the committed lock, the stages read, the hemibrain family's spreads, the hemibrain's and the
+    male calyces' scores)."""
     from experiments import E139_normalization_ladder as E139
     from experiments import E144_score as S
-    t0 = time.time()
     lock = M.require_lock()
     with E139.e136() as F:
         F.require_gate()
@@ -934,6 +1089,15 @@ def part_score_identity() -> dict:
     rows = lock_reads(lock)
     hemi = score_hemibrain(stages, sp['spreads'], sp['spreads_all_views'], rows, arms=[])
     male = score_male(stages, sp['spreads'], sp['spreads_all_views'], rows, arms=[])
+    return lock, stages, sp, hemi, male
+
+
+def part_score_identity() -> dict:
+    """The score identity alone (no E167 read is scored; no simulation): the references read through this path
+    (`score_hemibrain` and `score_male` with no arms), their classes against the classes of record and their values
+    against their tables; score_identity.json and score_identity_values.csv. Needs the committed lock."""
+    t0 = time.time()
+    lock, stages, sp, hemi, male = reference_scores()
     ident = score_identity_of(hemi, male)
     vc = ident.pop('value_rows')
     vc.to_csv(results_dir() / 'score_identity_values.csv', index=False)
@@ -941,7 +1105,8 @@ def part_score_identity() -> dict:
                seconds=round(time.time() - t0, 1), host=M._host(), time=M._now(), commits=M.commits(), script=SCRIPT,
                rule=("the saved reads of the counted matrix (E139's B at x1, E141's D1.8 and D5.8), E141's saved "
                      "shuffle and each male calyx's own matrix (E144's D1.8 and D5.8) through E167's score path "
-                     "return their classes of record (the edits' point 8)"))
+                     "return their classes of record (the edits' point 8), and the references that hold do so as a "
+                     "near-tie (the second rulings' point 1)"))
     M._write_json(results_dir() / 'score_identity.json', out)
     return out
 
@@ -981,6 +1146,7 @@ def hemibrain_reading(hemi: Mapping, spreads: Mapping[str, float], stages: Seque
     for d in (DESCRIBES, DECIDES):
         da, zp = forms[f'DA-{d}'], forms[f'ZP-{d}']
         i, letter = pattern_row(da, zp, vs_forms[d], vs_counted[f'DA-{d}'], vs_counted[f'ZP-{d}'])
+        firm = pattern_firmness(i, da, zp, counted[d])
         complete = all(x['state'] != 'reads missing' for x in (da, zp)) and all(
             x['complete'] for x in (vs_forms[d], vs_counted[f'DA-{d}'], vs_counted[f'ZP-{d}']))
         patterns[d] = dict(DA=da['state'], ZP=zp['state'], zp_told_apart_from_da=vs_forms[d]['told_apart'],
@@ -988,6 +1154,7 @@ def hemibrain_reading(hemi: Mapping, spreads: Mapping[str, float], stages: Seque
                            zp_told_apart_from_counted=vs_counted[f'ZP-{d}']['told_apart'],
                            counted=counted[d], row=i + 1, letter=letter if complete else None,
                            letter_if_complete=letter, complete=complete, says=PATTERNS[i][3],
+                           as_near_tie=firm['as_near_tie'], as_near_tie_why=firm['why'], firmness_text=firm['text'],
                            role='decides (a) and (b)' if d == DECIDES else 'a description (x1.8 decides nothing)')
     return dict(forms=forms, versus_counted=vs_counted, versus_forms=vs_forms, draws_difference=draws_diff,
                 counted=counted, patterns=patterns)
@@ -997,7 +1164,9 @@ def carries(male: Mapping[str, dict], spreads: Mapping[str, float], stages: Sequ
     """Step 2 by ruling 8 (APPLIED['point_8_carries']): per calyx, feature and dose the feature's class against the
     calyx's family (`form_class`, one draw), the own matrix's class at the dose through the same path, the feature
     against the own matrix (`versus`, `told_apart` on its one draw), and 'carries' (the feature holds beyond a near-tie
-    where the own matrix does not hold; 'difference only' where the own matrix holds)."""
+    where the own matrix does not hold; 'difference only' where the own matrix holds; a hold as a near-tie does not
+    carry), with 'beside' what (c) says beside a carry (the own matrix's class a near-tie, the feature not told apart
+    from the own matrix)."""
     from experiments import E136_stage_population_fit as F
     from experiments import E144_a1_malecns_calyces as E144
     out = {}
@@ -1016,47 +1185,73 @@ def carries(male: Mapping[str, dict], spreads: Mapping[str, float], stages: Sequ
                 elif oc.get('cls') == 'holds':
                     cr, why = False, "difference only: the calyx's own matrix holds at this dose"
                 else:
-                    cr = fc['state'] == 'holds'
+                    cr = fc['state'] == HOLDS_BEYOND
                     why = ('holds beyond a near-tie where the own matrix does not' if cr else
+                           'holds as a near-tie: does not carry' if fc['state'] == HOLDS_NEAR else
                            f"the feature's state is {fc['state']!r}" + (f" ({fc.get('why')})" if fc.get('why') else ''))
+                beside = []
+                if cr and oc.get('near_tie'):
+                    beside.append(f"the own matrix's class ({oc.get('cls')}) is itself a near-tie")
+                if cr and ta['told_apart'] is False:
+                    beside.append('the feature is not told apart from the own matrix')
                 out[arm] = dict(calyx=c, feature=f, dose=d, form=fc, own=dict(name=own, cls=oc.get('cls'),
                                                                                near_tie=oc.get('near_tie')),
                                 versus_own=dict(by_panel=v, **ta),
                                 against_own=against(F, arm, own, g['wirings'], g['vals'], spreads), carries=cr,
-                                why=why,
+                                why=why, beside=beside,
                                 read='difference only' if oc.get('cls') == 'holds' else 'carries a hold')
     return out
 
 
 def outcomes(reading: Mapping, carry: Mapping, hemi: Mapping, male: Mapping) -> dict:
     """The outcomes (APPLIED['outcomes']): step 1's letter from the pattern at x5.83 ('a', 'b' or 'neither'; None while
-    its reads are not in), (c) from the carries, (d) where no E167 arm holds beyond a near-tie in either step; the
-    texts of the lock's OUTCOMES, and the KD note's text where (c) comes out through KD."""
+    its reads are not in), whether it is given as a near-tie and the second rulings' text; (c) from the carries, with
+    what is said beside each; (d) of record ('d', the same as 'd_with_references'): no hold beyond a near-tie in either
+    step, E167's arms and the references the steps read them against counted, with the value over the arms alone
+    beside ('d_arms_only'); the texts of the lock's OUTCOMES, the KD note's text where (c) comes out through KD, the
+    second rulings' text where (d) applies beside a letter, and ruling 9's follow-up where its rows apply."""
     p = reading['patterns'][DECIDES]
     step1 = None if p['letter'] is None else ('neither' if p['letter'] == 'neither, or (d)' else p['letter'])
-    holds = [k for k, x in reading['forms'].items() if x['state'] == 'holds']
-    holds += [k for k, x in carry.items() if x['form']['state'] == 'holds']
+    holds = [k for k, x in reading['forms'].items() if x['state'] == HOLDS_BEYOND]
+    holds += [k for k, x in carry.items() if x['form']['state'] == HOLDS_BEYOND]
+    near = [k for k, x in reading['forms'].items() if x['state'] == HOLDS_NEAR]
+    near += [k for k, x in carry.items() if x['form']['state'] == HOLDS_NEAR]
     missing = [k for k, x in reading['forms'].items() if x['state'] == 'reads missing']
     missing += [k for k, x in carry.items() if x['form']['state'] == 'reads missing']
-    d = False if holds else (None if missing else True)
+    d_arms = False if holds else (None if missing else True)
     refs = {**{f'H/{c}': x for c, x in ((v['name'], v) for v in reading['counted'].values())},
             **{f"{x['calyx']}/{x['own']['name']}": x['own'] for x in carry.values()}}
     ref_holds = sorted(k for k, x in refs.items() if x.get('cls') == 'holds' and x.get('near_tie') is False)
     ref_near = sorted(k for k, x in refs.items() if x.get('cls') == 'holds' and x.get('near_tie'))
+    d = False if holds or ref_holds else d_arms
     cs = [k for k, x in carry.items() if x['carries']]
     c_missing = [k for k, x in carry.items() if x['carries'] is None]
     c = True if cs else (None if c_missing else False)
-    rec = dict(step1=step1, c=c, d=d, holds_beyond_near_tie=holds, carries=cs, missing_forms=missing,
-               d_with_references=(False if holds or ref_holds else d), references_holding_beyond_near_tie=ref_holds,
-               references_holding_as_near_tie=ref_near, texts={k: v for k, v in M.OUTCOMES.items()}, pattern=p)
+    rec = dict(step1=step1, step1_as_near_tie=bool(p.get('as_near_tie')) if step1 in ('a', 'b') else None,
+               step1_text=p.get('firmness_text') if step1 in ('a', 'b') else None,
+               c=c, d=d, d_of_record='d_with_references', d_with_references=d, d_arms_only=d_arms,
+               holds_beyond_near_tie=holds, holds_as_near_tie=near, carries=cs,
+               c_beside={k: carry[k].get('beside') or [] for k in cs}, missing_forms=missing,
+               references_holding_beyond_near_tie=ref_holds, references_holding_as_near_tie=ref_near,
+               texts={k: v for k, v in M.OUTCOMES.items()}, pattern=p)
     through = sorted({carry[k]['feature'] for k in cs})
     rec['c_through'] = through
     if 'KD' in through:
         rec['kd_text'] = list(KD_TEXT)
         rec['kd_right_alone'] = bool({carry[k]['calyx'] for k in cs if carry[k]['feature'] == 'KD'} == {'R'})
+    if step1 in ('a', 'b') and d:
+        rec['d_beside_letter'] = D_BESIDE_LETTER
+    if holds:
+        rec['not_thereby_better'] = NOT_THEREBY_BETTER
+    follow = None
     if step1 == 'a' and p['row'] == 2:
-        rec['ruling_9_follow_up'] = ("both forms hold: ruling 9's follow-up applies (hal raises the amount-kept shuffle, "
-                                     "E123's form, with Tom)")
+        follow = ("both forms hold: ruling 9's follow-up applies (hal raises the amount-kept shuffle, E123's form, with "
+                  'Tom)')
+    elif step1 == 'a' and p['row'] == 3:
+        follow = ("DA holds and ZP gives no reading: ruling 9's follow-up is raised with Tom here too (the amount-kept "
+                  "shuffle, E123's form), with it said that ZP, the form nearest that shuffle, gave no reading")
+    if follow:
+        rec['ruling_9_follow_up'] = follow + ('; (d) applies, and is said beside it' if d else '')
     return rec
 
 
@@ -1112,7 +1307,10 @@ def part_score(arms: Optional[Sequence[str]] = None) -> dict:
     vc.to_csv(results_dir() / 'score_identity_values.csv', index=False)
     if not ident['passes']:
         M._write_json(results_dir() / 'score_identity.json', dict(ident, time=M._now(), host=M._host()))
-        raise RuntimeError(f"the score identity fails: {[(v, x['score_path'], x['ruled']) for v, x in ident['classes'].items() if not x['passes']]}")
+        fails = [(v, x['score_path'], x['ruled'], x['near_tie'], x['near_tie_ruled'])
+                 for v, x in ident['classes'].items() if not x['passes']]
+        raise RuntimeError(f'the score identity fails (name, class, class of record, near-tie, near-tie of record): '
+                           f'{fails}')
     reading = hemibrain_reading(hemi, spreads, stages)
     carry = carries(male, spreads, stages)
     oc = outcomes(reading, carry, hemi, male)
@@ -1134,7 +1332,8 @@ def part_score(arms: Optional[Sequence[str]] = None) -> dict:
         points=dict(done=n_done, planned=n_planned, complete=n_done == n_planned,
                     arms={a: dict(done=s['n_done'], planned=s['n_planned']) for a, s in status.items()}),
         identity=ident, classes=classes, reading=reading, male=carry, outcomes=oc,
-        prediction=dict(committed=lock.get('prediction'), added=ADDED_PREDICTION),
+        prediction=dict(committed=lock.get('prediction'), added=ADDED_PREDICTION, added_second=ADDED_PREDICTION_SECOND,
+                        reading=APPLIED['second_prediction']),
         realism_flags={f"{r['calyx']}/{r['variant']}": r['flagged'] for r in real.to_dict('records') if r['flagged']}
         if len(real) else {},
         host=M._host(), time=M._now(), seconds=round(time.time() - t0, 1))
@@ -1233,9 +1432,14 @@ def write_tables(out: Mapping) -> Path:
         shares = {str(r.setting): float(r.share_scored) for r in s.itertuples()}
     ident = out['identity']
     L += ['## The score identity (the references through this path)', '',
-          '| reference | class of record | class through this path | passes |', '|---|---|---|---|']
+          '| reference | class of record | class through this path | near-tie of record | near-tie through this '
+          'path | closest deciding margin / SE | passes |', '|---|---|---|---|---|---|---|']
     for v, x in ident['classes'].items():
-        L.append(f"| {v} | {x['ruled']} | {x['score_path']} | {'yes' if x['passes'] else 'NO'} |")
+        cz = x.get('closest') or {}
+        nr = x.get('near_tie_ruled')
+        L.append(f"| {v} | {x['ruled']} | {x['score_path']} | {'' if nr is None else nr} | {x.get('near_tie')} | "
+                 f"{cz.get('name', '')} {_f(cz.get('margin'))} / {_f(cz.get('se_wirings'))} | "
+                 f"{'yes' if x['passes'] else 'NO'} |")
     vv = ident['values']
     L += ['', f"Per-wiring values against the tables of record: {vv['n_compared']} compared, largest difference "
               f"{_f(vv['max_abs_diff'], '.2e')}.", '']
@@ -1280,33 +1484,46 @@ def write_tables(out: Mapping) -> Path:
         L.append(f"| {d} | {x['told_apart']} | {', '.join(x['panels'])} |")
     L += ['', '## Step 1: the pattern table (the edits\' point 1)', '',
           '| dose | role | DA | ZP | ZP told apart from DA | DA / ZP told apart from the counted | the counted matrix '
-          '| row | letter |', '|---|---|---|---|---|---|---|---:|---|']
+          '| row | letter | as a near-tie |', '|---|---|---|---|---|---|---|---:|---|---|']
     for d, p in rd['patterns'].items():
+        letter = p['letter'] or 'not yet (reads missing): ' + str(p['letter_if_complete'])
         L.append(f"| {d} | {p['role']} | {p['DA']} | {p['ZP']} | {p['zp_told_apart_from_da']} | "
                  f"{p['da_told_apart_from_counted']} / {p['zp_told_apart_from_counted']} | "
-                 f"{_cls_cell(p['counted'])} | {p['row']} | {p['letter'] or 'not yet (reads missing): ' + str(p['letter_if_complete'])} |")
+                 f"{_cls_cell(p['counted'])} | {p['row']} | {letter} | "
+                 f"{'yes (' + '; '.join(p['as_near_tie_why']) + ')' if p.get('as_near_tie') else 'no'} |")
     L += ['']
     for d, p in rd['patterns'].items():
-        L.append(f"- {d}: row {p['row']}: {p['says']}")
+        L.append(f"- {d}: row {p['row']}: {p['says']}" + (f" {p['firmness_text']}" if p.get('firmness_text') else ''))
     L += ['', '## Step 2: the male calyces (ruling 8)', '',
           '| arm | class against the family | state | own matrix | read | told apart from the own matrix | carries |',
           '|---|---|---|---|---|---|---|']
     for k, x in out['male'].items():
         r = cl.get(k) or {}
         asc = f" (as scored: {r.get('as_scored')})" if r.get('cls') == 'no class' else ''
+        car = str(x['carries']) + (f" ({'; '.join(x['beside'])})" if x.get('beside') else '')
         L.append(f"| {k} | {_cls_cell(r)}{asc} | {x['form']['state']} | {_cls_cell(x['own'])} | {x['read']} | "
-                 f"{x['versus_own']['told_apart']} ({', '.join(x['versus_own']['panels'])}) | {x['carries']} |")
+                 f"{x['versus_own']['told_apart']} ({', '.join(x['versus_own']['panels'])}) | {car} |")
     oc = out['outcomes']
+    ny = 'not yet (reads missing)'
     L += ['', '## Outcomes', '',
-          f"- Step 1 (x5.83): {oc['step1'] if oc['step1'] is not None else 'not yet (reads missing)'}.",
-          f"- (c): {oc['c'] if oc['c'] is not None else 'not yet (reads missing)'}"
-          + (f" (through {', '.join(oc['c_through'])}: {', '.join(oc['carries'])})" if oc.get('carries') else '') + '.',
-          f"- (d): {oc['d'] if oc['d'] is not None else 'not yet (reads missing)'}"
-          + (f" (holds beyond a near-tie: {', '.join(oc['holds_beyond_near_tie'])})"
-             if oc['holds_beyond_near_tie'] else '') + '.',
-          f"- (d) with the references counted: {oc['d_with_references']}; references holding beyond a near-tie: "
+          f"- Step 1 (x5.83): {oc['step1'] if oc['step1'] is not None else ny}"
+          + (' (as a near-tie)' if oc.get('step1_as_near_tie') else '') + '.'
+          + (f" {oc['step1_text']}" if oc.get('step1_text') else ''),
+          f"- (c): {oc['c'] if oc['c'] is not None else ny}"
+          + (f" (through {', '.join(oc['c_through'])}: {', '.join(oc['carries'])})" if oc.get('carries') else '') + '.'
+          + ''.join(f" {k}: {'; '.join(b)}." for k, b in (oc.get('c_beside') or {}).items() if b),
+          f"- (d) of record (the references counted, the second rulings' point 2): "
+          f"{oc['d'] if oc['d'] is not None else ny}; references holding beyond a near-tie: "
           f"{', '.join(oc['references_holding_beyond_near_tie']) or 'none'}; holding as a near-tie: "
-          f"{', '.join(oc['references_holding_as_near_tie']) or 'none'}."]
+          f"{', '.join(oc['references_holding_as_near_tie']) or 'none'}.",
+          f"- (d) over E167's arms alone (beside): {oc['d_arms_only'] if oc['d_arms_only'] is not None else ny}"
+          + (f" (holds beyond a near-tie: {', '.join(oc['holds_beyond_near_tie'])})"
+             if oc['holds_beyond_near_tie'] else '')
+          + (f"; holding as a near-tie: {', '.join(oc['holds_as_near_tie'])}" if oc.get('holds_as_near_tie') else '')
+          + '.']
+    for k in ('d_beside_letter', 'not_thereby_better', 'ruling_9_follow_up'):
+        if oc.get(k):
+            L.append(f'- {oc[k]}')
     if oc.get('kd_text'):
         L += ['', 'What (c) means through KD (the edits\' point 2):', ''] + [f'- {t}' for t in oc['kd_text']]
     L += ['', '## Realism and the APL effect (APL16 reads; reported, not optimized)', '']
@@ -1675,21 +1892,13 @@ def resampled_form_shares(forms: Mapping[str, Mapping], cls_of: Mapping[str, np.
     return rows
 
 
-def part_resampled(names: Optional[Sequence[str]] = None) -> dict:
-    """E143's resamples of the flies beside every class of the score (as E144's `part_resampled`; gates nothing):
-    `read_views`, E143's resamples of its lock's flies as references (all the flies last) per calyx on the calyx's
-    wirings, each class of score.json recomputed on each (E143's `class_interval_rows` and `reclass` on the comparison
-    with the calyx's family, `restrict`), and per form and dose the share of resamples on which its draws share the
-    scored class (`resampled_form_shares`). Writes e143_class_shares.csv, e143_intervals_changes.csv, e143_forms.csv,
-    e143_views.csv, e143_intervals.json and provenance_resampled.json, and rewrites tables.md with the shares."""
+def resampled_rows(classes: Mapping[str, Mapping], e143_lock: Mapping, names: Optional[Sequence[str]] = None
+                   ) -> Tuple[List[dict], List[dict], Dict[str, np.ndarray], Optional[int]]:
+    """E143's resamples of its lock's flies as references (all the flies last) per calyx on the calyx's wirings, from
+    the views `read_views` saved, and each class of `classes` (of the names `names`, or all) recomputed on each (E143's
+    `class_interval_rows` and `reclass` on the comparison with the calyx's family, `restrict`). Returns (the class
+    rows, the change rows, each name's class per reference, the number of references)."""
     from experiments import E143_megamat_fly_sampling as E143
-    t0 = time.time()
-    sc = M._read_json(results_dir() / 'score.json')
-    if not sc.get('classes'):
-        raise RuntimeError('no score yet (score.json): run --part score first')
-    e143_lock = E143.require_lock()
-    views = read_views(names)
-    views.to_csv(results_dir() / 'e143_views.csv', index=False)
     draws = E143.resamples(e143_lock)
     keys = {E143.megamat_key(s): E143.megamat_key(s) for s in E143.LOSS_STAGES}
     keys.update({E143.side_key(k): k for k in E143.HOLDS_PANELS + E143.BESIDE_PANELS})
@@ -1697,8 +1906,7 @@ def part_resampled(names: Optional[Sequence[str]] = None) -> dict:
     K = None
     with E143.views_at(M.local_dir('views')):
         for g, (vs, ws, ref) in resampled_groups().items():
-            scored = [v for v in vs if v in sc['classes'] and 'megamat' in sc['classes'][v]
-                      and (names is None or v in names)]
+            scored = [v for v in vs if v in classes and 'megamat' in classes[v] and (names is None or v in names)]
             if not scored:
                 continue
             sides = {}
@@ -1708,13 +1916,88 @@ def part_resampled(names: Optional[Sequence[str]] = None) -> dict:
             rv = E143.resampled_values(e143_lock, draws, side_of=sides.__getitem__, wirings=ws)
             K = int(next(iter(rv.mega['stage'].values())).shape[0])
             for v in scored:
-                rec = sc['classes'][v]
+                rec = classes[v]
                 sub = restrict(rv, v, ref)
                 krow, rows = E143.class_interval_rows(EXPERIMENT, v, v, rec, sub, None)
                 cls_of[v], _ = E143.reclass(rec, v, sub, EXPERIMENT)
                 label = dict(calyx=g, reference=ref, wirings=','.join(ws))
                 krows.append(dict(label, **krow))
                 crows += [dict(label, **r) for r in rows]
+    return krows, crows, cls_of, K
+
+
+def share_check(krows: Sequence[Mapping]) -> pd.DataFrame:
+    """The references' shares of resamples giving their class (`resampled_rows`' class rows) against the shares of
+    record (RECORD_SHARES, the second rulings' point 4): per reference its class through this path, its share, the
+    share of record, the difference and whether it is within SHARE_TOL."""
+    got = {str(r['setting']): r for r in krows}
+    rows = []
+    for v, (src, want) in RECORD_SHARES.items():
+        r = got.get(v) or {}
+        share = r.get('share_scored')
+        diff = None if share is None else float(share) - want
+        rows.append(dict(reference=v, calyx=r.get('calyx'), wirings=r.get('wirings'), cls_scored=r.get('cls_scored'),
+                         cls_all_flies=r.get('cls_all_flies'), share_scored=share, share_of_record=want,
+                         record_source=src, diff=diff, within_tol=None if diff is None else bool(abs(diff) <= SHARE_TOL),
+                         shares=json.dumps(r.get('shares')) if r.get('shares') is not None else None))
+    return pd.DataFrame(rows)
+
+
+def part_resampled_references() -> dict:
+    """E143's resampled part as a check of the path only (the second rulings' point 4; gates nothing; no simulation):
+    the references read and classed through this path with no E167 arm (`reference_scores`, not score.json), their
+    views read (`read_views`, the families and the references only), their classes recomputed on E143's resamples
+    (`resampled_rows`) and their shares against the shares of record (`share_check`). Writes
+    e143_references_check.csv and e143_references_check.json only (no score's file and not tables.md)."""
+    from experiments import E143_megamat_fly_sampling as E143
+    t0 = time.time()
+    lock, stages, sp, hemi, male = reference_scores()
+    classes = dict(hemi['classes'])
+    for c in male:
+        classes.update(male[c]['classes'])
+    refs = list(hemi['refs']) + [v for c in male for v in male[c]['refs']]
+    e143_lock = E143.require_lock()
+    views = read_views(refs)
+    krows, crows, cls_of, K = resampled_rows(classes, e143_lock, refs)
+    chk = share_check(krows)
+    M._write_csv(chk, 'e143_references_check.csv')
+    d = chk['diff'].dropna().abs()
+    out = dict(part='resampled --references', gates='nothing', what=APPLIED['second_point_4'],
+               passes=bool(len(d) == len(chk) and (d <= SHARE_TOL).all()), tol=SHARE_TOL,
+               max_abs_diff=float(d.max()) if len(d) else None,
+               shares={r['reference']: dict(share=r['share_scored'], of_record=r['share_of_record'],
+                                             cls=r['cls_scored']) for r in chk.to_dict('records')},
+               other_references={str(r['setting']): dict(cls=r['cls_scored'], share=r['share_scored'])
+                                 for r in krows if str(r['setting']) not in RECORD_SHARES},
+               n_boot=None if K is None else int(K - 1), boot_seed=E143.BOOT_SEED,
+               e143_lock_sha256=e143_lock.get('sha256'), lock_sha256=lock['sha256'], stages=list(stages),
+               views=str(M.local_dir('views')), views_summary=json.loads(views.to_json(orient='records'))
+               if len(views) else [], seconds=round(time.time() - t0, 1), host=M._host(), time=M._now(),
+               commits=M.commits(), script=SCRIPT)
+    M._write_json(results_dir() / 'e143_references_check.json', out)
+    return {k: out[k] for k in ('passes', 'max_abs_diff', 'shares', 'other_references', 'seconds')}
+
+
+def part_resampled(names: Optional[Sequence[str]] = None, references: bool = False) -> dict:
+    """E143's resamples of the flies beside every class of the score (as E144's `part_resampled`; gates nothing):
+    `read_views`, E143's resamples of its lock's flies as references (all the flies last) per calyx on the calyx's
+    wirings, each class of score.json recomputed on each (`resampled_rows`), and per form and dose the share of
+    resamples on which its draws share the scored class (`resampled_form_shares`). Writes e143_class_shares.csv,
+    e143_intervals_changes.csv, e143_forms.csv, e143_views.csv, e143_intervals.json and provenance_resampled.json, and
+    rewrites tables.md with the shares. Run once, after all the reads are in and the final score is written (the
+    second rulings' point 4); with `references`, the check of the path on the references alone
+    (`part_resampled_references`)."""
+    from experiments import E143_megamat_fly_sampling as E143
+    if references:
+        return part_resampled_references()
+    t0 = time.time()
+    sc = M._read_json(results_dir() / 'score.json')
+    if not sc.get('classes'):
+        raise RuntimeError('no score yet (score.json): run --part score first')
+    e143_lock = E143.require_lock()
+    views = read_views(names)
+    views.to_csv(results_dir() / 'e143_views.csv', index=False)
+    krows, crows, cls_of, K = resampled_rows(sc['classes'], e143_lock, names)
     frows = resampled_form_shares((sc.get('reading') or {}).get('forms', {}), cls_of)
     kdf = pd.DataFrame(krows)
     if len(kdf):
@@ -1738,6 +2021,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--part', required=True, choices=('rulings', 'score_identity', 'score', 'resampled', 'step0_side', 'coinput'))
     ap.add_argument('--arms', nargs='+', choices=tuple(M.ARMS), help='--part score: only these arms')
+    ap.add_argument('--references', action='store_true',
+                    help="--part resampled: the check of the path on the references alone (no score.json needed)")
     a = ap.parse_args(argv)
     if a.part == 'rulings':
         rec = write_rulings()
@@ -1749,7 +2034,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     elif a.part == 'score':
         print(json.dumps(part_score(a.arms), indent=1, default=M._json_default))
     elif a.part == 'resampled':
-        print(json.dumps(part_resampled(), indent=1, default=M._json_default))
+        print(json.dumps(part_resampled(references=a.references), indent=1, default=M._json_default))
     elif a.part == 'step0_side':
         part_step0_side()
     elif a.part == 'coinput':
