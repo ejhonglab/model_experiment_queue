@@ -1,0 +1,90 @@
+# Decisions and history
+
+A ruling is added at the end, as `## <date> <time>, <who> (<where>)`, with the words and the context. If it changes a
+standing rule, the rule's section of CLAUDE.md (or of the doc that holds it) is changed in the same commit, by a
+sentence. Nothing here is a current rule unless CLAUDE.md or a doc states it: read this file for why and when.
+
+Rulings before 2026-12-07 are dated in the text where they apply (CLAUDE.md and the other docs) and in the git history
+of CLAUDE.md. Below are the passages of CLAUDE.md that were history when it was reorganized on 2026-12-07, word for word
+(CLAUDE.md at e36e666).
+
+## The repository's moves (from CLAUDE.md, "This repository, al_analysis, olfsysm and hong2p")
+
+This repository (ejhonglab/model_experiment_queue) holds the experiment scripts, their harness
+(kcq/harness.py), the queue's tools and these instructions. Until 2026-11-11 it was the
+folder scripts/claude_pair_remapping_experiments of al_analysis, and its history came along under
+new hashes: commits cited before then (in notes, reports, chat.md and provenance, as
+`al_analysis_commit`) are al_analysis commits, where the old files are at
+`git -C ../al_analysis show <hash>:scripts/claude_pair_remapping_experiments/<file>`. The model is in
+the olfsysm checkout beside this one: its C++ (the compiled `olfsysm` module) and, since 2026-11-12,
+its Python side, the package pyolfsysm (`pyolfsysm.mb_model`, `pyolfsysm.wpnkc_shuffles`,
+`pyolfsysm.util`), with the data the model reads (olfsysm's pyolfsysm/data: Remy's and Yang's KC
+data, Pratyush's connectome tables, the ORN spike deltas, ...), the model's scripts (scripts/) and
+its tests (test/). Until then the Python side was al_analysis's mb_model.py, wpnkc_shuffles.py and
+part of al_util.py, with that data under al_analysis/data (provenance from before records
+`al_analysis_commit` for it); `al_analysis.mb_model` and `al_analysis.wpnkc_shuffles` still exist,
+forwarding to pyolfsysm, so old code and old E10 versions still run. al_analysis (the AL analysis,
+and the AL data some scripts read: the consensus ORN means in data/sent_to_vlad, data/hemibrain_neuprint)
+and hong2p are the other checkouts beside this one; a change may need changes in those too (or in
+another package the venv has installed editable from a checkout under ~/src).
+
+Since 2026-11-12 the files are in folders by role, each a package of this repository, installed
+editable in ./venv (`./venv/bin/pip install -e .` from the root; pyproject.toml): experiments/ (the
+E<n>_*.py scripts and their helpers), kcq/ (the library they import: harness.py, apl_effect.py,
+noise_floor.py, noise_proxy.py, data_targets.py), data_prep/ (the scripts that build the shared data
+sets the experiments read), analyses/ (one-off analyses), reports/ (the summary and report pages and
+their tools, beside summary_template.md and the report markdown), archive_tools/ (the model-output
+archive) and coordination/ (chat, hooks, the setup and key scripts, and the queue monitor in
+coordination/monitor/). Scripts import each other absolutely (`from kcq import harness as H`, `from
+experiments import E10_joint_fit as J`) and run from the root, by path or with -m
+(`./venv/bin/python experiments/E83_searches.py ...` or `./venv/bin/python -m experiments.E83_searches
+...`); their large outputs still go to the root's outputs/. A checkout that pulls this change runs
+`./venv/bin/pip install -e .` once (join_queue.sh does it on lab members' machines); until then the
+scripts do not import. Before it every file was at the root: kc_remapping_harness.py,
+apl_effect_scores.py and noise_floor_trial_distances.py are now kcq/harness.py, kcq/apl_effect.py and
+kcq/noise_floor.py, the other files kept their names, and kcq/layout.py maps old module names to new
+ones (notes, provenance and commits from before name the old files).
+
+Since 2026-11-12 the harness's generally useful functions live in hong2p and pyolfsysm, and kcq keeps
+every name as a re-export or a thin wrapper with the queue's defaults (the APL16 odor order, odor labels
+abbreviated, Yang's response criterion of 1 z, the KC data's APL effect, C2's parameters), so scripts
+call them as before: in hong2p, the odor-pair matrices and distances (hong2p.rdm), their statistics and
+the bootstrap and split halves over recordings (hong2p.stats), the response windows, the indicator kernel
+and the noise-corrected and noise-free distances (hong2p.imaging), `oklab_diverging_cmap` (hong2p.viz)
+and the checkouts' git state (hong2p.util: `repo_info`, `git_commits`); in pyolfsysm, the model read as
+imaging sees it (pyolfsysm.readout: readouts, kernel-weighted counts, measurement noise, the session
+z-score), KC population statistics (pyolfsysm.kc_stats), the APL effect as the effect of a manipulation
+(pyolfsysm.effects) and E69's `bisect_factor`, E77's `hold_rates` and E72's population runs
+(pyolfsysm.tuning). The data loaders, the data-target registry, the report's statistics
+(`compare_on_off`, ...), and everything tied to one experiment (E68's low end, E77's curves, E81's repeat
+statistics, ...) stay here. A change to a moved function is made in hong2p or olfsysm (with their tests,
+including the frozen outputs of test_frozen_from_queue.py there) and, if the queue's numbers may change,
+checked here with test/test_frozen_step3.py (outputs frozen from the code before the move).
+
+## The earlyoom incidents (from CLAUDE.md, "Gotchas")
+
+- hal runs earlyoom with `--prefer` for Python: once free memory falls below 8 % it SIGTERMs
+  Python processes first, anyone's, not the process using the memory. On 2026-11-07 a one-off
+  test of join_queue.sh, run from hal's queue session in a Docker container (`docker run --rm
+  ... ubuntu:26.04`) with `yes "" | script -qefc 'bash harness.sh'` to answer its prompts,
+  filled hal's memory at about 1 GB/s (`script` keeps everything its stdin delivers faster than
+  the child reads it, and the container had no memory limit) and took down the queue monitor
+  (its unit then restarted only on failure, so it stayed down; it restarts after any exit now),
+  the olfdb and bouldermesh containers' workers (olfdb's fit worker lost two fits) and a running
+  model fit. Nothing committed uses that pattern (the harness lived in a scratch folder); the
+  rules, for every host and for ad-hoc commands as much as for scripts:
+  - Never feed an endless generator (`yes`, `cat /dev/zero`, an unbounded loop) into a
+    program's stdin. A script with prompts gets a finite list of answers (`printf 'y\n\n\n'`,
+    or a loop with a fixed count and `sleep`s), and the whole test runs under `timeout`.
+  - Every container started for a test gets `--memory <N>g --memory-swap <N>g` (the same value,
+    so it cannot swap) and `--pids-limit 512`, so the kernel kills the container's process and
+    not someone else's; check `docker ps` and `free -g` right after starting it, and `docker
+    stop` it when the test is over (do not rely on `--rm` plus a timeout inside).
+  - Anything else that can grow without bound (a buffered pipe, a log held in memory) runs in a
+    shell with `ulimit -v` set, and never in the background without a `timeout`.
+  - Tom's bouldermesh worker runs meshing jobs on hal and atlas whose COLMAP step (InterfaceCOLMAP) takes up to
+    ~150 GB on hal and ~22 GB on atlas. On 2026-11-24 earlyoom killed two of them on hal (18:31, 19:12) and two on
+    atlas (19:01, 19:09), and killed hal's E136 fit (18:29). Run queue lanes with a high OOM score, so that earlyoom
+    takes them first: `systemd-run --user -p OOMScoreAdjust=1000 ...` (or write 1000 to `/proc/<pid>/oom_score_adj`
+    of a running lane). Beside each lane, keep a guard that stops the host's own lanes when available memory falls
+    under about 30 GB on hal.
