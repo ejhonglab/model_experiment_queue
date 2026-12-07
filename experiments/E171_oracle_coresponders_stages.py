@@ -35,10 +35,12 @@ KCs is multiplied by the dose; the table is rescaled to the base's summed weight
 scaled to the counted mean before the breadth factor); then the base's breadth factor (F and S at exponent 2, K at 0;
 E161's `weighted`). E14's form (an arm with fill False) skips the fill. KC->APL, APL->bouton and KC-KC are the
 family's. The hold's one factor scales APL->KC, KC->APL and bouton->APL together, so the form's constant is not
-cosmetic: the rescaled and unrescaled tables differ by one constant on APL->KC, and at the same inhibition of the KCs
-the rescaled form's factor, with APL's activity and its output to the boutons, is that constant ** -0.5 times the
-other's. At x1000 the rescale leaves the KCs outside the set about 1 % of their weight, so its factor should rise
-above 1 toward the bracket's 10, not fall (part A's part_a_weights.csv; `probe_hold` runs one hold of each form).
+cosmetic: the rescaled and unrescaled tables differ by one constant on APL->KC, which the tied hold turns into a
+different APL activity and output to the boutons. The probe of the hold at x1000 on the hemibrain's megamat input
+(`probe_hold`, probe_hold_<tag>.json) found both forms inside the bracket, the rescaled one's factor above 1 (F-N 1.32,
+F-X 1.39) and the unrescaled one's below (0.66, 0.90). Under the rescale the dose saturates (the set can take at
+most all of the weight): at x1000 F-N's set is not silenced (its APL-on response rate 0.088, the rest's 0.092), where
+the unrescaled form silences it (0.009). part A's part_a_weights.csv gives the weights' guides.
 
 Arms (ARMS; a variant is an arm at a dose, '<arm>_x<dose>'; a read is a variant on one wiring with one panel's input,
 '<arm>_x<dose>_<panel>_<wiring>'): F-N (x2, x4, x8, x1000, four panels), F-X, K-N, K-X (x4, x1000, four panels),
@@ -1441,11 +1443,14 @@ OPEN_POINTS: Tuple[str, ...] = (
     "2. The rescale (the planner's point 3), following E164's arms (a shape scaled to the counted mean before the "
     "breadth factor) and E161's (a per-KC factor of mean 1 over the KCs): the dosed per-claw APL->KC table, before the "
     "breadth factor, is rescaled to the base's summed weight, then the base's breadth factor. The bracket stays E139's "
-    "(0.1 to 10 from the start). The planner's 'the factor will fall far below 1' is the unrescaled form's reading; "
-    "under the rescale, at x1000 the KCs outside the set keep about 1 % of their weight and the factor should rise "
-    "toward the bracket's top, with APL's activity and its output to the boutons (not tied) rising with it. "
-    "part_a_weights.csv gives both forms' guides; `probe_hold` (one hold of each form at x1000) decides before the "
-    "lock.",
+    "(0.1 to 10 from the start). The planner's 'the factor will fall far below 1' is the unrescaled form's reading. "
+    "The probe of the hold at x1000 on the hemibrain's megamat input (probe_hold_*.json, recorded below) ended inside "
+    "the bracket in both forms: with the rescale at x1.316 (F-N) and x1.392 (F-X), without it at x0.656 and x0.895, "
+    "the threshold at x1 in all four. Under the rescale the dose saturates: the set can take at most all of APL->KC's "
+    "weight, so at x1000 F-N's set responds with APL on at 0.088 against the rest's 0.092 (the base's set about 0.37), "
+    "not silenced as E14's x1000 silenced it (0.009 without the rescale); F-X's set is silenced in both forms (0.007, "
+    "0). The tied scales of APL's input (KC->APL, bouton->APL) rise by about a third under the rescale and fall "
+    "without it; APL->bouton is not tied.",
     "3. The fill (E164's m_G): the claw-number group's mean count per claw (E99's groups, GROUP_MIN 20), in the "
     "normalized weights' unit (their constant per count, checked: the normalized weights are the counts times one "
     "constant); only the set's KCs are filled; the fill comes before the dose.",
@@ -1503,8 +1508,9 @@ def read_list() -> pd.DataFrame:
 def lock_contents(sets: Optional[Mapping] = None) -> dict:
     """The definitions the lock fixes: the bases and arms, the set rules and the sets per base and wiring (`base_sets`
     on E136's eight wirings unless `sets` is given), the form, the seeds, the start runs with their tags, sources,
-    files and both response counts, the hold, the read list, the classes, outcomes, chances and OPEN_POINTS, with
-    E160's, E161's and E164's locks' sha256."""
+    files and both response counts, the hold, the probes of the hold (`probe_hold`'s records) and part A's files with
+    their sha256, the read list, the classes, outcomes, chances, RULINGS and OPEN_POINTS, with E160's, E161's and
+    E164's locks' sha256."""
     from experiments import E136_stage_population_fit as F
     from experiments import E160_coresponders as E160
     E161, E164 = _e161(), _e164()
@@ -1540,6 +1546,10 @@ def lock_contents(sets: Optional[Mapping] = None) -> dict:
         hold=dict(form=E161.HOLD_FORM, **E161.HOLD_FORMS[E161.HOLD_FORM], off=E161.APL_OFF,
                   targets="the start run's own two response counts (E161's family_counts)"),
         identity=dict(wirings=list(IDENTITY_WIRINGS), dose=IDENTITY_DOSE, fill=False),
+        probes={f.name: dict(sha256=_sha256_file(f), **{k: v for k, v in _read_json(f).items()
+                                                         if k in ('tag', 'n_set', 'forms', 'queue_commit')})
+                for f in sorted(out_dir().glob('probe_hold_*.json'))},
+        part_a={f.name: _sha256_file(f) for f in sorted(out_dir().glob('part_a*.*'))},
         read_list=json.loads(read_list().to_json(orient='records')),
         classes=CLASSES, outcomes=OUTCOMES, chances=ENTRY_CHANCES, open_points=list(OPEN_POINTS), rulings=RULINGS,
         locks=dict(e160=_sha256_file(E160.LOCK_COPY), e161=_sha256_file(E161.LOCK_PATH),
@@ -1605,7 +1615,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
             for w in wirings_of(a.wirings if a.wirings != 'all' else 'real'):
                 probe_hold(arm, a.dose, w, a.panel)
     elif a.part == 'lock':
-        raise SystemExit("the lock waits on Tom's word on A1 (open point 1): write it from a session that has it")
+        write_lock()
+        print(f'{LOCK_COPY.name}: sha256 {_sha256_file(LOCK_COPY)} (commit it before any read)')
     elif a.part == 'identity':
         for w in IDENTITY_WIRINGS:
             rec = identity_on(w)
