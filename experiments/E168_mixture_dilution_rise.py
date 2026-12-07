@@ -333,7 +333,103 @@ OPEN_POINTS: Tuple[dict, ...] = (
          chosen=f'{IDENTITY_TOL:g} absolute (the same code; E137\'s tables round-trip floats).',
          why="E160's and E165's identities."),
 )
-RULINGS: Optional[Dict[str, object]] = None
+# the rulings on the lock's open points (notes/E168_rulings.md, 2026-12-07 10:23), recorded before part F
+RULINGS_NOTES: Tuple[str, ...] = ('notes/E168_rulings.md',)
+RULINGS_PLANNER = 'a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-07 10:23'
+HOLD_TOL = 0.005                 # E150's hold test: an APL-on response rate within 0.5 % of the operating point
+RULINGS: Optional[Dict[str, object]] = dict(
+    source=("notes/E168_rulings.md, 'Before any setting's rise was read: the lock's open points' (planned by "
+            + RULINGS_PLANNER + ", before any setting's rise was read), with its section 'The edits' (12 edits, "
+            "applied by atlas's Opus code subagent)"),
+    lock=("the lock stands byte for byte (sha256 3eef9a98311d...), and part L's three identities with it; where a "
+          "ruling makes a line of the lock precise or adds to it, the ruling is of record"),
+    entry=("no class, outcome, threshold, name or chance of the entry changes; no open point is inconsistent with "
+           "the entry; the mixtures stay held out and the read is a description; nothing is chosen"),
+    points={
+        'fly_reading_of_record': ("stands as locked: every fly's rise is the same under E137's four block readings in "
+                                  "baseline-noise units (difference 0), and it returns the entry's 1.89 (1.32 to "
+                                  "3.28) and 2.31 (1.26 to 3.49)"),
+        'model_reading_of_record': ("stands as locked: it returns the entry's rows of the family as fitted and held; "
+                                    "for the write-up, the curve is set over the panel's eight stimuli, so a rise by "
+                                    "the record also moves with the components' strength, which raw counts do not "
+                                    "(the near-tie covers it)"),
+        'allowance_fall': ("stands as locked: it returns the entry's 3.51 (2.32 to 8.05) and 3.26 and 6.29; all nine "
+                           "falls are below 1 (0.34 to 0.61), so no allowance is below its fly's rise; at the control "
+                           "mixtures the fly with the highest rise (3.49) has no allowance, so beside any name there "
+                           "its rise over the panel's two measured falls is given (6.75 and 9.02), with the counts of "
+                           "wirings above each; the name stays by 6.29"),
+        'flies_range_for_every_reading': ("stands as locked; the flies' ranges by the first presentations and in "
+                                          "session z are tabled beside by part F and name nothing"),
+        'silent_flies': ("stands as locked: no fly is near it (35 to 182 responders at -2 by E137's tables); the "
+                         "fewest, 35, is the control fly whose allowance is the panel's highest"),
+        'silent_in_changes': ("made precise: the signs and the mean as locked; the size test (the mean beyond twice "
+                              "its standard error) needs four or more finite changes; with fewer, and four or more "
+                              "signed wirings, the move is named by the signs alone (seven of eight of the signed "
+                              "wirings), marked 'signs_alone', with no size"),
+        'fewer_wirings': ("stands as locked for the names; made precise for the moves: a change with fewer than four "
+                          "signed wirings reads 'no name (fewer than four wirings)', not 'does not move it'"),
+        'standard_error': 'stands as locked',
+        'name_precedence': ("stands as locked; a name that holds only by silent wirings is marked 'by_silence'; each "
+                            "setting's name on S and on T (three of four) goes beside its name on eight"),
+        'change_bases': 'stands as locked',
+        'grid_changes': 'stands as locked',
+        'beside_e_one_direction': ("made precise: where a rung has a silent wiring, the ladder's means are taken over "
+                                   "the wirings with a finite change at every rung; fewer than four such wirings: "
+                                   "'not read on the means', with the steps' moves"),
+        'beside_f_gives_back': ("made precise: a dose's or APL->bouton's change gives back where its move is named "
+                                "and opposite to the named move of the family's calyx at 1000 from the family; where "
+                                "that rung 'does not move it', nothing gives back and the moves are tabled"),
+        'beside_g_stages': ("made precise: the steps of record are the entry's three (the ORN input to the PN "
+                            "boutons, the boutons to the claws, the claws to the somata), paired by wiring with "
+                            "their standard error; the PN dendrites split the first step and go beside; the stage "
+                            "named is the one of the three whose step changes most from the family to the rung "
+                            "1000, said to be within twice its standard error where it is; the family's own steps "
+                            "are tabled"),
+        'realism_of_record': ("stands as locked: each mark is the flag of record derived again from the saved APL16 "
+                              "run by the function that scored it; no APL16 statistic is new; a mark that differs "
+                              "from a saved score's flag is listed and the saved flag stands; the marks involve paa, "
+                              "euc and -aPine"),
+        'price': ("stands as locked for E139's and E141's arms (of record); the grid's new cells' prices are "
+                  "arithmetic on E158's saved table, labelled not of record, and given only if the rule returns "
+                  "every saved cell's price of record within 1e-9"),
+        'operating_point': ("stands as locked; each run's response rate is tested against the operating point by "
+                            "E150's hold test (within 0.5 %); a run not held is marked and named, and stays in the "
+                            "names and the changes; the family as fitted is not held by construction"),
+        'identity_3_settings': 'stands as locked (run: 48 values, largest difference 4.4e-16)',
+        'identity_2_scope': 'stands as locked (run: 2772 values, largest difference 0)',
+        'identity_tolerance': 'stands as locked',
+    },
+    departures=dict(
+        outcome_letter=("as coded: the first of (z), (d), (a), (b), (c) by the reading of record; (c) covers "
+                        "'flattens' and 'does not move it', and the note says which; under every letter the names "
+                        "of the family's calyx at 1000 and of A1 at each panel go beside it"),
+        a_at_one_panel=("(a) reads as the entry writes it, at either panel; the record names the panel and the "
+                        "setting; where it is the kiwi mixtures alone the letter is given as '(a), at the kiwi "
+                        "mixtures only', with the control mixtures' name beside, and it goes to Tom and Yang worded so"),
+        near_tie=("a near-tie is any name, move or letter that differs between the reading of record and raw "
+                  "counts; the second-block reading is tabled and makes no near-tie"),
+        h_lists=("(h) lists the 27 settings and the family as fitted, with 'steeper than the flies' too; the grid's "
+                 "new cells' names are tabled beside"),
+        apl16_line=("the entry's 'no APL16 number is read' is read as: none is scored anew or given as a result; "
+                    "the marks and the prices are quoted beside, with their concentration caveat"),
+        fitted_settings=("the names are on all eight wirings, as the entry says; the mixtures were in no fit; for a "
+                         "setting fitted on four wirings (A1 on S) the name on its four other wirings goes beside, "
+                         "and a name that differs there is marked (rule 5)"),
+        dirty_checkout=("the lock records a dirty checkout: the uncommitted files are another session's report work, "
+                        "and none changes a value read here (kcq/apl_effect.py gains a figure helper only); every "
+                        "part's provenance records the state"),
+    ),
+    operating=dict(
+        read_once=("parts M and G refuse a second run; a code error found afterwards is named in chat.md before any "
+                   "re-read, and the first tables are kept under a dated name; parts F and N and the score may be "
+                   "run again"),
+        locked_code_files=("no change to a code file of the lock is pulled or committed before the score; if one's "
+                           "sha256 differs when a part runs, the identities are run again first and must pass"),
+        nothing_chosen=("no setting is chosen, removed or made a base; no class of record, gate, guard or yardstick "
+                        "changes; whether a letter counts for or against the weaker normalization is Tom's and Yang's"),
+    ),
+    edits=[f'edit {i}' for i in range(1, 13)],
+)
 
 _C: Dict[object, object] = {}
 DIRS: Dict[str, Path] = {}
@@ -1181,12 +1277,16 @@ def identities(log=print) -> dict:
 # the rulings on OPEN_POINTS (recorded before parts F, M, N, G and the score)
 
 def rulings_contents() -> dict:
+    """The rulings' record: RULINGS, the planner, when it was ruled, the notes with their sha256 as they stand, the
+    lock's sha256 and identity.json's."""
     lock = require_lock(check=False)
     ip = results_dir() / 'identity.json'
+    notes = {n: _sha256_file(_shared(n)) for n in RULINGS_NOTES}
     return json.loads(json.dumps(_jsonable(dict(
-        experiment=EXPERIMENT, record="the planner's rulings on the lock's open points (not the lock)", rulings=RULINGS,
-        lock_sha256=lock['sha256'], identity_json_sha256=_sha256_file(ip) if ip.exists() else None, host=_host(),
-        time=_now()))))
+        experiment=EXPERIMENT, record="the planner's rulings on the lock's open points (not the lock)",
+        planner=RULINGS_PLANNER, ruled="2026-12-07, before any setting's rise was read", rulings=RULINGS,
+        notes=list(RULINGS_NOTES), notes_sha256=notes, lock_sha256=lock['sha256'],
+        identity_json_sha256=_sha256_file(ip) if ip.exists() else None, host=_host(), time=_now()))))
 
 
 def _strip(d: Mapping) -> dict:
