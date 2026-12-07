@@ -760,7 +760,8 @@ def reading_name(rises: pd.Series, silent: pd.Series, rng: Mapping[str, float]) 
     the lowest fly's rise, above the highest fly's and above the highest allowance (strictly; a silent wiring counts
     above both and below neither), and the name: "steeper than the flies", else "steeper than measured", else
     "flatter than the flies", else "inside" (each on `need_of` of the wirings), as 'label'; fewer than
-    MIN_NAME_WIRINGS wirings: values and no name."""
+    MIN_NAME_WIRINGS wirings: values and no name. 'by_silence' (the rulings' edit 4): the label is one of the two
+    "steeper" names and holds only by the silent wirings (the count without them is below `need`)."""
     rises = pd.Series(rises, dtype=float)
     silent = pd.Series(silent).reindex(rises.index).fillna(False).astype(bool)
     n = int(len(rises))
@@ -782,10 +783,13 @@ def reading_name(rises: pd.Series, silent: pd.Series, rng: Mapping[str, float]) 
         name = FLATTER
     else:
         name = INSIDE
-    return dict(n_wirings=n, need=need, n_silent=int(silent.sum()), n_below_lowest=below, n_above_highest=above,
+    n_sil = int(silent.sum())
+    by_silence = ((name == STEEPER_FLIES and above_al - n_sil < need) or
+                  (name == STEEPER_MEASURED and above - n_sil < need))
+    return dict(n_wirings=n, need=need, n_silent=n_sil, n_below_lowest=below, n_above_highest=above,
                 n_above_allowance=above_al, median=float(live.median()) if len(live) else np.nan,
                 lowest=float(live.min()) if len(live) else np.nan, highest=float(live.max()) if len(live) else np.nan,
-                label=name, **{k: bool(v) for k, v in flags.items()})
+                label=name, by_silence=bool(by_silence), **{k: bool(v) for k, v in flags.items()})
 
 
 def paired_change(rises: pd.Series, base: pd.Series, silent: Optional[pd.Series] = None,
@@ -1475,7 +1479,8 @@ def _series(m: pd.DataFrame, group: str, name: str, panel: str, reading: str,
 
 def names_table(m: pd.DataFrame, flies: pd.DataFrame) -> pd.DataFrame:
     """Every setting's name at each panel by each reading against the flies' range by the record, with the near-tie
-    (record against raw counts)."""
+    (record against raw counts) and, for a setting read on all eight wirings, its name on S and on T ('label_S',
+    'label_T': three of four; the rulings' edit 5)."""
     rows = []
     for (g, n), _ in m.groupby(['group', 'name'], sort=False):
         for panel in PANELS:
@@ -1485,7 +1490,12 @@ def names_table(m: pd.DataFrame, flies: pd.DataFrame) -> pd.DataFrame:
                 r, sil = _series(m, g, n, panel, reading)
                 if not len(r):
                     continue
-                here.append(dict(group=g, name=n, panel=panel, reading=reading, **reading_name(r, sil, rng)))
+                rec = dict(group=g, name=n, panel=panel, reading=reading, **reading_name(r, sil, rng))
+                eight = set(WIRINGS) <= set(r.index)
+                for half, ws in (('S', S_WIRINGS), ('T', T_WIRINGS)):
+                    rec[f'label_{half}'] = (reading_name(r.reindex(list(ws)), sil.reindex(list(ws)), rng)['label']
+                                            if eight else '')
+                here.append(rec)
             names = {x['reading']: x['label'] for x in here}
             for x in here:
                 x['near_tie'] = near_tie(names.get(RECORD, ''), names.get(RAW, ''))
@@ -1634,42 +1644,47 @@ def part_g(log=print) -> pd.DataFrame:
 # part S: the score
 
 def price_table() -> pd.DataFrame:
-    """Each setting's price on the APL effect (the lock's open point 'price'): E139's and E141's price_value; the
-    family 0; the grid's new cells by E139's rule from E158's score_apl16.csv (with the rule checked on the saved
-    cells, 'check_abs_diff')."""
+    """Each setting's price on the APL effect (the lock's open point 'price', as ruled; edit 11): E139's and E141's
+    price_value (of record); the family 0; the grid's new cells by E139's rule from E158's score_apl16.csv, not of
+    record, given only where the rule returns every saved cell's price of record within 1e-9 (the 'check' rows,
+    'check_abs_diff'); otherwise no grid price, and the source says why."""
     rows = []
     srcs = {'E139': json.loads(_shared('results', E139_RESULTS, 'classes.json').read_text())['classes'],
             'E141': json.loads(_shared('results', E141_RESULTS, 'classes.json').read_text())['classes']}
-    rows.append(dict(group='saved', name='family', price=0.0, source='the base'))
+    rows.append(dict(group='saved', name='family', price=0.0, source='the base', of_record=True))
     for exp, cl in srcs.items():
         for arm, c in cl.items():
             p = (c.get('price_on_apl_effect') or {}).get('price_value')
             if p is None or (exp == 'E141' and arm in srcs['E139']):     # E141's copies of E139's arms
                 continue
             nm = 'E136:A1' if arm == 'A1' else f'{exp}:{arm}'
-            if any(r['name'] == nm for r in rows):
-                continue
-            rows.append(dict(group='saved', name=nm, price=float(p), source=f'{exp} classes.json',
+            rows.append(dict(group='saved', name=nm, price=float(p), source=f'{exp} classes.json', of_record=True,
                              flagged_wirings=json.dumps(c.get('flagged_wirings') or {})))
     sc = pd.read_csv(_shared('results', E158_RESULTS, 'score_apl16.csv'))
     E158 = _e158()
     fam = sc[sc['arm'] == E158.cell_name(E158.PN_INHADD_DEFAULT, 1.0, 1.0)].set_index('wiring')
     known = {r['name']: r['price'] for r in rows}
+    grid, checks = [], []
     for c in E158.CELLS:
         x = sc[sc['arm'] == c.name].set_index('wiring')
-        per = []
-        for t in PRICE_TARGETS:
-            col = f'price_{t}_pattern'
-            d = (x[col] - fam[col]).reindex(list(T_WIRINGS))
-            per.append(float(d.mean()))
+        per = [float((x[f'price_{t}_pattern'] - fam[f'price_{t}_pattern']).reindex(list(T_WIRINGS)).mean())
+               for t in PRICE_TARGETS]
         val = float(np.max(per)) if per and np.all(np.isfinite(per)) else np.nan
         g, n = grid_setting(c)
         if g == 'grid':
-            rows.append(dict(group=g, name=n, price=val, source="E139's rule on E158's score_apl16.csv"))
+            grid.append(dict(group=g, name=n, price=val, source="E139's rule on E158's score_apl16.csv (not of record)",
+                             of_record=False))
         elif n in known:
-            rows.append(dict(group='check', name=n, price=val, source="E139's rule on E158's score_apl16.csv",
-                             check_abs_diff=abs(val - known[n])))
-    return pd.DataFrame(rows)
+            checks.append(dict(group='check', name=n, price=val, source="E139's rule on E158's score_apl16.csv",
+                               of_record=False, check_abs_diff=abs(val - known[n])))
+    ok = bool(checks) and all(np.isfinite(r['check_abs_diff']) and r['check_abs_diff'] <= 1e-9 for r in checks)
+    if not ok:
+        worst = max((r['check_abs_diff'] for r in checks), default=np.nan)
+        for r in grid:
+            r['price'] = np.nan
+            r['source'] = (f"none: E139's rule on E158's score_apl16.csv does not return every saved cell's price of "
+                           f"record within 1e-9 (largest difference {worst:.3g})")
+    return pd.DataFrame(rows + grid + checks)
 
 
 def realism_marks(real: pd.DataFrame) -> pd.DataFrame:
@@ -1685,93 +1700,273 @@ def realism_marks(real: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def stage_steps(g: pd.DataFrame) -> pd.DataFrame:
-    """(g): per panel and stage, the mean over wirings of each ladder rung's log rise and step from the stage before,
-    and the rung 1000's step minus the family's."""
-    x = g.assign(log_rise=np.log(g['rise_0_over_m2'].astype(float).where(g['rise_0_over_m2'] > 0)))
-    t = x.groupby(['panel', 'stage', 'name', 'pn_inhadd'], sort=False)[['log_rise', 'step_log_rise']].mean()
-    t = t.reset_index()
-    fam = t[t['name'] == LADDER[0][0]].set_index(['panel', 'stage'])
-    t['step_minus_family'] = [float(r.step_log_rise - fam.loc[(r.panel, r.stage), 'step_log_rise'])
-                              for r in t.itertuples()]
-    return t
+SAVED_FLAG_SOURCES: Tuple[str, ...] = (E139_RESULTS, E141_RESULTS, E158_RESULTS)
+
+
+def realism_check(real: pd.DataFrame) -> pd.DataFrame:
+    """The marks against the saved scores' flags (E139's, E141's and E158's score_apl16.csv, per arm and wiring): one
+    row per mark that differs; the saved flag stands (the ruling on realism_of_record)."""
+    E158 = _e158()
+    to_setting = {'family': ('saved', 'family'), 'A1': A1}
+    rows = []
+    for exp in SAVED_FLAG_SOURCES:
+        sc = pd.read_csv(_shared('results', exp, 'score_apl16.csv'), keep_default_na=False)
+        for r in sc[['arm', 'wiring', 'realism_flag']].to_dict('records'):
+            arm = str(r['arm'])
+            if arm in to_setting:
+                g, n = to_setting[arm]
+            elif exp == E158_RESULTS:
+                try:
+                    g, n = grid_setting(E158.cell(arm))
+                except KeyError:
+                    continue
+            else:
+                g, n = 'saved', f"{exp.split('_')[0]}:{arm}"
+            x = real[(real['group'] == g) & (real['name'] == n) & (real['wiring'].astype(str) == str(r['wiring']))]
+            if not len(x):
+                continue
+            mine, saved = str(x['realism_flag'].iloc[0] or ''), str(r['realism_flag'] or '')
+            if mine != saved:
+                rows.append(dict(source=exp, arm=arm, group=g, name=n, wiring=r['wiring'], mark=mine, saved_flag=saved))
+    return pd.DataFrame(rows, columns=['source', 'arm', 'group', 'name', 'wiring', 'mark', 'saved_flag'])
+
+
+def held_table(m: pd.DataFrame, op: float) -> pd.DataFrame:
+    """The held marks (the rulings' edit 6): one row per setting and wiring, its overall response rate, its ratio to
+    the operating point minus 1 and 'held' (within HOLD_TOL, E150's hold test on the APL-on rate)."""
+    x = m.drop_duplicates(['group', 'name', 'wiring'])[['group', 'name', 'role', 'wiring', 'overall_rate']].copy()
+    x['operating_point'] = float(op)
+    x['rel_dev'] = x['overall_rate'].astype(float) / float(op) - 1.0
+    x['held'] = x['rel_dev'].abs() <= HOLD_TOL
+    return x.reset_index(drop=True)
+
+
+G_CHAIN: Tuple[str, ...] = ('orn', 'pn_bouton', 'kc_claw', 'kc_soma')     # the steps of record
+G_HALF: Tuple[Tuple[str, str], ...] = (('orn', 'pn_dendrite'), ('pn_dendrite', 'pn_bouton'))   # beside
+
+
+def _mse(x: pd.Series) -> Tuple[float, float, int]:
+    x = pd.Series(x, dtype=float)
+    x = x[np.isfinite(x)]
+    n = int(len(x))
+    return (float(x.mean()) if n else np.nan, float(x.std(ddof=1) / math.sqrt(n)) if n >= 2 else np.nan, n)
+
+
+def stage_steps(g: pd.DataFrame) -> Tuple[pd.DataFrame, pd.DataFrame, Dict[str, List[str]]]:
+    """(g) as ruled (edit 10): per wiring, the steps of the log rise on the chain orn, pn_bouton, kc_claw, kc_soma
+    (kind 'chain'), and the dendrites' two half-steps (kind 'dendrites_beside'); a wiring with a non-positive sum at -2
+    or at 0 at any stage and rung is left out of that panel everywhere and listed. Returns (per panel, stage, kind and
+    rung: the mean and standard error of the step and of the step minus the family's on the same wiring; the
+    per-wiring steps; the wirings left out per panel)."""
+    g = g.copy()
+    bad = ~((g['sum_m2'].astype(float) > 0) & (g['sum_0'].astype(float) > 0))
+    dropped = {p: sorted(set(g.loc[bad & (g['panel'] == p), 'wiring'].astype(str))) for p in PANELS}
+    keep = g[[str(w) not in dropped.get(p, []) for p, w in zip(g['panel'], g['wiring'])]].copy()
+    keep['log_rise'] = np.log(keep['rise_0_over_m2'].astype(float))
+    piv = keep.pivot_table(index=['panel', 'name', 'pn_inhadd', 'wiring'], columns='stage', values='log_rise')
+    pairs = [(a, b, 'chain') for a, b in zip(G_CHAIN[:-1], G_CHAIN[1:])] + [(a, b, 'dendrites_beside')
+                                                                           for a, b in G_HALF]
+    rows = []
+    for (p, n, a, w), r in piv.iterrows():
+        for lo, hi, kind in pairs:
+            if lo in r.index and hi in r.index:
+                rows.append(dict(panel=p, name=n, pn_inhadd=a, wiring=w, from_stage=lo, stage=hi, kind=kind,
+                                 step=float(r[hi] - r[lo])))
+    st = pd.DataFrame(rows)
+    fam = st[st['name'] == LADDER[0][0]].set_index(['panel', 'from_stage', 'stage', 'wiring'])['step']
+    st['step_minus_family'] = [float(r.step - fam.get((r.panel, r.from_stage, r.stage, r.wiring), np.nan))
+                               for r in st.itertuples()]
+    out = []
+    for (p, lo, hi, kind, n, a), x in st.groupby(['panel', 'from_stage', 'stage', 'kind', 'name', 'pn_inhadd'],
+                                                 sort=False):
+        m1, s1, k1 = _mse(x['step'])
+        m2, s2, k2 = _mse(x['step_minus_family'])
+        out.append(dict(panel=p, from_stage=lo, stage=hi, kind=kind, name=n, pn_inhadd=a, mean_step=m1, se_step=s1,
+                        n=k1, mean_minus_family=m2, se_minus_family=s2, n_paired=k2,
+                        beyond_2se=bool(np.isfinite(m2) and np.isfinite(s2) and abs(m2) > MOVE_SE * s2)))
+    return pd.DataFrame(out), st, dropped
+
+
+def ladder_e(ch: pd.DataFrame, m: pd.DataFrame, panel: str, reading: str = RECORD) -> dict:
+    """(e) as ruled (edit 8): from the `changes` of the ladder's rows, the wirings finite at every rung, the means over
+    them (0 at the family), n_common and each rung's count of silent wirings; fewer than four common wirings: "not read
+    on the means"; the steps' moves beside."""
+    per = {}
+    for n, _ in LADDER[1:]:
+        r = ch[(ch['kind'] == 'setting') & (ch['group'] == 'saved') & (ch['name'] == n) & (ch['panel'] == panel) &
+               (ch['reading'] == reading) & (ch['column'] == RISE)]
+        per[n] = json.loads(r['changes'].iloc[0]) if len(r) else {}
+    common = [w for w in WIRINGS if all(per[n].get(w) is not None for n in per)]
+    means = [0.0] + [float(np.mean([per[n][w] for w in common])) if common else np.nan for n in per]
+    silent = {}
+    for n, _ in LADDER:
+        _, sil = _series(m, 'saved', n, panel, reading)
+        silent[n] = int(sil.sum())
+    steps = ch[(ch['kind'] == 'ladder_step') & (ch['panel'] == panel) & (ch['reading'] == reading) &
+               (ch['column'] == RISE)][['name', 'base_name', 'mean', 'se', 'n_signed', 'move', 'signs_alone']]
+    direction = one_direction(means) if len(common) >= MIN_NAME_WIRINGS else 'not read on the means'
+    return dict(common_wirings=common, n_common=len(common), means=means, rungs=[a for _, a in LADDER],
+                direction=direction, silent=silent, steps=steps.to_dict('records'))
+
+
+def gives_back(move: str, rung_move: str) -> bool:
+    """(f) as ruled (edit 9): a change gives back where its move is named ("steepens the rise" or "flattens it") and is
+    the opposite of the rung 1000's named move at that panel; never where the rung 1000's move is not named."""
+    named = (STEEPENS, FLATTENS)
+    return bool(move in named and rung_move in named and move != rung_move)
+
+
+def _bool(x) -> bool:
+    return str(x).strip().lower() in ('true', '1', '1.0')
+
+
+NAME_FIELDS: Tuple[str, ...] = ('label', 'flatter', 'steeper_measured', 'steeper_flies', 'by_silence', 'n_wirings',
+                                'need', 'n_silent', 'n_below_lowest', 'n_above_highest', 'n_above_allowance',
+                                'median', 'lowest', 'highest', 'label_S', 'label_T', 'near_tie')
+CHANGE_FIELDS: Tuple[str, ...] = ('mean', 'se', 'n', 'n_signed', 'n_pos', 'n_neg', 'n_setting_silent', 'ratio', 'move',
+                                  'signs_alone')
+
+
+def no_allowance_fly(flies: pd.DataFrame, m: pd.DataFrame, panel: str) -> Optional[dict]:
+    """(edit 7) At a panel whose highest-rise fly (by the record) has no allowance: that fly's rise over the lowest and
+    the highest measured fall of the panel's flies, and how many wirings of the rung 1000 and of A1 (by the record) lie
+    above each (a silent wiring counts above)."""
+    x = flies[(flies['panel'] == panel) & (flies['reading'] == RECORD)]
+    top = x.loc[x[RISE].astype(float).idxmax()]
+    if np.isfinite(float(top.get('allowance', np.nan))):
+        return None
+    falls = x['fall_rate'].astype(float)
+    falls = falls[np.isfinite(falls)]
+    if not len(falls):
+        return None
+    rise = float(top[RISE])
+    out = dict(fly=str(top['fly']), rise=rise, over_lowest_fall=rise / float(falls.min()),
+               over_highest_fall=rise / float(falls.max()), lowest_fall=float(falls.min()),
+               highest_fall=float(falls.max()))
+    for lab, s in (('rung_1000', RUNG_1000), ('A1', A1)):
+        r, sil = _series(m, s[0], s[1], panel, RECORD)
+        for k in ('over_lowest_fall', 'over_highest_fall'):
+            out[f'{lab}_above_{k}'] = int(((r > out[k]) & ~sil).sum() + sil.sum())
+        out[f'{lab}_n_wirings'] = int(len(r))
+    return out
 
 
 def part_score(log=print) -> dict:
-    """Part S: the names (score_names.csv), the changes' moves (from part_n_changes.csv), the outcome, (e) to (i), the
-    price and the realism marks (score_price.csv, score_realism.csv), classes.json and tables.md."""
+    """Part S: the names (score_names.csv), the changes' moves (from part_n_changes.csv), the outcome by each model
+    reading, the records of the rung 1000 and of A1, (e) to (i), the held marks, the price and the realism marks
+    (score_held.csv, score_price.csv, score_realism.csv, score_realism_check.csv, score_stage_steps.csv,
+    score_stage_steps_wirings.csv) and classes.json."""
     lock, rul = _gate()
     flies = _flies_table()
     m = _rises_table()
     ch = pd.read_csv(results_dir() / 'part_n_changes.csv')
     names = names_table(m, flies)
     _write_csv(names, 'score_names.csv')
-    sel = lambda kind, g, n, panel, reading, col=RISE: ch[(ch['kind'] == kind) & (ch['group'] == g) &
-                                                          (ch['name'] == n) & (ch['panel'] == panel) &
-                                                          (ch['reading'] == reading) & (ch['column'] == col)]
-    nm = lambda g, n, panel, reading: names[(names['group'] == g) & (names['name'] == n) & (names['panel'] == panel) &
-                                            (names['reading'] == reading)]
-    by_reading = {}
-    for reading in MODEL_READINGS:
-        moves = {p: str(sel('setting', *RUNG_1000, p, reading)['move'].iloc[0]) for p in PANELS}
-        stf = {p: bool(any(nm(*s, p, reading)['steeper_flies'].astype(bool).any() for s in (RUNG_1000, A1)))
-               for p in PANELS}
-        by_reading[reading] = outcome(moves, stf, True)
-    letter = by_reading[RECORD]
-    # (e) the ladder
-    e = {}
-    for p in PANELS:
-        means = [0.0] + [float(sel('setting', 'saved', n, p, RECORD)['mean'].iloc[0]) for n, _ in LADDER[1:]]
-        steps = ch[(ch['kind'] == 'ladder_step') & (ch['panel'] == p) & (ch['reading'] == RECORD) &
-                   (ch['column'] == RISE)][['name', 'mean', 'se', 'move']].to_dict('records')
-        e[p] = dict(means=means, direction=one_direction(means), steps=steps)
-    # (f) the calyx at the rung 1000
+    op = operating_point()
+
+    def sel(kind, g, n, panel, reading, col=RISE):
+        return ch[(ch['kind'] == kind) & (ch['group'] == g) & (ch['name'] == n) & (ch['panel'] == panel) &
+                  (ch['reading'] == reading) & (ch['column'] == col)]
+
+    def nm(g, n, panel, reading):
+        return names[(names['group'] == g) & (names['name'] == n) & (names['panel'] == panel) &
+                     (names['reading'] == reading)]
+
+    # the records of the rung 1000 and of A1 (edit 7)
+    named = {}
+    for lab, s in (('rung_1000', RUNG_1000), ('A1', A1)):
+        named[lab] = {p: {rd: {k: nm(*s, p, rd)[k].iloc[0] for k in NAME_FIELDS if k in names} for rd in MODEL_READINGS}
+                      for p in PANELS}
+    rung_change = {p: {rd: {k: sel('setting', *RUNG_1000, p, rd)[k].iloc[0] for k in CHANGE_FIELDS}
+                       for rd in MODEL_READINGS} for p in PANELS}
+    a1_change = {p: {rd: {k: sel('setting', *A1, p, rd)[k].iloc[0] for k in CHANGE_FIELDS}
+                     for rd in MODEL_READINGS} for p in PANELS}
+    by_reading, a_panels_by = {}, {}
+    for rd in MODEL_READINGS:
+        moves = {p: str(rung_change[p][rd]['move']) for p in PANELS}
+        a_p = {p: [lab for lab in named if _bool(named[lab][p][rd]['steeper_flies'])] for p in PANELS}
+        a_panels_by[rd] = {p: v for p, v in a_p.items() if v}
+        by_reading[rd] = outcome(moves, {p: bool(a_p[p]) for p in PANELS}, True)
+    letter = dict(by_reading[RECORD])
+    a_panels = a_panels_by[RECORD]
+    a_kiwi_only = bool(letter['letter'] == 'a' and set(a_panels) == {'kmix'})
+    if a_kiwi_only:
+        letter['text'] = ('(a), at the kiwi mixtures only: ' + letter['text'] + " The control mixtures' names: "
+                          + ', '.join(f"{lab} {named[lab]['cmix'][RECORD]['label']}" for lab in named))
+    which_c = None
+    if letter['letter'] == 'c':
+        which_c = {p: rung_change[p][RECORD]['move'] for p in PANELS}
+    near_ties = dict(letter=by_reading[RECORD]['letter'] != by_reading[RAW]['letter'],
+                     moves={p: rung_change[p][RECORD]['move'] != rung_change[p][RAW]['move'] for p in PANELS},
+                     names={lab: {p: named[lab][p][RECORD]['label'] != named[lab][p][RAW]['label'] for p in PANELS}
+                            for lab in named})
+    # the held marks (edit 6)
+    held = held_table(m, op)
+    _write_csv(held, 'score_held.csv')
+    not_held = held[~held['held']]
+    nh_list = [f'{r.group}|{r.name}|{r.wiring}' for r in not_held.itertuples()]
+    nh_key = {(RUNG_1000[0], RUNG_1000[1]): 'rung_1000', (A1[0], A1[1]): 'A1'}
+    nh_named = sorted({nh_key[(r.group, r.name)] for r in not_held.itertuples() if (r.group, r.name) in nh_key})
+    # (e), (f), (g), (h), (i)
+    e = {p: ladder_e(ch, m, p) for p in PANELS}
     f = {}
-    E158 = _e158()
     for p in PANELS:
-        ref = float(sel('setting', *RUNG_1000, p, RECORD)['mean'].iloc[0])
+        rm = str(rung_change[p][RECORD]['move'])
         x = ch[(ch['kind'].isin(['grid_dose', 'grid_aplpn'])) & (ch['panel'] == p) & (ch['reading'] == RECORD) &
                (ch['column'] == RISE) & (ch['pn_inhadd'].astype(float) == 1000.0)]
-        f[p] = [dict(kind=r['kind'], name=r['name'], base=r['base_name'], mean=r['mean'], se=r['se'], move=r['move'],
-                     gives_back=bool(np.sign(r['mean']) == -np.sign(ref) and r['move'] != NO_MOVE))
-                for r in x.to_dict('records')]
-    # (g) the stages
-    gp = results_dir() / 'part_g_stages.csv'
+        f[p] = dict(rung_1000_move=rm, rows=[dict(kind=r['kind'], name=r['name'], base=r['base_name'], kckc=r['kckc'],
+                                                  aplpn=r['aplpn'], mean=r['mean'], se=r['se'], move=r['move'],
+                                                  signs_alone=r['signs_alone'], gives_back=gives_back(r['move'], rm))
+                                             for r in x.to_dict('records')])
     g = {}
+    gp = results_dir() / 'part_g_stages.csv'
     if gp.exists():
-        st = stage_steps(pd.read_csv(gp))
-        _write_csv(st, 'score_stage_steps.csv')
+        summ, per_w, dropped = stage_steps(pd.read_csv(gp))
+        _write_csv(summ, 'score_stage_steps.csv')
+        _write_csv(per_w, 'score_stage_steps_wirings.csv')
         for p in PANELS:
-            x = st[(st['panel'] == p) & (st['pn_inhadd'] == 1000.0) & (st['stage'] != G_STAGES[0])]
+            x = summ[(summ['panel'] == p) & (summ['kind'] == 'chain') & (summ['pn_inhadd'].astype(float) == 1000.0)]
+            rec = dict(dropped_wirings=dropped.get(p, []))
             if len(x):
-                i = x['step_minus_family'].abs().idxmax()
-                g[p] = dict(stage=str(x.loc[i, 'stage']), step_minus_family=float(x.loc[i, 'step_minus_family']))
-    # (h) the 27 settings and the family as fitted
+                i = x['mean_minus_family'].abs().idxmax()
+                rec.update(stage=str(x.loc[i, 'stage']), from_stage=str(x.loc[i, 'from_stage']),
+                           mean_minus_family=float(x.loc[i, 'mean_minus_family']),
+                           se_minus_family=float(x.loc[i, 'se_minus_family']), beyond_2se=bool(x.loc[i, 'beyond_2se']))
+            g[p] = rec
     h = {}
     for p in PANELS:
-        x = names[(names['panel'] == p) & (names['reading'] == RECORD) & (names['group'].isin(['saved',
-                                                                                              'family_fitted']))]
-        h[p] = {lab: sorted(x[x[flag].astype(bool)]['name'].tolist())
+        x = names[(names['panel'] == p) & (names['reading'] == RECORD)]
+        main = x[x['group'].isin(['saved', 'family_fitted'])]
+        h[p] = {lab: sorted(main[main[flag].astype(bool)]['name'].tolist())
                 for lab, flag in ((FLATTER, 'flatter'), (STEEPER_MEASURED, 'steeper_measured'),
                                   (STEEPER_FLIES, 'steeper_flies'))}
-    # (i) the mean response's rise
+        gr = x[x['group'] == 'grid']
+        h[p]['grid_beside'] = {r['name']: r['label'] for r in gr.to_dict('records')}
     i_ = {}
     for p in PANELS:
         fr = flies_range(flies, p, RECORD, 'mean_0_over_m2')
         rows = {}
         for s in (FAMILY_HELD, FAMILY_FITTED, RUNG_1000, A1):
-            for reading in (RECORD, RAW):
-                r, _ = _series(m, s[0], s[1], p, reading, 'mean_0_over_m2')
-                rows[f'{s[1]}|{reading}'] = dict(median=float(r.median()), lowest=float(r.min()), highest=float(r.max()))
+            for rd in (RECORD, RAW):
+                r, _ = _series(m, s[0], s[1], p, rd, 'mean_0_over_m2')
+                rows[f'{s[1]}|{rd}'] = dict(median=float(r.median()), lowest=float(r.min()), highest=float(r.max()))
         i_[p] = dict(flies=dict(median=fr['median'], lowest=fr['lowest'], highest=fr['highest']), models=rows)
     price = price_table()
     _write_csv(price, 'score_price.csv')
-    real = realism_marks(pd.read_csv(results_dir() / 'part_m_realism.csv', keep_default_na=False))
+    real_raw = pd.read_csv(results_dir() / 'part_m_realism.csv', keep_default_na=False)
+    real = realism_marks(real_raw)
     _write_csv(real, 'score_realism.csv')
-    rec = dict(experiment=EXPERIMENT, outcome=letter, outcome_by_reading=by_reading,
-               near_tie_outcome=by_reading[RECORD]['letter'] != by_reading[RAW]['letter'],
+    rchk = realism_check(real_raw)
+    _write_csv(rchk, 'score_realism_check.csv')
+    rec = dict(experiment=EXPERIMENT, outcome=letter, outcome_by_reading=by_reading, which_c=which_c,
+               a_panels=a_panels, a_panels_by_reading=a_panels_by, a_kiwi_only=a_kiwi_only, near_ties=near_ties,
+               named=named, rung_1000_change=rung_change, a1_change=a1_change,
+               no_allowance_fly={p: no_allowance_fly(flies, m, p) for p in PANELS},
+               held=dict(operating_point=op, tol=HOLD_TOL, not_held=nh_list, n_not_held=len(nh_list),
+                         rung_1000_or_a1_not_held=nh_named),
                beside=dict(e=e, f=f, g=g, h=h, i=i_),
-               flies={p: flies_range(flies, p, RECORD) for p in PANELS}, operating_point=operating_point(),
+               realism=dict(n_marked=int(real['flagged'].sum()), n_differ_from_saved=int(len(rchk))),
+               flies={p: flies_range(flies, p, RECORD) for p in PANELS},
                lock_sha256=lock['sha256'], rulings_sha256=rul['sha256'], host=_host(), time=_now())
     _write_json(results_dir() / 'classes.json', rec)
     provenance('score', lock, rul)
