@@ -832,7 +832,7 @@ def once_errors(reading: str, set_name: str, half: Optional[Sequence[int]]) -> p
     if key in _C:
         return _C[key]
     if is_all20(reading):
-        out = _all20_once(reading, set_name, hk)
+        out = _all20_once_fast(reading, set_name, hk) if ALL20_FAST else _all20_once(reading, set_name, hk)
     else:
         t = table(reading, set_name)
         rows = _half_rows(t, 'all', set_members(set_name))
@@ -911,26 +911,142 @@ def all_values(reading: str, set_name: str, view: str = 'strength') -> pd.Series
 # ---------------------------------------------------------------------------
 # all 20 of validation2's flies (E151's reading under E137's two rules)
 
+# all 20 read once through `_all20_once_fast` (the same values; `all20_fast_check` before part S)
+ALL20_FAST = True
+
+
 def _all20_target(reading: str, half: Optional[Tuple[int, ...]]):
     M = _modules()
     return M.E151.set_reading(M.E151.ALL20, half=half, rule=ALL20_RULE[reading])
 
 
-def _all20_once(reading: str, set_name: str, half: Optional[Tuple[int, ...]]) -> pd.DataFrame:
+def _all20_run_parts(set_name: str, member: str, wiring: str, rule: str) -> Optional[dict]:
+    """One run's parts read once by all 20 flies that do not depend on the half (kcq.population_fit's
+    `reference_views` under E137's partial reference): the parts other than strength and breadth, the raw strength
+    parts, and each fly's breadth on the odors it was given in its own bins; every part aligned to the full
+    reference's entries. None where the run is not saved."""
+    from kcq import population_fit as PF
+    M = _modules()
+    key = ('all20_runparts', source_of(set_name), member, wiring, rule)
+    if key in _C:
+        return _C[key]
+    pop = _all20_population(set_name, member, wiring)
+    if pop is None:
+        _C[key] = None
+        return None
+    full = M.E151.set_reference(M.E151.ALL20, rule=rule)
+    lack = [o for o in full.odors if o not in pop.values.columns]
+    if lack:
+        raise ValueError(f'the model lacks {lack}')
+    other = [q for q in full.parts if q not in PF.STRENGTH_PARTS and q != 'breadth/bins']
+    fixed = PF.population_views(pop, full.odors, full.breadth_edges, other)
+    out = dict(fixed={q: np.asarray(fixed[q].reindex(full.mean[q].index), dtype=float) for q in other if q in fixed},
+               raw={}, bfly={})
+    for q in [q for q in PF.STRENGTH_PARTS if q in full.parts]:
+        if q == 'strength/mean' and not pop.graded:
+            continue
+        out['raw'][q] = np.asarray(PF._strength_raw(pop, full.odors, q).reindex(full.mean[q].index), dtype=float)
+    if 'breadth/bins' in full.parts:
+        nb = len(full.mean['breadth/bins'])
+        for f in full.flies:
+            od = full.fly_odors[f]
+            if pop.values.reindex(columns=od).isna().all(axis=0).any():
+                out['bfly'][f] = np.full(nb, np.nan)
+            else:
+                out['bfly'][f] = PF.breadth_counts(pop.responds.reindex(columns=od), full.fly_breadth_edges[f]
+                                                   ).to_numpy(dtype=float)
+    out['anchor_mean'] = {}
+    if full.partial == 'anchor':
+        for q, x in out['raw'].items():
+            xs = pd.Series(x, index=full.mean[q].index)
+            out['anchor_mean'][q] = (float(np.mean(xs.reindex(list(full.anchor)).to_numpy(dtype=float)))
+                                     if len(full.anchor) else np.nan)
+    _C[key] = out
+    return out
+
+
+def _all20_once_fast(reading: str, set_name: str, half: Optional[Tuple[int, ...]]) -> pd.DataFrame:
+    """`_all20_once` computed at once over a set's rows (the same values: kcq.population_fit's `reference_views` under
+    E137's partial reference, whose only parts that depend on the half are the 'fly_scale' rule's strength scale and
+    the breadth averaged over the half's flies; then `score_rows`, as `score_views` scores). Checked against
+    `_all20_once` by `all20_fast_check`."""
+    from kcq import population_fit as PF
+    rule = ALL20_RULE[reading]
+    ref = _all20_target(reading, half).ref
+    idx = _set_rows_index(set_name)
+    rps = [_all20_run_parts(set_name, m, w, rule) for (m, w) in idx]
+    have = np.array([rp is not None for rp in rps])
+    arrays = {}
+    for q, mq in ref.mean.items():
+        nq = len(mq)
+        A = np.full((len(idx), nq), np.nan)
+        mu = np.asarray(mq, dtype=float)
+        for i, rp in enumerate(rps):
+            if rp is None:
+                continue
+            if q in rp['fixed']:
+                A[i] = rp['fixed'][q]
+            elif q in rp['raw']:
+                x = rp['raw'][q]
+                if ref.partial == 'anchor':
+                    m = rp['anchor_mean'][q]
+                    A[i] = x / m if np.isfinite(m) and m > 0 else np.nan
+                else:
+                    ok = np.isfinite(x) & np.isfinite(mu)
+                    den = float(np.sum(x[ok] ** 2))
+                    A[i] = x * (float(np.sum(x[ok] * mu[ok])) / den) if den > 0 else np.nan
+            elif q == 'breadth/bins':
+                A[i] = np.mean(np.array([rp['bfly'][f] for f in ref.flies]), axis=0)
+        arrays[q] = A
+    sc = PF.score_rows(arrays, {q: np.asarray(ref.mean[q], dtype=float) for q in arrays},
+                       {q: ref.one_fly[q] for q in arrays})
+    df = pd.DataFrame(index=idx, columns=list(VIEWS), dtype=float)
+    for v in ('strength', 'sharing', 'breadth'):
+        if f'view_{v}' in sc.columns:
+            df[v] = np.where(have, sc[f'view_{v}'].to_numpy(dtype=float), np.nan)
+    df['all'] = np.where(have, sc['error'].to_numpy(dtype=float), np.nan)
+    df['pattern'] = np.nan
+    return df
+
+
+def all20_fast_check(set_name: str = 'nine', n_halves: int = 6, rows: int = 6) -> dict:
+    """`_all20_once_fast` against `_all20_once` (E151's `score_population` per row) on the first rows of a set at
+    halves of 2, 5 and 10 under both rules: the largest absolute difference."""
+    d = 0.0
+    sub = _set_rows_index(set_name)[:rows]
+    for reading in ALL20_RULE:
+        for k in (2, 5, 10):
+            for a, b in divisions(20, k)[:max(1, n_halves // 2)]:
+                for h in (a, b):
+                    fast = _all20_once_fast(reading, set_name, h).loc[sub]
+                    slow = _all20_once(reading, set_name, h, rows=sub).loc[sub]
+                    for v in ('strength', 'sharing', 'breadth', 'all'):
+                        x, y = fast[v].to_numpy(dtype=float), slow[v].to_numpy(dtype=float)
+                        if (np.isfinite(x) != np.isfinite(y)).any():
+                            return dict(set=set_name, largest_diff=np.inf, passed=False)
+                        ok = np.isfinite(x)
+                        if ok.any():
+                            d = max(d, float(np.max(np.abs(x[ok] - y[ok]))))
+    return dict(set=set_name, largest_diff=d, passed=bool(d <= READER_TOL))
+
+
+def _all20_once(reading: str, set_name: str, half: Optional[Tuple[int, ...]],
+                rows: Optional[Sequence[Tuple[str, str]]] = None) -> pd.DataFrame:
     """All 20 flies read once (E134's reading as scored: all 20 set the curve and the noise; E151's 'all' row), each
-    run's views and errors against the half's part of E137's reference (E151's READING['all20'])."""
+    run's views and errors against the half's part of E137's reference (E151's READING['all20']); `rows` a subset of
+    the set's (member, wiring) rows (all by default)."""
     M = _modules()
     rd = _all20_target(reading, half)
-    rows = []
-    for (m, w) in _set_rows_index(set_name):
+    out_rows = []
+    for (m, w) in (_set_rows_index(set_name) if rows is None else rows):
         pop = _all20_population(set_name, m, w)
         if pop is None:
-            rows.append(dict(name=m, wiring=w))
+            out_rows.append(dict(name=m, wiring=w))
             continue
         _, sc = M.E151.score_population(pop, rd.ref)
-        rows.append(dict(name=m, wiring=w, strength=sc.views.get('strength'), sharing=sc.views.get('sharing'),
-                         breadth=sc.views.get('breadth'), all=sc.error))
-    df = pd.DataFrame(rows).set_index(['name', 'wiring'])
+        out_rows.append(dict(name=m, wiring=w, strength=sc.views.get('strength'), sharing=sc.views.get('sharing'),
+                             breadth=sc.views.get('breadth'), all=sc.error))
+    df = pd.DataFrame(out_rows).set_index(['name', 'wiring'])
     df['pattern'] = np.nan
     return df.reindex(columns=list(VIEWS))
 
@@ -2415,6 +2531,12 @@ def part_s(jobs: int = 1, readings: Optional[Sequence[str]] = None) -> dict:
     shared = _shared_read_check() if any(is_all20(r) for r in readings) else None
     if shared is not None and not shared['passed']:
         raise RuntimeError(f"all 20's shared read differs from read_half ({shared}): read the rules apart")
+    fast = None
+    if any(is_all20(r) for r in readings) and ALL20_FAST:
+        fast = [all20_fast_check('nine'), all20_fast_check('grid_a1000')]
+        print(f'E169 all 20 read once, fast against per-row scoring: {fast}', flush=True)
+        if not all(x['passed'] for x in fast):
+            raise RuntimeError(f"all 20's fast read-once path differs from the per-row scoring ({fast})")
     recs = []
     for r in readings:
         mode = str(chk.set_index('reading').loc[r, 'mode'])
@@ -2435,7 +2557,7 @@ def part_s(jobs: int = 1, readings: Optional[Sequence[str]] = None) -> dict:
                      'part_s_sizes.csv', [r])
         print(f'E169 part S {r} ({mode}, sizes {sizes}): {time.time() - t0:.0f} s', flush=True)
     provenance('part_s', lock, rulings_sha256=rul['sha256'], readings=readings, reads=recs, shared_read=shared,
-               seconds=round(time.time() - t0, 1))
+               all20_fast_check=fast, seconds=round(time.time() - t0, 1))
     return dict(readings=readings, reads=recs)
 
 
