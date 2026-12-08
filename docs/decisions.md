@@ -142,3 +142,11 @@ What it changes (CLAUDE.md, "Gotchas", the earlyoom entry):
   guard is what keeps earlyoom from firing.
 - Giving the meshing jobs the high OOM score is in Tom's bouldermesh worker, and in hal's earlyoom settings (its
   --prefer for Python), neither of which the queue changes.
+
+## 2026-12-08 09:26, Tom (hal's terminal): olfsysm defaults are decided by Yang or Tom, not by Yang alone
+
+Tom's words: "Olfsysm defaults are not yangs exclusive decision. It was to be either her or me". Context: hal's reply
+listed "olfsysm defaults: Yang decides" as the daily reminder of the 2026-11-20 rule.
+
+What it changes (CLAUDE.md, "Connectome data", the last paragraph): the 2026-11-20 rule means a request from either
+Yang or Tom on new defaults or olfsysm code changes is acted on; it does not make Yang's word the only one.

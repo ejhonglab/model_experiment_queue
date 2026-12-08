@@ -750,7 +750,8 @@ Yang's defaults).
 
 olfsysm's `multibouton_claws` default is 'argmax' everywhere, and Tom kept it after the hemibrain refit (2026-11-23);
 the queue's existing fits keep 'first', pinned. Until Tom says he wants to be in full charge again, Yang is listened to
-on new defaults and olfsysm code changes (Tom, 2026-11-20).
+on new defaults and olfsysm code changes (Tom, 2026-11-20). This is not Yang's alone: either Yang or Tom may decide
+them (Tom, 2026-12-08).
 
 ## Data from Remy and Yang
 
