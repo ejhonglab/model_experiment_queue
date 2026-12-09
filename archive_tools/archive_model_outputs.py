@@ -110,7 +110,10 @@ PARAM_COLS = ['tag', 'variant', 'base', 'config', 'kind', 'point', 'part', 'seed
     'prepass_fixed_thr',
     # E166's variants.csv: the wirings a fit is read on and the half of each stage's flies it is scored against, whether
     # the hold reached both counts exactly, and the hold's start (the wiring's held megamat point with the fit's factors)
-    'read_set', 'read_half', 'held_exact', 'start_fixed_thr', 'start_wAPLKC_scale']
+    'read_set', 'read_half', 'held_exact', 'start_fixed_thr', 'start_wAPLKC_scale',
+    # E167's variants.csv: the calyx (H, L or R), the form's draw (seed) and dose, and the KC-KC matrix read with its
+    # sha256 (the lock's; outputs/E167_calyx_neighbourhood_kckc/matrices/<matrix>.parquet)
+    'calyx', 'draw', 'dose', 'matrix', 'matrix_sha256']
 STATS_NAMES = ['stats_variants.csv', 'models.csv', 'wkckc_controls.csv', 'sweep.csv']
 # archive folders whose params.csv (and file names / README) were rebuilt by hand, so that olfdb lists one
 # row per saved model; re-archiving them would overwrite that with the stats tables' rows (and, for E6, copy
@@ -172,6 +175,9 @@ PARAMS_TABLES = {
     # E166: one row per read its script wrote into the archive (`--part variants`: read/); its reads_*.csv and score_*.csv
     # tables are the reads' records and readings
     'E166_fits_model_flies': ('variants.csv',),
+    # E167: one row per read its script wrote into the archive (`--part variants`: read/); its reads_*.csv and score_*.csv
+    # tables are the reads' records and readings
+    'E167_calyx_neighbourhood_kckc': ('variants.csv',),
 }
 
 # experiments whose step folders repeat their files' names: per folder pattern (fnmatch on the file's folder under
@@ -264,6 +270,19 @@ IN_PLACE = {
                               'other wirings, read on real, P1, P2 and M1, each at its classed point; the fly one of the '
                               'nine megamat ORN flies f0 to f8, E147\'s input flies), with every stage saved; the '
                               'identities are records in results/E166_fits_model_flies/identity/, their runs local'),
+    'E167_calyx_neighbourhood_kckc': ('every read in read/ (tag <arm>_<panel>_<wiring>; the arm DA<draw>-<dose>, the '
+                                      'hemibrain\'s KC-KC matrix drawn by claw distance alone, ZP<draw>-<dose>, its '
+                                      'senders permuted within zone cell and KC type, or <calyx>-KD-<dose> / '
+                                      '<calyx>-KS-<dose>, a male calyx (L or R) given the hemibrain\'s density or its '
+                                      'shares by pair of KC types; the dose D1, D1.8 or D5.8 of the calyx\'s own KC-KC '
+                                      'scale; the panel megamat, validation2, mixtures or apl16; the wiring P3, P4, M2 or '
+                                      'M3 on the hemibrain, real or P1 to P3 on a male calyx), with every stage saved; '
+                                      'the built KC-KC matrices in matrices/<calyx>-<form>[<draw>].parquet, copied from '
+                                      'hal\'s outputs/E167_calyx_neighbourhood_kckc/matrices/ at the write-up (the '
+                                      'columns saved as strings: cast back to int64, each matrix\'s E77 frame_sha256 is '
+                                      'the lock\'s; H-NN0 is step 0\'s nearest-neighbour matrix, used in no read); the '
+                                      'identities are records in '
+                                      'results/E167_calyx_neighbourhood_kckc/identity/'),
 }
 # folders of outputs withheld from queue work (e.g. E97's withheld_2026-11-15/, built from connectome tables that queue
 # work does not use; CLAUDE.md, "Connectome data"): never copied, at any depth

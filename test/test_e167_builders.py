@@ -258,6 +258,33 @@ def test_prediction_is_ruling_10():
                                        '   About 1 in 2 that no form is told apart.')
 
 
+def test_write_variants_takes_kwargs_from_provenance(monkeypatch, tmp_path):
+    """variants.csv carries the model's keyword arguments and the wiring's fit from the lane's provenance, and refuses
+    a run that no lane's provenance records."""
+    import json
+    monkeypatch.setitem(X.DIRS, 'results', tmp_path / 'results')
+    monkeypatch.setitem(X.DIRS, 'archive', tmp_path / 'archive')
+    read = tmp_path / 'archive' / 'read'
+    read.mkdir(parents=True)
+    tags = ('DA0-D5.8_megamat_P3', 'R-KD-D5.8_apl16_real')
+    for tag in tags:
+        (read / f'{tag}_run.json').write_text(json.dumps(dict(
+            tag=tag, model='C2', params=dict(fixed_thr=50.0), params_off=dict(fixed_thr=50.0), host='h', lane='1')))
+    kws = dict(kc_kc_tau=0.05, multibouton_claws='first', one_row_per_claw=True, kc_kc_inh=1.0)
+    pts = {tags[0]: dict(info=dict(kws=kws, fit_folder='E72_wiring_population', fit_tag='t3')),
+           tags[1]: dict(info=dict(kws=dict(kws, multibouton_claws='argmax', pn2kc_connections='malecns-right')))}
+    (tmp_path / 'results').mkdir()
+    (tmp_path / 'results' / 'provenance_read_h_1.json').write_text(json.dumps(dict(points=pts)))
+    df = X.write_variants().set_index('tag')
+    assert df.loc[tags[0], 'multibouton_claws'] == 'first' and df.loc[tags[0], 'fit_tag'] == 't3'
+    assert pd.isna(df.loc[tags[0], 'pn2kc_connections']) and df.loc[tags[1], 'pn2kc_connections'] == 'malecns-right'
+    assert bool(df.loc[tags[1], 'one_row_per_claw']) and 'kc_kc_inh' not in df.columns
+    assert (tmp_path / 'results' / 'variants.csv').exists()
+    (read / 'ZP1-D1.8_megamat_M2_run.json').write_text(json.dumps(dict(tag='ZP1-D1.8_megamat_M2')))
+    with pytest.raises(ValueError, match='no point'):
+        X.write_variants()
+
+
 # ---------------------------------------------------------------------------
 # the real tables (no model run)
 

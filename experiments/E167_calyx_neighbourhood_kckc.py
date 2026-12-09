@@ -1698,15 +1698,35 @@ def variant_kind(pt: Point) -> str:
 
 PARAM_KEYS: Tuple[str, ...] = ('fixed_thr', 'wAPLKC_scale', 'wKCAPL_scale', 'wAPLPN_scale', 'wPNAPL_scale',
                                'wKCKC_scale')
+# the model's keyword arguments a row takes from its lane's provenance (pn2kc_connections only on the male calyces)
+VARIANT_KWS: Tuple[str, ...] = ('kc_kc_tau', 'multibouton_claws', 'n_spikes_for_response', 'one_row_per_claw',
+                                'pn_claw_to_apl', 'prat_boutons', 'prat_claws', 'use_connectome_APL_weights',
+                                'pn2kc_connections')
+
+
+def _provenance_points(root: Optional[Path] = None) -> Dict[str, dict]:
+    """Per read tag, from every lane's provenance_read_<host>_<lane>.json in `root` (default results_dir()): the
+    model's keyword arguments and the wiring's fit."""
+    root = Path(root) if root is not None else results_dir()
+    out = {}
+    for p in sorted(root.glob('provenance_read_*.json')):
+        for tag, pt in (_read_json(p).get('points') or {}).items():
+            info = (pt or {}).get('info') or {}
+            out[str(tag)] = dict(kws=info.get('kws') or {}, fit_folder=info.get('fit_folder'),
+                                 fit_tag=info.get('fit_tag'))
+    return out
 
 
 def write_variants(arch: Optional[Path] = None) -> pd.DataFrame:
     """variants.csv in results_dir(), for the model-output archive's params.csv: one row per read the archive folder
     holds (`arch`, default archive_dir(); <tag>_run.json in read/): the tag, the folder, the arm, calyx, form, draw,
     dose, matrix and its sha256, panel and wiring, a description (`variant_kind`), both conditions' absolute
-    parameters ('off_<name>' with APL off), the normalization's terms, and where and when it ran."""
+    parameters ('off_<name>' with APL off), the normalization's terms, the model's keyword arguments (VARIANT_KWS) and
+    the wiring's fit from the lane's provenance, and where and when it ran. A run with no provenance point is
+    refused."""
     arch = Path(arch) if arch is not None else archive_dir()
-    rows = []
+    prov = _provenance_points()
+    rows, unrecorded = [], []
     for p in sorted((arch / 'read').glob('*_run.json')):
         d = json.loads(p.read_text())
         pt = parse_tag(d['tag'])
@@ -1719,8 +1739,17 @@ def write_variants(arch: Optional[Path] = None) -> pd.DataFrame:
                  lock_sha256=d.get('lock_sha256'))
         r.update({k: (d.get('params') or {}).get(k) for k in PARAM_KEYS})
         r.update({f'off_{k}': (d.get('params_off') or {}).get(k) for k in PARAM_KEYS})
+        if d['tag'] not in prov:
+            unrecorded.append(d['tag'])
+            continue
+        pv = prov[d['tag']]
+        r.update({k: pv['kws'].get(k) for k in VARIANT_KWS})
+        r.update(fit_folder=pv['fit_folder'], fit_tag=pv['fit_tag'])
         r.update(host=d.get('host'), lane=d.get('lane'), time=d.get('time'))
         rows.append(r)
+    if unrecorded:
+        raise ValueError(f'runs with no point in any provenance_read_*.json: {sorted(unrecorded)[:10]} '
+                         f'({len(unrecorded)})')
     df = pd.DataFrame(rows)
     if df.empty:
         raise FileNotFoundError(f'no <tag>_run.json under {arch / "read"}')

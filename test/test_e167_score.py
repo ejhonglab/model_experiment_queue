@@ -292,6 +292,10 @@ def test_carries_reads_the_own_matrix(monkeypatch):
                                           'the feature is not told apart from the own matrix']
     assert out['R-KD-D1.8']['carries'] is False and out['R-KD-D1.8']['read'] == 'difference only'
     assert out['L-KS-D5.8']['carries'] is None                          # reads missing
+    # every arm with reads is compared with its own matrix on every panel, not only the first arm (the bug of 12-09)
+    for arm in ('L-KD-D1.8', 'R-KD-D1.8'):
+        vo = out[arm]['versus_own']
+        assert set(S.TOLD_PANELS) <= set(vo['by_panel']) and vo['complete'] and vo['told_apart'] is False
     # a feature that holds as a near-tie does not carry (the second rulings' point 1)
     classes['L-KD-D1.8'] = dict(cls='holds', near_tie=True)
     male['L']['classes'] = {k: x for k, x in classes.items() if k.startswith('L')}

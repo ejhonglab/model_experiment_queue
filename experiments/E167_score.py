@@ -1170,7 +1170,9 @@ def carries(male: Mapping[str, dict], spreads: Mapping[str, float], stages: Sequ
     from experiments import E136_stage_population_fit as F
     from experiments import E144_a1_malecns_calyces as E144
     out = {}
-    beside = list(TOLD_PANELS) + [f'stage/{s}' for s in stages] + ['mixtures/kmix/on']
+    # the panels compared with the own matrix; not `beside` below, which is each arm's own list of what (c) says (until
+    # 2026-12-09 one name served both, so every arm after the first was compared on no panel)
+    compared = list(TOLD_PANELS) + [f'stage/{s}' for s in stages] + ['mixtures/kmix/on']
     for c, g in male.items():
         for f in ('KD', 'KS'):
             for d in MALE_DOSES:
@@ -1178,7 +1180,7 @@ def carries(male: Mapping[str, dict], spreads: Mapping[str, float], stages: Sequ
                 own = E144.variant(c, d)
                 fc = form_class([g['classes'].get(arm)])
                 oc = (g['classes'].get(own) or {})
-                v = versus(g['vals'], arm, own, g['wirings'], spreads, beside)
+                v = versus(g['vals'], arm, own, g['wirings'], spreads, compared)
                 ta = told_apart([v])
                 if fc['state'] == 'reads missing' or oc.get('cls') in (None, 'reads missing'):
                     cr, why = None, 'reads missing'

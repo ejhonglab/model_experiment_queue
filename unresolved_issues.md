@@ -8,6 +8,22 @@ directory's notes/ and are linked from here.
 
 ## Open
 
+### E167's score compared only the first male arm with its calyx's own matrix (found 2026-12-09, hal's E167 write-up subagent)
+- **What.** In `carries` (experiments/E167_score.py), the panels on which each male arm is compared with its calyx's
+  own matrix and each arm's list of what (c) says beside it shared one name, `beside`. The list was emptied after the
+  first arm (L-KD-D1.8), so the other seven arms were compared on no panel: in score.json's `male`, their `versus_own`
+  is empty with `told_apart` None, and tables.md's step-2 column "told apart from the own matrix" reads "None ()".
+- **What it affects.** That column and those records only. (c) and (d) do not read them: no arm carries a hold (the
+  right calyx's own matrix holds at x5.83, so R-KD-D5.8 and R-KS-D5.8 are "difference only"), and `against_own`, with
+  the same per-wiring differences, was written for every arm. Read from `against_own` on each arm's one draw, three
+  arms are told apart from their own matrix, all better: L-KD-D5.8 at validation2 (-0.054 against a spread of 0.038),
+  R-KD-D1.8 at validation2 (-0.075), R-KD-D5.8 at validation2 (-0.076) and at the APL16 somata with APL on (-0.084
+  against 0.051). The other four are not. E167's note quotes these from `against_own` and says so.
+- **Done.** Fixed, with a test that every arm with reads is compared on every panel (this commit).
+- **Remains.** `./venv/bin/python -m experiments.E167_score --part score` again (no simulation, about 17 min; tables.md
+  takes E143's shares from e143_class_shares.csv, so `--part resampled` need not run again); then move this entry to
+  Resolved.
+
 ### E14's note says its dose acted "after olfsysm's mean normalization"; the model used the dosed table as it was (found 2026-12-07 14:23, hal's E171 planner; checked 14:47 by hal's E171 code subagent)
 - **What.** The first oracle (E14) multiplied the connectome APL->KC counts of its set's claws by f and passed the table
   to `fit_mb_model` as `_wAPLKC` (with `_wKCAPL`, the raw KC->APL counts), with the APL scale re-tuned. At al_analysis
