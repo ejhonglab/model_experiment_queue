@@ -816,13 +816,14 @@ def lineage_frame(run, responds: pd.DataFrame, odors: Sequence[str], kcs: pd.Dat
                   zones: Optional[pd.DataFrame] = None) -> pd.DataFrame:
     """Per model KC of a run (E160's `zone_frame`: index kc_id in the run's order, kc_type, n_odors and the zone
     families of `zones`, default E160's `zone_table('hemibrain')`), with lineage, fine_type, the cell and the strata
-    kc_type_sector from `kcs` (`model_kcs`). ValueError where the run's KC type differs from `kcs`' (point 1)."""
+    kc_type_sector and kc_type_cell from `kcs` (`model_kcs`). ValueError where the run's KC type differs from `kcs`'
+    (point 1)."""
     zones = E.zone_table(CALYX) if zones is None else zones
     zf = E.zone_frame(run, responds, odors, zones)
     k = kcs.reindex(zf.index)
     if k['kc_type'].isna().any() or (k['kc_type'].astype(str) != zf['kc_type'].astype(str)).any():
         raise ValueError(f"{getattr(run, 'tag', run)}: the run's KC types differ from the wiring's")
-    for c in ('lineage', 'fine_type', CELL, 'kc_type_sector'):
+    for c in ('lineage', 'fine_type', CELL, 'kc_type_sector', 'kc_type_cell'):
         zf[c] = k[c].to_numpy(dtype=object)
     return zf
 

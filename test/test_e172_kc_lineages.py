@@ -412,3 +412,25 @@ def test_bouton_v_summary():
     assert s['n_glomeruli'] == 2 and s['n_real_above_all'] == 1 and s['glomeruli_real_above_all'] == ['DA1']
     assert s['weighted_mean_real'] == pytest.approx((0.9 * 30 + 0.2 * 10) / 40)
     assert s['weighted_mean_redrawn_max'] == pytest.approx((0.3 * 30 + 0.2 * 10) / 40)
+
+
+def test_lineage_frame_carries_every_stratum():
+    """`lineage_frame` on a planted run carries every stratum part W reads (kc_type_cell was missing on 2026-12-09:
+    part W stopped at its first wiring, before any table)."""
+    from types import SimpleNamespace
+    kcs = _kcs(60, seed=30)
+    idx = pd.MultiIndex.from_arrays([kcs.index.to_numpy(), kcs['kc_type'].to_numpy()], names=['kc_id', 'kc_type'])
+    run = SimpleNamespace(conditions={'on': {'spike_counts': pd.DataFrame(0.0, index=idx, columns=['a', 'b'])}},
+                          tag='planted')
+    rng = np.random.default_rng(31)
+    responds = pd.DataFrame((rng.random((60, 2)) < 0.3).astype(float), index=kcs.index, columns=['a', 'b'])
+    zones = kcs[['zone_radial', 'zone_sector']]
+    fr = E.lineage_frame(run, responds, ['a', 'b'], kcs, zones)
+    for st in E.W_STRATA_ALL:
+        assert E.stratum_column(st) in fr.columns
+    rows = E.class_rows(fr, E.CLASS, None, strata=E.W_STRATA_ALL, n_perm=5, counts=('record',), scopes=('all',))
+    assert all(f'{st}_perm_p95' in rows[0] for st in E.W_STRATA_ALL)
+    bad = kcs.copy()
+    bad.loc[bad.index[0], 'kc_type'] = 'other'
+    with pytest.raises(ValueError):
+        E.lineage_frame(run, responds, ['a', 'b'], bad, zones)
