@@ -1,0 +1,54 @@
+{
+ "experiment": "E172_kc_lineages",
+ "record": "the planner's rulings on the lock's open points, before parts T to K",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-09 14:37",
+ "ruled": "2026-12-09, before any value was read by lineage (no part T, G, W, O or K had run)",
+ "rulings": {
+  "source": "notes/E172_rulings.md, 'Before any value was read by lineage: the lock's open points' (planned by a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-09 14:37, before any value was read by lineage), with its section 'The edits' (10 edits, applied by atlas's Opus code subagent)",
+  "lock": "the lock stands byte for byte (content sha256 90813f3986f2...), and part L's three identities with it; where a ruling makes a line of the lock precise, adds to it or differs from it, the ruling is of record",
+  "entry": "no class of record, outcome, threshold, name or chance of the entry changes; three things of it are corrected: its type counts were over the whole table and not the zone table; its 'no simulation' is 'no simulation of a response'; and the lead glomerulus of record leaves part T for part W, so that parts T and G read no model value; nothing is chosen",
+  "points": {
+   "1_kc_type": "made precise: the model's three KC types are the stratum of every name, as locked; the table's fine type goes beside in parts T, G and K as well as in part W; a name that holds within KC type and not within the fine type is a near-tie, written as the fine type's",
+   "2_sector": "stands as locked for the name 'beyond place'; beside it, in parts G, W and K, the permutations within KC type and cell (the radial third and the sector), since a lineage leans to a third nearly as much as to a sector; a 'beyond place' that the cell's permutations do not support is a near-tie",
+   "3_lead_glomerulus_t": "changed: the lead glomerulus of record is made from the claws' drive with APL on, a model value, and the entry says that parts T and G read none; its table against lineage is made in part W, beside, by the same function on the family held's eight wirings, and names nothing; part T keeps claw number and the APL weight, made from the wiring alone, and opens no saved run; the connectome's lead glomerulus is not added",
+   "4_lead_glomerulus_g": "stands as locked; in text it is 'each lineage's most sampled glomerulus', and 'lead glomerulus' stays the name of E160's class; the glomeruli's shares and ratios are the fuller table",
+   "5_apl_weights_and_boutons": "stands, as a departure of record: the entry's own identity 2 and its tables of the APL weight and the boutons need E160's path, which runs the family's builder once per wiring at fixed parameters (eight runs a process: part L's, and one more process for the identities made again with parts T and G); only the claw x bouton matrix and the normalized APL->KC weights are taken, neither depends on the builder's input (the lab's APL16 input), and no response is read; it goes to Tom as a statement, and on his objection the APL weight's rows and the bouton table drop",
+   "6_table_permutations": "stands as locked",
+   "7_t_population": "made precise: of record, those of the model's 1,732 hemibrain KCs that have a lineage, whose number is part T's first value; the zone table's 1,786 beside; the table's 142 KCs outside the zone table are tabled by lineage and fine type",
+   "8_t_place_statistic": "stands as locked; Cramer's V has no bias correction, so every V is given with its permutations' mean and 95th percentile",
+   "9_proxy_matching": "made precise: the names by the one matching, as locked; each class's own matching beside, and a verdict that differs between them is a near-tie; each share with its chance: the lineages permuted within the proxy's class 1,000 times at seed 0, the matching made again at each",
+   "10_other_readings": "stands as locked; the three readings share KCs, wirings and one family, and the control mixtures count three dilutions of one mixture, which the write-up says",
+   "11_lineage_blind_null": "stands as locked; every re-drawn wiring above its percentile is named before part W, and with two or more part W waits for a planner's word",
+   "12_kckc_population": "stands as locked; the permutations within the fine type and within KC type and cell go beside",
+   "13_bouton_table": "made precise: no V of a glomerulus's boutons is quoted without the same glomerulus's V on the seven re-drawn wirings, which is its baseline; part G's record counts the glomeruli whose V on the real wiring is above all seven"
+  },
+  "departures": {
+   "type_counts": "the entry's type counts were over the whole table; over the zone table ab-c is 69 / 59 / 38 / 59 and the late-born alpha/beta KCs 155 / 143 / 130 / 149 (577, as many as the proxy's class holds): 29 of MBp3's late-born alpha/beta KCs (27 ab-c) have no place, and no other lineage's; identity 1's 24 values return and it is not (z); the chances stand",
+   "letter": "as coded: the first of (z), (a), (b), (c), (d) at megamat's somata by the reading of record; beside every letter, whether the class stands within the fine type, beyond place and beyond the cell, the letter on raw counts and with 1,000 permutations, A1's class and the three other readings",
+   "b_and_c": "(b) is written 'the fine type's' where the handle does not stand within the fine type; under (c) the same test with the permutations within KC type and sector, and within KC type and cell, says whether it is beyond place; where it is not, the lead is place's, on record in E160's zone read, and no new lead is counted",
+   "sample_differently": "'sample differently' and 'beyond place' as locked; where the statistic is not above the fine type's permutations, or the cell's, it is a near-tie and is written so",
+   "near_ties": "a near-tie (rule 5) is a letter that differs on megamat's raw counts or with 1,000 permutations in the place of 200, a deciding count at the need or one under it, a (b) or (c) that the fine type's or the cell's permutations do not support, or a class of A1's that differs from the family held's; it is written as one and changes no letter",
+   "f_before_w": "with two or more re-drawn wirings above their within-type percentile, part W refuses until a planner's word is named",
+   "part_o_guard": "before the rule, each wiring's table returns the values before the rule of E160's zone rule (part_zone_o.csv) within 1e-9",
+   "identities_again": "after the edits and before part T the identities are made again through the edited script, written beside the lock's, with a fourth: claw number and the APL weight made from the wiring alone equal E160's kc_classes' KC by KC; every part refuses without them for the script as it stands; a failure there is an error of the edits, not (z)",
+   "edits_before_reads": "every edit is committed with its tests before part T; between parts only an error is fixed, named in chat.md first, with the first tables kept under a dated name",
+   "builder_provenance": "every process that runs the builder records the runs, what was taken from them and the model's provenance",
+   "tom": "nothing needs Tom's or Yang's word before the parts run; two statements go to Tom: the builder's runs and the corrected counts; whether Pratyush is asked stays Tom's, now also why 142 of his table's KCs have no place"
+  }
+ },
+ "note": "notes/E172_rulings.md",
+ "note_sha256": "fb42b1e953a682dd20569507f2cb7be8ceb79fe4586cc2df14ab3ea09230b431",
+ "lock_sha256": "2308f69e38019a8e30df99f643677c9f3aa2e887cef05aa47a5ea5aef7aed488",
+ "host": "atlas",
+ "time": "2026-12-09 15:09",
+ "commits": {
+  "queue_commit": "3f87d3705d77babd773e8179626f49bab2cdd50d",
+  "queue_dirty": false,
+  "pyolfsysm_commit": "b1e89d7d119bbbb4888f31de4d94938dbc4bd60a",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ }
+}
