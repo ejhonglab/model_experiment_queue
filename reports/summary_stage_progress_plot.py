@@ -23,7 +23,10 @@ flies not held out (the PN dendrites of
 the antennal-lobe fits and of the imposed recordings, and a megamat stage error that includes them), and a variant on
 another brain's wiring (the male CNS's calyces), drawn from its calyx's own family's value against all the flies plus
 its change from that family. An experiment's point is its lowest filled variant, else its lowest hollow one; each
-series' staircase is the running best of its filled points.
+series' staircase is the running best of its filled points. A step smaller than the family's spread over its
+wirings (E136's classes.json `spreads`; the APL effect has none) is a near-tie with the best before it, not a gain:
+the popups and the table under the plot say which each step is (ruled 2026-12-09 by a Fable subagent,
+claude-fable-5-2, spawned from atlas 04:57).
 
 The experiments read (`ADAPTERS`; one function each, from the experiment's own committed tables):
 - E134, the models as populations at every recorded stage: the best family as fitted and held at the megamat flies'
@@ -110,7 +113,8 @@ An experiment counts once it is completed in the experiment index (`--include E<
 preview). Writes, under <shared>/results/summary_progress/:
 
     stage_progress_points.csv   one row per experiment, variant and series (drawn or not, and why)
-    stage_progress_best.csv     the running best per series
+    stage_progress_best.csv     the running best per series, with each step from the best before it, the
+                                series' spread and whether the step is a near-tie
     stage_progress_plot.html    the plot (inline SVG + script), inserted by md_to_artifact.py's `%%% html <path>` line
 
 Usage (reports/build_summary.py runs it; `--skip-stage-progress-plot` there skips it):
@@ -1319,10 +1323,52 @@ def floors() -> Dict[str, float]:
     return out
 
 
+def series_spreads() -> Dict[str, float]:
+    """Each series' spread: the family's SD over its eight wirings, from E136's classes.json `spreads` (SPREAD_KEYS);
+    none for the APL effect's two series, nor for any series without that file."""
+    p = _e136_dir() / 'classes.json'
+    sp = (json.loads(p.read_text()).get('spreads') or {}) if p.exists() else {}
+    return {k: float(sp[key]) for k, key in SPREAD_KEYS.items() if key in sp}
+
+
+def _f(x) -> float:
+    return float(x) if x is not None and pd.notna(x) else np.nan
+
+
+def _new_best_words(step, spread, near) -> str:
+    """A new best's line in its popup: with its step from the best before it and, where the series has one, the
+    family's spread, inside which the step is a near-tie (ruled 2026-12-09 by a Fable subagent, claude-fable-5-2,
+    spawned from atlas 04:57)."""
+    step, spread = _f(step), _f(spread)
+    if not np.isfinite(step):
+        return 'a new best at the time'
+    if not np.isfinite(spread):
+        return f'a new best at the time, by {step:.3f}'
+    if near:
+        return (f"a new best at the time, by {step:.3f}: inside the family's spread there ({spread:.3f}), a near-tie "
+                f"with the best before it")
+    return f"a new best at the time, by {step:.3f}: beyond the family's spread there ({spread:.3f})"
+
+
+def _step_cell(step, spread, near) -> str:
+    """The table's "step from the best before it" for a series' latest best ('—' for its first)."""
+    step, spread = _f(step), _f(spread)
+    if not np.isfinite(step):
+        return '—'
+    if not np.isfinite(spread):
+        return f'{step:.3f}'
+    if near:
+        return f"{step:.3f}, inside the family's spread ({spread:.3f}): a near-tie"
+    return f"{step:.3f}, beyond the family's spread ({spread:.3f})"
+
+
 def collect(include: Sequence[str] = ()) -> pd.DataFrame:
     """Every adapter's points, dated by the experiment's completion in the index (or now, for `include`); per
     experiment and series its point (the lowest filled drawn variant, else the lowest hollow one: 'best_of_exp'), and
-    each series' running best over the filled points ('running_best', 'new_best')."""
+    each series' running best over the filled points ('running_best', 'new_best'). At each new best after a series'
+    first: its step from the best before it ('step'), the series' spread (`series_spreads`: 'spread') and whether the
+    step is smaller than that spread, a near-tie with the best before it ('near_tie_step'); the APL effect's series
+    have no spread, so neither field."""
     from reports.summary_progress_plot import experiment_index
     idx = experiment_index().set_index('exp')
     now = datetime.now().replace(second=0, microsecond=0)
@@ -1348,10 +1394,20 @@ def collect(include: Sequence[str] = ()) -> pd.DataFrame:
     pts = pts.sort_values(['completed', 'exp', 'series', 'value']).reset_index(drop=True)
     pts['running_best'] = np.nan
     pts['new_best'] = False
-    for _, g in pts[pts.best_of_exp].groupby('series'):
+    pts['step'] = np.nan
+    pts['spread'] = np.nan
+    pts['near_tie_step'] = pd.Series([None] * len(pts), index=pts.index, dtype=object)
+    spreads = series_spreads()
+    for k, g in pts[pts.best_of_exp].groupby('series'):
         best = np.inf
         for i in g.sort_values('completed').index:
             if pts.loc[i, 'filled'] and float(pts.loc[i, 'value']) < best - 1e-12:
+                if np.isfinite(best):
+                    step = best - float(pts.loc[i, 'value'])
+                    pts.loc[i, 'step'] = step
+                    if k in spreads:
+                        pts.loc[i, 'spread'] = spreads[k]
+                        pts.at[i, 'near_tie_step'] = bool(step < spreads[k])
                 best = float(pts.loc[i, 'value'])
                 pts.loc[i, 'new_best'] = True
             pts.loc[i, 'running_best'] = best if np.isfinite(best) else np.nan
@@ -1364,6 +1420,9 @@ def plot_html(pts: pd.DataFrame, fl: Dict[str, float], lv: Optional[Dict[str, fl
     (`levels`), named in a fitted point's popup."""
     lv = lv or {}
     best = pts[pts.best_of_exp]
+
+    def steps(r):
+        return (getattr(r, 'step', np.nan), getattr(r, 'spread', np.nan), getattr(r, 'near_tie_step', None))
     panels = []
     for pk, title, refs in (('stage', 'one-fly units (lower is better)',
                              [dict(y=1.0, label='one fly: as far from the flies\' mean as one fly is from the others',
@@ -1389,12 +1448,15 @@ def plot_html(pts: pd.DataFrame, fl: Dict[str, float], lv: Optional[Dict[str, fl
                      reading=r.reading, value=round(float(r.value), 4), filled=bool(r.filled), why=r.why or '',
                      best=None if not np.isfinite(r.running_best) else round(float(r.running_best), 4),
                      new=bool(r.new_best), level=round(float(lv[k]), 4) if k in lv else None,
+                     new_words=_new_best_words(*steps(r)) if r.new_best else '',
+                     step_cell=_step_cell(*steps(r)) if r.new_best else '',
                      fit=json.loads(r.popup) if r.popup else None) for r in sub.itertuples()]))
         if series:
             panels.append(dict(key=pk, title=title, ymax=Y_MAX[pk],
                                refs=[r for r in refs if np.isfinite(r['y'])], series=series))
     data_json = json.dumps(panels).replace('&', '&amp;').replace('</', '<\\/')
-    tbl = ['<table><tr><th>statistic</th><th class="num">best so far</th><th>set by</th></tr>']
+    tbl = ['<table><tr><th>statistic</th><th class="num">best so far</th><th>set by</th>'
+           '<th>step from the best before it</th></tr>']
     for p in panels:
         for s in p['series']:
             setters = [q for q in s['points'] if q['new']]
@@ -1403,7 +1465,7 @@ def plot_html(pts: pd.DataFrame, fl: Dict[str, float], lv: Optional[Dict[str, fl
             setter = setters[-1]
             tbl.append(f"<tr><td>{html.escape(s['label'])}</td><td class=\"num\">{setter['value']:.3f}</td>"
                        f"<td>{html.escape(setter['exp'] + ': ' + setter['name'] + ', ' + setter['variant'])} "
-                       f"({html.escape(setter['reading'])})</td></tr>")
+                       f"({html.escape(setter['reading'])})</td><td>{html.escape(setter['step_cell'])}</td></tr>")
     tbl.append('</table>')
     css = """
 <style>
@@ -1456,7 +1518,7 @@ def plot_html(pts: pd.DataFrame, fl: Dict[str, float], lv: Optional[Dict[str, fl
       h += '<br><span class="muted">read on ' + p.reading + '</span>';
     }
     if (!p.filled && p.why) h += '<br><span class="muted">hollow: ' + p.why + '</span>';
-    if (!seg && p.new) h += '<br>a new best at the time';
+    if (!seg && p.new) h += '<br>' + (p.new_words || 'a new best at the time');
     tip.innerHTML = h;
     tip.style.display = 'block';
     var r = root.getBoundingClientRect();
@@ -1539,8 +1601,9 @@ def plot_html(pts: pd.DataFrame, fl: Dict[str, float], lv: Optional[Dict[str, fl
             'among the models inside the realism bands and read on four wirings or more (filled and larger when it was '
             'the best so far; open when the model has no class or the value holds a stage it was fitted to or set from; '
             'points above the top of a panel are drawn at its top); the staircase is the best so far over the filled '
-            'points. Hover a point or a step for the experiment, the model and its readings; click a legend entry to '
-            'hide or show its line.</div>\n'
+            'points. A step smaller than the family\'s spread over its wirings is a near-tie with the best before it; '
+            'the popups and the table say which each step is. Hover a point or a step for the experiment, the model '
+            'and its readings; click a legend entry to hide or show its line.</div>\n'
             '<details><summary>Table: the best so far on each statistic</summary>' + ''.join(tbl) + '</details>\n'
             '</figure>' + script + '\n')
 
@@ -1556,8 +1619,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         print('no experiment with stage-target tables is completed yet; nothing written')
         return
     pts.to_csv(a.out / 'stage_progress_points.csv', index=False)
-    pts[pts.new_best][['series', 'exp', 'name', 'completed', 'variant', 'value', 'reading', 'popup']].to_csv(
-        a.out / 'stage_progress_best.csv', index=False)
+    pts[pts.new_best][['series', 'exp', 'name', 'completed', 'variant', 'value', 'reading', 'step', 'spread',
+                       'near_tie_step', 'popup']].to_csv(a.out / 'stage_progress_best.csv', index=False)
     (a.out / 'stage_progress_plot.html').write_text(plot_html(pts, floors(), levels()))
     pd.set_option('display.width', 200)
     print(pts[pts.best_of_exp].pivot_table(index='series', columns='exp', values='value').round(3).to_string())

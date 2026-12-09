@@ -149,6 +149,12 @@ text holds.
     in one draw and "holds" in the other. It is the rule above for a class that differs between readings. (Ruled
     2026-12-09 on atlas's question of 04:57; planned by a Fable subagent, claude-fable-5-2, spawned from atlas
     2026-12-09 04:57.)
+  - **A near-tie hold stays filled, and a near-tie step is marked.** A hold whose deciding margin is under its
+    standard error keeps the class "holds", so its point is filled and a staircase may step on it, as on the two doses
+    of the inhibition among KCs. A step smaller than the family's spread over its wirings is a near-tie with the best
+    before it, not a gain (rules 3 and 5 of the main goal): the popup and the table under the plot say so, with the
+    step and the spread, and so does the Summary's text. The two APL-effect series have no spread, and give the step
+    alone. (The same ruling.)
   - **The APL16 Summary keeps its own plot:** the section right after its "Where the best models stand" is the
     interactive plot of how far the best model so far has closed the gap to the KC data on each statistic
     (`./venv/bin/python reports/summary_progress_plot.py` writes `results/summary_progress/progress_plot.html`, which
