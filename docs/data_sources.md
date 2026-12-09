@@ -53,6 +53,13 @@ them as one neuron and counts all of each KC's calyx synapses with MB-C1, whatev
 wiring's claws). Pratyush's male-CNS MBC1 tables (data/Male-CNS_Tom/) are inside the rule as his male CNS, but nothing
 loads them yet; the MB-C1 to APL tables are not read. Nothing else in the hold changes.
 
+KC lineages (Tom, 2026-12-09, in atlas's terminal: "i added a csv KC_Lineages-VH.csv under data/ in the shared nas
+folder. it has some lineage information that pratyush provided for the hemibrain connectome"). The shared directory's
+data/KC_Lineages-VH.csv gives each of 1,928 hemibrain KCs (bodyId, Type, Instance) its neuroblast lineage, MBp1 to MBp4
+(483, 429, 543 and 473 KCs). It is Pratyush's, of his hemibrain, and so inside the rule. 1,786 of the 1,866 KCs of
+E160's hemibrain zone table have a lineage; 142 of the table's KCs are not in that zone table. Each lineage holds every
+KC type but the rare gamma subtypes, and each leans to its own sector of the calyx (E160's zone_sector).
+
 ## Data from Remy and Yang
 
 If they are useful, there should be copies of Remy's KC data and some of Yang's KC data
