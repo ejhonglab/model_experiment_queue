@@ -143,6 +143,12 @@ text holds.
     An experiment's point is its lowest filled variant, or its lowest hollow one if none is filled. (Ruled 2026-11-26 on
     hal's questions of 19:46, with the drawing rules above; planned by a Fable subagent, claude-fable-5-2, spawned from
     viki 2026-11-26 19:30.)
+  - **A form drawn more than once** is one variant, and its class is the one that all its draws share, as its
+    experiment reads it. A form whose draws differ has no class, so each draw's point is hollow, with the draw's own
+    class in its popup. The first case: the matrix by distance alone at 1.8 times the family's scale, "megamat only"
+    in one draw and "holds" in the other. It is the rule above for a class that differs between readings. (Ruled
+    2026-12-09 on atlas's question of 04:57; planned by a Fable subagent, claude-fable-5-2, spawned from atlas
+    2026-12-09 04:57.)
   - **The APL16 Summary keeps its own plot:** the section right after its "Where the best models stand" is the
     interactive plot of how far the best model so far has closed the gap to the KC data on each statistic
     (`./venv/bin/python reports/summary_progress_plot.py` writes `results/summary_progress/progress_plot.html`, which

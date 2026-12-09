@@ -17,8 +17,9 @@ classes). No point for a variant outside the realism bands, one read on fewer th
 rate not held at its target on any wiring, a control fit or a fit to permuted flies. Hollow points (shown; no
 staircase steps on them; ruled 2026-11-26 by a Fable subagent, claude-fable-5-2, spawned from viki 19:30): every
 variant but the family's own readings and those that their experiment's score classes as holding (rule 3: megamat
-only, a fall at another stage's or view's cost, does not improve, no class, and an experiment scored without these
-classes), a value that holds a stage the variant was fitted to or set from, on flies not held out (the PN dendrites of
+only, a fall at another stage's or view's cost, does not improve, no class, an experiment scored without these classes
+and a form whose draws do not share a class), a value that holds a stage the variant was fitted to or set from, on
+flies not held out (the PN dendrites of
 the antennal-lobe fits and of the imposed recordings, and a megamat stage error that includes them), and a variant on
 another brain's wiring (the male CNS's calyces), drawn from its calyx's own family's value against all the flies plus
 its change from that family. An experiment's point is its lowest filled variant, else its lowest hollow one; each
@@ -86,8 +87,11 @@ The experiments read (`ADAPTERS`; one function each, from the experiment's own c
 - E167, the inhibition among KCs by calyx neighbourhood: its own arms, classed as E141's and E144's are (score.json's
   `classes`, E136's form), read as those two experiments' are. The hemibrain's forms (DA and ZP, at each dose and draw)
   carry E139's B at 1000 (A1's APL→bouton ×0.155, fitted on S against the fit half), so they are read as fitted, on T
-  against the held-out half (the APL effect on T from score_apl16.csv), hollow unless classed as holding (rule 3; the
-  popup names a near-tie, E167's `near_tie`). The male calyces' (KD and KS on L and R at D1.8 and D5.8) are each read
+  against the held-out half (the APL effect on T from score_apl16.csv), hollow unless the form at its dose is classed
+  as holding in every draw (score.json's `reading.forms`: a form's class is the one its draws share, and a form whose
+  draws differ has none, so DA at D1.8, 'megamat only' and 'holds', is hollow in both draws); the popup gives the
+  draw's own class and names a near-tie (E167's `near_tie`) (ruled 2026-12-09 by a Fable subagent, claude-fable-5-2,
+  spawned from atlas 04:57). The male calyces' (KD and KS on L and R at D1.8 and D5.8) are each read
   against its calyx's own family on its four wirings, drawn from that family's value against all the flies plus that
   change, all hollow (E144's rule). No point outside a realism band on any wiring, with a hold that fails or without a
   class; the reads beside (E139's B, E141's D1.8, D5.8 and S, E144's settings) are drawn under their own experiments.
@@ -679,6 +683,11 @@ E144_SETTINGS = {'F': 'F (pn_inhadd 1000)', 'B': 'B (pn_inhadd 1000, APL→bouto
 
 E144_HOLLOW = ("a variant on another brain's wiring: drawn from its calyx's own family against all the flies plus its "
                "change from that family; no staircase steps on it")
+# an E167 draw that holds of a form whose draws differ; {draws} as '<E167_DRAWS> <class>, ...'
+E167_DRAWS_DIFFER = ("no class for the form at this dose: its draws differ ({draws}); a form's class is the one that its "
+                     "draws share (E167's rule for two draws), and a class that differs between readings is no class "
+                     "(ruled 2026-12-09 by a Fable subagent, claude-fable-5-2, spawned from atlas 04:57)")
+E167_NO_FORM = 'no class: no reading of the form in score.json'
 
 
 def _e144_levels(fam: str, wirings: Sequence[str], mega: pd.DataFrame, panels: pd.DataFrame,
@@ -1199,10 +1208,14 @@ def _e167_label(v: str, r: dict) -> str:
 def e167_points() -> List[dict]:
     """E167's own arms (score.json's `classes` with source E167), classed as E141's and E144's are. The hemibrain's
     forms, at E139's B at 1000, read as fitted: on T against the held-out half (`_class_comps`; the APL effect on T
-    from score_apl16.csv), hollow unless classed as holding, as `e141_points`. The male calyces' forms each against
-    its calyx's own family on its four wirings, drawn from that family's value against all the flies (`_e144_levels`)
-    plus that change, all hollow (E144_HOLLOW), as `e144_points`. The popup's class names a near-tie (E167's
-    `near_tie`). No point outside the realism bands (the record's flagged wirings or score_apl16.csv's flags), with a
+    from score_apl16.csv), hollow unless the form at its dose is classed as holding in every draw (score.json's
+    `reading.forms`: a form's class is the one its draws share, and a form whose draws differ has none, so DA at D1.8,
+    'megamat only' and 'holds', is hollow in both draws: E167_DRAWS_DIFFER; a form without a reading: E167_NO_FORM).
+    The male calyces' forms each against its calyx's own family on its four wirings, drawn from that family's value
+    against all the flies (`_e144_levels`) plus that change, all hollow (E144_HOLLOW), as `e144_points`. The popup
+    gives the draw's own class (" (this draw)" where its form has more than one) and names a near-tie (E167's
+    `near_tie`) (ruled 2026-12-09 by a Fable subagent, claude-fable-5-2, spawned from atlas 04:57). No point outside
+    the realism bands (the record's flagged wirings or score_apl16.csv's flags), with a
     hold that fails, without a class or without a comparison on four wirings; the reads beside (E139's, E141's and
     E144's) are drawn under their own experiments, and the calyces' families are the references."""
     d = RESULTS / 'E167_calyx_neighbourhood_kckc'
@@ -1210,6 +1223,7 @@ def e167_points() -> List[dict]:
     apl = pd.read_csv(d / 'score_apl16.csv')
     mega = pd.read_csv(d / 'score_megamat.csv') if (d / 'score_megamat.csv').exists() else pd.DataFrame()
     panels = pd.read_csv(d / 'score_panels.csv') if (d / 'score_panels.csv').exists() else pd.DataFrame()
+    forms = (sc.get('reading') or {}).get('forms') or {}
     lv = levels()
     out = []
     for v, r in sc['classes'].items():
@@ -1233,7 +1247,15 @@ def e167_points() -> List[dict]:
         if not ws:
             comps = {**_class_comps(r), **_apl_comps(apl, v, 'family', T_WIRINGS, 'the held-out wirings (T)',
                                                     'variant')}
+            draws = list((forms.get(f"{r.get('form')}-{r.get('dose')}") or {}).get('draws') or [])
             hw = _class_hollow(cls, reasons)
+            if hw is None and not draws:
+                hw = E167_NO_FORM
+            elif hw is None and any(c != HOLDS for c in draws):
+                hw = E167_DRAWS_DIFFER.format(draws=', '.join(f'{E167_DRAWS.get(i, f"draw {i}")} {c}'
+                                                              for i, c in enumerate(draws)))
+            if len(draws) > 1:
+                shown = f'{shown} (this draw)'
             out += _emit('E167', label, comps, lv, True, '', {'*': hw} if hw else None, shown, r.get('control_fall'))
             continue
         if len(ws) < MIN_WIRINGS:
