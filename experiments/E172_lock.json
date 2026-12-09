@@ -1,0 +1,2266 @@
+{
+ "experiment": "E172_kc_lineages",
+ "step": "lock (part L)",
+ "script": "experiments/E172_kc_lineages.py",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-09 13:56",
+ "entry": "experiment_priorities.md item E172 (proposed by atlas's Fable planner, claude-fable-5-2, 2026-12-09 14:10; approved by Tom 2026-12-09 about 13:57, in atlas's terminal; moved and claimed by atlas 2026-12-09 14:09)",
+ "canonical_name": "the hemibrain's KC lineages read in the wiring and among the model's co-responders",
+ "commits": {
+  "queue_commit": "337154cfe1373760e750e5847c942f0170399efa",
+  "queue_dirty": false,
+  "pyolfsysm_commit": "b1e89d7d119bbbb4888f31de4d94938dbc4bd60a",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ },
+ "definitions": {
+  "lineage": "A KC's lineage: VH_Lineage of its bodyId in the shared directory's data/KC_Lineages-VH.csv (sha256 in 'files'). A model KC takes its kc_id's lineage on every wiring, as it takes its zones. A KC without a row has no class: it is left out of every share, permutation and table by lineage.",
+  "n_odors_and_share": "The number of odors, the share of the variance, the permutations and the classes: E160's lock's and rulings', unchanged (E160's `variance_explained`, `variance_explained_within`, `class_verdict`): 200 permutations per wiring at seed 0; 'carries' at 0.10 or more on six of eight wirings (three of four), each above its permutations' 95th percentile; 'a handle' above that percentile on as many; 'none' below; 'not classed' on fewer than four.",
+  "strata": "The strata of the permutations beside: within the run's KC type (ruling 9 of E160; 'within'); within KC type and sector (E160's zone_sector; 'place'), for whether a lineage says more than place; the table's finer type beside ('fine').",
+  "wiring": "The lineages in the wiring: over the claws of the model KCs with a lineage (each claw once; its KC and glomerulus from the wiring's units metadata, E90's `unit_meta`, the saved runs' own): Cramer's V between a claw's glomerulus and its KC's lineage, on each of the eight wirings, against the lineages permuted among KCs 1,000 times at seed 0: among all, within KC type, and within KC type and sector. A bouton is the connectome's, as the wiring names it (the column of the claw's largest weight in the wiring's claw x bouton matrix, kcq.stage_readings' `claw_boutons`).",
+  "proxy": "The clone proxy's match: on the hemibrain's rows of results/kc_clone_proxy/kc_clone_proxy.parquet, the proxy's four groups (clone_proxy, u1 to u4) matched one to one to the four lineages by the largest summed agreement (linear_sum_assignment on the cross-tab of the labelled rows with a lineage), and the share of a class's (kc_class_group) confident KCs (clone_proxy_confident) that lie in their lineage's group.",
+  "bound": "Part O's zone rule of E160 with a lineage in the zone's place: on each wiring the lineage with the largest share of the co-responses over its share of the KCs (E160's `class_shares`, on the table before the rule; a tie to the lower label) is removed KC by KC in E160's seeded order, with the response rate held (E160's `_run_removal`), the unheld reading beside; 'passes' E160's, with E160's random control (part_o_summary.csv).",
+  "kckc": "The inhibition among KCs by lineage: on the hemibrain's counted matrix (E167's `counted_matrix('H')`, post x pre) among the model KCs with a lineage, the share of the off-diagonal weight that joins KCs of one lineage against the share of the ordered off-diagonal pairs that do, against the lineages permuted 1,000 times at seed 0 within KC type and within KC type and sector (among all beside).",
+  "readings_w": "Part W: the family held at megamat's KC somata by the reading of record on eight wirings (E160's `values_at`, 'curve_noise'); beside: raw spike counts (two or more spikes) and the responding KCs alone; A1 on its four wirings; part C's saved numbers of odors at validation2's sets i and j and the control mixtures (part C not read again); the real wiring against the seven re-drawn ones; each lineage's share of the KCs, the responses and the co-responses (E160's `class_shares`)."
+ },
+ "lineages": [
+  "MBp1",
+  "MBp2",
+  "MBp3",
+  "MBp4"
+ ],
+ "calyx": "hemibrain",
+ "wirings": [
+  "real",
+  "P1",
+  "P2",
+  "M1",
+  "P3",
+  "P4",
+  "M2",
+  "M3"
+ ],
+ "real": "real",
+ "redrawn": [
+  "P1",
+  "P2",
+  "M1",
+  "P3",
+  "P4",
+  "M2",
+  "M3"
+ ],
+ "models": [
+  [
+   "saved",
+   "family"
+  ],
+  [
+   "saved",
+   "E136:A1"
+  ]
+ ],
+ "reading": "megamat/kc_soma",
+ "other_readings": [
+  "validation2/i",
+  "validation2/j",
+  "cmix/first"
+ ],
+ "w_classes": [
+  "kc_type",
+  "n_claws",
+  "lead_glomerulus",
+  "claws_for_half_drive",
+  "apl_weight"
+ ],
+ "zone_families": [
+  "zone_radial",
+  "zone_half1",
+  "zone_half2",
+  "zone_half3",
+  "zone_sector"
+ ],
+ "cell": "cell",
+ "axes": [
+  "c1",
+  "c2",
+  "c3",
+  "r"
+ ],
+ "strata": {
+  "all": null,
+  "within": "kc_type",
+  "place": "kc_type_sector",
+  "fine": "fine_type"
+ },
+ "w_strata": [
+  "within",
+  "place",
+  "fine"
+ ],
+ "g_strata": [
+  "all",
+  "within",
+  "place"
+ ],
+ "t_strata": [
+  "all",
+  "within"
+ ],
+ "permutations": {
+  "w": 200,
+  "table": 1000,
+  "seed": 0,
+  "percentile": 95.0
+ },
+ "thresholds": {
+  "carries": 0.1,
+  "need": {
+   "1": 1,
+   "2": 2,
+   "3": 3,
+   "4": 3,
+   "5": 4,
+   "6": 5,
+   "7": 6,
+   "8": 6
+  },
+  "min_class_wirings": 4,
+  "proxy_match": 0.9,
+  "proxy_no_match": 0.7,
+  "identity_tol": 1e-12
+ },
+ "reading_names": {
+  "carries/a handle/none": "E160's (class_verdict on the permutations among all KCs).",
+  "stands within KC type": "the same count against the permutations within KC type: above their 95th percentile on six of eight wirings (three of four).",
+  "stands beyond place": "the same count against the permutations within KC type and sector.",
+  "on its own wiring": "on the hemibrain's real wiring the share lies above the 95th percentile of its permutations within KC type and above the largest of the seven re-drawn wirings' shares, at megamat's somata and at two or more of the three other readings.",
+  "sample differently": "the statistic of part G on the real wiring lies above the 95th percentile of the permutations within KC type; 'beyond place': above those within KC type and sector.",
+  "lineage-blind": "(the re-drawn wirings) at most one of the seven lies above its own permutations' 95th percentile.",
+  "the proxy matches": "(a class of KCs) 0.9 or more of its confident KCs lie in their lineage's group; 'does not match': under 0.7; 'partly': between.",
+  "passes": "(the bound) E160's."
+ },
+ "outcomes": {
+  "z": "An identity fails. It stops at the lock.",
+  "a": "Lineage carries. The clones are a handle on the excess that position was not. It goes to Tom before any mechanism, with a re-drawn wiring that keeps lineage named as the test. Nothing starts.",
+  "b": "A handle that stands within KC type, on six of eight wirings: something a clone keeps with the KC itself. The note tables which class of record it follows. A lead (rule 4).",
+  "c": "On its own wiring alone: the PNs' order reaches a KC's breadth through its clone, on one wiring of one brain: a lead. A re-drawn wiring that keeps lineage would test it, with model runs, as a new proposal on Tom's word.",
+  "d": "None, or a handle that the KC type carries: a KC's lineage says nothing of how many odors it responds to.",
+  "e": "Whether the lineages sample the glomeruli differently, and beyond place.",
+  "f": "Whether the re-drawn wirings are lineage-blind. One that is not is reported before part W is read.",
+  "g": "How well place tells a lineage, and whether the proxy matches.",
+  "h": "Whether the bound passes.",
+  "i": "The matrix's weight within a lineage against its permutations."
+ },
+ "outcome_order": [
+  "z",
+  "a",
+  "b",
+  "c",
+  "d"
+ ],
+ "outcome_rule": "the first of (z), (a), (b), (c), (d) that applies, at megamat's somata by the reading of record (the family held, all KCs); (e) to (i) go beside",
+ "chances": {
+  "z": "1 in 20",
+  "a": "1 in 40",
+  "b": "1 in 8",
+  "c": "1 in 4",
+  "d": "11 in 20",
+  "e": "about 9 in 10 (sample differently), and 1 in 2 (beyond place)",
+  "g": "about 1 in 5 for the late-born alpha/beta KCs (the proxy matches)",
+  "h": "about 1 in 20",
+  "i": "about 7 in 10 above them"
+ },
+ "beside": {
+  "w": "raw counts; the responding KCs; A1 on its four wirings; validation2 i and j and the control mixtures from part C's saved numbers; the real wiring against the seven re-drawn ones' range; each lineage's share of the KCs, the responses and the co-responses; the permutations within the table's fine type",
+  "g": "each glomerulus's share of each lineage's claws; the lead glomerulus by lineage; the boutons of a glomerulus by lineage",
+  "t": "the zone table's 1,786 KCs with a lineage; the entry's other numbers"
+ },
+ "identities_defined": {
+  "1_counts": "the table's counts return: 1,928 KCs; 483, 429, 543 and 473 by lineage; 1,786 of the zone table's 1,866 KCs with a lineage (142 of the table's not in it); atlas's cross-tab of 2026-12-09: each lineage's KCs in the zone table, its largest sector with that sector's share of the lineage (two decimals) and its core / middle / shell counts. The entry's other numbers go beside",
+  "2_part_w": "part W's five classes of record (the family held and A1, megamat's somata, the reading of record, all KCs) through this path (E160's `kc_classes` on `lineage_frame`, `class_rows`) return part_w_variance.csv's share, permutations' mean and 95th percentile, KCs and groups within 1e-12",
+  "3_zone": "the zone read's hemibrain rows for the thirds (zone_radial) and the sectors (zone_sector), the family held and A1, both counts and both scopes, through this path (`lineage_frame`, `class_rows`) return part_zone_variance.csv's share, permutations' mean and 95th percentile among all and within KC type, KCs and groups within 1e-12"
+ },
+ "entry_counts": {
+  "n_kcs": 1928,
+  "per_lineage": {
+   "MBp1": 483,
+   "MBp2": 429,
+   "MBp3": 543,
+   "MBp4": 473
+  },
+  "zone_table_kcs": 1866,
+  "zone_table_with_lineage": 1786,
+  "table_not_in_zone_table": 142
+ },
+ "entry_crosstab": {
+  "MBp1": {
+   "n": 453,
+   "largest_sector": "a2_neg",
+   "largest_share": 0.39,
+   "thirds": [
+    65,
+    207,
+    181
+   ]
+  },
+  "MBp2": {
+   "n": 404,
+   "largest_sector": "a3_neg",
+   "largest_share": 0.47,
+   "thirds": [
+    242,
+    126,
+    36
+   ]
+  },
+  "MBp3": {
+   "n": 485,
+   "largest_sector": "a3_pos",
+   "largest_share": 0.43,
+   "thirds": [
+    128,
+    178,
+    179
+   ]
+  },
+  "MBp4": {
+   "n": 444,
+   "largest_sector": "a2_pos",
+   "largest_share": 0.6,
+   "thirds": [
+    180,
+    92,
+    172
+   ]
+  }
+ },
+ "entry_beside": {
+  "sector_largest_lineage_share": [
+   0.44,
+   0.54
+  ],
+  "cramers_v_sector": 0.33,
+  "cramers_v_thirds": 0.28,
+  "by_type": {
+   "KCab-c": [
+    69,
+    59,
+    65,
+    59
+   ],
+   "KCg-m": [
+    150,
+    109,
+    192,
+    139
+   ]
+  },
+  "late_ab": [
+   155,
+   143,
+   159,
+   149
+  ],
+  "model_kcs": 1732
+ },
+ "identities": {
+  "passed": true,
+  "identity_1": {
+   "passed": true,
+   "n": 24,
+   "failed": []
+  },
+  "identity_2": {
+   "passed": true,
+   "n": 300,
+   "max_abs_diff": 9.80118763926896e-17,
+   "wirings": {
+    "family": [
+     "M1",
+     "M2",
+     "M3",
+     "P1",
+     "P2",
+     "P3",
+     "P4",
+     "real"
+    ],
+    "E136:A1": [
+     "M2",
+     "M3",
+     "P3",
+     "P4"
+    ]
+   }
+  },
+  "identity_3": {
+   "passed": true,
+   "n": 672,
+   "max_abs_diff": 9.952975943416931e-17
+  },
+  "beside_1": {
+   "sector_largest_lineage_share": {
+    "entry": [
+     0.44,
+     0.54
+    ],
+    "mine": [
+     0.44,
+     0.54
+    ],
+    "same": true
+   },
+   "cramers_v_sector": {
+    "entry": 0.33,
+    "mine": 0.33,
+    "same": true
+   },
+   "cramers_v_thirds": {
+    "entry": 0.28,
+    "mine": 0.28,
+    "same": true
+   },
+   "KCab-c_by_lineage_table": {
+    "entry": [
+     69,
+     59,
+     65,
+     59
+    ],
+    "mine": [
+     69,
+     59,
+     65,
+     59
+    ],
+    "same": true
+   },
+   "KCab-c_by_lineage_zone_table": {
+    "entry": [
+     69,
+     59,
+     65,
+     59
+    ],
+    "mine": [
+     69,
+     59,
+     38,
+     59
+    ],
+    "same": false
+   },
+   "KCg-m_by_lineage_table": {
+    "entry": [
+     150,
+     109,
+     192,
+     139
+    ],
+    "mine": [
+     150,
+     109,
+     192,
+     139
+    ],
+    "same": true
+   },
+   "KCg-m_by_lineage_zone_table": {
+    "entry": [
+     150,
+     109,
+     192,
+     139
+    ],
+    "mine": [
+     150,
+     109,
+     192,
+     139
+    ],
+    "same": true
+   },
+   "late_ab_c_m_by_lineage_table": {
+    "entry": [
+     155,
+     143,
+     159,
+     149
+    ],
+    "mine": [
+     155,
+     143,
+     159,
+     149
+    ],
+    "same": true
+   },
+   "late_ab_c_m_by_lineage_zone_table": {
+    "entry": [
+     155,
+     143,
+     159,
+     149
+    ],
+    "mine": [
+     155,
+     143,
+     130,
+     149
+    ],
+    "same": false
+   },
+   "model_kcs": {
+    "entry": 1732,
+    "mine": 1732,
+    "same": true
+   }
+  },
+  "identity_json_sha256": "cafbf575e5d204f66eba46e5c85c1a5f72971acb54d4b7587d7ce075a4687564"
+ },
+ "open_points": [
+  {
+   "id": "1_kc_type",
+   "point": "Which KC type the permutations 'within KC type' use in parts T, G and K, which read no run.",
+   "chosen": "The model's KC type ('ab', \"a'b'\", 'g'), from the hemibrain wiring's kc_type level (E130's `kc_types_of_wiring`, the same KCs as the family's, E167's `model_kcs('H')`); part W checks it against each run's kc_type and refuses a difference. The table's fine Type goes beside in part W.",
+   "why": "The entry's part W strata are the run's KC type (ruling 9 of E160); one stratum everywhere keeps the parts comparable."
+  },
+  {
+   "id": "2_sector",
+   "point": "What 'sector' is in the strata 'within KC type and sector'.",
+   "chosen": "E160's zone_sector of the hemibrain zone table (four 90 degree sectors about the long axis).",
+   "why": "The entry's cross-tab of lineage with place is on zone_sector, and E167's cells use it."
+  },
+  {
+   "id": "3_lead_glomerulus_t",
+   "point": "Part T's 'lineages against part W's classes of record' includes the lead glomerulus, which part W defines from the claw stage's drive with APL on (a value of the model's claws), while the entry says parts T and G read no model value.",
+   "chosen": "Read it as part W defines it (E160's `kc_classes` with no soma response given, so no number of odors, claws for half the drive or co-response is computed), on the family held's eight megamat runs; part G's lead glomerulus by lineage is the connectome's (point 4).",
+   "why": "The entry names part W's classes of record; the claws' drive is not a value of a KC's breadth. Alternatives for the planner: leave the lead glomerulus out of part T, or table the connectome's (the glomerulus with most of a KC's claws) instead."
+  },
+  {
+   "id": "4_lead_glomerulus_g",
+   "point": "What part G's 'the lead glomerulus by lineage' is.",
+   "chosen": "Per wiring and lineage, the glomerulus with the largest share of the lineage's claws, its share, and its share of the other lineages' claws; from the wiring only.",
+   "why": "Part G reads no model value; part W's lead glomerulus against lineage is part T's (point 3)."
+  },
+  {
+   "id": "5_apl_weights_and_boutons",
+   "point": "The APL weight of record (part T) and the claws' boutons (part G, beside) come from E83's `wiring_parts`, which runs the bouton base once per wiring at fixed parameters (no tuning).",
+   "chosen": "As E160's part W and zone identity did (E160's `apl_weights`; E90's `wiring_matrix` with its claws checked against the units metadata): only the wiring and the normalized APL weights of those runs are read. Part G's statistic itself needs no run.",
+   "why": "The class of record is defined through that path, and identity 2 needs it; nothing of those runs' responses is read."
+  },
+  {
+   "id": "6_table_permutations",
+   "point": "The number of permutations where the entry gives none: part T's tables (by KC type, zone, axis, classes of record) and part K.",
+   "chosen": "1,000 at seed 0, as part G's; part T against all KCs and within KC type, part K as the entry says.",
+   "why": "These are connectome tables, cheap to permute; one number for every table read without a model."
+  },
+  {
+   "id": "7_t_population",
+   "point": "Which KCs part T's tables are over.",
+   "chosen": "The model's 1,732 hemibrain KCs with a lineage (the KCs every class reads); the zone table's 1,786 beside for the zone and axis tables.",
+   "why": "Part W reads the model's KCs; the zone table's other KCs enter no model."
+  },
+  {
+   "id": "8_t_place_statistic",
+   "point": "What 'the lineages by each kind of zone and along each axis of the calyx's frame' is.",
+   "chosen": "By zone family (the thirds, the three halves, the sectors and E167's cell, the thirds x sectors): Cramer's V of lineage by zone; along each axis (c1, c2, c3, and the radial index r beside): the share of the variance of the KCs' frame coordinate that the lineage explains (E160 part Z's between-groups share); each against the lineages permuted among all KCs and within KC type.",
+   "why": "V is the entry's statistic for lineage against place; the axes' share is part Z's form for a label against a position."
+  },
+  {
+   "id": "9_proxy_matching",
+   "point": "On which KCs the proxy's groups are matched to the lineages.",
+   "chosen": "One matching over all of the proxy's labelled hemibrain rows with a lineage, confident or not; a matching per class beside; the shares are of each class's confident KCs.",
+   "why": "The entry says one to one; the proxy's classes were already matched to one set of groups."
+  },
+  {
+   "id": "10_other_readings",
+   "point": "Which are 'the three other readings' of 'on its own wiring'.",
+   "chosen": "Validation2's sets i and j and the control mixtures (E160's PART_C_OF_RECORD), from part C's saved numbers of odors of the family held, by the reading of record; a reading without the real wiring counts as not.",
+   "why": "Part C saved a number of odors per KC on every wiring at exactly three readings; raw counts and the responding KCs are megamat's own."
+  },
+  {
+   "id": "11_lineage_blind_null",
+   "point": "Which permutations 'its own permutations' 95th percentile' of 'lineage-blind' uses.",
+   "chosen": "Within KC type (the null of 'sample differently'); among all and within KC type and sector beside.",
+   "why": "The re-drawn wirings permute claws within KC type, so the comparable null keeps KC type."
+  },
+  {
+   "id": "12_kckc_population",
+   "point": "Part K's KCs and its 'above them'.",
+   "chosen": "The counted matrix restricted to the model KCs with a lineage (rows and columns), diagonal left out; 'above them': the weight share above the 95th percentile of the permutations within KC type, within KC type and sector and among all beside.",
+   "why": "A KC without a lineage cannot join one; the entry names the within-type permutations first."
+  },
+  {
+   "id": "13_bouton_table",
+   "point": "What 'the boutons of a glomerulus by lineage' is.",
+   "chosen": "Per wiring, the claws by glomerulus, bouton and lineage; per glomerulus with two or more boutons, Cramer's V of bouton by lineage among its claws; no permutations.",
+   "why": "A table beside; nothing is classed on it."
+  }
+ ],
+ "holds": [
+  "No part runs a model: no simulation of a response, no fit, no search, no gate adopted, no setting chosen.",
+  "Pratyush's hemibrain only, with his lineage table; the male CNS has no lineage table and is not read anew.",
+  "No file of E160 or E167 is changed; no olfsysm change; no class of record, measure, gate or yardstick changes.",
+  "A lineage enters no model; no glomerulus is named in a mechanism.",
+  "Validation2 has served once as a test set (E138's item 6); nothing here is chosen from that regression's classes or readings.",
+  "The APL16 panel is not read, so no number here involves the stand-in input of paa, euc and -aPine."
+ ],
+ "files": {
+  "lineage_table": {
+   "path": "<shared>/data/KC_Lineages-VH.csv",
+   "bytes": 61634,
+   "sha256": "d5ffcbd29fa17cd1f1e065f3558b7592955c294ecf253234fdd9476203cc0188"
+  },
+  "zones_hemibrain": {
+   "path": "<shared>/results/E160_coresponders/zones_hemibrain.parquet",
+   "bytes": 165581,
+   "sha256": "7f100f32ab65b814adfebf572652e339ff1a8cd06520432dcd62fe42cb338599"
+  },
+  "e160_part_w_variance": {
+   "path": "<shared>/results/E160_coresponders/part_w_variance.csv",
+   "bytes": 43725,
+   "sha256": "4e4cda7dc267d546569f7781dc8d7a419283ac8e4617f53cb4204cd135324c3e"
+  },
+  "e160_part_zone_variance": {
+   "path": "<shared>/results/E160_coresponders/part_zone_variance.csv",
+   "bytes": 93489,
+   "sha256": "a1a1511f0553d38e8503f30342bb4c710dc3ece8f99bfb5483236f279c842e06"
+  },
+  "e160_part_c_n_odors": {
+   "path": "<shared>/results/E160_coresponders/part_c_n_odors.parquet",
+   "bytes": 1232626,
+   "sha256": "17e790f5d6cf4d073e051110ae6380d7d454725c1545df1541ee374ad8e3b9c6"
+  },
+  "e160_part_o_summary": {
+   "path": "<shared>/results/E160_coresponders/part_o_summary.csv",
+   "bytes": 2399,
+   "sha256": "450f2efd1f7549098040403b6dbfa169bba9f0c945f3579e1e2b8c1d369c293a"
+  },
+  "e160_lock": {
+   "path": "<shared>/results/E160_coresponders/lock.json",
+   "bytes": 123489,
+   "sha256": "2b8b4658b2ddcafc658dbab84381843985806d1e21523f3952ea8f982feb0dc7"
+  },
+  "e160_rulings": {
+   "path": "<shared>/results/E160_coresponders/rulings.json",
+   "bytes": 7073,
+   "sha256": "dd9b2f1683d2332d27c985d478c630c102dbad461be08694a604a8c65ead4b25"
+  },
+  "kc_clone_proxy": {
+   "path": "<shared>/results/kc_clone_proxy/kc_clone_proxy.parquet",
+   "bytes": 753027,
+   "sha256": "8fef9205045675486ffb3c90f1882492cd04b47afb71add82d782e1800975d01"
+  },
+  "e167_lock": {
+   "path": "<shared>/results/E167_calyx_neighbourhood_kckc/lock.json",
+   "bytes": 50657,
+   "sha256": "af6675afafe9869c9a4aa6b51eb93c101b59e0fba22dd40e0af7d52f07be14d7"
+  },
+  "e167_step0_matrices_counted": {
+   "path": "<shared>/results/E167_calyx_neighbourhood_kckc/step0_matrices_counted.csv",
+   "bytes": 1976,
+   "sha256": "1d23e180416a55dc731598024d7b0843912044925c8ce63090f83b9043b2c49f"
+  },
+  "units_real": {
+   "path": "<repo>/outputs/E90_model_stages/B/real_units.json",
+   "bytes": 188246,
+   "sha256": "1ade459beaff4551cb964597075aac5ed2d4f09153c7e5a64c91a0e4a780f993"
+  },
+  "units_P1": {
+   "path": "<repo>/outputs/E90_model_stages/B/P1_units.json",
+   "bytes": 188246,
+   "sha256": "6c5d04101c76842ed82287a11aaa4638921ab884c24e6ef3a8dfeefc4b8ffca1"
+  },
+  "units_P2": {
+   "path": "<repo>/outputs/E90_model_stages/B/P2_units.json",
+   "bytes": 188246,
+   "sha256": "0fa33f9af6540102deae992095dd3c68d5c9633f8e09c0d072aa4a9d90bf02a3"
+  },
+  "units_M1": {
+   "path": "<repo>/outputs/E90_model_stages/B/M1_units.json",
+   "bytes": 188214,
+   "sha256": "6be70e4fc8de6d31cab2969120d35ca89d8c7dff60485ad0e77dcdb6c323f16d"
+  },
+  "units_P3": {
+   "path": "<repo>/outputs/E90_model_stages/B/P3_units.json",
+   "bytes": 188246,
+   "sha256": "177e42836ba0d1d65545acfe515943354a9b907dd3395a10c4711be5587c483b"
+  },
+  "units_P4": {
+   "path": "<repo>/outputs/E90_model_stages/B/P4_units.json",
+   "bytes": 188246,
+   "sha256": "e5961a4c2b53be203a1a032aea00fb18d264d25052d66bb012fac075538dbce1"
+  },
+  "units_M2": {
+   "path": "<repo>/outputs/E90_model_stages/B/M2_units.json",
+   "bytes": 188222,
+   "sha256": "7b3ea3f94b3e858de4a5ab8ce1ed1c18bcfbc819486427159d05b9e458824467"
+  },
+  "units_M3": {
+   "path": "<repo>/outputs/E90_model_stages/B/M3_units.json",
+   "bytes": 188193,
+   "sha256": "34a955f3e410940d625d067bd3850cd78ab6813329744635630c79f225ee667e"
+  }
+ },
+ "run_files": [
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M1_acute_off_apl.csv",
+   "bytes": 1059,
+   "sha256": "b99f73861febfdcf888acb3c63a50c811c07fe277366fa0d931f51710a2b16e4"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M1_acute_off_bouton_pre.parquet",
+   "bytes": 17637,
+   "sha256": "0c9a653a99c23278e31b078e937887059268679e21764c8ad4b9984138df41f0"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M1_acute_off_bouton_pre_settled.parquet",
+   "bytes": 17637,
+   "sha256": "5d4543d3d58d24be96146f3ed17adead367bdefbb3f14fa1cfe50a1aa9dd207f"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M1_acute_off_bouton_win.parquet",
+   "bytes": 22667,
+   "sha256": "ef5e1205640a2d97edcc464270f9473d6e94bd4bc83a97b8a0da4bec6ec09731"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M1_acute_off_claw_pre.parquet",
+   "bytes": 430546,
+   "sha256": "6bfa8cfd74beac99d17435b616533dd425abb182a2052e1c1c2b78eccf422d64"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M1_acute_off_claw_pre_settled.parquet",
+   "bytes": 430546,
+   "sha256": "937f6f8b10a2534c26069c59f7a983c45fcef206233d5ed6b7e0f776a93c9777"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M1_acute_off_claw_win.parquet",
+   "bytes": 456795,
+   "sha256": "86f93daec81a4af0b6da53ca9a8c5ab375f56c8a5102114c7b81df4858875829"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M1_acute_off_pn_pre.parquet",
+   "bytes": 13959,
+   "sha256": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M1_acute_off_pn_pre_settled.parquet",
+   "bytes": 13959,
+   "sha256": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M1_acute_off_pn_win.parquet",
+   "bytes": 17363,
+   "sha256": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M1_acute_off_responses.parquet",
+   "bytes": 27610,
+   "sha256": "e9e17d954b8affcd14e7da5be65a0f472fcc4b5559400976c34a8c38a7f7f54f"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M1_acute_off_spike_counts.parquet",
+   "bytes": 44993,
+   "sha256": "e11f6438ad19068256590649086905ccec3c225668de1f62569cea027e956b37"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M1_on_apl.csv",
+   "bytes": 1038,
+   "sha256": "c073ea3c500e131253778ca024362570e33babb2e89c2aaf3076af1d34b4c1eb"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M1_on_bouton_pre.parquet",
+   "bytes": 38815,
+   "sha256": "db56b51225907ecca1cc23d880ec0a815d7141547cee99631d86bc326d9e94b7"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M1_on_bouton_pre_settled.parquet",
+   "bytes": 37863,
+   "sha256": "0d726867d4b2ee749885f22ecdfa910b1f277e459bda6279cea90704d15689f2"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M1_on_bouton_win.parquet",
+   "bytes": 53499,
+   "sha256": "a01491fee3de0acb41a1e3abd40284eefe30e9541b3256c0e85b630b6425c2b3"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M1_on_claw_pre.parquet",
+   "bytes": 1047513,
+   "sha256": "f939562574a49deda74c2d821eb104b31d9cd915194939dff179d7092f76ae2f"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M1_on_claw_pre_settled.parquet",
+   "bytes": 813253,
+   "sha256": "91b64529e3525dfa370354fedd35899479de7a37f3fe9b3fab48ea55e9002121"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M1_on_claw_win.parquet",
+   "bytes": 1048407,
+   "sha256": "fd823405068d1dc46ce86e76e042ce5a2d383be5bd55a03b469a05a7fcbf1b50"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M1_on_pn_pre.parquet",
+   "bytes": 13959,
+   "sha256": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M1_on_pn_pre_settled.parquet",
+   "bytes": 13959,
+   "sha256": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M1_on_pn_win.parquet",
+   "bytes": 17363,
+   "sha256": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M1_on_responses.parquet",
+   "bytes": 27344,
+   "sha256": "64a3f0e8b0dee69f5f05007456d07c50d7a7cd0b39f5577710807bd4ee2b45aa"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M1_on_spike_counts.parquet",
+   "bytes": 37283,
+   "sha256": "f88ec4fd22a052ce4d27045764b84a04bdf48b2d7ac14a87737663260be89380"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M1_orn.parquet",
+   "bytes": 15973,
+   "sha256": "2a183243486a598eab91f6c873ef255b529c902734a1d26a6c05b6353a506fc7"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M1_run.json",
+   "bytes": 676,
+   "sha256": "5bd73fbcedc9b8673eb3fa42a925976ad8f3403bedc943e2fb1207ef246b3f1b"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M1_units.json",
+   "bytes": 384636,
+   "sha256": "835d3631c3d92dea59d1837e55567a5d9e6223bca6032cb6fb7da78572c6af12"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_acute_off_apl.csv",
+   "bytes": 1056,
+   "sha256": "66b4fb1bd8b32388db24d64fb539d423d6c9883b88e968e4ff3d98be1e304f6a"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_acute_off_bouton_pre.parquet",
+   "bytes": 17637,
+   "sha256": "0c9a653a99c23278e31b078e937887059268679e21764c8ad4b9984138df41f0"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_acute_off_bouton_pre_settled.parquet",
+   "bytes": 17637,
+   "sha256": "5d4543d3d58d24be96146f3ed17adead367bdefbb3f14fa1cfe50a1aa9dd207f"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_acute_off_bouton_win.parquet",
+   "bytes": 22667,
+   "sha256": "ef5e1205640a2d97edcc464270f9473d6e94bd4bc83a97b8a0da4bec6ec09731"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_acute_off_claw_pre.parquet",
+   "bytes": 427979,
+   "sha256": "e57bffae0b21a911502bdeced0458b73eebd8e06978e30c325d098ee6ced460d"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_acute_off_claw_pre_settled.parquet",
+   "bytes": 427979,
+   "sha256": "6bf578aae6c5d4f8d90e44c782118fe9df2494e44b2a20d34b65cd72f1a13775"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_acute_off_claw_win.parquet",
+   "bytes": 456795,
+   "sha256": "4327045e0fe391240cfc5fef2449aaa9b2004a4cc916a610fec57ac4a14a3685"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_acute_off_pn_pre.parquet",
+   "bytes": 13959,
+   "sha256": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_acute_off_pn_pre_settled.parquet",
+   "bytes": 13959,
+   "sha256": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_acute_off_pn_win.parquet",
+   "bytes": 17363,
+   "sha256": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_acute_off_responses.parquet",
+   "bytes": 27618,
+   "sha256": "420aabbdff301072c9babb0cbd8c856fdff25bc05af8cdadb790158e09d192fc"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_acute_off_spike_counts.parquet",
+   "bytes": 44798,
+   "sha256": "7028c8d892a0c0cbb5bcd7c28ddd56873a87c9552efe31a9d6f677714355b239"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_on_apl.csv",
+   "bytes": 1057,
+   "sha256": "24e21dc8c3bde83e20a496eb24ab9843444bfe0d73ddc5733d8eb3c3a1296a0a"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_on_bouton_pre.parquet",
+   "bytes": 38815,
+   "sha256": "a19e8a254af79738f5f15fe361ecfaad247d4aaafae5a0555d39ef8aa0712eba"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_on_bouton_pre_settled.parquet",
+   "bytes": 37999,
+   "sha256": "29f99d391b579fac85d2a2844c445e1625a426c22d08566d77b9a9caaee75054"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_on_bouton_win.parquet",
+   "bytes": 53531,
+   "sha256": "2df518390872d7784db2eb1f40f99dfbcfffa8439c13512c4ea00b89c81441b2"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_on_claw_pre.parquet",
+   "bytes": 1046289,
+   "sha256": "059e0d044cecb209e3d5cc37d4fca7441236c5e7e9317d66b173008ae19852d2"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_on_claw_pre_settled.parquet",
+   "bytes": 825850,
+   "sha256": "0006c82d2d783cdaad833f33c27d84627792c2b42aca3cc6e78e9ef96ba9c8f3"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_on_claw_win.parquet",
+   "bytes": 1060216,
+   "sha256": "522a40ce2cbc5d0076f5c318239d87d44366d1df4b342fecefe288c594886511"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_on_pn_pre.parquet",
+   "bytes": 13959,
+   "sha256": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_on_pn_pre_settled.parquet",
+   "bytes": 13959,
+   "sha256": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_on_pn_win.parquet",
+   "bytes": 17363,
+   "sha256": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_on_responses.parquet",
+   "bytes": 27333,
+   "sha256": "4092654ccd98d8a7471b22a11339dcd9b4bad5f01f304881eddf8adb34a843fd"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_on_spike_counts.parquet",
+   "bytes": 37082,
+   "sha256": "c4a801fa884ded16ebc5fd19ac69081e9c29a8ce17d6e51a1f52db8dbf945401"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_orn.parquet",
+   "bytes": 15973,
+   "sha256": "2a183243486a598eab91f6c873ef255b529c902734a1d26a6c05b6353a506fc7"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_run.json",
+   "bytes": 672,
+   "sha256": "676da461b5412709506f507bc763e758dc6986db56ca3075e5b9da7dcc9136bb"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_units.json",
+   "bytes": 384667,
+   "sha256": "204175ac1879f5d8d8f2196cebc2758af4a10596abe9bdb0759d45957ba92780"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_acute_off_apl.csv",
+   "bytes": 1034,
+   "sha256": "b19461d0a0f5993486fca9c88eaed381243621418180efd286cf3a0aa8d21c68"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_acute_off_bouton_pre.parquet",
+   "bytes": 17637,
+   "sha256": "0c9a653a99c23278e31b078e937887059268679e21764c8ad4b9984138df41f0"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_acute_off_bouton_pre_settled.parquet",
+   "bytes": 17637,
+   "sha256": "5d4543d3d58d24be96146f3ed17adead367bdefbb3f14fa1cfe50a1aa9dd207f"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_acute_off_bouton_win.parquet",
+   "bytes": 22667,
+   "sha256": "ef5e1205640a2d97edcc464270f9473d6e94bd4bc83a97b8a0da4bec6ec09731"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_acute_off_claw_pre.parquet",
+   "bytes": 428319,
+   "sha256": "36a682829a89fd12a0eb9a7d6af24396b31459b3e970401b5de09f19e6ad35b5"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_acute_off_claw_pre_settled.parquet",
+   "bytes": 428319,
+   "sha256": "09cfd4316555de8ef681bcf33f5cffc7c619d67beee7299332de75af2cb5292c"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_acute_off_claw_win.parquet",
+   "bytes": 456795,
+   "sha256": "f991c131a2074d283ceecc55d938cfc5eb9b947f77ad908ef709bae9a19a2171"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_acute_off_pn_pre.parquet",
+   "bytes": 13959,
+   "sha256": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_acute_off_pn_pre_settled.parquet",
+   "bytes": 13959,
+   "sha256": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_acute_off_pn_win.parquet",
+   "bytes": 17363,
+   "sha256": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_acute_off_responses.parquet",
+   "bytes": 27676,
+   "sha256": "085cd37d5f287419cde0af02cbcc00c749ea499d0c07d94bb8fb100e1f319102"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_acute_off_spike_counts.parquet",
+   "bytes": 44772,
+   "sha256": "9c27416e1958f2dd0cb8abee618500db60b8281f92edc3ee6fa8d0e96b31ae27"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_on_apl.csv",
+   "bytes": 1055,
+   "sha256": "3ba80a253dd4bc15dde5bc332e797af0f5d57212b9cf8cdd285c1014fd0eb12c"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_on_bouton_pre.parquet",
+   "bytes": 38815,
+   "sha256": "b516dea300d86181df0c42bc4bbc8ff9c0c8c5465459666c6623b411c9e4259a"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_on_bouton_pre_settled.parquet",
+   "bytes": 37999,
+   "sha256": "9ff7c8f42d9a3913d517ec9102d1fa4df98a5a45f036b84e487943df37e110c0"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_on_bouton_win.parquet",
+   "bytes": 53531,
+   "sha256": "d845eba14fdf022a1468eecb88ed3005c2813570da6dddf4b40cdbab9127a007"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_on_claw_pre.parquet",
+   "bytes": 1051866,
+   "sha256": "b3e823cc9975a246c236b3bcb9956f058f287e73bff54b8033597acb0e0cd16b"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_on_claw_pre_settled.parquet",
+   "bytes": 820036,
+   "sha256": "865364b2538435872ac3ea1812e147ac77a206626fab93023d127f91a1462229"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_on_claw_win.parquet",
+   "bytes": 1056542,
+   "sha256": "feb764aec278ce1620a607fe21ee1b7e4101d4dd4e7be380c1345a303ff7fd69"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_on_pn_pre.parquet",
+   "bytes": 13959,
+   "sha256": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_on_pn_pre_settled.parquet",
+   "bytes": 13959,
+   "sha256": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_on_pn_win.parquet",
+   "bytes": 17363,
+   "sha256": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_on_responses.parquet",
+   "bytes": 27325,
+   "sha256": "793640a45e07fd972e1bf26079bb0704d07f5d09bbeb0a782eb1eab0bc74e2ed"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_on_spike_counts.parquet",
+   "bytes": 37143,
+   "sha256": "6ffe2ed86ca641ccae40ee06f4f18d7f7d62565af90e6b98d9d6da3c34c4519c"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_orn.parquet",
+   "bytes": 15973,
+   "sha256": "2a183243486a598eab91f6c873ef255b529c902734a1d26a6c05b6353a506fc7"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_run.json",
+   "bytes": 676,
+   "sha256": "71f22cd224cd09c9de5f6a6a4c4e25bff43d7fa71e580b38da7d482716a295e6"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_units.json",
+   "bytes": 384627,
+   "sha256": "cf758514f7d89339d68712dba781126a55919796a15dc71bc28362cc6a01afbb"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P1_acute_off_apl.csv",
+   "bytes": 1031,
+   "sha256": "3dafe25700b947adf5e9643f78eac1700cf6c8598194557b5593cefa6a930933"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P1_acute_off_bouton_pre.parquet",
+   "bytes": 17637,
+   "sha256": "0c9a653a99c23278e31b078e937887059268679e21764c8ad4b9984138df41f0"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P1_acute_off_bouton_pre_settled.parquet",
+   "bytes": 17637,
+   "sha256": "5d4543d3d58d24be96146f3ed17adead367bdefbb3f14fa1cfe50a1aa9dd207f"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P1_acute_off_bouton_win.parquet",
+   "bytes": 22667,
+   "sha256": "ef5e1205640a2d97edcc464270f9473d6e94bd4bc83a97b8a0da4bec6ec09731"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P1_acute_off_claw_pre.parquet",
+   "bytes": 430053,
+   "sha256": "b1bcf98ab5610c603b981eb0161e5bd5c1137ffdb23c3a58ae8f0565f1f50200"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P1_acute_off_claw_pre_settled.parquet",
+   "bytes": 430053,
+   "sha256": "273a6e61c13da241472597526da936dda855ca9624d0d158b1f2e86b0c618b18"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P1_acute_off_claw_win.parquet",
+   "bytes": 456795,
+   "sha256": "051008b302d691d566d03df9408746a37223bf521527f593c0bf76a8c0264bfd"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P1_acute_off_pn_pre.parquet",
+   "bytes": 13959,
+   "sha256": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P1_acute_off_pn_pre_settled.parquet",
+   "bytes": 13959,
+   "sha256": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P1_acute_off_pn_win.parquet",
+   "bytes": 17363,
+   "sha256": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P1_acute_off_responses.parquet",
+   "bytes": 27624,
+   "sha256": "31085df85a49a7c58d47380a210048c58e5a88dfb9eb8d844fc6778247c381bd"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P1_acute_off_spike_counts.parquet",
+   "bytes": 45253,
+   "sha256": "2615fc9831a69dac064e6d90c8409ca0352b869a7f16a47fda69d6dc493042fb"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P1_on_apl.csv",
+   "bytes": 1055,
+   "sha256": "ae721f6e62516b45dd7edfebd5da05189ce3dfa943f885204c3cadfe0921bcc7"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P1_on_bouton_pre.parquet",
+   "bytes": 38815,
+   "sha256": "9cc667fff1aeaa48cd187abd3f8c542fb95273d520455b3ec26d3a71975310fe"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P1_on_bouton_pre_settled.parquet",
+   "bytes": 37863,
+   "sha256": "eafe5d1b109235df1463826f10303dcc50f92adae493f9df839e88c032fe1b64"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P1_on_bouton_win.parquet",
+   "bytes": 53443,
+   "sha256": "4bfa7c0ea11a74be60e353664a1351827eaca9172459d35a41df9759435dc3d6"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P1_on_claw_pre.parquet",
+   "bytes": 1030105,
+   "sha256": "67dcebaf26a4f756bd45f664a15d1bf53ea89ec7a7a62bb7275b120922ad3b51"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P1_on_claw_pre_settled.parquet",
+   "bytes": 775768,
+   "sha256": "7606e7a3186e53a45f84339c8d00d664e08bd2d9f2190ce1e14230ed87652fd1"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P1_on_claw_win.parquet",
+   "bytes": 1005271,
+   "sha256": "440382e91646d4ab2a975ec773c3df556f3b51a5473571587d207eb571a4804e"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P1_on_pn_pre.parquet",
+   "bytes": 13959,
+   "sha256": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P1_on_pn_pre_settled.parquet",
+   "bytes": 13959,
+   "sha256": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P1_on_pn_win.parquet",
+   "bytes": 17363,
+   "sha256": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P1_on_responses.parquet",
+   "bytes": 27430,
+   "sha256": "172273f24c4e1b20a839db5104b73065d130e28b302555725763ff51bfbe1b4a"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P1_on_spike_counts.parquet",
+   "bytes": 38149,
+   "sha256": "7ef1f29a60143a4625d0cd99b962d1a43ef3209308d7a98c2b616acf7434c0b2"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P1_orn.parquet",
+   "bytes": 15973,
+   "sha256": "2a183243486a598eab91f6c873ef255b529c902734a1d26a6c05b6353a506fc7"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P1_run.json",
+   "bytes": 669,
+   "sha256": "28b817ac45626dfa03ecc2b285f3daa64b42521ce81382b2efbd475561a5b7f0"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P1_units.json",
+   "bytes": 384668,
+   "sha256": "9a125bd532a507ebe86db21fc3e49f8104ec4f087c851000a84164cfe9aca133"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P2_acute_off_apl.csv",
+   "bytes": 1047,
+   "sha256": "062bf457711964c87cccb44dea6bbd095a30c50ecf1ae2d789040dfc1467a09e"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P2_acute_off_bouton_pre.parquet",
+   "bytes": 17637,
+   "sha256": "0c9a653a99c23278e31b078e937887059268679e21764c8ad4b9984138df41f0"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P2_acute_off_bouton_pre_settled.parquet",
+   "bytes": 17637,
+   "sha256": "5d4543d3d58d24be96146f3ed17adead367bdefbb3f14fa1cfe50a1aa9dd207f"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P2_acute_off_bouton_win.parquet",
+   "bytes": 22667,
+   "sha256": "ef5e1205640a2d97edcc464270f9473d6e94bd4bc83a97b8a0da4bec6ec09731"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P2_acute_off_claw_pre.parquet",
+   "bytes": 428302,
+   "sha256": "61374a56f2320d3fc916ec6f50a4de2678c809fc012616f7410536239b1d8525"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P2_acute_off_claw_pre_settled.parquet",
+   "bytes": 428302,
+   "sha256": "075fa02fbea847c00dd3d367a227c8612fc86c1c5723a9ead7524cb94351fc47"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P2_acute_off_claw_win.parquet",
+   "bytes": 456795,
+   "sha256": "bfa011f5b53d9fa911ed420d9f5e5c526ea00587ec682ffd6a8424e1c69c15ae"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P2_acute_off_pn_pre.parquet",
+   "bytes": 13959,
+   "sha256": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P2_acute_off_pn_pre_settled.parquet",
+   "bytes": 13959,
+   "sha256": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P2_acute_off_pn_win.parquet",
+   "bytes": 17363,
+   "sha256": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P2_acute_off_responses.parquet",
+   "bytes": 27578,
+   "sha256": "4cf6466cca269c271ddea7cba2a03fc8a8c66322d52db498a6f31a8cd9294e63"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P2_acute_off_spike_counts.parquet",
+   "bytes": 46004,
+   "sha256": "369fda2e337b9fe3449f9d04fc61fe40689c465628e3155a85d4ded269995c86"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P2_on_apl.csv",
+   "bytes": 1050,
+   "sha256": "bfb436e80e7d936feff4d231e54528b357e70306099aca06f72f5057050bd0c9"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P2_on_bouton_pre.parquet",
+   "bytes": 38815,
+   "sha256": "ef0a61901466e3fc79b1c8f350af2cbe9fa23eb08d99ebf2db4bb40f79032616"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P2_on_bouton_pre_settled.parquet",
+   "bytes": 36622,
+   "sha256": "9edf7b8ded09170d1347cdd0d2a255dd21aee1e0080cba9acff0f03028ec626a"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P2_on_bouton_win.parquet",
+   "bytes": 53307,
+   "sha256": "0f10b427b7fc0ac321d5e1374866705e669e7d9d40d68fd7deff613001301b65"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P2_on_claw_pre.parquet",
+   "bytes": 1025345,
+   "sha256": "d314dd22551e5227596f2577cb3141766caddcea16710bc6577a1c767e4c9796"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P2_on_claw_pre_settled.parquet",
+   "bytes": 746630,
+   "sha256": "e058605f746bd0fa28d385235625e728cb07ebaa920047b536e4b4ee80afa939"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P2_on_claw_win.parquet",
+   "bytes": 979792,
+   "sha256": "2d7fcda38c25c957b6d31b0340e04f8c473a2973e8c0b074af2f0fdfdb3f888d"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P2_on_pn_pre.parquet",
+   "bytes": 13959,
+   "sha256": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P2_on_pn_pre_settled.parquet",
+   "bytes": 13959,
+   "sha256": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P2_on_pn_win.parquet",
+   "bytes": 17363,
+   "sha256": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P2_on_responses.parquet",
+   "bytes": 27267,
+   "sha256": "b381430e71b0a7b8731423b35d2de28d1852b27b79d7783f58b9f4dc522337a0"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P2_on_spike_counts.parquet",
+   "bytes": 37261,
+   "sha256": "6891dd0ed43773ec6f74a3c2aeef4d480073a7c52332dd12a728426a108cb010"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P2_orn.parquet",
+   "bytes": 15973,
+   "sha256": "2a183243486a598eab91f6c873ef255b529c902734a1d26a6c05b6353a506fc7"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P2_run.json",
+   "bytes": 668,
+   "sha256": "579b91a043bfd773bedb481f1dece8257c0ec055afd9c4a24cdeb2867037c61f"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P2_units.json",
+   "bytes": 384668,
+   "sha256": "1e17982b78f5346b91144d55b524fd150326549a598500df3e7a620416377132"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_acute_off_apl.csv",
+   "bytes": 1029,
+   "sha256": "831f26bf1d78c0dff4cb8189b3412d6c85397be48da6204890d9299097a1ebae"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_acute_off_bouton_pre.parquet",
+   "bytes": 17637,
+   "sha256": "0c9a653a99c23278e31b078e937887059268679e21764c8ad4b9984138df41f0"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_acute_off_bouton_pre_settled.parquet",
+   "bytes": 17637,
+   "sha256": "5d4543d3d58d24be96146f3ed17adead367bdefbb3f14fa1cfe50a1aa9dd207f"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_acute_off_bouton_win.parquet",
+   "bytes": 22667,
+   "sha256": "ef5e1205640a2d97edcc464270f9473d6e94bd4bc83a97b8a0da4bec6ec09731"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_acute_off_claw_pre.parquet",
+   "bytes": 431719,
+   "sha256": "5917491bdef47f1ac1d9e8db83752b6b0db1568c5e3f1ded216041f098c965a2"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_acute_off_claw_pre_settled.parquet",
+   "bytes": 431719,
+   "sha256": "c9777d1e9bdfb23858000cf1119ed434bd5ae0935462413f2caf02159632ee67"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_acute_off_claw_win.parquet",
+   "bytes": 456795,
+   "sha256": "9d2f347e6e71d76eaf34434ca73a7eed2b313274d5894061bd593aaacf952882"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_acute_off_pn_pre.parquet",
+   "bytes": 13959,
+   "sha256": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_acute_off_pn_pre_settled.parquet",
+   "bytes": 13959,
+   "sha256": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_acute_off_pn_win.parquet",
+   "bytes": 17363,
+   "sha256": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_acute_off_responses.parquet",
+   "bytes": 27625,
+   "sha256": "fa09437529969a4b3bf5d3a14d85785b082b27ac155889751c90306df51317da"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_acute_off_spike_counts.parquet",
+   "bytes": 45777,
+   "sha256": "647d4ea585b433076d70316e38095648bbd567b04cb9a443225b055da3f789d5"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_on_apl.csv",
+   "bytes": 1053,
+   "sha256": "4746288e12c8f85a2bb415e2e5bac7c00d878e287eb5203851e2f4bbdb248d2f"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_on_bouton_pre.parquet",
+   "bytes": 38815,
+   "sha256": "d36a1136facd4711c8c7027d772acd6a3ac87eeb6ff40d1948e8ccf683c86e48"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_on_bouton_pre_settled.parquet",
+   "bytes": 36622,
+   "sha256": "18df76cf1d1b7161fd4919a9407841726164cdf73fbd58c91789ed80a5492dca"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_on_bouton_win.parquet",
+   "bytes": 53307,
+   "sha256": "84c46c93099079c88c349019cf7a40db843ea0a3e83763f837bee581053eb62e"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_on_claw_pre.parquet",
+   "bytes": 1024529,
+   "sha256": "656487d3b3cf7a3dce13d0db9545fc6afad09476d38b37f1d657ca61dd5c5447"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_on_claw_pre_settled.parquet",
+   "bytes": 762916,
+   "sha256": "d17a5679c2209d19a43f9ce0c41d2b549240642e56473c371e045d554ae4b9e3"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_on_claw_win.parquet",
+   "bytes": 993138,
+   "sha256": "dbbe129e59e4bef70907c6bf410004b00dabd8471446f1b44a265774d3aa8ee2"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_on_pn_pre.parquet",
+   "bytes": 13959,
+   "sha256": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_on_pn_pre_settled.parquet",
+   "bytes": 13959,
+   "sha256": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_on_pn_win.parquet",
+   "bytes": 17363,
+   "sha256": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_on_responses.parquet",
+   "bytes": 27331,
+   "sha256": "3e04b3cbfac7a149f72ba8c7b2d07f9368e6e3627243f4bb90470b401a04255f"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_on_spike_counts.parquet",
+   "bytes": 37642,
+   "sha256": "02a22a90fdaef87e9ac313425ccc844ab86873227a055adf60462ebf4a53fb48"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_orn.parquet",
+   "bytes": 15973,
+   "sha256": "2a183243486a598eab91f6c873ef255b529c902734a1d26a6c05b6353a506fc7"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_run.json",
+   "bytes": 668,
+   "sha256": "e24a94eec1af9e8e365e556174e69367382e4c45f09b55762d152968ed4750e8"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_units.json",
+   "bytes": 384668,
+   "sha256": "320417b01a16070413a29759137bf6851f94e75b812583135b34cff462016828"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_acute_off_apl.csv",
+   "bytes": 1049,
+   "sha256": "b14ffbcd3c54fdf63e1c53b26008fd2093274ca1c3e979ce4010d25a36867c42"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_acute_off_bouton_pre.parquet",
+   "bytes": 17637,
+   "sha256": "0c9a653a99c23278e31b078e937887059268679e21764c8ad4b9984138df41f0"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_acute_off_bouton_pre_settled.parquet",
+   "bytes": 17637,
+   "sha256": "5d4543d3d58d24be96146f3ed17adead367bdefbb3f14fa1cfe50a1aa9dd207f"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_acute_off_bouton_win.parquet",
+   "bytes": 22667,
+   "sha256": "ef5e1205640a2d97edcc464270f9473d6e94bd4bc83a97b8a0da4bec6ec09731"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_acute_off_claw_pre.parquet",
+   "bytes": 431719,
+   "sha256": "76772d3561f3469e89643d06b95dc20dd9192049b482dfa4dceb8b368f000c30"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_acute_off_claw_pre_settled.parquet",
+   "bytes": 431719,
+   "sha256": "b8a82786540802ea848932fe60e29f32ad8b2d41a5c8aa2fd79558f7287739eb"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_acute_off_claw_win.parquet",
+   "bytes": 456795,
+   "sha256": "578e3030173b77489ac16340e9a1866c2a32860e253b54ed31436c630e5c4f52"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_acute_off_pn_pre.parquet",
+   "bytes": 13959,
+   "sha256": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_acute_off_pn_pre_settled.parquet",
+   "bytes": 13959,
+   "sha256": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_acute_off_pn_win.parquet",
+   "bytes": 17363,
+   "sha256": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_acute_off_responses.parquet",
+   "bytes": 27704,
+   "sha256": "4d3ead030cc52e3ed8f7fdb6fa311e1e3a74ba6ef654a8be8880ff99f6e3fa9a"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_acute_off_spike_counts.parquet",
+   "bytes": 45297,
+   "sha256": "14370fd352430f336425646ee071737f3eabb79f5e47e871ac08bc2f2e977151"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_on_apl.csv",
+   "bytes": 1053,
+   "sha256": "82636650a4571c929f102e740540a6dc0041554b41d8deaec4c269171bf96637"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_on_bouton_pre.parquet",
+   "bytes": 38815,
+   "sha256": "871e6b6d2d0877f8424d0284fad6ae446b2618f6a94bff0cc011f640733d41d9"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_on_bouton_pre_settled.parquet",
+   "bytes": 37863,
+   "sha256": "65931f343b501aaffaa4283688b07968470726ee0927be52f4a21298d1deb8bc"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_on_bouton_win.parquet",
+   "bytes": 53451,
+   "sha256": "7333c799cae167b9ba6e680feccac3892aa6e1d2684b964241db6e06678b869b"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_on_claw_pre.parquet",
+   "bytes": 1026705,
+   "sha256": "59474640e9e77396f2c48bfd3803ced9d21506364b0116d0466dd232fdaf5135"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_on_claw_pre_settled.parquet",
+   "bytes": 785951,
+   "sha256": "086bc4f90a9b8c97b341fb6936724e59d4fe38ddc1848b0b0e8788b6e7daa177"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_on_claw_win.parquet",
+   "bytes": 1019966,
+   "sha256": "8cd4a5eeab1818cdf6d9e79df0d5f6c9c04b06dae1a291a7e8a517dad94ac370"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_on_pn_pre.parquet",
+   "bytes": 13959,
+   "sha256": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_on_pn_pre_settled.parquet",
+   "bytes": 13959,
+   "sha256": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_on_pn_win.parquet",
+   "bytes": 17363,
+   "sha256": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_on_responses.parquet",
+   "bytes": 27425,
+   "sha256": "08ab25c9d4ec1f19c3d3377319acaa989cf005f1d04b7a60abecafc43f557398"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_on_spike_counts.parquet",
+   "bytes": 37948,
+   "sha256": "943c74e6f2c37bae0be032818920c379bac7d3c30a8a57f3b8127f1e3bcb4cc4"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_orn.parquet",
+   "bytes": 15973,
+   "sha256": "2a183243486a598eab91f6c873ef255b529c902734a1d26a6c05b6353a506fc7"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_run.json",
+   "bytes": 675,
+   "sha256": "ccf18cf126b6184eb59ab88f6e6b0bfa5dc14c0a3e97bef14733559d295aee8e"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_units.json",
+   "bytes": 384668,
+   "sha256": "1c729699c5cd6c7a4fb2a96ce0d1db9253661902a6431bac965628f8623d3d30"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_real_acute_off_apl.csv",
+   "bytes": 985,
+   "sha256": "aa1232910d8955db9acb7d59e5e68d2877144ff0b32e4c0b33d5d2cb1c5f0123"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_real_acute_off_bouton_pre.parquet",
+   "bytes": 17637,
+   "sha256": "0c9a653a99c23278e31b078e937887059268679e21764c8ad4b9984138df41f0"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_real_acute_off_bouton_pre_settled.parquet",
+   "bytes": 17637,
+   "sha256": "5d4543d3d58d24be96146f3ed17adead367bdefbb3f14fa1cfe50a1aa9dd207f"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_real_acute_off_bouton_win.parquet",
+   "bytes": 22667,
+   "sha256": "ef5e1205640a2d97edcc464270f9473d6e94bd4bc83a97b8a0da4bec6ec09731"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_real_acute_off_claw_pre.parquet",
+   "bytes": 428098,
+   "sha256": "ab579267b9264cf55937a466247b05a1f95348a6cd62d2870e082dab66b9e960"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_real_acute_off_claw_pre_settled.parquet",
+   "bytes": 428098,
+   "sha256": "75253d4df4131ef1f81c6b5383e2434e3ea6e694eb8080ea6b16698b55c438ae"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_real_acute_off_claw_win.parquet",
+   "bytes": 456795,
+   "sha256": "88af2f1deea4e14a53fc0dc05a4289c2a1c30d22bfb3c0a89ad3bbc449e624f2"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_real_acute_off_pn_pre.parquet",
+   "bytes": 13959,
+   "sha256": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_real_acute_off_pn_pre_settled.parquet",
+   "bytes": 13959,
+   "sha256": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_real_acute_off_pn_win.parquet",
+   "bytes": 17363,
+   "sha256": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_real_acute_off_responses.parquet",
+   "bytes": 27600,
+   "sha256": "ce9488752e28247d6094d0e202e7f898e5c387a9e76e788da09606325d59ee4d"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_real_acute_off_spike_counts.parquet",
+   "bytes": 44591,
+   "sha256": "0bb8b77e0d836f31f403aa5c1c6fc65f50acc67080a4d1ec9dec4532c68dd2ec"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_real_on_apl.csv",
+   "bytes": 1056,
+   "sha256": "a2571d47359f23cbb105d90d9986454173575c34bf971516d60fb803b6657492"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_real_on_bouton_pre.parquet",
+   "bytes": 38815,
+   "sha256": "19981affab959104930ddecde42d324b8a4a187c70b14b3ea676abbca8d281cc"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_real_on_bouton_pre_settled.parquet",
+   "bytes": 37863,
+   "sha256": "d6ab4161a289ea223eaabf137ae2fa3b1e2a5f9a3e11309fae318789fefae660"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_real_on_bouton_win.parquet",
+   "bytes": 53459,
+   "sha256": "5b9d766aefac24610121caa726840d5c7c45f4eadd4cd02de054eaed180ffc1f"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_real_on_claw_pre.parquet",
+   "bytes": 1046833,
+   "sha256": "80b9fb2cda33191a09966846133f3fa4a489125b7738a928dc352501c888ae96"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_real_on_claw_pre_settled.parquet",
+   "bytes": 821464,
+   "sha256": "a61498fcdd6fc4517aa75e382fc986c6841aa52b985675ba8f1ce8f25a897ea7"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_real_on_claw_win.parquet",
+   "bytes": 1055623,
+   "sha256": "390f81e787fe3cbbd70e2c671bfd4153759221850ebb2bcb8475f4efbe0e60e5"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_real_on_pn_pre.parquet",
+   "bytes": 13959,
+   "sha256": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_real_on_pn_pre_settled.parquet",
+   "bytes": 13959,
+   "sha256": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_real_on_pn_win.parquet",
+   "bytes": 17363,
+   "sha256": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_real_on_responses.parquet",
+   "bytes": 27342,
+   "sha256": "f8e63a955e7c3ef3bb12a0d0e6d46248cee6782a23e7ad920c8845384abb8b37"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_real_on_spike_counts.parquet",
+   "bytes": 37673,
+   "sha256": "58a2c8284b68ced1fe3b53682d5e2e26783c14bed2958d611b25a66cfcff2891"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_real_orn.parquet",
+   "bytes": 15973,
+   "sha256": "2a183243486a598eab91f6c873ef255b529c902734a1d26a6c05b6353a506fc7"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_real_run.json",
+   "bytes": 678,
+   "sha256": "0eacbadbfeb97789fcd1a193b4a8ba75f4d96ec70a0cb168c29e30f5571d9807"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E134_population_baseline/step3/megamat_held_real_units.json",
+   "bytes": 384668,
+   "sha256": "0d824223febdb79f0c44ff12b5a36212207b76bc6ff076b3c177bc7eb1b89025"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M2_acute_off_apl.csv",
+   "bytes": 1015,
+   "sha256": "3703a8c8443f50dac2b5e1799b460b6f889b44e4bfc96ea4b394daecc85e1d40"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M2_acute_off_bouton_pre.parquet",
+   "bytes": 17637,
+   "sha256": "bd55529b6ac3b0b0ca614c6ca078eee7432aec72dbf869b068bb447016aeeb65"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M2_acute_off_bouton_pre_settled.parquet",
+   "bytes": 17637,
+   "sha256": "8813b2b0e5412cf9b8c506e02bde555577a825299c27ee3127999a3baba68b54"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M2_acute_off_bouton_win.parquet",
+   "bytes": 22667,
+   "sha256": "dbd1cfc146c67f10337429f49cd994772a0207395e0cd9d5c03aba5da9cc9979"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M2_acute_off_claw_pre.parquet",
+   "bytes": 427979,
+   "sha256": "9469affa6ebeaf1b14f1c799d71c01ea2b96170447bbf5a91c2b94b38de13302"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M2_acute_off_claw_pre_settled.parquet",
+   "bytes": 427979,
+   "sha256": "45f59df0f4330bbb67035ccbbd958b219fe68f46549a79cd81ca24e9697b6dc8"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M2_acute_off_claw_win.parquet",
+   "bytes": 456795,
+   "sha256": "a398cb462beda4be62ee214ed9d4801273c06021b8fdff26c2e966da7473a51f"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M2_acute_off_pn_pre.parquet",
+   "bytes": 13959,
+   "sha256": "1c1df025db20b02895bb5a595b3afede4057d16bf2702a5846047db4f8c62db8"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M2_acute_off_pn_pre_settled.parquet",
+   "bytes": 13959,
+   "sha256": "7a9d8d863688f973d55b67b46273900e74c583d3b20aba864f00fc01570fb8d1"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M2_acute_off_pn_win.parquet",
+   "bytes": 17363,
+   "sha256": "07255ec4dbbd7fd0cc0b3e590c87fa9c7c381cc9cf41d95d517540a902601ce3"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M2_acute_off_responses.parquet",
+   "bytes": 27637,
+   "sha256": "2739540cf863530394ef6b8a82faf2850e22f437a54154f4728396d3c0821e31"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M2_acute_off_spike_counts.parquet",
+   "bytes": 46157,
+   "sha256": "d0c1f072c5118d17aecc671a29d99b42a7e1eca3a29f44af8945c0f239d3760f"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M2_on_apl.csv",
+   "bytes": 1043,
+   "sha256": "33f590758e02ca245d153f7ce02be4f83fd83b61c900357c9745e11279491a26"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M2_on_bouton_pre.parquet",
+   "bytes": 38815,
+   "sha256": "2fa935635a8a38396e8898e158acbce1de16155ffaef7a871de3127d7bdd669f"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M2_on_bouton_pre_settled.parquet",
+   "bytes": 38815,
+   "sha256": "5f3fc9b7347d5802445762bee8a25ca75bd4d1cf35f801873be930b202377996"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M2_on_bouton_win.parquet",
+   "bytes": 53779,
+   "sha256": "30d3d798d17b20b227f3b3b6f5af7386059ee9056a2f41b39afcc28ae7a0c864"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M2_on_claw_pre.parquet",
+   "bytes": 975161,
+   "sha256": "a8a781fd64b84749c183c9fb519ad7f812af56d3b4b0cd81c23dc19452c6ac8e"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M2_on_claw_pre_settled.parquet",
+   "bytes": 687589,
+   "sha256": "686bb245d8f87de9bdf9f3883a676286a354ef8173059059d3f75e29da69abb2"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M2_on_claw_win.parquet",
+   "bytes": 862060,
+   "sha256": "f875980c4fcd2b442a53d674c80e5c58bfeff47a1a1ed43a9c430cb6a34b47da"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M2_on_pn_pre.parquet",
+   "bytes": 13959,
+   "sha256": "1c1df025db20b02895bb5a595b3afede4057d16bf2702a5846047db4f8c62db8"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M2_on_pn_pre_settled.parquet",
+   "bytes": 13959,
+   "sha256": "7a9d8d863688f973d55b67b46273900e74c583d3b20aba864f00fc01570fb8d1"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M2_on_pn_win.parquet",
+   "bytes": 17363,
+   "sha256": "07255ec4dbbd7fd0cc0b3e590c87fa9c7c381cc9cf41d95d517540a902601ce3"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M2_on_responses.parquet",
+   "bytes": 27371,
+   "sha256": "3af56b69b6e5c6a8f80d1e42c26c444be34c9a1c6ad44b0eb7e10762e15abdee"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M2_on_spike_counts.parquet",
+   "bytes": 38265,
+   "sha256": "8bb4b17e2f1290fcf56f00aefcacde8443764042263881d9720fed940fa8a90e"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M2_orn.parquet",
+   "bytes": 15973,
+   "sha256": "2a183243486a598eab91f6c873ef255b529c902734a1d26a6c05b6353a506fc7"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M2_run.json",
+   "bytes": 943,
+   "sha256": "849dcc7a33799f8bbaea78bb39c38e37f33b9993273fe660316fbdd43b678c99"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M2_units.json",
+   "bytes": 384667,
+   "sha256": "204175ac1879f5d8d8f2196cebc2758af4a10596abe9bdb0759d45957ba92780"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M3_acute_off_apl.csv",
+   "bytes": 1043,
+   "sha256": "629d3668cc787397b1a0df50c4159ce63c0d7c838ed937c8955366655cdc5c5e"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M3_acute_off_bouton_pre.parquet",
+   "bytes": 17637,
+   "sha256": "bd55529b6ac3b0b0ca614c6ca078eee7432aec72dbf869b068bb447016aeeb65"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M3_acute_off_bouton_pre_settled.parquet",
+   "bytes": 17637,
+   "sha256": "8813b2b0e5412cf9b8c506e02bde555577a825299c27ee3127999a3baba68b54"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M3_acute_off_bouton_win.parquet",
+   "bytes": 22667,
+   "sha256": "dbd1cfc146c67f10337429f49cd994772a0207395e0cd9d5c03aba5da9cc9979"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M3_acute_off_claw_pre.parquet",
+   "bytes": 428319,
+   "sha256": "f9de3be92024da9a88ae5f2457447750aff16a32b779e0daf8417f3082f03ad2"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M3_acute_off_claw_pre_settled.parquet",
+   "bytes": 428319,
+   "sha256": "a9710fe33686c646e807963922a00b90b59a1834599492f53ff3501c00735d8e"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M3_acute_off_claw_win.parquet",
+   "bytes": 456795,
+   "sha256": "578a4ee9ec4744cd5f80badbc3b18dbde830fa810f91c13bf0958d24a866d768"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M3_acute_off_pn_pre.parquet",
+   "bytes": 13959,
+   "sha256": "1c1df025db20b02895bb5a595b3afede4057d16bf2702a5846047db4f8c62db8"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M3_acute_off_pn_pre_settled.parquet",
+   "bytes": 13959,
+   "sha256": "7a9d8d863688f973d55b67b46273900e74c583d3b20aba864f00fc01570fb8d1"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M3_acute_off_pn_win.parquet",
+   "bytes": 17363,
+   "sha256": "07255ec4dbbd7fd0cc0b3e590c87fa9c7c381cc9cf41d95d517540a902601ce3"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M3_acute_off_responses.parquet",
+   "bytes": 27700,
+   "sha256": "a781146324bb85535e2e16828ff2518418a75e678a4648c73c47837cd992c84e"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M3_acute_off_spike_counts.parquet",
+   "bytes": 46448,
+   "sha256": "af84ebcf31964ab4987ef7ca76e1fdec25207e0b974c22797d3f293119783637"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M3_on_apl.csv",
+   "bytes": 1026,
+   "sha256": "e142e3348e13c4bceb96491bdf03dff95ad9d015e5eead02df0af17b89242374"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M3_on_bouton_pre.parquet",
+   "bytes": 38815,
+   "sha256": "2002098c6d6c442bb3346d072c1efb5aadeaa3dbbe4d293326fb1b1c40d7afaa"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M3_on_bouton_pre_settled.parquet",
+   "bytes": 38815,
+   "sha256": "74e8feca846a3952ebbd8f8401a0ef4184038661880778b326172ad5ccd654b8"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M3_on_bouton_win.parquet",
+   "bytes": 53779,
+   "sha256": "ba82610e31e7b828cd66e87b2f0e4afb0bce7cc5df3408543017f1410f750ec0"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M3_on_claw_pre.parquet",
+   "bytes": 975841,
+   "sha256": "4a8e68d95c415c913add2d4aa773ad1bfe999a1d20739b2868bb6be76dd4cb7b"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M3_on_claw_pre_settled.parquet",
+   "bytes": 692638,
+   "sha256": "85248e9d6a2a1249e0bd1697edbc3542fe3c56090416d1f91345ec8e2fde1d66"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M3_on_claw_win.parquet",
+   "bytes": 866201,
+   "sha256": "10d2ee83a4de5d0beb3ed805caa8d33396d996c354fd19e964e753d14bcb2a32"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M3_on_pn_pre.parquet",
+   "bytes": 13959,
+   "sha256": "1c1df025db20b02895bb5a595b3afede4057d16bf2702a5846047db4f8c62db8"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M3_on_pn_pre_settled.parquet",
+   "bytes": 13959,
+   "sha256": "7a9d8d863688f973d55b67b46273900e74c583d3b20aba864f00fc01570fb8d1"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M3_on_pn_win.parquet",
+   "bytes": 17363,
+   "sha256": "07255ec4dbbd7fd0cc0b3e590c87fa9c7c381cc9cf41d95d517540a902601ce3"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M3_on_responses.parquet",
+   "bytes": 27343,
+   "sha256": "e06476b70adb8eec4134ffea70b3a1970fbbb244a80d5b2264cad6fe3c2be8cc"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M3_on_spike_counts.parquet",
+   "bytes": 38302,
+   "sha256": "200e74289e9ead114f3e294279de1ba8777a85f72a33d91b97f16da98a36a062"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M3_orn.parquet",
+   "bytes": 15973,
+   "sha256": "2a183243486a598eab91f6c873ef255b529c902734a1d26a6c05b6353a506fc7"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M3_run.json",
+   "bytes": 942,
+   "sha256": "ce03d20fd072e3093aa614f7c748e44305432ab8db42c07fb419460b8262aeb4"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_M3_units.json",
+   "bytes": 384627,
+   "sha256": "cf758514f7d89339d68712dba781126a55919796a15dc71bc28362cc6a01afbb"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P3_acute_off_apl.csv",
+   "bytes": 1030,
+   "sha256": "c8256ca7c53783ea7c74a1c698311f336f183f264817904a26fe44695b0aa70f"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P3_acute_off_bouton_pre.parquet",
+   "bytes": 17637,
+   "sha256": "bd55529b6ac3b0b0ca614c6ca078eee7432aec72dbf869b068bb447016aeeb65"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P3_acute_off_bouton_pre_settled.parquet",
+   "bytes": 17637,
+   "sha256": "8813b2b0e5412cf9b8c506e02bde555577a825299c27ee3127999a3baba68b54"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P3_acute_off_bouton_win.parquet",
+   "bytes": 22667,
+   "sha256": "dbd1cfc146c67f10337429f49cd994772a0207395e0cd9d5c03aba5da9cc9979"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P3_acute_off_claw_pre.parquet",
+   "bytes": 431719,
+   "sha256": "c730d1428cb4ad6e931734ced672cd2bcc391945357025e3d77165b2dbcb3b76"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P3_acute_off_claw_pre_settled.parquet",
+   "bytes": 431719,
+   "sha256": "11321fbc29ab5975742f3b27255be671d7af5dbd829f0c05bfa47c7088f0bed9"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P3_acute_off_claw_win.parquet",
+   "bytes": 456795,
+   "sha256": "2a02df7d0ad8f9c494dceb17e2f344899b0e0f3e3f9ba57bf681d81112748d72"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P3_acute_off_pn_pre.parquet",
+   "bytes": 13959,
+   "sha256": "1c1df025db20b02895bb5a595b3afede4057d16bf2702a5846047db4f8c62db8"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P3_acute_off_pn_pre_settled.parquet",
+   "bytes": 13959,
+   "sha256": "7a9d8d863688f973d55b67b46273900e74c583d3b20aba864f00fc01570fb8d1"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P3_acute_off_pn_win.parquet",
+   "bytes": 17363,
+   "sha256": "07255ec4dbbd7fd0cc0b3e590c87fa9c7c381cc9cf41d95d517540a902601ce3"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P3_acute_off_responses.parquet",
+   "bytes": 27631,
+   "sha256": "cecd002bad657f5e71fe04dfe5d8fce06015ac9a47bf86f0d726f37e4ee5851e"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P3_acute_off_spike_counts.parquet",
+   "bytes": 46686,
+   "sha256": "a74d97cdf2b2386a84508f43dc972d0a72d78a099171e21bc5f8741def3cf887"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P3_on_apl.csv",
+   "bytes": 1049,
+   "sha256": "090b866098b0c15ec93d71817cbfd032c70ef3ea5f42fdf654b52100a9ddd0d6"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P3_on_bouton_pre.parquet",
+   "bytes": 38815,
+   "sha256": "d4f2becc704b8876ecfc209dbc894d71da42aed8ac88110de88dac854b6fe4a0"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P3_on_bouton_pre_settled.parquet",
+   "bytes": 38815,
+   "sha256": "946fed20cd2c9c1ceefd8407ca5eb17e7a422a81980ae9b10b784bd5f337f45b"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P3_on_bouton_win.parquet",
+   "bytes": 53779,
+   "sha256": "7b882c5a98d0c313c55d9497149cf59adadd1356ca3d25fec4cbdaaa7fca7ae7"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P3_on_claw_pre.parquet",
+   "bytes": 939393,
+   "sha256": "bf1d81d1037de0e01ac67cc42078694fc5b7c144a3fd66b66b6318edd3d7a46c"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P3_on_claw_pre_settled.parquet",
+   "bytes": 642317,
+   "sha256": "defdbb5862ab062262611a885e4d81ad9166270f08911c04c555b0f440d52e45"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P3_on_claw_win.parquet",
+   "bytes": 808849,
+   "sha256": "cf07da4390f65f24398c5f81aae2f30cbff67708fb9ee658452514a97db7cb04"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P3_on_pn_pre.parquet",
+   "bytes": 13959,
+   "sha256": "1c1df025db20b02895bb5a595b3afede4057d16bf2702a5846047db4f8c62db8"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P3_on_pn_pre_settled.parquet",
+   "bytes": 13959,
+   "sha256": "7a9d8d863688f973d55b67b46273900e74c583d3b20aba864f00fc01570fb8d1"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P3_on_pn_win.parquet",
+   "bytes": 17363,
+   "sha256": "07255ec4dbbd7fd0cc0b3e590c87fa9c7c381cc9cf41d95d517540a902601ce3"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P3_on_responses.parquet",
+   "bytes": 27302,
+   "sha256": "06a5ddd2c7aee080bd766aca6e1dca1b7aca8a96861fecb377b03fe6396a038a"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P3_on_spike_counts.parquet",
+   "bytes": 38334,
+   "sha256": "415ddfec31f291667b2a279c8887983877c1f526e72f5e428413a7edc3b11de6"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P3_orn.parquet",
+   "bytes": 15973,
+   "sha256": "2a183243486a598eab91f6c873ef255b529c902734a1d26a6c05b6353a506fc7"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P3_run.json",
+   "bytes": 947,
+   "sha256": "cce83b2c3548a6705598b7da190c237ce3f9af82115113d4c39013edcbd0d8b7"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P3_units.json",
+   "bytes": 384668,
+   "sha256": "320417b01a16070413a29759137bf6851f94e75b812583135b34cff462016828"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P4_acute_off_apl.csv",
+   "bytes": 1032,
+   "sha256": "72f222e10fbe6416d23d866140b02e82ee7eae6e4a3d861184ae5838588e7a8a"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P4_acute_off_bouton_pre.parquet",
+   "bytes": 17637,
+   "sha256": "bd55529b6ac3b0b0ca614c6ca078eee7432aec72dbf869b068bb447016aeeb65"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P4_acute_off_bouton_pre_settled.parquet",
+   "bytes": 17637,
+   "sha256": "8813b2b0e5412cf9b8c506e02bde555577a825299c27ee3127999a3baba68b54"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P4_acute_off_bouton_win.parquet",
+   "bytes": 22667,
+   "sha256": "dbd1cfc146c67f10337429f49cd994772a0207395e0cd9d5c03aba5da9cc9979"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P4_acute_off_claw_pre.parquet",
+   "bytes": 431719,
+   "sha256": "420ecdd5ffb4228aeefc9fb734f749f5b2cb909b9f7e19908426ded5e0ecd58a"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P4_acute_off_claw_pre_settled.parquet",
+   "bytes": 431719,
+   "sha256": "ebb496645d54885c495cf54ab143f852b7d45143279d0eca220fab0b6608068f"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P4_acute_off_claw_win.parquet",
+   "bytes": 456795,
+   "sha256": "c847f4cc03ac9816c9801798e4258c10e859a0f9a2a07bd1947df91306a8a5eb"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P4_acute_off_pn_pre.parquet",
+   "bytes": 13959,
+   "sha256": "1c1df025db20b02895bb5a595b3afede4057d16bf2702a5846047db4f8c62db8"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P4_acute_off_pn_pre_settled.parquet",
+   "bytes": 13959,
+   "sha256": "7a9d8d863688f973d55b67b46273900e74c583d3b20aba864f00fc01570fb8d1"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P4_acute_off_pn_win.parquet",
+   "bytes": 17363,
+   "sha256": "07255ec4dbbd7fd0cc0b3e590c87fa9c7c381cc9cf41d95d517540a902601ce3"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P4_acute_off_responses.parquet",
+   "bytes": 27611,
+   "sha256": "bbdc7fbab4b15cd6963f3123825d06ef068a4b07651e0c5229121bbb14e98f40"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P4_acute_off_spike_counts.parquet",
+   "bytes": 45763,
+   "sha256": "f76087c3f789409280a94d6c102fbfb0a83adb2899705a5e46ed501046bcdb75"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P4_on_apl.csv",
+   "bytes": 1027,
+   "sha256": "e0d4ccd432c4266ef6b691c784428c7056fb266b980573a1846fba91ed0af1c4"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P4_on_bouton_pre.parquet",
+   "bytes": 38815,
+   "sha256": "5a093007eb89e06514cb5b967f65e9af168b147fc8c029a92f16bc32e264a604"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P4_on_bouton_pre_settled.parquet",
+   "bytes": 38815,
+   "sha256": "b773739d07cf7e78ee206410f3935b295999e3f6439f2bf9b685531d571b3c35"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P4_on_bouton_win.parquet",
+   "bytes": 53779,
+   "sha256": "9292598ffda1f4fdef1945c8b6262549ecb57d93582482b22145332a4010c6fc"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P4_on_claw_pre.parquet",
+   "bytes": 964281,
+   "sha256": "f84e9b2618eb2db180c5b4a538bc20a14720b3e3b2d867d55604869b1094d4c9"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P4_on_claw_pre_settled.parquet",
+   "bytes": 684495,
+   "sha256": "805dde549bb203a15b37d470305c90664de992566ae47074cb548a2a77e3d81b"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P4_on_claw_win.parquet",
+   "bytes": 855671,
+   "sha256": "f01a0630d00ed7c928505a4e48dc6013fa5da5b42aac2051799a202ecab16729"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P4_on_pn_pre.parquet",
+   "bytes": 13959,
+   "sha256": "1c1df025db20b02895bb5a595b3afede4057d16bf2702a5846047db4f8c62db8"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P4_on_pn_pre_settled.parquet",
+   "bytes": 13959,
+   "sha256": "7a9d8d863688f973d55b67b46273900e74c583d3b20aba864f00fc01570fb8d1"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P4_on_pn_win.parquet",
+   "bytes": 17363,
+   "sha256": "07255ec4dbbd7fd0cc0b3e590c87fa9c7c381cc9cf41d95d517540a902601ce3"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P4_on_responses.parquet",
+   "bytes": 27370,
+   "sha256": "25a679a7efe00fd687e035defbc52b41a5c953ad7b8dda71c9767b554ca0073e"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P4_on_spike_counts.parquet",
+   "bytes": 38446,
+   "sha256": "b854c17ccfb908a74c0ff966ea85cdfa7c98843b8540a66122ecda26b3e41454"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P4_orn.parquet",
+   "bytes": 15973,
+   "sha256": "2a183243486a598eab91f6c873ef255b529c902734a1d26a6c05b6353a506fc7"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P4_run.json",
+   "bytes": 948,
+   "sha256": "8811d9088bb389b083e18e123f6e49706e18197ef3ec4d75350211877f743cc7"
+  },
+  {
+   "path": "<shared>/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P4_units.json",
+   "bytes": 384668,
+   "sha256": "1c729699c5cd6c7a4fb2a96ce0d1db9253661902a6431bac965628f8623d3d30"
+  }
+ ],
+ "code_files": {
+  "experiments/E172_kc_lineages.py": {
+   "path": "<repo>/experiments/E172_kc_lineages.py",
+   "bytes": 97480,
+   "sha256": "4cdd828704f3e6a4fa6b2a37096cdbaae4d010564bbe6916683e28eac55c6c53"
+  },
+  "kcq/kc_lineages.py": {
+   "path": "<repo>/kcq/kc_lineages.py",
+   "bytes": 3232,
+   "sha256": "dd412be981520d1535e0702c651a4b9d23aec34d43ac75e811f6f73edcdc92b1"
+  },
+  "experiments/E160_coresponders.py": {
+   "path": "<repo>/experiments/E160_coresponders.py",
+   "bytes": 219410,
+   "sha256": "e2bd624394a36738a3c82b5a78bb63f015b0c8907fc37f85c897c1aba789e682"
+  },
+  "experiments/E160_calyx_zones.py": {
+   "path": "<repo>/experiments/E160_calyx_zones.py",
+   "bytes": 30758,
+   "sha256": "cc07bc04138c0e3b9501faba9982563427cb6c3e1bdea669cd31e7b7004de64b"
+  },
+  "experiments/E167_calyx_neighbourhood_kckc.py": {
+   "path": "<repo>/experiments/E167_calyx_neighbourhood_kckc.py",
+   "bytes": 98331,
+   "sha256": "a33a5909a004afaa04662816bc808f53f679bb120cbd79f0dd551782df12fd8e"
+  },
+  "analyses/kc_clone_proxy.py": {
+   "path": "<repo>/analyses/kc_clone_proxy.py",
+   "bytes": 24154,
+   "sha256": "3699470c032461598d0a3e9e002dbab556e6c240ae4491d87a18eb8e6f76b689"
+  }
+ },
+ "host": "atlas",
+ "time": "2026-12-09 14:36",
+ "sha256": "90813f3986f2d2ba16951a0953b8440a6b5ee2235372ab5615ec0a853a107edc"
+}
