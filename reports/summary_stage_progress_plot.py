@@ -82,7 +82,15 @@ The experiments read (`ADAPTERS`; one function each, from the experiment's own c
   the level plus that change; all hollow, by their class (does not improve) or, for R3, by its lack of one; D1L's popup
   with its cost on the APL16 panel (the error over all three views beyond its spread with APL on and off); no point
   for its controls QP1 and QP2 (yardsticks, not models) (ruled 2026-12-04 by a Fable subagent, claude-fable-5-2,
-  spawned from viki 21:08).
+  spawned from viki 21:08);
+- E167, the inhibition among KCs by calyx neighbourhood: its own arms, classed as E141's and E144's are (score.json's
+  `classes`, E136's form), read as those two experiments' are. The hemibrain's forms (DA and ZP, at each dose and draw)
+  carry E139's B at 1000 (A1's APL→bouton ×0.155, fitted on S against the fit half), so they are read as fitted, on T
+  against the held-out half (the APL effect on T from score_apl16.csv), hollow unless classed as holding (rule 3; the
+  popup names a near-tie, E167's `near_tie`). The male calyces' (KD and KS on L and R at D1.8 and D5.8) are each read
+  against its calyx's own family on its four wirings, drawn from that family's value against all the flies plus that
+  change, all hollow (E144's rule). No point outside a realism band on any wiring, with a hold that fails or without a
+  class; the reads beside (E139's B, E141's D1.8, D5.8 and S, E144's settings) are drawn under their own experiments.
 Not read either: E147 (a population reading, not a variant of the family) and E148 (saved evaluations re-read).
 A variant at fixed scales that carries a fitted arm's parameters (E139's B and K, E141's arms, E142's arms, E144's
 settings: A1's APL→bouton ×0.155 or KC–KC rise, fitted on S against the fit half) is read as a fitted one, where those
@@ -1169,11 +1177,87 @@ def e164_points() -> List[dict]:
     return out
 
 
+E167_FORMS = {'DA': 'the matrix by claw distance alone',
+              'ZP': 'the counted matrix with its senders permuted within zone cell and KC type',
+              'KD': "its matrix given the hemibrain's density", 'KS': "its matrix given the hemibrain's shares by pair "
+                                                                     "of KC types"}
+E167_DOSES = {'D1': '×1', 'D1.8': '×1.8', 'D5.8': '×5.83'}
+E167_DRAWS = {0: 'first draw', 1: 'second draw'}
+
+
+def _e167_label(v: str, r: dict) -> str:
+    """An E167 arm's label: on the hemibrain its form, draw and dose at E139's B at 1000 (as E141_LABELS); on a male
+    calyx the calyx, E144's setting at its dose and the form."""
+    form, dose = r.get('form'), r.get('dose')
+    if r.get('wirings'):
+        cx = v.split('-')[0]
+        return f"{E144_CALYCES.get(cx, cx)}: {E144_SETTINGS.get(dose, dose)}, {E167_FORMS.get(form, form)} ({v})"
+    return (f"{v}: {E167_FORMS.get(form, form)}, {E167_DRAWS.get(r.get('draw'), r.get('draw'))}, "
+            f"KC–KC {E167_DOSES.get(dose, dose)}, on E139's B at 1000")
+
+
+def e167_points() -> List[dict]:
+    """E167's own arms (score.json's `classes` with source E167), classed as E141's and E144's are. The hemibrain's
+    forms, at E139's B at 1000, read as fitted: on T against the held-out half (`_class_comps`; the APL effect on T
+    from score_apl16.csv), hollow unless classed as holding, as `e141_points`. The male calyces' forms each against
+    its calyx's own family on its four wirings, drawn from that family's value against all the flies (`_e144_levels`)
+    plus that change, all hollow (E144_HOLLOW), as `e144_points`. The popup's class names a near-tie (E167's
+    `near_tie`). No point outside the realism bands (the record's flagged wirings or score_apl16.csv's flags), with a
+    hold that fails, without a class or without a comparison on four wirings; the reads beside (E139's, E141's and
+    E144's) are drawn under their own experiments, and the calyces' families are the references."""
+    d = RESULTS / 'E167_calyx_neighbourhood_kckc'
+    sc = json.loads((d / 'score.json').read_text())
+    apl = pd.read_csv(d / 'score_apl16.csv')
+    mega = pd.read_csv(d / 'score_megamat.csv') if (d / 'score_megamat.csv').exists() else pd.DataFrame()
+    panels = pd.read_csv(d / 'score_panels.csv') if (d / 'score_panels.csv').exists() else pd.DataFrame()
+    lv = levels()
+    out = []
+    for v, r in sc['classes'].items():
+        if r.get('source') != 'E167':
+            src = r.get('source') or 'another experiment'
+            out.append(_undrawn('E167', f'{v} (beside)', f"{src}'s read, drawn under {src}"))
+            continue
+        label, cls, reasons = _e167_label(v, r), r.get('cls'), list(r.get('reasons') or [])
+        shown = f'{cls}, a near-tie' if r.get('near_tie') else cls
+        flags = [f'{w}: {f}' for w, f in (r.get('flagged_wirings') or {}).items()] or _flags(apl, v, 'variant')
+        if _hold_fails(reasons):
+            out.append(_undrawn('E167', label, NOT_HELD + ': ' + '; '.join(_hold_fails(reasons))))
+            continue
+        if flags:
+            out.append(_undrawn('E167', label, 'outside the realism bands: ' + flags[0]))
+            continue
+        if not cls or str(cls).startswith('no class'):
+            out.append(_undrawn('E167', label, 'no class: ' + '; '.join(reasons or ['none recorded'])))
+            continue
+        ws = list(r.get('wirings') or [])
+        if not ws:
+            comps = {**_class_comps(r), **_apl_comps(apl, v, 'family', T_WIRINGS, 'the held-out wirings (T)',
+                                                    'variant')}
+            hw = _class_hollow(cls, reasons)
+            out += _emit('E167', label, comps, lv, True, '', {'*': hw} if hw else None, shown, r.get('control_fall'))
+            continue
+        if len(ws) < MIN_WIRINGS:
+            out.append(_undrawn('E167', label, f'read on {len(ws)} wiring{"s" if len(ws) != 1 else ""}'))
+            continue
+        cx = v.split('-')[0]
+        ref, name = r.get('reference', f'{cx}_family'), E144_CALYCES.get(cx, cx)
+        where = f"{name}'s {len(ws)} wirings against the held-out half, beside the family's own fit there"
+        pwhere = f"{name}'s {len(ws)} wirings against all the panel's flies, beside the family's own fit there"
+        comps = {**_class_comps(r, where, pwhere),
+                 **_apl_comps(apl, v, ref, ws, f"{name}'s {len(ws)} wirings, beside the family's own fit there",
+                              'variant')}
+        out += _emit('E167', label, comps, _e144_levels(ref, ws, mega, panels, apl), True, '', {'*': E144_HOLLOW},
+                     shown, r.get('control_fall'), level_note=f"{name}'s own family's ({len(ws)} wirings, all flies)")
+    for ref in ('family', *sorted({str(r['reference']) for r in sc['classes'].values() if r.get('reference')})):
+        out.append(_undrawn('E167', f'{ref} (reference)', 'the reference of its calyx\'s arms'))
+    return out
+
+
 ADAPTERS: Dict[str, Callable[[], List[dict]]] = {'E134': e134_points, 'E135': e135_points, 'E136': e136_points,
                                                  'E139': e139_points, 'E141': e141_points, 'E142': e142_points,
                                                  'E144': e144_points, 'E145': e145_points, 'E149': e149_points,
                                                  'E161': e161_points, 'E162': e162_points, 'E163': e163_points,
-                                                 'E164': e164_points}
+                                                 'E164': e164_points, 'E167': e167_points}
 # the canonical names (CLAUDE.md), for an experiment not yet in the index as completed
 CANONICAL = {'E134': 'the models as populations at every recorded stage',
              'E135': 'the antennal lobe held to the recorded PN dendrites',
@@ -1193,7 +1277,9 @@ CANONICAL = {'E134': 'the models as populations at every recorded stage',
                      'along the coupling',
              'E163': 'the feedforward forms at the claws under the stage target',
              'E164': "the evenness of APL's weights under the stage target: APL's counted synapses evened among KCs "
-                     "and over a KC's claws in the best family, with the two leads of the KC-specific gains checked"}
+                     "and over a KC's claws in the best family, with the two leads of the KC-specific gains checked",
+             'E167': "the inhibition among KCs by calyx neighbourhood, and the features of the hemibrain's matrix moved "
+                     "into the male CNS's two calyces"}
 
 
 def floors() -> Dict[str, float]:

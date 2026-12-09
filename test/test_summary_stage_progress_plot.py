@@ -714,6 +714,79 @@ def test_e164_on_its_shared_tables():
     assert (undrawn.why == 'a control of the arms (a yardstick, not a model)').all()
 
 
+def test_e167_hemibrain_arms_on_t_and_male_arms_from_their_calyx_familys_own_value(results):
+    ws = ['real', 'P1', 'P2', 'P3']
+    hemi = lambda ch, cls, form, draw, dose, **x: dict(_class_rec(ch, cls=cls), source='E167', form=form, draw=draw,
+                                                       dose=dose, **{'flagged_wirings': {}, **x})
+    male = lambda ch, cls, cx, form, dose, **x: dict(_class_rec(ch, cls=cls), source='E167', form=form, draw=0,
+                                                     dose=dose, wirings=ws, reference=f'{cx}_family',
+                                                     **{'flagged_wirings': {}, **x})
+    sc = dict(classes={
+        'D5.8_inhadd1000': dict(_class_rec(-0.11, cls='holds'), source='E141'),
+        'DA1-D1.8': hemi(-0.12, 'holds', 'DA', 1, 'D1.8', near_tie=True),
+        'DA0-D5.8': hemi(-0.13, "strength at another view's cost", 'DA', 0, 'D5.8'),
+        'ZP0-D5.8': dict(hemi(-0.11, 'no class', 'ZP', 0, 'D5.8', flagged_wirings={'P4': 'response rate ρ, APL on'}),
+                         reasons=['leaves a realism band on P4']),
+        'R_D5.8': dict(_class_rec(-0.12, cls='holds'), source='E144', wirings=ws, reference='R_family'),
+        'R-KD-D5.8': male(-0.12, 'holds', 'R', 'KD', 'D5.8'),
+        'L-KS-D5.8': dict(male(-0.16, 'no class', 'L', 'KS', 'D5.8'), reasons=['a hold fails: L-KS-D5.8_megamat_real'])})
+    hw = [*S.T_WIRINGS, *ws]
+    apl = _apl({'family': 0.06, 'DA1-D1.8': 0.065, 'DA0-D5.8': 0.07, 'R_family': 0.05, 'R-KD-D5.8': 0.06},
+               key='variant', wirings=sorted(set(hw)))
+    mega = _mega({'R_family': lambda w: 1.0 if w in ws else 9.0})
+    mega.loc[mega.half == 'held', ['stage', *S.STAGES]] = 5.0     # the held-out half is not the family's level
+    pan = _panels({'R_family': 1.2}, key='variant', wirings=ws)
+    _write(results / 'E167_calyx_neighbourhood_kckc', {'score.json': sc, 'score_apl16.csv': apl,
+                                                       'score_megamat.csv': mega, 'score_panels.csv': pan})
+    pts = S.e167_points()
+    lab = {v: S._e167_label(v, sc['classes'][v]) for v in sc['classes']}
+    assert lab['DA1-D1.8'] == "DA1-D1.8: the matrix by claw distance alone, second draw, KC–KC ×1.8, on E139's B at 1000"
+    assert lab['R-KD-D5.8'].startswith("the male CNS's right calyx: D5.8 (B with the calyx's KC–KC ×5.83), its matrix "
+                                       "given the hemibrain's density")
+    # a hemibrain arm that holds fills, read as fitted on T against the held-out half; its popup names the near-tie
+    d = _pt(pts, lab['DA1-D1.8'], 'stage_error')
+    assert d['drawn'] and d['filled'] and d['value'] == pytest.approx(0.9 - 0.12) and d['reading'] == S.T_HELD
+    assert json.loads(d['popup'])['cls'] == 'holds, a near-tie'
+    assert _pt(pts, lab['DA1-D1.8'], 'apl_loss')['value'] == pytest.approx(0.06 + 0.005)
+    a = _pt(pts, lab['DA0-D5.8'], 'stage_error')
+    assert a['drawn'] and not a['filled'] and a['why'].startswith("strength at another view's cost: not a hold")
+    z = [p for p in pts if p['variant'] == lab['ZP0-D5.8']]
+    assert z and not any(p['drawn'] for p in z) and 'realism' in z[0]['why']
+    # a male arm is drawn from its calyx's own family against all the flies, hollow even where it holds
+    r = _pt(pts, lab['R-KD-D5.8'], 'stage_error')
+    assert r['drawn'] and not r['filled'] and "another brain's wiring" in r['why']
+    assert r['value'] == pytest.approx(1.0 - 0.12) and "right calyx's 4 wirings" in r['reading']
+    assert json.loads(r['popup'])['level'] == pytest.approx(1.0)
+    assert _pt(pts, lab['R-KD-D5.8'], 'validation2')['value'] == pytest.approx(1.2 + 0.01)
+    assert _pt(pts, lab['R-KD-D5.8'], 'apl_loss')['value'] == pytest.approx(0.05 + 0.01)
+    lk = [p for p in pts if p['variant'] == lab['L-KS-D5.8']]
+    assert lk and not any(p['drawn'] for p in lk) and lk[0]['why'].startswith(S.NOT_HELD)
+    # the reads beside and the references have no point
+    for v in ('D5.8_inhadd1000 (beside)', 'R_D5.8 (beside)', 'family (reference)', 'R_family (reference)'):
+        assert not _pt(pts, v, 'stage_error')['drawn']
+    assert {p['variant'] for p in pts if p['drawn']} == {lab[v] for v in ('DA1-D1.8', 'DA0-D5.8', 'R-KD-D5.8')}
+
+
+@pytest.mark.skipif(not (S.RESULTS / 'E167_calyx_neighbourhood_kckc' / 'score.json').exists(),
+                    reason='the shared results are not mounted')
+def test_e167_on_its_shared_tables():
+    """On E167's own score: its arms but those outside a realism band on a wiring (ZP0 at D5.8) and those whose hold
+    fails (L's KD and KS at D5.8) are drawn at their level plus their change, the hemibrain's on T against the
+    held-out half; only a hemibrain arm classed as holding fills."""
+    sc = json.loads((S.RESULTS / 'E167_calyx_neighbourhood_kckc' / 'score.json').read_text())
+    own = {v: r for v, r in sc['classes'].items() if r.get('source') == 'E167'}
+    pts = pd.DataFrame(S.e167_points())
+    drawn = pts[pts.drawn]
+    lab = {v: S._e167_label(v, r) for v, r in own.items()}
+    assert set(drawn.variant) == {lab[v] for v in own if v not in ('ZP0-D5.8', 'L-KD-D5.8', 'L-KS-D5.8')}
+    filled = {lab[v] for v, r in own.items() if r['cls'] == 'holds' and not r.get('wirings')}
+    assert set(drawn[drawn.filled].variant) == filled
+    for v in filled | {lab['DA0-D5.8']}:
+        x = drawn[(drawn.variant == v) & (drawn.series == 'stage_error')].iloc[0]
+        assert x.reading == S.T_HELD
+        assert x.value == pytest.approx(S.levels()['stage_error'] + json.loads(x.popup)['change'], abs=1e-12)
+
+
 def test_only_a_hold_fills():
     assert S._class_hollow('holds') is None
     for cls in ('megamat only', "one stage at another's cost", "strength at another view's cost", 'does not improve'):

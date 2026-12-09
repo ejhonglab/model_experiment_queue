@@ -27,7 +27,9 @@ the APL16 Summary's buttons read them. A name is one of:
   - 'E158': a new cell of the grid ('a1000_k5p832_b1', ...), by E158_calyx_grid_reads' `run_location` (a saved cell is
     read from its own experiment);
   - 'E161', 'E162', 'E163' and 'E164': each experiment's `load_variant_run`, which reads only runs under its committed
-    lock (E163's arm is '<arm>_<base>', e.g. 'C1_fam'; E162's 'U<coupling>').
+    lock (E163's arm is '<arm>_<base>', e.g. 'C1_fam'; E162's 'U<coupling>');
+  - 'E167': its arms ('<form><draw>-<dose>' on the hemibrain, e.g. 'DA0-D5.8'; '<calyx>-<form>-<dose>' on a male
+    calyx, e.g. 'R-KD-D5.8') on their calyx's four wirings (its `wirings_of`), from its reads under its committed lock.
 The figures go to <shared>/results/apl_effect/matrices/<name>.png, where the page builder embeds them.
 
 A stage-target figure is drawn once and kept (STAGE_INDEX records its label and the wirings read; saved runs do not
@@ -150,6 +152,18 @@ def _e158_loader(arm: str, wiring: str):
     return None if loc is None else _step3(*loc)
 
 
+def _e167_loader(arm: str, wiring: str):
+    """An E167 arm's read on a wiring (its read folders), None if absent or read under another lock than the committed
+    one (as E164's `load_variant_run`)."""
+    from experiments import E167_calyx_neighbourhood_kckc as E
+    from kcq import stage_readings as R
+    try:
+        run = R.load_step3_run(E.point_tag(E.Point(arm, APL16, wiring)), dirs=E.read_dirs())
+    except FileNotFoundError:
+        return None
+    return run if (run.info or {}).get('lock_sha256') == E.require_lock()['sha256'] else None
+
+
 SOURCES: Dict[str, Callable[[str, str], object]] = {
     'E136': _e136_loader,
     'E135': _e135_loader,
@@ -165,14 +179,19 @@ SOURCES: Dict[str, Callable[[str, str], object]] = {
     'E162': _variant_loader('E162_local_apl'),
     'E163': _variant_loader('E163_claw_forms'),
     'E164': _variant_loader('E164_apl_evenness_stages'),
+    'E167': _e167_loader,
 }
 
 
 def wirings(source: str = 'E136', arm: str = '') -> Tuple[str, ...]:
-    """The wirings a source's arm is read on: E136's eight, or for E144 its calyx's (WIRINGS_OF)."""
+    """The wirings a source's arm is read on: E136's eight, or for E144 its calyx's (WIRINGS_OF), for E167 its arm's
+    calyx's four (`wirings_of`)."""
     if source == 'E144':
         from experiments import E144_a1_malecns_calyces as E
         return tuple(E.WIRINGS_OF[arm.partition('_')[0]])
+    if source == 'E167':
+        from experiments import E167_calyx_neighbourhood_kckc as E
+        return tuple(E.wirings_of(arm))
     from experiments import E136_stage_population_fit as F
     return tuple(F.WIRINGS)
 

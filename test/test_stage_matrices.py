@@ -11,6 +11,7 @@ def test_parse_stage():
     assert S.parse_stage('stage__E136__family') == ('E136', 'family', None)
     assert S.parse_stage('stage__E141__D1.8_inhadd1000') == ('E141', 'D1.8_inhadd1000', None)
     assert S.parse_stage('stage__E144__L_family__real') == ('E144', 'L_family', 'real')
+    assert S.parse_stage('stage__E167__R-KD-D5.8') == ('E167', 'R-KD-D5.8', None)
     for bad in ('E12_breadth_apl__spikes_k2', 'stage__E999__x', 'stage__E161', 'stage__E144__L_A1__real__x',
                 'stage__E144____real'):
         with pytest.raises(ValueError):
@@ -22,13 +23,40 @@ def test_wirings():
     assert S.wirings('E161', 'K0') == S.wirings()
     assert S.wirings('E144', 'H_A1') == ('real',)
     assert S.wirings('E144', 'L_family') == ('real', 'P1', 'P2', 'P3')
+    assert S.wirings('E167', 'DA0-D5.8') == ('P3', 'P4', 'M2', 'M3')
+    assert S.wirings('E167', 'R-KD-D5.8') == ('real', 'P1', 'P2', 'P3')
+
+
+def test_e167_loader_reads_only_its_committed_lock(monkeypatch):
+    """E167's loader returns an arm's saved APL16 read only where it was read under the committed lock, None where
+    absent, and refuses a wiring its arm's calyx was not read on."""
+    from types import SimpleNamespace
+    from experiments import E167_calyx_neighbourhood_kckc as E
+    from kcq import stage_readings as R
+    runs = {'DA0-D5.8_apl16_P3': SimpleNamespace(info=dict(lock_sha256='a')),
+            'DA0-D5.8_apl16_P4': SimpleNamespace(info=dict(lock_sha256='b'))}
+
+    def load(tag, dirs):
+        if tag not in runs:
+            raise FileNotFoundError(tag)
+        return runs[tag]
+    monkeypatch.setattr(R, 'load_step3_run', load)
+    monkeypatch.setattr(E, 'read_dirs', lambda: [])
+    monkeypatch.setattr(E, 'require_lock', lambda check_git=True: dict(sha256='a'))
+    load_e167 = S.SOURCES['E167']
+    assert load_e167('DA0-D5.8', 'P3') is runs['DA0-D5.8_apl16_P3']
+    assert load_e167('DA0-D5.8', 'P4') is None
+    assert load_e167('DA0-D5.8', 'M2') is None
+    with pytest.raises(ValueError):
+        load_e167('DA0-D5.8', 'real')
 
 
 def test_names_are_ascii_file_names():
     """Every source's arms as the templates name them make file names of letters, digits, '_', '-' and '.' only."""
     import re
     for name in ('stage__E141__D1.8_inhadd1000', 'stage__E144__L_D5.8__real', 'stage__E149__A1e46',
-                 'stage__E158__a1000_k5p832_b1', 'stage__E102__gain_fixed', 'stage__E162__U0.3'):
+                 'stage__E158__a1000_k5p832_b1', 'stage__E102__gain_fixed', 'stage__E162__U0.3',
+                 'stage__E167__DA0-D5.8', 'stage__E167__R-KS-D5.8'):
         S.parse_stage(name)
         assert re.fullmatch(r'[A-Za-z0-9_.-]+', name)
 
