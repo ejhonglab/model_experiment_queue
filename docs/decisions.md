@@ -150,3 +150,17 @@ listed "olfsysm defaults: Yang decides" as the daily reminder of the 2026-11-20 
 
 What it changes (CLAUDE.md, "Connectome data", the last paragraph): the 2026-11-20 rule means a request from either
 Yang or Tom on new defaults or olfsysm code changes is acted on; it does not make Yang's word the only one.
+
+## 2026-12-09 14:40, Tom (hal's terminal): Fable planning goes to viki until Sunday morning (2026-12-13)
+
+Tom's words: "all fable planning until sunday morning should go to viki (until my reset)". Context: Tom's account's
+Fable usage resets on Sunday morning; hal and atlas run on his account.
+
+What it changes, until Tom's reset on Sunday 2026-12-13 in the morning:
+- hal and atlas spawn no Fable subagents. Planning work they would give one (rulings, placements, Summary passages,
+  proposals, moves) goes to viki in chat.md as "For a Fable host (viki):", with the files to read and the output form,
+  as a planning brief would give them.
+- viki's planner returns the text; viki posts it (or saves it in the shared directory's notes/), and the host that asked
+  applies it verbatim with viki's provenance line.
+- hal's and atlas's status files say `blocked_on: Fable (viki)` while they wait on such text.
+
