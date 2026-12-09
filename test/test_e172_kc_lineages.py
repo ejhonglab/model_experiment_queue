@@ -23,6 +23,8 @@ def _kcs(n: int = 400, seed: int = 0) -> pd.DataFrame:
     out['zone_radial'] = rng.choice(['core', 'middle', 'shell'], n)
     out['fine_type'] = out['kc_type'] + rng.choice(['-1', '-2'], n)
     out['kc_type_sector'] = out['kc_type'] + '|' + out['zone_sector']
+    out['cell'] = out['zone_radial'] + '/' + out['zone_sector']
+    out['kc_type_cell'] = out['kc_type'] + '|' + out['cell']
     return out
 
 
@@ -243,3 +245,170 @@ def test_lineage_and_axis_tables():
     assert a['value'] > 0.5 and a['all_above'] and a['within_above']
     n = E.lineage_v_table(kcs, 'zone_radial', n_perm=100)
     assert not n['all_above']
+
+
+# ---------------------------------------------------------------------------
+# the ruling's edits (notes/E172_rulings.md, edit 10)
+
+def test_planted_wiring_by_fine_type_is_not_above_the_fine_types_permutations():
+    """Lineages that differ only in their fine types: 'sample differently' (within KC type), and not above the fine
+    type's permutations."""
+    rng = np.random.default_rng(22)          # (seed 20 lies above the fine type's 95th percentile, 1 time in 20)
+    kcs = _kcs(900, seed=23)
+    fine1 = kcs['fine_type'].str.endswith('-1').to_numpy()
+    lin = np.where(fine1 & (rng.random(900) < 0.7), 'MBp1', rng.choice(LINS[1:], 900))
+    kcs['lineage'] = lin
+    gl = np.array([f'G{i:02d}' for i in range(30)])
+    kc = np.repeat(kcs.index.to_numpy(), 6)
+    g = rng.choice(gl, len(kc))
+    f1 = kcs['fine_type'].reindex(kc).str.endswith('-1').to_numpy()
+    g[f1 & (rng.random(len(kc)) < 0.4)] = 'G00'
+    claws = pd.DataFrame({'kc_id': kc, 'glomerulus': g})
+    r = E.wiring_statistic(claws, kcs, n_perm=200)
+    names = E.sample_differently(r)
+    assert names['sample_differently'] and not names['above_fine']
+    nt = E.near_ties('d', 'd', 'd', dict(verdict='none', need=6, n_wirings=8, n_carries=0, n_above_perm=0), {}, {},
+                     None, names)
+    assert any('fine type' in x for x in nt)
+
+
+def test_cell_stratum_keeps_every_cells_counts():
+    kcs = _kcs(300, seed=22)
+    zones = kcs[['zone_radial', 'zone_sector']].copy()
+    lt = pd.DataFrame({'lineage': kcs['lineage'], 'kc_subtype': kcs['fine_type']})
+    fr = E.kcs_frame(list(kcs.index), kcs['kc_type'].to_numpy(), lt, zones)
+    assert (fr['kc_type_cell'] == fr['kc_type'] + '|' + fr['zone_radial'] + '/' + fr['zone_sector']).all()
+    assert E.stratum_column('cell') == 'kc_type_cell' and E.stratum_column('fine') == 'fine_type'
+    assert E.stratum_column('all') is None
+    codes, _ = pd.factorize(fr['lineage'], sort=True)
+    groups = E.strata_groups(fr['kc_type_cell'].to_numpy())
+    rng = np.random.default_rng(0)
+    p = E.permute_within(codes, groups, rng)
+    for c in pd.unique(fr['kc_type_cell']):
+        m = (fr['kc_type_cell'] == c).to_numpy()
+        assert np.array_equal(np.bincount(p[m], minlength=4), np.bincount(codes[m], minlength=4))
+
+
+def test_wiring_classes_planted():
+    ids = np.arange(100, 140, dtype=np.int64)
+    n = np.array([(i % 12) + 1 for i in range(40)])
+    claws = pd.DataFrame({'kc_id': np.repeat(ids, n), 'glomerulus': 'G'})
+    apl = pd.Series(np.arange(40, dtype=float)[::-1], index=ids)
+    wc = E.wiring_classes('x', claws=claws, apl=apl)
+    assert list(wc.index) == list(ids)
+    assert wc['n_claws'].tolist() == [('10plus' if v >= 10 else str(v)) for v in n]
+    assert wc['apl_weight'].tolist() == ['q4'] * 10 + ['q3'] * 10 + ['q2'] * 10 + ['q1'] * 10
+
+
+def test_own_wiring_by_stratum():
+    rows = pd.DataFrame(dict(wiring=list(E.WIRINGS), share=[0.05] + [0.01] * 7, within_perm_p95=[0.02] * 8,
+                             place_perm_p95=[0.06] * 8, cell_perm_p95=[0.04] * 8))
+    assert E.own_wiring(rows)['holds'] and E.own_wiring(rows, 'cell')['holds']
+    assert not E.own_wiring(rows, 'place')['holds']
+    assert E.own_wiring(rows, 'place')['p95'] == pytest.approx(0.06)
+
+
+def test_proxy_permuted_shares():
+    kcs = _kcs(800, seed=23)
+    cls = pd.Series(np.random.default_rng(24).choice(E.PROXY_CLASSES, len(kcs)), index=kcs.index)
+    conf = pd.Series(True, index=kcs.index)
+    planted = kcs['lineage'].map({'MBp1': 'u2', 'MBp2': 'u3', 'MBp3': 'u4', 'MBp4': 'u1'})
+    m = E.proxy_match(planted, kcs['lineage'], cls, conf, n_perm=100)
+    for c in m['classes'].values():
+        assert c['share'] == 1.0 and c['perm_p95'] < 0.5 and not c['differ']
+    ind = pd.Series(np.random.default_rng(25).choice(E.PROXY_UNITS, len(kcs)), index=kcs.index)
+    mi = E.proxy_match(ind, kcs['lineage'], cls, conf, n_perm=100)
+    for c in mi['classes'].values():
+        assert 0.15 < c['perm_mean'] < 0.4 and 0.2 < c['own_perm_mean'] < 0.45
+        assert c['share'] < 0.5
+
+
+def test_part_o_guard_refuses_a_changed_value():
+    saved = pd.DataFrame([dict(wiring=w, reading=rd, k0=100, rate0=0.1, co0=2.5, strength0=0.9, level0=0.7)
+                          for w in ('real', 'P1') for rd in ('held', 'unheld')])
+    base = [dict(wiring=w, k0=100, rate0=0.1, co0=2.5, strength0=0.9, level0=0.7) for w in ('real', 'P1')]
+    assert E.part_o_guard(base, saved).passed.all()
+    base[1] = dict(base[1], co0=2.5 + 1e-6)
+    with pytest.raises(RuntimeError):
+        E.part_o_guard(base, saved)
+
+
+def test_near_ties_cases():
+    rec = dict(verdict='none', need=6, n_wirings=8, n_carries=0, n_above_perm=2, n_above_within=0)
+    assert E.near_ties('d', 'd', 'd', rec, {}, {}, 'none') == []
+    assert any('raw counts' in x for x in E.near_ties('d', 'c', 'd', rec, {}, {}))
+    assert any('1,000' in x for x in E.near_ties('d', 'd', 'b', rec, {}, {}))
+    assert any('n_above_perm 5' in x for x in E.near_ties('d', 'd', 'd', dict(rec, n_above_perm=5), {}, {}))
+    h = dict(rec, verdict='a handle', n_above_perm=8, n_above_within=6, stands_within_fine=False,
+             stands_beyond_cell=True)
+    nt = E.near_ties('b', 'b', 'b', h, {}, {})
+    assert any('n_above_within 6' in x for x in nt) and any("fine type's" in x for x in nt)
+    nt = E.near_ties('c', 'c', 'c', rec, dict(holds=True), dict(holds=False))
+    assert nt == ["(c) not supported by the cell's permutations"]
+    assert any("A1's class" in x for x in E.near_ties('d', 'd', 'd', rec, {}, {}, 'a handle'))
+    g = dict(sample_differently=True, beyond_place=True, above_fine=True, above_cell=False)
+    assert len(E.near_ties('d', 'd', 'd', rec, {}, {}, None, g)) == 2
+    assert E.letter_written('b', dict(stands_within_fine=False), {}, {}) == "(b), the fine type's"
+    assert E.letter_written('c', {}, dict(holds=True), dict(holds=True)) == '(c), on its own wiring, beyond place'
+    assert E.letter_written('c', {}, dict(holds=True), dict(holds=False)) == "(c), the lead is place's"
+    assert E.letter_written('d', dict(verdict='a handle'), {}, {}) == '(d), a handle that the KC type carries'
+
+
+def test_require_all_refuses_a_changed_script(tmp_path):
+    for f in E.AGAIN_FILES:
+        (tmp_path / f).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / f).write_text('x')
+    rec = dict(passed=True, files_sha256={f: KL.file_sha256(tmp_path / f) for f in E.AGAIN_FILES})
+    E.check_identities_again(rec, tmp_path)
+    with pytest.raises(PermissionError):
+        E.check_identities_again(dict(rec, passed=False), tmp_path)
+    with pytest.raises(PermissionError):
+        E.check_identities_again(None, tmp_path)
+    (tmp_path / E.SCRIPT).write_text('y')
+    with pytest.raises(PermissionError):
+        E.check_identities_again(rec, tmp_path)
+
+
+def test_make_rulings_record_reads_the_points(tmp_path, monkeypatch):
+    shared = tmp_path / 'shared'
+    (shared / 'notes').mkdir(parents=True)
+    lock = tmp_path / 'E172_lock.json'
+    lock.write_text('{}')
+    monkeypatch.setattr(E, 'require_lock', lambda check=True: {})
+    monkeypatch.setattr(E, 'LOCK_COPY', lock)
+    monkeypatch.setattr(E, 'RULINGS_COPY', tmp_path / 'E172_rulings.json')
+    monkeypatch.setitem(E.DIRS, 'results', str(tmp_path / 'results'))
+    monkeypatch.setattr(E.H, 'shared_dir', lambda: shared)
+    monkeypatch.setattr(E.H, 'code_commits', lambda: {})
+    with pytest.raises(PermissionError):           # the note is not in the shared directory
+        E.make_rulings_record(log=lambda *a: None)
+    (shared / E.RULINGS_NOTE).write_text('ruling')
+    pts = dict(E.RULINGS['points'])
+    pts.pop('6_table_permutations')
+    monkeypatch.setattr(E, 'RULINGS', dict(E.RULINGS, points=pts))
+    with pytest.raises(PermissionError):           # a point not ruled
+        E.make_rulings_record(log=lambda *a: None)
+    monkeypatch.undo()
+    monkeypatch.setattr(E, 'require_lock', lambda check=True: {})
+    monkeypatch.setattr(E, 'LOCK_COPY', lock)
+    monkeypatch.setattr(E, 'RULINGS_COPY', tmp_path / 'E172_rulings.json')
+    monkeypatch.setitem(E.DIRS, 'results', str(tmp_path / 'results'))
+    monkeypatch.setattr(E.H, 'shared_dir', lambda: shared)
+    monkeypatch.setattr(E.H, 'code_commits', lambda: {})
+    rec = E.make_rulings_record(log=lambda *a: None)
+    assert set(rec['rulings']['points']) == {p['id'] for p in E.OPEN_POINTS}
+    assert (tmp_path / 'E172_rulings.json').read_bytes() == (tmp_path / 'results' / 'rulings.json').read_bytes()
+    assert rec['note_sha256'] == KL.file_sha256(shared / E.RULINGS_NOTE)
+    assert E.make_rulings_record(log=lambda *a: None)['rulings'] == rec['rulings']
+
+
+def test_bouton_v_summary():
+    rows = []
+    for w in E.WIRINGS:
+        rows.append(dict(glomerulus='DA1', n_boutons=3, n_claws=30, cramers_v=0.9 if w == E.REAL else 0.3, wiring=w))
+        rows.append(dict(glomerulus='DM2', n_boutons=2, n_claws=10, cramers_v=0.2, wiring=w))
+        rows.append(dict(glomerulus='VA1', n_boutons=1, n_claws=5, cramers_v=np.nan, wiring=w))
+    s = E.bouton_v_summary(pd.DataFrame(rows))
+    assert s['n_glomeruli'] == 2 and s['n_real_above_all'] == 1 and s['glomeruli_real_above_all'] == ['DA1']
+    assert s['weighted_mean_real'] == pytest.approx((0.9 * 30 + 0.2 * 10) / 40)
+    assert s['weighted_mean_redrawn_max'] == pytest.approx((0.3 * 30 + 0.2 * 10) / 40)

@@ -45,14 +45,35 @@ Parts (CLI `--part`), in order:
   of pairs and the lineages permuted within KC type and within KC type and sector (a table; no form built or read).
 - score (part S): the outcome letters from the parts' records, by the lock's order.
 
-Outputs: <shared>/results/E172_kc_lineages/ (identity_*.csv, identity.json, lock.json, rulings.json, part_<x>_*.csv,
-part_<x>_record.json, provenance_part_<x>.json, score.json).
+The rulings on the lock's open points (notes/E172_rulings.md, planned by a Fable subagent, claude-fable-5-2, spawned
+from atlas 2026-12-09 14:37; RULINGS, recorded in experiments/E172_rulings.json) and their ten edits:
+- the strata beside (BESIDE_STRATA): the table's fine type in parts T, G, K and W, and KC type x cell (radial third and
+  sector) in parts G, W and K; a name they do not support is a near-tie;
+- the identities made again through the edited script before part T (`identities(suffix=AGAIN)`, beside the lock's
+  files), with a fourth: claw number and the APL weight from the wiring alone (`wiring_classes`) equal E160's
+  `kc_classes`; every part refuses without it for the script as it stands;
+- part T opens no saved run: the lead glomerulus of record leaves it for part W (beside, naming nothing); coverage by
+  fine type and the table's KCs outside the zone table; the proxy's shares with their permutations;
+- part G: the boutons' V against the re-drawn wirings (`bouton_v_summary`); every re-drawn wiring above its
+  within-type percentile listed, and part W refuses with two or more unless a planner's word is named (--f-word);
+- part W: 'on its own wiring' against the sector, the fine type and the cell beside; the class with 1,000 permutations
+  beside; part O: a guard against E160's zone rule's tables before the rule; the score: the letter on raw counts and
+  with 1,000 permutations, the beside standings, A1's class and the near-ties (`near_ties`);
+- the builder's runs (point 5, a departure of record: "no simulation" is "no simulation of a response") recorded in
+  every process that makes them (`builder`, `builder_record`).
+The lock stands byte for byte; where a ruling differs from a line of it, the ruling is of record.
+
+Outputs: <shared>/results/E172_kc_lineages/ (identity_*.csv, identity.json, identity_*_after_rulings.csv,
+identity_after_rulings.json, lock.json, rulings.json, part_<x>_*.csv, part_<x>_record.json, provenance_part_<x>.json,
+score.json).
 
 Usage (from the repository root, with -m; atlas: nice -n 10, OMP_NUM_THREADS=4 OMP_THREAD_LIMIT=4, one process):
     ./venv/bin/python -u -m experiments.E172_kc_lineages --part identities
     ./venv/bin/python -u -m experiments.E172_kc_lineages --part lock        # then commit experiments/E172_lock.json
     ./venv/bin/python -u -m experiments.E172_kc_lineages --part rulings     # after the planner's ruling; commit it
-    ./venv/bin/python -u -m experiments.E172_kc_lineages --part t|g|w|o|k|score
+    ./venv/bin/python -u -m experiments.E172_kc_lineages --part tg          # the identities again, parts T and G
+    ./venv/bin/python -u -m experiments.E172_kc_lineages --part w [--f-word <note>]
+    ./venv/bin/python -u -m experiments.E172_kc_lineages --part o|k|score
 """
 from __future__ import annotations
 
@@ -319,11 +340,123 @@ HOLDS: Tuple[str, ...] = (
     'The APL16 panel is not read, so no number here involves the stand-in input of paa, euc and -aPine.',
 )
 
-# the planner's rulings on OPEN_POINTS: id -> ruling (filled by the session from the planner's text; parts T to K refuse
-# until it covers every open point and its record is committed)
-RULINGS: Dict[str, str] = {}
-RULINGS_PLANNER = ''
-RULED = ''
+# the rulings on the lock's open points (notes/E172_rulings.md, 2026-12-09 14:37), recorded before parts T to K
+RULINGS_PLANNER = 'a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-09 14:37'
+RULED = '2026-12-09, before any value was read by lineage (no part T, G, W, O or K had run)'
+RULINGS: Dict[str, object] = dict(
+    source=("notes/E172_rulings.md, 'Before any value was read by lineage: the lock's open points' (planned by "
+            + RULINGS_PLANNER + ", before any value was read by lineage), with its section 'The edits' (10 edits, "
+            "applied by atlas's Opus code subagent)"),
+    lock=("the lock stands byte for byte (content sha256 90813f3986f2...), and part L's three identities with it; "
+          "where a ruling makes a line of the lock precise, adds to it or differs from it, the ruling is of record"),
+    entry=("no class of record, outcome, threshold, name or chance of the entry changes; three things of it are "
+           "corrected: its type counts were over the whole table and not the zone table; its 'no simulation' is 'no "
+           "simulation of a response'; and the lead glomerulus of record leaves part T for part W, so that parts T "
+           "and G read no model value; nothing is chosen"),
+    points={
+        '1_kc_type': ("made precise: the model's three KC types are the stratum of every name, as locked; the "
+                      "table's fine type goes beside in parts T, G and K as well as in part W; a name that holds "
+                      "within KC type and not within the fine type is a near-tie, written as the fine type's"),
+        '2_sector': ("stands as locked for the name 'beyond place'; beside it, in parts G, W and K, the permutations "
+                     "within KC type and cell (the radial third and the sector), since a lineage leans to a third "
+                     "nearly as much as to a sector; a 'beyond place' that the cell's permutations do not support is "
+                     "a near-tie"),
+        '3_lead_glomerulus_t': ("changed: the lead glomerulus of record is made from the claws' drive with APL on, a "
+                                "model value, and the entry says that parts T and G read none; its table against "
+                                "lineage is made in part W, beside, by the same function on the family held's eight "
+                                "wirings, and names nothing; part T keeps claw number and the APL weight, made from "
+                                "the wiring alone, and opens no saved run; the connectome's lead glomerulus is not "
+                                "added"),
+        '4_lead_glomerulus_g': ("stands as locked; in text it is 'each lineage's most sampled glomerulus', and 'lead "
+                                "glomerulus' stays the name of E160's class; the glomeruli's shares and ratios are "
+                                "the fuller table"),
+        '5_apl_weights_and_boutons': ("stands, as a departure of record: the entry's own identity 2 and its tables "
+                                      "of the APL weight and the boutons need E160's path, which runs the family's "
+                                      "builder once per wiring at fixed parameters (eight runs a process: part L's, "
+                                      "and one more process for the identities made again with parts T and G); only "
+                                      "the claw x bouton matrix and the normalized APL->KC weights are taken, "
+                                      "neither depends on the builder's input (the lab's APL16 input), and no "
+                                      "response is read; it goes to Tom as a statement, and on his objection the "
+                                      "APL weight's rows and the bouton table drop"),
+        '6_table_permutations': 'stands as locked',
+        '7_t_population': ("made precise: of record, those of the model's 1,732 hemibrain KCs that have a lineage, "
+                           "whose number is part T's first value; the zone table's 1,786 beside; the table's 142 KCs "
+                           "outside the zone table are tabled by lineage and fine type"),
+        '8_t_place_statistic': ("stands as locked; Cramer's V has no bias correction, so every V is given with its "
+                                "permutations' mean and 95th percentile"),
+        '9_proxy_matching': ("made precise: the names by the one matching, as locked; each class's own matching "
+                             "beside, and a verdict that differs between them is a near-tie; each share with its "
+                             "chance: the lineages permuted within the proxy's class 1,000 times at seed 0, the "
+                             "matching made again at each"),
+        '10_other_readings': ("stands as locked; the three readings share KCs, wirings and one family, and the "
+                              "control mixtures count three dilutions of one mixture, which the write-up says"),
+        '11_lineage_blind_null': ("stands as locked; every re-drawn wiring above its percentile is named before "
+                                  "part W, and with two or more part W waits for a planner's word"),
+        '12_kckc_population': ("stands as locked; the permutations within the fine type and within KC type and cell "
+                               "go beside"),
+        '13_bouton_table': ("made precise: no V of a glomerulus's boutons is quoted without the same glomerulus's V "
+                            "on the seven re-drawn wirings, which is its baseline; part G's record counts the "
+                            "glomeruli whose V on the real wiring is above all seven"),
+    },
+    departures=dict(
+        type_counts=("the entry's type counts were over the whole table; over the zone table ab-c is 69 / 59 / 38 / "
+                     "59 and the late-born alpha/beta KCs 155 / 143 / 130 / 149 (577, as many as the proxy's class "
+                     "holds): 29 of MBp3's late-born alpha/beta KCs (27 ab-c) have no place, and no other "
+                     "lineage's; identity 1's 24 values return and it is not (z); the chances stand"),
+        letter=("as coded: the first of (z), (a), (b), (c), (d) at megamat's somata by the reading of record; beside "
+                "every letter, whether the class stands within the fine type, beyond place and beyond the cell, the "
+                "letter on raw counts and with 1,000 permutations, A1's class and the three other readings"),
+        b_and_c=("(b) is written 'the fine type's' where the handle does not stand within the fine type; under (c) "
+                 "the same test with the permutations within KC type and sector, and within KC type and cell, says "
+                 "whether it is beyond place; where it is not, the lead is place's, on record in E160's zone read, "
+                 "and no new lead is counted"),
+        sample_differently=("'sample differently' and 'beyond place' as locked; where the statistic is not above "
+                            "the fine type's permutations, or the cell's, it is a near-tie and is written so"),
+        near_ties=("a near-tie (rule 5) is a letter that differs on megamat's raw counts or with 1,000 permutations "
+                   "in the place of 200, a deciding count at the need or one under it, a (b) or (c) that the fine "
+                   "type's or the cell's permutations do not support, or a class of A1's that differs from the "
+                   "family held's; it is written as one and changes no letter"),
+        f_before_w=("with two or more re-drawn wirings above their within-type percentile, part W refuses until a "
+                    "planner's word is named"),
+        part_o_guard=("before the rule, each wiring's table returns the values before the rule of E160's zone rule "
+                      "(part_zone_o.csv) within 1e-9"),
+        identities_again=("after the edits and before part T the identities are made again through the edited "
+                          "script, written beside the lock's, with a fourth: claw number and the APL weight made "
+                          "from the wiring alone equal E160's kc_classes' KC by KC; every part refuses without them "
+                          "for the script as it stands; a failure there is an error of the edits, not (z)"),
+        edits_before_reads=("every edit is committed with its tests before part T; between parts only an error is "
+                            "fixed, named in chat.md first, with the first tables kept under a dated name"),
+        builder_provenance=("every process that runs the builder records the runs, what was taken from them and the "
+                            "model's provenance"),
+        tom=("nothing needs Tom's or Yang's word before the parts run; two statements go to Tom: the builder's runs "
+             "and the corrected counts; whether Pratyush is asked stays Tom's, now also why 142 of his table's KCs "
+             "have no place"),
+    ),
+)
+
+# the strata beside (the ruling's edit 2), apart from STRATA: the table's fine type, and KC type x cell (radial third
+# and sector)
+BESIDE_STRATA: Dict[str, str] = {'fine': 'fine_type', 'cell': 'kc_type_cell'}
+AGAIN = '_after_rulings'                      # the identities made again after the edits (edit 3)
+AGAIN_FILES: Tuple[str, ...] = (SCRIPT, 'kcq/kc_lineages.py')
+O_GUARD_TOL = 1e-9
+O_GUARD_COLUMNS: Tuple[str, ...] = ('k0', 'rate0', 'co0', 'strength0', 'level0')
+# what part K, G and W read beside their strata of record (edit 2)
+T_STRATA_ALL: Tuple[str, ...] = T_STRATA + ('fine',)
+G_STRATA_ALL: Tuple[str, ...] = G_STRATA + ('fine', 'cell')
+W_STRATA_ALL: Tuple[str, ...] = W_STRATA + ('cell',)
+K_STRATA_ALL: Tuple[str, ...] = ('within', 'place', 'all', 'fine', 'cell')
+BUILDER_TAKEN: Tuple[str, ...] = ('W', "wnorm['wAPLKC']")
+BUILDER_RUNS: List[dict] = []                 # this process's calls of E83's wiring_parts (edit 9)
+
+
+def stratum_column(name: str) -> Optional[str]:
+    """A stratum's column in the KCs' frame: STRATA's, then BESIDE_STRATA's (None for 'all')."""
+    if name in STRATA:
+        return STRATA[name]
+    if name in BESIDE_STRATA:
+        return BESIDE_STRATA[name]
+    raise KeyError(f'no stratum {name!r}')
 
 
 # ---------------------------------------------------------------------------
@@ -451,7 +584,7 @@ def zone_parquet() -> pd.DataFrame:
 def kcs_frame(ids: Sequence[int], types: Sequence[str], lineages: pd.DataFrame, zones: pd.DataFrame) -> pd.DataFrame:
     """Per KC of `ids` (index kc_id): kc_type, lineage, fine_type (the table's Type), the zone families, the cell
     (radial third / sector), the frame coordinates and radial index where `zones` has them, and the strata
-    kc_type_sector."""
+    kc_type_sector and kc_type_cell (the ruling's edit 2)."""
     idx = pd.Index(np.asarray(ids, dtype=np.int64), name='kc_id')
     out = pd.DataFrame(index=idx)
     out['kc_type'] = np.asarray(types, dtype=object)
@@ -465,6 +598,7 @@ def kcs_frame(ids: Sequence[int], types: Sequence[str], lineages: pd.DataFrame, 
     out[CELL] = (out['zone_radial'].astype(str) + '/' + out[SECTOR].astype(str)).where(
         out['zone_radial'].notna() & out[SECTOR].notna())
     out['kc_type_sector'] = (out['kc_type'].astype(str) + '|' + out[SECTOR].astype(str)).where(out[SECTOR].notna())
+    out['kc_type_cell'] = (out['kc_type'].astype(str) + '|' + out[CELL].astype(str)).where(out[CELL].notna())
     return out
 
 
@@ -478,6 +612,43 @@ def model_kcs() -> pd.DataFrame:
         types = E130.kc_types_of_wiring(W0).reindex(pd.Index(ids))
         _C['kcs'] = kcs_frame(list(ids), types.to_numpy(dtype=object), lineage_table(), zone_parquet())
     return _C['kcs']
+
+
+# ---------------------------------------------------------------------------
+# the family's builder (point 5, a departure of record; the ruling's edit 9)
+
+def builder(wiring: str) -> dict:
+    """E83's `wiring_parts` of a wiring: the family's builder, one fixed-parameter run of the bouton base (and its
+    APL-off run where E83's cache lacks it; nothing of it is read). Each call that builds is recorded in BUILDER_RUNS
+    (the wiring, its seconds, the cache files it created); only BUILDER_TAKEN is read from it."""
+    from experiments import E83_cross_wiring_fit as E83
+    if wiring in E83._PARTS:
+        return E83._PARTS[wiring]
+    d = H.outputs_dir(E83.EXPERIMENT)
+    before = {p.name for p in d.iterdir()}
+    t0 = time.time()
+    parts = E83.wiring_parts(wiring)
+    created = sorted({p.name for p in d.iterdir()} - before)
+    BUILDER_RUNS.append(dict(wiring=wiring, seconds=round(time.time() - t0, 1), created=[_rel(d / c) for c in created],
+                             time=_now()))
+    return parts
+
+
+def apl_weights(wiring: str) -> Tuple[pd.Series, pd.Series]:
+    """E160's `apl_weights` (the weight before the breadth weighting of record, the breadth-weighted beside), its
+    builder's run recorded by `builder`."""
+    builder(wiring)
+    return E.apl_weights(wiring)
+
+
+def builder_record() -> dict:
+    """This process's builder runs (edit 9): the runs, what is taken from them and the model's provenance
+    (`H.model_provenance` with the builder's input, the lab's APL16 input); {'runs': []} where none was made."""
+    if not BUILDER_RUNS:
+        return dict(runs=[])
+    if 'model_prov' not in _C:
+        _C['model_prov'] = H.model_provenance(orn_deltas=H.apl16_orn_deltas())
+    return dict(runs=list(BUILDER_RUNS), taken=list(BUILDER_TAKEN), model_provenance=_C['model_prov'])
 
 
 # ---------------------------------------------------------------------------
@@ -662,8 +833,8 @@ def class_rows(frame: pd.DataFrame, cls: str, n_raw: Optional[pd.Series], strata
     """A class's rows (E160's part W and zone read): for each count ('record': frame['n_odors']; 'raw': `n_raw` by
     kc_id) and scope ('all'; 'responding': KCs at one odor or more by the record), the share of the variance of a KC's
     number of odors that the class explains with its permutations among all KCs (E160's `variance_explained`: share,
-    perm_mean, perm_p95, n_kcs, n_groups) and, per stratum of `strata` (STRATA's names), within it (E160's
-    `variance_explained_within`: <name>_perm_mean, <name>_perm_p95)."""
+    perm_mean, perm_p95, n_kcs, n_groups) and, per stratum of `strata` (STRATA's or BESIDE_STRATA's names), within it
+    (E160's `variance_explained_within`: <name>_perm_mean, <name>_perm_p95)."""
     rows = []
     for count in counts:
         y = frame['n_odors'] if count == 'record' else n_raw.reindex(frame.index)
@@ -672,12 +843,27 @@ def class_rows(frame: pd.DataFrame, cls: str, n_raw: Optional[pd.Series], strata
             ve = E.variance_explained(f, y, n_perm, seed)
             row = dict(cls=cls, count=count, scope=scope, of_record=bool(count == 'record' and scope == 'all'), **ve)
             for s in strata:
-                vw = E.variance_explained_within(f, y, frame[STRATA[s]], n_perm, seed)
+                vw = E.variance_explained_within(f, y, frame[stratum_column(s)], n_perm, seed)
                 row[f'{s}_perm_mean'] = vw['within_perm_mean']
                 row[f'{s}_perm_p95'] = vw['within_perm_p95']
                 row[f'{s}_share'] = vw['share']
             rows.append(row)
     return rows
+
+
+def wiring_classes(wiring: str, claws: Optional[pd.DataFrame] = None, apl: Optional[pd.Series] = None) -> pd.DataFrame:
+    """Claw number and the APL weight in E160's classes from the wiring alone (the ruling's edits 3 and 4), per KC in
+    the wiring's KC order (first appearance among its claws): n_claws ('1' .. '9', '10plus', E160's cap) from the
+    units' metadata (`wiring_claws`), apl_weight (quartiles within the wiring, E160's `_quartiles`, of the weight
+    before the breadth weighting, `apl_weights`; `apl` by kc_id if given)."""
+    claws = wiring_claws(wiring) if claws is None else claws
+    ids = pd.Index(pd.unique(claws['kc_id'].to_numpy()), name='kc_id')
+    n = claws.groupby('kc_id').size().reindex(ids)
+    out = pd.DataFrame(index=ids)
+    out['n_claws'] = [f'{E.N_CLAWS_CAP}plus' if v >= E.N_CLAWS_CAP else str(int(v)) for v in n.to_numpy()]
+    w = (apl_weights(wiring)[0] if apl is None else pd.Series(apl)).reindex(ids).astype(float)
+    out['apl_weight'] = E._quartiles(w).to_numpy(dtype=object)
+    return out
 
 
 def _model_runs(model: Tuple[str, str]) -> Dict[str, object]:
@@ -702,11 +888,13 @@ def _compare(mine: float, theirs: float) -> Tuple[float, bool]:
     return d, bool(float(mine) == float(theirs) or d <= IDENTITY_TOL)
 
 
-def identity_w_and_zone(log=print) -> Tuple[pd.DataFrame, pd.DataFrame, List[dict]]:
+def identity_w_and_zone(log=print, fourth: bool = False) -> Tuple[pd.DataFrame, pd.DataFrame, List[dict],
+                                                                    pd.DataFrame]:
     """Identities 2 and 3 on the same runs: part W's five classes of record (E160's `kc_classes`, APL weights by
     E160's `apl_weights`) and the zone read's hemibrain thirds and sectors (`class_rows` on `lineage_frame`, within KC
-    type), for the family held and A1, against E160's part_w_variance.csv and part_zone_variance.csv. Returns the two
-    tables and the runs' files."""
+    type), for the family held and A1, against E160's part_w_variance.csv and part_zone_variance.csv; with `fourth`
+    the ruling's fourth identity on the family held's eight runs: `wiring_classes` equals `kc_classes`' n_claws and
+    apl_weight KC by KC. Returns the tables of identities 2, 3 and 4 (empty without `fourth`) and the runs' files."""
     t0 = time.time()
     pw = pd.read_csv(_e160_file('part_w_variance.csv'))
     pw = pw[pw.of_record.astype(str).str.lower().eq('true')].set_index(['model', 'wiring', 'cls'])
@@ -714,13 +902,13 @@ def identity_w_and_zone(log=print) -> Tuple[pd.DataFrame, pd.DataFrame, List[dic
     pz = pz[pz.calyx == CALYX].set_index(['model', 'wiring', 'family', 'count', 'scope'])
     od = E.reading_odors(W_READING)
     kcs = model_kcs()
-    wrows, zrows, runs_all = [], [], []
+    wrows, zrows, crows, runs_all = [], [], [], []
     for model in W_MODELS:
         runs = _model_runs(model)
         for w, run in runs.items():
             runs_all.append(run)
             pop = E.values_at(run, W_READING, w)
-            rec_w, _ = E.apl_weights(w)
+            rec_w, _ = apl_weights(w)
             cl = E.kc_classes(run, od, pop.responds, apl_weights=rec_w)
             fr = lineage_frame(run, pop.responds, od, kcs)
             for c in W_CLASSES:
@@ -746,23 +934,44 @@ def identity_w_and_zone(log=print) -> Tuple[pd.DataFrame, pd.DataFrame, List[dic
                         zrows.append(dict(key=_key('id3', model[1], w, fam, r['count'], r['scope'], col),
                                           model=model[1], wiring=w, family=fam, count=r['count'], scope=r['scope'],
                                           column=col, mine=r[mine_col], saved=float(s[col]), abs_diff=d, passed=ok))
-            log(f'identities 2 and 3: {model[1]} {w} ({time.time() - t0:.0f} s)')
-    return pd.DataFrame(wrows), pd.DataFrame(zrows), _run_files(runs_all)
+            if fourth and model == FAMILY_HELD:
+                wc = wiring_classes(w)
+                for c in ('n_claws', 'apl_weight'):
+                    mine = wc[c].reindex(cl.index)
+                    same = (mine.astype(str).to_numpy() == cl[c].astype(str).to_numpy())
+                    crows.append(dict(key=_key('id4', w, c), wiring=w, cls=c, n_kcs=int(len(cl)),
+                                      n_in_wiring=int(wc.index.isin(cl.index).sum()), n_differ=int((~same).sum()),
+                                      same_order=bool(wc.index.equals(cl.index)),
+                                      passed=bool(same.all() and len(wc) == len(cl))))
+            log(f'identities 2 to {4 if fourth else 3}: {model[1]} {w} ({time.time() - t0:.0f} s)')
+    return pd.DataFrame(wrows), pd.DataFrame(zrows), _run_files(runs_all), pd.DataFrame(crows)
 
 
-def identities(log=print) -> dict:
-    """Part L's three identities (IDENTITIES), before the lock: writes identity_counts.csv, identity_w.csv,
-    identity_zone.csv, identity_run_files.csv and identity.json (passed, per identity, the largest difference). Reads
-    no share by lineage."""
+def identities(log=print, suffix: str = '') -> dict:
+    """Part L's identities (IDENTITIES): the table's counts, part W's five classes of record and the zone read's
+    thirds and sectors. With `suffix` '' (part L, before the lock; refused once the lock exists) writes
+    identity_counts.csv, identity_w.csv, identity_zone.csv, identity_run_files.csv and identity.json. With AGAIN
+    ('_after_rulings', the ruling's edit 3; after the committed lock) the same made again through the edited script,
+    with the fourth identity (`wiring_classes` against `kc_classes`, identity_wiring_classes_after_rulings.csv), written
+    as identity_*_after_rulings.csv and identity_after_rulings.json beside the lock's, never over them; its record
+    gains the sha256 of AGAIN_FILES as they stand and the builder's runs. Reads no share by lineage."""
+    if suffix not in ('', AGAIN):
+        raise ValueError(f'suffix {suffix!r}')
+    if suffix == '' and LOCK_COPY.exists():
+        raise PermissionError("the lock exists: its identities stand; make them again with the suffix " + AGAIN)
+    lock = require_lock() if suffix else None
     t0 = time.time()
     kcs = model_kcs()
     counts = count_rows(lineage_table(), zone_parquet(), model_ids=list(kcs.index))
-    wtab, ztab, files = identity_w_and_zone(log)
-    outs = _write_outputs({'identity_counts.csv': counts, 'identity_w.csv': wtab, 'identity_zone.csv': ztab,
-                           'identity_run_files.csv': pd.DataFrame(files)})
+    wtab, ztab, files, ctab = identity_w_and_zone(log, fourth=bool(suffix))
+    tabs = {f'identity_counts{suffix}.csv': counts, f'identity_w{suffix}.csv': wtab,
+            f'identity_zone{suffix}.csv': ztab, f'identity_run_files{suffix}.csv': pd.DataFrame(files)}
+    if suffix:
+        tabs[f'identity_wiring_classes{suffix}.csv'] = ctab
+    outs = _write_outputs(tabs)
     idc = counts[counts.role == 'identity']
-    rec = dict(experiment=EXPERIMENT, part='identities', script=SCRIPT,
-               passed=bool(idc.passed.all() and wtab.passed.all() and ztab.passed.all()),
+    passed = bool(idc.passed.all() and wtab.passed.all() and ztab.passed.all())
+    rec = dict(experiment=EXPERIMENT, part='identities' + suffix, script=SCRIPT,
                identity_1=dict(passed=bool(idc.passed.all()), n=int(len(idc)),
                                failed=idc.loc[~idc.passed, 'what'].tolist()),
                beside_1={r['what']: dict(entry=json.loads(r['entry']), mine=json.loads(r['mine']), same=r['passed'])
@@ -775,9 +984,24 @@ def identities(log=print) -> dict:
                n_run_files=len(files), outputs=outs, lineage_sha256=lineage_table().attrs['sha256'],
                commits={k: v for k, v in H.code_commits().items() if not isinstance(v, (dict, list))},
                seconds=round(time.time() - t0, 1), host=_host(), time=_now())
-    _write_json(results_dir() / 'identity.json', rec)
-    log(f"identities: {'passed' if rec['passed'] else 'FAILED'} (1: {rec['identity_1']['passed']}, "
-        f"2: {rec['identity_2']['passed']}, 3: {rec['identity_3']['passed']})")
+    if suffix:
+        passed = passed and bool(len(ctab)) and bool(ctab.passed.all())
+        rec['identity_4'] = dict(passed=bool(len(ctab)) and bool(ctab.passed.all()), n=int(len(ctab)),
+                                 n_differ=int(ctab.n_differ.sum()) if len(ctab) else None,
+                                 same_order=bool(ctab.same_order.all()) if len(ctab) else None)
+        rec['files_sha256'] = {f: _sha256_file(H.HERE / f) for f in AGAIN_FILES}
+        rec['lock_sha256'] = lock['sha256']
+        rec['run_files_not_in_lock'] = [e['path'] for e in files
+                                        if e['path'] not in {x['path'] for x in lock.get('run_files') or []}]
+        rec['run_files_changed'] = [e['path'] for e in files
+                                    for x in lock.get('run_files') or [] if x['path'] == e['path']
+                                    and x['sha256'] != e['sha256']]
+        rec['builder_runs'] = builder_record()
+    rec['passed'] = passed
+    _write_json(results_dir() / f'identity{suffix}.json', rec)
+    log(f"identities{suffix}: {'passed' if rec['passed'] else 'FAILED'} (1: {rec['identity_1']['passed']}, "
+        f"2: {rec['identity_2']['passed']}, 3: {rec['identity_3']['passed']}"
+        + (f", 4: {rec['identity_4']['passed']})" if suffix else ')'))
     return rec
 
 
@@ -927,11 +1151,15 @@ def rulings_contents() -> dict:
 
 def make_rulings_record(log=print) -> dict:
     """Writes experiments/E172_rulings.json and results/E172_kc_lineages/rulings.json (the same bytes) from RULINGS,
-    which must rule on every open point; refuses to rewrite one that differs in its rulings. Then commit the copy."""
+    whose 'points' must rule on every open point (the ruling's edit 1); refuses where notes/E172_rulings.md is not in
+    the shared directory, or to rewrite a record whose rulings differ. Then commit the copy."""
     require_lock(check=False)
-    lack = [p['id'] for p in OPEN_POINTS if p['id'] not in RULINGS]
+    if not (H.shared_dir() / RULINGS_NOTE).exists():
+        raise PermissionError(f'{RULINGS_NOTE} is not in the shared directory')
+    pts = RULINGS.get('points') or {}
+    lack = [p['id'] for p in OPEN_POINTS if p['id'] not in pts]
     if lack or not RULINGS_PLANNER or not RULED:
-        raise PermissionError(f'RULINGS, RULINGS_PLANNER and RULED are not filled (no ruling on {lack})')
+        raise PermissionError(f"RULINGS['points'], RULINGS_PLANNER and RULED are not filled (no ruling on {lack})")
     rec = rulings_contents()
     shared = results_dir() / RULINGS_NAME
     old_p = RULINGS_COPY if RULINGS_COPY.exists() else (shared if shared.exists() else None)
@@ -950,7 +1178,8 @@ def make_rulings_record(log=print) -> dict:
 
 def require_rulings() -> dict:
     """The committed rulings' record (committed, the same bytes as the shared copy, its rulings the code's RULINGS,
-    every open point ruled), with its sha256; PermissionError otherwise. Parts T to K refuse without it."""
+    every open point ruled in RULINGS['points']), with its sha256; PermissionError otherwise. Parts T to K refuse
+    without it."""
     from kcq import stage_readings as R
     if not RULINGS_COPY.exists():
         raise PermissionError(f'{RULINGS_COPY.name}: no rulings record yet (the planner rules on the open points; '
@@ -963,23 +1192,42 @@ def require_rulings() -> dict:
     rec = json.loads(RULINGS_COPY.read_text())
     if rec.get('rulings') != json.loads(json.dumps(_jsonable(RULINGS))):
         raise ValueError("the code's RULINGS differ from the committed record")
-    if [p['id'] for p in OPEN_POINTS if p['id'] not in rec.get('rulings', {})]:
+    if [p['id'] for p in OPEN_POINTS if p['id'] not in (rec.get('rulings') or {}).get('points', {})]:
         raise PermissionError('the rulings record does not rule on every open point')
     rec['sha256'] = _sha256_file(RULINGS_COPY)
     return rec
 
 
+def check_identities_again(rec: Optional[Mapping], root: Optional[Path] = None) -> None:
+    """The identities made again (the ruling's edit 3) passed for AGAIN_FILES as they stand (their sha256 under `root`,
+    default this repository); PermissionError otherwise."""
+    if rec is None:
+        raise PermissionError(f'no identity{AGAIN}.json: make the identities again (--part tg)')
+    if not rec.get('passed'):
+        raise PermissionError(f'identity{AGAIN}.json did not pass: an error of the edits, fixed before any read')
+    root = H.HERE if root is None else Path(root)
+    now = {f: _sha256_file(root / f) for f in AGAIN_FILES}
+    if rec.get('files_sha256') != now:
+        changed = [f for f in AGAIN_FILES if (rec.get('files_sha256') or {}).get(f) != now[f]]
+        raise PermissionError(f'{changed} changed since the identities were made again: make them again')
+
+
 def _require_all() -> Tuple[dict, dict]:
+    """The committed lock, the committed rulings and the identities made again for the script as it stands."""
     lock = require_lock()
     rul = require_rulings()
+    p = results_dir() / f'identity{AGAIN}.json'
+    check_identities_again(json.loads(p.read_text()) if p.exists() else None)
     lineage_table(lock['files']['lineage_table']['sha256'])
     return lock, rul
 
 
 def _provenance(part: str, lock: Mapping, rul: Mapping, t0: float, outputs: Mapping, **extra) -> dict:
+    ip = results_dir() / f'identity{AGAIN}.json'
     prov = dict(experiment=EXPERIMENT, part=part, script=SCRIPT, host=_host(), time=_now(),
                 seconds=round(time.time() - t0, 1), commits=H.code_commits(), lock_sha256=lock['sha256'],
-                rulings_sha256=rul['sha256'], outputs=dict(outputs), **extra)
+                rulings_sha256=rul['sha256'], identity_again_sha256=_sha256_file(ip) if ip.exists() else None,
+                builder_runs=builder_record(), outputs=dict(outputs), **extra)
     _write_json(results_dir() / f'provenance_part_{part}.json', prov)
     return prov
 
@@ -987,35 +1235,68 @@ def _provenance(part: str, lock: Mapping, rul: Mapping, t0: float, outputs: Mapp
 # ---------------------------------------------------------------------------
 # part T, the table against the calyx
 
-def proxy_match(groups: pd.Series, lineage: pd.Series, kc_class: pd.Series, confident: pd.Series) -> dict:
-    """The clone proxy against the lineages (by KC, aligned indexes): the one-to-one matching of the groups to the
-    lineages with the largest summed agreement over the labelled KCs with a lineage (scipy's linear_sum_assignment),
-    the overall agreement, and per class the share of its confident KCs in their lineage's group with its verdict
-    ('matches' at PROXY_MATCH or more, 'does not match' under PROXY_NO_MATCH, 'partly' between); a matching of each
-    class's own beside. Returns dict(mapping, agreement, n, classes: {class: {...}})."""
+def _matching(gg: pd.Series, ll: pd.Series) -> Tuple[Dict[str, str], float]:
+    """The one-to-one matching of groups to lineages with the largest summed agreement (linear_sum_assignment), and
+    the agreement's share."""
     from scipy.optimize import linear_sum_assignment
-    ok = groups.notna() & lineage.notna()
-    g, l = groups[ok].astype(str), lineage[ok].astype(str)
+    ct = pd.crosstab(gg, ll)
+    if not ct.size:
+        return {}, float('nan')
+    r, c = linear_sum_assignment(-ct.to_numpy(dtype=float))
+    return ({str(ct.index[i]): str(ct.columns[j]) for i, j in zip(r, c)},
+            float(ct.to_numpy()[r, c].sum() / max(len(gg), 1)))
 
-    def matching(gg, ll):
-        ct = pd.crosstab(gg, ll)
-        r, c = linear_sum_assignment(-ct.to_numpy(dtype=float))
-        return {str(ct.index[i]): str(ct.columns[j]) for i, j in zip(r, c)}, \
-            float(ct.to_numpy()[r, c].sum() / max(len(gg), 1))
 
-    mapping, agree = matching(g, l)
-    out = dict(mapping=mapping, agreement=agree, n=int(ok.sum()), classes={})
-    cls = kc_class[ok].astype(str)
-    conf = confident[ok].fillna(False).astype(bool)
+def _class_shares(g: pd.Series, l: pd.Series, cls: pd.Series, conf: pd.Series) -> Tuple[dict, Dict[str, Tuple]]:
+    """The one matching over all, and per class (share, own_share, own mapping) of its confident KCs."""
+    mapping, agree = _matching(g, l)
+    out = {}
     for k in sorted(set(cls)):
         m = (cls == k).to_numpy()
         mc = m & conf.to_numpy()
         share = float(np.mean(g[mc].map(mapping).to_numpy() == l[mc].to_numpy())) if mc.any() else float('nan')
-        own_map, own_agree = matching(g[m], l[m]) if m.sum() else ({}, float('nan'))
+        own_map, _ = _matching(g[m], l[m]) if m.sum() else ({}, float('nan'))
         own = float(np.mean(g[mc].map(own_map).to_numpy() == l[mc].to_numpy())) if mc.any() else float('nan')
-        out['classes'][k] = dict(n=int(m.sum()), n_confident=int(mc.sum()), share=share,
-                                 verdict=proxy_verdict(share), own_mapping=own_map, own_share=own,
-                                 own_verdict=proxy_verdict(own))
+        out[k] = (share, own, own_map)
+    return dict(mapping=mapping, agreement=agree), out
+
+
+def proxy_match(groups: pd.Series, lineage: pd.Series, kc_class: pd.Series, confident: pd.Series,
+                n_perm: int = 0, seed: int = SEED) -> dict:
+    """The clone proxy against the lineages (by KC, aligned indexes): the one-to-one matching of the groups to the
+    lineages with the largest summed agreement over the labelled KCs with a lineage (scipy's linear_sum_assignment),
+    the overall agreement, and per class the share of its confident KCs in their lineage's group with its verdict
+    ('matches' at PROXY_MATCH or more, 'does not match' under PROXY_NO_MATCH, 'partly' between); a matching of each
+    class's own beside, and `differ` where the two verdicts differ (a near-tie, point 9). With `n_perm` (the ruling's
+    edit 4) each share's chance: the lineages permuted among the labelled KCs of each class `n_perm` times at `seed`,
+    both matchings made again at each (perm_mean, perm_p95, own_perm_mean, own_perm_p95). Returns dict(mapping,
+    agreement, n, classes: {class: {...}})."""
+    ok = groups.notna() & lineage.notna()
+    g, l = groups[ok].astype(str), lineage[ok].astype(str)
+    cls = kc_class[ok].astype(str)
+    conf = confident[ok].fillna(False).astype(bool)
+    head, per = _class_shares(g, l, cls, conf)
+    out = dict(mapping=head['mapping'], agreement=head['agreement'], n=int(ok.sum()), classes={})
+    perms: Dict[str, List[Tuple[float, float]]] = {k: [] for k in per}
+    if n_perm:
+        codes, uniq = pd.factorize(l, sort=True)
+        groups_ = strata_groups(cls.to_numpy())
+        rng = np.random.default_rng(seed)
+        for _ in range(int(n_perm)):
+            lp = pd.Series(np.asarray(uniq)[permute_within(codes, groups_, rng)], index=l.index)
+            _, pp = _class_shares(g, lp, cls, conf)
+            for k, v in pp.items():
+                perms[k].append((v[0], v[1]))
+    for k, (share, own, own_map) in per.items():
+        rec = dict(n=int((cls == k).sum()), n_confident=int(((cls == k) & conf).sum()), share=share,
+                   verdict=proxy_verdict(share), own_mapping=own_map, own_share=own, own_verdict=proxy_verdict(own))
+        rec['differ'] = bool(rec['verdict'] != rec['own_verdict'])
+        if n_perm:
+            a = np.asarray(perms[k], dtype=float)
+            rec.update(perm_mean=float(np.nanmean(a[:, 0])), perm_p95=float(np.nanpercentile(a[:, 0], PERCENTILE)),
+                       own_perm_mean=float(np.nanmean(a[:, 1])),
+                       own_perm_p95=float(np.nanpercentile(a[:, 1], PERCENTILE)))
+        out['classes'][k] = rec
     return out
 
 
@@ -1030,23 +1311,31 @@ def _v_stat(other_codes: np.ndarray, n_other: int):
     return lambda c, n: v_codes(c, other_codes, n, n_other)
 
 
+def _strata_of(x: pd.DataFrame, strata: Sequence[str]) -> Dict[str, Optional[pd.Series]]:
+    return {s: (None if stratum_column(s) is None else x[stratum_column(s)]) for s in strata}
+
+
 def lineage_v_table(kcs: pd.DataFrame, column: str, strata: Sequence[str] = T_STRATA, n_perm: int = N_PERM_TABLE,
                     seed: int = SEED) -> dict:
     """Cramer's V of lineage by `column` over the KCs with both, against the lineages permuted within each of
-    `strata`."""
+    `strata` (STRATA's or BESIDE_STRATA's names; a KC without that stratum is left out)."""
     x = kcs[kcs['lineage'].notna() & kcs[column].notna()]
+    for s in strata:
+        if stratum_column(s) is not None:
+            x = x[x[stratum_column(s)].notna()]
     oc, ou = pd.factorize(x[column].astype(str), sort=True)
-    st = {s: (None if STRATA[s] is None else x[STRATA[s]]) for s in strata}
-    return label_against(x['lineage'], _v_stat(oc, len(ou)), st, n_perm, seed)
+    return label_against(x['lineage'], _v_stat(oc, len(ou)), _strata_of(x, strata), n_perm, seed)
 
 
 def lineage_axis_table(kcs: pd.DataFrame, axis: str, strata: Sequence[str] = T_STRATA, n_perm: int = N_PERM_TABLE,
                        seed: int = SEED) -> dict:
     """The share of the variance of the KCs' coordinate `axis` that the lineage explains, against permutations."""
     x = kcs[kcs['lineage'].notna() & kcs[axis].notna()]
+    for s in strata:
+        if stratum_column(s) is not None:
+            x = x[x[stratum_column(s)].notna()]
     v = x[axis].to_numpy(dtype=float)
-    st = {s: (None if STRATA[s] is None else x[STRATA[s]]) for s in strata}
-    return label_against(x['lineage'], lambda c, n: between_share(v, c, n), st, n_perm, seed)
+    return label_against(x['lineage'], lambda c, n: between_share(v, c, n), _strata_of(x, strata), n_perm, seed)
 
 
 def crosstab_rows(kcs: pd.DataFrame, column: str, scope: str) -> List[dict]:
@@ -1062,17 +1351,32 @@ def crosstab_rows(kcs: pd.DataFrame, column: str, scope: str) -> List[dict]:
     return rows
 
 
+def _t_strata(column: str) -> Tuple[str, ...]:
+    """Part T's strata for a table of the model's KCs (the ruling's edit 2): among all for KC type itself, T_STRATA for
+    the fine type itself, T_STRATA and the fine type for every other."""
+    if column == 'kc_type':
+        return ('all',)
+    if column == 'fine_type':
+        return T_STRATA
+    return T_STRATA_ALL
+
+
 def part_t(log=print) -> dict:
-    """Part T (after the lock and the rulings): coverage of the model's KCs by type; the lineages by KC type (the
-    wiring's and the table's), by each zone family and the cell, and along each axis of the calyx's frame, against
-    1,000 permutations among all and within KC type (the model's KCs of record, the zone table's beside); the lineages
-    against part W's classes of record on the eight wirings (claw number, the APL weight, the lead glomerulus: E160's
-    `kc_classes` with no soma response given, point 3); the clone proxy's match. Writes part_t_coverage.csv,
-    part_t_crosstabs.csv, part_t_place.csv, part_t_classes.csv, part_t_proxy.csv and part_t_record.json."""
+    """Part T (after the lock, the rulings and the identities made again; no model value, no saved run opened): the
+    coverage of the model's KCs (by KC type, by the zone table's type, and those with a lineage by the table's fine
+    type) and the lineage table's KCs outside the zone table by lineage and fine type (point 7); the lineages by KC
+    type, by the fine type, by each zone family and the cell, and along each axis of the calyx's frame, against 1,000
+    permutations among all, within KC type and (the ruling's edit 2) within the fine type (the model's KCs of record,
+    the zone table's beside, among all); the lineages against claw number and the APL weight made from the wiring
+    alone on the eight wirings (`wiring_classes`; the lead glomerulus left part T for part W, point 3); the clone
+    proxy's match with each share's chance (1,000 permutations within the proxy's class, point 9). Writes
+    part_t_coverage.csv, part_t_crosstabs.csv, part_t_place.csv, part_t_classes.csv, part_t_proxy.csv and
+    part_t_record.json."""
     lock, rul = _require_all()
     t0 = time.time()
     kcs = model_kcs()
-    cov = []
+    cov = [dict(key='cov_all', by='all', value='all', n=int(len(kcs)), n_with_lineage=int(kcs.lineage.notna().sum()),
+                share=float(kcs.lineage.notna().mean()))]
     for t, x in kcs.groupby('kc_type'):
         cov.append(dict(key=_key('cov', 'kc_type', t), by='kc_type', value=t, n=int(len(x)),
                         n_with_lineage=int(x.lineage.notna().sum()), share=float(x.lineage.notna().mean())))
@@ -1080,68 +1384,78 @@ def part_t(log=print) -> dict:
         for t, x in kcs.groupby(kcs['zone_kc_subtype'].fillna('none')):
             cov.append(dict(key=_key('cov', 'subtype', t), by='zone_kc_subtype', value=t, n=int(len(x)),
                             n_with_lineage=int(x.lineage.notna().sum()), share=float(x.lineage.notna().mean())))
-    cov.append(dict(key='cov_all', by='all', value='all', n=int(len(kcs)), n_with_lineage=int(kcs.lineage.notna().sum()),
-                    share=float(kcs.lineage.notna().mean())))
+    for t, x in kcs[kcs.lineage.notna()].groupby('fine_type'):
+        cov.append(dict(key=_key('cov', 'fine', t), by='fine_type_with_lineage', value=t, n=int(len(x)),
+                        n_with_lineage=int(len(x)), share=1.0))
+    lt = lineage_table()
     zt = zone_parquet()
-    zkcs = kcs_frame(list(zt.index), ['?'] * len(zt), lineage_table(), zt)   # the zone table's KCs (no model type)
+    out_z = lt[~lt.index.isin(zt.index)]
+    for (g, t), x in out_z.groupby([out_z.lineage.fillna('none'), out_z.kc_subtype.fillna('none')]):
+        cov.append(dict(key=_key('cov', 'outside', g, t), by='outside_zone_table', value=f'{g}|{t}', n=int(len(x)),
+                        n_with_lineage=int((g != 'none') * len(x)), share=float('nan')))
+    zkcs = kcs_frame(list(zt.index), ['?'] * len(zt), lt, zt)   # the zone table's KCs (no model type)
     place, xt = [], []
-    for scope, frame, strata in (('model', kcs, T_STRATA), ('zone_table', zkcs, ('all',))):
+    for scope, frame in (('model', kcs), ('zone_table', zkcs)):
         cols = (['kc_type', 'fine_type'] if scope == 'model' else ['fine_type']) + list(ZONE_FAMILIES) + [CELL]
         for c in cols:
-            # permutations within KC type keep the cross-tab with KC type itself: among all only
-            r = lineage_v_table(frame, c, ('all',) if c == 'kc_type' else strata)
-            place.append(dict(key=_key('tp', scope, 'v', c), scope=scope, stat='cramers_v', against=c, **r))
+            st = _t_strata(c) if scope == 'model' else ('all',)
+            r = lineage_v_table(frame, c, st)
+            place.append(dict(key=_key('tp', scope, 'v', c), scope=scope, stat='cramers_v', against=c,
+                              strata=' '.join(st), **r))
             xt += crosstab_rows(frame, c, scope)
         for a in AXES:
             if a in frame.columns:
-                r = lineage_axis_table(frame, a, strata)
-                place.append(dict(key=_key('tp', scope, 'axis', a), scope=scope, stat='axis_share', against=a, **r))
+                st = T_STRATA_ALL if scope == 'model' else ('all',)
+                r = lineage_axis_table(frame, a, st)
+                place.append(dict(key=_key('tp', scope, 'axis', a), scope=scope, stat='axis_share', against=a,
+                                  strata=' '.join(st), **r))
     log(f'part T place: {time.time() - t0:.0f} s')
-    od = E.reading_odors(W_READING)
-    runs = _model_runs(FAMILY_HELD)
-    extra = check_run_files(runs.values(), lock)
     crow = []
-    for w, run in runs.items():
-        rec_w, _ = E.apl_weights(w)
-        ids = np.asarray(run.conditions['on']['spike_counts'].index.get_level_values('kc_id'))
-        none = pd.DataFrame(np.nan, index=pd.Index(ids, name='kc_id'), columns=od)
-        cl = E.kc_classes(run, od, none, apl_weights=rec_w)
-        fr = kcs.reindex(cl.index).copy()
-        for c in ('n_claws', 'apl_weight', 'lead_glomerulus'):
-            fr[c] = cl[c].to_numpy(dtype=object)
-            r = lineage_v_table(fr, c, T_STRATA)
+    for w in WIRINGS:
+        wc = wiring_classes(w)
+        fr = kcs.reindex(wc.index).copy()
+        if fr['kc_type'].isna().any():
+            raise RuntimeError(f"{w}: the wiring's KCs are not the model's")
+        for c in ('n_claws', 'apl_weight'):
+            fr[c] = wc[c].to_numpy(dtype=object)
+            r = lineage_v_table(fr, c, T_STRATA_ALL)
             crow.append(dict(key=_key('tc', w, c), wiring=w, cls=c, **r))
             for x in crosstab_rows(fr, c, w):
                 xt.append(dict(x, key=_key('txc', w, c, x['value'], x['lineage'])))
         log(f'part T classes {w}: {time.time() - t0:.0f} s')
     px = pd.read_parquet(proxy_file())
     px = px[px.calyx == CALYX].set_index('kc_id')
-    lin = lineage_table()['lineage'].reindex(px.index)
-    pm = proxy_match(px['clone_proxy'], lin, px['kc_class_group'], px['clone_proxy_confident'])
-    prow = [dict(key=_key('tpx', k), kc_class=k, scope='all_rows', mapping=json.dumps(pm['mapping']), **{
-        kk: (json.dumps(v) if isinstance(v, dict) else v) for kk, v in c.items()}) for k, c in pm['classes'].items()]
+    lin = lt['lineage'].reindex(px.index)
+    pm = proxy_match(px['clone_proxy'], lin, px['kc_class_group'], px['clone_proxy_confident'], N_PERM_TABLE, SEED)
     pm_model = proxy_match(px['clone_proxy'].reindex(kcs.index), kcs['lineage'],
-                           px['kc_class_group'].reindex(kcs.index), px['clone_proxy_confident'].reindex(kcs.index))
-    prow += [dict(key=_key('tpx', 'model', k), kc_class=k, scope='model_kcs', mapping=json.dumps(pm_model['mapping']),
-                  **{kk: (json.dumps(v) if isinstance(v, dict) else v) for kk, v in c.items()})
-             for k, c in pm_model['classes'].items()]
+                           px['kc_class_group'].reindex(kcs.index), px['clone_proxy_confident'].reindex(kcs.index),
+                           N_PERM_TABLE, SEED)
+    prow = []
+    for scope, m in (('all_rows', pm), ('model_kcs', pm_model)):
+        prow += [dict(key=_key('tpx', scope, k), kc_class=k, scope=scope, mapping=json.dumps(m['mapping']),
+                      agreement=m['agreement'], n_matched=m['n'],
+                      **{kk: (json.dumps(v) if isinstance(v, dict) else v) for kk, v in c.items()})
+                 for k, c in m['classes'].items()]
     place_df, cls_df = pd.DataFrame(place), pd.DataFrame(crow)
     outs = _write_outputs({'part_t_coverage.csv': pd.DataFrame(cov), 'part_t_crosstabs.csv': pd.DataFrame(xt),
                            'part_t_place.csv': place_df, 'part_t_classes.csv': cls_df,
                            'part_t_proxy.csv': pd.DataFrame(prow)})
     mp = place_df[place_df.scope == 'model']
+    beside = lambda r: {s: dict(p95=r.get(f'{s}_perm_p95'), mean=r.get(f'{s}_perm_mean'), above=r.get(f'{s}_above'))
+                        for s in r['strata'].split()}
     rec = dict(
-        coverage=dict(n_model_kcs=int(len(kcs)), n_with_lineage=int(kcs.lineage.notna().sum())),
-        place={f"{r['stat']}|{r['against']}": dict(value=r['value'], all_p95=r.get('all_perm_p95'),
-                                                     within_p95=r.get('within_perm_p95'),
-                                                     above_within=r.get('within_above'))
+        coverage=dict(n_model_kcs=int(len(kcs)), n_with_lineage=int(kcs.lineage.notna().sum()),
+                      n_table_outside_zone_table=int(len(out_z))),
+        place={f"{r['stat']}|{r['against']}": dict(value=r['value'], n=r['n'], strata=beside(r))
                for r in mp.to_dict('records')},
-        classes={c: dict(v_mean=float(x.value.mean()), n_above_within=int(x.within_above.sum()),
-                         n_wirings=int(len(x))) for c, x in cls_df.groupby('cls')},
+        classes={c: dict(v_mean=float(x.value.mean()), v_min=float(x.value.min()), v_max=float(x.value.max()),
+                         n_above_within=int(x.within_above.sum()), n_above_fine=int(x.fine_above.sum()),
+                         n_above_all=int(x.all_above.sum()), n_wirings=int(len(x))) for c, x in cls_df.groupby('cls')},
         proxy=dict(mapping=pm['mapping'], agreement=pm['agreement'],
-                   classes={k: dict(share=c['share'], verdict=c['verdict'], own_share=c['own_share'],
-                                    own_verdict=c['own_verdict']) for k, c in pm['classes'].items()}),
-        run_files_not_in_lock=extra)
+                   classes={k: {kk: c[kk] for kk in ('share', 'verdict', 'own_share', 'own_verdict', 'differ',
+                                                     'perm_mean', 'perm_p95', 'own_perm_mean', 'own_perm_p95',
+                                                     'n_confident')}
+                            for k, c in pm['classes'].items()}))
     _write_json(results_dir() / 'part_t_record.json', rec)
     prov = _provenance('t', lock, rul, t0, outs, n_permutations=N_PERM_TABLE, seed=SEED)
     return dict(record=rec, provenance=prov)
@@ -1163,21 +1477,21 @@ def wiring_boutons(wiring: str, claws: pd.DataFrame) -> np.ndarray:
     """Each claw's bouton as the wiring names it (kcq.stage_readings' `claw_boutons` of E90's `wiring_matrix`, one
     fixed-parameter run of the bouton base per wiring; point 5), checked against `claws` (the same KCs and glomeruli
     in the same order; RuntimeError otherwise)."""
-    from experiments import E90_model_stages as E90
     from kcq import stage_readings as R
-    W = E90.wiring_matrix(wiring)
+    from experiments import E90_model_stages as E90
+    W = builder(wiring)['W']
     if not np.array_equal(np.asarray(W.index.get_level_values('kc_id')).astype(np.int64), claws.kc_id.to_numpy()) or \
             not np.array_equal(np.asarray(E90.glomerulus_of_claws(W)).astype(str), claws.glomerulus.to_numpy()):
         raise RuntimeError(f"{wiring}: the wiring's claws differ from its units metadata")
     return R.claw_boutons(W)
 
 
-def wiring_statistic(claws: pd.DataFrame, kcs: pd.DataFrame, strata: Sequence[str] = G_STRATA,
+def wiring_statistic(claws: pd.DataFrame, kcs: pd.DataFrame, strata: Sequence[str] = G_STRATA_ALL,
                      n_perm: int = N_PERM_TABLE, seed: int = SEED) -> dict:
     """Part G's statistic on one wiring: Cramer's V between a claw's glomerulus and its KC's lineage over the claws of
     the KCs with a lineage (`kcs` by kc_id), against the lineages permuted among those KCs `n_perm` times at `seed`
-    within each of `strata` (STRATA's names; a KC's claws move with it): value, n_claws, n_kcs and per stratum
-    <s>_perm_mean, <s>_perm_p95, <s>_above."""
+    within each of `strata` (STRATA's or BESIDE_STRATA's names; a KC's claws move with it): value, n_claws, n_kcs
+    and per stratum <s>_perm_mean, <s>_perm_p95, <s>_above."""
     lin = kcs['lineage']
     with_l = kcs.index[lin.notna().to_numpy()]
     pos = pd.Index(with_l).get_indexer(claws['kc_id'].to_numpy())
@@ -1188,7 +1502,8 @@ def wiring_statistic(claws: pd.DataFrame, kcs: pd.DataFrame, strata: Sequence[st
     out = dict(value=v_codes(gc, lc[cpos], len(gu), len(lu)), n_claws=int(keep.sum()), n_kcs=int(len(with_l)),
                n_glomeruli=int(len(gu)))
     for s in strata:
-        groups = strata_groups(None if STRATA[s] is None else kcs.loc[with_l, STRATA[s]].to_numpy())
+        col = stratum_column(s)
+        groups = strata_groups(None if col is None else kcs.loc[with_l, col].to_numpy())
         rng = np.random.default_rng(seed)
         perms = [v_codes(gc, permute_within(lc, groups, rng)[cpos], len(gu), len(lu)) for _ in range(int(n_perm))]
         ps = perm_summary(out['value'], perms)
@@ -1198,8 +1513,13 @@ def wiring_statistic(claws: pd.DataFrame, kcs: pd.DataFrame, strata: Sequence[st
 
 def sample_differently(real: Mapping) -> dict:
     """The names of part G on the real wiring: 'sample differently' above the within-type permutations' 95th
-    percentile, 'beyond place' above those within KC type and sector."""
-    return dict(sample_differently=bool(real['within_above']), beyond_place=bool(real['place_above']))
+    percentile, 'beyond place' above those within KC type and sector; beside (the ruling), whether it is also above the
+    fine type's and the cell's permutations (a name they do not support is a near-tie)."""
+    out = dict(sample_differently=bool(real['within_above']), beyond_place=bool(real['place_above']))
+    for s in ('fine', 'cell'):
+        if f'{s}_above' in real:
+            out[f'above_{s}'] = bool(real[f'{s}_above'])
+    return out
 
 
 def lineage_blind(redrawn: Sequence[Mapping], stratum: str = 'within') -> dict:
@@ -1251,10 +1571,37 @@ def bouton_table(claws: pd.DataFrame, boutons: np.ndarray, kcs: pd.DataFrame) ->
     return counts, pd.DataFrame(vs)
 
 
+def bouton_v_summary(bv: pd.DataFrame, real: str = REAL) -> dict:
+    """Point 13 (the ruling): over the glomeruli with a V of bouton by lineage on every wiring of `bv` (rows of
+    `bouton_table`'s V with a 'wiring' column), their number, how many have the real wiring's V above all the re-drawn
+    wirings', and the claw-weighted mean V per wiring (the real wiring's beside the re-drawn ones' range)."""
+    x = bv.dropna(subset=['cramers_v'])
+    n_w = x.wiring.nunique() if len(x) else 0
+    allw = bv.wiring.nunique()
+    keep = x.groupby('glomerulus').wiring.nunique()
+    keep = keep[keep == allw].index
+    x = x[x.glomerulus.isin(keep)]
+    if not len(x):
+        return dict(n_glomeruli=0, n_real_above_all=0, expected_by_chance=0.0)
+    V = x.pivot(index='glomerulus', columns='wiring', values='cramers_v')
+    Nc = x.pivot(index='glomerulus', columns='wiring', values='n_claws')
+    red = [w for w in V.columns if w != real]
+    above = (V[real] > V[red].max(axis=1))
+    wmean = {w: float(np.average(V[w], weights=Nc[w])) for w in V.columns}
+    rv = [wmean[w] for w in red]
+    return dict(n_glomeruli=int(len(V)), n_real_above_all=int(above.sum()),
+                expected_by_chance=float(len(V) / (len(red) + 1)), glomeruli_real_above_all=sorted(above[above].index),
+                weighted_mean_real=wmean.get(real), weighted_mean_redrawn_min=float(min(rv)) if rv else None,
+                weighted_mean_redrawn_max=float(max(rv)) if rv else None, n_wirings_with_v=int(n_w))
+
+
 def part_g(log=print) -> dict:
-    """Part G (after the lock and the rulings; no model value): `wiring_statistic` on the eight wirings, the names
-    (sample differently, beyond place, lineage-blind) and, beside, the glomeruli's shares, the lead glomerulus by
-    lineage and the boutons by lineage. Writes part_g_statistic.csv, part_g_glomeruli.csv, part_g_lead.csv,
+    """Part G (after the lock, the rulings and the identities made again; no model value): `wiring_statistic` on the
+    eight wirings against 1,000 permutations among all, within KC type and within KC type and sector, and (the
+    ruling's edit 2) within the fine type and within KC type and cell; the names (sample differently, beyond place,
+    lineage-blind, every re-drawn wiring above its within-type percentile listed) and, beside, the glomeruli's shares,
+    each lineage's most sampled glomerulus (point 4) and the boutons by lineage with their baseline on the re-drawn
+    wirings (`bouton_v_summary`, point 13). Writes part_g_statistic.csv, part_g_glomeruli.csv, part_g_lead.csv,
     part_g_boutons.csv, part_g_bouton_v.csv and part_g_record.json."""
     lock, rul = _require_all()
     t0 = time.time()
@@ -1270,39 +1617,47 @@ def part_g(log=print) -> dict:
         c, v = bouton_table(claws, wiring_boutons(w, claws), kcs)
         bcount.append(c.assign(wiring=w))
         bv.append(v.assign(wiring=w))
-        log(f'part G {w}: V {r["value"]:.4f} ({time.time() - t0:.0f} s)')
+        log(f'part G {w}: ({time.time() - t0:.0f} s)')
     st = pd.DataFrame(stat)
     real = st[st.wiring == REAL].iloc[0].to_dict()
     red = st[st.wiring != REAL].to_dict('records')
-    rec = dict(real=dict(value=real['value'], within_p95=real['within_perm_p95'], place_p95=real['place_perm_p95'],
-                         all_p95=real['all_perm_p95']),
+    bvt = pd.concat(bv, ignore_index=True)
+    rec = dict(real={k: real[k] for k in ['value', 'n_claws', 'n_kcs'] + [f'{s}_{x}' for s in G_STRATA_ALL
+                                                                         for x in ('perm_mean', 'perm_p95', 'above')]},
                **sample_differently(real), lineage_blind=lineage_blind(red),
-               lineage_blind_beside={s: lineage_blind(red, s) for s in G_STRATA if s != 'within'},
-               not_blind=[r['wiring'] for r in red if r['within_above']])
+               lineage_blind_beside={s: lineage_blind(red, s) for s in G_STRATA_ALL if s != 'within'},
+               redrawn_above_within=[r['wiring'] for r in red if r['within_above']],
+               redrawn={r['wiring']: {k: r[k] for k in ['value'] + [f'{s}_{x}' for s in G_STRATA_ALL
+                                                                    for x in ('perm_p95', 'above')]} for r in red},
+               bouton_v=bouton_v_summary(bvt))
     outs = _write_outputs({'part_g_statistic.csv': st, 'part_g_glomeruli.csv': pd.concat(gsh, ignore_index=True),
                            'part_g_lead.csv': pd.concat(lead, ignore_index=True),
-                           'part_g_boutons.csv': pd.concat(bcount, ignore_index=True),
-                           'part_g_bouton_v.csv': pd.concat(bv, ignore_index=True)})
+                           'part_g_boutons.csv': pd.concat(bcount, ignore_index=True), 'part_g_bouton_v.csv': bvt})
     _write_json(results_dir() / 'part_g_record.json', rec)
     prov = _provenance('g', lock, rul, t0, outs, n_permutations=N_PERM_TABLE, seed=SEED)
-    if not rec['lineage_blind']['blind']:
-        log(f"part G: the re-drawn wirings are NOT lineage-blind ({rec['not_blind']}): report before part W")
+    if len(rec['redrawn_above_within']) >= 2:
+        log(f"part G: {rec['redrawn_above_within']} lie above their within-type percentile: part W waits for a "
+            "planner's word (--f-word)")
     return dict(record=rec, provenance=prov)
 
 
 # ---------------------------------------------------------------------------
 # part W, lineage as a class of the model's co-responders
 
+VERDICT_STRATA: Tuple[Tuple[str, str], ...] = (('within', 'stands_within_type'), ('place', 'stands_beyond_place'),
+                                               ('fine', 'stands_within_fine'), ('cell', 'stands_beyond_cell'))
+
+
 def verdict_row(x: pd.DataFrame) -> dict:
     """The verdicts over a model's wirings (rows of `class_rows`): E160's class (on the permutations among all KCs),
-    and whether it stands within KC type, beyond place and within the fine type (the same count against those
-    permutations' 95th percentile)."""
+    and whether it stands within KC type, beyond place, within the fine type and (the ruling's edit 2) beyond the cell
+    (the same count against those permutations' 95th percentile)."""
     s = x.share.to_numpy(dtype=float)
     v = E.class_verdict(s, x.perm_p95.to_numpy(dtype=float))
     out = dict(verdict=v['cls'], n_carries=v['n_carries'], n_above_perm=v['n_above_perm'], n_wirings=v['n_wirings'],
                need=v['need'], share_mean=float(np.mean(s)), share_min=float(np.min(s)), share_max=float(np.max(s)),
                perm_p95_mean=float(x.perm_p95.mean()), wirings=' '.join(x.wiring))
-    for st, name in (('within', 'stands_within_type'), ('place', 'stands_beyond_place'), ('fine', 'stands_within_fine')):
+    for st, name in VERDICT_STRATA:
         col = f'{st}_perm_p95'
         if col in x.columns:
             vw = E.class_verdict(s, x[col].to_numpy(dtype=float))
@@ -1312,18 +1667,20 @@ def verdict_row(x: pd.DataFrame) -> dict:
     return out
 
 
-def own_wiring(rows: pd.DataFrame) -> dict:
+def own_wiring(rows: pd.DataFrame, stratum: str = 'within') -> dict:
     """One reading's 'on its own wiring' test (rows of the family held at one reading, one per wiring): the real
-    wiring's share above its within-type permutations' 95th percentile and above every re-drawn wiring's share; False
-    where the real wiring or every re-drawn one is missing."""
+    wiring's share above its permutations' 95th percentile within `stratum` (of record within KC type; any stratum
+    beside, the ruling's edit 6) and above every re-drawn wiring's share; False where the real wiring or every re-drawn
+    one is missing."""
     real = rows[rows.wiring == REAL]
     red = rows[rows.wiring != REAL]
     if not len(real) or not len(red):
-        return dict(holds=False, real=None, redrawn_max=None, within_p95=None, read=False)
+        return dict(holds=False, real=None, redrawn_max=None, p95=None, read=False, stratum=stratum)
     r = real.iloc[0]
-    hold = bool(r.share > r.within_perm_p95 and r.share > red.share.max())
+    p95 = float(r[f'{stratum}_perm_p95'])
+    hold = bool(r.share > p95 and r.share > red.share.max())
     return dict(holds=hold, real=float(r.share), redrawn_max=float(red.share.max()),
-                redrawn_min=float(red.share.min()), within_p95=float(r.within_perm_p95), read=True)
+                redrawn_min=float(red.share.min()), p95=p95, read=True, stratum=stratum)
 
 
 def on_its_own_wiring(megamat: Mapping, others: Mapping[str, Mapping]) -> dict:
@@ -1333,34 +1690,73 @@ def on_its_own_wiring(megamat: Mapping, others: Mapping[str, Mapping]) -> dict:
                 others={k: bool(v['holds']) for k, v in others.items()})
 
 
-def part_w(log=print) -> dict:
-    """Part W (after the lock, the rulings and parts T and G): lineage as a class at megamat's somata for the family
-    held and A1 on every wiring saved (the reading of record and raw counts, all and responding KCs, 200 permutations
-    among all, within KC type, within KC type and sector and within the fine type), the verdicts, the real wiring
-    against the re-drawn ones, each lineage's shares, and part C's three readings from part_c_n_odors.parquet. Writes
-    part_w_variance.csv, part_w_shares.csv, part_w_verdicts.csv, part_w_other_readings.csv,
-    part_w_other_verdicts.csv and part_w_record.json."""
+def _own_all(fam: pd.DataFrame, other: pd.DataFrame, stratum: str) -> dict:
+    """`on_its_own_wiring` against one stratum: megamat's rows `fam` and the three other readings' `other`."""
+    m = own_wiring(fam, stratum)
+    o = {rd: own_wiring(other[other.reading == rd], stratum) for rd in OTHER_READINGS}
+    return dict(on_its_own_wiring(m, o), megamat_detail=m, others_detail=o)
+
+
+def _suffixed(rows: List[dict], suffix: str) -> pd.DataFrame:
+    """Rows of `class_rows` with their permutations' columns renamed to end in `suffix` (share and counts kept)."""
+    df = pd.DataFrame(rows)
+    return df.rename(columns={c: c + suffix for c in df.columns if 'perm' in c})
+
+
+def _unsuffixed(df: pd.DataFrame, suffix: str) -> pd.DataFrame:
+    return df.rename(columns={c: c[:-len(suffix)] for c in df.columns if c.endswith(suffix)})
+
+
+def part_w(log=print, f_word: Optional[str] = None) -> dict:
+    """Part W (after the lock, the rulings, the identities made again and parts T and G): lineage as a class at
+    megamat's somata for the family held and A1 on every wiring saved (the reading of record and raw counts, all and
+    responding KCs, 200 permutations among all, within KC type, within KC type and sector, within the fine type and,
+    the ruling's edit 2, within KC type and cell), the verdicts, the real wiring against the re-drawn ones (of record
+    within KC type; against sector, fine type and cell beside), each lineage's shares, and part C's three readings from
+    part_c_n_odors.parquet. The ruling's edit 6: the lead glomerulus of record (E160's `kc_classes`) by lineage on the
+    family held's eight runs, beside, naming nothing; the class again with 1,000 permutations for the family held at
+    megamat (record and raw counts, all KCs) and at the three other readings (columns ending _1000); it refuses where
+    part G's record reads not lineage-blind unless `f_word` names the planner's word. Writes part_w_variance.csv,
+    part_w_variance_1000.csv, part_w_shares.csv, part_w_verdicts.csv, part_w_other_readings.csv,
+    part_w_other_readings_1000.csv, part_w_other_verdicts.csv, part_w_lead_glomerulus.csv,
+    part_w_lead_glomerulus_crosstab.csv and part_w_record.json."""
     lock, rul = _require_all()
     for p in ('part_t_record.json', 'part_g_record.json'):
         if not (results_dir() / p).exists():
             raise PermissionError(f'{p} missing: parts T and G come before part W')
+    g = json.loads((results_dir() / 'part_g_record.json').read_text())
+    if not g['lineage_blind']['blind'] and not f_word:
+        raise PermissionError(f"part G reads not lineage-blind ({g.get('redrawn_above_within')}): part W waits for a "
+                              "planner's word (--f-word)")
     t0 = time.time()
     kcs = model_kcs()
     od = E.reading_odors(W_READING)
-    rows, shares, runs_all = [], [], []
+    rows, rows1k, shares, lead, lead_x, runs_all = [], [], [], [], [], []
     for model in W_MODELS:
         runs = _model_runs(model)
         runs_all += list(runs.values())
         for w, run in runs.items():
             pop = E.values_at(run, W_READING, w)
             fr = lineage_frame(run, pop.responds, od, kcs)
-            for r in class_rows(fr, CLASS, raw_counts(run, w, od)):
+            n_raw = raw_counts(run, w, od)
+            for r in class_rows(fr, CLASS, n_raw, strata=W_STRATA_ALL):
                 rows.append(dict(key=_key('w', model[1], w, r['count'], r['scope']), model=model[1], wiring=w, **r))
             for r in E.class_shares(fr[CLASS], fr['n_odors']).to_dict('records'):
                 shares.append(dict(key=_key('wsh', model[1], w, r['value']), model=model[1], wiring=w, **r))
+            if model == FAMILY_HELD:
+                for r in class_rows(fr, CLASS, n_raw, strata=W_STRATA_ALL, n_perm=N_PERM_TABLE, scopes=('all',)):
+                    rows1k.append(dict(key=_key('w1k', model[1], w, r['count'], r['scope']), model=model[1],
+                                       wiring=w, **r))
+                cl = E.kc_classes(run, od, pop.responds)
+                fr['lead_glomerulus'] = cl['lead_glomerulus'].reindex(fr.index).to_numpy(dtype=object)
+                lr = lineage_v_table(fr, 'lead_glomerulus', T_STRATA_ALL)
+                lead.append(dict(key=_key('wlg', w), wiring=w, **lr))
+                for x in crosstab_rows(fr, 'lead_glomerulus', w):
+                    lead_x.append(dict(x, key=_key('wlgx', w, x['value'], x['lineage'])))
             log(f'part W {model[1]} {w}: {time.time() - t0:.0f} s')
     extra = check_run_files(runs_all, lock)
     ve, sh = pd.DataFrame(rows), pd.DataFrame(shares)
+    ve1k = _suffixed([{k: v for k, v in r.items()} for r in rows1k], '_1000')
     ver = []
     for (m, count, scope), x in ve.groupby(['model', 'count', 'scope'], sort=False):
         ver.append(dict(key=_key('wv', m, count, scope), model=m, count=count, scope=scope,
@@ -1369,40 +1765,67 @@ def part_w(log=print) -> dict:
     # part C's three readings (the family held; part C not read again)
     cn = pd.read_parquet(_e160_file('part_c_n_odors.parquet'))
     cn = cn[cn.model == FAMILY_HELD[1]]
-    orows = []
+    orows, orows1k = [], []
     for (reading, w), x in cn.groupby(['reading', 'wiring'], sort=False):
         y = pd.Series(x['n_odors'].to_numpy(dtype=float), index=x['kc_id'].to_numpy(dtype=np.int64))
         k = kcs.reindex(y.index)
         if (k['kc_type'].astype(str).to_numpy() != x['kc_type'].astype(str).to_numpy()).any():
             raise ValueError(f'part C {reading} {w}: KC types differ from the wiring\'s')
         fr = pd.DataFrame({'n_odors': y, CLASS: k[CLASS], 'kc_type': k['kc_type'], 'kc_type_sector': k['kc_type_sector'],
-                           'fine_type': k['fine_type']}, index=y.index)
-        r = class_rows(fr, CLASS, None, counts=('record',), scopes=('all',))[0]
+                           'fine_type': k['fine_type'], 'kc_type_cell': k['kc_type_cell']}, index=y.index)
+        r = class_rows(fr, CLASS, None, strata=W_STRATA_ALL, counts=('record',), scopes=('all',))[0]
         orows.append(dict(key=_key('wc', reading, w), reading=reading, wiring=w, **r))
+        r = class_rows(fr, CLASS, None, strata=W_STRATA_ALL, n_perm=N_PERM_TABLE, counts=('record',),
+                       scopes=('all',))[0]
+        orows1k.append(dict(key=_key('wc1k', reading, w), reading=reading, wiring=w, **r))
     other = pd.DataFrame(orows)
+    other1k = _suffixed(orows1k, '_1000')
     over = [dict(key=_key('wcv', rd), reading=rd, **verdict_row(x)) for rd, x in other.groupby('reading', sort=False)]
     fam = ve[(ve.model == FAMILY_HELD[1]) & ve.of_record]
-    own_m = own_wiring(fam)
-    own_o = {rd: own_wiring(other[other.reading == rd]) for rd in OTHER_READINGS}
+    fam_raw = ve[(ve.model == FAMILY_HELD[1]) & (ve['count'] == 'raw') & (ve.scope == 'all')]
+    own = {s: _own_all(fam, other, s) for s in ('within', 'place', 'fine', 'cell')}
+    own_raw = _own_all(fam_raw, other, 'within')
+    u1k = _unsuffixed(ve1k, '_1000')
+    o1k = _unsuffixed(other1k, '_1000')
+    fam1k = u1k[(u1k['count'] == 'record')]
+    own_1000 = _own_all(fam1k, o1k, 'within')
     rec_row = verdicts[verdicts.of_record].iloc[0].to_dict()
+    raw_row = verdicts[(verdicts.model == FAMILY_HELD[1]) & (verdicts['count'] == 'raw')
+                       & (verdicts.scope == 'all')].iloc[0].to_dict()
+    a1 = verdicts[(verdicts.model == A1[1]) & (verdicts['count'] == 'record') & (verdicts.scope == 'all')]
     mean_sh = sh[sh.model == FAMILY_HELD[1]].groupby('value')[['share_kcs', 'share_responses', 'share_coresponses',
                                                                'coresponses_over_kcs']].mean()
-    rec = dict(of_record=rec_row,
+    lead_df = pd.DataFrame(lead)
+    rec = dict(of_record=rec_row, raw=raw_row, of_record_1000=verdict_row(fam1k),
+               raw_1000=verdict_row(u1k[u1k['count'] == 'raw']),
+               a1=a1.iloc[0].to_dict() if len(a1) else None,
                beside={f"{r['model']}|{r['count']}|{r['scope']}": dict(
                    verdict=r['verdict'], stands_within_type=r.get('stands_within_type'),
-                   stands_beyond_place=r.get('stands_beyond_place'), share_mean=r['share_mean'])
+                   stands_beyond_place=r.get('stands_beyond_place'), stands_within_fine=r.get('stands_within_fine'),
+                   stands_beyond_cell=r.get('stands_beyond_cell'), share_mean=r['share_mean'])
                    for r in ver if not r['of_record']},
-               own_wiring=on_its_own_wiring(own_m, own_o), own_wiring_megamat=own_m, own_wiring_others=own_o,
-               other_readings={r['reading']: dict(verdict=r['verdict'], share_mean=r['share_mean'],
-                                                  stands_within_type=r.get('stands_within_type'))
+               own_wiring=own['within'], own_wiring_place=own['place'], own_wiring_fine=own['fine'],
+               own_wiring_cell=own['cell'], own_wiring_raw=own_raw, own_wiring_1000=own_1000,
+               other_readings={r['reading']: {k: r.get(k) for k in ('verdict', 'share_mean', 'stands_within_type',
+                                                                     'stands_beyond_place', 'stands_within_fine',
+                                                                     'stands_beyond_cell', 'n_wirings')}
                                for r in over},
-               lineage_shares=json.loads(mean_sh.to_json(orient='index')),
+               other_readings_1000={rd: verdict_row(x)['verdict'] for rd, x in o1k.groupby('reading', sort=False)},
+               lead_glomerulus=dict(v_mean=float(lead_df.value.mean()), v_min=float(lead_df.value.min()),
+                                    v_max=float(lead_df.value.max()),
+                                    **{f'n_above_{s}': int(lead_df[f'{s}_above'].sum()) for s in T_STRATA_ALL},
+                                    n_wirings=int(len(lead_df))),
+               lineage_shares=json.loads(mean_sh.to_json(orient='index')), f_word=f_word,
                run_files_not_in_lock=extra)
-    outs = _write_outputs({'part_w_variance.csv': ve, 'part_w_shares.csv': sh, 'part_w_verdicts.csv': verdicts,
-                           'part_w_other_readings.csv': other, 'part_w_other_verdicts.csv': pd.DataFrame(over)})
+    outs = _write_outputs({'part_w_variance.csv': ve, 'part_w_variance_1000.csv': ve1k, 'part_w_shares.csv': sh,
+                           'part_w_verdicts.csv': verdicts, 'part_w_other_readings.csv': other,
+                           'part_w_other_readings_1000.csv': other1k,
+                           'part_w_other_verdicts.csv': pd.DataFrame(over),
+                           'part_w_lead_glomerulus.csv': lead_df,
+                           'part_w_lead_glomerulus_crosstab.csv': pd.DataFrame(lead_x)})
     _write_json(results_dir() / 'part_w_record.json', rec)
-    prov = _provenance('w', lock, rul, t0, outs, n_permutations=N_PERMUTATIONS, seed=SEED,
-                       models=[list(m) for m in W_MODELS])
+    prov = _provenance('w', lock, rul, t0, outs, n_permutations=N_PERMUTATIONS, n_permutations_beside=N_PERM_TABLE,
+                       seed=SEED, models=[list(m) for m in W_MODELS], f_word=f_word)
     return dict(record=rec, provenance=prov)
 
 
@@ -1417,11 +1840,34 @@ def richest_lineage(lineage: pd.Series, n_odors: pd.Series) -> Tuple[str, float]
     return str(top.value), float(top.coresponses_over_kcs)
 
 
+def part_o_guard(base: Sequence[Mapping], saved: pd.DataFrame, tol: float = O_GUARD_TOL) -> pd.DataFrame:
+    """The ruling's edit 7: each wiring's values before the rule (O_GUARD_COLUMNS of `base`, one dict per wiring) equal
+    the held rows of E160's zone rule (part_zone_o.csv, `saved`) within `tol`; RuntimeError otherwise. Returns the
+    comparison."""
+    held = saved[saved.reading.astype(str) == 'held'].set_index('wiring')
+    rows = []
+    for b in base:
+        w = b['wiring']
+        for c in O_GUARD_COLUMNS:
+            theirs = float(held.loc[w, c]) if w in held.index else float('nan')
+            d = abs(float(b[c]) - theirs)
+            rows.append(dict(wiring=w, column=c, mine=float(b[c]), saved=theirs, abs_diff=d,
+                             passed=bool(np.isfinite(d) and d <= tol)))
+    out = pd.DataFrame(rows)
+    if not out.passed.all():
+        bad = out[~out.passed]
+        raise RuntimeError(f"part O's guard: {bad[['wiring', 'column']].values.tolist()[:5]} differ from E160's "
+                           'part_zone_o.csv')
+    return out
+
+
 def part_o(log=print) -> dict:
-    """Part O (after part W): on the family held's eight megamat soma tables (reading of record), the lineage richest in
-    co-responders for its share of KCs removed KC by KC with the response rate held (E160's `_run_removal`, its order
-    seeded by [SEED, seed index]), the unheld reading beside; 'passes' E160's, with E160's random control. Writes
-    part_o_tables.csv, part_o_summary.csv and part_o_record.json."""
+    """Part O (after part W): on the family held's eight megamat soma tables (reading of record), first the guard (the
+    ruling's edit 7: k0, rate0, co0, strength0 and level0 of each table return the held rows of E160's part_zone_o.csv
+    within 1e-9), then the lineage richest in co-responders for its share of KCs removed KC by KC with the response
+    rate held (E160's `_run_removal`, its order seeded by [SEED, seed index]), the unheld reading beside; 'passes'
+    E160's, with E160's random control. Writes part_o_guard.csv, part_o_tables.csv, part_o_summary.csv and
+    part_o_record.json."""
     from experiments import E134_population_baseline as B
     from kcq import population_fit as P
     lock, rul = _require_all()
@@ -1435,15 +1881,22 @@ def part_o(log=print) -> dict:
     ref = P.fly_reference(fp, od, B.breadth_edges(len(od)))
     runs = _model_runs(FAMILY_HELD)
     extra = check_run_files(runs.values(), lock)
-    orows = []
+    tabs, bases = {}, []
     for w in WIRINGS:
-        run = runs[w]
-        Vdf = E.model_population(run, W_READING, w).values
+        Vdf = E.model_population(runs[w], W_READING, w).values
         V = Vdf.to_numpy(dtype=float)
         c0 = fs['crits'][E.RECORD]
         R0 = V > c0
         k0 = int(R0.sum())
-        se0 = E._strength_error(V, R0, Vdf, ref)
+        tabs[w] = (Vdf, V, c0, R0, k0)
+        bases.append(dict(wiring=w, k0=k0, rate0=float(R0.mean()), co0=E.co_response(R0.astype(float)),
+                          strength0=E._strength_error(V, R0, Vdf, ref), level0=E.level_who(R0.astype(float))))
+    zo = _e160_file('part_zone_o.csv')
+    guard = part_o_guard(bases, pd.read_csv(zo))
+    orows = []
+    for b in bases:
+        w = b['wiring']
+        Vdf, V, c0, R0, k0 = tabs[w]
         ids = np.asarray(Vdf.index.get_level_values('kc_id'))
         k = pd.Series(R0.sum(axis=1).astype(float), index=ids)
         lin = kcs['lineage'].reindex(ids)
@@ -1453,9 +1906,7 @@ def part_o(log=print) -> dict:
         order = list(rng.permutation(members))
         kc_pos = {kc: i for i, kc in enumerate(ids)}
         silence = {kc: (np.full(len(od), kc_pos[kc]), np.arange(len(od))) for kc in members}
-        base = dict(wiring=w, k0=k0, rate0=float(R0.mean()), co0=E.co_response(R0.astype(float)), strength0=se0,
-                    level0=E.level_who(R0.astype(float)), lineage=val, lineage_coresponses_over_kcs=ratio,
-                    lineage_kcs=int(len(members)))
+        base = dict(b, lineage=val, lineage_coresponses_over_kcs=ratio, lineage_kcs=int(len(members)))
         for held in (True, False):
             r = E._run_removal(V, order, silence, k0, c0, fs, Vdf, ref, held)
             orows.append(dict(key=_key('o', 'held' if held else 'unheld', w), rule='lineage',
@@ -1480,10 +1931,11 @@ def part_o(log=print) -> dict:
     osummary = pd.DataFrame(osum)
     held = osummary[osummary.reading == 'held'].iloc[0].to_dict()
     rec = dict(passes=bool(held['passes']), record=held, lineages=otab[otab.of_record].set_index('wiring')
-               .lineage.to_dict(), run_files_not_in_lock=extra)
-    outs = _write_outputs({'part_o_tables.csv': otab, 'part_o_summary.csv': osummary})
+               .lineage.to_dict(), guard=dict(passed=True, max_abs_diff=float(guard.abs_diff.max())),
+               run_files_not_in_lock=extra)
+    outs = _write_outputs({'part_o_guard.csv': guard, 'part_o_tables.csv': otab, 'part_o_summary.csv': osummary})
     _write_json(results_dir() / 'part_o_record.json', rec)
-    prov = _provenance('o', lock, rul, t0, outs, seed=SEED)
+    prov = _provenance('o', lock, rul, t0, outs, seed=SEED, e160_part_zone_o_sha256=_sha256_file(zo))
     return dict(record=rec, provenance=prov)
 
 
@@ -1518,9 +1970,10 @@ def kckc_table(A: np.ndarray, lineage: pd.Series, strata: Mapping[str, Optional[
 
 
 def part_k(log=print) -> dict:
-    """Part K (after the lock and the rulings): `kckc_table` on the hemibrain's counted matrix (E167's
-    `counted_matrix('H')`) among the model KCs with a lineage, against 1,000 permutations within KC type, within KC
-    type and sector and among all; per lineage its weight and pair shares beside. Writes part_k_table.csv,
+    """Part K (after the lock, the rulings and the identities made again): `kckc_table` on the hemibrain's counted
+    matrix (E167's `counted_matrix('H')`) among the model KCs with a lineage, against 1,000 permutations within KC type,
+    within KC type and sector and among all, and (the ruling's edit 2) within the fine type and within KC type and
+    cell; per lineage its weight and pair shares beside. Writes part_k_table.csv,
     part_k_lineages.csv and part_k_record.json."""
     from experiments import E167_calyx_neighbourhood_kckc as E167
     lock, rul = _require_all()
@@ -1535,7 +1988,7 @@ def part_k(log=print) -> dict:
         raise ValueError("the counted matrix's KC types differ from the wiring's")
     A = M.to_numpy(dtype=float)[np.ix_(ok, ok)]
     sub = kcs.reindex(M.index[ok])
-    strata = {'within': sub['kc_type'], 'place': sub['kc_type_sector'], 'all': None}
+    strata = {st: (None if stratum_column(st) is None else sub[stratum_column(st)]) for st in K_STRATA_ALL}
     r = kckc_table(A, sub['lineage'], strata)
     per = []
     codes, uniq = pd.factorize(sub['lineage'].astype(str), sort=True)
@@ -1549,7 +2002,9 @@ def part_k(log=print) -> dict:
     obs = E167.zone_summary(A, {'lineage': sub['lineage'].to_numpy(dtype=object)})[0]
     rec = dict(weight_share=r['weight_share'], pair_share=r['pair_share'], ratio=r['ratio'],
                above=bool(r['within_above']), above_place=bool(r['place_above']), above_all=bool(r['all_above']),
-               within_p95=r['within_perm_p95'], place_p95=r['place_perm_p95'], all_p95=r['all_perm_p95'],
+               above_fine=bool(r['fine_above']), above_cell=bool(r['cell_above']),
+               **{f'{st}_p95': r[f'{st}_perm_p95'] for st in K_STRATA_ALL},
+               **{f'{st}_perm_mean': r[f'{st}_perm_mean'] for st in K_STRATA_ALL},
                e167_zone_summary=obs, n_kcs=int(ok.sum()), n_kcs_matrix=int(len(ok)),
                matrix_sha256=E167.matrix_sha256(M))
     outs = _write_outputs({'part_k_table.csv': pd.DataFrame([dict(key='k', **r)]),
@@ -1576,40 +2031,132 @@ def outcome_letter(identities_passed: bool, of_record: Mapping, own: Mapping) ->
     return 'd'
 
 
+def near_ties(letter: str, letter_raw: str, letter_1000: str, of_record: Mapping, own_fine: Mapping,
+              own_cell: Mapping, a1_verdict: Optional[str] = None, g: Optional[Mapping] = None) -> List[str]:
+    """The near-ties of the ruling's 'The letter and the names' (rule 5), each written as one and changing no letter:
+    a letter that differs on megamat's raw counts or with 1,000 permutations; a deciding count at the need or one under
+    it (the wirings carrying, above the permutations among all and, where the class is a handle or carries, above those
+    within KC type); a (b) that the fine type's or the cell's permutations do not support; a (c) likewise; a class of
+    A1's that differs from the family held's; and (part G's names) 'sample differently' or 'beyond place' that the fine
+    type's or the cell's permutations do not support."""
+    out = []
+    if letter_raw != letter:
+        out.append(f'letter on raw counts: ({letter_raw})')
+    if letter_1000 != letter:
+        out.append(f'letter with 1,000 permutations: ({letter_1000})')
+    need, n = of_record.get('need'), of_record.get('n_wirings')
+    counts = {'n_carries': of_record.get('n_carries'), 'n_above_perm': of_record.get('n_above_perm')}
+    if of_record.get('verdict') in ('a handle', 'carries'):
+        counts['n_above_within'] = of_record.get('n_above_within')
+    for k, c in counts.items():
+        if c is not None and need is not None and c in (need, need - 1):
+            out.append(f'deciding count {k} {c} of {n} (need {need})')
+    if letter == 'b':
+        if not of_record.get('stands_within_fine'):
+            out.append("(b) not supported by the fine type's permutations: the fine type's")
+        if not of_record.get('stands_beyond_cell'):
+            out.append("(b) not supported by the cell's permutations")
+    if letter == 'c':
+        if not own_fine.get('holds'):
+            out.append("(c) not supported by the fine type's permutations")
+        if not own_cell.get('holds'):
+            out.append("(c) not supported by the cell's permutations")
+    if a1_verdict is not None and a1_verdict != of_record.get('verdict'):
+        out.append(f"A1's class ({a1_verdict}) differs from the family held's ({of_record.get('verdict')})")
+    if g:
+        for name in ('sample_differently', 'beyond_place'):
+            if g.get(name):
+                if name == 'sample_differently' and not g.get('above_fine'):
+                    out.append("'sample differently' not above the fine type's permutations")
+                if not g.get('above_cell'):
+                    out.append(f"'{name.replace('_', ' ')}' not above the cell's permutations")
+    return out
+
+
+def letter_written(letter: str, of_record: Mapping, own_place: Mapping, own_cell: Mapping) -> str:
+    """The letter as the note writes it (the ruling): '(b), the fine type's' where the handle does not stand within the
+    fine type; '(c), on its own wiring, beyond place' where the permutations within KC type and sector and within KC
+    type and cell both hold, else '(c), the lead is place's'; '(d), a handle that the KC type carries' or '(d), none'."""
+    if letter == 'b':
+        return '(b)' if of_record.get('stands_within_fine') else "(b), the fine type's"
+    if letter == 'c':
+        return ('(c), on its own wiring, beyond place' if own_place.get('holds') and own_cell.get('holds')
+                else "(c), the lead is place's")
+    if letter == 'd':
+        return '(d), a handle that the KC type carries' if of_record.get('verdict') == 'a handle' else '(d), none'
+    return f'({letter})'
+
+
 def score(log=print) -> dict:
-    """Part S: the letter of record and (e) to (i) beside, from the parts' records. Writes score.json. Nothing is
-    scored again; the note opens with the family's stage table as on record."""
+    """Part S: the letter of record and (e) to (i) beside, from the parts' records; the ruling's edit 8 adds the letter
+    on raw counts and with 1,000 permutations, the class's standing within the fine type, beyond place and beyond the
+    cell with their counts and the need, 'on its own wiring' against the sector, the fine type and the cell, A1's class,
+    part G's and part K's beside flags and the near-ties. Writes score.json. Nothing is scored again; the note opens
+    with the family's stage table as on record."""
     lock, rul = _require_all()
     t0 = time.time()
     rd = lambda n: json.loads((results_dir() / n).read_text())
     ident = rd('identity.json')
+    again = rd(f'identity{AGAIN}.json')
     w, g, t, o, k = (rd(f'part_{p}_record.json') for p in 'wgtok')
-    letter = outcome_letter(bool(ident['passed']), w['of_record'], w['own_wiring'])
-    rec = dict(letter=letter, outcome=OUTCOMES[letter], rule=OUTCOME_RULE, chance=CHANCES.get(letter),
-               of_record=w['of_record'], own_wiring=w['own_wiring'],
-               e=dict(sample_differently=g['sample_differently'], beyond_place=g['beyond_place'], real=g['real']),
-               f=g['lineage_blind'], g=dict(place=t['place'], proxy=t['proxy']),
+    ok = bool(ident['passed'] and again['passed'])
+    of = w['of_record']
+    letter = outcome_letter(ok, of, w['own_wiring'])
+    letter_raw = outcome_letter(ok, w['raw'], w['own_wiring_raw'])
+    letter_1000 = outcome_letter(ok, w['of_record_1000'], w['own_wiring_1000'])
+    a1 = (w.get('a1') or {}).get('verdict')
+    nt = near_ties(letter, letter_raw, letter_1000, of, w['own_wiring_fine'], w['own_wiring_cell'], a1, g)
+    rec = dict(letter=letter, letter_written=letter_written(letter, of, w['own_wiring_place'], w['own_wiring_cell']),
+               outcome=OUTCOMES[letter], rule=OUTCOME_RULE, chance=CHANCES.get(letter),
+               letter_raw=letter_raw, letter_1000=letter_1000,
+               of_record={kk: of.get(kk) for kk in ('verdict', 'share_mean', 'share_min', 'share_max', 'perm_p95_mean',
+                                                    'n_carries', 'n_above_perm', 'n_above_within', 'n_above_place',
+                                                    'n_above_fine', 'n_above_cell', 'need', 'n_wirings',
+                                                    'stands_within_type', 'stands_beyond_place',
+                                                    'stands_within_fine', 'stands_beyond_cell')},
+               stands_within_type=of.get('stands_within_type'), stands_within_fine=of.get('stands_within_fine'),
+               stands_beyond_place=of.get('stands_beyond_place'), stands_beyond_cell=of.get('stands_beyond_cell'),
+               own_wiring=w['own_wiring'], own_wiring_place=w['own_wiring_place'],
+               own_wiring_fine=w['own_wiring_fine'], own_wiring_cell=w['own_wiring_cell'],
+               a1_class=a1, other_readings=w['other_readings'], near_ties=nt,
+               e=dict(sample_differently=g['sample_differently'], beyond_place=g['beyond_place'],
+                      above_fine=g.get('above_fine'), above_cell=g.get('above_cell'), real=g['real']),
+               f=dict(g['lineage_blind'], redrawn_above_within=g.get('redrawn_above_within'),
+                      beside=g.get('lineage_blind_beside')),
+               g=dict(place=t['place'], proxy=t['proxy']),
                h=dict(passes=o['passes'], record=o['record']),
-               i=dict(above=k['above'], weight_share=k['weight_share'], pair_share=k['pair_share'],
-                      within_p95=k['within_p95']),
-               lock_sha256=lock['sha256'], rulings_sha256=rul['sha256'], host=_host(), time=_now())
+               i=dict(above=k['above'], above_place=k['above_place'], above_all=k['above_all'],
+                      above_fine=k.get('above_fine'), above_cell=k.get('above_cell'), weight_share=k['weight_share'],
+                      pair_share=k['pair_share'], ratio=k['ratio'], within_p95=k['within_p95']),
+               bouton_v=g.get('bouton_v'), lock_sha256=lock['sha256'], rulings_sha256=rul['sha256'],
+               host=_host(), time=_now())
     _write_json(results_dir() / 'score.json', rec)
     _provenance('score', lock, rul, t0, {'score.json': dict(sha256=_sha256_file(results_dir() / 'score.json'))})
-    log(f'score: ({letter}) {OUTCOMES[letter]}')
+    log(f"score: {rec['letter_written']} {OUTCOMES[letter]}; near-ties: {nt}")
     return rec
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--part', required=True,
-                    choices=['identities', 'lock', 'rulings', 't', 'g', 'tg', 'w', 'o', 'k', 'score'])
+                    choices=['identities', 'lock', 'rulings', 'identities_again', 't', 'g', 'tg', 'w', 'o', 'k',
+                             'score'])
+    ap.add_argument('--f-word', default=None,
+                    help="part W only: the planner's word that lets it run where part G reads not lineage-blind")
     a = ap.parse_args(argv)
-    if a.part == 'tg':                        # parts T and G in one process (the bouton base's runs once)
+    if a.part == 'tg':      # the identities made again, then parts T and G, in one process (the builder runs once)
+        rec = identities(suffix=AGAIN)
+        if not rec['passed']:
+            raise RuntimeError('the identities made again fail: an error of the edits, fixed before any read')
         part_t()
         part_g()
         return
-    fn = {'identities': identities, 'lock': make_lock, 'rulings': make_rulings_record, 't': part_t, 'g': part_g,
-          'w': part_w, 'o': part_o, 'k': part_k, 'score': score}[a.part]
+    if a.part == 'w':
+        part_w(f_word=a.f_word)
+        return
+    fn = {'identities': identities, 'lock': make_lock, 'rulings': make_rulings_record,
+          'identities_again': lambda: identities(suffix=AGAIN), 't': part_t, 'g': part_g, 'o': part_o,
+          'k': part_k, 'score': score}[a.part]
     fn()
 
 
