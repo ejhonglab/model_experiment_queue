@@ -425,3 +425,4 @@ Canonical experiment names for summary reports:
 | E169 | how many flies a soma reading needs to order the calyx |
 | E170 | the calyx's gains fitted in combination, with megamat's co-response held inside the flies' range and the same fit under strength alone beside |
 | E171 | the oracle co-responder suppression in the best family under the stage target, with the same oracle on the family without its breadth weighting of APL |
+| E172 | the hemibrain's KC lineages read in the wiring and among the model's co-responders |
