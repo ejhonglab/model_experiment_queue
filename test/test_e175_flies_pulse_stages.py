@@ -398,14 +398,21 @@ def test_claims_and_read(monkeypatch, tmp_path):
 
 def test_lane_exits_for_its_memory(monkeypatch, tmp_path):
     monkeypatch.setattr(M, 'require_lock', lambda: dict(sha256='abc', bases={b: dict(z={}) for b in M.BASES}))
-    monkeypatch.setattr(M, 'require_identity', lambda lock: dict(exact=True))
+    monkeypatch.setattr(M, 'require_rulings', lambda lock=None: dict(sha256='r'))
+    monkeypatch.setattr(M, 'lane_code_state', lambda: dict(digest='d' * 64))
+    asked = []
+    monkeypatch.setattr(M, 'require_identity', lambda lock, state=None: asked.append(state['digest']) or
+                        dict(exact=True))
     monkeypatch.setattr(M, 'out_dir', lambda: tmp_path)
     monkeypatch.setattr(M, 'read_dirs', lambda archive=True: [tmp_path / 'read'])
-    got = []
-    monkeypatch.setattr(M, 'read', lambda pt, lane, ctx, z, **k: got.append(M.read_tag(pt)) or dict(tag=M.read_tag(pt)))
+    got, digests = [], set()
+    monkeypatch.setattr(M, 'read', lambda pt, lane, ctx, z, **k: digests.add(ctx.code_digest) or
+                        got.append(M.read_tag(pt)) or dict(tag=M.read_tag(pt)))
     monkeypatch.setattr(M, 'rss_gb', lambda: 3.0)
     assert M.part_lane('Y', 'viki', max_rss_gb=20.0, log=lambda *a: None) == 72
     assert got[0] == 'family_apl16_P3'
+    # part I made again is asked for the code state the lane runs, and every read is given its digest
+    assert asked == ['d' * 64] and digests == {'d' * 64}
     got.clear()
     monkeypatch.setattr(M, 'rss_gb', lambda: 30.0)
     with pytest.raises(SystemExit) as e:
@@ -415,19 +422,15 @@ def test_lane_exits_for_its_memory(monkeypatch, tmp_path):
     assert M.part_lane('P', 'viki', log=lambda *a: None) == 0
 
 
-def test_require_identity(monkeypatch, tmp_path):
+def test_lanes_and_score_refuse_without_the_rulings(monkeypatch, tmp_path):
+    monkeypatch.setattr(M, 'require_lock', lambda: dict(sha256='abc', bases={b: dict(z={}) for b in M.BASES},
+                                                        classes=dict(bounds_the_late_firing=dict(level=79))))
     monkeypatch.setattr(M, 'out_dir', lambda: tmp_path)
-    lock = dict(sha256='abc')
-    with pytest.raises(PermissionError):
-        M.require_identity(lock)
-    (tmp_path / 'identity.json').write_text(json.dumps(dict(lock_sha256='abc', complete=True, exact=False,
-                                                            failed=[dict(item='on spike_counts')])))
-    with pytest.raises(RuntimeError):
-        M.require_identity(lock)
-    (tmp_path / 'identity.json').write_text(json.dumps(dict(lock_sha256='abc', complete=True, exact=True)))
-    assert M.require_identity(lock)['exact']
-    with pytest.raises(PermissionError):
-        M.require_identity(dict(sha256='other'))
+    monkeypatch.setattr(M, 'RULINGS_COPY', tmp_path / 'E175_rulings.json')
+    with pytest.raises(PermissionError, match='no rulings record'):
+        M.part_lane('M', 'viki', log=lambda *a: None)
+    with pytest.raises(PermissionError, match='no rulings record'):
+        M.part_score(log=lambda *a: None)
 
 
 # ---------------------------------------------------------------------------
@@ -487,3 +490,307 @@ def test_outcome_letters():
     assert M.outcome_letter(True, False, True) == 'a' and M.outcome_letter(True, True, True) == 'b'
     assert M.outcome_letter(True, True, False) == 'c' and M.outcome_letter(True, False, False) == 'c'
     assert set(M.OUTCOMES) == set('zabcde')
+
+
+# ---------------------------------------------------------------------------
+# the rulings' edits 1 and 2 (notes/E175_rulings.md, "The edits", item 3), on planted folders
+
+D1, D2 = 'a' * 64, 'b' * 64
+
+
+def _again_record(digest=D1, lock='L1', complete=True, exact=True, state_digest=None):
+    return dict(part='identity again', lock_sha256=lock, complete=complete, exact=exact, failed=[] if exact else [
+        dict(check='e134_held', wiring='P3', item='on spike_counts')], code_state=dict(
+        digest=digest if state_digest is None else state_digest, files={}, olfsysm_source_sha256='x'),
+        host='viki', time='2026-12-10 13:00')
+
+
+@pytest.fixture
+def planted(monkeypatch, tmp_path):
+    """results/ (out_dir), the repository's copy of the rulings, the shared directory's note, the committed lock
+    ('L1'), the code state (D1), step 0's files and part I's first record: all planted."""
+    res, repo, shared = tmp_path / 'results', tmp_path / 'repo', tmp_path / 'shared'
+    for d in (res, repo, shared / 'notes'):
+        d.mkdir(parents=True)
+    monkeypatch.setattr(M, 'out_dir', lambda: res)
+    monkeypatch.setattr(M, 'RULINGS_COPY', repo / 'E175_rulings.json')
+    monkeypatch.setattr(M, '_shared', lambda *p: shared.joinpath(*p))
+    monkeypatch.setattr(M, 'require_lock', lambda check=True, copy=None, shared=None: dict(sha256='L1'))
+    state = dict(digest=D1, files={}, olfsysm_source_sha256='x')
+    monkeypatch.setattr(M, 'code_state', lambda *a, **k: dict(state))
+    for n in ('step0.json', 'step0_spikes.csv', 'step0_stages.csv', 'identity.csv', 'provenance_identity.json'):
+        (res / n).write_text(f'planted {n}\n')
+    (res / 'identity.json').write_text(json.dumps(dict(lock_sha256='L1', complete=True, exact=True)))
+    return types.SimpleNamespace(res=res, repo=repo, shared=shared, note=shared / 'notes' / 'E175_rulings.md',
+                                 state=state)
+
+
+def _plant_again(res, **k):
+    rec = _again_record(**k)
+    d = rec['code_state']['digest'] if k.get('state_digest') is None else k.get('digest', D1)
+    (res / f'identity_again_{d[:12]}.json').write_text(json.dumps(rec))
+    (res / f'identity_again_{d[:12]}.csv').write_text('check,wiring,item,differ\n')
+    return rec
+
+
+def test_rulings_rule_on_every_open_point():
+    assert {p['id'] for p in M.OPEN_POINTS} <= set(M.RULINGS['points'])
+    M.check_points(M.RULINGS)
+    for drop in [p['id'] for p in M.OPEN_POINTS]:
+        with pytest.raises(PermissionError, match=drop):
+            M.check_points(dict(M.RULINGS, points={k: v for k, v in M.RULINGS['points'].items() if k != drop}))
+    with pytest.raises(PermissionError):
+        M.check_points(dict(M.RULINGS, points=dict(M.RULINGS['points'], other='planted')))
+    with pytest.raises(PermissionError):
+        M.check_points(None)
+    # the record as ruled: its planner, the note and the lock it stands beside
+    assert M.RULINGS_NOTES == ('notes/E175_rulings.md',) and M.RULINGS_COPY.name == 'E175_rulings.json'
+    assert 'claude-fable-5-2' in M.RULINGS_PLANNER and '72943f0dbd0b' in M.RULINGS['lock']
+    assert set(M.RULINGS) == {'source', 'lock', 'entry', 'seen', 'points', 'departures'}
+
+
+def test_make_rulings_record(planted, monkeypatch):
+    # without the ruling's note
+    with pytest.raises(PermissionError, match='note'):
+        M.make_rulings_record(log=lambda *a: None)
+    planted.note.write_text('# E175: rulings\n')
+    # without part I made again for the code as it stands; with one not complete, of another lock, not exact
+    with pytest.raises(PermissionError, match='--again'):
+        M.make_rulings_record(log=lambda *a: None)
+    for k, err in ((dict(complete=False), PermissionError), (dict(lock='L2'), PermissionError),
+                   (dict(exact=False), RuntimeError)):
+        _plant_again(planted.res, **k)
+        with pytest.raises(err):
+            M.make_rulings_record(log=lambda *a: None)
+    again = _plant_again(planted.res)
+    rec = M.make_rulings_record(log=lambda *a: None)
+    shared = planted.res / M.RULINGS_NAME
+    assert M.RULINGS_COPY.read_bytes() == shared.read_bytes()
+    assert rec['rulings'] == json.loads(json.dumps(M._jsonable(M.RULINGS))) and rec['lock_sha256'] == 'L1'
+    assert rec['planner'] == M.RULINGS_PLANNER and rec['ruled'] == M.RULED
+    assert rec['notes_sha256'] == {'notes/E175_rulings.md': M._sha256_file(planted.note)}
+    assert set(rec['files_sha256']) == {'step0.json', 'step0_spikes.csv', 'step0_stages.csv', 'identity.json',
+                                        'identity.csv'}
+    assert rec['files_sha256']['identity.json'] == M._sha256_file(planted.res / 'identity.json')
+    ia = rec['identity_again']
+    assert ia['code_digest'] == D1 and ia['exact'] and ia['json'] == f'identity_again_{D1[:12]}.json'
+    assert ia['json_sha256'] == M._sha256_file(planted.res / ia['json']) and again['exact']
+    assert 'queue_commit' in rec['commits']
+    # the same bytes twice (another commit, host or time does not make another record)
+    first = M.RULINGS_COPY.read_bytes()
+    monkeypatch.setattr(M, '_commits', lambda: dict(queue_commit='planted', queue_dirty=False))
+    M.make_rulings_record(log=lambda *a: None)
+    assert M.RULINGS_COPY.read_bytes() == first == shared.read_bytes()
+    # the shared copy missing beside the record: written with its bytes
+    shared.unlink()
+    M.make_rulings_record(log=lambda *a: None)
+    assert shared.read_bytes() == first
+    # a record that differs is not rewritten
+    changed = dict(M.RULINGS, points=dict(M.RULINGS['points'], part_p_arms='planted'))
+    monkeypatch.setattr(M, 'RULINGS', changed)
+    with pytest.raises(RuntimeError, match='differs'):
+        M.make_rulings_record(log=lambda *a: None)
+    assert M.RULINGS_COPY.read_bytes() == first == shared.read_bytes()
+    # nor are two copies that differ
+    shared.write_text('{}\n')
+    with pytest.raises(RuntimeError, match='differ'):
+        M.make_rulings_record(log=lambda *a: None)
+
+
+def test_require_rulings(planted, monkeypatch):
+    from kcq import stage_readings as R
+    with pytest.raises(PermissionError, match='no rulings record'):
+        M.require_rulings()
+    planted.note.write_text('# E175: rulings\n')
+    _plant_again(planted.res)
+    M.make_rulings_record(log=lambda *a: None)
+    # not committed (the planted copy is not tracked by git)
+    with pytest.raises(PermissionError, match='not committed'):
+        M.require_rulings()
+    monkeypatch.setattr(R, '_committed', lambda p: True)
+    rec = M.require_rulings()
+    assert rec['sha256'] == M._sha256_file(M.RULINGS_COPY) and rec['lock_sha256'] == 'L1'
+    assert M.require_rulings(dict(sha256='L1'))['sha256'] == rec['sha256']
+    # another lock
+    with pytest.raises(ValueError, match='another lock'):
+        M.require_rulings(dict(sha256='L2'))
+    # a changed RULINGS, planner or ruling
+    monkeypatch.setattr(M, 'RULINGS', dict(M.RULINGS, points=dict(M.RULINGS['points'], breadth='planted')))
+    with pytest.raises(ValueError, match='RULINGS differ'):
+        M.require_rulings()
+    monkeypatch.undo()
+    monkeypatch.setattr(R, '_committed', lambda p: True)
+    for k, v in (('out_dir', lambda: planted.res), ('RULINGS_COPY', planted.repo / 'E175_rulings.json'),
+                 ('require_lock', lambda **kw: dict(sha256='L1'))):
+        monkeypatch.setattr(M, k, v)
+    monkeypatch.setattr(M, 'RULINGS_PLANNER', 'planted')
+    with pytest.raises(ValueError):
+        M.require_rulings()
+    monkeypatch.setattr(M, 'RULINGS_PLANNER', json.loads(M.RULINGS_COPY.read_text())['planner'])
+    assert M.require_rulings()['lock_sha256'] == 'L1'
+    # a shared copy that differs from the committed one
+    (planted.res / M.RULINGS_NAME).write_text('{}\n')
+    with pytest.raises(PermissionError, match='differs'):
+        M.require_rulings()
+
+
+def test_code_files_and_code_state(tmp_path):
+    from kcq import harness as H
+    lock = json.loads(M.LOCK_COPY.read_text())
+    assert {v['path'] for v in lock['rests_on'].values()} <= set(M.CODE_FILES)
+    assert M.CODE_FILES[0] == M.SCRIPT and len(set(M.CODE_FILES)) == len(M.CODE_FILES)
+    assert {'experiments/E134_population_baseline.py', 'experiments/E77_input_screen.py',
+            'experiments/E83_cross_wiring_fit.py', 'kcq/stage_readings.py'} <= set(M.CODE_FILES)
+    assert all((H.HERE / f).exists() for f in M.CODE_FILES)
+    # the digest changes with one byte of a file and with the build's hash, and with nothing else
+    for n, t in (('a.py', 'x = 1\n'), ('b.json', '{}\n')):
+        (tmp_path / n).write_text(t)
+    files = ['a.py', 'b.json']
+    s = M.code_state(files, tmp_path, build_sha256='build1')
+    assert s == M.code_state(files, tmp_path, build_sha256='build1') and set(s['files']) == set(files)
+    assert s['olfsysm_source_sha256'] == 'build1' and len(s['digest']) == 64
+    (tmp_path / 'a.py').write_text('x = 2\n')
+    s2 = M.code_state(files, tmp_path, build_sha256='build1')
+    assert s2['digest'] != s['digest'] and s2['files']['b.json'] == s['files']['b.json']
+    (tmp_path / 'a.py').write_text('x = 1\n')
+    assert M.code_state(files, tmp_path, build_sha256='build1')['digest'] == s['digest']
+    assert M.code_state(files, tmp_path, build_sha256='build2')['digest'] != s['digest']
+    with pytest.raises(FileNotFoundError):
+        M.code_state(['absent.py'], tmp_path, build_sha256='build1')
+    # the repository's own state: CODE_FILES and the installed olfsysm's build
+    from pyolfsysm.mb_model import olfsysm_build_info
+    s = M.code_state()
+    assert list(s['files']) == list(M.CODE_FILES)
+    assert s['olfsysm_source_sha256'] == olfsysm_build_info()['source_sha256'] == M.olfsysm_source_sha256()
+    assert M.identity_again_paths(s['digest'])[1].name == f"identity_again_{s['digest'][:12]}.json"
+
+
+def test_lane_code_state_is_read_around_the_imports(monkeypatch):
+    states = iter([dict(digest=D1), dict(digest=D1)])
+    monkeypatch.setattr(M, 'code_state', lambda: next(states))
+    imported = []
+    monkeypatch.setattr(M, '_import_read_path', lambda: imported.append(1))
+    assert M.lane_code_state()['digest'] == D1 and imported == [1]
+    states = iter([dict(digest=D1), dict(digest=D2)])
+    with pytest.raises(RuntimeError, match='changed'):
+        M.lane_code_state()
+
+
+def test_identity_again_leaves_the_first_files(planted, monkeypatch):
+    from experiments import E136_stage_population_fit as F
+    first = {n: (planted.res / n).read_bytes() for n in M.IDENTITY_FIRST}
+    calls = []
+
+    def e134(w, log=print):
+        calls.append(w)
+        return [dict(check='e134_held', wiring=w, against='planted', seconds=1.0, peak_rss_gb=11.0, item=i, value=None,
+                     differ=0) for i in ('hold factors', 'on spike_counts')]
+
+    def e90(log=print):
+        calls.append('e90')
+        return [dict(check='e90_b5', wiring='real', against='planted', seconds=1.0, peak_rss_gb=17.0,
+                     item='on spike_counts', value=None, differ=0)]
+
+    monkeypatch.setattr(M, 'identity_e134', e134)
+    monkeypatch.setattr(M, 'identity_e90', e90)
+    monkeypatch.setattr(M, 'identity_provenance', lambda: dict(planted=True))
+    # part I's first record stands: made again only with --again, and then in full
+    with pytest.raises(PermissionError, match='--again'):
+        M.part_identity(log=lambda *a: None)
+    with pytest.raises(ValueError):
+        M.part_identity(['P3'], again=True, log=lambda *a: None)
+    rec = M.part_identity(again=True, log=lambda *a: None)
+    assert calls == list(F.WIRINGS) + ['e90']
+    assert {n: (planted.res / n).read_bytes() for n in M.IDENTITY_FIRST} == first
+    cp, jp = M.identity_again_paths(D1)
+    assert cp.name == f'identity_again_{D1[:12]}.csv' and jp.exists() and cp.exists()
+    assert rec['complete'] and rec['exact'] and rec['code_state']['digest'] == D1 and rec['lock_sha256'] == 'L1'
+    assert rec['first_files_sha256']['identity.json'] == M._sha256_file(planted.res / 'identity.json')
+    tab = pd.read_csv(cp, dtype={'code_digest': str})
+    assert set(tab.code_digest) == {D1} and len(tab) == 2 * len(F.WIRINGS) + 1
+    assert M.require_identity(dict(sha256='L1'))['exact']
+    # made again for the same code state, exact: not simulated again
+    calls.clear()
+    assert M.part_identity(again=True, log=lambda *a: None)['exact'] and calls == []
+    # a record that is not exact is kept under a dated name and made again
+    jp.write_text(json.dumps(dict(rec, exact=False)))
+    M.part_identity(again=True, log=lambda *a: None)
+    assert len(calls) == len(F.WIRINGS) + 1 and len(list(planted.res.glob('identity_again_*_before_*.json'))) == 1
+    # the code changing while part I is made again: nothing written
+    states = iter([dict(digest=D2, files={}, olfsysm_source_sha256='x'),
+                   dict(digest=D1, files={}, olfsysm_source_sha256='x')])
+    monkeypatch.setattr(M, 'code_state', lambda *a, **k: next(states))
+    with pytest.raises(RuntimeError, match='changed'):
+        M.part_identity(again=True, log=lambda *a: None)
+    assert not M.identity_again_paths(D2)[1].exists()
+    assert {n: (planted.res / n).read_bytes() for n in M.IDENTITY_FIRST} == first
+
+
+def test_require_identity_by_code_state(planted):
+    lock = dict(sha256='L1')
+    with pytest.raises(PermissionError, match='--again'):
+        M.require_identity(lock)
+    # a record of another digest under this one's name, another lock, not complete, not exact
+    _plant_again(planted.res, digest=D1, state_digest=D2)
+    with pytest.raises(PermissionError, match='another code state'):
+        M.require_identity(lock)
+    _plant_again(planted.res, lock='L2')
+    with pytest.raises(PermissionError, match='another lock'):
+        M.require_identity(lock)
+    _plant_again(planted.res, complete=False)
+    with pytest.raises(PermissionError, match='not complete'):
+        M.require_identity(lock)
+    _plant_again(planted.res, exact=False)
+    with pytest.raises(RuntimeError):
+        M.require_identity(lock)
+    _plant_again(planted.res)
+    assert M.require_identity(lock)['code_state']['digest'] == D1
+    assert M.require_identity(lock, dict(digest=D1))['exact']
+    with pytest.raises(PermissionError):
+        M.require_identity(lock, dict(digest=D2))
+    # the reads: every digest among them needs its record
+    assert M.require_identity_of_reads(lock, pd.DataFrame(columns=['tag'])) == dict(exact=True, n_reads=0, digests={})
+    reads = pd.DataFrame(dict(tag=['family_megamat_P3', 'family_megamat_P4'], code_digest=[D1, D1]))
+    r = M.require_identity_of_reads(lock, reads)
+    assert r['exact'] and r['digests'][D1]['n_reads'] == 2 and r['n_reads'] == 2
+    with pytest.raises(PermissionError, match='--again'):
+        M.require_identity_of_reads(lock, reads.assign(code_digest=[D1, D2]))
+    with pytest.raises(PermissionError, match='without a code digest'):
+        M.require_identity_of_reads(lock, reads.assign(code_digest=[D1, None]))
+    with pytest.raises(PermissionError, match='without a code digest'):
+        M.require_identity_of_reads(lock, reads.drop(columns='code_digest'))
+    _plant_again(planted.res, digest=D2)
+    assert set(M.require_identity_of_reads(lock, reads.assign(code_digest=[D1, D2]))['digests']) == {D1, D2}
+    _plant_again(planted.res, digest=D2, exact=False)
+    with pytest.raises(RuntimeError, match=r'\(z\)'):
+        M.require_identity_of_reads(lock, reads.assign(code_digest=[D1, D2]))
+
+
+def test_read_row_records_the_code_digest(tmp_path):
+    counts = pd.DataFrame({'2h': [3.0, 0.0], 'IaA': [1.0, 2.0]})
+    resp = (counts >= 2).astype(float)
+    sp = pd.DataFrame(dict(kc=[0, 0, 0, 0, 1, 1], odor=[0, 0, 0, 1, 1, 1], time_s=[0.1, 0.2, 0.7, 0.3, 0.4, 1.2]))
+    p = dict(fixed_thr=1.0, wAPLKC_scale=2.0)
+    hold = dict(params=p, params_off=dict(p, wAPLKC_scale=0.0), thr_factor=1.0, apl_factor=1.0, at_bound_thr=False,
+                at_bound_apl=False, n_sims=2)
+    rr = dict(hold=hold, built=types.SimpleNamespace(orn=pd.DataFrame(np.ones((2, 2)))), pulse=2.0, kws={},
+              out={c: dict(spike_counts=counts, responses=resp) for c in ('on', 'off')},
+              spikes={'on': sp, 'off': sp}, targets=(2, 1, 0.5, 0.25), seconds=1.0, peak_rss_gb=1.0)
+    # a digest of digits only stays text through the reads' table
+    digest = '0123456789' * 6 + '0123'
+    ctx = M.Ctx(M.EXPERIMENT, M.SCRIPT, tmp_path, (tmp_path / 'read',), 'L1', code_digest=digest)
+    pt = M.ReadPt('family-dep0.01', 'apl16', 'P3')
+    row = M.read_row(pt, M.ARM_BY_NAME[pt.arm], {}, rr, 'viki', ctx)
+    assert row['code_digest'] == digest and row['lock_sha256'] == 'L1' and row['bouton_tau_r'] == 1.0
+    pd.DataFrame([row]).to_csv(tmp_path / 'reads_viki_viki.csv', index=False)
+    t = M.reads_table(tmp_path)
+    assert t.code_digest.tolist() == [digest]
+    # a Ctx made before the rulings (E176's, say) records an empty digest, which the score refuses
+    assert M.Ctx(M.EXPERIMENT, M.SCRIPT, tmp_path, (), 'L1').code_digest == ''
+
+
+def test_check_lock_constants_on_the_committed_lock():
+    lock = json.loads(M.LOCK_COPY.read_text())
+    M.check_lock_constants(lock)
+    assert lock['sha256'] == M._lock_sha(lock) and lock['sha256'].startswith('72943f0dbd0b')
+    assert [p['id'] for p in lock['open_points']] == [p['id'] for p in M.OPEN_POINTS]

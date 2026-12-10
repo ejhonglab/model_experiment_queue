@@ -36,12 +36,23 @@ Parts (CLI `--part`):
 - identity (part I): at the 0.5 s pulse the new path returns E134's held megamat runs on the eight wirings with 0
   differing counts (held at their own counts, so that a hold of E134's that ended a response from its target does not
   move), their stage matrices exactly and the onset window's within rounding; E90's 2 s run (E82's B1_C2 point) is
-  reproduced (counts, E90's stage matrices, the 'pulse' window, E82's spike times) (identity.csv, identity.json);
-- M, Y, P (lanes, claimed under results/.../claims/<tag>/, `--lane`): part M megamat at 3 s, nine arms on eight
-  wirings, T first (72 reads); part Y the APL16 input at 2 s, the same (72); part P the held-out panels at 3 s for the
-  arms the score names (`part_p_arms`, up to 48 reads); a lane exits with EXIT_RESTART after a read once its memory
-  passes `--max-rss-gb` (its supervisor restarts it; done and claimed reads are skipped);
-- score (no simulation): the classes and outcomes (`part_score`; classes.json, score_*.csv);
+  reproduced (counts, E90's stage matrices, the 'pulse' window, E82's spike times) (identity.csv, identity.json; that
+  record, of 2026-12-10 12:46, stands and is not rewritten);
+- identity --again (part I made again, the rulings' edit 2): both identities in full by the code as it stands, beside
+  the first files and never over them (identity_again_<digest[:12]>.csv and .json, with `code_state`: the sha256 of
+  CODE_FILES and olfsysm's build source_sha256); a lane refuses without the record of the code it runs, the score
+  without the record of every code state among the reads; a failure here is an error of the code, not (z);
+- rulings (no simulation; the rulings' edit 1): the planner's rulings on the lock's open points (RULINGS, from
+  notes/E175_rulings.md), written to experiments/E175_rulings.json and results/.../rulings.json, the same bytes, after
+  part I made again (exact); commit the copy before part M or Y. The lock stands byte for byte; where a ruling makes a
+  line of it precise, adds to it or differs from it (part P's arms), the ruling is of record;
+- M, Y, P (lanes, claimed under results/.../claims/<tag>/, `--lane`; under the committed rulings): part M megamat at
+  3 s, nine arms on eight wirings, T first (72 reads); part Y the APL16 input at 2 s, the same (72); part P the held-out
+  panels at 3 s for the arms the score names (`part_p_arms`, up to 48 reads); a lane runs the code it imported at its
+  start and refuses without part I made again for it; it exits with EXIT_RESTART after a read once its memory passes
+  `--max-rss-gb` (its supervisor restarts it; done and claimed reads are skipped);
+- score (no simulation; under the committed rulings): the classes and outcomes (`part_score`; classes.json,
+  score_*.csv);
 - variants: variants.csv for the model-output archive's params.csv; list: the planned reads and their claim tags.
 
 Holds (CLAUDE.md, the entry): only Pratyush's hemibrain (the family's eight wirings); no olfsysm change (the pulse's
@@ -52,16 +63,16 @@ out (E134's lock); no bouton identity from position or tuning; the mixtures held
 Concentrations: megamat at 10^-3. Every APL16 number involves paa, euc and -aPine, whose model input is the ORN data
 within 1 log10 unit of the flies' concentrations (H.APPROX_CONC_NOTE).
 
-Outputs: results/E175_flies_pulse_stages/ (lock.json, step0*, identity*, reads_<host>_<lane>.csv,
+Outputs: results/E175_flies_pulse_stages/ (lock.json, rulings.json, step0*, identity*, reads_<host>_<lane>.csv,
 provenance_read_<host>_<lane>.json, claims/, score_*.csv, classes.json, provenance_*.json, variants.csv); the reads'
 runs in outputs/E175_flies_pulse_stages/read/ and data/model_outputs/E175_flies_pulse_stages/read/ (E134's step-3
 layout, every named window as <tag>_<on|acute_off>_<stage>_<window>_win.parquet, the spike times as
 <tag>_<on|acute_off>_spike_times.parquet), written in place by the lanes.
 
 Usage (from the repository root; one simulation process at a time on viki):
-    ./venv/bin/python -u -m experiments.E175_flies_pulse_stages --part step0 | lock | list | score | variants
+    ./venv/bin/python -u -m experiments.E175_flies_pulse_stages --part step0 | lock | rulings | list | score | variants
     OMP_NUM_THREADS=16 OMP_THREAD_LIMIT=16 MALLOC_ARENA_MAX=4 PYTHONUNBUFFERED=1 nice -n 10 ./venv/bin/python -u \\
-        -m experiments.E175_flies_pulse_stages --part identity
+        -m experiments.E175_flies_pulse_stages --part identity --again
     OMP_NUM_THREADS=16 OMP_THREAD_LIMIT=16 MALLOC_ARENA_MAX=4 PYTHONUNBUFFERED=1 nice -n 10 ./venv/bin/python -u \\
         -m experiments.E175_flies_pulse_stages --part M --lane <host>[-<n>] [--reverse] [--max-rss-gb 20]
 """
@@ -341,6 +352,168 @@ OPEN_POINTS: Tuple[Dict[str, str], ...] = (
          text=("each window of the model against the flies' same window is E173's populations by window (its "
                "flies_for, at the stage's criterion), a description beside the classes; the classes read the window of "
                "record")),
+)
+
+
+# the rulings on the lock's open points (notes/E175_rulings.md), recorded before any read of parts M, Y and P
+RULINGS_NAME = 'rulings.json'
+RULINGS_COPY = H.HERE / 'experiments' / 'E175_rulings.json'
+RULINGS_PLANNER = 'a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-10 12:49'
+RULED = ("2026-12-10, before any read of part M, Y or P (step 0 and part I had run; no arm had been read at a "
+         "flies' pulse)")
+RULINGS_NOTES: Tuple[str, ...] = ('notes/E175_rulings.md',)
+RULINGS: Dict[str, object] = dict(
+    source=("notes/E175_rulings.md, 'Before any read at a flies' pulse: the lock's open points' (planned by "
+            + RULINGS_PLANNER + "), with its section 'The edits' (9 edits, applied by viki's Opus code subagent)"),
+    lock=("the lock stands byte for byte (content sha256 72943f0dbd0b...), with step 0's three files and part I's "
+          "record of 2026-12-10 12:46; where a ruling makes a line of the lock precise, adds to it or differs from "
+          "it (part P's arms), the ruling is of record"),
+    entry=("no class, outcome, threshold, window, pulse, arm, name or chance of the entry changes; one line is "
+           "corrected: its realism line's 'its recovery over 0.2 s' reads 'its recovery over 1 s (E82's; olfsysm's "
+           "default is 0.2 s)'; part P's 'an arm whose megamat class is beyond the bar' is given its reading (point "
+           "part_p_arms); the entry stays as first written; nothing is chosen, and no class or reading of record "
+           "changes"),
+    seen=("step 0's tables and part I's record; E82's saved rows of its family and depletion points (runs.csv: the "
+          "hold's factors and the largest counts), on record since 2026-11-11; E139's classes of record; no read of "
+          "an arm at a flies' pulse and no statistic by window of E173's parts"),
+    points={
+        'pn_lab_window': (
+            "made precise: the model's PN dendrites are read over 0 s to the pulse's end (megamat 0 to 3 s; the "
+            "lock's PN_LAB_WINDOW clipped to the pulse), the mean of the PN rates, as coded, and no longer "
+            "provisional: al_analysis reads the first two volumes from the onset (n_volumes_for_response = 2; at "
+            "about 0.6 Hz about 0 to 3.3 s) and megamat's pulse ends at 3 s; beside, the PN dendrites over 0.5 to "
+            "3 s ('record') and over 0 to 0.5 s ('onset', which is the 0.5 s twin's reading, since the PN rates "
+            "are made before the calyx and do not see the hold); a class or letter that differs with the PN "
+            "dendrites over 0.5 to 3 s is a near-tie; where E173's note gives a statistic or a window that the "
+            "saved windows cannot return, the nearest reading composed from them goes beside, named as composed, "
+            "and nothing is simulated again"),
+        'depletion_recovery': (
+            "stands: bouton_tau_r 1 s in the four depletion arms, as locked; the entry's definitions name E82's "
+            "settings, and E82's depletion (B3) is at 1 s for both release probabilities, the only depletion runs "
+            "of record at a flies' pulse; the entry's realism line ('its recovery over 0.2 s') names olfsysm's "
+            "default, defines no arm and is corrected to 1 s; no arm at 0.2 s is read in this experiment: at the "
+            "same release probabilities it is a depletion five times weaker in its steady state (sustained output "
+            "saturating at 500 and 167 Hz for 100 and 33 Hz) that settles within 0.2 s, before the early window, "
+            "so it is another adaptation and not the same one with another recovery; no olfsysm default changes; "
+            "nothing needs Tom's or Yang's word, and one statement goes to both"),
+        'held_out_pulses': (
+            "stands as locked: validation2's and the mixtures' KC somata are Remy's recordings, read at her 3 s "
+            "pulse as megamat's; before part P starts the host names in the Status the file on hand that gives "
+            "each panel's pulse, or says that none does, and the note then says that the 3 s is taken from "
+            "megamat's protocol"),
+        'breadth': (
+            "stands as locked: the entry's hold is E139's, which keeps the breadth behind the APL->KC weights at "
+            "the lab input's at the 0.5 s pulse, so an arm differs from its 0.5 s twin by the pulse, its adaptation "
+            "and the hold's two factors and by nothing else; E82 took the breadth again at the pulse and under "
+            "depletion, so no arm here is a point of E82's, and E82's numbers are context and not twins; part I's "
+            "E90 identity returns E82's point with E82's own breadth"),
+        'adaptation_twins': (
+            "made precise: against its base's 0.5 s twin an adaptation arm reads the pulse and the adaptation "
+            "together; it is named so ('pulse_and_adaptation'), is a description and enters no letter, which reads "
+            "the three bases; the adaptation by itself is read at the pulse against its base at the pulse "
+            "('free'); no read at the 0.5 s pulse is added"),
+        'late_firing_reading': (
+            "made precise: as coded, the mean over the eight wirings of the late share under half the base's and "
+            "the largest count over them under the level, with APL off at the 2 s pulse; 'its base's' is the base "
+            "arm's own 2 s read of this experiment (step 0's shares are E82's points' and stay beside), 'under' is "
+            "strict, and the class needs all eight wirings of both arms; beside, the number of wirings on which "
+            "both conditions hold wiring by wiring; the class with fewer than 6 of 8 so, or 6 or more without the "
+            "class, is a near-tie; the level stands at 79"),
+        'part_p_arms': (
+            "changed: part P is read only where 'the pulse moves a stage' holds for at least one of the three "
+            "bases on megamat (a stage or megamat's stage error); it then reads the family, as the reference, and "
+            "each of the two settings (the family's calyx at the additive term 1000, the fitted model) whose "
+            "megamat stage error at the pulse, on T against the held-out half, is below the family's at the pulse "
+            "by more than 0.020: up to 48 reads; no adaptation arm is read on a held-out panel, since no class of "
+            "an adaptation reads one and 'the 2 largest falls' among arms within 0.020 of each other would be "
+            "chosen by noise; where the pulse moves nothing on megamat for a base, or neither setting is under "
+            "the bar, nothing is read, and the held-out panels' classes of record at the 0.5 s pulse (E139's) are "
+            "quoted as such; each setting's full class by E139 at the pulse ('holds', 'megamat only') goes beside "
+            "with the panels on hand, and the letter reads 'improves', as locked"),
+        'windows_against_windows': (
+            "stands as locked: each window of the model against the flies' same window (E173's populations by "
+            "window, at the stage's criterion) is a description in that window's own one-fly units, with the "
+            "curve set again in each window, so it holds no level; the window's one-fly unit goes beside each row; "
+            "the classes read the window of record; the onset window is written 'before the indicator has risen'; "
+            "E175's reads, classes and letter are the same under every letter of E173"),
+    },
+    departures=dict(
+        level=("step 0's level stands at 79, the largest APL-off count of the family's four wirings of E82 (real, "
+               "P1, P2, M1) at the 0.5 s pulse on the APL16 input: its rule was committed (a2155fe, 12:27) before "
+               "step 0 ran (12:32) and reads runs of record at the 0.5 s pulse only; one level for both bases and "
+               "the eight wirings; the planner had read E82's depletion rows, one on each side of the level (161 "
+               "and 53), and the level stands by its rule and not by where it falls between them"),
+        free=("made precise: 'within 0.020 of its base's' is read for a cost: an adaptation is free where megamat's "
+              "stage error at the pulse (the mean over T against the held-out half) is not above its base's by "
+              "more than 0.020, no stage's mean change is above its spread and no wiring of its 2 s reads leaves a "
+              "band that its base keeps; an arm below its base's by more than 0.020 is free too, and E136's "
+              "comparison with its base ('improves on its base') goes beside and is named in the note; as coded "
+              "the reading was two-sided"),
+        bands=("'the bands are kept' is read against the base, as coded and as E136's classes read it; each arm's "
+               "own flags on the eight wirings go beside, and any flag is posted as 'Realism flag:'; the hold fixes "
+               "both response rates, so two of the four bands are met wherever the hold is"),
+        failed_holds=("a read whose hold ends at a bound of its bracket, or whose response rate is more than 0.5 % "
+                      "from its target (E139's rule), is a failed hold: an adaptation arm has no class that reads "
+                      "such a wiring, which the Status names; with one on a base the letter waits for a planner's "
+                      "word"),
+        classes_complete=("a class is given only where every read it names is on hand (megamat on the wirings it "
+                          "reads, the APL16 input on all eight for both arms); before that it reads 'not read'"),
+        fall_intervals=("'an adaptation gives the flies' fall' reads E173's 90 % interval over resampled flies at "
+                        "the stage's criterion, as locked (E173's ruling on its P13 left this to E175's lock); "
+                        "four claw flies give 35 distinct resamples and five bouton flies 126, so beside it the "
+                        "number of wirings inside the range of the flies' own late over early; a count of 5 or 6 "
+                        "of 8 at either stage is a near-tie; a wiring whose early, late and record windows keep "
+                        "different numbers of regions is 'not read'"),
+        e173_letter=("E175's reads, classes and letter do not depend on E173's letter; under E173's (c), or a "
+                     "near-tie of it, every statement of E175's note about a stage's error keeps the window of "
+                     "record, the by-window table stays a description in the results, and 'gives the flies' fall' "
+                     "is still read, since it reads the response rate's fall and not the step; the note then says "
+                     "that the flies' step does not grow with the fall"),
+        twins=("the fitted model's 0.5 s twin on the S wirings is its fit's best evaluation, held within 0.5 % of "
+               "its targets, where every other twin is a read held exactly; 'the pulse moves a stage' is given on "
+               "the eight wirings, as locked, and on T's four beside (3 of 4); a class that differs between them "
+               "is a near-tie; the score records whether the fit's best point is the lock's point"),
+        kernel=("the megamat somata through E82's kernel go beside in the megamat table (the lock's kernel and "
+                "window, 2.0 to 8.1 s, the APL16 flies'; megamat's soma flies were read over 2.0 to 8.0 s); a "
+                "description, in no class; the entry asks for it and the score had it for the APL effect only"),
+        part_i=("part I's record of 2026-12-10 12:46 stands: exact on the eight wirings and on E90's 2 s run; it "
+                "ran at 11f6a15 with one uncommitted change, which its provenance holds and which is commit "
+                "96cbc91's (the score's 'free' and its test); the read path is not reached"),
+        identities_again=("after edits 1 to 3 and before part M or Y, part I is made again through the code as it "
+                          "stands and written beside the first files (identity_again_<digest>.csv and .json), "
+                          "never over them; a lane refuses without the record of the code it runs (the script, "
+                          "the files its read path rests on and olfsysm's build), and the score without the "
+                          "record of every code state among the reads; a failure there is an error of the edits "
+                          "or of a new build, fixed or posted before any read, and is not (z)"),
+        olfsysm=("E176's olfsysm option changes the build: a host that reinstalls olfsysm makes part I again on the "
+                 "new build before its next read, or uses the record another host made on that build; reads on "
+                 "two builds are both of record only where part I is exact on both"),
+        edits_before_reads=("every edit is given now; edits 1 to 3 are committed with their tests before part M or "
+                            "Y starts and change nothing that a read simulates or saves; edits 4 to 9, the "
+                            "score's, are applied as given before the score is first run; between parts only an "
+                            "error is fixed, named in chat.md first, with the first tables kept under a dated "
+                            "name"),
+        letter=("as coded: the first of (z), (a), (b), (c), with (d) and (e) beside; (z) reads part I made again "
+                "for the code that made the reads; beside every letter, the letter with the PN dendrites over 0.5 "
+                "to 3 s"),
+        near_ties=("a near-tie (rule 5) is a letter that differs with the PN dendrites read over 0.5 to 3 s; a "
+                   "deciding count at the need or one under it (6 or 5 of 8 wirings) in 'the pulse moves a stage' "
+                   "for a base or in 'gives the flies' fall'; 'the pulse moves a stage' for the fitted model that "
+                   "differs between the eight wirings and T's four; 'bounds the late firing' that differs between "
+                   "the mean over the wirings and the count of wirings; it is written as one and changes no "
+                   "letter, and nothing is run to settle one"),
+        e176=("the classes' functions take the wirings they read as an argument (default the eight), so that E176 "
+              "reads its own arms on its own wirings; what E176 reads from 'free' and 'bounds the late firing' on "
+              "four wirings is for E176's lock"),
+        hazard=("the lock records the sha256 of E136's, E139's, E82's and E90's scripts, and E174 runs on two of "
+                "them; if one changes before the reads end, part I is made again first, which the record by code "
+                "state does"),
+        tom_yang=("nothing needs Tom's or Yang's word before part M; two statements go to them: the depletion arms "
+                  "run at E82's recovery of 1 s and not at olfsysm's default of 0.2 s, which the entry's realism "
+                  "line named; the PN dendrites are read over 0 s to the pulse's end for the lab's first two "
+                  "volumes; on a word from either, arms at 0.2 s are data (64 reads for the four), and another PN "
+                  "window needs no simulation"),
+    ),
 )
 
 
@@ -657,17 +830,19 @@ def spike_summary(counts: pd.DataFrame, responses: pd.DataFrame, spikes: Optiona
 class Ctx:
     """Where and under what a read is recorded: the experiment and script named in its records, `root` (the results
     folder: claims, reads_<host>_<lane>.csv, provenance_read_<host>_<lane>.json), `dirs` (the run folders, first local),
-    the lock's sha256 and the label of the printed lines."""
+    the lock's sha256, the label of the printed lines and the digest of the code the reads run (`code_state`; each
+    read's row records it, and the score asks part I made again for every digest among the reads)."""
     experiment: str
     script: str
     root: Path
     dirs: Tuple[Path, ...]
     lock_sha256: str
     label: str = 'E175'
+    code_digest: str = ''
 
 
-def default_ctx(lock: Mapping, archive: bool = True) -> Ctx:
-    return Ctx(EXPERIMENT, SCRIPT, out_dir(), tuple(read_dirs(archive)), str(lock['sha256']))
+def default_ctx(lock: Mapping, archive: bool = True, code_digest: str = '') -> Ctx:
+    return Ctx(EXPERIMENT, SCRIPT, out_dir(), tuple(read_dirs(archive)), str(lock['sha256']), code_digest=code_digest)
 
 
 def read_tag(pt: ReadPt) -> str:
@@ -762,7 +937,8 @@ def save_spike_times(tag: str, spikes: Mapping[str, pd.DataFrame], dirs: Sequenc
 def read_row(pt: ReadPt, arm: Arm, z: Mapping[str, float], rr: Mapping, lane: str, ctx: Ctx) -> dict:
     """A read's row in reads_<host>_<lane>.csv: the read, the arm, its kwargs, coordinates and timing, both conditions'
     absolute parameters ('off_' with APL off), the rates, spike statistics (`spike_summary`) and targets, the hold, the
-    seconds and memory, where and when, and the commits."""
+    seconds and memory, where and when, the commits and `code_digest`, the digest of the code that made it (ctx's,
+    `code_state`)."""
     from experiments.E77_input_screen import frame_sha256
     hold, built = rr['hold'], rr['built']
     p, poff = hold['params'], hold['params_off']
@@ -781,7 +957,7 @@ def read_row(pt: ReadPt, arm: Arm, z: Mapping[str, float], rr: Mapping, lane: st
                at_bound_apl=hold['at_bound_apl'], hold_n_sims=hold['n_sims'], seconds=rr['seconds'],
                peak_rss_gb=rr['peak_rss_gb'], host=_host(), lane=lane, time=_now(),
                threads=os.environ.get('OMP_NUM_THREADS'), input_sha256=frame_sha256(built.orn),
-               lock_sha256=ctx.lock_sha256, **_commits())
+               lock_sha256=ctx.lock_sha256, code_digest=ctx.code_digest, **_commits())
     return row
 
 
@@ -818,7 +994,7 @@ def save_read(pt: ReadPt, arm: Arm, z: Mapping[str, float], rr: Mapping, lane: s
 def reads_table(root: Optional[Path] = None) -> pd.DataFrame:
     """Every lane's reads_<host>_<lane>.csv in `root` (default out_dir()), the last row per tag."""
     root = out_dir() if root is None else Path(root)
-    fs = [pd.read_csv(f) for f in sorted(root.glob('reads_*.csv'))]
+    fs = [pd.read_csv(f, dtype={'code_digest': str}) for f in sorted(root.glob('reads_*.csv'))]
     if not fs:
         return pd.DataFrame(columns=['tag'])
     return pd.concat(fs, ignore_index=True, sort=False).drop_duplicates('tag', keep='last').reset_index(drop=True)
@@ -1295,6 +1471,52 @@ def part_step0(log=print) -> dict:
 # ---------------------------------------------------------------------------
 # part I: the identities
 
+# the code a read rests on (the rulings' edit 2): the script, the lock's `rests_on` files, and the read path's modules
+# beside them; `code_state` hashes them with olfsysm's build, and part I is made again for each state of them
+CODE_FILES: Tuple[str, ...] = (
+    SCRIPT, 'experiments/E134_lock.json', 'experiments/E136_stage_population_fit.py',
+    'experiments/E139_normalization_ladder.py', 'experiments/E82_protocol_runs.py', 'experiments/E90_model_stages.py',
+    'experiments/E173_lock.json', 'experiments/E134_population_baseline.py', 'experiments/E77_input_screen.py',
+    'experiments/E83_cross_wiring_fit.py', 'kcq/stage_readings.py')
+# part I's first files (2026-12-10 12:46; they stand, and part I made again is written beside them, never over them)
+IDENTITY_FIRST: Tuple[str, ...] = ('identity.csv', 'identity.json', 'provenance_identity.json')
+IDENTITY_AGAIN = 'identity_again'
+
+
+def olfsysm_source_sha256() -> str:
+    """The installed olfsysm build's `source_sha256` (over its compiled C++ sources and headers), as
+    `H.model_provenance` records it (its olfsysm 'build'); RuntimeError for a build that records none."""
+    from pyolfsysm.mb_model import olfsysm_build_info
+    s = str(olfsysm_build_info().get('source_sha256') or '')
+    if not s:
+        raise RuntimeError('the installed olfsysm records no source_sha256 (a build before build provenance)')
+    return s
+
+
+def code_state(files: Optional[Sequence[str]] = None, root: Optional[Path] = None,
+               build_sha256: Optional[str] = None) -> dict:
+    """The state of the code a read runs: the sha256 of each of `files` (default CODE_FILES, paths relative to `root`,
+    default the repository) as they stand, olfsysm's build (`olfsysm_source_sha256`, or `build_sha256`) and `digest`,
+    the sha256 of those in a fixed order (the files' order, then the build)."""
+    root = H.HERE if root is None else Path(root)
+    files = tuple(CODE_FILES if files is None else files)
+    sha = {f: _sha256_file(root / f) for f in files}
+    build = olfsysm_source_sha256() if build_sha256 is None else str(build_sha256)
+    pairs = [[f, sha[f]] for f in files] + [['olfsysm source_sha256', build]]
+    return dict(files=sha, olfsysm_source_sha256=build,
+                digest=hashlib.sha256(json.dumps(pairs).encode()).hexdigest())
+
+
+def identity_again_paths(digest: str) -> Tuple[Path, Path]:
+    """Part I made again for the code state `digest`: (identity_again_<its first 12 characters>.csv, .json)."""
+    stem = f'{IDENTITY_AGAIN}_{str(digest)[:12]}'
+    return out_dir() / f'{stem}.csv', out_dir() / f'{stem}.json'
+
+
+def _sha_or_none(p: Path) -> Optional[str]:
+    return _sha256_file(p) if Path(p).exists() else None
+
+
 def _frame_equal(a: pd.DataFrame, b: pd.DataFrame) -> bool:
     return a.shape == b.shape and np.array_equal(a.to_numpy(dtype=float), b.to_numpy(dtype=float), equal_nan=True)
 
@@ -1410,12 +1632,35 @@ def identity_e90(log=print) -> List[dict]:
     return rows
 
 
-def part_identity(wirings: Optional[Sequence[str]] = None, log=print) -> dict:
-    """Part I under the committed lock: (a) `identity_e134` on each wiring (default the eight), (b) `identity_e90`;
-    identity.csv (rows of every host, the last per check, wiring and item) and identity.json ('exact' where every
-    check of both on all eight wirings has 0 differing, 'complete' where all are read)."""
+def identity_summary(tab: pd.DataFrame, lock: Mapping) -> dict:
+    """Part I's record of its rows: 'complete' where both identities are read on all eight wirings, 'exact' where they
+    are and every row has 0 differing, the failed rows, and each check's seconds and peak memory."""
     from experiments import E136_stage_population_fit as F
+    want = {f'e134_held|{w}' for w in F.WIRINGS} | {'e90_b5|real'}
+    have = set(tab.check.astype(str) + '|' + tab.wiring.astype(str)) if len(tab) else set()
+    return dict(lock_sha256=lock['sha256'], complete=want <= have,
+                exact=bool(want <= have and (tab.differ == 0).all()),
+                failed=tab[tab.differ != 0][['check', 'wiring', 'item']].to_dict('records') if len(tab) else [],
+                timing=(tab.groupby(['check', 'wiring'])[['seconds', 'peak_rss_gb']].max().reset_index()
+                        .to_dict('records') if len(tab) else []))
+
+
+def part_identity(wirings: Optional[Sequence[str]] = None, again: bool = False, log=print) -> dict:
+    """Part I under the committed lock, first: (a) `identity_e134` on each wiring (default the eight), (b)
+    `identity_e90`; identity.csv (rows of every host, the last per check, wiring and item) and identity.json ('exact'
+    where every check of both on all eight wirings has 0 differing, 'complete' where all are read). That record (of
+    2026-12-10 12:46) stands: once identity.json is complete under the lock it is refused. With `again`, part I made
+    again by the code as it stands, beside it (`part_identity_again`; the rulings' edit 2)."""
+    from experiments import E136_stage_population_fit as F
+    if again:
+        if wirings is not None:
+            raise ValueError('part I made again reads both identities in full: no --wirings')
+        return part_identity_again(log=log)
     lock = require_lock()
+    first = _read_json(out_dir() / 'identity.json')
+    if first.get('lock_sha256') == lock['sha256'] and first.get('complete'):
+        raise PermissionError("part I's first record (identity.json, complete under the committed lock) stands and is "
+                              "not rewritten: --part identity --again makes part I again beside it")
     path = out_dir() / 'identity.csv'
     old = pd.read_csv(path) if path.exists() else pd.DataFrame()
     if len(old) and 'lock_sha256' in old:
@@ -1434,34 +1679,247 @@ def part_identity(wirings: Optional[Sequence[str]] = None, log=print) -> dict:
     tab = pd.concat([old, new], ignore_index=True, sort=False) if len(old) else new
     tab = tab.drop_duplicates(['check', 'wiring', 'item'], keep='last')
     tab.to_csv(path, index=False)
-    want = {f'e134_held|{w}' for w in F.WIRINGS} | {'e90_b5|real'}
-    have = set(tab.check.astype(str) + '|' + tab.wiring.astype(str))
-    rec = dict(lock_sha256=lock['sha256'], complete=want <= have, exact=bool(want <= have and (tab.differ == 0).all()),
-               failed=tab[tab.differ != 0][['check', 'wiring', 'item']].to_dict('records'),
-               timing=tab.groupby(['check', 'wiring'])[['seconds', 'peak_rss_gb']].max().reset_index().to_dict('records'),
-               host=_host(), time=_now(), **_commits())
+    rec = dict(identity_summary(tab, lock), host=_host(), time=_now(), **_commits())
     _write_json(out_dir() / 'identity.json', rec)
-    from experiments import E134_population_baseline as B
     _write_json(out_dir() / 'provenance_identity.json', dict(
-        part='identity', script=SCRIPT, lock_sha256=lock['sha256'],
-        model=H.model_provenance(orn_deltas=B.panel_input('megamat')), host=_host(), time=_now()))
+        part='identity', script=SCRIPT, lock_sha256=lock['sha256'], model=identity_provenance(), host=_host(),
+        time=_now()))
     log(f"identity: complete {rec['complete']}, exact {rec['exact']}" + (f"; failed {rec['failed']}" if rec['failed']
                                                                           else ''))
     return rec
 
 
-def require_identity(lock: Mapping) -> dict:
-    """Part I's record under this lock, exact and complete (outcome (z) stops the reads otherwise)."""
-    rec = _read_json(out_dir() / 'identity.json')
-    if rec.get('lock_sha256') != lock['sha256'] or not rec.get('complete'):
-        raise PermissionError('part I is not complete under the committed lock (--part identity)')
+def identity_provenance() -> dict:
+    """Part I's provenance: `H.model_provenance` on the megamat input."""
+    from experiments import E134_population_baseline as B
+    return H.model_provenance(orn_deltas=B.panel_input('megamat'))
+
+
+def part_identity_again(log=print) -> dict:
+    """Part I made again by the code as it stands (the rulings' edit 2), beside the first files and never over them
+    (IDENTITY_FIRST): both identities in full, (a) `identity_e134` on the eight wirings at the 0.5 s pulse and (b)
+    `identity_e90` at the 2 s pulse, under the committed lock and the code state at its start (`code_state`), which
+    must still be the code's at its end; identity_again_<digest[:12]>.csv (one row per item, with the digest) and
+    identity_again_<digest[:12]>.json (`identity_summary`, the code state, the sha256 of the first files as they
+    stood, the model's provenance; written last). A record of this state under the lock that is complete and exact is
+    returned without simulating; one that is not is kept under a dated name and made again. A failure here is an error
+    of the code (of the edits, or of a new olfsysm build), fixed or posted before any read, and not outcome (z)."""
+    from experiments import E136_stage_population_fit as F
+    lock = require_lock()
+    t0 = time.time()
+    state = code_state()
+    cp, jp = identity_again_paths(state['digest'])
+    old = _read_json(jp)
+    if (old.get('lock_sha256') == lock['sha256'] and (old.get('code_state') or {}).get('digest') == state['digest']
+            and old.get('complete') and old.get('exact')):
+        log(f'{jp.name}: part I made again for this code state is complete and exact; not made again')
+        return old
+    stamp = time.strftime('%Y%m%d-%H%M%S')
+    for p in (cp, jp):
+        if p.exists():
+            os.replace(p, p.with_name(f'{p.stem}_before_{stamp}{p.suffix}'))
+    first = {n: _sha_or_none(out_dir() / n) for n in IDENTITY_FIRST}
+    log(f"identity again: code state {state['digest'][:12]} (olfsysm build {state['olfsysm_source_sha256'][:12]}), "
+        f'{_now()}')
+    rows = []
+    for w in F.WIRINGS:
+        rows += identity_e134(w, log)
+    rows += identity_e90(log)
+    if code_state()['digest'] != state['digest']:
+        raise RuntimeError('the code changed while part I was made again: nothing written (make it again)')
+    tab = pd.DataFrame(rows).assign(lock_sha256=lock['sha256'], code_digest=state['digest'], host=_host(),
+                                    time=_now(), **{k: v for k, v in _commits().items()
+                                                    if k in ('queue_commit', 'pyolfsysm_commit')})
+    rec = dict(part='identity again', script=SCRIPT, **identity_summary(tab, lock), code_state=state,
+               first_files_sha256=first, csv=cp.name, seconds=round(time.time() - t0, 1),
+               model=identity_provenance(), host=_host(), time=_now(), **_commits())
+    _put(cp, lambda q: tab.to_csv(q, index=False))
+    rec['csv_sha256'] = _sha256_file(cp)
+    _write_json(jp, rec)
+    log(f"identity again ({jp.name}): complete {rec['complete']}, exact {rec['exact']}"
+        + (f"; failed {rec['failed']}" if rec['failed'] else '') + f' ({rec["seconds"]:.0f} s)')
+    return rec
+
+
+def identity_record(lock: Mapping, digest: str) -> dict:
+    """Part I made again for the code state `digest` (identity_again_<digest[:12]>.json): the record of that digest,
+    under the lock's sha256 and complete (PermissionError otherwise), and exact (RuntimeError otherwise)."""
+    _, jp = identity_again_paths(digest)
+    rec = _read_json(jp)
+    if not rec:
+        raise PermissionError(f'part I is not made for the code state {str(digest)[:12]} ({jp.name} is missing): '
+                              '--part identity --again')
+    if (rec.get('code_state') or {}).get('digest') != digest:
+        raise PermissionError(f'{jp.name} is the record of another code state')
+    if rec.get('lock_sha256') != lock['sha256']:
+        raise PermissionError(f'{jp.name} was made under another lock')
+    if not rec.get('complete'):
+        raise PermissionError(f'{jp.name}: part I made again is not complete')
     if not rec.get('exact'):
-        raise RuntimeError(f"an identity fails (outcome (z)): {rec.get('failed')}")
+        raise RuntimeError(f"{jp.name}: an identity fails for the code state {str(digest)[:12]}: {rec.get('failed')}")
+    return rec
+
+
+def require_identity(lock: Mapping, state: Optional[Mapping] = None) -> dict:
+    """Part I made again for the code as it stands (`code_state`, or `state`): complete and exact under the lock's
+    sha256 (`identity_record`). A lane refuses without it. (Part I's first record, identity.json, stands beside.)"""
+    state = code_state() if state is None else state
+    return identity_record(lock, str(state['digest']))
+
+
+def require_identity_of_reads(lock: Mapping, reads: pd.DataFrame) -> dict:
+    """The same for every code digest among the reads (reads_table's `code_digest`): PermissionError for a read without
+    a digest, or a digest without a complete record under the lock; RuntimeError, outcome (z), for one that is not
+    exact (the letter's (z) reads part I made again for the code that made the reads). Returns dict(exact, n_reads,
+    digests: per digest its record's file, host and time and its number of reads)."""
+    if not len(reads):
+        return dict(exact=True, n_reads=0, digests={})
+    d = (reads['code_digest'] if 'code_digest' in reads else pd.Series([None] * len(reads), index=reads.index))
+    d = d.fillna('').astype(str)
+    if (d == '').any():
+        raise PermissionError(f"reads without a code digest: {reads.tag[d == ''].tolist()[:5]}")
+    out = {}
+    for g in sorted(set(d)):
+        try:
+            rec = identity_record(lock, g)
+        except RuntimeError as e:
+            raise RuntimeError(f'an identity fails (outcome (z)): {e}') from e
+        out[g] = dict(record=identity_again_paths(g)[1].name, host=rec.get('host'), time=rec.get('time'),
+                      n_reads=int((d == g).sum()), exact=bool(rec.get('exact')))
+    return dict(exact=all(v['exact'] for v in out.values()), n_reads=int(len(reads)), digests=out)
+
+
+# ---------------------------------------------------------------------------
+# the rulings on OPEN_POINTS (notes/E175_rulings.md; the record before any read of parts M, Y and P)
+
+# the files whose sha256 the rulings' record holds as they stand: step 0's three and part I's first record
+RULINGS_FILES: Tuple[str, ...] = ('step0.json', 'step0_spikes.csv', 'step0_stages.csv', 'identity.json', 'identity.csv')
+
+
+def _shared(*parts: str) -> Path:
+    return H.shared_dir().joinpath(*parts)
+
+
+def check_points(rulings: Optional[Mapping]) -> None:
+    """RULINGS rules on every open point of the lock (OPEN_POINTS' ids) and on no other (PermissionError otherwise)."""
+    if not rulings:
+        raise PermissionError("no rulings yet: the planner rules on the lock's OPEN_POINTS first")
+    got = set(rulings.get('points') or {})
+    want = [p['id'] for p in OPEN_POINTS]
+    missing, other = [k for k in want if k not in got], sorted(got - set(want))
+    if missing or other:
+        raise PermissionError(f"RULINGS['points'] are not the lock's open points: missing {missing}, others {other}")
+
+
+def rulings_contents(lock: Optional[Mapping] = None, ident: Optional[Mapping] = None) -> dict:
+    """The rulings' record: RULINGS with RULINGS_PLANNER, RULED and RULINGS_NOTES, the notes' sha256, the lock's
+    sha256 (`lock`, default `require_lock`'s), the commits, the sha256 of RULINGS_FILES as they stand (step 0's three
+    files and part I's first record) and part I made again for the code as it stands (`ident`, default
+    `require_identity`'s: its files' names and sha256, the code digest, complete and exact)."""
+    lock = require_lock() if lock is None else lock
+    ident = require_identity(lock) if ident is None else ident
+    digest = str(ident['code_state']['digest'])
+    cp, jp = identity_again_paths(digest)
+    return json.loads(json.dumps(_jsonable(dict(
+        experiment=EXPERIMENT, record="the planner's rulings on the lock's open points (not the lock)",
+        planner=RULINGS_PLANNER, ruled=RULED, rulings=RULINGS, notes=list(RULINGS_NOTES),
+        notes_sha256={n: _sha256_file(_shared(n)) for n in RULINGS_NOTES}, lock_sha256=lock['sha256'],
+        commits=_commits(), files_sha256={n: _sha_or_none(out_dir() / n) for n in RULINGS_FILES},
+        identity_again=dict(json=jp.name, json_sha256=_sha_or_none(jp), csv=cp.name, csv_sha256=_sha_or_none(cp),
+                            code_digest=digest, complete=bool(ident.get('complete')), exact=bool(ident.get('exact')),
+                            time=ident.get('time'), host=ident.get('host')),
+        host=_host(), time=_now())), default=str))
+
+
+def _strip(rec: Mapping) -> dict:
+    """A rulings' record without what changes between two writes of the same contents (when, where, the commits)."""
+    return {k: v for k, v in rec.items() if k not in ('time', 'host', 'commits', 'sha256')}
+
+
+def make_rulings_record(log=print) -> dict:
+    """Writes the rulings' record (`rulings_contents`) to experiments/E175_rulings.json and results/.../rulings.json,
+    the same bytes, under the committed lock and after part I made again for the code as it stands (complete and
+    exact: `require_identity`). Refuses where RULINGS does not rule on every open point (`check_points`), where the
+    ruling's note is not in the shared directory, where part I made again is missing, incomplete or not exact, and to
+    rewrite a record that differs; a record of these contents is not rewritten (the copy missing beside it is written
+    with its bytes). Then commit the copy, before part M or Y."""
+    check_points(RULINGS)
+    missing = [n for n in RULINGS_NOTES if not _shared(n).exists()]
+    if not RULINGS_NOTES or missing:
+        raise PermissionError(f'the ruling\'s note is not in the shared directory: {missing or "none named"}')
+    lock = require_lock()
+    rec = rulings_contents(lock, require_identity(lock))
+    copy, shared = RULINGS_COPY, out_dir() / RULINGS_NAME
+    have = [p for p in (copy, shared) if p.exists()]
+    if have:
+        olds = {p.read_bytes() for p in have}
+        if len(olds) > 1:
+            raise RuntimeError(f'{copy} and {shared} differ: the rulings record is not rewritten')
+        txt = olds.pop()
+        old = json.loads(txt)
+        if _strip(old) != _strip(rec):
+            raise RuntimeError(f'{have[0]} exists and differs: the rulings record is not rewritten')
+        for p in (copy, shared):
+            if not p.exists():
+                _put(p, lambda q: q.write_bytes(txt))
+        log(f'{have[0]} exists with these contents: not rewritten')
+        return old
+    txt = json.dumps(rec, indent=1) + '\n'
+    _put(copy, lambda q: q.write_text(txt))
+    _put(shared, lambda q: q.write_text(txt))
+    log(f'wrote {copy} and {shared} (sha256 {_sha256_file(copy)}); commit {copy.name} before part M or Y')
+    return rec
+
+
+def require_rulings(lock: Optional[Mapping] = None) -> dict:
+    """The committed rulings' record: experiments/E175_rulings.json tracked with no uncommitted change, the same bytes
+    as results/.../rulings.json, its rulings, planner, ruling and notes the code's (RULINGS, ruling on every open
+    point), under the committed lock's sha256 (`lock`, default `require_lock`'s). PermissionError before it is written
+    and committed; ValueError for rulings that differ or another lock. Returns the record with 'sha256', its file's.
+    Parts M, Y, P and the score call it."""
+    from kcq import stage_readings as R
+    check_points(RULINGS)
+    copy, shared = RULINGS_COPY, out_dir() / RULINGS_NAME
+    if not copy.exists():
+        raise PermissionError(f'{copy.name}: no rulings record yet (--part rulings, then commit it)')
+    if not R._committed(copy):
+        raise PermissionError(f'{copy.name} is not committed (or has uncommitted changes)')
+    if not shared.exists() or shared.read_bytes() != copy.read_bytes():
+        raise PermissionError(f'{shared} differs from the committed {copy.name}')
+    rec = json.loads(copy.read_text())
+    mine = json.loads(json.dumps(_jsonable(dict(rulings=RULINGS, planner=RULINGS_PLANNER, ruled=RULED,
+                                                notes=list(RULINGS_NOTES)))))
+    if {k: rec.get(k) for k in mine} != mine:
+        raise ValueError(f"the code's RULINGS differ from the committed {copy.name}")
+    lock = require_lock() if lock is None else lock
+    if rec.get('lock_sha256') != lock['sha256']:
+        raise ValueError(f'{copy.name} names another lock ({str(rec.get("lock_sha256"))[:12]})')
+    rec['sha256'] = _sha256_file(copy)
     return rec
 
 
 # ---------------------------------------------------------------------------
 # the lanes (parts M, Y, P)
+
+def _import_read_path() -> None:
+    """Imports the Python modules of CODE_FILES now (a module first imported later would be read from its file as it
+    stands then)."""
+    import importlib
+    for f in CODE_FILES:
+        if f.endswith('.py') and f != SCRIPT:
+            importlib.import_module(f[:-len('.py')].replace('/', '.'))
+
+
+def lane_code_state() -> dict:
+    """The code state a lane runs: `code_state` read before and after the read path's modules are imported
+    (`_import_read_path`), which must agree (RuntimeError otherwise: the code changed as the lane started)."""
+    before = code_state()
+    _import_read_path()
+    state = code_state()
+    if state['digest'] != before['digest']:
+        raise RuntimeError('the code changed as the lane started: start it again')
+    return state
+
 
 def part_p_arms() -> List[str]:
     """Part P's arms, from the score's classes.json ('part_p_arms': the family and the arms the rule names); []
@@ -1473,16 +1931,22 @@ def part_lane(part: str, lane: str, reverse: bool = False, reclaim: bool = False
               max_rss_gb: Optional[float] = DEFAULT_MAX_RSS_GB, arms: Optional[Sequence[str]] = None,
               log=print) -> int:
     """A lane of a part's reads (`planned_reads`; part P's arms `part_p_arms` unless `arms`), the list reversed with
-    `reverse`, skipping what is done or claimed elsewhere; under the committed lock with part I exact. After a read,
-    once the memory passes `max_rss_gb`, the process exits with EXIT_RESTART. Returns the number of reads made."""
+    `reverse`, skipping what is done or claimed elsewhere; under the committed lock and the committed rulings'
+    record (`require_rulings`), with part I made again, exact, for the code the lane runs (`require_identity` of
+    `lane_code_state`: the read path's modules imported at the start, so that the process runs that code to its end;
+    each read's row records its digest; a process started after the code has changed refuses until part I is made
+    again for it). After a read, once the memory passes `max_rss_gb`, the process exits with EXIT_RESTART. Returns the
+    number of reads made."""
     lock = require_lock()
-    require_identity(lock)
+    require_rulings(lock)
+    state = lane_code_state()
+    require_identity(lock, state)
     if part == 'P' and arms is None:
         arms = part_p_arms()
         if not arms:
             log('part P: the score names no arm (classes.json part_p_arms); nothing to read')
             return 0
-    ctx = default_ctx(lock)
+    ctx = default_ctx(lock, code_digest=state['digest'])
     zs = {b: lock_z(lock, b) for b in BASES}
     pts = planned_reads(part, arms)
     n = 0
@@ -1712,14 +2176,17 @@ def part_score(log=print) -> dict:
     (E136's `score_panels`, `apl16_rows`, with the late shares and the APL effect beside, also through the kernel;
     score_panels.csv, score_apl16.csv); the model's fall over the pulse and its change by odor (score_fall.csv,
     score_change_by_odor.csv); each window against the flies' same window (`window_against_window`,
-    score_window_against_window.csv); the classes and the outcome (classes.json); part P's arms."""
+    score_window_against_window.csv); the classes and the outcome (classes.json); part P's arms. Under the committed
+    lock and the committed rulings' record (`require_rulings`), with part I made again, exact, for every code digest
+    among the reads (`require_identity_of_reads`, whose result the letter's (z) reads)."""
     from experiments import E139_normalization_ladder as E139
     from kcq import stage_readings as R
     t0 = time.time()
     lock = require_lock()
-    ident = require_identity(lock)
+    require_rulings(lock)
     level = float(lock['classes']['bounds_the_late_firing']['level'])
     reads = reads_table()
+    ident = require_identity_of_reads(lock, reads)
     with e136() as F:
         F.require_gate()
         stages = stages_read(F)
@@ -1939,7 +2406,7 @@ def write_variants(arch: Optional[Path] = None) -> pd.DataFrame:
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--part', required=True,
-                    choices=('step0', 'lock', 'identity', 'M', 'Y', 'P', 'score', 'variants', 'list'))
+                    choices=('step0', 'lock', 'identity', 'rulings', 'M', 'Y', 'P', 'score', 'variants', 'list'))
     ap.add_argument('--lane', help="a lane's name (parts M, Y, P): '<host>' or '<host>-<n>'")
     ap.add_argument('--reverse', action='store_true', help="take the part's reads from the far end")
     ap.add_argument('--reclaim', action='store_true', help='take a claimed read (only after its lane is known dead)')
@@ -1947,13 +2414,21 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
                     help=f'exit {EXIT_RESTART} after a read once the memory passes this (0: never)')
     ap.add_argument('--arms', nargs='+', help="part P's arms in place of the score's")
     ap.add_argument('--wirings', nargs='+', help='part I: these wirings only (and not the E90 check)')
+    ap.add_argument('--again', action='store_true',
+                    help='part I made again by the code as it stands, in full, beside the first files')
     a = ap.parse_args(argv)
+    if a.again and a.part != 'identity':
+        ap.error('--again is for --part identity')
     if a.part == 'step0':
         part_step0()
     elif a.part == 'lock':
         make_lock()
     elif a.part == 'identity':
-        part_identity(a.wirings)
+        if a.again and a.wirings:
+            ap.error('--again makes both identities in full: no --wirings')
+        part_identity(a.wirings, again=a.again)
+    elif a.part == 'rulings':
+        make_rulings_record()
     elif a.part in PART_PANELS:
         if not a.lane:
             ap.error('--lane is required for the lanes')
