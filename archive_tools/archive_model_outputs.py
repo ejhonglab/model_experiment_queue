@@ -118,7 +118,12 @@ PARAM_COLS = ['tag', 'variant', 'base', 'config', 'kind', 'point', 'part', 'seed
     # the rest's response rates with APL on, the set's share of the APL->KC weight after and before the dose, and the
     # dosed table's summed weight over the base's
     'fill', 'rescale', 'n_set', 'set_rate_on', 'rest_rate_on', 'set_weight_share', 'set_weight_share_base',
-    'wAPLKC_sum_ratio']
+    'wAPLKC_sum_ratio',
+    # E170's variants.csv: the fit's two new coordinates (the power of a KC's drive on its threshold, the breadth
+    # exponent minus 2), every coordinate's value (APL->bouton and KC-KC factors, the power, the per-claw threshold in Hz,
+    # the exponent), and the KC threshold factor's range
+    'z_power', 'z_bexp', 'value_aplpn', 'value_kckc', 'value_power', 'value_claw_thr', 'value_bexp', 'exponent',
+    'thr_factor_min', 'thr_factor_max']
 STATS_NAMES = ['stats_variants.csv', 'models.csv', 'wkckc_controls.csv', 'sweep.csv']
 # archive folders whose params.csv (and file names / README) were rebuilt by hand, so that olfdb lists one
 # row per saved model; re-archiving them would overwrite that with the stats tables' rows (and, for E6, copy
@@ -186,6 +191,10 @@ PARAMS_TABLES = {
     # E171: one row per read its script wrote into the archive (`--part variants`: read/); its reads_*.csv and score_*.csv
     # tables are the reads' records and readings
     'E171_oracle_coresponders_stages': ('variants.csv',),
+    # E170: one row per run its lanes wrote into the archive (`--part variants`: the fits' archived evaluations in
+    # fit_<arm>/ and the reads in read/); its fit_history_*.csv, reads_*.csv and score_*.csv tables are records and
+    # readings
+    'E170_calyx_gains_fit': ('variants.csv',),
 }
 
 # experiments whose step folders repeat their files' names: per folder pattern (fnmatch on the file's folder under
@@ -307,6 +316,16 @@ IN_PLACE = {
                                         'records in results/E171_oracle_coresponders_stages/identity_real.json; '
                                         'logs/ holds hal\'s lane logs, copied at the write-up (disco\'s stays on '
                                         'disco)'),
+    'E170_calyx_gains_fit': ('each fit\'s archived evaluations in fit_<arm>/ (tag <arm>_e<eval>_<wiring>; the arm '
+                             'E170con, the constrained fit (its lowest excess, evaluation 154), E170twin, the twin under '
+                             'strength alone (its classed point, evaluation 142, and its lowest excess, 20), or E170perm, '
+                             'the control on odor-permuted flies (its best, 158, and its lowest excess, 90); the S wirings '
+                             'real, P1, P2, M1), and every read in read/ (tag <point>_<panel>_<wiring>: the twin\'s point '
+                             'on megamat on T and on validation2, the mixtures and the APL16 input on all eight wirings, '
+                             'the control\'s best on megamat on T, the start at the APL16 input; a megamat read with a '
+                             'per-claw threshold also as <tag>_clawafter, its claws read after the threshold); the model '
+                             'is the family at the antennal lobe\'s additive term 1000 with the five coordinates in each '
+                             'run.json; every other evaluation\'s stages stay on the host that ran it (viki, disco)'),
 }
 # folders of outputs withheld from queue work (e.g. E97's withheld_2026-11-15/, built from connectome tables that queue
 # work does not use; CLAUDE.md, "Connectome data"): never copied, at any depth

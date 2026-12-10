@@ -757,3 +757,47 @@ def test_claws_after_beside():
     assert r['price']['within_bar_before'] and not r['price']['within_bar_after'] and r['price']['near_tie']
     r = M.claws_after_beside(dict(con=con, twin=twin), dict(con=con, twin=twin), sp, stages, F.T_WIRINGS)
     assert not r['price']['near_tie']
+
+
+# ---------------------------------------------------------------------------
+# the claims and the confirming read (edit 11)
+
+def test_moves_class_claims_and_confirmed():
+    ws = list(F.WIRINGS)
+    start = {w: 2.0 for w in ws}
+    toward = {w: (1.0 if i < 6 else 2.0) for i, w in enumerate(ws)}
+    c = M.moves_class(toward, start, 0.5)
+    assert c['classed'] and c['n_toward'] == 6 and c['moves_toward'] and not c['moves_away'] and c['need'] == 6
+    assert M.claim_holds(M.MOVES_TOWARD, c) and M.claim_holds(M.NOT_AWAY, c)
+    away = {w: (3.0 if i < 6 else 2.0) for i, w in enumerate(ws)}
+    c = M.moves_class(away, start, 0.5)
+    assert c['moves_away'] and not M.claim_holds(M.NOT_AWAY, c) and not M.claim_holds(M.MOVES_TOWARD, c)
+    # absolute errors: a point that crosses below the flies by as much as the start sits above does not move
+    c = M.moves_class({w: -2.0 for w in ws}, start, 0.5)
+    assert c['n_toward'] == 0 and c['n_away'] == 0
+    assert M.claim_holds(M.NOT_AWAY, M.moves_class({w: 2.0 for w in ws[:7]}, start, 0.5)) is None
+    assert M.confirmed_of({'a': True, 'b': None, 'c': True}) and not M.confirmed_of({'a': True, 'b': None, 'c': False})
+
+
+def test_confirm_refuses_without_committed_claims_and_a_second_time(monkeypatch, tmp_path):
+    from kcq import stage_readings as R
+    monkeypatch.setitem(M.DIRS, 'results', tmp_path)
+    monkeypatch.setattr(M, 'CLAIMS_COPY', tmp_path / 'E170_claims.json')
+    with pytest.raises(PermissionError):
+        M.part_confirm(log=lambda *a: None)
+    (tmp_path / 'classes.json').write_text('{}')
+    rec = dict(points={}, classes_sha256=M._sha256_file(tmp_path / 'classes.json'))
+    rec['sha256'] = M._lock_sha(rec)
+    txt = json.dumps(rec)
+    M.CLAIMS_COPY.write_text(txt)
+    (tmp_path / M.CLAIMS_NAME).write_text(txt)
+    monkeypatch.setattr(R, '_committed', lambda p: True)
+    assert M.require_claims()['sha256'] == rec['sha256']
+    (tmp_path / 'classes.json').write_text('{"changed": 1}')
+    with pytest.raises(ValueError):
+        M.require_claims()
+    with pytest.raises(RuntimeError):
+        M.make_claims(log=lambda *a: None)          # never written again
+    (tmp_path / M.CONFIRM_RECORD).write_text('{}')
+    with pytest.raises(RuntimeError):
+        M.part_confirm(log=lambda *a: None)

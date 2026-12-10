@@ -68,6 +68,9 @@ Parts (CLI `--part`):
 - score: the classes per fitted point against the family and the start, the control's fall, the constraint's classes,
   the price against the twin (and beside with the claws after the threshold), score_constraint.csv, E143's resampled
   reading and the letter (`part_score`);
+- claims, confirm (after the score; the rulings' edit 11): the claims by rule (experiments/E170_claims.json, committed
+  as the last commit before the read), then the confirming read once at validation2's sets i and j and the control
+  mixtures, against the start;
 - variants: variants.csv for the model-output archive's params.csv.
 
 Holds (CLAUDE.md, the entry): Pratyush's hemibrain only, 'first' claws pinned (the family's wirings); no olfsysm change
@@ -2915,6 +2918,223 @@ def part_score(resampled: bool = True, log=print) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# the claims and the confirming read (the rulings' edit 11: E161's ruling of 2026-12-03 16:50, section 2, against the
+# start): once, after the score, the claims committed first
+
+CONFIRM_READINGS: Tuple[str, ...] = ('validation2/i', 'validation2/j', 'cmix')
+CLAIMS_NAME = 'claims.json'
+CLAIMS_COPY = H.HERE / 'experiments' / 'E170_claims.json'
+CONFIRM_RECORD = 'confirm_record.json'
+MOVES_TOWARD = 'moves the co-response toward the flies'
+NOT_AWAY = 'does not move it away'
+
+
+def moves_class(point: Mapping[str, float], ref: Mapping[str, float], spread: float) -> dict:
+    """E161's class on the co-response's absolute error (one-fly units) of a point against a reference, wiring by
+    wiring: 'toward' where it falls by more than `spread` (the family's SD over its eight wirings at that reading),
+    'away' where it rises by more; the point moves toward (away from) the flies on E160's `need_of` of the wirings (six
+    of eight). Not classed where a wiring is missing."""
+    ws = [w for w in point if w in ref and np.isfinite(point[w]) and np.isfinite(ref[w])]
+    n_all = max(len(point), len(ref))
+    need = _e160().need_of(n_all) if n_all else 0
+    if not ws or len(ws) < n_all or not np.isfinite(spread):
+        return dict(classed=False, n=len(ws))
+    ch = {w: abs(float(point[w])) - abs(float(ref[w])) for w in ws}
+    n_t = int(sum(c < -spread for c in ch.values()))
+    n_a = int(sum(c > spread for c in ch.values()))
+    return dict(classed=True, n=len(ws), need=need, spread=float(spread), changes=ch, n_toward=n_t, n_away=n_a,
+                moves_toward=bool(n_t >= need), moves_away=bool(n_a >= need),
+                mean_change=float(np.mean(list(ch.values()))))
+
+
+def claim_holds(claim: str, cls: Mapping) -> Optional[bool]:
+    """Whether a claim holds on a reading's class (None where it is not classed: it counts as not held)."""
+    if not cls.get('classed'):
+        return None
+    return bool(cls['moves_toward']) if claim == MOVES_TOWARD else bool(not cls['moves_away'])
+
+
+def confirmed_of(holds: Mapping[str, Optional[bool]]) -> bool:
+    """"Confirmed": two or more of the three claims hold (a reading not classed counts as not held)."""
+    return bool(sum(bool(v) for v in holds.values()) >= 2)
+
+
+def _co_errors(name: str, panel: str, reading: str, claims: Optional[Path] = None,
+               matched: bool = False) -> Dict[str, float]:
+    """A name's co-response error (one-fly units, E160's reading of record; `matched`: at matched response rates) at a
+    reading on the eight wirings, through E160's hook (`run_coresponse`, a confirming reading only with `claims`)."""
+    E160 = _e160()
+    out = {}
+    with score_context() as F_:
+        for w in F_.WIRINGS:
+            run = (F_.load_read(F_.ReadPoint(name, panel, w, None)) if name == F_.FAMILY
+                   else load_point_run(types_ns(arm=name, panel=panel, wiring=w)))
+            if run is None:
+                continue
+            if matched:
+                rd = E160.CMIX_OF_RECORD if reading == 'cmix' else reading
+                row, _ = E160.model_stats(E160.values_at(run, rd, w).values, rd, E160.RECORD_READING)
+                out[w] = float(row['matched_error'])
+            else:
+                out[w] = float(E160.run_coresponse(run, reading, w, claims=claims)['error'])
+    return out
+
+
+def claims_contents(log=print) -> dict:
+    """The claims (by rule, before the read): the point (the twin's; the constrained fit has none) and its class at
+    megamat's somata against the start by the reading of record (`moves_class`, the family's spread); at each
+    confirming reading, "moves the co-response toward the flies" if it does so there, otherwise "does not move it
+    away"; the rule for "confirmed"; the readings; the sha256 of the lock, the rulings' record, the score's classes,
+    E160's addendum and E137's lock."""
+    lock = require_lock()
+    rul = require_rulings()
+    cl = out_dir() / 'classes.json'
+    if not cl.exists():
+        raise RuntimeError('no score yet (classes.json): the claims follow the score')
+    E160 = _e160()
+    add = E160.require_addendum()
+    points = [n for n in json.loads(cl.read_text()).get('points', [])]
+    fam = _co_errors(F.FAMILY, PANEL, CO_READING)
+    spread = float(np.std([abs(v) for v in fam.values()], ddof=1))
+    start = _co_errors(START, PANEL, CO_READING)
+    pts = {}
+    for n in points:
+        mine = _co_errors(POINT_VARIANTS[n], PANEL, CO_READING)
+        mc = moves_class(mine, start, spread)
+        claim = MOVES_TOWARD if mc.get('moves_toward') else NOT_AWAY
+        pts[n] = dict(megamat=dict(mc, point=mine, start=start, family=fam),
+                      claims={r: claim for r in CONFIRM_READINGS})
+        log(f'E170 claims: {n}: "{claim}" at each confirming reading')
+    e137 = H.HERE / 'experiments' / 'E137_lock.json'
+    rec = dict(experiment=EXPERIMENT, part='claims', script=SCRIPT,
+               ruling=("notes/E170_rulings.md (g) and edit 11, by E161's ruling of 2026-12-03 16:50, section 2: the "
+                       "confirming readings read once, after the score, with these committed claims, against the "
+                       "start"),
+               against='the start (E139:F_inhadd1000, its reads)', points=pts,
+               rule=dict(claims=f'"{MOVES_TOWARD}" where the point moves it toward the flies at megamat\'s somata by '
+                                f'the reading of record (|error| falls by more than the family\'s spread on six of '
+                                f'eight wirings, against the start); otherwise "{NOT_AWAY}" (|error| rises by more '
+                                f'than the spread on fewer than six of eight)',
+                         confirmed='two or more of the three claims hold; a reading not classed counts as not held',
+                         spread="the SD over the family's eight wirings of its absolute error at that reading"),
+               readings=list(CONFIRM_READINGS), cmix_reading=E160.CMIX_OF_RECORD,
+               megamat_spread=spread, lock_sha256=lock['sha256'], rulings_sha256=rul['sha256'],
+               classes_sha256=_sha256_file(cl), e160_addendum_sha256=add['sha256'],
+               e137_lock_sha256=_sha256_file(e137), host=_host(), time=_now())
+    rec = json.loads(json.dumps(_jsonable(rec), default=str))
+    rec['sha256'] = _lock_sha(rec)
+    return rec
+
+
+def make_claims(log=print) -> dict:
+    """Writes the claims (experiments/E170_claims.json and results/.../claims.json, the same bytes); never
+    rewritten. Commit the copy as the last commit before the read."""
+    if CLAIMS_COPY.exists() or (out_dir() / CLAIMS_NAME).exists():
+        raise RuntimeError('the claims exist: they are never written again')
+    rec = claims_contents(log)
+    txt = json.dumps(rec, indent=1) + '\n'
+    CLAIMS_COPY.write_text(txt)
+    tmp = (out_dir() / CLAIMS_NAME).with_name(f'.{CLAIMS_NAME}.{_host()}.{os.getpid()}.tmp')
+    tmp.write_text(txt)
+    os.replace(tmp, out_dir() / CLAIMS_NAME)
+    log(f"wrote {CLAIMS_COPY} (sha256 {rec['sha256']}); commit it before the read")
+    return rec
+
+
+def require_claims() -> dict:
+    """The committed claims: CLAIMS_COPY committed with no uncommitted change, the same bytes in results/, its sha256
+    its contents', and the score's classes unchanged since (PermissionError or ValueError otherwise)."""
+    from kcq import stage_readings as R
+    if not CLAIMS_COPY.exists() or not R._committed(CLAIMS_COPY):
+        raise PermissionError(f'{CLAIMS_COPY.name} is not written and committed (--part claims, then commit)')
+    sh = out_dir() / CLAIMS_NAME
+    if not sh.exists() or sh.read_bytes() != CLAIMS_COPY.read_bytes():
+        raise PermissionError(f'{sh} differs from the committed {CLAIMS_COPY.name}')
+    rec = json.loads(CLAIMS_COPY.read_text())
+    if rec.get('sha256') != _lock_sha(rec):
+        raise ValueError(f'{CLAIMS_COPY.name}: its sha256 does not match its contents')
+    if rec.get('classes_sha256') != _sha256_file(out_dir() / 'classes.json'):
+        raise ValueError("the score's classes changed after the claims: the read refuses")
+    return rec
+
+
+def confirm_guard(fam: Mapping[str, Mapping[str, float]], tol: float = IDENTITY_TOL) -> dict:
+    """The family through the hook against E160's part C values (part_c_values.csv: the family held, the reading of
+    record; the control mixtures on E137's first block) at each confirming reading: the largest difference of the
+    co-response and 'ok' within `tol`."""
+    E160 = _e160()
+    v = pd.read_csv(E160.results_dir() / 'part_c_values.csv')
+    v = v[(v.group == E160.FAMILY_HELD[0]) & (v.name == E160.FAMILY_HELD[1]) & (v.reading_name == E160.RECORD_READING)]
+    out = {}
+    for r, vals in fam.items():
+        rd = E160.CMIX_OF_RECORD if r == 'cmix' else r
+        x = v[v.reading == rd].set_index('wiring')['co_response']
+        d = [abs(float(x[w]) - float(vals[w])) for w in vals if w in x.index]
+        out[r] = dict(max_abs_diff=max(d) if d else None, n=len(d), ok=bool(d and len(d) == len(vals)
+                                                                             and max(d) <= tol))
+    return dict(readings=out, ok=all(o['ok'] for o in out.values()))
+
+
+def part_confirm(log=print) -> dict:
+    """The confirming read, once (edit 11): requires the committed claims (`require_claims`) and E160's addendum
+    open; refuses a second run. The family through E160's hook must return E160's part C values (`confirm_guard`),
+    else nothing is classed and a planner is asked. Then each point and the start on the eight wirings at
+    validation2's sets i and j and the control mixtures (E160's `run_coresponse` with the claims), each point's class
+    against the start (`moves_class`, the family's spread at the reading), each claim held, did not hold or not
+    classed (`claim_holds`), 'confirmed' (`confirmed_of`); beside, the same at matched response rates, a claim that
+    differs there a near-tie. confirm_values.csv, confirm_record.json, provenance_confirm.json."""
+    t0 = time.time()
+    if (out_dir() / CONFIRM_RECORD).exists():
+        raise RuntimeError('the confirming read has run: it refuses a second run (the first values are kept)')
+    cl = require_claims()
+    E160 = _e160()
+    E160.require_addendum()
+    rows, fam, rec_points = [], {}, {}
+    inp = {'validation2/i': 'validation2', 'validation2/j': 'validation2', 'cmix': 'mixtures'}
+    for r in CONFIRM_READINGS:
+        fam[r] = _co_errors(F.FAMILY, inp[r], r, claims=CLAIMS_COPY)
+    guard = confirm_guard({r: {w: float(E160.run_coresponse(
+        F.load_read(F.ReadPoint(F.FAMILY, inp[r], w, None)), r, w, claims=CLAIMS_COPY)['value'])
+        for w in F.WIRINGS} for r in CONFIRM_READINGS})
+    if not guard['ok']:
+        rec = dict(guard=guard, classed=False, note='the guard fails: nothing is classed; a planner is asked',
+                   claims_sha256=cl['sha256'], host=_host(), time=_now())
+        _write_json(out_dir() / CONFIRM_RECORD, rec)
+        log('E170 confirm: the guard fails; nothing is classed')
+        return rec
+    start = {r: _co_errors(START, inp[r], r, claims=CLAIMS_COPY) for r in CONFIRM_READINGS}
+    start_m = {r: _co_errors(START, inp[r], r, matched=True) for r in CONFIRM_READINGS}
+    fam_m = {r: _co_errors(F.FAMILY, inp[r], r, matched=True) for r in CONFIRM_READINGS}
+    for n, pc in cl['points'].items():
+        v = POINT_VARIANTS[n]
+        by = {}
+        for r in CONFIRM_READINGS:
+            sp = float(np.std([abs(x) for x in fam[r].values()], ddof=1))
+            sp_m = float(np.std([abs(x) for x in fam_m[r].values()], ddof=1))
+            mine = _co_errors(v, inp[r], r, claims=CLAIMS_COPY)
+            mine_m = _co_errors(v, inp[r], r, matched=True)
+            c, cm = moves_class(mine, start[r], sp), moves_class(mine_m, start_m[r], sp_m)
+            claim = pc['claims'][r]
+            h, hm = claim_holds(claim, c), claim_holds(claim, cm)
+            by[r] = dict(claim=claim, holds=h, holds_matched=hm, near_tie=bool(h != hm), cls=c, cls_matched=cm)
+            for w in F.WIRINGS:
+                rows.append(dict(point=n, reading=r, wiring=w, error=mine.get(w), start_error=start[r].get(w),
+                                 family_error=fam[r].get(w), matched_error=mine_m.get(w),
+                                 start_matched_error=start_m[r].get(w), family_matched_error=fam_m[r].get(w)))
+        rec_points[n] = dict(readings=by, confirmed=confirmed_of({r: x['holds'] for r, x in by.items()}),
+                             confirmed_matched=confirmed_of({r: x['holds_matched'] for r, x in by.items()}))
+        log(f"E170 confirm: {n}: confirmed {rec_points[n]['confirmed']}")
+    _write_csv(pd.DataFrame(rows), out_dir() / 'confirm_values.csv')
+    rec = dict(guard=guard, classed=True, points=rec_points, claims_sha256=cl['sha256'], against='the start',
+               host=_host(), time=_now())
+    _write_json(out_dir() / CONFIRM_RECORD, rec)
+    _write_json(out_dir() / 'provenance_confirm.json', dict(part='confirm', script=SCRIPT, claims_sha256=cl['sha256'],
+                                                            seconds=round(time.time() - t0, 1), host=_host(),
+                                                            time=_now(), **_commits()))
+    return rec
+
+
+# ---------------------------------------------------------------------------
 # the archive's params.csv
 
 def write_variants(arch: Optional[Path] = None) -> pd.DataFrame:
@@ -2958,7 +3178,8 @@ def _term(signum, frame):
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--part', required=True, choices=('lock', 'identity', 'prep', 'step0', 'rulings', 'fit',
-                                                      'determined', 'rescore', 'archive', 'read', 'score', 'variants'))
+                                                      'determined', 'rescore', 'archive', 'read', 'score', 'claims',
+                                                      'confirm', 'variants'))
     ap.add_argument('--fit', choices=tuple(FITS))
     ap.add_argument('--lane', default='1')
     ap.add_argument('--reclaim', action='store_true')
@@ -3011,6 +3232,13 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         part_read(a.lane, a.reverse, a.reclaim)
     elif a.part == 'score':
         print(json.dumps(part_score()), flush=True)
+    elif a.part == 'claims':
+        rec = make_claims()
+        print(f"E170 claims: sha256 {rec['sha256']}", flush=True)
+    elif a.part == 'confirm':
+        rec = part_confirm()
+        print(json.dumps({n: dict(confirmed=x['confirmed'], confirmed_matched=x['confirmed_matched'])
+                          for n, x in (rec.get('points') or {}).items()}), flush=True)
     elif a.part == 'variants':
         print(f'variants.csv: {len(write_variants())} runs', flush=True)
 
