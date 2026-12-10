@@ -8,22 +8,6 @@ directory's notes/ and are linked from here.
 
 ## Open
 
-### E171's first score read the base A1's co-response on four of its eight wirings (found 2026-12-09, viki's E171 score-rulings planner, notes/E171_score_rulings.md)
-- **What.** experiments/E171_score.py's `read_values` read every name's co-response through E136's `load_read`. A1
-  is one of E136's fitted arms, and on its S wirings (real, P1, P2, M1) its run is the fit's best evaluation, which
-  `load_read` does not give. So score_coresponse.csv held A1's rows at megamat's somata on P3, P4, M2 and M3 only.
-  A1's megamat values were read on all eight (E136's `megamat_runs`), so nothing stopped the score.
-- **What it affected.** The first score (results/E171_oracle_coresponders_stages/, 2026-12-09 16:24, kept in
-  score_before_rulings/): A1's row of the co-response table (2.80; |error| 5.16, a mean over four wirings under a
-  heading of eight) and its spread (0.84, over four); A1-N's "moves" ("no / no" at both doses, since six of eight
-  cannot be met on four); A1-N's rows of (h), (j) and (k). Not the letter, no class on the gate, and no arm on the
-  family, K0 or the fit's start. Nothing posted or of record.
-- **Fix.** A base's co-response falls back to the run `score_megamat` reads (E136's `megamat_runs`: for A1 on S its
-  fit's best evaluation e122, which is also `M.start_of`'s start of the arms on A1); the score stops where a base has
-  fewer co-response rows at a reading than its megamat wirings; "moves" is None with its reason, never False, where the
-  base's wirings differ from the variant's; score_identity.json records the rows per base and reading.
-- **Remains.** The score run again; then move this entry to Resolved with the commit.
-
 ### E14's note says its dose acted "after olfsysm's mean normalization"; the model used the dosed table as it was (found 2026-12-07 14:23, hal's E171 planner; checked 14:47 by hal's E171 code subagent)
 - **What.** The first oracle (E14) multiplied the connectome APL->KC counts of its set's claws by f and passed the table
   to `fit_mb_model` as `_wAPLKC` (with `_wKCAPL`, the raw KC->APL counts), with the APL scale re-tuned. At al_analysis
@@ -309,6 +293,24 @@ directory's notes/ and are linked from here.
   These two tables and the structure targets' are still typed.
 
 ## Resolved
+
+### E171's first score read the base A1's co-response on four of its eight wirings (found 2026-12-09, viki's E171 score-rulings planner, notes/E171_score_rulings.md; resolved 2026-12-09 17:05, queue b25a9a1)
+- **What.** experiments/E171_score.py's `read_values` read every name's co-response through E136's `load_read`. A1
+  is one of E136's fitted arms, and on its S wirings (real, P1, P2, M1) its run is the fit's best evaluation, which
+  `load_read` does not give. So score_coresponse.csv held A1's rows at megamat's somata on P3, P4, M2 and M3 only.
+  A1's megamat values were read on all eight (E136's `megamat_runs`), so nothing stopped the score.
+- **What it affected.** The first score (results/E171_oracle_coresponders_stages/, 2026-12-09 16:24, kept in
+  score_before_rulings/): A1's row of the co-response table (2.80; |error| 5.16, a mean over four wirings under a
+  heading of eight) and its spread (0.84, over four); A1-N's "moves" ("no / no" at both doses, since six of eight
+  cannot be met on four); A1-N's rows of (h), (j) and (k). Not the letter, no class on the gate, and no arm on the
+  family, K0 or the fit's start. Nothing posted or of record.
+- **Fix.** A base's co-response falls back to the run `score_megamat` reads (E136's `megamat_runs`: for A1 on S its
+  fit's best evaluation e122, which is also `M.start_of`'s start of the arms on A1); the score stops where a base has
+  fewer co-response rows at a reading than its megamat wirings; "moves" is None with its reason, never False, where the
+  base's wirings differ from the variant's; score_identity.json records the rows per base and reading.
+- **Done.** The score run again at b25a9a1 (17:04, hal): A1 has eight co-response rows at megamat's somata, and
+  against score_before_rulings/ only A1's base row, A1-N's "moves" and A1-N's rows of (h), (j) and (k) differ. A1's
+  co-response is now 2.82 (|error| 5.29) and A1-N's "moves" yes / yes at x4, no / yes at x1000 (a near-tie).
 
 ### E167's score compared only the first male arm with its calyx's own matrix (found 2026-12-09, hal's E167 write-up subagent)
 - **What.** In `carries` (experiments/E167_score.py), the panels on which each male arm is compared with its calyx's
