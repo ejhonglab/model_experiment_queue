@@ -1,0 +1,79 @@
+{
+ "experiment": "E175_flies_pulse_stages",
+ "record": "the planner's rulings on the lock's open points (not the lock)",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-10 12:49",
+ "ruled": "2026-12-10, before any read of part M, Y or P (step 0 and part I had run; no arm had been read at a flies' pulse)",
+ "rulings": {
+  "source": "notes/E175_rulings.md, 'Before any read at a flies' pulse: the lock's open points' (planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-10 12:49), with its section 'The edits' (9 edits, applied by viki's Opus code subagent)",
+  "lock": "the lock stands byte for byte (content sha256 72943f0dbd0b...), with step 0's three files and part I's record of 2026-12-10 12:46; where a ruling makes a line of the lock precise, adds to it or differs from it (part P's arms), the ruling is of record",
+  "entry": "no class, outcome, threshold, window, pulse, arm, name or chance of the entry changes; one line is corrected: its realism line's 'its recovery over 0.2 s' reads 'its recovery over 1 s (E82's; olfsysm's default is 0.2 s)'; part P's 'an arm whose megamat class is beyond the bar' is given its reading (point part_p_arms); the entry stays as first written; nothing is chosen, and no class or reading of record changes",
+  "seen": "step 0's tables and part I's record; E82's saved rows of its family and depletion points (runs.csv: the hold's factors and the largest counts), on record since 2026-11-11; E139's classes of record; no read of an arm at a flies' pulse and no statistic by window of E173's parts",
+  "points": {
+   "pn_lab_window": "made precise: the model's PN dendrites are read over 0 s to the pulse's end (megamat 0 to 3 s; the lock's PN_LAB_WINDOW clipped to the pulse), the mean of the PN rates, as coded, and no longer provisional: al_analysis reads the first two volumes from the onset (n_volumes_for_response = 2; at about 0.6 Hz about 0 to 3.3 s) and megamat's pulse ends at 3 s; beside, the PN dendrites over 0.5 to 3 s ('record') and over 0 to 0.5 s ('onset', which is the 0.5 s twin's reading, since the PN rates are made before the calyx and do not see the hold); a class or letter that differs with the PN dendrites over 0.5 to 3 s is a near-tie; where E173's note gives a statistic or a window that the saved windows cannot return, the nearest reading composed from them goes beside, named as composed, and nothing is simulated again",
+   "depletion_recovery": "stands: bouton_tau_r 1 s in the four depletion arms, as locked; the entry's definitions name E82's settings, and E82's depletion (B3) is at 1 s for both release probabilities, the only depletion runs of record at a flies' pulse; the entry's realism line ('its recovery over 0.2 s') names olfsysm's default, defines no arm and is corrected to 1 s; no arm at 0.2 s is read in this experiment: at the same release probabilities it is a depletion five times weaker in its steady state (sustained output saturating at 500 and 167 Hz for 100 and 33 Hz) that settles within 0.2 s, before the early window, so it is another adaptation and not the same one with another recovery; no olfsysm default changes; nothing needs Tom's or Yang's word, and one statement goes to both",
+   "held_out_pulses": "stands as locked: validation2's and the mixtures' KC somata are Remy's recordings, read at her 3 s pulse as megamat's; before part P starts the host names in the Status the file on hand that gives each panel's pulse, or says that none does, and the note then says that the 3 s is taken from megamat's protocol",
+   "breadth": "stands as locked: the entry's hold is E139's, which keeps the breadth behind the APL->KC weights at the lab input's at the 0.5 s pulse, so an arm differs from its 0.5 s twin by the pulse, its adaptation and the hold's two factors and by nothing else; E82 took the breadth again at the pulse and under depletion, so no arm here is a point of E82's, and E82's numbers are context and not twins; part I's E90 identity returns E82's point with E82's own breadth",
+   "adaptation_twins": "made precise: against its base's 0.5 s twin an adaptation arm reads the pulse and the adaptation together; it is named so ('pulse_and_adaptation'), is a description and enters no letter, which reads the three bases; the adaptation by itself is read at the pulse against its base at the pulse ('free'); no read at the 0.5 s pulse is added",
+   "late_firing_reading": "made precise: as coded, the mean over the eight wirings of the late share under half the base's and the largest count over them under the level, with APL off at the 2 s pulse; 'its base's' is the base arm's own 2 s read of this experiment (step 0's shares are E82's points' and stay beside), 'under' is strict, and the class needs all eight wirings of both arms; beside, the number of wirings on which both conditions hold wiring by wiring; the class with fewer than 6 of 8 so, or 6 or more without the class, is a near-tie; the level stands at 79",
+   "part_p_arms": "changed: part P is read only where 'the pulse moves a stage' holds for at least one of the three bases on megamat (a stage or megamat's stage error); it then reads the family, as the reference, and each of the two settings (the family's calyx at the additive term 1000, the fitted model) whose megamat stage error at the pulse, on T against the held-out half, is below the family's at the pulse by more than 0.020: up to 48 reads; no adaptation arm is read on a held-out panel, since no class of an adaptation reads one and 'the 2 largest falls' among arms within 0.020 of each other would be chosen by noise; where the pulse moves nothing on megamat for a base, or neither setting is under the bar, nothing is read, and the held-out panels' classes of record at the 0.5 s pulse (E139's) are quoted as such; each setting's full class by E139 at the pulse ('holds', 'megamat only') goes beside with the panels on hand, and the letter reads 'improves', as locked",
+   "windows_against_windows": "stands as locked: each window of the model against the flies' same window (E173's populations by window, at the stage's criterion) is a description in that window's own one-fly units, with the curve set again in each window, so it holds no level; the window's one-fly unit goes beside each row; the classes read the window of record; the onset window is written 'before the indicator has risen'; E175's reads, classes and letter are the same under every letter of E173"
+  },
+  "departures": {
+   "level": "step 0's level stands at 79, the largest APL-off count of the family's four wirings of E82 (real, P1, P2, M1) at the 0.5 s pulse on the APL16 input: its rule was committed (a2155fe, 12:27) before step 0 ran (12:32) and reads runs of record at the 0.5 s pulse only; one level for both bases and the eight wirings; the planner had read E82's depletion rows, one on each side of the level (161 and 53), and the level stands by its rule and not by where it falls between them",
+   "free": "made precise: 'within 0.020 of its base's' is read for a cost: an adaptation is free where megamat's stage error at the pulse (the mean over T against the held-out half) is not above its base's by more than 0.020, no stage's mean change is above its spread and no wiring of its 2 s reads leaves a band that its base keeps; an arm below its base's by more than 0.020 is free too, and E136's comparison with its base ('improves on its base') goes beside and is named in the note; as coded the reading was two-sided",
+   "bands": "'the bands are kept' is read against the base, as coded and as E136's classes read it; each arm's own flags on the eight wirings go beside, and any flag is posted as 'Realism flag:'; the hold fixes both response rates, so two of the four bands are met wherever the hold is",
+   "failed_holds": "a read whose hold ends at a bound of its bracket, or whose response rate is more than 0.5 % from its target (E139's rule), is a failed hold: an adaptation arm has no class that reads such a wiring, which the Status names; with one on a base the letter waits for a planner's word",
+   "classes_complete": "a class is given only where every read it names is on hand (megamat on the wirings it reads, the APL16 input on all eight for both arms); before that it reads 'not read'",
+   "fall_intervals": "'an adaptation gives the flies' fall' reads E173's 90 % interval over resampled flies at the stage's criterion, as locked (E173's ruling on its P13 left this to E175's lock); four claw flies give 35 distinct resamples and five bouton flies 126, so beside it the number of wirings inside the range of the flies' own late over early; a count of 5 or 6 of 8 at either stage is a near-tie; a wiring whose early, late and record windows keep different numbers of regions is 'not read'",
+   "e173_letter": "E175's reads, classes and letter do not depend on E173's letter; under E173's (c), or a near-tie of it, every statement of E175's note about a stage's error keeps the window of record, the by-window table stays a description in the results, and 'gives the flies' fall' is still read, since it reads the response rate's fall and not the step; the note then says that the flies' step does not grow with the fall",
+   "twins": "the fitted model's 0.5 s twin on the S wirings is its fit's best evaluation, held within 0.5 % of its targets, where every other twin is a read held exactly; 'the pulse moves a stage' is given on the eight wirings, as locked, and on T's four beside (3 of 4); a class that differs between them is a near-tie; the score records whether the fit's best point is the lock's point",
+   "kernel": "the megamat somata through E82's kernel go beside in the megamat table (the lock's kernel and window, 2.0 to 8.1 s, the APL16 flies'; megamat's soma flies were read over 2.0 to 8.0 s); a description, in no class; the entry asks for it and the score had it for the APL effect only",
+   "part_i": "part I's record of 2026-12-10 12:46 stands: exact on the eight wirings and on E90's 2 s run; it ran at 11f6a15 with one uncommitted change, which its provenance holds and which is commit 96cbc91's (the score's 'free' and its test); the read path is not reached",
+   "identities_again": "after edits 1 to 3 and before part M or Y, part I is made again through the code as it stands and written beside the first files (identity_again_<digest>.csv and .json), never over them; a lane refuses without the record of the code it runs (the script, the files its read path rests on and olfsysm's build), and the score without the record of every code state among the reads; a failure there is an error of the edits or of a new build, fixed or posted before any read, and is not (z)",
+   "olfsysm": "E176's olfsysm option changes the build: a host that reinstalls olfsysm makes part I again on the new build before its next read, or uses the record another host made on that build; reads on two builds are both of record only where part I is exact on both",
+   "edits_before_reads": "every edit is given now; edits 1 to 3 are committed with their tests before part M or Y starts and change nothing that a read simulates or saves; edits 4 to 9, the score's, are applied as given before the score is first run; between parts only an error is fixed, named in chat.md first, with the first tables kept under a dated name",
+   "letter": "as coded: the first of (z), (a), (b), (c), with (d) and (e) beside; (z) reads part I made again for the code that made the reads; beside every letter, the letter with the PN dendrites over 0.5 to 3 s",
+   "near_ties": "a near-tie (rule 5) is a letter that differs with the PN dendrites read over 0.5 to 3 s; a deciding count at the need or one under it (6 or 5 of 8 wirings) in 'the pulse moves a stage' for a base or in 'gives the flies' fall'; 'the pulse moves a stage' for the fitted model that differs between the eight wirings and T's four; 'bounds the late firing' that differs between the mean over the wirings and the count of wirings; it is written as one and changes no letter, and nothing is run to settle one",
+   "e176": "the classes' functions take the wirings they read as an argument (default the eight), so that E176 reads its own arms on its own wirings; what E176 reads from 'free' and 'bounds the late firing' on four wirings is for E176's lock",
+   "hazard": "the lock records the sha256 of E136's, E139's, E82's and E90's scripts, and E174 runs on two of them; if one changes before the reads end, part I is made again first, which the record by code state does",
+   "tom_yang": "nothing needs Tom's or Yang's word before part M; two statements go to them: the depletion arms run at E82's recovery of 1 s and not at olfsysm's default of 0.2 s, which the entry's realism line named; the PN dendrites are read over 0 s to the pulse's end for the lab's first two volumes; on a word from either, arms at 0.2 s are data (64 reads for the four), and another PN window needs no simulation"
+  }
+ },
+ "notes": [
+  "notes/E175_rulings.md"
+ ],
+ "notes_sha256": {
+  "notes/E175_rulings.md": "91510539a73139cc9e5eaef0790c0410d57d0bee0e619ad6b2515ec0f0aed2fd"
+ },
+ "lock_sha256": "72943f0dbd0bfd5f992a9ec7d43ccd6b82d03a8e4279fbbc4dad6b4ecbfd3b94",
+ "commits": {
+  "queue_commit": "3cd4863678c64b2a3492cf40e3caa9cc9962a523",
+  "queue_dirty": false,
+  "pyolfsysm_commit": "b1e89d7d119bbbb4888f31de4d94938dbc4bd60a",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ },
+ "files_sha256": {
+  "step0.json": "bcc03939602fc532c59f0cb67d1ef2b8b812adb95bac7ddfc7b82727a1dfbffb",
+  "step0_spikes.csv": "185db55953315e8b142dce5e1603dcbbe89e95a66d89300257792be7d57934a3",
+  "step0_stages.csv": "21be59ad0f9bc86d5f932e3f9e21a36065105938cc36547ed5310ac0f5125a52",
+  "identity.json": "c1404ca9ccbf7d0dd1a951ecab812ad39f171de9ea9997846d8396de0a8b53c4",
+  "identity.csv": "c58b9f72eba6342218f5c145be8431636e1bc6cba36b1bb03e9a7c87c3163817"
+ },
+ "identity_again": {
+  "json": "identity_again_16fdb182d601.json",
+  "json_sha256": "fd5bf5162e4db0fff40dc61db10098d9391957359ee91b645282fee8a538397e",
+  "csv": "identity_again_16fdb182d601.csv",
+  "csv_sha256": "dc7435116f9bbeaf130ff01b08072b4900f3d86db44c2203fbdacdac75d1eebb",
+  "code_digest": "16fdb182d6011520e3e1833b2566526f75ec6d26ad8f87a87ceac6eb06360b23",
+  "complete": true,
+  "exact": true,
+  "time": "2026-12-10 13:43",
+  "host": "viki"
+ },
+ "host": "viki",
+ "time": "2026-12-10 13:43"
+}
