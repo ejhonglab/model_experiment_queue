@@ -1205,9 +1205,16 @@ def _rms(x) -> float:
     return float(np.sqrt(np.mean(x ** 2)))
 
 
-def stage_units(st: dict, stage: str) -> pd.DataFrame:
-    """A run's stage as units x odors changes (window mean minus pre-odor mean), odor columns abbreviated."""
-    x = st[f'{stage}_win'] - st[f'{stage}_pre']
+def stage_units(st: dict, stage: str, window: Optional[str] = None) -> pd.DataFrame:
+    """A run's stage as units x odors changes (window mean minus pre-odor mean), odor columns abbreviated.
+
+    Args:
+        st: the run's stage matrices.
+        stage: 'pn', 'bouton' or 'claw'.
+        window: None for the run's own window ('<stage>_win'); or the name of a further window the run saved,
+            '<stage>_<window>_win' (E175's runs at the flies' pulses hold one per named window).
+    """
+    x = st[f'{stage}_win' if window is None else f'{stage}_{window}_win'] - st[f'{stage}_pre']
     x.columns = [H.odor_abbrev(c) for c in x.columns]
     return x
 

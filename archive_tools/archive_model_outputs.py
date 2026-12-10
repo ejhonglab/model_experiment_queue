@@ -126,7 +126,9 @@ PARAM_COLS = ['tag', 'variant', 'base', 'config', 'kind', 'point', 'part', 'seed
     'thr_factor_min', 'thr_factor_max',
     # E174's variants.csv: the cell's additive term (the PN gain is 'gain', the calyx 'calyx') and the hold's APL-off /
     # APL-on ratio (empty: the wiring's own)
-    'term', 'ratio']
+    'term', 'ratio',
+    # E175's variants.csv: the pulse a read ran at (s; the simulation to 0.25 s after it)
+    'pulse']
 STATS_NAMES = ['stats_variants.csv', 'models.csv', 'wkckc_controls.csv', 'sweep.csv']
 # archive folders whose params.csv (and file names / README) were rebuilt by hand, so that olfdb lists one
 # row per saved model; re-archiving them would overwrite that with the stats tables' rows (and, for E6, copy
@@ -201,6 +203,9 @@ PARAMS_TABLES = {
     # E174: one row per run its lanes wrote into the archive (`--part variants`: the reads in read/ and part C's runs on
     # E98's extended input in extended/); its reads_*.csv tables are the reads' records
     'E174_pn_gain_ladder': ('variants.csv',),
+    # E175: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv and
+    # score_*.csv tables are the reads' records and readings
+    'E175_flies_pulse_stages': ('variants.csv',),
 }
 
 # experiments whose step folders repeat their files' names: per folder pattern (fnmatch on the file's folder under
@@ -332,6 +337,17 @@ IN_PLACE = {
                              'per-claw threshold also as <tag>_clawafter, its claws read after the threshold); the model '
                              'is the family at the antennal lobe\'s additive term 1000 with the five coordinates in each '
                              'run.json; every other evaluation\'s stages stay on the host that ran it (viki, disco)'),
+    'E175_flies_pulse_stages': ('every read in read/ (tag <arm>_<panel>_<wiring>; the arm a base, family (the '
+                                'unrefitted family), calyx1000 (the family\'s calyx at the additive term 1000) or '
+                                'fitted (E136\'s A1 at its classed point), or a base with an adaptation, -dep0.01 / '
+                                '-dep0.03 (bouton depletion at release probability 0.01 / 0.03, recovery over 1 s) or '
+                                '-ceil3 (the firing ceiling, its adaptation over 3 s); the panel megamat at 3 s, apl16 '
+                                'at 2 s, validation2 or mixtures at 3 s; the wiring real, P1 to P4 or M1 to M3), with '
+                                'every stage saved over each named window as <tag>_<condition>_<stage>_<window>_win'
+                                '.parquet (the windows and the record in each run.json) and the spike times as '
+                                '<tag>_<condition>_spike_times.parquet; the definitions are in the lock '
+                                '(results/E175_flies_pulse_stages/lock.json), the identities are records in '
+                                'results/E175_flies_pulse_stages/identity.csv'),
 }
 # folders of outputs withheld from queue work (e.g. E97's withheld_2026-11-15/, built from connectome tables that queue
 # work does not use; CLAUDE.md, "Connectome data"): never copied, at any depth
