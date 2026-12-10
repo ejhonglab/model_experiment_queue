@@ -3093,9 +3093,10 @@ def part_confirm(log=print) -> dict:
     inp = {'validation2/i': 'validation2', 'validation2/j': 'validation2', 'cmix': 'mixtures'}
     for r in CONFIRM_READINGS:
         fam[r] = _co_errors(F.FAMILY, inp[r], r, claims=CLAIMS_COPY)
-    guard = confirm_guard({r: {w: float(E160.run_coresponse(
-        F.load_read(F.ReadPoint(F.FAMILY, inp[r], w, None)), r, w, claims=CLAIMS_COPY)['value'])
-        for w in F.WIRINGS} for r in CONFIRM_READINGS})
+    with score_context() as F_:
+        guard = confirm_guard({r: {w: float(E160.run_coresponse(
+            F_.load_read(F_.ReadPoint(F_.FAMILY, inp[r], w, None)), r, w, claims=CLAIMS_COPY)['value'])
+            for w in F_.WIRINGS} for r in CONFIRM_READINGS})
     if not guard['ok']:
         rec = dict(guard=guard, classed=False, note='the guard fails: nothing is classed; a planner is asked',
                    claims_sha256=cl['sha256'], host=_host(), time=_now())
