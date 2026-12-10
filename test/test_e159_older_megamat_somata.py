@@ -87,11 +87,18 @@ def test_layout_json_form():
 def test_no_other_lock_names_the_older_flies():
     """The older flies' population is E159's alone: no other experiment's lock names E159's results or reads the older
     flies. Earlier locks name their folder (pyolfsysm's data/from_remy/2024-11-12) only to exclude it, as "never read"
-    or "not read"; any other mention fails."""
+    or "not read"; any other mention fails.
+
+    E159's two inventory tables (which odors each older fly was given; no responses) may be named, e.g. hashed by
+    E169's lock to count the flies that exist (Tom, 2026-12-10).
+    """
+    inventories = [f'results/{m.EXPERIMENT}/{n}' for n in ('inventory_fly_odors.csv', 'inventory_odors.csv')]
     for f in sorted((HERE / 'experiments').glob('E*_lock.json')):
         if f.name.startswith('E159_'):
             continue
         text = f.read_text()
+        for inv in inventories:
+            text = text.replace(inv, '')
         assert m.EXPERIMENT not in text, f.name
         i = text.find('2024-11-12')
         while i >= 0:

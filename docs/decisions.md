@@ -164,3 +164,24 @@ What it changes, until Tom's reset on Sunday 2026-12-13 in the morning:
   applies it verbatim with viki's provenance line.
 - hal's and atlas's status files say `blocked_on: Fable (viki)` while they wait on such text.
 
+
+## 2026-12-10 11:24, Tom (hal's terminal): five open decisions settled, and stage-error work preferred
+
+Tom's words, answering hal's list of open decisions: "1. let's prefer other experiments for now 2. go with option A
+3. table for now. stage error or things general to hemibrain as well should be preferred when we have the choice. 4.
+[...] go for it, unless new experiments seem more promising. [...] 5. [...] let's table anything that needs older fly
+data for now. the same applies to older recordings from Yang." Context: the priority list was empty, every host idle,
+and a planner on viki was asked at 11:20 for new directions.
+
+What it changes:
+- The right-calyx density lead of the calyx neighbourhood experiment (E167, the hemibrain's KC-KC density at x5.83 on
+  the right male calyx) is not followed up for now; other experiments come first.
+- E159's test_no_other_lock_names_the_older_flies allows another lock to name E159's two inventory tables
+  (inventory_fly_odors.csv, inventory_odors.csv: which odors each older fly was given, no responses), as E169's lock
+  does. Any other mention of E159's results still fails.
+- The right-calyx transplants (E133's steps 3 and 4) are tabled. Where there is a choice, work on the megamat stage
+  error, or on what holds for the hemibrain as well, is preferred over work on one male calyx.
+- Threshold accommodation in the KCs has Tom's word to run, the olfsysm option off by default, unless the new
+  directions look more promising. Its first condition (the onset-race experiment's step 1, E121) can no longer be met.
+- Work that needs the older megamat soma flies (E159's 14; asking Remy for their traces) or Yang's older APL16
+  recordings outside olfdb is tabled.
