@@ -354,6 +354,44 @@ def test_identity_summary_and_records(monkeypatch, tmp_path):
     assert M.require_identity_of_reads(lock, pd.DataFrame(columns=['tag']))['exact']
 
 
+def test_identity_k0_read(monkeypatch):
+    import types
+    counts = pd.DataFrame([[3, 0], [1, 2]], columns=['2h', 'IaA'])
+    resp = (counts >= 2).astype(float)
+    spikes = pd.DataFrame(dict(kc=[0, 0, 0, 1, 1, 1], odor=[0, 0, 0, 0, 1, 1], step=[1, 2, 3, 4, 5, 6]))
+    params = dict(fixed_thr=80.05438824540857, wAPLKC_scale=0.1957842675216906, wKCKC_scale=42.7)
+    params_off = dict(params, wAPLKC_scale=0.0)
+    run = types.SimpleNamespace(conditions={c: dict(spike_counts=counts, responses=resp) for c in ('on', 'off')},
+                                info=dict(params=params, params_off=params_off))
+    monkeypatch.setattr(P, 'load_read_run', lambda tag, dirs=None, windows=True: run)
+    monkeypatch.setattr(P, 'load_spike_times', lambda tag, dirs=None: {c: spikes for c in ('on', 'off')})
+    monkeypatch.setattr(P, 'require_lock', lambda **kw: dict(bases={b: dict(z={}) for b in P.BASES}))
+    monkeypatch.setattr(M, 'check_memory', lambda *a: None)
+    seen = []
+
+    def sim(arm, panel, wiring, z, label='', **kw):
+        seen.append((arm.kwargs(), panel, wiring, kw))
+        return dict(out={c: dict(spike_counts=counts, responses=resp) for c in ('on', 'off')},
+                    spikes={c: spikes.iloc[::-1] for c in ('on', 'off')}, seconds=1.0, peak_rss_gb=1.0,
+                    hold=dict(params=dict(params), params_off=dict(params_off)))
+    monkeypatch.setattr(P, 'simulate_read', sim)
+    rows = M.identity_k0_read('calyx1000', log=lambda *a: None)
+    assert seen == [(dict(kc_accom_k=0.0, kc_accom_tau=M.IDENTITY_TAU), 'apl16', M.IDENTITY_WIRING, {})]
+    assert rows and all(r['differ'] == 0 for r in rows) and {r['check'] for r in rows} == {'k0_read_calyx1000'}
+    assert sum(r['item'].startswith('hold') for r in rows) == 6
+
+    def sim2(*a, **k):
+        r = sim(*a, **k)
+        r['hold']['params']['fixed_thr'] = np.nextafter(params['fixed_thr'], 100)
+        return r
+    monkeypatch.setattr(P, 'simulate_read', sim2)
+    rows = M.identity_k0_read('family', log=lambda *a: None)
+    assert [r['item'] for r in rows if r['differ']] == ['hold fixed_thr']
+    monkeypatch.setattr(P, 'load_read_run', lambda tag, dirs=None, windows=True: None)
+    rows = M.identity_k0_read('family', log=lambda *a: None)
+    assert len(rows) == 1 and rows[0]['differ'] is None
+
+
 # ---------------------------------------------------------------------------
 # the classes
 

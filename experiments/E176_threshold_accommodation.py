@@ -961,18 +961,18 @@ HOLD_PARAMS: Tuple[str, ...] = ('fixed_thr', 'wAPLKC_scale', 'wKCAPL_scale', 'wA
 
 def identity_k0_read(base: str, log=print) -> List[dict]:
     """(b) through the read path: the base at k = 0 (IDENTITY_TAU) at the APL16 input's pulse on IDENTITY_WIRING
-    against E175's read of the base there (its saved run and its row): 0 differing counts and responses, the same spike
-    times and the hold's parameters equal. A row with `differ` None where E175's read is not on hand."""
+    against E175's read of the base there: 0 differing counts and responses, the same spike times, and the hold's
+    absolute parameters equal to those its run.json records (JSON keeps a float exactly, where the reads' CSV may not).
+    A row with `differ` None where E175's read is not on hand."""
     from experiments import E134_population_baseline as B
     from kcq import stage_readings as R
     check = f'k0_read_{base}'
     tag175 = P.read_tag(P.ReadPt(base, 'apl16', IDENTITY_WIRING))
     run175 = P.load_read_run(tag175, windows=False)
-    t175 = P.reads_table()
-    row175 = t175.set_index('tag').loc[tag175] if len(t175) and tag175 in set(t175.tag) else None
     sp175 = P.load_spike_times(tag175)
+    info = dict((run175.info or {}) if run175 is not None else {})
     base_row = dict(check=check, wiring=IDENTITY_WIRING, against=f'E175:{tag175}')
-    if run175 is None or row175 is None or sp175 is None:
+    if run175 is None or sp175 is None or not info.get('params') or not info.get('params_off'):
         return [dict(base_row, item=f"E175's read {tag175}", differ=None, value='not on hand')]
     spec = Spec(f'{base}-k0', base, 0.0, IDENTITY_TAU)
     check_memory()
@@ -989,10 +989,11 @@ def identity_k0_read(base: str, log=print) -> List[dict]:
         eq = E82R.spikes_equal(rr['spikes'][c].sort_values(key).reset_index(drop=True),
                                sp175[c].sort_values(key).reset_index(drop=True))
         rows.append(dict(base_row, item=f'{c} spike times', differ=0 if eq else 1))
-    for pre, ps in (('', rr['hold']['params']), ('off_', rr['hold']['params_off'])):
+    for pre, ps, ref in (('', rr['hold']['params'], info['params']), ('off_', rr['hold']['params_off'],
+                                                                       info['params_off'])):
         for k in HOLD_PARAMS:
-            if k in ps and f'{pre}{k}' in row175.index:
-                a, b_ = float(ps[k]), float(row175[f'{pre}{k}'])
+            if k in ps or k in ref:
+                a, b_ = float(ps.get(k, np.nan)), float(ref.get(k, np.nan))
                 rows.append(dict(base_row, item=f'hold {pre}{k}', value=f'{a:.17g} / {b_:.17g}', differ=int(a != b_)))
     log(f"E176 identity k = 0 {base} {IDENTITY_WIRING}: {sum(r['differ'] for r in rows)} differing "
         f"({rr['seconds']:.0f} s, peak {rr['peak_rss_gb']} GB)")
