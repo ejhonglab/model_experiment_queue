@@ -1,0 +1,87 @@
+{
+ "experiment": "E170_calyx_gains_fit",
+ "part": "claims",
+ "script": "experiments/E170_calyx_gains_fit.py",
+ "ruling": "notes/E170_rulings.md (g) and edit 11, by E161's ruling of 2026-12-03 16:50, section 2: the confirming readings read once, after the score, with these committed claims, against the start",
+ "against": "the start (E139:F_inhadd1000, its reads)",
+ "points": {
+  "twin": {
+   "megamat": {
+    "classed": true,
+    "n": 8,
+    "need": 6,
+    "spread": 0.637156492773028,
+    "changes": {
+     "real": -0.0148741111411681,
+     "P1": 1.2202988702218884,
+     "P2": 2.345939587300097,
+     "M1": -0.46920846419093465,
+     "P3": 0.31560683194856853,
+     "P4": 1.4292050666010292,
+     "M2": 0.2280233974471142,
+     "M3": -1.1288501845616827
+    },
+    "n_toward": 1,
+    "n_away": 3,
+    "moves_toward": false,
+    "moves_away": false,
+    "mean_change": 0.490767624203114,
+    "point": {
+     "real": 4.036145219727191,
+     "P1": 5.1510724737361455,
+     "P2": 6.90708153611835,
+     "M1": 3.2237610208578142,
+     "P3": 4.434871057120484,
+     "P4": 4.655756582054639,
+     "M2": 3.730717617990981,
+     "M3": 2.715956741458685
+    },
+    "start": {
+     "real": 4.0510193308683595,
+     "P1": 3.930773603514257,
+     "P2": 4.561141948818253,
+     "M1": 3.692969485048749,
+     "P3": 4.119264225171915,
+     "P4": 3.22655151545361,
+     "M2": 3.5026942205438667,
+     "M3": 3.8448069260203677
+    },
+    "family": {
+     "real": 4.945420598544387,
+     "P1": 5.973508489614617,
+     "P2": 6.2290501720049924,
+     "M1": 5.342443634680198,
+     "P3": 6.356136720920097,
+     "P4": 5.179438058438291,
+     "M2": 4.950832834594319,
+     "M3": 4.70699748850563
+    }
+   },
+   "claims": {
+    "validation2/i": "does not move it away",
+    "validation2/j": "does not move it away",
+    "cmix": "does not move it away"
+   }
+  }
+ },
+ "rule": {
+  "claims": "\"moves the co-response toward the flies\" where the point moves it toward the flies at megamat's somata by the reading of record (|error| falls by more than the family's spread on six of eight wirings, against the start); otherwise \"does not move it away\" (|error| rises by more than the spread on fewer than six of eight)",
+  "confirmed": "two or more of the three claims hold; a reading not classed counts as not held",
+  "spread": "the SD over the family's eight wirings of its absolute error at that reading"
+ },
+ "readings": [
+  "validation2/i",
+  "validation2/j",
+  "cmix"
+ ],
+ "cmix_reading": "cmix/first",
+ "megamat_spread": 0.637156492773028,
+ "lock_sha256": "e11b66cc5136aa0a61930c0235ab84c46c2ce430246e15ca84989b328fc64503",
+ "rulings_sha256": "5bbfc8caf830a71a640aae83c9b67ed8f362ff9f4f461238604a19e72c60cb30",
+ "classes_sha256": "0566603643870377720c9e031cb1cb3ed1fdd79a9bf8ee25f9fd94f1e2a373c2",
+ "e160_addendum_sha256": "6a5203a72d3bc8a234f7e3fdc2e6d4df861f3e14f11b9595c895563d83b6ccb2",
+ "e137_lock_sha256": "3d685036606eaae78c82eb0209e94aa979bf61c2e940b8275faccd4a9545d619",
+ "host": "atlas",
+ "time": "2026-12-09 20:00",
+ "sha256": "29321b1ab8d68a3dc22b88b3624a67e225e37d157740e15a5992534e5c1dd442"
+}
