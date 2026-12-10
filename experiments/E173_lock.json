@@ -1,0 +1,1785 @@
+{
+ "experiment": "E173_stage_windows",
+ "step": "lock",
+ "script": "experiments/E173_stage_windows.py",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-10 11:22",
+ "entry": "experiment_priorities.md item E173 (planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-10 11:22; moved by hal on Tom's words of 2026-12-10 11:20; claimed by atlas 2026-12-10 11:59)",
+ "note": "notes/new_directions_2026-12-10.md",
+ "note_sha256_at_lock": "f42118416a70f7333ae42d09b268680b24cd15f07a866dede525cc8171a41256",
+ "commits": {
+  "queue_commit": "5bb13a886e47765fac79a4426e61aed495b10493",
+  "queue_dirty": false,
+  "pyolfsysm_commit": "b1e89d7d119bbbb4888f31de4d94938dbc4bd60a",
+  "pyolfsysm_dirty": true,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ },
+ "windows": {
+  "onset": {
+   "seconds": [
+    0.0,
+    0.5
+   ],
+   "frames": [
+    0.0,
+    0.2,
+    0.4
+   ],
+   "parquet_column": null,
+   "source": "the per-frame files (identity 1 writes frames_window_means.parquet)"
+  },
+  "early": {
+   "seconds": [
+    0.5,
+    1.0
+   ],
+   "frames": [
+    0.6,
+    0.8,
+    1.0
+   ],
+   "parquet_column": "early",
+   "source": "data/remy_per_roi/window_means.parquet"
+  },
+  "mid": {
+   "seconds": [
+    1.0,
+    2.0
+   ],
+   "frames": [
+    1.0,
+    1.2,
+    1.4,
+    1.6,
+    1.8,
+    2.0
+   ],
+   "parquet_column": "mid",
+   "source": "data/remy_per_roi/window_means.parquet"
+  },
+  "late": {
+   "seconds": [
+    2.0,
+    3.0
+   ],
+   "frames": [
+    2.0,
+    2.2,
+    2.4,
+    2.6,
+    2.8,
+    3.0
+   ],
+   "parquet_column": "late",
+   "source": "data/remy_per_roi/window_means.parquet"
+  },
+  "remy": {
+   "seconds": [
+    0.5,
+    2.5
+   ],
+   "frames": [
+    0.6,
+    0.8,
+    1.0,
+    1.2,
+    1.4,
+    1.6,
+    1.8,
+    2.0,
+    2.2,
+    2.4
+   ],
+   "parquet_column": "remy",
+   "source": "data/remy_per_roi/window_means.parquet"
+  },
+  "record": {
+   "seconds": [
+    0.5,
+    3.0
+   ],
+   "frames": [
+    0.6,
+    0.8,
+    1.0,
+    1.2,
+    1.4,
+    1.6,
+    1.8,
+    2.0,
+    2.2,
+    2.4,
+    2.6,
+    2.8,
+    3.0
+   ],
+   "parquet_column": "e90",
+   "source": "data/remy_per_roi/window_means.parquet"
+  }
+ },
+ "record": "record",
+ "pre_window": [
+  -5.0,
+  -0.2
+ ],
+ "frame_grid": [
+  -5.0,
+  19.8,
+  0.2
+ ],
+ "noise_var": {
+  "bouton": "F",
+  "claw": "Fc"
+ },
+ "window_stages": [
+  "pn_bouton",
+  "kc_claw"
+ ],
+ "criterion": {
+  "stages": {
+   "pn_bouton": {
+    "criterion": 2.0,
+    "units": "baseline-noise SD",
+    "rule": "the stage's criterion, 2 baseline-noise SDs",
+    "window_of_record": {
+     "response": [
+      0.5,
+      3.0
+     ],
+     "pre": [
+      -5.0,
+      -0.2
+     ]
+    }
+   },
+   "kc_claw": {
+    "criterion": 2.0,
+    "units": "baseline-noise SD",
+    "rule": "the stage's criterion, 2 baseline-noise SDs",
+    "window_of_record": {
+     "response": [
+      0.5,
+      3.0
+     ],
+     "pre": [
+      -5.0,
+      -0.2
+     ]
+    }
+   }
+  },
+  "readings": [
+   "stage",
+   "matched"
+  ],
+  "matched": "per window and stage, the criterion at which the mean over flies of each fly's response rate (all units, 17 odors) equals the window of record's at 2.0 (data_prep's criterion_at_rate: geometric bisection on [0.1, 100], 60 steps), rounded to 4 decimals; the window of record keeps 2.0"
+ },
+ "not_windowed": {
+  "pn_dendrite": {
+   "units": "trial-noise SD",
+   "criterion": 2.0,
+   "window": {},
+   "rule": "the lab's window as the loader takes it (one dF/F per trial)"
+  },
+  "kc_soma": {
+   "units": "baseline-noise SD",
+   "criterion": 5.9486,
+   "window": {
+    "response": [
+     2.0,
+     8.0
+    ],
+    "pre": [
+     -10.0,
+     -0.5
+    ]
+   }
+  }
+ },
+ "the_step": {
+  "steps": [
+   [
+    "pn_dendrite",
+    "pn_bouton"
+   ],
+   [
+    "pn_bouton",
+    "kc_claw"
+   ]
+  ],
+  "parts": [
+   "strength/rate",
+   "strength/mean"
+  ],
+  "fly_sets": [
+   "all",
+   "fit",
+   "held"
+  ],
+  "n_boot": 1000,
+  "ci": 0.9,
+  "seed": 0,
+  "halves_rule": "E142's pairing: each stage split alone by E136's split_names, a half's step pairing the dendrites' half with the boutons' half of the same name (fit with fit, held with held)",
+  "source": "E142_step0.flies_steps (hal's step_interval)"
+ },
+ "no_step": {
+  "rule": "all the upstream flies' mean views as the prediction for the downstream half's mean views in all the downstream flies' one-fly units (hal's no_step_score; E142 step 1's no_step_yardstick); entries by odor as E142's no_step_entries.csv"
+ },
+ "seven_odors": [
+  "IaA",
+  "pa",
+  "ep",
+  "t2h",
+  "1-6ol",
+  "benz",
+  "va"
+ ],
+ "class_part": "strength/rate",
+ "change": {
+  "windows": [
+   "early",
+   "late"
+  ],
+  "n_boot": 1000,
+  "ci": 0.9,
+  "seed": 0,
+  "rule": "late minus early of the flies' mean entries (both parts) and of the mean response rate (late over early beside); 1000 draws of flies with replacement, the same flies in both windows, seed 0, 90 %; the bouton and claw draws independent; agreement as Pearson r over the 17 odors with its interval, the odors with the same sign, and those outside zero at both stages"
+ },
+ "flies": {
+  "floor_n_boot": 1000,
+  "floor_seed": 0,
+  "floor_ci": 0.9,
+  "odors": [
+   "2h",
+   "IaA",
+   "pa",
+   "2-but",
+   "eb",
+   "ep",
+   "6al",
+   "t2h",
+   "1-8ol",
+   "1-5ol",
+   "1-6ol",
+   "ms",
+   "B-cit",
+   "Lin",
+   "aa",
+   "benz",
+   "va"
+  ],
+  "breadth_bins": [
+   [
+    0,
+    0
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    2,
+    3
+   ],
+   [
+    4,
+    8
+   ],
+   [
+    9,
+    17
+   ]
+  ]
+ },
+ "models": {
+  "variants": {
+   "family_held": {
+    "variant": "family",
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "source": "E134",
+    "what": "the family held at the megamat flies' 0.0915 (E134's step 3)"
+   },
+   "F_inhadd1000": {
+    "variant": "F_inhadd1000",
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "source": "E139",
+    "what": "the family's calyx at the additive term 1000 (E139)"
+   },
+   "A1": {
+    "variant": "A1",
+    "wirings": [
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "source": "E136",
+    "what": "the fitted model (E136's A1, its megamat reads on T)"
+   },
+   "e135_imposed": {
+    "variant": "E135_imposed",
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "source": "E135",
+    "what": "E135's recorded dendrites imposed at the family's calyx"
+   },
+   "e135_imposed_glom_perm": {
+    "variant": "E135_imposed_glom_perm",
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "source": "E135",
+    "what": "its glomeruli permuted"
+   },
+   "e135_imposed_odor_perm": {
+    "variant": "E135_imposed_odor_perm",
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "source": "E135",
+    "what": "its odors permuted"
+   },
+   "a1stage_imposed": {
+    "variant": "E142_a1stage_imposed",
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "source": "E142",
+    "what": "E142 step 1's recorded dendrites imposed on A1's own PN stage, A1's calyx"
+   },
+   "a1stage_imposed_glom_perm": {
+    "variant": "E142_a1stage_imposed_glom_perm",
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "source": "E142",
+    "what": "its glomeruli permuted"
+   },
+   "a1stage_imposed_odor_perm": {
+    "variant": "E142_a1stage_imposed_odor_perm",
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "source": "E142",
+    "what": "its odors permuted"
+   }
+  },
+  "class_only": {
+   "imposed_aplpn": {
+    "variant": "E142_imposed_aplpn",
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "source": "E142",
+    "what": "E142 step 1's APL->bouton at x0.155 (its class only)"
+   },
+   "imposed_aplpn_none": {
+    "variant": "E142_imposed_aplpn_none",
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "source": "E142",
+    "what": "E142 step 1's APL->bouton at none"
+   }
+  },
+  "halves": [
+   "held",
+   "fit",
+   "all"
+  ],
+  "measure": "strength",
+  "class_reads": {
+   "E136:A1": [
+    "E136",
+    "A1"
+   ],
+   "E139:F_inhadd1000": [
+    "E139",
+    "F_inhadd1000"
+   ],
+   "E142:dendrites_carry": [
+    "E142",
+    "dendrites_carry"
+   ],
+   "E142:apl_hides_step": [
+    "E142",
+    "apl_hides_step"
+   ]
+  },
+  "criteria": [
+   "stage",
+   "matched"
+  ]
+ },
+ "inventory": [
+  {
+   "group": "family_held",
+   "variant": "family",
+   "wiring": "real",
+   "source": "E134",
+   "n_files": 27,
+   "digest": "6ffccab9241278d4e7f372dea363f3e5609bfddca1f1221a0b70613fbb52ef20",
+   "missing": false
+  },
+  {
+   "group": "family_held",
+   "variant": "family",
+   "wiring": "P1",
+   "source": "E134",
+   "n_files": 27,
+   "digest": "50d402289fe1104d24f156f10cb41d740c1f63cbdf8046186d1f0b627134d36c",
+   "missing": false
+  },
+  {
+   "group": "family_held",
+   "variant": "family",
+   "wiring": "P2",
+   "source": "E134",
+   "n_files": 27,
+   "digest": "58a1f8a8436d63f181f822c996cac07bd7de1c16a2b235f069fa22dbde81ad5f",
+   "missing": false
+  },
+  {
+   "group": "family_held",
+   "variant": "family",
+   "wiring": "M1",
+   "source": "E134",
+   "n_files": 27,
+   "digest": "058e6661be92a2d0eaba736a31016840d10cd30616cf2cb0fd4af08a94d4a4aa",
+   "missing": false
+  },
+  {
+   "group": "family_held",
+   "variant": "family",
+   "wiring": "P3",
+   "source": "E134",
+   "n_files": 27,
+   "digest": "e79611d131678bb5e563e71482ce0d0c06d00efdb73945ce34cec42a9b4f9776",
+   "missing": false
+  },
+  {
+   "group": "family_held",
+   "variant": "family",
+   "wiring": "P4",
+   "source": "E134",
+   "n_files": 27,
+   "digest": "c0d18d88ea89b53ba7f38c4e6de39bb6567ebe9657297d2e708f0b9e93183c77",
+   "missing": false
+  },
+  {
+   "group": "family_held",
+   "variant": "family",
+   "wiring": "M2",
+   "source": "E134",
+   "n_files": 27,
+   "digest": "693f573cac77d33ced642d7c3f58447fff4deab6a1962a444a933d3becc28ec2",
+   "missing": false
+  },
+  {
+   "group": "family_held",
+   "variant": "family",
+   "wiring": "M3",
+   "source": "E134",
+   "n_files": 27,
+   "digest": "7b4d16d71fb30762d5f53205566b441799508ce3a59d1c1dcac0f434d72f596f",
+   "missing": false
+  },
+  {
+   "group": "F_inhadd1000",
+   "variant": "F_inhadd1000",
+   "wiring": "real",
+   "source": "E139",
+   "n_files": 27,
+   "digest": "5233ce342a6e5cf8aef677ab40d07af82e964e33f367269b23c4848247f9dcc6",
+   "missing": false
+  },
+  {
+   "group": "F_inhadd1000",
+   "variant": "F_inhadd1000",
+   "wiring": "P1",
+   "source": "E139",
+   "n_files": 27,
+   "digest": "fd1c109fd54382afcc071ffdba66fe4b73a60fab342c1445b7f71e276131f068",
+   "missing": false
+  },
+  {
+   "group": "F_inhadd1000",
+   "variant": "F_inhadd1000",
+   "wiring": "P2",
+   "source": "E139",
+   "n_files": 27,
+   "digest": "4ebea863166716f744a3b2b6cea21464850a1cb9b2839501486e024938630de3",
+   "missing": false
+  },
+  {
+   "group": "F_inhadd1000",
+   "variant": "F_inhadd1000",
+   "wiring": "M1",
+   "source": "E139",
+   "n_files": 27,
+   "digest": "cb69fc5a9fba987ec3b0df567bb7fe4ca0ecf6dab1d9a99e092c3ddceebc34f9",
+   "missing": false
+  },
+  {
+   "group": "F_inhadd1000",
+   "variant": "F_inhadd1000",
+   "wiring": "P3",
+   "source": "E139",
+   "n_files": 27,
+   "digest": "07b9561ff104d6fa946fefbf1b7e42dd723f23c4d6519ca2c0c49fc1b949b74d",
+   "missing": false
+  },
+  {
+   "group": "F_inhadd1000",
+   "variant": "F_inhadd1000",
+   "wiring": "P4",
+   "source": "E139",
+   "n_files": 27,
+   "digest": "2eba547550ebdec8c4a3c793af861c272638acc18892bce783ea25995e3d02a0",
+   "missing": false
+  },
+  {
+   "group": "F_inhadd1000",
+   "variant": "F_inhadd1000",
+   "wiring": "M2",
+   "source": "E139",
+   "n_files": 27,
+   "digest": "910067378c323284088093735758e1d209a9234fa7537d7bbc342251c51371a8",
+   "missing": false
+  },
+  {
+   "group": "F_inhadd1000",
+   "variant": "F_inhadd1000",
+   "wiring": "M3",
+   "source": "E139",
+   "n_files": 27,
+   "digest": "9cbe7fe65c82fa9f8ea8c3f6c29a297abff3a8db5a6b0759458d23514ef49990",
+   "missing": false
+  },
+  {
+   "group": "A1",
+   "variant": "A1",
+   "wiring": "P3",
+   "source": "E136",
+   "n_files": 27,
+   "digest": "5d2815a15a5fc9481f513665ac4f4581916320cc642579c26c4f54ab6cd26613",
+   "missing": false
+  },
+  {
+   "group": "A1",
+   "variant": "A1",
+   "wiring": "P4",
+   "source": "E136",
+   "n_files": 27,
+   "digest": "dc3795f5375113d21953567d63fd01312eb1371b19e5a70494e613d995a5ffc9",
+   "missing": false
+  },
+  {
+   "group": "A1",
+   "variant": "A1",
+   "wiring": "M2",
+   "source": "E136",
+   "n_files": 27,
+   "digest": "c1de660fa5de6b061f67d7968a44da9366ed899d4a903867796419bca403ef5c",
+   "missing": false
+  },
+  {
+   "group": "A1",
+   "variant": "A1",
+   "wiring": "M3",
+   "source": "E136",
+   "n_files": 27,
+   "digest": "1e7b642167d45ec7c3980aa3247e8d73e4b97d86f75fec71f878903a64dfcae8",
+   "missing": false
+  },
+  {
+   "group": "e135_imposed",
+   "variant": "E135_imposed",
+   "wiring": "real",
+   "source": "E135",
+   "n_files": 27,
+   "digest": "233c95f764293fb7e3420bd2b4289b25404f5a21a820b980e2e175407051e953",
+   "missing": false
+  },
+  {
+   "group": "e135_imposed",
+   "variant": "E135_imposed",
+   "wiring": "P1",
+   "source": "E135",
+   "n_files": 27,
+   "digest": "bd5a70e15b97c3f9345b8771d5d458a2f1a870e1596bb2a7b38d5668cefd204d",
+   "missing": false
+  },
+  {
+   "group": "e135_imposed",
+   "variant": "E135_imposed",
+   "wiring": "P2",
+   "source": "E135",
+   "n_files": 27,
+   "digest": "da3e1715946075bf00fe09117596f9216f1d7994046c07d658cedc8c5238cf0c",
+   "missing": false
+  },
+  {
+   "group": "e135_imposed",
+   "variant": "E135_imposed",
+   "wiring": "M1",
+   "source": "E135",
+   "n_files": 27,
+   "digest": "8f469ec7cc2317659a4992d606ffd9933759bb8045ed053ad507f7d568fdc259",
+   "missing": false
+  },
+  {
+   "group": "e135_imposed",
+   "variant": "E135_imposed",
+   "wiring": "P3",
+   "source": "E135",
+   "n_files": 27,
+   "digest": "d3f727aa2051011e482de7cbba4a59c22aa161e0c9088ae0da5094a044550bdc",
+   "missing": false
+  },
+  {
+   "group": "e135_imposed",
+   "variant": "E135_imposed",
+   "wiring": "P4",
+   "source": "E135",
+   "n_files": 27,
+   "digest": "5a1713b0708bbca15ea0ba0920cd72a7b5f4e1de6f55686c59ff0964071e56c0",
+   "missing": false
+  },
+  {
+   "group": "e135_imposed",
+   "variant": "E135_imposed",
+   "wiring": "M2",
+   "source": "E135",
+   "n_files": 27,
+   "digest": "28fcbdab85b59c0aaf69143544095ea9317e4f0faaf0940d1332390e5ccd1284",
+   "missing": false
+  },
+  {
+   "group": "e135_imposed",
+   "variant": "E135_imposed",
+   "wiring": "M3",
+   "source": "E135",
+   "n_files": 27,
+   "digest": "c853bd39b5025276b9389ce0aa016b7dbbbac716488d22cb2b0e831cec8573fd",
+   "missing": false
+  },
+  {
+   "group": "e135_imposed_glom_perm",
+   "variant": "E135_imposed_glom_perm",
+   "wiring": "real",
+   "source": "E135",
+   "n_files": 27,
+   "digest": "45bffa6f9ce2af942aa76adbd9467adb1cd2ed4cdc0691bad41f6f29a259d7a3",
+   "missing": false
+  },
+  {
+   "group": "e135_imposed_glom_perm",
+   "variant": "E135_imposed_glom_perm",
+   "wiring": "P1",
+   "source": "E135",
+   "n_files": 27,
+   "digest": "ab59416a013e97a04ed6a5810ec1dda3e77b07f47d57755a641f49563233ed01",
+   "missing": false
+  },
+  {
+   "group": "e135_imposed_glom_perm",
+   "variant": "E135_imposed_glom_perm",
+   "wiring": "P2",
+   "source": "E135",
+   "n_files": 27,
+   "digest": "e532b26103dde2b6936c989535160358ee7fbbdbf404d11585fb94702dc95007",
+   "missing": false
+  },
+  {
+   "group": "e135_imposed_glom_perm",
+   "variant": "E135_imposed_glom_perm",
+   "wiring": "M1",
+   "source": "E135",
+   "n_files": 27,
+   "digest": "792e7084de998a232719f14fa161f5e3ffb8bcd19f5706dfa18e76026f6a0f0c",
+   "missing": false
+  },
+  {
+   "group": "e135_imposed_glom_perm",
+   "variant": "E135_imposed_glom_perm",
+   "wiring": "P3",
+   "source": "E135",
+   "n_files": 27,
+   "digest": "20362ccb9b17f011b0358f27474c8a90315eaed827708639d0ef5fb95451a656",
+   "missing": false
+  },
+  {
+   "group": "e135_imposed_glom_perm",
+   "variant": "E135_imposed_glom_perm",
+   "wiring": "P4",
+   "source": "E135",
+   "n_files": 27,
+   "digest": "139bc833a606492d9a6ad372a1979d47bd4efcc704d25dc631ad27141b3beec1",
+   "missing": false
+  },
+  {
+   "group": "e135_imposed_glom_perm",
+   "variant": "E135_imposed_glom_perm",
+   "wiring": "M2",
+   "source": "E135",
+   "n_files": 27,
+   "digest": "7c72e7759160d32ef8fb6cf6f4e8f46757e7255cd99bbec8b874d5abec088041",
+   "missing": false
+  },
+  {
+   "group": "e135_imposed_glom_perm",
+   "variant": "E135_imposed_glom_perm",
+   "wiring": "M3",
+   "source": "E135",
+   "n_files": 27,
+   "digest": "c20075e96539f9994ccb1551454efe5761aa5bd2a4c493be62cc2a497fb308ca",
+   "missing": false
+  },
+  {
+   "group": "e135_imposed_odor_perm",
+   "variant": "E135_imposed_odor_perm",
+   "wiring": "real",
+   "source": "E135",
+   "n_files": 27,
+   "digest": "d14fc884619e9ccf17fdeaddc3a54015a274492dbee1c334b707712ee25130d5",
+   "missing": false
+  },
+  {
+   "group": "e135_imposed_odor_perm",
+   "variant": "E135_imposed_odor_perm",
+   "wiring": "P1",
+   "source": "E135",
+   "n_files": 27,
+   "digest": "f7004512fe283d7332c7f9235c9ba07c8de151d05940acfb96acea54b5c4ce68",
+   "missing": false
+  },
+  {
+   "group": "e135_imposed_odor_perm",
+   "variant": "E135_imposed_odor_perm",
+   "wiring": "P2",
+   "source": "E135",
+   "n_files": 27,
+   "digest": "bc3689b8ea42286b26f33e900d22634ee05748a43604b589cb51658bf32fa93e",
+   "missing": false
+  },
+  {
+   "group": "e135_imposed_odor_perm",
+   "variant": "E135_imposed_odor_perm",
+   "wiring": "M1",
+   "source": "E135",
+   "n_files": 27,
+   "digest": "7f5d9ddc07aa1c1a3347d7b05ab74ad74c231f270e46884d6d1e7862ca4ff10f",
+   "missing": false
+  },
+  {
+   "group": "e135_imposed_odor_perm",
+   "variant": "E135_imposed_odor_perm",
+   "wiring": "P3",
+   "source": "E135",
+   "n_files": 27,
+   "digest": "13a736e96bd276c77ea0bac2a42fa8f6d45fe7fc2cbad4d22e8b34349d2c369f",
+   "missing": false
+  },
+  {
+   "group": "e135_imposed_odor_perm",
+   "variant": "E135_imposed_odor_perm",
+   "wiring": "P4",
+   "source": "E135",
+   "n_files": 27,
+   "digest": "bedea1cdd753505649e76d46d1832e889a1006fc8ee0a2239575367a1d2b1a42",
+   "missing": false
+  },
+  {
+   "group": "e135_imposed_odor_perm",
+   "variant": "E135_imposed_odor_perm",
+   "wiring": "M2",
+   "source": "E135",
+   "n_files": 27,
+   "digest": "9ef3f5ea3252322e2da2ebf631db9723b3824bfa989c33dbc13752ec711d8795",
+   "missing": false
+  },
+  {
+   "group": "e135_imposed_odor_perm",
+   "variant": "E135_imposed_odor_perm",
+   "wiring": "M3",
+   "source": "E135",
+   "n_files": 27,
+   "digest": "2955fab4e214d6fbb1c247e8ad5bd4fde209269b30d66da3196b0d9b843ad0ad",
+   "missing": false
+  },
+  {
+   "group": "a1stage_imposed",
+   "variant": "E142_a1stage_imposed",
+   "wiring": "real",
+   "source": "E142",
+   "n_files": 27,
+   "digest": "b8a4b481b94f232ab44271dfebe03309c9a691092aaf1644596a1820469cf5e4",
+   "missing": false
+  },
+  {
+   "group": "a1stage_imposed",
+   "variant": "E142_a1stage_imposed",
+   "wiring": "P1",
+   "source": "E142",
+   "n_files": 27,
+   "digest": "9d24f5773ebb49e1d1bf3c8e08d515fd2db72bd7b4636db13b13724bd91d7f23",
+   "missing": false
+  },
+  {
+   "group": "a1stage_imposed",
+   "variant": "E142_a1stage_imposed",
+   "wiring": "P2",
+   "source": "E142",
+   "n_files": 27,
+   "digest": "50b0edc8bbd72107c57af54a50eac14b64bc3f50cb5c6b3ef97acccdd5391551",
+   "missing": false
+  },
+  {
+   "group": "a1stage_imposed",
+   "variant": "E142_a1stage_imposed",
+   "wiring": "M1",
+   "source": "E142",
+   "n_files": 27,
+   "digest": "80ab23f3f59d9318a665b23a5eed4c5233303fb8cfcdb2c6397eed26204683ed",
+   "missing": false
+  },
+  {
+   "group": "a1stage_imposed",
+   "variant": "E142_a1stage_imposed",
+   "wiring": "P3",
+   "source": "E142",
+   "n_files": 27,
+   "digest": "d9abb6084900a4d2171c492fd6017f677b1fa9eb6bff07c01852a8a3dda86392",
+   "missing": false
+  },
+  {
+   "group": "a1stage_imposed",
+   "variant": "E142_a1stage_imposed",
+   "wiring": "P4",
+   "source": "E142",
+   "n_files": 27,
+   "digest": "c072942cfd82026a819e162bdab0146a0f30de9856f60ca4215bbb6436a71f76",
+   "missing": false
+  },
+  {
+   "group": "a1stage_imposed",
+   "variant": "E142_a1stage_imposed",
+   "wiring": "M2",
+   "source": "E142",
+   "n_files": 27,
+   "digest": "715849e02d11454dd212ecde313c7f48761c8036e511529ad1a59e6974c8a761",
+   "missing": false
+  },
+  {
+   "group": "a1stage_imposed",
+   "variant": "E142_a1stage_imposed",
+   "wiring": "M3",
+   "source": "E142",
+   "n_files": 27,
+   "digest": "01fa061fef33b45cabede29af43b608f02029bf377faa96a900aea6ab838532c",
+   "missing": false
+  },
+  {
+   "group": "a1stage_imposed_glom_perm",
+   "variant": "E142_a1stage_imposed_glom_perm",
+   "wiring": "real",
+   "source": "E142",
+   "n_files": 27,
+   "digest": "61b136bd27a42ae438a7a8c919f07a97974272934247552e0ac3435231514e34",
+   "missing": false
+  },
+  {
+   "group": "a1stage_imposed_glom_perm",
+   "variant": "E142_a1stage_imposed_glom_perm",
+   "wiring": "P1",
+   "source": "E142",
+   "n_files": 27,
+   "digest": "b3dda8d6da11498d0f29dbb03a9871e6115d02ed7ea4f24c46e5c9a588737584",
+   "missing": false
+  },
+  {
+   "group": "a1stage_imposed_glom_perm",
+   "variant": "E142_a1stage_imposed_glom_perm",
+   "wiring": "P2",
+   "source": "E142",
+   "n_files": 27,
+   "digest": "b2d90ac2f6dfbb0fe857b401e24fe95a0ef46a912b7ac6ba9b0a3598cfffabee",
+   "missing": false
+  },
+  {
+   "group": "a1stage_imposed_glom_perm",
+   "variant": "E142_a1stage_imposed_glom_perm",
+   "wiring": "M1",
+   "source": "E142",
+   "n_files": 27,
+   "digest": "57b98b710cc3f1ae220f8d298ca9c54d6391d53444669a3fa562a89caf9e153e",
+   "missing": false
+  },
+  {
+   "group": "a1stage_imposed_glom_perm",
+   "variant": "E142_a1stage_imposed_glom_perm",
+   "wiring": "P3",
+   "source": "E142",
+   "n_files": 27,
+   "digest": "094eb8f851c8a3ac2c2beb393091865cde75c4689fccd20c1deb14af6b25a401",
+   "missing": false
+  },
+  {
+   "group": "a1stage_imposed_glom_perm",
+   "variant": "E142_a1stage_imposed_glom_perm",
+   "wiring": "P4",
+   "source": "E142",
+   "n_files": 27,
+   "digest": "3d36d29635d37efa3aac7ca91af57bc9063b47705558e9e824d81dc7f8a06ec7",
+   "missing": false
+  },
+  {
+   "group": "a1stage_imposed_glom_perm",
+   "variant": "E142_a1stage_imposed_glom_perm",
+   "wiring": "M2",
+   "source": "E142",
+   "n_files": 27,
+   "digest": "f736ed71b320be9a4c58c495cb98bc376be8a473ef79a0009cb04bbe91652c99",
+   "missing": false
+  },
+  {
+   "group": "a1stage_imposed_glom_perm",
+   "variant": "E142_a1stage_imposed_glom_perm",
+   "wiring": "M3",
+   "source": "E142",
+   "n_files": 27,
+   "digest": "b00d01a357e5c6321467286ad986ca8a55b5976f43dd50b369906d26cb0f662a",
+   "missing": false
+  },
+  {
+   "group": "a1stage_imposed_odor_perm",
+   "variant": "E142_a1stage_imposed_odor_perm",
+   "wiring": "real",
+   "source": "E142",
+   "n_files": 27,
+   "digest": "08f82c9ec9073274fc78a510d34da985c3b17cdcfa3a71d3ea4cb174835f6c07",
+   "missing": false
+  },
+  {
+   "group": "a1stage_imposed_odor_perm",
+   "variant": "E142_a1stage_imposed_odor_perm",
+   "wiring": "P1",
+   "source": "E142",
+   "n_files": 27,
+   "digest": "5547ac9ad66465a1429a78628ae66ba7f286fc94494f7bfd6576f95ff3156a05",
+   "missing": false
+  },
+  {
+   "group": "a1stage_imposed_odor_perm",
+   "variant": "E142_a1stage_imposed_odor_perm",
+   "wiring": "P2",
+   "source": "E142",
+   "n_files": 27,
+   "digest": "cd4fb46ac84e3bea493d93d2ec307a283ed37fd0c1578c1eca46b7351b635dde",
+   "missing": false
+  },
+  {
+   "group": "a1stage_imposed_odor_perm",
+   "variant": "E142_a1stage_imposed_odor_perm",
+   "wiring": "M1",
+   "source": "E142",
+   "n_files": 27,
+   "digest": "fafc933b4739b3c4d9c65d7d1a0ffc54587a59c8882976ddb602faaddea8ae60",
+   "missing": false
+  },
+  {
+   "group": "a1stage_imposed_odor_perm",
+   "variant": "E142_a1stage_imposed_odor_perm",
+   "wiring": "P3",
+   "source": "E142",
+   "n_files": 27,
+   "digest": "a03440939135eca96e85f16807b426880f867fd76e40d1829e5149f4df0b1b6a",
+   "missing": false
+  },
+  {
+   "group": "a1stage_imposed_odor_perm",
+   "variant": "E142_a1stage_imposed_odor_perm",
+   "wiring": "P4",
+   "source": "E142",
+   "n_files": 27,
+   "digest": "df0d940a7f00e185aa8bcb6ead9e22e7e41e065fdbdbff1ca24645324db4f90c",
+   "missing": false
+  },
+  {
+   "group": "a1stage_imposed_odor_perm",
+   "variant": "E142_a1stage_imposed_odor_perm",
+   "wiring": "M2",
+   "source": "E142",
+   "n_files": 27,
+   "digest": "cbd7ebaf6cc0531fa9b003cb4655445fac22d81e549a966f96ffe51576c0404b",
+   "missing": false
+  },
+  {
+   "group": "a1stage_imposed_odor_perm",
+   "variant": "E142_a1stage_imposed_odor_perm",
+   "wiring": "M3",
+   "source": "E142",
+   "n_files": 27,
+   "digest": "23e34d325d8e36afdc71095e66867e32714d3ce11b370512dfe1c8721a50a90b",
+   "missing": false
+  },
+  {
+   "group": "imposed_aplpn",
+   "variant": "E142_imposed_aplpn",
+   "wiring": "real",
+   "source": "E142",
+   "n_files": 27,
+   "digest": "32f0159aff98b23d18777714bb9898a8bf6259e08d139ce5eb54931b9640433e",
+   "missing": false
+  },
+  {
+   "group": "imposed_aplpn",
+   "variant": "E142_imposed_aplpn",
+   "wiring": "P1",
+   "source": "E142",
+   "n_files": 27,
+   "digest": "f76b556026b47fc58d982e4c6e453c046ebe68a29d7762d96e3d6f7fed1a8608",
+   "missing": false
+  },
+  {
+   "group": "imposed_aplpn",
+   "variant": "E142_imposed_aplpn",
+   "wiring": "P2",
+   "source": "E142",
+   "n_files": 27,
+   "digest": "84fdb3874e96998ee033e1880de5311cc1583389b23952cae6bb754490c40ad3",
+   "missing": false
+  },
+  {
+   "group": "imposed_aplpn",
+   "variant": "E142_imposed_aplpn",
+   "wiring": "M1",
+   "source": "E142",
+   "n_files": 27,
+   "digest": "5d0916632d449d1ade0d0e1857d40ae5380fa2354b4e5ef21d30301cc3ed3cb5",
+   "missing": false
+  },
+  {
+   "group": "imposed_aplpn",
+   "variant": "E142_imposed_aplpn",
+   "wiring": "P3",
+   "source": "E142",
+   "n_files": 27,
+   "digest": "9bacc4e9809efe9623962c2dd0915caf0fd218fb5e70d9b845e97ca9a0f5dd36",
+   "missing": false
+  },
+  {
+   "group": "imposed_aplpn",
+   "variant": "E142_imposed_aplpn",
+   "wiring": "P4",
+   "source": "E142",
+   "n_files": 27,
+   "digest": "7eeae4b1547027509ac2c9a445f36bc741e70c30461259d09bbbe1f2ad046854",
+   "missing": false
+  },
+  {
+   "group": "imposed_aplpn",
+   "variant": "E142_imposed_aplpn",
+   "wiring": "M2",
+   "source": "E142",
+   "n_files": 27,
+   "digest": "b012090f677f7ca58afa36b20bfda8e3b2a4a03d695596c4e6a304d0b09a3e99",
+   "missing": false
+  },
+  {
+   "group": "imposed_aplpn",
+   "variant": "E142_imposed_aplpn",
+   "wiring": "M3",
+   "source": "E142",
+   "n_files": 27,
+   "digest": "272c0c4bc94800160e39ffed135c879aee8fbba25ef7b4c3f10c112f7987f66a",
+   "missing": false
+  },
+  {
+   "group": "imposed_aplpn_none",
+   "variant": "E142_imposed_aplpn_none",
+   "wiring": "real",
+   "source": "E142",
+   "n_files": 0,
+   "digest": null,
+   "missing": true
+  },
+  {
+   "group": "imposed_aplpn_none",
+   "variant": "E142_imposed_aplpn_none",
+   "wiring": "P1",
+   "source": "E142",
+   "n_files": 0,
+   "digest": null,
+   "missing": true
+  },
+  {
+   "group": "imposed_aplpn_none",
+   "variant": "E142_imposed_aplpn_none",
+   "wiring": "P2",
+   "source": "E142",
+   "n_files": 27,
+   "digest": "244d7f1883972495d61f824953cb23224b649ba2b0d5563a308f859188ffda59",
+   "missing": false
+  },
+  {
+   "group": "imposed_aplpn_none",
+   "variant": "E142_imposed_aplpn_none",
+   "wiring": "M1",
+   "source": "E142",
+   "n_files": 0,
+   "digest": null,
+   "missing": true
+  },
+  {
+   "group": "imposed_aplpn_none",
+   "variant": "E142_imposed_aplpn_none",
+   "wiring": "P3",
+   "source": "E142",
+   "n_files": 0,
+   "digest": null,
+   "missing": true
+  },
+  {
+   "group": "imposed_aplpn_none",
+   "variant": "E142_imposed_aplpn_none",
+   "wiring": "P4",
+   "source": "E142",
+   "n_files": 0,
+   "digest": null,
+   "missing": true
+  },
+  {
+   "group": "imposed_aplpn_none",
+   "variant": "E142_imposed_aplpn_none",
+   "wiring": "M2",
+   "source": "E142",
+   "n_files": 0,
+   "digest": null,
+   "missing": true
+  },
+  {
+   "group": "imposed_aplpn_none",
+   "variant": "E142_imposed_aplpn_none",
+   "wiring": "M3",
+   "source": "E142",
+   "n_files": 0,
+   "digest": null,
+   "missing": true
+  }
+ ],
+ "classes": {
+  "step_grows": {
+   "name": "the step grows within the pulse",
+   "rule": "the root mean square over the seven odors of the step from the PN dendrites to the PN boutons (the rate part, the flies' mean entries; E142's step table) is larger late than early by half the early value or more (late >= 1.5 x early), on both halves of the bouton flies (E136's halves; each half's step pairs the dendrites' half of the same name, as E142's step table does)",
+   "odors": [
+    "IaA",
+    "pa",
+    "ep",
+    "t2h",
+    "1-6ol",
+    "benz",
+    "va"
+   ],
+   "part": "strength/rate",
+   "factor": 1.5,
+   "sets": [
+    "fit",
+    "held"
+   ],
+   "beside": [
+    "the same on all flies",
+    "both parts' root mean square",
+    "all seven dendrite flies against each bouton half"
+   ]
+  },
+  "window_nearer": {
+   "name": "a window brings the models nearer",
+   "rule": "the fitted model's (E136's A1, its four T wirings) bouton error (the strength view, the mean over T of each wiring's error against the half's mean views in all the window's flies' one-fly units) is lower in a window than on the window of record by more than NEARER_MARGIN (0.030, twice the stage's spread), against both halves; any window other than the record",
+   "margin": 0.03,
+   "model": "A1",
+   "wirings": [
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ],
+   "halves": [
+    "fit",
+    "held"
+   ],
+   "beside": [
+    "the wirings' mean views ('common')",
+    "twice the family's bouton spread in the window"
+   ]
+  },
+  "dendrites_carry_in_window": {
+   "name": "the dendrites carry in a window",
+   "rule": "E142 step 1's class 'the dendrites carry under the calyx that holds' (as amended; classify_step1) read against a window's flies: the boutons' and claws' errors of the window, the dendrites and somata as recorded, the holds and realism flags of record"
+  },
+  "class_turns": {
+   "name": "a class turns with the window",
+   "rule": "any of CLASS_READS (E136's class of A1, E139's of F_inhadd1000, E142 step 1's two classes) read with the window's bouton and claw errors differs from the same class read on the window of record (which must be the class of record)",
+   "classes": [
+    "E136:A1",
+    "E139:F_inhadd1000",
+    "E142:dendrites_carry",
+    "E142:apl_hides_step"
+   ]
+  }
+ },
+ "step_grows_factor": 1.5,
+ "nearer_margin": 0.03,
+ "outcomes": {
+  "z": "an identity fails: it stops",
+  "a": "the step grows, and a window brings the models nearer: the bouton stage's reading goes to Tom and Yang, with megamat's stage error under each window; the reading of record stays until their word",
+  "b": "the step grows, and no window does: the flies' re-ordering is partly made during the pulse, and the boutons' error stays; E175 reads the model's own change over the pulse against design item 4",
+  "c": "the step does not grow on both halves: time is closed for the bouton step, and E175 keeps the window of record only",
+  "d": "a class turns with the window: it is reported, and nothing changes"
+ },
+ "outcome_order": [
+  "z",
+  "a",
+  "b",
+  "c"
+ ],
+ "beside": [
+  "d"
+ ],
+ "chances": {
+  "z": "1 in 20",
+  "a": "1 in 6",
+  "b": "1 in 2",
+  "c": "1 in 4",
+  "d": "1 in 5"
+ },
+ "probe2": {
+  "quoted": {
+   "pn_bouton/response_rate": {
+    "early": 0.4,
+    "mid": 0.34,
+    "late": 0.27,
+    "record": 0.32
+   },
+   "pn_bouton/spread": {
+    "early": 0.29,
+    "mid": 0.34,
+    "late": 0.4,
+    "record": 0.36
+   },
+   "pn_bouton/step7": {
+    "early": 0.3,
+    "mid": 0.38,
+    "late": 0.47,
+    "record": 0.4
+   },
+   "pn_bouton/r_dendrites": {
+    "early": 0.74,
+    "mid": 0.66,
+    "late": 0.57,
+    "record": 0.64
+   },
+   "pn_bouton/a1_crude": {
+    "early": 1.12,
+    "mid": 1.04,
+    "late": 1.12,
+    "record": 1.08
+   },
+   "kc_claw/response_rate": {
+    "early": 0.4,
+    "mid": 0.3,
+    "late": 0.2,
+    "record": 0.27
+   },
+   "kc_claw/spread": {
+    "early": 0.12,
+    "mid": 0.14,
+    "late": 0.23,
+    "record": 0.17
+   },
+   "kc_claw/a1_crude": {
+    "early": 0.75,
+    "mid": 0.78,
+    "late": 0.92,
+    "record": 0.78
+   }
+  },
+  "windows": [
+   "early",
+   "mid",
+   "late",
+   "record"
+  ],
+  "record_entries": {
+   "pn_bouton|IaA": 1.48,
+   "pn_bouton|va": 0.39,
+   "kc_claw|2h": 1.45,
+   "kc_claw|benz": 0.74
+  },
+  "definitions": {
+   "response_rate": "the mean over the stage's flies of each fly's response rate over all its units and the 17 odors (data_prep's fly_rate) at the stage's criterion",
+   "spread": "the SD over the 17 odors (ddof 0) of the flies' mean strength/rate entries (population_fit's mean view)",
+   "step7": "the root mean square over SEVEN_ODORS of the boutons' mean strength/rate entry minus the dendrites', all flies",
+   "r_dendrites": "Pearson r over the 17 odors between the flies' mean response rates per odor (each odor's fraction of units responding, averaged over flies) at the boutons and at the dendrites; beside, the same on the strength/rate entries ('r_dendrites_entries')",
+   "a1_crude": "the root mean square over the 17 odors of the fitted model's saved strength/rate entries (E142's models_entries.csv: group A1, fly set 'all', row 'common', read against the record's flies) minus the window's flies' mean entries, over the window's one-fly unit of that part (population_fit's: the root mean square of one fly against the mean of the others)"
+  },
+  "tolerance": 0.005
+ },
+ "same_fly": {
+  "windows": {
+   "record": [
+    0.5,
+    3.0
+   ],
+   "soma_window": [
+    2.0,
+    8.0
+   ]
+  },
+  "key": [
+   "kc_soma",
+   "megamat",
+   "same_fly"
+  ]
+ },
+ "identities": {
+  "1_frames": "every window but onset, and the pre-odor window, from the per-frame files returns window_means.parquet's ('e90' the window of record), and their noise SDs noise_sd.parquet's, for every analyzed fly",
+  "2_populations": "the boutons and claws on the window of record return E134's populations (the locked parquet files: flies, units, trial means and single trials)",
+  "3_references": "the bouton and claw references on the window of record return E134's flies_views.csv (one-fly units, floors with their 90 % range, each fly against the others) and E136's half references (mean views and one-fly units, both halves)",
+  "4_step_table": "E142's step table returns from the window of record: flies_steps.csv, flies_steps_summary.csv and no_step_entries.csv, and the seven odors are its rate part's outside zero on both halves",
+  "5_models": "the saved models on the window of record return their saved scores (E136's and E139's score_megamat.csv, E142's score_step1_megamat.csv; each wiring's four stage errors against the held-out half), and CLASS_READS read on it return the classes of record",
+  "6_same_fly": "the same fly's somata over 0.5 to 3 s from its suite2p frames, on megamat's footing, return E134's same-fly soma population",
+  "7_probe2": "probe 2's numbers (PROBE2) and the entries of record it quotes are reproduced to two decimals"
+ },
+ "identity_tolerance": 1e-09,
+ "open_points": [
+  {
+   "id": "P1",
+   "point": "the onset window's frames",
+   "chosen": "closed, 0 to 0.5 s: the frames at 0.0, 0.2 and 0.4 s",
+   "why": "every window of data_prep/remy_per_roi_data.py is closed; the 0.0 s frame is the last of Remy's baseline median (-5 to 0 s) and is left out of the pre-odor window; (0, 0.5] (0.2 and 0.4 s) is the other reading"
+  },
+  {
+   "id": "P2",
+   "point": "frames shared by neighbouring windows",
+   "chosen": "kept: 1.0 s is in early and mid, 2.0 s in mid and late, as window_means.parquet holds them",
+   "why": "the windows of record are the parquet's closed windows; half-open windows would re-reduce them"
+  },
+  {
+   "id": "P3",
+   "point": "the pre-odor level and the noise unit",
+   "chosen": "the same in every window: the mean over -5 to -0.2 s and the SD of those frames (each trial's mean removed), the stage lock's",
+   "why": "the unit of a response does not change with the window read"
+  },
+  {
+   "id": "P4",
+   "point": "the matched response rate (beside)",
+   "chosen": "per window and stage, the criterion at which the mean over flies of each fly's response rate (all units, 17 odors) equals the window of record's at 2.0 (data_prep's criterion_at_rate: geometric bisection on [0.1, 100], 60 steps), rounded to 4 decimals; the window of record keeps 2.0",
+   "why": "the rule that set the megamat somata's level; per odor or pooled over units would be other readings"
+  },
+  {
+   "id": "P5",
+   "point": "the PN dendrites and KC somata",
+   "chosen": "not windowed: the lab's window as the loader takes it (dendrites) and the stage lock's (somata), the same population in every window",
+   "why": "the entry: \"the lab's window ... as the loader takes it, recorded and not changed\""
+  },
+  {
+   "id": "P6",
+   "point": "the step on halves",
+   "chosen": "E142's pairing: each stage split alone by E136's split_names, a half's step pairing the dendrites' half with the boutons' half of the same name (fit with fit, held with held)",
+   "why": "design item 3 reads the steps on E136's halves as E142's step table does; all seven dendrite flies against each bouton half is given beside"
+  },
+  {
+   "id": "P7",
+   "point": "the class's step",
+   "chosen": "the rate part (probe 2's) over SEVEN_ODORS, fixed from the window of record and not re-chosen per window; late >= 1.5 x early on each half ('by half the early value or more' read as or more)",
+   "why": "the entry names the seven odors of E142's step table; both parts' root mean square are given beside"
+  },
+  {
+   "id": "P8",
+   "point": "'a window brings the models nearer'",
+   "chosen": "A1 on T; the mean over T of each wiring's bouton error against the half (E136's compare 'arm' value); lower than on the record by more than 0.030 against 'fit' and 'held'; any window but the record, onset and Remy's included; the model read again against each window's flies (curve, noise, criterion), not probe 2's crude reading of saved entries",
+   "why": "the error of E136's classes; the probe's crude reading is reproduced in identity 7 only"
+  },
+  {
+   "id": "P9",
+   "point": "probe 2's correlation with the dendrites",
+   "chosen": "Pearson r over the 17 odors of the flies' mean response rates per odor (the fraction of units, averaged over flies): 0.645 on the window of record, quoted 0.64; on the strength/rate entries it is 0.646 (0.65), given beside",
+   "why": "the reading that returns the quoted record value; the identity reads it"
+  },
+  {
+   "id": "P10",
+   "point": "probe 2's crude one-fly unit",
+   "chosen": "the window's flies' one-fly unit of the rate part (population_fit's), A1's saved entries (E142's models_entries.csv, 'common', against all flies) not read again per window",
+   "why": "returns the quoted 1.08 and 0.78 on the record ('common' and the mean over wirings agree to two decimals)"
+  },
+  {
+   "id": "P11",
+   "point": "the classes read per window",
+   "chosen": "E136's class of A1, E139's of F_inhadd1000 (E142 step 0's reclass) and E142 step 1's two classes (classify_step1, as amended), with the boutons' and claws' errors of the window and the dendrites and somata as recorded; held-out panels, guard, realism, holds and bounds kept from the records; spreads the family's eight wirings in the window; E136's other arms and E139's other variants not read",
+   "why": "the classes of the groups the entry names; the other arms' classes are not in its design"
+  },
+  {
+   "id": "P12",
+   "point": "the models at the matched rate",
+   "chosen": "read beside the stage's criterion: the flies' criterion and the noise from the window's flies at the matched level, the curve set on the pooled values as always",
+   "why": "the entry puts the matched rate beside every reading"
+  },
+  {
+   "id": "P13",
+   "point": "the change over the pulse",
+   "chosen": "late minus early of the flies' mean entries (both parts) and of the mean response rate (late over early beside); 1000 draws of flies with replacement, the same flies in both windows, seed 0, 90 %; the bouton and claw draws independent; agreement as Pearson r over the 17 odors with its interval, the odors with the same sign, and those outside zero at both stages",
+   "why": "a description; no class rests on it"
+  },
+  {
+   "id": "P14",
+   "point": "the same fly's somata over 2 to 8 s",
+   "chosen": "the suite2p frames cut as part 0b cuts them, the pre-odor window -5 to -0.2 s (the cut trials start at -5 s; Remy's megamat soma flies use -10 to -0.5 s), its footing factor and megamat's soma criterion of the stage lock",
+   "why": "the frames on hand; the 0.5 to 3 s reading must return the stage lock's same-fly population"
+  },
+  {
+   "id": "P15",
+   "point": "'the two imposed-dendrite arms'",
+   "chosen": "E135's imposed arm (the family's calyx) and E142 step 1's a1stage_imposed (A1's calyx), each with its two permuted controls, on all eight wirings; E142's imposed_aplpn and imposed_aplpn_none read for E142's class only",
+   "why": "the two arms with permuted controls in E142's step table and step 1"
+  }
+ ],
+ "holds": [
+  "no model is run and no olfsysm change; no input factor changed or searched; no connectome table read",
+  "Remy's processed data without the bouton fly 2022-10-21 fly02; no region given a glomerulus or an identity",
+  "no measure, yardstick, gate, class of record or reading of record changes; every window is read beside the record",
+  "megamat at 10^-3 in every recording and input used"
+ ],
+ "files": {
+  "per_roi_window_means": {
+   "path": "<shared>/data/remy_per_roi/window_means.parquet",
+   "bytes": 107319595,
+   "sha256": "74aee28dfc62570fd513f9dcb9f3349b7f9a9d1e6b391473ba4dd6a78f374e30"
+  },
+  "per_roi_noise_sd": {
+   "path": "<shared>/data/remy_per_roi/noise_sd.parquet",
+   "bytes": 365950,
+   "sha256": "3514fa3dedf4f1c72e2b12846581ce2f5c15c28ca367f062e74a442d5af4915d"
+  },
+  "per_roi_lock": {
+   "path": "<shared>/data/remy_per_roi/lock.json",
+   "bytes": 44881,
+   "sha256": "ce491d47d3ce23d80dbd141f612db74e84f97e35d32c6941615f508cb950b9c3"
+  },
+  "per_roi_source_files": {
+   "path": "<shared>/data/remy_per_roi/source/files.csv",
+   "bytes": 16547,
+   "sha256": "5d8137d94bfd36bec7a049bd995a9b93e590c78b055093dbe6bf166bc283355b"
+  },
+  "same_fly_trials": {
+   "path": "<shared>/data/remy_per_roi/same_fly_trials.npz",
+   "bytes": 2149324,
+   "sha256": "4b363674237af950c2f556043f4668828a9fca6a44020380a6122d1480faf706"
+  },
+  "e134_lock": {
+   "path": "<repo>/experiments/E134_lock.json",
+   "bytes": 116395,
+   "sha256": "30015d97ea916ae42ad5c8e85535604fc9ee431b04ad27e260c71fca8636f92c"
+  },
+  "e142_lock": {
+   "path": "<repo>/experiments/E142_lock.json",
+   "bytes": 48959,
+   "sha256": "833622b227e55e0acf91dbe7dd92b1d52556b62dfa057117dfffde46e2d32703"
+  },
+  "e134_flies_views": {
+   "path": "<shared>/results/E134_population_baseline/flies_views.csv",
+   "bytes": 39521,
+   "sha256": "78b4b5b50db0769e3eb153cd6697ccae086944bb736377d9ea504ffdf895bc17"
+  },
+  "e142_flies_steps": {
+   "path": "<shared>/results/E142_dendrite_bouton_step/flies_steps.csv",
+   "bytes": 32492,
+   "sha256": "8d5e9e23e29dad6628f9b3767dd31b9be9168ee7d1b0bf696f1bda1ccd202fac"
+  },
+  "e142_flies_steps_summary": {
+   "path": "<shared>/results/E142_dendrite_bouton_step/flies_steps_summary.csv",
+   "bytes": 9630,
+   "sha256": "91f4975eff802b69f12d78689dbe950757716836f0d54be5032842f44bca1d9d"
+  },
+  "e142_no_step_entries": {
+   "path": "<shared>/results/E142_dendrite_bouton_step/no_step_entries.csv",
+   "bytes": 71081,
+   "sha256": "366ec359d2482808ea647bf5847e4a4a3bcdeca72b43de0432b2fed2b0fc920b"
+  },
+  "e142_models_entries": {
+   "path": "<shared>/results/E142_dendrite_bouton_step/models_entries.csv",
+   "bytes": 6781017,
+   "sha256": "a9af9507f99c21885b5d7f44995fb2d660f8b53ba821f78e3828d8f82383a4a4"
+  },
+  "e142_step1_classes": {
+   "path": "<shared>/results/E142_dendrite_bouton_step/step1_classes.json",
+   "bytes": 38867,
+   "sha256": "9a8f905e92b88f7e5ba0de2cbeb22ee3adc4d1e65055c734f29c758fbc74767f"
+  },
+  "e142_score_step1_megamat": {
+   "path": "<shared>/results/E142_dendrite_bouton_step/score_step1_megamat.csv",
+   "bytes": 190698,
+   "sha256": "14581863d30461e627408a049e5eab155f0454da0723427fb7360e79eae7f719"
+  },
+  "e136_classes": {
+   "path": "<shared>/results/E136_stage_population_fit/measure_strength/classes.json",
+   "bytes": 61705,
+   "sha256": "89202b44f72263a9033b88913a50927fa3e67c03d892c80bcd0f1a2adf418b88"
+  },
+  "e136_score_megamat": {
+   "path": "<shared>/results/E136_stage_population_fit/measure_strength/score_megamat.csv",
+   "bytes": 86846,
+   "sha256": "ee1c5481d0ee743dc913db7e27f6a54d365060428ed907a28c3fafc05d9ea0e3"
+  },
+  "e139_classes": {
+   "path": "<shared>/results/E139_normalization_ladder/classes.json",
+   "bytes": 131402,
+   "sha256": "e0eb4f9ceaefe535fe802691bbef833ec2af6036694777c2f1bfaa0f2d3d76d0"
+  },
+  "e139_score_megamat": {
+   "path": "<shared>/results/E139_normalization_ladder/score_megamat.csv",
+   "bytes": 307381,
+   "sha256": "a885396548c07f0c5592298114e21c27fd511b84af698c45722c534473c5238a"
+  },
+  "population_pn_dendrite": {
+   "path": "<shared>/data/stage_populations/populations/pn_dendrite__megamat__wild_type.parquet",
+   "bytes": 100700,
+   "sha256": "8a0c368d467db0a002a55e942f2e02f7097797a68dcd544aaa952d3959dd624b"
+  },
+  "population_pn_bouton": {
+   "path": "<shared>/data/stage_populations/populations/pn_bouton__megamat__wild_type.parquet",
+   "bytes": 2184535,
+   "sha256": "7440f96b6eb2e00386f5828259784e4b2e92cacd30403ea6ced1854fe9f611f6"
+  },
+  "population_kc_claw": {
+   "path": "<shared>/data/stage_populations/populations/kc_claw__megamat__wild_type.parquet",
+   "bytes": 1269264,
+   "sha256": "e379d5d261affaf8e2dc54e4a5f9dbf1329181b11a904fcf19c1aab6473df784"
+  },
+  "population_kc_soma": {
+   "path": "<shared>/data/stage_populations/populations/kc_soma__megamat__wild_type.parquet",
+   "bytes": 4131703,
+   "sha256": "b7abd9ef92731a52bf8fec0bf001909f47e617dc337ae22281c2eedad5833fd6"
+  },
+  "population_kc_soma_same_fly": {
+   "path": "<shared>/data/stage_populations/populations/kc_soma__megamat__same_fly.parquet",
+   "bytes": 1077415,
+   "sha256": "c187eda48988590133ed9d2951442ba9af22a392fcc3373518dc9ecdb003ed14"
+  }
+ },
+ "frame_files": {
+  "frames_bouton_2022-10-26__fly01__megamat1_001": {
+   "path": "<shared>/data/remy_per_roi/source/data_by_acq/pn_boutons/volumetric_without_neuropil_correction/2022-10-26__fly01__megamat1_001/trials/xrds_bc_trials.nc",
+   "bytes": 326862114,
+   "sha256": "85a70e5df67ce025bbb25f8e9c2464ae67116a7c60ff3816b77659ebd97c4f37"
+  },
+  "frames_bouton_2022-10-26__fly02__megamat1": {
+   "path": "<shared>/data/remy_per_roi/source/data_by_acq/pn_boutons/volumetric_without_neuropil_correction/2022-10-26__fly02__megamat1/trials/xrds_bc_trials.nc",
+   "bytes": 201698249,
+   "sha256": "306bfa6b9947af6bac311ccc2e04deeeb44be6e8367c5259f3f66c9c7a0c7911"
+  },
+  "frames_bouton_2022-11-13__fly01__megamat1": {
+   "path": "<shared>/data/remy_per_roi/source/data_by_acq/pn_boutons/volumetric_without_neuropil_correction/2022-11-13__fly01__megamat1/trials/xrds_bc_trials.nc",
+   "bytes": 272389793,
+   "sha256": "24b243a237359ddb0d7a54476fa9b8c0f54634bc0848b25ab279198e7777ed30"
+  },
+  "frames_bouton_2022-11-13__fly02__megamat1_002": {
+   "path": "<shared>/data/remy_per_roi/source/data_by_acq/pn_boutons/volumetric_without_neuropil_correction/2022-11-13__fly02__megamat1_002/trials/xrds_bc_trials.nc",
+   "bytes": 266575386,
+   "sha256": "511f2a83f0370cdf74bd7c81112ba6d67b7beea807db9f123405b0b8d8250dc9"
+  },
+  "frames_bouton_2022-11-13__fly03__megamat1": {
+   "path": "<shared>/data/remy_per_roi/source/data_by_acq/pn_boutons/volumetric_without_neuropil_correction/2022-11-13__fly03__megamat1/trials/xrds_bc_trials.nc",
+   "bytes": 322883753,
+   "sha256": "0b0ed8999876518746bea50cf7e9623c0dfcf01c9aa2cd9b6223254bfc0d4211"
+  },
+  "frames_claw_2023-04-11__fly02__megamat1": {
+   "path": "<shared>/data/remy_per_roi/source/data_by_acq/kc_claws/volumetric_with_neuropil_correction/2023-04-11__fly02__megamat1/trials/xrds_bc_trials.nc",
+   "bytes": 208124753,
+   "sha256": "95c72b9e506e936ce15aa9679a2e0a7429a0585623bb16a0ff1fb11961114c93"
+  },
+  "frames_claw_2023-04-11__fly03__megamat1": {
+   "path": "<shared>/data/remy_per_roi/source/data_by_acq/kc_claws/volumetric_with_neuropil_correction/2023-04-11__fly03__megamat1/trials/xrds_bc_trials.nc",
+   "bytes": 185785001,
+   "sha256": "d7591067b613e045c3131bc6c8891d8ff53b4d5704bdaa7b105584985498a8bc"
+  },
+  "frames_claw_2023-04-13__fly01__megamat1_001": {
+   "path": "<shared>/data/remy_per_roi/source/data_by_acq/kc_claws/volumetric_with_neuropil_correction/2023-04-13__fly01__megamat1_001/trials/xrds_bc_trials.nc",
+   "bytes": 194659746,
+   "sha256": "fa054d54b29c14d7b7f16667d857ecb4a26695560cc92af76883ec9580e63ba5"
+  },
+  "frames_claw_2023-04-15__fly02__megamat1": {
+   "path": "<shared>/data/remy_per_roi/source/data_by_acq/kc_claws/volumetric_with_neuropil_correction/2023-04-15__fly02__megamat1/trials/xrds_bc_trials.nc",
+   "bytes": 146613929,
+   "sha256": "87b55e67839361bd8bccbf10ea6a35890c1282fb3e6796005d79ea6b4be48ead"
+  },
+  "same_fly_F.npy": {
+   "path": "<shared>/data/remy_per_roi/source/same_fly/2023-04-11__fly03__megamat1_redo/suite2p_combined/F.npy",
+   "bytes": 59017424,
+   "sha256": "a8c8e4aa3357716cb06064800e8719c0de9378dc8327eefe1b5b13bdce5f0748"
+  },
+  "same_fly_Fneu.npy": {
+   "path": "<shared>/data/remy_per_roi/source/same_fly/2023-04-11__fly03__megamat1_redo/suite2p_combined/Fneu.npy",
+   "bytes": 59017424,
+   "sha256": "70625f71a5fdb697f877a0f3c7d283cc899f6b944dce1840228acec1b49f3532"
+  },
+  "same_fly_iscell_soma.npy": {
+   "path": "<shared>/data/remy_per_roi/source/same_fly/2023-04-11__fly03__megamat1_redo/suite2p_combined/iscell_soma.npy",
+   "bytes": 52160,
+   "sha256": "9871a551e5ce6f50b5c56237d7dd692d87b353afe45dd333274761f5c63d74c9"
+  },
+  "same_fly_iscell_calyx.npy": {
+   "path": "<shared>/data/remy_per_roi/source/same_fly/2023-04-11__fly03__megamat1_redo/suite2p_combined/iscell_calyx.npy",
+   "bytes": 52160,
+   "sha256": "178c8a1c08a92974ecc8318fbffab67003bb5dce8c4d85bf505bf94cba0f5f2d"
+  },
+  "same_fly_timestamps.npy": {
+   "path": "<shared>/data/remy_per_roi/source/same_fly/2023-04-11__fly03__megamat1_redo/timestamps.npy",
+   "bytes": 763737,
+   "sha256": "a58c52c6b9684b0d4fb276deb597a522a0366046b8127472607fa1983093627d"
+  },
+  "same_fly_stim_list.json": {
+   "path": "<shared>/data/remy_per_roi/source/same_fly/2023-04-11__fly03__megamat1_redo/stim_list.json",
+   "bytes": 7118,
+   "sha256": "bdb611664f04a9875496c8fb04289c5d1cb07d03a1ae08a9a895873d00900a4f"
+  }
+ },
+ "code_files": {
+  "experiments/E173_stage_windows.py": {
+   "path": "<repo>/experiments/E173_stage_windows.py",
+   "bytes": 111575,
+   "sha256": "a9f50ed1756bccbac677a64e549c9b9d6e5f9344b6e595d1fc5f33946560ba4c"
+  },
+  "experiments/E142_step0.py": {
+   "path": "<repo>/experiments/E142_step0.py",
+   "bytes": 77210,
+   "sha256": "1f929ec32a56dcb2a0a105cac4c14a104291baade49cc9670ba69d223c89540d"
+  },
+  "experiments/E142_dendrite_bouton_step.py": {
+   "path": "<repo>/experiments/E142_dendrite_bouton_step.py",
+   "bytes": 47502,
+   "sha256": "1355c5c176436e5764a879db9b9cdf79631845cc1c8dd19a52d683ceefb51d8c"
+  },
+  "experiments/E142_imposed_calyx_runs.py": {
+   "path": "<repo>/experiments/E142_imposed_calyx_runs.py",
+   "bytes": 104572,
+   "sha256": "a40951d7481958714fe7116af9da7a566df348345e43baa07d5d432b1ab853d4"
+  },
+  "experiments/E136_stage_population_fit.py": {
+   "path": "<repo>/experiments/E136_stage_population_fit.py",
+   "bytes": 153437,
+   "sha256": "a1ec2a4e77b86c8dd1f809acb0888d31cf3a0270ed93fcec529923307b9c5b0c"
+  },
+  "experiments/E134_population_baseline.py": {
+   "path": "<repo>/experiments/E134_population_baseline.py",
+   "bytes": 101216,
+   "sha256": "6fe32849165d02149ac82f7eb6ce2a82693ba17deb250ed9bfccd2b1e8561eda"
+  },
+  "experiments/E119_stages_per_roi.py": {
+   "path": "<repo>/experiments/E119_stages_per_roi.py",
+   "bytes": 73003,
+   "sha256": "6335518c65c91cef538da522d070b495a5e797de44e124add8cb0e2eb2a8630d"
+  },
+  "data_prep/remy_per_roi_data.py": {
+   "path": "<repo>/data_prep/remy_per_roi_data.py",
+   "bytes": 41364,
+   "sha256": "73c3011a926da96c5240c92515f4eeed17b5d6bf28567a9f02e422f236462974"
+  },
+  "data_prep/stage_population_data.py": {
+   "path": "<repo>/data_prep/stage_population_data.py",
+   "bytes": 106640,
+   "sha256": "a53bdeefd9c9e85ce143e775f4e93b09a343ea15cdd43ba0fc0501420c19f770"
+  },
+  "kcq/population_fit.py": {
+   "path": "<repo>/kcq/population_fit.py",
+   "bytes": 60418,
+   "sha256": "f44aacb92928ce5bca91c26aad8b52c84491faa728aabca9cda5da71def52b0e"
+  },
+  "kcq/stage_readings.py": {
+   "path": "<repo>/kcq/stage_readings.py",
+   "bytes": 90980,
+   "sha256": "9078bb7abb2b555a10243b7d07f9a32d2ab3d669f857d0dc513669b1f9cebc13"
+  }
+ },
+ "host": "atlas",
+ "time": "2026-12-10 12:23",
+ "sha256": "9e6a6557ff49de5c0910c0f34984d96092210d16a0217949857948c85e1785d9"
+}
