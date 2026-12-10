@@ -361,6 +361,53 @@ def test_the_read_list():
     assert rl.reading.str.contains('co-response').sum() >= 3
 
 
+def _plant_read(arch, res, tag, lane, kws, extra_kws=None, row=None):
+    import json
+    (arch / 'read').mkdir(parents=True, exist_ok=True)
+    arm, dose, panel, wiring = M.parse_tag(tag)
+    (arch / 'read' / f'{tag}_run.json').write_text(json.dumps(dict(
+        tag=tag, model='C2', reading='read', arm=arm, dose=dose, rescale=M.ARMS[arm].rescale, start_run='start',
+        hold_form='E139', params=dict(fixed_thr=27.9, wAPLKC_scale=0.25), params_off=dict(wAPLKC_scale=0.0),
+        hold=dict(thr_factor=1.0, apl_factor=0.8, target_on=2694, target_off=5939))))
+    r = dict(tag=tag, arm=arm, dose=dose, panel=panel, wiring=wiring, fixed_thr=27.9, wAPLKC_scale=0.25,
+             off_wAPLKC_scale=0.0, apl_factor=0.8, n_set=273, set_rate_on=0.3, rest_rate_on=0.05, host='h', lane=lane,
+             time='t', lock_sha256='abc', queue_commit='q', pyolfsysm_commit='p', **(row or {}))
+    f = res / f'reads_h_{lane}.csv'
+    pd.concat([pd.read_csv(f), pd.DataFrame([r])] if f.exists() else [pd.DataFrame([r])]).to_csv(f, index=False)
+    pf = res / f'provenance_read_h_{lane}.json'
+    prov = json.loads(pf.read_text()) if pf.exists() else dict(points={})
+    info = dict(kws=kws, fit_folder='E72', fit_tag='fit', **{f'extra_kws.{k}': v for k, v in (extra_kws or {}).items()})
+    prov['points'][tag] = dict(info=info)
+    pf.write_text(json.dumps(prov))
+
+
+def test_write_variants_one_row_per_archived_read(monkeypatch, tmp_path):
+    """`write_variants` writes one row per archived read with its arm's definition, its read row's parameters and its
+    lane's keyword arguments (the PN normalization's terms from extra_kws where kws has none), and refuses a run with no
+    read row."""
+    arch, res = tmp_path / 'arch', tmp_path / 'results'
+    res.mkdir()
+    monkeypatch.setitem(M.DIRS, 'results', res)
+    _plant_read(arch, res, 'F-N_x4_megamat_P3', '1', dict(kc_kc_inh=42.7, one_row_per_claw=True),
+                extra_kws=dict(pn_inhadd=31.4, pn_inhsc=100.0))
+    _plant_read(arch, res, 'F-Nsum_x1000_megamat_P4', '2', dict(kc_kc_inh=40.0, pn_inhadd=1000.0, pn_inhsc=544.4))
+    v = M.write_variants(arch).set_index('tag')
+    assert (res / 'variants.csv').exists() and len(v) == 2
+    a = v.loc['F-N_x4_megamat_P3']
+    assert (a.variant, a.arm, a.base, a.kc_set, a.dose, a.fill, a.rescale, a.role) == \
+        ('F-N_x4', 'F-N', 'F', 'N', 4.0, True, 'none', 'letter')
+    assert (a.fixed_thr, a.wAPLKC_scale, a.off_wAPLKC_scale, a.apl_factor, a.n_set) == (27.9, 0.25, 0.0, 0.8, 273)
+    assert (a.target_on, a.thr_factor) == (2694, 1.0)          # from the run's hold where the read row has none
+    assert (a.kc_kc_inh, a.pn_inhadd, a.pn_inhsc, a.fit_folder) == (42.7, 31.4, 100.0, 'E72')
+    b = v.loc['F-Nsum_x1000_megamat_P4']
+    assert (b.rescale, b.pn_inhadd, b.apl_exp) == ('pre_breadth_sum', 1000.0, M.FAMILY_EXP)
+    assert 'multiplied by 1000' in b.kind
+    import json
+    (arch / 'read' / 'K-N_x4_megamat_P3_run.json').write_text(json.dumps(dict(tag='K-N_x4_megamat_P3')))
+    with pytest.raises(ValueError):
+        M.write_variants(arch)
+
+
 @pytest.mark.skipif(os.environ.get('E171_RUN_IDENTITY') != '1',
                     reason='a model run (F and K on four panels, S and A1 on megamat; about an hour on 16 threads): '
                            'set E171_RUN_IDENTITY=1 on a lane')

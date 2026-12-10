@@ -69,8 +69,10 @@ Parts (CLI `--part`):
   IDENTITY_WIRINGS (`identity_on`); the tests run it only with E171_RUN_IDENTITY=1;
 - read: `--lane <host>-<n>` with `--arms <arm> ... --wirings T|S|all [--reverse]` or `--index <i> [<j>-<k> ...]`
   (reads of `planned_reads()`, indexed 0 to 503) (`part_read`), after the committed lock and an exact identity;
-- score: the read list (`read_list`) and the classes fixed in the entry (CLASSES); the score itself waits on the reads
-  (`part_score`).
+- score: the read list (`read_list`) and the classes fixed in the entry (CLASSES); the score itself is
+  experiments/E171_score.py;
+- variants: variants.csv, one row per read the archive holds, for the model-output archive's params.csv
+  (`write_variants`; archive_tools/archive_model_outputs.py reads it).
 
 Outputs: results/E171_oracle_coresponders_stages/ (part_a_*.csv, part_a.json, provenance_part_a.json, lock.json,
 identity_<wiring>.json, reads_<host>_<lane>.csv, provenance_read_<host>_<lane>.json, claims/); runs in
@@ -1662,10 +1664,118 @@ def part_score() -> dict:
     raise NotImplementedError("E171's score waits on the reads (and a rulings record, as E164's and E167's)")
 
 
+# ---------------------------------------------------------------------------
+# the model-output archive's params.csv
+
+# the columns a variants.csv row takes from the read's row in `reads_table` (or, where that has none, its run.json)
+VARIANT_READ_COLUMNS: Tuple[str, ...] = (
+    'fixed_thr', 'wAPLKC_scale', 'wKCAPL_scale', 'wAPLPN_scale', 'wPNAPL_scale', 'wKCKC_scale', 'off_fixed_thr',
+    'off_wAPLKC_scale', 'off_wKCAPL_scale', 'off_wAPLPN_scale', 'off_wPNAPL_scale', 'off_wKCKC_scale', 'thr_factor',
+    'apl_factor', 'at_bound_thr', 'at_bound_apl', 'target_on', 'target_off', 'hold_n_sims', 'n_set', 'set_rate_on',
+    'rest_rate_on', 'set_weight_share', 'set_weight_share_base', 'wAPLKC_sum_ratio', 'weights_sha256',
+    'kcapl_sha256', 'rate_on', 'rate_off', 'max_count_on', 'max_count_off', 'input_sha256')
+# the model's keyword arguments a row takes from its lane's provenance (pn_inhadd and pn_inhsc: the PN normalization
+# of the base's model, E139's rung for S, A1's fitted values)
+VARIANT_KWS: Tuple[str, ...] = ('kc_kc_inh', 'kc_kc_tau', 'multibouton_claws', 'n_spikes_for_response',
+                                'one_row_per_claw', 'pn_claw_to_apl', 'pn_inhadd', 'pn_inhsc', 'prat_boutons',
+                                'prat_claws', 'use_connectome_APL_weights')
+
+
+def _provenance_points(root: Optional[Path] = None) -> Dict[str, dict]:
+    """Per read tag, from every lane's provenance_read_<host>_<lane>.json in `root` (default out_dir()): the model's
+    keyword arguments (the PN normalization's terms from the run's extra_kws where its kws have none) and the wiring's
+    fit."""
+    root = Path(root) if root is not None else out_dir()
+    out = {}
+    for p in sorted(root.glob('provenance_read_*.json')):
+        for tag, pt in (_read_json(p).get('points') or {}).items():
+            info = (pt or {}).get('info') or {}
+            kws = dict(info.get('kws') or {})
+            for k in ('pn_inhadd', 'pn_inhsc'):
+                if kws.get(k) is None and info.get(f'extra_kws.{k}') is not None:
+                    kws[k] = info[f'extra_kws.{k}']
+            out[str(tag)] = dict(kws=kws, fit_folder=info.get('fit_folder'), fit_tag=info.get('fit_tag'))
+    return out
+
+
+def variant_kind(arm: str, dose: float, panel: str, wiring: str, start_run: Optional[str]) -> str:
+    """A read in plain words, for params.csv's `kind`."""
+    spec, base = ARMS[arm], BASES[ARMS[arm].base]
+    form = ('without the fill (E14\'s form)' if not spec.fill else
+            'zero-count claws filled first' + ('' if spec.rescale == RESCALE else
+                                               f', then rescaled ({spec.rescale})'))
+    return (f"{arm} x{float(dose):g}: the APL->KC weights of {base.description}'s set {spec.set} multiplied by "
+            f"{float(dose):g} ({form}; {spec.description}; role {spec.role}), on the {panel} input, wiring {wiring}, "
+            f"from the base's saved run {start_run} with both response rates held again at its own counts (E139's "
+            "hold)")
+
+
+def write_variants(arch: Optional[Path] = None) -> pd.DataFrame:
+    """variants.csv in out_dir(), for the model-output archive's params.csv (as E164's `write_variants`): one row per
+    read the archive holds (`arch`, default archive_dir(); read/<tag>_run.json), with the tag, the variant
+    (`variant`), the arm, its base, set, dose, form (the fill and the rescale) and role, the panel and wiring, a
+    description (`variant_kind`), the base's breadth exponent, the start run, VARIANT_READ_COLUMNS from the tag's row
+    of `reads_table` (both conditions' absolute parameters, 'off_<name>' with APL off; the hold; the set's and the
+    rest's response rates; the weights' hashes), the model's keyword arguments (VARIANT_KWS) and the wiring's fit from
+    the lane's provenance, and where and when it ran. A run with no row in the reads or no provenance point, or a tag
+    twice, is refused."""
+    arch = Path(arch) if arch is not None else archive_dir()
+    reads = reads_table()
+    reads = reads.set_index('tag') if len(reads) else pd.DataFrame()
+    prov = _provenance_points()
+    rows, unread, unrecorded = [], [], []
+    for q in sorted((arch / 'read').glob('*_run.json')):
+        d = json.loads(q.read_text())
+        tag = str(d.get('tag') or q.name[:-len('_run.json')])
+        if not len(reads) or tag not in reads.index:
+            unread.append(tag)
+            continue
+        if tag not in prov:
+            unrecorded.append(tag)
+            continue
+        row = reads.loc[tag]
+        arm, dose, panel, wiring = parse_tag(tag)
+        spec = ARMS[arm]
+
+        def get(c):
+            v = row.get(c) if c in row.index else None
+            if v is None or (isinstance(v, float) and np.isnan(v)):
+                if c.startswith('off_'):
+                    v = (d.get('params_off') or {}).get(c[len('off_'):])
+                else:
+                    v = (d.get('params') or {}).get(c, (d.get('hold') or {}).get(c))
+            return v
+        r = dict(tag=tag, variant=variant(arm, dose), arm=arm, base=spec.base, kc_set=spec.set, dose=dose,
+                 fill=spec.fill, rescale=d.get('rescale', spec.rescale), role=spec.role, part='read', subdir='read',
+                 panel=panel, wiring=wiring, reading=d.get('reading', 'read'), model=d.get('model'),
+                 apl_exp=BASES[spec.base].apl_exp, start_run=d.get('start_run'), hold_form=d.get('hold_form'),
+                 kind=variant_kind(arm, dose, panel, wiring, d.get('start_run')))
+        r.update({c: get(c) for c in VARIANT_READ_COLUMNS})
+        pv = prov[tag]
+        r.update({k: pv['kws'].get(k) for k in VARIANT_KWS})
+        r.update(fit_folder=pv['fit_folder'], fit_tag=pv['fit_tag'], host=row.get('host', d.get('host')),
+                 lane=row.get('lane', d.get('lane')), time=row.get('time', d.get('time')),
+                 lock_sha256=row.get('lock_sha256', d.get('lock_sha256')), queue_commit=row.get('queue_commit'),
+                 pyolfsysm_commit=row.get('pyolfsysm_commit'))
+        rows.append(r)
+    if unread:
+        raise ValueError(f'{len(unread)} archived runs have no row in the reads: {sorted(unread)[:5]}')
+    if unrecorded:
+        raise ValueError(f'{len(unrecorded)} archived runs have no point in any provenance_read_*.json: '
+                         f'{sorted(unrecorded)[:5]}')
+    df = pd.DataFrame(rows)
+    if df.empty:
+        raise FileNotFoundError(f'no read/<tag>_run.json under {arch}')
+    if df.tag.duplicated().any():
+        raise ValueError(f'runs named twice: {sorted(df.loc[df.tag.duplicated(), "tag"])[:5]}')
+    _write_csv(df, 'variants.csv')
+    return df
+
+
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--part', required=True,
-                    choices=('a', 'probe', 'lock', 'identity', 'read', 'score', 'read_list'))
+                    choices=('a', 'probe', 'lock', 'identity', 'read', 'score', 'read_list', 'variants'))
     ap.add_argument('--dose', type=float, default=1000.0, help='--part probe: the dose')
     ap.add_argument('--panel', default='megamat', help='--part probe: the input')
     ap.add_argument('--wirings', default=None, help="'T', 'S', 'all' (the default) or a comma-separated list")
@@ -1698,6 +1808,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
                   a.index)
     elif a.part == 'read_list':
         print(read_list().to_string(index=False))
+    elif a.part == 'variants':
+        print(f'variants.csv: {len(write_variants())} runs', flush=True)
     else:
         part_score()
 

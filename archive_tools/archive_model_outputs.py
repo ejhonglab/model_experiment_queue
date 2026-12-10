@@ -113,7 +113,12 @@ PARAM_COLS = ['tag', 'variant', 'base', 'config', 'kind', 'point', 'part', 'seed
     'read_set', 'read_half', 'held_exact', 'start_fixed_thr', 'start_wAPLKC_scale',
     # E167's variants.csv: the calyx (H, L or R), the form's draw (seed) and dose, and the KC-KC matrix read with its
     # sha256 (the lock's; outputs/E167_calyx_neighbourhood_kckc/matrices/<matrix>.parquet)
-    'calyx', 'draw', 'dose', 'matrix', 'matrix_sha256']
+    'calyx', 'draw', 'dose', 'matrix', 'matrix_sha256',
+    # E171's variants.csv: the arm's form (the fill of zero-count claws, the rescale), the set's size, the set's and
+    # the rest's response rates with APL on, the set's share of the APL->KC weight after and before the dose, and the
+    # dosed table's summed weight over the base's
+    'fill', 'rescale', 'n_set', 'set_rate_on', 'rest_rate_on', 'set_weight_share', 'set_weight_share_base',
+    'wAPLKC_sum_ratio']
 STATS_NAMES = ['stats_variants.csv', 'models.csv', 'wkckc_controls.csv', 'sweep.csv']
 # archive folders whose params.csv (and file names / README) were rebuilt by hand, so that olfdb lists one
 # row per saved model; re-archiving them would overwrite that with the stats tables' rows (and, for E6, copy
@@ -178,6 +183,9 @@ PARAMS_TABLES = {
     # E167: one row per read its script wrote into the archive (`--part variants`: read/); its reads_*.csv and score_*.csv
     # tables are the reads' records and readings
     'E167_calyx_neighbourhood_kckc': ('variants.csv',),
+    # E171: one row per read its script wrote into the archive (`--part variants`: read/); its reads_*.csv and score_*.csv
+    # tables are the reads' records and readings
+    'E171_oracle_coresponders_stages': ('variants.csv',),
 }
 
 # experiments whose step folders repeat their files' names: per folder pattern (fnmatch on the file's folder under
@@ -283,6 +291,22 @@ IN_PLACE = {
                                       'the lock\'s; H-NN0 is step 0\'s nearest-neighbour matrix, used in no read); the '
                                       'identities are records in '
                                       'results/E167_calyx_neighbourhood_kckc/identity/'),
+    'E171_oracle_coresponders_stages': ('every read in read/ (tag <arm>_x<dose>_<panel>_<wiring>; the arm <base>-<set>, '
+                                        'the APL->KC weights of a set of KCs multiplied by the dose: the base F, the '
+                                        'unrefitted family, K, the family without its breadth weighting of APL (E161\'s '
+                                        'K0), S, the family\'s calyx at the additive term 1000 of the antennal lobe\'s '
+                                        'normalization, or A1, the fit of all megamat stages; the set N, KCs at four or '
+                                        'more megamat odors with APL on, X, the broadest KCs without APL that hold half '
+                                        'of the co-responses, R1 or R2, draws outside N, or V, N\'s rule on validation2; '
+                                        'F-Ne14 is F-N without the fill of zero-count claws, F-Nsum F-N rescaled to the '
+                                        'base\'s summed weight; the dose x2 to x1000; the panel megamat, validation2, '
+                                        'mixtures or apl16; the wiring real, P1 to P4 or M1 to M3), with every stage '
+                                        'saved and <tag>_factors.parquet (every KC\'s type, claws, set, counts, weights '
+                                        'to and from APL, breadth and threshold); the sets are in the lock '
+                                        '(results/E171_oracle_coresponders_stages/lock.json), the identities are '
+                                        'records in results/E171_oracle_coresponders_stages/identity_real.json; '
+                                        'logs/ holds hal\'s lane logs, copied at the write-up (disco\'s stays on '
+                                        'disco)'),
 }
 # folders of outputs withheld from queue work (e.g. E97's withheld_2026-11-15/, built from connectome tables that queue
 # work does not use; CLAUDE.md, "Connectome data"): never copied, at any depth
