@@ -29,7 +29,9 @@ the APL16 Summary's buttons read them. A name is one of:
   - 'E161', 'E162', 'E163' and 'E164': each experiment's `load_variant_run`, which reads only runs under its committed
     lock (E163's arm is '<arm>_<base>', e.g. 'C1_fam'; E162's 'U<coupling>');
   - 'E167': its arms ('<form><draw>-<dose>' on the hemibrain, e.g. 'DA0-D5.8'; '<calyx>-<form>-<dose>' on a male
-    calyx, e.g. 'R-KD-D5.8') on their calyx's four wirings (its `wirings_of`), from its reads under its committed lock.
+    calyx, e.g. 'R-KD-D5.8') on their calyx's four wirings (its `wirings_of`), from its reads under its committed lock;
+  - 'E171': the oracle's variants ('<arm>_x<dose>', e.g. 'F-N_x4'), by E171_score's `load_variant_run` on E136's eight
+    wirings, which reads only runs under its committed lock.
 The figures go to <shared>/results/apl_effect/matrices/<name>.png, where the page builder embeds them.
 
 A stage-target figure is drawn once and kept (STAGE_INDEX records its label and the wirings read; saved runs do not
@@ -180,6 +182,7 @@ SOURCES: Dict[str, Callable[[str, str], object]] = {
     'E163': _variant_loader('E163_claw_forms'),
     'E164': _variant_loader('E164_apl_evenness_stages'),
     'E167': _e167_loader,
+    'E171': _variant_loader('E171_score'),
 }
 
 

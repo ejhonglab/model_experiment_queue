@@ -12,6 +12,7 @@ def test_parse_stage():
     assert S.parse_stage('stage__E141__D1.8_inhadd1000') == ('E141', 'D1.8_inhadd1000', None)
     assert S.parse_stage('stage__E144__L_family__real') == ('E144', 'L_family', 'real')
     assert S.parse_stage('stage__E167__R-KD-D5.8') == ('E167', 'R-KD-D5.8', None)
+    assert S.parse_stage('stage__E171__F-N_x1000') == ('E171', 'F-N_x1000', None)
     for bad in ('E12_breadth_apl__spikes_k2', 'stage__E999__x', 'stage__E161', 'stage__E144__L_A1__real__x',
                 'stage__E144____real'):
         with pytest.raises(ValueError):
@@ -25,6 +26,7 @@ def test_wirings():
     assert S.wirings('E144', 'L_family') == ('real', 'P1', 'P2', 'P3')
     assert S.wirings('E167', 'DA0-D5.8') == ('P3', 'P4', 'M2', 'M3')
     assert S.wirings('E167', 'R-KD-D5.8') == ('real', 'P1', 'P2', 'P3')
+    assert S.wirings('E171', 'K-N_x4') == S.wirings()
 
 
 def test_e167_loader_reads_only_its_committed_lock(monkeypatch):
@@ -51,12 +53,22 @@ def test_e167_loader_reads_only_its_committed_lock(monkeypatch):
         load_e167('DA0-D5.8', 'real')
 
 
+def test_e171_loader_passes_the_variant(monkeypatch):
+    """E171's source reads a variant through E171_score's `load_variant_run`, the variant as the arm, on the APL16 panel."""
+    from experiments import E171_score as E
+    seen = []
+    monkeypatch.setattr(E, 'load_variant_run', lambda pt: seen.append((pt.arm, pt.panel, pt.wiring)) or 'run')
+    assert S.SOURCES['E171']('F-N_x4', 'P2') == 'run'
+    assert seen == [('F-N_x4', 'apl16', 'P2')]
+
+
 def test_names_are_ascii_file_names():
     """Every source's arms as the templates name them make file names of letters, digits, '_', '-' and '.' only."""
     import re
     for name in ('stage__E141__D1.8_inhadd1000', 'stage__E144__L_D5.8__real', 'stage__E149__A1e46',
                  'stage__E158__a1000_k5p832_b1', 'stage__E102__gain_fixed', 'stage__E162__U0.3',
-                 'stage__E167__DA0-D5.8', 'stage__E167__R-KS-D5.8'):
+                 'stage__E167__DA0-D5.8', 'stage__E167__R-KS-D5.8', 'stage__E171__F-N_x4',
+                 'stage__E171__K-N_x1000'):
         S.parse_stage(name)
         assert re.fullmatch(r'[A-Za-z0-9_.-]+', name)
 
