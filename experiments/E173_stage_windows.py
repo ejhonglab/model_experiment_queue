@@ -80,6 +80,12 @@ LOCK_COPY = H.HERE / 'experiments' / 'E173_lock.json'
 RULINGS_NAME = 'rulings.json'
 RULINGS_COPY = H.HERE / 'experiments' / 'E173_rulings.json'
 IDENTITY_JSON = 'identity.json'
+IDENTITY_CSV = 'identity.csv'
+IDENTITY_PROBE2 = 'identity_probe2.csv'
+# the identities made again through the edited script after the rulings, beside the first files (the rulings' edit 3)
+AFTER_JSON = 'identity_after_rulings.json'
+AFTER_CSV = 'identity_after_rulings.csv'
+AFTER_PROBE2 = 'identity_probe2_after_rulings.csv'
 FRAMES_TABLE = 'frames_window_means.parquet'
 PLANNER = 'a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-10 11:22'
 ENTRY = ("experiment_priorities.md item E173 (planned by a Fable subagent, claude-fable-5-2, spawned from viki "
@@ -349,11 +355,115 @@ CODE_FILES: Tuple[str, ...] = (
     'kcq/stage_readings.py')
 
 # ---------------------------------------------------------------------------
-# rulings on OPEN_POINTS (the planner's; None until ruled)
-
-RULINGS: Optional[dict] = None
-RULINGS_PLANNER: Optional[str] = None
-RULINGS_NOTES: Tuple[str, ...] = ()
+# the rulings on the lock's open points and on identity 7 (notes/E173_rulings.md), recorded before part flies
+RULINGS_PLANNER = 'a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-10 12:27'
+RULED = ("2026-12-10, before any statistic by window was read beyond identity 7's (no part flies, steps, change, "
+         "models, beside or score had run)")
+RULINGS_NOTES: Tuple[str, ...] = ('notes/E173_rulings.md',)
+PROBE_TOL_RULED = 0.010              # identity 7 as ruled: on the unrounded value, one unit of the probe's last digit
+RULINGS: Dict[str, object] = dict(
+    source=("notes/E173_rulings.md, 'Before any statistic by window was read: the lock's open points and identity "
+            "7' (planned by " + RULINGS_PLANNER + "), with its section 'The edits' (8 edits, applied by atlas's Opus "
+            "code subagent)"),
+    lock=("the lock stands byte for byte (content sha256 9e6a6557ff49...), and identity.json, identity.csv and "
+          "identity_probe2.csv as written on 2026-12-10 12:24; where a ruling makes a line of the lock precise, adds "
+          "to it or differs from it (identity 7's tolerance), the ruling is of record"),
+    entry=("no class, outcome, threshold, window, name or chance of the entry changes; its 'Probe 2 is reproduced' "
+           "is given a tolerance; nothing is chosen, and no class or reading of record changes"),
+    identity_7=("changed against the lock and made precise against the entry, which gives no tolerance: a number of "
+                "probe 2 is reproduced where the committed code's unrounded value lies within PROBE_TOL_RULED "
+                "(0.010, one unit of the probe's last digit) of the quoted one; 36 of 36, largest difference 0.0067; "
+                "at two decimals, the lock's reading, 34 of 36 (the boutons' mid-window step 0.3747 against 0.38, "
+                "the claws' late-window crude error of the fitted model 0.9133 against 0.92), which stays beside; it "
+                "is not (z); ruled with the two misses in view, which the write-up says; the probe was not saved, "
+                "nothing is run to find its arithmetic, and from here the committed code's values are the ones "
+                "quoted"),
+    points={
+        'P1': ("stands as locked: closed, the frames at 0.0, 0.2 and 0.4 s, as every window of the per-ROI table is "
+               "closed; the onset window has no table to return and is made by the function that returns the other "
+               "five; it is three frames, the first at the onset itself, outside the window of record; a class or "
+               "letter that rests on it alone is written 'at the onset window only'"),
+        'P2': ("stands as locked: the windows are the per-ROI table's own, which identity 1 returns from the frames; "
+               "early and late, the class's two windows, share no frame; mid shares one with each, so the three are "
+               "not a partition of the window of record (15 frames against 13)"),
+        'P3': ("stands as locked: one pre-odor level and one noise unit, a single frame's SD, in every window; the "
+               "windows hold 3, 3, 6, 6, 10 and 13 frames, so a shorter window's mean is noisier in that unit, "
+               "which the write-up says beside every response rate by window"),
+        'P4': ("stands as locked: one criterion per window and stage, by the rule that set the megamat somata's "
+               "level; a reading beside, and a letter that differs under it is a near-tie"),
+        'P5': ("made precise: not windowed, as locked; the entry's 'recorded' is met in the note, which gives the "
+               "lab's window in the loader's own terms (the response statistic, the number of volumes after onset "
+               "and the volume rate with which the processed dF/F tables were made) from the settings and the "
+               "tables' metadata on hand, read and not computed again, or says that the files on hand do not give "
+               "them (the stage lock's window for the dendrites is empty); every step by window has the same "
+               "dendrites"),
+        'P6': ("stands as locked: E142's pairing, which identity 4 returns; a stage's halves share no fly, and "
+               "within a half the dendrites are the same early and late; all seven dendrite flies against each "
+               "bouton half beside, as locked"),
+        'P7': ("made precise: the class as locked (the response-rate part over the seven odors, late >= 1.5 x early "
+               "on each half); the seven were chosen on the window of record, which holds six late frames and three "
+               "early ones, so beside it the same ratio over all 17 odors and over the ten others, on each half and "
+               "on all flies; a 'grows' on the seven that the 17 do not show on both halves is a near-tie, written "
+               "'on the seven odors chosen on the record'"),
+        'P8': ("made precise: the class as locked (A1 on T, the mean over T of each wiring's bouton error, lower "
+               "than on the window of record by more than 0.030 against both halves, any other window); an error is "
+               "in its window's own one-fly units, so beside every fall the same fall in the window of record's "
+               "units (the wirings' mean views, each part's error times the window's unit over the record's), the "
+               "number of T wirings whose own fall is above the margin, and the class on the wirings' mean views; a "
+               "class that holds in the window's own units and not in the record's is a near-tie; the letter names "
+               "the windows that make it, and one made by the onset window alone is written '(a), at the onset "
+               "window only'"),
+        'P9': ("stands as locked, for identity 7 only: of the two readings, the one that returns the probe's value "
+               "on the window of record; both are tabled, and no class or outcome reads a correlation"),
+        'P10': ("stands as locked, for identity 7 only: the probe's crude reading of A1's saved entries; design item "
+                "5 reads the model again against each window's flies (P8)"),
+        'P11': ("stands as locked: the four classes of the groups the entry names, each with the window's bouton and "
+                "claw errors and the family's spreads in the window, everything else from the records; identity 5 "
+                "returns all four on the window of record; descriptions, and (d) names the class, the window and "
+                "the criterion reading"),
+        'P12': 'stands as locked',
+        'P13': ("made precise: as locked, with each fly's own late minus early entries and late over early response "
+                "rate beside (part_change_flies.csv) and their range in the summary; four flies give 35 distinct "
+                "resamples and five give 126, so an interval is a description; no class of this experiment reads "
+                "it, and what E175 reads from it is for E175's lock"),
+        'P14': ("stands as locked: one fly, a description; identity 6 returns its 0.5 to 3 s reading; its pre-odor "
+                "window (-5 to -0.2 s) is not megamat's soma flies' (-10 to -0.5 s), which the write-up says"),
+        'P15': ("stands as locked: the two arms that have permuted controls; the APL->bouton arms are read for "
+                "E142's class only, and the arm at none has runs on one wiring of eight, as E142 left it, and is "
+                "not read"),
+    },
+    departures=dict(
+        identities_again=("after the edits and before part flies the identities are made again through the edited "
+                          "script and written beside the first files (identity_after_rulings.json, "
+                          "identity_after_rulings.csv, identity_probe2_after_rulings.csv), never over them; every "
+                          "later part refuses without that record, passed under the lock and made by the script as "
+                          "it stands; a failure of identities 1 to 6 there is an error of the edits, fixed before "
+                          "any read, and is not (z)"),
+        frames_table=("frames_window_means.parquet is not rewritten; the frames read again must equal it value for "
+                      "value, and its sha256 stays the one in identity.json"),
+        identity_counts=("identity 5's 89 rows are 81 comparisons and eight rows of the arm that is not read; a row "
+                         "that compares nothing is counted apart"),
+        letter=("as coded: the first of (z), (a), (b), (c) on the stage's criterion, (d) beside; (z) reads the "
+                "identities made again; beside every letter, the letter at the matched response rate, the step's "
+                "class on all 17 odors, on both parts and with all seven dendrite flies against each half, and the "
+                "models' class in the record's units and on the wirings' mean views"),
+        near_ties=("a near-tie (rule 5) is a letter that differs at the matched response rate; a 'grows' that "
+                   "differs between the seven odors and all 17, between the response-rate part and both parts, or "
+                   "between E142's pairing and all seven dendrite flies; a 'nearer' that differs between the mean "
+                   "over T and the wirings' mean views, or between the window's own units and the record's; it is "
+                   "written as one and changes no letter, and nothing is run to settle one"),
+        c_and_e175=("(c) reads as the entry writes it; where it is a near-tie the note says so, and what E175 keeps "
+                    "is ruled with E175's lock"),
+        dirty_checkout=("the lock and identity.json record olfsysm's checkout as dirty; atlas names the uncommitted "
+                        "files in the Status before part flies; the identities made again and the parts run on one "
+                        "state of the four checkouts, and the identities are made again first if it changes"),
+        edits_before_reads=("every edit is committed with its tests before part flies; between parts only an error "
+                            "is fixed, named in chat.md first, with the first tables kept under a dated name"),
+        tom=("nothing needs Tom's or Yang's word before the parts run; one statement goes to Tom: identity 7's "
+             "tolerance was ruled after two misses at two decimals; on his objection the parts' tables are set "
+             "aside and the letter is (z)"),
+    ),
+)
 
 
 # ---------------------------------------------------------------------------
@@ -789,15 +899,24 @@ def probe_ok(quoted: float, got: float, tol: float = PROBE_TOL) -> bool:
     return bool(np.isfinite(got) and abs(round(float(got), 2) - float(quoted)) <= tol + 1e-12)
 
 
+def probe_reproduced(quoted: float, got: float, tol: float = PROBE_TOL_RULED) -> bool:
+    """A probe number reproduced as ruled (identity 7): `got` finite and within `tol` of `quoted`, unrounded."""
+    return bool(np.isfinite(got) and abs(float(got) - float(quoted)) <= tol + 1e-12)
+
+
 def step_grows(early: float, late: float, factor: float = STEP_GROWS_FACTOR) -> bool:
     """'The step grows' on one set: late >= factor x early (both finite)."""
     return bool(np.isfinite(early) and np.isfinite(late) and late >= factor * early)
 
 
-def step_grows_class(step7: pd.DataFrame, part: str = 'rate', sets: Sequence[str] = HALVES) -> dict:
+def step_grows_class(step7: pd.DataFrame, part: str = 'rate', sets: Sequence[str] = HALVES,
+                     odors: str = 'seven') -> dict:
     """The class on step7 rows (window, fly_set, part, rms; criterion 'stage'): per set early, late, their ratio and
-    whether it grows; holds when it grows on every set of `sets`."""
+    whether it grows; holds when it grows on every set of `sets`. It reads the rows of the odor set `odors` ('seven',
+    the class's; the rulings' P7), where the rows carry one."""
     x = step7[(step7.part == part)]
+    if 'odors' in x:
+        x = x[x.odors == odors]
     per = {}
     for s in sets:
         y = x[x.fly_set == s].set_index('window').rms
@@ -998,32 +1117,56 @@ def no_step_rows(window: str, criterion: str = 'stage') -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def odor_sets() -> Dict[str, List[str]]:
+    """The odor sets of the step's root mean square (the rulings, P7): 'seven' (SEVEN_ODORS, the class's, chosen on the
+    window of record), 'all17' (every odor, no choice) and 'other10' (the ten not among the seven)."""
+    od = odors()
+    return {'seven': list(SEVEN_ODORS), 'all17': od, 'other10': [o for o in od if o not in set(SEVEN_ODORS)]}
+
+
 def step7_rows(steps: pd.DataFrame, window: str, criterion: str = 'stage') -> pd.DataFrame:
-    """The root mean square over SEVEN_ODORS of the dendrites-to-boutons step per fly set and part (and both parts'
-    root mean square, 'strength'); beside, all the dendrite flies against each bouton half ('<half>_all_dendrites')."""
+    """The root mean square over an odor set (column 'odors': 'seven', 'all17', 'other10'; `odor_sets`) of the
+    dendrites-to-boutons step per fly set and part (and both parts' root mean square, 'strength'); beside, all the
+    dendrite flies against each bouton half ('<half>_all_dendrites'). The class reads the rows of 'seven'."""
     P = _P()
-    x = steps[steps.step == 'pn_dendrite->pn_bouton']
-    rows = []
-    for s in FLY_SETS:
-        per = {}
-        for part in ('rate', 'mean'):
-            y = x[(x.fly_set == s) & (x.part == part)].set_index('odor')
-            per[part] = step7_rms(y['down'], y['up'])
-            rows.append(dict(window=window, criterion=criterion, fly_set=s, part=part, rms=per[part]))
-        rows.append(dict(window=window, criterion=criterion, fly_set=s, part='strength', rms=_rms(per.values())))
     dend = P.fly_reference(set_pops(window, 'pn_dendrite', 'all', criterion), odors(), edges(), list(STEP_PARTS)).mean
-    for h in HALVES:
-        b = P.fly_reference(set_pops(window, 'pn_bouton', h, criterion), odors(), edges(), list(STEP_PARTS)).mean
-        for p in STEP_PARTS:
-            rows.append(dict(window=window, criterion=criterion, fly_set=f'{h}_all_dendrites', part=PART_KEY[p],
-                             rms=step7_rms(b[p], dend[p])))
+    bh = {h: P.fly_reference(set_pops(window, 'pn_bouton', h, criterion), odors(), edges(), list(STEP_PARTS)).mean
+          for h in HALVES}
+    return step7_table(steps, window, criterion, dend, bh)
+
+
+def step7_table(steps: pd.DataFrame, window: str, criterion: str, dend: Mapping[str, pd.Series],
+                bouton_halves: Mapping[str, Mapping[str, pd.Series]]) -> pd.DataFrame:
+    """`step7_rows` from the step table's rows and, for the rows beside, all the dendrite flies' mean entries (`dend`,
+    per part) and each bouton half's (`bouton_halves[half][part]`)."""
+    x = steps[steps.step == 'pn_dendrite->pn_bouton']
+    bh = bouton_halves
+    rows = []
+    for name, oset in odor_sets().items():
+        for s in FLY_SETS:
+            per = {}
+            for part in ('rate', 'mean'):
+                y = x[(x.fly_set == s) & (x.part == part)].set_index('odor')
+                per[part] = step7_rms(y['down'], y['up'], oset)
+                rows.append(dict(window=window, criterion=criterion, odors=name, fly_set=s, part=part, rms=per[part]))
+            rows.append(dict(window=window, criterion=criterion, odors=name, fly_set=s, part='strength',
+                             rms=_rms(per.values())))
+        for h in HALVES:
+            per = {}
+            for p in STEP_PARTS:
+                per[PART_KEY[p]] = step7_rms(bh[h][p], dend[p], oset)
+                rows.append(dict(window=window, criterion=criterion, odors=name, fly_set=f'{h}_all_dendrites',
+                                 part=PART_KEY[p], rms=per[PART_KEY[p]]))
+            rows.append(dict(window=window, criterion=criterion, odors=name, fly_set=f'{h}_all_dendrites',
+                             part='strength', rms=_rms(per.values())))
     return pd.DataFrame(rows)
 
 
 def probe2_rows(windows: Sequence[str] = PROBE2_WINDOWS) -> pd.DataFrame:
     """The planner's probe 2 by committed code (PROBE2_DEFINITIONS), each number beside its quoted value: per window
     the boutons' and claws' response rate and spread, the boutons' step of the seven odors and correlation with the
-    dendrites (both readings), and the fitted model's entries in the window's crude one-fly unit."""
+    dendrites (both readings), and the fitted model's entries in the window's crude one-fly unit; 'ok' the lock's
+    reading at two decimals (`probe_ok`), 'abs_diff' and 'reproduced' the ruled one (`probe_reproduced`)."""
     E142 = _E142()
     od = odors()
     dend_pop = recorded_population('pn_dendrite')
@@ -1047,12 +1190,15 @@ def probe2_rows(windows: Sequence[str] = PROBE2_WINDOWS) -> pd.DataFrame:
             for k, v in got.items():
                 q = PROBE2.get(f'{st}/{k}', {}).get(w)
                 rows.append(dict(window=w, stage=st, row=k, quoted=q, got=float(v),
-                                 ok=(probe_ok(q, v) if q is not None else None)))
+                                 ok=(probe_ok(q, v) if q is not None else None),
+                                 abs_diff=(abs(float(v) - q) if q is not None else np.nan),
+                                 reproduced=(probe_reproduced(q, v) if q is not None else None)))
             if w == RECORD:
                 for (s2, o), q in PROBE2_RECORD_ENTRIES.items():
                     if s2 == st:
                         rows.append(dict(window=w, stage=st, row=f'entry_{o}', quoted=q, got=float(m[o]),
-                                         ok=probe_ok(q, float(m[o]))))
+                                         ok=probe_ok(q, float(m[o])), abs_diff=abs(float(m[o]) - q),
+                                         reproduced=probe_reproduced(q, float(m[o]))))
     return pd.DataFrame(rows)
 
 
@@ -1142,12 +1288,31 @@ def with_stage_error(vals: Mapping[str, Mapping[str, float]]) -> Dict[str, Dict[
 NOT_WINDOWED: Tuple[str, ...] = ('pn_dendrite', 'kc_soma')
 
 
+def part_keys(stages: Sequence[str] = WINDOW_STAGES) -> List[str]:
+    """`StageLoss`'s keys of the two strength parts' errors of the wirings' mean views at `stages`."""
+    return [f'{st}_part_{p.replace("/", "_")}' for st in stages for p in STEP_PARTS]
+
+
+def unit_rows(window: str, half: Optional[str], criterion: str = 'stage') -> List[dict]:
+    """The one-fly unit of each strength part of the reference the scorer reads (E136's `Flies` of the half over the
+    window: all the window's flies' units), per windowed stage."""
+    fl = flies_for(window, half, WINDOW_STAGES, 'measure', criterion)
+    rows = []
+    for st in WINDOW_STAGES:
+        ref = fl.reference(st, odors())
+        for p in STEP_PARTS:
+            rows.append(dict(window=window, criterion=criterion, half='all' if half is None else half, stage=st,
+                             part=PART_KEY[p], one_fly_unit=float(ref.one_fly[p])))
+    return rows
+
+
 def models_values(window: str, half: Optional[str], criterion: str = 'stage',
                   recorded: Optional[Mapping[str, Mapping[str, Dict[str, float]]]] = None,
                   variants: Optional[Mapping[str, tuple]] = None) -> Dict[str, Dict[str, Dict[str, float]]]:
     """Per variant, per wiring and 'common', the four stage errors with the boutons and claws read against the window
     and the dendrites and somata as recorded (`recorded`: the same from the window of record, else read here), with
-    the stage error and its downstream part."""
+    the stage error and its downstream part; the 'common' row also holds the two strength parts' errors at the boutons
+    and claws ('<stage>_part_strength_rate', '<stage>_part_strength_mean'; `StageLoss`'s, the rulings' P8)."""
     variants = all_variants() if variants is None else variants
     out = {}
     for g, (v, ws, _, _) in variants.items():
@@ -1155,6 +1320,7 @@ def models_values(window: str, half: Optional[str], criterion: str = 'stage',
         if sc is None:
             continue
         vals = stage_values(sc, WINDOW_STAGES)
+        vals['common'].update({k: float(sc[0][k]) for k in part_keys()})
         rec = stage_values(score_window(v, ws, RECORD, half, NOT_WINDOWED), NOT_WINDOWED) if recorded is None \
             else recorded[v]
         out[v] = with_stage_error({w: {**rec[w], **vals[w]} for w in vals})
@@ -1478,8 +1644,10 @@ def _max_abs(a, b) -> float:
     return float(np.nanmax(np.where(np.isnan(d), np.inf, d))) if d.size else 0.0
 
 
-def _row(identity: str, item: str, diff: float, tol: float = IDENTITY_TOL, **extra) -> dict:
-    return dict(identity=identity, item=item, max_abs_diff=float(diff), tol=tol, passed=bool(diff <= tol), **extra)
+def _row(identity: str, item: str, diff: float, tol: float = IDENTITY_TOL, compared: bool = True, **extra) -> dict:
+    """One identity row; `compared` False for a row that compares nothing (counted apart; the rulings' edit 3)."""
+    return dict(identity=identity, item=item, max_abs_diff=float(diff), tol=tol, passed=bool(diff <= tol),
+                compared=bool(compared), **extra)
 
 
 def identity_frames(lock: Mapping, log=print) -> Tuple[List[dict], pd.DataFrame]:
@@ -1635,7 +1803,8 @@ def identity_models(log=print) -> Tuple[List[dict], dict]:
             s = saved.get(v, {}).get(w)
             if w not in mega.get(v, {}):
                 # a class-only variant with a run missing is not read, and E142's score has none of its wirings
-                rows.append(_row('5_models', f'{v}|{w}', 0.0 if s is None else np.inf, note='not read: a run missing'))
+                rows.append(_row('5_models', f'{v}|{w}', 0.0 if s is None else np.inf, compared=s is not None,
+                                 note='not read: a run missing'))
                 continue
             if s is None:
                 rows.append(_row('5_models', f'{v}|{w}', np.inf, note='no saved score'))
@@ -1668,20 +1837,69 @@ IDENTITY_PARTS: Tuple[str, ...] = ('1_frames', '2_populations', '3_references', 
                                    '6_same_fly', '7_probe2')
 
 
+def frames_match(new: pd.DataFrame, old: pd.DataFrame) -> bool:
+    """The frames read again equal the frames' table written by the first identities, value for value (NaN where it
+    has NaN), with the same columns and rows in the same order."""
+    if list(new.columns) != list(old.columns) or len(new) != len(old):
+        return False
+    for c in new.columns:
+        a, b = new[c].to_numpy(), old[c].to_numpy()
+        if a.dtype.kind in 'fc' or b.dtype.kind in 'fc':
+            a, b = a.astype(float), b.astype(float)
+            if not np.array_equal(np.isnan(a), np.isnan(b)) or not np.array_equal(a[~np.isnan(a)], b[~np.isnan(b)]):
+                return False
+        elif not np.array_equal(a.astype(str), b.astype(str)):
+            return False
+    return True
+
+
+def code_sha256() -> Dict[str, str]:
+    """The sha256 of the script and of every file of CODE_FILES as they stand."""
+    return {c: _sha256_file(H.HERE / c) for c in dict.fromkeys((SCRIPT, *CODE_FILES))}
+
+
+def identity_summary(tab: pd.DataFrame) -> Dict[str, dict]:
+    """Per identity: rows, rows compared and not read, passed, the largest difference over the rows compared; for
+    7_probe2 the count at two decimals (the lock's reading) and the rows it misses."""
+    by = {}
+    for k in IDENTITY_PARTS:
+        x = tab[tab.identity == k]
+        c = x[x.compared.astype(bool)]
+        rec = dict(n=int(len(x)), n_compared=int(len(c)), n_not_read=int(len(x) - len(c)),
+                   passed=bool(len(x) > 0 and x.passed.all()),
+                   max_abs_diff=float(c.max_abs_diff.max()) if len(c) else np.nan)
+        if k == '7_probe2' and 'two_decimals' in x:
+            rec['n_two_decimals'] = int(x.two_decimals.astype(bool).sum())
+            rec['not_two_decimals'] = x[~x.two_decimals.astype(bool)].item.tolist()
+        by[k] = rec
+    return by
+
+
 def identities(log=print) -> dict:
-    """The identities (IDENTITIES) under the committed lock: identity.csv (one row per item), identity.json (passed,
-    by identity, the lock's sha256, the frames' table's sha256, the record's classes) and frames_window_means.parquet;
-    outcome (z) if any fails."""
+    """The identities (IDENTITIES) made again through the script as it stands, after the rulings (their edit 3), under
+    the committed lock: identity_after_rulings.csv (one row per item; `compared` False for a row that compares nothing),
+    identity_probe2_after_rulings.csv and identity_after_rulings.json (passed, per identity its counts, the lock's
+    sha256, the frames' table's sha256, the record's classes, the sha256 of the script and of CODE_FILES, E136's
+    FIT_PART). The first files (identity.json, identity.csv, identity_probe2.csv, of 2026-12-10 12:24) are never
+    written, nor is frames_window_means.parquet: the frames are read again and must equal it value for value, its
+    sha256 the one identity.json records. Identity 7 is read as ruled (`probe_reproduced`, within PROBE_TOL_RULED of
+    the unrounded value), the lock's two decimals (`probe_ok`) beside. A failure of identities 1 to 6 here is an error
+    of the edits (the rulings), not (z)."""
     lock = require_lock()
+    first = results_dir() / IDENTITY_JSON
+    if not first.exists():
+        raise RuntimeError(f'{first.name}: the first identities are missing; the frames\' table has no record')
+    p = frames_table_path()
+    want = json.loads(first.read_text()).get('frames_table_sha256')
+    if not p.exists() or _sha256_file(p) != want:
+        raise ValueError(f"{p.name} is missing or differs from identity.json's sha256")
     bad = check_inventory(lock)
     if bad:
         raise ValueError(f"saved runs differ from the lock's inventory: {bad[:5]}")
     t0 = time.time()
     rows, frames = identity_frames(lock, log)
-    p = frames_table_path()
-    tmp = p.with_name(f'.{p.name}.{_host()}.tmp')
-    frames.to_parquet(tmp, index=False)
-    tmp.replace(p)
+    same = frames_match(frames, pd.read_parquet(p))
+    rows.append(_row('1_frames', f'{FRAMES_TABLE}|read_again', 0.0 if same else np.inf))
     rows += identity_populations()
     rows += identity_references(log)
     rows += identity_step_table(log)
@@ -1690,59 +1908,92 @@ def identities(log=print) -> dict:
     rows += identity_same_fly()
     pr = probe2_rows()
     for r in pr.itertuples():
-        if r.ok is None:
+        if r.quoted is None or not np.isfinite(r.quoted):
             continue
-        rows.append(dict(identity='7_probe2', item=f'{r.stage}|{r.row}|{r.window}', max_abs_diff=abs(
-            round(float(r.got), 2) - float(r.quoted)), tol=PROBE_TOL, passed=bool(r.ok), got=float(r.got),
-            quoted=float(r.quoted)))
+        rows.append(dict(identity='7_probe2', item=f'{r.stage}|{r.row}|{r.window}', max_abs_diff=float(r.abs_diff),
+                         tol=PROBE_TOL_RULED, passed=bool(r.reproduced), compared=True, two_decimals=bool(r.ok),
+                         got=float(r.got), quoted=float(r.quoted)))
     tab = pd.DataFrame(rows)
-    _write_csv(tab, 'identity.csv')
-    _write_csv(pr, 'identity_probe2.csv')
-    by = {k: dict(n=int((tab.identity == k).sum()), passed=bool(tab[tab.identity == k].passed.all()),
-                  max_abs_diff=float(tab[tab.identity == k].max_abs_diff.max()))
-          for k in IDENTITY_PARTS}
-    rec = dict(experiment=EXPERIMENT, part='identities', passed=bool(all(v['passed'] for v in by.values())),
+    _write_csv(tab, AFTER_CSV)
+    _write_csv(pr, AFTER_PROBE2)
+    by = identity_summary(tab)
+    rec = dict(experiment=EXPERIMENT, part='identities after the rulings', passed=bool(all(v['passed'] for v in
+                                                                                         by.values())),
                by_identity=by, failed=tab[~tab.passed].item.tolist(), lock_sha256=lock['sha256'],
-               frames_table=FRAMES_TABLE, frames_table_sha256=_sha256_file(p), record_classes=mrec['classes'],
-               probe2_table='identity_probe2.csv', seconds=round(time.time() - t0, 1),
+               frames_table=FRAMES_TABLE, frames_table_sha256=_sha256_file(p), frames_read_again_equal=bool(same),
+               first_record=IDENTITY_JSON, first_record_sha256=_sha256_file(first), record_classes=mrec['classes'],
+               probe2_table=AFTER_PROBE2, probe_tol_ruled=PROBE_TOL_RULED, script_sha256=_sha256_file(H.HERE / SCRIPT),
+               code_sha256=code_sha256(), e136_fit_part=int(_E136().FIT_PART), seconds=round(time.time() - t0, 1),
                commits=H.code_commits(), host=_host(), time=_now())
-    _write_json(results_dir() / IDENTITY_JSON, rec)
-    log(f"identities: passed {rec['passed']}; " + ', '.join(f"{k} {v['n']} max {v['max_abs_diff']:.2e}"
-                                                            for k, v in by.items()))
+    _write_json(results_dir() / AFTER_JSON, rec)
+    log(f"identities (after the rulings): passed {rec['passed']}; " +
+        ', '.join(f"{k} {v['n_compared']}/{v['n']} max {v['max_abs_diff']:.2e}" for k, v in by.items()))
     return rec
 
 
 # ---------------------------------------------------------------------------
 # the rulings on OPEN_POINTS (recorded before every later part)
 
+def _sha_or_none(p: Path) -> Optional[str]:
+    return _sha256_file(p) if p.exists() else None
+
+
 def rulings_contents() -> dict:
-    """The rulings' record: RULINGS, the planner, the notes with their sha256, the lock's sha256 and identity.json's."""
+    """The rulings' record: RULINGS, the planner, when it was ruled (RULED), the notes with their sha256, the lock's
+    sha256, and the sha256 of identity.json, identity.csv and identity_probe2.csv (the first identities, the reading at
+    two decimals) and of identity_after_rulings.json (the identities made again)."""
     lock = require_lock(check=False)
-    ip = results_dir() / IDENTITY_JSON
+    d = results_dir()
     notes = {n: _sha256_file(_shared(n)) for n in RULINGS_NOTES}
     return json.loads(json.dumps(_jsonable(dict(
         experiment=EXPERIMENT, record="the planner's rulings on the lock's open points (not the lock)",
-        planner=RULINGS_PLANNER, rulings=RULINGS, notes=list(RULINGS_NOTES), notes_sha256=notes,
-        lock_sha256=lock['sha256'], identity_json_sha256=_sha256_file(ip) if ip.exists() else None, host=_host(),
-        time=_now()))))
+        planner=RULINGS_PLANNER, ruled=RULED, rulings=RULINGS, notes=list(RULINGS_NOTES), notes_sha256=notes,
+        lock_sha256=lock['sha256'], identity_json_sha256=_sha_or_none(d / IDENTITY_JSON),
+        identity_csv_sha256=_sha_or_none(d / IDENTITY_CSV), identity_probe2_sha256=_sha_or_none(d / IDENTITY_PROBE2),
+        identity_after_rulings_json_sha256=_sha_or_none(d / AFTER_JSON), host=_host(), time=_now()))))
 
 
 def _strip(d: Mapping) -> dict:
     return {k: v for k, v in d.items() if k not in ('time', 'host')}
 
 
+def check_points(rulings: Optional[Mapping]) -> None:
+    """RULINGS rules on every open point of the lock and on no other (PermissionError otherwise)."""
+    if rulings is None:
+        raise PermissionError("no rulings yet: the planner rules on the lock's OPEN_POINTS first")
+    got = sorted((rulings.get('points') or {}), key=lambda k: int(k[1:]))
+    want = [p['id'] for p in OPEN_POINTS]
+    if got != want:
+        raise PermissionError(f"RULINGS['points'] ({got}) are not the lock's open points ({want})")
+
+
+def after_record(lock: Mapping, check_script: bool = True) -> dict:
+    """identity_after_rulings.json: passed, under the lock's sha256 and, with `check_script`, made by the script as it
+    stands (RuntimeError otherwise)."""
+    ip = results_dir() / AFTER_JSON
+    if not ip.exists():
+        raise RuntimeError(f'{ip.name} is missing: the identities are made again after the rulings first')
+    rec = json.loads(ip.read_text())
+    if not rec.get('passed'):
+        raise RuntimeError(f'{ip.name}: an identity failed (identities 1 to 6: an error of the edits, fixed first)')
+    if rec.get('lock_sha256') != lock['sha256']:
+        raise RuntimeError(f'{ip.name} was not made under the committed lock')
+    if check_script and rec.get('script_sha256') != _sha256_file(H.HERE / SCRIPT):
+        raise RuntimeError(f'{ip.name} was made by another state of {SCRIPT}: the identities are made again first')
+    return rec
+
+
 def make_rulings_record() -> dict:
     """Writes the planner's rulings on OPEN_POINTS to experiments/E173_rulings.json and results/.../rulings.json (the
-    same bytes), after the committed lock and passed identities; refuses while RULINGS is None or to rewrite one that
-    differs. Then commit the copy."""
-    if RULINGS is None:
-        raise PermissionError("no rulings yet: the planner rules on the lock's OPEN_POINTS first")
+    same bytes), after the committed lock and the identities made again (identity_after_rulings.json, passed); refuses
+    while RULINGS does not rule on every open point, while the ruling's note is not in the shared directory, or to
+    rewrite a record that differs. Then commit the copy."""
+    check_points(RULINGS)
+    missing = [n for n in RULINGS_NOTES if not _shared(n).exists()]
+    if not RULINGS_NOTES or missing:
+        raise PermissionError(f'the ruling\'s note is not in the shared directory: {missing or "none named"}')
     lock = require_lock()
-    ip = results_dir() / IDENTITY_JSON
-    if not ip.exists() or not json.loads(ip.read_text()).get('passed'):
-        raise RuntimeError('identity.json is missing or an identity failed: outcome (z), it stops at the lock')
-    if json.loads(ip.read_text()).get('lock_sha256') != lock['sha256']:
-        raise RuntimeError('identity.json was not read under the committed lock')
+    after_record(lock)
     rec = rulings_contents()
     shared = results_dir() / RULINGS_NAME
     old_p = RULINGS_COPY if RULINGS_COPY.exists() else (shared if shared.exists() else None)
@@ -1760,11 +2011,13 @@ def make_rulings_record() -> dict:
 
 
 def require_rulings(check: bool = True) -> dict:
-    """The committed rulings record, the same bytes as results/.../rulings.json, with the code's RULINGS and the
-    committed lock's sha256 (PermissionError before; ValueError for a record that differs)."""
+    """The committed rulings record, the same bytes as results/.../rulings.json, with the code's RULINGS (ruling on
+    every open point) and the committed lock's sha256 (PermissionError before; ValueError for a record that
+    differs)."""
     from kcq import stage_readings as R
     if RULINGS is None or not RULINGS_COPY.exists():
         raise PermissionError("no rulings on the lock's open points yet: no statistic by window is read before them")
+    check_points(RULINGS)
     if not R._committed(RULINGS_COPY):
         raise PermissionError(f'{RULINGS_COPY.name} is not committed (or has uncommitted changes)')
     shared = results_dir() / RULINGS_NAME
@@ -1781,11 +2034,11 @@ def require_rulings(check: bool = True) -> dict:
 
 
 def _gate() -> Tuple[dict, dict]:
+    """The committed lock, the committed rulings, and identity_after_rulings.json passed under the lock and made by the
+    script as it stands (the rulings' edit 3)."""
     lock = require_lock()
     rul = require_rulings()
-    ip = results_dir() / IDENTITY_JSON
-    if not ip.exists() or not json.loads(ip.read_text()).get('passed'):
-        raise RuntimeError('an identity failed or is missing: outcome (z), it stops at the lock')
+    after_record(lock)
     return lock, rul
 
 
@@ -1839,7 +2092,8 @@ def part_flies(log=print) -> pd.DataFrame:
 def part_steps(log=print) -> pd.DataFrame:
     """Design item 3: per window and criterion reading, the steps (part_steps.csv), their summary
     (part_steps_summary.csv), the no-step entries (part_no_step_entries.csv) and yardstick errors (part_no_step.csv),
-    and the seven odors' root mean square step (part_step7.csv)."""
+    and the root mean square step (part_step7.csv) over the seven odors and, beside (the rulings' P7), over all 17 and
+    over the ten others (column 'odors')."""
     lock, rul = _gate()
     t0 = time.time()
     steps, summ, ent, ns, s7 = [], [], [], [], []
@@ -1865,13 +2119,33 @@ def part_steps(log=print) -> pd.DataFrame:
 # ---------------------------------------------------------------------------
 # design item 4: the change over the pulse
 
-def change_rows(criterion: str = 'stage') -> Tuple[pd.DataFrame, pd.DataFrame]:
+def fly_change_table(flies: Sequence[str], early: Mapping[str, pd.DataFrame], late: Mapping[str, pd.DataFrame],
+                     rate_early: Sequence[float], rate_late: Sequence[float]) -> pd.DataFrame:
+    """Each fly's own change over the pulse (the rulings, P13): per fly its response rate early and late and late over
+    early (quantity 'response_rate', odor 'all'), and per strength part ('rate', 'mean'; `early` and `late` flies x
+    odors) and odor the fly's entry early and late and their difference ('change', late minus early)."""
+    rows = []
+    for i, f in enumerate(flies):
+        e, l = float(rate_early[i]), float(rate_late[i])
+        rows.append(dict(fly=f, quantity='response_rate', odor='all', early=e, late=l, change=l - e,
+                         late_over_early=(l / e if e else np.nan)))
+    for part, E_ in early.items():
+        L_ = late[part]
+        for f in flies:
+            for o in E_.columns:
+                e, l = float(E_.loc[f, o]), float(L_.loc[f, o])
+                rows.append(dict(fly=f, quantity=part, odor=o, early=e, late=l, change=l - e, late_over_early=np.nan))
+    return pd.DataFrame(rows)
+
+
+def change_rows(criterion: str = 'stage') -> Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """Late minus early by odor at each windowed stage and part (the flies' mean entries; `paired_change`), the
-    response rate's late over early with its interval, and the agreement of the boutons' and the claws' changes over
-    the odors (Pearson r with its interval, the odors with the same sign, those outside zero at both)."""
+    response rate's late over early with its interval and the range of the flies' own (fly_min, fly_max), and the
+    agreement of the boutons' and the claws' changes over the odors (Pearson r with its interval, the odors with the
+    same sign, those outside zero at both); and each fly's own change (`fly_change_table`, the rulings' P13)."""
     od = odors()
     rng = np.random.default_rng(CHANGE_SEED)
-    per, draws_of, rate_rows = [], {}, []
+    per, draws_of, rate_rows, fly_rows = [], {}, [], []
     for st in WINDOW_STAGES:
         e = reference(fly_pops(window_full(EARLY, [st], criterion)[st]), STEP_PARTS)
         l = reference(fly_pops(window_full(LATE, [st], criterion)[st]), STEP_PARTS)
@@ -1895,9 +2169,15 @@ def change_rows(criterion: str = 'stage') -> Tuple[pd.DataFrame, pd.DataFrame]:
         ratios = re[draws].mean(axis=1), rl[draws].mean(axis=1)
         q = ((1 - CHANGE_CI) / 2, 1 - (1 - CHANGE_CI) / 2)
         b = ratios[1] / ratios[0]
+        own = rl / re
         rate_rows.append(dict(criterion=criterion, stage=st, rate_early=float(re.mean()), rate_late=float(rl.mean()),
                               late_over_early=float(rl.mean() / re.mean()), lo=float(np.quantile(b, q[0])),
-                              hi=float(np.quantile(b, q[1]))))
+                              hi=float(np.quantile(b, q[1])), fly_min=float(np.min(own)), fly_max=float(np.max(own))))
+        ft = fly_change_table(list(e.flies), {PART_KEY[p]: e.parts[p].reindex(columns=od) for p in STEP_PARTS},
+                              {PART_KEY[p]: l.parts[p].reindex(columns=od) for p in STEP_PARTS}, re, rl)
+        if list(pe.flies) != list(e.flies):
+            raise RuntimeError(f'{st}: the flies of the rates and of the entries differ')
+        fly_rows.append(ft.assign(criterion=criterion, stage=st))
     tab = pd.DataFrame(per)
     agree = []
     q = ((1 - CHANGE_CI) / 2, 1 - (1 - CHANGE_CI) / 2)
@@ -1912,22 +2192,27 @@ def change_rows(criterion: str = 'stage') -> Tuple[pd.DataFrame, pd.DataFrame]:
                           n_same_sign=int((np.sign(b.change.reindex(od)) == np.sign(c.change.reindex(od))).sum()),
                           n_odors=len(od), outside_both_same=' '.join(o for o in both if b.outside[o] == c.outside[o]),
                           outside_both_opposite=' '.join(o for o in both if b.outside[o] != c.outside[o])))
-    return tab, pd.concat([pd.DataFrame(agree), pd.DataFrame(rate_rows)], ignore_index=True, sort=False)
+    flies_tab = pd.concat(fly_rows, ignore_index=True)
+    flies_tab = flies_tab[['criterion', 'stage'] + [c for c in flies_tab.columns if c not in ('criterion', 'stage')]]
+    return tab, pd.concat([pd.DataFrame(agree), pd.DataFrame(rate_rows)], ignore_index=True, sort=False), flies_tab
 
 
 def part_change(log=print) -> pd.DataFrame:
-    """Design item 4: part_change.csv (late minus early by odor) and part_change_summary.csv (the agreement and the
-    response rates' late over early), at both criterion readings."""
+    """Design item 4: part_change.csv (late minus early by odor), part_change_summary.csv (the agreement and the
+    response rates' late over early, with the range of the flies' own) and part_change_flies.csv (each fly's own
+    change; the rulings' P13), at both criterion readings."""
     lock, rul = _gate()
     t0 = time.time()
-    tabs, sums = [], []
+    tabs, sums, flies = [], [], []
     for c in CRITERIA:
-        t, s = change_rows(c)
+        t, s, f = change_rows(c)
         tabs.append(t)
         sums.append(s)
+        flies.append(f)
     out = pd.concat(tabs, ignore_index=True)
     _write_csv(out, 'part_change.csv')
     _write_csv(pd.concat(sums, ignore_index=True), 'part_change_summary.csv')
+    _write_csv(pd.concat(flies, ignore_index=True), 'part_change_flies.csv')
     provenance('part_change', lock, rul, seconds=round(time.time() - t0, 1))
     log(f'change: ({time.time() - t0:.0f} s)')
     return out
@@ -1939,8 +2224,10 @@ def part_change(log=print) -> pd.DataFrame:
 def part_models(log=print) -> pd.DataFrame:
     """Design item 5: every variant's stage errors per window, half and criterion reading (part_models.csv: per wiring
     and 'common', the four stages with the boutons and claws read against the window, the stage error and its
-    downstream part), and CLASS_READS per window against the held-out half with the classes' rows
-    (part_models_classes.json; at both criterion readings)."""
+    downstream part; on the 'common' rows the two strength parts' errors at the boutons and claws),
+    part_models_units.csv (the one-fly unit of each part of the reference the scorer read, per window, criterion
+    reading, half and stage; the rulings' P8), and CLASS_READS per window against the held-out half with the classes'
+    rows (part_models_classes.json; at both criterion readings)."""
     lock, rul = _gate()
     bad = check_inventory(lock)
     if bad:
@@ -1948,12 +2235,13 @@ def part_models(log=print) -> pd.DataFrame:
     register_variants()
     t0 = time.time()
     rec = class_records()
-    rows, classes = [], {}
+    rows, classes, units = [], {}, []
     for half in MODEL_HALVES:
         h = None if half == 'all' else half
         rd = recorded_values(h)
         for c in CRITERIA:
             for w in WINDOWS:
+                units += unit_rows(w, h, c)
                 mega = models_values(w, h, c, recorded=rd)
                 for v, vals in mega.items():
                     for wi, x in vals.items():
@@ -1966,6 +2254,7 @@ def part_models(log=print) -> pd.DataFrame:
             log(f'models: half {half} ({time.time() - t0:.0f} s)')
     out = pd.DataFrame(rows)
     _write_csv(out, 'part_models.csv')
+    _write_csv(pd.DataFrame(units), 'part_models_units.csv')
     _write_json(results_dir() / 'part_models_classes.json', classes)
     provenance('part_models', lock, rul, seconds=round(time.time() - t0, 1))
     return out
@@ -2008,44 +2297,176 @@ def part_beside(log=print) -> pd.DataFrame:
 # ---------------------------------------------------------------------------
 # the score
 
+def nearer_wirings(per_wiring: Mapping[str, Mapping[str, Mapping[str, float]]], margin: float = NEARER_MARGIN
+                   ) -> Dict[str, Dict[str, int]]:
+    """Per window other than the record and half, how many wirings have their own fall from the record above `margin`
+    (`per_wiring[window][half][wiring]`: A1's bouton error on each T wiring; the rulings' P8)."""
+    rec = per_wiring[RECORD]
+    return {w: {h: int(sum((rec[h][k] - v[h][k]) > margin for k in v[h] if k in rec[h])) for h in v}
+            for w, v in per_wiring.items() if w != RECORD}
+
+
+def record_units_error(parts: Mapping[str, float], unit: Mapping[str, float],
+                       unit_record: Mapping[str, float]) -> float:
+    """A strength error read in the window of record's one-fly units: the root mean square over the parts of each
+    part's error (in the window's own unit) times the window's unit over the record's (the rulings' P8)."""
+    return _rms([float(parts[k]) * float(unit[k]) / float(unit_record[k]) for k in parts])
+
+
+def window_nearer_record_units(common_parts: Mapping[str, Mapping[str, Mapping[str, float]]],
+                               units: Mapping[str, Mapping[str, Mapping[str, float]]],
+                               common_error: Mapping[str, Mapping[str, float]], tol: float = 1e-9) -> dict:
+    """'A window brings the models nearer' in the window of record's units (the rulings' P8): per window and half A1's
+    'common' bouton error with each part's error times the window's unit over the record's (`common_parts[window][half]
+    [part]`, `units[window][half][part]`), its fall from the record's 'common' error, and the class as
+    `window_nearer_class` reads those values. On the window of record the reading must return the 'common' error
+    (`common_error[window][half]`) within `tol` (RuntimeError otherwise)."""
+    vals = {w: {h: record_units_error(common_parts[w][h], units[w][h], units[RECORD][h]) for h in common_parts[w]}
+            for w in common_parts}
+    for h, v in vals[RECORD].items():
+        if not abs(v - common_error[RECORD][h]) <= tol:
+            raise RuntimeError(f"the record's units do not return the record's 'common' error on {h}: {v} against "
+                               f"{common_error[RECORD][h]}")
+    cls = window_nearer_class(vals)
+    return dict(cls, errors=vals, falls={w: {h: float(vals[RECORD][h] - x[h]) for h in x} for w, x in vals.items()
+                                         if w != RECORD})
+
+
+def near_ties(res: Mapping, letter_matched: Optional[str] = None) -> List[str]:
+    """The near-ties (rule 5) as the rulings define them, from one criterion reading's classes (`res`): a letter that
+    differs at the matched response rate; a 'grows' that differs between the seven odors and all 17, between the
+    response-rate part and both parts, or between E142's pairing and all seven dendrite flies; a 'nearer' that differs
+    between the mean over T and the wirings' mean views, or between the window's own units and the record's."""
+    out = []
+    if letter_matched is not None and letter_matched != res['outcome']['outcome']:
+        out.append(f"the letter differs at the matched response rate ({res['outcome']['outcome']} against "
+                   f"{letter_matched})")
+    g = res['step_grows']['holds']
+    for key, text in (('step_grows_all17', 'the seven odors and all 17'),
+                      ('step_grows_both_parts', 'the response-rate part and both parts'),
+                      ('step_grows_all_dendrites', "E142's pairing and all seven dendrite flies")):
+        other = res[key]['halves']['holds'] if key == 'step_grows_all17' else res[key]['holds']
+        if other != g:
+            out.append(f"'grows' differs between {text} ({g} against {other})")
+    n = res['window_nearer']['holds']
+    for key, text in (('window_nearer_common', "the mean over T and the wirings' mean views"),
+                      ('window_nearer_record_units', "the window's own units and the record's")):
+        if res[key]['holds'] != n:
+            out.append(f"'nearer' differs between {text} ({n} against {res[key]['holds']})")
+    return out
+
+
+def _fmt(x, spec: str = '.3f') -> str:
+    try:
+        return format(float(x), spec) if np.isfinite(float(x)) else '–'
+    except (TypeError, ValueError):
+        return str(x)
+
+
 def part_score(log=print) -> dict:
     """The classes (CLASSES) on the stage's criterion, with the matched rate beside, and the outcome (the first of (z),
-    (a), (b), (c) that applies; (d) beside): classes.json and tables.md."""
+    (a), (b), (c) that applies; (d) beside; (z) reads identity_after_rulings.json): classes.json and tables.md. Beside
+    (the rulings' P7, P8 and 'The letter and the near-ties'), per criterion reading: the step's class over all 17 odors
+    and the ten others (halves and all flies), on both parts and with all seven dendrite flies against each half; the
+    T wirings whose own fall passes the margin; the class in the record's units on the wirings' mean views; the
+    windows that make 'nearer' and whether the onset window alone does; the letter at the matched response rate; the
+    near-ties."""
     lock, rul = _gate()
-    ip = json.loads((results_dir() / IDENTITY_JSON).read_text())
+    ip = json.loads((results_dir() / AFTER_JSON).read_text())
     s7 = pd.read_csv(results_dir() / 'part_step7.csv')
     mod = pd.read_csv(results_dir() / 'part_models.csv')
+    un = pd.read_csv(results_dir() / 'part_models_units.csv')
     mcl = json.loads((results_dir() / 'part_models_classes.json').read_text())
     res = {}
     for c in CRITERIA:
-        grows = step_grows_class(s7[s7.criterion == c])
-        beside_all = step_grows_class(s7[s7.criterion == c], sets=('all',))
-        a1 = {}
-        a1_common = {}
+        x7 = s7[s7.criterion == c]
+        grows = step_grows_class(x7)
+        beside_all = step_grows_class(x7, sets=('all',))
+        a1, a1_common, a1_wir, parts, units = {}, {}, {}, {}, {}
         for w in WINDOWS:
             x = mod[(mod.criterion == c) & (mod.window == w) & (mod.variant == A1)]
             a1[w] = {h: float(x[(x.half == h) & x.wiring.isin(T_WIRINGS)].pn_bouton.mean()) for h in HALVES}
-            a1_common[w] = {h: float(x[(x.half == h) & (x.wiring == 'common')].pn_bouton.iloc[0]) for h in HALVES}
+            a1_wir[w] = {h: {r.wiring: float(r.pn_bouton) for r in x[(x.half == h) & x.wiring.isin(T_WIRINGS)]
+                             .itertuples()} for h in HALVES}
+            com = {h: x[(x.half == h) & (x.wiring == 'common')].iloc[0] for h in HALVES}
+            a1_common[w] = {h: float(com[h].pn_bouton) for h in HALVES}
+            parts[w] = {h: {PART_KEY[q]: float(com[h][f'pn_bouton_part_{q.replace("/", "_")}']) for q in STEP_PARTS}
+                        for h in HALVES}
+            u = un[(un.criterion == c) & (un.window == w) & (un.stage == 'pn_bouton')]
+            units[w] = {h: {r.part: float(r.one_fly_unit) for r in u[u.half == h].itertuples()} for h in HALVES}
         nearer = window_nearer_class(a1)
         carry = {w: v['E142:dendrites_carry'] for w, v in mcl[c].items()}
         turns = class_turns({w: {k: v[k] for k in CLASS_READS} for w, v in mcl[c].items()})
-        res[c] = dict(step_grows=grows, step_grows_all_flies=beside_all, window_nearer=nearer,
-                      window_nearer_common=window_nearer_class(a1_common), a1_bouton=a1,
-                      dendrites_carry_in_window=carry, class_turns=turns,
-                      outcome=outcome(bool(ip.get('passed')), grows['holds'], nearer['holds'], turns['holds']))
+        res[c] = dict(
+            step_grows=grows, step_grows_all_flies=beside_all,
+            step_grows_all17=dict(halves=step_grows_class(x7, odors='all17'),
+                                  all=step_grows_class(x7, sets=('all',), odors='all17')),
+            step_grows_other10=dict(halves=step_grows_class(x7, odors='other10'),
+                                    all=step_grows_class(x7, sets=('all',), odors='other10')),
+            step_grows_both_parts=step_grows_class(x7, part='strength'),
+            step_grows_all_dendrites=step_grows_class(x7, sets=tuple(f'{h}_all_dendrites' for h in HALVES)),
+            window_nearer=nearer, window_nearer_common=window_nearer_class(a1_common),
+            window_nearer_wirings=nearer_wirings(a1_wir),
+            window_nearer_record_units=window_nearer_record_units(parts, units, a1_common),
+            nearer_windows=list(nearer['windows']), onset_only=bool(nearer['windows'] == ['onset']),
+            a1_bouton=a1, a1_bouton_common=a1_common, dendrites_carry_in_window=carry, class_turns=turns,
+            outcome=outcome(bool(ip.get('passed')), grows['holds'], nearer['holds'], turns['holds']))
+    for c in CRITERIA:
+        res[c]['letter_matched'] = res['matched']['outcome']['outcome']
+        res[c]['near_ties'] = near_ties(res[c], res['matched']['outcome']['outcome'] if c == 'stage' else None)
     rec = dict(experiment=EXPERIMENT, lock_sha256=lock['sha256'], rulings_sha256=rul.get('sha256'),
-               reading_of_record='stage', by_criterion=res, outcome=res['stage']['outcome'], host=_host(), time=_now())
+               identity_record=AFTER_JSON, identity_record_sha256=_sha256_file(results_dir() / AFTER_JSON),
+               reading_of_record='stage', by_criterion=res, outcome=res['stage']['outcome'],
+               letter_matched=res['stage']['letter_matched'], near_ties=res['stage']['near_ties'],
+               nearer_windows=res['stage']['nearer_windows'], onset_only=res['stage']['onset_only'],
+               host=_host(), time=_now())
     _write_json(results_dir() / 'classes.json', rec)
-    o = res['stage']['outcome']
-    lines = [f'# E173: the megamat stages in the flies by response window', '',
-             f"Outcome ({o['outcome']}): {o['text']}" + (f"; beside ({', '.join(o['beside'])})" if o['beside'] else ''),
-             '', '| window | A1 boutons, fit half | A1 boutons, held-out half |', '|---|---:|---:|']
-    for w, v in res['stage']['a1_bouton'].items():
-        lines.append(f"| {w} | {v['fit']:.3f} | {v['held']:.3f} |")
-    (results_dir() / 'tables.md').write_text('\n'.join(lines) + '\n')
+    (results_dir() / 'tables.md').write_text(score_tables(res, s7) + '\n')
     provenance('score', lock, rul)
-    log(json.dumps(_jsonable(o)))
+    log(json.dumps(_jsonable(dict(outcome=rec['outcome'], letter_matched=rec['letter_matched'],
+                                  near_ties=rec['near_ties'], nearer_windows=rec['nearer_windows']))))
     return rec
+
+
+def score_tables(res: Mapping, s7: pd.DataFrame) -> str:
+    """tables.md: the letter with what is beside it, the step's class per odor set and fly set, A1's bouton error per
+    window (own units, the wirings' mean views, the record's units) and the classes per window."""
+    st = res['stage']
+    o = st['outcome']
+    on = ', at the onset window only' if (o['outcome'] == 'a' and st['onset_only']) else ''
+    L = ['# E173: the megamat stages in the flies by response window', '',
+         f"**Outcome ({o['outcome']}){on}:** {o['text']}" +
+         (f"; beside ({', '.join(o['beside'])}): {'; '.join(o['beside_text'])}" if o['beside'] else ''), '',
+         f"- At the matched response rate: ({st['letter_matched']}).",
+         f"- Windows that make 'nearer': {', '.join(st['nearer_windows']) or 'none'}.",
+         '- Near-ties: ' + ('; '.join(st['near_ties']) if st['near_ties'] else 'none') + '.', '',
+         "## The step from the dendrites to the boutons, early and late (root mean square over the odor set)", '',
+         '| criterion | odors | part | fly set | early | late | late / early | grows |',
+         '|---|---|---|---|---:|---:|---:|---|']
+    for c in CRITERIA:
+        x = s7[s7.criterion == c]
+        for (od, part, fs), y in x.groupby(['odors', 'part', 'fly_set'], sort=False):
+            y = y.set_index('window').rms
+            e, l_ = float(y.get(EARLY, np.nan)), float(y.get(LATE, np.nan))
+            L.append(f'| {c} | {od} | {part} | {fs} | {_fmt(e)} | {_fmt(l_)} | {_fmt(l_ / e if e else np.nan, ".2f")} '
+                     f'| {step_grows(e, l_)} |')
+    L += ['', "## The fitted model's (A1, T) bouton error per window (strength by odor, one-fly units)", '',
+          '| criterion | window | half | mean over T (own units) | wirings\' mean views (own units) | '
+          'wirings\' mean views (record\'s units) | T wirings falling > 0.030 |', '|---|---|---|---:|---:|---:|---:|']
+    for c in CRITERIA:
+        r = res[c]
+        for w in WINDOWS:
+            for h in HALVES:
+                nw = r['window_nearer_wirings'].get(w, {}).get(h, '–')
+                L.append(f"| {c} | {w} | {h} | {_fmt(r['a1_bouton'][w][h])} | {_fmt(r['a1_bouton_common'][w][h])} | "
+                         f"{_fmt(r['window_nearer_record_units']['errors'][w][h])} | {nw} |")
+    L += ['', '## The classes read per window (against the held-out half)', '',
+          '| criterion | window | ' + ' | '.join(CLASS_READS) + ' |', '|---|---|' + '---|' * len(CLASS_READS)]
+    for c in CRITERIA:
+        mcl = json.loads((results_dir() / 'part_models_classes.json').read_text())[c]
+        for w in WINDOWS:
+            L.append(f'| {c} | {w} | ' + ' | '.join(str(mcl[w][k]) for k in CLASS_READS) + ' |')
+    return '\n'.join(L)
 
 
 # ---------------------------------------------------------------------------
