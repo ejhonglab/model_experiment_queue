@@ -5,6 +5,7 @@ against whole-window means on a planted simulation (and E134's reader beside), t
 and kernel views of a saved run, the spike statistics and step 0's level, the lock's checks and refusals, E173's lock
 check, the targets' override of E136's `read_targets`, the claims, a lane's restart exit, and the classes. No model is
 built or run."""
+import contextlib
 import json
 import types
 
@@ -343,9 +344,25 @@ def test_e173_fall_intervals(tmp_path):
             dict(criterion='stage', stage='kc_claw', late_over_early=0.5, lo=0.4, hi=0.6),
             dict(criterion='matched', stage='kc_claw', late_over_early=0.9, lo=0.8, hi=1.0)]
     pd.DataFrame(rows).to_csv(p, index=False)
-    assert M.e173_fall_intervals(p) == {'pn_bouton': (0.6, 0.8), 'kc_claw': (0.4, 0.6)}
+    assert M.e173_fall_intervals(p) == {'pn_bouton': dict(lo=0.6, hi=0.8), 'kc_claw': dict(lo=0.4, hi=0.6)}
+    # the flies' own range, where E173's summary gives it
+    rows[1].update(fly_min=0.55, fly_max=0.9)
+    rows[2].update(fly_min=0.35, fly_max=0.65)
+    pd.DataFrame(rows).to_csv(p, index=False)
+    assert M.e173_fall_intervals(p) == {'pn_bouton': dict(lo=0.6, hi=0.8, fly_min=0.55, fly_max=0.9),
+                                        'kc_claw': dict(lo=0.4, hi=0.6, fly_min=0.35, fly_max=0.65)}
     pd.DataFrame(rows[:2]).to_csv(p, index=False)
     assert M.e173_fall_intervals(p) is None
+    # E173's summary as written (outcome (c)), where it is on hand
+    from kcq import harness as H
+    try:
+        q = H.shared_dir() / 'results' / M.E173 / M.E173_CHANGE_SUMMARY
+    except FileNotFoundError:
+        return
+    if q.exists():
+        iv = M.e173_fall_intervals(q)
+        assert iv['pn_bouton']['lo'] < 0.68 < iv['pn_bouton']['hi'] and iv['kc_claw']['lo'] < 0.51 < iv['kc_claw']['hi']
+        assert {'fly_min', 'fly_max'} <= set(iv['kc_claw'])
 
 
 def test_base_records():
@@ -456,32 +473,6 @@ def test_pulse_moves():
     arm = _vals([1.0] * 8, [0.9] * 7 + [1.2])
     r = M.pulse_moves(arm, twin, spreads, stages)
     assert r['pn_dendrite']['moves'] and r['pn_dendrite']['sign'] == '-'
-
-
-def test_is_free_and_bounds_late():
-    stages = ('pn_dendrite', 'pn_bouton', 'kc_claw', 'kc_soma')
-    T = ('P3', 'P4', 'M2', 'M3')
-    base = _vals([1.0] * 8, [1.0] * 8)
-    spreads = dict(stage=0.04, pn_dendrite=0.05, pn_bouton=0.05, kc_claw=0.05, kc_soma=0.05)
-    ok = {w: '' for w in base}
-    r = M.is_free(_vals([1.015] * 8, [1.0] * 8), base, spreads, stages, ok, ok, T)
-    assert r['free'] and r['within_bar'] and not r['stage_worse']
-    assert not M.is_free(_vals([1.03] * 8, [1.0] * 8), base, spreads, stages, ok, ok, T)['free']
-    assert not M.is_free(_vals([0.97] * 8, [1.0] * 8), base, spreads, stages, ok, ok, T)['within_bar']
-    r = M.is_free(_vals([1.0] * 8, [1.06] * 8), base, spreads, stages, ok, ok, T)
-    assert r['stage_worse'] == ['pn_dendrite'] and not r['free']
-    r = M.is_free(_vals([1.0] * 8, [1.0] * 8), base, spreads, stages, dict(ok, P3='rate on'), ok, T)
-    assert r['leaves_band'] == ['P3'] and not r['free']
-    # the bands must be read for both arms
-    r = M.is_free(_vals([1.015] * 8, [1.0] * 8), base, spreads, stages, {}, ok, T)
-    assert not r['bands_read'] and not r['free']
-    a = pd.DataFrame(dict(late_share_off=[0.10, 0.20], max_count_off=[40, 70]))
-    b = pd.DataFrame(dict(late_share_off=[0.50, 0.40], max_count_off=[200, 236]))
-    r = M.bounds_late(a, b, 79)
-    assert r['bounds'] and r['late_share'] == pytest.approx(0.15) and r['max_count'] == 70
-    assert not M.bounds_late(a.assign(max_count_off=[40, 79]), b, 79)['bounds']
-    assert not M.bounds_late(a.assign(late_share_off=[0.3, 0.2]), b, 79)['bounds']
-    assert M.bounds_late(a.iloc[:0], b, 79) == dict(complete=False)
 
 
 def test_outcome_letters():
@@ -794,3 +785,401 @@ def test_check_lock_constants_on_the_committed_lock():
     M.check_lock_constants(lock)
     assert lock['sha256'] == M._lock_sha(lock) and lock['sha256'].startswith('72943f0dbd0b')
     assert [p['id'] for p in lock['open_points']] == [p['id'] for p in M.OPEN_POINTS]
+
+
+# ---------------------------------------------------------------------------
+# the rulings' edits 4 to 8 (notes/E175_rulings.md, "The edits", item 9), on planted values
+
+STAGES = ('pn_dendrite', 'pn_bouton', 'kc_claw', 'kc_soma')
+W8 = ('real', 'P1', 'P2', 'M1', 'P3', 'P4', 'M2', 'M3')
+T4 = ('P3', 'P4', 'M2', 'M3')
+SPREADS05 = dict(stage=0.04, pn_dendrite=0.05, pn_bouton=0.05, kc_claw=0.05, kc_soma=0.05)
+# at the pulse: E136's compare's standard error is at least half the spread, and "improves" is 2 of them below
+SPREADS_P = dict(stage=0.02, downstream=np.nan, pn_dendrite=0.05, pn_bouton=0.05, kc_claw=0.05, kc_soma=0.05)
+
+
+def test_is_free_read_for_a_cost():
+    base = _vals([1.0] * 8, [1.0] * 8)
+    ok = {w: '' for w in W8}
+    # 0.030 under its base: free (one-sided), and it improves on its base by E136's compare (beside)
+    r = M.is_free(_vals([0.97] * 8, [1.0] * 8), base, SPREADS_P, STAGES, ok, ok, T4)
+    assert r['free'] and r['within_bar'] and r['improves_on_base'] and r['status'] == 'read'
+    assert r['compare_with_base']['change'] == pytest.approx(-0.03) and r['own_flags'] == ok
+    # 0.030 over: not free, and no improvement
+    r = M.is_free(_vals([1.03] * 8, [1.0] * 8), base, SPREADS_P, STAGES, ok, ok, T4)
+    assert not r['free'] and not r['within_bar'] and not r['improves_on_base']
+    # within the bar, not an improvement
+    r = M.is_free(_vals([1.015] * 8, [1.0] * 8), base, SPREADS_P, STAGES, ok, ok, T4)
+    assert r['free'] and not r['improves_on_base']
+    # a stage worse than its spread, a band left on a wiring its base keeps
+    assert M.is_free(_vals([1.0] * 8, [1.06] * 8), base, SPREADS_P, STAGES, ok, ok, T4)['stage_worse'] == \
+        ['pn_dendrite']
+    r = M.is_free(_vals([1.0] * 8, [1.0] * 8), base, SPREADS_P, STAGES, dict(ok, P3='rate on'), ok, T4)
+    assert r['leaves_band'] == ['P3'] and not r['free'] and r['own_flags']['P3'] == 'rate on'
+    # APL16 reads on seven wirings: not read
+    seven = {w: '' for w in W8[:-1]}
+    for fa, fb in ((seven, ok), (ok, seven)):
+        r = M.is_free(_vals([0.97] * 8, [1.0] * 8), base, SPREADS_P, STAGES, fa, fb, T4)
+        assert r['status'] == M.NOT_READ and not r['bands_read'] and not r['free']
+    # on another experiment's wirings
+    assert M.is_free(_vals([0.97] * 8, [1.0] * 8), base, SPREADS_P, STAGES, seven, seven, T4, W8[:-1])['free']
+
+
+def _late_rows(shares, counts):
+    return pd.DataFrame(dict(wiring=list(W8)[:len(shares)], late_share_off=shares, max_count_off=counts))
+
+
+def test_bounds_late_wiring_by_wiring():
+    base = _late_rows([0.4] * 8, [200] * 8)
+    r = M.bounds_late(_late_rows([0.1] * 8, [50] * 8), base, 79)
+    assert r['complete'] and r['bounds'] and r['n_wirings_bound'] == 8 and not r['near_tie']
+    assert r['late_share'] == pytest.approx(0.1) and r['max_count'] == 50
+    # seven wirings in either arm: not complete, not read
+    for a, b in ((_late_rows([0.1] * 7, [50] * 7), base), (_late_rows([0.1] * 8, [50] * 8), base.iloc[:7])):
+        r = M.bounds_late(a, b, 79)
+        assert not r['complete'] and r['status'] == M.NOT_READ and 'bounds' not in r
+    # a largest count of 79 is not under 79
+    r = M.bounds_late(_late_rows([0.1] * 8, [50] * 7 + [79]), base, 79)
+    assert not r['bounds'] and not r['max_below'] and r['n_wirings_bound'] == 7 and r['near_tie']
+    # under on the mean, but on 5 wirings only: a near-tie
+    r = M.bounds_late(_late_rows([0.0] * 5 + [0.25] * 3, [50] * 8), base, 79)
+    assert r['bounds'] and r['n_wirings_bound'] == 5 and r['near_tie']
+    # not under on the mean, but on 6 wirings: a near-tie
+    r = M.bounds_late(_late_rows([0.1] * 6 + [0.9] * 2, [50] * 8), base, 79)
+    assert not r['bounds'] and r['n_wirings_bound'] == 6 and r['near_tie']
+    # the base's share wiring by wiring
+    r = M.bounds_late(_late_rows([0.1] * 8, [50] * 8), _late_rows([0.4] * 6 + [0.1] * 2, [200] * 8), 79)
+    assert r['n_wirings_bound'] == 6 and r['bounds']
+    # other wirings (E176's four)
+    assert M.bounds_late(_late_rows([0.1] * 4, [50] * 4), base, 79, W8[:4], min_wirings=3)['complete']
+
+
+def _reads(arms=None, panels=('megamat', 'apl16'), **change):
+    """Planted reads_table rows, every hold exact; `change` maps a tag to the columns it changes."""
+    rows = []
+    for a in (arms or [x.name for x in M.ARMS]):
+        for p in panels:
+            for w in W8:
+                tag = M.read_tag(M.ReadPt(a, p, w))
+                late, mx = (0.1, 50) if '-' in a else (0.4, 200)
+                row = dict(tag=tag, arm=a, panel=p, wiring=w, rate_on=0.1, rate_off=0.2, frac_on_target=0.1,
+                           frac_off_target=0.2, at_bound_thr=False, at_bound_apl=False, late_share_off=late,
+                           max_count_off=mx)
+                row.update(change.get(tag, {}))
+                rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def test_failed_holds():
+    reads = _reads(**{'family-dep0.01_megamat_P3': dict(at_bound_thr=True),
+                      'calyx1000_apl16_M2': dict(rate_on=0.101)})
+    fh = M.failed_holds(reads)
+    assert fh == {'family-dep0.01': {'megamat': ['P3']}, 'calyx1000': {'apl16': ['M2']}}
+    assert M.failed_tags(fh) == ['calyx1000_apl16_M2', 'family-dep0.01_megamat_P3']
+    # 1 % from the target fails at E136's 0.5 %, not at 2 %; read back from a CSV, a bound is text
+    assert M.failed_holds(reads, tol=0.02) == {'family-dep0.01': {'megamat': ['P3']}}
+    assert M.failed_holds(reads.assign(at_bound_thr=reads.at_bound_thr.astype(str)), tol=0.02) == \
+        {'family-dep0.01': {'megamat': ['P3']}}
+    assert M.letter_waits_of(fh) == ['calyx1000_apl16_M2']
+    assert M.failed_holds(pd.DataFrame(columns=['tag'])) == {}
+    # a class's status: not read until every read is on hand, then a failed hold, then read
+    assert M.class_status(['a', 'b'], ['a'], []) == (M.NOT_READ, ['b'])
+    assert M.class_status(['a', 'b'], ['a', 'b'], ['b']) == (M.HOLD_FAILS, ['b'])
+    assert M.class_status(['a', 'b'], ['a', 'b'], ['c']) == ('read', [])
+
+
+def _score_inputs(**over):
+    """Planted values of the score (`classes_of`'s S): every arm at its base's values, the twins at 0.5 s equal to
+    their base at the pulse, the settings under the family at the pulse by 0.03 and 0.04."""
+    at = {'family': 1.0, 'calyx1000': 0.97, 'fitted': 0.96}
+    mega = {a.name: _vals([at[a.base]] * 8, [1.0] * 8) for a in M.ARMS}
+    S = dict(stages=STAGES, mega=mega, mega_pn=dict(mega), twins={b: _vals([at[b]] * 8, [1.0] * 8) for b in M.BASES},
+             spreads05=SPREADS05, spreads=SPREADS_P, spreads_pn=SPREADS_P, guard={}, guard_pn={}, g_spreads={},
+             g_spreads_pn={}, pv={}, g_pv={}, flags={a.name: {w: '' for w in W8} for a in M.ARMS},
+             fall=pd.DataFrame(columns=['arm', 'wiring', 'stage']))
+    S.update(over)
+    return S
+
+
+IVALS = {'pn_bouton': dict(lo=0.63, hi=0.73, fly_min=0.59, fly_max=0.77),
+         'kc_claw': dict(lo=0.46, hi=0.58, fly_min=0.45, fly_max=0.62)}
+
+
+def test_classes_and_the_letter():
+    from experiments import E136_stage_population_fit as F
+    K = M.classes_of(F, _score_inputs(), _reads(), IVALS, 79, True)
+    c = K['classes']
+    # no base moves against its twin, and both settings improve on the family: (a)
+    assert K['moved_any'] is False and K['falls_stand'] is True and K['outcome'] == 'a'
+    assert K['letter_pn_record'] == 'a' and K['letter_waits'] == [] and K['near_ties'] == []
+    assert c['calyx1000']['fall']['improves'] and c['calyx1000']['fall_class'] == c['calyx1000']['fall']['cls']
+    # an adaptation reads the pulse and the adaptation together, named so; every arm on T's four beside
+    assert 'pulse_moves' not in c['family-dep0.01'] and c['family-dep0.01']['pulse_and_adaptation']['status'] == 'read'
+    assert all(c[a.name]['pulse_moves_t']['min_wirings'] == 3 for a in M.ARMS)
+    # "free" and "bounds the late firing" read; "gives the flies' fall" not read without its rows
+    assert c['family-ceil3']['free']['free'] and c['family-ceil3']['bounds_late']['bounds']
+    assert c['family-ceil3']['gives_the_fall']['status'] == M.NOT_READ
+    assert K['outcomes_beside']['e'] == [a.name for a in M.ARMS if a.adaptation]
+    # where the pulse moves nothing, part P reads nothing
+    assert K['part_p_arms'] == [] and [x['arm'] for x in K['part_p_candidates']] == list(M.P_SETTINGS)
+    # a read missing: its classes are not read, and the letter waits for it
+    K = M.classes_of(F, _score_inputs(), _reads().iloc[1:], IVALS, 79, True)
+    assert K['classes']['family']['pulse_moves']['status'] == M.NOT_READ and K['outcome'] is None
+    assert K['classes']['family-dep0.01']['free']['status'] == M.NOT_READ
+    assert K['classes']['calyx1000']['pulse_moves']['status'] == 'read'
+
+
+def test_failed_holds_in_the_classes():
+    from experiments import E136_stage_population_fit as F
+    # an adaptation arm's failed hold: its classes that read the wiring are 'no class'; the letter stands
+    reads = _reads(**{'family-dep0.01_megamat_P3': dict(at_bound_thr=True)})
+    K = M.classes_of(F, _score_inputs(), reads, IVALS, 79, True)
+    c = K['classes']['family-dep0.01']
+    assert c['pulse_and_adaptation']['status'] == M.HOLD_FAILS and c['free']['status'] == M.HOLD_FAILS
+    assert c['gives_the_fall']['status'] == M.HOLD_FAILS and c['bounds_late']['status'] == 'read'
+    assert K['outcome'] == 'a' and 'family-dep0.01' not in K['outcomes_beside']['e']
+    assert K['failed_holds'] == {'family-dep0.01': {'megamat': ['P3']}}
+    # a base's failed hold (a response rate 1 % from its target): the letter waits and names it
+    reads = _reads(**{'calyx1000_apl16_M2': dict(rate_on=0.101)})
+    K = M.classes_of(F, _score_inputs(), reads, IVALS, 79, True)
+    assert K['outcome'] is None and K['letter_waits'] == ['calyx1000_apl16_M2']
+    assert K['classes']['calyx1000-dep0.03']['bounds_late']['status'] == M.HOLD_FAILS
+    assert K['classes']['calyx1000']['fall_class'] == M.HOLD_FAILS
+    assert K['classes']['calyx1000']['fall']['status'] == 'read'
+
+
+def test_pulse_moves_on_t():
+    twin = _vals([1.0] * 8, [1.0] * 8)
+    arm = _vals([1.0] * 4 + [1.03] * 3 + [1.0], [1.0] * 8)
+    r = M.pulse_moves({w: arm[w] for w in T4}, {w: twin[w] for w in T4}, SPREADS05, STAGES, min_wirings=3)
+    assert r['stage']['moves'] and r['moved'] == ['stage'] and r['stage']['n'] == 4
+    assert M.pulse_moves(arm, twin, SPREADS05, STAGES)['moved'] == []
+    # the default is as locked (6 of 8)
+    assert M.pulse_moves(_vals([1.03] * 6 + [1.0] * 2, [1.0] * 8), twin, SPREADS05, STAGES)['moved'] == ['stage']
+    # in the classes: the fitted model moving on T's four only is a near-tie
+    from experiments import E136_stage_population_fit as F
+    S = _score_inputs()
+    S['mega'] = dict(S['mega'], fitted=_vals([0.96] * 4 + [0.93] * 4, [1.0] * 8))
+    K = M.classes_of(F, S, _reads(), IVALS, 79, True)
+    f = K['classes']['fitted']
+    assert f['pulse_moves']['moved'] == [] and f['pulse_moves_t']['moved'] == ['stage']
+    assert any("for fitted differs between the eight wirings" in x for x in K['near_ties'])
+
+
+def _fall_rows(arm, bouton, claw, differ=()):
+    rows = []
+    for s, ratios in (('pn_bouton', bouton), ('kc_claw', claw)):
+        for w, r in zip(W8, ratios):
+            rows.append(dict(arm=arm, wiring=w, stage=s, early=0.4, late=0.4 * r, ratio=r, n_regions_record=10,
+                             n_regions_early=10, n_regions_late=9 if (w, s) in differ else 10,
+                             regions_differ=(w, s) in differ))
+    return pd.DataFrame(rows)
+
+
+def test_gives_the_fall():
+    rows = _fall_rows('family-dep0.03', [0.68] * 6 + [0.9] * 2, [0.5] * 7 + [0.6])
+    r = M.gives_the_fall(rows, IVALS)
+    assert r['status'] == 'read' and r['inside'] == {'pn_bouton': 6, 'kc_claw': 7} and r['gives']
+    assert r['inside_range'] == {'pn_bouton': 6, 'kc_claw': 8} and r['near_tie']
+    # a wiring whose windows keep different numbers of regions is not read, and counts nowhere
+    rows = _fall_rows('family-dep0.03', [0.68] * 8, [0.5] * 8, differ={('P1', 'pn_bouton'), ('M3', 'pn_bouton')})
+    r = M.gives_the_fall(rows, IVALS)
+    assert r['not_read'] == {'pn_bouton': ['P1', 'M3'], 'kc_claw': []} and r['inside']['pn_bouton'] == 6
+    assert r['ratios']['pn_bouton']['P1'] is None
+    # a reading that failed is not read either
+    rows.loc[(rows.wiring == 'real') & (rows.stage == 'kc_claw'), 'ratio'] = np.nan
+    assert M.gives_the_fall(rows, IVALS)['not_read']['kc_claw'] == ['real']
+    # the class needs the arm's eight megamat reads; it waits for E173's intervals
+    assert M.gives_the_fall(rows[rows.wiring != 'M2'], IVALS)['status'] == M.NOT_READ
+    assert M.gives_the_fall(rows, None)['status'] == "waits for E173's intervals"
+    # under (c) E173's flies fall to 0.68 at the boutons and 0.51 at the claws: those are inside
+    r = M.gives_the_fall(_fall_rows('x', [0.68] * 8, [0.51] * 8), IVALS)
+    assert r['inside'] == {'pn_bouton': 8, 'kc_claw': 8} and not r['near_tie']
+
+
+def test_model_fall_counts_the_regions_of_each_window(monkeypatch):
+    from kcq import stage_readings as R
+    run = _planted_run(windows=('early', 'late'))
+    n = {None: 5, 'early': 5, 'late': 4}
+    rate = {None: 0.5, 'early': 0.4, 'late': 0.2}
+
+    def read_stage(run, stage, panel, odors, rd, fl, idx, curve=None, **k):
+        w = (run.info or {}).get('window_read')
+        pops = {'on': types.SimpleNamespace(responds=pd.DataFrame([[rate[w]]]))}
+        return pops, {'on': 'the curve'}, {}, {'on': pd.DataFrame(np.ones((n[w], 1)))}
+
+    monkeypatch.setattr(R, 'read_stage', read_stage)
+    monkeypatch.setattr(R, 'run_panels', lambda run, stage: [('megamat', ('2h',))])
+    flies = types.SimpleNamespace(get=lambda k: None)
+    out = M.model_fall(run, 'kc_claw', 0, flies)
+    assert out['ratio'] == pytest.approx(0.5) and out['regions_differ']
+    assert (out['n_regions_record'], out['n_regions_early'], out['n_regions_late']) == (5, 5, 4)
+    n['late'] = 5
+    assert not M.model_fall(run, 'kc_claw', 0, flies)['regions_differ']
+
+
+def test_pn_view_changes_the_pn_stage_only():
+    run = _planted_run(windows=('record', 'onset'))
+    v = M.window_view(run, 'record', stages=('pn',))
+    assert v.conditions['on']['pn_win'].equals(run.conditions['on']['pn_record_win'])
+    for k in ('bouton_win', 'claw_win', 'spike_counts', 'responses'):
+        assert v.conditions['on'][k].equals(run.conditions['on'][k])
+    assert M.pn_view('record') == 'pn-record' and M.parse_variant_name(M.variant_name('family', M.pn_view('onset'))) \
+        == ('family', 'pn-onset')
+    # the PN onset window against the twin's PN window
+    a = pd.DataFrame({'2h': [1.0, 2.0]}, index=['DA1', 'DL5'])
+    assert M.pn_onset_diff(a, a.iloc[::-1]) == 0.0
+    assert M.pn_onset_diff(a * 1.1, a) == pytest.approx(0.1)
+    assert M.pn_onset_diff(a, a.rename(index={'DL5': 'VA1v'})) == float('inf')
+
+
+def test_letter_pn_record_and_its_near_tie():
+    from experiments import E136_stage_population_fit as F
+    S = _score_inputs()
+    # over 0.5 to 3 s the family's dendrites move it against its twin, and the settings still fall below it
+    S['mega_pn'] = dict(S['mega_pn'], family=_vals([1.03] * 8, [1.0] * 8))
+    K = M.classes_of(F, S, _reads(), IVALS, 79, True)
+    assert K['outcome'] == 'a' and K['letter_pn_record'] == 'b' and K['pn_record']['moved_any'] is True
+    assert K['near_ties'] == ['the letter differs with the PN dendrites over 0.5 to 3 s (a against b)']
+
+
+def test_part_p_rule():
+    fam = _vals([1.0] * 8, [1.0] * 8)
+    mega = dict(calyx1000=_vals([1.0] * 4 + [0.97] * 4, [1.0] * 8), fitted=_vals([0.99] * 8, [1.0] * 8))
+    mega['family-dep0.01'] = _vals([0.9] * 8, [1.0] * 8)
+    # nothing moved, or not read: nothing
+    assert M.part_p_rule(False, mega, fam) == [] and M.part_p_rule(None, mega, fam) == []
+    # a base moved: the family and the settings under it by more than the bar on T, never an adaptation arm
+    assert M.part_p_rule(True, mega, fam) == ['family', 'calyx1000']
+    assert M.part_p_rule(True, dict(mega, fitted=_vals([0.97] * 8, [1.0] * 8)), fam) == ['family', 'calyx1000',
+                                                                                        'fitted']
+    # no setting under the bar: nothing
+    assert M.part_p_rule(True, dict(mega, calyx1000=_vals([0.985] * 8, [1.0] * 8)), fam) == []
+    c = M.part_p_candidates(mega, fam)
+    assert [x['arm'] for x in c] == ['calyx1000', 'fitted'] and c[0]['change'] == pytest.approx(-0.03)
+    assert c[0]['under_bar'] and not c[1]['under_bar']
+    assert M.part_p_candidates({}, fam)[0] == dict(arm='calyx1000', change=None, under_bar=None)
+
+
+def test_near_ties_each_case():
+    def pm(n_down, status='read', n=8):
+        return dict(status=status, moved=['stage'] if n_down >= 6 else [],
+                    stage=dict(n=n, n_up=0, n_down=n_down, moves=n_down >= 6))
+
+    quiet = {b: dict(pulse_moves=pm(0), pulse_moves_t=pm(0, n=4)) for b in M.BASES}
+    assert M.near_ties_of(quiet, 'a', 'a') == []
+    assert M.near_ties_of(quiet, 'a', None) == [] and M.near_ties_of(quiet, None, 'b') == []
+    assert len(M.near_ties_of(quiet, 'a', 'b')) == 1
+    for k, want in ((4, 0), (5, 1), (6, 1), (7, 0)):
+        cl = dict(quiet, calyx1000=dict(pulse_moves=pm(k), pulse_moves_t=pm(0, n=4)))
+        assert len(M.near_ties_of(cl, 'a', 'a')) == want
+    assert M.near_ties_of(dict(quiet, family=dict(pulse_moves=pm(5, status=M.NOT_READ))), 'a', 'a') == []
+    cl = dict(quiet, fitted=dict(pulse_moves=pm(0), pulse_moves_t=dict(pm(0, n=4), moved=['stage'])))
+    assert len(M.near_ties_of(cl, 'a', 'a')) == 1
+    for inside, want in (({'pn_bouton': 6, 'kc_claw': 8}, 1), ({'pn_bouton': 5, 'kc_claw': 5}, 2),
+                         ({'pn_bouton': 8, 'kc_claw': 4}, 0)):
+        cl = dict(quiet, **{'family-dep0.01': dict(gives_the_fall=dict(status='read', inside=inside))})
+        assert len(M.near_ties_of(cl, 'a', 'a')) == want
+    cl = dict(quiet, **{'family-ceil3': dict(bounds_late=dict(status='read', near_tie=True, bounds=True,
+                                                               n_wirings_bound=5, n_wirings=8))})
+    assert M.near_ties_of(cl, 'a', 'a') == ["'bounds the late firing' for family-ceil3: True on the mean over the "
+                                            "wirings, 5 of 8 wirings wiring by wiring"]
+
+
+class _PlantedE136:
+    """E136's module with its score functions planted (the rest, classify and compare among them, is E136's)."""
+
+    def __init__(self, values, out):
+        from experiments import E136_stage_population_fit as F
+        self._real, self._values, self._out = F, values, out
+
+    def __getattr__(self, k):
+        return getattr(self._real, k)
+
+    def require_gate(self):
+        return {}
+
+    def register_variant(self, name, loader):
+        pass
+
+    def out_dir(self):
+        return self._out
+
+    def score_megamat(self, name, stages, half='held', wirings=None, perms=False, claw_after=False, views='measure'):
+        v = self._values(name)
+        if v is None:
+            return None
+        sc = dict(stage_error=float(np.mean([x['stage'] for x in v.values()])))
+        for w, x in v.items():
+            sc[f'stage_error_{w}'] = x['stage']
+            for s in stages:
+                sc[f'{s}_error_{w}'] = x[s]
+        for s in stages:
+            sc[f'{s}_error'] = float(np.mean([x[s] for x in v.values()]))
+        return sc
+
+    def score_panels(self, arm, flies=None, views='measure', wirings=None):
+        return pd.DataFrame()
+
+    def apl16_rows(self, arm):
+        a, _ = M.parse_variant_name(arm)
+        return pd.DataFrame([dict(arm=arm, wiring=w, realism_flag='', max_count_on=30.0, max_count_off=60.0)
+                             for w in W8])
+
+    def load_read(self, pt, claw_after=False):
+        return None
+
+    def megamat_runs(self, arm, wirings, half='held', claw_after=False):
+        return None
+
+
+def test_the_score_end_to_end_on_planted_values(monkeypatch, tmp_path):
+    from kcq import stage_readings as R
+    at = {'family': 1.0, 'calyx1000': 0.97, 'fitted': 0.96}
+    twin = {'family': 'family', 'F_inhadd1000': 'calyx1000', 'A1': 'fitted'}
+    kernel = {'stage': 5.0}
+
+    def values(name):
+        if name.startswith('E175:'):
+            arm, view = M.parse_variant_name(name)
+            if view == 'kernel':
+                return _vals([kernel['stage']] * 8, [kernel['stage']] * 8)
+            return _vals([at[M.ARM_BY_NAME[arm].base]] * 8, [1.0] * 8)
+        return _vals([at[twin[name]]] * 8, [1.0] * 8) if name in twin else None
+
+    fake = _PlantedE136(values, tmp_path / 'e136')
+
+    @contextlib.contextmanager
+    def e136():
+        yield fake
+
+    lock = dict(sha256='L1', classes=dict(bounds_the_late_firing=dict(level=79)),
+                bases={b: dict(z={}) for b in M.BASES})
+    for k, v in (('e136', e136), ('out_dir', lambda: tmp_path), ('require_lock', lambda **kw: lock),
+                 ('require_rulings', lambda lock=None: dict(sha256='R1')), ('reads_table', lambda root=None: _reads()),
+                 ('require_identity_of_reads', lambda lock, reads: dict(exact=True, n_reads=len(reads),
+                                                                         digests={'d' * 64: {}})),
+                 ('stages_read', lambda F: STAGES), ('load_read_run', lambda tag, dirs=None, windows=True: None),
+                 ('e173_fall_intervals', lambda path=None: IVALS),
+                 ('e173_outcome', lambda path=None: dict(outcome='c', reading='planted'))):
+        monkeypatch.setattr(M, k, v)
+    monkeypatch.setattr(R, 'require_lock', lambda: dict(sha256='e134'))
+    out = M.part_score(log=lambda *a: None)
+    cl = json.loads((tmp_path / 'classes.json').read_text())
+    assert cl['outcome'] == out['outcome'] == 'a' and cl['letter_pn_record'] == 'a' and cl['rulings_sha256'] == 'R1'
+    assert cl['e173_outcome']['outcome'] == 'c' and cl['failed_holds'] == {} and cl['near_ties'] == []
+    assert cl['twins']['fitted']['point']['found'] is False and cl['part_p_arms'] == []
+    assert cl['classes']['family-dep0.01']['gives_the_fall']['status'] == M.NOT_READ
+    mm = pd.read_csv(tmp_path / 'score_megamat.csv')
+    assert set(mm.pn_window) == {'lab', 'record', 'onset'}
+    assert set(mm[mm.pn_window != 'lab'].window) == {'record'} and set(mm[mm.window == 'kernel'].pn_window) == {'lab'}
+    k = mm[(mm.window == 'kernel') & (mm.wiring != 'common')]
+    assert len(k) == 9 * 3 * 8 and set(k.stage) == {5.0} and set(k.half) == {'held', 'all', 'fit'}
+    assert len(mm[(mm.pn_window == 'record') & (mm.wiring != 'common')]) == 9 * 3 * 8
+    # the kernel rows enter no class: another kernel reading, the same classes
+    kernel['stage'] = 0.5
+    M.part_score(log=lambda *a: None)
+    cl2 = json.loads((tmp_path / 'classes.json').read_text())
+    for key in ('classes', 'outcome', 'letter_pn_record', 'near_ties', 'part_p_arms', 'outcomes_beside'):
+        assert cl2[key] == cl[key]
+    assert set(pd.read_csv(tmp_path / 'score_megamat.csv').query("window == 'kernel'").stage) == {0.5}
