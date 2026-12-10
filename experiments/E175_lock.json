@@ -1,0 +1,746 @@
+{
+ "experiment": "E175_flies_pulse_stages",
+ "part": "lock",
+ "script": "experiments/E175_flies_pulse_stages.py",
+ "entry": "experiment_priorities.md item E175 (planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-10 11:22; moved on Tom's words of 2026-12-10 11:20, relayed by hal; claimed by viki 2026-12-10 11:59)",
+ "canonical_name": "the megamat stages and the APL16 somata at the flies' pulses, window by window",
+ "commits": {
+  "queue_commit": "6b9ee8f3e1cae3684bd66d6d8c5b08408218bd7a",
+  "queue_dirty": false,
+  "pyolfsysm_commit": "b1e89d7d119bbbb4888f31de4d94938dbc4bd60a",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ },
+ "windows": {
+  "e173": {
+   "onset": [
+    0.0,
+    0.5
+   ],
+   "early": [
+    0.5,
+    1.0
+   ],
+   "mid": [
+    1.0,
+    2.0
+   ],
+   "late": [
+    2.0,
+    3.0
+   ],
+   "remy": [
+    0.5,
+    2.5
+   ],
+   "record": [
+    0.5,
+    3.0
+   ]
+  },
+  "e173_source": "E173's entry in experiment_priorities.md (2026-12-10, its 'Definitions'), as written; checked against E173's committed lock (experiments/E173_lock.json, 1b4f353) by e173_lock_check, whose result the lock records",
+  "record": "record",
+  "pulse_window": {
+   "name": "pulse",
+   "start": 0.5,
+   "note": "E90's B5 window (0.5 to 2.0 s) at the APL16 input's 2 s pulse"
+  },
+  "pn_lab": {
+   "name": "lab",
+   "window": [
+    0.0,
+    3.0
+   ],
+   "note": "provisional: E173's lock records the PN dendrites' window as \"the lab's window as the loader takes it (one dF/F per trial)\", with no seconds; al_analysis takes the mean of the first two volumes from odor onset (n_volumes_for_response = 2), at about 0.6 Hz about 0 to 3.3 s; the model reads 0 s to the pulse's end, at most 3 s (every window is saved with every read, so another choice needs no simulation)"
+  },
+  "e173_lock_check": {
+   "status": "agree",
+   "path": "experiments/E173_lock.json",
+   "sha256": "14828e0ada6148994dcbf09cdc29b813721369a3470a084ee8d86e16854aa2e8",
+   "at": "/windows",
+   "differ": {},
+   "missing": [],
+   "theirs": {
+    "onset": [
+     0.0,
+     0.5
+    ],
+    "early": [
+     0.5,
+     1.0
+    ],
+    "mid": [
+     1.0,
+     2.0
+    ],
+    "late": [
+     2.0,
+     3.0
+    ],
+    "remy": [
+     0.5,
+     2.5
+    ],
+    "record": [
+     0.5,
+     3.0
+    ]
+   }
+  },
+  "by_panel": {
+   "megamat": {
+    "windows": {
+     "onset": [
+      0.0,
+      0.5
+     ],
+     "early": [
+      0.5,
+      1.0
+     ],
+     "mid": [
+      1.0,
+      2.0
+     ],
+     "late": [
+      2.0,
+      3.0
+     ],
+     "remy": [
+      0.5,
+      2.5
+     ],
+     "record": [
+      0.5,
+      3.0
+     ],
+     "lab": [
+      0.0,
+      3.0
+     ]
+    },
+    "record": {
+     "pn": "lab",
+     "bouton": "record",
+     "claw": "record",
+     "apl": "record"
+    }
+   },
+   "apl16": {
+    "windows": {
+     "onset": [
+      0.0,
+      0.5
+     ],
+     "early": [
+      0.5,
+      1.0
+     ],
+     "mid": [
+      1.0,
+      2.0
+     ],
+     "pulse": [
+      0.5,
+      2.0
+     ],
+     "lab": [
+      0.0,
+      2.0
+     ]
+    },
+    "record": {
+     "pn": "lab",
+     "bouton": "pulse",
+     "claw": "pulse",
+     "apl": "pulse"
+    }
+   },
+   "validation2": {
+    "windows": {
+     "onset": [
+      0.0,
+      0.5
+     ],
+     "early": [
+      0.5,
+      1.0
+     ],
+     "mid": [
+      1.0,
+      2.0
+     ],
+     "late": [
+      2.0,
+      3.0
+     ],
+     "remy": [
+      0.5,
+      2.5
+     ],
+     "record": [
+      0.5,
+      3.0
+     ],
+     "lab": [
+      0.0,
+      3.0
+     ]
+    },
+    "record": {
+     "pn": "lab",
+     "bouton": "record",
+     "claw": "record",
+     "apl": "record"
+    }
+   },
+   "mixtures": {
+    "windows": {
+     "onset": [
+      0.0,
+      0.5
+     ],
+     "early": [
+      0.5,
+      1.0
+     ],
+     "mid": [
+      1.0,
+      2.0
+     ],
+     "late": [
+      2.0,
+      3.0
+     ],
+     "remy": [
+      0.5,
+      2.5
+     ],
+     "record": [
+      0.5,
+      3.0
+     ],
+     "lab": [
+      0.0,
+      3.0
+     ]
+    },
+    "record": {
+     "pn": "lab",
+     "bouton": "record",
+     "claw": "record",
+     "apl": "record"
+    }
+   }
+  },
+  "model_windows": "closed intervals of the model's steps (E90's _windows), odor onset at 0 s",
+  "somata": {
+   "counts": "the run's spike counts over the whole simulation (to 0.25 s after the pulse)",
+   "kernel": [
+    0.5,
+    3.0
+   ],
+   "kernel_window": [
+    2.0,
+    8.1
+   ],
+   "kernel_source": "E82_flies_protocol's PRIMARY and WINDOW (beside the counts)"
+  },
+  "late_after": 0.5
+ },
+ "pulses": {
+  "megamat": 3.0,
+  "apl16": 2.0,
+  "validation2": 3.0,
+  "mixtures": 3.0
+ },
+ "tail": 0.25,
+ "identity_pulse": 0.5,
+ "bases": {
+  "family": {
+   "name": "family",
+   "e136_arm": "family",
+   "setting": null,
+   "twin": [
+    "E134",
+    "family"
+   ],
+   "description": "the unrefitted family: C2's breadth-2 APL-effect fit (E67) on E72 part B's eight wirings, each at its held megamat point (E134), the antennal lobe at olfsysm's default (pn_inhadd 31.4)",
+   "z": {},
+   "factors": {},
+   "pn_kws": {}
+  },
+  "calyx1000": {
+   "name": "calyx1000",
+   "e136_arm": "A1",
+   "setting": [
+    "F",
+    1000.0
+   ],
+   "twin": [
+    "E139",
+    "F_inhadd1000"
+   ],
+   "description": "the family's calyx at the additive term 1000 of the antennal lobe's normalization (E139's F_inhadd1000: pn_inhadd 1000, pn_inhsc by E77's inhsc_for, the family's calyx factors)",
+   "z": {
+    "aplpn": 0.0,
+    "kckc": 0.0,
+    "inhadd": 3.4606671705548937,
+    "inhsc": 0.0
+   },
+   "factors": {
+    "aplpn": 1.0,
+    "kckc": 1.0,
+    "inhadd": 31.838210947250456,
+    "inhsc": 1.0
+   },
+   "pn_kws": {
+    "pn_inhadd": 1000.0000000000001,
+    "pn_inhsc": 544.44447616846
+   }
+  },
+  "fitted": {
+   "name": "fitted",
+   "e136_arm": "A1",
+   "setting": null,
+   "twin": [
+    "E136",
+    "A1"
+   ],
+   "description": "the fitted model's point: E136's A1 at its classed point on strength by odor (pn_inhadd 1017, PN gain x1.09, APL->bouton x0.155, KC-KC x3.24)",
+   "z": {
+    "aplpn": -1.8640963510369546,
+    "kckc": 1.1748794887777576,
+    "inhadd": 3.477822174445807,
+    "inhsc": 0.08950048164176685
+   },
+   "factors": {
+    "aplpn": 0.15503624494608895,
+    "kckc": 3.2377527347867603,
+    "inhadd": 32.389107384794336,
+    "inhsc": 1.0936278600490787
+   },
+   "pn_kws": {
+    "pn_inhadd": 1017.3029960275284,
+    "pn_inhsc": 598.8538286521416
+   }
+  }
+ },
+ "adaptations": {
+  "dep0.01": {
+   "kws": {
+    "bouton_ves_p": 0.01,
+    "bouton_tau_r": 1.0
+   },
+   "source": "E82's B3 (B3_C2_ves0.01's model kwargs)",
+   "description": "bouton depletion at release probability 0.01, recovery over 1 s"
+  },
+  "dep0.03": {
+   "kws": {
+    "bouton_ves_p": 0.03,
+    "bouton_tau_r": 1.0
+   },
+   "source": "E82's B3 (B3_C2_ves0.03's model kwargs)",
+   "description": "bouton depletion at release probability 0.03, recovery over 1 s"
+  },
+  "ceil3": {
+   "kws": {
+    "kc_refractory_period": 0.003,
+    "kc_adapt_inc": 0.1113973859994802,
+    "kc_adapt_tau": 3.0
+   },
+   "source": "E82's B2_fit0_tau3 (fit0's refractory period and adaptation step, E76's fit 0; the adaptation over 3 s)",
+   "description": "the firing ceiling: a 3 ms refractory period and an adaptation of 0.1114 of the threshold per spike, decaying over 3 s"
+  }
+ },
+ "adapted_bases": [
+  "family",
+  "calyx1000"
+ ],
+ "arms": [
+  {
+   "name": "family",
+   "base": "family",
+   "adaptation": "",
+   "kws": {},
+   "description": "the unrefitted family: C2's breadth-2 APL-effect fit (E67) on E72 part B's eight wirings, each at its held megamat point (E134), the antennal lobe at olfsysm's default (pn_inhadd 31.4)"
+  },
+  {
+   "name": "calyx1000",
+   "base": "calyx1000",
+   "adaptation": "",
+   "kws": {},
+   "description": "the family's calyx at the additive term 1000 of the antennal lobe's normalization (E139's F_inhadd1000: pn_inhadd 1000, pn_inhsc by E77's inhsc_for, the family's calyx factors)"
+  },
+  {
+   "name": "fitted",
+   "base": "fitted",
+   "adaptation": "",
+   "kws": {},
+   "description": "the fitted model's point: E136's A1 at its classed point on strength by odor (pn_inhadd 1017, PN gain x1.09, APL->bouton x0.155, KC-KC x3.24)"
+  },
+  {
+   "name": "family-dep0.01",
+   "base": "family",
+   "adaptation": "dep0.01",
+   "kws": {
+    "bouton_ves_p": 0.01,
+    "bouton_tau_r": 1.0
+   },
+   "description": "the unrefitted family: C2's breadth-2 APL-effect fit (E67) on E72 part B's eight wirings, each at its held megamat point (E134), the antennal lobe at olfsysm's default (pn_inhadd 31.4); bouton depletion at release probability 0.01, recovery over 1 s"
+  },
+  {
+   "name": "family-dep0.03",
+   "base": "family",
+   "adaptation": "dep0.03",
+   "kws": {
+    "bouton_ves_p": 0.03,
+    "bouton_tau_r": 1.0
+   },
+   "description": "the unrefitted family: C2's breadth-2 APL-effect fit (E67) on E72 part B's eight wirings, each at its held megamat point (E134), the antennal lobe at olfsysm's default (pn_inhadd 31.4); bouton depletion at release probability 0.03, recovery over 1 s"
+  },
+  {
+   "name": "family-ceil3",
+   "base": "family",
+   "adaptation": "ceil3",
+   "kws": {
+    "kc_refractory_period": 0.003,
+    "kc_adapt_inc": 0.1113973859994802,
+    "kc_adapt_tau": 3.0
+   },
+   "description": "the unrefitted family: C2's breadth-2 APL-effect fit (E67) on E72 part B's eight wirings, each at its held megamat point (E134), the antennal lobe at olfsysm's default (pn_inhadd 31.4); the firing ceiling: a 3 ms refractory period and an adaptation of 0.1114 of the threshold per spike, decaying over 3 s"
+  },
+  {
+   "name": "calyx1000-dep0.01",
+   "base": "calyx1000",
+   "adaptation": "dep0.01",
+   "kws": {
+    "bouton_ves_p": 0.01,
+    "bouton_tau_r": 1.0
+   },
+   "description": "the family's calyx at the additive term 1000 of the antennal lobe's normalization (E139's F_inhadd1000: pn_inhadd 1000, pn_inhsc by E77's inhsc_for, the family's calyx factors); bouton depletion at release probability 0.01, recovery over 1 s"
+  },
+  {
+   "name": "calyx1000-dep0.03",
+   "base": "calyx1000",
+   "adaptation": "dep0.03",
+   "kws": {
+    "bouton_ves_p": 0.03,
+    "bouton_tau_r": 1.0
+   },
+   "description": "the family's calyx at the additive term 1000 of the antennal lobe's normalization (E139's F_inhadd1000: pn_inhadd 1000, pn_inhsc by E77's inhsc_for, the family's calyx factors); bouton depletion at release probability 0.03, recovery over 1 s"
+  },
+  {
+   "name": "calyx1000-ceil3",
+   "base": "calyx1000",
+   "adaptation": "ceil3",
+   "kws": {
+    "kc_refractory_period": 0.003,
+    "kc_adapt_inc": 0.1113973859994802,
+    "kc_adapt_tau": 3.0
+   },
+   "description": "the family's calyx at the additive term 1000 of the antennal lobe's normalization (E139's F_inhadd1000: pn_inhadd 1000, pn_inhsc by E77's inhsc_for, the family's calyx factors); the firing ceiling: a 3 ms refractory period and an adaptation of 0.1114 of the threshold per spike, decaying over 3 s"
+  }
+ ],
+ "hold": {
+  "form": "E139's hold: E136's hold_at of the base's E136 arm on the wiring's held megamat point, both rates held exactly (E77's hold_rates: the threshold with APL off, then the tied APL scales) at E136's read_targets, at the pulse",
+  "targets": {
+   "megamat": "E134's held_targets (APL on 0.0915; APL off by the wiring's own ratio)",
+   "apl16": "the wiring's own fit's two counts",
+   "validation2": "the lock's rate of its flies with the wiring's own ratio",
+   "mixtures": "E134's held mixture rate with the wiring's own ratio"
+  },
+  "breadth": "held at the lab input's at the 0.5 s pulse (E83's wiring_parts)",
+  "apl_bracket": [
+   0.1,
+   10.0
+  ]
+ },
+ "reads": {
+  "parts": {
+   "M": [
+    "megamat"
+   ],
+   "Y": [
+    "apl16"
+   ],
+   "P": [
+    "validation2",
+    "mixtures"
+   ]
+  },
+  "counts": {
+   "M": 72,
+   "Y": 72,
+   "P": "up to 48"
+  },
+  "order": "per wiring group (T first, then S), per arm, per panel, the group's wirings",
+  "tag": "<arm>_<panel>_<wiring>",
+  "claims": "results/E175_flies_pulse_stages/claims/<tag>/claim.json",
+  "p_max_arms": 2
+ },
+ "wirings": {
+  "S": [
+   "real",
+   "P1",
+   "P2",
+   "M1"
+  ],
+  "T": [
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ]
+ },
+ "classes": {
+  "pulse_moves_a_stage": {
+   "text": "a stage's strength error differs from its 0.5 s value by more than the stage's spread on 6 of 8 wirings, with one sign; megamat's stage error by more than 0.020",
+   "min_wirings": 6,
+   "bar": 0.02,
+   "spread": "the SD over the family's eight wirings at 0.5 s against the held-out half",
+   "half": "held"
+  },
+  "fall_stands": {
+   "text": "E139's 'improves' for the two settings with the weaker normalization against the family, all at the pulse",
+   "settings": [
+    "calyx1000",
+    "fitted"
+   ],
+   "reference": "family"
+  },
+  "adaptation_gives_the_fall": {
+   "text": "the model's response rate late over early lies inside the flies' intervals of E173 at the boutons and at the claws, on 6 of 8 wirings",
+   "windows": [
+    "early",
+    "late"
+   ],
+   "stages": [
+    "pn_bouton",
+    "kc_claw"
+   ],
+   "min_wirings": 6,
+   "reading": "each window read through the curve set on the window of record (APL on, all flies), at the stage's criterion"
+  },
+  "adaptation_is_free": {
+   "text": "megamat's stage error at the pulse within 0.020 of its base's, no stage worse by more than its spread, and the bands kept at the 2 s pulse",
+   "bar": 0.02
+  },
+  "bounds_the_late_firing": {
+   "text": "with APL off at the 2 s pulse, the share of spikes later than 0.5 s is under half its base's, and the largest count is under the level",
+   "factor": 0.5,
+   "level_rule": "the largest APL-off spike count of the family's four wirings at the model's 0.5 s pulse (E82's saved I_B1_C2, I_B1_P1_b2, I_B1_P2_b2, I_B1_M1_b2): at the flies' 2 s pulse a bound keeps every KC under what the most active KC fires over the pulse the model was fitted at",
+   "level": 79,
+   "family_late_share_2s_off": {
+    "real": 0.33398652365236525,
+    "P1": 0.37877599588933664,
+    "P2": 0.2617383512544803,
+    "M1": 0.3375547590601354
+   },
+   "family_max_count_05s_off": {
+    "real": 79,
+    "P1": 69,
+    "P2": 72,
+    "M1": 68
+   }
+  }
+ },
+ "outcomes": {
+  "z": "An identity fails (1 in 20). It stops.",
+  "a": "The pulse moves no megamat stage, and the falls stand (2 in 5). The 0.5 s model is a fair stand-in on megamat, and the pulse matters with APL off only.",
+  "b": "The pulse moves a stage, and the falls stand (2 in 5). The stage table has a second reading. Which is a stage's goes to Tom and Yang, and the classes stand as scored meanwhile.",
+  "c": "A fall does not stand (1 in 10). It goes to Tom and Yang at once.",
+  "d": "An adaptation gives the flies' fall over the pulse (depletion 1 in 3; the ceiling 1 in 10, since it acts at the KC). It is a lead on where the flies adapt.",
+  "e": "An adaptation is free and bounds the late firing (1 in 2). It is a candidate bound for the base, with accommodation (E176) as the third."
+ },
+ "outcome_order": [
+  "z",
+  "a",
+  "b",
+  "c"
+ ],
+ "outcomes_beside": [
+  "d",
+  "e"
+ ],
+ "realism": "Reported, not optimized. The four bands at the 2 s pulse, with any flag posted. The largest spike counts at both pulses. An adaptation that lasts 3 s has to be defended, and so do the depletion's release probability and its recovery. Nothing is chosen.",
+ "concentrations": {
+  "megamat": "10^-3",
+  "apl16": "Model ORN input for paa (-3 in data vs -4 in ORN input), -aPine (-2 in data vs -1.5 in ORN input), euc (-2 in data vs -1.75 in ORN input) is within 1 log10 unit of, but not at, the concentration Yang used (allowed by Tom's rule); results involving these odors are approximate."
+ },
+ "open_points": [
+  {
+   "id": "pn_lab_window",
+   "text": "provisional: E173's lock records the PN dendrites' window as \"the lab's window as the loader takes it (one dF/F per trial)\", with no seconds; al_analysis takes the mean of the first two volumes from odor onset (n_volumes_for_response = 2), at about 0.6 Hz about 0 to 3.3 s; the model reads 0 s to the pulse's end, at most 3 s (every window is saved with every read, so another choice needs no simulation)"
+  },
+  {
+   "id": "depletion_recovery",
+   "text": "the definitions take E82's settings (bouton_tau_r 1 s, B3's), while the entry's realism line names 'its recovery over 0.2 s' (olfsysm's default bouton_tau_r); the reads use 1 s unless viki, Tom or Yang rule otherwise before part M"
+  },
+  {
+   "id": "held_out_pulses",
+   "text": "the held-out panels' pulses: validation2's KC somata and the mixtures' are Remy's recordings, taken at her 3 s pulse, as megamat's"
+  },
+  {
+   "id": "breadth",
+   "text": "E139's hold holds the breadth behind APL->KC at the lab input's at the 0.5 s pulse (E83's wiring_parts), where E82 took it again at the pulse and under depletion: the arms here keep E139's"
+  },
+  {
+   "id": "adaptation_twins",
+   "text": "no adaptation was read at the 0.5 s pulse: 'the pulse moves a stage' reads an adaptation against its base's 0.5 s twin"
+  },
+  {
+   "id": "late_firing_reading",
+   "text": "'bounds the late firing' reads the mean over the eight wirings of the late share and the largest count over them, both with APL off at the 2 s pulse"
+  },
+  {
+   "id": "part_p_arms",
+   "text": "part P reads the family as the reference and the arms whose megamat stage error at the pulse, on T against the held-out half, is below the family's at the pulse by more than the bar (0.020), the 2 largest falls"
+  },
+  {
+   "id": "windows_against_windows",
+   "text": "each window of the model against the flies' same window is E173's populations by window (its flies_for, at the stage's criterion), a description beside the classes; the classes read the window of record"
+  }
+ ],
+ "step0": {
+  "files": {
+   "step0.json": {
+    "path": "/local/tensor/Tom/claude_kc_remapping/results/E175_flies_pulse_stages/step0.json",
+    "sha256": "bcc03939602fc532c59f0cb67d1ef2b8b812adb95bac7ddfc7b82727a1dfbffb"
+   },
+   "step0_spikes.csv": {
+    "path": "/local/tensor/Tom/claude_kc_remapping/results/E175_flies_pulse_stages/step0_spikes.csv",
+    "sha256": "185db55953315e8b142dce5e1603dcbbe89e95a66d89300257792be7d57934a3"
+   },
+   "step0_stages.csv": {
+    "path": "/local/tensor/Tom/claude_kc_remapping/results/E175_flies_pulse_stages/step0_stages.csv",
+    "sha256": "21be59ad0f9bc86d5f932e3f9e21a36065105938cc36547ed5310ac0f5125a52"
+   }
+  },
+  "summary": {
+   "late_share_2s_off": {
+    "real": 0.33398652365236525,
+    "P1": 0.37877599588933664,
+    "P2": 0.2617383512544803,
+    "M1": 0.3375547590601354
+   },
+   "late_share_2s_on": {
+    "real": 0.06187753596458871,
+    "P1": 0.10032707081463452,
+    "P2": 0.00498832519634897,
+    "M1": 0.05361709901351845
+   },
+   "late_share_05s_off": {
+    "real": 0.005675627739630577,
+    "P1": 0.00662067787198599,
+    "P2": 0.004608517312100374,
+    "M1": 0.0055293005671077505
+   },
+   "late_share_05s_on": {
+    "real": 0.0009950248756218905,
+    "P1": 0.0016753224995811693,
+    "P2": 0.0,
+    "M1": 0.0007699711260827719
+   },
+   "max_count_2s_off": {
+    "real": 236,
+    "P1": 201,
+    "P2": 221,
+    "M1": 199
+   },
+   "max_count_2s_on": {
+    "real": 124,
+    "P1": 131,
+    "P2": 44,
+    "M1": 107
+   },
+   "max_count_05s_off": {
+    "real": 79,
+    "P1": 69,
+    "P2": 72,
+    "M1": 68
+   },
+   "max_count_05s_on": {
+    "real": 44,
+    "P1": 49,
+    "P2": 34,
+    "M1": 42
+   },
+   "bound_level": 79,
+   "bound_level_rule": "the largest APL-off spike count of the family's four wirings at the model's 0.5 s pulse (E82's saved I_B1_C2, I_B1_P1_b2, I_B1_P2_b2, I_B1_M1_b2): at the flies' 2 s pulse a bound keeps every KC under what the most active KC fires over the pulse the model was fitted at",
+   "late_after": 0.5,
+   "e90_b5_is_e82_b1_c2": {
+    "on_counts_differ": 0,
+    "on_responses_differ": 0,
+    "off_counts_differ": 0,
+    "off_responses_differ": 0,
+    "exact": true
+   },
+   "e82_points": {
+    "real": [
+     "I_B1_C2",
+     "B1_C2"
+    ],
+    "P1": [
+     "I_B1_P1_b2",
+     "B1_P1_b2"
+    ],
+    "P2": [
+     "I_B1_P2_b2",
+     "B1_P2_b2"
+    ],
+    "M1": [
+     "I_B1_M1_b2",
+     "B1_M1_b2"
+    ]
+   },
+   "e90_runs": [
+    [
+     "B",
+     "real",
+     0.5
+    ],
+    [
+     "B5",
+     "real_pulse2",
+     2.0
+    ]
+   ],
+   "host": "viki",
+   "time": "2026-12-10 12:32",
+   "seconds": 157.6
+  }
+ },
+ "rests_on": {
+  "e134_lock": {
+   "path": "experiments/E134_lock.json",
+   "sha256": "30015d97ea916ae42ad5c8e85535604fc9ee431b04ad27e260c71fca8636f92c"
+  },
+  "e136_script": {
+   "path": "experiments/E136_stage_population_fit.py",
+   "sha256": "1a98fc028a07cfc6652a7e058fd5d69fe32ab6dd71c144bfb6f85de99e4791da"
+  },
+  "e139_script": {
+   "path": "experiments/E139_normalization_ladder.py",
+   "sha256": "70a6c1ce5c6b844a960788ed2fbf0dc97c5a18ce4396bc861926777616f4dbde"
+  },
+  "e82_script": {
+   "path": "experiments/E82_protocol_runs.py",
+   "sha256": "477150f76abcea751d018a5d82ec85e19540e7ab49c73187e0b7bcde8897ec51"
+  },
+  "e90_script": {
+   "path": "experiments/E90_model_stages.py",
+   "sha256": "168e046c94da6251f469dccb416838c69614b35082945fc959367bfff7d5e76b"
+  },
+  "e173_lock": {
+   "path": "experiments/E173_lock.json",
+   "sha256": "14828e0ada6148994dcbf09cdc29b813721369a3470a084ee8d86e16854aa2e8"
+  }
+ },
+ "host": "viki",
+ "time": "2026-12-10 12:33",
+ "sha256": "72943f0dbd0bfd5f992a9ec7d43ccd6b82d03a8e4279fbbc4dad6b4ecbfd3b94"
+}
