@@ -1898,7 +1898,8 @@ def reads_table() -> pd.DataFrame:
 
 
 def hold_at(arm: str, z: Mapping[str, float], wiring: str, panel: str, label: str = 'E136',
-            lock: Optional[Mapping] = None, extra_kws: Optional[Mapping] = None) -> dict:
+            lock: Optional[Mapping] = None, extra_kws: Optional[Mapping] = None,
+            targets: Optional[Tuple[int, int, float, float]] = None) -> dict:
     """Both response rates of `arm`'s model (built as `base_arm(arm)`) on `wiring` and `panel` at coordinates `z`
     (applied as log factors to the wiring's held megamat point, `start_params`) held exactly at the panel's operating
     point, as a read holds them (`read_at`): E77's `hold_rates` on E83's simulator with the lab input's breadth, the
@@ -1909,7 +1910,9 @@ def hold_at(arm: str, z: Mapping[str, float], wiring: str, panel: str, label: st
     condition's own parameters or None). An arm whose kwargs carry 'kckc_off_factor' (OFF_ONLY_KWS; E141's inhibition
     among KCs present with APL on only) runs its APL-off condition with the KC-KC scale at that factor of its APL-on
     scale (E77's `hold_rates` `off_extra`), the threshold held there. `extra_kws` (default none) are further model
-    kwargs beside the arm's, added last (e.g. E142's route-1 pn_rates on A1's model; they are in the returned 'kws')."""
+    kwargs beside the arm's, added last (e.g. E142's route-1 pn_rates on A1's model; they are in the returned 'kws').
+    `targets` (default `read_targets`') are the hold's (target_off, target_on, fraction_off, fraction_on) (e.g. E174's
+    ratio arms, APL off held at another multiple of the APL-on fraction)."""
     from experiments import E83_cross_wiring_fit as E83
     from experiments import E134_population_baseline as B
     from experiments.E77_input_screen import hold_rates
@@ -1931,7 +1934,7 @@ def hold_at(arm: str, z: Mapping[str, float], wiring: str, panel: str, label: st
     if extra_kws:
         kws.update(extra_kws)
     Pp = E83.wiring_parts(wiring)
-    targets = read_targets(wiring, panel, orn.shape[1], lock)
+    targets = read_targets(wiring, panel, orn.shape[1], lock) if targets is None else tuple(targets)
     t_off, t_on = targets[0], targets[1]
     rng = HOLD_RANGE_DIVISIVE_APL if kws.get('apl_inh_divisive') else HOLD_RANGE
     off_extra = off_extra_of(base, p0)
@@ -1945,7 +1948,8 @@ def hold_at(arm: str, z: Mapping[str, float], wiring: str, panel: str, label: st
 
 def read_at(tag: str, arm: str, z, wiring: str, panel: str, half: Optional[str], lane: str, root: Path,
             dirs: Sequence[Path], reclaim: bool = False, done: Optional[set] = None, extra: Optional[Mapping] = None,
-            label: str = 'E136', script: str = SCRIPT) -> Optional[dict]:
+            label: str = 'E136', script: str = SCRIPT, targets: Optional[Tuple[int, int, float, float]] = None
+            ) -> Optional[dict]:
     """One read of an arm's model at given coordinates, claimed as E134's step-3 points are (mkdir of
     <root>/claims/<tag>/; None if done or claimed elsewhere): `arm`'s model (built as `base_arm(arm)`) on `wiring` and
     `panel` at coordinates `z` (a mapping of coordinates, or a function returning it, called once the claim is held)
@@ -1955,7 +1959,7 @@ def read_at(tag: str, arm: str, z, wiring: str, panel: str, half: Optional[str],
     '<tag>_clawafter'). Saved in each of `dirs` (E134's step-3 layout); its row (with `extra`'s fields after the half,
     also recorded in the run's info) in <root>/reads_<host>_<lane>.csv and its provenance in
     <root>/provenance_read_<host>_<lane>.json (`script` named there). The claim is released on failure. `label` heads
-    the printed lines."""
+    the printed lines. `targets`, where given, replace `read_targets`' (`hold_at`)."""
     from experiments import E134_population_baseline as B
     from experiments.E77_input_screen import frame_sha256
     root = Path(root)
@@ -1970,7 +1974,8 @@ def read_at(tag: str, arm: str, z, wiring: str, panel: str, half: Optional[str],
         z = dict(z() if callable(z) else z)
         base = base_arm(arm)
         lock = R.require_lock()
-        h = hold_at(arm, z, wiring, panel, label=f'{label} {tag}', lock=lock)
+        h = hold_at(arm, z, wiring, panel, label=f'{label} {tag}', lock=lock,
+                    **({} if targets is None else dict(targets=tuple(targets))))
         hold, kws, orn, ct = h['hold'], h['kws'], h['orn'], h['claw_thr']
         t_off, t_on, f_off, f_on = h['targets']
         built = B.build_family(wiring, panel, hold['params'], orn=orn, extra_kws=kws or None)

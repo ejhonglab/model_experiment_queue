@@ -406,7 +406,8 @@ def beside_context() -> BesideContext:
 
 def read_beside(name: str, wiring: str, lane: str, reclaim: bool = False, done: Optional[set] = None,
                 arm: Optional[str] = None, z: Optional[Mapping[str, float]] = None,
-                ctx: Optional[BesideContext] = None) -> Optional[dict]:
+                ctx: Optional[BesideContext] = None,
+                targets: Optional[Tuple[int, int, float, float]] = None) -> Optional[dict]:
     """One read of the beside step (design item 4), claimed under out_dir()/claims/ as the other reads are (None if
     done or claimed elsewhere): the variant's model (`beside_model`, or `arm` at `z`) held on the lab's APL16 input
     exactly as E136's reads hold a point (E136's `hold_at`: E77's `hold_rates` with the lab input's breadth, to the
@@ -421,7 +422,8 @@ def read_beside(name: str, wiring: str, lane: str, reclaim: bool = False, done: 
     checked against the variant's saved APL16 read where one is saved (`_same_as_read`, recorded). Its row in
     reads_<host>_<lane>.csv (panel 'extended', step 'beside'). RuntimeError, the claim released, if a check fails.
     `ctx` records it in another experiment's folders, with that experiment's labels and saved reads (default
-    `beside_context()`, E139's own)."""
+    `beside_context()`, E139's own); `targets`, where given, replace the hold's APL16 targets (E136's `hold_at`; E174's
+    ratio arms)."""
     from experiments import E83_cross_wiring_fit as E83
     from experiments import E98_apl_response_strength as E98
     from experiments import E102_antennal_lobe_normalization as E
@@ -447,7 +449,8 @@ def read_beside(name: str, wiring: str, lane: str, reclaim: bool = False, done: 
         with e136() as F:
             commits = F._commits()
             lock = R.require_lock()
-            h = F.hold_at(arm, dict(z), wiring, 'apl16', label=f'{ctx.label} {tag}', lock=lock)
+            h = F.hold_at(arm, dict(z), wiring, 'apl16', label=f'{ctx.label} {tag}', lock=lock,
+                          **({} if targets is None else dict(targets=tuple(targets))))
         hold, kws, breadth = h['hold'], dict(h['kws']), h['breadth']
         pn = {k: float(kws.get(k, d)) for k, d in (('pn_inhadd', PN_INHADD_DEFAULT), ('pn_inhsc', np.nan))}
         d = ctx.ext_dir(name, pn['pn_inhadd'], 'local')
@@ -459,7 +462,8 @@ def read_beside(name: str, wiring: str, lane: str, reclaim: bool = False, done: 
                    target_on=int(h['targets'][1]), target_off=int(h['targets'][0]),
                    at_bound_thr=bool(hold['at_bound_thr']), at_bound_apl=bool(hold['at_bound_apl']),
                    n_sims=int(hold['n_sims']), breadth="held at the lab input's (E136's reads; E83 wiring_parts)",
-                   operating_point="the wiring's own fit's APL16 counts (E102's extended runs' and E136's APL16 reads')",
+                   operating_point=("the wiring's own fit's APL16 counts (E102's extended runs' and E136's APL16 reads')"
+                                    if targets is None else "the targets given (target_off, target_on)"),
                    host=_host(), lane=lane, time=_now(), threads=os.environ.get('OMP_NUM_THREADS'), commits=commits,
                    complete=False, extended_done=False)
         rec['same_as_apl16_read'] = ctx.same_as_read(name, wiring, hold)

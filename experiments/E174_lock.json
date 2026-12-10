@@ -1,0 +1,1159 @@
+{
+ "experiment": "E174_pn_gain_ladder",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-10 11:22",
+ "entry": "experiment_priorities.md item E174 (notes/new_directions_2026-12-10.md, section 2, item 2; planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-10 11:22; moved by hal 2026-12-10 11:57 on Tom's words of 2026-12-10 11:20 in hal's terminal; claimed by hal 2026-12-10 11:57)",
+ "script": "experiments/E174_pn_gain_ladder.py",
+ "measure": "strength",
+ "panel": "megamat",
+ "wirings": {
+  "S": [
+   "real",
+   "P1",
+   "P2",
+   "M1"
+  ],
+  "T": [
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ]
+ },
+ "halves": {
+  "seed": 0,
+  "rule": "E136's split_names: hal's split_halves at seed 0, the first part the fit half"
+ },
+ "cell_definition": "an additive term by a PN gain on inhsc_for's scale by a calyx, read as E139 reads a setting at a rung: E136's read_at of A1's model at z (aplpn, kckc ln factors of each wiring's own scales; inhadd = ln(term / 31.4088); inhsc = ln(gain)), pn_inhsc = inhsc_for(term) x gain",
+ "terms": [
+  1000.0,
+  3141.0,
+  10000.0
+ ],
+ "gains": [
+  0.36,
+  1.0,
+  2.4,
+  6.0
+ ],
+ "calyces": {
+  "F": {},
+  "BK": {
+   "aplpn": 0.155,
+   "kckc": 3.24
+  }
+ },
+ "calyx_words": {
+  "F": "the family's calyx factors",
+  "BK": "the fitted model's two factors, APL->bouton x0.155 and KC-KC x3.24"
+ },
+ "cells": [
+  {
+   "name": "F_a1000_g0p36",
+   "calyx": "F",
+   "term": 1000.0,
+   "gain": 0.36,
+   "z": {
+    "aplpn": 0.0,
+    "kckc": 0.0,
+    "inhadd": 3.4606671705548937,
+    "inhsc": -1.0216512475319814
+   },
+   "pn_inhadd": 1000.0,
+   "pn_inhsc": 196.0000114206456,
+   "on_record": null
+  },
+  {
+   "name": "F_a1000_g1",
+   "calyx": "F",
+   "term": 1000.0,
+   "gain": 1.0,
+   "z": {
+    "aplpn": 0.0,
+    "kckc": 0.0,
+    "inhadd": 3.4606671705548937,
+    "inhsc": 0.0
+   },
+   "pn_inhadd": 1000.0,
+   "pn_inhsc": 544.44447616846,
+   "on_record": [
+    "E139",
+    "F_inhadd1000"
+   ]
+  },
+  {
+   "name": "F_a1000_g2p4",
+   "calyx": "F",
+   "term": 1000.0,
+   "gain": 2.4,
+   "z": {
+    "aplpn": 0.0,
+    "kckc": 0.0,
+    "inhadd": 3.4606671705548937,
+    "inhsc": 0.8754687373538999
+   },
+   "pn_inhadd": 1000.0,
+   "pn_inhsc": 1306.666742804304,
+   "on_record": null
+  },
+  {
+   "name": "F_a1000_g6",
+   "calyx": "F",
+   "term": 1000.0,
+   "gain": 6.0,
+   "z": {
+    "aplpn": 0.0,
+    "kckc": 0.0,
+    "inhadd": 3.4606671705548937,
+    "inhsc": 1.791759469228055
+   },
+   "pn_inhadd": 1000.0,
+   "pn_inhsc": 3266.6668570107604,
+   "on_record": null
+  },
+  {
+   "name": "BK_a1000_g0p36",
+   "calyx": "BK",
+   "term": 1000.0,
+   "gain": 0.36,
+   "z": {
+    "aplpn": -1.8643301620628905,
+    "kckc": 1.1755733298042381,
+    "inhadd": 3.4606671705548937,
+    "inhsc": -1.0216512475319814
+   },
+   "pn_inhadd": 1000.0,
+   "pn_inhsc": 196.0000114206456,
+   "on_record": null
+  },
+  {
+   "name": "BK_a1000_g1",
+   "calyx": "BK",
+   "term": 1000.0,
+   "gain": 1.0,
+   "z": {
+    "aplpn": -1.8643301620628905,
+    "kckc": 1.1755733298042381,
+    "inhadd": 3.4606671705548937,
+    "inhsc": 0.0
+   },
+   "pn_inhadd": 1000.0,
+   "pn_inhsc": 544.44447616846,
+   "on_record": [
+    "E158",
+    "a1000_k3p24_b0p155"
+   ]
+  },
+  {
+   "name": "BK_a1000_g2p4",
+   "calyx": "BK",
+   "term": 1000.0,
+   "gain": 2.4,
+   "z": {
+    "aplpn": -1.8643301620628905,
+    "kckc": 1.1755733298042381,
+    "inhadd": 3.4606671705548937,
+    "inhsc": 0.8754687373538999
+   },
+   "pn_inhadd": 1000.0,
+   "pn_inhsc": 1306.666742804304,
+   "on_record": null
+  },
+  {
+   "name": "BK_a1000_g6",
+   "calyx": "BK",
+   "term": 1000.0,
+   "gain": 6.0,
+   "z": {
+    "aplpn": -1.8643301620628905,
+    "kckc": 1.1755733298042381,
+    "inhadd": 3.4606671705548937,
+    "inhsc": 1.791759469228055
+   },
+   "pn_inhadd": 1000.0,
+   "pn_inhsc": 3266.6668570107604,
+   "on_record": null
+  },
+  {
+   "name": "F_a3141_g0p36",
+   "calyx": "F",
+   "term": 3141.0,
+   "gain": 0.36,
+   "z": {
+    "aplpn": 0.0,
+    "kckc": 0.0,
+    "inhadd": 4.605208391111403,
+    "inhsc": -1.0216512475319814
+   },
+   "pn_inhadd": 3141.0,
+   "pn_inhsc": 335.87868623784635,
+   "on_record": null
+  },
+  {
+   "name": "F_a3141_g1",
+   "calyx": "F",
+   "term": 3141.0,
+   "gain": 1.0,
+   "z": {
+    "aplpn": 0.0,
+    "kckc": 0.0,
+    "inhadd": 4.605208391111403,
+    "inhsc": 0.0
+   },
+   "pn_inhadd": 3141.0,
+   "pn_inhsc": 932.9963506606844,
+   "on_record": [
+    "E139",
+    "F_inhadd3141"
+   ]
+  },
+  {
+   "name": "F_a3141_g2p4",
+   "calyx": "F",
+   "term": 3141.0,
+   "gain": 2.4,
+   "z": {
+    "aplpn": 0.0,
+    "kckc": 0.0,
+    "inhadd": 4.605208391111403,
+    "inhsc": 0.8754687373538999
+   },
+   "pn_inhadd": 3141.0,
+   "pn_inhsc": 2239.1912415856423,
+   "on_record": null
+  },
+  {
+   "name": "F_a3141_g6",
+   "calyx": "F",
+   "term": 3141.0,
+   "gain": 6.0,
+   "z": {
+    "aplpn": 0.0,
+    "kckc": 0.0,
+    "inhadd": 4.605208391111403,
+    "inhsc": 1.791759469228055
+   },
+   "pn_inhadd": 3141.0,
+   "pn_inhsc": 5597.978103964106,
+   "on_record": null
+  },
+  {
+   "name": "BK_a3141_g0p36",
+   "calyx": "BK",
+   "term": 3141.0,
+   "gain": 0.36,
+   "z": {
+    "aplpn": -1.8643301620628905,
+    "kckc": 1.1755733298042381,
+    "inhadd": 4.605208391111403,
+    "inhsc": -1.0216512475319814
+   },
+   "pn_inhadd": 3141.0,
+   "pn_inhsc": 335.87868623784635,
+   "on_record": null
+  },
+  {
+   "name": "BK_a3141_g1",
+   "calyx": "BK",
+   "term": 3141.0,
+   "gain": 1.0,
+   "z": {
+    "aplpn": -1.8643301620628905,
+    "kckc": 1.1755733298042381,
+    "inhadd": 4.605208391111403,
+    "inhsc": 0.0
+   },
+   "pn_inhadd": 3141.0,
+   "pn_inhsc": 932.9963506606844,
+   "on_record": null
+  },
+  {
+   "name": "BK_a3141_g2p4",
+   "calyx": "BK",
+   "term": 3141.0,
+   "gain": 2.4,
+   "z": {
+    "aplpn": -1.8643301620628905,
+    "kckc": 1.1755733298042381,
+    "inhadd": 4.605208391111403,
+    "inhsc": 0.8754687373538999
+   },
+   "pn_inhadd": 3141.0,
+   "pn_inhsc": 2239.1912415856423,
+   "on_record": null
+  },
+  {
+   "name": "BK_a3141_g6",
+   "calyx": "BK",
+   "term": 3141.0,
+   "gain": 6.0,
+   "z": {
+    "aplpn": -1.8643301620628905,
+    "kckc": 1.1755733298042381,
+    "inhadd": 4.605208391111403,
+    "inhsc": 1.791759469228055
+   },
+   "pn_inhadd": 3141.0,
+   "pn_inhsc": 5597.978103964106,
+   "on_record": null
+  },
+  {
+   "name": "F_a10000_g0p36",
+   "calyx": "F",
+   "term": 10000.0,
+   "gain": 0.36,
+   "z": {
+    "aplpn": 0.0,
+    "kckc": 0.0,
+    "inhadd": 5.76325226354894,
+    "inhsc": -1.0216512475319814
+   },
+   "pn_inhadd": 10000.0,
+   "pn_inhsc": 784.0000456825824,
+   "on_record": null
+  },
+  {
+   "name": "F_a10000_g1",
+   "calyx": "F",
+   "term": 10000.0,
+   "gain": 1.0,
+   "z": {
+    "aplpn": 0.0,
+    "kckc": 0.0,
+    "inhadd": 5.76325226354894,
+    "inhsc": 0.0
+   },
+   "pn_inhadd": 10000.0,
+   "pn_inhsc": 2177.77790467384,
+   "on_record": null
+  },
+  {
+   "name": "F_a10000_g2p4",
+   "calyx": "F",
+   "term": 10000.0,
+   "gain": 2.4,
+   "z": {
+    "aplpn": 0.0,
+    "kckc": 0.0,
+    "inhadd": 5.76325226354894,
+    "inhsc": 0.8754687373538999
+   },
+   "pn_inhadd": 10000.0,
+   "pn_inhsc": 5226.666971217216,
+   "on_record": null
+  },
+  {
+   "name": "F_a10000_g6",
+   "calyx": "F",
+   "term": 10000.0,
+   "gain": 6.0,
+   "z": {
+    "aplpn": 0.0,
+    "kckc": 0.0,
+    "inhadd": 5.76325226354894,
+    "inhsc": 1.791759469228055
+   },
+   "pn_inhadd": 10000.0,
+   "pn_inhsc": 13066.667428043042,
+   "on_record": null
+  },
+  {
+   "name": "BK_a10000_g0p36",
+   "calyx": "BK",
+   "term": 10000.0,
+   "gain": 0.36,
+   "z": {
+    "aplpn": -1.8643301620628905,
+    "kckc": 1.1755733298042381,
+    "inhadd": 5.76325226354894,
+    "inhsc": -1.0216512475319814
+   },
+   "pn_inhadd": 10000.0,
+   "pn_inhsc": 784.0000456825824,
+   "on_record": null
+  },
+  {
+   "name": "BK_a10000_g1",
+   "calyx": "BK",
+   "term": 10000.0,
+   "gain": 1.0,
+   "z": {
+    "aplpn": -1.8643301620628905,
+    "kckc": 1.1755733298042381,
+    "inhadd": 5.76325226354894,
+    "inhsc": 0.0
+   },
+   "pn_inhadd": 10000.0,
+   "pn_inhsc": 2177.77790467384,
+   "on_record": null
+  },
+  {
+   "name": "BK_a10000_g2p4",
+   "calyx": "BK",
+   "term": 10000.0,
+   "gain": 2.4,
+   "z": {
+    "aplpn": -1.8643301620628905,
+    "kckc": 1.1755733298042381,
+    "inhadd": 5.76325226354894,
+    "inhsc": 0.8754687373538999
+   },
+   "pn_inhadd": 10000.0,
+   "pn_inhsc": 5226.666971217216,
+   "on_record": null
+  },
+  {
+   "name": "BK_a10000_g6",
+   "calyx": "BK",
+   "term": 10000.0,
+   "gain": 6.0,
+   "z": {
+    "aplpn": -1.8643301620628905,
+    "kckc": 1.1755733298042381,
+    "inhadd": 5.76325226354894,
+    "inhsc": 1.791759469228055
+   },
+   "pn_inhadd": 10000.0,
+   "pn_inhsc": 13066.667428043042,
+   "on_record": null
+  }
+ ],
+ "on_record": {
+  "F_a1000_g1": {
+   "experiment": "E139",
+   "saved": "F_inhadd1000",
+   "panels": [
+    "megamat",
+    "validation2",
+    "mixtures"
+   ],
+   "runs": {
+    "megamat_real": {
+     "tag": "F_inhadd1000_megamat_real",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "867ddb95f7c2a4708ddc242f10dba2f582c665404df984fde7c03a8211576445"
+    },
+    "megamat_P1": {
+     "tag": "F_inhadd1000_megamat_P1",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "82f639cd6eb091fca11b984ee9085db9a6728a74105558df9966bf64af838796"
+    },
+    "megamat_P2": {
+     "tag": "F_inhadd1000_megamat_P2",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "143a0f4d16cea44a368f097e12a09371385b6a26b3384c5e97be9ccf77080493"
+    },
+    "megamat_M1": {
+     "tag": "F_inhadd1000_megamat_M1",
+     "folder": "/home/tom/src/model_experiment_queue/outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "124766c7ca45ab0f441eed7d8a7d6b7961a5bf4106acda25b1865d20d3cf7efa"
+    },
+    "megamat_P3": {
+     "tag": "F_inhadd1000_megamat_P3",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "b323c0ac2e8c6f2c80b00de971f9f2c3d4326391743f30748f9179ff50739f5d"
+    },
+    "megamat_P4": {
+     "tag": "F_inhadd1000_megamat_P4",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "086ffdcb0a9b4db3c37efc9045b08eb30a5a18be60877745cccf86e92c3abb34"
+    },
+    "megamat_M2": {
+     "tag": "F_inhadd1000_megamat_M2",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "1b7b305a7c9079dce1bc2c2c6e9e694d7708f7f58737e12636054f6eae890165"
+    },
+    "megamat_M3": {
+     "tag": "F_inhadd1000_megamat_M3",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "ef03eaf0bca8f9a5705c187dca9167a82a1adb07aa92a898f0e8099f70fab477"
+    },
+    "validation2_real": {
+     "tag": "F_inhadd1000_validation2_real",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "2447aa4d9684aa45107f584c1eddddc5725af327eb2020bfedaddb272ba7a6ed"
+    },
+    "validation2_P1": {
+     "tag": "F_inhadd1000_validation2_P1",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "577f1dd0a3d6eb97c018fb36fc6541dea2e7c0e47923015e570aafd5bc383e7e"
+    },
+    "validation2_P2": {
+     "tag": "F_inhadd1000_validation2_P2",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "bc6b0e52033600575f2467e586e8200bf2eed50aaca8e3057f1e2ae111fe9c12"
+    },
+    "validation2_M1": {
+     "tag": "F_inhadd1000_validation2_M1",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "846aa99f746b946f2d4829bd9bb7873fa4e8274e8b1a817ec3a039db33969e52"
+    },
+    "validation2_P3": {
+     "tag": "F_inhadd1000_validation2_P3",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "fd43526ccdf2ddce6b6c5733e458ea3e60973f39c49f98913da2e9811ec04ab2"
+    },
+    "validation2_P4": {
+     "tag": "F_inhadd1000_validation2_P4",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "e3a0fcc4958c169ea7e66d7f72e414cca24d08be7ee3e431a0cb92d762f74f28"
+    },
+    "validation2_M2": {
+     "tag": "F_inhadd1000_validation2_M2",
+     "folder": "/home/tom/src/model_experiment_queue/outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "413789ec398918d2add0ced69b2e27844e6732409b344530c8018edfbdc016d5"
+    },
+    "validation2_M3": {
+     "tag": "F_inhadd1000_validation2_M3",
+     "folder": "/home/tom/src/model_experiment_queue/outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "8c242ef4223c8e87d3e3d76266df9f8f15fcbe6ea668522ca85d0eafb5c75dc6"
+    },
+    "mixtures_real": {
+     "tag": "F_inhadd1000_mixtures_real",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "f1ce1ab1f3b3c8cdfb3cb0091afa2098841ca8c20502ed939f6a0dd135dccb1d"
+    },
+    "mixtures_P1": {
+     "tag": "F_inhadd1000_mixtures_P1",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "8db04c8ac0d9f1e8188e51b423d02cbff5624c95efb45a6c7e9b1785cce34b0d"
+    },
+    "mixtures_P2": {
+     "tag": "F_inhadd1000_mixtures_P2",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "3c17c6ab2f34e04b425eb11bc159087b7bea06fa017ec98c5479018fa2363719"
+    },
+    "mixtures_M1": {
+     "tag": "F_inhadd1000_mixtures_M1",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "9e65d65b54cfbe29dad5d8d736e2ed0dd7ad1a605acf85ce334859e3b2ab2285"
+    },
+    "mixtures_P3": {
+     "tag": "F_inhadd1000_mixtures_P3",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "6b130941f18eb68d374cb3f3baaed7964f2023ea82f0a8739291a11edac395c2"
+    },
+    "mixtures_P4": {
+     "tag": "F_inhadd1000_mixtures_P4",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "4092155ee8bd81e413f853ae21c2dc75c274866712be49c5eaca80ff96144d06"
+    },
+    "mixtures_M2": {
+     "tag": "F_inhadd1000_mixtures_M2",
+     "folder": "/home/tom/src/model_experiment_queue/outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "5d2a5b272d210ab38858a7598ad41600fdcfb43d4dfcaae74e36adeea539629f"
+    },
+    "mixtures_M3": {
+     "tag": "F_inhadd1000_mixtures_M3",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "b23fb198caeed82a6e654b9afc5a73bc8f9e78e3460db6c1139b98840ea6f383"
+    }
+   }
+  },
+  "F_a3141_g1": {
+   "experiment": "E139",
+   "saved": "F_inhadd3141",
+   "panels": [
+    "megamat",
+    "validation2",
+    "mixtures"
+   ],
+   "runs": {
+    "megamat_real": {
+     "tag": "F_inhadd3141_megamat_real",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "9dfaa5f132a4ddb7ba607472e9364cccf480d7de3135792ec2d2bd1cfbdf6d71"
+    },
+    "megamat_P1": {
+     "tag": "F_inhadd3141_megamat_P1",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "b7beb11237a80558e38673343d4c6c327c896197f7c5e672d8f9200800549fd4"
+    },
+    "megamat_P2": {
+     "tag": "F_inhadd3141_megamat_P2",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "a2d28c29dee2e0b51df4349f2db384cb34e7162558f5bca1b5a88fd22a7c15be"
+    },
+    "megamat_M1": {
+     "tag": "F_inhadd3141_megamat_M1",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "e78bf033510dd19d58dd5e4bb26a1ed784e3d173173efa299b585210e1f73b4b"
+    },
+    "megamat_P3": {
+     "tag": "F_inhadd3141_megamat_P3",
+     "folder": "/home/tom/src/model_experiment_queue/outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "f88110a020f58936db2b73a87b6e9caf86bc47823d9d1fa944324ed0c90f92a6"
+    },
+    "megamat_P4": {
+     "tag": "F_inhadd3141_megamat_P4",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "4372990a28fdbc2a530f08d75bf9ba458069c13d2da3e884bccc7df1b89f41fc"
+    },
+    "megamat_M2": {
+     "tag": "F_inhadd3141_megamat_M2",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "9256a4ac145b155ee30b47b68c9258dd2241a88fd5b5ab98853b7fa152847290"
+    },
+    "megamat_M3": {
+     "tag": "F_inhadd3141_megamat_M3",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "b76988c20d179b62939af15f888da222ea11fc7f77430542c7b62ab4433d7104"
+    },
+    "validation2_real": {
+     "tag": "F_inhadd3141_validation2_real",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "bac6cf6656d15ae504fad5215a5717ec02be36abb34ecf5f47e76028f87ae55c"
+    },
+    "validation2_P1": {
+     "tag": "F_inhadd3141_validation2_P1",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "212ec909f36414665e292c78f04ffdd03305f507529c89bbf6884d9e0a5ef244"
+    },
+    "validation2_P2": {
+     "tag": "F_inhadd3141_validation2_P2",
+     "folder": "/home/tom/src/model_experiment_queue/outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "b059cf4141cc9b832284639d0929b417c0826b03e7fb1e70c75cac868a623a49"
+    },
+    "validation2_M1": {
+     "tag": "F_inhadd3141_validation2_M1",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "12217a5e67448a6d60c293c4c42726587f6d61e76ee42a4f09b70445fbcc1279"
+    },
+    "validation2_P3": {
+     "tag": "F_inhadd3141_validation2_P3",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "f4eed94d249254a46dae8ce84b7bdf8d35b6a733aef3f82b0f51fcd4d2b0c8d4"
+    },
+    "validation2_P4": {
+     "tag": "F_inhadd3141_validation2_P4",
+     "folder": "/home/tom/src/model_experiment_queue/outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "3ba5ec9ece9b0069d54a85562fbddad6d1cc88931c97716392163125a3ea22b0"
+    },
+    "validation2_M2": {
+     "tag": "F_inhadd3141_validation2_M2",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "6e9d18c92eae37f73c38337e23794b0e78832e6fcbb6c649c1f978d95a51f4f2"
+    },
+    "validation2_M3": {
+     "tag": "F_inhadd3141_validation2_M3",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "12861c6a36b8aa50bcb1c646d5cf74d5d134cec4071c63840b77cefd40d11e2e"
+    },
+    "mixtures_real": {
+     "tag": "F_inhadd3141_mixtures_real",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "3763a3942932afb1eebbb05c8f6dfd6971f64d708cfb92acd2342528139fc028"
+    },
+    "mixtures_P1": {
+     "tag": "F_inhadd3141_mixtures_P1",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "ab7d58d172d496cc78236199da5ccc7b2db77a59c5962f046cfd2a3c10847622"
+    },
+    "mixtures_P2": {
+     "tag": "F_inhadd3141_mixtures_P2",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "53b016b964c3a670ec75e1bdc2919e715521b5c73500248f075ebe345f06a78e"
+    },
+    "mixtures_M1": {
+     "tag": "F_inhadd3141_mixtures_M1",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "e00187784a5c656bdf812dfb50096b79e617fbe4f03967cd20b8e9b4ea7d47a0"
+    },
+    "mixtures_P3": {
+     "tag": "F_inhadd3141_mixtures_P3",
+     "folder": "/home/tom/src/model_experiment_queue/outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "699e8bc6cb237bc6b1257cf219a7f61e14ed5da349278fc8c41937e4fc406465"
+    },
+    "mixtures_P4": {
+     "tag": "F_inhadd3141_mixtures_P4",
+     "folder": "/home/tom/src/model_experiment_queue/outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "799ade921cb4a953264eb1c79d60068d7238b23237ddce79707232ce9436cb65"
+    },
+    "mixtures_M2": {
+     "tag": "F_inhadd3141_mixtures_M2",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "64d287cf36d82a3d235f77235387e44c4cdc1afa6c2e0307cff4d3d918670b88"
+    },
+    "mixtures_M3": {
+     "tag": "F_inhadd3141_mixtures_M3",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read",
+     "run_json_sha256": "40a0f9b9d049bbd9b58d096b3ea1ad5659fc7ac06b043c58268e35033f3e21f2"
+    }
+   }
+  },
+  "BK_a1000_g1": {
+   "experiment": "E158",
+   "saved": "a1000_k3p24_b0p155",
+   "panels": [
+    "megamat",
+    "validation2",
+    "mixtures",
+    "apl16"
+   ],
+   "runs": {
+    "megamat_real": {
+     "tag": "a1000_k3p24_b0p155_megamat_real",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E158_calyx_released_panels/grid/read",
+     "run_json_sha256": "1981e0bfee93dddd61073fdbf413ce7f71f7b57b31249204cf2308ebb730cf44"
+    },
+    "megamat_P1": {
+     "tag": "a1000_k3p24_b0p155_megamat_P1",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E158_calyx_released_panels/grid/read",
+     "run_json_sha256": "877b2720d8908e7abedc5515cc064223a65d288065288e5b5286bdb17859adee"
+    },
+    "megamat_P2": {
+     "tag": "a1000_k3p24_b0p155_megamat_P2",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E158_calyx_released_panels/grid/read",
+     "run_json_sha256": "a871cfa0360330e1743bd6baf6895ea4fdcab9a72f740bd432c14730c25e45fb"
+    },
+    "megamat_M1": {
+     "tag": "a1000_k3p24_b0p155_megamat_M1",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E158_calyx_released_panels/grid/read",
+     "run_json_sha256": "9919b7fede867b067f2dead6eadb62c25cbbe8587289ce0c1044977b8a4286a7"
+    },
+    "megamat_P3": {
+     "tag": "a1000_k3p24_b0p155_megamat_P3",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E158_calyx_released_panels/grid/read",
+     "run_json_sha256": "47a1ce25a23133c1844da08fc513363b2abb8a4b384eb39be36496c44935b177"
+    },
+    "megamat_P4": {
+     "tag": "a1000_k3p24_b0p155_megamat_P4",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E158_calyx_released_panels/grid/read",
+     "run_json_sha256": "623333a73d627d73a6840ad6e9d5b2ae700130d390ac7ed76a48cd14cf6a5b7e"
+    },
+    "megamat_M2": {
+     "tag": "a1000_k3p24_b0p155_megamat_M2",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E158_calyx_released_panels/grid/read",
+     "run_json_sha256": "e837ac0cccd568125bceadaca5e585b6e40aa7b0aa16278f5c5b033d1b86b4fb"
+    },
+    "megamat_M3": {
+     "tag": "a1000_k3p24_b0p155_megamat_M3",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E158_calyx_released_panels/grid/read",
+     "run_json_sha256": "2f42ccdeb70263b62fdd904c1420313f7660dfcd6091aee1d327dcf1ad9c38de"
+    },
+    "validation2_real": {
+     "tag": "a1000_k3p24_b0p155_validation2_real",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E158_calyx_released_panels/grid/read",
+     "run_json_sha256": "c655178018771e0a65f0ae172db95a7b524c43433f4f39a5f15a980f6dfaf3cb"
+    },
+    "validation2_P1": {
+     "tag": "a1000_k3p24_b0p155_validation2_P1",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E158_calyx_released_panels/grid/read",
+     "run_json_sha256": "001b0ceb8f43d66f8111525d170283e406f25b7125cfadeea5b09786fb68c123"
+    },
+    "validation2_P2": {
+     "tag": "a1000_k3p24_b0p155_validation2_P2",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E158_calyx_released_panels/grid/read",
+     "run_json_sha256": "ce0c380a2036a393fa772ddfa5e1437d3f5db9d0f528a96cd13a28bad789952c"
+    },
+    "validation2_M1": {
+     "tag": "a1000_k3p24_b0p155_validation2_M1",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E158_calyx_released_panels/grid/read",
+     "run_json_sha256": "76a8ad11dd945e31b7ff2a01f22e4c6d4932528c6bc5a70dcfa46bff7bbc9ee3"
+    },
+    "validation2_P3": {
+     "tag": "a1000_k3p24_b0p155_validation2_P3",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E158_calyx_released_panels/grid/read",
+     "run_json_sha256": "fe36c63f3638068cff58ba8aa5fd25fa929a2213e27d8f9425c48f46e3a3dcae"
+    },
+    "validation2_P4": {
+     "tag": "a1000_k3p24_b0p155_validation2_P4",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E158_calyx_released_panels/grid/read",
+     "run_json_sha256": "efd2e1e2e53f8b0b1038a9eb6db6297af5f55be8c8feb2882ca2960cc52eec21"
+    },
+    "validation2_M2": {
+     "tag": "a1000_k3p24_b0p155_validation2_M2",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E158_calyx_released_panels/grid/read",
+     "run_json_sha256": "2f00e4dfab8d88a6e43c7b5c786292a20f6786983eb4d010b20c55ad4c03fc0b"
+    },
+    "validation2_M3": {
+     "tag": "a1000_k3p24_b0p155_validation2_M3",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E158_calyx_released_panels/grid/read",
+     "run_json_sha256": "13957a949f281278c1f7edaee5e373fa307019ff4253bc32399c94e0ede6a2bf"
+    },
+    "mixtures_real": {
+     "tag": "a1000_k3p24_b0p155_mixtures_real",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E158_calyx_released_panels/grid/read",
+     "run_json_sha256": "4f2827b9bd118892efa5f5a2a2c35a088292e4c94ee304e12fd67faddbb2b694"
+    },
+    "mixtures_P1": {
+     "tag": "a1000_k3p24_b0p155_mixtures_P1",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E158_calyx_released_panels/grid/read",
+     "run_json_sha256": "8fa01ca8e2a1019bf3415d9f4771845ac9462e0bb36d2f9d7c03f66e4c22e375"
+    },
+    "mixtures_P2": {
+     "tag": "a1000_k3p24_b0p155_mixtures_P2",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E158_calyx_released_panels/grid/read",
+     "run_json_sha256": "ff1db32eaccca0c637e39d85eac5b5b6813d754f427bbfa4d48a9d129e81b428"
+    },
+    "mixtures_M1": {
+     "tag": "a1000_k3p24_b0p155_mixtures_M1",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E158_calyx_released_panels/grid/read",
+     "run_json_sha256": "7256aa512b9eb4ceabfb180dc69499aebb3015633333c08779abb49d68ea176d"
+    },
+    "mixtures_P3": {
+     "tag": "a1000_k3p24_b0p155_mixtures_P3",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E158_calyx_released_panels/grid/read",
+     "run_json_sha256": "12ee5b14cec442764d2fb5f7ae42e9ca923aacbb5c76706c7548f38b9369b94a"
+    },
+    "mixtures_P4": {
+     "tag": "a1000_k3p24_b0p155_mixtures_P4",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E158_calyx_released_panels/grid/read",
+     "run_json_sha256": "2791258b7d6718086616dff213743ed27250e0f8e4b044882281178059130dc6"
+    },
+    "mixtures_M2": {
+     "tag": "a1000_k3p24_b0p155_mixtures_M2",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E158_calyx_released_panels/grid/read",
+     "run_json_sha256": "6274d706fe28c700600d70dad81f50196027c7b815994dc438a6e562f8af9633"
+    },
+    "mixtures_M3": {
+     "tag": "a1000_k3p24_b0p155_mixtures_M3",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E158_calyx_released_panels/grid/read",
+     "run_json_sha256": "92b2a3113666a50df158111401ba1710dedca99590cd4bf6cb845b1561c98b0d"
+    },
+    "apl16_real": {
+     "tag": "a1000_k3p24_b0p155_apl16_real",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E158_calyx_released_panels/grid/read",
+     "run_json_sha256": "eeb1bb6d6774b5ef0c674c2328459bacc6d8f374b022cb56e05d482d05bef503"
+    },
+    "apl16_P1": {
+     "tag": "a1000_k3p24_b0p155_apl16_P1",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E158_calyx_released_panels/grid/read",
+     "run_json_sha256": "f38e431d47d1ceaf1dc06cb737496b442bc6093b79c07d70005020a41f875876"
+    },
+    "apl16_P2": {
+     "tag": "a1000_k3p24_b0p155_apl16_P2",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E158_calyx_released_panels/grid/read",
+     "run_json_sha256": "a7518ff021e1bb1339908306871ec15391b95705dd0353b7269846169bf261e0"
+    },
+    "apl16_M1": {
+     "tag": "a1000_k3p24_b0p155_apl16_M1",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E158_calyx_released_panels/grid/read",
+     "run_json_sha256": "deb1744686cdd3846e68b5b3127b8832575915ca1f18cec2e9f97f3f9b02cf20"
+    },
+    "apl16_P3": {
+     "tag": "a1000_k3p24_b0p155_apl16_P3",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E158_calyx_released_panels/grid/read",
+     "run_json_sha256": "bab1c71558eed9661d27927a07f4f99b627d8643c657974c44e7f341e8cce25b"
+    },
+    "apl16_P4": {
+     "tag": "a1000_k3p24_b0p155_apl16_P4",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E158_calyx_released_panels/grid/read",
+     "run_json_sha256": "ff34f869cde11b83e439f16fb489ad4ccb22995ffec8f81e63dde2eb9b03b84d"
+    },
+    "apl16_M2": {
+     "tag": "a1000_k3p24_b0p155_apl16_M2",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E158_calyx_released_panels/grid/read",
+     "run_json_sha256": "45d4f1e08023a44feb95032962d7562d7b30dfd73f709a58bbc09909d03affca"
+    },
+    "apl16_M3": {
+     "tag": "a1000_k3p24_b0p155_apl16_M3",
+     "folder": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E158_calyx_released_panels/grid/read",
+     "run_json_sha256": "7f36bc5ad2f4aa0dba958b603eb9cf1dc883e67b002a58732084c4c61ff7666b"
+    }
+   }
+  }
+ },
+ "fitted_model": {
+  "name": "A1",
+  "z": {
+   "aplpn": -1.8640963510369546,
+   "kckc": 1.1748794887777576,
+   "inhadd": 3.477822174445807,
+   "inhsc": 0.08950048164176685
+  },
+  "factors": {
+   "aplpn": 0.15503624494608895,
+   "kckc": 3.2377527347867603,
+   "inhadd": 32.389107384794336,
+   "inhsc": 1.0936278600490787
+  },
+  "pn_kws": {
+   "pn_inhadd": 1017.3029960275284,
+   "pn_inhsc": 598.8538286521416
+  },
+  "source": "/local/tensor/Tom/claude_kc_remapping/results/E136_stage_population_fit/measure_strength/fit_A1.json",
+  "source_sha256": "772090b1224b211a8bd6def362b085dee90490fb70592f065734a6c51367bb9e"
+ },
+ "ratios": [
+  1.6,
+  2.9
+ ],
+ "ratio_rule": "the hold's APL-off target over its APL-on target: by default the wiring's own (E136's read_targets); a ratio arm keeps read_targets' APL-on target and holds APL off at the ratio times the APL-on fraction, its count rounded on the read's KCs x odors, in every hold of the arm",
+ "hold": {
+  "rule": "E136's hold_at: E77's hold_rates on E83's simulator with the lab input's breadth, the threshold with APL off, then APL->KC with KC->APL and bouton->APL tied, from the wiring's held megamat point",
+  "apl_bracket": [
+   0.1,
+   10.0
+  ],
+  "thr_bracket": [
+   0.1,
+   10.0
+  ],
+  "tol": 0.005,
+  "held": "E150's is_held: both rates within HOLD_TOL of their targets (relative), no factor at a bound"
+ },
+ "readings": "E139's: E136's StageLoss on the megamat stages that E134 found readable, on strength by odor (E139's MEASURE), every view beside; the held-out panels by E136's score_panels; the APL16 rows by E136's apl16_rows; the low concentration by E102's step_readings",
+ "spreads": "E139's: the SD over the unrefitted family's eight wirings, against the held-out half",
+ "improve_se": 2.0,
+ "classes": {
+  "improves / holds / megamat only / strength at another view's cost": "E139's (E136's on the measure 'strength', with rule 3's guard on every view), on T against the held-out half, against the unrefitted family",
+  "adds to the fitted model": "megamat's stage error under the fitted model's 0.934 by more than twice the standard error over T and by more than 0.020",
+  "megamat does not see the gain": "along the gain megamat's stage error moves by less than 0.020 while a held-out reading moves by more than its spread",
+  "recovers the weak stimuli": "0.015 or more at the low concentration, with megamat's stage error within 0.020 of the cell at the rule's gain (x1)",
+  "megamat reads APL's strength": "a ratio moves megamat's claws or somata beyond their spreads (0.017, 0.057) on 6 of 8 wirings"
+ },
+ "named_cells": {
+  "n": 3,
+  "rule": "of the 24 cells, the three with the lowest megamat stage error on S against the fit half (the mean over the four S wirings of each wiring's stage error) whose holds are met on all four S wirings (is_held); ties by the cells' order here"
+ },
+ "part_a": {
+  "n": 168,
+  "tags": [
+   "F_a1000_g0p36_megamat_real",
+   "F_a1000_g0p36_megamat_P1",
+   "F_a1000_g0p36_megamat_P2",
+   "F_a1000_g0p36_megamat_M1",
+   "F_a1000_g2p4_megamat_real",
+   "F_a1000_g2p4_megamat_P1",
+   "F_a1000_g2p4_megamat_P2",
+   "F_a1000_g2p4_megamat_M1",
+   "F_a1000_g6_megamat_real",
+   "F_a1000_g6_megamat_P1",
+   "F_a1000_g6_megamat_P2",
+   "F_a1000_g6_megamat_M1",
+   "BK_a1000_g0p36_megamat_real",
+   "BK_a1000_g0p36_megamat_P1",
+   "BK_a1000_g0p36_megamat_P2",
+   "BK_a1000_g0p36_megamat_M1",
+   "BK_a1000_g2p4_megamat_real",
+   "BK_a1000_g2p4_megamat_P1",
+   "BK_a1000_g2p4_megamat_P2",
+   "BK_a1000_g2p4_megamat_M1",
+   "BK_a1000_g6_megamat_real",
+   "BK_a1000_g6_megamat_P1",
+   "BK_a1000_g6_megamat_P2",
+   "BK_a1000_g6_megamat_M1",
+   "F_a3141_g0p36_megamat_real",
+   "F_a3141_g0p36_megamat_P1",
+   "F_a3141_g0p36_megamat_P2",
+   "F_a3141_g0p36_megamat_M1",
+   "F_a3141_g2p4_megamat_real",
+   "F_a3141_g2p4_megamat_P1",
+   "F_a3141_g2p4_megamat_P2",
+   "F_a3141_g2p4_megamat_M1",
+   "F_a3141_g6_megamat_real",
+   "F_a3141_g6_megamat_P1",
+   "F_a3141_g6_megamat_P2",
+   "F_a3141_g6_megamat_M1",
+   "BK_a3141_g0p36_megamat_real",
+   "BK_a3141_g0p36_megamat_P1",
+   "BK_a3141_g0p36_megamat_P2",
+   "BK_a3141_g0p36_megamat_M1",
+   "BK_a3141_g1_megamat_real",
+   "BK_a3141_g1_megamat_P1",
+   "BK_a3141_g1_megamat_P2",
+   "BK_a3141_g1_megamat_M1",
+   "BK_a3141_g2p4_megamat_real",
+   "BK_a3141_g2p4_megamat_P1",
+   "BK_a3141_g2p4_megamat_P2",
+   "BK_a3141_g2p4_megamat_M1",
+   "BK_a3141_g6_megamat_real",
+   "BK_a3141_g6_megamat_P1",
+   "BK_a3141_g6_megamat_P2",
+   "BK_a3141_g6_megamat_M1",
+   "F_a10000_g0p36_megamat_real",
+   "F_a10000_g0p36_megamat_P1",
+   "F_a10000_g0p36_megamat_P2",
+   "F_a10000_g0p36_megamat_M1",
+   "F_a10000_g1_megamat_real",
+   "F_a10000_g1_megamat_P1",
+   "F_a10000_g1_megamat_P2",
+   "F_a10000_g1_megamat_M1",
+   "F_a10000_g2p4_megamat_real",
+   "F_a10000_g2p4_megamat_P1",
+   "F_a10000_g2p4_megamat_P2",
+   "F_a10000_g2p4_megamat_M1",
+   "F_a10000_g6_megamat_real",
+   "F_a10000_g6_megamat_P1",
+   "F_a10000_g6_megamat_P2",
+   "F_a10000_g6_megamat_M1",
+   "BK_a10000_g0p36_megamat_real",
+   "BK_a10000_g0p36_megamat_P1",
+   "BK_a10000_g0p36_megamat_P2",
+   "BK_a10000_g0p36_megamat_M1",
+   "BK_a10000_g1_megamat_real",
+   "BK_a10000_g1_megamat_P1",
+   "BK_a10000_g1_megamat_P2",
+   "BK_a10000_g1_megamat_M1",
+   "BK_a10000_g2p4_megamat_real",
+   "BK_a10000_g2p4_megamat_P1",
+   "BK_a10000_g2p4_megamat_P2",
+   "BK_a10000_g2p4_megamat_M1",
+   "BK_a10000_g6_megamat_real",
+   "BK_a10000_g6_megamat_P1",
+   "BK_a10000_g6_megamat_P2",
+   "BK_a10000_g6_megamat_M1",
+   "F_a1000_g0p36_megamat_P3",
+   "F_a1000_g0p36_megamat_P4",
+   "F_a1000_g0p36_megamat_M2",
+   "F_a1000_g0p36_megamat_M3",
+   "F_a1000_g2p4_megamat_P3",
+   "F_a1000_g2p4_megamat_P4",
+   "F_a1000_g2p4_megamat_M2",
+   "F_a1000_g2p4_megamat_M3",
+   "F_a1000_g6_megamat_P3",
+   "F_a1000_g6_megamat_P4",
+   "F_a1000_g6_megamat_M2",
+   "F_a1000_g6_megamat_M3",
+   "BK_a1000_g0p36_megamat_P3",
+   "BK_a1000_g0p36_megamat_P4",
+   "BK_a1000_g0p36_megamat_M2",
+   "BK_a1000_g0p36_megamat_M3",
+   "BK_a1000_g2p4_megamat_P3",
+   "BK_a1000_g2p4_megamat_P4",
+   "BK_a1000_g2p4_megamat_M2",
+   "BK_a1000_g2p4_megamat_M3",
+   "BK_a1000_g6_megamat_P3",
+   "BK_a1000_g6_megamat_P4",
+   "BK_a1000_g6_megamat_M2",
+   "BK_a1000_g6_megamat_M3",
+   "F_a3141_g0p36_megamat_P3",
+   "F_a3141_g0p36_megamat_P4",
+   "F_a3141_g0p36_megamat_M2",
+   "F_a3141_g0p36_megamat_M3",
+   "F_a3141_g2p4_megamat_P3",
+   "F_a3141_g2p4_megamat_P4",
+   "F_a3141_g2p4_megamat_M2",
+   "F_a3141_g2p4_megamat_M3",
+   "F_a3141_g6_megamat_P3",
+   "F_a3141_g6_megamat_P4",
+   "F_a3141_g6_megamat_M2",
+   "F_a3141_g6_megamat_M3",
+   "BK_a3141_g0p36_megamat_P3",
+   "BK_a3141_g0p36_megamat_P4",
+   "BK_a3141_g0p36_megamat_M2",
+   "BK_a3141_g0p36_megamat_M3",
+   "BK_a3141_g1_megamat_P3",
+   "BK_a3141_g1_megamat_P4",
+   "BK_a3141_g1_megamat_M2",
+   "BK_a3141_g1_megamat_M3",
+   "BK_a3141_g2p4_megamat_P3",
+   "BK_a3141_g2p4_megamat_P4",
+   "BK_a3141_g2p4_megamat_M2",
+   "BK_a3141_g2p4_megamat_M3",
+   "BK_a3141_g6_megamat_P3",
+   "BK_a3141_g6_megamat_P4",
+   "BK_a3141_g6_megamat_M2",
+   "BK_a3141_g6_megamat_M3",
+   "F_a10000_g0p36_megamat_P3",
+   "F_a10000_g0p36_megamat_P4",
+   "F_a10000_g0p36_megamat_M2",
+   "F_a10000_g0p36_megamat_M3",
+   "F_a10000_g1_megamat_P3",
+   "F_a10000_g1_megamat_P4",
+   "F_a10000_g1_megamat_M2",
+   "F_a10000_g1_megamat_M3",
+   "F_a10000_g2p4_megamat_P3",
+   "F_a10000_g2p4_megamat_P4",
+   "F_a10000_g2p4_megamat_M2",
+   "F_a10000_g2p4_megamat_M3",
+   "F_a10000_g6_megamat_P3",
+   "F_a10000_g6_megamat_P4",
+   "F_a10000_g6_megamat_M2",
+   "F_a10000_g6_megamat_M3",
+   "BK_a10000_g0p36_megamat_P3",
+   "BK_a10000_g0p36_megamat_P4",
+   "BK_a10000_g0p36_megamat_M2",
+   "BK_a10000_g0p36_megamat_M3",
+   "BK_a10000_g1_megamat_P3",
+   "BK_a10000_g1_megamat_P4",
+   "BK_a10000_g1_megamat_M2",
+   "BK_a10000_g1_megamat_M3",
+   "BK_a10000_g2p4_megamat_P3",
+   "BK_a10000_g2p4_megamat_P4",
+   "BK_a10000_g2p4_megamat_M2",
+   "BK_a10000_g2p4_megamat_M3",
+   "BK_a10000_g6_megamat_P3",
+   "BK_a10000_g6_megamat_P4",
+   "BK_a10000_g6_megamat_M2",
+   "BK_a10000_g6_megamat_M3"
+  ],
+  "order": "every cell's S wirings (real, P1, P2, M1), then every cell's T wirings (P3, P4, M2, M3)"
+ },
+ "part_b": {
+  "n_max": 80,
+  "rule": "the named cells, the family's calyx at 1000 and the fitted model (each once), at each ratio, megamat, the S wirings then the T wirings, setting by setting"
+ },
+ "part_c": {
+  "cap": 240,
+  "panels": [
+   "validation2",
+   "mixtures",
+   "apl16",
+   "extended"
+  ],
+  "rule": "the named cells by rank, then each ratio arm of part B that improves on its cell on S (E136's compare on S against the fit half, E139's spread), the largest fall first; per setting validation2, the mixtures, the APL16 input and the extended input on the eight wirings, less the readings on record; whole settings while the list stays within the cap"
+ },
+ "identity": {
+  "settings": [
+   "F_a1000_g1",
+   "A1"
+  ],
+  "wiring": "P3",
+  "references": {
+   "F_a1000_g1": {
+    "tag": "F_inhadd1000_megamat_P3",
+    "source": "E134:step3",
+    "files": [
+     {
+      "path": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E139_normalization_ladder/read/F_inhadd1000_megamat_P3_run.json",
+      "bytes": 967,
+      "sha256": "b323c0ac2e8c6f2c80b00de971f9f2c3d4326391743f30748f9179ff50739f5d"
+     }
+    ]
+   },
+   "A1": {
+    "tag": "A1_megamat_P3",
+    "source": "E134:step3",
+    "files": [
+     {
+      "path": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_megamat_P3_run.json",
+      "bytes": 947,
+      "sha256": "cce83b2c3548a6705598b7da190c237ce3f9af82115113d4c39013edcbd0d8b7"
+     }
+    ]
+   }
+  },
+  "criterion": "0 differing counts of responses and spike counts, APL on and APL off"
+ },
+ "outcomes": {
+  "z": "An identity fails (1 in 20). It stops.",
+  "a": "A cell adds to the fitted model and holds (1 in 10). It goes to Tom and Yang as a candidate, is read as a population of model flies, and is read through the flies' sampling for a near-tie.",
+  "b": "A cell adds to it and is megamat only (1 in 4). Megamat falls further without the lateral term and the held-out somata pay.",
+  "c": "No cell adds to it (1 in 2). The fall before the calyx ends near 1000 for every gain, ratio and calyx read.",
+  "d": "Megamat does not see the gain, and another reading does (1 in 3). The factor that megamat leaves open is set by other recordings, and the note says by which.",
+  "e": "A gain recovers the weak stimuli (1 in 5).",
+  "f": "Megamat reads APL's strength (1 in 4).",
+  "g": "A hold fails at 10,000 or at x6. That cell has no class."
+ },
+ "judgments": [
+  "the cells on record are the family's calyx at 1000 and at 3141 (E139's F_inhadd1000 and F_inhadd3141) and the fitted model's calyx at 1000 (E158's grid cell a1000_k3p24_b0p155), each at the gain x1, read through the same path (E136's read_at of A1 at the cell's coordinates); part I checks the path on the first and on the fitted model's point",
+  "the fitted model's two factors are E139's and E158's x0.155 and x3.24 (E136's A1 rounded: x0.15504, x3.2378); the fitted model itself (parts I and B) is E136's A1 at its classed point, exactly",
+  "the ratio applies to every hold of a ratio arm, part C's included: the APL-on target as read_targets gives it, the APL-off fraction the ratio times the APL-on fraction (E134's held_targets rule with the ratio in place of the wiring's own)",
+  "a named cell that is the family's calyx at 1000 is read once in part B (64 reads then, not 80)",
+  "a ratio arm 'improves on its cell on S' by E136's compare on the S wirings against the fit half (the change below -2 standard errors, the standard error the larger of half the spread and the SD of the changes over sqrt(4)), the spread E139's (the family's eight wirings against the held-out half); the fitted model's cell is its own runs (on S its fit's best evaluation, as E136 and E139 read it)",
+  "part C reads per setting validation2, the mixtures, the APL16 input (APL on and off in one read) and the extended input on the eight wirings (32 reads), less the readings on record (E139's F rows on validation2 and the mixtures, E158's cell on its three held-out inputs); settings in c_list.json's order (the named cells by rank, then the improving ratio arms, the largest fall first), whole settings only while the list stays within 240",
+  "the low-concentration reading is E139's beside read (E102's extended_block and step_readings on E98's extended input), held on the APL16 input as the setting's APL16 read is, with the breadth the lab input's (E136's)",
+  "part A's S reads come first in its list, so that the cells are named before T is done"
+ ],
+ "locks": {
+  "e134": "30015d97ea916ae42ad5c8e85535604fc9ee431b04ad27e260c71fca8636f92c"
+ },
+ "e135": {
+  "mode": "search",
+  "outcome": "e",
+  "verdict_sha256": "a871979d5a261f71205f3d64b5908e9ad5df8cc58b48eb112a3b531445fffe6c"
+ },
+ "time": "2026-12-10 12:11",
+ "host": "hal"
+}

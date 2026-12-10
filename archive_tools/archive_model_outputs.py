@@ -123,7 +123,10 @@ PARAM_COLS = ['tag', 'variant', 'base', 'config', 'kind', 'point', 'part', 'seed
     # exponent minus 2), every coordinate's value (APL->bouton and KC-KC factors, the power, the per-claw threshold in Hz,
     # the exponent), and the KC threshold factor's range
     'z_power', 'z_bexp', 'value_aplpn', 'value_kckc', 'value_power', 'value_claw_thr', 'value_bexp', 'exponent',
-    'thr_factor_min', 'thr_factor_max']
+    'thr_factor_min', 'thr_factor_max',
+    # E174's variants.csv: the cell's additive term (the PN gain is 'gain', the calyx 'calyx') and the hold's APL-off /
+    # APL-on ratio (empty: the wiring's own)
+    'term', 'ratio']
 STATS_NAMES = ['stats_variants.csv', 'models.csv', 'wkckc_controls.csv', 'sweep.csv']
 # archive folders whose params.csv (and file names / README) were rebuilt by hand, so that olfdb lists one
 # row per saved model; re-archiving them would overwrite that with the stats tables' rows (and, for E6, copy
@@ -195,6 +198,9 @@ PARAMS_TABLES = {
     # fit_<arm>/ and the reads in read/); its fit_history_*.csv, reads_*.csv and score_*.csv tables are records and
     # readings
     'E170_calyx_gains_fit': ('variants.csv',),
+    # E174: one row per run its lanes wrote into the archive (`--part variants`: the reads in read/ and part C's runs on
+    # E98's extended input in extended/); its reads_*.csv tables are the reads' records
+    'E174_pn_gain_ladder': ('variants.csv',),
 }
 
 # experiments whose step folders repeat their files' names: per folder pattern (fnmatch on the file's folder under
