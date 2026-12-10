@@ -30,6 +30,8 @@ the APL16 Summary's buttons read them. A name is one of:
     lock (E163's arm is '<arm>_<base>', e.g. 'C1_fam'; E162's 'U<coupling>');
   - 'E167': its arms ('<form><draw>-<dose>' on the hemibrain, e.g. 'DA0-D5.8'; '<calyx>-<form>-<dose>' on a male
     calyx, e.g. 'R-KD-D5.8') on their calyx's four wirings (its `wirings_of`), from its reads under its committed lock;
+  - 'E170': the fit of the calyx's gains in combination ('start', the fit's start, and 'twin', the twin's point), by its
+    `load_point_run` on E136's eight wirings, which reads only runs under its committed lock.
   - 'E171': the oracle's variants ('<arm>_x<dose>', e.g. 'F-N_x4'), by E171_score's `load_variant_run` on E136's eight
     wirings, which reads only runs under its committed lock.
 The figures go to <shared>/results/apl_effect/matrices/<name>.png, where the page builder embeds them.
@@ -166,6 +168,17 @@ def _e167_loader(arm: str, wiring: str):
     return run if (run.info or {}).get('lock_sha256') == E.require_lock()['sha256'] else None
 
 
+# E170's arms with an APL16 read (its constrained fit has no point, and its control is a yardstick)
+E170_ARMS = ('start', 'twin')
+
+
+def _e170_loader(arm: str, wiring: str):
+    from experiments import E170_calyx_gains_fit as E
+    if arm not in E170_ARMS:
+        raise ValueError(f'{arm!r}: not one of E170\'s arms with APL16 reads {E170_ARMS}')
+    return E.load_point_run(SimpleNamespace(arm='E170:' + arm, panel=APL16, wiring=wiring))
+
+
 SOURCES: Dict[str, Callable[[str, str], object]] = {
     'E136': _e136_loader,
     'E135': _e135_loader,
@@ -182,6 +195,7 @@ SOURCES: Dict[str, Callable[[str, str], object]] = {
     'E163': _variant_loader('E163_claw_forms'),
     'E164': _variant_loader('E164_apl_evenness_stages'),
     'E167': _e167_loader,
+    'E170': _e170_loader,
     'E171': _variant_loader('E171_score'),
 }
 

@@ -99,6 +99,10 @@ The experiments read (`ADAPTERS`; one function each, from the experiment's own c
   change, all hollow (E144's rule). No point outside a realism band on any wiring, with a hold that fails or without a
   class; the reads beside (E139's B, E141's D1.8, D5.8 and S, E144's settings) are drawn under their own experiments.
 Not read either: E147 (a population reading, not a variant of the family) and E148 (saved evaluations re-read).
+Not drawn: E170, the calyx's gains fitted in combination: its constrained fit has no fitted point, the twin's point
+is outside a realism band (on three of eight wirings), its control is a fit to permuted flies (a yardstick), and its
+start is E139's F at 1000, drawn under E139 (ruled 2026-12-09 by a Fable subagent, claude-fable-5-2, spawned from
+viki 20:09).
 A variant at fixed scales that carries a fitted arm's parameters (E139's B and K, E141's arms, E142's arms, E144's
 settings: A1's APL→bouton ×0.155 or KC–KC rise, fitted on S against the fit half) is read as a fitted one, where those
 were not fitted: on wirings outside S and, at the megamat stages, against the held-out half; each experiment's own
