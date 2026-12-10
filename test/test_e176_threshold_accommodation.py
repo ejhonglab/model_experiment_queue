@@ -526,6 +526,11 @@ def test_lane_refuses_and_reads(monkeypatch, tmp_path):
         M.part_lane('1', 'hal-1', log=lambda *a: None)
     monkeypatch.setattr(M, 'has_option', lambda: True)
     monkeypatch.setattr(M, 'require_lock', lambda **kw: lock)
+    # not before the rulings on the open points
+    monkeypatch.setattr(M, 'RULINGS_COPY', tmp_path / 'E176_rulings.json')
+    with pytest.raises(PermissionError, match='rulings'):
+        M.part_lane('1', 'hal-1', log=lambda *a: None)
+    monkeypatch.setattr(M, 'require_rulings', lambda lock, copy=None: dict(sha256='r'))
     monkeypatch.setattr(P, 'require_lock', lambda **kw: lock175)
     monkeypatch.setattr(M, 'lane_code_state', lambda: dict(digest='d' * 64))
     monkeypatch.setattr(M, 'out_dir', lambda: tmp_path)
@@ -695,3 +700,24 @@ def test_the_score_end_to_end_on_planted_values(monkeypatch, tmp_path):
     t.loc[0, 'at_bound_thr'] = True
     reads['t'] = t
     assert M.part_score(log=lambda *a: None)['outcome']['letters'] == ['z']
+
+
+def test_require_rulings(monkeypatch, tmp_path):
+    from kcq import stage_readings as R
+    lock = dict(sha256='L' * 64)
+    copy = tmp_path / 'E176_rulings.json'
+    with pytest.raises(PermissionError):
+        M.require_rulings(lock, copy)
+    rec = dict(lock_sha256=lock['sha256'], planner='a Fable subagent', points={p['id']: 'stands' for p in M.OPEN_POINTS})
+    copy.write_text(json.dumps(rec))
+    monkeypatch.setattr(R, '_committed', lambda p: False)
+    with pytest.raises(PermissionError, match='committed'):
+        M.require_rulings(lock, copy)
+    monkeypatch.setattr(R, '_committed', lambda p: True)
+    assert M.require_rulings(lock, copy)['planner'] == 'a Fable subagent'
+    for bad in (dict(rec, lock_sha256='other'), dict(rec, planner=''),
+                dict(rec, points={k: v for k, v in list(rec['points'].items())[1:]}),
+                dict(rec, points=dict(rec['points'], extra='x'))):
+        copy.write_text(json.dumps(bad))
+        with pytest.raises(PermissionError):
+            M.require_rulings(lock, copy)

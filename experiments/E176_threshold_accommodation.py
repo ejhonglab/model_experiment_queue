@@ -33,7 +33,8 @@ Parts (CLI `--part`):
   constant, and E176's read path at the APL16 input's pulse against E175's reads of the bases);
   identity_<digest[:12]>.json for the code state (`code_state`), which every lane needs;
 - read (lanes, `--step 1|2 --lane <host>[-<n>] [--reverse]`): step 1's 96 reads, step 2's after the score names a
-  passing point, each claimed under results/.../claims/<tag>/ as E175's are;
+  passing point, each claimed under results/.../claims/<tag>/ as E175's are; not before a planner's rulings on the
+  lock's open points are committed (experiments/E176_rulings.json, `require_rulings`);
 - score (no simulation): the classes, the gate, step 2's point and class, the outcomes (classes.json, score_*.csv);
 - variants: variants.csv for the model-output archive's params.csv; list: the planned reads and their state.
 
@@ -1120,6 +1121,36 @@ def require_identity_of_reads(lock: Mapping, reads: pd.DataFrame) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# the rulings on OPEN_POINTS (a planner's, before step 1's reads)
+
+RULINGS_COPY = H.HERE / 'experiments' / 'E176_rulings.json'
+
+
+def require_rulings(lock: Mapping, copy: Optional[Path] = None) -> dict:
+    """The planner's rulings on the lock's open points, which come before any read: experiments/E176_rulings.json,
+    committed with no change, naming the lock's sha256 ('lock_sha256') and ruling on every one of OPEN_POINTS and on
+    no other ('points': id -> the ruling), with the planner ('planner'). PermissionError otherwise. The record (and
+    any edit a ruling asks for, which changes the code state, so that the identities are made again) is written by a
+    code subagent once the planner has ruled."""
+    from kcq import stage_readings as R
+    copy = RULINGS_COPY if copy is None else Path(copy)
+    if not copy.exists():
+        raise PermissionError(f"{copy.name}: no rulings on the lock's open points yet (a planner rules before step 1's "
+                              'reads)')
+    if not R._committed(copy):
+        raise PermissionError(f'{copy.name} is not committed (or has uncommitted changes)')
+    rec = json.loads(copy.read_text())
+    if rec.get('lock_sha256') != lock['sha256']:
+        raise PermissionError(f"{copy.name} names another lock ({str(rec.get('lock_sha256'))[:12]})")
+    got, want = set(rec.get('points') or {}), [p['id'] for p in OPEN_POINTS]
+    missing, other = [k for k in want if k not in got], sorted(got - set(want))
+    if missing or other or not rec.get('planner'):
+        raise PermissionError(f'{copy.name} does not rule on the open points: missing {missing}, others {other}, '
+                              f"planner {rec.get('planner')!r}")
+    return dict(rec, sha256=P._sha256_file(copy))
+
+
+# ---------------------------------------------------------------------------
 # the lanes
 
 
@@ -1167,14 +1198,15 @@ def fitted_read_by_e175() -> List[str]:
 def part_lane(step: str, lane: str, reverse: bool = False, reclaim: bool = False,
               max_rss_gb: Optional[float] = P.DEFAULT_MAX_RSS_GB, log=print) -> int:
     """A lane of a step's reads (`planned_reads`; step 2's point from the score's classes.json), the list reversed with
-    `reverse`, skipping what is done or claimed elsewhere; under the committed lock and E175's, with the identity
-    record of the code it runs (`require_identity` of `lane_code_state`); each read's row records its digest. After a
+    `reverse`, skipping what is done or claimed elsewhere; under the committed lock, the planner's rulings on its open
+    points (`require_rulings`) and E175's lock, with the identity record of the code it runs (`require_identity` of `lane_code_state`); each read's row records its digest. After a
     read, once the memory passes `max_rss_gb`, the process exits with E175's EXIT_RESTART. Returns the number of reads
     made."""
     if not has_option():
         raise RuntimeError(f'the installed olfsysm has no threshold accommodation: pull olfsysm ({OLFSYSM_COMMIT} or '
                            'later) and reinstall it (pip install -e ../olfsysm), then --part identity')
     lock = require_lock()
+    require_rulings(lock)
     lock175 = P.require_lock()
     state = lane_code_state()
     require_identity(lock, state)
