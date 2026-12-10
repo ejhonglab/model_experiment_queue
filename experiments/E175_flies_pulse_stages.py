@@ -1130,8 +1130,9 @@ def e173_lock_check(path: Optional[Path] = None) -> dict:
     lock's form, 1b4f353), is read as its windows. Returns dict(status: 'absent', 'no windows found', 'agree' or
     'differ', and the windows read)."""
     path = H.HERE / 'experiments' / 'E173_lock.json' if path is None else Path(path)
+    shown = _file_entry(path)['path']
     if not path.exists():
-        return dict(status='absent', path=str(path))
+        return dict(status='absent', path=shown)
     found = []
 
     def pair(v):
@@ -1150,13 +1151,14 @@ def e173_lock_check(path: Optional[Path] = None) -> dict:
 
     walk(json.loads(path.read_text()), '')
     if not found:
-        return dict(status='no windows found', path=str(path))
+        return dict(status='no windows found', path=shown)
     at, win = found[0]
     theirs = {k: pair(v) for k, v in win.items() if pair(v) is not None}
     differ = {k: [list(E173_WINDOWS[k]), list(theirs[k])] for k in E173_WINDOWS if k in theirs
               and not np.allclose(E173_WINDOWS[k], theirs[k])}
     missing = [k for k in E173_WINDOWS if k not in theirs]
-    return dict(status='differ' if differ else 'agree', path=str(path), at=at, differ=differ, missing=missing,
+    return dict(status='differ' if differ else 'agree', path=shown, sha256=_sha256_file(path), at=at, differ=differ,
+                missing=missing,
                 theirs={k: list(v) for k, v in theirs.items()})
 
 
