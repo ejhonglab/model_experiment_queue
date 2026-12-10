@@ -426,3 +426,7 @@ Canonical experiment names for summary reports:
 | E170 | the calyx's gains fitted in combination, with megamat's co-response held inside the flies' range and the same fit under strength alone beside |
 | E171 | the oracle co-responder suppression in the best family under the stage target, with the same oracle on the family without its breadth weighting of APL |
 | E172 | the hemibrain's KC lineages read in the wiring and among the model's co-responders |
+| E173 | the megamat stages in the flies by response window |
+| E174 | the PN stage without its lateral term, along its gain, with APL's strength read under it |
+| E175 | the megamat stages and the APL16 somata at the flies' pulses, window by window |
+| E176 | threshold accommodation in the KCs |
