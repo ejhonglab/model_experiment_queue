@@ -2,7 +2,10 @@
 variants and their reads, the holds as E161 reads them, "reaches the flies", "overshoots", "free on the gate",
 "specific", "a soft oracle", "redundant under the oracle" and "adds beyond the oracle", the letter on F-N, the price and
 the ceiling, a class against a base as E136's against the family, the quoted numbers' check, the rulings' record round
-trip and the score refusing without it. No model is built or run."""
+trip and the score refusing without it; the score rulings' edits (notes/E171_score_rulings.md): a base's co-response
+on every wiring (the start run standing in, the guard, "moves" None where the wirings differ), the class as scored and
+the near-tie's cause, the scope and near-tie of "free", the least |error| over a ladder and the least response rate ρ,
+and the record refusing a changed score-rulings note. No model is built or run."""
 import hashlib
 
 import numpy as np
@@ -281,6 +284,85 @@ def test_ceiling_at_the_largest_dose_inside_the_bands():
     assert c['largest_inside_bands'] is None and not c['realism_read']
 
 
+def test_least_abs_error_over_a_ladder_that_is_not_monotonic():
+    # F-N's ladder as the first score read it: the least at x32, flagged; the largest dose inside the bands x4
+    errs = {2.0: (3.63, False), 4.0: (3.20, True), 8.0: (2.90, False), 32.0: (2.80, False), 1000.0: (3.89, False)}
+    d = {k: _dose(co_abs_error=e, co_abs_error_matched=e + 1, inside_bands=ib) for k, (e, ib) in errs.items()}
+    c = S.ceiling_of(d)
+    assert c['least']['dose'] == 32.0 and c['least']['co_abs_error'] == 2.80 and c['least']['bands'] == 'flagged'
+    assert c['largest']['dose'] == 1000.0 and c['largest_inside_bands']['dose'] == 4.0
+    d[4.0]['co_abs_error'] = 2.61
+    assert S.ceiling_of(d)['least']['dose'] == 4.0 and S.ceiling_of(d)['least']['bands'] == 'inside'
+    # an arm read on megamat alone has no realism reading
+    c = S.ceiling_of({4.0: _dose(co_abs_error=1.7, inside_bands=None), 1000.0: _dose(co_abs_error=3.1,
+                                                                                    inside_bands=None)})
+    assert c['least']['dose'] == 4.0 and c['least']['bands'] == 'not read'
+    assert S.ceiling_of({4.0: _dose(cls='reads missing')})['least'] is None
+
+
+def test_free_scope_and_its_near_tie():
+    inputs = [k[0] for k in F.HOLDS_PANELS]
+    assert S.free_scope_of(M.PANELS, inputs) == 'every panel'
+    assert S.free_scope_of(('megamat',), inputs) == "megamat's readings"
+    assert S.free_scope_of(('megamat', 'validation2'), inputs) == "megamat's and validation2's readings"
+    rec = dict(free_on_the_gate=True, free_on_the_gate_all_flies_spreads=True, free_on_the_gate_T=False)
+    assert S.free_near_tie_of(rec)
+    assert not S.free_near_tie_of(dict(rec, free_on_the_gate_T=True))
+    assert not S.free_near_tie_of({k: False for k in rec})
+
+
+# ---------------------------------------------------------------------------
+# a base's co-response on every wiring (the score rulings' edit 3)
+
+def test_the_start_run_stands_in_where_a_read_is_missing():
+    from types import SimpleNamespace
+    calls = []
+
+    def load_read(pt, claw_after=False):
+        return SimpleNamespace(info={'tag': f'{pt.arm}_megamat_{pt.wiring}'}) if pt.wiring in F.T_WIRINGS else None
+
+    def megamat_runs(arm, wirings, half='held', claw_after=False):
+        calls.append((arm, tuple(wirings), half))
+        return {w: SimpleNamespace(info={'tag': f'{arm}_e122_{w}'}) for w in wirings}
+    fake = SimpleNamespace(PANEL=F.PANEL, ReadPoint=F.ReadPoint, load_read=load_read, megamat_runs=megamat_runs)
+    s, t = F.S_WIRINGS[0], F.T_WIRINGS[0]
+    run, src = S.co_run(fake, 'A1', 'megamat', s)
+    assert run.info['tag'] == f'A1_e122_{s}' and src == f'megamat_runs: A1_e122_{s}' and calls == [('A1', (s,), None)]
+    assert S.co_run(fake, 'A1', 'megamat', t)[1] == 'read'
+    # a variant, or a base on another panel, gets no stand-in
+    assert S.co_run(fake, 'A1-N_x4', 'megamat', s) == (None, '')
+    assert S.co_run(fake, 'family', 'apl16', s) == (None, '')
+    assert len(calls) == 1
+
+
+def test_a_base_with_four_of_eight_coresponse_rows_stops_the_score():
+    vals = dict(mega={b: {w: {} for w in W} for b in ('A1', 'family')})
+    co = _co(_per('A1', S.CO_READING, [5.0] * 8)[4:])
+    rows = S.base_co_rows(co, ['A1'])
+    assert rows == {'A1': {S.CO_READING: 4}}
+    with pytest.raises(RuntimeError, match='A1/megamat/kc_soma'):
+        S.require_base_co(rows, vals)
+    co = _co(_per('A1', S.CO_READING, [5.0] * 8))
+    S.require_base_co(S.base_co_rows(co, ['A1']), vals)
+    # the family is read on every panel: its other readings are counted too
+    rows = S.base_co_rows(co, ['family'])
+    assert set(rows['family']) == set(E161.CO_READINGS) and rows['family'][S.CO_READING] == 0
+    with pytest.raises(RuntimeError):
+        S.require_base_co(rows, vals)
+
+
+def test_moves_is_none_where_the_bases_wirings_differ():
+    co = _co(_per('v', S.CO_READING, [2.0] * 8) + _per('A1', S.CO_READING, [5.0] * 8)[4:])
+    cc = E161.coresponse_classes(co, 'v', 'A1', (), wirings=W)
+    assert cc[S.CO_READING]['moves_toward'] is False     # E161's class: six of eight cannot be met on four
+    m = S.moves_of(co, 'v', 'A1', cc, cc)
+    assert m['moves_toward'] is None and m['moves_toward_matched'] is None and 'differ' in m['moves_why']
+    co = _co(_per('v', S.CO_READING, [2.0] * 8) + _per('A1', S.CO_READING, [5.0, 5.5] * 4))
+    cc = E161.coresponse_classes(co, 'v', 'A1', (), wirings=W)
+    m = S.moves_of(co, 'v', 'A1', cc, cc)
+    assert m == dict(moves_toward=True, moves_toward_matched=True, moves_why='')
+
+
 # ---------------------------------------------------------------------------
 # classes against a base, the quoted numbers
 
@@ -309,6 +391,49 @@ def test_classify_against_puts_the_base_in_the_familys_place():
     assert S.classify_against(F, 'v', 'K0', STAGES, vals, sp, sp)['cls'] == 'holds'
 
 
+def test_cls_as_scored_and_the_near_ties_cause_for_a_band_left_on_an_s_wiring():
+    def mega(shift):
+        return {w: dict(stage=1.0 + shift, downstream=1.0, **{s: 1.0 + shift for s in STAGES}) for w in W}
+    names = ('v', 'base')
+    vals = dict(mega={'v': mega(0.05), 'base': mega(0.0)},
+                pv={n: {k: {w: 1.0 for w in W} for k in F.SCORED_PANELS} for n in names},
+                flags={'v': {F.S_WIRINGS[1]: 'response rate ρ, APL on'}, 'base': {}})
+    vals.update(guard=vals['mega'], mega_T=vals['mega'], guard_T=vals['mega'], g_pv=vals['pv'])
+    one = dict(stage=0.02, downstream=0.02, **{s: 0.05 for s in STAGES}, **{'/'.join(k): 0.05 for k in F.SCORED_PANELS})
+    sp = dict(spreads=one, spreads_all_views=one, spreads_all_flies=one, spreads_all_flies_all_views=one)
+    g = S.footing_classes(F, 'v', 'base', STAGES, vals, sp)
+    cls = [g[k]['cls'] for k in S.FOOTINGS]
+    assert cls == ['no class', 'no class', 'does not improve']
+    a = S.footing_classes(F, 'v', 'base', STAGES, vals, sp, realism=False)
+    scored = [a[k]['cls'] for k in S.FOOTINGS]
+    assert scored == ['does not improve'] * 3
+    assert S.near_tie_cause_of(cls, scored) == "the realism rule's wirings"
+    assert S.near_tie_cause_of(['does not improve', 'holds', 'holds'], ['does not improve', 'holds', 'holds']) == \
+        'the gate'
+    assert S.near_tie_cause_of(scored, scored) is None
+    # a failed hold and APL off not the base's still give no class as scored; a variant not held is 'not held'
+    a = S.footing_classes(F, 'v', 'base', STAGES, vals, sp, failed=['v_megamat_P3'], realism=False)
+    assert {a[k]['cls'] for k in S.FOOTINGS} == {'no class'}
+    a = S.footing_classes(F, 'v', 'base', STAGES, vals, sp, apl_off_is_base=False, realism=False)
+    assert {a[k]['cls'] for k in S.FOOTINGS} == {'no class'}
+    a = S.footing_classes(F, 'v', 'base', STAGES, vals, sp, held=False, n_t=3, realism=False)
+    assert {a[k]['cls'] for k in S.FOOTINGS} == {'not held'}
+
+
+def test_class_cells_print_the_class_as_scored():
+    r = dict(cls='no class', cls_as_scored='does not improve', cls_T='does not improve',
+             cls_as_scored_T='does not improve', moves_toward=None, moves_why='differ', role='arm', specific=None)
+    assert S._cls(r, '') == 'no class (as scored: does not improve)' and S._cls(r, '_T') == 'does not improve'
+    assert S._moves(r, '') == 'not read' and S._specific(r) == 'not read'
+    assert S._specific(dict(r, role='control')) == '' and S._specific(dict(r, specific=True)) == 'yes'
+
+
+def test_least_rate_rho_on_with_its_wiring():
+    a = pd.DataFrame([dict(name='v', wiring=w, rate_rho_on=r) for w, r in zip(W, [0.6, 0.39, 0.7, 0.5] * 2)])
+    assert S.least_rate_rho_on(a) == dict(rate_rho_on_min=0.39, rate_rho_on_min_wiring=W[1])
+    assert S.least_rate_rho_on(a.iloc[:0]) == {} and S.least_rate_rho_on(a.drop(columns='rate_rho_on')) == {}
+
+
 def test_quoted_checks_round_at_their_decimals():
     q = {'a': (0.918, 3), 'b': (2.85, 2)}
     got = S.quoted_checks({'a': 0.91849, 'b': 2.8551}, q)
@@ -321,20 +446,32 @@ def test_quoted_checks_round_at_their_decimals():
 def test_applied_and_open_points_cover_the_classes():
     assert set(M.CLASSES) <= set(S.APPLIED)
     assert all(p.startswith(f'{i}. ') for i, p in enumerate(S.OPEN_POINTS, 1))
+    # one ruling per open point, in their order
+    assert len(S.RULED) == len(S.OPEN_POINTS)
+    assert all(p.startswith(f'{i}. ') for i, p in enumerate(S.RULED, 1))
+    assert S.SCORE_RULINGS_NOTE == 'notes/E171_score_rulings.md' and len(S.SCORE_RULINGS_SHA256) == 64
+    assert {'base_coresponse', 'cls_as_scored', 'descriptions'} <= set(S.APPLIED)
 
 
 # ---------------------------------------------------------------------------
 # the rulings' record
+
+SCORE_NOTE_TEXT = '# E171: the score\'s rulings (planted)\n\nAll twelve stand as built.\n'
+
 
 @pytest.fixture
 def rulings_paths(monkeypatch, tmp_path):
     text = '# E171: rulings (planted)\n\n1. RESCALE none.\n'
     note = tmp_path / 'E171_rulings.md'
     note.write_text(text)
+    score_note = tmp_path / 'E171_score_rulings.md'
+    score_note.write_text(SCORE_NOTE_TEXT)
     monkeypatch.setitem(S.PATHS, 'rulings_copy', tmp_path / 'E171_rulings.json')
     monkeypatch.setitem(S.PATHS, 'note', note)
+    monkeypatch.setitem(S.PATHS, 'score_note', score_note)
     monkeypatch.setitem(M.DIRS, 'results', tmp_path / 'results')
     monkeypatch.setattr(M, 'RULINGS_NOTE_SHA256', hashlib.sha256(text.encode()).hexdigest())
+    monkeypatch.setattr(S, 'SCORE_RULINGS_SHA256', hashlib.sha256(SCORE_NOTE_TEXT.encode()).hexdigest())
     return text
 
 
@@ -342,8 +479,9 @@ def test_rulings_record_round_trip(rulings_paths, monkeypatch):
     lock = dict(sha256='l' * 64)
     rec = S.write_rulings(lock_sha256=lock['sha256'])
     assert rec['rulings']['note']['text'] == rulings_paths and rec['lock_sha256'] == lock['sha256']
-    assert rec['rulings']['open_points'] == list(S.OPEN_POINTS)
-    assert rec['rulings']['score_rulings']['note'] is None
+    assert rec['rulings']['open_points'] == list(S.OPEN_POINTS) and rec['rulings']['ruled'] == list(S.RULED)
+    sr = rec['rulings']['score_rulings']
+    assert sr == dict(path=S.SCORE_RULINGS_NOTE, sha256=S.SCORE_RULINGS_SHA256, text=SCORE_NOTE_TEXT, status='ruled')
     assert set(rec) >= {'experiment', 'rulings', 'lock_sha256', 'host', 'time', 'commits'}
     got = S.require_rulings(check_git=False, lock=lock)
     assert len(got['sha256']) == 64 and got['rulings']['applied'] == S.APPLIED
@@ -365,6 +503,29 @@ def test_rulings_refuse_a_changed_note(rulings_paths):
         S.rulings_contents(lock_sha256=lock['sha256'])
 
 
+def test_rulings_refuse_a_changed_score_rulings_note(rulings_paths, monkeypatch):
+    lock = dict(sha256='l' * 64)
+    S.write_rulings(lock_sha256=lock['sha256'])
+    S.score_note_path().write_text(SCORE_NOTE_TEXT + 'an added line\n')
+    with pytest.raises(PermissionError, match='changed since'):
+        S.require_rulings(check_git=False, lock=lock)
+    with pytest.raises(ValueError, match='not the one ruled'):
+        S.rulings_contents(lock_sha256=lock['sha256'])
+    # the code's sha256 of the note not the record's
+    S.score_note_path().write_text(SCORE_NOTE_TEXT)
+    monkeypatch.setattr(S, 'SCORE_RULINGS_SHA256', 'f' * 64)
+    with pytest.raises(ValueError, match='score rulings differ'):
+        S.require_rulings(check_git=False, lock=lock)
+
+
+def test_rulings_refuse_a_changed_ruled(rulings_paths, monkeypatch):
+    lock = dict(sha256='l' * 64)
+    S.write_rulings(lock_sha256=lock['sha256'])
+    monkeypatch.setattr(S, 'RULED', S.RULED[:-1] + ('12. changed.',))
+    with pytest.raises(ValueError, match='RULED'):
+        S.require_rulings(check_git=False, lock=lock)
+
+
 def test_rulings_refuse_a_different_copy(rulings_paths):
     lock = dict(sha256='l' * 64)
     S.write_rulings(lock_sha256=lock['sha256'])
@@ -384,11 +545,16 @@ def test_score_refuses_without_the_rulings(monkeypatch, tmp_path):
 
 
 def test_the_committed_rulings_record_is_the_codes():
-    """The committed record holds this code's APPLIED and OPEN_POINTS (skips before it is written)."""
+    """The committed record holds this code's APPLIED, OPEN_POINTS, RULED and score-rulings note (skips before it is
+    written)."""
     if not S.rulings_copy().exists():
         pytest.skip('no rulings record yet')
     import json
     rec = json.loads(S.rulings_copy().read_text())
     assert rec['rulings']['applied'] == json.loads(json.dumps(S.APPLIED))
     assert rec['rulings']['open_points'] == list(S.OPEN_POINTS)
+    assert rec['rulings']['ruled'] == list(S.RULED)
     assert rec['rulings']['note']['sha256'] == M.RULINGS_NOTE_SHA256
+    sr = rec['rulings']['score_rulings']
+    assert sr['path'] == S.SCORE_RULINGS_NOTE and sr['sha256'] == S.SCORE_RULINGS_SHA256 and sr['status'] == 'ruled'
+    assert hashlib.sha256(sr['text'].encode()).hexdigest() == S.SCORE_RULINGS_SHA256

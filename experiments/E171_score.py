@@ -5,11 +5,14 @@ loaded), as experiments/E167_score.py is kept out of E167's.
 
 The rulings: notes/E171_rulings.md (the planner's ruling on the rescale, before any read; recorded in the lock as
 RULINGS['rescale'] and held verbatim in the rulings' record here). The score's own readings of the entry's classes and
-outcomes are APPLIED; where the entry or the rulings leave a choice open, the most literal reading is applied and the
-point is listed in OPEN_POINTS, for a planner's rulings. Until a planner has ruled on them (SCORE_RULINGS_NOTE), the
-score is written and is not of record ('of_record' False in score.json, said at the top of tables.md). The rulings'
-record (`--part rulings`, experiments/E171_rulings.json with the same bytes at results/.../rulings.json) holds both, with
-the lock's sha256; the score refuses without it.
+outcomes are APPLIED; where the entry or the rulings left a choice open, the most literal reading was applied and the
+point listed in OPEN_POINTS, for a planner's rulings. A planner ruled on them after the first score (16:24, kept in
+results/.../score_before_rulings/): notes/E171_score_rulings.md (SCORE_RULINGS_NOTE, planned by a Fable subagent,
+claude-fable-5-2, spawned from viki 2026-12-09 16:26), one line per point in RULED; its edits are in APPLIED
+('base_coresponse', 'cls_as_scored', 'free_on_the_gate', 'descriptions'). Without SCORE_RULINGS_NOTE the score is written
+and is not of record ('of_record' in score.json, said at the top of tables.md). The rulings' record (`--part rulings`,
+experiments/E171_rulings.json with the same bytes at results/.../rulings.json) holds both notes verbatim, with the lock's
+sha256; the score refuses without it.
 
 The score (`--part score`), on the measure in force (strength by odor; E139's `e136`), its stages E136's readable ones,
 no simulation:
@@ -61,11 +64,12 @@ from experiments import E171_oracle_coresponders_stages as M
 EXPERIMENT = M.EXPERIMENT
 SCRIPT = 'experiments/E171_score.py'
 RULINGS_NAME = 'rulings.json'
-# paths in place of the defaults (tests): 'rulings_copy', 'note'
+# paths in place of the defaults (tests): 'rulings_copy', 'note', 'score_note'
 PATHS: Dict[str, Path] = {}
-# the planner's rulings on OPEN_POINTS (a note in the shared directory); None while they wait: the score is not of record
-SCORE_RULINGS_NOTE: Optional[str] = None
-SCORE_RULINGS_SHA256: Optional[str] = None
+# the planner's rulings on OPEN_POINTS (a note in the shared directory, with its sha256 as viki saved it); None while
+# they wait: the score is not of record
+SCORE_RULINGS_NOTE: Optional[str] = 'notes/E171_score_rulings.md'
+SCORE_RULINGS_SHA256: Optional[str] = '5502955976fefcd9c21dc53df529b68eb6c3cd35a070193ebd9564b265104035'
 
 # each base's name among E136's score functions' names (FAMILY, E161's K0, E139's variant at the additive term 1000,
 # E136's own A1)
@@ -126,7 +130,9 @@ APPLIED: Dict[str, str] = {
     'moves_toward_the_flies': ("E161's `coresponse_classes` against the base: |error| at megamat's somata falls by more "
                                "than the base's spread over its eight wirings (SD, ddof 1) on six of eight wirings, a "
                                "wiring with a failed hold not fallen; of record at the criterion of record, matched "
-                               "response rates beside (a differing class a near-tie)"),
+                               "response rates beside (a differing class a near-tie); None with its reason ('moves_why'), "
+                               "never False, where the base's co-response wirings differ from the variant's (the score "
+                               "rulings' edit 3)"),
     'reaches_the_flies': ("|error| at megamat's somata at most REACH (1.48) on six of eight wirings at the criterion of "
                           "record and, separately, on six of eight at matched response rates; a wiring with a failed "
                           "hold not inside"),
@@ -137,7 +143,10 @@ APPLIED: Dict[str, str] = {
                          "megamat stage error not worse than its bar, no stage worse than its bar, no held-out panel "
                          "worse than its bar (E136's `panel_worse`, which counts a panel worse on every view as well, "
                          "as E161's class reads it), and no failed hold; E161's own form (also moving the co-response "
-                         "toward the flies at megamat's and validation2's baseline somata) beside"),
+                         "toward the flies at megamat's and validation2's baseline somata) beside; its scope beside "
+                         "('free_scope': 'every panel' where every held-out panel of the class is read, else the panels "
+                         "read, \"megamat's readings\" for an arm read on megamat alone), and a near-tie where it "
+                         "differs between the three footings ('free_near_tie'; the score rulings' point 2)"),
     'the_price': ("per arm, the weakest counted dose that reaches the flies: the class of record's megamat change (the "
                   "variant minus its base, mean over the eight wirings) with the soma strength error's change and the "
                   "hold's APL factor beside, against part O's 0.047 and 0.24; an upper bound on the route's least price "
@@ -178,6 +187,26 @@ APPLIED: Dict[str, str] = {
                "variant against part O's table bound for its set (part_a_table_bound.csv, the whole set silenced at "
                "the held rate, of record); (i) F-N against F-Ne14 and F-Nsum; (j) S-N against S and F-N; (k) the "
                "hemibrain against the seven re-drawn wirings (E160's `hemibrain_yardstick`), a lead"),
+    'base_coresponse': ("a base's co-response on every wiring (the score rulings' edit 3): its read (E136's `load_read`), "
+                        "else, on megamat, the run E136's `score_megamat` reads there (`megamat_runs`; for A1 on its S "
+                        "wirings, the wirings its fit searched, the fit's best evaluation, which is also the start of "
+                        "the arms on A1, `M.start_of`), the wirings so read named in the base's row; the score stops "
+                        "(RuntimeError) where a base has fewer co-response rows at a reading than the wirings its "
+                        "megamat values are read on; score_identity.json records the rows per base and reading"),
+    'cls_as_scored': ("per variant and footing, `classify_against` once more with the realism flags left out "
+                      "('cls_as_scored', '_all_flies_spreads', '_T'), a failed hold and APL off not the base's still "
+                      "'no class' and a variant not held still 'not held'; 'near_tie_cause' where the three classes "
+                      "differ: \"the realism rule's wirings\" where the three classes as scored agree, 'the gate' "
+                      "otherwise (None without a near-tie); the classes table prints 'no class (as scored: ...)' (the "
+                      "score rulings' point 12)"),
+    'descriptions': ("beside, changing no class (the score rulings' edit 6): the least response rate ρ with APL on over "
+                     "the wirings, with its wiring, for every base and variant read on the APL16 panel; megamat's "
+                     "change on T against the held-out half beside the one of record; (e) at x4 beside x1000, each "
+                     "headed with the two arms' flagged wirings, with the readings on which K-N is better by more than "
+                     "the bar, and 'redundant' and 'adds' at x4 beside; per arm the least |error| at megamat's somata "
+                     "over its doses with its dose and whether that dose is inside the realism bands, flagged or not "
+                     "read, a description and not a ceiling (the ladder is not monotonic); 'specific' printed 'not "
+                     "read' where no draws exist at the dose"),
 }
 
 # where the entry or the rulings leave a choice open, or the code departs: the most literal reading applied, for a
@@ -219,6 +248,33 @@ OPEN_POINTS: Tuple[str, ...] = (
     "a near-tie, whatever the cause; the reasons are in score.json.",
 )
 
+# the planner's ruling on each of OPEN_POINTS (SCORE_RULINGS_NOTE, its table and bullets), one line per point
+RULED: Tuple[str, ...] = (
+    "1. Overshoots: stands as built. No variant overshoots by the mean, on six of eight wirings or at matched response "
+    "rates, at megamat's somata or at the APL16 panel; APL off is the base's by construction.",
+    "2. Free on the gate: the entry's words, the rises alone, with E161's form beside. An arm with no held-out panel "
+    "read is \"free on megamat's readings\" and is printed so; a \"free\" that differs between the three footings is a "
+    "near-tie. A label and a near-tie flag beside ('free_scope', 'free_near_tie').",
+    "3. Specific: either way, against the base's own spread, as the entry's \"moves\" names it and as E164's point 8 "
+    "read \"beyond\"; quoted with the draws' own change beside. Nothing changes; 'not read' where no draws exist.",
+    "4. Soft oracle: stands as built: \"no\" two-sided, one-sided and at matched response rates.",
+    "5. Reaches the flies: stands as built. No wiring of any F-N dose is inside at either criterion, so \"the same "
+    "six\" cannot matter.",
+    "6. The letter: stands, and its readings do not differ: every dose moves, x4 alone inside the bands also gives (c), "
+    "and no hold failed. Whether a flagged dose could carry (a) is not ruled, since none reaches.",
+    "7. Adds beyond the oracle: the family's SD over its eight wirings is the bar, and a reading that rests on it is a "
+    "lead. x4 is tabled beside x1000, with the readings on which K-N is the better.",
+    "8. Redundant under the oracle: of record at x1000, as the entry words it: \"no\". x4 is tabled beside, because "
+    "F-N x1000 is outside a band on three wirings.",
+    "9. The price's upper bound: stands as built. No dose of any arm reaches, so no price and no bound is read.",
+    "10. The bars and the realism rule: the family's held-out-half bars at every base, and E136's realism rule; a "
+    "base's own SD is no bar. S-N x1000 stays \"does not improve\".",
+    "11. The ceiling inside the bands: stands, x4 for F-N, with its margin. The least absolute error over each arm's "
+    "doses goes beside, as a description, since the ladder is not monotonic.",
+    "12. The near-tie between footings: stands, with its cause named (the realism rule's wirings, 'near_tie_cause'). "
+    "The class as scored without the flag goes beside ('cls_as_scored').",
+)
+
 
 def rulings_copy() -> Path:
     return Path(PATHS['rulings_copy']) if 'rulings_copy' in PATHS else H.HERE / 'experiments' / 'E171_rulings.json'
@@ -227,6 +283,11 @@ def rulings_copy() -> Path:
 def note_path() -> Path:
     """notes/E171_rulings.md in the shared directory."""
     return Path(PATHS['note']) if 'note' in PATHS else H.shared_dir() / M.RULINGS_NOTE
+
+
+def score_note_path() -> Path:
+    """SCORE_RULINGS_NOTE in the shared directory."""
+    return Path(PATHS['score_note']) if 'score_note' in PATHS else H.shared_dir() / str(SCORE_RULINGS_NOTE)
 
 
 def results_dir() -> Path:
@@ -262,11 +323,25 @@ def _yn(x) -> str:
 # ---------------------------------------------------------------------------
 # the rulings' record
 
+def score_rulings_contents() -> dict:
+    """The score's rulings note (SCORE_RULINGS_NOTE) verbatim: path, sha256, text and status 'ruled'; ValueError unless
+    the saved note has SCORE_RULINGS_SHA256. Path and sha256 None, status 'waiting', while the open points wait."""
+    if SCORE_RULINGS_NOTE is None:
+        return dict(path=None, sha256=None, text=None,
+                    status="waiting: the open points go to a planner; the score is not of record")
+    text = score_note_path().read_text()
+    sha = sha256_text(text)
+    if sha != SCORE_RULINGS_SHA256:
+        raise ValueError(f'{SCORE_RULINGS_NOTE} has sha256 {sha[:16]}, not the one ruled '
+                         f'({str(SCORE_RULINGS_SHA256)[:16]})')
+    return dict(path=SCORE_RULINGS_NOTE, sha256=sha, text=text, status='ruled')
+
+
 def rulings_contents(lock_sha256: Optional[str] = None) -> dict:
     """The rulings' record (E164's and E167's form): the planner's ruling of record (notes/E171_rulings.md) verbatim
     with its sha256, which must be the lock's (the read module's RULINGS_NOTE_SHA256); the score's rulings note
-    (SCORE_RULINGS_NOTE, None while it waits); how this code reads the entry (APPLIED) and the open points
-    (OPEN_POINTS); the lock's sha256."""
+    verbatim (`score_rulings_contents`); how this code reads the entry (APPLIED), the open points (OPEN_POINTS) and
+    their rulings (RULED); the lock's sha256."""
     text = note_path().read_text()
     sha = sha256_text(text)
     if sha != M.RULINGS_NOTE_SHA256:
@@ -274,11 +349,8 @@ def rulings_contents(lock_sha256: Optional[str] = None) -> dict:
                          f'({M.RULINGS_NOTE_SHA256[:16]})')
     lock_sha256 = M._sha256_file(M.LOCK_COPY) if lock_sha256 is None else lock_sha256
     rulings = dict(note=dict(path=M.RULINGS_NOTE, sha256=sha, text=text, recorded="in the lock (RULINGS['rescale'])"),
-                   score_rulings=dict(note=SCORE_RULINGS_NOTE, sha256=SCORE_RULINGS_SHA256,
-                                      status=('ruled' if SCORE_RULINGS_NOTE else
-                                              "waiting: the open points go to a planner; the score is not of "
-                                              "record")),
-                   applied=APPLIED, open_points=list(OPEN_POINTS))
+                   score_rulings=score_rulings_contents(),
+                   applied=APPLIED, open_points=list(OPEN_POINTS), ruled=list(RULED))
     return json.loads(json.dumps(dict(experiment=EXPERIMENT, script=SCRIPT, rulings=rulings, lock_sha256=lock_sha256,
                                       host=M._host(), time=M._now(), commits=M._commits()),
                                  default=M._json_default))
@@ -298,10 +370,10 @@ def write_rulings(lock_sha256: Optional[str] = None) -> dict:
 
 def require_rulings(check_git: bool = True, lock: Optional[Mapping] = None) -> dict:
     """The committed rulings' record: experiments/E171_rulings.json committed with no uncommitted change (unless not
-    `check_git`), the same bytes as results/.../rulings.json, its note hashing to the ruling of record and unchanged in
-    the shared directory since, its APPLIED, OPEN_POINTS and score rulings the code's, its lock the committed one;
-    PermissionError otherwise (ValueError for another reading). Its sha256 (of the file) in 'sha256'. The score refuses
-    without it."""
+    `check_git`), the same bytes as results/.../rulings.json, its two notes hashing to the ruling of record and to
+    SCORE_RULINGS_SHA256 and unchanged in the shared directory since, its APPLIED, OPEN_POINTS, RULED and score rulings
+    (path and sha256) the code's, its lock the committed one; PermissionError otherwise (ValueError for another
+    reading). Its sha256 (of the file) in 'sha256'. The score refuses without it."""
     from kcq import stage_readings as R
     copy = rulings_copy()
     if not copy.exists():
@@ -318,10 +390,17 @@ def require_rulings(check_git: bool = True, lock: Optional[Mapping] = None) -> d
         raise PermissionError("the record's note is not the ruling of record")
     if note_path().exists() and sha256_text(note_path().read_text()) != M.RULINGS_NOTE_SHA256:
         raise PermissionError(f'{M.RULINGS_NOTE} has changed since the record was written')
-    if ru.get('applied') != json.loads(json.dumps(APPLIED)) or ru.get('open_points') != list(OPEN_POINTS):
-        raise ValueError("the code's APPLIED or OPEN_POINTS differ from the committed record")
-    if (ru.get('score_rulings') or {}).get('note') != SCORE_RULINGS_NOTE:
+    if ru.get('applied') != json.loads(json.dumps(APPLIED)) or ru.get('open_points') != list(OPEN_POINTS) \
+            or ru.get('ruled') != list(RULED):
+        raise ValueError("the code's APPLIED, OPEN_POINTS or RULED differ from the committed record")
+    sr = ru.get('score_rulings') or {}
+    if sr.get('path') != SCORE_RULINGS_NOTE or sr.get('sha256') != SCORE_RULINGS_SHA256:
         raise ValueError("the code's score rulings differ from the committed record")
+    if SCORE_RULINGS_NOTE is not None:
+        if sha256_text(sr.get('text') or '') != SCORE_RULINGS_SHA256:
+            raise PermissionError("the record's score-rulings note is not the one ruled")
+        if score_note_path().exists() and sha256_text(score_note_path().read_text()) != SCORE_RULINGS_SHA256:
+            raise PermissionError(f'{SCORE_RULINGS_NOTE} has changed since the record was written')
     lock = M.require_lock(check_git) if lock is None else lock
     if rec.get('lock_sha256') != lock.get('sha256'):
         raise PermissionError('the rulings are of another lock')
@@ -546,6 +625,41 @@ def raw_coresponse(run, reading: str, wiring: str) -> dict:
     return dict(value=float(row['co_response']), error=float(row['error']), rate=float(row['rate']))
 
 
+def co_run(F, name: str, panel: str, wiring: str) -> Tuple[Optional[object], str]:
+    """The run a name's co-response is read from on a panel and wiring, with where it came from (APPLIED
+    'base_coresponse'): its read (E136's `load_read`, 'read'); else, for a base on megamat, the run E136's
+    `score_megamat` reads there (`megamat_runs`; 'megamat_runs: <its tag>'), which for A1 on its S wirings is its fit's
+    best evaluation, the start of the arms on A1 (`M.start_of`); (None, '') without either."""
+    run = F.load_read(F.ReadPoint(name, panel, wiring, None))
+    if run is not None:
+        return run, 'read'
+    if name in BASE_NAMES.values() and panel == F.PANEL:
+        runs = F.megamat_runs(name, [wiring], None)
+        if runs:
+            r = runs[wiring]
+            return r, f"megamat_runs: {(getattr(r, 'info', None) or {}).get('tag', '')}"
+    return None, ''
+
+
+def base_co_rows(co: pd.DataFrame, bases: Sequence[str]) -> Dict[str, Dict[str, int]]:
+    """Per base, its number of co-response rows at each reading of E161's CO_READINGS on its panels (`panels_of`)."""
+    out = {}
+    for b in bases:
+        pans = panels_of(b)
+        out[b] = {r: int(((co.name == b) & (co.reading == r)).sum()) if len(co) else 0
+                  for r, p in M._e161().CO_READINGS.items() if p in pans}
+    return out
+
+
+def require_base_co(rows: Mapping[str, Mapping[str, int]], vals: Mapping) -> None:
+    """The guard (APPLIED 'base_coresponse'): RuntimeError where a base has fewer co-response rows at a reading
+    (`base_co_rows`) than the wirings its megamat values are read on."""
+    short = {f'{b}/{r}': f"{n} of {len(vals['mega'].get(b) or {})}" for b, x in rows.items() for r, n in x.items()
+             if n < len(vals['mega'].get(b) or {})}
+    if short:
+        raise RuntimeError(f"a base's co-response is read on fewer wirings than its megamat values: {short}")
+
+
 def read_values(F, names: Sequence[str], stages: Sequence[str], log: Callable = print) -> Tuple[dict, dict]:
     """Every name's values through E136's score functions (registered first, `register`), name by name with its runs
     cached while it is read: the megamat stages per wiring on the eight wirings against all flies ('mega', and on every
@@ -553,12 +667,13 @@ def read_values(F, names: Sequence[str], stages: Sequence[str], log: Callable = 
     measure and on every view ('pv', 'g_pv'; E136's `score_panels`); the APL16 rows (E136's `apl16_rows`: E67's
     statistics on raw counts, the realism bands) with their flags ('flags') and E139's `apl_effect_parts` ('parts');
     the co-response at E161's readings (E161's `coresponse`, of record and at matched response rates) and on raw counts
-    (`raw_coresponse`). Returns (values, rows)."""
+    (`raw_coresponse`), each from `co_run`'s run, the runs not read named per name, reading and wiring
+    ('co_sources'). Returns (values, rows)."""
     from experiments import E139_normalization_ladder as E139
     from kcq import stage_readings as R
     E161 = M._e161()
     fc = R.FlyCache()
-    vals = dict(mega={}, guard={}, mega_T={}, guard_T={}, pv={}, g_pv={}, flags={}, parts={})
+    vals = dict(mega={}, guard={}, mega_T={}, guard_T={}, pv={}, g_pv={}, flags={}, parts={}, co_sources={})
     rows = dict(megamat=[], panels=[], panels_all_views=[], apl16=[], apl_effect=[], co=[], co_raw=[])
     try:
         for v in names:
@@ -610,9 +725,11 @@ def read_values(F, names: Sequence[str], stages: Sequence[str], log: Callable = 
                 if panel not in pans:
                     continue
                 for w in F.WIRINGS:
-                    run = F.load_read(F.ReadPoint(v, panel, w, None))
+                    run, src = co_run(F, v, panel, w)
                     if run is None:
                         continue
+                    if src != 'read':
+                        vals['co_sources'].setdefault(v, {}).setdefault(reading, {})[w] = src
                     rows['co'].append(dict(E161.coresponse(run, reading, w), name=v, reading=reading, wiring=w))
                     rows['co_raw'].append(dict(raw_coresponse(run, reading, w), name=v, reading=reading, wiring=w))
             log(f'E171 score {v}: megamat on {len(vals["mega"].get(v, {}))} wirings, {time.time() - t0:.0f} s')
@@ -661,18 +778,85 @@ def spreads_of(F, stages: Sequence[str], vals: Mapping) -> dict:
 # the classes (pure where they can be; planted values in the tests)
 
 def classify_against(F, v: str, base: str, stages: Sequence[str], vals: Mapping, spreads: Mapping[str, float],
-                     g_spreads: Mapping[str, float], footing: str = 'all') -> dict:
+                     g_spreads: Mapping[str, float], footing: str = 'all', realism: bool = True) -> dict:
     """E136's `classify` of `v` against `base` (the base's values in the family's place): on the eight wirings against
-    all flies (`footing` 'all') or on T against the held-out half ('T')."""
+    all flies (`footing` 'all') or on T against the held-out half ('T'); without `realism`, with the realism flags left
+    out (the class as scored, APPLIED 'cls_as_scored')."""
     mk, gk, ws = ('mega', 'guard', F.WIRINGS) if footing == 'all' else ('mega_T', 'guard_T', F.T_WIRINGS)
 
     def alias(d):
         return {v: d.get(v, {}), F.FAMILY: d.get(base, {})}
     guard = dict(mega=alias(vals[gk]), panels=alias(vals['g_pv']), spreads=g_spreads)
-    rec = F.classify(v, stages, alias(vals[mk]), alias(vals['pv']), spreads, alias(vals['flags']), {}, None, guard,
-                     wirings=ws)
+    flags = alias(vals['flags']) if realism else {v: {}, F.FAMILY: {}}
+    rec = F.classify(v, stages, alias(vals[mk]), alias(vals['pv']), spreads, flags, {}, None, guard, wirings=ws)
     rec.update(base=base, footing=footing)
     return rec
+
+
+FOOTINGS: Tuple[str, ...] = ('all', 'all_flies_spreads', 'T')
+
+
+def footing_classes(F, v: str, base: str, stages: Sequence[str], vals: Mapping, sp: Mapping,
+                    failed: Sequence[str] = (), apl_off_is_base: Optional[bool] = True, held: bool = True,
+                    n_t: int = 0, realism: bool = True) -> Dict[str, dict]:
+    """`classify_against` on the three footings (FOOTINGS: the eight wirings against all flies with the held-out-half
+    bars, the same with the all-flies spreads, T against the held-out half), each 'no class' with a failed hold or APL
+    off not the base's and 'not held' where the variant is not held (`n_t` of the T wirings failed); `sp` as
+    `spreads_of` gives it; without `realism`, the classes as scored."""
+    gates = {}
+    for key, fo, s, g in (('all', 'all', sp['spreads'], sp['spreads_all_views']),
+                          ('all_flies_spreads', 'all', sp['spreads_all_flies'], sp['spreads_all_flies_all_views']),
+                          ('T', 'T', sp['spreads'], sp['spreads_all_views'])):
+        c = classify_against(F, v, base, stages, vals, s, g, fo, realism=realism)
+        if failed:
+            c['reasons'].append('a hold fails: ' + ', '.join(failed))
+            c['cls'] = 'no class'
+        if apl_off_is_base is False:
+            c['reasons'].append("APL off is not the base's")
+            c['cls'] = 'no class'
+        gates[key] = c
+    if not held:
+        for c in gates.values():
+            c['reasons'].append(f'not held: holds fail on {n_t} of the T wirings')
+            c['cls'] = 'not held'
+    return gates
+
+
+def near_tie_cause_of(classes: Sequence[str], as_scored: Sequence[str]) -> Optional[str]:
+    """The cause of a near-tie between the footings (the score rulings' point 12): "the realism rule's wirings" where
+    the three classes differ and the three classes as scored agree, 'the gate' where those differ too; None where the
+    three classes agree."""
+    if len(set(classes)) <= 1:
+        return None
+    return "the realism rule's wirings" if len(set(as_scored)) == 1 else 'the gate'
+
+
+def free_scope_of(panels: Sequence[str], class_inputs: Sequence[str]) -> str:
+    """"Free on the gate"'s scope (the score rulings' point 2): 'every panel' where every held-out panel of the class
+    (`class_inputs`, the inputs of E136's HOLDS_PANELS) is read among `panels`, else the panels read ("megamat's
+    readings" for an arm read on megamat alone)."""
+    if set(class_inputs) <= set(panels):
+        return 'every panel'
+    return ' and '.join(f"{p}'s" for p in panels) + ' readings'
+
+
+def free_near_tie_of(rec: Mapping) -> bool:
+    """Whether "free on the gate" differs between the three footings (the score rulings' point 2)."""
+    return bool(len({bool(rec.get(f'free_on_the_gate{k}')) for k in ('', '_all_flies_spreads', '_T')}) > 1)
+
+
+def moves_of(co: pd.DataFrame, v: str, base: str, cc: Mapping, cm: Mapping) -> dict:
+    """"Moves the co-response toward the flies" at megamat's somata from E161's `coresponse_classes` of record (`cc`)
+    and at matched response rates (`cm`): None with its reason ('moves_why'), never False, where the base's wirings
+    there differ from the variant's (the score rulings' edit 3); None where it is not read."""
+    wv, wb = set(co_values(co, v, CO_READING, 'error')), set(co_values(co, base, CO_READING, 'error'))
+    if wv != wb:
+        return dict(moves_toward=None, moves_toward_matched=None,
+                    moves_why=(f"the base's co-response wirings ({', '.join(sorted(wb)) or 'none'}) differ from the "
+                               f"variant's ({', '.join(sorted(wv)) or 'none'})"))
+    return dict(moves_toward=bool(cc[CO_READING].get('moves_toward')) if cc.get(CO_READING) else None,
+                moves_toward_matched=bool(cm[CO_READING].get('moves_toward')) if cm.get(CO_READING) else None,
+                moves_why='')
 
 
 def free_on_the_gate(gate: Mapping, failed: Sequence[str]) -> Tuple[bool, List[str]]:
@@ -944,14 +1128,22 @@ def price_of(doses: Mapping[float, Mapping]) -> dict:
 
 def ceiling_of(doses: Mapping[float, Mapping]) -> dict:
     """"The ceiling" (APPLIED) of one arm: the co-response at megamat's somata at its largest dose, and at its largest
-    dose inside the realism bands (None where its APL16 reads are not read)."""
+    dose inside the realism bands (None where its APL16 reads are not read); beside, 'least' (APPLIED 'descriptions':
+    a description, not a ceiling): the dose with the least |error| of record over the arm's doses read, with its bands
+    ('inside', 'flagged' or 'not read')."""
     ds = sorted(doses)
     pick = lambda d: None if d is None else dict(dose=d, **{k: doses[d].get(k) for k in (
         'co_value', 'co_abs_error', 'co_abs_error_matched', 'n_inside', 'n_inside_matched', 'reaches')})
     inside = [d for d in ds if doses[d].get('inside_bands')]
     read = any(doses[d].get('inside_bands') is not None for d in ds)
+    fin = [d for d in ds if doses[d].get('co_abs_error') is not None and np.isfinite(doses[d]['co_abs_error'])]
+    least = None
+    if fin:
+        d = min(fin, key=lambda x: doses[x]['co_abs_error'])
+        ib = doses[d].get('inside_bands')
+        least = dict(pick(d), bands='not read' if ib is None else ('inside' if ib else 'flagged'))
     return dict(largest=pick(ds[-1]) if ds else None, largest_inside_bands=pick(inside[-1]) if inside else None,
-                realism_read=read)
+                realism_read=read, least=least)
 
 
 # ---------------------------------------------------------------------------
@@ -1101,6 +1293,18 @@ def stages_read(F) -> Tuple[str, ...]:
     return tuple(F.LOSS_STAGES)
 
 
+def least_rate_rho_on(a: pd.DataFrame) -> dict:
+    """The least response rate ρ with APL on over a name's APL16 rows (E136's `apl16_rows`), with its wiring (APPLIED
+    'descriptions'); {} without the column or rows."""
+    if not len(a) or 'rate_rho_on' not in a:
+        return {}
+    x = a['rate_rho_on'].astype(float)
+    if not x.notna().any():
+        return {}
+    i = x.idxmin()
+    return dict(rate_rho_on_min=float(x[i]), rate_rho_on_min_wiring=str(a.loc[i, 'wiring']))
+
+
 def per_wiring_change(vals: Mapping, v: str, base: str, key: str) -> Dict[str, float]:
     a, b = vals['mega'].get(v, {}), vals['mega'].get(base, {})
     return {w: float(a[w][key] - b[w][key]) for w in a if w in b}
@@ -1130,29 +1334,22 @@ def variant_record(F, v: str, stages: Sequence[str], vals: Mapping, co: pd.DataF
     rec.update(holds_failed=failed, failed_wirings=sorted(fw), held=bool(n_t < len(F.T_WIRINGS) / 2))
     off = apl_off_check(v, rows)
     rec.update(apl_off=off, apl_off_is_base=off['apl_off_is_base'])
-    gates = {}
-    for key, fo, s, g in (('all', 'all', sp['spreads'], sp['spreads_all_views']),
-                          ('all_flies_spreads', 'all', sp['spreads_all_flies'], sp['spreads_all_flies_all_views']),
-                          ('T', 'T', sp['spreads'], sp['spreads_all_views'])):
-        c = classify_against(F, v, base, stages, vals, s, g, fo)
-        if failed:
-            c['reasons'].append('a hold fails: ' + ', '.join(failed))
-            c['cls'] = 'no class'
-        if off['apl_off_is_base'] is False:
-            c['reasons'].append("APL off is not the base's")
-            c['cls'] = 'no class'
-        gates[key] = c
-    if not rec['held']:
-        for c in gates.values():
-            c['reasons'].append(f'not held: holds fail on {n_t} of the T wirings')
-            c['cls'] = 'not held'
+    kw = dict(failed=failed, apl_off_is_base=off['apl_off_is_base'], held=rec['held'], n_t=n_t)
+    gates = footing_classes(F, v, base, stages, vals, sp, **kw)
+    scored = footing_classes(F, v, base, stages, vals, sp, realism=False, **kw)
     rec.update(gate=gates['all'], cls=gates['all']['cls'], cls_all_flies_spreads=gates['all_flies_spreads']['cls'],
-               cls_T=gates['T']['cls'], gate_all_flies_spreads=gates['all_flies_spreads'], gate_T=gates['T'])
+               cls_T=gates['T']['cls'], gate_all_flies_spreads=gates['all_flies_spreads'], gate_T=gates['T'],
+               cls_as_scored=scored['all']['cls'], cls_as_scored_all_flies_spreads=scored['all_flies_spreads']['cls'],
+               cls_as_scored_T=scored['T']['cls'])
     if spec.rescale != M.RESCALE:
         # the planner's ruling 3: F-Nsum is described beside, with no class and no letter
         rec.update(cls_read=rec['cls'], cls=NO_CLASS_BESIDE, cls_all_flies_spreads=NO_CLASS_BESIDE,
-                   cls_T=NO_CLASS_BESIDE)
+                   cls_T=NO_CLASS_BESIDE, cls_as_scored=NO_CLASS_BESIDE,
+                   cls_as_scored_all_flies_spreads=NO_CLASS_BESIDE, cls_as_scored_T=NO_CLASS_BESIDE)
     rec['near_tie'] = bool(len({rec['cls'], rec['cls_all_flies_spreads'], rec['cls_T']}) > 1)
+    rec['near_tie_cause'] = near_tie_cause_of(
+        [rec[f'cls{k}'] for k in ('', '_all_flies_spreads', '_T')],
+        [rec[f'cls_as_scored{k}'] for k in ('', '_all_flies_spreads', '_T')])
     worse = (['megamat stage error'] if (gates['all']['megamat'] or {}).get('worse_than_spread') else []) \
         + list(gates['all'].get('stage_worse') or [])
     # the ruling: a stage's rise that follows the hold's factor is named with the factor beside (no class changes)
@@ -1161,15 +1358,13 @@ def variant_record(F, v: str, stages: Sequence[str], vals: Mapping, co: pd.DataF
                                     named=bool(worse and rec['apl_factor_mean'] < 1.0)) if worse else {}
     m = gates['all']['megamat']
     rec.update(megamat_change=m.get('change'), stage=m.get('arm'), stage_base=m.get('ref'),
+               megamat_change_T=(gates['T']['megamat'] or {}).get('change'),
                soma_change=(gates['all']['stages'].get('kc_soma') or {}).get('change'),
                claw_change=(gates['all']['stages'].get('kc_claw') or {}).get('change'))
     cc = E161.coresponse_classes(co, v, base, fw, wirings=F.WIRINGS)
     cm = E161.coresponse_classes(co, v, base, fw, value='matched_error', flies='matched_flies_max_error',
                                  wirings=F.WIRINGS)
-    rec.update(coresponse=cc, coresponse_matched=cm,
-               moves_toward=bool((cc.get(CO_READING) or {}).get('moves_toward')) if cc.get(CO_READING) else None,
-               moves_toward_matched=(bool((cm.get(CO_READING) or {}).get('moves_toward')) if cm.get(CO_READING)
-                                     else None))
+    rec.update(coresponse=cc, coresponse_matched=cm, **moves_of(co, v, base, cc, cm))
     rec['moves_near_tie'] = bool(rec['moves_toward'] != rec['moves_toward_matched'])
     rec['reach'] = reaches_of(co, v, sorted(fw))
     rec['reaches'] = rec['reach']['reaches']
@@ -1180,6 +1375,8 @@ def variant_record(F, v: str, stages: Sequence[str], vals: Mapping, co: pd.DataF
         rec[f'free_on_the_gate{key}'], rec[f'free_on_the_gate{key}_failed_on'] = bool(ok), why
     ok, why = E161.free_on_the_gate(cc, gates['all'], failed)
     rec['free_on_the_gate_e161'], rec['free_on_the_gate_e161_failed_on'] = bool(ok), why
+    rec['free_scope'] = free_scope_of(spec.panels, [k[0] for k in F.HOLDS_PANELS])
+    rec['free_near_tie'] = free_near_tie_of(rec)
     e = co_values(co, v, CO_READING, 'error')
     em = co_values(co, v, CO_READING, 'matched_error')
     rec.update(co_value=_mean(co_values(co, v, CO_READING, 'value').values()),
@@ -1201,8 +1398,9 @@ def variant_record(F, v: str, stages: Sequence[str], vals: Mapping, co: pd.DataF
         else None
     if 'apl16' in spec.panels and len(apl):
         a = apl[apl.name == v]
-        rec['realism'] = {k: float(a[k].mean()) for k in ('rate_on', 'rate_off', 'rate_ratio', 'rate_rho_on',
-                                                          'rate_rho_off', 'opk_on_tv', 'opk_off_tv') if k in a}
+        rec['realism'] = dict({k: float(a[k].mean()) for k in ('rate_on', 'rate_off', 'rate_ratio', 'rate_rho_on',
+                                                               'rate_rho_off', 'opk_on_tv', 'opk_off_tv') if k in a},
+                              **least_rate_rho_on(a))
         rec['apl_effect_raw'] = {k: float(a[k].mean()) for k in ('raw_loss', 'raw_mean', 'raw_pattern', 'raw_rho',
                                                                  'cal_loss', 'cal_pattern', 'cal_rho') if k in a}
         pts = vals['parts'].get(v, {})
@@ -1218,11 +1416,19 @@ def variant_record(F, v: str, stages: Sequence[str], vals: Mapping, co: pd.DataF
 
 
 def base_record(F, name: str, vals: Mapping, co: pd.DataFrame, co_raw: pd.DataFrame, apl: pd.DataFrame) -> dict:
-    """A base's own values (no class): megamat stage error and stages, panels, co-response, realism."""
+    """A base's own values (no class): megamat stage error and stages, panels, co-response (with the wirings whose run
+    is not a read, 'co_sources', and its fit's searched wirings where it is one of E136's fitted arms), realism."""
     mv = vals['mega'].get(name, {})
     rec = dict(name=name, stage=_mean(x['stage'] for x in mv.values()),
                **{s: _mean(x[s] for x in mv.values()) for s in F.LOSS_STAGES},
                panels={'/'.join(k): _mean(p.values()) for k, p in (vals['pv'].get(name) or {}).items() if p})
+    src = (vals.get('co_sources') or {}).get(name) or {}
+    if src:
+        rec['co_sources'] = src
+        rec['co_note'] = (f"on {', '.join(sorted({w for x in src.values() for w in x}, key=list(F.WIRINGS).index))} "
+                          "the run its megamat values are read from (E136's `megamat_runs`"
+                          + (": its fit's best evaluation, on the wirings its fit searched)" if F.fitted_arm(name)
+                             else ")"))
     for reading in M._e161().CO_READINGS:
         e = co_values(co, name, reading, 'error')
         if e:
@@ -1234,8 +1440,9 @@ def base_record(F, name: str, vals: Mapping, co: pd.DataFrame, co_raw: pd.DataFr
     if len(apl):
         a = apl[apl.name == name]
         if len(a):
-            rec['realism'] = {k: float(a[k].mean()) for k in ('rate_on', 'rate_off', 'rate_ratio', 'rate_rho_on',
-                                                              'rate_rho_off', 'opk_on_tv', 'opk_off_tv') if k in a}
+            rec['realism'] = dict({k: float(a[k].mean()) for k in ('rate_on', 'rate_off', 'rate_ratio', 'rate_rho_on',
+                                                                   'rate_rho_off', 'opk_on_tv', 'opk_off_tv') if k in a},
+                                  **least_rate_rho_on(a))
             rec['realism_flags'] = {str(r.wiring): r.realism_flag for r in a.itertuples()
                                     if isinstance(r.realism_flag, str) and r.realism_flag}
     return rec
@@ -1396,6 +1603,9 @@ def part_score(arms: Optional[Sequence[str]] = None, identity_only: bool = False
         ident = score_identity_of(F, stages, vals, co, sp)
         vr = ident.pop('value_rows')
         vr.to_csv(results_dir() / 'score_identity_values.csv', index=False)
+        co_rows = base_co_rows(co, bases)
+        ident.update(co_rows=co_rows, co_megamat_wirings={b: len(vals['mega'].get(b) or {}) for b in bases},
+                     co_sources=vals['co_sources'])
         ident.update(lock_sha256=lock['sha256'], rulings_sha256=rul['sha256'], host=M._host(), time=M._now(),
                      script=SCRIPT, commits=M._commits(), seconds=round(time.time() - t0, 1),
                      rule=("the bases' saved runs through this path return their values of record (the family and K0 "
@@ -1406,6 +1616,7 @@ def part_score(arms: Optional[Sequence[str]] = None, identity_only: bool = False
         if not ident['passes']:
             raise RuntimeError(f"the score identity fails: values {ident['values']}, K0 {ident['k0']}, quoted "
                                f"{[x for x in ident['quoted'] if not x['agrees']]}")
+        require_base_co(co_rows, vals)
         if identity_only:
             return dict(identity=ident['passes'], values=ident['values'], k0=ident['k0']['agree'],
                         quoted=ident['quoted_agree'])
@@ -1469,7 +1680,8 @@ def part_score(arms: Optional[Sequence[str]] = None, identity_only: bool = False
             spreads=spreads, spreads_all_views=sp['spreads_all_views'], spreads_all_flies=sp['spreads_all_flies'],
             co_spreads_family=co_sp, letter=letter, prices=prices, ceilings=ceilings, entry_e=e,
             beside=dict(h=bes['h'], i=bes['i'], k=bes['k']), realism_flags=flagged,
-            classes=classes, applied=APPLIED, open_points=list(OPEN_POINTS), host=M._host(), time=M._now(),
+            classes=classes, applied=APPLIED, open_points=list(OPEN_POINTS), ruled=list(RULED),
+            score_rulings=dict(note=SCORE_RULINGS_NOTE, sha256=SCORE_RULINGS_SHA256), host=M._host(), time=M._now(),
             seconds=round(time.time() - t0, 1))
         d = results_dir()
         M._write_json(d / 'score.json', out)
@@ -1499,11 +1711,12 @@ def part_score(arms: Optional[Sequence[str]] = None, identity_only: bool = False
 VARIANT_COLUMNS: Tuple[str, ...] = (
     'variant', 'arm', 'dose', 'base', 'set', 'role', 'n_done', 'n_planned', 'apl_factor_mean', 'apl_factor_min',
     'apl_factor_max', 'n_set_mean', 'set_rate_on', 'rest_rate_on', 'set_weight_share', 'set_weight_share_base',
-    'held', 'apl_off_is_base', 'cls', 'cls_all_flies_spreads', 'cls_T', 'near_tie', 'stage', 'stage_base',
-    'megamat_change', 'claw_change', 'soma_change', 'co_value', 'co_value_matched', 'co_value_raw', 'co_abs_error',
-    'co_abs_error_matched', 'n_inside', 'n_inside_matched', 'moves_toward', 'moves_toward_matched', 'reaches',
-    'overshoots', 'free_on_the_gate', 'free_on_the_gate_all_flies_spreads', 'free_on_the_gate_T',
-    'free_on_the_gate_e161', 'specific', 'specific_matched', 'inside_bands', 'counted')
+    'held', 'apl_off_is_base', 'cls', 'cls_all_flies_spreads', 'cls_T', 'near_tie', 'cls_as_scored',
+    'cls_as_scored_all_flies_spreads', 'cls_as_scored_T', 'near_tie_cause', 'stage', 'stage_base', 'megamat_change',
+    'megamat_change_T', 'claw_change', 'soma_change', 'co_value', 'co_value_matched', 'co_value_raw', 'co_abs_error',
+    'co_abs_error_matched', 'n_inside', 'n_inside_matched', 'moves_toward', 'moves_toward_matched', 'moves_why',
+    'reaches', 'overshoots', 'free_on_the_gate', 'free_on_the_gate_all_flies_spreads', 'free_on_the_gate_T',
+    'free_on_the_gate_e161', 'free_scope', 'free_near_tie', 'specific', 'specific_matched', 'inside_bands', 'counted')
 
 
 def variants_table(out: Mapping) -> pd.DataFrame:
@@ -1526,6 +1739,10 @@ def write_tables(out: Mapping) -> Path:
     L: List[str] = ['# E171 score: the oracle co-responder suppression under the stage target', '']
     if not out['of_record']:
         L += ['**Not of record:** ' + out['of_record_why'] + ' (OPEN_POINTS below).', '']
+    else:
+        sr = out.get('score_rulings') or {}
+        L += [f"Of record: the score's open points as ruled in {sr.get('note')} (sha256 {str(sr.get('sha256'))[:12]}...; "
+              "the last section). The first score, before the rulings, is in score_before_rulings/.", '']
     pts = out['points']
     L += [f"Scored {out['time']} on {out['host']}; lock sha256 {out['lock_sha256'][:12]}..., rulings' record sha256 "
           f"{out['rulings_sha256'][:12]}...; reads {pts['done']} of {pts['planned']}.", '',
@@ -1544,15 +1761,16 @@ def write_tables(out: Mapping) -> Path:
     L += [f"| alternative: {k} | {x} |" for k, x in (lt.get('alternatives') or {}).items()]
     L += ['', "F-N's doses (co-response at megamat's somata; the flies' 1.93, |error| 1.48 or less is 'inside'):", '',
           "| dose | APL factor | set / rest response rate, APL on | co-response | |error| record / matched | inside "
-          "(of 8) record / matched | moves (record / matched) | reaches | megamat change | soma change | free on "
-          "the gate | class |", '|---|---:|---|---:|---|---|---|---|---:|---:|---|---|']
+          "(of 8) record / matched | moves (record / matched) | reaches | megamat change | megamat change, T against "
+          "the held-out half (beside) | soma change | free on the gate | class |",
+          '|---|---:|---|---:|---|---|---|---|---:|---:|---:|---|---|']
     for d, r in sorted(arm_doses(cl, LETTER_ARM).items()):
         L.append(f"| x{d:g} | {_f(r.get('apl_factor_mean'))} | {_f(r.get('set_rate_on'))} / "
                  f"{_f(r.get('rest_rate_on'))} | {_f(r.get('co_value'), '.2f')} | {_f(r.get('co_abs_error'), '.2f')} / "
                  f"{_f(r.get('co_abs_error_matched'), '.2f')} | {r.get('n_inside')} / {r.get('n_inside_matched')} | "
-                 f"{_yn(r.get('moves_toward'))} / {_yn(r.get('moves_toward_matched'))} | {_yn(r.get('reaches'))} | "
-                 f"{_f(r.get('megamat_change'))} | {_f(r.get('soma_change'))} | {_yn(r.get('free_on_the_gate'))} | "
-                 f"{r.get('cls')} |")
+                 f"{_moves(r, '')} / {_moves(r, '_matched')} | {_yn(r.get('reaches'))} | "
+                 f"{_f(r.get('megamat_change'))} | {_f(r.get('megamat_change_T'))} | {_f(r.get('soma_change'))} | "
+                 f"{_yn(r.get('free_on_the_gate'))} | {_cls(r, '')} |")
     fb = bases.get('family') or {}
     L += ['', '## The stage table (megamat, mean over the eight wirings)', '',
           '| name | stage error | PN dendrites | PN boutons | KC claws | KC somata |', '|---|---:|---:|---:|---:|---:|']
@@ -1567,24 +1785,33 @@ def write_tables(out: Mapping) -> Path:
     L += ['', f"Bars (the family's SD over its eight wirings against E136's held-out half): stage "
               f"{_f(sp['stage'])}, " + ', '.join(f"{s} {_f(sp[s])}" for s in out['stages']) + '.', '']
     L += ['## Classes against the base', '',
-          '| variant | base | class | all-flies spreads | T, held-out half | megamat change | validation2 | control '
-          'mixtures | APL16 on | APL16 off | moves (rec / matched) | reaches | overshoots | free | free (E161) | '
-          'specific |', '|---|---|---|---|---|---:|---:|---:|---:|---:|---|---|---|---|---|---|']
+          "A class with \"(as scored: ...)\" is the class with the realism flags left out (the score rulings' point "
+          "12); a near-tie between the footings is named with its cause. \"Free on\" names the panels read where a "
+          "held-out panel of the class is not; \"free, near-tie\" gives free on the three footings (record / all-flies "
+          "spreads / T) where they differ.", '',
+          '| variant | base | class | all-flies spreads | T, held-out half | near-tie cause | megamat change | '
+          'megamat change, T against the held-out half | validation2 | control mixtures | APL16 on | APL16 off | '
+          'moves (rec / matched) | reaches | overshoots | free | free on | free, near-tie | free (E161) | specific |',
+          '|---|---|---|---|---|---|---:|---:|---:|---:|---:|---:|---|---|---|---|---|---|---|---|']
     pk = ['validation2/validation2/on', 'mixtures/cmix/on', 'apl16/apl16/on', 'apl16/apl16/off']
     for v, r in cl.items():
         pn = (r.get('gate') or {}).get('panels') or {}
         cells = [_f((pn.get(k) or {}).get('change')) if (pn.get(k) or {}).get('complete') else '' for k in pk]
-        L.append(f"| {v} | {r.get('base')} | {r.get('cls')} | {r.get('cls_all_flies_spreads')} | {r.get('cls_T')} | "
-                 f"{_f(r.get('megamat_change'))} | " + ' | '.join(cells)
-                 + f" | {_yn(r.get('moves_toward'))} / {_yn(r.get('moves_toward_matched'))} | {_yn(r.get('reaches'))} "
-                 f"| {_yn(r.get('overshoots'))} | {_yn(r.get('free_on_the_gate'))} | "
-                 f"{_yn(r.get('free_on_the_gate_e161'))} | {_yn(r.get('specific'))} |")
+        ft = ' / '.join(_yn(r.get(f'free_on_the_gate{k}')) for k in ('', '_all_flies_spreads', '_T'))
+        L.append(f"| {v} | {r.get('base')} | {_cls(r, '')} | {_cls(r, '_all_flies_spreads')} | {_cls(r, '_T')} | "
+                 f"{r.get('near_tie_cause') or ''} | {_f(r.get('megamat_change'))} | {_f(r.get('megamat_change_T'))} | "
+                 + ' | '.join(cells)
+                 + f" | {_moves(r, '')} / {_moves(r, '_matched')} | {_yn(r.get('reaches'))} "
+                 f"| {_yn(r.get('overshoots'))} | {_yn(r.get('free_on_the_gate'))} | {r.get('free_scope') or ''} | "
+                 f"{('yes: ' + ft) if r.get('free_near_tie') else 'no'} | {_yn(r.get('free_on_the_gate_e161'))} | "
+                 f"{_specific(r)} |")
     L += ['', '## The co-response (megamat somata; means over the eight wirings)', '',
           '| name | co-response, record | matched | raw counts | |error| record | |error| matched | inside (of 8) '
           'record / matched | hold APL factor |', '|---|---:|---:|---:|---:|---:|---|---:|']
     for b, r in bases.items():
         c = r.get(f'co/{CO_READING}') or {}
-        L.append(f"| {b} (base) | {_f(c.get('value'), '.2f')} | {_f(c.get('value_matched'), '.2f')} | "
+        L.append(f"| {b} (base{'; ' + r['co_note'] if r.get('co_note') else ''}) | {_f(c.get('value'), '.2f')} | "
+                 f"{_f(c.get('value_matched'), '.2f')} | "
                  f"{_f(c.get('value_raw'), '.2f')} | "
                  f"{_f(c.get('abs_error'), '.2f')} | {_f(c.get('abs_error_matched'), '.2f')} | | |")
     for v, r in cl.items():
@@ -1616,8 +1843,18 @@ def write_tables(out: Mapping) -> Path:
                  f"{_f(lg.get('co_abs_error'), '.2f')} | "
                  f"{('x%g' % li['dose']) if li else ('not read' if not c.get('realism_read') else 'none')} | "
                  f"{_f(li.get('co_abs_error'), '.2f')} |")
+    L += ['', "The least |error| at megamat's somata over each arm's doses (a description, not a ceiling: the ladder "
+              "is not monotonic):", '',
+          '| arm | dose | |error| record | |error| matched | its realism bands |', '|---|---|---:|---:|---|']
+    for a, c in out['ceilings'].items():
+        x = c.get('least') or {}
+        if x:
+            L.append(f"| {a} | x{x['dose']:g} | {_f(x.get('co_abs_error'), '.2f')} | "
+                     f"{_f(x.get('co_abs_error_matched'), '.2f')} | {x.get('bands')} |")
     e = out['entry_e']
     so = e.get('soft_oracle') or {}
+    r4 = e.get('x4') or {}
+    rd4, ad4 = r4.get('redundant') or {}, r4.get('adds_beyond') or {}
     L += ['', "## (e) The two bases (Tom's question)", '',
           f"- A soft oracle (of record): {_yn(so.get('soft_oracle'))}; one-sided {_yn(so.get('one_sided'))}; "
           f"matched {_yn(so.get('matched'))}.",
@@ -1625,31 +1862,42 @@ def write_tables(out: Mapping) -> Path:
           f"on megamat {_yn((e.get('redundant_under_the_oracle') or {}).get('on_megamat'))}; with the APL16 panel "
           f"{_yn((e.get('redundant_under_the_oracle') or {}).get('with_apl16'))}; differ on: "
           f"{', '.join((e.get('redundant_under_the_oracle') or {}).get('differ_on') or []) or 'none'}.",
+          f"  - beside, at x4: redundant {_yn(rd4.get('redundant'))}; on megamat {_yn(rd4.get('on_megamat'))}; with "
+          f"the APL16 panel {_yn(rd4.get('with_apl16'))}; differ on: {', '.join(rd4.get('differ_on') or []) or 'none'}.",
           f"- Adds beyond the oracle (x1000): {_yn((e.get('adds_beyond_the_oracle') or {}).get('adds_beyond'))}; on: "
-          f"{', '.join((e.get('adds_beyond_the_oracle') or {}).get('readings') or []) or 'none'}.", '']
+          f"{', '.join((e.get('adds_beyond_the_oracle') or {}).get('readings') or []) or 'none'}.",
+          f"  - beside, at x4: {_yn(ad4.get('adds_beyond'))}; on: {', '.join(ad4.get('readings') or []) or 'none'}.",
+          '']
     for v, x in (so.get('by_variant') or {}).items():
         L.append(f"  - {v}: " + '; '.join(f"{k} within {y['n_within']}/{y['n_wirings']} (not worse {y['n_not_worse']})"
                                          for k, y in x.items() if isinstance(y, dict)))
-    pr = (e.get('x1000') or {}).get('readings') or {}
-    if pr:
-        L += ['', 'F-N minus K-N at x1000 (mean over the eight wirings; bar; lower is better except for response '
-                  'rate ρ):', '',
-              '| reading | change | bar | within | F-N better beyond |', '|---|---:|---:|---|---|']
+    for d in (1000.0, 4.0):
+        pr = (e.get(f'x{d:g}') or {}).get('readings') or {}
+        if not pr:
+            continue
+        fl = {a: ', '.join(sorted(((cl.get(M.variant(a, d)) or {}).get('realism_flags') or {}).keys())) or 'none'
+              for a in ('F-N', 'K-N')}
+        L += ['', f"F-N minus K-N at x{d:g} ({'of record' if d == 1000.0 else 'beside'}; F-N flagged on {fl['F-N']}, "
+                  f"K-N flagged on {fl['K-N']}; mean over the eight wirings; bar; lower is better except for response "
+                  "rate ρ):", '',
+              '| reading | change | bar | within | F-N better beyond | K-N better beyond |', '|---|---:|---:|---|---|---|']
         for k, x in pr.items():
             ch = x.get('change_a_minus_b', x.get('change'))
             L.append(f"| {k} | {_f(ch)} | {_f(x.get('bar'))} | {_yn(x.get('within'))} | "
-                     f"{_yn(x.get('lower_beyond'))} |")
+                     f"{_yn(x.get('lower_beyond'))} | {_yn(x.get('higher_beyond'))} |")
     L += ['', '## Realism (APL16 reads; means over the eight wirings)', '',
           "Bands: APL-on response rate 0.045 to 0.085 (the control flies' 0.068); APL-off / APL-on 1.6 to 2.9 (2.28); "
           "response rate ρ with APL on at least 0.37; odors per KC within 0.155 (APL on) and 0.223 (APL off).", '',
-          '| name | rate on | rate off | ratio | response rate ρ on | ρ off | odors per KC TV on | TV off | flagged '
-          'wirings |', '|---|---:|---:|---:|---:|---:|---:|---:|---|']
+          '| name | rate on | rate off | ratio | response rate ρ on | least over the wirings (its wiring) | ρ off | '
+          'odors per KC TV on | TV off | flagged wirings |', '|---|---:|---:|---:|---:|---|---:|---:|---:|---|']
     for name, r in [*((f'{b} (base)', x) for b, x in bases.items()), *cl.items()]:
         rz = r.get('realism')
         if not rz:
             continue
+        least = (f"{_f(rz.get('rate_rho_on_min'), '.2f')} ({rz.get('rate_rho_on_min_wiring')})"
+                 if rz.get('rate_rho_on_min_wiring') else '')
         L.append(f"| {name} | {_f(rz.get('rate_on'))} | {_f(rz.get('rate_off'))} | {_f(rz.get('rate_ratio'), '.2f')} | "
-                 f"{_f(rz.get('rate_rho_on'), '.2f')} | {_f(rz.get('rate_rho_off'), '.2f')} | "
+                 f"{_f(rz.get('rate_rho_on'), '.2f')} | {least} | {_f(rz.get('rate_rho_off'), '.2f')} | "
                  f"{_f(rz.get('opk_on_tv'))} | {_f(rz.get('opk_off_tv'))} | "
                  f"{', '.join(sorted((r.get('realism_flags') or {}).keys()))} |")
     L += ['', '## APL-effect statistics (APL16, means over the eight wirings; a held-out test)', '',
@@ -1682,11 +1930,37 @@ def write_tables(out: Mapping) -> Path:
           '## Realism flags', '']
     L += [f"- {v}: " + '; '.join(f'{w}: {f}' for w, f in fl.items()) for v, fl in out['realism_flags'].items()] \
         or ['- none']
-    L += ['', "## The score's open points (for a planner's rulings)", '']
-    L += [f'- {p}' for p in out['open_points']]
+    ruled = list(out.get('ruled') or [])
+    if ruled:
+        L += ['', "## The score's points, as ruled", '']
+        for i, p in enumerate(out['open_points']):
+            L += [f'- {p}'] + ([f'  - **Ruled:** {ruled[i]}'] if i < len(ruled) else [])
+    else:
+        L += ['', "## The score's open points (for a planner's rulings)", '']
+        L += [f'- {p}' for p in out['open_points']]
     path = results_dir() / 'tables.md'
     path.write_text('\n'.join(L) + '\n')
     return path
+
+
+def _cls(r: Mapping, suffix: str) -> str:
+    """A class cell: the class on a footing, with its class as scored beside where that differs."""
+    c, s = r.get(f'cls{suffix}'), r.get(f'cls_as_scored{suffix}')
+    return str(c) if s is None or s == c else f'{c} (as scored: {s})'
+
+
+def _moves(r: Mapping, suffix: str) -> str:
+    """A "moves" cell: yes / no, 'not read' where it is None with a reason."""
+    x = r.get(f'moves_toward{suffix}')
+    return 'not read' if x is None and r.get('moves_why') else _yn(x)
+
+
+def _specific(r: Mapping) -> str:
+    """A "specific" cell: yes / no, 'not read' where no draws exist at the dose (a control's own row empty)."""
+    x = r.get('specific')
+    if x is None:
+        return '' if r.get('role') == 'control' or r.get('cls') == 'reads missing' else 'not read'
+    return _yn(x)
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
