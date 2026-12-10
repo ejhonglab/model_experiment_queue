@@ -1593,14 +1593,14 @@ def is_free(arm_v: Mapping[str, Mapping[str, float]], base_v: Mapping[str, Mappi
             flags_base: Mapping[str, str], wirings: Sequence[str]) -> dict:
     """"An adaptation is free": megamat's stage error at the pulse (the mean over `wirings`) within FREE_BAR of its
     base's, no stage's mean change above its spread, and no wiring of its 2 s APL16 reads leaving a band its base's
-    kept."""
+    kept (both arms' APL16 reads must be on hand: `flags_*`, per wiring the realism flag, '' inside every band)."""
     ch = {s: float(np.mean([arm_v[w][s] - base_v[w][s] for w in wirings])) for s in ['stage', *stages]}
     worse = [s for s in stages if ch[s] > spreads[s]]
     left = [w for w, f in flags_arm.items() if f and not flags_base.get(w)]
     within = bool(abs(ch['stage']) <= FREE_BAR)
-    return dict(changes=ch, within_bar=within, stage_worse=worse, leaves_band=left,
-                bands_read=bool(flags_arm) and bool(flags_base), free=bool(within and not worse and not left
-                                                                          and flags_arm is not None))
+    read = bool(flags_arm) and bool(flags_base) and set(flags_arm) == set(flags_base)
+    return dict(changes=ch, within_bar=within, stage_worse=worse, leaves_band=left, bands_read=read,
+                free=bool(within and not worse and not left and read))
 
 
 def bounds_late(arm_rows: pd.DataFrame, base_rows: pd.DataFrame, level: float) -> dict:
@@ -1746,7 +1746,7 @@ def part_score(log=print) -> dict:
             sc = F.score_megamat(names[a.name][RECORD], stages, 'held', F.WIRINGS, views=None)
             if sc is not None:
                 guard[a.name] = F.megamat_values(sc, stages, F.WIRINGS)
-        twins, twins_guard = {}, {}
+        twins = {}
         for b, tn in twin_name.items():
             sc = F.score_megamat(tn, stages, 'held', F.WIRINGS)
             if sc is not None:

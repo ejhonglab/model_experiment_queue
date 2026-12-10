@@ -469,6 +469,9 @@ def test_is_free_and_bounds_late():
     assert r['stage_worse'] == ['pn_dendrite'] and not r['free']
     r = M.is_free(_vals([1.0] * 8, [1.0] * 8), base, spreads, stages, dict(ok, P3='rate on'), ok, T)
     assert r['leaves_band'] == ['P3'] and not r['free']
+    # the bands must be read for both arms
+    r = M.is_free(_vals([1.015] * 8, [1.0] * 8), base, spreads, stages, {}, ok, T)
+    assert not r['bands_read'] and not r['free']
     a = pd.DataFrame(dict(late_share_off=[0.10, 0.20], max_count_off=[40, 70]))
     b = pd.DataFrame(dict(late_share_off=[0.50, 0.40], max_count_off=[200, 236]))
     r = M.bounds_late(a, b, 79)
