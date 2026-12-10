@@ -1,0 +1,53 @@
+{
+ "experiment": "E173_stage_windows",
+ "record": "the planner's rulings on the lock's open points (not the lock)",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-10 12:27",
+ "ruled": "2026-12-10, before any statistic by window was read beyond identity 7's (no part flies, steps, change, models, beside or score had run)",
+ "rulings": {
+  "source": "notes/E173_rulings.md, 'Before any statistic by window was read: the lock's open points and identity 7' (planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-10 12:27), with its section 'The edits' (8 edits, applied by atlas's Opus code subagent)",
+  "lock": "the lock stands byte for byte (content sha256 9e6a6557ff49...), and identity.json, identity.csv and identity_probe2.csv as written on 2026-12-10 12:24; where a ruling makes a line of the lock precise, adds to it or differs from it (identity 7's tolerance), the ruling is of record",
+  "entry": "no class, outcome, threshold, window, name or chance of the entry changes; its 'Probe 2 is reproduced' is given a tolerance; nothing is chosen, and no class or reading of record changes",
+  "identity_7": "changed against the lock and made precise against the entry, which gives no tolerance: a number of probe 2 is reproduced where the committed code's unrounded value lies within PROBE_TOL_RULED (0.010, one unit of the probe's last digit) of the quoted one; 36 of 36, largest difference 0.0067; at two decimals, the lock's reading, 34 of 36 (the boutons' mid-window step 0.3747 against 0.38, the claws' late-window crude error of the fitted model 0.9133 against 0.92), which stays beside; it is not (z); ruled with the two misses in view, which the write-up says; the probe was not saved, nothing is run to find its arithmetic, and from here the committed code's values are the ones quoted",
+  "points": {
+   "P1": "stands as locked: closed, the frames at 0.0, 0.2 and 0.4 s, as every window of the per-ROI table is closed; the onset window has no table to return and is made by the function that returns the other five; it is three frames, the first at the onset itself, outside the window of record; a class or letter that rests on it alone is written 'at the onset window only'",
+   "P2": "stands as locked: the windows are the per-ROI table's own, which identity 1 returns from the frames; early and late, the class's two windows, share no frame; mid shares one with each, so the three are not a partition of the window of record (15 frames against 13)",
+   "P3": "stands as locked: one pre-odor level and one noise unit, a single frame's SD, in every window; the windows hold 3, 3, 6, 6, 10 and 13 frames, so a shorter window's mean is noisier in that unit, which the write-up says beside every response rate by window",
+   "P4": "stands as locked: one criterion per window and stage, by the rule that set the megamat somata's level; a reading beside, and a letter that differs under it is a near-tie",
+   "P5": "made precise: not windowed, as locked; the entry's 'recorded' is met in the note, which gives the lab's window in the loader's own terms (the response statistic, the number of volumes after onset and the volume rate with which the processed dF/F tables were made) from the settings and the tables' metadata on hand, read and not computed again, or says that the files on hand do not give them (the stage lock's window for the dendrites is empty); every step by window has the same dendrites",
+   "P6": "stands as locked: E142's pairing, which identity 4 returns; a stage's halves share no fly, and within a half the dendrites are the same early and late; all seven dendrite flies against each bouton half beside, as locked",
+   "P7": "made precise: the class as locked (the response-rate part over the seven odors, late >= 1.5 x early on each half); the seven were chosen on the window of record, which holds six late frames and three early ones, so beside it the same ratio over all 17 odors and over the ten others, on each half and on all flies; a 'grows' on the seven that the 17 do not show on both halves is a near-tie, written 'on the seven odors chosen on the record'",
+   "P8": "made precise: the class as locked (A1 on T, the mean over T of each wiring's bouton error, lower than on the window of record by more than 0.030 against both halves, any other window); an error is in its window's own one-fly units, so beside every fall the same fall in the window of record's units (the wirings' mean views, each part's error times the window's unit over the record's), the number of T wirings whose own fall is above the margin, and the class on the wirings' mean views; a class that holds in the window's own units and not in the record's is a near-tie; the letter names the windows that make it, and one made by the onset window alone is written '(a), at the onset window only'",
+   "P9": "stands as locked, for identity 7 only: of the two readings, the one that returns the probe's value on the window of record; both are tabled, and no class or outcome reads a correlation",
+   "P10": "stands as locked, for identity 7 only: the probe's crude reading of A1's saved entries; design item 5 reads the model again against each window's flies (P8)",
+   "P11": "stands as locked: the four classes of the groups the entry names, each with the window's bouton and claw errors and the family's spreads in the window, everything else from the records; identity 5 returns all four on the window of record; descriptions, and (d) names the class, the window and the criterion reading",
+   "P12": "stands as locked",
+   "P13": "made precise: as locked, with each fly's own late minus early entries and late over early response rate beside (part_change_flies.csv) and their range in the summary; four flies give 35 distinct resamples and five give 126, so an interval is a description; no class of this experiment reads it, and what E175 reads from it is for E175's lock",
+   "P14": "stands as locked: one fly, a description; identity 6 returns its 0.5 to 3 s reading; its pre-odor window (-5 to -0.2 s) is not megamat's soma flies' (-10 to -0.5 s), which the write-up says",
+   "P15": "stands as locked: the two arms that have permuted controls; the APL->bouton arms are read for E142's class only, and the arm at none has runs on one wiring of eight, as E142 left it, and is not read"
+  },
+  "departures": {
+   "identities_again": "after the edits and before part flies the identities are made again through the edited script and written beside the first files (identity_after_rulings.json, identity_after_rulings.csv, identity_probe2_after_rulings.csv), never over them; every later part refuses without that record, passed under the lock and made by the script as it stands; a failure of identities 1 to 6 there is an error of the edits, fixed before any read, and is not (z)",
+   "frames_table": "frames_window_means.parquet is not rewritten; the frames read again must equal it value for value, and its sha256 stays the one in identity.json",
+   "identity_counts": "identity 5's 89 rows are 81 comparisons and eight rows of the arm that is not read; a row that compares nothing is counted apart",
+   "letter": "as coded: the first of (z), (a), (b), (c) on the stage's criterion, (d) beside; (z) reads the identities made again; beside every letter, the letter at the matched response rate, the step's class on all 17 odors, on both parts and with all seven dendrite flies against each half, and the models' class in the record's units and on the wirings' mean views",
+   "near_ties": "a near-tie (rule 5) is a letter that differs at the matched response rate; a 'grows' that differs between the seven odors and all 17, between the response-rate part and both parts, or between E142's pairing and all seven dendrite flies; a 'nearer' that differs between the mean over T and the wirings' mean views, or between the window's own units and the record's; it is written as one and changes no letter, and nothing is run to settle one",
+   "c_and_e175": "(c) reads as the entry writes it; where it is a near-tie the note says so, and what E175 keeps is ruled with E175's lock",
+   "dirty_checkout": "the lock and identity.json record olfsysm's checkout as dirty; atlas names the uncommitted files in the Status before part flies; the identities made again and the parts run on one state of the four checkouts, and the identities are made again first if it changes",
+   "edits_before_reads": "every edit is committed with its tests before part flies; between parts only an error is fixed, named in chat.md first, with the first tables kept under a dated name",
+   "tom": "nothing needs Tom's or Yang's word before the parts run; one statement goes to Tom: identity 7's tolerance was ruled after two misses at two decimals; on his objection the parts' tables are set aside and the letter is (z)"
+  }
+ },
+ "notes": [
+  "notes/E173_rulings.md"
+ ],
+ "notes_sha256": {
+  "notes/E173_rulings.md": "4b3e8cff9253317f923448531a04e75dfcaa5e7a223df7e69948b1b4e75acce7"
+ },
+ "lock_sha256": "9e6a6557ff49de5c0910c0f34984d96092210d16a0217949857948c85e1785d9",
+ "identity_json_sha256": "9f45312f460906971db8f75f8f12f8044adb2bb23a34029d808e6694d76075de",
+ "identity_csv_sha256": "c6746aadea0111d8de7806a169790141a6c58e9af837b1804a44c4e78c78125a",
+ "identity_probe2_sha256": "1cdb659673d6d7223fd8a0b6aa371752d703c64f68f51955eb55e6906f6e28bc",
+ "identity_after_rulings_json_sha256": "2887e9b71898df17d7305f2a7cacffd446132487002a835110629490ab26f271",
+ "host": "atlas",
+ "time": "2026-12-10 12:54"
+}
