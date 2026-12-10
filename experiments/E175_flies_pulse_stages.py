@@ -108,9 +108,9 @@ DEFAULT_MAX_RSS_GB = 20.0
 E173_WINDOWS: Dict[str, Tuple[float, float]] = {
     'onset': (0.0, 0.5), 'early': (0.5, 1.0), 'mid': (1.0, 2.0), 'late': (2.0, 3.0), 'remy': (0.5, 2.5),
     'record': (0.5, 3.0)}
-E173_WINDOWS_SOURCE = ("E173's entry in experiment_priorities.md (2026-12-10, its 'Definitions'), taken as written "
-                       "while E173's lock is not committed (E175's status line: \"E173's windows are taken from its "
-                       "entry until its lock is committed\")")
+E173_WINDOWS_SOURCE = ("E173's entry in experiment_priorities.md (2026-12-10, its 'Definitions'), as written; "
+                       "checked against E173's committed lock (experiments/E173_lock.json, 1b4f353) by "
+                       "e173_lock_check, whose result the lock records")
 RECORD = 'record'
 # at a pulse shorter than the record's end (the APL16 input's 2 s), the boutons' and claws' record is E90's B5 window
 PULSE_WINDOW_NAME = 'pulse'
@@ -122,10 +122,11 @@ PULSE_WINDOW_START = 0.5
 # with every read, so another choice needs no simulation
 LAB = 'lab'
 PN_LAB_WINDOW: Tuple[float, float] = (0.0, 3.0)
-PN_LAB_WINDOW_NOTE = ("provisional, the planner's 'the lab's window as E173 records it': al_analysis's mean of the "
-                      "first two volumes from odor onset (n_volumes_for_response = 2) at about 0.6 Hz spans about 0 "
-                      "to 3.3 s; the model reads 0 s to the pulse's end, at most 3 s; to be checked against E173's "
-                      "lock (every window is saved, so another choice needs no simulation)")
+PN_LAB_WINDOW_NOTE = ("provisional: E173's lock records the PN dendrites' window as \"the lab's window as the loader "
+                      "takes it (one dF/F per trial)\", with no seconds; al_analysis takes the mean of the first two "
+                      "volumes from odor onset (n_volumes_for_response = 2), at about 0.6 Hz about 0 to 3.3 s; the "
+                      "model reads 0 s to the pulse's end, at most 3 s (every window is saved with every read, so "
+                      "another choice needs no simulation)")
 # the pulses (s; each simulated to TAIL after it, E80's `timing_kws`); the held-out panels at Remy's 3 s (open point)
 PULSES: Dict[str, float] = {'megamat': 3.0, 'apl16': 2.0, 'validation2': 3.0, 'mixtures': 3.0}
 IDENTITY_PULSE = 0.5
@@ -337,9 +338,9 @@ OPEN_POINTS: Tuple[Dict[str, str], ...] = (
                "against the held-out half, is below the family's at the pulse by more than the bar (0.020), the "
                f"{P_MAX_ARMS} largest falls")),
     dict(id='windows_against_windows',
-         text=("the flies' populations by window are E173's: until E173's module gives them, the model's windows are "
-               "read against the flies' window of record, a description; the class of a window against the flies' same "
-               "window waits for E173")),
+         text=("each window of the model against the flies' same window is E173's populations by window (its "
+               "flies_for, at the stage's criterion), a description beside the classes; the classes read the window of "
+               "record")),
 )
 
 
@@ -684,35 +685,22 @@ def parse_tag(tag: str) -> ReadPt:
     return pt
 
 
-@contextlib.contextmanager
-def read_targets_as(F, targets: Optional[Tuple[int, int]]):
-    """For the block, E136's `read_targets` gives `targets` ((target_off, target_on) response counts, their fractions
-    of the wiring's KCs x the input's odors beside) in place of the panel's operating point, so that E136's `hold_at`
-    holds there (part I holds E134's saved runs at their own counts); None leaves it."""
-    if targets is None:
-        yield
-        return
+def targets_of(wiring: str, n_odors: int, counts: Tuple[int, int]) -> Tuple[int, int, float, float]:
+    """A hold's targets as E136's `hold_at` takes them, (target_off, target_on, fraction_off, fraction_on), from the
+    response counts `counts` ((APL off, APL on)) on the wiring's KCs x `n_odors` odors (part I holds E134's saved runs
+    at their own counts)."""
     from experiments import E83_cross_wiring_fit as E83
-    old = F.read_targets
-
-    def fixed(wiring, panel, n_odors, lock=None):
-        size = E83.saved_fit(wiring)['saved']['on'][0].shape[0] * int(n_odors)
-        return int(targets[0]), int(targets[1]), targets[0] / size, targets[1] / size
-
-    F.read_targets = fixed
-    try:
-        yield
-    finally:
-        F.read_targets = old
+    size = E83.saved_fit(wiring)['saved']['on'][0].shape[0] * int(n_odors)
+    return int(counts[0]), int(counts[1]), counts[0] / size, counts[1] / size
 
 
 def simulate_read(arm: Arm, panel: str, wiring: str, z: Mapping[str, float], *, pulse: Optional[float] = None,
                   windows: Optional[Mapping[str, Tuple[float, float]]] = None, record: Optional[Mapping[str, str]] = None,
-                  targets: Optional[Tuple[int, int]] = None, label: str = 'E175') -> dict:
+                  counts: Optional[Tuple[int, int]] = None, label: str = 'E175') -> dict:
     """One read without claiming or saving, on E139's read path: E136's `hold_at` of the arm's base (its E136 arm at
     coordinates `z` on the wiring's held megamat point, the breadth held at the lab input's) with the arm's kwargs and
     the pulse's timing passed through (`extra_kws`), both rates held exactly at the panel's operating point (E136's
-    `read_targets`, or `targets`), then built again at the held parameters (E134's `build_family`) and both conditions
+    `read_targets`; or the response counts `counts`, (APL off, APL on), `targets_of`), then built again at the held parameters (E134's `build_family`) and both conditions
     run with the spike times and every stage over the named windows (`run_conditions`), which must give the hold's
     outputs exactly. `pulse` defaults to the panel's (PULSES), `windows` / `record` to `windows_for`'s.
 
@@ -732,8 +720,12 @@ def simulate_read(arm: Arm, panel: str, wiring: str, z: Mapping[str, float], *, 
     extra = dict(arm.kwargs(), **timing_kws(pulse))
     t0 = time.time()
     reset_peak_rss()
-    with read_targets_as(F, targets):
-        h = F.hold_at(b.e136_arm, dict(z), wiring, panel, label=label, extra_kws=extra)
+    targets = None
+    if counts is not None:
+        from experiments import E134_population_baseline as B_
+        targets = targets_of(wiring, B_.panel_input(panel).shape[1], counts)
+    h = F.hold_at(b.e136_arm, dict(z), wiring, panel, label=label, extra_kws=extra,
+                  **({} if targets is None else dict(targets=targets)))
     hold, kws, orn = h['hold'], h['kws'], h['orn']
     built = B.build_family(wiring, panel, hold['params'], orn=orn, extra_kws=kws or None)
     out, spikes = run_conditions(built, hold['params'], hold['params_off'], windows, record,
@@ -982,6 +974,7 @@ def lock_contents(log=print) -> dict:
                      pulse_window=dict(name=PULSE_WINDOW_NAME, start=PULSE_WINDOW_START,
                                        note="E90's B5 window (0.5 to 2.0 s) at the APL16 input's 2 s pulse"),
                      pn_lab=dict(name=LAB, window=list(PN_LAB_WINDOW), note=PN_LAB_WINDOW_NOTE),
+                     e173_lock_check=e173_lock_check(),
                      by_panel={p: dict(zip(('windows', 'record'), windows_for(p))) for p in PULSES},
                      model_windows="closed intervals of the model's steps (E90's _windows), odor onset at 0 s",
                      somata=dict(counts="the run's spike counts over the whole simulation (to 0.25 s after the pulse)",
@@ -1132,18 +1125,22 @@ def lock_z(lock: Mapping, base: str) -> Dict[str, float]:
 
 
 def e173_lock_check(path: Optional[Path] = None) -> dict:
-    """E173_WINDOWS against E173's committed lock (experiments/E173_lock.json), where it exists: any mapping in it whose
-    keys include 'early', 'mid' and 'late' with (start, end) pairs is read as its windows. Returns dict(status: 'absent',
-    'no windows found', 'agree' or 'differ', and the windows read)."""
+    """E173_WINDOWS against E173's committed lock (experiments/E173_lock.json), where it exists: the first mapping in it
+    whose keys include 'early', 'mid' and 'late', each a (start, end) pair or a mapping with one under 'seconds' (E173's
+    lock's form, 1b4f353), is read as its windows. Returns dict(status: 'absent', 'no windows found', 'agree' or
+    'differ', and the windows read)."""
     path = H.HERE / 'experiments' / 'E173_lock.json' if path is None else Path(path)
     if not path.exists():
         return dict(status='absent', path=str(path))
     found = []
 
+    def pair(v):
+        v = v.get('seconds') if isinstance(v, dict) else v
+        return tuple(float(t) for t in v) if isinstance(v, (list, tuple)) and len(v) == 2 else None
+
     def walk(x, at):
         if isinstance(x, dict):
-            if {'early', 'mid', 'late'} <= set(x) and all(isinstance(x[k], (list, tuple)) and len(x[k]) == 2
-                                                         for k in ('early', 'mid', 'late')):
+            if {'early', 'mid', 'late'} <= set(x) and all(pair(x[k]) is not None for k in ('early', 'mid', 'late')):
                 found.append((at, x))
             for k, v in x.items():
                 walk(v, f'{at}/{k}')
@@ -1155,7 +1152,7 @@ def e173_lock_check(path: Optional[Path] = None) -> dict:
     if not found:
         return dict(status='no windows found', path=str(path))
     at, win = found[0]
-    theirs = {k: tuple(float(t) for t in v) for k, v in win.items() if isinstance(v, (list, tuple)) and len(v) == 2}
+    theirs = {k: pair(v) for k, v in win.items() if pair(v) is not None}
     differ = {k: [list(E173_WINDOWS[k]), list(theirs[k])] for k in E173_WINDOWS if k in theirs
               and not np.allclose(E173_WINDOWS[k], theirs[k])}
     missing = [k for k in E173_WINDOWS if k not in theirs]
@@ -1320,7 +1317,7 @@ def identity_e134(wiring: str, log=print) -> List[dict]:
     saved = R.load_step3_run(tag, settled=False)
     targets = (n_responses(saved.conditions['off']['responses']), n_responses(saved.conditions['on']['responses']))
     rr = simulate_read(ARM_BY_NAME['family'], 'megamat', wiring, {}, pulse=IDENTITY_PULSE,
-                       windows={'onset': E173_WINDOWS['onset']}, record={}, targets=targets,
+                       windows={'onset': E173_WINDOWS['onset']}, record={}, counts=targets,
                        label=f'E175 identity {wiring}')
     rows = []
     base = dict(check='e134_held', wiring=wiring, against=f'E134:step3:{tag}', seconds=rr['seconds'],
@@ -1627,18 +1624,31 @@ def outcome_letter(identity_exact: bool, moved_any: Optional[bool], falls_stand:
     return 'b' if moved_any else 'a'
 
 
-def e173_fall_intervals() -> Optional[Dict[str, Tuple[float, float]]]:
-    """The flies' intervals of the response rate late over early at the boutons and claws, from E173's outputs
-    (results/E173_stage_windows/), where E173 has written them: a fall_intervals.json of {stage: [low, high]} is read;
-    None until then (the class waits for E173)."""
-    p = H.shared_dir() / 'results' / 'E173_stage_windows' / 'fall_intervals.json'
-    d = _read_json(p)
-    if not d:
+E173 = 'E173_stage_windows'
+# E173's design item 4 (`change_rows`): its rows of the flies' response rate late over early with the interval over
+# resampled flies, at the stage's criterion
+E173_CHANGE_SUMMARY = 'part_change_summary.csv'
+E173_CRITERION = 'stage'
+
+
+def e173_fall_intervals(path: Optional[Path] = None) -> Optional[Dict[str, Tuple[float, float]]]:
+    """The flies' intervals of the response rate late over early at the boutons and claws (E173's design item 4,
+    results/E173_stage_windows/part_change_summary.csv: the rows with a 'late_over_early' at the stage's criterion,
+    their 'lo' and 'hi'); None until E173 has written them (the class waits for E173)."""
+    p = H.shared_dir() / 'results' / E173 / E173_CHANGE_SUMMARY if path is None else Path(path)
+    if not p.exists():
         return None
-    try:
-        return {s: (float(d[s][0]), float(d[s][1])) for s in FALL_STAGES}
-    except (KeyError, TypeError, ValueError, IndexError):
+    d = pd.read_csv(p)
+    if not {'stage', 'late_over_early', 'lo', 'hi'} <= set(d.columns):
         return None
+    d = d[d.late_over_early.notna() & (d.get('criterion', E173_CRITERION) == E173_CRITERION)]
+    out = {}
+    for s in FALL_STAGES:
+        x = d[d.stage == s]
+        if len(x) != 1:
+            return None
+        out[s] = (float(x.lo.iloc[0]), float(x.hi.iloc[0]))
+    return out
 
 
 def model_fall(run, stage: str, wiring_index: int, flies) -> Dict[str, float]:
@@ -1672,6 +1682,26 @@ def model_change_by_odor(run, wiring: str) -> List[dict]:
     return rows
 
 
+def window_against_window(F, stages: Sequence[str], arm: str, window: str, half: Optional[str]
+                          ) -> Optional[Dict[str, Dict[str, float]]]:
+    """An arm's megamat reads with the boutons and claws in `window` (`window_view`) against the flies' populations of
+    the same window (E173's `flies_for`: its window populations at the stage's criterion, the PN dendrites and somata
+    as recorded), a half of them (None: all), as E173's `score_window` reads a saved model (E136's `StageLoss`); per
+    wiring its stage error and each stage's error (E136's `megamat_values`); None while a read is missing."""
+    from experiments import E173_stage_windows as E173M
+    from kcq import stage_readings as R
+    runs = {}
+    for w in F.WIRINGS:
+        run = load_read_run(read_tag(ReadPt(arm, 'megamat', w)))
+        if run is None:
+            return None
+        runs[w] = window_view(run, window)
+    fl = E173M.flies_for(window, half, stages)
+    sc = F.StageLoss(tuple(stages), fl, R.require_lock(), split=False)(runs)
+    return {w: dict(stage=float(sc[f'stage_error_{w}']), **{s: float(sc[f'{s}_error_{w}']) for s in stages})
+            for w in F.WIRINGS}
+
+
 def part_score(log=print) -> dict:
     """The score under the committed lock with part I exact: every arm's reads registered with E136's score functions
     (`register`) in each window and through the kernel; on strength by odor (E139's measure) the megamat stages on the
@@ -1679,7 +1709,8 @@ def part_score(log=print) -> dict:
     window of record; score_megamat.csv), the twins at 0.5 s; the held-out panels and the APL16 rows at the pulse
     (E136's `score_panels`, `apl16_rows`, with the late shares and the APL effect beside, also through the kernel;
     score_panels.csv, score_apl16.csv); the model's fall over the pulse and its change by odor (score_fall.csv,
-    score_change_by_odor.csv); the classes and the outcome (classes.json); part P's arms."""
+    score_change_by_odor.csv); each window against the flies' same window (`window_against_window`,
+    score_window_against_window.csv); the classes and the outcome (classes.json); part P's arms."""
     from experiments import E139_normalization_ladder as E139
     from kcq import stage_readings as R
     t0 = time.time()
@@ -1793,6 +1824,21 @@ def part_score(log=print) -> dict:
                         frows.append(dict(arm=a.name, wiring=w, stage=stage, note=f'not read: {e!r}'[:300]))
                 crows += [dict(arm=a.name, **r) for r in model_change_by_odor(run, w)]
         fall = pd.DataFrame(frows)
+        # each window against the flies' same window (E173's populations by window), a description
+        wrows = []
+        for a in ARMS:
+            for w in [x for x in mwins if x in E173_WINDOWS]:
+                for half in ('held', None):
+                    try:
+                        vals = window_against_window(F, stages, a.name, w, half)
+                    except Exception as e:   # a description: E173's window populations not on hand, say
+                        wrows.append(dict(arm=a.name, window=w, half=half or 'all', note=f'not read: {e!r}'[:300]))
+                        continue
+                    if vals is None:
+                        continue
+                    for wi, x in vals.items():
+                        wrows.append(dict(arm=a.name, window=w, half=half or 'all', wiring=wi, **x))
+        pd.DataFrame(wrows).to_csv(out_dir() / 'score_window_against_window.csv', index=False)
         ivals = e173_fall_intervals()
         for a in ARMS:
             if not a.adaptation:
@@ -1833,7 +1879,7 @@ def part_score(log=print) -> dict:
                    part_p_arms=p_arms, part_p_candidates=[dict(arm=n, change=c) for c, n in sorted(p_cands)],
                    e173_lock=e173_lock_check(), e173_intervals=None if ivals is None else
                    {s: list(v) for s, v in ivals.items()},
-                   windows_against_windows="waits for E173's flies by window (the lock's open point)")
+                   windows_against_windows="score_window_against_window.csv (E173's flies by window)")
         _write_json(out_dir() / 'classes.json', out)
         _write_json(out_dir() / 'provenance_score.json', dict(
             part='score', script=SCRIPT, lock_sha256=lock['sha256'], e134_lock=R.require_lock().get('sha256'),

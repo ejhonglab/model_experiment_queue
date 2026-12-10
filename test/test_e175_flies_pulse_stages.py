@@ -326,6 +326,26 @@ def test_lock_z_and_e173_lock_check(tmp_path):
     assert set(r['missing']) == {'onset', 'remy', 'record'}
     p.write_text(json.dumps(dict(nothing=1)))
     assert M.e173_lock_check(p)['status'] == 'no windows found'
+    # E173's own form: {name: {seconds: [start, end], ...}}
+    p.write_text(json.dumps(dict(windows={k: dict(seconds=list(v), frames=[]) for k, v in M.E173_WINDOWS.items()})))
+    assert M.e173_lock_check(p)['status'] == 'agree'
+    # and E173's committed lock, where it is in this checkout
+    from kcq import harness as H
+    if (H.HERE / 'experiments' / 'E173_lock.json').exists():
+        assert M.e173_lock_check()['status'] == 'agree'
+
+
+def test_e173_fall_intervals(tmp_path):
+    p = tmp_path / 'part_change_summary.csv'
+    assert M.e173_fall_intervals(p) is None
+    rows = [dict(criterion='stage', part='rate', r=0.5), dict(criterion='stage', stage='pn_bouton', late_over_early=0.7,
+                                                                lo=0.6, hi=0.8),
+            dict(criterion='stage', stage='kc_claw', late_over_early=0.5, lo=0.4, hi=0.6),
+            dict(criterion='matched', stage='kc_claw', late_over_early=0.9, lo=0.8, hi=1.0)]
+    pd.DataFrame(rows).to_csv(p, index=False)
+    assert M.e173_fall_intervals(p) == {'pn_bouton': (0.6, 0.8), 'kc_claw': (0.4, 0.6)}
+    pd.DataFrame(rows[:2]).to_csv(p, index=False)
+    assert M.e173_fall_intervals(p) is None
 
 
 def test_base_records():
@@ -339,19 +359,16 @@ def test_base_records():
 # ---------------------------------------------------------------------------
 # the hold's targets, the claims and the lanes
 
-def test_read_targets_as(monkeypatch):
+def test_targets_of(monkeypatch):
     from experiments import E83_cross_wiring_fit as E83
     monkeypatch.setattr(E83, 'saved_fit', lambda w: dict(saved=dict(on=(pd.DataFrame(np.zeros((10, 2))),))))
-    F = types.SimpleNamespace(read_targets=lambda *a, **k: 'operating point')
-    with M.read_targets_as(F, (60, 30)):
-        assert F.read_targets('P3', 'megamat', 17, None) == (60, 30, 60 / 170, 30 / 170)
-    assert F.read_targets() == 'operating point'
-    with M.read_targets_as(F, None):
-        assert F.read_targets() == 'operating point'
-    with pytest.raises(KeyError):
-        with M.read_targets_as(F, (1, 1)):
-            raise KeyError('x')
-    assert F.read_targets() == 'operating point'
+    assert M.targets_of('P3', 17, (60, 30)) == (60, 30, 60 / 170, 30 / 170)
+
+
+def test_hold_at_takes_targets():
+    import inspect
+    from experiments import E136_stage_population_fit as F
+    assert 'targets' in inspect.signature(F.hold_at).parameters
 
 
 def test_claims_and_read(monkeypatch, tmp_path):
