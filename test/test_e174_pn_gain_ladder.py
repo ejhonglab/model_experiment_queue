@@ -455,20 +455,39 @@ def test_does_not_see_gain():
 
 
 def test_recovers_weak():
-    mega = _mega({'BK_a1000_g0p36': 0.900, 'BK_a1000_g1': 0.905, 'BK_a1000_g2p4': 0.930, 'A1': 0.934})
+    """As ruled (notes/E174_rulings.md, weak_stimuli): 'within 0.020' is for a cost; the cell at x1 must itself be
+    under 0.015; a failed hold or no reading at x1 gives no class, with its reason; the wirings and the near bar
+    beside."""
+    mega = _mega({'BK_a1000_g0p36': 0.875, 'BK_a1000_g1': 0.905, 'BK_a1000_g2p4': 0.930, 'A1': 0.934})
     low = {'BK_a1000_g0p36': 0.016, 'BK_a1000_g1': 0.006, 'BK_a1000_g2p4': 0.020, 'A1': 0.010, 'F_a1000_g6': np.nan}
-    w = E.recovers_weak(mega, low, 0.02)
+    by_w = {'BK_a1000_g0p36': {w: (0.016 if i < 5 else 0.010) for i, w in enumerate(S8)}}
+    w = E.recovers_weak(mega, low, 0.02, low_by_wiring=by_w)
     assert set(w) == {'BK_a1000_g0p36', 'BK_a1000_g1', 'BK_a1000_g2p4', 'A1'}
     assert w['BK_a1000_g1']['reference'] and w['BK_a1000_g1']['cls'] is None and w['A1']['reference']
+    # 0.030 under its cell at x1 on megamat and at 0.016: the class, with the fall beyond the bar beside
     x = w['BK_a1000_g0p36']
-    assert x['against'] == 'BK_a1000_g1' and x['reaches'] and x['within'] and x['cls']
-    assert x['megamat']['change'] == pytest.approx(-0.005)
-    # 0.025 from the cell at x1: not within 0.020
-    assert w['BK_a1000_g2p4']['reaches'] and not w['BK_a1000_g2p4']['within'] and not w['BK_a1000_g2p4']['cls']
-    # under 0.015: no class
-    assert not E.recovers_weak(mega, {'BK_a1000_g0p36': 0.0149}, 0.02)['BK_a1000_g0p36']['cls']
-    # the cell at x1 not scored: incomplete, no class
-    assert not E.recovers_weak(_mega({'BK_a1000_g0p36': 0.9}), {'BK_a1000_g0p36': 0.02}, 0.02)['BK_a1000_g0p36']['cls']
+    assert x['against'] == 'BK_a1000_g1' and x['reaches'] and x['within'] and x['reference_under'] and x['cls']
+    assert x['megamat']['change'] == pytest.approx(-0.030) and x['megamat_lower_beyond_bar'] and x['megamat_improves']
+    assert x['n_wirings'] == 8 and x['n_wirings_reach'] == 5 and not x['near_bar']
+    # 0.025 over the cell at x1: not within 0.020, no class
+    assert w['BK_a1000_g2p4']['reaches'] and not w['BK_a1000_g2p4']['within'] and w['BK_a1000_g2p4']['cls'] is False
+    # a cell at x1 at 0.016 already returns the family's level: no class for its gains
+    y = E.recovers_weak(mega, dict(low, BK_a1000_g1=0.016), 0.02)['BK_a1000_g0p36']
+    assert y['reaches'] and y['within'] and not y['reference_under'] and y['cls'] is False
+    # the cell at x1 with a failed hold, or with no reading: cls None with the reason
+    f = E.recovers_weak(mega, low, 0.02, failed=['BK_a1000_g1'])['BK_a1000_g0p36']
+    assert f['cls'] is None and f['reason'] == 'the hold of the cell at x1 fails'
+    n = E.recovers_weak(mega, {'BK_a1000_g0p36': 0.016}, 0.02)['BK_a1000_g0p36']
+    assert n['cls'] is None and n['reason'] == 'the cell at x1 has no low-concentration reading'
+    # under 0.015: no class; 0.0147 is near the bar
+    u = E.recovers_weak(mega, dict(low, BK_a1000_g0p36=0.0147), 0.02)['BK_a1000_g0p36']
+    assert not u['reaches'] and u['cls'] is False and u['near_bar']
+
+
+def test_recovers_weak_not_scored_at_x1():
+    """The cell at x1 read at the low concentration but not on megamat: incomplete, no class."""
+    w = E.recovers_weak(_mega({'BK_a1000_g0p36': 0.9}), {'BK_a1000_g0p36': 0.02, 'BK_a1000_g1': 0.005}, 0.02)
+    assert w['BK_a1000_g0p36']['cls'] is False and not w['BK_a1000_g0p36']['within']
 
 
 def test_reads_apl_strength():
@@ -490,6 +509,207 @@ def test_reads_apl_strength():
     # fewer than eight wirings: incomplete, no class
     mega['A1_r2p9'] = {w: _vals(1.2) for w in S8[:7]}
     assert not E.reads_apl_strength(mega, spreads, ['A1_r2p9'])['A1_r2p9']['cls']
+
+
+def test_reads_apl_strength_on_t():
+    """The ruling's counts on T's four wirings beside (3 of 4 with one sign), and megamat against the setting on T."""
+    spreads = dict(kc_claw=0.017, kc_soma=0.057, stage=0.0201)
+    up = ('P1', 'P2', 'M1', 'P3', 'P4', 'M2')      # 6 of 8, 3 of T's four
+    up2 = ('real', 'P1', 'P2', 'M1', 'P3', 'P4')   # 6 of 8, 2 of T's four
+    mega = _mega({'A1': 1.0, 'BK_a1000_g1': 1.0,
+                  'A1_r1p6': {w: dict(stage=1.0 + (0.01 if w in T else 0.0), kc_soma=1.0 + (0.06 if w in up else 0.0))
+                              for w in S8},
+                  'BK_a1000_g1_r2p9': {w: dict(stage=1.0, kc_soma=1.0 + (0.06 if w in up2 else 0.0)) for w in S8}})
+    a = E.reads_apl_strength(mega, spreads, ['A1_r1p6', 'BK_a1000_g1_r2p9'])
+    x = a['A1_r1p6']
+    assert x['cls'] and x['cls_T'] and x['stages']['kc_soma']['n_up_T'] == 3 and x['stages']['kc_soma']['moves_T']
+    assert x['megamat_T']['change'] == pytest.approx(0.01) and x['setting_s_wirings'] == "the fit's best evaluation"
+    y = a['BK_a1000_g1_r2p9']
+    assert y['cls'] and not y['cls_T'] and y['stages']['kc_soma']['n_up_T'] == 2 and y['setting_s_wirings'] == 'reads'
+
+
+def test_megamat_along_gain():
+    """Megamat along the gain, a description, for every calyx-and-term group and the ratio arms' groups."""
+    spec = {c.name: 1.0 for c in E.cells()}
+    spec.update({'BK_a1000_g2p4': 1.021, 'A1': 0.9, 'family': 1.05, 'BK_a1000_g1_r1p6': 1.0,
+                 'BK_a1000_g0p36_r1p6': 1.005, 'BK_a1000_g2p4_r1p6': 1.01, 'A1_r1p6': 0.95})
+    g = E.megamat_along_gain(_mega(spec), 0.0201)
+    assert set(g) == {'F_a1000', 'F_a3141', 'F_a10000', 'BK_a1000', 'BK_a3141', 'BK_a10000', 'BK_a1000_r1p6'}
+    assert all(not any(v in ('A1', 'family', 'A1_r1p6') for v in x['variants']) for x in g.values())
+    assert g['F_a1000']['still'] and g['F_a1000']['complete'] and len(g['F_a1000']['pairs']) == 6
+    b = g['BK_a1000']
+    assert not b['still'] and b['largest_change'] == pytest.approx(0.021)
+    assert b['largest_pair'] in (['BK_a1000_g0p36', 'BK_a1000_g2p4'], ['BK_a1000_g1', 'BK_a1000_g2p4'],
+                                 ['BK_a1000_g2p4', 'BK_a1000_g6'])
+    r = g['BK_a1000_r1p6']
+    assert r['variants'] == ['BK_a1000_g0p36_r1p6', 'BK_a1000_g1_r1p6', 'BK_a1000_g2p4_r1p6'] and r['still']
+    assert r['means']['BK_a1000_g2p4_r1p6'] == pytest.approx(1.01)
+
+
+def test_record_check():
+    plus = {k: v + 0.0009 for k, v in E.QUOTED.items()}
+    c = E.record_check(plus, 'holds')
+    assert c['passes'] and c['fitted_class_agrees'] and set(c['values']) == set(E.QUOTED)
+    over = dict(plus, family_T=E.QUOTED['family_T'] + 0.0011)
+    c = E.record_check(over, 'holds')
+    assert not c['passes'] and not c['values']['family_T']['agrees'] and c['values']['fitted_T']['agrees']
+    assert not E.record_check(plus, 'megamat only')['passes']
+    assert not E.record_check({k: v for k, v in plus.items() if k != 'flies'}, 'holds')['passes']
+
+
+def test_hold_twins(monkeypatch):
+    monkeypatch.setattr(E, 'on_record', lambda n, p, w: None)
+    base = dict(thr_factor=2.0, apl_factor=1.5, rate_on=0.0915, rate_off=0.2, host='h')
+
+    def row(v, panel, w, commit, **k):
+        return dict(base, tag=E.read_tag(E.Read(v, panel, w)), variant=v, panel=panel, wiring=w,
+                    pyolfsysm_commit=commit, **k)
+    rows = []
+    for w in S8:
+        rows.append(row('BK_a1000_g0p36', 'apl16', w, 'b1e89d7aaaaaaa'))
+        rows.append(row('BK_a1000_g0p36', E.EXTENDED, w, 'cde8ac3bbbbbbb' if w in T else 'b1e89d7aaaaaaa'))
+    rows.append(row('BK_a1000_g2p4', 'apl16', 'P3', 'b1e89d7aaaaaaa'))
+    rows.append(row('BK_a1000_g2p4', E.EXTENDED, 'P3', 'b1e89d7aaaaaaa', apl_factor=1.5000001))
+    rows.append(row('BK_a1000_g2p4', 'apl16', 'P4', 'b1e89d7aaaaaaa'))
+    rows.append(row('BK_a1000_g2p4', E.EXTENDED, 'P4', 'b1e89d7aaaaaaa', thr_factor=np.nan))
+    df, sm = E.hold_twins(['BK_a1000_g0p36', 'BK_a1000_g2p4'], pd.DataFrame(rows))
+    assert len(df) == 16 and sm['n'] == 16 and sm['n_compared'] == 9 and sm['n_equal'] == 8
+    assert sm['n_cross_build'] == 4 and sm['n_cross_build_equal'] == 4
+    assert sm['differing'] == ['BK_a1000_g2p4_P3']
+    assert 'BK_a1000_g2p4_P4' in sm['not_compared'] and 'BK_a1000_g2p4_real' in sm['not_compared']
+    assert len(sm['not_compared']) == 7
+
+
+def test_against_fitted():
+    keys = list(F.HOLDS_PANELS)
+    pv = {'A1': {k: {w: 1.0 for w in S8} for k in keys},
+          'BK_a1000_g0p36': {keys[0]: {w: 1.06 for w in S8}, keys[1]: {w: 1.0 for w in S8}}}
+    spreads = dict(stage=0.0201, **{s: 0.05 for s in STAGES}, **{'/'.join(k): 0.05 for k in keys})
+    mega = _mega({'A1': 0.934, 'BK_a1000_g0p36': {w: dict(stage=0.90, kc_soma=1.0) for w in S8}})
+    a = E.against_fitted(mega, pv, spreads, ['BK_a1000_g0p36', 'A1', 'BK_a1000_g6'], STAGES)
+    assert set(a) == {'BK_a1000_g0p36'}
+    x = a['BK_a1000_g0p36']
+    assert x['megamat']['change'] == pytest.approx(-0.034)
+    assert x['panel_worse'] == ['/'.join(keys[0])] and x['panels_missing'] == ['/'.join(k) for k in keys[2:]]
+    # the somata 0.066 over the fitted model's (spread 0.05): worse; the claws under it
+    assert x['stage_worse'] == ['kc_soma']
+
+
+def test_near_ties():
+    adds = {'BK_a1000_g1': dict(complete=True, change=-0.021, adds=False),
+            'BK_a1000_g0p36': dict(complete=True, change=-0.03, adds=True),
+            'BK_a1000_g1_r1p6': dict(complete=True, change=-0.03, adds=False),
+            'F_a1000_g1': dict(complete=True, change=-0.019, adds=False)}
+    gain = {'BK_a1000': dict(megamat_still=True, megamat_range_all_gains=0.031),
+            'F_a1000': dict(megamat_still=True, megamat_range_all_gains=0.012),
+            'F_a3141': dict(megamat_still=False, megamat_range_all_gains=0.05)}
+    weak = {'BK_a1000_g0p36': dict(reference=False, cls=True, n_wirings=8, n_wirings_reach=5, near_bar=False),
+            'BK_a1000_g2p4': dict(reference=False, cls=False, n_wirings=8, n_wirings_reach=8, near_bar=True),
+            'BK_a1000_g1': dict(reference=True, cls=None, n_wirings=8, n_wirings_reach=0, near_bar=True),
+            'F_a1000_g2p4': dict(reference=False, cls=None, near_bar=True)}
+
+    def st(up, down=0):
+        return dict(n_up=up, n_down=down, complete=True)
+    apl = {'A1_r1p6': dict(setting='A1', complete=True, cls=True, cls_T=False,
+                           stages=dict(kc_claw=st(6), kc_soma=st(1, 2))),
+           'BK_a1000_g1_r2p9': dict(setting='BK_a1000_g1', complete=True, cls=False, cls_T=True,
+                                    stages=dict(kc_claw=st(2, 5), kc_soma=st(7)))}
+    t = E.near_ties(adds, gain, weak, apl)
+    got = sorted((x['kind'], x['name'], x['reading']) for x in t)
+    assert [g[:2] for g in got] == [('adds', 'BK_a1000_g1'), ('apl', 'A1_r1p6'), ('apl', 'A1_r1p6'),
+                                    ('apl', 'BK_a1000_g1_r2p9'), ('gain', 'BK_a1000'), ('weak', 'BK_a1000_g0p36'),
+                                    ('weak', 'BK_a1000_g2p4')]
+    readings = {(k, n): r for k, n, r in got}
+    assert readings[('weak', 'BK_a1000_g0p36')] == '0.015 or more on 5 of 8 wirings'
+    assert readings[('apl', 'BK_a1000_g1_r2p9')] == 'kc_claw: 5 of 8 wirings with one sign'
+    assert {r for k, n, r in got if n == 'A1_r1p6'} == {'kc_claw: 6 of 8 wirings with one sign',
+                                                        "the class differs between the eight wirings and T's four"}
+
+
+def test_family_low_needs_eight_wirings(monkeypatch):
+    from experiments import E139_normalization_ladder as L
+    t = pd.DataFrame([dict(step='identity', wiring=w, low_rate_on=0.015) for w in S8[:7]])
+    monkeypatch.setattr(L, '_e102_low_conc_by_wiring', lambda: t)
+    with pytest.raises(RuntimeError, match="M3"):
+        E.family_low()
+    monkeypatch.setattr(L, '_e102_low_conc_by_wiring', lambda: pd.concat(
+        [t, pd.DataFrame([dict(step='identity', wiring='M3', low_rate_on=0.012)])]))
+    assert len(E.family_low()) == 8
+
+
+def _record(lock_sha='L', **k):
+    return dict(dict(planner='a planner', lock_sha256=lock_sha, points={i: 'r' for i in E.JUDGMENT_IDS}), **k)
+
+
+def test_check_rulings():
+    lock = dict(sha256='L')
+    E.check_rulings(_record(), lock)
+    with pytest.raises(PermissionError, match='another lock'):
+        E.check_rulings(_record('M'), lock)
+    with pytest.raises(PermissionError, match="missing \\['builds'\\]"):
+        E.check_rulings(_record(points={i: 'r' for i in E.JUDGMENT_IDS[:-1]}), lock)
+    with pytest.raises(PermissionError, match="others \\['tenth'\\]"):
+        E.check_rulings(_record(points=dict({i: 'r' for i in E.JUDGMENT_IDS}, tenth='r')), lock)
+    with pytest.raises(PermissionError, match='planner'):
+        E.check_rulings(_record(planner=''), lock)
+    assert len(E.JUDGMENT_IDS) == 9 == len(E.SCORE_JUDGMENTS)
+
+
+def test_make_and_require_rulings(monkeypatch, folders):
+    from kcq import stage_readings as R
+    copy = folders / 'repo' / 'E174_rulings.json'
+    copy.parent.mkdir()
+    shared = folders / 'shared'
+    (shared / 'notes').mkdir(parents=True)
+    monkeypatch.setattr(E, 'RULINGS_COPY', copy)
+    monkeypatch.setattr(E.H, 'shared_dir', lambda: shared)
+    monkeypatch.setattr(E, 'require_lock', lambda: dict(sha256='L'))
+    src = folders / 'src.json'
+    src.write_text(json.dumps(_record()))
+    with pytest.raises(FileNotFoundError, match='E174_rulings.md'):
+        E.make_rulings_record(src, log=lambda s: None)
+    assert not copy.exists()
+    (shared / E.RULINGS_NOTE).write_text('# E174: rulings\n')
+    E.make_rulings_record(src, log=lambda s: None)
+    txt = copy.read_bytes()
+    assert (E.out_dir() / E.RULINGS_NAME).read_bytes() == txt and json.loads(txt)['points']['builds'] == 'r'
+    E.make_rulings_record(src, log=lambda s: None)          # the same bytes again: no change
+    assert copy.read_bytes() == txt
+    src.write_text(json.dumps(_record(planner='another')))
+    with pytest.raises(RuntimeError, match='exists and differs'):
+        E.make_rulings_record(src, log=lambda s: None)
+    assert copy.read_bytes() == txt
+    # require_rulings: committed, the same bytes in results/, under the lock
+    monkeypatch.setattr(R, '_committed', lambda p: False)
+    with pytest.raises(PermissionError, match='not committed'):
+        E.require_rulings(dict(sha256='L'))
+    monkeypatch.setattr(R, '_committed', lambda p: True)
+    rec = E.require_rulings(dict(sha256='L'))
+    assert rec['sha256'] == E._sha256_file(copy) and rec['planner'] == 'a planner'
+    with pytest.raises(PermissionError, match='another lock'):
+        E.require_rulings(dict(sha256='M'))
+    (E.out_dir() / E.RULINGS_NAME).write_text('{}')
+    with pytest.raises(PermissionError, match='differs'):
+        E.require_rulings(dict(sha256='L'))
+    copy.unlink()
+    with pytest.raises(PermissionError, match='no rulings'):
+        E.require_rulings(dict(sha256='L'))
+
+
+def test_part_score_refuses_without_rulings(monkeypatch, folders):
+    """The refusal for missing reads comes first; with every read in, the score refuses without the rulings record."""
+    monkeypatch.setattr(E, 'require_lock', lambda: dict(sha256='L', part_a=dict(tags=['t_megamat_real'])))
+    monkeypatch.setattr(E, 'RULINGS_COPY', folders / 'none' / 'E174_rulings.json')
+    E._write_json(E.identity_path(), dict(passes=True, records={s: {} for s in E.IDENTITY_SETTINGS}))
+    monkeypatch.setattr(E, 'on_record', lambda n, p, w: None)
+    (E.out_dir() / 'named.json').write_text(json.dumps(dict(named=['BK_a1000_g1'])))
+    (E.out_dir() / 'c_list.json').write_text(json.dumps(dict(settings=[])))
+    with pytest.raises(E.ReadsMissing):
+        E.part_score(log=lambda s: None)
+    monkeypatch.setattr(E, 'missing_reads', lambda lock, root=None: {})
+    with pytest.raises(PermissionError, match='no rulings'):
+        E.part_score(log=lambda s: None)
+    assert not (E.out_dir() / 'classes.json').exists()
 
 
 def test_outcome_letters():
@@ -518,6 +738,17 @@ def test_outcome_letters():
     assert o['beside_names'] == dict(d=['BK_a1000'], e=['BK_a1000_g0p36'], f=['A1_r1p6'],
                                      g=['F_a10000_g1', 'F_a1000_g6_r2p9'])
     assert o['holds_failed_elsewhere'] == ['BK_a3141_g2p4'] and set(o['beside_texts']) == {'d', 'e', 'f', 'g'}
+    # the ruling's additions: a failed check or twin makes the letter wait; (z) still wins
+    o = E.outcome_letters(True, cls, adds('BK_a1000_g1'), none, none, none, none, waits=['record_check'])
+    assert o['letter'] is None and o['letter_waits'] == ['record_check'] and 'record_check' in o['note']
+    o = E.outcome_letters(False, cls, adds('BK_a1000_g1'), none, none, none, none, waits=['hold_twins'])
+    assert o['letter'] == 'z' and o['letter_waits'] == ['hold_twins']
+    assert E.outcome_letters(True, cls, adds(), none, none, none, none)['letter_waits'] == []
+    # an (a) with a held-out panel worse than the fitted model's: (a), at a cost
+    against = {'BK_a1000_g1': dict(stage_worse=[], panel_worse=['validation2/validation2/on'])}
+    o = E.outcome_letters(True, cls, adds('BK_a1000_g1', 'F_a3141_g1'), none, none, none, none, against=against)
+    assert o['letter'] == 'a' and o['a_at_a_cost'] == ['BK_a1000_g1']
+    assert o['adds_other_class_reasons'] == {'F_a3141_g1': 'does not improve'}
 
 
 def test_holds_of(monkeypatch):
@@ -568,7 +799,7 @@ def test_realism_rows():
 def _synthetic_sets(allv, named):
     """E139's `score_sets` output for `allv`, made up: megamat values per wiring and half, the held-out panels and APL16
     rows for the named cells, the fitted model and the family, the spreads, the guard and aa's entry beside."""
-    level = {'family': 1.05, 'A1': 0.934}
+    level = {'family': 1.049, 'A1': 0.934, 'F_a1000_g1': 0.956, 'F_a3141_g1': 0.978}
     for i, v in enumerate(allv):
         level.setdefault(v, 0.95 + 0.002 * i)
     level.update({'BK_a1000_g1': 0.905, 'BK_a1000_g0p36': 0.900, 'BK_a1000_g2p4': 0.902})
@@ -601,9 +832,10 @@ def _synthetic_sets(allv, named):
                 beside={'kc_soma_without_aa': wo}, e137=pd.DataFrame(), wo=pd.DataFrame([dict(arm='family', row='P3')]))
 
 
-def test_part_score_end_to_end(monkeypatch, folders):
-    """The score's flow on made-up values (E139's score_sets, the readings beside and the holds planted): classes.json
-    with the classes, the outcome and the judgments, the tables and writeup_values.csv, one row per key."""
+def _score_planted(monkeypatch, folders, fail_extended=None):
+    """part_score on made-up values (E139's score_sets, the readings beside, the holds and the rulings planted; the
+    references agree with QUOTED); `fail_extended` a named cell whose extended read on P3 fails its hold (a factor at
+    a bound, its twin equal). Returns the outcome, classes.json, the folder and what score_sets saw."""
     from experiments import E139_normalization_ladder as L
     from kcq import stage_readings as R
     named = ['BK_a1000_g1', 'BK_a1000_g0p36', 'BK_a1000_g2p4']
@@ -613,16 +845,24 @@ def test_part_score_end_to_end(monkeypatch, folders):
     E._write_json(E.identity_path(), dict(passes=True, records={s: {} for s in E.IDENTITY_SETTINGS}, time='t'))
     monkeypatch.setattr(E, 'on_record', lambda n, p, w: None)
     ok = dict(rate_on=0.0915, frac_on_target=0.0915, rate_off=0.2, frac_off_target=0.2, at_bound_thr=False,
-              at_bound_apl=False)
+              at_bound_apl=False, thr_factor=2.0, apl_factor=1.5, host='h')
+
+    def commit(r):
+        return 'cde8ac3bbbbbbb' if r.panel == E.EXTENDED and r.wiring in T else 'b1e89d7aaaaaaa'
     rows = [dict(ok, tag=E.read_tag(r), variant=r.variant, panel=r.panel, wiring=r.wiring, max_count_on=40.0,
-                 max_count_off=70.0) for part in ('B', 'C') for r in E.planned_reads(part)]
+                 max_count_off=70.0, pyolfsysm_commit=commit(r)) for part in ('B', 'C') for r in E.planned_reads(part)]
+    if fail_extended:
+        for r in rows:
+            if r['tag'] == E.read_tag(E.Read(fail_extended, E.EXTENDED, 'P3')):
+                r.update(at_bound_apl=True)
     rows += [dict(ok, tag=E.read_tag(r), variant=r.variant, panel=r.panel, wiring=r.wiring, max_count_on=40.0,
-                  max_count_off=70.0) for r in E.part_a_reads()]
+                  max_count_off=70.0, pyolfsysm_commit=commit(r)) for r in E.part_a_reads()]
     rows[-1].update(at_bound_apl=True)        # the last of part A: F/BK at 10,000 or x6 on a T wiring
     pd.DataFrame(rows).to_csv(root / 'reads_h_l.csv', index=False)
     monkeypatch.setattr(E, 'require_lock', lambda: dict(sha256='L', part_a=dict(tags=[E.read_tag(r)
                                                                                       for r in E.part_a_reads()]),
                                                         judgments=['j']))
+    monkeypatch.setattr(E, 'require_rulings', lambda lock: dict(_record(lock['sha256']), sha256='R'))
     monkeypatch.setattr(F, 'require_gate', lambda: dict(gate=dict(measure=dict(views=['strength']))))
     monkeypatch.setattr(F, 'out_dir', lambda: folders / 'e136')
     monkeypatch.setattr(F, '_commits', lambda: dict(queue_commit='q'))
@@ -649,13 +889,12 @@ def test_part_score_end_to_end(monkeypatch, folders):
                            + [dict(variant='family', source='E102:B', n_wirings=8, low_on=0.0153, low_off=0.055)])
     low_w = pd.DataFrame([dict(table='low', stimulus='ma [kiwi-control/diag] @ -7', variant=v, wiring=w,
                                rate_on=x) for v, x in zip(named, (0.006, 0.016, 0.004)) for w in S8])
-    got = {}
 
     def low_concentration(names):
-        got['low'] = list(names)
+        seen['low'] = list(names)
         return low_sum, low_w
     monkeypatch.setattr(E, 'low_concentration', low_concentration)
-    monkeypatch.setattr(E, 'family_low', lambda: {w: 0.015 + 0.001 * i for i, w in enumerate(S8)})
+    monkeypatch.setattr(E, 'family_low', lambda: dict(zip(S8, FAMILY_LOW)))
     monkeypatch.setattr(E, 'coresponse_rows', lambda F_, names: pd.DataFrame(
         [dict(variant=v, reading='megamat/kc_soma', wiring=w, value=2.0, error=3.0, flies_max_error=1.5,
               flies_mean=1.9, one_fly_unit=0.17, rate=0.09, above_flies=True) for v in names for w in S8]))
@@ -667,29 +906,53 @@ def test_part_score_end_to_end(monkeypatch, folders):
     monkeypatch.setattr(E, 'max_count_rows', lambda F_, names, reads: pd.DataFrame(
         [dict(variant='A1', panel='megamat', wiring='P3', condition='on', max_count=60.0, source='run')]))
     out = E.part_score(log=lambda s: None)
+    return out, json.loads((root / 'classes.json').read_text()), root, seen
+
+
+FAMILY_LOW = (0.012, 0.013, 0.014, 0.0145, 0.0155, 0.016, 0.017, 0.018)   # median 0.015, the entry's
+
+
+def test_part_score_end_to_end(monkeypatch, folders):
+    """The score's flow on made-up values: classes.json with the classes, the outcome, the judgments and the rulings'
+    records, the tables and writeup_values.csv, one row per key."""
+    out, rec, root, seen = _score_planted(monkeypatch, folders)
+    named = ['BK_a1000_g1', 'BK_a1000_g0p36', 'BK_a1000_g2p4']
     assert seen['allv'][0] == 'family' and seen['allv'][-1] == 'A1' and len(seen['allv']) == 24 + 10 + 2
-    assert seen['labels']['BK_a1000_g2p4_r1p6']['ratio'] == 1.6 and got['low'] == named
-    rec = json.loads((root / 'classes.json').read_text())
+    assert seen['labels']['BK_a1000_g2p4_r1p6']['ratio'] == 1.6 and seen['low'] == named
     assert rec['outcome'] == out and rec['score_judgments'] == list(E.SCORE_JUDGMENTS)
-    assert rec['references']['fitted_T'] == pytest.approx(0.934) and rec['references']['family_T'] == pytest.approx(1.05)
+    assert rec['references']['fitted_T'] == pytest.approx(0.934) and rec['references']['family_T'] == pytest.approx(1.049)
     assert rec['references']['flies_half_to_half'] == pytest.approx(0.856, abs=5e-4)
-    # BK_a1000_g0p36 is 0.034 under the fitted model on T: it adds; its class against the family is held back by
-    # nothing (its panels are read): 'holds' -> (a)
+    # the record's check passes on the planted references, the fitted model 'holds'
+    assert rec['classes']['A1']['cls'] == 'holds' and rec['record_check']['passes'], rec['record_check']
+    assert rec['rulings_sha256'] == 'R' and set(rec['rulings']) == set(E.JUDGMENT_IDS)
+    # BK_a1000_g0p36 is 0.034 under the fitted model on T: it adds and is 'holds' -> (a); no stage or panel is worse
+    # than the fitted model's
     assert rec['adds_to_fitted']['BK_a1000_g0p36']['adds'] and rec['classes']['BK_a1000_g0p36']['cls'] == 'holds'
-    assert out['letter'] == 'a' and 'BK_a1000_g0p36' in out['adds_holds']
+    assert out['letter'] == 'a' and 'BK_a1000_g0p36' in out['adds_holds'] and out['letter_waits'] == []
+    assert out['a_at_a_cost'] == [] and set(rec['against_fitted']) >= set(named)
     # BK_a1000_g2p4 leaves a realism band on P3 where the family does not: no class (E136's classify)
     assert rec['classes']['BK_a1000_g2p4']['cls'] == 'no class'
+    assert out['adds_other_class_reasons'] == {'BK_a1000_g2p4': 'no class'}
     assert rec['realism']['flagged'] == [dict(variant='BK_a1000_g2p4', wiring='P3', flag='APL-on response rate 0.090')]
-    # the low concentration: x0.36 reaches 0.016 within 0.020 of the cell at x1 (e); the gain moves it (d)
+    # the low concentration: x0.36 reaches 0.016 within 0.020 of the cell at x1, which is under 0.015 (e); the gain
+    # moves it (d)
     assert rec['recovers_weak']['BK_a1000_g0p36']['cls'] and 'e' in out['beside'] and 'd' in out['beside']
+    assert rec['recovers_weak']['BK_a1000_g0p36']['n_wirings_reach'] == 8
     assert rec['does_not_see_gain']['BK_a1000']['readings_moved'] == [E.LOW_KEY]
-    assert rec['spread_low_concentration'] == pytest.approx(np.std([0.015 + 0.001 * i for i in range(8)], ddof=1))
+    assert rec['spread_low_concentration'] == pytest.approx(np.std(FAMILY_LOW, ddof=1))
+    assert rec['weak_not_read'] == [] and rec['on_record_without_row'] == {}
+    # the twins: 24 compared, equal, 12 across the two builds
+    tw = rec['hold_twins']
+    assert (tw['n_compared'], tw['n_equal'], tw['n_cross_build'], tw['differing']) == (24, 24, 12, [])
+    assert 'BK_a1000' in rec['megamat_along_gain'] and isinstance(rec['near_ties'], list)
     # the failed hold at the end of part A gives (g) and no class
     last = E.part_a_reads()[-1].variant
     assert out['beside_names']['g'] == [last] and rec['classes'][last]['cls'] == 'no class'
+    assert rec['left_out_for_holds']['failed'] == {last: [E.read_tag(E.part_a_reads()[-1])]}
     for f in ('score_megamat.csv', 'score_megamat_views.csv', 'score_panels.csv', 'score_apl16.csv',
               'score_realism.csv', 'score_max_counts.csv', 'score_low_conc.csv', 'score_low_conc_wirings.csv',
-              'score_coresponse.csv', 'score_mixture_rise_names.csv', 'score_without_aa.csv', 'provenance_score.json'):
+              'score_coresponse.csv', 'score_mixture_rise_names.csv', 'score_without_aa.csv', 'score_hold_twins.csv',
+              'provenance_score.json'):
         assert (root / f).exists(), f
     wv = pd.read_csv(root / 'writeup_values.csv')
     keys = ['arm', 'stage', 'panel', 'condition', 'half', 'statistic']
@@ -708,5 +971,29 @@ def test_part_score_end_to_end(monkeypatch, folders):
     assert val(arm='family', stage='kc_soma', panel='megamat', statistic='spread') == 0.057
     assert val(arm='BK_a1000_g1', stage='kc_soma', half='held', statistic='all_views_view_breadth_mean_T') == 0.3
     assert val(arm='A1', panel='kmix', statistic='rise_median_record') == 2.1
+    assert val(arm='record', statistic='family_T_score') == pytest.approx(1.049)
+    assert val(arm='record', statistic='record_check_passes') == 1.0
+    assert val(arm='hold_twins', statistic='n_cross_build_equal') == 12
+    assert val(arm='BK_a1000_g0p36', stage='stage', statistic='weak_change_T_vs_x1') == pytest.approx(-0.005)
+    assert val(arm='BK_a1000_g0p36', stage='stage', statistic='against_fitted_change_T') == pytest.approx(-0.034)
+    assert val(arm='BK_a1000_g2p4', stage='stage', statistic='along_gain_change_T_vs_BK_a1000_g1') == \
+        pytest.approx(-0.003)
     prov = json.loads((root / 'provenance_score.json').read_text())
     assert prov['lock_sha256'] == 'L' and prov['e134_lock'] == 'e134' and prov['olfsysm_builds'] == {}
+
+
+def test_part_score_holds_leave_out(monkeypatch, folders):
+    """A named cell whose extended read fails its hold enters none of the three other classes (nor as an arm's
+    setting) and is no reference; its megamat still enters "adds to the fitted model"."""
+    out, rec, root, seen = _score_planted(monkeypatch, folders, fail_extended='BK_a1000_g2p4')
+    v = 'BK_a1000_g2p4'
+    assert v in rec['left_out_for_holds']['failed']
+    assert set(rec['left_out_for_holds']['arms_left_out']) == {f'{v}_r1p6', f'{v}_r2p9'}
+    assert v not in rec['does_not_see_gain']['BK_a1000']['variants']
+    assert v not in rec['recovers_weak'] and not any(a.startswith(v) for a in rec['reads_apl_strength'])
+    assert v in rec['adds_to_fitted'] and rec['classes'][v]['cls'] == 'no class'
+    assert rec['hold_twins']['differing'] == []
+    # with x1's hold failing, x0.36 has no class and the reason
+    out, rec, root, seen = _score_planted(monkeypatch, folders, fail_extended='BK_a1000_g1')
+    w = rec['recovers_weak']['BK_a1000_g0p36']
+    assert w['cls'] is None and w['reason'] == 'the hold of the cell at x1 fails'

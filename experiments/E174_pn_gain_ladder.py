@@ -47,7 +47,10 @@ Parts (CLI `--part`):
   against the unrefitted family, "adds to the fitted model", "megamat does not see the gain", "recovers the weak
   stimuli", "megamat reads APL's strength" and the outcome letters (`part_score`); beside, gating nothing, the low
   concentration, the largest spike counts, the co-response, the mixtures' rise and aa's somata entry; classes.json
-  (with SCORE_JUDGMENTS), score_*.csv, writeup_values.csv;
+  (with SCORE_JUDGMENTS), score_*.csv, writeup_values.csv; after the planner's rulings on SCORE_JUDGMENTS
+  (notes/E174_rulings.md; `require_rulings`), with their additions;
+- rulings: the planner's rulings record on SCORE_JUDGMENTS (`--source`, its JSON) to experiments/E174_rulings.json and
+  results/.../rulings.json, the same bytes (`make_rulings_record`); commit the copy before the score;
 - variants: variants.csv for the model-output archive's params.csv.
 
 The lanes (A, B, C) take reads from one list per part in a fixed order (`planned_reads(part)`), each read claimed by
@@ -843,9 +846,17 @@ WEAK_LOW = 0.015        # "recovers the weak stimuli": the KCs' APL-on response 
 WEAK_BAR = 0.020        # ... with megamat's stage error within this of the cell at the rule's gain (x1)
 APL_STAGES: Tuple[str, ...] = ('kc_claw', 'kc_soma')   # "megamat reads APL's strength": these stages move ...
 APL_NEED = 6            # ... beyond their spreads, in one direction, on this many of the eight wirings
-# the numbers the entry quotes for the references, checked against the score's own (beside, in classes.json)
+# the rulings' additions (notes/E174_rulings.md)
+WEAK_NEED_WIRINGS = 6   # beside 'recovers the weak stimuli': this many of the eight wirings at WEAK_LOW or more
+WEAK_NEAR = 0.0005      # a low-concentration median this near WEAK_LOW is a near-tie (the entry's 0.015 is rounded)
+APL_NEED_T = 3          # beside 'megamat reads APL's strength': this many of T's four wirings, one sign
+RECORD_TOL = 0.001      # the record's check: one unit of the last digit the entry quotes
+FITTED_CLASS_OF_RECORD = 'holds'
+TWIN_KEYS: Tuple[str, ...] = ('thr_factor', 'apl_factor', 'rate_on', 'rate_off')
+# the numbers the entry quotes for the references, checked against the score's own (`record_check`); with the two
+# cells on record that the entry's table quotes (megamat stage error on T, held-out half)
 QUOTED: Dict[str, float] = dict(fitted_T=0.934, family_T=1.049, flies=0.856, spread_kc_claw=0.017,
-                                spread_kc_soma=0.057, family_low_on=0.015)
+                                spread_kc_soma=0.057, family_low_on=0.015, F_a1000_g1_T=0.956, F_a3141_g1_T=0.978)
 # the co-response (a description): E160's exploring readings
 CORESPONSE_READINGS: Tuple[str, ...] = ('megamat/kc_soma', 'apl16/on', 'apl16/off', 'validation2/k')
 # the mixtures' rise (beside, no test): E168's model readings read here
@@ -898,6 +909,65 @@ SCORE_JUDGMENTS: Tuple[str, ...] = (
     "the reads made on viki at olfsysm cde8ac3 (its new option off) and on hal at b1e89d7 are one model (the lanes' "
     "identities); provenance_score.json lists the olfsysm builds per lane and nothing compares them",
 )
+# the rulings on SCORE_JUDGMENTS (notes/E174_rulings.md in the shared directory; planned by a Fable subagent,
+# claude-fable-5-2, spawned from viki 2026-12-11 07:21), whose ten edits this code carries
+RULINGS_COPY = H.HERE / 'experiments' / 'E174_rulings.json'
+RULINGS_NAME = 'rulings.json'
+RULINGS_NOTE = 'notes/E174_rulings.md'
+# the nine judgments' ids, in SCORE_JUDGMENTS' order
+JUDGMENT_IDS: Tuple[str, ...] = ('adds_to_fitted', 'cells_and_letters', 'along_the_gain', 'weak_stimuli',
+                                 'apl_strength', 'holds', 'fitted_class', 'descriptions', 'builds')
+assert len(JUDGMENT_IDS) == len(SCORE_JUDGMENTS)
+
+
+def check_rulings(rec: Mapping, lock: Mapping, name: str = RULINGS_COPY.name) -> None:
+    """A rulings record names the lock's sha256 ('lock_sha256') and its planner ('planner') and rules on every id of
+    JUDGMENT_IDS and on no other ('points'); PermissionError otherwise."""
+    if rec.get('lock_sha256') != lock['sha256']:
+        raise PermissionError(f"{name} names another lock ({str(rec.get('lock_sha256'))[:12]})")
+    got = set(rec.get('points') or {})
+    missing, other = [k for k in JUDGMENT_IDS if k not in got], sorted(got - set(JUDGMENT_IDS))
+    if missing or other or not rec.get('planner'):
+        raise PermissionError(f'{name} does not rule on the nine judgments: missing {missing}, others {other}, '
+                              f"planner {rec.get('planner')!r}")
+
+
+def make_rulings_record(source: Path, log=print) -> dict:
+    """Writes the planner's record from `source` (its JSON, checked by `check_rulings` under the committed lock) to
+    experiments/E174_rulings.json and results/.../rulings.json, the same bytes; refuses where notes/E174_rulings.md is
+    not in the shared directory; a record of other contents is not rewritten. Then commit the copy."""
+    lock = require_lock()
+    if not (H.shared_dir() / RULINGS_NOTE).exists():
+        raise FileNotFoundError(f'{RULINGS_NOTE} is not in the shared directory')
+    rec = json.loads(Path(source).read_text())
+    check_rulings(rec, lock, Path(source).name)
+    txt = json.dumps(rec, indent=1) + '\n'
+    shared = out_dir() / RULINGS_NAME
+    for q in (RULINGS_COPY, shared):
+        if q.exists() and q.read_text() != txt:
+            raise RuntimeError(f'{q} exists and differs: the rulings record is not rewritten')
+    RULINGS_COPY.write_text(txt)
+    tmp = shared.with_name(f'.{RULINGS_NAME}.{_host()}.{os.getpid()}.tmp')
+    tmp.write_text(txt)
+    os.replace(tmp, shared)
+    log(f'wrote {RULINGS_COPY} and {shared} (sha256 {_sha256_file(RULINGS_COPY)}); commit {RULINGS_COPY.name}')
+    return rec
+
+
+def require_rulings(lock: Mapping) -> dict:
+    """The committed rulings record, the same bytes in results/, under the lock's sha256, ruling on the nine ids;
+    PermissionError otherwise. `part_score` calls it after `require_reads`."""
+    from kcq import stage_readings as R
+    if not RULINGS_COPY.exists():
+        raise PermissionError(f"{RULINGS_COPY.name}: no rulings on the score's judgments yet")
+    if not R._committed(RULINGS_COPY):
+        raise PermissionError(f'{RULINGS_COPY.name} is not committed (or has uncommitted changes)')
+    shared = out_dir() / RULINGS_NAME
+    if not shared.exists() or shared.read_bytes() != RULINGS_COPY.read_bytes():
+        raise PermissionError(f'{shared} differs from the committed {RULINGS_COPY.name}')
+    rec = json.loads(RULINGS_COPY.read_text())
+    check_rulings(rec, lock)
+    return dict(rec, sha256=_sha256_file(RULINGS_COPY))
 
 
 class ReadsMissing(RuntimeError):
@@ -1088,30 +1158,50 @@ def does_not_see_gain(mega: Mapping[str, Mapping[str, Mapping[str, float]]],
 
 
 def recovers_weak(mega: Mapping[str, Mapping[str, Mapping[str, float]]], low: Mapping[str, float], spread: float,
-                  wirings: Optional[Sequence[str]] = None) -> Dict[str, dict]:
+                  wirings: Optional[Sequence[str]] = None,
+                  low_by_wiring: Optional[Mapping[str, Mapping[str, float]]] = None,
+                  failed: Sequence[str] = ()) -> Dict[str, dict]:
     """"Recovers the weak stimuli", per name with a low-concentration reading (`low`: the KCs' APL-on response rate at
-    E102's carrying stimulus, the median over the wirings read): whether it reaches WEAK_LOW; for a cell at a gain other
-    than x1, megamat's stage error against the cell at x1 at the same calyx, term and ratio (E136's `compare` on
-    `wirings`, default T, `mega` against the held-out half), within WEAK_BAR where the absolute mean change is at most
-    that, and the class where both hold. A cell at x1 (or the fitted model) is a reference: its reading only."""
+    E102's carrying stimulus, the median over the eight wirings): whether it reaches WEAK_LOW; for a cell at a gain
+    other than x1, megamat's stage error against the cell at x1 at the same calyx, term and ratio (E136's `compare` on
+    `wirings`, default T, `mega` against the held-out half). A cell at x1 (or the fitted model) is a reference: its
+    reading only.
+
+    With the ruling's reading (notes/E174_rulings.md, weak_stimuli): 'within' is for a cost (the mean change on
+    `wirings` at most WEAK_BAR; a fall beyond the bar is within, 'megamat_lower_beyond_bar' and E136's
+    'megamat_improves' beside); the class needs the cell at x1 itself under WEAK_LOW ('reference_under'); `cls` None
+    with a 'reason' where the cell at x1 has a failed hold (`failed`) or no reading; beside, from `low_by_wiring` (per
+    name, per wiring), the wirings at WEAK_LOW or more ('n_wirings_reach'), and 'near_bar'."""
     from experiments import E136_stage_population_fit as F
     wirings = F.T_WIRINGS if wirings is None else tuple(wirings)
+    by_w = low_by_wiring or {}
     out = {}
     for v, x in low.items():
         if x is None or not np.isfinite(x):
             continue
         s, r = parse_variant(v)
-        rec = dict(low_on=float(x), reaches=bool(x >= WEAK_LOW))
+        per = by_w.get(v, {})
+        rec = dict(low_on=float(x), reaches=bool(x >= WEAK_LOW), near_bar=bool(abs(x - WEAK_LOW) < WEAK_NEAR),
+                   n_wirings=len(per), n_wirings_reach=int(sum(y >= WEAK_LOW for y in per.values())))
         if s not in CELLS or CELLS[s].gain == 1.0:
             out[v] = dict(rec, reference=True, cls=None)
             continue
         c = CELLS[s]
         ref = variant(Cell(c.calyx, c.term, 1.0).name, r)
+        ref_low = low.get(ref)
+        if ref in failed or ref_low is None or not np.isfinite(ref_low):
+            out[v] = dict(rec, reference=False, against=ref, against_low_on=ref_low, cls=None,
+                          reason=('the hold of the cell at x1 fails' if ref in failed
+                                  else 'the cell at x1 has no low-concentration reading'))
+            continue
         m = F.compare(_stage_of(mega, v), _stage_of(mega, ref), spread, wirings) if v in mega and ref in mega \
             else dict(complete=False)
-        within = bool(m.get('complete') and abs(m['change']) <= WEAK_BAR)
-        out[v] = dict(rec, reference=False, against=ref, against_low_on=low.get(ref), megamat=m, within=within,
-                      cls=bool(rec['reaches'] and within))
+        within = bool(m.get('complete') and m['change'] <= WEAK_BAR)
+        under = bool(ref_low < WEAK_LOW)
+        out[v] = dict(rec, reference=False, against=ref, against_low_on=float(ref_low), reference_under=under,
+                      megamat=m, within=within, megamat_improves=bool(m.get('improves')),
+                      megamat_lower_beyond_bar=bool(m.get('complete') and m['change'] < -WEAK_BAR),
+                      cls=bool(rec['reaches'] and within and under))
     return out
 
 
@@ -1120,7 +1210,12 @@ def reads_apl_strength(mega: Mapping[str, Mapping[str, Mapping[str, float]]], sp
     """"Megamat reads APL's strength", per ratio arm: per stage of APL_STAGES, its megamat population error (`mega`,
     against the held-out half) minus its setting's at the wiring's own ratio, wiring by wiring on `wirings` (default all
     eight); the stage moves where the change is beyond the stage's spread in one direction on APL_NEED of them (the
-    counts each way beside); the class where the claws or the somata move."""
+    counts each way beside); the class where the claws or the somata move.
+
+    Beside, the ruling's (notes/E174_rulings.md, apl_strength): per stage the same counts on T's four wirings
+    ('n_up_T', 'n_down_T'; 'moves_T' on APL_NEED_T with one sign), and per arm 'cls_T', megamat's stage error against
+    its setting on T by E136's `compare` ('megamat_T', a description) and what the setting's S wirings are
+    ('setting_s_wirings': the fitted model's are its fit's best evaluation)."""
     from experiments import E136_stage_population_fit as F
     wirings = F.WIRINGS if wirings is None else tuple(wirings)
     out = {}
@@ -1136,27 +1231,172 @@ def reads_apl_strength(mega: Mapping[str, Mapping[str, Mapping[str, float]]], sp
             st[stage] = dict(changes=ch, mean_change=float(np.mean(list(ch.values()))) if ch else np.nan, spread=sp,
                              n_up=int(up), n_down=int(down), n_beyond=int(up + down), complete=complete,
                              moves=bool(complete and max(up, down) >= APL_NEED))
+            t = [ch[w] for w in F.T_WIRINGS if w in ch]
+            up_t, down_t = sum(c > sp for c in t), sum(c < -sp for c in t)
+            st[stage].update(n_up_T=int(up_t), n_down_T=int(down_t),
+                             moves_T=bool(len(t) == len(F.T_WIRINGS) and max(up_t, down_t) >= APL_NEED_T))
+        megamat_T = F.compare(_stage_of(mega, a), _stage_of(mega, s), float(spreads.get('stage', np.nan)),
+                              F.T_WIRINGS) if a in mega and s in mega else dict(complete=False)
         out[a] = dict(setting=s, ratio=r, stages=st, complete=all(x['complete'] for x in st.values()),
-                      cls=any(x['moves'] for x in st.values()))
+                      cls=any(x['moves'] for x in st.values()), cls_T=any(x['moves_T'] for x in st.values()),
+                      megamat_T=megamat_T,
+                      setting_s_wirings="the fit's best evaluation" if s == FITTED else 'reads')
+    return out
+
+
+def megamat_along_gain(mega: Mapping[str, Mapping[str, Mapping[str, float]]], spread: float,
+                       wirings: Optional[Sequence[str]] = None) -> Dict[str, dict]:
+    """Megamat's stage error along the gain, a description (no class; the ruling's, along_the_gain): per group of
+    `gain_groups` over every name of `mega` but the fitted model (the cells and the ratio arms at one calyx, term and
+    ratio), every pair of gains by E136's `compare` on `wirings` (default T; the higher gain against the lower), 'still'
+    where every pair's absolute mean change is under GAIN_BAR, the largest change with its pair, and each gain's
+    mean."""
+    from experiments import E136_stage_population_fit as F
+    wirings = F.T_WIRINGS if wirings is None else tuple(wirings)
+    out = {}
+    for key, vs in gain_groups([v for v in mega if v != FITTED]).items():
+        pairs = [dict(lower=a, higher=b, megamat=F.compare(_stage_of(mega, b), _stage_of(mega, a), spread, wirings))
+                 for i, a in enumerate(vs) for b in vs[i + 1:]]
+        done = [p for p in pairs if p['megamat'].get('complete')]
+        complete = bool(pairs) and len(done) == len(pairs)
+        big = max(done, key=lambda p: abs(p['megamat']['change']), default=None)
+        out[key] = dict(variants=vs, gains=[CELLS[parse_variant(v)[0]].gain for v in vs], pairs=pairs,
+                        complete=complete,
+                        still=bool(complete and all(abs(p['megamat']['change']) < GAIN_BAR for p in done)),
+                        largest_change=None if big is None else float(big['megamat']['change']),
+                        largest_pair=None if big is None else [big['lower'], big['higher']],
+                        means={v: float(np.mean([mega[v][w]['stage'] for w in wirings])) for v in vs
+                               if all(w in mega[v] for w in wirings)})
+    return out
+
+
+def record_check(values: Mapping[str, float], fitted_class: Optional[str], quoted: Mapping[str, float] = QUOTED,
+                 tol: float = RECORD_TOL) -> dict:
+    """The score's own values of the numbers the entry quotes (`values`, QUOTED's keys) within `tol`, and the fitted
+    model's class against its class of record (the ruling's, fitted_class); 'passes' where all agree."""
+    rows = {}
+    for k, q in quoted.items():
+        x = float(values.get(k, np.nan))
+        rows[k] = dict(quoted=float(q), score=x, agrees=bool(np.isfinite(x) and abs(x - q) <= tol + 1e-12))
+    ok = fitted_class == FITTED_CLASS_OF_RECORD
+    return dict(values=rows, fitted_class=fitted_class, fitted_class_of_record=FITTED_CLASS_OF_RECORD,
+                fitted_class_agrees=bool(ok), tol=tol, passes=bool(ok and all(r['agrees'] for r in rows.values())))
+
+
+def hold_twins(names: Sequence[str], reads: pd.DataFrame) -> Tuple[pd.DataFrame, dict]:
+    """The extended reads' holds against their twins (the ruling's, builds): per name and wiring, the extended read's
+    row against the same variant's APL16 read's row (this experiment's, or the row on record; `row_of`). The two are
+    the same hold by construction (E139's `_same_as_read`), so TWIN_KEYS must be equal exactly; with each row's host
+    and pyolfsysm_commit, and 'cross_build' where the commits differ. Returns the rows and a summary."""
+    from experiments import E136_stage_population_fit as F
+    rows = []
+    for v in names:
+        for w in F.WIRINGS:
+            e, a = row_of(v, EXTENDED, w, reads), row_of(v, 'apl16', w, reads)
+            rec = dict(variant=v, wiring=w, compared=False, equal=False, cross_build=False)
+            if e is not None and a is not None:
+                try:
+                    x = [(float(e[k]), float(a[k])) for k in TWIN_KEYS]
+                except (KeyError, TypeError, ValueError):
+                    x = None
+                if x is not None and all(np.isfinite(p) and np.isfinite(q) for p, q in x):
+                    ce, ca = str(e.get('pyolfsysm_commit'))[:12], str(a.get('pyolfsysm_commit'))[:12]
+                    rec.update(compared=True, equal=bool(all(p == q for p, q in x)), cross_build=bool(ce != ca),
+                               extended_commit=ce, apl16_commit=ca, extended_host=e.get('host'),
+                               apl16_host=a.get('host'), recorded_same=e.get('same_as_apl16_read'))
+            rows.append(rec)
+    df = pd.DataFrame(rows)
+    c = [r for r in rows if r['compared']]
+    summary = dict(n=len(rows), n_compared=len(c), n_equal=sum(r['equal'] for r in c),
+                   n_cross_build=sum(r['cross_build'] for r in c),
+                   n_cross_build_equal=sum(r['cross_build'] and r['equal'] for r in c),
+                   differing=[f"{r['variant']}_{r['wiring']}" for r in c if not r['equal']],
+                   not_compared=[f"{r['variant']}_{r['wiring']}" for r in rows if not r['compared']])
+    return df, summary
+
+
+def against_fitted(mega: Mapping[str, Mapping[str, Mapping[str, float]]],
+                   pv: Mapping[str, Mapping[Tuple[str, ...], Mapping[str, float]]], spreads: Mapping[str, float],
+                   names: Sequence[str], stages: Sequence[str],
+                   wirings: Optional[Sequence[str]] = None) -> Dict[str, dict]:
+    """A description for the named cells and any variant that adds (the ruling's, cells_and_letters): megamat's stage
+    error, each stage and each held-out panel of E136's HOLDS_PANELS against the fitted model's (E136's `compare` on
+    `wirings`, default T, the family's spreads); 'stage_worse' and 'panel_worse' where worse than the fitted model's by
+    more than the spread."""
+    from experiments import E136_stage_population_fit as F
+    wirings = F.T_WIRINGS if wirings is None else tuple(wirings)
+    out = {}
+    for v in names:
+        if v == FITTED or v not in mega or FITTED not in mega:
+            continue
+        st = {s: F.compare(_stage_of(mega, v, s), _stage_of(mega, FITTED, s), float(spreads.get(s, np.nan)), wirings)
+              for s in stages}
+        pn = {'/'.join(k): F.compare(pv.get(v, {}).get(k, {}), pv.get(FITTED, {}).get(k, {}),
+                                     float(spreads.get('/'.join(k), np.nan)), wirings) for k in F.HOLDS_PANELS}
+        out[v] = dict(megamat=F.compare(_stage_of(mega, v), _stage_of(mega, FITTED), spreads['stage'], wirings),
+                      stages=st, panels=pn,
+                      stage_worse=[s for s, c in st.items() if c.get('worse_than_spread')],
+                      panel_worse=[k for k, c in pn.items() if c.get('complete') and c.get('worse_than_spread')],
+                      panels_missing=[k for k, c in pn.items() if not c.get('complete')])
+    return out
+
+
+def near_ties(adds: Mapping[str, Mapping], gain: Mapping[str, Mapping], weak: Mapping[str, Mapping],
+              apl: Mapping[str, Mapping]) -> List[dict]:
+    """The near-ties as the ruling defines them (notes/E174_rulings.md, 'The letter and the near-ties'; rule 5); each
+    is written as one and changes no letter."""
+    out = []
+    for v, c in adds.items():
+        if v in CELLS and c.get('complete') and c['change'] < -ADDS_BAR and not c.get('adds'):
+            out.append(dict(kind='adds', name=v, reading='under the fitted model by more than 0.020 on the mean over '
+                                                         'T, not by 2 standard errors'))
+    for k, g in gain.items():
+        rng = g.get('megamat_range_all_gains')
+        if g.get('megamat_still') and rng is not None and np.isfinite(rng) and rng >= GAIN_BAR:
+            out.append(dict(kind='gain', name=k, reading='megamat is still among the gains read on the held-out '
+                                                         'inputs and moves by 0.020 or more over every gain read'))
+    for v, x in weak.items():
+        if x.get('reference') or x.get('cls') is None:
+            continue
+        if x['cls'] and x.get('n_wirings') and x['n_wirings_reach'] < WEAK_NEED_WIRINGS:
+            out.append(dict(kind='weak', name=v, reading=f"0.015 or more on {x['n_wirings_reach']} of "
+                                                         f"{x['n_wirings']} wirings"))
+        if x.get('near_bar'):
+            out.append(dict(kind='weak', name=v, reading='the median is within 0.0005 of 0.015'))
+    for a, x in apl.items():
+        for s, st in x['stages'].items():
+            n = max(st['n_up'], st['n_down'])
+            if st.get('complete') and n in (APL_NEED - 1, APL_NEED):
+                out.append(dict(kind='apl', name=a, reading=f'{s}: {n} of 8 wirings with one sign'))
+        if x.get('setting') == FITTED and x.get('complete') and bool(x.get('cls')) != bool(x.get('cls_T')):
+            out.append(dict(kind='apl', name=a, reading="the class differs between the eight wirings and T's four"))
     return out
 
 
 def outcome_letters(identity_passes: bool, classes: Mapping[str, Mapping], adds: Mapping[str, Mapping],
                     gain: Mapping[str, Mapping], weak: Mapping[str, Mapping], apl: Mapping[str, Mapping],
-                    holds: Mapping[str, Mapping]) -> dict:
+                    holds: Mapping[str, Mapping], waits: Sequence[str] = (),
+                    against: Optional[Mapping[str, Mapping]] = None) -> dict:
     """The outcome (the entry's order rule): the first of (z), (a), (b), (c) that applies, and (d) to (g) beside where
     they apply. (z) an identity fails; (a) a cell (of the 24) that adds to the fitted model (`adds`) is 'holds' against
     the family (`classes`); (b) one that adds is 'megamat only'; (c) no cell adds. A cell that adds with another class
     gives none of (a) to (c): 'letter' None, the cells in 'adds_other_class'. (d) a group of `does_not_see_gain` in its
     class; (e) a name of `recovers_weak` in its class; (f) a ratio arm of `reads_apl_strength` in its class; (g) a
     variant whose hold fails (`holds`: per name, `holds_of`) whose setting is a cell at 10,000 or x6 (the variants whose
-    holds fail elsewhere beside)."""
+    holds fail elsewhere beside).
+
+    With the ruling's additions (notes/E174_rulings.md): after (z), the letter waits (None) while any of `waits` (the
+    record's check, the hold twins) fails, named in 'letter_waits'; 'adds_other_class_reasons' gives each cell of
+    'adds_other_class' with its class; 'a_at_a_cost' the cells of (a) with a stage or a held-out panel worse than the
+    fitted model's by more than its spread (`against`: `against_fitted`)."""
     adding = [v for v, c in adds.items() if v in CELLS and c.get('adds')]
     a = [v for v in adding if classes.get(v, {}).get('cls') == 'holds']
     b = [v for v in adding if classes.get(v, {}).get('cls') == 'megamat only']
     other = [v for v in adding if v not in a + b]
     if not identity_passes:
         letter = 'z'
+    elif waits:
+        letter = None
     elif a:
         letter = 'a'
     elif b:
@@ -1174,15 +1414,23 @@ def outcome_letters(identity_passes: bool, classes: Mapping[str, Mapping], adds:
                   e=sorted(k for k, x in weak.items() if x.get('cls')),
                   f=sorted(k for k, x in apl.items() if x.get('cls')),
                   g=sorted(v for v in failed if at_end(v)))
+    ag = against or {}
+    if letter is None and identity_passes and waits:
+        note = 'the letter waits for a planner\'s word: ' + ', '.join(waits) + ' failed'
+    elif letter is None and identity_passes:
+        note = ("a cell adds to the fitted model with a class other than 'holds' or 'megamat only': none of (a) to (c) "
+                "applies (for a planner)")
+    else:
+        note = None
     return dict(letter=letter, text=OUTCOMES.get(letter) if letter else None, order=list(OUTCOME_ORDER),
+                letter_waits=list(waits),
                 cells_adding=adding, adds_holds=a, adds_megamat_only=b, adds_other_class=other,
+                adds_other_class_reasons={v: classes.get(v, {}).get('cls') for v in other},
+                a_at_a_cost=[v for v in a if ag.get(v, {}).get('stage_worse') or ag.get(v, {}).get('panel_worse')],
                 ratio_arms_adding=sorted(v for v, c in adds.items() if v not in CELLS and c.get('adds')),
                 beside=[k for k in BESIDE_LETTERS if beside[k]], beside_names=beside,
                 beside_texts={k: OUTCOMES[k] for k in BESIDE_LETTERS if beside[k]},
-                holds_failed_elsewhere=sorted(v for v in failed if not at_end(v)),
-                note=None if letter is not None or not identity_passes else (
-                    "a cell adds to the fitted model with a class other than 'holds' or 'megamat only': none of (a) to "
-                    "(c) applies (for a planner)"))
+                holds_failed_elsewhere=sorted(v for v in failed if not at_end(v)), note=note)
 
 
 def low_concentration(names: Sequence[str]) -> Tuple[pd.DataFrame, pd.DataFrame]:
@@ -1208,11 +1456,18 @@ def low_by_wiring(per: pd.DataFrame) -> Dict[str, Dict[str, float]]:
 
 def family_low() -> Dict[str, float]:
     """The family's (E102's identity point's) per-wiring KCs' APL-on response rate at the carrying stimulus (E139's
-    `_e102_low_conc_by_wiring`)."""
+    `_e102_low_conc_by_wiring`); RuntimeError unless it gives the eight wirings (the low concentration's spread, the
+    ruling's along_the_gain)."""
+    from experiments import E136_stage_population_fit as F
     from experiments import E139_normalization_ladder as L
     x = L._e102_low_conc_by_wiring()
     x = x[x['step'] == 'identity']
-    return {str(r.wiring): float(r.low_rate_on) for r in x.itertuples()}
+    out = {str(r.wiring): float(r.low_rate_on) for r in x.itertuples()}
+    miss = [w for w in F.WIRINGS if w not in out or not np.isfinite(out[w])]
+    if miss:
+        raise RuntimeError(f"{LABEL}: E102's identity point gives no low-concentration reading on {miss}: the low "
+                           "concentration's spread needs the eight wirings")
+    return out
 
 
 def coresponse_rows(F, names: Sequence[str]) -> pd.DataFrame:
@@ -1381,7 +1636,7 @@ def writeup_values(S: Mapping, stages: Sequence[str], spreads: Mapping[str, floa
                    adds: Mapping[str, Mapping], low_sum: pd.DataFrame, co: pd.DataFrame,
                    rises: Mapping[str, pd.DataFrame], maxima: pd.DataFrame, realism: pd.DataFrame,
                    yard: Mapping[str, Mapping[str, float]],
-                   views: pd.DataFrame) -> pd.DataFrame:
+                   views: pd.DataFrame, ruled: Optional[Mapping] = None) -> pd.DataFrame:
     """writeup_values.csv: the score's numbers, long (arm, stage, panel, condition, half, statistic, value; 'arm' the
     variant, E139's and E136's form for the pages' placeholders, analyses/E136_writeup_tables.py's `Values`, one row per
     key). Megamat ('error_<wiring>', 'error_mean_S', 'error_mean_T', 'error_common' per stage, 'stage' the stage error,
@@ -1389,7 +1644,7 @@ def writeup_values(S: Mapping, stages: Sequence[str], spreads: Mapping[str, floa
     fitted model on T; the spreads (arm 'family'); the flies' yardsticks (arm 'flies', half 'held': the fit half as the
     prediction, 'stage' their root mean square); the held-out panels; the APL16 rows (realism and the APL-effect
     statistics, condition 'on_off'); the low concentration; the co-response; the mixtures' rise; the largest spike
-    counts; aa's somata entry."""
+    counts; aa's somata entry; and the rulings' records (`ruled`: `_ruled_values`)."""
     from analyses.E136_writeup_tables import Values
     from experiments import E136_stage_population_fit as F
     V = Values()
@@ -1481,7 +1736,61 @@ def writeup_values(S: Mapping, stages: Sequence[str], spreads: Mapping[str, floa
     for v, x in wo.items():
         for k in ('with_mean', 'without_mean', 'share_mean', 'change_with', 'change_without'):
             V.add(v, 'kc_soma', f'{k}_T_{_without_odor()}', x.get(k))
+    if ruled:
+        _ruled_values(V, ruled)
     return V.frame()
+
+
+def _ruled_values(V, ruled: Mapping) -> None:
+    """The rulings' records into writeup_values (`Values` V), one row per key: the record's check (arm 'record'), the
+    classes' numbers ("megamat does not see the gain", "recovers the weak stimuli", "megamat reads APL's strength"),
+    megamat along the gain, the cells against the fitted model, the hold twins' counts (arm 'hold_twins') and the
+    near-ties' counts (arm 'near_ties')."""
+    chk = ruled.get('record_check') or {}
+    for k, r in (chk.get('values') or {}).items():
+        V.add('record', 'stage', f'{k}_score', r.get('score'))
+        V.add('record', 'stage', f'{k}_quoted', r.get('quoted'))
+    if chk:
+        V.add('record', 'stage', 'record_check_passes', float(bool(chk.get('passes'))))
+    for k, g in (ruled.get('gain') or {}).items():
+        V.add(k, 'stage', 'gain_megamat_range_all_gains', g.get('megamat_range_all_gains'))
+        V.add(k, 'stage', 'gain_class', float(bool(g.get('cls'))))
+    for v, x in (ruled.get('weak') or {}).items():
+        V.add(v, 'kc_soma', 'weak_n_wirings_reach', x.get('n_wirings_reach'), panel='extended', half='all')
+        V.add(v, 'stage', 'weak_change_T_vs_x1', (x.get('megamat') or {}).get('change'))
+        if x.get('cls') is not None:
+            V.add(v, 'stage', 'weak_class', float(bool(x['cls'])))
+    for a, x in (ruled.get('apl_strength') or {}).items():
+        for st, c in x['stages'].items():
+            for k in ('n_up', 'n_down', 'n_up_T', 'n_down_T', 'mean_change'):
+                V.add(a, st, f'apl_{k}', c.get(k))
+        V.add(a, 'stage', 'apl_change_T_vs_setting', (x.get('megamat_T') or {}).get('change'))
+        V.add(a, 'stage', 'apl_class', float(bool(x.get('cls'))))
+        V.add(a, 'stage', 'apl_class_T', float(bool(x.get('cls_T'))))
+    for k, g in (ruled.get('along') or {}).items():
+        V.add(k, 'stage', 'along_gain_largest_change_T', g.get('largest_change'))
+        V.add(k, 'stage', 'along_gain_still', float(bool(g.get('still'))))
+        for pr in g['pairs']:
+            V.add(pr['higher'], 'stage', f"along_gain_change_T_vs_{pr['lower']}", pr['megamat'].get('change'))
+    for v, x in (ruled.get('against') or {}).items():
+        V.add(v, 'stage', 'against_fitted_change_T', (x.get('megamat') or {}).get('change'))
+        for st, c in x['stages'].items():
+            V.add(v, st, 'against_fitted_change_T', c.get('change'))
+        for key, c in x['panels'].items():
+            inp, pan, cond = key.split('/')
+            V.add(v, 'kc_soma', 'against_fitted_change_T', c.get('change'), panel=pan, condition=cond, half='all')
+        V.add(v, 'stage', 'against_fitted_n_stage_worse', len(x['stage_worse']))
+        V.add(v, 'stage', 'against_fitted_n_panel_worse', len(x['panel_worse']))
+    tw = ruled.get('hold_twins') or {}
+    for k in ('n', 'n_compared', 'n_equal', 'n_cross_build', 'n_cross_build_equal'):
+        V.add('hold_twins', 'kc_soma', k, tw.get(k), panel='extended', half='all')
+    if tw:
+        V.add('hold_twins', 'kc_soma', 'n_differing', len(tw.get('differing') or []), panel='extended', half='all')
+    ties = ruled.get('near_ties')
+    if ties is not None:
+        V.add('near_ties', 'stage', 'n', len(ties))
+        for kind in ('adds', 'gain', 'weak', 'apl'):
+            V.add('near_ties', 'stage', f'n_{kind}', sum(t['kind'] == kind for t in ties))
 
 
 def _without_odor() -> str:
@@ -1502,6 +1811,15 @@ def _olfsysm_builds(root: Path) -> Dict[str, Dict[str, int]]:
     return out
 
 
+def _count(x) -> int:
+    """A count from a table's cell (None and NaN as 0)."""
+    try:
+        x = float(x)
+    except (TypeError, ValueError):
+        return 0
+    return int(x) if np.isfinite(x) else 0
+
+
 def part_score(log=print) -> dict:
     """The score (design item 5), once every listed read is in (`require_reads`; ReadsMissing names the missing ones),
     under the committed lock and a passing identity (a failed identity writes outcome (z) and stops):
@@ -1518,7 +1836,13 @@ def part_score(log=print) -> dict:
       (`realism_rows`), the largest spike counts (`max_count_rows`), the APL-effect statistics with E139's price against
       the family and the fitted model, the co-response (`coresponse_rows`), the mixtures' rise (`mixture_rises`) and
       aa's somata entry with and without.
-    Writes classes.json (with SCORE_JUDGMENTS), score_megamat.csv, score_megamat_views.csv, score_panels.csv,
+    With the rulings (notes/E174_rulings.md; `require_rulings` after `require_reads`): a variant with a failed hold
+    enters none of the three other classes; megamat along the gain (`megamat_along_gain`), the named cells against the
+    fitted model (`against_fitted`), the extended reads' holds against their twins (`hold_twins`), the record's check
+    (`record_check`) and the near-ties (`near_ties`) beside; the letter waits while the record's check or a twin
+    fails.
+    Writes classes.json (with SCORE_JUDGMENTS and the rulings), score_megamat.csv, score_megamat_views.csv,
+    score_panels.csv, score_hold_twins.csv,
     score_panels_all_views.csv, score_panels_e137.csv, score_apl16.csv, score_realism.csv, score_max_counts.csv,
     score_low_conc.csv, score_low_conc_wirings.csv, score_coresponse.csv, score_mixture_rise*.csv,
     score_without_aa.csv, writeup_values.csv and provenance_score.json in out_dir(). Returns classes.json's
@@ -1536,6 +1860,7 @@ def part_score(log=print) -> dict:
         return out['outcome']
     require_identity()
     require_reads(lock)
+    rul = require_rulings(lock)
     named = list(require_named()['named'])
     c_settings_ = list(require_c_list()['settings'])
     names, arms = score_names(named), ratio_arms(named)
@@ -1579,6 +1904,9 @@ def part_score(log=print) -> dict:
             rec['labels'] = score_labels(v)
             classes[v] = rec
         adds = adds_to_fitted(mega, spreads['stage'], names)
+        # a variant with a failed hold enters none of the three other classes (the ruling's, holds)
+        failed = {v: list(h['failed']) for v, h in holds.items() if h.get('failed')}
+        ok = [v for v in names if v not in failed]
         # the held-out readings along the gain, and the low concentration
         log(f'{LABEL} score: the low concentration, the co-response, the mixtures\' rise, the maxima')
         ext_names = [v for v in c_settings_ if v in names or v == FITTED]
@@ -1589,22 +1917,43 @@ def part_score(log=print) -> dict:
         readings = {'/'.join(k): {v: pv[v].get(k, {}) for v in names if pv.get(v, {}).get(k)}
                     for k in F.HOLDS_PANELS}
         readings[LOW_KEY] = {v: x for v, x in lw.items() if v in names}
-        gain = does_not_see_gain(mega, readings, spreads_g, names)
+        gain = does_not_see_gain(mega, readings, spreads_g, ok)
+        along = megamat_along_gain(mega, spreads['stage'])
+        # a low-concentration reading enters only with all eight wirings (the ruling's, weak_stimuli)
+        full = {str(r['variant']) for r in low_sum.to_dict('records')
+                if r.get('source') == f'{LABEL}:C' and _count(r.get('n_wirings')) == len(F.WIRINGS)}
         low_med = {str(r['variant']): float(r['low_on']) for r in low_sum.to_dict('records')
-                   if r.get('source') == f'{LABEL}:C' and r.get('n_wirings') and np.isfinite(r.get('low_on', np.nan))}
-        weak = recovers_weak(mega, low_med, spreads['stage'])
-        apl_strength = reads_apl_strength(mega, spreads, arms)
-        letters = outcome_letters(bool(ident.get('passes')), classes, adds, gain, weak, apl_strength, holds)
+                   if str(r['variant']) in full and np.isfinite(r.get('low_on', np.nan))
+                   and str(r['variant']) not in failed}
+        weak = recovers_weak(mega, low_med, spreads['stage'], low_by_wiring=lw, failed=list(failed))
+        arms_ok = [a for a in arms if a not in failed and parse_variant(a)[0] not in failed]
+        apl_strength = reads_apl_strength(mega, spreads, arms_ok)
+        against = against_fitted(mega, pv, spreads, list(dict.fromkeys(
+            [*named, *(v for v, c in adds.items() if c.get('adds'))])), stages)
+        twins, twin_sum = hold_twins(ext_names, reads)
+        yard = F.yardsticks(stages)
+        fam_T = float(np.mean([mega[F.FAMILY][w]['stage'] for w in F.T_WIRINGS]))
+        fit_T = float(np.mean([mega[FITTED][w]['stage'] for w in F.T_WIRINGS]))
+        flies = float(np.sqrt(np.mean([yard[s]['half_to_half'] ** 2 for s in stages])))
+
+        def mean_T(v):
+            return float(np.mean([mega[v][w]['stage'] for w in F.T_WIRINGS])) if v in mega else np.nan
+        check = record_check(dict(fitted_T=fit_T, family_T=fam_T, flies=flies, spread_kc_claw=spreads['kc_claw'],
+                                  spread_kc_soma=spreads['kc_soma'],
+                                  family_low_on=float(np.median(list(fam_low.values()))),
+                                  F_a1000_g1_T=mean_T('F_a1000_g1'), F_a3141_g1_T=mean_T('F_a3141_g1')),
+                             classes.get(FITTED, {}).get('cls'))
+        waits = [k for k, bad in (('record_check', not check['passes']),
+                                  ('hold_twins', bool(twin_sum['differing']))) if bad]
+        letters = outcome_letters(bool(ident.get('passes')), classes, adds, gain, weak, apl_strength, holds,
+                                  waits=waits, against=against)
+        ties = near_ties(adds, gain, weak, apl_strength)
         # beside: the co-response, the mixtures' rise, the largest counts, the realism bands
         co = coresponse_rows(F, allv)
         rises = mixture_rises(F, allv)
         maxima = max_count_rows(F, names, reads)
         real = realism_rows(S['apl'])
-        yard = F.yardsticks(stages)
         commits = F._commits()
-    fam_T = float(np.mean([mega[F.FAMILY][w]['stage'] for w in F.T_WIRINGS]))
-    fit_T = float(np.mean([mega[FITTED][w]['stage'] for w in F.T_WIRINGS]))
-    flies = float(np.sqrt(np.mean([yard[s]['half_to_half'] ** 2 for s in stages])))
     flagged = [dict(variant=r.variant, wiring=r.wiring, flag=r.realism_flag) for r in real.itertuples() if r.flagged] \
         if len(real) else []
     apl_sum = {}
@@ -1626,6 +1975,11 @@ def part_score(log=print) -> dict:
                         family_low_on=float(np.median(list(fam_low.values()))) if fam_low else np.nan),
         outcome=letters, classes=classes, adds_to_fitted=adds, does_not_see_gain=gain, recovers_weak=weak,
         reads_apl_strength=apl_strength, holds=holds,
+        rulings_sha256=rul['sha256'], rulings=rul.get('points'), megamat_along_gain=along, against_fitted=against,
+        hold_twins=twin_sum, record_check=check, near_ties=ties,
+        left_out_for_holds=dict(failed=failed, arms_left_out=[a for a in arms if a not in arms_ok]),
+        weak_not_read=[v for v in ext_names if v not in full],
+        on_record_without_row={v: list(h['no_row']) for v, h in holds.items() if h.get('no_row')},
         realism=dict(flagged=flagged, n_reads=int(len(real)), note="each flagged read gets a 'Realism flag:' post"),
         apl_effect=dict(note='a held-out test, gating nothing', by_variant=apl_sum,
                         price={v: c.get('price_on_apl_effect') for v, c in classes.items()}),
@@ -1652,16 +2006,21 @@ def part_score(log=print) -> dict:
     low_sum.to_csv(d / 'score_low_conc.csv', index=False)
     low_w.to_csv(d / 'score_low_conc_wirings.csv', index=False)
     co.to_csv(d / 'score_coresponse.csv', index=False)
+    twins.to_csv(d / 'score_hold_twins.csv', index=False)
     for k, x in rises.items():
         x.to_csv(d / f'score_mixture_rise_{k}.csv', index=False)
-    wv = writeup_values(S, stages, spreads, classes, adds, low_sum, co, rises, maxima, real, yard, views)
+    wv = writeup_values(S, stages, spreads, classes, adds, low_sum, co, rises, maxima, real, yard, views,
+                        ruled=dict(record_check=check, along=along, against=against, hold_twins=twin_sum,
+                                   near_ties=ties, weak=weak, apl_strength=apl_strength, gain=gain))
     wv.to_csv(d / 'writeup_values.csv', index=False)
     _write_json(d / 'provenance_score.json', dict(
         part='score', script=SCRIPT, lock_sha256=lock['sha256'], e134_lock=R.require_lock().get('sha256'),
         gate_measure=(gate.get('gate') or {}).get('measure'), identity_time=ident.get('time'),
         olfsysm_builds=_olfsysm_builds(d), n_reads=int(len(reads)), seconds=round(time.time() - t0, 1), host=_host(),
         time=_now(), **commits))
-    log(f'{LABEL} score: written ({time.time() - t0:.0f} s): outcome {letters["letter"]}, beside {letters["beside"]}')
+    log(f'{LABEL} score: written ({time.time() - t0:.0f} s): outcome {letters["letter"]}, beside {letters["beside"]}, '
+        f'waits {letters["letter_waits"]}, {len(ties)} near-tie(s), twins {twin_sum["n_equal"]} of '
+        f'{twin_sum["n_compared"]} equal ({twin_sum["n_cross_build"]} across builds)')
     return letters
 
 
@@ -1896,12 +2255,14 @@ def write_variants(arch: Optional[Path] = None) -> pd.DataFrame:
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--part', required=True,
-                    choices=('lock', 'identity', 'A', 'name', 'B', 'c_list', 'C', 'score', 'variants', 'list'))
+                    choices=('lock', 'identity', 'A', 'name', 'B', 'c_list', 'C', 'rulings', 'score', 'variants',
+                             'list'))
     ap.add_argument('--lane', default=None)
     ap.add_argument('--reverse', action='store_true')
     ap.add_argument('--reclaim', action='store_true')
     ap.add_argument('--index', nargs='+', help="--part A|B|C: reads of the part's list ('<i>' or '<i>-<j>')")
     ap.add_argument('--list-part', default='A', choices=PARTS, help='--part list: the part whose read list is printed')
+    ap.add_argument('--source', help="--part rulings: the planner's rulings record (JSON) to write")
     a = ap.parse_args(argv)
     if a.part == 'lock':
         write_lock()
@@ -1925,13 +2286,21 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
             print(i, read_tag(rd))
     elif a.part == 'variants':
         print(f'variants.csv: {len(write_variants())} runs', flush=True)
+    elif a.part == 'rulings':
+        if not a.source:
+            ap.error('--part rulings needs --source')
+        make_rulings_record(Path(a.source))
     else:
         try:
             rec = part_score(log=lambda s: print(s, flush=True))
         except ReadsMissing as e:
             raise SystemExit(str(e))
-        print(json.dumps({k: rec.get(k) for k in ('letter', 'beside', 'cells_adding', 'adds_other_class')}, indent=1,
-                         default=_json_default), flush=True)
+        cl = _read_json(out_dir() / 'classes.json')
+        out = {k: rec.get(k) for k in ('letter', 'letter_waits', 'beside', 'cells_adding', 'adds_other_class')}
+        out.update(near_ties=cl.get('near_ties'),
+                   hold_twins={k: (cl.get('hold_twins') or {}).get(k)
+                               for k in ('n_compared', 'n_equal', 'n_cross_build', 'n_cross_build_equal', 'differing')})
+        print(json.dumps(out, indent=1, default=_json_default), flush=True)
 
 
 if __name__ == '__main__':
