@@ -51,6 +51,9 @@ Parts (CLI `--part`):
   (notes/E174_rulings.md; `require_rulings`), with their additions;
 - rulings: the planner's rulings record on SCORE_JUDGMENTS (`--source`, its JSON) to experiments/E174_rulings.json and
   results/.../rulings.json, the same bytes (`make_rulings_record`); commit the copy before the score;
+- rulings2: the second ruling's record (notes/E174_rulings_2.md: the hold twins from the saved runs) to
+  experiments/E174_rulings_2.json and results/.../rulings_2.json (`make_rulings_2_record`); commit it, and keep the
+  first score's tables in results/.../first_score_6804080/, before the score runs again;
 - variants: variants.csv for the model-output archive's params.csv.
 
 The lanes (A, B, C) take reads from one list per part in a fixed order (`planned_reads(part)`), each read claimed by
@@ -852,7 +855,10 @@ WEAK_NEAR = 0.0005      # a low-concentration median this near WEAK_LOW is a nea
 APL_NEED_T = 3          # beside 'megamat reads APL's strength': this many of T's four wirings, one sign
 RECORD_TOL = 0.001      # the record's check: one unit of the last digit the entry quotes
 FITTED_CLASS_OF_RECORD = 'holds'
-TWIN_KEYS: Tuple[str, ...] = ('thr_factor', 'apl_factor', 'rate_on', 'rate_off')
+TWIN_KEYS: Tuple[str, ...] = ('thr_factor', 'apl_factor', 'rate_on', 'rate_off')   # the tables' rows, beside
+# the hold twins from the saved runs (the second ruling)
+TWIN_PARAMS: Tuple[str, ...] = ('params', 'params_off')       # the hold's absolute parameters, APL on and APL off
+TWIN_COUNTS: Dict[str, str] = dict(on='n_on', off='n_off')    # condition -> the point record's response count
 # the numbers the entry quotes for the references, checked against the score's own (`record_check`); with the two
 # cells on record that the entry's table quotes (megamat stage error on T, held-out half)
 QUOTED: Dict[str, float] = dict(fitted_T=0.934, family_T=1.049, flies=0.856, spread_kc_claw=0.017,
@@ -968,6 +974,75 @@ def require_rulings(lock: Mapping) -> dict:
     rec = json.loads(RULINGS_COPY.read_text())
     check_rulings(rec, lock)
     return dict(rec, sha256=_sha256_file(RULINGS_COPY))
+
+
+# the second ruling (notes/E174_rulings_2.md in the shared directory; planned by a Fable subagent, claude-fable-5-2,
+# spawned from viki 2026-12-11 10:59): after the score of 2026-12-11 10:53 (queue 6804080), whose letter waited on one
+# hold twin; the hold twins are read from the saved runs
+RULINGS_2_COPY = H.HERE / 'experiments' / 'E174_rulings_2.json'
+RULINGS_2_NAME = 'rulings_2.json'
+RULINGS_2_NOTE = 'notes/E174_rulings_2.md'
+RULINGS_2_IDS: Tuple[str, ...] = ('builds',)     # the one id of JUDGMENT_IDS that the second ruling reads again
+FIRST_SCORE_DIR = 'first_score_6804080'          # the first score's tables, kept before the score runs again
+
+
+def check_rulings_2(rec: Mapping, lock: Mapping, name: str = RULINGS_2_COPY.name) -> None:
+    """The second record names the lock's sha256 ('lock_sha256'), the first record's ('first_record_sha256': the
+    committed experiments/E174_rulings.json's) and its planner ('planner'), and rules on RULINGS_2_IDS and on no
+    other ('points'); PermissionError otherwise."""
+    if rec.get('lock_sha256') != lock['sha256']:
+        raise PermissionError(f"{name} names another lock ({str(rec.get('lock_sha256'))[:12]})")
+    if rec.get('first_record_sha256') != _sha256_file(RULINGS_COPY):
+        raise PermissionError(f"{name} names another first record ({str(rec.get('first_record_sha256'))[:12]})")
+    if set(rec.get('points') or {}) != set(RULINGS_2_IDS) or not rec.get('planner'):
+        raise PermissionError(f"{name} does not rule on {list(RULINGS_2_IDS)} alone, or names no planner")
+
+
+def make_rulings_2_record(source: Path, log=print) -> dict:
+    """As `make_rulings_record`, for the second record: `source` (checked by `check_rulings_2`) to
+    experiments/E174_rulings_2.json and results/.../rulings_2.json, the same bytes; refuses where
+    notes/E174_rulings_2.md is not in the shared directory; a record of other contents is not rewritten."""
+    lock = require_lock()
+    if not (H.shared_dir() / RULINGS_2_NOTE).exists():
+        raise FileNotFoundError(f'{RULINGS_2_NOTE} is not in the shared directory')
+    rec = json.loads(Path(source).read_text())
+    check_rulings_2(rec, lock, Path(source).name)
+    txt = json.dumps(rec, indent=1) + '\n'
+    shared = out_dir() / RULINGS_2_NAME
+    for q in (RULINGS_2_COPY, shared):
+        if q.exists() and q.read_text() != txt:
+            raise RuntimeError(f'{q} exists and differs: the rulings record is not rewritten')
+    RULINGS_2_COPY.write_text(txt)
+    tmp = shared.with_name(f'.{RULINGS_2_NAME}.{_host()}.{os.getpid()}.tmp')
+    tmp.write_text(txt)
+    os.replace(tmp, shared)
+    log(f'wrote {RULINGS_2_COPY} and {shared} (sha256 {_sha256_file(RULINGS_2_COPY)}); commit {RULINGS_2_COPY.name}')
+    return rec
+
+
+def require_rulings_2(lock: Mapping) -> dict:
+    """As `require_rulings`, for the second record: committed, the same bytes in results/, under the lock's sha256
+    and the first record's; PermissionError otherwise. `part_score` calls it after `require_rulings`."""
+    from kcq import stage_readings as R
+    if not RULINGS_2_COPY.exists():
+        raise PermissionError(f'{RULINGS_2_COPY.name}: no second ruling (the hold twins from the saved runs) yet')
+    if not R._committed(RULINGS_2_COPY):
+        raise PermissionError(f'{RULINGS_2_COPY.name} is not committed (or has uncommitted changes)')
+    shared = out_dir() / RULINGS_2_NAME
+    if not shared.exists() or shared.read_bytes() != RULINGS_2_COPY.read_bytes():
+        raise PermissionError(f'{shared} differs from the committed {RULINGS_2_COPY.name}')
+    rec = json.loads(RULINGS_2_COPY.read_text())
+    check_rulings_2(rec, lock)
+    return dict(rec, sha256=_sha256_file(RULINGS_2_COPY))
+
+
+def require_first_score_kept() -> None:
+    """Before the score runs again over a score written by the first ruling's twin check (a classes.json whose
+    'hold_twins' names no 'source'): its tables must be in FIRST_SCORE_DIR; PermissionError otherwise."""
+    old = _read_json(out_dir() / 'classes.json')
+    if old.get('hold_twins') and 'source' not in old['hold_twins'] \
+            and not (out_dir() / FIRST_SCORE_DIR / 'classes.json').exists():
+        raise PermissionError(f"keep the first score's tables in {FIRST_SCORE_DIR}/ before the score runs again")
 
 
 class ReadsMissing(RuntimeError):
@@ -1283,35 +1358,99 @@ def record_check(values: Mapping[str, float], fitted_class: Optional[str], quote
                 fitted_class_agrees=bool(ok), tol=tol, passes=bool(ok and all(r['agrees'] for r in rows.values())))
 
 
-def hold_twins(names: Sequence[str], reads: pd.DataFrame) -> Tuple[pd.DataFrame, dict]:
-    """The extended reads' holds against their twins (the ruling's, builds): per name and wiring, the extended read's
-    row against the same variant's APL16 read's row (this experiment's, or the row on record; `row_of`). The two are
-    the same hold by construction (E139's `_same_as_read`), so TWIN_KEYS must be equal exactly; with each row's host
-    and pyolfsysm_commit, and 'cross_build' where the commits differ. Returns the rows and a summary."""
+def extended_point(name: str, wiring: str) -> Optional[dict]:
+    """An extended read's own record of its hold, <wiring>_point.json in the variant's folder of extended runs (E139's
+    `read_beside` writes it; JSON keeps a float exactly): the archive's, the local folder's where the archive has none
+    (as `low_concentration` reads the runs), with 'point_file'; None where neither has it."""
+    for where, base in (('archive', archive_dir() / EXTENDED), ('local', local_dir(EXTENDED))):
+        for p in sorted((base / name / 'B').glob(f'*/{wiring}_point.json')):
+            rec = _read_json(p)
+            if rec:
+                return dict(rec, point_file=f'{where}:{p.parent.name}/{p.name}')
+    return None
+
+
+def _params_differing(a: Mapping, b: Mapping) -> Tuple[int, float]:
+    """Two parameter mappings compared as floats: (the number of keys in one only or whose values differ, the largest
+    relative difference among the shared keys; 0.0 where none differs)."""
+    n, worst = len(set(a) ^ set(b)), 0.0
+    for k in set(a) & set(b):
+        x, y = float(a[k]), float(b[k])
+        if x != y:
+            n += 1
+            d = abs(x - y) / max(abs(x), abs(y))
+            worst = max(worst, d) if np.isfinite(d) else float('inf')
+    return n, worst
+
+
+def _rows_equal(e: Optional[Mapping], a: Optional[Mapping]) -> Optional[bool]:
+    """The first ruling's reading, kept as a description: TWIN_KEYS of the two reads' rows in the tables, equal as
+    read; None where a row or a value is missing."""
+    try:
+        x = [(float(e[k]), float(a[k])) for k in TWIN_KEYS]
+    except (KeyError, TypeError, ValueError):
+        return None
+    if not all(np.isfinite(p) and np.isfinite(q) for p, q in x):
+        return None
+    return bool(all(p == q for p, q in x))
+
+
+def hold_twins(names: Sequence[str], reads: pd.DataFrame, point_of=None, run_of=None) -> Tuple[pd.DataFrame, dict]:
+    """The extended reads' holds against their twins, from the saved runs (the second ruling, notes/E174_rulings_2.md):
+    per name and wiring, the extended read's own record of its hold (`extended_point`) against the same variant's
+    saved APL16 run (`load_apl16_run`: this experiment's read, or the run on record). The two are the same hold by
+    construction (E139's `_same_as_read`), so the absolute parameters of both conditions (TWIN_PARAMS: the same keys,
+    every value equal as a float) and the response counts (the record's n_on and n_off against the numbers of
+    responses in the run's saved matrices) must be equal exactly. A twin whose record or run is missing or incomplete
+    is 'not compared'. Beside, deciding nothing: the tables' rows compared as the first ruling's check did
+    ('table_equal'; the tables drift when a lane rewrites them, unresolved_issues.md), the read's own record of the
+    comparison ('recorded_same'), each row's host and pyolfsysm_commit, and 'cross_build' where the commits differ.
+    Returns the rows and a summary."""
     from experiments import E136_stage_population_fit as F
+    point_of = extended_point if point_of is None else point_of
+    run_of = load_apl16_run if run_of is None else run_of
     rows = []
     for v in names:
         for w in F.WIRINGS:
-            e, a = row_of(v, EXTENDED, w, reads), row_of(v, 'apl16', w, reads)
             rec = dict(variant=v, wiring=w, compared=False, equal=False, cross_build=False)
+            e, a = row_of(v, EXTENDED, w, reads), row_of(v, 'apl16', w, reads)
             if e is not None and a is not None:
-                try:
-                    x = [(float(e[k]), float(a[k])) for k in TWIN_KEYS]
-                except (KeyError, TypeError, ValueError):
-                    x = None
-                if x is not None and all(np.isfinite(p) and np.isfinite(q) for p, q in x):
-                    ce, ca = str(e.get('pyolfsysm_commit'))[:12], str(a.get('pyolfsysm_commit'))[:12]
-                    rec.update(compared=True, equal=bool(all(p == q for p, q in x)), cross_build=bool(ce != ca),
-                               extended_commit=ce, apl16_commit=ca, extended_host=e.get('host'),
-                               apl16_host=a.get('host'), recorded_same=e.get('same_as_apl16_read'))
+                ce, ca = str(e.get('pyolfsysm_commit'))[:12], str(a.get('pyolfsysm_commit'))[:12]
+                rec.update(cross_build=bool(ce != ca), extended_commit=ce, apl16_commit=ca,
+                           extended_host=e.get('host'), apl16_host=a.get('host'), table_equal=_rows_equal(e, a))
+            pt, run = point_of(v, w), run_of(v, w)
+            info = dict(getattr(run, 'info', None) or {})
+            if (pt and pt.get('complete') and run is not None
+                    and all(isinstance(pt.get(k), Mapping) and isinstance(info.get(k), Mapping) for k in TWIN_PARAMS)
+                    and all(pt.get(k) is not None for k in TWIN_COUNTS.values())):
+                diff = [_params_differing(pt[k], info[k]) for k in TWIN_PARAMS]
+                counts = {c: (int(pt[k]), int((run.conditions[c]['responses'].to_numpy(dtype=float) > 0.5).sum()))
+                          for c, k in TWIN_COUNTS.items()}
+                same = pt.get('same_as_apl16_read')
+                rec.update(compared=True, params_equal=not any(n for n, _ in diff),
+                           n_params_differing=sum(n for n, _ in diff), params_max_rel_diff=max(d for _, d in diff),
+                           counts_equal=all(p == q for p, q in counts.values()),
+                           **{f'n_{c}_{s}': x for c, pq in counts.items() for s, x in zip(('point', 'run'), pq)},
+                           recorded_same=None if not same else bool(same.get('params_equal')
+                                                                    and same.get('counts_equal')),
+                           recorded_twin=None if not same else same.get('tag'), point_file=pt.get('point_file'),
+                           run_tag=getattr(run, 'tag', None))
+                rec['equal'] = bool(rec['params_equal'] and rec['counts_equal'])
             rows.append(rec)
     df = pd.DataFrame(rows)
     c = [r for r in rows if r['compared']]
-    summary = dict(n=len(rows), n_compared=len(c), n_equal=sum(r['equal'] for r in c),
-                   n_cross_build=sum(r['cross_build'] for r in c),
+
+    def name(r):
+        return f"{r['variant']}_{r['wiring']}"
+    summary = dict(source='the saved runs (notes/E174_rulings_2.md)', n=len(rows), n_compared=len(c),
+                   n_equal=sum(r['equal'] for r in c), n_cross_build=sum(r['cross_build'] for r in c),
                    n_cross_build_equal=sum(r['cross_build'] and r['equal'] for r in c),
-                   differing=[f"{r['variant']}_{r['wiring']}" for r in c if not r['equal']],
-                   not_compared=[f"{r['variant']}_{r['wiring']}" for r in rows if not r['compared']])
+                   differing=[name(r) for r in c if not r['equal']],
+                   not_compared=[name(r) for r in rows if not r['compared']],
+                   tables_differing=[name(r) for r in rows if r.get('table_equal') is False],
+                   n_recorded_same=sum(r.get('recorded_same') is True for r in c),
+                   recorded_differing=[name(r) for r in c if r.get('recorded_same') is False],
+                   n_not_recorded=sum(r.get('recorded_same') is None for r in c))
     return df, summary
 
 
@@ -1797,8 +1936,11 @@ def _ruled_values(V, ruled: Mapping) -> None:
     tw = ruled.get('hold_twins') or {}
     for k in ('n', 'n_compared', 'n_equal', 'n_cross_build', 'n_cross_build_equal'):
         V.add('hold_twins', 'kc_soma', k, tw.get(k), panel='extended', half='all')
+    for k in ('n_recorded_same', 'n_not_recorded'):
+        V.add('hold_twins', 'kc_soma', k, tw.get(k), panel='extended', half='all')
     if tw:
-        V.add('hold_twins', 'kc_soma', 'n_differing', len(tw.get('differing') or []), panel='extended', half='all')
+        for k in ('differing', 'not_compared', 'tables_differing', 'recorded_differing'):
+            V.add('hold_twins', 'kc_soma', f'n_{k}', len(tw.get(k) or []), panel='extended', half='all')
     ties = ruled.get('near_ties')
     if ties is not None:
         V.add('near_ties', 'stage', 'n', len(ties))
@@ -1853,7 +1995,9 @@ def part_score(log=print) -> dict:
     enters none of the three other classes; megamat along the gain (`megamat_along_gain`), the named cells against the
     fitted model (`against_fitted`), the extended reads' holds against their twins (`hold_twins`), the record's check
     (`record_check`) and the near-ties (`near_ties`) beside; the letter waits while the record's check or a twin
-    fails.
+    fails. With the second ruling (notes/E174_rulings_2.md; `require_rulings_2`, `require_first_score_kept`): the hold
+    twins are read from the saved runs (`hold_twins`), and the letter also waits on a twin not compared or recorded
+    as differing at its read.
     Writes classes.json (with SCORE_JUDGMENTS and the rulings), score_megamat.csv, score_megamat_views.csv,
     score_panels.csv, score_hold_twins.csv,
     score_panels_all_views.csv, score_panels_e137.csv, score_apl16.csv, score_realism.csv, score_max_counts.csv,
@@ -1874,6 +2018,8 @@ def part_score(log=print) -> dict:
     require_identity()
     require_reads(lock)
     rul = require_rulings(lock)
+    rul2 = require_rulings_2(lock)
+    require_first_score_kept()
     named = list(require_named()['named'])
     c_settings_ = list(require_c_list()['settings'])
     names, arms = score_names(named), ratio_arms(named)
@@ -1956,8 +2102,11 @@ def part_score(log=print) -> dict:
                                   family_low_on=float(np.median(list(fam_low.values()))),
                                   F_a1000_g1_T=mean_T('F_a1000_g1'), F_a3141_g1_T=mean_T('F_a3141_g1')),
                              classes.get(FITTED, {}).get('cls'))
+        # the second ruling: the letter waits on a twin that differs in the saved runs, cannot be compared from them,
+        # or was recorded as differing at its read
         waits = [k for k, bad in (('record_check', not check['passes']),
-                                  ('hold_twins', bool(twin_sum['differing']))) if bad]
+                                  ('hold_twins', bool(twin_sum['differing'] or twin_sum['not_compared']
+                                                      or twin_sum['recorded_differing']))) if bad]
         letters = outcome_letters(bool(ident.get('passes')), classes, adds, gain, weak, apl_strength, holds,
                                   waits=waits, against=against)
         ties = near_ties(adds, gain, weak, apl_strength)
@@ -1988,7 +2137,9 @@ def part_score(log=print) -> dict:
                         family_low_on=float(np.median(list(fam_low.values()))) if fam_low else np.nan),
         outcome=letters, classes=classes, adds_to_fitted=adds, does_not_see_gain=gain, recovers_weak=weak,
         reads_apl_strength=apl_strength, holds=holds,
-        rulings_sha256=rul['sha256'], rulings=rul.get('points'), megamat_along_gain=along, against_fitted=against,
+        rulings_sha256=rul['sha256'], rulings=rul.get('points'),
+        rulings_2_sha256=rul2['sha256'], rulings_2=rul2.get('points'),
+        megamat_along_gain=along, against_fitted=against,
         hold_twins=twin_sum, record_check=check, near_ties=ties,
         left_out_for_holds=dict(failed=failed, arms_left_out=[a for a in arms if a not in arms_ok]),
         weak_not_read=[v for v in ext_names if v not in full],
@@ -2029,11 +2180,14 @@ def part_score(log=print) -> dict:
     _write_json(d / 'provenance_score.json', dict(
         part='score', script=SCRIPT, lock_sha256=lock['sha256'], e134_lock=R.require_lock().get('sha256'),
         gate_measure=(gate.get('gate') or {}).get('measure'), identity_time=ident.get('time'),
-        olfsysm_builds=_olfsysm_builds(d), n_reads=int(len(reads)), seconds=round(time.time() - t0, 1), host=_host(),
+        olfsysm_builds=_olfsysm_builds(d), n_reads=int(len(reads)), seconds=round(time.time() - t0, 1),
+        rulings_2_sha256=rul2['sha256'],
+        first_score=FIRST_SCORE_DIR if (d / FIRST_SCORE_DIR).exists() else None, host=_host(),
         time=_now(), **commits))
     log(f'{LABEL} score: written ({time.time() - t0:.0f} s): outcome {letters["letter"]}, beside {letters["beside"]}, '
-        f'waits {letters["letter_waits"]}, {len(ties)} near-tie(s), twins {twin_sum["n_equal"]} of '
-        f'{twin_sum["n_compared"]} equal ({twin_sum["n_cross_build"]} across builds)')
+        f'waits {letters["letter_waits"]}, {len(ties)} near-tie(s), twins from {twin_sum["source"]}: '
+        f'{twin_sum["n_equal"]} of {twin_sum["n_compared"]} equal ({twin_sum["n_cross_build"]} across builds), '
+        f'{len(twin_sum["tables_differing"])} tables\' rows differing')
     return letters
 
 
@@ -2268,14 +2422,14 @@ def write_variants(arch: Optional[Path] = None) -> pd.DataFrame:
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--part', required=True,
-                    choices=('lock', 'identity', 'A', 'name', 'B', 'c_list', 'C', 'rulings', 'score', 'variants',
-                             'list'))
+                    choices=('lock', 'identity', 'A', 'name', 'B', 'c_list', 'C', 'rulings', 'rulings2', 'score',
+                             'variants', 'list'))
     ap.add_argument('--lane', default=None)
     ap.add_argument('--reverse', action='store_true')
     ap.add_argument('--reclaim', action='store_true')
     ap.add_argument('--index', nargs='+', help="--part A|B|C: reads of the part's list ('<i>' or '<i>-<j>')")
     ap.add_argument('--list-part', default='A', choices=PARTS, help='--part list: the part whose read list is printed')
-    ap.add_argument('--source', help="--part rulings: the planner's rulings record (JSON) to write")
+    ap.add_argument('--source', help="--part rulings, rulings2: the planner's rulings record (JSON) to write")
     a = ap.parse_args(argv)
     if a.part == 'lock':
         write_lock()
@@ -2303,6 +2457,10 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         if not a.source:
             ap.error('--part rulings needs --source')
         make_rulings_record(Path(a.source))
+    elif a.part == 'rulings2':
+        if not a.source:
+            ap.error('--part rulings2 needs --source')
+        make_rulings_2_record(Path(a.source))
     else:
         try:
             rec = part_score(log=lambda s: print(s, flush=True))
@@ -2312,7 +2470,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         out = {k: rec.get(k) for k in ('letter', 'letter_waits', 'beside', 'cells_adding', 'adds_other_class')}
         out.update(near_ties=cl.get('near_ties'),
                    hold_twins={k: (cl.get('hold_twins') or {}).get(k)
-                               for k in ('n_compared', 'n_equal', 'n_cross_build', 'n_cross_build_equal', 'differing')})
+                               for k in ('source', 'n_compared', 'n_equal', 'n_cross_build', 'n_cross_build_equal',
+                                         'differing', 'not_compared', 'tables_differing', 'recorded_differing')})
         print(json.dumps(out, indent=1, default=_json_default), flush=True)
 
 

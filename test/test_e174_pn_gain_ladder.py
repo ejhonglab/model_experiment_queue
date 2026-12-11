@@ -557,27 +557,189 @@ def test_record_check():
     assert not E.record_check({k: v for k, v in plus.items() if k != 'flies'}, 'holds')['passes']
 
 
-def test_hold_twins(monkeypatch):
-    monkeypatch.setattr(E, 'on_record', lambda n, p, w: None)
-    base = dict(thr_factor=2.0, apl_factor=1.5, rate_on=0.0915, rate_off=0.2, host='h')
+PARAMS = dict(fixed_thr=87.9591814386304, wAPLKC_scale=0.6141115099444866, wKCAPL_scale=0.0003545678463880957)
+PARAMS_OFF = dict(fixed_thr=87.9591814386304, wAPLKC_scale=0.0, wKCAPL_scale=0.00018563519210138416)
 
-    def row(v, panel, w, commit, **k):
-        return dict(base, tag=E.read_tag(E.Read(v, panel, w)), variant=v, panel=panel, wiring=w,
-                    pyolfsysm_commit=commit, **k)
+
+class _Run:
+    """A saved APL16 run as `load_apl16_run` gives it: its tag, its record (`info`) and its response matrices."""
+
+    def __init__(self, n_on=10, n_off=20, params=PARAMS, params_off=PARAMS_OFF, tag='t'):
+        self.tag = tag
+        self.info = {k: v for k, v in (('params', params), ('params_off', params_off)) if v is not None}
+
+        def resp(n):
+            x = np.zeros(160)
+            x[:n] = 1.0
+            return pd.DataFrame(x.reshape(10, 16))
+        self.conditions = dict(on=dict(responses=resp(n_on)), off=dict(responses=resp(n_off)))
+
+
+def _point(n_on=10, n_off=20, params=PARAMS, params_off=PARAMS_OFF, complete=True, same=True):
+    """An extended read's point record; `same` its own record of the comparison (True, False or None: not made)."""
+    rec = dict(params=dict(params), params_off=dict(params_off), n_on=n_on, n_off=n_off, complete=complete,
+               point_file='archive:inhadd1000/x_point.json')
+    if same is not None:
+        rec['same_as_apl16_read'] = dict(tag='t', params_equal=bool(same), counts_equal=True)
+    return rec
+
+
+def _twin_rows(names, drift=(), commits=None):
+    """The reads tables' rows of the twins: equal unless (name, wiring) is in `drift` (the extended row's apl_factor
+    as hal-1's table holds it against the twin's); `commits` (name, wiring) -> the extended row's commit."""
     rows = []
-    for w in S8:
-        rows.append(row('BK_a1000_g0p36', 'apl16', w, 'b1e89d7aaaaaaa'))
-        rows.append(row('BK_a1000_g0p36', E.EXTENDED, w, 'cde8ac3bbbbbbb' if w in T else 'b1e89d7aaaaaaa'))
-    rows.append(row('BK_a1000_g2p4', 'apl16', 'P3', 'b1e89d7aaaaaaa'))
-    rows.append(row('BK_a1000_g2p4', E.EXTENDED, 'P3', 'b1e89d7aaaaaaa', apl_factor=1.5000001))
-    rows.append(row('BK_a1000_g2p4', 'apl16', 'P4', 'b1e89d7aaaaaaa'))
-    rows.append(row('BK_a1000_g2p4', E.EXTENDED, 'P4', 'b1e89d7aaaaaaa', thr_factor=np.nan))
-    df, sm = E.hold_twins(['BK_a1000_g0p36', 'BK_a1000_g2p4'], pd.DataFrame(rows))
-    assert len(df) == 16 and sm['n'] == 16 and sm['n_compared'] == 9 and sm['n_equal'] == 8
-    assert sm['n_cross_build'] == 4 and sm['n_cross_build_equal'] == 4
-    assert sm['differing'] == ['BK_a1000_g2p4_P3']
-    assert 'BK_a1000_g2p4_P4' in sm['not_compared'] and 'BK_a1000_g2p4_real' in sm['not_compared']
-    assert len(sm['not_compared']) == 7
+    for v in names:
+        for w in S8:
+            base = dict(thr_factor=3.1474150031613046, rate_on=0.0696810046189376, rate_off=0.1536157621247113, host='h')
+            ap = 1.910024938560408 if (v, w) in drift else 1.9100249385604073
+            rows.append(dict(base, tag=E.read_tag(E.Read(v, 'apl16', w)), apl_factor=1.9100249385604073,
+                             pyolfsysm_commit='b1e89d7aaaaaaa'))
+            rows.append(dict(base, tag=E.read_tag(E.Read(v, E.EXTENDED, w)), apl_factor=ap,
+                             pyolfsysm_commit=(commits or {}).get((v, w), 'b1e89d7aaaaaaa')))
+    return pd.DataFrame(rows)
+
+
+def test_hold_twins_from_the_saved_runs(monkeypatch):
+    """The second ruling: the extended read's record against its APL16 twin's saved run, equal exactly (parameters of
+    both conditions and both response counts); the tables' rows and the reads' own records beside, deciding nothing."""
+    monkeypatch.setattr(E, 'on_record', lambda n, p, w: None)
+    g1, g0, g2 = 'BK_a1000_g1', 'BK_a1000_g0p36', 'BK_a1000_g2p4'
+    points = {(v, w): _point() for v in (g1, g0, g2) for w in S8}
+    runs = {(v, w): _Run() for v in (g1, g0, g2) for w in S8}
+    points[(g1, 'P4')] = _point(params=dict(PARAMS, wAPLKC_scale=0.6141115099444867))     # its last place
+    points[(g1, 'M2')] = _point(params=dict(PARAMS, extra=1.0))                           # a key in one only
+    points[(g1, 'M3')] = _point(n_off=21)                                                 # a count off by one
+    points[(g0, 'real')] = None                                                           # no record
+    points[(g0, 'P1')] = _point(complete=False)
+    runs[(g0, 'P2')] = None                                                               # no run
+    runs[(g0, 'M1')] = _Run(params_off=None)
+    points[(g2, 'P1')] = _point(same=None)
+    points[(g2, 'P2')] = _point(same=False)
+    reads = _twin_rows((g1, g0, g2), drift={(g1, 'P3')}, commits={(g2, 'P3'): 'cde8ac3bbbbbbb'})
+    df, sm = E.hold_twins([g1, g0, g2], reads, point_of=lambda v, w: points[(v, w)],
+                          run_of=lambda v, w: runs[(v, w)])
+    assert sm['source'].startswith('the saved runs') and sm['n'] == 24 and sm['n_compared'] == 20
+    # hal-1's drift in the table: the twin is equal in the saved runs, the rows differ beside
+    assert f'{g1}_P3' in sm['tables_differing'] and f'{g1}_P3' not in sm['differing']
+    assert sm['tables_differing'] == [f'{g1}_P3']
+    assert sm['differing'] == [f'{g1}_P4', f'{g1}_M2', f'{g1}_M3']
+    t = df.set_index(['variant', 'wiring'])
+    assert t.loc[(g1, 'P4'), 'params_max_rel_diff'] > 0 and t.loc[(g1, 'P4'), 'n_params_differing'] == 1
+    assert t.loc[(g1, 'M2'), 'n_params_differing'] == 1 and not t.loc[(g1, 'M2'), 'params_equal']
+    assert not t.loc[(g1, 'M3'), 'counts_equal'] and t.loc[(g1, 'M3'), 'n_off_point'] == 21
+    assert t.loc[(g1, 'M3'), 'n_off_run'] == 20
+    assert sorted(sm['not_compared']) == sorted([f'{g0}_real', f'{g0}_P1', f'{g0}_P2', f'{g0}_M1'])
+    # the reads' own records: True, not made, False (the last in recorded_differing)
+    rec = {(r['variant'], r['wiring']): r for r in df.to_dict('records')}
+    assert rec[(g2, 'real')]['recorded_same'] is True and rec[(g2, 'P1')]['recorded_same'] is None
+    assert rec[(g2, 'P2')]['recorded_same'] is False and rec[(g2, 'P2')]['equal']
+    assert sm['recorded_differing'] == [f'{g2}_P2'] and sm['n_not_recorded'] == 1
+    assert sm['n_recorded_same'] == 20 - 1 - 1
+    # cross_build from the rows' commits, as before
+    assert t.loc[(g2, 'P3'), 'cross_build'] and sm['n_cross_build'] == 1 and sm['n_cross_build_equal'] == 1
+
+
+def test_extended_point(folders):
+    for where, w in (('arch', 'P3'), ('loc', 'P3'), ('loc', 'P4')):
+        d = folders / where / E.EXTENDED / 'BK_a1000_g1' / 'B' / 'inhadd1000'
+        d.mkdir(parents=True, exist_ok=True)
+        (d / f'{w}_point.json').write_text(json.dumps(dict(where=where, complete=True)))
+    a = E.extended_point('BK_a1000_g1', 'P3')
+    assert a['where'] == 'arch' and a['point_file'] == 'archive:inhadd1000/P3_point.json'
+    b = E.extended_point('BK_a1000_g1', 'P4')
+    assert b['where'] == 'loc' and b['point_file'] == 'local:inhadd1000/P4_point.json'
+    assert E.extended_point('BK_a1000_g1', 'M2') is None and E.extended_point('BK_a1000_g0p36', 'P3') is None
+
+
+def _first_record(folders, monkeypatch):
+    copy = folders / 'repo' / 'E174_rulings.json'
+    copy.parent.mkdir(exist_ok=True)
+    copy.write_text(json.dumps(_record()) + '\n')
+    monkeypatch.setattr(E, 'RULINGS_COPY', copy)
+    return copy
+
+
+def _record_2(first, lock_sha='L', **k):
+    return dict(dict(planner='a planner', lock_sha256=lock_sha, first_record_sha256=E._sha256_file(first),
+                     points={'builds': 'r'}), **k)
+
+
+def test_check_rulings_2(monkeypatch, folders):
+    first = _first_record(folders, monkeypatch)
+    lock = dict(sha256='L')
+    E.check_rulings_2(_record_2(first), lock)
+    with pytest.raises(PermissionError, match='another lock'):
+        E.check_rulings_2(_record_2(first, 'M'), lock)
+    with pytest.raises(PermissionError, match='another first record'):
+        E.check_rulings_2(_record_2(first, first_record_sha256='x' * 64), lock)
+    with pytest.raises(PermissionError, match='alone'):
+        E.check_rulings_2(_record_2(first, points={'builds': 'r', 'holds': 'r'}), lock)
+    with pytest.raises(PermissionError, match='planner'):
+        E.check_rulings_2(_record_2(first, planner=''), lock)
+
+
+def test_make_and_require_rulings_2(monkeypatch, folders):
+    from kcq import stage_readings as R
+    first = _first_record(folders, monkeypatch)
+    copy = folders / 'repo' / 'E174_rulings_2.json'
+    shared = folders / 'shared'
+    (shared / 'notes').mkdir(parents=True)
+    monkeypatch.setattr(E, 'RULINGS_2_COPY', copy)
+    monkeypatch.setattr(E.H, 'shared_dir', lambda: shared)
+    monkeypatch.setattr(E, 'require_lock', lambda: dict(sha256='L'))
+    src = folders / 'src2.json'
+    src.write_text(json.dumps(_record_2(first)))
+    with pytest.raises(FileNotFoundError, match='E174_rulings_2.md'):
+        E.make_rulings_2_record(src, log=lambda s: None)
+    assert not copy.exists()
+    (shared / E.RULINGS_2_NOTE).write_text('# E174: rulings (2)\n')
+    E.make_rulings_2_record(src, log=lambda s: None)
+    txt = copy.read_bytes()
+    assert (E.out_dir() / E.RULINGS_2_NAME).read_bytes() == txt
+    E.make_rulings_2_record(src, log=lambda s: None)
+    assert copy.read_bytes() == txt
+    src.write_text(json.dumps(_record_2(first, planner='another')))
+    with pytest.raises(RuntimeError, match='exists and differs'):
+        E.make_rulings_2_record(src, log=lambda s: None)
+    monkeypatch.setattr(R, '_committed', lambda p: False)
+    with pytest.raises(PermissionError, match='not committed'):
+        E.require_rulings_2(dict(sha256='L'))
+    monkeypatch.setattr(R, '_committed', lambda p: True)
+    assert E.require_rulings_2(dict(sha256='L'))['sha256'] == E._sha256_file(copy)
+    (E.out_dir() / E.RULINGS_2_NAME).write_text('{}')
+    with pytest.raises(PermissionError, match='differs'):
+        E.require_rulings_2(dict(sha256='L'))
+    copy.unlink()
+    with pytest.raises(PermissionError, match='no second ruling'):
+        E.require_rulings_2(dict(sha256='L'))
+
+
+def test_part_score_refuses_without_rulings_2(monkeypatch, folders):
+    """The first record's refusal comes first; with it in, the score refuses without the second record."""
+    monkeypatch.setattr(E, 'require_lock', lambda: dict(sha256='L', part_a=dict(tags=[])))
+    monkeypatch.setattr(E, 'RULINGS_COPY', folders / 'none' / 'E174_rulings.json')
+    monkeypatch.setattr(E, 'RULINGS_2_COPY', folders / 'none' / 'E174_rulings_2.json')
+    E._write_json(E.identity_path(), dict(passes=True, records={s: {} for s in E.IDENTITY_SETTINGS}))
+    monkeypatch.setattr(E, 'missing_reads', lambda lock, root=None: {})
+    with pytest.raises(PermissionError, match='no rulings'):
+        E.part_score(log=lambda s: None)
+    monkeypatch.setattr(E, 'require_rulings', lambda lock: dict(sha256='R', points={}))
+    with pytest.raises(PermissionError, match='no second ruling'):
+        E.part_score(log=lambda s: None)
+
+
+def test_require_first_score_kept(folders):
+    E.require_first_score_kept()                                    # no classes.json
+    E._write_json(E.out_dir() / 'classes.json', dict(hold_twins=dict(n=24, differing=['x'])))
+    with pytest.raises(PermissionError, match=E.FIRST_SCORE_DIR):
+        E.require_first_score_kept()
+    (E.out_dir() / E.FIRST_SCORE_DIR).mkdir()
+    (E.out_dir() / E.FIRST_SCORE_DIR / 'classes.json').write_text('{}')
+    E.require_first_score_kept()                                    # kept
+    import shutil
+    shutil.rmtree(E.out_dir() / E.FIRST_SCORE_DIR)
+    E._write_json(E.out_dir() / 'classes.json', dict(hold_twins=dict(source='the saved runs', n=24)))
+    E.require_first_score_kept()                                    # over a second score
 
 
 def test_against_fitted():
@@ -836,10 +998,12 @@ def _synthetic_sets(allv, named):
                 beside={'kc_soma_without_aa': wo}, e137=pd.DataFrame(), wo=pd.DataFrame([dict(arm='family', row='P3')]))
 
 
-def _score_planted(monkeypatch, folders, fail_extended=None):
+def _score_planted(monkeypatch, folders, fail_extended=None, twins='equal'):
     """part_score on made-up values (E139's score_sets, the readings beside, the holds and the rulings planted; the
     references agree with QUOTED); `fail_extended` a named cell whose extended read on P3 fails its hold (a factor at
-    a bound, its twin equal). Returns the outcome, classes.json, the folder and what score_sets saw."""
+    a bound, its twin equal); `twins` the saved runs' twins: 'equal', 'not_compared' (one record missing),
+    'recorded_differing' (one read's own record says it differed) or 'drift' (one table row drifted, the saved runs
+    equal). Returns the outcome, classes.json, the folder and what score_sets saw."""
     from experiments import E139_normalization_ladder as L
     from kcq import stage_readings as R
     named = ['BK_a1000_g1', 'BK_a1000_g0p36', 'BK_a1000_g2p4']
@@ -867,6 +1031,16 @@ def _score_planted(monkeypatch, folders, fail_extended=None):
                                                                                       for r in E.part_a_reads()]),
                                                         judgments=['j']))
     monkeypatch.setattr(E, 'require_rulings', lambda lock: dict(_record(lock['sha256']), sha256='R'))
+    monkeypatch.setattr(E, 'require_rulings_2', lambda lock: dict(planner='p', points={'builds': 'r'}, sha256='R2'))
+    odd = ('BK_a1000_g0p36', 'P3')
+    monkeypatch.setattr(E, 'extended_point', lambda v, w: None if (twins == 'not_compared' and (v, w) == odd)
+                        else _point(same=False if (twins == 'recorded_differing' and (v, w) == odd) else True))
+    monkeypatch.setattr(E, 'load_apl16_run', lambda v, w: _Run())
+    if twins == 'drift':
+        for r in rows:
+            if r['tag'] == E.read_tag(E.Read(*odd[:1], E.EXTENDED, odd[1])):
+                r.update(apl_factor=1.5000000000000002)
+        pd.DataFrame(rows).to_csv(root / 'reads_h_l.csv', index=False)
     monkeypatch.setattr(F, 'require_gate', lambda: dict(gate=dict(measure=dict(views=['strength']))))
     monkeypatch.setattr(F, 'out_dir', lambda: folders / 'e136')
     monkeypatch.setattr(F, '_commits', lambda: dict(queue_commit='q'))
@@ -948,6 +1122,8 @@ def test_part_score_end_to_end(monkeypatch, folders):
     # the twins: 24 compared, equal, 12 across the two builds
     tw = rec['hold_twins']
     assert (tw['n_compared'], tw['n_equal'], tw['n_cross_build'], tw['differing']) == (24, 24, 12, [])
+    assert tw['source'].startswith('the saved runs') and tw['tables_differing'] == [] and tw['n_recorded_same'] == 24
+    assert rec['rulings_2_sha256'] == 'R2' and rec['rulings_2'] == {'builds': 'r'}
     assert 'BK_a1000' in rec['megamat_along_gain'] and isinstance(rec['near_ties'], list)
     # the failed hold at the end of part A gives (g) and no class
     last = E.part_a_reads()[-1].variant
@@ -988,8 +1164,27 @@ def test_part_score_end_to_end(monkeypatch, folders):
     assert val(arm='BK_a1000_g0p36', stage='stage', statistic='against_fitted_change_T') == pytest.approx(-0.034)
     assert val(arm='BK_a1000_g2p4', stage='stage', statistic='along_gain_change_T_vs_BK_a1000_g1') == \
         pytest.approx(-0.003)
+    assert val(arm='hold_twins', statistic='n_recorded_same') == 24
+    assert val(arm='hold_twins', statistic='n_tables_differing') == 0
     prov = json.loads((root / 'provenance_score.json').read_text())
     assert prov['lock_sha256'] == 'L' and prov['e134_lock'] == 'e134' and prov['olfsysm_builds'] == {}
+    assert prov['rulings_2_sha256'] == 'R2' and prov['first_score'] is None
+
+
+@pytest.mark.parametrize('twins, waits', [('not_compared', ['hold_twins']), ('recorded_differing', ['hold_twins']),
+                                          ('drift', [])])
+def test_part_score_twin_waits(monkeypatch, folders, twins, waits):
+    """The second ruling's waits: a twin not compared from the saved runs, or recorded as differing at its read,
+    makes the letter wait; a drift in the tables' rows alone does not."""
+    out, rec, root, seen = _score_planted(monkeypatch, folders, twins=twins)
+    assert out['letter_waits'] == waits and (out['letter'] is None) == bool(waits)
+    tw = rec['hold_twins']
+    if twins == 'not_compared':
+        assert 'BK_a1000_g0p36_P3' in tw['not_compared'] and tw['differing'] == []
+    elif twins == 'recorded_differing':
+        assert tw['recorded_differing'] == ['BK_a1000_g0p36_P3'] and tw['differing'] == []
+    else:
+        assert tw['tables_differing'] == ['BK_a1000_g0p36_P3'] and tw['differing'] == [] and out['letter'] == 'a'
 
 
 def test_part_score_holds_leave_out(monkeypatch, folders):
