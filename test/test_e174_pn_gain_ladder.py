@@ -323,3 +323,390 @@ def test_write_variants(folders):
     x = df.loc['M2']
     assert x.reading == 'extended' and x.ratio == 2.9 and x.calyx == 'A1' and x.pn_inhadd == 1017.3
     assert (E.out_dir() / 'variants.csv').exists()
+
+
+# ---------------------------------------------------------------------------
+# the score
+
+T, S8 = F.T_WIRINGS, F.WIRINGS
+STAGES = tuple(F.LOSS_STAGES)
+
+
+def _vals(stage, **st):
+    """One wiring's megamat values: the stage error and each stage's (default the stage error)."""
+    return dict(stage=stage, downstream=stage, **{s: st.get(s, stage) for s in STAGES})
+
+
+def _mega(spec):
+    """Per name, per wiring, `_vals`: `spec` maps a name to a stage error (every wiring) or to a per-wiring mapping."""
+    out = {}
+    for v, x in spec.items():
+        out[v] = {w: (_vals(x) if not isinstance(x, dict) else _vals(**x[w]) if isinstance(x[w], dict)
+                      else _vals(x[w])) for w in S8}
+    return out
+
+
+def test_missing_reads_names_every_one(monkeypatch, folders):
+    """The score refuses while a listed read (parts A, B, C) has no row, or a run on record is not saved, and names
+    each; nothing is written before."""
+    named = ['BK_a1000_g1', 'BK_a1000_g0p36', 'BK_a1000_g2p4']
+    root = E.out_dir()
+    (root / 'named.json').write_text(json.dumps(dict(named=named)))
+    (root / 'c_list.json').write_text(json.dumps(dict(settings=['BK_a1000_g0p36'])))
+    rec_dir = folders / 'rec'
+    rec_dir.mkdir()
+    (rec_dir / 'saved_megamat_P3_run.json').write_text('{}')
+    monkeypatch.setattr(E, 'on_record', lambda n, p, w: (f'saved_{p}_{w}', [rec_dir])
+                        if n == 'F_a1000_g1' and p == 'megamat' and w in ('P3', 'P4') else None)
+    lock = dict(part_a=dict(tags=['x_megamat_real', 'y_megamat_P3']))
+    b = [E.read_tag(r) for r in E.part_b_reads(named)]
+    c = [E.read_tag(r) for r in E.part_c_reads(['BK_a1000_g0p36'])]
+    assert len(b) == 80 and len(c) == 32
+    done = ['x_megamat_real'] + b[:-1] + c[1:]
+    pd.DataFrame(dict(tag=done)).to_csv(root / 'reads_h_l.csv', index=False)
+    miss = E.missing_reads(lock)
+    assert miss == {'A': ['y_megamat_P3'], 'B': [b[-1]], 'C': [c[0]], 'on record': ['saved_megamat_P4']}
+    with pytest.raises(E.ReadsMissing) as e:
+        E.require_reads(lock)
+    msg = str(e.value)
+    assert '4 read(s)' in msg and all(t in msg for t in ('y_megamat_P3', b[-1], c[0], 'saved_megamat_P4'))
+    pd.DataFrame(dict(tag=done + ['y_megamat_P3', b[-1], c[0]])).to_csv(root / 'reads_h_l.csv', index=False)
+    (rec_dir / 'saved_megamat_P4_run.json').write_text('{}')
+    assert E.missing_reads(lock) == {}
+    E.require_reads(lock)
+    # before c_list.json, part C's list itself is missing
+    (root / 'c_list.json').unlink()
+    assert E.missing_reads(lock)['C'][0].startswith('(no list yet')
+
+
+def test_part_score_refuses_before_writing(monkeypatch, folders):
+    monkeypatch.setattr(E, 'require_lock', lambda: dict(sha256='L', part_a=dict(tags=['t_megamat_real'])))
+    E._write_json(E.identity_path(), dict(passes=True, records={s: {} for s in E.IDENTITY_SETTINGS}))
+    monkeypatch.setattr(E, 'on_record', lambda n, p, w: None)
+    (E.out_dir() / 'named.json').write_text(json.dumps(dict(named=['F_a3141_g2p4', 'BK_a1000_g1', 'F_a1000_g1'])))
+    (E.out_dir() / 'c_list.json').write_text(json.dumps(dict(settings=[])))
+    before = sorted(p.name for p in E.out_dir().iterdir())
+    with pytest.raises(E.ReadsMissing, match='t_megamat_real'):
+        E.part_score(log=lambda s: None)
+    with pytest.raises(SystemExit, match='the score refuses'):
+        E.main(['--part', 'score'])
+    assert sorted(p.name for p in E.out_dir().iterdir()) == before
+    # a failed identity writes outcome (z) and stops
+    E._write_json(E.identity_path(), dict(passes=False, records={}))
+    assert E.part_score(log=lambda s: None)['letter'] == 'z'
+    assert json.loads((E.out_dir() / 'classes.json').read_text())['outcome']['letter'] == 'z'
+
+
+def test_adds_to_fitted():
+    mega = _mega({'A1': 0.934, 'BK_a1000_g1': 0.915, 'BK_a1000_g2p4': 0.900, 'F_a1000_g1': 0.95,
+                  'BK_a3141_g1': {w: 0.88 + (0.12 if w == 'P3' else 0.0) for w in S8}})
+    a = E.adds_to_fitted(mega, 0.0201, ['BK_a1000_g1', 'BK_a1000_g2p4', 'F_a1000_g1', 'BK_a3141_g1', 'A1', 'x'])
+    assert set(a) == {'BK_a1000_g1', 'BK_a1000_g2p4', 'F_a1000_g1', 'BK_a3141_g1'}
+    # -0.019 is not below -2 SE (2 x 0.01005); -0.034 is below it and below -0.020; +0.016 is not
+    assert not a['BK_a1000_g1']['adds'] and a['BK_a1000_g1']['change'] == pytest.approx(-0.019)
+    assert a['BK_a1000_g2p4']['adds'] and not a['F_a1000_g1']['adds']
+    # the mean is -0.024 but the changes' spread over T makes the SE 0.03: not beyond 2 SE
+    assert a['BK_a3141_g1']['change'] == pytest.approx(-0.024) and a['BK_a3141_g1']['se'] == pytest.approx(0.03)
+    assert not a['BK_a3141_g1']['adds']
+    assert a['BK_a1000_g2p4']['se'] == pytest.approx(0.01005)
+    # a variant read on fewer than the four T wirings is incomplete and does not add
+    mega['BK_a1000_g6'] = {w: _vals(0.8) for w in ('P3', 'P4', 'M2')}
+    assert not E.adds_to_fitted(mega, 0.0201, ['BK_a1000_g6'])['BK_a1000_g6']['adds']
+
+
+def test_gain_groups():
+    g = E.gain_groups(['BK_a1000_g2p4', 'BK_a1000_g1', 'BK_a1000_g0p36', 'F_a1000_g1', 'A1', 'family',
+                       'BK_a1000_g1_r1p6', 'BK_a1000_g6_r1p6', 'F_a3141_g6'])
+    assert g == {'BK_a1000': ['BK_a1000_g0p36', 'BK_a1000_g1', 'BK_a1000_g2p4'],
+                 'BK_a1000_r1p6': ['BK_a1000_g1_r1p6', 'BK_a1000_g6_r1p6']}
+
+
+def test_does_not_see_gain():
+    names = ['BK_a1000_g0p36', 'BK_a1000_g1', 'BK_a1000_g2p4']
+    mega = _mega({'BK_a1000_g0p36': 0.900, 'BK_a1000_g1': 0.905, 'BK_a1000_g2p4': 0.910, 'BK_a1000_g6': 0.95,
+                  'A1': 0.934, 'family': 1.05})
+    spreads = dict(stage=0.02, **{'validation2/validation2/on': 0.04, E.LOW_KEY: 0.004})
+    v2 = {'BK_a1000_g0p36': {w: 1.0 for w in S8}, 'BK_a1000_g1': {w: 1.02 for w in S8},
+          'BK_a1000_g2p4': {w: 1.05 for w in S8}}
+    readings = {'validation2/validation2/on': v2, E.LOW_KEY: {}}
+    g = E.does_not_see_gain(mega, readings, spreads, names)
+    r = g['BK_a1000']
+    assert r['variants'] == names and r['gains'] == [0.36, 1.0, 2.4] and len(r['pairs']) == 3
+    assert r['megamat_still'] and r['readings_moved'] == ['validation2/validation2/on'] and r['cls']
+    # validation2 moves 0.05 from x0.36 to x2.4, beyond 0.04; the neighbouring pairs move less
+    moved = {(p['lower'], p['higher']): p['moved'] for p in r['pairs']}
+    assert moved[('BK_a1000_g0p36', 'BK_a1000_g2p4')] == ['validation2/validation2/on']
+    assert moved[('BK_a1000_g0p36', 'BK_a1000_g1')] == []
+    # beside: megamat's range over every gain with megamat values (x6 included)
+    assert r['megamat_range_all_gains'] == pytest.approx(0.05) and 'BK_a1000_g6' in r['megamat_means_all_gains']
+    # megamat moving 0.020 or more along the gain: no class
+    mega2 = _mega({'BK_a1000_g0p36': 0.900, 'BK_a1000_g1': 0.905, 'BK_a1000_g2p4': 0.921, 'A1': 0.934})
+    assert not E.does_not_see_gain(mega2, readings, spreads, names)['BK_a1000']['cls']
+    # no held-out reading moving beyond its spread: no class; the low concentration counts as a reading
+    flat = {'validation2/validation2/on': {v: {w: 1.0 for w in S8} for v in names},
+            E.LOW_KEY: {'BK_a1000_g0p36': {w: 0.010 for w in S8}, 'BK_a1000_g2p4': {w: 0.016 for w in S8}}}
+    r = E.does_not_see_gain(mega, flat, spreads, names)['BK_a1000']
+    assert r['readings_moved'] == [E.LOW_KEY] and r['cls']
+    flat[E.LOW_KEY] = {}
+    assert not E.does_not_see_gain(mega, flat, spreads, names)['BK_a1000']['cls']
+    # a group needs two gains with a held-out reading
+    assert E.does_not_see_gain(mega, {'validation2/validation2/on': {'BK_a1000_g1': v2['BK_a1000_g1']}}, spreads,
+                               names) == {}
+
+
+def test_recovers_weak():
+    mega = _mega({'BK_a1000_g0p36': 0.900, 'BK_a1000_g1': 0.905, 'BK_a1000_g2p4': 0.930, 'A1': 0.934})
+    low = {'BK_a1000_g0p36': 0.016, 'BK_a1000_g1': 0.006, 'BK_a1000_g2p4': 0.020, 'A1': 0.010, 'F_a1000_g6': np.nan}
+    w = E.recovers_weak(mega, low, 0.02)
+    assert set(w) == {'BK_a1000_g0p36', 'BK_a1000_g1', 'BK_a1000_g2p4', 'A1'}
+    assert w['BK_a1000_g1']['reference'] and w['BK_a1000_g1']['cls'] is None and w['A1']['reference']
+    x = w['BK_a1000_g0p36']
+    assert x['against'] == 'BK_a1000_g1' and x['reaches'] and x['within'] and x['cls']
+    assert x['megamat']['change'] == pytest.approx(-0.005)
+    # 0.025 from the cell at x1: not within 0.020
+    assert w['BK_a1000_g2p4']['reaches'] and not w['BK_a1000_g2p4']['within'] and not w['BK_a1000_g2p4']['cls']
+    # under 0.015: no class
+    assert not E.recovers_weak(mega, {'BK_a1000_g0p36': 0.0149}, 0.02)['BK_a1000_g0p36']['cls']
+    # the cell at x1 not scored: incomplete, no class
+    assert not E.recovers_weak(_mega({'BK_a1000_g0p36': 0.9}), {'BK_a1000_g0p36': 0.02}, 0.02)['BK_a1000_g0p36']['cls']
+
+
+def test_reads_apl_strength():
+    spreads = dict(kc_claw=0.017, kc_soma=0.057)
+    up6 = {w: dict(stage=1.0, kc_soma=1.0 + (0.06 if i < 6 else 0.0)) for i, w in enumerate(S8)}
+    mixed = {w: dict(stage=1.0, kc_soma=1.0 + (0.06 if i < 4 else -0.06 if i < 7 else 0.0)) for i, w in enumerate(S8)}
+    claws = {w: dict(stage=1.0, kc_claw=1.0 - (0.02 if i < 7 else 0.0)) for i, w in enumerate(S8)}
+    mega = _mega({'A1': 1.0, 'BK_a1000_g1': 1.0, 'F_a1000_g1': 1.0, 'A1_r1p6': up6, 'BK_a1000_g1_r2p9': mixed,
+                  'F_a1000_g1_r1p6': claws})
+    a = E.reads_apl_strength(mega, spreads, ['A1_r1p6', 'BK_a1000_g1_r2p9', 'F_a1000_g1_r1p6'])
+    s = a['A1_r1p6']['stages']['kc_soma']
+    assert a['A1_r1p6']['setting'] == 'A1' and a['A1_r1p6']['ratio'] == 1.6
+    assert s['n_up'] == 6 and s['n_down'] == 0 and s['moves'] and a['A1_r1p6']['cls']
+    assert not a['A1_r1p6']['stages']['kc_claw']['moves']
+    # 4 up and 3 down: 7 beyond the spread, but not 6 in one direction
+    m = a['BK_a1000_g1_r2p9']['stages']['kc_soma']
+    assert m['n_beyond'] == 7 and not m['moves'] and not a['BK_a1000_g1_r2p9']['cls']
+    assert a['F_a1000_g1_r1p6']['stages']['kc_claw']['n_down'] == 7 and a['F_a1000_g1_r1p6']['cls']
+    # fewer than eight wirings: incomplete, no class
+    mega['A1_r2p9'] = {w: _vals(1.2) for w in S8[:7]}
+    assert not E.reads_apl_strength(mega, spreads, ['A1_r2p9'])['A1_r2p9']['cls']
+
+
+def test_outcome_letters():
+    cls = {'BK_a1000_g1': dict(cls='holds'), 'BK_a1000_g0p36': dict(cls='megamat only'),
+           'F_a3141_g1': dict(cls='does not improve'), 'BK_a1000_g1_r1p6': dict(cls='holds')}
+    none = dict()
+
+    def adds(*vs):
+        return {v: dict(adds=v in vs) for v in cls}
+    o = E.outcome_letters(True, cls, adds(), none, none, none, none)
+    assert o['letter'] == 'c' and o['beside'] == [] and o['text'] == E.OUTCOMES['c']
+    assert E.outcome_letters(True, cls, adds('BK_a1000_g0p36'), none, none, none, none)['letter'] == 'b'
+    assert E.outcome_letters(True, cls, adds('BK_a1000_g0p36', 'BK_a1000_g1'), none, none, none, none)['letter'] == 'a'
+    assert E.outcome_letters(False, cls, adds('BK_a1000_g1'), none, none, none, none)['letter'] == 'z'
+    # a ratio arm that adds is beside, not a cell: (c) still
+    o = E.outcome_letters(True, cls, adds('BK_a1000_g1_r1p6'), none, none, none, none)
+    assert o['letter'] == 'c' and o['ratio_arms_adding'] == ['BK_a1000_g1_r1p6']
+    # a cell that adds with another class: no letter of (a) to (c), for a planner
+    o = E.outcome_letters(True, cls, adds('F_a3141_g1'), none, none, none, none)
+    assert o['letter'] is None and o['adds_other_class'] == ['F_a3141_g1'] and o['note']
+    holds = {'F_a10000_g1': dict(failed=['F_a10000_g1_megamat_P3']), 'BK_a3141_g2p4': dict(failed=['t']),
+             'F_a1000_g6_r2p9': dict(failed=['u']), 'BK_a1000_g1': dict(failed=[])}
+    o = E.outcome_letters(True, cls, adds(), {'BK_a1000': dict(cls=True)}, {'BK_a1000_g0p36': dict(cls=True)},
+                          {'A1_r1p6': dict(cls=True), 'A1_r2p9': dict(cls=False)}, holds)
+    assert o['letter'] == 'c' and o['beside'] == ['d', 'e', 'f', 'g']
+    assert o['beside_names'] == dict(d=['BK_a1000'], e=['BK_a1000_g0p36'], f=['A1_r1p6'],
+                                     g=['F_a10000_g1', 'F_a1000_g6_r2p9'])
+    assert o['holds_failed_elsewhere'] == ['BK_a3141_g2p4'] and set(o['beside_texts']) == {'d', 'e', 'f', 'g'}
+
+
+def test_holds_of(monkeypatch):
+    ok = dict(rate_on=0.0915, frac_on_target=0.0915, rate_off=0.2, frac_off_target=0.2, at_bound_thr=False,
+              at_bound_apl='False')
+    reads = pd.DataFrame([dict(ok, tag='BK_a1000_g2p4_megamat_P3', variant='BK_a1000_g2p4'),
+                          dict(ok, tag='BK_a1000_g2p4_extended_P3', variant='BK_a1000_g2p4', at_bound_apl='True'),
+                          dict(ok, tag='BK_a1000_g2p4_apl16_P3', variant='BK_a1000_g2p4', rate_off=0.21),
+                          dict(ok, tag='F_a10000_g6_megamat_P3', variant='F_a10000_g6')])
+    monkeypatch.setattr(E, 'on_record', lambda n, p, w: (f'rec_{p}_{w}', []) if n == 'BK_a1000_g1' and w == 'P3'
+                        and p in ('megamat', 'apl16') else None)
+    monkeypatch.setattr(E, 'on_record_row', lambda n, p, w: dict(ok, tag=f'rec_{p}_{w}') if p == 'megamat' else None)
+    h = E.holds_of('BK_a1000_g2p4', reads)
+    assert h['failed'] == ['BK_a1000_g2p4_extended_P3', 'BK_a1000_g2p4_apl16_P3'] and h['n_rows'] == 3
+    assert E.holds_of('F_a10000_g6', reads) == dict(failed=[], n_rows=1, no_row=[])
+    assert E.holds_of('BK_a1000_g1', reads) == dict(failed=[], n_rows=1, no_row=['rec_apl16_P3'])
+
+
+def test_score_labels(monkeypatch):
+    monkeypatch.setattr(E, '_LABELS', {})
+    monkeypatch.setattr(F, 'fitted_z', lambda arm: dict(aplpn=np.log(0.155), kckc=np.log(3.24), inhadd=3.48,
+                                                        inhsc=np.log(1.09)))
+    assert E.score_labels('BK_a3141_g2p4_r1p6') == dict(setting='BK_a3141_g2p4', calyx='BK', term=3141.0, gain=2.4,
+                                                        ratio=1.6)
+    f = E.score_labels('family')
+    assert f['calyx'] == 'family' and f['term'] == pytest.approx(31.4088) and np.isnan(f['gain'])
+    a = E.score_labels('A1_r2p9')
+    assert a['setting'] == 'A1' and a['gain'] == pytest.approx(1.09) and a['ratio'] == 2.9
+    assert E.score_names(['BK_a1000_g1', 'F_a1000_g1', 'BK_a1000_g2p4'])[24:] == [
+        'BK_a1000_g1_r1p6', 'BK_a1000_g1_r2p9', 'F_a1000_g1_r1p6', 'F_a1000_g1_r2p9', 'BK_a1000_g2p4_r1p6',
+        'BK_a1000_g2p4_r2p9', 'A1_r1p6', 'A1_r2p9']
+
+
+def test_realism_rows():
+    apl = pd.DataFrame([dict(variant='v', wiring='P3', rate_on=0.068, rate_off=0.15, rate_ratio=0.15 / 0.068,
+                             rate_rho_on=0.5, rate_rho_off=0.4, opk_on_tv=0.1, opk_off_tv=0.1, realism_flag='',
+                             max_count_on=60.0, max_count_off=90.0),
+                        dict(variant='v', wiring='P4', rate_on=0.09, rate_off=0.30, rate_ratio=0.30 / 0.09,
+                             rate_rho_on=0.3, rate_rho_off=0.4, opk_on_tv=0.2, opk_off_tv=0.3,
+                             realism_flag='APL-on response rate 0.090', max_count_on=60.0, max_count_off=90.0)])
+    r = E.realism_rows(apl).set_index('wiring')
+    assert r.loc['P3', ['in_rate_on', 'in_ratio', 'in_rate_rho_on', 'in_opk_on', 'in_opk_off']].all()
+    assert not r.loc['P3', 'flagged'] and r.loc['P4', 'flagged']
+    assert not r.loc['P4', ['in_rate_on', 'in_ratio', 'in_rate_rho_on', 'in_opk_on', 'in_opk_off']].any()
+    assert E.realism_rows(pd.DataFrame()).empty
+
+
+def _synthetic_sets(allv, named):
+    """E139's `score_sets` output for `allv`, made up: megamat values per wiring and half, the held-out panels and APL16
+    rows for the named cells, the fitted model and the family, the spreads, the guard and aa's entry beside."""
+    level = {'family': 1.05, 'A1': 0.934}
+    for i, v in enumerate(allv):
+        level.setdefault(v, 0.95 + 0.002 * i)
+    level.update({'BK_a1000_g1': 0.905, 'BK_a1000_g0p36': 0.900, 'BK_a1000_g2p4': 0.902})
+    mega = {v: {w: _vals(level[v]) for w in S8} for v in allv}
+    mega_fit = {v: {w: _vals(level[v] - 0.01) for w in S8} for v in allv}
+    mrows = []
+    for v in allv:
+        for half, m in (('held', mega), ('fit', mega_fit), ('all', mega)):
+            for w in S8 + ('mean_S', 'mean_T', 'common'):
+                mrows.append(dict(variant=v, half=half, wiring=w, **_vals(level[v])))
+    heldout = ['family', 'A1'] + list(named)
+    keys = list(F.SCORED_PANELS)
+    prow = [dict(arm=v, input=inp, stage='kc_soma', panel=pan, condition=cond, wiring=w, error=1.0 + 0.01 * j)
+            for v in heldout for j, (inp, pan, cond) in enumerate(keys) for w in S8 + ('mean', 'common')]
+    panels = pd.DataFrame(prow)
+    pv = {v: F.panel_values(panels, v) for v in allv}
+    spreads = dict(stage=0.0201, downstream=0.0235, pn_dendrite=0.045, pn_bouton=0.015, kc_claw=0.017,
+                   kc_soma=0.057, **{'/'.join(k): 0.05 for k in keys})
+    apl = pd.DataFrame([dict(arm=v, variant=v, wiring=w, rate_on=0.068, rate_off=0.15, rate_ratio=2.2,
+                             rate_rho_on=0.5, rate_rho_off=0.45, opk_on_tv=0.1, opk_off_tv=0.1,
+                             realism_flag='APL-on response rate 0.090' if (v, w) == ('BK_a1000_g2p4', 'P3') else '',
+                             max_count_on=50.0, max_count_off=80.0, raw_loss=0.08, cal_pattern=0.06,
+                             price_z8_pattern=0.06)
+                        for v in heldout for w in S8])
+    realism = {v: {w: f for w, f in zip(g.wiring, g.realism_flag)} for v, g in apl.groupby('variant')}
+    guard = dict(mega=mega, panels=pv, spreads=spreads)
+    wo = {v: dict(with_mean=1.0, without_mean=0.8, share_mean=0.4) for v in allv}
+    return dict(mrows=mrows, mega=mega, mega_fit=mega_fit, panels=panels, pv=pv, spreads=spreads, guard=guard,
+                g_panels=panels.assign(views='all'), apl=apl, parts={}, apl16_runs={}, realism=realism,
+                beside={'kc_soma_without_aa': wo}, e137=pd.DataFrame(), wo=pd.DataFrame([dict(arm='family', row='P3')]))
+
+
+def test_part_score_end_to_end(monkeypatch, folders):
+    """The score's flow on made-up values (E139's score_sets, the readings beside and the holds planted): classes.json
+    with the classes, the outcome and the judgments, the tables and writeup_values.csv, one row per key."""
+    from experiments import E139_normalization_ladder as L
+    from kcq import stage_readings as R
+    named = ['BK_a1000_g1', 'BK_a1000_g0p36', 'BK_a1000_g2p4']
+    root = E.out_dir()
+    (root / 'named.json').write_text(json.dumps(dict(named=named)))
+    (root / 'c_list.json').write_text(json.dumps(dict(settings=named)))
+    E._write_json(E.identity_path(), dict(passes=True, records={s: {} for s in E.IDENTITY_SETTINGS}, time='t'))
+    monkeypatch.setattr(E, 'on_record', lambda n, p, w: None)
+    ok = dict(rate_on=0.0915, frac_on_target=0.0915, rate_off=0.2, frac_off_target=0.2, at_bound_thr=False,
+              at_bound_apl=False)
+    rows = [dict(ok, tag=E.read_tag(r), variant=r.variant, panel=r.panel, wiring=r.wiring, max_count_on=40.0,
+                 max_count_off=70.0) for part in ('B', 'C') for r in E.planned_reads(part)]
+    rows += [dict(ok, tag=E.read_tag(r), variant=r.variant, panel=r.panel, wiring=r.wiring, max_count_on=40.0,
+                  max_count_off=70.0) for r in E.part_a_reads()]
+    rows[-1].update(at_bound_apl=True)        # the last of part A: F/BK at 10,000 or x6 on a T wiring
+    pd.DataFrame(rows).to_csv(root / 'reads_h_l.csv', index=False)
+    monkeypatch.setattr(E, 'require_lock', lambda: dict(sha256='L', part_a=dict(tags=[E.read_tag(r)
+                                                                                      for r in E.part_a_reads()]),
+                                                        judgments=['j']))
+    monkeypatch.setattr(F, 'require_gate', lambda: dict(gate=dict(measure=dict(views=['strength']))))
+    monkeypatch.setattr(F, 'out_dir', lambda: folders / 'e136')
+    monkeypatch.setattr(F, '_commits', lambda: dict(queue_commit='q'))
+    monkeypatch.setattr(F, 'yardsticks', lambda stages: {s: dict(half_to_half=x) for s, x in
+                                                         zip(stages, (0.798, 0.817, 0.830, 0.970))})
+    monkeypatch.setattr(F, 'fitted_z', lambda arm: dict(aplpn=np.log(0.155), kckc=np.log(3.24), inhadd=3.48,
+                                                        inhsc=np.log(1.09)))
+    monkeypatch.setattr(E, '_LABELS', {})
+    monkeypatch.setattr(E, 'stages_read', lambda F_: STAGES)
+    monkeypatch.setattr(R, 'require_lock', lambda: dict(sha256='e134'))
+    seen = {}
+
+    def score_sets(F_, allv, stages, label_of=None):
+        seen['allv'] = list(allv)
+        seen['labels'] = {v: label_of(v) for v in allv}
+        return _synthetic_sets(allv, named)
+    monkeypatch.setattr(L, 'score_sets', score_sets)
+    monkeypatch.setattr(E, 'megamat_view_rows', lambda F_, v, stages, half: [
+        dict(variant=v, half=half, stage=s, wiring=w, error=1.0, view_strength=1.0, view_breadth=0.3)
+        for s in stages for w in S8 + ('mean', 'common')])
+    low_sum = pd.DataFrame([dict(variant=v, source='E174:C', n_wirings=8, low_on=x, low_off=0.04,
+                                 low_flies_on=0.05, low_flies_off=0.11)
+                            for v, x in zip(named, (0.006, 0.016, 0.004))]
+                           + [dict(variant='family', source='E102:B', n_wirings=8, low_on=0.0153, low_off=0.055)])
+    low_w = pd.DataFrame([dict(table='low', stimulus='ma [kiwi-control/diag] @ -7', variant=v, wiring=w,
+                               rate_on=x) for v, x in zip(named, (0.006, 0.016, 0.004)) for w in S8])
+    got = {}
+
+    def low_concentration(names):
+        got['low'] = list(names)
+        return low_sum, low_w
+    monkeypatch.setattr(E, 'low_concentration', low_concentration)
+    monkeypatch.setattr(E, 'family_low', lambda: {w: 0.015 + 0.001 * i for i, w in enumerate(S8)})
+    monkeypatch.setattr(E, 'coresponse_rows', lambda F_, names: pd.DataFrame(
+        [dict(variant=v, reading='megamat/kc_soma', wiring=w, value=2.0, error=3.0, flies_max_error=1.5,
+              flies_mean=1.9, one_fly_unit=0.17, rate=0.09, above_flies=True) for v in names for w in S8]))
+    monkeypatch.setattr(E, 'mixture_rises', lambda F_, names: dict(
+        rises=pd.DataFrame([dict(name='A1', wiring='P3', panel='kmix', reading='record', rate_0_over_m2=2.0)]),
+        names=pd.DataFrame([dict(name='A1', panel='kmix', reading='record', median=2.1, label='inside')]),
+        changes=pd.DataFrame([dict(name='A1', base='family', panel='kmix', reading='record', ratio=1.1)]),
+        on_record=pd.DataFrame([dict(name='A1', difference=0.0)])))
+    monkeypatch.setattr(E, 'max_count_rows', lambda F_, names, reads: pd.DataFrame(
+        [dict(variant='A1', panel='megamat', wiring='P3', condition='on', max_count=60.0, source='run')]))
+    out = E.part_score(log=lambda s: None)
+    assert seen['allv'][0] == 'family' and seen['allv'][-1] == 'A1' and len(seen['allv']) == 24 + 10 + 2
+    assert seen['labels']['BK_a1000_g2p4_r1p6']['ratio'] == 1.6 and got['low'] == named
+    rec = json.loads((root / 'classes.json').read_text())
+    assert rec['outcome'] == out and rec['score_judgments'] == list(E.SCORE_JUDGMENTS)
+    assert rec['references']['fitted_T'] == pytest.approx(0.934) and rec['references']['family_T'] == pytest.approx(1.05)
+    assert rec['references']['flies_half_to_half'] == pytest.approx(0.856, abs=5e-4)
+    # BK_a1000_g0p36 is 0.034 under the fitted model on T: it adds; its class against the family is held back by
+    # nothing (its panels are read): 'holds' -> (a)
+    assert rec['adds_to_fitted']['BK_a1000_g0p36']['adds'] and rec['classes']['BK_a1000_g0p36']['cls'] == 'holds'
+    assert out['letter'] == 'a' and 'BK_a1000_g0p36' in out['adds_holds']
+    # BK_a1000_g2p4 leaves a realism band on P3 where the family does not: no class (E136's classify)
+    assert rec['classes']['BK_a1000_g2p4']['cls'] == 'no class'
+    assert rec['realism']['flagged'] == [dict(variant='BK_a1000_g2p4', wiring='P3', flag='APL-on response rate 0.090')]
+    # the low concentration: x0.36 reaches 0.016 within 0.020 of the cell at x1 (e); the gain moves it (d)
+    assert rec['recovers_weak']['BK_a1000_g0p36']['cls'] and 'e' in out['beside'] and 'd' in out['beside']
+    assert rec['does_not_see_gain']['BK_a1000']['readings_moved'] == [E.LOW_KEY]
+    assert rec['spread_low_concentration'] == pytest.approx(np.std([0.015 + 0.001 * i for i in range(8)], ddof=1))
+    # the failed hold at the end of part A gives (g) and no class
+    last = E.part_a_reads()[-1].variant
+    assert out['beside_names']['g'] == [last] and rec['classes'][last]['cls'] == 'no class'
+    for f in ('score_megamat.csv', 'score_megamat_views.csv', 'score_panels.csv', 'score_apl16.csv',
+              'score_realism.csv', 'score_max_counts.csv', 'score_low_conc.csv', 'score_low_conc_wirings.csv',
+              'score_coresponse.csv', 'score_mixture_rise_names.csv', 'score_without_aa.csv', 'provenance_score.json'):
+        assert (root / f).exists(), f
+    wv = pd.read_csv(root / 'writeup_values.csv')
+    keys = ['arm', 'stage', 'panel', 'condition', 'half', 'statistic']
+    assert list(wv.columns) == keys + ['value'] and not wv.duplicated(keys).any()
+
+    def val(**k):
+        x = wv
+        for c, v in k.items():
+            x = x[x[c] == v]
+        assert len(x) == 1, k
+        return float(x.value.iloc[0])
+    assert val(arm='A1', stage='stage', half='held', statistic='error_mean_T') == pytest.approx(0.934)
+    assert val(arm='flies', stage='stage', statistic='half_to_half') == pytest.approx(0.856, abs=5e-4)
+    assert val(arm='BK_a1000_g0p36', stage='stage', statistic='change_vs_fitted_T') == pytest.approx(-0.034)
+    assert val(arm='BK_a1000_g0p36', panel='extended', condition='on', statistic='low_rate_median') == 0.016
+    assert val(arm='family', stage='kc_soma', panel='megamat', statistic='spread') == 0.057
+    assert val(arm='BK_a1000_g1', stage='kc_soma', half='held', statistic='all_views_view_breadth_mean_T') == 0.3
+    assert val(arm='A1', panel='kmix', statistic='rise_median_record') == 2.1
+    prov = json.loads((root / 'provenance_score.json').read_text())
+    assert prov['lock_sha256'] == 'L' and prov['e134_lock'] == 'e134' and prov['olfsysm_builds'] == {}

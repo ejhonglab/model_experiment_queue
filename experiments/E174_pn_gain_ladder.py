@@ -41,7 +41,13 @@ Parts (CLI `--part`):
   S: validation2's baseline input, the mixtures, the APL16 input (APL on and off), and E98's extended input for the
   low-concentration reading at the hold the flies' APL asks for (E102's `step_readings` on E139's `read_beside`), the
   eight wirings each, up to C_CAP reads;
-- score: not written yet (NotImplementedError);
+- score (no simulation, once every read of parts A, B and C is in; it refuses and names the missing reads before):
+  every variant through E139's score (the megamat stages on every stage and view against both halves and all flies,
+  the held-out panels, the APL16 rows with the realism bands and the APL-effect statistics) and the classes: E139's
+  against the unrefitted family, "adds to the fitted model", "megamat does not see the gain", "recovers the weak
+  stimuli", "megamat reads APL's strength" and the outcome letters (`part_score`); beside, gating nothing, the low
+  concentration, the largest spike counts, the co-response, the mixtures' rise and aa's somata entry; classes.json
+  (with SCORE_JUDGMENTS), score_*.csv, writeup_values.csv;
 - variants: variants.csv for the model-output archive's params.csv.
 
 The lanes (A, B, C) take reads from one list per part in a fixed order (`planned_reads(part)`), each read claimed by
@@ -64,6 +70,8 @@ Usage (from the repository root):
         -m experiments.E174_pn_gain_ladder --part identity
     OMP_NUM_THREADS=16 OMP_THREAD_LIMIT=16 MALLOC_ARENA_MAX=4 PYTHONUNBUFFERED=1 nice -n 10 ./venv/bin/python -u \\
         -m experiments.E174_pn_gain_ladder --part A --lane <host>-<n> [--reverse] [--index <i>-<j> ...]
+    OMP_NUM_THREADS=8 OMP_THREAD_LIMIT=8 PYTHONUNBUFFERED=1 nice -n 10 ./venv/bin/python -u \\
+        -m experiments.E174_pn_gain_ladder --part score
 """
 from __future__ import annotations
 
@@ -825,10 +833,836 @@ def require_c_list() -> dict:
     return rec
 
 
-def part_score() -> dict:
-    """The score (design item 5): megamat's stage error with every stage and view, the panels, the bands, the weak
-    stimuli and the APL effect, the classes of the lock. Not written yet: it waits on the reads."""
-    raise NotImplementedError("E174's score is not written yet: it waits on the reads")
+# ---------------------------------------------------------------------------
+# the score (design item 5)
+
+# the classes' bars (the entry's numbers)
+ADDS_BAR = 0.020        # "adds to the fitted model": under its megamat stage error by more than this (and 2 SE)
+GAIN_BAR = 0.020        # "megamat does not see the gain": megamat moves by less than this along the gain
+WEAK_LOW = 0.015        # "recovers the weak stimuli": the KCs' APL-on response rate at the low concentration ...
+WEAK_BAR = 0.020        # ... with megamat's stage error within this of the cell at the rule's gain (x1)
+APL_STAGES: Tuple[str, ...] = ('kc_claw', 'kc_soma')   # "megamat reads APL's strength": these stages move ...
+APL_NEED = 6            # ... beyond their spreads, in one direction, on this many of the eight wirings
+# the numbers the entry quotes for the references, checked against the score's own (beside, in classes.json)
+QUOTED: Dict[str, float] = dict(fitted_T=0.934, family_T=1.049, flies=0.856, spread_kc_claw=0.017,
+                                spread_kc_soma=0.057, family_low_on=0.015)
+# the co-response (a description): E160's exploring readings
+CORESPONSE_READINGS: Tuple[str, ...] = ('megamat/kc_soma', 'apl16/on', 'apl16/off', 'validation2/k')
+# the mixtures' rise (beside, no test): E168's model readings read here
+RISE_READINGS: Tuple[str, ...] = ('record', 'raw')
+# E168's names of the settings it read that are read here (its rises on record, beside)
+RISE_ON_RECORD: Dict[str, Tuple[str, str]] = {
+    'family': ('saved', 'family'), 'F_a1000_g1': ('saved', 'E139:F_inhadd1000'),
+    'F_a3141_g1': ('saved', 'E139:F_inhadd3141'), 'BK_a1000_g1': ('grid', 'a1000_k3p24_b0p155'),
+    FITTED: ('saved', 'E136:A1')}
+# the low concentration's key among the held-out readings of "megamat does not see the gain"
+LOW_KEY = 'extended/low/on'
+OUTCOME_ORDER: Tuple[str, ...] = ('z', 'a', 'b', 'c')
+BESIDE_LETTERS: Tuple[str, ...] = ('d', 'e', 'f', 'g')
+# the score's readings where the entry, the lock and its judgments were not explicit (the reading nearest E139's)
+SCORE_JUDGMENTS: Tuple[str, ...] = (
+    "'adds to the fitted model': E136's compare of a variant's megamat stage error with the fitted model's, wiring by "
+    "wiring on T against the held-out half, the standard error the classes' (the larger of half the family's spread "
+    "and the SD of the changes over sqrt(4)); it adds where the mean change is below -2 standard errors and below "
+    "-0.020",
+    "'a cell' in (a) to (c) is one of the 24 cells; the ratio arms (the fitted model's included) are compared the same "
+    "way beside; a cell that adds whose class against the family is neither 'holds' nor 'megamat only' gives none of "
+    "(a) to (c) (the letter is then None and the cells are listed for a planner); (c) only where no cell adds",
+    "'along the gain': the cells at one calyx, term and ratio that have a held-out reading, every pair of their gains "
+    "compared by E136's compare on T (the mean of the per-wiring changes); megamat's stage error (against the "
+    "held-out half) moves by less than 0.020 (absolute) for every pair, and a held-out reading moves beyond its spread "
+    "(absolute) for some pair; the held-out readings are E136's HOLDS_PANELS (validation2, the control mixtures, the "
+    "APL16 input with APL on and off: the KC population errors on the measure) and the low concentration's APL-on "
+    "response rate per wiring (E102's carrying stimulus); the spreads are E139's (the SD over the family's eight "
+    "wirings), the low concentration's from E102's identity point per wiring; the APL-effect statistics and the kiwi "
+    "mixtures gate nothing and are not among them; megamat's range over all four gains is given beside",
+    "'recovers the weak stimuli': the KCs' APL-on response rate at E102's carrying stimulus (ma 10^-7), the median "
+    "over the wirings read (E139's beside reading; the entry's 0.015 is the family's on this reading), at 0.015 or "
+    "more; 'within 0.020' is the absolute mean change on T against the held-out half; read on a cell at a gain other "
+    "than x1 whose cell at x1 (same calyx, term and ratio) is scored, the cell at x1 being the reference",
+    "'megamat reads APL's strength': a ratio arm's per-wiring KC-claw and KC-soma population errors (against the "
+    "held-out half) minus its setting's at the wiring's own ratio, on all eight wirings; a stage moves where the "
+    "change is beyond its spread (E139's: the family's eight wirings, 0.017 and 0.057 quoted) in one direction on 6 of "
+    "the 8; the fitted model's S runs are its fit's best evaluation (as the lock's judgment for part C reads it); the "
+    "two-sided counts beside",
+    "holds: E150's is_held on every row of a variant (this experiment's reads, the extended ones included, and the "
+    "rows on record of E139's and E158's reads); a failed hold makes any variant 'no class' (E139's rule); (g) applies "
+    "where the variant's setting is a cell at 10,000 or x6, the others are listed beside; the fitted model's own reads "
+    "(E136's) are not checked again",
+    "the fitted model is classed against the family as E139 classes it (E136's fit_A1.json and its control fall); a "
+    "realism band left on a T wiring where the family is inside makes 'no class' (E136's classify, as in E139)",
+    "the APL-effect statistics (E67's full_row and E139's apl_effect_parts per APL16 read; E139's price against the "
+    "family and against the fitted model), the co-response (E160's run_coresponse at its four exploring readings by "
+    "the reading of record), the mixtures' rise (E168's model_rises, record and raw counts, named against its flies on "
+    "record, the change from the family) and aa's somata entry (E139's) are descriptions beside: none gates or classes",
+    "the reads made on viki at olfsysm cde8ac3 (its new option off) and on hal at b1e89d7 are one model (the lanes' "
+    "identities); provenance_score.json lists the olfsysm builds per lane and nothing compares them",
+)
+
+
+class ReadsMissing(RuntimeError):
+    """The score's refusal: a read it needs has no row yet (the message names every one)."""
+
+
+def listed_reads(lock: Mapping) -> Dict[str, List[str]]:
+    """The reads the score needs, per part: A, the lock's list; B and C, `planned_reads` (from named.json and
+    c_list.json); a part whose list is not written yet gives its error as its one entry."""
+    out = {'A': list(lock['part_a']['tags'])}
+    for part in ('B', 'C'):
+        try:
+            out[part] = [read_tag(r) for r in planned_reads(part)]
+        except RuntimeError as e:
+            out[part] = [f'(no list yet: {e})']
+    return out
+
+
+def missing_reads(lock: Mapping, root: Optional[Path] = None) -> Dict[str, List[str]]:
+    """Per part, the listed reads (`listed_reads`) with no row in any lane's reads_<host>_<lane>.csv (in `root`,
+    default out_dir()), and under 'on record' the runs on record (`on_record`) whose <tag>_run.json is in none of their
+    folders; empty when every read is in."""
+    from experiments import E136_stage_population_fit as F
+    done = done_tags(root)
+    out: Dict[str, List[str]] = {}
+    for part, tags in listed_reads(lock).items():
+        m = [t for t in tags if t not in done]
+        if m:
+            out[part] = m
+    rec = []
+    for name in ON_RECORD:
+        for p in READ_PANELS:
+            for w in F.WIRINGS:
+                src = on_record(name, p, w)
+                if src is not None and not any((Path(d) / f'{src[0]}_run.json').exists() for d in src[1]):
+                    rec.append(src[0])
+    if rec:
+        out['on record'] = rec
+    return out
+
+
+def missing_message(miss: Mapping[str, Sequence[str]]) -> str:
+    """The refusal's message: how many reads are missing, then every one, by part."""
+    n = sum(len(v) for v in miss.values())
+    return '\n'.join([f'{LABEL}: the score refuses: {n} read(s) it needs are not in yet:']
+                     + [f'  part {p} ({len(t)}): ' + ', '.join(t) for p, t in miss.items()])
+
+
+def require_reads(lock: Mapping, root: Optional[Path] = None) -> None:
+    """ReadsMissing (`missing_message`) while any read the score needs is missing (`missing_reads`)."""
+    miss = missing_reads(lock, root)
+    if miss:
+        raise ReadsMissing(missing_message(miss))
+
+
+def ratio_arms(named: Sequence[str]) -> List[str]:
+    """Part B's ratio arms: each of `part_b_settings` at each ratio."""
+    return [variant(s, r) for s in part_b_settings(named) for r in RATIOS]
+
+
+def score_names(named: Sequence[str]) -> List[str]:
+    """The variants scored beside the family and the fitted model: the 24 cells, then part B's ratio arms."""
+    return [c.name for c in cells()] + ratio_arms(named)
+
+
+_LABELS: Dict[str, Dict[str, object]] = {}
+
+
+def score_labels(name: str) -> Dict[str, object]:
+    """A scored name's label columns: setting, calyx, term, gain and ratio (`setting_labels`); the family's term is
+    olfsysm's default, its gain not on inhsc_for's scale (NaN). Cached."""
+    from experiments.E3_drive_dependent_gain import PN_INHADD_DEFAULT
+    if name not in _LABELS:
+        if name == 'family':
+            _LABELS[name] = dict(setting=name, calyx=name, term=float(PN_INHADD_DEFAULT), gain=np.nan, ratio=None)
+        else:
+            lab = setting_labels(name)
+            _LABELS[name] = {k: lab[k] for k in ('setting', 'calyx', 'term', 'gain', 'ratio')}
+    return dict(_LABELS[name])
+
+
+def variant_rows(name: str, reads: pd.DataFrame) -> Tuple[List[dict], List[str]]:
+    """Every row of a variant's reads: this experiment's (its rows in `reads`) and its readings on record (their rows in
+    their experiment's tables, `on_record_row`); with the tags on record that have no row."""
+    from experiments import E136_stage_population_fit as F
+    rows = reads[reads.variant.astype(str) == name].to_dict('records') if len(reads) and 'variant' in reads else []
+    no_row = []
+    for p in READ_PANELS:
+        for w in F.WIRINGS:
+            src = on_record(name, p, w)
+            if src is None:
+                continue
+            r = on_record_row(name, p, w)
+            if r is None:
+                no_row.append(src[0])
+            else:
+                rows.append(r)
+    return rows, no_row
+
+
+def holds_of(name: str, reads: pd.DataFrame) -> dict:
+    """A variant's holds (E150's `is_held` on every row of `variant_rows`): the failed reads' tags, the rows read and
+    the tags on record without a row."""
+    rows, no_row = variant_rows(name, reads)
+    return dict(failed=[str(r['tag']) for r in rows if not is_held(r)], n_rows=len(rows), no_row=no_row)
+
+
+def _stage_of(mega: Mapping, v: str, key: str = 'stage') -> Dict[str, float]:
+    return {w: float(x[key]) for w, x in mega.get(v, {}).items()}
+
+
+def adds_to_fitted(mega: Mapping[str, Mapping[str, Mapping[str, float]]], spread: float, names: Sequence[str],
+                   wirings: Optional[Sequence[str]] = None) -> Dict[str, dict]:
+    """"Adds to the fitted model", per name (the fitted model and names without megamat values left out): E136's
+    `compare` of its megamat stage error with the fitted model's, wiring by wiring on `wirings` (default T; `mega` the
+    values against the held-out half), with the classes' spread; 'adds' where the mean change is below -IMPROVE_SE
+    standard errors and below -ADDS_BAR."""
+    from experiments import E136_stage_population_fit as F
+    wirings = F.T_WIRINGS if wirings is None else tuple(wirings)
+    base = _stage_of(mega, FITTED)
+    out = {}
+    for v in names:
+        if v == FITTED or v not in mega:
+            continue
+        c = F.compare(_stage_of(mega, v), base, spread, wirings)
+        c['adds'] = bool(c.get('complete') and c['improves'] and c['change'] < -ADDS_BAR)
+        out[v] = c
+    return out
+
+
+def gain_groups(names: Sequence[str]) -> Dict[str, List[str]]:
+    """The names along the gain: the cells and their ratio arms grouped by calyx, term and ratio ('<calyx>_a<term>'
+    with the ratio arm's suffix), each group in the gains' order; groups of two or more."""
+    groups: Dict[str, List[str]] = {}
+    for v in names:
+        try:
+            s, r = parse_variant(v)
+        except ValueError:
+            continue
+        if s not in CELLS:
+            continue
+        c = CELLS[s]
+        groups.setdefault(f'{c.calyx}_a{_num(c.term)}' + ('' if r is None else f'_r{_num(r)}'), []).append(v)
+    return {k: sorted(vs, key=lambda v: CELLS[parse_variant(v)[0]].gain) for k, vs in groups.items() if len(vs) > 1}
+
+
+def does_not_see_gain(mega: Mapping[str, Mapping[str, Mapping[str, float]]],
+                      readings: Mapping[str, Mapping[str, Mapping[str, float]]], spreads: Mapping[str, float],
+                      names: Sequence[str], wirings: Optional[Sequence[str]] = None) -> Dict[str, dict]:
+    """"Megamat does not see the gain", per group of `gain_groups` among the names with a held-out reading
+    (`readings`: per key, per name, per wiring; `spreads`: 'stage' and each key): every pair of gains in the group
+    compared by E136's `compare` on `wirings` (default T), the higher gain against the lower: megamat's stage error
+    (`mega`, against the held-out half) and each held-out reading both names have. A pair keeps megamat still where its
+    absolute mean change is under GAIN_BAR; a reading moves where its absolute mean change is beyond its spread. The
+    class ('cls') where megamat is still for every pair and some reading moves for some pair; with, beside, megamat's
+    range over every gain of the group that has megamat values (the group's cells at the gains not read on the
+    held-out inputs included)."""
+    from experiments import E136_stage_population_fit as F
+    wirings = F.T_WIRINGS if wirings is None else tuple(wirings)
+    have = [v for v in names if any(readings[k].get(v) for k in readings)]
+    every = gain_groups([v for v in mega if v != FITTED])
+    out = {}
+    for key, vs in gain_groups(have).items():
+        pairs = []
+        for i, a in enumerate(vs):
+            for b in vs[i + 1:]:
+                m = F.compare(_stage_of(mega, b), _stage_of(mega, a), spreads['stage'], wirings)
+                rd = {}
+                for k, by in readings.items():
+                    if by.get(a) and by.get(b):
+                        sp = float(spreads.get(k, np.nan))
+                        c = F.compare(by[b], by[a], sp, wirings)
+                        c['moves'] = bool(c.get('complete') and np.isfinite(sp) and abs(c['change']) > sp)
+                        rd[k] = c
+                pairs.append(dict(lower=a, higher=b, megamat=m,
+                                  megamat_still=bool(m.get('complete') and abs(m['change']) < GAIN_BAR), readings=rd,
+                                  moved=[k for k, c in rd.items() if c['moves']]))
+        complete = bool(pairs) and all(p['megamat'].get('complete') for p in pairs)
+        still = complete and all(p['megamat_still'] for p in pairs)
+        moved = sorted({k for p in pairs for k in p['moved']})
+        means = {v: float(np.mean([mega[v][w]['stage'] for w in wirings])) for v in every.get(key, vs)
+                 if v in mega and all(w in mega[v] for w in wirings)}
+        out[key] = dict(variants=vs, gains=[CELLS[parse_variant(v)[0]].gain for v in vs], pairs=pairs,
+                        complete=complete, megamat_still=bool(still), readings_moved=moved, cls=bool(still and moved),
+                        megamat_means_all_gains=means,
+                        megamat_range_all_gains=float(max(means.values()) - min(means.values())) if means else np.nan)
+    return out
+
+
+def recovers_weak(mega: Mapping[str, Mapping[str, Mapping[str, float]]], low: Mapping[str, float], spread: float,
+                  wirings: Optional[Sequence[str]] = None) -> Dict[str, dict]:
+    """"Recovers the weak stimuli", per name with a low-concentration reading (`low`: the KCs' APL-on response rate at
+    E102's carrying stimulus, the median over the wirings read): whether it reaches WEAK_LOW; for a cell at a gain other
+    than x1, megamat's stage error against the cell at x1 at the same calyx, term and ratio (E136's `compare` on
+    `wirings`, default T, `mega` against the held-out half), within WEAK_BAR where the absolute mean change is at most
+    that, and the class where both hold. A cell at x1 (or the fitted model) is a reference: its reading only."""
+    from experiments import E136_stage_population_fit as F
+    wirings = F.T_WIRINGS if wirings is None else tuple(wirings)
+    out = {}
+    for v, x in low.items():
+        if x is None or not np.isfinite(x):
+            continue
+        s, r = parse_variant(v)
+        rec = dict(low_on=float(x), reaches=bool(x >= WEAK_LOW))
+        if s not in CELLS or CELLS[s].gain == 1.0:
+            out[v] = dict(rec, reference=True, cls=None)
+            continue
+        c = CELLS[s]
+        ref = variant(Cell(c.calyx, c.term, 1.0).name, r)
+        m = F.compare(_stage_of(mega, v), _stage_of(mega, ref), spread, wirings) if v in mega and ref in mega \
+            else dict(complete=False)
+        within = bool(m.get('complete') and abs(m['change']) <= WEAK_BAR)
+        out[v] = dict(rec, reference=False, against=ref, against_low_on=low.get(ref), megamat=m, within=within,
+                      cls=bool(rec['reaches'] and within))
+    return out
+
+
+def reads_apl_strength(mega: Mapping[str, Mapping[str, Mapping[str, float]]], spreads: Mapping[str, float],
+                       arms: Sequence[str], wirings: Optional[Sequence[str]] = None) -> Dict[str, dict]:
+    """"Megamat reads APL's strength", per ratio arm: per stage of APL_STAGES, its megamat population error (`mega`,
+    against the held-out half) minus its setting's at the wiring's own ratio, wiring by wiring on `wirings` (default all
+    eight); the stage moves where the change is beyond the stage's spread in one direction on APL_NEED of them (the
+    counts each way beside); the class where the claws or the somata move."""
+    from experiments import E136_stage_population_fit as F
+    wirings = F.WIRINGS if wirings is None else tuple(wirings)
+    out = {}
+    for a in arms:
+        s, r = parse_variant(a)
+        st = {}
+        for stage in APL_STAGES:
+            sp = float(spreads[stage])
+            ch = {w: float(mega[a][w][stage] - mega[s][w][stage]) for w in wirings
+                  if w in mega.get(a, {}) and w in mega.get(s, {})}
+            up, down = sum(c > sp for c in ch.values()), sum(c < -sp for c in ch.values())
+            complete = len(ch) == len(wirings)
+            st[stage] = dict(changes=ch, mean_change=float(np.mean(list(ch.values()))) if ch else np.nan, spread=sp,
+                             n_up=int(up), n_down=int(down), n_beyond=int(up + down), complete=complete,
+                             moves=bool(complete and max(up, down) >= APL_NEED))
+        out[a] = dict(setting=s, ratio=r, stages=st, complete=all(x['complete'] for x in st.values()),
+                      cls=any(x['moves'] for x in st.values()))
+    return out
+
+
+def outcome_letters(identity_passes: bool, classes: Mapping[str, Mapping], adds: Mapping[str, Mapping],
+                    gain: Mapping[str, Mapping], weak: Mapping[str, Mapping], apl: Mapping[str, Mapping],
+                    holds: Mapping[str, Mapping]) -> dict:
+    """The outcome (the entry's order rule): the first of (z), (a), (b), (c) that applies, and (d) to (g) beside where
+    they apply. (z) an identity fails; (a) a cell (of the 24) that adds to the fitted model (`adds`) is 'holds' against
+    the family (`classes`); (b) one that adds is 'megamat only'; (c) no cell adds. A cell that adds with another class
+    gives none of (a) to (c): 'letter' None, the cells in 'adds_other_class'. (d) a group of `does_not_see_gain` in its
+    class; (e) a name of `recovers_weak` in its class; (f) a ratio arm of `reads_apl_strength` in its class; (g) a
+    variant whose hold fails (`holds`: per name, `holds_of`) whose setting is a cell at 10,000 or x6 (the variants whose
+    holds fail elsewhere beside)."""
+    adding = [v for v, c in adds.items() if v in CELLS and c.get('adds')]
+    a = [v for v in adding if classes.get(v, {}).get('cls') == 'holds']
+    b = [v for v in adding if classes.get(v, {}).get('cls') == 'megamat only']
+    other = [v for v in adding if v not in a + b]
+    if not identity_passes:
+        letter = 'z'
+    elif a:
+        letter = 'a'
+    elif b:
+        letter = 'b'
+    elif not adding:
+        letter = 'c'
+    else:
+        letter = None
+    failed = {v: h['failed'] for v, h in holds.items() if h.get('failed')}
+
+    def at_end(v):
+        s = parse_variant(v)[0] if v != 'family' else v
+        return s in CELLS and (CELLS[s].term == 10000.0 or CELLS[s].gain == 6.0)
+    beside = dict(d=sorted(k for k, x in gain.items() if x.get('cls')),
+                  e=sorted(k for k, x in weak.items() if x.get('cls')),
+                  f=sorted(k for k, x in apl.items() if x.get('cls')),
+                  g=sorted(v for v in failed if at_end(v)))
+    return dict(letter=letter, text=OUTCOMES.get(letter) if letter else None, order=list(OUTCOME_ORDER),
+                cells_adding=adding, adds_holds=a, adds_megamat_only=b, adds_other_class=other,
+                ratio_arms_adding=sorted(v for v, c in adds.items() if v not in CELLS and c.get('adds')),
+                beside=[k for k in BESIDE_LETTERS if beside[k]], beside_names=beside,
+                beside_texts={k: OUTCOMES[k] for k in BESIDE_LETTERS if beside[k]},
+                holds_failed_elsewhere=sorted(v for v in failed if not at_end(v)),
+                note=None if letter is not None or not identity_passes else (
+                    "a cell adds to the fitted model with a class other than 'holds' or 'megamat only': none of (a) to "
+                    "(c) applies (for a planner)"))
+
+
+def low_concentration(names: Sequence[str]) -> Tuple[pd.DataFrame, pd.DataFrame]:
+    """The extended reads read by E102's rules (E139's `beside_readings` on this experiment's folders, with E102's own
+    rows of its identity point, the family, and of F at 1000 beside): one row per name, and the per-wiring tables
+    (E98's comparisons, the KCs at low concentration)."""
+    from experiments import E139_normalization_ladder as L
+
+    def root_of(n, where):
+        return (local_dir(EXTENDED) if where == 'local' else archive_dir() / EXTENDED) / n
+    return L.beside_readings(names, root_of=root_of, source=f'{LABEL}:C', e102_rows=True)
+
+
+def low_by_wiring(per: pd.DataFrame) -> Dict[str, Dict[str, float]]:
+    """Per name, per wiring, the KCs' APL-on response rate at E102's carrying low-concentration stimulus (from
+    `low_concentration`'s per-wiring table)."""
+    from experiments import E102_antennal_lobe_normalization as E
+    if not len(per) or 'table' not in per:
+        return {}
+    x = per[(per['table'] == 'low') & (per['stimulus'] == E.LOW_CARRYING)]
+    return {str(v): {str(r.wiring): float(r.rate_on) for r in g.itertuples()} for v, g in x.groupby('variant')}
+
+
+def family_low() -> Dict[str, float]:
+    """The family's (E102's identity point's) per-wiring KCs' APL-on response rate at the carrying stimulus (E139's
+    `_e102_low_conc_by_wiring`)."""
+    from experiments import E139_normalization_ladder as L
+    x = L._e102_low_conc_by_wiring()
+    x = x[x['step'] == 'identity']
+    return {str(r.wiring): float(r.low_rate_on) for r in x.itertuples()}
+
+
+def coresponse_rows(F, names: Sequence[str]) -> pd.DataFrame:
+    """The co-response, a description (E160's `run_coresponse`: the reading of record): per name, reading of
+    CORESPONSE_READINGS and wiring with a run, the value, its error in one-fly units (signed), the most atypical fly's
+    error ('above_flies' where the run's is beyond it), the flies' mean and the run's response rate. Megamat's runs are
+    those the stage error reads (E136's `megamat_runs`: the fitted model's S wirings its fit's best evaluation)."""
+    from experiments import E160_coresponders as E160
+    rows = []
+    for v in names:
+        for reading in CORESPONSE_READINGS:
+            inp = E160.INPUT_OF[reading]
+            if inp == F.PANEL:
+                runs = F.megamat_runs(v, F.WIRINGS, 'held') or {}
+            else:
+                runs = {w: F.load_read(F.ReadPoint(v, inp, w, None)) for w in F.WIRINGS}
+            for w, run in runs.items():
+                if run is None:
+                    continue
+                x = E160.run_coresponse(run, reading, w)
+                rows.append(dict(variant=v, reading=reading, wiring=w, value=x['value'], error=x['error'],
+                                 flies_max_error=x['flies_max_error'], flies_mean=x.get('flies_mean'),
+                                 one_fly_unit=x.get('one_fly_unit'), rate=x.get('rate'),
+                                 above_flies=bool(x['error'] > x['flies_max_error'])))
+    return pd.DataFrame(rows)
+
+
+def coresponse_summary(co: pd.DataFrame) -> Dict[str, Dict[str, dict]]:
+    """Per name and reading: the mean value and error over the wirings read (and over T), the wirings above the flies'
+    and the flies' mean."""
+    from experiments import E136_stage_population_fit as F
+    out: Dict[str, Dict[str, dict]] = {}
+    if not len(co):
+        return out
+    for (v, rd), g in co.groupby(['variant', 'reading'], sort=False):
+        t = g[g.wiring.isin(F.T_WIRINGS)]
+        out.setdefault(str(v), {})[str(rd)] = dict(
+            n_wirings=int(len(g)), value_mean=float(g.value.mean()), error_mean=float(g.error.mean()),
+            error_mean_T=float(t.error.mean()) if len(t) else np.nan, n_above_flies=int(g.above_flies.sum()),
+            flies_mean=float(g.flies_mean.iloc[0]), flies_max_error=float(g.flies_max_error.iloc[0]))
+    return out
+
+
+def mixture_rises(F, names: Sequence[str]) -> Dict[str, pd.DataFrame]:
+    """The mixtures' rise over their dilutions, beside and no test (E168's readings): per name with mixture runs on the
+    eight wirings, E168's `model_rises` (RISE_READINGS); E168's names against its flies on record (part_f_flies.csv,
+    `names_table`); each name's change from the family (E168's `change_of`, its move); and, for the settings E168 read
+    (RISE_ON_RECORD), its rises on record beside this path's ('on_record', with the difference). Empty frames where no
+    name has mixture runs."""
+    from experiments import E168_mixture_dilution_rise as M
+    parts = []
+    for v in names:
+        runs = {w: F.load_read(F.ReadPoint(v, 'mixtures', w, None)) for w in F.WIRINGS}
+        runs = {w: r for w, r in runs.items() if r is not None}
+        if len(runs) == len(F.WIRINGS):
+            parts.append(M.model_rises(LABEL, v, runs, readings=RISE_READINGS))
+    empty = dict(rises=pd.DataFrame(), names=pd.DataFrame(), changes=pd.DataFrame(), on_record=pd.DataFrame())
+    if not parts:
+        return empty
+    m = pd.concat(parts, ignore_index=True)
+    flies = pd.read_csv(M.results_dir() / 'part_f_flies.csv')
+    names_t = M.names_table(m, flies)
+    changes = []
+    if 'family' in set(m['name']):
+        for v in dict.fromkeys(m['name']):
+            if v == 'family':
+                continue
+            for p in M.PANELS:
+                for rd in RISE_READINGS:
+                    ch = M.change_of(m, (LABEL, v), (LABEL, 'family'), p, rd)
+                    changes.append(dict(name=v, base='family', panel=p, reading=rd,
+                                        **{k: (json.dumps(x) if isinstance(x, dict) else x) for k, x in ch.items()}))
+    rec_rows = []
+    rp = M.results_dir() / 'part_m_rises.csv'
+    if rp.exists():
+        rec = pd.read_csv(rp)
+        for v, (g, n) in RISE_ON_RECORD.items():
+            mine = m[m['name'] == v]
+            theirs = rec[(rec['group'] == g) & (rec['name'] == n)]
+            if not len(mine) or not len(theirs):
+                continue
+            j = mine.merge(theirs[['wiring', 'panel', 'reading', M.RISE]], on=['wiring', 'panel', 'reading'],
+                           suffixes=('', '_on_record'))
+            for r in j.itertuples():
+                a, b = float(getattr(r, M.RISE)), float(getattr(r, f'{M.RISE}_on_record'))
+                rec_rows.append(dict(name=v, e168_group=g, e168_name=n, wiring=r.wiring, panel=r.panel,
+                                     reading=r.reading, rise=a, rise_on_record=b, difference=a - b))
+    return dict(rises=m, names=names_t, changes=pd.DataFrame(changes), on_record=pd.DataFrame(rec_rows))
+
+
+def max_count_rows(F, names: Sequence[str], reads: pd.DataFrame) -> pd.DataFrame:
+    """The largest spike count per KC and odor, APL on and off, of every read: this experiment's and the readings on
+    record from their rows (`variant_rows`; the extended reads keep theirs in E102's layout and are not read here); the
+    fitted model's and the family's from their runs (E136's `megamat_runs` on megamat, `load_read` on the other
+    inputs)."""
+    rows = []
+    for v in names:
+        for r in variant_rows(v, reads)[0]:
+            if str(r.get('panel')) == EXTENDED:
+                continue
+            for c in ('on', 'off'):
+                x = r.get(f'max_count_{c}')
+                if x is not None and np.isfinite(float(x)):
+                    rows.append(dict(variant=v, panel=r.get('panel'), wiring=r.get('wiring'), condition=c,
+                                     max_count=float(x), source='row'))
+    from kcq import stage_readings as R
+    for v in ('family', FITTED):
+        for p in READ_PANELS:
+            if p == EXTENDED:
+                continue
+            runs = (F.megamat_runs(v, F.WIRINGS, 'held') or {}) if p == F.PANEL else \
+                {w: F.load_read(F.ReadPoint(v, p, w, None)) for w in F.WIRINGS}
+            for w, run in runs.items():
+                if run is None:
+                    continue
+                for c in R.CONDITIONS:
+                    sc = run.conditions.get(c, {}).get('spike_counts')
+                    if sc is not None:
+                        rows.append(dict(variant=v, panel=p, wiring=w, condition=c,
+                                         max_count=float(sc.to_numpy(dtype=float).max()), source='run'))
+    return pd.DataFrame(rows)
+
+
+def megamat_view_rows(F, name: str, stages: Sequence[str], half: Optional[str]) -> List[dict]:
+    """A name's megamat stages under every view (the runs of E136's `megamat_runs`, read as `StageLoss` reads them
+    against `half`'s flies, hal's `wirings_as_flies` against the half's references on every view): one row per stage
+    and wiring ('mean' and 'common' beside) with every column of the table (the error over the views, the PN dendrites'
+    with the matrix, each view and part). Empty while a run is missing."""
+    from kcq import population_fit as P
+    runs = F.megamat_runs(name, F.WIRINGS, half)
+    if runs is None:
+        return []
+    flies = F.Flies(half, stages, views=None)
+    reads = F.StageLoss(stages, flies).read(runs)
+    rows = []
+    for st in stages:
+        pops = [reads[w].populations[(st, F.PANEL, 'on')] for w in runs]
+        tab = P.wirings_as_flies(pops, flies.reference(st, list(pops[0].values.columns)))
+        for idx, r in tab.iterrows():
+            rows.append(dict(variant=name, half=half or 'all', stage=st,
+                             wiring=str(idx).partition('/')[2] or str(idx),
+                             **{k: float(x) for k, x in r.items()}))
+    return rows
+
+
+def realism_rows(apl: pd.DataFrame) -> pd.DataFrame:
+    """The four realism bands per APL16 read, with the flag (E136's `apl16_realism`, kcq.apl_effect's bands in the
+    flies' baseline-noise units): the response rates and their ratio, response rate ρ with APL on and off, the
+    odors-per-KC distances, whether each band holds, and the largest spike counts."""
+    from kcq import apl_effect as A
+    if not len(apl):
+        return pd.DataFrame()
+    x = apl[['variant', 'wiring', 'rate_on', 'rate_off', 'rate_ratio', 'rate_rho_on', 'rate_rho_off', 'opk_on_tv',
+             'opk_off_tv', 'realism_flag', 'max_count_on', 'max_count_off']].copy()
+    x['realism_flag'] = x['realism_flag'].fillna('').astype(str)
+    x['in_rate_on'] = x.rate_on.between(*A.RATE_ON_BAND)
+    x['in_ratio'] = x.rate_ratio.between(*A.RATE_RATIO_BAND)
+    x['in_rate_rho_on'] = x.rate_rho_on >= A.RATE_RHO_MIN
+    x['in_opk_on'] = x.opk_on_tv <= A.opk_band('on', 'noise')
+    x['in_opk_off'] = x.opk_off_tv <= A.opk_band('off', 'noise')
+    x['flagged'] = x['realism_flag'] != ''
+    return x
+
+
+def writeup_values(S: Mapping, stages: Sequence[str], spreads: Mapping[str, float], classes: Mapping[str, Mapping],
+                   adds: Mapping[str, Mapping], low_sum: pd.DataFrame, co: pd.DataFrame,
+                   rises: Mapping[str, pd.DataFrame], maxima: pd.DataFrame, realism: pd.DataFrame,
+                   yard: Mapping[str, Mapping[str, float]],
+                   views: pd.DataFrame) -> pd.DataFrame:
+    """writeup_values.csv: the score's numbers, long (arm, stage, panel, condition, half, statistic, value; 'arm' the
+    variant, E139's and E136's form for the pages' placeholders, analyses/E136_writeup_tables.py's `Values`, one row per
+    key). Megamat ('error_<wiring>', 'error_mean_S', 'error_mean_T', 'error_common' per stage, 'stage' the stage error,
+    every half); the views (half 'held' and 'fit', 'view_<view>_<wiring set>'); the changes against the family and the
+    fitted model on T; the spreads (arm 'family'); the flies' yardsticks (arm 'flies', half 'held': the fit half as the
+    prediction, 'stage' their root mean square); the held-out panels; the APL16 rows (realism and the APL-effect
+    statistics, condition 'on_off'); the low concentration; the co-response; the mixtures' rise; the largest spike
+    counts; aa's somata entry."""
+    from analyses.E136_writeup_tables import Values
+    from experiments import E136_stage_population_fit as F
+    V = Values()
+    ws = ('mean_S', 'mean_T', 'common')
+    for r in S['mrows']:
+        if r['wiring'] not in ws + tuple(F.WIRINGS):
+            continue
+        stat = f"error_{r['wiring']}"
+        for col in ('stage', 'downstream', *stages):
+            V.add(r['variant'], col, stat, r.get(col), half=r['half'])
+    if len(views):
+        vcols = [c for c in views.columns if c.startswith('view_') or c in ('error', 'error_with_matrix')]
+        for r in views[views.wiring.isin(('mean', 'common'))].to_dict('records'):
+            for c in vcols:
+                V.add(r['variant'], r['stage'], f"all_views_{c}_{r['wiring']}", r.get(c), half=r['half'])
+        t = views[views.wiring.isin(F.T_WIRINGS)].groupby(['variant', 'half', 'stage'])[vcols].mean().reset_index()
+        for r in t.to_dict('records'):
+            for c in vcols:
+                V.add(r['variant'], r['stage'], f'all_views_{c}_mean_T', r.get(c), half=r['half'])
+    for v, rec in classes.items():
+        m = rec.get('megamat') or {}
+        V.add(v, 'stage', 'change_vs_family_T', m.get('change'))
+        V.add(v, 'stage', 'se_vs_family_T', m.get('se'))
+        for st, c in (rec.get('stages') or {}).items():
+            V.add(v, st, 'change_vs_family_T', c.get('change'))
+        V.add(v, 'stage', 'improves', float(bool(rec.get('improves'))))
+    for v, c in adds.items():
+        V.add(v, 'stage', 'change_vs_fitted_T', c.get('change'))
+        V.add(v, 'stage', 'se_vs_fitted_T', c.get('se'))
+        V.add(v, 'stage', 'adds_to_fitted', float(bool(c.get('adds'))))
+    for k, x in spreads.items():
+        if '/' in k:
+            inp, pan, cond = k.split('/')
+            V.add('family', 'kc_soma', 'spread', x, panel=pan, condition=cond, half='all')
+        else:
+            V.add('family', k, 'spread', x)
+    for st, rec in yard.items():
+        V.add('flies', st, 'half_to_half', rec.get('half_to_half'))
+    hh = [float(yard[s]['half_to_half']) for s in stages if s in yard]
+    if hh:
+        V.add('flies', 'stage', 'half_to_half', float(np.sqrt(np.mean(np.square(hh)))))
+    pan = S['panels']
+    if len(pan):
+        for r in pan.to_dict('records'):
+            V.add(r['arm'], r['stage'], f"error_{r['wiring']}", r.get('error'), panel=r['panel'],
+                  condition=r['condition'], half='all')
+        t = pan[pan.wiring.isin(F.T_WIRINGS)].groupby(['arm', 'stage', 'panel', 'condition']).error.mean()
+        for (a, st, p, c), x in t.items():
+            V.add(a, st, 'error_mean_T', x, panel=p, condition=c, half='all')
+    apl = S['apl']
+    if len(apl):
+        cols = [c for c in apl.columns if c not in ('arm', 'wiring', 'variant', 'setting', 'calyx', 'term', 'gain',
+                                                     'ratio', 'realism_flag') and pd.api.types.is_numeric_dtype(apl[c])]
+        for r in apl.to_dict('records'):
+            for c in cols:
+                V.add(r['variant'], 'kc_soma', f"{c}_{r['wiring']}", r.get(c), panel='apl16', condition='on_off',
+                      half='all')
+        for lab, sub in (('8', apl), ('T', apl[apl.wiring.isin(F.T_WIRINGS)])):
+            for v, g in sub.groupby('variant'):
+                for c in cols:
+                    V.add(v, 'kc_soma', f'{c}_mean_{lab}', g[c].mean(), panel='apl16', condition='on_off', half='all')
+    if len(realism):
+        for v, g in realism.groupby('variant'):
+            V.add(v, 'kc_soma', 'n_flagged', float(g.flagged.sum()), panel='apl16', condition='on_off', half='all')
+    if len(low_sum):
+        for r in low_sum.to_dict('records'):
+            for c in ('on', 'off'):
+                V.add(r['variant'], 'kc_soma', 'low_rate_median', r.get(f'low_{c}'), panel='extended', condition=c,
+                      half='all')
+                V.add(r['variant'], 'kc_soma', 'low_rate_flies', r.get(f'low_flies_{c}'), panel='extended',
+                      condition=c, half='all')
+    for v, by in coresponse_summary(co).items():
+        for rd, x in by.items():
+            for k in ('value_mean', 'error_mean', 'error_mean_T', 'n_above_flies', 'flies_mean', 'flies_max_error'):
+                V.add(v, 'kc_soma', f'coresponse_{k}', x.get(k), panel=rd, condition='on', half='all')
+    nt = rises.get('names', pd.DataFrame())
+    if len(nt):
+        for r in nt.to_dict('records'):
+            V.add(r['name'], 'kc_soma', f"rise_median_{r['reading']}", r.get('median'), panel=r['panel'], half='all')
+    ch = rises.get('changes', pd.DataFrame())
+    if len(ch):
+        for r in ch.to_dict('records'):
+            V.add(r['name'], 'kc_soma', f"rise_ratio_vs_family_{r['reading']}", r.get('ratio'), panel=r['panel'],
+                  half='all')
+    if len(maxima):
+        for (v, p, c), x in maxima.groupby(['variant', 'panel', 'condition']).max_count.max().items():
+            V.add(v, 'kc_soma', 'max_count', x, panel=p, condition=c, half='all')
+    wo = (S.get('beside') or {}).get(f'kc_soma_without_{_without_odor()}') or {}
+    for v, x in wo.items():
+        for k in ('with_mean', 'without_mean', 'share_mean', 'change_with', 'change_without'):
+            V.add(v, 'kc_soma', f'{k}_T_{_without_odor()}', x.get(k))
+    return V.frame()
+
+
+def _without_odor() -> str:
+    from experiments import E139_normalization_ladder as L
+    return L.WITHOUT_ODOR
+
+
+def _olfsysm_builds(root: Path) -> Dict[str, Dict[str, int]]:
+    """Per lane's provenance_read_<host>_<lane>.json, how many reads each olfsysm build (its git hash) made."""
+    out = {}
+    for p in sorted(Path(root).glob('provenance_read_*.json')):
+        n: Dict[str, int] = {}
+        for rec in (_read_json(p).get('points') or {}).values():
+            o = ((rec.get('model') or {}).get('olfsysm') or {})
+            h = str((o.get('build') or {}).get('git_hash', '?'))[:12] if isinstance(o, dict) else '?'
+            n[h] = n.get(h, 0) + 1
+        out[p.name] = n
+    return out
+
+
+def part_score(log=print) -> dict:
+    """The score (design item 5), once every listed read is in (`require_reads`; ReadsMissing names the missing ones),
+    under the committed lock and a passing identity (a failed identity writes outcome (z) and stops):
+    - every variant (the 24 cells, part B's ratio arms, the fitted model and the unrefitted family) through E139's
+      `score_sets` (the megamat stages on all eight wirings against the held-out half, all flies and the fit half; the
+      held-out panels on the measure and on every view; the APL16 rows with the price's statistics and the realism
+      bands; E137's readings, the two-view error and aa's somata entry beside), and every view of the megamat stages
+      against the held-out and the fit half (`megamat_view_rows`);
+    - the classes against the unrefitted family (E136's `classify`, E139's reading: T, the held-out half, the family's
+      eight wirings' spreads, rule 3's guard; 'no class' where a hold fails, `holds_of`), "adds to the fitted model"
+      (`adds_to_fitted`), "megamat does not see the gain" (`does_not_see_gain`), "recovers the weak stimuli"
+      (`recovers_weak`), "megamat reads APL's strength" (`reads_apl_strength`) and the outcome (`outcome_letters`);
+    - beside, gating nothing: the low concentration (`low_concentration`), the four realism bands per APL16 read
+      (`realism_rows`), the largest spike counts (`max_count_rows`), the APL-effect statistics with E139's price against
+      the family and the fitted model, the co-response (`coresponse_rows`), the mixtures' rise (`mixture_rises`) and
+      aa's somata entry with and without.
+    Writes classes.json (with SCORE_JUDGMENTS), score_megamat.csv, score_megamat_views.csv, score_panels.csv,
+    score_panels_all_views.csv, score_panels_e137.csv, score_apl16.csv, score_realism.csv, score_max_counts.csv,
+    score_low_conc.csv, score_low_conc_wirings.csv, score_coresponse.csv, score_mixture_rise*.csv,
+    score_without_aa.csv, writeup_values.csv and provenance_score.json in out_dir(). Returns classes.json's
+    'outcome'."""
+    from experiments import E139_normalization_ladder as L
+    from kcq import stage_readings as R
+    t0 = time.time()
+    lock = require_lock()
+    ident = _read_json(identity_path())
+    if ident and not ident.get('passes'):
+        out = dict(lock_sha256=lock['sha256'], outcome=dict(letter='z', text=OUTCOMES['z']), identity=ident,
+                   host=_host(), time=_now())
+        _write_json(out_dir() / 'classes.json', out)
+        log(f'{LABEL} score: an identity fails: outcome (z), nothing scored')
+        return out['outcome']
+    require_identity()
+    require_reads(lock)
+    named = list(require_named()['named'])
+    c_settings_ = list(require_c_list()['settings'])
+    names, arms = score_names(named), ratio_arms(named)
+    reads = reads_table()
+    with e136() as F:
+        gate = F.require_gate()
+        stages = stages_read(F)
+        register_variants(F, names)
+        allv = [F.FAMILY, *names, FITTED]
+        log(f'{LABEL} score: {len(allv)} variants through E139\'s score_sets')
+        S = L.score_sets(F, allv, stages, label_of=score_labels)
+        mega, pv, spreads, guard, realism, parts = (S[k] for k in ('mega', 'pv', 'spreads', 'guard', 'realism',
+                                                                   'parts'))
+        log(f'{LABEL} score: score_sets done ({time.time() - t0:.0f} s); every view of megamat')
+        vrows = []
+        for v in allv:
+            for half in ('held', 'fit'):
+                vrows += megamat_view_rows(F, v, stages, half)
+        views = pd.DataFrame(vrows)
+        # the classes against the unrefitted family (E139's reading)
+        e136_classes = _read_json(F.out_dir() / 'classes.json')
+        classes, holds = {}, {}
+        for v in allv[1:]:
+            if v not in mega or F.FAMILY not in mega:
+                classes[v] = dict(cls='reads missing', reasons=['reads missing'])
+                continue
+            if v == FITTED:
+                fit, control_fall = _read_json(F.out_dir() / f'fit_{FITTED}.json'), e136_classes.get('control_fall')
+            else:
+                fit, control_fall = {}, None
+            rec = F.classify(v, stages, mega, pv, spreads, realism, fit, control_fall, guard)
+            h = holds_of(v, reads) if v != FITTED else dict(failed=[], n_rows=0, no_row=[])
+            holds[v] = h
+            if h['failed']:
+                rec['reasons'].append('a hold fails: ' + ', '.join(h['failed']))
+                rec['cls'] = 'no class'
+            rec['holds'] = h
+            rec['flagged_wirings'] = {w: f for w, f in realism.get(v, {}).items() if f}
+            rec['price_on_apl_effect'] = dict(family=L.price_of(parts, v, F.FAMILY),
+                                              fitted=L.price_of(parts, v, FITTED) if v != FITTED else None)
+            rec['labels'] = score_labels(v)
+            classes[v] = rec
+        adds = adds_to_fitted(mega, spreads['stage'], names)
+        # the held-out readings along the gain, and the low concentration
+        log(f'{LABEL} score: the low concentration, the co-response, the mixtures\' rise, the maxima')
+        ext_names = [v for v in c_settings_ if v in names or v == FITTED]
+        low_sum, low_w = low_concentration(ext_names)
+        lw = low_by_wiring(low_w)
+        fam_low = family_low()
+        spreads_g = dict(spreads, **{LOW_KEY: F._sd(fam_low.values())})
+        readings = {'/'.join(k): {v: pv[v].get(k, {}) for v in names if pv.get(v, {}).get(k)}
+                    for k in F.HOLDS_PANELS}
+        readings[LOW_KEY] = {v: x for v, x in lw.items() if v in names}
+        gain = does_not_see_gain(mega, readings, spreads_g, names)
+        low_med = {str(r['variant']): float(r['low_on']) for r in low_sum.to_dict('records')
+                   if r.get('source') == f'{LABEL}:C' and r.get('n_wirings') and np.isfinite(r.get('low_on', np.nan))}
+        weak = recovers_weak(mega, low_med, spreads['stage'])
+        apl_strength = reads_apl_strength(mega, spreads, arms)
+        letters = outcome_letters(bool(ident.get('passes')), classes, adds, gain, weak, apl_strength, holds)
+        # beside: the co-response, the mixtures' rise, the largest counts, the realism bands
+        co = coresponse_rows(F, allv)
+        rises = mixture_rises(F, allv)
+        maxima = max_count_rows(F, names, reads)
+        real = realism_rows(S['apl'])
+        yard = F.yardsticks(stages)
+        commits = F._commits()
+    fam_T = float(np.mean([mega[F.FAMILY][w]['stage'] for w in F.T_WIRINGS]))
+    fit_T = float(np.mean([mega[FITTED][w]['stage'] for w in F.T_WIRINGS]))
+    flies = float(np.sqrt(np.mean([yard[s]['half_to_half'] ** 2 for s in stages])))
+    flagged = [dict(variant=r.variant, wiring=r.wiring, flag=r.realism_flag) for r in real.itertuples() if r.flagged] \
+        if len(real) else []
+    apl_sum = {}
+    if len(S['apl']):
+        for v, g in S['apl'].groupby('variant'):
+            t = g[g.wiring.isin(F.T_WIRINGS)]
+            apl_sum[str(v)] = {f'{c}_{lab}': float(x[c].mean()) for c in ('raw_loss', 'raw_mean', 'raw_pattern',
+                                                                         'cal_loss', 'cal_mean', 'cal_pattern',
+                                                                         'cal_rho', 'price_z8_pattern',
+                                                                         'price_z8_amplitude', 'price_z8_shape',
+                                                                         'price_z8_sd_ratio')
+                               for lab, x in (('mean_8', g), ('mean_T', t)) if c in g}
+    out = dict(
+        lock_sha256=lock['sha256'], measure=MEASURE, stages=list(stages), reference=F.FAMILY, fitted=FITTED,
+        named=named, c_list=c_settings_, variants=names, ratio_arms=arms, spreads=spreads,
+        spread_low_concentration=spreads_g[LOW_KEY],
+        references=dict(family_T=fam_T, fitted_T=fit_T, flies_half_to_half=flies,
+                        flies_by_stage={s: yard[s]['half_to_half'] for s in stages}, quoted=QUOTED,
+                        family_low_on=float(np.median(list(fam_low.values()))) if fam_low else np.nan),
+        outcome=letters, classes=classes, adds_to_fitted=adds, does_not_see_gain=gain, recovers_weak=weak,
+        reads_apl_strength=apl_strength, holds=holds,
+        realism=dict(flagged=flagged, n_reads=int(len(real)), note="each flagged read gets a 'Realism flag:' post"),
+        apl_effect=dict(note='a held-out test, gating nothing', by_variant=apl_sum,
+                        price={v: c.get('price_on_apl_effect') for v, c in classes.items()}),
+        low_concentration=json.loads(low_sum.to_json(orient='records')) if len(low_sum) else [],
+        coresponse=dict(note='a description, no class', by_variant=coresponse_summary(co)),
+        mixture_rise=dict(note="beside and no test (E168's readings)",
+                          names=json.loads(rises['names'].to_json(orient='records')) if len(rises['names']) else [],
+                          on_record_max_abs_difference=float(rises['on_record'].difference.abs().max())
+                          if len(rises['on_record']) else None),
+        beside=S['beside'], score_judgments=list(SCORE_JUDGMENTS),
+        judgments_of_the_lock=list(lock.get('judgments', [])),
+        host=_host(), time=_now(), **commits)
+    d = out_dir()
+    _write_json(d / 'classes.json', out)
+    pd.DataFrame(S['mrows']).to_csv(d / 'score_megamat.csv', index=False)
+    views.to_csv(d / 'score_megamat_views.csv', index=False)
+    S['panels'].to_csv(d / 'score_panels.csv', index=False)
+    S['g_panels'].to_csv(d / 'score_panels_all_views.csv', index=False)
+    S['e137'].to_csv(d / 'score_panels_e137.csv', index=False)
+    S['apl'].to_csv(d / 'score_apl16.csv', index=False)
+    S['wo'].to_csv(d / f'score_without_{_without_odor()}.csv', index=False)
+    real.to_csv(d / 'score_realism.csv', index=False)
+    maxima.to_csv(d / 'score_max_counts.csv', index=False)
+    low_sum.to_csv(d / 'score_low_conc.csv', index=False)
+    low_w.to_csv(d / 'score_low_conc_wirings.csv', index=False)
+    co.to_csv(d / 'score_coresponse.csv', index=False)
+    for k, x in rises.items():
+        x.to_csv(d / f'score_mixture_rise_{k}.csv', index=False)
+    wv = writeup_values(S, stages, spreads, classes, adds, low_sum, co, rises, maxima, real, yard, views)
+    wv.to_csv(d / 'writeup_values.csv', index=False)
+    _write_json(d / 'provenance_score.json', dict(
+        part='score', script=SCRIPT, lock_sha256=lock['sha256'], e134_lock=R.require_lock().get('sha256'),
+        gate_measure=(gate.get('gate') or {}).get('measure'), identity_time=ident.get('time'),
+        olfsysm_builds=_olfsysm_builds(d), n_reads=int(len(reads)), seconds=round(time.time() - t0, 1), host=_host(),
+        time=_now(), **commits))
+    log(f'{LABEL} score: written ({time.time() - t0:.0f} s): outcome {letters["letter"]}, beside {letters["beside"]}')
+    return letters
 
 
 # ---------------------------------------------------------------------------
@@ -1092,7 +1926,12 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     elif a.part == 'variants':
         print(f'variants.csv: {len(write_variants())} runs', flush=True)
     else:
-        part_score()
+        try:
+            rec = part_score(log=lambda s: print(s, flush=True))
+        except ReadsMissing as e:
+            raise SystemExit(str(e))
+        print(json.dumps({k: rec.get(k) for k in ('letter', 'beside', 'cells_adding', 'adds_other_class')}, indent=1,
+                         default=_json_default), flush=True)
 
 
 if __name__ == '__main__':
