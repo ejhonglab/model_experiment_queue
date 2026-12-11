@@ -8,6 +8,21 @@ directory's notes/ and are linked from here.
 
 ## Open
 
+### The lanes' reads tables drift in their last digits each time a lane rewrites its table (found 2026-12-11 10:56, hal's E174 code subagent)
+- **What.** E136's `_append_row` rewrites a lane's reads_<host>_<lane>.csv whenever a row's columns differ from the
+  file's (e.g. an extended read after a megamat read). It reads the file back with pandas' default float parser, which
+  is not round-trip exact, and writes every value out again, so a float can move by a few units in the last place at
+  each rewrite. E174's hal-1 table stores BK_a1000_g1's extended read on P3 with apl_factor 1.910024938560408. The read's
+  own P3_point.json, and E158's APL16 twin, hold 1.9100249385604073 (3 units in the last place apart). The read
+  recorded `same_as_apl16_read` True: its parameters and counts equal the twin's exactly.
+- **What it affects.** Exact comparisons made on the tables' rows. E174's score (2026-12-11 10:53, queue 6804080)
+  found 1 of its 24 hold twins differing (BK_a1000_g1 on P3, apl_factor only) and, as ruled, made its letter wait.
+  Holds checked within a tolerance (E150's `is_held`, 0.5 %) and every model reading (from the saved runs) are
+  unaffected. E176's identity already compares the hold's parameters with E175's run.json, not its reads' CSV.
+- **Remains.** A planner's word on E174's waiting letter (the twin is equal in the saved runs). `_append_row` and the
+  reads tables' readers to read with `float_precision='round_trip'` (E136; on the reads' path of running lanes, so not
+  changed here). Optionally, E174's `hold_twins` to compare the saved runs' factors rather than the tables' rows.
+
 ### E14's note says its dose acted "after olfsysm's mean normalization"; the model used the dosed table as it was (found 2026-12-07 14:23, hal's E171 planner; checked 14:47 by hal's E171 code subagent)
 - **What.** The first oracle (E14) multiplied the connectome APL->KC counts of its set's claws by f and passed the table
   to `fit_mb_model` as `_wAPLKC` (with `_wKCAPL`, the raw KC->APL counts), with the APL scale re-tuned. At al_analysis
