@@ -316,12 +316,24 @@ def test_write_variants(folders):
     (ext / 'M2_point.json').write_text(json.dumps(dict(tag='A1_r2p9_extended_M2', variant='A1_r2p9', setting='A1',
                                                        rung=1017.3, arm='A1', wiring='M2', params={}, params_off={},
                                                        pn_kws=dict(pn_inhadd=1017.3, pn_inhsc=598.9))))
+    kws = dict(kc_kc_inh=26.4, multibouton_claws='first', one_row_per_claw=True, prat_claws=True, pn_inhadd=3141.0)
+    E._write_json(E.out_dir() / 'provenance_read_h_l.json', dict(points={
+        'BK_a3141_g2p4_r1p6_megamat_P3': dict(info=dict(kws=kws, fit_folder='f', fit_tag='t'))}))
+    with pytest.raises(ValueError, match='no point in any provenance'):
+        E.write_variants(arch)
+    # an extended run's point records no keyword arguments: it takes its APL16 twin's
+    E._write_json(E.out_dir() / 'provenance_read_h_m.json', dict(points={
+        'A1_r2p9_extended_M2': dict(params={}, pn_kws={}),
+        'A1_r2p9_apl16_M2': dict(info=dict(kws=dict(kws, kc_kc_inh=80.4), fit_tag='u', model='C2'))}))
     df = E.write_variants(arch).set_index('tag')
     r = df.loc['BK_a3141_g2p4_r1p6_megamat_P3']
     assert r.ratio == 1.6 and r.gain == 2.4 and r.reading == 'read' and r.pn_inhsc == 3000.0 and 'x2.4' in r.kind
     assert r.off_wAPLKC_scale == 0.0 and r.subdir == 'read'
+    assert r.kc_kc_inh == 26.4 and r.multibouton_claws == 'first' and r.fit_tag == 't' and pd.isna(r.kc_kc_tau)
     x = df.loc['M2']
     assert x.reading == 'extended' and x.ratio == 2.9 and x.calyx == 'A1' and x.pn_inhadd == 1017.3
+    assert x.run_tag == 'A1_r2p9_extended_M2' and x.kc_kc_inh == 80.4 and x.fit_tag == 'u'
+    assert x.part == 'C' and x.model == 'C2'
     assert (E.out_dir() / 'variants.csv').exists()
 
 

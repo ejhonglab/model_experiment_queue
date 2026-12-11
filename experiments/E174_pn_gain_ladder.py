@@ -2378,14 +2378,56 @@ def variant_kind(name: str, panel: str, wiring: str) -> str:
     return f'{what}, read on the {panel} input, wiring {wiring}, both response rates held'
 
 
+# the model's keyword arguments a row of variants.csv takes from its lane's provenance (as E171's)
+VARIANT_KWS: Tuple[str, ...] = ('kc_kc_inh', 'kc_kc_tau', 'multibouton_claws', 'n_spikes_for_response',
+                                'one_row_per_claw', 'pn_claw_to_apl', 'prat_boutons', 'prat_claws',
+                                'use_connectome_APL_weights')
+
+
+def _provenance_points(root: Optional[Path] = None) -> Dict[str, dict]:
+    """Per read tag (an extended run's as its point record names it), from every lane's provenance_read_<host>_<lane>
+    .json in `root` (default out_dir()): the model's keyword arguments, the wiring's fit and the model's name."""
+    root = Path(root) if root is not None else out_dir()
+    out = {}
+    for p in sorted(root.glob('provenance_read_*.json')):
+        for tag, pt in (_read_json(p).get('points') or {}).items():
+            info = (pt or {}).get('info') or {}
+            out[str(tag)] = dict(kws=dict(info.get('kws') or {}), fit_folder=info.get('fit_folder'),
+                                 fit_tag=info.get('fit_tag'), model=info.get('model', (pt or {}).get('model')))
+    return out
+
+
+def _twin_point(name: str, wiring: str, prov: Mapping[str, dict]) -> Optional[dict]:
+    """The provenance point (as `_provenance_points` gives it) of a variant's APL16 read on a wiring: this experiment's
+    (`prov`), or, for a cell on record, the lanes' provenance of the experiment that read it (E158's grid, E139's
+    reads); None where none is found."""
+    tag = read_tag(Read(name, 'apl16', wiring))
+    if tag in prov:
+        return prov[tag]
+    src = on_record(name, 'apl16', wiring)
+    if src is None:
+        return None
+    if ON_RECORD[name][0] == 'E139':
+        from experiments import E139_normalization_ladder as L
+        root = L.out_dir()
+    else:
+        from experiments import E158_calyx_grid_reads as G
+        root = G.part_root(G.GRID)
+    return _provenance_points(root).get(src[0])
+
+
 def write_variants(arch: Optional[Path] = None) -> pd.DataFrame:
     """variants.csv in out_dir(), for the model-output archive's params.csv (as E139's `write_variants`): one row per
     run the archive folder holds (`arch`, default archive_dir()): every read in read/ (its <tag>_run.json) and every
     extended run in extended/<variant>/B/<step>/ (its <wiring>_point.json), with the variant's labels, the
-    coordinates, both conditions' absolute parameters ('off_' with APL off), the PN terms, the hold's targets and where
-    and when it ran. (subdir, tag) is unique."""
+    coordinates, both conditions' absolute parameters ('off_' with APL off), the PN terms, the hold's targets, the
+    model's keyword arguments (VARIANT_KWS) and the wiring's fit from the lanes' provenance (`_provenance_points`,
+    by the run's tag, 'run_tag'), and where and when it ran. (subdir, tag) is unique; ValueError where a run has no
+    point in any lane's provenance."""
     from experiments import E136_stage_population_fit as F
     arch = Path(arch) if arch is not None else archive_dir()
+    prov = _provenance_points()
+    unrecorded = []
     runs = [(p, 'read') for p in sorted((arch / 'read').glob('*_run.json'))]
     runs += [(p, EXTENDED) for p in sorted(arch.glob(f'{EXTENDED}/*/B/*/*_point.json'))]
     rows = []
@@ -2408,11 +2450,26 @@ def write_variants(arch: Optional[Path] = None) -> pd.DataFrame:
         r.update({f'off_{k}': (d.get('params_off') or {}).get(k) for k in F.VARIANT_PARAMS})
         pn = d.get('pn_kws') if isinstance(d.get('pn_kws'), dict) else {}
         r.update({k: d.get(k, pn.get(k)) for k in ('pn_inhadd', 'pn_inhsc')})
-        r.update(host=d.get('host'), lane=d.get('lane'), time=d.get('time'))
+        run_tag = d.get('tag', tag)
+        pv = prov.get(str(run_tag))
+        if pv is None:
+            unrecorded.append(run_tag)
+            pv = dict(kws={})
+        if reading == EXTENDED and not pv.get('kws') and name:
+            # an extended run records no keyword arguments: it is held as its APL16 twin is, so it takes the twin's
+            pv = _twin_point(name, d.get('wiring'), prov) or pv
+        r.update({k: pv['kws'].get(k) for k in VARIANT_KWS})
+        r.update(run_tag=run_tag, fit_folder=pv.get('fit_folder'), fit_tag=pv.get('fit_tag'), host=d.get('host'),
+                 lane=d.get('lane'), time=d.get('time'))
+        if reading == EXTENDED:
+            r.update(part=r['part'] or 'C', model=r['model'] or pv.get('model'))
         rows.append(r)
     df = pd.DataFrame(rows)
     if df.empty:
         raise FileNotFoundError(f'no <tag>_run.json or <wiring>_point.json under {arch}')
+    if unrecorded:
+        raise ValueError(f'{len(unrecorded)} archived runs have no point in any provenance_read_*.json: '
+                         f'{sorted(unrecorded)[:5]}')
     if df.duplicated(['subdir', 'tag']).any():
         raise ValueError(f"runs named twice: {sorted(df.loc[df.duplicated(['subdir', 'tag']), 'tag'])}")
     df.to_csv(out_dir() / 'variants.csv', index=False)
