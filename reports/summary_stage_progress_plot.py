@@ -97,7 +97,17 @@ The experiments read (`ADAPTERS`; one function each, from the experiment's own c
   spawned from atlas 04:57). The male calyces' (KD and KS on L and R at D1.8 and D5.8) are each read
   against its calyx's own family on its four wirings, drawn from that family's value against all the flies plus that
   change, all hollow (E144's rule). No point outside a realism band on any wiring, with a hold that fails or without a
-  class; the reads beside (E139's B, E141's D1.8, D5.8 and S, E144's settings) are drawn under their own experiments.
+  class; the reads beside (E139's B, E141's D1.8, D5.8 and S, E144's settings) are drawn under their own experiments;
+- E174, the PN stage without its lateral term, along its gain, with APL's strength read under it: its cells at fixed
+  scales, drawn as E139's and E141's are. The cells with the fitted model's calyx (BK_*, A1's APL→bouton ×0.155 and
+  KC–KC ×3.24, fitted on S against the fit half) read as fitted, on T against the held-out half (classes.json's
+  changes; the APL effect on T from score_apl16.csv), hollow unless classed as holding (BK_a1000_g1, whose megamat
+  reads are E158's grid cell on record, drawn here since E158 has no adapter). The cells with the family's calyx (F_*)
+  fitted to no flies, on all eight wirings against all the flies (score_megamat.csv's 'all' half), megamat's series
+  only, all hollow; F_a1000_g1 and F_a3141_g1 are E139's F_inhadd1000 and F_inhadd3141, drawn under E139. No point for
+  a cell outside a realism band (BK_a1000_g2p4), one whose hold fails (F_a10000_g6), the ten ratio arms (megamat held
+  at a ratio other than each wiring's own: another operating point than every megamat value of the plot), nor the
+  family and A1 beside (ruled 2026-12-11 by a Fable subagent, claude-fable-5-2, spawned from viki 12:30).
 Not read either: E147 (a population reading, not a variant of the family) and E148 (saved evaluations re-read).
 Not drawn: E170, the calyx's gains fitted in combination: its constrained fit has no fitted point, the twin's point
 is outside a realism band (on three of eight wirings), its control is a fit to permuted flies (a yardstick), and its
@@ -1283,11 +1293,85 @@ def e167_points() -> List[dict]:
     return out
 
 
+E174_CALYCES = {'F': "the family's calyx", 'BK': "the fitted model's calyx (APL→bouton ×0.155, KC–KC ×3.24)"}
+# the cells that are E139's settings on record, drawn under E139
+E174_ON_E139 = {'F_a1000_g1': 'F_inhadd1000', 'F_a3141_g1': 'F_inhadd3141'}
+E174_ON_E158 = 'BK_a1000_g1'
+E174_RATIO = ("a ratio arm: megamat held at a ratio of the response rates with APL off and on other than each "
+              "wiring's own, so at another operating point than every megamat value of the plot")
+E174_F_HOLLOW = 'fitted to no flies and read on megamat only'
+
+
+def _e174_label(v: str, r: dict) -> str:
+    """An E174 cell's label: its calyx, additive term, PN gain and ratio (classes.json's `labels`), and its name."""
+    lb = r.get('labels') or {}
+    cx, term, gain, ratio = lb.get('calyx'), lb.get('term'), lb.get('gain'), lb.get('ratio')
+    at = f', the ratio of the response rates with APL off and on {float(ratio):g}' if ratio else ''
+    if cx == 'A1':
+        return f'the fitted model (A1){at} ({v})'
+    if cx not in E174_CALYCES or term is None or gain is None:
+        return v
+    out = f"{E174_CALYCES[cx]}, pn_inhadd {float(term):,.0f}, PN gain ×{float(gain):g}{at} ({v})"
+    return out + (", E158's grid cell on record" if v == E174_ON_E158 else '')
+
+
+def e174_points() -> List[dict]:
+    """E174's cells at fixed scales, drawn as E139's and E141's are. The cells with the fitted model's calyx (BK_*:
+    A1's APL→bouton ×0.155 and KC–KC ×3.24, fitted on S against the fit half) read as fitted, on T against the held-out
+    half (classes.json's changes; the APL effect on T from score_apl16.csv), hollow unless classed as holding
+    (BK_a1000_g1, E158's grid cell on record, drawn here since E158 has no adapter). The cells with the family's calyx
+    (F_*) are fitted to no flies: on all eight wirings against all the flies (score_megamat.csv's 'all' half), megamat's
+    series only, all hollow, their class beside as read on T; F_a1000_g1 and F_a3141_g1 are E139's (E174_ON_E139). No
+    point outside a realism band (BK_a1000_g2p4), with a hold that fails (F_a10000_g6), for the ten ratio arms
+    (E174_RATIO; four also fail their holds), nor for the family and A1 beside (ruled 2026-12-11 by a Fable subagent,
+    claude-fable-5-2, spawned from viki 12:30)."""
+    d = RESULTS / 'E174_pn_gain_ladder'
+    cl = json.loads((d / 'classes.json').read_text())
+    mega, apl = pd.read_csv(d / 'score_megamat.csv'), pd.read_csv(d / 'score_apl16.csv')
+    lv, spreads = levels(), cl.get('spreads') or {}
+    ref = cl.get('reference', 'family')
+    ratio_arms = set(cl.get('ratio_arms') or [])
+    megamat_keys = ('stage_error', *STAGES)
+    out = []
+    for v in cl.get('variants', []):
+        r = cl['classes'].get(v) or {}
+        label, cls, reasons = _e174_label(v, r), r.get('cls'), list(r.get('reasons') or [])
+        if v in ratio_arms:
+            fails = _hold_fails(reasons)
+            out.append(_undrawn('E174', label, E174_RATIO + ('; ' + NOT_HELD if fails else '')))
+            continue
+        if v in E174_ON_E139:
+            out.append(_undrawn('E174', label, f"E139's {E174_ON_E139[v]}, drawn under E139"))
+            continue
+        if _hold_fails(reasons):
+            out.append(_undrawn('E174', label, NOT_HELD + ': ' + '; '.join(_hold_fails(reasons))))
+            continue
+        flags = [f'{w}: {f}' for w, f in (r.get('flagged_wirings') or {}).items()] or _flags(apl, v)
+        if flags:
+            out.append(_undrawn('E174', label, 'outside the realism bands: ' + flags[0]))
+            continue
+        hw = _class_hollow(cls, reasons)
+        if (r.get('labels') or {}).get('calyx') == 'F':
+            comps = _table_comps(mega, pd.DataFrame(), pd.DataFrame(), v, ref, WIRINGS, 'all', spreads, ALL8,
+                                 ALL8_PANEL, 'all eight wirings (fitted to none)')
+            comps = {k: c for k, c in comps.items() if k in megamat_keys}
+            out += _emit('E174', label, comps, lv, True, '', {'*': hw or E174_F_HOLLOW},
+                         f'{cls} (its class, read on T against the held-out half)', fitted=False)
+        else:
+            comps = {**_class_comps(r), **_apl_comps(apl, v, ref, T_WIRINGS, 'the held-out wirings (T)')}
+            out += _emit('E174', label, comps, lv, True, '', {'*': hw} if hw else None, cls, r.get('control_fall'))
+    if cl.get('fitted'):
+        out.append(_undrawn('E174', f"{cl['fitted']} (beside)", "E136's arm, drawn under E136"))
+    out.append(_undrawn('E174', f'{ref} (reference)', 'the reference of its cells'))
+    return out
+
+
 ADAPTERS: Dict[str, Callable[[], List[dict]]] = {'E134': e134_points, 'E135': e135_points, 'E136': e136_points,
                                                  'E139': e139_points, 'E141': e141_points, 'E142': e142_points,
                                                  'E144': e144_points, 'E145': e145_points, 'E149': e149_points,
                                                  'E161': e161_points, 'E162': e162_points, 'E163': e163_points,
-                                                 'E164': e164_points, 'E167': e167_points}
+                                                 'E164': e164_points, 'E167': e167_points,
+                                                 'E174': e174_points}
 # the canonical names (CLAUDE.md), for an experiment not yet in the index as completed
 CANONICAL = {'E134': 'the models as populations at every recorded stage',
              'E135': 'the antennal lobe held to the recorded PN dendrites',
@@ -1309,7 +1393,8 @@ CANONICAL = {'E134': 'the models as populations at every recorded stage',
              'E164': "the evenness of APL's weights under the stage target: APL's counted synapses evened among KCs "
                      "and over a KC's claws in the best family, with the two leads of the KC-specific gains checked",
              'E167': "the inhibition among KCs by calyx neighbourhood, and the features of the hemibrain's matrix moved "
-                     "into the male CNS's two calyces"}
+                     "into the male CNS's two calyces",
+             'E174': "the PN stage without its lateral term, along its gain, with APL's strength read under it"}
 
 
 def floors() -> Dict[str, float]:

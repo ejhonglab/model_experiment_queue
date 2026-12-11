@@ -34,6 +34,8 @@ the APL16 Summary's buttons read them. A name is one of:
     `load_point_run` on E136's eight wirings, which reads only runs under its committed lock.
   - 'E171': the oracle's variants ('<arm>_x<dose>', e.g. 'F-N_x4'), by E171_score's `load_variant_run` on E136's eight
     wirings, which reads only runs under its committed lock.
+  - 'E174': the PN gain ladder's variants ('<calyx>_a<term>_g<gain>', e.g. 'BK_a1000_g1'), by its `load_variant_run`
+    on E136's eight wirings (the cell at ×1 through E158's read on record).
 The figures go to <shared>/results/apl_effect/matrices/<name>.png, where the page builder embeds them.
 
 A stage-target figure is drawn once and kept (STAGE_INDEX records its label and the wirings read; saved runs do not
@@ -197,6 +199,7 @@ SOURCES: Dict[str, Callable[[str, str], object]] = {
     'E167': _e167_loader,
     'E170': _e170_loader,
     'E171': _variant_loader('E171_score'),
+    'E174': _variant_loader('E174_pn_gain_ladder'),
 }
 
 

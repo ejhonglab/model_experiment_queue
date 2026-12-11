@@ -851,6 +851,86 @@ def test_e167_on_its_shared_tables():
         assert x.value == pytest.approx(S.levels()['stage_error'] + json.loads(x.popup)['change'], abs=1e-12)
 
 
+def _e174_rec(change, cls, calyx, term, gain, ratio=None, **extra):
+    return dict(_class_rec(change, cls=cls), labels=dict(calyx=calyx, term=term, gain=gain, ratio=ratio),
+                **{'flagged_wirings': {}, **extra})
+
+
+def test_e174_fitted_calyx_on_t_family_calyx_on_all_wirings_and_the_rest_without_a_point(results):
+    cl = dict(reference='family', fitted='A1', ratio_arms=['A1_r1p6', 'BK_a1000_g1_r2p9'], spreads=SPREADS,
+              classes={
+                  'BK_a1000_g1': _e174_rec(-0.11, 'holds', 'BK', 1000.0, 1.0),
+                  'BK_a1000_g0p36': _e174_rec(-0.12, 'megamat only', 'BK', 1000.0, 0.36),
+                  'BK_a1000_g2p4': dict(_e174_rec(-0.09, 'no class', 'BK', 1000.0, 2.4,
+                                                  flagged_wirings={'P3': 'response rate ρ, APL on, 0.36'}),
+                                        reasons=['leaves a realism band on P3']),
+                  'F_a1000_g0p36': _e174_rec(-0.10, 'improves (held-out panels not all read)', 'F', 1000.0, 0.36),
+                  'F_a1000_g1': _e174_rec(-0.09, 'megamat only', 'F', 1000.0, 1.0),
+                  'F_a10000_g6': dict(_e174_rec(0.12, 'no class', 'F', 10000.0, 6.0),
+                                      reasons=['a hold fails: F_a10000_g6_megamat_P3']),
+                  'A1_r1p6': _e174_rec(-0.10, 'improves (held-out panels not all read)', 'A1', 1017.3, 1.09, 1.6),
+                  'BK_a1000_g1_r2p9': dict(_e174_rec(-0.10, 'no class', 'BK', 1000.0, 1.0, 2.9),
+                                           reasons=['a hold fails: BK_a1000_g1_r2p9_megamat_real'])})
+    cl['variants'] = [v for v in cl['classes']]
+    cl['classes']['A1'] = _e174_rec(-0.11, 'holds', 'A1', 1017.3, 1.09)
+    mega = _mega({'family': 1.0, 'F_a1000_g0p36': 0.95, 'F_a1000_g1': 0.96})
+    mega.loc[mega.half == 'held', ['stage', *S.STAGES]] = 5.0     # the family's calyx is read on the 'all' half
+    apl = _apl({'family': 0.06, 'BK_a1000_g1': 0.07, 'BK_a1000_g0p36': 0.08, 'BK_a1000_g2p4': 0.05})
+    _write(results / 'E174_pn_gain_ladder', {'classes.json': cl, 'score_megamat.csv': mega, 'score_apl16.csv': apl})
+    pts = S.e174_points()
+    lab = {v: S._e174_label(v, r) for v, r in cl['classes'].items()}
+    assert lab['BK_a1000_g1'] == ("the fitted model's calyx (APL→bouton ×0.155, KC–KC ×3.24), pn_inhadd 1,000, "
+                                  "PN gain ×1 (BK_a1000_g1), E158's grid cell on record")
+    assert lab['F_a10000_g6'] == "the family's calyx, pn_inhadd 10,000, PN gain ×6 (F_a10000_g6)"
+    assert lab['A1_r1p6'] == 'the fitted model (A1), the ratio of the response rates with APL off and on 1.6 (A1_r1p6)'
+    # the fitted model's calyx is read as fitted, on T against the held-out half; only the cell that holds fills
+    b = _pt(pts, lab['BK_a1000_g1'], 'stage_error')
+    assert b['drawn'] and b['filled'] and b['value'] == pytest.approx(0.9 - 0.11) and b['reading'] == S.T_HELD
+    assert json.loads(b['popup'])['bar'] == pytest.approx(-2 * 0.01)
+    assert _pt(pts, lab['BK_a1000_g1'], 'validation2')['value'] == pytest.approx(1.0 + 0.01)
+    assert _pt(pts, lab['BK_a1000_g1'], 'apl_loss')['value'] == pytest.approx(0.06 + 0.01)
+    h = _pt(pts, lab['BK_a1000_g0p36'], 'stage_error')
+    assert h['drawn'] and not h['filled'] and h['why'].startswith('megamat only: not a hold')
+    # the family's calyx is fitted to no flies: all eight wirings against all the flies, megamat's series only, hollow
+    f = [p for p in pts if p['variant'] == lab['F_a1000_g0p36']]
+    assert {p['series'] for p in f} == {'stage_error', *S.STAGES}
+    f0 = _pt(pts, lab['F_a1000_g0p36'], 'stage_error')
+    assert f0['drawn'] and not f0['filled'] and f0['value'] == pytest.approx(0.9 - 0.05) and f0['reading'] == S.ALL8
+    assert json.loads(f0['popup'])['bar'] is None
+    assert json.loads(f0['popup'])['cls'] == ('improves (held-out panels not all read) (its class, read on T against '
+                                              'the held-out half)')
+    # E139's two settings, the cell outside a band, the failed hold, the ratio arms, A1 and the family: no point
+    assert _pt(pts, lab['F_a1000_g1'], 'stage_error')['why'] == "E139's F_inhadd1000, drawn under E139"
+    assert 'realism' in _pt(pts, lab['BK_a1000_g2p4'], 'stage_error')['why']
+    assert _pt(pts, lab['F_a10000_g6'], 'stage_error')['why'].startswith(S.NOT_HELD)
+    assert _pt(pts, lab['A1_r1p6'], 'stage_error')['why'] == S.E174_RATIO
+    assert _pt(pts, lab['BK_a1000_g1_r2p9'], 'stage_error')['why'] == S.E174_RATIO + '; ' + S.NOT_HELD
+    for v in ('A1 (beside)', 'family (reference)'):
+        assert not _pt(pts, v, 'stage_error')['drawn']
+    assert {p['variant'] for p in pts if p['drawn']} == {lab[v] for v in ('BK_a1000_g1', 'BK_a1000_g0p36',
+                                                                         'F_a1000_g0p36')}
+    assert {p['variant'] for p in pts if p['filled']} == {lab['BK_a1000_g1']}
+
+
+@pytest.mark.skipif(not (S.RESULTS / 'E174_pn_gain_ladder' / 'classes.json').exists(),
+                    reason='the shared results are not mounted')
+def test_e174_on_its_shared_tables():
+    """On E174's own classes: 20 of its 24 cells are drawn (not E139's two settings on record, the cell outside a
+    realism band nor the one whose hold fails), none of the ten ratio arms, and only the fitted model's calyx at 1000
+    and ×1 fills; its fitted cells are at the level plus classes.json's change on T."""
+    cl = json.loads((S.RESULTS / 'E174_pn_gain_ladder' / 'classes.json').read_text())
+    pts = pd.DataFrame(S.e174_points())
+    lab = {v: S._e174_label(v, cl['classes'][v]) for v in cl['variants']}
+    drawn = pts[pts.drawn]
+    out = {'F_a1000_g1', 'F_a3141_g1', 'BK_a1000_g2p4', 'F_a10000_g6', *cl['ratio_arms']}
+    assert set(drawn.variant) == {lab[v] for v in cl['variants'] if v not in out}
+    assert set(drawn[drawn.filled].variant) == {lab['BK_a1000_g1']}
+    x = drawn[(drawn.variant == lab['BK_a1000_g1']) & (drawn.series == 'stage_error')].iloc[0]
+    assert x.reading == S.T_HELD
+    assert x.value == pytest.approx(S.levels()['stage_error'] + cl['classes']['BK_a1000_g1']['megamat']['change'],
+                                    abs=1e-12)
+
+
 def test_only_a_hold_fills():
     assert S._class_hollow('holds') is None
     for cls in ('megamat only', "one stage at another's cost", "strength at another view's cost", 'does not improve'):

@@ -64,6 +64,17 @@ def test_e171_loader_passes_the_variant(monkeypatch):
     assert seen == [('F-N_x4', 'apl16', 'P2')]
 
 
+def test_e174_loader_passes_the_variant(monkeypatch):
+    """E174's source reads a cell through its `load_variant_run`, the variant as the arm, on the APL16 panel, on E136's
+    eight wirings."""
+    from experiments import E174_pn_gain_ladder as E
+    seen = []
+    monkeypatch.setattr(E, 'load_variant_run', lambda pt: seen.append((pt.arm, pt.panel, pt.wiring)) or 'run')
+    assert S.SOURCES['E174']('BK_a1000_g0p36', 'M3') == 'run'
+    assert seen == [('BK_a1000_g0p36', 'apl16', 'M3')]
+    assert S.parse_stage('stage__E174__BK_a1000_g2p4') == ('E174', 'BK_a1000_g2p4', None)
+    assert S.wirings('E174', 'BK_a1000_g1') == S.wirings()
+
 def test_e170_loader_passes_the_point(monkeypatch):
     """E170's source reads the start and the twin's point through its `load_point_run`, the arm as the experiment names
     it ('E170:<arm>'), on the APL16 panel, and refuses the arms that have no APL16 read on the pages."""
