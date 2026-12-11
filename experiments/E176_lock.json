@@ -1,0 +1,885 @@
+{
+ "experiment": "E176_threshold_accommodation",
+ "part": "lock",
+ "script": "experiments/E176_threshold_accommodation.py",
+ "entry": "experiment_priorities.md item E176 (planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-10 11:22; moved on Tom's word of 2026-12-10 11:24; claimed by atlas 2026-12-10 11:59)",
+ "canonical_name": "threshold accommodation in the KCs",
+ "commits": {
+  "queue_commit": "f72ff867a6c0a4032512dbea163d0e416b2317bc",
+  "queue_dirty": false,
+  "pyolfsysm_commit": "cde8ac3f25a4521cde33a62b987e46c966b16003",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ },
+ "olfsysm": {
+  "commit": "cde8ac3",
+  "build": {
+   "git_hash": "cde8ac3f25a4521cde33a62b987e46c966b16003",
+   "git_dirty": 0,
+   "cpp_dirty": 0,
+   "source_sha256": "9562ba2717499fe3064bc5f3bd605849489763ab94c2b82a46e8bd69de2ac331",
+   "build_host": "atlas"
+  }
+ },
+ "option": {
+  "kwargs": [
+   "kc_accom_k",
+   "kc_accom_tau"
+  ],
+  "text": "olfsysm cde8ac3's threshold accommodation (p.kc.accom_k / p.kc.accom_tau; fit_mb_model's kc_accom_k, kc_accom_tau; the fixed-parameter simulator's kc_spiking): each KC's u follows max(Vm - rest, 0) with time constant tau and the KC spikes when Vm > thr + k u, with APL on and off; k = 0 is off (the default)"
+ },
+ "ladder": {
+  "point": "B1_C2",
+  "wiring": "real",
+  "pulse": 2.0,
+  "condition": "APL off at E82's B1_C2 params_off, at fixed parameters (no hold)",
+  "params_off": {
+   "fixed_thr": 103.18141132474726,
+   "wAPLKC_scale": 0.0,
+   "wKCAPL_scale": 7.332371286140913e-05,
+   "wAPLPN_scale": 0.0,
+   "wPNAPL_scale": 0.0009068599734071,
+   "wKCKC_scale": 26.43035318456299
+  },
+  "grid": [
+   0.0,
+   0.01,
+   0.01778279410038923,
+   0.03162277660168379,
+   0.05623413251903491,
+   0.1,
+   0.1778279410038923,
+   0.31622776601683794,
+   0.5623413251903491,
+   1.0,
+   1.7782794100389228,
+   3.1622776601683795,
+   5.623413251903491,
+   10.0,
+   17.78279410038923,
+   31.622776601683793,
+   56.23413251903491,
+   100.0,
+   177.82794100389228,
+   316.22776601683796,
+   562.341325190349,
+   1000.0
+  ],
+  "n_bisect": 4,
+  "targets": {
+   "h": 0.5,
+   "t": 0.1
+  },
+  "rule": "k = 0, then quarter decades from 0.01 up, ascending until two grid values in a row are at or under a tenth of k = 0's largest count, then 4 geometric bisections in each bracket (a sixty-fourth of a decade); the named k is the smallest k of the ladder whose largest count is at most half (a tenth) of k = 0's, with every larger k's at most that too",
+  "k0_max_count": 236,
+  "levels": {
+   "h": 118.0,
+   "t": 23.6
+  },
+  "named": {
+   "0.05": {
+    "h": {
+     "k": 0.6042963902381329,
+     "level": 118.0,
+     "bracket": [
+      0.5829415347136074,
+      0.6042963902381329
+     ],
+     "words": "halves",
+     "max_count": 109,
+     "late_share": 0.012369832754812243,
+     "rate": 0.10637990762124712
+    },
+    "t": {
+     "k": 1.1139738599948026,
+     "level": 23.6,
+     "bracket": [
+      1.0746078283213176,
+      1.1139738599948026
+     ],
+     "words": "falls to a tenth",
+     "max_count": 23,
+     "late_share": 0.0,
+     "rate": 0.07375866050808313
+    }
+   },
+   "0.15": {
+    "h": {
+     "k": 0.6731703824144982,
+     "level": 118.0,
+     "bracket": [
+      0.6493816315762113,
+      0.6731703824144982
+     ],
+     "words": "halves",
+     "max_count": 103,
+     "late_share": 0.012757468918166636,
+     "rate": 0.12738163972286373
+    },
+    "t": {
+     "k": 1.9809567785503388,
+     "level": 23.6,
+     "bracket": [
+      1.9109529749704406,
+      1.9809567785503388
+     ],
+     "words": "falls to a tenth",
+     "max_count": 23,
+     "late_share": 0.0,
+     "rate": 0.09414693995381063
+    }
+   },
+   "0.5": {
+    "h": {
+     "k": 0.8659643233600653,
+     "level": 118.0,
+     "bracket": [
+      0.8353625469578262,
+      0.8659643233600653
+     ],
+     "words": "halves",
+     "max_count": 115,
+     "late_share": 0.02617331755763508,
+     "rate": 0.13669168591224018
+    },
+    "t": {
+     "k": 5.424690937011326,
+     "level": 23.6,
+     "bracket": [
+      5.232991146814947,
+      5.424690937011326
+     ],
+     "words": "falls to a tenth",
+     "max_count": 23,
+     "late_share": 0.0,
+     "rate": 0.09927107390300231
+    }
+   }
+  },
+  "identities": {
+   "unset_vs_e82_counts": 0,
+   "unset_vs_e82_responses": 0,
+   "k0_tau0.05_vs_unset_counts": 0,
+   "k0_tau0.15_vs_unset_counts": 0,
+   "k0_tau0.5_vs_unset_counts": 0
+  },
+  "exact": true,
+  "n_simulations": 64,
+  "late_after": 0.5,
+  "files": {
+   "ladder.json": {
+    "path": "/mnt/tensor/Tom/claude_kc_remapping/results/E176_threshold_accommodation/ladder.json",
+    "sha256": "a37596ca56971aeb23f7307441f4f0ab83e9ce9343c9331fe5cc994b8f6d71b7"
+   },
+   "ladder.csv": {
+    "path": "/mnt/tensor/Tom/claude_kc_remapping/results/E176_threshold_accommodation/ladder.csv",
+    "sha256": "bd21e9f12539b95d086468534ccbd5f05b6050a518c52375012ac9f46892a7d0"
+   }
+  },
+  "host": "atlas",
+  "time": "2026-12-10 16:12",
+  "queue_commit": "5626f0064b72939a5479021157b7e69b39a4ed9b",
+  "queue_dirty": false
+ },
+ "points": [
+  {
+   "name": "a50h",
+   "k": 0.6042963902381329,
+   "tau": 0.05,
+   "target": "h",
+   "words": "halves"
+  },
+  {
+   "name": "a50t",
+   "k": 1.1139738599948026,
+   "tau": 0.05,
+   "target": "t",
+   "words": "falls to a tenth"
+  },
+  {
+   "name": "a150h",
+   "k": 0.6731703824144982,
+   "tau": 0.15,
+   "target": "h",
+   "words": "halves"
+  },
+  {
+   "name": "a150t",
+   "k": 1.9809567785503388,
+   "tau": 0.15,
+   "target": "t",
+   "words": "falls to a tenth"
+  },
+  {
+   "name": "a500h",
+   "k": 0.8659643233600653,
+   "tau": 0.5,
+   "target": "h",
+   "words": "halves"
+  },
+  {
+   "name": "a500t",
+   "k": 5.424690937011326,
+   "tau": 0.5,
+   "target": "t",
+   "words": "falls to a tenth"
+  }
+ ],
+ "runner": {
+  "script": "experiments/E175_flies_pulse_stages.py",
+  "lock_sha256": "72943f0dbd0bfd5f992a9ec7d43ccd6b82d03a8e4279fbbc4dad6b4ecbfd3b94",
+  "rulings_sha256": "e61dba0b8d27a54a9e42239ce88a5d9dd3a025c0bd5b8469c50fd30061aa5096",
+  "pulses": {
+   "megamat": 3.0,
+   "apl16": 2.0,
+   "validation2": 3.0,
+   "mixtures": 3.0
+  },
+  "tail": 0.25,
+  "windows": {
+   "megamat": {
+    "windows": {
+     "onset": [
+      0.0,
+      0.5
+     ],
+     "early": [
+      0.5,
+      1.0
+     ],
+     "mid": [
+      1.0,
+      2.0
+     ],
+     "late": [
+      2.0,
+      3.0
+     ],
+     "remy": [
+      0.5,
+      2.5
+     ],
+     "record": [
+      0.5,
+      3.0
+     ],
+     "lab": [
+      0.0,
+      3.0
+     ]
+    },
+    "record": {
+     "pn": "lab",
+     "bouton": "record",
+     "claw": "record",
+     "apl": "record"
+    }
+   },
+   "validation2": {
+    "windows": {
+     "onset": [
+      0.0,
+      0.5
+     ],
+     "early": [
+      0.5,
+      1.0
+     ],
+     "mid": [
+      1.0,
+      2.0
+     ],
+     "late": [
+      2.0,
+      3.0
+     ],
+     "remy": [
+      0.5,
+      2.5
+     ],
+     "record": [
+      0.5,
+      3.0
+     ],
+     "lab": [
+      0.0,
+      3.0
+     ]
+    },
+    "record": {
+     "pn": "lab",
+     "bouton": "record",
+     "claw": "record",
+     "apl": "record"
+    }
+   },
+   "mixtures": {
+    "windows": {
+     "onset": [
+      0.0,
+      0.5
+     ],
+     "early": [
+      0.5,
+      1.0
+     ],
+     "mid": [
+      1.0,
+      2.0
+     ],
+     "late": [
+      2.0,
+      3.0
+     ],
+     "remy": [
+      0.5,
+      2.5
+     ],
+     "record": [
+      0.5,
+      3.0
+     ],
+     "lab": [
+      0.0,
+      3.0
+     ]
+    },
+    "record": {
+     "pn": "lab",
+     "bouton": "record",
+     "claw": "record",
+     "apl": "record"
+    }
+   },
+   "apl16": {
+    "windows": {
+     "onset": [
+      0.0,
+      0.5
+     ],
+     "early": [
+      0.5,
+      1.0
+     ],
+     "mid": [
+      1.0,
+      2.0
+     ],
+     "pulse": [
+      0.5,
+      2.0
+     ],
+     "lab": [
+      0.0,
+      2.0
+     ]
+    },
+    "record": {
+     "pn": "lab",
+     "bouton": "pulse",
+     "claw": "pulse",
+     "apl": "pulse"
+    }
+   }
+  },
+  "bases": {
+   "family": {
+    "z": {},
+    "description": "the unrefitted family: C2's breadth-2 APL-effect fit (E67) on E72 part B's eight wirings, each at its held megamat point (E134), the antennal lobe at olfsysm's default (pn_inhadd 31.4)"
+   },
+   "calyx1000": {
+    "z": {
+     "aplpn": 0.0,
+     "kckc": 0.0,
+     "inhadd": 3.4606671705548937,
+     "inhsc": 0.0
+    },
+    "description": "the family's calyx at the additive term 1000 of the antennal lobe's normalization (E139's F_inhadd1000: pn_inhadd 1000, pn_inhsc by E77's inhsc_for, the family's calyx factors)"
+   },
+   "fitted": {
+    "z": {
+     "aplpn": -1.8640963510369546,
+     "kckc": 1.1748794887777576,
+     "inhadd": 3.477822174445807,
+     "inhsc": 0.08950048164176685
+    },
+    "description": "the fitted model's point: E136's A1 at its classed point on strength by odor (pn_inhadd 1017, PN gain x1.09, APL->bouton x0.155, KC-KC x3.24)"
+   }
+  },
+  "hold": {
+   "form": "E139's hold: E136's hold_at of the base's E136 arm on the wiring's held megamat point, both rates held exactly (E77's hold_rates: the threshold with APL off, then the tied APL scales) at E136's read_targets, at the pulse",
+   "targets": {
+    "megamat": "E134's held_targets (APL on 0.0915; APL off by the wiring's own ratio)",
+    "apl16": "the wiring's own fit's two counts",
+    "validation2": "the lock's rate of its flies with the wiring's own ratio",
+    "mixtures": "E134's held mixture rate with the wiring's own ratio"
+   },
+   "breadth": "held at the lab input's at the 0.5 s pulse (E83's wiring_parts)",
+   "apl_bracket": [
+    0.1,
+    10.0
+   ]
+  },
+  "twin": {
+   "pulse": 0.5,
+   "windows": {
+    "onset": [
+     0.0,
+     0.5
+    ]
+   },
+   "reading": "E134's: the stages over the whole 0.5 s, the onset window beside"
+  }
+ },
+ "step1": {
+  "text": "k's two values by time constants of 50, 150 and 500 ms, at the family and at the family's calyx at 1000, megamat at 3 s and the APL16 input at 2 s, T's wirings, both rates held",
+  "bases": [
+   "family",
+   "calyx1000"
+  ],
+  "panels": [
+   "apl16",
+   "megamat"
+  ],
+  "wirings": [
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ],
+  "arms": [
+   {
+    "name": "family-a50h",
+    "base": "family",
+    "k": 0.6042963902381329,
+    "tau": 0.05,
+    "target": "h",
+    "kckc": "x1",
+    "pulse": null,
+    "kws": {
+     "kc_accom_k": 0.6042963902381329,
+     "kc_accom_tau": 0.05
+    },
+    "point": "a50h"
+   },
+   {
+    "name": "calyx1000-a50h",
+    "base": "calyx1000",
+    "k": 0.6042963902381329,
+    "tau": 0.05,
+    "target": "h",
+    "kckc": "x1",
+    "pulse": null,
+    "kws": {
+     "kc_accom_k": 0.6042963902381329,
+     "kc_accom_tau": 0.05
+    },
+    "point": "a50h"
+   },
+   {
+    "name": "family-a50t",
+    "base": "family",
+    "k": 1.1139738599948026,
+    "tau": 0.05,
+    "target": "t",
+    "kckc": "x1",
+    "pulse": null,
+    "kws": {
+     "kc_accom_k": 1.1139738599948026,
+     "kc_accom_tau": 0.05
+    },
+    "point": "a50t"
+   },
+   {
+    "name": "calyx1000-a50t",
+    "base": "calyx1000",
+    "k": 1.1139738599948026,
+    "tau": 0.05,
+    "target": "t",
+    "kckc": "x1",
+    "pulse": null,
+    "kws": {
+     "kc_accom_k": 1.1139738599948026,
+     "kc_accom_tau": 0.05
+    },
+    "point": "a50t"
+   },
+   {
+    "name": "family-a150h",
+    "base": "family",
+    "k": 0.6731703824144982,
+    "tau": 0.15,
+    "target": "h",
+    "kckc": "x1",
+    "pulse": null,
+    "kws": {
+     "kc_accom_k": 0.6731703824144982,
+     "kc_accom_tau": 0.15
+    },
+    "point": "a150h"
+   },
+   {
+    "name": "calyx1000-a150h",
+    "base": "calyx1000",
+    "k": 0.6731703824144982,
+    "tau": 0.15,
+    "target": "h",
+    "kckc": "x1",
+    "pulse": null,
+    "kws": {
+     "kc_accom_k": 0.6731703824144982,
+     "kc_accom_tau": 0.15
+    },
+    "point": "a150h"
+   },
+   {
+    "name": "family-a150t",
+    "base": "family",
+    "k": 1.9809567785503388,
+    "tau": 0.15,
+    "target": "t",
+    "kckc": "x1",
+    "pulse": null,
+    "kws": {
+     "kc_accom_k": 1.9809567785503388,
+     "kc_accom_tau": 0.15
+    },
+    "point": "a150t"
+   },
+   {
+    "name": "calyx1000-a150t",
+    "base": "calyx1000",
+    "k": 1.9809567785503388,
+    "tau": 0.15,
+    "target": "t",
+    "kckc": "x1",
+    "pulse": null,
+    "kws": {
+     "kc_accom_k": 1.9809567785503388,
+     "kc_accom_tau": 0.15
+    },
+    "point": "a150t"
+   },
+   {
+    "name": "family-a500h",
+    "base": "family",
+    "k": 0.8659643233600653,
+    "tau": 0.5,
+    "target": "h",
+    "kckc": "x1",
+    "pulse": null,
+    "kws": {
+     "kc_accom_k": 0.8659643233600653,
+     "kc_accom_tau": 0.5
+    },
+    "point": "a500h"
+   },
+   {
+    "name": "calyx1000-a500h",
+    "base": "calyx1000",
+    "k": 0.8659643233600653,
+    "tau": 0.5,
+    "target": "h",
+    "kckc": "x1",
+    "pulse": null,
+    "kws": {
+     "kc_accom_k": 0.8659643233600653,
+     "kc_accom_tau": 0.5
+    },
+    "point": "a500h"
+   },
+   {
+    "name": "family-a500t",
+    "base": "family",
+    "k": 5.424690937011326,
+    "tau": 0.5,
+    "target": "t",
+    "kckc": "x1",
+    "pulse": null,
+    "kws": {
+     "kc_accom_k": 5.424690937011326,
+     "kc_accom_tau": 0.5
+    },
+    "point": "a500t"
+   },
+   {
+    "name": "calyx1000-a500t",
+    "base": "calyx1000",
+    "k": 5.424690937011326,
+    "tau": 0.5,
+    "target": "t",
+    "kckc": "x1",
+    "pulse": null,
+    "kws": {
+     "kc_accom_k": 5.424690937011326,
+     "kc_accom_tau": 0.5
+    },
+    "point": "a500t"
+   }
+  ],
+  "n_reads": 96,
+  "order": "per point (TAUS' order, 'h' then 't'), per base, per panel (apl16, megamat), T's wirings",
+  "tag": "<arm>_<panel>_<wiring>",
+  "claims": "results/E176_threshold_accommodation/claims/<tag>/claim.json"
+ },
+ "step2": {
+  "text": "on a pass, eight wirings: the passing point at the additive term 1000 with KC-KC at x1 and at zero, beside the fitted model's x3.24, on megamat, validation2's baseline input, the mixtures and the APL16 input at their pulses, with megamat's 0.5 s twins",
+  "base": "calyx1000",
+  "kckc": {
+   "x1": "the base's own KC-KC scale",
+   "x0": "KC-KC at zero (OPEN_POINTS kckc_zero)"
+  },
+  "panels": [
+   "megamat",
+   "validation2",
+   "mixtures",
+   "apl16"
+  ],
+  "wirings": [
+   "real",
+   "P1",
+   "P2",
+   "M1",
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ],
+  "twin_pulse": 0.5,
+  "fitted_panels": [
+   "validation2",
+   "mixtures"
+  ],
+  "point_rule": "once every step-1 class is read: among the points that pass at the family's calyx at 1000, the one with the lowest megamat stage error at the pulse on T against the held-out half; where none passes there but one passes at the family, the same rule there, and that (k, tau) is read at the family's calyx at 1000",
+  "n_reads": 96,
+  "reads_rule": "the two arms on megamat, validation2's baseline input, the mixtures and the APL16 input at their pulses on the eight wirings (64), their megamat twins at the 0.5 s pulse (16), and the fitted model on validation2 and the mixtures at their pulses where E175's part P has not read it (16); the x1 arm's T reads on megamat and the APL16 input are step 1's and are not made again"
+ },
+ "classes": {
+  "bounds_the_late_firing": {
+   "text": "with APL off at the 2 s pulse, the share of spikes later than 0.5 s is under half its base's, and the largest count is under the level",
+   "factor": 0.5,
+   "level": 79,
+   "level_source": "E175's lock (sha256 72943f0dbd0bfd5f992a9ec7d43ccd6b82d03a8e4279fbbc4dad6b4ecbfd3b94), from its step 0",
+   "wirings": [
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ],
+   "min_wirings_beside": 3,
+   "reading": "'bounds the late firing': with APL off at the 2 s pulse, the mean over T's four of the late share (spikes later than 0.5 s) under half its base's mean over the same four (the base: E175's read of it at 2 s), and the largest count over the four under E175's level, 79 (strict); beside, the wirings on which both hold one by one, a near-tie where 3 of 4 and the class differ. 'Free': E175's is_free on T for megamat (the mean change of megamat's stage error not above the base's by more than 0.020, no stage's mean change above its spread) and for the APL16 bands (no wiring leaves a band its base keeps), the spreads over E175's family's eight wirings at the pulse"
+  },
+  "free": {
+   "text": "megamat's stage error at the pulse within 0.020 of its base's, no stage worse by more than its spread, and the bands kept at the 2 s pulse",
+   "bar": 0.02,
+   "wirings": [
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ],
+   "wirings_apl16": [
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ],
+   "spreads": "the SD over E175's family's eight wirings at the pulse against the held-out half"
+  },
+  "improves": {
+   "text": "E139's class 'improves' at the flies' pulse",
+   "reference": "the arm's base at the pulse",
+   "beside": "the family at the pulse",
+   "margin_se": 2.0,
+   "wirings": [
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ],
+   "half": "held",
+   "measure": "strength (E139's)",
+   "reading": "E136's classify as E139 reads it (megamat's stage error lower by more than 2 standard errors on T against the held-out half, no stage worse than its spread, the guard on every view) of the arm against its own base at the pulse; against the family at the pulse beside"
+  },
+  "passes": "bounds the late firing and free, or improves",
+  "stands_in_for_the_rise": {
+   "text": "'stands in for the rise': with KC-KC at x1 or zero, megamat's stage error is within 0.020 of the fitted model's at the pulse on T against the held-out half, and no held-out panel is worse than the fitted model's by more than its spread",
+   "bar": 0.02,
+   "wirings": [
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ],
+   "panels": [
+    "validation2/validation2/on",
+    "mixtures/cmix/on",
+    "apl16/apl16/on",
+    "apl16/apl16/off"
+   ],
+   "reading": "read for a cost, as E175's rulings read 'free': the mean over T of the arm's megamat stage error at the pulse minus the fitted model's not above 0.020; each held-out panel of E136's HOLDS_PANELS (validation2, the control mixtures, the APL16 input on and off) by E136's compare on T against the fitted model, its spread the SD over E175's family's eight wirings at the pulse where E175 has read them, else over the fitted model's eight; either arm, KC-KC at x1 or at zero, gives (c)"
+  }
+ },
+ "gates": {
+  "step1": "Step 1 stops E176 unless a point 'bounds the late firing' and is 'free' (E175's classes, on T), or 'improves' megamat at the flies' pulse (E139's class, against its base)",
+  "step2": "'stands in for the rise': with KC-KC at x1 or zero, megamat's stage error is within 0.020 of the fitted model's at the pulse on T against the held-out half, and no held-out panel is worse than the fitted model's by more than its spread"
+ },
+ "outcomes": {
+  "z": "An identity or a hold fails (1 in 20). It stops.",
+  "a": "It bounds the late firing and is free (1 in 3). A third candidate bound: it goes to Tom and Yang with E175's outcome (e), for the base's bound.",
+  "b": "It improves megamat at the flies' pulse (1 in 10). A candidate, read as a population of model flies and through the flies' sampling.",
+  "c": "It stands in for the rise (1 in 8). The second inhibition has a carrier inside the KC. It goes to Tom and Yang.",
+  "d": "It bounds only at a cost, or not at all (2 in 5). Subthreshold dynamics at the soma close with the spike-triggered ones."
+ },
+ "outcome_rule": "(z) where an identity record of a code state among the reads is not exact, or where any read of E176's own fails its hold (E139's rule: at a bound of its bracket, or a response rate more than 0.5 % from its target); else (a), (b) and (c), as many as apply; (d) where no point of step 1 passes (step 2 is then not read); none while a class it needs is 'not read'",
+ "realism": "Reported, not optimized: k and the time constant, the largest spike counts at both pulses and the four bands at the 2 s pulse. A time constant above 0.5 s would be hard to tell from the firing ceiling's adaptation. KCs carry a large A-type potassium current through Shal (Gasque et al. 2005); its time constants in KCs are not known to the planner.",
+ "apl_effect": "the APL-effect statistics of every APL16 read at the 2 s pulse (raw counts, E139's apl_effect_parts), a held-out test, gating nothing",
+ "concentrations": {
+  "megamat": "10^-3",
+  "apl16": "Model ORN input for paa (-3 in data vs -4 in ORN input), -aPine (-2 in data vs -1.5 in ORN input), euc (-2 in data vs -1.75 in ORN input) is within 1 log10 unit of, but not at, the concentration Yang used (allowed by Tom's rule); results involving these odors are approximate."
+ },
+ "inputs": {
+  "megamat": "6f445280a985f79664b2458b53a5558fd1710652110d91a50d33fcfc36f981c3",
+  "validation2": "3bb301a452178322c2e5c5762f03c753a2f602175423192597722af27c660aef",
+  "mixtures": "944a195bbf008fb3da9696886fb77cdf945e7c4ad55c18b25ed802aa7dd16a2e",
+  "apl16": "b021134aaff83d7726d1e7b2f5dd5a4fbe01dbc824a71102a604fb2495d434e1"
+ },
+ "rests_on": {
+  "E175_flies_pulse_stages.py": {
+   "path": "experiments/E175_flies_pulse_stages.py",
+   "sha256": "61dbb1c1296efbf7e97c7dd8d93cd1fed99cb01df3e691ad416a2a154a1d59f8"
+  },
+  "E134_lock.json": {
+   "path": "experiments/E134_lock.json",
+   "sha256": "30015d97ea916ae42ad5c8e85535604fc9ee431b04ad27e260c71fca8636f92c"
+  },
+  "E136_stage_population_fit.py": {
+   "path": "experiments/E136_stage_population_fit.py",
+   "sha256": "1a98fc028a07cfc6652a7e058fd5d69fe32ab6dd71c144bfb6f85de99e4791da"
+  },
+  "E139_normalization_ladder.py": {
+   "path": "experiments/E139_normalization_ladder.py",
+   "sha256": "70a6c1ce5c6b844a960788ed2fbf0dc97c5a18ce4396bc861926777616f4dbde"
+  },
+  "E82_protocol_runs.py": {
+   "path": "experiments/E82_protocol_runs.py",
+   "sha256": "477150f76abcea751d018a5d82ec85e19540e7ab49c73187e0b7bcde8897ec51"
+  },
+  "E90_model_stages.py": {
+   "path": "experiments/E90_model_stages.py",
+   "sha256": "168e046c94da6251f469dccb416838c69614b35082945fc959367bfff7d5e76b"
+  },
+  "E173_lock.json": {
+   "path": "experiments/E173_lock.json",
+   "sha256": "14828e0ada6148994dcbf09cdc29b813721369a3470a084ee8d86e16854aa2e8"
+  },
+  "E134_population_baseline.py": {
+   "path": "experiments/E134_population_baseline.py",
+   "sha256": "6fe32849165d02149ac82f7eb6ce2a82693ba17deb250ed9bfccd2b1e8561eda"
+  },
+  "E77_input_screen.py": {
+   "path": "experiments/E77_input_screen.py",
+   "sha256": "2ba0c43edc56254f4e59253adcf7ed358fd1d0759c552bdb0808bbcde2490a6f"
+  },
+  "E83_cross_wiring_fit.py": {
+   "path": "experiments/E83_cross_wiring_fit.py",
+   "sha256": "2d4e7da330410615589a19075b57b779647c4848c12f66b259fb0a294da766ad"
+  },
+  "stage_readings.py": {
+   "path": "kcq/stage_readings.py",
+   "sha256": "9078bb7abb2b555a10243b7d07f9a32d2ab3d669f857d0dc513669b1f9cebc13"
+  },
+  "E175_lock.json": {
+   "path": "experiments/E175_lock.json",
+   "sha256": "dbeece254e6e81dd9f40976b88b99f8ac9d1a514147a1dedc066338c4a7cf30b"
+  },
+  "E175_rulings.json": {
+   "path": "experiments/E175_rulings.json",
+   "sha256": "e61dba0b8d27a54a9e42239ce88a5d9dd3a025c0bd5b8469c50fd30061aa5096"
+  },
+  "E80_pulse.py": {
+   "path": "experiments/E80_pulse.py",
+   "sha256": "2aaeebf4bb9c9cb2d54fb1a23360ea7b4d90ba9dd73228f1539c0c16f548a9e6"
+  }
+ },
+ "open_points": [
+  {
+   "id": "ladder_rule",
+   "point": "the entry names the two values of k 'at which the largest spike count halves and falls to a tenth' and gives no grid or rule",
+   "chosen": "k = 0, then quarter decades from 0.01 up, ascending until two grid values in a row are at or under a tenth of k = 0's largest count, then 4 geometric bisections in each bracket (a sixty-fourth of a decade); the named k is the smallest k of the ladder whose largest count is at most half (a tenth) of k = 0's, with every larger k's at most that too",
+   "why": "fixed in the code before the ladder ran (5626f00); the bisection is finer than any difference a read could tell, and 'with every larger k's too' keeps a count that is not monotone in k from naming a k that the next one undoes"
+  },
+  {
+   "id": "ladder_point",
+   "point": "'the family, APL off, 2 s' on the real wiring names no parameters",
+   "chosen": "E82's B1_C2 point (E90's B5: the family on the real wiring re-held at the 2 s pulse, its breadth taken at 2 s), APL off at its params_off, at fixed parameters (no hold), the option set per simulation (the simulator's kc_spiking)",
+   "why": "E82's protocol as E175's step 0 read it; at fixed parameters the ladder reads the option alone, and steps 1 and 2 hold both rates again at every point"
+  },
+  {
+   "id": "one_ladder_both_bases",
+   "point": "step 1 reads k's two values at the family and at the family's calyx at 1000, from one ladder",
+   "chosen": "the same six (k, tau) at both bases, the ladder's (on the family)",
+   "why": "the entry names one ladder, on the family, and no fly value enters"
+  },
+  {
+   "id": "classes_on_t",
+   "point": "step 1 reads T's four wirings, and E175's 'bounds the late firing' and 'free' are on the eight (E175's rulings, 'e176', leave the four-wiring reading to this lock)",
+   "chosen": "'bounds the late firing': with APL off at the 2 s pulse, the mean over T's four of the late share (spikes later than 0.5 s) under half its base's mean over the same four (the base: E175's read of it at 2 s), and the largest count over the four under E175's level, 79 (strict); beside, the wirings on which both hold one by one, a near-tie where 3 of 4 and the class differ. 'Free': E175's is_free on T for megamat (the mean change of megamat's stage error not above the base's by more than 0.020, no stage's mean change above its spread) and for the APL16 bands (no wiring leaves a band its base keeps), the spreads over E175's family's eight wirings at the pulse",
+   "why": "E175's functions with their wirings argument, which its rulings provide for this; the level is E175's, fixed before any of E175's reads"
+  },
+  {
+   "id": "improves_reference",
+   "point": "'improves megamat at the flies' pulse (E139's class)': E139's class reads a setting against the unrefitted family",
+   "chosen": "E136's classify as E139 reads it (megamat's stage error lower by more than 2 standard errors on T against the held-out half, no stage worse than its spread, the guard on every view) of the arm against its own base at the pulse; against the family at the pulse beside",
+   "why": "at the family's calyx at 1000 the family as reference would credit accommodation with the calyx's own fall; at the family the two readings are one"
+  },
+  {
+   "id": "step2_point",
+   "point": "'the passing point at the additive term 1000' where several points, or none, pass there",
+   "chosen": "once every step-1 class is read: among the points that pass at the family's calyx at 1000, the one with the lowest megamat stage error at the pulse on T against the held-out half; where none passes there but one passes at the family, the same rule there, and that (k, tau) is read at the family's calyx at 1000",
+   "why": "strength by odor alone chooses (the main goal); step 2's eight wirings and held-out panels then test the choice"
+  },
+  {
+   "id": "kckc_zero",
+   "point": "'KC-KC at zero' at the family's calyx at 1000 is not a point of E136's A1",
+   "chosen": "E136's A1 at the base's coordinates with the KC-KC factor 0 (its kckc log factor at -inf, which E136's hold_at applies as the factor 0 on the wiring's own KC-KC scale, as A4's kckc_fixed 0 is applied), both rates held again",
+   "why": "A1 has no fixed KC-KC; the factor 0 is A4's form (E110's) on A1's model"
+  },
+  {
+   "id": "step2_reads",
+   "point": "step 2's 96 reads",
+   "chosen": "the two arms on megamat, validation2's baseline input, the mixtures and the APL16 input at their pulses on the eight wirings (64), their megamat twins at the 0.5 s pulse (16), and the fitted model on validation2 and the mixtures at their pulses where E175's part P has not read it (16); the x1 arm's T reads on megamat and the APL16 input are step 1's and are not made again",
+   "why": "the entry's count; 'beside the fitted model's x3.24' needs its held-out panels at the pulse, which E175 reads only under its part P's rule; its megamat and APL16 reads at the pulse are E175's"
+  },
+  {
+   "id": "stands_in",
+   "point": "'within 0.020 of the fitted model's' and 'its spread' in step 2's gate",
+   "chosen": "read for a cost, as E175's rulings read 'free': the mean over T of the arm's megamat stage error at the pulse minus the fitted model's not above 0.020; each held-out panel of E136's HOLDS_PANELS (validation2, the control mixtures, the APL16 input on and off) by E136's compare on T against the fitted model, its spread the SD over E175's family's eight wirings at the pulse where E175 has read them, else over the fitted model's eight; either arm, KC-KC at x1 or at zero, gives (c)",
+   "why": "an arm below the fitted model's has not failed to stand in; the family's spread is the classes' convention, and E175 reads the family's held-out panels only under its part P's rule"
+  },
+  {
+   "id": "outcomes",
+   "point": "the outcomes are not ordered, and (z) reads 'a hold fails'",
+   "chosen": "(z) where an identity record of a code state among the reads is not exact, or where any read of E176's own fails its hold (E139's rule: at a bound of its bracket, or a response rate more than 0.5 % from its target); else (a), (b) and (c), as many as apply; (d) where no point of step 1 passes (step 2 is then not read); none while a class it needs is 'not read'",
+   "why": "the entry's text; E175's rulings read a failed hold more narrowly for E175 (the arm's class only), which a planner may take over here"
+  },
+  {
+   "id": "twins",
+   "point": "step 2's 'megamat's 0.5 s twins'",
+   "chosen": "megamat at the 0.5 s pulse, held exactly at megamat's operating point at 0.5 s, the stages as E134 reads them (the whole 0.5 s; the onset window beside); a description beside step 2's class (the entry's expectation: within 0.010 of the base's at 0.5 s), against E139's F_inhadd1000 read",
+   "why": "E175's part I reads the 0.5 s pulse so; E134's reading is that of every 0.5 s twin"
+  },
+  {
+   "id": "apl_effect_pulses",
+   "point": "the APL-effect statistics 'computed at both pulses'",
+   "chosen": "every APL16 read at the 2 s pulse (raw counts, E139's apl_effect_parts), gating nothing; E176 reads megamat only at the 0.5 s pulse, so the APL effect at 0.5 s is the bases' of record (E90's, E139's)",
+   "why": "the APL effect is defined on the APL16 panel"
+  }
+ ],
+ "host": "atlas",
+ "time": "2026-12-10 16:12",
+ "sha256": "6301d634a995349d5ac656fcb51528db65ec6138a02c07d5b1e24d25a877c628"
+}
