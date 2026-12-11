@@ -319,10 +319,14 @@ def test_identity_summary_and_records(monkeypatch, tmp_path):
     rows += [dict(check='off_e90_b5', wiring='real', item='on spike_counts', differ=0),
              dict(check='k0_ladder', wiring='real', item='off tau 0.05 spike_counts', differ=0),
              dict(check='k0_read_family', wiring='P3', item='on spike_counts', differ=0),
-             dict(check='k0_read_calyx1000', wiring='P3', item='on spike_counts', differ=0)]
+             dict(check='k0_read_calyx1000', wiring='P3', item='on spike_counts', differ=0),
+             dict(check='kpos_routes', wiring='real', item='on spike_counts', differ=0)]
     tab = pd.DataFrame(rows)
     s = M.identity_summary(tab, lock)
     assert s['complete'] and s['exact'] and not s['failed']
+    # not complete without the routes' identity (the rulings' edit 1)
+    s = M.identity_summary(tab[tab.check != 'kpos_routes'], lock)
+    assert not s['complete'] and s['missing'] == ['kpos_routes|real']
     s = M.identity_summary(tab.iloc[1:], lock)
     assert not s['complete'] and not s['exact'] and s['missing'] == ['off_e134_held|real']
     t2 = tab.copy()
@@ -392,6 +396,43 @@ def test_identity_k0_read(monkeypatch):
     assert len(rows) == 1 and rows[0]['differ'] is None
 
 
+def test_identity_routes(monkeypatch):
+    lock = _lock()
+    lock['ladder']['named']['0.15']['h'].update(max_count=int(np.floor(236 / 1.3)), rate=None)
+    monkeypatch.setattr(M, 'check_memory', lambda *a: None)
+
+    class Routed(_PlantedSim):
+        """The planted simulator with the option given to its build (`extra_kws`) or per simulation."""
+        def __init__(self, extra=None, ignore=False):
+            super().__init__()
+            self.extra = {} if ignore else dict(extra or {})
+
+        def __call__(self, params, spike_times=False, kc_spiking=None):
+            return super().__call__(params, spike_times, kc_spiking or self.extra or None)
+
+    built = []
+
+    def simulator(extra_kws=None, ignore=False):
+        built.append(extra_kws)
+        return Routed(extra_kws, ignore), dict(params={}, params_off={}), {}
+    # the lock's rate at the point is the planted simulator's
+    r, c, sp = _PlantedSim()({}, True, M.accom_kws(0.3, 0.15))
+    lock['ladder']['named']['0.15']['h']['rate'] = float((r.to_numpy() > 0.5).mean())
+    rows = M.identity_routes(lock, log=lambda *a: None, simulator=simulator)
+    assert built == [None, M.accom_kws(0.3, 0.15)]
+    assert {x['check'] for x in rows} == {'kpos_routes'} and all(x['differ'] == 0 for x in rows), rows
+    assert len(rows) == 8
+    # a build that ignores the option's kwargs: the routes differ
+    rows = M.identity_routes(lock, log=lambda *a: None,
+                             simulator=lambda extra_kws=None: simulator(extra_kws, ignore=extra_kws is not None))
+    assert sum(x['differ'] for x in rows) > 0
+    assert [x['item'] for x in rows if x['differ']][0] == 'on spike_counts'
+    # the lock's ladder values must be the point's
+    lock['ladder']['named']['0.15']['h']['max_count'] += 1
+    rows = M.identity_routes(lock, log=lambda *a: None, simulator=simulator)
+    assert [x['item'] for x in rows if x['differ']] == ["off largest count against the lock's a150h"]
+
+
 # ---------------------------------------------------------------------------
 # the classes
 
@@ -408,13 +449,14 @@ def _late(shares, counts, wirings=T4):
     return pd.DataFrame(dict(wiring=list(wirings), late_share_off=shares, max_count_off=counts))
 
 
-def _classes(arm_stage, shares, counts, flags_arm=None, status=('read', [])):
+def _classes(arm_stage, shares, counts, flags_arm=None, status=('read', []), fit_stage=None, apl16_holds_met=False):
     from experiments import E136_stage_population_fit as F
     ok = {w: '' for w in T4}
     base = _vals([1.0] * 4)
     return M.step1_point_classes(F, 'E176:x@record', STAGES, _vals(arm_stage), base, _vals([1.1] * 4), SPREADS,
                                  dict(arm=flags_arm or ok, base=ok, family=ok), _late(shares, counts),
-                                 _late([0.4] * 4, [200] * 4), 79.0, status)
+                                 _late([0.4] * 4, [200] * 4), 79.0, status,
+                                 arm_v_fit=_vals(fit_stage or arm_stage), apl16_holds_met=apl16_holds_met)
 
 
 def test_step1_point_classes():
@@ -422,6 +464,8 @@ def test_step1_point_classes():
     c = _classes([1.0] * 4, [0.1] * 4, [50] * 4)
     assert c['status'] == 'read' and c['bounds_and_free'] and c['passes'] and not c['improves']
     assert c['bounds_late']['n_wirings'] == 4 and c['free']['free'] and c['stage_t'] == pytest.approx(1.0)
+    assert c['stage_t_fit'] == pytest.approx(1.0)
+    assert _classes([1.0] * 4, [0.1] * 4, [50] * 4, fit_stage=[0.8] * 4)['stage_t_fit'] == pytest.approx(0.8)
     # against the family (1.1) it would improve: a near-tie, the class reads its base
     assert c['improves_vs_family']['improves'] and c['near_ties']
     # an improvement on its base, without the bound
@@ -440,24 +484,49 @@ def test_step1_point_classes():
     c = _classes([1.0] * 4, [0.1] * 4, [50] * 4, status=(P.NOT_READ, ['x_apl16_P3']))
     assert c['status'] == P.NOT_READ and c['passes'] is None
     c = _classes([1.0] * 4, [0.1] * 4, [50] * 4, status=(P.HOLD_FAILS, ['x_apl16_P3']))
-    assert c['status'] == P.HOLD_FAILS
+    assert c['status'] == P.HOLD_FAILS and 'bounds_late' not in c
+    # a failed megamat hold: no class, 'bounds the late firing' as a description where the APL16 holds are met
+    c = _classes([1.0] * 4, [0.1] * 4, [50] * 4, status=(P.HOLD_FAILS, ['x_megamat_P3']), apl16_holds_met=True)
+    assert c['status'] == P.HOLD_FAILS and c['bounds_late']['bounds'] and c['bounds_late']['description']
+    assert c['passes'] is None
+    c = _classes([1.0] * 4, [0.1] * 4, [50] * 4, status=(P.HOLD_FAILS, ['x_megamat_P3']))
+    assert 'bounds_late' not in c
+
+
+def test_improves_as_e139s_class_reads_it():
+    """The rulings' edit 2: an arm 0.1 under its base with a flag on P3 that its base lacks improves on megamat's own
+    comparison but has no class: it does not pass, and it is a near-tie."""
+    c = _classes([0.9] * 4, [0.4] * 4, [200] * 4, flags_arm=dict({w: '' for w in T4}, P3='rate on'))
+    assert c['megamat_improves'] and not c['improves'] and not c['passes'] and not c['free']['free']
+    assert any("megamat's own comparison True, the class False" in x for x in c['near_ties'])
+    assert c['improves_record']['reasons'] and c['improves_record']['cls'] == 'no class'
+    # without the flag it passes by 'improves'
+    c = _classes([0.9] * 4, [0.4] * 4, [200] * 4)
+    assert c['megamat_improves'] and c['improves'] and c['passes']
 
 
 def test_passing_point():
     lock = dict(ladder=_ladder())
     specs = M.step1_specs(lock)
-    cl = {s.name: dict(status='read', passes=False, stage_t=1.0) for s in specs}
+    cl = {s.name: dict(status='read', passes=False, stage_t=1.0, stage_t_fit=1.0) for s in specs}
     assert M.passing_point(cl, specs) is None
-    cl['family-a50h'].update(passes=True, stage_t=0.9)
+    cl['family-a50h'].update(passes=True, stage_t=0.9, stage_t_fit=0.9)
     p = M.passing_point(cl, specs)
     assert p['passed_at'] == 'family' and p['point'] == 'a50h' and (p['k'], p['tau']) == (0.6, 0.05)
-    # the calyx at 1000 first; the lowest stage error among its passing points
-    cl['calyx1000-a150t'].update(passes=True, stage_t=0.95)
-    cl['calyx1000-a500h'].update(passes=True, stage_t=0.93)
+    assert not p['near_tie']
+    # the calyx at 1000 first; the lowest on the fit half, where the held-out half disagrees (a near-tie)
+    cl['calyx1000-a150t'].update(passes=True, stage_t=0.95, stage_t_fit=0.90)
+    cl['calyx1000-a500h'].update(passes=True, stage_t=0.93, stage_t_fit=0.92)
     p = M.passing_point(cl, specs)
-    assert p['passed_at'] == 'calyx1000' and p['point'] == 'a500h' and p['k'] == 0.2
-    assert p['candidates'] == ['calyx1000-a150t', 'calyx1000-a500h']
-    # not before every class is read
+    assert p['passed_at'] == 'calyx1000' and p['point'] == 'a150t' and p['k'] == 2.0
+    assert p['lowest_held'] == 'calyx1000-a500h' and p['near_tie']
+    assert [c['arm'] for c in p['candidates']] == ['calyx1000-a150t', 'calyx1000-a500h']
+    assert p['candidates'][1] == dict(arm='calyx1000-a500h', stage_t_fit=0.92, stage_t=0.93)
+    # an arm without a class for a failed hold neither passes nor blocks
+    cl['calyx1000-a150t'].update(status=P.HOLD_FAILS)
+    p = M.passing_point(cl, specs)
+    assert p['point'] == 'a500h' and not p['near_tie']
+    # not while an arm is 'not read'
     cl['family-a50t'].update(status=P.NOT_READ)
     assert M.passing_point(cl, specs) is None
 
@@ -489,22 +558,88 @@ def test_stands_in():
 
 
 def test_outcome_letters():
-    read = lambda bf, imp: dict(status='read', bounds_and_free=bf, improves=imp)
+    read = lambda bf, imp, bounds=False: dict(status='read', bounds_and_free=bf, improves=imp,
+                                             bounds_late=dict(bounds=bounds or bf))
+    failed = dict(status=P.HOLD_FAILS, reads=['x_megamat_P3'])
     s1 = {'a': read(False, False), 'b': read(False, False)}
-    assert M.outcome_letters(True, False, s1, None) == dict(letters=['d'], complete=True, a=False, b=False, c=None)
-    assert M.outcome_letters(False, False, s1, None)['letters'] == ['z']
-    assert M.outcome_letters(True, True, s1, None)['letters'] == ['z']
-    assert M.outcome_letters(True, False, dict(s1, b=dict(status=P.NOT_READ)), None)['letters'] is None
+    L = M.outcome_letters(True, s1, None)
+    assert L['letters'] == ['d'] and L['complete'] and L['d_reading'] == 'does not bound at the values read'
+    L = M.outcome_letters(True, dict(s1, b=read(False, False, bounds=True)), None)
+    assert L['letters'] == ['d'] and L['d_reading'] == 'bounds at a cost'
+    L = M.outcome_letters(False, s1, None)
+    assert L['letters'] == ['z'] and 'identity' in L['z_reason']
+    assert M.outcome_letters(True, dict(s1, b=dict(status=P.NOT_READ)), None)['letters'] is None
+    # one arm with a failed hold and one that bounds and is free: (a), the other unclassed
+    L = M.outcome_letters(True, {'a': read(True, False), 'b': failed}, None)
+    assert L['letters'] == ['a'] and L['unclassed'] == {'b': ['x_megamat_P3']} and not L['complete']
+    # every arm failed: (z)
+    L = M.outcome_letters(True, {'a': failed, 'b': failed}, None)
+    assert L['letters'] == ['z'] and 'every arm' in L['z_reason']
+    # a wait: no letter
+    L = M.outcome_letters(True, {'a': read(True, False)}, None, waits=['family_apl16_P3'])
+    assert L['letters'] is None and L['letter_waits'] == ['family_apl16_P3']
     s1 = {'a': read(True, False), 'b': read(False, True)}
-    L = M.outcome_letters(True, False, s1, None)
+    L = M.outcome_letters(True, s1, None)
     assert L['letters'] == ['a', 'b'] and not L['complete']
-    s2 = {'x1': dict(status='read', stands=False), 'x0': dict(status='read', stands=True)}
-    L = M.outcome_letters(True, False, s1, s2)
-    assert L['letters'] == ['a', 'b', 'c'] and L['complete'] and L['c']
-    L = M.outcome_letters(True, False, {'a': read(True, False)}, dict(s2, x0=dict(status='read', stands=False)))
+    s2 = {'x1': dict(status='read', stands=False), 'x0': dict(status='read', stands=True, leaves_band=['P3'])}
+    L = M.outcome_letters(True, s1, s2)
+    assert L['letters'] == ['a', 'b', 'c'] and L['complete'] and L['c'] and L['c_outside_band'] == ['x0']
+    L = M.outcome_letters(True, {'a': read(True, False)}, dict(s2, x0=dict(status='read', stands=False)))
     assert L['letters'] == ['a'] and L['complete'] and L['c'] is False
-    L = M.outcome_letters(True, False, {'a': read(True, False)}, dict(s2, x0=dict(status=P.NOT_READ)))
+    L = M.outcome_letters(True, {'a': read(True, False)}, dict(s2, x0=dict(status=P.NOT_READ)))
     assert L['letters'] == ['a'] and not L['complete']
+    # step 2 with one arm failed and one standing: (c)
+    L = M.outcome_letters(True, {'a': read(True, False)}, dict(x1=failed, x0=dict(status='read', stands=True)))
+    assert L['letters'] == ['a', 'c'] and L['complete'] and not L['c_outside_band']
+
+
+def _acted_rows(n_on, n_off, thr, apl, wirings=T4):
+    return pd.DataFrame(dict(wiring=list(wirings), n_spikes_on=n_on, n_spikes_off=n_off, thr_factor=thr,
+                             apl_factor=apl, max_count_off=[50] * len(wirings), late_share_off=[0.1] * len(wirings),
+                             max_late_count_off=[3] * len(wirings)))
+
+
+def test_bound_beside_and_option_acted():
+    base = _acted_rows([100] * 4, [300] * 4, [1.0] * 4, [1.0] * 4)
+    arm = _acted_rows([90] * 4, [200] * 4, [0.8] * 4, [1.2] * 4)
+    spec = M.make_spec('family', 0.3, 0.15, 'h')
+    b = M.bound_beside(arm, base, spec, _lock(), T4)
+    assert b['option_acted'] is True and not b['not_acted'] and b['ladder'] == {'k': 0.3}
+    assert b['wirings']['P3']['thr_ratio'] == pytest.approx(0.8) and b['wirings']['P3']['apl_ratio'] == pytest.approx(1.2)
+    assert b['wirings']['M3']['arm_n_spikes_off'] == 200 and b['wirings']['M3']['base_max_count_off'] == 50
+    # the four values equal its base's on a wiring: the option did not act there
+    arm2 = arm.copy()
+    arm2.loc[arm2.wiring == 'P4', ['n_spikes_on', 'n_spikes_off', 'thr_factor', 'apl_factor']] = [100, 300, 1.0, 1.0]
+    b = M.bound_beside(arm2, base, spec, _lock(), T4)
+    assert b['option_acted'] is False and b['not_acted'] == ['P4'] and b['wirings']['P4']['option_acted'] is False
+    # no rows: not compared
+    assert M.option_acted(pd.DataFrame(), base, T4)['acted'] is None
+
+
+def test_stands_other_spread_and_rise():
+    from experiments import E136_stage_population_fit as F
+    keys = F.HOLDS_PANELS
+    fit_p = {k: {w: 1.0 for w in W8} for k in keys}
+    arm_p = {**{k: {w: 1.0 for w in W8} for k in keys}, keys[0]: {w: 1.03 for w in W8}}
+    sp = {'/'.join(k): 0.05 for k in keys}
+    src = {'/'.join(k): "E175's family" for k in keys}
+    assert M.stands_other_spread(F, _vals([0.95] * 4), _vals([0.94] * 4), arm_p, fit_p, sp, src, {}) is None
+    src['/'.join(keys[0])] = 'the fitted model'
+    # with the family's spread of record at 0.5 s (0.02) validation2 is worse: a near-tie
+    o = M.stands_other_spread(F, _vals([0.95] * 4), _vals([0.94] * 4), arm_p, fit_p, sp, src, {'/'.join(keys[0]): 0.02})
+    assert o['panels'] == ['/'.join(keys[0])] and o['stands'] is False and o['near_tie']
+    o = M.stands_other_spread(F, _vals([0.95] * 4), _vals([0.94] * 4), arm_p, fit_p, sp, src, {'/'.join(keys[0]): 0.04})
+    assert o['stands'] and not o['near_tie']
+    # the APL effect's rise taken back
+    rows = lambda v: pd.DataFrame(dict(wiring=list(T4), raw_loss=[v] * 4))
+    r = M.apl_effect_rise(rows(0.09), rows(0.13), rows(0.08), T4)
+    assert r['rise'] == pytest.approx(0.05) and r['share_taken_back'] == pytest.approx(0.8) and r['most']
+    r = M.apl_effect_rise(rows(0.12), rows(0.13), rows(0.08), T4)
+    assert r['share_taken_back'] == pytest.approx(0.2) and not r['most']
+    r = M.apl_effect_rise(rows(0.09), rows(0.13), rows(0.125), T4)
+    assert r['rise'] == pytest.approx(0.005) and r['share_taken_back'] is None
+    r = M.apl_effect_rise(rows(0.09), rows(0.13), pd.DataFrame(), T4)
+    assert r['base_05s'] is None and r['rise'] is None
 
 
 def test_variant_names():
@@ -671,12 +806,24 @@ def test_the_score_end_to_end_on_planted_values(monkeypatch, tmp_path):
                  ('reads_table', lambda root=None: reads['t']), ('stages_read', lambda F: STAGES),
                  ('require_identity_of_reads', lambda lock, r: dict(exact=True, n_reads=len(r), digests={'d': {}}))):
         monkeypatch.setattr(M, k, v)
+    # the score refuses without the rulings' record
+    monkeypatch.setattr(M, 'RULINGS_COPY', tmp_path / 'E176_rulings.json')
+    with pytest.raises(PermissionError, match='rulings'):
+        M.part_score(log=lambda *a: None)
+    monkeypatch.setattr(M, 'require_rulings', lambda lock, copy=None, shared=None: dict(sha256='R176'))
+    raw = {'family': 0.08, 'calyx1000': 0.09}
+    monkeypatch.setattr(M, 'apl16_rows_05', lambda base: pd.DataFrame(dict(wiring=list(W8), raw_loss=[raw[base]] * 8)))
+    monkeypatch.setattr(M, 'e139_spreads', lambda: {'/'.join(k): 0.05 for k in F.SCORED_PANELS})
     monkeypatch.setattr(P, 'e136', e136)
     monkeypatch.setattr(P, 'require_lock', lambda **kw: dict(sha256='L175'))
     monkeypatch.setattr(P, 'reads_table', lambda root=None: _e175_reads())
     monkeypatch.setattr(R, 'require_lock', lambda: dict(sha256='e134'))
     out = M.part_score(log=lambda *a: None)
     cl = json.loads((tmp_path / 'classes.json').read_text())
+    assert cl['rulings_sha256'] == 'R176' and cl['letter_waits'] == [] and cl['unclassed'] == {}
+    assert cl['step1']['family-a150h']['option_acted'] is None and 'beside' in cl['step1']['family-a150h']
+    assert set(cl['e175_adaptations_on_t']) == {a.name for a in P.ARMS if a.adaptation}
+    assert cl['step1']['calyx1000-a150h']['apl_effect_rise']['base_05s'] == pytest.approx(0.09)
     assert cl['step1_read'] and sorted(cl['gate1']['passes']) == ['calyx1000-a150h', 'family-a150h']
     assert cl['step1']['family-a150h']['bounds_and_free'] and not cl['step1']['family-a150h']['improves']
     assert not cl['step1']['family-a50h']['passes']
@@ -692,32 +839,101 @@ def test_the_score_end_to_end_on_planted_values(monkeypatch, tmp_path):
     assert s2['status'] == 'read' and s2['stands'] and s2['change'] == pytest.approx(0.01)
     assert set(s2['spread_source'].values()) == {"E175's family", 'the fitted model'}
     assert out['outcome']['letters'] == ['a', 'c'] and out['outcome']['complete']
-    assert cl['twins']['calyx1000-a150h-p05']['change_t'] == pytest.approx(0.0)
+    assert s2['stands_other_spread']['stands'] and not s2['stands_other_spread']['near_tie']
+    assert s2['leaves_band'] == [] and set(s2['own_flags']) == set(W8)
+    tw = cl['twins']['calyx1000-a150h-p05']
+    assert tw['change_t'] == pytest.approx(0.0) and tw['reads'] == 'accommodation alone'
+    assert tw['within_expectation'] and tw['within_bar']
+    tw0 = cl['twins']['calyx1000-kk0-a150h-p05']
+    assert tw0['reads'] == 'accommodation and KC-KC at zero together' and 'within_expectation' not in tw0
     mm = pd.read_csv(tmp_path / 'score_megamat.csv')
     assert {'E175:family', 'calyx1000-a150h-p05', 'E139:F_inhadd1000'} <= set(mm.arm)
-    # a failed hold of E176's own: (z)
+    # a failed hold of E176's own takes its arm's class, not the letter
     t = reads['t'].copy()
     t.loc[0, 'at_bound_thr'] = True
     reads['t'] = t
+    out = M.part_score(log=lambda *a: None)
+    assert out['outcome']['letters'] == ['a', 'c'] and list(out['unclassed']) == [t.loc[0, 'arm']]
+    assert out['step1'][t.loc[0, 'arm']]['status'] == P.HOLD_FAILS
+    # every arm of step 1 with a failed hold: (z)
+    t = t.copy()
+    t.loc[t.arm.isin([s.name for s in M.step1_specs(lock)]), 'at_bound_thr'] = True
+    reads['t'] = t
     assert M.part_score(log=lambda *a: None)['outcome']['letters'] == ['z']
+    # an arm whose option did not act on a wiring: the letter waits
+    t = _e176_reads(pts)
+    for c, v in (('n_spikes_on', 10), ('n_spikes_off', 20), ('thr_factor', 1.0), ('apl_factor', 1.0)):
+        t[c] = v
+    reads['t'] = t
+    e175r = _e175_reads()
+    for c, v in (('n_spikes_on', 10), ('n_spikes_off', 20), ('thr_factor', 1.0), ('apl_factor', 1.0)):
+        e175r[c] = v
+    # the family's reads equal its arms' on P3 only; the calyx's nowhere
+    e175r.loc[(e175r.arm == 'family') & (e175r.wiring != 'P3'), 'n_spikes_on'] = 11
+    e175r.loc[e175r.arm == 'calyx1000', 'n_spikes_on'] = 11
+    monkeypatch.setattr(P, 'reads_table', lambda root=None: e175r)
+    out = M.part_score(log=lambda *a: None)
+    assert out['outcome']['letters'] is None
+    assert [w for w in out['letter_waits'] if 'did not act' in w] == [
+        f'{s.name}: the option did not act' for s in M.step1_specs(lock) if s.base == 'family']
+    # a failed hold among E175's reads that a class reads: the letter waits
+    e175r = _e175_reads()
+    e175r.loc[(e175r.arm == 'family') & (e175r.panel == 'apl16') & (e175r.wiring == 'M2'), 'at_bound_apl'] = True
+    monkeypatch.setattr(P, 'reads_table', lambda root=None: e175r)
+    reads['t'] = _e176_reads(pts)
+    out = M.part_score(log=lambda *a: None)
+    assert out['outcome']['letters'] is None and out['letter_waits'] == ['family_apl16_M2']
 
 
 def test_require_rulings(monkeypatch, tmp_path):
     from kcq import stage_readings as R
     lock = dict(sha256='L' * 64)
-    copy = tmp_path / 'E176_rulings.json'
+    copy, shared = tmp_path / 'E176_rulings.json', tmp_path / 'rulings.json'
     with pytest.raises(PermissionError):
-        M.require_rulings(lock, copy)
+        M.require_rulings(lock, copy, shared)
     rec = dict(lock_sha256=lock['sha256'], planner='a Fable subagent', points={p['id']: 'stands' for p in M.OPEN_POINTS})
     copy.write_text(json.dumps(rec))
     monkeypatch.setattr(R, '_committed', lambda p: False)
     with pytest.raises(PermissionError, match='committed'):
-        M.require_rulings(lock, copy)
+        M.require_rulings(lock, copy, shared)
     monkeypatch.setattr(R, '_committed', lambda p: True)
-    assert M.require_rulings(lock, copy)['planner'] == 'a Fable subagent'
+    # the shared copy, the same bytes
+    with pytest.raises(PermissionError, match='differs'):
+        M.require_rulings(lock, copy, shared)
+    shared.write_text(json.dumps(rec))
+    assert M.require_rulings(lock, copy, shared)['planner'] == 'a Fable subagent'
     for bad in (dict(rec, lock_sha256='other'), dict(rec, planner=''),
                 dict(rec, points={k: v for k, v in list(rec['points'].items())[1:]}),
                 dict(rec, points=dict(rec['points'], extra='x'))):
         copy.write_text(json.dumps(bad))
+        shared.write_text(json.dumps(bad))
         with pytest.raises(PermissionError):
-            M.require_rulings(lock, copy)
+            M.require_rulings(lock, copy, shared)
+
+
+def test_make_rulings_record(monkeypatch, tmp_path):
+    lock = dict(sha256='L' * 64)
+    monkeypatch.setattr(M, 'require_lock', lambda **kw: lock)
+    monkeypatch.setattr(M, 'out_dir', lambda: tmp_path)
+    monkeypatch.setattr(M, 'RULINGS_COPY', tmp_path / 'E176_rulings.json')
+    src = tmp_path / 'record.json'
+    rec = dict(lock_sha256=lock['sha256'], planner='a Fable subagent', points={p['id']: 'stands' for p in M.OPEN_POINTS})
+    src.write_text(json.dumps(rec))
+    M.make_rulings_record(src, log=lambda *a: None)
+    assert (tmp_path / 'E176_rulings.json').read_bytes() == (tmp_path / 'rulings.json').read_bytes()
+    assert json.loads((tmp_path / 'rulings.json').read_text()) == rec
+    M.make_rulings_record(src, log=lambda *a: None)
+    src.write_text(json.dumps(dict(rec, planner='another')))
+    with pytest.raises(RuntimeError):
+        M.make_rulings_record(src, log=lambda *a: None)
+    src.write_text(json.dumps(dict(rec, lock_sha256='other')))
+    with pytest.raises(PermissionError):
+        M.make_rulings_record(src, log=lambda *a: None)
+
+
+def test_check_lock_constants_on_the_committed_lock():
+    lock = json.loads(M.LOCK_COPY.read_text())
+    M.check_lock_constants(lock)
+    assert P._lock_sha(lock) == lock['sha256']
+    assert [p['name'] for p in lock['points']] == ['a50h', 'a50t', 'a150h', 'a150t', 'a500h', 'a500t']
+    assert next(p for p in lock['points'] if p['name'] == M.ROUTES_POINT)['tau'] == 0.15

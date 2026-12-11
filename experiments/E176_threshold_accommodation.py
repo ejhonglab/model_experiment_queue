@@ -30,13 +30,27 @@ Parts (CLI `--part`):
   E168's rule (E175's `_lock_sha`); commit the copy before the identities;
 - identity: with the option off, this path returns E175's part I runs (E134's held megamat runs at 0.5 s on the eight
   wirings, E90's 2 s run) with 0 differing counts; at k = 0 an arm equals its base (the ladder's simulator at every time
-  constant, and E176's read path at the APL16 input's pulse against E175's reads of the bases);
+  constant, and E176's read path at the APL16 input's pulse against E175's reads of the bases); the option acts, alike
+  set per simulation and given to the build as a read gives it (the rulings' edit 1, `identity_routes`);
   identity_<digest[:12]>.json for the code state (`code_state`), which every lane needs;
+- rulings (`--record <json>`): the planner's rulings record, experiments/E176_rulings.json and results/.../rulings.json,
+  the same bytes (`make_rulings_record`); commit the copy, and the lanes open;
 - read (lanes, `--step 1|2 --lane <host>[-<n>] [--reverse]`): step 1's 96 reads, step 2's after the score names a
   passing point, each claimed under results/.../claims/<tag>/ as E175's are; not before a planner's rulings on the
   lock's open points are committed (experiments/E176_rulings.json, `require_rulings`);
 - score (no simulation): the classes, the gate, step 2's point and class, the outcomes (classes.json, score_*.csv);
 - variants: variants.csv for the model-output archive's params.csv; list: the planned reads and their state.
+
+The rulings on the lock's open points (notes/E176_rulings.md; planned by a Fable subagent, claude-fable-5-2, spawned
+from viki 2026-12-10 18:14; experiments/E176_rulings.json), before any read; the lock stands byte for byte and, where
+a ruling differs from it, the ruling is of record. Its seven edits: an identity that the option acts alike through
+both routes (`identity_routes`); 'improves' as E139's class reads it, so that an arm that leaves a band its base keeps
+does not pass (`improves_of`); step 1's record beside the classes, with whether the option acted (`bound_beside`,
+`option_acted`); step 2's point named on the fit half (`passing_point`); the outcomes with (z) narrowed, a failed
+hold taking its arm's class, the letter waiting on E175's failed holds or an option that did not act, and (d) worded
+by what was read (`outcome_letters`, RULED_OUTCOME_RULE); step 2's class beside the family's spread of record, its own
+flags, the twins' labels, the APL effect's rise taken back and E175's adaptations on T (`stands_other_spread`,
+`apl_effect_rise`, `e175_adaptations_on_t`); their tests.
 
 Holds (CLAUDE.md, the entry): only Pratyush's hemibrain (the family's eight wirings); the olfsysm option off by
 default, on at cde8ac3; no input factor searched; no fit (a fit with accommodation would be a new proposal); only Yang's
@@ -400,10 +414,11 @@ def check_memory(min_gb: float = MIN_AVAILABLE_GB) -> None:
 # the ladder
 
 
-def ladder_simulator():
+def ladder_simulator(extra_kws: Optional[Mapping[str, float]] = None):
     """E82's B1_C2 point as a fixed-parameter simulator at the 2 s pulse (E175's `identity_e90` build: E83's
-    `build_simulator` on the real wiring with E82's breadth at 2 s, whose sha256 must be the point's). Returns
-    (simulate, b5, info) with b5 E90's `b5_spec()` (its 'params' and 'params_off') and info E83's."""
+    `build_simulator` on the real wiring with E82's breadth at 2 s, whose sha256 must be the point's), with
+    `extra_kws` beside the pulse's timing in its build (as E136's `hold_at` passes an arm's kwargs; none for the
+    ladder). Returns (simulate, b5, info) with b5 E90's `b5_spec()` (its 'params' and 'params_off') and info E83's."""
     from experiments import E80_pulse as E80P
     from experiments import E82_protocol_runs as E82R
     from experiments import E83_cross_wiring_fit as E83
@@ -419,7 +434,7 @@ def ladder_simulator():
     if E80P._sha(breadth.to_numpy()) != b['rec']['breadth_sha256']:
         raise RuntimeError(f"the breadth at {LADDER_PULSE} s is not E82's {LADDER_POINT}'s")
     sim, info = E83.build_simulator(LADDER_WIRING, breadth=breadth, params=dict(b['params']),
-                                    extra_kws=dict(P.timing_kws(LADDER_PULSE)))
+                                    extra_kws=dict(P.timing_kws(LADDER_PULSE), **dict(extra_kws or {})))
     return sim, b, info
 
 
@@ -955,6 +970,63 @@ def identity_ladder(log=print) -> List[dict]:
     return rows
 
 
+# the rulings' edit 1: the lock's point at which the option is checked to act alike through both routes
+ROUTES_POINT = 'a150h'
+
+
+def identity_routes(lock: Mapping, log=print, simulator=None) -> List[dict]:
+    """(c) The option acts, and alike through both routes (the rulings' edit 1): at the lock's point ROUTES_POINT, on
+    the hemibrain's own wiring at E82's B1_C2 parameters, APL on and off, the ladder's simulator with the option set
+    per simulation (`kc_spiking`) and the same build with the option in its build's kwargs (`ladder_simulator`'s
+    `extra_kws`, as E136's `hold_at` passes an arm's kwargs): 0 differing counts and responses and the same spike times
+    between the two, and the APL-off run's largest count and response rate the lock's ladder values of the point.
+    `simulator` (default `ladder_simulator`) is called as simulator() and simulator(extra_kws=...)."""
+    from experiments import E134_population_baseline as B
+    from experiments import E82_protocol_runs as E82R
+    from kcq import stage_readings as R
+    simulator = ladder_simulator if simulator is None else simulator
+    t0 = time.time()
+    P.reset_peak_rss()
+    pt = next(x for x in lock['points'] if x['name'] == ROUTES_POINT)
+    k, tau = float(pt['k']), float(pt['tau'])
+    named = lock['ladder']['named'][f'{tau:g}'][pt['target']]
+    out: Dict[str, dict] = {}
+    for route in ('per_simulation', 'build'):
+        check_memory()
+        sim, b, _ = simulator() if route == 'per_simulation' else simulator(extra_kws=accom_kws(k, tau))
+        for c, params in (('on', b['params']), ('off', b['params_off'])):
+            kws = dict(kc_spiking=accom_kws(k, tau)) if route == 'per_simulation' else {}
+            r, s, sp = sim(dict(params), spike_times=True, **kws)
+            out.setdefault(route, {})[c] = (r, s, sp)
+        del sim
+        gc.collect()
+    base = dict(check='kpos_routes', wiring=LADDER_WIRING, against=f'the option per simulation, at {ROUTES_POINT}')
+    rows = []
+    key = ['odor', 'kc', 'step']
+    for c in ('on', 'off'):
+        (r1, s1, sp1), (r2, s2, sp2) = out['per_simulation'][c], out['build'][c]
+        rows.append(dict(base, item=f'{c} spike_counts', differ=B._differ(R._abbrev(s2), R._abbrev(s1))))
+        rows.append(dict(base, item=f'{c} responses', differ=B._differ(R._abbrev(r2), R._abbrev(r1))))
+        eq = E82R.spikes_equal(sp2.sort_values(key).reset_index(drop=True), sp1.sort_values(key).reset_index(drop=True))
+        rows.append(dict(base, item=f'{c} spike times', differ=0 if eq else 1))
+    r, s, sp = out['per_simulation']['off']
+    summ = P.spike_summary(s, r, sp, LADDER_PULSE)
+    rows.append(dict(base, item=f"off largest count against the lock's {ROUTES_POINT}",
+                     value=f"{summ['max_count']} / {named['max_count']}",
+                     differ=int(int(summ['max_count']) != int(named['max_count']))))
+    rows.append(dict(base, item=f"off response rate against the lock's {ROUTES_POINT}",
+                     value=f"{summ['rate']:.17g} / {float(named['rate']):.17g}",
+                     differ=int(not np.isclose(summ['rate'], float(named['rate']), rtol=1e-12, atol=0.0))))
+    secs, peak = round(time.time() - t0, 1), round(P.peak_rss_gb(), 2)
+    for x in rows:
+        x.update(seconds=secs, peak_rss_gb=peak)
+    log(f"E176 identity routes at {ROUTES_POINT}: {sum(x['differ'] for x in rows)} differing ({secs:.0f} s, peak "
+        f"{peak} GB)")
+    del out
+    gc.collect()
+    return rows
+
+
 # the hold's parameters compared in the read path's k = 0 check (absolute; 'off_' with APL off), as E175's reads record
 HOLD_PARAMS: Tuple[str, ...] = ('fixed_thr', 'wAPLKC_scale', 'wKCAPL_scale', 'wAPLPN_scale', 'wPNAPL_scale',
                                 'wKCKC_scale')
@@ -1007,7 +1079,8 @@ def identity_summary(tab: pd.DataFrame, lock: Mapping) -> dict:
     """The identities' record of their rows: 'complete' where every check is read (none 'not on hand'), 'exact' where
     complete and every row has 0 differing, the failed rows, each check's seconds and peak memory."""
     from experiments import E136_stage_population_fit as F
-    want = ({f'off_e134_held|{w}' for w in F.WIRINGS} | {f'off_e90_b5|{LADDER_WIRING}', f'k0_ladder|{LADDER_WIRING}'}
+    want = ({f'off_e134_held|{w}' for w in F.WIRINGS} | {f'off_e90_b5|{LADDER_WIRING}', f'k0_ladder|{LADDER_WIRING}',
+                                                          f'kpos_routes|{LADDER_WIRING}'}
             | {f'k0_read_{b}|{IDENTITY_WIRING}' for b in STEP1_BASES})
     have = set(tab.check.astype(str) + '|' + tab.wiring.astype(str)) if len(tab) else set()
     d = pd.to_numeric(tab['differ'], errors='coerce') if len(tab) else pd.Series(dtype=float)
@@ -1024,7 +1097,8 @@ def part_identity(log=print) -> dict:
     """The identities under the committed lock, for the code as it stands (`code_state`): (a) the option off, E134's
     held megamat runs at 0.5 s on the eight wirings (`identity_off_e134`) and E90's 2 s run (`identity_ladder`), 0
     differing counts; (b) k = 0 equals its base, in the ladder's simulator at every time constant (`identity_ladder`)
-    and through the read path at the APL16 input's pulse against E175's reads of both bases (`identity_k0_read`).
+    and through the read path at the APL16 input's pulse against E175's reads of both bases (`identity_k0_read`);
+    (c) the option acts, alike through both routes (`identity_routes`, the rulings' edit 1).
     identity_<digest[:12]>.csv (written as the checks go) and .json (last). A record of this state under the lock that
     is complete and exact is returned without simulating; one that is not is kept under a dated name."""
     from experiments import E134_population_baseline as B
@@ -1057,6 +1131,7 @@ def part_identity(log=print) -> dict:
     for w in F.WIRINGS:
         keep(identity_off_e134(w, log))
     keep(identity_ladder(log))
+    keep(identity_routes(lock, log))
     for b in STEP1_BASES:
         keep(identity_k0_read(b, log))
     if code_state()['digest'] != state['digest']:
@@ -1124,14 +1199,47 @@ def require_identity_of_reads(lock: Mapping, reads: pd.DataFrame) -> dict:
 # the rulings on OPEN_POINTS (a planner's, before step 1's reads)
 
 RULINGS_COPY = H.HERE / 'experiments' / 'E176_rulings.json'
+RULINGS_NAME = 'rulings.json'
+# the ruling (notes/E176_rulings.md in the shared directory; planned by a Fable subagent, claude-fable-5-2, spawned
+# from viki 2026-12-10 18:14), whose seven edits this code carries
+RULINGS_NOTE = 'notes/E176_rulings.md'
 
 
-def require_rulings(lock: Mapping, copy: Optional[Path] = None) -> dict:
+def check_rulings(rec: Mapping, lock: Mapping, name: str = RULINGS_COPY.name) -> None:
+    """A rulings record names the lock's sha256 ('lock_sha256') and its planner ('planner'), and rules on every one of
+    OPEN_POINTS and on no other ('points': id -> the ruling); PermissionError otherwise."""
+    if rec.get('lock_sha256') != lock['sha256']:
+        raise PermissionError(f"{name} names another lock ({str(rec.get('lock_sha256'))[:12]})")
+    got, want = set(rec.get('points') or {}), [p['id'] for p in OPEN_POINTS]
+    missing, other = [k for k in want if k not in got], sorted(got - set(want))
+    if missing or other or not rec.get('planner'):
+        raise PermissionError(f'{name} does not rule on the open points: missing {missing}, others {other}, '
+                              f"planner {rec.get('planner')!r}")
+
+
+def make_rulings_record(source: Path, log=print) -> dict:
+    """Writes the planner's rulings record from `source` (its JSON, checked by `check_rulings` against the committed
+    lock) to experiments/E176_rulings.json and results/.../rulings.json, the same bytes; a record of other contents is
+    not rewritten. Then commit the copy: the lanes open with it."""
+    lock = require_lock()
+    rec = json.loads(Path(source).read_text())
+    check_rulings(rec, lock, Path(source).name)
+    txt = json.dumps(rec, indent=1) + '\n'
+    shared = out_dir() / RULINGS_NAME
+    for q in (RULINGS_COPY, shared):
+        if q.exists() and q.read_text() != txt:
+            raise RuntimeError(f'{q} exists and differs: the rulings record is not rewritten')
+    for q in (RULINGS_COPY, shared):
+        P._put(q, lambda f: f.write_text(txt))
+    log(f'wrote {RULINGS_COPY} and {shared} (sha256 {P._sha256_file(RULINGS_COPY)}); commit {RULINGS_COPY.name}')
+    return rec
+
+
+def require_rulings(lock: Mapping, copy: Optional[Path] = None, shared: Optional[Path] = None) -> dict:
     """The planner's rulings on the lock's open points, which come before any read: experiments/E176_rulings.json,
-    committed with no change, naming the lock's sha256 ('lock_sha256') and ruling on every one of OPEN_POINTS and on
-    no other ('points': id -> the ruling), with the planner ('planner'). PermissionError otherwise. The record (and
-    any edit a ruling asks for, which changes the code state, so that the identities are made again) is written by a
-    code subagent once the planner has ruled."""
+    committed with no change, the same bytes as results/.../rulings.json, naming the lock's sha256 ('lock_sha256') and
+    ruling on every one of OPEN_POINTS and on no other ('points': id -> the ruling), with the planner ('planner')
+    (`check_rulings`). PermissionError otherwise. The lanes and the score call it."""
     from kcq import stage_readings as R
     copy = RULINGS_COPY if copy is None else Path(copy)
     if not copy.exists():
@@ -1139,14 +1247,11 @@ def require_rulings(lock: Mapping, copy: Optional[Path] = None) -> dict:
                               'reads)')
     if not R._committed(copy):
         raise PermissionError(f'{copy.name} is not committed (or has uncommitted changes)')
+    shared = out_dir() / RULINGS_NAME if shared is None else Path(shared)
+    if not shared.exists() or shared.read_bytes() != copy.read_bytes():
+        raise PermissionError(f'{shared} differs from the committed {copy.name}')
     rec = json.loads(copy.read_text())
-    if rec.get('lock_sha256') != lock['sha256']:
-        raise PermissionError(f"{copy.name} names another lock ({str(rec.get('lock_sha256'))[:12]})")
-    got, want = set(rec.get('points') or {}), [p['id'] for p in OPEN_POINTS]
-    missing, other = [k for k in want if k not in got], sorted(got - set(want))
-    if missing or other or not rec.get('planner'):
-        raise PermissionError(f'{copy.name} does not rule on the open points: missing {missing}, others {other}, '
-                              f"planner {rec.get('planner')!r}")
+    check_rulings(rec, lock, copy.name)
     return dict(rec, sha256=P._sha256_file(copy))
 
 
@@ -1275,10 +1380,11 @@ def register(F, names: Sequence[str]) -> None:
         F.register_variant(variant_name(n), load_variant_run)
 
 
-def values_of(F, name: str, stages: Sequence[str], wirings: Sequence[str], views='measure'):
-    """A registered name's megamat values on `wirings` against the held-out half (E136's `megamat_values` of its
-    `score_megamat`; `views=None` every view, rule 3's guard); None while a read is missing."""
-    sc = F.score_megamat(name, stages, 'held', tuple(wirings), views=views)
+def values_of(F, name: str, stages: Sequence[str], wirings: Sequence[str], views='measure', half: Optional[str] = 'held'):
+    """A registered name's megamat values on `wirings` against a half of the flies (default the held-out half; 'fit'
+    the fit half, the rulings' edit 4) (E136's `megamat_values` of its `score_megamat`; `views=None` every view, rule
+    3's guard); None while a read is missing."""
+    sc = F.score_megamat(name, stages, half, tuple(wirings), views=views)
     return None if sc is None else F.megamat_values(sc, stages, tuple(wirings))
 
 
@@ -1289,32 +1395,99 @@ def spreads_of(F, fam: Optional[Mapping[str, Mapping[str, float]]], keys: Sequen
 
 def improves_of(F, name: str, stages: Sequence[str], arm_v, ref_v, spreads, flags_arm, flags_ref, g_arm=None,
                 g_ref=None, g_spreads=None) -> dict:
-    """E139's class 'improves' of an arm against a reference at the pulse (OPEN_POINTS improves_reference): E136's
-    `classify` with the reference in the family's place, on T against the held-out half, the guard on every view where
-    given; no held-out panel enters (step 1 reads none)."""
+    """E139's class 'improves' of an arm against a reference at the pulse (OPEN_POINTS improves_reference, as the
+    rulings make it precise): E136's `classify` with the reference in the family's place, on T against the held-out
+    half, the guard on every view where given; no held-out panel enters (step 1 reads none). 'megamat_improves' is
+    classify's 'improves' (megamat's own comparison) and 'reasons' its reasons for 'no class' (a band left that the
+    reference keeps, reads missing); 'improves' is true only where megamat improves and there is no reason (the rulings'
+    edit 2: as E139's class reads it, an arm that leaves a band its base keeps does not pass by 'improves')."""
     guard = None
     if g_arm and g_ref:
         guard = dict(mega={F.FAMILY: g_ref, name: g_arm}, panels={F.FAMILY: {}, name: {}}, spreads=dict(g_spreads or {}))
     c = F.classify(name, stages, {F.FAMILY: ref_v, name: arm_v}, {F.FAMILY: {}, name: {}}, dict(spreads),
                    {name: dict(flags_arm or {}), F.FAMILY: dict(flags_ref or {})}, {}, None, guard,
                    wirings=F.T_WIRINGS)
-    return dict(improves=bool(c['improves']), cls=c['cls'], megamat=c['megamat'], stage_worse=c['stage_worse'],
-                guard_worse=c['guard_worse'], reasons=c['reasons'])
+    mi = bool(c['improves'])
+    return dict(improves=bool(mi and not c['reasons']), megamat_improves=mi, cls=c['cls'], megamat=c['megamat'],
+                stage_worse=c['stage_worse'], guard_worse=c['guard_worse'], reasons=list(c['reasons']))
+
+
+# the rulings' edit 3: the APL16 columns put beside each arm's classes (APL off at the 2 s pulse, and the hold's
+# factors), and those whose equality with its base's on a wiring says that the option did not act
+BESIDE_COLUMNS: Tuple[str, ...] = ('max_count_off', 'late_share_off', 'max_late_count_off', 'n_spikes_off', 'thr_factor',
+                                   'apl_factor')
+ACTED_COLUMNS: Tuple[str, ...] = ('n_spikes_on', 'n_spikes_off', 'thr_factor', 'apl_factor')
+
+
+def _by_wiring(rows: Optional[pd.DataFrame], wirings: Sequence[str]) -> pd.DataFrame:
+    if rows is None or not len(rows) or 'wiring' not in rows:
+        return pd.DataFrame()
+    x = rows.assign(wiring=rows.wiring.astype(str))
+    return x[x.wiring.isin([str(w) for w in wirings])].drop_duplicates('wiring', keep='last').set_index('wiring')
+
+
+def option_acted(arm_rows: pd.DataFrame, base_rows: pd.DataFrame, wirings: Sequence[str]) -> dict:
+    """Whether the option acted (the rulings' edit 3): per wiring where both reads' rows are on hand, False where the
+    arm's ACTED_COLUMNS (both conditions' spike totals and the hold's two factors) all equal its base's. 'acted' is
+    False where any wiring did not act, None where no wiring could be compared."""
+    a, b = _by_wiring(arm_rows, wirings), _by_wiring(base_rows, wirings)
+    each = {}
+    for w in [str(x) for x in wirings]:
+        if w in a.index and w in b.index and all(c in a and c in b for c in ACTED_COLUMNS):
+            each[w] = not all(float(a.at[w, c]) == float(b.at[w, c]) for c in ACTED_COLUMNS)
+    return dict(by_wiring=each, not_acted=[w for w, v in each.items() if not v],
+                acted=(all(each.values()) if each else None))
+
+
+def bound_beside(arm_rows: pd.DataFrame, base_rows: pd.DataFrame, spec: Optional[Spec], lock: Mapping,
+                 wirings: Sequence[str]) -> dict:
+    """Step 1's record beside the classes (the rulings' edit 3; no class reads it): per wiring the arm's and its base's
+    BESIDE_COLUMNS from their APL16 reads' rows, the hold's two factors as arm over base ('thr_ratio', 'apl_ratio')
+    and whether the option acted there (`option_acted`); and the lock's ladder values of the arm's point."""
+    a, b = _by_wiring(arm_rows, wirings), _by_wiring(base_rows, wirings)
+    rows = {}
+    for w in [str(x) for x in wirings]:
+        r = {}
+        for c in BESIDE_COLUMNS:
+            r[f'arm_{c}'] = float(a.at[w, c]) if w in a.index and c in a else None
+            r[f'base_{c}'] = float(b.at[w, c]) if w in b.index and c in b else None
+        for f in ('thr', 'apl'):
+            x, y = r[f'arm_{f}_factor'], r[f'base_{f}_factor']
+            r[f'{f}_ratio'] = (x / y) if x is not None and y not in (None, 0.0) else None
+        rows[w] = r
+    acted = option_acted(arm_rows, base_rows, wirings)
+    for w, v in acted['by_wiring'].items():
+        rows[w]['option_acted'] = v
+    ladder = None
+    if spec is not None and spec.k is not None:
+        ladder = dict((lock.get('ladder') or {}).get('named', {}).get(f'{spec.tau:g}', {}).get(spec.target) or {})
+    return dict(wirings=rows, ladder=ladder, option_acted=acted['acted'], not_acted=acted['not_acted'])
 
 
 def step1_point_classes(F, name: str, stages: Sequence[str], arm_v, base_v, fam_v, spreads: Mapping[str, float],
                         flags: Mapping[str, Mapping[str, str]], arm_rows: pd.DataFrame, base_rows: pd.DataFrame,
-                        level: float, status: Tuple[str, List[str]], guard: Optional[Mapping] = None) -> dict:
-    """One step-1 arm's classes on T (OPEN_POINTS classes_on_t, improves_reference): 'bounds_late' (E175's
-    `bounds_late`, APL off at 2 s against its base's E175 reads, the level E175's), 'free' (E175's `is_free`, megamat
-    and the APL16 bands on T), 'improves' (E139's class against its base at the pulse; against the family beside),
-    'bounds_and_free' and 'passes' (bounds and free, or improves); or the status where a read is missing or a hold
-    fails. `flags`: 'arm', 'base', 'family' per wiring its APL16 read's realism flag; `guard`: 'arm', 'base',
-    'family' (values on every view) and 'spreads'."""
+                        level: float, status: Tuple[str, List[str]], guard: Optional[Mapping] = None,
+                        arm_v_fit=None, apl16_holds_met: bool = False) -> dict:
+    """One step-1 arm's classes on T (OPEN_POINTS classes_on_t, improves_reference, as the rulings make them precise):
+    'bounds_late' (E175's `bounds_late`, APL off at 2 s against its base's E175 reads, the level E175's), 'free'
+    (E175's `is_free`, megamat and the APL16 bands on T), 'improves' (E139's class against its base at the pulse,
+    `improves_of`; against the family beside), 'bounds_and_free' and 'passes' (bounds and free, or improves); the mean
+    megamat stage error on T against the held-out half ('stage_t') and the fit half ('stage_t_fit', from `arm_v_fit`;
+    the rulings' edit 4); or the status where a read is missing or a hold of its own fails ('no class: a hold fails',
+    with, as a description, 'bounds_late' where only megamat's hold failed and the APL16 reads of the arm and its base
+    are on hand with their holds met, `apl16_holds_met`). `flags`: 'arm', 'base', 'family' per wiring its APL16 read's
+    realism flag; `guard`: 'arm', 'base', 'family' (values on every view) and 'spreads'. Near-ties: 'bounds the late
+    firing' between the mean over T and the count of wirings; 'improves' between its base and the family, or between
+    megamat's own comparison and the class."""
     T = tuple(F.T_WIRINGS)
     if status[0] != 'read':
-        return dict(status=status[0], reads=status[1], passes=None, bounds_and_free=None, improves=None)
-    if not arm_v or not base_v or not spreads:
+        rec = dict(status=status[0], reads=status[1], passes=None, bounds_and_free=None, improves=None)
+        if status[0] == P.HOLD_FAILS and apl16_holds_met and all(P.parse_tag(t).panel == 'megamat' for t in status[1]):
+            bl = P.bounds_late(arm_rows, base_rows, level, wirings=T, min_wirings=BOUND_MIN_WIRINGS_T)
+            if bl.get('status') == 'read':
+                rec['bounds_late'] = dict(bl, description=True)
+        return rec
+    if not arm_v or not base_v or not spreads or not arm_v_fit:
         return dict(status=P.NOT_READ, reads=['the values at the pulse'], passes=None, bounds_and_free=None,
                     improves=None)
     g = guard or {}
@@ -1334,25 +1507,37 @@ def step1_point_classes(F, name: str, stages: Sequence[str], arm_v, base_v, fam_
                     f"{bl['n_wirings']} wirings one by one")
     if imp_f is not None and imp_f['improves'] != imp['improves']:
         near.append(f"'improves': {imp['improves']} against its base, {imp_f['improves']} against the family")
-    return dict(status='read', bounds_late=bl, free=fr, improves=imp['improves'], improves_record=imp,
-                improves_vs_family=imp_f, bounds_and_free=bf, passes=bool(bf or imp['improves']),
+    if imp['megamat_improves'] != imp['improves']:
+        near.append(f"'improves': megamat's own comparison {imp['megamat_improves']}, the class {imp['improves']} "
+                    f"({'; '.join(imp['reasons'])})")
+    return dict(status='read', bounds_late=bl, free=fr, improves=imp['improves'],
+                megamat_improves=imp['megamat_improves'], improves_record=imp, improves_vs_family=imp_f,
+                bounds_and_free=bf, passes=bool(bf or imp['improves']),
                 stage_t=float(np.mean([arm_v[w]['stage'] for w in T])),
+                stage_t_fit=float(np.mean([arm_v_fit[w]['stage'] for w in T])),
                 base_stage_t=float(np.mean([base_v[w]['stage'] for w in T])), near_ties=near)
 
 
 def passing_point(classes: Mapping[str, Mapping], specs: Sequence[Spec]) -> Optional[dict]:
-    """Step 2's point (OPEN_POINTS step2_point): None until every spec's class is read; among the points that pass at
-    STEP2_BASE, the one with the lowest megamat stage error at the pulse on T against the held-out half ('stage_t');
-    else the same among those that pass at the family; None where none passes."""
-    if not specs or any((classes.get(s.name) or {}).get('status') != 'read' for s in specs):
+    """Step 2's point (OPEN_POINTS step2_point, as the rulings change it; edit 4): None while an arm of step 1 is 'not
+    read' (an arm without a class for a failed hold neither passes nor blocks); among the points that pass at
+    STEP2_BASE, the one with the lowest megamat stage error at the pulse on T against the fit half ('stage_t_fit',
+    ties by name); else the same among those that pass at the family; None where none passes. Recorded: the candidates
+    with both halves' values, 'lowest_held' (the lowest against the held-out half) and 'near_tie' where the choice is
+    not it."""
+    if not specs or any((classes.get(s.name) or {}).get('status') not in ('read', P.HOLD_FAILS) for s in specs):
         return None
     for base in (STEP2_BASE, *[b for b in STEP1_BASES if b != STEP2_BASE]):
-        c = [s for s in specs if s.base == base and classes[s.name].get('passes')]
+        c = [s for s in specs if s.base == base and classes[s.name].get('status') == 'read'
+             and classes[s.name].get('passes')]
         if c:
-            best = min(c, key=lambda s: (classes[s.name]['stage_t'], s.name))
+            best = min(c, key=lambda s: (classes[s.name]['stage_t_fit'], s.name))
+            low = min(c, key=lambda s: (classes[s.name]['stage_t'], s.name))
             return dict(k=best.k, tau=best.tau, target=best.target, point=point_name(best.tau, best.target),
-                        passed_at=base, arm=best.name, stage_t=classes[best.name]['stage_t'],
-                        candidates=sorted(s.name for s in c))
+                        passed_at=base, arm=best.name, stage_t_fit=classes[best.name]['stage_t_fit'],
+                        stage_t=classes[best.name]['stage_t'], lowest_held=low.name, near_tie=low.name != best.name,
+                        candidates=[dict(arm=s.name, stage_t_fit=classes[s.name]['stage_t_fit'],
+                                         stage_t=classes[s.name]['stage_t']) for s in sorted(c, key=lambda x: x.name)])
     return None
 
 
@@ -1383,27 +1568,115 @@ def stands_in(F, arm_v, fit_v, arm_panels, fit_panels, panel_spreads: Mapping[st
                 stands=(bool(within and not worse) if not missing else None))
 
 
-def outcome_letters(identity_exact: bool, holds_fail: bool, step1: Mapping[str, Mapping],
-                    step2: Optional[Mapping[str, Mapping]]) -> dict:
-    """The outcomes (OUTCOME_RULE): (z) where an identity or a hold fails; else, once every step-1 class is read, (a)
-    where a point bounds the late firing and is free, (b) where one improves, and (d) where neither (no step 2); (c)
-    where an arm of step 2 stands in for the rise, once step 2 is read. 'letters' None while step 1 is unread;
-    'complete' False while step 2 is due and unread."""
-    if not identity_exact or holds_fail:
-        return dict(letters=['z'], complete=True, a=None, b=None, c=None)
-    recs = list(step1.values())
-    if not recs or any(r.get('status') != 'read' for r in recs):
-        return dict(letters=None, complete=False, a=None, b=None, c=None)
-    a = any(bool(r['bounds_and_free']) for r in recs)
-    b = any(bool(r['improves']) for r in recs)
+def stands_other_spread(F, arm_v, fit_v, arm_panels, fit_panels, panel_spreads: Mapping[str, float],
+                        spread_source: Mapping[str, str], e139_spreads: Mapping[str, float],
+                        wirings: Optional[Sequence[str]] = None) -> Optional[dict]:
+    """The rulings' edit 6: where a panel's spread is the fitted model's (`spread_source`), "stands in" read again
+    with the family's spread of record at the 0.5 s pulse for those panels (E139's classes.json 'spreads',
+    `e139_spreads`), beside; 'near_tie' where the class differs from `stands_in`'s. None where no panel's spread is the
+    fitted model's."""
+    keys = [k for k, v in spread_source.items() if v == 'the fitted model']
+    if not keys:
+        return None
+    other = dict(panel_spreads, **{k: float(e139_spreads.get(k, np.nan)) for k in keys})
+    a = stands_in(F, arm_v, fit_v, arm_panels, fit_panels, panel_spreads, wirings)
+    b = stands_in(F, arm_v, fit_v, arm_panels, fit_panels, other, wirings)
+    return dict(panels=keys, spreads={k: other[k] for k in keys}, status=b['status'], stands=b.get('stands'),
+                panel_worse=b.get('panel_worse'),
+                near_tie=bool(a.get('status') == 'read' and b.get('status') == 'read' and a['stands'] != b['stands']))
+
+
+def e139_spreads() -> Dict[str, float]:
+    """E139's spreads of record at the 0.5 s pulse (its classes.json 'spreads': the stages and the held-out panels'
+    keys, the SD over the family's eight wirings); {} where it is not on hand."""
+    d = P._read_json(H.results_dir('E139_normalization_ladder') / 'classes.json')
+    return {k: float(v) for k, v in (d.get('spreads') or {}).items() if v is not None}
+
+
+# the bases' APL16 rows at the 0.5 s pulse of record (E139's score_apl16.csv): per base its arm there and what it is
+APL16_05_OF_RECORD: Dict[str, Tuple[str, str]] = {
+    'family': ('family', "E136's reads of the unrefitted family (E90's part B, the wirings' own fits), as E139's "
+                         "score_apl16.csv holds them"),
+    'calyx1000': ('F_inhadd1000', "E102's runs at the additive term 1000, which took the breadth again at that rung, as "
+                                  "E139's score_apl16.csv holds them"),
+}
+RISE_MIN = 0.010
+
+
+def apl16_rows_05(base: str) -> pd.DataFrame:
+    """A base's APL16 rows at the 0.5 s pulse of record (APL16_05_OF_RECORD; E139's score_apl16.csv), empty where
+    not on hand."""
+    p = H.results_dir('E139_normalization_ladder') / 'score_apl16.csv'
+    if base not in APL16_05_OF_RECORD or not p.exists():
+        return pd.DataFrame()
+    d = pd.read_csv(p)
+    return d[d.arm.astype(str) == APL16_05_OF_RECORD[base][0]].reset_index(drop=True)
+
+
+def apl_effect_rise(arm_rows: pd.DataFrame, base2_rows: pd.DataFrame, base05_rows: pd.DataFrame,
+                    wirings: Sequence[str]) -> dict:
+    """The rulings' edit 6, a description: T's mean of the raw-count APL-effect loss (E67's 'raw_loss') of the arm at
+    2 s, of its base at 2 s and of its base at 0.5 s of record where on hand; the base's rise (2 s minus 0.5 s) and,
+    where it is RISE_MIN or more, the share of it that the arm takes back at 2 s ((base at 2 s - arm) / rise), 'most'
+    where over a half."""
+    def mean(x):
+        y = _by_wiring(x, wirings)
+        if not len(y) or 'raw_loss' not in y or any(str(w) not in y.index for w in wirings):
+            return None
+        return float(np.mean([float(y.at[str(w), 'raw_loss']) for w in wirings]))
+    a, b2, b05 = mean(arm_rows), mean(base2_rows), mean(base05_rows)
+    rec = dict(arm_2s=a, base_2s=b2, base_05s=b05, rise=None, share_taken_back=None, most=None)
+    if b2 is not None and b05 is not None:
+        rec['rise'] = b2 - b05
+        if a is not None and rec['rise'] >= RISE_MIN:
+            rec['share_taken_back'] = (b2 - a) / rec['rise']
+            rec['most'] = bool(rec['share_taken_back'] > 0.5)
+    return rec
+
+
+RULED_OUTCOME_RULE = ("as the rulings read it (point outcomes): (z) where an identity record of a code state among the "
+                      "reads is not exact, or where every arm of step 1 is without a class for a failed hold; a failed "
+                      "hold of E176's own takes its arm's class ('no class: a hold fails'); no letter while one waits "
+                      "(a failed hold among E175's reads that a class reads, or among E176's reads of the fitted model, "
+                      "or an arm whose option did not act); else (a) and (b) over the arms with a class, (d) where "
+                      "neither, 'bounds at a cost' or 'does not bound at the values read'; (c) over step 2's arms with "
+                      "a class")
+
+
+def outcome_letters(identity_exact: bool, step1: Mapping[str, Mapping], step2: Optional[Mapping[str, Mapping]],
+                    waits: Sequence[str] = ()) -> dict:
+    """The outcomes as the rulings read them (point outcomes; edit 5; RULED_OUTCOME_RULE): 'z' where `identity_exact`
+    is false or every arm of step 1 has no class for a failed hold ('z_reason'); no letter (None) with 'letter_waits'
+    where `waits` is not empty, or while an arm of step 1 is 'not read'; 'a' and 'b' over the arms with status 'read';
+    with neither, 'd' with 'd_reading' ('bounds at a cost' where such an arm bounds the late firing, else 'does not
+    bound at the values read'); 'c' over step 2's arms with status 'read', 'complete' once each is 'read' or without a
+    class for a failed hold, 'c_outside_band' the arms that stand in and leave a band the fitted model keeps;
+    'unclassed', the arms of step 1 without a class for a failed hold, with their reads."""
+    rec = dict(letters=None, complete=False, a=None, b=None, c=None, z_reason=None, d_reading=None,
+               letter_waits=list(waits), c_outside_band=[],
+               unclassed={n: list(r.get('reads') or []) for n, r in step1.items() if r.get('status') == P.HOLD_FAILS})
+    if not identity_exact:
+        return dict(rec, letters=['z'], complete=True,
+                    z_reason='the identity record of a code state among the reads is not exact')
+    if step1 and all(r.get('status') == P.HOLD_FAILS for r in step1.values()):
+        return dict(rec, letters=['z'], complete=True, z_reason='every arm of step 1 is without a class: a hold fails')
+    if waits or not step1 or any(r.get('status') not in ('read', P.HOLD_FAILS) for r in step1.values()):
+        return rec
+    read = [r for r in step1.values() if r.get('status') == 'read']
+    a = any(bool(r['bounds_and_free']) for r in read)
+    b = any(bool(r['improves']) for r in read)
     if not (a or b):
-        return dict(letters=['d'], complete=True, a=False, b=False, c=None)
+        bounds = any(bool((r.get('bounds_late') or {}).get('bounds')) for r in read)
+        return dict(rec, letters=['d'], complete=True, a=False, b=False,
+                    d_reading='bounds at a cost' if bounds else 'does not bound at the values read')
     letters = [x for x, v in (('a', a), ('b', b)) if v]
-    s2 = list((step2 or {}).values())
-    if s2 and all(r.get('status') == 'read' for r in s2):
-        c = any(bool(r['stands']) for r in s2)
-        return dict(letters=letters + (['c'] if c else []), complete=True, a=a, b=b, c=c)
-    return dict(letters=letters, complete=False, a=a, b=b, c=None)
+    s2 = dict(step2 or {})
+    if s2 and all(r.get('status') in ('read', P.HOLD_FAILS) for r in s2.values()):
+        rd = {n: r for n, r in s2.items() if r.get('status') == 'read'}
+        c = any(bool(r.get('stands')) for r in rd.values())
+        return dict(rec, letters=letters + (['c'] if c else []), complete=True, a=a, b=b, c=c,
+                    c_outside_band=sorted(n for n, r in rd.items() if r.get('stands') and r.get('leaves_band')))
+    return dict(rec, letters=letters, a=a, b=b)
 
 
 def _tags(*groups) -> List[str]:
@@ -1425,18 +1698,52 @@ def apl16_frame(F, name: str, arm: str, reads: pd.DataFrame) -> pd.DataFrame:
     return r
 
 
+def _rows_of(reads: pd.DataFrame, arm: str, panel: str) -> pd.DataFrame:
+    if not len(reads) or 'arm' not in reads:
+        return pd.DataFrame()
+    return reads[(reads.arm.astype(str) == arm) & (reads.panel.astype(str) == panel)]
+
+
+def e175_adaptations_on_t(F, stages: Sequence[str], spreads: Mapping[str, float], reads175: pd.DataFrame,
+                          level: float) -> Dict[str, dict]:
+    """The rulings' edit 6, a description: E175's adaptation arms by E175's `bounds_late` and `is_free` on T's four
+    wirings, from E175's reads (their class of record is E175's, on the eight), so that the three candidate bounds are
+    given side by side on T."""
+    T = tuple(F.T_WIRINGS)
+    out = {}
+    for a in P.ARMS:
+        if not a.adaptation:
+            continue
+        v = values_of(F, P.variant_name(a.name), stages, T)
+        bv = values_of(F, P.variant_name(a.base), stages, T)
+        fa = F.realism_of(apl16_frame(F, P.variant_name(a.name), a.name, reads175))
+        fb = F.realism_of(apl16_frame(F, P.variant_name(a.base), a.base, reads175))
+        bl = P.bounds_late(_rows_of(reads175, a.name, 'apl16'), _rows_of(reads175, a.base, 'apl16'), level, T,
+                           min_wirings=BOUND_MIN_WIRINGS_T)
+        fr = (P.is_free(v, bv, spreads, stages, fa, fb, T, T) if v and bv and spreads
+              else dict(status=P.NOT_READ))
+        out[a.name] = dict(base=a.base, adaptation=a.adaptation, bounds_late=bl, free=fr,
+                           description="E175's arm on T's four wirings; its class of record is E175's, on the eight")
+    return out
+
+
 def part_score(log=print) -> dict:
-    """The score under the committed lock (and E175's), with the identity record of every code state among the reads
-    (`require_identity_of_reads`, whose result (z) reads): every E176 arm registered with E136's score functions
-    (`register`) beside E175's reads of the bases and the fitted model (E175's `register`), on strength by odor
-    (E139's measure), against the held-out half. Step 1's classes per arm (`step1_point_classes`), the gate and step
-    2's point (`passing_point`); step 2's class per arm (`stands_in`) once its reads are on hand, its twins beside;
-    the outcomes (`outcome_letters`); the APL-effect statistics of every APL16 read beside, gating nothing.
-    classes.json, score_megamat.csv, score_apl16.csv, score_panels.csv, provenance_score.json."""
+    """The score under the committed lock (and E175's) and the committed rulings' record (`require_rulings`), with the
+    identity record of every code state among the reads (`require_identity_of_reads`, whose result (z) reads): every
+    E176 arm registered with E136's score functions (`register`) beside E175's reads of the bases and the fitted model
+    (E175's `register`), on strength by odor (E139's measure), against the held-out half (and the fit half for step 2's
+    point). Step 1's classes per arm (`step1_point_classes`) with its record beside (`bound_beside`, `option_acted`,
+    `apl_effect_rise`), the gate and step 2's point (`passing_point`); step 2's class per arm (`stands_in`, with
+    `stands_other_spread`, its own flags and the bands it leaves) once its reads are on hand, its twins beside; E175's
+    adaptation arms on T beside (`e175_adaptations_on_t`); the outcomes (`outcome_letters`, with the waits: failed
+    holds among E175's reads that a class reads, among E176's reads of the fitted model, and arms whose option did not
+    act); the APL-effect statistics of every APL16 read beside, gating nothing. classes.json, score_megamat.csv,
+    score_apl16.csv, score_panels.csv, provenance_score.json."""
     from experiments import E139_normalization_ladder as E139
     from kcq import stage_readings as R
     t0 = time.time()
     lock = require_lock()
+    rul = require_rulings(lock)
     lock175 = P.require_lock()
     level = float(lock['classes']['bounds_the_late_firing']['level'])
     reads = reads_table()
@@ -1445,20 +1752,25 @@ def part_score(log=print) -> dict:
     have = (set(reads.tag.astype(str)) if len(reads) else set()) | (set(reads175.tag.astype(str)) if len(reads175)
                                                                      else set())
     fh, fh175 = P.failed_holds(reads), P.failed_holds(reads175)
-    bad = P.failed_tags(fh) + P.failed_tags(fh175)
+    bad176 = [t for t in P.failed_tags(fh) if P.parse_tag(t).arm != FITTED]
+    bad_fitted176 = [t for t in P.failed_tags(fh) if P.parse_tag(t).arm == FITTED]
+    bad175 = set(P.failed_tags(fh175))
     specs1 = step1_specs(lock)
     e175 = {b: P.variant_name(b) for b in (*STEP1_BASES, FITTED)}
+    read175: set = set()
+    near_ties: List[str] = []
+    not_acted: List[str] = []
     with P.e136() as F:
         F.require_gate()
         stages = stages_read(F)
         T, W = tuple(F.T_WIRINGS), tuple(F.WIRINGS)
         register(F, [s.name for s in specs1] + [FITTED])
-        P.register(F, list(e175.values()))
+        P.register(F, list(e175.values()) + [P.variant_name(a.name) for a in P.ARMS if a.adaptation])
         mrows, arows, apl_parts = [], [], {}
 
-        def keep_rows(label: str, v, wirings, panel: str = 'megamat', pulse: str = 'flies') -> None:
+        def keep_rows(label: str, v, wirings, panel: str = 'megamat', pulse: str = 'flies', half: str = 'held') -> None:
             if v:
-                mrows.extend(dict(arm=label, panel=panel, pulse=pulse, wiring=w, **v[w]) for w in wirings)
+                mrows.extend(dict(arm=label, panel=panel, pulse=pulse, half=half, wiring=w, **v[w]) for w in wirings)
 
         fam_w = values_of(F, e175['family'], stages, W)
         g_fam_w = values_of(F, e175['family'], stages, W, views=None)
@@ -1470,38 +1782,54 @@ def part_score(log=print) -> dict:
         for b in STEP1_BASES:
             if b != 'family':
                 keep_rows(f'E175:{b}', base_t[b], T)
-        flags175 = {}
+        flags175, rows175 = {}, {}
         for b in STEP1_BASES:
             r = apl16_frame(F, e175[b], b, reads175)
-            flags175[b] = F.realism_of(r)
+            flags175[b], rows175[b] = F.realism_of(r), r
             if len(r):
                 arows.append(r.assign(source='E175'))
+        read175 |= set(_tags(*[(b, p, T) for b in STEP1_BASES for p in STEP1_PANELS], ('family', 'megamat', W)))
         classes1: Dict[str, dict] = {}
         for s in specs1:
             name = variant_name(s.name)
             arm_v = values_of(F, name, stages, T)
+            arm_v_fit = values_of(F, name, stages, T, half='fit')
             keep_rows(s.name, arm_v, T)
+            keep_rows(s.name, arm_v_fit, T, half='fit')
             r = apl16_frame(F, name, s.name, reads)
             if len(r):
                 arows.append(r.assign(source='E176'))
-            st = P.class_status(_tags((s.name, 'megamat', T), (s.name, 'apl16', T), (s.base, 'megamat', T),
-                                      (s.base, 'apl16', T), ('family', 'megamat', W)), have, bad)
-            rows_a = reads[(reads.arm.astype(str) == s.name) & (reads.panel.astype(str) == 'apl16')] if len(reads) \
-                else pd.DataFrame()
-            rows_b = reads175[(reads175.arm.astype(str) == s.base) & (reads175.panel.astype(str) == 'apl16')] \
-                if len(reads175) else pd.DataFrame()
+            own = _tags((s.name, 'megamat', T), (s.name, 'apl16', T))
+            st = P.class_status(own + _tags((s.base, 'megamat', T), (s.base, 'apl16', T), ('family', 'megamat', W)),
+                                have, bad176)
+            rows_a, rows_b = _rows_of(reads, s.name, 'apl16'), _rows_of(reads175, s.base, 'apl16')
+            apl_tags = _tags((s.name, 'apl16', T), (s.base, 'apl16', T))
+            apl_ok = all(t in have for t in apl_tags) and not (set(apl_tags) & (set(bad176) | bad175))
             guard = dict(arm=values_of(F, name, stages, T, views=None), base=g_base_t[s.base],
                          family=g_base_t['family'], spreads=g_spreads)
             cl = step1_point_classes(F, name, stages, arm_v, base_t[s.base], base_t['family'], spreads,
                                      dict(arm=F.realism_of(r), base=flags175.get(s.base, {}),
                                           family=flags175.get('family', {})),
-                                     rows_a, rows_b, level, st, guard)
-            classes1[s.name] = dict(spec_record(s), **cl)
+                                     rows_a, rows_b, level, st, guard, arm_v_fit=arm_v_fit, apl16_holds_met=apl_ok)
+            beside = bound_beside(rows_a, rows_b, s, lock, T)
+            acted_m = option_acted(_rows_of(reads, s.name, 'megamat'), _rows_of(reads175, s.base, 'megamat'), T)
+            acted = (None if beside['option_acted'] is None and acted_m['acted'] is None
+                     else beside['option_acted'] is not False and acted_m['acted'] is not False)
+            if acted is False:
+                not_acted.append(s.name)
+            rise = apl_effect_rise(r, rows175.get(s.base, pd.DataFrame()), apl16_rows_05(s.base), T)
+            rise['base_05s_source'] = APL16_05_OF_RECORD[s.base][1]
+            classes1[s.name] = dict(spec_record(s), **cl, beside=beside, option_acted=acted,
+                                    option_acted_megamat=acted_m, apl_effect_rise=rise)
+            near_ties += [f'{s.name}: {x}' for x in cl.get('near_ties') or []]
             runs = {w: F.load_read(F.ReadPoint(name, 'apl16', w, None)) for w in T}
             apl_parts[s.name] = {w: E139.apl_effect_parts(E139.run_outputs(x)) for w, x in runs.items()
                                  if x is not None}
         point = passing_point(classes1, specs1)
-        step1_read = all(c.get('status') == 'read' for c in classes1.values())
+        if point and point.get('near_tie'):
+            near_ties.append(f"step 2's point: {point['arm']} on the fit half, {point['lowest_held']} lowest against "
+                             f"the held-out half")
+        step1_read = all(c.get('status') in ('read', P.HOLD_FAILS) for c in classes1.values())
         classes2, twins, panel_rows = None, {}, []
         if point is not None:
             specs2 = step2_specs((point['k'], point['tau'], point['target']))
@@ -1525,8 +1853,14 @@ def part_score(log=print) -> dict:
                 fam = pv_fam175.get(key, {})
                 if len(fam) == len(W):
                     panel_spreads[k], spread_source[k] = F._sd(fam.values()), "E175's family"
+                    read175 |= set(_tags(('family', key[0], W)))
                 elif len(fit_panels[key]) == len(W):
                     panel_spreads[k], spread_source[k] = F._sd(fit_panels[key].values()), 'the fitted model'
+            read175 |= set(_tags((FITTED, 'megamat', T), (FITTED, 'apl16', W)))
+            read175 |= {t for t in _tags(*[(FITTED, p, W) for p in FITTED_PANELS]) if t in set(reads175.tag.astype(str))
+                        } if len(reads175) else set()
+            flags_fit = F.realism_of(apl16_frame(F, e175['fitted'], FITTED, reads175))
+            e139_sp = e139_spreads()
             classes2 = {}
             for s in specs2[:len(STEP2_KCKC)]:
                 name = variant_name(s.name)
@@ -1538,13 +1872,23 @@ def part_score(log=print) -> dict:
                 r = apl16_frame(F, name, s.name, reads)
                 if len(r):
                     arows.append(r.assign(source='E176'))
-                fit_tags = [t for t in _tags(*[(FITTED, p, W) for p in FITTED_PANELS])]
+                own_flags = F.realism_of(r)
+                fit_tags = _tags(*[(FITTED, p, W) for p in FITTED_PANELS])
                 st = P.class_status(_tags(*[(s.name, p, W) for p in STEP2_PANELS], (FITTED, 'megamat', T),
-                                          (FITTED, 'apl16', W)) + fit_tags, have, bad)
+                                          (FITTED, 'apl16', W)) + fit_tags, have, bad176)
                 if st[0] != 'read':
                     rec = dict(status=st[0], reads=st[1], stands=None)
                 else:
                     rec = stands_in(F, arm_v, fit_t, pv, fit_panels, panel_spreads, T)
+                    other = stands_other_spread(F, arm_v, fit_t, pv, fit_panels, panel_spreads, spread_source,
+                                                e139_sp, T)
+                    if other is not None:
+                        rec['stands_other_spread'] = other
+                        if other['near_tie']:
+                            near_ties.append(f"{s.name}: 'stands in for the rise' {rec['stands']} with the fitted "
+                                             f"model's spread, {other['stands']} with the family's of record at 0.5 s")
+                rec.update(own_flags={w: own_flags.get(w, None) for w in W},
+                           leaves_band=[w for w in W if own_flags.get(w) and not flags_fit.get(w)])
                 classes2[s.name] = dict(spec_record(s), **rec, spread_source=spread_source)
             E139.register_variants(F, [P.BASES[STEP2_BASE].twin[1]])
             tw_base = values_of(F, P.BASES[STEP2_BASE].twin[1], stages, W)
@@ -1552,27 +1896,39 @@ def part_score(log=print) -> dict:
             for s in specs2[len(STEP2_KCKC):]:
                 v = values_of(F, variant_name(s.name), stages, W)
                 keep_rows(s.name, v, W, pulse='0.5 s')
-                twins[s.name] = (dict(change_t=float(np.mean([v[w]['stage'] - tw_base[w]['stage'] for w in T])),
-                                      expectation='within 0.010 of the base at 0.5 s (the entry)')
-                                 if v and tw_base else dict(status=P.NOT_READ))
-        L = outcome_letters(bool(ident['exact']), bool(fh), classes1, classes2)
+                label = 'accommodation alone' if s.kckc == 'x1' else 'accommodation and KC-KC at zero together'
+                if v and tw_base:
+                    ch = float(np.mean([v[w]['stage'] - tw_base[w]['stage'] for w in T]))
+                    tw = dict(reads=label, change_t=ch, against=f"E139's {P.BASES[STEP2_BASE].twin[1]}")
+                    if s.kckc == 'x1':
+                        tw.update(expectation='within 0.010 of its base at 0.5 s (the entry), the bar 0.020 beside',
+                                  within_expectation=bool(abs(ch) <= 0.010), within_bar=bool(abs(ch) <= STANDS_IN_BAR))
+                    twins[s.name] = tw
+                else:
+                    twins[s.name] = dict(reads=label, status=P.NOT_READ)
+        waits = sorted(bad175 & read175) + sorted(bad_fitted176) + [f'{n}: the option did not act' for n in not_acted]
+        L = outcome_letters(bool(ident['exact']), classes1, classes2, waits)
+        adaptations = e175_adaptations_on_t(F, stages, spreads, reads175, level)
         pd.DataFrame(mrows).to_csv(out_dir() / 'score_megamat.csv', index=False)
         (pd.concat(arows, ignore_index=True, sort=False) if arows else pd.DataFrame()).to_csv(
             out_dir() / 'score_apl16.csv', index=False)
         (pd.concat(panel_rows, ignore_index=True, sort=False) if panel_rows else pd.DataFrame()).to_csv(
             out_dir() / 'score_panels.csv', index=False)
-        out = dict(lock_sha256=lock['sha256'], lock175_sha256=lock175['sha256'], stages=list(stages),
-                   measure=F.MEASURE, level=level, spreads_pulse=spreads, step1=classes1, step1_read=step1_read,
+        out = dict(lock_sha256=lock['sha256'], lock175_sha256=lock175['sha256'], rulings_sha256=rul['sha256'],
+                   stages=list(stages), measure=F.MEASURE, level=level, spreads_pulse=spreads, step1=classes1,
+                   step1_read=step1_read,
                    gate1=dict(text=GATE_STEP1, passes=[n for n, c in classes1.items() if c.get('passes')]),
-                   step2_point=point, step2=classes2, twins=twins, outcome=L, outcome_rule=OUTCOME_RULE,
-                   failed_holds=fh, failed_holds_e175=fh175, identity_of_reads=ident, apl_effect=apl_parts,
-                   flags_e175=flags175, concentrations=H.APPROX_CONC_NOTE)
+                   step2_point=point, step2=classes2, twins=twins, outcome=L, outcome_rule=RULED_OUTCOME_RULE,
+                   near_ties=near_ties, unclassed=L['unclassed'], d_reading=L['d_reading'],
+                   letter_waits=L['letter_waits'], e175_adaptations_on_t=adaptations, failed_holds=fh,
+                   failed_holds_e175=fh175, identity_of_reads=ident, apl_effect=apl_parts, flags_e175=flags175,
+                   concentrations=H.APPROX_CONC_NOTE)
         P._write_json(out_dir() / 'classes.json', out)
         P._write_json(out_dir() / 'provenance_score.json', dict(
             part='score', script=SCRIPT, lock_sha256=lock['sha256'], lock175_sha256=lock175['sha256'],
-            code_digests=sorted(ident['digests']), e134_lock=R.require_lock().get('sha256'),
+            rulings_sha256=rul['sha256'], code_digests=sorted(ident['digests']), e134_lock=R.require_lock().get('sha256'),
             seconds=round(time.time() - t0, 1), host=P._host(), time=P._now(), **P._commits()))
-    log(f"E176 score: outcome {L['letters']} (complete {L['complete']}), step 1 passes "
+    log(f"E176 score: outcome {L['letters']} (complete {L['complete']}, waits {len(L['letter_waits'])}), step 1 passes "
         f"{out['gate1']['passes']}, step 2 point {point and point['point']} ({time.time() - t0:.0f} s)")
     return out
 
@@ -1631,8 +1987,9 @@ def part_list(log=print) -> None:
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--part', required=True,
-                    choices=('ladder', 'lock', 'identity', 'read', 'score', 'variants', 'list'))
+                    choices=('ladder', 'lock', 'identity', 'rulings', 'read', 'score', 'variants', 'list'))
     ap.add_argument('--step', choices=('1', '2'), help='the reads of step 1 or step 2')
+    ap.add_argument('--record', help="--part rulings: the planner's rulings record (JSON) to write")
     ap.add_argument('--lane', help="a lane's name: '<host>' or '<host>-<n>'")
     ap.add_argument('--reverse', action='store_true', help="take the step's reads from the far end")
     ap.add_argument('--reclaim', action='store_true', help='take a claimed read (only after its lane is known dead)')
@@ -1645,6 +2002,10 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         make_lock()
     elif a.part == 'identity':
         part_identity()
+    elif a.part == 'rulings':
+        if not a.record:
+            ap.error('--part rulings needs --record')
+        make_rulings_record(Path(a.record))
     elif a.part == 'read':
         if not a.step or not a.lane:
             ap.error('--part read needs --step and --lane')
