@@ -814,6 +814,10 @@ def _synthetic_sets(allv, named):
     keys = list(F.SCORED_PANELS)
     prow = [dict(arm=v, input=inp, stage='kc_soma', panel=pan, condition=cond, wiring=w, error=1.0 + 0.01 * j)
             for v in heldout for j, (inp, pan, cond) in enumerate(keys) for w in S8 + ('mean', 'common')]
+    # as E139's score_sets gives them: the APL16 input's megamat odors against the megamat flies (panel 'megamat'),
+    # unlike the megamat input's somata
+    prow += [dict(arm=v, input='apl16', stage='kc_soma', panel='megamat', condition='on', wiring=w, error=0.45)
+             for v in heldout for w in S8 + ('mean', 'common')]
     panels = pd.DataFrame(prow)
     pv = {v: F.panel_values(panels, v) for v in allv}
     spreads = dict(stage=0.0201, downstream=0.0235, pn_dendrite=0.045, pn_bouton=0.015, kc_claw=0.017,
@@ -971,6 +975,12 @@ def test_part_score_end_to_end(monkeypatch, folders):
     assert val(arm='family', stage='kc_soma', panel='megamat', statistic='spread') == 0.057
     assert val(arm='BK_a1000_g1', stage='kc_soma', half='held', statistic='all_views_view_breadth_mean_T') == 0.3
     assert val(arm='A1', panel='kmix', statistic='rise_median_record') == 2.1
+    # the APL16 input's megamat odors keep their own key, beside the megamat input's somata against all flies
+    assert val(arm='family', stage='kc_soma', panel='apl16/megamat', statistic='error_P3') == 0.45
+    assert val(arm='family', stage='kc_soma', panel='apl16/megamat', statistic='error_mean_T') == 0.45
+    assert val(arm='family', stage='kc_soma', panel='megamat', half='all', statistic='error_P3') == \
+        pytest.approx(1.049)
+    assert val(arm='family', stage='kc_soma', panel='cmix', statistic='error_P3') == pytest.approx(1.01)
     assert val(arm='record', statistic='family_T_score') == pytest.approx(1.049)
     assert val(arm='record', statistic='record_check_passes') == 1.0
     assert val(arm='hold_twins', statistic='n_cross_build_equal') == 12

@@ -1678,7 +1678,7 @@ def writeup_values(S: Mapping, stages: Sequence[str], spreads: Mapping[str, floa
     for k, x in spreads.items():
         if '/' in k:
             inp, pan, cond = k.split('/')
-            V.add('family', 'kc_soma', 'spread', x, panel=pan, condition=cond, half='all')
+            V.add('family', 'kc_soma', 'spread', x, panel=_panel_key(inp, pan), condition=cond, half='all')
         else:
             V.add('family', k, 'spread', x)
     for st, rec in yard.items():
@@ -1689,11 +1689,15 @@ def writeup_values(S: Mapping, stages: Sequence[str], spreads: Mapping[str, floa
     pan = S['panels']
     if len(pan):
         for r in pan.to_dict('records'):
-            V.add(r['arm'], r['stage'], f"error_{r['wiring']}", r.get('error'), panel=r['panel'],
+            V.add(r['arm'], r['stage'], f"error_{r['wiring']}", r.get('error'),
+                  panel=_panel_key(r.get('input', r['panel']), r['panel']), condition=r['condition'], half='all')
+        by = ['arm', 'stage', 'panel', 'condition']
+        by = by[:2] + ['input'] + by[2:] if 'input' in pan else by
+        t = pan[pan.wiring.isin(F.T_WIRINGS)].groupby(by).error.mean()
+        for k, x in t.items():
+            r = dict(zip(by, k))
+            V.add(r['arm'], r['stage'], 'error_mean_T', x, panel=_panel_key(r.get('input', r['panel']), r['panel']),
                   condition=r['condition'], half='all')
-        t = pan[pan.wiring.isin(F.T_WIRINGS)].groupby(['arm', 'stage', 'panel', 'condition']).error.mean()
-        for (a, st, p, c), x in t.items():
-            V.add(a, st, 'error_mean_T', x, panel=p, condition=c, half='all')
     apl = S['apl']
     if len(apl):
         cols = [c for c in apl.columns if c not in ('arm', 'wiring', 'variant', 'setting', 'calyx', 'term', 'gain',
@@ -1741,6 +1745,14 @@ def writeup_values(S: Mapping, stages: Sequence[str], spreads: Mapping[str, floa
     return V.frame()
 
 
+def _panel_key(inp: str, pan: str) -> str:
+    """A held-out panel's name in writeup_values: the panel's, except where another input is scored against the
+    megamat flies (E139's panels give the APL16 input's megamat odors as panel 'megamat'), which is '<input>/megamat'
+    so that it does not take the megamat input's own key."""
+    from experiments import E136_stage_population_fit as F
+    return f'{inp}/{pan}' if pan == F.PANEL and inp != F.PANEL else pan
+
+
 def _ruled_values(V, ruled: Mapping) -> None:
     """The rulings' records into writeup_values (`Values` V), one row per key: the record's check (arm 'record'), the
     classes' numbers ("megamat does not see the gain", "recovers the weak stimuli", "megamat reads APL's strength"),
@@ -1778,7 +1790,8 @@ def _ruled_values(V, ruled: Mapping) -> None:
             V.add(v, st, 'against_fitted_change_T', c.get('change'))
         for key, c in x['panels'].items():
             inp, pan, cond = key.split('/')
-            V.add(v, 'kc_soma', 'against_fitted_change_T', c.get('change'), panel=pan, condition=cond, half='all')
+            V.add(v, 'kc_soma', 'against_fitted_change_T', c.get('change'), panel=_panel_key(inp, pan), condition=cond,
+                  half='all')
         V.add(v, 'stage', 'against_fitted_n_stage_worse', len(x['stage_worse']))
         V.add(v, 'stage', 'against_fitted_n_panel_worse', len(x['panel_worse']))
     tw = ruled.get('hold_twins') or {}
