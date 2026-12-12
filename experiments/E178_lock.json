@@ -1,0 +1,1671 @@
+{
+ "experiment": "E178_additive_term_pulses",
+ "part": "lock",
+ "script": "experiments/E178_additive_term_pulses.py",
+ "entry": "experiment_priorities.md item E178 (notes/new_directions_2026-12-12.md, section 2, item 2; planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-12 03:48; moved by hal 2026-12-12 04:11 on Tom's words of 2026-12-10 11:20 in hal's terminal, as hal's brief of 2026-12-12 03:46 applies them; claimed by hal 2026-12-12 04:12)",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-12 03:48",
+ "canonical_name": "the antennal lobe's additive term read again at the flies' pulse",
+ "commits": {
+  "queue_commit": "91fd6164c97ab1237ea2dbfb26a0946d2721d08c",
+  "queue_dirty": false,
+  "pyolfsysm_commit": "cde8ac3f25a4521cde33a62b987e46c966b16003",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ },
+ "cells": {
+  "F_a3141_g1": {
+   "name": "F_a3141_g1",
+   "arm": "F-a3141-g1",
+   "calyx": "F",
+   "term": 3141.0,
+   "gain": 1.0,
+   "z": {
+    "aplpn": 0.0,
+    "kckc": 0.0,
+    "inhadd": 4.605208391111403,
+    "inhsc": 0.0
+   },
+   "pn_inhadd": 3141.0,
+   "pn_inhsc": 932.9963506606844,
+   "base": "calyx1000",
+   "on_record": [
+    "E139",
+    "F_inhadd3141"
+   ],
+   "description": "E174's F_a3141_g1: the family's calyx factors, the antennal lobe's additive term 3141 (pn_inhadd), the PN gain x1 on E77's inhsc_for (pn_inhsc), at the flies' pulse"
+  },
+  "F_a10000_g1": {
+   "name": "F_a10000_g1",
+   "arm": "F-a10000-g1",
+   "calyx": "F",
+   "term": 10000.0,
+   "gain": 1.0,
+   "z": {
+    "aplpn": 0.0,
+    "kckc": 0.0,
+    "inhadd": 5.76325226354894,
+    "inhsc": 0.0
+   },
+   "pn_inhadd": 10000.0,
+   "pn_inhsc": 2177.77790467384,
+   "base": "calyx1000",
+   "on_record": null,
+   "description": "E174's F_a10000_g1: the family's calyx factors, the antennal lobe's additive term 10000 (pn_inhadd), the PN gain x1 on E77's inhsc_for (pn_inhsc), at the flies' pulse"
+  },
+  "BK_a3141_g0p36": {
+   "name": "BK_a3141_g0p36",
+   "arm": "BK-a3141-g0p36",
+   "calyx": "BK",
+   "term": 3141.0,
+   "gain": 0.36,
+   "z": {
+    "aplpn": -1.8643301620628905,
+    "kckc": 1.1755733298042381,
+    "inhadd": 4.605208391111403,
+    "inhsc": -1.0216512475319814
+   },
+   "pn_inhadd": 3141.0,
+   "pn_inhsc": 335.87868623784635,
+   "base": "fitted",
+   "on_record": null,
+   "description": "E174's BK_a3141_g0p36: the fitted model's two factors, APL->bouton x0.155 and KC-KC x3.24, the antennal lobe's additive term 3141 (pn_inhadd), the PN gain x0.36 on E77's inhsc_for (pn_inhsc), at the flies' pulse"
+  },
+  "BK_a3141_g1": {
+   "name": "BK_a3141_g1",
+   "arm": "BK-a3141-g1",
+   "calyx": "BK",
+   "term": 3141.0,
+   "gain": 1.0,
+   "z": {
+    "aplpn": -1.8643301620628905,
+    "kckc": 1.1755733298042381,
+    "inhadd": 4.605208391111403,
+    "inhsc": 0.0
+   },
+   "pn_inhadd": 3141.0,
+   "pn_inhsc": 932.9963506606844,
+   "base": "fitted",
+   "on_record": null,
+   "description": "E174's BK_a3141_g1: the fitted model's two factors, APL->bouton x0.155 and KC-KC x3.24, the antennal lobe's additive term 3141 (pn_inhadd), the PN gain x1 on E77's inhsc_for (pn_inhsc), at the flies' pulse"
+  },
+  "BK_a10000_g0p36": {
+   "name": "BK_a10000_g0p36",
+   "arm": "BK-a10000-g0p36",
+   "calyx": "BK",
+   "term": 10000.0,
+   "gain": 0.36,
+   "z": {
+    "aplpn": -1.8643301620628905,
+    "kckc": 1.1755733298042381,
+    "inhadd": 5.76325226354894,
+    "inhsc": -1.0216512475319814
+   },
+   "pn_inhadd": 10000.0,
+   "pn_inhsc": 784.0000456825824,
+   "base": "fitted",
+   "on_record": null,
+   "description": "E174's BK_a10000_g0p36: the fitted model's two factors, APL->bouton x0.155 and KC-KC x3.24, the antennal lobe's additive term 10000 (pn_inhadd), the PN gain x0.36 on E77's inhsc_for (pn_inhsc), at the flies' pulse"
+  },
+  "BK_a10000_g1": {
+   "name": "BK_a10000_g1",
+   "arm": "BK-a10000-g1",
+   "calyx": "BK",
+   "term": 10000.0,
+   "gain": 1.0,
+   "z": {
+    "aplpn": -1.8643301620628905,
+    "kckc": 1.1755733298042381,
+    "inhadd": 5.76325226354894,
+    "inhsc": 0.0
+   },
+   "pn_inhadd": 10000.0,
+   "pn_inhsc": 2177.77790467384,
+   "base": "fitted",
+   "on_record": null,
+   "description": "E174's BK_a10000_g1: the fitted model's two factors, APL->bouton x0.155 and KC-KC x3.24, the antennal lobe's additive term 10000 (pn_inhadd), the PN gain x1 on E77's inhsc_for (pn_inhsc), at the flies' pulse"
+  }
+ },
+ "cell_order": [
+  "F_a3141_g1",
+  "F_a10000_g1",
+  "BK_a3141_g0p36",
+  "BK_a3141_g1",
+  "BK_a10000_g0p36",
+  "BK_a10000_g1"
+ ],
+ "arms": [
+  {
+   "name": "F-a3141-g1",
+   "cell": "F_a3141_g1",
+   "base": "calyx1000",
+   "description": "E174's F_a3141_g1: the family's calyx factors, the antennal lobe's additive term 3141 (pn_inhadd), the PN gain x1 on E77's inhsc_for (pn_inhsc), at the flies' pulse"
+  },
+  {
+   "name": "F-a10000-g1",
+   "cell": "F_a10000_g1",
+   "base": "calyx1000",
+   "description": "E174's F_a10000_g1: the family's calyx factors, the antennal lobe's additive term 10000 (pn_inhadd), the PN gain x1 on E77's inhsc_for (pn_inhsc), at the flies' pulse"
+  },
+  {
+   "name": "BK-a3141-g0p36",
+   "cell": "BK_a3141_g0p36",
+   "base": "fitted",
+   "description": "E174's BK_a3141_g0p36: the fitted model's two factors, APL->bouton x0.155 and KC-KC x3.24, the antennal lobe's additive term 3141 (pn_inhadd), the PN gain x0.36 on E77's inhsc_for (pn_inhsc), at the flies' pulse"
+  },
+  {
+   "name": "BK-a3141-g1",
+   "cell": "BK_a3141_g1",
+   "base": "fitted",
+   "description": "E174's BK_a3141_g1: the fitted model's two factors, APL->bouton x0.155 and KC-KC x3.24, the antennal lobe's additive term 3141 (pn_inhadd), the PN gain x1 on E77's inhsc_for (pn_inhsc), at the flies' pulse"
+  },
+  {
+   "name": "BK-a10000-g0p36",
+   "cell": "BK_a10000_g0p36",
+   "base": "fitted",
+   "description": "E174's BK_a10000_g0p36: the fitted model's two factors, APL->bouton x0.155 and KC-KC x3.24, the antennal lobe's additive term 10000 (pn_inhadd), the PN gain x0.36 on E77's inhsc_for (pn_inhsc), at the flies' pulse"
+  },
+  {
+   "name": "BK-a10000-g1",
+   "cell": "BK_a10000_g1",
+   "base": "fitted",
+   "description": "E174's BK_a10000_g1: the fitted model's two factors, APL->bouton x0.155 and KC-KC x3.24, the antennal lobe's additive term 10000 (pn_inhadd), the PN gain x1 on E77's inhsc_for (pn_inhsc), at the flies' pulse"
+  }
+ ],
+ "references": {
+  "family": {
+   "z": {},
+   "pn_kws": {},
+   "description": "the unrefitted family: C2's breadth-2 APL-effect fit (E67) on E72 part B's eight wirings, each at its held megamat point (E134), the antennal lobe at olfsysm's default (pn_inhadd 31.4)",
+   "twin": [
+    "E134",
+    "family"
+   ]
+  },
+  "calyx1000": {
+   "z": {
+    "aplpn": 0.0,
+    "kckc": 0.0,
+    "inhadd": 3.4606671705548937,
+    "inhsc": 0.0
+   },
+   "pn_kws": {
+    "pn_inhadd": 1000.0000000000001,
+    "pn_inhsc": 544.44447616846
+   },
+   "description": "the family's calyx at the additive term 1000 of the antennal lobe's normalization (E139's F_inhadd1000: pn_inhadd 1000, pn_inhsc by E77's inhsc_for, the family's calyx factors)",
+   "twin": [
+    "E139",
+    "F_inhadd1000"
+   ]
+  },
+  "fitted": {
+   "z": {
+    "aplpn": -1.8640963510369546,
+    "kckc": 1.1748794887777576,
+    "inhadd": 3.477822174445807,
+    "inhsc": 0.08950048164176685
+   },
+   "pn_kws": {
+    "pn_inhadd": 1017.3029960275284,
+    "pn_inhsc": 598.8538286521416
+   },
+   "description": "the fitted model's point: E136's A1 at its classed point on strength by odor (pn_inhadd 1017, PN gain x1.09, APL->bouton x0.155, KC-KC x3.24)",
+   "twin": [
+    "E136",
+    "A1"
+   ]
+  }
+ },
+ "runner": {
+  "script": "experiments/E175_flies_pulse_stages.py",
+  "lock_sha256": "72943f0dbd0bfd5f992a9ec7d43ccd6b82d03a8e4279fbbc4dad6b4ecbfd3b94",
+  "rulings_sha256": "e61dba0b8d27a54a9e42239ce88a5d9dd3a025c0bd5b8469c50fd30061aa5096",
+  "pulses": {
+   "megamat": 3.0,
+   "apl16": 2.0,
+   "validation2": 3.0,
+   "mixtures": 3.0
+  },
+  "tail": 0.25,
+  "windows": {
+   "megamat": {
+    "windows": {
+     "onset": [
+      0.0,
+      0.5
+     ],
+     "early": [
+      0.5,
+      1.0
+     ],
+     "mid": [
+      1.0,
+      2.0
+     ],
+     "late": [
+      2.0,
+      3.0
+     ],
+     "remy": [
+      0.5,
+      2.5
+     ],
+     "record": [
+      0.5,
+      3.0
+     ],
+     "lab": [
+      0.0,
+      3.0
+     ]
+    },
+    "record": {
+     "pn": "lab",
+     "bouton": "record",
+     "claw": "record",
+     "apl": "record"
+    }
+   },
+   "apl16": {
+    "windows": {
+     "onset": [
+      0.0,
+      0.5
+     ],
+     "early": [
+      0.5,
+      1.0
+     ],
+     "mid": [
+      1.0,
+      2.0
+     ],
+     "pulse": [
+      0.5,
+      2.0
+     ],
+     "lab": [
+      0.0,
+      2.0
+     ]
+    },
+    "record": {
+     "pn": "lab",
+     "bouton": "pulse",
+     "claw": "pulse",
+     "apl": "pulse"
+    }
+   },
+   "validation2": {
+    "windows": {
+     "onset": [
+      0.0,
+      0.5
+     ],
+     "early": [
+      0.5,
+      1.0
+     ],
+     "mid": [
+      1.0,
+      2.0
+     ],
+     "late": [
+      2.0,
+      3.0
+     ],
+     "remy": [
+      0.5,
+      2.5
+     ],
+     "record": [
+      0.5,
+      3.0
+     ],
+     "lab": [
+      0.0,
+      3.0
+     ]
+    },
+    "record": {
+     "pn": "lab",
+     "bouton": "record",
+     "claw": "record",
+     "apl": "record"
+    }
+   },
+   "mixtures": {
+    "windows": {
+     "onset": [
+      0.0,
+      0.5
+     ],
+     "early": [
+      0.5,
+      1.0
+     ],
+     "mid": [
+      1.0,
+      2.0
+     ],
+     "late": [
+      2.0,
+      3.0
+     ],
+     "remy": [
+      0.5,
+      2.5
+     ],
+     "record": [
+      0.5,
+      3.0
+     ],
+     "lab": [
+      0.0,
+      3.0
+     ]
+    },
+    "record": {
+     "pn": "lab",
+     "bouton": "record",
+     "claw": "record",
+     "apl": "record"
+    }
+   }
+  },
+  "hold": {
+   "form": "E139's hold: E136's hold_at of the base's E136 arm on the wiring's held megamat point, both rates held exactly (E77's hold_rates: the threshold with APL off, then the tied APL scales) at E136's read_targets, at the pulse",
+   "targets": {
+    "megamat": "E134's held_targets (APL on 0.0915; APL off by the wiring's own ratio)",
+    "apl16": "the wiring's own fit's two counts",
+    "validation2": "the lock's rate of its flies with the wiring's own ratio",
+    "mixtures": "E134's held mixture rate with the wiring's own ratio"
+   },
+   "breadth": "held at the lab input's at the 0.5 s pulse (E83's wiring_parts)",
+   "apl_bracket": [
+    0.1,
+    10.0
+   ]
+  },
+  "reading": "E175's: the PN dendrites over 0 s to the pulse's end, the boutons and claws over 0.5 to 3 s (the APL16 input's 0.5 to 2 s), the somata the spike counts; strength by odor (E139's measure)"
+ },
+ "half_second": {
+  "source": "results/E174_pn_gain_ladder/score_megamat.csv (half held)",
+  "values": {
+   "F_a3141_g1": {
+    "real": {
+     "stage": 0.994375163358774,
+     "downstream": 1.0380552312569389,
+     "pn_dendrite": 0.8499716892929225,
+     "pn_bouton": 0.9558183075611792,
+     "kc_claw": 0.9499628889138778,
+     "kc_soma": 1.1902343727337783
+    },
+    "P1": {
+     "stage": 0.9880772209579882,
+     "downstream": 1.0266538570385912,
+     "pn_dendrite": 0.8620510146085301,
+     "pn_bouton": 0.9638219174973598,
+     "kc_claw": 0.9741092553047171,
+     "kc_soma": 1.133231175267452
+    },
+    "P2": {
+     "stage": 0.9736211256488376,
+     "downstream": 1.024230840965735,
+     "pn_dendrite": 0.8028735507430221,
+     "pn_bouton": 0.9506817306552032,
+     "kc_claw": 0.9486774529495986,
+     "kc_soma": 1.1590348502178958
+    },
+    "M1": {
+     "stage": 0.978638764464199,
+     "downstream": 1.0534165400078657,
+     "pn_dendrite": 0.7084321456297886,
+     "pn_bouton": 0.9671700844156724,
+     "kc_claw": 0.9893483994178668,
+     "kc_soma": 1.1894666841350017
+    },
+    "P3": {
+     "stage": 0.9723919564148272,
+     "downstream": 1.018724056125854,
+     "pn_dendrite": 0.817794815349476,
+     "pn_bouton": 0.9524328817061604,
+     "kc_claw": 0.9919314879052972,
+     "kc_soma": 1.1055946982214686
+    },
+    "P4": {
+     "stage": 0.9762346047040744,
+     "downstream": 1.033177271923404,
+     "pn_dendrite": 0.7808778316930378,
+     "pn_bouton": 0.9690736811414464,
+     "kc_claw": 0.9927817862587842,
+     "kc_soma": 1.1303301955840364
+    },
+    "M2": {
+     "stage": 0.9740703315303304,
+     "downstream": 1.033636351761415,
+     "pn_dendrite": 0.7681404298840712,
+     "pn_bouton": 0.959571042163832,
+     "kc_claw": 0.9765950237941936,
+     "kc_soma": 1.1535587967628615
+    },
+    "M3": {
+     "stage": 0.9882754790724388,
+     "downstream": 1.0358410176315225,
+     "pn_dendrite": 0.8293695489464933,
+     "pn_bouton": 0.932675913994671,
+     "kc_claw": 1.032760508285101,
+     "kc_soma": 1.132440379624741
+    }
+   },
+   "F_a10000_g1": {
+    "real": {
+     "stage": 1.0822957750674855,
+     "downstream": 1.1306093053793782,
+     "pn_dendrite": 0.9222929982843828,
+     "pn_bouton": 0.9310033086918772,
+     "kc_claw": 1.0754503573612797,
+     "kc_soma": 1.3459091991243668
+    },
+    "P1": {
+     "stage": 1.0909032735416946,
+     "downstream": 1.1552550633762508,
+     "pn_dendrite": 0.8697338814410668,
+     "pn_bouton": 0.9446572225642612,
+     "kc_claw": 1.1192047366524334,
+     "kc_soma": 1.3633951274965486
+    },
+    "P2": {
+     "stage": 1.0739407819083495,
+     "downstream": 1.144827942734821,
+     "pn_dendrite": 0.8255314390041978,
+     "pn_bouton": 0.928169403318166,
+     "kc_claw": 1.0705049051929856,
+     "kc_soma": 1.3872324470329709
+    },
+    "M1": {
+     "stage": 1.0862227118299743,
+     "downstream": 1.1738721134102057,
+     "pn_dendrite": 0.7652397682129605,
+     "pn_bouton": 0.9382625594330272,
+     "kc_claw": 1.1408469473750091,
+     "kc_soma": 1.3971609886329266
+    },
+    "P3": {
+     "stage": 1.1003781174131992,
+     "downstream": 1.1488296666652902,
+     "pn_dendrite": 0.940159133389886,
+     "pn_bouton": 0.9440812775220722,
+     "kc_claw": 1.1292846900295812,
+     "kc_soma": 1.3389755185693015
+    },
+    "P4": {
+     "stage": 1.0818342956489049,
+     "downstream": 1.1571216692071031,
+     "pn_dendrite": 0.8152730223199762,
+     "pn_bouton": 0.9177518788920952,
+     "kc_claw": 1.1321452612537568,
+     "kc_soma": 1.375779876381607
+    },
+    "M2": {
+     "stage": 1.0830935889223725,
+     "downstream": 1.156993623908271,
+     "pn_dendrite": 0.8224744082132895,
+     "pn_bouton": 0.9386526968205632,
+     "kc_claw": 1.136661185075216,
+     "kc_soma": 1.3575106638211245
+    },
+    "M3": {
+     "stage": 1.1108215613739223,
+     "downstream": 1.1506268076528172,
+     "pn_dendrite": 0.9817698372759548,
+     "pn_bouton": 0.9167141717241338,
+     "kc_claw": 1.1766550968919212,
+     "kc_soma": 1.3217201147695146
+    }
+   },
+   "BK_a3141_g0p36": {
+    "real": {
+     "stage": 0.9544290165926576,
+     "downstream": 0.9868919460692755,
+     "pn_dendrite": 0.8496304203634095,
+     "pn_bouton": 0.9356811721257996,
+     "kc_claw": 0.948425675907427,
+     "kc_soma": 1.0709139186031882
+    },
+    "P1": {
+     "stage": 0.9454250078866402,
+     "downstream": 0.9718592194560682,
+     "pn_dendrite": 0.8612681085611728,
+     "pn_bouton": 0.943217326978482,
+     "kc_claw": 0.9489184183002696,
+     "kc_soma": 1.0214822254074505
+    },
+    "P2": {
+     "stage": 0.9162975674593716,
+     "downstream": 0.9513092930781264,
+     "pn_dendrite": 0.8021451335247467,
+     "pn_bouton": 0.9747974934641344,
+     "kc_claw": 0.9176974399161818,
+     "kc_soma": 0.9605047468897489
+    },
+    "M1": {
+     "stage": 0.91727691509361,
+     "downstream": 0.9772239006445296,
+     "pn_dendrite": 0.7075931739932693,
+     "pn_bouton": 0.9581916821385036,
+     "kc_claw": 0.9828368683484812,
+     "kc_soma": 0.9903534957116392
+    },
+    "P3": {
+     "stage": 0.932881580594958,
+     "downstream": 0.9683783443254204,
+     "pn_dendrite": 0.8171917280406488,
+     "pn_bouton": 0.9496767913067516,
+     "kc_claw": 0.9397998726109876,
+     "kc_soma": 1.0139822704411603
+    },
+    "P4": {
+     "stage": 0.9324496268846266,
+     "downstream": 0.9778796360826608,
+     "pn_dendrite": 0.7804508176135416,
+     "pn_bouton": 0.9458932263304068,
+     "kc_claw": 0.9593325703993684,
+     "kc_soma": 1.0265051250474433
+    },
+    "M2": {
+     "stage": 0.9217625673020496,
+     "downstream": 0.9676949390308758,
+     "pn_dendrite": 0.7676486415275873,
+     "pn_bouton": 0.9521181855095054,
+     "kc_claw": 0.977849427981334,
+     "kc_soma": 0.9729244277417316
+    },
+    "M3": {
+     "stage": 0.924505051725924,
+     "downstream": 0.9542277402839972,
+     "pn_dendrite": 0.8289672018147055,
+     "pn_bouton": 0.9152761659363554,
+     "kc_claw": 1.0019408706461663,
+     "kc_soma": 0.9434170725507132
+    }
+   },
+   "BK_a3141_g1": {
+    "real": {
+     "stage": 0.9564201086221588,
+     "downstream": 0.9893610436552512,
+     "pn_dendrite": 0.8499716892929225,
+     "pn_bouton": 0.9167584082062896,
+     "kc_claw": 0.9938912394977732,
+     "kc_soma": 1.0527298082321377
+    },
+    "P1": {
+     "stage": 0.9555157218580634,
+     "downstream": 0.9847011775295332,
+     "pn_dendrite": 0.8620510146085301,
+     "pn_bouton": 0.9303515849151436,
+     "kc_claw": 0.9833206665442126,
+     "kc_soma": 1.0375141552176883
+    },
+    "P2": {
+     "stage": 0.9237385258057268,
+     "downstream": 0.9606535132828836,
+     "pn_dendrite": 0.8028735507430221,
+     "pn_bouton": 0.959767711559728,
+     "kc_claw": 0.9519800041953772,
+     "kc_soma": 0.970126553191806
+    },
+    "M1": {
+     "stage": 0.942409014047758,
+     "downstream": 1.0084084645407403,
+     "pn_dendrite": 0.7084321456297886,
+     "pn_bouton": 0.9592265784642716,
+     "kc_claw": 1.0141750869666462,
+     "kc_soma": 1.049760047923412
+    },
+    "P3": {
+     "stage": 0.9568442958304244,
+     "downstream": 0.9989020081803818,
+     "pn_dendrite": 0.817794815349476,
+     "pn_bouton": 0.9500406424083406,
+     "kc_claw": 0.9880502151120792,
+     "kc_soma": 1.0557439159330828
+    },
+    "P4": {
+     "stage": 0.9438579492093132,
+     "downstream": 0.9922535168515524,
+     "pn_dendrite": 0.7808778316930378,
+     "pn_bouton": 0.9397628092791728,
+     "kc_claw": 0.9851077880657496,
+     "kc_soma": 1.0488611124933294
+    },
+    "M2": {
+     "stage": 0.9363174759763008,
+     "downstream": 0.9860226405872632,
+     "pn_dendrite": 0.7681404298840712,
+     "pn_bouton": 0.9500930162818964,
+     "kc_claw": 0.9965096435030186,
+     "kc_soma": 1.0104522423498763
+    },
+    "M3": {
+     "stage": 0.95096470090884,
+     "downstream": 0.9881770422987386,
+     "pn_dendrite": 0.8293695489464933,
+     "pn_bouton": 0.925338087643659,
+     "kc_claw": 1.0194895785828153,
+     "kc_soma": 1.0167949761362214
+    }
+   },
+   "BK_a10000_g0p36": {
+    "real": {
+     "stage": 1.0424489773236214,
+     "downstream": 1.079536816909625,
+     "pn_dendrite": 0.9222799271924772,
+     "pn_bouton": 0.919820671168026,
+     "kc_claw": 1.094578586234536,
+     "kc_soma": 1.2050007753685898
+    },
+    "P1": {
+     "stage": 1.0416614401388329,
+     "downstream": 1.0929744467234597,
+     "pn_dendrite": 0.8697441002484977,
+     "pn_bouton": 0.9462481668115864,
+     "kc_claw": 1.1097653538380337,
+     "kc_soma": 1.2069857869079543
+    },
+    "P2": {
+     "stage": 1.0027901864970643,
+     "downstream": 1.0552746382175775,
+     "pn_dendrite": 0.8255537210524528,
+     "pn_bouton": 0.953013645103564,
+     "kc_claw": 1.072560255488819,
+     "kc_soma": 1.1323396914300483
+    },
+    "M1": {
+     "stage": 1.02368329991883,
+     "downstream": 1.0963759956447738,
+     "pn_dendrite": 0.7652378863154984,
+     "pn_bouton": 0.9415664498920032,
+     "kc_claw": 1.142843706728742,
+     "kc_soma": 1.1888994296854911
+    },
+    "P3": {
+     "stage": 1.0409323400769823,
+     "downstream": 1.0724229338134883,
+     "pn_dendrite": 0.9401530192288824,
+     "pn_bouton": 0.9456365406797916,
+     "kc_claw": 1.0911406881077712,
+     "kc_soma": 1.16852744024017
+    },
+    "P4": {
+     "stage": 1.0231959216360211,
+     "downstream": 1.0836718864526969,
+     "pn_dendrite": 0.8152823460289724,
+     "pn_bouton": 0.9441298236518264,
+     "kc_claw": 1.1198809958664069,
+     "kc_soma": 1.173677853438616
+    },
+    "M2": {
+     "stage": 1.038036965691572,
+     "downstream": 1.1005474845703025,
+     "pn_dendrite": 0.8224771554192867,
+     "pn_bouton": 0.96536406335127,
+     "kc_claw": 1.1663699031839678,
+     "kc_soma": 1.1581311547137518
+    },
+    "M3": {
+     "stage": 1.0763718854720192,
+     "downstream": 1.1061118683964744,
+     "pn_dendrite": 0.9817613493694586,
+     "pn_bouton": 0.9366977704554788,
+     "kc_claw": 1.174971517672679,
+     "kc_soma": 1.188482063686413
+    }
+   },
+   "BK_a10000_g1": {
+    "real": {
+     "stage": 1.0678536225452924,
+     "downstream": 1.1121482308349635,
+     "pn_dendrite": 0.9222929982843828,
+     "pn_bouton": 0.9233137474347892,
+     "kc_claw": 1.1324627173023758,
+     "kc_soma": 1.2552453862755542
+    },
+    "P1": {
+     "stage": 1.0693440570881394,
+     "downstream": 1.12805877878657,
+     "pn_dendrite": 0.8697338814410668,
+     "pn_bouton": 0.9519595795703992,
+     "kc_claw": 1.1603447608826696,
+     "kc_soma": 1.2509687525868234
+    },
+    "P2": {
+     "stage": 1.0208596402430574,
+     "downstream": 1.078133489496917,
+     "pn_dendrite": 0.8255314390041978,
+     "pn_bouton": 0.9374574518777802,
+     "kc_claw": 1.1178694999456986,
+     "kc_soma": 1.1656143318157897
+    },
+    "M1": {
+     "stage": 1.0422967494918505,
+     "downstream": 1.1195145008961822,
+     "pn_dendrite": 0.7652397682129605,
+     "pn_bouton": 0.9386749971662848,
+     "kc_claw": 1.1853442364157447,
+     "kc_soma": 1.213996064261056
+    },
+    "P3": {
+     "stage": 1.0829790567452675,
+     "downstream": 1.1265693281372815,
+     "pn_dendrite": 0.940159133389886,
+     "pn_bouton": 0.9606909868446956,
+     "kc_claw": 1.1714594446853146,
+     "kc_soma": 1.229727998604568
+    },
+    "P4": {
+     "stage": 1.0559761611039695,
+     "downstream": 1.1248218392789675,
+     "pn_dendrite": 0.8152730223199762,
+     "pn_bouton": 0.9502956093549384,
+     "kc_claw": 1.155928880019472,
+     "kc_soma": 1.2475733203040271
+    },
+    "M2": {
+     "stage": 1.0544178989318682,
+     "downstream": 1.1211191239390783,
+     "pn_dendrite": 0.8224744082132895,
+     "pn_bouton": 0.9761401194661836,
+     "kc_claw": 1.1986283072309896,
+     "kc_soma": 1.1752297300778676
+    },
+    "M3": {
+     "stage": 1.0948539306854563,
+     "downstream": 1.1300366520257537,
+     "pn_dendrite": 0.9817698372759548,
+     "pn_bouton": 0.9437257308785938,
+     "kc_claw": 1.2033552029856178,
+     "kc_soma": 1.2215836054441092
+    }
+   }
+  },
+  "t_means": {
+   "F_a3141_g1": 0.9777430929304177,
+   "F_a10000_g1": 1.0940318908395998,
+   "BK_a3141_g0p36": 0.9278997066268895,
+   "BK_a3141_g1": 0.9469961054812197,
+   "BK_a10000_g0p36": 1.0446342782191487,
+   "BK_a10000_g1": 1.0720567618666403
+  }
+ },
+ "reference_values": {
+  "source": "results/E175_flies_pulse_stages/score_megamat.csv (half held; window record, PN lab; the twins '<base>@0.5s')",
+  "values": {
+   "family": {
+    "pulse": {
+     "real": {
+      "stage": 1.204403886158032,
+      "downstream": 1.2160257053498793,
+      "pn_dendrite": 1.1688453001810226,
+      "pn_bouton": 1.3935904879994945,
+      "kc_claw": 1.1764068671023045,
+      "kc_soma": 1.053626111581754
+     },
+     "P1": {
+      "stage": 1.2453276268097746,
+      "downstream": 1.177912152628635,
+      "pn_dendrite": 1.4286120797655275,
+      "pn_bouton": 1.3932897390465586,
+      "kc_claw": 1.137674671543104,
+      "kc_soma": 0.9627414828122538
+     },
+     "P2": {
+      "stage": 1.1861039534757738,
+      "downstream": 1.1698395649651832,
+      "pn_dendrite": 1.2336111747749587,
+      "pn_bouton": 1.3981494796242633,
+      "kc_claw": 1.1274233336450814,
+      "kc_soma": 0.9379064359800507
+     },
+     "M1": {
+      "stage": 1.240672121987747,
+      "downstream": 1.2252514835202206,
+      "pn_dendrite": 1.2858248961288676,
+      "pn_bouton": 1.4057093862095402,
+      "kc_claw": 1.1792046447893665,
+      "kc_soma": 1.0663869470483431
+     },
+     "P3": {
+      "stage": 1.231615797425463,
+      "downstream": 1.199319434681818,
+      "pn_dendrite": 1.3237856966500603,
+      "pn_bouton": 1.3757697220987408,
+      "kc_claw": 1.1321408538222564,
+      "kc_soma": 1.0679962912292873
+     },
+     "P4": {
+      "stage": 1.194192072595692,
+      "downstream": 1.2156593289004618,
+      "pn_dendrite": 1.1273402384255669,
+      "pn_bouton": 1.3881525409432272,
+      "kc_claw": 1.1587946550874535,
+      "kc_soma": 1.0787540415876902
+     },
+     "M2": {
+      "stage": 1.166838497347256,
+      "downstream": 1.160172500188146,
+      "pn_dendrite": 1.1866118257408227,
+      "pn_bouton": 1.3840163111325186,
+      "kc_claw": 1.121266535156039,
+      "kc_soma": 0.9301940110733612
+     },
+     "M3": {
+      "stage": 1.17849479671167,
+      "downstream": 1.1706711917956227,
+      "pn_dendrite": 1.2016600291286097,
+      "pn_bouton": 1.3653677655673184,
+      "kc_claw": 1.1324466431915186,
+      "kc_soma": 0.982216158986667
+     }
+    },
+    "0.5s": {
+     "real": {
+      "stage": 1.0601953223044454,
+      "downstream": 1.0756561715257231,
+      "pn_dendrite": 1.0123970998184348,
+      "pn_bouton": 1.2061923718967165,
+      "kc_claw": 0.9946498439716868,
+      "kc_soma": 1.0133509993528405
+     },
+     "P1": {
+      "stage": 1.0571451703402652,
+      "downstream": 1.0475614934526742,
+      "pn_dendrite": 1.0853885926250568,
+      "pn_bouton": 1.1937283317950356,
+      "kc_claw": 0.9753353779171856,
+      "kc_soma": 0.957020803403653
+     },
+     "P2": {
+      "stage": 1.03130858211778,
+      "downstream": 1.031900214380146,
+      "pn_dendrite": 1.029531645402786,
+      "pn_bouton": 1.201975354426126,
+      "kc_claw": 0.9455612487893866,
+      "kc_soma": 0.9249990970014071
+     },
+     "M1": {
+      "stage": 1.088285928809397,
+      "downstream": 1.0818997881510926,
+      "pn_dendrite": 1.107223372483614,
+      "pn_bouton": 1.219019406220526,
+      "kc_claw": 0.986698108291868,
+      "kc_soma": 1.0256412555836194
+     },
+     "P3": {
+      "stage": 1.0651992860333312,
+      "downstream": 1.06930128770769,
+      "pn_dendrite": 1.0527973899016383,
+      "pn_bouton": 1.1798385390722588,
+      "kc_claw": 0.9765185044728756,
+      "kc_soma": 1.04144532445149
+     },
+     "P4": {
+      "stage": 1.0653206381954532,
+      "downstream": 1.0961417215958065,
+      "pn_dendrite": 0.9669809859514394,
+      "pn_bouton": 1.208629490155818,
+      "kc_claw": 0.9876982819158154,
+      "kc_soma": 1.080854699252072
+     },
+     "M2": {
+      "stage": 1.0320850479923789,
+      "downstream": 1.038492335543717,
+      "pn_dendrite": 1.0126199643541445,
+      "pn_bouton": 1.2114490826200914,
+      "kc_claw": 0.956161322839656,
+      "kc_soma": 0.9238753367601016
+     },
+     "M3": {
+      "stage": 1.0351636850932775,
+      "downstream": 1.0418241876433236,
+      "pn_dendrite": 1.014919950472727,
+      "pn_bouton": 1.1761762320323264,
+      "kc_claw": 0.967733598103336,
+      "kc_soma": 0.9676228956469684
+     }
+    }
+   },
+   "calyx1000": {
+    "pulse": {
+     "real": {
+      "stage": 1.0439467109079836,
+      "downstream": 1.0675581265017229,
+      "pn_dendrite": 0.9696689540677196,
+      "pn_bouton": 1.1726582289107923,
+      "kc_claw": 0.9726827271839872,
+      "kc_soma": 1.0477604930447264
+     },
+     "P1": {
+      "stage": 1.0355983424377997,
+      "downstream": 1.0477699634160798,
+      "pn_dendrite": 0.9981933774218662,
+      "pn_bouton": 1.1629644836052124,
+      "kc_claw": 0.9675344843854076,
+      "kc_soma": 1.002425219210253
+     },
+     "P2": {
+      "stage": 1.0257010151318264,
+      "downstream": 1.0382798808661164,
+      "pn_dendrite": 0.987003017592026,
+      "pn_bouton": 1.1875150538063828,
+      "kc_claw": 0.9276154019006382,
+      "kc_soma": 0.981536039162094
+     },
+     "M1": {
+      "stage": 1.0445221989749878,
+      "downstream": 1.06909683686871,
+      "pn_dendrite": 0.9670586108391434,
+      "pn_bouton": 1.192754071453784,
+      "kc_claw": 0.966855836089318,
+      "kc_soma": 1.0350998295133136
+     },
+     "P3": {
+      "stage": 1.030190653134106,
+      "downstream": 1.046921248583769,
+      "pn_dendrite": 0.978283611746059,
+      "pn_bouton": 1.1555092447891566,
+      "kc_claw": 0.9552026966465684,
+      "kc_soma": 1.0200580844905387
+     },
+     "P4": {
+      "stage": 1.0243425269783772,
+      "downstream": 1.0578942809970546,
+      "pn_dendrite": 0.9163457431597336,
+      "pn_bouton": 1.1881982512726543,
+      "kc_claw": 0.9666527539853228,
+      "kc_soma": 1.0055785887657032
+     },
+     "M2": {
+      "stage": 1.01434248360318,
+      "downstream": 1.0442184507731187,
+      "pn_dendrite": 0.9189048793885218,
+      "pn_bouton": 1.1787123805579731,
+      "kc_claw": 0.9301671640740332,
+      "kc_soma": 1.008267171737165
+     },
+     "M3": {
+      "stage": 1.0194712003894602,
+      "downstream": 1.040492088437407,
+      "pn_dendrite": 0.9536324005567338,
+      "pn_bouton": 1.1424348079903248,
+      "kc_claw": 0.9402508884861543,
+      "kc_soma": 1.0289034621846775
+     }
+    },
+    "0.5s": {
+     "real": {
+      "stage": 0.963124231435783,
+      "downstream": 0.989576437966752,
+      "pn_dendrite": 0.8790043008871888,
+      "pn_bouton": 1.0224594865810068,
+      "kc_claw": 0.9038288749335974,
+      "kc_soma": 1.037041244538358
+     },
+     "P1": {
+      "stage": 0.9478124385955772,
+      "downstream": 0.9710301623542034,
+      "pn_dendrite": 0.8744683793145908,
+      "pn_bouton": 1.0361255491749015,
+      "kc_claw": 0.8987152419415002,
+      "kc_soma": 0.9733722252324292
+     },
+     "P2": {
+      "stage": 0.9346212574416872,
+      "downstream": 0.969241409514203,
+      "pn_dendrite": 0.82205890889661,
+      "pn_bouton": 1.0505108293805785,
+      "kc_claw": 0.8874654170627209,
+      "kc_soma": 0.9628701161751034
+     },
+     "M1": {
+      "stage": 0.9563316512451188,
+      "downstream": 0.9982581799335386,
+      "pn_dendrite": 0.8177546864923476,
+      "pn_bouton": 1.0646902950457118,
+      "kc_claw": 0.91006177590932,
+      "kc_soma": 1.0137950093963342
+     },
+     "P3": {
+      "stage": 0.9717021447768236,
+      "downstream": 0.9874455946030112,
+      "pn_dendrite": 0.9228617587444145,
+      "pn_bouton": 1.0249938669161325,
+      "kc_claw": 0.9207107296370614,
+      "kc_soma": 1.0133241001862074
+     },
+     "P4": {
+      "stage": 0.9488818205405252,
+      "downstream": 0.9833287107252288,
+      "pn_dendrite": 0.8370787163699617,
+      "pn_bouton": 1.0414387205536204,
+      "kc_claw": 0.914259228689724,
+      "kc_soma": 0.9901219693032428
+     },
+     "M2": {
+      "stage": 0.9483067666912328,
+      "downstream": 0.9871414511163566,
+      "pn_dendrite": 0.8208520947608058,
+      "pn_bouton": 1.0655550618817862,
+      "kc_claw": 0.8910166687212143,
+      "kc_soma": 0.997008746047582
+     },
+     "M3": {
+      "stage": 0.954960195455972,
+      "downstream": 0.9861648685257288,
+      "pn_dendrite": 0.8545363982172615,
+      "pn_bouton": 1.0098505982094037,
+      "kc_claw": 0.9292977249492256,
+      "kc_soma": 1.016941960705431
+     }
+    }
+   },
+   "fitted": {
+    "pulse": {
+     "real": {
+      "stage": 1.0164470985966914,
+      "downstream": 1.031793707077494,
+      "pn_dendrite": 0.968949975534534,
+      "pn_bouton": 1.1509760028061553,
+      "kc_claw": 0.9567766833443108,
+      "kc_soma": 0.9765384688107164
+     },
+     "P1": {
+      "stage": 0.9933418016235792,
+      "downstream": 0.9919858526612086,
+      "pn_dendrite": 0.9973985882139385,
+      "pn_bouton": 1.1332591553125675,
+      "kc_claw": 0.9160339776407,
+      "kc_soma": 0.9103368795934604
+     },
+     "P2": {
+      "stage": 1.0029427481644968,
+      "downstream": 1.0084569949821145,
+      "pn_dendrite": 0.986215033447546,
+      "pn_bouton": 1.1555007467011615,
+      "kc_claw": 0.920657064009964,
+      "kc_soma": 0.931753791002044
+     },
+     "M1": {
+      "stage": 1.027647450921099,
+      "downstream": 1.0544995022292616,
+      "pn_dendrite": 0.9425123516077916,
+      "pn_bouton": 1.1546793689691108,
+      "kc_claw": 1.008816532473464,
+      "kc_soma": 0.9924275083302526
+     },
+     "P3": {
+      "stage": 1.014315505372061,
+      "downstream": 1.0262594590455616,
+      "pn_dendrite": 0.9776084829374444,
+      "pn_bouton": 1.1163334050710096,
+      "kc_claw": 0.9433480434219482,
+      "kc_soma": 1.011691469538027
+     },
+     "P4": {
+      "stage": 1.0131344329373737,
+      "downstream": 1.0435580559353368,
+      "pn_dendrite": 0.9158194519067148,
+      "pn_bouton": 1.158426251207789,
+      "kc_claw": 0.9562636184805232,
+      "kc_soma": 1.0053102808614978
+     },
+     "M2": {
+      "stage": 1.0051532081812415,
+      "downstream": 1.0325229955852369,
+      "pn_dendrite": 0.9181615753402206,
+      "pn_bouton": 1.1655271514292578,
+      "kc_claw": 0.9775100207129208,
+      "kc_soma": 0.9403891896039416
+     },
+     "M3": {
+      "stage": 1.003675428775811,
+      "downstream": 1.019932128617572,
+      "pn_dendrite": 0.953243318546801,
+      "pn_bouton": 1.117921296356952,
+      "kc_claw": 0.9699658347254754,
+      "kc_soma": 0.9644702668180176
+     }
+    },
+    "0.5s": {
+     "real": {
+      "stage": 0.950656033983818,
+      "downstream": 0.9735331588971704,
+      "pn_dendrite": 0.8784572530194386,
+      "pn_bouton": 1.0123545646642576,
+      "kc_claw": 0.9035349755192804,
+      "kc_soma": 1.001031077356605
+     },
+     "P1": {
+      "stage": 0.928964890858226,
+      "downstream": 0.9492045828903026,
+      "pn_dendrite": 0.8654103380761536,
+      "pn_bouton": 0.989328914528951,
+      "kc_claw": 0.8795885154181173,
+      "kc_soma": 0.9749463385034994
+     },
+     "P2": {
+      "stage": 0.9172503019527056,
+      "downstream": 0.9411577464841112,
+      "pn_dendrite": 0.8414622715417288,
+      "pn_bouton": 1.0203974870806487,
+      "kc_claw": 0.8873330583337,
+      "kc_soma": 0.9103640608288592
+     },
+     "M1": {
+      "stage": 0.9391378672042796,
+      "downstream": 0.976491128681386,
+      "pn_dendrite": 0.8168934822164211,
+      "pn_bouton": 1.026938954980588,
+      "kc_claw": 0.9257139233935464,
+      "kc_soma": 0.9741944815893006
+     },
+     "P3": {
+      "stage": 0.9495578218317162,
+      "downstream": 0.9584976565668788,
+      "pn_dendrite": 0.922218496384982,
+      "pn_bouton": 1.0084170359872024,
+      "kc_claw": 0.8954654177511756,
+      "kc_soma": 0.968189051825672
+     },
+     "P4": {
+      "stage": 0.9384920936404862,
+      "downstream": 0.9700906593078128,
+      "pn_dendrite": 0.8365655846818065,
+      "pn_bouton": 1.0076100131256498,
+      "kc_claw": 0.9107566833522218,
+      "kc_soma": 0.9891774294872424
+     },
+     "M2": {
+      "stage": 0.9335594144469996,
+      "downstream": 0.9684356787273624,
+      "pn_dendrite": 0.820079099669122,
+      "pn_bouton": 1.0381861537291543,
+      "kc_claw": 0.8933901284728047,
+      "kc_soma": 0.9683112000017308
+     },
+     "M3": {
+      "stage": 0.9162502793973428,
+      "downstream": 0.9360066845575346,
+      "pn_dendrite": 0.854243968298092,
+      "pn_bouton": 0.9653211846282992,
+      "kc_claw": 0.9219167313864146,
+      "kc_soma": 0.920081567855139
+     }
+    }
+   }
+  },
+  "t_means": {
+   "family": {
+    "pulse": 1.1927852910200203,
+    "0.5s": 1.0494421643286103
+   },
+   "calyx1000": {
+    "pulse": 1.0220867160262808,
+    "0.5s": 0.9559627318661384
+   },
+   "fitted": {
+    "pulse": 1.0090696438166218,
+    "0.5s": 0.9344649023291363
+   }
+  }
+ },
+ "costs": {
+  "values": {
+   "calyx1000": 0.06612398416014231,
+   "fitted": 0.07460474148748553
+  },
+  "by_calyx": {
+   "F": 0.06612398416014231,
+   "BK": 0.07460474148748553
+  },
+  "reading": "'that difference for the same calyx at 1000' is taken as the entry's two numbers, the mean over T against the held-out half of E175's score of record (the pulse less the half-second twin): the family's calyx at 1000 (E139's F_inhadd1000 at 0.5 s, E175's calyx1000 at 3 s) for the F cells, the fitted model (pn_inhadd 1017, x1.09; E136's A1 at 0.5 s, E175's fitted at 3 s) for the BK cells, since the fitted model's calyx at 1000 at x1 (E158's a1000_k3p24_b0p155) has no read at the flies' pulse; the unrounded values are the lock's (costs)"
+ },
+ "entry_check": {
+  "numbers": {
+   "F_a3141_g1@0.5s": {
+    "value": 0.9777430929304177,
+    "quoted": 0.978,
+    "within": true
+   },
+   "F_a10000_g1@0.5s": {
+    "value": 1.0940318908395998,
+    "quoted": 1.094,
+    "within": true
+   },
+   "BK_a3141_g0p36@0.5s": {
+    "value": 0.9278997066268895,
+    "quoted": 0.928,
+    "within": true
+   },
+   "BK_a3141_g1@0.5s": {
+    "value": 0.9469961054812197,
+    "quoted": 0.947,
+    "within": true
+   },
+   "BK_a10000_g0p36@0.5s": {
+    "value": 1.0446342782191487,
+    "quoted": 1.045,
+    "within": true
+   },
+   "BK_a10000_g1@0.5s": {
+    "value": 1.0720567618666403,
+    "quoted": 1.072,
+    "within": true
+   },
+   "family@pulse": {
+    "value": 1.1927852910200203,
+    "quoted": 1.193,
+    "within": true
+   },
+   "calyx1000@pulse": {
+    "value": 1.0220867160262808,
+    "quoted": 1.022,
+    "within": true
+   },
+   "fitted@pulse": {
+    "value": 1.0090696438166218,
+    "quoted": 1.009,
+    "within": true
+   },
+   "family@0.5s": {
+    "value": 1.0494421643286103,
+    "quoted": 1.049,
+    "within": true
+   },
+   "calyx1000@0.5s": {
+    "value": 0.9559627318661384,
+    "quoted": 0.956,
+    "within": true
+   },
+   "fitted@0.5s": {
+    "value": 0.9344649023291363,
+    "quoted": 0.934,
+    "within": true
+   },
+   "F_a3141_g1@0.5s:pn_dendrite": {
+    "value": 0.7990456564682696,
+    "quoted": 0.799,
+    "within": true
+   },
+   "F_a10000_g1@0.5s:pn_dendrite": {
+    "value": 0.8899191002997766,
+    "quoted": 0.89,
+    "within": true
+   },
+   "BK_a3141_g0p36@0.5s:pn_dendrite": {
+    "value": 0.7985645972491208,
+    "quoted": 0.799,
+    "within": true
+   },
+   "BK_a3141_g1@0.5s:pn_dendrite": {
+    "value": 0.7990456564682696,
+    "quoted": 0.799,
+    "within": true
+   },
+   "BK_a10000_g0p36@0.5s:pn_dendrite": {
+    "value": 0.88991846751165,
+    "quoted": 0.89,
+    "within": true
+   },
+   "BK_a10000_g1@0.5s:pn_dendrite": {
+    "value": 0.8899191002997766,
+    "quoted": 0.89,
+    "within": true
+   },
+   "F_a3141_g1@0.5s:pn_bouton": {
+    "value": 0.9534383797515273,
+    "quoted": 0.953,
+    "within": true
+   },
+   "F_a10000_g1@0.5s:pn_bouton": {
+    "value": 0.9293000062397161,
+    "quoted": 0.929,
+    "within": true
+   },
+   "BK_a3141_g0p36@0.5s:pn_bouton": {
+    "value": 0.9407410922707549,
+    "quoted": 0.941,
+    "within": true
+   },
+   "BK_a3141_g1@0.5s:pn_bouton": {
+    "value": 0.9413086389032671,
+    "quoted": 0.941,
+    "within": true
+   },
+   "BK_a10000_g0p36@0.5s:pn_bouton": {
+    "value": 0.9479570495345917,
+    "quoted": 0.948,
+    "within": true
+   },
+   "BK_a10000_g1@0.5s:pn_bouton": {
+    "value": 0.9577131116361028,
+    "quoted": 0.958,
+    "within": true
+   },
+   "family@0.5s:pn_dendrite": {
+    "value": 1.0118295726699873,
+    "quoted": 1.012,
+    "within": true
+   },
+   "family@pulse:pn_dendrite": {
+    "value": 1.2098494474862647,
+    "quoted": 1.21,
+    "within": true
+   },
+   "family@0.5s:pn_bouton": {
+    "value": 1.1940233359701238,
+    "quoted": 1.194,
+    "within": true
+   },
+   "family@pulse:pn_bouton": {
+    "value": 1.3783265849354511,
+    "quoted": 1.378,
+    "within": true
+   },
+   "calyx1000@0.5s:pn_dendrite": {
+    "value": 0.8588322420231108,
+    "quoted": 0.859,
+    "within": true
+   },
+   "calyx1000@pulse:pn_dendrite": {
+    "value": 0.941791658712762,
+    "quoted": 0.942,
+    "within": true
+   },
+   "calyx1000@0.5s:pn_bouton": {
+    "value": 1.0354595618902356,
+    "quoted": 1.035,
+    "within": true
+   },
+   "calyx1000@pulse:pn_bouton": {
+    "value": 1.1662136711525273,
+    "quoted": 1.166,
+    "within": true
+   },
+   "fitted@0.5s:pn_dendrite": {
+    "value": 0.8582767872585007,
+    "quoted": 0.858,
+    "within": true
+   },
+   "fitted@pulse:pn_dendrite": {
+    "value": 0.9412082071827952,
+    "quoted": 0.941,
+    "within": true
+   },
+   "fitted@0.5s:pn_bouton": {
+    "value": 1.0048835968675764,
+    "quoted": 1.005,
+    "within": true
+   },
+   "fitted@pulse:pn_bouton": {
+    "value": 1.1395520260162522,
+    "quoted": 1.14,
+    "within": true
+   },
+   "cost_calyx1000": {
+    "value": 0.06612398416014231,
+    "quoted": 0.066,
+    "within": true
+   },
+   "cost_fitted": {
+    "value": 0.07460474148748553,
+    "quoted": 0.075,
+    "within": true
+   }
+  },
+  "all_within": true,
+  "tol": 0.001
+ },
+ "reads": {
+  "parts": {
+   "M": [
+    "megamat"
+   ],
+   "P": [
+    "validation2",
+    "mixtures",
+    "apl16"
+   ]
+  },
+  "counts": {
+   "M": 48,
+   "P": "up to 48"
+  },
+  "order": "per wiring group (T first, then S), per cell, per panel, the group's wirings",
+  "tag": "<arm>_<panel>_<wiring>",
+  "claims": "results/E178_additive_term_pulses/claims/<tag>/claim.json",
+  "p_max_cells": 2
+ },
+ "wirings": {
+  "S": [
+   "real",
+   "P1",
+   "P2",
+   "M1"
+  ],
+  "T": [
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ]
+ },
+ "identity": {
+  "wiring": "P3",
+  "cells_at_05s": [
+   "F_a3141_g1",
+   "BK_a3141_g1"
+  ],
+  "bases_at_pulse": {
+   "calyx1000": "F_a1000_g1",
+   "fitted": ""
+  },
+  "gate": "0 differing counts and responses each",
+  "window_tol": 1e-09
+ },
+ "step0": {
+  "terms": [
+   31.4088,
+   314.0,
+   1000.0,
+   3141.0,
+   10000.0,
+   31416.0
+  ],
+  "gains": [
+   0.36,
+   1.0
+  ],
+  "pulse": 3.0,
+  "windows": {
+   "to0p5": [
+    0.0,
+    0.5
+   ],
+   "to2": [
+    0.0,
+    2.0
+   ],
+   "to3": [
+    0.0,
+    3.0
+   ]
+  },
+  "halves": [
+   "held",
+   "fit",
+   "all"
+  ],
+  "bases": [
+   "family",
+   "calyx1000",
+   "fitted"
+  ]
+ },
+ "classes": {
+  "adds": {
+   "text": "megamat's stage error is under the fitted model's at the flies' pulse by more than twice the standard error over T and by more than 0.030",
+   "bar": 0.03,
+   "improve_se": 2.0
+  },
+  "shrinks": {
+   "text": "a cell's megamat stage error at the pulse less its own half-second value is under half of that difference for the same calyx at 1000, on 6 of 8 wirings",
+   "share": 0.5,
+   "min_wirings": 6
+  },
+  "e139": {
+   "text": "'improves', 'holds', 'megamat only', 'one stage at another's cost': E139's, against the family at the pulse"
+  }
+ },
+ "outcomes": {
+  "z": "An identity fails (1 in 20). It stops.",
+  "a": "A cell adds at the flies' pulse and holds (1 in 8). It goes to Tom and Yang beside the open decision: under the flies' pulses the fitted model's term would be the half-second pulse's. Nothing is refitted.",
+  "b": "A cell adds and does not hold (1 in 4). Megamat falls further without the lateral term at the flies' pulse, and a stage or a panel pays, as at 0.5 s.",
+  "c": "No cell adds (3 in 5). Past 1000 megamat falls no further by the bar at either pulse. The cost of the flies' pulse is not the term's.",
+  "d": "The pulse's cost shrinks with the term (1 in 2). The PN stages' part of the cost is the lateral term's build-up.",
+  "e": "A hold fails at 10,000 (1 in 4). That cell has no class."
+ },
+ "outcome_order": [
+  "z",
+  "a",
+  "b",
+  "c"
+ ],
+ "outcomes_beside": [
+  "d",
+  "e"
+ ],
+ "realism": "Reported, not optimized. The four bands for part P's APL16 reads, with any flag posted. No lateral term (the planner's argument of 2026-12-10, the recording site; Tom's and Yang's to weigh). Named in advance as hard to defend: PN spontaneous rates of 2 to 3 Hz at x0.36 (E174), and the largest spike counts at the flies' pulse.",
+ "concentrations": {
+  "megamat": "10^-3",
+  "apl16": "Model ORN input for paa (-3 in data vs -4 in ORN input), -aPine (-2 in data vs -1.5 in ORN input), euc (-2 in data vs -1.75 in ORN input) is within 1 log10 unit of, but not at, the concentration Yang used (allowed by Tom's rule); results involving these odors are approximate."
+ },
+ "open_points": [
+  {
+   "id": "cost_reference",
+   "text": "'that difference for the same calyx at 1000' is taken as the entry's two numbers, the mean over T against the held-out half of E175's score of record (the pulse less the half-second twin): the family's calyx at 1000 (E139's F_inhadd1000 at 0.5 s, E175's calyx1000 at 3 s) for the F cells, the fitted model (pn_inhadd 1017, x1.09; E136's A1 at 0.5 s, E175's fitted at 3 s) for the BK cells, since the fitted model's calyx at 1000 at x1 (E158's a1000_k3p24_b0p155) has no read at the flies' pulse; the unrounded values are the lock's (costs)"
+  },
+  {
+   "id": "shrink_reading",
+   "text": "'on 6 of 8 wirings' compares each wiring's own change (its stage error at the pulse less its half-second value, both against the held-out half) with half of the reference's fixed cost (one number per calyx, the lock's), strictly under; beside, the same with each wiring's own reference cost (the reference's pulse less its twin on that wiring; on the S wirings the fitted model's twin is its fit's best evaluation)"
+  },
+  {
+   "id": "adds_reading",
+   "text": "'adds to the fitted model at the flies' pulse' is E174's `adds_to_fitted` at the pulse: E136's compare of the cell's megamat stage error with E175's fitted model at the pulse, wiring by wiring on T against the held-out half, the standard error the larger of half the family's spread at the pulse (the SD over its eight wirings, E175's spreads) and the SD of the changes over sqrt(4); it adds where the mean change is below -2 standard errors and below -0.030; the fitted model's values are its E175 reads re-scored here, the entry's 1.009 their mean"
+  },
+  {
+   "id": "part_p_cells",
+   "text": "part P's cells are named once every cell's 'adds' is read on T (24 of part M's reads and E175's fitted model): the cells that add, the lowest mean over T of megamat's stage error at the pulse first, at most two; none where no cell adds (then part P reads nothing)"
+  },
+  {
+   "id": "holds_class",
+   "text": "'holds' in (a) and (b) is E139's class against the family at the pulse (E136's classify on T against the held-out half, the spreads over the family's eight wirings at the pulse, rule 3's guard, the held-out panels validation2, the control mixtures and the APL16 input with APL on and off from part P and E175's family reads); a cell that adds and is classed other than 'holds' with every panel read is (b); a cell that adds but is not among part P's two has its class beside, with the panels unread"
+  },
+  {
+   "id": "letter_d_e",
+   "text": "(d) applies where 'the pulse's cost shrinks with the term' holds for at least one cell (the cells listed); (e) where a hold fails on any read of a cell at 10,000 (E139's rule: at a bound of its bracket, or a response rate more than 0.5 % from its target), and that cell has no class"
+  },
+  {
+   "id": "identity_gate",
+   "text": "part I gates on the counts and the responses ('0 differing counts each'); the stage matrices of every saved window (within E175's WINDOW_TOL), the hold's parameters and targets and, at 3 s, the spike times are compared beside, all of them in the record"
+  },
+  {
+   "id": "step0_terms",
+   "text": "step 0's term 31.4 is olfsysm's default 31.4088 (at x1 olfsysm's own pn_inhsc, 368.6631, which E77's inhsc_for returns), and 31,416 is 31416; every term's pn_inhsc is inhsc_for(term) x the gain, through E136's pn_norm_kws as a read sets it; the windows 0 to 0.5, 0 to 2 and 0 to 3 s are E175's PN reading (the mean of the PN rates over the window, less the settled pre-odor mean) on megamat's 3 s pulse"
+  }
+ ],
+ "open_points_bear_on": "the score and step 0's description; not the reads (the cells, pulses and hold are fixed)",
+ "rests_on": {
+  "e174_lock": {
+   "path": "experiments/E174_lock.json",
+   "sha256": "cc0769623070fb690b8f980127170c265a414a8ef8efbaf48415e5461517a495"
+  },
+  "e174_score": {
+   "path": "/local/tensor/Tom/claude_kc_remapping/results/E174_pn_gain_ladder/score_megamat.csv",
+   "sha256": "27a6cab785d5dfbf76fa63677ce4da86f1eb06ffa367a7883db3115fb2346b17"
+  },
+  "e175_lock": {
+   "path": "experiments/E175_lock.json",
+   "sha256": "dbeece254e6e81dd9f40976b88b99f8ac9d1a514147a1dedc066338c4a7cf30b"
+  },
+  "e175_rulings": {
+   "path": "experiments/E175_rulings.json",
+   "sha256": "e61dba0b8d27a54a9e42239ce88a5d9dd3a025c0bd5b8469c50fd30061aa5096"
+  },
+  "e175_score": {
+   "path": "/local/tensor/Tom/claude_kc_remapping/results/E175_flies_pulse_stages/score_megamat.csv",
+   "sha256": "ebb339603f7af29c8e07daea25c01d8ef0b51d25104ebdc6e98b7601f4b785d9"
+  },
+  "e175_classes": {
+   "path": "/local/tensor/Tom/claude_kc_remapping/results/E175_flies_pulse_stages/classes.json",
+   "sha256": "d81802be4baf758424a584510658cba3dcaf240879c223e305bf80bf5f45e0e1"
+  },
+  "code_files": {
+   "experiments/E178_additive_term_pulses.py": {
+    "path": "experiments/E178_additive_term_pulses.py",
+    "sha256": "62a0a38a39f292a316b53f2871c0cab787492c8ce7e3d8e0770f7bf2d98e338b"
+   },
+   "experiments/E175_flies_pulse_stages.py": {
+    "path": "experiments/E175_flies_pulse_stages.py",
+    "sha256": "61dbb1c1296efbf7e97c7dd8d93cd1fed99cb01df3e691ad416a2a154a1d59f8"
+   },
+   "experiments/E134_lock.json": {
+    "path": "experiments/E134_lock.json",
+    "sha256": "30015d97ea916ae42ad5c8e85535604fc9ee431b04ad27e260c71fca8636f92c"
+   },
+   "experiments/E136_stage_population_fit.py": {
+    "path": "experiments/E136_stage_population_fit.py",
+    "sha256": "1a98fc028a07cfc6652a7e058fd5d69fe32ab6dd71c144bfb6f85de99e4791da"
+   },
+   "experiments/E139_normalization_ladder.py": {
+    "path": "experiments/E139_normalization_ladder.py",
+    "sha256": "70a6c1ce5c6b844a960788ed2fbf0dc97c5a18ce4396bc861926777616f4dbde"
+   },
+   "experiments/E82_protocol_runs.py": {
+    "path": "experiments/E82_protocol_runs.py",
+    "sha256": "477150f76abcea751d018a5d82ec85e19540e7ab49c73187e0b7bcde8897ec51"
+   },
+   "experiments/E90_model_stages.py": {
+    "path": "experiments/E90_model_stages.py",
+    "sha256": "168e046c94da6251f469dccb416838c69614b35082945fc959367bfff7d5e76b"
+   },
+   "experiments/E173_lock.json": {
+    "path": "experiments/E173_lock.json",
+    "sha256": "14828e0ada6148994dcbf09cdc29b813721369a3470a084ee8d86e16854aa2e8"
+   },
+   "experiments/E134_population_baseline.py": {
+    "path": "experiments/E134_population_baseline.py",
+    "sha256": "6fe32849165d02149ac82f7eb6ce2a82693ba17deb250ed9bfccd2b1e8561eda"
+   },
+   "experiments/E77_input_screen.py": {
+    "path": "experiments/E77_input_screen.py",
+    "sha256": "2ba0c43edc56254f4e59253adcf7ed358fd1d0759c552bdb0808bbcde2490a6f"
+   },
+   "experiments/E83_cross_wiring_fit.py": {
+    "path": "experiments/E83_cross_wiring_fit.py",
+    "sha256": "2d4e7da330410615589a19075b57b779647c4848c12f66b259fb0a294da766ad"
+   },
+   "kcq/stage_readings.py": {
+    "path": "kcq/stage_readings.py",
+    "sha256": "9078bb7abb2b555a10243b7d07f9a32d2ab3d669f857d0dc513669b1f9cebc13"
+   }
+  },
+  "note": "the code files as they stood when the lock was made; every read records the digest of the code it ran (`code_state`), and part I is made for each"
+ },
+ "host": "hal",
+ "time": "2026-12-12 04:40",
+ "sha256": "63598dcfdf35d748b01df1a768f5f52dde364d5e9f8d8c2c7420f24cdede29b5"
+}
