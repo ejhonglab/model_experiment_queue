@@ -1,0 +1,1163 @@
+{
+ "experiment": "E179_fall_form",
+ "step": "lock",
+ "script": "experiments/E179_fall_form.py",
+ "canonical_name": "the form of the flies' fall over the pulse",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-12 03:48",
+ "entry": "experiment_priorities.md item E179 (planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-12 03:48; moved by hal 2026-12-12 04:11 on Tom's words of 2026-12-10 11:20; claimed by atlas 2026-12-12 04:12)",
+ "note": "notes/new_directions_2026-12-12.md",
+ "planner_answer": "notes/new_directions_2026-12-12_answer.md",
+ "commits": {
+  "queue_commit": "3c04f1e6c28bc120b2e89f5fad9c33b56f08ce99",
+  "queue_dirty": false,
+  "pyolfsysm_commit": "cde8ac3f25a4521cde33a62b987e46c966b16003",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ },
+ "definitions": {
+  "pair": "a region and an odor, at the PN boutons (5 flies) or the KC claws (4 flies)",
+  "strength": "its early response (0.5 to 1 s) in baseline-noise units on one repeat; its fall is read on the mean of the other two repeats, so no pair is chosen on what is read; each repeat serves once",
+  "thirds": "among the pairs above 2 SDs on the strength repeat, thirds of strength within each fly",
+  "third_fall": "late over early of its pairs' mean response",
+  "form_index": "the top third's fall over the bottom third's: 1 for a scaling, under 1 where the strongest fall most, over 1 where the weakest do",
+  "models": "each saved arm at the flies' pulse, through the stage's reading, with three draws of the measurement noise as the repeats",
+  "readings": {
+   "windows": "E173's windows: early 0.5 to 1.0 s (the frames at 0.6, 0.8 and 1.0 s), late 2.0 to 3.0 s (the six frames 2.0 to 3.0 s), closed, as data/remy_per_roi/window_means.parquet holds them ('early', 'late'); each the window mean minus the pre-odor mean (-5 to -0.2 s) over the ROI's pre-odor noise SD (F at the boutons, Fc at the claws), E173's window_trials",
+   "above_2sd": "the strength repeat's early response strictly above 2.0, the stage lock's criterion, as the flies' responses are read (above, not at)",
+   "folds": "three folds: fold r takes repeat r as the strength repeat and reads a pair's early and late responses as their means over the other two repeats (NaN-aware; a pair whose strength repeat or whose other repeats are missing is out of that fold); a pair enters every fold in which it is above the criterion, so it can be counted up to three times, possibly in different thirds; the folds' entries are pooled within each fly",
+   "thirds": "within each fly and fold, the pairs above the criterion ranked by strength (a stable sort: ties keep the region-then-odor order of the per-ROI table), third k = floor(3 rank / n) for ranks 0 to n - 1 from the weakest (with n not a multiple of three the bottom third takes the extra pair, then the middle); a fold with fewer than 3 such pairs gives no thirds",
+   "pooling": "per fly, a third's mean early and mean late response over its (fold, pair) entries; the stage's fall of a third the mean over flies of the late means over the mean over flies of the early means (each fly counted equally; a fly without an entry in a third is left out of that third); the index the top third's fall over the bottom third's. Beside: each fly's own index, the index with every (fly, fold, pair) entry weighted equally, and the index of each fold alone",
+   "resampling": "E173's own 1000 resamples of flies (numpy default_rng(0): the boutons' 1000 x 5 draws, then the claws' 1000 x 4, as E173's change_rows draws them), the same flies for both windows and every third; the 90 % interval the 5th and 95th percentiles (numpy's linear quantile); a draw whose bottom or top third is empty is dropped and counted",
+   "halves": "E136's halves (split_names: kcq.population_fit.split_halves(n, 1, 0), FIT_PART 0) of each stage's flies in the population's order (sorted): the boutons' fit half 2 flies and held half 3, the claws' 2 and 2 (named in the lock); the index on each half as on all flies",
+   "class_order": "the first in the entry's order (a scaling, a compression, a subtraction, then not told apart), every class whose condition holds listed beside, and an overlap written '<class>, also <other>' and counted a near-tie; 'within 0.8 to 1.25' inclusive (0.8 <= the 5th percentile and the 95th <= 1.25, each half's index in [0.8, 1.25]); 'under 1' and 'over 1' strict (the 95th percentile < 1, each half's index < 1; the 5th > 1, each half's > 1); an index that is not finite gives 'not told apart'",
+   "letter": "(z) where an identity record of the code that reads is not exact; else the boutons' class gives (a) a scaling, (b) a compression, (c) a subtraction or (d) not told apart; (e) beside where both stages are told apart and their classes differ (where one is told apart and the other not, that is named beside and is not (e)); (f) beside where the planted check fails at either stage, and every class is then written as a description; the letter is not given while the planted check is unread",
+   "models_reading": "E175's nine arms on the eight wirings, megamat at 3 s, read as E175's model_fall reads its fall (identity 2 returns its rows): the stage's reading of record (kcq.stage_readings DEFAULT_READINGS: the boutons of the 28 shared glomeruli unpooled, the claws pooled in regions of 14 within a glomerulus), the curve set once on the window of record against all the stage's flies (APL on) and applied unchanged to the early and late windows, the flies' residual noise of the window of record (three trials, kcq.stage_readings' NOISE_SEED + the wiring's index), the criterion 2.0; the three noise trials are the three repeats; each wiring is one fly; a wiring whose early, late and record windows keep different regions is 'not read'",
+   "model_noise": "as the reading draws them: one generator per window seeded alike and of the same shape, so a repeat's standard-normal draws are the same in the early and the late window (the SD the window of record's); beside, the late window's draws from another generator (seed + 1000), and the model without noise (the strength and the fall both on the curve's values)",
+   "model_class": "each wiring's index (its three trials, its own thirds) inside the flies' 90 % interval at the stage, inclusive, counted over the eight wirings; a wiring 'not read' (regions differ, an empty bottom or top third) counts as neither; a count of 5 or 6 of 8 is a near-tie; beside, the count inside the range of the flies' own indices, and the arm's index with its eight wirings as flies; an arm read on T's four wirings only (E176's step 1) needs 3 of 4, written 'on T's four'; a description, in no letter",
+   "external_arms": "their megamat reads at 3 s (their reads tables' rows with panel 'megamat' and pulse 3.0, the last row per tag) in E175's layout (outputs/<exp>/read/, then the archive's read/), read as 'models_reading' says, once their lock and rulings are committed and every wiring an arm is read on is in; each arm's class as 'model_class' says; no arm of theirs is named by this lock, and their files' sha256 go into the part's provenance",
+   "planted_base": "per fly, the flies' trial-mean early responses (the mean of the three repeats, every region and odor, baseline-noise units) as the planted early truth; the planted late truth the form of it; both through the saturating curve, then three trials of each window with the flies' noise; then the pairs, thirds, index, interval (E173's resamples), halves and class exactly as on the flies",
+   "planted_forms": "a scaling, late = a x; a compression (most from the strongest: a depletion's or a saturation's), late = x / (1 + max(x, 0) / K); a subtraction (most from the weakest: a threshold's or an inhibition that builds), late = max(x - d, 0) where x > 0 and x elsewhere; each form's size solved (bisection, 200 steps; a = the target) so that its overall fall, the mean over flies of the late truth over the mean over flies of the early truth over the pairs whose early truth is above 2 SDs, is the stage's responders' fall of record (E173's late over early at the stage's criterion, which identity 1 returns: 0.678 at the boutons, 0.505 at the claws)",
+   "saturating_curve": "s(x) = x / (1 + |x| / K): slope 1 at 0, half its linear value at x = K; K the 90th percentile of the stage's planted early truths above 2 SDs (pooled over its flies); applied alike to the early and late truths before the noise; beside, no curve and K at the 99th percentile",
+   "planted_noise": "independent Gaussian noise on each of three trials per window, the SD the flies' single-trial residual in that window (each trial's residual from its region's and odor's trial mean, pooled over the stage's flies, regions and odors with the n / (n - 1) correction, kcq.stage_readings' 'residual'); the early and late noises independent; the same standard-normal draws for the three forms and the three curves; 20 draws (default_rng([0, stage, draw])); a form is named at a stage where its class is that form on at least 18 of the 20 draws; the planted check fails where a form is not named at either stage under the curve of record",
+   "decay": "per fly, from its per-frame file (F at the boutons, Fc at the claws, minus each trial's pre-odor mean, over the ROI's noise SD), the mean trace over the pairs whose trial-mean response over the window of record (0.5 to 3 s) is above 2 SDs; tau from a least-squares fit through the origin of log(trace / trace at 3.0 s) on t - 3.0 over the frames 3.2 to 6.0 s where the trace is positive; the share of the late window that the decay alone could carry, the early window's level times the mean over the late window's frames of exp(-(t - 1.0) / tau) over the late window's level; per fly, and by thirds of the window-of-record strength beside; the stage's mean and range over flies",
+   "odors_beside": "per stage and odor, over the (fly, fold, pair) entries of the odor above the criterion: the mean strength, the fall (the mean over flies of the late means over that of the early means, as 'pooling'), the entries and the flies; a table, no correlation and no class",
+   "identity_tolerance": "exactly: every value within 1e-12 of E173's part_change_summary.csv (criterion 'stage') and of E175's score_fall.csv, and the entry's two-decimal numbers as their rounding (within 0.005); a failure of either is (z)"
+  }
+ },
+ "windows": {
+  "early": {
+   "seconds": [
+    0.5,
+    1.0
+   ],
+   "parquet_column": "early"
+  },
+  "late": {
+   "seconds": [
+    2.0,
+    3.0
+   ],
+   "parquet_column": "late"
+  },
+  "record": {
+   "seconds": [
+    0.5,
+    3.0
+   ],
+   "parquet_column": "e90"
+  }
+ },
+ "pre_window": [
+  -5.0,
+  -0.2
+ ],
+ "noise_var": {
+  "bouton": "F",
+  "claw": "Fc"
+ },
+ "stages": [
+  "pn_bouton",
+  "kc_claw"
+ ],
+ "criterion": {
+  "pn_bouton": {
+   "criterion": 2.0,
+   "units": "baseline-noise SD",
+   "window_of_record": {
+    "response": [
+     0.5,
+     3.0
+    ],
+    "pre": [
+     -5.0,
+     -0.2
+    ]
+   }
+  },
+  "kc_claw": {
+   "criterion": 2.0,
+   "units": "baseline-noise SD",
+   "window_of_record": {
+    "response": [
+     0.5,
+     3.0
+    ],
+    "pre": [
+     -5.0,
+     -0.2
+    ]
+   }
+  }
+ },
+ "n_repeats": 3,
+ "min_pairs_for_thirds": 3,
+ "classes": {
+  "scaling": {
+   "name": "a scaling",
+   "rule": "the index's 90 % interval lies within 0.8 to 1.25, and the index does on both halves of the flies",
+   "bounds": [
+    0.8,
+    1.25
+   ]
+  },
+  "compression": {
+   "name": "a compression",
+   "rule": "the interval lies under 1, and the index does on both halves"
+  },
+  "subtraction": {
+   "name": "a subtraction",
+   "rule": "the interval lies over 1, and the index does on both halves"
+  },
+  "not_told_apart": {
+   "name": "not told apart",
+   "rule": "otherwise"
+  },
+  "has_flies_form": {
+   "name": "an arm has the flies' form",
+   "rule": "its index lies inside the flies' interval at that stage on 6 of 8 wirings",
+   "min_wirings": 6,
+   "n_wirings": 8
+  }
+ },
+ "class_order": [
+  "scaling",
+  "compression",
+  "subtraction"
+ ],
+ "scaling_bounds": [
+  0.8,
+  1.25
+ ],
+ "ci": 0.9,
+ "min_wirings": 6,
+ "min_wirings_t": 3,
+ "letter_of_class": {
+  "scaling": "a",
+  "compression": "b",
+  "subtraction": "c",
+  "not_told_apart": "d"
+ },
+ "outcomes": {
+  "z": "An identity fails. It stops.",
+  "a": "A scaling. An adaptation of the input is the form that the flies show. An olfsysm option for it, off by default, would be a new proposal.",
+  "b": "A compression. The depletion's form. E177's slowed arms are then its test.",
+  "c": "A subtraction. An inhibition that builds or a threshold. At the KC that is E176's; before the claws it would be a new proposal.",
+  "d": "Not told apart. Five and four flies do not decide the form, and the choice of a mechanism rests on E177's reads.",
+  "e": "The boutons and the claws differ in form. The claws' larger fall is then made after the boutons.",
+  "f": "The planted check fails. The index cannot be read through the indicator, and every class is a description."
+ },
+ "outcome_order": [
+  "z",
+  "a",
+  "b",
+  "c",
+  "d"
+ ],
+ "beside": [
+  "e",
+  "f"
+ ],
+ "chances": {
+  "z": "1 in 20",
+  "a": "3 in 10",
+  "b": "1 in 6",
+  "c": "1 in 4",
+  "d": "1 in 4",
+  "e": "1 in 3",
+  "f": "1 in 5"
+ },
+ "seeds": {
+  "boot": 0,
+  "half": 0,
+  "planted": 0,
+  "model_noise": "kcq.stage_readings NOISE_SEED + the wiring's index in E136's WIRINGS",
+  "model_pool": "kcq.stage_readings POOL_SEED + the wiring's index",
+  "late_noise_offset": 1000
+ },
+ "resamples": {
+  "n_boot": 1000,
+  "ci": 0.9,
+  "rule": "E173's own 1000 resamples of flies (numpy default_rng(0): the boutons' 1000 x 5 draws, then the claws' 1000 x 4, as E173's change_rows draws them), the same flies for both windows and every third; the 90 % interval the 5th and 95th percentiles (numpy's linear quantile); a draw whose bottom or top third is empty is dropped and counted",
+  "distinct": {
+   "pn_bouton": 126,
+   "kc_claw": 35
+  }
+ },
+ "reads": {
+  "flies": {
+   "stages": {
+    "pn_bouton": {
+     "flies": [
+      "2022-10-26__fly01__megamat1_001",
+      "2022-10-26__fly02__megamat1",
+      "2022-11-13__fly01__megamat1",
+      "2022-11-13__fly02__megamat1_002",
+      "2022-11-13__fly03__megamat1"
+     ],
+     "halves": {
+      "fit": [
+       "2022-11-13__fly01__megamat1",
+       "2022-11-13__fly03__megamat1"
+      ],
+      "held": [
+       "2022-10-26__fly01__megamat1_001",
+       "2022-10-26__fly02__megamat1",
+       "2022-11-13__fly02__megamat1_002"
+      ]
+     }
+    },
+    "kc_claw": {
+     "flies": [
+      "2023-04-11__fly02__megamat1",
+      "2023-04-11__fly03__megamat1",
+      "2023-04-13__fly01__megamat1_001",
+      "2023-04-15__fly02__megamat1"
+     ],
+     "halves": {
+      "fit": [
+       "2023-04-11__fly02__megamat1",
+       "2023-04-13__fly01__megamat1_001"
+      ],
+      "held": [
+       "2023-04-11__fly03__megamat1",
+       "2023-04-15__fly02__megamat1"
+      ]
+     }
+    }
+   },
+   "source": "data/remy_per_roi/window_means.parquet and noise_sd.parquet (E119 part 0)"
+  },
+  "models": {
+   "experiment": "E175_flies_pulse_stages",
+   "arms": [
+    "family",
+    "calyx1000",
+    "fitted",
+    "family-dep0.01",
+    "family-dep0.03",
+    "family-ceil3",
+    "calyx1000-dep0.01",
+    "calyx1000-dep0.03",
+    "calyx1000-ceil3"
+   ],
+   "wirings": [
+    "real",
+    "P1",
+    "P2",
+    "M1",
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ],
+   "panel": "megamat",
+   "pulse": 3.0,
+   "tags": [
+    "family_megamat_real",
+    "family_megamat_P1",
+    "family_megamat_P2",
+    "family_megamat_M1",
+    "family_megamat_P3",
+    "family_megamat_P4",
+    "family_megamat_M2",
+    "family_megamat_M3",
+    "calyx1000_megamat_real",
+    "calyx1000_megamat_P1",
+    "calyx1000_megamat_P2",
+    "calyx1000_megamat_M1",
+    "calyx1000_megamat_P3",
+    "calyx1000_megamat_P4",
+    "calyx1000_megamat_M2",
+    "calyx1000_megamat_M3",
+    "fitted_megamat_real",
+    "fitted_megamat_P1",
+    "fitted_megamat_P2",
+    "fitted_megamat_M1",
+    "fitted_megamat_P3",
+    "fitted_megamat_P4",
+    "fitted_megamat_M2",
+    "fitted_megamat_M3",
+    "family-dep0.01_megamat_real",
+    "family-dep0.01_megamat_P1",
+    "family-dep0.01_megamat_P2",
+    "family-dep0.01_megamat_M1",
+    "family-dep0.01_megamat_P3",
+    "family-dep0.01_megamat_P4",
+    "family-dep0.01_megamat_M2",
+    "family-dep0.01_megamat_M3",
+    "family-dep0.03_megamat_real",
+    "family-dep0.03_megamat_P1",
+    "family-dep0.03_megamat_P2",
+    "family-dep0.03_megamat_M1",
+    "family-dep0.03_megamat_P3",
+    "family-dep0.03_megamat_P4",
+    "family-dep0.03_megamat_M2",
+    "family-dep0.03_megamat_M3",
+    "family-ceil3_megamat_real",
+    "family-ceil3_megamat_P1",
+    "family-ceil3_megamat_P2",
+    "family-ceil3_megamat_M1",
+    "family-ceil3_megamat_P3",
+    "family-ceil3_megamat_P4",
+    "family-ceil3_megamat_M2",
+    "family-ceil3_megamat_M3",
+    "calyx1000-dep0.01_megamat_real",
+    "calyx1000-dep0.01_megamat_P1",
+    "calyx1000-dep0.01_megamat_P2",
+    "calyx1000-dep0.01_megamat_M1",
+    "calyx1000-dep0.01_megamat_P3",
+    "calyx1000-dep0.01_megamat_P4",
+    "calyx1000-dep0.01_megamat_M2",
+    "calyx1000-dep0.01_megamat_M3",
+    "calyx1000-dep0.03_megamat_real",
+    "calyx1000-dep0.03_megamat_P1",
+    "calyx1000-dep0.03_megamat_P2",
+    "calyx1000-dep0.03_megamat_M1",
+    "calyx1000-dep0.03_megamat_P3",
+    "calyx1000-dep0.03_megamat_P4",
+    "calyx1000-dep0.03_megamat_M2",
+    "calyx1000-dep0.03_megamat_M3",
+    "calyx1000-ceil3_megamat_real",
+    "calyx1000-ceil3_megamat_P1",
+    "calyx1000-ceil3_megamat_P2",
+    "calyx1000-ceil3_megamat_M1",
+    "calyx1000-ceil3_megamat_P3",
+    "calyx1000-ceil3_megamat_P4",
+    "calyx1000-ceil3_megamat_M2",
+    "calyx1000-ceil3_megamat_M3"
+   ],
+   "files": "<tag>_run.json, <tag>_units.json, <tag>_on_spike_counts.parquet and <tag>_on_<bouton|claw>_<win|pre|pre_settled|early_win|late_win>.parquet",
+   "inventory": [
+    {
+     "tag": "family_megamat_real",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "751ea0fb095069f7facc5d829fcc220bf3e7b9f8ae8f59356fbed5807e791626"
+    },
+    {
+     "tag": "family_megamat_P1",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "6e471ddf7bb562ff7e29f707b6a184f591f0f7f2355833f4cc15e59d2c1e8ae1"
+    },
+    {
+     "tag": "family_megamat_P2",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "47878d2ffdee37419a34a359e5c6ad0709acb91e4279a46a27782950859a438e"
+    },
+    {
+     "tag": "family_megamat_M1",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "0ada24ab7a6f982af4819be8e738c51368481e807cfa638b0f69220c68dd034d"
+    },
+    {
+     "tag": "family_megamat_P3",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "424943a842ae0d95d57c5c517dad752a8d3ebbbded13b67dcdc17227094d31fd"
+    },
+    {
+     "tag": "family_megamat_P4",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "d61eae03f02889cd65ff7184e5dc3202029be3b6509bd9e968c985c91f8f2c01"
+    },
+    {
+     "tag": "family_megamat_M2",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "071630a2235acc2c195f0f76c470b842907b523e9abd359003f247bed571a60e"
+    },
+    {
+     "tag": "family_megamat_M3",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "76934ed6531615fc3685a7125eafc9b83b016e30fb788d8a94beda6280e67aad"
+    },
+    {
+     "tag": "calyx1000_megamat_real",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "485ea6366d60cdff8cf1a1215b739591780776262819a3c584af7ccd37761072"
+    },
+    {
+     "tag": "calyx1000_megamat_P1",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "38c58af09af52ca6b4be8ec4fa21541741af1dfc9ee5840e4476816df4af9206"
+    },
+    {
+     "tag": "calyx1000_megamat_P2",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "54f8f5d3647bd6e85c3d51ea05f6eb6e45478eda46c1bb5452371863a213aee0"
+    },
+    {
+     "tag": "calyx1000_megamat_M1",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "f8b47e7271d6d151f0b880d3047769a277a160fc2c3ba45b966f1c5bf9fd109c"
+    },
+    {
+     "tag": "calyx1000_megamat_P3",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "ef051fe447cbcaa3b33b8079cd8a7f9f10143fa2f9dce04acbb4d0d1a8f0f834"
+    },
+    {
+     "tag": "calyx1000_megamat_P4",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "d832c5c788e7f7221f1c3a9620aeb713f144de6bd1fb60174339a94e31bcfc32"
+    },
+    {
+     "tag": "calyx1000_megamat_M2",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "6f6e5cb8713bd65b315b57ebecf7e8c5b07e4c949fd372fba4f487f4af028802"
+    },
+    {
+     "tag": "calyx1000_megamat_M3",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "0df1594f7ea8b137c946c1a6aa8cdf1c33dd7a7089bb48e2f748451270e0bb8b"
+    },
+    {
+     "tag": "fitted_megamat_real",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "be159cb8d8fe0ffec4ffcac9987ec01fbafd1b67cdc309a19d36fbbc176a10d3"
+    },
+    {
+     "tag": "fitted_megamat_P1",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "b4fcf17e756f2dd7c0d55ee3c78f8b15fef0e9e3fb3ae1dc8d95aeef9d9bb91a"
+    },
+    {
+     "tag": "fitted_megamat_P2",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "cf55c977170a7966b9f64f6a89bef160e9f5210a53f11f5284e86ef486f9f3fc"
+    },
+    {
+     "tag": "fitted_megamat_M1",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "347313e6cddbdf0a4fbab37b71e7685e369056906e3ba8e6e7c2ab7da5fb7ed7"
+    },
+    {
+     "tag": "fitted_megamat_P3",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "d126035132a096546e711fe1df82e38e947a5482765b85e69e415cb28caf3456"
+    },
+    {
+     "tag": "fitted_megamat_P4",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "c18907125c503b4861bc6a3dd31bcbbedc6f0764ce7e3144b34a80de45e90261"
+    },
+    {
+     "tag": "fitted_megamat_M2",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "729d82a67497d8a51899c54858251ba8061a4810123b28ac66c7022e8f81f0e8"
+    },
+    {
+     "tag": "fitted_megamat_M3",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "2000683e49a7905e5574b6077091cae140309ce76627ff07d492f09e1e455d0f"
+    },
+    {
+     "tag": "family-dep0.01_megamat_real",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "8cd182f41411bd60ea5f4c362a256e8aaf312293fc32f62e982895b5096bd231"
+    },
+    {
+     "tag": "family-dep0.01_megamat_P1",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "2d428bb9cea78c61f49aab3d8fd4ce239a9c84c0bb4200cdd42e9c091a3dbd5e"
+    },
+    {
+     "tag": "family-dep0.01_megamat_P2",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "750a866cfa9569e2c24c9204663c97bcff9aa87552b49377bd36d97512d891a4"
+    },
+    {
+     "tag": "family-dep0.01_megamat_M1",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "86100ca818a0f1628c05d9dd35705b93020dfa9e6c7d26eb6b7eed3d0bb0f05a"
+    },
+    {
+     "tag": "family-dep0.01_megamat_P3",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "bab6316b7779cfa2722fca3bb03c312078f155dc26229000dbc41501fd33de0f"
+    },
+    {
+     "tag": "family-dep0.01_megamat_P4",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "acf8eb16f80d8cd5800eace74647b691b1a59353b6b38b469d23771e142cb7e3"
+    },
+    {
+     "tag": "family-dep0.01_megamat_M2",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "d68158af524d993e3b291b2b55a87cb1e371f8b8ae01dad296bc6309a89a2f69"
+    },
+    {
+     "tag": "family-dep0.01_megamat_M3",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "161f73bf91920477e77630fa73c64457d2f6bd839c717fa4b20a505bd321fe89"
+    },
+    {
+     "tag": "family-dep0.03_megamat_real",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "4c8f3693b0368f1fe136877bc9565f46b92ac5131ebe03903d4b88e78c8fb6ed"
+    },
+    {
+     "tag": "family-dep0.03_megamat_P1",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "4cf4f0b9ae9554ff3b39e6872ca1039086e0708db2aea62227c10a8cb4450231"
+    },
+    {
+     "tag": "family-dep0.03_megamat_P2",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "3899e5cdd29dedcd78ea87e11a979d48f8b128ed2ad79f850610792bec14220a"
+    },
+    {
+     "tag": "family-dep0.03_megamat_M1",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "772007e6af35324a355aad48e17d3175691ff5c7ca8246817f6463d5aaf3b124"
+    },
+    {
+     "tag": "family-dep0.03_megamat_P3",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "c25b1afcfb6ab875cc999ad2e9d712e16cac94dbbf7cc3e635a02cb1bc4bbaf9"
+    },
+    {
+     "tag": "family-dep0.03_megamat_P4",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "af59f9b495da26071a6540d346a074968f83aa5310961af1b55b25f10b0724e1"
+    },
+    {
+     "tag": "family-dep0.03_megamat_M2",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "0caa4aa019f609e7936f011d21db480e8375dc1911dfb495a7b314c11aa3a454"
+    },
+    {
+     "tag": "family-dep0.03_megamat_M3",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "73161276d15f2a2003f2c2cc66ca09f080e9be669753f6f9be90f370bf7b0a87"
+    },
+    {
+     "tag": "family-ceil3_megamat_real",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "9dc250b7b366c15ad3b69a0896ecff06b10d8c1b19329d5ee0c5ab3afd7d442b"
+    },
+    {
+     "tag": "family-ceil3_megamat_P1",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "ea0b80aae4c57ba1bf7620a097bea0e066603286726550f9de821efb10283738"
+    },
+    {
+     "tag": "family-ceil3_megamat_P2",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "6e867799a9836235e42a6399ac7f7484b3bbf6341d59c95112cee6b558ccf828"
+    },
+    {
+     "tag": "family-ceil3_megamat_M1",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "271dc06c9e6c46510e00774240f7ddf0a8daf1e2282f3779825ccffea370adc1"
+    },
+    {
+     "tag": "family-ceil3_megamat_P3",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "b2c4010d640c9329455eedfeb0ec3a303238bb8c27a46b08ee0e23d8ebecc887"
+    },
+    {
+     "tag": "family-ceil3_megamat_P4",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "5c1b9e1d2d19b20f9e215bcaaaeb95542d7608a75598dba97100277c03c81b92"
+    },
+    {
+     "tag": "family-ceil3_megamat_M2",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "ec059daf4a4bc369e4c8c9ae46fdc6008478b6cff7bca45df34a899b0faf70e1"
+    },
+    {
+     "tag": "family-ceil3_megamat_M3",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "cb2fedd1c3879452ad945a9d4b7fd06ae084c68c904df95f086b542ee8d46658"
+    },
+    {
+     "tag": "calyx1000-dep0.01_megamat_real",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "7c0624121a7a1362f0d0bb209f3f4be8b2577080c6b10cc4c018f8c88559a6bb"
+    },
+    {
+     "tag": "calyx1000-dep0.01_megamat_P1",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "0f47bdf80e6c8e641856e0baa4466d350d758b0d76387e1faef0b5c13243ec3b"
+    },
+    {
+     "tag": "calyx1000-dep0.01_megamat_P2",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "21ddb48013c005402908cfde80cdbfe385b82a6efd6f6353816540baedbb667f"
+    },
+    {
+     "tag": "calyx1000-dep0.01_megamat_M1",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "aaf734976663685b373f692044d57d3739fdb154ab73e276ea2b21a7017bc1b3"
+    },
+    {
+     "tag": "calyx1000-dep0.01_megamat_P3",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "d4bd03a0d375722450038c16adc5e61f3becee598dda36775967746a1b48184f"
+    },
+    {
+     "tag": "calyx1000-dep0.01_megamat_P4",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "37188094a586870eba1a941b0e40d9ae8d5349fba5467c7f7772d18b38a419cf"
+    },
+    {
+     "tag": "calyx1000-dep0.01_megamat_M2",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "dcffcd62f40be1c38f6d1d597ba935487bbfcc62802cdb14be69591be43c55cd"
+    },
+    {
+     "tag": "calyx1000-dep0.01_megamat_M3",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "28cbc4978f46b2687cc31501d990991238a881a0c984fe689ad6e77803982eb4"
+    },
+    {
+     "tag": "calyx1000-dep0.03_megamat_real",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "f3540f80333572fbd0e15644593400712353f0ac81726b78e7e6fc414c958275"
+    },
+    {
+     "tag": "calyx1000-dep0.03_megamat_P1",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "fc99961809d080ae223f369601f99aa4be6a67d2c2b2a5471958437e049cad6a"
+    },
+    {
+     "tag": "calyx1000-dep0.03_megamat_P2",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "d9cce0f263ff685036cb9db4d4a9d00a99f5c4ff5877a013b66f3beb7250ec32"
+    },
+    {
+     "tag": "calyx1000-dep0.03_megamat_M1",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "b5deec882d394b3b458bf9adf459db3659758e5efb3384fd665b9caa05f64e2b"
+    },
+    {
+     "tag": "calyx1000-dep0.03_megamat_P3",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "0485f1252dc39f4039cc249d274f2982f4aa0cd8e64b07fa695003b4dac2e0a5"
+    },
+    {
+     "tag": "calyx1000-dep0.03_megamat_P4",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "15ee8fdf1e2b9478b931e0d4755d14eacecf2916ee6f2dfc04b4d6c6168d4b4d"
+    },
+    {
+     "tag": "calyx1000-dep0.03_megamat_M2",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "6ecbd0a2843ba1bf2849948d15e73d0c8a4af87e3bc5aeacc8e61a4c857b1ab9"
+    },
+    {
+     "tag": "calyx1000-dep0.03_megamat_M3",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "15c1eaa52ed0b7ec732ecbfbc68a9da3c5a987fe6a08c485a73c519c94bfca61"
+    },
+    {
+     "tag": "calyx1000-ceil3_megamat_real",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "24dcba4bcbe1723076398ce8b61b8736d27e2244f31f5ffc401fe1af10f7f518"
+    },
+    {
+     "tag": "calyx1000-ceil3_megamat_P1",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "c978b5ec23f11a917c0a84146055f6f5f03210a6cdba2b7dd0f4f05a77ab82e7"
+    },
+    {
+     "tag": "calyx1000-ceil3_megamat_P2",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "1c79e85802964eb932190853e69b7ec8288b35c3fd768b165ebba04a25f2e631"
+    },
+    {
+     "tag": "calyx1000-ceil3_megamat_M1",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "c807d82e2852f79f18b6b0b895d82600fce9ef46834f226a97ce4a17cc37f1e9"
+    },
+    {
+     "tag": "calyx1000-ceil3_megamat_P3",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "8071cb23f8b33d88b247628a6b09ffe83ce0833e7217d705e24c6b04faa9b334"
+    },
+    {
+     "tag": "calyx1000-ceil3_megamat_P4",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "bab20716240dfcf3b299afe04709b1fb791f6697f951a3b6cac05d69e9a30b05"
+    },
+    {
+     "tag": "calyx1000-ceil3_megamat_M2",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "a2b783c8f91588f308b9865a70783e2ac759c9911b7040011e2f4ce692613d18"
+    },
+    {
+     "tag": "calyx1000-ceil3_megamat_M3",
+     "dir": "<shared>/data/model_outputs/E175_flies_pulse_stages/read",
+     "missing": [],
+     "digest": "14c7a209ce71d064fb235d087691a3b22558958dd464839afa15ac6207a5e80d"
+    }
+   ]
+  },
+  "external": {
+   "experiments": {
+    "E176": "E176_threshold_accommodation",
+    "E177": "E177_bouton_depletion_pulses"
+   },
+   "rule": "their megamat reads at 3 s (their reads tables' rows with panel 'megamat' and pulse 3.0, the last row per tag) in E175's layout (outputs/<exp>/read/, then the archive's read/), read as 'models_reading' says, once their lock and rulings are committed and every wiring an arm is read on is in; each arm's class as 'model_class' says; no arm of theirs is named by this lock, and their files' sha256 go into the part's provenance"
+  },
+  "planted": {
+   "forms": [
+    "scaling",
+    "compression",
+    "subtraction"
+   ],
+   "curves": {
+    "q90": 0.9,
+    "none": null,
+    "q99": 0.99
+   },
+   "curve": "q90",
+   "n_draws": 20,
+   "named_min": 18,
+   "n_size_bisect": 200,
+   "target_source": "results/E173_stage_windows/part_change_summary.csv (criterion stage, late_over_early)"
+  },
+  "decay": {
+   "odor_end": 3.0,
+   "early_end": 1.0,
+   "fit": [
+    3.2,
+    6.0
+   ],
+   "frame_grid": [
+    -5.0,
+    19.8,
+    0.2
+   ]
+  }
+ },
+ "identities": {
+  "1_e173": "E173's responders late over early at the boutons and the claws, with their 90 % intervals over resampled flies and the range of the flies' own, return from the per-ROI table by this code (`fly_windows`, `rate_fall`, `boot_draws`) to IDENTITY_TOL against E173's part_change_summary.csv (criterion 'stage'), and to the entry's two decimals",
+  "2_e175": "E175's rows of the fall (score_fall.csv: per arm, wiring and stage the response rate early and late, their ratio and the regions each window keeps) return from its saved windows by this code (`load_on_run`, `model_windows`) to IDENTITY_TOL; the mean of the three noise trials is the population E175's reading gives, exactly; the early, late and record windows keep the same regions; the range over the arms and wirings is the entry's 0.86 to 0.96 / 0.88 to 0.96 at two decimals"
+ },
+ "identity_tolerance": 1e-12,
+ "quoted_tolerance": 0.005,
+ "quoted": {
+  "e173": {
+   "pn_bouton": {
+    "late_over_early": 0.68,
+    "lo": 0.62,
+    "hi": 0.73
+   },
+   "kc_claw": {
+    "late_over_early": 0.5,
+    "lo": 0.46,
+    "hi": 0.58
+   }
+  },
+  "e175": {
+   "pn_bouton": [
+    0.86,
+    0.96
+   ],
+   "kc_claw": [
+    0.88,
+    0.96
+   ]
+  }
+ },
+ "open_points": [
+  {
+   "id": "windows",
+   "point": "the strength's 'early response' and the fall's 'late'",
+   "chosen": "E173's windows: early 0.5 to 1.0 s (the frames at 0.6, 0.8 and 1.0 s), late 2.0 to 3.0 s (the six frames 2.0 to 3.0 s), closed, as data/remy_per_roi/window_means.parquet holds them ('early', 'late'); each the window mean minus the pre-odor mean (-5 to -0.2 s) over the ROI's pre-odor noise SD (F at the boutons, Fc at the claws), E173's window_trials",
+   "why": "the entry's table is E173's responders late (2 to 3 s) over early (0.5 to 1 s); E173's ruling on its P3 kept one pre-odor level and one noise unit in every window, so the early window's three frames are noisier in that unit than the late window's six"
+  },
+  {
+   "id": "above_2sd",
+   "point": "'the pairs above 2 SDs on the strength repeat'",
+   "chosen": "the strength repeat's early response strictly above 2.0, the stage lock's criterion, as the flies' responses are read (above, not at)",
+   "why": "the stage's criterion of record for the boutons and claws is 2.0 baseline-noise SDs, read strictly"
+  },
+  {
+   "id": "folds",
+   "point": "'each repeat serves once' and how the three folds are combined",
+   "chosen": "three folds: fold r takes repeat r as the strength repeat and reads a pair's early and late responses as their means over the other two repeats (NaN-aware; a pair whose strength repeat or whose other repeats are missing is out of that fold); a pair enters every fold in which it is above the criterion, so it can be counted up to three times, possibly in different thirds; the folds' entries are pooled within each fly",
+   "why": "no pair is chosen on what is read: within a fold the strength and the reads are of different trials; pooling the folds uses every repeat once as the strength repeat, as the entry says; the index per fold goes beside"
+  },
+  {
+   "id": "thirds",
+   "point": "'thirds of strength within each fly'",
+   "chosen": "within each fly and fold, the pairs above the criterion ranked by strength (a stable sort: ties keep the region-then-odor order of the per-ROI table), third k = floor(3 rank / n) for ranks 0 to n - 1 from the weakest (with n not a multiple of three the bottom third takes the extra pair, then the middle); a fold with fewer than 3 such pairs gives no thirds",
+   "why": "each fold's strength repeat differs, so the thirds are made where the strength is read"
+  },
+  {
+   "id": "pooling",
+   "point": "'a third's fall: late over early of its pairs' mean response' over the flies",
+   "chosen": "per fly, a third's mean early and mean late response over its (fold, pair) entries; the stage's fall of a third the mean over flies of the late means over the mean over flies of the early means (each fly counted equally; a fly without an entry in a third is left out of that third); the index the top third's fall over the bottom third's. Beside: each fly's own index, the index with every (fly, fold, pair) entry weighted equally, and the index of each fold alone",
+   "why": "a ratio of mean responses, as the entry writes it, not a mean of ratios; flies weighted equally, the convention of the stage readings (fly_weighting 'fly') and of E173's response rates"
+  },
+  {
+   "id": "resampling",
+   "point": "'intervals over resampled flies'",
+   "chosen": "E173's own 1000 resamples of flies (numpy default_rng(0): the boutons' 1000 x 5 draws, then the claws' 1000 x 4, as E173's change_rows draws them), the same flies for both windows and every third; the 90 % interval the 5th and 95th percentiles (numpy's linear quantile); a draw whose bottom or top third is empty is dropped and counted",
+   "why": "the draws whose response-rate interval identity 1 returns; five bouton flies give 126 distinct resamples and four claw flies 35 (E173's ruling on its P13), so an interval is coarse, and the halves of two and three flies coarser still"
+  },
+  {
+   "id": "halves",
+   "point": "'the index does on both halves of the flies'",
+   "chosen": "E136's halves (split_names: kcq.population_fit.split_halves(n, 1, 0), FIT_PART 0) of each stage's flies in the population's order (sorted): the boutons' fit half 2 flies and held half 3, the claws' 2 and 2 (named in the lock); the index on each half as on all flies",
+   "why": "E173 read its classes on E136's halves; the halves are of the flies, not of the pairs"
+  },
+  {
+   "id": "class_order",
+   "point": "the classes can overlap: an interval within 0.8 to 1.25 can also lie wholly under or over 1; and the bounds' ends",
+   "chosen": "the first in the entry's order (a scaling, a compression, a subtraction, then not told apart), every class whose condition holds listed beside, and an overlap written '<class>, also <other>' and counted a near-tie; 'within 0.8 to 1.25' inclusive (0.8 <= the 5th percentile and the 95th <= 1.25, each half's index in [0.8, 1.25]); 'under 1' and 'over 1' strict (the 95th percentile < 1, each half's index < 1; the 5th > 1, each half's > 1); an index that is not finite gives 'not told apart'",
+   "why": "the outcomes read 'the first that applies' in the same order; an interval within the scaling's bounds and under 1 is a mild compression that the entry calls a scaling"
+  },
+  {
+   "id": "letter",
+   "point": "'per stage, the boutons' giving the letter', and (e) and (f) beside",
+   "chosen": "(z) where an identity record of the code that reads is not exact; else the boutons' class gives (a) a scaling, (b) a compression, (c) a subtraction or (d) not told apart; (e) beside where both stages are told apart and their classes differ (where one is told apart and the other not, that is named beside and is not (e)); (f) beside where the planted check fails at either stage, and every class is then written as a description; the letter is not given while the planted check is unread",
+   "why": "the entry's 'the first that applies; (e) and (f) beside'"
+  },
+  {
+   "id": "models_reading",
+   "point": "'each saved arm at the flies' pulse, through the stage's reading as E173 reads it'",
+   "chosen": "E175's nine arms on the eight wirings, megamat at 3 s, read as E175's model_fall reads its fall (identity 2 returns its rows): the stage's reading of record (kcq.stage_readings DEFAULT_READINGS: the boutons of the 28 shared glomeruli unpooled, the claws pooled in regions of 14 within a glomerulus), the curve set once on the window of record against all the stage's flies (APL on) and applied unchanged to the early and late windows, the flies' residual noise of the window of record (three trials, kcq.stage_readings' NOISE_SEED + the wiring's index), the criterion 2.0; the three noise trials are the three repeats; each wiring is one fly; a wiring whose early, late and record windows keep different regions is 'not read'",
+   "why": "E173 sets the curve again in each window against that window's flies, which maps each window onto the flies' distribution and removes the model's own fall (E175's ruling on windows_against_windows: 'with the curve set again in each window ... it holds no level'); one curve keeps it, and the mean of the three trials is E175's reading of record"
+  },
+  {
+   "id": "model_noise",
+   "point": "'three draws of the measurement noise as the repeats': the early and late windows' draws",
+   "chosen": "as the reading draws them: one generator per window seeded alike and of the same shape, so a repeat's standard-normal draws are the same in the early and the late window (the SD the window of record's); beside, the late window's draws from another generator (seed + 1000), and the model without noise (the strength and the fall both on the curve's values)",
+   "why": "the reading of record, whose trial means identity 2 returns; the flies' early and late windows of one trial share slow noise, which shared draws take as whole and independent draws as none; the early window's own noise (three frames) is larger than the record's (thirteen), which neither reading adds"
+  },
+  {
+   "id": "model_class",
+   "point": "'an arm has the flies' form: its index lies inside the flies' interval at that stage on 6 of 8 wirings'",
+   "chosen": "each wiring's index (its three trials, its own thirds) inside the flies' 90 % interval at the stage, inclusive, counted over the eight wirings; a wiring 'not read' (regions differ, an empty bottom or top third) counts as neither; a count of 5 or 6 of 8 is a near-tie; beside, the count inside the range of the flies' own indices, and the arm's index with its eight wirings as flies; an arm read on T's four wirings only (E176's step 1) needs 3 of 4, written 'on T's four'; a description, in no letter",
+   "why": "the entry's class; E176's step 1 reads T only"
+  },
+  {
+   "id": "external_arms",
+   "point": "'E176's and E177's arms as their reads come in'",
+   "chosen": "their megamat reads at 3 s (their reads tables' rows with panel 'megamat' and pulse 3.0, the last row per tag) in E175's layout (outputs/<exp>/read/, then the archive's read/), read as 'models_reading' says, once their lock and rulings are committed and every wiring an arm is read on is in; each arm's class as 'model_class' says; no arm of theirs is named by this lock, and their files' sha256 go into the part's provenance",
+   "why": "the entry adds them as their reads come in; E177's script is a stub at this lock"
+  },
+  {
+   "id": "planted_base",
+   "point": "'the three forms planted on the flies' own early responses'",
+   "chosen": "per fly, the flies' trial-mean early responses (the mean of the three repeats, every region and odor, baseline-noise units) as the planted early truth; the planted late truth the form of it; both through the saturating curve, then three trials of each window with the flies' noise; then the pairs, thirds, index, interval (E173's resamples), halves and class exactly as on the flies",
+   "why": "the flies' own distribution of strengths, regions and odors; no late window of the flies is read"
+  },
+  {
+   "id": "planted_forms",
+   "point": "the planted forms and their sizes",
+   "chosen": "a scaling, late = a x; a compression (most from the strongest: a depletion's or a saturation's), late = x / (1 + max(x, 0) / K); a subtraction (most from the weakest: a threshold's or an inhibition that builds), late = max(x - d, 0) where x > 0 and x elsewhere; each form's size solved (bisection, 200 steps; a = the target) so that its overall fall, the mean over flies of the late truth over the mean over flies of the early truth over the pairs whose early truth is above 2 SDs, is the stage's responders' fall of record (E173's late over early at the stage's criterion, which identity 1 returns: 0.678 at the boutons, 0.505 at the claws)",
+   "why": "one size per stage, of the flies' magnitude and of record, so that the forms differ in shape only"
+  },
+  {
+   "id": "saturating_curve",
+   "point": "'a saturating curve'",
+   "chosen": "s(x) = x / (1 + |x| / K): slope 1 at 0, half its linear value at x = K; K the 90th percentile of the stage's planted early truths above 2 SDs (pooled over its flies); applied alike to the early and late truths before the noise; beside, no curve and K at the 99th percentile",
+   "why": "no measurement on hand fixes the indicator's saturation in baseline-noise units; at the 90th percentile the strongest tenth are compressed by half or more, a strong curve, which a scaling of the truth turns into an index above 1; the two beside say how much of a failure is the curve's"
+  },
+  {
+   "id": "planted_noise",
+   "point": "'through the flies' noise', and what 'the index must name each' takes",
+   "chosen": "independent Gaussian noise on each of three trials per window, the SD the flies' single-trial residual in that window (each trial's residual from its region's and odor's trial mean, pooled over the stage's flies, regions and odors with the n / (n - 1) correction, kcq.stage_readings' 'residual'); the early and late noises independent; the same standard-normal draws for the three forms and the three curves; 20 draws (default_rng([0, stage, draw])); a form is named at a stage where its class is that form on at least 18 of the 20 draws; the planted check fails where a form is not named at either stage under the curve of record",
+   "why": "a planted form is named by the same classes as the flies', over noise draws, not by one draw"
+  },
+  {
+   "id": "decay",
+   "point": "'the indicator's decay after the odor's end, per stage, from the frames'",
+   "chosen": "per fly, from its per-frame file (F at the boutons, Fc at the claws, minus each trial's pre-odor mean, over the ROI's noise SD), the mean trace over the pairs whose trial-mean response over the window of record (0.5 to 3 s) is above 2 SDs; tau from a least-squares fit through the origin of log(trace / trace at 3.0 s) on t - 3.0 over the frames 3.2 to 6.0 s where the trace is positive; the share of the late window that the decay alone could carry, the early window's level times the mean over the late window's frames of exp(-(t - 1.0) / tau) over the late window's level; per fly, and by thirds of the window-of-record strength beside; the stage's mean and range over flies",
+   "why": "'how much of a late window is the decay of earlier activity': the activity of the early window, were it to stop at its end, carried into the late window by the decay seen after the odor; the decay after the odor's end holds the cells' own offset too, so tau describes the signal's decay and bounds the indicator's from above; a description, in no class"
+  },
+  {
+   "id": "odors_beside",
+   "point": "'each odor's fall against its early strength, beside'",
+   "chosen": "per stage and odor, over the (fly, fold, pair) entries of the odor above the criterion: the mean strength, the fall (the mean over flies of the late means over that of the early means, as 'pooling'), the entries and the flies; a table, no correlation and no class",
+   "why": "a description, as the entry places it"
+  },
+  {
+   "id": "identity_tolerance",
+   "point": "'to E173's recorded precision or exactly'",
+   "chosen": "exactly: every value within 1e-12 of E173's part_change_summary.csv (criterion 'stage') and of E175's score_fall.csv, and the entry's two-decimal numbers as their rounding (within 0.005); a failure of either is (z)",
+   "why": "the files of record hold the unrounded values"
+  }
+ ],
+ "holds": [
+  "no model is run and no olfsysm change; no input factor changed or searched; no connectome table read",
+  "Remy's processed data without the bouton fly 2022-10-21 fly02; no region given a glomerulus or an identity",
+  "no measure, gate, class of record or reading of record changes; no model is classed on the megamat stage error",
+  "megamat at 10^-3 in every recording and input used; the APL16 panel is not read"
+ ],
+ "files": {
+  "per_roi_window_means": {
+   "path": "<shared>/data/remy_per_roi/window_means.parquet",
+   "bytes": 107319595,
+   "sha256": "74aee28dfc62570fd513f9dcb9f3349b7f9a9d1e6b391473ba4dd6a78f374e30"
+  },
+  "per_roi_noise_sd": {
+   "path": "<shared>/data/remy_per_roi/noise_sd.parquet",
+   "bytes": 365950,
+   "sha256": "3514fa3dedf4f1c72e2b12846581ce2f5c15c28ca367f062e74a442d5af4915d"
+  },
+  "per_roi_lock": {
+   "path": "<shared>/data/remy_per_roi/lock.json",
+   "bytes": 44881,
+   "sha256": "ce491d47d3ce23d80dbd141f612db74e84f97e35d32c6941615f508cb950b9c3"
+  },
+  "per_roi_source_files": {
+   "path": "<shared>/data/remy_per_roi/source/files.csv",
+   "bytes": 16547,
+   "sha256": "5d8137d94bfd36bec7a049bd995a9b93e590c78b055093dbe6bf166bc283355b"
+  },
+  "e134_lock": {
+   "path": "<repo>/experiments/E134_lock.json",
+   "bytes": 116395,
+   "sha256": "30015d97ea916ae42ad5c8e85535604fc9ee431b04ad27e260c71fca8636f92c"
+  },
+  "e173_lock": {
+   "path": "<repo>/experiments/E173_lock.json",
+   "bytes": 53204,
+   "sha256": "14828e0ada6148994dcbf09cdc29b813721369a3470a084ee8d86e16854aa2e8"
+  },
+  "e173_rulings": {
+   "path": "<repo>/experiments/E173_rulings.json",
+   "bytes": 9547,
+   "sha256": "6e84bee0ce14c0f0cc054de586cb8132d448f13a1f1119d7eee9aaa9152f483c"
+  },
+  "e173_part_change_summary": {
+   "path": "<shared>/results/E173_stage_windows/part_change_summary.csv",
+   "bytes": 1202,
+   "sha256": "a39e925d89d66047c144fdf6b5c7fa1f6d17bb3b8c95e4f0375e488fa2f8e8cf"
+  },
+  "e175_lock": {
+   "path": "<repo>/experiments/E175_lock.json",
+   "bytes": 21392,
+   "sha256": "dbeece254e6e81dd9f40976b88b99f8ac9d1a514147a1dedc066338c4a7cf30b"
+  },
+  "e175_rulings": {
+   "path": "<repo>/experiments/E175_rulings.json",
+   "bytes": 14552,
+   "sha256": "e61dba0b8d27a54a9e42239ce88a5d9dd3a025c0bd5b8469c50fd30061aa5096"
+  },
+  "e175_score_fall": {
+   "path": "<shared>/results/E175_flies_pulse_stages/score_fall.csv",
+   "bytes": 14655,
+   "sha256": "08d9506eda34c54017e2585a08145b65035f517d188cc5216fd95f6f7a7f7558"
+  },
+  "note": {
+   "path": "<shared>/notes/new_directions_2026-12-12.md",
+   "bytes": 36495,
+   "sha256": "3ea935c6dfa803ab0e007dd52d862ffd0e6af5d051befd4acbf170e464e382b0"
+  },
+  "planner_answer": {
+   "path": "<shared>/notes/new_directions_2026-12-12_answer.md",
+   "bytes": 39582,
+   "sha256": "1b1c7cba238f94c189a848d0af6772cabd6a8c719e87d2ea8b7d9a9205b7f131"
+  },
+  "population_pn_bouton": {
+   "path": "<shared>/data/stage_populations/populations/pn_bouton__megamat__wild_type.parquet",
+   "bytes": 2184535,
+   "sha256": "7440f96b6eb2e00386f5828259784e4b2e92cacd30403ea6ced1854fe9f611f6"
+  },
+  "population_kc_claw": {
+   "path": "<shared>/data/stage_populations/populations/kc_claw__megamat__wild_type.parquet",
+   "bytes": 1269264,
+   "sha256": "e379d5d261affaf8e2dc54e4a5f9dbf1329181b11a904fcf19c1aab6473df784"
+  }
+ },
+ "frame_files": {
+  "frames_bouton_2022-10-26__fly01__megamat1_001": {
+   "path": "<shared>/data/remy_per_roi/source/data_by_acq/pn_boutons/volumetric_without_neuropil_correction/2022-10-26__fly01__megamat1_001/trials/xrds_bc_trials.nc",
+   "bytes": 326862114,
+   "sha256": "85a70e5df67ce025bbb25f8e9c2464ae67116a7c60ff3816b77659ebd97c4f37"
+  },
+  "frames_bouton_2022-10-26__fly02__megamat1": {
+   "path": "<shared>/data/remy_per_roi/source/data_by_acq/pn_boutons/volumetric_without_neuropil_correction/2022-10-26__fly02__megamat1/trials/xrds_bc_trials.nc",
+   "bytes": 201698249,
+   "sha256": "306bfa6b9947af6bac311ccc2e04deeeb44be6e8367c5259f3f66c9c7a0c7911"
+  },
+  "frames_bouton_2022-11-13__fly01__megamat1": {
+   "path": "<shared>/data/remy_per_roi/source/data_by_acq/pn_boutons/volumetric_without_neuropil_correction/2022-11-13__fly01__megamat1/trials/xrds_bc_trials.nc",
+   "bytes": 272389793,
+   "sha256": "24b243a237359ddb0d7a54476fa9b8c0f54634bc0848b25ab279198e7777ed30"
+  },
+  "frames_bouton_2022-11-13__fly02__megamat1_002": {
+   "path": "<shared>/data/remy_per_roi/source/data_by_acq/pn_boutons/volumetric_without_neuropil_correction/2022-11-13__fly02__megamat1_002/trials/xrds_bc_trials.nc",
+   "bytes": 266575386,
+   "sha256": "511f2a83f0370cdf74bd7c81112ba6d67b7beea807db9f123405b0b8d8250dc9"
+  },
+  "frames_bouton_2022-11-13__fly03__megamat1": {
+   "path": "<shared>/data/remy_per_roi/source/data_by_acq/pn_boutons/volumetric_without_neuropil_correction/2022-11-13__fly03__megamat1/trials/xrds_bc_trials.nc",
+   "bytes": 322883753,
+   "sha256": "0b0ed8999876518746bea50cf7e9623c0dfcf01c9aa2cd9b6223254bfc0d4211"
+  },
+  "frames_claw_2023-04-11__fly02__megamat1": {
+   "path": "<shared>/data/remy_per_roi/source/data_by_acq/kc_claws/volumetric_with_neuropil_correction/2023-04-11__fly02__megamat1/trials/xrds_bc_trials.nc",
+   "bytes": 208124753,
+   "sha256": "95c72b9e506e936ce15aa9679a2e0a7429a0585623bb16a0ff1fb11961114c93"
+  },
+  "frames_claw_2023-04-11__fly03__megamat1": {
+   "path": "<shared>/data/remy_per_roi/source/data_by_acq/kc_claws/volumetric_with_neuropil_correction/2023-04-11__fly03__megamat1/trials/xrds_bc_trials.nc",
+   "bytes": 185785001,
+   "sha256": "d7591067b613e045c3131bc6c8891d8ff53b4d5704bdaa7b105584985498a8bc"
+  },
+  "frames_claw_2023-04-13__fly01__megamat1_001": {
+   "path": "<shared>/data/remy_per_roi/source/data_by_acq/kc_claws/volumetric_with_neuropil_correction/2023-04-13__fly01__megamat1_001/trials/xrds_bc_trials.nc",
+   "bytes": 194659746,
+   "sha256": "fa054d54b29c14d7b7f16667d857ecb4a26695560cc92af76883ec9580e63ba5"
+  },
+  "frames_claw_2023-04-15__fly02__megamat1": {
+   "path": "<shared>/data/remy_per_roi/source/data_by_acq/kc_claws/volumetric_with_neuropil_correction/2023-04-15__fly02__megamat1/trials/xrds_bc_trials.nc",
+   "bytes": 146613929,
+   "sha256": "87b55e67839361bd8bccbf10ea6a35890c1282fb3e6796005d79ea6b4be48ead"
+  }
+ },
+ "code_files": {
+  "experiments/E179_fall_form.py": {
+   "path": "<repo>/experiments/E179_fall_form.py",
+   "bytes": 115520,
+   "sha256": "6f40a5127259aa65039a6e99a742a2cd6ed51721e89ceba61a2e2910aaf32768"
+  },
+  "experiments/E173_stage_windows.py": {
+   "path": "<repo>/experiments/E173_stage_windows.py",
+   "bytes": 143032,
+   "sha256": "eb98650d2201e09bbbcb454669bb04ccc1c2af94e305cb3c3daedc7b35a7d110"
+  },
+  "experiments/E175_flies_pulse_stages.py": {
+   "path": "<repo>/experiments/E175_flies_pulse_stages.py",
+   "bytes": 177505,
+   "sha256": "61dbb1c1296efbf7e97c7dd8d93cd1fed99cb01df3e691ad416a2a154a1d59f8"
+  },
+  "experiments/E119_stages_per_roi.py": {
+   "path": "<repo>/experiments/E119_stages_per_roi.py",
+   "bytes": 73003,
+   "sha256": "6335518c65c91cef538da522d070b495a5e797de44e124add8cb0e2eb2a8630d"
+  },
+  "experiments/E90_model_stages.py": {
+   "path": "<repo>/experiments/E90_model_stages.py",
+   "bytes": 148087,
+   "sha256": "168e046c94da6251f469dccb416838c69614b35082945fc959367bfff7d5e76b"
+  },
+  "data_prep/remy_per_roi_data.py": {
+   "path": "<repo>/data_prep/remy_per_roi_data.py",
+   "bytes": 41364,
+   "sha256": "73c3011a926da96c5240c92515f4eeed17b5d6bf28567a9f02e422f236462974"
+  },
+  "data_prep/stage_population_data.py": {
+   "path": "<repo>/data_prep/stage_population_data.py",
+   "bytes": 106640,
+   "sha256": "a53bdeefd9c9e85ce143e775f4e93b09a343ea15cdd43ba0fc0501420c19f770"
+  },
+  "kcq/stage_readings.py": {
+   "path": "<repo>/kcq/stage_readings.py",
+   "bytes": 90980,
+   "sha256": "9078bb7abb2b555a10243b7d07f9a32d2ab3d669f857d0dc513669b1f9cebc13"
+  },
+  "kcq/population_fit.py": {
+   "path": "<repo>/kcq/population_fit.py",
+   "bytes": 60418,
+   "sha256": "f44aacb92928ce5bca91c26aad8b52c84491faa728aabca9cda5da71def52b0e"
+  },
+  "experiments/E134_lock.json": {
+   "path": "<repo>/experiments/E134_lock.json",
+   "bytes": 116395,
+   "sha256": "30015d97ea916ae42ad5c8e85535604fc9ee431b04ad27e260c71fca8636f92c"
+  }
+ },
+ "host": "atlas",
+ "time": "2026-12-12 04:35",
+ "sha256": "9833a400656f856bbeae9f86080027e548e3b8a8702b6e5568aabe0835e8a0e0"
+}
