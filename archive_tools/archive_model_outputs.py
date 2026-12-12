@@ -206,6 +206,9 @@ PARAMS_TABLES = {
     # E175: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv and
     # score_*.csv tables are the reads' records and readings
     'E175_flies_pulse_stages': ('variants.csv',),
+    # E178: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv and
+    # score_*.csv tables are the reads' records and readings
+    'E178_additive_term_pulses': ('variants.csv',),
 }
 
 # experiments whose step folders repeat their files' names: per folder pattern (fnmatch on the file's folder under
@@ -363,6 +366,17 @@ IN_PLACE = {
                                 '<tag>_<condition>_spike_times.parquet; the definitions are in the lock '
                                 '(results/E175_flies_pulse_stages/lock.json), the identities are records in '
                                 'results/E175_flies_pulse_stages/identity.csv'),
+    'E178_additive_term_pulses': ('every read in read/ (tag <arm>_<panel>_<wiring>; the arm one of E174\'s cells with '
+                                  '\'-\' for \'_\', F-a<term>-g<gain> on the family\'s calyx factors or BK-a<term>-'
+                                  'g<gain> on the fitted model\'s two factors (APL->bouton x0.155, KC-KC x3.24), at '
+                                  'the antennal lobe\'s additive term 3141 or 10000 and the PN gain x0.36 or x1, read '
+                                  'on E175\'s runner at the flies\' pulse; the panel megamat at 3 s, apl16 at 2 s, '
+                                  'validation2 or mixtures at 3 s; the wiring real, P1 to P4 or M1 to M3), in E175\'s '
+                                  'layout (every stage over each named window as <tag>_<condition>_<stage>_<window>'
+                                  '_win.parquet, the spike times as <tag>_<condition>_spike_times.parquet); the '
+                                  'definitions are in the lock (results/E178_additive_term_pulses/lock.json), the '
+                                  'identities are records in results/E178_additive_term_pulses/identity_<code '
+                                  'digest>.json'),
 }
 # folders of outputs withheld from queue work (e.g. E97's withheld_2026-11-15/, built from connectome tables that queue
 # work does not use; CLAUDE.md, "Connectome data"): never copied, at any depth
