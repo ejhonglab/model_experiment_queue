@@ -6,7 +6,7 @@
  "plan_note": "notes/new_directions_2026-12-12_answer.md",
  "canonical_name": "the depletion at the PN boutons under the weaker normalization, at both pulses",
  "commits": {
-  "queue_commit": "dbeff0df35418b281a9aff79012b4b479ad9044f",
+  "queue_commit": "670675a4a7714a8eb8c89cb2e8584535e47c88db",
   "queue_dirty": false,
   "pyolfsysm_commit": "cde8ac3f25a4521cde33a62b987e46c966b16003",
   "pyolfsysm_dirty": false,
@@ -132,6 +132,19 @@
      "bouton_ves_p": 0.01,
      "bouton_tau_r": 3.0
     }
+   },
+   {
+    "name": "calyx1000-p05",
+    "base": "calyx1000",
+    "steady": "",
+    "steady_product": null,
+    "bouton_ves_p": null,
+    "bouton_tau_r": null,
+    "pulse": 0.5,
+    "pulse_key": "half",
+    "slowed": false,
+    "twin": null,
+    "kws": {}
    },
    {
     "name": "fitted-dep0.01",
@@ -463,7 +476,7 @@
   },
   "half": {
    "family": "E136's family (E134's megamat and mixture runs, E90's part B, E136's validation2 reads)",
-   "calyx1000": "E139's F_inhadd1000 (its APL16 runs E102's: OPEN_POINTS half_calyx_apl16)",
+   "calyx1000": "E139's F_inhadd1000: megamat, validation2 and the mixtures E139's reads, its APL16 runs E102's (E139's of record); this path's eight reads of calyx1000-p05 on the APL16 input (part B) serve 'free' and the own change (the rulings' point half_calyx_apl16)",
    "fitted": "E136's A1 (S wirings its fit's best evaluation)"
   }
  },
@@ -601,9 +614,15 @@
      "panels": [
       "megamat"
      ]
+    },
+    {
+     "arm": "calyx1000-p05",
+     "panels": [
+      "apl16"
+     ]
     }
    ],
-   "n_reads": 80
+   "n_reads": 88
   },
   "C": {
    "groups": [
@@ -877,8 +896,8 @@
   }
  ],
  "host": "viki",
- "time": "2026-12-12 04:40",
- "sha256": "86db2f405f213264a061e248139846a67d7de08fd9b8f941cd546d0a1b5547cb",
+ "time": "2026-12-12 05:35",
+ "sha256": "ecc57ad056f4ea62b4a9147875beef102677ce965f349ee590aa78dfdeb3cf70",
  "draft": true,
  "draft_note": "a draft for viki's planner: the lock record is made once (--part lock), after hal's fix to E136's _append_row lands and before part I, and replaces this draft; require_lock refuses a draft"
 }
