@@ -128,7 +128,9 @@ PARAM_COLS = ['tag', 'variant', 'base', 'config', 'kind', 'point', 'part', 'seed
     # APL-on ratio (empty: the wiring's own)
     'term', 'ratio',
     # E175's variants.csv: the pulse a read ran at (s; the simulation to 0.25 s after it)
-    'pulse']
+    'pulse',
+    # E176's variants.csv: threshold accommodation in the KCs (olfsysm's kc_accom_k, no units, 0 off; kc_accom_tau, s)
+    'kc_accom_k', 'kc_accom_tau']
 STATS_NAMES = ['stats_variants.csv', 'models.csv', 'wkckc_controls.csv', 'sweep.csv']
 # archive folders whose params.csv (and file names / README) were rebuilt by hand, so that olfdb lists one
 # row per saved model; re-archiving them would overwrite that with the stats tables' rows (and, for E6, copy
@@ -206,6 +208,9 @@ PARAMS_TABLES = {
     # E175: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv and
     # score_*.csv tables are the reads' records and readings
     'E175_flies_pulse_stages': ('variants.csv',),
+    # E176: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv and
+    # score_*.csv tables are the reads' records and readings
+    'E176_threshold_accommodation': ('variants.csv',),
     # E178: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv and
     # score_*.csv tables are the reads' records and readings
     'E178_additive_term_pulses': ('variants.csv',),
@@ -366,6 +371,17 @@ IN_PLACE = {
                                 '<tag>_<condition>_spike_times.parquet; the definitions are in the lock '
                                 '(results/E175_flies_pulse_stages/lock.json), the identities are records in '
                                 'results/E175_flies_pulse_stages/identity.csv'),
+    'E176_threshold_accommodation': ('every read in read/ (tag <arm>_<panel>_<wiring>; the arm a base of E175\'s, family '
+                                     '(the unrefitted family) or calyx1000 (the family\'s calyx at the additive term '
+                                     '1000), with threshold accommodation in the KCs, -a<tau in ms><h|t> (the ladder\'s '
+                                     'k at which the largest count halves or falls to a tenth, at 50, 150 or 500 ms; '
+                                     'kc_accom_k and kc_accom_tau in params.csv), -kk0 with KC-KC at zero, -p05 at the '
+                                     '0.5 s pulse, or fitted (E136\'s A1 at its classed point); the panel megamat at 3 s, '
+                                     'apl16 at 2 s, validation2 or mixtures at 3 s; the wiring real, P1 to P4 or M1 to M3), '
+                                     'in E175\'s layout (every stage over each named window, the spike times); the '
+                                     'definitions are in the lock (results/E176_threshold_accommodation/lock.json), the '
+                                     'identities are records in results/E176_threshold_accommodation/identity_<code '
+                                     'state>.json; olfsysm cde8ac3'),
     'E178_additive_term_pulses': ('every read in read/ (tag <arm>_<panel>_<wiring>; the arm one of E174\'s cells with '
                                   '\'-\' for \'_\', F-a<term>-g<gain> on the family\'s calyx factors or BK-a<term>-'
                                   'g<gain> on the fitted model\'s two factors (APL->bouton x0.155, KC-KC x3.24), at '

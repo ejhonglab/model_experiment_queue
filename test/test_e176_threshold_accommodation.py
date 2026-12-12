@@ -937,3 +937,33 @@ def test_check_lock_constants_on_the_committed_lock():
     assert P._lock_sha(lock) == lock['sha256']
     assert [p['name'] for p in lock['points']] == ['a50h', 'a50t', 'a150h', 'a150t', 'a500h', 'a500t']
     assert next(p for p in lock['points'] if p['name'] == M.ROUTES_POINT)['tau'] == 0.15
+
+
+def test_write_variants_from_run_json(monkeypatch, tmp_path):
+    """variants.csv takes the parameters from each read's run.json (both conditions', the coordinates with z_kckc -inf
+    for KC-KC at zero, the option's kwargs, the timing, the hold) and the rest from its row in the reads."""
+    tag = 'calyx1000-kk0-a500t_megamat_P3'
+    d = dict(tag=tag, reading='read', model='C2', base='calyx1000', adaptation='accommodation',
+             arm_kws=dict(kc_accom_k=5.424690937011326, kc_accom_tau=0.5),
+             z=dict(aplpn=0.0, kckc=-math.inf, inhadd=3.4606671705548937, inhsc=0.0),
+             params=dict(fixed_thr=120.15413557042137, wKCKC_scale=0.0, wKCAPL_scale=0.0001593181717415554),
+             params_off=dict(fixed_thr=120.15413557042137, wKCKC_scale=0.0, wAPLKC_scale=0.0),
+             model_kws=dict(pn_inhadd=1000.0000000000001, pn_inhsc=544.44447616846), pulse=3.0,
+             timing=dict(time_stim_end=3.0, time_end=3.25),
+             hold=dict(thr_factor=3.0717941506833543, apl_factor=0.3719, target_on=2694, target_off=5811,
+                       at_bound_thr=False, at_bound_apl=False, n_sims=21))
+    (tmp_path / 'read').mkdir()
+    (tmp_path / 'read' / f'{tag}_run.json').write_text(json.dumps(d))
+    # the row as a rewrite through pandas' default parser left it: run.json's digits win, the rest is the row's
+    row = dict(tag=tag, fixed_thr=120.1541355704214, wKCAPL_scale=0.0001593181717415, pn_inhadd=1000.0,
+               kc_accom_k=5.42469093701133, hold_n_sims=5, rate_on=0.0915, max_count_off=29, host='viki', lane='viki',
+               input_sha256='x')
+    monkeypatch.setattr(M, 'reads_table', lambda root=None: pd.DataFrame([row]))
+    monkeypatch.setattr(M, 'out_dir', lambda: tmp_path)
+    r = M.write_variants(tmp_path).iloc[0]
+    assert r.fixed_thr == 120.15413557042137 and r.wKCAPL_scale == 0.0001593181717415554 and r.wKCKC_scale == 0.0
+    assert r.off_wKCKC_scale == 0.0 and r.pn_inhadd == 1000.0000000000001 and r.z_kckc == -math.inf
+    assert r.kc_accom_k == 5.424690937011326 and r.kc_accom_tau == 0.5 and r.hold_n_sims == 21
+    assert r.thr_factor == 3.0717941506833543 and r.time_end == 3.25 and r.pulse == 3.0 and r.base == 'calyx1000'
+    assert r.rate_on == 0.0915 and r.max_count_off == 29 and r.host == 'viki' and r.input_sha256 == 'x'
+    assert (tmp_path / 'variants.csv').exists()

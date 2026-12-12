@@ -1941,8 +1941,12 @@ VARIANT_COLUMNS: Tuple[str, ...] = P.VARIANT_COLUMNS + ACCOM_KEYS
 
 def write_variants(arch: Optional[Path] = None) -> pd.DataFrame:
     """variants.csv in out_dir(), for the model-output archive's params.csv: one row per read the archive holds
-    (read/<tag>_run.json), with the tag, the arm (as 'variant'), its base, the panel and wiring, and VARIANT_COLUMNS
-    from the tag's row in the reads (both conditions' absolute parameters, the option's kwargs, the hold)."""
+    (read/<tag>_run.json), with the tag, the arm (as 'variant'), its base, the panel and wiring, and VARIANT_COLUMNS:
+    the parameters from the run's run.json (E175's `run_params`: both conditions' absolute parameters, 'off_' with APL
+    off; the coordinates, z_kckc -inf for KC-KC at zero; the option's kwargs; the pulse's timing; the hold), the rest
+    (the rates, the largest counts, the input's sha256, where, when and the commits) from the tag's row in the reads.
+    E176's reads tables were written before the reads tables' fix of 2026-12-12 (unresolved_issues.md), so their floats
+    may differ from run.json in the last digits; run.json holds the exact values."""
     arch = Path(arch) if arch is not None else archive_dir()
     reads = reads_table()
     reads = reads.set_index('tag') if len(reads) else pd.DataFrame()
@@ -1955,9 +1959,10 @@ def write_variants(arch: Optional[Path] = None) -> pd.DataFrame:
             continue
         pt = P.parse_tag(tag)
         row = reads.loc[tag]
+        frun = P.run_params(d)
         r = dict(tag=tag, variant=pt.arm, arm=pt.arm, base=d.get('base'), kind=d.get('adaptation'), panel=pt.panel,
                  wiring=pt.wiring, part='read', subdir='read', reading=d.get('reading', 'read'), model=d.get('model'))
-        r.update({c: (row[c] if c in row.index else None) for c in VARIANT_COLUMNS})
+        r.update({c: (frun[c] if c in frun else row[c] if c in row.index else None) for c in VARIANT_COLUMNS})
         rows.append(r)
     if unread:
         raise RuntimeError(f'runs in the archive with no row in the reads: {unread[:5]}')
