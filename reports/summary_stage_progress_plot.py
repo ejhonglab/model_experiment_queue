@@ -113,6 +113,10 @@ Not drawn: E170, the calyx's gains fitted in combination: its constrained fit ha
 is outside a realism band (on three of eight wirings), its control is a fit to permuted flies (a yardstick), and its
 start is E139's F at 1000, drawn under E139 (ruled 2026-12-09 by a Fable subagent, claude-fable-5-2, spawned from
 viki 20:09).
+Not drawn: E175, the megamat stages and the APL16 somata at the flies' pulses: every read is at a flies' pulse
+(megamat, validation2 and the mixtures at 3 s, the APL16 input at 2 s), another reading than the one of every series,
+the model's 0.5 s pulse; its 0.5 s twins are E134's family, E139's F at 1000 and E136's A1, drawn under those (ruled
+2026-12-12 by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-12 02:36).
 A variant at fixed scales that carries a fitted arm's parameters (E139's B and K, E141's arms, E142's arms, E144's
 settings: A1's APL→bouton ×0.155 or KC–KC rise, fitted on S against the fit half) is read as a fitted one, where those
 were not fitted: on wirings outside S and, at the megamat stages, against the held-out half; each experiment's own

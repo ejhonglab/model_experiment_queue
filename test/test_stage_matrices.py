@@ -75,6 +75,28 @@ def test_e174_loader_passes_the_variant(monkeypatch):
     assert S.parse_stage('stage__E174__BK_a1000_g2p4') == ('E174', 'BK_a1000_g2p4', None)
     assert S.wirings('E174', 'BK_a1000_g1') == S.wirings()
 
+
+def test_e175_loader_passes_the_variant(monkeypatch):
+    """E175's source reads an arm through its `load_variant_run`, the arm as its registered variant name in the view of
+    record ('E175:<arm>@record'), on the APL16 panel, on E136's eight wirings, and refuses names that are not its arms."""
+    import re
+    from experiments import E175_flies_pulse_stages as E
+    seen = []
+    monkeypatch.setattr(E, 'load_variant_run', lambda pt: seen.append((pt.arm, pt.panel, pt.wiring)) or 'run')
+    assert S.SOURCES['E175']('family-ceil3', 'P2') == 'run'
+    assert S.SOURCES['E175']('fitted', 'M3') == 'run'
+    assert seen == [('E175:family-ceil3@record', 'apl16', 'P2'), ('E175:fitted@record', 'apl16', 'M3')]
+    for bad in ('A1', 'E175:family@record', 'family_ceil3'):
+        with pytest.raises(ValueError):
+            S.SOURCES['E175'](bad, 'P2')
+    assert len(E.ARMS) == 9
+    for arm in E.ARM_BY_NAME:
+        name = f'stage__E175__{arm}'
+        assert S.parse_stage(name) == ('E175', arm, None)
+        assert re.fullmatch(r'[A-Za-z0-9_.-]+', name)
+        assert S.wirings('E175', arm) == S.wirings()
+
+
 def test_e170_loader_passes_the_point(monkeypatch):
     """E170's source reads the start and the twin's point through its `load_point_run`, the arm as the experiment names
     it ('E170:<arm>'), on the APL16 panel, and refuses the arms that have no APL16 read on the pages."""
