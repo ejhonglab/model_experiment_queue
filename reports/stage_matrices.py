@@ -38,6 +38,9 @@ the APL16 Summary's buttons read them. A name is one of:
     on E136's eight wirings (the cell at ×1 through E158's read on record).
   - 'E175': the arms at the flies' pulses ('family', 'calyx1000', 'fitted' and the six adapted arms, e.g.
     'family-ceil3'), the APL16 input at its 2 s pulse, by its `load_variant_run` on E136's eight wirings.
+  - 'E176': threshold accommodation's arms at the flies' pulses ('<base>-a<tau in ms><h|t>', e.g. 'calyx1000-a500t',
+    and 'calyx1000-kk0-a500t'), the APL16 input at its 2 s pulse, by its `load_variant_run`: step 1's arms on T's four
+    wirings, step 2's two on E136's eight.
 The figures go to <shared>/results/apl_effect/matrices/<name>.png, where the page builder embeds them.
 
 A stage-target figure is drawn once and kept (STAGE_INDEX records its label and the wirings read; saved runs do not
@@ -49,6 +52,8 @@ Usage: ./venv/bin/python -m reports.stage_matrices [--redraw] reports/calyx_orga
 from __future__ import annotations
 
 import argparse
+import functools
+import json
 import re
 import sys
 from pathlib import Path
@@ -192,6 +197,30 @@ def _e175_loader(arm: str, wiring: str):
     return E.load_variant_run(SimpleNamespace(arm=E.variant_name(arm), panel=APL16, wiring=wiring))
 
 
+@functools.lru_cache(maxsize=1)
+def _e176_arms() -> Tuple[str, ...]:
+    """E176's arms with APL16 reads: step 1's twelve (each named point of its committed lock's ladder at each base),
+    then step 2's at the flies' pulses (KC-KC at x1 and at zero, at the point its classes.json names). Step 2's megamat
+    twins at 0.5 s have no APL16 read and are not among them."""
+    from experiments import E176_threshold_accommodation as E
+    lock = json.loads(E.LOCK_COPY.read_text())
+    names = [s.name for s in E.step1_specs(lock)]
+    point = E.step2_point(lock)
+    if point is not None:
+        names += [s.name for s in E.step2_specs(point) if s.pulse is None and s.name not in names]
+    return tuple(names)
+
+
+def _e176_loader(arm: str, wiring: str):
+    """An E176 arm's APL16 read at the flies' pulse on a wiring, by its `load_variant_run` with the arm as its
+    registered variant name in the view of record ('E176:<arm>@record'); None if absent."""
+    from experiments import E176_threshold_accommodation as E
+    arms = _e176_arms()
+    if arm not in arms:
+        raise ValueError(f'{arm!r}: not one of E176\'s arms of step 1 or step 2 {arms}')
+    return E.load_variant_run(SimpleNamespace(arm=E.variant_name(arm), panel=APL16, wiring=wiring))
+
+
 SOURCES: Dict[str, Callable[[str, str], object]] = {
     'E136': _e136_loader,
     'E135': _e135_loader,
@@ -212,6 +241,7 @@ SOURCES: Dict[str, Callable[[str, str], object]] = {
     'E171': _variant_loader('E171_score'),
     'E174': _variant_loader('E174_pn_gain_ladder'),
     'E175': _e175_loader,
+    'E176': _e176_loader,
 }
 
 

@@ -97,6 +97,38 @@ def test_e175_loader_passes_the_variant(monkeypatch):
         assert S.wirings('E175', arm) == S.wirings()
 
 
+
+def test_e176_loader_passes_the_variant(monkeypatch):
+    """E176's source reads an arm through its `load_variant_run`, the arm as its registered variant name in the view of
+    record ('E176:<arm>@record'), on the APL16 panel: step 1's twelve arms from its committed lock and step 2's two at
+    the flies' pulses (not their megamat twins at 0.5 s), on E136's eight wirings; it refuses other names."""
+    import re
+    from experiments import E176_threshold_accommodation as E
+    seen = []
+    monkeypatch.setattr(E, 'load_variant_run', lambda pt: seen.append((pt.arm, pt.panel, pt.wiring)) or 'run')
+    monkeypatch.setattr(E, 'step2_point', lambda lock: (5.424690937011326, 0.5, 't'))
+    S._e176_arms.cache_clear()
+    try:
+        arms = S._e176_arms()
+        assert len(arms) == 13
+        assert arms[-1] == 'calyx1000-kk0-a500t'
+        assert {'family-a50h', 'calyx1000-a150t', 'family-a500t', 'calyx1000-a500t'} <= set(arms)
+        assert S.SOURCES['E176']('calyx1000-a500t', 'P3') == 'run'
+        assert S.SOURCES['E176']('calyx1000-kk0-a500t', 'real') == 'run'
+        assert seen == [('E176:calyx1000-a500t@record', 'apl16', 'P3'),
+                        ('E176:calyx1000-kk0-a500t@record', 'apl16', 'real')]
+        for bad in ('calyx1000-a500t-p05', 'calyx1000-kk0-a500t-p05', 'family', 'E176:family-a50h@record',
+                    'calyx1000_a500t', 'fitted'):
+            with pytest.raises(ValueError):
+                S.SOURCES['E176'](bad, 'P3')
+        for arm in arms:
+            name = f'stage__E176__{arm}'
+            assert S.parse_stage(name) == ('E176', arm, None)
+            assert re.fullmatch(r'[A-Za-z0-9_.-]+', name)
+            assert S.wirings('E176', arm) == S.wirings()
+    finally:
+        S._e176_arms.cache_clear()
+
 def test_e170_loader_passes_the_point(monkeypatch):
     """E170's source reads the start and the twin's point through its `load_point_run`, the arm as the experiment names
     it ('E170:<arm>'), on the APL16 panel, and refuses the arms that have no APL16 read on the pages."""
