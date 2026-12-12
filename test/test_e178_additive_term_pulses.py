@@ -1010,3 +1010,21 @@ def test_step0_scoring_check_within(tmp_path):
     assert r['to3']['within'] and not r['to0p5']['within'] and r['to0p5']['max_abs_diff'] == pytest.approx(0.002)
     r = M.step0_scoring_check(sc[sc.wiring != 'P1'], tmp_path / 's.csv')
     assert not r['to3']['within'] and r['to3']['n_wirings'] == 7
+
+
+def test_pn_dendrite_errors_read_a_pn_only_run_as_stage_loss_reads_a_full_one():
+    from experiments import E136_stage_population_fit as F
+    from test_e136_stage_population_fit import LOCK, _planted_runs, planted_full
+    runs = _planted_runs()
+    flies = F.Flies('fit', ('pn_dendrite',), full=planted_full())
+    want = F.StageLoss(('pn_dendrite',), flies, LOCK, split=False)(runs)
+    got = M.pn_dendrite_errors(F, runs, flies, LOCK)
+    assert set(got) == set(runs) | {'common'} and got['common'] == want['pn_dendrite_error']
+    assert all(got[w] == want[f'pn_dendrite_error_{w}'] for w in runs)
+    # the port's PN-only runs of the same windows: E136's StageLoss stops on the KC response rates (step 0's failure
+    # at d6f9151), and pn_dendrite_errors reads them as the full runs
+    ports = {w: M.port_run(r.conditions['on']['pn_win'], r.conditions['on']['pn_pre'], w, f'x_{w}')
+             for w, r in runs.items()}
+    with pytest.raises(KeyError, match='responses'):
+        F.StageLoss(('pn_dendrite',), flies, LOCK, split=False)(ports)
+    assert M.pn_dendrite_errors(F, ports, flies, LOCK) == got

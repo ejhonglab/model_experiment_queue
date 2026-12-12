@@ -980,6 +980,22 @@ def port_run(win: pd.DataFrame, pre: pd.DataFrame, wiring: str, tag: str):
                       conditions={'on': st}, settled=True)
 
 
+def pn_dendrite_errors(F, runs: Mapping[str, object], flies, lock134: Mapping) -> Dict[str, float]:
+    """The PN dendrites' population error of each wiring's run and of the wirings' mean views ('common'), as E136's
+    `StageLoss` on the PN dendrites alone gives them ('pn_dendrite_error_<wiring>', 'pn_dendrite_error'): its reading
+    (`StageLoss.read`, each wiring's seed index) and its error column against `flies`' references. Its call is not used
+    because it adds the KC response rates, which a PN-only run (`port_run`) does not have."""
+    from kcq import population_fit as PF
+    st = 'pn_dendrite'
+    reads = F.StageLoss((st,), flies, lock134, split=False).read(runs)
+    pops = [reads[w].populations[(st, flies.panel, 'on')] for w in runs]
+    tab = PF.wirings_as_flies(pops, flies.reference(st, list(pops[0].values.columns)))
+    col = F.error_column(st, flies.views)
+    out = {str(w): float(tab.loc[pop.name, col]) for w, pop in zip(runs, pops)}
+    out['common'] = float(tab.loc['common', col])
+    return out
+
+
 def step0_bases_check(stage, points: Mapping[str, dict], dirs: Optional[Sequence[Path]] = None) -> pd.DataFrame:
     """E175's saved PN windows of its three bases against the port's (megamat at 3 s, APL on and off, every window its
     lock names, the settled pre-odor means and the window of record '<pn>_win'), on every wiring where saved: per
@@ -1049,9 +1065,10 @@ def step0_scoring_check(scores: pd.DataFrame, path: Optional[Path] = None) -> di
 def part_step0(log=print) -> dict:
     """Step 0 (no mushroom-body simulation): the PN stage alone at the 3 s pulse (`step0_stage`), at each point of
     `step0_points`: the PN dendrites over each window of STEP0_WINDOWS, less the settled pre-odor mean, read as E175
-    reads a run's PN dendrites (`port_run`, E136's StageLoss on each wiring's seed index, strength by odor) against the
-    held-out half, the fit half and all flies (step0.csv: per point, window, half and wiring; step0_summary.csv: the
-    means over T and over the eight); the PN spontaneous rate beside; E175's saved PN windows of the three bases
+    reads a run's PN dendrites (`port_run`, `pn_dendrite_errors`: E136's StageLoss's reading and error on each
+    wiring's seed index, strength by odor) against the held-out half, the fit half and all flies (step0.csv: per
+    point, window, half and wiring; step0_summary.csv: the means over T and over the eight); the PN spontaneous rate
+    beside; E175's saved PN windows of the three bases
     returned (`step0_bases_check`, step0_bases.csv) and its score of the family's PN dendrites (`step0_scoring_check`);
     step0.json, with 'quotable' where both hold. It runs under the committed lock and rulings (point step0_terms: after
     the ruling), and describes and names nothing."""
@@ -1075,11 +1092,11 @@ def part_step0(log=print) -> dict:
             for wname in STEP0_WINDOWS:
                 runs = {w: port_run(wins[wname], pre, w, f'{name}_{wname}_{w}') for w in F.WIRINGS}
                 for half in STEP0_HALVES:
-                    sc = Fm.StageLoss(('pn_dendrite',), flies[half], lock134, split=False)(runs)
+                    sc = pn_dendrite_errors(Fm, runs, flies[half], lock134)
                     for w in F.WIRINGS:
                         rows.append(dict(point=name, kind=pt['kind'], term=pt.get('term'), gain=pt.get('gain'),
                                          base=pt.get('base'), window=wname, half=half or 'all', wiring=w,
-                                         pn_dendrite=float(sc[f'pn_dendrite_error_{w}']),
+                                         pn_dendrite=sc[w],
                                          pn_inhadd=float(pt['pn_kws'].get('pn_inhadd', stage.sp.pn_inhadd)),
                                          pn_inhsc=float(pt['pn_kws'].get('pn_inhsc', stage.sp.pn_inhsc))))
             log(f'step0 {name} read ({time.time() - t0:.0f} s)')
