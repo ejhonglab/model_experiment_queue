@@ -1,0 +1,884 @@
+{
+ "experiment": "E177_bouton_depletion_pulses",
+ "part": "lock",
+ "script": "experiments/E177_bouton_depletion_pulses.py",
+ "entry": "experiment_priorities.md item E177 (planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-12 03:48; moved by hal 2026-12-12 04:11 on Tom's words of 2026-12-10 11:20; claimed by viki 2026-12-12 04:14)",
+ "plan_note": "notes/new_directions_2026-12-12_answer.md",
+ "canonical_name": "the depletion at the PN boutons under the weaker normalization, at both pulses",
+ "commits": {
+  "queue_commit": "dbeff0df35418b281a9aff79012b4b479ad9044f",
+  "queue_dirty": false,
+  "pyolfsysm_commit": "cde8ac3f25a4521cde33a62b987e46c966b16003",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ },
+ "olfsysm": {
+  "git_hash": "cde8ac3f25a4521cde33a62b987e46c966b16003",
+  "git_dirty": 0,
+  "cpp_dirty": 0,
+  "source_sha256": "1efc249f56e76d223494c041622b857ac337ea4e7f5507752c9fe63557a4b29e",
+  "build_host": "viki"
+ },
+ "arms": {
+  "definition": "bouton depletion at release probability 0.01 and 0.03 with recovery over 1 s (E175's dep0.01 and dep0.03, E82's B3 settings), at the family's calyx at the additive term 1000 and at the fitted model's point",
+  "slowed": "the same two steady states (the product of release probability and recovery) with recovery over 3 s, at the calyx at 1000 (OPEN_POINTS slowed_release_probability)",
+  "steady": {
+   "dep0.01": 0.01,
+   "dep0.03": 0.03,
+   "dep0.02": 0.02
+  },
+  "recovery": 1.0,
+  "slow_recovery": 3.0,
+  "bases": [
+   "calyx1000",
+   "fitted"
+  ],
+  "specs": [
+   {
+    "name": "calyx1000-dep0.01",
+    "base": "calyx1000",
+    "steady": "dep0.01",
+    "steady_product": 0.01,
+    "bouton_ves_p": 0.01,
+    "bouton_tau_r": 1.0,
+    "pulse": null,
+    "pulse_key": "flies",
+    "slowed": false,
+    "twin": null,
+    "kws": {
+     "bouton_ves_p": 0.01,
+     "bouton_tau_r": 1.0
+    }
+   },
+   {
+    "name": "calyx1000-dep0.01-p05",
+    "base": "calyx1000",
+    "steady": "dep0.01",
+    "steady_product": 0.01,
+    "bouton_ves_p": 0.01,
+    "bouton_tau_r": 1.0,
+    "pulse": 0.5,
+    "pulse_key": "half",
+    "slowed": false,
+    "twin": null,
+    "kws": {
+     "bouton_ves_p": 0.01,
+     "bouton_tau_r": 1.0
+    }
+   },
+   {
+    "name": "calyx1000-dep0.01-r3",
+    "base": "calyx1000",
+    "steady": "dep0.01",
+    "steady_product": 0.01,
+    "bouton_ves_p": 0.0033333333333333335,
+    "bouton_tau_r": 3.0,
+    "pulse": null,
+    "pulse_key": "flies",
+    "slowed": true,
+    "twin": "calyx1000-dep0.01",
+    "kws": {
+     "bouton_ves_p": 0.0033333333333333335,
+     "bouton_tau_r": 3.0
+    }
+   },
+   {
+    "name": "calyx1000-dep0.03",
+    "base": "calyx1000",
+    "steady": "dep0.03",
+    "steady_product": 0.03,
+    "bouton_ves_p": 0.03,
+    "bouton_tau_r": 1.0,
+    "pulse": null,
+    "pulse_key": "flies",
+    "slowed": false,
+    "twin": null,
+    "kws": {
+     "bouton_ves_p": 0.03,
+     "bouton_tau_r": 1.0
+    }
+   },
+   {
+    "name": "calyx1000-dep0.03-p05",
+    "base": "calyx1000",
+    "steady": "dep0.03",
+    "steady_product": 0.03,
+    "bouton_ves_p": 0.03,
+    "bouton_tau_r": 1.0,
+    "pulse": 0.5,
+    "pulse_key": "half",
+    "slowed": false,
+    "twin": null,
+    "kws": {
+     "bouton_ves_p": 0.03,
+     "bouton_tau_r": 1.0
+    }
+   },
+   {
+    "name": "calyx1000-dep0.03-r3",
+    "base": "calyx1000",
+    "steady": "dep0.03",
+    "steady_product": 0.03,
+    "bouton_ves_p": 0.01,
+    "bouton_tau_r": 3.0,
+    "pulse": null,
+    "pulse_key": "flies",
+    "slowed": true,
+    "twin": "calyx1000-dep0.03",
+    "kws": {
+     "bouton_ves_p": 0.01,
+     "bouton_tau_r": 3.0
+    }
+   },
+   {
+    "name": "fitted-dep0.01",
+    "base": "fitted",
+    "steady": "dep0.01",
+    "steady_product": 0.01,
+    "bouton_ves_p": 0.01,
+    "bouton_tau_r": 1.0,
+    "pulse": null,
+    "pulse_key": "flies",
+    "slowed": false,
+    "twin": null,
+    "kws": {
+     "bouton_ves_p": 0.01,
+     "bouton_tau_r": 1.0
+    }
+   },
+   {
+    "name": "fitted-dep0.01-p05",
+    "base": "fitted",
+    "steady": "dep0.01",
+    "steady_product": 0.01,
+    "bouton_ves_p": 0.01,
+    "bouton_tau_r": 1.0,
+    "pulse": 0.5,
+    "pulse_key": "half",
+    "slowed": false,
+    "twin": null,
+    "kws": {
+     "bouton_ves_p": 0.01,
+     "bouton_tau_r": 1.0
+    }
+   },
+   {
+    "name": "fitted-dep0.03",
+    "base": "fitted",
+    "steady": "dep0.03",
+    "steady_product": 0.03,
+    "bouton_ves_p": 0.03,
+    "bouton_tau_r": 1.0,
+    "pulse": null,
+    "pulse_key": "flies",
+    "slowed": false,
+    "twin": null,
+    "kws": {
+     "bouton_ves_p": 0.03,
+     "bouton_tau_r": 1.0
+    }
+   },
+   {
+    "name": "fitted-dep0.03-p05",
+    "base": "fitted",
+    "steady": "dep0.03",
+    "steady_product": 0.03,
+    "bouton_ves_p": 0.03,
+    "bouton_tau_r": 1.0,
+    "pulse": 0.5,
+    "pulse_key": "half",
+    "slowed": false,
+    "twin": null,
+    "kws": {
+     "bouton_ves_p": 0.03,
+     "bouton_tau_r": 1.0
+    }
+   }
+  ],
+  "part_d_extra": [
+   {
+    "name": "calyx1000-dep0.02",
+    "base": "calyx1000",
+    "steady": "dep0.02",
+    "steady_product": 0.02,
+    "bouton_ves_p": 0.02,
+    "bouton_tau_r": 1.0,
+    "pulse": null,
+    "pulse_key": "flies",
+    "slowed": false,
+    "twin": null,
+    "kws": {
+     "bouton_ves_p": 0.02,
+     "bouton_tau_r": 1.0
+    }
+   },
+   {
+    "name": "calyx1000-dep0.02-p05",
+    "base": "calyx1000",
+    "steady": "dep0.02",
+    "steady_product": 0.02,
+    "bouton_ves_p": 0.02,
+    "bouton_tau_r": 1.0,
+    "pulse": 0.5,
+    "pulse_key": "half",
+    "slowed": false,
+    "twin": null,
+    "kws": {
+     "bouton_ves_p": 0.02,
+     "bouton_tau_r": 1.0
+    }
+   }
+  ],
+  "e175_arms": {
+   "calyx1000-dep0.01": {
+    "bouton_ves_p": 0.01,
+    "bouton_tau_r": 1.0
+   },
+   "calyx1000-dep0.03": {
+    "bouton_ves_p": 0.03,
+    "bouton_tau_r": 1.0
+   }
+  }
+ },
+ "pulses": {
+  "flies": {
+   "megamat": 3.0,
+   "apl16": 2.0,
+   "validation2": 3.0,
+   "mixtures": 3.0
+  },
+  "half": 0.5,
+  "tail": 0.25
+ },
+ "runner": {
+  "script": "experiments/E175_flies_pulse_stages.py",
+  "lock_sha256": "72943f0dbd0bfd5f992a9ec7d43ccd6b82d03a8e4279fbbc4dad6b4ecbfd3b94",
+  "rulings_sha256": "e61dba0b8d27a54a9e42239ce88a5d9dd3a025c0bd5b8469c50fd30061aa5096",
+  "windows": {
+   "flies": {
+    "megamat": {
+     "windows": {
+      "onset": [
+       0.0,
+       0.5
+      ],
+      "early": [
+       0.5,
+       1.0
+      ],
+      "mid": [
+       1.0,
+       2.0
+      ],
+      "late": [
+       2.0,
+       3.0
+      ],
+      "remy": [
+       0.5,
+       2.5
+      ],
+      "record": [
+       0.5,
+       3.0
+      ],
+      "lab": [
+       0.0,
+       3.0
+      ]
+     },
+     "record": {
+      "pn": "lab",
+      "bouton": "record",
+      "claw": "record",
+      "apl": "record"
+     }
+    },
+    "apl16": {
+     "windows": {
+      "onset": [
+       0.0,
+       0.5
+      ],
+      "early": [
+       0.5,
+       1.0
+      ],
+      "mid": [
+       1.0,
+       2.0
+      ],
+      "pulse": [
+       0.5,
+       2.0
+      ],
+      "lab": [
+       0.0,
+       2.0
+      ]
+     },
+     "record": {
+      "pn": "lab",
+      "bouton": "pulse",
+      "claw": "pulse",
+      "apl": "pulse"
+     }
+    },
+    "validation2": {
+     "windows": {
+      "onset": [
+       0.0,
+       0.5
+      ],
+      "early": [
+       0.5,
+       1.0
+      ],
+      "mid": [
+       1.0,
+       2.0
+      ],
+      "late": [
+       2.0,
+       3.0
+      ],
+      "remy": [
+       0.5,
+       2.5
+      ],
+      "record": [
+       0.5,
+       3.0
+      ],
+      "lab": [
+       0.0,
+       3.0
+      ]
+     },
+     "record": {
+      "pn": "lab",
+      "bouton": "record",
+      "claw": "record",
+      "apl": "record"
+     }
+    },
+    "mixtures": {
+     "windows": {
+      "onset": [
+       0.0,
+       0.5
+      ],
+      "early": [
+       0.5,
+       1.0
+      ],
+      "mid": [
+       1.0,
+       2.0
+      ],
+      "late": [
+       2.0,
+       3.0
+      ],
+      "remy": [
+       0.5,
+       2.5
+      ],
+      "record": [
+       0.5,
+       3.0
+      ],
+      "lab": [
+       0.0,
+       3.0
+      ]
+     },
+     "record": {
+      "pn": "lab",
+      "bouton": "record",
+      "claw": "record",
+      "apl": "record"
+     }
+    }
+   },
+   "half": {
+    "windows": {
+     "onset": [
+      0.0,
+      0.5
+     ]
+    },
+    "record": {},
+    "reading": "E134's: the stages over the whole 0.5 s, the onset window beside (E175's part I, E176's twins)"
+   }
+  },
+  "bases": {
+   "family": {
+    "z": {},
+    "description": "the unrefitted family: C2's breadth-2 APL-effect fit (E67) on E72 part B's eight wirings, each at its held megamat point (E134), the antennal lobe at olfsysm's default (pn_inhadd 31.4)"
+   },
+   "calyx1000": {
+    "z": {
+     "aplpn": 0.0,
+     "kckc": 0.0,
+     "inhadd": 3.4606671705548937,
+     "inhsc": 0.0
+    },
+    "description": "the family's calyx at the additive term 1000 of the antennal lobe's normalization (E139's F_inhadd1000: pn_inhadd 1000, pn_inhsc by E77's inhsc_for, the family's calyx factors)"
+   },
+   "fitted": {
+    "z": {
+     "aplpn": -1.8640963510369546,
+     "kckc": 1.1748794887777576,
+     "inhadd": 3.477822174445807,
+     "inhsc": 0.08950048164176685
+    },
+    "description": "the fitted model's point: E136's A1 at its classed point on strength by odor (pn_inhadd 1017, PN gain x1.09, APL->bouton x0.155, KC-KC x3.24)"
+   }
+  },
+  "hold": {
+   "form": "E139's hold: E136's hold_at of the base's E136 arm on the wiring's held megamat point, both rates held exactly (E77's hold_rates: the threshold with APL off, then the tied APL scales) at E136's read_targets, at the pulse",
+   "targets": {
+    "megamat": "E134's held_targets (APL on 0.0915; APL off by the wiring's own ratio)",
+    "apl16": "the wiring's own fit's two counts",
+    "validation2": "the lock's rate of its flies with the wiring's own ratio",
+    "mixtures": "E134's held mixture rate with the wiring's own ratio"
+   },
+   "breadth": "held at the lab input's at the 0.5 s pulse (E83's wiring_parts)",
+   "apl_bracket": [
+    0.1,
+    10.0
+   ]
+  }
+ },
+ "references": {
+  "text": "the unrefitted family at the same pulse for E139's classes; the arm's own base for 'free'; the fitted model at the same pulse for 'stands in for the rise'",
+  "flies": {
+   "family": "E175's reads of family",
+   "calyx1000": "E175's reads of calyx1000",
+   "fitted": "E175's reads of fitted"
+  },
+  "half": {
+   "family": "E136's family (E134's megamat and mixture runs, E90's part B, E136's validation2 reads)",
+   "calyx1000": "E139's F_inhadd1000 (its APL16 runs E102's: OPEN_POINTS half_calyx_apl16)",
+   "fitted": "E136's A1 (S wirings its fit's best evaluation)"
+  }
+ },
+ "spreads": {
+  "flies": "E175's: the SD over E175's family's eight wirings at the flies' pulses",
+  "half": "E139's classes.json 'spreads' at 0.5 s (OPEN_POINTS spreads_half)"
+ },
+ "classes": {
+  "text": {
+   "e139": "'improves', 'holds', 'megamat only', 'one stage at another's cost': E139's (E136's classify on T against the held-out half, the guard on every view), against the unrefitted family at the same pulse",
+   "free": "E175's is_free, against the arm's own base at the same pulse",
+   "stands_in": "E176's stands_in: megamat's stage error within 0.020 of the fitted model's at the same pulse, and no held-out panel worse than the fitted model's by more than its spread; the arms at the calyx at 1000",
+   "returns_hold": "a depletion at the fitted model is 'holds' at the flies' pulses",
+   "carries": "at recovery over 3 s megamat's stage error, or the APL16 somata with APL on, differ from the 1 s twin's by more than the bar or the spread, on 6 of 8 wirings with one sign",
+   "gives_the_fall": "E175's gives_the_fall (E173's intervals at the boutons and claws, 6 of 8 wirings)",
+   "bounds_late": "E175's bounds_late (APL off at the 2 s pulse, the late share under half its base's, the level 79)"
+  },
+  "bars": {
+   "flies": 0.03,
+   "half": 0.02
+  },
+  "margin_se": 2.0,
+  "wirings": [
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ],
+  "half": "held",
+  "measure": "strength (E139's)",
+  "stands_in_bar": 0.02,
+  "carry_min_wirings": 6,
+  "bound_level": 79,
+  "bound_level_source": "E175's lock (sha256 72943f0dbd0bfd5f992a9ec7d43ccd6b82d03a8e4279fbbc4dad6b4ecbfd3b94)",
+  "late_share_factor": 0.5,
+  "fall_min_wirings": 6
+ },
+ "gate": "Strength by odor alone, at each pulse apart: megamat's stage error on T against the held-out half. An arm improves where it lies under its reference by more than two standard errors (0.020 at 0.5 s, 0.030 at the flies' pulse), with no megamat stage and no held-out panel worse beyond its spread. Sharing and breadth go beside. Nothing is chosen.",
+ "outcomes": {
+  "z": "An identity fails (1 in 20). It stops.",
+  "a": "An arm holds at the flies' pulses (2 in 5). It is the first setting that does. It goes to Tom and Yang beside the open decision, with its class at the half-second pulse and what is hard to defend. It is read as a population of model flies and through the flies' sampling for a near-tie. No base is named.",
+  "b": "Megamat only at the flies' pulses: a panel pays (2 in 5). The note names the panel. The depletion's gain is then the APL16 somata's, where the lead was seen.",
+  "c": "No arm improves with its hold met (1 in 8).",
+  "d": "An arm holds at the half-second pulse (1 in 5). Under the reading of record the weaker normalization would keep the held-out somata without the rise of the inhibition among KCs. It goes to Tom and Yang.",
+  "e": "A depletion stands in for the rise at a pulse (1 in 4).",
+  "f": "It returns the fitted model's hold (1 in 3).",
+  "g": "The time course carries it (1 in 3). If it does not, the gain is the steady state's compression, and a static form at the boutons would be the lighter stand-in: a new proposal.",
+  "h": "A slowed arm gives the flies' fall (1 in 5).",
+  "i": "A hold fails. That arm has no class, and the letter does not wait on it."
+ },
+ "outcome_order": [
+  "z",
+  "a",
+  "b",
+  "c"
+ ],
+ "outcomes_beside": [
+  "d",
+  "e",
+  "f",
+  "g",
+  "h",
+  "i"
+ ],
+ "realism": "Reported, not optimized. The four bands for every APL16 read at both pulses, with any flag posted as 'Realism flag:'. Named in advance as hard to defend: release probability 0.03 with recovery over 1 s, whose sustained output saturates at 33 Hz, under the boutons' median spontaneous rate of 44 Hz; a recovery of 1 s or 3 s with no measurement cited; a hold that takes the KC threshold to about a third of its base's and APL->KC to 2.2 times it. The fitted model's standing terms: KC-KC at x3.24 with no named carrier, and APL->bouton at x0.155. No bound: on record the largest spike count with APL off at 2 s is 139 with depletion at 0.03, above the level of 79.",
+ "apl_effect": "the APL-effect statistics of every APL16 read at both pulses (E139's apl_effect_parts, raw counts; a held-out test, gating nothing)",
+ "score": "at each pulse: megamat's stage error with every stage and view, the panels, the bands, the late firing, the responders late over early (the flies' pulses), the APL effect; the co-response a description; the somata with and without aa's entry",
+ "tested_on": "the arms are fixed beforehand, and none is named on a panel; the lead was seen on the APL16 somata at the 2 s pulse, so that reading is no clean test of it; validation2, the mixtures and the half-second pulse are; the mixtures are read and not fitted",
+ "concentrations": {
+  "megamat": "10^-3",
+  "apl16": "Model ORN input for paa (-3 in data vs -4 in ORN input), -aPine (-2 in data vs -1.5 in ORN input), euc (-2 in data vs -1.75 in ORN input) is within 1 log10 unit of, but not at, the concentration Yang used (allowed by Tom's rule); results involving these odors are approximate."
+ },
+ "reads": {
+  "A": {
+   "groups": [
+    {
+     "arm": "calyx1000-dep0.01",
+     "panels": [
+      "validation2",
+      "mixtures"
+     ]
+    },
+    {
+     "arm": "calyx1000-dep0.03",
+     "panels": [
+      "validation2",
+      "mixtures"
+     ]
+    },
+    {
+     "arm": "fitted-dep0.01",
+     "panels": [
+      "megamat",
+      "apl16"
+     ]
+    },
+    {
+     "arm": "fitted-dep0.03",
+     "panels": [
+      "megamat",
+      "apl16"
+     ]
+    }
+   ],
+   "n_reads": 64
+  },
+  "B": {
+   "groups": [
+    {
+     "arm": "calyx1000-dep0.01-p05",
+     "panels": [
+      "megamat",
+      "apl16",
+      "validation2",
+      "mixtures"
+     ]
+    },
+    {
+     "arm": "calyx1000-dep0.03-p05",
+     "panels": [
+      "megamat",
+      "apl16",
+      "validation2",
+      "mixtures"
+     ]
+    },
+    {
+     "arm": "fitted-dep0.01-p05",
+     "panels": [
+      "megamat"
+     ]
+    },
+    {
+     "arm": "fitted-dep0.03-p05",
+     "panels": [
+      "megamat"
+     ]
+    }
+   ],
+   "n_reads": 80
+  },
+  "C": {
+   "groups": [
+    {
+     "arm": "calyx1000-dep0.01-r3",
+     "panels": [
+      "megamat",
+      "apl16"
+     ]
+    },
+    {
+     "arm": "calyx1000-dep0.03-r3",
+     "panels": [
+      "megamat",
+      "apl16"
+     ]
+    }
+   ],
+   "n_reads": 32
+  },
+  "D": {
+   "max_reads": 112,
+   "held_out": {
+    "flies": [
+     "validation2",
+     "mixtures"
+    ],
+    "half": [
+     "validation2",
+     "mixtures",
+     "apl16"
+    ]
+   },
+   "extra": {
+    "arm": {
+     "flies": "calyx1000-dep0.02",
+     "half": "calyx1000-dep0.02-p05"
+    },
+    "panels": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "order": [
+     "flies",
+     "half"
+    ]
+   },
+   "rule": "for a fitted-model arm that improves on megamat at a pulse with its hold met: its held-out panels at that pulse; only if 0.03 holds at a pulse where 0.01 does not: release probability 0.02 at the calyx at 1000 on that pulse's four panels (at most one pulse)"
+  },
+  "order": "per wiring group (T first, then S), per arm, per panel, the group's wirings",
+  "tag": "<arm>_<panel>_<wiring>",
+  "claims": "results/E177_bouton_depletion_pulses/claims/<tag>/claim.json"
+ },
+ "wirings": {
+  "S": [
+   "real",
+   "P1",
+   "P2",
+   "M1"
+  ],
+  "T": [
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ]
+ },
+ "probe": {
+  "source": "notes/new_directions_2026-12-12_answer.md",
+  "values": {
+   "family": [
+    1.0227,
+    1.177
+   ],
+   "calyx1000": [
+    1.2096,
+    1.1133
+   ],
+   "fitted": [
+    1.1295,
+    1.1301
+   ],
+   "calyx1000-dep0.01": [
+    1.1115,
+    1.0544
+   ],
+   "calyx1000-dep0.03": [
+    1.0087,
+    0.9988
+   ],
+   "calyx1000-ceil3": [
+    1.2862,
+    1.2658
+   ],
+   "family-dep0.01": [
+    0.9596,
+    1.0878
+   ],
+   "family-dep0.03": [
+    0.9203,
+    1.0605
+   ],
+   "family-ceil3": [
+    0.9977,
+    1.1241
+   ]
+  },
+  "tol": 0.001,
+  "reading": "the APL16 somata, strength by odor, the mean over T of E175's rows of record, APL on / off"
+ },
+ "step0": {
+  "files": {
+   "step0.json": {
+    "path": "/local/tensor/Tom/claude_kc_remapping/results/E177_bouton_depletion_pulses/step0.json",
+    "sha256": "47a1e26377972a887c148e72f846409332e3613cf0a7bb5feee0a7bf95678877"
+   },
+   "step0_values.csv": {
+    "path": "/local/tensor/Tom/claude_kc_remapping/results/E177_bouton_depletion_pulses/step0_values.csv",
+    "sha256": "6399722a00e48e38e8e02da18b896f85ee837a7999a18203598fd111a8740ab5"
+   },
+   "step0_classes.csv": {
+    "path": "/local/tensor/Tom/claude_kc_remapping/results/E177_bouton_depletion_pulses/step0_classes.csv",
+    "sha256": "7764d3716490c2406411f59be0a71ffc8289ae64795ef83acc9e30d0bed96b29"
+   }
+  },
+  "probe_all_within": true,
+  "entry_all_within": true
+ },
+ "inputs": {
+  "megamat": "6f445280a985f79664b2458b53a5558fd1710652110d91a50d33fcfc36f981c3",
+  "validation2": "3bb301a452178322c2e5c5762f03c753a2f602175423192597722af27c660aef",
+  "mixtures": "944a195bbf008fb3da9696886fb77cdf945e7c4ad55c18b25ed802aa7dd16a2e",
+  "apl16": "b021134aaff83d7726d1e7b2f5dd5a4fbe01dbc824a71102a604fb2495d434e1"
+ },
+ "rests_on": {
+  "experiments/E175_flies_pulse_stages.py": {
+   "path": "experiments/E175_flies_pulse_stages.py",
+   "sha256": "61dbb1c1296efbf7e97c7dd8d93cd1fed99cb01df3e691ad416a2a154a1d59f8"
+  },
+  "experiments/E134_lock.json": {
+   "path": "experiments/E134_lock.json",
+   "sha256": "30015d97ea916ae42ad5c8e85535604fc9ee431b04ad27e260c71fca8636f92c"
+  },
+  "experiments/E136_stage_population_fit.py": {
+   "path": "experiments/E136_stage_population_fit.py",
+   "sha256": "1a98fc028a07cfc6652a7e058fd5d69fe32ab6dd71c144bfb6f85de99e4791da"
+  },
+  "experiments/E139_normalization_ladder.py": {
+   "path": "experiments/E139_normalization_ladder.py",
+   "sha256": "70a6c1ce5c6b844a960788ed2fbf0dc97c5a18ce4396bc861926777616f4dbde"
+  },
+  "experiments/E82_protocol_runs.py": {
+   "path": "experiments/E82_protocol_runs.py",
+   "sha256": "477150f76abcea751d018a5d82ec85e19540e7ab49c73187e0b7bcde8897ec51"
+  },
+  "experiments/E90_model_stages.py": {
+   "path": "experiments/E90_model_stages.py",
+   "sha256": "168e046c94da6251f469dccb416838c69614b35082945fc959367bfff7d5e76b"
+  },
+  "experiments/E173_lock.json": {
+   "path": "experiments/E173_lock.json",
+   "sha256": "14828e0ada6148994dcbf09cdc29b813721369a3470a084ee8d86e16854aa2e8"
+  },
+  "experiments/E134_population_baseline.py": {
+   "path": "experiments/E134_population_baseline.py",
+   "sha256": "6fe32849165d02149ac82f7eb6ce2a82693ba17deb250ed9bfccd2b1e8561eda"
+  },
+  "experiments/E77_input_screen.py": {
+   "path": "experiments/E77_input_screen.py",
+   "sha256": "2ba0c43edc56254f4e59253adcf7ed358fd1d0759c552bdb0808bbcde2490a6f"
+  },
+  "experiments/E83_cross_wiring_fit.py": {
+   "path": "experiments/E83_cross_wiring_fit.py",
+   "sha256": "2d4e7da330410615589a19075b57b779647c4848c12f66b259fb0a294da766ad"
+  },
+  "kcq/stage_readings.py": {
+   "path": "kcq/stage_readings.py",
+   "sha256": "9078bb7abb2b555a10243b7d07f9a32d2ab3d669f857d0dc513669b1f9cebc13"
+  },
+  "experiments/E175_lock.json": {
+   "path": "experiments/E175_lock.json",
+   "sha256": "dbeece254e6e81dd9f40976b88b99f8ac9d1a514147a1dedc066338c4a7cf30b"
+  }
+ },
+ "open_points": [
+  {
+   "id": "pool_settling",
+   "point": "whether a bouton's pool has settled before the odor at a recovery of 3 s (the planner's note): olfsysm starts each odor's pool at its first KC step (p.time.start, -0.5 s) at the steady state of the bouton's uninhibited spontaneous rate (sample_PN_spont, -0.25 to 0 s; olfsysm.hpp on bouton_ves_p), while with APL on the boutons are inhibited before the odor (E175's calyx1000 megamat P3, the mean bouton rate over -0.5 to 0 s: 6.96 Hz with APL on, 9.16 Hz with APL off); the pool then relaxes towards a higher steady state with time constant 1 / (1 / tau_r + p r): about 2.8 s at recovery over 3 s (0.9 s at 1 s), so about 84 % of the starting gap remains at the odor's onset (about 57 % at 1 s); from mean rates, that gap is about 2 % of the pool at p tau_r = 0.01 and 5 % at 0.03, and the slowed arm and its 1 s twin start the odor about 0.5 % and 1.4 % of the pool apart; with APL off the pool starts where it stays",
+   "chosen": "read as olfsysm runs it: the pre-odor is not lengthened (fit_mb_model takes time_stim_end and time_end only; the start is olfsysm's -0.5 s); 'the time course carries it' then includes the pre-odor gap, named beside its class; every read saves the boutons over -0.5 to 0 s and -0.25 to 0 s, so the gap is measured read by read without a simulation",
+   "why": "a longer pre-odor needs a new olfsysm or mb_model option, which the entry rules out (no olfsysm change); the gap is small beside the depletion's own (the pool falls to 0.78 to 0.93 of full at the steady state); E175's depletion arms at 1 s carry the same kind of gap, smaller"
+  },
+  {
+   "id": "slowed_release_probability",
+   "point": "the slowed arms keep 'the same two steady states, the product of release probability and recovery', and the entry writes 'release probability 0.0033 and 0.01'",
+   "chosen": "the product kept exactly: 0.01 / 3 (0.003333...) and 0.03 / 3 = 0.01 with bouton_tau_r 3 s; arms calyx1000-dep0.01-r3 and calyx1000-dep0.03-r3, named by their 1 s twin's steady state",
+   "why": "0.0033 x 3 = 0.0099 is 1 % off the twin's steady state; the entry defines the arms by the product"
+  },
+  {
+   "id": "half_pulse_readings",
+   "point": "at 0.5 s 'those of the models as populations at every recorded stage (E134) and of E139' name no window or reference runs",
+   "chosen": "E134's reading of the whole half second: E175's simulate_read at pulse 0.5 with the onset window (0 to 0.5 s) beside and no record (as E175's part I and E176's twins), both rates held at E136's read_targets (E139's hold) on each panel; the references of record at 0.5 s: E136's family (E134's megamat and mixture runs, E90's part B on the APL16 input, E136's validation2 reads), E139's F_inhadd1000 (the calyx at 1000) and E136's A1 (the fitted model; its S wirings its fit's best evaluation, the classes read T)",
+   "why": "the readings every 0.5 s class of record was read with; part I checks the path against E139's run"
+  },
+  {
+   "id": "half_calyx_apl16",
+   "point": "at 0.5 s the calyx at 1000's APL16 reads of record (E139's F_inhadd1000 on the APL16 input) are E102's runs, which took the breadth behind APL->KC again at that rung; the depletion arms' APL16 reads at 0.5 s take E139's read path (the breadth held at the lab input's)",
+   "chosen": "'free' at 0.5 s and the base's APL16 somata read E139's F_inhadd1000 of record, as E139's classes read it, named as two read paths; the alternative is 8 reads of the calyx at 1000 on the APL16 input at 0.5 s through this path (about 20 min of a lane at viki's speed), added to part B on a ruling",
+   "why": "E139's classes at 0.5 s read the same mixture (the family's APL16 runs are E90's part B); 'free' then carries the breadth's difference beside the depletion's"
+  },
+  {
+   "id": "flies_only_classes",
+   "point": "'bounds the late firing' (APL off at the 2 s pulse), 'gives the flies' fall' (the windows to 3 s), 'returns the fitted model's hold' (at the flies' pulses) and 'the time course carries it' (part C) at the half-second pulse",
+   "chosen": "read at the flies' pulses only; at 0.5 s an arm has E139's classes, 'free' and 'stands in for the rise', and the others read 'not read at this pulse'",
+   "why": "their windows and their reads exist only at the flies' pulses; nothing is added to read them at 0.5 s"
+  },
+  {
+   "id": "stands_in_arms",
+   "point": "which arms 'stands in for the rise' reads",
+   "chosen": "the arms at the calyx at 1000 (no rise of the inhibition among KCs: KC-KC x1), the main two and part D's release probability 0.02 where read, at each pulse; the depletions at the fitted model keep the rise (KC-KC x3.24) and are not read for it; the slowed arms have no held-out panels and read 'not read'",
+   "why": "E176's class asks whether a candidate takes the rise's place in a model without it"
+  },
+  {
+   "id": "letter_arms",
+   "point": "which arms enter (a) to (d)",
+   "chosen": "the four arms (the two depletions at the two bases) at each pulse, with part D's release probability 0.02 where read; the slowed arms enter (g) and (h), and their E139 class (megamat and the APL16 input only) goes beside",
+   "why": "the entry's 'arms' are its definitions' arms; part C reads no held-out panel, so no slowed arm can 'hold'"
+  },
+  {
+   "id": "letter_complete",
+   "point": "when the letter is given",
+   "chosen": "once every arm of the letter at the flies' pulses has its E139 class read with its held-out panels (a fitted-model arm that 'improves' waits for part D), or has no class for a failed hold; then the first of (a) 'holds', (b) 'megamat only', (c) no arm 'improves' with its hold met; an arm that improves with its hold met but has no class (a band left) gives none of them, and the letter is then left to the planner, with the arm named; (z) at once where an identity fails",
+   "why": "the entry's order, as E176's letters wait for the classes they read"
+  },
+  {
+   "id": "part_d_improves",
+   "point": "part D's 'a fitted-model arm that improves on megamat at a pulse with its hold met'",
+   "chosen": "E136's classify's 'improves' against the family at that pulse (megamat's stage error under the family's by more than two standard errors on T against the held-out half, no megamat stage worse than its spread, the guard on every view), with every hold of the arm's reads at that pulse met; a band left on the APL16 input does not stop part D (the class is then 'no class', named)",
+   "why": "the entry's words; the held-out panels are what part D reads"
+  },
+  {
+   "id": "part_d_count",
+   "point": "release probability 0.02 'at a pulse where 0.01 does not' hold: at both pulses part D would be 144 reads, above the entry's 'up to 112'",
+   "chosen": "at most one pulse: the flies' pulse where it qualifies, else the half-second pulse (D_EXTRA_ORDER); '0.01 does not hold' where its class is read and is not 'holds', or it has no class for a failed hold",
+   "why": "the entry's count holds one pulse ('that pulse's four panels'); the flies' pulses lead the letter"
+  },
+  {
+   "id": "time_course_reading",
+   "point": "'differ from the 1 s twin's by more than the bar or the spread, on 6 of 8 wirings with one sign'",
+   "chosen": "per wiring the slowed arm minus its twin (the same steady state, recovery over 1 s) at the flies' pulses: megamat's stage error against the held-out half by more than 0.030 (the entry's bar at the flies' pulse), or the APL16 somata with APL on by more than their spread over E175's family's eight wirings; either reading on 6 of the 8 wirings with one sign (E175's moves); a count of 5 or 6 is a near-tie",
+   "why": "E175's 'the pulse moves a stage' read the same way; the bar is the entry's number"
+  },
+  {
+   "id": "failed_holds",
+   "point": "a failed hold, and a failed hold of a reference's read",
+   "chosen": "E139's rule (a bound of the bracket, or a response rate more than 0.5 % from its target, E175's failed_holds) on any of an arm's reads at a pulse takes that arm's classes at that pulse ('no class: a hold fails', outcome (i)); a failed hold among E175's reads of a reference that a class reads makes the letter wait for a planner's word (E175's ruling)",
+   "why": "the entry's (i): the letter does not wait on an arm; a reference with a failed hold is no reference"
+  },
+  {
+   "id": "spreads_half",
+   "point": "'E139's spreads at 0.5 s' for the guard on every view, which E139 does not record",
+   "chosen": "E139's classes.json 'spreads' of record for the measure and the held-out panels; the guard's spreads on every view the SD over E136's family's eight wirings at 0.5 s, as E139 computed them",
+   "why": "E139's own computation; its record keeps the measure's"
+  },
+  {
+   "id": "step0_guard",
+   "point": "step 0 classes from E175's saved tables, which hold strength by odor only (score_megamat.csv's rows; the guard's views are not saved)",
+   "chosen": "E139's class there without rule 3's guard on every view, named; the score reads the guard from the runs",
+   "why": "step 0 reads saved tables only"
+  }
+ ],
+ "host": "viki",
+ "time": "2026-12-12 04:40",
+ "sha256": "86db2f405f213264a061e248139846a67d7de08fd9b8f941cd546d0a1b5547cb",
+ "draft": true,
+ "draft_note": "a draft for viki's planner: the lock record is made once (--part lock), after hal's fix to E136's _append_row lands and before part I, and replaces this draft; require_lock refuses a draft"
+}
