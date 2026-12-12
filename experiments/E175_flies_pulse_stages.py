@@ -999,9 +999,11 @@ def save_read(pt: ReadPt, arm: Arm, z: Mapping[str, float], rr: Mapping, lane: s
 
 
 def reads_table(root: Optional[Path] = None) -> pd.DataFrame:
-    """Every lane's reads_<host>_<lane>.csv in `root` (default out_dir()), the last row per tag."""
+    """Every lane's reads_<host>_<lane>.csv in `root` (default out_dir()), the last row per tag (floats parsed
+    round-trip, so as written)."""
     root = out_dir() if root is None else Path(root)
-    fs = [pd.read_csv(f, dtype={'code_digest': str}) for f in sorted(root.glob('reads_*.csv'))]
+    fs = [pd.read_csv(f, dtype={'code_digest': str}, float_precision='round_trip')
+          for f in sorted(root.glob('reads_*.csv'))]
     if not fs:
         return pd.DataFrame(columns=['tag'])
     return pd.concat(fs, ignore_index=True, sort=False).drop_duplicates('tag', keep='last').reset_index(drop=True)
@@ -1670,7 +1672,7 @@ def part_identity(wirings: Optional[Sequence[str]] = None, again: bool = False, 
         raise PermissionError("part I's first record (identity.json, complete under the committed lock) stands and is "
                               "not rewritten: --part identity --again makes part I again beside it")
     path = out_dir() / 'identity.csv'
-    old = pd.read_csv(path) if path.exists() else pd.DataFrame()
+    old = pd.read_csv(path, float_precision='round_trip') if path.exists() else pd.DataFrame()
     if len(old) and 'lock_sha256' in old:
         old = old[old.lock_sha256.astype(str) == lock['sha256']]
     done = set(old.check.astype(str) + '|' + old.wiring.astype(str)) if len(old) else set()
@@ -2845,13 +2847,39 @@ VARIANT_COLUMNS: Tuple[str, ...] = (
     'off_wKCAPL_scale', 'off_wAPLPN_scale', 'off_wPNAPL_scale', 'off_wKCKC_scale', 'thr_factor', 'apl_factor',
     'target_on', 'target_off', 'at_bound_thr', 'at_bound_apl', 'hold_n_sims', 'rate_on', 'rate_off', 'max_count_on',
     'max_count_off', 'input_sha256', 'host', 'lane', 'time', 'queue_commit', 'pyolfsysm_commit')
+# the hold's columns taken from each read's run.json (its 'hold'), as E178's HOLD_FROM_RUN
+HOLD_FROM_RUN: Dict[str, str] = {'thr_factor': 'thr_factor', 'apl_factor': 'apl_factor', 'target_on': 'target_on',
+                                 'target_off': 'target_off', 'at_bound_thr': 'at_bound_thr',
+                                 'at_bound_apl': 'at_bound_apl', 'hold_n_sims': 'n_sims'}
+
+
+def run_params(d: Mapping) -> Dict[str, object]:
+    """A read's parameters from its run.json (`save_read`'s info), as E178's `run_params` takes them, with the arm's
+    kwargs: both conditions' absolute parameters ('off_' with APL off), the coordinates ('z_'), the arm's kwargs,
+    pn_inhadd and pn_inhsc, the pulse and its timing, and the hold's factors, targets, bounds and number of
+    simulations."""
+    out: Dict[str, object] = {}
+    out.update({k: v for k, v in (d.get('params') or {}).items()})
+    out.update({f'off_{k}': v for k, v in (d.get('params_off') or {}).items()})
+    out.update({f'z_{k}': v for k, v in (d.get('z') or {}).items()})
+    out.update({k: v for k, v in (d.get('arm_kws') or {}).items()})
+    mk = d.get('model_kws') or {}
+    out.update({k: mk[k] for k in ('pn_inhadd', 'pn_inhsc') if k in mk})
+    if 'pulse' in d:
+        out['pulse'] = d['pulse']
+    out.update({k: v for k, v in (d.get('timing') or {}).items()})
+    h = d.get('hold') or {}
+    out.update({c: h[k] for c, k in HOLD_FROM_RUN.items() if k in h})
+    return out
 
 
 def write_variants(arch: Optional[Path] = None) -> pd.DataFrame:
     """variants.csv in out_dir(), for the model-output archive's params.csv: one row per read the archive holds
     (read/<tag>_run.json), with the tag, the arm (as 'variant'), its base and adaptation, the panel and wiring, and
-    VARIANT_COLUMNS from the tag's row in the reads (both conditions' absolute parameters, 'off_' with APL off; the
-    kwargs passed through; the hold)."""
+    VARIANT_COLUMNS: the parameters from the run's run.json (`run_params`: both conditions' absolute parameters, 'off_'
+    with APL off; the coordinates; the kwargs passed through; the pulse's timing; the hold), the rest (the rates, the
+    largest counts, the input's sha256, where, when and the commits) from the tag's row in the reads. A reads table is
+    an index: rows rewritten before 2026-12-12 hold floats moved in their last digits (unresolved_issues.md)."""
     arch = Path(arch) if arch is not None else archive_dir()
     reads = reads_table()
     reads = reads.set_index('tag') if len(reads) else pd.DataFrame()
@@ -2865,10 +2893,11 @@ def write_variants(arch: Optional[Path] = None) -> pd.DataFrame:
         pt = parse_tag(tag)
         a = ARM_BY_NAME.get(pt.arm)
         row = reads.loc[tag]
+        frun = run_params(d)
         r = dict(tag=tag, variant=pt.arm, arm=pt.arm, base=a.base if a else d.get('base'),
                  kind=a.adaptation if a else d.get('adaptation'), panel=pt.panel, wiring=pt.wiring, part='read',
                  subdir='read', reading=d.get('reading', 'read'), model=d.get('model'))
-        r.update({c: (row[c] if c in row.index else None) for c in VARIANT_COLUMNS})
+        r.update({c: (frun[c] if c in frun else row[c] if c in row.index else None) for c in VARIANT_COLUMNS})
         rows.append(r)
     if unread:
         raise RuntimeError(f'runs in the archive with no row in the reads: {unread[:5]}')

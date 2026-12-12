@@ -96,3 +96,17 @@ def test_e75_archived_points_on_the_real_wiring():
         rd = E83.profile_reading(m, E83.e75_profile(name), 'cell', label=name)
         assert rd['apl_factor'] == float(sm.loc[E83.E75_POINT_IDS[name], 'factor'])
         assert E83._same({'on': rd['on'], 'off': rd['off']}, E83._e75_archived(tag)) == (0, 0), tag
+
+
+def test_append_row_copies_written_rows_as_text(tmp_path):
+    """A row with new columns rewrites the file with the union of the columns, the rows already written copied as
+    their text (pandas' default float parser read 0.0003545678463880957 back as 0.000354567846388)."""
+    p = tmp_path / 'runs_A2.csv'
+    E83._append_row(p, dict(tag='a', apl_factor=1.9100249385604073, scale=0.0003545678463880957, n=3))
+    first = p.read_text().splitlines()
+    E83._append_row(p, dict(tag='check', ok=True))
+    lines = p.read_text().splitlines()
+    assert lines[0] == 'tag,apl_factor,scale,n,ok' and lines[1] == first[1] + ','
+    assert lines[2] == 'check,,,,True'
+    r = pd.read_csv(p, float_precision='round_trip')
+    assert r.apl_factor[0] == 1.9100249385604073 and r.scale[0] == 0.0003545678463880957

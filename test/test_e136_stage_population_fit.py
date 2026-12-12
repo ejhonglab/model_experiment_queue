@@ -722,6 +722,53 @@ def test_write_variants(monkeypatch, tmp_path):
     assert df.loc['A1_megamat_P3', 'z_inhadd'] == 3.48 and (res / 'variants.csv').exists()
 
 
+# values that pandas' default float parser does not read back as written (E174's apl_factor and the cut parameters of
+# unresolved_issues.md's entry), beside an int, a bool, a digest of digits only, a quoted string and an empty cell
+DRIFTING = dict(apl_factor=1.9100249385604073, wKCAPL_scale=0.0003545678463880957,
+                off_wKCAPL_scale=0.00018563519210138416, pn_inhadd=1000.0000000000001, fixed_thr=62.579844479242524,
+                n_on=2694, at_bound_thr=False, code_digest='0123456789' * 6 + '0123', note='a, "b"', empty=None)
+
+
+def test_append_row_keeps_written_rows_byte_identical(monkeypatch, tmp_path):
+    """A lane's table written, appended to (the same columns) and rewritten (new columns, then a row lacking some):
+    the rows already written keep their text byte for byte, the new columns are added empty to them, and the table
+    reads back (`reads_table`) with every float exactly as written."""
+    p = tmp_path / 'reads_hal_hal-1.csv'
+    F._append_row(p, dict(tag='a', **DRIFTING))
+    F._append_row(p, dict(tag='b', **dict(DRIFTING, apl_factor=0.1)))
+    first = p.read_bytes().decode().splitlines()
+    assert len(first) == 3
+    F._append_row(p, dict(tag='c', **DRIFTING, rate_on=0.07083333333333333))
+    second = p.read_bytes().decode().splitlines()
+    assert second[0] == first[0] + ',rate_on'
+    assert second[1:3] == [x + ',' for x in first[1:]]
+    # a row with fewer columns and one new: the others' cells stay as they were, its missing ones empty
+    F._append_row(p, dict(tag='d', apl_factor=0.5, lane='hal-1'))
+    third = p.read_bytes().decode().splitlines()
+    assert third[0] == second[0] + ',lane'
+    assert third[1:4] == [x + ',' for x in second[1:]]
+    assert not list(tmp_path.glob('.*.tmp'))
+    monkeypatch.setattr(F, 'out_dir', lambda: tmp_path)
+    t = F.reads_table().set_index('tag')
+    assert list(t.index) == ['a', 'b', 'c', 'd']
+    for k in ('apl_factor', 'wKCAPL_scale', 'off_wKCAPL_scale', 'pn_inhadd', 'fixed_thr'):
+        assert t.loc['a', k] == DRIFTING[k] and t.loc['c', k] == DRIFTING[k]
+    assert t.loc['b', 'apl_factor'] == 0.1 and t.loc['c', 'rate_on'] == 0.07083333333333333
+    assert t.loc['a', 'note'] == 'a, "b"' and t.loc['d', 'lane'] == 'hal-1' and np.isnan(t.loc['d', 'fixed_thr'])
+    assert t.loc['a', 'n_on'] == 2694 and '2694.0' not in p.read_text()
+
+
+def test_append_row_new_and_empty_file(tmp_path):
+    """A first row makes the file with its header (and the folder); an empty file is written as a new one."""
+    p = tmp_path / 'sub' / 'reads_hal_hal-2.csv'
+    F._append_row(p, dict(tag='a', x=1.5))
+    assert p.read_text().splitlines() == ['tag,x', 'a,1.5']
+    q = tmp_path / 'empty.csv'
+    q.touch()
+    F._append_row(q, dict(tag='a', x=2.5))
+    assert q.read_text().splitlines() == ['tag,x', 'a,2.5']
+
+
 def test_read_arm_calls_read_at(monkeypatch, tmp_path):
     """`read_arm` is `read_at` at the arm's fitted coordinates, its tag, claims and rows under out_dir(), its runs in
     read_dirs() (the local folder only without the archive)."""

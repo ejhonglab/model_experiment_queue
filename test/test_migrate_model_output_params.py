@@ -31,3 +31,14 @@ def test_missing_folder_exits(tmp_path, monkeypatch):
     with pytest.raises(SystemExit) as e:
         M.main()
     assert 'no archive folder for E0_typo' in str(e.value.code)
+
+
+def test_write_keeps_floats_as_written(tmp_path, monkeypatch):
+    """A migration writes params.csv back with its floats as they were written (read round-trip)."""
+    d = tmp_path / 'E0_floats'
+    d.mkdir()
+    (d / 'params.csv').write_text('tag,fixed_thr,wKCAPL_scale,n\nreal,62.579844479242524,0.0003545678463880957,3\n')
+    monkeypatch.setattr(M, 'ARCHIVE', tmp_path)
+    m = M.Migration(d)
+    m.write('stamp')
+    assert (d / 'params.csv').read_text() == 'tag,fixed_thr,wKCAPL_scale,n\nreal,62.579844479242524,0.0003545678463880957,3\n'

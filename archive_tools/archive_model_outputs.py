@@ -489,7 +489,7 @@ def archive_experiment(name: str, host: str, params_only: bool = False, force_ha
         seen.add(sp)
         for _ in (0,):
             if sp.exists():
-                df = pd.read_csv(sp)
+                df = pd.read_csv(sp, float_precision='round_trip')
                 keep = [c for c in PARAM_COLS if c in df.columns]
                 if keep:
                     d = df[keep].copy(); d.insert(0, 'source_table', sp.name); frames.append(d)

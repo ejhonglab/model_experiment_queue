@@ -225,3 +225,25 @@ def test_e142_in_place_from_step1_variants(tmp_path, monkeypatch):
     assert list(q['pn_stage']) == ['A1', 'A1'] and list(q['aplpn_factor']) == [0.155, 0.155]
     assert list(q['table_arm']) == ['imposed'] * 2 and list(q['route']) == [1, 1] and 'odor' not in q.columns
     assert (arch / name / 'provenance_score_step1.json').exists()
+
+
+def test_params_keep_floats_as_written(tmp_path, monkeypatch):
+    """params.csv carries variants.csv's floats exactly as written (read round-trip: pandas' default parser read
+    62.579844479242524 back as 62.57984447924253 and cut 0.0003545678463880957 to 0.000354567846388)."""
+    name = 'E120_bouton_stage_measured'
+    here, shared = tmp_path / 'repo', tmp_path / 'shared'
+    src, res = here / 'outputs' / name, shared / 'results' / name
+    arch = shared / 'data' / 'model_outputs'
+    monkeypatch.setattr(H, 'HERE', here)
+    monkeypatch.setattr(H, 'shared_dir', lambda: shared)
+    monkeypatch.setattr(H, 'results_dir', lambda e: shared / 'results' / e)
+    monkeypatch.setattr(A, 'ARCHIVE', arch)
+    p = src / 'B' / 'inhadd10000' / 'real_on_spike_counts.parquet'
+    p.parent.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(np.ones((3, 2)), columns=['a', 'b']).to_parquet(p)
+    res.mkdir(parents=True)
+    pd.DataFrame(dict(tag=['real'], wiring=['real'], fixed_thr=[62.579844479242524],
+                      wKCAPL_scale=[0.0003545678463880957])).to_csv(res / 'variants.csv', index=False)
+    A.archive_experiment(name, 'host')
+    text = (arch / name / 'params.csv').read_text()
+    assert '62.579844479242524' in text and '0.0003545678463880957' in text

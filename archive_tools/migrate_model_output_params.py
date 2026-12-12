@@ -143,7 +143,7 @@ def fit_rate_target(results_name: str, archive_dir: Path, tag: str) -> Tuple[Opt
                 return v, f'{p.name} rate_target'
     f = RESULTS / results_name / 'fits.csv'
     if f.exists():
-        fits = pd.read_csv(f, low_memory=False)
+        fits = pd.read_csv(f, low_memory=False, float_precision='round_trip')
         if 'tag' in fits.columns and 'rate_target' in fits.columns:
             r = fits[fits['tag'].astype(str) == tag]
             if len(r) == 1:
@@ -196,7 +196,9 @@ class Migration:
         self.dir = exp_dir
         self.exp = exp_dir.name.split('_')[0]
         self.params_path = exp_dir / 'params.csv'
-        self.df = pd.read_csv(self.params_path, dtype={'tag': str, 'variant': str, 'base': str}, low_memory=False)
+        # round-trip, so the values it writes back are as read (pandas' default parser moves a float's last digits)
+        self.df = pd.read_csv(self.params_path, dtype={'tag': str, 'variant': str, 'base': str}, low_memory=False,
+                              float_precision='round_trip')
         prov_path = exp_dir / 'provenance.json'
         self.prov = json.load(open(prov_path)) if prov_path.exists() else {}
         self.log = []
@@ -384,7 +386,7 @@ class Migration:
             self.fill(idx, 'target_rate', v, src); return
         if self.stats is None:
             sp = RESULTS / self.dir.name / 'stats_variants.csv'
-            self.stats = pd.read_csv(sp, low_memory=False) if sp.exists() else pd.DataFrame()
+            self.stats = pd.read_csv(sp, low_memory=False, float_precision='round_trip') if sp.exists() else pd.DataFrame()
         st = self.stats
         if len(st) and {'tag', 'ref_fit', 'ref_experiment'} <= set(st.columns):
             r = st[st['tag'].astype(str) == tag]
@@ -407,7 +409,7 @@ class Migration:
             if m:
                 arch = next(iter(sorted(ARCHIVE.glob(f'{m.group(1)}_*'))), None)
                 if arch is not None and (arch / 'params.csv').exists():
-                    q = pd.read_csv(arch / 'params.csv', low_memory=False)
+                    q = pd.read_csv(arch / 'params.csv', low_memory=False, float_precision='round_trip')
                     r = q[q['tag'].astype(str) == m.group(2)] if 'tag' in q.columns and 'target_rate' in q.columns else q.iloc[0:0]
                     if len(r) == 1 and numeric(r['target_rate'].iloc[0]) is not None:
                         self.fill(idx, 'target_rate', float(r['target_rate'].iloc[0]),
@@ -428,14 +430,14 @@ class Migration:
         shutil.copy2(self.params_path, backup / f'{self.dir.name}.params.csv.{stamp}')
         if self.unidentified is not None and len(self.unidentified):
             up = self.dir / 'params_unidentified_rows.csv'
-            old = pd.read_csv(up) if up.exists() else None
+            old = pd.read_csv(up, float_precision='round_trip') if up.exists() else None
             pd.concat([old, self.unidentified], ignore_index=True).to_csv(up, index=False) if old is not None else self.unidentified.to_csv(up, index=False)
         self.df.to_csv(self.params_path, index=False)
         if self.log:
             lg = pd.DataFrame(self.log)
             lp = self.dir / 'params_migration_log.csv'
             if lp.exists():
-                lg = pd.concat([pd.read_csv(lp), lg], ignore_index=True)
+                lg = pd.concat([pd.read_csv(lp, float_precision='round_trip'), lg], ignore_index=True)
             lg.to_csv(lp, index=False)
 
 
@@ -469,7 +471,7 @@ def main() -> None:
         lp = ARCHIVE / 'params_migration_log.csv'
         lg = pd.DataFrame(all_logs); lg.insert(0, 'migration', stamp)
         if lp.exists():
-            lg = pd.concat([pd.read_csv(lp), lg], ignore_index=True)
+            lg = pd.concat([pd.read_csv(lp, float_precision='round_trip'), lg], ignore_index=True)
         lg.to_csv(lp, index=False)
         print(f'applied; backups in {ARCHIVE / "params_backup"}, log {lp} ({len(all_logs)} fills)')
     elif not args.apply:

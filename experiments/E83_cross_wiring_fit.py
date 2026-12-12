@@ -727,16 +727,42 @@ def gate(readings: pd.DataFrame, arm: str, runs: Optional[pd.DataFrame] = None,
 # ---------------------------------------------------------------------------
 # parts
 
-def _append_row(path: Path, row: dict) -> None:
+def _append_row(path: Path, row: Mapping) -> None:
     """Appends a row; when its columns differ from the file's (A2's check row against its points), the file is
-    rewritten with the union of the columns, so it always reads back."""
-    new = pd.DataFrame([row])
-    if path.exists():
-        old = pd.read_csv(path)
-        if list(old.columns) != list(new.columns):
-            pd.concat([old, new], ignore_index=True, sort=False).to_csv(path, index=False)
-            return
-    new.to_csv(path, index=False, mode='a', header=not path.exists())
+    rewritten with the union of the columns (the file's order, then the row's new ones) and replaced atomically, so it
+    always reads back. The rows already written are copied as the text they were written as, never parsed and written
+    again (pandas' default float parser is not round-trip exact, so a rewrite through it moved values already written
+    in their last digits: unresolved_issues.md, the lanes' reads tables). Only one process writes a file."""
+    import csv
+    import io
+    import os
+    import socket
+    path = Path(path)
+    new = pd.DataFrame([dict(row)])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if not path.exists() or path.stat().st_size == 0:
+        new.to_csv(path, index=False)
+        return
+    head_new, cells = list(csv.reader(io.StringIO(new.to_csv(index=False), newline='')))[:2]
+    with open(path, newline='', encoding='utf-8') as f:
+        head = next(csv.reader(f))
+    if head == head_new:
+        new.to_csv(path, index=False, mode='a', header=False)
+        return
+    with open(path, newline='', encoding='utf-8') as f:
+        body = [r for r in list(csv.reader(f))[1:] if r]
+    cols = head + [c for c in head_new if c not in head]
+    if any(len(r) > len(head) for r in body):
+        raise ValueError(f'{path}: a row has more fields than the header ({len(head)})')
+    at = dict(zip(head_new, cells))
+    tmp = path.with_name(f'.{path.name}.{socket.gethostname()}.{os.getpid()}.tmp')
+    with open(tmp, 'w', newline='', encoding='utf-8') as f:
+        # pandas' own writer settings (csv.writer, QUOTE_MINIMAL, os.linesep), so a cell's text comes out as it went in
+        w = csv.writer(f, lineterminator=os.linesep)
+        w.writerow(cols)
+        w.writerows(r + [''] * (len(cols) - len(r)) for r in body)
+        w.writerow([at.get(c, '') for c in cols])
+    os.replace(tmp, path)
 
 
 def _read_rows(path: Path) -> pd.DataFrame:

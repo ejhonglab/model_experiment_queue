@@ -1757,14 +1757,14 @@ def rescore(arm: str, measures: Sequence[str] = tuple(MEASURES), halves: Sequenc
     df = pd.DataFrame(rows)
     path = out_dir() / f'rescore_{arm}.csv'
     if path.exists() and len(df):
-        old = pd.read_csv(path)
+        old = pd.read_csv(path, float_precision='round_trip')
         key = ['eval', 'measure', 'half']
         done = pd.MultiIndex.from_frame(df[key])
         old = old[~pd.MultiIndex.from_frame(old[key]).isin(done)]
         df = pd.concat([old, df], ignore_index=True).sort_values(['measure', 'half', 'eval'], kind='stable',
                                                                  ignore_index=True)
     elif path.exists():
-        df = pd.read_csv(path)
+        df = pd.read_csv(path, float_precision='round_trip')
     tmp = path.with_suffix('.csv.tmp')
     df.to_csv(tmp, index=False)
     tmp.replace(path)
@@ -1873,25 +1873,16 @@ def read_dirs() -> List[Path]:
 
 def _append_row(path: Path, row: Mapping) -> None:
     """Appends one row to a lane's table, rewriting it with the union of the columns (atomically) when they differ;
-    only the lane's own process writes its file."""
-    new = pd.DataFrame([dict(row)])
-    path.parent.mkdir(parents=True, exist_ok=True)
-    if not path.exists():
-        new.to_csv(path, index=False)
-        return
-    old = pd.read_csv(path)
-    if list(old.columns) == list(new.columns):
-        new.to_csv(path, mode='a', header=False, index=False)
-        return
-    cols = list(old.columns) + [c for c in new.columns if c not in old.columns]
-    tmp = path.with_name(f'.{path.name}.{_host()}.{os.getpid()}.tmp')
-    pd.concat([old, new], ignore_index=True, sort=False)[cols].to_csv(tmp, index=False)
-    os.replace(tmp, path)
+    only the lane's own process writes its file. E83's `_append_row`: the rows already written are copied as their
+    text, so their values stay exactly as written (until 2026-12-12 a rewrite parsed them with pandas' default float
+    parser, which moved them in their last digits: unresolved_issues.md)."""
+    from experiments import E83_cross_wiring_fit as E83
+    E83._append_row(path, row)
 
 
 def reads_table() -> pd.DataFrame:
-    """Every lane's reads_<host>_<lane>.csv, the last row per tag."""
-    fs = [pd.read_csv(f) for f in sorted(out_dir().glob('reads_*.csv'))]
+    """Every lane's reads_<host>_<lane>.csv, the last row per tag (floats parsed round-trip, so as written)."""
+    fs = [pd.read_csv(f, float_precision='round_trip') for f in sorted(out_dir().glob('reads_*.csv'))]
     if not fs:
         return pd.DataFrame(columns=['tag'])
     return pd.concat(fs, ignore_index=True, sort=False).drop_duplicates('tag', keep='last').reset_index(drop=True)

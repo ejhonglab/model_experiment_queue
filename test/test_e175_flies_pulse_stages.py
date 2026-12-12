@@ -780,6 +780,50 @@ def test_read_row_records_the_code_digest(tmp_path):
     assert M.Ctx(M.EXPERIMENT, M.SCRIPT, tmp_path, (), 'L1').code_digest == ''
 
 
+def test_reads_table_reads_floats_as_written(tmp_path):
+    """The reads' table parses floats round-trip: values pandas' default parser moves (E174's apl_factor) or cuts
+    (the cut parameters of unresolved_issues.md's entry) read back exactly as written, through a lane's rewrite."""
+    from experiments import E136_stage_population_fit as F
+    vals = dict(apl_factor=1.9100249385604073, wKCAPL_scale=0.0003545678463880957, pn_inhadd=1000.0000000000001,
+                fixed_thr=62.579844479242524, code_digest='0123456789' * 6 + '0123')
+    p = tmp_path / 'reads_hal_hal-1.csv'
+    F._append_row(p, dict(tag='family_megamat_P3', **vals))
+    F._append_row(p, dict(tag='family_apl16_P3', **vals, rate_on=0.07))
+    t = M.reads_table(tmp_path).set_index('tag')
+    for tag in t.index:
+        assert {k: t.loc[tag, k] for k in vals} == vals
+
+
+def test_write_variants_from_run_json(monkeypatch, tmp_path):
+    """variants.csv takes the parameters from each read's run.json (both conditions', the coordinates, the arm's
+    kwargs, pn_inhadd and pn_inhsc, the timing, the hold) and the rest from its row in the reads."""
+    tag = 'calyx1000-dep0.01_megamat_M2'
+    d = dict(tag=tag, reading='read', model='C2', base='calyx1000', adaptation='dep0.01',
+             arm_kws=dict(bouton_ves_p=0.01, bouton_tau_r=1.0), z=dict(aplpn=0.0, kckc=0.0, inhadd=3.4606671705548937),
+             params=dict(fixed_thr=62.579844479242524, wKCAPL_scale=0.0001593181717415554),
+             params_off=dict(fixed_thr=62.579844479242524, wKCAPL_scale=0.00013391346085038408),
+             model_kws=dict(pn_inhadd=1000.0000000000001, pn_inhsc=544.44447616846, bouton_ves_p=0.01), pulse=3.0,
+             timing=dict(time_stim_end=3.0, time_end=3.25),
+             hold=dict(thr_factor=1.0707941506833543, apl_factor=1.1897099121316486, target_on=2694, target_off=5811,
+                       at_bound_thr=False, at_bound_apl=False, n_sims=30))
+    (tmp_path / 'read').mkdir()
+    (tmp_path / 'read' / f'{tag}_run.json').write_text(json.dumps(d))
+    # the row as a rewrite through pandas' default parser left it: run.json's digits win, the rest is the row's
+    row = dict(tag=tag, fixed_thr=62.57984447924253, wKCAPL_scale=0.0001593181717415, pn_inhadd=1000.0,
+               apl_factor=1.1897099121316488, hold_n_sims=5, rate_on=0.1, max_count_off=60, host='hal', lane='hal-1',
+               input_sha256='x')
+    monkeypatch.setattr(M, 'reads_table', lambda root=None: pd.DataFrame([row]))
+    monkeypatch.setattr(M, 'out_dir', lambda: tmp_path)
+    r = M.write_variants(tmp_path).iloc[0]
+    assert r.fixed_thr == 62.579844479242524 and r.wKCAPL_scale == 0.0001593181717415554
+    assert r.off_wKCAPL_scale == 0.00013391346085038408 and r.pn_inhadd == 1000.0000000000001
+    assert r.apl_factor == 1.1897099121316486 and r.thr_factor == 1.0707941506833543 and r.hold_n_sims == 30
+    assert r.target_on == 2694 and r.z_inhadd == 3.4606671705548937 and r.bouton_ves_p == 0.01
+    assert r.time_end == 3.25 and r.pulse == 3.0 and r.base == 'calyx1000' and r.kind == 'dep0.01'
+    assert r.rate_on == 0.1 and r.max_count_off == 60 and r.host == 'hal' and r.input_sha256 == 'x'
+    assert pd.isna(r.kc_adapt_tau) and (tmp_path / 'variants.csv').exists()
+
+
 def test_check_lock_constants_on_the_committed_lock():
     lock = json.loads(M.LOCK_COPY.read_text())
     M.check_lock_constants(lock)
