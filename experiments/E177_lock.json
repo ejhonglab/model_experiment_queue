@@ -6,7 +6,7 @@
  "plan_note": "notes/new_directions_2026-12-12_answer.md",
  "canonical_name": "the depletion at the PN boutons under the weaker normalization, at both pulses",
  "commits": {
-  "queue_commit": "670675a4a7714a8eb8c89cb2e8584535e47c88db",
+  "queue_commit": "d6f9151642fde16433f56701dc9bad4074fdb232",
   "queue_dirty": false,
   "pyolfsysm_commit": "cde8ac3f25a4521cde33a62b987e46c966b16003",
   "pyolfsysm_dirty": false,
@@ -762,7 +762,7 @@
  "rests_on": {
   "experiments/E175_flies_pulse_stages.py": {
    "path": "experiments/E175_flies_pulse_stages.py",
-   "sha256": "61dbb1c1296efbf7e97c7dd8d93cd1fed99cb01df3e691ad416a2a154a1d59f8"
+   "sha256": "5e25f6a7548e25c0f2d5915b09d12a7ad997a7ec05ace51441234dadba824f63"
   },
   "experiments/E134_lock.json": {
    "path": "experiments/E134_lock.json",
@@ -770,7 +770,7 @@
   },
   "experiments/E136_stage_population_fit.py": {
    "path": "experiments/E136_stage_population_fit.py",
-   "sha256": "1a98fc028a07cfc6652a7e058fd5d69fe32ab6dd71c144bfb6f85de99e4791da"
+   "sha256": "f23da46444d230f3aa84d7c76c1f3c7e60a83ea56d5ef72f4b9c9fc583bc94f3"
   },
   "experiments/E139_normalization_ladder.py": {
    "path": "experiments/E139_normalization_ladder.py",
@@ -798,7 +798,7 @@
   },
   "experiments/E83_cross_wiring_fit.py": {
    "path": "experiments/E83_cross_wiring_fit.py",
-   "sha256": "2d4e7da330410615589a19075b57b779647c4848c12f66b259fb0a294da766ad"
+   "sha256": "4aecd8b41b3da64526cec9bc74ed0e298a509cef6c651a5dc70f3a9355f369db"
   },
   "kcq/stage_readings.py": {
    "path": "kcq/stage_readings.py",
@@ -896,8 +896,6 @@
   }
  ],
  "host": "viki",
- "time": "2026-12-12 05:35",
- "sha256": "ecc57ad056f4ea62b4a9147875beef102677ce965f349ee590aa78dfdeb3cf70",
- "draft": true,
- "draft_note": "a draft for viki's planner: the lock record is made once (--part lock), after hal's fix to E136's _append_row lands and before part I, and replaces this draft; require_lock refuses a draft"
+ "time": "2026-12-12 06:47",
+ "sha256": "c26bd61de91c2c59d72db01bf3b27fcb7b49154af6b2ff7fc01f734e86252af0"
 }
