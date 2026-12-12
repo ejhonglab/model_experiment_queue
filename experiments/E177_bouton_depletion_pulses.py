@@ -38,8 +38,9 @@ Parts (CLI `--part`):
 - A, B, C, D (lanes, `--lane <host>[-<n>] [--reverse] [--max-rss-gb]`, claims under results/.../claims/<tag>/, exit
   75 to be restarted once the memory passes the limit): part A the flies' pulses (64 reads: the two depletions at the
   calyx at 1000 on validation2 and the mixtures, the two at the fitted model on megamat and the APL16 input); part B the
-  half-second pulse (80: the two at the calyx at 1000 on the four panels, the two at the fitted model on megamat); part
-  C the recovery slowed (32: megamat and the APL16 input); part D gated by the score (`part_d_rule`, at most 112);
+  half-second pulse (88: the two at the calyx at 1000 on the four panels, the two at the fitted model on megamat, and,
+  last, the calyx at 1000 with the depletion off on the APL16 input, BASE_TWIN_HALF, added by the rulings); part C the
+  recovery slowed (32: megamat and the APL16 input); part D gated by the score (`part_d_rule`, at most 112);
 - score (no simulation): at each pulse apart, megamat's stage error with every stage and view, the held-out panels, the
   bands, the late firing, the responders late over early, the APL effect, the somata with and without aa's entry and
   the co-response (a description); the classes, part D's reads and the outcomes (classes.json, score_*.csv);
@@ -56,6 +57,23 @@ identity fails; (a) an arm holds at the flies' pulses; (b) megamat only at the f
 its hold met; (d) an arm holds at the half-second pulse; (e) a depletion stands in for the rise; (f) it returns the
 fitted model's hold; (g) the time course carries it; (h) a slowed arm gives the flies' fall; (i) a hold fails (that arm
 has no class, and the letter does not wait on it).
+
+The rulings on the lock's open points (notes/E177_rulings.md, 'The edits'; planned by a Fable subagent,
+claude-fable-5-2, spawned from viki 2026-12-12 04:46; experiments/E177_rulings.json) added, all in the score but the
+first:
+- part B's eight reads of BASE_TWIN_HALF (point half_calyx_apl16): at 0.5 s 'free' for an arm at the calyx at 1000
+  reads its bands against them (`free_half`), with E102's flags beside ('free_e102', a near-tie where they differ) and
+  the two readings of the calyx at 1000's APL16 somata tabled (`base_paths`);
+- the own change (`own_change`): each arm against its own base on each held-out reading, a description in no class;
+- the letter (points letter_arms, letter_complete): release probability 0.02 never makes the letter wait; an arm that
+  improves with its hold met outside a band gives '(c)' with `outside_band`; (d) reads the arms at the calyx at 1000,
+  the fitted-model arms that hold at 0.5 s beside ('d_fitted');
+- the time course beside its class (points time_course_reading, pool_settling): the sign in words and the count with
+  APL off (`carries`), the share a slowed arm keeps (`kept_share`), the pre-odor output (`pre_odor_rows`) and the pool's
+  gap at the onset (`pool_gap`), an estimate from mean rates;
+- for Realism, the APL effect and the guard (point spreads_half): the hold's factors against the base's
+  (`hold_beside`), the price per arm and pulse (`price_record`), and at 0.5 s the guard's spreads read from E139's
+  record (`e139_guard_spreads`), the recomputed beside.
 
 Holds (CLAUDE.md, the entry): only Pratyush's hemibrain (the family's eight wirings); no olfsysm change; no input factor
 searched; no fit; only Yang's processed products; Remy's bouton fly 2022-10-21 fly02 stays out (E134's lock); no bouton
@@ -226,16 +244,21 @@ def parse_spec(name: str) -> Spec:
     return s
 
 
+# the calyx at 1000 with the depletion off on the APL16 input at 0.5 s through this path (part I's arm), part B's last
+# eight reads (the rulings' point half_calyx_apl16): "free" at 0.5 s reads its bands against them and the depletion's
+# own change at the APL16 somata reads them; E102's runs stay E139's of record, beside
+BASE_TWIN_HALF = make_spec(CALYX, pulse=HALF_PULSE).name
 # the arms of each part: (base, steady, slowed, pulse, panels)
 PartGroup = Tuple[str, str, bool, Optional[float], Tuple[str, ...]]
 PART_GROUPS: Dict[str, Tuple[PartGroup, ...]] = {
     'A': tuple((CALYX, s, False, None, ('validation2', 'mixtures')) for s in MAIN_STEADY)
     + tuple((FITTED, s, False, None, ('megamat', 'apl16')) for s in MAIN_STEADY),
     'B': tuple((CALYX, s, False, HALF_PULSE, PANELS) for s in MAIN_STEADY)
-    + tuple((FITTED, s, False, HALF_PULSE, ('megamat',)) for s in MAIN_STEADY),
+    + tuple((FITTED, s, False, HALF_PULSE, ('megamat',)) for s in MAIN_STEADY)
+    + ((CALYX, '', False, HALF_PULSE, ('apl16',)),),
     'C': tuple((CALYX, s, True, None, ('megamat', 'apl16')) for s in MAIN_STEADY),
 }
-PART_COUNTS: Dict[str, int] = {'A': 64, 'B': 80, 'C': 32}
+PART_COUNTS: Dict[str, int] = {'A': 64, 'B': 88, 'C': 32}
 D_MAX = 112
 # part D: a fitted-model arm's held-out panels at a pulse (the panels it has not been read on there)
 D_HELD_OUT: Dict[str, Tuple[str, ...]] = {'flies': ('validation2', 'mixtures'),
@@ -275,7 +298,7 @@ def _groups_reads(groups: Sequence[PartGroup]) -> List[Tuple[Spec, ReadPt]]:
 
 
 def planned_reads(part: str, gate: Optional[Mapping] = None) -> List[Tuple[Spec, ReadPt]]:
-    """A part's reads in a forward lane's order (A 64, B 80, C 32); part D's from the score's gate (`gate`: its
+    """A part's reads in a forward lane's order (A 64, B 88, C 32); part D's from the score's gate (`gate`: its
     `part_d_rule` record, 'entries' of dict(arm, panels)), at most D_MAX."""
     if part in PART_GROUPS:
         return _groups_reads(PART_GROUPS[part])
@@ -841,7 +864,9 @@ def lock_contents(log=print) -> dict:
                   "fitted model at the same pulse for 'stands in for the rise'"),
             flies={k: f"E175's reads of {k}" for k in (FAMILY, CALYX, FITTED)},
             half={FAMILY: "E136's family (E134's megamat and mixture runs, E90's part B, E136's validation2 reads)",
-                  CALYX: "E139's F_inhadd1000 (its APL16 runs E102's: OPEN_POINTS half_calyx_apl16)",
+                  CALYX: ("E139's F_inhadd1000: megamat, validation2 and the mixtures E139's reads, its APL16 runs "
+                          f"E102's (E139's of record); this path's eight reads of {BASE_TWIN_HALF} on the APL16 input "
+                          "(part B) serve 'free' and the own change (the rulings' point half_calyx_apl16)"),
                   FITTED: "E136's A1 (S wirings its fit's best evaluation)"}),
         spreads=dict(flies="E175's: the SD over E175's family's eight wirings at the flies' pulses",
                      half="E139's classes.json 'spreads' at 0.5 s (OPEN_POINTS spreads_half)"),
@@ -1421,12 +1446,37 @@ def e139_class(F, arm: str, stages: Sequence[str], arm_v, fam_v, arm_pv, fam_pv,
         reasons=list(c['reasons']))
 
 
+# the APL16 somata with APL off, counted beside the time course's class (the rulings' point time_course_reading)
+APL16_OFF = ('apl16', 'apl16', 'off')
+# (g)'s words by the sign of the slowed arm's change from its twin (the rulings' point time_course_reading)
+SIGN_WORDS: Dict[str, str] = {'-': 'nearer', '+': 'further'}
+G_TEXT: Dict[str, str] = {
+    'nearer': 'nearer the flies with the slower recovery, as olfsysm starts the pool',
+    'further': ('further from the flies with the slower recovery, as olfsysm starts the pool (the gain rests on the '
+                'depleted state reached early in the window)'),
+    'mixed': 'nearer on one reading and further on the other with the slower recovery, as olfsysm starts the pool',
+    'not given': 'not at the two recoveries read'}
+
+
+def _sign_word(mv: Mapping) -> Optional[str]:
+    """A count's sign in words (`P.moves`' record): 'nearer' where the slowed arm's error is the lower on the wirings it
+    needs, 'further' where the higher; None where it does not move."""
+    return SIGN_WORDS.get(str(mv.get('sign') or '')) if mv.get('moves') else None
+
+
 def carries(slowed_v, twin_v, slowed_pv, twin_pv, bar: float, apl_spread: float,
-            wirings: Sequence[str], min_wirings: int = CARRY_MIN_WIRINGS) -> dict:
+            wirings: Sequence[str], min_wirings: int = CARRY_MIN_WIRINGS, apl_off_spread: float = np.nan) -> dict:
     """"The time course carries it" (OPEN_POINTS time_course_reading): per wiring the slowed arm minus its 1 s twin,
     megamat's stage error by more than `bar` or the APL16 somata with APL on (APL16_ON) by more than `apl_spread`, on
     `min_wirings` of `wirings` with one sign (E175's `moves`); 'not read' while a value is missing; near-tie where a
-    reading's count is at the need or one under it."""
+    reading's count is at the need or one under it.
+
+    Added by the rulings (point time_course_reading), changing nothing of `carries`: each reading's sign in words
+    ('signs': 'nearer' where the slowed arm's error is the lower, 'further' where the higher, None where the reading
+    does not move), 'sign' the word of the readings that move ('mixed' where they differ, None where none moves),
+    (g)'s text ('g_text', G_TEXT; 'not at the two recoveries read' where the class is read and not given), and beside,
+    in no class, 'apl16_off': the same count on the APL16 somata with APL off (APL16_OFF) by `apl_off_spread` ('not
+    read' without its values or spread)."""
     ws = list(wirings)
     a16, t16 = (slowed_pv or {}).get(APL16_ON, {}), (twin_pv or {}).get(APL16_ON, {})
     if (not slowed_v or not twin_v or any(w not in slowed_v or w not in twin_v for w in ws)
@@ -1436,20 +1486,163 @@ def carries(slowed_v, twin_v, slowed_pv, twin_pv, bar: float, apl_spread: float,
     s = P.moves({w: a16[w] for w in ws}, {w: t16[w] for w in ws}, apl_spread, min_wirings)
     near = [k for k, v in (('stage', m), ('apl16_on', s)) if max(v['n_up'], v['n_down']) in (min_wirings - 1,
                                                                                               min_wirings)]
-    return dict(status='read', stage=m, apl16_on=s, carries=bool(m['moves'] or s['moves']), near_tie=near,
-                bar=float(bar), apl_spread=float(apl_spread))
+    signs = {'stage': _sign_word(m), 'apl16_on': _sign_word(s)}
+    moved = sorted({v for v in signs.values() if v})
+    sign = None if not moved else moved[0] if len(moved) == 1 else 'mixed'
+    c = bool(m['moves'] or s['moves'])
+    o16, u16 = (slowed_pv or {}).get(APL16_OFF, {}), (twin_pv or {}).get(APL16_OFF, {})
+    if all(w in o16 and w in u16 for w in ws) and np.isfinite(apl_off_spread):
+        off = P.moves({w: o16[w] for w in ws}, {w: u16[w] for w in ws}, apl_off_spread, min_wirings)
+        off = dict(off, status='read', sign_word=_sign_word(off), spread=float(apl_off_spread))
+    else:
+        off = dict(status=P.NOT_READ, spread=float(apl_off_spread))
+    return dict(status='read', stage=m, apl16_on=s, carries=c, near_tie=near, bar=float(bar),
+                apl_spread=float(apl_spread), signs=signs, sign=sign,
+                g_text=G_TEXT[sign] if c and sign else G_TEXT['not given'] if not c else None, apl16_off=off)
+
+
+def kept_share(slowed: Mapping[str, float], twin: Mapping[str, float], base: Mapping[str, float], threshold: float,
+               wirings: Sequence[str]) -> Optional[float]:
+    """The share of its twin's change from the base that a slowed arm keeps (the rulings' point time_course_reading;
+    beside, in no class): on `wirings`' mean (T), (slowed - base) / (twin - base); None where a value is missing or the
+    twin's own change is inside `threshold` (the bar for megamat's stage error, the spread for the APL16 somata)."""
+    s, t, b = (t_mean(x, wirings) for x in (slowed, twin, base))
+    if s is None or t is None or b is None or not np.isfinite(threshold) or abs(t - b) <= float(threshold):
+        return None
+    return float((s - b) / (t - b))
+
+
+# the pre-odor time from the pool's start (olfsysm's first KC step) to the odor's onset (s)
+PRE_ODOR_S = 0.5
+POOL_GAP_TEXT = ("an estimate from mean rates (the saved windows hold the boutons' output, the pool times the rate, and "
+                 "not the pool): the gap at -0.5 s, release probability x recovery x (the APL-off output minus the "
+                 "APL-on output over -0.25 to 0 s), times the share left at the onset, exp(-0.5 (1 / recovery + "
+                 "release probability x r)), r the APL-on rate from its output o, o / (1 - release probability x "
+                 "recovery x o); the rulings' point pool_settling")
+
+
+def pool_gap(ves_p: float, tau_r: float, out_off: float, out_on: float, pre_odor: float = PRE_ODOR_S) -> dict:
+    """The pool's gap with APL on at the odor's onset, to first order (the rulings' point pool_settling; an estimate
+    from mean rates, beside the time course's class): olfsysm starts each odor's pool at -0.5 s at the steady state of
+    the uninhibited spontaneous rate, so with APL on the pool starts under its own steady state by about release
+    probability x recovery x (the APL-off output minus the APL-on output, the outputs over -0.25 to 0 s) ('gap_start')
+    and relaxes with rate 1 / recovery + release probability x r, r the APL-on rate from its output o, o / (1 - release
+    probability x recovery x o) ('rate_on'); 'share_left' the share left after `pre_odor` s, 'gap_onset' their
+    product (shares of the pool)."""
+    pt = float(ves_p) * float(tau_r)
+    gap = pt * (float(out_off) - float(out_on))
+    r_on = float(out_on) / (1.0 - pt * float(out_on))
+    share = float(np.exp(-float(pre_odor) * (1.0 / float(tau_r) + float(ves_p) * r_on)))
+    return dict(gap_start=float(gap), rate_on=float(r_on), share_left=share, gap_onset=float(gap * share),
+                ves_p=float(ves_p), tau_r=float(tau_r), out_off=float(out_off), out_on=float(out_on))
+
+
+# the saved pre-odor windows (kcq.stage_readings' PRE_WINDOW and SETTLED_PRE_WINDOW): column -> window (s)
+PRE_COLUMNS: Dict[str, Tuple[float, float]] = {'pre_05': (-0.5, 0.0), 'pre_025': (-0.25, 0.0)}
+
+
+def _pre_frames(run, condition: str, stage: str = 'bouton') -> Dict[str, Optional[pd.DataFrame]]:
+    """A saved run's pre-odor means of a stage over -0.5 to 0 s ('pre_05') and -0.25 to 0 s ('pre_025'), whether it
+    was loaded with the settled level in place ('<stage>_pre' the settled window, '<stage>_pre_e90' E90's) or not
+    ('<stage>_pre' E90's, '<stage>_pre_settled' the settled)."""
+    st = run.conditions.get(condition) or {}
+    if getattr(run, 'settled', True) and f'{stage}_pre_e90' in st:
+        return dict(pre_05=st.get(f'{stage}_pre_e90'), pre_025=st.get(f'{stage}_pre'))
+    if f'{stage}_pre_settled' in st:
+        return dict(pre_05=st.get(f'{stage}_pre'), pre_025=st.get(f'{stage}_pre_settled'))
+    return dict(pre_05=None, pre_025=None)
+
+
+def pre_odor_rows(arms: Mapping[str, str], load, pulse: str, panels: Sequence[str] = ('megamat', 'apl16'),
+                  wirings: Optional[Sequence[str]] = None) -> List[dict]:
+    """The boutons' pre-odor output (the rulings' point pool_settling; score_pre_odor.csv), for every depletion arm and
+    the bases: per arm (`arms`: E177's label -> its registered name), panel, wiring and condition, the mean over boutons
+    and odors of the saved output over -0.5 to 0 s ('pre_05') and over -0.25 to 0 s ('pre_025'). `load(name, panel,
+    wiring)` gives the saved run or None; a run without the boutons' pre-odor windows (E102's somata) gives no row."""
+    from experiments import E136_stage_population_fit as F
+    rows = []
+    for label, name in arms.items():
+        for panel in panels:
+            for w in (F.WIRINGS if wirings is None else wirings):
+                run = load(name, panel, w)
+                if run is None:
+                    continue
+                for c in ('on', 'off'):
+                    fr = _pre_frames(run, c)
+                    if fr['pre_05'] is None and fr['pre_025'] is None:
+                        continue
+                    row = dict(arm=label, name=name, pulse=pulse, panel=panel, wiring=w, condition=c)
+                    for k, x in fr.items():
+                        v = None if x is None else np.asarray(x, dtype=float)
+                        row[k] = None if v is None else float(np.nanmean(v))
+                        row[f'n_boutons_{k}'] = None if v is None else int(v.shape[0])
+                    rows.append(row)
+                del run
+    return rows
+
+
+def pool_gap_record(spec: Spec, pre: pd.DataFrame, wirings: Sequence[str]) -> dict:
+    """A depletion arm's `pool_gap` per panel from its rows of score_pre_odor.csv (`pre`; the outputs over -0.25 to 0
+    s): per wiring, and on `wirings`' mean outputs (T; 'T', the estimate from mean rates); 'not read' for a panel
+    without both conditions on every wiring of `wirings`."""
+    if not spec.steady:
+        return dict(status=NOT_APPLICABLE, why='no depletion')
+    out = dict(status='read', text=POOL_GAP_TEXT, ves_p=spec.ves_p, tau_r=spec.tau_r, panels={})
+    x = pre[pre.arm.astype(str) == spec.name] if len(pre) and 'arm' in pre else pd.DataFrame()
+    for panel in sorted(set(x.panel.astype(str))) if len(x) else []:
+        y = x[x.panel.astype(str) == panel]
+        o = {c: {str(r.wiring): r.pre_025 for r in y[y.condition.astype(str) == c].itertuples()
+                 if r.pre_025 is not None and np.isfinite(r.pre_025)} for c in ('on', 'off')}
+        per = {w: pool_gap(spec.ves_p, spec.tau_r, o['off'][w], o['on'][w]) for w in o['on'] if w in o['off']}
+        mo = {c: t_mean(o[c], wirings) for c in ('on', 'off')}
+        out['panels'][panel] = dict(
+            wirings=per, T=(pool_gap(spec.ves_p, spec.tau_r, mo['off'], mo['on']) if None not in mo.values() else None),
+            status='read' if None not in mo.values() else P.NOT_READ)
+    if not out['panels']:
+        out['status'] = P.NOT_READ
+    return out
+
+
+def pool_gap_twins(slowed: Mapping, twin: Mapping) -> dict:
+    """A slowed arm's pool gap at the onset against its twin's (`pool_gap_record`s), per panel on T's mean outputs: its
+    own, its twin's and their difference (slowed minus twin: how far under its twin's the slowed arm's pool starts the
+    odor), named an estimate from mean rates."""
+    out = dict(text='an estimate from mean rates: the slowed arm minus its twin, shares of the pool at the onset',
+               panels={})
+    for panel in sorted(set((slowed.get('panels') or {})) | set((twin.get('panels') or {}))):
+        a = ((slowed.get('panels') or {}).get(panel) or {}).get('T')
+        b = ((twin.get('panels') or {}).get(panel) or {}).get('T')
+        out['panels'][panel] = dict(own=None if a is None else a['gap_onset'], twin=None if b is None else b['gap_onset'],
+                                    difference=None if a is None or b is None else a['gap_onset'] - b['gap_onset'])
+    return out
+
+
+def _is_extra(arm: str) -> bool:
+    """Whether an arm is part D's release probability 0.02 (EXTRA_STEADY)."""
+    try:
+        return parse_spec(arm).steady == EXTRA_STEADY
+    except ValueError:
+        return False
 
 
 def first_letter(identity_exact: bool, classes: Mapping[str, Mapping]) -> dict:
-    """The first of (z), (a), (b), (c) that applies (OPEN_POINTS letter_complete) over the letter's arms at the flies'
-    pulses (`classes`: per arm its record with 'status' and, where read, 'e139'): 'z' where an identity fails; None
-    while an arm is 'not read' or 'improves' with its held-out panels not all read; else 'a' where an arm 'holds', 'b'
-    where one is 'megamat only', 'c' where none 'improves' with its hold met; None, with the arms named, where an arm
-    improves with its hold met and has no class."""
+    """The first of (z), (a), (b), (c) that applies (the rulings' points letter_arms and letter_complete) over the
+    letter's arms at the flies' pulses (`classes`: per arm its record with 'status' and, where read, 'e139'): 'z' where
+    an identity fails; None while one of the four arms is 'not read' or 'improves' with its held-out panels not all
+    read (a fitted-model arm that improves waits for part D); else 'a' where an arm 'holds', 'b' where one is 'megamat
+    only' (with each such arm's panels that pay, 'panels', and those not yet read, 'panels_missing'), else 'c': no arm
+    improves with its hold met, or an arm that improves with its hold met has no class for a band it leaves that the
+    family keeps (E136's rule), named in 'outside_band' ("(c), with <arm> under the family outside a band"; megamat's
+    own comparison, its panels and its flags go beside, with a 'Realism flag:' post). An arm with a failed hold has no
+    class (outcome (i)) and the letter does not wait on it. Release probability 0.02 (EXTRA_STEADY) never makes the
+    letter wait and gives none by itself; once read it is listed with (a)'s arms where it holds."""
     if not identity_exact:
         return dict(letter='z', complete=True, why='an identity fails')
     pending, held = [], []
+    extra = [a for a in classes if _is_extra(a)]
     for a, r in classes.items():
+        if a in extra:
+            continue
         st = r.get('status')
         if st == P.HOLD_FAILS:
             continue
@@ -1462,23 +1655,28 @@ def first_letter(identity_exact: bool, classes: Mapping[str, Mapping]) -> dict:
         return dict(letter=None, complete=False, waits=pending)
     cls = {a: classes[a]['e139']['cls'] for a in held}
     if any(c == 'holds' for c in cls.values()):
-        return dict(letter='a', complete=True, arms=[a for a, c in cls.items() if c == 'holds'])
+        extra_holds = [a for a in extra if classes[a].get('status') == 'read'
+                       and (classes[a].get('e139') or {}).get('cls') == 'holds']
+        return dict(letter='a', complete=True, arms=[a for a, c in cls.items() if c == 'holds'] + extra_holds)
     if any(c == 'megamat only' for c in cls.values()):
-        return dict(letter='b', complete=True, arms=[a for a, c in cls.items() if c == 'megamat only'],
-                    panels={a: classes[a]['e139']['panel_worse'] for a, c in cls.items() if c == 'megamat only'})
-    imp = [a for a in held if classes[a]['e139'].get('improves')]
-    if not imp:
-        return dict(letter='c', complete=True)
-    return dict(letter=None, complete=True, improves_without_class=imp,
-                why='an arm improves with its hold met and has no class: for the planner')
+        mo = [a for a, c in cls.items() if c == 'megamat only']
+        return dict(letter='b', complete=True, arms=mo, panels={a: classes[a]['e139']['panel_worse'] for a in mo},
+                    panels_missing={a: list(classes[a]['e139'].get('panel_missing') or []) for a in mo})
+    out = [a for a in held if cls[a] == 'no class' and classes[a]['e139'].get('improves')]
+    if out:
+        return dict(letter='c', complete=True, outside_band=out,
+                    text='(c), with ' + ', '.join(out) + ' under the family outside a band')
+    return dict(letter='c', complete=True, outside_band=[])
 
 
 def outcome_letters(identity_exact: bool, flies: Mapping[str, Mapping], half: Mapping[str, Mapping],
                     slowed: Mapping[str, Mapping], waits: Sequence[str] = ()) -> dict:
     """The outcomes: the first of (z), (a), (b), (c) (`first_letter` over the letter's arms at the flies' pulses; None
-    while `waits` names a failed hold of a reference), and beside: (d) arms that hold at 0.5 s, (e) arms that stand in
-    for the rise per pulse, (f) fitted-model arms that hold at the flies' pulses, (g) slowed arms the time course
-    carries, (h) slowed arms that give the flies' fall, (i) arms without a class for a failed hold, per pulse."""
+    while `waits` names a failed hold of a reference), and beside: (d) the arms at the calyx at 1000 that hold at 0.5 s
+    (the rulings' point letter_arms; 'd_fitted' the fitted-model arms that hold there, written "keeps the fitted model's
+    hold at the half-second pulse", which are not (d)), (e) arms that stand in for the rise per pulse, (f) fitted-model
+    arms that hold at the flies' pulses, (g) slowed arms the time course carries (with (g)'s words per slowed arm,
+    'g_text'), (h) slowed arms that give the flies' fall, (i) arms without a class for a failed hold, per pulse."""
     first = first_letter(identity_exact, flies)
     if waits and first.get('letter') != 'z':
         first = dict(first, letter=None, letter_waits=list(waits))
@@ -1489,12 +1687,18 @@ def outcome_letters(identity_exact: bool, flies: Mapping[str, Mapping], half: Ma
             x = (x or {}).get(k) if isinstance(x, Mapping) else None
         return bool(x)
 
+    def holds_at(a: str, r: Mapping, base: str) -> bool:
+        return parse_spec(a).base == base and r.get('status') == 'read' and (r.get('e139') or {}).get('cls') == 'holds'
+
     beside = dict(
-        d=[a for a, r in half.items() if (r.get('e139') or {}).get('cls') == 'holds'],
+        d=[a for a, r in half.items() if holds_at(a, r, CALYX)],
+        d_fitted=[a for a, r in half.items() if holds_at(a, r, FITTED)],
+        d_fitted_text="keeps the fitted model's hold at the half-second pulse",
         e={pk: [a for a, r in recs.items() if given(r, 'stands_in', 'stands')] for pk, recs in
            (('flies', flies), ('half', half))},
         f=[a for a, r in flies.items() if parse_spec(a).base == FITTED and (r.get('e139') or {}).get('cls') == 'holds'],
         g=[a for a, r in slowed.items() if given(r, 'carries', 'carries')],
+        g_text={a: (r.get('carries') or {}).get('g_text') for a, r in slowed.items()},
         h=[a for a, r in slowed.items() if given(r, 'gives_the_fall', 'gives')],
         i={pk: [a for a, r in recs.items() if r.get('status') == P.HOLD_FAILS] for pk, recs in
            (('flies', {**flies, **slowed}), ('half', half))})
@@ -1548,6 +1752,192 @@ def part_d_rule(flies: Mapping[str, Mapping], half: Mapping[str, Mapping]) -> di
 
 
 # ---------------------------------------------------------------------------
+# the score: what the rulings added (pure functions of planted or scored values)
+
+APL16_KEYS: Tuple[Tuple[str, str, str], ...] = (APL16_ON, APL16_OFF)
+OWN_CHANGE_TEXT = ("each arm against its own base on each held-out reading, on T with the pulse's spread: 'nearer' "
+                   "(under its base's by more than two standard errors), 'further' (above it by more than the spread) or "
+                   "'within', with the wirings under the base out of eight; a description, read by no class and no "
+                   "letter (the rulings' departure own_change)")
+
+
+def own_change(F, arm_pv, base_pv, spreads: Mapping[str, float], wirings: Sequence[str],
+               keys: Optional[Sequence[Tuple[str, str, str]]] = None) -> Dict[str, dict]:
+    """The own change (the rulings' departure own_change; a description, read by no class and no letter): per key of
+    E136's HOLDS_PANELS (or `keys`), E136's `compare` of the arm's reading with its own base's on `wirings` (T) with the
+    pulse's spread (`spreads`, 'input/panel/condition'): 'reading' 'nearer' where it improves (under the base's by more
+    than two standard errors), 'further' where it is worse than the spread, else 'within'; 'n_under' the number of the
+    eight wirings under the base. A panel without both reads on the eight wirings is 'not read'."""
+    out = {}
+    W = tuple(F.WIRINGS)
+    for key in (F.HOLDS_PANELS if keys is None else keys):
+        k = '/'.join(key)
+        a, b = dict((arm_pv or {}).get(key) or {}), dict((base_pv or {}).get(key) or {})
+        if any(w not in a or w not in b for w in W):
+            out[k] = dict(status=P.NOT_READ, reading=P.NOT_READ,
+                          missing=[w for w in W if w not in a or w not in b])
+            continue
+        sp = float(spreads.get(k, np.nan))
+        c = F.compare(a, b, sp, tuple(wirings))
+        rd = 'nearer' if c.get('improves') else 'further' if c.get('worse_than_spread') else 'within'
+        out[k] = dict(status='read', reading=rd, n_under=int(sum(a[w] < b[w] for w in W)), n_wirings=len(W),
+                      change=c.get('change'), se=c.get('se'), spread=sp, arm=c.get('arm'), base=c.get('ref'))
+    return out
+
+
+def free_half(F, name: str, base: str, twin: str, S: Mapping, stages: Sequence[str], have: set, failed: set,
+              wirings: Sequence[str]) -> Tuple[dict, dict]:
+    """"Free" at 0.5 s for an arm at the calyx at 1000 (the rulings' point half_calyx_apl16), and 'free_e102' beside:
+    megamat against E139's megamat read of the calyx at 1000 (`base`, this path), the bands against BASE_TWIN_HALF's
+    flags (`twin`, its registered name) once its eight reads on the APL16 input are on hand with their holds met
+    ('bands_base' names it); before that 'not read', naming the reads; with a failed hold among them E102's flags, named
+    as two read paths ('bands_fallback'). 'free_e102' is the same class with E102's flags (the base's APL16 runs of
+    record); 'near_tie' is true where the two are read and differ. `S` is the pulse's values ('mega', 'flags',
+    'spreads'). Returns (free, free_e102)."""
+    W = tuple(F.WIRINGS)
+    mega, flags, sp = S['mega'], S['flags'], S['spreads']
+    e102 = P.is_free(mega[name], mega[base], sp, stages, flags.get(name, {}), flags.get(base, {}), wirings, W)
+    e102.update(base_name=base, bands_base=f"{base}'s APL16 runs, E102's (E139's of record)")
+    st, which = P.class_status(_tags((BASE_TWIN_HALF, 'apl16', W)), have, failed)
+    if st == P.NOT_READ:
+        free = dict(status=P.NOT_READ, reads=which, base_name=base, bands_base=twin, free=None)
+    elif st == P.HOLD_FAILS:
+        free = dict(e102, bands_fallback=("E102's flags: a hold fails among the reads of "
+                                          f"{BASE_TWIN_HALF} on the APL16 input (two read paths)"),
+                    twin_failed_holds=which)
+    else:
+        free = P.is_free(mega[name], mega[base], sp, stages, flags.get(name, {}), flags.get(twin, {}), wirings, W)
+        free.update(base_name=base, bands_base=twin)
+    free['near_tie'] = bool(free.get('status') == 'read' and e102.get('status') == 'read'
+                            and bool(free.get('free')) != bool(e102.get('free')))
+    return free, e102
+
+
+def base_paths(F, S: Mapping, wirings: Sequence[str]) -> dict:
+    """The calyx at 1000's two readings of the APL16 somata at 0.5 s (the rulings' point half_calyx_apl16; a
+    description, changing nothing of record): on `wirings` (T), APL on and off, BASE_TWIN_HALF's (this path) and
+    E102's (the runs of record, which took the breadth behind APL->KC again at the rung), their difference by E136's
+    `compare` with the 0.5 s spread, and both sets of flags. `S` is the half-second pulse's values."""
+    twin, e102 = variant_name(BASE_TWIN_HALF), S['refs'][CALYX]
+    pv, flags, sp = S['pv'], S['flags'], S['spreads']
+    out = dict(this_path=twin, e102=e102, text=("the calyx at 1000 on the APL16 input at 0.5 s: this path's eight reads "
+                                                "against E102's runs of record; a description"), readings={})
+    for key in APL16_KEYS:
+        k = '/'.join(key)
+        a, b = dict((pv.get(twin) or {}).get(key) or {}), dict((pv.get(e102) or {}).get(key) or {})
+        out['readings'][k] = dict(this_path=t_mean(a, wirings), e102=t_mean(b, wirings),
+                                  compare=F.compare(a, b, float(sp.get(k, np.nan)), tuple(wirings)))
+    out.update(flags_this_path=dict(flags.get(twin) or {}), flags_e102=dict(flags.get(e102) or {}))
+    return out
+
+
+HOLD_COLUMNS: Tuple[str, ...] = ('thr_factor', 'apl_factor')
+
+
+def _hold_lookup(rows: Optional[pd.DataFrame]) -> Dict[Tuple[str, str], Tuple[float, float]]:
+    if rows is None or not len(rows) or not set(HOLD_COLUMNS) <= set(rows.columns):
+        return {}
+    return {(str(r.panel), str(r.wiring)): (float(r.thr_factor), float(r.apl_factor)) for r in rows.itertuples()}
+
+
+def _ratio(a: float, b: Optional[float]) -> float:
+    return float(a) / float(b) if b is not None and np.isfinite(b) and b != 0 else np.nan
+
+
+def hold_beside(reads: pd.DataFrame, arms: Sequence[str], half_bases: Mapping[str, Tuple[pd.DataFrame, str]],
+                twin_half: Optional[pd.DataFrame] = None) -> pd.DataFrame:
+    """The hold's two factors beside its base's (the rulings' Realism; score_holds.csv): per arm, panel and wiring of
+    its reads (`reads`, E175's and E177's together), its `thr_factor` and `apl_factor` with its base's at the same
+    panel, wiring and pulse and their ratios. At the flies' pulses the base's are E175's reads in `reads`; at 0.5 s
+    those of `half_bases` (base -> (its rows, their source): E139's reads of F_inhadd1000, E136's of A1), 'not on hand'
+    where a table lacks them. An arm at the calyx at 1000 at 0.5 s carries BASE_TWIN_HALF's factors beside (`twin_half`,
+    its rows; 'twin_half_*'), and a slowed arm its twin's ('twin_*')."""
+    by_arm = {str(a): g for a, g in reads.groupby(reads.arm.astype(str))} if len(reads) and 'arm' in reads else {}
+    th = _hold_lookup(twin_half)
+    rows = []
+    for a in arms:
+        spec = parse_spec(a)
+        own = by_arm.get(a)
+        if own is None or not set(HOLD_COLUMNS) <= set(own.columns):
+            continue
+        if spec.pulse_key == 'flies':
+            base_rows, src = by_arm.get(spec.base), f"E175's reads of {spec.base}"
+        else:
+            base_rows, src = half_bases.get(spec.base, (None, 'not on hand'))
+        bl = _hold_lookup(base_rows)
+        tw = _hold_lookup(by_arm.get(spec.twin())) if spec.slowed else {}
+        for r in own.itertuples():
+            k = (str(r.panel), str(r.wiring))
+            t, ap = float(r.thr_factor), float(r.apl_factor)
+            b = bl.get(k)
+            row = dict(arm=a, pulse=spec.pulse_key, panel=k[0], wiring=k[1], thr_factor=t, apl_factor=ap,
+                       base=spec.base, base_source=src if b is not None else 'not on hand',
+                       base_thr_factor=b[0] if b else np.nan, base_apl_factor=b[1] if b else np.nan,
+                       thr_ratio=_ratio(t, b[0] if b else None), apl_ratio=_ratio(ap, b[1] if b else None))
+            if spec.slowed:
+                x = tw.get(k)
+                row.update(twin=spec.twin(), twin_thr_factor=x[0] if x else np.nan,
+                           twin_apl_factor=x[1] if x else np.nan, thr_ratio_twin=_ratio(t, x[0] if x else None),
+                           apl_ratio_twin=_ratio(ap, x[1] if x else None))
+            if spec.pulse_key == 'half' and spec.base == CALYX:
+                x = th.get(k)
+                row.update(twin_half=BASE_TWIN_HALF, twin_half_thr_factor=x[0] if x else np.nan,
+                           twin_half_apl_factor=x[1] if x else np.nan,
+                           thr_ratio_twin_half=_ratio(t, x[0] if x else None),
+                           apl_ratio_twin_half=_ratio(ap, x[1] if x else None))
+            rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def half_base_tables(e139_reads: pd.DataFrame, e136_reads: pd.DataFrame) -> Dict[str, Tuple[pd.DataFrame, str]]:
+    """The 0.5 s bases' rows for `hold_beside`: the calyx at 1000 from E139's reads table (variant F_inhadd1000; its
+    APL16 runs are E102's, not in the table), the fitted model from E136's (arm A1; its S wirings on megamat are its
+    fit's best evaluation, not reads)."""
+    def pick(t: pd.DataFrame, col: str, v: str) -> pd.DataFrame:
+        return t[t[col].astype(str) == v] if len(t) and col in t else pd.DataFrame()
+    return {CALYX: (pick(e139_reads, 'variant', REFS_HALF[CALYX]), f"E139's reads of {REFS_HALF[CALYX]}"),
+            FITTED: (pick(e136_reads, 'arm', REFS_HALF[FITTED]), f"E136's reads of {REFS_HALF[FITTED]}")}
+
+
+def base_reads_tables(F) -> Tuple[pd.DataFrame, pd.DataFrame]:
+    """E139's and E136's reads tables (each lane's last row per tag; E136's under the measure in force)."""
+    from experiments import E139_normalization_ladder as E139
+    return E139.reads_table(), F.reads_table()
+
+
+def price_record(parts: Mapping[str, Mapping[str, Mapping[str, float]]], names: Sequence[str], family: str) -> dict:
+    """The price on the APL effect as E139 reads it (the rulings' APL effect; a description gating nothing): per name
+    E139's `price_of` on the pulse's parts (`parts`: per name, per wiring, E139's `apl_effect_parts`) against the family
+    at the same pulse (`family`, its registered name): the calibrated pattern part above the family's by more than
+    E139's PRICE on T's mean, against all recordings or either half."""
+    from experiments import E139_normalization_ladder as E139
+    return {n: E139.price_of(parts, n, family) for n in names if n != family}
+
+
+def e139_guard_spreads(path: Optional[Path] = None) -> Dict[str, float]:
+    """E139's guard's spreads of record at 0.5 s (its classes.json 'beside', 'spreads_all_views': the SD over E136's
+    family's eight wirings on every view; the rulings' point spreads_half); {} where not on hand."""
+    p = H.results_dir('E139_normalization_ladder') / 'classes.json' if path is None else Path(path)
+    d = P._read_json(p)
+    sp = ((d.get('beside') or {}).get('spreads_all_views') or {})
+    return {k: float(v) for k, v in sp.items() if v is not None}
+
+
+def spreads_against(record: Mapping[str, float], computed: Mapping[str, float]) -> Tuple[Dict[str, float],
+                                                                                         Optional[float]]:
+    """The spreads read from a record (`record`), each key it lacks the recomputed one (`computed`), and the largest
+    difference between the two over the keys both have finite (None without one)."""
+    sp = {k: float(record[k]) if k in record else float(computed.get(k, np.nan)) for k in set(record) | set(computed)}
+    diff = max((abs(float(record[k]) - float(computed[k])) for k in computed
+                if k in record and np.isfinite(computed[k]) and np.isfinite(record[k])), default=None)
+    return sp, diff
+
+
+# a recomputed spread further than this from the record is logged, for a post in chat.md (the rulings' spreads_half)
+SPREAD_POST_TOL = 1e-9
+
+
+# ---------------------------------------------------------------------------
 # the score
 
 
@@ -1568,32 +1958,57 @@ def arm_record(F, spec: Spec, stages: Sequence[str], S: Mapping, have: set, fail
     until its megamat reads on the eight wirings are on hand; 'no class: a hold fails' where any read of it at the
     pulse fails its hold), E139's class against the family, 'free' against its base, 'stands in for the rise' (the arms
     at the calyx at 1000), and at the flies' pulses 'bounds the late firing' and 'gives the flies' fall'. `reads`: E177's
-    and E175's reads tables together (their rows of the arm and its base on the APL16 input)."""
+    and E175's reads tables together (their rows of the arm and its base on the APL16 input).
+
+    Added by the rulings: 'own_change' (`own_change`, every arm and pulse, whatever its status; a description) against
+    its base, whose APL16 keys at 0.5 s at the calyx at 1000 read BASE_TWIN_HALF, E102's beside ('own_change_e102');
+    at 0.5 s at the calyx at 1000 'free' by `free_half` (its bands against BASE_TWIN_HALF's flags) and 'free_e102'; at
+    0.5 s E139's class read again with the recomputed spreads ('e139_recomputed_spreads', from S's 'spreads_computed'
+    and 'g_spreads_computed' where given), a class that differs being a near-tie ('e139'['near_tie_spreads'])."""
     from experiments import E136_stage_population_fit as F_
     W, T = tuple(F_.WIRINGS), tuple(F_.T_WIRINGS)
     pk = spec.pulse_key
     refs = S['refs']
     name = S['arm_names'][spec.name]
+    mega, pv, flags = S['mega'], S['pv'], S['flags']
+    fam, base = refs[FAMILY], refs[spec.base]
+    half_calyx = pk == 'half' and spec.base == CALYX and not spec.slowed
+    twin = variant_name(BASE_TWIN_HALF)
+    rec = dict(spec.record(), name=name)
+    # the own change, a description in no class: every arm and pulse
+    base_pv = dict(pv.get(base) or {})
+    if half_calyx:
+        rec['own_change_e102'] = own_change(F, pv.get(name), base_pv, S['spreads'], T, keys=APL16_KEYS)
+        base_pv.update({k: (pv.get(twin) or {}).get(k, {}) for k in APL16_KEYS})
+    rec['own_change'] = own_change(F, pv.get(name), base_pv, S['spreads'], T)
+    rec['own_change_base'] = dict(base=base, **({'apl16': twin} if half_calyx else {}))
     own = [t for p in PANELS for t in _tags((spec.name, p, W)) if t in have]
     need = _tags((spec.name, 'megamat', W))
-    rec = dict(spec.record(), name=name)
     missing = [t for t in need if t not in have]
     if missing:
         return dict(rec, status=P.NOT_READ, reads=missing)
     bad = [t for t in own if t in failed]
     if bad:
         return dict(rec, status=P.HOLD_FAILS, reads=bad)
-    mega, pv, flags = S['mega'], S['pv'], S['flags']
-    fam, base = refs[FAMILY], refs[spec.base]
     guard = dict(arm=S['guard'].get(name), family=S['guard'].get(fam), arm_panels=S['g_pv'].get(name),
                  family_panels=S['g_pv'].get(fam), spreads=S['g_spreads'])
     rec.update(status='read')
     rec['e139'] = e139_class(F, spec.name, stages, mega.get(name), mega.get(fam), pv.get(name), pv.get(fam),
                              S['spreads'], flags.get(name, {}), flags.get(fam, {}), guard)
+    if pk == 'half' and S.get('spreads_computed') and rec['e139'].get('status') == 'read':
+        g2 = dict(guard, spreads=S.get('g_spreads_computed') or S['g_spreads'])
+        e2 = e139_class(F, spec.name, stages, mega.get(name), mega.get(fam), pv.get(name), pv.get(fam),
+                        S['spreads_computed'], flags.get(name, {}), flags.get(fam, {}), g2)
+        rec['e139_recomputed_spreads'] = dict(cls=e2.get('cls'), improves=e2.get('improves'),
+                                              panel_worse=e2.get('panel_worse'), guard_worse=e2.get('guard_worse'))
+        rec['e139']['near_tie_spreads'] = bool(e2.get('cls') != rec['e139'].get('cls'))
     if mega.get(name) and mega.get(base) and S['spreads']:
-        rec['free'] = P.is_free(mega[name], mega[base], S['spreads'], stages, flags.get(name, {}), flags.get(base, {}),
-                                T, W)
-        rec['free']['base_name'] = base
+        if half_calyx:
+            rec['free'], rec['free_e102'] = free_half(F, name, base, twin, S, stages, have, failed, T)
+        else:
+            rec['free'] = P.is_free(mega[name], mega[base], S['spreads'], stages, flags.get(name, {}),
+                                    flags.get(base, {}), T, W)
+            rec['free']['base_name'] = base
     else:
         rec['free'] = dict(status=P.NOT_READ)
     if spec.base == CALYX and not spec.slowed:
@@ -1618,23 +2033,31 @@ def arm_record(F, spec: Spec, stages: Sequence[str], S: Mapping, have: set, fail
     return rec
 
 
-def pulse_values(F, pk: str, arms: Sequence[str], stages: Sequence[str], log=print) -> dict:
+def pulse_values(F, pk: str, arms: Sequence[str], stages: Sequence[str], log=print,
+                 no_megamat: Sequence[str] = ()) -> dict:
     """The score's values at a pulse for the arms (E177 arm names) and the references: per registered name its megamat
     values against the held-out half on the eight wirings (on the measure, 'mega'; on every view, 'guard'), against
     the fit half and all flies ('mega_fit', 'mega_all'), its held-out panels ('pv', and on every view 'g_pv'; the
     score_panels rows in 'panel_rows'), its APL16 rows ('apl_rows', with the realism flags 'flags'); the spreads (the
     flies' pulses: over E175's family's eight wirings; 0.5 s: E139's of record, with the recomputed beside) and the
-    guard's spreads (over the family's eight wirings on every view)."""
+    guard's spreads (over the family's eight wirings on every view; at 0.5 s E139's of record, its classes.json
+    'beside' 'spreads_all_views', the recomputed beside in 'g_spreads_computed' with their largest difference: the
+    rulings' point spreads_half). A difference above SPREAD_POST_TOL is logged, for a post. The arms of `no_megamat`
+    (BASE_TWIN_HALF: megamat at 0.5 s is E139's read) have no megamat values (None)."""
     W = tuple(F.WIRINGS)
     refs = ref_names(pk)
     arm_names = {a: variant_name(a) for a in arms}
     names = list(dict.fromkeys(list(refs.values()) + list(arm_names.values())))
+    skip = {variant_name(a) for a in no_megamat}
     mega, guard, mega_fit, mega_all, pv, g_pv, flags, prow, arows = {}, {}, {}, {}, {}, {}, {}, [], []
     for n in names:
-        mega[n] = values_of(F, n, stages, W)
-        guard[n] = values_of(F, n, stages, W, views=None)
-        mega_fit[n] = values_of(F, n, stages, W, half='fit')
-        mega_all[n] = values_of(F, n, stages, W, half=None)
+        if n in skip:
+            mega[n] = guard[n] = mega_fit[n] = mega_all[n] = None
+        else:
+            mega[n] = values_of(F, n, stages, W)
+            guard[n] = values_of(F, n, stages, W, views=None)
+            mega_fit[n] = values_of(F, n, stages, W, half='fit')
+            mega_all[n] = values_of(F, n, stages, W, half=None)
         p = F.score_panels(n)
         pv[n] = F.panel_values(p, n) if len(p) else {k: {} for k in F.SCORED_PANELS}
         if len(p):
@@ -1655,22 +2078,28 @@ def pulse_values(F, pk: str, arms: Sequence[str], stages: Sequence[str], log=pri
         k = '/'.join(key)
         v = pv.get(fam, {}).get(key, {})
         computed[k] = F._sd(v.values()) if len(v) == len(W) else np.nan
-    if pk == 'flies':
-        spreads, source = dict(computed), "E175's family's eight wirings at the flies' pulses"
-    else:
-        rec = e139_spreads()
-        spreads = {k: float(rec[k]) if k in rec else computed.get(k, np.nan) for k in set(rec) | set(computed)}
-        source = "E139's classes.json 'spreads' (0.5 s), the recomputed beside"
-    g_spreads = spreads_of(F, guard.get(fam), ['stage', *stages])
+    g_computed = spreads_of(F, guard.get(fam), ['stage', *stages])
     for key in F.SCORED_PANELS:
         k = '/'.join(key)
         v = g_pv.get(fam, {}).get(key, {})
-        g_spreads[k] = F._sd(v.values()) if len(v) == len(W) else np.nan
-    diff = max((abs(float(spreads[k]) - float(computed[k])) for k in computed
-                if k in spreads and np.isfinite(computed[k]) and np.isfinite(spreads[k])), default=None)
+        g_computed[k] = F._sd(v.values()) if len(v) == len(W) else np.nan
+    if pk == 'flies':
+        spreads, source = dict(computed), "E175's family's eight wirings at the flies' pulses"
+        _, diff = spreads_against(spreads, computed)
+        g_spreads, g_source, g_diff = dict(g_computed), "E175's family's eight wirings at the flies' pulses", None
+    else:
+        spreads, diff = spreads_against(e139_spreads(), computed)
+        source = "E139's classes.json 'spreads' (0.5 s), the recomputed beside"
+        g_spreads, g_diff = spreads_against(e139_guard_spreads(), g_computed)
+        g_source = "E139's classes.json 'beside' 'spreads_all_views' (0.5 s), the recomputed beside"
+        for what, d in (('the spreads', diff), ("the guard's spreads", g_diff)):
+            if d is not None and d > SPREAD_POST_TOL:
+                log(f"E177 score 0.5 s: {what} recomputed differ from E139's record by up to {d:.3g} (above "
+                    f"{SPREAD_POST_TOL:g}): the record is read; post it in chat.md")
     return dict(refs=refs, arm_names=arm_names, mega=mega, guard=guard, mega_fit=mega_fit, mega_all=mega_all, pv=pv,
                 g_pv=g_pv, flags=flags, spreads=spreads, spreads_source=source, spreads_computed=computed,
-                spreads_max_abs_diff=diff, g_spreads=g_spreads,
+                spreads_max_abs_diff=diff, g_spreads=g_spreads, g_spreads_source=g_source,
+                g_spreads_computed=g_computed, g_spreads_max_abs_diff=g_diff,
                 panel_rows=pd.concat(prow, ignore_index=True, sort=False) if prow else pd.DataFrame(),
                 apl_rows=pd.concat(arows, ignore_index=True, sort=False) if arows else pd.DataFrame())
 
@@ -1717,7 +2146,16 @@ def part_score(log=print) -> dict:
     responders late over early at the flies' pulses (score_fall.csv), the somata with and without aa's entry
     (score_without_aa.csv) and the co-response (score_coresponse.csv, a description); the classes per arm
     (`arm_record`), the time course (`carries`), part D's reads (`part_d_rule`) and the outcomes (`outcome_letters`)
-    in classes.json; provenance_score.json."""
+    in classes.json; provenance_score.json.
+
+    Added by the rulings: BASE_TWIN_HALF registered and read with the half-second pulse's names (its megamat values
+    None: megamat at 0.5 s is E139's read), and the calyx at 1000's two readings of the APL16 somata at 0.5 s
+    ('base_paths', `base_paths`); per slowed arm (g)'s words, the count with APL off, the share it keeps of its twin's
+    change ('kept_share') and its pool's gap against its twin's ('pool_gap_twins'); per depletion arm its pool's gap at
+    the onset ('pool_gap', `pool_gap_record`) from the boutons' pre-odor output (score_pre_odor.csv, `pre_odor_rows`);
+    the hold's factors against the base's (score_holds.csv, `hold_beside`); per arm and pulse the price on the APL
+    effect ('price', `price_record`; at 0.5 s at the calyx at 1000 BASE_TWIN_HALF's and E102's beside); the guard's
+    spreads at 0.5 s from E139's record, the recomputed beside."""
     from experiments import E139_normalization_ladder as E139
     from kcq import stage_readings as R
     t0 = time.time()
@@ -1741,25 +2179,55 @@ def part_score(log=print) -> dict:
         F.require_gate()
         stages = stages_read(F)
         W, T = tuple(F.WIRINGS), tuple(F.T_WIRINGS)
-        register(F, sorted({*arms_at['flies'], *arms_at['half'], *slowed, *twins, FAMILY, CALYX, FITTED}))
+        register(F, sorted({*arms_at['flies'], *arms_at['half'], *slowed, *twins, FAMILY, CALYX, FITTED,
+                            BASE_TWIN_HALF}))
         E139.register_variants(F, [REFS_HALF[CALYX]])
         S = {'flies': pulse_values(F, 'flies', list(dict.fromkeys(arms_at['flies'] + slowed + twins)), stages, log),
-             'half': pulse_values(F, 'half', arms_at['half'], stages, log)}
+             'half': pulse_values(F, 'half', arms_at['half'] + [BASE_TWIN_HALF], stages, log,
+                                  no_megamat=[BASE_TWIN_HALF])}
         fall = fall_rows(F, list(dict.fromkeys([*arms_at['flies'], *slowed, CALYX, FITTED])), log)
         recs = {pk: {a: arm_record(F, parse_spec(a), stages, S[pk], have, failed, level, ivals, fall, allreads)
                      for a in arms_at[pk]} for pk in PULSE_KEYS}
+        # the boutons' pre-odor output of every depletion arm and the bases, and each depletion arm's pool gap
+        pre_arms = {'flies': {**{a: variant_name(a) for a in [*arms_at['flies'], *slowed]},
+                              **{b: variant_name(b) for b in BASES_READ}},
+                    'half': {**{a: variant_name(a) for a in [*arms_at['half'], BASE_TWIN_HALF]},
+                             **{REFS_HALF[b]: REFS_HALF[b] for b in BASES_READ}}}
+        pre = pd.DataFrame([r for pk in PULSE_KEYS for r in pre_odor_rows(
+            pre_arms[pk], lambda n, p, w: F.load_read(F.ReadPoint(n, p, w, None)), pk)])
+        for pk in PULSE_KEYS:
+            for a, r in recs[pk].items():
+                r['pool_gap'] = pool_gap_record(parse_spec(a), pre, T)
         srec = {}
+        a16 = {k: float(S['flies']['spreads'].get('/'.join(k), np.nan)) for k in APL16_KEYS}
         for a in slowed:
             spec = parse_spec(a)
             r = arm_record(F, spec, stages, S['flies'], have, failed, level, ivals, fall, allreads)
             n, tn = S['flies']['arm_names'][a], S['flies']['arm_names'][spec.twin()]
+            cn = S['flies']['refs'][CALYX]
+            mega, pv = S['flies']['mega'], S['flies']['pv']
             st = P.class_status(_tags((a, 'megamat', W), (a, 'apl16', W), (spec.twin(), 'megamat', W),
                                       (spec.twin(), 'apl16', W)), have, failed)
-            r['carries'] = (carries(S['flies']['mega'].get(n), S['flies']['mega'].get(tn), S['flies']['pv'].get(n),
-                                    S['flies']['pv'].get(tn), BARS['flies'],
-                                    float(S['flies']['spreads'].get('/'.join(APL16_ON), np.nan)), W)
+            r['carries'] = (carries(mega.get(n), mega.get(tn), pv.get(n), pv.get(tn), BARS['flies'], a16[APL16_ON], W,
+                                    apl_off_spread=a16[APL16_OFF])
                             if st[0] == 'read' else dict(status=st[0], reads=st[1], carries=None))
-            r['carries']['pool_settling'] = 'the pre-odor gap of the pool is part of it (OPEN_POINTS pool_settling)'
+            r['carries']['pool_settling'] = ("read as olfsysm starts the pool: the pre-odor gap is part of it, an "
+                                             "estimate from mean rates beside, in no class (the rulings' point "
+                                             "pool_settling)")
+
+            def stage_of(x):
+                return {w: v['stage'] for w, v in (x or {}).items()}
+            r['kept_share'] = dict(
+                stage=kept_share(stage_of(mega.get(n)), stage_of(mega.get(tn)), stage_of(mega.get(cn)), BARS['flies'],
+                                 T),
+                apl16_on=kept_share((pv.get(n) or {}).get(APL16_ON, {}), (pv.get(tn) or {}).get(APL16_ON, {}),
+                                    (pv.get(cn) or {}).get(APL16_ON, {}), a16[APL16_ON], T),
+                base=cn, text=("on T's mean, (slowed - the calyx at 1000) / (twin - the calyx at 1000); None where the "
+                               "twin's own change is inside the bar (megamat) or the spread (the APL16 somata with APL "
+                               "on); beside, in no class"))
+            r['pool_gap'] = pool_gap_record(spec, pre, T)
+            r['pool_gap_twins'] = pool_gap_twins(r['pool_gap'], recs['flies'].get(spec.twin(), {}).get('pool_gap')
+                                                 or pool_gap_record(parse_spec(spec.twin()), pre, T))
             srec[a] = r
         # a reference's read with a failed hold that a class reads: the letter waits (OPEN_POINTS failed_holds)
         ref_tags = _tags(*[(b, p, W) for b in (FAMILY, CALYX, FITTED) for p in PANELS])
@@ -1776,10 +2244,30 @@ def part_score(log=print) -> dict:
                 runs = {w: F.load_read(F.ReadPoint(n, 'apl16', w, None)) for w in W}
                 apl_parts.setdefault(pk, {})[n] = {w: E139.apl_effect_parts(E139.run_outputs(r)) for w, r in
                                                    runs.items() if r is not None}
+        # the price on the APL effect per arm and pulse, against the family at the same pulse (a description); at 0.5 s
+        # at the calyx at 1000 BASE_TWIN_HALF's (this path) and E102's (the runs of record) beside
+        twin_n = variant_name(BASE_TWIN_HALF)
+        price = {pk: price_record(apl_parts.get(pk, {}), list(dict.fromkeys(
+            list(S[pk]['refs'].values()) + list(S[pk]['arm_names'].values()))), S[pk]['refs'][FAMILY])
+            for pk in PULSE_KEYS}
+        for pk, rr in (('flies', recs['flies']), ('half', recs['half']), ('flies', srec)):
+            for a, r in rr.items():
+                r['price'] = price[pk].get(S[pk]['arm_names'][a])
+                if pk == 'half' and parse_spec(a).base == CALYX:
+                    r['price_base_twin'] = price['half'].get(twin_n)
+                    r['price_base_e102'] = price['half'].get(S['half']['refs'][CALYX])
+        bpaths = base_paths(F, S['half'], T)
+        # the hold's factors beside the base's (Realism)
+        e139r, e136r = base_reads_tables(F)
+        holds = hold_beside(allreads, list(dict.fromkeys([*arms_at['flies'], *arms_at['half'], *slowed])),
+                            half_base_tables(e139r, e136r),
+                            twin_half=allreads[allreads.arm.astype(str) == BASE_TWIN_HALF]
+                            if len(allreads) and 'arm' in allreads else None)
         try:
             from experiments import E174_pn_gain_ladder as E174
             crows = E174.coresponse_rows(F, list(dict.fromkeys(
-                list(S['flies']['arm_names'].values()) + list(S['half']['arm_names'].values()))))
+                list(S['flies']['arm_names'].values())
+                + [n for a, n in S['half']['arm_names'].items() if a != BASE_TWIN_HALF])))
         except Exception as e:   # a description: recorded, not fatal
             crows = pd.DataFrame([dict(note=f'not read: {e!r}'[:300])])
         flags_any = {pk: {n: {w: f for w, f in fl.items() if f} for n, fl in S[pk]['flags'].items()
@@ -1806,12 +2294,20 @@ def part_score(log=print) -> dict:
         (pd.concat(wrows, ignore_index=True, sort=False) if wrows else pd.DataFrame()).to_csv(
             d / 'score_without_aa.csv', index=False)
         crows.to_csv(d / 'score_coresponse.csv', index=False)
+        pre.to_csv(d / 'score_pre_odor.csv', index=False)
+        holds.to_csv(d / 'score_holds.csv', index=False)
         out = dict(lock_sha256=lock['sha256'], lock175_sha256=lock175['sha256'], rulings_sha256=rul['sha256'],
                    stages=list(stages), measure=F.MEASURE, level=level,
                    spreads={pk: S[pk]['spreads'] for pk in PULSE_KEYS},
                    spreads_source={pk: S[pk]['spreads_source'] for pk in PULSE_KEYS},
+                   spreads_computed={pk: S[pk]['spreads_computed'] for pk in PULSE_KEYS},
                    spreads_max_abs_diff={pk: S[pk]['spreads_max_abs_diff'] for pk in PULSE_KEYS},
-                   refs={pk: S[pk]['refs'] for pk in PULSE_KEYS}, classes=recs, slowed=srec, outcome=letters,
+                   g_spreads={pk: S[pk]['g_spreads'] for pk in PULSE_KEYS},
+                   g_spreads_source={pk: S[pk]['g_spreads_source'] for pk in PULSE_KEYS},
+                   g_spreads_computed={pk: S[pk]['g_spreads_computed'] for pk in PULSE_KEYS},
+                   g_spreads_max_abs_diff={pk: S[pk]['g_spreads_max_abs_diff'] for pk in PULSE_KEYS},
+                   refs={pk: S[pk]['refs'] for pk in PULSE_KEYS}, base_twin_half=BASE_TWIN_HALF, base_paths=bpaths,
+                   classes=recs, slowed=srec, outcome=letters, own_change_text=OWN_CHANGE_TEXT, price=price,
                    part_d=d_rule, realism_flags=flags_any, apl_effect=apl_parts, identity_of_reads=ident,
                    failed_holds=sorted(failed), letter_waits=waits, concentrations=H.APPROX_CONC_NOTE)
         P._write_json(d / 'classes.json', out)
