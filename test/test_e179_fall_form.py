@@ -100,7 +100,8 @@ def test_fly_thirds_and_thirds_fall_weight_flies_equally():
     f2 = M.thirds_fall({'a': ta, 'b': tb}, ['b', 'b', 'a'])
     assert f2[0] == pytest.approx((5 + 5 + 1.0) / (10 + 10 + 1.5))
     assert np.isnan(M.thirds_fall({'b': tb})[2]) and np.isnan(M.stage_index({'b': tb}))
-    assert np.isnan(M.form_index({0: 0.0, 2: 1.0})) and np.isnan(M.form_index({}))
+    # a bottom third's fall at 0 under a top third's above 0 is over every bound (the rulings' edit 1)
+    assert M.form_index({0: 0.0, 2: 1.0}) == M.INDEX_OVER and np.isnan(M.form_index({}))
     del a
 
 
@@ -160,20 +161,55 @@ def test_has_flies_form():
     assert h['has'] and h['inside'] == 4 and not h['near_tie']
 
 
+def _cls(c, holds=None):
+    return dict(cls=c, holds=[c] if holds is None and c != M.NOT_TOLD else (holds or []))
+
+
 def test_outcome():
-    cl = {s: dict(cls=c) for s, c in zip(M.STAGES, ('compression', 'compression'))}
-    o = M.outcome(True, cl, True)
-    assert o['letter'] == 'b' and o['beside'] == [] and not o['descriptions_only']
-    assert M.outcome(False, cl, True)['letter'] == 'z'
+    both = {s: True for s in M.STAGES}
+    cl = {s: _cls('compression') for s in M.STAGES}
+    o = M.outcome(True, cl, both)
+    assert o['letter'] == 'b' and o['beside'] == [] and o['f_stages'] == [] and not o['letter_is_description']
+    assert M.outcome(False, cl, both)['letter'] == 'z'
+    # no letter while the planted check with no curve is unread
     assert M.outcome(True, cl, None)['letter'] is None
-    assert M.outcome(True, {'pn_bouton': dict(cls='scaling')}, True)['letter'] is None
-    o = M.outcome(True, {'pn_bouton': dict(cls='scaling'), 'kc_claw': dict(cls='subtraction')}, False)
-    assert o['letter'] == 'a' and o['beside'] == ['e', 'f'] and o['descriptions_only']
-    # one stage told apart: not (e), named beside
-    o = M.outcome(True, {'pn_bouton': dict(cls=M.NOT_TOLD), 'kc_claw': dict(cls='subtraction')}, True)
-    assert o['letter'] == 'd' and o['beside'] == [] and o['one_stage_told_apart'] == 'kc_claw'
+    assert M.outcome(True, {'pn_bouton': _cls('scaling')}, both)['letter'] is None
+    # (e): both told apart, classes differ, (f) at neither
+    o = M.outcome(True, {'pn_bouton': _cls('scaling'), 'kc_claw': _cls('subtraction')}, both)
+    assert o['letter'] == 'a' and o['beside'] == ['e'] and not o['e_near_tie'] and o['e_not_given'] == []
+    # (f) at the claws alone: the letter stands, no (e), the claws' class a description
+    o = M.outcome(True, {'pn_bouton': _cls('scaling'), 'kc_claw': _cls('subtraction')},
+                  {'pn_bouton': True, 'kc_claw': False})
+    assert o['letter'] == 'a' and o['beside'] == ['f'] and o['f_stages'] == ['kc_claw']
+    assert o['descriptions'] == ['kc_claw'] and not o['letter_is_description'] and o['e_not_given'] == ['kc_claw']
+    # (f) at the boutons: the letter is a description
+    o = M.outcome(True, cl, {'pn_bouton': False, 'kc_claw': True})
+    assert o['letter'] == 'b' and o['letter_is_description'] and o['beside'] == ['f']
+    # (e) with a class shared between the two stages' lists is a near-tie
+    o = M.outcome(True, {'pn_bouton': _cls('scaling', ['scaling', 'compression']), 'kc_claw': _cls('compression')},
+                  both)
+    assert o['beside'] == ['e'] and o['e_near_tie']
+    # (a) under an overlap is worded by it
+    assert 'strongest falling somewhat more' in o['text']
+    # one stage told apart: not (e), named beside; (d) worded by planted_own
+    nt = {'pn_bouton': _cls(M.NOT_TOLD), 'kc_claw': _cls('subtraction')}
+    o = M.outcome(True, nt, both)
+    assert o['letter'] == 'd' and o['beside'] == [] and o['one_stage_told_apart'] == 'kc_claw' and o['d_reading'] is None
+    assert M.outcome(True, nt, both, {'pn_bouton': False, 'kc_claw': True})['d_reading'] == \
+        'not decided by five and four flies'
+    assert M.outcome(True, nt, both, {'pn_bouton': True, 'kc_claw': None})['d_reading'] == 'between the planted forms'
     assert set(M.LETTER_OF_CLASS.values()) == {'a', 'b', 'c', 'd'}
     assert set(M.OUTCOMES) == set(M.OUTCOME_ORDER) | set(M.BESIDE) == set(M.CHANCES)
+
+
+def test_qualifiers():
+    conf = {'q90': {'compression': {'scaling': 3, 'compression': 17}, 'subtraction': {'subtraction': 20}},
+            'q99': {'compression': {'scaling': 2, 'compression': 18}}}
+    q = M.qualifiers('scaling', conf, {'none': {'compression': {'scaling': 5}, 'subtraction': {'scaling': 2}}})
+    assert [(x['curve'], x['form'], x['draws']) for x in q] == [('q90', 'compression', 3), ('none', 'compression', 5)]
+    assert 'under a saturation of K at the 90th percentile a planted compression reads as a scaling on 3 of 20' \
+        in q[0]['written'] and "not told from a compression at the flies' own size" in q[1]['written']
+    assert M.qualifiers(M.NOT_TOLD, conf) == [] and M.PLANT_CONFUSED_MIN == 3
 
 
 def test_model_classes():
@@ -447,7 +483,7 @@ def test_check_and_require_rulings(monkeypatch, tmp_path):
         M.require_rulings(lock, copy=copy, shared=shared)
 
 
-@pytest.mark.parametrize('part', ['flies', 'models', 'planted', 'decay', 'score'])
+@pytest.mark.parametrize('part', ['planted', 'flies', 'planted_own', 'models', 'decay', 'score'])
 def test_the_parts_that_read_the_form_refuse_before_the_rulings(monkeypatch, tmp_path, part):
     monkeypatch.setitem(M.DIRS, 'results', tmp_path)
     monkeypatch.setattr(M, 'RULINGS_COPY', tmp_path / 'E179_rulings.json')
@@ -515,3 +551,235 @@ def test_external_arm_reads_waits_for_the_lock_and_rulings(monkeypatch):
     monkeypatch.setattr(R, '_committed', lambda p: False)
     with pytest.raises(PermissionError, match='E177_lock.json'):
         M.external_arm_reads('E177_bouton_depletion_pulses')
+
+
+# ---------------------------------------------------------------------------
+# the rulings' edits (notes/E179_rulings_draft.md, section 3)
+
+def test_index_of_where_a_third_is_gone():
+    assert M.index_of(0.5, -0.1) == M.INDEX_OVER and M.index_of(0.5, 0.0) == M.INDEX_OVER
+    assert M.index_of(-0.1, 0.5) == pytest.approx(-0.2)
+    assert np.isnan(M.index_of(-0.1, -0.2)) and np.isnan(M.index_of(0.5, np.nan))
+    a = M.index_of(np.array([0.5, -0.1, -0.1, 0.4]), np.array([-0.1, 0.5, -0.2, 0.5]))
+    assert a[0] == M.INDEX_OVER and a[1] == pytest.approx(-0.2) and np.isnan(a[2]) and a[3] == pytest.approx(0.8)
+    # a third whose mean early response is not above 0 has no fall
+    E = np.array([[1.0, -0.5, 2.0]])
+    L = np.array([[0.5, -0.2, 1.0]])
+    f = M.falls_from_arrays(E, L, np.ones_like(E, dtype=bool))
+    assert f[0] == 0.5 and np.isnan(f[1]) and f[2] == 0.5
+    assert M.fmt_index(M.INDEX_OVER) == M.INDEX_OVER_WORDS and M.fmt_index(0.81234) == '0.812'
+    assert M.fmt_index(np.nan) == 'not read'
+
+
+def test_form_class_over_every_bound_and_negative():
+    assert M.form_class(M.INDEX_OVER, M.INDEX_OVER, [M.INDEX_OVER, M.INDEX_OVER])['cls'] == 'subtraction'
+    assert M.form_class(1.4, M.INDEX_OVER, [2.0, M.INDEX_OVER])['cls'] == 'subtraction'
+    assert M.form_class(-0.5, -0.1, [-0.3, -0.2])['cls'] == 'compression'
+
+
+def test_the_quantile_between_a_finite_index_and_over_every_bound():
+    # numpy's linear quantile between a finite index and INDEX_OVER lies between them, at least 5e7 (fractions are
+    # multiples of 0.05), above the display rule's 1e6
+    for n in (20, 1000):
+        for k in range(1, n):
+            v = np.array([1.2] * (n - k) + [M.INDEX_OVER] * k)
+            for q in (0.05, 0.95):
+                x = np.quantile(v, q)
+                assert x == 1.2 or x == M.INDEX_OVER or x >= 5e7 > M.INDEX_OVER_SHOWN
+
+
+def test_a_planted_subtraction_that_empties_the_bottom_third():
+    rng = np.random.default_rng(11)
+    flies = [f'f{i}' for i in range(4)]
+    halves = M.stage_halves(flies)
+    draws = np.random.default_rng(0).integers(0, 4, size=(200, 4))
+    th = {}
+    for f in flies:
+        x = rng.uniform(2.5, 20.0, size=(40, 17))
+        late = np.where(x < 8.0, 0.0, x - 8.0)                # the weakest third's late response is gone
+        z = rng.standard_normal((2, 3, 40, 17)) * 0.3
+        _, t = M.per_fly_thirds({f: dict(early=x[None] + z[0], late=late[None] + z[1])})
+        th[f] = t[f]
+    rd = M.stage_reading(th, flies, draws, halves)
+    assert rd['cls']['cls'] == 'subtraction'
+    r = M.resampled_index(th, flies, draws)
+    loop = np.array([M.stage_index(th, [flies[i] for i in d]) for d in draws])
+    assert np.array_equal(np.nan_to_num(r['values']), np.nan_to_num(loop))
+
+
+def test_thirds_within_each_odor():
+    # each odor falls by its own factor, the strong odors more: of record under 1, within each odor 1
+    n_u, n_o = 60, 6
+    base = np.array([3.0, 4.0, 5.0, 12.0, 14.0, 16.0])
+    fac = np.array([0.9, 0.9, 0.9, 0.5, 0.5, 0.5])
+    # the same spread of strengths within every odor, so that each odor's thirds hold the same share of it
+    x = base[None, :] * np.linspace(0.8, 1.25, n_u)[:, None]
+    early, late = np.repeat(x[None], 3, axis=0), np.repeat((x * fac[None, :])[None], 3, axis=0)
+    p = M.fold_pairs(early, late)
+    t_rec = M.fly_thirds(p, M.assign_thirds(p))
+    t_odor = M.fly_thirds(p, M.assign_thirds(p, by=('fold', 'odor')))
+    assert M.stage_index({'f': t_rec}) < 0.8
+    assert M.stage_index({'f': t_odor}) == pytest.approx(1.0)
+
+
+def test_unresponsive_levels_shift_out_and_overall_fall():
+    rng = np.random.default_rng(13)
+    x = np.concatenate([rng.uniform(3.0, 15.0, size=(40, 10)), np.zeros((40, 7))], axis=1)
+    early = np.repeat(x[None], 3, axis=0)
+    late = 0.6 * early - 0.3                                  # a planted scaling with a common shift of -0.3
+    lv = M.unresponsive_levels(early, late)
+    assert lv['early'] == pytest.approx(0.0) and lv['late'] == pytest.approx(-0.3) and lv['n'] == 3 * 40 * 7
+    wins = {'f': dict(early=early, late=late)}
+    pairs, th = M.per_fly_thirds(wins)
+    assert M.stage_index(th) > 1.0
+    assert M.stage_index({'f': M.shifted_thirds(th['f'], lv)}) == pytest.approx(1.0)
+    # a fly without unresponsive pairs is left as it is
+    assert M.shifted_thirds(th['f'], dict(early=np.nan, late=np.nan)).equals(th['f'])
+    p2, _ = M.per_fly_thirds({'f': dict(early=early, late=0.6 * early)})
+    assert M.overall_fall(p2) == pytest.approx(0.6)
+
+
+def test_flies_stage_readings_beside():
+    rng = np.random.default_rng(14)
+    wins = {f: _fly(rng, form='scaling', size=0.5, noise=0.0) for f in ('a', 'b', 'c', 'd')}
+    draws = np.random.default_rng(0).integers(0, 4, size=(100, 4))
+    r = M.flies_stage('kc_claw', draws, M.stage_halves(list(wins)), wins)['reading']
+    for k in ('overall_fall', 'within_odor', 'unresponsive', 'shift_out', 'ordered', 'index_written'):
+        assert k in r
+    assert r['overall_fall'] == pytest.approx(0.5, abs=0.05)
+    assert r['unresponsive']['flies_without'] == list('abcd')    # lognormal truths: no pair at or below 0
+
+
+def test_planted_confusion_and_passes_by_stage():
+    rows = []
+    for s in M.STAGES:
+        for form in M.PLANT_FORMS:
+            for d in range(20):
+                cls = form if not (s == 'kc_claw' and form == 'scaling' and d < 4) else 'subtraction'
+                rows.append(dict(stage=s, form=form, curve='none', draw=d, cls=cls, named=cls == form))
+    tab = pd.DataFrame(rows)
+    n = M.planted_named(tab, 'none')
+    assert n['passes_by_stage'] == {'pn_bouton': True, 'kc_claw': False} and not n['passes']
+    c = M.planted_confusion(tab)
+    assert c['kc_claw']['none']['scaling'] == {'scaling': 16, 'subtraction': 4}
+    # a stage with no rows (no fall to plant) is None, and does not fail the rest
+    n = M.planted_named(tab[tab.stage == 'pn_bouton'], 'none')
+    assert n['passes_by_stage'] == {'pn_bouton': True, 'kc_claw': None} and n['passes']
+    assert M.own_target(0.7) == 0.7 and M.own_target(1.0) is None and M.own_target(-0.1) is None
+    assert M.own_target(np.nan) is None
+
+
+def _gate_open(monkeypatch, tmp_path):
+    monkeypatch.setitem(M.DIRS, 'results', tmp_path)
+    lock = _lock()
+    lock['reads'] = dict(lock['reads'], flies=dict(stages={s: dict(halves=dict(fit=['a', 'b'], held=['c', 'd']))
+                                                           for s in M.STAGES}))
+    monkeypatch.setattr(M, '_gate', lambda exact=True: (lock, dict(sha256='r' * 64),
+                                                        dict(code_state=dict(digest='d' * 64), exact=True)))
+    return lock
+
+
+def test_planted_own_refuses_before_flies_and_records_no_fall(monkeypatch, tmp_path):
+    lock = _gate_open(monkeypatch, tmp_path)
+    with pytest.raises(PermissionError, match='part flies'):
+        M.part_planted_own(log=lambda *a: None, wins={})
+    (tmp_path / 'flies_index.json').write_text(json.dumps(dict(
+        lock_sha256=lock['sha256'], stages={s: dict(overall_fall=v) for s, v in zip(M.STAGES, (1.0, 1.2))})))
+    rng = np.random.default_rng(15)
+    wins = {s: {f: _fly(rng, n_units=10, n_odors=5) for f in 'abcd'} for s in M.STAGES}
+    summ = M.part_planted_own(log=lambda *a: None, wins=wins)
+    assert all(summ['targets'][s]['status'] == M.NO_FALL_TO_PLANT for s in M.STAGES)
+    assert summ['named']['none']['passes_by_stage'] == {s: None for s in M.STAGES}
+
+
+def test_own_units_index_and_the_record_draws():
+    rng = np.random.default_rng(16)
+    own_e = rng.uniform(1.0, 30.0, size=(50, 17))
+    own_l = 0.6 * own_e
+    assert M.own_units_index(own_e, own_l, own_e) == pytest.approx(1.0)
+    # through the stage's curve the index is of the signal: a power law keeps a scaling at 1; a curve that bends down
+    # (concave, saturating) puts it over 1, one that bends up (convex) under 1; in its own units it stays 1
+    for c, cmp in ((lambda x: 10.0 * np.sqrt(x), 0), (lambda x: 40.0 * x / (x + 20.0), 1),
+                   (lambda x: np.exp(x / 10.0), -1)):
+        nf = M.noise_free_index(c(own_e), c(own_l))
+        assert (nf == pytest.approx(1.0)) if cmp == 0 else ((nf > 1.0) if cmp > 0 else (nf < 1.0))
+        assert M.own_units_index(own_e, own_l, c(own_e)) == pytest.approx(1.0)
+    # the windows' own noise at the record's SD is the record's trials (add_measurement_noise's draws)
+    from kcq import stage_readings as R
+    V = pd.DataFrame(rng.normal(size=(30, 17)))
+    nm = R.NoiseModel('residual', n_trials=3, sd=0.7)
+    _, tr = R.add_measurement_noise(V, nm, np.random.default_rng(R.NOISE_SEED + 4), return_trials=True)
+    assert np.array_equal(M.window_noise_trials(V.to_numpy(), 0.7, R.NOISE_SEED + 4, 3), tr)
+
+
+def _model_rows(arm, wiring_values, exp='E175_flies_pulse_stages', reading='record', status='read'):
+    rows = []
+    for w, (idx, e, l_) in wiring_values.items():
+        for s in M.STAGES:
+            row = dict(experiment=exp, arm=arm, wiring=w, stage=s, reading=reading, index=idx, status=status,
+                       noise_free=idx, own_units=idx)
+            for k, nm in M.THIRD_NAMES.items():
+                row.update({f'early_{nm}': e[k], f'late_{nm}': l_[k], f'n_{nm}': 10,
+                            f'fall_{nm}': l_[k] / e[k]})
+            rows.append(row)
+    return rows
+
+
+def test_arm_index_and_model_classes_as_ruled():
+    e = [3.0, 6.0, 12.0]
+    vals = {w: (0.75, e, [2.4, 4.5, 7.2]) for w in M.WIRINGS}          # falls 0.8, 0.75, 0.6: index 0.75
+    rows = pd.DataFrame(_model_rows('family', vals))
+    x = rows[rows.stage == 'pn_bouton']
+    per = {r.wiring: M.thirds_frame(r._asdict()) for r in x.itertuples()}
+    assert M.arm_index(x) == pytest.approx(M.stage_index(per)) == pytest.approx(0.75)
+    fl = {s: dict(lo=0.7, hi=0.8, fly_range=[0.68, 0.85]) for s in M.STAGES}
+    iv = {s: dict(lo=0.6, hi=0.7) for s in M.STAGES}
+    falls = pd.DataFrame([dict(experiment='E175_flies_pulse_stages', arm='family', wiring=w, stage=s, ratio=0.9)
+                          for w in M.WIRINGS for s in M.STAGES])
+    mc = M.model_classes(rows, fl, 'record', falls, {'E175_flies_pulse_stages': {}}, iv)
+    r = mc['E175_flies_pulse_stages|family']['pn_bouton']
+    assert r['has'] and r['pooled_inside'] and r['gives_fall'] is False and r['written'] == M.WRITTEN['no_fall']
+    assert r['hold_failed'] == [] and not r['near_tie']
+    # gives the fall: has the flies' form
+    falls2 = falls.assign(ratio=0.65)
+    r = M.model_classes(rows, fl, 'record', falls2, {'E175_flies_pulse_stages': {}}, iv)[
+        'E175_flies_pulse_stages|family']['pn_bouton']
+    assert r['written'] == M.WRITTEN['has'] and r['gives_fall']
+    # a failed hold takes the class
+    failed = {'E175_flies_pulse_stages': {'family': ['real', 'P1']}}
+    r = M.model_classes(rows, fl, 'record', falls, failed, iv)['E175_flies_pulse_stages|family']['pn_bouton']
+    from experiments import E175_flies_pulse_stages as P
+    assert r['status'] == P.HOLD_FAILS and r['has'] is None and r['inside_held'] == 6 and r['hold_failed'] == ['P1', 'real']
+    # does not have it; the arm's index inside the interval while the count is not: a near-tie
+    vals = {w: ((1.5 if i < 3 else 0.75), e, [2.4, 4.5, 7.2]) for i, w in enumerate(M.WIRINGS)}
+    r = M.model_classes(pd.DataFrame(_model_rows('family', vals)), fl, 'record', falls,
+                        {'E175_flies_pulse_stages': {}}, iv)['E175_flies_pulse_stages|family']['pn_bouton']
+    assert r['written'] == M.WRITTEN['not'] and r['inside'] == 5 and r['pooled_inside'] and r['near_tie']
+    # a table without the hold's columns: hold_failed None
+    r = M.model_classes(rows, fl, 'record', falls, {'E175_flies_pulse_stages': None}, iv)[
+        'E175_flies_pulse_stages|family']['pn_bouton']
+    assert r['hold_failed'] is None and r['status'] == 'read'
+
+
+def test_megamat_failed_holds_on_a_planted_table():
+    base = dict(panel='megamat', pulse=3.0, at_bound_thr=False, at_bound_apl=False, rate_on=0.0915, rate_off=0.18,
+                frac_on_target=0.0915, frac_off_target=0.18)
+    t = pd.DataFrame([dict(base, arm='a', wiring='P3'), dict(base, arm='a', wiring='P4', at_bound_thr=True),
+                      dict(base, arm='b', wiring='P3', rate_on=0.1), dict(base, arm='b', wiring='M2', panel='apl16',
+                                                                         at_bound_apl=True)])
+    assert M.megamat_failed_holds('x', t) == {'a': ['P4'], 'b': ['P3']}
+    assert M.megamat_failed_holds('x', t.drop(columns=['at_bound_apl'])) is None
+
+
+def test_a_read_with_a_missing_file_is_not_read(tmp_path):
+    fall, idx = M.model_reads([('family', 'P3', 'family_megamat_P3')], [tmp_path], None, log=lambda *a: None,
+                              with_beside=True, window_sd={s: {M.EARLY: 1.0, M.LATE: 1.0} for s in M.STAGES})
+    assert len(fall) == 2 and all(r['status'].startswith('not read: a file') for r in fall)
+    assert len(idx) == 6 and all(np.isnan(r['index']) for r in idx)
+    assert {r['reading'] for r in idx} == set(M.MODEL_READINGS)
+
+
+def test_the_committed_lock_passes_its_constants():
+    lock = json.loads((M.LOCK_COPY).read_text())
+    M.check_lock_constants(lock)
+    assert lock['sha256'] == M._lock_sha(lock)

@@ -44,12 +44,31 @@ Parts (CLI `--part`):
 - identities (after the committed lock): identity_<digest[:12]>.csv and .json for the code state (`code_state`);
 - rulings (`--record <json>`): the planner's rulings record, experiments/E179_rulings.json and results/.../rulings.json,
   the same bytes; commit the copy;
-- flies, models, planted, decay, score: each refuses until the committed rulings record names the lock's sha256, the
-  planner and a ruling for every one of OPEN_POINTS (`require_rulings`), and until the identities of the code as it
-  stands are complete and exact (`require_identity`).
+- planted, flies, planted_own, models, decay, score (in that order, the rulings'): each refuses until the committed
+  rulings record names the lock's sha256, the planner and a ruling for every one of OPEN_POINTS (`require_rulings`),
+  and until the identities of the code as it stands are complete and exact (`require_identity`).
 
-Outputs: <shared>/results/E179_fall_form/ (lock.json, identity_*, rulings.json, flies_*, models_*, planted_*, decay_*,
-classes.json, provenance_<part>.json).
+The rulings (notes/E179_rulings.md; planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-12 04:41;
+experiments/E179_rulings.json), before any statistic of the form; the lock stands byte for byte and, where a ruling
+differs from it, the ruling is of record. Their eight edits (notes/E179_rulings_draft.md, section 3):
+1. a third whose response is gone: a third's fall is read only where its mean early response is above 0, and a bottom
+   third's fall at or below 0 under a top third's above 0 gives the index INDEX_OVER, "over every bound" (`index_of`);
+2. the flies' readings beside: thirds within each odor, the unresponsive pairs' levels, the index with those levels
+   taken out, and the size of the fall (`unresponsive_levels`, `flies_stage`);
+3. the planted check curve by curve: (f) reads it with no curve (PLANT_CURVE_F), the two K's a ladder beside it, the
+   draws counted by the class read (`planted_confusion`), and the check again at the flies' own size (part
+   planted_own);
+4. the models' readings: the index in the model's own units before the curve (`own_units_index`), and each window at
+   the flies' own single-trial noise (`model_windows`' `window_sd`), each wiring's thirds saved;
+5. the models' classes: the arm's index with its wirings as flies (`arm_index`), failed holds
+   (`megamat_failed_holds`), the fall beside (`model_classes`);
+6. external arms: their rows of the fall, and a read that cannot be read is "not read" with its reason;
+7. the letter and the score: (f) stage by stage, (e) only where (f) is at neither stage, (d) worded by planted_own,
+   the qualifiers (`outcome`, `qualifiers`, `part_score`);
+8. their tests.
+
+Outputs: <shared>/results/E179_fall_form/ (lock.json, identity_*, rulings.json, flies_*, models_*, planted_*,
+planted_own*, decay_*, classes.json, provenance_<part>.json).
 
 Holds (CLAUDE.md, the entry): no model is run and no olfsysm change; no input factor changed or searched; only Remy's
 processed data, without the bouton fly 2022-10-21 fly02; no region given a glomerulus or an identity; no measure, gate,
@@ -62,7 +81,7 @@ Usage (from the repository root, with -m; a few threads, under nice):
         --part identities
     ./venv/bin/python -u -m experiments.E179_fall_form --part rulings --record <json>   # then commit the copy
     OMP_NUM_THREADS=4 OMP_THREAD_LIMIT=4 nice -n 10 ./venv/bin/python -u -m experiments.E179_fall_form \\
-        --part planted|flies|models|decay|score [--external E176_threshold_accommodation]
+        --part planted|flies|planted_own|models|decay|score [--external E176_threshold_accommodation]
 """
 from __future__ import annotations
 
@@ -117,6 +136,13 @@ N_REPEATS = 3
 THIRDS: Tuple[int, ...] = (0, 1, 2)
 THIRD_NAMES: Dict[int, str] = {0: 'bottom', 1: 'middle', 2: 'top'}
 MIN_PAIRS_FOR_THIRDS = 3             # a fly's fold with fewer pairs above the criterion gives no thirds
+# the rulings' edit 1: the index where the bottom third's response is gone, "over every bound" (finite, so quantiles,
+# classes and JSON need no special case); tables and logs write any index at or above INDEX_OVER_SHOWN so
+INDEX_OVER = 1e9
+INDEX_OVER_SHOWN = 1e6
+INDEX_OVER_WORDS = 'over every bound'
+# the readings of the flies' thirds (the rulings' edit 2): of record, within each odor, the unresponsive levels out
+THIRD_READINGS: Tuple[str, ...] = ('record', 'within_odor', 'shift_out')
 SCALING_BOUNDS: Tuple[float, float] = (0.8, 1.25)
 CI = 0.9
 N_BOOT = 1000                        # E173's CHANGE_N_BOOT
@@ -177,11 +203,17 @@ EXTERNAL: Dict[str, str] = {'E176': 'E176_threshold_accommodation', 'E177': 'E17
 # the planted check
 PLANT_FORMS: Tuple[str, ...] = ('scaling', 'compression', 'subtraction')
 PLANT_CURVES: Dict[str, Optional[float]] = {'q90': 0.90, 'none': None, 'q99': 0.99}
-PLANT_CURVE = 'q90'                  # the curve of record; the others beside
+PLANT_CURVE = 'q90'                  # the lock's curve of record (kept as the lock's constant)
 N_PLANT_DRAWS = 20
 PLANT_SEED = 0
 PLANT_NAMED_MIN = 18                 # a form is named where its class is the form on 18 of the 20 draws
 N_SIZE_BISECT = 200
+# the rulings' edit 3: (f) reads the check with no curve; the two K's are a ladder beside it, in no letter; a stage's
+# class is qualified where another planted form reads as it on PLANT_CONFUSED_MIN draws or more
+PLANT_CURVE_F = 'none'
+PLANT_LADDER: Tuple[str, ...] = ('q99', 'q90')
+PLANT_CONFUSED_MIN = N_PLANT_DRAWS - PLANT_NAMED_MIN + 1
+NO_FALL_TO_PLANT = 'no fall to plant'
 
 # the indicator's decay (beside)
 ODOR_END = 3.0
@@ -570,12 +602,16 @@ def fold_pairs(early: np.ndarray, late: np.ndarray, criterion: float = CRITERION
     return pd.concat(rows, ignore_index=True)
 
 
-def assign_thirds(pairs: pd.DataFrame, min_pairs: int = MIN_PAIRS_FOR_THIRDS) -> pd.Series:
+def assign_thirds(pairs: pd.DataFrame, min_pairs: int = MIN_PAIRS_FOR_THIRDS,
+                  by: Sequence[str] = ('fold',)) -> pd.Series:
     """The third of each pair within its fold (OPEN_POINTS 'thirds'): 0 bottom, 1 middle, 2 top, by rank of strength
-    from the weakest (a stable sort, ties in the pairs' order), third = floor(3 rank / n); -1 for every pair of a fold
-    with fewer than `min_pairs` pairs."""
+    from the weakest (a stable sort, ties in the pairs' order), third = floor(3 rank / n); -1 for every pair of a group
+    with fewer than `min_pairs` pairs. `by` ('fold', 'odor') ranks within each odor of a fold (the rulings' edit 2,
+    thirds within each odor)."""
     out = pd.Series(-1, index=pairs.index, dtype=int)
-    for _, g in pairs.groupby('fold', sort=False):
+    if not len(pairs):
+        return out
+    for _, g in pairs.groupby(list(by), sort=False):
         n = len(g)
         if n < min_pairs:
             continue
@@ -615,13 +651,34 @@ def thirds_arrays(per_fly: Mapping[str, pd.DataFrame], flies: Sequence[str]
 
 def falls_from_arrays(E: np.ndarray, L: np.ndarray, M: np.ndarray) -> np.ndarray:
     """Each third's fall from flies x thirds arrays (or draws x flies x thirds): the mean over the flies that have the
-    third of the late means over the same of the early means; NaN where none has it or the early mean is 0."""
+    third of the late means over the same of the early means; NaN where none has it or the early mean is not above 0
+    (the rulings' edit 1)."""
     cnt = M.sum(axis=-2)
     with np.errstate(invalid='ignore', divide='ignore'):
         me = np.where(M, E, 0.0).sum(axis=-2) / cnt
         ml = np.where(M, L, 0.0).sum(axis=-2) / cnt
         out = ml / me
-    return np.where((cnt > 0) & (me != 0), out, np.nan)
+    return np.where((cnt > 0) & (me > 0), out, np.nan)
+
+
+def index_of(top, bottom):
+    """The index from the top and bottom thirds' falls (the rulings' edit 1), on floats or arrays: NaN where either is
+    not finite; top / bottom where bottom > 0; INDEX_OVER ("over every bound") where bottom <= 0 < top; NaN where both
+    are at or below 0."""
+    t, b = np.asarray(top, dtype=float), np.asarray(bottom, dtype=float)
+    fin = np.isfinite(t) & np.isfinite(b)
+    with np.errstate(invalid='ignore', divide='ignore'):
+        r = t / b
+    out = np.where(fin & (b > 0), r, np.where(fin & (b <= 0) & (t > 0), INDEX_OVER, np.nan))
+    return float(out) if out.ndim == 0 else out
+
+
+def fmt_index(x, spec: str = '.3f') -> str:
+    """An index as tables and logs write it: INDEX_OVER_WORDS at or above INDEX_OVER_SHOWN."""
+    x = float(x)
+    if not np.isfinite(x):
+        return 'not read'
+    return INDEX_OVER_WORDS if x >= INDEX_OVER_SHOWN else format(x, spec)
 
 
 def thirds_fall(per_fly: Mapping[str, pd.DataFrame], flies: Optional[Sequence[str]] = None) -> Dict[int, float]:
@@ -634,11 +691,9 @@ def thirds_fall(per_fly: Mapping[str, pd.DataFrame], flies: Optional[Sequence[st
 
 
 def form_index(falls: Mapping[int, float]) -> float:
-    """The top third's fall over the bottom third's (NaN where either is not finite or the bottom's is 0)."""
-    top, bottom = float(falls.get(2, np.nan)), float(falls.get(0, np.nan))
-    if not (np.isfinite(top) and np.isfinite(bottom)) or bottom == 0:
-        return np.nan
-    return top / bottom
+    """The top third's fall over the bottom third's, by `index_of` (INDEX_OVER where the bottom third's fall is at or
+    below 0 under a top third's above 0; NaN where either is not read or both are at or below 0)."""
+    return index_of(float(falls.get(2, np.nan)), float(falls.get(0, np.nan)))
 
 
 def stage_index(per_fly: Mapping[str, pd.DataFrame], flies: Optional[Sequence[str]] = None) -> float:
@@ -650,13 +705,13 @@ def resampled_index(per_fly: Mapping[str, pd.DataFrame], flies: Sequence[str], d
                     ci: float = CI) -> dict:
     """The index over resampled flies (OPEN_POINTS 'resampling'): `draws` (n_draws x n_flies) indexes into `flies`
     (the population's order). Returns 'lo' and 'hi' (the `ci` interval, numpy's linear quantiles over the draws whose
-    index is finite), 'n_draws', 'n_dropped' (draws with an empty bottom or top third) and 'values'."""
+    index is finite), 'n_draws', 'n_dropped' (draws whose index is not read: an empty or unread bottom or top third)
+    and 'values' (INDEX_OVER where a draw's bottom third's response is gone, `index_of`)."""
     flies = list(flies)
     E, L, M = thirds_arrays(per_fly, flies)
     d = np.asarray(draws)
     f = falls_from_arrays(E[d], L[d], M[d])                                   # draws x thirds
-    with np.errstate(invalid='ignore', divide='ignore'):
-        vals = np.where(np.isfinite(f[:, 0]) & (f[:, 0] != 0), f[:, 2] / f[:, 0], np.nan)
+    vals = np.atleast_1d(index_of(f[:, 2], f[:, 0]))
     ok = np.isfinite(vals)
     q = ((1 - ci) / 2, 1 - (1 - ci) / 2)
     lo, hi = (float(np.quantile(vals[ok], q[0])), float(np.quantile(vals[ok], q[1]))) if ok.any() else (np.nan, np.nan)
@@ -703,27 +758,88 @@ def has_flies_form(indices: Mapping[str, float], lo: float, hi: float, min_wirin
     return out
 
 
-def outcome(identities_exact: bool, classes: Mapping[str, Mapping], planted_named: Optional[bool]) -> dict:
-    """The letter (OPEN_POINTS 'letter'): (z) where an identity fails; else the boutons' class gives (a) to (d); (e)
-    beside where both stages are told apart and their classes differ; (f) beside where the planted check fails (every
-    class then a description). None while the planted check is unread (`planted_named` None) or a stage's class is
-    missing."""
+D_READINGS: Dict[bool, str] = {False: 'not decided by five and four flies', True: 'between the planted forms'}
+A_OVERLAP_TEXT: Dict[str, str] = {
+    'compression': 'A fall by nearly a common factor, with the strongest falling somewhat more.',
+    'subtraction': 'A fall by nearly a common factor, with the weakest falling somewhat more.'}
+
+
+def outcome(identities_exact: bool, classes: Mapping[str, Mapping], planted_by_stage: Optional[Mapping[str, bool]],
+            own_by_stage: Optional[Mapping[str, Optional[bool]]] = None) -> dict:
+    """The letter (OPEN_POINTS 'letter' as ruled, the rulings' edit 7).
+
+    Args:
+        identities_exact: the identity record of the code state that reads is exact; (z) otherwise.
+        classes: per stage its class (`form_class`'s dict: 'cls', 'holds').
+        planted_by_stage: per stage whether every planted form is named there with no curve (PLANT_CURVE_F; the
+            summary's `passes_by_stage`); None while the check is unread (no letter then).
+        own_by_stage: the same at the flies' own size (part planted_own; a stage with no fall to plant None); words
+            (d) ('d_reading'); None while unread.
+
+    Returns:
+        'letter' (the boutons' class: (a) to (d)), 'text' (under (a) with an overlap, the overlap's wording), 'beside'
+        ('e', 'f'), 'f_stages' (the stages where a planted form is not named with no curve), 'descriptions' (the
+        stages whose class is then a description; 'letter_is_description' where the boutons' is), 'e_not_given' (the
+        stages where (f) blocks an (e) the classes would give), 'e_near_tie' (the two stages' classes that hold share
+        one), 'd_reading', 'one_stage_told_apart'.
+    """
     if not identities_exact:
-        return dict(letter='z', text=OUTCOMES['z'], beside=[], descriptions_only=False)
-    if planted_named is None or any(s not in classes for s in STAGES):
-        return dict(letter=None, text='not read: the planted check or a stage is unread', beside=[],
-                    descriptions_only=None)
+        return dict(letter='z', text=OUTCOMES['z'], beside=[], f_stages=[], descriptions=[])
+    if planted_by_stage is None or any(s not in classes for s in STAGES) or \
+            any(s not in planted_by_stage for s in STAGES):
+        return dict(letter=None, text='not read: the planted check with no curve, or a stage, is unread', beside=[],
+                    f_stages=[], descriptions=[])
     cb, cc = classes['pn_bouton']['cls'], classes['kc_claw']['cls']
     letter = LETTER_OF_CLASS[cb]
-    beside = []
+    f_stages = [s for s in STAGES if not planted_by_stage[s]]
     told = [s for s in STAGES if classes[s]['cls'] != NOT_TOLD]
-    if len(told) == 2 and cb != cc:
+    differ = len(told) == 2 and cb != cc
+    beside = []
+    if differ and not f_stages:
         beside.append('e')
-    if not planted_named:
+    if f_stages:
         beside.append('f')
-    return dict(letter=letter, text=OUTCOMES[letter], beside=beside, beside_text=[OUTCOMES[b] for b in beside],
-                descriptions_only=not planted_named,
+    hb, hc = set(classes['pn_bouton'].get('holds') or []), set(classes['kc_claw'].get('holds') or [])
+    text = OUTCOMES[letter]
+    other = [h for h in (classes['pn_bouton'].get('holds') or [])[1:] if h in A_OVERLAP_TEXT]
+    if letter == 'a' and other:
+        text = A_OVERLAP_TEXT[other[0]]
+    d_reading = None
+    if letter == 'd' and own_by_stage is not None and own_by_stage.get('pn_bouton') is not None:
+        d_reading = D_READINGS[bool(own_by_stage['pn_bouton'])]
+    return dict(letter=letter, text=text, beside=beside, beside_text=[OUTCOMES[b] for b in beside],
+                f_stages=f_stages, descriptions=list(f_stages), letter_is_description='pn_bouton' in f_stages,
+                e_not_given=(list(f_stages) if differ and f_stages else []),
+                e_near_tie=bool(differ and (hb & hc)), d_reading=d_reading,
                 one_stage_told_apart=(told[0] if len(told) == 1 else None))
+
+
+def qualifiers(cls: str, confusion: Mapping[str, Mapping[str, Mapping[str, int]]],
+               confusion_own: Optional[Mapping[str, Mapping[str, Mapping[str, int]]]] = None,
+               min_draws: int = PLANT_CONFUSED_MIN) -> List[dict]:
+    """A stage's qualifiers (the rulings' points planted_noise and planted_forms; edit 7), for a class other than not
+    told apart: under each curve of PLANT_LADDER at the size of record (`confusion`: curve -> planted form -> class ->
+    draws), and with no curve at the flies' own size (`confusion_own`), each planted form other than the class that
+    reads as the class on `min_draws` draws or more, with its count and its words. A qualifier changes no class and no
+    letter."""
+    if cls == NOT_TOLD:
+        return []
+    out = []
+    pct = {'q99': '99th', 'q90': '90th'}
+    for curve in PLANT_LADDER:
+        for form, by in (confusion.get(curve) or {}).items():
+            n = int(by.get(cls, 0))
+            if form != cls and n >= min_draws:
+                out.append(dict(curve=curve, size='record', form=form, draws=n,
+                                written=(f"of the indicator's signal: under a saturation of K at the {pct[curve]} "
+                                         f"percentile a planted {form} reads as {CLASS_NAMES[cls]} on {n} of "
+                                         f"{N_PLANT_DRAWS} draws")))
+    for form, by in ((confusion_own or {}).get(PLANT_CURVE_F) or {}).items():
+        n = int(by.get(cls, 0))
+        if form != cls and n >= min_draws:
+            out.append(dict(curve=PLANT_CURVE_F, size='own', form=form, draws=n,
+                            written=f"not told from a {form} at the flies' own size ({n} of {N_PLANT_DRAWS} draws)"))
+    return out
 
 
 def plant(early_truth: np.ndarray, form: str, size: float) -> np.ndarray:
@@ -818,15 +934,20 @@ def planted_trials(early_truth: np.ndarray, late_truth: np.ndarray, sd_early: fl
 
 def stage_reading(per_fly: Mapping[str, pd.DataFrame], flies: Sequence[str], draws: Optional[np.ndarray],
                   halves: Mapping[str, Sequence[str]]) -> dict:
-    """The index of a stage over its flies, its interval over `draws` and its value on each half, with the class."""
+    """The index of a stage over its flies, its interval over `draws` and its value on each half, with the class; the
+    three thirds' falls beside, and 'ordered' False where the middle third's fall lies outside the other two's
+    (written 'not ordered by strength'; the rulings' point class_order)."""
     falls = thirds_fall(per_fly, flies)
     idx = form_index(falls)
     rs = resampled_index(per_fly, flies, draws) if draws is not None else dict(lo=np.nan, hi=np.nan, n_draws=0,
                                                                                n_dropped=0)
     hv = {h: stage_index(per_fly, halves[h]) for h in HALVES}
     cls = form_class(rs['lo'], rs['hi'], [hv[h] for h in HALVES])
-    return dict(index=idx, falls={THIRD_NAMES[k]: v for k, v in falls.items()}, lo=rs['lo'], hi=rs['hi'],
-                n_draws=rs['n_draws'], n_dropped=rs['n_dropped'], halves=hv, cls=cls)
+    b, m, t = falls[0], falls[1], falls[2]
+    ordered = bool(min(b, t) <= m <= max(b, t)) if all(np.isfinite([b, m, t])) else None
+    return dict(index=idx, index_written=fmt_index(idx), falls={THIRD_NAMES[k]: v for k, v in falls.items()},
+                ordered=ordered, lo=rs['lo'], hi=rs['hi'], n_draws=rs['n_draws'], n_dropped=rs['n_dropped'],
+                halves=hv, cls=cls)
 
 
 def noise_free_index(V_early: np.ndarray, V_late: np.ndarray, criterion: float = CRITERION) -> float:
@@ -836,6 +957,79 @@ def noise_free_index(V_early: np.ndarray, V_late: np.ndarray, criterion: float =
     m = np.isfinite(e) & np.isfinite(l_) & (e > criterion)
     pairs = pd.DataFrame(dict(fold=0, strength=e[m], early=e[m], late=l_[m]))
     return form_index(thirds_fall({'w': fly_thirds(pairs)}))
+
+
+def own_units_index(own_early: np.ndarray, own_late: np.ndarray, value_early: np.ndarray,
+                    criterion: float = CRITERION) -> float:
+    """A model's index in its own units, before the curve and without noise (the rulings' edit 4, beside, in no
+    class): the pairs whose early value through the curve (`value_early`) is above the criterion; thirds of the own
+    early value; each third's mean own late over its mean own early; the top's over the bottom's (`index_of`)."""
+    oe, ol, v = (np.asarray(x, dtype=float) for x in (own_early, own_late, value_early))
+    m = np.isfinite(oe) & np.isfinite(ol) & np.isfinite(v) & (v > criterion)
+    pairs = pd.DataFrame(dict(fold=0, strength=oe[m], early=oe[m], late=ol[m]))
+    return form_index(thirds_fall({'w': fly_thirds(pairs)}))
+
+
+def unresponsive_levels(early: np.ndarray, late: np.ndarray) -> dict:
+    """The unresponsive pairs' levels (the rulings' edit 2, point pooling): over the three folds, the entries whose
+    strength repeat's early response is finite and at or below 0 and whose reads (the other repeats' NaN-aware means)
+    are finite; their mean early and late responses on the other repeats ('early', 'late', NaN where none) and their
+    number ('n'). What a common shift of a window's level would be."""
+    E, L = np.asarray(early, dtype=float), np.asarray(late, dtype=float)
+    es, ls = [], []
+    for r in range(E.shape[0]):
+        others = [j for j in range(E.shape[0]) if j != r]
+        s = E[r]
+        e, l_ = _nanmean(E[others], axis=0), _nanmean(L[others], axis=0)
+        with np.errstate(invalid='ignore'):
+            ok = np.isfinite(s) & (s <= 0) & np.isfinite(e) & np.isfinite(l_)
+        es.append(e[ok])
+        ls.append(l_[ok])
+    e, l_ = np.concatenate(es), np.concatenate(ls)
+    n = int(len(e))
+    return dict(early=float(e.mean()) if n else np.nan, late=float(l_.mean()) if n else np.nan, n=n)
+
+
+def shifted_thirds(thirds: pd.DataFrame, levels: Mapping[str, float]) -> pd.DataFrame:
+    """A fly's thirds with its unresponsive levels taken out of its early and late means (the rulings' edit 2,
+    'shift_out'); unchanged where the fly has no such pairs (levels not finite)."""
+    t = thirds.copy()
+    if np.isfinite(levels.get('early', np.nan)) and np.isfinite(levels.get('late', np.nan)):
+        t['early'] = t['early'] - float(levels['early'])
+        t['late'] = t['late'] - float(levels['late'])
+    return t
+
+
+def overall_fall(pairs: Mapping[str, pd.DataFrame]) -> float:
+    """The size of the fall (the rulings' edit 2, the flies' own size): per fly the mean early and late response over all
+    its entries that have a third; the mean over flies of the late means over that of the early means."""
+    e, l_ = [], []
+    for p in pairs.values():
+        x = p[p['third'] >= 0]
+        if len(x):
+            e.append(float(x.early.mean()))
+            l_.append(float(x.late.mean()))
+    return float(np.mean(l_) / np.mean(e)) if e and np.mean(e) != 0 else np.nan
+
+
+def thirds_frame(row: Mapping) -> pd.DataFrame:
+    """A wiring's saved thirds ('early_<third>', 'late_<third>', 'n_<third>' of a models_index row) as `fly_thirds`'
+    frame."""
+    out = []
+    for k in THIRDS:
+        nm = THIRD_NAMES[k]
+        n = row.get(f'n_{nm}', 0)
+        n = int(n) if (n is not None and np.isfinite(float(n))) else 0
+        out.append(dict(third=k, early=float(row.get(f'early_{nm}', np.nan)), late=float(row.get(f'late_{nm}', np.nan)),
+                        n=n))
+    return pd.DataFrame(out).set_index('third')
+
+
+def arm_index(rows: pd.DataFrame) -> float:
+    """An arm's index with its wirings as flies (the rulings' edit 5): `thirds_fall` over the wirings' saved thirds
+    (one stage and reading; a row per wiring) and `index_of`."""
+    per = {str(r['wiring']): thirds_frame(r) for _, r in rows.iterrows()}
+    return stage_index(per) if per else np.nan
 
 
 # ---------------------------------------------------------------------------
@@ -1085,8 +1279,16 @@ def kept_regions(run, stage: str, odor_list: Sequence[str], seed_index: int) -> 
     return (pooled.abs() > 1e-12).any(axis=1).to_numpy()
 
 
+def window_noise_trials(values: np.ndarray, sd: float, seed: int, n: int) -> np.ndarray:
+    """`n` trials of `values` (regions x odors) through Gaussian noise of SD `sd`, the standard normals of
+    default_rng(seed) drawn in one call first, as kcq.stage_readings' add_measurement_noise draws a 'residual' noise (the
+    rulings' edit 4: the windows' own noise on the record's draws)."""
+    v = np.asarray(values, dtype=float)
+    return v[None] + float(sd) * np.random.default_rng(seed).standard_normal((int(n),) + v.shape)
+
+
 def model_windows(run, stage: str, wiring_index: int, flies, windows: Sequence[str] = (EARLY, LATE),
-                  beside_late: bool = False) -> dict:
+                  beside_late: bool = False, window_sd: Optional[Mapping[str, float]] = None) -> dict:
     """One saved read at one stage, read as E175's `model_fall` reads its fall (OPEN_POINTS 'models_reading'), with the
     three noise trials of each window.
 
@@ -1094,13 +1296,18 @@ def model_windows(run, stage: str, wiring_index: int, flies, windows: Sequence[s
     window's values then go through the flies' noise as kcq.stage_readings' finish_population draws it
     (add_measurement_noise, generator NOISE_SEED + `wiring_index`), here with its trials kept. With `beside_late` the
     late window is also drawn from another generator (+ LATE_NOISE_OFFSET; OPEN_POINTS 'model_noise', beside), as
-    trials['late_beside'].
+    trials['late_beside']. With `window_sd` ({'early', 'late'}: the flies' single-trial residual SD of each window; the
+    rulings' edit 4) also trials['early_own'] (the early values plus window_sd['early'] times the standard normals of
+    default_rng(NOISE_SEED + wiring), the record's draws: add_measurement_noise draws them first, in one call) and
+    trials['late_own'] (window_sd['late'], the generator at + LATE_NOISE_OFFSET).
 
     Returns:
-        'n_regions_<record|early|late>', 'regions_same' (the windows keep the same regions: `kept_regions`),
-        'values' ({window: the curve's values, regions x odors}), 'trials' ({window: repeats x regions x odors}),
-        'rate' ({window: the response rate of the trial means}), 'ratio' (late over early), 'mean_vs_reading' (the
-        largest |trial mean - the reading's population value| per window; 0 where the trials are the reading's).
+        'n_regions_<record|early|late>', 'regions_same' (the windows keep the same regions: `kept_regions`; the units
+        are in the same order in every window and the pooling's partition depends on its seed and the glomeruli only,
+        so the regions are then the same row for row), 'values' ({window: the curve's values, regions x odors}), 'own'
+        ({window: the values before the curve}), 'trials' ({window: repeats x regions x odors}), 'rate' ({window: the
+        response rate of the trial means}), 'ratio' (late over early), 'mean_vs_reading' (the largest |trial mean -
+        the reading's population value| per window; 0 where the trials are the reading's).
     """
     R = _R()
     rd = R.DEFAULT_READINGS[stage]
@@ -1109,7 +1316,7 @@ def model_windows(run, stage: str, wiring_index: int, flies, windows: Sequence[s
     _, curves, _, U = R.read_stage(run, stage, PANEL, odor_list, rd, fl, wiring_index)
     out: dict = {'n_regions_record': int(U['on'].shape[0])}
     masks = {RECORD: kept_regions(run, stage, odor_list, wiring_index)}
-    values, trials, rate, check = {}, {}, {}, {}
+    values, own, trials, rate, check = {}, {}, {}, {}, {}
     fl_on = fl['on']
     for w in windows:
         view = window_view(run, w)
@@ -1121,37 +1328,58 @@ def model_windows(run, stage: str, wiring_index: int, flies, windows: Sequence[s
         mean, tr = R.add_measurement_noise(V, nm, np.random.default_rng(R.NOISE_SEED + int(wiring_index)),
                                            return_trials=True)
         values[w] = V.to_numpy(dtype=float)
+        own[w] = Uw['on'].to_numpy(dtype=float)
         trials[w] = np.asarray(tr, dtype=float)
         if beside_late and w == LATE:
             _, tb = R.add_measurement_noise(
                 V, nm, np.random.default_rng(R.NOISE_SEED + int(wiring_index) + LATE_NOISE_OFFSET), return_trials=True)
             trials['late_beside'] = np.asarray(tb, dtype=float)
+        if window_sd is not None and w in window_sd:
+            off = LATE_NOISE_OFFSET if w == LATE else 0
+            trials[f'{w}_own'] = window_noise_trials(values[w], float(window_sd[w]),
+                                                     R.NOISE_SEED + int(wiring_index) + off, trials[w].shape[0])
         m = mean.to_numpy(dtype=float)
         ok = np.isfinite(m)
         rate[w] = float((m[ok] > float(fl_on.criterion)).mean())
         check[w] = float(np.nanmax(np.abs(m - pops['on'].values.to_numpy(dtype=float))))
     out['regions_same'] = bool(all(np.array_equal(masks[RECORD], masks[w]) for w in windows))
-    out.update(values=values, trials=trials, rate=rate, mean_vs_reading=check,
+    out.update(values=values, own=own, trials=trials, rate=rate, mean_vs_reading=check,
                ratio=(rate[LATE] / rate[EARLY]) if rate.get(EARLY) else np.nan, criterion=float(fl_on.criterion),
                odors=odor_list)
     return out
 
 
-def model_index(mw: Mapping, late_key: str = LATE) -> dict:
+def model_index(mw: Mapping, late_key: str = LATE, early_key: str = EARLY) -> dict:
     """A wiring's index from `model_windows`' trials (the wiring one fly; 'not read' where its windows keep different
-    regions or a bottom or top third is empty), with its thirds' falls and the noise-free index beside. `late_key`
-    'late_beside' reads the late window's beside draws."""
+    regions or a bottom or top third is empty or not read), with its thirds (saved: the arm's index with its wirings
+    as flies), their falls, the noise-free index and the index in the model's own units (`own_units_index`) beside.
+    `late_key` 'late_beside' reads the late window's beside draws; `early_key` 'early_own' with `late_key` 'late_own'
+    the windows' own noise."""
     if not mw['regions_same']:
         return dict(index=np.nan, status='not read: the windows keep different regions')
-    p = fold_pairs(mw['trials'][EARLY], mw['trials'][late_key], mw['criterion'])
+    p = fold_pairs(mw['trials'][early_key], mw['trials'][late_key], mw['criterion'])
     p['third'] = assign_thirds(p).to_numpy()
     t = fly_thirds(p, p['third'])
     falls = thirds_fall({'w': t})
     idx = form_index(falls)
-    return dict(index=idx, status='read' if np.isfinite(idx) else 'not read: an empty third',
+    return dict(index=idx, status='read' if np.isfinite(idx) else 'not read: a bottom or top third empty or not read',
                 falls={THIRD_NAMES[k]: v for k, v in falls.items()}, n_entries=int((p['third'] >= 0).sum()),
                 noise_free=noise_free_index(mw['values'][EARLY], mw['values'][LATE], mw['criterion']),
+                own_units=own_units_index(mw['own'][EARLY], mw['own'][LATE], mw['values'][EARLY], mw['criterion'])
+                if 'own' in mw else np.nan,
                 thirds=t)
+
+
+def thirds_columns(t: Optional[pd.DataFrame]) -> dict:
+    """A wiring's thirds as row columns 'early_<third>', 'late_<third>', 'n_<third>' (NaN and 0 where not read)."""
+    out = {}
+    for k in THIRDS:
+        nm = THIRD_NAMES[k]
+        has = t is not None and k in t.index
+        out[f'early_{nm}'] = float(t.loc[k, 'early']) if has else np.nan
+        out[f'late_{nm}'] = float(t.loc[k, 'late']) if has else np.nan
+        out[f'n_{nm}'] = int(t.loc[k, 'n']) if has else 0
+    return out
 
 
 def external_read_dirs(experiment: str) -> List[Path]:
@@ -1475,30 +1703,60 @@ def e175_fall_rows() -> pd.DataFrame:
     return pd.read_csv(_shared('results', E175, E175_FALL))
 
 
+MODEL_READINGS: Dict[str, Tuple[str, str]] = {
+    'record': (EARLY, LATE), 'independent_late_noise': (EARLY, 'late_beside'),
+    'windows_own_noise': ('early_own', 'late_own')}
+
+
 def model_reads(tags_rows: Sequence[Tuple[str, str, str]], dirs: Optional[Sequence[Path]], flies,
-                log=print, with_beside: bool = False) -> Tuple[List[dict], List[dict]]:
-    """Every (arm, wiring, tag) at both stages through `model_windows`: rows of the fall (as E175's score_fall.csv) and
-    rows of the index (`model_index`; with `with_beside` also the independent-late-noise reading)."""
+                log=print, with_beside: bool = False, window_sd: Optional[Mapping[str, Mapping[str, float]]] = None,
+                experiment: str = E175) -> Tuple[List[dict], List[dict]]:
+    """Every (arm, wiring, tag) at both stages through `model_windows`: rows of the fall (as E175's score_fall.csv) and,
+    with `with_beside`, rows of the index per reading (MODEL_READINGS: 'record', 'independent_late_noise' and, with
+    `window_sd` (per stage {'early', 'late'}), 'windows_own_noise'), each with its thirds ('early_<third>',
+    'late_<third>', 'n_<third>'); the 'record' row with 'noise_free' and 'own_units'. A read whose file is missing,
+    whose trial mean is not the reading's population (above IDENTITY_TOL) or whose windows keep different regions gets
+    rows with status "not read: <reason>" and no index (the rulings' edit 6); the reads go on."""
     fall_rows, idx_rows = [], []
+    readings = [r for r in MODEL_READINGS if r != 'windows_own_noise' or window_sd is not None]
     for arm, w, tag in tags_rows:
         t0 = time.time()
-        run = load_on_run(tag, dirs)
+        lab = dict(experiment=experiment, arm=arm, wiring=w, tag=tag)
+        try:
+            run = load_on_run(tag, dirs)
+        except (FileNotFoundError, OSError) as e:
+            why = f'not read: a file of the read is missing ({e!r})'[:300]
+            for s in STAGES:
+                fall_rows.append(dict(lab, stage=s, status=why))
+                if with_beside:
+                    idx_rows += [dict(lab, stage=s, reading=r, index=np.nan, status=why) for r in readings]
+            log(f'{tag}: {why}')
+            continue
         wi = WIRINGS.index(w)
         for s in STAGES:
-            mw = model_windows(run, s, wi, flies, beside_late=with_beside)
-            fall_rows.append(dict(arm=arm, wiring=w, stage=s, tag=tag, n_regions_record=mw['n_regions_record'],
+            mw = model_windows(run, s, wi, flies, beside_late=with_beside,
+                               window_sd=(window_sd or {}).get(s) if with_beside else None)
+            mvr = max(mw['mean_vs_reading'].values())
+            why = ('not read: the windows keep different regions' if not mw['regions_same'] else
+                   "not read: the trial mean is not the reading's population" if not mvr <= IDENTITY_TOL else 'read')
+            fall_rows.append(dict(lab, stage=s, n_regions_record=mw['n_regions_record'],
                                   early=mw['rate'][EARLY], n_regions_early=mw['n_regions_early'],
                                   late=mw['rate'][LATE], n_regions_late=mw['n_regions_late'], ratio=mw['ratio'],
-                                  regions_same=mw['regions_same'],
-                                  mean_vs_reading=max(mw['mean_vs_reading'].values())))
+                                  regions_same=mw['regions_same'], mean_vs_reading=mvr, status=why))
             if with_beside:
-                for reading, key in (('record', LATE), ('independent_late_noise', 'late_beside')):
-                    mi = model_index(mw, key)
-                    idx_rows.append(dict(arm=arm, wiring=w, stage=s, tag=tag, reading=reading, index=mi['index'],
-                                         status=mi['status'],
-                                         noise_free=mi.get('noise_free', np.nan) if key == LATE else np.nan,
-                                         n_entries=mi.get('n_entries', 0),
-                                         **{f'fall_{k}': v for k, v in (mi.get('falls') or {}).items()}))
+                for reading in readings:
+                    ek, lk = MODEL_READINGS[reading]
+                    if why != 'read':
+                        idx_rows.append(dict(lab, stage=s, reading=reading, index=np.nan, status=why))
+                        continue
+                    mi = model_index(mw, lk, ek)
+                    row = dict(lab, stage=s, reading=reading, index=mi['index'], status=mi['status'],
+                               n_entries=mi.get('n_entries', 0),
+                               **{f'fall_{k}': v for k, v in (mi.get('falls') or {}).items()},
+                               **thirds_columns(mi.get('thirds')))
+                    if reading == 'record':
+                        row.update(noise_free=mi.get('noise_free', np.nan), own_units=mi.get('own_units', np.nan))
+                    idx_rows.append(row)
         del run
         log(f'{tag}: {time.time() - t0:.0f} s')
     return fall_rows, idx_rows
@@ -1699,18 +1957,37 @@ def provenance(part: str, lock: Mapping, rul: Mapping, ident: Mapping, t0: float
 # ---------------------------------------------------------------------------
 # the parts that read the form (each behind `_gate`)
 
-def flies_stage(stage: str, draws: np.ndarray, halves: Mapping[str, Sequence[str]]) -> dict:
+def flies_stage(stage: str, draws: np.ndarray, halves: Mapping[str, Sequence[str]],
+                wins: Optional[Mapping[str, Mapping[str, np.ndarray]]] = None) -> dict:
     """One stage's flies: their pairs and thirds, the index with its interval, halves and class, the beside
-    indices and the odors' rows."""
-    wins = fly_windows(stage)
+    indices and the odors' rows; and the rulings' edit 2 beside: 'overall_fall' (the size of the fall), 'within_odor'
+    (the same reading with the thirds made within each odor of a fold), 'unresponsive' (each fly's levels of the pairs
+    at or below 0 on the strength repeat, and their means over flies) and 'shift_out' (the reading with each fly's two
+    levels taken out of its thirds' means; a fly without such pairs left as it is, and named). `wins` defaults to
+    `fly_windows(stage)`."""
+    wins = fly_windows(stage) if wins is None else wins
     flies = list(wins)
     pairs, thirds = per_fly_thirds(wins)
     rd = stage_reading(thirds, flies, draws, halves)
     own = beside_indices(pairs)
+    pv = [v for v in own['per_fly'].values() if np.isfinite(v)]
     rd.update(flies=flies, beside=dict(per_fly=own['per_fly'], entries=own['entries'], per_fold=own['per_fold']),
-              fly_range=[float(np.nanmin(list(own['per_fly'].values()))),
-                         float(np.nanmax(list(own['per_fly'].values())))])
-    return dict(reading=rd, pairs=pairs, thirds=thirds, odors=odor_rows(stage, pairs, odors()))
+              fly_range=[float(min(pv)), float(max(pv))] if pv else [np.nan, np.nan])
+    rd['overall_fall'] = overall_fall(pairs)
+    th_odor = {}
+    for f, p in pairs.items():
+        t = assign_thirds(p, by=('fold', 'odor'))
+        th_odor[f] = fly_thirds(p, t)
+    rd['within_odor'] = stage_reading(th_odor, flies, draws, halves)
+    lv = {f: unresponsive_levels(wins[f]['early'], wins[f]['late']) for f in flies}
+    fin = [f for f in flies if np.isfinite(lv[f]['early']) and np.isfinite(lv[f]['late'])]
+    rd['unresponsive'] = dict(per_fly=lv, mean_early=float(np.mean([lv[f]['early'] for f in fin])) if fin else np.nan,
+                              mean_late=float(np.mean([lv[f]['late'] for f in fin])) if fin else np.nan,
+                              flies_without=[f for f in flies if f not in fin])
+    th_shift = {f: shifted_thirds(thirds[f], lv[f]) for f in flies}
+    rd['shift_out'] = stage_reading(th_shift, flies, draws, halves)
+    return dict(reading=rd, pairs=pairs, thirds=thirds, within_odor=th_odor, shift_out=th_shift,
+                odors=odor_rows(stage, pairs, odors()))
 
 
 def part_flies(log=print) -> dict:
@@ -1727,14 +2004,18 @@ def part_flies(log=print) -> dict:
     draws = boot_draws({s: len(wins[s]) for s in STAGES})
     out, trows, orows = {}, [], []
     for s in STAGES:
-        r = flies_stage(s, draws[s], halves[s])
+        r = flies_stage(s, draws[s], halves[s], wins[s])
         out[s] = r['reading']
-        for f, t in r['thirds'].items():
-            trows += [dict(stage=s, fly=f, third=THIRD_NAMES[k], early=t.loc[k, 'early'], late=t.loc[k, 'late'],
-                           n=int(t.loc[k, 'n'])) for k in THIRDS]
+        for reading, th in (('record', r['thirds']), ('within_odor', r['within_odor']), ('shift_out', r['shift_out'])):
+            for f, t in th.items():
+                trows += [dict(stage=s, reading=reading, fly=f, third=THIRD_NAMES[k], early=t.loc[k, 'early'],
+                               late=t.loc[k, 'late'], n=int(t.loc[k, 'n'])) for k in THIRDS]
         orows += r['odors']
-        log(f"flies {s}: index {r['reading']['index']:.3f} [{r['reading']['lo']:.3f}, {r['reading']['hi']:.3f}], "
-            f"{r['reading']['cls']['written']}")
+        rd = r['reading']
+        log(f"flies {s}: index {fmt_index(rd['index'])} [{fmt_index(rd['lo'])}, {fmt_index(rd['hi'])}], halves "
+            f"{', '.join(fmt_index(v) for v in rd['halves'].values())}: {rd['cls']['written']}; within odor "
+            f"{rd['within_odor']['cls']['written']}; levels out {rd['shift_out']['cls']['written']}; size of the fall "
+            f"{rd['overall_fall']:.3f}")
     _write_json(results_dir() / 'flies_index.json', dict(lock_sha256=lock['sha256'], stages=out))
     _write_csv(pd.DataFrame(trows), 'flies_thirds.csv')
     _write_csv(pd.DataFrame(orows), 'flies_odors.csv')
@@ -1742,22 +2023,40 @@ def part_flies(log=print) -> dict:
     return out
 
 
-def part_models(log=print, external: Sequence[str] = ()) -> pd.DataFrame:
-    """Design item 4: every arm's index per wiring and stage (the reading of record and, beside, independent late noise
-    and no noise), models_index.csv; with `external`, E176's and E177's megamat reads at 3 s as their reads come in
-    (`external_arm_reads`), models_index_<exp>.csv."""
+def window_sds(wins: Optional[Mapping[str, Mapping[str, Mapping[str, np.ndarray]]]] = None
+               ) -> Dict[str, Dict[str, float]]:
+    """Per stage the flies' single-trial residual SD of the early and the late window (`residual_sd` over
+    `fly_windows`), as the planted check makes them: the models' 'windows_own_noise' reading (the rulings' edit 4)."""
+    out = {}
+    for s in STAGES:
+        w = fly_windows(s) if wins is None else wins[s]
+        out[s] = {EARLY: residual_sd([d['early'] for d in w.values()]), LATE: residual_sd([d['late'] for d in w.values()])}
+    return out
+
+
+def part_models(log=print, external: Sequence[str] = (), external_only: bool = False) -> pd.DataFrame:
+    """Design item 4: every arm's index per wiring and stage (the reading of record and, beside, independent late noise,
+    the windows' own noise, no noise and the model's own units; each wiring's thirds), models_index.csv and
+    models_fall.csv; with `external`, E176's and E177's megamat reads at 3 s as their reads come in
+    (`external_arm_reads`), models_index_<exp>.csv and models_fall_<exp>.csv (the rulings' edit 6); `external_only`
+    reads those alone, so that E175's tables are not written again."""
     R = _R()
     lock, rul, ident = _gate()
-    bad = check_inventory(lock)
-    if bad:
-        raise ValueError(f"saved reads differ from the lock's inventory: {bad[:5]}")
+    if not external_only:
+        bad = check_inventory(lock)
+        if bad:
+            raise ValueError(f"saved reads differ from the lock's inventory: {bad[:5]}")
     t0 = time.time()
     flies = R.FlyCache()
-    tags_rows = [(a, w, model_tag(a, w)) for a in E175_ARMS for w in WIRINGS]
-    fall, idx = model_reads(tags_rows, e175_read_dirs(), flies, log=log, with_beside=True)
-    tab = pd.DataFrame(idx).assign(experiment=E175)
-    _write_csv(tab, 'models_index.csv')
-    _write_csv(pd.DataFrame(fall), 'models_fall.csv')
+    sds = window_sds()
+    log(f'the windows\' own single-trial noise SDs: {sds}')
+    tab = pd.DataFrame()
+    if not external_only:
+        tags_rows = [(a, w, model_tag(a, w)) for a in E175_ARMS for w in WIRINGS]
+        fall, idx = model_reads(tags_rows, e175_read_dirs(), flies, log=log, with_beside=True, window_sd=sds)
+        tab = pd.DataFrame(idx)
+        _write_csv(tab, 'models_index.csv')
+        _write_csv(pd.DataFrame(fall), 'models_fall.csv')
     ext_files = {}
     for exp in external:
         rows = external_arm_reads(exp)
@@ -1767,9 +2066,11 @@ def part_models(log=print, external: Sequence[str] = ()) -> pd.DataFrame:
         dirs = external_read_dirs(exp)
         trs = [(str(r.arm), str(r.wiring), str(r.tag)) for r in rows.itertuples()]
         ext_files[exp] = run_inventory([t for _, _, t in trs], dirs)
-        f2, i2 = model_reads(trs, dirs, flies, log=log, with_beside=True)
-        _write_csv(pd.DataFrame(i2).assign(experiment=exp), f'models_index_{exp}.csv')
-    provenance('models', lock, rul, ident, t0, external={k: v for k, v in ext_files.items()})
+        f2, i2 = model_reads(trs, dirs, flies, log=log, with_beside=True, window_sd=sds, experiment=exp)
+        _write_csv(pd.DataFrame(i2), f'models_index_{exp}.csv')
+        _write_csv(pd.DataFrame(f2), f'models_fall_{exp}.csv')
+    provenance('models' if not external_only else 'models_external', lock, rul, ident, t0, window_sd=sds,
+               external={k: v for k, v in ext_files.items()})
     return tab
 
 
@@ -1803,22 +2104,53 @@ def planted_stage(stage: str, target: float, draws: np.ndarray, halves: Mapping[
 
 
 def planted_named(rows: pd.DataFrame, curve: str = PLANT_CURVE, named_min: int = PLANT_NAMED_MIN) -> dict:
-    """Per stage and form, the draws on which the class names the form under `curve`, and whether every form is named
-    at both stages (the planted check passes)."""
-    out, ok = {}, True
+    """Per stage and form, the draws on which the class names the form under `curve`; 'passes_by_stage' (every form
+    named at that stage; None for a stage with no rows, as planted_own's where there is no fall to plant) and 'passes'
+    (at every stage read)."""
+    out, by = {}, {}
     for s in STAGES:
+        xs = rows[(rows.stage == s) & (rows.curve == curve)] if len(rows) else rows
+        if not len(xs):
+            out[s], by[s] = {}, None
+            continue
         out[s] = {}
         for form in PLANT_FORMS:
-            x = rows[(rows.stage == s) & (rows.form == form) & (rows.curve == curve)]
+            x = xs[xs.form == form]
             n = int(x.named.sum())
             out[s][form] = dict(named_draws=n, draws=int(len(x)), named=bool(n >= named_min))
-            ok = ok and n >= named_min
-    return dict(curve=curve, named_min=named_min, by_stage=out, passes=bool(ok))
+        by[s] = bool(all(v['named'] for v in out[s].values()))
+    read = [v for v in by.values() if v is not None]
+    return dict(curve=curve, named_min=named_min, by_stage=out, passes_by_stage=by,
+                passes=bool(read and all(read)))
+
+
+def planted_confusion(rows: pd.DataFrame) -> Dict[str, Dict[str, Dict[str, Dict[str, int]]]]:
+    """Per stage, curve and planted form, the number of draws by the class read (the rulings' edit 3)."""
+    out: Dict[str, Dict[str, Dict[str, Dict[str, int]]]] = {}
+    if not len(rows):
+        return out
+    for (s, c, form), g in rows.groupby(['stage', 'curve', 'form'], sort=False):
+        out.setdefault(str(s), {}).setdefault(str(c), {})[str(form)] = {str(k): int(v) for k, v in
+                                                                       g['cls'].value_counts().items()}
+    return out
+
+
+def _planted_log(summ: Mapping, label: str, log) -> None:
+    for c in (PLANT_CURVE_F,) + PLANT_LADDER:
+        n = summ['named'][c]
+        parts = []
+        for s in STAGES:
+            if n['passes_by_stage'].get(s) is None:
+                parts.append(f'{s} not read')
+                continue
+            parts.append(f"{s} " + ', '.join(f"{f} {v['named_draws']}/{v['draws']}" for f, v in n['by_stage'][s].items()))
+        log(f"{label} under '{c}'{' (the curve (f) reads)' if c == PLANT_CURVE_F else ''}: " + '; '.join(parts))
 
 
 def part_planted(log=print) -> dict:
     """Design item 2: the planted check, planted.csv and planted_summary.json (the forms' sizes and the curves' K per
-    stage, the named counts under each curve, and whether the check passes under the curve of record)."""
+    stage, the named counts under each curve with each stage's pass, 'curve_f' (the curve (f) reads, PLANT_CURVE_F)
+    and 'confusion' (the draws by the class read))."""
     lock, rul, ident = _gate()
     t0 = time.time()
     halves = {s: lock['reads']['flies']['stages'][s]['halves'] for s in STAGES}
@@ -1830,14 +2162,58 @@ def part_planted(log=print) -> dict:
         r, m = planted_stage(s, targets[s], draws[s], halves[s], wins[s])
         rows += r
         meta[s] = m
-        log(f'planted {s}: sizes {m["sizes"]}, K {m["K"]}')
+        log(f'planted {s}: target {targets[s]:.4f}, sizes {m["sizes"]}, K {m["K"]}, noise SD {m["sd"]}')
     tab = pd.DataFrame(rows)
     _write_csv(tab, 'planted.csv')
-    summ = dict(lock_sha256=lock['sha256'], stages=meta,
-                named={c: planted_named(tab, c) for c in PLANT_CURVES})
+    summ = dict(lock_sha256=lock['sha256'], stages=meta, curve_f=PLANT_CURVE_F, ladder=list(PLANT_LADDER),
+                named={c: planted_named(tab, c) for c in PLANT_CURVES}, confusion=planted_confusion(tab))
     _write_json(results_dir() / 'planted_summary.json', summ)
     provenance('planted', lock, rul, ident, t0)
-    log(f"planted check under '{PLANT_CURVE}': passes {summ['named'][PLANT_CURVE]['passes']}")
+    _planted_log(summ, 'planted check at the size of record', log)
+    return summ
+
+
+def own_target(fall: float) -> Optional[float]:
+    """The planted_own target of a stage: its overall fall where it lies between 0 and 1, else None (no fall to
+    plant)."""
+    fall = float(fall)
+    return fall if (np.isfinite(fall) and 0 < fall < 1) else None
+
+
+def part_planted_own(log=print, wins: Optional[Mapping[str, Mapping]] = None) -> dict:
+    """The rulings' edit 3: the planted check again at the flies' own size (each stage's 'overall_fall' from part
+    flies, where it lies between 0 and 1; "no fall to plant" otherwise), with the same draws, every curve. Needs
+    flies_index.json under this lock (PermissionError before). planted_own.csv, planted_own_summary.json (targets,
+    sizes, K, named, confusion) and its provenance. `wins` (per stage, the flies' windows) defaults to
+    `fly_windows`."""
+    lock, rul, ident = _gate()
+    t0 = time.time()
+    fj = _read_json(results_dir() / 'flies_index.json')
+    if fj.get('lock_sha256') != lock['sha256']:
+        raise PermissionError('planted_own needs part flies under this lock (flies_index.json)')
+    halves = {s: lock['reads']['flies']['stages'][s]['halves'] for s in STAGES}
+    wins = {s: fly_windows(s) for s in STAGES} if wins is None else wins
+    draws = boot_draws({s: len(wins[s]) for s in STAGES})
+    targets, rows, meta = {}, [], {}
+    for s in STAGES:
+        fall = float(fj['stages'][s].get('overall_fall', np.nan))
+        t = own_target(fall)
+        targets[s] = dict(overall_fall=fall, target=t, status='read' if t is not None else NO_FALL_TO_PLANT)
+        if t is None:
+            log(f'planted_own {s}: overall fall {fall}: {NO_FALL_TO_PLANT}')
+            continue
+        r, m = planted_stage(s, t, draws[s], halves[s], wins[s])
+        rows += r
+        meta[s] = m
+        log(f'planted_own {s}: target {t:.4f}, sizes {m["sizes"]}, K {m["K"]}')
+    tab = pd.DataFrame(rows)
+    _write_csv(tab, 'planted_own.csv')
+    summ = dict(lock_sha256=lock['sha256'], targets=targets, stages=meta, curve_f=PLANT_CURVE_F,
+                named={c: planted_named(tab, c) for c in PLANT_CURVES}, confusion=planted_confusion(tab))
+    _write_json(results_dir() / 'planted_own_summary.json', summ)
+    provenance('planted_own', lock, rul, ident, t0)
+    if len(tab):
+        _planted_log(summ, "planted check at the flies' own size", log)
     return summ
 
 
@@ -1935,36 +2311,108 @@ def part_decay(log=print) -> pd.DataFrame:
     return tab
 
 
-def model_classes(models: pd.DataFrame, flies_idx: Mapping[str, Mapping], reading: str = 'record') -> dict:
+def megamat_failed_holds(experiment: str, reads: Optional[pd.DataFrame] = None) -> Optional[Dict[str, List[str]]]:
+    """The failed megamat holds at 3 s of an experiment's reads (the rulings' edit 5): E175's `failed_holds` on its
+    reads table (results/<experiment>/reads_*.csv, the last row per tag; or `reads`), the rows with panel 'megamat' and
+    pulse 3.0, as {arm: wirings}; None where the table lacks the hold's columns."""
+    P = _P()
+    need = {'arm', 'panel', 'wiring', 'pulse', 'at_bound_thr', 'at_bound_apl', 'rate_on', 'rate_off', 'frac_on_target',
+            'frac_off_target'}
+    if reads is None:
+        fs = sorted(_shared('results', experiment).glob('reads_*.csv'))
+        if not fs:
+            return None
+        reads = pd.concat([pd.read_csv(f, dtype={'code_digest': str}) for f in fs], ignore_index=True, sort=False)
+        reads = reads.drop_duplicates('tag', keep='last')
+    if not need <= set(reads.columns):
+        return None
+    m = reads[(reads.panel.astype(str) == PANEL) & (pd.to_numeric(reads.pulse, errors='coerce') == MODEL_PULSE)]
+    return {a: list(d.get(PANEL, [])) for a, d in P.failed_holds(m).items() if d.get(PANEL)}
+
+
+WRITTEN: Dict[str, str] = {'has': "has the flies' form", 'no_fall': "the flies' index without the flies' fall",
+                           'not': "does not have the flies' form"}
+
+
+def model_classes(models: pd.DataFrame, flies_idx: Mapping[str, Mapping], reading: str = 'record',
+                  falls: Optional[pd.DataFrame] = None, failed: Optional[Mapping[str, Optional[Mapping]]] = None,
+                  fall_interval: Optional[Mapping[str, Mapping[str, float]]] = None) -> dict:
     """Per experiment, arm and stage "an arm has the flies' form" (`has_flies_form`) from the models' index rows
     (`reading`), against the flies' interval and the range of the flies' own indices; 6 of 8, or 3 of 4 for an arm
-    read on T's four only; with the arm's index over its wirings as flies."""
+    read on T's four only (OPEN_POINTS 'model_class'). With the rulings' edit 5: 'arm_index' (the wirings as flies,
+    `arm_index`) with 'arm_falls' and 'pooled_inside'; 'fall_inside' and 'gives_fall' (the wirings whose response rate
+    late over early, `falls`' 'ratio', lies inside E173's interval, `fall_interval`, at the same need); 'hold_failed'
+    (the wirings read whose megamat hold fails, `failed`: experiment -> {arm: wirings}, or None where its table lacks
+    the hold's columns), with any of which the status is E175's HOLD_FAILS, 'has' None and 'inside_held' the count over
+    the others; 'written'; and 'near_tie' also where 'has' differs from 'pooled_inside'."""
+    P = _P()
     out: Dict[str, dict] = {}
+    if not len(models):
+        return out
     for (exp, arm), g in models[models.reading == reading].groupby(['experiment', 'arm'], sort=False):
         rec = {}
+        fexp = (failed or {}).get(exp, {}) if failed is not None else {}
         for s in STAGES:
             x = g[g.stage == s].drop_duplicates('wiring', keep='last').set_index('wiring')
             ws = [w for w in WIRINGS if w in x.index]
             need = MIN_WIRINGS if len(ws) == len(WIRINGS) else (MIN_WIRINGS_T if set(ws) == set(T_WIRINGS) else None)
             fr = flies_idx[s]
             if need is None:
-                rec[s] = dict(status='not read: the wirings read are neither the eight nor T\'s four', wirings=ws)
+                rec[s] = dict(status="not read: the wirings read are neither the eight nor T's four", wirings=ws)
                 continue
-            h = has_flies_form({w: x.loc[w, 'index'] for w in ws}, fr['lo'], fr['hi'], need, ws,
-                               tuple(fr['fly_range']))
-            h.update(status='read', on="T's four" if need == MIN_WIRINGS_T else 'the eight wirings',
-                     indices={w: float(x.loc[w, 'index']) for w in ws},
-                     noise_free={w: float(x.loc[w, 'noise_free']) for w in ws if 'noise_free' in x})
+            idx = {w: float(x.loc[w, 'index']) for w in ws}
+            h = has_flies_form(idx, fr['lo'], fr['hi'], need, ws, tuple(fr['fly_range']))
+            ok = x[pd.to_numeric(x['index'], errors='coerce').notna()].reset_index()
+            ai = arm_index(ok) if len(ok) else np.nan
+            per = {str(r['wiring']): thirds_frame(r) for _, r in ok.iterrows()}
+            af = thirds_fall(per) if per else {k: np.nan for k in THIRDS}
+            pooled = bool(np.isfinite(ai) and fr['lo'] <= ai <= fr['hi'])
+            h.update(status='read', on="T's four" if need == MIN_WIRINGS_T else 'the eight wirings', indices=idx,
+                     indices_written={w: fmt_index(v) for w, v in idx.items()},
+                     wiring_falls={w: {THIRD_NAMES[k]: float(x.loc[w, f'fall_{THIRD_NAMES[k]}'])
+                                       if f'fall_{THIRD_NAMES[k]}' in x else np.nan for k in THIRDS} for w in ws},
+                     arm_index=ai, arm_index_written=fmt_index(ai), arm_falls={THIRD_NAMES[k]: v for k, v in af.items()},
+                     pooled_inside=pooled)
+            for c in ('noise_free', 'own_units'):
+                if c in x:
+                    h[c] = {w: float(x.loc[w, c]) for w in ws}
+            gives = None
+            if falls is not None and fall_interval is not None and len(falls):
+                fx = falls[(falls.experiment == exp) & (falls.arm == arm) & (falls.stage == s)]
+                fx = fx.drop_duplicates('wiring', keep='last').set_index('wiring')
+                iv = fall_interval[s]
+                r = pd.to_numeric(fx['ratio'], errors='coerce') if 'ratio' in fx else pd.Series(dtype=float)
+                fin = [w for w in ws if w in r.index and np.isfinite(r[w])]
+                h['fall_inside'] = int(sum(1 for w in fin if iv['lo'] <= r[w] <= iv['hi']))
+                h['fall_ratios'] = {w: float(r[w]) for w in fin}
+                gives = bool(h['fall_inside'] >= need)
+            h['gives_fall'] = gives
+            hf = None if (failed is not None and (failed or {}).get(exp) is None) else \
+                sorted(w for w in (fexp or {}).get(arm, []) if w in ws)
+            h['hold_failed'] = hf
+            if hf:
+                held = [w for w in ws if w not in hf and np.isfinite(idx[w])]
+                h.update(status=P.HOLD_FAILS, has=None, written=P.HOLD_FAILS,
+                         inside_held=int(sum(1 for w in held if fr['lo'] <= idx[w] <= fr['hi'])))
+            else:
+                h['written'] = (WRITTEN['has'] if (h['has'] and gives) else WRITTEN['no_fall'] if h['has']
+                                else WRITTEN['not'])
+                h['near_tie'] = bool(h['near_tie'] or (h['has'] != pooled))
             rec[s] = h
         out[f'{exp}|{arm}'] = rec
     return out
 
 
+def _under(pj: Mapping, lock: Mapping) -> bool:
+    return bool(pj) and pj.get('lock_sha256') == lock['sha256']
+
+
 def part_score(log=print) -> dict:
-    """The classes and the letter (classes.json): each stage's class from part flies, the planted check from part
-    planted, "an arm has the flies' form" from part models (E175's arms; E176's and E177's where read), the letter by
-    `outcome` with (e) and (f) beside, the near-ties (class overlaps, model counts at 5 or 6 of 8). (z) where the
-    identities of the code as it stands are not exact."""
+    """The classes and the letter (classes.json; the rulings' edit 7): each stage's class from part flies with its
+    readings within each odor and with the unresponsive levels out; the planted check with no curve, stage by stage
+    ((f)), and at the flies' own size ((d)'s words); the qualifiers; "an arm has the flies' form" from part models
+    (the reading of record and the windows' own noise; E176's and E177's where read); the letter by `outcome`; the
+    near-ties as the rulings list them. (z) where the identities of the code as it stands are not exact."""
     lock = require_lock()
     rul = require_rulings(lock)
     ident = require_identity(lock, exact=False)
@@ -1974,39 +2422,82 @@ def part_score(log=print) -> dict:
         _write_json(results_dir() / 'classes.json', res)
         return res
     fj = _read_json(results_dir() / 'flies_index.json')
-    pj = _read_json(results_dir() / 'planted_summary.json')
-    if fj.get('lock_sha256') != lock['sha256']:
+    if not _under(fj, lock):
         raise PermissionError('part flies has not run under this lock')
+    pj = _read_json(results_dir() / 'planted_summary.json')
+    po = _read_json(results_dir() / 'planted_own_summary.json')
     flies_idx = fj['stages']
     classes = {s: flies_idx[s]['cls'] for s in STAGES}
-    planted_ok = pj['named'][PLANT_CURVE]['passes'] if pj.get('lock_sha256') == lock['sha256'] else None
+    planted_by = pj['named'][PLANT_CURVE_F]['passes_by_stage'] if _under(pj, lock) else None
+    own_by = po['named'][PLANT_CURVE_F]['passes_by_stage'] if _under(po, lock) else None
+    out = outcome(True, classes, planted_by, own_by)
+    quals = {s: qualifiers(classes[s]['cls'], (pj.get('confusion') or {}).get(s, {}) if _under(pj, lock) else {},
+                           (po.get('confusion') or {}).get(s) if _under(po, lock) else None) for s in STAGES}
     mfs = sorted(results_dir().glob('models_index*.csv'))
+    ffs = sorted(results_dir().glob('models_fall*.csv'))
     models = pd.concat([pd.read_csv(f) for f in mfs], ignore_index=True) if mfs else pd.DataFrame()
-    mc = model_classes(models, flies_idx) if len(models) else {}
-    near = [f'{s}: {classes[s]["written"]}' for s in STAGES if classes[s].get('overlap')]
-    near += [f'{k} {s}: {v["inside"]} of {len(v["wirings"])}' for k, rec in mc.items() for s, v in rec.items()
-             if v.get('status') == 'read' and v.get('near_tie')]
+    falls = pd.concat([pd.read_csv(f) for f in ffs], ignore_index=True) if ffs else pd.DataFrame()
+    exps = sorted(set(models.experiment)) if len(models) else []
+    failed = {e: megamat_failed_holds(e) for e in exps}
+    e173 = e173_values()
+    mc, mc_own = {}, {}
+    if len(models):
+        mc = model_classes(models, flies_idx, 'record', falls, failed, e173)
+        mc_own = model_classes(models, flies_idx, 'windows_own_noise', falls, failed, e173)
+    near = []
+    for s in STAGES:
+        if classes[s].get('overlap'):
+            near.append(f"{s}: {classes[s]['written']} (an overlap)")
+        for rd, label in (('within_odor', 'with the thirds within each odor'),
+                          ('shift_out', 'with the unresponsive levels out')):
+            c2 = flies_idx[s][rd]['cls']
+            if c2['cls'] != classes[s]['cls']:
+                extra = '; not told from a common shift of the late window' if rd == 'shift_out' else ''
+                near.append(f"{s}: {classes[s]['written']} of record, {c2['written']} {label}{extra}")
+    if out.get('e_near_tie'):
+        near.append('(e): the two stages share a class that holds')
+    for k, rec in mc.items():
+        for s, v in rec.items():
+            if v.get('status') not in ('read', _P().HOLD_FAILS):
+                continue
+            o = (mc_own.get(k) or {}).get(s) or {}
+            if v.get('status') == 'read' and v.get('near_tie'):
+                near.append(f"{k} {s}: {v['inside']} of {len(v['wirings'])} inside, the arm's index "
+                            f"{'inside' if v['pooled_inside'] else 'outside'}")
+            if v.get('has') is not None and o.get('has') is not None and v['has'] != o['has']:
+                near.append(f"{k} {s}: has the flies' form {v['has']} of record, {o['has']} under the windows' own "
+                            'noise')
     res = dict(lock_sha256=lock['sha256'], rulings_sha256=rul['sha256'], stages=flies_idx,
-               planted=pj.get('named'), models=mc, near_ties=near, outcome=outcome(True, classes, planted_ok))
+               classes={s: dict(record=classes[s], within_odor=flies_idx[s]['within_odor']['cls'],
+                                shift_out=flies_idx[s]['shift_out']['cls']) for s in STAGES},
+               planted=pj.get('named') if _under(pj, lock) else None,
+               planted_own=dict(targets=po.get('targets'), named=po.get('named')) if _under(po, lock) else None,
+               qualifiers=quals, models=mc, models_windows_own_noise=mc_own, failed_holds=failed,
+               f_stages=out.get('f_stages'), descriptions=out.get('descriptions'), e_near_tie=out.get('e_near_tie'),
+               e_not_given=out.get('e_not_given'), d_reading=out.get('d_reading'), near_ties=near, outcome=out)
     _write_json(results_dir() / 'classes.json', res)
     provenance('score', lock, rul, ident, t0)
-    log(f"score: letter {res['outcome']['letter']} beside {res['outcome'].get('beside')}; near-ties {len(near)}")
+    log(f"score: letter {out['letter']} beside {out.get('beside')} (f at {out.get('f_stages')}); near-ties {len(near)}")
     return res
 
 
 # ---------------------------------------------------------------------------
 
-PARTS: Dict[str, Callable] = {'flies': part_flies, 'planted': part_planted, 'decay': part_decay, 'score': part_score}
+PARTS: Dict[str, Callable] = {'planted': part_planted, 'flies': part_flies, 'planted_own': part_planted_own,
+                              'decay': part_decay, 'score': part_score}
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--part', required=True,
-                    choices=['lock', 'identities', 'rulings', 'flies', 'models', 'planted', 'decay', 'score'])
+                    choices=['lock', 'identities', 'rulings', 'planted', 'flies', 'planted_own', 'models', 'decay',
+                             'score'])
     ap.add_argument('--record', type=Path, default=None, help="--part rulings: the planner's rulings record (JSON)")
     ap.add_argument('--external', action='append', default=[],
                     help='--part models: also read this experiment\'s arms (E176_threshold_accommodation, '
                          'E177_bouton_depletion_pulses)')
+    ap.add_argument('--external-only', action='store_true',
+                    help="--part models: read the --external experiments' arms alone (E175's tables not written again)")
     a = ap.parse_args(argv)
     if a.part == 'lock':
         make_lock()
@@ -2017,7 +2508,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
             ap.error('--part rulings needs --record <json>')
         make_rulings_record(a.record)
     elif a.part == 'models':
-        part_models(external=a.external)
+        part_models(external=a.external, external_only=a.external_only)
     else:
         PARTS[a.part]()
 
