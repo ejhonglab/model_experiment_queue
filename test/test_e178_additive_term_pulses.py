@@ -1,7 +1,9 @@
 """Tests of experiments/E178_additive_term_pulses.py (E178, the antennal lobe's additive term read again at the flies'
 pulse) on planted values: the cells, arms and reads, the cells' coordinates against E174's lock, the lock's checks and
 refusals, the entry's numbers, step 0's points and the port's saved-run form, part I's comparison and records, the
-rulings, a lane's restart exit, and the classes, part P's cells and the letter. No model is built or run."""
+rulings, a lane's restart exit, the classes, part P's cells and the letter, and the rulings' edits (the record's check,
+the cost of the pulse beside, a failed hold described, (b) by its class and the fitted model beside, part P's order,
+the descriptions, the archive's parameters from run.json, the score end to end). No model is built or run."""
 import json
 
 import numpy as np
@@ -266,47 +268,68 @@ def test_compare_run(tmp_path):
     _plant_saved(tmp_path, 'x_megamat_P3', counts, resp, pn, params)
     rows = M.compare_run(_rr(counts, resp, pn, params), 'x_megamat_P3', [tmp_path], dict(check='e174', name='x'))
     tab = pd.DataFrame(rows)
-    assert (tab.differ == 0).all() and tab.gate.sum() == 4
+    assert (tab.differ == 0).all() and tab.gate.sum() == 4 and (tab.gate == (tab.kind == 'gate')).all()
     assert set(tab['item']) >= {'on spike_counts', 'off responses', 'on pn_win', 'hold params', 'hold params_off'}
-    # a count differs: the gate fails; a stage matrix differs beyond E175's tolerance: beside, not the gate
+    kinds = dict(zip(tab['item'], tab['kind']))
+    assert kinds['on spike_counts'] == 'gate' and kinds['on pn_win'] == 'window' and kinds['hold params'] == 'beside'
+    assert kinds['on spike times add up to the counts'] == 'beside'
+    # a count differs: the gate fails; a stage matrix differs beyond E175's tolerance: a 'window' row, not the gate
     c2 = counts.copy()
     c2.iloc[0, 0] += 1
     tab = pd.DataFrame(M.compare_run(_rr(c2, resp, pn * 1.001, params), 'x_megamat_P3', [tmp_path], {}))
     g = tab[tab.gate]
     assert g[g['item'] == 'on spike_counts'].differ.iloc[0] == 1 and g[g['item'] == 'on responses'].differ.iloc[0] == 0
-    assert tab[tab['item'] == 'on pn_win'].differ.iloc[0] == 1 and not tab[tab['item'] == 'on pn_win'].gate.iloc[0]
+    x = tab[tab['item'] == 'on pn_win'].iloc[0]
+    assert x.differ == 1 and not x.gate and x.kind == 'window'
+    # within E175's tolerance a matrix is equal
+    tab = pd.DataFrame(M.compare_run(_rr(counts, resp, pn * (1 + 1e-12), params), 'x_megamat_P3', [tmp_path], {}))
+    assert (tab[tab.kind == 'window'].differ == 0).all()
     # the hold's parameters differ: beside
     tab = pd.DataFrame(M.compare_run(_rr(counts, resp, pn, dict(params, fixed_thr=11.0)), 'x_megamat_P3',
                                      [tmp_path], {}))
-    assert tab[tab['item'] == 'hold params'].differ.iloc[0] == 1 and (tab[tab.gate].differ == 0).all()
+    x = tab[tab['item'] == 'hold params'].iloc[0]
+    assert x.differ == 1 and x.kind == 'beside' and (tab[tab.kind != 'beside'].differ == 0).all()
+    # a saved matrix the new path lacks: beside
+    rr = _rr(counts, resp, pn, params)
+    for c in ('on', 'off'):
+        del rr['out'][c]['pn_win']
+    tab = pd.DataFrame(M.compare_run(rr, 'x_megamat_P3', [tmp_path], {}))
+    x = tab[tab['item'] == 'on saved matrices the new path lacks'].iloc[0]
+    assert x.kind == 'beside' and x.differ == 1
     # no saved run: the gate fails
     tab = M.compare_run(_rr(counts, resp, pn, params), 'none', [tmp_path], {})
-    assert tab[0]['gate'] and tab[0]['differ'] == 1
+    assert tab[0]['gate'] and tab[0]['kind'] == 'gate' and tab[0]['differ'] == 1
 
 
-def _identity_rows(differ=0, beside=0):
+def _identity_rows(differ=0, window=0, beside=0):
     rows = []
     for k in M.IDENTITY_CHECKS:
         check, name = k.split('|')
-        rows.append(dict(check=check, name=name, item='on spike_counts', gate=True, differ=differ, value=None,
-                         seconds=10.0, peak_rss_gb=2.0))
-        rows.append(dict(check=check, name=name, item='on pn_win', gate=False, differ=beside, value=0.0,
-                         seconds=10.0, peak_rss_gb=2.0))
+        rows.append(dict(check=check, name=name, item='on spike_counts', kind='gate', gate=True, differ=differ,
+                         value=None, seconds=10.0, peak_rss_gb=2.0))
+        rows.append(dict(check=check, name=name, item='on pn_win', kind='window', gate=False, differ=window,
+                         value=0.0, seconds=10.0, peak_rss_gb=2.0))
+        rows.append(dict(check=check, name=name, item='hold params', kind='beside', gate=False, differ=beside,
+                         value='{}', seconds=10.0, peak_rss_gb=2.0))
     return pd.DataFrame(rows)
 
 
 def test_identity_summary():
     s = M.identity_summary(_identity_rows(), dict(sha256='L1'))
-    assert s['complete'] and s['exact'] and s['all_equal'] and s['failed'] == []
+    assert s['complete'] and s['exact'] and s['windows_equal'] and s['all_equal'] and s['failed'] == []
+    # a beside row that differs stops nothing
     s = M.identity_summary(_identity_rows(beside=1), dict(sha256='L1'))
-    assert s['exact'] and not s['all_equal'] and len(s['beside_differ']) == 4
+    assert s['exact'] and s['windows_equal'] and not s['all_equal'] and len(s['beside_differ']) == 4
+    # a stage matrix that differs: exact, and not windows_equal
+    s = M.identity_summary(_identity_rows(window=1), dict(sha256='L1'))
+    assert s['exact'] and not s['windows_equal'] and len(s['windows_differ']) == 4 and s['beside_differ'] == []
     s = M.identity_summary(_identity_rows(differ=2), dict(sha256='L1'))
     assert s['complete'] and not s['exact'] and len(s['failed']) == 4
-    s = M.identity_summary(_identity_rows().iloc[2:], dict(sha256='L1'))
-    assert not s['complete'] and not s['exact']
+    s = M.identity_summary(_identity_rows().iloc[3:], dict(sha256='L1'))
+    assert not s['complete'] and not s['exact'] and not s['windows_equal']
     # read back from the CSV, the gate is text
     s = M.identity_summary(_identity_rows().assign(gate=lambda d: d.gate.astype(str)), dict(sha256='L1'))
-    assert s['exact']
+    assert s['exact'] and s['windows_equal']
 
 
 def test_identity_records(monkeypatch, tmp_path):
@@ -318,7 +341,8 @@ def test_identity_records(monkeypatch, tmp_path):
     assert jp.name == f'identity_{D1[:12]}.json'
 
     def plant(**k):
-        rec = dict(lock_sha256='L1', complete=True, exact=True, failed=[], code_state=dict(digest=D1))
+        rec = dict(lock_sha256='L1', complete=True, exact=True, windows_equal=True, failed=[],
+                   code_state=dict(digest=D1))
         rec.update(k)
         jp.write_text(json.dumps(rec))
 
@@ -334,6 +358,12 @@ def test_identity_records(monkeypatch, tmp_path):
     plant(exact=False)
     with pytest.raises(RuntimeError, match='identity fails'):
         M.identity_record(lock, D1)
+    # exact, a stage matrix that differs: the lanes stop, as an error of the path and not (z)
+    plant(windows_equal=False, windows_differ=[dict(item='on claw_win')])
+    with pytest.raises(PermissionError, match='a stage matrix differs'):
+        M.identity_record(lock, D1)
+    with pytest.raises(PermissionError, match='a stage matrix differs'):
+        M.require_identity_of_reads(lock, pd.DataFrame(dict(tag=['a'], code_digest=[D1])))
     plant()
     assert M.require_identity(lock, dict(digest=D1))['exact']
     # the reads' digests: each needs its record
@@ -546,8 +576,13 @@ def test_classes_no_cell_adds():
     assert K['outcome'] == 'c' and K['part_p_named'] and K['part_p_cells'] == []
     assert K['adds'] == {c: False for c in M.CELLS}
     # +0.07 from the half-second values: not under half of 0.066 or of 0.075
-    assert K['outcomes_beside'] == dict(d=[], e=[])
+    b = K['outcomes_beside']
+    assert b['d'] == [] and b['e'] == [] and b['holds_fail_other'] == [] and b['c_cost_not_terms'] is True
+    assert b['c_past_1000'] == dict(F=True, BK=True) and b['d_pn_stages'] == {}
+    assert b['d_with_term']['F_g1']['falls_in_order'] is False
+    assert set(b['d_with_term']) == {'F_g1', 'BK_g0p36', 'BK_g1'}
     assert K['classes']['F_a3141_g1']['shrinks']['n_under'] == 0
+    assert K['letter']['unclassed'] == [] and K['against_fitted'] == {} and K['record_check'] is None
     K = M.classes_of(F, _S(), _reads(arms), _reads(list(M.REFERENCES)), _class_lock(), False)
     assert K['outcome'] == 'z'
 
@@ -624,3 +659,354 @@ def test_archive_registers_e178():
     from archive_tools import archive_model_outputs as A
     assert A.PARAMS_TABLES[M.EXPERIMENT] == ('variants.csv',)
     assert set(M.VARIANT_COLUMNS) <= set(P.VARIANT_COLUMNS)
+
+
+# ---------------------------------------------------------------------------
+# the rulings' edits (notes/E178_rulings.md, "The edits"): 2 to 8
+
+def _record_lock():
+    """A lock with the references' values (the family's spread over the eight not 0) and their means over T."""
+    _, refs = _planted_tables()
+    refs['family']['pulse'] = {w: dict(v, stage=v['stage'] + (0.03 if i % 2 else -0.03))
+                               for i, (w, v) in enumerate(refs['family']['pulse'].items())}
+    tm = {b: {k: M.t_mean(refs[b][k]) for k in ('pulse', '0.5s')} for b in M.REFERENCES}
+    return dict(_class_lock(), reference_values=dict(values=refs, t_means=tm))
+
+
+def _checks(value=0.0):
+    return {f'{n}@0.5s': value for n in list(M.CELLS) + list(M.REFERENCES)}
+
+
+def test_record_check():
+    lock = _record_lock()
+    refs = lock['reference_values']['values']
+    mega = {b: refs[b]['pulse'] for b in M.REFERENCES}
+    sd = float(np.std([refs['family']['pulse'][w]['stage'] for w in W8], ddof=1))
+    r = M.record_check(lock, mega, dict(stage=sd), _checks())
+    assert r['passes'] and r['failed'] == [] and len(r['items']) == 3 + 1 + 9
+    # a reference 0.002 off, the spread 0.002 off, a value made again missing or 0.002 off: it fails
+    off = dict(mega, fitted={w: dict(v, stage=v['stage'] + 0.002) for w, v in mega['fitted'].items()})
+    assert M.record_check(lock, off, dict(stage=sd), _checks())['failed'] == ['fitted at the pulse, mean over T']
+    assert M.record_check(lock, mega, dict(stage=sd + 0.002), _checks())['failed'] == [
+        "the family's spread at the pulse"]
+    assert not M.record_check(lock, mega, dict(stage=sd), dict(_checks(), **{'F_a3141_g1@0.5s': None}))['passes']
+    assert not M.record_check(lock, mega, dict(stage=sd), _checks(0.002))['passes']
+    assert not M.record_check(lock, {b: v for b, v in mega.items() if b != 'family'}, dict(stage=sd),
+                              _checks())['passes']
+    # the letter waits where it fails, and is (c) where it passes
+    from experiments import E136_stage_population_fit as F
+    arms = list(M.ARMS)
+    bad = M.record_check(lock, off, dict(stage=sd), _checks())
+    K = M.classes_of(F, _S(), _reads(arms), _reads(list(M.REFERENCES)), lock, True, bad)
+    assert K['outcome'] is None and K['letter_waits'] == ["the record's check fails: fitted at the pulse, mean over T"]
+    assert K['record_check']['passes'] is False
+    good = M.record_check(lock, mega, dict(stage=sd), _checks())
+    assert M.classes_of(F, _S(), _reads(arms), _reads(list(M.REFERENCES)), lock, True, good)['outcome'] == 'c'
+
+
+def test_cost_shrinks_beside_readings():
+    half = _vals([0.95] * 8)
+    # a BK cell: under 0.0373 on 6 of 8 and under 0.0331 on 5
+    cell = _vals([0.98] * 5 + [0.985] + [1.0] * 2)
+    r = M.cost_shrinks(cell, half, 0.0746, wirings=W8, other_ref_cost=0.0661)
+    assert r['n_under'] == 6 and r['shrinks'] and r['n_under_other_reference'] == 5
+    assert not r['shrinks_other_reference'] and r['other_level'] == pytest.approx(0.03305)
+    adds = {c: dict(status='read', adds=False, near_tie=False) for c in M.CELLS}
+    nt = M.near_ties_of(adds, adds, {'BK_a3141_g1': r}, 'c', 'c')
+    assert any("differs between the fitted model's cost" in x for x in nt) and len(nt) == 2
+    # the fixed cost and each wiring's own differ: a near-tie
+    r = M.cost_shrinks(_vals([1.0] * 8), half, 0.066, {w: 0.2 for w in W8}, W8)
+    assert not r['shrinks'] and r['shrinks_own_reference'] and r['n_under_own_reference'] == 8
+    assert 'n_under_other_reference' not in r
+    nt = M.near_ties_of(adds, adds, {'F_a3141_g1': r}, 'c', 'c')
+    assert nt == ["'the pulse's cost shrinks' for F_a3141_g1 differs between the fixed cost (0 of 8) and each "
+                  "wiring's own (8)"]
+    # a change below zero counts as under
+    assert M.cost_shrinks(_vals([0.9] * 8), half, 0.066, wirings=W8)['n_under'] == 8
+
+
+def test_cost_by_stage_and_against_reference():
+    cell, half = _vals([1.0] * 8, [1.04] * 8), _vals([0.95] * 8, [1.0] * 8)
+    rp, rh = _vals([1.022] * 8, [1.3] * 8), _vals([0.956] * 8, [1.2] * 8)
+    r = M.cost_by_stage(cell, half, rp, rh)
+    assert r['status'] == 'read' and set(r) == {'status', *M.VALUE_KEYS}
+    assert r['stage'] == dict(cell=pytest.approx(0.05), reference=pytest.approx(0.066), under_half=False)
+    assert r['pn_dendrite']['cell'] == pytest.approx(0.04) and r['pn_dendrite']['under_half']
+    assert M.cost_by_stage({w: v for w, v in cell.items() if w != 'M2'}, half, rp, rh)['status'] == P.NOT_READ
+    # under its own reference by both of "adds"' conditions, and not
+    a = M.against_reference(_vals([0.97] * 8), rp, 0.02, 'calyx1000')
+    assert a['under_reference'] and a['change'] == pytest.approx(-0.052) and a['reference'] == 'calyx1000'
+    assert not M.against_reference(_vals([1.0] * 8), rp, 0.02, 'calyx1000')['under_reference']
+
+
+def test_classes_c_and_d_sentences():
+    from experiments import E136_stage_population_fit as F
+    arms = list(M.ARMS)
+    lock = _class_lock()
+    # F_a10000_g1's cost is +0.02 (under half of 0.066 on every wiring) and it does not add: (c) with (d)
+    lock['half_second']['values']['F_a10000_g1'] = _vals([1.0] * 8)
+    # F_a3141_g1 at 0.985: under its own reference (1.022) by both conditions, not under the fitted model by the bar
+    K = M.classes_of(F, _S({'F-a3141-g1': 0.985}), _reads(arms), _reads(list(M.REFERENCES)), lock, True)
+    b = K['outcomes_beside']
+    assert K['outcome'] == 'c' and b['d'] == ['F_a10000_g1'] and b['c_cost_not_terms'] is False
+    assert b['c_past_1000'] == dict(F=False, BK=True)
+    assert K['classes']['F_a3141_g1']['against_reference']['under_reference']
+    assert not K['adds']['F_a3141_g1']
+    # the F calyx's costs fall in order: 0.066, then 0.035 at 3141, then 0.02 at 10,000
+    w = b['d_with_term']['F_g1']
+    assert w['falls_in_order'] and w['cells'] == dict(F_a3141_g1=pytest.approx(0.035), F_a10000_g1=pytest.approx(0.02))
+    # the PN stages: the cell's own costs 0 against the reference's +0.083 and +0.131
+    assert b['d_pn_stages'] == dict(F_a10000_g1=dict(pn_dendrite=True, pn_bouton=True, both=True))
+    assert K['classes']['F_a10000_g1']['cost_by_stage']['pn_bouton']['reference'] == pytest.approx(0.131)
+    # 'the pulse's cost shrinks' not read on every cell: c_cost_not_terms is not written
+    K = M.classes_of(F, _S(), _reads(arms).iloc[1:], _reads(list(M.REFERENCES)), lock, True)
+    assert K['outcomes_beside']['c_cost_not_terms'] is None
+
+
+def test_classes_failed_hold_described():
+    from experiments import E136_stage_population_fit as F
+    arms = list(M.ARMS)
+    refs = _reads(list(M.REFERENCES))
+    reads = _reads(arms, **{'BK-a3141-g1_megamat_P3': dict(at_bound_thr=True)})
+    # under the fitted model by 0.049 as read: no (c), the letter waits for a planner's word
+    K = M.classes_of(F, _S({'BK-a3141-g1': 0.96}), reads, refs, _class_lock(), True)
+    c = K['classes']['BK_a3141_g1']
+    assert c['adds']['status'] == P.HOLD_FAILS and not K['adds']['BK_a3141_g1']
+    assert c['adds_described']['status'] == 'described' and c['adds_described']['under_bar']
+    assert K['outcome'] is None and len(K['letter_waits']) == 1 and 'BK_a3141_g1' in K['letter_waits'][0]
+    # not under the bar: (c), with the cell unclassed and its reads; a failed hold at 3141 is listed beside, not (e)
+    K = M.classes_of(F, _S(), reads, refs, _class_lock(), True)
+    assert K['outcome'] == 'c' and K['letter']['unclassed'][0]['cell'] == 'BK_a3141_g1'
+    assert K['letter']['unclassed'][0]['reads'] == ['BK-a3141-g1_megamat_P3']
+    assert K['outcomes_beside']['holds_fail_other'] == ['BK_a3141_g1'] and K['outcomes_beside']['e'] == []
+    # a failed hold off T: 'adds' is read, nothing is described
+    reads = _reads(arms, **{'BK-a3141-g1_megamat_P1': dict(at_bound_thr=True)})
+    K = M.classes_of(F, _S(), reads, refs, _class_lock(), True)
+    assert K['classes']['BK_a3141_g1']['adds']['status'] == 'read'
+    assert 'adds_described' not in K['classes']['BK_a3141_g1'] and K['outcome'] == 'c'
+
+
+def test_b_reading():
+    assert M.b_reading(dict(cls='megamat only')) == 'a panel pays'
+    assert M.b_reading(dict(cls="one stage at another's cost")) == 'a stage pays'
+    assert M.b_reading(dict(cls="strength at another view's cost")) == 'a view pays'
+    assert M.b_reading(dict(cls='no class', reasons=['leaves a realism band on P3, M2'])) == 'outside a band'
+    assert M.b_reading(dict(cls='no class', reasons=['reads missing'])) == 'no class'
+    assert M.b_reading(dict(cls='does not improve')) == 'does not improve'
+
+
+def test_against_fitted_and_the_letters_beside():
+    from experiments import E136_stage_population_fit as F
+    arms = list(M.ARMS)
+    at = {'BK-a3141-g0p36': 0.95, 'BK-a3141-g1': 0.96, 'F-a3141-g1': 0.97}
+    refs = _reads(list(M.REFERENCES), panels=('megamat', 'validation2', 'mixtures', 'apl16'))
+    reads = pd.concat([_reads(arms), _reads(['BK-a3141-g0p36', 'BK-a3141-g1'],
+                                            panels=('validation2', 'mixtures', 'apl16'))], ignore_index=True)
+    pv = {k: _pv(1.0) for k in ['family', 'BK-a3141-g0p36', 'BK-a3141-g1']}
+    # (a), and the fitted model's panels 0.1 better than the cells': (a), at a cost against the fitted model
+    K = M.classes_of(F, _S(at, dict(pv, fitted=_pv(0.9))), reads, refs, _class_lock(), True)
+    assert K['outcome'] == 'a' and K['a_at_a_cost'] == ['BK_a3141_g0p36', 'BK_a3141_g1']
+    af = K['against_fitted']['BK_a3141_g1']
+    assert set(K['against_fitted']) == {'BK_a3141_g0p36', 'BK_a3141_g1', 'F_a3141_g1'}
+    assert af['stage_worse'] == [] and len(af['panel_worse']) == 4 and af['panels_missing'] == []
+    assert af['megamat']['change'] == pytest.approx(-0.049)
+    # F_a3141_g1 has no panels: missing, not worse
+    assert len(K['against_fitted']['F_a3141_g1']['panels_missing']) == 4
+    K = M.classes_of(F, _S(at, dict(pv, fitted=_pv(1.0))), reads, refs, _class_lock(), True)
+    assert K['outcome'] == 'a' and K['a_at_a_cost'] == [] and K['b_no_worse_than_fitted'] == []
+    # (b) "megamat only", no worse than the fitted model on any stage or panel
+    pv = dict(pv, **{'BK-a3141-g0p36': _pv(1.2), 'BK-a3141-g1': _pv(1.2)})
+    K = M.classes_of(F, _S(at, dict(pv, fitted=_pv(1.2))), reads, refs, _class_lock(), True)
+    assert K['outcome'] == 'b' and K['letter']['b_reading'] == dict(BK_a3141_g0p36='a panel pays',
+                                                                    BK_a3141_g1='a panel pays')
+    assert K['b_no_worse_than_fitted'] == ['BK_a3141_g0p36', 'BK_a3141_g1']
+    # worse than the fitted model's panels, or the fitted model's panels not on hand: not named
+    K = M.classes_of(F, _S(at, dict(pv, fitted=_pv(1.0))), reads, refs, _class_lock(), True)
+    assert K['outcome'] == 'b' and K['b_no_worse_than_fitted'] == []
+    K = M.classes_of(F, _S(at, pv), reads, refs, _class_lock(), True)
+    assert K['b_no_worse_than_fitted'] == [] and len(K['against_fitted']['BK_a3141_g1']['panels_missing']) == 4
+
+
+def test_part_p_order():
+    adds = {c: dict(status='read', adds=c in ('F_a3141_g1', 'BK_a3141_g0p36', 'BK_a3141_g1')) for c in M.CELLS}
+    held = {'BK_a3141_g0p36': 0.95, 'BK_a3141_g1': 0.96, 'F_a3141_g1': 0.97}
+    p = M.part_p_rule(adds, dict(held, **{c: 1.0 for c in M.CELLS if c not in held}))
+    assert p == ['BK_a3141_g0p36', 'BK_a3141_g1']
+    o = M.part_p_order(adds, held, dict(held, F_a3141_g1=0.90), p)
+    assert o['order_held'] == ['BK_a3141_g0p36', 'BK_a3141_g1', 'F_a3141_g1'] and o['unread_adders'] == ['F_a3141_g1']
+    assert o['order_fit'] == ['F_a3141_g1', 'BK_a3141_g0p36', 'BK_a3141_g1'] and o['near_tie']
+    o = M.part_p_order(adds, held, dict(held, BK_a3141_g1=0.90), p)
+    assert not o['near_tie'] and o['order_fit'][0] == 'BK_a3141_g1'
+    assert M.part_p_order(adds, held, {}, p)['order_fit'] is None
+    # through the classes: part P still reads the lock's two, and the near-tie is written
+    from experiments import E136_stage_population_fit as F
+    at = {'BK-a3141-g0p36': 0.95, 'BK-a3141-g1': 0.96, 'F-a3141-g1': 0.97}
+    S = _S(at)
+    S['mega_fit'] = dict(S['mega'], **{'F-a3141-g1': _vals([0.90] * 8)})
+    K = M.classes_of(F, S, _reads(list(M.ARMS)), _reads(list(M.REFERENCES)), _class_lock(), True)
+    assert K['part_p_cells'] == ['BK_a3141_g0p36', 'BK_a3141_g1']
+    assert K['part_p_order']['unread_adders'] == ['F_a3141_g1'] and K['part_p_order']['near_tie']
+    assert any("part P's two lowest differ between the halves" in x for x in K['near_ties'])
+
+
+def test_write_variants_from_run_json(monkeypatch, tmp_path):
+    tag = 'F-a3141-g1_megamat_P3'
+    d = dict(tag=tag, reading='read', model='E175 runner', z=dict(aplpn=0.0, kckc=0.0, inhadd=8.05, inhsc=-9.2),
+             params=dict(fixed_thr=12.345678901234567, wAPLKC_scale=0.5),
+             params_off=dict(fixed_thr=12.3, wAPLKC_scale=0.0),
+             model_kws=dict(pn_inhadd=3141.0, pn_inhsc=0.0, time_stim_end=3.0, time_end=3.25), pulse=3.0,
+             timing=dict(time_stim_end=3.0, time_end=3.25),
+             hold=dict(thr_factor=0.25, apl_factor=1.5, target_on=2694, target_off=5939, at_bound_thr=False,
+                       at_bound_apl=False, n_sims=31, kws={}, seconds=10.0))
+    (tmp_path / 'read').mkdir()
+    (tmp_path / 'read' / f'{tag}_run.json').write_text(json.dumps(d))
+    # the reads' row with rounded parameters: run.json's digits win, the rest is the row's
+    row = dict(tag=tag, fixed_thr=12.35, off_fixed_thr=12.0, wAPLKC_scale=0.5, rate_on=0.1, max_count_off=60,
+               hold_n_sims=5, host='hal', input_sha256='x')
+    monkeypatch.setattr(M, 'reads_table', lambda root=None: pd.DataFrame([row]))
+    monkeypatch.setattr(M, 'out_dir', lambda: tmp_path)
+    v = M.write_variants(tmp_path)
+    r = v.iloc[0]
+    assert r.fixed_thr == 12.345678901234567 and r.off_fixed_thr == 12.3 and r.off_wAPLKC_scale == 0.0
+    assert r.z_inhadd == 8.05 and r.pn_inhadd == 3141.0 and r.time_end == 3.25 and r.pulse == 3.0
+    assert r.hold_n_sims == 31 and r.thr_factor == 0.25 and r.target_on == 2694
+    assert r.rate_on == 0.1 and r.host == 'hal' and r.input_sha256 == 'x' and r.cell == 'F_a3141_g1'
+    assert (tmp_path / 'variants.csv').exists()
+
+
+class _PlantedE136:
+    """E136's module with its score functions planted (the rest, compare and classify among them, is E136's)."""
+
+    def __init__(self, values, out, without):
+        from experiments import E136_stage_population_fit as F
+        self._real, self._values, self._out, self._without = F, values, out, without
+
+    def __getattr__(self, k):
+        return getattr(self._real, k)
+
+    def require_gate(self):
+        return {}
+
+    def register_variant(self, name, loader):
+        pass
+
+    def score_megamat(self, name, stages, half='held', wirings=None, perms=False, claw_after=False, views='measure'):
+        v = self._values(name, half)
+        if v is None:
+            return None
+        sc = dict(stage_error=float(np.mean([x['stage'] for x in v.values()])))
+        for w, x in v.items():
+            sc[f'stage_error_{w}'] = x['stage']
+            sc[f'stage_error_downstream_{w}'] = x['downstream']
+            for s in stages:
+                sc[f'{s}_error_{w}'] = x[s]
+        for s in stages:
+            sc[f'{s}_error'] = float(np.mean([x[s] for x in v.values()]))
+        return sc
+
+    def score_panels(self, arm, flies=None, views='measure', wirings=None):
+        return pd.DataFrame()
+
+    def apl16_rows(self, arm):
+        return pd.DataFrame([dict(arm=arm, wiring=w, realism_flag='', max_count_on=30.0, max_count_off=60.0)
+                             for w in W8])
+
+    def load_read(self, pt, claw_after=False):
+        return None
+
+    def megamat_runs(self, arm, wirings, half='held', claw_after=False):
+        return None
+
+    def stage_without_odor(self, arm, stage='kc_soma', odor='aa', half='held', wirings=None):
+        if self._without['raise']:
+            raise KeyError(f'{odor!r} is not among the {stage} odors')
+        return pd.DataFrame([dict(arm=arm, stage=stage, odor=odor, half=half, row=w, view_error=1.0,
+                                  view_error_without=self._without['value']) for w in T4])
+
+
+def test_the_score_end_to_end_on_planted_values(monkeypatch, tmp_path):
+    import contextlib
+    from experiments import E174_pn_gain_ladder as L
+    lock = dict(_record_lock(), sha256='L1', entry_check=dict(all_within=True))
+    refs, half = lock['reference_values']['values'], lock['half_second']['values']
+    twins = {'family': 'family', 'F_inhadd1000': 'calyx1000', 'A1': 'fitted'}
+    at = {a: 1.02 for a in M.ARMS}
+    without = {'value': 0.5, 'raise': False}
+
+    def values(name, half_):
+        if name.startswith('E178:'):
+            return _vals([at[M.parse_variant_name(name)[0]]] * 8)
+        if name.startswith('E175:'):
+            return refs[P.parse_variant_name(name)[0]]['pulse']
+        if name in half:
+            return half[name]
+        return refs[twins[name]]['0.5s'] if name in twins else None
+
+    fake = _PlantedE136(values, tmp_path / 'e136', without)
+
+    @contextlib.contextmanager
+    def e136():
+        yield fake
+
+    view_rows = dict(value=2.0)
+    for k, v in (('out_dir', lambda: tmp_path), ('require_lock', lambda *a, **kw: lock),
+                 ('require_rulings', lambda lock=None, **kw: dict(sha256='R1')),
+                 ('reads_table', lambda root=None: _reads(list(M.ARMS))),
+                 ('require_identity_of_reads', lambda lock, reads: dict(exact=True, n_reads=len(reads),
+                                                                         digests={D1: {}})),
+                 ('stages_read', lambda F: STAGES), ('read_dirs', lambda archive=True: [])):
+        monkeypatch.setattr(M, k, v)
+    for k, v in (('e136', e136), ('reads_table', lambda root=None: _reads(list(M.REFERENCES))),
+                 ('out_dir', lambda: tmp_path / 'e175'), ('load_read_run', lambda tag, dirs=None, windows=True: None)):
+        monkeypatch.setattr(P, k, v)
+    monkeypatch.setattr(L, 'megamat_view_rows', lambda F, name, stages, half: [
+        dict(variant=name, half=half, stage=s, wiring=w, error=view_rows['value']) for s in stages for w in W8])
+    out = M.part_score(log=lambda *a: None)
+    cl = json.loads((tmp_path / 'classes.json').read_text())
+    assert cl['outcome'] == out['outcome'] == 'c' and cl['rulings_sha256'] == 'R1' and cl['record_check']['passes']
+    assert cl['letter_waits'] == [] and cl['part_p_named'] and cl['part_p_cells'] == []
+    for k in ('against_fitted', 'a_at_a_cost', 'b_no_worse_than_fitted', 'part_p_order', 'outcomes_beside',
+              'descriptions'):
+        assert k in cl
+    assert set(cl['outcomes_beside']) >= {'d', 'e', 'd_with_term', 'd_pn_stages', 'c_past_1000', 'c_cost_not_terms',
+                                          'holds_fail_other'}
+    vt = pd.read_csv(tmp_path / 'score_megamat_views.csv')
+    assert set(vt.name) == set(M.ARMS) | set(M.REFERENCES) and set(vt.error) == {2.0}
+    wa = pd.read_csv(tmp_path / 'score_without_aa.csv')
+    assert set(wa.name) == set(M.ARMS) | set(M.REFERENCES) and set(wa.view_error_without) == {0.5}
+    assert set(pd.read_csv(tmp_path / 'score_megamat.csv').half) == {'held', 'all', 'fit'}
+    # the descriptions enter no class: other values, or a description that cannot be read, the same classes
+    view_rows['value'], without['value'] = 9.0, 0.1
+    M.part_score(log=lambda *a: None)
+    cl2 = json.loads((tmp_path / 'classes.json').read_text())
+    without['raise'] = True
+    M.part_score(log=lambda *a: None)
+    cl3 = json.loads((tmp_path / 'classes.json').read_text())
+    for key in ('classes', 'outcome', 'letter_pn_record', 'near_ties', 'part_p_cells', 'outcomes_beside', 'letter'):
+        assert cl2[key] == cl[key] and cl3[key] == cl[key]
+    assert pd.read_csv(tmp_path / 'score_without_aa.csv').note.str.startswith('not read').all()
+    # a reference made again 0.002 off the lock's: the record's check fails and the letter waits
+    tm = {b: dict(v, pulse=v['pulse'] - (0.002 if b == 'calyx1000' else 0))
+          for b, v in lock['reference_values']['t_means'].items()}
+    lock2 = dict(lock, reference_values=dict(lock['reference_values'], t_means=tm))
+    monkeypatch.setattr(M, 'require_lock', lambda *a, **kw: lock2)
+    out = M.part_score(log=lambda *a: None)
+    assert out['outcome'] is None and out['letter_waits'] == [
+        "the record's check fails: calyx1000 at the pulse, mean over T"]
+
+
+def test_step0_scoring_check_within(tmp_path):
+    rows = []
+    for w in W8 + ('common',):
+        for pw in (P.LAB, 'onset'):
+            rows.append(dict(arm='family', window=P.RECORD, half='held', pn_window=pw, wiring=w, pn_dendrite=1.0))
+    pd.DataFrame(rows).to_csv(tmp_path / 's.csv', index=False)
+    sc = pd.DataFrame([dict(point='base-family', window=mw, half='held', wiring=w, pn_dendrite=1.0005)
+                       for mw in ('to3', 'to0p5') for w in W8 + ('common',)])
+    r = M.step0_scoring_check(sc, tmp_path / 's.csv')
+    assert r['to3']['within'] and r['to0p5']['within'] and r['to3']['n_wirings'] == 8
+    sc.loc[(sc.window == 'to0p5') & (sc.wiring == 'M3'), 'pn_dendrite'] = 1.002
+    r = M.step0_scoring_check(sc, tmp_path / 's.csv')
+    assert r['to3']['within'] and not r['to0p5']['within'] and r['to0p5']['max_abs_diff'] == pytest.approx(0.002)
+    r = M.step0_scoring_check(sc[sc.wiring != 'P1'], tmp_path / 's.csv')
+    assert not r['to3']['within'] and r['to3']['n_wirings'] == 7
