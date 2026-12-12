@@ -430,3 +430,6 @@ Canonical experiment names for summary reports:
 | E174 | the PN stage without its lateral term, along its gain, with APL's strength read under it |
 | E175 | the megamat stages and the APL16 somata at the flies' pulses, window by window |
 | E176 | threshold accommodation in the KCs |
+| E177 | the depletion at the PN boutons under the weaker normalization, at both pulses |
+| E178 | the antennal lobe's additive term read again at the flies' pulse |
+| E179 | the form of the flies' fall over the pulse |
