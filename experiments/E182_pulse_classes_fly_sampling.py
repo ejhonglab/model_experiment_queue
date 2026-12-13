@@ -1217,17 +1217,24 @@ def part_read(settings: Optional[Sequence[str]] = None, log=print) -> pd.DataFra
 # ---------------------------------------------------------------------------
 # the sides and the values against many references
 
-_SIDES: Dict[str, object] = {}
+_SIDES: Dict[Tuple[str, Tuple[str, ...]], object] = {}
 
 
-def side_of(key: str):
-    """E143's side of a stage or panel key from this experiment's views (every setting read), cached inside `views`."""
-    if key not in _SIDES:
+def side_of(key: str, names: Optional[Sequence[str]] = None):
+    """E143's side of a stage or panel key from this experiment's views (the settings of `names`, default every one),
+    cached inside `views`."""
+    names = tuple(setting_names() if names is None else names)
+    if (key, names) not in _SIDES:
         M = _E143()
         if not M.flies_path(key).exists():
             raise RuntimeError(f'{M.flies_path(key)}: no flies read for {key} (--part read first)')
-        _SIDES[key] = M.load_side(key, setting_names())
-    return _SIDES[key]
+        _SIDES[(key, names)] = M.load_side(key, list(names))
+    return _SIDES[(key, names)]
+
+
+def sides_of(names: Sequence[str]) -> Callable[[str], object]:
+    """`side_of` kept to the settings of `names` (E143's `side_of` argument)."""
+    return lambda key: side_of(key, names)
 
 
 def reference_weights(lock143: Mapping, draws: Optional[Mapping[str, np.ndarray]]) -> Tuple[Dict[str, np.ndarray],
@@ -1652,7 +1659,9 @@ def identity_e143(lock143: Mapping) -> List[dict]:
     megamat change's interval and all-flies value within CHECK_TOL of its intervals_changes.csv."""
     M = _E143()
     draws = M.resamples(lock143)
-    rv = M.resampled_values(lock143, draws, side_of=side_of, wirings=T_WIRINGS)
+    # the two settings E143's reading of A1 reads, and no other: no resampled value of E182's own is computed
+    rv = M.resampled_values(lock143, draws, side_of=sides_of([FAMILY_AT[HALF], FITTED_AT[HALF]]),
+                            wirings=T_WIRINGS)
     rec = (_read_json(_res(E136, 'measure_strength', 'classes.json'))['classes'])['A1']
     sub = as_family(rv, FITTED_AT[HALF], FAMILY_AT[HALF])
     krow, crows = M.class_interval_rows(E136, 'A1', FITTED_AT[HALF], rec, sub, None)
@@ -1962,6 +1971,13 @@ def part_classes(log=print) -> dict:
     lock, rul, ident = _gate(exact=False)
     t0 = time.time()
     exact = bool(ident.get('exact'))
+    if not exact:
+        out = dict(identities_exact=False, failed=ident.get('failed'),
+                   outcome=dict(letter='z', beside=[], texts={'z': OUTCOMES['z']}))
+        _write_json(results_dir() / 'classes.json', out)
+        provenance('classes', lock, rul, ident, t0, outcome='z', beside=[])
+        log('classes: outcome z (an identity fails); it stops')
+        return out
     sh, ch = pd.read_csv(results_dir() / 'class_shares.csv'), pd.read_csv(results_dir() / 'changes.csv')
     oc = outcome_letters(exact, sh, ch)
     near = sh[sh.near_tie.astype(bool)][['setting', 'kind', 'cls_scored', 'share_scored', 'of_record']]
