@@ -1,0 +1,727 @@
+{
+ "experiment": "E180_building_inhibition",
+ "part": "step0_lock",
+ "script": "experiments/E180_step0.py",
+ "label": "E180 step 0",
+ "entry": "experiment_priorities.md item E180 (notes/new_directions_2026-12-13.md, section 2, item 1; planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-13 12:44; moved by viki under the idle-host rule and claimed by viki 2026-12-13 13:06; step 0 named for atlas)",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-13 12:44",
+ "note": "notes/new_directions_2026-12-13.md",
+ "canonical_name": "an inhibition that builds during the pulse: APL slowed, and two forms at the PN stage",
+ "beside": "E180's lock (experiments/E180_lock.json, viki's) records step0_definitions and rules its own open point 'step0_gain'; this lock holds step 0's readings and their open points",
+ "definitions": {
+  "pulse": 3.0,
+  "terms": [
+   31.4088,
+   1000.0,
+   3141.0
+  ],
+  "gain": 1.0,
+  "lateral": {
+   "olfsysm_ln_tauGB": 0.4,
+   "values": [
+    1.2,
+    4.0
+   ]
+  },
+  "input": {
+   "plateaus": [
+    0.7,
+    0.5
+   ],
+   "fall_s": 1.0,
+   "mean_window": [
+    0.0,
+    3.0
+   ]
+  },
+  "forms": [
+   {
+    "name": "lat1p2",
+    "kind": "lateral",
+    "value": 1.2
+   },
+   {
+    "name": "lat4",
+    "kind": "lateral",
+    "value": 4.0
+   },
+   {
+    "name": "in0p7",
+    "kind": "input",
+    "value": 0.7
+   },
+   {
+    "name": "in0p5",
+    "kind": "input",
+    "value": 0.5
+   }
+  ],
+  "windows": {
+   "to0p5": [
+    0.0,
+    0.5
+   ],
+   "to2": [
+    0.0,
+    2.0
+   ],
+   "to3": [
+    0.0,
+    3.0
+   ]
+  },
+  "bouton_windows": {
+   "early": [
+    0.5,
+    1.0
+   ],
+   "late": [
+    2.0,
+    3.0
+   ]
+  },
+  "bouton_kernel_tau": 0.53,
+  "flies_strength_spread": {
+   "early": 0.29,
+   "late": 0.4
+  },
+  "passes": {
+   "terms": [
+    1000.0,
+    3141.0
+   ],
+   "min_wirings": 6,
+   "pn_dendrite_spread": 0.098
+  },
+  "n_cells": 15
+ },
+ "cells": {
+  "lat1p2_a31p4088": {
+   "name": "lat1p2_a31p4088",
+   "form": "lat1p2",
+   "kind": "lateral",
+   "value": 1.2,
+   "term": 31.4088,
+   "gain": 1.0,
+   "z": {
+    "inhadd": 0.0,
+    "inhsc": 0.0
+   },
+   "pn_kws": {},
+   "e178_point": "a31p4088_g1",
+   "no_form": "a31p4088"
+  },
+  "lat1p2_a1000": {
+   "name": "lat1p2_a1000",
+   "form": "lat1p2",
+   "kind": "lateral",
+   "value": 1.2,
+   "term": 1000.0,
+   "gain": 1.0,
+   "z": {
+    "inhadd": 3.4606671705548937,
+    "inhsc": 0.0
+   },
+   "pn_kws": {
+    "pn_inhadd": 1000.0000000000001,
+    "pn_inhsc": 544.44447616846
+   },
+   "e178_point": "a1000_g1",
+   "no_form": "a1000"
+  },
+  "lat1p2_a3141": {
+   "name": "lat1p2_a3141",
+   "form": "lat1p2",
+   "kind": "lateral",
+   "value": 1.2,
+   "term": 3141.0,
+   "gain": 1.0,
+   "z": {
+    "inhadd": 4.605208391111403,
+    "inhsc": 0.0
+   },
+   "pn_kws": {
+    "pn_inhadd": 3140.9999999999995,
+    "pn_inhsc": 932.9963506606844
+   },
+   "e178_point": "a3141_g1",
+   "no_form": "a3141"
+  },
+  "lat4_a31p4088": {
+   "name": "lat4_a31p4088",
+   "form": "lat4",
+   "kind": "lateral",
+   "value": 4.0,
+   "term": 31.4088,
+   "gain": 1.0,
+   "z": {
+    "inhadd": 0.0,
+    "inhsc": 0.0
+   },
+   "pn_kws": {},
+   "e178_point": "a31p4088_g1",
+   "no_form": "a31p4088"
+  },
+  "lat4_a1000": {
+   "name": "lat4_a1000",
+   "form": "lat4",
+   "kind": "lateral",
+   "value": 4.0,
+   "term": 1000.0,
+   "gain": 1.0,
+   "z": {
+    "inhadd": 3.4606671705548937,
+    "inhsc": 0.0
+   },
+   "pn_kws": {
+    "pn_inhadd": 1000.0000000000001,
+    "pn_inhsc": 544.44447616846
+   },
+   "e178_point": "a1000_g1",
+   "no_form": "a1000"
+  },
+  "lat4_a3141": {
+   "name": "lat4_a3141",
+   "form": "lat4",
+   "kind": "lateral",
+   "value": 4.0,
+   "term": 3141.0,
+   "gain": 1.0,
+   "z": {
+    "inhadd": 4.605208391111403,
+    "inhsc": 0.0
+   },
+   "pn_kws": {
+    "pn_inhadd": 3140.9999999999995,
+    "pn_inhsc": 932.9963506606844
+   },
+   "e178_point": "a3141_g1",
+   "no_form": "a3141"
+  },
+  "in0p7_a31p4088": {
+   "name": "in0p7_a31p4088",
+   "form": "in0p7",
+   "kind": "input",
+   "value": 0.7,
+   "term": 31.4088,
+   "gain": 1.0,
+   "z": {
+    "inhadd": 0.0,
+    "inhsc": 0.0
+   },
+   "pn_kws": {},
+   "e178_point": "a31p4088_g1",
+   "no_form": "a31p4088"
+  },
+  "in0p7_a1000": {
+   "name": "in0p7_a1000",
+   "form": "in0p7",
+   "kind": "input",
+   "value": 0.7,
+   "term": 1000.0,
+   "gain": 1.0,
+   "z": {
+    "inhadd": 3.4606671705548937,
+    "inhsc": 0.0
+   },
+   "pn_kws": {
+    "pn_inhadd": 1000.0000000000001,
+    "pn_inhsc": 544.44447616846
+   },
+   "e178_point": "a1000_g1",
+   "no_form": "a1000"
+  },
+  "in0p7_a3141": {
+   "name": "in0p7_a3141",
+   "form": "in0p7",
+   "kind": "input",
+   "value": 0.7,
+   "term": 3141.0,
+   "gain": 1.0,
+   "z": {
+    "inhadd": 4.605208391111403,
+    "inhsc": 0.0
+   },
+   "pn_kws": {
+    "pn_inhadd": 3140.9999999999995,
+    "pn_inhsc": 932.9963506606844
+   },
+   "e178_point": "a3141_g1",
+   "no_form": "a3141"
+  },
+  "in0p5_a31p4088": {
+   "name": "in0p5_a31p4088",
+   "form": "in0p5",
+   "kind": "input",
+   "value": 0.5,
+   "term": 31.4088,
+   "gain": 1.0,
+   "z": {
+    "inhadd": 0.0,
+    "inhsc": 0.0
+   },
+   "pn_kws": {},
+   "e178_point": "a31p4088_g1",
+   "no_form": "a31p4088"
+  },
+  "in0p5_a1000": {
+   "name": "in0p5_a1000",
+   "form": "in0p5",
+   "kind": "input",
+   "value": 0.5,
+   "term": 1000.0,
+   "gain": 1.0,
+   "z": {
+    "inhadd": 3.4606671705548937,
+    "inhsc": 0.0
+   },
+   "pn_kws": {
+    "pn_inhadd": 1000.0000000000001,
+    "pn_inhsc": 544.44447616846
+   },
+   "e178_point": "a1000_g1",
+   "no_form": "a1000"
+  },
+  "in0p5_a3141": {
+   "name": "in0p5_a3141",
+   "form": "in0p5",
+   "kind": "input",
+   "value": 0.5,
+   "term": 3141.0,
+   "gain": 1.0,
+   "z": {
+    "inhadd": 4.605208391111403,
+    "inhsc": 0.0
+   },
+   "pn_kws": {
+    "pn_inhadd": 3140.9999999999995,
+    "pn_inhsc": 932.9963506606844
+   },
+   "e178_point": "a3141_g1",
+   "no_form": "a3141"
+  },
+  "a31p4088": {
+   "name": "a31p4088",
+   "form": "",
+   "kind": "",
+   "value": null,
+   "term": 31.4088,
+   "gain": 1.0,
+   "z": {
+    "inhadd": 0.0,
+    "inhsc": 0.0
+   },
+   "pn_kws": {},
+   "e178_point": "a31p4088_g1",
+   "no_form": "a31p4088"
+  },
+  "a1000": {
+   "name": "a1000",
+   "form": "",
+   "kind": "",
+   "value": null,
+   "term": 1000.0,
+   "gain": 1.0,
+   "z": {
+    "inhadd": 3.4606671705548937,
+    "inhsc": 0.0
+   },
+   "pn_kws": {
+    "pn_inhadd": 1000.0000000000001,
+    "pn_inhsc": 544.44447616846
+   },
+   "e178_point": "a1000_g1",
+   "no_form": "a1000"
+  },
+  "a3141": {
+   "name": "a3141",
+   "form": "",
+   "kind": "",
+   "value": null,
+   "term": 3141.0,
+   "gain": 1.0,
+   "z": {
+    "inhadd": 4.605208391111403,
+    "inhsc": 0.0
+   },
+   "pn_kws": {
+    "pn_inhadd": 3140.9999999999995,
+    "pn_inhsc": 932.9963506606844
+   },
+   "e178_point": "a3141_g1",
+   "no_form": "a3141"
+  }
+ },
+ "cell_order": [
+  "lat1p2_a31p4088",
+  "lat1p2_a1000",
+  "lat1p2_a3141",
+  "lat4_a31p4088",
+  "lat4_a1000",
+  "lat4_a3141",
+  "in0p7_a31p4088",
+  "in0p7_a1000",
+  "in0p7_a3141",
+  "in0p5_a31p4088",
+  "in0p5_a1000",
+  "in0p5_a3141",
+  "a31p4088",
+  "a1000",
+  "a3141"
+ ],
+ "e180_points": {
+  "ids": [
+   "step0_gain",
+   "input_profile_form",
+   "ln_slow_start"
+  ],
+  "notes": {
+   "step0_gain": "the cells are at the gain 1, E178's points a31p4088_g1, a1000_g1 and a3141_g1 (the draft's choice)",
+   "input_profile_form": "both forms are coded (INPUT_FALL_FORM 'linear', the draft's, or 'exponential'), the scale computed from the mean over the odor's steps. Under the linear fall over 1 s held to 3 s the scale is 6 / (1 + 5 c): 1.333 (plateau 0.933) for 0.7, as the draft says, but 1.714 (plateau 0.857) for 0.5, not the draft's 1.5 and 0.75, whose mean over 0 to 3 s is 0.875; the exponential of 1 s gives 1.258 (0.899 at 3 s) and 1.519 (0.797). On a planted stage of 51 glomeruli the adapting input makes the driven PNs fall further over the pulse at the term 3141 under both forms, and not at olfsysm's 31.4, where the LN layer adapts with the input and the PNs' late responses rise (the tests)",
+   "ln_slow_start": "all three starts are coded (LATERAL_START 'olfsysm', the draft's; 'onset', olfsysm's own LN layer up to the onset and the slowed time constant from it; 'settled', inhB started at the LNs' spontaneous response). On megamat's input at the 3 s pulse (the family's LN layer alone, atlas 2026-12-13; no PN read), olfsysm's start leaves the slow part at the onset at 595 (1.2 s) and 317 (4 s) against 710 at 0.4 s (it settles near 714), still rising by about 27 and 26 within the settled pre-odor window (-0.25 to 0 s), so the PN stage's pre-odor level, which every reading subtracts, and its course through the pulse carry the slow part's own settling; under 'onset' the pre-odor is the cell's without the form bit for bit"
+  },
+  "ruled_in": "E180's lock (experiments/E180_lock.json) and its rulings",
+  "options": {
+   "input_profile_form": [
+    "linear",
+    "exponential"
+   ],
+   "ln_slow_start": [
+    "olfsysm",
+    "onset",
+    "settled"
+   ]
+  },
+  "at_this_lock": {
+   "input_profile_form": "linear",
+   "ln_slow_start": "olfsysm"
+  }
+ },
+ "implementation": {
+  "kernel_form": "causal exponential, unit area, y_k = a y_(k-1) + (1 - a) x_k, a = exp(-dt / tau), y_0 = x_0",
+  "kernel_prefix": "kernel_",
+  "bouton_record": [
+   0.5,
+   3.0
+  ],
+  "bouton_read_windows": {
+   "early": [
+    0.5,
+    1.0
+   ],
+   "late": [
+    2.0,
+    3.0
+   ],
+   "record": [
+    0.5,
+    3.0
+   ]
+  },
+  "bouton_reading": "kcq.stage_readings DEFAULT_READINGS['pn_bouton'] through E179's model_windows and model_index (reading of record), each wiring its E136 seed_index",
+  "pn_dendrite_reading": "E178's port_run and pn_dendrite_errors (E136's StageLoss on the PN dendrites, strength by odor, E139's measure), halves held, fit and all",
+  "halves": [
+   "held",
+   "fit",
+   "all"
+  ],
+  "wirings": [
+   "real",
+   "P1",
+   "P2",
+   "M1",
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ],
+  "t_wirings": [
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ],
+  "pass_half": "held",
+  "pass_window": "to3"
+ },
+ "intervals": {
+  "fall": {
+   "lo": 0.6249540530143217,
+   "hi": 0.7319847573071634,
+   "fly_min": 0.591596130592503,
+   "fly_max": 0.7746944644140905
+  },
+  "index": {
+   "index": 1.2560314668943329,
+   "lo": 1.1683819078607445,
+   "hi": 1.3802954478832306,
+   "fly_range": [
+    1.1060768326166295,
+    1.5562051100138767
+   ]
+  },
+  "pn_dendrite_spread": 0.09757497463215992,
+  "quoted": {
+   "fall": [
+    0.62,
+    0.73
+   ],
+   "index": [
+    1.17,
+    1.38
+   ],
+   "pn_dendrite_spread": 0.098
+  }
+ },
+ "identities": {
+  "tol": 0.0,
+  "reader_tol": 1e-12,
+  "window_tol": 1e-09,
+  "e178_points": {
+   "a31p4088": "a31p4088_g1",
+   "a1000": "a1000_g1",
+   "a3141": "a3141_g1"
+  },
+  "e178_columns": [
+   "pn_dendrite",
+   "pn_inhadd",
+   "pn_inhsc",
+   "pn_spont_mean"
+  ]
+ },
+ "classes": {
+  "passes": {
+   "text": "a form passes at the PN stage: at the term 1000 or 3141, on 6 of 8 wirings' bouton counts, the PN stage read as boutons lies inside the flies' intervals of the fall and of the index; the PN dendrites' error over 0 to 3 s is not above the same term's without the form by more than its spread (0.098)",
+   "terms": [
+    1000.0,
+    3141.0
+   ],
+   "min_wirings": 6,
+   "spread": 0.09757497463215992
+  }
+ },
+ "outcome": {
+  "f": "A form passes at the PN stage (1 in 4). Step 3 follows. If none does, neither form makes the fall before the calyx at the values read."
+ },
+ "open_points": [
+  {
+   "id": "bouton_reading",
+   "point": "'the PN stage read as boutons: the PN rates counted by the hemibrain's boutons through the bouton stage's reading, with no APL (the rung of the dendrite recordings read as the model's boutons are read, E157)', which the entry's Requires and the stub name by E157's `model_dendrite_population`",
+   "chosen": "E179's reader of a saved read's boutons (`model_windows`, `model_index`) on a PN-only run: each of the hemibrain's 389 boutons (the layout of E175's saved family reads, units.json, the same on the eight wirings) takes its glomerulus's PN window mean and settled pre-odor mean (-0.25 to 0 s); the bouton stage's reading of record (kcq.stage_readings DEFAULT_READINGS['pn_bouton']: the boutons of the 28 shared glomeruli, pool 1, the silent dropped), the curve set on the window of record (0.5 to 3 s) against all the bouton flies (APL on) and applied unchanged to the early and late windows, the flies' residual noise in three trials (NOISE_SEED + the wiring's index), the criterion 2.0; each wiring its seed index (E136's seed_index); no APL; the windows closed over the port's steps, as E175's saved windows",
+   "why": "the entry's words 'through the bouton stage's reading' and 'as the model's boutons are read'; E175's fall and E179's index, whose intervals the class reads, are of that reading; E157's model_dendrite_population is the dendrite reading (its rungs 1 and 2: the dendrite flies' curve, noise and criterion), read here as a pointer to E157's rung 4 (the table counted by the boutons through the bouton reading); with APL off a saved read's boutons are its PN windows counted by its boutons exactly (E175's family, identity 3), so this is the APL-off bouton stage read by APL on's reading"
+  },
+  {
+   "id": "kernel",
+   "point": "'each through an exponential kernel of 0.53 s, the boutons' decay in E179'",
+   "chosen": "the PN rates over time (each glomerulus and odor, from the run's first step) through a causal exponential filter of unit area and time constant 0.53 s (the entry's; E179's 0.533 at the boutons), y_k = a y_(k-1) + (1 - a) x_k, a = exp(-dt / 0.53 s), y_0 = x_0; then the windows and the settled pre-odor mean of y, counted by the boutons and read as 'bouton_reading' says (the curve set on the kernel's own window of record); responders, index and spread each so; in no class",
+   "why": "the indicator's decay as a low-pass of the boutons' activity; unit area keeps a steady rate; the curve is set on the kernel's own values as on any run's; E179's decay holds the cells' offset too, so the kernel is the slowest the boutons' traces allow"
+  },
+  {
+   "id": "pass_reading",
+   "point": "'on 6 of 8 wirings' bouton counts, the PN stage read as boutons lies inside the flies' intervals of the fall and of the index'",
+   "chosen": "per wiring (its seed index; the eight share the hemibrain's boutons) the responders late over early (E175's `model_fall` ratio, as E179's model_windows gives it) inside E173's 90 % interval at the boutons and E179's index of record (through the curve, the three noise trials) inside E179's flies' 90 % interval at the boutons, both on the same wiring, inclusive; a wiring 'not read' (windows keep different regions, an empty third) counts as neither; 6 or more of 8 at the term 1000 or at 3141; the intervals unrounded from E173's part_change_summary.csv and E179's classes.json (the lock's); beside: each count alone, the own-unit index's count, the kernel's counts and the counts inside the range of the flies' own values",
+   "why": "'lies inside ... of the fall and of the index' read as one wiring's reading inside both; the reading of record is the one E175 and E179 read their intervals against; the kernel and the own units are the entry's 'beside'"
+  },
+  {
+   "id": "pass_dendrites",
+   "point": "'the PN dendrites' error over 0 to 3 s is not above the same term's without the form by more than its spread (0.098)'",
+   "chosen": "step 0's PN dendrite error over 0 to 3 s against the held-out half, the mean over the eight wirings (the stub's), of the cell less that of the same term without the form, at most E175's family spread at the pulse unrounded (classes.json spreads_pulse 'pn_dendrite', 0.0976, which the entry rounds to 0.098); the mean over T beside",
+   "why": "the eight wirings, as the bouton count reads them; strength by odor (E175's scoring); the spread of record unrounded, as E178's lock took its numbers"
+  },
+  {
+   "id": "pass_form",
+   "point": "'a form passes', 'neither form makes the fall' and step 3's 'for one form that passes'",
+   "chosen": "each of the four values (FORMS) gets the class; a form (the slowed lateral term, the adapting input) passes where one of its values passes at one of the two terms; outcome (f) where any passes; step0.json names every passing value with its terms, and where both forms pass step 0 does not choose step 3's one (it goes with the score to the planner, and Yang or Tom may stop step 3)",
+   "why": "the entry's 'a form passes' and 'neither form' are of the two forms; step 3 is gated and for one form"
+  },
+  {
+   "id": "spread",
+   "point": "'the spread of strength over the odors early and late (the flies' 0.29 and 0.40)'",
+   "chosen": "per wiring the SD over megamat's 17 odors (ddof 0) of the strength-by-odor response-rate entries (each odor's response rate over the panel's mean, population_fit's 'strength/rate') of the window's population (the trial means through the record's curve, at the criterion), early and late (E173's `spread`); beside, the wirings' mean view's; a description, in no class",
+   "why": "E173's definition of the flies' 0.29 and 0.40 (its probe 2, the mean view's SD over the odors)"
+  },
+  {
+   "id": "identity",
+   "point": "'three cells without a form, which return E178's step-0 values exactly'",
+   "chosen": "their PN dendrite errors (per window, half and wiring) and pn_inhadd, pn_inhsc, pn_spont_mean equal E178's step0.csv rows of a31p4088_g1, a1000_g1 and a3141_g1 bit for bit (IDENTITY_TOL 0; the largest difference beside); and the code beside: each form at its neutral value returns the cell without it bit for bit (the whole PN trace): the slow part at 0.4 s under the starts 'olfsysm' and 'onset' of E180's point ln_slow_start ('settled' moves the start, so it has no neutral value), the plateau at 1 under both forms of its point input_profile_form; the port at the family's point counted by the boutons returns E175's saved APL-off bouton windows (early, late, record, settled pre-odor; the family's megamat reads, eight wirings) within E175's WINDOW_TOL (1e-9 relative, as E178's step 0 compared the PN windows); this reader on E175's saved APL-on boutons of the family returns E179's models_fall.csv and models_index.csv rows (reading 'record') within 1e-12; a failure is E180's (z)",
+   "why": "'exactly' read literally for E178's values, which the same code on the same layers returns; the other three check the forms' code, the counting and the reader on what is saved"
+  },
+  {
+   "id": "step0_gate",
+   "point": "what the reads and the class wait for",
+   "chosen": "step 0's reads run under this lock and its rulings (experiments/E180_step0_rulings.json) committed, the identity of the code state exact, and E180's lock and rulings (viki's: step0_definitions recorded, its point 'step0_gain' ruled), as the stub's part_step0 says; the identity reads no form",
+   "why": "as E178's and E179's parts wait for their rulings; the class of a form is read once, after the rulings"
+  }
+ ],
+ "holds": [
+  "no mushroom-body simulation and no olfsysm change; the PN stage alone in the numpy port",
+  "no input factor searched: the two profiles and the two time constants are named beforehand",
+  "only Pratyush's hemibrain (the bouton counts of the family's wirings); no bouton given an identity from position or tuning",
+  "only Remy's processed data, without the bouton fly 2022-10-21 fly02; megamat at 10^-3",
+  "named as hard to defend: an input profile with no megamat ORN time course on hand; a lateral term ten times slower than olfsysm's"
+ ],
+ "concentrations": {
+  "megamat": "10^-3"
+ },
+ "rests_on": {
+  "e178_step0": {
+   "path": "/mnt/tensor/Tom/claude_kc_remapping/results/E178_additive_term_pulses/step0.csv",
+   "sha256": "0b9682658efe9378e8b447a1e093ee01f6bc8385d987c1bd660a12e0115bea96"
+  },
+  "e178_lock": {
+   "path": "experiments/E178_lock.json",
+   "sha256": "b22e187e4ab961ef14be431a73400eb10f798c1841be2984b08098359e5331c8"
+  },
+  "e175_lock": {
+   "path": "experiments/E175_lock.json",
+   "sha256": "dbeece254e6e81dd9f40976b88b99f8ac9d1a514147a1dedc066338c4a7cf30b"
+  },
+  "e175_classes": {
+   "path": "/mnt/tensor/Tom/claude_kc_remapping/results/E175_flies_pulse_stages/classes.json",
+   "sha256": "d81802be4baf758424a584510658cba3dcaf240879c223e305bf80bf5f45e0e1"
+  },
+  "e173_change_summary": {
+   "path": "/mnt/tensor/Tom/claude_kc_remapping/results/E173_stage_windows/part_change_summary.csv",
+   "sha256": "a39e925d89d66047c144fdf6b5c7fa1f6d17bb3b8c95e4f0375e488fa2f8e8cf"
+  },
+  "e179_classes": {
+   "path": "/mnt/tensor/Tom/claude_kc_remapping/results/E179_fall_form/classes.json",
+   "sha256": "22e668693385e4a5967057b4734aadb4df3e59f64e47cdd184e2f819dd9dbf5f"
+  },
+  "e179_lock": {
+   "path": "experiments/E179_lock.json",
+   "sha256": "26dacae7e4f5d023f5c3a54e851aed6d92085cbc1485edd1035f244353e5e7d4"
+  },
+  "e179_rulings": {
+   "path": "experiments/E179_rulings.json",
+   "sha256": "47504cb59e0098acf06896fd72761fc0fed30552fcec37c8131269d149675e1e"
+  },
+  "e179_models_fall": {
+   "path": "/mnt/tensor/Tom/claude_kc_remapping/results/E179_fall_form/models_fall.csv",
+   "sha256": "e42f7d93009aab70b962da08fcd3a6b469dc3cd6376d264cd4d2393dbac5a5d6"
+  },
+  "e179_models_index": {
+   "path": "/mnt/tensor/Tom/claude_kc_remapping/results/E179_fall_form/models_index.csv",
+   "sha256": "aa79f2e9c2ed6b3078bfd40c8b614160d66a5057ff33dd6cfbe0668286d19a20"
+  },
+  "units_real": {
+   "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E175_flies_pulse_stages/read/family_megamat_real_units.json",
+   "sha256": "0d824223febdb79f0c44ff12b5a36212207b76bc6ff076b3c177bc7eb1b89025"
+  },
+  "units_P1": {
+   "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E175_flies_pulse_stages/read/family_megamat_P1_units.json",
+   "sha256": "9a125bd532a507ebe86db21fc3e49f8104ec4f087c851000a84164cfe9aca133"
+  },
+  "units_P2": {
+   "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E175_flies_pulse_stages/read/family_megamat_P2_units.json",
+   "sha256": "1e17982b78f5346b91144d55b524fd150326549a598500df3e7a620416377132"
+  },
+  "units_M1": {
+   "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E175_flies_pulse_stages/read/family_megamat_M1_units.json",
+   "sha256": "835d3631c3d92dea59d1837e55567a5d9e6223bca6032cb6fb7da78572c6af12"
+  },
+  "units_P3": {
+   "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E175_flies_pulse_stages/read/family_megamat_P3_units.json",
+   "sha256": "320417b01a16070413a29759137bf6851f94e75b812583135b34cff462016828"
+  },
+  "units_P4": {
+   "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E175_flies_pulse_stages/read/family_megamat_P4_units.json",
+   "sha256": "1c729699c5cd6c7a4fb2a96ce0d1db9253661902a6431bac965628f8623d3d30"
+  },
+  "units_M2": {
+   "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E175_flies_pulse_stages/read/family_megamat_M2_units.json",
+   "sha256": "204175ac1879f5d8d8f2196cebc2758af4a10596abe9bdb0759d45957ba92780"
+  },
+  "units_M3": {
+   "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E175_flies_pulse_stages/read/family_megamat_M3_units.json",
+   "sha256": "cf758514f7d89339d68712dba781126a55919796a15dc71bc28362cc6a01afbb"
+  }
+ },
+ "code_files": {
+  "experiments/E180_step0.py": {
+   "path": "experiments/E180_step0.py",
+   "sha256": "ad3a00fbbae90daa3e51308856e0ae1c19e5f024c58476ecc0da64140768e5cd"
+  },
+  "experiments/E178_additive_term_pulses.py": {
+   "path": "experiments/E178_additive_term_pulses.py",
+   "sha256": "f99545554e5dcb5b3024bb1a2544467303f8b8aaaa9c5a0e08615d001735604c"
+  },
+  "experiments/E175_flies_pulse_stages.py": {
+   "path": "experiments/E175_flies_pulse_stages.py",
+   "sha256": "5e25f6a7548e25c0f2d5915b09d12a7ad997a7ec05ace51441234dadba824f63"
+  },
+  "experiments/E134_lock.json": {
+   "path": "experiments/E134_lock.json",
+   "sha256": "30015d97ea916ae42ad5c8e85535604fc9ee431b04ad27e260c71fca8636f92c"
+  },
+  "experiments/E136_stage_population_fit.py": {
+   "path": "experiments/E136_stage_population_fit.py",
+   "sha256": "f23da46444d230f3aa84d7c76c1f3c7e60a83ea56d5ef72f4b9c9fc583bc94f3"
+  },
+  "experiments/E139_normalization_ladder.py": {
+   "path": "experiments/E139_normalization_ladder.py",
+   "sha256": "70a6c1ce5c6b844a960788ed2fbf0dc97c5a18ce4396bc861926777616f4dbde"
+  },
+  "experiments/E82_protocol_runs.py": {
+   "path": "experiments/E82_protocol_runs.py",
+   "sha256": "477150f76abcea751d018a5d82ec85e19540e7ab49c73187e0b7bcde8897ec51"
+  },
+  "experiments/E90_model_stages.py": {
+   "path": "experiments/E90_model_stages.py",
+   "sha256": "168e046c94da6251f469dccb416838c69614b35082945fc959367bfff7d5e76b"
+  },
+  "experiments/E173_lock.json": {
+   "path": "experiments/E173_lock.json",
+   "sha256": "14828e0ada6148994dcbf09cdc29b813721369a3470a084ee8d86e16854aa2e8"
+  },
+  "experiments/E134_population_baseline.py": {
+   "path": "experiments/E134_population_baseline.py",
+   "sha256": "6fe32849165d02149ac82f7eb6ce2a82693ba17deb250ed9bfccd2b1e8561eda"
+  },
+  "experiments/E77_input_screen.py": {
+   "path": "experiments/E77_input_screen.py",
+   "sha256": "2ba0c43edc56254f4e59253adcf7ed358fd1d0759c552bdb0808bbcde2490a6f"
+  },
+  "experiments/E83_cross_wiring_fit.py": {
+   "path": "experiments/E83_cross_wiring_fit.py",
+   "sha256": "4aecd8b41b3da64526cec9bc74ed0e298a509cef6c651a5dc70f3a9355f369db"
+  },
+  "kcq/stage_readings.py": {
+   "path": "kcq/stage_readings.py",
+   "sha256": "9078bb7abb2b555a10243b7d07f9a32d2ab3d669f857d0dc513669b1f9cebc13"
+  },
+  "experiments/E135_antennal_lobe_dendrites.py": {
+   "path": "experiments/E135_antennal_lobe_dendrites.py",
+   "sha256": "4d78145e17dcc3519a6d6fc8200d655248d15d02afef68a8cb23091f6cb412ea"
+  },
+  "experiments/E179_fall_form.py": {
+   "path": "experiments/E179_fall_form.py",
+   "sha256": "61c9fc84b71a2458754dbd1596720931971aeff1119e0be02753605580057562"
+  },
+  "experiments/E173_stage_windows.py": {
+   "path": "experiments/E173_stage_windows.py",
+   "sha256": "eb98650d2201e09bbbcb454669bb04ccc1c2af94e305cb3c3daedc7b35a7d110"
+  },
+  "experiments/E119_stages_per_roi.py": {
+   "path": "experiments/E119_stages_per_roi.py",
+   "sha256": "6335518c65c91cef538da522d070b495a5e797de44e124add8cb0e2eb2a8630d"
+  },
+  "kcq/population_fit.py": {
+   "path": "kcq/population_fit.py",
+   "sha256": "f44aacb92928ce5bca91c26aad8b52c84491faa728aabca9cda5da71def52b0e"
+  }
+ },
+ "commits": {
+  "queue_commit": "7723dff0799b1e21e460e3934b3487e9a6191f0d",
+  "queue_dirty": false,
+  "pyolfsysm_commit": "cde8ac3f25a4521cde33a62b987e46c966b16003",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ },
+ "host": "atlas",
+ "time": "2026-12-13 13:39",
+ "sha256": "d94cb8b7b1bd2bc81cb09375201170d823eb6a0b988685a58de2e2167c83a0b4"
+}
