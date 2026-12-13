@@ -7,7 +7,7 @@
  "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-13 12:44",
  "canonical_name": "an inhibition that builds during the pulse: APL slowed, and two forms at the PN stage",
  "commits": {
-  "queue_commit": "a06de6a9ab55b5a550afbb50790314d854436f9a",
+  "queue_commit": "eb277d849b150dc202d830cb4598ccb9e5c1fb15",
   "queue_dirty": true,
   "pyolfsysm_commit": "cde8ac3f25a4521cde33a62b987e46c966b16003",
   "pyolfsysm_dirty": false,
@@ -677,7 +677,7 @@
  "open_points": [
   {
    "id": "apl_pre_odor",
-   "point": "APL's level before the odor at a time constant of 1 s and 3 s, when the run before the onset is shorter: olfsysm starts APL's potential at 0 (inh.setZero, sim_KC_layer) at the KC layer's first step, p.time.start = -0.5 s (the ORN, LN and PN layers start at p.time.pre_start = -2 s), and relaxes it towards its spontaneous level (its input from the spontaneous boutons through wPNAPL and from the KCs) with time constant apl_taum; at the onset it has reached 1 - exp(-0.5 / apl_taum) of that level: about 100 % at 0.05 s, 39 % at 1 s, 15 % at 3 s (22 % and 8 % at -0.25 s, the start of the settled pre-odor window); APL inhibits the boutons too (wAPLPN), so the boutons' pre-odor rates, which the stage readings subtract, are less inhibited than at the steady state (E175's calyx1000 megamat P3: the boutons' mean over -0.5 to 0 s 6.96 Hz with APL on, 9.16 Hz with APL off at 0.05 s), and the build-up over the pulse then includes APL's rise from 0 towards its spontaneous level",
+   "point": "APL's level before the odor at a time constant of 1 s and 3 s, when the run before the onset is shorter: olfsysm starts APL's potential at 0 (inh.setZero, sim_KC_layer) at the KC layer's first step, p.time.start = -0.5 s (the ORN, LN and PN layers start at p.time.pre_start = -2 s), and relaxes it towards its spontaneous level (its input from the spontaneous boutons through wPNAPL and from the KCs) with time constant apl_taum; at the onset it has reached 1 - exp(-0.5 / apl_taum) of that level: about 100 % at 0.05 s, 39 % at 1 s, 15 % at 3 s (22 % and 8 % at -0.25 s, the start of the settled pre-odor window); APL inhibits the boutons too (wAPLPN), so the boutons' pre-odor rates, which the stage readings subtract, are less inhibited than at the steady state (E175's calyx1000 megamat P3: the boutons' mean over -0.5 to 0 s 6.96 Hz with APL on, 9.16 Hz with APL off at 0.05 s), and the build-up over the pulse then includes APL's rise from 0 towards its spontaneous level; that level is a large part of APL's activity: on E175's megamat reads at 3 s (T's mean, APL on) APL's mean over -0.25 to 0 s is 0.60 of its mean over the window of record (0.5 to 3 s) at the family (11.1 of 18.6) and 0.39 at the fitted model (19.1 of 48.6), and on the APL16 reads at 2 s (0.5 to 2 s) 0.58 and 0.38",
    "chosen": "(i) read as olfsysm runs it: the pre-odor is not lengthened and APL starts at 0; every read saves APL's mean over -0.5 to 0 s and -0.25 to 0 s per odor (E134's 'apl' table) and the boutons' pre-odor means, and the score tables them against the base's (score_apl_pre.csv), so the share is measured read by read; named beside every class of the fall",
    "why": "the options: (i) as chosen; (ii) a longer KC-layer pre-odor (mp.time_start, e.g. -10 s at 3 s), which fit_mb_model does not take (its TIME_PARAMS are time_stim_end and time_end): a new pyolfsysm keyword, about 5 to 20 times the KC layer's steps before the onset, and the APL16 holds and part I made again; (iii) APL's potential started at its spontaneous steady state, an olfsysm option (C++); (ii) and (iii) are model changes that Yang or Tom decide, and the entry rules out an olfsysm change before step 3"
   },
@@ -736,6 +736,12 @@
    "why": "the entry's (g); a base with a failed hold is no reference"
   },
   {
+   "id": "hold_bracket",
+   "point": "the hold's bracket at a slowed APL: E136's hold_at holds APL's scales within HOLD_RANGE, 0.1 to 10 times the wiring's held point (E77's hold_rates, apl_bracket); E82 found the hold raised APL's weight 1.8 times at 0.25 s and 3.3 times at 1 s on the APL16 input, so at 3 s it may need more than 10 times",
+   "chosen": "E136's bracket as it stands: an arm whose hold ends at the bound fails its hold ('at_bound_apl', outcome (g)), and the factor reached is tabled; no wider bracket",
+   "why": "a wider bracket needs hold_at to take one (a change to E136's code, which this experiment does not make); a weight more than ten times the base's is what the entry names as hard to defend"
+  },
+  {
    "id": "band_rule",
    "point": "'an arm outside a band gets no class of the gate'",
    "chosen": "an arm any of whose APL16 reads carries a realism flag (E136's apl16_realism) has no class of the gate ((e) and E139's classes); its fall, form, 'free' and 'bounds the late firing' stand, and every flag is posted",
@@ -773,8 +779,8 @@
   }
  ],
  "host": "viki",
- "time": "2026-12-13 13:23",
- "sha256": "d771188f2b87409f51ef22f7155fbfaf6732cc7511199ae52cce7c3559dc7bb2",
+ "time": "2026-12-13 13:32",
+ "sha256": "37705a07b07bfa0b91974afcb80f90bdc0bc15f9da8f960911268fcf8871f7e0",
  "draft": true,
  "draft_note": "a draft for viki's planner: the lock record is made once (--part lock) after the rulings on its open points, before part I, and replaces this draft; require_lock refuses a draft"
 }

@@ -367,7 +367,11 @@ OPEN_POINTS: Tuple[Dict[str, str], ...] = (
                 "pre-odor window); APL inhibits the boutons too (wAPLPN), so the boutons' pre-odor rates, which the "
                 "stage readings subtract, are less inhibited than at the steady state (E175's calyx1000 megamat P3: "
                 "the boutons' mean over -0.5 to 0 s 6.96 Hz with APL on, 9.16 Hz with APL off at 0.05 s), and the "
-                "build-up over the pulse then includes APL's rise from 0 towards its spontaneous level"),
+                "build-up over the pulse then includes APL's rise from 0 towards its spontaneous level; that level is "
+                "a large part of APL's activity: on E175's megamat reads at 3 s (T's mean, APL on) APL's mean over "
+                "-0.25 to 0 s is 0.60 of its mean over the window of record (0.5 to 3 s) at the family (11.1 of 18.6) "
+                "and 0.39 at the fitted model (19.1 of 48.6), and on the APL16 reads at 2 s (0.5 to 2 s) 0.58 and "
+                "0.38"),
          chosen=("(i) read as olfsysm runs it: the pre-odor is not lengthened and APL starts at 0; every read saves "
                  "APL's mean over -0.5 to 0 s and -0.25 to 0 s per odor (E134's 'apl' table) and the boutons' pre-odor "
                  "means, and the score tables them against the base's (score_apl_pre.csv), so the share is measured "
@@ -449,6 +453,14 @@ OPEN_POINTS: Tuple[Dict[str, str], ...] = (
                  "(g)); a failed hold among E175's reads of a base that a class reads makes the letter wait for a "
                  "planner's word"),
          why="the entry's (g); a base with a failed hold is no reference"),
+    dict(id='hold_bracket',
+         point=("the hold's bracket at a slowed APL: E136's hold_at holds APL's scales within HOLD_RANGE, 0.1 to 10 "
+                "times the wiring's held point (E77's hold_rates, apl_bracket); E82 found the hold raised APL's weight "
+                "1.8 times at 0.25 s and 3.3 times at 1 s on the APL16 input, so at 3 s it may need more than 10 times"),
+         chosen=("E136's bracket as it stands: an arm whose hold ends at the bound fails its hold ('at_bound_apl', "
+                 "outcome (g)), and the factor reached is tabled; no wider bracket"),
+         why=("a wider bracket needs hold_at to take one (a change to E136's code, which this experiment does not "
+              "make); a weight more than ten times the base's is what the entry names as hard to defend")),
     dict(id='band_rule',
          point="'an arm outside a band gets no class of the gate'",
          chosen=("an arm any of whose APL16 reads carries a realism flag (E136's apl16_realism) has no class of the gate "
