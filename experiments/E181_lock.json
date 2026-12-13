@@ -1,0 +1,81 @@
+{
+ "experiment": "E181_bound_and_depletion_terms",
+ "part": "lock",
+ "script": "experiments/E181_bound_and_depletion_terms.py",
+ "entry": "experiment_priorities.md item E181 (notes/new_directions_2026-12-13.md; planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-13 12:44; moved by viki 2026-12-13 13:06 under the idle-host rule on viki's brief of 2026-12-13 12:44; claimed by hal 2026-12-13 13:07)",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-13 12:44",
+ "canonical_name": "a bound on the late firing and the depletion at the fitted model's calyx, at two additive terms",
+ "draft": true,
+ "draft_note": "the lock's skeleton, committed with the script's stub: `--part lock` makes the lock record and replaces it before step 0, part I or any read; require_lock refuses a draft",
+ "bases": [
+  "fitted",
+  "BK-a3141-g1"
+ ],
+ "depletions": {
+  "dep0.01": [
+   0.01,
+   1.0
+  ],
+  "dep0.02": [
+   0.02,
+   1.0
+  ],
+  "dep0.03": [
+   0.03,
+   1.0
+  ],
+  "dep0.01-r0.2": [
+   0.05,
+   0.2
+  ]
+ },
+ "bounds": {
+  "ceil3": [
+   [
+    "kc_refractory_period",
+    0.003
+   ],
+   [
+    "kc_adapt_inc",
+    0.1113973859994802
+   ],
+   [
+    "kc_adapt_tau",
+    3.0
+   ]
+  ],
+  "a500t": [
+   [
+    "kc_accom_k",
+    5.424690937011326
+   ],
+   [
+    "kc_accom_tau",
+    0.5
+   ]
+  ]
+ },
+ "arms": {
+  "fitted": [
+   "dep0.01-r0.2",
+   "dep0.02",
+   "ceil3",
+   "a500t",
+   "dep0.01 with ceil3",
+   "dep0.01 with a500t"
+  ],
+  "BK-a3141-g1": [
+   "dep0.01",
+   "dep0.03",
+   "ceil3",
+   "a500t"
+  ]
+ },
+ "reads": {
+  "step1": 80,
+  "step2": "up to 120",
+  "step3": "up to 40",
+  "step3p": "24 an arm"
+ },
+ "open_points": "to come with the lock record"
+}
