@@ -61,6 +61,26 @@ stage, or falls past it at one; (c) no slowed APL gives the fall or falls past i
 at a stage; (e) a slowed APL improves megamat on its base; (f) a form passes at the PN stage (step 0); (g) a hold fails
 (that arm has no class, and the letter does not wait on it).
 
+The rulings on the lock's open points (experiments/E180_rulings.json; notes/E180_rulings.md, planned by a Fable
+subagent, claude-fable-5-2, spawned from viki 2026-12-13 13:39), applied before the lock's record and part I (edits 1 to
+7 of notes/E180_rulings_draft.md, section 3; edit 8 is step 0's):
+- APL's start is read as olfsysm runs it (at 0 at -0.5 s), so every class of the fall and the form, the bracket and the
+  letter of a slowed arm carry AS_RUN, and the settling's share of APL's rise is estimated per read beside, in no class
+  (`reached`, `settling_of`, `settling_record`);
+- (e) is megamat's part with the holds of the arm's eight step-1 reads met and its bands read and none left; the gate in
+  full adds the held-out readings on T after step 2, the APL16 somata at once (`gate_record`); the bands read 'not read'
+  until the arm's four APL16 reads on T are on hand;
+- step 2's arms: (e)'s with the gate open, then arms inside every band, then arms outside one, each by the change; the
+  rule waits for every arm's eight step-1 reads (or a failed hold) and for the form, and its arms are named once
+  (`step2_rule`, `step2_record`);
+- the letter is given once it cannot change (every arm `step1_complete`), written with AS_RUN, the stages not classed
+  and the arms without a class whose megamat reads are described (`outcome_letters`); a stage with fewer than three of
+  T's wirings read is not classed (`fall_classes`); failed holds among step 2's reads take step 2's classes only;
+- the form's class of record is T's (3 of 4) with E179's words and near-ties, the eight's count beside (`form_classes`);
+  an unread form is 'not read' and step 2 waits;
+- the flies' traces with APL output blocked (TNT) are written against the base's (`tnt_record`); APL off is checked
+  against the base read by read, and the hold's factors tabled over the base's (`off_identity_rows`, `late_rows`).
+
 Parts (CLI `--part`):
 - lock (no simulation): experiments/E180_lock.json and results/.../lock.json, the same bytes (`--draft`: the committed
   copy only, marked a draft, for viki's planner; `require_lock` refuses a draft);
@@ -283,7 +303,26 @@ GATE_BAR = 0.030
 STEP2_BAR = 0.020
 # a class that counts wirings on T's four: 3 of 4 (the entry's "on 3 of 4 wirings")
 MIN_WIRINGS_T = 3
+# the eight wirings' counts beside T's for step 2's arms: 6 of 8 (the rulings' point classes_on_t, edit 5)
+MIN_WIRINGS_EIGHT = 6
 NOT_APPLICABLE = 'not read at this pulse'
+# the clause every class of the fall and the form, the bracket and the letter of a slowed arm carry (the rulings' point
+# apl_pre_odor): olfsysm starts APL's potential at 0 at the KC layer's first step
+AS_RUN = 'as olfsysm starts APL (at 0, half a second before the odor)'
+# olfsysm's KC layer's first step (s; p.time.start, olfsysm.cpp), where APL's potential starts at 0 (inh.setZero at the
+# top of sim_KC_layer)
+KC_START = -0.5
+# APL's windows (E173's names, E175's saved 'apl' columns) whose means give the settling's estimate, (early, late) per
+# panel: megamat's late window; the APL16 input's 'mid' (1 to 2 s) at its 2 s pulse
+SETTLING_WINDOWS: Dict[str, Tuple[str, str]] = {'megamat': ('early', 'late'), 'apl16': ('early', 'mid')}
+# words for the letter and the gate's state
+STAGE_WORDS: Dict[str, str] = {'pn_bouton': 'the boutons', 'kc_claw': 'the claws'}
+PANEL_WORDS: Dict[str, str] = {'megamat': 'megamat', 'apl16': 'the APL16 input', 'validation2': 'validation2',
+                               'mixtures': 'the mixtures'}
+READING_WORDS: Dict[str, str] = {'validation2/validation2/on': 'validation2',
+                                 'mixtures/cmix/on': 'the control mixtures',
+                                 'apl16/apl16/on': 'the APL16 somata with APL on',
+                                 'apl16/apl16/off': 'the APL16 somata with APL off'}
 # the somata given with and without this odor's entry (E140's, E139's WITHOUT_ODOR)
 WITHOUT_ODOR = 'aa'
 # the flies' traces with APL output blocked (TNT) relative to the control flies' (E84, trace_ratio_tests.csv): the row
@@ -346,7 +385,9 @@ REALISM_TEXT = (
     "Reported, not optimized. The four bands for every APL16 read, with any flag posted as 'Realism flag:'; an arm "
     "outside a band gets no class of the gate. Named in advance as hard to defend: an APL time constant of 1 s or 3 s, "
     "with no measurement cited (APL's own recordings on hand are of 0.5 s and 1 s pulses, E103, so they do not show a "
-    "build-up over seconds), and a hold that raises APL's weight several times; step 0's input profile with no megamat "
+    "build-up over seconds), and a hold that raises APL's weight several times; APL's level before the odor, which "
+    "olfsysm starts at 0 half a second before the onset (39 % of its spontaneous level at the onset at 1 s, 15 % at "
+    "3 s); step 0's input profile with no megamat "
     "ORN time course on hand, and a lateral term ten times slower than olfsysm's. The flies' traces with APL output "
     "blocked (TNT): their late-over-early signal relative to the control flies' is 1.07 (90 % interval 0.94 to 1.23, "
     "E84), reported for each arm, a value outside named as what the flies' traces speak against. No bound: the largest "
@@ -488,8 +529,9 @@ OPEN_POINTS: Tuple[Dict[str, str], ...] = (
     dict(id='input_profile_form',
          point="step 0's adapting input: 'falls over 1 s to a plateau of 0.7 or 0.5 of its start'",
          chosen=("a linear fall from the onset over 1 s to the plateau, held to the pulse's end, the whole scaled so "
-                 "that its mean over 0 to 3 s is 1 (start 1.333 and plateau 0.933 for 0.7; start 1.5 and plateau 0.75 "
-                 "for 0.5); the ORN input's odor part only (the rates less the spontaneous rates) is multiplied"),
+                 "that its mean over 0 to 3 s is 1 (the scale is 6 / (1 + 5 c): start 1.333 and plateau 0.933 for 0.7; "
+                 "start 1.714 and plateau 0.857 for 0.5); the ORN input's odor part only (the rates less the "
+                 "spontaneous rates) is multiplied"),
          why="the option: an exponential fall with a time constant of 1 s; the entry gives the duration and the mean"),
     dict(id='ln_slow_start',
          point=("step 0's slowed lateral term before the odor: olfsysm starts the LNs' slow inhibition (inhB) at 50 at "
@@ -1269,7 +1311,11 @@ def fall_classes(rows: pd.DataFrame, ivals: Optional[Mapping[str, Mapping[str, f
     interval (inclusive) and under it (strict), each class on `min_wirings` of `wirings`, the ratios, T's mean, and a
     near-tie where a count is at the need or one under it. A wiring whose windows keep different regions, or whose
     reading failed, counts as neither. 'not read' until every wiring has a row at both stages; "waits for E173's
-    intervals" without them."""
+    intervals" without them.
+
+    The rulings' edit 4 (point falls_past_reading): per stage `n_read`, the wirings read (neither different regions nor
+    a failed reading), and `classed`, `n_read` at least `min_wirings`; a stage not classed has neither class and is
+    listed in `not_classed`, so that the letter is written with it and no class rests silently on wirings not read."""
     ws = [str(w) for w in wirings]
     if ivals is None:
         return dict(status="waits for E173's intervals")
@@ -1292,9 +1338,12 @@ def fall_classes(rows: pd.DataFrame, ivals: Optional[Mapping[str, Mapping[str, f
         inside = int(r.between(iv['lo'], iv['hi']).sum())
         below = int((r < iv['lo']).sum())
         above = int((r > iv['hi']).sum())
-        gives, past = inside >= min_wirings, below >= min_wirings
+        n_read = int(ok.sum())
+        classed = bool(n_read >= min_wirings)
+        gives, past = classed and inside >= min_wirings, classed and below >= min_wirings
         out['stages'][s] = dict(
             interval=dict(lo=float(iv['lo']), hi=float(iv['hi'])), inside=inside, below=below, above=above,
+            n_read=n_read, classed=classed,
             not_read=[w for w in ws if not ok[w]], ratios={w: (float(ratio[w]) if ok[w] else None) for w in ws},
             t_mean=float(r.mean()) if len(r) == len(ws) else None, gives=bool(gives and not past),
             falls_past=bool(past and not gives),
@@ -1303,6 +1352,7 @@ def fall_classes(rows: pd.DataFrame, ivals: Optional[Mapping[str, Mapping[str, f
     out['gives_both'] = all(st[s]['gives'] for s in P.FALL_STAGES)
     out['gives_at'] = [s for s in P.FALL_STAGES if st[s]['gives']]
     out['falls_past_at'] = [s for s in P.FALL_STAGES if st[s]['falls_past']]
+    out['not_classed'] = [s for s in P.FALL_STAGES if not st[s]['classed']]
     return out
 
 
@@ -1320,6 +1370,73 @@ def bracket(t_means: Mapping[float, Optional[float]], iv: Mapping[str, float]) -
     if 'above' in where and 'under' in where:
         return 'brackets'
     return where[0]
+
+
+def reached(tau: float, a: float, b: float, t0: float = KC_START) -> float:
+    """The mean over [a, b] (s) of 1 - exp(-(t - t0) / tau), that is 1 - tau / (b - a) (exp(-(a - t0) / tau) -
+    exp(-(b - t0) / tau)): the share of its level that a first-order filter with time constant `tau` (s), started at 0
+    at `t0` under a constant drive, has reached on average over the window (the rulings' edit 2; olfsysm's APL, started
+    at 0 at the KC layer's first step, KC_START)."""
+    tau, a, b, t0 = float(tau), float(a), float(b), float(t0)
+    if not (tau > 0 and b > a and a >= t0):
+        raise ValueError(f'{tau=}, {a=}, {b=}, {t0=}')
+    return float(1.0 - tau / (b - a) * (np.exp(-(a - t0) / tau) - np.exp(-(b - t0) / tau)))
+
+
+def settling_of(apl: Optional[pd.DataFrame], taum: float, early: str = 'early', late: str = 'late') -> dict:
+    """APL's settling beside its classes (the rulings' edit 2, point apl_pre_odor), from one read's 'apl' table (odors x
+    E134's 'pre', -0.5 to 0 s, and 'pre_settled', -0.25 to 0 s, and the named windows' means, E175's): per odor APL's
+    spontaneous level estimated from the settled pre-odor window by the filter's equation, level = pre_settled /
+    reached(taum, -0.25, 0), and the settling's part of APL's rise from `early` to `late`, level x (reached over `late`
+    - reached over `early`); per read `settling_share`, the sum over the odors of the settling's rise over the sum of
+    the rise (`late` less `early`), None where that sum is not above 0. The check: `pre_ratio`, the mean of
+    'pre_settled' over the mean of 'pre', against `pre_ratio_expected`, reached(taum, -0.25, 0) / reached(taum, -0.5,
+    0) (1.459 at 1 s, 1.486 at 3 s); a lower ratio says the drive falls as APL rises, and the share is then an upper
+    estimate. An estimate from window means under a constant spontaneous drive, not a measurement, in no class; 'not
+    read' where a column is missing."""
+    from kcq import stage_readings as R
+    need = ('pre', 'pre_settled', early, late)
+    if apl is None or any(c not in apl for c in need):
+        return dict(status=P.NOT_READ, missing=[c for c in need if apl is None or c not in apl])
+    x = {c: pd.to_numeric(apl[c], errors='coerce').to_numpy(dtype=float) for c in need}
+    r_set, r_pre = reached(taum, *R.SETTLED_PRE_WINDOW), reached(taum, *R.PRE_WINDOW)
+    r_early, r_late = reached(taum, *P.E173_WINDOWS[early]), reached(taum, *P.E173_WINDOWS[late])
+    level = x['pre_settled'] / r_set
+    s_rise = level * (r_late - r_early)
+    rise = x[late] - x[early]
+    ok = np.isfinite(level) & np.isfinite(rise)
+    tot = float(rise[ok].sum())
+    pre = float(np.nanmean(x['pre']))
+    return dict(status='read', taum=float(taum), windows=[early, late],
+                reached=dict(pre=r_pre, pre_settled=r_set, early=r_early, late=r_late),
+                level=float(np.mean(level[ok])) if ok.any() else None,
+                settling_rise=float(np.mean(s_rise[ok])) if ok.any() else None,
+                rise=float(np.mean(rise[ok])) if ok.any() else None,
+                settling_share=float(s_rise[ok].sum() / tot) if tot > 0 else None,
+                pre_ratio=float(np.nanmean(x['pre_settled']) / pre) if pre > 0 else None,
+                pre_ratio_expected=float(r_set / r_pre), n_odors=int(ok.sum()))
+
+
+def gate_record(megamat: Optional[bool], bands: Mapping, panels: Mapping, step2_failed: Sequence[str] = ()) -> dict:
+    """The gate's record (the rulings' edit 3, points improves_on_base and band_rule): 'megamat', `improves_on_base`'s
+    reading; 'e', megamat's part with the bands read and none left (None until megamat and the arm's four APL16 reads
+    on T are read; the holds of its eight step-1 reads are met wherever an arm's record is read); 'open', 'e' with no
+    reading on hand worse than the base's beyond its spread on T (`panels_against_base`'s 'worse'; the APL16 somata are
+    step 1's reads and count at once); 'met', 'open' with every panel of E136's HOLDS_PANELS read (HOLD_FAILS where a
+    read of step 2 fails its hold, `step2_failed`); 'state', the words (e) is written with: "its panels wait on step 2",
+    "the gate is met" or "<readings> pay" (None where 'e' is not true); 'improves', equal to 'open'."""
+    br = (bands or {}).get('status') == 'read'
+    e = None if megamat is None or not br else bool(megamat and not bands.get('outside'))
+    worse = list((panels or {}).get('worse') or [])
+    missing = list((panels or {}).get('missing') or [])
+    opn = None if e is None else bool(e and not worse)
+    met = P.HOLD_FAILS if step2_failed else (None if opn is None else bool(opn and not missing))
+    state = None
+    if e:
+        state = (' and '.join(READING_WORDS.get(k, k) for k in worse) + ' pay' if worse else
+                 P.HOLD_FAILS if step2_failed else 'its panels wait on step 2' if missing else 'the gate is met')
+    return dict(megamat=megamat, e=e, open=opn, met=met, state=state, improves=opn,
+                no_class_outside_band=bool(bands.get('outside')) if br else None)
 
 
 def improves_on_base(F, arm_v: Optional[Mapping[str, Mapping[str, float]]],
@@ -1409,25 +1526,70 @@ def tnt_ratio(responses: Mapping[str, pd.DataFrame], spikes: Mapping[str, pd.Dat
     return float(rat[(4.0, 8.1)] / rat[(0.0, 2.0)])
 
 
+def step1_complete(r: Mapping) -> bool:
+    """An arm's record has its eight step-1 reads on hand, or a failed hold among those on hand (`arm_record`'s
+    'step1_complete'; a record without it, as before the rulings, is complete once read or with a failed hold)."""
+    return bool(r.get('step1_complete', r.get('status') in ('read', P.HOLD_FAILS)))
+
+
+def form_state(r: Mapping) -> Optional[str]:
+    """None where an arm's record has the form read at both stages (E179's classes, 'read' or a failed hold), else the
+    reason it is not read."""
+    f = r.get('form') or {}
+    if not any(s in f for s in P.FALL_STAGES):
+        return str(f.get('status') or P.NOT_READ)
+    bad = [f"{s}: {(f.get(s) or {}).get('status', P.NOT_READ)}" for s in P.FALL_STAGES
+           if (f.get(s) or {}).get('status') not in ('read', P.HOLD_FAILS)]
+    return '; '.join(bad) or None
+
+
+def _e_of(r: Mapping) -> bool:
+    g = r.get('gate') or {}
+    return bool(g.get('e') if 'e' in g else g.get('improves'))
+
+
+def _stages_words(stages: Sequence[str], the: bool = True) -> str:
+    w = ' and '.join(STAGE_WORDS.get(s, s)[len('the '):] for s in stages)
+    return f'the {w}' if the else w
+
+
 def outcome_letters(identity_exact: bool, recs: Mapping[str, Mapping], step0: Optional[Mapping],
-                    letter_waits: Sequence[str] = ()) -> dict:
+                    letter_waits: Sequence[str] = (), form_status: Optional[str] = None) -> dict:
     """The outcomes (the open point 'letter_complete'): (z) where an identity is not exact; else, once every arm's fall
     is read at both stages or it has a failed hold, the first of (a) an arm gives the fall at both stages, (b) one gives
     it at one stage or falls past it at one, (c) none; None while an arm waits (named), or while a base's read with a
     failed hold makes the letter wait. Beside: (d) an arm has the flies' form at a stage, (e) an arm improves on its
     base with its hold met inside every band, (f) step 0's 'a form passes at the PN stage' (None until step 0's record),
-    (g) the arms with a failed hold."""
+    (g) the arms with a failed hold.
+
+    The rulings (points letter_complete, failed_holds, falls_past_reading, form_reader, improves_on_base; edits 3 to 5):
+    the letter is given once it cannot change: it waits until every arm is `step1_complete` (its eight step-1 reads on
+    hand, or a failed hold among them). 'qualifiers': per arm the stages not classed ('not_classed'), and the arms
+    without a class whose megamat reads, described, give the fall or fall past it at a stage ('described');
+    'letter_written', the letter with AS_RUN and its qualifiers. (d) lists (arm, stage, written) for every stage whose
+    index class is met ('d', E179's words); where the form is not read ('d_status', from `form_status` or the arms'
+    records) (d) is not given. (e) is given beside where an arm's gate['e'] is true ('improves' for a record without
+    'e'), with 'e_state' per arm."""
     beside, waits = [], []
     held = {a: r for a, r in recs.items() if r.get('status') == 'read'}
     failed = sorted(a for a, r in recs.items() if r.get('status') == P.HOLD_FAILS)
     for a, r in recs.items():
-        if r.get('status') not in ('read', P.HOLD_FAILS):
+        if not step1_complete(r) or r.get('status') not in ('read', P.HOLD_FAILS):
             waits.append(a)
         elif r.get('status') == 'read' and (r.get('fall') or {}).get('status') != 'read':
             waits.append(a)
-    if any(((r.get('form') or {}).get(s) or {}).get('has') for r in held.values() for s in P.FALL_STAGES):
+    if form_status is not None:
+        d_status = 'read' if form_status == 'read' else str(form_status)
+    else:
+        nr = [f'{a}: {form_state(r)}' for a, r in held.items() if form_state(r)]
+        d_status = f"not read: {'; '.join(nr)}" if nr else 'read'
+    d = ([dict(arm=a, stage=s, written=((r.get('form') or {}).get(s) or {}).get('written'))
+          for a, r in held.items() for s in P.FALL_STAGES if ((r.get('form') or {}).get(s) or {}).get('has')]
+         if d_status == 'read' else [])
+    if d:
         beside.append('d')
-    if any((r.get('gate') or {}).get('improves') for r in held.values()):
+    e_state = {a: (r.get('gate') or {}).get('state') for a, r in held.items() if _e_of(r)}
+    if e_state:
         beside.append('e')
     f = None if not step0 else bool(any(v.get('passes') for v in (step0.get('passes') or {}).values()))
     if f:
@@ -1444,9 +1606,31 @@ def outcome_letters(identity_exact: bool, recs: Mapping[str, Mapping], step0: Op
         letter = 'b'
     else:
         letter = 'c'
+    not_classed = {a: list(r['fall']['not_classed']) for a, r in held.items()
+                   if (r.get('fall') or {}).get('not_classed')}
+    described = {}
+    for a in failed:
+        dsc = (recs[a].get('described') or {}).get('fall') or {}
+        if dsc.get('status') == 'read' and (dsc.get('gives_at') or dsc.get('falls_past_at')):
+            described[a] = dict(gives_at=list(dsc.get('gives_at') or []),
+                                falls_past_at=list(dsc.get('falls_past_at') or []),
+                                hold_fails_on=[h['panel'] for h in recs[a].get('hold_failed_on') or []])
+    words = [f"with {a}'s {_stages_words(ss, the=False)} not classed" for a, ss in sorted(not_classed.items())]
+    for a, v in sorted(described.items()):
+        parts = ([f"giving the fall at {_stages_words(v['gives_at'])}"] if v['gives_at'] else []) + \
+                ([f"falling past it at {_stages_words(v['falls_past_at'])}"] if v['falls_past_at'] else [])
+        on = ' and '.join(PANEL_WORDS.get(p, p) for p in v['hold_fails_on']) or 'a read'
+        words.append(f"with {a} {' and '.join(parts)} on megamat while its hold fails on {on}")
+    written = None
+    if letter == 'z':
+        written = '(z)'
+    elif letter is not None:
+        written = f'({letter}), {AS_RUN}' + ''.join(f'; {w}' for w in words)
     return dict(letter=letter, text=OUTCOMES.get(letter) if letter else None, beside=beside,
                 beside_text={k: OUTCOMES[k] for k in beside}, waits=sorted(waits), letter_waits=list(letter_waits),
-                hold_failed=failed, step0_passes=f,
+                hold_failed=failed, step0_passes=f, as_run=AS_RUN, letter_written=written,
+                qualifiers=dict(not_classed=not_classed, described=described, words=words),
+                d=d, d_status=d_status, e_state=e_state,
                 gives_at={a: r['fall']['gives_at'] for a, r in held.items() if (r.get('fall') or {}).get('status')
                           == 'read'},
                 falls_past_at={a: r['fall']['falls_past_at'] for a, r in held.items()
@@ -1456,10 +1640,22 @@ def outcome_letters(identity_exact: bool, recs: Mapping[str, Mapping], step0: Op
 def step2_rule(recs: Mapping[str, Mapping], max_arms: int = STEP2_MAX_ARMS, bar: float = STEP2_BAR) -> dict:
     """Step 2's arms (the open point 'step2_rule'): an arm qualifies with every step-1 read holding, megamat's stage
     error's change from its base on T not above `bar`, and 'gives the flies' fall' or 'has the flies' form' at a stage,
-    or with (e) ('improves on its base'); at most `max_arms`, by the change, lowest first, then by name. Waits ('arms'
-    empty, 'complete' False) until every arm is read or has a failed hold."""
-    waits = [a for a, r in recs.items() if r.get('status') not in ('read', P.HOLD_FAILS)
-             or (r.get('status') == 'read' and r.get('stage_change') is None)]
+    or with (e) ('improves on its base'); at most `max_arms`. Waits ('arms' empty, 'complete' False) until every arm is
+    read or has a failed hold.
+
+    The rulings (point step2_rule, changed; edit 3): (i) an arm of (e) qualifies with the gate open (gate['open']); (ii)
+    an arm with its holds met, the change not above `bar` and the fall or E179's index class at the boutons or the
+    claws ('falls past it' does not qualify; an arm outside a band qualifies). Each qualified arm has a 'tier': 0, (i);
+    1, (ii) inside every band; 2, (ii) outside a band; the order is (tier, change, name). The rule waits also while an
+    arm lacks one of its eight step-1 reads (`step1_complete`) or while the form of an arm with a class is not read
+    (`form_state`). Its arms are named once (`step2_record`)."""
+    waits = []
+    for a, r in recs.items():
+        st = r.get('status')
+        if not step1_complete(r) or st not in ('read', P.HOLD_FAILS):
+            waits.append(a)
+        elif st == 'read' and (r.get('stage_change') is None or form_state(r)):
+            waits.append(a)
     if waits:
         return dict(complete=False, waits=sorted(waits), arms=[], n_reads=0, qualified={})
     qual = {}
@@ -1470,19 +1666,36 @@ def step2_rule(recs: Mapping[str, Mapping], max_arms: int = STEP2_MAX_ARMS, bar:
         form = r.get('form') or {}
         has_form = [s for s in P.FALL_STAGES if (form.get(s) or {}).get('has')]
         gives = list(fall.get('gives_at') or [])
-        e = bool((r.get('gate') or {}).get('improves'))
+        e_open = bool((r.get('gate') or {}).get('open'))
         within = r['stage_change'] <= bar
         why = []
+        if e_open:
+            why.append('(e) with the gate open')
         if within and (gives or has_form):
             why.append('the fall or the form with the stage error within the bar')
-        if e:
-            why.append('(e): improves on its base')
         if why:
-            qual[a] = dict(stage_change=float(r['stage_change']), gives_at=gives, form_at=has_form, e=e, why=why)
-    order = sorted(qual, key=lambda a: (qual[a]['stage_change'], a))
+            outside = bool((r.get('bands') or {}).get('outside'))
+            qual[a] = dict(stage_change=float(r['stage_change']), gives_at=gives, form_at=has_form, e=e_open,
+                           outside_band=outside, tier=0 if e_open else 2 if outside else 1, why=why)
+    order = sorted(qual, key=lambda a: (qual[a]['tier'], qual[a]['stage_change'], a))
     arms = order[:max_arms]
     return dict(complete=True, waits=[], qualified=qual, order=order, arms=arms, n_reads=len(arms) * STEP2_PER_ARM,
-                rule=STEP2_TEXT, bar=float(bar), max_arms=int(max_arms))
+                rule=STEP2_TEXT, bar=float(bar), max_arms=int(max_arms),
+                order_rule="(e)'s arms with the gate open, then arms inside every band, then arms outside one; within "
+                           "each by megamat's stage error's change from its base on T's mean, lowest first, then by "
+                           "name")
+
+
+def step2_record(old: Optional[Mapping], now: Mapping, when: str) -> Tuple[dict, Optional[dict]]:
+    """Step 2's arms are named once (the rulings' edit 3, point step2_rule): where the earlier score's record (`old`,
+    classes.json 'step2') is complete it is kept, with its 'named_at', and the rule computed now (`now`) goes beside
+    (returned second, classes.json 'step2_now'); else `now`, with 'named_at' `when` once it is complete, and None."""
+    if old and old.get('complete'):
+        return dict(old), dict(now)
+    rec = dict(now)
+    if rec.get('complete'):
+        rec['named_at'] = str(when)
+    return rec, None
 
 
 # ---------------------------------------------------------------------------
@@ -1566,11 +1779,14 @@ def pulse_values(F, arms: Sequence[str], have: set, stages: Sequence[str], log=p
                 apl_rows=pd.concat(arows, ignore_index=True, sort=False) if arows else pd.DataFrame())
 
 
-def half_values(F, half_arms: Sequence[str], stages: Sequence[str], log=print) -> dict:
+def half_values(F, half_arms: Sequence[str], stages: Sequence[str], failed: Sequence[str] = (), log=print) -> dict:
     """Step 2's megamat at 0.5 s beside, a description in no class: per half-second arm its megamat values on the eight
-    and on T against the held-out half, and its base's of record (REFS_HALF), with the change on T's mean."""
+    and on T against the held-out half, and its base's of record (REFS_HALF), with the change on T's mean;
+    'hold_failed', the wirings of '<arm>-p05' whose hold fails (`failed`, tags; the rulings' edit 4, point
+    step2_reads: named with the half-second reads, they take no class at the flies' pulses)."""
     from experiments import E136_stage_population_fit as F_
     W, T = tuple(F_.WIRINGS), tuple(F_.T_WIRINGS)
+    failed = set(failed)
     out = {}
     for a in half_arms:
         s = parse_spec(a)
@@ -1579,7 +1795,8 @@ def half_values(F, half_arms: Sequence[str], stages: Sequence[str], log=print) -
         ch = None
         if av and bv:
             ch = {k: float(np.mean([av[w][k] - bv[w][k] for w in T])) for k in ['stage', *stages]}
-        out[a] = dict(name=n, base=b, values=av, base_values=bv, change_t=ch, status='read' if av else P.NOT_READ)
+        out[a] = dict(name=n, base=b, values=av, base_values=bv, change_t=ch, status='read' if av else P.NOT_READ,
+                      hold_failed=[w for w in W if P.read_tag(ReadPt(a, 'megamat', w)) in failed])
         log(f'E180 score 0.5 s: {a} read')
     return out
 
@@ -1612,7 +1829,9 @@ def form_reads(reads: pd.DataFrame, log=print) -> dict:
     """The form by E179's reader of other experiments' arms (the open point 'form_reader'), under E179's gate: E180's
     megamat reads at 3 s (`external_arm_reads`), `model_reads` with E179's beside readings and `window_sds`, and
     `model_classes` against E179's flies' index (under E179's lock) and E173's values; dict(status, index rows, fall
-    rows, classes per arm). 'not read' with the reason where E179's gate or its flies' index is not on hand."""
+    rows, classes per arm). 'not read' with the reason where E179's gate or its flies' index is not on hand. With the
+    rulings' edit 5 the classes are `form_classes`' (the class of record on T's four, the windows' own noise and the
+    eight beside)."""
     from experiments import E179_fall_form as E179m
     from kcq import stage_readings as R
     try:
@@ -1632,16 +1851,57 @@ def form_reads(reads: pd.DataFrame, log=print) -> dict:
                                   window_sd=sds, experiment=EXPERIMENT)
     idx, fall = pd.DataFrame(idx), pd.DataFrame(fall)
     failed = {EXPERIMENT: E179m.megamat_failed_holds(EXPERIMENT, reads)}
-    classes = E179m.model_classes(idx, fj['stages'], 'record', fall, failed, E179m.e173_values()) if len(idx) else {}
-    return dict(status='read', index=idx, fall=fall, classes=classes, window_sd=sds,
-                e179_lock_sha256=lock179['sha256'])
+    fc = form_classes(E179m, idx, fall, fj['stages'], failed, E179m.e173_values())
+    return dict(status='read', index=idx, fall=fall, window_sd=sds, e179_lock_sha256=lock179['sha256'], **fc)
+
+
+def form_classes(E179m, idx: pd.DataFrame, fall: pd.DataFrame, flies_idx: Mapping[str, Mapping],
+                 failed: Optional[Mapping], fall_interval: Optional[Mapping]) -> dict:
+    """The form's classes from E179's index and fall rows (the rulings' edit 5, points form_reader and classes_on_t):
+    'classes', the class of record, E179's `model_classes` on T's wirings' rows with the reading of record (3 of 4,
+    after step 2 too; E179's 'written': "has the flies' form" only with the flies' fall at that stage, else "the flies'
+    index without the flies' fall"); 'classes_own', the same under the windows' own noise; 'classes_eight', E179's
+    count on the eight (6 of 8) for an arm read on all of them. Per arm and stage of 'classes', beside: 'has_own',
+    'has_eight' and 'inside_eight', and 'near_tie' where 'has' differs between any two of them or E179's own near-tie
+    holds (a count at the need or one under it, or the arm's index with its wirings as flies on the other side)."""
+    T = tuple(E179m.T_WIRINGS)
+
+    def on_t(d: pd.DataFrame) -> pd.DataFrame:
+        return d[d.wiring.astype(str).isin(T)] if len(d) and 'wiring' in d else d
+    if not len(idx):
+        return dict(classes={}, classes_own={}, classes_eight={})
+    it, ft = on_t(idx), on_t(fall)
+    rec = E179m.model_classes(it, flies_idx, 'record', ft, failed, fall_interval) if len(it) else {}
+    own = E179m.model_classes(it, flies_idx, 'windows_own_noise', ft, failed, fall_interval) if len(it) else {}
+    allw = E179m.model_classes(idx, flies_idx, 'record', fall, failed, fall_interval)
+    eight = {}
+    for k, r in allw.items():
+        e8 = {s: v for s, v in r.items() if v.get('on') == 'the eight wirings'}
+        if e8:
+            eight[k] = e8
+    for k, r in rec.items():
+        for s, v in r.items():
+            if v.get('status') not in ('read', P.HOLD_FAILS):
+                continue
+            o = (own.get(k) or {}).get(s) or {}
+            e8 = (eight.get(k) or {}).get(s)
+            v['has_own'] = o.get('has')
+            if e8 is not None:
+                v.update(has_eight=e8.get('has'), inside_eight=e8.get('inside'),
+                         min_wirings_eight=e8.get('min_wirings'))
+            hs = {h for h in (v.get('has'), o.get('has'), (e8 or {}).get('has')) if h is not None}
+            v['near_tie'] = bool(v.get('near_tie') or len(hs) > 1)
+    return dict(classes=rec, classes_own=own, classes_eight=eight)
 
 
 def apl_pre_rows(names: Mapping[str, str], have: set, log=print) -> pd.DataFrame:
     """APL's level before the odor beside (the open point 'apl_pre_odor'): per arm or base, panel (megamat, the APL16
     input) and wiring read, APL's mean activity with APL on over E134's pre-odor windows ('apl' table: 'pre', -0.5 to 0
-    s; 'pre_settled', -0.25 to 0 s) and over the window of record ('win'), the mean over the odors, and the boutons'
-    settled pre-odor mean rate."""
+    s; 'pre_settled', -0.25 to 0 s), over the window of record ('win') and over each named window the table holds
+    ('apl_<window>': megamat's 'early' and 'late', the APL16 input's 'early' and 'mid', among E175's others), the mean
+    over the odors, and the boutons' settled pre-odor mean rate. With the rulings' edit 2: the settling's estimate
+    (`settling_of` over SETTLING_WINDOWS: 'apl_level', 'apl_rise', 'apl_settling_rise', 'settling_share', 'pre_ratio',
+    'pre_ratio_expected'); a base's rows (0.05 s) carry the same columns."""
     from experiments import E136_stage_population_fit as F
     rows = []
     for a in names:
@@ -1653,13 +1913,18 @@ def apl_pre_rows(names: Mapping[str, str], have: set, log=print) -> pd.DataFrame
                 if run is None:
                     continue
                 st = run.conditions['on']
-                row = dict(arm=a, panel=panel, wiring=w, apl_taum=TAUM_DEFAULT if a in BASES_READ else
-                           parse_spec(a).taum)
+                taum = TAUM_DEFAULT if a in BASES_READ else parse_spec(a).taum
+                row = dict(arm=a, panel=panel, wiring=w, apl_taum=taum)
                 apl = st.get('apl')
                 if apl is not None:
-                    for c in ('pre', 'pre_settled', 'win'):
-                        if c in apl:
-                            row[f'apl_{c}'] = float(pd.to_numeric(apl[c], errors='coerce').mean())
+                    for c in apl.columns:
+                        row[f'apl_{c}'] = float(pd.to_numeric(apl[c], errors='coerce').mean())
+                    est = settling_of(apl, taum, *SETTLING_WINDOWS[panel])
+                    if est.get('status') == 'read':
+                        row.update(settling_windows='/'.join(est['windows']), apl_level=est['level'],
+                                   apl_rise=est['rise'], apl_settling_rise=est['settling_rise'],
+                                   settling_share=est['settling_share'], pre_ratio=est['pre_ratio'],
+                                   pre_ratio_expected=est['pre_ratio_expected'])
                 # (the run is loaded settled: 'bouton_pre' is -0.25 to 0 s, 'bouton_pre_e90' -0.5 to 0 s)
                 for k, col in (('bouton_pre', 'bouton_pre_settled_mean'), ('bouton_pre_e90', 'bouton_pre_mean')):
                     if k in st:
@@ -1668,6 +1933,25 @@ def apl_pre_rows(names: Mapping[str, str], have: set, log=print) -> pd.DataFrame
                 del run
     log(f"E180 score: APL's level before the odor read for {len(names)} names")
     return pd.DataFrame(rows)
+
+
+def settling_record(pre: pd.DataFrame, arm: str, wirings: Sequence[str]) -> dict:
+    """An arm's settling in classes.json (the rulings' edit 2): per panel (megamat; the APL16 input beside) its
+    `settling_share` and `pre_ratio` per wiring (`apl_pre_rows`' rows) and on the mean over `wirings` (T; None while
+    one is missing), `pre_ratio_expected`, and the clause AS_RUN; a description in no class and no letter."""
+    out = dict(as_run=AS_RUN, reading=("an estimate from window means under a constant spontaneous drive (the filter's "
+                                       "equation), not a measurement"))
+    x = pre[pre.arm.astype(str) == arm] if len(pre) and 'arm' in pre else pd.DataFrame()
+    for panel in STEP1_PANELS:
+        y = x[x.panel.astype(str) == panel] if len(x) else x
+        rec = dict(windows=list(SETTLING_WINDOWS[panel]))
+        for k in ('settling_share', 'pre_ratio'):
+            v = {str(r['wiring']): (float(r[k]) if k in r and pd.notna(r[k]) else None) for _, r in y.iterrows()}
+            rec[k] = dict(per_wiring=v, t_mean=t_mean(v, wirings))
+        pe = y['pre_ratio_expected'].dropna() if len(y) and 'pre_ratio_expected' in y else pd.Series(dtype=float)
+        rec['pre_ratio_expected'] = float(pe.iloc[0]) if len(pe) else None
+        out[panel] = rec
+    return out
 
 
 def tnt_rows(arms: Sequence[str], have: set, kernel: Optional[Mapping], log=print) -> pd.DataFrame:
@@ -1696,16 +1980,59 @@ def tnt_rows(arms: Sequence[str], have: set, kernel: Optional[Mapping], log=prin
     return pd.DataFrame(rows)
 
 
-def tnt_record(rows: pd.DataFrame, arm: str, wirings: Sequence[str], flies: Optional[Mapping]) -> dict:
+TNT_WORDS: Tuple[str, str, str] = ('inside', 'outside, as its base is', 'outside, where its base is inside')
+
+
+def tnt_record(rows: pd.DataFrame, arm: str, wirings: Sequence[str], flies: Optional[Mapping],
+               base: Optional[Mapping] = None) -> dict:
     """An arm's model ratio on T's mean (and per wiring) against the flies' interval: 'outside' names what the flies'
-    traces speak against; a description in no class."""
+    traces speak against; a description in no class. With the base's record (`base`, this function's of the arm's
+    base; the rulings' edit 6, point tnt_ratio: with APL off a slowed arm is its base, so its ratio moves through APL on
+    alone): 'base_t_mean', 'base_outside', 'change' (the arm's T mean less the base's) and 'words', one of TNT_WORDS
+    ('inside', 'outside, as its base is', 'outside, where its base is inside'; only the last is named as what the
+    flies' traces speak against in the slowed APL); no 'words' while either mean is missing."""
     x = rows[(rows.arm.astype(str) == arm)] if len(rows) and 'arm' in rows else pd.DataFrame()
     v = {str(r.wiring): float(r.ratio) for r in x.itertuples() if getattr(r, 'status', '') == 'read'} if len(x) else {}
     m = t_mean(v, wirings)
     out = dict(per_wiring=v, t_mean=m, flies=dict(flies) if flies else None)
     if m is not None and flies:
         out['outside'] = bool(not flies['lo'] <= m <= flies['hi'])
+    if base is not None:
+        bm = base.get('t_mean')
+        out['base_t_mean'] = bm
+        if bm is not None and flies:
+            out['base_outside'] = bool(not flies['lo'] <= bm <= flies['hi'])
+        if m is not None and bm is not None:
+            out['change'] = float(m - bm)
+            if flies:
+                out['words'] = (TNT_WORDS[0] if not out['outside'] else TNT_WORDS[1] if out['base_outside']
+                                else TNT_WORDS[2])
     return out
+
+
+def step1_tags(arm: str) -> List[str]:
+    """An arm's eight step-1 reads as tags: megamat and the APL16 input on T's four wirings."""
+    from experiments import E136_stage_population_fit as F
+    return _tags(*[(arm, p, tuple(F.T_WIRINGS)) for p in STEP1_PANELS])
+
+
+def hold_failed_on(reads: pd.DataFrame, tags: Sequence[str]) -> List[dict]:
+    """The reads whose hold fails (`tags`), per panel: the wirings and, from their rows in `reads`, the factors reached
+    ('apl_factor', 'thr_factor') and whether each ended at a bound of its bracket (None where a row is not on hand)."""
+    x = (reads.drop_duplicates('tag', keep='last').set_index('tag') if len(reads) and 'tag' in reads
+         else pd.DataFrame())
+    by: Dict[str, dict] = {}
+    for t in tags:
+        pt = P.parse_tag(t)
+        d = by.setdefault(pt.panel, dict(panel=pt.panel, wirings=[], apl_factor={}, thr_factor={}, at_bound_apl={},
+                                         at_bound_thr={}))
+        d['wirings'].append(pt.wiring)
+        r = x.loc[t] if len(x) and t in x.index else None
+        for k in ('apl_factor', 'thr_factor'):
+            d[k][pt.wiring] = float(r[k]) if r is not None and k in r.index and pd.notna(r[k]) else None
+        for k in ('at_bound_apl', 'at_bound_thr'):
+            d[k][pt.wiring] = P._truthy(r[k]) if r is not None and k in r.index else None
+    return list(by.values())
 
 
 def arm_record(F, spec: Spec, stages: Sequence[str], S: Mapping, have: set, failed: set, level: float,
@@ -1716,33 +2043,55 @@ def arm_record(F, spec: Spec, stages: Sequence[str], S: Mapping, have: set, fail
     class of the gate), megamat's stage error's change from its base on T, the gate ((e), `improves_on_base`; the
     panels against the base once step 2 has read them), 'free' and 'bounds the late firing' against its base, the fall
     (`fall_classes`, T), the form (E179's classes), E139's class against the family once its held-out panels are read,
-    the flies' traces with APL output blocked (TNT) beside."""
+    the flies' traces with APL output blocked (TNT) beside.
+
+    The rulings (edits 3 to 6): the status reads the arm's eight step-1 reads alone (`step1_tags`): 'no class: a hold
+    fails' where one on hand fails, with 'hold_failed_on' (`hold_failed_on`) and, where megamat's four reads are on hand
+    with their holds met, 'described' (their fall and form, descriptions in no class); else 'not read' until megamat's
+    four are on hand. 'step1_complete' once all eight are on hand or one fails its hold. Failed holds among step 2's
+    reads go to 'step2_hold_failed' and take E139's class and gate['met'], not T's classes. The bands read 'not read'
+    until the four APL16 reads on T are on hand, and the gate (`gate_record`: 'megamat', 'e', 'open', 'met', 'state',
+    'improves') gives no class before. 'fall_eight' (6 of 8) for an arm whose megamat reads cover the eight, a class
+    that differs from T's a near-tie ('differs_eight'). The flies' traces against the base's (`tnt_record`). The clause
+    AS_RUN."""
     T, W = tuple(F.T_WIRINGS), tuple(F.WIRINGS)
     names = S['names']
     n, b = names[spec.name], names[spec.base]
     mega, pv, flags = S['mega'], S['pv'], S['flags']
-    rec = dict(spec.record(), registered=n, base_registered=b)
-    need = _tags((spec.name, 'megamat', T))
-    missing = [t for t in need if t not in have]
+    rec = dict(spec.record(), registered=n, base_registered=b, as_run=AS_RUN)
+    s1 = step1_tags(spec.name)
+    on1 = [t for t in s1 if t in have]
+    bad = [t for t in on1 if t in failed]
+    s2 = [t for p in PANELS for t in _tags((spec.name, p, W)) if t in have and t not in set(s1)]
+    rec.update(step1_complete=bool(len(on1) == len(s1) or bad), step1_missing=[t for t in s1 if t not in have],
+               step2_hold_failed=[t for t in s2 if t in failed])
+    x = fall[fall.arm.astype(str) == spec.name] if len(fall) and 'arm' in fall else pd.DataFrame()
+    fc = (form.get('classes') or {}).get(f'{EXPERIMENT}|{spec.name}') if form.get('status') == 'read' else None
+    form_rec = fc if fc else dict(status=form.get('status', P.NOT_READ) if form.get('status') != 'read'
+                                  else P.NOT_READ)
+    rec['tnt'] = tnt_record(tnt, spec.name, T, flies_tnt, base=tnt_record(tnt, spec.base, T, flies_tnt))
+    mega_t = _tags((spec.name, 'megamat', T))
+    if bad:
+        rec.update(status=P.HOLD_FAILS, reads=bad, hold_failed_on=hold_failed_on(reads, bad))
+        if all(t in have and t not in failed for t in mega_t):
+            rec['described'] = dict(fall=fall_classes(x, ivals, T), form=form_rec,
+                                    note="megamat's reads described, in no class: a hold fails on another read")
+        return rec
+    missing = [t for t in mega_t if t not in have]
     if missing:
         return dict(rec, status=P.NOT_READ, reads=missing)
-    own = [t for p in PANELS for t in _tags((spec.name, p, W)) if t in have]
-    bad = [t for t in own if t in failed]
-    rec['tnt'] = tnt_record(tnt, spec.name, T, flies_tnt)
-    if bad:
-        return dict(rec, status=P.HOLD_FAILS, reads=bad)
     rec['status'] = 'read'
-    fl = {w: f for w, f in (flags.get(n) or {}).items() if f}
-    rec['bands'] = dict(flags=fl, outside=bool(fl), wirings=sorted((flags.get(n) or {}).keys()))
+    fl_all = flags.get(n) or {}
+    fl = {w: f for w, f in fl_all.items() if f}
+    bands_read = all(t in have for t in _tags((spec.name, 'apl16', T))) and all(w in fl_all for w in T)
+    rec['bands'] = dict(status='read' if bands_read else P.NOT_READ, flags=fl,
+                        outside=bool(fl) if bands_read else None, wirings=sorted(fl_all.keys()))
     rec['stage_change'] = (None if not mega.get(n) or not mega.get(b) else
                            float(np.mean([mega[n][w]['stage'] - mega[b][w]['stage'] for w in T])))
     g = improves_on_base(F, mega.get(n), mega.get(b), S['spreads'], stages, T)
     pan = panels_against_base(F, pv.get(n), pv.get(b), S['spreads'], T)
     g['panels'] = pan
-    if g.get('improves') is not None:
-        g['improves_megamat'] = g['improves']
-        g['improves'] = bool(g['improves'] and not rec['bands']['outside'] and not pan['worse'])
-        g['no_class_outside_band'] = rec['bands']['outside']
+    g.update(gate_record(g.get('improves'), rec['bands'], pan, rec['step2_hold_failed']))
     rec['gate'] = g
     wa = wirings_read(have, spec.name, 'apl16') or T
     if mega.get(n) and mega.get(b) and S['spreads']:
@@ -1754,12 +2103,22 @@ def arm_record(F, spec: Spec, stages: Sequence[str], S: Mapping, have: set, fail
     rec['bounds_late'] = (P.bounds_late(_rows_of(reads, spec.name, 'apl16'), _rows_of(reads, spec.base, 'apl16'), level,
                                         wa, min_wirings=MIN_WIRINGS_T if len(wa) == len(T) else P.MOVE_MIN_WIRINGS)
                           if bl_ok else dict(status=P.NOT_READ))
-    x = fall[fall.arm.astype(str) == spec.name] if len(fall) and 'arm' in fall else pd.DataFrame()
     rec['fall'] = fall_classes(x, ivals, T)
-    fc = (form.get('classes') or {}).get(f'{EXPERIMENT}|{spec.name}') if form.get('status') == 'read' else None
-    rec['form'] = fc if fc else dict(status=form.get('status', P.NOT_READ) if form.get('status') != 'read'
-                                     else P.NOT_READ)
-    if wirings_read(have, spec.name, 'megamat') == W and all(wirings_read(have, spec.name, p) == W for p in PANELS):
+    if wirings_read(have, spec.name, 'megamat') == W:
+        f8 = fall_classes(x, ivals, W, min_wirings=MIN_WIRINGS_EIGHT)
+        rec['fall_eight'] = f8
+        if rec['fall'].get('status') == 'read' and f8.get('status') == 'read':
+            diff = [s for s in P.FALL_STAGES
+                    if (f8['stages'][s]['gives'], f8['stages'][s]['falls_past'])
+                    != (rec['fall']['stages'][s]['gives'], rec['fall']['stages'][s]['falls_past'])]
+            rec['fall']['differs_eight'] = diff
+            for s in diff:
+                rec['fall']['stages'][s]['near_tie'] = True
+    rec['form'] = form_rec
+    if rec['step2_hold_failed']:
+        rec['e139'] = dict(status=P.HOLD_FAILS, reads=rec['step2_hold_failed'])
+    elif wirings_read(have, spec.name, 'megamat') == W and all(wirings_read(have, spec.name, p) == W
+                                                                for p in PANELS):
         guard = dict(arm=S['guard'].get(n), family=S['guard'].get(names[FAMILY]), arm_panels=S['g_pv'].get(n),
                      family_panels=S['g_pv'].get(names[FAMILY]), spreads=S['g_spreads'])
         rec['e139'] = (e139_class(F, spec.name, stages, mega.get(n), mega.get(names[FAMILY]), pv.get(n),
@@ -1785,15 +2144,87 @@ def megamat_rows(S: Mapping) -> List[dict]:
 
 def late_rows(reads: pd.DataFrame, arms: Sequence[str]) -> pd.DataFrame:
     """The late firing with APL on and off (a description; no bound): per arm or base, panel and wiring its reads' late
-    share, share after the pulse, largest count and largest late count, with APL on and off."""
+    share, share after the pulse, largest count and largest late count, with APL on and off, and the hold's factors.
+    With the rulings' edit 7 (point hold_bracket: every read's factor tabled as a multiple of its base's), every panel
+    read (step 2's validation2 and mixtures too) and 'apl_factor_over_base' and 'thr_factor_over_base', each read's
+    factor over its base's (E175's read; a base over itself) at the same panel, wiring and pulse, NaN where the base's
+    row is missing."""
     cols = [f'{k}_{c}' for k in ('rate', 'late_share', 'after_pulse_share', 'max_count', 'max_late_count',
                                  'p99_count_resp', 'n_spikes') for c in ('on', 'off')]
     if not len(reads) or 'arm' not in reads:
         return pd.DataFrame()
-    x = reads[reads.arm.astype(str).isin(list(arms)) & reads.panel.astype(str).isin(STEP1_PANELS)]
-    keep = ['arm', 'panel', 'wiring', 'pulse'] + [c for c in cols if c in x] + [c for c in ('thr_factor', 'apl_factor')
-                                                                                if c in x]
-    return x[keep].reset_index(drop=True)
+    x = reads[reads.arm.astype(str).isin(list(arms)) & reads.panel.astype(str).isin(PANELS)]
+    facs = [c for c in ('thr_factor', 'apl_factor') if c in x]
+    keep = ['arm', 'panel', 'wiring', 'pulse'] + [c for c in cols if c in x] + facs
+    out = x[keep].reset_index(drop=True)
+    b = reads[reads.arm.astype(str).isin(BASES_READ)]
+    base = {(str(r['arm']), str(r['panel']), str(r['wiring']), float(r['pulse'])): r for _, r in b.iterrows()}
+    for f in facs:
+        v = []
+        for _, r in out.iterrows():
+            a = str(r['arm'])
+            br = base.get((a if a in BASES_READ else parse_spec(a).base, str(r['panel']), str(r['wiring']),
+                           float(r['pulse'])))
+            v.append(float(r[f]) / float(br[f]) if br is not None and pd.notna(br[f]) and float(br[f]) != 0
+                     else np.nan)
+        out[f'{f.split("_")[0]}_factor_over_base'] = v
+    return out
+
+
+def off_identity_rows(arms: Sequence[str], have: set, log=print) -> pd.DataFrame:
+    """With APL off a slowed arm is its base (the rulings' edit 7, point classes_on_t): per read of a slowed arm at a
+    flies' pulse (`arms`, step-1 names) on hand (`have`), E134's `_differ` of its APL-off spike counts and responses
+    against its base's read of the same panel and wiring (E175's, `P.load_read_run`), and whether the APL-off threshold
+    (run.json's params_off fixed_thr) equals the base's. 'differ' adds the entries that differ (a shape or index that
+    differs counts one) and 1 for a threshold that differs; 0 is expected, since the hold sets the threshold with APL
+    off, where the time constant acts on nothing. A difference is an error to find and post before the score is used,
+    not (z), and in no class. A read whose run or base run is not on hand gets 'differ' None."""
+    from experiments import E134_population_baseline as B
+    from experiments import E136_stage_population_fit as F
+
+    def n_of(k: int) -> int:
+        return 1 if k < 0 else int(k)
+    rows = []
+    for a in arms:
+        s = parse_spec(a)
+        if s.pulse is not None or s.identity:
+            continue
+        for panel in PANELS:
+            for w in F.WIRINGS:
+                tag = P.read_tag(ReadPt(a, panel, w))
+                if tag not in have:
+                    continue
+                btag = P.read_tag(ReadPt(s.base, panel, w))
+                row = dict(tag=tag, arm=a, base_tag=btag, panel=panel, wiring=w)
+                run = P.load_read_run(tag, dirs=dirs_of(a), windows=False)
+                brun = P.load_read_run(btag, dirs=dirs_of(s.base), windows=False) if run is not None else None
+                if run is None or brun is None:
+                    rows.append(dict(row, differ=None, note='not on hand: ' + (tag if run is None else btag)))
+                    continue
+                mine, theirs = run.conditions['off'], brun.conditions['off']
+                n_sc = B._differ(mine['spike_counts'], theirs['spike_counts'])
+                n_r = B._differ(mine['responses'], theirs['responses'])
+                thr = float(((run.info or {}).get('params_off') or {}).get('fixed_thr', np.nan))
+                bthr = float(((brun.info or {}).get('params_off') or {}).get('fixed_thr', np.nan))
+                same = bool(thr == bthr)
+                rows.append(dict(row, spike_counts_differ=n_sc, responses_differ=n_r, off_fixed_thr=thr,
+                                 base_off_fixed_thr=bthr, thr_equal=same,
+                                 differ=n_of(n_sc) + n_of(n_r) + (0 if same else 1)))
+                del run, brun
+    tab = pd.DataFrame(rows)
+    bad = off_identity_differ(tab)
+    if bad:
+        log(f"E180 score: APL off differs from the base's read at {bad}: an error to find and post before the score "
+            'is used')
+    return tab
+
+
+def off_identity_differ(tab: pd.DataFrame) -> List[str]:
+    """The reads of `off_identity_rows` whose APL-off half differs from the base's (classes.json 'off_identity')."""
+    if not len(tab) or 'differ' not in tab:
+        return []
+    d = pd.to_numeric(tab['differ'], errors='coerce')
+    return sorted(tab.tag[d.notna() & (d != 0)].astype(str))
 
 
 def part_score(log=print) -> dict:
@@ -1805,7 +2236,13 @@ def part_score(log=print) -> dict:
     the flies' traces with APL output blocked (TNT) (score_tnt.csv), APL's level before the odor
     (score_apl_pre.csv), megamat at 0.5 s for step 2's arms (in classes.json); the classes per arm (`arm_record`), the
     brackets, step 2's arms (`step2_rule`), the APL effect and the outcomes (`outcome_letters`) in classes.json;
-    provenance_score.json."""
+    provenance_score.json.
+
+    With the rulings (edits 2 to 7): per arm its settling ('settling', `settling_record`) and AS_RUN; APL off against
+    the base read by read (score_off_identity.csv, `off_identity_rows`; classes.json 'off_identity', the reads that
+    differ, empty where none); the hold's factors over the base's (score_late.csv); the form's status passed to the
+    letter; step 2's arms named once (`step2_record`: an earlier complete 'step2' is kept, the rule computed now beside
+    as 'step2_now'); the half-second reads' failed holds (`half_values`)."""
     from experiments import E139_normalization_ladder as E139
     from kcq import stage_readings as R
     t0 = time.time()
@@ -1838,7 +2275,7 @@ def part_score(log=print) -> dict:
         W, T = tuple(F.WIRINGS), tuple(F.T_WIRINGS)
         register(F, names_all + half_arms)
         S = pulse_values(F, arms, have, stages, log)
-        half = half_values(F, half_arms, stages, log) if half_arms else {}
+        half = half_values(F, half_arms, stages, failed, log) if half_arms else {}
         fall = fall_rows(names_all, {a: wirings_read(have, a, 'megamat') for a in names_all}, log)
         form = form_reads(reads, log)
         tnt = tnt_rows(names_all, have, flies_tnt, log)
@@ -1851,12 +2288,13 @@ def part_score(log=print) -> dict:
             for s in P.FALL_STAGES:
                 tm = {t: ((recs[make_spec(b, t).name].get('fall') or {}).get('stages') or {}).get(s, {}).get('t_mean')
                       for t in TAUM_VALUES}
-                brackets[f'{b}|{s}'] = dict(t_means=tm, reading=bracket(tm, ivals[s]) if ivals else None)
+                brackets[f'{b}|{s}'] = dict(t_means=tm, reading=bracket(tm, ivals[s]) if ivals else None,
+                                            as_run=AS_RUN)
         base_tnt = {b: tnt_record(tnt, b, T, flies_tnt) for b in BASES_READ}
         ref_tags = _tags(*[(b, p, W) for b in BASES_READ for p in STEP1_PANELS])
         waits = sorted(t for t in failed if t in set(ref_tags))
-        letters = outcome_letters(bool(ident['exact']), recs, step0, waits)
-        s2 = step2_rule(recs)
+        letters = outcome_letters(bool(ident['exact']), recs, step0, waits, form_status=form.get('status'))
+        s2, s2_now = step2_record(gate, step2_rule(recs), P._now())
         # beside: the somata with and without aa's entry, the APL effect, APL's level before the odor
         wrows, apl_parts = [], {}
         for a, n in S['names'].items():
@@ -1868,6 +2306,9 @@ def part_score(log=print) -> dict:
         price = {n: E139.price_of(apl_parts, n, S['names'][FAMILY]) for n in S['names'].values()
                  if n != S['names'][FAMILY]}
         pre = apl_pre_rows({a: a for a in names_all}, have, log)
+        for a in arms:
+            recs[a]['settling'] = settling_record(pre, a, T)
+        off = off_identity_rows(arms, have, log)
         flags_any = {n: {w: f for w, f in fl.items() if f} for n, fl in S['flags'].items() if any(fl.values())}
         d = out_dir()
         pd.DataFrame(megamat_rows(S)).to_csv(d / 'score_megamat.csv', index=False)
@@ -1882,12 +2323,14 @@ def part_score(log=print) -> dict:
             d / 'score_without_aa.csv', index=False)
         tnt.to_csv(d / 'score_tnt.csv', index=False)
         pre.to_csv(d / 'score_apl_pre.csv', index=False)
+        off.to_csv(d / 'score_off_identity.csv', index=False)
         out = dict(lock_sha256=lock['sha256'], lock175_sha256=lock175['sha256'], rulings_sha256=rul['sha256'],
                    stages=list(stages), measure=F.MEASURE, level=level, spreads=S['spreads'],
                    spreads_source=S['spreads_source'], g_spreads=S['g_spreads'], names=S['names'],
                    intervals=dict(fall=ivals, form=(lock.get('form') or {}).get('flies'), traces=flies_tnt),
                    classes=recs, base_fall=base_fall, brackets=brackets, base_tnt=base_tnt, half=half,
-                   form_status=form.get('status'), step2=s2, outcome=letters, step0=step0, price=price,
+                   form_status=form.get('status'), step2=s2, step2_now=s2_now, outcome=letters, step0=step0,
+                   price=price, off_identity=off_identity_differ(off), as_run=AS_RUN,
                    realism_flags=flags_any, apl_effect=apl_parts, identity_of_reads=ident,
                    failed_holds=sorted(failed), letter_waits=waits, concentrations=H.APPROX_CONC_NOTE)
         P._write_json(d / 'classes.json', out)

@@ -630,11 +630,21 @@ def test_arm_record_on_planted_values(monkeypatch):
 # step 2's rule and the outcomes
 
 
-def _rec(change, gives=(), past=(), form=(), e=False, status='read'):
-    st = {s: dict(has=s in form) for s in P.FALL_STAGES}
-    return dict(status=status, stage_change=change, gate=dict(improves=e),
+def _rec(change, gives=(), past=(), form=(), e=False, status='read', outside=False, opn=None, not_classed=()):
+    """An arm's record as `arm_record` gives it after the rulings (its eight step-1 reads on hand, the bands and the
+    form read)."""
+    from experiments import E179_fall_form as E179m
+    st = {s: dict(status='read', has=s in form,
+                  written=(E179m.WRITTEN['has'] if s in gives else E179m.WRITTEN['no_fall']) if s in form
+                  else E179m.WRITTEN['not']) for s in P.FALL_STAGES}
+    opn = e if opn is None else opn
+    return dict(status=status, step1_complete=True, stage_change=change,
+                gate=dict(megamat=e, e=e, open=opn, improves=opn,
+                          state=('its panels wait on step 2' if opn else 'the APL16 somata with APL on pay') if e
+                          else None),
+                bands=dict(status='read', outside=outside),
                 fall=dict(status='read', gives_at=list(gives), falls_past_at=list(past),
-                          gives_both=len(gives) == 2), form=st)
+                          gives_both=len(gives) == 2, not_classed=list(not_classed)), form=st)
 
 
 def test_step2_rule():
@@ -690,6 +700,10 @@ def test_outcome_letters():
     assert o['letter'] is None and o['waits'] == ['family-taum1']
     assert M.outcome_letters(True, base, None, ['family_megamat_P3'])['letter'] is None
     assert set(M.OUTCOMES) == set(M.OUTCOME_ORDER) | set(M.OUTCOMES_BESIDE)
+    # the letter is written with the clause of APL's start
+    o = M.outcome_letters(True, base, None)
+    assert o['letter_written'] == f'(c), {M.AS_RUN}' and o['as_run'] == M.AS_RUN
+    assert M.outcome_letters(False, base, None)['letter_written'] == '(z)'
 
 
 # ---------------------------------------------------------------------------
@@ -756,3 +770,493 @@ def test_variant_names():
     with pytest.raises(ValueError):
         M.parse_variant_name('E177:family@record')
     assert M.dirs_of('family') == P.read_dirs() and 'apl_taum' in M.VARIANT_COLUMNS
+
+
+# ---------------------------------------------------------------------------
+# the rulings on the lock's open points (notes/E180_rulings_draft.md, section 3, edits 1 to 7)
+
+
+def test_edit1_the_locks_text():
+    """The input profile's numbers at the plateau 0.5 corrected (6 / (1 + 5 c)), APL's level before the odor in the
+    realism text, and the code's constants still the planted lock's."""
+    p = {x['id']: x for x in M.OPEN_POINTS}['input_profile_form']
+    assert '1.714' in p['chosen'] and '0.857' in p['chosen'] and '6 / (1 + 5 c)' in p['chosen']
+    assert 'plateau 0.75' not in p['chosen'] and 'start 1.5 ' not in p['chosen']
+    for c in (0.7, 0.5):
+        start = 6.0 / (1.0 + 5.0 * c)
+        # a linear fall over 1 s to the plateau, held to 3 s: its mean over 0 to 3 s is 1
+        assert (start * (1.0 + c) / 2.0 + 2.0 * start * c) / 3.0 == pytest.approx(1.0)
+    assert round(6.0 / 3.5, 3) == 1.714 and round(6.0 / 3.5 * 0.5, 3) == 0.857
+    assert "APL's level before the odor" in M.REALISM_TEXT and '39 %' in M.REALISM_TEXT and '15 %' in M.REALISM_TEXT
+    M.check_lock_constants(_lock())
+    assert [x['id'] for x in M.OPEN_POINTS][-3:] == ['step0_gain', 'input_profile_form', 'ln_slow_start']
+
+
+def test_edit2_reached():
+    for tau, want in ((1.0, (0.3109, 0.7105, 0.9481)), (3.0, (0.1173, 0.3400, 0.6304))):
+        got = [M.reached(tau, a, b) for a, b in ((-0.25, 0.0), (0.5, 1.0), (2.0, 3.0))]
+        assert got == pytest.approx(list(want), abs=1e-4)
+    assert min(M.reached(0.05, a, b) for a, b in ((-0.25, 0.0), (0.5, 1.0), (2.0, 3.0))) > 0.998
+    # the check's expected ratio of the two pre-odor windows' means, and the settling's factor on the pre-odor mean
+    for tau, ratio, factor in ((1.0, 1.459, 0.76), (3.0, 1.486, 2.48)):
+        assert M.reached(tau, -0.25, 0.0) / M.reached(tau, -0.5, 0.0) == pytest.approx(ratio, abs=1e-3)
+        assert (M.reached(tau, 2.0, 3.0) - M.reached(tau, 0.5, 1.0)) / M.reached(tau, -0.25, 0.0) == pytest.approx(
+            factor, abs=0.01)
+    # at the onset: 39 % at 1 s, 15 % at 3 s (the lock's numbers)
+    assert 1 - np.exp(-0.5 / 1.0) == pytest.approx(0.39, abs=0.005)
+    assert 1 - np.exp(-0.5 / 3.0) == pytest.approx(0.15, abs=0.005)
+    for bad in ((0.0, 0.0, 1.0), (1.0, 1.0, 0.5), (1.0, -1.0, 0.0)):
+        with pytest.raises(ValueError):
+            M.reached(*bad)
+    # KC_START is olfsysm's time.start, where it imports
+    try:
+        from pyolfsysm import mb_model as MB
+        mp = MB.osm.ModelParams()
+    except Exception as e:   # the check needs the built model's parameters
+        pytest.skip(f'olfsysm not importable: {e!r}')
+    assert mp.time_start == M.KC_START
+
+
+def _apl_table(tau, late='late', level=10.0, odor=None, n=3):
+    """An 'apl' table planted from the filter's equation: a spontaneous level `level` started at 0 at -0.5 s, and an odor
+    part (early, late) added where given."""
+    W = P.E173_WINDOWS
+    r = {k: level * M.reached(tau, *ab) for k, ab in (('pre', (-0.5, 0.0)), ('pre_settled', (-0.25, 0.0)),
+                                                      ('early', W['early']), (late, W[late]))}
+    d = pd.DataFrame({k: [v] * n for k, v in r.items()}, index=['2h', 'IaA', 'pa'][:n])
+    d['win'] = d[late]
+    if odor is not None:
+        d['early'] += odor[0]
+        d[late] += odor[1]
+    return d
+
+
+def test_edit2_settling_of_planted_tables():
+    for tau in (1.0, 3.0):
+        for panel in ('megamat', 'apl16'):
+            early, late = M.SETTLING_WINDOWS[panel]
+            s = M.settling_of(_apl_table(tau, late), tau, early, late)
+            assert s['status'] == 'read' and s['level'] == pytest.approx(10.0)
+            assert s['settling_share'] == pytest.approx(1.0)
+            assert s['pre_ratio'] == pytest.approx(s['pre_ratio_expected'])
+            # an odor part that rises by as much as the settling: half of the rise
+            sr = 10.0 * (M.reached(tau, *P.E173_WINDOWS[late]) - M.reached(tau, *P.E173_WINDOWS[early]))
+            s = M.settling_of(_apl_table(tau, late, odor=(5.0, 5.0 + sr)), tau, early, late)
+            assert s['settling_share'] == pytest.approx(0.5) and s['level'] == pytest.approx(10.0)
+    assert M.settling_of(_apl_table(1.0), 1.0)['pre_ratio_expected'] == pytest.approx(1.459, abs=1e-3)
+    assert M.settling_of(_apl_table(3.0), 3.0)['pre_ratio_expected'] == pytest.approx(1.486, abs=1e-3)
+    # a rise at or under 0: no share
+    flat = _apl_table(1.0)
+    flat['late'] = flat['early']
+    assert M.settling_of(flat, 1.0)['settling_share'] is None
+    assert M.settling_of(_apl_table(1.0, odor=(50.0, 0.0)), 1.0)['settling_share'] is None
+    # olfsysm's 0.05 s: no settling between the windows
+    assert M.settling_of(_apl_table(0.05, odor=(5.0, 3.0)), 0.05)['settling_share'] is None
+    assert abs(M.settling_of(_apl_table(0.05, odor=(5.0, 8.0)), 0.05)['settling_share']) < 1e-6
+    assert M.settling_of(_apl_table(1.0).drop(columns='late'), 1.0)['status'] == P.NOT_READ
+    assert M.settling_of(None, 1.0)['status'] == P.NOT_READ
+
+
+def test_edit2_apl_pre_rows_and_the_settling_record(monkeypatch):
+    class Run:
+        def __init__(self, apl):
+            self.conditions = {'on': dict(apl=apl, bouton_pre=pd.DataFrame(np.ones((2, 3))))}
+            self.info = {}
+    tabs = {}
+    for w in T4:
+        tabs[f'family-taum1_megamat_{w}'] = _apl_table(1.0, 'late')
+        tabs[f'family-taum1_apl16_{w}'] = _apl_table(1.0, 'mid', odor=(1.0, 1.0))
+        tabs[f'family_megamat_{w}'] = _apl_table(0.05, 'late', odor=(5.0, 4.0))
+    monkeypatch.setattr(P, 'load_read_run', lambda tag, dirs=None, windows=True: Run(tabs[tag]) if tag in tabs
+                        else None)
+    pre = M.apl_pre_rows({'family': 'family', 'family-taum1': 'family-taum1'}, set(tabs), log=lambda *a: None)
+    assert len(pre) == 12 and {'apl_early', 'apl_pre', 'apl_pre_settled', 'settling_share', 'pre_ratio',
+                               'pre_ratio_expected', 'apl_level'} <= set(pre.columns)
+    m = pre[(pre.arm == 'family-taum1') & (pre.panel == 'megamat')]
+    assert m.settling_share.to_numpy() == pytest.approx(1.0) and set(m.settling_windows) == {'early/late'}
+    a = pre[(pre.arm == 'family-taum1') & (pre.panel == 'apl16')]
+    assert 'apl_mid' in pre and set(a.settling_windows) == {'early/mid'}
+    assert pre[pre.arm == 'family'].apl_taum.unique().tolist() == [0.05]
+    rec = M.settling_record(pre, 'family-taum1', T4)
+    assert rec['as_run'] == M.AS_RUN and rec['megamat']['settling_share']['t_mean'] == pytest.approx(1.0)
+    assert rec['megamat']['pre_ratio']['per_wiring']['P3'] == pytest.approx(1.459, abs=1e-3)
+    assert rec['megamat']['pre_ratio_expected'] == pytest.approx(1.459, abs=1e-3)
+    assert rec['apl16']['windows'] == ['early', 'mid']
+    # a wiring missing: no mean on T
+    assert M.settling_record(pre[pre.wiring != 'M3'], 'family-taum1', T4)['megamat']['settling_share']['t_mean'] is None
+
+
+def test_edit3_gate_record():
+    from experiments import E136_stage_population_fit as F
+    unread = dict(status=P.NOT_READ, outside=None)
+    inside, outside = dict(status='read', outside=False), dict(status='read', outside=True)
+    wait = dict(worse=[], missing=['validation2/validation2/on', 'mixtures/cmix/on'])
+    g = M.gate_record(True, unread, wait)
+    assert g['e'] is None and g['improves'] is None and g['open'] is None and g['state'] is None
+    g = M.gate_record(True, inside, wait)
+    assert g['e'] and g['open'] and g['improves'] and g['met'] is False and g['state'] == 'its panels wait on step 2'
+    g = M.gate_record(True, inside, dict(worse=['apl16/apl16/on'], missing=wait['missing']))
+    assert g['e'] and g['open'] is False and g['improves'] is False and g['state'] == 'the APL16 somata with APL on pay'
+    g = M.gate_record(True, inside, dict(worse=[], missing=[]))
+    assert g['met'] is True and g['state'] == 'the gate is met'
+    g = M.gate_record(True, inside, dict(worse=[], missing=[]), ['family-taum1_validation2_P1'])
+    assert g['met'] == P.HOLD_FAILS and g['state'] == P.HOLD_FAILS
+    assert M.gate_record(True, outside, wait)['e'] is False and M.gate_record(False, inside, wait)['e'] is False
+    assert M.gate_record(None, inside, wait)['e'] is None
+    assert set(M.READING_WORDS) == {'/'.join(k) for k in F.HOLDS_PANELS}
+
+
+def _planted_score(fam_change=-0.05, flagged=False):
+    """E136's F, the names, S and a fall table of a planted score: the bases on the eight, family-taum1 megamat values
+    `fam_change` from its base, family-taum3 +0.01, fitted-taum1 and fitted-taum3 at the base."""
+    from experiments import E136_stage_population_fit as F
+    names = {a: M.variant_name(a) for a in ['family', 'fitted'] + [s.name for s in M.step1_specs()]}
+    pv = {k: {w: 1.0 for w in W8} for k in F.SCORED_PANELS}
+    pv_t = {k: ({w: 1.0 for w in T4} if k[0] == 'apl16' else {}) for k in F.SCORED_PANELS}
+    mega = {names['family']: _vals([1.0] * 4), names['fitted']: _vals([1.0] * 4),
+            names['family-taum1']: _vals([1.0 + fam_change] * 4), names['family-taum3']: _vals([1.01] * 4),
+            names['fitted-taum1']: _vals([1.0] * 4), names['fitted-taum3']: _vals([1.0] * 4)}
+    flags = {n: {w: '' for w in (W8 if n in (names['family'], names['fitted']) else T4)} for n in names.values()}
+    if flagged:
+        flags[names['family-taum1']]['P4'] = 'rate_on'
+    S = dict(names=names, mega=mega, pv={n: (pv if n in (names['family'], names['fitted']) else pv_t)
+                                         for n in names.values()},
+             flags=flags, spreads=_spreads(), guard={}, g_pv={}, g_spreads={})
+    fall = pd.concat([_fall_rows('family-taum1', [0.65, 0.70, 0.72, 0.90], [0.40, 0.30, 0.45, 0.50]),
+                      _fall_rows('family-taum3', [0.65, 0.70, 0.72, 0.70], [0.50, 0.50, 0.52, 0.50])])
+    reads = pd.DataFrame([dict(tag=P.read_tag(P.ReadPt(a, 'apl16', w)), arm=a, panel='apl16', wiring=w,
+                               late_share_off=0.3, max_count_off=90, apl_factor=2.5, thr_factor=1.0)
+                          for a in ('family', 'family-taum1', 'family-taum3') for w in W8])
+    return F, names, S, fall, reads
+
+
+def _have(*groups):
+    return set(M._tags(*groups))
+
+
+_FORM = dict(status='read', classes={f'{M.EXPERIMENT}|family-taum1': {
+    'pn_bouton': dict(status='read', has=True, written="has the flies' form"),
+    'kc_claw': dict(status='read', has=False, written="does not have the flies' form")}})
+
+
+def test_edit3_arm_record_bands_and_the_gate():
+    F, names, S, fall, reads = _planted_score()
+    spec = M.parse_spec('family-taum1')
+    base = _have(('family', 'megamat', W8), ('family', 'apl16', W8))
+    # megamat's four reads alone: the bands not read, (e) and the gate not given, 'free' not read
+    have = base | _have(('family-taum1', 'megamat', T4))
+    S1 = dict(S, flags=dict(S['flags'], **{names['family-taum1']: {}}))
+    r = M.arm_record(F, spec, STAGES, S1, have, set(), 79.0, IVALS, fall, _FORM, reads, pd.DataFrame(), None)
+    assert r['status'] == 'read' and not r['step1_complete'] and r['bands']['status'] == P.NOT_READ
+    assert r['gate']['megamat'] and r['gate']['e'] is None and r['gate']['improves'] is None
+    assert r['free']['status'] == P.NOT_READ and r['as_run'] == M.AS_RUN
+    assert len(r['step1_missing']) == 4
+    s2 = M.step2_rule({'family-taum1': r, 'family-taum3': _rec(0.0), 'fitted-taum1': _rec(0.0),
+                       'fitted-taum3': _rec(0.0)})
+    assert not s2['complete'] and s2['waits'] == ['family-taum1']
+    # all eight: (e), its panels wait on step 2
+    have |= _have(('family-taum1', 'apl16', T4))
+    r = M.arm_record(F, spec, STAGES, S, have, set(), 79.0, IVALS, fall, _FORM, reads, pd.DataFrame(), None)
+    assert r['step1_complete'] and r['bands']['status'] == 'read' and r['bands']['outside'] is False
+    assert r['gate']['e'] and r['gate']['open'] and r['gate']['improves'] and r['gate']['met'] is False
+    assert r['gate']['state'] == 'its panels wait on step 2'
+    # outside a band: no (e)
+    F, names, S, fall, reads = _planted_score(flagged=True)
+    r = M.arm_record(F, spec, STAGES, S, have, set(), 79.0, IVALS, fall, _FORM, reads, pd.DataFrame(), None)
+    assert r['bands']['outside'] and r['gate']['e'] is False and r['gate']['improves'] is False
+    assert r['fall']['gives_at'] == ['pn_bouton']
+
+
+def test_edit3_step2_rule_as_ruled():
+    # an arm of (e) with a higher change comes before two arms with a lower one
+    recs = {'family-taum1': _rec(-0.035, e=True), 'family-taum3': _rec(-0.06, gives=['pn_bouton']),
+            'fitted-taum1': _rec(-0.07, form=['kc_claw']), 'fitted-taum3': _rec(0.0)}
+    s = M.step2_rule(recs)
+    assert s['complete'] and s['arms'] == ['family-taum1', 'fitted-taum1']
+    assert s['order'] == ['family-taum1', 'fitted-taum1', 'family-taum3']
+    assert s['qualified']['family-taum1']['tier'] == 0 and s['qualified']['fitted-taum1']['tier'] == 1
+    # an arm outside a band comes after an arm inside, whatever its change
+    recs = {'family-taum1': _rec(-0.06, gives=['kc_claw'], outside=True),
+            'family-taum3': _rec(0.015, gives=['kc_claw']), 'fitted-taum1': _rec(0.0), 'fitted-taum3': _rec(0.0)}
+    s = M.step2_rule(recs)
+    assert s['arms'] == ['family-taum3', 'family-taum1'] and s['qualified']['family-taum1']['tier'] == 2
+    # (e) whose APL16 somata pay: (e) beside, not open; it enters only by the fall or the form
+    paid = _rec(-0.05, e=True, opn=False)
+    recs = {'family-taum1': paid, 'family-taum3': _rec(0.0), 'fitted-taum1': _rec(0.0), 'fitted-taum3': _rec(0.0)}
+    assert M.step2_rule(recs)['arms'] == []
+    o = M.outcome_letters(True, recs, None)
+    assert 'e' in o['beside'] and o['e_state'] == {'family-taum1': 'the APL16 somata with APL on pay'}
+    recs['family-taum1'] = _rec(-0.05, e=True, opn=False, gives=['pn_bouton'])
+    s = M.step2_rule(recs)
+    assert s['arms'] == ['family-taum1'] and s['qualified']['family-taum1']['tier'] == 1
+    assert not s['qualified']['family-taum1']['e']
+    # a form not read: the rule waits
+    recs['fitted-taum3'] = dict(_rec(0.0), form=dict(status="not read: E179's gate (planted)"))
+    s = M.step2_rule(recs)
+    assert not s['complete'] and s['waits'] == ['fitted-taum3']
+    recs['fitted-taum3'] = dict(_rec(0.0), form={'pn_bouton': dict(status='read', has=False),
+                                                 'kc_claw': dict(status='not read: planted')})
+    assert M.step2_rule(recs)['waits'] == ['fitted-taum3']
+
+
+def test_edit3_step2_named_once():
+    recs = {'family-taum1': _rec(0.010, gives=['pn_bouton']), 'family-taum3': _rec(0.0),
+            'fitted-taum1': _rec(-0.005, form=['kc_claw']), 'fitted-taum3': _rec(0.0)}
+    first, now = M.step2_record({}, M.step2_rule(recs), '2026-12-14 10:00')
+    assert now is None and first['arms'] == ['fitted-taum1', 'family-taum1'] and first['named_at'] == '2026-12-14 10:00'
+    # a second score with other values keeps the first arms and writes the rule computed now beside
+    recs['family-taum3'] = _rec(-0.01, gives=['kc_claw'])
+    recs['fitted-taum1'] = _rec(0.05, form=['kc_claw'])
+    kept, now = M.step2_record(first, M.step2_rule(recs), '2026-12-15 10:00')
+    assert kept['arms'] == ['fitted-taum1', 'family-taum1'] and kept['named_at'] == '2026-12-14 10:00'
+    assert now['arms'] == ['family-taum3', 'family-taum1']
+    # a rule that waits is not named
+    waiting, now = M.step2_record({}, M.step2_rule(dict(recs, **{'fitted-taum3': dict(status=P.NOT_READ)})), 'x')
+    assert not waiting['complete'] and 'named_at' not in waiting and now is None
+
+
+def test_edit4_the_letter_waits_for_the_eight_reads():
+    F, names, S, fall, reads = _planted_score()
+    base = _have(('family', 'megamat', W8), ('family', 'apl16', W8))
+    recs = {}
+    for a in ('family-taum1', 'family-taum3', 'fitted-taum1', 'fitted-taum3'):
+        have = base | _have((a, 'megamat', T4))
+        recs[a] = M.arm_record(F, M.parse_spec(a), STAGES, S, have, set(), 79.0, IVALS, fall, _FORM, reads,
+                               pd.DataFrame(), None)
+    assert all(r['status'] == 'read' and not r['step1_complete'] for r in recs.values() if 'fall' in r)
+    o = M.outcome_letters(True, recs, None)
+    assert o['letter'] is None and o['letter_written'] is None and 'family-taum1' in o['waits']
+
+
+def test_edit4_a_failed_hold_on_the_apl16_input():
+    F, names, S, fall, reads = _planted_score()
+    have = _have(('family', 'megamat', W8), ('family', 'apl16', W8), ('family-taum1', 'megamat', T4),
+                 ('family-taum1', 'apl16', T4))
+    spec = M.parse_spec('family-taum1')
+    reads = reads.copy()
+    reads.loc[reads.tag == 'family-taum1_apl16_M2', ['apl_factor', 'at_bound_apl']] = [10.0, True]
+    r = M.arm_record(F, spec, STAGES, S, have, {'family-taum1_apl16_M2'}, 79.0, IVALS, fall, _FORM, reads,
+                     pd.DataFrame(), None)
+    assert r['status'] == P.HOLD_FAILS and r['step1_complete'] and r['reads'] == ['family-taum1_apl16_M2']
+    h = r['hold_failed_on']
+    assert len(h) == 1 and h[0]['panel'] == 'apl16' and h[0]['wirings'] == ['M2']
+    assert h[0]['apl_factor'] == {'M2': 10.0} and h[0]['at_bound_apl'] == {'M2': True}
+    d = r['described']
+    assert d['fall']['gives_at'] == ['pn_bouton'] and d['fall']['falls_past_at'] == ['kc_claw']
+    assert d['form']['pn_bouton']['has'] and 'gate' not in r and 'fall' not in r
+    # a failed hold among megamat's reads: nothing described
+    r2 = M.arm_record(F, spec, STAGES, S, have, {'family-taum1_megamat_M2'}, 79.0, IVALS, fall, _FORM, reads,
+                      pd.DataFrame(), None)
+    assert r2['status'] == P.HOLD_FAILS and 'described' not in r2
+    # a failed hold before megamat's reads are on hand: the arm is complete, no class
+    r3 = M.arm_record(F, M.parse_spec('fitted-taum3'), STAGES, S, {'fitted-taum3_apl16_M3'},
+                      {'fitted-taum3_apl16_M3'}, 79.0, IVALS, fall, _FORM, reads, pd.DataFrame(), None)
+    assert r3['status'] == P.HOLD_FAILS and r3['step1_complete'] and 'described' not in r3
+    recs = {'family-taum1': r, 'family-taum3': _rec(0.0), 'fitted-taum1': _rec(0.0), 'fitted-taum3': _rec(0.0)}
+    o = M.outcome_letters(True, recs, None)
+    assert o['letter'] == 'c' and 'g' in o['beside'] and o['hold_failed'] == ['family-taum1']
+    assert o['qualifiers']['described'] == {'family-taum1': dict(gives_at=['pn_bouton'], falls_past_at=['kc_claw'],
+                                                                 hold_fails_on=['apl16'])}
+    assert o['letter_written'] == (f'(c), {M.AS_RUN}; with family-taum1 giving the fall at the boutons and falling '
+                                   'past it at the claws on megamat while its hold fails on the APL16 input')
+    # the rule names no arm without a class, and does not wait on it
+    assert M.step2_rule(recs)['complete']
+
+
+def test_edit4_a_failed_hold_among_step_2s_reads():
+    F, names, S, fall, reads = _planted_score()
+    have = _have(('family', 'megamat', W8), ('family', 'apl16', W8), ('family-taum1', 'megamat', W8),
+                 ('family-taum1', 'apl16', W8), ('family-taum1', 'validation2', W8), ('family-taum1', 'mixtures', W8))
+    fall8 = pd.concat([fall, _fall_rows('family-taum1', [0.65, 0.70, 0.72, 0.90], [0.40, 0.30, 0.45, 0.50], S4)])
+    spec = M.parse_spec('family-taum1')
+    ok = M.arm_record(F, spec, STAGES, S, have, set(), 79.0, IVALS, fall8, _FORM, reads, pd.DataFrame(), None)
+    bad = M.arm_record(F, spec, STAGES, S, have, {'family-taum1_validation2_P1'}, 79.0, IVALS, fall8, _FORM, reads,
+                       pd.DataFrame(), None)
+    assert bad['status'] == 'read' and bad['step2_hold_failed'] == ['family-taum1_validation2_P1']
+    assert bad['e139']['status'] == P.HOLD_FAILS and bad['gate']['met'] == P.HOLD_FAILS
+    assert bad['fall'] == ok['fall'] and bad['gate']['e'] == ok['gate']['e'] and bad['form'] == ok['form']
+    recs = {'family-taum1': bad, 'family-taum3': _rec(0.0), 'fitted-taum1': _rec(0.0), 'fitted-taum3': _rec(0.0)}
+    o = M.outcome_letters(True, recs, None)
+    assert o['letter'] == 'b' and o['hold_failed'] == [] and 'g' not in o['beside']
+    # the eight's count beside: 6 of 8 (the S rows repeat T's pattern: 6 inside at the boutons, 6 under at the claws)
+    f8 = bad['fall_eight']
+    assert f8['min_wirings'] == 6 and f8['gives_at'] == ['pn_bouton'] and f8['falls_past_at'] == ['kc_claw']
+    assert bad['fall']['differs_eight'] == []
+
+
+def test_edit4_a_stage_not_classed():
+    rows = _fall_rows('a', [0.65, 0.70, 0.72, 0.90], [0.50, 0.50, 0.52, 0.50])
+    rows.loc[(rows.stage == 'kc_claw') & rows.wiring.isin(['P3', 'P4']), 'regions_differ'] = True
+    f = M.fall_classes(rows, IVALS, T4)
+    c = f['stages']['kc_claw']
+    assert c['n_read'] == 2 and not c['classed'] and not c['gives'] and not c['falls_past']
+    assert f['not_classed'] == ['kc_claw'] and f['gives_at'] == ['pn_bouton'] and f['stages']['pn_bouton']['classed']
+    recs = {'family-taum1': dict(_rec(0.0), fall=f), 'family-taum3': _rec(0.0), 'fitted-taum1': _rec(0.0),
+            'fitted-taum3': _rec(0.0)}
+    o = M.outcome_letters(True, recs, None)
+    assert o['letter'] == 'b' and o['qualifiers']['not_classed'] == {'family-taum1': ['kc_claw']}
+    assert o['letter_written'] == f"(b), {M.AS_RUN}; with family-taum1's claws not classed"
+    # with every wiring read the stage is classed
+    assert M.fall_classes(_fall_rows('a', [0.7] * 4, [0.5] * 4), IVALS, T4)['not_classed'] == []
+
+
+def test_edit4_a_half_second_failed_hold_changes_nothing_at_the_flies_pulses(monkeypatch):
+    F, names, S, fall, reads = _planted_score()
+    have = _have(('family', 'megamat', W8), ('family', 'apl16', W8), ('family-taum1', 'megamat', T4),
+                 ('family-taum1', 'apl16', T4), ('family-taum1-p05', 'megamat', W8))
+    spec = M.parse_spec('family-taum1')
+    ok = M.arm_record(F, spec, STAGES, S, have, set(), 79.0, IVALS, fall, _FORM, reads, pd.DataFrame(), None)
+    hf = M.arm_record(F, spec, STAGES, S, have, {'family-taum1-p05_megamat_P3'}, 79.0, IVALS, fall, _FORM, reads,
+                      pd.DataFrame(), None)
+    assert hf == ok and hf['status'] == 'read' and hf['step2_hold_failed'] == []
+    monkeypatch.setattr(M, 'values_of', lambda F_, n, stages, ws, views='measure', half='held': None)
+    h = M.half_values(F, ['family-taum1-p05'], STAGES, {'family-taum1-p05_megamat_P3', 'family-taum1_megamat_P4'},
+                      log=lambda *a: None)
+    assert h['family-taum1-p05']['hold_failed'] == ['P3'] and h['family-taum1-p05']['status'] == P.NOT_READ
+
+
+def _form_rows(arm, idx_by_wiring, reading='record', exp=M.EXPERIMENT):
+    """E179's index rows (its model_reads' layout) with each wiring's thirds giving the arm's index 0.75."""
+    from experiments import E179_fall_form as E179m
+    e, l_ = [3.0, 6.0, 12.0], [2.4, 4.5, 7.2]
+    rows = []
+    for w, v in idx_by_wiring.items():
+        for s in E179m.STAGES:
+            row = dict(experiment=exp, arm=arm, wiring=w, tag=f'{arm}_megamat_{w}', stage=s, reading=reading, index=v,
+                       status='read', noise_free=v, own_units=v)
+            for k, nm in E179m.THIRD_NAMES.items():
+                row.update({f'early_{nm}': e[k], f'late_{nm}': l_[k], f'n_{nm}': 10, f'fall_{nm}': l_[k] / e[k]})
+            rows.append(row)
+    return rows
+
+
+def test_edit5_the_form_on_t_with_e179s_words():
+    from experiments import E179_fall_form as E179m
+    fl = {s: dict(lo=0.7, hi=0.8, fly_range=[0.68, 0.85]) for s in E179m.STAGES}
+    iv = {s: dict(lo=0.6, hi=0.7) for s in E179m.STAGES}
+    # read on the eight: 3 of T's 4 inside, 3 of S's 4: the class of record T's 3 of 4, the eight's 6 of 8 beside
+    v = {'P3': 0.75, 'P4': 0.75, 'M2': 0.75, 'M3': 1.5, 'real': 0.75, 'P1': 0.75, 'P2': 0.75, 'M1': 1.5}
+    idx = pd.DataFrame(_form_rows('family-taum1', v) + _form_rows('family-taum1', v, 'windows_own_noise'))
+    falls = pd.DataFrame([dict(experiment=M.EXPERIMENT, arm='family-taum1', wiring=w, stage=s, ratio=0.9)
+                          for w in W8 for s in E179m.STAGES])
+    fc = M.form_classes(E179m, idx, falls, fl, {M.EXPERIMENT: {}}, iv)
+    k = f'{M.EXPERIMENT}|family-taum1'
+    r = fc['classes'][k]['pn_bouton']
+    assert r['on'] == "T's four" and r['inside'] == 3 and r['min_wirings'] == 3 and r['has']
+    assert fc['classes_eight'][k]['pn_bouton']['inside'] == 6 and fc['classes_eight'][k]['pn_bouton']['min_wirings'] == 6
+    assert r['has_eight'] and r['inside_eight'] == 6 and r['has_own']
+    # the index without the fall: E179's words
+    assert r['written'] == E179m.WRITTEN['no_fall'] and r['gives_fall'] is False
+    # with the fall on T: has the flies' form
+    fc2 = M.form_classes(E179m, idx, falls.assign(ratio=0.65), fl, {M.EXPERIMENT: {}}, iv)
+    assert fc2['classes'][k]['pn_bouton']['written'] == E179m.WRITTEN['has']
+    # read on T only: no count on the eight
+    fct = M.form_classes(E179m, idx[idx.wiring.isin(T4)], falls, fl, {M.EXPERIMENT: {}}, iv)
+    assert fct['classes_eight'] == {} and 'has_eight' not in fct['classes'][k]['pn_bouton']
+    # all four of T inside (no near-tie of E179's own); under the windows' own noise 2 of 4: a near-tie
+    v4 = dict(v, M3=0.75)
+    own = dict(v4, P3=1.5, P4=1.5)
+    idx2 = pd.DataFrame(_form_rows('family-taum1', {w: v4[w] for w in T4})
+                        + _form_rows('family-taum1', {w: own[w] for w in T4}, 'windows_own_noise'))
+    r = M.form_classes(E179m, idx2, falls, fl, {M.EXPERIMENT: {}}, iv)['classes'][k]['pn_bouton']
+    assert r['has'] and r['has_own'] is False and r['near_tie']
+    idx3 = pd.DataFrame(_form_rows('family-taum1', {w: v4[w] for w in T4})
+                        + _form_rows('family-taum1', {w: v4[w] for w in T4}, 'windows_own_noise'))
+    assert not M.form_classes(E179m, idx3, falls, fl, {M.EXPERIMENT: {}}, iv)['classes'][k]['pn_bouton']['near_tie']
+    # (d) lists the arm with E179's words
+    rec = dict(_rec(0.0), form={s: fc['classes'][k][s] for s in P.FALL_STAGES})
+    o = M.outcome_letters(True, {'family-taum1': rec, 'family-taum3': _rec(0.0), 'fitted-taum1': _rec(0.0),
+                                 'fitted-taum3': _rec(0.0)}, None, form_status='read')
+    assert 'd' in o['beside'] and o['d_status'] == 'read'
+    assert dict(arm='family-taum1', stage='pn_bouton', written=E179m.WRITTEN['no_fall']) in o['d']
+
+
+def test_edit5_a_refused_gate(monkeypatch):
+    from experiments import E179_fall_form as E179m
+
+    def refuse(exact=True):
+        raise PermissionError('planted: no identity record')
+    monkeypatch.setattr(E179m, '_gate', refuse)
+    f = M.form_reads(pd.DataFrame(), log=lambda *a: None)
+    assert f['status'].startswith("not read: E179's gate")
+    recs = {'family-taum1': _rec(0.0, form=['pn_bouton']), 'family-taum3': _rec(0.0), 'fitted-taum1': _rec(0.0),
+            'fitted-taum3': _rec(0.0)}
+    o = M.outcome_letters(True, recs, None, form_status=f['status'])
+    assert o['d_status'].startswith('not read') and 'd' not in o['beside'] and o['d'] == []
+    # from the arms' records where the status is not passed
+    recs['family-taum3'] = dict(_rec(0.0), form=dict(status=f['status']))
+    o = M.outcome_letters(True, recs, None)
+    assert o['d_status'].startswith('not read: family-taum3') and 'd' not in o['beside']
+
+
+def test_edit6_the_flies_traces_against_the_base():
+    flies = dict(lo=0.94, hi=1.23)
+
+    def rows(arm, v):
+        return pd.DataFrame([dict(arm=arm, wiring=w, status='read', ratio=v) for w in T4])
+    for a, b, words in ((1.10, 1.30, 'inside'), (1.35, 1.30, 'outside, as its base is'),
+                        (1.35, 1.10, 'outside, where its base is inside')):
+        tab = pd.concat([rows('family-taum1', a), rows('family', b)])
+        base = M.tnt_record(tab, 'family', T4, flies)
+        r = M.tnt_record(tab, 'family-taum1', T4, flies, base=base)
+        assert r['words'] == words and r['change'] == pytest.approx(a - b) and r['base_t_mean'] == pytest.approx(b)
+        assert r['base_outside'] == (not 0.94 <= b <= 1.23)
+    # no words while either mean is missing
+    tab = pd.concat([rows('family-taum1', 1.3).iloc[:3], rows('family', 1.1)])
+    assert 'words' not in M.tnt_record(tab, 'family-taum1', T4, flies, base=M.tnt_record(tab, 'family', T4, flies))
+    tab = rows('family-taum1', 1.3)
+    r = M.tnt_record(tab, 'family-taum1', T4, flies, base=M.tnt_record(tab, 'family', T4, flies))
+    assert 'words' not in r and r['base_t_mean'] is None and 'change' not in r
+    assert 'base_t_mean' not in M.tnt_record(tab, 'family-taum1', T4, flies)
+
+
+def test_edit7_apl_off_against_the_base(monkeypatch):
+    from kcq import stage_readings as R
+    sc = pd.DataFrame(np.array([[0.0, 3.0], [2.0, 5.0]]), columns=['2h', 'IaA'])
+    rs = (sc >= 2).astype(float)
+
+    class Run:
+        def __init__(self, counts, thr=140.25):
+            self.conditions = {c: dict(spike_counts=counts.copy(), responses=(counts >= 2).astype(float))
+                               for c in R.CONDITIONS}
+            self.info = dict(params_off=dict(fixed_thr=thr, wAPLKC_scale=0.0))
+    runs = {f'{a}_{p}_{w}': Run(sc) for a in ('family', 'family-taum1') for p in ('megamat', 'apl16') for w in T4}
+    monkeypatch.setattr(P, 'load_read_run', lambda tag, dirs=None, windows=True: runs.get(tag))
+    have = set(runs) | {'fitted-taum3_megamat_P3'}
+    tab = M.off_identity_rows(['family-taum1', 'fitted-taum3'], have, log=lambda *a: None)
+    ok = tab[tab.arm == 'family-taum1']
+    assert len(ok) == 8 and (ok.differ == 0).all() and ok.thr_equal.all() and M.off_identity_differ(ok) == []
+    assert tab[tab.arm == 'fitted-taum3'].differ.isna().all()
+    # one changed APL-off count (3 to 4: the responses stay): 1, and the read's tag
+    c2 = sc.copy()
+    c2.iloc[0, 1] = 4.0
+    runs['family-taum1_apl16_M2'] = Run(c2)
+    runs['family-taum1_apl16_M2'].conditions['on'] = dict(spike_counts=sc, responses=rs)
+    logged = []
+    tab = M.off_identity_rows(['family-taum1'], set(runs), log=logged.append)
+    assert tab.set_index('tag').loc['family-taum1_apl16_M2', 'differ'] == 1
+    assert M.off_identity_differ(tab) == ['family-taum1_apl16_M2'] and logged
+    # a threshold that differs: 1
+    runs['family-taum1_apl16_M2'] = Run(sc, thr=140.25000000000003)
+    tab = M.off_identity_rows(['family-taum1'], set(runs), log=lambda *a: None)
+    assert M.off_identity_differ(tab) == ['family-taum1_apl16_M2']
+    assert not tab.set_index('tag').loc['family-taum1_apl16_M2', 'thr_equal']
+
+
+def test_edit7_the_holds_factors_over_the_bases():
+    rows = [dict(arm='family', panel='megamat', wiring=w, pulse=3.0, apl_factor=1.2, thr_factor=2.0) for w in T4]
+    rows += [dict(arm='family', panel='apl16', wiring='P3', pulse=2.0, apl_factor=1.5, thr_factor=4.0)]
+    rows += [dict(arm='family-taum1', panel='megamat', wiring=w, pulse=3.0, apl_factor=3.6, thr_factor=2.0)
+             for w in T4]
+    rows += [dict(arm='family-taum1', panel='apl16', wiring=w, pulse=2.0, apl_factor=6.0, thr_factor=4.0)
+             for w in ('P3', 'P4')]
+    rows += [dict(arm='family-taum1', panel='validation2', wiring='P1', pulse=3.0, apl_factor=2.0, thr_factor=1.0)]
+    d = M.late_rows(pd.DataFrame(rows), ['family', 'family-taum1'])
+    x = d.set_index(['arm', 'panel', 'wiring'])
+    assert x.loc[('family-taum1', 'megamat', 'P3'), 'apl_factor_over_base'] == pytest.approx(3.0)
+    assert x.loc[('family-taum1', 'megamat', 'P3'), 'thr_factor_over_base'] == pytest.approx(1.0)
+    assert x.loc[('family-taum1', 'apl16', 'P3'), 'apl_factor_over_base'] == pytest.approx(4.0)
+    assert x.loc[('family', 'megamat', 'M2'), 'apl_factor_over_base'] == pytest.approx(1.0)
+    # the base's row missing: NaN (the APL16 input on P4; validation2, read at step 2)
+    assert np.isnan(x.loc[('family-taum1', 'apl16', 'P4'), 'apl_factor_over_base'])
+    assert np.isnan(x.loc[('family-taum1', 'validation2', 'P1'), 'thr_factor_over_base'])
