@@ -129,6 +129,38 @@ def test_e176_loader_passes_the_variant(monkeypatch):
     finally:
         S._e176_arms.cache_clear()
 
+
+def test_e177_loader_passes_the_variant(monkeypatch):
+    """E177's source reads an arm through its `load_variant_run`, the arm as its registered variant name in the view of
+    record ('E177:<arm>@record'), on the APL16 panel: the seven arms of parts A, B and C with APL16 reads of their own
+    (not the calyx at 1000 with a depletion at the flies' pulses, E175's, nor the fitted model's arms at 0.5 s, read on
+    megamat alone), on E136's eight wirings; it refuses other names."""
+    import re
+    from experiments import E177_bouton_depletion_pulses as E
+    seen = []
+    monkeypatch.setattr(E, 'load_variant_run', lambda pt: seen.append((pt.arm, pt.panel, pt.wiring)) or 'run')
+    S._e177_arms.cache_clear()
+    try:
+        arms = S._e177_arms()
+        assert arms == ('fitted-dep0.01', 'fitted-dep0.03', 'calyx1000-dep0.01-p05', 'calyx1000-dep0.03-p05',
+                        'calyx1000-p05', 'calyx1000-dep0.01-r3', 'calyx1000-dep0.03-r3')
+        assert S.SOURCES['E177']('fitted-dep0.01', 'P3') == 'run'
+        assert S.SOURCES['E177']('calyx1000-dep0.03-p05', 'real') == 'run'
+        assert seen == [('E177:fitted-dep0.01@record', 'apl16', 'P3'),
+                        ('E177:calyx1000-dep0.03-p05@record', 'apl16', 'real')]
+        for bad in ('calyx1000-dep0.01', 'calyx1000-dep0.03', 'fitted-dep0.01-p05', 'fitted-dep0.03-p05', 'fitted',
+                    'calyx1000', 'family', 'E177:fitted-dep0.01@record', 'fitted_dep0.01'):
+            with pytest.raises(ValueError):
+                S.SOURCES['E177'](bad, 'P3')
+        for arm in arms:
+            name = f'stage__E177__{arm}'
+            assert S.parse_stage(name) == ('E177', arm, None)
+            assert re.fullmatch(r'[A-Za-z0-9_.-]+', name)
+            assert S.wirings('E177', arm) == S.wirings()
+    finally:
+        S._e177_arms.cache_clear()
+
+
 def test_e170_loader_passes_the_point(monkeypatch):
     """E170's source reads the start and the twin's point through its `load_point_run`, the arm as the experiment names
     it ('E170:<arm>'), on the APL16 panel, and refuses the arms that have no APL16 read on the pages."""

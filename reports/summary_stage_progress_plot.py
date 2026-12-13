@@ -107,7 +107,17 @@ The experiments read (`ADAPTERS`; one function each, from the experiment's own c
   only, all hollow; F_a1000_g1 and F_a3141_g1 are E139's F_inhadd1000 and F_inhadd3141, drawn under E139. No point for
   a cell outside a realism band (BK_a1000_g2p4), one whose hold fails (F_a10000_g6), the ten ratio arms (megamat held
   at a ratio other than each wiring's own: another operating point than every megamat value of the plot), nor the
-  family and A1 beside (ruled 2026-12-11 by a Fable subagent, claude-fable-5-2, spawned from viki 12:30).
+  family and A1 beside (ruled 2026-12-11 by a Fable subagent, claude-fable-5-2, spawned from viki 12:30);
+- E177, the depletion at the PN boutons under the weaker normalization, at both pulses: its two depletions at the
+  family's calyx at the additive term 1000 at the 0.5 s pulse (calyx1000-dep0.01-p05, calyx1000-dep0.03-p05), at fixed
+  values and fitted to no flies, on all eight wirings against all the flies, drawn at the level plus the change from
+  the family on the same wirings as E139's F settings are (its score tables' rows of pulse 'half': score_megamat.csv's
+  'all' half in the measure's view, score_panels.csv's strength rows, score_apl16.csv), both hollow by their class
+  (megamat only, read on T against the held-out half); no point for the reads at a flies' pulse (megamat, validation2
+  and the mixtures at 3 s, the APL16 input at 2 s: another reading than the one of every series), for the two arms at
+  the fitted model at 0.5 s (megamat alone, with no held-out panel and no APL16 read, so no realism band at that
+  pulse), nor for calyx1000-p05 (E139's F at 1000 is drawn under E139) (ruled 2026-12-13 by a Fable subagent,
+  claude-fable-5-2, spawned from viki 2026-12-13 11:51).
 Not read either: E147 (a population reading, not a variant of the family) and E148 (saved evaluations re-read).
 Not drawn: E170, the calyx's gains fitted in combination: its constrained fit has no fitted point, the twin's point
 is outside a realism band (on three of eight wirings), its control is a fit to permuted flies (a yardstick), and its
@@ -1376,12 +1386,101 @@ def e174_points() -> List[dict]:
     return out
 
 
+E177_BASES = {'calyx1000': "the family's calyx at the additive term 1000", 'fitted': 'the fitted model (A1)'}
+# the base whose arms at 0.5 s have points, and its own reading there (E139's F at 1000, the change beside)
+E177_CALYX = 'calyx1000'
+E177_OWN_BASE = "the family's calyx at the additive term 1000 (E139's F at 1000)"
+E177_FLIES = ("read at a flies' pulse (megamat, validation2 and the mixtures at 3 s, the APL16 input at 2 s): another "
+              "reading than the one of every series, the model's 0.5 s pulse")
+E177_FITTED_HALF = ('megamat alone at 0.5 s, with no held-out panel and no APL16 read, so no realism band at that '
+                    "pulse (E176's ruling for its twins)")
+E177_BASE_TWIN = ("the base's twin on the APL16 input at 0.5 s through this path, a reference of the depletion's own "
+                  "change: E139's F at 1000 is drawn under E139")
+E177_REFS_HALF = {'family': "the reference of its classes at 0.5 s: the series' level, drawn under E134",
+                  'calyx1000': "the base of its calyx's arms at 0.5 s: E139's F at 1000, drawn under E139",
+                  'fitted': "the base of its fitted model's arms at 0.5 s: E136's A1, drawn under E136"}
+
+
+def _e177_label(arm: str, r: dict) -> str:
+    """An E177 arm's label: its base, its depletion by its steady state (release probability times recovery, the
+    release probability at the recovery over 1 s) and a slowed recovery, its pulse, and its name."""
+    words = [E177_BASES.get(str(r.get('base')), str(r.get('base')))]
+    steady = r.get('steady_product')
+    if steady is None and r.get('bouton_ves_p') is not None:
+        steady = float(r['bouton_ves_p']) * float(r.get('bouton_tau_r') or 1.0)
+    if steady is not None:
+        words.append(f'with the depletion at {float(steady):g}')
+        if r.get('slowed'):
+            words.append(f"its recovery slowed to {float(r['bouton_tau_r']):g} s")
+    words.append('at the 0.5 s pulse' if r.get('pulse') is not None else "at the flies' pulses")
+    return f"{', '.join(words)} ({arm})"
+
+
+def e177_points() -> List[dict]:
+    """E177's two depletions at the family's calyx at the additive term 1000 at the 0.5 s pulse, at fixed values and
+    fitted to no flies, read as E139's F settings are: on all eight wirings against all the flies, at the level plus the
+    change from the family on the same wirings (its score tables' rows of pulse 'half': score_megamat.csv's 'all' half
+    in the measure's view, score_panels.csv's strength rows, score_apl16.csv), both hollow by their class (classes.json's
+    `classes.half[arm].e139.cls`, read on T against the held-out half), with the change from their own base (E139's F
+    at 1000, on the same wirings and flies) beside in the popup. No point for a hold that fails or a read outside a
+    realism band; none for the reads at a flies' pulse (`classes.flies` and `slowed`: another reading than the one of
+    every series), for the fitted model's two arms at 0.5 s (megamat alone, with no held-out panel and no APL16 read,
+    so no realism band at that pulse), for calyx1000-p05 (the base's twin on the APL16 input) nor for the references
+    (ruled 2026-12-13 by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-13 11:51)."""
+    d = RESULTS / 'E177_bouton_depletion_pulses'
+    cl = json.loads((d / 'classes.json').read_text())
+    mega, pan, apl = (pd.read_csv(d / f) for f in ('score_megamat.csv', 'score_panels.csv', 'score_apl16.csv'))
+    mega = mega[(mega.pulse.astype(str) == 'half') & (mega.views.astype(str) == 'measure')]
+    pan = pan[(pan.pulse.astype(str) == 'half') & (pan.views.astype(str) == 'strength')]
+    apl = apl[apl.pulse.astype(str) == 'half']
+    lv, spreads = levels(), (cl.get('spreads') or {}).get('half') or {}
+    refs = (cl.get('refs') or {}).get('half') or {}
+    family, own_ref = refs.get('family', 'family'), refs.get(E177_CALYX, 'F_inhadd1000')
+    flags_half = (cl.get('realism_flags') or {}).get('half') or {}
+    failed = [str(t) for t in cl.get('failed_holds') or []]
+    out = []
+    for arm, r in ((cl.get('classes') or {}).get('half') or {}).items():
+        label, name = _e177_label(arm, r), str(r.get('name') or f'E177:{arm}@record')
+        if str(r.get('base')) != E177_CALYX:
+            out.append(_undrawn('E177', label, E177_FITTED_HALF))
+            continue
+        e = r.get('e139') or {}
+        cls, reasons = e.get('cls'), list(e.get('reasons') or [])
+        fails = _hold_fails(reasons) + [t for t in failed if t.startswith(f'{arm}_')]
+        if fails:
+            out.append(_undrawn('E177', label, NOT_HELD + ': ' + '; '.join(fails)))
+            continue
+        flags = [f'{w}: {f}' for w, f in (flags_half.get(name) or {}).items() if f] or _flags(apl, name)
+        if flags:
+            out.append(_undrawn('E177', label, 'outside the realism bands: ' + flags[0]))
+            continue
+        hw = _class_hollow(cls, reasons)
+        comps = _table_comps(mega, pan, apl, name, family, WIRINGS, 'all', spreads, ALL8, ALL8_PANEL,
+                             'all eight wirings (fitted to none)', key='name')
+        own = {k: (c, E177_OWN_BASE) for k, (c, _) in
+               _table_comps(mega, pan, apl, name, own_ref, WIRINGS, 'all', spreads, ALL8, ALL8_PANEL,
+                            'all eight wirings (fitted to none)', key='name').items()}
+        out += _emit('E177', label, comps, lv, True, '', {'*': hw} if hw else None,
+                     f'{cls} (its class, read on T against the held-out half)', fitted=False, own=own)
+    for arm, r in [*((cl.get('classes') or {}).get('flies') or {}).items(), *(cl.get('slowed') or {}).items()]:
+        out.append(_undrawn('E177', _e177_label(arm, r), E177_FLIES))
+    if cl.get('base_twin_half'):
+        twin = str(cl['base_twin_half'])
+        out.append(_undrawn('E177', f"{E177_BASES[E177_CALYX]}, on the APL16 input at the 0.5 s pulse ({twin})",
+                            E177_BASE_TWIN))
+    for key, ref in refs.items():
+        out.append(_undrawn('E177', f'{ref} (reference, 0.5 s)', E177_REFS_HALF.get(key, 'a reference of its classes')))
+    for key, ref in ((cl.get('refs') or {}).get('flies') or {}).items():
+        out.append(_undrawn('E177', f"{ref} (reference, the flies' pulses)", 'a reference of its classes, ' + E177_FLIES))
+    return out
+
+
 ADAPTERS: Dict[str, Callable[[], List[dict]]] = {'E134': e134_points, 'E135': e135_points, 'E136': e136_points,
                                                  'E139': e139_points, 'E141': e141_points, 'E142': e142_points,
                                                  'E144': e144_points, 'E145': e145_points, 'E149': e149_points,
                                                  'E161': e161_points, 'E162': e162_points, 'E163': e163_points,
                                                  'E164': e164_points, 'E167': e167_points,
-                                                 'E174': e174_points}
+                                                 'E174': e174_points, 'E177': e177_points}
 # the canonical names (CLAUDE.md), for an experiment not yet in the index as completed
 CANONICAL = {'E134': 'the models as populations at every recorded stage',
              'E135': 'the antennal lobe held to the recorded PN dendrites',
@@ -1404,7 +1503,8 @@ CANONICAL = {'E134': 'the models as populations at every recorded stage',
                      "and over a KC's claws in the best family, with the two leads of the KC-specific gains checked",
              'E167': "the inhibition among KCs by calyx neighbourhood, and the features of the hemibrain's matrix moved "
                      "into the male CNS's two calyces",
-             'E174': "the PN stage without its lateral term, along its gain, with APL's strength read under it"}
+             'E174': "the PN stage without its lateral term, along its gain, with APL's strength read under it",
+             'E177': 'the depletion at the PN boutons under the weaker normalization, at both pulses'}
 
 
 def floors() -> Dict[str, float]:

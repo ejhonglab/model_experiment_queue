@@ -41,6 +41,10 @@ the APL16 Summary's buttons read them. A name is one of:
   - 'E176': threshold accommodation's arms at the flies' pulses ('<base>-a<tau in ms><h|t>', e.g. 'calyx1000-a500t',
     and 'calyx1000-kk0-a500t'), the APL16 input at its 2 s pulse, by its `load_variant_run`: step 1's arms on T's four
     wirings, step 2's two on E136's eight.
+  - 'E177': the depletion's arms with APL16 reads of their own ('fitted-dep0.01', 'fitted-dep0.03' and the slowed
+    'calyx1000-dep0.0x-r3' at the APL16 input's 2 s pulse; 'calyx1000-dep0.0x-p05' and 'calyx1000-p05' at 0.5 s), by
+    its `load_variant_run` on E136's eight wirings; the calyx at 1000 with a depletion at 2 s is E175's
+    ('calyx1000-dep0.01', 'calyx1000-dep0.03').
 The figures go to <shared>/results/apl_effect/matrices/<name>.png, where the page builder embeds them.
 
 A stage-target figure is drawn once and kept (STAGE_INDEX records its label and the wirings read; saved runs do not
@@ -221,6 +225,28 @@ def _e176_loader(arm: str, wiring: str):
     return E.load_variant_run(SimpleNamespace(arm=E.variant_name(arm), panel=APL16, wiring=wiring))
 
 
+@functools.lru_cache(maxsize=1)
+def _e177_arms() -> Tuple[str, ...]:
+    """E177's arms with APL16 reads of their own: those of parts A, B and C whose groups' panels hold the APL16 input
+    (PART_GROUPS), named by `make_spec`. The calyx at 1000 with a depletion at the flies' pulses is E175's arm on the
+    APL16 input (E175's source), and the fitted model's arms at 0.5 s were read on megamat alone."""
+    from experiments import E177_bouton_depletion_pulses as E
+    names = [E.make_spec(base, steady, slowed, pulse).name
+             for part in ('A', 'B', 'C') for base, steady, slowed, pulse, panels in E.PART_GROUPS[part]
+             if APL16 in panels]
+    return tuple(dict.fromkeys(names))
+
+
+def _e177_loader(arm: str, wiring: str):
+    """An E177 arm's own APL16 read on a wiring (`_e177_arms`), by its `load_variant_run` with the arm as its
+    registered variant name in the view of record ('E177:<arm>@record'); None if absent."""
+    from experiments import E177_bouton_depletion_pulses as E
+    arms = _e177_arms()
+    if arm not in arms:
+        raise ValueError(f'{arm!r}: not one of E177\'s arms with APL16 reads of their own {arms}')
+    return E.load_variant_run(SimpleNamespace(arm=E.variant_name(arm), panel=APL16, wiring=wiring))
+
+
 SOURCES: Dict[str, Callable[[str, str], object]] = {
     'E136': _e136_loader,
     'E135': _e135_loader,
@@ -242,6 +268,7 @@ SOURCES: Dict[str, Callable[[str, str], object]] = {
     'E174': _variant_loader('E174_pn_gain_ladder'),
     'E175': _e175_loader,
     'E176': _e176_loader,
+    'E177': _e177_loader,
 }
 
 

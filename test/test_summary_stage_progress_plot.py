@@ -931,6 +931,116 @@ def test_e174_on_its_shared_tables():
                                     abs=1e-12)
 
 
+def _e177_rec(arm, base, cls, pulse=0.5, steady=0.01, slowed=False, reasons=()):
+    tau = 3.0 if slowed else 1.0
+    return dict(name=f'E177:{arm}@record', base=base, steady_product=steady, bouton_ves_p=steady / tau,
+                bouton_tau_r=tau, pulse=pulse, slowed=slowed, status='read',
+                e139=dict(cls=cls, reasons=list(reasons)))
+
+
+def test_e177_calyx_depletions_at_half_on_all_wirings_and_the_rest_without_a_point(results):
+    def n(a):
+        return f'E177:{a}@record'
+    half = {'calyx1000-dep0.01-p05': _e177_rec('calyx1000-dep0.01-p05', 'calyx1000', 'megamat only'),
+            'calyx1000-dep0.03-p05': _e177_rec('calyx1000-dep0.03-p05', 'calyx1000', 'megamat only', steady=0.03),
+            # planted: one outside a realism band, one whose hold fails
+            'calyx1000-dep0.02-p05': _e177_rec('calyx1000-dep0.02-p05', 'calyx1000', 'megamat only', steady=0.02),
+            'calyx1000-dep0.04-p05': _e177_rec('calyx1000-dep0.04-p05', 'calyx1000', 'no class', steady=0.04),
+            'fitted-dep0.01-p05': _e177_rec('fitted-dep0.01-p05', 'fitted', "strength at another view's cost")}
+    flies = {'calyx1000-dep0.01': _e177_rec('calyx1000-dep0.01', 'calyx1000', 'megamat only', pulse=None),
+             'fitted-dep0.01': _e177_rec('fitted-dep0.01', 'fitted', 'holds', pulse=None)}
+    slowed = {'calyx1000-dep0.01-r3': _e177_rec('calyx1000-dep0.01-r3', 'calyx1000', 'megamat only', pulse=None,
+                                                slowed=True)}
+    cl = dict(spreads=dict(half=SPREADS, flies=SPREADS), classes=dict(half=half, flies=flies), slowed=slowed,
+              refs=dict(half=dict(family='family', calyx1000='F_inhadd1000', fitted='A1'),
+                        flies=dict(family=n('family'), calyx1000=n('calyx1000'), fitted=n('fitted'))),
+              base_twin_half='calyx1000-p05', failed_holds=['calyx1000-dep0.04-p05_megamat_P3'],
+              realism_flags=dict(flies={}, half={n('calyx1000-dep0.02-p05'): {'P1': 'response rate ρ, APL on, 0.30'}}))
+    d1, d3 = n('calyx1000-dep0.01-p05'), n('calyx1000-dep0.03-p05')
+    # pulse 'half' in the measure's view on the 'all' half is read; the held-out half, the flies' pulses and the view
+    # over all three are not
+    rows = {'family': 1.0, 'F_inhadd1000': 0.96, d1: 0.94, d3: 0.92}
+    mega = pd.concat([_mega(rows, key='name', halves=('all',)).assign(pulse='half', views='measure'),
+                      _mega({k: 5.0 for k in rows}, key='name', halves=('held',)).assign(pulse='half', views='measure'),
+                      _mega({'family': 1.0, d1: 0.3}, key='name', halves=('all',)).assign(pulse='half', views='all'),
+                      _mega({'family': 1.0, d1: 0.5}, key='name', halves=('all',)).assign(pulse='flies',
+                                                                                          views='measure')])
+    pan = pd.concat([_panels({'family': 1.0, 'F_inhadd1000': 1.02, d1: 1.05, d3: 1.01}).assign(pulse='half',
+                                                                                               views='strength'),
+                     _panels({'family': 1.0, d1: 2.0}).assign(pulse='half', views='all'),
+                     _panels({'family': 1.0, d1: 0.2}).assign(pulse='flies', views='strength')])
+    apl = pd.concat([_apl({'family': 0.06, 'F_inhadd1000': 0.065, d1: 0.07, d3: 0.08}).assign(pulse='half'),
+                     _apl({'family': 0.06, d1: 0.2}).assign(pulse='flies')])
+    _write(results / 'E177_bouton_depletion_pulses', {'classes.json': cl, 'score_megamat.csv': mega,
+                                                      'score_panels.csv': pan, 'score_apl16.csv': apl})
+    pts = S.e177_points()
+    lab = {a: S._e177_label(a, r) for a, r in [*half.items(), *flies.items(), *slowed.items()]}
+    assert lab['calyx1000-dep0.01-p05'] == ("the family's calyx at the additive term 1000, with the depletion at 0.01, "
+                                            "at the 0.5 s pulse (calyx1000-dep0.01-p05)")
+    assert lab['calyx1000-dep0.01-r3'] == ("the family's calyx at the additive term 1000, with the depletion at 0.01, "
+                                           "its recovery slowed to 3 s, at the flies' pulses (calyx1000-dep0.01-r3)")
+    # fitted to no flies: all eight wirings against all the flies, the level plus the change from the family; hollow by
+    # its class, no bar, and its change from its own base (E139's F at 1000) beside in the popup
+    p = _pt(pts, lab['calyx1000-dep0.01-p05'], 'stage_error')
+    assert p['drawn'] and not p['filled'] and p['value'] == pytest.approx(0.9 - 0.06) and p['reading'] == S.ALL8
+    assert p['why'].startswith('megamat only: not a hold')
+    fp = json.loads(p['popup'])
+    assert fp['bar'] is None and fp['family'] == pytest.approx(1.0) and fp['change'] == pytest.approx(-0.06)
+    assert fp['own_change'] == pytest.approx(-0.02) and "E139's F at 1000" in fp['own_base']
+    assert fp['cls'] == 'megamat only (its class, read on T against the held-out half)'
+    assert _pt(pts, lab['calyx1000-dep0.01-p05'], 'kc_soma')['value'] == pytest.approx(0.8 - 0.06)
+    v = _pt(pts, lab['calyx1000-dep0.01-p05'], 'validation2')
+    assert v['value'] == pytest.approx(1.0 + 0.05) and v['reading'] == S.ALL8_PANEL
+    assert json.loads(v['popup'])['own_change'] == pytest.approx(0.03)
+    assert _pt(pts, lab['calyx1000-dep0.01-p05'], 'apl_loss')['value'] == pytest.approx(0.06 + 0.01)
+    assert _pt(pts, lab['calyx1000-dep0.03-p05'], 'stage_error')['value'] == pytest.approx(0.9 - 0.08)
+    # outside a realism band, a hold that fails, the fitted model at 0.5 s, the flies' pulses, the slowed arms, the
+    # base's twin and the references: no point
+    assert 'realism' in _pt(pts, lab['calyx1000-dep0.02-p05'], 'stage_error')['why']
+    assert _pt(pts, lab['calyx1000-dep0.04-p05'], 'stage_error')['why'].startswith(S.NOT_HELD)
+    assert _pt(pts, lab['fitted-dep0.01-p05'], 'stage_error')['why'] == S.E177_FITTED_HALF
+    for a in (*flies, *slowed):
+        assert _pt(pts, lab[a], 'stage_error')['why'] == S.E177_FLIES
+    twin = [p for p in pts if p['variant'].endswith('(calyx1000-p05)')]
+    assert len(twin) == 1 and twin[0]['why'] == S.E177_BASE_TWIN and not twin[0]['drawn']
+    refs = [p for p in pts if '(reference' in p['variant']]
+    assert len(refs) == 6 and not any(p['drawn'] for p in refs)
+    assert {p['variant'] for p in pts if p['drawn']} == {lab['calyx1000-dep0.01-p05'], lab['calyx1000-dep0.03-p05']}
+    assert not any(p['filled'] for p in pts)
+
+
+@pytest.mark.skipif(not (S.RESULTS / 'E177_bouton_depletion_pulses' / 'classes.json').exists(),
+                    reason='the shared results are not mounted')
+def test_e177_on_its_shared_tables():
+    """On E177's own tables: its score tables on T against the held-out half at 0.5 s reproduce its classes there (the
+    route of E139's settings); the two depletions at the calyx at 1000 at 0.5 s are drawn, both hollow ('megamat
+    only'), each at the level plus its change from the family on all eight wirings; the other 15 rows have no point."""
+    d = S.RESULTS / 'E177_bouton_depletion_pulses'
+    cl = json.loads((d / 'classes.json').read_text())
+    mega, pan = pd.read_csv(d / 'score_megamat.csv'), pd.read_csv(d / 'score_panels.csv')
+    mega = mega[(mega.pulse == 'half') & (mega.views == 'measure')]
+    pan = pan[(pan.pulse == 'half') & (pan.views == 'strength')]
+    arms = [a for a, r in cl['classes']['half'].items() if r['base'] == S.E177_CALYX]
+    assert sorted(arms) == ['calyx1000-dep0.01-p05', 'calyx1000-dep0.03-p05']
+    for a in arms:
+        r = cl['classes']['half'][a]
+        comps = S._table_comps(mega, pan, pd.DataFrame(), r['name'], 'family', S.T_WIRINGS, 'held',
+                               cl['spreads']['half'], 'T', 'T', 'T', key='name')
+        for k, (c, _) in S._class_comps(r['e139']).items():
+            assert comps[k][0]['change'] == pytest.approx(c['change'], abs=1e-12), (a, k)
+            assert comps[k][0]['se'] == pytest.approx(c['se'], abs=1e-12), (a, k)
+    pts = pd.DataFrame(S.e177_points())
+    drawn = pts[pts.drawn]
+    lab = {a: S._e177_label(a, cl['classes']['half'][a]) for a in arms}
+    assert set(drawn.variant) == set(lab.values()) and not pts.filled.any()
+    assert set(drawn.series) == set(S.SERIES) and (drawn.groupby('variant').size() == len(S.SERIES)).all()
+    assert all(w.startswith('megamat only: not a hold') for w in drawn.why)
+    lv = S.levels()
+    for r in drawn.itertuples():
+        assert r.value == pytest.approx(lv[r.series] + json.loads(r.popup)['change'], abs=1e-12)
+    assert len(pts[~pts.drawn].variant.unique()) == 2 + 4 + 2 + 1 + 3 + 3
+
+
 def test_only_a_hold_fills():
     assert S._class_hollow('holds') is None
     for cls in ('megamat only', "one stage at another's cost", "strength at another view's cost", 'does not improve'):
