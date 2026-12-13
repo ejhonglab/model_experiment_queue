@@ -217,6 +217,9 @@ PARAMS_TABLES = {
     # E178: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv and
     # score_*.csv tables are the reads' records and readings
     'E178_additive_term_pulses': ('variants.csv',),
+    # E181: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv and
+    # score_*.csv tables are the reads' records and readings
+    'E181_bound_and_depletion_terms': ('variants.csv',),
 }
 
 # experiments whose step folders repeat their files' names: per folder pattern (fnmatch on the file's folder under
@@ -409,6 +412,20 @@ IN_PLACE = {
                                   'definitions are in the lock (results/E178_additive_term_pulses/lock.json), the '
                                   'identities are records in results/E178_additive_term_pulses/identity_<code '
                                   'digest>.json'),
+    'E181_bound_and_depletion_terms': ('every read in read/ (tag <arm>_<panel>_<wiring>; the arm a base, fitted '
+                                       '(E136\'s A1 at its classed point) or BK-a3141-g1 (E174\'s cell BK_a3141_g1, '
+                                       'the fitted model\'s calyx at the additive term 3141, E178\'s arm), with '
+                                       'bouton depletion -dep0.01 / -dep0.02 / -dep0.03 (release probability over '
+                                       'a recovery of 1 s) or -dep0.01-r0.2 (0.05 over 0.2 s; bouton_ves_p and '
+                                       'bouton_tau_r in params.csv) and / or a bound, -ceil3 (E175\'s firing ceiling: '
+                                       'kc_refractory_period, kc_adapt_inc, kc_adapt_tau) or -a500t (E176\'s '
+                                       'threshold accommodation: kc_accom_k, kc_accom_tau), -p05 at the 0.5 s '
+                                       'pulse; the panel megamat at 3 s, apl16 at 2 s, validation2 or mixtures at '
+                                       '3 s; the wiring real, P1 to P4 or M1 to M3), in E175\'s layout (every stage '
+                                       'over each named window, the spike times); the definitions are in the lock '
+                                       '(results/E181_bound_and_depletion_terms/lock.json), the identities are '
+                                       'records in results/E181_bound_and_depletion_terms/identity_<code '
+                                       'digest>.json'),
 }
 # folders of outputs withheld from queue work (e.g. E97's withheld_2026-11-15/, built from connectome tables that queue
 # work does not use; CLAUDE.md, "Connectome data"): never copied, at any depth

@@ -3,79 +3,968 @@
  "part": "lock",
  "script": "experiments/E181_bound_and_depletion_terms.py",
  "entry": "experiment_priorities.md item E181 (notes/new_directions_2026-12-13.md; planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-13 12:44; moved by viki 2026-12-13 13:06 under the idle-host rule on viki's brief of 2026-12-13 12:44; claimed by hal 2026-12-13 13:07)",
+ "plan_note": "notes/new_directions_2026-12-13.md",
  "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-13 12:44",
  "canonical_name": "a bound on the late firing and the depletion at the fitted model's calyx, at two additive terms",
- "draft": true,
- "draft_note": "the lock's skeleton, committed with the script's stub: `--part lock` makes the lock record and replaces it before step 0, part I or any read; require_lock refuses a draft",
- "bases": [
-  "fitted",
-  "BK-a3141-g1"
- ],
+ "commits": {
+  "queue_commit": "a45b2f38a42bd6aaee93a4f82324331f52096f44",
+  "queue_dirty": true,
+  "pyolfsysm_commit": "cde8ac3f25a4521cde33a62b987e46c966b16003",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ },
+ "bases": {
+  "fitted": {
+   "z": {
+    "aplpn": -1.8640963510369546,
+    "kckc": 1.1748794887777576,
+    "inhadd": 3.477822174445807,
+    "inhsc": 0.08950048164176685
+   },
+   "e175_base": "fitted",
+   "source": "E175's lock",
+   "description": "the fitted model's point: E136's A1 at its classed point on strength by odor (pn_inhadd 1017, PN gain x1.09, APL->bouton x0.155, KC-KC x3.24)"
+  },
+  "calyx1000": {
+   "z": {
+    "aplpn": 0.0,
+    "kckc": 0.0,
+    "inhadd": 3.4606671705548937,
+    "inhsc": 0.0
+   },
+   "e175_base": "calyx1000",
+   "source": "E175's lock",
+   "description": "the family's calyx at the additive term 1000 of the antennal lobe's normalization (E139's F_inhadd1000: pn_inhadd 1000, pn_inhsc by E77's inhsc_for, the family's calyx factors)"
+  },
+  "BK-a3141-g1": {
+   "z": {
+    "aplpn": -1.8643301620628905,
+    "kckc": 1.1755733298042381,
+    "inhadd": 4.605208391111403,
+    "inhsc": 0.0
+   },
+   "e175_base": "fitted",
+   "source": "E178's lock (E174's BK_a3141_g1: Cell.z)",
+   "description": "E174's BK_a3141_g1: the fitted model's two factors, APL->bouton x0.155 and KC-KC x3.24, the antennal lobe's additive term 3141 (pn_inhadd), the PN gain x1 on E77's inhsc_for (pn_inhsc), at the flies' pulse",
+   "pn_inhadd": 3141.0,
+   "pn_inhsc": 932.9963506606844
+  }
+ },
  "depletions": {
-  "dep0.01": [
-   0.01,
-   1.0
-  ],
-  "dep0.02": [
-   0.02,
-   1.0
-  ],
-  "dep0.03": [
-   0.03,
-   1.0
-  ],
-  "dep0.01-r0.2": [
-   0.05,
-   0.2
-  ]
+  "dep0.01": {
+   "bouton_ves_p": 0.01,
+   "bouton_tau_r": 1.0,
+   "steady": 0.01
+  },
+  "dep0.02": {
+   "bouton_ves_p": 0.02,
+   "bouton_tau_r": 1.0,
+   "steady": 0.02
+  },
+  "dep0.03": {
+   "bouton_ves_p": 0.03,
+   "bouton_tau_r": 1.0,
+   "steady": 0.03
+  },
+  "dep0.01-r0.2": {
+   "bouton_ves_p": 0.05,
+   "bouton_tau_r": 0.2,
+   "steady": 0.010000000000000002
+  }
  },
  "bounds": {
-  "ceil3": [
-   [
-    "kc_refractory_period",
-    0.003
-   ],
-   [
-    "kc_adapt_inc",
-    0.1113973859994802
-   ],
-   [
-    "kc_adapt_tau",
-    3.0
-   ]
-  ],
-  "a500t": [
-   [
-    "kc_accom_k",
-    5.424690937011326
-   ],
-   [
-    "kc_accom_tau",
-    0.5
-   ]
-  ]
+  "ceil3": {
+   "kws": {
+    "kc_adapt_inc": 0.1113973859994802,
+    "kc_adapt_tau": 3.0,
+    "kc_refractory_period": 0.003
+   },
+   "description": "the firing ceiling (E175's ceil3): a 3 ms refractory period and an adaptation of 0.1114 of the threshold per spike, decaying over 3 s"
+  },
+  "a500t": {
+   "kws": {
+    "kc_accom_k": 5.424690937011326,
+    "kc_accom_tau": 0.5
+   },
+   "description": "threshold accommodation at E176's passing point a500t: k 5.42 over 500 ms"
+  }
  },
- "arms": {
-  "fitted": [
-   "dep0.01-r0.2",
-   "dep0.02",
-   "ceil3",
-   "a500t",
-   "dep0.01 with ceil3",
-   "dep0.01 with a500t"
+ "arms": [
+  {
+   "name": "fitted-dep0.01-r0.2",
+   "base": "fitted",
+   "e175_base": "fitted",
+   "depletion": "dep0.01-r0.2",
+   "bound": "",
+   "pulse": null,
+   "pulse_key": "flies",
+   "kws": {
+    "bouton_ves_p": 0.05,
+    "bouton_tau_r": 0.2
+   },
+   "reference": "fitted"
+  },
+  {
+   "name": "fitted-dep0.02",
+   "base": "fitted",
+   "e175_base": "fitted",
+   "depletion": "dep0.02",
+   "bound": "",
+   "pulse": null,
+   "pulse_key": "flies",
+   "kws": {
+    "bouton_ves_p": 0.02,
+    "bouton_tau_r": 1.0
+   },
+   "reference": "fitted"
+  },
+  {
+   "name": "fitted-ceil3",
+   "base": "fitted",
+   "e175_base": "fitted",
+   "depletion": "",
+   "bound": "ceil3",
+   "pulse": null,
+   "pulse_key": "flies",
+   "kws": {
+    "kc_adapt_inc": 0.1113973859994802,
+    "kc_adapt_tau": 3.0,
+    "kc_refractory_period": 0.003
+   },
+   "reference": "fitted"
+  },
+  {
+   "name": "fitted-a500t",
+   "base": "fitted",
+   "e175_base": "fitted",
+   "depletion": "",
+   "bound": "a500t",
+   "pulse": null,
+   "pulse_key": "flies",
+   "kws": {
+    "kc_accom_k": 5.424690937011326,
+    "kc_accom_tau": 0.5
+   },
+   "reference": "fitted"
+  },
+  {
+   "name": "fitted-dep0.01-ceil3",
+   "base": "fitted",
+   "e175_base": "fitted",
+   "depletion": "dep0.01",
+   "bound": "ceil3",
+   "pulse": null,
+   "pulse_key": "flies",
+   "kws": {
+    "bouton_ves_p": 0.01,
+    "bouton_tau_r": 1.0,
+    "kc_adapt_inc": 0.1113973859994802,
+    "kc_adapt_tau": 3.0,
+    "kc_refractory_period": 0.003
+   },
+   "reference": "fitted-dep0.01"
+  },
+  {
+   "name": "fitted-dep0.01-a500t",
+   "base": "fitted",
+   "e175_base": "fitted",
+   "depletion": "dep0.01",
+   "bound": "a500t",
+   "pulse": null,
+   "pulse_key": "flies",
+   "kws": {
+    "bouton_ves_p": 0.01,
+    "bouton_tau_r": 1.0,
+    "kc_accom_k": 5.424690937011326,
+    "kc_accom_tau": 0.5
+   },
+   "reference": "fitted-dep0.01"
+  },
+  {
+   "name": "BK-a3141-g1-dep0.01",
+   "base": "BK-a3141-g1",
+   "e175_base": "fitted",
+   "depletion": "dep0.01",
+   "bound": "",
+   "pulse": null,
+   "pulse_key": "flies",
+   "kws": {
+    "bouton_ves_p": 0.01,
+    "bouton_tau_r": 1.0
+   },
+   "reference": "BK-a3141-g1"
+  },
+  {
+   "name": "BK-a3141-g1-dep0.03",
+   "base": "BK-a3141-g1",
+   "e175_base": "fitted",
+   "depletion": "dep0.03",
+   "bound": "",
+   "pulse": null,
+   "pulse_key": "flies",
+   "kws": {
+    "bouton_ves_p": 0.03,
+    "bouton_tau_r": 1.0
+   },
+   "reference": "BK-a3141-g1"
+  },
+  {
+   "name": "BK-a3141-g1-ceil3",
+   "base": "BK-a3141-g1",
+   "e175_base": "fitted",
+   "depletion": "",
+   "bound": "ceil3",
+   "pulse": null,
+   "pulse_key": "flies",
+   "kws": {
+    "kc_adapt_inc": 0.1113973859994802,
+    "kc_adapt_tau": 3.0,
+    "kc_refractory_period": 0.003
+   },
+   "reference": "BK-a3141-g1"
+  },
+  {
+   "name": "BK-a3141-g1-a500t",
+   "base": "BK-a3141-g1",
+   "e175_base": "fitted",
+   "depletion": "",
+   "bound": "a500t",
+   "pulse": null,
+   "pulse_key": "flies",
+   "kws": {
+    "kc_accom_k": 5.424690937011326,
+    "kc_accom_tau": 0.5
+   },
+   "reference": "BK-a3141-g1"
+  }
+ ],
+ "arm_order": [
+  "fitted-dep0.01-r0.2",
+  "fitted-dep0.02",
+  "fitted-ceil3",
+  "fitted-a500t",
+  "fitted-dep0.01-ceil3",
+  "fitted-dep0.01-a500t",
+  "BK-a3141-g1-dep0.01",
+  "BK-a3141-g1-dep0.03",
+  "BK-a3141-g1-ceil3",
+  "BK-a3141-g1-a500t"
+ ],
+ "kwargs_checks": {
+  "dep0.01": {
+   "mine": {
+    "bouton_ves_p": 0.01,
+    "bouton_tau_r": 1.0
+   },
+   "e177": {
+    "bouton_ves_p": 0.01,
+    "bouton_tau_r": 1.0
+   },
+   "same": true
+  },
+  "dep0.02": {
+   "mine": {
+    "bouton_ves_p": 0.02,
+    "bouton_tau_r": 1.0
+   },
+   "e177": {
+    "bouton_ves_p": 0.02,
+    "bouton_tau_r": 1.0
+   },
+   "same": true
+  },
+  "dep0.03": {
+   "mine": {
+    "bouton_ves_p": 0.03,
+    "bouton_tau_r": 1.0
+   },
+   "e177": {
+    "bouton_ves_p": 0.03,
+    "bouton_tau_r": 1.0
+   },
+   "same": true
+  },
+  "dep0.01-r0.2": {
+   "steady": 0.010000000000000002,
+   "steady_dep0_01": 0.01,
+   "default_tau_r": 0.2,
+   "same": true
+  },
+  "ceil3": {
+   "mine": {
+    "kc_adapt_inc": 0.1113973859994802,
+    "kc_adapt_tau": 3.0,
+    "kc_refractory_period": 0.003
+   },
+   "e175": {
+    "kc_refractory_period": 0.003,
+    "kc_adapt_inc": 0.1113973859994802,
+    "kc_adapt_tau": 3.0
+   },
+   "e175_lock": {
+    "kws": {
+     "kc_refractory_period": 0.003,
+     "kc_adapt_inc": 0.1113973859994802,
+     "kc_adapt_tau": 3.0
+    },
+    "source": "E82's B2_fit0_tau3 (fit0's refractory period and adaptation step, E76's fit 0; the adaptation over 3 s)",
+    "description": "the firing ceiling: a 3 ms refractory period and an adaptation of 0.1114 of the threshold per spike, decaying over 3 s"
+   },
+   "same": true
+  },
+  "a500t": {
+   "mine": {
+    "kc_accom_k": 5.424690937011326,
+    "kc_accom_tau": 0.5
+   },
+   "e176_point": {
+    "name": "a500t",
+    "k": 5.424690937011326,
+    "tau": 0.5,
+    "target": "t",
+    "words": "falls to a tenth"
+   },
+   "e176": {
+    "kc_accom_k": 5.424690937011326,
+    "kc_accom_tau": 0.5
+   },
+   "same": true,
+   "rounds_to_entry": true
+  }
+ },
+ "runner": {
+  "script": "experiments/E175_flies_pulse_stages.py",
+  "lock_sha256": "72943f0dbd0bfd5f992a9ec7d43ccd6b82d03a8e4279fbbc4dad6b4ecbfd3b94",
+  "rulings_sha256": "e61dba0b8d27a54a9e42239ce88a5d9dd3a025c0bd5b8469c50fd30061aa5096",
+  "pulses": {
+   "megamat": 3.0,
+   "apl16": 2.0,
+   "validation2": 3.0,
+   "mixtures": 3.0
+  },
+  "tail": 0.25,
+  "windows": {
+   "megamat": {
+    "windows": {
+     "onset": [
+      0.0,
+      0.5
+     ],
+     "early": [
+      0.5,
+      1.0
+     ],
+     "mid": [
+      1.0,
+      2.0
+     ],
+     "late": [
+      2.0,
+      3.0
+     ],
+     "remy": [
+      0.5,
+      2.5
+     ],
+     "record": [
+      0.5,
+      3.0
+     ],
+     "lab": [
+      0.0,
+      3.0
+     ]
+    },
+    "record": {
+     "pn": "lab",
+     "bouton": "record",
+     "claw": "record",
+     "apl": "record"
+    }
+   },
+   "apl16": {
+    "windows": {
+     "onset": [
+      0.0,
+      0.5
+     ],
+     "early": [
+      0.5,
+      1.0
+     ],
+     "mid": [
+      1.0,
+      2.0
+     ],
+     "pulse": [
+      0.5,
+      2.0
+     ],
+     "lab": [
+      0.0,
+      2.0
+     ]
+    },
+    "record": {
+     "pn": "lab",
+     "bouton": "pulse",
+     "claw": "pulse",
+     "apl": "pulse"
+    }
+   },
+   "validation2": {
+    "windows": {
+     "onset": [
+      0.0,
+      0.5
+     ],
+     "early": [
+      0.5,
+      1.0
+     ],
+     "mid": [
+      1.0,
+      2.0
+     ],
+     "late": [
+      2.0,
+      3.0
+     ],
+     "remy": [
+      0.5,
+      2.5
+     ],
+     "record": [
+      0.5,
+      3.0
+     ],
+     "lab": [
+      0.0,
+      3.0
+     ]
+    },
+    "record": {
+     "pn": "lab",
+     "bouton": "record",
+     "claw": "record",
+     "apl": "record"
+    }
+   },
+   "mixtures": {
+    "windows": {
+     "onset": [
+      0.0,
+      0.5
+     ],
+     "early": [
+      0.5,
+      1.0
+     ],
+     "mid": [
+      1.0,
+      2.0
+     ],
+     "late": [
+      2.0,
+      3.0
+     ],
+     "remy": [
+      0.5,
+      2.5
+     ],
+     "record": [
+      0.5,
+      3.0
+     ],
+     "lab": [
+      0.0,
+      3.0
+     ]
+    },
+    "record": {
+     "pn": "lab",
+     "bouton": "record",
+     "claw": "record",
+     "apl": "record"
+    }
+   }
+  },
+  "half": {
+   "pulse": 0.5,
+   "windows": {
+    "onset": [
+     0.0,
+     0.5
+    ]
+   },
+   "record": {},
+   "reading": "E134's: the stages over the whole 0.5 s, the onset window beside"
+  },
+  "hold": {
+   "form": "E139's hold: E136's hold_at of the base's E136 arm on the wiring's held megamat point, both rates held exactly (E77's hold_rates: the threshold with APL off, then the tied APL scales) at E136's read_targets, at the pulse",
+   "targets": {
+    "megamat": "E134's held_targets (APL on 0.0915; APL off by the wiring's own ratio)",
+    "apl16": "the wiring's own fit's two counts",
+    "validation2": "the lock's rate of its flies with the wiring's own ratio",
+    "mixtures": "E134's held mixture rate with the wiring's own ratio"
+   },
+   "breadth": "held at the lab input's at the 0.5 s pulse (E83's wiring_parts)",
+   "apl_bracket": [
+    0.1,
+    10.0
+   ]
+  }
+ },
+ "references": {
+  "text": "the unrefitted family at the same pulse for E139's classes; the arm's own base for 'free', 'bounds the late firing' and step 2's rule (E177's fitted model with depletion at 0.01 for the arms built on it); the fitted model at the pulse for 'adds'",
+  "flies": {
+   "family": "E175's family",
+   "fitted": "E175's fitted",
+   "fitted-dep0.01": "E177's fitted-dep0.01",
+   "BK-a3141-g1": "E178's BK-a3141-g1"
+  },
+  "half": {
+   "family": "E136's family",
+   "fitted": "E136's A1",
+   "fitted-dep0.01": "E177's fitted-dep0.01-p05 (megamat only)",
+   "BK-a3141-g1": "E174's BK_a3141_g1"
+  }
+ },
+ "spreads": {
+  "flies": "the SD over E175's family's eight wirings at the flies' pulses (as E177 and E178 read it)",
+  "half": "E139's classes.json 'spreads' and 'beside' 'spreads_all_views', the recomputed beside"
+ },
+ "classes": {
+  "text": {
+   "e139": "'improves', 'holds', 'megamat only', 'one stage at another's cost', 'strength at another view's cost': E139's (E136's classify on T against the held-out half, the guard on every view) against the unrefitted family at the same pulse, with the bar (0.030 at the flies' pulse, 0.020 at 0.5 s)",
+   "free": "E175's is_free against the arm's own base at the same pulse, on T (E176's reading)",
+   "bounds_late": "E175's bounds_late against the arm's own base (APL off at the 2 s pulse, the late share under half its base's and the largest count under the level 79), on T (E176's reading)",
+   "adds": "E178's adds_to_fitted: megamat's stage error under the fitted model's at the pulse (1.009 on T) by more than two standard errors and by more than 0.030",
+   "takes_back": "the arms at 3141: the KC somata no longer worse than the family's beyond the spread, on strength and on every view, and megamat not above the cell's by more than 0.020",
+   "hold_default_recovery": "the arm at release probability 0.05 over 0.2 s holds",
+   "hold_002": "the arm at release probability 0.02 holds",
+   "carries": "E177's: the fast-recovery arm against its 1 s twin (E177's fitted-dep0.01) on eight wirings",
+   "bound_keeps_hold": "an arm of a bound with the depletion at 0.01 bounds the late firing and holds"
+  },
+  "bars": {
+   "flies": 0.03,
+   "half": 0.02
+  },
+  "improve_se": 2.0,
+  "adds_bar": 0.03,
+  "step2_bar": 0.02,
+  "takes_back_bar": 0.02,
+  "bound_level": 79,
+  "bound_level_source": "E175's lock (sha256 72943f0dbd0bfd5f992a9ec7d43ccd6b82d03a8e4279fbbc4dad6b4ecbfd3b94)",
+  "late_share_factor": 0.5,
+  "free_bar": 0.02,
+  "bound_min_wirings_t": 3,
+  "carry_min_wirings": 6,
+  "wirings": [
+   "P3",
+   "P4",
+   "M2",
+   "M3"
   ],
-  "BK-a3141-g1": [
-   "dep0.01",
-   "dep0.03",
-   "ceil3",
-   "a500t"
-  ]
+  "half": "held",
+  "measure": "strength (E139's)"
+ },
+ "gate": "Strength by odor alone, at each pulse apart: megamat's stage error on T against the held-out half. An arm improves where it lies under the reference by more than two standard errors and the bar (0.030 at the flies' pulse, 0.020 at 0.5 s), with no megamat stage and no held-out panel worse beyond its spread. Sharing, breadth and the matrix view go beside. Nothing is chosen by a correlation.",
+ "step2_rule": "Step 2's rule: the hold is met on T; megamat is not above the base's by more than 0.020; no band is left; a bound arm also bounds the late firing; a depletion arm's megamat somata are not worse than the family's beyond their spread. At most five arms, those at 3141 first and the lowest megamat first.",
+ "outcomes": {
+  "z": "An identity fails (1 in 20). It stops.",
+  "a": "An arm at 3141 adds and holds (1 in 6). The lateral term's gain survives with the bound or the depletion, and goes to Tom and Yang beside the open decision.",
+  "b": "An arm takes back the somata's cost and a view or a panel pays (1 in 3). The note names which, and the cost moves rather than goes.",
+  "c": "No arm at 3141 takes it back (1 in 3). The somata's cost at 3141 is the term's own.",
+  "d": "A bound is free at the fitted model (1 in 2).",
+  "e": "A bound keeps the hold (1 in 3).",
+  "f": "The hold stands at the default recovery (1 in 2).",
+  "g": "The hold stands at 0.02 (1 in 2).",
+  "h": "An arm of step 2 holds at 0.5 s (1 in 4).",
+  "i": "A hold fails. That arm has no class, and the letter does not wait on it."
+ },
+ "outcome_order": [
+  "z",
+  "a",
+  "b",
+  "c"
+ ],
+ "outcomes_beside": [
+  "d",
+  "e",
+  "f",
+  "g",
+  "h",
+  "i"
+ ],
+ "realism": "Reported, not optimized. The four bands for every APL16 read, with any flag posted as 'Realism flag:'. Named in advance as hard to defend: KC-KC at x3.24 with no named carrier and APL->bouton at x0.155 (the fitted model's standing terms); the additive term 3141 (three times the fitted model's); release probability 0.03 with recovery over 1 s, and 0.05 over 0.2 s; a recovery with no measurement cited; the ceiling's 0.1114 of the threshold per spike over 3 s and accommodation's k 5.42 over 500 ms, fixed by the late firing and not by a measurement; the largest spike counts with APL off at 2 s.",
+ "score": "each pulse apart: megamat's stage error with every stage and view against the held-out half, and on the measure against all the flies (the shortcut reading, as E174's, E175's, E177's and E178's scores keep it, so that a later experiment can add E181's settings with an exact identity: E182's rulings, point later_arms, viki's planner 2026-12-13 14:06) and against the fit half, each with its 'common' row; the held-out panels, the bands, the late firing, the APL effect, the somata with and without aa's entry",
+ "score_halves": [
+  "held",
+  "all",
+  "fit"
+ ],
+ "concentrations": {
+  "megamat": "10^-3",
+  "apl16": "Model ORN input for paa (-3 in data vs -4 in ORN input), -aPine (-2 in data vs -1.5 in ORN input), euc (-2 in data vs -1.75 in ORN input) is within 1 log10 unit of, but not at, the concentration Yang used (allowed by Tom's rule); results involving these odors are approximate."
  },
  "reads": {
-  "step1": 80,
-  "step2": "up to 120",
-  "step3": "up to 40",
-  "step3p": "24 an arm"
+  "parts": {
+   "step1": {
+    "arms": [
+     "fitted-dep0.01-r0.2",
+     "fitted-dep0.02",
+     "fitted-ceil3",
+     "fitted-a500t",
+     "fitted-dep0.01-ceil3",
+     "fitted-dep0.01-a500t",
+     "BK-a3141-g1-dep0.01",
+     "BK-a3141-g1-dep0.03",
+     "BK-a3141-g1-ceil3",
+     "BK-a3141-g1-a500t"
+    ],
+    "panels": [
+     "megamat",
+     "apl16"
+    ],
+    "wirings": "T",
+    "n_reads": 80
+   },
+   "step2": {
+    "per_arm": 24,
+    "max_arms": 5,
+    "max_reads": 120,
+    "panels": {
+     "S": [
+      "megamat",
+      "apl16"
+     ],
+     "eight": [
+      "validation2",
+      "mixtures"
+     ]
+    }
+   },
+   "step3": {
+    "per_arm": 8,
+    "max_reads": 40,
+    "panels": [
+     "megamat"
+    ],
+    "pulse": 0.5
+   },
+   "step3p": {
+    "per_arm": 24,
+    "max_reads": 120,
+    "panels": [
+     "validation2",
+     "mixtures",
+     "apl16"
+    ],
+    "pulse": 0.5
+   }
+  },
+  "order": "each arm's reads together (the fitted model's arms first in step 1), per panel T before S",
+  "tag": "<arm>_<panel>_<wiring>",
+  "claims": "results/E181_bound_and_depletion_terms/claims/<tag>/claim.json"
  },
- "open_points": "to come with the lock record"
+ "wirings": {
+  "S": [
+   "real",
+   "P1",
+   "P2",
+   "M1"
+  ],
+  "T": [
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ]
+ },
+ "identity": {
+  "wiring": "P3",
+  "checks": [
+   {
+    "check": "e177",
+    "arm": "fitted-dep0.01",
+    "panel": "megamat",
+    "source": "E177_bouton_depletion_pulses"
+   },
+   {
+    "check": "e176",
+    "arm": "calyx1000-a500t",
+    "panel": "megamat",
+    "source": "E176_threshold_accommodation"
+   },
+   {
+    "check": "e175",
+    "arm": "calyx1000-ceil3",
+    "panel": "apl16",
+    "source": "E175_flies_pulse_stages"
+   },
+   {
+    "check": "e178",
+    "arm": "BK-a3141-g1",
+    "panel": "megamat",
+    "source": "E178_additive_term_pulses"
+   }
+  ],
+  "gate": "0 differing counts and responses each",
+  "window_tol": 1e-09
+ },
+ "quoted": {
+  "values": {
+   "flies": {
+    "stage": 0.856,
+    "kc_soma": 0.97,
+    "pn_bouton": 0.817
+   },
+   "family": {
+    "stage@half": 1.049,
+    "stage@flies": 1.193,
+    "kc_soma@half": 1.003,
+    "kc_soma@flies": 1.015,
+    "pn_bouton@flies": 1.378,
+    "max_count_off": 237
+   },
+   "family-ceil3": {
+    "stage@flies": 1.178,
+    "max_count_off": 15
+   },
+   "calyx1000": {
+    "stage@half": 0.956,
+    "stage@flies": 1.022,
+    "kc_soma@half": 1.004,
+    "kc_soma@flies": 1.016,
+    "pn_bouton@flies": 1.166,
+    "max_count_off": 321
+   },
+   "calyx1000-ceil3": {
+    "stage@flies": 1.038,
+    "kc_soma@flies": 1.098,
+    "max_count_off": 17
+   },
+   "calyx1000-a500t": {
+    "stage@half": 0.947,
+    "stage@flies": 1.015,
+    "kc_soma@half": 0.973,
+    "kc_soma@flies": 0.971,
+    "pn_bouton@flies": 1.176,
+    "max_count_off": 72
+   },
+   "fitted": {
+    "stage@half": 0.934,
+    "stage@flies": 1.009,
+    "kc_soma@half": 0.961,
+    "kc_soma@flies": 0.98,
+    "pn_bouton@flies": 1.14,
+    "max_count_off": 334
+   },
+   "fitted-dep0.01": {
+    "stage@half": 0.929,
+    "stage@flies": 1.0,
+    "kc_soma@half": 0.96,
+    "kc_soma@flies": 0.98,
+    "pn_bouton@flies": 1.107,
+    "max_count_off": 241
+   },
+   "BK-a3141-g1": {
+    "stage@half": 0.947,
+    "stage@flies": 0.975,
+    "kc_soma@half": 1.033,
+    "kc_soma@flies": 1.125,
+    "pn_bouton@flies": 0.985
+   }
+  },
+  "tol": 0.001,
+  "cell_rows": [
+   "BK-a3141-g1"
+  ]
+ },
+ "open_points": [
+  {
+   "id": "identity_gate",
+   "point": "part I's '0 differing counts': what the stage matrices of the saved windows and the spike times are",
+   "chosen": "E178's ruled form (E178_rulings.json, identity_gate): the counts and the responses gate (a failure is (z)); a stage matrix that both runs hold and that differs beyond E175's WINDOW_TOL stops the lanes as an error of the path, posted, not (z); the spike times, the hold's parameters and the arm's kwargs against the saved run's are compared beside and stop nothing",
+   "why": "the entry names only the counts; E178's planner ruled the windows this way for the same runner"
+  },
+  {
+   "id": "e178_score_of_record",
+   "point": "'E178's score of record' and 'the arms at 3141 open when E178's reads are complete'; E178's score ran at 2026-12-13 13:15 from f697860 while this code was written",
+   "chosen": "E178's results/E178_additive_term_pulses/classes.json made with every read of E178's reads tables (its identity_of_reads n_reads equal to the reads on hand) and every read E178 plans on hand (part M's 48 and part P's for its part_p_cells, part P named); the cell's values from its score_megamat.csv (name BK-a3141-g1, view record, half held, pulse flies) and its lock's half-second values, means over T, within 0.001 of the entry's (0.975, 1.125, 0.985 at the flies' pulse; 0.947, 1.033 at 0.5 s), and this script's score path returning them within 0.001; step 0 records it, and a step-1 lane reads its record (step0.json 'cell_open')",
+   "why": "the entry's words; read from the files E178's score writes, so nothing waits on a person"
+  },
+  {
+   "id": "step0_quoted",
+   "point": "which of the entry's quoted values gate, and the sources of two of them: the flies' row (0.856, 0.970, 0.817) and the largest spike counts",
+   "chosen": "every value of QUOTED, from the tables of record (E175's, E176's, E177's and E178's score_megamat.csv and reads tables, means over T against the held-out half); the flies' row is E136's yardsticks on the measure in force (the fit half's mean views scored against the held-out half; 'stage' the root mean square of the four stages' half_to_half: 0.8564, 0.9696, 0.8169 when this code was written); the largest count is the largest max_count_off over the eight wirings on the APL16 input at 2 s. A value of the cell's row that does not return closes the arms at 3141; any other closes every lane until a planner's word",
+   "why": "the entry: 'the quoted values must return within 0.001'; the flies' row computed reproduces the quoted"
+  },
+  {
+   "id": "gate_bar",
+   "point": "'under the reference by more than 2 SE and the bar' against E139's class, whose 'improves' is 2 SE alone",
+   "chosen": "both: E136's classify, then an arm whose megamat change from the family is not under minus the bar (0.030 at the flies' pulse, 0.020 at 0.5 s) is 'does not improve' (`gated_class`); the class without the bar is kept beside ('cls_without_bar')",
+   "why": "the entry's gate names both; E177 read the bar as the two standard errors' name"
+  },
+  {
+   "id": "combined_reference",
+   "point": "'the arm's own base' for the two arms of a bound with the depletion at 0.01 at the fitted model (for 'free', 'bounds the late firing' and step 2's 'the base's')",
+   "chosen": "E177's fitted model with depletion at 0.01 (its reads at the flies' pulses), as the entry's references name it for 'the arms built on it'; the fitted model alone beside ('free_vs_fitted')",
+   "why": "the entry: 'the fitted model with depletion at 0.01, for the arms built on it'"
+  },
+  {
+   "id": "combined_rule",
+   "point": "step 2's rule for an arm that is both a bound and a depletion",
+   "chosen": "both conditions: it must bound the late firing (against E177's fitted-dep0.01) and its megamat somata must not be worse than the family's beyond their spread",
+   "why": "the words name 'a bound arm' and 'a depletion arm', and such an arm is both"
+  },
+  {
+   "id": "band_left",
+   "point": "step 2's 'no band is left'",
+   "chosen": "E175's is_free's leaves_band on T: no wiring of T whose APL16 read leaves a band that the arm's own base's read on that wiring keeps",
+   "why": "the reading 'free' gives a band left, on the wirings step 1 reads"
+  },
+  {
+   "id": "classes_on_t",
+   "point": "'free' and 'bounds the late firing' at the flies' pulses on T or on eight wirings",
+   "chosen": "on T (E176's reading: is_free with the bands on T, bounds_late on T with the near-tie at 3 of 4), the class of record; for an arm of step 2 the same on the eight wirings beside ('free_8', 'bounds_late_8'), a class that differs being a near-tie",
+   "why": "step 1 reads T only, and every arm is classed on what step 1 reads"
+  },
+  {
+   "id": "step2_named_when",
+   "point": "when step 2's arms are named",
+   "chosen": "once every arm's step-2 rule is read: its eight step-1 reads on hand (an arm with a failed hold among them counts as read and does not pass), with the references' reads on T; the naming is kept in classes.json and not changed by a later score under the same lock and rulings",
+   "why": "the order 'those at 3141 first' needs every arm's rule"
+  },
+  {
+   "id": "step2_order",
+   "point": "'those at 3141 first and the lowest megamat first'",
+   "chosen": "the passing arms at 3141 first, then the fitted model's; within each, the lowest mean over T of megamat's stage error at the flies' pulse against the held-out half first, ties in ARMS' order; the first five",
+   "why": "the entry's two orders, the first one leading"
+  },
+  {
+   "id": "step3p_rule",
+   "point": "step 3's 'improves there with no megamat stage worse on any view'",
+   "chosen": "the 0.5 s class (`gated_class` against E136's family at 0.5 s, E139's spreads of record) 'improves' (E136's classify's improves, which already needs no stage worse beyond its spread and no stage worse on the guard's every view) with the bar 0.020; named per arm once its eight reads are on hand",
+   "why": "the words; classify's 'improves' carries the stage and view conditions"
+  },
+  {
+   "id": "half_references",
+   "point": "the references at 0.5 s",
+   "chosen": "E136's family and A1 (the fitted model; its S wirings its fit's best evaluation), E174's BK_a3141_g1 (the cell; E178's half-second values) and E177's fitted-dep0.01-p05 (megamat only); spreads E139's of record, the recomputed beside",
+   "why": "the runs every 0.5 s class of record reads"
+  },
+  {
+   "id": "carries_reading",
+   "point": "'the time course carries it: E177's, that arm against its 1 s twin on eight wirings'",
+   "chosen": "E177's `carries` with the fast-recovery arm (fitted-dep0.01-r0.2) in the place of the slowed arm and E177's fitted-dep0.01 as its twin, at the flies' pulses on the eight wirings (the bar 0.030, the APL16 somata's spread with APL on), read only where the arm is among step 2's; 'not read' otherwise",
+   "why": "E177's reading with the recovery faster, not slower"
+  },
+  {
+   "id": "letter_gap",
+   "point": "an arm at 3141 that takes back the somata's cost and neither adds and holds nor is classed 'megamat only' or 'strength at another view's cost' (e.g. 'holds' without adding, or 'one stage at another's cost')",
+   "chosen": "no letter: (a), (b) and (c) do not apply; the letter is left to a planner with the arm named ('gap'); an arm that takes back the cost and is not among step 2's makes the letter wait (its panels are not read), named",
+   "why": "the entry's three letters do not cover it"
+  },
+  {
+   "id": "b_pays",
+   "point": "(b)'s 'a view or a panel pays'",
+   "chosen": "E139's class 'megamat only' (a panel pays) or 'strength at another view's cost' (a view pays), as E178 reads them (B_READINGS); 'one stage at another's cost' (a stage pays) is not (b)",
+   "why": "the words name a view and a panel"
+  },
+  {
+   "id": "rulings_before",
+   "point": "what waits on these rulings",
+   "chosen": "the score and steps 2 and 3 (which read the score); step 0, part I and step 1 do not, since no open point changes a read of step 1",
+   "why": "step 1's reads are fixed by the entry; a ruling can change only what the score makes of them"
+  }
+ ],
+ "rests_on": {
+  "e175_lock": {
+   "path": "experiments/E175_lock.json",
+   "sha256": "dbeece254e6e81dd9f40976b88b99f8ac9d1a514147a1dedc066338c4a7cf30b"
+  },
+  "e175_rulings": {
+   "path": "experiments/E175_rulings.json",
+   "sha256": "e61dba0b8d27a54a9e42239ce88a5d9dd3a025c0bd5b8469c50fd30061aa5096"
+  },
+  "e176_lock": {
+   "path": "experiments/E176_lock.json",
+   "sha256": "862c8d1af287c93f3cc5727e9af66ba4e08ede86239a49018459742ea7560531"
+  },
+  "e177_lock": {
+   "path": "experiments/E177_lock.json",
+   "sha256": "0a051cf99c3cc61f850a0e3c636c277cc2348fae3f827c4fb1fd4d362e9bb505"
+  },
+  "e177_lock_sha256": "c26bd61de91c2c59d72db01bf3b27fcb7b49154af6b2ff7fc01f734e86252af0",
+  "e178_lock": {
+   "path": "experiments/E178_lock.json",
+   "sha256": "b22e187e4ab961ef14be431a73400eb10f798c1841be2984b08098359e5331c8"
+  },
+  "e178_rulings": {
+   "path": "experiments/E178_rulings.json",
+   "sha256": "2ad7bae8acc5e3e6d6af8de96d51933ad4e57bad2589126a46f77fc9ac3a61cd"
+  },
+  "e176_lock_sha256": "6301d634a995349d5ac656fcb51528db65ec6138a02c07d5b1e24d25a877c628",
+  "code_files": {
+   "experiments/E181_bound_and_depletion_terms.py": {
+    "path": "experiments/E181_bound_and_depletion_terms.py",
+    "sha256": "aa1816cdf304860e0d4685bae428c954e1250df4c0731e24a7259c604d19f416"
+   },
+   "experiments/E175_flies_pulse_stages.py": {
+    "path": "experiments/E175_flies_pulse_stages.py",
+    "sha256": "5e25f6a7548e25c0f2d5915b09d12a7ad997a7ec05ace51441234dadba824f63"
+   },
+   "experiments/E134_lock.json": {
+    "path": "experiments/E134_lock.json",
+    "sha256": "30015d97ea916ae42ad5c8e85535604fc9ee431b04ad27e260c71fca8636f92c"
+   },
+   "experiments/E136_stage_population_fit.py": {
+    "path": "experiments/E136_stage_population_fit.py",
+    "sha256": "f23da46444d230f3aa84d7c76c1f3c7e60a83ea56d5ef72f4b9c9fc583bc94f3"
+   },
+   "experiments/E139_normalization_ladder.py": {
+    "path": "experiments/E139_normalization_ladder.py",
+    "sha256": "70a6c1ce5c6b844a960788ed2fbf0dc97c5a18ce4396bc861926777616f4dbde"
+   },
+   "experiments/E82_protocol_runs.py": {
+    "path": "experiments/E82_protocol_runs.py",
+    "sha256": "477150f76abcea751d018a5d82ec85e19540e7ab49c73187e0b7bcde8897ec51"
+   },
+   "experiments/E90_model_stages.py": {
+    "path": "experiments/E90_model_stages.py",
+    "sha256": "168e046c94da6251f469dccb416838c69614b35082945fc959367bfff7d5e76b"
+   },
+   "experiments/E173_lock.json": {
+    "path": "experiments/E173_lock.json",
+    "sha256": "14828e0ada6148994dcbf09cdc29b813721369a3470a084ee8d86e16854aa2e8"
+   },
+   "experiments/E134_population_baseline.py": {
+    "path": "experiments/E134_population_baseline.py",
+    "sha256": "6fe32849165d02149ac82f7eb6ce2a82693ba17deb250ed9bfccd2b1e8561eda"
+   },
+   "experiments/E77_input_screen.py": {
+    "path": "experiments/E77_input_screen.py",
+    "sha256": "2ba0c43edc56254f4e59253adcf7ed358fd1d0759c552bdb0808bbcde2490a6f"
+   },
+   "experiments/E83_cross_wiring_fit.py": {
+    "path": "experiments/E83_cross_wiring_fit.py",
+    "sha256": "4aecd8b41b3da64526cec9bc74ed0e298a509cef6c651a5dc70f3a9355f369db"
+   },
+   "kcq/stage_readings.py": {
+    "path": "kcq/stage_readings.py",
+    "sha256": "9078bb7abb2b555a10243b7d07f9a32d2ab3d669f857d0dc513669b1f9cebc13"
+   }
+  },
+  "note": "the code files as they stood when the lock was made; every read records the digest of the code it ran (`code_state`), and part I is made for each"
+ },
+ "host": "hal",
+ "time": "2026-12-13 14:10",
+ "sha256": "c8b78d50d1aa31f6bc1731b9ee021057283cdd5e367609a5e2611d908681c276",
+ "draft": true,
+ "draft_note": "the lock's skeleton, committed with the script's interface: `--part lock` makes the lock record and replaces it before step 0, part I or any read; require_lock refuses a draft"
 }
