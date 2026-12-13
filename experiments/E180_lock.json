@@ -1,0 +1,780 @@
+{
+ "experiment": "E180_building_inhibition",
+ "part": "lock",
+ "script": "experiments/E180_building_inhibition.py",
+ "entry": "experiment_priorities.md item E180 (planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-13 12:44; moved by viki 2026-12-13 13:06 under the idle-host rule; claimed by viki 2026-12-13 13:06)",
+ "plan_note": "notes/new_directions_2026-12-13.md",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-13 12:44",
+ "canonical_name": "an inhibition that builds during the pulse: APL slowed, and two forms at the PN stage",
+ "commits": {
+  "queue_commit": "a06de6a9ab55b5a550afbb50790314d854436f9a",
+  "queue_dirty": true,
+  "pyolfsysm_commit": "cde8ac3f25a4521cde33a62b987e46c966b16003",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ },
+ "olfsysm": {
+  "git_hash": "cde8ac3f25a4521cde33a62b987e46c966b16003",
+  "git_dirty": 0,
+  "cpp_dirty": 0,
+  "source_sha256": "1efc249f56e76d223494c041622b857ac337ea4e7f5507752c9fe63557a4b29e",
+  "build_host": "viki"
+ },
+ "arms": {
+  "definition": "APL's time constant (apl_taum) at 1 s and at 3 s, for olfsysm's 0.05 s, at the unrefitted family and at the fitted model's point (E175's bases), both response rates held again",
+  "taum_values": [
+   1.0,
+   3.0
+  ],
+  "taum_default": 0.05,
+  "kwarg": "apl_taum",
+  "bases": [
+   "family",
+   "fitted"
+  ],
+  "specs": [
+   {
+    "name": "family-taum1",
+    "base": "family",
+    "apl_taum": 1.0,
+    "pulse": null,
+    "pulse_key": "flies",
+    "kws": {
+     "apl_taum": 1.0
+    }
+   },
+   {
+    "name": "family-taum3",
+    "base": "family",
+    "apl_taum": 3.0,
+    "pulse": null,
+    "pulse_key": "flies",
+    "kws": {
+     "apl_taum": 3.0
+    }
+   },
+   {
+    "name": "fitted-taum1",
+    "base": "fitted",
+    "apl_taum": 1.0,
+    "pulse": null,
+    "pulse_key": "flies",
+    "kws": {
+     "apl_taum": 1.0
+    }
+   },
+   {
+    "name": "fitted-taum3",
+    "base": "fitted",
+    "apl_taum": 3.0,
+    "pulse": null,
+    "pulse_key": "flies",
+    "kws": {
+     "apl_taum": 3.0
+    }
+   },
+   {
+    "name": "family-taum0.05",
+    "base": "family",
+    "apl_taum": 0.05,
+    "pulse": null,
+    "pulse_key": "flies",
+    "kws": {
+     "apl_taum": 0.05
+    }
+   },
+   {
+    "name": "fitted-taum0.05",
+    "base": "fitted",
+    "apl_taum": 0.05,
+    "pulse": null,
+    "pulse_key": "flies",
+    "kws": {
+     "apl_taum": 0.05
+    }
+   }
+  ],
+  "path": "E175's Arm kwargs -> E175's simulate_read -> E136's hold_at extra_kws -> E83's build_simulator -> make_fixed_param_kc_simulator -> fit_mb_model (mp.kc.apl_taum, before any simulation); the same kwargs build the run again (E134's build_family); every read checks the built model's mp.kc.apl_taum (check_taum)"
+ },
+ "pulses": {
+  "flies": {
+   "megamat": 3.0,
+   "apl16": 2.0,
+   "validation2": 3.0,
+   "mixtures": 3.0
+  },
+  "half": 0.5,
+  "tail": 0.25
+ },
+ "runner": {
+  "script": "experiments/E175_flies_pulse_stages.py",
+  "lock_sha256": "72943f0dbd0bfd5f992a9ec7d43ccd6b82d03a8e4279fbbc4dad6b4ecbfd3b94",
+  "rulings_sha256": "e61dba0b8d27a54a9e42239ce88a5d9dd3a025c0bd5b8469c50fd30061aa5096",
+  "windows": {
+   "flies": {
+    "megamat": {
+     "windows": {
+      "onset": [
+       0.0,
+       0.5
+      ],
+      "early": [
+       0.5,
+       1.0
+      ],
+      "mid": [
+       1.0,
+       2.0
+      ],
+      "late": [
+       2.0,
+       3.0
+      ],
+      "remy": [
+       0.5,
+       2.5
+      ],
+      "record": [
+       0.5,
+       3.0
+      ],
+      "lab": [
+       0.0,
+       3.0
+      ]
+     },
+     "record": {
+      "pn": "lab",
+      "bouton": "record",
+      "claw": "record",
+      "apl": "record"
+     }
+    },
+    "apl16": {
+     "windows": {
+      "onset": [
+       0.0,
+       0.5
+      ],
+      "early": [
+       0.5,
+       1.0
+      ],
+      "mid": [
+       1.0,
+       2.0
+      ],
+      "pulse": [
+       0.5,
+       2.0
+      ],
+      "lab": [
+       0.0,
+       2.0
+      ]
+     },
+     "record": {
+      "pn": "lab",
+      "bouton": "pulse",
+      "claw": "pulse",
+      "apl": "pulse"
+     }
+    },
+    "validation2": {
+     "windows": {
+      "onset": [
+       0.0,
+       0.5
+      ],
+      "early": [
+       0.5,
+       1.0
+      ],
+      "mid": [
+       1.0,
+       2.0
+      ],
+      "late": [
+       2.0,
+       3.0
+      ],
+      "remy": [
+       0.5,
+       2.5
+      ],
+      "record": [
+       0.5,
+       3.0
+      ],
+      "lab": [
+       0.0,
+       3.0
+      ]
+     },
+     "record": {
+      "pn": "lab",
+      "bouton": "record",
+      "claw": "record",
+      "apl": "record"
+     }
+    },
+    "mixtures": {
+     "windows": {
+      "onset": [
+       0.0,
+       0.5
+      ],
+      "early": [
+       0.5,
+       1.0
+      ],
+      "mid": [
+       1.0,
+       2.0
+      ],
+      "late": [
+       2.0,
+       3.0
+      ],
+      "remy": [
+       0.5,
+       2.5
+      ],
+      "record": [
+       0.5,
+       3.0
+      ],
+      "lab": [
+       0.0,
+       3.0
+      ]
+     },
+     "record": {
+      "pn": "lab",
+      "bouton": "record",
+      "claw": "record",
+      "apl": "record"
+     }
+    }
+   },
+   "half": {
+    "windows": {
+     "onset": [
+      0.0,
+      0.5
+     ]
+    },
+    "record": {},
+    "reading": "E134's: the stages over the whole 0.5 s, the onset window beside"
+   }
+  },
+  "bases": {
+   "family": {
+    "z": {},
+    "description": "the unrefitted family: C2's breadth-2 APL-effect fit (E67) on E72 part B's eight wirings, each at its held megamat point (E134), the antennal lobe at olfsysm's default (pn_inhadd 31.4)"
+   },
+   "fitted": {
+    "z": {
+     "aplpn": -1.8640963510369546,
+     "kckc": 1.1748794887777576,
+     "inhadd": 3.477822174445807,
+     "inhsc": 0.08950048164176685
+    },
+    "description": "the fitted model's point: E136's A1 at its classed point on strength by odor (pn_inhadd 1017, PN gain x1.09, APL->bouton x0.155, KC-KC x3.24)"
+   }
+  },
+  "hold": {
+   "form": "E139's hold: E136's hold_at of the base's E136 arm on the wiring's held megamat point, both rates held exactly (E77's hold_rates: the threshold with APL off, then the tied APL scales) at E136's read_targets, at the pulse",
+   "targets": {
+    "megamat": "E134's held_targets (APL on 0.0915; APL off by the wiring's own ratio)",
+    "apl16": "the wiring's own fit's two counts",
+    "validation2": "the lock's rate of its flies with the wiring's own ratio",
+    "mixtures": "E134's held mixture rate with the wiring's own ratio"
+   },
+   "breadth": "held at the lab input's at the 0.5 s pulse (E83's wiring_parts)",
+   "apl_bracket": [
+    0.1,
+    10.0
+   ]
+  }
+ },
+ "references": {
+  "text": "the arm's own base at the same pulse ('free', 'bounds the late firing', the gate); the unrefitted family at the flies' pulses for E139's classes",
+  "flies": {
+   "family": "E175's reads of family",
+   "fitted": "E175's reads of fitted"
+  },
+  "half": {
+   "family": "E136's family (E134's megamat held runs)",
+   "fitted": "E136's A1"
+  }
+ },
+ "spreads": "E175's: the SD over E175's family's eight wirings at the flies' pulses",
+ "classes": {
+  "text": {
+   "gives_the_fall": "the response rate late over early (E175's model_fall, APL on) inside E173's 90 % interval at that stage on 3 of T's 4 wirings",
+   "falls_past": "the response rate late over early under E173's interval at that stage on 3 of T's 4 wirings",
+   "has_the_form": "E179's model_classes on T's four wirings (3 of 4 inside its flies' interval of the index)",
+   "free": "E175's is_free, against the arm's own base, on T (its bands on the wirings its APL16 reads are on)",
+   "bounds_late": "E175's bounds_late (APL off at the 2 s pulse, against the arm's own base, the level of E175's lock)",
+   "improves_on_base": "the gate: E136's compare of megamat's stage error with the base's on T (two standard errors, the spread at the pulse) and the change under -0.030, no megamat stage worse beyond its spread; no class of the gate outside a band",
+   "e139": "'improves', 'holds', 'megamat only', 'one stage at another's cost': E139's (E136's classify on T against the held-out half, the guard on every view), against the unrefitted family at the flies' pulses, for step 2's arms"
+  },
+  "gate_bar": 0.03,
+  "margin_se": 2.0,
+  "wirings": [
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ],
+  "min_wirings_t": 3,
+  "half": "held",
+  "measure": "strength (E139's)",
+  "step2_bar": 0.02,
+  "bound_level": 79,
+  "bound_level_source": "E175's lock (sha256 72943f0dbd0bfd5f992a9ec7d43ccd6b82d03a8e4279fbbc4dad6b4ecbfd3b94)",
+  "late_share_factor": 0.5
+ },
+ "fall": {
+  "reading": "E175's model_fall: the response rate late (2 to 3 s) over early (0.5 to 1 s), APL on, at the boutons and the claws, each window through the curve set on the window of record",
+  "intervals": {
+   "pn_bouton": {
+    "lo": 0.6249540530143217,
+    "hi": 0.7319847573071634,
+    "fly_min": 0.591596130592503,
+    "fly_max": 0.7746944644140905
+   },
+   "kc_claw": {
+    "lo": 0.4563637927624898,
+    "hi": 0.5780048788396354,
+    "fly_min": 0.452991452991453,
+    "fly_max": 0.6247775800711745
+   }
+  },
+  "file": {
+   "path": "/local/tensor/Tom/claude_kc_remapping/results/E173_stage_windows/part_change_summary.csv",
+   "sha256": "a39e925d89d66047c144fdf6b5c7fa1f6d17bb3b8c95e4f0375e488fa2f8e8cf"
+  }
+ },
+ "form": {
+  "reading": "E179's index (the top third's fall over the bottom third's) by its reader of other experiments' arms (external_arm_reads, model_reads, model_classes)",
+  "flies": {
+   "pn_bouton": {
+    "index": 1.2560314668943329,
+    "lo": 1.1683819078607445,
+    "hi": 1.3802954478832306,
+    "fly_range": [
+     1.1060768326166295,
+     1.5562051100138767
+    ]
+   },
+   "kc_claw": {
+    "index": 1.3969539938925284,
+    "lo": 1.278325489191085,
+    "hi": 1.5169267358708527,
+    "fly_range": [
+     1.2563379579517102,
+     1.5856308768080702
+    ]
+   }
+  },
+  "file": {
+   "path": "/local/tensor/Tom/claude_kc_remapping/results/E179_fall_form/flies_index.json",
+   "sha256": "385bd81fb55389aa3c546bf32da6c474923e34f5bebec7056bf50417ffa60e77",
+   "lock_sha256": "9833a400656f856bbeae9f86080027e548e3b8a8702b6e5568aabe0835e8a0e0"
+  }
+ },
+ "traces": {
+  "reading": "as E84 reads the models: all KC x odor entries, 4 to 8.1 s over 0 to 2 s, APL off over APL on, through E84's kernel",
+  "flies": {
+   "value": 1.0697314959259199,
+   "lo": 0.938650312614936,
+   "hi": 1.2305245109766891,
+   "subset": "APL output blocked (TNT), all eight",
+   "selection": "all",
+   "ratio": "4-8.1 over 0-2",
+   "kernel": "measured_onset",
+   "rise": 1.29,
+   "decay": 20.7
+  },
+  "file": {
+   "path": "/local/tensor/Tom/claude_kc_remapping/results/E84_trace_time_course/trace_ratio_tests.csv",
+   "sha256": "0e176a283c80dfc95e74c728f820d2016fb01b83dad2014a79c49d9597d7273d"
+  },
+  "windows": [
+   [
+    0.0,
+    2.0
+   ],
+   [
+    2.0,
+    4.0
+   ],
+   [
+    4.0,
+    8.1
+   ]
+  ]
+ },
+ "gate": "Strength by odor alone: megamat's stage error at the flies' pulse on T against the held-out half. An arm improves on its base where it lies under it by more than two standard errors and the bar (0.030), with no megamat stage and no held-out panel worse beyond its spread. The fall and its form are descriptions and choose nothing.",
+ "step2_rule": "For at most two arms with the hold met, megamat's stage error not above the base's by more than 0.020, and the fall or the flies' form at a stage: the other four wirings, validation2 and the mixtures at 3 s on eight wirings, and megamat at 0.5 s beside (32 reads an arm, at most 64)",
+ "outcomes": {
+  "z": "An identity fails (1 in 20). It stops.",
+  "a": "A slowed APL gives the flies' fall at the boutons and at the claws (1 in 6). It is the first maker of the fall. It goes to Tom and Yang beside the open decision, with megamat at the pulse, its form, its hold and what is hard to defend. Nothing is chosen.",
+  "b": "It gives the fall at one stage, or falls past it at one (1 in 3). The note says which stage, and whether the two values bracket the flies. A value set between them would be a fit to the fall, and a new proposal.",
+  "c": "No slowed APL gives the fall or falls past it (2 in 5). A build-up through APL alone is closed at the two values.",
+  "d": "A slowed APL has the flies' form at a stage (1 in 3).",
+  "e": "A slowed APL improves megamat on its base (1 in 6). Step 2 reads its panels.",
+  "f": "A form passes at the PN stage (1 in 4). Step 3 follows. If none does, neither form makes the fall before the calyx at the values read.",
+  "g": "A hold fails (1 in 4). That arm has no class, and the letter does not wait on it."
+ },
+ "outcome_order": [
+  "z",
+  "a",
+  "b",
+  "c"
+ ],
+ "outcomes_beside": [
+  "d",
+  "e",
+  "f",
+  "g"
+ ],
+ "realism": "Reported, not optimized. The four bands for every APL16 read, with any flag posted as 'Realism flag:'; an arm outside a band gets no class of the gate. Named in advance as hard to defend: an APL time constant of 1 s or 3 s, with no measurement cited (APL's own recordings on hand are of 0.5 s and 1 s pulses, E103, so they do not show a build-up over seconds), and a hold that raises APL's weight several times; step 0's input profile with no megamat ORN time course on hand, and a lateral term ten times slower than olfsysm's. The flies' traces with APL output blocked (TNT): their late-over-early signal relative to the control flies' is 1.07 (90 % interval 0.94 to 1.23, E84), reported for each arm, a value outside named as what the flies' traces speak against. No bound: the largest spike counts and the late shares with APL on and off. The standing terms: the fitted model's KC-KC at x3.24 with no named carrier and APL->bouton at x0.155; the family's seven tenths of its inhibition at the PN boutons.",
+ "apl_effect": "the APL-effect statistics of every APL16 read (E139's apl_effect_parts, raw counts; a held-out test, gating nothing), the price against the family beside",
+ "score": "megamat's stage error with every stage and view, the fall, the form, the late firing with APL on and off, the bands, the APL effect, the somata with and without aa's entry, the flies' traces with APL output blocked (TNT), APL's level before the odor beside",
+ "tested_on": "the values are fixed beforehand, and none is named on a panel; megamat is classed on T against the held-out half; the fall's intervals rest on five bouton flies and four claw flies (E173, E179), so the fall and the form are leads; the same held-out panels have judged every setting since the stage fit",
+ "concentrations": {
+  "megamat": "10^-3",
+  "apl16": "Model ORN input for paa (-3 in data vs -4 in ORN input), -aPine (-2 in data vs -1.5 in ORN input), euc (-2 in data vs -1.75 in ORN input) is within 1 log10 unit of, but not at, the concentration Yang used (allowed by Tom's rule); results involving these odors are approximate."
+ },
+ "reads": {
+  "step1": {
+   "arms": [
+    "family-taum1",
+    "family-taum3",
+    "fitted-taum1",
+    "fitted-taum3"
+   ],
+   "panels": [
+    "megamat",
+    "apl16"
+   ],
+   "wirings": "T",
+   "n_reads": 32
+  },
+  "step2": {
+   "max_arms": 2,
+   "per_arm": 32,
+   "max_reads": 64,
+   "rule": "For at most two arms with the hold met, megamat's stage error not above the base's by more than 0.020, and the fall or the flies' form at a stage: the other four wirings, validation2 and the mixtures at 3 s on eight wirings, and megamat at 0.5 s beside (32 reads an arm, at most 64)",
+   "groups": [
+    {
+     "arm": "<arm>",
+     "panel": "megamat",
+     "wirings": "S"
+    },
+    {
+     "arm": "<arm>",
+     "panel": "apl16",
+     "wirings": "S"
+    },
+    {
+     "arm": "<arm>",
+     "panel": "validation2",
+     "wirings": "all eight"
+    },
+    {
+     "arm": "<arm>",
+     "panel": "mixtures",
+     "wirings": "all eight"
+    },
+    {
+     "arm": "<arm>-p05",
+     "panel": "megamat",
+     "wirings": "all eight"
+    }
+   ]
+  },
+  "step3": {
+   "text": "Gated on step 0, an option off by default. For one form that passes at the PN stage: the slowed lateral term as a pyolfsysm keyword, or the adapting input as an olfsysm option. With it off every saved run returns with 0 differing counts. Then megamat and the APL16 input at the family and the fitted model on T, up to 32 reads. Yang or Tom may stop it before it is coded.",
+   "max_reads": 32,
+   "implemented": false
+  },
+  "order": "step 1: per arm, per panel, T's wirings; step 2: per arm, its groups in order",
+  "tag": "<arm>_<panel>_<wiring>",
+  "claims": "results/E180_building_inhibition/claims/<tag>/claim.json"
+ },
+ "wirings": {
+  "S": [
+   "real",
+   "P1",
+   "P2",
+   "M1"
+  ],
+  "T": [
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ]
+ },
+ "step0": {
+  "script": "experiments/E180_step0.py",
+  "definitions": {
+   "pulse": 3.0,
+   "terms": [
+    31.4088,
+    1000.0,
+    3141.0
+   ],
+   "gain": 1.0,
+   "lateral": {
+    "olfsysm_ln_tauGB": 0.4,
+    "values": [
+     1.2,
+     4.0
+    ]
+   },
+   "input": {
+    "plateaus": [
+     0.7,
+     0.5
+    ],
+    "fall_s": 1.0,
+    "mean_window": [
+     0.0,
+     3.0
+    ]
+   },
+   "forms": [
+    {
+     "name": "lat1p2",
+     "kind": "lateral",
+     "value": 1.2
+    },
+    {
+     "name": "lat4",
+     "kind": "lateral",
+     "value": 4.0
+    },
+    {
+     "name": "in0p7",
+     "kind": "input",
+     "value": 0.7
+    },
+    {
+     "name": "in0p5",
+     "kind": "input",
+     "value": 0.5
+    }
+   ],
+   "windows": {
+    "to0p5": [
+     0.0,
+     0.5
+    ],
+    "to2": [
+     0.0,
+     2.0
+    ],
+    "to3": [
+     0.0,
+     3.0
+    ]
+   },
+   "bouton_windows": {
+    "early": [
+     0.5,
+     1.0
+    ],
+    "late": [
+     2.0,
+     3.0
+    ]
+   },
+   "bouton_kernel_tau": 0.53,
+   "flies_strength_spread": {
+    "early": 0.29,
+    "late": 0.4
+   },
+   "passes": {
+    "terms": [
+     1000.0,
+     3141.0
+    ],
+    "min_wirings": 6,
+    "pn_dendrite_spread": 0.098
+   },
+   "n_cells": 15
+  },
+  "implemented_when_locked": false,
+  "file": {
+   "path": "experiments/E180_step0.py",
+   "sha256": "ef7d38941e3b4611ab8ea0353b0fd97433345b4dae0b157edd4af9effec9ba89"
+  }
+ },
+ "inputs": {
+  "megamat": "6f445280a985f79664b2458b53a5558fd1710652110d91a50d33fcfc36f981c3",
+  "validation2": "3bb301a452178322c2e5c5762f03c753a2f602175423192597722af27c660aef",
+  "mixtures": "944a195bbf008fb3da9696886fb77cdf945e7c4ad55c18b25ed802aa7dd16a2e",
+  "apl16": "b021134aaff83d7726d1e7b2f5dd5a4fbe01dbc824a71102a604fb2495d434e1"
+ },
+ "rests_on": {
+  "experiments/E175_flies_pulse_stages.py": {
+   "path": "experiments/E175_flies_pulse_stages.py",
+   "sha256": "5e25f6a7548e25c0f2d5915b09d12a7ad997a7ec05ace51441234dadba824f63"
+  },
+  "experiments/E134_lock.json": {
+   "path": "experiments/E134_lock.json",
+   "sha256": "30015d97ea916ae42ad5c8e85535604fc9ee431b04ad27e260c71fca8636f92c"
+  },
+  "experiments/E136_stage_population_fit.py": {
+   "path": "experiments/E136_stage_population_fit.py",
+   "sha256": "f23da46444d230f3aa84d7c76c1f3c7e60a83ea56d5ef72f4b9c9fc583bc94f3"
+  },
+  "experiments/E139_normalization_ladder.py": {
+   "path": "experiments/E139_normalization_ladder.py",
+   "sha256": "70a6c1ce5c6b844a960788ed2fbf0dc97c5a18ce4396bc861926777616f4dbde"
+  },
+  "experiments/E82_protocol_runs.py": {
+   "path": "experiments/E82_protocol_runs.py",
+   "sha256": "477150f76abcea751d018a5d82ec85e19540e7ab49c73187e0b7bcde8897ec51"
+  },
+  "experiments/E90_model_stages.py": {
+   "path": "experiments/E90_model_stages.py",
+   "sha256": "168e046c94da6251f469dccb416838c69614b35082945fc959367bfff7d5e76b"
+  },
+  "experiments/E173_lock.json": {
+   "path": "experiments/E173_lock.json",
+   "sha256": "14828e0ada6148994dcbf09cdc29b813721369a3470a084ee8d86e16854aa2e8"
+  },
+  "experiments/E134_population_baseline.py": {
+   "path": "experiments/E134_population_baseline.py",
+   "sha256": "6fe32849165d02149ac82f7eb6ce2a82693ba17deb250ed9bfccd2b1e8561eda"
+  },
+  "experiments/E77_input_screen.py": {
+   "path": "experiments/E77_input_screen.py",
+   "sha256": "2ba0c43edc56254f4e59253adcf7ed358fd1d0759c552bdb0808bbcde2490a6f"
+  },
+  "experiments/E83_cross_wiring_fit.py": {
+   "path": "experiments/E83_cross_wiring_fit.py",
+   "sha256": "4aecd8b41b3da64526cec9bc74ed0e298a509cef6c651a5dc70f3a9355f369db"
+  },
+  "kcq/stage_readings.py": {
+   "path": "kcq/stage_readings.py",
+   "sha256": "9078bb7abb2b555a10243b7d07f9a32d2ab3d669f857d0dc513669b1f9cebc13"
+  },
+  "experiments/E175_lock.json": {
+   "path": "experiments/E175_lock.json",
+   "sha256": "dbeece254e6e81dd9f40976b88b99f8ac9d1a514147a1dedc066338c4a7cf30b"
+  }
+ },
+ "open_points": [
+  {
+   "id": "apl_pre_odor",
+   "point": "APL's level before the odor at a time constant of 1 s and 3 s, when the run before the onset is shorter: olfsysm starts APL's potential at 0 (inh.setZero, sim_KC_layer) at the KC layer's first step, p.time.start = -0.5 s (the ORN, LN and PN layers start at p.time.pre_start = -2 s), and relaxes it towards its spontaneous level (its input from the spontaneous boutons through wPNAPL and from the KCs) with time constant apl_taum; at the onset it has reached 1 - exp(-0.5 / apl_taum) of that level: about 100 % at 0.05 s, 39 % at 1 s, 15 % at 3 s (22 % and 8 % at -0.25 s, the start of the settled pre-odor window); APL inhibits the boutons too (wAPLPN), so the boutons' pre-odor rates, which the stage readings subtract, are less inhibited than at the steady state (E175's calyx1000 megamat P3: the boutons' mean over -0.5 to 0 s 6.96 Hz with APL on, 9.16 Hz with APL off at 0.05 s), and the build-up over the pulse then includes APL's rise from 0 towards its spontaneous level",
+   "chosen": "(i) read as olfsysm runs it: the pre-odor is not lengthened and APL starts at 0; every read saves APL's mean over -0.5 to 0 s and -0.25 to 0 s per odor (E134's 'apl' table) and the boutons' pre-odor means, and the score tables them against the base's (score_apl_pre.csv), so the share is measured read by read; named beside every class of the fall",
+   "why": "the options: (i) as chosen; (ii) a longer KC-layer pre-odor (mp.time_start, e.g. -10 s at 3 s), which fit_mb_model does not take (its TIME_PARAMS are time_stim_end and time_end): a new pyolfsysm keyword, about 5 to 20 times the KC layer's steps before the onset, and the APL16 holds and part I made again; (iii) APL's potential started at its spontaneous steady state, an olfsysm option (C++); (ii) and (iii) are model changes that Yang or Tom decide, and the entry rules out an olfsysm change before step 3"
+  },
+  {
+   "id": "step1_order",
+   "point": "the order of step 1's 32 reads in a lane",
+   "chosen": "per arm (family-taum1, family-taum3, fitted-taum1, fitted-taum3), per panel (megamat, then the APL16 input), T's four wirings (P3, P4, M2, M3); viki's lane forward, atlas's from the far end (--reverse)",
+   "why": "an arm's megamat reads, which every class of the fall and the gate reads, come together"
+  },
+  {
+   "id": "classes_on_t",
+   "point": "the classes read on T's four wirings after step 1 (E175's classes count 6 of 8): 'free', 'bounds the late firing' and the fall",
+   "chosen": "'gives the flies' fall at a stage' and 'falls past it' on 3 of T's 4 (the entry's); 'has the flies' form' E179's 3 of 4 on T; 'free' E175's is_free on T with its bands on the wirings the arm's APL16 reads are on (T after step 1, the eight after step 2); 'bounds the late firing' E175's bounds_late on the same wirings, its near-tie at 3 of 4 on T (6 of 8 on the eight)",
+   "why": "the entry classes on T; the counts follow E175's and E179's for four wirings"
+  },
+  {
+   "id": "falls_past_reading",
+   "point": "'falls past it': the response rate late over early 'under the interval on 3 of 4'",
+   "chosen": "under E173's lower bound (strictly) on 3 of T's 4 wirings at that stage, a wiring whose windows keep different regions or whose reading fails counting as neither; 'gives' and 'falls past' are read per stage, and a stage with both (impossible on four wirings at 3 each) is not given",
+   "why": "the entry's words; E175's gives_the_fall reads 'inside' inclusively"
+  },
+  {
+   "id": "improves_on_base",
+   "point": "(e) 'improves megamat on its base' after step 1, before the held-out panels are read",
+   "chosen": "E136's compare of megamat's stage error with the base's on T against the held-out half, the spread of E175's family's eight wirings at the flies' pulse: the mean change under -2 standard errors and under -0.030, and no megamat stage's mean change above its spread; the held-out panels' part read after step 2 (no held-out panel worse than the base's beyond its spread); an arm with a failed hold or an APL16 read outside a band has no class of the gate",
+   "why": "the gate's words; the panels exist only after step 2"
+  },
+  {
+   "id": "step2_rule",
+   "point": "step 2's rule: 'the fall or the flies' form at a stage', which arms when more than two qualify, and whether an arm of (e) without the fall or the form enters ('(e) ... Step 2 reads its panels')",
+   "chosen": "an arm qualifies with every read of step 1 holding (no failed hold), megamat's stage error on T's mean not above its base's by more than 0.020, and 'gives the flies' fall' or 'has the flies' form' at the boutons or the claws ('falls past it' does not qualify); an arm of (e) enters as well (its panels are what (e) waits on); at most two, by megamat's stage error's change from the base on T, lowest first, then by name; the rule waits until all four arms are read or have a failed hold",
+   "why": "the entry's rule, with (e)'s 'step 2 reads its panels'; an arm outside a band still qualifies (the bands gate the classes of the gate, not the reads)"
+  },
+  {
+   "id": "step2_reads",
+   "point": "step 2's reads of an arm and the half-second reading",
+   "chosen": "32 reads: megamat and the APL16 input on S's four wirings, validation2 and the mixtures at 3 s on the eight, megamat at 0.5 s on the eight ('<arm>-p05': E134's reading of the whole half second, E175's simulate_read with the onset window and no record, both rates held at E136's read_targets); at 0.5 s megamat's stage error is a description against the base's of record (E136's family and A1), in no class",
+   "why": "the entry's count (64 for two arms); E177's half-second reading"
+  },
+  {
+   "id": "form_reader",
+   "point": "where E179's reader of other experiments' arms runs and writes",
+   "chosen": "E180's score calls E179's functions under E179's gate (its lock, rulings and identity of its code state: `_gate`): `external_arm_reads(EXPERIMENT)` (E180's megamat reads at 3 s), `model_reads` with E179's beside readings and `window_sds`, `model_classes` against E179's flies' index (flies_index.json under E179's lock) and E173's values; written to E180's results (score_form_index.csv, score_form_fall.csv); E179's results are not written. The same rows come from E179's own '--part models --external E180_building_inhibition --external-only', which writes E179's results; either may be run",
+   "why": "one reading, E179's code, outputs in E180's folder; E179's gate stays E179's"
+  },
+  {
+   "id": "tnt_ratio",
+   "point": "the model's late-over-early signal with APL off relative to APL on, against the flies' traces with APL output blocked (TNT), 1.07 (0.94 to 1.23)",
+   "chosen": "as E84 reads the models (its predicted_window_means, done again here on the APL16 reads' spike times at 2 s): all KC x odor entries, the mean of the kernel-convolved signal over 4 to 8.1 s over that over 0 to 2 s, APL off over APL on, through the control flies' kernel fitted under an onset burst (E84's 'measured_onset', rise and decay from trace_ratio_tests.csv); against the flies' row of all eight recordings, all entries; per wiring and T's mean, a description in no class",
+   "why": "E84's own model reading of the 1.07 the entry quotes"
+  },
+  {
+   "id": "failed_holds",
+   "point": "a failed hold, and a failed hold of a base's read",
+   "chosen": "E139's rule (a bound of the bracket, or a response rate more than 0.5 % from its target, E175's failed_holds) on any of an arm's reads takes that arm's classes ('no class: a hold fails', outcome (g)); a failed hold among E175's reads of a base that a class reads makes the letter wait for a planner's word",
+   "why": "the entry's (g); a base with a failed hold is no reference"
+  },
+  {
+   "id": "band_rule",
+   "point": "'an arm outside a band gets no class of the gate'",
+   "chosen": "an arm any of whose APL16 reads carries a realism flag (E136's apl16_realism) has no class of the gate ((e) and E139's classes); its fall, form, 'free' and 'bounds the late firing' stand, and every flag is posted",
+   "why": "the entry's words; the fall and the form are descriptions"
+  },
+  {
+   "id": "letter_complete",
+   "point": "when the letter is given",
+   "chosen": "once each of the four arms has its megamat reads on T and its fall read at both stages, or has a failed hold; then the first of (a), (b), (c); (z) at once where an identity of a code state among the reads is not exact; (f) waits for step 0's record",
+   "why": "the entry's order; the letter does not wait on an arm with a failed hold"
+  },
+  {
+   "id": "bracket",
+   "point": "(b)'s 'whether the two values bracket the flies'",
+   "chosen": "per base and stage, on T's mean of the response rate late over early: one value's above E173's interval and the other's under it, or one inside; written per base, a description",
+   "why": "the entry names no reading; T's means are what the classes read"
+  },
+  {
+   "id": "step0_gain",
+   "point": "step 0's terms 31.4, 1000 and 3141 'without a form, which return E178's step-0 values exactly': E178 read each term at the gains 0.36 and 1 (its STEP0_GAINS); the entry names no gain",
+   "chosen": "the gain 1 (olfsysm's pn_inhsc unscaled; E178's points a31p4088_g1, a1000_g1, a3141_g1), so twelve cells with a form and three without; the gain 0.36 not read",
+   "why": "the entry's count (twelve and three) holds one gain; olfsysm's own gain is the one the forms do not move; the option: both gains (24 and 6), at no lane's cost"
+  },
+  {
+   "id": "input_profile_form",
+   "point": "step 0's adapting input: 'falls over 1 s to a plateau of 0.7 or 0.5 of its start'",
+   "chosen": "a linear fall from the onset over 1 s to the plateau, held to the pulse's end, the whole scaled so that its mean over 0 to 3 s is 1 (start 1.333 and plateau 0.933 for 0.7; start 1.5 and plateau 0.75 for 0.5); the ORN input's odor part only (the rates less the spontaneous rates) is multiplied",
+   "why": "the option: an exponential fall with a time constant of 1 s; the entry gives the duration and the mean"
+  },
+  {
+   "id": "ln_slow_start",
+   "point": "step 0's slowed lateral term before the odor: olfsysm starts the LNs' slow inhibition (inhB) at 50 at p.time.pre_start (-2 s) and relaxes it with tauGB; at 1.2 s about 19 % of its starting gap remains at the onset, at 4 s about 61 % (0.7 % at olfsysm's 0.4 s)",
+   "chosen": "read as olfsysm runs it (the port starts inhB at 50 at -2 s, as E135's ln_layer does); the PN spontaneous rate over the settled pre-odor window is tabled per cell beside",
+   "why": "the option: inhB started at its spontaneous level, a change to the port in step 0 and an option in step 3; the pre-odor gap is then not part of the form's reading"
+  }
+ ],
+ "host": "viki",
+ "time": "2026-12-13 13:23",
+ "sha256": "d771188f2b87409f51ef22f7155fbfaf6732cc7511199ae52cce7c3559dc7bb2",
+ "draft": true,
+ "draft_note": "a draft for viki's planner: the lock record is made once (--part lock) after the rulings on its open points, before part I, and replaces this draft; require_lock refuses a draft"
+}
