@@ -31,14 +31,27 @@ Design (CLI `--part`):
 - read (design item 2, under the committed lock): each saved read's views read once against all the flies, one file per
   setting and input in outputs/E182_pulse_classes_fly_sampling/views/ (E143's layout), each run's files checked against
   the lock's read list first;
-- identities (design item 1, by code state): identity_<digest[:12]>.csv and .json: megamat's values against all the
-  flies and against E136's held-out half return those of E175's, E176's and E177's scores within E143's CHECK_TOL; their
-  classes return on the split of record; E143's shares for the fitted model at 0.5 s return;
+- identities (design item 1, by code state; the gate as ruled, GATE_AS_RULED): identity_<digest[:12]>.csv and .json,
+  with _records.csv and _shortcut.csv beside: against all the flies megamat's values return from every score table
+  within EXACT_TOL; on E136's held-out half E143's check at the references (CHECK_REFERENCES) within CHECK_TOL; the four
+  classes the letters read (LETTER_CLASSES) return on the split of record; E143's shares for the fitted model at 0.5 s
+  return; every other held-half value and class of record is beside (the shortcut's check);
 - rulings (`--record <json>`): the planner's rulings on OPEN_POINTS to experiments/E182_rulings.json and
   results/.../rulings.json, the same bytes; commit the copy;
 - pulses, own, beside, classes (design items 3 to 6 and the outcomes): each refuses until the committed rulings record
   names the lock's sha256, the planner and a ruling for every open point (`require_rulings`), and until the identities
   of the code as it stands are complete and exact (`require_identity`).
+
+The rulings (notes/E182_rulings.md; planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-13 13:45;
+experiments/E182_rulings.json), before any class of E182's own: the lock stands byte for byte, and where a ruling differs
+from it the ruling is of record. Its six edits (notes/E182_rulings_draft.md, section 2):
+1. identity 1's gate (`identity_values`), and a table's doubled wirings read once (`t_means`);
+2. identity 2's gate (LETTER_CLASSES), and step 0's three classes as descriptions (`classes_of_record`);
+3. the shortcut's check beside (`shortcut_table`), step 0's rows in the records table, the gate named in the record;
+4. the class rows (`share_row`): how each is read (READ_AS), 'at the threshold', 'less exact', the panels, the bar;
+5. the outcomes (`outcome_letters`, `f_reading`): (f)'s bound at 0.5 s and its margin, the threshold's marks, the
+   limits in classes.json;
+6. the tables (`write_tables`).
 
 Outputs: <shared>/results/E182_pulse_classes_fly_sampling/ (lock.json, rulings.json, identity_*, read_summary.csv,
 records*.json, changes*.csv, class_shares*.csv, own.csv, joint_splits.csv, classes.json, results_tables.md,
@@ -134,6 +147,34 @@ WITHOUT_ODOR = 'aa'
 SHARE_TOL = 0.005
 HOLD_FAILS = 'no class: a hold fails'
 NOT_READ = 'not read'
+# the gate as ruled (notes/E182_rulings.md; experiments/E182_rulings.json, points identity_values, identity_classes):
+# against all the flies every value returns within EXACT_TOL; on E136's held-out half E143's check at the references
+# (CHECK_REFERENCES) within CHECK_TOL; the four classes the letters read (LETTER_CLASSES) return on the split of record
+EXACT_TOL = 1e-9
+DUPLICATE_TOL = 1e-12
+CHECK_REFERENCES: Tuple[str, ...] = ('family@flies', 'fitted@flies', 'family@0.5s', 'fitted@0.5s')
+LETTER_CLASSES: Tuple[Tuple[str, str], ...] = (('fitted@flies', 'e139'), ('fitted-dep0.01@flies', 'e139'),
+                                               ('fitted@0.5s', 'e139'), ('fitted-dep0.01@0.5s', 'e139'))
+GATE_AS_RULED = ("(z) is any of: (1) against all the flies, megamat's stage error or a stage's value differs from a "
+                 'score table that holds it (E178\'s and E174\'s too) by more than EXACT_TOL (1e-9); (2) the family\'s '
+                 "or the fitted model's megamat stage error on E136's held-out half differs from the scores' by more "
+                 "than CHECK_TOL (0.02), at either pulse (E143's check); (3) one of the four classes the letters read "
+                 '(LETTER_CLASSES: E139\'s of the fitted model and of the fitted model with depletion at 0.01, at each '
+                 "pulse) does not return on the split of record; (4) E143's shares for the fitted model at 0.5 s do not "
+                 'return (as locked). Every other held-half value and class of record is beside (the rulings, '
+                 'identity_values and identity_classes)')
+STEP0_DESCRIPTIONS: Tuple[str, ...] = ('family-dep0.01', 'family-ceil3', 'calyx1000-ceil3')
+STEP0_SOURCE = 'E177 step 0 (without the guard; a description)'
+# the class rows (the rulings, point shares): a share within AT_THRESHOLD of CLASS_SHARE is 'at the threshold' (two
+# Monte-Carlo standard errors of a share of 0.8 over 1000 resamples)
+AT_THRESHOLD = 0.025
+READ_AS: Tuple[str, ...] = ('of record', 'of record, not returned on the split', 'fixed', 'step 0, a description',
+                            'not of record', 'not read: keeps the rise')
+# (f): a difference under F_MARGIN between the two settings' shares at either pulse is a near-tie
+F_MARGIN = 0.05
+IMPROVES_UNREAD = 'improves (held-out panels not all read)'
+SHARE_LINE = ("A share is the fraction of E143's 1000 resamples of the flies on which the class by the shortcut is the "
+              "class as scored by E136's reading of the held-out half.")
 # the indices of the references after the resamples: all the flies, then the split of record (E136's held-out half;
 # the held-out panels against all their flies, as scored)
 CLASS_KINDS: Tuple[str, ...] = ('e139', 'adds', 'stands_in', 'own')
@@ -863,9 +904,11 @@ def classes_of_record() -> Dict[Tuple[str, str], dict]:
     not stand in'), 'own:<key>' ('nearer', 'further', 'within')."""
     out: Dict[Tuple[str, str], dict] = {}
 
-    def put(name, kind, cls, src, gates):
+    def put(name, kind, cls, src, gates, description=False):
+        # the gate as ruled (identity_classes): only the classes the letters read gate
         if cls is not None and name in SETTING_BY_NAME:
-            out[(name, kind)] = dict(cls=str(cls), source=src, gates=bool(gates))
+            out[(name, kind)] = dict(cls=str(cls), source=src, gates=(name, kind) in LETTER_CLASSES,
+                                     description=bool(description))
 
     e175 = _read_json(_res(E175, 'classes.json')).get('classes') or {}
     for a in ('calyx1000', 'fitted'):
@@ -875,9 +918,12 @@ def classes_of_record() -> Dict[Tuple[str, str], dict]:
     if p.exists():
         st0 = pd.read_csv(p)
         for r in st0.itertuples():
-            if r.arm in ('family-dep0.01', 'family-dep0.03', 'family-ceil3', 'calyx1000-ceil3'):
-                cls = r.status if str(r.status) == HOLD_FAILS else r.cls
-                put(f'{r.arm}@flies', 'e139', cls, f'{E177} step0_classes.csv', True)
+            if r.arm in STEP0_DESCRIPTIONS:
+                # step 0's classes are without the guard: descriptions, not classes of record (the rulings,
+                # classes_of_record; E177's ruling step0_guard)
+                put(f'{r.arm}@flies', 'e139', r.cls, STEP0_SOURCE, False, description=True)
+            elif r.arm == 'family-dep0.03':
+                put(f'{r.arm}@flies', 'e139', HOLD_FAILS, f"{E175} failed holds (classes.json 'failed_holds')", False)
     e177 = _read_json(_res(E177, 'classes.json'))
     groups = [(FLIES, (e177.get('classes') or {}).get('flies') or {}), (FLIES, e177.get('slowed') or {}),
               (HALF, (e177.get('classes') or {}).get('half') or {})]
@@ -923,6 +969,23 @@ def classes_of_record() -> Dict[Tuple[str, str], dict]:
     return out
 
 
+def t_means(x: pd.DataFrame, cols: Sequence[str], what: str = '') -> Optional[Dict[str, float]]:
+    """The means over T of `cols` in a score table's rows of one setting and half (None unless every T wiring is
+    there); a wiring held more than once (E176's step 1 and step 2 rows of the same arm) is read once where its rows
+    agree within DUPLICATE_TOL on every column, else RuntimeError naming `what` (the rulings, identity_values)."""
+    x = x[x['wiring'].astype(str).isin(T_WIRINGS)]
+    vals = {}
+    for w, g in x.groupby(x['wiring'].astype(str)):
+        v = g[list(cols)].apply(pd.to_numeric).to_numpy(dtype=float)
+        if len(v) > 1 and not np.all(np.abs(v - v[0]) <= DUPLICATE_TOL):
+            raise RuntimeError(f'{what}: the rows of wiring {w} differ')
+        vals[w] = v[0]
+    if set(vals) != set(T_WIRINGS):
+        return None
+    arr = np.array([vals[w] for w in T_WIRINGS])
+    return {c: float(arr[:, j].mean()) for j, c in enumerate(cols)}
+
+
 def scored_values() -> pd.DataFrame:
     """The megamat values of record, per (table, setting, half), the mean over T of the stage error and each stage
     (identity 1): E175's (window 'record', PN window 'lab'), E176's, E177's (views 'measure') and, beside, E178's (view
@@ -931,11 +994,11 @@ def scored_values() -> pd.DataFrame:
     cols = ['stage', *LOSS_STAGES]
 
     def add(table, name, half, x, gates):
-        x = x[x['wiring'].astype(str).isin(T_WIRINGS)]
-        if name not in SETTING_BY_NAME or len(x) != len(T_WIRINGS):
+        if name not in SETTING_BY_NAME:
             return
-        rows.append(dict(table=table, setting=name, half=half, gates=gates,
-                         **{c: float(pd.to_numeric(x[c]).mean()) for c in cols}))
+        m = t_means(x, cols, f'{table} {name} {half}')
+        if m is not None:
+            rows.append(dict(table=table, setting=name, half=half, gates=gates, **m))
 
     m = pd.read_csv(_res(E175, 'score_megamat.csv'))
     m = m[(m.window == 'record') & (m.pn_window == 'lab')]
@@ -1411,11 +1474,14 @@ def own_classes(rv, name: str, base: str, split: int, spreads: Mapping[str, floa
 
 def class_arrays(rv, split: int, spreads_all: Mapping[str, Mapping[str, Mapping[str, float]]],
                  flags: Mapping[str, Mapping[str, str]], failed: Mapping[str, Sequence[str]],
-                 names: Optional[Sequence[str]] = None) -> Tuple[Dict[Tuple[str, str], np.ndarray], Dict[str, dict]]:
+                 names: Optional[Sequence[str]] = None, with_bars: bool = False):
     """Every class kind of every setting (of `names`) on every reference of `rv` (`kinds_of`), with E139's records.
-    Returns ({(setting, kind): classes}, {setting: record}); the own change's kinds 'own:<key>'."""
+    Returns ({(setting, kind): classes}, {setting: record}) and, with `with_bars`, a third dict: per (setting, kind) of
+    kinds 'e139' and 'adds' its megamat comparison's record (its standard error and spread: the bar); the own change's
+    kinds 'own:<key>'."""
     out: Dict[Tuple[str, str], np.ndarray] = {}
     recs: Dict[str, dict] = {}
+    bars: Dict[Tuple[str, str], dict] = {}
     for nm in (setting_names() if names is None else names):
         s = SETTING_BY_NAME[nm]
         if nm not in rv.mega['stage']:
@@ -1427,33 +1493,79 @@ def class_arrays(rv, split: int, spreads_all: Mapping[str, Mapping[str, Mapping[
             rec = build_record(rv, nm, fam, split, sp, flags, failed.get(nm) or ())
             recs[nm] = rec
             out[(nm, 'e139')] = e139_classes(rec, rv, nm, fam)[0]
+            bars[(nm, 'e139')] = dict(rec.get('megamat') or {})
         if 'adds' in kinds:
-            out[(nm, 'adds')] = adds_classes(rv, nm, fit, split, sp['measure']['stage'], ADDS_BAR[s.pulse])[0]
+            out[(nm, 'adds')], info = adds_classes(rv, nm, fit, split, sp['measure']['stage'], ADDS_BAR[s.pulse])
+            bars[(nm, 'adds')] = dict(info.get('record') or {})
         if 'stands_in' in kinds:
             out[(nm, 'stands_in')] = stands_in_classes(rv, nm, fit, split, sp['measure'])[0]
         if 'own' in kinds and s.base in rv.mega['stage']:
             for k, (cls, _) in own_classes(rv, nm, s.base, split, sp['measure']).items():
                 out[(nm, f'own:{k}')] = cls
-    return out, recs
+    return (out, recs, bars) if with_bars else (out, recs)
+
+
+def panels_read(name: str) -> int:
+    """The number of E136's held-out panels (HOLDS_KEYS) a setting was read on."""
+    ins = set(SETTING_BY_NAME[name].inputs)
+    return sum(k.split('/')[0] in ins for k in HOLDS_KEYS)
+
+
+def keeps_the_rise(name: str) -> bool:
+    """A setting whose base is the fitted model at its pulse keeps the rise of the inhibition among KCs: 'stands in
+    for the rise' is not read for it (the rulings, stands_in; E177's ruling stands_in_arms)."""
+    s = SETTING_BY_NAME[name]
+    return s.base == FITTED_AT[s.pulse]
 
 
 # ---------------------------------------------------------------------------
 # the shares and the changes
 
+def read_as_of(name: str, kind: str, of_record: Optional[Mapping], returns: bool) -> str:
+    """How a class row is read (the rulings, point shares; READ_AS): 'not read: keeps the rise' for 'stands in' of
+    a setting whose base is the fitted model; 'fixed' for a failed hold of record; 'step 0, a description' for step 0's
+    classes; 'of record' where a class of record returns on the split of record by this code, 'of record, not returned
+    on the split' where it does not; else 'not of record'."""
+    if kind == 'stands_in' and keeps_the_rise(name):
+        return 'not read: keeps the rise'
+    if not of_record:
+        return 'not of record'
+    if str(of_record.get('cls')) == HOLD_FAILS:
+        return 'fixed'
+    if of_record.get('description'):
+        return 'step 0, a description'
+    return 'of record' if returns else 'of record, not returned on the split'
+
+
 def share_row(name: str, kind: str, cls: np.ndarray, n_boot: int, all_i: int, split: int,
-              of_record: Optional[Mapping] = None) -> dict:
+              of_record: Optional[Mapping] = None, bar: Optional[Mapping] = None,
+              less_exact: Sequence[str] = ()) -> dict:
     """One class through the resamples: the class of record (or, where none, the class on the split of record, marked
-    'not of record'), the class against all the flies and on the split of record, each class's share of the resamples,
-    the share giving the scored class, whether it stands (CLASS_SHARE or more) and whether it is a near-tie (more than a
-    fifth of the resamples give another class)."""
+    'not of record'), the class against all the flies and on the split of record, each class's share of the resamples
+    and the share giving the scored class; how the row is read (`read_as_of`); 'stands' (CLASS_SHARE or more) and
+    'near_tie' (more than a fifth of the resamples give another class) only for a row read 'of record'; 'at_threshold'
+    (the share within AT_THRESHOLD of CLASS_SHARE); 'less_exact' (kinds e139, adds and stands_in of a setting of
+    `less_exact`, whose change drifts beyond CHECK_TOL through the shortcut); the panels read; and for kinds e139 and
+    adds the bar's standard error and whether the split of record sets it ('bar_from_split': the SD term is the
+    larger, the row's bar resting on the shortcut's held-out half)."""
     boot = np.asarray(cls[:n_boot], dtype=object)
     scored = str(of_record['cls']) if of_record else str(cls[split])
     sh = float(np.mean(boot == scored)) if len(boot) else np.nan
+    returns = bool(str(cls[split]) == scored)
+    read_as = read_as_of(name, kind, of_record, returns)
+    rec = read_as == 'of record'
+    se = spread = np.nan
+    if kind in ('e139', 'adds') and bar and bar.get('complete'):
+        se, spread = float(bar['se']), float(bar['spread'])
     return dict(setting=name, pulse=SETTING_BY_NAME[name].pulse, kind=kind, cls_scored=scored,
-                of_record=bool(of_record), record_source=(of_record or {}).get('source', ''),
-                cls_split=str(cls[split]), cls_all_flies=str(cls[all_i]), share_scored=sh,
-                stands=bool(np.isfinite(sh) and sh >= CLASS_SHARE),
-                near_tie=bool(np.isfinite(sh) and sh < NEAR_TIE_SHARE),
+                of_record=bool(of_record), record_source=(of_record or {}).get('source', ''), read_as=read_as,
+                returns_on_split=returns, cls_split=str(cls[split]), cls_all_flies=str(cls[all_i]), share_scored=sh,
+                stands=bool(rec and np.isfinite(sh) and sh >= CLASS_SHARE),
+                near_tie=bool(rec and np.isfinite(sh) and sh < NEAR_TIE_SHARE),
+                at_threshold=bool(np.isfinite(sh) and abs(sh - CLASS_SHARE) <= AT_THRESHOLD + 1e-12),
+                less_exact=bool(kind in ('e139', 'adds', 'stands_in') and name in set(less_exact)),
+                panels_read=panels_read(name), bar_se=se,
+                bar_from_split=bool(np.isfinite(se) and np.isfinite(spread) and se > spread / 2.0 + 1e-12),
                 shares=json.dumps({c: float(np.mean(boot == c)) for c in sorted(set(map(str, boot)))}))
 
 
@@ -1498,10 +1610,13 @@ def change_rows(rv, n_boot: int, all_i: int, split: int, names: Optional[Sequenc
 
 
 def share_rows(arrays: Mapping[Tuple[str, str], np.ndarray], n_boot: int, all_i: int, split: int,
-               of_record: Optional[Mapping[Tuple[str, str], dict]] = None) -> List[dict]:
-    """`share_row` of every class array, with its class of record where one exists."""
-    rec = of_record or {}
-    return [share_row(nm, kind, cls, n_boot, all_i, split, rec.get((nm, kind))) for (nm, kind), cls in arrays.items()]
+               of_record: Optional[Mapping[Tuple[str, str], dict]] = None,
+               bars: Optional[Mapping[Tuple[str, str], dict]] = None, less_exact: Sequence[str] = ()) -> List[dict]:
+    """`share_row` of every class array, with its class of record where one exists, its bar and the settings less
+    exact through the shortcut."""
+    rec, bars = of_record or {}, bars or {}
+    return [share_row(nm, kind, cls, n_boot, all_i, split, rec.get((nm, kind)), bars.get((nm, kind)), less_exact)
+            for (nm, kind), cls in arrays.items()]
 
 
 # ---------------------------------------------------------------------------
@@ -1520,9 +1635,60 @@ def _interval(changes: pd.DataFrame, name: str, against: str, statistic: str) ->
     return None if not len(x) else (float(x.lo.iloc[0]), float(x.hi.iloc[0]))
 
 
+def all_panels(name: str) -> bool:
+    """Whether a setting was read on all four of E136's held-out panels (it can read 'holds')."""
+    return panels_read(name) == len(HOLDS_KEYS)
+
+
+def f_reading(shares: pd.DataFrame) -> dict:
+    """(f) as ruled (the rulings, outcomes): at each pulse the two settings' shares of 'holds' (F_PAIR); a setting not
+    read on all four held-out panels there has only a bound, its share of 'holds' plus its share of IMPROVES_UNREAD (the
+    share on which megamat improves with no stage and no view worse), and the other is 'the larger' only where its share
+    exceeds that bound, else the pulse reads 'not read'; with both read, the larger share, or 'tie'. (f) is given where
+    both pulses name the same setting; a difference under F_MARGIN at either pulse makes it a near-tie."""
+    out: Dict[str, object] = {}
+    diffs = []
+    for p in PULSES:
+        names = {x: f'{x}@{SUFFIX[p]}' for x in F_PAIR}
+        val, bound = {}, {}
+        for x, nm in names.items():
+            h = _share(shares, nm, 'e139', 'holds')
+            if all_panels(nm):
+                val[x] = h
+            else:
+                bound[x] = h + _share(shares, nm, 'e139', IMPROVES_UNREAD) if np.isfinite(h) else np.nan
+        rec = dict(shares=val, bounds=bound)
+        if len(val) == 2 and all(np.isfinite(v) for v in val.values()):
+            a, b = val[F_PAIR[0]], val[F_PAIR[1]]
+            rec['larger'] = F_PAIR[0] if a > b else F_PAIR[1] if b > a else 'tie'
+            diffs.append(abs(a - b))
+        elif len(val) == 1 and len(bound) == 1:
+            (x, v), (y, bd) = next(iter(val.items())), next(iter(bound.items()))
+            if np.isfinite(v) and np.isfinite(bd) and v > bd:
+                rec['larger'] = x
+                diffs.append(v - bd)
+            else:
+                rec['larger'] = 'not read'
+        else:
+            rec['larger'] = 'not read'
+        out[p] = rec
+    la, lb = out[FLIES]['larger'], out[HALF]['larger']
+    given = bool(la == lb and la in F_PAIR)
+    out.update(given=given, near_tie=bool(any(d < F_MARGIN for d in diffs)), margin=F_MARGIN)
+    return out
+
+
 def outcome_letters(identities_exact: bool, shares: pd.DataFrame, changes: pd.DataFrame) -> dict:
-    """The outcomes (OPEN_POINTS outcomes): the first of (z), (a), (b), (c) that applies ('letter'), and (d), (e), (f)
-    beside, with the numbers each reads."""
+    """The outcomes (OPEN_POINTS outcomes, as ruled): the first of (z), (a), (b), (c) that applies ('letter'), and
+    (d), (e), (f) beside, with the numbers each reads; 'a_at_threshold' and 'd_at_threshold' where the share lies within
+    AT_THRESHOLD of CLASS_SHARE (the letter as coded; (a) then goes to Tom and Yang worded so); (f) by `f_reading`.
+    RuntimeError where a class the letters read (LETTER_CLASSES) is not read 'of record' (it cannot be under an exact
+    identity record)."""
+    if 'read_as' in shares:
+        for nm, kind in LETTER_CLASSES:
+            x = shares[(shares.setting == nm) & (shares.kind == kind)]
+            if len(x) and str(x.read_as.iloc[0]) != 'of record':
+                raise RuntimeError(f"{nm} {kind}: a class the letters read is read {x.read_as.iloc[0]!r}")
     hold = f'{HOLDING_ARM}@{SUFFIX[FLIES]}'
     a_share = _share(shares, hold, 'e139', 'holds')
     fall = _interval(changes, hold, 'family', 'megamat')
@@ -1540,18 +1706,13 @@ def outcome_letters(identities_exact: bool, shares: pd.DataFrame, changes: pd.Da
         letter = None
     d_share = _share(shares, FITTED_AT[FLIES], 'e139', 'megamat only')
     e_iv = _interval(changes, hold, 'fitted', 'panel/mixtures/cmix/on')
-    larger = {}
-    for p in PULSES:
-        sh = {x: _share(shares, f'{x}@{SUFFIX[p]}', 'e139', 'holds') for x in F_PAIR}
-        if all(np.isfinite(v) for v in sh.values()):
-            larger[p] = (F_PAIR[0] if sh[F_PAIR[0]] > sh[F_PAIR[1]] else F_PAIR[1] if sh[F_PAIR[1]] > sh[F_PAIR[0]]
-                         else 'tie')
-        larger[f'{p}_shares'] = sh
-    f = bool(larger.get(FLIES) and larger.get(HALF) and larger[FLIES] == larger[HALF] and larger[FLIES] != 'tie')
+    f = f_reading(shares)
+    near = lambda v: bool(np.isfinite(v) and abs(v - CLASS_SHARE) <= AT_THRESHOLD + 1e-12)
     beside = [k for k, v in (('d', np.isfinite(d_share) and d_share >= CLASS_SHARE),
-                             ('e', e_iv is not None and e_iv[0] > 0), ('f', f)) if v]
-    return dict(letter=letter, beside=beside, a_share_holds=a_share, fall_interval=fall, fall_stands=fall_stands,
-                d_share_megamat_only=d_share, e_cmix_interval=e_iv, f_larger=larger,
+                             ('e', e_iv is not None and e_iv[0] > 0), ('f', f['given'])) if v]
+    return dict(letter=letter, beside=beside, a_share_holds=a_share, a_at_threshold=near(a_share),
+                fall_interval=fall, fall_stands=fall_stands, d_share_megamat_only=d_share,
+                d_at_threshold=near(d_share), e_cmix_interval=e_iv, f=f, f_near_tie=f['near_tie'],
                 texts={k: OUTCOMES[k] for k in ([letter] if letter else []) + beside})
 
 
@@ -1585,25 +1746,31 @@ def _row(identity: str, item: str, ours, theirs, tol: float, gates: bool = True,
                 gates=bool(gates), **extra)
 
 
-def identity_values(rv2, all_i: int, split: int) -> List[dict]:
-    """Identity 1: each setting's megamat stage error (mean over T) by this code against all the flies and the split
-    of record, against every score table that holds it (`scored_values`), within CHECK_TOL; each stage beside."""
-    tab = scored_values()
+def identity_values(rv2, all_i: int, split: int, tab: Optional[pd.DataFrame] = None) -> List[dict]:
+    """Identity 1 under the gate as ruled (the rulings, identity_values): against all the flies, megamat's stage
+    error and each stage by this code against every score table that holds them (`scored_values`, E178's and E174's
+    too), gating at EXACT_TOL; on E136's held-out half, the stage error of the references (CHECK_REFERENCES) gating at
+    CHECK_TOL (E143's check); every other held-half value beside, its `differ` at CHECK_TOL."""
+    tab = scored_values() if tab is None else tab
     rows = []
     for r in tab.itertuples():
         name = r.setting
-        if name not in rv2.mega['stage']:
-            rows.append(_row('1_values', f'{r.table}|{name}|{r.half}|stage', np.nan, r.stage, CHECK_TOL, r.gates,
-                             note='not read by this code'))
-            continue
         i = {'all': all_i, 'held': split}.get(r.half)
         if i is None:
             continue
+        exact = r.half == 'all'
+        gate_stage = exact or name in CHECK_REFERENCES
+        tol = EXACT_TOL if exact else CHECK_TOL
+        if name not in rv2.mega['stage']:
+            rows.append(_row('1_values', f'{r.table}|{name}|{r.half}|stage', np.nan, r.stage, tol, gate_stage,
+                             note='not read by this code'))
+            continue
         ours = {k: float(np.mean(rv2.mega[k][name][i])) for k in ['stage', *LOSS_STAGES]}
-        rows.append(_row('1_values', f'{r.table}|{name}|{r.half}|stage', ours['stage'], r.stage, CHECK_TOL, r.gates))
+        rows.append(_row('1_values', f'{r.table}|{name}|{r.half}|stage', ours['stage'], r.stage, tol, gate_stage,
+                         note='gates' if gate_stage else 'beside: the shortcut\'s check'))
         for st in LOSS_STAGES:
-            rows.append(_row('1_values', f'{r.table}|{name}|{r.half}|{st}', ours[st], getattr(r, st), CHECK_TOL,
-                             False, note='beside'))
+            rows.append(_row('1_values', f'{r.table}|{name}|{r.half}|{st}', ours[st], getattr(r, st), tol, exact,
+                             note='gates' if exact else 'beside: the shortcut\'s check'))
     return rows
 
 
@@ -1617,7 +1784,7 @@ def identity_classes(rv2, all_i: int, split: int, spreads_all, flags, failed) ->
         cls = arrays.get((nm, kind))
         ours = NOT_READ if cls is None else str(cls[split])
         rows.append(_row('2_classes', f"{v['source']}|{nm}|{kind}", ours, v['cls'], 0.0, v['gates'],
-                         all_flies=None if cls is None else str(cls[all_i])))
+                         all_flies=None if cls is None else str(cls[all_i]), description=bool(v.get('description'))))
     return rows, recs
 
 
@@ -1637,7 +1804,18 @@ def record_differences(recs: Mapping[str, dict]) -> pd.DataFrame:
             scored[f'{a}@{SUFFIX[pulse]}'] = rec.get('e139') or {}
     for arm, cell in E178_CELL.items():
         scored[f'{arm}@flies'] = (e178.get(cell) or {}).get('e139') or {}
+    st0p = _res(E177, 'step0_classes.csv')
+    st0 = pd.read_csv(st0p) if st0p.exists() else pd.DataFrame(columns=['arm'])
     rows = []
+    for r in st0.itertuples():
+        nm = f'{r.arm}@flies'
+        if r.arm not in (*STEP0_DESCRIPTIONS, 'family-dep0.03') or nm not in recs:
+            continue
+        a = recs[nm].get('megamat') or {}
+        if a.get('complete'):
+            rows.append(dict(setting=nm, comparison='megamat', source='E177 step 0', change_built=a['change'],
+                             change_scored=float(r.change_T), se_built=a['se'], se_scored=float(r.se),
+                             d_change=a['change'] - float(r.change_T), d_se=a['se'] - float(r.se)))
     for nm, rec in recs.items():
         sc = scored.get(nm) or {}
         comps = [('megamat', rec.get('megamat'), sc.get('megamat'))]
@@ -1646,10 +1824,64 @@ def record_differences(recs: Mapping[str, dict]) -> pd.DataFrame:
         for what, a, b in comps:
             if not a or not b or not a.get('complete') or not b.get('complete'):
                 continue
-            rows.append(dict(setting=nm, comparison=what, change_built=a['change'], change_scored=b['change'],
-                             se_built=a['se'], se_scored=b['se'], d_change=a['change'] - b['change'],
-                             d_se=a['se'] - b['se']))
+            rows.append(dict(setting=nm, comparison=what, source='the score', change_built=a['change'],
+                             change_scored=b['change'], se_built=a['se'], se_scored=b['se'],
+                             d_change=a['change'] - b['change'], d_se=a['se'] - b['se']))
     return pd.DataFrame(rows)
+
+
+SHORTCUT_TABLES: Tuple[str, ...] = (E175, E176, E177, E178, E174)
+
+
+def shortcut_table(ours_held: Mapping[str, Mapping[str, float]], scored: pd.DataFrame) -> pd.DataFrame:
+    """The shortcut's check, beside (the rulings' departure shortcut_table): per setting with a held-half value in a
+    score table, megamat's stage error on E136's held-out half by this code (`ours_held`: per setting 'stage' and each
+    stage) and by its score (the first of SHORTCUT_TABLES that holds it), the difference, that difference less the
+    family's and less the fitted model's at its pulse (the drift of its two changes), each flagged beyond CHECK_TOL, the
+    stage with the largest difference and its size, and whether a score holds the setting against all the flies."""
+    held = scored[scored.half == 'held']
+    first = {}
+    for t in SHORTCUT_TABLES:
+        for r in held[held.table == t].itertuples():
+            first.setdefault(r.setting, r)
+    diff = {nm: float(ours_held[nm]['stage']) - float(r.stage) for nm, r in first.items() if nm in ours_held}
+    with_all = set(scored[scored.half == 'all'].setting)
+    rows = []
+    for nm in setting_names():
+        if nm not in diff:
+            continue
+        s, r = SETTING_BY_NAME[nm], first[nm]
+        st = {x: float(ours_held[nm][x]) - float(getattr(r, x)) for x in LOSS_STAGES}
+        big = max(st, key=lambda x: abs(st[x]))
+        df_, dt_ = diff.get(FAMILY_AT[s.pulse], np.nan), diff.get(FITTED_AT[s.pulse], np.nan)
+        cf, ct = diff[nm] - df_, diff[nm] - dt_
+        rows.append(dict(setting=nm, pulse=s.pulse, table=r.table, ours=float(ours_held[nm]['stage']),
+                         theirs=float(r.stage), diff=diff[nm], beyond_value=bool(abs(diff[nm]) > CHECK_TOL),
+                         change_drift_family=cf, change_drift_fitted=ct,
+                         beyond_change=bool(abs(cf) > CHECK_TOL or abs(ct) > CHECK_TOL),
+                         stage_largest=big, stage_largest_diff=st[big], all_flies_held=nm in with_all))
+    return pd.DataFrame(rows)
+
+
+def shortcut_rows(rv2, split: int) -> pd.DataFrame:
+    """`shortcut_table` of this code's held-half values (reference `split` of `rv2`) against `scored_values`."""
+    ours = {nm: {k: float(np.mean(rv2.mega[k][nm][split])) for k in ['stage', *LOSS_STAGES]}
+            for nm in setting_names() if nm in rv2.mega['stage']}
+    return shortcut_table(ours, scored_values())
+
+
+def shortcut_of(ident: Mapping) -> pd.DataFrame:
+    """The shortcut table written with an identity record ('shortcut' 'file'), empty where it holds none."""
+    f = (ident.get('shortcut') or {}).get('file')
+    p = results_dir() / f if f else None
+    return pd.read_csv(p) if p is not None and p.exists() else pd.DataFrame(columns=['setting', 'beyond_change'])
+
+
+def less_exact_settings(ident: Mapping) -> List[str]:
+    """The settings whose change from the family or the fitted model drifts beyond CHECK_TOL through the shortcut
+    (the identity record's shortcut table)."""
+    t = shortcut_of(ident)
+    return sorted(t[t.beyond_change.astype(bool)].setting) if len(t) else []
 
 
 def identity_e143(lock143: Mapping) -> List[dict]:
@@ -1732,6 +1964,7 @@ def part_identities(log=print) -> dict:
         W, nb, sp = reference_weights(lock143, None)
         rv2 = values_against(lock143, W)
         rows = identity_values(rv2, nb, sp)
+        sct = shortcut_rows(rv2, sp)
         log(f"identity 1: {sum(r['differ'] for r in rows if r['gates'])} of {sum(r['gates'] for r in rows)} gating "
             f"rows differ ({time.time() - t0:.0f} s)")
         r2, recs = identity_classes(rv2, nb, sp, spreads_all, flags, failed)
@@ -1748,11 +1981,20 @@ def part_identities(log=print) -> dict:
     _write_csv(tab, cp.name)
     rd = record_differences(recs)
     _write_csv(rd, f'{cp.stem}_records.csv')
-    rec = dict(part='identities', script=SCRIPT, **identity_summary(tab, lock), code_state=state, csv=cp.name,
-               csv_sha256=_sha256_file(cp),
+    _write_csv(sct, f'{cp.stem}_shortcut.csv')
+    mse = rd[(rd.comparison == 'megamat') & (rd.d_se.abs() > EXACT_TOL)] if len(rd) else rd
+    rec = dict(part='identities', script=SCRIPT, gate=GATE_AS_RULED, **identity_summary(tab, lock), code_state=state,
+               csv=cp.name, csv_sha256=_sha256_file(cp),
                records_beside=dict(file=f'{cp.stem}_records.csv',
                                    max_abs_d_change=float(rd.d_change.abs().max()) if len(rd) else None,
-                                   max_abs_d_se=float(rd.d_se.abs().max()) if len(rd) else None),
+                                   max_abs_d_se=float(rd.d_se.abs().max()) if len(rd) else None,
+                                   megamat_se_differ=mse[['setting', 'source', 'se_built', 'se_scored']
+                                                         ].to_dict('records') if len(mse) else []),
+               shortcut=dict(file=f'{cp.stem}_shortcut.csv',
+                             beyond_value=sorted(sct[sct.beyond_value].setting) if len(sct) else [],
+                             beyond_change=sorted(sct[sct.beyond_change].setting) if len(sct) else [],
+                             without_all_flies=[n for n in setting_names()
+                                                if not len(sct) or n not in set(sct[sct.all_flies_held].setting)]),
                seconds=round(time.time() - t0, 1), host=_host(), time=_now(), **_commits())
     _write_json(jp, rec)
     log(f"E182 identities ({jp.name}): complete {rec['complete']}, exact {rec['exact']}"
@@ -1885,9 +2127,10 @@ def part_pulses(drop_soma: Sequence[str] = (), suffix: str = '', log=print) -> d
     t0 = time.time()
     with views():
         rv, nb, all_i, sp = _resampled(lock, drop_soma)
-        arrays, recs = class_arrays(rv, sp, lock['spreads'], lock['realism_flags'], lock['failed_holds'])
+        arrays, recs, bars = class_arrays(rv, sp, lock['spreads'], lock['realism_flags'], lock['failed_holds'],
+                                          with_bars=True)
         ch = pd.DataFrame(change_rows(rv, nb, all_i, sp))
-    sh = pd.DataFrame(share_rows(arrays, nb, all_i, sp, classes_of_record()))
+    sh = pd.DataFrame(share_rows(arrays, nb, all_i, sp, classes_of_record(), bars, less_exact_settings(ident)))
     _write_csv(ch, f'changes{suffix}.csv')
     _write_csv(sh, f'class_shares{suffix}.csv')
     _write_json(results_dir() / f'records{suffix}.json', recs)
@@ -1980,16 +2223,28 @@ def part_classes(log=print) -> dict:
         return out
     sh, ch = pd.read_csv(results_dir() / 'class_shares.csv'), pd.read_csv(results_dir() / 'changes.csv')
     oc = outcome_letters(exact, sh, ch)
-    near = sh[sh.near_tie.astype(bool)][['setting', 'kind', 'cls_scored', 'share_scored', 'of_record']]
-    out = dict(identities_exact=exact, outcome=oc, near_ties=near.to_dict('records'),
-               stands=sh[sh.stands.astype(bool) & sh.of_record.astype(bool)][['setting', 'kind', 'cls_scored',
-                                                                              'share_scored']].to_dict('records'))
+    rec = sh[sh.read_as == 'of record']
+    cols = ['setting', 'kind', 'cls_scored', 'share_scored', 'at_threshold', 'less_exact']
+    sc = shortcut_of(ident)
+    out = dict(identities_exact=exact, gate=GATE_AS_RULED, outcome=oc, share_line=SHARE_LINE,
+               stands=rec[rec.stands.astype(bool)][cols].to_dict('records'),
+               near_ties=rec[rec.near_tie.astype(bool)][cols].to_dict('records'),
+               limits=dict(
+                   not_returned_on_split=sh[sh.read_as == 'of record, not returned on the split'][
+                       ['setting', 'kind', 'cls_scored', 'cls_split']].to_dict('records'),
+                   less_exact=sorted(set(sh[sh.less_exact.astype(bool)].setting)),
+                   bar_from_split=sh[sh.bar_from_split.astype(bool)][['setting', 'kind', 'bar_se']].to_dict('records'),
+                   step0_descriptions=sh[sh.read_as == 'step 0, a description'][
+                       ['setting', 'kind', 'cls_scored', 'share_scored']].to_dict('records'),
+                   without_all_flies_identity=list((ident.get('shortcut') or {}).get('without_all_flies') or [])))
     p0 = results_dir() / 'class_shares_no_aa.csv'
     if p0.exists():
-        out['outcome_no_aa'] = outcome_letters(exact, pd.read_csv(p0), pd.read_csv(results_dir() / 'changes_no_aa.csv'))
+        out['beside_no_aa'] = dict(note='the megamat somata without aa\'s entry: no letter of record is read from it',
+                                   outcome=outcome_letters(exact, pd.read_csv(p0),
+                                                           pd.read_csv(results_dir() / 'changes_no_aa.csv')))
     out['concentrations'] = H.APPROX_CONC_NOTE
     _write_json(results_dir() / 'classes.json', out)
-    write_tables(out, sh, ch)
+    write_tables(out, sh, ch, sc)
     provenance('classes', lock, rul, ident, t0, outcome=oc['letter'], beside=oc['beside'])
     log(f"classes: outcome {oc['letter']}, beside {oc['beside']}")
     return out
@@ -1999,16 +2254,30 @@ def _md(df: pd.DataFrame, digits: int = 3) -> str:
     return _E143()._md(df, digits)
 
 
-def write_tables(cls: Mapping, sh: pd.DataFrame, ch: pd.DataFrame) -> Path:
-    """results_tables.md: the outcome, the class shares of record and the megamat changes, every number from the parts'
-    files."""
+def write_tables(cls: Mapping, sh: pd.DataFrame, ch: pd.DataFrame, sc: Optional[pd.DataFrame] = None) -> Path:
+    """results_tables.md: the outcome; the classes of record with how each is read, the threshold, the marks and the
+    bar; step 0's descriptions and the classes not of record in tables of their own; the settings the shortcut table
+    marks; the megamat changes with their intervals. Every number from the parts' files."""
+    o = cls['outcome']
     out = ['# E182 results tables', '',
            f"From the parts of {_now()} ({_host()}). Strength by odor in one-fly units (lower is better), megamat on T, "
            "each model read once against all the flies; a resample changes only the flies' mean view.", '',
-           f"Outcome: {cls['outcome']['letter']} (beside: {', '.join(cls['outcome']['beside']) or 'none'}).", '']
-    k = sh[sh.of_record.astype(bool)][['setting', 'kind', 'cls_scored', 'cls_split', 'cls_all_flies', 'share_scored',
-                                       'stands', 'near_tie']]
-    out += ['## The classes of record through the flies', '', _md(k), '']
+           SHARE_LINE, '',
+           f"Outcome: {o['letter']} (beside: {', '.join(o['beside']) or 'none'}).", '']
+    cols = ['setting', 'kind', 'cls_scored', 'read_as', 'cls_split', 'cls_all_flies', 'share_scored', 'stands',
+            'near_tie', 'at_threshold', 'less_exact', 'panels_read', 'bar_se', 'bar_from_split']
+    cols = [c for c in cols if c in sh.columns]
+    rec = sh[sh['read_as'].astype(str).str.startswith('of record') | (sh['read_as'] == 'fixed')]
+    out += ['## The classes of record through the flies', '', _md(rec[cols]), '']
+    st0 = sh[sh['read_as'] == 'step 0, a description']
+    out += ["## Step 0's classes (descriptions, without the guard)", '', _md(st0[cols]) if len(st0) else 'none', '']
+    nr = sh[sh['read_as'].isin(['not of record', 'not read: keeps the rise'])]
+    out += ['## The classes not of record (descriptions)', '', _md(nr[cols]) if len(nr) else 'none', '']
+    if sc is not None and len(sc):
+        m = sc[sc.beyond_value.astype(bool) | sc.beyond_change.astype(bool)]
+        out += ["## The shortcut's check: the settings it marks", '',
+                _md(m[['setting', 'table', 'ours', 'theirs', 'diff', 'change_drift_family', 'change_drift_fitted',
+                       'stage_largest', 'stage_largest_diff', 'all_flies_held']]) if len(m) else 'none', '']
     m = ch[ch.statistic == 'megamat'][['setting', 'against', 'split', 'all_flies', 'lo', 'hi', 'excludes_zero']]
     out += ["## Megamat's stage error: the changes with their intervals", '', _md(m), '']
     path = results_dir() / 'results_tables.md'

@@ -157,6 +157,10 @@ def test_class_arrays_names_the_kinds():
     sp = {X.FLIES: _spreads(), X.HALF: _spreads()}
     arrays, recs = X.class_arrays(rv, 3, sp, {}, {}, ['fitted@flies', 'fitted-dep0.01@flies', 'calyx1000@flies'])
     assert set(recs) == {'fitted@flies', 'fitted-dep0.01@flies'}
+    a2, r2, bars = X.class_arrays(rv, 3, sp, {}, {}, ['fitted-dep0.01@flies'], with_bars=True)
+    assert set(bars) == {('fitted-dep0.01@flies', 'e139'), ('fitted-dep0.01@flies', 'adds')}
+    assert bars[('fitted-dep0.01@flies', 'e139')]['se'] == pytest.approx(0.015)
+    assert X.keeps_the_rise('fitted-dep0.01@flies') and not X.keeps_the_rise('calyx1000-dep0.01@flies')
     assert ('fitted@flies', 'adds') not in arrays and ('fitted@flies', 'e139') in arrays
     assert {k for n, k in arrays if n == 'fitted-dep0.01@flies'} == {
         'e139', 'adds', 'stands_in', *(f'own:{k}' for k in X.HOLDS_KEYS)}
@@ -167,10 +171,11 @@ def test_class_arrays_names_the_kinds():
 # the shares and the changes
 
 def test_share_row_and_near_tie():
-    cls = np.array(['holds'] * 7 + ['megamat only'] * 3 + ['holds', 'megamat only'], dtype=object)
+    cls = np.array(['holds'] * 7 + ['megamat only'] * 3 + ['megamat only', 'holds'], dtype=object)
     r = X.share_row('fitted-dep0.01@flies', 'e139', cls, 10, 10, 11, dict(cls='holds', source='E177 e139'))
     assert r['share_scored'] == pytest.approx(0.7) and not r['stands'] and r['near_tie']
-    assert r['cls_all_flies'] == 'holds' and r['cls_split'] == 'megamat only' and r['of_record']
+    assert r['cls_all_flies'] == 'megamat only' and r['cls_split'] == 'holds' and r['of_record']
+    assert r['read_as'] == 'of record' and r['returns_on_split'] and r['panels_read'] == 4
     assert json.loads(r['shares']) == {'holds': 0.7, 'megamat only': 0.3}
     # no class of record: the split's class is the scored one
     r2 = X.share_row('fitted-dep0.01@flies', 'adds', np.array(['adds'] * 9 + ['does not add'] * 3, dtype=object), 10,
@@ -179,6 +184,49 @@ def test_share_row_and_near_tie():
     r3 = X.share_row('fitted@flies', 'e139', np.array(['megamat only'] * 12, dtype=object), 10, 10, 11,
                      dict(cls='megamat only', source='E175'))
     assert r3['stands'] and not r3['near_tie'] and r3['share_scored'] == 1.0
+
+
+def test_share_row_read_as_marks_and_bar():
+    held = np.array(['holds'] * 100 + ['holds', 'holds'], dtype=object)
+    n = 100
+    rows = {
+        'of record': X.share_row('fitted-dep0.01@flies', 'e139', held, n, n, n + 1, dict(cls='holds', source='s')),
+        'of record, not returned on the split': X.share_row(
+            'fitted-dep0.01@flies', 'e139', np.r_[held[:-1], ['megamat only']].astype(object), n, n, n + 1,
+            dict(cls='holds', source='s')),
+        'fixed': X.share_row('family-dep0.03@flies', 'e139', np.array([X.HOLD_FAILS] * 102, dtype=object), n, n,
+                             n + 1, dict(cls=X.HOLD_FAILS, source='E175')),
+        'step 0, a description': X.share_row('calyx1000-ceil3@flies', 'e139', held, n, n, n + 1,
+                                             dict(cls='holds', source=X.STEP0_SOURCE, description=True)),
+        'not of record': X.share_row('calyx1000-a500t@flies', 'e139', held, n, n, n + 1),
+        'not read: keeps the rise': X.share_row('fitted-dep0.01@flies', 'stands_in',
+                                                np.array(['stands in'] * 102, dtype=object), n, n, n + 1),
+    }
+    assert set(rows) == set(X.READ_AS)
+    for k, r in rows.items():
+        assert r['read_as'] == k
+        assert r['stands'] == (k == 'of record') and not r['near_tie']
+    assert not rows['of record, not returned on the split']['returns_on_split']
+    # at the threshold: within 0.025 of 0.8 on either side
+    for share, at in ((0.79, True), (0.81, True), (0.77, False), (0.83, False), (0.8, True)):
+        k = int(round(share * 100))
+        c = np.array(['holds'] * k + ['megamat only'] * (100 - k) + ['holds', 'holds'], dtype=object)
+        r = X.share_row('fitted-dep0.01@flies', 'e139', c, 100, 100, 101, dict(cls='holds', source='s'))
+        assert r['at_threshold'] == at, share
+    # the bar: from the split where the SD term is the larger
+    r = X.share_row('fitted-dep0.01@flies', 'e139', held, n, n, n + 1, dict(cls='holds', source='s'),
+                    bar=dict(complete=True, se=0.02, spread=0.03))
+    assert r['bar_se'] == 0.02 and r['bar_from_split']
+    r = X.share_row('fitted-dep0.01@flies', 'adds', held, n, n, n + 1, None, bar=dict(complete=True, se=0.015,
+                                                                                    spread=0.03))
+    assert r['bar_se'] == 0.015 and not r['bar_from_split']
+    # less exact: kinds e139, adds and stands_in of a marked setting
+    r = X.share_row('calyx1000-kk0-a500t@flies', 'adds', held, n, n, n + 1, less_exact=['calyx1000-kk0-a500t@flies'])
+    assert r['less_exact']
+    r = X.share_row('calyx1000-kk0-a500t@flies', 'own:mixtures/cmix/on', held, n, n, n + 1,
+                    less_exact=['calyx1000-kk0-a500t@flies'])
+    assert not r['less_exact'] and r['panels_read'] == 4
+    assert X.share_row('fitted-dep0.01@0.5s', 'e139', held, n, n, n + 1)['panels_read'] == 0
 
 
 def test_change_row_interval():
@@ -198,39 +246,227 @@ def test_change_row_interval():
 # ---------------------------------------------------------------------------
 # the outcomes
 
-def _tables(hold_share, fall_hi, mo_share, cmix_lo, f_shares):
+def _tables(hold_share, fall_hi, mo_share, cmix_lo, f_shares, unread=0.0):
+    # f_shares: per pulse (the fitted model's share of 'holds', the depletion's); at 0.5 s the depletion was read on
+    # megamat alone, so its share of 'holds' is 0 and `unread` is its share of 'improves (held-out panels not all
+    # read)' (its bound)
     hold = f'{X.HOLDING_ARM}@flies'
     sh = [dict(setting=hold, kind='e139', shares=json.dumps({'holds': hold_share, 'megamat only': 1 - hold_share})),
           dict(setting='fitted@flies', kind='e139', shares=json.dumps({'megamat only': mo_share,
                                                                          'holds': f_shares['flies'][0]}))]
     sh[0]['shares'] = json.dumps({'holds': f_shares['flies'][1] if hold_share is None else hold_share})
     sh += [dict(setting='fitted@0.5s', kind='e139', shares=json.dumps({'holds': f_shares['half'][0]})),
-           dict(setting=f'{X.HOLDING_ARM}@0.5s', kind='e139', shares=json.dumps({'holds': f_shares['half'][1]}))]
+           dict(setting=f'{X.HOLDING_ARM}@0.5s', kind='e139',
+                shares=json.dumps({'holds': 0.0, X.IMPROVES_UNREAD: unread}))]
+    for r in sh:
+        r['read_as'] = 'of record'
     ch = [dict(setting=hold, against='family', statistic='megamat', lo=fall_hi - 0.1, hi=fall_hi),
           dict(setting=hold, against='fitted', statistic='panel/mixtures/cmix/on', lo=cmix_lo, hi=cmix_lo + 0.05)]
     return pd.DataFrame(sh), pd.DataFrame(ch)
 
 
 def test_outcome_letters():
-    sh, ch = _tables(0.9, -0.1, 0.85, 0.01, dict(flies=(0.3, 0.9), half=(0.5, 0.1)))
+    sh, ch = _tables(0.9, -0.1, 0.85, 0.01, dict(flies=(0.3, 0.9), half=(0.5, 0.0)), unread=0.1)
     o = X.outcome_letters(True, sh, ch)
     assert o['letter'] == 'a' and o['beside'] == ['d', 'e'] and o['fall_stands']
-    assert o['f_larger'][X.FLIES] == 'fitted-dep0.01' and o['f_larger'][X.HALF] == 'fitted'
-    sh, ch = _tables(0.6, -0.1, 0.5, -0.01, dict(flies=(0.3, 0.6), half=(0.2, 0.1)))
+    assert o['f'][X.FLIES]['larger'] == 'fitted-dep0.01' and o['f'][X.HALF]['larger'] == 'fitted'
+    sh, ch = _tables(0.6, -0.1, 0.5, -0.01, dict(flies=(0.3, 0.6), half=(0.2, 0.0)), unread=0.1)
     o = X.outcome_letters(True, sh, ch)
     assert o['letter'] == 'b' and o['beside'] == []
-    sh, ch = _tables(0.6, 0.02, 0.5, -0.01, dict(flies=(0.7, 0.6), half=(0.5, 0.1)))
+    sh, ch = _tables(0.6, 0.02, 0.5, -0.01, dict(flies=(0.7, 0.6), half=(0.5, 0.0)), unread=0.1)
     o = X.outcome_letters(True, sh, ch)
-    assert o['letter'] == 'c' and o['beside'] == ['f']
+    assert o['letter'] == 'c' and o['beside'] == ['f'] and not o['f_near_tie']
     assert X.outcome_letters(False, sh, ch)['letter'] == 'z'
-    # a tie of the two settings' shares is neither
-    sh, ch = _tables(0.6, -0.1, 0.5, -0.01, dict(flies=(0.6, 0.6), half=(0.6, 0.6)))
+    # a tie of the two settings' shares at the flies' pulses is neither
+    sh, ch = _tables(0.6, -0.1, 0.5, -0.01, dict(flies=(0.6, 0.6), half=(0.6, 0.0)), unread=0.1)
     o = X.outcome_letters(True, sh, ch)
-    assert o['f_larger'][X.FLIES] == 'tie' and 'f' not in o['beside']
+    assert o['f'][X.FLIES]['larger'] == 'tie' and 'f' not in o['beside'] and o['f_near_tie']
+
+
+def test_f_reads_a_bound_at_half_second():
+    # at 0.5 s the fitted model is 'the larger' only where its share of 'holds' exceeds the depletion's bound
+    sh, ch = _tables(0.6, -0.1, 0.5, -0.01, dict(flies=(0.7, 0.6), half=(0.5, 0.0)), unread=0.55)
+    f = X.outcome_letters(True, sh, ch)['f']
+    assert f[X.HALF]['larger'] == 'not read' and f[X.HALF]['bounds'] == {'fitted-dep0.01': pytest.approx(0.55)}
+    assert not f['given']
+    sh, ch = _tables(0.6, -0.1, 0.5, -0.01, dict(flies=(0.7, 0.6), half=(0.5, 0.0)), unread=0.5)
+    assert X.outcome_letters(True, sh, ch)['f'][X.HALF]['larger'] == 'not read'      # a bound at the share
+    sh, ch = _tables(0.6, -0.1, 0.5, -0.01, dict(flies=(0.7, 0.6), half=(0.5, 0.0)), unread=0.2)
+    o = X.outcome_letters(True, sh, ch)
+    assert o['f'][X.HALF]['larger'] == 'fitted' and o['f']['given'] and not o['f_near_tie']
+    # a difference under the margin at either pulse is a near-tie
+    sh, ch = _tables(0.6, -0.1, 0.5, -0.01, dict(flies=(0.64, 0.6), half=(0.5, 0.0)), unread=0.2)
+    o = X.outcome_letters(True, sh, ch)
+    assert o['f']['given'] and o['f_near_tie']
+    sh, ch = _tables(0.6, -0.1, 0.5, -0.01, dict(flies=(0.7, 0.6), half=(0.5, 0.0)), unread=0.47)
+    assert X.outcome_letters(True, sh, ch)['f_near_tie']
+
+
+def test_letters_at_the_threshold_and_refused_outside_record():
+    sh, ch = _tables(0.79, -0.1, 0.81, -0.01, dict(flies=(0.3, 0.79), half=(0.5, 0.0)), unread=0.1)
+    o = X.outcome_letters(True, sh, ch)
+    assert o['letter'] == 'b' and o['a_at_threshold'] and o['d_at_threshold'] and o['beside'] == ['d']
+    sh, ch = _tables(0.81, -0.1, 0.5, -0.01, dict(flies=(0.3, 0.81), half=(0.5, 0.0)), unread=0.1)
+    o = X.outcome_letters(True, sh, ch)
+    assert o['letter'] == 'a' and o['a_at_threshold'] and not o['d_at_threshold']
+    sh.loc[0, 'read_as'] = 'of record, not returned on the split'
+    with pytest.raises(RuntimeError, match='letters read'):
+        X.outcome_letters(True, sh, ch)
 
 
 # ---------------------------------------------------------------------------
 # the identities, the lock and the rulings
+
+def _planted_rv2(values_all, values_held):
+    """Two references (all the flies, the split of record): per setting its value at every stage."""
+    names = set(values_all) | set(values_held)
+    spec = {n: dict(stage=np.array([values_all[n], values_held[n]]),
+                    **{st: np.array([values_all[n], values_held[n]]) for st in X.LOSS_STAGES}) for n in names}
+    return _rv(spec, 2)
+
+
+def test_identity_values_gate_as_ruled():
+    rv2 = _planted_rv2({'family@flies': 1.0, 'x@flies': 0.9}, {'family@flies': 1.2, 'x@flies': 1.1})
+    cols = dict(pn_dendrite=0.0, pn_bouton=0.0, kc_claw=0.0, kc_soma=0.0)
+
+    def row(table, name, half, stage, st=None):
+        return dict(table=table, setting=name, half=half, gates=False, stage=stage,
+                    **{k: (stage if st is None else st) for k in cols})
+    tab = pd.DataFrame([row('E178_additive_term_pulses', 'x@flies', 'all', 0.9 + 1e-6),
+                        row('E175_flies_pulse_stages', 'family@flies', 'all', 1.0),
+                        row('E175_flies_pulse_stages', 'x@flies', 'held', 1.1 - 0.03),
+                        row('E175_flies_pulse_stages', 'family@flies', 'held', 1.2 - 0.03),
+                        row('E177_bouton_depletion_pulses', 'family@flies', 'held', 1.2 - 0.019)])
+    rows = {r['item']: r for r in X.identity_values(rv2, 0, 1, tab)}
+    a = rows['E178_additive_term_pulses|x@flies|all|stage']
+    assert a['gates'] and a['differ'] == 1 and a['tol'] == X.EXACT_TOL       # 1e-6 against all flies fails, any table
+    assert rows['E178_additive_term_pulses|x@flies|all|kc_soma']['gates']
+    assert rows['E175_flies_pulse_stages|family@flies|all|stage']['differ'] == 0
+    b = rows['E175_flies_pulse_stages|x@flies|held|stage']
+    assert not b['gates'] and b['differ'] == 1                                # beside at a setting that is no reference
+    c = rows['E175_flies_pulse_stages|family@flies|held|stage']
+    assert c['gates'] and c['differ'] == 1                                    # fails at a reference
+    d = rows['E177_bouton_depletion_pulses|family@flies|held|stage']
+    assert d['gates'] and d['differ'] == 0                                    # 0.019 passes
+    assert not rows['E175_flies_pulse_stages|family@flies|held|kc_soma']['gates']
+
+
+def test_t_means_reads_doubled_wirings_once():
+    cols = ['stage', *X.LOSS_STAGES]
+    x = pd.DataFrame([dict(wiring=w, **{c: float(i) for c in cols}) for i, w in enumerate(T)])
+    m = X.t_means(x, cols)
+    assert m['stage'] == pytest.approx(1.5)
+    doubled = pd.concat([x, x.iloc[:2]], ignore_index=True)
+    assert X.t_means(doubled, cols) == m
+    bad = doubled.copy()
+    bad.loc[len(bad) - 1, 'kc_soma'] += 1e-6
+    with pytest.raises(RuntimeError, match='differ'):
+        X.t_means(bad, cols, 'E176 calyx1000-a500t@flies held')
+    assert X.t_means(x.iloc[:3], cols) is None
+    assert X.t_means(pd.concat([x, pd.DataFrame([dict(wiring='real', **{c: 9.0 for c in cols})])]), cols) == m
+
+
+def _plant_class_tables(tmp_path, monkeypatch):
+    def put(exp, name, obj):
+        p = tmp_path / exp / name
+        p.parent.mkdir(parents=True, exist_ok=True)
+        if name.endswith('.csv'):
+            obj.to_csv(p, index=False)
+        else:
+            p.write_text(json.dumps(obj))
+    put(X.E175, 'classes.json', dict(classes=dict(calyx1000=dict(fall_class='megamat only'),
+                                                  fitted=dict(fall_class='megamat only'))))
+    put(X.E177, 'step0_classes.csv', pd.DataFrame([
+        dict(arm='family-dep0.01', status='read', cls='does not improve', change_T=-0.016, se=0.0149),
+        dict(arm='family-dep0.03', status=X.HOLD_FAILS, cls='does not improve', change_T=-0.019, se=0.0149),
+        dict(arm='family-ceil3', status='read', cls='does not improve', change_T=-0.014, se=0.0149),
+        dict(arm='calyx1000-ceil3', status='read', cls="one stage at another's cost", change_T=-0.15, se=0.018)]))
+    put(X.E177, 'classes.json', dict(
+        classes=dict(flies={'fitted-dep0.01': dict(e139=dict(status='read', cls='holds'),
+                                                   own_change={'mixtures/cmix/on': dict(status='read',
+                                                                                        reading='further')})},
+                     half={'fitted-dep0.01-p05': dict(e139=dict(status='read',
+                                                                cls="strength at another view's cost"))}),
+        slowed={}))
+    put(X.E176, 'classes.json', dict(step2={'calyx1000-a500t': dict(status='read', stands=False)}))
+    put(X.E136, 'measure_strength/classes.json', dict(classes=dict(A1=dict(cls='holds'))))
+    put(X.E139, 'classes.json', dict(classes=dict(F_inhadd1000=dict(cls='megamat only'))))
+    put(X.E174, 'classes.json', dict(classes={}, adds_to_fitted={}))
+    put(X.E178, 'classes.json', dict(classes={}))
+    monkeypatch.setattr(X, '_res', lambda e, *parts: tmp_path / e / '/'.join(parts))
+
+
+def test_classes_of_record_gate_and_step0_descriptions(tmp_path, monkeypatch):
+    _plant_class_tables(tmp_path, monkeypatch)
+    rec = X.classes_of_record()
+    assert sorted(k for k, v in rec.items() if v['gates']) == sorted(X.LETTER_CLASSES)
+    desc = sorted(k[0] for k, v in rec.items() if v['description'])
+    assert desc == sorted(f'{a}@flies' for a in X.STEP0_DESCRIPTIONS)
+    assert all(rec[(f'{a}@flies', 'e139')]['source'] == X.STEP0_SOURCE for a in X.STEP0_DESCRIPTIONS)
+    d3 = rec[('family-dep0.03@flies', 'e139')]
+    assert d3['cls'] == X.HOLD_FAILS and not d3['description'] and 'failed holds' in d3['source']
+    # the summary: a letter class that differs on the split is not exact; any other that differs leaves it exact
+    def rows(differ_at):
+        return [X._row('2_classes', f"{v['source']}|{n}|{k}", 'other' if (n, k) == differ_at else v['cls'], v['cls'],
+                       0.0, v['gates']) for (n, k), v in rec.items()] + \
+            [X._row('1_values', 'a', 1.0, 1.0, X.EXACT_TOL), X._row('3_e143', 'b', 0.5, 0.5, X.SHARE_TOL)]
+    lock = dict(sha256='abc')
+    assert not X.identity_summary(pd.DataFrame(rows(('fitted-dep0.01@0.5s', 'e139'))), lock)['exact']
+    assert X.identity_summary(pd.DataFrame(rows(('calyx1000-ceil3@flies', 'e139'))), lock)['exact']
+    assert X.identity_summary(pd.DataFrame(rows(('calyx1000-a500t@flies', 'stands_in'))), lock)['exact']
+
+
+def test_shortcut_table_drifts_and_flags():
+    def held(v):
+        return dict(stage=v, **{st: v for st in X.LOSS_STAGES})
+    ours = {'family@flies': held(1.21), 'fitted@flies': held(1.02), 'calyx1000-kk0-a500t@flies': held(1.30),
+            'fitted-dep0.03@flies': held(1.024), 'family@0.5s': held(1.06)}
+    ours['fitted-dep0.03@flies']['kc_soma'] = 1.10
+
+    def row(table, name, half, v):
+        return dict(table=table, setting=name, half=half, gates=True, stage=v, **{st: v for st in X.LOSS_STAGES})
+    scored = pd.DataFrame([row(X.E175, 'family@flies', 'held', 1.19), row(X.E177, 'family@flies', 'held', 0.0),
+                           row(X.E175, 'family@flies', 'all', 1.0), row(X.E175, 'fitted@flies', 'held', 1.01),
+                           row(X.E176, 'calyx1000-kk0-a500t@flies', 'held', 1.334),
+                           row(X.E177, 'fitted-dep0.03@flies', 'held', 1.002)])
+    t = X.shortcut_table(ours, scored).set_index('setting')
+    assert t.loc['family@flies', 'table'] == X.E175                     # the first table that holds it
+    assert t.loc['family@flies', 'diff'] == pytest.approx(0.02)
+    assert t.loc['family@flies', 'change_drift_family'] == pytest.approx(0.0)
+    assert t.loc['fitted@flies', 'change_drift_fitted'] == pytest.approx(0.0)
+    k = t.loc['calyx1000-kk0-a500t@flies']
+    assert k['diff'] == pytest.approx(-0.034) and k['beyond_value'] and k['beyond_change']
+    assert k['change_drift_family'] == pytest.approx(-0.054) and k['change_drift_fitted'] == pytest.approx(-0.044)
+    f = t.loc['fitted-dep0.03@flies']
+    assert f['beyond_value'] and not f['beyond_change'] and f['stage_largest'] == 'kc_soma'
+    assert f['stage_largest_diff'] == pytest.approx(1.10 - 1.002)
+    assert bool(t.loc['family@flies', 'all_flies_held']) and not bool(k['all_flies_held'])
+    assert 'family@0.5s' not in t.index                                 # no held row in any table
+
+
+def test_write_tables_sections(tmp_path, monkeypatch):
+    monkeypatch.setitem(X.DIRS, 'results', tmp_path)
+    n = 100
+    held = np.array(['holds'] * 102, dtype=object)
+    sh = pd.DataFrame([
+        X.share_row('fitted-dep0.01@flies', 'e139', held, n, n, n + 1, dict(cls='holds', source='s')),
+        X.share_row('calyx1000-ceil3@flies', 'e139', held, n, n, n + 1,
+                    dict(cls='holds', source=X.STEP0_SOURCE, description=True)),
+        X.share_row('calyx1000-a500t@flies', 'e139', held, n, n, n + 1)])
+    ch = pd.DataFrame([dict(setting='fitted-dep0.01@flies', against='family', statistic='megamat', split=-0.2,
+                            all_flies=-0.2, lo=-0.25, hi=-0.15, excludes_zero=True)])
+    sc = pd.DataFrame([dict(setting='calyx1000-kk0-a500t@flies', table=X.E176, ours=1.3, theirs=1.334, diff=-0.034,
+                            beyond_value=True, change_drift_family=-0.05, change_drift_fitted=-0.04,
+                            beyond_change=True, stage_largest='kc_soma', stage_largest_diff=0.12,
+                            all_flies_held=False)])
+    cls = dict(outcome=dict(letter='b', beside=['e']))
+    p = X.write_tables(cls, sh, ch, sc)
+    txt = p.read_text()
+    for head in ('## The classes of record through the flies', "## Step 0's classes",
+                 '## The classes not of record', "## The shortcut's check", "## Megamat's stage error"):
+        assert head in txt
+    assert X.SHARE_LINE in txt and 'Outcome: b (beside: e)' in txt and 'calyx1000-kk0-a500t@flies' in txt
+
 
 def test_row_and_identity_summary():
     r = X._row('1_values', 'a', 1.0, 1.015, 0.02)
