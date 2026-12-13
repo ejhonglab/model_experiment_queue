@@ -10,8 +10,9 @@ this module's own lock's (experiments/E180_step0_lock.json, OPEN_POINTS), beside
 The entry's definitions:
 - the slowed lateral term: the slow part of olfsysm's lateral inhibition (the LNs' GABA-B time constant, mp.ln.tauGB,
   0.4 s; E135's StageParams.ln_tauGB) at 1.2 s and at 4 s (LATERAL_TAU_GB); its start before the odor is E180's
-  lock's point 'ln_slow_start' (LATERAL_START: 'olfsysm', the draft's, inhB 50 at -2 s; 'onset', olfsysm's own LN
-  layer up to the onset and the slowed time constant from it; 'settled', inhB started at its spontaneous level);
+  lock's point 'ln_slow_start' (LATERAL_START, ruled 'onset': olfsysm's own LN layer up to the onset and the slowed
+  time constant from it; beside, in no class, BESIDE_START 'olfsysm', inhB 50 at -2 s; not read, 'settled', inhB
+  started at its spontaneous level);
 - the adapting input: the odor part of the ORN input multiplied from the onset by a profile that falls over 1 s to a
   plateau of 0.7 or 0.5 of its start (INPUT_PLATEAUS, INPUT_FALL_S; its form E180's lock's point
   'input_profile_form', INPUT_FALL_FORM: 'linear', the draft's, or 'exponential'), scaled so that its mean over 0 to
@@ -57,10 +58,13 @@ Parts (CLI `--part`):
   fifteen cells read and classed (`part_step0`).
 
 Outputs (results/E180_building_inhibition/): step0_lock.json, step0_rulings.json, step0_identity_*.csv/.json,
-provenance_step0_identity.json; step0.csv (per cell, window, half and wiring: the PN dendrites' error), step0_boutons.csv
-(per cell, kernel and wiring: responders early and late and their ratio, the index of record, its noise-free and
-own-unit values, the spread of strength early and late), step0_summary.csv, step0.json (with 'passes' per form and
-'quotable'), provenance_step0.json.
+provenance_step0_identity.json; step0.csv (per cell, start, window, half and wiring: the PN dendrites' error),
+step0_boutons.csv (per cell, start, kernel and wiring: responders early and late and their ratio, the index of record,
+its noise-free and own-unit values, the spread of strength early and late, the reading's pre-odor mean),
+step0_summary.csv, step0.json ('passes' per form on the cells of record, 'near_ties', 'passes_olfsysm_start' on the
+lateral cells read again beside under olfsysm's start, 'forms_read' and 'quotable'; `step0_result` returns it only
+where quotable), provenance_step0.json. A row's 'start' is 'onset' for a lateral cell of record, 'olfsysm' beside, ''
+otherwise.
 
 Holds (CLAUDE.md, the entry): no mushroom-body simulation and no olfsysm change; no input factor searched (the two
 profiles and the two time constants are named beforehand); only Pratyush's hemibrain (the bouton counts); only Remy's
@@ -178,7 +182,10 @@ E180_POINTS: Tuple[str, ...] = ('step0_gain', 'input_profile_form', 'ln_slow_sta
 INPUT_FALL_FORMS: Tuple[str, ...] = ('linear', 'exponential')
 INPUT_FALL_FORM = 'linear'           # E180's draft: a linear fall over INPUT_FALL_S to the plateau, held, scaled
 LATERAL_STARTS: Tuple[str, ...] = ('olfsysm', 'onset', 'settled')
-LATERAL_START = 'olfsysm'            # E180's draft: tauGB slowed from olfsysm's start (inhB 50 at pre_start)
+# E180's rulings, edit 8 (notes/E180_rulings_draft.md, section 3): the start of record 'onset'; the lateral cells read
+# again beside under olfsysm's start (BESIDE_START), in no class
+LATERAL_START = 'onset'
+BESIDE_START = 'olfsysm'
 # E180's point 'step0_gain': the gains the cells are read at; the draft's the gain 1 alone (STEP0_GAIN), its option both
 # of E178's (0.36 and 1, 24 cells with a form and 6 without); a cell at another gain than STEP0_GAIN is named
 # '<cell>_g<gain>'
@@ -758,8 +765,8 @@ def _inside(x, lo: float, hi: float) -> bool:
 def passes_at_pn_stage(rows: pd.DataFrame, fall_interval: Mapping[str, float], index_interval: Mapping[str, float],
                        pn_errors: Mapping[str, float], spread: float = PN_DENDRITE_SPREAD,
                        min_wirings: int = PASS_MIN_WIRINGS, terms: Sequence[float] = PASS_TERMS,
-                       pn_errors_t: Optional[Mapping[str, float]] = None, gain: Optional[float] = None
-                       ) -> Dict[str, dict]:
+                       pn_errors_t: Optional[Mapping[str, float]] = None, gain: Optional[float] = None,
+                       start: Optional[str] = None) -> Dict[str, dict]:
     """"A form passes at the PN stage", per form (OPEN_POINTS 'pass_reading', 'pass_dendrites', 'pass_form'): at the
     term 1000 or 3141 (PASS_TERMS), on PASS_MIN_WIRINGS of the eight wirings the PN stage read as boutons lies inside
     the flies' interval of the fall (E173's at the boutons) and of the index (E179's at the boutons), and the PN
@@ -773,6 +780,8 @@ def passes_at_pn_stage(rows: pd.DataFrame, fall_interval: Mapping[str, float], i
         spread: the PN dendrites' spread (E175's at the pulse).
         pn_errors_t: the same over T, beside.
         gain: the cells' gain (`cell_name`; default STEP0_GAIN's cells).
+        start: where `rows` has a 'start' column, the rows read: by default those of record (every start but
+            BESIDE_START, edit 8 of E180's rulings), or those of the start given (BESIDE_START for the rows beside).
 
     Returns:
         Per form name (FORMS) dict(passes, kind, value, passing_terms, terms: {term: dict(passes, inside_both,
@@ -781,6 +790,9 @@ def passes_at_pn_stage(rows: pd.DataFrame, fall_interval: Mapping[str, float], i
         values) and 'any' (outcome (f)).
     """
     out: Dict[str, dict] = {}
+    if 'start' in rows:
+        st = rows['start'].fillna('').astype(str)
+        rows = rows[st != BESIDE_START] if start is None else rows[st == str(start)]
     r = rows[~rows['kernel'].astype(bool)] if 'kernel' in rows else rows
     rk = rows[rows['kernel'].astype(bool)] if 'kernel' in rows else rows.iloc[:0]
     flo, fhi = float(fall_interval['lo']), float(fall_interval['hi'])
@@ -1154,7 +1166,7 @@ def pn_dendrite_rows(stage, cell: Mapping, wins: Mapping[str, pd.DataFrame], fli
     M = _M178()
     from experiments import E136_stage_population_fit as F
     pre = wins[PRE_SETTLED]
-    spont = float(pre.to_numpy(dtype=float).mean())
+    spont = pre_settled_mean(wins)
     rows = []
     for wname in STEP0_WINDOWS:
         runs = {w: M.port_run(wins[wname], pre, w, f"{cell['name']}_{wname}_{w}") for w in F.WIRINGS}
@@ -1382,40 +1394,62 @@ def mean_view_spread(entries: Sequence[pd.Series]) -> float:
     return E173m.spread(v['strength/rate']) if 'strength/rate' in v else np.nan
 
 
+def pre_settled_mean(wins: Mapping[str, pd.DataFrame], kernel: bool = False) -> float:
+    """A reading's pre-odor mean (step 0's rulings, edit 3): the mean over glomeruli and odors of the settled pre-odor
+    window ('pre_settled', or 'kernel_pre_settled' where `kernel`), as E178's pn_spont_mean."""
+    return float(wins[(KERNEL_PREFIX if kernel else '') + PRE_SETTLED].to_numpy(dtype=float).mean())
+
+
+def _record(x: pd.DataFrame) -> pd.DataFrame:
+    """The rows of record of a step-0 table: every start but BESIDE_START (edit 8 of E180's rulings)."""
+    return x[x['start'].fillna('').astype(str) != BESIDE_START] if 'start' in x else x
+
+
 def summaries(scores: pd.DataFrame, boutons: pd.DataFrame,
-              entries: Mapping[Tuple[str, bool, str], Mapping[str, pd.Series]]) -> pd.DataFrame:
-    """step0_summary.csv: per cell, window and half the PN dendrites' mean over T and over the eight ('part'
-    'pn_dendrite'); per cell and kernel the boutons' responders, index, noise-free and own-unit values and spreads as
-    means over T and over the eight, and the spreads of the wirings' mean view ('part' 'bouton')."""
+              entries: Mapping[Tuple[str, str, bool, str], Mapping[str, pd.Series]]) -> pd.DataFrame:
+    """step0_summary.csv: per cell, start, window and half the PN dendrites' mean over T and over the eight ('part'
+    'pn_dendrite'); per cell, start and kernel the boutons' responders, index, noise-free and own-unit values, spreads
+    and pre-odor mean as means over T and over the eight, and the spreads of the wirings' mean view ('part' 'bouton');
+    `entries` keyed (cell, start, kernel, wiring)."""
     from experiments import E136_stage_population_fit as F
     rows = []
-    for (cell, wname, half), g in scores.groupby(['cell', 'window', 'half'], sort=False):
+    sc = scores.assign(start=scores['start'].fillna('').astype(str)) if 'start' in scores else scores.assign(start='')
+    for (cell, start, wname, half), g in sc.groupby(['cell', 'start', 'window', 'half'], sort=False):
         x = g.drop_duplicates('wiring', keep='last').set_index('wiring')['pn_dendrite']
-        rows.append(dict(part='pn_dendrite', cell=cell, form=g['form'].iloc[0], term=g['term'].iloc[0], window=wname,
-                         half=half, kernel=None, value='pn_dendrite', mean_T=float(x.reindex(F.T_WIRINGS).mean()),
-                         mean_8=float(x.reindex(F.WIRINGS).mean())))
-    cols = ('rate_early', 'rate_late', 'ratio', 'index', 'noise_free', 'own_units', 'spread_early', 'spread_late')
-    for (cell, kernel), g in boutons.groupby(['cell', 'kernel'], sort=False):
+        rows.append(dict(part='pn_dendrite', cell=cell, start=start, form=g['form'].iloc[0], term=g['term'].iloc[0],
+                         window=wname, half=half, kernel=None, value='pn_dendrite',
+                         mean_T=float(x.reindex(F.T_WIRINGS).mean()), mean_8=float(x.reindex(F.WIRINGS).mean())))
+    cols = ('rate_early', 'rate_late', 'ratio', 'index', 'noise_free', 'own_units', 'spread_early', 'spread_late',
+            'pre_settled_mean')
+    bt = boutons.assign(start=boutons['start'].fillna('').astype(str)) if 'start' in boutons else \
+        boutons.assign(start='')
+    for (cell, start, kernel), g in bt.groupby(['cell', 'start', 'kernel'], sort=False):
         g = g.drop_duplicates('wiring', keep='last').set_index('wiring')
         read = g[g['status'].astype(str) == 'read']
         for c in cols:
             src = read if c in ('index', 'noise_free', 'own_units') else g
             x = pd.to_numeric(src[c], errors='coerce') if c in src else pd.Series(dtype=float)
-            rows.append(dict(part='bouton', cell=cell, form=g['form'].iloc[0], term=g['term'].iloc[0], window=None,
-                             half=None, kernel=bool(kernel), value=c, mean_T=float(x.reindex(F.T_WIRINGS).mean()),
-                             mean_8=float(x.reindex(F.WIRINGS).mean()), n_read=int(len(read))))
+            rows.append(dict(part='bouton', cell=cell, start=start, form=g['form'].iloc[0], term=g['term'].iloc[0],
+                             window=None, half=None, kernel=bool(kernel), value=c,
+                             mean_T=float(x.reindex(F.T_WIRINGS).mean()), mean_8=float(x.reindex(F.WIRINGS).mean()),
+                             n_read=int(len(read))))
         for w in (EARLY, LATE):
-            ents = [entries[(cell, bool(kernel), ww)][w] for ww in F.WIRINGS if (cell, bool(kernel), ww) in entries]
-            ents_t = [entries[(cell, bool(kernel), ww)][w] for ww in F.T_WIRINGS if (cell, bool(kernel), ww) in entries]
-            rows.append(dict(part='bouton', cell=cell, form=g['form'].iloc[0], term=g['term'].iloc[0], window=None,
-                             half=None, kernel=bool(kernel), value=f'spread_{w}_mean_view',
+            key = lambda ww: (cell, start, bool(kernel), ww)
+            ents = [entries[key(ww)][w] for ww in F.WIRINGS if key(ww) in entries]
+            ents_t = [entries[key(ww)][w] for ww in F.T_WIRINGS if key(ww) in entries]
+            rows.append(dict(part='bouton', cell=cell, start=start, form=g['form'].iloc[0], term=g['term'].iloc[0],
+                             window=None, half=None, kernel=bool(kernel), value=f'spread_{w}_mean_view',
                              mean_T=mean_view_spread(ents_t), mean_8=mean_view_spread(ents)))
     return pd.DataFrame(rows)
 
 
 def pn_errors_of(scores: pd.DataFrame, wirings: Sequence[str], half: str = PASS_HALF,
-                 window: str = PASS_WINDOW) -> Dict[str, float]:
-    """Per cell the PN dendrites' error over `window` against `half`, the mean over `wirings` (the class's reading)."""
+                 window: str = PASS_WINDOW, start: Optional[str] = None) -> Dict[str, float]:
+    """Per cell the PN dendrites' error over `window` against `half`, the mean over `wirings` (the class's reading), on
+    the rows of record (`start` None) or of the start given."""
+    if 'start' in scores:
+        st = scores['start'].fillna('').astype(str)
+        scores = scores[st != BESIDE_START] if start is None else scores[st == str(start)]
     x = scores[(scores['window'] == window) & (scores['half'] == half)]
     out = {}
     for cell, g in x.groupby('cell', sort=False):
@@ -1424,12 +1458,73 @@ def pn_errors_of(scores: pd.DataFrame, wirings: Sequence[str], half: str = PASS_
     return out
 
 
+NEAR_TIE_KINDS: Tuple[str, ...] = ('count', 'apart', 'kernel', 'dendrites')
+
+
+def near_ties_of(passes: Mapping[str, Mapping], min_wirings: int = PASS_MIN_WIRINGS) -> List[dict]:
+    """The near-ties of the class (step 0's rulings, edit 2), read on the cells of record alone (`passes`, as
+    `passes_at_pn_stage` gives it; not changed): per value of FORMS and term, from that term's record r,
+    - 'count': r['inside_both'] is `min_wirings` or one under it;
+    - 'apart': r['inside_fall'] and r['inside_index'] each at least `min_wirings`, r['inside_both'] under it;
+    - 'kernel': r['kernel'] not empty, and whether its 'inside_both' reaches `min_wirings` differs from
+      r['boutons_inside'] ("not told through the indicator's decay");
+    - 'dendrites': r holds a finite 'pn_dendrite_change_t', and whether it is at most r['spread'] differs from
+      r['dendrites_hold'].
+    Each entry holds form, term, kind and the two readings that differ. No class reads it."""
+    out = []
+    m = int(min_wirings)
+    for f in FORMS:
+        rec = passes.get(f.name) or {}
+        for term, r in (rec.get('terms') or {}).items():
+            base = dict(form=f.name, term=term)
+            ib = int(r.get('inside_both', 0))
+            if ib in (m - 1, m):
+                out.append(dict(base, kind='count', inside_both=ib, min_wirings=m))
+            if int(r.get('inside_fall', 0)) >= m and int(r.get('inside_index', 0)) >= m and ib < m:
+                out.append(dict(base, kind='apart', inside_fall=int(r['inside_fall']),
+                                inside_index=int(r['inside_index']), inside_both=ib))
+            k = r.get('kernel') or {}
+            if k and (int(k.get('inside_both', 0)) >= m) != bool(r.get('boutons_inside')):
+                out.append(dict(base, kind='kernel', inside_both=ib, inside_both_kernel=int(k.get('inside_both', 0)),
+                                text="not told through the indicator's decay"))
+            ct = r.get('pn_dendrite_change_t')
+            if ct is not None and np.isfinite(float(ct)) and \
+                    (float(ct) <= float(r.get('spread', np.nan))) != bool(r.get('dendrites_hold')):
+                out.append(dict(base, kind='dendrites', pn_dendrite_change=r.get('pn_dendrite_change'),
+                                pn_dendrite_change_t=float(ct), spread=r.get('spread')))
+    return out
+
+
+def read_cell(stage, c: Mapping, flies: Mapping, Fm, lock134: Mapping, bflies, start: str = '',
+              lateral_start: Optional[str] = None) -> Tuple[List[dict], List[dict], dict]:
+    """One cell's reads: its windows (`port_windows_form`, with the kernel's), its PN dendrite rows
+    (`pn_dendrite_rows`) and its bouton rows with and without the kernel on the eight wirings (`bouton_readings`),
+    each with 'start' (`start`) and the bouton rows with their reading's pre-odor mean (`pre_settled_mean`); and the
+    strength entries keyed (cell, start, kernel, wiring)."""
+    from experiments import E136_stage_population_fit as F
+    wins = port_windows_form(stage, c, dict(STEP0_WINDOWS, **BOUTON_READ_WINDOWS), kernel_windows=BOUTON_READ_WINDOWS,
+                             lateral_start=lateral_start)
+    rows = [dict(r, start=start) for r in pn_dendrite_rows(stage, c, wins, flies, Fm, lock134)]
+    brows, entries = [], {}
+    for kernel in (False, True):
+        pm = pre_settled_mean(wins, kernel)
+        for w in F.WIRINGS:
+            r = bouton_readings(wins, w, kernel, bflies)
+            entries[(c['name'], start, kernel, w)] = r.pop('_entries')
+            brows.append(dict(cell=c['name'], start=start, form=c['form'], kind=c['kind'], value=c['value'],
+                              term=c['term'], gain=c['gain'], pre_settled_mean=pm, **r))
+    return rows, brows, entries
+
+
 def part_step0(log=print) -> dict:
     """Step 0 under its committed lock and rulings, the exact identity of the code state, and E180's committed lock and
-    rulings (`require_e180`): the fifteen cells read (`port_windows_form`; the PN dendrites by `pn_dendrite_rows`, the
-    boutons by `bouton_readings` with and without the kernel on the eight wirings), the three cells without a form
-    returned against E178's step0.csv again, the class (`passes_at_pn_stage`) and outcome (f); step0.csv,
-    step0_boutons.csv, step0_summary.csv, step0.json ('passes', 'quotable'), provenance_step0.json."""
+    rulings (`require_e180`): the fifteen cells read (`read_cell`: the PN dendrites by `pn_dendrite_rows`, the boutons
+    by `bouton_readings` with and without the kernel on the eight wirings), then the six lateral cells again under
+    olfsysm's start beside (edit 8 of E180's rulings: 'start' BESIDE_START, in no class); the three cells without a
+    form returned against E178's step0.csv again; the class on the cells of record (`passes_at_pn_stage`), outcome
+    (f) and the near-ties (`near_ties_of`), and the class on the rows beside as a description
+    ('passes_olfsysm_start'); step0.csv, step0_boutons.csv, step0_summary.csv, step0.json ('passes', 'quotable'),
+    provenance_step0.json. Where the record is not quotable no class is quoted (step 0's rulings, edit 1)."""
     P, R, M = _P(), _R(), _M178()
     from experiments import E136_stage_population_fit as F
     t0 = time.time()
@@ -1446,33 +1541,42 @@ def part_step0(log=print) -> dict:
         flies = {half: Fm.Flies(half, ('pn_dendrite',)) for half in STEP0_HALVES}
         bflies = R.FlyCache()
         for name, c in cs.items():
-            wins = port_windows_form(stage, c, dict(STEP0_WINDOWS, **BOUTON_READ_WINDOWS),
-                                     kernel_windows=BOUTON_READ_WINDOWS)
-            rows += pn_dendrite_rows(stage, c, wins, flies, Fm, lock134)
-            for kernel in (False, True):
-                for w in F.WIRINGS:
-                    r = bouton_readings(wins, w, kernel, bflies)
-                    entries[(name, kernel, w)] = r.pop('_entries')
-                    brows.append(dict(cell=name, form=c['form'], kind=c['kind'], value=c['value'], term=c['term'],
-                                      gain=c['gain'], **r))
-            del wins
+            a, b, e = read_cell(stage, c, flies, Fm, lock134, bflies, start=LATERAL_START if c['kind'] == 'lateral'
+                                else '')
+            rows, brows = rows + a, brows + b
+            entries.update(e)
             log(f'step0 {name} read ({time.time() - t0:.0f} s)')
+        for name, c in cs.items():
+            if c['kind'] != 'lateral':
+                continue
+            a, b, e = read_cell(stage, c, flies, Fm, lock134, bflies, start=BESIDE_START, lateral_start=BESIDE_START)
+            rows, brows = rows + a, brows + b
+            entries.update(e)
+            log(f'step0 {name} read beside, start {BESIDE_START} ({time.time() - t0:.0f} s)')
     scores, boutons = pd.DataFrame(rows), pd.DataFrame(brows)
     summary = summaries(scores, boutons, entries)
     nf = {k: v['e178_point'] for k, v in cs.items() if not v['form']}
-    again = identity_summary(compare_e178(scores, e178_rows(), nf))['1_e178']
+    again = identity_summary(compare_e178(_record(scores), e178_rows(), nf))['1_e178']
     iv = lock['intervals']
     spread = float(iv['pn_dendrite_spread'])
     e8, et = pn_errors_of(scores, F.WIRINGS), pn_errors_of(scores, F.T_WIRINGS)
     passes = passes_at_pn_stage(boutons, iv['fall'], iv['index'], e8, spread, pn_errors_t=et)
     passes_other = {f'g{_num(g)}': passes_at_pn_stage(boutons, iv['fall'], iv['index'], e8, spread, pn_errors_t=et,
                                                       gain=g) for g in CELL_GAINS if float(g) != STEP0_GAIN}
+    e8b = dict(e8, **pn_errors_of(scores, F.WIRINGS, start=BESIDE_START))
+    etb = dict(et, **pn_errors_of(scores, F.T_WIRINGS, start=BESIDE_START))
+    beside = passes_at_pn_stage(boutons, iv['fall'], iv['index'], e8b, spread, pn_errors_t=etb, start=BESIDE_START)
+    beside = {k: v for k, v in beside.items() if k in [f.name for f in FORMS if f.kind == 'lateral']
+              or k in ('kind:lateral', 'any')}
+    near = near_ties_of(passes)
     scores.to_csv(out_dir() / 'step0.csv', index=False)
     boutons.to_csv(out_dir() / 'step0_boutons.csv', index=False)
     summary.to_csv(out_dir() / 'step0_summary.csv', index=False)
     rec = dict(part='step0', script=SCRIPT, cells=list(cs), passes=passes, outcome_f=passes['any']['outcome_f'],
+               near_ties=near, passes_olfsysm_start=beside,
                forms_read=dict(input_profile_form=INPUT_FALL_FORM, ln_slow_start=LATERAL_START,
-                               step0_gain=list(CELL_GAINS)), passes_other_gains=passes_other,
+                               ln_slow_start_beside=BESIDE_START, step0_gain=list(CELL_GAINS)),
+               passes_other_gains=passes_other,
                e178_again=again, quotable=bool(ident.get('exact') and again['holds']),
                intervals=iv, flies_strength_spread=dict(FLIES_STRENGTH_SPREAD), lock_sha256=lock['sha256'],
                rulings_sha256=rul['sha256'], e180=e180, identity=identity_paths(state['digest'])[1].name,
@@ -1483,16 +1587,26 @@ def part_step0(log=print) -> dict:
     P._write_json(out_dir() / 'provenance_step0.json', dict(
         part='step0', script=SCRIPT, model=H.model_provenance(orn_deltas=B.panel_input('megamat')), host=P._host(),
         time=P._now(), **P._commits()))
-    log(f"step0: outcome (f) {rec['outcome_f']} (forms passing {passes['any']['forms']}); quotable {rec['quotable']} "
-        f'({time.time() - t0:.0f} s)')
+    if rec['quotable']:
+        log(f"step0: outcome (f) {rec['outcome_f']} (forms passing {passes['any']['forms']}); near-ties {len(near)}; "
+            f'quotable ({time.time() - t0:.0f} s)')
+    else:
+        log(f"step0: not quotable, no class is quoted (e178_again {json.dumps(P._jsonable(again))}; identity exact "
+            f"{ident.get('exact')}) ({time.time() - t0:.0f} s)")
     return rec
 
 
-def step0_result(path: Optional[Path] = None) -> Optional[dict]:
-    """step0.json of record (results/E180_building_inhibition/step0.json), or None before step 0 has run: E180's score
-    reads 'passes' for outcome (f) and the gate of step 3."""
+def step0_result(path: Optional[Path] = None, quotable_only: bool = True) -> Optional[dict]:
+    """step0.json of record (results/E180_building_inhibition/step0.json): E180's score reads 'passes' for outcome (f)
+    and the gate of step 3. None before step 0 has run, and, with `quotable_only` (the default; step 0's rulings, edit
+    1), where its 'quotable' is not true; with `quotable_only` False the record as written."""
     p = out_dir() / 'step0.json' if path is None else Path(path)
-    return json.loads(p.read_text()) if p.exists() else None
+    if not p.exists():
+        return None
+    rec = json.loads(p.read_text())
+    if quotable_only and rec.get('quotable') is not True:
+        return None
+    return rec
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:

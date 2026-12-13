@@ -133,12 +133,12 @@ def test_ln_layer_slowed():
     a4, b4 = M.ln_layer_slowed(sp, orn, 4.0, 'olfsysm')
     r4 = AL.ln_layer(dataclasses.replace(sp, ln_tauGB=4.0), orn)
     assert np.array_equal(a4, r4[0]) and np.array_equal(b4, r4[1])
-    assert M.LATERAL_START == 'olfsysm'                        # E180's draft
-    assert np.array_equal(M.ln_layer_slowed(sp, orn, 4.0)[1], b4)
+    assert M.LATERAL_START == 'onset' and M.BESIDE_START == 'olfsysm'     # E180's rulings, edit 8
     # 'onset': the same before the onset
     k = M.onset_step(sp)
     a5, b5 = M.ln_layer_slowed(sp, orn, 4.0, 'onset')
     assert np.array_equal(b5[:, :k], b0[:, :k]) and np.array_equal(a5, a0)
+    assert np.array_equal(M.ln_layer_slowed(sp, orn, 4.0)[1], b5)          # the default start
     assert np.flatnonzero(AL.stim_row(sp))[0] == k
     with pytest.raises(ValueError):
         M.ln_layer_slowed(sp, orn, 4.0, 'other')
@@ -418,13 +418,101 @@ def test_pn_errors_and_summaries():
     b = _rows({}).assign(form='', term=1000.0, rate_early=0.4, rate_late=0.3, noise_free=0.9, spread_early=0.3,
                          spread_late=0.4)
     b = b[b.cell.isin(['a1000', 'lat4_a1000'])]
-    ent = {(c, k, w): {'early': pd.Series([1.0, 2.0]), 'late': pd.Series([1.0, 1.0])}
+    ent = {(c, '', k, w): {'early': pd.Series([1.0, 2.0]), 'late': pd.Series([1.0, 1.0])}
            for c in ('a1000', 'lat4_a1000') for k in (False, True) for w in W8}
     s = M.summaries(sc, b, ent)
     x = s[(s.part == 'pn_dendrite') & (s.cell == 'a1000') & (s.window == 'to3') & (s.half == 'held')]
     assert float(x.mean_8.iloc[0]) == pytest.approx(3.5)
     y = s[(s.part == 'bouton') & (s.cell == 'a1000') & (s.kernel == False) & (s.value == 'spread_early_mean_view')]
     assert float(y.mean_8.iloc[0]) == pytest.approx(np.std([1.0, 2.0]))
+    # the rows beside under olfsysm's start: out of the errors of record, theirs on asking, apart in the summary
+    sc2 = pd.concat([sc.assign(start=np.where(sc.cell == 'lat4_a1000', 'onset', '')),
+                     sc[sc.cell == 'lat4_a1000'].assign(start='olfsysm', pn_dendrite=lambda d: d.pn_dendrite + 10)])
+    assert M.pn_errors_of(sc2, W8) == e
+    assert M.pn_errors_of(sc2, W8, start='olfsysm') == {'lat4_a1000': pytest.approx(14.0)}
+    s2 = M.summaries(sc2, b, ent)
+    z = s2[(s2.part == 'pn_dendrite') & (s2.cell == 'lat4_a1000') & (s2.window == 'to3') & (s2.half == 'held')]
+    assert sorted(z.start) == ['olfsysm', 'onset'] and float(z[z.start == 'olfsysm'].mean_8.iloc[0]) == 14.0
+
+
+def test_rows_beside_enter_no_class():
+    errs = {c: 1.0 for c in M.cells()}
+    rows = _rows({'lat1p2_a1000': (6, 6)}).assign(start='')
+    rows.loc[rows.cell.str.startswith('lat'), 'start'] = 'onset'
+    before = M.passes_at_pn_stage(rows, FALL, INDEX, errs, 0.098)
+    # a planted row beside (olfsysm's start) inside both intervals on every wiring, for a value that does not pass
+    side = _rows({'lat4_a3141': (8, 8)})
+    side = side[side.cell.str.startswith('lat')].assign(start='olfsysm')
+    both = pd.concat([rows, side], ignore_index=True)
+    after = M.passes_at_pn_stage(both, FALL, INDEX, errs, 0.098)
+    assert json.dumps(after, default=str) == json.dumps(before, default=str)
+    assert after['any']['forms'] == ['lat1p2'] and not after['lat4']['passes']
+    # read on the rows beside alone, as a description
+    b = M.passes_at_pn_stage(both, FALL, INDEX, errs, 0.098, start='olfsysm')
+    assert b['lat4']['passes'] and not b['lat1p2']['passes']
+
+
+def test_default_start_keeps_the_pre_odor():
+    st, _ = _stage51()
+    wins = dict(M.STEP0_WINDOWS, **M.BOUTON_READ_WINDOWS)
+    cs = M.cells()
+    base = M.port_windows_form(st, cs['a1000'], wins, kernel_windows=M.BOUTON_READ_WINDOWS)
+    for f in ('lat1p2', 'lat4'):
+        w = M.port_windows_form(st, cs[f'{f}_a1000'], wins, kernel_windows=M.BOUTON_READ_WINDOWS)
+        assert np.array_equal(w['pre_settled'].to_numpy(), base['pre_settled'].to_numpy())
+        assert np.array_equal(w['kernel_pre_settled'].to_numpy(), base['kernel_pre_settled'].to_numpy())
+        for k in (False, True):                                    # edit 3: the two pre-odor means
+            assert M.pre_settled_mean(w, k) == M.pre_settled_mean(base, k)
+        o = M.port_windows_form(st, cs[f'{f}_a1000'], wins, lateral_start=M.BESIDE_START)
+        assert not np.array_equal(o['pre_settled'].to_numpy(), base['pre_settled'].to_numpy())
+
+
+def test_pre_settled_mean_is_the_spontaneous_mean(monkeypatch):
+    from experiments import E178_additive_term_pulses as E178
+    st, _ = _stage51()
+    wins = M.port_windows_form(st, M.cells()['a3141'], dict(M.STEP0_WINDOWS, **M.BOUTON_READ_WINDOWS),
+                               kernel_windows=M.BOUTON_READ_WINDOWS)
+    assert M.pre_settled_mean(wins) == float(wins['pre_settled'].to_numpy().mean())
+    assert M.pre_settled_mean(wins, True) == float(wins['kernel_pre_settled'].to_numpy().mean())
+    monkeypatch.setattr(E178, 'pn_dendrite_errors', lambda F, runs, flies, lock: {w: 0.0 for w in runs})
+    rows = M.pn_dendrite_rows(st, M.cells()['a3141'], wins, {h: None for h in M.STEP0_HALVES}, None, {})
+    assert {r['pn_spont_mean'] for r in rows} == {M.pre_settled_mean(wins)}
+    assert len(rows) == 3 * 3 * 8
+
+
+def _term(both=0, fall=0, index=0, kernel_both=None, change=0.0, change_t=None, spread=0.098, m=6):
+    r = dict(inside_both=both, inside_fall=fall, inside_index=index, boutons_inside=both >= m,
+             pn_dendrite_change=change, dendrites_hold=change <= spread, spread=spread,
+             kernel={} if kernel_both is None else dict(inside_both=kernel_both))
+    if change_t is not None:
+        r['pn_dendrite_change_t'] = change_t
+    return r
+
+
+def _passes(term_rec, form='lat4', term='1000'):
+    p = {f.name: dict(passes=False, terms={t: _term() for t in ('1000', '3141')}) for f in M.FORMS}
+    p[form]['terms'][term] = term_rec
+    return p
+
+
+def test_near_ties():
+    kinds = lambda p: [(x['form'], x['term'], x['kind']) for x in M.near_ties_of(p)]
+    assert kinds(_passes(_term(6, 6, 6, 6))) == [('lat4', '1000', 'count')]
+    assert kinds(_passes(_term(5, 7, 5, 5))) == [('lat4', '1000', 'count')]
+    assert kinds(_passes(_term(4, 6, 6, 4))) == [('lat4', '1000', 'apart')]
+    k = M.near_ties_of(_passes(_term(7, 8, 7, 4)))
+    assert [x['kind'] for x in k] == ['kernel'] and k[0]['inside_both_kernel'] == 4
+    d = M.near_ties_of(_passes(_term(8, 8, 8, 8, change=0.09, change_t=0.11)))
+    assert [x['kind'] for x in d] == ['dendrites'] and d[0]['pn_dendrite_change_t'] == 0.11
+    for rec in (_term(8, 8, 8, 8, change=0.0, change_t=0.0), _term(0, 0, 0, 0)):
+        p = _passes(rec)
+        before = json.dumps(p, sort_keys=True)
+        assert M.near_ties_of(p) == [] and json.dumps(p, sort_keys=True) == before
+    # on the class's own output
+    errs = {c: 1.0 for c in M.cells()}
+    out = M.passes_at_pn_stage(_rows({'lat1p2_a1000': (6, 6), 'in0p7_a3141': (6, 7)}), FALL, INDEX, errs, 0.098)
+    got = kinds(out)
+    assert ('lat1p2', '1000', 'count') in got and ('in0p7', '3141', 'count') in got
 
 
 # ---------------------------------------------------------------------------
@@ -572,11 +660,16 @@ def test_open_points_are_complete():
         assert set(p) == {'id', 'point', 'chosen', 'why'} and all(p[k] for k in p)
 
 
-def test_step0_result(monkeypatch, tmp_path):
+def test_step0_result_reads_a_quotable_record_only(monkeypatch, tmp_path):
     monkeypatch.setitem(M.DIRS, 'results', tmp_path)
     assert M.step0_result() is None
-    (tmp_path / 'step0.json').write_text(json.dumps(dict(passes=dict(any=dict(outcome_f=False)))))
-    assert M.step0_result()['passes']['any']['outcome_f'] is False
+    p = tmp_path / 'step0.json'
+    p.write_text(json.dumps(dict(passes=dict(any=dict(outcome_f=False)))))           # no 'quotable'
+    assert M.step0_result() is None and M.step0_result(quotable_only=False)['passes']['any']['outcome_f'] is False
+    p.write_text(json.dumps(dict(quotable=False, passes=dict(any=dict(outcome_f=True)))))
+    assert M.step0_result() is None and M.step0_result(quotable_only=False)['quotable'] is False
+    p.write_text(json.dumps(dict(quotable=True, passes=dict(any=dict(outcome_f=True)))))
+    assert M.step0_result()['passes']['any']['outcome_f'] is True
 
 
 def test_step0_waits_for_the_lock(monkeypatch, tmp_path):
