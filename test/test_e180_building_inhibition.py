@@ -352,6 +352,142 @@ def test_identity_summary_and_records(monkeypatch, tmp_path):
 
 
 # ---------------------------------------------------------------------------
+# the ruling on part I's first record (notes/E180_identity_ruling.md): the hold to a relative 1e-12
+
+# the first record's three last-bit pairs (identity_6f480d376b46, the family's hold on megamat, P3, APL on), as the
+# ruling's table writes them: (this path on viki, E175's read on hal)
+FIRST_RECORD_PAIRS = {'wAPLKC_scale': (0.27559259822210208, 0.27559259822210214),
+                      'wKCAPL_scale': (0.00015911812830367512, 0.00015911812830367514),
+                      'wPNAPL_scale': (0.00074916204279478816, 0.00074916204279478827)}
+HAL_FACTORS = dict(thr_factor=1.232981739208441, apl_factor=0.8571549742398693)
+_ROW = dict(check='e175|family|megamat', wiring='P3', against='E175:family_megamat_P3', arm='family-taum0.05',
+            ref_host='hal', ref_time='2026-12-11 11:08')
+
+
+def _hold_items(mine, ref, mine_off=None, ref_off=None, factors=None, ref_factors=None, row=None):
+    hold = dict(params=dict(mine), params_off=dict(mine_off or {}), **(factors or {}))
+    info = dict(params=dict(ref), params_off=dict(ref_off or {}))
+    if ref_factors is not None:
+        info['hold'] = dict(ref_factors, n_sims=32)
+    return {r['item']: r for r in M._hold_rows(dict(_ROW if row is None else row), hold, info)}
+
+
+def test_ruling_the_first_records_three_pairs():
+    assert M.HOLD_PARAM_RTOL == 1e-12
+    mine = {k: a for k, (a, _) in FIRST_RECORD_PAIRS.items()}
+    ref = {k: b for k, (_, b) in FIRST_RECORD_PAIRS.items()}
+    mine['fixed_thr'] = ref['fixed_thr'] = 34.457503824764977
+    rows = _hold_items(mine, ref)
+    for k, (a, b) in FIRST_RECORD_PAIRS.items():
+        r = rows[f'hold {k}']
+        assert a != b and np.nextafter(a, b) == b
+        assert r['differ'] == 0 and r['last_bits'] == 1 and 1e-16 < r['rel_diff'] < 3e-16
+        assert r['value'] == f'{a:.17g} / {b:.17g}' and r['ref_host'] == 'hal' and r['check'] == 'e175|family|megamat'
+    r = rows['hold fixed_thr']
+    assert r['differ'] == 0 and r['last_bits'] == 0 and r['rel_diff'] == 0
+    assert M.hold_rel_diff(np.nan, 1.0) != M.hold_rel_diff(np.nan, 1.0)
+    assert M.hold_rel_diff(2.0, 1.0) == M.hold_rel_diff(1.0, 2.0) == 0.5
+
+
+def test_ruling_the_tolerance():
+    x = 0.8571549742398693
+    mine = dict(fixed_thr=x, wAPLKC_scale=x, wKCAPL_scale=x, wAPLPN_scale=0.0, wPNAPL_scale=0.0, wKCKC_scale=42.7)
+    ref = dict(fixed_thr=x * (1 + 5e-13), wAPLKC_scale=x * (1 + 2e-12), wKCAPL_scale=x * (1 + 5e-11),
+               wAPLPN_scale=0.0, wPNAPL_scale=0.5)
+    rows = _hold_items(mine, ref, mine_off={}, ref_off=dict(wKCKC_scale=42.7))
+    d = {k: (r['differ'], r['last_bits']) for k, r in rows.items()}
+    assert d['hold fixed_thr'] == (0, 1)                      # 5e-13 apart: the same point
+    assert d['hold wAPLKC_scale'] == (1, 0)                   # 2e-12 apart
+    assert d['hold wKCAPL_scale'] == (1, 0)                   # 5e-11 apart: two points of the bisection
+    assert d['hold wAPLPN_scale'] == (0, 0) and rows['hold wAPLPN_scale']['rel_diff'] == 0   # 0 against 0
+    assert d['hold wPNAPL_scale'] == (1, 0)                   # 0 against a nonzero value
+    assert d['hold wKCKC_scale'] == (1, 0) and np.isnan(rows['hold wKCKC_scale']['rel_diff'])  # this side only
+    assert d['hold off_wKCKC_scale'] == (1, 0)                # E175's side only
+    assert len(rows) == 7 and not {'hold thr_factor', 'hold apl_factor'} & set(rows)
+
+
+def test_ruling_the_holds_two_factors():
+    p = dict(fixed_thr=1.5)
+    viki = dict(HAL_FACTORS, apl_factor=float(np.nextafter(HAL_FACTORS['apl_factor'], 1.0)))
+    rows = _hold_items(p, p, factors=viki, ref_factors=HAL_FACTORS)
+    assert rows['hold thr_factor']['differ'] == 0 and rows['hold thr_factor']['last_bits'] == 0
+    assert rows['hold apl_factor']['differ'] == 0 and rows['hold apl_factor']['last_bits'] == 1
+    assert rows['hold apl_factor']['value'] == f"{viki['apl_factor']:.17g} / {HAL_FACTORS['apl_factor']:.17g}"
+    # no factor on a side: no factor rows
+    for f, rf in ((None, HAL_FACTORS), (HAL_FACTORS, None), (HAL_FACTORS, {}), (dict(thr_factor=None), HAL_FACTORS)):
+        assert not {'hold thr_factor', 'hold apl_factor'} & set(_hold_items(p, p, factors=f, ref_factors=rf))
+    rows = _hold_items(p, p, factors=dict(thr_factor=2.0), ref_factors=HAL_FACTORS)
+    assert 'hold thr_factor' in rows and 'hold apl_factor' not in rows and rows['hold thr_factor']['differ'] == 1
+    rows = _hold_items(p, p, factors=dict(HAL_FACTORS, apl_factor=HAL_FACTORS['apl_factor'] * (1 + 1e-9)),
+                       ref_factors=HAL_FACTORS)
+    assert rows['hold apl_factor']['differ'] == 1 and rows['hold apl_factor']['last_bits'] == 0
+
+
+def test_ruling_identity_e175_rows_carry_the_reads_host(monkeypatch):
+    from kcq import stage_readings as R
+    r = pd.DataFrame(np.array([[0.0, 1.0], [1.0, 0.0]]), columns=['2h', 'IaA'])
+    c = pd.DataFrame(np.array([[0.0, 3.0], [2.0, 0.0]]), columns=['2h', 'IaA'])
+    sp = pd.DataFrame(dict(odor=[1, 0, 0], kc=[0, 1, 1], step=[5, 6, 9], time_s=[0.1, 0.2, 0.3]))
+    ref = {k: b for k, (_, b) in FIRST_RECORD_PAIRS.items()}
+    mine = {k: a for k, (a, _) in FIRST_RECORD_PAIRS.items()}
+
+    class Run:
+        info = dict(params=ref, params_off={'fixed_thr': 1.5, 'wAPLKC_scale': 0.0}, hold=dict(HAL_FACTORS, n_sims=32),
+                    host='hal', time='2026-12-11 11:08')
+        conditions = {cc: dict(spike_counts=c, responses=r) for cc in R.CONDITIONS}
+
+    viki = dict(HAL_FACTORS, apl_factor=float(np.nextafter(HAL_FACTORS['apl_factor'], 1.0)))
+
+    def sim(arm, panel, wiring, z, label=''):
+        return dict(out={cc: dict(spike_counts=c.copy(), responses=r.copy()) for cc in R.CONDITIONS},
+                    spikes={cc: sp.copy() for cc in R.CONDITIONS}, built=_Built(0.05), seconds=1.0, peak_rss_gb=1.0,
+                    hold=dict(params=dict(mine), params_off=dict(Run.info['params_off']), **viki))
+    monkeypatch.setattr(P, 'load_read_run', lambda tag, dirs=None, windows=True: Run())
+    monkeypatch.setattr(P, 'load_spike_times', lambda tag, dirs=None: {cc: sp for cc in R.CONDITIONS})
+    monkeypatch.setattr(P, 'simulate_read', sim)
+    monkeypatch.setattr(M, 'check_memory', lambda *a: None)
+    lock175 = dict(bases={'family': dict(z={})})
+    rows = M.identity_e175('family', 'megamat', lock175, log=lambda *a: None)
+    assert all(x['ref_host'] == 'hal' and x['ref_time'] == '2026-12-11 11:08' for x in rows)
+    assert all(x['differ'] == 0 for x in rows)
+    last = sorted(x['item'] for x in rows if x.get('last_bits'))
+    assert last == ['hold apl_factor', 'hold wAPLKC_scale', 'hold wKCAPL_scale', 'hold wPNAPL_scale']
+    assert {'hold thr_factor', 'hold apl_factor'} <= {x['item'] for x in rows}
+    # E175's read not on hand: its row carries no host
+    monkeypatch.setattr(P, 'load_read_run', lambda tag, dirs=None, windows=True: None)
+    nr = M.identity_e175('family', 'megamat', lock175, log=lambda *a: None)
+    assert len(nr) == 1 and nr[0]['differ'] is None and nr[0]['ref_host'] is None
+
+
+def test_ruling_identity_summary_with_last_bit_rows():
+    lock = dict(sha256='L')
+    rows = [dict(check=ck, wiring='P3', item='on spike_counts', differ=0, seconds=1.0, peak_rss_gb=1.0, host='viki')
+            for ck in M.IDENTITY_CHECKS]
+    mine = {k: a for k, (a, _) in FIRST_RECORD_PAIRS.items()}
+    ref = {k: b for k, (_, b) in FIRST_RECORD_PAIRS.items()}
+    viki = dict(HAL_FACTORS, apl_factor=float(np.nextafter(HAL_FACTORS['apl_factor'], 1.0)))
+    hold = list(_hold_items(mine, ref, factors=viki, ref_factors=HAL_FACTORS, row=dict(_ROW, host='viki')).values())
+    s = M.identity_summary(pd.DataFrame(rows + hold), lock)
+    assert s['complete'] and s['exact'] and not s['bitwise'] and s['failed'] == []
+    assert s['hold_rtol'] == 1e-12 and 'notes/E180_identity_ruling.md' in s['gate']
+    assert sorted(x['item'] for x in s['last_bits']) == ['hold apl_factor', 'hold wAPLKC_scale', 'hold wKCAPL_scale',
+                                                         'hold wPNAPL_scale']
+    assert all(x['check'] == 'e175|family|megamat' and x['wiring'] == 'P3' and x['ref_host'] == 'hal'
+               and x['host'] == 'viki' and 1e-16 < x['rel_diff'] < 3e-16 and ' / ' in x['value']
+               for x in s['last_bits'])
+    # every row to the last bit: bitwise; a table without the new columns reads as having no last-bit row
+    s = M.identity_summary(pd.DataFrame(rows), lock)
+    assert s['exact'] and s['bitwise'] and s['last_bits'] == []
+    # one row beyond the tolerance: not exact, and in 'failed'
+    beyond = list(_hold_items(dict(wAPLKC_scale=0.3), dict(wAPLKC_scale=0.3 * (1 + 2e-12)),
+                              row=dict(_ROW, check='e175|fitted|megamat')).values())
+    s = M.identity_summary(pd.DataFrame(rows + hold + beyond), lock)
+    assert s['complete'] and not s['exact'] and not s['bitwise']
+    assert s['failed'] == [dict(check='e175|fitted|megamat', wiring='P3', item='hold wAPLKC_scale')]
+    assert len(s['last_bits']) == 4
+
+
+# ---------------------------------------------------------------------------
 # the lock and the rulings
 
 
@@ -1216,16 +1352,17 @@ def test_edit7_apl_off_against_the_base(monkeypatch):
     rs = (sc >= 2).astype(float)
 
     class Run:
-        def __init__(self, counts, thr=140.25):
+        def __init__(self, counts, thr=140.25, host='hal'):
             self.conditions = {c: dict(spike_counts=counts.copy(), responses=(counts >= 2).astype(float))
                                for c in R.CONDITIONS}
-            self.info = dict(params_off=dict(fixed_thr=thr, wAPLKC_scale=0.0))
+            self.info = dict(params_off=dict(fixed_thr=thr, wAPLKC_scale=0.0), host=host)
     runs = {f'{a}_{p}_{w}': Run(sc) for a in ('family', 'family-taum1') for p in ('megamat', 'apl16') for w in T4}
     monkeypatch.setattr(P, 'load_read_run', lambda tag, dirs=None, windows=True: runs.get(tag))
     have = set(runs) | {'fitted-taum3_megamat_P3'}
     tab = M.off_identity_rows(['family-taum1', 'fitted-taum3'], have, log=lambda *a: None)
     ok = tab[tab.arm == 'family-taum1']
     assert len(ok) == 8 and (ok.differ == 0).all() and ok.thr_equal.all() and M.off_identity_differ(ok) == []
+    assert ok.thr_same_point.all() and not ok.thr_last_bits.any() and M.off_identity_last_bits(ok) == []
     assert tab[tab.arm == 'fitted-taum3'].differ.isna().all()
     # one changed APL-off count (3 to 4: the responses stay): 1, and the read's tag
     c2 = sc.copy()
@@ -1236,11 +1373,21 @@ def test_edit7_apl_off_against_the_base(monkeypatch):
     tab = M.off_identity_rows(['family-taum1'], set(runs), log=logged.append)
     assert tab.set_index('tag').loc['family-taum1_apl16_M2', 'differ'] == 1
     assert M.off_identity_differ(tab) == ['family-taum1_apl16_M2'] and logged
-    # a threshold that differs: 1
-    runs['family-taum1_apl16_M2'] = Run(sc, thr=140.25000000000003)
+    # a threshold one ulp off (the same point of the hold's bisection, notes/E180_identity_ruling.md): 0 differing, not
+    # equal, a last bit; listed among the last bits and not among the reads that differ
+    runs['family-taum1_apl16_M2'] = Run(sc, thr=140.25000000000003, host='viki')
+    logged = []
+    tab = M.off_identity_rows(['family-taum1'], set(runs), log=logged.append)
+    x = tab.set_index('tag').loc['family-taum1_apl16_M2']
+    assert x['differ'] == 0 and not x['thr_equal'] and x['thr_last_bits'] and x['thr_same_point']
+    assert 1e-16 < x['thr_rel_diff'] < 3e-16 and x['host'] == 'viki' and x['base_host'] == 'hal'
+    assert M.off_identity_differ(tab) == [] and M.off_identity_last_bits(tab) == ['family-taum1_apl16_M2'] and logged
+    # a threshold beyond the tolerance: 1
+    runs['family-taum1_apl16_M2'] = Run(sc, thr=140.2500001)
     tab = M.off_identity_rows(['family-taum1'], set(runs), log=lambda *a: None)
-    assert M.off_identity_differ(tab) == ['family-taum1_apl16_M2']
-    assert not tab.set_index('tag').loc['family-taum1_apl16_M2', 'thr_equal']
+    assert M.off_identity_differ(tab) == ['family-taum1_apl16_M2'] and M.off_identity_last_bits(tab) == []
+    x = tab.set_index('tag').loc['family-taum1_apl16_M2']
+    assert x['differ'] == 1 and not x['thr_equal'] and not x['thr_same_point'] and not x['thr_last_bits']
 
 
 def test_edit7_the_holds_factors_over_the_bases():

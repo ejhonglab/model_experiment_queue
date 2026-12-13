@@ -8,6 +8,33 @@ directory's notes/ and are linked from here.
 
 ## Open
 
+### A hold's last bit differs between hosts (found 2026-12-13 14:56, viki's part I of E180; ruled by viki's planner, notes/E180_identity_ruling.md)
+- **What.** At the same commit (4fee330), E180's part I on viki returned the family's hold on megamat (P3, 3 s, APL on)
+  one ulp from the read hal made in E175: the APL->KC, KC->APL and bouton->APL scales, 1.4e-16 to 2.0e-16 of their
+  values, so the APL factor that multiplies them differs in its last bits. Every spike count, response and spike time
+  was the same, with APL on and off. atlas's first check at the same commit returned that hold to the last bit, and
+  viki returns its own holds to the last bit.
+- **Where (read from the code, not measured).** pyolfsysm's `bisect_factor` takes each factor as `float(np.exp(x))`,
+  with its bracket and first step through `np.log`, and the simulation steers the search through integer counts only.
+  Which part of a host sets an exponential's last bit (its CPU through numpy, its C library) was not measured. The
+  hosts as their provenance records them: hal (AMD Ryzen Threadripper 3960X, glibc 2.43), atlas (Intel Core i7-8700K,
+  glibc 2.43), viki (AMD Ryzen 7 9700X, glibc 2.39), all with numpy 2.5.4 and pyolfsysm cde8ac3.
+- **What it affects.** No output on record. Part I's first record (identity_6f480d376b46) failed only its bit-equality
+  rows on the hold; under the gate as ruled it reads 0 differing of 57 rows, with three last-bit rows, and it is not
+  outcome (z). It could affect any exact comparison of a hold's parameters across hosts: E180's score compared the
+  APL-off threshold with the base's read bit for bit, and E177's part I holds the same rows under bit equality (its
+  two records were exact, against reads viki made).
+- **Done.** E180's part I reads the hold's absolute parameters and its two factors within a relative 1e-12 of E175's
+  run file (the same point of the bisection: one ulp in a factor moves a parameter by at most 4.4e-16 of its value,
+  two points of the bisection lie at least 5e-11 apart); each value within it and not equal is listed as a last-bit
+  row with both hosts, with `bitwise` beside `exact`. The score's APL-off threshold is read by the same rule
+  (`off_identity_last_bits` in classes.json). Counts, responses, spike times and `apl_taum` stay exact.
+- **Remains.** Part I made again on viki for the new code state (expected complete and exact, not bitwise, with four
+  last-bit rows on the family's megamat read: the APL factor and the three scales), and on atlas for its build. The
+  site, if anyone wants it measured. Making a hold the same on every host would be a pyolfsysm change, Yang's or Tom's
+  to decide, and would move the last bit of holds of record on some host; nothing asks for it. E181's identity gate is
+  its own planner's. Then this entry moves to Resolved.
+
 ### The lanes' reads tables drift in their last digits each time a lane rewrites its table (found 2026-12-11 10:56, hal's E174 code subagent)
 - **What.** E136's `_append_row` rewrites a lane's reads_<host>_<lane>.csv whenever a row's columns differ from the
   file's (e.g. an extended read after a megamat read). It reads the file back with pandas' default float parser, which

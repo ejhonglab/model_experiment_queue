@@ -30,7 +30,10 @@ Design (the entry's items):
 1. step 0 (no mushroom-body simulation, no lane): experiments/E180_step0.py;
 2. part I, identities (`part_identity`): on P3, with `apl_taum` passed at olfsysm's 0.05 s, this path returns E175's
    megamat reads at 3 s of the family and of the fitted model and the family's APL16 read at 2 s, each with 0
-   differing counts and responses, the same spike times and the hold's parameters (identity_<digest[:12]>.json);
+   differing counts and responses, the same spike times and olfsysm's apl_taum 0.05 in the built model, exactly, and
+   the hold's absolute parameters and its two factors within a relative HOLD_PARAM_RTOL (1e-12) of E175's run file:
+   the same point of the hold's bisection, each value within it and not equal named as a last-bit row with both hosts
+   (notes/E180_identity_ruling.md; identity_<digest[:12]>.json);
 3. step 1, the slowed APL on T (`--part step1`): the two values at the two bases, megamat at 3 s and the APL16 input at
    2 s, on T's four wirings: 32 reads;
 4. step 2, gated (`--part step2`, `step2_rule`): for at most two arms with the hold met, megamat's stage error not
@@ -80,6 +83,11 @@ subagent, claude-fable-5-2, spawned from viki 2026-12-13 13:39), applied before 
   an unread form is 'not read' and step 2 waits;
 - the flies' traces with APL output blocked (TNT) are written against the base's (`tnt_record`); APL off is checked
   against the base read by read, and the hold's factors tabled over the base's (`off_identity_rows`, `late_rows`).
+
+The ruling on part I's first record (notes/E180_identity_ruling.md, planned by a Fable subagent, claude-fable-5-2,
+spawned from viki 2026-12-13 14:57): the hold's parameters are read to a relative HOLD_PARAM_RTOL (1e-12), not bit for
+bit, in part I (`_hold_rows`, with the hold's two factors) and in the score's APL-off threshold (`off_identity_rows`):
+a hold's last bit is the host's (the exponential in pyolfsysm's bisection, read from the code, not measured).
 
 Parts (CLI `--part`):
 - lock (no simulation): experiments/E180_lock.json and results/.../lock.json, the same bytes (`--draft`: the committed
@@ -914,6 +922,17 @@ IDENTITY_READS: Tuple[Tuple[str, str], ...] = ((FAMILY, 'megamat'), (FITTED, 'me
 IDENTITY_CHECKS: Tuple[str, ...] = tuple(f'e175|{b}|{p}' for b, p in IDENTITY_READS)
 HOLD_PARAMS: Tuple[str, ...] = ('fixed_thr', 'wAPLKC_scale', 'wKCAPL_scale', 'wAPLPN_scale', 'wPNAPL_scale',
                                 'wKCKC_scale')
+# The hold's two factors, compared as its parameters are (this path's hold against E175's run file's 'hold').
+HOLD_FACTORS: Tuple[str, ...] = ('thr_factor', 'apl_factor')
+# Part I's gate on the hold (notes/E180_identity_ruling.md): each absolute parameter and factor within this relative
+# difference of E175's run file reads as the same point of the hold's bisection. Its two bounds: one ulp in a factor
+# moves a parameter by at most 4.4e-16 of its value, and two points of pyolfsysm's bisection (each new point at least
+# 5 % of its bracket from every point tried, stopping under a bracket of 1e-9 log units) lie at least 5e-11 apart.
+# Not E136's HOLD_TOL, which is on the response rates.
+HOLD_PARAM_RTOL = 1e-12
+IDENTITY_GATE = ("counts, responses, spike times and olfsysm's apl_taum exact; the hold's absolute parameters and its "
+                 "two factors within a relative 1e-12 of E175's run file (the same point of the bisection), each value "
+                 "within it and not equal a last-bit row (notes/E180_identity_ruling.md)")
 
 
 def identity_spec() -> List[Tuple[Spec, str, str]]:
@@ -932,22 +951,64 @@ def identity_paths(digest: str) -> Tuple[Path, Path]:
     return out_dir() / f'{stem}.csv', out_dir() / f'{stem}.json'
 
 
+def hold_rel_diff(a: float, b: float) -> float:
+    """The relative difference of two of the hold's values: 0 where they are equal, else |a - b| / max(|a|, |b|); NaN
+    where either is NaN (a value on one side only)."""
+    a, b = float(a), float(b)
+    if np.isnan(a) or np.isnan(b):
+        return float('nan')
+    if a == b:
+        return 0.0
+    return float(abs(a - b) / max(abs(a), abs(b)))
+
+
+def hold_same_point(a: float, b: float, rtol: float = HOLD_PARAM_RTOL) -> bool:
+    """Whether two of the hold's values are the same point of the hold's bisection: their `hold_rel_diff` at most
+    `rtol` (False where either is NaN)."""
+    r = hold_rel_diff(a, b)
+    return bool(not np.isnan(r) and r <= rtol)
+
+
+def _hold_row(base_row: dict, item: str, a: float, b: float) -> dict:
+    """One row of the hold: `value` both values at 17 digits (this path's / E175's), `rel_diff` (`hold_rel_diff`),
+    `differ` 0 at the same point of the bisection (within HOLD_PARAM_RTOL) and 1 otherwise (a NaN gives 1), and
+    `last_bits` 1 where the two are at the same point and not equal."""
+    a, b = float(a), float(b)
+    r = hold_rel_diff(a, b)
+    same = hold_same_point(a, b)
+    return dict(base_row, item=item, value=f'{a:.17g} / {b:.17g}', rel_diff=r, differ=0 if same else 1,
+                last_bits=int(same and a != b))
+
+
+def _num_or_nan(x) -> float:
+    return float('nan') if x is None else float(x)
+
+
 def _hold_rows(base_row: dict, hold: Mapping, info: Mapping) -> List[dict]:
+    """The hold's rows of one check (notes/E180_identity_ruling.md): each of HOLD_PARAMS with APL on and off ('off_')
+    that either side records, this path's hold (`hold`) against E175's run file (`info`), and 'hold thr_factor' and
+    'hold apl_factor', this path's factors against the run file's 'hold', left out where either side records no factor.
+    Each row as `_hold_row`: 0 differing within HOLD_PARAM_RTOL, a value within it and not equal flagged `last_bits`."""
     rows = []
     for pre, ps, ref in (('', hold['params'], info.get('params') or {}),
                          ('off_', hold['params_off'], info.get('params_off') or {})):
         for k in HOLD_PARAMS:
             if k in ps or k in ref:
-                a, b = float(ps.get(k, np.nan)), float(ref.get(k, np.nan))
-                rows.append(dict(base_row, item=f'hold {pre}{k}', value=f'{a:.17g} / {b:.17g}', differ=int(a != b)))
+                rows.append(_hold_row(base_row, f'hold {pre}{k}', _num_or_nan(ps.get(k)), _num_or_nan(ref.get(k))))
+    ref_hold = info.get('hold') or {}
+    for k in HOLD_FACTORS:
+        if hold.get(k) is not None and ref_hold.get(k) is not None:
+            rows.append(_hold_row(base_row, f'hold {k}', float(hold[k]), float(ref_hold[k])))
     return rows
 
 
 def identity_e175(base: str, panel: str, lock175: Mapping, log=print) -> List[dict]:
     """Part I, one read: the base with apl_taum passed at olfsysm's 0.05 s at the panel's flies' pulse on
     IDENTITY_WIRING through this path (`make_spec`'s arm, E175's `simulate_read`) against E175's read of the base: 0
-    differing counts and responses, the same spike times, the hold's absolute parameters those its run.json records,
-    and olfsysm's mp.kc.apl_taum 0.05 in the built model. A row with `differ` None where E175's read is not on hand."""
+    differing counts and responses, the same spike times and olfsysm's mp.kc.apl_taum 0.05 in the built model, exactly;
+    the hold's absolute parameters and its two factors within a relative HOLD_PARAM_RTOL of those its run.json records
+    (`_hold_rows`; notes/E180_identity_ruling.md). Every row carries `ref_host` and `ref_time`, the host and time of
+    E175's read from its run file. A row with `differ` None where E175's read is not on hand."""
     from experiments import E134_population_baseline as B
     from experiments import E82_protocol_runs as E82R
     from kcq import stage_readings as R
@@ -956,7 +1017,8 @@ def identity_e175(base: str, panel: str, lock175: Mapping, log=print) -> List[di
     run = P.load_read_run(tag, windows=False)
     sp = P.load_spike_times(tag)
     info = dict((run.info or {}) if run is not None else {})
-    base_row = dict(check=f'e175|{base}|{panel}', wiring=IDENTITY_WIRING, against=f'E175:{tag}', arm=spec.name)
+    base_row = dict(check=f'e175|{base}|{panel}', wiring=IDENTITY_WIRING, against=f'E175:{tag}', arm=spec.name,
+                    ref_host=info.get('host'), ref_time=info.get('time'))
     if run is None or sp is None or not info.get('params'):
         return [dict(base_row, item=f"E175's read {tag}", differ=None, value='not on hand')]
     check_memory()
@@ -974,32 +1036,57 @@ def identity_e175(base: str, panel: str, lock175: Mapping, log=print) -> List[di
                                sp[c].sort_values(key).reset_index(drop=True))
         rows.append(dict(base_row, item=f'{c} spike times', differ=0 if eq else 1))
     rows += _hold_rows(base_row, rr['hold'], info)
-    log(f"E180 identity {tag}: {sum(int(r['differ'] or 0) for r in rows)} differing ({rr['seconds']:.0f} s, peak "
-        f"{rr['peak_rss_gb']} GB)")
+    log(f"E180 identity {tag}: {sum(int(r['differ'] or 0) for r in rows)} differing, "
+        f"{sum(int(r.get('last_bits') or 0) for r in rows)} last-bit rows (E175's read made on {info.get('host')}; "
+        f"{rr['seconds']:.0f} s, peak {rr['peak_rss_gb']} GB)")
     del rr
     gc.collect()
     return rows
 
 
+def identity_last_bits(tab: pd.DataFrame) -> List[dict]:
+    """The rows of `tab` flagged `last_bits` (a hold's value within HOLD_PARAM_RTOL of E175's and not equal to it),
+    each with its check, wiring, item, value, rel_diff, ref_host (the host of E175's read) and host (this path's);
+    none for a table without the column."""
+    if not len(tab) or 'last_bits' not in tab:
+        return []
+    lb = pd.to_numeric(tab['last_bits'], errors='coerce').fillna(0) != 0
+    cols = [c for c in ('check', 'wiring', 'item', 'value', 'rel_diff', 'ref_host', 'host') if c in tab]
+    out = tab[lb][cols].to_dict('records')
+    for r in out:
+        if 'rel_diff' in r:
+            r['rel_diff'] = float(r['rel_diff'])
+    return out
+
+
 def identity_summary(tab: pd.DataFrame, lock: Mapping) -> dict:
-    """The identities' record of their rows: 'complete' where every check of IDENTITY_CHECKS is read (none 'not on
-    hand'), 'exact' where complete and every row has 0 differing, the failed rows, each check's seconds and memory."""
+    """The identities' record of their rows, under the gate of notes/E180_identity_ruling.md (`gate`, IDENTITY_GATE;
+    the hold's rows' `differ` already read to HOLD_PARAM_RTOL, `_hold_rows`): 'complete' where every check of
+    IDENTITY_CHECKS is read (none 'not on hand'), 'exact' where complete and every row has 0 differing, the failed
+    rows, each check's seconds and memory; 'hold_rtol'; 'last_bits', the rows within the tolerance and not equal
+    (`identity_last_bits`, none for a table without the column); 'bitwise' where exact with no last-bit row."""
     have = set(tab.check.astype(str)) if len(tab) else set()
     d = pd.to_numeric(tab['differ'], errors='coerce') if len(tab) else pd.Series(dtype=float)
     complete = bool(set(IDENTITY_CHECKS) <= have and d.notna().all())
-    return dict(lock_sha256=lock['sha256'], complete=complete, exact=bool(complete and (d == 0).all()),
+    exact = bool(complete and (d == 0).all())
+    last = identity_last_bits(tab)
+    return dict(lock_sha256=lock['sha256'], complete=complete, exact=exact,
                 missing=sorted(set(IDENTITY_CHECKS) - have),
                 not_on_hand=tab[d.isna()][['check', 'item']].to_dict('records') if len(tab) else [],
                 failed=tab[d.fillna(0) != 0][['check', 'wiring', 'item']].to_dict('records') if len(tab) else [],
                 timing=(tab.groupby(['check'])[['seconds', 'peak_rss_gb']].max().reset_index().to_dict('records')
-                        if len(tab) and 'seconds' in tab else []))
+                        if len(tab) and 'seconds' in tab else []),
+                hold_rtol=HOLD_PARAM_RTOL, last_bits=last, bitwise=bool(exact and not last), gate=IDENTITY_GATE)
 
 
 def part_identity(log=print) -> dict:
     """Part I under the committed lock and rulings, for the code as it stands (`code_state`): `identity_e175` for each
-    of IDENTITY_READS; identity_<digest[:12]>.csv (written as the checks go) and .json (last). A record of this state
-    under the lock that is complete and exact is returned without simulating; one that is not is kept under a dated
-    name. A failure is outcome (z)."""
+    of IDENTITY_READS; identity_<digest[:12]>.csv (written as the checks go) and .json (last). The gate is that of
+    notes/E180_identity_ruling.md (IDENTITY_GATE): counts, responses, spike times and apl_taum exact, the hold's
+    parameters and factors within HOLD_PARAM_RTOL, each last-bit row listed with both hosts ('last_bits', 'bitwise'
+    beside 'exact'). A record of this state under the lock that is complete and exact is returned without simulating;
+    one that is not is kept under a dated name. A record of a code state that reads which is not exact under this gate
+    is outcome (z)."""
     from experiments import E134_population_baseline as B
     lock = require_lock()
     require_rulings(lock)
@@ -1032,8 +1119,10 @@ def part_identity(log=print) -> dict:
                model=H.model_provenance(orn_deltas=B.panel_input('megamat')), host=P._host(), time=P._now(),
                **P._commits())
     P._write_json(jp, rec)
-    log(f"E180 identities ({jp.name}): complete {rec['complete']}, exact {rec['exact']}"
-        + (f"; failed {rec['failed']}" if rec['failed'] else '') + f' ({rec["seconds"]:.0f} s)')
+    log(f"E180 identities ({jp.name}): complete {rec['complete']}, exact {rec['exact']}, bitwise {rec['bitwise']}"
+        + (f"; failed {rec['failed']}" if rec['failed'] else '')
+        + (f"; last-bit rows {[(x['check'], x['item']) for x in rec['last_bits']]}" if rec['last_bits'] else '')
+        + f' ({rec["seconds"]:.0f} s)')
     return rec
 
 
@@ -2174,11 +2263,15 @@ def late_rows(reads: pd.DataFrame, arms: Sequence[str]) -> pd.DataFrame:
 def off_identity_rows(arms: Sequence[str], have: set, log=print) -> pd.DataFrame:
     """With APL off a slowed arm is its base (the rulings' edit 7, point classes_on_t): per read of a slowed arm at a
     flies' pulse (`arms`, step-1 names) on hand (`have`), E134's `_differ` of its APL-off spike counts and responses
-    against its base's read of the same panel and wiring (E175's, `P.load_read_run`), and whether the APL-off threshold
-    (run.json's params_off fixed_thr) equals the base's. 'differ' adds the entries that differ (a shape or index that
-    differs counts one) and 1 for a threshold that differs; 0 is expected, since the hold sets the threshold with APL
-    off, where the time constant acts on nothing. A difference is an error to find and post before the score is used,
-    not (z), and in no class. A read whose run or base run is not on hand gets 'differ' None."""
+    against its base's read of the same panel and wiring (E175's, `P.load_read_run`), and the APL-off threshold
+    (run.json's params_off fixed_thr) against the base's by part I's rule (notes/E180_identity_ruling.md): 'thr_equal'
+    (bit equality), 'thr_rel_diff' (`hold_rel_diff`), 'thr_same_point' (within HOLD_PARAM_RTOL: the same point of the
+    hold's bisection) and 'thr_last_bits' (the same point and not equal), with 'host' and 'base_host' from the two run
+    files. 'differ' adds the entries that differ (a shape or index that differs counts one) and 1 for a threshold that
+    is not the same point; 0 is expected, since the hold sets the threshold with APL off, where the time constant acts
+    on nothing. A difference is an error to find and post before the score is used, not (z), and in no class; a
+    last-bit threshold is listed (`off_identity_last_bits`) and gates nothing. A read whose run or base run is not on
+    hand gets 'differ' None."""
     from experiments import E134_population_baseline as B
     from experiments import E136_stage_population_fit as F
 
@@ -2204,18 +2297,24 @@ def off_identity_rows(arms: Sequence[str], have: set, log=print) -> pd.DataFrame
                 mine, theirs = run.conditions['off'], brun.conditions['off']
                 n_sc = B._differ(mine['spike_counts'], theirs['spike_counts'])
                 n_r = B._differ(mine['responses'], theirs['responses'])
-                thr = float(((run.info or {}).get('params_off') or {}).get('fixed_thr', np.nan))
-                bthr = float(((brun.info or {}).get('params_off') or {}).get('fixed_thr', np.nan))
-                same = bool(thr == bthr)
-                rows.append(dict(row, spike_counts_differ=n_sc, responses_differ=n_r, off_fixed_thr=thr,
-                                 base_off_fixed_thr=bthr, thr_equal=same,
-                                 differ=n_of(n_sc) + n_of(n_r) + (0 if same else 1)))
+                thr = _num_or_nan(((run.info or {}).get('params_off') or {}).get('fixed_thr'))
+                bthr = _num_or_nan(((brun.info or {}).get('params_off') or {}).get('fixed_thr'))
+                equal, point = bool(thr == bthr), hold_same_point(thr, bthr)
+                rows.append(dict(row, host=(run.info or {}).get('host'), base_host=(brun.info or {}).get('host'),
+                                 spike_counts_differ=n_sc, responses_differ=n_r, off_fixed_thr=thr,
+                                 base_off_fixed_thr=bthr, thr_equal=equal, thr_rel_diff=hold_rel_diff(thr, bthr),
+                                 thr_same_point=point, thr_last_bits=bool(point and not equal),
+                                 differ=n_of(n_sc) + n_of(n_r) + (0 if point else 1)))
                 del run, brun
     tab = pd.DataFrame(rows)
     bad = off_identity_differ(tab)
     if bad:
         log(f"E180 score: APL off differs from the base's read at {bad}: an error to find and post before the score "
             'is used')
+    last = off_identity_last_bits(tab)
+    if last:
+        log(f"E180 score: APL off's threshold is the base's in its last bits only at {last} (the same point of the "
+            'bisection; gates nothing)')
     return tab
 
 
@@ -2225,6 +2324,14 @@ def off_identity_differ(tab: pd.DataFrame) -> List[str]:
         return []
     d = pd.to_numeric(tab['differ'], errors='coerce')
     return sorted(tab.tag[d.notna() & (d != 0)].astype(str))
+
+
+def off_identity_last_bits(tab: pd.DataFrame) -> List[str]:
+    """The reads of `off_identity_rows` whose APL-off threshold is the base's to HOLD_PARAM_RTOL and not equal to it
+    (classes.json 'off_identity_last_bits'; notes/E180_identity_ruling.md); none for a table without the column."""
+    if not len(tab) or 'thr_last_bits' not in tab:
+        return []
+    return sorted(tab.tag[tab['thr_last_bits'].eq(True)].astype(str))
 
 
 def part_score(log=print) -> dict:
@@ -2240,9 +2347,10 @@ def part_score(log=print) -> dict:
 
     With the rulings (edits 2 to 7): per arm its settling ('settling', `settling_record`) and AS_RUN; APL off against
     the base read by read (score_off_identity.csv, `off_identity_rows`; classes.json 'off_identity', the reads that
-    differ, empty where none); the hold's factors over the base's (score_late.csv); the form's status passed to the
-    letter; step 2's arms named once (`step2_record`: an earlier complete 'step2' is kept, the rule computed now beside
-    as 'step2_now'); the half-second reads' failed holds (`half_values`)."""
+    differ, empty where none, and 'off_identity_last_bits', the reads whose threshold is the base's in its last bits
+    only, notes/E180_identity_ruling.md); the hold's factors over the base's (score_late.csv); the form's status passed
+    to the letter; step 2's arms named once (`step2_record`: an earlier complete 'step2' is kept, the rule computed now
+    beside as 'step2_now'); the half-second reads' failed holds (`half_values`)."""
     from experiments import E139_normalization_ladder as E139
     from kcq import stage_readings as R
     t0 = time.time()
@@ -2330,7 +2438,8 @@ def part_score(log=print) -> dict:
                    intervals=dict(fall=ivals, form=(lock.get('form') or {}).get('flies'), traces=flies_tnt),
                    classes=recs, base_fall=base_fall, brackets=brackets, base_tnt=base_tnt, half=half,
                    form_status=form.get('status'), step2=s2, step2_now=s2_now, outcome=letters, step0=step0,
-                   price=price, off_identity=off_identity_differ(off), as_run=AS_RUN,
+                   price=price, off_identity=off_identity_differ(off),
+                   off_identity_last_bits=off_identity_last_bits(off), as_run=AS_RUN,
                    realism_flags=flags_any, apl_effect=apl_parts, identity_of_reads=ident,
                    failed_holds=sorted(failed), letter_waits=waits, concentrations=H.APPROX_CONC_NOTE)
         P._write_json(d / 'classes.json', out)
