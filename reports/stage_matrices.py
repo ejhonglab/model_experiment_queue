@@ -45,6 +45,8 @@ the APL16 Summary's buttons read them. A name is one of:
     'calyx1000-dep0.0x-r3' at the APL16 input's 2 s pulse; 'calyx1000-dep0.0x-p05' and 'calyx1000-p05' at 0.5 s), by
     its `load_variant_run` on E136's eight wirings; the calyx at 1000 with a depletion at 2 s is E175's
     ('calyx1000-dep0.01', 'calyx1000-dep0.03').
+  - 'E178': the additive term's cells read on the APL16 input, part P's as its score named them ('BK-a3141-g1',
+    'BK-a3141-g0p36'), at the APL16 input's 2 s pulse, by its `load_variant_run` on E136's eight wirings.
 The figures go to <shared>/results/apl_effect/matrices/<name>.png, where the page builder embeds them.
 
 A stage-target figure is drawn once and kept (STAGE_INDEX records its label and the wirings read; saved runs do not
@@ -247,6 +249,24 @@ def _e177_loader(arm: str, wiring: str):
     return E.load_variant_run(SimpleNamespace(arm=E.variant_name(arm), panel=APL16, wiring=wiring))
 
 
+@functools.lru_cache(maxsize=1)
+def _e178_arms() -> Tuple[str, ...]:
+    """E178's arms with APL16 reads: part P's cells as its score named them (`part_p_cells`, from its classes.json),
+    by their arm names ('BK-a3141-g1'); the other cells were read on megamat alone, and () before the score."""
+    from experiments import E178_additive_term_pulses as E
+    return tuple(E.arm_name(c) for c in E.part_p_cells())
+
+
+def _e178_loader(arm: str, wiring: str):
+    """An E178 arm's APL16 read at the flies' pulse on a wiring (`_e178_arms`), by its `load_variant_run` with the arm
+    as its registered variant name in the view of record ('E178:<arm>@record'); None if absent."""
+    from experiments import E178_additive_term_pulses as E
+    arms = _e178_arms()
+    if arm not in arms:
+        raise ValueError(f'{arm!r}: not one of E178\'s cells read on the APL16 input (part P) {arms}')
+    return E.load_variant_run(SimpleNamespace(arm=E.variant_name(arm), panel=APL16, wiring=wiring))
+
+
 SOURCES: Dict[str, Callable[[str, str], object]] = {
     'E136': _e136_loader,
     'E135': _e135_loader,
@@ -269,6 +289,7 @@ SOURCES: Dict[str, Callable[[str, str], object]] = {
     'E175': _e175_loader,
     'E176': _e176_loader,
     'E177': _e177_loader,
+    'E178': _e178_loader,
 }
 
 

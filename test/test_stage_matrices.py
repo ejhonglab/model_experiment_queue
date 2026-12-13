@@ -161,6 +161,39 @@ def test_e177_loader_passes_the_variant(monkeypatch):
         S._e177_arms.cache_clear()
 
 
+def test_e178_loader_passes_the_variant(monkeypatch):
+    """E178's source reads a cell through its `load_variant_run`, the cell's arm as its registered variant name in the
+    view of record ('E178:<arm>@record'), on the APL16 panel: part P's cells as its score names them (planted here),
+    on E136's eight wirings; it refuses the cells read on megamat alone, and every name before the score."""
+    import re
+    from experiments import E178_additive_term_pulses as E
+    seen = []
+    monkeypatch.setattr(E, 'load_variant_run', lambda pt: seen.append((pt.arm, pt.panel, pt.wiring)) or 'run')
+    monkeypatch.setattr(E, 'part_p_cells', lambda: ['BK_a3141_g1', 'BK_a3141_g0p36'])
+    S._e178_arms.cache_clear()
+    try:
+        arms = S._e178_arms()
+        assert arms == ('BK-a3141-g1', 'BK-a3141-g0p36')
+        assert S.SOURCES['E178']('BK-a3141-g1', 'P3') == 'run'
+        assert S.SOURCES['E178']('BK-a3141-g0p36', 'real') == 'run'
+        assert seen == [('E178:BK-a3141-g1@record', 'apl16', 'P3'), ('E178:BK-a3141-g0p36@record', 'apl16', 'real')]
+        for bad in ('F-a3141-g1', 'F-a10000-g1', 'BK-a10000-g1', 'BK_a3141_g1', 'fitted', 'family',
+                    'E178:BK-a3141-g1@record'):
+            with pytest.raises(ValueError):
+                S.SOURCES['E178'](bad, 'P3')
+        for arm in arms:
+            name = f'stage__E178__{arm}'
+            assert S.parse_stage(name) == ('E178', arm, None)
+            assert re.fullmatch(r'[A-Za-z0-9_.-]+', name)
+            assert S.wirings('E178', arm) == S.wirings()
+        monkeypatch.setattr(E, 'part_p_cells', lambda: [])
+        S._e178_arms.cache_clear()
+        with pytest.raises(ValueError):
+            S.SOURCES['E178']('BK-a3141-g1', 'P3')
+    finally:
+        S._e178_arms.cache_clear()
+
+
 def test_e170_loader_passes_the_point(monkeypatch):
     """E170's source reads the start and the twin's point through its `load_point_run`, the arm as the experiment names
     it ('E170:<arm>'), on the APL16 panel, and refuses the arms that have no APL16 read on the pages."""
