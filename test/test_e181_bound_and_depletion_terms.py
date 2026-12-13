@@ -3,7 +3,9 @@ fitted model's calyx, at two additive terms) on planted values: the arms, their 
 E177's, part I's arms against the reads they return, the reads of each part and a lane's order with the arms at 3141
 closed, the lock's checks, step 0's tables of record, the quoted values and E178's score of record, the gate's bar,
 "takes back the somata's cost", step 2's and step 3's rules, the letter and the outcomes beside, part I's record, the
-rulings, the gated parts' arms and the archive's variants. No model is built or run."""
+rulings, the gated parts' arms and the archive's variants; and the edits of the rulings on the lock's open points
+(notes/E181_rulings.md, edits 1 to 4): the lock's texts, part I's hold and spike times, the letter once it cannot
+change, step 2's order and the time course on T, beside. No model is built or run."""
 import json
 
 import numpy as np
@@ -494,28 +496,31 @@ def test_letter_of():
     assert M.letter_of(True, base, [], True)['letter'] == 'c'
     # (a): adds and holds with its panels
     x = dict(base, **{names[0]: _cell(adds=True, tb=True, cls='holds')})
-    assert M.letter_of(True, x, [names[0]], True) == dict(letter='a', arms=[names[0]])
+    L = M.letter_of(True, x, [names[0]], True)
+    assert L['letter'] == 'a' and L['arms'] == [names[0]] and L['beside'] == []
     # (b): takes back the cost, a panel or a view pays
     x = dict(base, **{names[1]: _cell(tb=True, cls='megamat only')})
-    assert M.letter_of(True, x, [names[1]], True)['pays'] == {names[1]: 'a panel pays'}
+    assert M.letter_of(True, x, [names[1]], True)['pays'][names[1]]['reading'] == 'a panel pays'
     x = dict(base, **{names[1]: _cell(tb=True, cls="strength at another view's cost")})
     assert M.letter_of(True, x, [names[1]], True)['letter'] == 'b'
-    # a stage pays is not (b): the gap, left to a planner
+    # a stage pays is not (b): the gap, in fixed words
     x = dict(base, **{names[1]: _cell(tb=True, cls="one stage at another's cost")})
     L = M.letter_of(True, x, [names[1]], True)
-    assert L['letter'] is None and L['gap'][0]['arm'] == names[1]
-    # takes it back but its panels are not read: waits
+    assert L['letter'] is None and L['gap'][0]['arm'] == names[1] and 'waits' not in L
+    # takes it back on megamat, not among step 2's arms and its panels not read: the gap's words, no wait
     x = dict(base, **{names[2]: _cell(tb=True, cls='improves (held-out panels not all read)', panels=False)})
     L = M.letter_of(True, x, [], True)
-    assert L['letter'] is None and "not among step 2's" in L['waits'][0]
+    assert L['letter'] is None and 'waits' not in L and L['gap'][0]['words'] == M.GAP_WORDS[
+        'improves (held-out panels not all read)']
     # a reading not read yet waits; a failed hold does not
     x = dict(base, **{names[3]: dict(status=P.NOT_READ)})
     assert M.letter_of(True, x, [], False)['waits'] == [names[3]]
     x = dict(base, **{names[3]: dict(status=P.HOLD_FAILS)})
     assert M.letter_of(True, x, [], True)['letter'] == 'c'
-    # adds without taking it back, its panels unread: waits for them
+    # adds without taking it back, outside step 2 and its panels unread: (c), the arm among the adders
     x = dict(base, **{names[0]: _cell(adds=True, cls='improves (held-out panels not all read)', panels=False)})
-    assert M.letter_of(True, x, [], True)['letter'] is None
+    L = M.letter_of(True, x, [], True)
+    assert L['letter'] == 'c' and L['adders'] == [dict(arm=names[0], cls='improves (held-out panels not all read)')]
 
 
 def test_beside_letters():
@@ -536,7 +541,8 @@ def test_beside_letters():
     b = M.beside_letters(flies, half, ['fitted-ceil3', 'fitted-a500t'])
     assert b['d'] == ['fitted-ceil3'] and b['e'] == ['fitted-dep0.01-ceil3']
     assert b['e_read'] == {'fitted-dep0.01-ceil3': True, 'fitted-dep0.01-a500t': False}
-    assert b['f'] is True and b['g'] is None and b['h'] == ['fitted-ceil3']
+    # 'megamat only' cannot become 'holds' whatever panels are still to be read (notes/E181_rulings.md, edit 3)
+    assert b['f'] is True and b['g'] is False and b['h'] == ['fitted-ceil3']
     assert b['i'] == {'flies': ['BK-a3141-g1-dep0.03'], 'half': []}
 
 
@@ -581,7 +587,8 @@ def test_identity_record_refusals(monkeypatch, tmp_path):
     with pytest.raises(PermissionError):
         M.identity_record(lock, dg)
     _, jp = M.identity_paths(dg)
-    good = dict(code_state=dict(digest=dg), lock_sha256='L', complete=True, exact=True, windows_equal=True)
+    good = dict(code_state=dict(digest=dg), lock_sha256='L', complete=True, exact=True, windows_equal=True,
+                hold_same_point=True, spikes_equal=True)
     jp.write_text(json.dumps(good))
     assert M.identity_record(lock, dg)['exact']
     jp.write_text(json.dumps(dict(good, exact=False)))
@@ -748,3 +755,327 @@ def test_record_values_against_all_the_flies():
     assert M.record_values({M.E175_RESULTS: e175}, lock178)['fitted']['flies'] == {}
     assert M.path_diffs(out['fitted']['flies'], {w: dict(stage=0.7) for w in T4}, ('stage', 'kc_soma'), T4) == \
         dict(stage=pytest.approx(0.1), kc_soma=None)
+
+
+# ---------------------------------------------------------------------------
+# the rulings on the lock's open points (notes/E181_rulings.md), edit 1: the lock's texts
+
+def test_edit1_outcomes_realism_gate():
+    o = M.OUTCOMES
+    assert '1 in 6' in o['a'] and '1 in 4' in o['b'] and '1 in 2' in o['c']
+    assert 'accommodation 1 in 2, the ceiling 1 in 5' in o['d'] and '1 in 5' in o['e'] and '1 in 2' in o['f']
+    assert '1 in 3' in o['g'] and '1 in 8' in o['h']
+    assert o['c'].startswith("No arm at 3141 takes back the somata's cost (1 in 2).")
+    assert 'No base is named.' in o['a'] and 'The note names what pays.' in o['b']
+    assert 'every release probability' in M.REALISM_TEXT and "Tom's and Yang's to weigh" in M.REALISM_TEXT
+    assert M.GATE_TEXT.endswith('No bound and no base is named.')
+    assert 'in no class and no letter' in M.DESCRIPTIONS_TEXT
+    assert set(o) == set(M.OUTCOME_ORDER) | set(M.OUTCOMES_BESIDE)
+    M.check_lock_constants(_planted_lock())
+
+
+def test_edit1_the_lock_record_takes_them():
+    lk = json.loads(M.LOCK_COPY.read_text())
+    if lk.get('draft'):
+        pytest.skip("the lock's record is not made yet")
+    assert lk['outcomes'] == M.OUTCOMES and lk['realism'] == M.REALISM_TEXT and lk['gate'] == M.GATE_TEXT
+    assert lk['descriptions'] == M.DESCRIPTIONS_TEXT
+
+
+# ---------------------------------------------------------------------------
+# edit 2: part I's hold to a relative 1e-12 and its spike times
+
+# E180's first record's three last-bit pairs (identity_6f480d376b46, the family's hold on megamat, P3, APL on; this
+# path on viki, E175's read on hal), as the ruling on E180's part I writes them
+FIRST_RECORD_PAIRS = {'wAPLKC_scale': (0.27559259822210208, 0.27559259822210214),
+                      'wKCAPL_scale': (0.00015911812830367512, 0.00015911812830367514),
+                      'wPNAPL_scale': (0.00074916204279478816, 0.00074916204279478827)}
+_BASE = dict(check='e177', name='fitted-dep0.01', wiring='P3', against='E177:fitted-dep0.01_megamat_P3',
+             ref_host='hal', ref_time='2026-12-12 10:00', host='viki')
+
+
+def _hold_by_item(hold, info):
+    return {r['item']: r for r in M.hold_rows(hold, info, _BASE)}
+
+
+def test_edit2_hold_rows_last_bits():
+    mine = dict(params={k: a for k, (a, _) in FIRST_RECORD_PAIRS.items()}, params_off={})
+    ref = dict(params={k: b for k, (_, b) in FIRST_RECORD_PAIRS.items()}, params_off={})
+    mine['params']['fixed_thr'] = ref['params']['fixed_thr'] = 34.457503824764977
+    rows = _hold_by_item(mine, ref)
+    for k, (a, b) in FIRST_RECORD_PAIRS.items():
+        r = rows[f'hold params {k}']
+        assert a != b and np.nextafter(a, b) == b
+        assert r['differ'] == 0 and r['last_bits'] == 1 and 1e-16 < r['rel_diff'] < 3e-16
+        assert r['kind'] == 'hold' and r['gate'] is False and r['value'] == f'{a:.17g} / {b:.17g}'
+        assert r['ref_host'] == 'hal' and r['host'] == 'viki'
+    r = rows['hold params fixed_thr']
+    assert r['differ'] == 0 and r['last_bits'] == 0 and r['rel_diff'] == 0
+
+
+def test_edit2_hold_rows_tolerance_and_factors():
+    x = 140.25
+    hold = dict(params=dict(a=x * (1 + 5e-13), b=x * (1 + 2e-12), c=x * (1 + 5e-11), d=1.0, z=0.0),
+                params_off=dict(z=0.0), thr_factor=1.2, apl_factor=0.8)
+    info = dict(params=dict(a=x, b=x, c=x, e=2.0, z=0.0), params_off=dict(z=0.0), hold=dict(thr_factor=1.2))
+    rows = _hold_by_item(hold, info)
+    assert rows['hold params a']['differ'] == 0 and rows['hold params a']['last_bits'] == 1
+    assert rows['hold params b']['differ'] == 1 and rows['hold params c']['differ'] == 1
+    # a parameter on one side only
+    assert rows['hold params d']['differ'] == 1 and rows['hold params e']['differ'] == 1
+    assert np.isnan(rows['hold params d']['rel_diff'])
+    assert rows['hold params z']['differ'] == 0 and rows['hold params_off z']['rel_diff'] == 0
+    # a factor's row only where both sides record it
+    assert rows['hold thr_factor']['differ'] == 0 and 'hold apl_factor' not in rows
+    assert 'hold thr_factor' not in _hold_by_item(dict(hold, thr_factor=None), info)
+    assert M.HOLD_PARAM_RTOL == 1e-12 and M.hold_rel_diff(0.0, 0.0) == 0.0 and M.hold_rel_diff(0.0, 1.0) == 1.0
+
+
+def _identity_rows(hold_rows=(), spikes_differ=0, count_differ=0):
+    rows = []
+    for chk in M.IDENTITY_CHECKS:
+        c, n = chk.split('|')
+        b = dict(check=c, name=n, wiring='P3', ref_host='hal', host='hal', seconds=1.0, peak_rss_gb=2.0)
+        rows += [dict(b, kind='gate', gate=True, item=f'{cc} {k}', differ=count_differ if c == 'e176' else 0)
+                 for cc in ('on', 'off') for k in ('spike_counts', 'responses')]
+        rows += [dict(b, kind='window', gate=False, item='on bouton_record_win', differ=0, value=0.0)]
+        rows += [dict(b, kind='beside', gate=False, item=f'{cc} spike times add up to the counts', differ=0)
+                 for cc in ('on', 'off')]
+        rows += [dict(b, kind='beside', gate=False, item=f'{cc} spike times',
+                      differ=spikes_differ if c == 'e178' and cc == 'on' else 0) for cc in ('on', 'off')]
+        rows += [dict(b, kind='beside', gate=False, item='arm kwargs', differ=0)]
+        rows += [dict(r, check=c, name=n) for r in hold_rows]
+    return rows
+
+
+def _write_identity(tmp_path, monkeypatch, tab, dg='a' * 64):
+    monkeypatch.setattr(M, 'out_dir', lambda: tmp_path)
+    lock = dict(sha256='L')
+    s = M.identity_summary(pd.DataFrame(tab), lock)
+    _, jp = M.identity_paths(dg)
+    jp.write_text(json.dumps(dict(s, code_state=dict(digest=dg)), default=float))
+    return lock, dg, s
+
+
+def test_edit2_summary_and_record_with_last_bits(monkeypatch, tmp_path):
+    a, b = FIRST_RECORD_PAIRS['wAPLKC_scale']
+    hold = M.hold_rows(dict(params=dict(wAPLKC_scale=a, fixed_thr=3.0), params_off={}, thr_factor=1.0),
+                       dict(params=dict(wAPLKC_scale=b, fixed_thr=3.0), params_off={}, hold=dict(thr_factor=1.0)),
+                       dict(ref_host='hal', host='viki'))
+    lock, dg, s = _write_identity(tmp_path, monkeypatch, _identity_rows(hold))
+    assert s['complete'] and s['exact'] and s['windows_equal'] and s['hold_same_point'] and s['spikes_equal']
+    assert not s['bitwise'] and s['hold_rtol'] == 1e-12 and s['hold_differ'] == []
+    assert len(s['last_bits']) == len(M.IDENTITY_CHECKS)
+    assert {(x['ref_host'], x['host']) for x in s['last_bits']} == {('hal', 'viki')}
+    assert M.identity_record(lock, dg)['exact']
+    # every row equal: bitwise
+    lock, dg, s = _write_identity(tmp_path, monkeypatch, _identity_rows())
+    assert s['bitwise'] and s['last_bits'] == [] and M.identity_record(lock, dg)['bitwise']
+
+
+def test_edit2_record_refusals(monkeypatch, tmp_path):
+    x = 140.25
+    beyond = M.hold_rows(dict(params=dict(fixed_thr=x * (1 + 5e-11)), params_off={}),
+                         dict(params=dict(fixed_thr=x), params_off={}), {})
+    lock, dg, s = _write_identity(tmp_path, monkeypatch, _identity_rows(beyond))
+    assert s['exact'] and s['windows_equal'] and not s['hold_same_point'] and s['hold_differ']
+    with pytest.raises(PermissionError, match='fixed_thr'):
+        M.identity_record(lock, dg)
+    lock, dg, s = _write_identity(tmp_path, monkeypatch, _identity_rows(spikes_differ=1))
+    assert s['exact'] and not s['spikes_equal'] and s['spikes_differ'][0]['item'] == 'on spike times'
+    with pytest.raises(PermissionError, match='spike times'):
+        M.identity_record(lock, dg)
+    # a differing count is (z)
+    lock, dg, s = _write_identity(tmp_path, monkeypatch, _identity_rows(count_differ=2))
+    assert not s['exact']
+    with pytest.raises(RuntimeError):
+        M.identity_record(lock, dg)
+    # a record without the flags is refused
+    _, jp = M.identity_paths(dg)
+    jp.write_text(json.dumps(dict(code_state=dict(digest=dg), lock_sha256='L', complete=True, exact=True,
+                                  windows_equal=True)))
+    with pytest.raises(PermissionError):
+        M.identity_record(lock, dg)
+
+
+def test_edit2_spike_times_rows():
+    assert M.is_spike_times_row('on spike times') and M.is_spike_times_row('off spike times')
+    assert not M.is_spike_times_row('on spike times add up to the counts')
+    assert not M.is_spike_times_row('hold params fixed_thr')
+
+
+# ---------------------------------------------------------------------------
+# edit 3: the letter once it cannot change, the gap's words, the outcomes beside
+
+def _cell3(adds=False, tb=False, cls='does not improve', panels=True, **e139):
+    r = _cell(adds=adds, tb=tb, cls=cls, panels=panels)
+    r['e139'].update(e139)
+    return r
+
+
+def test_edit3_letter_no_longer_waits_for_adders():
+    names = [s.name for s in M.CELL_ARMS]
+    base = {a: _cell3() for a in names}
+    x = dict(base, **{names[0]: _cell3(adds=True, cls="one stage at another's cost", panels=False)})
+    L = M.letter_of(True, x, [names[1]], True)
+    assert L['letter'] == 'c' and L['adders'] == [dict(arm=names[0], cls="one stage at another's cost")]
+    # step 2 not named and an arm that adds: waits
+    L = M.letter_of(True, x, [], False)
+    assert L['letter'] is None and L['to_read'] == [names[0]] and 'step 2 not named' in L['waits'][0]
+
+
+def test_edit3_b_with_its_panels_unread_and_base_pays():
+    names = [s.name for s in M.CELL_ARMS]
+    base = {a: _cell3() for a in names}
+    arm = _cell3(tb=True, cls='megamat only', panels=False, panel_worse=['apl16/apl16/on'],
+                 panel_missing=['validation2/validation2', 'mixtures/control'], guard_worse=[])
+    x = dict(base, **{names[1]: arm})
+    cell_class = dict(status='read', cls="one stage at another's cost",
+                      panel_worse=['validation2/validation2', 'mixtures/control', 'apl16/apl16/on'], guard_worse=[])
+    L = M.letter_of(True, x, [], True, cell_class=cell_class)
+    assert L['letter'] == 'b' and L['arms'] == [names[1]]
+    p = L['pays'][names[1]]
+    assert p['reading'] == 'a panel pays' and p['panel_missing'] == ['validation2/validation2', 'mixtures/control']
+    assert p['base_pays'] == ['apl16/apl16/on'] and L['cell_class'] == "one stage at another's cost"
+    # without the cell's class, base_pays is not read
+    assert M.letter_of(True, x, [], True)['pays'][names[1]]['base_pays'] is None
+    # the same arm among step 2's arms with a panel unread: waits
+    L = M.letter_of(True, x, [names[1]], True)
+    assert L['letter'] is None and L['to_read'] == [names[1]] and names[1] in L['waits'][0]
+    # a second arm that takes back the cost is listed beside under (b)
+    y = dict(x, **{names[2]: _cell3(tb=True, cls='holds')})
+    L = M.letter_of(True, y, [], True)
+    assert L['letter'] == 'b' and [g['arm'] for g in L['beside']] == [names[2]]
+    assert L['beside'][0]['words'] == M.GAP_WORDS['holds']
+
+
+def test_edit3_gap_words():
+    names = [s.name for s in M.CELL_ARMS]
+    base = {a: _cell3() for a in names}
+    extra = {"one stage at another's cost": dict(stage_worse=['kc_soma']), 'no class': dict(reasons=['a band left']),
+             'improves (held-out panels not all read)': {}, 'holds': {}, 'does not improve': {}}
+    for cls, words in M.GAP_WORDS.items():
+        x = dict(base, **{names[3]: _cell3(tb=True, cls=cls, panels=cls != 'improves (held-out panels not all read)',
+                                           **extra[cls])})
+        L = M.letter_of(True, x, [], True, step2_failing={names[3]: ['megamat above its base']})
+        assert L['letter'] is None and 'waits' not in L, cls
+        g = L['gap'][0]
+        assert g['words'] == words and L['written'] == f'{names[3]} {words}'
+        if cls == "one stage at another's cost":
+            assert g['stage_worse'] == ['kc_soma']
+        if cls == 'no class':
+            assert g['reasons'] == ['a band left']
+        if cls == 'improves (held-out panels not all read)':
+            assert g['step2_reasons'] == ['megamat above its base']
+    assert M.GAP_WORDS['holds'] == "takes back the somata's cost and holds, without adding to the fitted model"
+
+
+def test_edit3_failed_holds():
+    names = [s.name for s in M.CELL_ARMS]
+    x = {a: dict(status=P.HOLD_FAILS) for a in names}
+    L = M.letter_of(True, x, [], True)
+    assert L['letter'] is None and L['all_without_class'] and L['no_class'] == names
+    x = dict({a: _cell3() for a in names}, **{names[0]: dict(status=P.HOLD_FAILS)})
+    L = M.letter_of(True, x, [], True)
+    assert L['letter'] == 'c' and L['no_class'] == [names[0]]
+
+
+def test_edit3_beside_letters():
+    def rec(cls='holds', free=None, bounds=None, panels=True, status='read', tb=None, **tbx):
+        r = dict(status=status, e139=dict(status='read', cls=cls), panels_read=panels)
+        if free is not None:
+            r['free'] = dict(free=free)
+        if bounds is not None:
+            r['bounds_late'] = dict(bounds=bounds)
+        if tb is not None:
+            r['takes_back'] = dict(status='read', takes_back=tb, **tbx)
+        return r
+
+    flies = {'fitted-ceil3': rec('holds', free=True, bounds=True),
+             'fitted-a500t': rec('does not improve', free=True, bounds=False),
+             'fitted-dep0.01-r0.2': rec('improves (held-out panels not all read)', panels=False),
+             'fitted-dep0.02': rec('megamat only', panels=False),
+             'BK-a3141-g1-ceil3': rec("one stage at another's cost", bounds=True, tb=False),
+             'BK-a3141-g1-a500t': rec("one stage at another's cost", bounds=False, tb=False),
+             'BK-a3141-g1-dep0.01': rec('megamat only', tb=False, megamat_above_cell=0.01,
+                                        somata_strength=dict(change=0.2)),
+             'BK-a3141-g1-dep0.03': rec('holds', tb=True)}
+    half = {'fitted-ceil3-p05': rec('holds'), 'fitted-a500t-p05': rec('holds')}
+    b = M.beside_letters(flies, half, ['fitted-ceil3', 'fitted-a500t'])
+    assert b['d'] == ['fitted-ceil3', 'fitted-a500t']
+    assert b['d_words'] == {'fitted-ceil3': 'free, and bounds the late firing',
+                            'fitted-a500t': 'free, without bounding the late firing'}
+    # the open class stays None; 'megamat only' without its panels is False
+    assert b['f'] is None and b['g'] is False
+    assert b['h'] == ['fitted-ceil3', 'fitted-a500t'] and b['h_both'] == ['fitted-ceil3']
+    assert b['c_clauses']['late_firing'] == ['BK-a3141-g1-ceil3']
+    assert b['c_clauses']['compression'] == ['BK-a3141-g1-dep0.01']
+    assert b['c_clauses']['compression_values']['BK-a3141-g1-dep0.01'] == dict(
+        megamat_above_cell=0.01, somata_change=0.2, cls='megamat only')
+
+
+# ---------------------------------------------------------------------------
+# edit 4: step 2's order beside, the time course on T
+
+def test_edit4_step2_order_beside():
+    arms = [a for a in M.ARM_NAMES if a.startswith('fitted')]
+    recs = {a: dict(status='read', passes=False, reasons=['x']) for a in M.ARM_NAMES}
+    for i, a in enumerate(arms):
+        recs[a] = dict(status='read', passes=True, megamat_T=1.0 + i / 100, megamat_T_all=1.0 + i / 100,
+                       megamat_T_fit=1.0 - i / 100)
+    r = M.step2_rule(recs)
+    assert r['arms'] == arms[:5] and r['named_by_all'] == arms[:5]
+    assert r['named_by_fit'] == arms[::-1][:5] and r['order_near_tie']
+    assert r['order_beside'][arms[0]] == dict(held=1.0, fit=1.0, all=1.0)
+    # the same five, in another order: no near-tie
+    for i, a in enumerate(arms[:5]):
+        recs[a]['megamat_T_fit'] = 0.5 - i / 100
+    r = M.step2_rule(recs)
+    assert r['arms'] == arms[:5] and set(r['named_by_fit']) == set(arms[:5]) and not r['order_near_tie']
+    # a mean not kept: that order is not read
+    recs[arms[0]].pop('megamat_T_fit')
+    r = M.step2_rule(recs)
+    assert r['named_by_fit'] is None and not r['order_near_tie']
+
+
+class _F4:
+    WIRINGS, T_WIRINGS = W8, T4
+
+
+def _carry_S(arm_stage, twin_stage, arm_a16, twin_a16):
+    a, t = 'E181:fitted-dep0.01-r0.2@record', 'dep'
+    return dict(arm_names={x: f'E181:{x}@record' for x in M.ARM_NAMES},
+                refs={'family': 'fam', 'fitted': 'fit', 'fitted-dep0.01': t, 'BK-a3141-g1': 'cell'},
+                mega={a: {w: dict(stage=v) for w, v in arm_stage.items()},
+                      t: {w: dict(stage=v) for w, v in twin_stage.items()}},
+                pv={a: {('apl16', 'apl16', 'on'): dict(arm_a16)}, t: {('apl16', 'apl16', 'on'): dict(twin_a16)}},
+                spreads={'apl16/apl16/on': 0.055, 'apl16/apl16/off': 0.12})
+
+
+def test_edit4_carries_on_t_and_words():
+    have = _have('fitted-dep0.01-r0.2', 'fitted-dep0.01', ws=W8)
+    twin = {w: 1.0 for w in W8}
+    # megamat 0.05 lower on 3 of T's 4 wirings: on T it carries, nearer
+    arm = dict(twin, P3=0.95, P4=0.95, M2=0.95)
+    S = _carry_S(arm, twin, {w: 1.0 for w in W8}, {w: 1.0 for w in W8})
+    r = M.carries_record(_F4(), S, [], have, set())
+    assert r['status'] == P.NOT_READ and r['carries'] is None
+    t = r['on_T']
+    assert t['status'] == 'read' and t['carries'] and t['stage']['n_down'] == 3
+    assert t['words'] == M.CARRY_WORDS['nearer'] and 'g_text' not in t
+    # further on the eight, among step 2's
+    arm8 = {w: 1.05 for w in W8}
+    r = M.carries_record(_F4(), _carry_S(arm8, twin, {w: 1.0 for w in W8}, {w: 1.0 for w in W8}),
+                         ['fitted-dep0.01-r0.2'], have, set())
+    assert r['carries'] and r['words'] == M.CARRY_WORDS['further'] and 'g_text' not in r
+    # mixed: megamat nearer, the APL16 somata further
+    r = M.carries_record(_F4(), _carry_S({w: 0.95 for w in W8}, twin, {w: 1.1 for w in W8}, {w: 1.0 for w in W8}),
+                         ['fitted-dep0.01-r0.2'], have, set())
+    assert r['words'] == M.CARRY_WORDS['mixed'] == 'nearer on one reading and further on the other'
+    # nothing moves: no words
+    r = M.carries_record(_F4(), _carry_S(twin, twin, {w: 1.0 for w in W8}, {w: 1.0 for w in W8}),
+                         ['fitted-dep0.01-r0.2'], have, set())
+    assert r['status'] == 'read' and not r['carries'] and r['words'] is None
+    # without a read on T: not read
+    r = M.carries_record(_F4(), S, [], _have('fitted-dep0.01-r0.2', ws=W8), set())
+    assert r['on_T']['status'] == P.NOT_READ and r['on_T']['carries'] is None

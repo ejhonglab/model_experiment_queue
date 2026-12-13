@@ -34,7 +34,10 @@ Parts (CLI `--part`):
   the entry's values of the cell (the arms at 3141 open only where they agree and E178's reads are complete);
 - identity (part I): on P3, 0 differing counts and responses each, the new path against E177's fitted-dep0.01 on
   megamat at 3 s, E176's calyx1000-a500t on megamat at 3 s, E175's calyx1000-ceil3 on the APL16 input at 2 s and E178's
-  BK-a3141-g1 on megamat at 3 s (identity_<digest[:12]>.csv and .json for the code state, which every lane needs);
+  BK-a3141-g1 on megamat at 3 s (identity_<digest[:12]>.csv and .json for the code state, which every lane needs); a
+  stage matrix beyond E175's WINDOW_TOL, differing spike times or a hold's parameter or factor beyond a relative 1e-12
+  of the saved run file's stops the lanes, an error of the path and not (z); a last-bit row gates nothing and is named
+  with both hosts (IDENTITY_GATE);
 - rulings (`--record <json>`): the planner's rulings on the lock's OPEN_POINTS; the score and steps 2 and 3 need them;
 - step1 (lanes): the ten arms on megamat at 3 s and the APL16 input at 2 s on T, 80 reads, the fitted model's arms first;
   the arms at 3141 only once step 0 opens them (a forward lane stops there, a reverse lane skips them);
@@ -48,6 +51,19 @@ Parts (CLI `--part`):
 
 A lane exits with E175's EXIT_RESTART (75) after a read once its memory passes `--max-rss-gb` (coordination/
 mem_guarded.sh restarts it; done and claimed reads are skipped), and runs the code it imported at its start.
+
+The rulings on the lock's open points (notes/E181_rulings.md; planned by a Fable subagent, claude-fable-5-2, spawned
+from viki 2026-12-13 15:04), applied before the lock's record (edits 1 to 4 of notes/E181_rulings_draft.md, section 3):
+- edit 1: the outcomes (a) to (h), the realism and the gate in the entry's words and chances, and the descriptions
+  beside named in the lock;
+- edit 2: part I reads the hold to a relative HOLD_PARAM_RTOL (`hold_rows`) and stops the lanes for differing spike
+  times, as the ruling on E180's part I reads a hold's last bit (`identity_summary`, `identity_record`);
+- edit 3: the letter is given once it cannot change (`letter_of`): an arm at 3141 that adds and cannot hold no longer
+  makes it wait, (b) names what pays and whether the cell pays it, and the gap is written in fixed words (GAP_WORDS);
+  beside, (d)'s words, (h) under both readings and (c)'s clauses (`beside_letters`);
+- edit 4: step 2's order against the fit half and all the flies beside (`step2_rule`), and the time course on T beside
+  (`carries_record`), its sign in words for the faster recovery (CARRY_WORDS).
+No read path, arm, bar, count or class changes.
 
 Holds (CLAUDE.md, the entry): only Pratyush's hemibrain (the family's eight wirings); no olfsysm change; no input factor
 searched; no fit; only Yang's processed products; Remy's bouton fly 2022-10-21 fly02 stays out (E134's lock); the
@@ -349,18 +365,24 @@ CARRY_MIN_WIRINGS = 6
 NOT_APPLICABLE = 'not read at this pulse'
 WITHOUT_ODOR = 'aa'
 
+# the outcomes, (a) to (h) in the entry's sentences and chances (notes/E181_rulings.md, edit 1; the draft's chances for
+# (b), (c), (d), (e), (g) and (h) differed)
 OUTCOMES: Dict[str, str] = {
     'z': 'An identity fails (1 in 20). It stops.',
-    'a': ("An arm at 3141 adds and holds (1 in 6). The lateral term's gain survives with the bound or the depletion, "
-          "and goes to Tom and Yang beside the open decision."),
-    'b': ("An arm takes back the somata's cost and a view or a panel pays (1 in 3). The note names which, and the cost "
-          "moves rather than goes."),
-    'c': "No arm at 3141 takes it back (1 in 3). The somata's cost at 3141 is the term's own.",
-    'd': 'A bound is free at the fitted model (1 in 2).',
-    'e': 'A bound keeps the hold (1 in 3).',
-    'f': 'The hold stands at the default recovery (1 in 2).',
-    'g': 'The hold stands at 0.02 (1 in 2).',
-    'h': 'An arm of step 2 holds at 0.5 s (1 in 4).',
+    'a': ("An arm at 3141 adds to the fitted model at the flies' pulse and holds (1 in 6). It goes to Tom and Yang beside "
+          "the open decision, with its class at 0.5 s. It is read as a population of model flies and through the flies' "
+          "sampling (E182). No base is named."),
+    'b': "An arm takes back the somata's cost, and a view or a panel pays (1 in 4). The note names what pays.",
+    'c': ("No arm at 3141 takes back the somata's cost (1 in 2). Under the weaker lateral term the somata's cost at the "
+          "flies' pulse is not the late firing's, and a compression at the boutons does not remove it. What is left is "
+          "the calyx, which megamat's flies do not order."),
+    'd': ("A bound is free at the fitted model (accommodation 1 in 2, the ceiling 1 in 5). It goes to Tom and Yang with "
+          "the two candidates on record. None is chosen."),
+    'e': "A bound keeps the hold (1 in 5). The setting that holds at the flies' pulses would then carry a bound.",
+    'f': ("The hold stands at the default recovery (1 in 2). Where the time course does not carry it either, the gain is "
+          "the steady state's, and this arm is the static form."),
+    'g': 'The hold stands at 0.02 (1 in 3).',
+    'h': 'An arm of step 2 holds at the half-second pulse as well (1 in 8). It would hold under both readings.',
     'i': 'A hold fails. That arm has no class, and the letter does not wait on it.',
 }
 OUTCOME_ORDER: Tuple[str, ...] = ('z', 'a', 'b', 'c')
@@ -384,17 +406,30 @@ CLASS_TEXT: Dict[str, str] = {
 GATE_TEXT = ("Strength by odor alone, at each pulse apart: megamat's stage error on T against the held-out half. An arm "
              "improves where it lies under the reference by more than two standard errors and the bar (0.030 at the "
              "flies' pulse, 0.020 at 0.5 s), with no megamat stage and no held-out panel worse beyond its spread. "
-             "Sharing, breadth and the matrix view go beside. Nothing is chosen by a correlation.")
+             "Sharing, breadth and the matrix view go beside. Nothing is chosen by a correlation. No bound and no base "
+             "is named.")
 STEP2_TEXT = ("Step 2's rule: the hold is met on T; megamat is not above the base's by more than 0.020; no band is left; "
               "a bound arm also bounds the late firing; a depletion arm's megamat somata are not worse than the "
               "family's beyond their spread. At most five arms, those at 3141 first and the lowest megamat first.")
+# the realism text, the entry's four groups (notes/E181_rulings.md, edit 1)
 REALISM_TEXT = (
     "Reported, not optimized. The four bands for every APL16 read, with any flag posted as 'Realism flag:'. Named in "
-    "advance as hard to defend: KC-KC at x3.24 with no named carrier and APL->bouton at x0.155 (the fitted model's "
-    "standing terms); the additive term 3141 (three times the fitted model's); release probability 0.03 with recovery "
-    "over 1 s, and 0.05 over 0.2 s; a recovery with no measurement cited; the ceiling's 0.1114 of the threshold per "
-    "spike over 3 s and accommodation's k 5.42 over 500 ms, fixed by the late firing and not by a measurement; the "
-    "largest spike counts with APL off at 2 s.")
+    "advance as hard to defend. The bounds: accommodation's k 5.42, a threshold raised by more than five times the KC's "
+    "low-passed depolarization; a response confined to the onset with APL off, which the flies' traces with APL output "
+    "blocked (TNT) do not show (E84's ratio is reported for each arm); the ceiling's adaptation of 0.1114 of the "
+    "threshold per spike, which lasts 3 s. The depletions: every release probability (0.01, 0.02, 0.03 and 0.05) and "
+    "both recoveries (1 s and 0.2 s), with no measurement cited. The bases: next to no lateral inhibition in the "
+    "antennal lobe at the additive term 3141, whose defence is Tom's and Yang's to weigh; the fitted model's KC-KC at "
+    "x3.24 with no named carrier and APL->bouton at x0.155. Reported: the hold's factors against the base's, the "
+    "largest spike counts and the late shares with APL on and off.")
+# the descriptions beside (notes/E181_rulings.md, edit 5), named in the lock
+DESCRIPTIONS_TEXT = (
+    "Beside, in no class and no letter (notes/E181_rulings.md, edit 5; in a module of their own outside CODE_FILES, "
+    "from saved runs and tables only): each arm against its own base on every held-out reading and on megamat at each "
+    "pulse; the hold's two factors against its base's (score_holds.csv); E84's late-over-early ratio with APL off "
+    "relative to APL on, per arm and base, against the flies' (score_tnt_ratio.csv); the price on the APL effect as "
+    "E139 reads it; megamat's stages on each view (score_megamat_views.csv); the near-ties by code; the fall and its "
+    "form by E179's reader of other experiments' arms.")
 
 # the entry's table of record (rounded to 3 decimals; on T against the held-out half; 'half' the 0.5 s pulse, 'flies'
 # the flies' pulse; 'max_count_off' the largest spike count with APL off on the APL16 input at 2 s over the eight
@@ -643,6 +678,17 @@ IDENTITY: Tuple[Tuple[str, Spec, str, str], ...] = (
     ('e175', make_spec(CALYX, bound=CEILING), 'apl16', E175_RESULTS),
     ('e178', make_spec(CELL_ARM), 'megamat', E178_RESULTS))
 IDENTITY_CHECKS: Tuple[str, ...] = tuple(f'{c}|{s.name}' for c, s, _, _ in IDENTITY)
+# Part I's reading of the hold (notes/E181_rulings.md, point identity_gate, edit 2, as the ruling on E180's part I reads
+# it, notes/E180_identity_ruling.md): each of the hold's absolute parameters and its two factors within this relative
+# difference of the saved run file's is the same point of the hold's bisection. Its two bounds: one ulp in a factor
+# moves a parameter by at most 4.4e-16 of its value, and two points of one bisection lie at least 5e-11 apart. Not
+# E136's HOLD_TOL, which is on the response rates.
+HOLD_PARAM_RTOL = 1e-12
+HOLD_FACTORS: Tuple[str, ...] = ('thr_factor', 'apl_factor')
+IDENTITY_GATE = ("(z): 0 differing spike counts and responses, APL on and off; the lanes stop, an error of the path and "
+                 "not (z), for a stage matrix beyond E175's WINDOW_TOL, differing spike times, or a hold's parameter or "
+                 "factor beyond a relative HOLD_PARAM_RTOL (1e-12) of the saved run file's; a value within it and not "
+                 "equal is a last-bit row, named with both hosts, gating nothing (notes/E181_rulings.md, identity_gate)")
 
 
 def reads_record() -> dict:
@@ -708,7 +754,7 @@ def lock_contents(log=print) -> dict:
                      bound_min_wirings_t=BOUND_MIN_WIRINGS_T, carry_min_wirings=CARRY_MIN_WIRINGS,
                      wirings=list(F.T_WIRINGS), half='held', measure="strength (E139's)"),
         gate=GATE_TEXT, step2_rule=STEP2_TEXT, outcomes=OUTCOMES, outcome_order=list(OUTCOME_ORDER),
-        outcomes_beside=list(OUTCOMES_BESIDE), realism=REALISM_TEXT,
+        outcomes_beside=list(OUTCOMES_BESIDE), realism=REALISM_TEXT, descriptions=DESCRIPTIONS_TEXT,
         score=("each pulse apart: megamat's stage error with every stage and view against the held-out half, and on the "
                "measure against all the flies (the shortcut reading, as E174's, E175's, E177's and E178's scores keep "
                "it, so that a later experiment can add E181's settings with an exact identity: E182's rulings, point "
@@ -1164,37 +1210,102 @@ def definition_rows(spec: Spec, z: Mapping[str, float], info: Mapping, base: Map
     return rows
 
 
+def hold_rel_diff(a: float, b: float) -> float:
+    """The relative difference of two of the hold's values: 0 where they are equal, else |a - b| / max(|a|, |b|); NaN
+    where either is NaN (a value on one side only)."""
+    a, b = float(a), float(b)
+    if np.isnan(a) or np.isnan(b):
+        return float('nan')
+    if a == b:
+        return 0.0
+    return float(abs(a - b) / max(abs(a), abs(b)))
+
+
+def _num_or_nan(x) -> float:
+    return float('nan') if x is None else float(x)
+
+
+def hold_rows(hold: Mapping, info: Mapping, base: Mapping, rtol: float = HOLD_PARAM_RTOL) -> List[dict]:
+    """Part I's rows of the hold (notes/E181_rulings.md, edit 2): of kind 'hold' (gate False), one per parameter of
+    'params' and 'params_off' that either side records (this path's `hold` against the saved run file `info`), and
+    one per factor of HOLD_FACTORS where both sides record it (the run file's under 'hold'). Each holds both values at
+    17 digits ('value', this path's / the saved run's), 'rel_diff' (`hold_rel_diff`), 'differ' 0 within `rtol` and 1
+    otherwise (1 for a parameter on one side only or a NaN), and 'last_bits' 1 where the two are within `rtol` and not
+    equal."""
+    rows = []
+
+    def one(item: str, a: float, b: float) -> dict:
+        r = hold_rel_diff(a, b)
+        same = bool(not np.isnan(r) and r <= rtol)
+        return dict(base, kind='hold', gate=False, item=item, value=f'{a:.17g} / {b:.17g}', rel_diff=r,
+                    differ=0 if same else 1, last_bits=int(same and a != b))
+
+    for k in ('params', 'params_off'):
+        mine, saved = dict(hold.get(k) or {}), dict(info.get(k) or {})
+        for p in sorted(set(mine) | set(saved)):
+            rows.append(one(f'hold {k} {p}', _num_or_nan(mine.get(p)), _num_or_nan(saved.get(p))))
+    ref = info.get('hold') or {}
+    for k in HOLD_FACTORS:
+        if hold.get(k) is not None and ref.get(k) is not None:
+            rows.append(one(f'hold {k}', float(hold[k]), float(ref[k])))
+    return rows
+
+
+def is_spike_times_row(item) -> bool:
+    """A row of the spike times compared with the saved run's (E178's `compare_run`'s '<cond> spike times'), not the
+    check that they add up to the counts."""
+    return str(item).endswith(' spike times')
+
+
 def identity_one(check: str, spec: Spec, panel: str, experiment: str, lock: Mapping, log=print) -> List[dict]:
     """One of part I's checks: the spec on `panel` on IDENTITY_WIRING through this path (E175's `simulate_read` of its
     arm at the lock's coordinates and the panel's flies' pulse) against the experiment's saved read of the same name,
-    by E178's `compare_run` (the gate, the windows and the spike times), with the arm's definition beside
-    (`definition_rows`)."""
+    by E178's `compare_run` (the gate, the windows, the spike times and E178's exact rows of the hold, beside), with
+    the hold's rows (`hold_rows`, to HOLD_PARAM_RTOL) and the arm's definition beside (`definition_rows`). Every row
+    carries 'ref_host' and 'ref_time', the host and time of the saved read from its run file; saved spike times not
+    found give each condition's spike-times row 1 differing (notes/E181_rulings.md, edit 2)."""
     from experiments import E177_bouton_depletion_pulses as D
     from experiments import E178_additive_term_pulses as M
+    from kcq import stage_readings as R
     w = IDENTITY_WIRING
     pt = ReadPt(spec.name, panel, w)
     tag = P.read_tag(pt)
     dirs = source_dirs(experiment)
     z = lock_z(lock, spec.base)
+    info = saved_info(tag, dirs)
     D.check_memory()
     rr = P.simulate_read(spec.arm(), panel, w, z, label=f'{LABEL} identity {tag}')
     base = dict(check=check, name=spec.name, wiring=w, against=f'{experiment}:{tag}', pulse=rr['pulse'],
-                seconds=rr['seconds'], peak_rss_gb=rr['peak_rss_gb'])
-    rows = M.compare_run(rr, tag, dirs, base, spikes=P.load_spike_times(tag, dirs))
-    rows += definition_rows(spec, z, saved_info(tag, dirs), base)
-    log(f"{LABEL} identity {tag} against {experiment}: {sum(r['differ'] for r in rows if r['gate'])} differing in the "
-        f"gate, {sum(r['differ'] for r in rows if r['kind'] == 'window')} in the windows, "
-        f"{sum(r['differ'] for r in rows)} in all ({rr['seconds']:.0f} s, peak {rr['peak_rss_gb']} GB)")
+                seconds=rr['seconds'], peak_rss_gb=rr['peak_rss_gb'], ref_host=info.get('host'),
+                ref_time=info.get('time'))
+    spikes = P.load_spike_times(tag, dirs)
+    rows = M.compare_run(rr, tag, dirs, base, spikes=spikes)
+    if spikes is None and info:
+        rows += [dict(base, kind='beside', gate=False, item=f'{c} spike times', differ=1,
+                      value='the saved spike times not found') for c in R.CONDITIONS]
+    if info:
+        rows += hold_rows(rr['hold'], info, base)
+    rows += definition_rows(spec, z, info, base)
+    log(f"{LABEL} identity {tag} against {experiment} (saved on {info.get('host')}): "
+        f"{sum(r['differ'] for r in rows if r['gate'])} differing in the gate, "
+        f"{sum(r['differ'] for r in rows if r['kind'] == 'window')} in the windows, "
+        f"{sum(r['differ'] for r in rows if is_spike_times_row(r['item']))} in the spike times, "
+        f"{sum(r['differ'] for r in rows if r['kind'] == 'hold')} in the hold beyond {HOLD_PARAM_RTOL:g} "
+        f"({sum(int(r.get('last_bits') or 0) for r in rows)} last-bit rows), {sum(r['differ'] for r in rows)} in all "
+        f"({rr['seconds']:.0f} s, peak {rr['peak_rss_gb']} GB)")
     del rr
     gc.collect()
     return rows
 
 
 def identity_summary(tab: pd.DataFrame, lock: Mapping) -> dict:
-    """Part I's record of its rows (E178's form): 'complete' where every check of IDENTITY_CHECKS is read, 'exact'
-    where every 'gate' row has 0 differing ((z) otherwise), 'windows_equal' where every 'window' row has (otherwise the
-    lanes stop, an error of the path: OPEN_POINTS identity_gate), 'all_equal' where every row has; the failed gate
-    rows, the differing window and beside rows, each check's seconds and peak memory."""
+    """Part I's record of its rows (E178's form, with the gate of notes/E181_rulings.md, IDENTITY_GATE): 'complete'
+    where every check of IDENTITY_CHECKS is read, 'exact' where every 'gate' row has 0 differing ((z) otherwise),
+    'windows_equal' where every 'window' row has, 'hold_same_point' where every 'hold' row has (within HOLD_PARAM_RTOL)
+    and 'spikes_equal' where every beside row of the spike times has (otherwise the lanes stop, an error of the path,
+    not (z)); 'all_equal' where every row has, and 'bitwise' where it is so with no last-bit row; the failed gate rows,
+    the differing window, hold, spike-times and beside rows ('windows_differ', 'hold_differ', 'spikes_differ',
+    'beside_differ'), the last-bit rows with both hosts ('last_bits'), and each check's seconds and peak memory."""
     from experiments import E178_additive_term_pulses as M
     have = set(tab.check.astype(str) + '|' + tab.name.astype(str)) if len(tab) else set()
     complete = set(IDENTITY_CHECKS) <= have
@@ -1204,24 +1315,47 @@ def identity_summary(tab: pd.DataFrame, lock: Mapping) -> dict:
     def rows(kd: str) -> pd.DataFrame:
         return tab[(kind == kd).to_numpy()] if len(tab) else tab
 
-    g, wn, bs = rows('gate'), rows('window'), rows('beside')
-    return dict(lock_sha256=lock['sha256'], complete=complete,
+    g, wn, bs, hd = rows('gate'), rows('window'), rows('beside'), rows('hold')
+    sp = bs[bs.item.map(is_spike_times_row).to_numpy()] if len(bs) else bs
+    if len(tab) and 'last_bits' in tab:
+        lb = tab[(pd.to_numeric(tab['last_bits'], errors='coerce').fillna(0) != 0).to_numpy()]
+        lcols = [c for c in ('check', 'name', 'item', 'value', 'rel_diff', 'ref_host', 'host') if c in tab]
+        last = [dict(r, rel_diff=float(r['rel_diff'])) if 'rel_diff' in r else r for r in lb[lcols].to_dict('records')]
+    else:
+        last = []
+    all_equal = bool(complete and (tab.differ == 0).all())
+    return dict(lock_sha256=lock['sha256'], gate=IDENTITY_GATE, complete=complete,
                 exact=bool(complete and (g.differ == 0).all()),
                 windows_equal=bool(complete and (wn.differ == 0).all()),
-                all_equal=bool(complete and (tab.differ == 0).all()),
+                hold_rtol=HOLD_PARAM_RTOL,
+                hold_same_point=bool(complete and (hd.differ == 0).all()),
+                spikes_equal=bool(complete and (sp.differ == 0).all()),
+                all_equal=all_equal, bitwise=bool(all_equal and not last),
                 failed=g[g.differ != 0][['check', 'name', 'item']].to_dict('records') if len(g) else [],
                 windows_differ=wn[wn.differ != 0][cols].to_dict('records') if len(wn) else [],
+                hold_differ=hd[hd.differ != 0][cols].to_dict('records') if len(hd) else [],
+                spikes_differ=sp[sp.differ != 0][cols].to_dict('records') if len(sp) else [],
                 beside_differ=bs[bs.differ != 0][cols].to_dict('records') if len(bs) else [],
+                last_bits=last,
                 timing=(tab.groupby(['check', 'name'])[['seconds', 'peak_rss_gb']].max().reset_index()
                         .to_dict('records') if len(tab) and 'seconds' in tab else []))
+
+
+def _log_last_bits(rec: Mapping, log=print) -> None:
+    for r in rec.get('last_bits') or []:
+        log(f"{LABEL} identity: a last-bit row (within {HOLD_PARAM_RTOL:g}, gating nothing; name it in the Status with "
+            f"both hosts): {r.get('check')} {r.get('item')} {r.get('value')} (rel_diff {r.get('rel_diff'):.3g}; this "
+            f"path on {r.get('host')}, the saved read on {r.get('ref_host')})")
 
 
 def part_identity(log=print) -> dict:
     """Part I under the committed lock for the code as it stands (`code_state`, which must still be the code's at its
     end): `identity_one` of each of IDENTITY; identity_<digest[:12]>.csv (one row per item) and .json
     (`identity_summary`, the code state, the model's provenance; written last). A record of this state under the lock
-    that is complete, exact and with its windows equal is returned without simulating; one that is not is kept under a
-    dated name and made again. A gate that fails is outcome (z)."""
+    that is complete, exact, with its windows equal, its holds at the same point and its spike times equal is returned
+    without simulating; one that is not is kept under a dated name and made again. A gate that fails is outcome (z);
+    a stage matrix, a hold or spike times that differ stop the lanes, an error of the path (IDENTITY_GATE). Each
+    last-bit row is logged with both hosts."""
     from experiments import E134_population_baseline as B
     lock = require_lock()
     t0 = time.time()
@@ -1229,8 +1363,11 @@ def part_identity(log=print) -> dict:
     cp, jp = identity_paths(state['digest'])
     old = P._read_json(jp)
     if (old.get('lock_sha256') == lock['sha256'] and (old.get('code_state') or {}).get('digest') == state['digest']
-            and old.get('complete') and old.get('exact') and old.get('windows_equal')):
-        log(f'{jp.name}: part I for this code state is complete, exact and its windows equal; not made again')
+            and old.get('complete') and old.get('exact') and old.get('windows_equal')
+            and old.get('hold_same_point') and old.get('spikes_equal')):
+        log(f'{jp.name}: part I for this code state is complete, exact, its windows equal, its holds at the same point '
+            'and its spike times equal; not made again')
+        _log_last_bits(old, log)
         return old
     stamp = time.strftime('%Y%m%d-%H%M%S')
     for p in (cp, jp):
@@ -1253,10 +1390,17 @@ def part_identity(log=print) -> dict:
                **P._commits())
     P._write_json(jp, rec)
     log(f"{LABEL} identity ({jp.name}): complete {rec['complete']}, exact {rec['exact']}, windows equal "
-        f"{rec['windows_equal']}, all equal {rec['all_equal']}" + (f"; failed {rec['failed']}" if rec['failed'] else '')
-        + f' ({rec["seconds"]:.0f} s)')
+        f"{rec['windows_equal']}, holds at the same point {rec['hold_same_point']}, spike times equal "
+        f"{rec['spikes_equal']}, all equal {rec['all_equal']}, bitwise {rec['bitwise']}"
+        + (f"; failed {rec['failed']}" if rec['failed'] else '') + f' ({rec["seconds"]:.0f} s)')
     for r in rec['windows_differ']:
         log(f'{LABEL} identity: a stage matrix differs (the lanes stop; post it as an error of the path): {r}')
+    for r in rec['hold_differ']:
+        log(f'{LABEL} identity: a hold beyond {HOLD_PARAM_RTOL:g} (the lanes stop; post it as an error of the path): '
+            f'{r}')
+    for r in rec['spikes_differ']:
+        log(f'{LABEL} identity: the spike times differ (the lanes stop; post it as an error of the path): {r}')
+    _log_last_bits(rec, log)
     for r in rec['beside_differ']:
         log(f'{LABEL} identity: beside, differs (name it in the Status before step 1): {r}')
     return rec
@@ -1264,8 +1408,9 @@ def part_identity(log=print) -> dict:
 
 def identity_record(lock: Mapping, digest: str) -> dict:
     """Part I for the code state `digest`: its record under the lock's sha256 and complete (PermissionError
-    otherwise), exact (RuntimeError otherwise: outcome (z)), and with its stage matrices equal (PermissionError
-    otherwise, never (z): an error of the path, to be posted)."""
+    otherwise), exact (RuntimeError otherwise: outcome (z)), and with its stage matrices equal, its holds at the same
+    point and its spike times equal (PermissionError otherwise, never (z): an error of the path, to be posted, the rows
+    named; notes/E181_rulings.md, edit 2). A last-bit row gates nothing."""
     _, jp = identity_paths(digest)
     rec = P._read_json(jp)
     if not rec:
@@ -1282,6 +1427,10 @@ def identity_record(lock: Mapping, digest: str) -> dict:
     if not rec.get('windows_equal'):
         raise PermissionError(f"{jp.name}: a stage matrix differs for the code state {str(digest)[:12]} (an error of "
                               f"the path, not (z); post it, and no lane starts): {rec.get('windows_differ')}")
+    if not rec.get('hold_same_point') or not rec.get('spikes_equal'):
+        raise PermissionError(f"{jp.name}: for the code state {str(digest)[:12]} a hold beyond {HOLD_PARAM_RTOL:g} or "
+                              "spike times that differ (an error of the path, not (z); post it, and no lane starts): "
+                              f"the hold {rec.get('hold_differ')}, the spike times {rec.get('spikes_differ')}")
     return rec
 
 
@@ -1717,7 +1866,9 @@ def step2_record(F, spec: Spec, S: Mapping, have: set, failed: set, level: float
     read' until its eight step-1 reads and its base's and the family's on T are on hand; 'passes' false where a hold
     fails among its step-1 reads, megamat is above its base's by more than STEP2_BAR (T's mean against the held-out
     half), a band is left (is_free's leaves_band on T), a bound arm does not bound the late firing (on T) or a depletion
-    arm's KC somata are worse than the family's beyond their spread; the reasons named."""
+    arm's KC somata are worse than the family's beyond their spread; the reasons named. Beside, for the order
+    (notes/E181_rulings.md, point step2_order, edit 4): 'megamat_T_fit' and 'megamat_T_all', the arm's mean over T
+    against the fit half and against all the flies (the score's 'halves'; None where not kept)."""
     T = tuple(F.T_WIRINGS)
     ref = reference_of(spec)
     rn, fam, name = S['refs'][ref], S['refs'][FAMILY], S['arm_names'][spec.name]
@@ -1739,8 +1890,11 @@ def step2_record(F, spec: Spec, S: Mapping, have: set, failed: set, level: float
     left = [w for w in T if S['flags'].get(name, {}).get(w) and not S['flags'].get(rn, {}).get(w)]
     if left:
         reasons.append('leaves a band on ' + ', '.join(left))
+    hv = (S.get('halves') or {}).get(name) or {}
     rec = dict(status='read', reference=ref, megamat_above_base=float(above), leaves_band=left,
-               megamat_T=_t_mean(mega[name], 'stage', T))
+               megamat_T=_t_mean(mega[name], 'stage', T),
+               megamat_T_fit=_t_mean((hv.get('fit') or {}).get('values') or {}, 'stage', T),
+               megamat_T_all=_t_mean((hv.get('all') or {}).get('values') or {}, 'stage', T))
     if spec.is_bound:
         bl = P.bounds_late(rows_of(reads, spec.name, 'apl16'), rows_of(reads, ref, 'apl16'), level, T,
                            BOUND_MIN_WIRINGS_T)
@@ -1759,17 +1913,32 @@ def step2_record(F, spec: Spec, S: Mapping, have: set, failed: set, level: float
 def step2_rule(recs: Mapping[str, Mapping]) -> dict:
     """Step 2's arms (OPEN_POINTS step2_named_when, step2_order): None ('named' false) until every arm's rule is read
     (or fails for a hold); then the passing arms at 3141 first, then the fitted model's, each the lowest megamat over T
-    first (ties in ARMS' order), at most STEP2_MAX_ARMS."""
+    first (ties in ARMS' order), at most STEP2_MAX_ARMS. Beside (notes/E181_rulings.md, point step2_order, edit 4):
+    'order_beside', per passing arm its three means over T (against the held-out half, the fit half and all the
+    flies); 'named_by_fit' and 'named_by_all', the arms the same order would name by each (None where a mean is
+    missing); 'order_near_tie' where either differs as a set from 'arms', which step 2 reads all the same."""
     st = {a: (recs.get(a) or {}).get('status') for a in ARM_NAMES}
     if any(s not in ('read', P.HOLD_FAILS) for s in st.values()):
         return dict(named=False, arms=[], waits=[a for a, s in st.items() if s not in ('read', P.HOLD_FAILS)])
     passing = [a for a in ARM_NAMES if recs[a].get('passes')]
-    order = sorted(passing, key=lambda a: (0 if parse_spec(a).base == CELL_ARM else 1, recs[a]['megamat_T'],
-                                           ARM_NAMES.index(a)))
-    arms = order[:STEP2_MAX_ARMS]
-    return dict(named=True, arms=arms, passing=order, not_named=order[STEP2_MAX_ARMS:],
+
+    def order(key: str) -> Optional[List[str]]:
+        if any(recs[a].get(key) is None for a in passing):
+            return None
+        return sorted(passing, key=lambda a: (0 if parse_spec(a).base == CELL_ARM else 1, recs[a][key],
+                                              ARM_NAMES.index(a)))
+
+    ordered = order('megamat_T')
+    arms = ordered[:STEP2_MAX_ARMS]
+    by_fit, by_all = order('megamat_T_fit'), order('megamat_T_all')
+    by_fit, by_all = (None if x is None else x[:STEP2_MAX_ARMS] for x in (by_fit, by_all))
+    return dict(named=True, arms=arms, passing=ordered, not_named=ordered[STEP2_MAX_ARMS:],
                 n_reads=COUNTS['step2'] * len(arms), failing={a: recs[a].get('reasons') for a in ARM_NAMES
-                                                             if not recs[a].get('passes')})
+                                                             if not recs[a].get('passes')},
+                order_beside={a: dict(held=recs[a].get('megamat_T'), fit=recs[a].get('megamat_T_fit'),
+                                      all=recs[a].get('megamat_T_all')) for a in ordered},
+                named_by_fit=by_fit, named_by_all=by_all,
+                order_near_tie=bool(any(x is not None and set(x) != set(arms) for x in (by_fit, by_all))))
 
 
 def step3p_rule(step3: Sequence[str], half: Mapping[str, Mapping]) -> dict:
@@ -1791,16 +1960,63 @@ def step3p_rule(step3: Sequence[str], half: Mapping[str, Mapping]) -> dict:
 
 
 B_READINGS: Dict[str, str] = {'megamat only': 'a panel pays', "strength at another view's cost": 'a view pays'}
+# where an arm takes back the somata's cost and neither (a) nor (b) applies, the outcome in fixed words by the arm's
+# class against the family (notes/E181_rulings.md, point letter_gap, edit 3); no letter is given
+GAP_WORDS: Dict[str, str] = {
+    'holds': "takes back the somata's cost and holds, without adding to the fitted model",
+    "one stage at another's cost": "takes back the somata's cost, and a megamat stage pays",
+    'no class': "takes back the somata's cost outside a band",
+    'improves (held-out panels not all read)': "takes back the somata's cost on megamat; its panels are not read",
+    'does not improve': "takes back the somata's cost without lying under the family by the bar",
+}
+GAP_UNRULED = "takes back the somata's cost (its class {cls!r} has no words ruled)"
+# the classes that no panel still to be read can make 'holds' (notes/E181_rulings.md, edit 3)
+CANNOT_HOLD: Tuple[str, ...] = ('megamat only', "one stage at another's cost", "strength at another view's cost",
+                                'does not improve', 'no class')
+
+
+def _cls(r: Mapping) -> Optional[str]:
+    return (r.get('e139') or {}).get('cls') if r.get('status') == 'read' else None
+
+
+def _pays(e139: Mapping) -> List[str]:
+    """The readings that pay in an E139 class: its held-out panels worse ('panel_worse') and its views ('guard_worse')."""
+    return list(e139.get('panel_worse') or []) + [k for k in e139.get('guard_worse') or []
+                                                  if k not in (e139.get('panel_worse') or [])]
+
+
+def gap_entry(arm: str, r: Mapping, step2_failing: Optional[Mapping] = None) -> dict:
+    """An arm that takes back the somata's cost, in GAP_WORDS' fixed words by its class: with 'stage_worse' for "one
+    stage at another's cost", the class's 'reasons' for 'no class' (posted with its 'Realism flag:'), and step 2's
+    reasons for the arm (`step2_failing`) for 'improves (held-out panels not all read)'."""
+    e = r.get('e139') or {}
+    c = e.get('cls')
+    out = dict(arm=arm, cls=c, adds=(r.get('adds') or {}).get('adds'), words=GAP_WORDS.get(c))
+    if c == "one stage at another's cost":
+        out['stage_worse'] = list(e.get('stage_worse') or [])
+    elif c == 'no class':
+        out['reasons'] = list(e.get('reasons') or [])
+    elif c == 'improves (held-out panels not all read)':
+        out['step2_reasons'] = list((step2_failing or {}).get(arm) or [])
+    return out
 
 
 def letter_of(identity_exact: bool, cells: Mapping[str, Mapping], step2_arms: Sequence[str], step2_named: bool,
-              waits: Sequence[str] = ()) -> dict:
-    """The first of (z), (a), (b), (c) that applies over the arms at 3141 (`cells`: per arm its record with 'status',
-    'adds', 'takes_back', 'e139' and 'panels_read'): (z) an identity fails; (a) an arm adds and holds (E139's class with
-    its held-out panels, so an arm of step 2); (b) an arm takes back the somata's cost and its class is 'megamat only'
-    or "strength at another view's cost" (OPEN_POINTS b_pays); (c) no arm takes it back. None while a reading it needs
-    is not read, while `waits` names a reference's failed hold, or for the gap (OPEN_POINTS letter_gap): an arm that
-    takes back the cost with none of (a), (b) applying, named ('gap'), or one not among step 2's ('waits')."""
+              waits: Sequence[str] = (), cell_class: Optional[Mapping] = None,
+              step2_failing: Optional[Mapping] = None) -> dict:
+    """The letter over the arms at 3141 (`cells`: per arm its record with 'status', 'adds', 'takes_back', 'e139' and
+    'panels_read'), given once it cannot change (notes/E181_rulings.md, points letter_gap and b_pays, edit 3), in this
+    order: (z) where an identity is not exact; None while `waits` names a reference's failed hold, or while an arm's
+    megamat reads on T, its 'takes_back' or its 'adds' are not read; 'no_class', the arms with a failed hold (None with
+    'all_without_class' where all four are so); None while a read arm that takes back the cost or adds still has
+    step-2 reads to come (step 2 not named, or the arm in `step2_arms` without 'panels_read'), named in 'waits'; then
+    (a) a read arm that adds with the class 'holds'; (b) a read arm that takes back the cost with a class of
+    B_READINGS, whether or not its panels are all read, 'pays' per arm with the reading, its 'panel_worse',
+    'guard_worse' and 'panel_missing', and 'base_pays', those of them that the cell's own class (`cell_class`, E139's
+    class of the cell against the family from the same score) has; (c) no read arm takes back the cost, with 'no_class'
+    and 'adders' (the read arms that add, with their class); else None with 'gap' (per arm that takes back the cost its
+    class and words, `gap_entry`) and 'written', the words joined, and no 'waits'. Under (a) and (b), 'beside' lists
+    every other arm that takes back the cost with its class and words. `step2_failing`: step 2's reasons per arm."""
     if not identity_exact:
         return dict(letter='z')
     if waits:
@@ -1810,47 +2026,73 @@ def letter_of(identity_exact: bool, cells: Mapping[str, Mapping], step2_arms: Se
                                                   or (r.get('adds') or {}).get('status') != 'read'))]
     if pending:
         return dict(letter=None, waits=pending)
+    no_class = [a for a, r in cells.items() if r.get('status') == P.HOLD_FAILS]
+    if cells and len(no_class) == len(cells):
+        return dict(letter=None, no_class=no_class, all_without_class=True,
+                    waits=["every arm at 3141 is without a class for a failed hold (a planner's word)"])
     read = {a: r for a, r in cells.items() if r.get('status') == 'read'}
-    full = {a: r for a, r in read.items() if r.get('panels_read') and (r.get('e139') or {}).get('status') == 'read'}
-    holding = [a for a, r in full.items() if (r.get('adds') or {}).get('adds') and r['e139'].get('cls') == 'holds']
-    if holding:
-        return dict(letter='a', arms=holding)
     tb = [a for a, r in read.items() if (r.get('takes_back') or {}).get('takes_back')]
-    paying = {a: B_READINGS[full[a]['e139']['cls']] for a in tb if a in full and full[a]['e139'].get('cls') in B_READINGS}
-    if paying:
-        return dict(letter='b', arms=list(paying), pays=paying)
     adding = [a for a, r in read.items() if (r.get('adds') or {}).get('adds')]
-    unread = [a for a in set(tb) | set(adding) if a not in full]
+    to_read = [a for a in read if (a in tb or a in adding)
+               and (not step2_named or (a in step2_arms and not read[a].get('panels_read')))]
+    if to_read:
+        why = {a: ('step 2 not named yet' if not step2_named else "among step 2's arms, its panels not all read")
+               for a in to_read}
+        return dict(letter=None, no_class=no_class, to_read=to_read,
+                    waits=[f'{a}: takes back the cost or adds; {why[a]}' for a in to_read])
+
+    def beside(named: Sequence[str]) -> List[dict]:
+        return [gap_entry(a, read[a], step2_failing) for a in tb if a not in named]
+
+    holding = [a for a in adding if _cls(read[a]) == 'holds']
+    if holding:
+        return dict(letter='a', arms=holding, no_class=no_class, beside=beside(holding))
+    paying = [a for a in tb if _cls(read[a]) in B_READINGS]
+    if paying:
+        cell_pays = _pays(cell_class) if cell_class and cell_class.get('status') == 'read' else None
+        pays = {}
+        for a in paying:
+            e = read[a]['e139']
+            mine = _pays(e)
+            pays[a] = dict(reading=B_READINGS[e['cls']], cls=e['cls'], panel_worse=list(e.get('panel_worse') or []),
+                           guard_worse=list(e.get('guard_worse') or []),
+                           panel_missing=list(e.get('panel_missing') or []),
+                           base_pays=None if cell_pays is None else [k for k in mine if k in cell_pays])
+        return dict(letter='b', arms=paying, pays=pays, cell_class=(cell_class or {}).get('cls'), no_class=no_class,
+                    beside=beside(paying))
     if not tb:
-        if unread:
-            return dict(letter=None, waits=[f'{a}: adds; its held-out panels are not read' for a in sorted(unread)])
-        return dict(letter='c', arms=[])
-    if unread:
-        why = 'not among step 2\'s arms' if step2_named else 'step 2 not named yet'
-        return dict(letter=None, waits=[f'{a}: its held-out panels are not read ({why})' for a in sorted(unread)])
-    return dict(letter=None, gap=[dict(arm=a, cls=full[a]['e139'].get('cls'), adds=(full[a].get('adds') or {}).get(
-        'adds')) for a in tb], waits=["an arm takes back the somata's cost and neither (a) nor (b) applies (a "
-                                      "planner's word: OPEN_POINTS letter_gap)"])
+        return dict(letter='c', arms=[], no_class=no_class,
+                    adders=[dict(arm=a, cls=_cls(read[a])) for a in adding])
+    gap = [gap_entry(a, read[a], step2_failing) for a in tb]
+    written = '; '.join(f"{g['arm']} {g['words'] or GAP_UNRULED.format(cls=g['cls'])}" for g in gap)
+    return dict(letter=None, gap=gap, written=written, no_class=no_class)
 
 
 def beside_letters(flies: Mapping[str, Mapping], half: Mapping[str, Mapping], step2_arms: Sequence[str]) -> dict:
-    """The outcomes beside the letter: (d) the bounds at the fitted model that are 'free'; (e) the arms of a bound with
-    the depletion at 0.01 that bound the late firing and hold; (f) the fast-recovery arm holds; (g) the arm at 0.02
-    holds; (h) the arms of step 2 that hold at 0.5 s; (i) the arms without a class for a failed hold, per pulse. Each of
-    (e), (f), (g) gives 'not read' for an arm whose class is not read with its panels."""
-    def cls(r: Mapping) -> Optional[str]:
-        return (r.get('e139') or {}).get('cls') if r.get('status') == 'read' else None
-
+    """The outcomes beside the letter: (d) the bounds at the fitted model that are 'free', with 'd_words' per arm
+    ("free, and bounds the late firing" or "free, without bounding the late firing", from its 'bounds_late' on T);
+    (e) the arms of a bound with the depletion at 0.01 that bound the late firing and hold; (f) the fast-recovery arm
+    holds; (g) the arm at 0.02 holds; (h) the arms of step 2 that hold at 0.5 s, 'h_both' those of them that also hold
+    at the flies' pulses; (i) the arms without a class for a failed hold, per pulse; 'c_clauses' for (c)'s second
+    sentence: 'late_firing', the bound arms at 3141 that are read, bound the late firing on T and do not take back the
+    cost, and 'compression', the depletion arms at 3141 that are read and do not take back the cost (their values in
+    'compression_values'). An arm holds False where its class can no longer become 'holds' (CANNOT_HOLD, also without
+    its panels, or a failed hold), None where its class is still open or not read (notes/E181_rulings.md, edit 3)."""
     def holds(a: str) -> Optional[bool]:
         r = flies.get(a) or {}
         if r.get('status') == P.HOLD_FAILS:
             return False
-        if r.get('status') != 'read' or not r.get('panels_read'):
-            return None
-        return cls(r) == 'holds'
+        c = _cls(r)
+        if c == 'holds':
+            return True
+        if c in CANNOT_HOLD:
+            return False
+        return None
 
     d = [a for a in ARM_NAMES if parse_spec(a).base == FITTED and parse_spec(a).bound and not parse_spec(a).depletion
          and ((flies.get(a) or {}).get('free') or {}).get('free')]
+    d_words = {a: ('free, and bounds the late firing' if ((flies.get(a) or {}).get('bounds_late') or {}).get('bounds')
+                   else 'free, without bounding the late firing') for a in d}
     keep = {}
     for a in ARM_NAMES:
         s = parse_spec(a)
@@ -1859,12 +2101,27 @@ def beside_letters(flies: Mapping[str, Mapping], half: Mapping[str, Mapping], st
             h = holds(a)
             keep[a] = None if h is None or bl is None else bool(bl and h)
     f_arm, g_arm = make_spec(FITTED, FAST_RECOVERY).name, make_spec(FITTED, 'dep0.02').name
+    h = [a for a in step2_arms if _cls(half.get(parse_spec(a).half().name) or {}) == 'holds']
+    late, comp, comp_v = [], [], {}
+    for sp in CELL_ARMS:
+        r = flies.get(sp.name) or {}
+        if r.get('status') != 'read' or (r.get('takes_back') or {}).get('status') != 'read':
+            continue
+        if (r.get('takes_back') or {}).get('takes_back'):
+            continue
+        if sp.is_bound and ((r.get('bounds_late') or {}).get('bounds')):
+            late.append(sp.name)
+        if sp.is_depletion:
+            comp.append(sp.name)
+            t = r['takes_back']
+            comp_v[sp.name] = dict(megamat_above_cell=t.get('megamat_above_cell'),
+                                   somata_change=(t.get('somata_strength') or {}).get('change'), cls=_cls(r))
     return dict(
-        d=d, e=[a for a, v in keep.items() if v], e_read=keep,
-        f=holds(f_arm), g=holds(g_arm),
-        h=[a for a in step2_arms if cls(half.get(parse_spec(a).half().name) or {}) == 'holds'],
+        d=d, d_words=d_words, e=[a for a, v in keep.items() if v], e_read=keep,
+        f=holds(f_arm), g=holds(g_arm), h=h, h_both=[a for a in h if holds(a)],
         i={'flies': [a for a, r in flies.items() if r.get('status') == P.HOLD_FAILS],
-           'half': [a for a, r in half.items() if r.get('status') == P.HOLD_FAILS]})
+           'half': [a for a, r in half.items() if r.get('status') == P.HOLD_FAILS]},
+        c_clauses=dict(late_firing=late, compression=comp, compression_values=comp_v))
 
 
 def arm_record(F, spec: Spec, stages: Sequence[str], S: Mapping, have: set, failed: set, level: float,
@@ -1956,24 +2213,49 @@ def reference_reads() -> pd.DataFrame:
     return pd.concat(parts, ignore_index=True, sort=False) if parts else pd.DataFrame(columns=['tag'])
 
 
+# the time course's sign in words, for the faster recovery (notes/E181_rulings.md, point carries_reading, edit 4; E177's
+# words for a slower recovery are not used)
+CARRY_WORDS: Dict[str, str] = {
+    'nearer': 'the fast-recovery arm lies nearer the flies than its twin at 1 s',
+    'further': 'the fast-recovery arm lies further from the flies than its twin at 1 s',
+    'mixed': 'nearer on one reading and further on the other'}
+CARRY_MIN_WIRINGS_T = 3
+
+
+def carries_words(rec: Mapping) -> dict:
+    """E177's `carries` record with its (g) text ('g_text') dropped and 'words' (CARRY_WORDS of its 'sign'; None where
+    no reading moves) added."""
+    out = {k: v for k, v in rec.items() if k != 'g_text'}
+    if out.get('status') == 'read':
+        out['words'] = CARRY_WORDS.get(str(out.get('sign'))) if out.get('sign') else None
+    return out
+
+
 def carries_record(F, S: Mapping, step2_arms: Sequence[str], have: set, failed: set) -> dict:
     """"The time course carries it" (OPEN_POINTS carries_reading): E177's `carries` of the fast-recovery arm against
     E177's fitted-dep0.01 on the eight wirings at the flies' pulses; 'not read' unless the arm is among step 2's with
-    its reads on hand."""
+    its reads on hand. Beside, in no outcome (notes/E181_rulings.md, edit 4): 'on_T', the same on T's four wirings
+    with a need of CARRY_MIN_WIRINGS_T and the same bar and spreads, read once the arm's and its twin's megamat and
+    APL16 reads on T are on hand, whatever the arm's state. Both with 'words' in place of E177's 'g_text'."""
     from experiments import E177_bouton_depletion_pulses as D
-    W = tuple(F.WIRINGS)
+    W, T = tuple(F.WIRINGS), tuple(F.T_WIRINGS)
     a = make_spec(FITTED, FAST_RECOVERY).name
-    if a not in step2_arms:
-        return dict(status=P.NOT_READ, carries=None, why='the arm is not among step 2\'s')
-    st = P.class_status(tags_of((a, 'megamat', W), (a, 'apl16', W), (DEP_REF, 'megamat', W), (DEP_REF, 'apl16', W)),
-                        have, failed)
-    if st[0] != 'read':
-        return dict(status=st[0], reads=st[1], carries=None)
-    n, tn = S['arm_names'][a], S['refs'][DEP_REF]
     sp = S['spreads']
-    return D.carries(S['mega'].get(n), S['mega'].get(tn), S['pv'].get(n), S['pv'].get(tn), BARS['flies'],
-                     float(sp.get('apl16/apl16/on', np.nan)), W, CARRY_MIN_WIRINGS,
-                     apl_off_spread=float(sp.get('apl16/apl16/off', np.nan)))
+    n, tn = S['arm_names'][a], S['refs'][DEP_REF]
+
+    def one(ws: Sequence[str], need: int) -> dict:
+        st = P.class_status(tags_of((a, 'megamat', ws), (a, 'apl16', ws), (DEP_REF, 'megamat', ws),
+                                    (DEP_REF, 'apl16', ws)), have, failed)
+        if st[0] != 'read':
+            return dict(status=st[0], reads=st[1], carries=None)
+        return carries_words(D.carries(S['mega'].get(n), S['mega'].get(tn), S['pv'].get(n), S['pv'].get(tn),
+                                       BARS['flies'], float(sp.get('apl16/apl16/on', np.nan)), ws, need,
+                                       apl_off_spread=float(sp.get('apl16/apl16/off', np.nan))))
+
+    on_t = one(T, CARRY_MIN_WIRINGS_T)
+    if a not in step2_arms:
+        return dict(status=P.NOT_READ, carries=None, why='the arm is not among step 2\'s', on_T=on_t)
+    return dict(one(W, CARRY_MIN_WIRINGS), on_T=on_t)
 
 
 def megamat_rows(pk: str, S: Mapping) -> List[dict]:
@@ -2046,7 +2328,9 @@ def part_score(log=print) -> dict:
         ref_tags = tags_of(*[(r, p, W) for r in (FAMILY, FITTED, DEP_REF, CELL_ARM) for p in PANELS])
         waits = sorted(t for t in failed if t in set(ref_tags))
         cells = {s.name: flies[s.name] for s in CELL_ARMS}
-        letter = letter_of(bool(ident['exact']), cells, step2_arms, bool(s2.get('named')), waits)
+        cell_class = gated_class(F, S['flies']['refs'][CELL_ARM], stages, S['flies'], 'flies')
+        letter = letter_of(bool(ident['exact']), cells, step2_arms, bool(s2.get('named')), waits,
+                           cell_class=cell_class, step2_failing=s2.get('failing'))
         beside = beside_letters(flies, half, step2_arms)
         carries = carries_record(F, S['flies'], step2_arms, have, failed)
         wrows, parts = [], {}
