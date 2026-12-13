@@ -7,8 +7,8 @@
  "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-13 12:44",
  "canonical_name": "an inhibition that builds during the pulse: APL slowed, and two forms at the PN stage",
  "commits": {
-  "queue_commit": "eb277d849b150dc202d830cb4598ccb9e5c1fb15",
-  "queue_dirty": true,
+  "queue_commit": "c5433ad2ce0236d1758afa66bcd04664a8bdda1f",
+  "queue_dirty": false,
   "pyolfsysm_commit": "cde8ac3f25a4521cde33a62b987e46c966b16003",
   "pyolfsysm_dirty": false,
   "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
@@ -444,7 +444,7 @@
   "f",
   "g"
  ],
- "realism": "Reported, not optimized. The four bands for every APL16 read, with any flag posted as 'Realism flag:'; an arm outside a band gets no class of the gate. Named in advance as hard to defend: an APL time constant of 1 s or 3 s, with no measurement cited (APL's own recordings on hand are of 0.5 s and 1 s pulses, E103, so they do not show a build-up over seconds), and a hold that raises APL's weight several times; step 0's input profile with no megamat ORN time course on hand, and a lateral term ten times slower than olfsysm's. The flies' traces with APL output blocked (TNT): their late-over-early signal relative to the control flies' is 1.07 (90 % interval 0.94 to 1.23, E84), reported for each arm, a value outside named as what the flies' traces speak against. No bound: the largest spike counts and the late shares with APL on and off. The standing terms: the fitted model's KC-KC at x3.24 with no named carrier and APL->bouton at x0.155; the family's seven tenths of its inhibition at the PN boutons.",
+ "realism": "Reported, not optimized. The four bands for every APL16 read, with any flag posted as 'Realism flag:'; an arm outside a band gets no class of the gate. Named in advance as hard to defend: an APL time constant of 1 s or 3 s, with no measurement cited (APL's own recordings on hand are of 0.5 s and 1 s pulses, E103, so they do not show a build-up over seconds), and a hold that raises APL's weight several times; APL's level before the odor, which olfsysm starts at 0 half a second before the onset (39 % of its spontaneous level at the onset at 1 s, 15 % at 3 s); step 0's input profile with no megamat ORN time course on hand, and a lateral term ten times slower than olfsysm's. The flies' traces with APL output blocked (TNT): their late-over-early signal relative to the control flies' is 1.07 (90 % interval 0.94 to 1.23, E84), reported for each arm, a value outside named as what the flies' traces speak against. No bound: the largest spike counts and the late shares with APL on and off. The standing terms: the fitted model's KC-KC at x3.24 with no named carrier and APL->bouton at x0.155; the family's seven tenths of its inhibition at the PN boutons.",
  "apl_effect": "the APL-effect statistics of every APL16 read (E139's apl_effect_parts, raw counts; a held-out test, gating nothing), the price against the family beside",
  "score": "megamat's stage error with every stage and view, the fall, the form, the late firing with APL on and off, the bands, the APL effect, the somata with and without aa's entry, the flies' traces with APL output blocked (TNT), APL's level before the odor beside",
  "tested_on": "the values are fixed beforehand, and none is named on a panel; megamat is classed on T against the held-out half; the fall's intervals rest on five bouton flies and four claw flies (E173, E179), so the fall and the form are leads; the same held-out panels have judged every setting since the stage fit",
@@ -612,10 +612,10 @@
    },
    "n_cells": 15
   },
-  "implemented_when_locked": false,
+  "implemented_when_locked": true,
   "file": {
    "path": "experiments/E180_step0.py",
-   "sha256": "ef7d38941e3b4611ab8ea0353b0fd97433345b4dae0b157edd4af9effec9ba89"
+   "sha256": "6929290464129767aa7e8832bb795ea480e1dc35bb2990e43b206251d2f593ed"
   }
  },
  "inputs": {
@@ -768,7 +768,7 @@
   {
    "id": "input_profile_form",
    "point": "step 0's adapting input: 'falls over 1 s to a plateau of 0.7 or 0.5 of its start'",
-   "chosen": "a linear fall from the onset over 1 s to the plateau, held to the pulse's end, the whole scaled so that its mean over 0 to 3 s is 1 (start 1.333 and plateau 0.933 for 0.7; start 1.5 and plateau 0.75 for 0.5); the ORN input's odor part only (the rates less the spontaneous rates) is multiplied",
+   "chosen": "a linear fall from the onset over 1 s to the plateau, held to the pulse's end, the whole scaled so that its mean over 0 to 3 s is 1 (the scale is 6 / (1 + 5 c): start 1.333 and plateau 0.933 for 0.7; start 1.714 and plateau 0.857 for 0.5); the ORN input's odor part only (the rates less the spontaneous rates) is multiplied",
    "why": "the option: an exponential fall with a time constant of 1 s; the entry gives the duration and the mean"
   },
   {
@@ -779,8 +779,6 @@
   }
  ],
  "host": "viki",
- "time": "2026-12-13 13:32",
- "sha256": "37705a07b07bfa0b91974afcb80f90bdc0bc15f9da8f960911268fcf8871f7e0",
- "draft": true,
- "draft_note": "a draft for viki's planner: the lock record is made once (--part lock) after the rulings on its open points, before part I, and replaces this draft; require_lock refuses a draft"
+ "time": "2026-12-13 14:24",
+ "sha256": "e2cfc4cd73d5039cf2fb4d096d076a69697dc0b197199ddc07482f777ca1926b"
 }
