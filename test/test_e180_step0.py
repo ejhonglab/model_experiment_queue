@@ -58,6 +58,14 @@ def test_cells_and_their_coordinates_are_e178s():
         assert c['no_form'] == M.cell_name(M.NO_FORM, c['term'])
     assert cs['a31p4088']['pn_kws'] == {} and cs['lat4_a31p4088']['e178_point'] == 'a31p4088_g1'
     assert cs['in0p5_a3141']['kind'] == 'input' and cs['in0p5_a3141']['value'] == 0.5
+    # E180's point 'step0_gain': its option, both of E178's gains, names the other gain's cells
+    assert M.CELL_GAINS == (1.0,) and list(M.cells()) == list(M.cells((1.0,)))
+    both = M.cells((0.36, 1.0))
+    assert len(both) == 30 and 'lat4_a1000_g0p36' in both and 'a3141_g0p36' in both and 'a3141' in both
+    for name, c in both.items():
+        p = pts[c['e178_point']]
+        assert c['pn_kws'] == p['pn_kws'] and c['z'] == p['z'], name
+    assert both['in0p7_a1000_g0p36']['no_form'] == 'a1000_g0p36'
     n = M.neutral_cell(cs['lat4_a1000'])
     assert n['value'] == 0.4 and n['kind'] == 'lateral' and M.neutral_cell(cs['in0p7_a1000'])['value'] == 1.0
 
@@ -386,6 +394,13 @@ def test_passes_at_pn_stage():
     assert t['kernel']['inside_both'] == 5 and 'inside_both_fly_range' in t
     none = M.passes_at_pn_stage(_rows({}), FALL, INDEX, errs, 0.098)
     assert not none['any']['outcome_f']
+    # the other gain's cells, by name
+    r36 = _rows({}).assign(cell=lambda d: d.cell + '_g0p36')
+    r36.loc[r36.cell == 'lat4_a3141_g0p36', ['ratio', 'index']] = (0.7, 1.25)
+    e36 = {f'{k}_g0p36': v for k, v in errs.items()}
+    g = M.passes_at_pn_stage(r36, FALL, INDEX, e36, 0.098, gain=0.36)
+    assert g['lat4']['passes'] and g['lat4']['terms']['3141']['cell'] == 'lat4_a3141_g0p36'
+    assert not M.passes_at_pn_stage(r36, FALL, INDEX, e36, 0.098)['any']['outcome_f']
 
 
 def test_pn_errors_and_summaries():
@@ -506,6 +521,11 @@ def test_lock_written_once_and_checked(monkeypatch, tmp_path):
     with pytest.raises(ValueError):
         M.check_lock_constants(dict(rec, e180_points=dict(options=dict(input_profile_form=['exponential'],
                                                                          ln_slow_start=['olfsysm']))))
+    gopts = dict(rec['e180_points']['options'], step0_gain=[[1.0], [0.36, 1.0]])
+    M.check_lock_constants(dict(rec, e180_points=dict(options=gopts)))
+    monkeypatch.setattr(M, 'CELL_GAINS', (0.5,))
+    with pytest.raises(ValueError):
+        M.check_lock_constants(dict(rec, e180_points=dict(options=gopts)))
     with pytest.raises(PermissionError):                   # not committed (a tmp path is not in the repository)
         M.require_lock(copy=M.LOCK_COPY, shared=M.lock_path())
 

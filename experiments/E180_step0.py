@@ -16,8 +16,8 @@ The entry's definitions:
   plateau of 0.7 or 0.5 of its start (INPUT_PLATEAUS, INPUT_FALL_S; its form E180's lock's point
   'input_profile_form', INPUT_FALL_FORM: 'linear', the draft's, or 'exponential'), scaled so that its mean over 0 to
   3 s is 1, so the input over the lab's window stays the recorded one (`input_profile`);
-- the terms: each form at the antennal lobe's additive terms 31.4, 1000 and 3141 (STEP0_TERMS; at the gain STEP0_GAIN,
-  an open point of E180's lock, 'step0_gain');
+- the terms: each form at the antennal lobe's additive terms 31.4, 1000 and 3141 (STEP0_TERMS; at the gains
+  CELL_GAINS, E180's lock's point 'step0_gain': the draft's STEP0_GAIN alone, or with E178's 0.36);
 - the PN stage read as boutons: the PN rates counted by the hemibrain's boutons through the bouton stage's reading, with
   no APL (E157's rung 4; read by E179's reader of a saved read's boutons, OPEN_POINTS 'bouton_reading').
 
@@ -49,8 +49,8 @@ Parts (CLI `--part`):
   under every option of E180's points that has one (NEUTRAL_OPTIONS); the port counted by the boutons against E175's
   saved APL-off bouton windows; the reader against E179's rows of the family (`part_identity`);
   step0_identity_<digest[:12]>.csv and .json for the code state (`code_state`). It reads no form. A ruling of E180's
-  points 'input_profile_form' or 'ln_slow_start' for another option than the draft's is a change of INPUT_FALL_FORM or
-  LATERAL_START, a new code state, and the identity is made again before the reads;
+  points 'step0_gain', 'input_profile_form' or 'ln_slow_start' for another option than the draft's is a change of
+  CELL_GAINS, INPUT_FALL_FORM or LATERAL_START, a new code state, and the identity is made again before the reads;
 - rulings (`--record <json>`, no simulation): the planner's rulings on OPEN_POINTS, to experiments/E180_step0_rulings.json
   and results/.../step0_rulings.json, the same bytes; commit the copy;
 - step0 (under this lock and its rulings, the exact identity of the code state, and E180's lock and rulings): the
@@ -179,6 +179,11 @@ INPUT_FALL_FORMS: Tuple[str, ...] = ('linear', 'exponential')
 INPUT_FALL_FORM = 'linear'           # E180's draft: a linear fall over INPUT_FALL_S to the plateau, held, scaled
 LATERAL_STARTS: Tuple[str, ...] = ('olfsysm', 'onset', 'settled')
 LATERAL_START = 'olfsysm'            # E180's draft: tauGB slowed from olfsysm's start (inhB 50 at pre_start)
+# E180's point 'step0_gain': the gains the cells are read at; the draft's the gain 1 alone (STEP0_GAIN), its option both
+# of E178's (0.36 and 1, 24 cells with a form and 6 without); a cell at another gain than STEP0_GAIN is named
+# '<cell>_g<gain>'
+CELL_GAIN_OPTIONS: Tuple[Tuple[float, ...], ...] = ((STEP0_GAIN,), (0.36, STEP0_GAIN))
+CELL_GAINS: Tuple[float, ...] = (STEP0_GAIN,)
 KERNEL_FORM = 'causal exponential, unit area, y_k = a y_(k-1) + (1 - a) x_k, a = exp(-dt / tau), y_0 = x_0'
 KERNEL_PREFIX = 'kernel_'
 EARLY, LATE, RECORD, PRE_SETTLED = 'early', 'late', 'record', 'pre_settled'
@@ -398,9 +403,11 @@ def form_by_name(name: str) -> Form:
     raise KeyError(f'no form {name!r}')
 
 
-def cell_name(form: Form, term: float) -> str:
-    """'<form>_a<term>' ('.' as 'p'), or 'a<term>' without a form (E178's step0_name without the gain)."""
-    return f'{form.name}_a{_num(term)}' if form.name else f'a{_num(term)}'
+def cell_name(form: Form, term: float, gain: Optional[float] = None) -> str:
+    """'<form>_a<term>' ('.' as 'p'), or 'a<term>' without a form (E178's step0_name without the gain), with
+    '_g<gain>' at a gain other than STEP0_GAIN (E180's point 'step0_gain')."""
+    base = f'{form.name}_a{_num(term)}' if form.name else f'a{_num(term)}'
+    return base if gain is None or float(gain) == STEP0_GAIN else f'{base}_g{_num(gain)}'
 
 
 def e178_point(term: float, gain: float = STEP0_GAIN) -> str:
@@ -408,18 +415,21 @@ def e178_point(term: float, gain: float = STEP0_GAIN) -> str:
     return f'a{_num(term)}_g{_num(gain)}'
 
 
-def cells() -> Dict[str, dict]:
-    """The fifteen cells: each form of FORMS at each term of STEP0_TERMS, then each term without a form; per cell its
-    form, term, gain, coordinates and pn_kws (E136's `pn_norm_kws`, as E178's `step0_points`)."""
+def cells(gains: Optional[Sequence[float]] = None) -> Dict[str, dict]:
+    """The cells: at each gain of `gains` (default CELL_GAINS, E180's point 'step0_gain'; the draft's the gain 1 alone,
+    fifteen cells), each form of FORMS at each term of STEP0_TERMS, then each term without a form; per cell its form,
+    term, gain, coordinates and pn_kws (E136's `pn_norm_kws`, as E178's `step0_points`) and E178's point."""
     from experiments import E136_stage_population_fit as F
     from experiments.E3_drive_dependent_gain import PN_INHADD_DEFAULT
     out: Dict[str, dict] = {}
-    for form in FORMS + (NO_FORM,):
-        for t in STEP0_TERMS:
-            z = dict(inhadd=float(np.log(t / PN_INHADD_DEFAULT)), inhsc=float(np.log(STEP0_GAIN)))
-            out[cell_name(form, t)] = dict(name=cell_name(form, t), form=form.name, kind=form.kind, value=form.value,
-                                           term=float(t), gain=float(STEP0_GAIN), z=z, pn_kws=F.pn_norm_kws(z),
-                                           e178_point=e178_point(t), no_form=cell_name(NO_FORM, t))
+    for g in (CELL_GAINS if gains is None else tuple(gains)):
+        for form in FORMS + (NO_FORM,):
+            for t in STEP0_TERMS:
+                z = dict(inhadd=float(np.log(t / PN_INHADD_DEFAULT)), inhsc=float(np.log(g)))
+                name = cell_name(form, t, g)
+                out[name] = dict(name=name, form=form.name, kind=form.kind, value=form.value, term=float(t),
+                                 gain=float(g), z=z, pn_kws=F.pn_norm_kws(z), e178_point=e178_point(t, g),
+                                 no_form=cell_name(NO_FORM, t, g))
     return out
 
 
@@ -748,7 +758,8 @@ def _inside(x, lo: float, hi: float) -> bool:
 def passes_at_pn_stage(rows: pd.DataFrame, fall_interval: Mapping[str, float], index_interval: Mapping[str, float],
                        pn_errors: Mapping[str, float], spread: float = PN_DENDRITE_SPREAD,
                        min_wirings: int = PASS_MIN_WIRINGS, terms: Sequence[float] = PASS_TERMS,
-                       pn_errors_t: Optional[Mapping[str, float]] = None) -> Dict[str, dict]:
+                       pn_errors_t: Optional[Mapping[str, float]] = None, gain: Optional[float] = None
+                       ) -> Dict[str, dict]:
     """"A form passes at the PN stage", per form (OPEN_POINTS 'pass_reading', 'pass_dendrites', 'pass_form'): at the
     term 1000 or 3141 (PASS_TERMS), on PASS_MIN_WIRINGS of the eight wirings the PN stage read as boutons lies inside
     the flies' interval of the fall (E173's at the boutons) and of the index (E179's at the boutons), and the PN
@@ -761,6 +772,7 @@ def passes_at_pn_stage(rows: pd.DataFrame, fall_interval: Mapping[str, float], i
         pn_errors: cell -> its PN dendrites' error over 0 to 3 s (held-out half, the mean over the eight wirings).
         spread: the PN dendrites' spread (E175's at the pulse).
         pn_errors_t: the same over T, beside.
+        gain: the cells' gain (`cell_name`; default STEP0_GAIN's cells).
 
     Returns:
         Per form name (FORMS) dict(passes, kind, value, passing_terms, terms: {term: dict(passes, inside_both,
@@ -797,7 +809,7 @@ def passes_at_pn_stage(rows: pd.DataFrame, fall_interval: Mapping[str, float], i
     for form in FORMS:
         per = {}
         for t in terms:
-            cn, nf = cell_name(form, t), cell_name(NO_FORM, t)
+            cn, nf = cell_name(form, t, gain), cell_name(NO_FORM, t, gain)
             x = r[r['cell'] == cn].drop_duplicates('wiring', keep='last')
             c = counts(x)
             xk = rk[rk['cell'] == cn].drop_duplicates('wiring', keep='last')
@@ -909,12 +921,14 @@ def lock_contents(log=print) -> dict:
         beside=("E180's lock (experiments/E180_lock.json, viki's) records step0_definitions and rules its own open "
                 "point 'step0_gain'; this lock holds step 0's readings and their open points"),
         definitions=step0_definitions(),
-        cells={k: {kk: vv for kk, vv in v.items()} for k, v in cells().items()},
-        cell_order=list(cells()),
+        cells={k: {kk: vv for kk, vv in v.items()} for k, v in cells((STEP0_GAIN,)).items()},
+        cell_order=list(cells((STEP0_GAIN,))),
         e180_points=dict(ids=list(E180_POINTS), notes=dict(NOTES_ON_E180_POINTS),
                          ruled_in="E180's lock (experiments/E180_lock.json) and its rulings",
-                         options=dict(input_profile_form=list(INPUT_FALL_FORMS), ln_slow_start=list(LATERAL_STARTS)),
-                         at_this_lock=dict(input_profile_form=INPUT_FALL_FORM, ln_slow_start=LATERAL_START)),
+                         options=dict(input_profile_form=list(INPUT_FALL_FORMS), ln_slow_start=list(LATERAL_STARTS),
+                                      step0_gain=[list(x) for x in CELL_GAIN_OPTIONS]),
+                         at_this_lock=dict(input_profile_form=INPUT_FALL_FORM, ln_slow_start=LATERAL_START,
+                                           step0_gain=list(CELL_GAINS))),
         implementation=dict(
             kernel_form=KERNEL_FORM,
             kernel_prefix=KERNEL_PREFIX, bouton_record=list(BOUTON_RECORD),
@@ -973,14 +987,16 @@ def check_lock_constants(lock: Mapping) -> None:
     bad = []
     if P._jsonable(lock.get('definitions')) != P._jsonable(step0_definitions()):
         bad.append('definitions')
-    if list(lock.get('cell_order') or []) != list(cells()):
+    if list(lock.get('cell_order') or []) != list(cells((STEP0_GAIN,))):
         bad.append('cells')
     imp = lock.get('implementation') or {}
     if imp.get('kernel_form') != KERNEL_FORM:
         bad.append('implementation')
     opts = (lock.get('e180_points') or {}).get('options') or {}
+    gain_opts = opts.get('step0_gain')
     if INPUT_FALL_FORM not in (opts.get('input_profile_form') or []) or \
-            LATERAL_START not in (opts.get('ln_slow_start') or []):
+            LATERAL_START not in (opts.get('ln_slow_start') or []) or \
+            (gain_opts is not None and [float(x) for x in CELL_GAINS] not in [[float(y) for y in g] for g in gain_opts]):
         bad.append("E180's points' options")
     if [p.get('id') for p in lock.get('open_points') or []] != [p['id'] for p in OPEN_POINTS]:
         bad.append('open points')
@@ -1442,13 +1458,16 @@ def part_step0(log=print) -> dict:
     again = identity_summary(compare_e178(scores, e178_rows(), nf))['1_e178']
     iv = lock['intervals']
     spread = float(iv['pn_dendrite_spread'])
-    passes = passes_at_pn_stage(boutons, iv['fall'], iv['index'], pn_errors_of(scores, F.WIRINGS), spread,
-                                pn_errors_t=pn_errors_of(scores, F.T_WIRINGS))
+    e8, et = pn_errors_of(scores, F.WIRINGS), pn_errors_of(scores, F.T_WIRINGS)
+    passes = passes_at_pn_stage(boutons, iv['fall'], iv['index'], e8, spread, pn_errors_t=et)
+    passes_other = {f'g{_num(g)}': passes_at_pn_stage(boutons, iv['fall'], iv['index'], e8, spread, pn_errors_t=et,
+                                                      gain=g) for g in CELL_GAINS if float(g) != STEP0_GAIN}
     scores.to_csv(out_dir() / 'step0.csv', index=False)
     boutons.to_csv(out_dir() / 'step0_boutons.csv', index=False)
     summary.to_csv(out_dir() / 'step0_summary.csv', index=False)
     rec = dict(part='step0', script=SCRIPT, cells=list(cs), passes=passes, outcome_f=passes['any']['outcome_f'],
-               forms_read=dict(input_profile_form=INPUT_FALL_FORM, ln_slow_start=LATERAL_START),
+               forms_read=dict(input_profile_form=INPUT_FALL_FORM, ln_slow_start=LATERAL_START,
+                               step0_gain=list(CELL_GAINS)), passes_other_gains=passes_other,
                e178_again=again, quotable=bool(ident.get('exact') and again['holds']),
                intervals=iv, flies_strength_spread=dict(FLIES_STRENGTH_SPREAD), lock_sha256=lock['sha256'],
                rulings_sha256=rul['sha256'], e180=e180, identity=identity_paths(state['digest'])[1].name,
