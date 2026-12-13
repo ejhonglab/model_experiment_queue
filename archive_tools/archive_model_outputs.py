@@ -211,6 +211,9 @@ PARAMS_TABLES = {
     # E176: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv and
     # score_*.csv tables are the reads' records and readings
     'E176_threshold_accommodation': ('variants.csv',),
+    # E177: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv and
+    # score_*.csv tables are the reads' records and readings
+    'E177_bouton_depletion_pulses': ('variants.csv',),
     # E178: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv and
     # score_*.csv tables are the reads' records and readings
     'E178_additive_term_pulses': ('variants.csv',),
@@ -382,6 +385,19 @@ IN_PLACE = {
                                      'definitions are in the lock (results/E176_threshold_accommodation/lock.json), the '
                                      'identities are records in results/E176_threshold_accommodation/identity_<code '
                                      'state>.json; olfsysm cde8ac3'),
+    'E177_bouton_depletion_pulses': ('every read in read/ (tag <arm>_<panel>_<wiring>; the arm a base of E175\'s, '
+                                     'calyx1000 (the family\'s calyx at the additive term 1000) or fitted (E136\'s A1 at '
+                                     'its classed point), with bouton depletion -dep0.01 / -dep0.03 (the steady state, '
+                                     'release probability x recovery; bouton_ves_p and bouton_tau_r in params.csv), -r3 '
+                                     'with the recovery over 3 s instead of 1 s, -p05 at the 0.5 s pulse; calyx1000-p05 '
+                                     'is the calyx at 1000 without depletion at the 0.5 s pulse; the panel megamat at 3 s, '
+                                     'apl16 at 2 s, validation2 or mixtures at 3 s, every panel at 0.5 s for -p05; the '
+                                     'wiring real, P1 to P4 or M1 to M3), in E175\'s layout (every stage over each named '
+                                     'window, the boutons\' pre-odor output, the spike times); the arms at the calyx at '
+                                     '1000 at the flies\' pulses on megamat and the APL16 input are E175\'s reads, in '
+                                     'E175\'s archive; the definitions are in the lock '
+                                     '(results/E177_bouton_depletion_pulses/lock.json), the identities are records in '
+                                     'results/E177_bouton_depletion_pulses/identity_<code state>.json; olfsysm cde8ac3'),
     'E178_additive_term_pulses': ('every read in read/ (tag <arm>_<panel>_<wiring>; the arm one of E174\'s cells with '
                                   '\'-\' for \'_\', F-a<term>-g<gain> on the family\'s calyx factors or BK-a<term>-'
                                   'g<gain> on the fitted model\'s two factors (APL->bouton x0.155, KC-KC x3.24), at '
