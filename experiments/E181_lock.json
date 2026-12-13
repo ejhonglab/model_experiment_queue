@@ -7,8 +7,8 @@
  "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-13 12:44",
  "canonical_name": "a bound on the late firing and the depletion at the fitted model's calyx, at two additive terms",
  "commits": {
-  "queue_commit": "a45b2f38a42bd6aaee93a4f82324331f52096f44",
-  "queue_dirty": true,
+  "queue_commit": "0f1a0ab52dbdba0e40b148c74854a002231122cb",
+  "queue_dirty": false,
   "pyolfsysm_commit": "cde8ac3f25a4521cde33a62b987e46c966b16003",
   "pyolfsysm_dirty": false,
   "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
@@ -572,18 +572,18 @@
   "half": "held",
   "measure": "strength (E139's)"
  },
- "gate": "Strength by odor alone, at each pulse apart: megamat's stage error on T against the held-out half. An arm improves where it lies under the reference by more than two standard errors and the bar (0.030 at the flies' pulse, 0.020 at 0.5 s), with no megamat stage and no held-out panel worse beyond its spread. Sharing, breadth and the matrix view go beside. Nothing is chosen by a correlation.",
+ "gate": "Strength by odor alone, at each pulse apart: megamat's stage error on T against the held-out half. An arm improves where it lies under the reference by more than two standard errors and the bar (0.030 at the flies' pulse, 0.020 at 0.5 s), with no megamat stage and no held-out panel worse beyond its spread. Sharing, breadth and the matrix view go beside. Nothing is chosen by a correlation. No bound and no base is named.",
  "step2_rule": "Step 2's rule: the hold is met on T; megamat is not above the base's by more than 0.020; no band is left; a bound arm also bounds the late firing; a depletion arm's megamat somata are not worse than the family's beyond their spread. At most five arms, those at 3141 first and the lowest megamat first.",
  "outcomes": {
   "z": "An identity fails (1 in 20). It stops.",
-  "a": "An arm at 3141 adds and holds (1 in 6). The lateral term's gain survives with the bound or the depletion, and goes to Tom and Yang beside the open decision.",
-  "b": "An arm takes back the somata's cost and a view or a panel pays (1 in 3). The note names which, and the cost moves rather than goes.",
-  "c": "No arm at 3141 takes it back (1 in 3). The somata's cost at 3141 is the term's own.",
-  "d": "A bound is free at the fitted model (1 in 2).",
-  "e": "A bound keeps the hold (1 in 3).",
-  "f": "The hold stands at the default recovery (1 in 2).",
-  "g": "The hold stands at 0.02 (1 in 2).",
-  "h": "An arm of step 2 holds at 0.5 s (1 in 4).",
+  "a": "An arm at 3141 adds to the fitted model at the flies' pulse and holds (1 in 6). It goes to Tom and Yang beside the open decision, with its class at 0.5 s. It is read as a population of model flies and through the flies' sampling (E182). No base is named.",
+  "b": "An arm takes back the somata's cost, and a view or a panel pays (1 in 4). The note names what pays.",
+  "c": "No arm at 3141 takes back the somata's cost (1 in 2). Under the weaker lateral term the somata's cost at the flies' pulse is not the late firing's, and a compression at the boutons does not remove it. What is left is the calyx, which megamat's flies do not order.",
+  "d": "A bound is free at the fitted model (accommodation 1 in 2, the ceiling 1 in 5). It goes to Tom and Yang with the two candidates on record. None is chosen.",
+  "e": "A bound keeps the hold (1 in 5). The setting that holds at the flies' pulses would then carry a bound.",
+  "f": "The hold stands at the default recovery (1 in 2). Where the time course does not carry it either, the gain is the steady state's, and this arm is the static form.",
+  "g": "The hold stands at 0.02 (1 in 3).",
+  "h": "An arm of step 2 holds at the half-second pulse as well (1 in 8). It would hold under both readings.",
   "i": "A hold fails. That arm has no class, and the letter does not wait on it."
  },
  "outcome_order": [
@@ -600,7 +600,8 @@
   "h",
   "i"
  ],
- "realism": "Reported, not optimized. The four bands for every APL16 read, with any flag posted as 'Realism flag:'. Named in advance as hard to defend: KC-KC at x3.24 with no named carrier and APL->bouton at x0.155 (the fitted model's standing terms); the additive term 3141 (three times the fitted model's); release probability 0.03 with recovery over 1 s, and 0.05 over 0.2 s; a recovery with no measurement cited; the ceiling's 0.1114 of the threshold per spike over 3 s and accommodation's k 5.42 over 500 ms, fixed by the late firing and not by a measurement; the largest spike counts with APL off at 2 s.",
+ "realism": "Reported, not optimized. The four bands for every APL16 read, with any flag posted as 'Realism flag:'. Named in advance as hard to defend. The bounds: accommodation's k 5.42, a threshold raised by more than five times the KC's low-passed depolarization; a response confined to the onset with APL off, which the flies' traces with APL output blocked (TNT) do not show (E84's ratio is reported for each arm); the ceiling's adaptation of 0.1114 of the threshold per spike, which lasts 3 s. The depletions: every release probability (0.01, 0.02, 0.03 and 0.05) and both recoveries (1 s and 0.2 s), with no measurement cited. The bases: next to no lateral inhibition in the antennal lobe at the additive term 3141, whose defence is Tom's and Yang's to weigh; the fitted model's KC-KC at x3.24 with no named carrier and APL->bouton at x0.155. Reported: the hold's factors against the base's, the largest spike counts and the late shares with APL on and off.",
+ "descriptions": "Beside, in no class and no letter (notes/E181_rulings.md, edit 5; in a module of their own outside CODE_FILES, from saved runs and tables only): each arm against its own base on every held-out reading and on megamat at each pulse; the hold's two factors against its base's (score_holds.csv); E84's late-over-early ratio with APL off relative to APL on, per arm and base, against the flies' (score_tnt_ratio.csv); the price on the APL effect as E139 reads it; megamat's stages on each view (score_megamat_views.csv); the near-ties by code; the fall and its form by E179's reader of other experiments' arms.",
  "score": "each pulse apart: megamat's stage error with every stage and view against the held-out half, and on the measure against all the flies (the shortcut reading, as E174's, E175's, E177's and E178's scores keep it, so that a later experiment can add E181's settings with an exact identity: E182's rulings, point later_arms, viki's planner 2026-12-13 14:06) and against the fit half, each with its 'common' row; the held-out panels, the bands, the late firing, the APL effect, the somata with and without aa's entry",
  "score_halves": [
   "held",
@@ -913,7 +914,7 @@
   "code_files": {
    "experiments/E181_bound_and_depletion_terms.py": {
     "path": "experiments/E181_bound_and_depletion_terms.py",
-    "sha256": "aa1816cdf304860e0d4685bae428c954e1250df4c0731e24a7259c604d19f416"
+    "sha256": "777c5ff6f3d6a0987e521546ba97b07cce65d6b7c6646b986b1a331ae17eb89e"
    },
    "experiments/E175_flies_pulse_stages.py": {
     "path": "experiments/E175_flies_pulse_stages.py",
@@ -963,8 +964,6 @@
   "note": "the code files as they stood when the lock was made; every read records the digest of the code it ran (`code_state`), and part I is made for each"
  },
  "host": "hal",
- "time": "2026-12-13 14:10",
- "sha256": "c8b78d50d1aa31f6bc1731b9ee021057283cdd5e367609a5e2611d908681c276",
- "draft": true,
- "draft_note": "the lock's skeleton, committed with the script's interface: `--part lock` makes the lock record and replaces it before step 0, part I or any read; require_lock refuses a draft"
+ "time": "2026-12-13 15:40",
+ "sha256": "8ef6f38686c6eb57d32e510daaf12e998f4e97d7ad87ec0ea0328128664b7a18"
 }
