@@ -1112,10 +1112,15 @@ def identity_paths(digest: str) -> Tuple[Path, Path]:
     return out_dir() / f'{stem}.csv', out_dir() / f'{stem}.json'
 
 
+def read_exact(path: Path) -> pd.DataFrame:
+    """A table of record read with every float as written (pandas' round-trip parser: its default parser misreads the
+    last bit of about a fifth of E178's step-0 values), the wirings as strings."""
+    return pd.read_csv(path, dtype={'wiring': str}, float_precision='round_trip')
+
+
 def e178_rows(path: Optional[Path] = None) -> pd.DataFrame:
-    """E178's step0.csv of record (its PN dendrite errors per point, window, half and wiring)."""
-    p = _shared('results', E178, 'step0.csv') if path is None else Path(path)
-    return pd.read_csv(p, dtype={'wiring': str})
+    """E178's step0.csv of record (its PN dendrite errors per point, window, half and wiring), read exactly."""
+    return read_exact(_shared('results', E178, 'step0.csv') if path is None else Path(path))
 
 
 def compare_e178(mine: pd.DataFrame, theirs: pd.DataFrame, points: Mapping[str, str],
@@ -1324,8 +1329,8 @@ def part_identity(log=print) -> dict:
             saved = saved_bouton_windows(_E179().model_tag('family', w), dirs, 'acute_off')
             rows += compare_counted(fam, bouton_layout(w), saved, w)
         log(f'identity 3: the counted boutons compared ({time.time() - t0:.0f} s)')
-    fall = pd.read_csv(_shared('results', E179, 'models_fall.csv'), dtype={'wiring': str})
-    index = pd.read_csv(_shared('results', E179, 'models_index.csv'), dtype={'wiring': str})
+    fall = read_exact(_shared('results', E179, 'models_fall.csv'))
+    index = read_exact(_shared('results', E179, 'models_index.csv'))
     rows += reader_rows(R.FlyCache(), dirs, fall, index, log=log)
     tab = pd.DataFrame(rows)
     summ = identity_summary(tab)

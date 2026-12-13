@@ -453,6 +453,16 @@ def test_compare_e178_and_the_summary():
     assert not M.identity_summary(t)['exact']                 # every identity is needed
 
 
+def test_e178_rows_are_read_exactly(tmp_path):
+    rng = np.random.default_rng(3)
+    v = rng.random(2000) * np.array([1.0, 1000.0, 14.0, 544.0] * 500)
+    v[0] = 1000.0000000000001
+    pd.DataFrame(dict(point='a1000_g1', wiring=[str(i) for i in range(len(v))], pn_dendrite=v)).to_csv(
+        tmp_path / 'step0.csv', index=False)
+    got = M.e178_rows(tmp_path / 'step0.csv')
+    assert np.array_equal(got.pn_dendrite.to_numpy(), v) and got.wiring.iloc[7] == '7'
+
+
 def test_compare_counted():
     od = ['eb', 'ms']
     win = {k: pd.DataFrame([[1.0, 2.0], [3.0, 4.0]], index=['DA1', 'VA1v'], columns=od)
