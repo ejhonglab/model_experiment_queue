@@ -433,3 +433,6 @@ Canonical experiment names for summary reports:
 | E177 | the depletion at the PN boutons under the weaker normalization, at both pulses |
 | E178 | the antennal lobe's additive term read again at the flies' pulse |
 | E179 | the form of the flies' fall over the pulse |
+| E180 | an inhibition that builds during the pulse: APL slowed, and two forms at the PN stage |
+| E181 | a bound on the late firing and the depletion at the fitted model's calyx, at two additive terms |
+| E182 | the classes at the flies' pulses through the flies' sampling |
