@@ -229,3 +229,13 @@ What it changes:
 - The limit stands for ORN input factors by odor or glomerulus. The megamat input search (E117) stays held, as
   recommended: it searches many free input factors, which Tom set aside on 2026-11-19, and it was written for ρ on
   odor-odor distances on the APL16 panel, a target the stage target has replaced.
+
+## 2026-12-14, a plasticity rule for APL's weights onto the KCs (E186), approved (Tom, hal's terminal)
+
+After hal's breadth note (notes/kc_breadth_weighting.md: the family's breadth weighting multiplies each KC's APL→KC
+weights by 0.015 to 373, 1.7 % of KCs hold half of APL's weight) proposed an in-silico plasticity rule in "What would
+decide it", Tom asked whether hal recommended it and, on hal's recommendation (after E181), said: "yes, have a planner
+write it up". The entry (planned by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-14 11:09) went
+straight into the priority list as E186, behind the per-glomerulus APL gain experiments (E183 to E185, Tom's first
+priority of 11:20) and E181, not under the idle-host rule. Its lock and simulations wait for the score of E183's first
+wave; its code need not.
