@@ -269,22 +269,68 @@ def test_profile_files_read_by_e183_and_the_read_list(tmp_path, monkeypatch):
     rows = M.map_rows('aplbouton', ['DM2', 'VM7d'], M.MAP_DOSE)
     assert len(rows) == 4 and {r['wiring'] for r in rows} == set(M.MAP_WIRINGS)
     name = M.map_profile_name('aplbouton', 'VM7d', 2.0)
-    assert name == 'map_aplbouton_VM7d_x2'
+    assert name == 'E184m-aplbouton-VM7d-x2' and E183.NAME_RE.match(name)
+    assert rows[2]['tag'] == 'F-E184m-aplbouton-VM7d-x2_megamat_real'
+    # E183's tag parser splits it as it splits its own
+    arm, panel, wiring = rows[2]['tag'].rsplit('_', 2)
+    assert (panel, wiring) == ('megamat', 'real')
     s = E183.load_profile(name, 'aplbouton', root=M.profiles_dir())
     assert s.to_dict() == {'VM7d': pytest.approx(np.log(2))}
     assert len(E183.load_profile(name, 'aplkc', root=M.profiles_dir())) == 0
+    assert rows[2]['profile_sha256'] == M._sha256_file(M.profiles_dir() / f'{name}.csv')
     df = M.append_reads(rows)
     assert list(df['order']) == [0, 1, 2, 3] and df['tag'].is_unique
     assert M.append_reads(rows)['order'].tolist() == [0, 1, 2, 3]
     pr = M.point_rows('aplbouton', 'ridge', ['DM2', 'VM7d'], np.array([0.5, -0.2]), M.MULTIPLES, M.S_WIRINGS,
                       'solution')
-    assert len(pr) == 16 and all(t.isascii() for t in (r['tag'] for r in pr))
+    assert len(pr) == 16 and all(r['tag'].isascii() for r in pr)
     p = E183.load_profile(M.point_profile_name('aplbouton', 'ridge', 1.5), 'aplbouton', root=M.profiles_dir())
     assert p.to_dict() == {'DM2': pytest.approx(0.75), 'VM7d': pytest.approx(-0.3)}
+    # a profile is not rewritten with other scores
+    with pytest.raises(RuntimeError):
+        M.write_profile(name, 'aplbouton', {'VM7d': 0.1})
+    M.write_profile(name, 'aplbouton', {'VM7d': float(np.log(2))})
     monkeypatch.setattr(M, 'READ_CAP_BASE', 10)
     with pytest.raises(RuntimeError):
         M.append_reads(pr)
     assert M.mult_label(0.5) == '0p5' and M.mult_label(2.0) == '2'
+    with pytest.raises(ValueError):
+        M.map_profile_name('aplbouton', 'VM7d_x', 2.0)
+
+
+def test_read_builds_e183_arms_from_the_list(tmp_path, monkeypatch):
+    """`run_read` hands E183's functions one raw part at the read's site and refuses a changed profile file."""
+    from experiments import E183_glomerulus_apl_screen as E183
+    monkeypatch.setattr(M, 'DIRS', {'results': tmp_path / 'res', 'local': tmp_path / 'loc'})
+    row = M.map_rows('boutonapl', ['DM2'], M.MAP_DOSE)[0]
+    seen = {}
+
+    def fake_base_weights(base, wiring):
+        seen['bw'] = (base, wiring)
+        return {'cell': 1}, 'W'
+
+    def fake_arm_weights(spec, bw, W, profiles):
+        seen['spec'] = spec
+        seen['profiles'] = {k: v.to_dict() for k, v in profiles.items()}
+        return {'cell': 2}, dict(parts=[])
+
+    def fake_hold_and_run(base, wiring, weights, label):
+        seen['hold'] = (base, wiring, weights, label)
+        return {}
+    monkeypatch.setattr(E183, 'base_weights', fake_base_weights)
+    monkeypatch.setattr(E183, 'arm_weights', fake_arm_weights)
+    monkeypatch.setattr(E183, 'hold_and_run', fake_hold_and_run)
+    rr = M.run_read(row)
+    assert seen['bw'] == ('F', 'real') and seen['hold'][:3] == ('F', 'real', {'cell': 2})
+    sp = seen['spec']
+    assert sp.base == 'F' and len(sp.parts) == 1
+    assert (sp.parts[0].profile, sp.parts[0].site, sp.parts[0].dose, sp.parts[0].sign) == (row['profile'], 'boutonapl',
+                                                                                          'raw', 1)
+    assert seen['profiles'] == {row['profile']: {'DM2': pytest.approx(np.log(2))}}
+    assert rr['spec'] is sp
+    (M.profiles_dir() / f"{row['profile']}.csv").write_text('glomerulus,score,site\nDM2,1.0,boutonapl\n')
+    with pytest.raises(RuntimeError):
+        M.run_read(row)
 
 
 def test_lock_contents_are_stable_and_name_the_choices():
@@ -293,8 +339,72 @@ def test_lock_contents_are_stable_and_name_the_choices():
     a = M.lock_contents(free, claws)
     b = M.lock_contents(free, claws)
     assert a['sha256'] == b['sha256'] and a['n_free'] == 36 and a['e_in_free'] == list(M.E_EIGHT)
+    assert a['base'] == 'F' and a['fitted_base'] == 'A1'
     assert a['map']['reads_per_site'] == 88
     ids = {p['id'] for p in a['open_points']}
-    assert {'s_wirings_from_map', 'perm_controls', 'lock_sparse_e', 'fall_without_T'} <= ids
+    assert {'s_wirings_from_map', 'perm_controls', 'lock_sparse_e', 'fall_without_T', 'reads_through_e183',
+            'fitted_model'} <= ids
     json.loads(M._dumps(a))
     assert M.select_free(pd.Series({'A': 25, 'B': 19, 'C': 40}), ['A', 'B']) == ['A']
+
+
+def test_build_map_and_points_from_planted_reads(tmp_path, monkeypatch):
+    """`build_map` on planted read values that are exactly linear in the log-gain: the weighted Jacobian (forward and
+    central differences), the co-response's gradient, a failed hold excluded; `points_of` picks the held lowest loss."""
+    monkeypatch.setattr(M, 'DIRS', {'results': tmp_path / 'res', 'local': tmp_path / 'loc'})
+    rng = np.random.default_rng(9)
+    E0 = planted_entries(rng, 0)
+    for w in M.S_WIRINGS:
+        E0.frame[w] = E0.frame['mean'].to_numpy() + 0.3 * rng.normal(size=len(E0.frame))
+    E0.perm_means = {k: E0.frame['mean'].to_numpy()[rng.permutation(len(E0.frame))] for k in range(20)}
+    free = ['G0', 'G1', 'G2', 'G3']
+    J = rng.normal(size=(len(E0.frame), len(free))) * 0.05
+    gco = np.array([0.1, -0.2, 0.05, 0.3])
+    co_base = {f'co_matched_a_{w}': 3.0 + 0.01 * i for i, w in enumerate(M.S_WIRINGS)}
+    co_base['co_matched_a'] = float(np.mean([co_base[f'co_matched_a_{w}'] for w in M.S_WIRINGS]))
+    rows = M.map_rows('aplbouton', free[:3], M.MAP_DOSE) + M.map_rows('aplbouton', ['G0'], M.NEG_DOSE)
+    M.append_reads(rows)
+    info = {r['tag']: r for r in rows}
+
+    def fake_values(tag, wiring, half):
+        r = info[tag]
+        j = free.index(r['glomerulus'])
+        x = np.log(M.MAP_DOSE if r['stage'] == 'map' else M.NEG_DOSE)
+        v = E0.frame[wiring].to_numpy() + J[:, j] * x
+        co = {f'co_matched_a_{wiring}': co_base[f'co_matched_a_{wiring}'] + gco[j] * x}
+        return v, co, not (r['glomerulus'] == 'G2' and wiring == 'M1')
+    monkeypatch.setattr(M, 'base_frame', lambda half: E0)
+    monkeypatch.setattr(M, 'base_co', lambda ws: co_base)
+    monkeypatch.setattr(M, 'read_values', fake_values)
+    monkeypatch.setattr(M, 'free_glomeruli', lambda: free)
+    monkeypatch.setattr(M, 'co_reading', lambda: type('C', (), dict(rec=dict(unit=0.168, ceilings=dict(
+        a=dict(ceiling=2.2202))))))
+    Mp, tab = M.build_map('aplbouton')
+    v0 = M.s_mean(E0, list(M.S_WIRINGS))
+    w0 = M.entry_weights(E0, v0)
+    assert np.allclose(Mp.A[:, 0], w0 * J[:, 0]) and np.allclose(Mp.A[:, 1], w0 * J[:, 1])
+    assert not Mp.A[:, 2].any() and not Mp.A[:, 3].any()
+    assert Mp.excluded == {'G2': 'a failed hold on M1', 'G3': 'not read'}
+    assert Mp.g[:2] == pytest.approx(gco[:2])
+    assert Mp.co0 == pytest.approx(co_base['co_matched_a']) and Mp.ceiling == 2.2202
+    assert np.allclose(Mp.r0, M.residuals(E0, v0)) and len(Mp.r0_perm) == 20
+    assert len(tab) == 8 and M.neg_glomeruli(Mp, 1)[0] in ('G0', 'G1')
+    # the points: three multiples of one solution on S, the lowest held loss
+    pr = M.point_rows('aplbouton', 'ridge', free, np.array([0.3, -0.2, 0.0, 0.0]), (0.5, 1.0, 2.0), M.S_WIRINGS,
+                      'solution')
+    M.append_reads(pr)
+    M._write_json(M.solutions_path('aplbouton'), dict(perm_controls=[]))
+    pinfo = {r['tag']: r for r in pr}
+
+    def fake_point_values(tag, wiring, half):
+        m = float(pinfo[tag]['multiple'])
+        s = np.array([0.3, -0.2, 0.0, 0.0]) * m
+        v = E0.frame[wiring].to_numpy() + J @ s
+        return v, {f'co_matched_a_{wiring}': 3.0}, m != 1.0
+    monkeypatch.setattr(M, 'read_values', fake_point_values)
+    pts = M.points_of('aplbouton')
+    curve = {c['multiple']: c for c in pts['ridge']['curve']}
+    assert set(curve) == {0.5, 1.0, 2.0} and not curve[1.0]['held']
+    want = min((curve[m]['loss'], m) for m in (0.5, 2.0))
+    assert pts['ridge']['multiple'] == want[1] and pts['ridge']['loss'] == pytest.approx(want[0])
+    assert M.point_of_record(dict(ridge=pts['ridge'], sparse=dict(loss=None))) == 'ridge'
