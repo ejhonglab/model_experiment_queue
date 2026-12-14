@@ -194,6 +194,35 @@ def test_e178_loader_passes_the_variant(monkeypatch):
         S._e178_arms.cache_clear()
 
 
+def test_e180_loader_passes_the_variant(monkeypatch):
+    """E180's source reads a slowed arm through its `load_variant_run`, the arm as its registered variant name in the
+    view of record ('E180:<arm>@record'), on the APL16 panel: the four arms of step 1 (each base at each time constant),
+    on E136's eight wirings (S's four return None from the archive); it refuses the bases, which are E175's, and other
+    names."""
+    import re
+    from experiments import E180_building_inhibition as E
+    seen = []
+    monkeypatch.setattr(E, 'load_variant_run', lambda pt: seen.append((pt.arm, pt.panel, pt.wiring)) or 'run')
+    S._e180_arms.cache_clear()
+    try:
+        arms = S._e180_arms()
+        assert arms == ('family-taum1', 'family-taum3', 'fitted-taum1', 'fitted-taum3')
+        assert S.SOURCES['E180']('family-taum1', 'P3') == 'run'
+        assert S.SOURCES['E180']('fitted-taum3', 'M3') == 'run'
+        assert seen == [('E180:family-taum1@record', 'apl16', 'P3'), ('E180:fitted-taum3@record', 'apl16', 'M3')]
+        for bad in ('family', 'fitted', 'family-taum0.05', 'family-taum1-p05', 'calyx1000-taum1', 'family_taum1',
+                    'E180:family-taum1@record'):
+            with pytest.raises(ValueError):
+                S.SOURCES['E180'](bad, 'P3')
+        for arm in arms:
+            name = f'stage__E180__{arm}'
+            assert S.parse_stage(name) == ('E180', arm, None)
+            assert re.fullmatch(r'[A-Za-z0-9_.-]+', name)
+            assert S.wirings('E180', arm) == S.wirings()
+    finally:
+        S._e180_arms.cache_clear()
+
+
 def test_e170_loader_passes_the_point(monkeypatch):
     """E170's source reads the start and the twin's point through its `load_point_run`, the arm as the experiment names
     it ('E170:<arm>'), on the APL16 panel, and refuses the arms that have no APL16 read on the pages."""

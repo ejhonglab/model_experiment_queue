@@ -137,6 +137,11 @@ Not drawn: E178, the antennal lobe's additive term read again at the flies' puls
 (megamat, validation2 and the mixtures at 3 s, the APL16 input at 2 s), another reading than the one of every series,
 the model's 0.5 s pulse; its six cells' 0.5 s twins are E174's cells, drawn under E174, and E139's F at 3141, drawn
 under E139 (ruled 2026-12-13 by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-13 15:06).
+Not drawn: E180, an inhibition that builds during the pulse: every read of its slowed arms is at a flies' pulse
+(megamat at 3 s, the APL16 input at 2 s, on T's four wirings), another reading than the one of every series, the
+model's 0.5 s pulse; step 2's megamat reads at 0.5 s were not made, and step 0 ran no mushroom-body model; its bases'
+0.5 s twins are E134's family and E136's A1, drawn under those (ruled 2026-12-13 by a Fable subagent,
+claude-fable-5-2, spawned from viki 2026-12-13 19:56).
 A variant at fixed scales that carries a fitted arm's parameters (E139's B and K, E141's arms, E142's arms, E144's
 settings: A1's APL→bouton ×0.155 or KC–KC rise, fitted on S against the fit half) is read as a fitted one, where those
 were not fitted: on wirings outside S and, at the megamat stages, against the held-out half; each experiment's own
