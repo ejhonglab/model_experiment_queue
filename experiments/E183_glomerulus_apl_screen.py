@@ -755,7 +755,8 @@ def identity_path(wiring: str = IDENTITY_WIRING) -> Path:
 def identity_on(wiring: str = IDENTITY_WIRING, bases: Sequence[str] = IDENTITY_BASES, write: bool = True) -> dict:
     """Part I: each base through the new path with every score 0 at every site (`zero_weights`: the factors exactly 1)
     against its saved megamat run on `wiring`: 0 differing spike counts and responses with APL on and off, both holds
-    at factor 1; beside, the weights are the base's exactly. Written to identity_<wiring>.json with `write`."""
+    at factor 1; beside, the weights are the base's exactly. Written to identity_<wiring>.json with `write`, after
+    each base, merged with the bases recorded there before (each base's record its own run's)."""
     from kcq import stage_readings as R
     E161 = _e161()
     t0 = time.time()
@@ -783,16 +784,42 @@ def identity_on(wiring: str = IDENTITY_WIRING, bases: Sequence[str] = IDENTITY_B
         r['exact'] = bool(r['thr_factor'] == 1.0 and r['apl_factor'] == 1.0
                           and all(v == 0 for v in r['differ'].values()))
         rec['runs'][b] = r
+        if write:
+            _merge_identity(wiring, rec, b)
         print(f"E183 identity {wiring} {b}: exact {r['exact']}, differ {r['differ']}, hold x{r['thr_factor']:.6g} / "
               f"x{r['apl_factor']:.6g} in {r['hold_n_sims']} simulations, {r['seconds']:.0f} s", flush=True)
         del rr
         gc.collect()
     rec['seconds'] = round(time.time() - t0, 1)
-    rec['exact'] = {b: bool(b not in rec['errors'] and rec[f'{b}_weights_are_base'] and b in rec['runs']
-                            and rec['runs'][b]['exact']) for b in bases}
+    rec['exact'] = {b: _base_exact(rec, b) for b in bases}
     if write:
-        _write_json(identity_path(wiring), rec)
+        for b in bases:
+            _merge_identity(wiring, rec, b)
     return rec
+
+
+def _base_exact(rec: Mapping, b: str) -> bool:
+    return bool(b not in rec['errors'] and rec.get(f'{b}_weights_are_base') and b in rec['runs']
+                and rec['runs'][b]['exact'])
+
+
+def _merge_identity(wiring: str, rec: Mapping, b: str) -> None:
+    """Base `b`'s part of `rec` into identity_<wiring>.json (the other bases' records kept)."""
+    old = _read_json(identity_path(wiring))
+    out = dict(old or {}, wiring=wiring)
+    for k in ('runs', 'errors', 'exact', 'records'):
+        out[k] = dict(out.get(k) or {})
+    out['runs'].pop(b, None)
+    out['errors'].pop(b, None)
+    if b in rec['runs']:
+        out['runs'][b] = rec['runs'][b]
+    if b in rec['errors']:
+        out['errors'][b] = rec['errors'][b]
+    out[f'{b}_weights_are_base'] = rec.get(f'{b}_weights_are_base')
+    out['exact'][b] = _base_exact(rec, b)
+    out['records'][b] = {k: v for k, v in rec.items() if k not in ('runs', 'errors', 'exact', 'records')
+                         and not str(k).endswith('_weights_are_base')}
+    _write_json(identity_path(wiring), out)
 
 
 def identity_state(base: str) -> str:
@@ -955,6 +982,14 @@ def part_read(lane: str, wave: str, arms: Optional[Sequence[str]] = None, wiring
     skip = sorted({a for a, _ in jobs if not {q.profile for q in ARMS[a].parts} <= held})
     if skip:
         log(f'E183 lane {lane}: the lock holds no profile yet for {skip}; their reads wait')
+    states = {b: identity_state(b) for b in sorted({ARMS[a].base for a, _ in jobs})}
+    if any(v == 'failed' for v in states.values()):
+        raise RuntimeError(f'part I failed: {states} (outcome (z)); no read runs')
+    waiting = sorted({a for a, _ in jobs if states[ARMS[a].base] != 'exact'})
+    if waiting:
+        log(f'E183 lane {lane}: part I of base(s) {sorted(b for b, v in states.items() if v != "exact")} is not '
+            f'recorded yet; their arms wait: {waiting}')
+    skip = sorted(set(skip) | set(waiting))
     n = 0
     for a, w in (jobs[::-1] if reverse else jobs):
         if a in skip:
@@ -1328,6 +1363,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     ap.add_argument('--max-rss-gb', type=float, default=DEFAULT_MAX_RSS_GB,
                     help=f'--part read: exit {EXIT_RESTART} after a read once the memory passes this (0: never)')
     ap.add_argument('--allow-missing', nargs='*', default=(), help="--part lock: step 0's profiles not written yet")
+    ap.add_argument('--bases', nargs='*', default=None, help=f'--part identity: default {IDENTITY_BASES}')
     a = ap.parse_args(argv)
     if a.part == 'lock':
         rec = write_lock(tuple(a.allow_missing or ()))
@@ -1335,7 +1371,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         print(f'{LOCK_COPY.name}: sha256 {_sha256_file(LOCK_COPY)}; profiles missing {miss} (commit it before any '
               f'read)')
     elif a.part == 'identity':
-        rec = identity_on()
+        rec = identity_on(bases=tuple(a.bases) if a.bases else IDENTITY_BASES)
         if not all(rec['exact'].values()):
             raise SystemExit(f"part I on {IDENTITY_WIRING} is not exact: {rec['exact']} {rec['errors']}")
     elif a.part == 'read':

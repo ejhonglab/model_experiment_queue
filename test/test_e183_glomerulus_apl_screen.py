@@ -303,3 +303,25 @@ def test_site_verdicts():
 def test_lock_json_of_arms_round_trips():
     js = M._arms_json()
     assert json.loads(json.dumps(js)) == js and set(js) == set(M.ARMS)
+
+
+def test_identity_records_merge_by_base(tmp_path):
+    rec = dict(wiring='P3', runs={'F': dict(exact=True)}, errors={}, F_weights_are_base=True, host='h')
+    M._merge_identity('P3', rec, 'F')
+    assert M.identity_state('F') == 'exact' and M.identity_state('K') == 'missing'
+    rec2 = dict(wiring='P3', runs={'K': dict(exact=False)}, errors={}, K_weights_are_base=True, host='h2')
+    M._merge_identity('P3', rec2, 'K')
+    assert M.identity_state('F') == 'exact' and M.identity_state('K') == 'failed'
+    d = json.loads(M.identity_path().read_text())
+    assert set(d['runs']) == {'F', 'K'} and d['records']['K']['host'] == 'h2'
+
+
+def test_lane_skips_arms_whose_base_waits(monkeypatch, tmp_path):
+    monkeypatch.setattr(M, 'require_lock', lambda check_git=True: dict(
+        profiles={n: dict(sha256='x') for n in M.STEP0_PROFILES}, sha256='l'))
+    monkeypatch.setattr(M, '_same_arms', lambda lock: None)
+    M._merge_identity('P3', dict(runs={'F': dict(exact=True)}, errors={}, F_weights_are_base=True), 'F')
+    seen = []
+    monkeypatch.setattr(M, 'read', lambda a, w, lane, lock, reclaim=False, done=None: seen.append(a))
+    M.part_read('test-1', '1', max_rss_gb=None, log=lambda *a: None)
+    assert seen and not any(a.startswith('K-') for a in seen) and seen[0] == 'F-E-aplbouton-x2'
