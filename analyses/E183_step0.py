@@ -836,16 +836,20 @@ PROFILE_TEXT: Dict[str, str] = {
 }
 
 
-def write_profile_file(path: Path, df: pd.DataFrame, overwrite: bool = False) -> Path:
-    """Writes a profile's table (`profile_frame`) to `path` as CSV; where the file exists with other contents (the
-    screen's lock records each file's sha256), RuntimeError unless `overwrite`."""
-    text = df.to_csv(index=False, float_format='%.10g')
+def write_guarded(path: Path, text: str, overwrite: bool = False) -> Path:
+    """Writes `text` to `path`; where the file exists with other contents (the screen's lock records the profiles'
+    and profiles.json's sha256), RuntimeError unless `overwrite`."""
     if path.exists() and path.read_text() != text and not overwrite:
-        raise RuntimeError(f'{path}: written before with other scores (the lock may record it); '
+        raise RuntimeError(f'{path}: written before with other contents (the lock may record it); '
                            'pass --overwrite-profiles if that is meant')
     if not path.exists() or path.read_text() != text:
         path.write_text(text)
     return path
+
+
+def write_profile_file(path: Path, df: pd.DataFrame, overwrite: bool = False) -> Path:
+    """Writes a profile's table (`profile_frame`) to `path` as CSV (`write_guarded`)."""
+    return write_guarded(path, df.to_csv(index=False, float_format='%.10g'), overwrite)
 
 
 def write_profiles(prof: Mapping[str, pd.Series], glomeruli: Sequence[str], rec: Mapping, driven: Sequence[str],
@@ -864,7 +868,7 @@ def write_profiles(prof: Mapping[str, pd.Series], glomeruli: Sequence[str], rec:
                 s_wirings=list(S_WIRINGS), t_wirings=list(T_WIRINGS), driven=list(driven),
                 claws_hemibrain={g: float(claws_real.get(g, 0.0)) for g in sorted(glomeruli)},
                 profiles=files, records=rec)
-    (d / 'profiles.json').write_text(json.dumps(meta, indent=1, default=str) + '\n')
+    write_guarded(d / 'profiles.json', json.dumps(meta, indent=1, default=str) + '\n', overwrite)
     return files
 
 
@@ -879,7 +883,7 @@ def add_profile_r(overwrite: bool = False) -> dict:
                                  nonzero=int((r.reindex(glomeruli).fillna(0) != 0).sum()))
     meta['records']['R'] = rec
     meta['r_added'] = dict(commits=H.code_commits())
-    (d / 'profiles.json').write_text(json.dumps(meta, indent=1, default=str) + '\n')
+    write_guarded(d / 'profiles.json', json.dumps(meta, indent=1, default=str) + '\n', overwrite)
     print(f'R written: {p}', flush=True)
     return rec
 
@@ -888,7 +892,8 @@ def main(argv: Optional[Sequence[str]] = None) -> dict:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--fresh', action='store_true', help='rebuild the per-wiring tables')
     ap.add_argument('--part', choices=('all', 'r'), default='all',
-                    help="'r': profile R alone, added to the profiles written by a whole run")
+                    help="'r': profile R alone, added to the profiles written by a whole run (it rewrites "
+                         "profiles.json, so it needs --overwrite-profiles)")
     ap.add_argument('--overwrite-profiles', action='store_true',
                     help='replace profile files written before with other scores (the lock may record them)')
     args = ap.parse_args(argv)
