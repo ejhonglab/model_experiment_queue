@@ -764,6 +764,38 @@
    "role": "control",
    "control": [],
    "description": ""
+  },
+  "F-P-aplkc-d2": {
+   "name": "F-P-aplkc-d2",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "P",
+     "site": "aplkc",
+     "dose": "d2",
+     "sign": 1
+    }
+   ],
+   "wave": "a1",
+   "role": "control",
+   "control": [],
+   "description": ""
+  },
+  "F-X8a-aplkc-x4": {
+   "name": "F-X8a-aplkc-x4",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "X8_1",
+     "site": "aplkc",
+     "dose": "x4",
+     "sign": 1
+    }
+   ],
+   "wave": "a1",
+   "role": "control",
+   "control": [],
+   "description": ""
   }
  },
  "waves": {
@@ -809,11 +841,16 @@
    "F-C-aplclaw-d1",
    "K-BC-aplkc",
    "F-P-aplkc-d1"
+  ],
+  "a1": [
+   "F-P-aplkc-d2",
+   "F-X8a-aplkc-x4"
   ]
  },
  "n_reads": {
   "1": 56,
-  "1b": 100
+  "1b": 100,
+  "a1": 8
  },
  "gated_waves": [
   "1c",
@@ -2904,6 +2941,24 @@
   "The co-response is recorded at read time on the run in memory (E161's coresponse, record and matched) and read again by the score from the saved runs."
  ],
  "open_points": [],
+ "amendments": [
+  {
+   "id": "a1_controls_at_aplkc",
+   "when": "2026-12-14 15:47",
+   "by": "atlas's Opus code subagent (claude-opus-5-5), at the brief of atlas's queue session (15:46)",
+   "what": "Two control arms, wave 'a1' (8 reads on T): F-P-aplkc-d2, P (C permuted) at APL->KC at dose 2, the same rule as F-C-aplkc-d2 on P's file; and F-X8a-aplkc-x4, X8_1 at APL->KC at x4, the control of F-E-aplkc-x4. They are those arms' controls in the score (AMENDMENT_CONTROLS; the arms' own specs stay as read). The score's site verdict reads every dose's best moving arm, not only the best over all doses, and says 'waits on a control' where a free mover has no control read.",
+   "why": "Tom's request for quick iteration: F-C-aplkc-d2 is the screen's only free move of the co-response (its error 5.30 to 4.14 on T's four wirings by both readings, megamat stage error +0.010, no stage worse), and the lock had P at APL->KC at dose 1 only (statement 7 of the runner's report), so its 'specific' was empty and the site's verdict passed over dose 2.",
+   "gates": "'specific' of F-C-aplkc-d2 and F-E-aplkc-x4, and the site verdict at APL->KC; no other class, arm or read changes"
+  }
+ ],
+ "amendment_controls": {
+  "F-C-aplkc-d2": [
+   "F-P-aplkc-d2"
+  ],
+  "F-E-aplkc-x4": [
+   "F-X8a-aplkc-x4"
+  ]
+ },
  "locks": {
   "e160": "2b8b4658b2ddcafc658dbab84381843985806d1e21523f3952ea8f982feb0dc7",
   "e161": "fb58209888c0c364d3c5443f1fdc21f9845cd979494ed85dfb5cbacbcdffc658",
@@ -2911,13 +2966,16 @@
  },
  "time": "2026-12-14 12:14",
  "host": "atlas",
- "queue_commit": "edca033353e001f2557f7d621eb8e5e5861a086e",
- "queue_dirty": true,
+ "queue_commit": "8ad6c82294b50153db4e9b2957516007910f55d7",
+ "queue_dirty": false,
  "pyolfsysm_commit": "cde8ac3f25a4521cde33a62b987e46c966b16003",
  "pyolfsysm_dirty": false,
  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
  "al_analysis_dirty": false,
  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
  "hong2p_dirty": false,
- "previous_lock_sha256": "f4e6335733d31422e47a76f2b58b838ea50112568934f8243573c7cdbcb4c235"
+ "amended": "2026-12-14 15:48",
+ "amended_host": "atlas",
+ "amended_queue_commit": "8ad6c82294b50153db4e9b2957516007910f55d7",
+ "previous_lock_sha256": "dd12536bdf629f6a4b44a2414b4b535bb17d7f638f748059e6421b3038ab0495"
 }
