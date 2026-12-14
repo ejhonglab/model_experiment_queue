@@ -133,6 +133,10 @@ its two megamat twins at 0.5 s (calyx1000-a500t-p05, calyx1000-kk0-a500t-p05) ar
 alone, scored against the held-out half only, with no APL16 read and so no realism band at that pulse; their base is
 E139's F at 1000, drawn under E139 (ruled 2026-12-12 by a Fable subagent, claude-fable-5-2, spawned from viki
 2026-12-12 13:13).
+Not drawn: E178, the antennal lobe's additive term read again at the flies' pulse: every read is at a flies' pulse
+(megamat, validation2 and the mixtures at 3 s, the APL16 input at 2 s), another reading than the one of every series,
+the model's 0.5 s pulse; its six cells' 0.5 s twins are E174's cells, drawn under E174, and E139's F at 3141, drawn
+under E139 (ruled 2026-12-13 by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-13 15:06).
 A variant at fixed scales that carries a fitted arm's parameters (E139's B and K, E141's arms, E142's arms, E144's
 settings: A1's APL→bouton ×0.155 or KC–KC rise, fitted on S against the fit half) is read as a fitted one, where those
 were not fitted: on wirings outside S and, at the megamat stages, against the held-out half; each experiment's own
