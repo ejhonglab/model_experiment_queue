@@ -163,7 +163,15 @@ DEFINITIONS: Dict[str, str] = {
     'sites': ("those E183 leaves open, at most two (the two with the largest fall on T), by design item 0 "
               "(`launch_rule`); 'confirm a null': one site, the one whose R arm has the lowest megamat stage error on "
               "T, or APL->bouton if R is not read"),
-    'bases': "the unrefitted family; a context that E183's step 2 leaves open only on Tom's word with the first result",
+    'bases': ("the unrefitted family (E183's F); a context that E183's step 2 leaves open only on Tom's word with the "
+              "first result"),
+    'launch': ("design item 0, on E183's wave-1 score (score_arms.csv): 'confirm a move' at each site with a test arm "
+               "of the family that moves strength or the co-response and is specific (its controls read), at most "
+               "two, the lowest megamat stage error on T first; a set's move (E, D_megamat) counts only where the "
+               "set is specific (against X8) and megamat is clean for it (the Second addendum's table A: D clean, E "
+               "not), or where C or R moves at the site as well; otherwise 'confirm a null' at the site whose R arm "
+               "has the lowest stage error on T, or APL->bouton; the replacement of the breadth weighting is not "
+               "fitted"),
     'free': ("one log-gain per site for each of the 36 glomeruli with 20 or more claws on the hemibrain wiring and ORN "
              "data in the lab's input, within ±ln 4; the other glomeruli stay at 1; nothing else is freed; the breadth "
              "exponent stays 2"),
@@ -1713,11 +1721,31 @@ def launch_path() -> Path:
     return out_dir() / 'launch.json'
 
 
-def part_launch(mode: Optional[str], sites: Optional[Sequence[str]], arms_csv: Optional[str]) -> dict:
+def launch_arms_from_e183(score_arms: pd.DataFrame) -> pd.DataFrame:
+    """E183's score_arms.csv as `launch_rule`'s table: the family's scored single-site test arms ('site' its sites,
+    'profile' its profile, a reversed C counted as C), 'moves_co' its moves_coresponse, 'specific' True only where its
+    controls were read and it is specific, 'stage_error_T' its stage error on T against half b."""
+    t = score_arms.copy()
+    truthy = lambda x: str(x).strip().lower() in ('true', '1', '1.0')
+    t = t[t['scored'].map(truthy) & (t['base'].astype(str) == BASE) & (t['role'].astype(str) == 'test')
+          & ~t['sites'].astype(str).str.contains(r'\+', regex=True)]
+    return pd.DataFrame(dict(site=t['sites'].astype(str), profile=t['profiles'].astype(str),
+                             moves_strength=t['moves_strength'].map(truthy), moves_co=t['moves_coresponse'].map(truthy),
+                             specific=t['specific'].map(truthy), stage_error_T=t['stage_error'].astype(float),
+                             arm=t['arm'].astype(str))).reset_index(drop=True)
+
+
+def part_launch(mode: Optional[str], sites: Optional[Sequence[str]], arms_csv: Optional[str],
+                from_e183: bool = False) -> dict:
     """Design item 0: from E183's wave-1 classes (`arms_csv` with `launch_rule`'s columns), or the mode and sites given;
     launch.json."""
     require_lock()
-    if arms_csv:
+    if from_e183:
+        src = _e183().out_dir() / 'score_arms.csv'
+        arms = launch_arms_from_e183(pd.read_csv(src))
+        rec = launch_rule(arms)
+        rec.update(source=str(src), source_sha256=_sha256_file(src), arms=arms.to_dict('records'))
+    elif arms_csv:
         rec = launch_rule(pd.read_csv(arms_csv))
         rec['source'] = str(arms_csv)
     else:
@@ -2187,6 +2215,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     ap.add_argument('--base', default=BASE)
     ap.add_argument('--mode', default=None, choices=['move', 'null'])
     ap.add_argument('--arms-csv', default=None)
+    ap.add_argument('--from-e183', action='store_true', help="launch: design item 0 on E183's score_arms.csv")
     ap.add_argument('--lane', default=None)
     ap.add_argument('--reverse', action='store_true')
     ap.add_argument('--reclaim', action='store_true')
@@ -2196,7 +2225,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     if args.part == 'lock':
         write_lock()
     elif args.part == 'launch':
-        part_launch(args.mode, args.sites, args.arms_csv)
+        part_launch(args.mode, args.sites, args.arms_csv, args.from_e183)
     elif args.part == 'map':
         part_map(args.stage or 'x2', args.base)
     elif args.part == 'read':

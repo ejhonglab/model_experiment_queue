@@ -408,3 +408,25 @@ def test_build_map_and_points_from_planted_reads(tmp_path, monkeypatch):
     want = min((curve[m]['loss'], m) for m in (0.5, 2.0))
     assert pts['ridge']['multiple'] == want[1] and pts['ridge']['loss'] == pytest.approx(want[0])
     assert M.point_of_record(dict(ridge=pts['ridge'], sparse=dict(loss=None))) == 'ridge'
+
+
+def test_launch_from_e183_score_arms():
+    sa = pd.DataFrame([
+        dict(arm='F-E-aplbouton-x2', base='F', role='test', sites='aplbouton', profiles='E', scored=True,
+             moves_strength=True, moves_coresponse=False, specific=True, stage_error=1.00),
+        dict(arm='F-C-aplbouton-d1', base='F', role='test', sites='aplbouton', profiles='C', scored=True,
+             moves_strength=False, moves_coresponse=False, specific=None, stage_error=1.04),
+        dict(arm='F-Cr-kcapl-d1', base='F', role='test', sites='kcapl', profiles='C', scored='True',
+             moves_strength='True', moves_coresponse='False', specific='True', stage_error=1.01),
+        dict(arm='K-E-aplkc-x2', base='K', role='replacement', sites='aplkc', profiles='E', scored=True,
+             moves_strength=True, moves_coresponse=True, specific=True, stage_error=0.90),
+        dict(arm='F-X8a-aplbouton-x2', base='F', role='control', sites='aplbouton', profiles='X8a', scored=True,
+             moves_strength=True, moves_coresponse=True, specific=None, stage_error=0.95),
+        dict(arm='F-R-aplkc-d1', base='F', role='test', sites='aplkc', profiles='R', scored=False,
+             moves_strength=False, moves_coresponse=False, specific=None, stage_error=np.nan),
+    ])
+    arms = M.launch_arms_from_e183(sa)
+    assert list(arms['arm']) == ['F-E-aplbouton-x2', 'F-C-aplbouton-d1', 'F-Cr-kcapl-d1']
+    r = M.launch_rule(arms)
+    # E at APL->bouton moves alone on megamat (not clean): not a site's move; the reversed C at KC->APL is
+    assert r['mode'] == 'move' and r['sites'] == ['kcapl']
