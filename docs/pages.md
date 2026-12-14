@@ -60,13 +60,14 @@ at each completion: `./venv/bin/python reports/build_since_yang_new_data.py` (fr
 reads only what build_summary.py made), then
 `./venv/bin/python reports/save_report_copy.py outputs/_artifacts/since_yang_new_data/index.html since_yang_new_data --current current-since-yang-new-data.html`.
 
-The Report tab's fifth view, "The last 1.5 weeks", is a concise summary of the experiments completed from 2026-11-12 to
-2026-11-23 and of the two then running (written at Tom's request, 2026-11-23), rebuilt only on request and not kept current
+The Report tab's fifth view, "Recent weeks", is a concise summary of the experiments completed from 2026-11-24 to
+2026-12-13 and of the one then running (written at Tom's request, 2026-12-14, replacing the digest of 2026-11-12 to 11-23 of
+2026-11-23), rebuilt only on request and not kept current
 at each completion: `./venv/bin/python reports/build_recent_weeks.py` (from reports/recent_weeks_template.md; reads only what
 build_summary.py made), then
 `./venv/bin/python reports/save_report_copy.py outputs/_artifacts/recent_weeks/index.html recent_weeks --current current-recent-weeks.html`.
 
-The Report tab's view "Calyx organization effects", after "The last 1.5 weeks", is what the experiments have learned about
+The Report tab's view "Calyx organization effects", after "Recent weeks", is what the experiments have learned about
 the ideas Tom's boss raised (relayed by Tom on 2026-12-03): the calyx's spatial organization (PNs favouring its shell, core or
 quadrants) filtering the model's co-responders, glomerulus- and KC-specific gains to and from APL in combination, and a local
 or compartmented APL, older experiments included (Tom, 2026-12-07, in atlas's terminal: "Have a fable xhigh agent summarize

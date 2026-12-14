@@ -504,7 +504,7 @@ def test_http(tmp_path):
         'since-yang-new-data'),
     ('since-yang-new-data', "Since Yang's new data", 'since_yang_new_data', 'since-priority-changes',
         'recent-weeks'),
-    ('recent-weeks', 'The last 1.5 weeks', 'recent_weeks', 'since-yang-new-data', 'calyx-organization'),
+    ('recent-weeks', 'Recent weeks', 'recent_weeks', 'since-yang-new-data', 'calyx-organization'),
     ('calyx-organization', 'Calyx organization effects', 'calyx_organization', 'recent-weeks',
         'questions-for-yang'),
 ])
