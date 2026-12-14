@@ -183,6 +183,7 @@ def test_waves_follow_the_second_addendum():
         'F-E-boutonapl-x2', 'F-C-boutonapl-d1', 'F-Cv-aplbouton-d1', 'F-P-aplbouton-d1', 'F-X8a-aplbouton-x2',
         'F-E-aplkc-x2', 'F-E-kcapl-x2', 'F-C-kcapl-d1')
     assert len(M.planned_reads('1')) == 56 and len(M.planned_reads('1b')) == 100
+    assert M.WAVES['a1'] == ('F-P-aplkc-d2', 'F-X8a-aplkc-x4') and len(M.planned_reads('a1')) == 8
     assert M.WAVES['1b'][:3] == ('F-R-aplbouton-d1', 'F-R-boutonapl-d1', 'F-R-aplkc-d1')
     e4 = {a for a in M.WAVES['1b'] if '-E-' in a and a.endswith('x4')}
     assert len(e4) == 6 and 'K-E-aplkc-x4' in e4
@@ -200,7 +201,7 @@ def test_arm_names_tags_and_controls():
         assert M.NAME_RE.match(a) and '_' not in a
         tag = M.read_tag(a, 'M2')
         assert M.parse_tag(tag) == (a, 'megamat', 'M2')
-        for c in spec.control:
+        for c in M.controls_of(a):
             cs = M.ARMS[c]
             assert cs.role == 'control'
             assert [(q.site, q.dose) for q in cs.parts] == [(q.site, q.dose) for q in spec.parts]
@@ -292,6 +293,7 @@ def test_site_verdicts():
     assert v['aplkc'].startswith('closes: no arm')
     assert v['kcapl'].startswith('open for the constrained fit alone')
     assert v['boutonapl'] == 'waits'
+    assert M.site_verdicts(rows).set_index('site').best['aplbouton'] == 'F-C-aplbouton-d1'
     # a site with a scored and an unscored arm: 'so far'
     more = pd.concat([rows, pd.DataFrame([dict(arm='F-R-aplkc-d1', base='F', role='test', sites='aplkc', scored=False,
                                               moves_strength=False, moves_coresponse=False, costs=False,
@@ -325,3 +327,55 @@ def test_lane_skips_arms_whose_base_waits(monkeypatch, tmp_path):
     monkeypatch.setattr(M, 'read', lambda a, w, lane, lock, reclaim=False, done=None: seen.append(a))
     M.part_read('test-1', '1', max_rss_gb=None, log=lambda *a: None)
     assert seen and not any(a.startswith('K-') for a in seen) and seen[0] == 'F-E-aplbouton-x2'
+
+
+def test_controls_of_adds_the_amendments():
+    assert M.controls_of('F-C-aplkc-d2') == ('F-P-aplkc-d2',)
+    assert M.controls_of('F-E-aplkc-x4') == ('F-X8a-aplkc-x4',)
+    assert M.controls_of('F-C-aplkc-d1') == ('F-P-aplkc-d1',)
+    assert M.ARMS['F-C-aplkc-d2'].control == ()          # the spec stays as read
+    assert [a['id'] for a in M.AMENDMENTS] == ['a1_controls_at_aplkc']
+
+
+def _aplkc_rows(spec_d2):
+    base = dict(base='F', role='test', sites='aplkc', scored=True, moves_strength=False)
+    return pd.DataFrame([
+        dict(base, arm='F-C-aplkc-d1', doses='d1', moves_coresponse=True, costs=False, d_stage=0.004, specific=False),
+        dict(base, arm='F-C-aplkc-d2', doses='d2', moves_coresponse=True, costs=False, d_stage=0.010,
+             specific=spec_d2),
+        dict(base, arm='F-E-aplkc-x4', doses='x4', moves_coresponse=False, costs=True, d_stage=0.018, specific=None),
+    ])
+
+
+def test_site_verdicts_read_every_dose():
+    v = M.site_verdicts(_aplkc_rows(None)).set_index('site')
+    assert v.verdict['aplkc'] == 'waits on a control: F-C-aplkc-d2 moves at no cost with no control read'
+    assert v.best['aplkc'] == 'F-C-aplkc-d1;F-C-aplkc-d2' and v.no_control['aplkc'] == 'F-C-aplkc-d2'
+    v = M.site_verdicts(_aplkc_rows(True)).set_index('site')
+    assert v.verdict['aplkc'].startswith('open: F-C-aplkc-d2')
+    v = M.site_verdicts(_aplkc_rows(False)).set_index('site')
+    assert v.verdict['aplkc'].startswith("closes: no dose's best moving arm is specific")
+    # NaN (as read back from a csv) counts as no control
+    v = M.site_verdicts(_aplkc_rows(float('nan'))).set_index('site')
+    assert v.verdict['aplkc'].startswith('waits on a control')
+
+
+def test_lock_amendment_once_reads_exist(monkeypatch, tmp_path):
+    lock = tmp_path / 'E183_lock.json'
+    monkeypatch.setattr(M, 'LOCK_COPY', lock)
+    first = dict(arms={'a': 1}, waves={'1': ['a']}, n_reads={'1': 4}, profiles={'R': dict(sha256='ab')},
+                 classes={'x': 1}, time='t0', host='h0')
+    monkeypatch.setattr(M, 'lock_contents', lambda allow=(): dict(first))
+    M.write_lock()
+    M.out_dir().joinpath('reads_h_1.csv').write_text('tag\nx\n')
+    amended = dict(first, arms={'a': 1, 'b': 2}, waves={'1': ['a'], 'a1': ['b']}, n_reads={'1': 4, 'a1': 4},
+                   amendments=[dict(id='a1')], amendment_controls={'a': ['b']}, time='t1', host='h1')
+    monkeypatch.setattr(M, 'lock_contents', lambda allow=(): dict(amended))
+    rec = M.write_lock()
+    assert rec['time'] == 't0' and rec['host'] == 'h0' and rec['amended'] and set(rec['arms']) == {'a', 'b'}
+    # an amendment may not change an arm already locked, nor another entry
+    for bad in (dict(amended, arms={'a': 9, 'b': 2}, amendments=[dict(id='a1'), dict(id='a2')]),
+                dict(amended, classes={'x': 2}, amendments=[dict(id='a1'), dict(id='a2')])):
+        monkeypatch.setattr(M, 'lock_contents', lambda allow=(), bad=bad: dict(bad))
+        with pytest.raises(RuntimeError):
+            M.write_lock()

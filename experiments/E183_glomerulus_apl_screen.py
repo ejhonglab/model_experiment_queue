@@ -37,7 +37,9 @@ the set); 'raw', the scores as written (B). A part's sign -1 reverses the profil
 
 Arms (ARMS): waves 1 (14 arms, 56 reads) and 1b (25 arms, 100 reads) as the Second addendum orders them; a read is an
 arm on one of T's wirings with megamat's input, '<arm>_megamat_<wiring>'. Waves 1c, 2 and 3 are gated on wave 1's
-score, and their arms go into the lock (rewritten before any of their reads) when the score names them.
+score, and their arms go into the lock (rewritten before any of their reads) when the score names them. Amendment a1
+(AMENDMENTS, 2026-12-14 15:50) adds wave 'a1': F-P-aplkc-d2 and F-X8a-aplkc-x4, the controls of F-C-aplkc-d2 and
+F-E-aplkc-x4 (AMENDMENT_CONTROLS), 8 reads.
 
 Parts (CLI `--part`):
 - lock: experiments/E183_lock.json and results/.../lock.json, byte-identical (`lock_contents`); commit it before any
@@ -162,7 +164,7 @@ class ArmSpec:
         name: '<base>-<profile>-<site>-<dose>' (ASCII, no '_').
         base: 'F' or 'K' (BASES).
         parts: its profiles at their sites.
-        wave: '1' or '1b'.
+        wave: '1', '1b', or 'a1' (amendment a1's controls).
         role: 'test', 'control' (P, X8) or 'replacement' (an arm on K0 read against the family).
         control: the arms its 'specific' class is read against (empty: none read at this site and dose).
         description: in plain words.
@@ -228,9 +230,33 @@ _ARMS: List[ArmSpec] = [
     ArmSpec('K-BC-aplkc', 'K', (Part('B', 'aplkc', 'raw'), Part('C', 'aplkc', 'd1')), '1b', 'replacement',
             description='K0 with B and with C at APL->KC at dose 1, the two factors multiplied'),
     _arm('F', 'P', 'aplkc', 'd1', '1b', 'control'),
+    # amendment a1 (2026-12-14 15:50, AMENDMENTS): the controls of the free co-response mover and of E's dose at APL->KC
+    _arm('F', 'P', 'aplkc', 'd2', 'a1', 'control'),
+    _arm('F', 'X8_1', 'aplkc', 'x4', 'a1', 'control', name='F-X8a-aplkc-x4'),
 ]
 ARMS: Dict[str, ArmSpec] = {a.name: a for a in _ARMS}
-WAVES: Dict[str, Tuple[str, ...]] = {w: tuple(a.name for a in _ARMS if a.wave == w) for w in ('1', '1b')}
+WAVES: Dict[str, Tuple[str, ...]] = {w: tuple(a.name for a in _ARMS if a.wave == w) for w in ('1', '1b', 'a1')}
+# controls added by an amendment to arms already read (their ArmSpec stays as read, so that their runs stay the lock's)
+AMENDMENT_CONTROLS: Dict[str, Tuple[str, ...]] = {
+    'F-C-aplkc-d2': ('F-P-aplkc-d2',),
+    'F-E-aplkc-x4': ('F-X8a-aplkc-x4',),
+}
+# amendments to the lock after its first reads (each a dict: id, when, by whom, what, why, what it gates), in order
+AMENDMENTS: Tuple[dict, ...] = (
+    dict(id='a1_controls_at_aplkc', when='2026-12-14 15:50',
+         by="atlas's Opus code subagent (claude-opus-5-5), at the brief of atlas's queue session (15:46)",
+         what=("Two control arms, wave 'a1' (8 reads on T): F-P-aplkc-d2, P (C permuted) at APL->KC at dose 2, the "
+               "same rule as F-C-aplkc-d2 on P's file; and F-X8a-aplkc-x4, X8_1 at APL->KC at x4, the control of "
+               "F-E-aplkc-x4. They are those arms' controls in the score (AMENDMENT_CONTROLS; the arms' own specs stay "
+               "as read). The score's site verdict reads every dose's best moving arm, not only the best over all "
+               "doses, and says 'waits on a control' where a free mover has no control read."),
+         why=("Tom's request for quick iteration: F-C-aplkc-d2 is the screen's only free move of the co-response (its "
+              "error 5.30 to 4.14 on T's four wirings by both readings, megamat stage error +0.010, no stage worse), "
+              "and the lock had P at APL->KC at dose 1 only (statement 7 of the runner's report), so its 'specific' "
+              "was empty and the site's verdict passed over dose 2."),
+         gates=("'specific' of F-C-aplkc-d2 and F-E-aplkc-x4, and the site verdict at APL->KC; no other class, arm or "
+                "read changes")),
+)
 GATED_WAVES: Tuple[str, ...] = ('1c', '2', '3')
 
 # the panels that hold an odor a profile was chosen on (the Second addendum's table A), where step 0's profiles.json
@@ -1094,7 +1120,8 @@ def lock_contents(allow_missing: Sequence[str] = ()) -> dict:
         bars=dict(stage=BAR_STAGE, stages=STAGE_BARS, co_spread=CO_SPREAD, co_spread_matched=CO_SPREAD_MATCHED,
                   co_on=CO_ON, se_times=SE_TIMES, fitted_model=FITTED_MODEL),
         classes=CLASSES, screen_rule=SCREEN_RULE, outcomes=OUTCOMES, statements=list(STATEMENTS),
-        open_points=list(OPEN_POINTS),
+        open_points=list(OPEN_POINTS), amendments=list(AMENDMENTS),
+        amendment_controls={a: list(c) for a, c in AMENDMENT_CONTROLS.items()},
         locks=dict(e160=_sha256_file(E160.LOCK_COPY), e161=_sha256_file(E161.LOCK_PATH),
                    e171=_sha256_file(E171.LOCK_COPY)),
         time=_now(), host=_host(), **_commits())
@@ -1115,6 +1142,10 @@ def write_lock(allow_missing: Sequence[str] = ()) -> dict:
         lost = [n for n, r in (old.get('profiles') or {}).items()
                 if r.get('sha256') and r['sha256'] != (rec['profiles'].get(n) or {}).get('sha256')]
         reads = reads_table()
+        if len(reads) and changed and not lost and amended_only(old, rec):
+            rec.update(time=old.get('time'), host=old.get('host'), amended=_now(), amended_host=_host(),
+                       amended_queue_commit=rec.get('queue_commit'))
+            changed = []
         if len(reads) and (changed or lost):
             raise RuntimeError(f'reads exist and the new lock changes {changed} or the profiles {lost}')
         rec['previous_lock_sha256'] = _sha256_file(LOCK_COPY)
@@ -1124,6 +1155,29 @@ def write_lock(allow_missing: Sequence[str] = ()) -> dict:
     tmp.write_text(text)
     os.replace(tmp, lock_path())
     return rec
+
+
+AMENDABLE: Tuple[str, ...] = ('arms', 'waves', 'n_reads', 'amendments', 'amendment_controls')
+
+
+def amended_only(old: Mapping, new: Mapping) -> bool:
+    """Whether `new` differs from `old` only by amendments: arms, waves and read counts added (none changed or
+    removed), amendments appended and amendment controls added, every other entry but the volatile ones the same."""
+    def js(x):
+        return json.loads(json.dumps(x, default=_json_default))
+    volatile = ('profiles', 'profiles_record', 'clean', 'time', 'host', 'spec_note', 'previous_lock_sha256', 'amended',
+                'amended_host', 'amended_queue_commit')
+    for k in set(old) | set(new):
+        if k in volatile or k in AMENDABLE or k.endswith(('_commit', '_dirty')):
+            continue
+        if js(old.get(k)) != js(new.get(k)):
+            return False
+    for k in ('arms', 'waves', 'n_reads', 'amendment_controls'):
+        o, n = js(old.get(k) or {}), js(new.get(k) or {})
+        if any(key not in n or n[key] != v for key, v in o.items()):
+            return False
+    a, b = js(list(old.get('amendments') or [])), js(list(new.get('amendments') or []))
+    return len(b) > len(a) and b[:len(a)] == a
 
 
 def require_lock(check_git: bool = True) -> dict:
@@ -1208,12 +1262,27 @@ def stands_in_of(arm_common: Mapping[str, float], family_common: Mapping[str, fl
                 stands_in=bool(d <= BAR_STAGE and n >= on))
 
 
+def controls_of(arm: str) -> Tuple[str, ...]:
+    """An arm's controls: its spec's, then those an amendment added (AMENDMENT_CONTROLS)."""
+    return tuple(ARMS[arm].control) + tuple(c for c in AMENDMENT_CONTROLS.get(arm, ()) if c not in ARMS[arm].control)
+
+
+def _tri(x) -> Optional[bool]:
+    """True, False, or None for an empty value (None or NaN)."""
+    if x is None or (isinstance(x, float) and np.isnan(x)):
+        return None
+    return bool(x)
+
+
 def site_verdicts(rows: pd.DataFrame) -> pd.DataFrame:
-    """The screen's rule per site (pure), on the scored arms of the family (role 'test'): 'waits' while no arm of it is
-    scored; 'closes' where none moves strength or the co-response, or its best arm (lowest stage error change among
-    the movers) is not specific; 'waits on a control' where that arm has no control read; 'open' where a mover is free;
-    'open for the constrained fit alone' where every mover costs. While arms of the site are not scored yet, the
-    verdict is 'so far' and they are named ('unscored')."""
+    """The screen's rule per site (pure), on the scored arms of the family (role 'test'), reading each dose's best
+    moving arm (the lowest stage error change among the arms at that dose that move strength or the co-response;
+    amendment a1): 'waits' while no arm of it is scored; 'closes' where no arm moves, or no dose's best mover is
+    specific and each has a control read; 'open' where a dose's best mover is specific and free; 'waits on a control'
+    where none is, but a dose's best mover that is free has no control read; 'open for the constrained fit alone' where
+    the specific ones all cost; 'waits on a control' where only movers that cost lack one. 'best' names each dose's
+    best mover, 'no_control' those with no control read. While arms of the site are not scored yet, the verdict is 'so
+    far' and they are named ('unscored')."""
     out = []
     t = rows[(rows.role == 'test') & (rows.base == 'F')]
     for site in SITES:
@@ -1223,23 +1292,36 @@ def site_verdicts(rows: pd.DataFrame) -> pd.DataFrame:
         r = r_all[r_all.scored.eq(True)]
         pending = ';'.join(r_all.arm[~r_all.scored.eq(True)])
         if not len(r):
-            out.append(dict(site=site, verdict='waits', arms=';'.join(r_all.arm), movers='', unscored=pending))
+            out.append(dict(site=site, verdict='waits', arms=';'.join(r_all.arm), movers='', best='', no_control='',
+                            unscored=pending))
             continue
-        mv = r[r.moves_strength | r.moves_coresponse]
+        mv = r[r.moves_strength.astype(bool) | r.moves_coresponse.astype(bool)]
+        bests = []
+        if len(mv):
+            groups = mv.groupby('doses', sort=False) if 'doses' in mv.columns else [('', mv)]
+            bests = [g.sort_values('d_stage').iloc[0] for _, g in groups]
+        names = lambda bs: ', '.join(b.arm for b in bs)
+        spec_free = [b for b in bests if _tri(b.specific) is True and not bool(b.costs)]
+        spec_cost = [b for b in bests if _tri(b.specific) is True and bool(b.costs)]
+        none_free = [b for b in bests if _tri(b.specific) is None and not bool(b.costs)]
+        none_cost = [b for b in bests if _tri(b.specific) is None and bool(b.costs)]
         if not len(mv):
             v = 'closes: no arm moves strength or the co-response'
+        elif spec_free:
+            v = f'open: {names(spec_free)} moves at no cost and is specific'
+        elif none_free:
+            v = f'waits on a control: {names(none_free)} moves at no cost with no control read'
+        elif spec_cost:
+            v = f'open for the constrained fit alone: {names(spec_cost)} is specific, every move costs'
+        elif none_cost:
+            v = f'waits on a control: {names(none_cost)} moves at a cost with no control read'
         else:
-            best = mv.sort_values('d_stage').iloc[0]
-            if best.specific is not True:
-                v = (f"closes: its best arm {best.arm} is not specific" if best.specific is False else
-                     f"waits on a control: its best arm {best.arm} has no control read")
-            elif (~mv.costs).any():
-                v = 'open: an arm moves at no cost'
-            else:
-                v = 'open for the constrained fit alone: every move costs'
+            v = f'closes: no dose\'s best moving arm is specific ({names(bests)})'
         if pending:
             v = f'so far, {v}'
-        out.append(dict(site=site, verdict=v, arms=';'.join(r_all.arm), movers=';'.join(mv.arm), unscored=pending))
+        out.append(dict(site=site, verdict=v, arms=';'.join(r_all.arm), movers=';'.join(mv.arm),
+                        best=';'.join(b.arm for b in bests), no_control=';'.join(b.arm for b in none_free + none_cost),
+                        unscored=pending))
     return pd.DataFrame(out)
 
 
@@ -1310,7 +1392,7 @@ def part_score(log=print) -> dict:
     by = {r['arm']: r for r in rows}
     spec_rows = []
     for a, spec in ARMS.items():
-        ctl = [c for c in spec.control if by.get(c, {}).get('scored')]
+        ctl = [c for c in controls_of(a) if by.get(c, {}).get('scored')]
         if not by[a].get('scored') or not ctl:
             spec_rows.append(dict(specific=None, specific_strength=None, specific_coresponse=None,
                                   controls_read=''))
@@ -1354,7 +1436,7 @@ def local_apl_kws(wiring: str) -> dict:
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--part', required=True, choices=('lock', 'identity', 'read', 'score', 'list'))
-    ap.add_argument('--wave', default='1', help="--part read: 1, 1b (1c, 2, 3 gated)")
+    ap.add_argument('--wave', default='1', help="--part read: 1, 1b, a1 (amendment a1's controls; 1c, 2, 3 gated)")
     ap.add_argument('--arms', nargs='*', default=None, help="--part read: a subset of the wave's arms")
     ap.add_argument('--wirings', default=None, help="--part read: a comma-separated subset of T (default T's four)")
     ap.add_argument('--lane', default=None)
