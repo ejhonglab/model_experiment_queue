@@ -77,6 +77,13 @@ in monitor server"). Its text is written by a Fable subagent and rebuilt only on
 build_summary.py made), then
 `./venv/bin/python reports/save_report_copy.py outputs/_artifacts/calyx_organization/index.html calyx_organization --current current-calyx-organization.html`.
 
+The Report tab's view "Glomerulus-specific APL weights", after "Calyx organization effects", is the note page "Would many
+glomerulus-specific APL weights fit the KC data, and is the model's tuning too restrictive?", atlas's reply of 2026-12-14
+to questions Tom's boss raised, from the results on record (add_to_reports/glomerulus_apl_weights_qna.md; shown as a view
+at Tom's request, 2026-12-14). It is rebuilt only on request: build the page from that markdown with
+`reports/md_to_artifact.py` into outputs/_artifacts/note_glomerulus_apl_weights_qna/index.html, then
+`./venv/bin/python reports/save_report_copy.py outputs/_artifacts/note_glomerulus_apl_weights_qna/index.html note_glomerulus_apl_weights_qna --current current-glomerulus-apl-weights.html`.
+
 The Report tab's second view, "Short", beside "Summary" (Tom, 2026-11-30: "add a Short tab that condenses the main points into
 about a 5 minute read"), is the Summary condensed into 1,000 to 1,300 words, with its numbers as placeholders: no claim that the
 Summary does not make. Its text is written by a Fable subagent and rebuilt only on request, not at each completion:

@@ -20,16 +20,20 @@ answers_<questions file's stamp>__<YYYY-MM-DD_HHMMSS>.txt (`save_answers`; never
 body at most ANSWERS_MAX_BODY bytes, at most ANSWERS_MAX_FILES files per questions file).
 Everything else is read-only.
 
-Serves `/`, a page with two tabs: Report (the default; sub-tabs Summary, Experiments and
-mechanisms, Since the priority changes, Since Yang's new data and Questions for Yang: the latest
-copies of the summary, the report page, the page on what was learned since the main goal's last two
-changes, the page on what was learned from Yang's new data and the questions to Yang with their
+Serves `/`, a page with two tabs: Report (the default; sub-tabs Summary, Short, APL16 Summary,
+Experiments and mechanisms, Since the priority changes, Since Yang's new data, Recent weeks, Calyx
+organization effects, Glomerulus-specific APL weights and Questions for Yang: the latest copies of
+the summary, its condensed version, the summary as it stood on 2026-11-25, the report page, the page
+on what was learned since the main goal's last two changes, the page on what was learned from Yang's
+new data, the digest of the recent weeks' experiments, what was learned about the calyx's
+organization, the note on glomerulus-specific APL weights and the questions to Yang with their
 answer form, in the shared directory's reports/ (`REPORTS`), each in its own frame, never reloaded
 by themselves: a note offers a reload when a newer copy is saved) and Monitor (`/monitor`, the
 dashboard; it updates itself in place, without a page reload, and not while it is hidden or anything
 is full screen; query parameters `days`, `tokens` and `group` choose what the usage plots show).
-Also `/report/<view>` (the report files: `summary`, `experiments`, `since-priority-changes`,
-`since-yang-new-data`, `questions-for-yang`), `/report/E<n>_<short>.html` (an experiment's own page in
+Also `/report/<view>` (the report files: `summary`, `short`, `apl16-summary`, `experiments`,
+`since-priority-changes`, `since-yang-new-data`, `recent-weeks`, `calyx-organization`,
+`glomerulus-apl-weights`, `questions-for-yang`), `/report/E<n>_<short>.html` (an experiment's own page in
 reports/, which the experiment keys and the experiment list link to), `/api/reports` (the views' file
 names and times),
 `/api/state` (the dashboard's data as JSON) and `POST /api/answers` (above).
@@ -796,6 +800,7 @@ REPORTS = {
     'since-yang-new-data': ("Since Yang's new data", 'current-since-yang-new-data.html'),
     'recent-weeks': ('Recent weeks', 'current-recent-weeks.html'),
     'calyx-organization': ('Calyx organization effects', 'current-calyx-organization.html'),
+    'glomerulus-apl-weights': ('Glomerulus-specific APL weights', 'current-glomerulus-apl-weights.html'),
     # its page has a form whose answers POST /api/answers saves (ANSWERS_DIR, below)
     'questions-for-yang': ('Questions for Yang', 'current-questions-for-yang.html'),
 }
@@ -804,7 +809,8 @@ REPORTS = {
 # link to them with relative links (reports/md_to_artifact.py, experiment_pages)
 EXPERIMENT_PAGE = re.compile(r'E\d+_[a-z0-9_]+\.html')
 # a note's page in <shared>/reports/ (save_report_copy.py's note_<short>.html), served the same way at
-# /report/<name> as a direct link; nothing links to it and it is not a Report view
+# /report/<name> as a direct link; nothing links to it, and it is a Report view only through a
+# current-*.html link in REPORTS (as 'glomerulus-apl-weights' is)
 NOTE_PAGE = re.compile(r'note_[a-z0-9_]+\.html')
 # added to each report page served: links to other sites open in a new browser tab, not in the frame,
 # and so do the links to experiments' pages from a page shown in the Report tab's frame (the view

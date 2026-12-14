@@ -11,19 +11,29 @@ session records there current, and each host's `<host>_status.md` supplies the r
 ## Viewing it
 
 Open **http://hal:17486** on any computer on the lab network. The page has two tabs, chosen in
-the bar at the top (the address remembers the view: `#summary`, `#experiments`,
-`#since-priority-changes`, `#since-yang-new-data`, `#questions-for-yang`, `#monitor`):
+the bar at the top (the address remembers the view: `#summary`, `#short`, `#apl16-summary`,
+`#experiments`, `#since-priority-changes`, `#since-yang-new-data`, `#recent-weeks`,
+`#calyx-organization`, `#glomerulus-apl-weights`, `#questions-for-yang`, `#monitor`):
 
 - **Report** (the default), with its sub-tabs: **Summary**, the latest all-experiments summary,
+  **Short**, the summary condensed into about a 5 minute read,
   **APL16 Summary**, the summary as it was organized around the APL effect until 2026-11-25 (kept as it
   stood then, rebuilt only on request),
   **Experiments and mechanisms**, the report page with the experiment list, **Since the
   priority changes**, what was learned since the last two changes of the main goal, **Since
   Yang's new data**, what was learned from Yang's new data, by type of data, with what remains to
-  be checked (both snapshots, rebuilt only on request), and **Questions for Yang**, the queue's open
+  be checked, **Recent weeks**, a digest of the experiments of the recent weeks, **Calyx
+  organization effects**, what was learned about the ideas on the calyx's organization that Tom's
+  boss raised, **Glomerulus-specific APL weights**, the note on whether many glomerulus-specific
+  APL weights would fit the KC data and whether the model's tuning is too restrictive (all
+  snapshots, rebuilt only on request), and **Questions for Yang**, the queue's open
   questions about Yang's recordings with a form to answer them ("Answers to the questions" below).
-  They are the files `reports/current-summary.html`, `reports/current-apl16-summary.html`, `reports/current-report.html`,
-  `reports/current-since-priority-changes.html`, `reports/current-since-yang-new-data.html` and
+  They are the files `reports/current-summary.html`, `reports/current-short.html`,
+  `reports/current-apl16-summary.html`, `reports/current-report.html`,
+  `reports/current-since-priority-changes.html`, `reports/current-since-yang-new-data.html`,
+  `reports/current-recent-weeks.html`, `reports/current-calyx-organization.html`,
+  `reports/current-glomerulus-apl-weights.html` (a link to the note's page,
+  `reports/note_glomerulus_apl_weights_qna.html`) and
   `reports/current-questions-for-yang.html` in the shared directory, the copies
   `save_report_copy.py` keeps current (`REPORTS` in `server.py` lists them; a new view needs only
   an entry there). Until a copy is saved, a view says so. Each is shown in its own frame, as
