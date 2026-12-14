@@ -217,6 +217,9 @@ PARAMS_TABLES = {
     # E178: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv and
     # score_*.csv tables are the reads' records and readings
     'E178_additive_term_pulses': ('variants.csv',),
+    # E180: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv and
+    # score_*.csv tables are the reads' records and readings
+    'E180_building_inhibition': ('variants.csv',),
     # E181: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv and
     # score_*.csv tables are the reads' records and readings
     'E181_bound_and_depletion_terms': ('variants.csv',),
@@ -412,6 +415,16 @@ IN_PLACE = {
                                   'definitions are in the lock (results/E178_additive_term_pulses/lock.json), the '
                                   'identities are records in results/E178_additive_term_pulses/identity_<code '
                                   'digest>.json'),
+    'E180_building_inhibition': ('every read in read/ (tag <arm>_<panel>_<wiring>; the arm a base of E175\'s, family '
+                                 '(the unrefitted family) or fitted (E136\'s A1 at its classed point), with APL\'s time '
+                                 'constant slowed, -taum1 / -taum3 (apl_taum 1 s / 3 s for olfsysm\'s 0.05 s; apl_taum in '
+                                 'params.csv), both response rates held again; the panel megamat at 3 s or apl16 at 2 s; '
+                                 'the wiring P3, P4, M2 or M3), in E175\'s layout (every stage over each named window, '
+                                 'APL\'s activity by window, the spike times); the bases\' reads are E175\'s, in E175\'s '
+                                 'archive; step 0 (experiments/E180_step0.py) ran no mushroom-body simulation and saved '
+                                 'no run; the definitions are in the lock (results/E180_building_inhibition/lock.json), '
+                                 'the identities are records in results/E180_building_inhibition/identity_<code '
+                                 'digest>.json; olfsysm cde8ac3'),
     'E181_bound_and_depletion_terms': ('every read in read/ (tag <arm>_<panel>_<wiring>; the arm a base, fitted '
                                        '(E136\'s A1 at its classed point) or BK-a3141-g1 (E174\'s cell BK_a3141_g1, '
                                        'the fitted model\'s calyx at the additive term 3141, E178\'s arm), with '

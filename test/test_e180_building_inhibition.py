@@ -908,6 +908,14 @@ def test_variant_names():
     assert M.dirs_of('family') == P.read_dirs() and 'apl_taum' in M.VARIANT_COLUMNS
 
 
+def test_archive_registers_e180():
+    from archive_tools import archive_model_outputs as A
+    assert A.PARAMS_TABLES[M.EXPERIMENT] == ('variants.csv',)
+    assert M.EXPERIMENT in A.IN_PLACE and 'read/' in A.IN_PLACE[M.EXPERIMENT]
+    # APL's time constant and the pulse are among params.csv's columns
+    assert {'apl_taum', 'pulse'} <= set(A.PARAM_COLS)
+
+
 # ---------------------------------------------------------------------------
 # the rulings on the lock's open points (notes/E180_rulings_draft.md, section 3, edits 1 to 7)
 
