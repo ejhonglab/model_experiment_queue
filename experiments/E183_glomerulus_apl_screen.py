@@ -318,6 +318,9 @@ STATEMENTS: Tuple[str, ...] = (
     "Wave 1b's 'Cv at the three other sites' are APL->KC, bouton->APL and KC->APL; 'one X8 draw at APL->KC' is X8a; "
     "the controls at APL->KC are P and X8a, read in wave 1b, so wave 1's C and E at APL->KC wait on 1b for 'specific'.",
     "The identity (part I) is read on P3 for the family (the entry) and for K0 beside; a K arm's reads wait on K0's.",
+    "Megamat's stage error and each stage's, as the classes read them: the mean over T's four wirings of the "
+    "per-wiring values against the held-out half (E136's 'mean' row; the family's 1.049, the entry's number); the "
+    "error of the wirings' mean views (E136's 'common', the family's 1.033) is reported beside.",
     "The co-response is recorded at read time on the run in memory (E161's coresponse, record and matched) and read "
     "again by the score from the saved runs.",
 )
@@ -1114,7 +1117,8 @@ def _sd(x) -> float:
 def strength_classes(arm_vals: Mapping[str, Mapping[str, float]], base_vals: Mapping[str, Mapping[str, float]],
                      arm_common: Mapping[str, float], base_common: Mapping[str, float]) -> dict:
     """'moves_strength' and 'costs' of an arm against its base (pure): `*_vals` per wiring {'stage': ...}, `*_common`
-    the stage error and each stage's over the wirings ({'stage', <stage>...})."""
+    the stage error and each stage's that the classes read ({'stage', <stage>...}: in the score the mean over T's
+    wirings of the per-wiring values, E136's 'mean' row, the family's 1.049 on T against the held-out half)."""
     ws = [w for w in arm_vals if w in base_vals]
     d = [float(arm_vals[w]['stage']) - float(base_vals[w]['stage']) for w in ws]
     se = _sd(d) / np.sqrt(len(d)) if len(d) > 1 else float('nan')
@@ -1228,7 +1232,7 @@ def part_score(log=print) -> dict:
     lock = require_lock(check_git=False)
     stages = F0.LOSS_STAGES
     names = {'F': F0.FAMILY, 'K': 'K0'}
-    vals, common, co = {}, {}, {}
+    vals, common, level, co = {}, {}, {}, {}
     with _family_module() as F, F.paths(out=out_dir()):
         E161.register_arms(F, ['K0'])
         for a in ARMS:
@@ -1240,13 +1244,15 @@ def part_score(log=print) -> dict:
                     continue
                 vals[name] = F.megamat_values(sc, stages, F.T_WIRINGS)
                 common[name] = dict(stage=float(sc['stage_error']), **{s: float(sc[f'{s}_error']) for s in stages})
+                level[name] = {k: float(np.mean([vals[name][w][k] for w in F.T_WIRINGS])) for k in ('stage', *stages)}
                 co[name] = {}
                 for w in F.T_WIRINGS:
                     run = F.load_read(F.ReadPoint(name, PANEL, w, 'held'))
                     c = E161.coresponse(run, CO_READING, w)
                     co[name][w] = dict(error=float(c['error']), matched_error=float(c['matched_error']),
                                        value=float(c['value']))
-                log(f"E183 score {name}: stage error {common[name]['stage']:.4f}")
+                log(f"E183 score {name}: megamat stage error {level[name]['stage']:.4f} (mean over T's wirings; "
+                    f"of the wirings' mean views {common[name]['stage']:.4f})")
         finally:
             for a in ARMS:
                 F.VARIANT_LOADERS.pop(a, None)
@@ -1258,10 +1264,12 @@ def part_score(log=print) -> dict:
                                                              .get(PANEL, '?') for q in spec.parts))
         b = names[spec.base]
         if a in common and b in common:
-            r.update(stage_error=common[a]['stage'], stage_error_base=common[b]['stage'],
-                     **strength_classes(vals[a], vals[b], common[a], common[b]), **co_classes(co[a], co[b]))
+            r.update(stage_error=level[a]['stage'], stage_error_base=level[b]['stage'],
+                     stage_error_common=common[a]['stage'], stage_error_common_base=common[b]['stage'],
+                     **{f'{st}_error': level[a][st] for st in stages},
+                     **strength_classes(vals[a], vals[b], level[a], level[b]), **co_classes(co[a], co[b]))
             if spec.base == 'K':
-                r.update(stands_in_of(common[a], common[names['F']], co[a], co[names['F']]))
+                r.update(stands_in_of(level[a], level[names['F']], co[a], co[names['F']]))
         rows.append(r)
     df = pd.DataFrame(rows)
     by = {r['arm']: r for r in rows}
@@ -1289,9 +1297,9 @@ def part_score(log=print) -> dict:
     _write_csv(flat, 'score_arms.csv')
     _write_csv(sites, 'score_sites.csv')
     res = dict(lock_sha256=lock['sha256'], time=_now(), host=_host(), classes=CLASSES, screen_rule=SCREEN_RULE,
-               common=common, coresponse=co, sites=sites.to_dict(orient='records'), **_commits())
+               level=level, common=common, coresponse=co, sites=sites.to_dict(orient='records'), **_commits())
     _write_json(out_dir() / 'score.json', res)
-    show = [c for c in ('arm', 'wave', 'scored', 'd_stage', 'se', 'stages_worse', 'co_error', 'co_error_base',
+    show = [c for c in ('arm', 'wave', 'scored', 'stage_error', 'd_stage', 'se', 'stages_worse', 'co_error', 'co_error_base',
                         'n_record', 'n_matched', 'moves_strength', 'moves_coresponse', 'costs', 'specific',
                         'stands_in', 'clean_megamat') if c in df.columns]
     log(df[df.scored][show].to_string(index=False))
