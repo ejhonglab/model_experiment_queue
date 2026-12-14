@@ -202,3 +202,30 @@ What it changes:
   option is written for it. E180's outcome (c) stands as olfsysm starts APL.
 - The open question to Yang in E180's note and the Summary's pending section is answered: Tom declined it. A build-up
   of inhibition through APL is treated as closed.
+
+## 2026-12-14 11:20, Tom (atlas's terminal): per-glomerulus gains to and from APL may be fitted, and come first
+
+Tom's words: "i thought i had lifted the hold on per-glomerulus parameters sometime last week, but this morning one of
+you mentioned this hold again. i'm totally fine with the per-glomerulus gains (both at boutons and at claws, and in
+either to/from APL direction). [...] i think we should try combinations of these per-glomerulus parameters along with
+local APL and anything else that could be expected to support the kinds of mechanisms / approaches you describe in your
+report from this morning on my bosses idea. have a planner come up with experiments to quickly iterate on and rule out
+certain combinations, if possible." Then: "make those the experiments the priority over everything else, including
+pausing/stopping running experiments if needed".
+
+Context: the lift of 2026-12-07 11:03 kept every limit of docs/main_goal.md, among them "no search of many free input
+factors across odors or glomeruli", and the few-parameter rule for the stages after the PN dendrites. atlas's note of
+that morning (add_to_reports/glomerulus_apl_weights_qna.md) cited it as a hold on per-glomerulus APL weights. Tom's
+boss had asked whether per-glomerulus (and glomerulus-combination) APL weights would let the model reach the flies'
+KC tuning.
+
+What it changes:
+- Per-glomerulus gains at the PN boutons and the KC claws, to or from APL (APL->bouton, bouton->APL, APL->KC by the
+  glomeruli of a KC's claws, KC->APL likewise), are not "input factors" under the limit: they may be fitted and
+  searched, alone or in combination with a local APL, the breadth weighting and the other forms. The usual tests stay:
+  held-out wirings, flies and panels, a control fit to odor-permuted flies, and the realism bands.
+- These experiments come first in the queue, over everything else; running experiments may be paused or stopped for
+  them.
+- The limit stands for ORN input factors by odor or glomerulus. The megamat input search (E117) stays held, as
+  recommended: it searches many free input factors, which Tom set aside on 2026-11-19, and it was written for ρ on
+  odor-odor distances on the APL16 panel, a target the stage target has replaced.

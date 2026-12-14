@@ -697,7 +697,9 @@ In short:
   ORN input solved so that the model's PN stage returns recorded data is an inversion, not a search, and is allowed
   beside permuted-label controls); only Pratyush's hemibrain and male CNS ("Connectome data"); no bouton identities
   from position or tuning; only Yang's processed products; Remy's processed data without the bouton fly 2022-10-21
-  fly02; the concentration and mixture rules ("Data from Remy and Yang").
+  fly02; the concentration and mixture rules ("Data from Remy and Yang"). Per-glomerulus gains at the PN boutons
+  and the KC claws, to or from APL, are not input factors: they may be fitted and searched, in combination with a
+  local APL and the other forms, and those experiments come first in the queue (Tom, 2026-12-14).
 - **The megamat input search (E117) stays held,** and is never brought up without the recommendation that it stay held
   (Tom, 2026-11-29 22:14). Every mention of it as held, open or not run says so with the reasons: it searches many free
   input factors, which Tom set aside on 2026-11-19, and it was written for ρ on odor-odor distances on the APL16 panel,
