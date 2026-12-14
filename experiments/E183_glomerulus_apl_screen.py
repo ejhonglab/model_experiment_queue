@@ -38,7 +38,7 @@ the set); 'raw', the scores as written (B). A part's sign -1 reverses the profil
 Arms (ARMS): waves 1 (14 arms, 56 reads) and 1b (25 arms, 100 reads) as the Second addendum orders them; a read is an
 arm on one of T's wirings with megamat's input, '<arm>_megamat_<wiring>'. Waves 1c, 2 and 3 are gated on wave 1's
 score, and their arms go into the lock (rewritten before any of their reads) when the score names them. Amendment a1
-(AMENDMENTS, 2026-12-14 15:50) adds wave 'a1': F-P-aplkc-d2 and F-X8a-aplkc-x4, the controls of F-C-aplkc-d2 and
+(AMENDMENTS, 2026-12-14 15:47) adds wave 'a1': F-P-aplkc-d2 and F-X8a-aplkc-x4, the controls of F-C-aplkc-d2 and
 F-E-aplkc-x4 (AMENDMENT_CONTROLS), 8 reads.
 
 Parts (CLI `--part`):
@@ -230,7 +230,7 @@ _ARMS: List[ArmSpec] = [
     ArmSpec('K-BC-aplkc', 'K', (Part('B', 'aplkc', 'raw'), Part('C', 'aplkc', 'd1')), '1b', 'replacement',
             description='K0 with B and with C at APL->KC at dose 1, the two factors multiplied'),
     _arm('F', 'P', 'aplkc', 'd1', '1b', 'control'),
-    # amendment a1 (2026-12-14 15:50, AMENDMENTS): the controls of the free co-response mover and of E's dose at APL->KC
+    # amendment a1 (2026-12-14 15:47, AMENDMENTS): the controls of the free co-response mover and of E's dose at APL->KC
     _arm('F', 'P', 'aplkc', 'd2', 'a1', 'control'),
     _arm('F', 'X8_1', 'aplkc', 'x4', 'a1', 'control', name='F-X8a-aplkc-x4'),
 ]
@@ -243,7 +243,7 @@ AMENDMENT_CONTROLS: Dict[str, Tuple[str, ...]] = {
 }
 # amendments to the lock after its first reads (each a dict: id, when, by whom, what, why, what it gates), in order
 AMENDMENTS: Tuple[dict, ...] = (
-    dict(id='a1_controls_at_aplkc', when='2026-12-14 15:50',
+    dict(id='a1_controls_at_aplkc', when='2026-12-14 15:47',
          by="atlas's Opus code subagent (claude-opus-5-5), at the brief of atlas's queue session (15:46)",
          what=("Two control arms, wave 'a1' (8 reads on T): F-P-aplkc-d2, P (C permuted) at APL->KC at dose 2, the "
                "same rule as F-C-aplkc-d2 on P's file; and F-X8a-aplkc-x4, X8_1 at APL->KC at x4, the control of "
