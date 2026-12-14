@@ -48,6 +48,7 @@ Parts (CLI `--part`):
   reads in its order, needing E183's part I (base F) exact; exits 75 above G after a read;
 - entries (no simulation): every saved megamat read's entries and constraint reading, cached under entries/, beside
   the lanes;
+- status (no simulation): the read list's state by base, site and stage;
 - identity (reads saved runs, no simulation): `read_entries` against E136's StageLoss on the base's saved S runs;
 - solve (no simulation): the sensitivity table, the solutions and the controls of a site (`--site`), solutions.json,
   sensitivity.csv, solutions.csv;
@@ -452,7 +453,11 @@ def free_glomeruli(wiring: str = 'real') -> List[str]:
 
 def glomerulus_drive() -> pd.Series:
     """Each glomerulus's mean ORN response over the stimuli on hand that megamat's read leaves out (E170's
-    `drive_keep('megamat')`, 27 stimuli)."""
+    `drive_keep('megamat')`, 27 stimuli); cached in results/.../drive_megamat.csv."""
+    cache = out_dir() / 'drive_megamat.csv'
+    if cache.exists():
+        d = pd.read_csv(cache)
+        return pd.Series(d['drive'].to_numpy(dtype=float), index=d['glomerulus'].astype(str), name='drive')
     from experiments import E161_kc_specific_gains as E161
     from experiments import E170_calyx_gains_fit as E170
     X, st = E161.on_hand()
@@ -462,7 +467,9 @@ def glomerulus_drive() -> pd.Series:
     if len(cols) != len(keep):
         raise RuntimeError(f'the drive keeps {len(keep)} stimuli, {len(cols)} found in the input')
     g = X.index.get_level_values('glomerulus') if 'glomerulus' in X.index.names else X.index
-    return pd.Series(X[cols].to_numpy(dtype=float).mean(axis=1), index=[str(x) for x in g], name='drive')
+    out = pd.Series(X[cols].to_numpy(dtype=float).mean(axis=1), index=[str(x) for x in g], name='drive')
+    pd.DataFrame(dict(glomerulus=out.index, drive=out.to_numpy())).to_csv(cache, index=False)
+    return out
 
 
 def zscore(x: pd.Series) -> pd.Series:
@@ -2204,10 +2211,29 @@ def part_score(site: str, base: str = BASE) -> dict:
     return out
 
 
+def part_status(log=print) -> pd.DataFrame:
+    """The read list's state by base, site and stage: listed, read (a row in a lane's reads table), claimed and not
+    read, waiting (no simulation)."""
+    rl = read_list()
+    if not len(rl):
+        log('E184: the read list is empty')
+        return rl
+    done = set(reads_table()['tag'].astype(str))
+    claims = out_dir() / 'claims'
+    rl = rl.assign(read=rl['tag'].astype(str).isin(done),
+                   claimed=[(claims / str(t)).exists() for t in rl['tag']])
+    tab = rl.groupby(['base', 'site', 'stage'], sort=False).agg(listed=('tag', 'size'), read=('read', 'sum'),
+                                                                 claimed=('claimed', 'sum'))
+    tab['in_hand'] = tab['claimed'] - tab['read']
+    log(tab.to_string())
+    return tab
+
+
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--part', required=True,
-                    choices=['lock', 'launch', 'map', 'read', 'entries', 'identity', 'solve', 'points', 'score'])
+                    choices=['lock', 'launch', 'map', 'read', 'entries', 'identity', 'solve', 'points', 'score',
+                             'status'])
     ap.add_argument('--stage', default=None, help="map: x2|half; points: solutions|controls|record")
     ap.add_argument('--stages', nargs='*', default=None, help='read, entries: the read list stages to take')
     ap.add_argument('--site', default=None, choices=sorted(SITES))
@@ -2234,6 +2260,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         part_read(args.lane, args.stages, args.sites, args.reverse, args.reclaim, args.max_rss_gb)
     elif args.part == 'entries':
         part_entries(args.stages)
+    elif args.part == 'status':
+        part_status()
     elif args.part == 'identity':
         rec = identity_entries(base_runs(args.base, S_WIRINGS), 'fit')
         rec.update(time=_now(), host=_host(), **_commits())

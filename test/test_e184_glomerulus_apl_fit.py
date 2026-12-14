@@ -430,3 +430,15 @@ def test_launch_from_e183_score_arms():
     r = M.launch_rule(arms)
     # E at APL->bouton moves alone on megamat (not clean): not a site's move; the reversed C at KC->APL is
     assert r['mode'] == 'move' and r['sites'] == ['kcapl']
+
+
+def test_status(tmp_path, monkeypatch):
+    monkeypatch.setattr(M, 'DIRS', {'results': tmp_path / 'res', 'local': tmp_path / 'loc'})
+    rows = M.map_rows('aplkc', ['DM2', 'VM2'], M.MAP_DOSE)
+    M.append_reads(rows)
+    (M.out_dir() / 'claims' / rows[0]['tag']).mkdir(parents=True)
+    pd.DataFrame([dict(tag=rows[1]['tag'])]).to_csv(M.out_dir() / 'reads_h_h-1.csv', index=False)
+    (M.out_dir() / 'claims' / rows[1]['tag']).mkdir(parents=True)
+    tab = M.part_status(log=lambda *a, **k: None)
+    r = tab.loc[('F', 'aplkc', 'map')]
+    assert (r['listed'], r['read'], r['claimed'], r['in_hand']) == (4, 1, 2, 1)
