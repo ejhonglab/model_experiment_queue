@@ -185,3 +185,20 @@ What it changes:
   directions look more promising. Its first condition (the onset-race experiment's step 1, E121) can no longer be met.
 - Work that needs the older megamat soma flies (E159's 14; asking Remy for their traces) or Yang's older APL16
   recordings outside olfdb is tabled.
+
+## 2026-12-13 21:52, Tom (atlas's terminal): the slowed APL is not read again with APL settled before the odor
+
+Tom's words: "ok then don't run the slowed APL". Context: an inhibition that builds during the pulse (E180) closed a
+build-up through APL at time constants of 1 s and 3 s, as olfsysm starts APL (at 0, 0.5 s before the odor). Its note
+and placement left open, for Yang or Tom, whether to read the slowed APL again with APL settled before the odor (a
+longer run before the onset, a pyolfsysm keyword; or the time constant slowed from the onset only, an olfsysm option
+off by default; either a new proposal of 32 reads). atlas recommended not to: by E180's estimate APL's own settling is
+at least its whole rise at three arms of four, so a settled APL would most likely build less and fall less; no
+measurement supports a 1 s or 3 s APL (APL's recordings, E103, show no build-up over seconds); and the holds already
+raise APL's weight 2.6 to 7.8 times.
+
+What it changes:
+- No proposal reads the slowed APL with APL settled before the odor, by either route; no pyolfsysm keyword or olfsysm
+  option is written for it. E180's outcome (c) stands as olfsysm starts APL.
+- The open question to Yang in E180's note and the Summary's pending section is answered: Tom declined it. A build-up
+  of inhibition through APL is treated as closed.
