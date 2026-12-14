@@ -25,9 +25,10 @@ of parts on one cell is the product of the parts' factors, divided by its mean.
 
 Profiles (`load_profile`): results/E183_glomerulus_apl_screen/profiles/<NAME>.csv, one row per glomerulus, columns
 'glomerulus' and 'score' (a glomerulus not listed scores 0), with an optional 'site' column (a SITES key, or 'any' or
-empty) restricting a row to one site. Step 0 (a separate subagent) writes B, C, Cv, P and R; this runner writes the
-rule-made sets E, D_megamat, X8a and X8b (`write_rule_profiles`), each at 1 on its eight glomeruli. The lock records
-every profile's sha256, and a read refuses a profile whose file is not the lock's.
+empty) restricting a row to one site. Step 0 (analyses/E183_step0.py) writes them all, with profiles.json (each
+one's rule, its clean panels and records): B, C, Cv, P and R, and the sets E, D_megamat, X8_1 and X8_2 at 1 on their
+eight glomeruli. The lock records every profile's sha256 and profiles.json's, and a read refuses a profile whose file
+is not the lock's.
 
 Doses (DOSES): 'd1' and 'd2', the scores times the one multiplier that makes the factor's 90th over 10th percentile 4 or
 16 over the site's units (KCs for the KC forms, claws, boutons; `dose_scale`), per wiring; 'x2' and 'x4', a set's
@@ -39,7 +40,6 @@ arm on one of T's wirings with megamat's input, '<arm>_megamat_<wiring>'. Waves 
 score, and their arms go into the lock (rewritten before any of their reads) when the score names them.
 
 Parts (CLI `--part`):
-- profiles: writes the rule-made profiles (E, D_megamat, X8a, X8b) under profiles/ (no simulation);
 - lock: experiments/E183_lock.json and results/.../lock.json, byte-identical (`lock_contents`); commit it before any
   read; `--allow-missing NAME ...` locks with step 0's profiles not yet written (their arms refuse until the lock is
   written again with them, which keeps every other entry);
@@ -56,7 +56,6 @@ provenance_read_<host>_<lane>.json, claims/, score_*.csv, score.json); runs in o
 (E134's step-3 layout) with <tag>_factors.parquet (per KC) and <tag>_boutons.parquet (per bouton).
 
 Usage (from the repository root):
-    ./venv/bin/python -u -m experiments.E183_glomerulus_apl_screen --part profiles
     ./venv/bin/python -u -m experiments.E183_glomerulus_apl_screen --part lock
     OMP_NUM_THREADS=8 OMP_THREAD_LIMIT=8 MALLOC_ARENA_MAX=4 PYTHONUNBUFFERED=1 nice -n 10 ./venv/bin/python -u \\
         -m experiments.E183_glomerulus_apl_screen --part identity
@@ -132,16 +131,11 @@ QUANTILES: Tuple[float, float] = (0.1, 0.9)
 # each percentile a unit's own value, so that it commutes with the factor's exp
 QUANTILE_METHOD = 'inverted_cdf'
 
-# the rule-made sets
-E_SET: Tuple[str, ...] = ('DM2', 'VM2', 'DM1', 'DM6', 'VM7d', 'DM4', 'VM3', 'VA2')   # E75.E15_EIGHT
-D_SIZE = 8
-X8_SEED = 183
-X8_DRAWS: Dict[str, int] = {'X8a': 1, 'X8b': 2}
-X8_TOL = 0.10            # the draw's summed claws within 10 % of E's
-X8_MAX_TRIES = 200000
-DRIVEN_MIN_CLAWS = 20    # the driven glomeruli: ORN data in the lab's input and 20 or more claws on the hemibrain
-RULE_PROFILES: Tuple[str, ...] = ('E', 'D_megamat', 'X8a', 'X8b')
-STEP0_PROFILES: Tuple[str, ...] = ('B', 'C', 'Cv', 'P', 'R')
+# the profiles step 0 writes (analyses/E183_step0.py): the graded ones and the sets (E is E75.E15_EIGHT)
+E_SET: Tuple[str, ...] = ('DM2', 'VM2', 'DM1', 'DM6', 'VM7d', 'DM4', 'VM3', 'VA2')
+SET_PROFILES: Tuple[str, ...] = ('E', 'D_megamat', 'X8_1', 'X8_2')
+STEP0_PROFILES: Tuple[str, ...] = ('B', 'C', 'Cv', 'P', 'R') + SET_PROFILES
+PROFILES_RECORD = 'profiles.json'
 
 
 @dataclass(frozen=True)
@@ -202,7 +196,7 @@ _ARMS: List[ArmSpec] = [
     _arm('F', 'C', 'boutonapl', 'd1', '1'),
     _arm('F', 'Cv', 'aplbouton', 'd1', '1', control=('F-P-aplbouton-d1',)),
     _arm('F', 'P', 'aplbouton', 'd1', '1', 'control'),
-    _arm('F', 'X8a', 'aplbouton', 'x2', '1', 'control'),
+    _arm('F', 'X8_1', 'aplbouton', 'x2', '1', 'control', name='F-X8a-aplbouton-x2'),
     _arm('F', 'E', 'aplkc', 'x2', '1', control=('F-X8a-aplkc-x2',)),
     _arm('F', 'E', 'kcapl', 'x2', '1'),
     _arm('F', 'C', 'kcapl', 'd1', '1'),
@@ -222,8 +216,8 @@ _ARMS: List[ArmSpec] = [
     _arm('F', 'D_megamat', 'aplbouton', 'x2', '1b', name='F-D-aplbouton-x2',
          control=('F-X8a-aplbouton-x2', 'F-X8b-aplbouton-x2')),
     _arm('F', 'D_megamat', 'aplkc', 'x2', '1b', name='F-D-aplkc-x2', control=('F-X8a-aplkc-x2',)),
-    _arm('F', 'X8b', 'aplbouton', 'x2', '1b', 'control'),
-    _arm('F', 'X8a', 'aplkc', 'x2', '1b', 'control'),
+    _arm('F', 'X8_2', 'aplbouton', 'x2', '1b', 'control', name='F-X8b-aplbouton-x2'),
+    _arm('F', 'X8_1', 'aplkc', 'x2', '1b', 'control', name='F-X8a-aplkc-x2'),
     _arm('F', 'C', 'aplbouton', 'd2', '1b'),
     _arm('F', 'C', 'aplkc', 'd2', '1b'),
     _arm('F', 'C', 'boutonapl', 'd2', '1b'),
@@ -239,18 +233,20 @@ ARMS: Dict[str, ArmSpec] = {a.name: a for a in _ARMS}
 WAVES: Dict[str, Tuple[str, ...]] = {w: tuple(a.name for a in _ARMS if a.wave == w) for w in ('1', '1b')}
 GATED_WAVES: Tuple[str, ...] = ('1c', '2', '3')
 
-# the panels that hold an odor a profile was chosen on (the Second addendum's table A; B, R and P beside it)
+# the panels that hold an odor a profile was chosen on (the Second addendum's table A), where step 0's profiles.json
+# gives none (the lock takes profiles.json's 'clean' where it gives one)
 CLEAN: Dict[str, Dict[str, str]] = {
-    'E': dict(megamat='not clean: holds all six odors, other flies', validation2='clean', apl16='where chosen'),
-    'C': dict(megamat='where chosen', validation2='clean', apl16='not clean: 12 shared odors'),
-    'Cv': dict(megamat='clean', validation2='where chosen', apl16='shares 4 odors'),
-    'D_megamat': dict(megamat='clean', validation2='clean', apl16='clean'),
-    'X8a': dict(megamat='control', validation2='control', apl16='control'),
-    'X8b': dict(megamat='control', validation2='control', apl16='control'),
+    'E': dict(megamat='not clean (holds all six ester odors)', validation2='clean', apl16='where chosen'),
+    'C': dict(megamat='where chosen', validation2='clean', apl16='not clean (12 shared odors)'),
+    'Cv': dict(megamat='clean', validation2='where chosen', apl16='not clean (shares 4 odors)'),
+    'D_megamat': dict(megamat='clean', validation2="not clean (chosen on validation2's other odors)",
+                      apl16='not clean (chosen on its four validation2 odors)'),
+    'X8_1': dict(megamat='control', validation2='control', apl16='control'),
+    'X8_2': dict(megamat='control', validation2='control', apl16='control'),
     'P': dict(megamat='control', validation2='control', apl16='control'),
-    'R': dict(megamat="where chosen: megamat's fit half of the flies", validation2='clean', apl16='not clean'),
-    'B': dict(megamat='no fly value and no odor choice (the breadth over the APL16 input)',
-              validation2='as megamat', apl16='the breadth is taken over this input'),
+    'R': dict(megamat="where chosen (megamat's fit half of the flies)", validation2='clean', apl16='not clean'),
+    'B': dict(megamat='not clean (b holds 12 megamat odors)', validation2='not clean (b holds 4 validation2 odors)',
+              apl16='where chosen'),
 }
 
 # the bars (E139's and the entry's)
@@ -312,15 +308,13 @@ STATEMENTS: Tuple[str, ...] = (
     "product divided by its mean.",
     "C reversed ('Cr'): the scores times -1 at dose 1 (the same multiplier as C's, since the percentile spread is "
     "symmetric).",
-    "The driven glomeruli: those with ORN data in the lab's input (E134's panel_input rows) and 20 or more claws on "
-    "the hemibrain wiring (E184's definition).",
-    "X8 (two draws, X8a and X8b): eight driven glomeruli outside E, drawn uniformly with numpy's default_rng([183, "
-    "draw]) until their summed claws on the hemibrain are within 10 % of E's (rejection sampling, at most 200000 "
-    "tries).",
-    "D_megamat: the eight driven glomeruli with the largest mean ORN response over the stimuli on hand (E161's "
-    "on_hand) that megamat leaves out, mixtures excluded (ties by name).",
+    "Every profile, the sets included (E, D_megamat, X8_1 and X8_2: X8 within 5 % of E's summed claws on the "
+    "hemibrain), is step 0's file (analyses/E183_step0.py), its rule in profiles.json, whose sha256 the lock records. "
+    "The arms name X8_1 'X8a' and X8_2 'X8b'.",
     "'Specific' for X8's two draws at APL->bouton: beyond both draws. The arms at x4 and the R/Cv arms at sites "
-    "with no control read carry 'no control read'.",
+    "with no control read carry 'no control read'. Before every control is read, 'specific' is read against the "
+    "controls read so far, named in the score's controls_read; a site's verdict is 'so far' while any of its arms "
+    "is unscored.",
     "Wave 1b's 'Cv at the three other sites' are APL->KC, bouton->APL and KC->APL; 'one X8 draw at APL->KC' is X8a; "
     "the controls at APL->KC are P and X8a, read in wave 1b, so wave 1's C and E at APL->KC wait on 1b for 'specific'.",
     "The identity (part I) is read on P3 for the family (the entry) and for K0 beside; a K arm's reads wait on K0's.",
@@ -542,93 +536,6 @@ def write_profile(name: str, scores: Mapping[str, float], root: Optional[Path] =
     if note:
         (root / f'{name}.md').write_text(note.rstrip() + '\n')
     return p
-
-
-def claws_per_glomerulus(W: pd.DataFrame) -> pd.Series:
-    """Claws per glomerulus of a claw x bouton wiring (E75's `claw_glomeruli`)."""
-    from experiments import E75_glomerulus_apl_profile as E75
-    return E75.claw_glomeruli(W).value_counts().sort_index()
-
-
-def driven_glomeruli(lab_glomeruli: Sequence[str], claws: pd.Series, min_claws: int = DRIVEN_MIN_CLAWS) -> List[str]:
-    """The glomeruli with ORN data (`lab_glomeruli`) and `min_claws` or more claws, sorted."""
-    c = claws.reindex(list(lab_glomeruli)).fillna(0)
-    return sorted(str(g) for g in c.index[c >= min_claws])
-
-
-def draw_x8(driven: Sequence[str], claws: pd.Series, draw: int, members: Sequence[str] = E_SET, tol: float = X8_TOL,
-            seed: int = X8_SEED, max_tries: int = X8_MAX_TRIES) -> Tuple[List[str], dict]:
-    """Eight of `driven` outside `members`, drawn uniformly with default_rng([seed, draw]) until their summed claws
-    (`claws`) are within `tol` of the members'; where no draw of `max_tries` is, the closest of them (the record's
-    'within_tol' False). Returns (the glomeruli sorted, a record)."""
-    pool = sorted(g for g in driven if g not in set(members))
-    target = float(claws.reindex(list(members)).fillna(0).sum())
-    c = claws.reindex(pool).fillna(0).to_numpy(dtype=float)
-    rng = np.random.default_rng([int(seed), int(draw)])
-    best, best_d = None, np.inf
-    for i in range(int(max_tries)):
-        pick = rng.choice(len(pool), size=len(members), replace=False)
-        s = float(c[pick].sum())
-        if abs(s - target) <= tol * target:
-            gs = sorted(pool[j] for j in pick)
-            return gs, dict(seed=[int(seed), int(draw)], tries=i + 1, claws=s, target=target, tol=tol,
-                            pool=len(pool), within_tol=True)
-        if abs(s - target) < best_d:
-            best, best_d = (pick, s), abs(s - target)
-    gs = sorted(pool[j] for j in best[0])
-    return gs, dict(seed=[int(seed), int(draw)], tries=int(max_tries), claws=best[1], target=target, tol=tol,
-                    pool=len(pool), within_tol=False)
-
-
-def most_driven(orn: pd.DataFrame, driven: Sequence[str], n: int = D_SIZE) -> Tuple[List[str], pd.Series]:
-    """The `n` glomeruli of `driven` with the largest mean over `orn`'s columns (glomeruli x stimuli; ties by name);
-    (the glomeruli sorted, the means)."""
-    g = orn.index.get_level_values('glomerulus') if 'glomerulus' in (orn.index.names or []) else orn.index
-    m = pd.Series(orn.to_numpy(dtype=float).mean(axis=1), index=pd.Index(np.asarray(g).astype(str)))
-    m = m.groupby(level=0).mean().reindex(list(driven)).dropna()
-    top = m.reset_index().set_axis(['g', 'm'], axis=1).sort_values(['m', 'g'], ascending=[False, True]).head(n)
-    return sorted(top.g.tolist()), m
-
-
-def left_out_input(panel: str = PANEL) -> Tuple[pd.DataFrame, List[str]]:
-    """The stimuli on hand (E161's `on_hand`) that `panel` leaves out, mixtures excluded: (glomeruli x stimuli, their
-    keys)."""
-    E161 = _e161()
-    X, st = E161.on_hand()
-    own = set(E161.panel_abbrevs(panel))
-    keep = [i for i, r in st.iterrows() if r.abbrev not in own and not E161.is_mixture(str(r.abbrev))]
-    return X.iloc[:, keep], [str(st.loc[i, 'key']) for i in keep]
-
-
-def write_rule_profiles(log=print) -> dict:
-    """E, D_megamat, X8a and X8b under profiles/ (at 1 on their glomeruli) from the hemibrain's claws and the lab's
-    input, with a record (rule_profiles.json)."""
-    from experiments import E134_population_baseline as B
-    from experiments import E83_cross_wiring_fit as E83
-    claws = claws_per_glomerulus(E83.wiring_parts('real')['W'])
-    lab = [str(g) for g in B.panel_input(PANEL).index.get_level_values(0)]
-    driven = driven_glomeruli(lab, claws)
-    missing = [g for g in E_SET if g not in driven]
-    if missing:
-        raise RuntimeError(f'E glomeruli not driven: {missing}')
-    rec = dict(driven=driven, n_driven=len(driven), claws=claws.reindex(driven).astype(int).to_dict(),
-               e_claws=int(claws.reindex(list(E_SET)).sum()), time=_now(), host=_host(), **_commits())
-    write_profile('E', {g: 1.0 for g in E_SET}, note="E75.E15_EIGHT, E14's eight shared-drive glomeruli, at 1.")
-    orn, keys = left_out_input(PANEL)
-    d, means = most_driven(orn, driven)
-    rec['D_megamat'] = dict(glomeruli=d, stimuli=keys, n_stimuli=len(keys), means=means.round(6).to_dict())
-    write_profile('D_megamat', {g: 1.0 for g in d},
-                  note=f"The eight driven glomeruli most driven over the {len(keys)} stimuli on hand that megamat "
-                       "leaves out, mixtures excluded, at 1.")
-    for name, draw in X8_DRAWS.items():
-        gs, r = draw_x8(driven, claws, draw)
-        rec[name] = dict(glomeruli=gs, **r)
-        write_profile(name, {g: 1.0 for g in gs},
-                      note=f"Eight driven glomeruli outside E, matched to E's summed claws within 10 %, draw {draw}.")
-    _write_json(profiles_dir() / 'rule_profiles.json', rec)
-    log(f"E183 profiles: {len(driven)} driven glomeruli; D {d}; X8a {rec['X8a']['glomeruli']}; "
-        f"X8b {rec['X8b']['glomeruli']}")
-    return rec
 
 
 # ---------------------------------------------------------------------------
@@ -1092,13 +999,15 @@ def _same_arms(lock: Mapping) -> None:
 
 def lock_contents(allow_missing: Sequence[str] = ()) -> dict:
     """The definitions the lock fixes: the bases, sites, doses and arms with their waves, the profiles with their files'
-    sha256 (each of STEP0_PROFILES and RULE_PROFILES must be written, unless named in `allow_missing`), the rule-made profiles' record, the start runs, the hold, part I, the classes, the screen's
-    rule, the outcomes, the clean panels, STATEMENTS and OPEN_POINTS, with E160's, E161's and E171's locks' sha256."""
+    sha256 (each of STEP0_PROFILES must be written, unless named in `allow_missing`) and step 0's profiles.json (its
+    sha256, its rules and its clean panels, which must name the same files), the start runs, the hold, part I, the
+    classes, the screen's rule, the outcomes, STATEMENTS and OPEN_POINTS, with E160's, E161's and E171's locks'
+    sha256."""
     from experiments import E136_stage_population_fit as F
     from experiments import E160_coresponders as E160
     E161, E171 = _e161(), _e171()
     profiles, prec = {}, {}
-    for n in RULE_PROFILES + STEP0_PROFILES:
+    for n in STEP0_PROFILES:
         p = profiles_dir() / f'{n}.csv'
         if not p.exists():
             if n in allow_missing:
@@ -1110,6 +1019,16 @@ def lock_contents(allow_missing: Sequence[str] = ()) -> dict:
         prec[n] = dict(sha256=_sha256_file(p), file=p.name, n_glomeruli=int((profiles[n] != 0).sum()),
                        scores={str(k): float(v) for k, v in profiles[n].items()},
                        note=md.read_text().strip() if md.exists() else None)
+    step0 = _read_json(profiles_dir() / PROFILES_RECORD)
+    clean = {n: dict(CLEAN.get(n, {})) for n in STEP0_PROFILES}
+    for n, r in (step0.get('profiles') or {}).items():
+        c = r.get('clean')
+        if isinstance(c, dict) and n in clean:
+            clean[n].update({k: str(v) for k, v in c.items()})
+        if n in prec and prec[n].get('sha256') and r.get('sha256') and r['sha256'] != prec[n]['sha256']:
+            raise RuntimeError(f"profiles/{n}.csv is not the file profiles.json records")
+        if n in prec:
+            prec[n]['rule'] = r.get('text')
     starts = {}
     for b in sorted({s.base for s in ARMS.values()}):
         for w in F.T_WIRINGS:
@@ -1127,10 +1046,10 @@ def lock_contents(allow_missing: Sequence[str] = ()) -> dict:
         doses=DOSES, quantiles=list(QUANTILES), quantile_method=QUANTILE_METHOD, arms=_arms_json(), waves={w: list(v) for w, v in WAVES.items()},
         n_reads={w: len(planned_reads(w)) for w in WAVES}, gated_waves=list(GATED_WAVES),
         profiles=prec,
-        rule_profiles=_read_json(profiles_dir() / 'rule_profiles.json'),
-        rule_profiles_rules=dict(e=list(E_SET), d_size=D_SIZE, x8_seed=X8_SEED, x8_draws=X8_DRAWS, x8_tol=X8_TOL,
-                                 x8_max_tries=X8_MAX_TRIES, driven_min_claws=DRIVEN_MIN_CLAWS),
-        clean=CLEAN, starts=starts,
+        profiles_record=dict(file=PROFILES_RECORD, sha256=_sha256_file(profiles_dir() / PROFILES_RECORD)
+                             if (profiles_dir() / PROFILES_RECORD).exists() else None,
+                             **{k: v for k, v in step0.items() if k not in ('profiles', 'claws_hemibrain')}),
+        clean=clean, starts=starts,
         hold=dict(form=E161.HOLD_FORM, **E161.HOLD_FORMS[E161.HOLD_FORM], off=E161.APL_OFF,
                   targets="the start run's own two response counts (E161's family_counts)"),
         identity=dict(wiring=IDENTITY_WIRING, bases=list(IDENTITY_BASES), scores='every score 0 at every site'),
@@ -1251,18 +1170,21 @@ def stands_in_of(arm_common: Mapping[str, float], family_common: Mapping[str, fl
 
 
 def site_verdicts(rows: pd.DataFrame) -> pd.DataFrame:
-    """The screen's rule per site (pure), on the scored arms of the family (role 'test'): 'waits' while an arm of it is
-    not scored; 'closes' where none moves strength or the co-response, or its best arm (lowest stage error change among
-    the movers) is not specific (None, no control read, counts as not shown); 'open' where a mover is free; 'open for
-    the constrained fit alone' where every mover costs."""
+    """The screen's rule per site (pure), on the scored arms of the family (role 'test'): 'waits' while no arm of it is
+    scored; 'closes' where none moves strength or the co-response, or its best arm (lowest stage error change among
+    the movers) is not specific; 'waits on a control' where that arm has no control read; 'open' where a mover is free;
+    'open for the constrained fit alone' where every mover costs. While arms of the site are not scored yet, the
+    verdict is 'so far' and they are named ('unscored')."""
     out = []
     t = rows[(rows.role == 'test') & (rows.base == 'F')]
     for site in SITES:
-        r = t[t.sites == site]
-        if not len(r):
+        r_all = t[t.sites == site]
+        if not len(r_all):
             continue
-        if r.scored.eq(False).any():
-            out.append(dict(site=site, verdict='waits', arms=';'.join(r.arm), movers=''))
+        r = r_all[r_all.scored.eq(True)]
+        pending = ';'.join(r_all.arm[~r_all.scored.eq(True)])
+        if not len(r):
+            out.append(dict(site=site, verdict='waits', arms=';'.join(r_all.arm), movers='', unscored=pending))
             continue
         mv = r[r.moves_strength | r.moves_coresponse]
         if not len(mv):
@@ -1276,7 +1198,9 @@ def site_verdicts(rows: pd.DataFrame) -> pd.DataFrame:
                 v = 'open: an arm moves at no cost'
             else:
                 v = 'open for the constrained fit alone: every move costs'
-        out.append(dict(site=site, verdict=v, arms=';'.join(r.arm), movers=';'.join(mv.arm)))
+        if pending:
+            v = f'so far, {v}'
+        out.append(dict(site=site, verdict=v, arms=';'.join(r_all.arm), movers=';'.join(mv.arm), unscored=pending))
     return pd.DataFrame(out)
 
 
@@ -1330,8 +1254,8 @@ def part_score(log=print) -> dict:
     for a, spec in ARMS.items():
         r = dict(arm=a, base=spec.base, wave=spec.wave, role=spec.role, sites='+'.join(q.site for q in spec.parts),
                  profiles='+'.join(q.profile for q in spec.parts), doses='+'.join(q.dose for q in spec.parts),
-                 scored=a in common, clean_megamat='; '.join(CLEAN.get(q.profile, {}).get(PANEL, '?')
-                                                             for q in spec.parts))
+                 scored=a in common, clean_megamat='; '.join((lock.get('clean') or CLEAN).get(q.profile, {})
+                                                             .get(PANEL, '?') for q in spec.parts))
         b = names[spec.base]
         if a in common and b in common:
             r.update(stage_error=common[a]['stage'], stage_error_base=common[b]['stage'],
@@ -1344,10 +1268,12 @@ def part_score(log=print) -> dict:
     spec_rows = []
     for a, spec in ARMS.items():
         ctl = [c for c in spec.control if by.get(c, {}).get('scored')]
-        if not by[a].get('scored') or (spec.control and len(ctl) < len(spec.control)):
-            spec_rows.append(dict(specific=None, specific_strength=None, specific_coresponse=None))
+        if not by[a].get('scored') or not ctl:
+            spec_rows.append(dict(specific=None, specific_strength=None, specific_coresponse=None,
+                                  controls_read=''))
             continue
-        spec_rows.append(specific_of(by[a], [by[c] for c in ctl], co[a], [co[c] for c in ctl]))
+        spec_rows.append(dict(specific_of(by[a], [by[c] for c in ctl], co[a], [co[c] for c in ctl]),
+                              controls_read=';'.join(ctl)))
     df = pd.concat([df, pd.DataFrame(spec_rows)], axis=1)
     for c in ('moves_strength', 'moves_coresponse', 'costs', 'd_stage'):
         if c not in df.columns:
@@ -1384,7 +1310,7 @@ def local_apl_kws(wiring: str) -> dict:
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('--part', required=True, choices=('profiles', 'lock', 'identity', 'read', 'score', 'list'))
+    ap.add_argument('--part', required=True, choices=('lock', 'identity', 'read', 'score', 'list'))
     ap.add_argument('--wave', default='1', help="--part read: 1, 1b (1c, 2, 3 gated)")
     ap.add_argument('--arms', nargs='*', default=None, help="--part read: a subset of the wave's arms")
     ap.add_argument('--wirings', default=None, help="--part read: a comma-separated subset of T (default T's four)")
@@ -1395,9 +1321,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
                     help=f'--part read: exit {EXIT_RESTART} after a read once the memory passes this (0: never)')
     ap.add_argument('--allow-missing', nargs='*', default=(), help="--part lock: step 0's profiles not written yet")
     a = ap.parse_args(argv)
-    if a.part == 'profiles':
-        write_rule_profiles()
-    elif a.part == 'lock':
+    if a.part == 'lock':
         rec = write_lock(tuple(a.allow_missing or ()))
         miss = [n for n, r in rec['profiles'].items() if not r.get('sha256')]
         print(f'{LOCK_COPY.name}: sha256 {_sha256_file(LOCK_COPY)}; profiles missing {miss} (commit it before any '

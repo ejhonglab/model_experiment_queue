@@ -1,7 +1,7 @@
 """Tests of experiments/E183_glomerulus_apl_screen.py (E183, the per-glomerulus gains to and from APL screened at fixed
 profiles), on planted wirings, weights and profiles: the profile files, the five sites' factors (1 exactly at every score
 0), the doses (the 90th over 10th percentile at 4 and 16; a set's members at the dose), the sign, a combination of two
-parts, the rule-made sets (X8's draws, D's rule), the waves' arms and order, and the classes. No model is run."""
+parts, the waves' arms and order, the lock's rewrite and the classes. No model is run."""
 import json
 
 import numpy as np
@@ -175,38 +175,6 @@ def test_arm_weights_touch_only_their_cell_and_combine():
 
 
 # ---------------------------------------------------------------------------
-# the rule-made sets
-
-def test_x8_draws_are_matched_outside_e_and_fixed():
-    gl = [f'G{i:02d}' for i in range(36)]
-    claws = pd.Series(np.arange(36) * 3 + 20, index=gl, dtype=float)
-    members = gl[10:18]
-    a, ra = M.draw_x8(gl, claws, 1, members=members)
-    assert ra['within_tol']
-    b, rb = M.draw_x8(gl, claws, 2, members=members)
-    assert len(a) == 8 and not set(a) & set(members) and a == sorted(a)
-    assert abs(ra['claws'] - ra['target']) <= 0.1 * ra['target']
-    assert M.draw_x8(gl, claws, 1, members=members)[0] == a and a != b
-    assert ra['seed'] == [M.X8_SEED, 1]
-    # the eight largest cannot be matched: the closest draw, flagged
-    c, rc = M.draw_x8(gl, claws, 1, members=gl[-8:], max_tries=500)
-    assert not rc['within_tol'] and not set(c) & set(gl[-8:]) and rc['claws'] < rc['target']
-
-
-def test_d_takes_the_most_driven_with_ties_by_name():
-    orn = pd.DataFrame([[1.0, 3.0], [2.0, 2.0], [5.0, 5.0], [0.0, 0.0]], index=pd.Index(['B', 'A', 'C', 'Z'],
-                                                                                    name='glomerulus'))
-    d, m = M.most_driven(orn, ['A', 'B', 'C'], n=2)
-    assert d == ['A', 'C']          # C 5; A and B tie at 2, A first by name
-    assert m['B'] == 2.0 and 'Z' not in m.index
-
-
-def test_driven_glomeruli():
-    claws = pd.Series({'A': 25, 'B': 19, 'C': 40})
-    assert M.driven_glomeruli(['A', 'B', 'D'], claws) == ['A']
-
-
-# ---------------------------------------------------------------------------
 # the arms and the waves
 
 def test_waves_follow_the_second_addendum():
@@ -237,7 +205,7 @@ def test_arm_names_tags_and_controls():
             assert cs.role == 'control'
             assert [(q.site, q.dose) for q in cs.parts] == [(q.site, q.dose) for q in spec.parts]
         for q in spec.parts:
-            assert q.site in M.SITES and q.dose in M.DOSES and q.profile in M.RULE_PROFILES + M.STEP0_PROFILES
+            assert q.site in M.SITES and q.dose in M.DOSES and q.profile in M.STEP0_PROFILES
     with pytest.raises(ValueError):
         M.read_tag('F-C-aplbouton-d9', 'P3')
 
@@ -324,6 +292,12 @@ def test_site_verdicts():
     assert v['aplkc'].startswith('closes: no arm')
     assert v['kcapl'].startswith('open for the constrained fit alone')
     assert v['boutonapl'] == 'waits'
+    # a site with a scored and an unscored arm: 'so far'
+    more = pd.concat([rows, pd.DataFrame([dict(arm='F-R-aplkc-d1', base='F', role='test', sites='aplkc', scored=False,
+                                              moves_strength=False, moves_coresponse=False, costs=False,
+                                              d_stage=np.nan, specific=None)])], ignore_index=True)
+    w = M.site_verdicts(more).set_index('site')
+    assert w.verdict['aplkc'].startswith('so far, closes') and w.unscored['aplkc'] == 'F-R-aplkc-d1'
 
 
 def test_lock_json_of_arms_round_trips():
