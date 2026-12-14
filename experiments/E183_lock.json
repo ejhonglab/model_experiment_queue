@@ -2900,6 +2900,7 @@
   "'Specific' for X8's two draws at APL->bouton: beyond both draws. The arms at x4 and the R/Cv arms at sites with no control read carry 'no control read'. Before every control is read, 'specific' is read against the controls read so far, named in the score's controls_read; a site's verdict is 'so far' while any of its arms is unscored.",
   "Wave 1b's 'Cv at the three other sites' are APL->KC, bouton->APL and KC->APL; 'one X8 draw at APL->KC' is X8a; the controls at APL->KC are P and X8a, read in wave 1b, so wave 1's C and E at APL->KC wait on 1b for 'specific'.",
   "The identity (part I) is read on P3 for the family (the entry) and for K0 beside; a K arm's reads wait on K0's.",
+  "Megamat's stage error and each stage's, as the classes read them: the mean over T's four wirings of the per-wiring values against the held-out half (E136's 'mean' row; the family's 1.049, the entry's number); the error of the wirings' mean views (E136's 'common', the family's 1.033) is reported beside.",
   "The co-response is recorded at read time on the run in memory (E161's coresponse, record and matched) and read again by the score from the saved runs."
  ],
  "open_points": [],
@@ -2908,14 +2909,15 @@
   "e161": "fb58209888c0c364d3c5443f1fdc21f9845cd979494ed85dfb5cbacbcdffc658",
   "e171": "ea23fc5994fd4a7b539a2e9dd4d9a5a21056752578a0698c45f9ef6d8f778eb2"
  },
- "time": "2026-12-14 12:09",
+ "time": "2026-12-14 12:14",
  "host": "atlas",
- "queue_commit": "425560d615a9fc01960b8a12f675ee390f1c5130",
+ "queue_commit": "edca033353e001f2557f7d621eb8e5e5861a086e",
  "queue_dirty": true,
  "pyolfsysm_commit": "cde8ac3f25a4521cde33a62b987e46c966b16003",
  "pyolfsysm_dirty": false,
  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
  "al_analysis_dirty": false,
  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
- "hong2p_dirty": false
+ "hong2p_dirty": false,
+ "previous_lock_sha256": "f4e6335733d31422e47a76f2b58b838ea50112568934f8243573c7cdbcb4c235"
 }
