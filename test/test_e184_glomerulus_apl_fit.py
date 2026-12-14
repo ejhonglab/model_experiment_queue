@@ -442,3 +442,29 @@ def test_status(tmp_path, monkeypatch):
     tab = M.part_status(log=lambda *a, **k: None)
     r = tab.loc[('F', 'aplkc', 'map')]
     assert (r['listed'], r['read'], r['claimed'], r['in_hand']) == (4, 1, 2, 1)
+
+
+def test_read_lane_takes_rows_added_while_it_runs(tmp_path, monkeypatch):
+    monkeypatch.setattr(M, 'DIRS', {'results': tmp_path / 'res', 'local': tmp_path / 'loc'})
+    monkeypatch.setattr(M, 'identity_needed', lambda bases: None)
+    M.append_reads(M.map_rows('aplkc', ['DM2', 'VM2'], M.MAP_DOSE))
+    made = []
+
+    def fake_run(row):
+        if len(made) == 1:        # the x1/2 map is listed while the lane runs
+            M.append_reads(M.map_rows('aplkc', ['DM2'], M.NEG_DOSE))
+        return {}
+
+    def fake_save(row, rr, lane, lock):
+        made.append(row['tag'])
+        pd.DataFrame([dict(tag=row['tag'])]).to_csv(M.out_dir() / f'reads_h_{lane}.csv', mode='a', index=False,
+                                                    header=not (M.out_dir() / f'reads_h_{lane}.csv').exists())
+        return dict(seconds=0.0, peak_rss_gb=0.0, thr_factor=1.0, apl_factor=1.0, hold_n_sims=0)
+    monkeypatch.setattr(M, 'run_read', fake_run)
+    monkeypatch.setattr(M, 'save_read', fake_save)
+    # a read claimed by another lane is skipped
+    (M.out_dir() / 'claims' / M.read_tag('F', M.map_profile_name('aplkc', 'VM2', 2.0), 'megamat', 'M1')).mkdir(
+        parents=True)
+    n = M.part_read('h-1', max_rss_gb=None, log=lambda *a, **k: None)
+    assert n == 5 and len(made) == 5 and made[-1].endswith('x0p5_megamat_M1')
+    assert M.part_read('h-2', max_rss_gb=None, log=lambda *a, **k: None) == 0

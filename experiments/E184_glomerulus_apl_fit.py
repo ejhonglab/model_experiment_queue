@@ -1417,38 +1417,47 @@ def part_read(lane: str, stages: Optional[Sequence[str]] = None, sites: Optional
               log=print) -> int:
     """A lane of the read list's reads in its order (reversed with `reverse`; only `stages` and `sites` where given),
     each claimed by mkdir of results/E184_glomerulus_apl_fit/claims/<tag>/ (E134's `claim`, released on failure),
-    skipping what is done or claimed; under the committed lock and the identities of record. After a read, once the
-    memory passes `max_rss_gb`, the process exits with EXIT_RESTART. Returns the number of reads made."""
+    skipping what is done or claimed; under the committed lock and the identities of record. The list is read again
+    when the lane reaches its end, so rows added meanwhile (the x1/2 map, the points) are taken; the lane ends when
+    none is left to it. After a read, once the memory passes `max_rss_gb`, the process exits with EXIT_RESTART.
+    Returns the number of reads made."""
     from experiments import E134_population_baseline as B
     lock = require_lock()
-    rl = read_list().sort_values('order')
-    if stages:
-        rl = rl[rl['stage'].isin(stages)]
-    if sites:
-        rl = rl[rl['site'].isin(sites)]
-    identity_needed(rl['base'].unique())
-    n = 0
-    for row in (rl.iloc[::-1] if reverse else rl).to_dict('records'):
-        tag = str(row['tag'])
-        if tag in set(reads_table()['tag'].astype(str)):
-            continue
-        if not B.claim(tag, lane, reclaim, root=out_dir()):
-            continue
-        try:
-            rr = run_read(row)
-            rec = save_read(row, rr, lane, lock)
-        except BaseException:
-            B.release(tag, root=out_dir())
-            raise
-        n += 1
-        log(f"E184 {tag}: {rec['seconds']:.0f} s, peak {rec['peak_rss_gb']} GB, hold x{rec['thr_factor']:.4g} / "
-            f"x{rec['apl_factor']:.4g} in {rec['hold_n_sims']} simulations", flush=True)
-        del rr
-        import gc
-        gc.collect()
-        if max_rss_gb and _e183().rss_gb() > float(max_rss_gb):
-            log(f'E184 lane {lane}: memory above {max_rss_gb} GB after {tag}: exit {EXIT_RESTART} to be restarted')
-            raise SystemExit(EXIT_RESTART)
+    n, tried = 0, set()
+    while True:
+        rl = read_list().sort_values('order')
+        if stages:
+            rl = rl[rl['stage'].isin(stages)]
+        if sites:
+            rl = rl[rl['site'].isin(sites)]
+        done = set(reads_table()['tag'].astype(str))
+        todo = [r for r in (rl.iloc[::-1] if reverse else rl).to_dict('records')
+                if str(r['tag']) not in done and str(r['tag']) not in tried]
+        if not todo:
+            break
+        identity_needed(sorted({str(r['base']) for r in todo}))
+        for row in todo:
+            tag = str(row['tag'])
+            tried.add(tag)
+            if tag in set(reads_table()['tag'].astype(str)):
+                continue
+            if not B.claim(tag, lane, reclaim, root=out_dir()):
+                continue
+            try:
+                rr = run_read(row)
+                rec = save_read(row, rr, lane, lock)
+            except BaseException:
+                B.release(tag, root=out_dir())
+                raise
+            n += 1
+            log(f"E184 {tag}: {rec['seconds']:.0f} s, peak {rec['peak_rss_gb']} GB, hold x{rec['thr_factor']:.4g} / "
+                f"x{rec['apl_factor']:.4g} in {rec['hold_n_sims']} simulations", flush=True)
+            del rr
+            import gc
+            gc.collect()
+            if max_rss_gb and _e183().rss_gb() > float(max_rss_gb):
+                log(f'E184 lane {lane}: memory above {max_rss_gb} GB after {tag}: exit {EXIT_RESTART} to be restarted')
+                raise SystemExit(EXIT_RESTART)
     log(f'E184 lane {lane}: {n} reads made, {_now()}')
     return n
 
