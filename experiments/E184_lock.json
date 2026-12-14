@@ -1,0 +1,383 @@
+{
+ "experiment": "E184_glomerulus_apl_fit",
+ "script": "experiments/E184_glomerulus_apl_fit.py",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-14 11:28 (entry, Addendum C, Second addendum C)",
+ "entry": "notes/new_directions_2026-12-14.md, entry 2 (E184) with the Addendum's section C and the Second addendum's section C; approved by Tom 2026-12-14 about 11:20 and 11:50 (\"launch a more complete fit as necessary to confirm the fast fixed value checks\")",
+ "definitions": {
+  "sites": "those E183 leaves open, at most two (the two with the largest fall on T), by design item 0 (`launch_rule`); 'confirm a null': one site, the one whose R arm has the lowest megamat stage error on T, or APL->bouton if R is not read",
+  "bases": "the unrefitted family (E183's F); a context that E183's step 2 leaves open only on Tom's word with the first result",
+  "launch": "design item 0, on E183's wave-1 score (score_arms.csv): 'confirm a move' at each site with a test arm of the family that moves strength or the co-response and is specific (its controls read), at most two, the lowest megamat stage error on T first; a set's move (E, D_megamat) counts only where the set is specific (against X8) and megamat is clean for it (the Second addendum's table A: D clean, E not), or where C or R moves at the site as well; otherwise 'confirm a null' at the site whose R arm has the lowest stage error on T, or APL->bouton; the replacement of the breadth weighting is not fitted",
+  "free": "one log-gain per site for each of the 36 glomeruli with 20 or more claws on the hemibrain wiring and ORN data in the lab's input, within \u00b1ln 4; the other glomeruli stay at 1; nothing else is freed; the breadth exponent stays 2",
+  "loss": "E136's megamat stage error on strength by odor (E139's measure) on S's mean views against half a, plus a ridge on the squared log-gains",
+  "ridge_strength": "chosen by leaving one megamat odor out inside the fit, over LAMBDA_REL times the mean squared column norm of the weighted map",
+  "constraint": "E170's: the co-response at megamat's somata at matched response rates (the mean over S of the mean over half a's two soma flies), held under half a's ceiling (2.2202, unit 0.168); where no point in the box meets it, the twin minimizes E170's constrained loss (the loss plus the excess in one-fly units) and is marked not met",
+  "map": "each free glomerulus at x2 at each open site, megamat, on the hemibrain wiring and M1, both rates held at the base's counts; the eight largest a site (by the norm of their x2 column of the weighted map) at x1/2 too; a column is the change of the entries per unit log-gain, the central difference where x1/2 is read, the mean over the two wirings, taken as each S wiring's change",
+  "structured": "four scalars a site on fixed profiles: C and R (E183's profiles files), the glomerulus's drive (its mean ORN response over the 27 stimuli megamat leaves out, E170's `drive_keep`, z-scored over the free glomeruli) and E's indicator (1 on E's eight, 0 elsewhere); |s| <= ln 4 on every glomerulus; a profile not on hand is left out and named",
+  "sparse": "at most eight glomeruli, added one at a time by the lowest leave-one-odor-out loss at no ridge, while it falls by SPARSE_TOL or more; reported beside E's eight (how many are among them)",
+  "perm_controls": "two ridge solutions against half a with odor labels permuted, E136's control form (the mean of the squared residuals over its permutations) on its 20 permutations (seed 136) taken in two sets of ten; simulated as the solutions are; their fall read on T against half b with the labels as recorded",
+  "label_controls": "the ridge's profile with its scores permuted among the free glomeruli, two draws (seed 184)",
+  "odor_folds": "megamat's odors in four folds (seed 184, sizes 5, 4, 4, 4); each fold's ridge fitted without its odors' entries (its strength chosen inside by leaving one of its own odors out), predicted and read on them; they keep at least half of the fall where fitted when the pooled fall on the folds' entries is at least half the ridge's fall on the same entries",
+  "points": "each solution at 0.5, 1, 1.5 and 2 times its scores on S; its point the multiple with the lowest loss with both rates held on all four wirings (a control's against its own permuted flies)",
+  "point_of_record": "the strength solutions' (ridge, structured, sparse) point with the lowest loss on S against half a; read on T, then validation2, the mixtures and the APL16 input on eight wirings, then at the fitted model on T; every solution's point is read on T beside",
+  "null_stop": "'confirm a null': if the ridge's predicted fall on odors left out (the loss at the base minus the loss rebuilt from each odor's entries predicted by the ridge fitted without it) is under 0.010, nothing is simulated and the site is closed; otherwise the round goes on as 'confirm a move'",
+  "budget": "at most 600 reads a base and 1,200 in all; one round; a second round or base goes to Tom first"
+ },
+ "sites": {
+  "aplkc": "APL->KC by the claws' glomeruli (E75's cell form)",
+  "aplclaw": "APL->claw, each claw by its own glomerulus",
+  "aplbouton": "APL->bouton by glomerulus",
+  "boutonapl": "bouton->APL by glomerulus",
+  "kcapl": "KC->APL by the claws' glomeruli (the cell form on KC->APL)"
+ },
+ "null_default_site": "aplbouton",
+ "base": "F",
+ "fitted_base": "A1",
+ "free_glomeruli": [
+  "D",
+  "DA2",
+  "DC1",
+  "DC2",
+  "DC3",
+  "DC4",
+  "DL1",
+  "DL2d",
+  "DL2v",
+  "DL5",
+  "DM1",
+  "DM2",
+  "DM3",
+  "DM4",
+  "DM5",
+  "DM6",
+  "DP1l",
+  "DP1m",
+  "VA2",
+  "VA3",
+  "VA5",
+  "VA6",
+  "VA7l",
+  "VA7m",
+  "VC1",
+  "VC2",
+  "VC3",
+  "VC4",
+  "VL2a",
+  "VL2p",
+  "VM2",
+  "VM3",
+  "VM5d",
+  "VM5v",
+  "VM7d",
+  "VM7v"
+ ],
+ "n_free": 36,
+ "n_free_expected": 36,
+ "claws": {
+  "D": 168,
+  "DA2": 111,
+  "DC1": 361,
+  "DC2": 230,
+  "DC3": 242,
+  "DC4": 64,
+  "DL1": 312,
+  "DL2d": 193,
+  "DL2v": 141,
+  "DL5": 119,
+  "DM1": 416,
+  "DM2": 307,
+  "DM3": 211,
+  "DM4": 301,
+  "DM5": 178,
+  "DM6": 295,
+  "DP1l": 322,
+  "DP1m": 504,
+  "VA2": 283,
+  "VA3": 226,
+  "VA5": 177,
+  "VA6": 228,
+  "VA7l": 137,
+  "VA7m": 207,
+  "VC1": 130,
+  "VC2": 167,
+  "VC3": 533,
+  "VC4": 209,
+  "VL2a": 202,
+  "VL2p": 289,
+  "VM2": 145,
+  "VM3": 163,
+  "VM5d": 299,
+  "VM5v": 124,
+  "VM7d": 104,
+  "VM7v": 90
+ },
+ "min_claws": 20,
+ "s_max": 1.3862943611198906,
+ "e_eight": [
+  "DM2",
+  "VM2",
+  "DM1",
+  "DM6",
+  "VM7d",
+  "DM4",
+  "VM3",
+  "VA2"
+ ],
+ "e_in_free": [
+  "DM2",
+  "VM2",
+  "DM1",
+  "DM6",
+  "VM7d",
+  "DM4",
+  "VM3",
+  "VA2"
+ ],
+ "e_not_free": [],
+ "map": {
+  "wirings": [
+   "real",
+   "M1"
+  ],
+  "dose": 2.0,
+  "neg_dose": 0.5,
+  "n_neg": 8,
+  "reads_per_site": 88
+ },
+ "s_wirings": [
+  "real",
+  "P1",
+  "P2",
+  "M1"
+ ],
+ "t_wirings": [
+  "P3",
+  "P4",
+  "M2",
+  "M3"
+ ],
+ "multiples": [
+  0.5,
+  1.0,
+  1.5,
+  2.0
+ ],
+ "lambda_rel": [
+  0.0,
+  0.01,
+  0.03,
+  0.1,
+  0.3,
+  1.0,
+  3.0,
+  10.0,
+  30.0
+ ],
+ "sparse": {
+  "max": 8,
+  "tol": 0.0005,
+  "report": "the number of its glomeruli among E's eight, per site (solutions.json, the score)"
+ },
+ "structured_profiles": [
+  "C",
+  "R",
+  "drive",
+  "E"
+ ],
+ "perm_sets": [
+  [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  [
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19
+  ]
+ ],
+ "e136_permutations": {
+  "n": 20,
+  "seed": 136
+ },
+ "n_folds": 4,
+ "fold_seed": 184,
+ "label_seed": 184,
+ "n_label_draws": 2,
+ "bar": 0.02,
+ "improve_se": 2.0,
+ "null_stop": 0.01,
+ "max_sites": 2,
+ "read_cap_base": 600,
+ "read_cap": 1200,
+ "without_odor": "aa",
+ "co_spread": 0.64,
+ "stage_bars_e183": {
+  "pn_dendrite": 0.045,
+  "pn_bouton": 0.015,
+  "kc_claw": 0.017,
+  "kc_soma": 0.057
+ },
+ "megamat_clean": {
+  "E": "not clean",
+  "C": "where chosen",
+  "R": "where chosen",
+  "Cv": "clean",
+  "D_megamat": "clean",
+  "B": "not fitted",
+  "P": "control",
+  "X8a": "control",
+  "X8b": "control"
+ },
+ "classes": {
+  "improves_and_holds": "megamat's stage error on T against half b falls by more than 0.020 and twice its standard error (E136's: the larger of half the family's spread and the SD of the per-wiring changes over 2); no megamat stage and no held-out panel worse beyond its bar; the odor folds keep at least half of the fall where fitted; the fall larger than each control's where it was not fitted by more than the bar; every band kept",
+  "megamat_only": "the first clause without one of the others; the note names which",
+  "aas_alone": "the fall is inside the bar with aa's entry left out (its term out of each stage's error, the number of odors kept)",
+  "co_cost": "strength at the co-response's cost: the co-response's excess rises by more than its spread (0.64)"
+ },
+ "outcomes": {
+  "z": "an identity fails",
+  "a": "a profile improves and holds: to Tom and Yang as a candidate, with its gains against the counted APL synapses per bouton by glomerulus in the hemibrain and the male CNS",
+  "b": "megamat only: enough gains fit a panel, and they do not transfer; not re-incorporated",
+  "c": "aa's alone: a lead on aa's glomeruli, not a gain of the model",
+  "d": "no fall beyond the bar where fitted: static gains to and from APL by glomerulus are closed at these sites",
+  "e": "beside: the constrained twin lowers the co-response's excess below the base's at no cost on strength",
+  "null_closed": "the null round's stop: the ridge's predicted fall on odors left out under 0.010; the site is closed"
+ },
+ "chances": {
+  "z": "1 in 20",
+  "a": "1 in 8",
+  "b": "7 in 20",
+  "c": "3 in 20",
+  "d": "13 in 40",
+  "e": "1 in 4"
+ },
+ "named_hard_to_defend": [
+  "any gain outside the counted range between glomeruli",
+  "any profile with no measured correlate (a correlation under 0.5 with counted APL synapses per bouton in both brains)"
+ ],
+ "open_points": [
+  {
+   "id": "s_wirings_from_map",
+   "point": "how two mapped wirings stand for S's four in S's mean views",
+   "chosen": "the Jacobian of the mean over real and M1 is taken as every S wiring's change, so S's mean views change by it; the base's mean views are the four S wirings' saved runs",
+   "why": "the entry maps on the hemibrain wiring and M1 and fits E136's loss on S's mean views"
+  },
+  {
+   "id": "linearization",
+   "point": "what is linear in the linear solutions",
+   "chosen": "the entries of the views (strength by odor per stage and part), not the errors: the loss squared is then quadratic in the scores (Gauss-Newton), so the ridge is a bounded linear least squares",
+   "why": "exact for the error's form (`score_rows`); the errors' own linearization would be cruder"
+  },
+  {
+   "id": "central_difference",
+   "point": "the x1/2 reads in the map",
+   "chosen": "the column of a glomerulus read at both x2 and x1/2 is their central difference; the curvature is written beside; the eight largest by the norm of the x2 column of the weighted map",
+   "why": "E75's eight a site at x1/2, chosen by the size of the x2 change"
+  },
+  {
+   "id": "lambda_grid",
+   "point": "the ridge's strengths",
+   "chosen": "0, 0.01, 0.03, 0.1, 0.3, 1, 3, 10, 30 times the mean squared column norm of the weighted map",
+   "why": "scale-free, so the same grid serves every site and control"
+  },
+  {
+   "id": "loo_pooling",
+   "point": "the leave-one-odor-out loss",
+   "chosen": "the root of the sum over the 17 odors of the squared residuals of each odor's entries predicted by the fit without that odor's entries (an entry of several odors counted once in all); the predicted fall on odors left out is the base's loss minus it",
+   "why": "in the loss's own units, comparable with the bar and the stop's 0.010"
+  },
+  {
+   "id": "perm_controls",
+   "point": "'two solutions to odor-permuted flies'",
+   "chosen": "E136's control form (the mean over permutations of the squared residuals) on its 20 permutations, seed 136, in two sets of ten",
+   "why": "E136's and E170's control form, two independent draws of it"
+  },
+  {
+   "id": "label_controls",
+   "point": "where the label-permuted draws are read",
+   "chosen": "at the ridge's point multiple, on T against half b (8 reads), with their linear prediction on S beside",
+   "why": "the class compares falls where not fitted"
+  },
+  {
+   "id": "folds_read",
+   "point": "where the odor folds are read",
+   "chosen": "each fold's solution at the ridge's point multiple on S against half a (16 reads), its fall on its own odors' entries against the ridge's on the same entries",
+   "why": "'keep at least half of the fall where fitted'"
+  },
+  {
+   "id": "point_of_record",
+   "point": "which solution is the point of record",
+   "chosen": "the lowest loss on S against half a among the strength solutions' points; every solution's point is read on T beside (16 reads); the panels at the point of record only",
+   "why": "chosen where fitted, tested where not; the twin's class is beside (e)"
+  },
+  {
+   "id": "holds",
+   "point": "a read's hold",
+   "chosen": "met where neither factor ended at its bracket's bound (E161's hold as E171's reads record it); a map read with a failed hold sets its glomerulus's column at the site to 0 and is named",
+   "why": "E161's rule for failed holds"
+  },
+  {
+   "id": "lock_sparse_e",
+   "point": "'The lock reports how many of the sparse solution's glomeruli are among E's'",
+   "chosen": "the lock fixes the report; the count is in solutions.json and the score (the lock is written before any read, so it cannot hold a fitted set)",
+   "why": "the Second addendum, read with the lock-first rule"
+  },
+  {
+   "id": "fall_without_T",
+   "point": "a fall beyond the bar where fitted that does not reach the first clause on T",
+   "chosen": "reads (b), megamat only, with the first clause on T named as what failed",
+   "why": "'megamat only' is the improvement that does not transfer; (d) is no fall where fitted"
+  },
+  {
+   "id": "spreads",
+   "point": "the bars of the stages and panels",
+   "chosen": "E136's: the SD over the family's eight wirings against half b; the four bars E183 quotes (0.045, 0.015, 0.017, 0.057) are printed beside",
+   "why": "E136's classes, which E183 reads"
+  },
+  {
+   "id": "reads_through_e183",
+   "point": "'the map is E183's runner with one-glomerulus profile files'",
+   "chosen": "E184's read part calls E183's own base_weights, arm_weights (one raw part at the read's site) and hold_and_run, with E184's profiles, tags, claims and folders; E183's file is not changed, and its part I (base F on P3) is the identity the reads stand on",
+   "why": "E183's runner reads only its locked arms and profiles; this needs no hook in it"
+  },
+  {
+   "id": "fitted_model",
+   "point": "'the fitted model' (0.934) as a base",
+   "chosen": "E171's base A1 (E136's A1 at its fitted point under strength by odor), read on T at the point of record's multiple, its hold from A1's own runs; E171's identity of record stands for it",
+   "why": "E171 and E183 read 'the fitted model' so"
+  },
+  {
+   "id": "panels_read",
+   "point": "the point of record's panels",
+   "chosen": "validation2, the mixtures and the APL16 input on the eight wirings, each held at its base run's own counts on that panel (E171's start_of); scored by E136's score_panels and apl16_rows against the family's, a panel worse beyond the SD of the family's eight wirings",
+   "why": "E136's 'holds' and E171's reads of the same panels"
+  },
+  {
+   "id": "folds_point",
+   "point": "which point the odor folds stand for",
+   "chosen": "the folds are the ridge's (the entry's 'four odor folds'); their share of the ridge's fall on S is the class's 'keep at least half' whichever solution is the point of record",
+   "why": "one set of folds a site, read at the ridge's point"
+  },
+  {
+   "id": "structured_scale",
+   "point": "the structured solution's profiles",
+   "chosen": "C and R as E183 writes them, the drive z-scored over the free glomeruli, E's indicator 0/1; no ridge on the four scalars",
+   "why": "four scalars on 17 odors need none; the scalars absorb each profile's scale"
+  }
+ ],
+ "sha256": "14407a258917f9ec3b08b6488d5a71cf5c59c5f10e275eae9a55caffcee5ceea"
+}
