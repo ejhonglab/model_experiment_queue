@@ -1070,7 +1070,7 @@ def write_lock(allow_missing: Sequence[str] = ()) -> dict:
     rec = lock_contents(allow_missing)
     if LOCK_COPY.exists():
         old = json.loads(LOCK_COPY.read_text())
-        keep = ('profiles', 'time', 'host', 'spec_note', 'previous_lock_sha256')
+        keep = ('profiles', 'profiles_record', 'clean', 'time', 'host', 'spec_note', 'previous_lock_sha256')
         changed = sorted(k for k in set(old) | set(rec) if k not in keep and not k.endswith(('_commit', '_dirty'))
                          and json.dumps(old.get(k), default=_json_default, sort_keys=True)
                          != json.dumps(rec.get(k), default=_json_default, sort_keys=True))
