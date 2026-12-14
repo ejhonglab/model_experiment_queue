@@ -750,11 +750,23 @@ def identity_path(wiring: str = IDENTITY_WIRING) -> Path:
     return out_dir() / f'identity_{wiring}.json'
 
 
+def _rel_spread(pot: np.ndarray) -> float:
+    """The largest spread over units (columns) of a potentials table, relative to the row's mean (rows with a mean of
+    0 left out)."""
+    pot = np.asarray(pot, dtype=float)
+    m = pot.mean(axis=1)
+    ok = m > 0
+    if not ok.any():
+        return 0.0
+    return float(np.max((pot[ok].max(axis=1) - pot[ok].min(axis=1)) / m[ok]))
+
+
 def identity_on(wiring: str = IDENTITY_WIRING, write: bool = True) -> dict:
     """Part I: beta 0 (IDENTITY_ARM: every unit an equal share of every claw's and bouton's drive, each inhibiting its
     own glomerulus's claws and boutons) through the read's path against the family's saved megamat run on `wiring`: 0
-    differing spike counts and responses with APL on and off and both hold factors 1; beside, every unit's potential
-    equal to every other's."""
+    differing spike counts and responses with APL on and off and both hold factors 1; beside, the largest spread of the
+    units' potentials as integrated again (`ChannelClawReader`), relative to their mean: olfsysm gives every unit the
+    same input at beta 0, but the reader's matrix product rounds its rows apart (about 1e-16)."""
     from kcq import stage_readings as R
     E161 = _e161()
     lock = require_lock()
@@ -776,13 +788,13 @@ def identity_on(wiring: str = IDENTITY_WIRING, write: bool = True) -> dict:
                differ={f'{c}_{k}': E161._differ(rr['out'][c][k], start.conditions[c][k])
                        for c in R.CONDITIONS for k in ('spike_counts', 'responses')},
                params_equal_start=rr['params'] == rr['start_params'],
-               units_equal=bool((pot == pot[:, :1]).all()), n_units=int(rr['build']['n_units']),
+               units_max_rel_spread=_rel_spread(pot), n_units=int(rr['build']['n_units']),
                tables_sha256=rr['build']['tables_sha256'], factored_checks=rr['build']['factored_checks'],
                seconds=rr['seconds'], peak_rss_gb=rr['peak_rss_gb'])
     rec['exact'] = bool(rec['thr_factor'] == 1.0 and rec['apl_factor'] == 1.0
                         and all(v == 0 for v in rec['differ'].values()))
     print(f"E185 identity {wiring}: exact {rec['exact']}, differ {rec['differ']}, hold x{rec['thr_factor']:.6g} / "
-          f"x{rec['apl_factor']:.6g} in {rec['hold_n_sims']} simulations, units equal {rec['units_equal']}, "
+          f"x{rec['apl_factor']:.6g} in {rec['hold_n_sims']} simulations, units' spread {rec['units_max_rel_spread']:.2g}, "
           f"{rec['seconds']:.0f} s, peak {rec['peak_rss_gb']} GB", flush=True)
     if write:
         _write_json(identity_path(wiring), rec)

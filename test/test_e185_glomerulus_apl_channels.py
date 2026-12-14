@@ -298,3 +298,9 @@ def test_lock_rewrite_refused_once_reads_exist(monkeypatch, tmp_path):
         M.write_lock()
     with pytest.raises(PermissionError):
         M.require_lock(check_git=True)                    # a temporary file is not committed
+
+
+def test_rel_spread():
+    pot = np.array([[1.0, 1.0, 1.0], [2.0, 3.0, 4.0], [0.0, 0.0, 0.0]])
+    assert M._rel_spread(pot) == pytest.approx(2.0 / 3.0)
+    assert M._rel_spread(np.zeros((2, 3))) == 0.0
