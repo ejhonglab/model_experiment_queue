@@ -1,0 +1,2921 @@
+{
+ "experiment": "E183_glomerulus_apl_screen",
+ "canonical_name": "the per-glomerulus gains to and from APL screened at fixed profiles",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-14 11:28",
+ "entry": "experiment_priorities.md item E183 (notes/new_directions_2026-12-14.md: the entry, its Addendum and its Second addendum; planned by a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-14 11:28; approved by Tom 2026-12-14 about 11:20 and 11:50)",
+ "script": "experiments/E183_glomerulus_apl_screen.py",
+ "spec_note": {
+  "path": "notes/new_directions_2026-12-14.md",
+  "sha256": "157cbacd44314e26f60c02fb335354fb0e7a9165455d9cc81791b1b810dc7879"
+ },
+ "wirings": {
+  "S": [
+   "real",
+   "P1",
+   "P2",
+   "M1"
+  ],
+  "T": [
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ]
+ },
+ "panel": "megamat",
+ "bases": {
+  "F": {
+   "name": "F",
+   "apl_exp": 2.0,
+   "source": "family",
+   "pn_rung": null,
+   "panels": [
+    "megamat",
+    "validation2",
+    "mixtures",
+    "apl16"
+   ],
+   "seed": 0,
+   "description": "the unrefitted best family at fixed scales"
+  },
+  "K": {
+   "name": "K",
+   "apl_exp": 0.0,
+   "source": "E161:K0",
+   "pn_rung": null,
+   "panels": [
+    "megamat",
+    "validation2",
+    "mixtures",
+    "apl16"
+   ],
+   "seed": 1,
+   "description": "the family without its breadth weighting of APL->KC (E161 K0, exponent 0)"
+  }
+ },
+ "sites": {
+  "aplkc": {
+   "cell": "wAPLKC_unscaled",
+   "form": "cell",
+   "unit": "kc",
+   "words": "APL->KC by the claws' glomeruli (E75's cell form)"
+  },
+  "aplclaw": {
+   "cell": "wAPLKC_unscaled",
+   "form": "claw",
+   "unit": "claw",
+   "words": "APL->claw, each claw by its own glomerulus"
+  },
+  "aplbouton": {
+   "cell": "wAPLPN_unscaled",
+   "form": "bouton",
+   "unit": "bouton",
+   "words": "APL->bouton by glomerulus"
+  },
+  "boutonapl": {
+   "cell": "wPNAPL_unscaled",
+   "form": "bouton",
+   "unit": "bouton",
+   "words": "bouton->APL by glomerulus"
+  },
+  "kcapl": {
+   "cell": "wKCAPL_unscaled",
+   "form": "cell",
+   "unit": "kc",
+   "words": "KC->APL by the claws' glomeruli (the cell form on KC->APL)"
+  }
+ },
+ "doses": {
+  "d1": {
+   "kind": "ratio",
+   "value": 4.0
+  },
+  "d2": {
+   "kind": "ratio",
+   "value": 16.0
+  },
+  "x2": {
+   "kind": "set",
+   "value": 2.0
+  },
+  "x4": {
+   "kind": "set",
+   "value": 4.0
+  },
+  "raw": {
+   "kind": "raw",
+   "value": 1.0
+  }
+ },
+ "quantiles": [
+  0.1,
+  0.9
+ ],
+ "quantile_method": "inverted_cdf",
+ "arms": {
+  "K-B-aplkc-raw": {
+   "name": "K-B-aplkc-raw",
+   "base": "K",
+   "parts": [
+    {
+     "profile": "B",
+     "site": "aplkc",
+     "dose": "raw",
+     "sign": 1
+    }
+   ],
+   "wave": "1",
+   "role": "replacement",
+   "control": [],
+   "description": "K0 with B, the breadth rebuilt from the claws"
+  },
+  "K-E-aplkc-x2": {
+   "name": "K-E-aplkc-x2",
+   "base": "K",
+   "parts": [
+    {
+     "profile": "E",
+     "site": "aplkc",
+     "dose": "x2",
+     "sign": 1
+    }
+   ],
+   "wave": "1",
+   "role": "replacement",
+   "control": [],
+   "description": "K0 with the eight at APL->KC x2"
+  },
+  "F-E-aplbouton-x2": {
+   "name": "F-E-aplbouton-x2",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "E",
+     "site": "aplbouton",
+     "dose": "x2",
+     "sign": 1
+    }
+   ],
+   "wave": "1",
+   "role": "test",
+   "control": [
+    "F-X8a-aplbouton-x2",
+    "F-X8b-aplbouton-x2"
+   ],
+   "description": ""
+  },
+  "F-C-aplbouton-d1": {
+   "name": "F-C-aplbouton-d1",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "C",
+     "site": "aplbouton",
+     "dose": "d1",
+     "sign": 1
+    }
+   ],
+   "wave": "1",
+   "role": "test",
+   "control": [
+    "F-P-aplbouton-d1"
+   ],
+   "description": ""
+  },
+  "F-E-aplclaw-x2": {
+   "name": "F-E-aplclaw-x2",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "E",
+     "site": "aplclaw",
+     "dose": "x2",
+     "sign": 1
+    }
+   ],
+   "wave": "1",
+   "role": "test",
+   "control": [],
+   "description": ""
+  },
+  "F-C-aplkc-d1": {
+   "name": "F-C-aplkc-d1",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "C",
+     "site": "aplkc",
+     "dose": "d1",
+     "sign": 1
+    }
+   ],
+   "wave": "1",
+   "role": "test",
+   "control": [
+    "F-P-aplkc-d1"
+   ],
+   "description": ""
+  },
+  "F-E-boutonapl-x2": {
+   "name": "F-E-boutonapl-x2",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "E",
+     "site": "boutonapl",
+     "dose": "x2",
+     "sign": 1
+    }
+   ],
+   "wave": "1",
+   "role": "test",
+   "control": [],
+   "description": ""
+  },
+  "F-C-boutonapl-d1": {
+   "name": "F-C-boutonapl-d1",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "C",
+     "site": "boutonapl",
+     "dose": "d1",
+     "sign": 1
+    }
+   ],
+   "wave": "1",
+   "role": "test",
+   "control": [],
+   "description": ""
+  },
+  "F-Cv-aplbouton-d1": {
+   "name": "F-Cv-aplbouton-d1",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "Cv",
+     "site": "aplbouton",
+     "dose": "d1",
+     "sign": 1
+    }
+   ],
+   "wave": "1",
+   "role": "test",
+   "control": [
+    "F-P-aplbouton-d1"
+   ],
+   "description": ""
+  },
+  "F-P-aplbouton-d1": {
+   "name": "F-P-aplbouton-d1",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "P",
+     "site": "aplbouton",
+     "dose": "d1",
+     "sign": 1
+    }
+   ],
+   "wave": "1",
+   "role": "control",
+   "control": [],
+   "description": ""
+  },
+  "F-X8a-aplbouton-x2": {
+   "name": "F-X8a-aplbouton-x2",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "X8_1",
+     "site": "aplbouton",
+     "dose": "x2",
+     "sign": 1
+    }
+   ],
+   "wave": "1",
+   "role": "control",
+   "control": [],
+   "description": ""
+  },
+  "F-E-aplkc-x2": {
+   "name": "F-E-aplkc-x2",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "E",
+     "site": "aplkc",
+     "dose": "x2",
+     "sign": 1
+    }
+   ],
+   "wave": "1",
+   "role": "test",
+   "control": [
+    "F-X8a-aplkc-x2"
+   ],
+   "description": ""
+  },
+  "F-E-kcapl-x2": {
+   "name": "F-E-kcapl-x2",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "E",
+     "site": "kcapl",
+     "dose": "x2",
+     "sign": 1
+    }
+   ],
+   "wave": "1",
+   "role": "test",
+   "control": [],
+   "description": ""
+  },
+  "F-C-kcapl-d1": {
+   "name": "F-C-kcapl-d1",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "C",
+     "site": "kcapl",
+     "dose": "d1",
+     "sign": 1
+    }
+   ],
+   "wave": "1",
+   "role": "test",
+   "control": [],
+   "description": ""
+  },
+  "F-R-aplbouton-d1": {
+   "name": "F-R-aplbouton-d1",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "R",
+     "site": "aplbouton",
+     "dose": "d1",
+     "sign": 1
+    }
+   ],
+   "wave": "1b",
+   "role": "test",
+   "control": [
+    "F-P-aplbouton-d1"
+   ],
+   "description": ""
+  },
+  "F-R-boutonapl-d1": {
+   "name": "F-R-boutonapl-d1",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "R",
+     "site": "boutonapl",
+     "dose": "d1",
+     "sign": 1
+    }
+   ],
+   "wave": "1b",
+   "role": "test",
+   "control": [],
+   "description": ""
+  },
+  "F-R-aplkc-d1": {
+   "name": "F-R-aplkc-d1",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "R",
+     "site": "aplkc",
+     "dose": "d1",
+     "sign": 1
+    }
+   ],
+   "wave": "1b",
+   "role": "test",
+   "control": [
+    "F-P-aplkc-d1"
+   ],
+   "description": ""
+  },
+  "F-E-aplbouton-x4": {
+   "name": "F-E-aplbouton-x4",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "E",
+     "site": "aplbouton",
+     "dose": "x4",
+     "sign": 1
+    }
+   ],
+   "wave": "1b",
+   "role": "test",
+   "control": [],
+   "description": ""
+  },
+  "F-E-aplclaw-x4": {
+   "name": "F-E-aplclaw-x4",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "E",
+     "site": "aplclaw",
+     "dose": "x4",
+     "sign": 1
+    }
+   ],
+   "wave": "1b",
+   "role": "test",
+   "control": [],
+   "description": ""
+  },
+  "F-E-aplkc-x4": {
+   "name": "F-E-aplkc-x4",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "E",
+     "site": "aplkc",
+     "dose": "x4",
+     "sign": 1
+    }
+   ],
+   "wave": "1b",
+   "role": "test",
+   "control": [],
+   "description": ""
+  },
+  "F-E-boutonapl-x4": {
+   "name": "F-E-boutonapl-x4",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "E",
+     "site": "boutonapl",
+     "dose": "x4",
+     "sign": 1
+    }
+   ],
+   "wave": "1b",
+   "role": "test",
+   "control": [],
+   "description": ""
+  },
+  "F-E-kcapl-x4": {
+   "name": "F-E-kcapl-x4",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "E",
+     "site": "kcapl",
+     "dose": "x4",
+     "sign": 1
+    }
+   ],
+   "wave": "1b",
+   "role": "test",
+   "control": [],
+   "description": ""
+  },
+  "K-E-aplkc-x4": {
+   "name": "K-E-aplkc-x4",
+   "base": "K",
+   "parts": [
+    {
+     "profile": "E",
+     "site": "aplkc",
+     "dose": "x4",
+     "sign": 1
+    }
+   ],
+   "wave": "1b",
+   "role": "replacement",
+   "control": [],
+   "description": ""
+  },
+  "F-Cv-aplkc-d1": {
+   "name": "F-Cv-aplkc-d1",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "Cv",
+     "site": "aplkc",
+     "dose": "d1",
+     "sign": 1
+    }
+   ],
+   "wave": "1b",
+   "role": "test",
+   "control": [
+    "F-P-aplkc-d1"
+   ],
+   "description": ""
+  },
+  "F-Cv-boutonapl-d1": {
+   "name": "F-Cv-boutonapl-d1",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "Cv",
+     "site": "boutonapl",
+     "dose": "d1",
+     "sign": 1
+    }
+   ],
+   "wave": "1b",
+   "role": "test",
+   "control": [],
+   "description": ""
+  },
+  "F-Cv-kcapl-d1": {
+   "name": "F-Cv-kcapl-d1",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "Cv",
+     "site": "kcapl",
+     "dose": "d1",
+     "sign": 1
+    }
+   ],
+   "wave": "1b",
+   "role": "test",
+   "control": [],
+   "description": ""
+  },
+  "F-D-aplbouton-x2": {
+   "name": "F-D-aplbouton-x2",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "D_megamat",
+     "site": "aplbouton",
+     "dose": "x2",
+     "sign": 1
+    }
+   ],
+   "wave": "1b",
+   "role": "test",
+   "control": [
+    "F-X8a-aplbouton-x2",
+    "F-X8b-aplbouton-x2"
+   ],
+   "description": ""
+  },
+  "F-D-aplkc-x2": {
+   "name": "F-D-aplkc-x2",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "D_megamat",
+     "site": "aplkc",
+     "dose": "x2",
+     "sign": 1
+    }
+   ],
+   "wave": "1b",
+   "role": "test",
+   "control": [
+    "F-X8a-aplkc-x2"
+   ],
+   "description": ""
+  },
+  "F-X8b-aplbouton-x2": {
+   "name": "F-X8b-aplbouton-x2",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "X8_2",
+     "site": "aplbouton",
+     "dose": "x2",
+     "sign": 1
+    }
+   ],
+   "wave": "1b",
+   "role": "control",
+   "control": [],
+   "description": ""
+  },
+  "F-X8a-aplkc-x2": {
+   "name": "F-X8a-aplkc-x2",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "X8_1",
+     "site": "aplkc",
+     "dose": "x2",
+     "sign": 1
+    }
+   ],
+   "wave": "1b",
+   "role": "control",
+   "control": [],
+   "description": ""
+  },
+  "F-C-aplbouton-d2": {
+   "name": "F-C-aplbouton-d2",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "C",
+     "site": "aplbouton",
+     "dose": "d2",
+     "sign": 1
+    }
+   ],
+   "wave": "1b",
+   "role": "test",
+   "control": [],
+   "description": ""
+  },
+  "F-C-aplkc-d2": {
+   "name": "F-C-aplkc-d2",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "C",
+     "site": "aplkc",
+     "dose": "d2",
+     "sign": 1
+    }
+   ],
+   "wave": "1b",
+   "role": "test",
+   "control": [],
+   "description": ""
+  },
+  "F-C-boutonapl-d2": {
+   "name": "F-C-boutonapl-d2",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "C",
+     "site": "boutonapl",
+     "dose": "d2",
+     "sign": 1
+    }
+   ],
+   "wave": "1b",
+   "role": "test",
+   "control": [],
+   "description": ""
+  },
+  "F-C-kcapl-d2": {
+   "name": "F-C-kcapl-d2",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "C",
+     "site": "kcapl",
+     "dose": "d2",
+     "sign": 1
+    }
+   ],
+   "wave": "1b",
+   "role": "test",
+   "control": [],
+   "description": ""
+  },
+  "F-Cr-boutonapl-d1": {
+   "name": "F-Cr-boutonapl-d1",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "C",
+     "site": "boutonapl",
+     "dose": "d1",
+     "sign": -1
+    }
+   ],
+   "wave": "1b",
+   "role": "test",
+   "control": [],
+   "description": ""
+  },
+  "F-Cr-kcapl-d1": {
+   "name": "F-Cr-kcapl-d1",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "C",
+     "site": "kcapl",
+     "dose": "d1",
+     "sign": -1
+    }
+   ],
+   "wave": "1b",
+   "role": "test",
+   "control": [],
+   "description": ""
+  },
+  "F-C-aplclaw-d1": {
+   "name": "F-C-aplclaw-d1",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "C",
+     "site": "aplclaw",
+     "dose": "d1",
+     "sign": 1
+    }
+   ],
+   "wave": "1b",
+   "role": "test",
+   "control": [],
+   "description": ""
+  },
+  "K-BC-aplkc": {
+   "name": "K-BC-aplkc",
+   "base": "K",
+   "parts": [
+    {
+     "profile": "B",
+     "site": "aplkc",
+     "dose": "raw",
+     "sign": 1
+    },
+    {
+     "profile": "C",
+     "site": "aplkc",
+     "dose": "d1",
+     "sign": 1
+    }
+   ],
+   "wave": "1b",
+   "role": "replacement",
+   "control": [],
+   "description": "K0 with B and with C at APL->KC at dose 1, the two factors multiplied"
+  },
+  "F-P-aplkc-d1": {
+   "name": "F-P-aplkc-d1",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "P",
+     "site": "aplkc",
+     "dose": "d1",
+     "sign": 1
+    }
+   ],
+   "wave": "1b",
+   "role": "control",
+   "control": [],
+   "description": ""
+  }
+ },
+ "waves": {
+  "1": [
+   "K-B-aplkc-raw",
+   "K-E-aplkc-x2",
+   "F-E-aplbouton-x2",
+   "F-C-aplbouton-d1",
+   "F-E-aplclaw-x2",
+   "F-C-aplkc-d1",
+   "F-E-boutonapl-x2",
+   "F-C-boutonapl-d1",
+   "F-Cv-aplbouton-d1",
+   "F-P-aplbouton-d1",
+   "F-X8a-aplbouton-x2",
+   "F-E-aplkc-x2",
+   "F-E-kcapl-x2",
+   "F-C-kcapl-d1"
+  ],
+  "1b": [
+   "F-R-aplbouton-d1",
+   "F-R-boutonapl-d1",
+   "F-R-aplkc-d1",
+   "F-E-aplbouton-x4",
+   "F-E-aplclaw-x4",
+   "F-E-aplkc-x4",
+   "F-E-boutonapl-x4",
+   "F-E-kcapl-x4",
+   "K-E-aplkc-x4",
+   "F-Cv-aplkc-d1",
+   "F-Cv-boutonapl-d1",
+   "F-Cv-kcapl-d1",
+   "F-D-aplbouton-x2",
+   "F-D-aplkc-x2",
+   "F-X8b-aplbouton-x2",
+   "F-X8a-aplkc-x2",
+   "F-C-aplbouton-d2",
+   "F-C-aplkc-d2",
+   "F-C-boutonapl-d2",
+   "F-C-kcapl-d2",
+   "F-Cr-boutonapl-d1",
+   "F-Cr-kcapl-d1",
+   "F-C-aplclaw-d1",
+   "K-BC-aplkc",
+   "F-P-aplkc-d1"
+  ]
+ },
+ "n_reads": {
+  "1": 56,
+  "1b": 100
+ },
+ "gated_waves": [
+  "1c",
+  "2",
+  "3"
+ ],
+ "profiles": {
+  "B": {
+   "sha256": "f06382e203ac9c191002b16eb8fff694975031975855835e8ee2259d41c5fc8c",
+   "file": "B.csv",
+   "n_glomeruli": 54,
+   "scores": {
+    "D": 0.901545015,
+    "DA1": -0.3565672891,
+    "DA2": 0.2600910466,
+    "DA3": -0.2825742613,
+    "DA4l": -0.1815800741,
+    "DA4m": -0.09840848205,
+    "DC1": 0.2461864094,
+    "DC2": 1.882331557,
+    "DC3": 0.04075596655,
+    "DC4": 0.2853653483,
+    "DL1": 0.2444155043,
+    "DL2d": 0.6496481919,
+    "DL2v": 0.5911110043,
+    "DL3": -0.2947686738,
+    "DL4": -0.2207230306,
+    "DL5": 0.9263985101,
+    "DM1": 1.926314347,
+    "DM2": 2.361598783,
+    "DM3": 1.31152087,
+    "DM4": 1.351328547,
+    "DM5": 1.038458119,
+    "DM6": 1.534776314,
+    "DP1l": 0.1666741086,
+    "DP1m": 1.070196966,
+    "V": -0.287176931,
+    "VA1d": -0.443414136,
+    "VA1v": -0.728855726,
+    "VA2": 0.8753427166,
+    "VA3": 0.232540997,
+    "VA4": -0.4052218177,
+    "VA5": 0.05878112323,
+    "VA6": -0.1327113093,
+    "VA7l": 0.263044505,
+    "VA7m": 0.1320635827,
+    "VC1": 0.8275061483,
+    "VC2": 0.1840403711,
+    "VC3": 0.5234357783,
+    "VC4": 0.428897827,
+    "VC5": -0.3050620938,
+    "VL1": -0.0731302126,
+    "VL2a": 0.4853660384,
+    "VL2p": 0.1349574592,
+    "VM1": -0.2517521829,
+    "VM2": 2.153654752,
+    "VM3": 0.873914774,
+    "VM4": -0.2133009255,
+    "VM5d": 1.489552831,
+    "VM5v": 1.264131032,
+    "VM7d": 1.923756621,
+    "VM7v": 0.4167292485,
+    "VP1d": -0.1378778343,
+    "VP1m": -0.2356756451,
+    "VP2": -0.1884872262,
+    "VP4": -0.08433631141
+   },
+   "note": null,
+   "rule": "ridge coefficients of 2 ln((b + 1) / mean(b + 1)) on a KC's claws per glomerulus over S's KCs (a per-claw log-factor, unscaled; the intercept in 'records')"
+  },
+  "C": {
+   "sha256": "b1a3ddc3f7b6aba1cabe36384afbf5dcaf0452813071b2f3bb7b0eabc45aca45",
+   "file": "C.csv",
+   "n_glomeruli": 36,
+   "scores": {
+    "D": -0.9513292694,
+    "DA1": 0.0,
+    "DA2": -1.386294361,
+    "DA3": 0.0,
+    "DA4l": 0.0,
+    "DA4m": 0.0,
+    "DC1": -1.386294361,
+    "DC2": -0.003281253023,
+    "DC3": -1.386294361,
+    "DC4": -1.386294361,
+    "DL1": -1.386294361,
+    "DL2d": -1.386294361,
+    "DL2v": -1.386294361,
+    "DL3": 0.0,
+    "DL4": 0.0,
+    "DL5": -0.3788825115,
+    "DM1": -0.5820260916,
+    "DM2": 0.7750872365,
+    "DM3": -1.386294361,
+    "DM4": -0.308091926,
+    "DM5": -0.997580287,
+    "DM6": 0.1689883351,
+    "DP1l": -1.386294361,
+    "DP1m": -0.4745911771,
+    "V": 0.0,
+    "VA1d": 0.0,
+    "VA1v": 0.0,
+    "VA2": -1.386294361,
+    "VA3": -1.386294361,
+    "VA4": 0.0,
+    "VA5": -1.386294361,
+    "VA6": -1.386294361,
+    "VA7l": -1.386294361,
+    "VA7m": -1.386294361,
+    "VC1": -1.386294361,
+    "VC2": -1.386294361,
+    "VC3": -1.386294361,
+    "VC4": -1.386294361,
+    "VC5": 0.0,
+    "VL1": 0.0,
+    "VL2a": -1.386294361,
+    "VL2p": -1.386294361,
+    "VM1": 0.0,
+    "VM2": 0.6317666413,
+    "VM3": -1.386294361,
+    "VM4": 0.0,
+    "VM5d": -0.7192659646,
+    "VM5v": -0.4257733712,
+    "VM7d": 0.6455275539,
+    "VM7v": -1.386294361,
+    "VP1d": 0.0,
+    "VP1m": 0.0,
+    "VP2": 0.0,
+    "VP4": 0.0
+   },
+   "note": null,
+   "rule": "per glomerulus, ln(its megamat-led KCs' share of the family's megamat co-responses / their share of the KCs with a lead), S pooled, clipped at +-ln 4"
+  },
+  "Cv": {
+   "sha256": "06c40585cfc0f4ddb9b10374bb7410064d958bfc4fa82c02c45065042bdc78aa",
+   "file": "Cv.csv",
+   "n_glomeruli": 36,
+   "scores": {
+    "D": -0.8683978213,
+    "DA1": 0.0,
+    "DA2": -1.386294361,
+    "DA3": 0.0,
+    "DA4l": 0.0,
+    "DA4m": 0.0,
+    "DC1": -1.386294361,
+    "DC2": -1.386294361,
+    "DC3": -1.386294361,
+    "DC4": -1.386294361,
+    "DL1": -1.386294361,
+    "DL2d": -1.386294361,
+    "DL2v": -1.386294361,
+    "DL3": 0.0,
+    "DL4": 0.0,
+    "DL5": -1.386294361,
+    "DM1": 0.8622018097,
+    "DM2": -1.386294361,
+    "DM3": -1.386294361,
+    "DM4": -1.020629729,
+    "DM5": -1.386294361,
+    "DM6": -1.386294361,
+    "DP1l": -1.386294361,
+    "DP1m": 0.6528658202,
+    "V": 0.0,
+    "VA1d": 0.0,
+    "VA1v": 0.0,
+    "VA2": -1.386294361,
+    "VA3": -1.386294361,
+    "VA4": 0.0,
+    "VA5": -1.386294361,
+    "VA6": -1.386294361,
+    "VA7l": -1.386294361,
+    "VA7m": -1.386294361,
+    "VC1": -1.386294361,
+    "VC2": -1.386294361,
+    "VC3": -1.386294361,
+    "VC4": -1.386294361,
+    "VC5": 0.0,
+    "VL1": 0.0,
+    "VL2a": -1.386294361,
+    "VL2p": -1.386294361,
+    "VM1": 0.0,
+    "VM2": -1.386294361,
+    "VM3": -1.386294361,
+    "VM4": 0.0,
+    "VM5d": -1.386294361,
+    "VM5v": -1.242480543,
+    "VM7d": -0.5439849081,
+    "VM7v": -1.386294361,
+    "VP1d": 0.0,
+    "VP1m": 0.0,
+    "VP2": 0.0,
+    "VP4": 0.0
+   },
+   "note": null,
+   "rule": "C's rule on the family's validation2 run and validation2's leads, S pooled"
+  },
+  "P": {
+   "sha256": "cab39c3109097a50319e8664a37fdaae0bf4a393ca74e2f80954a61faaed8413",
+   "file": "P.csv",
+   "n_glomeruli": 36,
+   "scores": {
+    "D": -1.386294361,
+    "DA1": 0.0,
+    "DA2": -1.386294361,
+    "DA3": 0.0,
+    "DA4l": 0.0,
+    "DA4m": 0.0,
+    "DC1": -1.386294361,
+    "DC2": -0.003281253023,
+    "DC3": -1.386294361,
+    "DC4": -1.386294361,
+    "DL1": -1.386294361,
+    "DL2d": -1.386294361,
+    "DL2v": -1.386294361,
+    "DL3": 0.0,
+    "DL4": 0.0,
+    "DL5": -1.386294361,
+    "DM1": -1.386294361,
+    "DM2": 0.7750872365,
+    "DM3": -0.3788825115,
+    "DM4": -0.308091926,
+    "DM5": -0.997580287,
+    "DM6": -1.386294361,
+    "DP1l": -1.386294361,
+    "DP1m": -0.9513292694,
+    "V": 0.0,
+    "VA1d": 0.0,
+    "VA1v": 0.0,
+    "VA2": -1.386294361,
+    "VA3": 0.1689883351,
+    "VA4": 0.0,
+    "VA5": -0.7192659646,
+    "VA6": -0.4745911771,
+    "VA7l": -0.5820260916,
+    "VA7m": -1.386294361,
+    "VC1": -1.386294361,
+    "VC2": -1.386294361,
+    "VC3": -1.386294361,
+    "VC4": -0.4257733712,
+    "VC5": 0.0,
+    "VL1": 0.0,
+    "VL2a": -1.386294361,
+    "VL2p": -1.386294361,
+    "VM1": 0.0,
+    "VM2": 0.6455275539,
+    "VM3": -1.386294361,
+    "VM4": 0.0,
+    "VM5d": -1.386294361,
+    "VM5v": -1.386294361,
+    "VM7d": 0.6317666413,
+    "VM7v": -1.386294361,
+    "VP1d": 0.0,
+    "VP1m": 0.0,
+    "VP2": 0.0,
+    "VP4": 0.0
+   },
+   "note": null,
+   "rule": "C permuted among the driven glomeruli, one draw"
+  },
+  "R": {
+   "sha256": "d15a39a7114add1b734aa5b3ed3d717d0d79be091ec1d4a746e0f5f5d229982e",
+   "file": "R.csv",
+   "n_glomeruli": 36,
+   "scores": {
+    "D": 0.8116166686,
+    "DA1": 0.0,
+    "DA2": 0.3212759673,
+    "DA3": 0.0,
+    "DA4l": 0.0,
+    "DA4m": 0.0,
+    "DC1": 0.8105413763,
+    "DC2": -0.988272379,
+    "DC3": -0.2467601376,
+    "DC4": -0.649630991,
+    "DL1": 0.7746667576,
+    "DL2d": 0.4007727046,
+    "DL2v": -0.2570401453,
+    "DL3": 0.0,
+    "DL4": 0.0,
+    "DL5": 0.3153446552,
+    "DM1": -0.7393285493,
+    "DM2": 0.825924955,
+    "DM3": 0.8505592536,
+    "DM4": -0.9440032489,
+    "DM5": -0.1027532253,
+    "DM6": 1.093629441,
+    "DP1l": -2.607209545,
+    "DP1m": -0.3025470642,
+    "V": 0.0,
+    "VA1d": 0.0,
+    "VA1v": 0.0,
+    "VA2": 0.2183818885,
+    "VA3": -0.2962847767,
+    "VA4": 0.0,
+    "VA5": 0.2573379915,
+    "VA6": -1.493414155,
+    "VA7l": -0.6493561624,
+    "VA7m": -0.275303725,
+    "VC1": 0.6686733821,
+    "VC2": -2.633318247,
+    "VC3": 0.5163219404,
+    "VC4": 0.1152527518,
+    "VC5": 0.0,
+    "VL1": 0.0,
+    "VL2a": 0.919861067,
+    "VL2p": -0.9067523536,
+    "VM1": 0.0,
+    "VM2": 1.490798483,
+    "VM3": 1.032424332,
+    "VM4": 0.0,
+    "VM5d": -0.8981854272,
+    "VM5v": -0.1547507027,
+    "VM7d": 2.127142727,
+    "VM7v": 0.5943844912,
+    "VP1d": 0.0,
+    "VP1m": 0.0,
+    "VP2": 0.0,
+    "VP4": 0.0
+   },
+   "note": null,
+   "rule": "per glomerulus, the correlation over megamat's odors of the family's signed soma strength error (S's mean strength by odor at the KC somata minus megamat's fit half's flies) with the glomerulus's share of each odor's bouton rate change (APL on, S's mean), z-scored over the glomeruli"
+  },
+  "E": {
+   "sha256": "d90f17310d2f0b8c7b6661ca2265c0f1b9b37e0da6636d72163230bfc6efdbda",
+   "file": "E.csv",
+   "n_glomeruli": 8,
+   "scores": {
+    "D": 0.0,
+    "DA1": 0.0,
+    "DA2": 0.0,
+    "DA3": 0.0,
+    "DA4l": 0.0,
+    "DA4m": 0.0,
+    "DC1": 0.0,
+    "DC2": 0.0,
+    "DC3": 0.0,
+    "DC4": 0.0,
+    "DL1": 0.0,
+    "DL2d": 0.0,
+    "DL2v": 0.0,
+    "DL3": 0.0,
+    "DL4": 0.0,
+    "DL5": 0.0,
+    "DM1": 1.0,
+    "DM2": 1.0,
+    "DM3": 0.0,
+    "DM4": 1.0,
+    "DM5": 0.0,
+    "DM6": 1.0,
+    "DP1l": 0.0,
+    "DP1m": 0.0,
+    "V": 0.0,
+    "VA1d": 0.0,
+    "VA1v": 0.0,
+    "VA2": 1.0,
+    "VA3": 0.0,
+    "VA4": 0.0,
+    "VA5": 0.0,
+    "VA6": 0.0,
+    "VA7l": 0.0,
+    "VA7m": 0.0,
+    "VC1": 0.0,
+    "VC2": 0.0,
+    "VC3": 0.0,
+    "VC4": 0.0,
+    "VC5": 0.0,
+    "VL1": 0.0,
+    "VL2a": 0.0,
+    "VL2p": 0.0,
+    "VM1": 0.0,
+    "VM2": 1.0,
+    "VM3": 1.0,
+    "VM4": 0.0,
+    "VM5d": 0.0,
+    "VM5v": 0.0,
+    "VM7d": 1.0,
+    "VM7v": 0.0,
+    "VP1d": 0.0,
+    "VP1m": 0.0,
+    "VP2": 0.0,
+    "VP4": 0.0
+   },
+   "note": null,
+   "rule": "E14's eight shared-drive glomeruli (E75's E15_EIGHT) at 1"
+  },
+  "D_megamat": {
+   "sha256": "069a1d20bea273f4951fd80c69d8044cf99dcccdaa20c124b7a199a738cb08d7",
+   "file": "D_megamat.csv",
+   "n_glomeruli": 8,
+   "scores": {
+    "D": 1.0,
+    "DA1": 0.0,
+    "DA2": 0.0,
+    "DA3": 0.0,
+    "DA4l": 0.0,
+    "DA4m": 0.0,
+    "DC1": 0.0,
+    "DC2": 0.0,
+    "DC3": 0.0,
+    "DC4": 0.0,
+    "DL1": 0.0,
+    "DL2d": 0.0,
+    "DL2v": 0.0,
+    "DL3": 0.0,
+    "DL4": 0.0,
+    "DL5": 0.0,
+    "DM1": 1.0,
+    "DM2": 1.0,
+    "DM3": 0.0,
+    "DM4": 1.0,
+    "DM5": 0.0,
+    "DM6": 0.0,
+    "DP1l": 0.0,
+    "DP1m": 1.0,
+    "V": 0.0,
+    "VA1d": 0.0,
+    "VA1v": 0.0,
+    "VA2": 0.0,
+    "VA3": 0.0,
+    "VA4": 0.0,
+    "VA5": 0.0,
+    "VA6": 0.0,
+    "VA7l": 0.0,
+    "VA7m": 0.0,
+    "VC1": 0.0,
+    "VC2": 0.0,
+    "VC3": 0.0,
+    "VC4": 0.0,
+    "VC5": 0.0,
+    "VL1": 0.0,
+    "VL2a": 0.0,
+    "VL2p": 0.0,
+    "VM1": 0.0,
+    "VM2": 1.0,
+    "VM3": 0.0,
+    "VM4": 0.0,
+    "VM5d": 0.0,
+    "VM5v": 1.0,
+    "VM7d": 1.0,
+    "VM7v": 0.0,
+    "VP1d": 0.0,
+    "VP1m": 0.0,
+    "VP2": 0.0,
+    "VP4": 0.0
+   },
+   "note": null,
+   "rule": "the eight driven glomeruli with the largest mean ORN response over the stimuli on hand that megamat's read leaves out, at 1"
+  },
+  "X8_1": {
+   "sha256": "9afb0dd404e6b83329a0621b03a2455306053e474cb7f43ce6f4f0b4e6aec762",
+   "file": "X8_1.csv",
+   "n_glomeruli": 8,
+   "scores": {
+    "D": 0.0,
+    "DA1": 0.0,
+    "DA2": 0.0,
+    "DA3": 0.0,
+    "DA4l": 0.0,
+    "DA4m": 0.0,
+    "DC1": 0.0,
+    "DC2": 1.0,
+    "DC3": 0.0,
+    "DC4": 1.0,
+    "DL1": 0.0,
+    "DL2d": 0.0,
+    "DL2v": 0.0,
+    "DL3": 0.0,
+    "DL4": 0.0,
+    "DL5": 0.0,
+    "DM1": 0.0,
+    "DM2": 0.0,
+    "DM3": 0.0,
+    "DM4": 0.0,
+    "DM5": 0.0,
+    "DM6": 0.0,
+    "DP1l": 0.0,
+    "DP1m": 0.0,
+    "V": 0.0,
+    "VA1d": 0.0,
+    "VA1v": 0.0,
+    "VA2": 0.0,
+    "VA3": 0.0,
+    "VA4": 0.0,
+    "VA5": 1.0,
+    "VA6": 0.0,
+    "VA7l": 0.0,
+    "VA7m": 0.0,
+    "VC1": 1.0,
+    "VC2": 0.0,
+    "VC3": 1.0,
+    "VC4": 0.0,
+    "VC5": 0.0,
+    "VL1": 0.0,
+    "VL2a": 1.0,
+    "VL2p": 1.0,
+    "VM1": 0.0,
+    "VM2": 0.0,
+    "VM3": 0.0,
+    "VM4": 0.0,
+    "VM5d": 1.0,
+    "VM5v": 0.0,
+    "VM7d": 0.0,
+    "VM7v": 0.0,
+    "VP1d": 0.0,
+    "VP1m": 0.0,
+    "VP2": 0.0,
+    "VP4": 0.0
+   },
+   "note": null,
+   "rule": "eight driven glomeruli outside E drawn at random, summed claws (hemibrain) within 5 % of E's, at 1"
+  },
+  "X8_2": {
+   "sha256": "38976167adce9c78eea902d9085c16f855a82ad38348e19a5910e3bb6d6c0625",
+   "file": "X8_2.csv",
+   "n_glomeruli": 8,
+   "scores": {
+    "D": 0.0,
+    "DA1": 0.0,
+    "DA2": 0.0,
+    "DA3": 0.0,
+    "DA4l": 0.0,
+    "DA4m": 0.0,
+    "DC1": 0.0,
+    "DC2": 1.0,
+    "DC3": 0.0,
+    "DC4": 0.0,
+    "DL1": 0.0,
+    "DL2d": 0.0,
+    "DL2v": 0.0,
+    "DL3": 0.0,
+    "DL4": 0.0,
+    "DL5": 0.0,
+    "DM1": 0.0,
+    "DM2": 0.0,
+    "DM3": 0.0,
+    "DM4": 0.0,
+    "DM5": 1.0,
+    "DM6": 0.0,
+    "DP1l": 1.0,
+    "DP1m": 0.0,
+    "V": 0.0,
+    "VA1d": 0.0,
+    "VA1v": 0.0,
+    "VA2": 0.0,
+    "VA3": 0.0,
+    "VA4": 0.0,
+    "VA5": 1.0,
+    "VA6": 0.0,
+    "VA7l": 0.0,
+    "VA7m": 0.0,
+    "VC1": 0.0,
+    "VC2": 0.0,
+    "VC3": 1.0,
+    "VC4": 0.0,
+    "VC5": 0.0,
+    "VL1": 0.0,
+    "VL2a": 1.0,
+    "VL2p": 1.0,
+    "VM1": 0.0,
+    "VM2": 0.0,
+    "VM3": 0.0,
+    "VM4": 0.0,
+    "VM5d": 0.0,
+    "VM5v": 0.0,
+    "VM7d": 0.0,
+    "VM7v": 1.0,
+    "VP1d": 0.0,
+    "VP1m": 0.0,
+    "VP2": 0.0,
+    "VP4": 0.0
+   },
+   "note": null,
+   "rule": "a second such draw"
+  }
+ },
+ "profiles_record": {
+  "file": "profiles.json",
+  "sha256": "788467b6b2812f9c8e098a7b5e48ff81e53b4da09f31f7121c3e0dda24984cdd",
+  "experiment": "E183_glomerulus_apl_screen",
+  "script": "analyses/E183_step0.py",
+  "format": "CSV, columns glomerulus,score; one row per glomerulus of the wirings, 0 where unscored; a score is a log-factor per claw (E75's profile_factors)",
+  "s_wirings": [
+   "real",
+   "P1",
+   "P2",
+   "M1"
+  ],
+  "t_wirings": [
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ],
+  "driven": [
+   "D",
+   "DA2",
+   "DC1",
+   "DC2",
+   "DC3",
+   "DC4",
+   "DL1",
+   "DL2d",
+   "DL2v",
+   "DL5",
+   "DM1",
+   "DM2",
+   "DM3",
+   "DM4",
+   "DM5",
+   "DM6",
+   "DP1l",
+   "DP1m",
+   "VA2",
+   "VA3",
+   "VA5",
+   "VA6",
+   "VA7l",
+   "VA7m",
+   "VC1",
+   "VC2",
+   "VC3",
+   "VC4",
+   "VL2a",
+   "VL2p",
+   "VM2",
+   "VM3",
+   "VM5d",
+   "VM5v",
+   "VM7d",
+   "VM7v"
+  ],
+  "records": {
+   "B": {
+    "intercept": -5.501685406657485,
+    "alpha": 3.1622776601683795,
+    "inner_r2_S": 0.789454524131926,
+    "r2_T": {
+     "P3": 0.7751963987189372,
+     "P4": 0.7818396816901954,
+     "M2": 0.8090618017373623,
+     "M3": 0.8055600378718683
+    },
+    "r2_T_mean": 0.7929144800045907
+   },
+   "D_megamat": {
+    "n_stimuli": 27,
+    "glomeruli": [
+     "D",
+     "DM1",
+     "DM2",
+     "DM4",
+     "DP1m",
+     "VM2",
+     "VM5v",
+     "VM7d"
+    ],
+    "mean_orn": {
+     "D": 48.21826535072356,
+     "DM1": 90.15257829567474,
+     "DM2": 48.74737437683061,
+     "DM4": 52.41397263295607,
+     "DP1m": 71.00655304977866,
+     "VM2": 55.48547013412341,
+     "VM5v": 48.97432982726559,
+     "VM7d": 66.18526829536802
+    }
+   },
+   "D_validation2": {
+    "n_stimuli": 33,
+    "glomeruli": [
+     "DM1",
+     "DM2",
+     "DM4",
+     "DM6",
+     "VM2",
+     "VM5d",
+     "VM5v",
+     "VM7d"
+    ],
+    "mean_orn": {
+     "DM1": 68.51477872671101,
+     "DM2": 92.2946121945575,
+     "DM4": 48.79871381698523,
+     "DM6": 60.17673665578384,
+     "VM2": 82.27483713698268,
+     "VM5d": 56.93493089824404,
+     "VM5v": 57.199219212005694,
+     "VM7d": 83.30168202224588
+    }
+   },
+   "X8_1": {
+    "seed": 18301,
+    "glomeruli": [
+     "DC2",
+     "DC4",
+     "VA5",
+     "VC1",
+     "VC3",
+     "VL2a",
+     "VL2p",
+     "VM5d"
+    ],
+    "claws": 1924.0,
+    "e_claws": 2014.0,
+    "tol": 0.05,
+    "pool": "driven glomeruli outside E"
+   },
+   "X8_2": {
+    "seed": 18302,
+    "glomeruli": [
+     "DC2",
+     "DM5",
+     "DP1l",
+     "VA5",
+     "VC3",
+     "VL2a",
+     "VL2p",
+     "VM7v"
+    ],
+    "claws": 2021.0,
+    "e_claws": 2014.0,
+    "tol": 0.05,
+    "pool": "driven glomeruli outside E"
+   },
+   "C": {
+    "n_glomeruli_scored": 36,
+    "clipped": 23
+   },
+   "Cv": {
+    "n_glomeruli_scored": 36,
+    "clipped": 30
+   },
+   "P": {
+    "seed": 183,
+    "among": [
+     "D",
+     "DA2",
+     "DC1",
+     "DC2",
+     "DC3",
+     "DC4",
+     "DL1",
+     "DL2d",
+     "DL2v",
+     "DL5",
+     "DM1",
+     "DM2",
+     "DM3",
+     "DM4",
+     "DM5",
+     "DM6",
+     "DP1l",
+     "DP1m",
+     "VA2",
+     "VA3",
+     "VA5",
+     "VA6",
+     "VA7l",
+     "VA7m",
+     "VC1",
+     "VC2",
+     "VC3",
+     "VC4",
+     "VL2a",
+     "VL2p",
+     "VM2",
+     "VM3",
+     "VM5d",
+     "VM5v",
+     "VM7d",
+     "VM7v"
+    ]
+   },
+   "R": {
+    "half": "fit",
+    "part": "strength/rate",
+    "wirings": [
+     "real",
+     "P1",
+     "P2",
+     "M1"
+    ],
+    "one_fly_unit": 0.27182741944055744,
+    "d": {
+     "2h": 0.18572204908122647,
+     "IaA": 0.2169788506969259,
+     "pa": -0.07626010496979507,
+     "2-but": 0.06779626724607768,
+     "eb": 0.17431880840590908,
+     "ep": -0.09681977627878768,
+     "6al": 0.12446739748545876,
+     "t2h": -0.04106487593504404,
+     "1-8ol": 0.015719500168822065,
+     "1-5ol": 0.16285531432396927,
+     "1-6ol": -0.44648947644212944,
+     "ms": 0.00989575216275429,
+     "B-cit": 0.17612857856911385,
+     "Lin": -0.044043810662418026,
+     "aa": -0.7281134280105872,
+     "benz": 0.046495146779995444,
+     "va": 0.2524138073785055
+    },
+    "flies": [
+     "2022-10-10/1",
+     "2022-10-11/1"
+    ],
+    "runs": {
+     "real": "megamat_held_real",
+     "P1": "megamat_held_P1",
+     "P2": "megamat_held_P2",
+     "M1": "megamat_held_M1"
+    },
+    "n_glomeruli_scored": 36
+   }
+  }
+ },
+ "clean": {
+  "B": {
+   "megamat": "not clean (b holds 12 megamat odors)",
+   "validation2": "not clean (b holds 4 validation2 odors)",
+   "apl16": "where chosen"
+  },
+  "C": {
+   "megamat": "where chosen",
+   "validation2": "clean",
+   "apl16": "not clean (12 shared odors)"
+  },
+  "Cv": {
+   "megamat": "clean",
+   "validation2": "where chosen",
+   "apl16": "not clean (shares 4 odors)"
+  },
+  "P": {
+   "megamat": "control",
+   "validation2": "control",
+   "apl16": "control"
+  },
+  "R": {
+   "megamat": "where chosen (the fit half's flies; T against the held-out half tests flies)",
+   "validation2": "clean",
+   "apl16": "not clean (12 shared odors)"
+  },
+  "E": {
+   "megamat": "not clean (holds all six ester odors)",
+   "validation2": "clean",
+   "apl16": "where chosen"
+  },
+  "D_megamat": {
+   "megamat": "clean",
+   "validation2": "not clean (chosen on validation2's other odors)",
+   "apl16": "not clean (chosen on its four validation2 odors)"
+  },
+  "X8_1": {
+   "megamat": "control",
+   "validation2": "control",
+   "apl16": "control"
+  },
+  "X8_2": {
+   "megamat": "control",
+   "validation2": "control",
+   "apl16": "control"
+  }
+ },
+ "starts": {
+  "F_megamat_P3": {
+   "tag": "megamat_held_P3",
+   "source": "E134:step3",
+   "counts_off": 5939,
+   "counts_on": 2694,
+   "files": [
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_run.json",
+     "bytes": 668,
+     "sha256": "e24a94eec1af9e8e365e556174e69367382e4c45f09b55762d152968ed4750e8"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_on_pn_win.parquet",
+     "bytes": 17363,
+     "sha256": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_on_pn_pre.parquet",
+     "bytes": 13959,
+     "sha256": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_on_pn_pre_settled.parquet",
+     "bytes": 13959,
+     "sha256": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_on_bouton_win.parquet",
+     "bytes": 53307,
+     "sha256": "84c46c93099079c88c349019cf7a40db843ea0a3e83763f837bee581053eb62e"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_on_bouton_pre.parquet",
+     "bytes": 38815,
+     "sha256": "d36a1136facd4711c8c7027d772acd6a3ac87eeb6ff40d1948e8ccf683c86e48"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_on_bouton_pre_settled.parquet",
+     "bytes": 36622,
+     "sha256": "18df76cf1d1b7161fd4919a9407841726164cdf73fbd58c91789ed80a5492dca"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_on_claw_win.parquet",
+     "bytes": 993138,
+     "sha256": "dbbe129e59e4bef70907c6bf410004b00dabd8471446f1b44a265774d3aa8ee2"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_on_claw_pre.parquet",
+     "bytes": 1024529,
+     "sha256": "656487d3b3cf7a3dce13d0db9545fc6afad09476d38b37f1d657ca61dd5c5447"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_on_claw_pre_settled.parquet",
+     "bytes": 762916,
+     "sha256": "d17a5679c2209d19a43f9ce0c41d2b549240642e56473c371e045d554ae4b9e3"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_on_apl.csv",
+     "bytes": 1053,
+     "sha256": "4746288e12c8f85a2bb415e2e5bac7c00d878e287eb5203851e2f4bbdb248d2f"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_on_responses.parquet",
+     "bytes": 27331,
+     "sha256": "3e04b3cbfac7a149f72ba8c7b2d07f9368e6e3627243f4bb90470b401a04255f"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_on_spike_counts.parquet",
+     "bytes": 37642,
+     "sha256": "02a22a90fdaef87e9ac313425ccc844ab86873227a055adf60462ebf4a53fb48"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_acute_off_pn_win.parquet",
+     "bytes": 17363,
+     "sha256": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_acute_off_pn_pre.parquet",
+     "bytes": 13959,
+     "sha256": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_acute_off_pn_pre_settled.parquet",
+     "bytes": 13959,
+     "sha256": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_acute_off_bouton_win.parquet",
+     "bytes": 22667,
+     "sha256": "ef5e1205640a2d97edcc464270f9473d6e94bd4bc83a97b8a0da4bec6ec09731"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_acute_off_bouton_pre.parquet",
+     "bytes": 17637,
+     "sha256": "0c9a653a99c23278e31b078e937887059268679e21764c8ad4b9984138df41f0"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_acute_off_bouton_pre_settled.parquet",
+     "bytes": 17637,
+     "sha256": "5d4543d3d58d24be96146f3ed17adead367bdefbb3f14fa1cfe50a1aa9dd207f"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_acute_off_claw_win.parquet",
+     "bytes": 456795,
+     "sha256": "9d2f347e6e71d76eaf34434ca73a7eed2b313274d5894061bd593aaacf952882"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_acute_off_claw_pre.parquet",
+     "bytes": 431719,
+     "sha256": "5917491bdef47f1ac1d9e8db83752b6b0db1568c5e3f1ded216041f098c965a2"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_acute_off_claw_pre_settled.parquet",
+     "bytes": 431719,
+     "sha256": "c9777d1e9bdfb23858000cf1119ed434bd5ae0935462413f2caf02159632ee67"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_acute_off_apl.csv",
+     "bytes": 1029,
+     "sha256": "831f26bf1d78c0dff4cb8189b3412d6c85397be48da6204890d9299097a1ebae"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_acute_off_responses.parquet",
+     "bytes": 27625,
+     "sha256": "fa09437529969a4b3bf5d3a14d85785b082b27ac155889751c90306df51317da"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_acute_off_spike_counts.parquet",
+     "bytes": 45777,
+     "sha256": "647d4ea585b433076d70316e38095648bbd567b04cb9a443225b055da3f789d5"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_units.json",
+     "bytes": 384668,
+     "sha256": "320417b01a16070413a29759137bf6851f94e75b812583135b34cff462016828"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P3_orn.parquet",
+     "bytes": 15973,
+     "sha256": "2a183243486a598eab91f6c873ef255b529c902734a1d26a6c05b6353a506fc7"
+    }
+   ]
+  },
+  "F_megamat_P4": {
+   "tag": "megamat_held_P4",
+   "source": "E134:step3",
+   "counts_off": 5617,
+   "counts_on": 2694,
+   "files": [
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_run.json",
+     "bytes": 675,
+     "sha256": "ccf18cf126b6184eb59ab88f6e6b0bfa5dc14c0a3e97bef14733559d295aee8e"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_on_pn_win.parquet",
+     "bytes": 17363,
+     "sha256": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_on_pn_pre.parquet",
+     "bytes": 13959,
+     "sha256": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_on_pn_pre_settled.parquet",
+     "bytes": 13959,
+     "sha256": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_on_bouton_win.parquet",
+     "bytes": 53451,
+     "sha256": "7333c799cae167b9ba6e680feccac3892aa6e1d2684b964241db6e06678b869b"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_on_bouton_pre.parquet",
+     "bytes": 38815,
+     "sha256": "871e6b6d2d0877f8424d0284fad6ae446b2618f6a94bff0cc011f640733d41d9"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_on_bouton_pre_settled.parquet",
+     "bytes": 37863,
+     "sha256": "65931f343b501aaffaa4283688b07968470726ee0927be52f4a21298d1deb8bc"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_on_claw_win.parquet",
+     "bytes": 1019966,
+     "sha256": "8cd4a5eeab1818cdf6d9e79df0d5f6c9c04b06dae1a291a7e8a517dad94ac370"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_on_claw_pre.parquet",
+     "bytes": 1026705,
+     "sha256": "59474640e9e77396f2c48bfd3803ced9d21506364b0116d0466dd232fdaf5135"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_on_claw_pre_settled.parquet",
+     "bytes": 785951,
+     "sha256": "086bc4f90a9b8c97b341fb6936724e59d4fe38ddc1848b0b0e8788b6e7daa177"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_on_apl.csv",
+     "bytes": 1053,
+     "sha256": "82636650a4571c929f102e740540a6dc0041554b41d8deaec4c269171bf96637"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_on_responses.parquet",
+     "bytes": 27425,
+     "sha256": "08ab25c9d4ec1f19c3d3377319acaa989cf005f1d04b7a60abecafc43f557398"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_on_spike_counts.parquet",
+     "bytes": 37948,
+     "sha256": "943c74e6f2c37bae0be032818920c379bac7d3c30a8a57f3b8127f1e3bcb4cc4"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_acute_off_pn_win.parquet",
+     "bytes": 17363,
+     "sha256": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_acute_off_pn_pre.parquet",
+     "bytes": 13959,
+     "sha256": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_acute_off_pn_pre_settled.parquet",
+     "bytes": 13959,
+     "sha256": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_acute_off_bouton_win.parquet",
+     "bytes": 22667,
+     "sha256": "ef5e1205640a2d97edcc464270f9473d6e94bd4bc83a97b8a0da4bec6ec09731"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_acute_off_bouton_pre.parquet",
+     "bytes": 17637,
+     "sha256": "0c9a653a99c23278e31b078e937887059268679e21764c8ad4b9984138df41f0"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_acute_off_bouton_pre_settled.parquet",
+     "bytes": 17637,
+     "sha256": "5d4543d3d58d24be96146f3ed17adead367bdefbb3f14fa1cfe50a1aa9dd207f"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_acute_off_claw_win.parquet",
+     "bytes": 456795,
+     "sha256": "578e3030173b77489ac16340e9a1866c2a32860e253b54ed31436c630e5c4f52"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_acute_off_claw_pre.parquet",
+     "bytes": 431719,
+     "sha256": "76772d3561f3469e89643d06b95dc20dd9192049b482dfa4dceb8b368f000c30"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_acute_off_claw_pre_settled.parquet",
+     "bytes": 431719,
+     "sha256": "b8a82786540802ea848932fe60e29f32ad8b2d41a5c8aa2fd79558f7287739eb"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_acute_off_apl.csv",
+     "bytes": 1049,
+     "sha256": "b14ffbcd3c54fdf63e1c53b26008fd2093274ca1c3e979ce4010d25a36867c42"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_acute_off_responses.parquet",
+     "bytes": 27704,
+     "sha256": "4d3ead030cc52e3ed8f7fdb6fa311e1e3a74ba6ef654a8be8880ff99f6e3fa9a"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_acute_off_spike_counts.parquet",
+     "bytes": 45297,
+     "sha256": "14370fd352430f336425646ee071737f3eabb79f5e47e871ac08bc2f2e977151"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_units.json",
+     "bytes": 384668,
+     "sha256": "1c729699c5cd6c7a4fb2a96ce0d1db9253661902a6431bac965628f8623d3d30"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_P4_orn.parquet",
+     "bytes": 15973,
+     "sha256": "2a183243486a598eab91f6c873ef255b529c902734a1d26a6c05b6353a506fc7"
+    }
+   ]
+  },
+  "F_megamat_M2": {
+   "tag": "megamat_held_M2",
+   "source": "E134:step3",
+   "counts_off": 5811,
+   "counts_on": 2694,
+   "files": [
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_run.json",
+     "bytes": 672,
+     "sha256": "676da461b5412709506f507bc763e758dc6986db56ca3075e5b9da7dcc9136bb"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_on_pn_win.parquet",
+     "bytes": 17363,
+     "sha256": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_on_pn_pre.parquet",
+     "bytes": 13959,
+     "sha256": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_on_pn_pre_settled.parquet",
+     "bytes": 13959,
+     "sha256": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_on_bouton_win.parquet",
+     "bytes": 53531,
+     "sha256": "2df518390872d7784db2eb1f40f99dfbcfffa8439c13512c4ea00b89c81441b2"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_on_bouton_pre.parquet",
+     "bytes": 38815,
+     "sha256": "a19e8a254af79738f5f15fe361ecfaad247d4aaafae5a0555d39ef8aa0712eba"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_on_bouton_pre_settled.parquet",
+     "bytes": 37999,
+     "sha256": "29f99d391b579fac85d2a2844c445e1625a426c22d08566d77b9a9caaee75054"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_on_claw_win.parquet",
+     "bytes": 1060216,
+     "sha256": "522a40ce2cbc5d0076f5c318239d87d44366d1df4b342fecefe288c594886511"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_on_claw_pre.parquet",
+     "bytes": 1046289,
+     "sha256": "059e0d044cecb209e3d5cc37d4fca7441236c5e7e9317d66b173008ae19852d2"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_on_claw_pre_settled.parquet",
+     "bytes": 825850,
+     "sha256": "0006c82d2d783cdaad833f33c27d84627792c2b42aca3cc6e78e9ef96ba9c8f3"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_on_apl.csv",
+     "bytes": 1057,
+     "sha256": "24e21dc8c3bde83e20a496eb24ab9843444bfe0d73ddc5733d8eb3c3a1296a0a"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_on_responses.parquet",
+     "bytes": 27333,
+     "sha256": "4092654ccd98d8a7471b22a11339dcd9b4bad5f01f304881eddf8adb34a843fd"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_on_spike_counts.parquet",
+     "bytes": 37082,
+     "sha256": "c4a801fa884ded16ebc5fd19ac69081e9c29a8ce17d6e51a1f52db8dbf945401"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_acute_off_pn_win.parquet",
+     "bytes": 17363,
+     "sha256": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_acute_off_pn_pre.parquet",
+     "bytes": 13959,
+     "sha256": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_acute_off_pn_pre_settled.parquet",
+     "bytes": 13959,
+     "sha256": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_acute_off_bouton_win.parquet",
+     "bytes": 22667,
+     "sha256": "ef5e1205640a2d97edcc464270f9473d6e94bd4bc83a97b8a0da4bec6ec09731"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_acute_off_bouton_pre.parquet",
+     "bytes": 17637,
+     "sha256": "0c9a653a99c23278e31b078e937887059268679e21764c8ad4b9984138df41f0"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_acute_off_bouton_pre_settled.parquet",
+     "bytes": 17637,
+     "sha256": "5d4543d3d58d24be96146f3ed17adead367bdefbb3f14fa1cfe50a1aa9dd207f"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_acute_off_claw_win.parquet",
+     "bytes": 456795,
+     "sha256": "4327045e0fe391240cfc5fef2449aaa9b2004a4cc916a610fec57ac4a14a3685"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_acute_off_claw_pre.parquet",
+     "bytes": 427979,
+     "sha256": "e57bffae0b21a911502bdeced0458b73eebd8e06978e30c325d098ee6ced460d"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_acute_off_claw_pre_settled.parquet",
+     "bytes": 427979,
+     "sha256": "6bf578aae6c5d4f8d90e44c782118fe9df2494e44b2a20d34b65cd72f1a13775"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_acute_off_apl.csv",
+     "bytes": 1056,
+     "sha256": "66b4fb1bd8b32388db24d64fb539d423d6c9883b88e968e4ff3d98be1e304f6a"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_acute_off_responses.parquet",
+     "bytes": 27618,
+     "sha256": "420aabbdff301072c9babb0cbd8c856fdff25bc05af8cdadb790158e09d192fc"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_acute_off_spike_counts.parquet",
+     "bytes": 44798,
+     "sha256": "7028c8d892a0c0cbb5bcd7c28ddd56873a87c9552efe31a9d6f677714355b239"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_units.json",
+     "bytes": 384667,
+     "sha256": "204175ac1879f5d8d8f2196cebc2758af4a10596abe9bdb0759d45957ba92780"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M2_orn.parquet",
+     "bytes": 15973,
+     "sha256": "2a183243486a598eab91f6c873ef255b529c902734a1d26a6c05b6353a506fc7"
+    }
+   ]
+  },
+  "F_megamat_M3": {
+   "tag": "megamat_held_M3",
+   "source": "E134:step3",
+   "counts_off": 5841,
+   "counts_on": 2694,
+   "files": [
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_run.json",
+     "bytes": 676,
+     "sha256": "71f22cd224cd09c9de5f6a6a4c4e25bff43d7fa71e580b38da7d482716a295e6"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_on_pn_win.parquet",
+     "bytes": 17363,
+     "sha256": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_on_pn_pre.parquet",
+     "bytes": 13959,
+     "sha256": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_on_pn_pre_settled.parquet",
+     "bytes": 13959,
+     "sha256": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_on_bouton_win.parquet",
+     "bytes": 53531,
+     "sha256": "d845eba14fdf022a1468eecb88ed3005c2813570da6dddf4b40cdbab9127a007"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_on_bouton_pre.parquet",
+     "bytes": 38815,
+     "sha256": "b516dea300d86181df0c42bc4bbc8ff9c0c8c5465459666c6623b411c9e4259a"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_on_bouton_pre_settled.parquet",
+     "bytes": 37999,
+     "sha256": "9ff7c8f42d9a3913d517ec9102d1fa4df98a5a45f036b84e487943df37e110c0"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_on_claw_win.parquet",
+     "bytes": 1056542,
+     "sha256": "feb764aec278ce1620a607fe21ee1b7e4101d4dd4e7be380c1345a303ff7fd69"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_on_claw_pre.parquet",
+     "bytes": 1051866,
+     "sha256": "b3e823cc9975a246c236b3bcb9956f058f287e73bff54b8033597acb0e0cd16b"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_on_claw_pre_settled.parquet",
+     "bytes": 820036,
+     "sha256": "865364b2538435872ac3ea1812e147ac77a206626fab93023d127f91a1462229"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_on_apl.csv",
+     "bytes": 1055,
+     "sha256": "3ba80a253dd4bc15dde5bc332e797af0f5d57212b9cf8cdd285c1014fd0eb12c"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_on_responses.parquet",
+     "bytes": 27325,
+     "sha256": "793640a45e07fd972e1bf26079bb0704d07f5d09bbeb0a782eb1eab0bc74e2ed"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_on_spike_counts.parquet",
+     "bytes": 37143,
+     "sha256": "6ffe2ed86ca641ccae40ee06f4f18d7f7d62565af90e6b98d9d6da3c34c4519c"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_acute_off_pn_win.parquet",
+     "bytes": 17363,
+     "sha256": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_acute_off_pn_pre.parquet",
+     "bytes": 13959,
+     "sha256": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_acute_off_pn_pre_settled.parquet",
+     "bytes": 13959,
+     "sha256": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_acute_off_bouton_win.parquet",
+     "bytes": 22667,
+     "sha256": "ef5e1205640a2d97edcc464270f9473d6e94bd4bc83a97b8a0da4bec6ec09731"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_acute_off_bouton_pre.parquet",
+     "bytes": 17637,
+     "sha256": "0c9a653a99c23278e31b078e937887059268679e21764c8ad4b9984138df41f0"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_acute_off_bouton_pre_settled.parquet",
+     "bytes": 17637,
+     "sha256": "5d4543d3d58d24be96146f3ed17adead367bdefbb3f14fa1cfe50a1aa9dd207f"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_acute_off_claw_win.parquet",
+     "bytes": 456795,
+     "sha256": "f991c131a2074d283ceecc55d938cfc5eb9b947f77ad908ef709bae9a19a2171"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_acute_off_claw_pre.parquet",
+     "bytes": 428319,
+     "sha256": "36a682829a89fd12a0eb9a7d6af24396b31459b3e970401b5de09f19e6ad35b5"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_acute_off_claw_pre_settled.parquet",
+     "bytes": 428319,
+     "sha256": "09cfd4316555de8ef681bcf33f5cffc7c619d67beee7299332de75af2cb5292c"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_acute_off_apl.csv",
+     "bytes": 1034,
+     "sha256": "b19461d0a0f5993486fca9c88eaed381243621418180efd286cf3a0aa8d21c68"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_acute_off_responses.parquet",
+     "bytes": 27676,
+     "sha256": "085cd37d5f287419cde0af02cbcc00c749ea499d0c07d94bb8fb100e1f319102"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_acute_off_spike_counts.parquet",
+     "bytes": 44772,
+     "sha256": "9c27416e1958f2dd0cb8abee618500db60b8281f92edc3ee6fa8d0e96b31ae27"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_units.json",
+     "bytes": 384627,
+     "sha256": "cf758514f7d89339d68712dba781126a55919796a15dc71bc28362cc6a01afbb"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E134_population_baseline/step3/megamat_held_M3_orn.parquet",
+     "bytes": 15973,
+     "sha256": "2a183243486a598eab91f6c873ef255b529c902734a1d26a6c05b6353a506fc7"
+    }
+   ]
+  },
+  "K_megamat_P3": {
+   "tag": "K0_megamat_P3",
+   "source": "E134:step3",
+   "counts_off": 5939,
+   "counts_on": 2694,
+   "files": [
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P3_run.json",
+     "bytes": 3061,
+     "sha256": "67c230377a425f3abfeea9cc086b2afd58a4028ad2ca5ec6cd095a3192c68945"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P3_on_pn_win.parquet",
+     "bytes": 17363,
+     "sha256": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P3_on_pn_pre.parquet",
+     "bytes": 13959,
+     "sha256": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P3_on_pn_pre_settled.parquet",
+     "bytes": 13959,
+     "sha256": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P3_on_bouton_win.parquet",
+     "bytes": 53435,
+     "sha256": "3c8a2f5bd52130a63c5c4c7230a8c9f67ed72a2498167ca243f15f72745e69bd"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P3_on_bouton_pre.parquet",
+     "bytes": 38815,
+     "sha256": "16e29688e536c4282f52852e4e3220eb1c4561921c9253c0381f0a7071bbec4a"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P3_on_bouton_pre_settled.parquet",
+     "bytes": 37863,
+     "sha256": "bb8fe96f39c49680a91b7252a81977aa74b4d874ab0a63a88c147ca0d1723c3e"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P3_on_claw_win.parquet",
+     "bytes": 715931,
+     "sha256": "de9650cad6d0cb39d40068500a02b5263c46bc5dec4cb9835dcfc903421ca964"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P3_on_claw_pre.parquet",
+     "bytes": 648913,
+     "sha256": "4fb8037786211fe7180568be33433991b0a2e920931777615a267d48159c2083"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P3_on_claw_pre_settled.parquet",
+     "bytes": 577717,
+     "sha256": "5f320a85dbb54b061e5374febd467fbb7cc483c9ac426e7767b9d48d3140a269"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P3_on_apl.csv",
+     "bytes": 1040,
+     "sha256": "1796d6b9f0344f0485b97974761bae57c6eeaf7afff5796dd8bfe0a9b4efac88"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P3_on_responses.parquet",
+     "bytes": 27354,
+     "sha256": "c0f5fa5cf8fef4ab62c9cceff03063ba1a3bd0e03caef438c64818870125834b"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P3_on_spike_counts.parquet",
+     "bytes": 37679,
+     "sha256": "1627c8b94eab74ac074820b298a11ce4e1b52ad06ab99eb9d180bd4ed5cbdeaf"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P3_acute_off_pn_win.parquet",
+     "bytes": 17363,
+     "sha256": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P3_acute_off_pn_pre.parquet",
+     "bytes": 13959,
+     "sha256": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P3_acute_off_pn_pre_settled.parquet",
+     "bytes": 13959,
+     "sha256": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P3_acute_off_bouton_win.parquet",
+     "bytes": 22667,
+     "sha256": "ef5e1205640a2d97edcc464270f9473d6e94bd4bc83a97b8a0da4bec6ec09731"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P3_acute_off_bouton_pre.parquet",
+     "bytes": 17637,
+     "sha256": "0c9a653a99c23278e31b078e937887059268679e21764c8ad4b9984138df41f0"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P3_acute_off_bouton_pre_settled.parquet",
+     "bytes": 17637,
+     "sha256": "5d4543d3d58d24be96146f3ed17adead367bdefbb3f14fa1cfe50a1aa9dd207f"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P3_acute_off_claw_win.parquet",
+     "bytes": 456795,
+     "sha256": "9d2f347e6e71d76eaf34434ca73a7eed2b313274d5894061bd593aaacf952882"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P3_acute_off_claw_pre.parquet",
+     "bytes": 431719,
+     "sha256": "5917491bdef47f1ac1d9e8db83752b6b0db1568c5e3f1ded216041f098c965a2"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P3_acute_off_claw_pre_settled.parquet",
+     "bytes": 431719,
+     "sha256": "c9777d1e9bdfb23858000cf1119ed434bd5ae0935462413f2caf02159632ee67"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P3_acute_off_apl.csv",
+     "bytes": 1025,
+     "sha256": "d3dbaad1c71baf4b307b7c30a66bdef15cb17c8abb2992a7a66d7aeeb48c901c"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P3_acute_off_responses.parquet",
+     "bytes": 27625,
+     "sha256": "fa09437529969a4b3bf5d3a14d85785b082b27ac155889751c90306df51317da"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P3_acute_off_spike_counts.parquet",
+     "bytes": 45777,
+     "sha256": "647d4ea585b433076d70316e38095648bbd567b04cb9a443225b055da3f789d5"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P3_units.json",
+     "bytes": 384668,
+     "sha256": "320417b01a16070413a29759137bf6851f94e75b812583135b34cff462016828"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P3_orn.parquet",
+     "bytes": 15973,
+     "sha256": "2a183243486a598eab91f6c873ef255b529c902734a1d26a6c05b6353a506fc7"
+    }
+   ]
+  },
+  "K_megamat_P4": {
+   "tag": "K0_megamat_P4",
+   "source": "E134:step3",
+   "counts_off": 5617,
+   "counts_on": 2694,
+   "files": [
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P4_run.json",
+     "bytes": 3741,
+     "sha256": "0ab50a6afe073551a3918ec63e7e41f7ff998994fce9244b9f8742700065fdc6"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P4_on_pn_win.parquet",
+     "bytes": 17363,
+     "sha256": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P4_on_pn_pre.parquet",
+     "bytes": 13959,
+     "sha256": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P4_on_pn_pre_settled.parquet",
+     "bytes": 13959,
+     "sha256": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P4_on_bouton_win.parquet",
+     "bytes": 53451,
+     "sha256": "6a4a593307089412c1a90e752107228debb612c6a1930e4c5cd96654a8a6f845"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P4_on_bouton_pre.parquet",
+     "bytes": 38815,
+     "sha256": "325cbfc8033705bfcae9f3256d06bda48adf3d832f988456c14b78981706c705"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P4_on_bouton_pre_settled.parquet",
+     "bytes": 37863,
+     "sha256": "aab69d2e72e461e2b617859e4f863900f1ebacde0eb0e36ba01c4cbbbc85f9b0"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P4_on_claw_win.parquet",
+     "bytes": 730046,
+     "sha256": "698e80c501f531be5b75027e30406224cfc35f705c9baebbb2b1e6c375dd7dbf"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P4_on_claw_pre.parquet",
+     "bytes": 650545,
+     "sha256": "738941123944c83bbd58636e24478c55e336e08c255da34fa931d4100b4f6311"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P4_on_claw_pre_settled.parquet",
+     "bytes": 608929,
+     "sha256": "a89febe5acc96903b2373379098d72838d146a6105ec558127de167aefde9a5a"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P4_on_apl.csv",
+     "bytes": 1054,
+     "sha256": "c9e2450d156103df44c481b317045bc178c07d255111a734f4095dd4ec69fd7f"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P4_on_responses.parquet",
+     "bytes": 27367,
+     "sha256": "6a67edc0934e60860f064410d05f8e238559755877f9fa84dd7de40c3b240474"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P4_on_spike_counts.parquet",
+     "bytes": 37958,
+     "sha256": "eba593e268066c7980a421c2038203b0d9f747389d5c93644abb2b2217348893"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P4_acute_off_pn_win.parquet",
+     "bytes": 17363,
+     "sha256": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P4_acute_off_pn_pre.parquet",
+     "bytes": 13959,
+     "sha256": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P4_acute_off_pn_pre_settled.parquet",
+     "bytes": 13959,
+     "sha256": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P4_acute_off_bouton_win.parquet",
+     "bytes": 22667,
+     "sha256": "ef5e1205640a2d97edcc464270f9473d6e94bd4bc83a97b8a0da4bec6ec09731"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P4_acute_off_bouton_pre.parquet",
+     "bytes": 17637,
+     "sha256": "0c9a653a99c23278e31b078e937887059268679e21764c8ad4b9984138df41f0"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P4_acute_off_bouton_pre_settled.parquet",
+     "bytes": 17637,
+     "sha256": "5d4543d3d58d24be96146f3ed17adead367bdefbb3f14fa1cfe50a1aa9dd207f"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P4_acute_off_claw_win.parquet",
+     "bytes": 456795,
+     "sha256": "578e3030173b77489ac16340e9a1866c2a32860e253b54ed31436c630e5c4f52"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P4_acute_off_claw_pre.parquet",
+     "bytes": 431719,
+     "sha256": "76772d3561f3469e89643d06b95dc20dd9192049b482dfa4dceb8b368f000c30"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P4_acute_off_claw_pre_settled.parquet",
+     "bytes": 431719,
+     "sha256": "b8a82786540802ea848932fe60e29f32ad8b2d41a5c8aa2fd79558f7287739eb"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P4_acute_off_apl.csv",
+     "bytes": 1014,
+     "sha256": "a10562a514dd1929168a53ee7332070d68205b622618eb5e2fca017024ce8f3d"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P4_acute_off_responses.parquet",
+     "bytes": 27704,
+     "sha256": "4d3ead030cc52e3ed8f7fdb6fa311e1e3a74ba6ef654a8be8880ff99f6e3fa9a"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P4_acute_off_spike_counts.parquet",
+     "bytes": 45297,
+     "sha256": "14370fd352430f336425646ee071737f3eabb79f5e47e871ac08bc2f2e977151"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P4_units.json",
+     "bytes": 384668,
+     "sha256": "1c729699c5cd6c7a4fb2a96ce0d1db9253661902a6431bac965628f8623d3d30"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_P4_orn.parquet",
+     "bytes": 15973,
+     "sha256": "2a183243486a598eab91f6c873ef255b529c902734a1d26a6c05b6353a506fc7"
+    }
+   ]
+  },
+  "K_megamat_M2": {
+   "tag": "K0_megamat_M2",
+   "source": "E134:step3",
+   "counts_off": 5811,
+   "counts_on": 2694,
+   "files": [
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M2_run.json",
+     "bytes": 3232,
+     "sha256": "4a5ff59f3be965f8c54634f57cbcaae1adad98968f5e6f47f9a4ddd969232623"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M2_on_pn_win.parquet",
+     "bytes": 17363,
+     "sha256": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M2_on_pn_pre.parquet",
+     "bytes": 13959,
+     "sha256": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M2_on_pn_pre_settled.parquet",
+     "bytes": 13959,
+     "sha256": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M2_on_bouton_win.parquet",
+     "bytes": 53507,
+     "sha256": "d18e653d2310ff130534616303055d9fe435058be31aad96865cd51b4345201c"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M2_on_bouton_pre.parquet",
+     "bytes": 38815,
+     "sha256": "604a9f8fbdb6310f582901a8de31ce4f4c12a0b5d4f21cd0be540155f4e19bdb"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M2_on_bouton_pre_settled.parquet",
+     "bytes": 37999,
+     "sha256": "d0622e4a7a7937018e1230be2db392b29d2fe07cac904ef2b241a6fbfc2ef464"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M2_on_claw_win.parquet",
+     "bytes": 730862,
+     "sha256": "5f911b1b04f529574d5a1d749d669c5db782ae2f9b06b8c5f3e880635a3a7ef0"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M2_on_claw_pre.parquet",
+     "bytes": 650545,
+     "sha256": "cc1e2d7fa2445d428a60cd2a379d0e0d223f1a262bceef53de1e651092772b09"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M2_on_claw_pre_settled.parquet",
+     "bytes": 610493,
+     "sha256": "77ed97450f82464012e13605da7f9b9e967d6d2d724cf7002e0545da293cf949"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M2_on_apl.csv",
+     "bytes": 1054,
+     "sha256": "b46ec1f1aaa8fe9a5b7c884d296774fc5e02166f1de69a21125e9268fadf52b1"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M2_on_responses.parquet",
+     "bytes": 27286,
+     "sha256": "31276df05310e40438bed87c423469c9aef431f29036df3e666c0d4d61ff5185"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M2_on_spike_counts.parquet",
+     "bytes": 36851,
+     "sha256": "2ff87b1879212fdb66da4955dcb6c0f748d6289dbd64bdd2752a972a6b632a47"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M2_acute_off_pn_win.parquet",
+     "bytes": 17363,
+     "sha256": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M2_acute_off_pn_pre.parquet",
+     "bytes": 13959,
+     "sha256": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M2_acute_off_pn_pre_settled.parquet",
+     "bytes": 13959,
+     "sha256": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M2_acute_off_bouton_win.parquet",
+     "bytes": 22667,
+     "sha256": "ef5e1205640a2d97edcc464270f9473d6e94bd4bc83a97b8a0da4bec6ec09731"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M2_acute_off_bouton_pre.parquet",
+     "bytes": 17637,
+     "sha256": "0c9a653a99c23278e31b078e937887059268679e21764c8ad4b9984138df41f0"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M2_acute_off_bouton_pre_settled.parquet",
+     "bytes": 17637,
+     "sha256": "5d4543d3d58d24be96146f3ed17adead367bdefbb3f14fa1cfe50a1aa9dd207f"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M2_acute_off_claw_win.parquet",
+     "bytes": 456795,
+     "sha256": "4327045e0fe391240cfc5fef2449aaa9b2004a4cc916a610fec57ac4a14a3685"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M2_acute_off_claw_pre.parquet",
+     "bytes": 427979,
+     "sha256": "e57bffae0b21a911502bdeced0458b73eebd8e06978e30c325d098ee6ced460d"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M2_acute_off_claw_pre_settled.parquet",
+     "bytes": 427979,
+     "sha256": "6bf578aae6c5d4f8d90e44c782118fe9df2494e44b2a20d34b65cd72f1a13775"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M2_acute_off_apl.csv",
+     "bytes": 1034,
+     "sha256": "f09e7fddf946bbb46f01ebcfd8837941d8d61e38c1383220cdfe3eb33f5ed4bd"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M2_acute_off_responses.parquet",
+     "bytes": 27618,
+     "sha256": "420aabbdff301072c9babb0cbd8c856fdff25bc05af8cdadb790158e09d192fc"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M2_acute_off_spike_counts.parquet",
+     "bytes": 44798,
+     "sha256": "7028c8d892a0c0cbb5bcd7c28ddd56873a87c9552efe31a9d6f677714355b239"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M2_units.json",
+     "bytes": 384667,
+     "sha256": "204175ac1879f5d8d8f2196cebc2758af4a10596abe9bdb0759d45957ba92780"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M2_orn.parquet",
+     "bytes": 15973,
+     "sha256": "2a183243486a598eab91f6c873ef255b529c902734a1d26a6c05b6353a506fc7"
+    }
+   ]
+  },
+  "K_megamat_M3": {
+   "tag": "K0_megamat_M3",
+   "source": "E134:step3",
+   "counts_off": 5841,
+   "counts_on": 2694,
+   "files": [
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M3_run.json",
+     "bytes": 2899,
+     "sha256": "48d9ee7570706d38e21d6bc1d37cd2ca90855be0f6781ea5e40187cc9bdb2268"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M3_on_pn_win.parquet",
+     "bytes": 17363,
+     "sha256": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M3_on_pn_pre.parquet",
+     "bytes": 13959,
+     "sha256": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M3_on_pn_pre_settled.parquet",
+     "bytes": 13959,
+     "sha256": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M3_on_bouton_win.parquet",
+     "bytes": 53475,
+     "sha256": "47bb9b3019cfb30b2660a3eaab4ea43b439d3b9b80760a6ffd1dae8fbafde280"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M3_on_bouton_pre.parquet",
+     "bytes": 38815,
+     "sha256": "eb5f55c1e292568986cbe69baf49ea7a77d56c9f3d5743130f525f43b47ddfdc"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M3_on_bouton_pre_settled.parquet",
+     "bytes": 37863,
+     "sha256": "3040e6afd8079f997f49bc4c851fa0c681984e1eefe7b2318280aae84a221b30"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M3_on_claw_win.parquet",
+     "bytes": 727358,
+     "sha256": "682a0fe4e3d5d39ab2b57a3dfa6694576049d4da3b9a190f5908065f94394ae1"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M3_on_claw_pre.parquet",
+     "bytes": 651769,
+     "sha256": "a7dab8b3670034f1900db64c08987087407e0549d218b8d32d743cb64eecfade"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M3_on_claw_pre_settled.parquet",
+     "bytes": 606345,
+     "sha256": "0d30cc94a6f97c6ccd2e0b0434220625662fd31a6406df8c5d7d5d368664b3cb"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M3_on_apl.csv",
+     "bytes": 1060,
+     "sha256": "a3f28e285aa726e0e5e3a476f014bc46f1331f13f87e3472203162fd0e6df129"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M3_on_responses.parquet",
+     "bytes": 27160,
+     "sha256": "e78e8dc2bfb1b26f77e338353acba0355c7ac9a6ebd62ff4e0afb2598abd511d"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M3_on_spike_counts.parquet",
+     "bytes": 36667,
+     "sha256": "d7c91c6f2a6c3538ef39f0796b3fb5fab7ea5b0cec1edadd8e09b8fba949aef2"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M3_acute_off_pn_win.parquet",
+     "bytes": 17363,
+     "sha256": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M3_acute_off_pn_pre.parquet",
+     "bytes": 13959,
+     "sha256": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M3_acute_off_pn_pre_settled.parquet",
+     "bytes": 13959,
+     "sha256": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M3_acute_off_bouton_win.parquet",
+     "bytes": 22667,
+     "sha256": "ef5e1205640a2d97edcc464270f9473d6e94bd4bc83a97b8a0da4bec6ec09731"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M3_acute_off_bouton_pre.parquet",
+     "bytes": 17637,
+     "sha256": "0c9a653a99c23278e31b078e937887059268679e21764c8ad4b9984138df41f0"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M3_acute_off_bouton_pre_settled.parquet",
+     "bytes": 17637,
+     "sha256": "5d4543d3d58d24be96146f3ed17adead367bdefbb3f14fa1cfe50a1aa9dd207f"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M3_acute_off_claw_win.parquet",
+     "bytes": 456795,
+     "sha256": "f991c131a2074d283ceecc55d938cfc5eb9b947f77ad908ef709bae9a19a2171"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M3_acute_off_claw_pre.parquet",
+     "bytes": 428319,
+     "sha256": "36a682829a89fd12a0eb9a7d6af24396b31459b3e970401b5de09f19e6ad35b5"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M3_acute_off_claw_pre_settled.parquet",
+     "bytes": 428319,
+     "sha256": "09cfd4316555de8ef681bcf33f5cffc7c619d67beee7299332de75af2cb5292c"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M3_acute_off_apl.csv",
+     "bytes": 1044,
+     "sha256": "110927717caf23cffcbf2e57e70ee6ff34d9e1c62b224689e03e75805a870e38"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M3_acute_off_responses.parquet",
+     "bytes": 27676,
+     "sha256": "085cd37d5f287419cde0af02cbcc00c749ea499d0c07d94bb8fb100e1f319102"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M3_acute_off_spike_counts.parquet",
+     "bytes": 44772,
+     "sha256": "9c27416e1958f2dd0cb8abee618500db60b8281f92edc3ee6fa8d0e96b31ae27"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M3_units.json",
+     "bytes": 384627,
+     "sha256": "cf758514f7d89339d68712dba781126a55919796a15dc71bc28362cc6a01afbb"
+    },
+    {
+     "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E161_kc_specific_gains/read/K0_megamat_M3_orn.parquet",
+     "bytes": 15973,
+     "sha256": "2a183243486a598eab91f6c873ef255b529c902734a1d26a6c05b6353a506fc7"
+    }
+   ]
+  }
+ },
+ "hold": {
+  "form": "E139",
+  "tied_on": [
+   "wAPLKC_scale",
+   "wKCAPL_scale",
+   "wPNAPL_scale"
+  ],
+  "thr_bracket": [
+   0.1,
+   10.0
+  ],
+  "thr_step": 1.1,
+  "apl_bracket": [
+   0.1,
+   10.0
+  ],
+  "apl_step": 1.25,
+  "off": {
+   "wAPLKC_scale": 0.0,
+   "wAPLPN_scale": 0.0
+  },
+  "targets": "the start run's own two response counts (E161's family_counts)"
+ },
+ "identity": {
+  "wiring": "P3",
+  "bases": [
+   "F",
+   "K"
+  ],
+  "scores": "every score 0 at every site"
+ },
+ "bars": {
+  "stage": 0.02,
+  "stages": {
+   "pn_dendrite": 0.045,
+   "pn_bouton": 0.015,
+   "kc_claw": 0.017,
+   "kc_soma": 0.057
+  },
+  "co_spread": 0.64,
+  "co_spread_matched": 0.74,
+  "co_on": 3,
+  "se_times": 2.0,
+  "fitted_model": 0.934
+ },
+ "classes": {
+  "moves_strength": "megamat's stage error on T against the held-out half under the base's by more than 0.020 and twice its standard error (the SD of the per-wiring changes over sqrt(4))",
+  "moves_coresponse": "the co-response's error at megamat's somata (E160's one-fly units) falls by more than 0.64 (0.74 at matched response rates) on three of T's four wirings, by both readings",
+  "costs": "megamat's stage error worse than the base's beyond 0.020, or any megamat stage beyond its bar (pn_dendrite 0.045, pn_bouton 0.015, kc_claw 0.017, kc_soma 0.057)",
+  "specific": "beyond the control's change at the same site and dose by more than the bar (strength: 0.020 on the stage error, below every control read) or the spread (the co-response: its error below the control's by more than 0.64 on three of four wirings, record reading); the control is P for C, Cv and R, X8 for E and D",
+  "stands_in": "K0 with B (and K0 with the eight at APL->KC) within 0.020 of the family on megamat's stage error and within 0.64 of it on the co-response's error on three of four wirings",
+  "adds_to_the_fitted_model": "under 0.934 by more than 0.020 and twice the standard error (step 2; not read here)"
+ },
+ "screen_rule": "A site closes when no arm of it moves strength or the co-response, or when its best arm is not specific. A site that moves one only at a cost stays open for the constrained fit alone. A context closes for a site when the arm's change there does not differ from its change at the family beyond the bar. A set's move counts as a site's move only where the set is specific and the panel is clean for it, or where C or R moves as well.",
+ "outcomes": {
+  "rule": "the first of (z), (a), (b), (c), (d); the others beside",
+  "z": "The identity fails (1 in 20). It stops.",
+  "a": "A site moves strength at no cost and is specific (1 in 4). E184 fits it.",
+  "b": "A site moves the co-response at no cost (1 in 4). E184's constrained twin runs at it.",
+  "c": "Sites move something only at a cost (1 in 5). The note names what pays.",
+  "d": "Every site closes at fixed values (3 in 10). The confirming fit (E184) runs its null-confirming round at one site. Static gains are closed only if that round agrees.",
+  "e": "The eight move megamat and are specific (1 in 5). Read as a half-test until validation2 agrees.",
+  "f": "Cv moves megamat, or C validation2 (1 in 6).",
+  "g": "The eight stand in for the breadth weighting on megamat (1 in 5).",
+  "r": "The rebuilt weighting stands in (2 in 5).",
+  "s": "Megamat's weighting does not find validation2's co-responders (AUC under 0.6; 3 in 5; step 0)."
+ },
+ "statements": [
+  "Doses 'd1'/'d2': one multiplier on the scores per arm and wiring, chosen so that the factor's 90th over 10th percentile (numpy's 'inverted_cdf' method: each percentile one unit's own value) is 4 or 16 over the site's units: KCs for the KC forms (each KC once), claws for APL->claw, boutons for the bouton sites. The rule is fixed here and the profiles by their sha256; each read records its multipliers (its row's 'multipliers', its run's factor_record). A profile whose 10th and 90th percentiles coincide at a site cannot be dosed: that read is refused and logged, and the lane goes on.",
+  "Sets at 'x2'/'x4' (E, D, X8): each member glomerulus scores ln(dose), the factor exp of that per claw or bouton, or dose to the power of a KC's claws from the set at the KC forms; then divided by its mean, as every factor.",
+  "B is applied as written ('raw': a KC's factor exp(sum of B's scores over its claws), divided by the mean over claws) on K0's wnorm in the wAPLKC cell.",
+  "K0 with B and C (K-BC-aplkc): both at APL->KC, B as written and C at dose 1, the two factors multiplied and the product divided by its mean.",
+  "C reversed ('Cr'): the scores times -1 at dose 1 (the same multiplier as C's, since the percentile spread is symmetric).",
+  "Every profile, the sets included (E, D_megamat, X8_1 and X8_2: X8 within 5 % of E's summed claws on the hemibrain), is step 0's file (analyses/E183_step0.py), its rule in profiles.json, whose sha256 the lock records. The arms name X8_1 'X8a' and X8_2 'X8b'.",
+  "'Specific' for X8's two draws at APL->bouton: beyond both draws. The arms at x4 and the R/Cv arms at sites with no control read carry 'no control read'. Before every control is read, 'specific' is read against the controls read so far, named in the score's controls_read; a site's verdict is 'so far' while any of its arms is unscored.",
+  "Wave 1b's 'Cv at the three other sites' are APL->KC, bouton->APL and KC->APL; 'one X8 draw at APL->KC' is X8a; the controls at APL->KC are P and X8a, read in wave 1b, so wave 1's C and E at APL->KC wait on 1b for 'specific'.",
+  "The identity (part I) is read on P3 for the family (the entry) and for K0 beside; a K arm's reads wait on K0's.",
+  "The co-response is recorded at read time on the run in memory (E161's coresponse, record and matched) and read again by the score from the saved runs."
+ ],
+ "open_points": [],
+ "locks": {
+  "e160": "2b8b4658b2ddcafc658dbab84381843985806d1e21523f3952ea8f982feb0dc7",
+  "e161": "fb58209888c0c364d3c5443f1fdc21f9845cd979494ed85dfb5cbacbcdffc658",
+  "e171": "ea23fc5994fd4a7b539a2e9dd4d9a5a21056752578a0698c45f9ef6d8f778eb2"
+ },
+ "time": "2026-12-14 12:09",
+ "host": "atlas",
+ "queue_commit": "425560d615a9fc01960b8a12f675ee390f1c5130",
+ "queue_dirty": true,
+ "pyolfsysm_commit": "cde8ac3f25a4521cde33a62b987e46c966b16003",
+ "pyolfsysm_dirty": false,
+ "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+ "al_analysis_dirty": false,
+ "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+ "hong2p_dirty": false
+}
