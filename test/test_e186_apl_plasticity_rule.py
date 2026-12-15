@@ -214,7 +214,10 @@ def test_rule_v_reaches_the_known_steady_state():
     assert out['settled'] and out['settled_at'] == out['passes'] - 1
     tr = pd.DataFrame(out['trace'])
     assert tr.hold_met.iloc[-M.SETTLED_RUN:].all()
-    assert M.changes_hands(M.weight_shares(wc, fstar), M.weight_shares(wc, out['f'])) < 0.06
+    short = M.changes_hands(M.weight_shares(wc, fstar), M.weight_shares(wc, out['f']))
+    assert short < 0.06
+    # part U's tolerance is above that shortfall (Tom, 2026-12-14 21:19), so one steady state reads as one
+    assert short < M.PART_U_TOL
     # run tighter, the state is the steady state: a KC inside the bounds sits at the common target, those whose whole
     # drive is under it at 0, those over it even at the ceiling at the ceiling
     out = M.iterate('V', run, pd.Series(1.0, index=idx), wc, target, x.size, ceiling=ceiling, iters=40,
@@ -300,6 +303,8 @@ def test_the_lock_holds_the_codes_definitions():
     assert lock['step'] == M.RULE_STEP and lock['settled']['share'] == M.SETTLED_SHARE
     assert lock['settled']['run'] == M.SETTLED_RUN and lock['settled']['max_passes'] == M.MAX_PASSES
     assert lock['part_u']['tol'] == M.PART_U_TOL and lock['part_u']['half_step'] == M.PART_U_STEP
+    # Tom's ruling of 2026-12-14 21:19: part U's tolerance above the settled rule's shortfall on the planted V model
+    assert M.PART_U_TOL == 0.05 and lock['part_u']['entry_tol'] == 0.02
     assert lock['statements'] == list(M.STATEMENTS)
     assert lock['thresholds'] == dict(work=0.8, part_of_work=0.5, under_half_at_most=2, reaches=0.8,
                                       part_of_the_way=0.4, experience_on=6)
@@ -514,3 +519,33 @@ def test_the_hold_stops_at_the_first_run_within_tolerance():
     assert abs(n - target) <= M.HOLD_TOL * target and n_sims == len(calls) and not at_bound
     # every run before the last was outside the tolerance
     assert all(abs(M.n_responses(run_x(c)[0]) - target) > M.HOLD_TOL * target for c in calls[:n_sims - 1])
+
+
+def test_part_u_verdict_at_its_tolerance(dirs, monkeypatch):
+    idx = _kcs(40)
+    wc = pd.Series(1.0, index=idx)
+    meta = pd.DataFrame(index=idx)
+    monkeypatch.setattr(M, 'wiring_bits', lambda w: dict(meta=meta, w_counted=wc))
+    monkeypatch.setattr(M, 'require_lock', lambda check_git=True: dict(sha256='L'))
+    base = pd.Series(np.linspace(1, 3, 40), index=idx)
+
+    def put(key, f):
+        M._put_parquet(pd.DataFrame(dict(factor=f.to_numpy()), index=idx), M.steady_dir() / f'{key}_factors.parquet')
+        M._write_json(M.steady_dir() / f'{key}.json', dict(lock_sha256='L', settled=True, factor_sha256=M._sha(f)))
+
+    def moved_by(share):
+        # the first KC's factor raised so that `share` of APL's weight changes hands
+        f = base.copy()
+        tot, b0 = base.sum(), base.iloc[0]
+        f.iloc[0] = b0 + share * tot ** 2 / (tot - b0 - share * tot)
+        return f
+    for rule, share in (('G', 0.04), ('V', 0.06)):
+        keys = M.part_u_keys(rule)
+        put(keys['main'], base)
+        put(keys['family'], moved_by(share))
+        put(keys['half_step'], base)
+    out = M.part_u()
+    assert out['tol'] == 0.05
+    assert out['rules']['G']['largest'] == pytest.approx(0.04) and out['rules']['G']['single'] is True
+    assert out['rules']['V']['largest'] == pytest.approx(0.06) and out['rules']['V']['single'] is False
+    assert M.not_single() == ['V']

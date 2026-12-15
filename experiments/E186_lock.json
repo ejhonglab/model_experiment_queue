@@ -746,8 +746,10 @@
    "family"
   ],
   "half_step": 0.1,
-  "tol": 0.02,
-  "rule": "a rule's three settled states agree within 0.02 of APL's weight (pairwise shares changing hands); if not, the rule is read from both starts"
+  "tol": 0.05,
+  "rule": "a rule's three settled states agree within 0.05 of APL's weight (pairwise shares changing hands); if not, the rule is read from both starts",
+  "entry_tol": 0.02,
+  "ruling": "Tom, 2026-12-14 21:19, hal's terminal (STATEMENTS' last)"
  },
  "form_n": {
   "drive": "E161's drive tables of record: a KC's mean summed claw input in the response window with APL off over the experience's stimuli (E161's kc_drive, kind 'win')",
@@ -1232,7 +1234,8 @@
   "Step 3's twins: for each B arm carrying (a) or (b), its factors made again over B without the read panel's stimuli (E161's kept_stimuli), a steady state per read panel and T wiring for a rule; read on megamat and APL16 on T and reported beside its arm (their shares and gate on T); no class changes.",
   "Weight statistics on each wiring: the Gini of the KCs' APL->KC weights (counted claw weights times the factor, summed per KC; kc_breadth_weighting_report's `gini`), the share on the family's H90 (`half_weight_set` at 0.9), the largest over the smallest factor, the KCs at zero and at the ceiling, and the least-squares slope of log factor on log(b + 1) over the KCs.",
   "'The order of the KCs' (g): the share of the family's H (the fewest KCs holding half its weight on the wiring; 29 on the hemibrain) with no response (two or more spikes) to any APL16 odor with APL on in the arm's APL16 read.",
-  "The score reads E161's K0, KP1, KP2, B1 and B2 reads through E161's loader (its committed lock), and the family as E136 reads it."
+  "The score reads E161's K0, KP1, KP2, B1 and B2 reads through E161's loader (its committed lock), and the family as E136 reads it.",
+  "Part U's tolerance is 0.05 of APL's weight, not the entry's 0.02 (Tom, 2026-12-14 21:19, hal's terminal, over tightening 'settled' to 0.001). On the planted V model (the tests), a state settled by the lock's rule (under 0.01 a pass, ten passes running) still lies 0.043 of APL's weight from its steady state, KCs near zero moving slowly, so at 0.02 part U could find two steady states where there is one; 'settled' stays at 0.01 and ten passes."
  ],
  "measure": "strength by odor (E139's, E136's MEASURES['strength']); every view beside",
  "spreads": {
@@ -1254,9 +1257,9 @@
  "e161_lock_sha256": "582579929ac585ce50af4cbbbd2a6708775128a806bba508ceaf8d9ce51f95ec",
  "e161_lock_file_sha256": "fb58209888c0c364d3c5443f1fdc21f9845cd979494ed85dfb5cbacbcdffc658",
  "realism": "the four bands for every APL16 read (E136's apl16_realism); any flag posted as 'Realism flag:'; per arm the largest factor over the smallest, the KCs at zero or at the ceiling, the hold's factor, the largest spike counts and the response rates by KC type",
- "time": "2026-12-14 20:48",
+ "time": "2026-12-14 21:20",
  "host": "hal",
- "queue_commit": "1ea28d456e508c49b9497e941a3d070f0176e40d",
+ "queue_commit": "80199f3463465179d289623bdba7f17f86c2912a",
  "queue_dirty": true,
  "pyolfsysm_commit": "cde8ac3f25a4521cde33a62b987e46c966b16003",
  "pyolfsysm_dirty": false,

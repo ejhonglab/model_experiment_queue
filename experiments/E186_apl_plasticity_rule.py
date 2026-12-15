@@ -126,7 +126,9 @@ RULE_STEP = 0.2
 SETTLED_SHARE = 0.01
 SETTLED_RUN = 10
 MAX_PASSES = 300
-PART_U_TOL = 0.02
+# part U's tolerance (Tom, 2026-12-14 21:19: 0.05, raised from the entry's 0.02 above the lock's settled rule's
+# shortfall of 0.043 on the planted V model; STATEMENTS' last)
+PART_U_TOL = 0.05
 PART_U_STEP = 0.1
 # a pass's hold (E139's APL bisection: E161's HOLD_FORMS['E139'], tested) and its tolerance (E136's HOLD_TOL)
 HOLD_BRACKET: Tuple[float, float] = (0.1, 10.0)
@@ -329,6 +331,10 @@ STATEMENTS: Tuple[str, ...] = (
     "on the hemibrain) with no response (two or more spikes) to any APL16 odor with APL on in the arm's APL16 read.",
     "The score reads E161's K0, KP1, KP2, B1 and B2 reads through E161's loader (its committed lock), and the family as "
     "E136 reads it.",
+    "Part U's tolerance is 0.05 of APL's weight, not the entry's 0.02 (Tom, 2026-12-14 21:19, hal's terminal, over "
+    "tightening 'settled' to 0.001). On the planted V model (the tests), a state settled by the lock's rule (under 0.01 "
+    "a pass, ten passes running) still lies 0.043 of APL's weight from its steady state, KCs near zero moving slowly, "
+    "so at 0.02 part U could find two steady states where there is one; 'settled' stays at 0.01 and ten passes.",
 )
 
 
@@ -848,8 +854,9 @@ def lock_contents() -> dict:
                          "bisected from it until a run's count is within tol, that run kept"),
                   iters=_bisect_iters(), e161_form=E161.HOLD_FORM, e161_hold=E161.HOLD_FORMS[E161.HOLD_FORM]),
         part_u=dict(wiring=IDENTITY_WIRING, experience='A', starts=['counted', 'family'], half_step=PART_U_STEP,
-                    tol=PART_U_TOL, rule=("a rule's three settled states agree within 0.02 of APL's weight (pairwise "
-                                          "shares changing hands); if not, the rule is read from both starts")),
+                    tol=PART_U_TOL, rule=("a rule's three settled states agree within 0.05 of APL's weight (pairwise "
+                                          "shares changing hands); if not, the rule is read from both starts"),
+                    entry_tol=0.02, ruling="Tom, 2026-12-14 21:19, hal's terminal (STATEMENTS' last)"),
         form_n=dict(drive=("E161's drive tables of record: a KC's mean summed claw input in the response window with APL "
                            "off over the experience's stimuli (E161's kc_drive, kind 'win')"), exponents=[1.0, 2.0]),
         controls=dict(ceilings=CEILINGS, rule='min(f, R * min f) on the family\'s factors', X1='exponent 1',

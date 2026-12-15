@@ -239,3 +239,19 @@ write it up". The entry (planned by a Fable subagent, claude-fable-5-2, spawned 
 straight into the priority list as E186, behind the per-glomerulus APL gain experiments (E183 to E185, Tom's first
 priority of 11:20) and E181, not under the idle-host rule. Its lock and simulations wait for the score of E183's first
 wave; its code need not.
+
+## 2026-12-14 21:19, Tom (hal's terminal): E186's part U at a tolerance of 0.05, "settled" kept
+
+Tom's choice, as hal's main session relayed it to E186's code subagent: keep "settled" at 0.01 of APL's weight a
+pass, ten passes running, and raise part U's tolerance from the entry's 0.02 to 0.05, rather than tighten "settled" to
+0.001. Context: the code subagent's tests found that on a planted model of rule V, a state settled by the lock's rule
+still lies 0.043 of APL's weight from its steady state (KCs near zero move slowly), more than part U's 0.02. Part U
+could then find two steady states where there is one, and add the four second-start arms (four of their steady states
+over the odors on hand, each hours on hal). Tightening "settled" to 0.001 left 0.015 on the same model, at about twice
+the passes.
+
+What it changes:
+- E186's part U counts a rule's three settled states (from the counted synapses, from the family's factors and at half
+  the step, on P3 over the APL16 input) as one steady state when they agree within 0.05 of APL's weight.
+- The lock (experiments/E186_lock.json) was written again before any pass, with the tolerance, the entry's 0.02 beside
+  it and a statement giving the reason; "settled" is unchanged.
