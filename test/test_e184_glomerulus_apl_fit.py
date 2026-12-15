@@ -468,3 +468,41 @@ def test_read_lane_takes_rows_added_while_it_runs(tmp_path, monkeypatch):
     n = M.part_read('h-1', max_rss_gb=None, log=lambda *a, **k: None)
     assert n == 5 and len(made) == 5 and made[-1].endswith('x0p5_megamat_M1')
     assert M.part_read('h-2', max_rss_gb=None, log=lambda *a, **k: None) == 0
+
+
+def test_a_profile_rewritten_at_the_same_scores_is_kept(tmp_path, monkeypatch):
+    """The record stage writes a point's profile again at the scores and multiple its S reads used: the file is kept,
+    byte for byte, though pandas' default float parser reads some written scores one unit in the last place off (the
+    refusal of 2026-12-14 21:20 at E184p-aplbouton-constrained-x1); other scores are still refused, and so is a file
+    whose sha256 is not the one the listed reads used."""
+    monkeypatch.setattr(M, 'DIRS', {'results': tmp_path / 'res', 'local': tmp_path / 'loc'})
+    rng = np.random.default_rng(184)
+    gl = [f'G{i:02d}' for i in range(36)]
+    sc = rng.uniform(-M.S_MAX, M.S_MAX, size=36)
+    rows = M.point_rows('aplbouton', 'constrained', gl, sc, [1.0], M.S_WIRINGS, 'solution')
+    M.append_reads(rows)
+    p = M.profiles_dir() / f'{rows[0]["profile"]}.csv'
+    before = p.read_bytes()
+    # the default parser does not return every written score exactly (what made the old comparison refuse)
+    assert not np.array_equal(pd.read_csv(p)['score'].to_numpy(dtype=float),
+                              pd.read_csv(p, float_precision='round_trip')['score'].to_numpy(dtype=float))
+    rec = M.point_rows('aplbouton', 'constrained', gl, sc, [1.0], M.T_WIRINGS, 'record_T', half='held')
+    assert p.read_bytes() == before
+    assert {r['profile_sha256'] for r in rec} == {rows[0]['profile_sha256']}
+    assert {r['tag'] for r in rec}.isdisjoint({r['tag'] for r in rows})
+    # the same values written otherwise (17 significant digits): the values are the same, the bytes are not, so the
+    # file is no longer the one the listed reads used
+    vals = pd.read_csv(p, float_precision='round_trip')
+    p.write_text('glomerulus,score,site\n' + ''.join(f'{g},{v:.17g},aplbouton\n' for g, v in zip(vals.glomerulus,
+                                                                                                vals.score)))
+    assert p.read_bytes() != before
+    other = p.read_bytes()
+    with pytest.raises(RuntimeError, match='not the one its listed reads used'):
+        M.point_rows('aplbouton', 'constrained', gl, sc, [1.0], M.T_WIRINGS, 'record_T', half='held')
+    assert p.read_bytes() == other
+    p.write_bytes(before)
+    sc2 = sc.copy()
+    sc2[3] += 1e-9
+    with pytest.raises(RuntimeError, match='other scores'):
+        M.point_rows('aplbouton', 'constrained', gl, sc2, [1.0], M.T_WIRINGS, 'record_T', half='held')
+    assert p.read_bytes() == before

@@ -1190,18 +1190,32 @@ def _sha256_file(path: Path) -> str:
 
 
 def write_profile(name: str, site: str, scores: Mapping[str, float]) -> Tuple[Path, str]:
-    """profiles/<name>.csv in E183's format (glomerulus, score, site; the nonzero scores, sorted by glomerulus);
-    refuses to change a file written before with other scores. Returns (path, its sha256)."""
+    """profiles/<name>.csv in E183's format (glomerulus, score, site; the nonzero scores, sorted by glomerulus).
+
+    A file written before is never rewritten: it is kept as it is when it holds the same scores (the same bytes, or the
+    same values read back exactly, with pandas' round-trip float parser; its default parser can be one unit in the last
+    place off what was written, which is no difference of scores), so that a later stage at the same scores and multiple
+    (the record's reads on T at a point read on S) shares the file every earlier read used; and the read list's
+    sha256 of it must still be the file's. RuntimeError for other scores. Returns (path, its sha256)."""
     rows = sorted((str(g), float(v)) for g, v in scores.items() if float(v) != 0.0)
     df = pd.DataFrame([dict(glomerulus=g, score=v, site=site) for g, v in rows], columns=['glomerulus', 'score', 'site'])
     p = profiles_dir() / f'{_name(name)}.csv'
     if p.exists():
-        old = pd.read_csv(p)
-        if not (len(old) == len(df) and list(old['glomerulus'].astype(str)) == list(df['glomerulus'])
-                and np.array_equal(old['score'].to_numpy(dtype=float), df['score'].to_numpy(dtype=float))
-                and list(old['site'].astype(str)) == list(df['site'])):
+        same = p.read_text() == df.to_csv(index=False)
+        if not same:
+            old = pd.read_csv(p, float_precision='round_trip')
+            same = (len(old) == len(df) and list(old['glomerulus'].astype(str)) == list(df['glomerulus'])
+                    and np.array_equal(old['score'].to_numpy(dtype=float), df['score'].to_numpy(dtype=float))
+                    and list(old['site'].astype(str)) == list(df['site']))
+        if not same:
             raise RuntimeError(f'{p}: written before with other scores; remove it by hand if that is meant')
-        return p, _sha256_file(p)
+        sha = _sha256_file(p)
+        rl = read_list()
+        if len(rl):
+            used = set(rl.loc[rl['profile'].astype(str) == name, 'profile_sha256'].astype(str))
+            if used - {sha}:
+                raise RuntimeError(f'{p}: its sha256 {sha[:8]}... is not the one its listed reads used ({sorted(used)})')
+        return p, sha
     tmp = p.with_name(f'.{p.name}.{_host()}.{os.getpid()}.tmp')
     df.to_csv(tmp, index=False)
     os.replace(tmp, p)
