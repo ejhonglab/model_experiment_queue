@@ -136,7 +136,10 @@ PARAM_COLS = ['tag', 'variant', 'base', 'config', 'kind', 'point', 'part', 'seed
     # factor over the boutons
     'site', 'profile', 'profile_sha256', 'solution', 'multiple', 'glomerulus', 'factor_min', 'factor_max',
     # E185's variants.csv: the weight of the pair matrix in a unit's drive and the units' spread of potential
-    'beta', 'unit_potential_cv_on']
+    'beta', 'unit_potential_cv_on',
+    # E187's variants.csv: the APL context (L0, G or one), the screen's gain read in it with its parts' sites, profiles,
+    # doses and signs, and the multipliers that set the doses on the wiring
+    'context', 'sites', 'profiles', 'doses', 'signs', 'multipliers']
 STATS_NAMES = ['stats_variants.csv', 'models.csv', 'wkckc_controls.csv', 'sweep.csv']
 # archive folders whose params.csv (and file names / README) were rebuilt by hand, so that olfdb lists one
 # row per saved model; re-archiving them would overwrite that with the stats tables' rows (and, for E6, copy
@@ -241,6 +244,9 @@ PARAMS_TABLES = {
     # E186: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv, steady/ and
     # score_*.csv tables are the reads' records, the steady states and the readings
     'E186_apl_plasticity_rule': ('variants.csv',),
+    # E187: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv and score*
+    # tables are the reads' records and readings
+    'E187_glomerulus_gains_local_apl': ('variants.csv',),
 }
 
 # experiments whose step folders repeat their files' names: per folder pattern (fnmatch on the file's folder under
@@ -503,6 +509,22 @@ IN_PLACE = {
                                  'family\'s, its breadth and threshold after the hold); the steady states (every KC\'s '
                                  'factor, the passes\' traces) are records in results/E186_apl_plasticity_rule/steady/, '
                                  'the definitions in its lock.json'),
+    'E187_glomerulus_gains_local_apl': ('every read in read/ (tag <arm>_<panel>_<wiring>; the arm <context>-<profile>-'
+                                        '<site>-<dose>: the context L0 (APL as the 529 units of Pratyush\'s segmentation '
+                                        'of the hemibrain\'s APL arbor, uncoupled: E162\'s U0), G (one APL unit per '
+                                        'glomerulus, each driven by and inhibiting its own glomerulus\'s boutons and '
+                                        'claws: E185\'s own channel at beta 1) or one (the single APL); the profile C '
+                                        '(megamat\'s co-responders\' glomeruli, E183\'s), Cr (C reversed), E (E14\'s '
+                                        'eight) or Pr (P reversed, P being C permuted: a control); the site aplbouton, '
+                                        'boutonapl or kcapl; the dose d1 (a factor\'s 90th over 10th percentile 4) or x2 '
+                                        '(the set\'s factor); the panel megamat; the wiring P3, P4, M2, M3 or real), in '
+                                        'E134\'s step-3 layout with <tag>_factors.parquet (per KC) and '
+                                        '<tag>_boutons.parquet (per bouton), and in L0 and G <tag>_units.json (the unit '
+                                        'tables\' summary) and <tag>_unit_potentials.parquet (each unit\'s potential); '
+                                        'the contexts\' bases are E162\'s and E185\'s saved reads, in their archives; the '
+                                        'profiles are E183\'s (results/E183_glomerulus_apl_screen/profiles/), the '
+                                        'definitions in results/E187_glomerulus_gains_local_apl/lock.json, part I a '
+                                        'record there (identity_P3.json), with no runs saved'),
 }
 # folders of outputs withheld from queue work (e.g. E97's withheld_2026-11-15/, built from connectome tables that queue
 # work does not use; CLAUDE.md, "Connectome data"): never copied, at any depth
