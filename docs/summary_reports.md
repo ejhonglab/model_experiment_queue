@@ -441,3 +441,4 @@ Canonical experiment names for summary reports:
 | E185 | APL as glomerulus channels mixed by a measured pair matrix |
 | E186 | a plasticity rule for APL's weights onto the KCs: whether a KC's own activity, run to a steady state, makes the family's breadth weighting |
 | E187 | the per-glomerulus gains inside a local APL |
+| E188 | the permuted control of the per-glomerulus gains drawn again |
