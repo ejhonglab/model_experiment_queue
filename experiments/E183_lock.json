@@ -2949,6 +2949,23 @@
    "what": "Two control arms, wave 'a1' (8 reads on T): F-P-aplkc-d2, P (C permuted) at APL->KC at dose 2, the same rule as F-C-aplkc-d2 on P's file; and F-X8a-aplkc-x4, X8_1 at APL->KC at x4, the control of F-E-aplkc-x4. They are those arms' controls in the score (AMENDMENT_CONTROLS; the arms' own specs stay as read). The score's site verdict reads every dose's best moving arm, not only the best over all doses, and says 'waits on a control' where a free mover has no control read.",
    "why": "Tom's request for quick iteration: F-C-aplkc-d2 is the screen's only free move of the co-response (its error 5.30 to 4.14 on T's four wirings by both readings, megamat stage error +0.010, no stage worse), and the lock had P at APL->KC at dose 1 only (statement 7 of the runner's report), so its 'specific' was empty and the site's verdict passed over dose 2.",
    "gates": "'specific' of F-C-aplkc-d2 and F-E-aplkc-x4, and the site verdict at APL->KC; no other class, arm or read changes"
+  },
+  {
+   "id": "a2_eight_at_validation2",
+   "when": "2026-12-14 23:04",
+   "by": "atlas's Opus code subagent (claude-opus-5-5), at the brief of atlas's queue session (23:00)",
+   "what": "Step 3's one ungated item, the eight (E) at validation2, their clean panel (the Second addendum, design item 8), as the gate reading of 22:58 rules it: no new arm; reads of two arms already read on megamat, F-E-aplkc-x2 and F-E-aplbouton-x2, on other panels (PANEL_READS['a2']): the APL16 input on T first (8 reads: the four bands and the APL-effect statistics), then validation2 on T (8 reads); X8a at the same site and dose (F-X8a-aplkc-x2, F-X8a-aplbouton-x2) at validation2 on T (4 reads an arm) listed only for an arm whose validation2 error falls by more than half its bar (A2_LIST_BAR). The family's base runs are its saved ones (E161's start_point: validation2 E136's family reads, APL16 E90's part B), each read through E184's panel path (`hold_and_run_panel`) and its identity on P3 (every score 0) of record before the reads. Scored by `part_score_a2` into score_a2*.{json,csv}, beside the screen's score.",
+   "why": "The gate reading of waves 1c, 2 and 3 (experiment_priorities.md, E183's Status, atlas 2026-12-14 22:58, planned by a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-14 22:40): no arm survives for step 2 or step 3, and step 3's one ungated item runs, the eight at validation2.",
+   "gates": "the classes 'the eight move validation2' and 'specific' (against X8a) of F-E-aplkc-x2 and F-E-aplbouton-x2 at validation2; step 1's classes and verdicts, and every read made, do not change",
+   "source": "experiment_priorities.md, E183's Status, the bullet 'atlas 2026-12-14 22:58: the gates of waves 1c, 2 and 3' (planned by a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-14 22:40); its items on step 3, as written",
+   "spec": [
+    "**Step 3, the panels, does not run for a surviving arm.** Its one ungated item runs: the eight at validation2 (the Second addendum, design item 8).",
+    "**The eight's arms:** E at APL\u2192KC \u00d72 (megamat +0.006) and E at APL\u2192bouton \u00d72 (megamat +0.046; the co-response's error 5.30 to 4.82). \"Best\" is read as the two with a control on record at their site and dose. The gate's quantity does not order the eight's arms: the three lowest are within 0.003.",
+    "**The eight's reads:** the APL16 input on T first (8 reads: the four bands and the APL-effect statistics; a flag is posted as \"Realism flag:\" and the arm is still read), then validation2 on T (8 reads). X8a at the same site and dose at validation2 on T (4 reads an arm) is read only for an arm whose validation2 error falls by more than half its bar.",
+    "**The eight's classes:** \"the eight move validation2\" when validation2's KC-soma error (strength by odor, E136's panel score) on T is under the family's on the same wirings by more than its bar, 0.038, and twice its standard error. \"Specific\" when it is under X8a's by more than the bar. The co-response at validation2's baseline somata is read beside.",
+    "**What it opens:** nothing by itself. Megamat's stage error chooses, and no arm of the eight lowers it. A move that is specific goes to Tom with megamat's null beside it. Otherwise the eight are closed on their clean panel too. The screen completes when these reads are scored.",
+    "Every APL16 number involves paa, euc and -aPine, whose model input is the ORN data within 1 log10 unit of the flies' concentrations."
+   ]
   }
  ],
  "amendment_controls": {
@@ -2977,5 +2994,1099 @@
  "amended": "2026-12-14 15:48",
  "amended_host": "atlas",
  "amended_queue_commit": "8ad6c82294b50153db4e9b2957516007910f55d7",
- "previous_lock_sha256": "dd12536bdf629f6a4b44a2414b4b535bb17d7f638f748059e6421b3038ab0495"
+ "previous_lock_sha256": "dd12536bdf629f6a4b44a2414b4b535bb17d7f638f748059e6421b3038ab0495",
+ "panel_reads": {
+  "a2": {
+   "arms": [
+    "F-E-aplkc-x2",
+    "F-E-aplbouton-x2"
+   ],
+   "panels": [
+    "apl16",
+    "validation2"
+   ],
+   "wirings": [
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ],
+   "x8a": {
+    "F-E-aplkc-x2": "F-X8a-aplkc-x2",
+    "F-E-aplbouton-x2": "F-X8a-aplbouton-x2"
+   },
+   "x8a_panel": "validation2",
+   "bar": 0.038,
+   "list_bar": 0.019,
+   "se_times": 2.0,
+   "co_reading": "validation2/k",
+   "path": "E184's hold_and_run_panel (E183's base_weights and arm_weights; the hold at the start run's counts)",
+   "family": "E161's start_point: validation2 E136's family reads, the APL16 input E90's part B",
+   "identity": "every score 0 on P3 through the panel path, 0 differing counts and responses against the family's saved run, both holds at factor 1 (identity_<panel>_P3.json); the panel's reads wait on it",
+   "classes": {
+    "moves_validation2": "the eight move validation2: validation2's KC-soma error (strength by odor, E136's panel score) on T, the mean over T's wirings, under the family's on the same wirings by more than its bar, 0.038, and twice its standard error (the SD of the per-wiring changes over sqrt(4), as 'moves_strength')",
+    "specific": "the arm's validation2 error on T under X8a's at the same site and dose by more than the bar, 0.038",
+    "listed": "X8a at the same site and dose is read at validation2 on T only for an arm whose validation2 error falls (the mean change from the family's on the same wirings) by more than half the bar, 0.019",
+    "coresponse_beside": "the co-response at validation2's baseline somata (E160's reading 'validation2/k', E161's coresponse: of record and at matched response rates) is read beside and gates nothing",
+    "apl16": "the APL16 input's reads: the four realism bands (E136's apl16_realism; a flag is posted as 'Realism flag:' and the arm is still read) and the APL-effect statistics (E67's full_row), beside the family's; and E136's population error at the APL16 panel, gating nothing",
+    "opens": "nothing by itself: megamat's stage error chooses, and no arm of the eight lowers it. A move that is specific goes to Tom with megamat's null beside it; otherwise the eight are closed on their clean panel too. The screen completes when these reads are scored."
+   },
+   "reads": [
+    "F-E-aplkc-x2_apl16_P3",
+    "F-E-aplkc-x2_apl16_P4",
+    "F-E-aplkc-x2_apl16_M2",
+    "F-E-aplkc-x2_apl16_M3",
+    "F-E-aplbouton-x2_apl16_P3",
+    "F-E-aplbouton-x2_apl16_P4",
+    "F-E-aplbouton-x2_apl16_M2",
+    "F-E-aplbouton-x2_apl16_M3",
+    "F-E-aplkc-x2_validation2_P3",
+    "F-E-aplkc-x2_validation2_P4",
+    "F-E-aplkc-x2_validation2_M2",
+    "F-E-aplkc-x2_validation2_M3",
+    "F-E-aplbouton-x2_validation2_P3",
+    "F-E-aplbouton-x2_validation2_P4",
+    "F-E-aplbouton-x2_validation2_M2",
+    "F-E-aplbouton-x2_validation2_M3"
+   ],
+   "x8a_reads": [
+    "F-X8a-aplkc-x2_validation2_P3",
+    "F-X8a-aplkc-x2_validation2_P4",
+    "F-X8a-aplkc-x2_validation2_M2",
+    "F-X8a-aplkc-x2_validation2_M3",
+    "F-X8a-aplbouton-x2_validation2_P3",
+    "F-X8a-aplbouton-x2_validation2_P4",
+    "F-X8a-aplbouton-x2_validation2_M2",
+    "F-X8a-aplbouton-x2_validation2_M3"
+   ],
+   "n_reads": {
+    "listed": 16,
+    "x8a_at_most": 8
+   },
+   "starts": {
+    "F_apl16_P3": {
+     "tag": "P3",
+     "source": "E90:B",
+     "counts_off": 4257,
+     "counts_on": 1931,
+     "files": [
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P3_on_pn_win.parquet",
+       "bytes": 16471,
+       "sha256": "29e12c6a8570ed4199cbddc4f4b0a306cd397cdc9d64086a49ddc2e3acc01a79"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P3_on_pn_pre.parquet",
+       "bytes": 13271,
+       "sha256": "7b8a2ffa41478cea9d73cda38ce6f5cfde92c53235082883391810e8bd0a9d31"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P3_on_bouton_win.parquet",
+       "bytes": 50673,
+       "sha256": "483f2091f842a6a1a41217bc9832e8dac61032ddd66dc971750a8ed700fd87c5"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P3_on_bouton_pre.parquet",
+       "bytes": 36821,
+       "sha256": "b19090d7e78862f1a959013ba6aa4d5cf10c179f55d85ac07da9032037a73aff"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P3_on_claw_win.parquet",
+       "bytes": 1012211,
+       "sha256": "5cee2e8ccda845387e3898ea444e35e2b9e41e8d9aada6009fc991daa9421811"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P3_on_claw_pre.parquet",
+       "bytes": 990529,
+       "sha256": "e2ba6cf3f13eb0d4834f4d4cdcceb9300c018367b241e1db5e0d80baef0560bf"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P3_on_apl.csv",
+       "bytes": 669,
+       "sha256": "2377ccbb3357de2e9eefcc8ab193245b00e83c54e6647db048e3476f8a2de16d"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P3_on_responses.parquet",
+       "bytes": 26268,
+       "sha256": "5a4a80af8ea1ba45cbad66942904b13e68e5bbc4e0420833dd86b1697390c858"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P3_on_spike_counts.parquet",
+       "bytes": 33588,
+       "sha256": "9a6ea0da20b465e9edce08d1ca70524d6de90c0d47d10e0b56da0ecfcecfe0d8"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P3_acute_off_pn_win.parquet",
+       "bytes": 16471,
+       "sha256": "29e12c6a8570ed4199cbddc4f4b0a306cd397cdc9d64086a49ddc2e3acc01a79"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P3_acute_off_pn_pre.parquet",
+       "bytes": 13271,
+       "sha256": "7b8a2ffa41478cea9d73cda38ce6f5cfde92c53235082883391810e8bd0a9d31"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P3_acute_off_bouton_win.parquet",
+       "bytes": 21622,
+       "sha256": "9a45c63bdd12844bdbf81d611279801dc36d9b663a0503e5d107c43e6bcfe315"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P3_acute_off_bouton_pre.parquet",
+       "bytes": 16888,
+       "sha256": "14e396726de7e6f77b0256ad453abc72811b32ce3c4991f4ef93ed008ed7e298"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P3_acute_off_claw_win.parquet",
+       "bytes": 448511,
+       "sha256": "961401a5e28afbac21e9b94a1fbe217f3f2884adb60cb07ac5cd9543e907c814"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P3_acute_off_claw_pre.parquet",
+       "bytes": 424910,
+       "sha256": "e3361108639021d28d7a7ddd4d2954235feb42a73686a7d4de590e06a178dad2"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P3_acute_off_apl.csv",
+       "bytes": 675,
+       "sha256": "d9e7850800a3d0437db213fcc621334e59915bde9256f0fb1b346130613b7de7"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P3_acute_off_responses.parquet",
+       "bytes": 27039,
+       "sha256": "7624686561229395fcaa31d847f08f2707b16da7ce8972e9be9165a4b86d6a6c"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P3_acute_off_spike_counts.parquet",
+       "bytes": 40568,
+       "sha256": "82af35a88d0b475e566cd6db05b18d3d24b14c4e2e6c92a5b9a0c9d1a1b5ec92"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P3_units.json",
+       "bytes": 188246,
+       "sha256": "177e42836ba0d1d65545acfe515943354a9b907dd3395a10c4711be5587c483b"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/results/E90_model_stages/settled_preodor/preodor_levels.parquet",
+       "bytes": 1915286,
+       "sha256": "b7c397c0b5d0ed1edb25f21da89d345db9576640bef49b760d55cbabb4a8a965"
+      }
+     ]
+    },
+    "F_apl16_P4": {
+     "tag": "P4",
+     "source": "E90:B",
+     "counts_off": 3960,
+     "counts_on": 1899,
+     "files": [
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P4_on_pn_win.parquet",
+       "bytes": 16471,
+       "sha256": "29e12c6a8570ed4199cbddc4f4b0a306cd397cdc9d64086a49ddc2e3acc01a79"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P4_on_pn_pre.parquet",
+       "bytes": 13271,
+       "sha256": "7b8a2ffa41478cea9d73cda38ce6f5cfde92c53235082883391810e8bd0a9d31"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P4_on_bouton_win.parquet",
+       "bytes": 50865,
+       "sha256": "25893da982dd936275ab0799c002a448d0570a700d4d7d7b47440983c0642698"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P4_on_bouton_pre.parquet",
+       "bytes": 36821,
+       "sha256": "8b6221dd3a745b94fde6a759627ac8d39b48df07d002a4de4947a0cebafa41bf"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P4_on_claw_win.parquet",
+       "bytes": 1029451,
+       "sha256": "88c2669b36657b07db209544a1baeaa8dd585b4f4833fa2fbf0b04c57d992633"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P4_on_claw_pre.parquet",
+       "bytes": 987841,
+       "sha256": "224a4cb7ff441a00ab4740b345dfaff55a5ddb6305879f83d300a0244bcf0720"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P4_on_apl.csv",
+       "bytes": 670,
+       "sha256": "80b91f2526bd2477d36272e782b642c040e51a36992241121bdbb497ed65990f"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P4_on_responses.parquet",
+       "bytes": 26310,
+       "sha256": "9c415c3d4764edbc51bfc893ac62e8f834939c80a69cb1e0b1e5979821655a3b"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P4_on_spike_counts.parquet",
+       "bytes": 33390,
+       "sha256": "d1a89ede2d7b5567ab46f1727201d027f6f85cfef78c2a707dee580fdaa099d7"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P4_acute_off_pn_win.parquet",
+       "bytes": 16471,
+       "sha256": "29e12c6a8570ed4199cbddc4f4b0a306cd397cdc9d64086a49ddc2e3acc01a79"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P4_acute_off_pn_pre.parquet",
+       "bytes": 13271,
+       "sha256": "7b8a2ffa41478cea9d73cda38ce6f5cfde92c53235082883391810e8bd0a9d31"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P4_acute_off_bouton_win.parquet",
+       "bytes": 21622,
+       "sha256": "9a45c63bdd12844bdbf81d611279801dc36d9b663a0503e5d107c43e6bcfe315"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P4_acute_off_bouton_pre.parquet",
+       "bytes": 16888,
+       "sha256": "14e396726de7e6f77b0256ad453abc72811b32ce3c4991f4ef93ed008ed7e298"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P4_acute_off_claw_win.parquet",
+       "bytes": 448511,
+       "sha256": "fd78b82f43881991b147d74c2767a32d8832da021bee9a999d7bc45d91fcf0fc"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P4_acute_off_claw_pre.parquet",
+       "bytes": 424910,
+       "sha256": "4dafd4eff97a24ac5f9309e8bb379b9bb7309c269e829bfa95a75f5c7cf77e4e"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P4_acute_off_apl.csv",
+       "bytes": 676,
+       "sha256": "c73b7c783b20d3612f30628ddeaa431513c5df7b73240ed84d85cace4846825b"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P4_acute_off_responses.parquet",
+       "bytes": 27036,
+       "sha256": "d251aa73378577545de64a04a6ca53e04818ec20db8f0250f47fb928ac51096d"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P4_acute_off_spike_counts.parquet",
+       "bytes": 39870,
+       "sha256": "cd7fd423b3a9fce6b1992bbd4fa221787815c588c8385bf8bf4b3a7fab517e18"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/P4_units.json",
+       "bytes": 188246,
+       "sha256": "e5961a4c2b53be203a1a032aea00fb18d264d25052d66bb012fac075538dbce1"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/results/E90_model_stages/settled_preodor/preodor_levels.parquet",
+       "bytes": 1915286,
+       "sha256": "b7c397c0b5d0ed1edb25f21da89d345db9576640bef49b760d55cbabb4a8a965"
+      }
+     ]
+    },
+    "F_apl16_M2": {
+     "tag": "M2",
+     "source": "E90:B",
+     "counts_off": 4081,
+     "counts_on": 1892,
+     "files": [
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M2_on_pn_win.parquet",
+       "bytes": 16471,
+       "sha256": "29e12c6a8570ed4199cbddc4f4b0a306cd397cdc9d64086a49ddc2e3acc01a79"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M2_on_pn_pre.parquet",
+       "bytes": 13271,
+       "sha256": "7b8a2ffa41478cea9d73cda38ce6f5cfde92c53235082883391810e8bd0a9d31"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M2_on_bouton_win.parquet",
+       "bytes": 50905,
+       "sha256": "aea42f79623eb74c04913465650ecfb2012553afe46106c8aa6a149eb6e8d66e"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M2_on_bouton_pre.parquet",
+       "bytes": 36821,
+       "sha256": "b10894d742b83083c24103263e6297164325e7fe3f884bcd2000f769e0729b59"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M2_on_claw_win.parquet",
+       "bytes": 1073693,
+       "sha256": "1a145acf5797d052904de7f93d3c5434573a7e14b2e57ec57da58e53020c50d7"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M2_on_claw_pre.parquet",
+       "bytes": 1005249,
+       "sha256": "a21a5d11a3836a1d99b2146378af50fddc1478677e5093829dd13b7aa083f0f3"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M2_on_apl.csv",
+       "bytes": 683,
+       "sha256": "a344cad68aafe091abc4672fe4ea39aa7f3fc16a29488bda27621ae8b8ce707d"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M2_on_responses.parquet",
+       "bytes": 26173,
+       "sha256": "a276c8c6f32e488c90ad2fa376c9144c4e186b55865c3558413f3d5af4241aba"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M2_on_spike_counts.parquet",
+       "bytes": 32870,
+       "sha256": "5958ebc26380b86a2d5e9508c932331d38e924bb001d0a79ef27dd3aec22c98e"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M2_acute_off_pn_win.parquet",
+       "bytes": 16471,
+       "sha256": "29e12c6a8570ed4199cbddc4f4b0a306cd397cdc9d64086a49ddc2e3acc01a79"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M2_acute_off_pn_pre.parquet",
+       "bytes": 13271,
+       "sha256": "7b8a2ffa41478cea9d73cda38ce6f5cfde92c53235082883391810e8bd0a9d31"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M2_acute_off_bouton_win.parquet",
+       "bytes": 21622,
+       "sha256": "9a45c63bdd12844bdbf81d611279801dc36d9b663a0503e5d107c43e6bcfe315"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M2_acute_off_bouton_pre.parquet",
+       "bytes": 16888,
+       "sha256": "14e396726de7e6f77b0256ad453abc72811b32ce3c4991f4ef93ed008ed7e298"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M2_acute_off_claw_win.parquet",
+       "bytes": 448511,
+       "sha256": "1b0afcf7fc72dc9738954fc998c3d01c096edcab897be9272a65f22aaf92b279"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M2_acute_off_claw_pre.parquet",
+       "bytes": 421390,
+       "sha256": "640d0acecb12b67cd04a8af16e943a80b9f5e74457175701b6eac9c42b8f4429"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M2_acute_off_apl.csv",
+       "bytes": 683,
+       "sha256": "2e39987fb0cb816e9475c959855cdd42425f923ffd3ba82a585baa281d0010d7"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M2_acute_off_responses.parquet",
+       "bytes": 26939,
+       "sha256": "87ef3ccbc556a907f8afdf19532663ab3fb7aa1b8e75328ba4c13918c6e77b5e"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M2_acute_off_spike_counts.parquet",
+       "bytes": 39168,
+       "sha256": "e3f802ed8984a44c402e665b96cc521848a7368e0e940753d1239526ab6683dc"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M2_units.json",
+       "bytes": 188222,
+       "sha256": "7b3ea3f94b3e858de4a5ab8ce1ed1c18bcfbc819486427159d05b9e458824467"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/results/E90_model_stages/settled_preodor/preodor_levels.parquet",
+       "bytes": 1915286,
+       "sha256": "b7c397c0b5d0ed1edb25f21da89d345db9576640bef49b760d55cbabb4a8a965"
+      }
+     ]
+    },
+    "F_apl16_M3": {
+     "tag": "M3",
+     "source": "E90:B",
+     "counts_off": 4141,
+     "counts_on": 1910,
+     "files": [
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M3_on_pn_win.parquet",
+       "bytes": 16471,
+       "sha256": "29e12c6a8570ed4199cbddc4f4b0a306cd397cdc9d64086a49ddc2e3acc01a79"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M3_on_pn_pre.parquet",
+       "bytes": 13271,
+       "sha256": "7b8a2ffa41478cea9d73cda38ce6f5cfde92c53235082883391810e8bd0a9d31"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M3_on_bouton_win.parquet",
+       "bytes": 50905,
+       "sha256": "5c3d98152e90e0c8d2df14c77fd098e3c182966c9fd34b5f915ef5e92d5eea1b"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M3_on_bouton_pre.parquet",
+       "bytes": 36821,
+       "sha256": "4e9a06126e778ee6416ed7c2b79511ab98d1808f0e1a54f3f31bdb84ad4c9e28"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M3_on_claw_win.parquet",
+       "bytes": 1069127,
+       "sha256": "cd131f0e70e028d2c3e7973beab4b40f2060f1c782fa83201af7b41ac052c262"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M3_on_claw_pre.parquet",
+       "bytes": 1010625,
+       "sha256": "990652d787bc6ec688388b1e863738b0bdc6dff35902af38c2549288ccd4198e"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M3_on_apl.csv",
+       "bytes": 685,
+       "sha256": "c0fafe5efce1729bdaaee9b37ff5e7cabd039a398807ff0f323593a6944a8e6d"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M3_on_responses.parquet",
+       "bytes": 26190,
+       "sha256": "3e0e8d51675d5b203d490d239806f507dec54fdd2f17a4eeee26abaff7b1bc66"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M3_on_spike_counts.parquet",
+       "bytes": 33107,
+       "sha256": "f83a41e71b4420df2b42b1aa5db7e50bffbd042d6589c0d81b645f0c5c696bbb"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M3_acute_off_pn_win.parquet",
+       "bytes": 16471,
+       "sha256": "29e12c6a8570ed4199cbddc4f4b0a306cd397cdc9d64086a49ddc2e3acc01a79"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M3_acute_off_pn_pre.parquet",
+       "bytes": 13271,
+       "sha256": "7b8a2ffa41478cea9d73cda38ce6f5cfde92c53235082883391810e8bd0a9d31"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M3_acute_off_bouton_win.parquet",
+       "bytes": 21622,
+       "sha256": "9a45c63bdd12844bdbf81d611279801dc36d9b663a0503e5d107c43e6bcfe315"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M3_acute_off_bouton_pre.parquet",
+       "bytes": 16888,
+       "sha256": "14e396726de7e6f77b0256ad453abc72811b32ce3c4991f4ef93ed008ed7e298"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M3_acute_off_claw_win.parquet",
+       "bytes": 448511,
+       "sha256": "e62c3294d372c28f6db8adc2e87d272e5bff0e6ea827dc9e1186bfb8c3557cb1"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M3_acute_off_claw_pre.parquet",
+       "bytes": 421710,
+       "sha256": "bbafac17283821a893d3fc7e589cc0bf7b67b087423aa651a703f618c5913be1"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M3_acute_off_apl.csv",
+       "bytes": 666,
+       "sha256": "c5cf8fe406609ae7d6056a4f2203b0ee1f5759cc4c0a6663a3434754f3e83202"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M3_acute_off_responses.parquet",
+       "bytes": 26946,
+       "sha256": "46ae3a4294118410f906062141e220bdd40dba95ee161b146eee7495e93845a9"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M3_acute_off_spike_counts.parquet",
+       "bytes": 39680,
+       "sha256": "1da36a050b23673b27a3631c6e9f0c5698888f2bc048f68b36e5bf3974eaa400"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E90_model_stages/B/M3_units.json",
+       "bytes": 188193,
+       "sha256": "34a955f3e410940d625d067bd3850cd78ab6813329744635630c79f225ee667e"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/results/E90_model_stages/settled_preodor/preodor_levels.parquet",
+       "bytes": 1915286,
+       "sha256": "b7c397c0b5d0ed1edb25f21da89d345db9576640bef49b760d55cbabb4a8a965"
+      }
+     ]
+    },
+    "F_validation2_P3": {
+     "tag": "family_validation2_P3",
+     "source": "E134:step3",
+     "counts_off": 4235,
+     "counts_on": 1920,
+     "files": [
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P3_run.json",
+       "bytes": 691,
+       "sha256": "a35e6ab159c8e42b59e329e107381e64487cabb68e72c63866ed003c9846feca"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P3_on_pn_win.parquet",
+       "bytes": 22185,
+       "sha256": "02bda1e5c619809b91dba5ef7d361e7502064e2d0ec23b489604c307ab63daec"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P3_on_pn_pre.parquet",
+       "bytes": 17771,
+       "sha256": "aa317b1729bd352c22e79735c8c81ef614074ffe1449179b834708ffb6ed5d69"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P3_on_pn_pre_settled.parquet",
+       "bytes": 17771,
+       "sha256": "96383075c7aac5a635ef92fee09813d78c8a1caa2d7462f50d08446fcd5f2757"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P3_on_bouton_win.parquet",
+       "bytes": 68521,
+       "sha256": "a901937ecd9a5963bcbe8eb0773a48c5e57f163d73b9a314bff482fce1aea08f"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P3_on_bouton_pre.parquet",
+       "bytes": 49157,
+       "sha256": "101c582f6589a6a16cae4cdec6f509b16022f550476d11d160b573c9ae1713e1"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P3_on_bouton_pre_settled.parquet",
+       "bytes": 48981,
+       "sha256": "8a6a158ded1cc3fb4b8a605acabce90dc6da93ccb27ab6cb3d2cfc3315d0b31a"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P3_on_claw_win.parquet",
+       "bytes": 1314941,
+       "sha256": "2e37cdbbb7d47abd24ba244f4656988b8fdc6a86e57eb2910e3482372cca54a5"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P3_on_claw_pre.parquet",
+       "bytes": 1244924,
+       "sha256": "9a33f8795d9e55fac9d0db8ba78c5fffd708c3f1cf38a58ff61d172bf4c9e603"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P3_on_claw_pre_settled.parquet",
+       "bytes": 1065291,
+       "sha256": "f275f1191a5ad0cc68598834b6331a87b4019ea611aa45f32b44a70d30681311"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P3_on_apl.csv",
+       "bytes": 1323,
+       "sha256": "7b2f8b3e2c41b2f24124f89dde31e61c0c39d821a4303682db8e94757a8c0881"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P3_on_responses.parquet",
+       "bytes": 30503,
+       "sha256": "98d9fb6178af0341581b723e7ae9ca115fc5ffa78255f52a98bac9f7a849e1f3"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P3_on_spike_counts.parquet",
+       "bytes": 38577,
+       "sha256": "46df89620d5eb5ee3ef9fe7643e44c59d534660f3854103d7003a54fd9a121f4"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P3_acute_off_pn_win.parquet",
+       "bytes": 22185,
+       "sha256": "02bda1e5c619809b91dba5ef7d361e7502064e2d0ec23b489604c307ab63daec"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P3_acute_off_pn_pre.parquet",
+       "bytes": 17771,
+       "sha256": "aa317b1729bd352c22e79735c8c81ef614074ffe1449179b834708ffb6ed5d69"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P3_acute_off_pn_pre_settled.parquet",
+       "bytes": 17771,
+       "sha256": "96383075c7aac5a635ef92fee09813d78c8a1caa2d7462f50d08446fcd5f2757"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P3_acute_off_bouton_win.parquet",
+       "bytes": 28264,
+       "sha256": "e7375850b218a40f85cea5888fc27fd109613c9d596930ca47d4c8681335e998"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P3_acute_off_bouton_pre.parquet",
+       "bytes": 21753,
+       "sha256": "603b34aca550dc4634f51305c634ca90ac29ba025bdca2084c3e14b9d39e566f"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P3_acute_off_bouton_pre_settled.parquet",
+       "bytes": 21753,
+       "sha256": "b1fbc04c3c31ed4a2b1e345237615cb9bad84384ecb9ee5bd949e5a9fc278f44"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P3_acute_off_claw_win.parquet",
+       "bytes": 498587,
+       "sha256": "70b3ddb5ed959b7db192e5903044090099b92a777a05dba74f5479482003be8e"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P3_acute_off_claw_pre.parquet",
+       "bytes": 466136,
+       "sha256": "994babe30b22fd40f32b5051d081da3c03babff16e5589782672d3a0d397c59e"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P3_acute_off_claw_pre_settled.parquet",
+       "bytes": 466136,
+       "sha256": "3d8bb85872f7344fc22861a67a3997661d7d8ae3f8719b41a28f3783e46d01c4"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P3_acute_off_apl.csv",
+       "bytes": 1351,
+       "sha256": "c04c5bae523b4dad57f7f556387b5e0ad4228776c38d783c4e83de139d48b7d9"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P3_acute_off_responses.parquet",
+       "bytes": 32116,
+       "sha256": "02a090983c2ac648ce69eafbe80bd6f0f45d31506242ee69f6a163e58fcb44e6"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P3_acute_off_spike_counts.parquet",
+       "bytes": 46982,
+       "sha256": "3c1990e83b74b3fe0c2810306ba29dc01e78c155baa882d8669a0f246f8dbea9"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P3_units.json",
+       "bytes": 384668,
+       "sha256": "320417b01a16070413a29759137bf6851f94e75b812583135b34cff462016828"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P3_orn.parquet",
+       "bytes": 20413,
+       "sha256": "8eec44ee7b054b38dddd7024cc80f78d57095e71bd96889684916b3a22de649c"
+      }
+     ]
+    },
+    "F_validation2_P4": {
+     "tag": "family_validation2_P4",
+     "source": "E134:step3",
+     "counts_off": 4006,
+     "counts_on": 1921,
+     "files": [
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P4_run.json",
+       "bytes": 688,
+       "sha256": "4fc4c0d43281418a67baa6ff544402ad6e9520c068200010c18e49f73b16e5bb"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P4_on_pn_win.parquet",
+       "bytes": 22185,
+       "sha256": "02bda1e5c619809b91dba5ef7d361e7502064e2d0ec23b489604c307ab63daec"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P4_on_pn_pre.parquet",
+       "bytes": 17771,
+       "sha256": "aa317b1729bd352c22e79735c8c81ef614074ffe1449179b834708ffb6ed5d69"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P4_on_pn_pre_settled.parquet",
+       "bytes": 17771,
+       "sha256": "96383075c7aac5a635ef92fee09813d78c8a1caa2d7462f50d08446fcd5f2757"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P4_on_bouton_win.parquet",
+       "bytes": 68521,
+       "sha256": "f695b6ba0fde6947f272ab41485083f00cecb0845118f620fc830bc19c432661"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P4_on_bouton_pre.parquet",
+       "bytes": 49157,
+       "sha256": "147e350145446588bdc57e9ace8e7ca424843d13aa870ea4df6f5fbdbc4d756d"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P4_on_bouton_pre_settled.parquet",
+       "bytes": 48981,
+       "sha256": "e7d39f2869afeb1cdcade3604f55d4b03fa16927cf6a0d4276074be662cd869e"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P4_on_claw_win.parquet",
+       "bytes": 1324505,
+       "sha256": "0eebe24ed79fd9583d243d3a16eefcbb061ee7dd302ecd8948ee2bffb3def848"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P4_on_claw_pre.parquet",
+       "bytes": 1240524,
+       "sha256": "69a32d16b5850313142add278aa51f812b71712d9e06d1c0b1e1835d2a1c0fdb"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P4_on_claw_pre_settled.parquet",
+       "bytes": 1074333,
+       "sha256": "ca048475466fedde9cd3f4cc322f1f074d0f53a18844f68d62ec7b8548480ebb"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P4_on_apl.csv",
+       "bytes": 1322,
+       "sha256": "5ac117571b217c08e4710fa1d4d159162bfa6e1b25878cefb8231d7b730e31d1"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P4_on_responses.parquet",
+       "bytes": 30457,
+       "sha256": "21cf77f73f0519b6b139601b215a511b2952139794039eea5bfdd8248a28c5b7"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P4_on_spike_counts.parquet",
+       "bytes": 38237,
+       "sha256": "397b8b27809303607c9553bfb4f005972f24119c446b98c42e3f5d4b472a73fc"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P4_acute_off_pn_win.parquet",
+       "bytes": 22185,
+       "sha256": "02bda1e5c619809b91dba5ef7d361e7502064e2d0ec23b489604c307ab63daec"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P4_acute_off_pn_pre.parquet",
+       "bytes": 17771,
+       "sha256": "aa317b1729bd352c22e79735c8c81ef614074ffe1449179b834708ffb6ed5d69"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P4_acute_off_pn_pre_settled.parquet",
+       "bytes": 17771,
+       "sha256": "96383075c7aac5a635ef92fee09813d78c8a1caa2d7462f50d08446fcd5f2757"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P4_acute_off_bouton_win.parquet",
+       "bytes": 28264,
+       "sha256": "e7375850b218a40f85cea5888fc27fd109613c9d596930ca47d4c8681335e998"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P4_acute_off_bouton_pre.parquet",
+       "bytes": 21753,
+       "sha256": "603b34aca550dc4634f51305c634ca90ac29ba025bdca2084c3e14b9d39e566f"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P4_acute_off_bouton_pre_settled.parquet",
+       "bytes": 21753,
+       "sha256": "b1fbc04c3c31ed4a2b1e345237615cb9bad84384ecb9ee5bd949e5a9fc278f44"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P4_acute_off_claw_win.parquet",
+       "bytes": 498587,
+       "sha256": "98f5e7219cb61f17a44081b5666b56fa0cdf8d64cc7c8f2c6385e9de07376200"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P4_acute_off_claw_pre.parquet",
+       "bytes": 466136,
+       "sha256": "211a8c89a9d01fe103247d1322c7a7c8cf2cab823740a97d4d205a5c56bd39d4"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P4_acute_off_claw_pre_settled.parquet",
+       "bytes": 466136,
+       "sha256": "fda93b218706c4d5714414cdae26ef994b48797fa59b4494fc6d914883ab509b"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P4_acute_off_apl.csv",
+       "bytes": 1333,
+       "sha256": "2b657e2059c3b185366b2c44655d7e99aca46c150faf9561e9b36524e7d9f135"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P4_acute_off_responses.parquet",
+       "bytes": 31972,
+       "sha256": "d78ff4f1cea99af81537d5ef55ebf86a3910a08bcd27c625cd929d5e5721c5ef"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P4_acute_off_spike_counts.parquet",
+       "bytes": 46067,
+       "sha256": "3dbbf924d90e36748c1ed9b95c9dc9c847a11d82b1710994ffa0696661075810"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P4_units.json",
+       "bytes": 384668,
+       "sha256": "1c729699c5cd6c7a4fb2a96ce0d1db9253661902a6431bac965628f8623d3d30"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_P4_orn.parquet",
+       "bytes": 20413,
+       "sha256": "8eec44ee7b054b38dddd7024cc80f78d57095e71bd96889684916b3a22de649c"
+      }
+     ]
+    },
+    "F_validation2_M2": {
+     "tag": "family_validation2_M2",
+     "source": "E134:step3",
+     "counts_off": 4143,
+     "counts_on": 1921,
+     "files": [
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M2_run.json",
+       "bytes": 686,
+       "sha256": "4068e35ac4d88bcb5ceebbab7bc757ecd2a668b4c1edf56137b95b58f1f1a692"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M2_on_pn_win.parquet",
+       "bytes": 22185,
+       "sha256": "02bda1e5c619809b91dba5ef7d361e7502064e2d0ec23b489604c307ab63daec"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M2_on_pn_pre.parquet",
+       "bytes": 17771,
+       "sha256": "aa317b1729bd352c22e79735c8c81ef614074ffe1449179b834708ffb6ed5d69"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M2_on_pn_pre_settled.parquet",
+       "bytes": 17771,
+       "sha256": "96383075c7aac5a635ef92fee09813d78c8a1caa2d7462f50d08446fcd5f2757"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M2_on_bouton_win.parquet",
+       "bytes": 68521,
+       "sha256": "9faabf9620adc447692428944311e32a4a12c5ac08b623a7333fb54d1284f731"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M2_on_bouton_pre.parquet",
+       "bytes": 49157,
+       "sha256": "e712f0f2a9562764d10e298086fdcf1f97dffa783a0156289b2be455a003ef2f"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M2_on_bouton_pre_settled.parquet",
+       "bytes": 49157,
+       "sha256": "d0c8e35dc622640732f034147b69f29f5799456e9b9b7e78c0c0f580920164e1"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M2_on_claw_win.parquet",
+       "bytes": 1379054,
+       "sha256": "75bf7fc69912649b2fa81426ad81b94b058407da2fdf1581770927fcd0def054"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M2_on_claw_pre.parquet",
+       "bytes": 1264285,
+       "sha256": "57e72a525d5d237138e991297d388baabe7e7ab03d31e1e701f4376ce5c96bf6"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M2_on_claw_pre_settled.parquet",
+       "bytes": 1136484,
+       "sha256": "cbbbc157748ae02c78f0f607964d4479c152e63fcaf3ea3aaaf59d2762ebd118"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M2_on_apl.csv",
+       "bytes": 1393,
+       "sha256": "78c578959a6fded8f95681c911c7a878a9ae4b66ed1b572d283f112ef304344d"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M2_on_responses.parquet",
+       "bytes": 30279,
+       "sha256": "c94356d8bbb4a9b6cd4f94b7aaf3b4dbe5d6b668f606df19bf3fb6988fbc71dd"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M2_on_spike_counts.parquet",
+       "bytes": 37530,
+       "sha256": "c570234faae156523aa89c9cd6d3571c28eaa9a7b68b8c69e9e6b7137d1e1f4a"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M2_acute_off_pn_win.parquet",
+       "bytes": 22185,
+       "sha256": "02bda1e5c619809b91dba5ef7d361e7502064e2d0ec23b489604c307ab63daec"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M2_acute_off_pn_pre.parquet",
+       "bytes": 17771,
+       "sha256": "aa317b1729bd352c22e79735c8c81ef614074ffe1449179b834708ffb6ed5d69"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M2_acute_off_pn_pre_settled.parquet",
+       "bytes": 17771,
+       "sha256": "96383075c7aac5a635ef92fee09813d78c8a1caa2d7462f50d08446fcd5f2757"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M2_acute_off_bouton_win.parquet",
+       "bytes": 28264,
+       "sha256": "e7375850b218a40f85cea5888fc27fd109613c9d596930ca47d4c8681335e998"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M2_acute_off_bouton_pre.parquet",
+       "bytes": 21753,
+       "sha256": "603b34aca550dc4634f51305c634ca90ac29ba025bdca2084c3e14b9d39e566f"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M2_acute_off_bouton_pre_settled.parquet",
+       "bytes": 21753,
+       "sha256": "b1fbc04c3c31ed4a2b1e345237615cb9bad84384ecb9ee5bd949e5a9fc278f44"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M2_acute_off_claw_win.parquet",
+       "bytes": 498587,
+       "sha256": "759638cf2a1d9cfc67a4a52891b6b744dfd6794ce1a69195ae10c1fbbb00c6cf"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M2_acute_off_claw_pre.parquet",
+       "bytes": 461296,
+       "sha256": "cd861608a1f77ab425be03ae84a4c78004ee0da3caf389e04ef67dc403cedd32"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M2_acute_off_claw_pre_settled.parquet",
+       "bytes": 461296,
+       "sha256": "e991afec268e4eea3059b61dc2a0cdbda13c9b3285656b9be6974a23013c676e"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M2_acute_off_apl.csv",
+       "bytes": 1357,
+       "sha256": "3067e4b9c45d5dd8a9939df704971dfd008eb385c7ba8c009d54153ed9a3b684"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M2_acute_off_responses.parquet",
+       "bytes": 31825,
+       "sha256": "80e04fdb05ad289fc4037d4b6ac57d552253656a79b920dcb2a97e01d1e2863d"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M2_acute_off_spike_counts.parquet",
+       "bytes": 45474,
+       "sha256": "014840a5979ca45e49c9c9da6872a31b05e1cf593704e993e1ee6a721133e7e8"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M2_units.json",
+       "bytes": 384667,
+       "sha256": "204175ac1879f5d8d8f2196cebc2758af4a10596abe9bdb0759d45957ba92780"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M2_orn.parquet",
+       "bytes": 20413,
+       "sha256": "8eec44ee7b054b38dddd7024cc80f78d57095e71bd96889684916b3a22de649c"
+      }
+     ]
+    },
+    "F_validation2_M3": {
+     "tag": "family_validation2_M3",
+     "source": "E134:step3",
+     "counts_off": 4165,
+     "counts_on": 1921,
+     "files": [
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M3_run.json",
+       "bytes": 694,
+       "sha256": "5409178ea03b1fca41de0548ffd654aa1f3b1a3e5b64ea21f712829496624db3"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M3_on_pn_win.parquet",
+       "bytes": 22185,
+       "sha256": "02bda1e5c619809b91dba5ef7d361e7502064e2d0ec23b489604c307ab63daec"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M3_on_pn_pre.parquet",
+       "bytes": 17771,
+       "sha256": "aa317b1729bd352c22e79735c8c81ef614074ffe1449179b834708ffb6ed5d69"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M3_on_pn_pre_settled.parquet",
+       "bytes": 17771,
+       "sha256": "96383075c7aac5a635ef92fee09813d78c8a1caa2d7462f50d08446fcd5f2757"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M3_on_bouton_win.parquet",
+       "bytes": 68521,
+       "sha256": "5237dcc2348ccd457a99e2144d02ad393ef524a904181dbdba720f23c0c7c11c"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M3_on_bouton_pre.parquet",
+       "bytes": 49157,
+       "sha256": "b6951162fb1b5b662483ce26448e15df63939390ec656b7b8b09f1eadca90c1e"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M3_on_bouton_pre_settled.parquet",
+       "bytes": 49157,
+       "sha256": "f1a383c7f9211f91eb58e10e47294bb0cd824a98ecd5421484c74442c472e19c"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M3_on_claw_win.parquet",
+       "bytes": 1387691,
+       "sha256": "3d1b714fbe8a7fad58aac62a663b293eef5534d730300e83cf15fce35580d097"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M3_on_claw_pre.parquet",
+       "bytes": 1271501,
+       "sha256": "e2487d3e51b0e0a39a713a707cd504562b9b37d36392629d7053747a2e097f00"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M3_on_claw_pre_settled.parquet",
+       "bytes": 1139256,
+       "sha256": "8d7c034b80910511253fb9618501b2ec1d687e8330731352a8f7fd0a00d384de"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M3_on_apl.csv",
+       "bytes": 1364,
+       "sha256": "a7bbf7769dcc464330bc3196d3d0e834f28b587f8f26b842f7b8904d7e2af9a4"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M3_on_responses.parquet",
+       "bytes": 30342,
+       "sha256": "230d57d5db2805acdb86e2411cf5d5871a38e551713b47eb49747cddde097d9e"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M3_on_spike_counts.parquet",
+       "bytes": 37925,
+       "sha256": "69b6973a7cdefedee0540ef2cc1954cf4b6f1fb9215b125820c68b74daada760"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M3_acute_off_pn_win.parquet",
+       "bytes": 22185,
+       "sha256": "02bda1e5c619809b91dba5ef7d361e7502064e2d0ec23b489604c307ab63daec"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M3_acute_off_pn_pre.parquet",
+       "bytes": 17771,
+       "sha256": "aa317b1729bd352c22e79735c8c81ef614074ffe1449179b834708ffb6ed5d69"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M3_acute_off_pn_pre_settled.parquet",
+       "bytes": 17771,
+       "sha256": "96383075c7aac5a635ef92fee09813d78c8a1caa2d7462f50d08446fcd5f2757"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M3_acute_off_bouton_win.parquet",
+       "bytes": 28264,
+       "sha256": "e7375850b218a40f85cea5888fc27fd109613c9d596930ca47d4c8681335e998"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M3_acute_off_bouton_pre.parquet",
+       "bytes": 21753,
+       "sha256": "603b34aca550dc4634f51305c634ca90ac29ba025bdca2084c3e14b9d39e566f"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M3_acute_off_bouton_pre_settled.parquet",
+       "bytes": 21753,
+       "sha256": "b1fbc04c3c31ed4a2b1e345237615cb9bad84384ecb9ee5bd949e5a9fc278f44"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M3_acute_off_claw_win.parquet",
+       "bytes": 498587,
+       "sha256": "1e453d3971407663af5679b6e547a1fea80b02246a4f8417ce7eeddee2da4f13"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M3_acute_off_claw_pre.parquet",
+       "bytes": 461736,
+       "sha256": "9e583569ea07c0a1a834913958ef8af0847a6a375ceb41ec2b60bb454f7ffc56"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M3_acute_off_claw_pre_settled.parquet",
+       "bytes": 461736,
+       "sha256": "36c64b16e947faa1288ddac67bf0ebebb5d498156566dcea264d3aca9c453523"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M3_acute_off_apl.csv",
+       "bytes": 1379,
+       "sha256": "425b6dc65d13383e2cca649b55ab7d03af6f162405173d895535cb302d7c6462"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M3_acute_off_responses.parquet",
+       "bytes": 31963,
+       "sha256": "5182cc60b4fd60bcbb6811471b0aaff90242b3a5eec62d5ade67f4340a54e6ed"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M3_acute_off_spike_counts.parquet",
+       "bytes": 45867,
+       "sha256": "c2f242e1089ef923956f719c4279b8b3acd261b2603f7c6dbcf816d67ce81572"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M3_units.json",
+       "bytes": 384627,
+       "sha256": "cf758514f7d89339d68712dba781126a55919796a15dc71bc28362cc6a01afbb"
+      },
+      {
+       "path": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/family_validation2_M3_orn.parquet",
+       "bytes": 20413,
+       "sha256": "8eec44ee7b054b38dddd7024cc80f78d57095e71bd96889684916b3a22de649c"
+      }
+     ]
+    }
+   }
+  }
+ },
+ "amendment_writings": [
+  {
+   "amendments": [
+    "a2_eight_at_validation2"
+   ],
+   "time": "2026-12-14 23:37",
+   "host": "atlas",
+   "previous_lock_sha256": "dd438be93281f3feb6c92b9f84a98db47ca340ea8dcb66dbc2291ae6478e385b",
+   "queue_commit": "fdf61911fe4e665c05b89181681b24eafb48c9ab",
+   "queue_dirty": false,
+   "pyolfsysm_commit": "cde8ac3f25a4521cde33a62b987e46c966b16003",
+   "pyolfsysm_dirty": false,
+   "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+   "al_analysis_dirty": false,
+   "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+   "hong2p_dirty": false
+  }
+ ]
 }
