@@ -1,0 +1,1428 @@
+{
+ "experiment": "E187_glomerulus_gains_local_apl",
+ "canonical_name": "the per-glomerulus gains inside a local APL",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-14 22:40",
+ "entry": "experiment_priorities.md item E187 (planned by a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-14 22:40; proposed by atlas 2026-12-14 22:58; approved by Tom 2026-12-14 (night), relayed by hal in chat.md 2026-12-15 03:04; moved in by atlas 2026-12-15 03:05)",
+ "script": "experiments/E187_glomerulus_gains_local_apl.py",
+ "entry_text": {
+  "source": "experiment_priorities.md",
+  "text": "1. **E187 \u2014 The per-glomerulus gains inside a local APL: the screen's four leading arms read again with APL as the hemibrain's 529 arbor units, uncoupled, and as one unit per glomerulus (reads at fixed values named beforehand; no fit and no search; no input factor; no olfsysm change expected)**\n\n   *How it moves the megamat stage error:* it is not expected to lower it. On record, megamat on T against the held-out half (one-fly units, lower is better; bar 0.020), with the co-response's error at megamat's somata beside (spread 0.64).\n\n   | setting | megamat stage error | co-response error |\n   |---|---:|---:|\n   | the family, one APL | 1.049 | 5.30 |\n   | APL as 529 arbor units, uncoupled, no gain (E162; five wirings, against all the flies) | \u22120.001 from the family | within its spread |\n   | APL as one unit per glomerulus, own channel at \u03b2 1, no gain (E185) | \u22120.004 | 6.38 |\n   | one APL, C at APL\u2192bouton, dose 1 (E183) | +0.064 | 3.67 |\n   | one APL, the eight at APL\u2192bouton, \u00d72 (E183) | +0.046 | 4.82 |\n   | one APL, C reversed at KC\u2192APL, dose 1 (E183) | \u22120.016 | 5.41 |\n   | one APL, C reversed at bouton\u2192APL, dose 1 (E183) | \u22120.009 | 5.37 |\n\n   The chances: 4 in 5 that no arm's change inside a local APL differs from its change under one APL; 1 in 8 that one differs and nothing moves strength at no cost; 1 in 20 that a gain moves strength at no cost and is specific.\n\n   *On the APL-effect statistics (a held-out test):* computed for a mover's APL16 reads, gating nothing.\n\n   *Why.*\n   - **Tom named this combination** (2026-12-14 11:20: the gains \"along with local APL\"), and no read closes it. The screen's context step reads only an arm that survives, and none did.\n   - **It is bracketed, not read.** Under one APL the gains move no strength. With APL local by place or by glomerulus, and no gain, nothing moves either. A gain inside a local APL lies between.\n   - **Locality changes what a gain to APL does.** Under one APL it changes APL's strength by odor. With local units it also changes where the inhibition lands.\n   - **The model's local APL is nearly one map.** Its evoked map is one pattern for 0.86 of its sum of squares uncoupled and 0.97 at the largest coupling. So a gain is expected to act as under one APL, which is why \"nothing differs\" stands at 4 in 5.\n   - **It is cheap.** About 45 reads, on code that exists in three pieces.\n\n   *Closest experiments, and the difference.* The per-glomerulus gains screened at fixed profiles (E183) read these arms under one APL. A local APL in the best family (E162) and APL as glomerulus channels (E185) read local APLs with no gain. The confirming fit (E184) fitted 36 gains under one APL. None put a gain inside a local APL.\n\n   *The gate.* Strength by odor alone: megamat's stage error on T against the held-out half, with the screen's classes and bars. The co-response is read beside, by both readings. It chooses nothing: a mover goes to Tom.\n\n   *Definitions,* in a committed lock before any read:\n   - **The base:** the unrefitted family on T (P3, P4, M2, M3). Each read starts from the family's saved megamat run and holds both response counts, as the screen's reads do.\n   - **Context L0:** APL as the 529 units of Pratyush's segmentation of the hemibrain's APL arbor, uncoupled (E162's U0). It is the most local by place. The hemibrain wiring is read beside, for the order's part.\n   - **Context G:** APL as one unit per glomerulus, each driven by and inhibiting its own glomerulus's boutons and claws (E185's own channel at \u03b2 1). It is the most local by glomerulus.\n   - **The four arms,** from the screen's locked profile files, at its doses: C at APL\u2192bouton, dose 1; the eight (E) at APL\u2192bouton, \u00d72; C reversed at KC\u2192APL, dose 1; C reversed at bouton\u2192APL, dose 1.\n   - **The controls,** read only for an arm that moves or differs: P at APL\u2192bouton, dose 1; a random eight (X8a) at APL\u2192bouton, \u00d72; P reversed at the two sites to APL. Each is read in the same context, and under one APL where it is not on record.\n   - **A change:** the arm against its context's base with no gain, on the same wiring and flies.\n\n   *Design:*\n   1. **Part I, the identities.** Each context with every score 0 returns its base on P3 with 0 differing counts: E162's U0 megamat read and E185's own-channel read at \u03b2 1. The saved runs are used, or the same reads made again through E162's and E185's own code.\n   2. **Step 1, 36 reads.** The four arms in L0 on T and on the hemibrain wiring (20), and in G on T (16). A context's base is its saved run, or is read again through the new path (at most 9 reads).\n   3. **Step 2, gated, controls, at most 44 reads.** For each arm that moves or differs: its control in that context, and under one APL where not on record.\n   4. **Step 3, gated, at most two arms, 16 reads an arm.** A mover that is specific is read at the APL16 input and at validation2 on T, in its context. Validation2 is clean for C and for the eight.\n\n   *The classes,* on T against the held-out half:\n   - **\"Moves strength inside a local APL\":** megamat's stage error under the context's base by more than 0.020 and twice its standard error.\n   - **\"The local APL changes what the gain does\":** the arm's change in the context differs from its change under one APL (the screen's reads, the same wirings) by more than 0.020 on megamat's stage error and twice the standard error of the per-wiring differences, or by more than 0.64 on the co-response's error on three of four wirings by both readings.\n   - **\"Costs\" and \"specific\":** the screen's, against the context's base and the control in the same context.\n   - **\"The order's\":** in L0, the hemibrain wiring's change outside the range of T's four by more than the bar (E162's class).\n\n   *Outcomes* (the planner's chances), the first that applies:\n   - (z) **An identity fails** (1 in 40). It stops.\n   - (a) **A gain moves strength inside a local APL at no cost and is specific** (1 in 20). It goes to Tom: a map at that site in that context is his to open.\n   - (b) **A local APL changes what a gain does, and nothing moves strength at no cost** (1 in 8). The note says which arm, which context and what pays.\n   - (c) **No arm's change differs** (4 in 5). Static per-glomerulus gains do inside a local APL what they do under one APL. The combination is closed at fixed profiles, by place and by glomerulus.\n\n   *What it is tested on.* C comes from megamat's own runs on S, and megamat holds the six odors the eight were chosen on. So T tests wirings and flies, not odors. T's megamat reads also chose these arms, so a move there is confirmed at validation2 (step 3) before anything rests on it.\n\n   *Realism.* Reported, not optimized.\n   - **Megamat reads carry no band.** A mover is read on the APL16 input (step 3), with the four bands and any flag posted as \"Realism flag:\".\n   - **Hard to defend, named in advance:** a static APL weight by glomerulus with no measured correlate; about 50 separate APL compartments by glomerulus; and 529 uncoupled arbor units, whose map in the model is 0.86 one pattern where the flies' maps are 0.88 to 0.96.\n\n   *Requires:*\n   - **Code,** about 2.5 to 3 h by an Opus code subagent, stub and lock first: the screen's arm weights (E183's `arm_weights`) passed into the unit builds of E162 (`build_units` at coupling 0) and of E185 (its own-channel tables), with E185's hold; the two identities; the score with the context class; tests.\n   - **No olfsysm change expected.** E162's and E185's builder checks passed with the unit tables set from Python. If the gains cannot be set beside the tables without one, it stops for Yang's or Tom's word.\n   - **Compute:** 36 to 45 reads if nothing moves, at most about 120. A local read takes 1.5 to 2 times a plain one (the channels' took 2.5 to 3 min at 11.5 GB on viki). Step 1 is about 3 lane-hours at viki's speed.\n   - **Data on hand:** the screen's profile files and reads, E162's and E185's saved runs, Pratyush's hemibrain arbor units. No new data, and only Pratyush's hemibrain.\n\n   Concentrations. Megamat is at 10^-3. Every APL16 number involves paa, euc and -aPine, whose model input is the ORN data within 1 log10 unit of the flies' concentrations.\n\n   Names: experiments/E187_glomerulus_gains_local_apl.py, results/E187_glomerulus_gains_local_apl/, note E187_glomerulus_gains_local_apl.md. Canonical name: \"the per-glomerulus gains inside a local APL\".\n\n   *Priority:* open on Tom's OK. If it is moved in it goes first, by his word of 2026-12-14 11:20 that these experiments come before everything else, unless he says otherwise. The planner expects (c). While it waits it displaces nothing: E181's step 3 and the plasticity rule (E186) keep the lanes.\n\n   - proposed by atlas, 2026-12-14 22:58, from the gate reading of E183 after E184 and E185 (planned by a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-14 22:40).\n   - approved by Tom, 2026-12-14 (night), in hal's terminal (\"Approve (Recommended)\"), relayed by hal in chat.md 2026-12-15 03:04; moved into the list by atlas 2026-12-15 03:05 as first, by Tom's word of 2026-12-14 11:20 that the per-glomerulus APL experiments come before everything else.\n",
+  "sha256": "f4ea4f6aef6826be6a639202b9c8f6825793c4bdca7681090d07a2dee6901adf"
+ },
+ "wirings": {
+  "S": [
+   "real",
+   "P1",
+   "P2",
+   "M1"
+  ],
+  "T": [
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ],
+  "hemibrain": "real"
+ },
+ "panel": "megamat",
+ "base": "F",
+ "base_words": "the unrefitted family (E171's base F): each read starts from its saved megamat run on the wiring and holds that run's own two response counts",
+ "contexts": {
+  "L0": {
+   "words": "APL as the 529 units of Pratyush's segmentation of the hemibrain's APL arbor, uncoupled (E162's U0: `build_units` at coupling 0, the hemibrain's tables)",
+   "saved_base": "U0",
+   "coupling": "0",
+   "coupling_value": 0.0,
+   "tables": "hemibrain",
+   "tables_sha256": "c9a20cfb1279acd30ea3614fb8d4dd0bbebad7b82e4b6d739b6de093e5ed0ebd",
+   "wirings": [
+    "P3",
+    "P4",
+    "M2",
+    "M3",
+    "real"
+   ],
+   "reader": "kcq.apl_units.UnitsClawReader"
+  },
+  "G": {
+   "words": "APL as one unit per glomerulus, each driven by and inhibiting its own glomerulus's boutons and claws (E185's own channel at beta 1, ch-own-b100)",
+   "saved_base": "ch-own-b100",
+   "matrix": "own",
+   "beta": 1.0,
+   "units": [
+    "D",
+    "DA1",
+    "DA2",
+    "DA3",
+    "DA4l",
+    "DA4m",
+    "DC1",
+    "DC2",
+    "DC3",
+    "DC4",
+    "DL1",
+    "DL2d",
+    "DL2v",
+    "DL3",
+    "DL4",
+    "DL5",
+    "DM1",
+    "DM2",
+    "DM3",
+    "DM4",
+    "DM5",
+    "DM6",
+    "DP1l",
+    "DP1m",
+    "V",
+    "VA1d",
+    "VA1v",
+    "VA2",
+    "VA3",
+    "VA4",
+    "VA5",
+    "VA6",
+    "VA7l",
+    "VA7m",
+    "VC1",
+    "VC2",
+    "VC3",
+    "VC4",
+    "VC5",
+    "VL1",
+    "VL2a",
+    "VL2p",
+    "VM1",
+    "VM2",
+    "VM3",
+    "VM4",
+    "VM5d",
+    "VM5v",
+    "VM7d",
+    "VM7v",
+    "VP1d",
+    "VP1m",
+    "VP2",
+    "VP4"
+   ],
+   "matrix_sha256": "11112252a8cebf0049b81e8060ef66b3238df9f182629f9dc5d11e725a9c65d9",
+   "mix_sha256": "11112252a8cebf0049b81e8060ef66b3238df9f182629f9dc5d11e725a9c65d9",
+   "coupling": "none (a zero matrix)",
+   "wirings": [
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ],
+   "reader": "E185's ChannelClawReader"
+  },
+  "one": {
+   "words": "the single APL (E183's path)",
+   "wirings": [
+    "P3",
+    "P4",
+    "M2",
+    "M3"
+   ],
+   "path": "E183's hold_and_run"
+  }
+ },
+ "bases": {
+  "L0": {
+   "P3": {
+    "saved": true,
+    "arm": "U0",
+    "tag": "U0_megamat_P3",
+    "source": "E134:step3",
+    "lock_sha256": "a449c289dc2ff34eb8470eb5c81f8cf46ec5f634e80a73b1a35435f5a4c097b6",
+    "params": {
+     "fixed_thr": 27.94648349527566,
+     "wAPLKC_scale": 0.2579345751854437,
+     "wKCAPL_scale": 0.00014892296488759564,
+     "wAPLPN_scale": 0.363256877996367,
+     "wPNAPL_scale": 0.0007011610416967858,
+     "wKCKC_scale": 42.70345053033629
+    },
+    "params_off": {
+     "fixed_thr": 27.94648349527566,
+     "wAPLKC_scale": 0.0,
+     "wKCAPL_scale": 0.00018563519210138416,
+     "wAPLPN_scale": 0.0,
+     "wPNAPL_scale": 0.0008740100277189083,
+     "wKCKC_scale": 42.70345053033629
+    },
+    "hold": {
+     "thr_factor": 1.0,
+     "apl_factor": 0.8022345504739304,
+     "n_sims": 8
+    },
+    "files": {
+     "U0_megamat_P3_run.json": "0fc472783d5446cfaa45b516b479c224c9ae07ee4a267d3a3f2609488c54c58f",
+     "U0_megamat_P3_on_pn_win.parquet": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116",
+     "U0_megamat_P3_on_pn_pre.parquet": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e",
+     "U0_megamat_P3_on_pn_pre_settled.parquet": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960",
+     "U0_megamat_P3_on_bouton_win.parquet": "fbbb88e6d47653998328321c5819fa9b5d5bf8408184602032e4f34c34d3ae91",
+     "U0_megamat_P3_on_bouton_pre.parquet": "c626f7947f362dff1d85471f23a774f8e5169e03a5630753262118d8d3f1fc58",
+     "U0_megamat_P3_on_bouton_pre_settled.parquet": "79b552b28d0f7a8762d997d1c7352bd9d7bd25867734d18f80a6e66c3ff92964",
+     "U0_megamat_P3_on_claw_win.parquet": "78f1c138294b8a58efcc494b628718fb81cfb74f9b71e9e2681a7447b4934d5f",
+     "U0_megamat_P3_on_claw_pre.parquet": "f6dabcf90a1e2c2d2e02df1691fdc57e177114bf640123b7c50a477d34609cba",
+     "U0_megamat_P3_on_claw_pre_settled.parquet": "084ca34190c31b47bca19041ad95a9a1047a7c81d947932d193113738a753568",
+     "U0_megamat_P3_on_apl.csv": "e211dee403e151451e23223e6eca871f1e9053f64148e6d6955e71573c79c315",
+     "U0_megamat_P3_on_responses.parquet": "c3e7b0aa4efe2933d2e31378ee4a5468ab2d76a2aad3655c0ee6844d43e78878",
+     "U0_megamat_P3_on_spike_counts.parquet": "0b6dc1cb9c9a2dabf25c64933586c8b7807709ab2d2e056ad3a97ef38e33935c",
+     "U0_megamat_P3_acute_off_pn_win.parquet": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116",
+     "U0_megamat_P3_acute_off_pn_pre.parquet": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e",
+     "U0_megamat_P3_acute_off_pn_pre_settled.parquet": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960",
+     "U0_megamat_P3_acute_off_bouton_win.parquet": "ef5e1205640a2d97edcc464270f9473d6e94bd4bc83a97b8a0da4bec6ec09731",
+     "U0_megamat_P3_acute_off_bouton_pre.parquet": "0c9a653a99c23278e31b078e937887059268679e21764c8ad4b9984138df41f0",
+     "U0_megamat_P3_acute_off_bouton_pre_settled.parquet": "5d4543d3d58d24be96146f3ed17adead367bdefbb3f14fa1cfe50a1aa9dd207f",
+     "U0_megamat_P3_acute_off_claw_win.parquet": "9d2f347e6e71d76eaf34434ca73a7eed2b313274d5894061bd593aaacf952882",
+     "U0_megamat_P3_acute_off_claw_pre.parquet": "5917491bdef47f1ac1d9e8db83752b6b0db1568c5e3f1ded216041f098c965a2",
+     "U0_megamat_P3_acute_off_claw_pre_settled.parquet": "c9777d1e9bdfb23858000cf1119ed434bd5ae0935462413f2caf02159632ee67",
+     "U0_megamat_P3_acute_off_apl.csv": "5d345af2398d4601f23332809b5e2deac16e7d5323d52ae018f4eb70fe88df6f",
+     "U0_megamat_P3_acute_off_responses.parquet": "fa09437529969a4b3bf5d3a14d85785b082b27ac155889751c90306df51317da",
+     "U0_megamat_P3_acute_off_spike_counts.parquet": "647d4ea585b433076d70316e38095648bbd567b04cb9a443225b055da3f789d5",
+     "U0_megamat_P3_units.json": "320417b01a16070413a29759137bf6851f94e75b812583135b34cff462016828",
+     "U0_megamat_P3_orn.parquet": "2a183243486a598eab91f6c873ef255b529c902734a1d26a6c05b6353a506fc7"
+    }
+   },
+   "P4": {
+    "saved": true,
+    "arm": "U0",
+    "tag": "U0_megamat_P4",
+    "source": "E134:step3",
+    "lock_sha256": "a449c289dc2ff34eb8470eb5c81f8cf46ec5f634e80a73b1a35435f5a4c097b6",
+    "params": {
+     "fixed_thr": 31.703705122117608,
+     "wAPLKC_scale": 0.2071686480537738,
+     "wKCAPL_scale": 0.00011961238340287208,
+     "wAPLPN_scale": 0.3750339362861024,
+     "wPNAPL_scale": 0.0005631605804373062,
+     "wKCKC_scale": 46.06484590793124
+    },
+    "params_off": {
+     "fixed_thr": 31.703705122117608,
+     "wAPLKC_scale": 0.0,
+     "wKCAPL_scale": 0.00014970094649609684,
+     "wAPLPN_scale": 0.0,
+     "wPNAPL_scale": 0.0007048239448318836,
+     "wKCKC_scale": 46.06484590793124
+    },
+    "hold": {
+     "thr_factor": 1.0,
+     "apl_factor": 0.7990088653580473,
+     "n_sims": 6
+    },
+    "files": {
+     "U0_megamat_P4_run.json": "6723e154cd51478d4ea6a9569098e35f74e60361e5f7ee18f7a2ec4e9c9a356f",
+     "U0_megamat_P4_on_pn_win.parquet": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116",
+     "U0_megamat_P4_on_pn_pre.parquet": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e",
+     "U0_megamat_P4_on_pn_pre_settled.parquet": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960",
+     "U0_megamat_P4_on_bouton_win.parquet": "f32deab6107220b38d7f6145d5df2d7a8e2d6b6de8392127c735229d51be9bf8",
+     "U0_megamat_P4_on_bouton_pre.parquet": "ce0258b13a534d7f9d69eb214dca85d3b0b2f99614edf7fb0402b340c87d5e15",
+     "U0_megamat_P4_on_bouton_pre_settled.parquet": "fef270ee0afe7d8c26d97bdeed4c16a1273b7cfa093535cdaf5544e806861485",
+     "U0_megamat_P4_on_claw_win.parquet": "5080dd8b94d2e0843a515c72efc86575e232b9045c410c37581decb45dd1e4d0",
+     "U0_megamat_P4_on_claw_pre.parquet": "070ce1b806940f04c45958337799074b132a0666932e5aba0fd3e9bab285ff64",
+     "U0_megamat_P4_on_claw_pre_settled.parquet": "562864fb54388b28ae2d069eec38461be7e108a01cb712613d69a734fcd8174e",
+     "U0_megamat_P4_on_apl.csv": "a7fb31d8e3d7acc1310a831de25bbf5496fa53a16f8315f34886807516e1d5cd",
+     "U0_megamat_P4_on_responses.parquet": "dc13a0397d4bd40dda792fb11096224d042a462795f46e9bde0e9ad46e4f70d1",
+     "U0_megamat_P4_on_spike_counts.parquet": "bc6cc0a41b98473c8d4477827e34b70db7ccdaab2abc9ea840937b131fe8a63c",
+     "U0_megamat_P4_acute_off_pn_win.parquet": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116",
+     "U0_megamat_P4_acute_off_pn_pre.parquet": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e",
+     "U0_megamat_P4_acute_off_pn_pre_settled.parquet": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960",
+     "U0_megamat_P4_acute_off_bouton_win.parquet": "ef5e1205640a2d97edcc464270f9473d6e94bd4bc83a97b8a0da4bec6ec09731",
+     "U0_megamat_P4_acute_off_bouton_pre.parquet": "0c9a653a99c23278e31b078e937887059268679e21764c8ad4b9984138df41f0",
+     "U0_megamat_P4_acute_off_bouton_pre_settled.parquet": "5d4543d3d58d24be96146f3ed17adead367bdefbb3f14fa1cfe50a1aa9dd207f",
+     "U0_megamat_P4_acute_off_claw_win.parquet": "578e3030173b77489ac16340e9a1866c2a32860e253b54ed31436c630e5c4f52",
+     "U0_megamat_P4_acute_off_claw_pre.parquet": "76772d3561f3469e89643d06b95dc20dd9192049b482dfa4dceb8b368f000c30",
+     "U0_megamat_P4_acute_off_claw_pre_settled.parquet": "b8a82786540802ea848932fe60e29f32ad8b2d41a5c8aa2fd79558f7287739eb",
+     "U0_megamat_P4_acute_off_apl.csv": "22c13caa57285a8ca8d61ea2d8b5bb1964aded57439f85cf4aae241ec2d8c471",
+     "U0_megamat_P4_acute_off_responses.parquet": "4d3ead030cc52e3ed8f7fdb6fa311e1e3a74ba6ef654a8be8880ff99f6e3fa9a",
+     "U0_megamat_P4_acute_off_spike_counts.parquet": "14370fd352430f336425646ee071737f3eabb79f5e47e871ac08bc2f2e977151",
+     "U0_megamat_P4_units.json": "1c729699c5cd6c7a4fb2a96ce0d1db9253661902a6431bac965628f8623d3d30",
+     "U0_megamat_P4_orn.parquet": "2a183243486a598eab91f6c873ef255b529c902734a1d26a6c05b6353a506fc7"
+    }
+   },
+   "M2": {
+    "saved": true,
+    "arm": "U0",
+    "tag": "U0_megamat_M2",
+    "source": "E134:step3",
+    "lock_sha256": "a449c289dc2ff34eb8470eb5c81f8cf46ec5f634e80a73b1a35435f5a4c097b6",
+    "params": {
+     "fixed_thr": 58.44246014913849,
+     "wAPLKC_scale": 0.19029706711506847,
+     "wKCAPL_scale": 0.00010987128586320388,
+     "wAPLPN_scale": 0.3576447930326655,
+     "wPNAPL_scale": 0.0005172974182088445,
+     "wKCKC_scale": 25.52621871478497
+    },
+    "params_off": {
+     "fixed_thr": 58.44246014913849,
+     "wAPLKC_scale": 0.0,
+     "wKCAPL_scale": 0.00013391346085038408,
+     "wAPLPN_scale": 0.0,
+     "wPNAPL_scale": 0.00063049309942148,
+     "wKCKC_scale": 25.52621871478497
+    },
+    "hold": {
+     "thr_factor": 1.0,
+     "apl_factor": 0.8204648372575367,
+     "n_sims": 10
+    },
+    "files": {
+     "U0_megamat_M2_run.json": "130737ea96480d4f551bed51034b390d79b9284ea96e6699168b8b2fe8ef1d4b",
+     "U0_megamat_M2_on_pn_win.parquet": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116",
+     "U0_megamat_M2_on_pn_pre.parquet": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e",
+     "U0_megamat_M2_on_pn_pre_settled.parquet": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960",
+     "U0_megamat_M2_on_bouton_win.parquet": "b34b8f7ec29ebb3fc78ac760fef827e992332d21e11bc8dbb91ffc2057d02d94",
+     "U0_megamat_M2_on_bouton_pre.parquet": "16a2082861ca7787febb3ccbe4abb7d0a641ff4478569982514e329e5fb0dcf9",
+     "U0_megamat_M2_on_bouton_pre_settled.parquet": "65b0174a9697b9c585850e9c97474a07ee5540ee43985c2992f428fd4294d2ef",
+     "U0_megamat_M2_on_claw_win.parquet": "33ec0b38b40c88abcedf4593a5746291c0fed4c650d894f5fac1f9da9128ece6",
+     "U0_megamat_M2_on_claw_pre.parquet": "2e8f30c3e881c99c3750648f6bbafe078f05d156091846476f673740d4fb9b87",
+     "U0_megamat_M2_on_claw_pre_settled.parquet": "2cc02f818ce5486a27b0e40d1c1b58ad5c97d60c65c859f5ec283f3b40256cf4",
+     "U0_megamat_M2_on_apl.csv": "8eb36dd19c2f10cee4472f63cdb6f5840ad3962148aa04dca674a7263e11c08c",
+     "U0_megamat_M2_on_responses.parquet": "73123d0924d7a0dc76194405edd7c810f1b45db6cc618b729865408e1164a59e",
+     "U0_megamat_M2_on_spike_counts.parquet": "bb28983e5f0190b65a83ca09b3d3d52cf74f7744456ae8235e34ae78ee82b727",
+     "U0_megamat_M2_acute_off_pn_win.parquet": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116",
+     "U0_megamat_M2_acute_off_pn_pre.parquet": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e",
+     "U0_megamat_M2_acute_off_pn_pre_settled.parquet": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960",
+     "U0_megamat_M2_acute_off_bouton_win.parquet": "ef5e1205640a2d97edcc464270f9473d6e94bd4bc83a97b8a0da4bec6ec09731",
+     "U0_megamat_M2_acute_off_bouton_pre.parquet": "0c9a653a99c23278e31b078e937887059268679e21764c8ad4b9984138df41f0",
+     "U0_megamat_M2_acute_off_bouton_pre_settled.parquet": "5d4543d3d58d24be96146f3ed17adead367bdefbb3f14fa1cfe50a1aa9dd207f",
+     "U0_megamat_M2_acute_off_claw_win.parquet": "4327045e0fe391240cfc5fef2449aaa9b2004a4cc916a610fec57ac4a14a3685",
+     "U0_megamat_M2_acute_off_claw_pre.parquet": "e57bffae0b21a911502bdeced0458b73eebd8e06978e30c325d098ee6ced460d",
+     "U0_megamat_M2_acute_off_claw_pre_settled.parquet": "6bf578aae6c5d4f8d90e44c782118fe9df2494e44b2a20d34b65cd72f1a13775",
+     "U0_megamat_M2_acute_off_apl.csv": "883bcb9b39848e174f2bc9d38e94c8e532bb929677b948bd37cec41dcd354713",
+     "U0_megamat_M2_acute_off_responses.parquet": "420aabbdff301072c9babb0cbd8c856fdff25bc05af8cdadb790158e09d192fc",
+     "U0_megamat_M2_acute_off_spike_counts.parquet": "7028c8d892a0c0cbb5bcd7c28ddd56873a87c9552efe31a9d6f677714355b239",
+     "U0_megamat_M2_units.json": "204175ac1879f5d8d8f2196cebc2758af4a10596abe9bdb0759d45957ba92780",
+     "U0_megamat_M2_orn.parquet": "2a183243486a598eab91f6c873ef255b529c902734a1d26a6c05b6353a506fc7"
+    }
+   },
+   "M3": {
+    "saved": true,
+    "arm": "U0",
+    "tag": "U0_megamat_M3",
+    "source": "E134:step3",
+    "lock_sha256": "a449c289dc2ff34eb8470eb5c81f8cf46ec5f634e80a73b1a35435f5a4c097b6",
+    "params": {
+     "fixed_thr": 56.30851447674637,
+     "wAPLKC_scale": 0.19215295809588678,
+     "wKCAPL_scale": 0.00011094281645259094,
+     "wAPLPN_scale": 0.3588501210877634,
+     "wPNAPL_scale": 0.0005223424124771155,
+     "wKCKC_scale": 24.820944151417475
+    },
+    "params_off": {
+     "fixed_thr": 56.30851447674637,
+     "wAPLKC_scale": 0.0,
+     "wKCAPL_scale": 0.00013416776818911237,
+     "wAPLPN_scale": 0.0,
+     "wPNAPL_scale": 0.0006316904325438609,
+     "wKCKC_scale": 24.820944151417475
+    },
+    "hold": {
+     "thr_factor": 1.0,
+     "apl_factor": 0.8268961908661597,
+     "n_sims": 11
+    },
+    "files": {
+     "U0_megamat_M3_run.json": "0ea3eab68bcb1d3f303bb33e23dea27013b7770883e71640539a4d038f35ab20",
+     "U0_megamat_M3_on_pn_win.parquet": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116",
+     "U0_megamat_M3_on_pn_pre.parquet": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e",
+     "U0_megamat_M3_on_pn_pre_settled.parquet": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960",
+     "U0_megamat_M3_on_bouton_win.parquet": "da358bde9841943e528c77dbfe0a933bb4d0cc9119e5a7328e01812ab3f001c9",
+     "U0_megamat_M3_on_bouton_pre.parquet": "c56c03a69c8d56148c49e8934bf714698baafc3ab34b03d4cda97ce617fba134",
+     "U0_megamat_M3_on_bouton_pre_settled.parquet": "7d01cda095dbbb53ceb91d7c145187caa8cd04d96c0b81e34ccbafe07bae50f6",
+     "U0_megamat_M3_on_claw_win.parquet": "07091af925ec4b1a77c9cfdb77fb1df176fce0009184fba7987d9164c6ef746e",
+     "U0_megamat_M3_on_claw_pre.parquet": "370d8d9cef165a85bb92fe5f3e914e6caa38af7eebfa4c4a30cd604dbc1ff3c1",
+     "U0_megamat_M3_on_claw_pre_settled.parquet": "fd126019cadbf939d1ad827432e5c4861b0d8353865db3d4b06cbbc883f9c1eb",
+     "U0_megamat_M3_on_apl.csv": "30045614a2afd70b949a6cddbde3901db3ef13d13c65cc4402ce75ca0e7da556",
+     "U0_megamat_M3_on_responses.parquet": "cbd96e2c682e64934eb51aa30dc2d1bcc3b128d6e6ad35ff41ec3285c917b158",
+     "U0_megamat_M3_on_spike_counts.parquet": "ed07ba446721f3297ae9a435fabc62b1d6637d7b4bf9c7b031a762115cb8950e",
+     "U0_megamat_M3_acute_off_pn_win.parquet": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116",
+     "U0_megamat_M3_acute_off_pn_pre.parquet": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e",
+     "U0_megamat_M3_acute_off_pn_pre_settled.parquet": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960",
+     "U0_megamat_M3_acute_off_bouton_win.parquet": "ef5e1205640a2d97edcc464270f9473d6e94bd4bc83a97b8a0da4bec6ec09731",
+     "U0_megamat_M3_acute_off_bouton_pre.parquet": "0c9a653a99c23278e31b078e937887059268679e21764c8ad4b9984138df41f0",
+     "U0_megamat_M3_acute_off_bouton_pre_settled.parquet": "5d4543d3d58d24be96146f3ed17adead367bdefbb3f14fa1cfe50a1aa9dd207f",
+     "U0_megamat_M3_acute_off_claw_win.parquet": "f991c131a2074d283ceecc55d938cfc5eb9b947f77ad908ef709bae9a19a2171",
+     "U0_megamat_M3_acute_off_claw_pre.parquet": "36a682829a89fd12a0eb9a7d6af24396b31459b3e970401b5de09f19e6ad35b5",
+     "U0_megamat_M3_acute_off_claw_pre_settled.parquet": "09cfd4316555de8ef681bcf33f5cffc7c619d67beee7299332de75af2cb5292c",
+     "U0_megamat_M3_acute_off_apl.csv": "88f418279765596c0310424b77159801e99515a742f82f9338814ee234f735b1",
+     "U0_megamat_M3_acute_off_responses.parquet": "085cd37d5f287419cde0af02cbcc00c749ea499d0c07d94bb8fb100e1f319102",
+     "U0_megamat_M3_acute_off_spike_counts.parquet": "9c27416e1958f2dd0cb8abee618500db60b8281f92edc3ee6fa8d0e96b31ae27",
+     "U0_megamat_M3_units.json": "cf758514f7d89339d68712dba781126a55919796a15dc71bc28362cc6a01afbb",
+     "U0_megamat_M3_orn.parquet": "2a183243486a598eab91f6c873ef255b529c902734a1d26a6c05b6353a506fc7"
+    }
+   },
+   "real": {
+    "saved": true,
+    "arm": "U0",
+    "tag": "U0_megamat_real",
+    "source": "E134:step3",
+    "lock_sha256": "a449c289dc2ff34eb8470eb5c81f8cf46ec5f634e80a73b1a35435f5a4c097b6",
+    "params": {
+     "fixed_thr": 40.14698458698973,
+     "wAPLKC_scale": 0.14210612391098618,
+     "wKCAPL_scale": 8.204741565299466e-05,
+     "wAPLPN_scale": 0.3759560687748453,
+     "wPNAPL_scale": 0.00101475381256036,
+     "wKCKC_scale": 26.43035318456299
+    },
+    "params_off": {
+     "fixed_thr": 40.14698458698973,
+     "wAPLKC_scale": 0.0,
+     "wKCAPL_scale": 0.00011412497077306786,
+     "wAPLPN_scale": 0.0,
+     "wPNAPL_scale": 0.0014114856425228956,
+     "wKCKC_scale": 26.43035318456299
+    },
+    "hold": {
+     "thr_factor": 1.0,
+     "apl_factor": 0.7189260605914379,
+     "n_sims": 8
+    },
+    "files": {
+     "U0_megamat_real_run.json": "f0312a010ef46c864ebda77a03a666276145e8c82827a65d0f2a1617d15a05d0",
+     "U0_megamat_real_on_pn_win.parquet": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116",
+     "U0_megamat_real_on_pn_pre.parquet": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e",
+     "U0_megamat_real_on_pn_pre_settled.parquet": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960",
+     "U0_megamat_real_on_bouton_win.parquet": "364d42abf2f68fa149b035a0eb0a4da94a960f8acf6eff0f899cfb507fb88257",
+     "U0_megamat_real_on_bouton_pre.parquet": "2bd3fb6df40952c1480dd68f83ced792702dd9f830d6bbcd63643578101144e5",
+     "U0_megamat_real_on_bouton_pre_settled.parquet": "f601ed39ca9f10a27eecb28418dcbc8c8eae603dd84f33fe055f1e62de109795",
+     "U0_megamat_real_on_claw_win.parquet": "a2d5403af14c5a0e2cce038ee54d70ade660cea03a78442aefbc7f7d0a72c927",
+     "U0_megamat_real_on_claw_pre.parquet": "f68102619a9f846ecee73a3887a31f729b4de6a29d05737044819032bc1e5954",
+     "U0_megamat_real_on_claw_pre_settled.parquet": "8778aa76745997a8cd7381aaec09144a107ce2aee9a6e6a18ac8f48a728739fc",
+     "U0_megamat_real_on_apl.csv": "03e81f4239787febdefa65b7256cad95061af2727f8e070bb7d5467a8972390e",
+     "U0_megamat_real_on_responses.parquet": "3a13d7d123c314ca7d0532c0769d3082149f23f8019b00567a61e63b1c0ee44f",
+     "U0_megamat_real_on_spike_counts.parquet": "ba56518c4eaaacb11114038ec9c4b6756ec9273e4874a2ef319a4b9943395e4f",
+     "U0_megamat_real_acute_off_pn_win.parquet": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116",
+     "U0_megamat_real_acute_off_pn_pre.parquet": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e",
+     "U0_megamat_real_acute_off_pn_pre_settled.parquet": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960",
+     "U0_megamat_real_acute_off_bouton_win.parquet": "ef5e1205640a2d97edcc464270f9473d6e94bd4bc83a97b8a0da4bec6ec09731",
+     "U0_megamat_real_acute_off_bouton_pre.parquet": "0c9a653a99c23278e31b078e937887059268679e21764c8ad4b9984138df41f0",
+     "U0_megamat_real_acute_off_bouton_pre_settled.parquet": "5d4543d3d58d24be96146f3ed17adead367bdefbb3f14fa1cfe50a1aa9dd207f",
+     "U0_megamat_real_acute_off_claw_win.parquet": "88af2f1deea4e14a53fc0dc05a4289c2a1c30d22bfb3c0a89ad3bbc449e624f2",
+     "U0_megamat_real_acute_off_claw_pre.parquet": "ab579267b9264cf55937a466247b05a1f95348a6cd62d2870e082dab66b9e960",
+     "U0_megamat_real_acute_off_claw_pre_settled.parquet": "75253d4df4131ef1f81c6b5383e2434e3ea6e694eb8080ea6b16698b55c438ae",
+     "U0_megamat_real_acute_off_apl.csv": "543bbfe4179c9e13056371a49629c5f1394cdcac7ba1776d405ea7b6348b00c7",
+     "U0_megamat_real_acute_off_responses.parquet": "ce9488752e28247d6094d0e202e7f898e5c387a9e76e788da09606325d59ee4d",
+     "U0_megamat_real_acute_off_spike_counts.parquet": "0bb8b77e0d836f31f403aa5c1c6fc65f50acc67080a4d1ec9dec4532c68dd2ec",
+     "U0_megamat_real_units.json": "0d824223febdb79f0c44ff12b5a36212207b76bc6ff076b3c177bc7eb1b89025",
+     "U0_megamat_real_orn.parquet": "2a183243486a598eab91f6c873ef255b529c902734a1d26a6c05b6353a506fc7"
+    }
+   }
+  },
+  "G": {
+   "P3": {
+    "saved": true,
+    "arm": "ch-own-b100",
+    "tag": "ch-own-b100_megamat_P3",
+    "source": "E134:step3",
+    "lock_sha256": "808ba61f8c04879dd3cf80471eaa8957f18e630534f8d97f705043ee2ad4c78d",
+    "params": {
+     "fixed_thr": 27.94648349527566,
+     "wAPLKC_scale": 0.1530185629684106,
+     "wKCAPL_scale": 8.83479000971909e-05,
+     "wAPLPN_scale": 0.363256877996367,
+     "wPNAPL_scale": 0.000415960733192666,
+     "wKCKC_scale": 42.70345053033629
+    },
+    "params_off": {
+     "fixed_thr": 27.94648349527566,
+     "wAPLKC_scale": 0.0,
+     "wKCAPL_scale": 0.00018563519210138416,
+     "wAPLPN_scale": 0.0,
+     "wPNAPL_scale": 0.0008740100277189083,
+     "wKCKC_scale": 42.70345053033629
+    },
+    "hold": {
+     "thr_factor": 1.0,
+     "apl_factor": 0.475922151921172,
+     "n_sims": 25
+    },
+    "files": {
+     "ch-own-b100_megamat_P3_run.json": "55e18ce4e87cfa3883f97d9d6b13541c5556365811a0a2ff21b63c5219b464f9",
+     "ch-own-b100_megamat_P3_on_pn_win.parquet": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116",
+     "ch-own-b100_megamat_P3_on_pn_pre.parquet": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e",
+     "ch-own-b100_megamat_P3_on_pn_pre_settled.parquet": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960",
+     "ch-own-b100_megamat_P3_on_bouton_win.parquet": "870453c73e3a080087ce4f87f161e687abdeaf0199330e7ef37cda5a8fecf1bb",
+     "ch-own-b100_megamat_P3_on_bouton_pre.parquet": "6242e97006c02c5a747b8b15181d32fb57af814a262e9a7a523186a99a12dc1b",
+     "ch-own-b100_megamat_P3_on_bouton_pre_settled.parquet": "2f34aa70b1230b38be6bb6ada2e3b7694fb1866e4233ae74e302995ff403dbac",
+     "ch-own-b100_megamat_P3_on_claw_win.parquet": "7213ff22a95147edbce38e46e55c18204695ab785d1026d311a9a35c69b56a06",
+     "ch-own-b100_megamat_P3_on_claw_pre.parquet": "5d616c792eeb4b4226e5d2a3f590c7e33a56e6dd94f69703260d04412feda081",
+     "ch-own-b100_megamat_P3_on_claw_pre_settled.parquet": "ef9a9574bedd52929d412620f27954a1700fb3ade297b8a999706f2a7b8e79ef",
+     "ch-own-b100_megamat_P3_on_apl.csv": "cae382909842760f6c62d2dc6ebc0d94c31227c4221c8a8e00ef9296c335974d",
+     "ch-own-b100_megamat_P3_on_responses.parquet": "f39e44e686c9cc419409975a9fd67250c412d3dd22abfca5ae4d7cc30e3e314d",
+     "ch-own-b100_megamat_P3_on_spike_counts.parquet": "0f65cfc5344b7f395999cc50f2cc0e91d65e43b7634e821b57b52581e7284008",
+     "ch-own-b100_megamat_P3_acute_off_pn_win.parquet": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116",
+     "ch-own-b100_megamat_P3_acute_off_pn_pre.parquet": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e",
+     "ch-own-b100_megamat_P3_acute_off_pn_pre_settled.parquet": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960",
+     "ch-own-b100_megamat_P3_acute_off_bouton_win.parquet": "ef5e1205640a2d97edcc464270f9473d6e94bd4bc83a97b8a0da4bec6ec09731",
+     "ch-own-b100_megamat_P3_acute_off_bouton_pre.parquet": "0c9a653a99c23278e31b078e937887059268679e21764c8ad4b9984138df41f0",
+     "ch-own-b100_megamat_P3_acute_off_bouton_pre_settled.parquet": "5d4543d3d58d24be96146f3ed17adead367bdefbb3f14fa1cfe50a1aa9dd207f",
+     "ch-own-b100_megamat_P3_acute_off_claw_win.parquet": "9d2f347e6e71d76eaf34434ca73a7eed2b313274d5894061bd593aaacf952882",
+     "ch-own-b100_megamat_P3_acute_off_claw_pre.parquet": "5917491bdef47f1ac1d9e8db83752b6b0db1568c5e3f1ded216041f098c965a2",
+     "ch-own-b100_megamat_P3_acute_off_claw_pre_settled.parquet": "c9777d1e9bdfb23858000cf1119ed434bd5ae0935462413f2caf02159632ee67",
+     "ch-own-b100_megamat_P3_acute_off_apl.csv": "634116917ef05d5a4c6a76d58dd0cb36c6e7abacfea375fda2929907d32978cc",
+     "ch-own-b100_megamat_P3_acute_off_responses.parquet": "fa09437529969a4b3bf5d3a14d85785b082b27ac155889751c90306df51317da",
+     "ch-own-b100_megamat_P3_acute_off_spike_counts.parquet": "647d4ea585b433076d70316e38095648bbd567b04cb9a443225b055da3f789d5",
+     "ch-own-b100_megamat_P3_units.json": "320417b01a16070413a29759137bf6851f94e75b812583135b34cff462016828",
+     "ch-own-b100_megamat_P3_orn.parquet": "2a183243486a598eab91f6c873ef255b529c902734a1d26a6c05b6353a506fc7"
+    }
+   },
+   "P4": {
+    "saved": true,
+    "arm": "ch-own-b100",
+    "tag": "ch-own-b100_megamat_P4",
+    "source": "E134:step3",
+    "lock_sha256": "808ba61f8c04879dd3cf80471eaa8957f18e630534f8d97f705043ee2ad4c78d",
+    "params": {
+     "fixed_thr": 31.703705122117608,
+     "wAPLKC_scale": 0.13687814009647054,
+     "wKCAPL_scale": 7.902894924738507e-05,
+     "wAPLPN_scale": 0.3750339362861024,
+     "wPNAPL_scale": 0.0003720851275039398,
+     "wKCKC_scale": 46.06484590793124
+    },
+    "params_off": {
+     "fixed_thr": 31.703705122117608,
+     "wAPLKC_scale": 0.0,
+     "wKCAPL_scale": 0.00014970094649609684,
+     "wAPLPN_scale": 0.0,
+     "wPNAPL_scale": 0.0007048239448318836,
+     "wKCKC_scale": 46.06484590793124
+    },
+    "hold": {
+     "thr_factor": 1.0,
+     "apl_factor": 0.5279121548469675,
+     "n_sims": 9
+    },
+    "files": {
+     "ch-own-b100_megamat_P4_run.json": "5f14d31168257381058b12d370f24c5f47e94c26ef5dedaa8dffcd1b9ddea986",
+     "ch-own-b100_megamat_P4_on_pn_win.parquet": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116",
+     "ch-own-b100_megamat_P4_on_pn_pre.parquet": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e",
+     "ch-own-b100_megamat_P4_on_pn_pre_settled.parquet": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960",
+     "ch-own-b100_megamat_P4_on_bouton_win.parquet": "12060a0620f52034bdd467d8a89a5ef7e813791a3ac2801fb3a8ede28cefe172",
+     "ch-own-b100_megamat_P4_on_bouton_pre.parquet": "9c42ca9c0cb3291adb7c636151e0d30c270b8f1ac76cd4b2df4ff7dcb23986b1",
+     "ch-own-b100_megamat_P4_on_bouton_pre_settled.parquet": "48777f2f5b9f156361b8f0e6547aa34061dcd450872b23b5a14d25fa9a214aed",
+     "ch-own-b100_megamat_P4_on_claw_win.parquet": "e694588996a83544e80a8dc312bea0676f1dc282d77a79e9af46fdc0ea915068",
+     "ch-own-b100_megamat_P4_on_claw_pre.parquet": "b263f832a54907ae4528a75a8e869c6f4df9c30c5b82234bb56c95138858c857",
+     "ch-own-b100_megamat_P4_on_claw_pre_settled.parquet": "ccb4121f3e50a509c8bcd4c5da065c55aa19694ef5af48eb5db34ce6a0fc88b4",
+     "ch-own-b100_megamat_P4_on_apl.csv": "1c788d4c453b7b7f1f1267f0c8a6bbb62208d0d9659d8644fd303d4d9f8d3aa9",
+     "ch-own-b100_megamat_P4_on_responses.parquet": "843fb5ad623a40dce9f09a56842748ee67aa31c9a8940daf55973cadf7bd3d05",
+     "ch-own-b100_megamat_P4_on_spike_counts.parquet": "28c55699bfd198dae50ea583d2ffc1254920af66b5c937a9e6a137416d110db4",
+     "ch-own-b100_megamat_P4_acute_off_pn_win.parquet": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116",
+     "ch-own-b100_megamat_P4_acute_off_pn_pre.parquet": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e",
+     "ch-own-b100_megamat_P4_acute_off_pn_pre_settled.parquet": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960",
+     "ch-own-b100_megamat_P4_acute_off_bouton_win.parquet": "ef5e1205640a2d97edcc464270f9473d6e94bd4bc83a97b8a0da4bec6ec09731",
+     "ch-own-b100_megamat_P4_acute_off_bouton_pre.parquet": "0c9a653a99c23278e31b078e937887059268679e21764c8ad4b9984138df41f0",
+     "ch-own-b100_megamat_P4_acute_off_bouton_pre_settled.parquet": "5d4543d3d58d24be96146f3ed17adead367bdefbb3f14fa1cfe50a1aa9dd207f",
+     "ch-own-b100_megamat_P4_acute_off_claw_win.parquet": "578e3030173b77489ac16340e9a1866c2a32860e253b54ed31436c630e5c4f52",
+     "ch-own-b100_megamat_P4_acute_off_claw_pre.parquet": "76772d3561f3469e89643d06b95dc20dd9192049b482dfa4dceb8b368f000c30",
+     "ch-own-b100_megamat_P4_acute_off_claw_pre_settled.parquet": "b8a82786540802ea848932fe60e29f32ad8b2d41a5c8aa2fd79558f7287739eb",
+     "ch-own-b100_megamat_P4_acute_off_apl.csv": "3a6e37ac84cd6c79cc72c865747777d17cb228785341ed5d90c50f0bc75dc388",
+     "ch-own-b100_megamat_P4_acute_off_responses.parquet": "4d3ead030cc52e3ed8f7fdb6fa311e1e3a74ba6ef654a8be8880ff99f6e3fa9a",
+     "ch-own-b100_megamat_P4_acute_off_spike_counts.parquet": "14370fd352430f336425646ee071737f3eabb79f5e47e871ac08bc2f2e977151",
+     "ch-own-b100_megamat_P4_units.json": "1c729699c5cd6c7a4fb2a96ce0d1db9253661902a6431bac965628f8623d3d30",
+     "ch-own-b100_megamat_P4_orn.parquet": "2a183243486a598eab91f6c873ef255b529c902734a1d26a6c05b6353a506fc7"
+    }
+   },
+   "M2": {
+    "saved": true,
+    "arm": "ch-own-b100",
+    "tag": "ch-own-b100_megamat_M2",
+    "source": "E134:step3",
+    "lock_sha256": "808ba61f8c04879dd3cf80471eaa8957f18e630534f8d97f705043ee2ad4c78d",
+    "params": {
+     "fixed_thr": 58.44246014913849,
+     "wAPLKC_scale": 0.12421789807959545,
+     "wKCAPL_scale": 7.171934069260733e-05,
+     "wAPLPN_scale": 0.3576447930326655,
+     "wPNAPL_scale": 0.0003376699333629191,
+     "wKCKC_scale": 25.52621871478497
+    },
+    "params_off": {
+     "fixed_thr": 58.44246014913849,
+     "wAPLKC_scale": 0.0,
+     "wKCAPL_scale": 0.00013391346085038408,
+     "wAPLPN_scale": 0.0,
+     "wPNAPL_scale": 0.00063049309942148,
+     "wKCKC_scale": 25.52621871478497
+    },
+    "hold": {
+     "thr_factor": 1.0,
+     "apl_factor": 0.5355648359557845,
+     "n_sims": 9
+    },
+    "files": {
+     "ch-own-b100_megamat_M2_run.json": "3461caeadb0fa911e298b1e70a8f56932ddd48ead8e70932e0a712152840d4a3",
+     "ch-own-b100_megamat_M2_on_pn_win.parquet": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116",
+     "ch-own-b100_megamat_M2_on_pn_pre.parquet": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e",
+     "ch-own-b100_megamat_M2_on_pn_pre_settled.parquet": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960",
+     "ch-own-b100_megamat_M2_on_bouton_win.parquet": "49e35d68ced1061425d2e24c2b1735cfdb010b080761c1d9fd58436a96d8cc43",
+     "ch-own-b100_megamat_M2_on_bouton_pre.parquet": "faf201e1e73c6d8450ba12faf074ed22b0115edbe3ea40b5b2a816c96cab3b13",
+     "ch-own-b100_megamat_M2_on_bouton_pre_settled.parquet": "c4831293d726b17d603f98f8ca5856059b0a2100725341d96344db6c7c8589da",
+     "ch-own-b100_megamat_M2_on_claw_win.parquet": "ad6b9c4526f91005f966f31614dbb57ba70dce794c49c341380908564f72c218",
+     "ch-own-b100_megamat_M2_on_claw_pre.parquet": "e686d322be19db8f90d31686c790956065c7777882f074f7b89071efb6c1d2b1",
+     "ch-own-b100_megamat_M2_on_claw_pre_settled.parquet": "5bf91e64ff55f745b52dff2109c0378299375c08291db36e669ada93f03b4fe2",
+     "ch-own-b100_megamat_M2_on_apl.csv": "79c0135631327163383216ec777c7678842d58e7b265472b10a4914386d9f80a",
+     "ch-own-b100_megamat_M2_on_responses.parquet": "6ccc45a353df2120542983d21d5433bb7ea45c109cb5b530de7ee2f489aa7872",
+     "ch-own-b100_megamat_M2_on_spike_counts.parquet": "39d4ed66ad7a93d1e9b5cdbe7172d4944a380cf7db59ffeec85660c0e5df0c7d",
+     "ch-own-b100_megamat_M2_acute_off_pn_win.parquet": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116",
+     "ch-own-b100_megamat_M2_acute_off_pn_pre.parquet": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e",
+     "ch-own-b100_megamat_M2_acute_off_pn_pre_settled.parquet": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960",
+     "ch-own-b100_megamat_M2_acute_off_bouton_win.parquet": "ef5e1205640a2d97edcc464270f9473d6e94bd4bc83a97b8a0da4bec6ec09731",
+     "ch-own-b100_megamat_M2_acute_off_bouton_pre.parquet": "0c9a653a99c23278e31b078e937887059268679e21764c8ad4b9984138df41f0",
+     "ch-own-b100_megamat_M2_acute_off_bouton_pre_settled.parquet": "5d4543d3d58d24be96146f3ed17adead367bdefbb3f14fa1cfe50a1aa9dd207f",
+     "ch-own-b100_megamat_M2_acute_off_claw_win.parquet": "4327045e0fe391240cfc5fef2449aaa9b2004a4cc916a610fec57ac4a14a3685",
+     "ch-own-b100_megamat_M2_acute_off_claw_pre.parquet": "e57bffae0b21a911502bdeced0458b73eebd8e06978e30c325d098ee6ced460d",
+     "ch-own-b100_megamat_M2_acute_off_claw_pre_settled.parquet": "6bf578aae6c5d4f8d90e44c782118fe9df2494e44b2a20d34b65cd72f1a13775",
+     "ch-own-b100_megamat_M2_acute_off_apl.csv": "0e7ec9f952d28347fef6de8d03736e9f945cee181a189d20f72c38b5512d77db",
+     "ch-own-b100_megamat_M2_acute_off_responses.parquet": "420aabbdff301072c9babb0cbd8c856fdff25bc05af8cdadb790158e09d192fc",
+     "ch-own-b100_megamat_M2_acute_off_spike_counts.parquet": "7028c8d892a0c0cbb5bcd7c28ddd56873a87c9552efe31a9d6f677714355b239",
+     "ch-own-b100_megamat_M2_units.json": "204175ac1879f5d8d8f2196cebc2758af4a10596abe9bdb0759d45957ba92780",
+     "ch-own-b100_megamat_M2_orn.parquet": "2a183243486a598eab91f6c873ef255b529c902734a1d26a6c05b6353a506fc7"
+    }
+   },
+   "M3": {
+    "saved": true,
+    "arm": "ch-own-b100",
+    "tag": "ch-own-b100_megamat_M3",
+    "source": "E134:step3",
+    "lock_sha256": "808ba61f8c04879dd3cf80471eaa8957f18e630534f8d97f705043ee2ad4c78d",
+    "params": {
+     "fixed_thr": 56.30851447674637,
+     "wAPLKC_scale": 0.12169169691670607,
+     "wKCAPL_scale": 7.026079498655111e-05,
+     "wAPLPN_scale": 0.3588501210877634,
+     "wPNAPL_scale": 0.0003308027894849611,
+     "wKCKC_scale": 24.820944151417475
+    },
+    "params_off": {
+     "fixed_thr": 56.30851447674637,
+     "wAPLKC_scale": 0.0,
+     "wKCAPL_scale": 0.00013416776818911237,
+     "wAPLPN_scale": 0.0,
+     "wPNAPL_scale": 0.0006316904325438609,
+     "wKCKC_scale": 24.820944151417475
+    },
+    "hold": {
+     "thr_factor": 1.0,
+     "apl_factor": 0.5236786445423837,
+     "n_sims": 10
+    },
+    "files": {
+     "ch-own-b100_megamat_M3_run.json": "eabfb31c48bb12bbb2dcd6c16089bf8086588107a46723179d88bb4872323ad5",
+     "ch-own-b100_megamat_M3_on_pn_win.parquet": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116",
+     "ch-own-b100_megamat_M3_on_pn_pre.parquet": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e",
+     "ch-own-b100_megamat_M3_on_pn_pre_settled.parquet": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960",
+     "ch-own-b100_megamat_M3_on_bouton_win.parquet": "bd2e17148324cf9f0bdc4a833223f4d2612ffc37ba1f619c735c864d5d399113",
+     "ch-own-b100_megamat_M3_on_bouton_pre.parquet": "e5f0a2bb8b0f36869a3ffdf4a9798b5abf40ed9ad0a554a6d6ea1ccfc5b16ecb",
+     "ch-own-b100_megamat_M3_on_bouton_pre_settled.parquet": "ffbae7047670f40e8fb8d8d63081f55d5268c0bce01d0f2e429af40df493b9fd",
+     "ch-own-b100_megamat_M3_on_claw_win.parquet": "0229e6369780971a2cc8b67134b7d5aa17d1b0affcd748b45f30e5088440a555",
+     "ch-own-b100_megamat_M3_on_claw_pre.parquet": "69edbc98ab814bf1d225755dcbf0b6abb6ac64b4f006f8df8882953b93ae6fb6",
+     "ch-own-b100_megamat_M3_on_claw_pre_settled.parquet": "7cf3ba463dab8c78e45f703241a7df33cce9e848ac012e849b2eee0d65ec9dbd",
+     "ch-own-b100_megamat_M3_on_apl.csv": "143b4bb7dbfd4930ba1b04d921e8a2aa992b0dcff4fd2af2f58c82d29cac1de7",
+     "ch-own-b100_megamat_M3_on_responses.parquet": "140f717a1bd928bb4ab339927fb523ce17f72c29404a111a3d4bb473b4f2fe82",
+     "ch-own-b100_megamat_M3_on_spike_counts.parquet": "adcdf73ef07ab07c8be7f0cdbe7280f153755552affdae3c224fe172443c7288",
+     "ch-own-b100_megamat_M3_acute_off_pn_win.parquet": "05ae05ca5b00930c4c4c78c1fd22cd4b161b616e09c0486316ee2a2a4e138116",
+     "ch-own-b100_megamat_M3_acute_off_pn_pre.parquet": "670734d37aefac6641eace916f43865dd58ac69270ab3b151426f2b45c8c2c3e",
+     "ch-own-b100_megamat_M3_acute_off_pn_pre_settled.parquet": "fd5ab657873565f537b1a2f0a2be1aa8df6e05be4a6deb98cdc6fec9ba0ed960",
+     "ch-own-b100_megamat_M3_acute_off_bouton_win.parquet": "ef5e1205640a2d97edcc464270f9473d6e94bd4bc83a97b8a0da4bec6ec09731",
+     "ch-own-b100_megamat_M3_acute_off_bouton_pre.parquet": "0c9a653a99c23278e31b078e937887059268679e21764c8ad4b9984138df41f0",
+     "ch-own-b100_megamat_M3_acute_off_bouton_pre_settled.parquet": "5d4543d3d58d24be96146f3ed17adead367bdefbb3f14fa1cfe50a1aa9dd207f",
+     "ch-own-b100_megamat_M3_acute_off_claw_win.parquet": "f991c131a2074d283ceecc55d938cfc5eb9b947f77ad908ef709bae9a19a2171",
+     "ch-own-b100_megamat_M3_acute_off_claw_pre.parquet": "36a682829a89fd12a0eb9a7d6af24396b31459b3e970401b5de09f19e6ad35b5",
+     "ch-own-b100_megamat_M3_acute_off_claw_pre_settled.parquet": "09cfd4316555de8ef681bcf33f5cffc7c619d67beee7299332de75af2cb5292c",
+     "ch-own-b100_megamat_M3_acute_off_apl.csv": "a3d47ed19c428dfc24cf21719cf71c0f7255fc356317a6e5e791958e81fe44a5",
+     "ch-own-b100_megamat_M3_acute_off_responses.parquet": "085cd37d5f287419cde0af02cbcc00c749ea499d0c07d94bb8fb100e1f319102",
+     "ch-own-b100_megamat_M3_acute_off_spike_counts.parquet": "9c27416e1958f2dd0cb8abee618500db60b8281f92edc3ee6fa8d0e96b31ae27",
+     "ch-own-b100_megamat_M3_units.json": "cf758514f7d89339d68712dba781126a55919796a15dc71bc28362cc6a01afbb",
+     "ch-own-b100_megamat_M3_orn.parquet": "2a183243486a598eab91f6c873ef255b529c902734a1d26a6c05b6353a506fc7"
+    }
+   }
+  }
+ },
+ "missing_bases": {},
+ "gains": {
+  "F-C-aplbouton-d1": {
+   "name": "F-C-aplbouton-d1",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "C",
+     "site": "aplbouton",
+     "dose": "d1",
+     "sign": 1
+    }
+   ],
+   "wave": "1",
+   "role": "test",
+   "control": [
+    "F-P-aplbouton-d1"
+   ],
+   "description": ""
+  },
+  "F-E-aplbouton-x2": {
+   "name": "F-E-aplbouton-x2",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "E",
+     "site": "aplbouton",
+     "dose": "x2",
+     "sign": 1
+    }
+   ],
+   "wave": "1",
+   "role": "test",
+   "control": [
+    "F-X8a-aplbouton-x2",
+    "F-X8b-aplbouton-x2"
+   ],
+   "description": ""
+  },
+  "F-Cr-kcapl-d1": {
+   "name": "F-Cr-kcapl-d1",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "C",
+     "site": "kcapl",
+     "dose": "d1",
+     "sign": -1
+    }
+   ],
+   "wave": "1b",
+   "role": "test",
+   "control": [],
+   "description": ""
+  },
+  "F-Cr-boutonapl-d1": {
+   "name": "F-Cr-boutonapl-d1",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "C",
+     "site": "boutonapl",
+     "dose": "d1",
+     "sign": -1
+    }
+   ],
+   "wave": "1b",
+   "role": "test",
+   "control": [],
+   "description": ""
+  },
+  "F-P-aplbouton-d1": {
+   "name": "F-P-aplbouton-d1",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "P",
+     "site": "aplbouton",
+     "dose": "d1",
+     "sign": 1
+    }
+   ],
+   "wave": "1",
+   "role": "control",
+   "control": [],
+   "description": ""
+  },
+  "F-X8a-aplbouton-x2": {
+   "name": "F-X8a-aplbouton-x2",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "X8_1",
+     "site": "aplbouton",
+     "dose": "x2",
+     "sign": 1
+    }
+   ],
+   "wave": "1",
+   "role": "control",
+   "control": [],
+   "description": ""
+  },
+  "F-Pr-kcapl-d1": {
+   "name": "F-Pr-kcapl-d1",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "P",
+     "site": "kcapl",
+     "dose": "d1",
+     "sign": -1
+    }
+   ],
+   "wave": "E187",
+   "role": "control",
+   "control": [],
+   "description": ""
+  },
+  "F-Pr-boutonapl-d1": {
+   "name": "F-Pr-boutonapl-d1",
+   "base": "F",
+   "parts": [
+    {
+     "profile": "P",
+     "site": "boutonapl",
+     "dose": "d1",
+     "sign": -1
+    }
+   ],
+   "wave": "E187",
+   "role": "control",
+   "control": [],
+   "description": ""
+  }
+ },
+ "control_of": {
+  "F-C-aplbouton-d1": "F-P-aplbouton-d1",
+  "F-E-aplbouton-x2": "F-X8a-aplbouton-x2",
+  "F-Cr-kcapl-d1": "F-Pr-kcapl-d1",
+  "F-Cr-boutonapl-d1": "F-Pr-boutonapl-d1"
+ },
+ "own_gains": {
+  "F-Pr-kcapl-d1": [
+   "P",
+   "kcapl",
+   "d1",
+   -1
+  ],
+  "F-Pr-boutonapl-d1": [
+   "P",
+   "boutonapl",
+   "d1",
+   -1
+  ]
+ },
+ "gain_words": {
+  "F-C-aplbouton-d1": "C at APL->bouton, dose 1",
+  "F-E-aplbouton-x2": "the eight (E) at APL->bouton, x2",
+  "F-Cr-kcapl-d1": "C reversed at KC->APL, dose 1",
+  "F-Cr-boutonapl-d1": "C reversed at bouton->APL, dose 1",
+  "F-P-aplbouton-d1": "P (C permuted) at APL->bouton, dose 1",
+  "F-X8a-aplbouton-x2": "a random eight (X8a) at APL->bouton, x2",
+  "F-Pr-kcapl-d1": "P reversed at KC->APL, dose 1",
+  "F-Pr-boutonapl-d1": "P reversed at bouton->APL, dose 1"
+ },
+ "profiles": {
+  "C": {
+   "sha256": "b1a3ddc3f7b6aba1cabe36384afbf5dcaf0452813071b2f3bb7b0eabc45aca45",
+   "file": "C.csv",
+   "n_glomeruli": 36,
+   "scores": {
+    "D": -0.9513292694,
+    "DA1": 0.0,
+    "DA2": -1.386294361,
+    "DA3": 0.0,
+    "DA4l": 0.0,
+    "DA4m": 0.0,
+    "DC1": -1.386294361,
+    "DC2": -0.003281253023,
+    "DC3": -1.386294361,
+    "DC4": -1.386294361,
+    "DL1": -1.386294361,
+    "DL2d": -1.386294361,
+    "DL2v": -1.386294361,
+    "DL3": 0.0,
+    "DL4": 0.0,
+    "DL5": -0.3788825115,
+    "DM1": -0.5820260916,
+    "DM2": 0.7750872365,
+    "DM3": -1.386294361,
+    "DM4": -0.308091926,
+    "DM5": -0.997580287,
+    "DM6": 0.1689883351,
+    "DP1l": -1.386294361,
+    "DP1m": -0.4745911771,
+    "V": 0.0,
+    "VA1d": 0.0,
+    "VA1v": 0.0,
+    "VA2": -1.386294361,
+    "VA3": -1.386294361,
+    "VA4": 0.0,
+    "VA5": -1.386294361,
+    "VA6": -1.386294361,
+    "VA7l": -1.386294361,
+    "VA7m": -1.386294361,
+    "VC1": -1.386294361,
+    "VC2": -1.386294361,
+    "VC3": -1.386294361,
+    "VC4": -1.386294361,
+    "VC5": 0.0,
+    "VL1": 0.0,
+    "VL2a": -1.386294361,
+    "VL2p": -1.386294361,
+    "VM1": 0.0,
+    "VM2": 0.6317666413,
+    "VM3": -1.386294361,
+    "VM4": 0.0,
+    "VM5d": -0.7192659646,
+    "VM5v": -0.4257733712,
+    "VM7d": 0.6455275539,
+    "VM7v": -1.386294361,
+    "VP1d": 0.0,
+    "VP1m": 0.0,
+    "VP2": 0.0,
+    "VP4": 0.0
+   }
+  },
+  "E": {
+   "sha256": "d90f17310d2f0b8c7b6661ca2265c0f1b9b37e0da6636d72163230bfc6efdbda",
+   "file": "E.csv",
+   "n_glomeruli": 8,
+   "scores": {
+    "D": 0.0,
+    "DA1": 0.0,
+    "DA2": 0.0,
+    "DA3": 0.0,
+    "DA4l": 0.0,
+    "DA4m": 0.0,
+    "DC1": 0.0,
+    "DC2": 0.0,
+    "DC3": 0.0,
+    "DC4": 0.0,
+    "DL1": 0.0,
+    "DL2d": 0.0,
+    "DL2v": 0.0,
+    "DL3": 0.0,
+    "DL4": 0.0,
+    "DL5": 0.0,
+    "DM1": 1.0,
+    "DM2": 1.0,
+    "DM3": 0.0,
+    "DM4": 1.0,
+    "DM5": 0.0,
+    "DM6": 1.0,
+    "DP1l": 0.0,
+    "DP1m": 0.0,
+    "V": 0.0,
+    "VA1d": 0.0,
+    "VA1v": 0.0,
+    "VA2": 1.0,
+    "VA3": 0.0,
+    "VA4": 0.0,
+    "VA5": 0.0,
+    "VA6": 0.0,
+    "VA7l": 0.0,
+    "VA7m": 0.0,
+    "VC1": 0.0,
+    "VC2": 0.0,
+    "VC3": 0.0,
+    "VC4": 0.0,
+    "VC5": 0.0,
+    "VL1": 0.0,
+    "VL2a": 0.0,
+    "VL2p": 0.0,
+    "VM1": 0.0,
+    "VM2": 1.0,
+    "VM3": 1.0,
+    "VM4": 0.0,
+    "VM5d": 0.0,
+    "VM5v": 0.0,
+    "VM7d": 1.0,
+    "VM7v": 0.0,
+    "VP1d": 0.0,
+    "VP1m": 0.0,
+    "VP2": 0.0,
+    "VP4": 0.0
+   }
+  },
+  "P": {
+   "sha256": "cab39c3109097a50319e8664a37fdaae0bf4a393ca74e2f80954a61faaed8413",
+   "file": "P.csv",
+   "n_glomeruli": 36,
+   "scores": {
+    "D": -1.386294361,
+    "DA1": 0.0,
+    "DA2": -1.386294361,
+    "DA3": 0.0,
+    "DA4l": 0.0,
+    "DA4m": 0.0,
+    "DC1": -1.386294361,
+    "DC2": -0.003281253023,
+    "DC3": -1.386294361,
+    "DC4": -1.386294361,
+    "DL1": -1.386294361,
+    "DL2d": -1.386294361,
+    "DL2v": -1.386294361,
+    "DL3": 0.0,
+    "DL4": 0.0,
+    "DL5": -1.386294361,
+    "DM1": -1.386294361,
+    "DM2": 0.7750872365,
+    "DM3": -0.3788825115,
+    "DM4": -0.308091926,
+    "DM5": -0.997580287,
+    "DM6": -1.386294361,
+    "DP1l": -1.386294361,
+    "DP1m": -0.9513292694,
+    "V": 0.0,
+    "VA1d": 0.0,
+    "VA1v": 0.0,
+    "VA2": -1.386294361,
+    "VA3": 0.1689883351,
+    "VA4": 0.0,
+    "VA5": -0.7192659646,
+    "VA6": -0.4745911771,
+    "VA7l": -0.5820260916,
+    "VA7m": -1.386294361,
+    "VC1": -1.386294361,
+    "VC2": -1.386294361,
+    "VC3": -1.386294361,
+    "VC4": -0.4257733712,
+    "VC5": 0.0,
+    "VL1": 0.0,
+    "VL2a": -1.386294361,
+    "VL2p": -1.386294361,
+    "VM1": 0.0,
+    "VM2": 0.6455275539,
+    "VM3": -1.386294361,
+    "VM4": 0.0,
+    "VM5d": -1.386294361,
+    "VM5v": -1.386294361,
+    "VM7d": 0.6317666413,
+    "VM7v": -1.386294361,
+    "VP1d": 0.0,
+    "VP1m": 0.0,
+    "VP2": 0.0,
+    "VP4": 0.0
+   }
+  },
+  "X8_1": {
+   "sha256": "9afb0dd404e6b83329a0621b03a2455306053e474cb7f43ce6f4f0b4e6aec762",
+   "file": "X8_1.csv",
+   "n_glomeruli": 8,
+   "scores": {
+    "D": 0.0,
+    "DA1": 0.0,
+    "DA2": 0.0,
+    "DA3": 0.0,
+    "DA4l": 0.0,
+    "DA4m": 0.0,
+    "DC1": 0.0,
+    "DC2": 1.0,
+    "DC3": 0.0,
+    "DC4": 1.0,
+    "DL1": 0.0,
+    "DL2d": 0.0,
+    "DL2v": 0.0,
+    "DL3": 0.0,
+    "DL4": 0.0,
+    "DL5": 0.0,
+    "DM1": 0.0,
+    "DM2": 0.0,
+    "DM3": 0.0,
+    "DM4": 0.0,
+    "DM5": 0.0,
+    "DM6": 0.0,
+    "DP1l": 0.0,
+    "DP1m": 0.0,
+    "V": 0.0,
+    "VA1d": 0.0,
+    "VA1v": 0.0,
+    "VA2": 0.0,
+    "VA3": 0.0,
+    "VA4": 0.0,
+    "VA5": 1.0,
+    "VA6": 0.0,
+    "VA7l": 0.0,
+    "VA7m": 0.0,
+    "VC1": 1.0,
+    "VC2": 0.0,
+    "VC3": 1.0,
+    "VC4": 0.0,
+    "VC5": 0.0,
+    "VL1": 0.0,
+    "VL2a": 1.0,
+    "VL2p": 1.0,
+    "VM1": 0.0,
+    "VM2": 0.0,
+    "VM3": 0.0,
+    "VM4": 0.0,
+    "VM5d": 1.0,
+    "VM5v": 0.0,
+    "VM7d": 0.0,
+    "VM7v": 0.0,
+    "VP1d": 0.0,
+    "VP1m": 0.0,
+    "VP2": 0.0,
+    "VP4": 0.0
+   }
+  }
+ },
+ "arms": {
+  "L0-C-aplbouton-d1": {
+   "name": "L0-C-aplbouton-d1",
+   "context": "L0",
+   "gain": "F-C-aplbouton-d1",
+   "step": "1",
+   "role": "test",
+   "control": [
+    "L0-P-aplbouton-d1"
+   ],
+   "description": "C at APL->bouton, dose 1, in L0"
+  },
+  "L0-E-aplbouton-x2": {
+   "name": "L0-E-aplbouton-x2",
+   "context": "L0",
+   "gain": "F-E-aplbouton-x2",
+   "step": "1",
+   "role": "test",
+   "control": [
+    "L0-X8a-aplbouton-x2"
+   ],
+   "description": "the eight (E) at APL->bouton, x2, in L0"
+  },
+  "L0-Cr-kcapl-d1": {
+   "name": "L0-Cr-kcapl-d1",
+   "context": "L0",
+   "gain": "F-Cr-kcapl-d1",
+   "step": "1",
+   "role": "test",
+   "control": [
+    "L0-Pr-kcapl-d1"
+   ],
+   "description": "C reversed at KC->APL, dose 1, in L0"
+  },
+  "L0-Cr-boutonapl-d1": {
+   "name": "L0-Cr-boutonapl-d1",
+   "context": "L0",
+   "gain": "F-Cr-boutonapl-d1",
+   "step": "1",
+   "role": "test",
+   "control": [
+    "L0-Pr-boutonapl-d1"
+   ],
+   "description": "C reversed at bouton->APL, dose 1, in L0"
+  },
+  "G-C-aplbouton-d1": {
+   "name": "G-C-aplbouton-d1",
+   "context": "G",
+   "gain": "F-C-aplbouton-d1",
+   "step": "1",
+   "role": "test",
+   "control": [
+    "G-P-aplbouton-d1"
+   ],
+   "description": "C at APL->bouton, dose 1, in G"
+  },
+  "G-E-aplbouton-x2": {
+   "name": "G-E-aplbouton-x2",
+   "context": "G",
+   "gain": "F-E-aplbouton-x2",
+   "step": "1",
+   "role": "test",
+   "control": [
+    "G-X8a-aplbouton-x2"
+   ],
+   "description": "the eight (E) at APL->bouton, x2, in G"
+  },
+  "G-Cr-kcapl-d1": {
+   "name": "G-Cr-kcapl-d1",
+   "context": "G",
+   "gain": "F-Cr-kcapl-d1",
+   "step": "1",
+   "role": "test",
+   "control": [
+    "G-Pr-kcapl-d1"
+   ],
+   "description": "C reversed at KC->APL, dose 1, in G"
+  },
+  "G-Cr-boutonapl-d1": {
+   "name": "G-Cr-boutonapl-d1",
+   "context": "G",
+   "gain": "F-Cr-boutonapl-d1",
+   "step": "1",
+   "role": "test",
+   "control": [
+    "G-Pr-boutonapl-d1"
+   ],
+   "description": "C reversed at bouton->APL, dose 1, in G"
+  },
+  "L0-P-aplbouton-d1": {
+   "name": "L0-P-aplbouton-d1",
+   "context": "L0",
+   "gain": "F-P-aplbouton-d1",
+   "step": "2",
+   "role": "control",
+   "control": [],
+   "description": "P (C permuted) at APL->bouton, dose 1, in L0"
+  },
+  "L0-X8a-aplbouton-x2": {
+   "name": "L0-X8a-aplbouton-x2",
+   "context": "L0",
+   "gain": "F-X8a-aplbouton-x2",
+   "step": "2",
+   "role": "control",
+   "control": [],
+   "description": "a random eight (X8a) at APL->bouton, x2, in L0"
+  },
+  "L0-Pr-kcapl-d1": {
+   "name": "L0-Pr-kcapl-d1",
+   "context": "L0",
+   "gain": "F-Pr-kcapl-d1",
+   "step": "2",
+   "role": "control",
+   "control": [],
+   "description": "P reversed at KC->APL, dose 1, in L0"
+  },
+  "L0-Pr-boutonapl-d1": {
+   "name": "L0-Pr-boutonapl-d1",
+   "context": "L0",
+   "gain": "F-Pr-boutonapl-d1",
+   "step": "2",
+   "role": "control",
+   "control": [],
+   "description": "P reversed at bouton->APL, dose 1, in L0"
+  },
+  "G-P-aplbouton-d1": {
+   "name": "G-P-aplbouton-d1",
+   "context": "G",
+   "gain": "F-P-aplbouton-d1",
+   "step": "2",
+   "role": "control",
+   "control": [],
+   "description": "P (C permuted) at APL->bouton, dose 1, in G"
+  },
+  "G-X8a-aplbouton-x2": {
+   "name": "G-X8a-aplbouton-x2",
+   "context": "G",
+   "gain": "F-X8a-aplbouton-x2",
+   "step": "2",
+   "role": "control",
+   "control": [],
+   "description": "a random eight (X8a) at APL->bouton, x2, in G"
+  },
+  "G-Pr-kcapl-d1": {
+   "name": "G-Pr-kcapl-d1",
+   "context": "G",
+   "gain": "F-Pr-kcapl-d1",
+   "step": "2",
+   "role": "control",
+   "control": [],
+   "description": "P reversed at KC->APL, dose 1, in G"
+  },
+  "G-Pr-boutonapl-d1": {
+   "name": "G-Pr-boutonapl-d1",
+   "context": "G",
+   "gain": "F-Pr-boutonapl-d1",
+   "step": "2",
+   "role": "control",
+   "control": [],
+   "description": "P reversed at bouton->APL, dose 1, in G"
+  },
+  "one-Pr-kcapl-d1": {
+   "name": "one-Pr-kcapl-d1",
+   "context": "one",
+   "gain": "F-Pr-kcapl-d1",
+   "step": "2",
+   "role": "control",
+   "control": [],
+   "description": "P reversed at KC->APL, dose 1, under one APL"
+  },
+  "one-Pr-boutonapl-d1": {
+   "name": "one-Pr-boutonapl-d1",
+   "context": "one",
+   "gain": "F-Pr-boutonapl-d1",
+   "step": "2",
+   "role": "control",
+   "control": [],
+   "description": "P reversed at bouton->APL, dose 1, under one APL"
+  },
+  "L0-base": {
+   "name": "L0-base",
+   "context": "L0",
+   "gain": "",
+   "step": "base",
+   "role": "base",
+   "control": [],
+   "description": "L0 with no gain (every score 0)"
+  },
+  "G-base": {
+   "name": "G-base",
+   "context": "G",
+   "gain": "",
+   "step": "base",
+   "role": "base",
+   "control": [],
+   "description": "G with no gain (every score 0)"
+  }
+ },
+ "step1": [
+  "L0-C-aplbouton-d1",
+  "L0-E-aplbouton-x2",
+  "L0-Cr-kcapl-d1",
+  "L0-Cr-boutonapl-d1",
+  "G-C-aplbouton-d1",
+  "G-E-aplbouton-x2",
+  "G-Cr-kcapl-d1",
+  "G-Cr-boutonapl-d1"
+ ],
+ "step2": [
+  "L0-P-aplbouton-d1",
+  "L0-X8a-aplbouton-x2",
+  "L0-Pr-kcapl-d1",
+  "L0-Pr-boutonapl-d1",
+  "G-P-aplbouton-d1",
+  "G-X8a-aplbouton-x2",
+  "G-Pr-kcapl-d1",
+  "G-Pr-boutonapl-d1",
+  "one-Pr-kcapl-d1",
+  "one-Pr-boutonapl-d1"
+ ],
+ "steps": {
+  "1": "36 reads: the four arms in L0 on T and on the hemibrain wiring (20), and in G on T (16); a context's base is its saved read, or '<context>-base' read again through the new path where none is saved (at most 9)",
+  "2": "gated, at most 44 reads: for each arm that moves strength or differs, its control in that context (L0 on T and the hemibrain wiring, G on T), and under one APL on T where the screen has no read (P reversed at KC->APL and bouton->APL)",
+  "3": "gated, at most two arms: a mover that is specific is read at the APL16 input and at validation2 on T, in its context; its reads and their classes go into the lock by amendment before any of them"
+ },
+ "n_reads": {
+  "step1": 36,
+  "base": 0,
+  "step2_at_most": 44,
+  "step3_arms_at_most": 2
+ },
+ "starts": {
+  "F_megamat_P3": {
+   "tag": "megamat_held_P3",
+   "source": "E134:step3",
+   "counts_off": 5939,
+   "counts_on": 2694
+  },
+  "F_megamat_P4": {
+   "tag": "megamat_held_P4",
+   "source": "E134:step3",
+   "counts_off": 5617,
+   "counts_on": 2694
+  },
+  "F_megamat_M2": {
+   "tag": "megamat_held_M2",
+   "source": "E134:step3",
+   "counts_off": 5811,
+   "counts_on": 2694
+  },
+  "F_megamat_M3": {
+   "tag": "megamat_held_M3",
+   "source": "E134:step3",
+   "counts_off": 5841,
+   "counts_on": 2694
+  },
+  "F_megamat_real": {
+   "tag": "megamat_held_real",
+   "source": "E134:step3",
+   "counts_off": 5917,
+   "counts_on": 2694
+  }
+ },
+ "hold": {
+  "form": "E139",
+  "tied_on": [
+   "wAPLKC_scale",
+   "wKCAPL_scale",
+   "wPNAPL_scale"
+  ],
+  "thr_bracket": [
+   0.1,
+   10.0
+  ],
+  "thr_step": 1.1,
+  "apl_bracket": [
+   0.1,
+   10.0
+  ],
+  "apl_step": 1.25,
+  "off": {
+   "wAPLKC_scale": 0.0,
+   "wAPLPN_scale": 0.0
+  },
+  "targets": "the start run's own two response counts (E161's family_counts)",
+  "apl_off_check": "local contexts: threshold factor 1 and the APL-off run the family's, count for count (E162's)"
+ },
+ "identity": {
+  "wiring": "P3",
+  "contexts": [
+   "L0",
+   "G"
+  ],
+  "scores": "every score 0 at every site",
+  "against": {
+   "L0": "U0",
+   "G": "ch-own-b100"
+  },
+  "rule": "0 differing spike counts and responses with APL on and off against the saved base read, and the held parameters of both conditions the saved read's"
+ },
+ "bars": {
+  "stage": 0.02,
+  "stages": {
+   "pn_dendrite": 0.045,
+   "pn_bouton": 0.015,
+   "kc_claw": 0.017,
+   "kc_soma": 0.057
+  },
+  "co_spread": 0.64,
+  "co_spread_matched": 0.74,
+  "co_on": 3,
+  "se_times": 2.0
+ },
+ "classes": {
+  "moves_strength": "moves strength inside a local APL: megamat's stage error on T against the held-out half under the context's base by more than 0.020 and twice its standard error (the SD of the per-wiring changes over sqrt(4)); E183's `strength_classes` against the context's base",
+  "changes_what_the_gain_does": "the local APL changes what the gain does: the arm's change in its context (against the context's base on the same wiring) differs from its change under one APL (the screen's read against the family on the same wiring of T) by more than 0.020 on megamat's stage error and twice the standard error of the per-wiring differences (the SD over sqrt(4); either direction), or by more than 0.64 on the co-response's error (0.74 at matched response rates) on three of T's four wirings by both readings",
+  "costs": "the screen's, against the context's base: megamat's stage error worse beyond 0.020, or any megamat stage beyond its bar (pn_dendrite 0.045, pn_bouton 0.015, kc_claw 0.017, kc_soma 0.057)",
+  "specific": "the screen's, against the control in the same context: the arm's change in the stage error below the control's by more than 0.020, or its co-response error below the control's by more than 0.64 on three of four wirings (record reading); E183's `specific_of`",
+  "the_orders": "in L0, the hemibrain wiring's change (against U0 on the hemibrain wiring) outside the range of T's four changes by more than the bar: 0.020 on megamat's stage error, and 0.64 on the co-response's |error| (E162's class, two quantities; no permuted units are read here)",
+  "moves_coresponse": "beside, gating nothing: the screen's co-response move against the context's base (its error falls by more than 0.64, 0.74 at matched response rates, on three of T's four wirings by both readings; E183's `co_classes`)"
+ },
+ "outcomes": {
+  "rule": "the first of (z), (a), (b), (c) that applies",
+  "z": "An identity fails (1 in 40). It stops.",
+  "a": "A gain moves strength inside a local APL at no cost and is specific (1 in 20). It goes to Tom: a map at that site in that context is his to open.",
+  "b": "A local APL changes what a gain does, and nothing moves strength at no cost (1 in 8). The note says which arm, which context and what pays.",
+  "c": "No arm's change differs (4 in 5). Static per-glomerulus gains do inside a local APL what they do under one APL. The combination is closed at fixed profiles, by place and by glomerulus."
+ },
+ "statements": [
+  "Each read starts from the family's saved megamat run (E171's start_of of base F) and holds that run's own two response counts, as the screen's, E162's and E185's reads did, so an arm and its context's base are held at the same counts.",
+  "Part I: in each context every score 0 (E183's zero_weights) through the new path on P3 against the saved base read: 0 differing spike counts and responses with APL on and off, and the held parameters of both conditions equal to the saved read's; the hold's factors and the units' potentials (largest absolute difference) are recorded beside. The record is keyed by the lock's sha256 (not by olfsysm's build hash).",
+  "The weights: E183's arm_weights on E183's base_weights('F', wiring), the doses computed per wiring on the site's units as in the screen, so in every context an arm's four unscaled weights are the screen's on that wiring; the unit tables carry shares only and do not change with a gain.",
+  "The weights are computed at read time on the reading host, as the screen's were. numpy's exp is dispatched by CPU and differs in the last bits between hosts (atlas against viki on P3, checked before the lock: C at APL->bouton dose 1 on 8 of 389 boutons, C reversed at KC->APL on 61 KCs' sums, at most 4.4e-16 relative; the base weights and the x2 arms equal), so an arm's weights equal the screen's on the same wiring to that rounding, as the screen's own reads differ between its hosts; each read records its four cells' sha256. Part I is exact by construction: every score 0 puts no exp on the weights.",
+  "L0's build: E162's build_units at coupling 0 with the hemibrain's tables and E162's check_build, then the four unscaled weights set in place (as E183's build_with sets them) and the tables' support checked again with the arm's weights; claws read with kcq.apl_units' UnitsClawReader.",
+  "G's build: E183's build_with with the arm's weights, then E185's channel_tables on E185's locked units with the 'own' matrix at beta 1 and set_units (no coupling); claws read with E185's ChannelClawReader.",
+  "Every read in a local context checks that its threshold factor is 1 and its APL-off run is the family's, count for count (E162's apl_off_check).",
+  "'Moves' (step 2's gate, step 3's 'mover') is the entry's one class of movement, 'moves strength inside a local APL'; the screen's co-response move is computed beside and gates nothing (the co-response chooses nothing).",
+  "'Changes what the gain does', the co-response's part: the screen's two readings and bars (0.64 of record, 0.74 at matched response rates: E183's CO_SPREAD and CO_SPREAD_MATCHED) on the absolute difference of the per-wiring changes, on three of T's four wirings by both readings; the stage error's part: the absolute mean difference over T beyond 0.020 and twice its standard error, either direction.",
+  "The context class reads T only: the screen read no arm on the hemibrain wiring, which enters 'the order's' alone (stage error with the bar 0.020, the co-response's |error| with 0.64; no permuted units are read here, so E162's permuted check does not apply).",
+  "Step 2's controls: P at APL->bouton dose 1 for C there, X8a at APL->bouton x2 for the eight, P reversed (the P profile times -1 at dose 1) at KC->APL and bouton->APL for C reversed there; in L0 on T and the hemibrain wiring, in G on T; under one APL on T only where the screen has no read (P reversed at the two sites to APL, 8 reads), through E183's hold_and_run. At most 44 reads.",
+  "Step 3 is listed by the score (at most two specific movers, the lowest megamat stage error change first); its reads and classes go into the lock by amendment before any of them, as E183's amendment a2 did: the entry fixes neither G's base on the two panels nor what the 16 reads an arm are.",
+  "Megamat's stage error and each stage's, as the classes read them: the mean over T's four wirings of the per-wiring values against the held-out half (E136's 'mean' row; the family's 1.049); the error of the wirings' mean views is reported beside (the screen's statement).",
+  "The context bases are the saved reads (E162's U0 on T and the hemibrain wiring, E185's ch-own-b100 on T), each loaded under its own experiment's committed lock and its files' sha256 the lock's; where one is missing at the lock, '<context>-base' is read with every score 0 (step 'base').",
+  "The outcome: (a) where an arm moves strength at no cost and is specific; else (b) where any arm's change differs (the note names any arm that moves strength at no cost but is not specific); else (c). An arm that moves strength at no cost with its control not read makes the outcome wait on step 2."
+ ],
+ "open_points": [],
+ "locks": {
+  "e162": "a449c289dc2ff34eb8470eb5c81f8cf46ec5f634e80a73b1a35435f5a4c097b6",
+  "e183": "769b8897637047b1d07f134bb8a6c295520a6bd9d6df4b1b1215d28f87135ac4",
+  "e185": "808ba61f8c04879dd3cf80471eaa8957f18e630534f8d97f705043ee2ad4c78d",
+  "e161": "fb58209888c0c364d3c5443f1fdc21f9845cd979494ed85dfb5cbacbcdffc658"
+ },
+ "runners": {
+  "e162": "28dcccbbc0c30b472f33f5b09918cae603d5f55204e477b847943f79e77a2acf",
+  "e183": "fbf3f067286af5cd3070b9712d2b828a9c078060b330a6dff36f33c4a77c583c",
+  "e185": "cad1106b5dc11f637b2a09f66606b03415a3a19d62adc6e4a938cf15b6de1f0f"
+ },
+ "time": "2026-12-15 03:35",
+ "host": "atlas",
+ "queue_commit": "b74ca746fdad71a34cdde4986c2c13f3b9cbf1b3",
+ "queue_dirty": false,
+ "pyolfsysm_commit": "cde8ac3f25a4521cde33a62b987e46c966b16003",
+ "pyolfsysm_dirty": false,
+ "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+ "al_analysis_dirty": false,
+ "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+ "hong2p_dirty": false
+}
