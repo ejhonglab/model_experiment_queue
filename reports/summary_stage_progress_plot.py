@@ -117,7 +117,17 @@ The experiments read (`ADAPTERS`; one function each, from the experiment's own c
   and the mixtures at 3 s, the APL16 input at 2 s: another reading than the one of every series), for the two arms at
   the fitted model at 0.5 s (megamat alone, with no held-out panel and no APL16 read, so no realism band at that
   pulse), nor for calyx1000-p05 (E139's F at 1000 is drawn under E139) (ruled 2026-12-13 by a Fable subagent,
-  claude-fable-5-2, spawned from viki 2026-12-13 11:51).
+  claude-fable-5-2, spawned from viki 2026-12-13 11:51);
+- E184, the per-glomerulus gains to and from APL fitted on megamat's stages: the point of record (the sparse solution
+  at ×1) is a fitted variant read where it was not fitted. It is drawn at each level plus its change from the family:
+  megamat's stage error and stages on T against the held-out half (score_F_aplbouton.json's
+  `per_point.sparse.change_T_mean` and `stage_change`), and the held-out panels as its experiment scored them
+  (`panel_change`). Its panels are on the eight wirings, since no panel entered the fit on any wiring; the popup says
+  so. The APL effect comes from its APL16 reads (writeup_apl16.csv). The point is hollow: megamat's stage error does
+  not fall where it was not fitted (E184's "megamat only"; "does not improve" in E139's words). No point for the
+  ridge, the structured solution and the constrained twin (megamat alone on T, with no held-out panel and no APL16
+  read), nor for the fits to odor-permuted flies, the label-permuted profiles and the odor folds (yardsticks, not
+  models) (ruled 2026-12-15 by a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-15 01:05).
 Not read either: E147 (a population reading, not a variant of the family) and E148 (saved evaluations re-read).
 Not drawn: E170, the calyx's gains fitted in combination: its constrained fit has no fitted point, the twin's point
 is outside a realism band (on three of eight wirings), its control is a fit to permuted flies (a yardstick), and its
@@ -142,6 +152,15 @@ Not drawn: E180, an inhibition that builds during the pulse: every read of its s
 model's 0.5 s pulse; step 2's megamat reads at 0.5 s were not made, and step 0 ran no mushroom-body model; its bases'
 0.5 s twins are E134's family and E136's A1, drawn under those (ruled 2026-12-13 by a Fable subagent,
 claude-fable-5-2, spawned from viki 2026-12-13 19:56).
+Not drawn: E183, the per-glomerulus gains to and from APL screened at fixed profiles: its megamat reads were scored
+against the held-out half alone, on T's four wirings, where the plot reads a variant fitted to no flies against all
+the flies (E161's to E164's arms; E164's R3 on T). Thirty-nine of its 41 arms are megamat alone, with no held-out
+panel and no APL16 read (E176's and E177's rulings). The two arms read at validation2 and on the APL16 input stand in
+the fourth table of its section of the Summary (ruled 2026-12-15 by a Fable subagent, claude-fable-5-2, spawned from
+atlas 2026-12-15 01:05).
+Not drawn: E185, APL as glomerulus channels mixed by a measured pair matrix: megamat alone on T against the held-out
+half, with no held-out panel and no APL16 read, so no realism band. Its two permuted draws are controls (ruled
+2026-12-15 by a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-15 01:05).
 A variant at fixed scales that carries a fitted arm's parameters (E139's B and K, E141's arms, E142's arms, E144's
 settings: A1's APL→bouton ×0.155 or KC–KC rise, fitted on S against the fit half) is read as a fitted one, where those
 were not fitted: on wirings outside S and, at the megamat stages, against the held-out half; each experiment's own
@@ -1484,12 +1503,96 @@ def e177_points() -> List[dict]:
     return out
 
 
+# E184's one round: its site and base (score_F_aplbouton.json), its solutions and controls in words
+E184_SITE, E184_BASE = 'aplbouton', 'F'
+E184_SOLUTIONS = {'ridge': 'the ridge over 36 gains', 'structured': 'the structured solution',
+                  'sparse': 'the sparse solution', 'constrained': 'the constrained twin'}
+E184_MEGAMAT_ALONE = 'megamat alone on T, with no held-out panel and no APL16 read'
+E184_YARDSTICK = 'a yardstick, not a model'
+E184_CONTROLS = {'permA': 'odor-permuted control A (a fit to odor-permuted flies)',
+                 'permB': 'odor-permuted control B (a fit to odor-permuted flies)',
+                 'label1': "label draw 1 (the ridge's glomerulus labels permuted)",
+                 'label2': "label draw 2 (the ridge's glomerulus labels permuted)"}
+E184_PANEL_WHERE = "all eight wirings against all the panel's flies (no panel entered the fit on any wiring)"
+E184_APL_WHERE = 'all eight wirings (no panel entered the fit on any wiring)'
+
+
+def e184_points() -> List[dict]:
+    """E184's point of record (score_F_aplbouton.json's `point_of_record`: the sparse solution at ×1), a fitted variant
+    read where it was not fitted, drawn at each level plus its change from the family: megamat's stage error and
+    stages on T against the held-out half (`per_point[point].change_T_mean`, with the classes' standard error over T's
+    four wirings, and `stage_change`; the readings beside from writeup_stages.csv), the held-out panels as its
+    experiment scored them (`panel_change`, on the eight wirings, since no panel entered the fit on any wiring: the
+    popup says so) and the APL effect from its APL16 reads (writeup_apl16.csv, the point against the family on the
+    eight wirings). Hollow: megamat's stage error does not fall where it was not fitted (E184's "megamat only"; "does
+    not improve" in E139's words). No point outside the realism bands (`bands_kept`, writeup_apl16.csv's flags) or
+    with a hold that fails (variants.csv's record reads); none for the ridge, the structured solution and the
+    constrained twin (megamat alone on T, with no held-out panel and no APL16 read), nor for the fits to odor-permuted
+    flies, the label-permuted profiles and the odor folds (yardsticks, not models). Ruled 2026-12-15 by a Fable
+    subagent, claude-fable-5-2, spawned from atlas 2026-12-15 01:05."""
+    d = RESULTS / 'E184_glomerulus_apl_fit'
+    sc = json.loads((d / f'score_{E184_BASE}_{E184_SITE}.json').read_text())
+    point, c = str(sc['point_of_record']), sc.get('classes') or {}
+    pts, per = sc.get('points') or {}, sc.get('per_point') or {}
+    mult = (pts.get(point) or {}).get('multiple')
+    label = (f"{E184_SOLUTIONS.get(point, point)} at ×{float(mult):g}, the point of record (gains at APL→bouton by "
+             f"glomerulus, fitted on S against the fit half)") if mult is not None else point
+    st = pd.read_csv(d / 'writeup_stages.csv').set_index('point')
+    apl = pd.read_csv(d / 'writeup_apl16.csv')
+    var = pd.read_csv(d / 'variants.csv')
+    out = []
+    pp = per.get(point) or {}
+    ch = [float(x) for x in pp.get('change_T') or []]
+    reads = var[(var.solution.astype(str) == point) & var.part.isin(['record_T', 'record_panel'])]
+    held_fail = [f'{p} {w}' for p, w, t, a in zip(reads.panel, reads.wiring, reads.at_bound_thr, reads.at_bound_apl)
+                 if str(t).lower() in ('true', '1', '1.0') or str(a).lower() in ('true', '1', '1.0')]
+    flags = _flags(apl, point, 'point')
+    if len(ch) < MIN_WIRINGS:
+        out.append(_undrawn('E184', label, f'read on {len(ch)} wiring{"s" if len(ch) != 1 else ""}'))
+    elif held_fail:
+        out.append(_undrawn('E184', label, NOT_HELD + ': ' + '; '.join(held_fail)))
+    elif flags or not sc.get('bands_kept'):
+        out.append(_undrawn('E184', label, 'outside the realism bands: ' + (flags[0] if flags else 'bands not kept')))
+    else:
+        if c.get('improves_and_holds'):
+            cls = HOLDS
+        elif c.get('megamat_only'):
+            cls = ("megamat only: it falls where fitted and not on T against the held-out half (\"does not improve\" "
+                   "in E139's words)")
+        else:
+            cls = "does not improve (E139's words)"
+        t_of = lambda name, k: float(st.loc[name, f'T_{k}']) if name in st.index and f'T_{k}' in st else None
+        comps = {'stage_error': (dict(complete=True, n=len(ch), change=float(pp['change_T_mean']),
+                                      se=float(c['se']) if c.get('se') is not None else None,
+                                      arm=t_of(point, 'stage'), ref=t_of('family', 'stage')), T_HELD)}
+        for s in STAGES:
+            v = (pp.get('stage_change') or {}).get(s)
+            if v is not None:
+                comps[s] = (dict(complete=True, n=len(ch), change=float(v), se=None, arm=t_of(point, s),
+                                 ref=t_of('family', s)), T_HELD)
+        for k, key in E136_PANELS.items():
+            v = (sc.get('panel_change') or {}).get(key)
+            if v is not None:
+                comps[k] = (dict(complete=True, n=len(WIRINGS), change=float(v), se=None), E184_PANEL_WHERE)
+        comps.update(_apl_comps(apl, point, 'family', WIRINGS, E184_APL_WHERE, 'point'))
+        hw = _class_hollow(cls)
+        out += _emit('E184', label, comps, levels(), True, '', {'*': hw} if hw else None, cls)
+    for name in (n for n in E184_SOLUTIONS if n != point and n in pts):
+        out.append(_undrawn('E184', E184_SOLUTIONS[name], E184_MEGAMAT_ALONE))
+    for name, words in E184_CONTROLS.items():
+        if name in per or name in pts or name in (sc.get('controls') or {}):
+            out.append(_undrawn('E184', words, E184_YARDSTICK))
+    if sc.get('folds'):
+        out.append(_undrawn('E184', 'the odor folds (the ridge fitted without a part of the odors)', E184_YARDSTICK))
+    return out
+
+
 ADAPTERS: Dict[str, Callable[[], List[dict]]] = {'E134': e134_points, 'E135': e135_points, 'E136': e136_points,
                                                  'E139': e139_points, 'E141': e141_points, 'E142': e142_points,
                                                  'E144': e144_points, 'E145': e145_points, 'E149': e149_points,
                                                  'E161': e161_points, 'E162': e162_points, 'E163': e163_points,
                                                  'E164': e164_points, 'E167': e167_points,
-                                                 'E174': e174_points, 'E177': e177_points}
+                                                 'E174': e174_points, 'E177': e177_points, 'E184': e184_points}
 # the canonical names (CLAUDE.md), for an experiment not yet in the index as completed
 CANONICAL = {'E134': 'the models as populations at every recorded stage',
              'E135': 'the antennal lobe held to the recorded PN dendrites',
@@ -1513,7 +1616,8 @@ CANONICAL = {'E134': 'the models as populations at every recorded stage',
              'E167': "the inhibition among KCs by calyx neighbourhood, and the features of the hemibrain's matrix moved "
                      "into the male CNS's two calyces",
              'E174': "the PN stage without its lateral term, along its gain, with APL's strength read under it",
-             'E177': 'the depletion at the PN boutons under the weaker normalization, at both pulses'}
+             'E177': 'the depletion at the PN boutons under the weaker normalization, at both pulses',
+             'E184': "the per-glomerulus gains to and from APL fitted on megamat's stages"}
 
 
 def floors() -> Dict[str, float]:

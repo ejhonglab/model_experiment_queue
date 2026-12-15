@@ -50,6 +50,12 @@ the APL16 Summary's buttons read them. A name is one of:
   - 'E180': the slowed APL's arms at the flies' pulses ('family-taum1', 'family-taum3', 'fitted-taum1',
     'fitted-taum3'), the APL16 input at its 2 s pulse, by its `load_variant_run`, on T's four wirings; their bases are
     E175's 'family' and 'fitted'.
+  - 'E183': the screen's two arms of amendment a2 ('F-E-aplkc-x2' and 'F-E-aplbouton-x2', E14's eight at ×2 at
+    APL→KC and at APL→bouton: its committed lock's `panel_reads.a2.arms`), read on the APL16 input, by its
+    `load_variant_run` (only runs made with the lock's profiles and arm), on T's four wirings.
+  - 'E184': the fit's point of record ('sparse', the sparse solution at ×1: score_F_aplbouton.json's
+    `point_of_record`), its APL16 reads of the record stage (read_list.csv's stage 'record_panel', e.g.
+    'F-E184p-aplbouton-sparse-x1_apl16_P3'), by its `load_run`, on E136's eight wirings.
 The figures go to <shared>/results/apl_effect/matrices/<name>.png, where the page builder embeds them.
 
 A stage-target figure is drawn once and kept (STAGE_INDEX records its label and the wirings read; saved runs do not
@@ -288,6 +294,51 @@ def _e180_loader(arm: str, wiring: str):
     return E.load_variant_run(SimpleNamespace(arm=E.variant_name(arm), panel=APL16, wiring=wiring))
 
 
+@functools.lru_cache(maxsize=1)
+def _e183_arms() -> Tuple[str, ...]:
+    """E183's arms with APL16 reads: amendment a2's two (its committed lock's `panel_reads.a2.arms`), read on T's four
+    wirings; the screen's other arms were read on megamat alone."""
+    from experiments import E183_glomerulus_apl_screen as E
+    lock = json.loads(E.LOCK_COPY.read_text())
+    return tuple(lock['panel_reads'][E.A2]['arms'])
+
+
+def _e183_loader(arm: str, wiring: str):
+    """An E183 arm's APL16 read on a wiring (`_e183_arms`), by its `load_variant_run`, which reads only runs made with
+    the lock's profiles and arm; None if absent (S's four wirings)."""
+    from experiments import E183_glomerulus_apl_screen as E
+    arms = _e183_arms()
+    if arm not in arms:
+        raise ValueError(f'{arm!r}: not one of E183\'s arms read on the APL16 input (amendment a2) {arms}')
+    return E.load_variant_run(SimpleNamespace(arm=arm, panel=APL16, wiring=wiring))
+
+
+# the site of E184's one round (its score_F_aplbouton.json)
+E184_SITE = 'aplbouton'
+
+
+@functools.lru_cache(maxsize=1)
+def _e184_record() -> Tuple[str, Dict[str, str]]:
+    """E184's point of record (score_<base>_<site>.json's `point_of_record`) and its APL16 reads' tags by wiring
+    (read_list.csv's rows of stage 'record_panel' on the APL16 panel for that solution)."""
+    from experiments import E184_glomerulus_apl_fit as E
+    score = json.loads((E.out_dir() / f'score_{E.BASE}_{E184_SITE}.json').read_text())
+    point = str(score['point_of_record'])
+    rl = E.read_list()
+    x = rl[(rl['site'].astype(str) == E184_SITE) & (rl['stage'].astype(str) == 'record_panel')
+           & (rl['panel'].astype(str) == APL16) & (rl['solution'].astype(str) == point)]
+    return point, dict(zip(x['wiring'].astype(str), x['tag'].astype(str)))
+
+
+def _e184_loader(arm: str, wiring: str):
+    """E184's point of record's APL16 read on a wiring (`_e184_record`), by its `load_run`; None if absent."""
+    from experiments import E184_glomerulus_apl_fit as E
+    point, tags = _e184_record()
+    if arm != point:
+        raise ValueError(f'{arm!r}: not E184\'s point of record ({point!r}), the one solution read on the APL16 input')
+    return E.load_run(tags[wiring]) if wiring in tags else None
+
+
 SOURCES: Dict[str, Callable[[str, str], object]] = {
     'E136': _e136_loader,
     'E135': _e135_loader,
@@ -312,6 +363,8 @@ SOURCES: Dict[str, Callable[[str, str], object]] = {
     'E177': _e177_loader,
     'E178': _e178_loader,
     'E180': _e180_loader,
+    'E183': _e183_loader,
+    'E184': _e184_loader,
 }
 
 

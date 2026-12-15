@@ -223,6 +223,72 @@ def test_e180_loader_passes_the_variant(monkeypatch):
         S._e180_arms.cache_clear()
 
 
+def test_e183_loader_passes_the_variant(monkeypatch):
+    """E183's source reads an arm of amendment a2 (its committed lock's `panel_reads.a2.arms`) through its
+    `load_variant_run`, the arm as named, on the APL16 panel, on E136's eight wirings (S's four return None from the
+    archive); it refuses the screen's arms read on megamat alone, a2's permuted eights and other names."""
+    import re
+    from experiments import E183_glomerulus_apl_screen as E
+    seen = []
+    monkeypatch.setattr(E, 'load_variant_run', lambda pt: seen.append((pt.arm, pt.panel, pt.wiring)) or 'run')
+    S._e183_arms.cache_clear()
+    try:
+        arms = S._e183_arms()
+        assert arms == ('F-E-aplkc-x2', 'F-E-aplbouton-x2')
+        assert S.SOURCES['E183']('F-E-aplkc-x2', 'P3') == 'run'
+        assert S.SOURCES['E183']('F-E-aplbouton-x2', 'M3') == 'run'
+        assert seen == [('F-E-aplkc-x2', 'apl16', 'P3'), ('F-E-aplbouton-x2', 'apl16', 'M3')]
+        for bad in ('F-X8a-aplkc-x2', 'F-X8a-aplbouton-x2', 'F-C-aplbouton-d1', 'F-E-aplkc-x2_apl16_P3', 'family',
+                    'sparse'):
+            with pytest.raises(ValueError):
+                S.SOURCES['E183'](bad, 'P3')
+        for arm in arms:
+            name = f'stage__E183__{arm}'
+            assert S.parse_stage(name) == ('E183', arm, None)
+            assert re.fullmatch(r'[A-Za-z0-9_.-]+', name)
+            assert S.wirings('E183', arm) == S.wirings()
+    finally:
+        S._e183_arms.cache_clear()
+
+
+def test_e184_loader_passes_the_point_of_record(tmp_path, monkeypatch):
+    """E184's source reads its point of record (score_F_aplbouton.json's `point_of_record`, planted here) through its
+    `load_run`, by the tag of read_list.csv's record-stage read on the APL16 panel for that solution and wiring (not the
+    same point's reads on megamat or on another panel, nor another solution's); None for a wiring with no such read;
+    it refuses every other name."""
+    import json
+    import re
+    import pandas as pd
+    from experiments import E184_glomerulus_apl_fit as E
+    monkeypatch.setitem(E.DIRS, 'results', tmp_path)
+    (tmp_path / 'score_F_aplbouton.json').write_text(json.dumps(dict(point_of_record='sparse')))
+    rows = [('F-E184p-aplbouton-sparse-x1_apl16_P3', 'record_panel', 'apl16', 'P3', 'sparse'),
+            ('F-E184p-aplbouton-sparse-x1_apl16_real', 'record_panel', 'apl16', 'real', 'sparse'),
+            ('F-E184p-aplbouton-sparse-x1_validation2_P4', 'record_panel', 'validation2', 'P4', 'sparse'),
+            ('F-E184p-aplbouton-sparse-x1_megamat_P4', 'record_T', 'megamat', 'P4', 'sparse'),
+            ('F-E184p-aplbouton-ridge-x2_apl16_M3', 'record_panel', 'apl16', 'M3', 'ridge')]
+    pd.DataFrame([dict(tag=t, stage=s, base='F', site='aplbouton', panel=p, wiring=w, solution=sol)
+                  for t, s, p, w, sol in rows]).to_csv(tmp_path / E.READ_LIST, index=False)
+    seen = []
+    monkeypatch.setattr(E, 'load_run', lambda tag: seen.append(tag) or 'run')
+    S._e184_record.cache_clear()
+    try:
+        assert S.SOURCES['E184']('sparse', 'P3') == 'run'
+        assert S.SOURCES['E184']('sparse', 'real') == 'run'
+        for w in ('P4', 'M3'):
+            assert S.SOURCES['E184']('sparse', w) is None
+        assert seen == ['F-E184p-aplbouton-sparse-x1_apl16_P3', 'F-E184p-aplbouton-sparse-x1_apl16_real']
+        for bad in ('ridge', 'structured', 'constrained', 'permA', 'label1', 'family', 'E184p-aplbouton-sparse-x1'):
+            with pytest.raises(ValueError):
+                S.SOURCES['E184'](bad, 'P3')
+        name = 'stage__E184__sparse'
+        assert S.parse_stage(name) == ('E184', 'sparse', None)
+        assert re.fullmatch(r'[A-Za-z0-9_.-]+', name)
+        assert S.wirings('E184', 'sparse') == S.wirings()
+    finally:
+        S._e184_record.cache_clear()
+
+
 def test_e170_loader_passes_the_point(monkeypatch):
     """E170's source reads the start and the twin's point through its `load_point_run`, the arm as the experiment names
     it ('E170:<arm>'), on the APL16 panel, and refuses the arms that have no APL16 read on the pages."""
@@ -243,7 +309,8 @@ def test_names_are_ascii_file_names():
     for name in ('stage__E141__D1.8_inhadd1000', 'stage__E144__L_D5.8__real', 'stage__E149__A1e46',
                  'stage__E158__a1000_k5p832_b1', 'stage__E102__gain_fixed', 'stage__E162__U0.3',
                  'stage__E167__DA0-D5.8', 'stage__E167__R-KS-D5.8', 'stage__E171__F-N_x4',
-                 'stage__E171__K-N_x1000', 'stage__E170__start', 'stage__E170__twin'):
+                 'stage__E171__K-N_x1000', 'stage__E170__start', 'stage__E170__twin',
+                 'stage__E183__F-E-aplkc-x2', 'stage__E183__F-E-aplbouton-x2', 'stage__E184__sparse'):
         S.parse_stage(name)
         assert re.fullmatch(r'[A-Za-z0-9_.-]+', name)
 

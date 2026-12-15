@@ -1041,6 +1041,107 @@ def test_e177_on_its_shared_tables():
     assert len(pts[~pts.drawn].variant.unique()) == 2 + 4 + 2 + 1 + 3 + 3
 
 
+def _e184_tables(results, at_bound=(), flags=None, bands_kept=True):
+    """E184's results folder in its layout: the score of its one round, its stage and APL16 write-up tables and the
+    point of record's reads in variants.csv (`at_bound`: (panel, wiring) whose hold failed)."""
+    per = {n: dict(change_T=[0.05] * 4, change_T_mean=0.05, stage_change={s: 0.05 for s in S.STAGES})
+           for n in ('ridge', 'structured', 'constrained', 'permA', 'permB', 'label1', 'label2')}
+    per['sparse'] = dict(change_T=[0.01, 0.02, 0.0, 0.01], change_T_mean=0.01,
+                         stage_change={'pn_dendrite': 0.0, 'pn_bouton': 0.02, 'kc_claw': 0.03, 'kc_soma': -0.01})
+    sc = dict(site='aplbouton', base='F', point_of_record='sparse',
+              points={n: dict(multiple=m) for n, m in (('ridge', 2.0), ('structured', 1.5), ('sparse', 1.0),
+                                                       ('constrained', 1.0), ('permA', 2.0), ('permB', 2.0))},
+              per_point=per, panel_change={'validation2/validation2/on': 0.05, 'mixtures/cmix/on': 0.0,
+                                           'apl16/apl16/on': 0.08, 'apl16/apl16/off': -0.002},
+              bands_kept=bands_kept, folds=dict(keep=-1.7),
+              controls=dict(permA=-0.08, permB=-0.1, label1=-0.003, label2=0.006),
+              classes=dict(se=0.01, megamat_only=True, improves_and_holds=False))
+    st = pd.DataFrame([dict(point='family', T_stage=1.05, **{f'T_{s}': 1.0 for s in S.STAGES}),
+                       dict(point='sparse', T_stage=1.06, **{f'T_{s}': 1.0 + c for s, c in
+                                                             per['sparse']['stage_change'].items()})])
+    var = pd.DataFrame([dict(solution='sparse', part=part, panel=pan, wiring=w, at_bound_thr=(pan, w) in at_bound,
+                             at_bound_apl=False)
+                        for part, pans, ws in (('record_T', ('megamat',), S.T_WIRINGS),
+                                               ('record_panel', ('validation2', 'mixtures', 'apl16'), S.WIRINGS))
+                        for pan in pans for w in ws])
+    _write(results / 'E184_glomerulus_apl_fit',
+           {'score_F_aplbouton.json': sc, 'writeup_stages.csv': st, 'variants.csv': var,
+            'writeup_apl16.csv': _apl({'family': 0.06, 'sparse': 0.07}, key='point', flags=flags)})
+
+
+def test_e184_point_of_record_at_its_changes_and_the_rest_without_a_point(results):
+    _e184_tables(results)
+    pts = S.e184_points()
+    rec = ('the sparse solution at ×1, the point of record (gains at APL→bouton by glomerulus, fitted on S against the '
+           'fit half)')
+    # megamat on T against the held-out half: the level plus the change, with the classes' standard error and bar on
+    # the stage error, and the readings beside from the write-up's stages
+    p = _pt(pts, rec, 'stage_error')
+    assert p['drawn'] and not p['filled'] and p['value'] == pytest.approx(0.9 + 0.01) and p['reading'] == S.T_HELD
+    assert p['why'].startswith('megamat only: it falls where fitted') and 'not a hold' in p['why']
+    fp = json.loads(p['popup'])
+    assert fp['se'] == pytest.approx(0.01) and fp['bar'] == pytest.approx(-0.02)
+    assert fp['arm'] == pytest.approx(1.06) and fp['family'] == pytest.approx(1.05)
+    k = _pt(pts, rec, 'kc_claw')
+    assert k['value'] == pytest.approx(0.8 + 0.03) and json.loads(k['popup'])['se'] is None
+    assert _pt(pts, rec, 'pn_dendrite')['value'] == pytest.approx(0.9)
+    # the held-out panels on the eight wirings, as its experiment scored them; the APL effect from its APL16 reads
+    v = _pt(pts, rec, 'validation2')
+    assert v['value'] == pytest.approx(1.0 + 0.05) and v['reading'] == S.E184_PANEL_WHERE
+    assert 'no panel entered the fit' in v['reading']
+    assert _pt(pts, rec, 'apl16_on')['value'] == pytest.approx(1.0 + 0.08)
+    a = _pt(pts, rec, 'apl_loss')
+    assert a['value'] == pytest.approx(0.06 + 0.01) and a['reading'] == S.E184_APL_WHERE
+    assert {p['series'] for p in pts if p['drawn']} == set(S.SERIES)
+    assert not any(p['filled'] for p in pts)
+    # the other solutions (megamat alone on T) and the yardsticks: no point
+    for name in ('the ridge over 36 gains', 'the structured solution', 'the constrained twin'):
+        assert _pt(pts, name, 'stage_error')['why'] == S.E184_MEGAMAT_ALONE
+    for name in [*S.E184_CONTROLS.values(), 'the odor folds (the ridge fitted without a part of the odors)']:
+        x = _pt(pts, name, 'stage_error')
+        assert not x['drawn'] and x['why'] == S.E184_YARDSTICK
+    assert {p['variant'] for p in pts if p['drawn']} == {rec}
+
+
+def test_e184_point_of_record_without_a_point_when_not_held_or_flagged(results):
+    rec = ('the sparse solution at ×1, the point of record (gains at APL→bouton by glomerulus, fitted on S against the '
+           'fit half)')
+    _e184_tables(results, at_bound=[('apl16', 'P2')])
+    x = _pt(S.e184_points(), rec, 'stage_error')
+    assert not x['drawn'] and x['why'].startswith(S.NOT_HELD) and 'apl16 P2' in x['why']
+    _e184_tables(results, flags={('sparse', 'M1'): 'response rate ρ, APL on, 0.30'})
+    x = _pt(S.e184_points(), rec, 'stage_error')
+    assert not x['drawn'] and x['why'].startswith('outside the realism bands: M1')
+    _e184_tables(results, bands_kept=False)
+    assert not _pt(S.e184_points(), rec, 'stage_error')['drawn']
+
+
+@pytest.mark.skipif(not (S.RESULTS / 'E184_glomerulus_apl_fit' / 'score_F_aplbouton.json').exists(),
+                    reason='the shared results are not mounted')
+def test_e184_on_its_shared_tables():
+    """On E184's own tables: its point of record (the sparse solution at ×1) is drawn on every series, hollow ('megamat
+    only'), each at the level plus its change: score_F_aplbouton.json's on megamat and the panels, the APL16 reads'
+    mean change from the family's on the eight wirings; the three other solutions and the five yardsticks have none."""
+    d = S.RESULTS / 'E184_glomerulus_apl_fit'
+    sc = json.loads((d / 'score_F_aplbouton.json').read_text())
+    assert sc['point_of_record'] == 'sparse' and sc['classes']['megamat_only']
+    pts = pd.DataFrame(S.e184_points())
+    drawn = pts[pts.drawn]
+    assert drawn.variant.nunique() == 1 and not pts.filled.any()
+    assert set(drawn.series) == set(S.SERIES)
+    lv = S.levels()
+    x = drawn.set_index('series')
+    assert x.loc['stage_error', 'value'] == pytest.approx(lv['stage_error'] + sc['per_point']['sparse']['change_T_mean'])
+    for s in S.STAGES:
+        assert x.loc[s, 'value'] == pytest.approx(lv[s] + sc['per_point']['sparse']['stage_change'][s])
+    for k, key in S.E136_PANELS.items():
+        assert x.loc[k, 'value'] == pytest.approx(lv[k] + sc['panel_change'][key])
+    a = pd.read_csv(d / 'writeup_apl16.csv').set_index(['point', 'wiring'])
+    ch = np.mean([a.loc[('sparse', w), 'cal_pattern'] - a.loc[('family', w), 'cal_pattern'] for w in S.WIRINGS])
+    assert x.loc['apl_pattern', 'value'] == pytest.approx(lv['apl_pattern'] + ch)
+    assert len(pts[~pts.drawn].variant.unique()) == 3 + 5
+
+
 def test_only_a_hold_fills():
     assert S._class_hollow('holds') is None
     for cls in ('megamat only', "one stage at another's cost", "strength at another view's cost", 'does not improve'):
