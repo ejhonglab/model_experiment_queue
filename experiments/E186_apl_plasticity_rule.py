@@ -1129,6 +1129,12 @@ def steady_state(rule: str, experience: str, wiring: str, lane: str, start: str 
 # ---------------------------------------------------------------------------
 # an arm's factors and its reads
 
+def E83_breadth(wiring: str) -> pd.Series:
+    """The family's breadth in its own order (E83's `wiring_parts`)."""
+    from experiments import E83_cross_wiring_fit as E83
+    return E83.wiring_parts(wiring)['breadth'].astype(float)
+
+
 def arm_factors(arm: str, wiring: str, panel: Optional[str] = None, lock: Optional[Mapping] = None
                 ) -> Tuple[pd.Series, dict]:
     """An arm's per-KC factor on a wiring for a read panel (indexed by KC id in the model's order) and a record: the
@@ -1152,8 +1158,10 @@ def arm_factors(arm: str, wiring: str, panel: Optional[str] = None, lock: Option
     elif spec.ceiling is not None:
         f = ceiling_factor(wb['family'], float(spec.ceiling))
         rec.update(ceiling=float(spec.ceiling) * float(wb['family'].min()))
+    elif spec.exponent == FAMILY_EXP:
+        f = wb['family'].copy()
     elif spec.exponent is not None:
-        f = E161.breadth_factor(wb['b'], float(spec.exponent))
+        f = E161.breadth_factor(E83_breadth(wiring), float(spec.exponent)).reindex(idx)
     else:
         raise ValueError(f'{arm=}')
     f = f.astype(float)
