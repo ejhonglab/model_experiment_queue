@@ -244,6 +244,12 @@ STATEMENTS: Tuple[str, ...] = (
     "The weights: E183's arm_weights on E183's base_weights('F', wiring), the doses computed per wiring on the site's "
     "units as in the screen, so in every context an arm's four unscaled weights are the screen's on that wiring; the "
     "unit tables carry shares only and do not change with a gain.",
+    "The weights are computed at read time on the reading host, as the screen's were. numpy's exp is dispatched by CPU "
+    "and differs in the last bits between hosts (atlas against viki on P3, checked before the lock: C at "
+    "APL->bouton dose 1 on 8 of 389 boutons, C reversed at KC->APL on 61 KCs' sums, at most 4.4e-16 relative; the "
+    "base weights and the x2 arms equal), so an arm's weights equal the screen's on the same wiring to that rounding, "
+    "as the screen's own reads differ between its hosts; each read records its four cells' sha256. Part I is exact "
+    "by construction: every score 0 puts no exp on the weights.",
     "L0's build: E162's build_units at coupling 0 with the hemibrain's tables and E162's check_build, then the four "
     "unscaled weights set in place (as E183's build_with sets them) and the tables' support checked again with the "
     "arm's weights; claws read with kcq.apl_units' UnitsClawReader.",
