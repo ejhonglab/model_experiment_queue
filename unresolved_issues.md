@@ -8,6 +8,25 @@ directory's notes/ and are linked from here.
 
 ## Open
 
+### A score on atlas can miss reads written by other hosts: atlas's NFS mount caches "not found" for 30 min (found 2026-12-15 06:40, atlas's E187 code subagent)
+
+- **What:** atlas mounts tensor with acdirmin=acdirmax=1800 (and acregmin=acregmax=1800). If a score looks up a run file before
+  another host writes it, the NFS client keeps the "not found" for up to 30 min, unless atlas itself writes to that folder. E187's
+  score at 06:35 ran 6 to 20 min after step 2's 13 control reads were written on viki, hal and disco. It found none of them and
+  left both movers' `specific` empty, without an error.
+- **Affects:** scores whose reads were written by other hosts and then scored on atlas soon after an earlier lookup. E187's 06:35
+  score was replaced at 06:44 (44c7622), and nothing used the 06:35 one. Every E183, E184 and E185 score cited in their notes listed every
+  arm and wiring it should have, but nothing re-checks them yet. The other runners (E183, E184, E185, E186 and earlier ones) look
+  files up with the same `exists()` pattern. Their lanes are protected by mkdir claims, but their scores are not.
+- **Done:** E187's runner opens a folder before every load, which makes the client fetch its attributes again. Its score looks up
+  only arms with a read done in the reads table, and refuses when a done read does not load (44c7622, with tests).
+- **Checked (atlas, 06:50):** the scores of record that atlas made from other hosts' reads are complete. E183's
+  score_arms.csv scores all 41 arms, and its reads table has 4 megamat reads for every arm. Amendment a2's validation2 and APL16
+  tables have every name on all 4 wirings. E185 scores all 11 arms, each with 4 reads. E184's per-point changes list all 4 of
+  T's wirings for every point.
+- **Remains:** give the other runners' scores the same refresh and refusal, or score on the host that wrote the last reads.
+  Then move this to Resolved.
+
 ### E181's score_apl16.csv: the family's rows at 0.5 s carry its 2 s read's counts (found 2026-12-15 05:34, hal's E181 write-up subagent)
 
 - **What:** experiments/E181_bound_and_depletion_terms.py's score matches the APL16 reads by arm and wiring, not by pulse, so the family's rows at 0.5 s in results/E181_bound_and_depletion_terms/score_apl16.csv carry its 2 s read's `max_count_on/off` and `late_share_on/off`; A1's rows at 0.5 s are empty.
