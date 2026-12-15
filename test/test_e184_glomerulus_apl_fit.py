@@ -506,3 +506,27 @@ def test_a_profile_rewritten_at_the_same_scores_is_kept(tmp_path, monkeypatch):
     with pytest.raises(RuntimeError, match='other scores'):
         M.point_rows('aplbouton', 'constrained', gl, sc2, [1.0], M.T_WIRINGS, 'record_T', half='held')
     assert p.read_bytes() == before
+
+
+def test_variants_one_row_per_archived_read(tmp_path, monkeypatch):
+    """variants.csv: one row per archived run.json, its list columns from the run and its parameters from the reads;
+    a run without a row in the reads is refused."""
+    monkeypatch.setattr(M, 'DIRS', {'results': tmp_path / 'res', 'local': tmp_path / 'loc'})
+    arch = tmp_path / 'arch'
+    (arch / 'read').mkdir(parents=True)
+    tag = 'F-E184p-aplbouton-sparse-x1_apl16_P3'
+    run = dict(tag=tag, stage='record_panel', base='F', site='aplbouton', profile='E184p-aplbouton-sparse-x1',
+               profile_sha256='ab' * 32, panel='apl16', wiring='P3', half=None, solution='sparse', multiple=1.0,
+               glomerulus=None, hold_form='E139', start_run='P3', model='C2')
+    (arch / 'read' / f'{tag}_run.json').write_text(json.dumps(run))
+    pd.DataFrame([dict(tag=tag, fixed_thr=77.9, wAPLPN_scale=0.36, apl_factor=1.07, factor_min=0.23,
+                       factor_max=3.63, host='disco', lane='disco-1')]).to_csv(M.out_dir() / 'reads_disco_disco-1.csv',
+                                                                                index=False)
+    df = M.write_variants(arch)
+    assert len(df) == 1 and df.loc[0, 'tag'] == tag and df.loc[0, 'variant'] == tag
+    assert df.loc[0, 'part'] == 'record_panel' and df.loc[0, 'solution'] == 'sparse' and df.loc[0, 'multiple'] == 1.0
+    assert df.loc[0, 'fixed_thr'] == 77.9 and df.loc[0, 'factor_max'] == 3.63
+    assert (M.out_dir() / 'variants.csv').exists()
+    (arch / 'read' / 'other_megamat_P3_run.json').write_text(json.dumps(dict(tag='other_megamat_P3')))
+    with pytest.raises(ValueError, match='no row in the reads'):
+        M.write_variants(arch)

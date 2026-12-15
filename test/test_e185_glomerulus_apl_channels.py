@@ -304,3 +304,23 @@ def test_rel_spread():
     pot = np.array([[1.0, 1.0, 1.0], [2.0, 3.0, 4.0], [0.0, 0.0, 0.0]])
     assert M._rel_spread(pot) == pytest.approx(2.0 / 3.0)
     assert M._rel_spread(np.zeros((2, 3))) == 0.0
+
+
+def test_variants_one_row_per_archived_read(tmp_path):
+    """variants.csv: one row per archived run.json, the arm's matrix and beta from its spec, the parameters from the
+    reads; a run without a row in the reads is refused."""
+    arch = tmp_path / 'arch'
+    (arch / 'read').mkdir(parents=True)
+    tag = 'ch-own-b50_megamat_P3'
+    run = dict(tag=tag, arm='ch-own-b50', base='F', panel='megamat', wiring='P3', hold_form='E139',
+               start_run='megamat_held_P3', model='C2',
+               spec=dict(name='ch-own-b50', matrix='own', beta=0.5, role='test', description='own'))
+    (arch / 'read' / f'{tag}_run.json').write_text(json.dumps(run))
+    pd.DataFrame([dict(tag=tag, n_units=54, fixed_thr=27.9, apl_factor=0.61, unit_potential_cv_on=0.39,
+                       host='viki', lane='viki')]).to_csv(M.out_dir() / 'reads_viki_viki.csv', index=False)
+    df = M.write_variants(arch)
+    assert len(df) == 1 and df.loc[0, 'matrix'] == 'own' and df.loc[0, 'beta'] == 0.5
+    assert df.loc[0, 'n_units'] == 54 and df.loc[0, 'apl_factor'] == 0.61
+    (arch / 'read' / 'x_megamat_P3_run.json').write_text(json.dumps(dict(tag='x_megamat_P3')))
+    with pytest.raises(ValueError, match='no row in the reads'):
+        M.write_variants(arch)

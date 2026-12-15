@@ -130,7 +130,13 @@ PARAM_COLS = ['tag', 'variant', 'base', 'config', 'kind', 'point', 'part', 'seed
     # E175's variants.csv: the pulse a read ran at (s; the simulation to 0.25 s after it)
     'pulse',
     # E176's variants.csv: threshold accommodation in the KCs (olfsysm's kc_accom_k, no units, 0 off; kc_accom_tau, s)
-    'kc_accom_k', 'kc_accom_tau']
+    'kc_accom_k', 'kc_accom_tau',
+    # E184's variants.csv: the site of the per-glomerulus gains, the profile file read (results/<name>/profiles/) and
+    # its sha256, the solution and the multiple of its scores, the map's glomerulus, and the range of the profile's
+    # factor over the boutons
+    'site', 'profile', 'profile_sha256', 'solution', 'multiple', 'glomerulus', 'factor_min', 'factor_max',
+    # E185's variants.csv: the weight of the pair matrix in a unit's drive and the units' spread of potential
+    'beta', 'unit_potential_cv_on']
 STATS_NAMES = ['stats_variants.csv', 'models.csv', 'wkckc_controls.csv', 'sweep.csv']
 # archive folders whose params.csv (and file names / README) were rebuilt by hand, so that olfdb lists one
 # row per saved model; re-archiving them would overwrite that with the stats tables' rows (and, for E6, copy
@@ -223,6 +229,15 @@ PARAMS_TABLES = {
     # E181: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv and
     # score_*.csv tables are the reads' records and readings
     'E181_bound_and_depletion_terms': ('variants.csv',),
+    # E183: one row per read its lanes wrote into the archive (analyses/E183_writeup_tables.py: read/); its reads_*.csv,
+    # score*.csv and step0/ tables are the reads' records and readings
+    'E183_glomerulus_apl_screen': ('variants.csv',),
+    # E184: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv, score_*.csv,
+    # solutions_*, sensitivity_* and writeup_*.csv tables are the reads' records and readings
+    'E184_glomerulus_apl_fit': ('variants.csv',),
+    # E185: one row per read its lane wrote into the archive (`--part variants`: read/); its reads_*.csv and score*
+    # tables are the reads' records and readings
+    'E185_glomerulus_apl_channels': ('variants.csv',),
     # E186: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv, steady/ and
     # score_*.csv tables are the reads' records, the steady states and the readings
     'E186_apl_plasticity_rule': ('variants.csv',),
@@ -442,6 +457,42 @@ IN_PLACE = {
                                        '(results/E181_bound_and_depletion_terms/lock.json), the identities are '
                                        'records in results/E181_bound_and_depletion_terms/identity_<code '
                                        'digest>.json'),
+    'E183_glomerulus_apl_screen': ('every read in read/ (tag <arm>_<panel>_<wiring>; the arm <base>-<profile>-<site>-'
+                                   '<dose>: the base F, the unrefitted family, or K, the family without its breadth '
+                                   'weighting (E161\'s K0); the profile B (the breadth rebuilt from a KC\'s claws), C '
+                                   '(megamat\'s co-responders\' glomeruli), Cr (C reversed), Cv (validation2\'s), R (the '
+                                   'strength residual\'s), P (C permuted, a control), E (E14\'s eight), D (the eight most '
+                                   'driven without megamat), X8a / X8b (random eights, controls) or BC (B with C); the '
+                                   'site aplkc, aplclaw, aplbouton, boutonapl or kcapl; the dose d1 / d2 (a factor\'s 90th '
+                                   'over 10th percentile 4 or 16), x2 / x4 (a set\'s factor) or raw; the panel megamat, '
+                                   'or apl16 and validation2 for amendment a2; the wiring P3, P4, M2 or M3), in E134\'s '
+                                   'step-3 layout with <tag>_factors.parquet (per KC) and <tag>_boutons.parquet (per bouton); '
+                                   'the profiles are in results/E183_glomerulus_apl_screen/profiles/, the definitions in '
+                                   'its lock.json (amended a1 and a2), step 0\'s tables in step0/; the identities are '
+                                   'records there (identity_P3.json, identity_apl16_P3.json, '
+                                   'identity_validation2_P3.json)'),
+    'E184_glomerulus_apl_fit': ('every read in read/ (tag <base>-<profile>_<panel>_<wiring>; the base F, the '
+                                'unrefitted family, or A1, the fit of all megamat stages; the profile '
+                                'E184m-aplbouton-<glomerulus>-x2 or -x0p5, the map\'s one glomerulus at APL->bouton x2 '
+                                'or x1/2, or E184p-aplbouton-<solution>-x<multiple>, a solution (ridge, structured, '
+                                'sparse, constrained), an odor-permuted control (permA, permB), a label draw (label1, '
+                                'label2) or an odor fold (fold0 to fold3) at a multiple of its scores (x0p5, x1, x1p5, '
+                                'x2); the panel megamat, validation2, mixtures or apl16; the wiring real, P1 to P4 or M1 '
+                                'to M3), in E183\'s runner\'s layout with <tag>_factors.parquet (per KC) and '
+                                '<tag>_boutons.parquet (every bouton\'s glomerulus and its APL->bouton and bouton->APL '
+                                'weights, the read\'s and the base\'s); the profiles are in '
+                                'results/E184_glomerulus_apl_fit/profiles/, the definitions in its lock.json'),
+    'E185_glomerulus_apl_channels': ('every read in read/ (tag <arm>_<panel>_<wiring>; the arm ch-<matrix>-b<beta x '
+                                     '100>, APL as 54 units, one per glomerulus, each claw and bouton inhibited by its '
+                                     'own glomerulus\'s unit and driving the units by (1 - beta) equal shares plus '
+                                     'beta times a row of the pair matrix: own (the identity), coact (co-activity over '
+                                     'the 27 stimuli megamat leaves out), prox (bouton territories over the hemibrain\'s '
+                                     '529 APL arbor units) or coactperm1 / coactperm2 (coact with its labels permuted); '
+                                     'the panel megamat; the wiring P3, P4, M2 or M3), each with <tag>_units.json (the '
+                                     'unit tables\' summary) and <tag>_unit_potentials.parquet (each unit\'s potential); '
+                                     'the pair matrices are in the lock (results/E185_glomerulus_apl_channels/'
+                                     'lock.json), part I and the builder check are records there (identity_P3.json, '
+                                     'builder_check.json), with no runs saved'),
     'E186_apl_plasticity_rule': ('every read in read/ (tag <arm>_<panel>_<wiring>; the arm G-A, G-B, V-A or V-B, a '
                                  'plasticity rule\'s steady state over the APL16 input (A) or the odors on hand (B), '
                                  'Gf-A to Vf-B the same from the family\'s factors, G-BL, V-BL, N1-BL or N2-BL with the '

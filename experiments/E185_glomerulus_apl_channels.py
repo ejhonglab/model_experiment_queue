@@ -39,7 +39,8 @@ Parts (CLI `--part`):
 - read: `--lane <host>-<n> [--arms ...] [--wirings ...] [--reverse] [--max-rss-gb G]`, claims as E183's;
 - score: E183's classes on T against the held-out half, 'specific' against the permuted draws (score_arms.csv,
   score.json);
-- list: every planned read with its state.
+- list: every planned read with its state;
+- variants (no simulation): variants.csv for the model-output archive's params.csv, one row per archived read.
 
 Outputs: results/E185_glomerulus_apl_channels/ (lock.json, builder_check.json, identity_P3.json,
 reads_<host>_<lane>.csv, provenance_read_<host>_<lane>.json, claims/, unit_potentials/<tag>.parquet, score_*.csv,
@@ -1144,9 +1145,59 @@ def part_score(log=print) -> dict:
     return res
 
 
+# the reads' columns copied into variants.csv (the archive's params.csv keeps those in its PARAM_COLS)
+VARIANT_READ_COLUMNS: Tuple[str, ...] = (
+    'n_units', 'tables_sha256', 'matrix_sha256', 'fixed_thr', 'wAPLKC_scale', 'wKCAPL_scale', 'wAPLPN_scale',
+    'wPNAPL_scale', 'wKCKC_scale', 'off_fixed_thr', 'off_wAPLKC_scale', 'off_wKCAPL_scale', 'off_wAPLPN_scale',
+    'off_wPNAPL_scale', 'off_wKCKC_scale', 'rate_on', 'rate_off', 'max_count_on', 'max_count_off', 'target_on',
+    'target_off', 'thr_factor', 'apl_factor', 'at_bound_thr', 'at_bound_apl', 'hold_n_sims', 'unit_potential_cv_on',
+    'input_sha256')
+
+
+def write_variants(arch: Optional[Path] = None, out: Optional[Path] = None) -> pd.DataFrame:
+    """variants.csv in out_dir(), for the model-output archive's params.csv: one row per read the archive holds
+    (read/<tag>_run.json) with its arm (matrix, beta, role), base, panel and wiring, the hold's form and the family's
+    saved run it started from (the run's record), and VARIANT_READ_COLUMNS from the tag's row of the reads (the unit
+    tables' and pair matrix's sha256, both conditions' absolute parameters, the rates, the hold's factors). The pair
+    matrices are in the lock (results/.../lock.json). A run with no row in the reads is refused (no simulation)."""
+    arch = Path(arch) if arch is not None else archive_dir()
+    reads = reads_table()
+    reads = reads.set_index('tag') if len(reads) else pd.DataFrame()
+    rows, unread = [], []
+    for q in sorted((arch / 'read').glob('*_run.json')):
+        d = json.loads(q.read_text())
+        tag = str(d.get('tag') or q.name[:-len('_run.json')])
+        if not len(reads) or tag not in reads.index:
+            unread.append(tag)
+            continue
+        row = reads.loc[tag]
+        spec = d.get('spec') or {}
+        r = dict(tag=tag, variant=tag, arm=d.get('arm'), matrix=spec.get('matrix'), beta=spec.get('beta'),
+                 role=spec.get('role'), base=d.get('base'), panel=d.get('panel'), wiring=d.get('wiring'),
+                 hold_form=d.get('hold_form'), start_run=d.get('start_run'), subdir='read', model=d.get('model'),
+                 reading=d.get('reading', 'read'), coupling='none')
+        r['kind_words'] = (f"{r['arm']} ({spec.get('description', '')}): APL as {row.get('n_units')} glomerulus units, "
+                           f"on the {r['panel']} input, wiring {r['wiring']}, from the family's saved run "
+                           f"{r['start_run']}, both response counts held at its own ({r['hold_form']}'s hold)")
+        for c in VARIANT_READ_COLUMNS:
+            r[c] = row.get(c) if c in row.index else None
+        r.update(host=row.get('host'), lane=row.get('lane'), time=row.get('time'), lock_sha256=row.get('lock_sha256'),
+                 queue_commit=row.get('queue_commit'), pyolfsysm_commit=row.get('pyolfsysm_commit'))
+        rows.append(r)
+    if unread:
+        raise ValueError(f'{len(unread)} archived runs have no row in the reads: {sorted(unread)[:5]}')
+    df = pd.DataFrame(rows)
+    if df.empty:
+        raise FileNotFoundError(f'no read/<tag>_run.json under {arch}')
+    p = Path(out) if out is not None else out_dir() / 'variants.csv'
+    df.to_csv(p, index=False)
+    return df
+
+
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('--part', required=True, choices=('check', 'lock', 'identity', 'read', 'score', 'list'))
+    ap.add_argument('--part', required=True, choices=('check', 'lock', 'identity', 'read', 'score', 'list',
+                                                      'variants'))
     ap.add_argument('--arms', nargs='*', default=None, help="--part read: a subset of step 1's arms")
     ap.add_argument('--wirings', default=None, help="--part read: a comma-separated subset of T (default T's four)")
     ap.add_argument('--lane', default=None)
@@ -1172,6 +1223,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         part_read(a.lane, a.arms or None, ws, a.reverse, a.reclaim, a.max_rss_gb or None)
     elif a.part == 'list':
         part_list()
+    elif a.part == 'variants':
+        print(f'E185 variants.csv: {len(write_variants())} runs', flush=True)
     else:
         part_score()
 

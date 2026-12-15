@@ -49,6 +49,7 @@ Parts (CLI `--part`):
 - entries (no simulation): every saved megamat read's entries and constraint reading, cached under entries/, beside
   the lanes;
 - status (no simulation): the read list's state by base, site and stage;
+- variants (no simulation): variants.csv for the model-output archive's params.csv, one row per archived read;
 - identity (reads saved runs, no simulation): `read_entries` against E136's StageLoss on the base's saved S runs;
 - solve (no simulation): the sensitivity table, the solutions and the controls of a site (`--site`), solutions.json,
   sensitivity.csv, solutions.csv;
@@ -2252,11 +2253,62 @@ def part_status(log=print) -> pd.DataFrame:
     return tab
 
 
+# the reads' columns copied into variants.csv (the archive's params.csv keeps those in its PARAM_COLS)
+VARIANT_READ_COLUMNS: Tuple[str, ...] = (
+    'fixed_thr', 'wAPLKC_scale', 'wKCAPL_scale', 'wAPLPN_scale', 'wPNAPL_scale', 'wKCKC_scale', 'off_fixed_thr',
+    'off_wAPLKC_scale', 'off_wKCAPL_scale', 'off_wAPLPN_scale', 'off_wPNAPL_scale', 'off_wKCKC_scale', 'rate_on',
+    'rate_off', 'max_count_on', 'max_count_off', 'target_on', 'target_off', 'thr_factor', 'apl_factor', 'at_bound_thr',
+    'at_bound_apl', 'hold_n_sims', 'factor_min', 'factor_max', 'input_sha256')
+
+
+def write_variants(arch: Optional[Path] = None, out: Optional[Path] = None) -> pd.DataFrame:
+    """variants.csv in out_dir(), for the model-output archive's params.csv: one row per read the archive holds
+    (read/<tag>_run.json) with its stage, base, site, profile file (name and sha256), solution, multiple and glomerulus
+    (the read list's), the hold's form and the family's saved run it started from (the run's record), and
+    VARIANT_READ_COLUMNS from the tag's row of the reads (both conditions' absolute parameters, the rates, the hold's
+    factors, the profile factor's range). The profile files are in results/.../profiles/. A run with no row in the reads
+    is refused (no simulation)."""
+    arch = Path(arch) if arch is not None else H.shared_dir() / 'data' / 'model_outputs' / EXPERIMENT
+    reads = reads_table()
+    reads = reads.set_index('tag') if len(reads) else pd.DataFrame()
+    rows, unread = [], []
+    for q in sorted((arch / 'read').glob('*_run.json')):
+        d = json.loads(q.read_text())
+        tag = str(d.get('tag') or q.name[:-len('_run.json')])
+        if not len(reads) or tag not in reads.index:
+            unread.append(tag)
+            continue
+        row = reads.loc[tag]
+        get = lambda k: d.get(k) if d.get(k) is not None else (row[k] if k in row.index else None)
+        r = dict(tag=tag, variant=tag, arm=get('profile'), part=get('stage'), base=get('base'), site=get('site'),
+                 profile=get('profile'), profile_sha256=get('profile_sha256'), solution=get('solution'),
+                 multiple=get('multiple'), glomerulus=get('glomerulus'), panel=get('panel'), wiring=get('wiring'),
+                 read_half=get('half'), hold_form=d.get('hold_form'), start_run=d.get('start_run'), subdir='read',
+                 model=d.get('model'), reading=d.get('reading', 'read'))
+        r['kind_words'] = (f"{r['base']} with the profile {r['profile']} at {SITES.get(str(r['site']), r['site'])} "
+                           f"(E183's runner, raw scores as factors over the boutons' mean), on the {r['panel']} input, "
+                           f"wiring {r['wiring']}, from the base's saved run, both response counts held at its own "
+                           f"({r['hold_form']}'s hold)")
+        for c in VARIANT_READ_COLUMNS:
+            r[c] = row.get(c) if c in row.index else None
+        r.update(host=row.get('host'), lane=row.get('lane'), time=row.get('time'), lock_sha256=row.get('lock_sha256'),
+                 queue_commit=row.get('queue_commit'), pyolfsysm_commit=row.get('pyolfsysm_commit'))
+        rows.append(r)
+    if unread:
+        raise ValueError(f'{len(unread)} archived runs have no row in the reads: {sorted(unread)[:5]}')
+    df = pd.DataFrame(rows)
+    if df.empty:
+        raise FileNotFoundError(f'no read/<tag>_run.json under {arch}')
+    p = Path(out) if out is not None else out_dir() / 'variants.csv'
+    df.to_csv(p, index=False)
+    return df
+
+
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--part', required=True,
                     choices=['lock', 'launch', 'map', 'read', 'entries', 'identity', 'solve', 'points', 'score',
-                             'status'])
+                             'status', 'variants'])
     ap.add_argument('--stage', default=None, help="map: x2|half; points: solutions|controls|record")
     ap.add_argument('--stages', nargs='*', default=None, help='read, entries: the read list stages to take')
     ap.add_argument('--site', default=None, choices=sorted(SITES))
@@ -2285,6 +2337,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         part_entries(args.stages)
     elif args.part == 'status':
         part_status()
+    elif args.part == 'variants':
+        print(f'E184 variants.csv: {len(write_variants())} runs', flush=True)
     elif args.part == 'identity':
         rec = identity_entries(base_runs(args.base, S_WIRINGS), 'fit')
         rec.update(time=_now(), host=_host(), **_commits())
