@@ -50,6 +50,10 @@ the APL16 Summary's buttons read them. A name is one of:
   - 'E180': the slowed APL's arms at the flies' pulses ('family-taum1', 'family-taum3', 'fitted-taum1',
     'fitted-taum3'), the APL16 input at its 2 s pulse, by its `load_variant_run`, on T's four wirings; their bases are
     E175's 'family' and 'fitted'.
+  - 'E181': the bound and the depletion's arms with APL16 reads: step 1's ten at the APL16 input's 2 s pulse (the
+    fitted model's six and the cell at 3141's four, e.g. 'fitted-dep0.01-ceil3', 'BK-a3141-g1-dep0.03'), and at 0.5 s
+    the arms that its score names for step 3p under its committed lock ('fitted-dep0.01-ceil3-p05'), by its
+    `load_variant_run`: step 2's five and the arm at 0.5 s on E136's eight wirings, the other five on T's four.
   - 'E183': the screen's two arms of amendment a2 ('F-E-aplkc-x2' and 'F-E-aplbouton-x2', E14's eight at ×2 at
     APL→KC and at APL→bouton: its committed lock's `panel_reads.a2.arms`), read on the APL16 input, by its
     `load_variant_run` (only runs made with the lock's profiles and arm), on T's four wirings.
@@ -295,6 +299,28 @@ def _e180_loader(arm: str, wiring: str):
 
 
 @functools.lru_cache(maxsize=1)
+def _e181_arms() -> Tuple[str, ...]:
+    """E181's arms with APL16 reads: step 1's ten (ARM_NAMES, at the APL16 input's 2 s pulse), then the 0.5 s twins of
+    the arms that its score names for step 3p (`gate_of`: classes.json's 'step3p', only from a score under its committed
+    lock; none before). The arms of step 3, at 0.5 s on megamat alone, are not among them."""
+    from experiments import E181_bound_and_depletion_terms as E
+    lock = json.loads(E.LOCK_COPY.read_text())
+    half = [E.parse_spec(a).half().name for a in E.gate_of('step3p', lock)]
+    return tuple(dict.fromkeys([*E.ARM_NAMES, *half]))
+
+
+def _e181_loader(arm: str, wiring: str):
+    """An E181 arm's APL16 read on a wiring (`_e181_arms`), by its `load_variant_run` with the arm as its registered
+    variant name in the view of record ('E181:<arm>@record'); None if absent (S's four wirings of the arms that step 2
+    did not name)."""
+    from experiments import E181_bound_and_depletion_terms as E
+    arms = _e181_arms()
+    if arm not in arms:
+        raise ValueError(f'{arm!r}: not one of E181\'s arms with APL16 reads {arms}')
+    return E.load_variant_run(SimpleNamespace(arm=E.variant_name(arm), panel=APL16, wiring=wiring))
+
+
+@functools.lru_cache(maxsize=1)
 def _e183_arms() -> Tuple[str, ...]:
     """E183's arms with APL16 reads: amendment a2's two (its committed lock's `panel_reads.a2.arms`), read on T's four
     wirings; the screen's other arms were read on megamat alone."""
@@ -363,6 +389,7 @@ SOURCES: Dict[str, Callable[[str, str], object]] = {
     'E177': _e177_loader,
     'E178': _e178_loader,
     'E180': _e180_loader,
+    'E181': _e181_loader,
     'E183': _e183_loader,
     'E184': _e184_loader,
 }

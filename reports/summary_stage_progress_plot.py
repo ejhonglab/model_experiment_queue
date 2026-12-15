@@ -118,6 +118,16 @@ The experiments read (`ADAPTERS`; one function each, from the experiment's own c
   the fitted model at 0.5 s (megamat alone, with no held-out panel and no APL16 read, so no realism band at that
   pulse), nor for calyx1000-p05 (E139's F at 1000 is drawn under E139) (ruled 2026-12-13 by a Fable subagent,
   claude-fable-5-2, spawned from viki 2026-12-13 11:51);
+- E181, a bound on the late firing and the depletion at the fitted model's calyx, at two additive terms: one point.
+  The fitted model with the depletion at 0.01 and the firing ceiling at 0.5 s ('fitted-dep0.01-ceil3-p05') carries the
+  stage fit's calyx scales, so it is drawn as a fitted model: on T against the held-out half, at each series' level
+  plus its change from the family (`classes.half['fitted-dep0.01-ceil3-p05'].e139`), with the APL effect from
+  score_apl16.csv's rows at pulse 'half' on T, and filled only if its class is "holds". Not drawn: its other four arms
+  at 0.5 s (megamat alone, with no held-out panel and no realism band read at that pulse; 'fitted-dep0.01-a500t-p05'
+  has no class, a hold fails); its ten arms at the flies' pulses (another reading than every line's); and its
+  references (the family, the fitted model, the cell at 3141 and the fitted model with the depletion at 0.01, which
+  their own experiments draw or rule) (ruled 2026-12-15 by a Fable subagent, claude-fable-5-2, spawned from hal
+  2026-12-15 05:36);
 - E184, the per-glomerulus gains to and from APL fitted on megamat's stages: the point of record (the sparse solution
   at ×1) is a fitted variant read where it was not fitted. It is drawn at each level plus its change from the family:
   megamat's stage error and stages on T against the held-out half (score_F_aplbouton.json's
@@ -1503,6 +1513,82 @@ def e177_points() -> List[dict]:
     return out
 
 
+E181_BASES = {'fitted': 'the fitted model (A1)',
+              'BK-a3141-g1': "the fitted model's calyx at the additive term 3141 (E178's BK-a3141-g1)"}
+E181_BOUNDS = {'ceil3': 'the firing ceiling', 'a500t': 'the rising threshold'}
+E181_MEGAMAT_HALF = 'megamat alone at 0.5 s, with no held-out panel and no realism band read at that pulse'
+E181_REFS = {'family': "the series' level, drawn under E134", 'fitted': "E136's A1 and E175's, drawn or ruled there",
+             'fitted-dep0.01': "E177's arm, drawn or ruled under E177",
+             'BK-a3141-g1': "E174's cell and E178's, drawn or ruled there"}
+
+
+def _e181_label(arm: str, r: dict) -> str:
+    """An E181 arm's label: its base, its depletion by its steady state (release probability times recovery) with a
+    recovery other than 1 s, its bound, its pulse, and its name."""
+    label = E181_BASES.get(str(r.get('base')), str(r.get('base')))
+    kws, mods = r.get('kws') or {}, []
+    if r.get('depletion') and kws.get('bouton_ves_p') is not None:
+        tau = float(kws.get('bouton_tau_r') or 1.0)
+        mods.append(f"the depletion at {float(kws['bouton_ves_p']) * tau:g}"
+                    + (f', its recovery over {tau:g} s' if tau != 1.0 else ''))
+    if r.get('bound'):
+        mods.append(E181_BOUNDS.get(str(r['bound']), str(r['bound'])))
+    if mods:
+        label += ' with ' + ' and '.join(mods)
+    pulse = 'at the 0.5 s pulse' if r.get('pulse') is not None else "at the flies' pulses"
+    return f'{label}, {pulse} ({arm})'
+
+
+def e181_points() -> List[dict]:
+    """E181's arms at 0.5 s read at every held-out panel (classes.json's `panels_read`: the 0.5 s twins of the arms its
+    score named for step 3p, here 'fitted-dep0.01-ceil3-p05'), drawn as fitted models: each carries the stage fit's
+    calyx scales, so on T against the held-out half, at each series' level plus its change from the family
+    (`classes.half[arm].e139`), with the APL effect from score_apl16.csv's rows at pulse 'half' on T, filled only if
+    classed as holding. No point for a hold that fails or a read outside a realism band; none for its other arms at
+    0.5 s (megamat alone, with no held-out panel and no realism band read at that pulse; one with no class, a hold
+    fails), its arms at the flies' pulses (another reading than every series') nor its references (the family, the
+    fitted model, the cell at 3141 and the fitted model with the depletion at 0.01, drawn or ruled under their own
+    experiments). Ruled 2026-12-15 by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-15 05:36."""
+    d = RESULTS / 'E181_bound_and_depletion_terms'
+    cl = json.loads((d / 'classes.json').read_text())
+    apl = pd.read_csv(d / 'score_apl16.csv')
+    apl = apl[apl.pulse.astype(str) == 'half']
+    lv = levels()
+    refs = (cl.get('refs') or {}).get('half') or {}
+    family = refs.get('family', 'family')
+    flags_half = (cl.get('realism_flags') or {}).get('half') or {}
+    failed = [str(t) for t in cl.get('failed_holds') or []]
+    out = []
+    for arm, r in ((cl.get('classes') or {}).get('half') or {}).items():
+        label, name = _e181_label(arm, r), f'E181:{arm}@record'
+        e = r.get('e139') or {}
+        cls, reasons = e.get('cls'), list(e.get('reasons') or [])
+        fails = _hold_fails(reasons) + [t for t in failed if t.startswith(f'{arm}_')]
+        if not r.get('panels_read'):
+            st = str(r.get('status') or '')
+            out.append(_undrawn('E181', label, E181_MEGAMAT_HALF
+                                + (f' ({st})' if st.startswith('no class') else '')))
+            continue
+        if fails:
+            out.append(_undrawn('E181', label, NOT_HELD + ': ' + '; '.join(fails)))
+            continue
+        flags = [f'{w}: {f}' for w, f in (flags_half.get(name) or {}).items() if f] or _flags(apl, name)
+        if flags:
+            out.append(_undrawn('E181', label, 'outside the realism bands: ' + flags[0]))
+            continue
+        hw = _class_hollow(cls, reasons)
+        comps = {**_class_comps(e), **_apl_comps(apl, name, family, T_WIRINGS, 'the held-out wirings (T)')}
+        out += _emit('E181', label, comps, lv, True, '', {'*': hw} if hw else None, cls)
+    for arm, r in ((cl.get('classes') or {}).get('flies') or {}).items():
+        out.append(_undrawn('E181', _e181_label(arm, r), E177_FLIES))
+    for pk, words in (('half', '0.5 s'), ('flies', "the flies' pulses")):
+        for key, ref in ((cl.get('refs') or {}).get(pk) or {}).items():
+            out.append(_undrawn('E181', f'{ref} (reference, {words})',
+                                'a reference of its classes: ' + E181_REFS.get(key, 'drawn or ruled under its own '
+                                                                                    'experiment')))
+    return out
+
+
 # E184's one round: its site and base (score_F_aplbouton.json), its solutions and controls in words
 E184_SITE, E184_BASE = 'aplbouton', 'F'
 E184_SOLUTIONS = {'ridge': 'the ridge over 36 gains', 'structured': 'the structured solution',
@@ -1592,7 +1678,8 @@ ADAPTERS: Dict[str, Callable[[], List[dict]]] = {'E134': e134_points, 'E135': e1
                                                  'E144': e144_points, 'E145': e145_points, 'E149': e149_points,
                                                  'E161': e161_points, 'E162': e162_points, 'E163': e163_points,
                                                  'E164': e164_points, 'E167': e167_points,
-                                                 'E174': e174_points, 'E177': e177_points, 'E184': e184_points}
+                                                 'E174': e174_points, 'E177': e177_points, 'E181': e181_points,
+                                                 'E184': e184_points}
 # the canonical names (CLAUDE.md), for an experiment not yet in the index as completed
 CANONICAL = {'E134': 'the models as populations at every recorded stage',
              'E135': 'the antennal lobe held to the recorded PN dendrites',
@@ -1617,6 +1704,7 @@ CANONICAL = {'E134': 'the models as populations at every recorded stage',
                      "into the male CNS's two calyces",
              'E174': "the PN stage without its lateral term, along its gain, with APL's strength read under it",
              'E177': 'the depletion at the PN boutons under the weaker normalization, at both pulses',
+             'E181': "a bound on the late firing and the depletion at the fitted model's calyx, at two additive terms",
              'E184': "the per-glomerulus gains to and from APL fitted on megamat's stages"}
 
 

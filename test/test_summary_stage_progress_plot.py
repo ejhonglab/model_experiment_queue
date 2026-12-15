@@ -1041,6 +1041,121 @@ def test_e177_on_its_shared_tables():
     assert len(pts[~pts.drawn].variant.unique()) == 2 + 4 + 2 + 1 + 3 + 3
 
 
+def _e181_rec(arm, base, depletion='', bound='', pulse=0.5, panels_read=False, cls='holds', change=-0.12,
+              status='read'):
+    p, tau = {'': (None, None), 'dep0.01': (0.01, 1.0), 'dep0.02': (0.02, 1.0), 'dep0.03': (0.03, 1.0),
+              'dep0.01-r0.2': (0.05, 0.2)}[depletion]
+    kws = dict(bouton_ves_p=p, bouton_tau_r=tau) if p is not None else {}
+    if bound:
+        kws['kc_adapt_tau'] = 3.0
+    e = _class_rec(change, cls=cls) if status == 'read' else None
+    return dict(name=arm, base=base, depletion=depletion, bound=bound, pulse=pulse, kws=kws, status=status, e139=e,
+                panels_read=panels_read)
+
+
+def test_e181_arm_at_half_with_its_panels_as_fitted_and_the_rest_without_a_point(results):
+    def n(a):
+        return f'E181:{a}@record'
+    half = {'fitted-dep0.01-ceil3-p05': _e181_rec('fitted-dep0.01-ceil3-p05', 'fitted', 'dep0.01', 'ceil3',
+                                                  panels_read=True),
+            'fitted-dep0.02-p05': _e181_rec('fitted-dep0.02-p05', 'fitted', 'dep0.02',
+                                            cls="strength at another view's cost"),
+            'fitted-dep0.01-a500t-p05': _e181_rec('fitted-dep0.01-a500t-p05', 'fitted', 'dep0.01', 'a500t',
+                                                  status='no class: a hold fails'),
+            'BK-a3141-g1-dep0.03-p05': _e181_rec('BK-a3141-g1-dep0.03-p05', 'BK-a3141-g1', 'dep0.03',
+                                                 cls="strength at another view's cost"),
+            # planted: read at its panels, one outside a realism band and one whose hold fails
+            'BK-a3141-g1-dep0.01-p05': _e181_rec('BK-a3141-g1-dep0.01-p05', 'BK-a3141-g1', 'dep0.01',
+                                                 panels_read=True),
+            'fitted-dep0.03-p05': _e181_rec('fitted-dep0.03-p05', 'fitted', 'dep0.03', panels_read=True)}
+    flies = {'fitted-dep0.01-ceil3': _e181_rec('fitted-dep0.01-ceil3', 'fitted', 'dep0.01', 'ceil3', pulse=None),
+             'fitted-dep0.01-r0.2': _e181_rec('fitted-dep0.01-r0.2', 'fitted', 'dep0.01-r0.2', pulse=None,
+                                              cls="strength at another view's cost"),
+             'BK-a3141-g1-a500t': _e181_rec('BK-a3141-g1-a500t', 'BK-a3141-g1', bound='a500t', pulse=None,
+                                            cls='improves (held-out panels not all read)')}
+    cl = dict(spreads=dict(half=SPREADS, flies=SPREADS), classes=dict(half=half, flies=flies),
+              refs=dict(half={'family': 'family', 'fitted': 'A1', 'fitted-dep0.01': 'E177:fitted-dep0.01-p05@record',
+                              'BK-a3141-g1': 'BK_a3141_g1'},
+                        flies={'family': 'E175:family@record', 'fitted': 'E175:fitted@record',
+                               'fitted-dep0.01': 'E177:fitted-dep0.01@record',
+                               'BK-a3141-g1': 'E178:BK-a3141-g1@record'}),
+              failed_holds=['fitted-dep0.01-a500t-p05_megamat_P2', 'fitted-dep0.03-p05_validation2_M1'],
+              realism_flags=dict(flies={}, half={n('BK-a3141-g1-dep0.01-p05'): {'P3': 'response rate ρ, APL on, 0.30'}}))
+    # pulse 'half' on T is read; the flies' pulses and S's wirings are not
+    held = n('fitted-dep0.01-ceil3-p05')
+    apl = pd.concat([_apl({'family': 0.06, 'A1': 0.075, held: lambda w: 0.07 if w in S.T_WIRINGS else 0.5},
+                          wirings=S.WIRINGS).assign(pulse='half'),
+                     _apl({'E175:family@record': 0.06, n('fitted-dep0.01-ceil3'): 0.2}).assign(pulse='flies')])
+    _write(results / 'E181_bound_and_depletion_terms', {'classes.json': cl, 'score_apl16.csv': apl})
+    pts = S.e181_points()
+    lab = {a: S._e181_label(a, r) for a, r in [*half.items(), *flies.items()]}
+    assert lab['fitted-dep0.01-ceil3-p05'] == ('the fitted model (A1) with the depletion at 0.01 and the firing '
+                                               'ceiling, at the 0.5 s pulse (fitted-dep0.01-ceil3-p05)')
+    assert lab['fitted-dep0.01-r0.2'] == ("the fitted model (A1) with the depletion at 0.01, its recovery over 0.2 s, "
+                                          "at the flies' pulses (fitted-dep0.01-r0.2)")
+    assert lab['BK-a3141-g1-a500t'] == ("the fitted model's calyx at the additive term 3141 (E178's BK-a3141-g1) with "
+                                        "the rising threshold, at the flies' pulses (BK-a3141-g1-a500t)")
+    # as fitted: on T against the held-out half, the level plus the class's change, with its bar; filled (holds)
+    p = _pt(pts, lab['fitted-dep0.01-ceil3-p05'], 'stage_error')
+    assert p['drawn'] and p['filled'] and p['value'] == pytest.approx(0.9 - 0.12) and p['reading'] == S.T_HELD
+    fp = json.loads(p['popup'])
+    assert fp['bar'] == pytest.approx(-0.02) and fp['cls'] == 'holds'
+    assert _pt(pts, lab['fitted-dep0.01-ceil3-p05'], 'kc_soma')['value'] == pytest.approx(0.8 - 0.06)
+    v = _pt(pts, lab['fitted-dep0.01-ceil3-p05'], 'validation2')
+    assert v['value'] == pytest.approx(1.0 + 0.01) and v['reading'] == S.T_PANEL
+    a = _pt(pts, lab['fitted-dep0.01-ceil3-p05'], 'apl_loss')
+    assert a['value'] == pytest.approx(0.06 + 0.01) and a['reading'] == 'the held-out wirings (T)'
+    assert {p['series'] for p in pts if p['drawn']} == set(S.SERIES)
+    # a read outside a realism band, a hold that fails, megamat alone at 0.5 s, the flies' pulses, the references: no
+    # point
+    assert _pt(pts, lab['BK-a3141-g1-dep0.01-p05'], 'stage_error')['why'].startswith('outside the realism bands: P3')
+    x = _pt(pts, lab['fitted-dep0.03-p05'], 'stage_error')
+    assert x['why'].startswith(S.NOT_HELD) and 'validation2_M1' in x['why']
+    for arm in ('fitted-dep0.02-p05', 'BK-a3141-g1-dep0.03-p05'):
+        assert _pt(pts, lab[arm], 'stage_error')['why'] == S.E181_MEGAMAT_HALF
+    assert _pt(pts, lab['fitted-dep0.01-a500t-p05'], 'stage_error')['why'] == (S.E181_MEGAMAT_HALF
+                                                                               + ' (no class: a hold fails)')
+    for arm in flies:
+        assert _pt(pts, lab[arm], 'stage_error')['why'] == S.E177_FLIES
+    refs = [p for p in pts if '(reference' in p['variant']]
+    assert len(refs) == 8 and not any(p['drawn'] for p in refs)
+    assert {p['variant'] for p in pts if p['drawn']} == {lab['fitted-dep0.01-ceil3-p05']}
+    # hollow by any class but a hold
+    half['fitted-dep0.01-ceil3-p05']['e139']['cls'] = 'megamat only'
+    _write(results / 'E181_bound_and_depletion_terms', {'classes.json': cl})
+    p = _pt(S.e181_points(), lab['fitted-dep0.01-ceil3-p05'], 'stage_error')
+    assert p['drawn'] and not p['filled'] and p['why'].startswith('megamat only: not a hold')
+
+
+@pytest.mark.skipif(not (S.RESULTS / 'E181_bound_and_depletion_terms' / 'classes.json').exists(),
+                    reason='the shared results are not mounted')
+def test_e181_on_its_shared_tables():
+    """On E181's own tables: the one arm at 0.5 s read at every held-out panel (the twin of step 3p's arm,
+    'fitted-dep0.01-ceil3-p05') is drawn on every series, filled (it holds), at the level plus its class's change on T
+    (the APL effect: score_apl16.csv's rows at pulse 'half' on T, against the family's); its four other arms at 0.5 s,
+    its ten at the flies' pulses and its eight references have no point."""
+    d = S.RESULTS / 'E181_bound_and_depletion_terms'
+    cl = json.loads((d / 'classes.json').read_text())
+    arm = 'fitted-dep0.01-ceil3-p05'
+    assert [a for a, r in cl['classes']['half'].items() if r.get('panels_read')] == [arm]
+    e = cl['classes']['half'][arm]['e139']
+    assert e['cls'] == 'holds'
+    pts = pd.DataFrame(S.e181_points())
+    drawn = pts[pts.drawn]
+    assert set(drawn.variant) == {S._e181_label(arm, cl['classes']['half'][arm])} and drawn.filled.all()
+    assert set(drawn.series) == set(S.SERIES) and len(drawn) == len(S.SERIES)
+    lv = S.levels()
+    x = drawn.set_index('series')
+    for k, (c, _) in S._class_comps(e).items():
+        assert x.loc[k, 'value'] == pytest.approx(lv[k] + c['change'], abs=1e-12), k
+    a = pd.read_csv(d / 'score_apl16.csv')
+    a = a[a.pulse == 'half'].set_index(['arm', 'wiring'])
+    for k, col in S.APL_SERIES.items():
+        ch = np.mean([a.loc[(f'E181:{arm}@record', w), col] - a.loc[('family', w), col] for w in S.T_WIRINGS])
+        assert x.loc[k, 'value'] == pytest.approx(lv[k] + ch, abs=1e-12), k
+    assert len(pts[~pts.drawn].variant.unique()) == 4 + 10 + 8
+
+
 def _e184_tables(results, at_bound=(), flags=None, bands_kept=True):
     """E184's results folder in its layout: the score of its one round, its stage and APL16 write-up tables and the
     point of record's reads in variants.csv (`at_bound`: (panel, wiring) whose hold failed)."""

@@ -223,6 +223,48 @@ def test_e180_loader_passes_the_variant(monkeypatch):
         S._e180_arms.cache_clear()
 
 
+def test_e181_loader_passes_the_variant(monkeypatch):
+    """E181's source reads an arm through its `load_variant_run`, the arm as its registered variant name in the view of
+    record ('E181:<arm>@record'), on the APL16 panel: step 1's ten arms, and the 0.5 s twin of each arm its score names
+    for step 3p (planted here), on E136's eight wirings (S's four return None for the arms step 2 did not name); it
+    refuses the references, part I's identity arms, the arms of step 3 (megamat alone at 0.5 s) and other names, and
+    every arm at 0.5 s before the score."""
+    import re
+    from experiments import E181_bound_and_depletion_terms as E
+    seen = []
+    monkeypatch.setattr(E, 'load_variant_run', lambda pt: seen.append((pt.arm, pt.panel, pt.wiring)) or 'run')
+    monkeypatch.setattr(E, 'gate_of', lambda part, lock: ['fitted-dep0.01-ceil3'] if part == 'step3p' else [])
+    S._e181_arms.cache_clear()
+    try:
+        arms = S._e181_arms()
+        assert arms == ('fitted-dep0.01-r0.2', 'fitted-dep0.02', 'fitted-ceil3', 'fitted-a500t', 'fitted-dep0.01-ceil3',
+                        'fitted-dep0.01-a500t', 'BK-a3141-g1-dep0.01', 'BK-a3141-g1-dep0.03', 'BK-a3141-g1-ceil3',
+                        'BK-a3141-g1-a500t', 'fitted-dep0.01-ceil3-p05')
+        assert S.SOURCES['E181']('fitted-dep0.01-ceil3', 'real') == 'run'
+        assert S.SOURCES['E181']('fitted-dep0.01-ceil3-p05', 'M3') == 'run'
+        assert S.SOURCES['E181']('BK-a3141-g1-a500t', 'P3') == 'run'
+        assert seen == [('E181:fitted-dep0.01-ceil3@record', 'apl16', 'real'),
+                        ('E181:fitted-dep0.01-ceil3-p05@record', 'apl16', 'M3'),
+                        ('E181:BK-a3141-g1-a500t@record', 'apl16', 'P3')]
+        for bad in ('fitted', 'family', 'BK-a3141-g1', 'fitted-dep0.01', 'calyx1000-a500t', 'calyx1000-ceil3',
+                    'fitted-dep0.02-p05', 'BK-a3141-g1-dep0.03-p05', 'fitted-dep0.03', 'fitted_dep0.01_ceil3',
+                    'E181:fitted-ceil3@record', 'fitted-dep0.01-ceil3_apl16_P3'):
+            with pytest.raises(ValueError):
+                S.SOURCES['E181'](bad, 'P3')
+        for arm in arms:
+            name = f'stage__E181__{arm}'
+            assert S.parse_stage(name) == ('E181', arm, None)
+            assert re.fullmatch(r'[A-Za-z0-9_.-]+', name)
+            assert S.wirings('E181', arm) == S.wirings()
+        monkeypatch.setattr(E, 'gate_of', lambda part, lock: [])
+        S._e181_arms.cache_clear()
+        assert len(S._e181_arms()) == 10
+        with pytest.raises(ValueError):
+            S.SOURCES['E181']('fitted-dep0.01-ceil3-p05', 'P3')
+    finally:
+        S._e181_arms.cache_clear()
+
+
 def test_e183_loader_passes_the_variant(monkeypatch):
     """E183's source reads an arm of amendment a2 (its committed lock's `panel_reads.a2.arms`) through its
     `load_variant_run`, the arm as named, on the APL16 panel, on E136's eight wirings (S's four return None from the
@@ -310,6 +352,8 @@ def test_names_are_ascii_file_names():
                  'stage__E158__a1000_k5p832_b1', 'stage__E102__gain_fixed', 'stage__E162__U0.3',
                  'stage__E167__DA0-D5.8', 'stage__E167__R-KS-D5.8', 'stage__E171__F-N_x4',
                  'stage__E171__K-N_x1000', 'stage__E170__start', 'stage__E170__twin',
+                 'stage__E181__fitted-dep0.01-r0.2', 'stage__E181__BK-a3141-g1-dep0.03',
+                 'stage__E181__fitted-dep0.01-ceil3-p05',
                  'stage__E183__F-E-aplkc-x2', 'stage__E183__F-E-aplbouton-x2', 'stage__E184__sparse'):
         S.parse_stage(name)
         assert re.fullmatch(r'[A-Za-z0-9_.-]+', name)
