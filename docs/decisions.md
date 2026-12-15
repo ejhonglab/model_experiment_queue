@@ -255,3 +255,20 @@ What it changes:
   the step, on P3 over the APL16 input) as one steady state when they agree within 0.05 of APL's weight.
 - The lock (experiments/E186_lock.json) was written again before any pass, with the tolerance, the entry's 0.02 beside
   it and a statement giving the reason; "settled" is unchanged.
+
+## 2026-12-14 22:42, Tom (hal's terminal): no second round for E184
+
+Tom chose "No second round" for the per-glomerulus gains to and from APL fitted on megamat's stages (E184), as hal's
+session relayed it in chat.md (22:42). He was asked with atlas's recommendation against it and its reasons.
+
+Context. E184's lock says a second round or a second base "goes to Tom with the first round's result and is not
+launched before". Its design item 4 opens a second round, a new map at the first point, when that point falls by 0.020
+or more on S. The point of record at APL→bouton, the sparse solution of eight glomeruli, fell 0.0201 on S against half
+a (0.975 to 0.955), at the trigger. Against that:
+- it is 0.010 worse on T against half b;
+- validation2 (+0.047, bar 0.038) and the APL16 input with APL on (+0.077, bar 0.051) pay;
+- the odor folds keep -1.70 of the fall;
+- it is not beyond the label-permuted draws;
+- it adds nothing at the fitted model.
+
+What it changes: E184 closes at its first round's outcome, (b) megamat only, with no second map and no second base.
