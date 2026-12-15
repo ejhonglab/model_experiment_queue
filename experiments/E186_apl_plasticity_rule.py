@@ -66,7 +66,8 @@ Parts (CLI `--part`):
   part U's four (P3, A), then the eleven arms on megamat and APL16 on T (88 reads); step 2: step2_arms.json's arms
   (`--part choose2`), validation2 and the mixtures on T and all four panels on S; step 3: the leave-out twins of the B
   arms that carry (a) or (b) (the score's letter, or --arms);
-- u: part U's verdict from its steady states (results/.../part_u.json);
+- u: part U's verdict from its steady states (results/.../part_u.json; step 1's lanes write it too, after each steady
+  state, so a rule part U finds not single adds its second starts to the lanes' plan);
 - score: the score (`part_score`), score_*.csv and score.json; choose2: step 2's arms (step2_arms.json, once);
 - variants: variants.csv for the model-output archive's params.csv;
 - list: every planned steady state and read of a step with its state.
@@ -292,10 +293,11 @@ STATEMENTS: Tuple[str, ...] = (
     "pass holds the experience's count with the APL scales at the fit's (theta + 1 = c ** (-1 / step)); the first "
     "bisection starts at theta = the mean a of the pass before. V's factors never reach 0 exactly; 'at zero' counts a "
     "factor under 1e-3, a thousandth of the counted synapses'.",
-    "The count is held at every pass by bisection (E139's bracket 0.1 to 10 and step 1.25; E69's 20 iterations), from "
-    "the previous pass's factor, so a settled pass costs one simulation. Pass 0 of G is held likewise from the fit's "
-    "scales; pass 0 of V runs its start at the fit's scales (nothing to step from yet; held when the start is the "
-    "family's).",
+    "The count is held at every pass from the previous pass's factor: that factor is run first and kept if its count "
+    "is within E136's HOLD_TOL 0.005 of the target; otherwise bisected (E139's bracket 0.1 to 10 of the fit's scales "
+    "and step 1.25; E69's 20 iterations; the run already made reused), so a pass near the steady state costs one "
+    "simulation. Pass 0 of G is held likewise from the fit's scales; pass 0 of V runs its start at the fit's scales "
+    "(nothing to step from yet; held when the start is the family's).",
     "'Settled' asks the count held at each of the ten passes (hit, or within E136's HOLD_TOL 0.005 and not at a bound). "
     "The steady state is the last pass's factors; its a is that pass's.",
     "A rule arm is read only once its steady state on that wiring is settled; an unsettled one is not read, has no class "
@@ -661,13 +663,20 @@ def kc_sums(spikes: pd.DataFrame, index: pd.Index) -> pd.Series:
 
 
 def _hold(run_x: Callable[[float], tuple], target: int, size: int, x_prev: float, label: str, iters: int,
-          log=print) -> Tuple[float, tuple, int, bool]:
-    """A pass's hold: `bisect_factor` (pyolfsysm.tuning) on x from `x_prev`, within HOLD_BRACKET (absolute), E139's
-    step; returns (x, outputs, simulations, at a bound)."""
+          tol: float = HOLD_TOL) -> Tuple[float, tuple, int, bool]:
+    """A pass's hold: x_prev run first and kept if its count is within `tol` (relative) of `target`; otherwise
+    `bisect_factor` (pyolfsysm.tuning) on x from x_prev (that run reused), within HOLD_BRACKET (absolute), E139's step.
+    Returns (x, outputs, simulations, at a bound)."""
     from pyolfsysm.tuning import bisect_factor
+    first = run_x(x_prev)
+    n = n_responses(first[0])
+    print(f'  {label}: factor 1 -> {n} responses (rate {n / size:.5f}; target {target})', flush=True)
+    if abs(n - int(target)) <= tol * int(target):
+        return float(x_prev), first, 1, False
+    cache = {1.0: first}
     lo, hi = HOLD_BRACKET
-    m, out, hist, at_bound = bisect_factor(lambda q: run_x(x_prev * q), int(target), int(size),
-                                           (lo / x_prev, hi / x_prev), HOLD_STEP, label, iters)
+    m, out, hist, at_bound = bisect_factor(lambda q: cache.pop(q) if q in cache else run_x(x_prev * q), int(target),
+                                           int(size), (lo / x_prev, hi / x_prev), HOLD_STEP, label, iters)
     return float(x_prev * m), out, len(hist), bool(at_bound)
 
 
@@ -809,6 +818,8 @@ def lock_contents() -> dict:
                      rule=("under 0.01 of APL's weight onto KCs changes hands between consecutive passes (half the "
                            "summed absolute change of the KCs' shares), ten passes running, each pass's count held")),
         hold=dict(bracket=list(HOLD_BRACKET), step=HOLD_STEP, tied=list(HOLD_TIED), tol=HOLD_TOL,
+                  first=("the previous pass's factor, kept if its count is within tol of the target (relative); else "
+                         "bisected from it"),
                   iters=_bisect_iters(), e161_form=E161.HOLD_FORM, e161_hold=E161.HOLD_FORMS[E161.HOLD_FORM]),
         part_u=dict(wiring=IDENTITY_WIRING, experience='A', starts=['counted', 'family'], half_step=PART_U_STEP,
                     tol=PART_U_TOL, rule=("a rule's three settled states agree within 0.02 of APL's weight (pairwise "
@@ -1730,6 +1741,8 @@ def part_lane(step: int, lane: str, arms: Optional[Sequence[str]] = None, revers
         raise RuntimeError(why)
     n = 0
     while True:
+        if step == 1:
+            part_u()
         steady, reads = planned(step, arms)
         if reverse:
             steady, reads = steady[::-1], reads[::-1]
@@ -1737,6 +1750,8 @@ def part_lane(step: int, lane: str, arms: Optional[Sequence[str]] = None, revers
             try:
                 if steady_state(rule, exp, w, lane, start, st, reclaim, max_rss_gb) is not None:
                     n += 1
+                    if step == 1:
+                        part_u()
             except RestartNeeded as e:
                 print(f'E186 lane {lane}: {e}; exiting {EXIT_RESTART} for a restart', flush=True)
                 sys.exit(EXIT_RESTART)

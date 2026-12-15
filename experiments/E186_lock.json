@@ -717,6 +717,7 @@
    "wPNAPL_scale"
   ],
   "tol": 0.005,
+  "first": "the previous pass's factor, kept if its count is within tol of the target (relative); else bisected from it",
   "iters": 20,
   "e161_form": "E139",
   "e161_hold": {
@@ -1220,7 +1221,7 @@
  "statements": [
   "The steps are taken in log factor: G's log f <- 0.8 log f + 0.2 log ((a + 1) / mean(a + 1)) ** 2 (the geometric form of 'moves toward', even on the factors' four decades); V's f <- clip(c * f * (a + 1) ** 0.2, 0, the family's largest factor). The fixed points are those of any damped step; part U's half step checks it.",
   "Rule V's target is held, not set: c, one multiplier common to the KCs in each pass's step, is bisected so that the pass holds the experience's count with the APL scales at the fit's (theta + 1 = c ** (-1 / step)); the first bisection starts at theta = the mean a of the pass before. V's factors never reach 0 exactly; 'at zero' counts a factor under 1e-3, a thousandth of the counted synapses'.",
-  "The count is held at every pass by bisection (E139's bracket 0.1 to 10 and step 1.25; E69's 20 iterations), from the previous pass's factor, so a settled pass costs one simulation. Pass 0 of G is held likewise from the fit's scales; pass 0 of V runs its start at the fit's scales (nothing to step from yet; held when the start is the family's).",
+  "The count is held at every pass from the previous pass's factor: that factor is run first and kept if its count is within E136's HOLD_TOL 0.005 of the target; otherwise bisected (E139's bracket 0.1 to 10 of the fit's scales and step 1.25; E69's 20 iterations; the run already made reused), so a pass near the steady state costs one simulation. Pass 0 of G is held likewise from the fit's scales; pass 0 of V runs its start at the fit's scales (nothing to step from yet; held when the start is the family's).",
   "'Settled' asks the count held at each of the ten passes (hit, or within E136's HOLD_TOL 0.005 and not at a bound). The steady state is the last pass's factors; its a is that pass's.",
   "A rule arm is read only once its steady state on that wiring is settled; an unsettled one is not read, has no class and is listed under (i).",
   "Where part U finds a rule's steady state not single, the rule's arms on both experiences are read from the family's start as well (Gf-A, Gf-B, Vf-A, Vf-B) on the wirings its arms are read on.",
@@ -1253,9 +1254,9 @@
  "e161_lock_sha256": "582579929ac585ce50af4cbbbd2a6708775128a806bba508ceaf8d9ce51f95ec",
  "e161_lock_file_sha256": "fb58209888c0c364d3c5443f1fdc21f9845cd979494ed85dfb5cbacbcdffc658",
  "realism": "the four bands for every APL16 read (E136's apl16_realism); any flag posted as 'Realism flag:'; per arm the largest factor over the smallest, the KCs at zero or at the ceiling, the hold's factor, the largest spike counts and the response rates by KC type",
- "time": "2026-12-14 20:21",
+ "time": "2026-12-14 20:27",
  "host": "hal",
- "queue_commit": "60eb0c446bcb9d4663a6f3e2f3fbd0d085195a8e",
+ "queue_commit": "1bc0a722bed805cc22759580e02c1f9b957edce2",
  "queue_dirty": true,
  "pyolfsysm_commit": "cde8ac3f25a4521cde33a62b987e46c966b16003",
  "pyolfsysm_dirty": false,

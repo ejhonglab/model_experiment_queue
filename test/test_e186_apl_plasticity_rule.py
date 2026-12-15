@@ -479,3 +479,21 @@ def test_require_lock_wants_the_same_bytes(dirs, monkeypatch):
     M._write_json(M.steady_dir() / 'G-A_P3.json', dict(settled=True))
     with pytest.raises(RuntimeError, match='not written again'):
         M.write_lock()
+
+
+def test_the_hold_keeps_a_first_run_within_tolerance():
+    idx = _kcs()
+    x = _planted_x(seed=11)
+    calls = []
+
+    def run_x(g):
+        calls.append(g)
+        return _frames(x / g, idx, x.shape[1])
+    n1 = int((x >= 2.0).sum())
+    g, out, n_sims, at_bound = M._hold(run_x, n1 + 1, x.size, 1.0, 'test', 20)
+    assert (g, n_sims, at_bound, calls) == (1.0, 1, False, [1.0])
+    # outside the tolerance it bisects, reusing the first run
+    calls.clear()
+    target = int((x >= 2.0 * 1.3).sum())
+    g, out, n_sims, at_bound = M._hold(run_x, target, x.size, 1.0, 'test', 40)
+    assert M.n_responses(out[0]) == target and calls.count(1.0) == 1 and n_sims == len(calls)
