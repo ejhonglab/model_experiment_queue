@@ -83,7 +83,8 @@ Usage (from the repository root):
     OMP_NUM_THREADS=16 OMP_THREAD_LIMIT=16 MALLOC_ARENA_MAX=4 PYTHONUNBUFFERED=1 nice -n 10 ./venv/bin/python -u \\
         -m experiments.E186_apl_plasticity_rule --part identity
     OMP_NUM_THREADS=16 OMP_THREAD_LIMIT=16 MALLOC_ARENA_MAX=4 PYTHONUNBUFFERED=1 nice -n 10 ./venv/bin/python -u \\
-        -m experiments.E186_apl_plasticity_rule --part lane --step 1 --lane <host>-<n> [--reverse] [--max-rss-gb 20]
+        -m experiments.E186_apl_plasticity_rule --part lane --step 1 --lane <host>-<n> [--reverse] [--max-rss-gb 32]
+    (a lane exits 75 to be restarted: run it in a loop that starts it again on 75 and stops on any other exit)
 """
 from __future__ import annotations
 
@@ -115,7 +116,8 @@ ENTRY = ("experiment_priorities.md item E186 (" + SPEC_NOTE + ", planned by " + 
 CANONICAL_NAME = ("a plasticity rule for APL's weights onto the KCs: whether a KC's own activity, run to a steady "
                   "state, makes the family's breadth weighting")
 EXIT_RESTART = 75
-DEFAULT_MAX_RSS_GB = 20.0
+# a read on the APL16 input peaked at 11 GB on hal (P3, 2026-12-14); a pass over B holds 55 stimuli
+DEFAULT_MAX_RSS_GB = 32.0
 IDENTITY_WIRING = 'P3'
 WAIT_SECONDS = 300
 
