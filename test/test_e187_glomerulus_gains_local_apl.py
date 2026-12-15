@@ -149,6 +149,45 @@ def test_lane_needs_the_lock(monkeypatch):
         M.part_read('h-1')
 
 
+def _write_test_lock(monkeypatch, tmp_path, **extra):
+    copy = tmp_path / 'E187_lock.json'
+    monkeypatch.setattr(M, 'LOCK_COPY', copy)
+    rec = dict(arms=M._arms_json(), step1=list(M.STEP1), step2=list(M.STEP2), time='t0', host='h', **extra)
+    monkeypatch.setattr(M, 'lock_contents', lambda: dict(rec))
+    M.write_lock()
+    lock = M.require_lock(check_git=False)
+    monkeypatch.setattr(M, 'require_lock', lambda check_git=True: dict(lock))
+    return lock
+
+
+def test_lane_reads_only_contexts_with_an_exact_part_i(monkeypatch, tmp_path):
+    lock = _write_test_lock(monkeypatch, tmp_path)
+    M._write_json(M.identity_path(), dict(contexts=dict(L0=dict(lock_sha256=lock['sha256'], exact=True))))
+    made = []
+    monkeypatch.setattr(M, 'read', lambda a, w, lane, lk, reclaim=False, done=None: made.append((a, w)) or dict(tag=a))
+    assert M.part_read('h-1', max_rss_gb=None, log=lambda *_: None) == 20
+    assert all(a.startswith('L0-') for a, _ in made) and len(set(made)) == 20       # G waits on its part I
+    M._write_json(M.identity_path(), dict(contexts=dict(L0=dict(lock_sha256=lock['sha256'], exact=True),
+                                                        G=dict(lock_sha256=lock['sha256'], exact=False))))
+    with pytest.raises(RuntimeError, match='outcome'):
+        M.part_read('h-1', max_rss_gb=None, log=lambda *_: None)
+    with pytest.raises(NotImplementedError):
+        M.part_read('h-1', step='3', log=lambda *_: None)
+
+
+def test_saved_base_must_be_the_locks(monkeypatch, tmp_path):
+    _write_test_lock(monkeypatch, tmp_path, bases=dict(L0=dict(P3=dict(saved=True, files={'a_run.json': 'x'}))))
+    run = SimpleNamespace(tag='U0_megamat_P3', files=[dict(path='/d/a_run.json', sha256='x')])
+    monkeypatch.setattr(M, 'saved_base_run', lambda ctx, w: run)
+    pt = SimpleNamespace(arm='L0-base', panel='megamat', wiring='P3', half='held')
+    assert M.load_base_run(pt) is run
+    run.files = [dict(path='/d/a_run.json', sha256='y')]
+    with pytest.raises(RuntimeError, match='not the lock'):
+        M.load_base_run(pt)
+    monkeypatch.setattr(M, 'saved_base_run', lambda ctx, w: None)
+    assert M.load_base_run(pt) is None                     # no saved run and no base read of E187's own
+
+
 # ---------------------------------------------------------------------------
 # the classes
 
