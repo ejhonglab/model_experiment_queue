@@ -171,6 +171,10 @@ atlas 2026-12-15 01:05).
 Not drawn: E185, APL as glomerulus channels mixed by a measured pair matrix: megamat alone on T against the held-out
 half, with no held-out panel and no APL16 read, so no realism band. Its two permuted draws are controls (ruled
 2026-12-15 by a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-15 01:05).
+Not drawn: E187, the per-glomerulus gains inside a local APL: megamat alone on T against the held-out half, with no
+held-out panel and no APL16 read, so no realism band. Each arm's change is from its local context's own base: E162's
+U0, drawn under E162, and E185's own channel at β 1, not drawn. Its one control (P reversed at KC→APL) is a control
+(ruled 2026-12-15 by a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-15 08:34).
 A variant at fixed scales that carries a fitted arm's parameters (E139's B and K, E141's arms, E142's arms, E144's
 settings: A1's APL→bouton ×0.155 or KC–KC rise, fitted on S against the fit half) is read as a fitted one, where those
 were not fitted: on wirings outside S and, at the megamat stages, against the held-out half; each experiment's own
