@@ -8,6 +8,13 @@ directory's notes/ and are linked from here.
 
 ## Open
 
+### E181's score_apl16.csv: the family's rows at 0.5 s carry its 2 s read's counts (found 2026-12-15 05:34, hal's E181 write-up subagent)
+
+- **What:** experiments/E181_bound_and_depletion_terms.py's score matches the APL16 reads by arm and wiring, not by pulse, so the family's rows at 0.5 s in results/E181_bound_and_depletion_terms/score_apl16.csv carry its 2 s read's `max_count_on/off` and `late_share_on/off`; A1's rows at 0.5 s are empty.
+- **Affects:** only those four descriptive columns. No class, rule or letter reads them, and E181's note quotes none of them (it names the fault in Caveats).
+- **Done:** nothing changed in the script (it also holds the read path).
+- **Remains:** key the lookup by pulse in a later score, or blank those rows; then move this to Resolved.
+
 ### A hold's last bit differs between hosts (found 2026-12-13 14:56, viki's part I of E180; ruled by viki's planner, notes/E180_identity_ruling.md)
 - **What.** At the same commit (4fee330), E180's part I on viki returned the family's hold on megamat (P3, 3 s, APL on)
   one ulp from the read hal made in E175: the APL->KC, KC->APL and bouton->APL scales, 1.4e-16 to 2.0e-16 of their
