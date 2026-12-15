@@ -1600,6 +1600,11 @@ def step2_classes(F, gates: Mapping, rows: Mapping[str, Mapping], log=print) -> 
             continue
         ws_of = {F0.FAMILY: tuple(ALL), arm: tuple(ALL)}
         vals = E186.score_values(F, [F0.FAMILY, arm], ws_of, stages)
+        lost = [k for k in F0.HOLDS_PANELS if len((vals['pv'].get(arm) or {}).get(k, {})) < len(ALL)]
+        if arm not in vals['mega'] or lost:
+            raise RuntimeError(f"{arm}: step 2's reads are done in the reads table but did not load (megamat on the "
+                               f"eight wirings {'loaded' if arm in vals['mega'] else 'not loaded'}; panels short: "
+                               f"{lost}); the NFS client may still hold a cached 'not found': run the score again later")
         bb = E186.bars(F, stages, vals)
         guard = dict(mega=vals['g_mega'], panels=vals['g_pv'], spreads=bb['g_spreads'])
         apl = pd.concat([F.apl16_rows(v).assign(name=v) for v in (F0.FAMILY, arm)], ignore_index=True)
