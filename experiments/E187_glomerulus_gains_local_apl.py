@@ -319,6 +319,20 @@ def lock_path() -> Path:
     return out_dir() / LOCK_NAME
 
 
+def fresh(*dirs: Path) -> None:
+    """Makes the NFS client fetch each folder's attributes again (close-to-open: opening a folder revalidates it), so
+    that a file another host wrote since is found and not a cached 'not found'. atlas mounts the shared directory with
+    acdirmin=acdirmax=1800: a lookup that missed stayed missed for up to 30 min there, and the score of 06:35
+    (2026-12-15) did not see step 2's 13 control reads that its score of 06:10 had looked up before they existed. A
+    folder that cannot be opened is passed over."""
+    for d in dirs:
+        try:
+            fd = os.open(str(d), os.O_RDONLY | os.O_DIRECTORY)
+        except OSError:
+            continue
+        os.close(fd)
+
+
 def _host() -> str:
     return socket.gethostname().split('.')[0]
 
@@ -799,6 +813,7 @@ def identity_state(context: str, lock: Optional[Mapping] = None) -> str:
     if context == ONE:
         return _e183().identity_state(BASE)
     lock = lock if lock is not None else require_lock(check_git=False)
+    fresh(out_dir())
     rec = ((_read_json(identity_path()).get('contexts') or {}).get(context)) or {}
     if not rec or rec.get('lock_sha256') not in _lock_chain(lock):
         return 'missing'
@@ -809,7 +824,8 @@ def identity_state(context: str, lock: Optional[Mapping] = None) -> str:
 # the reads
 
 def reads_table() -> pd.DataFrame:
-    """Every lane's reads_<host>_<lane>.csv, the last row per tag."""
+    """Every lane's reads_<host>_<lane>.csv, the last row per tag (the folder made `fresh` first)."""
+    fresh(out_dir())
     fs = [pd.read_csv(f) for f in sorted(out_dir().glob('reads_*.csv'))]
     if not fs:
         return pd.DataFrame(columns=['tag'])
@@ -935,6 +951,7 @@ def part_read(lane: str, step: str = '1', arms: Optional[Sequence[str]] = None, 
     _same_arms(lock)
     if step == '3':
         raise NotImplementedError("step 3's reads go into the lock by amendment once the score lists a specific mover")
+    fresh(out_dir())
     jobs = planned_reads(step, arms, _read_json(step2_listing_path()), lock.get('missing_bases'))
     states = {c: identity_state(c, lock) for c in sorted({ARMS[a].context for a, _ in jobs})}
     if any(v == 'failed' for v in states.values()):
@@ -1262,10 +1279,32 @@ def step3_arms(rows: Sequence[Mapping]) -> List[str]:
     return [r['arm'] for r in sorted(c, key=lambda r: float(r['d_stage']))][:STEP3_MAX]
 
 
+def arms_with_reads(done: set) -> List[str]:
+    """The arms (bases aside) with at least one read done (`done`: the reads table's tags), in ARMS' order: the only ones
+    the score looks up, so that it leaves no cached 'not found' for a read not made yet (`fresh`)."""
+    return [a for a, s in ARMS.items() if s.role != 'base'
+            and any(read_tag(a, w) in done for w in context_wirings(s.context))]
+
+
+def unloaded(done: set, vals: Mapping[str, Mapping[str, Mapping]]) -> List[str]:
+    """The reads done (in `done`) that the score could not load (pure): per arm with reads, T's tags when all four are
+    done and its values hold none of T, and the hemibrain wiring's when done and not in its values."""
+    T = _t_wirings()
+    out = []
+    for a in arms_with_reads(done):
+        got = vals.get(a) or {}
+        ws = context_wirings(ARMS[a].context)
+        if all(read_tag(a, w) in done for w in T) and not all(w in got for w in T):
+            out += [read_tag(a, w) for w in T if w not in got]
+        out += [read_tag(a, w) for w in ws if w not in T and read_tag(a, w) in done and w not in got]
+    return out
+
+
 def load_variant_run(pt, claw_after: bool = False):
-    """A read's run for E136's score functions, None if absent or read under another lock than the committed one or
-    with other profiles."""
+    """A read's run for E136's score functions (the read folders made `fresh` first), None if absent or read under
+    another lock than the committed one or with other profiles."""
     from kcq import stage_readings as R
+    fresh(*read_dirs())
     try:
         run = R.load_step3_run(read_tag(pt.arm, pt.wiring, pt.panel), dirs=read_dirs())
     except (FileNotFoundError, ValueError):
@@ -1292,7 +1331,9 @@ def part_score(log=print) -> dict:
     fam = F0.FAMILY
     one_names = sorted({g for g in list(GAINS) + list(CONTROL_OF.values()) if g not in OWN_GAINS})
     bases = {c: f'{c}-base' for c in CONTEXTS}
-    mine = [a for a in ARMS if ARMS[a].role != 'base']
+    every = [a for a in ARMS if ARMS[a].role != 'base']
+    done = set(reads_table()['tag'].astype(str))
+    mine = arms_with_reads(done)
     vals, level, common, co = {}, {}, {}, {}
     with _family_module() as F, F.paths(out=out_dir()):
         loaders = {**{n: E183.load_variant_run for n in one_names}, **{b: load_base_run for b in bases.values()},
@@ -1326,12 +1367,17 @@ def part_score(log=print) -> dict:
         finally:
             for n in loaders:
                 F.VARIANT_LOADERS.pop(n, None)
+    miss = unloaded(done, vals)
+    if miss:
+        raise RuntimeError(f"{len(miss)} reads done in the reads table did not load: {miss[:8]}; the NFS client may still "
+                           f"hold a cached 'not found' for them (atlas mounts the shared directory with acdirmax=1800 "
+                           f"s), or a run file is missing: run the score again later, nothing written")
     Tv = lambda d: {w: d[w] for w in T if w in d}
     rows, by = [], {}
-    for a in mine:
+    for a in every:
         spec = ARMS[a]
         r = dict(arm=a, context=spec.context, gain=spec.gain, step=spec.step, role=spec.role,
-                 gain_words=GAIN_WORDS[spec.gain], scored=a in level)
+                 gain_words=GAIN_WORDS[spec.gain], read=a in mine, scored=a in level)
         base = fam if spec.context == ONE else bases[spec.context]
         if a in level and base in level:
             r.update(stage_error=level[a]['stage'], stage_error_base=level[base]['stage'],

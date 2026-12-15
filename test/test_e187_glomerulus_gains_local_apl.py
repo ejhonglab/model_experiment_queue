@@ -344,3 +344,52 @@ def test_lock_rewrite_refused_once_reads_exist(monkeypatch, tmp_path):
 def test_lock_json_of_arms_round_trips():
     assert json.loads(json.dumps(M._arms_json())) == M._arms_json()
     assert M._arms_json()['L0-C-aplbouton-d1']['control'] == ['L0-P-aplbouton-d1']
+
+
+# ---------------------------------------------------------------------------
+# the NFS lookups (the score of 2026-12-15 06:35 on atlas did not see step 2's 13 control reads)
+
+def test_fresh_opens_each_folder(monkeypatch, tmp_path):
+    opened = []
+    real_open = M.os.open
+
+    def spy(path, flags, *a):
+        opened.append((path, flags))
+        return real_open(path, flags, *a)
+    monkeypatch.setattr(M.os, 'open', spy)
+    (tmp_path / 'a').mkdir()
+    M.fresh(tmp_path / 'a', tmp_path / 'missing')                # a folder that cannot be opened is passed over
+    assert [p for p, _ in opened] == [str(tmp_path / 'a'), str(tmp_path / 'missing')]
+    assert all(f & M.os.O_DIRECTORY for _, f in opened)
+
+
+def test_loader_and_reads_table_freshen_first(monkeypatch):
+    from kcq import stage_readings as R
+    calls = []
+    monkeypatch.setattr(M, 'fresh', lambda *d: calls.append(('fresh', tuple(map(str, d)))))
+
+    def load(tag, dirs=None):
+        calls.append(('load', tag))
+        raise FileNotFoundError(tag)
+    monkeypatch.setattr(R, 'load_step3_run', load)
+    pt = SimpleNamespace(arm='L0-Pr-kcapl-d1', panel='megamat', wiring='P3', half='held')
+    assert M.load_variant_run(pt) is None
+    assert calls == [('fresh', tuple(map(str, M.read_dirs()))), ('load', 'L0-Pr-kcapl-d1_megamat_P3')]
+    calls.clear()
+    M.reads_table()
+    assert calls == [('fresh', (str(M.out_dir()),))]
+
+
+def test_the_score_looks_up_only_arms_with_reads_and_refuses_unloaded_ones():
+    done = {M.read_tag('L0-Cr-kcapl-d1', w) for w in T + ('real',)}
+    done |= {M.read_tag('G-Pr-kcapl-d1', w) for w in ('P3', 'P4')}
+    done |= {M.read_tag('one-Pr-kcapl-d1', w) for w in T}
+    assert M.arms_with_reads(done) == ['L0-Cr-kcapl-d1', 'G-Pr-kcapl-d1', 'one-Pr-kcapl-d1']
+    assert 'L0-Pr-kcapl-d1' not in M.arms_with_reads(done)        # no lookup of a control not read yet
+    got = {w: dict(stage=1.0) for w in T}
+    vals = {'L0-Cr-kcapl-d1': dict(got, real=dict(stage=1.0)), 'G-Pr-kcapl-d1': {}, 'one-Pr-kcapl-d1': dict(got)}
+    assert M.unloaded(done, vals) == []                           # G-Pr half read: nothing to score yet
+    vals['one-Pr-kcapl-d1'] = {}                                  # read on all of T, not loaded (the 06:35 case)
+    vals['L0-Cr-kcapl-d1'] = dict(got)                            # its hemibrain read not loaded
+    assert sorted(M.unloaded(done, vals)) == sorted([M.read_tag('one-Pr-kcapl-d1', w) for w in T]
+                                                    + [M.read_tag('L0-Cr-kcapl-d1', 'real')])
