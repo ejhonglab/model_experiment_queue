@@ -1,0 +1,1266 @@
+{
+ "experiment": "E186_apl_plasticity_rule",
+ "script": "experiments/E186_apl_plasticity_rule.py",
+ "entry": "experiment_priorities.md item E186 (notes/E186_entry_planner.md, planned by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-14 11:09; approved by Tom 2026-12-14 in hal's terminal: \"yes, have a planner write it up\")",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-14 11:09",
+ "spec_note": "notes/E186_entry_planner.md",
+ "canonical_name": "a plasticity rule for APL's weights onto the KCs: whether a KC's own activity, run to a steady state, makes the family's breadth weighting",
+ "family": "C2's breadth-2 APL-effect fit (E67) on E72 part B's eight wirings, each at its own fit (E83), at the half-second pulse; APL->KC the counted claw weights (E83's wnorm['wAPLKC']) times ((b + 1) / mean(b + 1)) ** 2",
+ "wirings": {
+  "S": [
+   "real",
+   "P1",
+   "P2",
+   "M1"
+  ],
+  "T": [
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ]
+ },
+ "factor": "one number per KC multiplying its counted APL->KC claw weights in the place of the family's; KC->APL, APL->bouton, bouton->APL, KC-KC and the thresholds stay the family's",
+ "experiences": {
+  "A": [
+   "megamat|2h @ -3",
+   "megamat|IaA @ -3",
+   "megamat|pa @ -3",
+   "megamat|2-but @ -3",
+   "megamat|eb @ -3",
+   "megamat|ep @ -3",
+   "megamat|6al @ -3",
+   "megamat|t2h @ -3",
+   "megamat|1-8ol @ -3",
+   "megamat|1-5ol @ -3",
+   "megamat|1-6ol @ -3",
+   "megamat|ms @ -3",
+   "validation2|-aPine @ -1.5",
+   "validation2|euc @ -1.75",
+   "validation2|paa @ -4",
+   "validation2|B-myr @ -2"
+  ],
+  "B": [
+   "megamat|2h @ -3",
+   "megamat|IaA @ -3",
+   "megamat|pa @ -3",
+   "megamat|2-but @ -3",
+   "megamat|eb @ -3",
+   "megamat|ep @ -3",
+   "megamat|aa @ -3",
+   "megamat|va @ -3",
+   "megamat|B-cit @ -3",
+   "megamat|Lin @ -3",
+   "megamat|6al @ -3",
+   "megamat|t2h @ -3",
+   "megamat|1-8ol @ -3",
+   "megamat|1-5ol @ -3",
+   "megamat|1-6ol @ -3",
+   "megamat|benz @ -3",
+   "megamat|ms @ -3",
+   "validation2|+pul @ -2",
+   "validation2|menth @ -3",
+   "validation2|long @ -2",
+   "validation2|sab @ -3",
+   "validation2|-bCar @ -3",
+   "validation2|-aPine @ -1.5",
+   "validation2|euc @ -1.75",
+   "validation2|2-mib @ -4",
+   "validation2|geos @ -4",
+   "validation2|guai @ -3",
+   "validation2|mchav @ -3",
+   "validation2|PEA @ -4",
+   "validation2|paa @ -4",
+   "validation2|bbenz @ -2",
+   "validation2|B-myr @ -2",
+   "validation2|ger @ -2",
+   "validation2|1-3ol @ -3",
+   "validation2|1p3one @ -5",
+   "validation2|1o3one @ -4",
+   "validation2|EtOct @ -2",
+   "validation2|2-mba @ -3",
+   "validation2|Z4-7al @ -4",
+   "kiwi|EtOH @ -2",
+   "kiwi|IAol @ -3.6",
+   "kiwi|IaA @ -3.7",
+   "kiwi|ea @ -4.2",
+   "kiwi|eb @ -3.5",
+   "kiwi|kmix0 @ 0",
+   "kiwi|kmix-1 @ 0",
+   "kiwi|kmix-2 @ 0",
+   "control|ms @ -3",
+   "control|va @ -3",
+   "control|fur @ -4",
+   "control|2h @ -5",
+   "control|1o3ol @ -3",
+   "control|cmix0 @ 0",
+   "control|cmix-1 @ 0",
+   "control|cmix-2 @ 0"
+  ],
+  "n": {
+   "A": 16,
+   "B": 55
+  },
+  "leave_out": {
+   "B-without-megamat": [
+    "validation2|+pul @ -2",
+    "validation2|menth @ -3",
+    "validation2|long @ -2",
+    "validation2|sab @ -3",
+    "validation2|-bCar @ -3",
+    "validation2|-aPine @ -1.5",
+    "validation2|euc @ -1.75",
+    "validation2|2-mib @ -4",
+    "validation2|geos @ -4",
+    "validation2|guai @ -3",
+    "validation2|mchav @ -3",
+    "validation2|PEA @ -4",
+    "validation2|paa @ -4",
+    "validation2|bbenz @ -2",
+    "validation2|B-myr @ -2",
+    "validation2|ger @ -2",
+    "validation2|1-3ol @ -3",
+    "validation2|1p3one @ -5",
+    "validation2|1o3one @ -4",
+    "validation2|EtOct @ -2",
+    "validation2|2-mba @ -3",
+    "validation2|Z4-7al @ -4",
+    "kiwi|EtOH @ -2",
+    "kiwi|IAol @ -3.6",
+    "kiwi|ea @ -4.2",
+    "control|fur @ -4",
+    "control|1o3ol @ -3"
+   ],
+   "B-without-validation2": [
+    "megamat|2h @ -3",
+    "megamat|IaA @ -3",
+    "megamat|pa @ -3",
+    "megamat|2-but @ -3",
+    "megamat|eb @ -3",
+    "megamat|ep @ -3",
+    "megamat|aa @ -3",
+    "megamat|va @ -3",
+    "megamat|B-cit @ -3",
+    "megamat|Lin @ -3",
+    "megamat|6al @ -3",
+    "megamat|t2h @ -3",
+    "megamat|1-8ol @ -3",
+    "megamat|1-5ol @ -3",
+    "megamat|1-6ol @ -3",
+    "megamat|benz @ -3",
+    "megamat|ms @ -3",
+    "kiwi|EtOH @ -2",
+    "kiwi|IAol @ -3.6",
+    "kiwi|IaA @ -3.7",
+    "kiwi|ea @ -4.2",
+    "kiwi|eb @ -3.5",
+    "kiwi|kmix0 @ 0",
+    "kiwi|kmix-1 @ 0",
+    "kiwi|kmix-2 @ 0",
+    "control|ms @ -3",
+    "control|va @ -3",
+    "control|fur @ -4",
+    "control|2h @ -5",
+    "control|1o3ol @ -3",
+    "control|cmix0 @ 0",
+    "control|cmix-1 @ 0",
+    "control|cmix-2 @ 0"
+   ],
+   "B-without-mixtures": [
+    "megamat|pa @ -3",
+    "megamat|2-but @ -3",
+    "megamat|ep @ -3",
+    "megamat|aa @ -3",
+    "megamat|B-cit @ -3",
+    "megamat|Lin @ -3",
+    "megamat|6al @ -3",
+    "megamat|t2h @ -3",
+    "megamat|1-8ol @ -3",
+    "megamat|1-5ol @ -3",
+    "megamat|1-6ol @ -3",
+    "megamat|benz @ -3",
+    "validation2|+pul @ -2",
+    "validation2|menth @ -3",
+    "validation2|long @ -2",
+    "validation2|sab @ -3",
+    "validation2|-bCar @ -3",
+    "validation2|-aPine @ -1.5",
+    "validation2|euc @ -1.75",
+    "validation2|2-mib @ -4",
+    "validation2|geos @ -4",
+    "validation2|guai @ -3",
+    "validation2|mchav @ -3",
+    "validation2|PEA @ -4",
+    "validation2|paa @ -4",
+    "validation2|bbenz @ -2",
+    "validation2|B-myr @ -2",
+    "validation2|ger @ -2",
+    "validation2|1-3ol @ -3",
+    "validation2|1p3one @ -5",
+    "validation2|1o3one @ -4",
+    "validation2|EtOct @ -2",
+    "validation2|2-mba @ -3",
+    "validation2|Z4-7al @ -4"
+   ],
+   "B-without-apl16": [
+    "megamat|aa @ -3",
+    "megamat|va @ -3",
+    "megamat|B-cit @ -3",
+    "megamat|Lin @ -3",
+    "megamat|benz @ -3",
+    "validation2|+pul @ -2",
+    "validation2|menth @ -3",
+    "validation2|long @ -2",
+    "validation2|sab @ -3",
+    "validation2|-bCar @ -3",
+    "validation2|2-mib @ -4",
+    "validation2|geos @ -4",
+    "validation2|guai @ -3",
+    "validation2|mchav @ -3",
+    "validation2|PEA @ -4",
+    "validation2|bbenz @ -2",
+    "validation2|ger @ -2",
+    "validation2|1-3ol @ -3",
+    "validation2|1p3one @ -5",
+    "validation2|1o3one @ -4",
+    "validation2|EtOct @ -2",
+    "validation2|2-mba @ -3",
+    "validation2|Z4-7al @ -4",
+    "kiwi|EtOH @ -2",
+    "kiwi|IAol @ -3.6",
+    "kiwi|ea @ -4.2",
+    "control|va @ -3",
+    "control|fur @ -4",
+    "control|1o3ol @ -3"
+   ]
+  },
+  "rule": "A: the APL16 input; B: E161's odors on hand; 'B-without-<panel>': B without the panel's stimuli by E161's kept_stimuli (B2's rule)"
+ },
+ "odors_on_hand": [
+  {
+   "key": "megamat|2h @ -3",
+   "session": "megamat",
+   "odor": "2h @ -3",
+   "model_odor": "2h @ -3",
+   "abbrev": "2h",
+   "inputs": "megamat+apl16"
+  },
+  {
+   "key": "megamat|IaA @ -3",
+   "session": "megamat",
+   "odor": "IaA @ -3",
+   "model_odor": "IaA @ -3",
+   "abbrev": "IaA",
+   "inputs": "megamat+apl16"
+  },
+  {
+   "key": "megamat|pa @ -3",
+   "session": "megamat",
+   "odor": "pa @ -3",
+   "model_odor": "pa @ -3",
+   "abbrev": "pa",
+   "inputs": "megamat+apl16"
+  },
+  {
+   "key": "megamat|2-but @ -3",
+   "session": "megamat",
+   "odor": "2-but @ -3",
+   "model_odor": "2-but @ -3",
+   "abbrev": "2-but",
+   "inputs": "megamat+apl16"
+  },
+  {
+   "key": "megamat|eb @ -3",
+   "session": "megamat",
+   "odor": "eb @ -3",
+   "model_odor": "eb @ -3",
+   "abbrev": "eb",
+   "inputs": "megamat+apl16"
+  },
+  {
+   "key": "megamat|ep @ -3",
+   "session": "megamat",
+   "odor": "ep @ -3",
+   "model_odor": "ep @ -3",
+   "abbrev": "ep",
+   "inputs": "megamat+apl16"
+  },
+  {
+   "key": "megamat|aa @ -3",
+   "session": "megamat",
+   "odor": "aa @ -3",
+   "model_odor": "aa @ -3",
+   "abbrev": "aa",
+   "inputs": "megamat"
+  },
+  {
+   "key": "megamat|va @ -3",
+   "session": "megamat",
+   "odor": "va @ -3",
+   "model_odor": "va @ -3",
+   "abbrev": "va",
+   "inputs": "megamat"
+  },
+  {
+   "key": "megamat|B-cit @ -3",
+   "session": "megamat",
+   "odor": "B-cit @ -3",
+   "model_odor": "B-cit @ -3",
+   "abbrev": "B-cit",
+   "inputs": "megamat"
+  },
+  {
+   "key": "megamat|Lin @ -3",
+   "session": "megamat",
+   "odor": "Lin @ -3",
+   "model_odor": "Lin @ -3",
+   "abbrev": "Lin",
+   "inputs": "megamat"
+  },
+  {
+   "key": "megamat|6al @ -3",
+   "session": "megamat",
+   "odor": "6al @ -3",
+   "model_odor": "6al @ -3",
+   "abbrev": "6al",
+   "inputs": "megamat+apl16"
+  },
+  {
+   "key": "megamat|t2h @ -3",
+   "session": "megamat",
+   "odor": "t2h @ -3",
+   "model_odor": "t2h @ -3",
+   "abbrev": "t2h",
+   "inputs": "megamat+apl16"
+  },
+  {
+   "key": "megamat|1-8ol @ -3",
+   "session": "megamat",
+   "odor": "1-8ol @ -3",
+   "model_odor": "1-8ol @ -3",
+   "abbrev": "1-8ol",
+   "inputs": "megamat+apl16"
+  },
+  {
+   "key": "megamat|1-5ol @ -3",
+   "session": "megamat",
+   "odor": "1-5ol @ -3",
+   "model_odor": "1-5ol @ -3",
+   "abbrev": "1-5ol",
+   "inputs": "megamat+apl16"
+  },
+  {
+   "key": "megamat|1-6ol @ -3",
+   "session": "megamat",
+   "odor": "1-6ol @ -3",
+   "model_odor": "1-6ol @ -3",
+   "abbrev": "1-6ol",
+   "inputs": "megamat+apl16"
+  },
+  {
+   "key": "megamat|benz @ -3",
+   "session": "megamat",
+   "odor": "benz @ -3",
+   "model_odor": "benz @ -3",
+   "abbrev": "benz",
+   "inputs": "megamat"
+  },
+  {
+   "key": "megamat|ms @ -3",
+   "session": "megamat",
+   "odor": "ms @ -3",
+   "model_odor": "ms @ -3",
+   "abbrev": "ms",
+   "inputs": "megamat+apl16"
+  },
+  {
+   "key": "validation2|+pul @ -2",
+   "session": "validation2",
+   "odor": "+pul @ -2",
+   "model_odor": "+pul @ -2",
+   "abbrev": "+pul",
+   "inputs": "validation2"
+  },
+  {
+   "key": "validation2|menth @ -3",
+   "session": "validation2",
+   "odor": "menth @ -3",
+   "model_odor": "menth @ -3",
+   "abbrev": "menth",
+   "inputs": "validation2"
+  },
+  {
+   "key": "validation2|long @ -2",
+   "session": "validation2",
+   "odor": "long @ -2",
+   "model_odor": "long @ -2",
+   "abbrev": "long",
+   "inputs": "validation2"
+  },
+  {
+   "key": "validation2|sab @ -3",
+   "session": "validation2",
+   "odor": "sab @ -3",
+   "model_odor": "sab @ -3",
+   "abbrev": "sab",
+   "inputs": "validation2"
+  },
+  {
+   "key": "validation2|-bCar @ -3",
+   "session": "validation2",
+   "odor": "-bCar @ -3",
+   "model_odor": "-bCar @ -3",
+   "abbrev": "-bCar",
+   "inputs": "validation2"
+  },
+  {
+   "key": "validation2|-aPine @ -1.5",
+   "session": "validation2",
+   "odor": "-aPine @ -1.5",
+   "model_odor": "-aPine @ -1.5",
+   "abbrev": "-aPine",
+   "inputs": "validation2+apl16"
+  },
+  {
+   "key": "validation2|euc @ -1.75",
+   "session": "validation2",
+   "odor": "euc @ -1.75",
+   "model_odor": "euc @ -1.75",
+   "abbrev": "euc",
+   "inputs": "validation2+apl16"
+  },
+  {
+   "key": "validation2|2-mib @ -4",
+   "session": "validation2",
+   "odor": "2-mib @ -4",
+   "model_odor": "2-mib @ -4",
+   "abbrev": "2-mib",
+   "inputs": "validation2"
+  },
+  {
+   "key": "validation2|geos @ -4",
+   "session": "validation2",
+   "odor": "geos @ -4",
+   "model_odor": "geos @ -4",
+   "abbrev": "geos",
+   "inputs": "validation2"
+  },
+  {
+   "key": "validation2|guai @ -3",
+   "session": "validation2",
+   "odor": "guai @ -3",
+   "model_odor": "guai @ -3",
+   "abbrev": "guai",
+   "inputs": "validation2"
+  },
+  {
+   "key": "validation2|mchav @ -3",
+   "session": "validation2",
+   "odor": "mchav @ -3",
+   "model_odor": "mchav @ -3",
+   "abbrev": "mchav",
+   "inputs": "validation2"
+  },
+  {
+   "key": "validation2|PEA @ -4",
+   "session": "validation2",
+   "odor": "PEA @ -4",
+   "model_odor": "PEA @ -4",
+   "abbrev": "PEA",
+   "inputs": "validation2"
+  },
+  {
+   "key": "validation2|paa @ -4",
+   "session": "validation2",
+   "odor": "paa @ -4",
+   "model_odor": "paa @ -4",
+   "abbrev": "paa",
+   "inputs": "validation2+apl16"
+  },
+  {
+   "key": "validation2|bbenz @ -2",
+   "session": "validation2",
+   "odor": "bbenz @ -2",
+   "model_odor": "bbenz @ -2",
+   "abbrev": "bbenz",
+   "inputs": "validation2"
+  },
+  {
+   "key": "validation2|B-myr @ -2",
+   "session": "validation2",
+   "odor": "B-myr @ -2",
+   "model_odor": "B-myr @ -2",
+   "abbrev": "B-myr",
+   "inputs": "validation2+apl16"
+  },
+  {
+   "key": "validation2|ger @ -2",
+   "session": "validation2",
+   "odor": "ger @ -2",
+   "model_odor": "ger @ -2",
+   "abbrev": "ger",
+   "inputs": "validation2"
+  },
+  {
+   "key": "validation2|1-3ol @ -3",
+   "session": "validation2",
+   "odor": "1-3ol @ -3",
+   "model_odor": "1-3ol @ -3",
+   "abbrev": "1-3ol",
+   "inputs": "validation2"
+  },
+  {
+   "key": "validation2|1p3one @ -5",
+   "session": "validation2",
+   "odor": "1p3one @ -5",
+   "model_odor": "1p3one @ -5",
+   "abbrev": "1p3one",
+   "inputs": "validation2"
+  },
+  {
+   "key": "validation2|1o3one @ -4",
+   "session": "validation2",
+   "odor": "1o3one @ -4",
+   "model_odor": "1o3one @ -4",
+   "abbrev": "1o3one",
+   "inputs": "validation2"
+  },
+  {
+   "key": "validation2|EtOct @ -2",
+   "session": "validation2",
+   "odor": "EtOct @ -2",
+   "model_odor": "EtOct @ -2",
+   "abbrev": "EtOct",
+   "inputs": "validation2"
+  },
+  {
+   "key": "validation2|2-mba @ -3",
+   "session": "validation2",
+   "odor": "2-mba @ -3",
+   "model_odor": "2-mba @ -3",
+   "abbrev": "2-mba",
+   "inputs": "validation2"
+  },
+  {
+   "key": "validation2|Z4-7al @ -4",
+   "session": "validation2",
+   "odor": "Z4-7al @ -4",
+   "model_odor": "Z4-7al @ -4",
+   "abbrev": "Z4-7al",
+   "inputs": "validation2"
+  },
+  {
+   "key": "kiwi|EtOH @ -2",
+   "session": "kiwi",
+   "odor": "EtOH @ -2",
+   "model_odor": "EtOH @ -2",
+   "abbrev": "EtOH",
+   "inputs": "mixtures"
+  },
+  {
+   "key": "kiwi|IAol @ -3.6",
+   "session": "kiwi",
+   "odor": "IAol @ -3.6",
+   "model_odor": "IAol @ -3.6",
+   "abbrev": "IAol",
+   "inputs": "mixtures"
+  },
+  {
+   "key": "kiwi|IaA @ -3.7",
+   "session": "kiwi",
+   "odor": "IaA @ -3.7",
+   "model_odor": "IaA @ -3.7",
+   "abbrev": "IaA",
+   "inputs": "mixtures"
+  },
+  {
+   "key": "kiwi|ea @ -4.2",
+   "session": "kiwi",
+   "odor": "ea @ -4.2",
+   "model_odor": "ea @ -4.2",
+   "abbrev": "ea",
+   "inputs": "mixtures"
+  },
+  {
+   "key": "kiwi|eb @ -3.5",
+   "session": "kiwi",
+   "odor": "eb @ -3.5",
+   "model_odor": "eb @ -3.5",
+   "abbrev": "eb",
+   "inputs": "mixtures"
+  },
+  {
+   "key": "kiwi|kmix0 @ 0",
+   "session": "kiwi",
+   "odor": "kmix0 @ 0",
+   "model_odor": "kmix0 @ 0",
+   "abbrev": "kmix0",
+   "inputs": "mixtures"
+  },
+  {
+   "key": "kiwi|kmix-1 @ 0",
+   "session": "kiwi",
+   "odor": "kmix-1 @ 0",
+   "model_odor": "kmix-1 @ 0",
+   "abbrev": "kmix-1",
+   "inputs": "mixtures"
+  },
+  {
+   "key": "kiwi|kmix-2 @ 0",
+   "session": "kiwi",
+   "odor": "kmix-2 @ 0",
+   "model_odor": "kmix-2 @ 0",
+   "abbrev": "kmix-2",
+   "inputs": "mixtures"
+  },
+  {
+   "key": "control|ms @ -3",
+   "session": "control",
+   "odor": "ms @ -3",
+   "model_odor": "ms-control @ -3",
+   "abbrev": "ms",
+   "inputs": "mixtures"
+  },
+  {
+   "key": "control|va @ -3",
+   "session": "control",
+   "odor": "va @ -3",
+   "model_odor": "va-control @ -3",
+   "abbrev": "va",
+   "inputs": "mixtures"
+  },
+  {
+   "key": "control|fur @ -4",
+   "session": "control",
+   "odor": "fur @ -4",
+   "model_odor": "fur @ -4",
+   "abbrev": "fur",
+   "inputs": "mixtures"
+  },
+  {
+   "key": "control|2h @ -5",
+   "session": "control",
+   "odor": "2h @ -5",
+   "model_odor": "2h @ -5",
+   "abbrev": "2h",
+   "inputs": "mixtures"
+  },
+  {
+   "key": "control|1o3ol @ -3",
+   "session": "control",
+   "odor": "1o3ol @ -3",
+   "model_odor": "1o3ol @ -3",
+   "abbrev": "1o3ol",
+   "inputs": "mixtures"
+  },
+  {
+   "key": "control|cmix0 @ 0",
+   "session": "control",
+   "odor": "cmix0 @ 0",
+   "model_odor": "cmix0 @ 0",
+   "abbrev": "cmix0",
+   "inputs": "mixtures"
+  },
+  {
+   "key": "control|cmix-1 @ 0",
+   "session": "control",
+   "odor": "cmix-1 @ 0",
+   "model_odor": "cmix-1 @ 0",
+   "abbrev": "cmix-1",
+   "inputs": "mixtures"
+  },
+  {
+   "key": "control|cmix-2 @ 0",
+   "session": "control",
+   "odor": "cmix-2 @ 0",
+   "model_odor": "cmix-2 @ 0",
+   "abbrev": "cmix-2",
+   "inputs": "mixtures"
+  }
+ ],
+ "pass_": {
+  "model": "the family at the wiring's fit (E83's saved_fit), built once per experience (E134's build_family on the experience's input), APL->KC set in place each pass",
+  "a": "a KC's spike count summed over the experience with APL on",
+  "count": "the experience's response count (two or more spikes), held at the family's own, read once through the same path at the family's factors and the fit's scales"
+ },
+ "rules": {
+  "G": {
+   "target": "((a + 1) / mean(a + 1)) ** 2",
+   "exponent": 2.0,
+   "step": "log f <- (1 - step) log f + step log target",
+   "hold": "the one APL factor of E139's hold (APL->KC, KC->APL and bouton->APL tied) bisected at every pass from the previous pass's"
+  },
+  "V": {
+   "form": "Vogels et al. 2011: rises while a > theta, falls while a < theta",
+   "step": "f <- clip(c * f * (a + 1) ** step, 0, the family's largest factor on the wiring)",
+   "hold": "c bisected at every pass so that the pass holds the count, the APL scales at the fit's; theta + 1 = c ** (-1 / step)",
+   "first_c": "(the mean a of the pass before + 1) ** (-step)"
+  }
+ },
+ "step": 0.2,
+ "start": "every factor 1 (the counted synapses)",
+ "settled": {
+  "share": 0.01,
+  "run": 10,
+  "max_passes": 300,
+  "rule": "under 0.01 of APL's weight onto KCs changes hands between consecutive passes (half the summed absolute change of the KCs' shares), ten passes running, each pass's count held"
+ },
+ "hold": {
+  "bracket": [
+   0.1,
+   10.0
+  ],
+  "step": 1.25,
+  "tied": [
+   "wAPLKC_scale",
+   "wKCAPL_scale",
+   "wPNAPL_scale"
+  ],
+  "tol": 0.005,
+  "iters": 20,
+  "e161_form": "E139",
+  "e161_hold": {
+   "tied_on": [
+    "wAPLKC_scale",
+    "wKCAPL_scale",
+    "wPNAPL_scale"
+   ],
+   "thr_bracket": [
+    0.1,
+    10.0
+   ],
+   "thr_step": 1.1,
+   "apl_bracket": [
+    0.1,
+    10.0
+   ],
+   "apl_step": 1.25
+  }
+ },
+ "part_u": {
+  "wiring": "P3",
+  "experience": "A",
+  "starts": [
+   "counted",
+   "family"
+  ],
+  "half_step": 0.1,
+  "tol": 0.02,
+  "rule": "a rule's three settled states agree within 0.02 of APL's weight (pairwise shares changing hands); if not, the rule is read from both starts"
+ },
+ "form_n": {
+  "drive": "E161's drive tables of record: a KC's mean summed claw input in the response window with APL off over the experience's stimuli (E161's kc_drive, kind 'win')",
+  "exponents": [
+   1.0,
+   2.0
+  ]
+ },
+ "controls": {
+  "ceilings": {
+   "C100": 100.0,
+   "C10": 10.0
+  },
+  "rule": "min(f, R * min f) on the family's factors",
+  "X1": "exponent 1",
+  "identity_ceiling": 1000000.0
+ },
+ "zero_factor": 0.001,
+ "arms": {
+  "G-A": {
+   "name": "G-A",
+   "kind": "rule",
+   "experience": "A",
+   "rule": "G",
+   "exponent": null,
+   "ceiling": null,
+   "start": "counted",
+   "leave_out": false,
+   "role": "arm",
+   "description": "rule G, growth with the KC's own activity (the family's formula on a with APL on), iterated to a steady state over experience A"
+  },
+  "G-B": {
+   "name": "G-B",
+   "kind": "rule",
+   "experience": "B",
+   "rule": "G",
+   "exponent": null,
+   "ceiling": null,
+   "start": "counted",
+   "leave_out": false,
+   "role": "arm",
+   "description": "rule G, growth with the KC's own activity (the family's formula on a with APL on), iterated to a steady state over experience B"
+  },
+  "V-A": {
+   "name": "V-A",
+   "kind": "rule",
+   "experience": "A",
+   "rule": "V",
+   "exponent": null,
+   "ceiling": null,
+   "start": "counted",
+   "leave_out": false,
+   "role": "arm",
+   "description": "rule V, a common target (Vogels et al. 2011), iterated to a steady state over experience A"
+  },
+  "V-B": {
+   "name": "V-B",
+   "kind": "rule",
+   "experience": "B",
+   "rule": "V",
+   "exponent": null,
+   "ceiling": null,
+   "start": "counted",
+   "leave_out": false,
+   "role": "arm",
+   "description": "rule V, a common target (Vogels et al. 2011), iterated to a steady state over experience B"
+  },
+  "N1-A": {
+   "name": "N1-A",
+   "kind": "form",
+   "experience": "A",
+   "rule": null,
+   "exponent": 1.0,
+   "ceiling": null,
+   "start": "counted",
+   "leave_out": false,
+   "role": "arm",
+   "description": "form N, (d / mean d) ** 1, d the KC's drive over experience A with APL off"
+  },
+  "N2-A": {
+   "name": "N2-A",
+   "kind": "form",
+   "experience": "A",
+   "rule": null,
+   "exponent": 2.0,
+   "ceiling": null,
+   "start": "counted",
+   "leave_out": false,
+   "role": "arm",
+   "description": "form N, (d / mean d) ** 2, d the KC's drive over experience A with APL off"
+  },
+  "N1-B": {
+   "name": "N1-B",
+   "kind": "form",
+   "experience": "B",
+   "rule": null,
+   "exponent": 1.0,
+   "ceiling": null,
+   "start": "counted",
+   "leave_out": false,
+   "role": "arm",
+   "description": "form N, (d / mean d) ** 1, d the KC's drive over experience B with APL off"
+  },
+  "N2-B": {
+   "name": "N2-B",
+   "kind": "form",
+   "experience": "B",
+   "rule": null,
+   "exponent": 2.0,
+   "ceiling": null,
+   "start": "counted",
+   "leave_out": false,
+   "role": "arm",
+   "description": "form N, (d / mean d) ** 2, d the KC's drive over experience B with APL off"
+  },
+  "C100": {
+   "name": "C100",
+   "kind": "control",
+   "experience": null,
+   "rule": null,
+   "exponent": 2.0,
+   "ceiling": 100.0,
+   "start": "counted",
+   "leave_out": false,
+   "role": "arm",
+   "description": "the family's factors with the largest held to 100 times the smallest"
+  },
+  "C10": {
+   "name": "C10",
+   "kind": "control",
+   "experience": null,
+   "rule": null,
+   "exponent": 2.0,
+   "ceiling": 10.0,
+   "start": "counted",
+   "leave_out": false,
+   "role": "arm",
+   "description": "the family's factors with the largest held to 10 times the smallest"
+  },
+  "X1": {
+   "name": "X1",
+   "kind": "control",
+   "experience": null,
+   "rule": null,
+   "exponent": 1.0,
+   "ceiling": null,
+   "start": "counted",
+   "leave_out": false,
+   "role": "arm",
+   "description": "the family's form at exponent 1"
+  },
+  "Gf-A": {
+   "name": "Gf-A",
+   "kind": "rule",
+   "experience": "A",
+   "rule": "G",
+   "exponent": null,
+   "ceiling": null,
+   "start": "family",
+   "leave_out": false,
+   "role": "second start",
+   "description": "rule G, growth with the KC's own activity (the family's formula on a with APL on), iterated to a steady state over experience A, from the family's factors"
+  },
+  "Gf-B": {
+   "name": "Gf-B",
+   "kind": "rule",
+   "experience": "B",
+   "rule": "G",
+   "exponent": null,
+   "ceiling": null,
+   "start": "family",
+   "leave_out": false,
+   "role": "second start",
+   "description": "rule G, growth with the KC's own activity (the family's formula on a with APL on), iterated to a steady state over experience B, from the family's factors"
+  },
+  "Vf-A": {
+   "name": "Vf-A",
+   "kind": "rule",
+   "experience": "A",
+   "rule": "V",
+   "exponent": null,
+   "ceiling": null,
+   "start": "family",
+   "leave_out": false,
+   "role": "second start",
+   "description": "rule V, a common target (Vogels et al. 2011), iterated to a steady state over experience A, from the family's factors"
+  },
+  "Vf-B": {
+   "name": "Vf-B",
+   "kind": "rule",
+   "experience": "B",
+   "rule": "V",
+   "exponent": null,
+   "ceiling": null,
+   "start": "family",
+   "leave_out": false,
+   "role": "second start",
+   "description": "rule V, a common target (Vogels et al. 2011), iterated to a steady state over experience B, from the family's factors"
+  },
+  "G-BL": {
+   "name": "G-BL",
+   "kind": "rule",
+   "experience": "B",
+   "rule": "G",
+   "exponent": null,
+   "ceiling": null,
+   "start": "counted",
+   "leave_out": true,
+   "role": "twin",
+   "description": "rule G, growth with the KC's own activity (the family's formula on a with APL on), iterated to a steady state over experience B, the read panel's stimuli left out"
+  },
+  "V-BL": {
+   "name": "V-BL",
+   "kind": "rule",
+   "experience": "B",
+   "rule": "V",
+   "exponent": null,
+   "ceiling": null,
+   "start": "counted",
+   "leave_out": true,
+   "role": "twin",
+   "description": "rule V, a common target (Vogels et al. 2011), iterated to a steady state over experience B, the read panel's stimuli left out"
+  },
+  "N1-BL": {
+   "name": "N1-BL",
+   "kind": "form",
+   "experience": "B",
+   "rule": null,
+   "exponent": 1.0,
+   "ceiling": null,
+   "start": "counted",
+   "leave_out": true,
+   "role": "twin",
+   "description": "form N, (d / mean d) ** 1, d the KC's drive over experience B with APL off, the read panel's stimuli left out"
+  },
+  "N2-BL": {
+   "name": "N2-BL",
+   "kind": "form",
+   "experience": "B",
+   "rule": null,
+   "exponent": 2.0,
+   "ceiling": null,
+   "start": "counted",
+   "leave_out": true,
+   "role": "twin",
+   "description": "form N, (d / mean d) ** 2, d the KC's drive over experience B with APL off, the read panel's stimuli left out"
+  },
+  "F": {
+   "name": "F",
+   "kind": "identity",
+   "experience": null,
+   "rule": null,
+   "exponent": 2.0,
+   "ceiling": null,
+   "start": "counted",
+   "leave_out": false,
+   "role": "identity",
+   "description": "the family's factors (part I)"
+  },
+  "N0-A": {
+   "name": "N0-A",
+   "kind": "form",
+   "experience": "A",
+   "rule": null,
+   "exponent": 0.0,
+   "ceiling": null,
+   "start": "counted",
+   "leave_out": false,
+   "role": "identity",
+   "description": "form N at exponent 0, K0 (part I)"
+  },
+  "CL": {
+   "name": "CL",
+   "kind": "identity",
+   "experience": null,
+   "rule": null,
+   "exponent": 2.0,
+   "ceiling": 1000000.0,
+   "start": "counted",
+   "leave_out": false,
+   "role": "identity",
+   "description": "a ceiling above the largest factor, the family (part I)"
+  }
+ },
+ "step1_arms": [
+  "G-A",
+  "G-B",
+  "V-A",
+  "V-B",
+  "N1-A",
+  "N2-A",
+  "N1-B",
+  "N2-B",
+  "C100",
+  "C10",
+  "X1"
+ ],
+ "rule_arms": [
+  "G-A",
+  "G-B",
+  "V-A",
+  "V-B"
+ ],
+ "form_arms": [
+  "N1-A",
+  "N2-A",
+  "N1-B",
+  "N2-B"
+ ],
+ "control_arms": [
+  "C100",
+  "C10",
+  "X1"
+ ],
+ "second_start": {
+  "G-A": "Gf-A",
+  "G-B": "Gf-B",
+  "V-A": "Vf-A",
+  "V-B": "Vf-B"
+ },
+ "twins": {
+  "G-B": "G-BL",
+  "V-B": "V-BL",
+  "N1-B": "N1-BL",
+  "N2-B": "N2-BL"
+ },
+ "read": "one arm on one wiring with one panel's input, from the family's saved run on that panel and wiring (E161's start_point), both response counts held at that run's own by E139's hold (E161's hold_arm)",
+ "steps": {
+  "step0": "no simulation (part_step0)",
+  "I": "on P3: the family's factors through the reads' path return its saved megamat and APL16 runs with 0 differing counts; a pass over A returns the family's saved APL16 run; a pass over B returns a pass over A on their stimuli; a ceiling above the largest factor returns the family's factors; form N at exponent 0 returns E161's K0 reads",
+  "U": "P3, experience A: G and V from the family's factors and at half the step",
+  "step1": "T's four wirings: the 16 steady states, then the eleven arms on megamat and on the APL16 input: 88 reads",
+  "step2": "gated, at most five arms (STATEMENTS): validation2 and the mixtures on T, its factors and all four panels on S; up to 120 reads",
+  "step3": "for an arm on B carrying (a) or (b): its factors made again with the read panel's stimuli left out, read on megamat and the APL16 input on T"
+ },
+ "share_readings": {
+  "megamat/kc_soma": [
+   "mega",
+   "kc_soma"
+  ],
+  "validation2/k": [
+   "panels",
+   [
+    "validation2",
+    "validation2",
+    "on"
+   ]
+  ],
+  "apl16/on": [
+   "panels",
+   [
+    "apl16",
+    "apl16",
+    "on"
+   ]
+  ]
+ },
+ "step2_readings": [
+  "megamat/kc_soma",
+  "apl16/on"
+ ],
+ "step2_max": 5,
+ "thresholds": {
+  "work": 0.8,
+  "part_of_work": 0.5,
+  "under_half_at_most": 2,
+  "reaches": 0.8,
+  "part_of_the_way": 0.4,
+  "experience_on": 6
+ },
+ "classes": {
+  "e139": "E139's classes on the gate as E161 scored them ('holds', 'megamat only', 'one stage at another's cost', 'strength at another view's cost', 'does not improve'), on the eight wirings with all four panels; no class outside a band, at a bound of the hold, or unsettled",
+  "free_on_the_gate": "E171's: neither megamat's stage error, nor a stage's, nor a held-out panel's strength error above the family's by more than its bar (E171_score's `free_on_the_gate`, eight wirings)",
+  "does_the_work": "the mean share of the weighting's work over the eight wirings is 0.8 or more at each of the three readings, and under 0.5 on at most two wirings at any",
+  "does_part_of_it": "the mean share over the eight wirings is 0.5 or more at megamat's and at the APL16 somata",
+  "reaches_the_family": "the way to the family's weights is 0.8 or more for the Gini and for H90's share (means)",
+  "part_of_the_way": "the way to the family's weights is 0.4 or more for both",
+  "tail_is_idle": "C100 does the weighting's work and is free on the gate",
+  "experience_matters": "a rule's arms on A and on B differ by more than the bar over all views, at megamat's or at the APL16 somata, on six of eight wirings"
+ },
+ "outcomes": {
+  "rule": "the first of (z), (a), (b), (c), (d) that applies, read on G, V and N; the others beside",
+  "z": "An identity fails (1 in 20). It stops.",
+  "a": "A rule reproduces the weighting (1 in 10): an arm reaches the family's weights, does the weighting's work and is free on the gate. It goes to Tom and Yang. No base is named.",
+  "b": "A rule makes another weighting that does the work (3 in 10): an arm does the weighting's work and is free on the gate, or holds, without the family's weights. A refit under it needs Tom's and Yang's word.",
+  "c": "(c) No rule does the work, and the tail is idle (3 in 10).",
+  "d": "(d) No rule does the work, and the work needs the tail (1 in 4).",
+  "e": "The experience: each rule on A against B, and whether B keeps the APL16 somata (B1 0.046, B2 0.170; bar 0.031).",
+  "f": "The exponent and the range each rule reaches, and form N against the family and B1.",
+  "g": "The order of the KCs: the share of the family's H silent with APL on (the family's 0.90), odors per KC.",
+  "h": "The co-response at megamat's somata (the family's 2.85, K0's 3.52, the flies' 1.93) and the APL effect.",
+  "i": "A rule that does not settle, or settles in two places: no class, and the letter does not wait on it."
+ },
+ "expectations": {
+  "G": "does 0.4 to 0.8 of the work with a largest factor of 10 to 30",
+  "V": "does under 0.5 of the work",
+  "N2": "does 0.6 to 0.9 of the work",
+  "C100": "does 0.8 or more",
+  "C10": "does 0.5 to 0.8",
+  "X1": "does 0.7 to 0.95"
+ },
+ "gate_bars": {
+  "megamat": 0.02,
+  "pn_dendrite": 0.045,
+  "pn_bouton": 0.015,
+  "kc_claw": 0.017,
+  "kc_soma": 0.057,
+  "validation2": 0.038,
+  "cmix": 0.027,
+  "apl16_on": 0.051,
+  "apl16_off": 0.09
+ },
+ "on_record": {
+  "names": [
+   "K0",
+   "KP1",
+   "KP2",
+   "B1",
+   "B2"
+  ],
+  "table": {
+   "family": {
+    "megamat_stage": 0.918,
+    "bar": 0.02,
+    "all_views_megamat_soma": 1.04,
+    "all_views_validation2": 1.164,
+    "all_views_apl16_on": 0.875,
+    "coresponse_megamat": 2.85,
+    "pattern_apl_effect": 0.056
+   },
+   "K0": {
+    "megamat_stage": 0.01,
+    "all_views_megamat_soma": 0.38,
+    "all_views_validation2": 0.314,
+    "all_views_apl16_on": 0.453,
+    "coresponse_megamat": 3.52,
+    "pattern_apl_effect": 0.077
+   },
+   "KP1": {
+    "megamat_stage": 0.003,
+    "all_views_megamat_soma": 0.479,
+    "all_views_validation2": 0.328,
+    "all_views_apl16_on": 0.504,
+    "coresponse_megamat": 3.7,
+    "pattern_apl_effect": 0.077
+   },
+   "B1": {
+    "megamat_stage": 0.002,
+    "all_views_megamat_soma": 0.029,
+    "all_views_validation2": -0.112,
+    "all_views_apl16_on": 0.046,
+    "coresponse_megamat": 2.93,
+    "pattern_apl_effect": 0.064
+   },
+   "B2": {
+    "megamat_stage": 0.008,
+    "all_views_megamat_soma": 0.122,
+    "all_views_validation2": 0.06,
+    "all_views_apl16_on": 0.17,
+    "coresponse_megamat": 3.08,
+    "pattern_apl_effect": 0.08
+   },
+   "flies": {
+    "coresponse_megamat": 1.93,
+    "pattern_apl_effect_floor": 0.029
+   }
+  },
+  "source": "E161's reads (its loader and lock)"
+ },
+ "after_e183": "The gain screen's score (E183, megamat on T) changes no arm, class or threshold: K0 with the rebuilt weighting and K0 with the eight join the arms on record. The planner's chances: (c) 9 in 20 and (d) 1 in 10 if either stands in; (c) 1 in 5 and (d) 7 in 20 if neither does. The entry goes back to a planner before part I only if Tom and Yang put a stand-in in the weighting's place.",
+ "statements": [
+  "The steps are taken in log factor: G's log f <- 0.8 log f + 0.2 log ((a + 1) / mean(a + 1)) ** 2 (the geometric form of 'moves toward', even on the factors' four decades); V's f <- clip(c * f * (a + 1) ** 0.2, 0, the family's largest factor). The fixed points are those of any damped step; part U's half step checks it.",
+  "Rule V's target is held, not set: c, one multiplier common to the KCs in each pass's step, is bisected so that the pass holds the experience's count with the APL scales at the fit's (theta + 1 = c ** (-1 / step)); the first bisection starts at theta = the mean a of the pass before. V's factors never reach 0 exactly; 'at zero' counts a factor under 1e-3, a thousandth of the counted synapses'.",
+  "The count is held at every pass by bisection (E139's bracket 0.1 to 10 and step 1.25; E69's 20 iterations), from the previous pass's factor, so a settled pass costs one simulation. Pass 0 of G is held likewise from the fit's scales; pass 0 of V runs its start at the fit's scales (nothing to step from yet; held when the start is the family's).",
+  "'Settled' asks the count held at each of the ten passes (hit, or within E136's HOLD_TOL 0.005 and not at a bound). The steady state is the last pass's factors; its a is that pass's.",
+  "A rule arm is read only once its steady state on that wiring is settled; an unsettled one is not read, has no class and is listed under (i).",
+  "Where part U finds a rule's steady state not single, the rule's arms on both experiences are read from the family's start as well (Gf-A, Gf-B, Vf-A, Vf-B) on the wirings its arms are read on.",
+  "Step 0's one step from the family's saved APL-on runs is taken on experience A only (the APL16 run at the fit's scales, which is a pass at the family's factors); the panels' saved runs behind B are each held at their own parameters, so B has no such run. V's preview takes theta at that run's mean a.",
+  "The range controls are a ceiling: min(f, R * min f) per wiring (the family's smallest factor, b = 0, stays). 'The narrowest range control' is the one with the smallest mean over T of its largest over smallest factor.",
+  "Step 2's five: the arms with no failed hold on two or more T wirings whose mean share on T is 0.5 or more at megamat's and at the APL16 somata; the narrowest passing range control takes a slot first, then rules and form N by the smaller of their two shares, then the other passing controls likewise.",
+  "'The tail is idle' is read on C100. Where C100 is not read on S because it lost its slot to rules and form N while C10 (inside C100's range) is, C10 doing the work and free reads as idle a fortiori; C100 failing step 2's gate on T reads as not idle; otherwise it is 'not read'. An arm not read in step 2 does not do the work (its T mean was under 0.5 at a reading).",
+  "Step 3's twins: for each B arm carrying (a) or (b), its factors made again over B without the read panel's stimuli (E161's kept_stimuli), a steady state per read panel and T wiring for a rule; read on megamat and APL16 on T and reported beside its arm (their shares and gate on T); no class changes.",
+  "Weight statistics on each wiring: the Gini of the KCs' APL->KC weights (counted claw weights times the factor, summed per KC; kc_breadth_weighting_report's `gini`), the share on the family's H90 (`half_weight_set` at 0.9), the largest over the smallest factor, the KCs at zero and at the ceiling, and the least-squares slope of log factor on log(b + 1) over the KCs.",
+  "'The order of the KCs' (g): the share of the family's H (the fewest KCs holding half its weight on the wiring; 29 on the hemibrain) with no response (two or more spikes) to any APL16 odor with APL on in the arm's APL16 read.",
+  "The score reads E161's K0, KP1, KP2, B1 and B2 reads through E161's loader (its committed lock), and the family as E136 reads it."
+ ],
+ "measure": "strength by odor (E139's, E136's MEASURES['strength']); every view beside",
+ "spreads": {
+  "rule": "E161's: megamat's from the family's eight wirings against E136's held-out half, the held-out panels' from the family's eight wirings; checked against E139's classes.json within 1e-9",
+  "e139_values": {
+   "stage": 0.02009420132970331,
+   "downstream": 0.02346348073695513,
+   "pn_dendrite": 0.044949170589268055,
+   "pn_bouton": 0.01522125744029484,
+   "kc_claw": 0.016687626204099477,
+   "kc_soma": 0.05716554682314392,
+   "validation2/validation2/on": 0.03834033497983796,
+   "mixtures/cmix/on": 0.02715752732647803,
+   "apl16/apl16/on": 0.05135184917498621,
+   "apl16/apl16/off": 0.09016680704889314,
+   "mixtures/kmix/on": 0.11659674501484249
+  }
+ },
+ "e161_lock_sha256": "582579929ac585ce50af4cbbbd2a6708775128a806bba508ceaf8d9ce51f95ec",
+ "e161_lock_file_sha256": "fb58209888c0c364d3c5443f1fdc21f9845cd979494ed85dfb5cbacbcdffc658",
+ "realism": "the four bands for every APL16 read (E136's apl16_realism); any flag posted as 'Realism flag:'; per arm the largest factor over the smallest, the KCs at zero or at the ceiling, the hold's factor, the largest spike counts and the response rates by KC type",
+ "time": "2026-12-14 20:21",
+ "host": "hal",
+ "queue_commit": "60eb0c446bcb9d4663a6f3e2f3fbd0d085195a8e",
+ "queue_dirty": true,
+ "pyolfsysm_commit": "cde8ac3f25a4521cde33a62b987e46c966b16003",
+ "pyolfsysm_dirty": false,
+ "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+ "al_analysis_dirty": false,
+ "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+ "hong2p_dirty": false
+}

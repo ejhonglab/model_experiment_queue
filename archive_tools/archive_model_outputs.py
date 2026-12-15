@@ -223,6 +223,9 @@ PARAMS_TABLES = {
     # E181: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv and
     # score_*.csv tables are the reads' records and readings
     'E181_bound_and_depletion_terms': ('variants.csv',),
+    # E186: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv, steady/ and
+    # score_*.csv tables are the reads' records, the steady states and the readings
+    'E186_apl_plasticity_rule': ('variants.csv',),
 }
 
 # experiments whose step folders repeat their files' names: per folder pattern (fnmatch on the file's folder under
@@ -439,6 +442,16 @@ IN_PLACE = {
                                        '(results/E181_bound_and_depletion_terms/lock.json), the identities are '
                                        'records in results/E181_bound_and_depletion_terms/identity_<code '
                                        'digest>.json'),
+    'E186_apl_plasticity_rule': ('every read in read/ (tag <arm>_<panel>_<wiring>; the arm G-A, G-B, V-A or V-B, a '
+                                 'plasticity rule\'s steady state over the APL16 input (A) or the odors on hand (B), '
+                                 'Gf-A to Vf-B the same from the family\'s factors, G-BL, V-BL, N1-BL or N2-BL with the '
+                                 'read panel\'s stimuli left out, N1-A to N2-B the drive\'s form at exponent 1 or 2, '
+                                 'C100, C10 or X1 the range controls, F, N0-A or CL part I\'s identities; the panel '
+                                 'megamat, validation2, mixtures or apl16, the wiring real, P1 to P4 or M1 to M3), each '
+                                 'with <tag>_factors.parquet (every KC\'s factor on its counted APL->KC weights, the '
+                                 'family\'s, its breadth and threshold after the hold); the steady states (every KC\'s '
+                                 'factor, the passes\' traces) are records in results/E186_apl_plasticity_rule/steady/, '
+                                 'the definitions in its lock.json'),
 }
 # folders of outputs withheld from queue work (e.g. E97's withheld_2026-11-15/, built from connectome tables that queue
 # work does not use; CLAUDE.md, "Connectome data"): never copied, at any depth
