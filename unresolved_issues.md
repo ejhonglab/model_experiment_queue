@@ -8,6 +8,26 @@ directory's notes/ and are linked from here.
 
 ## Open
 
+### E183's permuted control P is nearly the profile it controls (found 2026-12-15 13:20, atlas's idle-host planner; checked by atlas)
+
+- **What:** P ("C permuted among the driven glomeruli", one draw, seed 183; results/E183_glomerulus_apl_screen/profiles/P.csv)
+  is a correct uniform draw that happens to be close to C. It has five fixed points and swaps VM2 with VM7d, whose values are
+  nearly equal (0.646 and 0.632). So C's three largest gains stay on DM2, VM2 and VM7d, and 21 of the 36 driven glomeruli keep
+  their value. atlas checked from the profile files: Pearson 0.62 over the 36 driven glomeruli (0.78 over all 54).
+  - The planner's read-only probe found that none of 2,000 uniform draws correlates that high, and that per-KC log factors
+    correlate at 0.87 on each T wiring, against 0.65 for a uniform draw on average.
+- **Affects, until a redraw is scored:**
+  - E183's site verdict at APL→KC, "not specific" against P-d2, and so its letter (c) rather than (b);
+  - E187's "not specific" for C reversed at KC→APL in three contexts, and so its letter (c) rather than (a);
+  - the sentences built on those in E183's and E187's notes and pages, their placement texts, the Summary and the Calyx page;
+  - add_to_reports/glomerulus_apl_weights_qna.md ("not the choice of glomeruli", "not by glomerulus", and the shuffled control's
+    table rows).
+- **Not affected:** E184's label draws (correlations 0.16 and 0.07 with the ridge profile); E183's random eights, drawn outside
+  E14's eight; the verdict at APL→bouton, which rests on its cost.
+- **Done:** E188, "the permuted control of the per-glomerulus gains drawn again", was moved in first at 2026-12-15 13:2x. It reads
+  five independent permutations, kept only within ±0.25 of C, at both sites and doses.
+- **Remains:** E188's score, then the annotations and any restated letters, by a planner; then move this to Resolved.
+
 ### A score on atlas can miss reads written by other hosts: atlas's NFS mount caches "not found" for 30 min (found 2026-12-15 06:40, atlas's E187 code subagent)
 
 - **What:** atlas mounts tensor with acdirmin=acdirmax=1800 (and acregmin=acregmax=1800). If a score looks up a run file before
