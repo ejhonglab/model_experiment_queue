@@ -39,18 +39,25 @@ Arms (ARMS): waves 1 (14 arms, 56 reads) and 1b (25 arms, 100 reads) as the Seco
 arm on one of T's wirings with megamat's input, '<arm>_megamat_<wiring>'. Waves 1c, 2 and 3 are gated on wave 1's
 score, and their arms go into the lock (rewritten before any of their reads) when the score names them. Amendment a1
 (AMENDMENTS, 2026-12-14 15:47) adds wave 'a1': F-P-aplkc-d2 and F-X8a-aplkc-x4, the controls of F-C-aplkc-d2 and
-F-E-aplkc-x4 (AMENDMENT_CONTROLS), 8 reads.
+F-E-aplkc-x4 (AMENDMENT_CONTROLS), 8 reads. Amendment a2 (2026-12-14 23:04; the gate reading of 22:58, step 3's one
+ungated item) adds no arm: it reads F-E-aplkc-x2 and F-E-aplbouton-x2 on the APL16 input and then on validation2 on T
+(16 reads, '<arm>_apl16_<wiring>', '<arm>_validation2_<wiring>'), and X8a at the same site and dose at validation2 for
+an arm whose validation2 error falls by more than half the bar (a2_listing.json; at most 8 more), through E184's
+panel path (`hold_and_run_on`) from the family's saved runs on those panels (PANEL_READS, the lock's 'panel_reads').
 
 Parts (CLI `--part`):
 - lock: experiments/E183_lock.json and results/.../lock.json, byte-identical (`lock_contents`); commit it before any
   read; `--allow-missing NAME ...` locks with step 0's profiles not yet written (their arms refuse until the lock is
   written again with them, which keeps every other entry);
 - identity (part I): the family (and K0 beside) through the new path with every score 0 on P3: 0 differing counts and
-  responses against its saved megamat run, both holds at factor 1;
-- read: `--lane <host>-<n> --wave 1|1b [--arms ...] [--reverse] [--max-rss-gb G]` (exit 75 once the memory passes G
-  after a read, for a supervisor to restart the lane); `--wave 1c|2|3` refuses until their arms are locked;
+  responses against its saved megamat run, both holds at factor 1; `--panel validation2|apl16` the family through
+  amendment a2's panel path against its saved run on that panel (identity_<panel>_P3.json), which a2's reads wait on;
+- read: `--lane <host>-<n> --wave 1|1b|a1 [--arms ...] [--reverse] [--max-rss-gb G]` (exit 75 once the memory passes G
+  after a read, for a supervisor to restart the lane); `--wave 1c|2|3` refuses until their arms are locked; `--wave
+  a2 [--reverse]` amendment a2's reads (`part_read_a2`);
 - score: the classes of the entry on T against the held-out half (`part_score`); score_arms.csv, score_sites.csv,
-  score.json;
+  score.json; `--wave a2` amendment a2's classes beside them (`part_score_a2`): score_a2.json, score_a2_arms.csv,
+  score_a2_validation2.csv, score_a2_apl16.csv;
 - list: every planned read with its state.
 
 Outputs: results/E183_glomerulus_apl_screen/ (profiles/, lock.json, identity_P3.json, reads_<host>_<lane>.csv,
@@ -64,6 +71,11 @@ Usage (from the repository root):
     OMP_NUM_THREADS=16 OMP_THREAD_LIMIT=16 MALLOC_ARENA_MAX=4 PYTHONUNBUFFERED=1 nice -n 10 ./venv/bin/python -u \\
         -m experiments.E183_glomerulus_apl_screen --part read --wave 1 --lane <host>-<n> [--reverse] [--max-rss-gb 20]
     ./venv/bin/python -u -m experiments.E183_glomerulus_apl_screen --part score
+    OMP_NUM_THREADS=8 OMP_THREAD_LIMIT=8 MALLOC_ARENA_MAX=4 PYTHONUNBUFFERED=1 nice -n 10 ./venv/bin/python -u \\
+        -m experiments.E183_glomerulus_apl_screen --part identity --panel validation2    # and --panel apl16
+    OMP_NUM_THREADS=16 OMP_THREAD_LIMIT=16 MALLOC_ARENA_MAX=4 PYTHONUNBUFFERED=1 nice -n 10 ./venv/bin/python -u \\
+        -m experiments.E183_glomerulus_apl_screen --part read --wave a2 --lane <host>-a2 [--reverse] [--max-rss-gb 14]
+    ./venv/bin/python -u -m experiments.E183_glomerulus_apl_screen --part score --wave a2
 """
 from __future__ import annotations
 
@@ -271,7 +283,31 @@ AMENDMENTS: Tuple[dict, ...] = (
               "planned by a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-14 22:40): no arm survives "
               "for step 2 or step 3, and step 3's one ungated item runs, the eight at validation2."),
          gates=("the classes 'the eight move validation2' and 'specific' (against X8a) of F-E-aplkc-x2 and "
-                "F-E-aplbouton-x2 at validation2; step 1's classes and verdicts, and every read made, do not change")),
+                "F-E-aplbouton-x2 at validation2; step 1's classes and verdicts, and every read made, do not change"),
+         source=("experiment_priorities.md, E183's Status, the bullet 'atlas 2026-12-14 22:58: the gates of waves 1c, 2 "
+                 "and 3' (planned by a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-14 22:40); its "
+                 "items on step 3, as written"),
+         spec=(
+               ('**Step 3, the panels, does not run for a surviving arm.** Its one ungated item runs: the eight at '
+                'validation2 (the Second addendum, design item 8).'),
+               ("**The eight's arms:** E at APL\u2192KC \xd72 (megamat +0.006) and E at APL\u2192bouton \xd72 "
+                '(megamat +0.046; the co-response\'s error 5.30 to 4.82). "Best" is read as the two with a control '
+                "on record at their site and dose. The gate's quantity does not order the eight's arms: the three "
+                'lowest are within 0.003.'),
+               ("**The eight's reads:** the APL16 input on T first (8 reads: the four bands and the APL-effect "
+                'statistics; a flag is posted as "Realism flag:" and the arm is still read), then validation2 on T '
+                '(8 reads). X8a at the same site and dose at validation2 on T (4 reads an arm) is read only for an '
+                'arm whose validation2 error falls by more than half its bar.'),
+               ('**The eight\'s classes:** "the eight move validation2" when validation2\'s KC-soma error (strength '
+                "by odor, E136's panel score) on T is under the family's on the same wirings by more than its bar, "
+                '0.038, and twice its standard error. "Specific" when it is under X8a\'s by more than the bar. The '
+                "co-response at validation2's baseline somata is read beside."),
+               ("**What it opens:** nothing by itself. Megamat's stage error chooses, and no arm of the eight "
+                "lowers it. A move that is specific goes to Tom with megamat's null beside it. Otherwise the eight "
+                'are closed on their clean panel too. The screen completes when these reads are scored.'),
+               ('Every APL16 number involves paa, euc and -aPine, whose model input is the ORN data within 1 log10 '
+                "unit of the flies' concentrations."),
+         )),
 )
 GATED_WAVES: Tuple[str, ...] = ('1c', '2', '3')
 
@@ -820,15 +856,19 @@ def load_profiles(names: Sequence[str], lock: Optional[Mapping] = None) -> Dict[
     return out
 
 
-def run_read(arm: str, wiring: str, lock: Optional[Mapping] = None, label: str = 'E183') -> dict:
+def run_read(arm: str, wiring: str, lock: Optional[Mapping] = None, label: str = 'E183', panel: str = PANEL) -> dict:
     """One read without claiming or saving: the arm's weights (`arm_weights` on `base_weights`, the profiles checked
-    against `lock` when given) through `hold_and_run`; adds 'weights', 'base_weights', 'W' and 'factor_record'."""
+    against `lock` when given) through `hold_and_run` (on another panel, amendment a2's, `hold_and_run_on`); adds
+    'weights', 'base_weights', 'W' and 'factor_record'."""
     spec = ARMS[arm]
-    tag = read_tag(arm, wiring)
+    tag = read_tag(arm, wiring, panel)
     bw, W = base_weights(spec.base, wiring)
     profs = load_profiles(sorted({p.profile for p in spec.parts}), lock)
     w, rec = arm_weights(spec, bw, W, profs)
-    rr = hold_and_run(spec.base, wiring, w, label=f'{label} {tag}')
+    if panel == PANEL:
+        rr = hold_and_run(spec.base, wiring, w, label=f'{label} {tag}')
+    else:
+        rr = hold_and_run_on(spec.base, wiring, panel, w, label=f'{label} {tag}')
     rr.update(weights=w, base_weights=bw, W=W, factor_record=rec)
     return rr
 
@@ -974,33 +1014,37 @@ def factors_tables(wiring: str, rr: Mapping) -> Tuple[pd.DataFrame, pd.DataFrame
     return tab, bt
 
 
-def read_coresponse(rr: Mapping, tag: str, wiring: str) -> dict:
-    """The co-response at megamat's somata of a read's run in memory (E136's `in_memory_run`, E161's `coresponse`: of
-    record and at matched response rates); {'co_failed': why} if it cannot be read."""
+def read_coresponse(rr: Mapping, tag: str, wiring: str, panel: str = PANEL, reading: str = CO_READING) -> dict:
+    """The co-response at megamat's somata (or `reading` on `panel`) of a read's run in memory (E136's `in_memory_run`,
+    E161's `coresponse`: of record and at matched response rates); {'co_failed': why} if it cannot be read."""
     E161 = _e161()
     try:
         with _family_module() as F:
-            run = F.in_memory_run(tag, rr['out'], rr['built'], dict(model='C2', wiring=wiring, panel=PANEL))
-        c = E161.coresponse(run, CO_READING, wiring)
+            run = F.in_memory_run(tag, rr['out'], rr['built'], dict(model='C2', wiring=wiring, panel=panel))
+        c = E161.coresponse(run, reading, wiring)
         return {f'co_{k}': float(v) for k, v in c.items() if isinstance(v, (int, float, np.floating))}
     except Exception as e:   # recorded; the score reads it again from the saved run
         return dict(co_failed=f'{type(e).__name__}: {e}'[:300])
 
 
-def save_read(arm: str, wiring: str, rr: Mapping, lane: str, lock: Mapping) -> dict:
+def save_read(arm: str, wiring: str, rr: Mapping, lane: str, lock: Mapping, panel: str = PANEL) -> dict:
     """A read's run saved in `read_dirs` (E134's step-3 layout) with <tag>_factors.parquet and <tag>_boutons.parquet
-    beside, its row in reads_<host>_<lane>.csv and its provenance in provenance_read_<host>_<lane>.json."""
+    beside, its row in reads_<host>_<lane>.csv and its provenance in provenance_read_<host>_<lane>.json; a read on
+    another panel (amendment a2's) records the amendment, and its co-response at validation2's baseline somata
+    (A2_CO_READING) where the panel is validation2."""
     from experiments import E136_stage_population_fit as F
     from experiments.E77_input_screen import frame_sha256
     from kcq import stage_readings as R
     E161 = _e161()
-    tag = read_tag(arm, wiring)
+    tag = read_tag(arm, wiring, panel)
     spec = ARMS[arm]
     out, hold, p, poff, built = rr['out'], rr['hold'], rr['params'], rr['params_off'], rr['built']
     t_off, t_on, f_off, f_on = rr['targets']
     tab, bt = factors_tables(wiring, rr)
     prof_sha = {n: lock['profiles'][n]['sha256'] for n in sorted({q.profile for q in spec.parts})}
-    info = dict(model='C2', wiring=wiring, panel=PANEL, reading='read', arm=arm, base=spec.base, wave=spec.wave,
+    amend = {} if panel == PANEL else dict(amendment=A2)
+    info = dict(model='C2', wiring=wiring, panel=panel, reading='read', arm=arm, base=spec.base, wave=spec.wave,
+                **amend,
                 spec=asdict(spec), params=p, params_off=poff, start_params=rr['start_params'],
                 start_run=rr['start_run'].tag, hold_form=E161.HOLD_FORM, factor_record=rr['factor_record'],
                 profiles_sha256=prof_sha,
@@ -1011,9 +1055,9 @@ def save_read(arm: str, wiring: str, rr: Mapping, lane: str, lock: Mapping) -> d
     for d in read_dirs():
         _put_parquet(tab, Path(d) / f'{tag}_factors.parquet')
         _put_parquet(bt, Path(d) / f'{tag}_boutons.parquet')
-    row = dict(tag=tag, arm=arm, base=spec.base, wave=spec.wave, role=spec.role,
+    row = dict(tag=tag, arm=arm, base=spec.base, wave=spec.wave, **amend, role=spec.role,
                sites='+'.join(q.site for q in spec.parts), profiles='+'.join(q.profile for q in spec.parts),
-               doses='+'.join(q.dose for q in spec.parts), panel=PANEL, wiring=wiring, hold_form=E161.HOLD_FORM,
+               doses='+'.join(q.dose for q in spec.parts), panel=panel, wiring=wiring, hold_form=E161.HOLD_FORM,
                **{k: float(v) for k, v in p.items()}, **{f'off_{k}': float(v) for k, v in poff.items()})
     for c in R.CONDITIONS:
         resp = out[c]['responses']
@@ -1029,7 +1073,8 @@ def save_read(arm: str, wiring: str, rr: Mapping, lane: str, lock: Mapping) -> d
                wAPLKC_sum_ratio=float(tab.wAPLKC_kc.sum() / tab.wAPLKC_kc_base.sum()),
                wKCAPL_sum_ratio=float(tab.wKCAPL_kc.sum() / tab.wKCAPL_kc_base.sum()),
                **{f'{c}_sha256': rr['built'].info['e183_weights_sha256'][c] for c in CELLS},
-               **read_coresponse(rr, tag, wiring),
+               **(read_coresponse(rr, tag, wiring) if panel == PANEL else
+                  read_coresponse(rr, tag, wiring, panel, A2_CO_READING) if panel == A2_SCORED_PANEL else {}),
                seconds=rr['seconds'], peak_rss_gb=rr['peak_rss_gb'], host=_host(), lane=lane, time=_now(),
                threads=os.environ.get('OMP_NUM_THREADS'), input_sha256=frame_sha256(built.orn),
                lock_sha256=lock['sha256'], profiles_sha256=json.dumps(prof_sha), **_commits())
@@ -1043,27 +1088,28 @@ def save_read(arm: str, wiring: str, rr: Mapping, lane: str, lock: Mapping) -> d
 
 
 def read(arm: str, wiring: str, lane: str, lock: Mapping, reclaim: bool = False,
-         done: Optional[set] = None) -> Optional[dict]:
+         done: Optional[set] = None, panel: str = PANEL) -> Optional[dict]:
     """One read, claimed by mkdir of results/.../claims/<tag>/ (E134's `claim`; None if done or claimed elsewhere;
-    released on failure): `run_read`, then `save_read`."""
+    released on failure): `run_read`, then `save_read`; on another panel than megamat under that panel's identity."""
     from experiments import E134_population_baseline as B
-    tag = read_tag(arm, wiring)
+    tag = read_tag(arm, wiring, panel)
     if done is not None and tag in done:
         return None
-    st = identity_state(ARMS[arm].base)
+    st = identity_state(ARMS[arm].base, panel)
     if st != 'exact':
-        raise RuntimeError(f'{tag}: the identity of base {ARMS[arm].base} on {IDENTITY_WIRING} is {st}')
+        raise RuntimeError(f'{tag}: the identity of base {ARMS[arm].base} on {IDENTITY_WIRING}'
+                           f'{"" if panel == PANEL else f" ({panel})"} is {st}')
     if not B.claim(tag, lane, reclaim, root=out_dir()):
         print(f'E183 {tag}: claimed by another process, skipped', flush=True)
         return None
     try:
         try:
-            rr = run_read(arm, wiring, lock)
+            rr = run_read(arm, wiring, lock, panel=panel)
         except DoseError as e:
             B.release(tag, root=out_dir())
             print(f'E183 {tag}: refused, {e}', flush=True)
             return None
-        row = save_read(arm, wiring, rr, lane, lock)
+        row = save_read(arm, wiring, rr, lane, lock, panel)
         print(f"E183 {tag}: {row['seconds']:.0f} s, peak {row['peak_rss_gb']} GB, rate on {row['rate_on']:.4f} / off "
               f"{row['rate_off']:.4f}, hold x{row['thr_factor']:.4g} / x{row['apl_factor']:.4g} in "
               f"{row['hold_n_sims']} simulations, co-response error {row.get('co_error', float('nan')):.3f}",
@@ -1115,7 +1161,8 @@ def part_read(lane: str, wave: str, arms: Optional[Sequence[str]] = None, wiring
 
 
 def part_list(log=print) -> pd.DataFrame:
-    """Every planned read of waves 1 and 1b with its state (done, claimed, waiting)."""
+    """Every planned read of the waves and of amendment a2 (its X8a reads as a2_listing.json lists them) with its state
+    (done, claimed, open)."""
     done = set(reads_table().tag)
     cdir = out_dir() / 'claims'
     claims = {p.name for p in cdir.glob('*')} if cdir.exists() else set()
@@ -1125,6 +1172,9 @@ def part_list(log=print) -> pd.DataFrame:
             t = read_tag(a, w)
             rows.append(dict(wave=wave, index=i, tag=t,
                              state='done' if t in done else 'claimed' if t in claims else 'open'))
+    for i, (a, p, w) in enumerate(a2_reads(_read_json(a2_listing_path()).get('arms') or {})):
+        t = read_tag(a, w, p)
+        rows.append(dict(wave=A2, index=i, tag=t, state='done' if t in done else 'claimed' if t in claims else 'open'))
     df = pd.DataFrame(rows)
     log(df.to_string(index=False))
     return df
@@ -1204,6 +1254,7 @@ def lock_contents(allow_missing: Sequence[str] = ()) -> dict:
         classes=CLASSES, screen_rule=SCREEN_RULE, outcomes=OUTCOMES, statements=list(STATEMENTS),
         open_points=list(OPEN_POINTS), amendments=list(AMENDMENTS),
         amendment_controls={a: list(c) for a, c in AMENDMENT_CONTROLS.items()},
+        panel_reads=panel_reads_contents(),
         locks=dict(e160=_sha256_file(E160.LOCK_COPY), e161=_sha256_file(E161.LOCK_PATH),
                    e171=_sha256_file(E171.LOCK_COPY)),
         time=_now(), host=_host(), **_commits())
@@ -1213,10 +1264,12 @@ def write_lock(allow_missing: Sequence[str] = ()) -> dict:
     """The definitions (`lock_contents`), written to experiments/E183_lock.json and results/.../lock.json with the same
     bytes; commit the first before any read. Written again once reads exist (to add a profile that was missing),
     every entry of the lock before it but the profiles, the time and the commits must be the same, and no profile it
-    held may change."""
+    held may change; an amendment's writing (`amended_only`) keeps every entry of the lock before it as it was
+    (`amended_lock`)."""
     rec = lock_contents(allow_missing)
     if LOCK_COPY.exists():
         old = json.loads(LOCK_COPY.read_text())
+        prev = _sha256_file(LOCK_COPY)
         keep = ('profiles', 'profiles_record', 'clean', 'time', 'host', 'spec_note', 'previous_lock_sha256')
         changed = sorted(k for k in set(old) | set(rec) if k not in keep and not k.endswith(('_commit', '_dirty'))
                          and json.dumps(old.get(k), default=_json_default, sort_keys=True)
@@ -1225,12 +1278,12 @@ def write_lock(allow_missing: Sequence[str] = ()) -> dict:
                 if r.get('sha256') and r['sha256'] != (rec['profiles'].get(n) or {}).get('sha256')]
         reads = reads_table()
         if len(reads) and changed and not lost and amended_only(old, rec):
-            rec.update(time=old.get('time'), host=old.get('host'), amended=_now(), amended_host=_host(),
-                       amended_queue_commit=rec.get('queue_commit'))
+            rec = amended_lock(old, rec, prev)
             changed = []
-        if len(reads) and (changed or lost):
+        elif len(reads) and (changed or lost):
             raise RuntimeError(f'reads exist and the new lock changes {changed} or the profiles {lost}')
-        rec['previous_lock_sha256'] = _sha256_file(LOCK_COPY)
+        else:
+            rec['previous_lock_sha256'] = prev
     text = json.dumps(rec, indent=1, default=_json_default) + '\n'
     LOCK_COPY.write_text(text)
     tmp = lock_path().with_name(f'.{LOCK_NAME}.{_host()}.{os.getpid()}.tmp')
@@ -1239,7 +1292,37 @@ def write_lock(allow_missing: Sequence[str] = ()) -> dict:
     return rec
 
 
-AMENDABLE: Tuple[str, ...] = ('arms', 'waves', 'n_reads', 'amendments', 'amendment_controls')
+AMENDABLE: Tuple[str, ...] = ('arms', 'waves', 'n_reads', 'amendments', 'amendment_controls', 'panel_reads')
+# an amendment's writing: when, where, the commits and the lock it was written over (amended_lock)
+AMENDMENT_WRITINGS = 'amendment_writings'
+
+
+def amended_lock(old: Mapping, new: Mapping, previous_sha256: str) -> dict:
+    """An amendment's lock: every entry of the lock before it (`old`) as it was, in its order (the same JSON, so the
+    same bytes), the amendable entries' additions from `new` after their old entries (AMENDABLE: new keys of a dict,
+    new items of a list), and the writing appended to 'amendment_writings' (its time, host, the amendments it adds,
+    the commits and the previous lock's sha256). The first amendment's writing also set 'amended', 'amended_host' and
+    'amended_queue_commit' (amendment a1), and they are set where absent."""
+    def js(x):
+        return json.loads(json.dumps(x, default=_json_default))
+    out = js(old)
+    for k in AMENDABLE:
+        o, n = out.get(k), js(new.get(k))
+        if isinstance(n, dict):
+            merged = dict(o or {})
+            merged.update({x: v for x, v in n.items() if x not in merged})
+            out[k] = merged
+        elif isinstance(n, list):
+            out[k] = list(o or []) + n[len(o or []):]
+    ids = [a.get('id') for a in (out.get('amendments') or [])[len(old.get('amendments') or []):]]
+    if 'amended' not in out:
+        out.update(amended=_now(), amended_host=_host(), amended_queue_commit=new.get('queue_commit'))
+    if 'previous_lock_sha256' not in out:
+        out['previous_lock_sha256'] = previous_sha256
+    w = dict(amendments=ids, time=_now(), host=_host(), previous_lock_sha256=previous_sha256,
+             **{k: v for k, v in new.items() if str(k).endswith(('_commit', '_dirty'))})
+    out[AMENDMENT_WRITINGS] = list(out.get(AMENDMENT_WRITINGS) or []) + [w]
+    return out
 
 
 def amended_only(old: Mapping, new: Mapping) -> bool:
@@ -1248,13 +1331,13 @@ def amended_only(old: Mapping, new: Mapping) -> bool:
     def js(x):
         return json.loads(json.dumps(x, default=_json_default))
     volatile = ('profiles', 'profiles_record', 'clean', 'time', 'host', 'spec_note', 'previous_lock_sha256', 'amended',
-                'amended_host', 'amended_queue_commit')
+                'amended_host', 'amended_queue_commit', AMENDMENT_WRITINGS)
     for k in set(old) | set(new):
         if k in volatile or k in AMENDABLE or k.endswith(('_commit', '_dirty')):
             continue
         if js(old.get(k)) != js(new.get(k)):
             return False
-    for k in ('arms', 'waves', 'n_reads', 'amendment_controls'):
+    for k in ('arms', 'waves', 'n_reads', 'amendment_controls', 'panel_reads'):
         o, n = js(old.get(k) or {}), js(new.get(k) or {})
         if any(key not in n or n[key] != v for key, v in o.items()):
             return False
@@ -1509,26 +1592,190 @@ def part_score(log=print) -> dict:
 # ---------------------------------------------------------------------------
 # amendment a2: the eight at validation2 and on the APL16 input (reads of locked arms on other panels)
 
+def _t_wirings() -> Tuple[str, ...]:
+    from experiments import E136_stage_population_fit as F
+    return tuple(F.T_WIRINGS)
+
+
 def a2_reads(listing: Optional[Mapping[str, Mapping]] = None,
              wirings: Optional[Sequence[str]] = None) -> List[Tuple[str, str, str]]:
     """(arm, panel, wiring) of amendment a2's reads in a forward lane's order: each arm of A2_ARMS on the APL16 input on
     T, then each on validation2 on T, then X8a at validation2 for each arm `listing` lists (`a2_listing`)."""
-    raise NotImplementedError
+    ws = _t_wirings() if wirings is None else tuple(wirings)
+    out = [(a, p, w) for p in A2_PANELS for a in A2_ARMS for w in ws]
+    for a in A2_ARMS:
+        if ((listing or {}).get(a) or {}).get('listed'):
+            out += [(A2_X8A[a], A2_SCORED_PANEL, w) for w in ws]
+    return out
+
+
+def panel_reads_contents(with_starts: bool = True) -> dict:
+    """The lock's 'panel_reads': PANEL_READS with each amendment's reads by tag (amendment a2: the 16 listed, and the
+    8 of X8a that its listing may add) and, with `with_starts`, the family's saved runs its reads start from on each
+    panel and wiring of T (E171's `start_of`: tag, source, the two counts, the files with their sha256)."""
+    def js(x):
+        return json.loads(json.dumps(x, default=_json_default))
+    ws = _t_wirings()
+    listed = [read_tag(a, w, p) for a, p, w in a2_reads(wirings=ws)]
+    x8a = [read_tag(A2_X8A[a], w, A2_SCORED_PANEL) for a in A2_ARMS for w in ws]
+    rec = dict(PANEL_READS[A2], wirings=list(ws), reads=listed, x8a_reads=x8a,
+               n_reads=dict(listed=len(listed), x8a_at_most=len(x8a)))
+    if with_starts:
+        E161, E171 = _e161(), _e171()
+        starts = {}
+        for p in A2_PANELS:
+            for w in ws:
+                _, run = E171.start_of('F', w, p)
+                off, on = E161.family_counts(run)
+                starts[f'F_{p}_{w}'] = dict(tag=run.tag, source=run.source, counts_off=off, counts_on=on,
+                                            files=run.files)
+        rec['starts'] = starts
+    return js({A2: rec})
+
+
+def _same_panel_reads(lock: Mapping) -> None:
+    """RuntimeError unless the lock holds amendment a2's panel reads as the code defines them (its saved starts
+    aside)."""
+    have = dict(((lock.get('panel_reads') or {}).get(A2)) or {})
+    have.pop('starts', None)
+    if not have:
+        raise RuntimeError("the lock holds no amendment a2 (panel_reads): write the lock again (--part lock) and "
+                           "commit it before any of its reads")
+    if have != panel_reads_contents(with_starts=False)[A2]:
+        raise RuntimeError("the lock's panel_reads for amendment a2 are not the code's")
+
+
+def a2_panel_scores(names: Sequence[str], wirings: Optional[Sequence[str]] = None) -> pd.DataFrame:
+    """E136's `score_panels` rows (the measure in force, strength by odor) of each name on `wirings` (T): the family
+    (E136's FAMILY, its saved runs) and E183's arms (their reads, through `load_variant_run`); empty where a name has
+    no panel read on every wiring."""
+    ws = _t_wirings() if wirings is None else tuple(wirings)
+    rows = []
+    with _family_module() as F, F.paths(out=out_dir()):
+        mine = [n for n in names if n in ARMS]
+        for n in mine:
+            F.register_variant(n, load_variant_run)
+        try:
+            for n in names:
+                rows.append(F.score_panels(n, wirings=ws))
+        finally:
+            for n in mine:
+                F.VARIANT_LOADERS.pop(n, None)
+    rows = [r for r in rows if len(r)]
+    return pd.concat(rows, ignore_index=True) if rows else pd.DataFrame(
+        columns=['arm', 'input', 'stage', 'panel', 'condition', 'wiring', 'error'])
+
+
+def panel_errors(rows: pd.DataFrame, name: str, key: Tuple[str, str, str] = (A2_SCORED_PANEL,) * 2 + ('on',),
+                 wirings: Optional[Sequence[str]] = None) -> Dict[str, float]:
+    """A name's KC-soma population error per wiring at (input, panel, condition) `key` from `a2_panel_scores`' rows
+    (validation2's by default)."""
+    ws = _t_wirings() if wirings is None else tuple(wirings)
+    if not len(rows):
+        return {}
+    inp, pan, cond = key
+    x = rows[(rows['arm'] == name) & (rows['input'] == inp) & (rows['panel'] == pan) & (rows['condition'] == cond)
+             & rows['wiring'].astype(str).isin(ws)]
+    return {str(r.wiring): float(r.error) for r in x.itertuples()}
+
+
+def a2_listing_path() -> Path:
+    return out_dir() / 'a2_listing.json'
 
 
 def a2_listing(write: bool = True, log=print) -> Dict[str, dict]:
-    """Per arm of A2_ARMS whose four validation2 reads are in: its validation2 KC-soma error on T against the family's on
-    the same wirings (E136's `score_panels`), and whether X8a at its site and dose is listed (a fall of more than
-    A2_LIST_BAR). Kept in a2_listing.json: an arm's entry, once written, is not written again."""
-    raise NotImplementedError
+    """Per arm of A2_ARMS whose four validation2 reads are in: its validation2 KC-soma error on T against the
+    family's on the same wirings (E136's `score_panels`), and whether X8a at its site and dose is listed (a fall of
+    more than A2_LIST_BAR). Kept in a2_listing.json: an arm's entry, once written, is not written again."""
+    from experiments import E136_stage_population_fit as F0
+    ws = _t_wirings()
+    arms = dict(_read_json(a2_listing_path()).get('arms') or {})
+    done = set(reads_table()['tag'].astype(str))
+    todo = [a for a in A2_ARMS if a not in arms and all(read_tag(a, w, A2_SCORED_PANEL) in done for w in ws)]
+    if not todo:
+        return arms
+    rows = a2_panel_scores([F0.FAMILY, *todo], ws)
+    fam = panel_errors(rows, F0.FAMILY, wirings=ws)
+    try:
+        lock_sha = require_lock(check_git=False)['sha256']
+    except PermissionError:
+        lock_sha = None
+    new = {}
+    for a in todo:
+        v = panel_errors(rows, a, wirings=ws)
+        if len(v) < len(ws) or len(fam) < len(ws):
+            log(f'E183 a2: the validation2 errors of {a} ({sorted(v)}) or the family ({sorted(fam)}) are not complete '
+                f'on T; its X8a listing waits')
+            continue
+        c = a2_classes(v, fam)
+        new[a] = dict(arm=a, x8a=A2_X8A[a], listed=c['listed'], change=c['change'], changes=c['changes'],
+                      error=c['error'], error_family=c['error_family'], list_bar=A2_LIST_BAR, time=_now(),
+                      host=_host(), lock_sha256=lock_sha, **_commits())
+        log(f"E183 a2 listing: {a} validation2 error {c['error']:.4f} against the family's {c['error_family']:.4f} "
+            f"(change {c['change']:+.4f}); X8a ({A2_X8A[a]}) {'listed' if c['listed'] else 'not listed'} "
+            f"(half the bar {A2_LIST_BAR})")
+    if new and write:
+        cur = _read_json(a2_listing_path())
+        merged = dict(cur.get('arms') or {})
+        for k, v in new.items():
+            merged.setdefault(k, v)
+        _write_json(a2_listing_path(), dict(cur, rule=A2_CLASSES['listed'], arms=merged))
+        return merged
+    arms.update(new)
+    return arms
+
+
+A2_WAIT_MINUTES = 90.0
 
 
 def part_read_a2(lane: str, reverse: bool = False, reclaim: bool = False,
-                 max_rss_gb: Optional[float] = DEFAULT_MAX_RSS_GB, log=print) -> int:
+                 max_rss_gb: Optional[float] = DEFAULT_MAX_RSS_GB, wait_minutes: float = A2_WAIT_MINUTES,
+                 log=print) -> int:
     """A lane of amendment a2's reads (`a2_reads`), under the committed lock holding PANEL_READS['a2'] and the panel
-    identities of record; X8a's reads are taken once `a2_listing` lists them. Exits EXIT_RESTART above `max_rss_gb`
-    after a read. Returns the number of reads made."""
-    raise NotImplementedError
+    identities of record (a panel whose identity is not recorded waits; a failed one stops the lane); X8a's reads are
+    taken once `a2_listing` lists them. Where nothing is left to the lane but an arm's listing waits on validation2
+    reads other lanes hold, it waits for them (polling every minute, at most `wait_minutes`). Exits EXIT_RESTART above
+    `max_rss_gb` after a read. Returns the number of reads made."""
+    lock = require_lock()
+    _same_arms(lock)
+    _same_panel_reads(lock)
+    states = {p: identity_state('F', p) for p in A2_PANELS}
+    if any(v == 'failed' for v in states.values()):
+        raise RuntimeError(f'the identity of the family on a panel failed: {states}; no read of amendment a2 runs')
+    waiting = {p for p, v in states.items() if v != 'exact'}
+    if waiting:
+        log(f'E183 lane {lane} a2: the identity on {sorted(waiting)} is not recorded yet; those reads wait')
+    ws = _t_wirings()
+    n, tried, waited = 0, set(), 0.0
+    while True:
+        listing = a2_listing(log=log) if A2_SCORED_PANEL not in waiting else {}
+        done = set(reads_table()['tag'].astype(str))
+        jobs = [j for j in a2_reads(listing, ws) if j[1] not in waiting]
+        todo = [j for j in (jobs[::-1] if reverse else jobs)
+                if read_tag(j[0], j[2], j[1]) not in done and read_tag(j[0], j[2], j[1]) not in tried]
+        if not todo:
+            pending = [a for a in A2_ARMS if a not in listing and A2_SCORED_PANEL not in waiting
+                       and not all(read_tag(a, w, A2_SCORED_PANEL) in done for w in ws)]
+            if pending and wait_minutes and waited < float(wait_minutes) * 60:
+                if not waited:
+                    log(f'E183 lane {lane} a2: the X8a listing of {pending} waits on validation2 reads held by other '
+                        f'lanes; waiting (at most {wait_minutes:g} min)')
+                time.sleep(60)
+                waited += 60
+                continue
+            break
+        for a, p, w in todo:
+            tried.add(read_tag(a, w, p))
+            row = read(a, w, lane, lock, reclaim, set(reads_table()['tag'].astype(str)), panel=p)
+            if row is None:
+                continue
+            n += 1
+            if max_rss_gb and rss_gb() > float(max_rss_gb):
+                log(f'E183 lane {lane}: memory {rss_gb():.1f} GB above {max_rss_gb} GB after {row["tag"]}: exit '
+                    f'{EXIT_RESTART} to be restarted')
+                sys.exit(EXIT_RESTART)
+    log(f'E183 lane {lane} a2: {n} reads made, {_now()}')
+    return n
 
 
 def a2_classes(arm_v: Mapping[str, float], family_v: Mapping[str, float],
@@ -1536,14 +1783,195 @@ def a2_classes(arm_v: Mapping[str, float], family_v: Mapping[str, float],
     """Amendment a2's classes of one arm (pure), from validation2's KC-soma error per wiring of T: the arm's change from
     the family's, its standard error, 'moves_validation2', whether X8a is listed, and 'specific' against X8a (None
     while X8a is not listed or not read)."""
-    raise NotImplementedError
+    ws = [w for w in arm_v if w in family_v]
+    ch = [float(arm_v[w]) - float(family_v[w]) for w in ws]
+    change = float(np.mean(ch)) if ch else float('nan')
+    se = _sd(ch) / np.sqrt(len(ch)) if len(ch) > 1 else float('nan')
+    out = dict(wirings=ws, changes=dict(zip(ws, ch)), change=change, se=float(se),
+               error=float(np.mean([arm_v[w] for w in ws])) if ws else float('nan'),
+               error_family=float(np.mean([family_v[w] for w in ws])) if ws else float('nan'),
+               moves_validation2=bool(ch and change < -A2_BAR and -change > SE_TIMES * se),
+               listed=bool(ch and change < -A2_LIST_BAR),
+               x8a_error=None, d_vs_x8a=None, specific=None)
+    if not out['listed']:
+        out['specific_why'] = f'X8a not listed: the fall is not more than half the bar ({A2_LIST_BAR})'
+    elif x8a_v is None or any(w not in x8a_v for w in ws):
+        out['specific_why'] = 'X8a listed and not read on every wiring yet'
+    else:
+        out['x8a_error'] = float(np.mean([x8a_v[w] for w in ws]))
+        out['d_vs_x8a'] = float(np.mean([float(arm_v[w]) - float(x8a_v[w]) for w in ws]))
+        out['specific'] = bool(out['d_vs_x8a'] < -A2_BAR)
+        out['specific_why'] = f"under X8a's by {-out['d_vs_x8a']:.4f} against the bar {A2_BAR}"
+    return out
+
+
+def a2_verdict(c: Mapping, complete: bool) -> str:
+    """An arm's reading under 'What it opens' (pure): 'waits on reads' while its validation2 reads are not all scored;
+    a move that is specific goes to Tom with megamat's null beside it; a move whose X8a is not read waits on it; every
+    other case closes the eight at that site and dose on their clean panel too."""
+    if not complete:
+        return 'waits on reads'
+    if c['moves_validation2'] and c['specific'] is True:
+        return "goes to Tom: the eight move validation2 and are specific; megamat's null beside"
+    if c['moves_validation2'] and c['specific'] is None:
+        return 'waits on X8a'
+    why = 'does not move validation2' if not c['moves_validation2'] else 'not specific against X8a'
+    return f'closed on their clean panel too ({why})'
+
+
+A2_APL16_STATS: Tuple[str, ...] = (
+    'rate_on', 'rate_off', 'rate_ratio', 'rate_rho_on', 'rate_rho_off', 'opk_on_tv', 'opk_off_tv', 'raw_loss',
+    'raw_mean', 'raw_pattern', 'raw_rho', 'cal_loss', 'cal_mean', 'cal_pattern', 'cal_rho', 'ro_apl_effect_amplitude',
+    'ro_apl_effect_shape', 'ro_apl_effect_sd_ratio', 'ro_apl_effect_pearson')
+
+
+def a2_apl16_rows(F, name: str, wirings: Sequence[str]) -> pd.DataFrame:
+    """A name's APL16 reads on `wirings`: E136's `apl16_rows` (E67's full_row, the realism bands and their flag) with
+    the pattern part's amplitude and shape parts on raw counts beside ('ro_', kcq.harness's
+    `apl_effect_stats_readout`)."""
+    from kcq import stage_readings as R
+    rows = F.apl16_rows(name)
+    if not len(rows):
+        return rows
+    rows = rows[rows['wiring'].astype(str).isin(wirings)].copy()
+    extra = []
+    for w in rows['wiring'].astype(str):
+        run = F.load_read(F.ReadPoint(name, 'apl16', w, None))
+        try:
+            s = {c: run.conditions[c]['spike_counts'] for c in R.CONDITIONS}
+            st = H.apl_effect_stats_readout(s['on'], s['off'], 'raw')
+            extra.append({f'ro_{k}': float(v) for k, v in st.items() if isinstance(v, (int, float, np.floating))})
+        except Exception as e:   # recorded; the bands and full_row stand without it
+            extra.append(dict(ro_failed=f'{type(e).__name__}: {e}'[:300]))
+    return pd.concat([rows.reset_index(drop=True), pd.DataFrame(extra)], axis=1)
 
 
 def part_score_a2(log=print) -> dict:
     """Amendment a2's score beside the screen's (score.json, score_arms.csv and score_sites.csv are not written):
-    score_a2.json, score_a2_arms.csv (one row per arm), score_a2_validation2.csv and score_a2_apl16.csv (per arm and
-    wiring, the family's beside)."""
-    raise NotImplementedError
+    validation2's KC-soma error on T of each arm, the family and X8a where listed (E136's `score_panels`), the classes
+    (`a2_classes`) and each arm's reading (`a2_verdict`); beside, the co-response at validation2's baseline somata
+    (A2_CO_READING), the APL16 reads' bands, flags and APL-effect statistics against the family's (`a2_apl16_rows`),
+    E136's population error at the APL16 panel, and megamat's change from step 1's score (score_arms.csv). Writes
+    score_a2.json, score_a2_arms.csv (one row per arm), score_a2_validation2.csv and score_a2_apl16.csv (per name and
+    wiring)."""
+    from experiments import E136_stage_population_fit as F0
+    E161 = _e161()
+    lock = require_lock(check_git=False)
+    _same_panel_reads(lock)
+    ws = _t_wirings()
+    fam = F0.FAMILY
+    listing = a2_listing(log=log)
+    x8as = [A2_X8A[a] for a in A2_ARMS if (listing.get(a) or {}).get('listed')]
+    names = [fam, *A2_ARMS, *x8as]
+    rows = a2_panel_scores(names, ws)
+    v2 = {n: panel_errors(rows, n, wirings=ws) for n in names}
+    p16 = {n: {c: panel_errors(rows, n, ('apl16', 'apl16', c), ws) for c in ('on', 'off')} for n in [fam, *A2_ARMS]}
+    co: Dict[str, Dict[str, dict]] = {}
+    a16: Dict[str, pd.DataFrame] = {}
+    with _family_module() as F:
+        mine = [n for n in names if n in ARMS]
+        for n in mine:
+            F.register_variant(n, load_variant_run)
+        try:
+            for n in names:
+                co[n] = {}
+                for w in ws:
+                    run = F.load_read(F.ReadPoint(n, A2_SCORED_PANEL, w, None))
+                    if run is None:
+                        continue
+                    try:
+                        c = E161.coresponse(run, A2_CO_READING, w)
+                        co[n][w] = {k: float(c[k]) for k in ('value', 'error', 'matched_value', 'matched_error')}
+                    except Exception as e:   # beside, gating nothing
+                        co[n][w] = dict(co_failed=f'{type(e).__name__}: {e}'[:300])
+            for n in [fam, *A2_ARMS]:
+                a16[n] = a2_apl16_rows(F, n, ws)
+        finally:
+            for n in mine:
+                F.VARIANT_LOADERS.pop(n, None)
+    step1 = pd.read_csv(out_dir() / 'score_arms.csv') if (out_dir() / 'score_arms.csv').exists() else pd.DataFrame()
+    done = set(reads_table()['tag'].astype(str))
+    arm_rows, per = [], {}
+    for a in A2_ARMS:
+        x = A2_X8A[a]
+        c = a2_classes(v2[a], v2[fam], v2.get(x) if x in x8as else None)
+        complete = len(v2[a]) == len(ws) and len(v2[fam]) == len(ws)
+        co_mean = lambda n, k: (float(np.mean([co[n][w][k] for w in ws if k in co[n].get(w, {})]))
+                                if any(k in co[n].get(w, {}) for w in ws) else float('nan'))
+        s1 = step1[step1['arm'] == a].iloc[0].to_dict() if len(step1) and (step1['arm'] == a).any() else {}
+        flags = {}
+        if len(a16[a]):
+            for r in a16[a].itertuples():
+                fl = str(getattr(r, 'realism_flag', ''))
+                if fl not in ('', 'nan', 'None', 'False'):
+                    flags[str(r.wiring)] = fl
+        st16 = {k: float(pd.to_numeric(a16[a][k], errors='coerce').mean()) for k in A2_APL16_STATS
+                if len(a16[a]) and k in a16[a].columns}
+        st16f = {k: float(pd.to_numeric(a16[fam][k], errors='coerce').mean()) for k in A2_APL16_STATS
+                 if len(a16[fam]) and k in a16[fam].columns}
+        ch16 = {c_: (float(np.mean([p16[a][c_][w] - p16[fam][c_][w] for w in ws]))
+                     if all(w in p16[a][c_] and w in p16[fam][c_] for w in ws) else float('nan'))
+                for c_ in ('on', 'off')}
+        verdict = a2_verdict(c, complete)
+        per[a] = dict(c, site=ARMS[a].parts[0].site, dose=ARMS[a].parts[0].dose, x8a=x, x8a_listed=x in x8as,
+                      complete=complete, verdict=verdict,
+                      coresponse=dict(arm=co[a], family=co[fam], x8a=co.get(x, {})),
+                      coresponse_error=co_mean(a, 'error'), coresponse_error_family=co_mean(fam, 'error'),
+                      coresponse_matched_error=co_mean(a, 'matched_error'),
+                      coresponse_matched_error_family=co_mean(fam, 'matched_error'),
+                      apl16=dict(n_read=int(len(a16[a])), flags=flags, mean=st16, family_mean=st16f,
+                                 population_error_change=ch16),
+                      megamat=dict(d_stage=s1.get('d_stage'), stage_error=s1.get('stage_error'),
+                                   stage_error_base=s1.get('stage_error_base'), co_error=s1.get('co_error'),
+                                   co_error_base=s1.get('co_error_base')))
+        arm_rows.append(dict(arm=a, site=per[a]['site'], dose=per[a]['dose'], complete=complete,
+                             v2_error=c['error'], v2_error_family=c['error_family'], v2_change=c['change'],
+                             v2_se=c['se'], moves_validation2=c['moves_validation2'], x8a=x, x8a_listed=c['listed'],
+                             x8a_error=c['x8a_error'], d_vs_x8a=c['d_vs_x8a'], specific=c['specific'],
+                             co_v2_error=per[a]['coresponse_error'],
+                             co_v2_error_family=per[a]['coresponse_error_family'],
+                             co_v2_matched_error=per[a]['coresponse_matched_error'],
+                             co_v2_matched_error_family=per[a]['coresponse_matched_error_family'],
+                             apl16_read=int(len(a16[a])), apl16_flags=json.dumps(flags),
+                             apl16_pop_change_on=ch16['on'], apl16_pop_change_off=ch16['off'],
+                             **{f'apl16_{k}': v for k, v in st16.items()},
+                             **{f'apl16_{k}_family': v for k, v in st16f.items()},
+                             megamat_d_stage=s1.get('d_stage'), verdict=verdict))
+    v2_rows = []
+    for n in names:
+        for w in ws:
+            if w in v2[n] or w in co[n]:
+                v2_rows.append(dict(name=n, wiring=w, error=v2[n].get(w), error_family=v2[fam].get(w),
+                                    change=(v2[n][w] - v2[fam][w]) if w in v2[n] and w in v2[fam] else None,
+                                    **{f'co_{k}': v for k, v in co[n].get(w, {}).items()}))
+    t16 = [d.assign(name=n, pop_error_on=d['wiring'].astype(str).map(p16[n]['on']),
+                    pop_error_off=d['wiring'].astype(str).map(p16[n]['off'])) for n, d in a16.items() if len(d)]
+    listed = [read_tag(a, w, p) for a, p, w in a2_reads(listing, ws)]
+    missing = [t for t in listed if t not in done]
+    res = dict(lock_sha256=lock['sha256'], time=_now(), host=_host(), amendment=A2, classes=A2_CLASSES, bar=A2_BAR,
+               list_bar=A2_LIST_BAR, se_times=SE_TIMES, co_reading=A2_CO_READING, listing=listing,
+               reads_listed=listed, reads_missing=missing, x8a_undecided=[a for a in A2_ARMS if a not in listing],
+               screen_complete=bool(not missing and all(a in listing for a in A2_ARMS)
+                                    and all(per[a]['complete'] for a in A2_ARMS)),
+               arms=per, family=dict(validation2=v2[fam], apl16_population=p16[fam], coresponse=co[fam]),
+               concentrations=("Every APL16 number involves paa, euc and -aPine, whose model input is the ORN data "
+                               "within 1 log10 unit of the flies' concentrations."),
+               **_commits())
+    _write_csv(pd.DataFrame(arm_rows), 'score_a2_arms.csv')
+    _write_csv(pd.DataFrame(v2_rows), 'score_a2_validation2.csv')
+    if t16:
+        _write_csv(pd.concat(t16, ignore_index=True, sort=False), 'score_a2_apl16.csv')
+    _write_json(out_dir() / 'score_a2.json', res)
+    show = ['arm', 'complete', 'v2_error', 'v2_error_family', 'v2_change', 'v2_se', 'moves_validation2', 'x8a_listed',
+            'x8a_error', 'specific', 'co_v2_error', 'co_v2_error_family', 'apl16_read', 'apl16_flags',
+            'megamat_d_stage', 'verdict']
+    log(pd.DataFrame(arm_rows)[show].to_string(index=False))
+    for a in A2_ARMS:
+        for w, fl in per[a]['apl16']['flags'].items():
+            log(f'Realism flag: {a} on the APL16 input, {w}: {fl}')
+    if missing:
+        log(f'E183 a2: {len(missing)} listed reads not in yet: {missing}')
+    return res
 
 
 # ---------------------------------------------------------------------------

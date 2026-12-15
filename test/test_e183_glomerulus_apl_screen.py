@@ -379,3 +379,192 @@ def test_lock_amendment_once_reads_exist(monkeypatch, tmp_path):
         monkeypatch.setattr(M, 'lock_contents', lambda allow=(), bad=bad: dict(bad))
         with pytest.raises(RuntimeError):
             M.write_lock()
+
+
+# ---------------------------------------------------------------------------
+# amendment a2: the eight at validation2 and on the APL16 input
+
+T4 = ('P3', 'P4', 'M2', 'M3')
+
+
+def test_a2_reads_order_and_listing():
+    r = M.a2_reads(wirings=T4)
+    assert len(r) == 16 and [x[1] for x in r[:8]] == ['apl16'] * 8 and [x[1] for x in r[8:]] == ['validation2'] * 8
+    assert [x[0] for x in r[:8:4]] == list(M.A2_ARMS) and [x[2] for x in r[:4]] == list(T4)
+    listed = M.a2_reads({'F-E-aplbouton-x2': dict(listed=True), 'F-E-aplkc-x2': dict(listed=False)}, T4)
+    assert listed[:16] == r and listed[16:] == [('F-X8a-aplbouton-x2', 'validation2', w) for w in T4]
+    for a, p, w in listed:
+        assert M.parse_tag(M.read_tag(a, w, p)) == (a, p, w)
+        assert M.ARMS[a].parts[0].site == M.ARMS[M.A2_X8A.get(a, a)].parts[0].site
+    # no new arm, no change to the waves; the X8a controls are at the same site and dose
+    assert all(a in M.ARMS and M.ARMS[a].wave in ('1', '1b') for a in M.A2_PANEL_ARMS)
+    for a, x in M.A2_X8A.items():
+        assert [(q.site, q.dose) for q in M.ARMS[a].parts] == [(q.site, q.dose) for q in M.ARMS[x].parts]
+        assert x in M.controls_of(a)
+
+
+def test_a2_tags_only_for_its_arms_and_panels():
+    assert M.read_tag('F-E-aplkc-x2', 'P3', 'apl16') == 'F-E-aplkc-x2_apl16_P3'
+    for arm, panel in (('F-C-aplbouton-d1', 'validation2'), ('F-E-aplkc-x2', 'mixtures'), ('F-E-aplkc-x4', 'apl16')):
+        with pytest.raises(ValueError):
+            M.read_tag(arm, 'P3', panel)
+    assert M.read_tag('F-C-aplbouton-d1', 'P3') == 'F-C-aplbouton-d1_megamat_P3'
+
+
+def _v2(errs):
+    return dict(zip(T4, errs))
+
+
+def test_a2_classes():
+    fam = _v2([1.00, 1.10, 0.90, 1.05])
+    c = M.a2_classes(_v2([0.95, 1.05, 0.85, 1.00]), fam)       # falls 0.05 on every wiring, no X8a read
+    assert c['moves_validation2'] and c['listed'] and c['change'] == pytest.approx(-0.05)
+    assert c['specific'] is None and 'not read' in c['specific_why']
+    assert M.a2_verdict(c, True) == 'waits on X8a'
+    # specific: under X8a's by more than the bar
+    c = M.a2_classes(_v2([0.95, 1.05, 0.85, 1.00]), fam, _v2([1.0, 1.1, 0.9, 1.04]))
+    assert c['specific'] is True and c['d_vs_x8a'] == pytest.approx(-0.0475)
+    assert M.a2_verdict(c, True).startswith('goes to Tom')
+    c = M.a2_classes(_v2([0.95, 1.05, 0.85, 1.00]), fam, _v2([0.97, 1.07, 0.87, 1.01]))
+    assert c['specific'] is False and M.a2_verdict(c, True).startswith('closed') and 'not specific' in M.a2_verdict(c, True)
+    # a noisy fall beyond the bar is not a move (twice its standard error), but X8a is listed
+    c = M.a2_classes(_v2([0.80, 1.15, 0.85, 1.02]), fam)
+    assert c['change'] < -M.A2_BAR and not c['moves_validation2'] and c['listed']
+    # a fall of half the bar or less: X8a not listed, closed
+    c = M.a2_classes(_v2([0.99, 1.09, 0.89, 1.03]), fam, _v2([1.5] * 4))
+    assert not c['listed'] and c['specific'] is None and c['x8a_error'] is None
+    assert M.a2_verdict(c, True) == 'closed on their clean panel too (does not move validation2)'
+    assert M.a2_verdict(c, False) == 'waits on reads'
+
+
+def test_a2_identity_files_by_panel():
+    assert M.identity_path().name == 'identity_P3.json'
+    assert M.identity_path(panel='validation2').name == 'identity_validation2_P3.json'
+    M._merge_identity('P3', dict(runs={'F': dict(exact=True)}, errors={}, F_weights_are_base=True), 'F', 'apl16')
+    assert M.identity_state('F', 'apl16') == 'exact'
+    assert M.identity_state('F') == 'missing' and M.identity_state('F', 'validation2') == 'missing'
+
+
+def _a2_lock(monkeypatch, with_a2=True):
+    pr = M.panel_reads_contents(with_starts=False)
+    lock = dict(profiles={n: dict(sha256='x') for n in M.STEP0_PROFILES}, sha256='l',
+                panel_reads=pr if with_a2 else {})
+    monkeypatch.setattr(M, 'require_lock', lambda check_git=True: lock)
+    monkeypatch.setattr(M, '_same_arms', lambda lock: None)
+    return lock
+
+
+def test_a2_lane_needs_the_lock_and_the_identities(monkeypatch):
+    _a2_lock(monkeypatch, with_a2=False)
+    with pytest.raises(RuntimeError, match='panel_reads'):
+        M.part_read_a2('test-a2', max_rss_gb=None, log=lambda *a: None)
+    _a2_lock(monkeypatch)
+    seen = []
+    monkeypatch.setattr(M, 'read', lambda a, w, lane, lock, reclaim=False, done=None, panel='megamat':
+                        seen.append((a, panel, w)))
+    monkeypatch.setattr(M, 'a2_listing', lambda write=True, log=print: {})
+    # no identity on either panel: nothing is read
+    assert M.part_read_a2('test-a2', max_rss_gb=None, wait_minutes=0, log=lambda *a: None) == 0 and not seen
+    M._merge_identity('P3', dict(runs={'F': dict(exact=True)}, errors={}, F_weights_are_base=True), 'F', 'apl16')
+    M.part_read_a2('test-a2', max_rss_gb=None, wait_minutes=0, log=lambda *a: None)
+    assert seen == [x for x in M.a2_reads(wirings=T4) if x[1] == 'apl16']
+    M._merge_identity('P3', dict(runs={'F': dict(exact=False)}, errors={}, F_weights_are_base=True), 'F',
+                      'validation2')
+    with pytest.raises(RuntimeError, match='failed'):
+        M.part_read_a2('test-a2', max_rss_gb=None, wait_minutes=0, log=lambda *a: None)
+
+
+def test_a2_lane_takes_x8a_once_listed(monkeypatch):
+    _a2_lock(monkeypatch)
+    for p in M.A2_PANELS:
+        M._merge_identity('P3', dict(runs={'F': dict(exact=True)}, errors={}, F_weights_are_base=True), 'F', p)
+    done = set()
+    seen = []
+
+    def fake_read(a, w, lane, lock, reclaim=False, done_=None, panel='megamat'):
+        seen.append((a, panel, w))
+        done.add(M.read_tag(a, w, panel))
+        return dict(tag=M.read_tag(a, w, panel))
+    monkeypatch.setattr(M, 'read', fake_read)
+    monkeypatch.setattr(M, 'reads_table', lambda: pd.DataFrame(dict(tag=sorted(done))))
+    # the listing lists X8a for the bouton arm once its validation2 reads are in
+    listing = lambda write=True, log=print: (
+        {a: dict(listed=a == 'F-E-aplbouton-x2') for a in M.A2_ARMS
+         if all(M.read_tag(a, w, 'validation2') in done for w in T4)})
+    monkeypatch.setattr(M, 'a2_listing', listing)
+    n = M.part_read_a2('test-a2', reverse=True, max_rss_gb=None, wait_minutes=0, log=lambda *a: None)
+    assert n == 20 and seen[:16] == M.a2_reads(wirings=T4)[::-1]
+    assert seen[16:] == [('F-X8a-aplbouton-x2', 'validation2', w) for w in T4[::-1]]
+
+
+def test_a2_listing_written_once(monkeypatch):
+    from experiments import E136_stage_population_fit as F0
+    tags = [M.read_tag(a, w, 'validation2') for a in M.A2_ARMS for w in T4]
+    monkeypatch.setattr(M, 'reads_table', lambda: pd.DataFrame(dict(tag=tags[:4])))
+    calls = []
+
+    def scores(names, wirings=None):
+        calls.append(list(names))
+        rows = []
+        for n, errs in ((F0.FAMILY, [1.0, 1.1, 0.9, 1.05]), ('F-E-aplkc-x2', [0.97, 1.08, 0.88, 1.03]),
+                        ('F-E-aplbouton-x2', [0.9, 1.0, 0.8, 1.0])):
+            rows += [dict(arm=n, input='validation2', stage='kc_soma', panel='validation2', condition='on', wiring=w,
+                          error=e) for w, e in zip(T4, errs)]
+        return pd.DataFrame(rows)
+    monkeypatch.setattr(M, 'a2_panel_scores', scores)
+    out = M.a2_listing(log=lambda *a: None)
+    assert set(out) == {'F-E-aplkc-x2'} and out['F-E-aplkc-x2']['listed'] is True
+    assert out['F-E-aplkc-x2']['change'] == pytest.approx(-0.0225)
+    assert calls == [[F0.FAMILY, 'F-E-aplkc-x2']]
+    # the second arm's reads come in: only it is scored; the first arm's entry stays as written
+    monkeypatch.setattr(M, 'reads_table', lambda: pd.DataFrame(dict(tag=tags)))
+    first = json.loads(M.a2_listing_path().read_text())['arms']['F-E-aplkc-x2']
+    out = M.a2_listing(log=lambda *a: None)
+    assert calls[-1] == [F0.FAMILY, 'F-E-aplbouton-x2'] and out['F-E-aplbouton-x2']['listed'] is True
+    assert json.loads(M.a2_listing_path().read_text())['arms']['F-E-aplkc-x2'] == first
+    assert M.a2_listing(log=lambda *a: None) == out and len(calls) == 2
+
+
+def test_a2_panel_reads_in_the_lock():
+    pr = M.panel_reads_contents(with_starts=False)['a2']
+    assert pr['n_reads'] == dict(listed=16, x8a_at_most=8) and pr['bar'] == 0.038 and pr['list_bar'] == 0.019
+    assert pr['reads'][0] == 'F-E-aplkc-x2_apl16_P3' and pr['reads'][-1] == 'F-E-aplbouton-x2_validation2_M3'
+    assert pr['co_reading'] == 'validation2/k' and pr['x8a_reads'][0] == 'F-X8a-aplkc-x2_validation2_P3'
+    M._same_panel_reads(dict(panel_reads={'a2': dict(pr, starts={'F_apl16_P3': {}})}))
+    with pytest.raises(RuntimeError):
+        M._same_panel_reads(dict(panel_reads={'a2': dict(pr, bar=0.05)}))
+    a2 = [a for a in M.AMENDMENTS if a['id'] == 'a2_eight_at_validation2'][0]
+    assert any(t.startswith("**The eight's classes:**") for t in a2['spec'])
+
+
+def test_lock_amendment_a2_keeps_every_entry(monkeypatch, tmp_path):
+    lock = tmp_path / 'E183_lock.json'
+    monkeypatch.setattr(M, 'LOCK_COPY', lock)
+    a1 = dict(arms={'a': 1, 'b': 2}, waves={'1': ['a'], 'a1': ['b']}, n_reads={'1': 4, 'a1': 4},
+              profiles={'R': dict(sha256='ab')}, classes={'x': 1}, amendments=[dict(id='a1')],
+              amendment_controls={'a': ['b']}, time='t0', host='h0', queue_commit='c1', queue_dirty=False,
+              amended='t1', amended_host='h1', amended_queue_commit='c1', previous_lock_sha256='p0')
+    lock.write_text(json.dumps(a1, indent=1) + '\n')
+    M.lock_path().write_text(lock.read_text())
+    M.out_dir().joinpath('reads_h_1.csv').write_text('tag\nx\n')
+    prev = M._sha256_file(lock)
+    new = dict(a1, amendments=[dict(id='a1'), dict(id='a2')], panel_reads={'a2': dict(reads=['t'])},
+               time='t2', host='h2', queue_commit='c2', amended=None, previous_lock_sha256=None)
+    for k in ('amended', 'amended_host', 'amended_queue_commit', 'previous_lock_sha256'):
+        new.pop(k)
+    monkeypatch.setattr(M, 'lock_contents', lambda allow=(): dict(new))
+    rec = M.write_lock()
+    text = lock.read_text()
+    assert text == M.lock_path().read_text()
+    for k, v in a1.items():
+        if k != 'amendments':
+            assert f'"{k}": ' + json.dumps(v, indent=1).replace('\n', '\n ') in text, k
+    assert rec['amendments'] == [dict(id='a1'), dict(id='a2')] and rec['panel_reads'] == {'a2': dict(reads=['t'])}
+    w = rec['amendment_writings']
+    assert len(w) == 1 and w[0]['amendments'] == ['a2'] and w[0]['previous_lock_sha256'] == prev
+    assert w[0]['queue_commit'] == 'c2' and rec['queue_commit'] == 'c1' and rec['amended'] == 't1'
+    # once locked, amendment a2's panel reads may not change
+    monkeypatch.setattr(M, 'lock_contents', lambda allow=(): dict(new, panel_reads={'a2': dict(reads=['u'])},
+                                                                 amendments=new['amendments'] + [dict(id='a3')]))
+    with pytest.raises(RuntimeError):
+        M.write_lock()
