@@ -1201,7 +1201,8 @@ def orders_of(arm_vals: Mapping[str, Mapping[str, float]], base_vals: Mapping[st
 def outcome_letter(identity_failed: bool, rows: Sequence[Mapping]) -> dict:
     """The entry's outcome (pure), the first of (z), (a), (b), (c) that applies, over the test arms' rows (each with
     'arm', 'scored', 'moves_strength', 'costs', 'specific' (True, False or None) and 'differs'): (z) a part I failed;
-    (a) an arm moves strength at no cost and is specific; else 'waits on step 2' while such an arm has no control read;
+    'waits on step 1' while no arm is scored; (a) an arm moves strength at no cost and is specific; else 'waits on
+    step 2' while such an arm has no control read;
     (b) an arm's change differs; (c) otherwise. 'complete' when every arm is scored; 'notes' names any arm that moves
     strength at no cost but is not specific."""
     rows = [dict(r) for r in rows]
@@ -1218,6 +1219,8 @@ def outcome_letter(identity_failed: bool, rows: Sequence[Mapping]) -> dict:
     notes = [f"{r['arm']} moves strength at no cost and is not specific" for r in free if spec(r) is False]
     if identity_failed:
         letter = 'z'
+    elif not sc:
+        letter = 'waits on step 1'
     elif a:
         letter = 'a'
     elif wait:
@@ -1226,7 +1229,8 @@ def outcome_letter(identity_failed: bool, rows: Sequence[Mapping]) -> dict:
         letter = 'b'
     else:
         letter = 'c'
-    return dict(letter=letter, words=OUTCOMES.get(letter, "a mover's control is not read yet (step 2)"),
+    return dict(letter=letter, words=OUTCOMES.get(letter, 'no arm is scored yet (step 1)' if letter == 'waits on step 1'
+                                          else "a mover's control is not read yet (step 2)"),
                 complete=complete, so_far=not complete, movers_free_specific=a, movers_waiting=wait, differs=differs,
                 notes=notes)
 

@@ -262,6 +262,9 @@ def test_outcome_letter():
     assert M.outcome_letter(False, rows)['letter'] == 'b'
     rows[0] = _row(tests[0], scored=False)
     assert M.outcome_letter(False, rows)['so_far'] is True
+    o = M.outcome_letter(False, [_row(a, scored=False) for a in tests])
+    assert o['letter'] == 'waits on step 1' and o['so_far'] is True
+    assert M.outcome_letter(True, [_row(a, scored=False) for a in tests])['letter'] == 'z'
 
 
 def test_step2_and_step3_listings():
