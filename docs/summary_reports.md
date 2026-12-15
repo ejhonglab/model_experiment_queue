@@ -436,4 +436,7 @@ Canonical experiment names for summary reports:
 | E180 | an inhibition that builds during the pulse: APL slowed, and two forms at the PN stage |
 | E181 | a bound on the late firing and the depletion at the fitted model's calyx, at two additive terms |
 | E182 | the classes at the flies' pulses through the flies' sampling |
+| E183 | the per-glomerulus gains to and from APL screened at fixed profiles |
+| E184 | the per-glomerulus gains to and from APL fitted on megamat's stages |
+| E185 | APL as glomerulus channels mixed by a measured pair matrix |
 | E186 | a plasticity rule for APL's weights onto the KCs: whether a KC's own activity, run to a steady state, makes the family's breadth weighting |
