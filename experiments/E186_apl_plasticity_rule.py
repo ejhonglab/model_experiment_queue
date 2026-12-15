@@ -294,9 +294,9 @@ STATEMENTS: Tuple[str, ...] = (
     "bisection starts at theta = the mean a of the pass before. V's factors never reach 0 exactly; 'at zero' counts a "
     "factor under 1e-3, a thousandth of the counted synapses'.",
     "The count is held at every pass from the previous pass's factor: that factor is run first and kept if its count "
-    "is within E136's HOLD_TOL 0.005 of the target; otherwise bisected (E139's bracket 0.1 to 10 of the fit's scales "
-    "and step 1.25; E69's 20 iterations; the run already made reused), so a pass near the steady state costs one "
-    "simulation. Pass 0 of G is held likewise from the fit's scales; pass 0 of V runs its start at the fit's scales "
+    "is within E136's HOLD_TOL 0.005 of the target; otherwise bisected from it (E139's bracket 0.1 to 10 of the fit's "
+    "scales and step 1.25; E69's 20 iterations; the run already made reused) until a run's count is within HOLD_TOL, "
+    "that run kept, so a pass near the steady state costs one simulation. Pass 0 of G is held likewise from the fit's scales; pass 0 of V runs its start at the fit's scales "
     "(nothing to step from yet; held when the start is the family's).",
     "'Settled' asks the count held at each of the ten passes (hit, or within E136's HOLD_TOL 0.005 and not at a bound). "
     "The steady state is the last pass's factors; its a is that pass's.",
@@ -662,22 +662,46 @@ def kc_sums(spikes: pd.DataFrame, index: pd.Index) -> pd.Series:
     return out
 
 
+class _WithinTol(Exception):
+    """A hold's run within the tolerance (ends the bisection)."""
+
+    def __init__(self, q: float, out: tuple):
+        super().__init__(q)
+        self.q, self.out = q, out
+
+
 def _hold(run_x: Callable[[float], tuple], target: int, size: int, x_prev: float, label: str, iters: int,
           tol: float = HOLD_TOL) -> Tuple[float, tuple, int, bool]:
     """A pass's hold: x_prev run first and kept if its count is within `tol` (relative) of `target`; otherwise
-    `bisect_factor` (pyolfsysm.tuning) on x from x_prev (that run reused), within HOLD_BRACKET (absolute), E139's step.
-    Returns (x, outputs, simulations, at a bound)."""
+    `bisect_factor` (pyolfsysm.tuning) on x from x_prev (that run reused), within HOLD_BRACKET (absolute), E139's step,
+    until a run's count is within `tol` (that run kept) or the bisection ends. Returns (x, outputs, simulations, at a
+    bound)."""
     from pyolfsysm.tuning import bisect_factor
-    first = run_x(x_prev)
-    n = n_responses(first[0])
-    print(f'  {label}: factor 1 -> {n} responses (rate {n / size:.5f}; target {target})', flush=True)
-    if abs(n - int(target)) <= tol * int(target):
-        return float(x_prev), first, 1, False
+    n_runs = [0]
+
+    def ev(q: float) -> tuple:
+        out = run_x(x_prev * q)
+        n_runs[0] += 1
+        n = n_responses(out[0])
+        if abs(n - int(target)) <= tol * int(target):
+            raise _WithinTol(q, out)
+        return out
+    try:
+        first = ev(1.0)
+    except _WithinTol as e:
+        print(f'  {label}: factor 1 -> {n_responses(e.out[0])} responses (target {target}), within the tolerance',
+              flush=True)
+        return float(x_prev), e.out, 1, False
     cache = {1.0: first}
     lo, hi = HOLD_BRACKET
-    m, out, hist, at_bound = bisect_factor(lambda q: cache.pop(q) if q in cache else run_x(x_prev * q), int(target),
-                                           int(size), (lo / x_prev, hi / x_prev), HOLD_STEP, label, iters)
-    return float(x_prev * m), out, len(hist), bool(at_bound)
+    try:
+        m, out, hist, at_bound = bisect_factor(lambda q: cache.pop(q) if q in cache else ev(q), int(target),
+                                               int(size), (lo / x_prev, hi / x_prev), HOLD_STEP, label, iters)
+    except _WithinTol as e:
+        print(f'  {label}: factor {e.q:.6g} -> {n_responses(e.out[0])} responses (target {target}), within the '
+              f'tolerance', flush=True)
+        return float(x_prev * e.q), e.out, n_runs[0], False
+    return float(x_prev * m), out, n_runs[0], bool(at_bound)
 
 
 def iterate(rule: str, run_pass: Callable[[pd.Series, float], tuple], f0: pd.Series, w_counted: pd.Series,
@@ -819,7 +843,7 @@ def lock_contents() -> dict:
                            "summed absolute change of the KCs' shares), ten passes running, each pass's count held")),
         hold=dict(bracket=list(HOLD_BRACKET), step=HOLD_STEP, tied=list(HOLD_TIED), tol=HOLD_TOL,
                   first=("the previous pass's factor, kept if its count is within tol of the target (relative); else "
-                         "bisected from it"),
+                         "bisected from it until a run's count is within tol, that run kept"),
                   iters=_bisect_iters(), e161_form=E161.HOLD_FORM, e161_hold=E161.HOLD_FORMS[E161.HOLD_FORM]),
         part_u=dict(wiring=IDENTITY_WIRING, experience='A', starts=['counted', 'family'], half_step=PART_U_STEP,
                     tol=PART_U_TOL, rule=("a rule's three settled states agree within 0.02 of APL's weight (pairwise "

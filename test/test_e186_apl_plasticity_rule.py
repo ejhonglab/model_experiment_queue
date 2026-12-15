@@ -162,7 +162,7 @@ def test_rule_g_reaches_the_known_steady_state():
     out = M.iterate('G', run, pd.Series(1.0, index=idx), wc, target, x.size, iters=40)
     assert out['settled'] and out['settled_at'] == out['passes'] - 1
     tr = pd.DataFrame(out['trace'])
-    assert tr.hold_met.all() and (tr.n_responses == target).all()
+    assert tr.hold_met.all() and ((tr.n_responses - target).abs() <= M.HOLD_TOL * target).all()
     # the hold's g never moves after pass 0 (the counts do not depend on the factors), so a is A / g0 throughout
     g0 = tr.g.iloc[0]
     assert np.allclose(tr.g, g0)
@@ -496,4 +496,21 @@ def test_the_hold_keeps_a_first_run_within_tolerance():
     calls.clear()
     target = int((x >= 2.0 * 1.3).sum())
     g, out, n_sims, at_bound = M._hold(run_x, target, x.size, 1.0, 'test', 40)
-    assert M.n_responses(out[0]) == target and calls.count(1.0) == 1 and n_sims == len(calls)
+    assert abs(M.n_responses(out[0]) - target) <= M.HOLD_TOL * target
+    assert calls.count(1.0) == 1 and n_sims == len(calls)
+
+
+def test_the_hold_stops_at_the_first_run_within_tolerance():
+    idx = _kcs()
+    x = _planted_x(seed=12)
+    calls = []
+
+    def run_x(g):
+        calls.append(g)
+        return _frames(x / g, idx, x.shape[1])
+    target = int((x >= 2.0 * 1.3).sum())
+    g, out, n_sims, at_bound = M._hold(run_x, target, x.size, 1.0, 'test', 40)
+    n = M.n_responses(out[0])
+    assert abs(n - target) <= M.HOLD_TOL * target and n_sims == len(calls) and not at_bound
+    # every run before the last was outside the tolerance
+    assert all(abs(M.n_responses(run_x(c)[0]) - target) > M.HOLD_TOL * target for c in calls[:n_sims - 1])
