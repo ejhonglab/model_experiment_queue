@@ -256,8 +256,40 @@ AMENDMENTS: Tuple[dict, ...] = (
               "was empty and the site's verdict passed over dose 2."),
          gates=("'specific' of F-C-aplkc-d2 and F-E-aplkc-x4, and the site verdict at APL->KC; no other class, arm or "
                 "read changes")),
+    dict(id='a2_eight_at_validation2', when='2026-12-14 23:04',
+         by="atlas's Opus code subagent (claude-opus-5-5), at the brief of atlas's queue session (23:00)",
+         what=("Step 3's one ungated item, the eight (E) at validation2, their clean panel (the Second addendum, design "
+               "item 8), as the gate reading of 22:58 rules it: no new arm; reads of two arms already read on megamat, "
+               "F-E-aplkc-x2 and F-E-aplbouton-x2, on other panels (PANEL_READS['a2']): the APL16 input on T first (8 "
+               "reads: the four bands and the APL-effect statistics), then validation2 on T (8 reads); X8a at the same "
+               "site and dose (F-X8a-aplkc-x2, F-X8a-aplbouton-x2) at validation2 on T (4 reads an arm) listed only for "
+               "an arm whose validation2 error falls by more than half its bar (A2_LIST_BAR). The family's base runs "
+               "are its saved ones (E161's start_point: validation2 E136's family reads, APL16 E90's part B), each "
+               "read through E184's panel path (`hold_and_run_panel`) and its identity on P3 (every score 0) of record "
+               "before the reads. Scored by `part_score_a2` into score_a2*.{json,csv}, beside the screen's score."),
+         why=("The gate reading of waves 1c, 2 and 3 (experiment_priorities.md, E183's Status, atlas 2026-12-14 22:58, "
+              "planned by a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-14 22:40): no arm survives "
+              "for step 2 or step 3, and step 3's one ungated item runs, the eight at validation2."),
+         gates=("the classes 'the eight move validation2' and 'specific' (against X8a) of F-E-aplkc-x2 and "
+                "F-E-aplbouton-x2 at validation2; step 1's classes and verdicts, and every read made, do not change")),
 )
 GATED_WAVES: Tuple[str, ...] = ('1c', '2', '3')
+
+# amendment a2: the eight at validation2 and on the APL16 input, reads of arms already locked on panels other than
+# megamat (no new arm); the order is the gate's: the APL16 input first, then validation2, then X8a where listed
+A2 = 'a2'
+A2_ARMS: Tuple[str, ...] = ('F-E-aplkc-x2', 'F-E-aplbouton-x2')
+A2_PANELS: Tuple[str, ...] = ('apl16', 'validation2')
+A2_X8A: Dict[str, str] = {'F-E-aplkc-x2': 'F-X8a-aplkc-x2', 'F-E-aplbouton-x2': 'F-X8a-aplbouton-x2'}
+A2_SCORED_PANEL = 'validation2'
+# validation2's KC-soma error (strength by odor, E136's panel score): its bar is E136's spread of the family over its
+# eight wirings (0.0383, results/E136_stage_population_fit/measure_strength/classes.json), as the gate quotes it
+A2_BAR = 0.038
+A2_LIST_BAR = 0.019
+A2_CO_READING = 'validation2/k'
+# the panels a read may be on: megamat (every wave), and amendment a2's, for its arms and their X8a
+PANELS: Tuple[str, ...] = (PANEL,) + A2_PANELS
+A2_PANEL_ARMS: Tuple[str, ...] = A2_ARMS + tuple(A2_X8A.values())
 
 # the panels that hold an odor a profile was chosen on (the Second addendum's table A), where step 0's profiles.json
 # gives none (the lock takes profiles.json's 'clean' where it gives one)
@@ -284,6 +316,35 @@ CO_ON = 3          # of T's four wirings
 SE_TIMES = 2.0
 FITTED_MODEL = 0.934
 CO_READING = 'megamat/kc_soma'
+
+# amendment a2's reads and classes, as the lock fixes them (its entry 'panel_reads')
+A2_CLASSES: Dict[str, str] = {
+    'moves_validation2': ("the eight move validation2: validation2's KC-soma error (strength by odor, E136's panel "
+                          "score) on T, the mean over T's wirings, under the family's on the same wirings by more than "
+                          "its bar, 0.038, and twice its standard error (the SD of the per-wiring changes over "
+                          "sqrt(4), as 'moves_strength')"),
+    'specific': "the arm's validation2 error on T under X8a's at the same site and dose by more than the bar, 0.038",
+    'listed': ("X8a at the same site and dose is read at validation2 on T only for an arm whose validation2 error "
+               "falls (the mean change from the family's on the same wirings) by more than half the bar, 0.019"),
+    'coresponse_beside': ("the co-response at validation2's baseline somata (E160's reading 'validation2/k', E161's "
+                          "coresponse: of record and at matched response rates) is read beside and gates nothing"),
+    'apl16': ("the APL16 input's reads: the four realism bands (E136's apl16_realism; a flag is posted as 'Realism "
+              "flag:' and the arm is still read) and the APL-effect statistics (E67's full_row), beside the "
+              "family's; and E136's population error at the APL16 panel, gating nothing"),
+    'opens': ("nothing by itself: megamat's stage error chooses, and no arm of the eight lowers it. A move that is "
+              "specific goes to Tom with megamat's null beside it; otherwise the eight are closed on their clean "
+              "panel too. The screen completes when these reads are scored."),
+}
+PANEL_READS: Dict[str, dict] = {
+    A2: dict(arms=list(A2_ARMS), panels=list(A2_PANELS), wirings='T', x8a=dict(A2_X8A), x8a_panel=A2_SCORED_PANEL,
+             bar=A2_BAR, list_bar=A2_LIST_BAR, se_times=SE_TIMES, co_reading=A2_CO_READING,
+             path="E184's hold_and_run_panel (E183's base_weights and arm_weights; the hold at the start run's counts)",
+             family="E161's start_point: validation2 E136's family reads, the APL16 input E90's part B",
+             identity="every score 0 on P3 through the panel path, 0 differing counts and responses against the "
+                      "family's saved run, both holds at factor 1 (identity_<panel>_P3.json); the panel's reads wait "
+                      "on it",
+             classes=A2_CLASSES),
+}
 
 CLASSES: Dict[str, str] = {
     'moves_strength': ("megamat's stage error on T against the held-out half under the base's by more than 0.020 and "
@@ -478,8 +539,9 @@ def _family_module():
 # names
 
 def read_tag(arm: str, wiring: str, panel: str = PANEL) -> str:
-    """'<arm>_<panel>_<wiring>', e.g. 'F-C-aplbouton-d1_megamat_P3'."""
-    if arm not in ARMS or panel != PANEL:
+    """'<arm>_<panel>_<wiring>', e.g. 'F-C-aplbouton-d1_megamat_P3'; a panel other than megamat only for amendment
+    a2's arms (A2_PANEL_ARMS), e.g. 'F-E-aplkc-x2_validation2_P3'."""
+    if arm not in ARMS or panel not in PANELS or (panel != PANEL and arm not in A2_PANEL_ARMS):
         raise ValueError(f'{arm=} {panel=}')
     return f'{arm}_{panel}_{wiring}'
 
@@ -774,53 +836,72 @@ def run_read(arm: str, wiring: str, lock: Optional[Mapping] = None, label: str =
 # ---------------------------------------------------------------------------
 # part I, the identity
 
-def identity_path(wiring: str = IDENTITY_WIRING) -> Path:
-    return out_dir() / f'identity_{wiring}.json'
+def identity_path(wiring: str = IDENTITY_WIRING, panel: str = PANEL) -> Path:
+    """identity_<wiring>.json (part I, megamat), or identity_<panel>_<wiring>.json (amendment a2's panels)."""
+    return out_dir() / (f'identity_{wiring}.json' if panel == PANEL else f'identity_{panel}_{wiring}.json')
 
 
-def identity_on(wiring: str = IDENTITY_WIRING, bases: Sequence[str] = IDENTITY_BASES, write: bool = True) -> dict:
+def hold_and_run_on(base: str, wiring: str, panel: str, weights: Mapping[str, pd.Series], label: str) -> dict:
+    """`hold_and_run` on megamat; on another panel E184's `hold_and_run_panel` (the same model and hold on the panel's
+    input, from the base's saved run on it, E171's `start_of`)."""
+    if panel == PANEL:
+        return hold_and_run(base, wiring, weights, label)
+    if panel not in PANELS:
+        raise ValueError(f'{panel=}')
+    from experiments import E184_glomerulus_apl_fit as E184
+    return E184.hold_and_run_panel(base, wiring, panel, weights, label)
+
+
+def identity_on(wiring: str = IDENTITY_WIRING, bases: Sequence[str] = IDENTITY_BASES, write: bool = True,
+                panel: str = PANEL) -> dict:
     """Part I: each base through the new path with every score 0 at every site (`zero_weights`: the factors exactly 1)
-    against its saved megamat run on `wiring`: 0 differing spike counts and responses with APL on and off, both holds
-    at factor 1; beside, the weights are the base's exactly. Written to identity_<wiring>.json with `write`, after
-    each base, merged with the bases recorded there before (each base's record its own run's)."""
+    against its saved run on `panel` (megamat, or one of amendment a2's panels through `hold_and_run_on`) on `wiring`: 0
+    differing spike counts and responses with APL on and off, both holds at factor 1; beside, the weights are the
+    base's exactly. Written to `identity_path(wiring, panel)` with `write`, after each base, merged with the bases
+    recorded there before (each base's record its own run's)."""
     from kcq import stage_readings as R
     E161 = _e161()
     t0 = time.time()
     rec = dict(wiring=wiring, host=_host(), time=_now(), threads=os.environ.get('OMP_NUM_THREADS'),
                hold_form=E161.HOLD_FORM, runs={}, errors={}, **_commits())
+    if panel != PANEL:
+        rec['panel'] = panel
     for b in bases:
         bw, W = base_weights(b, wiring)
         zw = zero_weights(bw, W)
         rec[f'{b}_weights_are_base'] = bool(all(np.array_equal(zw[c].to_numpy(), bw[c].to_numpy()) for c in CELLS))
         try:
-            rr = hold_and_run(b, wiring, zw, label=f'E183 identity {b}_{wiring}')
+            rr = hold_and_run_on(b, wiring, panel, zw, label=f'E183 identity {b}_{wiring}' if panel == PANEL
+                                 else f'E183 identity {b}_{panel}_{wiring}')
         except (RuntimeError, ValueError, FileNotFoundError) as e:
             rec['errors'][b] = str(e)
             continue
         start, hold = rr['start_run'], rr['hold']
+        info = rr['built'].info
         r = dict(start_run=start.tag, start_source=start.source, targets=[int(x) for x in rr['targets'][:2]],
                  thr_factor=float(hold['thr_factor']), apl_factor=float(hold['apl_factor']),
                  hold_n_sims=int(hold['n_sims']),
                  differ={f'{c}_{k}': E161._differ(rr['out'][c][k], start.conditions[c][k])
                          for c in R.CONDITIONS for k in ('spike_counts', 'responses')},
                  params_equal_start=rr['params'] == rr['start_params'],
-                 built_weights_were_base={c: rr['built'].info['e183_built_weights_sha256'][c]
-                                          == rr['built'].info['e183_weights_sha256'][c] for c in CELLS},
+                 built_weights_were_base={c: info['e183_built_weights_sha256'][c] == info['e183_weights_sha256'][c]
+                                          for c in CELLS} if 'e183_built_weights_sha256' in info else None,
                  seconds=rr['seconds'], peak_rss_gb=rr['peak_rss_gb'])
         r['exact'] = bool(r['thr_factor'] == 1.0 and r['apl_factor'] == 1.0
                           and all(v == 0 for v in r['differ'].values()))
         rec['runs'][b] = r
         if write:
-            _merge_identity(wiring, rec, b)
-        print(f"E183 identity {wiring} {b}: exact {r['exact']}, differ {r['differ']}, hold x{r['thr_factor']:.6g} / "
-              f"x{r['apl_factor']:.6g} in {r['hold_n_sims']} simulations, {r['seconds']:.0f} s", flush=True)
+            _merge_identity(wiring, rec, b, panel)
+        print(f"E183 identity {panel} {wiring} {b}: exact {r['exact']}, differ {r['differ']}, hold "
+              f"x{r['thr_factor']:.6g} / x{r['apl_factor']:.6g} in {r['hold_n_sims']} simulations, "
+              f"{r['seconds']:.0f} s", flush=True)
         del rr
         gc.collect()
     rec['seconds'] = round(time.time() - t0, 1)
     rec['exact'] = {b: _base_exact(rec, b) for b in bases}
     if write:
         for b in bases:
-            _merge_identity(wiring, rec, b)
+            _merge_identity(wiring, rec, b, panel)
     return rec
 
 
@@ -829,9 +910,9 @@ def _base_exact(rec: Mapping, b: str) -> bool:
                 and rec['runs'][b]['exact'])
 
 
-def _merge_identity(wiring: str, rec: Mapping, b: str) -> None:
-    """Base `b`'s part of `rec` into identity_<wiring>.json (the other bases' records kept)."""
-    old = _read_json(identity_path(wiring))
+def _merge_identity(wiring: str, rec: Mapping, b: str, panel: str = PANEL) -> None:
+    """Base `b`'s part of `rec` into `identity_path(wiring, panel)` (the other bases' records kept)."""
+    old = _read_json(identity_path(wiring, panel))
     out = dict(old or {}, wiring=wiring)
     for k in ('runs', 'errors', 'exact', 'records'):
         out[k] = dict(out.get(k) or {})
@@ -845,12 +926,13 @@ def _merge_identity(wiring: str, rec: Mapping, b: str) -> None:
     out['exact'][b] = _base_exact(rec, b)
     out['records'][b] = {k: v for k, v in rec.items() if k not in ('runs', 'errors', 'exact', 'records')
                          and not str(k).endswith('_weights_are_base')}
-    _write_json(identity_path(wiring), out)
+    _write_json(identity_path(wiring, panel), out)
 
 
-def identity_state(base: str) -> str:
-    """'exact', 'failed' or 'missing': part I for `base` (identity_P3.json)."""
-    rec = _read_json(identity_path())
+def identity_state(base: str, panel: str = PANEL) -> str:
+    """'exact', 'failed' or 'missing': part I for `base` (identity_P3.json; on another panel
+    identity_<panel>_P3.json)."""
+    rec = _read_json(identity_path(panel=panel))
     if not rec or base not in (rec.get('exact') or {}):
         return 'missing'
     return 'exact' if rec['exact'][base] is True else 'failed'
@@ -1425,6 +1507,46 @@ def part_score(log=print) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# amendment a2: the eight at validation2 and on the APL16 input (reads of locked arms on other panels)
+
+def a2_reads(listing: Optional[Mapping[str, Mapping]] = None,
+             wirings: Optional[Sequence[str]] = None) -> List[Tuple[str, str, str]]:
+    """(arm, panel, wiring) of amendment a2's reads in a forward lane's order: each arm of A2_ARMS on the APL16 input on
+    T, then each on validation2 on T, then X8a at validation2 for each arm `listing` lists (`a2_listing`)."""
+    raise NotImplementedError
+
+
+def a2_listing(write: bool = True, log=print) -> Dict[str, dict]:
+    """Per arm of A2_ARMS whose four validation2 reads are in: its validation2 KC-soma error on T against the family's on
+    the same wirings (E136's `score_panels`), and whether X8a at its site and dose is listed (a fall of more than
+    A2_LIST_BAR). Kept in a2_listing.json: an arm's entry, once written, is not written again."""
+    raise NotImplementedError
+
+
+def part_read_a2(lane: str, reverse: bool = False, reclaim: bool = False,
+                 max_rss_gb: Optional[float] = DEFAULT_MAX_RSS_GB, log=print) -> int:
+    """A lane of amendment a2's reads (`a2_reads`), under the committed lock holding PANEL_READS['a2'] and the panel
+    identities of record; X8a's reads are taken once `a2_listing` lists them. Exits EXIT_RESTART above `max_rss_gb`
+    after a read. Returns the number of reads made."""
+    raise NotImplementedError
+
+
+def a2_classes(arm_v: Mapping[str, float], family_v: Mapping[str, float],
+               x8a_v: Optional[Mapping[str, float]] = None) -> dict:
+    """Amendment a2's classes of one arm (pure), from validation2's KC-soma error per wiring of T: the arm's change from
+    the family's, its standard error, 'moves_validation2', whether X8a is listed, and 'specific' against X8a (None
+    while X8a is not listed or not read)."""
+    raise NotImplementedError
+
+
+def part_score_a2(log=print) -> dict:
+    """Amendment a2's score beside the screen's (score.json, score_arms.csv and score_sites.csv are not written):
+    score_a2.json, score_a2_arms.csv (one row per arm), score_a2_validation2.csv and score_a2_apl16.csv (per arm and
+    wiring, the family's beside)."""
+    raise NotImplementedError
+
+
+# ---------------------------------------------------------------------------
 # gated steps (written when wave 1's score names their arms)
 
 def local_apl_kws(wiring: str) -> dict:
@@ -1436,7 +1558,9 @@ def local_apl_kws(wiring: str) -> dict:
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--part', required=True, choices=('lock', 'identity', 'read', 'score', 'list'))
-    ap.add_argument('--wave', default='1', help="--part read: 1, 1b, a1 (amendment a1's controls; 1c, 2, 3 gated)")
+    ap.add_argument('--wave', default='1', help="--part read: 1, 1b, a1 (amendment a1's controls), a2 (amendment a2's "
+                                                "panel reads; 1c, 2, 3 gated); --part score: 1 (the screen), a2")
+    ap.add_argument('--panel', default=PANEL, choices=PANELS, help='--part identity: the panel (default megamat)')
     ap.add_argument('--arms', nargs='*', default=None, help="--part read: a subset of the wave's arms")
     ap.add_argument('--wirings', default=None, help="--part read: a comma-separated subset of T (default T's four)")
     ap.add_argument('--lane', default=None)
@@ -1453,16 +1577,22 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         print(f'{LOCK_COPY.name}: sha256 {_sha256_file(LOCK_COPY)}; profiles missing {miss} (commit it before any '
               f'read)')
     elif a.part == 'identity':
-        rec = identity_on(bases=tuple(a.bases) if a.bases else IDENTITY_BASES)
+        bases = tuple(a.bases) if a.bases else (IDENTITY_BASES if a.panel == PANEL else ('F',))
+        rec = identity_on(bases=bases, panel=a.panel)
         if not all(rec['exact'].values()):
-            raise SystemExit(f"part I on {IDENTITY_WIRING} is not exact: {rec['exact']} {rec['errors']}")
+            raise SystemExit(f"part I on {IDENTITY_WIRING} ({a.panel}) is not exact: {rec['exact']} {rec['errors']}")
     elif a.part == 'read':
         if not a.lane:
             raise SystemExit('--lane is required')
+        if a.wave == A2:
+            part_read_a2(a.lane, a.reverse, a.reclaim, a.max_rss_gb or None)
+            return
         ws = tuple(a.wirings.split(',')) if a.wirings else None
         part_read(a.lane, a.wave, a.arms or None, ws, a.reverse, a.reclaim, a.max_rss_gb or None)
     elif a.part == 'list':
         part_list()
+    elif a.wave == A2:
+        part_score_a2()
     else:
         part_score()
 

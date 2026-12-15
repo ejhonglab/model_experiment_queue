@@ -334,7 +334,7 @@ def test_controls_of_adds_the_amendments():
     assert M.controls_of('F-E-aplkc-x4') == ('F-X8a-aplkc-x4',)
     assert M.controls_of('F-C-aplkc-d1') == ('F-P-aplkc-d1',)
     assert M.ARMS['F-C-aplkc-d2'].control == ()          # the spec stays as read
-    assert [a['id'] for a in M.AMENDMENTS] == ['a1_controls_at_aplkc']
+    assert [a['id'] for a in M.AMENDMENTS] == ['a1_controls_at_aplkc', 'a2_eight_at_validation2']
 
 
 def _aplkc_rows(spec_d2):
