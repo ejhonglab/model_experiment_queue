@@ -272,3 +272,12 @@ a (0.975 to 0.955), at the trigger. Against that:
 - it adds nothing at the fitted model.
 
 What it changes: E184 closes at its first round's outcome, (b) megamat only, with no second map and no second base.
+
+## 2026-12-14 (night), Tom (hal's terminal): the per-glomerulus gains inside a local APL (E187), approved
+
+Tom chose "Approve (Recommended)" for the proposal "the per-glomerulus gains inside a local APL", as hal relayed it in
+chat.md (2026-12-15 03:04). A Fable subagent spawned from atlas (claude-fable-5-2, 2026-12-14 22:40) proposed it from
+its reading of E183's gates after E184 and E185: the one combination Tom named on 2026-12-14 at 11:20 (the gains
+"along with local APL") that no read had closed. atlas moved it in as E187 at 2026-12-15 03:05, first in the list,
+by his word of 11:20 that the per-glomerulus APL experiments come before everything else. The planner expects that
+no arm's change inside a local APL differs from its change under one APL (4 in 5).
