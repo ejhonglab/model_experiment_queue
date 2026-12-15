@@ -331,6 +331,51 @@ def test_e184_loader_passes_the_point_of_record(tmp_path, monkeypatch):
         S._e184_record.cache_clear()
 
 
+def test_e186_loader_reads_arms_by_name_under_its_committed_lock(monkeypatch):
+    """E186's source reads an arm's APL16 read through its `load_variant_run`, by the arm's own name (the second starts
+    'Vf-A' and 'Vf-B' too), only where it was read under the committed lock; None for a wiring with no saved read (an
+    arm read on T alone, on S's wirings), so such an arm draws on its four; it refuses names that are not its arms."""
+    import re
+    from types import SimpleNamespace
+    from experiments import E186_apl_plasticity_rule as E
+    from kcq import stage_readings as R
+    T = ('P3', 'P4', 'M2', 'M3')
+    eight = ('G-B', 'V-B', 'Vf-B', 'X1')
+    four = ('V-A', 'Vf-A', 'N1-A', 'N2-A', 'N1-B', 'N2-B', 'C100', 'C10')
+    runs = {f'{a}_apl16_{w}': SimpleNamespace(info=dict(lock_sha256='a'))
+            for a in eight for w in S.wirings()}
+    runs.update({f'{a}_apl16_{w}': SimpleNamespace(info=dict(lock_sha256='a')) for a in four for w in T})
+    runs['V-B_apl16_P1'] = SimpleNamespace(info=dict(lock_sha256='b'))
+    seen = []
+
+    def load(tag, dirs):
+        seen.append(tag)
+        if tag not in runs:
+            raise FileNotFoundError(tag)
+        return runs[tag]
+    monkeypatch.setattr(R, 'load_step3_run', load)
+    monkeypatch.setattr(E, 'read_dirs', lambda: [])
+    monkeypatch.setattr(E, 'require_lock', lambda check_git=True: dict(sha256='a'))
+    load_e186 = S.SOURCES['E186']
+    assert load_e186('Vf-A', 'P3') is runs['Vf-A_apl16_P3']
+    assert load_e186('Vf-B', 'real') is runs['Vf-B_apl16_real']
+    assert load_e186('G-B', 'M1') is runs['G-B_apl16_M1']
+    assert seen == ['Vf-A_apl16_P3', 'Vf-B_apl16_real', 'G-B_apl16_M1']
+    assert load_e186('V-B', 'P1') is None
+    for arm in four:
+        assert [w for w in S.wirings('E186', arm) if load_e186(arm, w) is not None] == list(T)
+    for arm in eight:
+        assert all(load_e186(arm, w) is not None for w in S.wirings('E186', arm) if (arm, w) != ('V-B', 'P1'))
+    for bad in ('G-A_apl16_P3', 'family', 'K0', 'Gz-B', 'stage__E186__G-B'):
+        with pytest.raises(ValueError):
+            load_e186(bad, 'P3')
+    for arm in (*eight, *four):
+        name = f'stage__E186__{arm}'
+        assert S.parse_stage(name) == ('E186', arm, None)
+        assert re.fullmatch(r'[A-Za-z0-9_.-]+', name)
+        assert S.wirings('E186', arm) == S.wirings()
+
+
 def test_e170_loader_passes_the_point(monkeypatch):
     """E170's source reads the start and the twin's point through its `load_point_run`, the arm as the experiment names
     it ('E170:<arm>'), on the APL16 panel, and refuses the arms that have no APL16 read on the pages."""
@@ -354,7 +399,8 @@ def test_names_are_ascii_file_names():
                  'stage__E171__K-N_x1000', 'stage__E170__start', 'stage__E170__twin',
                  'stage__E181__fitted-dep0.01-r0.2', 'stage__E181__BK-a3141-g1-dep0.03',
                  'stage__E181__fitted-dep0.01-ceil3-p05',
-                 'stage__E183__F-E-aplkc-x2', 'stage__E183__F-E-aplbouton-x2', 'stage__E184__sparse'):
+                 'stage__E183__F-E-aplkc-x2', 'stage__E183__F-E-aplbouton-x2', 'stage__E184__sparse',
+                 'stage__E186__Vf-B', 'stage__E186__C100', 'stage__E186__N2-A'):
         S.parse_stage(name)
         assert re.fullmatch(r'[A-Za-z0-9_.-]+', name)
 

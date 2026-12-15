@@ -137,7 +137,15 @@ The experiments read (`ADAPTERS`; one function each, from the experiment's own c
   not fall where it was not fitted (E184's "megamat only"; "does not improve" in E139's words). No point for the
   ridge, the structured solution and the constrained twin (megamat alone on T, with no held-out panel and no APL16
   read), nor for the fits to odor-permuted flies, the label-permuted profiles and the odor folds (yardsticks, not
-  models) (ruled 2026-12-15 by a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-15 01:05).
+  models) (ruled 2026-12-15 by a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-15 01:05);
+- E186, a plasticity rule for APL's weights onto the KCs: its rules and its forms on a KC's input, each setting APL's
+  weights onto the KCs at fixed scales on the unrefitted family, fitted to no flies, so drawn at each series' level
+  plus the change from the family on the wirings read, against all the flies, all hollow. G-B, V-B and Vf-B on all
+  eight wirings at every panel (score.json's `classes.<arm>.all_eight`; the APL effect from score_apl16.csv), by their
+  class (does not improve); V-A, Vf-A, N1-A, N2-A, N1-B and N2-B on T's four wirings (`on_T`), megamat's and the APL16
+  input's series only, with no class of record. Not drawn: G-A (its steady state settled on two wirings, and a variant
+  read on fewer than four has no point), and the lock's controls of the range C100, C10 and X1 (yardsticks, not
+  models, as E161's K0) (ruled 2026-12-15 by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-15 13:02).
 Not read either: E147 (a population reading, not a variant of the family) and E148 (saved evaluations re-read).
 Not drawn: E170, the calyx's gains fitted in combination: its constrained fit has no fitted point, the twin's point
 is outside a realism band (on three of eight wirings), its control is a fit to permuted flies (a yardstick), and its
@@ -1677,13 +1685,76 @@ def e184_points() -> List[dict]:
     return out
 
 
+E186_CONTROL = 'a control of the range (a yardstick, not a model)'
+
+
+def _e186_label(arm: str, r: dict) -> str:
+    """An E186 arm's label: its name and its description in score.json's classes (`spec.description`)."""
+    return f"{arm}: {str((r.get('spec') or {}).get('description') or arm).replace('->', '→')}"
+
+
+def e186_points() -> List[dict]:
+    """E186's rules and forms on a KC's input (score.json's `arms` but the lock's `control_arms`), each setting APL's
+    weights onto the KCs at fixed scales on the unrefitted family with both response rates held again: fitted to no
+    flies, so read against all the flies and drawn at the series' level plus its change from the family on the same
+    wirings, all hollow. The arms read on all eight wirings at every panel (`classes[arm].all_eight`: G-B, V-B, Vf-B;
+    the APL effect from score_apl16.csv) by their class (does not improve); those read on T's four wirings alone
+    (`on_T`: V-A, Vf-A and the forms N1-A to N2-B), on megamat's and the APL16 input's series only, with no class of
+    record (its `why_no_class`). No point on fewer than four wirings (G-A, whose steady state settled on two), outside
+    the realism bands (score.json's `realism_flags`, score_apl16.csv's flags) or with a hold that fails; none for the
+    controls of the range C100, C10 and X1 (yardsticks, not models, as E161's K0). Ruled 2026-12-15 by a Fable
+    subagent, claude-fable-5-2, spawned from hal 2026-12-15 13:02."""
+    d = RESULTS / 'E186_apl_plasticity_rule'
+    sc = json.loads((d / 'score.json').read_text())
+    lock = json.loads((d / 'lock.json').read_text())
+    apl = pd.read_csv(d / 'score_apl16.csv') if (d / 'score_apl16.csv').exists() else pd.DataFrame()
+    lv, cl = levels(), sc.get('classes') or {}
+    controls = list(lock.get('control_arms') or [])
+    flagged = sc.get('realism_flags') or {}
+    out = []
+    for v in [a for a in sc.get('arms') or cl if a not in controls]:
+        r = cl.get(v) or {}
+        label, cls = _e186_label(v, r), r.get('cls')
+        ws = list(r.get('wirings') or [])
+        rec = r.get('all_eight') or r.get('on_T') or {}
+        reasons = list(rec.get('reasons') or [])
+        if len(ws) < MIN_WIRINGS:
+            steady = r.get('steady') or {}
+            settled = [w for w, s in steady.items() if (s or {}).get('settled')]
+            out.append(_undrawn('E186', label, f'read on {len(ws)} wiring{"s" if len(ws) != 1 else ""}'
+                                + (f'; its steady state settled on {len(settled)} of {len(steady)} wirings'
+                                   if steady and len(settled) < len(steady) else '')))
+            continue
+        if r.get('held') is False or _hold_fails(reasons) or r.get('holds_failed'):
+            fails = _hold_fails(reasons) or [str(x) for x in r.get('holds_failed') or []] or \
+                [str(r.get('why_no_class', 'not held'))]
+            out.append(_undrawn('E186', label, NOT_HELD + ': ' + '; '.join(fails)))
+            continue
+        flags = [f'{w}: {f}' for w, f in (flagged.get(v) or {}).items() if f] or _flags(apl, v)
+        drawn, why = (False, 'outside the realism bands: ' + flags[0]) if flags else (True, '')
+        hw = _class_hollow(cls, reasons or ([str(r['why_no_class'])] if not cls and r.get('why_no_class') else []))
+        if r.get('all_eight'):
+            comps = {**_class_comps(rec, ALL8, ALL8_PANEL), **_apl_comps(apl, v, 'family', WIRINGS, ALL8_APL)}
+            note = 'read on all eight wirings against all the flies'
+        else:
+            comps = {**_class_comps(rec, 'the held-out wirings (T) against all the flies (fitted to none)', T_PANEL),
+                     **_apl_comps(apl, v, 'family', T_WIRINGS, 'the held-out wirings (T)')}
+            note = 'read on T against all the flies'
+        note = (f'{cls} (its class, {note})' if cls
+                else f"no class: {r.get('why_no_class') or 'none recorded'}; {note}")
+        out += _emit('E186', label, comps, lv, drawn, why, {'*': hw} if hw else None, note, fitted=False)
+    for v in controls:
+        out.append(_undrawn('E186', _e186_label(v, cl.get(v) or {}), E186_CONTROL))
+    return out
+
+
 ADAPTERS: Dict[str, Callable[[], List[dict]]] = {'E134': e134_points, 'E135': e135_points, 'E136': e136_points,
                                                  'E139': e139_points, 'E141': e141_points, 'E142': e142_points,
                                                  'E144': e144_points, 'E145': e145_points, 'E149': e149_points,
                                                  'E161': e161_points, 'E162': e162_points, 'E163': e163_points,
                                                  'E164': e164_points, 'E167': e167_points,
                                                  'E174': e174_points, 'E177': e177_points, 'E181': e181_points,
-                                                 'E184': e184_points}
+                                                 'E184': e184_points, 'E186': e186_points}
 # the canonical names (CLAUDE.md), for an experiment not yet in the index as completed
 CANONICAL = {'E134': 'the models as populations at every recorded stage',
              'E135': 'the antennal lobe held to the recorded PN dendrites',
@@ -1709,7 +1780,9 @@ CANONICAL = {'E134': 'the models as populations at every recorded stage',
              'E174': "the PN stage without its lateral term, along its gain, with APL's strength read under it",
              'E177': 'the depletion at the PN boutons under the weaker normalization, at both pulses',
              'E181': "a bound on the late firing and the depletion at the fitted model's calyx, at two additive terms",
-             'E184': "the per-glomerulus gains to and from APL fitted on megamat's stages"}
+             'E184': "the per-glomerulus gains to and from APL fitted on megamat's stages",
+             'E186': "a plasticity rule for APL's weights onto the KCs: whether a KC's own activity, run to a steady "
+                     "state, makes the family's breadth weighting"}
 
 
 def floors() -> Dict[str, float]:

@@ -1257,6 +1257,127 @@ def test_e184_on_its_shared_tables():
     assert len(pts[~pts.drawn].variant.unique()) == 3 + 5
 
 
+def test_e186_rules_on_all_eight_wirings_or_on_t_and_the_controls_without_a_point(results, monkeypatch):
+    W8, T = list(S.WIRINGS), list(S.T_WIRINGS)
+    no_step2 = 'not read on the eight wirings with every panel (step 2)'
+
+    def arm(name, desc, rec=None, on_t=None, ws=W8, **extra):
+        return {name: dict(dict(arm=name, spec=dict(name=name, description=desc), wirings=list(ws), held=True,
+                                holds_failed=[], cls=rec.get('cls') if rec else None,
+                                on_T=on_t or _class_rec(-0.5), **({'all_eight': rec} if rec else {})), **extra)}
+    # an arm read on T alone: megamat and the APL16 input, validation2 and the mixtures not read
+    t_rec = lambda change: dict(_class_rec(change, cls=None), panels={
+        **{k: _cmp(0.01) for k in ('apl16/apl16/on', 'apl16/apl16/off')},
+        **{k: dict(n=0, complete=False) for k in ('validation2/validation2/on', 'mixtures/cmix/on')}})
+    classes = {**arm('G-A', 'rule G over experience A', ws=[], why_no_class=no_step2,
+                     steady={'P3': dict(settled=False), 'P4': dict(settled=False), 'M2': dict(settled=True),
+                             'M3': dict(settled=True)}),
+               **arm('G-B', 'rule G over experience B', _class_rec(0.02, cls='does not improve')),
+               **arm('V-A', 'rule V over experience A', on_t=t_rec(0.01), ws=T, why_no_class=no_step2),
+               # outside a realism band on one wiring (score.json's realism_flags), a hold that fails: no point
+               **arm('Vf-B', "rule V over experience B, from the family's factors",
+                     _class_rec(0.03, cls='does not improve')),
+               **arm('N1-A', 'form N at exponent 1 over experience A', on_t=t_rec(0.01), ws=T,
+                     holds_failed=['N1-A_megamat_P3'], why_no_class=no_step2),
+               **arm('C100', "the family's factors with the largest held to 100 times the smallest", on_t=t_rec(0.0),
+                     ws=T, why_no_class=no_step2),
+               **arm('X1', "the family's form at exponent 1", _class_rec(0.004, cls='does not improve'))}
+    sc = dict(arms=list(classes), classes=classes,
+              realism_flags={'Vf-B': {'M3': 'response rate ρ, APL on, 0.36 (below 0.37)'}})
+    # G-B's APL effect on all eight wirings, +0.02 on T and 0 on S (+0.01 over the eight); V-A's on T only, +0.01
+    apl = _apl({'family': 0.06, 'G-B': lambda w: 0.08 if w in T else 0.06, 'V-A': lambda w: 0.07 if w in T else 0.5,
+                'Vf-B': 0.07, 'X1': 0.06, 'C100': 0.06})
+    _write(results / 'E186_apl_plasticity_rule', {'score.json': sc, 'lock.json': dict(control_arms=['C100', 'X1']),
+                                                   'score_apl16.csv': apl})
+    pts = S.e186_points()
+    gb = 'G-B: rule G over experience B'
+    p = _pt(pts, gb, 'stage_error')
+    # fitted to no flies: all eight wirings against all the flies, hollow by its class, no bar
+    assert p['drawn'] and not p['filled'] and p['value'] == pytest.approx(0.9 + 0.02) and p['reading'] == S.ALL8
+    assert p['why'].startswith('does not improve: not a hold')
+    fp = json.loads(p['popup'])
+    assert fp['bar'] is None and fp['cls'] == 'does not improve (its class, read on all eight wirings against all the flies)'
+    assert _pt(pts, gb, 'kc_soma')['value'] == pytest.approx(0.8 + 0.01)
+    assert _pt(pts, gb, 'cmix')['reading'] == S.ALL8_PANEL
+    assert _pt(pts, gb, 'apl_loss')['value'] == pytest.approx(0.06 + 0.01)
+    # V-A on T: megamat's series and the APL16 input's only, with no class of record
+    va = 'V-A: rule V over experience A'
+    v = _pt(pts, va, 'stage_error')
+    assert v['drawn'] and not v['filled'] and v['value'] == pytest.approx(0.9 + 0.01)
+    assert v['reading'].startswith('the held-out wirings (T)') and v['why'] == 'no class: ' + no_step2
+    assert json.loads(v['popup'])['cls'] == f'no class: {no_step2}; read on T against all the flies'
+    assert {q['series'] for q in pts if q['variant'] == va} == set(S.SERIES) - {'validation2', 'cmix'}
+    assert _pt(pts, va, 'apl16_on')['reading'] == S.T_PANEL
+    assert _pt(pts, va, 'apl_loss')['value'] == pytest.approx(0.06 + 0.01)
+    # G-A on no wiring (its steady state settled on two of four), a realism flag, a hold that fails: no point
+    ga = _pt(pts, 'G-A: rule G over experience A', 'stage_error')
+    assert not ga['drawn'] and ga['why'] == 'read on 0 wirings; its steady state settled on 2 of 4 wirings'
+    vf = [q for q in pts if q['variant'].startswith('Vf-B: ')]
+    assert vf and not any(q['drawn'] for q in vf) and vf[0]['why'].startswith('outside the realism bands: M3: ')
+    n1 = _pt(pts, 'N1-A: form N at exponent 1 over experience A', 'stage_error')
+    assert not n1['drawn'] and n1['why'].startswith(S.NOT_HELD) and 'N1-A_megamat_P3' in n1['why']
+    # the lock's controls of the range are yardsticks: no point, whatever their class
+    for c in ("C100: the family's factors with the largest held to 100 times the smallest",
+              "X1: the family's form at exponent 1"):
+        x = _pt(pts, c, 'stage_error')
+        assert not x['drawn'] and x['why'] == S.E186_CONTROL
+    assert {q['variant'] for q in pts if q['drawn']} == {gb, va}
+    assert all(not q['filled'] for q in pts)
+    # E186's points are hollow: its point on a series is its lowest hollow one, and no staircase steps on it
+    idx = pd.DataFrame([dict(exp='E186', name="a plasticity rule for APL's weights onto the KCs (design)",
+                             completed=datetime(2026, 12, 15, 13, 0))])
+    monkeypatch.setattr(SP, 'experiment_index', lambda: idx)
+    monkeypatch.setattr(S, 'ADAPTERS', {'E186': S.e186_points})
+    b = S.collect()
+    b = b[b.best_of_exp].set_index('series')
+    assert b.loc['stage_error', 'variant'] == va and not b.new_best.any() and not b.filled.any()
+
+
+@pytest.mark.skipif(not (S.RESULTS / 'E186_apl_plasticity_rule' / 'score.json').exists(),
+                    reason='the shared results are not mounted')
+def test_e186_on_its_shared_tables():
+    """On E186's own tables: each arm's comparisons (all eight wirings, or T for an arm read there only) are those read
+    from the score tables against all the flies; nine arms are drawn, all hollow, each at the level plus its change from
+    the family: G-B, V-B and Vf-B on every series, by their class (does not improve), and the six read on T on
+    megamat's and the APL16 input's series, with no class; G-A and the controls C100, C10 and X1 have no point."""
+    d = S.RESULTS / 'E186_apl_plasticity_rule'
+    sc = json.loads((d / 'score.json').read_text())
+    mega, pan = pd.read_csv(d / 'score_megamat.csv'), pd.read_csv(d / 'score_panels.csv')
+    # its megamat table holds the measure's view (strength by odor) and all three views
+    mega = mega[mega.views.astype(str) == sc['measure']]
+    for v, r in sc['classes'].items():
+        if not r.get('wirings'):
+            continue
+        rec, ws = (r['all_eight'], S.WIRINGS) if r.get('all_eight') else (r['on_T'], S.T_WIRINGS)
+        comps = S._table_comps(mega, pan, pd.DataFrame(), v, 'family', ws, 'all', sc['spreads'], 'a', 'b', 'c',
+                               key='arm')
+        for k, (c, _) in S._class_comps(rec).items():
+            if not c.get('complete'):
+                continue
+            assert c['n'] == len(ws), (v, k)
+            assert comps[k][0]['change'] == pytest.approx(c['change'], abs=1e-12), (v, k)
+            assert comps[k][0]['se'] == pytest.approx(c['se'], abs=1e-12), (v, k)
+    pts = pd.DataFrame(S.e186_points())
+    drawn = pts[pts.drawn]
+    label = lambda a: S._e186_label(a, sc['classes'][a])
+    eight, on_t = ['G-B', 'V-B', 'Vf-B'], ['V-A', 'Vf-A', 'N1-A', 'N2-A', 'N1-B', 'N2-B']
+    assert set(drawn.variant) == {label(a) for a in eight + on_t} and not pts.filled.any()
+    lv = S.levels()
+    for r in drawn.itertuples():
+        assert r.value == pytest.approx(lv[r.series] + json.loads(r.popup)['change'], abs=1e-12)
+    for a in eight:
+        x = drawn[drawn.variant == label(a)]
+        assert set(x.series) == set(S.SERIES) and x.why.str.startswith('does not improve').all()
+    for a in on_t:
+        x = drawn[drawn.variant == label(a)]
+        assert set(x.series) == set(S.SERIES) - {'validation2', 'cmix'}
+        assert x.reading.str.startswith('the held-out wirings (T)').all() and x.why.str.startswith('no class').all()
+    undrawn = pts[~pts.drawn].set_index('variant').why
+    assert set(undrawn.index) == {label(a) for a in ('G-A', 'C100', 'C10', 'X1')}
+    assert undrawn[label('G-A')].startswith('read on 0 wirings; its steady state settled on 2 of')
+    assert (undrawn.drop(label('G-A')) == S.E186_CONTROL).all()
+
+
 def test_only_a_hold_fills():
     assert S._class_hollow('holds') is None
     for cls in ('megamat only', "one stage at another's cost", "strength at another view's cost", 'does not improve'):

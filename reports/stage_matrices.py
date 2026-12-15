@@ -60,6 +60,10 @@ the APL16 Summary's buttons read them. A name is one of:
   - 'E184': the fit's point of record ('sparse', the sparse solution at ×1: score_F_aplbouton.json's
     `point_of_record`), its APL16 reads of the record stage (read_list.csv's stage 'record_panel', e.g.
     'F-E184p-aplbouton-sparse-x1_apl16_P3'), by its `load_run`, on E136's eight wirings.
+  - 'E186': the plasticity rule's arms with APL16 reads, by their names in its lock ('G-B', 'V-B', the second start
+    'Vf-B' and the control 'X1' on E136's eight wirings; 'V-A', 'Vf-A', the forms 'N1-A' to 'N2-B' and the controls
+    'C100' and 'C10' on T's four), by its `load_variant_run`, which reads only runs under its committed lock and gives
+    None for a wiring with no saved read (S's four, for the arms read on T alone).
 The figures go to <shared>/results/apl_effect/matrices/<name>.png, where the page builder embeds them.
 
 A stage-target figure is drawn once and kept (STAGE_INDEX records its label and the wirings read; saved runs do not
@@ -392,6 +396,7 @@ SOURCES: Dict[str, Callable[[str, str], object]] = {
     'E181': _e181_loader,
     'E183': _e183_loader,
     'E184': _e184_loader,
+    'E186': _variant_loader('E186_apl_plasticity_rule'),
 }
 
 
