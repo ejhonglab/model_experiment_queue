@@ -1378,6 +1378,114 @@ def test_e186_on_its_shared_tables():
     assert (undrawn.drop(label('G-A')) == S.E186_CONTROL).all()
 
 
+def test_e188_step2_arm_on_all_eight_wirings_and_the_rest_without_a_point(results, monkeypatch):
+    W8 = list(S.WIRINGS)
+    arm = 'F-C-aplkc-d2'
+    arms = {arm: dict(arm=arm, role='record', description='C at APL->KC, dose 2', scored=True),
+            'F-Cr-kcapl-d2': dict(arm='F-Cr-kcapl-d2', role='test', description='C reversed at KC->APL, dose 2',
+                                  scored=True),
+            'L0-Cr-kcapl-d1': dict(arm='L0-Cr-kcapl-d1', role='record', description='C reversed at KC->APL in L0',
+                                   scored=True),
+            'F-P1-aplkc-d2': dict(arm='F-P1-aplkc-d2', role='draw', description='P1 at APL->KC, dose 2', scored=True),
+            'F-P5-aplkc-d2': dict(arm='F-P5-aplkc-d2', role='draw', description='P5 at APL->KC, dose 2', scored=True),
+            'F-P-aplkc-d2': dict(arm='F-P-aplkc-d2', role='control of record', description='P at APL->KC, dose 2',
+                                 scored=True),
+            'A1-Cr-kcapl-d1': dict(arm='A1-Cr-kcapl-d1', role='test', description='at the fitted model', scored=False)}
+    rec = dict(_class_rec(0.02, cls='does not improve'), megamat=dict(_cmp(0.02), n=8))
+    step2 = {arm: dict(arm=arm, complete=True, cls='does not improve', all_eight=rec, apl16=dict(flags={}),
+                       draw_at_validation2=dict(draw='F-P5-aplkc-d2', change_arm=-0.03, change_draw=-0.01))}
+    # its APL effect on all eight wirings, +0.02 on T and 0 on S (+0.01 over the eight), from the write-up's table
+    apl = _apl({'family': 0.06, arm: lambda w: 0.08 if w in S.T_WIRINGS else 0.06}, key='name')
+    _write(results / 'E188_permuted_control_redrawn', {'score.json': dict(arms=arms, step2=step2),
+                                                       'writeup_apl16.csv': apl})
+    pts = S.e188_points()
+    label = 'F-C-aplkc-d2: C at APL→KC, dose 2'
+    p = _pt(pts, label, 'stage_error')
+    # fitted to no flies: all eight wirings against all the flies, hollow by its class, no bar
+    assert p['drawn'] and not p['filled'] and p['value'] == pytest.approx(0.9 + 0.02) and p['reading'] == S.ALL8
+    assert p['why'].startswith('does not improve: not a hold')
+    fp = json.loads(p['popup'])
+    assert fp['bar'] is None and fp['cls'] == 'does not improve (its class, read on all eight wirings against all the flies)'
+    assert _pt(pts, label, 'kc_soma')['value'] == pytest.approx(0.8 + 0.01)
+    assert _pt(pts, label, 'validation2')['reading'] == S.ALL8_PANEL
+    a = _pt(pts, label, 'apl_loss')
+    assert a['value'] == pytest.approx(0.06 + 0.01) and a['reading'] == S.ALL8_APL
+    assert {q['series'] for q in pts if q['drawn']} == set(S.SERIES)
+    # its other arms: the draws and P of record are controls (the draw at validation2 beside said so), the arms on T
+    # alone are megamat alone; an arm not scored has no row
+    why = {q['variant']: q['why'] for q in pts if not q['drawn']}
+    assert why == {'F-Cr-kcapl-d2: C reversed at KC→APL, dose 2': S.E188_MEGAMAT_ALONE,
+                   'L0-Cr-kcapl-d1: C reversed at KC→APL in L0': S.E188_MEGAMAT_ALONE,
+                   'F-P1-aplkc-d2: P1 at APL→KC, dose 2': S.E188_CONTROL,
+                   'F-P5-aplkc-d2: P5 at APL→KC, dose 2': S.E188_CONTROL + '; read at validation2 beside',
+                   'F-P-aplkc-d2: P at APL→KC, dose 2': S.E188_CONTROL}
+    # hollow: no staircase steps on it
+    idx = pd.DataFrame([dict(exp='E188', name='the permuted control of the per-glomerulus gains drawn again (design)',
+                             completed=datetime(2026, 12, 15, 19, 6))])
+    monkeypatch.setattr(SP, 'experiment_index', lambda: idx)
+    monkeypatch.setattr(S, 'ADAPTERS', {'E188': S.e188_points})
+    b = S.collect()
+    b = b[b.best_of_exp].set_index('series')
+    assert b.loc['stage_error', 'variant'] == label and not b.new_best.any() and not b.filled.any()
+    # a realism flag on the APL16 input, a hold that fails, or step 2 not done: no point
+    step2[arm]['apl16'] = dict(flags={'M3': 'response rate ρ, APL on, 0.36 (below 0.37)'})
+    _write(results / 'E188_permuted_control_redrawn', {'score.json': dict(arms=arms, step2=step2)})
+    x = [q for q in S.e188_points() if q['variant'] == label]
+    assert x and not any(q['drawn'] for q in x) and x[0]['why'].startswith('outside the realism bands: M3: ')
+    step2[arm]['apl16'] = dict(flags={})
+    step2[arm]['all_eight'] = dict(rec, reasons=['a hold fails: F-C-aplkc-d2_apl16_P3'])
+    _write(results / 'E188_permuted_control_redrawn', {'score.json': dict(arms=arms, step2=step2)})
+    x = _pt(S.e188_points(), label, 'stage_error')
+    assert not x['drawn'] and x['why'].startswith(S.NOT_HELD) and 'F-C-aplkc-d2_apl16_P3' in x['why']
+    step2[arm] = dict(arm=arm, complete=False, cls=None, reads_missing=['F-C-aplkc-d2_apl16_P3'])
+    _write(results / 'E188_permuted_control_redrawn', {'score.json': dict(arms=arms, step2=step2)})
+    x = _pt(S.e188_points(), label, 'stage_error')
+    assert not x['drawn'] and x['why'] == 'read on 0 wirings in step 2 (its reads not all done)'
+
+
+@pytest.mark.skipif(not (S.RESULTS / 'E188_permuted_control_redrawn' / 'writeup_apl16.csv').exists(),
+                    reason='the shared results are not mounted')
+def test_e188_on_its_shared_tables():
+    """On E188's own tables: its one step 2 arm (C at APL→KC at dose 2) is drawn on every series, hollow by its class
+    (does not improve), each at the level plus its change from the family on the eight wirings against all the flies:
+    score.json's `step2[arm].all_eight` on megamat and the panels, writeup_apl16.csv's mean change from the family on
+    the APL effect; every one of its points lies above its line's staircase as the shared tables stand, so no staircase
+    steps; its other scored arms (the draws and controls, and the arms read on megamat on T alone) have none."""
+    d = S.RESULTS / 'E188_permuted_control_redrawn'
+    sc = json.loads((d / 'score.json').read_text())
+    arm = 'F-C-aplkc-d2'
+    rec = sc['step2'][arm]['all_eight']
+    assert list(sc['step2']) == [arm] and sc['step2'][arm]['cls'] == 'does not improve'
+    pts = pd.DataFrame(S.e188_points())
+    drawn = pts[pts.drawn]
+    assert drawn.variant.nunique() == 1 and not pts.filled.any() and set(drawn.series) == set(S.SERIES)
+    assert drawn.why.str.startswith('does not improve').all()
+    lv = S.levels()
+    x = drawn.set_index('series')
+    assert x.loc['stage_error', 'value'] == pytest.approx(lv['stage_error'] + rec['megamat']['change'])
+    for s in S.STAGES:
+        assert x.loc[s, 'value'] == pytest.approx(lv[s] + rec['stages'][s]['change'])
+    for k, key in S.E136_PANELS.items():
+        assert x.loc[k, 'value'] == pytest.approx(lv[k] + rec['panels'][key]['change'])
+    a = pd.read_csv(d / 'writeup_apl16.csv').set_index(['name', 'wiring'])
+    for k, col in S.APL_SERIES.items():
+        ch = np.mean([a.loc[(arm, w), col] - a.loc[('family', w), col] for w in S.WIRINGS])
+        assert x.loc[k, 'value'] == pytest.approx(lv[k] + ch)
+    # the values that the planner's tool change named (megamat's stage error 0.925 against the family's 0.918; the
+    # APL-effect loss 0.063 and its pattern part 0.061)
+    assert round(x.loc['stage_error', 'value'], 3) == 0.925 and round(rec['megamat']['ref'], 3) == 0.918
+    assert (round(x.loc['apl_loss', 'value'], 3), round(x.loc['apl_pattern', 'value'], 3)) == (0.063, 0.061)
+    undrawn = pts[~pts.drawn]
+    assert set(undrawn.why.str.split(';').str[0]) <= {S.E188_CONTROL, S.E188_MEGAMAT_ALONE}
+    assert len(undrawn) == sum(1 for v, r in sc['arms'].items() if r.get('scored') and v not in sc['step2'])
+    p = S.RESULTS / 'summary_progress' / 'stage_progress_best.csv'
+    if p.exists():
+        best = pd.read_csv(p)
+        best = best[best.exp.astype(str) != 'E188'].groupby('series').value.min()
+        for r in drawn.itertuples():
+            assert r.value > best[r.series], r.series
+
+
 def test_only_a_hold_fills():
     assert S._class_hollow('holds') is None
     for cls in ('megamat only', "one stage at another's cost", "strength at another view's cost", 'does not improve'):

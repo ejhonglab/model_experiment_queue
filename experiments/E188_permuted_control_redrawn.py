@@ -36,11 +36,12 @@ Steps (the entry's Design):
   bands and the APL effect for every APL16 read, the readings of record against the draws, and the outcome.
 
 Parts (CLI `--part`): step0; lock; identity; read --lane <host>-<n> [--step 1|1b|2] [--arms ...] [--reverse]
-[--max-rss-gb G]; score; list; variants (the archive's table, no simulation).
+[--max-rss-gb G]; score; list; variants (the archive's table, no simulation); writeup (the APL16 rows and the APL
+effect of step 2's arms and the family on the eight wirings, from saved reads, no simulation).
 
 Outputs: results/E188_permuted_control_redrawn/ (profiles/, draws.json, step0_*.csv, step0.json, lock.json,
 identity_P3.json, reads_<host>_<lane>.csv, provenance_read_<host>_<lane>.json, claims/, gates.json, score_arms.csv,
-score_record.csv, score.json, variants.csv); runs in outputs/E188_permuted_control_redrawn/read/ and the archive's
+score_record.csv, score.json, variants.csv, writeup_apl16.csv, writeup_apl_effect.csv); runs in outputs/E188_permuted_control_redrawn/read/ and the archive's
 data/model_outputs/E188.../read/ (E134's step-3 layout, with <tag>_factors.parquet, <tag>_boutons.parquet and, in a
 local context, <tag>_unit_potentials.parquet beside).
 
@@ -53,6 +54,7 @@ Usage (from the repository root):
     OMP_NUM_THREADS=16 OMP_THREAD_LIMIT=16 MALLOC_ARENA_MAX=4 PYTHONUNBUFFERED=1 nice -n 10 ./venv/bin/python -u \\
         -m experiments.E188_permuted_control_redrawn --part read --lane <host>-<n> [--reverse] [--max-rss-gb 16]
     ./venv/bin/python -u -m experiments.E188_permuted_control_redrawn --part score
+    ./venv/bin/python -u -m experiments.E188_permuted_control_redrawn --part writeup    # after the score
 """
 from __future__ import annotations
 
@@ -1938,10 +1940,63 @@ def write_variants(arch: Optional[Path] = None, out: Optional[Path] = None) -> p
     return df
 
 
+WRITEUP_APL16 = 'writeup_apl16.csv'
+WRITEUP_APL_EFFECT = 'writeup_apl_effect.csv'
+
+
+def writeup_tables(F, arms: Sequence[str]) -> Tuple[pd.DataFrame, pd.DataFrame]:
+    """The family's and `arms`' APL16 reads on E136's eight wirings, from saved runs (no simulation), laid out as E186's
+    score_apl16.csv and score_apl_effect.csv: E136's `apl16_rows` with a `name` column (the frame that `step2_classes`
+    builds and does not save), and E139's `apl_effect_parts` per name and wiring (`name`, `wiring`, its parts). `F` is
+    E136's module with `arms` registered."""
+    from experiments import E136_stage_population_fit as F0
+    from experiments import E139_normalization_ladder as E139
+    names = [F0.FAMILY, *arms]
+    apl = pd.concat([F.apl16_rows(v).assign(name=v) for v in names], ignore_index=True)
+    eff = []
+    for v in names:
+        for w in _wirings('all'):
+            run = F.load_read(F.ReadPoint(v, 'apl16', w, None))
+            if run is not None:
+                eff.append(dict(name=v, wiring=w, **E139.apl_effect_parts(E139.run_outputs(run))))
+    return apl, pd.DataFrame(eff)
+
+
+def write_writeup(log=print) -> Dict[str, Path]:
+    """writeup_apl16.csv and writeup_apl_effect.csv in out_dir(), for the write-up and the pages (no simulation): the
+    APL16 rows with the bands and the APL effect of the family and of each arm that step 2 read in full (score.json's
+    `step2`), on the eight wirings (`writeup_tables`). score.json, the score of record, is read and not written again.
+    Refuses (nothing written) while a name's eight APL16 reads do not all load."""
+    from experiments import E136_stage_population_fit as F0
+    sc = _read_json(out_dir() / 'score.json')
+    arms = [a for a, r in (sc.get('step2') or {}).items() if (r or {}).get('complete')]
+    if not arms:
+        raise FileNotFoundError('score.json has no step 2 arm read in full: run --part score first')
+    with _family_module() as F, F.paths(out=out_dir()):
+        for a in arms:
+            F.register_variant(a, load_variant_run)
+        try:
+            apl, eff = writeup_tables(F, arms)
+        finally:
+            for a in arms:
+                F.VARIANT_LOADERS.pop(a, None)
+    n = len(_wirings('all'))
+    for df, what in ((apl, 'APL16 rows'), (eff, 'APL effect')):
+        got = df.groupby('name').size().to_dict() if len(df) else {}
+        short = {v: int(got.get(v, 0)) for v in (F0.FAMILY, *arms) if got.get(v, 0) != n}
+        if short:
+            raise RuntimeError(f"{what}: not {n} wirings loaded for {short}; the NFS client may still hold a cached "
+                               f"'not found': run it again later, nothing written")
+    out = dict(apl16=_write_csv(apl, WRITEUP_APL16), apl_effect=_write_csv(eff, WRITEUP_APL_EFFECT))
+    log(f"E188 write-up tables: {', '.join(p.name for p in out.values())} ({F0.FAMILY} and {', '.join(arms)} on {n} "
+        f"wirings)")
+    return out
+
+
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--part', required=True,
-                    choices=('step0', 'lock', 'identity', 'read', 'score', 'list', 'variants'))
+                    choices=('step0', 'lock', 'identity', 'read', 'score', 'list', 'variants', 'writeup'))
     ap.add_argument('--step', default='1', choices=('1', '1b', '2'), help='--part read: the step')
     ap.add_argument('--arms', nargs='*', default=None, help="--part read: a subset of the step's arms")
     ap.add_argument('--lane', default=None)
@@ -1968,6 +2023,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         part_list()
     elif a.part == 'variants':
         print(f'E188 variants.csv: {len(write_variants())} runs', flush=True)
+    elif a.part == 'writeup':
+        write_writeup()
     else:
         part_score()
 

@@ -376,6 +376,42 @@ def test_e186_loader_reads_arms_by_name_under_its_committed_lock(monkeypatch):
         assert S.wirings('E186', arm) == S.wirings()
 
 
+def test_e188_loader_passes_the_one_arm_with_an_apl16_read(monkeypatch):
+    """E188's source reads the one arm that its step 2 read on the APL16 input ('F-C-aplkc-d2') through its
+    `load_variant_run`, on E136's eight wirings, only under its committed lock and spec; a draw or an arm of record,
+    which has no APL16 read, gives None."""
+    import re
+    from types import SimpleNamespace
+    from experiments import E188_permuted_control_redrawn as E
+    from kcq import stage_readings as R
+    arm = 'F-C-aplkc-d2'
+    spec = E._arms_json()
+    runs = {E.read_tag(arm, w, 'apl16'): SimpleNamespace(info=dict(lock_sha256='a', spec=spec[arm]))
+            for w in S.wirings()}
+    runs[E.read_tag(arm, 'M2', 'apl16')].info['lock_sha256'] = 'b'
+    seen = []
+
+    def load(tag, dirs):
+        seen.append(tag)
+        if tag not in runs:
+            raise FileNotFoundError(tag)
+        return runs[tag]
+    monkeypatch.setattr(R, 'load_step3_run', load)
+    monkeypatch.setattr(E, 'read_dirs', lambda: [])
+    monkeypatch.setattr(E, 'fresh', lambda *d: None)
+    monkeypatch.setattr(E, 'require_lock', lambda check_git=True: dict(sha256='a', arms=spec))
+    load_e188 = S.SOURCES['E188']
+    assert load_e188(arm, 'P3') is runs[E.read_tag(arm, 'P3', 'apl16')]
+    assert seen == [E.read_tag(arm, 'P3', 'apl16')] == ['F-C-aplkc-d2_apl16_P3']
+    assert load_e188(arm, 'M2') is None                       # read under another lock
+    assert [w for w in S.wirings('E188', arm) if load_e188(arm, w) is not None] == [w for w in S.wirings() if w != 'M2']
+    assert load_e188('F-P1-aplkc-d2', 'P3') is None           # a draw: megamat on T only
+    name = f'stage__E188__{arm}'
+    assert S.parse_stage(name) == ('E188', arm, None)
+    assert re.fullmatch(r'[A-Za-z0-9_.-]+', name)
+    assert S.wirings('E188', arm) == S.wirings()
+
+
 def test_e170_loader_passes_the_point(monkeypatch):
     """E170's source reads the start and the twin's point through its `load_point_run`, the arm as the experiment names
     it ('E170:<arm>'), on the APL16 panel, and refuses the arms that have no APL16 read on the pages."""
@@ -400,7 +436,8 @@ def test_names_are_ascii_file_names():
                  'stage__E181__fitted-dep0.01-r0.2', 'stage__E181__BK-a3141-g1-dep0.03',
                  'stage__E181__fitted-dep0.01-ceil3-p05',
                  'stage__E183__F-E-aplkc-x2', 'stage__E183__F-E-aplbouton-x2', 'stage__E184__sparse',
-                 'stage__E186__Vf-B', 'stage__E186__C100', 'stage__E186__N2-A'):
+                 'stage__E186__Vf-B', 'stage__E186__C100', 'stage__E186__N2-A',
+                 'stage__E188__F-C-aplkc-d2'):
         S.parse_stage(name)
         assert re.fullmatch(r'[A-Za-z0-9_.-]+', name)
 

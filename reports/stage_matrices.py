@@ -64,6 +64,9 @@ the APL16 Summary's buttons read them. A name is one of:
     'Vf-B' and the control 'X1' on E136's eight wirings; 'V-A', 'Vf-A', the forms 'N1-A' to 'N2-B' and the controls
     'C100' and 'C10' on T's four), by its `load_variant_run`, which reads only runs under its committed lock and gives
     None for a wiring with no saved read (S's four, for the arms read on T alone).
+  - 'E188': the one arm of the permuted control drawn again with an APL16 read ('F-C-aplkc-d2', the screen's C at
+    APL→KC at dose 2, which E188's step 2 read on the APL16 input), by its `load_variant_run`, on E136's eight wirings;
+    its other arms and its draws have no APL16 read and give None.
 The figures go to <shared>/results/apl_effect/matrices/<name>.png, where the page builder embeds them.
 
 A stage-target figure is drawn once and kept (STAGE_INDEX records its label and the wirings read; saved runs do not
@@ -397,6 +400,7 @@ SOURCES: Dict[str, Callable[[str, str], object]] = {
     'E183': _e183_loader,
     'E184': _e184_loader,
     'E186': _variant_loader('E186_apl_plasticity_rule'),
+    'E188': _variant_loader('E188_permuted_control_redrawn'),
 }
 
 

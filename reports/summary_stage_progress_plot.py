@@ -145,7 +145,16 @@ The experiments read (`ADAPTERS`; one function each, from the experiment's own c
   class (does not improve); V-A, Vf-A, N1-A, N2-A, N1-B and N2-B on T's four wirings (`on_T`), megamat's and the APL16
   input's series only, with no class of record. Not drawn: G-A (its steady state settled on two wirings, and a variant
   read on fewer than four has no point), and the lock's controls of the range C100, C10 and X1 (yardsticks, not
-  models, as E161's K0) (ruled 2026-12-15 by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-15 13:02).
+  models, as E161's K0) (ruled 2026-12-15 by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-15 13:02);
+- E188, the permuted control of the per-glomerulus gains drawn again: one point. The co-responders' profile on APL's
+  weights onto the KCs at dose 2 ('F-C-aplkc-d2': the screen's arm, which E188's step 2 read on S and at every panel)
+  sets APL's weights at fixed scales on the unrefitted family and is fitted to no flies, so it is read on all eight
+  wirings against all the flies (score.json's `step2['F-C-aplkc-d2'].all_eight`; the APL effect from writeup_apl16.csv)
+  and drawn at each series' level plus that change, hollow by its class (does not improve). Not drawn: the five draws
+  and P of record (controls: yardsticks, not models, as E161's K0); C reversed at KC→APL and every arm inside a local
+  APL (megamat alone on T against the held-out half, with no held-out panel and no APL16 read: E183's and E187's
+  rulings); and the draw read at validation2 beside (a control) (ruled 2026-12-15 by a Fable subagent,
+  claude-fable-5-2, spawned from atlas 2026-12-15 19:07).
 Not read either: E147 (a population reading, not a variant of the family) and E148 (saved evaluations re-read).
 Not drawn: E170, the calyx's gains fitted in combination: its constrained fit has no fitted point, the twin's point
 is outside a realism band (on three of eight wirings), its control is a fit to permuted flies (a yardstick), and its
@@ -174,7 +183,8 @@ Not drawn: E183, the per-glomerulus gains to and from APL screened at fixed prof
 against the held-out half alone, on T's four wirings, where the plot reads a variant fitted to no flies against all
 the flies (E161's to E164's arms; E164's R3 on T). Thirty-nine of its 41 arms are megamat alone, with no held-out
 panel and no APL16 read (E176's and E177's rulings). The two arms read at validation2 and on the APL16 input stand in
-the fourth table of its section of the Summary (ruled 2026-12-15 by a Fable subagent, claude-fable-5-2, spawned from
+the fourth table of its section of the Summary. One of its arms, 'F-C-aplkc-d2', has since been read on S and at
+every panel by E188 and is drawn under E188 (ruled 2026-12-15 by a Fable subagent, claude-fable-5-2, spawned from
 atlas 2026-12-15 01:05).
 Not drawn: E185, APL as glomerulus channels mixed by a measured pair matrix: megamat alone on T against the held-out
 half, with no held-out panel and no APL16 read, so no realism band. Its two permuted draws are controls (ruled
@@ -1748,13 +1758,73 @@ def e186_points() -> List[dict]:
     return out
 
 
+
+E188_CONTROL = 'a control (a yardstick, not a model, as E161\'s K0)'
+E188_MEGAMAT_ALONE = ("megamat alone on T against the held-out half, with no held-out panel and no APL16 read (E183's "
+                      "and E187's rulings)")
+
+
+def _e188_label(arm: str, r: dict) -> str:
+    """An E188 arm's label: its name and its description in score.json's `arms`."""
+    return f"{arm}: {str(r.get('description') or arm).replace('->', '→')}"
+
+
+def e188_points() -> List[dict]:
+    """E188's arms that its step 2 read on all eight wirings at every panel (score.json's `step2`: the co-responders'
+    profile on APL's weights onto the KCs at dose 2, 'F-C-aplkc-d2'), each setting APL's weights at fixed scales on the
+    unrefitted family and fitted to no flies: read against all the flies (`step2[arm].all_eight`, E139's class there;
+    the APL effect from writeup_apl16.csv against its 'family' rows on the eight wirings) and drawn at each series'
+    level plus that change, hollow by its class (does not improve). No point on fewer than four wirings, outside the
+    realism bands (`step2[arm].apl16.flags`, writeup_apl16.csv's flags) or with a hold that fails. None for its other
+    arms (score.json's `arms`): the five draws and P of record are controls (yardsticks, not models, as E161's K0), the
+    draw read at validation2 beside among them; C reversed at KC→APL, the screen's other arms of record and every arm
+    inside a local APL are megamat alone on T against the held-out half, with no held-out panel and no APL16 read
+    (E183's and E187's rulings). Ruled 2026-12-15 by a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-15
+    19:07."""
+    d = RESULTS / 'E188_permuted_control_redrawn'
+    sc = json.loads((d / 'score.json').read_text())
+    apl = pd.read_csv(d / 'writeup_apl16.csv') if (d / 'writeup_apl16.csv').exists() else pd.DataFrame()
+    lv, arms, step2 = levels(), sc.get('arms') or {}, sc.get('step2') or {}
+    out = []
+    for v, r in step2.items():
+        label = _e188_label(v, arms.get(v) or {})
+        rec, cls = r.get('all_eight') or {}, r.get('cls')
+        reasons = list(rec.get('reasons') or [])
+        n = int((rec.get('megamat') or {}).get('n') or 0)
+        if not r.get('complete') or n < MIN_WIRINGS:
+            out.append(_undrawn('E188', label, f'read on {n} wiring{"s" if n != 1 else ""} in step 2'
+                                + ('' if r.get('complete') else ' (its reads not all done)')))
+            continue
+        if _hold_fails(reasons):
+            out.append(_undrawn('E188', label, NOT_HELD + ': ' + '; '.join(_hold_fails(reasons))))
+            continue
+        flags = ([f'{w}: {f}' for w, f in ((r.get('apl16') or {}).get('flags') or {}).items() if f]
+                 or _flags(apl, v, 'name'))
+        drawn, why = (False, 'outside the realism bands: ' + flags[0]) if flags else (True, '')
+        hw = _class_hollow(cls, reasons)
+        comps = {**_class_comps(rec, ALL8, ALL8_PANEL), **_apl_comps(apl, v, 'family', WIRINGS, ALL8_APL, 'name')}
+        note = (f'{cls} (its class, read on all eight wirings against all the flies)' if cls
+                else 'no class; read on all eight wirings against all the flies')
+        out += _emit('E188', label, comps, lv, drawn, why, {'*': hw} if hw else None, note, fitted=False)
+    beside = {str((r.get('draw_at_validation2') or {}).get('draw')) for r in step2.values()
+              if (r.get('draw_at_validation2') or {}).get('draw')}
+    for v, r in arms.items():
+        if v in step2 or not r.get('scored'):
+            continue
+        if r.get('role') in ('draw', 'control of record'):
+            why = E188_CONTROL + ('; read at validation2 beside' if v in beside else '')
+        else:
+            why = E188_MEGAMAT_ALONE
+        out.append(_undrawn('E188', _e188_label(v, r), why))
+    return out
+
 ADAPTERS: Dict[str, Callable[[], List[dict]]] = {'E134': e134_points, 'E135': e135_points, 'E136': e136_points,
                                                  'E139': e139_points, 'E141': e141_points, 'E142': e142_points,
                                                  'E144': e144_points, 'E145': e145_points, 'E149': e149_points,
                                                  'E161': e161_points, 'E162': e162_points, 'E163': e163_points,
                                                  'E164': e164_points, 'E167': e167_points,
                                                  'E174': e174_points, 'E177': e177_points, 'E181': e181_points,
-                                                 'E184': e184_points, 'E186': e186_points}
+                                                 'E184': e184_points, 'E186': e186_points, 'E188': e188_points}
 # the canonical names (CLAUDE.md), for an experiment not yet in the index as completed
 CANONICAL = {'E134': 'the models as populations at every recorded stage',
              'E135': 'the antennal lobe held to the recorded PN dendrites',
@@ -1782,7 +1852,8 @@ CANONICAL = {'E134': 'the models as populations at every recorded stage',
              'E181': "a bound on the late firing and the depletion at the fitted model's calyx, at two additive terms",
              'E184': "the per-glomerulus gains to and from APL fitted on megamat's stages",
              'E186': "a plasticity rule for APL's weights onto the KCs: whether a KC's own activity, run to a steady "
-                     "state, makes the family's breadth weighting"}
+                     "state, makes the family's breadth weighting",
+             'E188': 'the permuted control of the per-glomerulus gains drawn again'}
 
 
 def floors() -> Dict[str, float]:

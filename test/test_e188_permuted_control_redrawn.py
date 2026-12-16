@@ -488,3 +488,71 @@ def test_write_variants_one_row_per_archived_run(tmp_path):
     (arch / 'read' / 'F-P2r-kcapl-d1_megamat_P4_run.json').write_text(json.dumps(dict(tag='F-P2r-kcapl-d1_megamat_P4')))
     with pytest.raises(ValueError, match='no row in the reads'):
         M.write_variants(arch)
+
+
+def test_write_writeup_from_saved_reads(monkeypatch):
+    """The write-up's two tables: the family's and each step 2 arm's (score.json's `step2`, read in full) APL16 rows
+    with `name`, and the APL effect per name and wiring, on the eight wirings, from saved reads; score.json is not
+    written again; a name whose eight reads do not all load is refused with nothing written, and so is a score with no
+    step 2 arm read in full."""
+    from experiments import E136_stage_population_fit as F0
+    from experiments import E139_normalization_ladder as E139
+    W8 = M._wirings('all')
+    arm = 'F-C-aplkc-d2'
+    sc = dict(step2={arm: dict(arm=arm, complete=True), 'F-Cr-kcapl-d1': dict(arm='F-Cr-kcapl-d1', complete=False)})
+    M._write_json(M.out_dir() / 'score.json', sc)
+    before = (M.out_dir() / 'score.json').read_bytes()
+    missing = set()
+
+    class FakeF:
+        FAMILY = F0.FAMILY
+        VARIANT_LOADERS = {}
+        ReadPoint = F0.ReadPoint
+
+        @staticmethod
+        @contextmanager
+        def paths(out=None):
+            yield
+
+        @classmethod
+        def register_variant(cls, name, loader):
+            cls.VARIANT_LOADERS[name] = loader
+
+        @staticmethod
+        def load_read(pt):
+            assert pt.panel == 'apl16' and pt.half is None
+            return None if (pt.arm, pt.wiring) in missing else SimpleNamespace(arm=pt.arm, wiring=pt.wiring)
+
+        @classmethod
+        def apl16_rows(cls, v):
+            assert v == F0.FAMILY or v in cls.VARIANT_LOADERS
+            return pd.DataFrame([dict(arm=v, wiring=w, rate_on=0.068, rate_rho_on=0.5 + 0.01 * i, cal_loss=0.06)
+                                 for i, w in enumerate(W8) if (v, w) not in missing])
+
+    @contextmanager
+    def family():
+        yield FakeF
+    monkeypatch.setattr(M, '_family_module', family)
+    monkeypatch.setattr(E139, 'run_outputs', lambda run: run)
+    monkeypatch.setattr(E139, 'apl_effect_parts', lambda o: dict(
+        mean_effect=0.17, z8_pattern=0.05 + (0.01 if o.arm == arm else 0.0), z8_sd_ratio=1.0))
+    out = M.write_writeup(log=lambda *a: None)
+    apl, eff = pd.read_csv(out['apl16']), pd.read_csv(out['apl_effect'])
+    assert out['apl16'].name == 'writeup_apl16.csv' and out['apl_effect'].name == 'writeup_apl_effect.csv'
+    assert len(apl) == 16 and apl.groupby('name').size().to_dict() == {'family': 8, arm: 8}
+    assert list(apl.columns[:2]) == ['arm', 'wiring'] and apl.columns[-1] == 'name'
+    assert (apl.arm == apl.name).all() and list(apl[apl.name == arm].wiring) == list(W8)
+    assert list(eff.columns[:2]) == ['name', 'wiring'] and len(eff) == 16
+    assert eff[eff.name == arm].z8_pattern.tolist() == pytest.approx([0.06] * 8)
+    assert FakeF.VARIANT_LOADERS == {}                        # the loader is taken out again
+    assert (M.out_dir() / 'score.json').read_bytes() == before
+    # a read that does not load: refused, the tables of before kept
+    for p in out.values():
+        p.unlink()
+    missing.add((arm, 'M2'))
+    with pytest.raises(RuntimeError, match='not 8 wirings loaded'):
+        M.write_writeup(log=lambda *a: None)
+    assert not any(p.exists() for p in out.values())
+    M._write_json(M.out_dir() / 'score.json', dict(step2={arm: dict(arm=arm, complete=False)}))
+    with pytest.raises(FileNotFoundError, match='no step 2 arm'):
+        M.write_writeup(log=lambda *a: None)
