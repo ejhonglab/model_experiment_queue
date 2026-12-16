@@ -141,7 +141,10 @@ PARAM_COLS = ['tag', 'variant', 'base', 'config', 'kind', 'point', 'part', 'seed
     # doses and signs, and the multipliers that set the doses on the wiring
     'context', 'sites', 'profiles', 'doses', 'signs', 'multipliers',
     # E188's variants.csv: the profile's sign (-1: reversed) and the step a read was made in ('step' above)
-    'sign']
+    'sign',
+    # E189's variants.csv: the hold ('family': E139's hold of record, one factor on APL->KC, KC->APL and bouton->APL;
+    # 'bouton': one factor on the APL->bouton scale alone)
+    'hold']
 STATS_NAMES = ['stats_variants.csv', 'models.csv', 'wkckc_controls.csv', 'sweep.csv']
 # archive folders whose params.csv (and file names / README) were rebuilt by hand, so that olfdb lists one
 # row per saved model; re-archiving them would overwrite that with the stats tables' rows (and, for E6, copy
@@ -252,6 +255,9 @@ PARAMS_TABLES = {
     # E188: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv, score*,
     # gates.json and step0* tables are the reads' records and readings
     'E188_permuted_control_redrawn': ('variants.csv',),
+    # E189: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv, score*,
+    # gates.json, step0* and writeup_views_all8.csv tables are the reads' records and readings
+    'E189_bouton_draws_fall': ('variants.csv',),
 }
 
 # experiments whose step folders repeat their files' names: per folder pattern (fnmatch on the file's folder under
@@ -546,6 +552,21 @@ IN_PLACE = {
                                       'files are in results/E188_permuted_control_redrawn/profiles/, the definitions '
                                       'in its lock.json, part I a record there (identity_P3.json), with no runs '
                                       'saved'),
+    'E189_bouton_draws_fall': ('every read in read/ (tag <arm>_<panel>_<wiring>; the arm <base>-<profile>-aplbouton-'
+                               '<dose>: the base F (the unrefitted family, E139\'s hold of record: one factor on '
+                               'APL->KC, KC->APL and bouton->APL) or Fb (the family held at the boutons: one factor on '
+                               'the APL->bouton scale alone); the profile a draw P1 to P5 (E188\'s: C\'s values '
+                               'permuted among the 36 driven glomeruli, seeds 2026121501 to 2026121505), C '
+                               '(megamat\'s co-responders\' glomeruli, E183\'s), D (E184\'s drive profile), or the '
+                               'counted APL->bouton weights per bouton evened (Ev), sharpened (Sh) or dealt to other '
+                               'glomeruli (K1, K2: seeds 2026121601 and 2026121602), with r for the profile reversed; '
+                               'the dose d1 or d2 (a factor\'s 90th over 10th percentile 4 or 16) or raw (unscaled); '
+                               'the panel megamat; the wiring real, P1 to P4 or M1 to M3), in E134\'s step-3 layout '
+                               'with <tag>_factors.parquet (per KC), <tag>_boutons.parquet (per bouton) and '
+                               '<tag>_units.json; P1 and P2 at dose 1 on T are E188\'s reads, in its archive, and the '
+                               'arms of record E183\'s, E184\'s and E187\'s, in theirs; E189\'s own profile files are '
+                               'in results/E189_bouton_draws_fall/profiles/, the definitions in its lock.json, part I a '
+                               'record there (identity_P3.json), with no runs saved'),
 }
 # folders of outputs withheld from queue work (e.g. E97's withheld_2026-11-15/, built from connectome tables that queue
 # work does not use; CLAUDE.md, "Connectome data"): never copied, at any depth

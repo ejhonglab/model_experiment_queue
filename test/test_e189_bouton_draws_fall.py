@@ -551,3 +551,65 @@ def test_the_score_writes_gate_1b_and_waits(monkeypatch):
     changes['F-Ev-aplbouton-raw'] = 0.0
     M.part_score(log=lambda *a: None)
     assert M._read_json(M.gates_path())['1b']['arms'][0] == 'F-Ev-aplbouton-raw'
+
+
+# ---------------------------------------------------------------------------
+# the write-up: the archive's table and the table of every view
+
+def test_write_variants_one_row_per_archived_run(tmp_path):
+    """The archive's table: one row per read/<tag>_run.json, with the step it was read in, the hold, a draw's or a K
+    draw's seed and its file's sha256, and the reads' columns; a run with no row in the reads is refused."""
+    import json
+    arch = tmp_path / 'archive'
+    (arch / 'read').mkdir(parents=True)
+    tags = [M.read_tag('F-P1-aplbouton-d1', 'real'), M.read_tag('Fb-P2-aplbouton-d1', 'M2'),
+            M.read_tag('F-P3r-aplbouton-d1', 'P4'), M.read_tag('F-K1-aplbouton-raw', 'M3'),
+            M.read_tag('F-P2-aplbouton-d2', 'P1')]
+    for t in tags:
+        (arch / 'read' / f'{t}_run.json').write_text(json.dumps(dict(
+            tag=t, model='C2', reading='read', info=dict(hold_form='E139', start_run=t.rsplit('_', 1)[1]))))
+    prof = {t: json.dumps({M.ARMS[M.parse_tag(t)[0]].profile: 'sha-' + t}) for t in tags}
+    reads = pd.DataFrame(dict(tag=tags, apl_factor=[1.27, 1.5, 0.94, 1.45, 1.9], fixed_thr=50.0, host='h',
+                              lane='h-1', profiles_sha256=[prof[t] for t in tags]))
+    reads.to_csv(M.out_dir() / 'reads_h_h-1.csv', index=False)
+    df = M.write_variants(arch).set_index('tag')
+    assert sorted(df.index) == sorted(tags) and (M.out_dir() / 'variants.csv').exists()
+    # P1 at dose 1 on S is step 1's; an arm of T read on S is step 1b's
+    assert df['step'].to_dict() == {tags[0]: '1', tags[1]: '1', tags[2]: '1', tags[3]: '1', tags[4]: '1b'}
+    assert df.loc[tags[1], 'hold'] == 'bouton' and df.loc[tags[0], 'hold'] == 'family'
+    assert df.loc[tags[2], 'sign'] == -1 and df.loc[tags[0], 'sign'] == 1
+    assert df.loc[tags[3], 'seed'] == M.K_SEEDS['K1'] and df.loc[tags[0], 'seed'] == 2026121501
+    assert df.loc[tags[0], 'profile_sha256'] == 'sha-' + tags[0] and df.loc[tags[1], 'apl_factor'] == 1.5
+    assert df.loc[tags[0], 'hold_form'] == 'E139' and df.loc[tags[1], 'start_run'] == 'M2'
+    assert 'held at the boutons' in df.loc[tags[1], 'kind_words']
+    (arch / 'read' / 'F-P4-aplbouton-d1_megamat_P4_run.json').write_text(json.dumps(dict(tag='F-P4-aplbouton-d1_megamat_P4')))
+    with pytest.raises(ValueError, match='no row in the reads'):
+        M.write_variants(arch)
+
+
+def test_archive_registers_e189():
+    from archive_tools import archive_model_outputs as A
+    assert A.PARAMS_TABLES[M.EXPERIMENT] == ('variants.csv',)
+    assert M.EXPERIMENT in A.IN_PLACE and 'read/' in A.IN_PLACE[M.EXPERIMENT]
+    assert {'hold', 'sign', 'profile', 'profile_sha256', 'site', 'dose', 'apl_factor', 'multipliers'} <= set(A.PARAM_COLS)
+
+
+def test_views_rows_on_planted_values():
+    """Every view's mean over the wirings, the mean of the per-wiring changes, its standard error, the wirings lower and
+    the family's own SD; a name missing a wiring at a column leaves that row out."""
+    W = ('w1', 'w2', 'w3', 'w4')
+    fam = {'kc_soma': {w: dict(error=1.0 + 0.01 * i, view_strength=0.8, view_sharing=1.4, view_breadth=0.7)
+                       for i, w in enumerate(W)}}
+    arm = {'kc_soma': {w: dict(error=1.1 + 0.01 * i + (0.02 if i == 3 else 0.0), view_strength=0.75,
+                               view_sharing=1.6, view_breadth=0.9 if i else 0.6) for i, w in enumerate(W)}}
+    gap = {'kc_soma': {w: dict(error=1.0) for w in W[:3]}}
+    df = M.views_rows({'family': fam, 'A': arm, 'B': gap}, 'family', W).set_index(['name', 'stage', 'column'])
+    r = df.loc[('A', 'kc_soma', 'error')]
+    assert r['family'] == pytest.approx(1.015) and r['value'] == pytest.approx(1.12)
+    assert r['change'] == pytest.approx(0.105) and r['wirings_lower'] == 0 and r['n_wirings'] == 4
+    assert r['se'] == pytest.approx(np.std([0.1, 0.1, 0.1, 0.12], ddof=1) / 2)
+    assert r['family_sd'] == pytest.approx(np.std([1.0, 1.01, 1.02, 1.03], ddof=1))
+    assert df.loc[('A', 'kc_soma', 'view_strength'), 'change'] == pytest.approx(-0.05)
+    assert df.loc[('A', 'kc_soma', 'view_strength'), 'wirings_lower'] == 4
+    assert df.loc[('A', 'kc_soma', 'view_breadth'), 'wirings_lower'] == 1
+    assert ('B', 'kc_soma', 'error') not in df.index and 'family' not in df.index.get_level_values('name')

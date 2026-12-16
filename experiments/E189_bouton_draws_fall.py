@@ -50,7 +50,9 @@ Steps (the entry's Design):
   outcome (g) reads against them (score_arms.csv, score_sets.csv, score_record.csv, score.json).
 
 Parts (CLI `--part`): lock; step0; identity [--which A|B]; read --lane <host>-<n> [--step 1|1b|2] [--arms ...]
-[--reverse] [--max-rss-gb G]; score; list; variants (the archive's table, no simulation).
+[--reverse] [--max-rss-gb G]; score; list; variants (the archive's table, no simulation); writeup (every view of each
+megamat stage for step 2's candidates on the eight wirings against all the flies, writeup_views_all8.csv, no
+simulation).
 
 Outputs: results/E189_bouton_draws_fall/ (profiles/, lock.json, step0_*.csv, step0.json, identity_P3.json,
 reads_<host>_<lane>.csv, provenance_read_<host>_<lane>.json, claims/, gates.json, score_*.csv, score.json,
@@ -2261,10 +2263,90 @@ def write_variants(arch: Optional[Path] = None, out: Optional[Path] = None) -> p
     return df
 
 
+WRITEUP_VIEWS = 'writeup_views_all8.csv'
+VIEW_COLUMNS: Tuple[str, ...] = ('error', 'view_strength', 'view_sharing', 'view_breadth')
+
+
+def views_rows(views: Mapping[str, Mapping[str, Mapping[str, Mapping[str, float]]]], family: str,
+               wirings: Sequence[str], columns: Sequence[str] = VIEW_COLUMNS) -> pd.DataFrame:
+    """The write-up's table of every view (pure): `views[name][stage][wiring][column]` (each wiring's population error
+    over every view, 'error', and each view's error, 'view_<view>', in one-fly units); per name other than `family`,
+    stage and column: the family's and the name's mean over `wirings`, the mean of the per-wiring changes (name minus
+    the family on the same wiring), its SD over the wirings divided by sqrt(n), the wirings on which the name is lower,
+    and the family's own SD over `wirings`. Stages or columns a name lacks are left out."""
+    rows = []
+    fam = views[family]
+    for name, per in views.items():
+        if name == family:
+            continue
+        for stage, byw in per.items():
+            if stage not in fam:
+                continue
+            for col in columns:
+                ws = [w for w in wirings if col in (byw.get(w) or {}) and col in (fam[stage].get(w) or {})]
+                if len(ws) < len(wirings):
+                    continue
+                a = np.array([float(byw[w][col]) for w in ws])
+                f = np.array([float(fam[stage][w][col]) for w in ws])
+                d = a - f
+                rows.append(dict(name=name, stage=stage, column=col, family=float(f.mean()), value=float(a.mean()),
+                                 change=float(d.mean()), se=float(d.std(ddof=1) / np.sqrt(len(d))) if len(d) > 1
+                                 else float('nan'), wirings_lower=int((d < 0).sum()), n_wirings=len(ws),
+                                 family_sd=float(f.std(ddof=1)) if len(f) > 1 else float('nan')))
+    return pd.DataFrame(rows)
+
+
+def writeup_views(F, names: Sequence[str]) -> pd.DataFrame:
+    """Every view of each megamat stage for the family and `names` on the eight wirings against all the flies (no
+    simulation): E136's StageLoss reading under every view (views=None, the reading E139's guard takes), each wiring's
+    row of `wirings_as_flies`, laid out by `views_rows`. `F` is E136's module with `names` registered."""
+    from experiments import E136_stage_population_fit as F0
+    from kcq import population_fit as P
+    from kcq import stage_readings as R
+    stages = tuple(F0.LOSS_STAGES)
+    ALL = list(_wirings('all'))
+    flies = F.Flies(None, stages, views=None)
+    sl = F.StageLoss(stages, flies, R.require_lock(), split=False)
+    views: Dict[str, dict] = {}
+    for n in [F0.FAMILY, *names]:
+        runs = F.megamat_runs(n, ALL, None)
+        if runs is None:
+            raise RuntimeError(f'{n}: a megamat run on the eight wirings did not load')
+        reads = sl.read(runs)
+        per = {}
+        for st in stages:
+            pops = [reads[w].populations[(st, F.PANEL, 'on')] for w in ALL]
+            tab = P.wirings_as_flies(pops, flies.reference(st, list(pops[0].values.columns)))
+            per[st] = {w: {c: float(tab.loc[p.name, c]) for c in tab.columns if c in VIEW_COLUMNS}
+                       for w, p in zip(ALL, pops)}
+        views[n] = per
+    return views_rows(views, F0.FAMILY, ALL)
+
+
+def part_writeup(log=print) -> pd.DataFrame:
+    """The write-up's table (no simulation): `writeup_views` for step 2's gate's candidates (the arms read on the eight
+    wirings), written to results/E189_bouton_draws_fall/writeup_views_all8.csv."""
+    g = _read_json(gates_path()).get('2') or {}
+    names = sorted(g.get('candidates') or {})
+    if not names:
+        raise RuntimeError("step 2's gate is not written: nothing read on the eight wirings")
+    with _family_module() as F, F.paths(out=out_dir()):
+        for n in names:
+            F.register_variant(n, load_variant_run)
+        try:
+            df = writeup_views(F, names)
+        finally:
+            for n in names:
+                F.VARIANT_LOADERS.pop(n, None)
+    _write_csv(df, WRITEUP_VIEWS)
+    log(f'E189 {WRITEUP_VIEWS}: {len(df)} rows for {len(names)} arms')
+    return df
+
+
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--part', required=True,
-                    choices=('step0', 'lock', 'identity', 'read', 'score', 'list', 'variants'))
+                    choices=('step0', 'lock', 'identity', 'read', 'score', 'list', 'variants', 'writeup'))
     ap.add_argument('--step', default='1', choices=('1', '1b', '2'), help='--part read: the step')
     ap.add_argument('--arms', nargs='*', default=None, help="--part read: a subset of the step's arms")
     ap.add_argument('--which', nargs='*', default=['A', 'B'], choices=('A', 'B'), help='--part identity: which')
@@ -2293,6 +2375,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         part_list()
     elif a.part == 'variants':
         print(f'E189 variants.csv: {len(write_variants())} runs', flush=True)
+    elif a.part == 'writeup':
+        part_writeup()
     else:
         part_score()
 
