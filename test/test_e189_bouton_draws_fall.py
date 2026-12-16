@@ -475,3 +475,79 @@ def test_entry_text(tmp_path):
     p.write_text('## Priority list\n\n1. **E189 — The draws.**\n   body\n\n   Status: claimed.\n'
                  '2. **E190 — next**\n')
     assert M.entry_text(p) == '1. **E189 — The draws.**\n   body\n'
+
+
+# ---------------------------------------------------------------------------
+# the score on planted values (no run is loaded)
+
+STAGES = ('pn_dendrite', 'pn_bouton', 'kc_claw', 'kc_soma')
+
+
+def _planted_scores(names, changes, on_s=('family',)):
+    """Planted readings: each name's per-wiring stage error 1.049 + its change (+0.001 per wiring, the same for every
+    name, so that the per-wiring changes are equal), its stages 1 + its change; on S and the eight wirings only the names
+    of `on_s`."""
+    sc = dict(vals={}, level={}, common={}, co={})
+    for rd, (wset, half) in M.READINGS.items():
+        ws = {'T': T, 'S': S, 'all': S + T}[wset]
+        sc['vals'][rd], sc['level'][rd], sc['common'][rd] = {}, {}, {}
+        for n in names:
+            if wset != 'T' and n not in on_s:
+                continue
+            d = changes.get(n, 0.0)
+            v = {w: dict(stage=1.049 + d + 0.001 * i, **{s: 1.0 + d for s in STAGES}) for i, w in enumerate(ws)}
+            sc['vals'][rd][n] = v
+            sc['level'][rd][n] = {k: float(np.mean([v[w][k] for w in ws])) for k in ('stage', *STAGES)}
+            sc['common'][rd][n] = dict(sc['level'][rd][n])
+    sc['co'] = {n: {w: dict(error=5.3, matched_error=5.3, value=0.0) for w in T} for n in names}
+    return sc
+
+
+def test_the_score_writes_gate_1b_and_waits(monkeypatch):
+    from contextlib import contextmanager
+    done = [M.read_tag(a, w) for a in M.STEP1_T for w in T]
+    changes = {a: 0.0 for a in M.STEP1_T}
+    changes.update({'F-P1-aplbouton-d1': -0.027, 'F-P2-aplbouton-d1': -0.042, 'F-P3-aplbouton-d1': -0.031,
+                    'F-P4-aplbouton-d1': -0.025, 'F-P5-aplbouton-d1': 0.004, 'Fb-P1-aplbouton-d1': -0.005,
+                    'Fb-P2-aplbouton-d1': -0.03, 'F-Ev-aplbouton-raw': -0.05, 'F-K1-aplbouton-raw': 0.03,
+                    'F-C-aplbouton-d1': 0.064, M.SCALAR: -0.013})
+    lock = dict(sha256='abc', record=dict(values={'F-C-aplbouton-d1': dict(d_stage=0.064)}, tolerance=1e-3))
+    monkeypatch.setattr(M, 'require_lock', lambda check_git=True: lock)
+    monkeypatch.setattr(M, 'reads_table', lambda: pd.DataFrame({'tag': done}))
+    monkeypatch.setattr(M, 'fresh', lambda *d: None)
+    monkeypatch.setattr(M, 'identity_state', lambda lock=None: 'exact')
+    monkeypatch.setattr(M, 'all_scores', lambda F, names, readings=None, log=print: _planted_scores(names, changes))
+
+    class FakeF:
+        VARIANT_LOADERS = {}
+
+        @staticmethod
+        @contextmanager
+        def paths(out=None):
+            yield
+
+        @classmethod
+        def register_variant(cls, name, loader):
+            cls.VARIANT_LOADERS[name] = loader
+
+    @contextmanager
+    def family():
+        yield FakeF
+    monkeypatch.setattr(M, '_family_module', family)
+    res = M.part_score(log=lambda *a: None)
+    assert FakeF.VARIANT_LOADERS == {}
+    g = M._read_json(M.gates_path())
+    # the movers at no cost on T against half b, largest falls on T against half a first (the same planted changes)
+    assert g['1b']['arms'] == ['F-Ev-aplbouton-raw', 'F-P3-aplbouton-d1', 'Fb-P2-aplbouton-d1', 'F-P4-aplbouton-d1']
+    assert g['1b']['reads'][:4] == [['F-Ev-aplbouton-raw', 'megamat', w] for w in S] and '2' not in g
+    assert res['outcome']['letter'] == 'waits on step 1b' and res['record_check']['ok'] is True
+    assert res['letters']['d'] is True and res['letters']['g'] is True
+    assert res['sets']['the_holds']['per_draw'] == {'F-P1-aplbouton-d1': True, 'F-P2-aplbouton-d1': False}
+    assert res['beside']['j']['T_b']['verdict'] == 'stands'
+    assert res['arms'][M.SCALAR]['d_stage'] == pytest.approx(-0.013)
+    for f in ('score.json', 'score_arms.csv', 'score_record.csv', 'score_sets.csv'):
+        assert (M.out_dir() / f).exists()
+    # the gate is not rewritten by a later score with other values
+    changes['F-Ev-aplbouton-raw'] = 0.0
+    M.part_score(log=lambda *a: None)
+    assert M._read_json(M.gates_path())['1b']['arms'][0] == 'F-Ev-aplbouton-raw'

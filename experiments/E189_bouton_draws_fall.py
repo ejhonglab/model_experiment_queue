@@ -1671,7 +1671,12 @@ def coresponse_on_t(F, names: Sequence[str]) -> Dict[str, Dict[str, dict]]:
             if run is None:
                 co = None
                 break
-            c = E161.coresponse(run, E183.CO_READING, w)
+            try:
+                c = E161.coresponse(run, E183.CO_READING, w)
+            except Exception as e:      # a run the hook cannot read (e.g. another runner's layout): logged, left out
+                print(f'E189 co-response of {name} on {w} not read: {type(e).__name__}: {e}'[:300], flush=True)
+                co = None
+                break
             co[w] = dict(error=float(c['error']), matched_error=float(c['matched_error']), value=float(c['value']))
         if co:
             out[name] = co
@@ -1997,10 +2002,18 @@ def map_predictions(lock: Mapping, profiles: Mapping[str, pd.Series], log=print)
     arm's dose and sign (and C's and P's arms at APL->bouton beside): per S wiring the multiplier by the screen's
     `part_scores` on the wiring's APL->bouton weights, the applied scores over the map's 36 glomeruli (their mean over
     S), the predicted change of the stage error of S's mean views against half a and of each stage (E184's
-    `predicted_errors` at the scores less at 0), and the factor's spread through the screen's `site_factor`."""
+    `predicted_errors` at the scores less at 0: the column of record, 'predicted_change_S_a', as the lock's open point
+    names it), and the factor's spread through the screen's `site_factor`. Beside: the map's first-order prediction
+    (the loss's gradient at 0 times the scores, with no curvature: '..._first_order'), and both at each glomerulus's log
+    factor through the screen's `site_factor` (the factor divided by its mean over the boutons, the undriven
+    glomeruli's shift left out: '..._site_factor')."""
     E183, E184 = _e183(), _e184()
     M, _ = E184.build_map(SITE, BASE)
     z = E184.predicted_errors(M, np.zeros(M.k))
+    grad = (M.A.T @ M.r0) / float(np.linalg.norm(M.r0))
+
+    def first_order(v):
+        return float(grad @ v)
     arms = list(STEP1) + [C_BOUTON, 'F-C-aplbouton-d2', P_BOUTON]
     rows = []
     for a in arms:
@@ -2014,9 +2027,14 @@ def map_predictions(lock: Mapping, profiles: Mapping[str, pd.Series], log=print)
             mult.append(float(r['applied_multiplier']))
             applied.append(np.array([sc.get(g, 0.0) for g in M.glomeruli], dtype=float))
             if w == _wirings('S')[0]:
-                f = E183.site_factor(SITE, sc, W, bw['wAPLPN_unscaled']).to_numpy(dtype=float)
+                fs = E183.site_factor(SITE, sc, W, bw['wAPLPN_unscaled'])
+                f = fs.to_numpy(dtype=float)
+                lf = np.log(fs.groupby(level='glomerulus').mean())
+                lf.index = lf.index.astype(str)
+                sf = lf.reindex(M.glomeruli).fillna(0.0).to_numpy(dtype=float)
         sv = np.mean(applied, axis=0)
         pe = E184.predicted_errors(M, sv)
+        pf = E184.predicted_errors(M, sf)
         rows.append(dict(arm=a, profile=s.profile, dose=s.dose, sign=s.sign, hold=s.hold, step=s.step,
                          multiplier_S=json.dumps(mult), multiplier=float(np.mean(mult)),
                          score_min=float(sv.min()), score_max=float(sv.max()),
@@ -2026,9 +2044,13 @@ def map_predictions(lock: Mapping, profiles: Mapping[str, pd.Series], log=print)
                          predicted_stage_error_S_a=pe['stage_error'], base_stage_error_S_a=z['stage_error'],
                          predicted_change_S_a=pe['stage_error'] - z['stage_error'],
                          **{f'predicted_change_{st}': pe[f'{st}_error'] - z[f'{st}_error'] for st in M.stages},
+                         predicted_change_S_a_first_order=first_order(sv),
+                         predicted_change_S_a_site_factor=pf['stage_error'] - z['stage_error'],
+                         predicted_change_S_a_site_factor_first_order=first_order(sf),
                          map_hold='family' if s.hold == 'family' else 'family (the map was read under the family hold)'))
     df = pd.DataFrame(rows)
-    log(df[['arm', 'multiplier', 'factor_q10', 'factor_q90', 'predicted_change_S_a']].to_string(index=False))
+    log(df[['arm', 'multiplier', 'factor_q10', 'factor_q90', 'predicted_change_S_a', 'predicted_change_S_a_first_order',
+            'predicted_change_S_a_site_factor', 'predicted_change_S_a_site_factor_first_order']].to_string(index=False))
     return df
 
 
