@@ -8,31 +8,6 @@ directory's notes/ and are linked from here.
 
 ## Open
 
-### E183's permuted control P is nearly the profile it controls (found 2026-12-15 13:20, atlas's idle-host planner; checked by atlas)
-
-- **What:** P ("C permuted among the driven glomeruli", one draw, seed 183; results/E183_glomerulus_apl_screen/profiles/P.csv)
-  is a correct uniform draw that happens to be close to C. It has five fixed points and swaps VM2 with VM7d, whose values are
-  nearly equal (0.646 and 0.632). So C's three largest gains stay on DM2, VM2 and VM7d, and 21 of the 36 driven glomeruli keep
-  their value. atlas checked from the profile files: Pearson 0.62 over the 36 driven glomeruli (0.78 over all 54).
-  - The planner's read-only probe found that none of 2,000 uniform draws correlates that high, and that per-KC log factors
-    correlate at 0.87 on each T wiring, against 0.65 for a uniform draw on average.
-- **Affects, until a redraw is scored:**
-  - E183's site verdict at APL→KC, "not specific" against P-d2, and so its letter (c) rather than (b);
-  - E187's "not specific" for C reversed at KC→APL in three contexts, and so its letter (c) rather than (a);
-  - the sentences built on those in E183's and E187's notes and pages, their placement texts, the Summary and the Calyx page;
-  - add_to_reports/glomerulus_apl_weights_qna.md ("not the choice of glomeruli", "not by glomerulus", and the shuffled control's
-    table rows).
-- **Not affected:** E184's label draws (correlations 0.16 and 0.07 with the ridge profile); E183's random eights, drawn outside
-  E14's eight; the verdict at APL→bouton, which rests on its cost.
-- **Done:** E188, "the permuted control of the per-glomerulus gains drawn again", was moved in first at 2026-12-15 13:2x. It reads
-  five independent permutations, kept only within ±0.25 of C, at both sites and doses.
-  - Scored 2026-12-15 18:47 and written up at 19:06 (E188_permuted_control_redrawn.md; staged): outcome (d). C reversed at
-    KC→APL is a near-tie with the draws, so E187's "not specific" stands, as a near-tie.
-  - (e) turns: C at APL→KC dose 2 is specific on megamat's co-response against all five draws (4.14 against 4.82 to 5.24),
-    so E183's "not specific" at APL→KC rested on P alone. E183's verdict at APL→bouton stands against two draws.
-- **Remains:** a planner's ruling on restating E183's letter at APL→KC (by its own rule (b)) and the texts listed above, then
-  the annotations; then move this to Resolved.
-
 ### A score on atlas can miss reads written by other hosts: atlas's NFS mount caches "not found" for 30 min (found 2026-12-15 06:40, atlas's E187 code subagent)
 
 - **What:** atlas mounts tensor with acdirmin=acdirmax=1800 (and acregmin=acregmax=1800). If a score looks up a run file before
@@ -398,6 +373,34 @@ directory's notes/ and are linked from here.
   These two tables and the structure targets' are still typed.
 
 ## Resolved
+
+### E183's permuted control P is nearly the profile it controls (found 2026-12-15 13:20, atlas's idle-host planner; checked by atlas)
+
+- **What:** P ("C permuted among the driven glomeruli", one draw, seed 183; results/E183_glomerulus_apl_screen/profiles/P.csv)
+  is a correct uniform draw that happens to be close to C. It has five fixed points and swaps VM2 with VM7d, whose values are
+  nearly equal (0.646 and 0.632). So C's three largest gains stay on DM2, VM2 and VM7d, and 21 of the 36 driven glomeruli keep
+  their value. atlas checked from the profile files: Pearson 0.62 over the 36 driven glomeruli (0.78 over all 54).
+  - The planner's read-only probe found that none of 2,000 uniform draws correlates that high, and that per-KC log factors
+    correlate at 0.87 on each T wiring, against 0.65 for a uniform draw on average.
+- **Affects, until a redraw is scored:**
+  - E183's site verdict at APL→KC, "not specific" against P-d2, and so its letter (c) rather than (b);
+  - E187's "not specific" for C reversed at KC→APL in three contexts, and so its letter (c) rather than (a);
+  - the sentences built on those in E183's and E187's notes and pages, their placement texts, the Summary and the Calyx page;
+  - add_to_reports/glomerulus_apl_weights_qna.md ("not the choice of glomeruli", "not by glomerulus", and the shuffled control's
+    table rows).
+- **Not affected:** E184's label draws (correlations 0.16 and 0.07 with the ridge profile); E183's random eights, drawn outside
+  E14's eight; the verdict at APL→bouton, which rests on its cost.
+- **Done:** E188, "the permuted control of the per-glomerulus gains drawn again", was moved in first at 2026-12-15 13:2x. It reads
+  five independent permutations, kept only within ±0.25 of C, at both sites and doses.
+  - Scored 2026-12-15 18:47 and written up at 19:06 (E188_permuted_control_redrawn.md; staged): outcome (d). C reversed at
+    KC→APL is a near-tie with the draws, so E187's "not specific" stands, as a near-tie.
+  - (e) turns: C at APL→KC dose 2 is specific on megamat's co-response against all five draws (4.14 against 4.82 to 5.24),
+    so E183's "not specific" at APL→KC rested on P alone. E183's verdict at APL→bouton stands against two draws.
+- **Resolved (2026-12-15 20:26):** a Fable planner ruled at E188's placement (notes/E188_placement_summary.md, claude-fable-5-2,
+  spawned from atlas 19:07). E183's letter is restated (b) in place of (c), and E187's (c) and "not specific" stand as near-ties.
+  "Not the glomeruli's" and "whichever glomeruli carry it" are withdrawn at APL→KC and KC→APL. Applied in 925d869 and e3b4c59
+  (the Summary and the Calyx page, saved 20:26), with E183's and E187's Completed entries, index clauses and notes annotated (20:14 and 20:15).
+  The Q&A page add_to_reports/glomerulus_apl_weights_qna.md was restated at 20:20 (notes/E188_qna_restatement_edits.json).
 
 ### E171's first score read the base A1's co-response on four of its eight wirings (found 2026-12-09, viki's E171 score-rulings planner, notes/E171_score_rulings.md; resolved 2026-12-09 17:05, queue b25a9a1)
 - **What.** experiments/E171_score.py's `read_values` read every name's co-response through E136's `load_read`. A1
