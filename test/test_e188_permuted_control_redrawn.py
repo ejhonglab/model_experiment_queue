@@ -457,3 +457,34 @@ def test_entry_text(tmp_path):
     p.write_text('## Priority list\n\n1. **E188 — The permuted control.**\n\n   body\n\n   Status: claimed\n\n'
                  '2. **E999 — next**\n')
     assert M.entry_text(p) == '1. **E188 — The permuted control.**\n\n   body\n'
+
+
+def test_write_variants_one_row_per_archived_run(tmp_path):
+    """The archive's table: one row per read/<tag>_run.json, with the step it was read in, a draw's seed and its file's
+    sha256, and the reads' columns; a run with no row in the reads is refused."""
+    arch = tmp_path / 'archive'
+    (arch / 'read').mkdir(parents=True)
+    tags = [M.read_tag('F-P1r-kcapl-d1', 'P3'), M.read_tag('L0-P2r-kcapl-d1', 'M2'), M.read_tag('F-C-aplkc-d2', 'real'),
+            M.read_tag('F-C-aplkc-d2', 'P1', 'apl16'), M.read_tag('F-P5-aplkc-d2', 'M3', 'validation2')]
+    for t in tags:
+        (arch / 'read' / f'{t}_run.json').write_text(json.dumps(dict(
+            tag=t, model='C2', reading='read', hold_form='E139', start_run=t.rsplit('_', 1)[1])))
+    tried = [dict(seed=11, kept=True, name='P1'), dict(seed=12, kept=False), dict(seed=13, kept=True, name='P2'),
+             dict(seed=14, kept=True, name='P3'), dict(seed=15, kept=True, name='P4'), dict(seed=16, kept=True, name='P5')]
+    M._write_json(M.out_dir() / 'draws.json', dict(tried=tried))
+    prof = {t: json.dumps({M.parse_tag(t)[0].split('-')[1].rstrip('r'): 'sha-' + t}) for t in tags}
+    reads = pd.DataFrame(dict(tag=tags, apl_factor=[1.1, 0.9, 1.0, 1.02, 1.05], fixed_thr=50.0, host='h', lane='h-1',
+                              profiles_sha256=[prof[t] for t in tags]))
+    reads.to_csv(M.out_dir() / 'reads_h_h-1.csv', index=False)
+    df = M.write_variants(arch).set_index('tag')
+    assert sorted(df.index) == sorted(tags) and (M.out_dir() / 'variants.csv').exists()
+    assert df['step'].to_dict() == {tags[0]: '1', tags[1]: '1b', tags[2]: '2', tags[3]: '2', tags[4]: '2'}
+    assert df.loc[tags[0], 'sign'] == -1 and df.loc[tags[2], 'sign'] == 1
+    assert df.loc[tags[0], 'seed'] == 11 and df.loc[tags[1], 'seed'] == 13 and df.loc[tags[4], 'seed'] == 16
+    assert pd.isna(df.loc[tags[2], 'seed'])                     # C is no draw
+    assert df.loc[tags[1], 'context'] == 'L0' and df.loc[tags[3], 'panel'] == 'apl16'
+    assert df.loc[tags[0], 'profile_sha256'] == 'sha-' + tags[0] and df.loc[tags[1], 'apl_factor'] == 0.9
+    assert 'seed 11' in df.loc[tags[0], 'kind_words'] and 'in L0' in df.loc[tags[1], 'kind_words']
+    (arch / 'read' / 'F-P2r-kcapl-d1_megamat_P4_run.json').write_text(json.dumps(dict(tag='F-P2r-kcapl-d1_megamat_P4')))
+    with pytest.raises(ValueError, match='no row in the reads'):
+        M.write_variants(arch)

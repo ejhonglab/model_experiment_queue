@@ -139,7 +139,9 @@ PARAM_COLS = ['tag', 'variant', 'base', 'config', 'kind', 'point', 'part', 'seed
     'beta', 'unit_potential_cv_on',
     # E187's variants.csv: the APL context (L0, G or one), the screen's gain read in it with its parts' sites, profiles,
     # doses and signs, and the multipliers that set the doses on the wiring
-    'context', 'sites', 'profiles', 'doses', 'signs', 'multipliers']
+    'context', 'sites', 'profiles', 'doses', 'signs', 'multipliers',
+    # E188's variants.csv: the profile's sign (-1: reversed) and the step a read was made in ('step' above)
+    'sign']
 STATS_NAMES = ['stats_variants.csv', 'models.csv', 'wkckc_controls.csv', 'sweep.csv']
 # archive folders whose params.csv (and file names / README) were rebuilt by hand, so that olfdb lists one
 # row per saved model; re-archiving them would overwrite that with the stats tables' rows (and, for E6, copy
@@ -247,6 +249,9 @@ PARAMS_TABLES = {
     # E187: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv and score*
     # tables are the reads' records and readings
     'E187_glomerulus_gains_local_apl': ('variants.csv',),
+    # E188: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv, score*,
+    # gates.json and step0* tables are the reads' records and readings
+    'E188_permuted_control_redrawn': ('variants.csv',),
 }
 
 # experiments whose step folders repeat their files' names: per folder pattern (fnmatch on the file's folder under
@@ -525,6 +530,22 @@ IN_PLACE = {
                                         'profiles are E183\'s (results/E183_glomerulus_apl_screen/profiles/), the '
                                         'definitions in results/E187_glomerulus_gains_local_apl/lock.json, part I a '
                                         'record there (identity_P3.json), with no runs saved'),
+    'E188_permuted_control_redrawn': ('every read in read/ (tag <arm>_<panel>_<wiring>; the arm <context>-<profile>-'
+                                      '<site>-<dose>: the context F (the single APL, the unrefitted family), L0 '
+                                      '(APL as the 529 units of Pratyush\'s segmentation of the hemibrain\'s APL '
+                                      'arbor, uncoupled: E187\'s L0) or G (one APL unit per glomerulus: E187\'s G); '
+                                      'the profile C (megamat\'s co-responders\' glomeruli, E183\'s) or a draw P1 to '
+                                      'P5 (C\'s values permuted among the 36 driven glomeruli, seeds 2026121501 to '
+                                      '2026121505), with r for the profile reversed; the site aplkc, kcapl or '
+                                      'aplbouton; the dose d1 or d2 (a factor\'s 90th over 10th percentile 4 or 16); '
+                                      'the panel megamat, validation2, mixtures or apl16; the wiring real, P1 to P4 '
+                                      'or M1 to M3), in E134\'s step-3 layout with <tag>_factors.parquet (per KC), '
+                                      '<tag>_boutons.parquet (per bouton) and <tag>_units.json, and in L0 and G '
+                                      '<tag>_unit_potentials.parquet (each unit\'s potential); the arms of record '
+                                      'on megamat on T are E183\'s and E187\'s reads, in their archives; the draws\' '
+                                      'files are in results/E188_permuted_control_redrawn/profiles/, the definitions '
+                                      'in its lock.json, part I a record there (identity_P3.json), with no runs '
+                                      'saved'),
 }
 # folders of outputs withheld from queue work (e.g. E97's withheld_2026-11-15/, built from connectome tables that queue
 # work does not use; CLAUDE.md, "Connectome data"): never copied, at any depth

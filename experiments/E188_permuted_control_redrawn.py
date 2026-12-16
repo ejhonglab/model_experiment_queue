@@ -36,11 +36,11 @@ Steps (the entry's Design):
   bands and the APL effect for every APL16 read, the readings of record against the draws, and the outcome.
 
 Parts (CLI `--part`): step0; lock; identity; read --lane <host>-<n> [--step 1|1b|2] [--arms ...] [--reverse]
-[--max-rss-gb G]; score; list.
+[--max-rss-gb G]; score; list; variants (the archive's table, no simulation).
 
 Outputs: results/E188_permuted_control_redrawn/ (profiles/, draws.json, step0_*.csv, step0.json, lock.json,
 identity_P3.json, reads_<host>_<lane>.csv, provenance_read_<host>_<lane>.json, claims/, gates.json, score_arms.csv,
-score_record.csv, score.json); runs in outputs/E188_permuted_control_redrawn/read/ and the archive's
+score_record.csv, score.json, variants.csv); runs in outputs/E188_permuted_control_redrawn/read/ and the archive's
 data/model_outputs/E188.../read/ (E134's step-3 layout, with <tag>_factors.parquet, <tag>_boutons.parquet and, in a
 local context, <tag>_unit_potentials.parquet beside).
 
@@ -1864,9 +1864,84 @@ def load_variant_run_of_record(pt, claw_after: bool = False):
     return None
 
 
+# ---------------------------------------------------------------------------
+# the model-output archive's table
+
+VARIANT_READ_COLUMNS: Tuple[str, ...] = (
+    'n_units', 'fixed_thr', 'wAPLKC_scale', 'wKCAPL_scale', 'wAPLPN_scale', 'wPNAPL_scale', 'wKCKC_scale',
+    'off_fixed_thr', 'off_wAPLKC_scale', 'off_wKCAPL_scale', 'off_wAPLPN_scale', 'off_wPNAPL_scale', 'off_wKCKC_scale',
+    'rate_on', 'rate_off', 'max_count_on', 'max_count_off', 'target_on', 'target_off', 'thr_factor', 'apl_factor',
+    'at_bound_thr', 'at_bound_apl', 'hold_n_sims', 'multipliers', 'factor_min', 'factor_max', 'input_sha256')
+CONTEXT_WORDS: Dict[str, str] = {
+    ONE: "under the single APL (E183's path)",
+    'L0': ("in L0, APL as the 529 units of Pratyush's segmentation of the hemibrain's APL arbor, uncoupled (E187's L0, "
+           "E162's U0)"),
+    'G': ("in G, APL as one unit per glomerulus, each driven by and inhibiting its own glomerulus's boutons and claws "
+          "(E187's G, E185's own channel at beta 1)"),
+}
+
+
+def read_step(arm: str, panel: str, wiring: str) -> str:
+    """The step a read was made in: '2' for a panel other than megamat or megamat off T (step 2's reads, of an arm of
+    record or of the draw nearest the draws' median), else the arm's own step ('1' or '1b')."""
+    if panel != PANEL or wiring not in _wirings('T'):
+        return '2'
+    return ARMS[arm].step
+
+
+def write_variants(arch: Optional[Path] = None, out: Optional[Path] = None) -> pd.DataFrame:
+    """variants.csv in out_dir(), for the model-output archive's params.csv: one row per read the archive holds
+    (read/<tag>_run.json) with its arm (context, profile, site, dose, sign; a draw's seed and its file's sha256), the
+    step it was read in (`read_step`), its base, panel and wiring, the hold's form, the family's saved run it started
+    from, and VARIANT_READ_COLUMNS from the tag's row of the reads. A run with no row in the reads is refused (no
+    simulation)."""
+    arch = Path(arch) if arch is not None else archive_dir()
+    fresh(arch / 'read')
+    reads = reads_table()
+    reads = reads.set_index('tag') if len(reads) else pd.DataFrame()
+    seeds = {str(t['name']): int(t['seed']) for t in (_read_json(out_dir() / 'draws.json').get('tried') or [])
+             if t.get('kept')}
+    rows, unread = [], []
+    for q in sorted((arch / 'read').glob('*_run.json')):
+        d = json.loads(q.read_text())
+        tag = str(d.get('tag') or q.name[:-len('_run.json')])
+        if not len(reads) or tag not in reads.index:
+            unread.append(tag)
+            continue
+        row = reads.loc[tag]
+        arm, panel, wiring = parse_tag(tag)
+        spec = ARMS[arm]
+        prof_sha = json.loads(row['profiles_sha256']) if isinstance(row.get('profiles_sha256'), str) else {}
+        r = dict(tag=tag, variant=tag, arm=arm, context=spec.context, step=read_step(arm, panel, wiring),
+                 role=spec.role, profile=spec.profile, site=spec.site, dose=spec.dose, sign=spec.sign,
+                 seed=seeds.get(spec.profile), profile_sha256=prof_sha.get(spec.profile), base=spec.base,
+                 panel=panel, wiring=wiring, hold_form=d.get('hold_form'), start_run=d.get('start_run'),
+                 subdir='read', model=d.get('model'), reading=d.get('reading', 'read'))
+        drawn = (f"; {spec.profile} is C's values permuted among the 36 driven glomeruli, seed {r['seed']}"
+                 if spec.profile in DRAWS else '')
+        r['kind_words'] = (f"{arm} ({spec.description}{drawn}): {CONTEXT_WORDS[spec.context]}, on the {panel} input, "
+                           f"wiring {wiring}, from the family's saved run {r['start_run']}, both response counts "
+                           f"held at its own ({r['hold_form']}'s hold)")
+        for c in VARIANT_READ_COLUMNS:
+            r[c] = row.get(c) if c in row.index else None
+        r.update(host=row.get('host'), lane=row.get('lane'), time=row.get('time'), lock_sha256=row.get('lock_sha256'),
+                 queue_commit=row.get('queue_commit'), pyolfsysm_commit=row.get('pyolfsysm_commit'))
+        rows.append(r)
+    if unread:
+        raise ValueError(f'{len(unread)} archived runs have no row in the reads: {sorted(unread)[:5]}')
+    df = pd.DataFrame(rows)
+    if df.empty:
+        raise FileNotFoundError(f'no read/<tag>_run.json under {arch}')
+    df['seed'] = df['seed'].astype('Int64')
+    p = Path(out) if out is not None else out_dir() / 'variants.csv'
+    df.to_csv(p, index=False)
+    return df
+
+
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('--part', required=True, choices=('step0', 'lock', 'identity', 'read', 'score', 'list'))
+    ap.add_argument('--part', required=True,
+                    choices=('step0', 'lock', 'identity', 'read', 'score', 'list', 'variants'))
     ap.add_argument('--step', default='1', choices=('1', '1b', '2'), help='--part read: the step')
     ap.add_argument('--arms', nargs='*', default=None, help="--part read: a subset of the step's arms")
     ap.add_argument('--lane', default=None)
@@ -1891,6 +1966,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         part_read(a.lane, a.step, a.arms or None, a.reverse, a.reclaim, a.max_rss_gb or None)
     elif a.part == 'list':
         part_list()
+    elif a.part == 'variants':
+        print(f'E188 variants.csv: {len(write_variants())} runs', flush=True)
     else:
         part_score()
 
