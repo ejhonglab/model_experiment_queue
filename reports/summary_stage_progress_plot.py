@@ -193,6 +193,12 @@ Not drawn: E187, the per-glomerulus gains inside a local APL: megamat alone on T
 held-out panel and no APL16 read, so no realism band. Each arm's change is from its local context's own base: E162's
 U0, drawn under E162, and E185's own channel at β 1, not drawn. Its one control (P reversed at KC→APL) is a control
 (ruled 2026-12-15 by a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-15 08:34).
+Not drawn: E189, the permuted draws' fall at APL→bouton read on the other flies, wirings and panels: megamat alone,
+with no held-out panel and no APL16 read, so no realism band (E176's, E177's, E185's and E187's rulings). Eight of its
+arms were read on all eight wirings against all the flies, megamat only; seven are classed "strength at another view's
+cost" and one "does not improve" (gates.json's `2.candidates`), so their megamat points would be hollow and no
+staircase would step. Its other arms are megamat alone on T (ruled 2026-12-15 by a Fable subagent, claude-fable-5-2,
+spawned from viki 2026-12-15 22:23).
 A variant at fixed scales that carries a fitted arm's parameters (E139's B and K, E141's arms, E142's arms, E144's
 settings: A1's APL→bouton ×0.155 or KC–KC rise, fitted on S against the fit half) is read as a fitted one, where those
 were not fitted: on wirings outside S and, at the megamat stages, against the held-out half; each experiment's own
