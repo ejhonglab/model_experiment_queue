@@ -472,7 +472,8 @@ def convert_body(md: str, figdir: Optional[Path] = None, *, byline: bool = True,
             numeric_like = re.compile(r'^([−+\-]?\d|[—–-]$|undefined$|n/?a$)')
             col_num = []
             for c in range(ncol):
-                vals = [strip_pv(r[c]) for r in body_rows if c < len(r) and r[c] != '']
+                # a number in italics or bold (`*0.92*`, `**1.11**`) counts as a number
+                vals = [re.sub(r'^[*_]+', '', strip_pv(r[c])) for r in body_rows if c < len(r) and r[c] != '']
                 col_num.append(bool(vals) and sum(bool(numeric_like.match(v)) for v in vals) >= 0.5 * len(vals))
             stats_table = ncol > 1 and all(col_num[1:]) and any(
                 r and _span_of(r[0])[0].strip().lower() == 'statistic' for r in head_rows)
