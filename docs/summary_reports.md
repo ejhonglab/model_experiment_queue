@@ -442,3 +442,4 @@ Canonical experiment names for summary reports:
 | E186 | a plasticity rule for APL's weights onto the KCs: whether a KC's own activity, run to a steady state, makes the family's breadth weighting |
 | E187 | the per-glomerulus gains inside a local APL |
 | E188 | the permuted control of the per-glomerulus gains drawn again |
+| E189 | the permuted draws' fall at APL→bouton read on the other flies, wirings and panels |
