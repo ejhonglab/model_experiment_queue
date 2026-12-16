@@ -26,7 +26,12 @@ directory's notes/ and are linked from here.
   E14's eight; the verdict at APL→bouton, which rests on its cost.
 - **Done:** E188, "the permuted control of the per-glomerulus gains drawn again", was moved in first at 2026-12-15 13:2x. It reads
   five independent permutations, kept only within ±0.25 of C, at both sites and doses.
-- **Remains:** E188's score, then the annotations and any restated letters, by a planner; then move this to Resolved.
+  - Scored 2026-12-15 18:47 and written up at 19:06 (E188_permuted_control_redrawn.md; staged): outcome (d). C reversed at
+    KC→APL is a near-tie with the draws, so E187's "not specific" stands, as a near-tie.
+  - (e) turns: C at APL→KC dose 2 is specific on megamat's co-response against all five draws (4.14 against 4.82 to 5.24),
+    so E183's "not specific" at APL→KC rested on P alone. E183's verdict at APL→bouton stands against two draws.
+- **Remains:** a planner's ruling on restating E183's letter at APL→KC (by its own rule (b)) and the texts listed above, then
+  the annotations; then move this to Resolved.
 
 ### A score on atlas can miss reads written by other hosts: atlas's NFS mount caches "not found" for 30 min (found 2026-12-15 06:40, atlas's E187 code subagent)
 
