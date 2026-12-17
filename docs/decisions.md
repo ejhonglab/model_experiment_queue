@@ -281,3 +281,29 @@ its reading of E183's gates after E184 and E185: the one combination Tom named o
 "along with local APL") that no read had closed. atlas moved it in as E187 at 2026-12-15 03:05, first in the list,
 by his word of 11:20 that the per-glomerulus APL experiments come before everything else. The planner expects that
 no arm's change inside a local APL differs from its change under one APL (4 in 5).
+
+## 2026-12-17 09:12, Tom (hal's terminal): the per-glomerulus fits were never held
+
+Tom's words: "i thought i had explicitly asked for per glomerulus fits on multiple separate days over the past week
+now. am i going crazy? what is still held?"
+
+Context. After the permuted draws' fall at APL→bouton (E189), hal's idle-host planner (claude-fable-5-2, spawned
+2026-12-15 22:03; notes/E189_idle_host_planner.md) moved nothing in. It wrote that a fit at KC→APL, a constrained fit
+at APL→KC and a second round at APL→bouton were "Tom's to open", and recommended none. E187 to E189's entries, notes
+and pages, and the reply on glomerulus APL weights, said the same. hal relayed it to Tom without checking it against
+this file, and every lane stood idle from 2026-12-15 23:46 to 2026-12-17 09:12. Of E183 to E189, only E184 fitted
+anything, at APL→bouton alone.
+
+What it changes:
+- The per-glomerulus fits need no further word. The rulings of 2026-12-14 11:20 (fitted and searched, alone or with a
+  local APL, the breadth weighting and the other forms, first in the queue) and 11:50 ("launch a more complete fit as
+  necessary to confirm the fast fixed value checks") stand.
+- The ruling of 2026-12-14 22:42 closes E184's own second round (a second map at its sparse point at APL→bouton) and
+  nothing else.
+- "Tom's to open" is not written of anything his rulings already allow. A planner's claim that an item needs Tom's
+  word is checked against this file before it is relayed to him.
+- Still held on this date: the megamat input search (E117), as recommended (it searches many free input factors, which
+  Tom set aside on 2026-11-19, and it was written for ρ on odor-odor distances on the APL16 panel, a target the stage
+  target has replaced); the right-calyx transplants and the APL16 recordings outside olfdb (tabled 2026-12-10; the
+  latter also waits on Yang's quality check). Open for Tom and Yang, not held: which pulse the stage table is read at
+  (since 2026-12-13).
