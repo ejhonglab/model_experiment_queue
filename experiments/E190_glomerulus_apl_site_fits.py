@@ -60,6 +60,7 @@ Usage (from the repository root):
 from __future__ import annotations
 
 import argparse
+import contextlib
 import gc
 import hashlib
 import json
@@ -2735,6 +2736,36 @@ def part_advance(log=print) -> dict:
     piece2_lock(lock)
     if identity_state(lock) != 'exact':
         raise RuntimeError(f"part I is {identity_state(lock)}: nothing is advanced")
+    with advance_guard():
+        return _advance(lock, log)
+
+
+ADVANCE_LOCK = 'advance.lock'
+ADVANCE_STALE_S = 4 * 3600
+
+
+@contextlib.contextmanager
+def advance_guard():
+    """One advance (or score) at a time over every host: mkdir of results/.../advance.lock (atomic on NFS), removed
+    after; one older than four hours is taken as stale."""
+    d = out_dir() / ADVANCE_LOCK
+    try:
+        d.mkdir()
+    except FileExistsError:
+        age = time.time() - d.stat().st_mtime
+        if age < ADVANCE_STALE_S:
+            raise RuntimeError(f'{d} is held ({age / 60:.0f} min old): another advance or score runs')
+        d.rmdir()
+        d.mkdir()
+    _write_json(d / 'holder.json', dict(host=_host(), pid=os.getpid(), time=_now()))
+    try:
+        yield
+    finally:
+        (d / 'holder.json').unlink(missing_ok=True)
+        d.rmdir()
+
+
+def _advance(lock: Mapping, log=print) -> dict:
     part_plan(log)
     fits = load_fits()
     ready = cells_ready()
@@ -3213,9 +3244,14 @@ def part_score(log=print) -> dict:
     joint fit's addition, the transplants' context classes, the probes, the outcome with the letters beside, and step
     7's candidates (score.json, score_points.csv, score_transplants.csv, score_probes.csv). Refuses while a done read
     does not load."""
+    lock = require_lock(check_git=False)
+    with advance_guard():
+        return _score(lock, log)
+
+
+def _score(lock: Mapping, log=print) -> dict:
     F0 = _e136()
     E187 = _e187()
-    lock = require_lock(check_git=False)
     fits = load_fits()
     gates = _read_json(gates_path())
     done = set(reads_table()['tag'].astype(str))

@@ -530,3 +530,13 @@ def test_a_point_held_at_a_bound_is_never_accepted(planted_free):
     acc = fit['steps'][0]['accepted']
     assert acc is not None and not acc.endswith('free-x2')
     assert 'free-x2' not in M.fit_points(fit)['record']['label']
+
+
+def test_one_advance_at_a_time():
+    with M.advance_guard():
+        with pytest.raises(RuntimeError):
+            with M.advance_guard():
+                pass
+    with M.advance_guard():
+        pass
+    assert not (M.out_dir() / M.ADVANCE_LOCK).exists()
