@@ -443,3 +443,4 @@ Canonical experiment names for summary reports:
 | E187 | the per-glomerulus gains inside a local APL |
 | E188 | the permuted control of the per-glomerulus gains drawn again |
 | E189 | the permuted draws' fall at APL→bouton read on the other flies, wirings and panels |
+| E190 | the per-glomerulus gains to and from APL fitted at every site, alone and jointly |
