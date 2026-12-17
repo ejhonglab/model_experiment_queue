@@ -3386,6 +3386,55 @@ def _score(lock: Mapping, log=print) -> dict:
     return res
 
 
+VARIANT_READ_COLUMNS: Tuple[str, ...] = (
+    'fixed_thr', 'wAPLKC_scale', 'wKCAPL_scale', 'wAPLPN_scale', 'wPNAPL_scale', 'wKCKC_scale',
+    'off_fixed_thr', 'off_wAPLKC_scale', 'off_wKCAPL_scale', 'off_wAPLPN_scale', 'off_wPNAPL_scale', 'off_wKCKC_scale',
+    'rate_on', 'rate_off', 'max_count_on', 'max_count_off', 'target_on', 'target_off', 'thr_factor', 'apl_factor',
+    'at_bound_thr', 'at_bound_apl', 'hold_n_sims', 'factor_min', 'factor_max', 'input_sha256')
+
+
+def write_variants(arch: Optional[Path] = None, out: Optional[Path] = None) -> pd.DataFrame:
+    """variants.csv in out_dir(), for the model-output archive's params.csv: one row per read the archive holds
+    (read/<tag>_run.json) with its listed read (step, wave, cell, context, label, site, glomerulus, kind, fit, step
+    number, candidate, size, point, its profiles with their sha256), its panel and wiring, the hold, the start run, and
+    VARIANT_READ_COLUMNS from the tag's row of the reads. A run with no row in the reads is refused (no simulation)."""
+    arch = Path(arch) if arch is not None else archive_dir()
+    fresh(arch / 'read')
+    reads = reads_table()
+    reads = reads.set_index('tag') if len(reads) else pd.DataFrame()
+    rl = read_list().set_index('tag')
+    rows, unread = [], []
+    for q in sorted((arch / 'read').glob('*_run.json')):
+        d = json.loads(q.read_text())
+        tag = str(d.get('tag') or q.name[:-len('_run.json')])
+        if not len(reads) or tag not in reads.index or tag not in rl.index:
+            unread.append(tag)
+            continue
+        row, lr = reads.loc[tag], rl.loc[tag]
+        context, label, panel, wiring = parse_tag(tag)
+        r = dict(tag=tag, variant=tag, context=context, base=CONTEXT_BASE[context], label=label, panel=panel,
+                 wiring=wiring, **{k: lr[k] for k in ('step', 'wave', 'cell', 'site', 'glomerulus', 'kind', 'fit',
+                                                     'stepno', 'candidate', 'size', 'point', 'half', 'profiles')},
+                 hold_form=d.get('hold_form'), start_run=d.get('start_run'), subdir='read', model=d.get('model'),
+                 reading=d.get('reading', 'read'))
+        r['kind_words'] = (f"{label} ({lr['step']} of cell {lr['cell'] or '-'}): raw log-gains by glomerulus at "
+                           f"{', '.join(json.loads(lr['profiles'] or '{}')) or 'no site'} in {CONTEXT_WORDS[context]}; "
+                           f"on the {panel} input, wiring {wiring}, held at the start run {r['start_run']}'s counts")
+        for c in VARIANT_READ_COLUMNS:
+            r[c] = row.get(c) if c in row.index else None
+        r.update(host=row.get('host'), lane=row.get('lane'), time=row.get('time'), lock_sha256=row.get('lock_sha256'),
+                 queue_commit=row.get('queue_commit'), pyolfsysm_commit=row.get('pyolfsysm_commit'))
+        rows.append(r)
+    if unread:
+        raise ValueError(f'{len(unread)} archived runs have no row in the reads or the list: {sorted(unread)[:5]}')
+    df = pd.DataFrame(rows)
+    if df.empty:
+        raise FileNotFoundError(f'no read/<tag>_run.json under {arch}')
+    p = Path(out) if out is not None else out_dir() / 'variants.csv'
+    df.to_csv(p, index=False)
+    return df
+
+
 def piece2_amendment() -> dict:
     """Piece 2's amendment (written over the lock before any read of the fits): the fits' readings of the entry where
     it is silent (PIECE2_OPEN_POINTS), the counted cell's profiles' inputs, the read list's steps of the fits, the fit
@@ -3426,7 +3475,8 @@ def write_piece2_amendment() -> dict:
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--part', required=True,
-                    choices=('lock', 'amend-p2', 'step0', 'identity', 'plan', 'list', 'read', 'advance', 'score'))
+                    choices=('lock', 'amend-p2', 'step0', 'identity', 'plan', 'list', 'read', 'advance', 'score',
+                             'variants'))
     ap.add_argument('--which', nargs='*', default=list(IDENTITIES), choices=IDENTITIES, help='--part identity: which')
     ap.add_argument('--step0', nargs='*', default=['guard', 'folds', 'cells', 'map'],
                     choices=('guard', 'folds', 'cells', 'map'), help='--part step0: which parts')
@@ -3462,6 +3512,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         part_read(a.lane, a.steps, a.cells, a.reverse, a.reclaim, a.max_rss_gb or None)
     elif a.part == 'advance':
         part_advance()
+    elif a.part == 'variants':
+        print(f'E190 variants.csv: {len(write_variants())} runs', flush=True)
     else:
         part_score()
 
