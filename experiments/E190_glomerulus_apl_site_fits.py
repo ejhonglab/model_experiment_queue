@@ -1138,13 +1138,14 @@ def part_identity(which: Sequence[str] = IDENTITIES, write: bool = True) -> dict
     lock = require_lock()
     fresh(out_dir())
     old = _read_json(identity_path())
-    rec = dict(old) if old.get('lock_sha256') in _lock_chain(lock) else {}
+    rec = dict(old) if old.get('lock_sha256') in (_lock_chain(lock) | shared_chain()) else {}
     rec.update(wiring=IDENTITY_WIRING, lock_sha256=lock['sha256'])
     fns = dict(zero=identity_zero, sparse=identity_sparse, L0=lambda: identity_context('L0'),
                G=lambda: identity_context('G'))
     for k in which:
         t0 = time.time()
-        r = dict(host=_host(), time=_now(), threads=os.environ.get('OMP_NUM_THREADS'), **_commits())
+        r = dict(host=_host(), time=_now(), threads=os.environ.get('OMP_NUM_THREADS'), lock_sha256=lock['sha256'],
+                 **_commits())
         try:
             r.update(fns[k]())
         except (RuntimeError, ValueError, FileNotFoundError) as e:
@@ -1167,15 +1168,28 @@ def _lock_chain(lock: Mapping) -> set:
     return {x for x in out if x}
 
 
-def identity_state(lock: Optional[Mapping] = None) -> str:
-    """'exact' (all four identities exact under the committed lock or one it was amended from), 'failed' (any failed)
-    or 'missing'."""
+def shared_chain() -> set:
+    """The shared copy's sha256 and those it was amended from (results/.../lock.json)."""
+    if not lock_path().exists():
+        return set()
+    text = lock_path().read_text()
+    return _lock_chain(dict(json.loads(text), sha256=_sha_text(text)))
+
+
+def identity_state(lock: Optional[Mapping] = None, which: Sequence[str] = IDENTITIES) -> str:
+    """'exact' (each identity of `which` exact under the committed lock, the shared copy, or one either was amended
+    from), 'failed' (any failed) or 'missing'. Part I's four by default; L1's identity (a1) gates L1's reads alone."""
     lock = lock if lock is not None else require_lock(check_git=False)
     fresh(out_dir())
     rec = _read_json(identity_path())
-    if not rec or rec.get('lock_sha256') not in _lock_chain(lock):
+    chain = _lock_chain(lock) | shared_chain()
+    if not rec:
         return 'missing'
-    ex = [(rec.get(k) or {}).get('exact') for k in IDENTITIES]
+    ex = []
+    for k in which:
+        r = rec.get(k) or {}
+        ok = (r.get('lock_sha256') or rec.get('lock_sha256')) in chain
+        ex.append(r.get('exact') if ok else None)
     if any(x is False for x in ex):
         return 'failed'
     return 'exact' if all(x is True for x in ex) else 'missing'
@@ -1373,19 +1387,40 @@ def write_amendment(amendment: Mapping) -> dict:
     return rec
 
 
+def amended_from(newer: str, older: str) -> bool:
+    """Whether the lock text `newer` is `older` with amendments appended (every earlier entry byte for byte, the new
+    top-level entries all amendments; pure)."""
+    if newer == older:
+        return True
+    head = older.rstrip()[:-1].rstrip()
+    if not older.rstrip().endswith('}') or not newer.startswith(head):
+        return False
+    try:
+        a, b = json.loads(older), json.loads(newer)
+    except ValueError:
+        return False
+    extra = [k for k in b if k not in a]
+    return bool(extra) and all(str(k).startswith(AMENDMENT_PREFIX) for k in extra) and \
+        all(json.dumps(a[k]) == json.dumps(b[k]) for k in a)
+
+
 def require_lock(check_git: bool = True) -> dict:
-    """The committed lock (experiments/E190_lock.json committed with no uncommitted change, unless not `check_git`, and
-    the same bytes as results/.../lock.json); PermissionError otherwise. Its sha256 in 'sha256'."""
+    """The committed lock (experiments/E190_lock.json committed with no uncommitted change, unless not `check_git`);
+    results/.../lock.json must hold the same bytes, or the same lock with amendments appended (a lane at an older
+    commit keeps reading under the definitions it holds, every one still in force; it takes an amendment's listings
+    once it pulls). PermissionError otherwise. Its sha256 in 'sha256', and 'results_sha256' the shared copy's."""
     from kcq import stage_readings as R
     if not LOCK_COPY.exists():
         raise PermissionError(f'{LOCK_COPY.name}: no lock yet (--part lock, then commit it)')
     if check_git and not R._committed(LOCK_COPY):
         raise PermissionError(f'{LOCK_COPY.name} is not committed (or has uncommitted changes)')
     fresh(out_dir())
-    if not lock_path().exists() or lock_path().read_bytes() != LOCK_COPY.read_bytes():
-        raise PermissionError(f'{lock_path()} differs from {LOCK_COPY.name}')
-    lock = json.loads(LOCK_COPY.read_text())
+    mine = LOCK_COPY.read_text()
+    if not lock_path().exists() or not amended_from(lock_path().read_text(), mine):
+        raise PermissionError(f'{lock_path()} is neither {LOCK_COPY.name} nor it amended')
+    lock = json.loads(mine)
     lock['sha256'] = _sha256_file(LOCK_COPY)
+    lock['results_sha256'] = _sha256_file(lock_path())
     return lock
 
 

@@ -540,3 +540,24 @@ def test_one_advance_at_a_time():
     with M.advance_guard():
         pass
     assert not (M.out_dir() / M.ADVANCE_LOCK).exists()
+
+
+def test_a_lane_at_an_older_lock_accepts_the_shared_copy_amended(monkeypatch, tmp_path):
+    _plant_lock(monkeypatch, tmp_path, dict(experiment=M.EXPERIMENT, reads=dict(step1=[1, 2]), time='t'))
+    old = M.LOCK_COPY.read_text()
+    M.write_amendment(dict(id='a1', words='local fits'))
+    new = M.LOCK_COPY.read_text()
+    assert M.amended_from(new, old) and M.amended_from(old, old) and not M.amended_from(old, new)
+    M.LOCK_COPY.write_text(old)                   # the lane's own copy is the older one
+    lock = M.require_lock(check_git=False)
+    assert lock['sha256'] == M._sha_text(old) and lock['results_sha256'] == M._sha_text(new)
+    M.lock_path().write_text(new.replace('local fits', 'other'))
+    M.LOCK_COPY.write_text(new)
+    with pytest.raises(PermissionError):
+        M.require_lock(check_git=False)
+    bad = json.loads(new)
+    bad['time'] = 'changed'
+    M.lock_path().write_text(M._lock_text(bad))
+    M.LOCK_COPY.write_text(old)
+    with pytest.raises(PermissionError):
+        M.require_lock(check_git=False)
