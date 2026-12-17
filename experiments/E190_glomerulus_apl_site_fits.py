@@ -3926,6 +3926,64 @@ def context_map_differs(site: str, ctx: str) -> Optional[dict]:
                 top_context=top_c, top_one=top_o, new_in_context=[g for g in top_c if g not in top_o])
 
 
+_SYNAPSES: Dict[str, pd.DataFrame] = {}
+# the counted synapses a site's gains are read against (the entry's "the site's counted synapses"), per claw
+SITE_SYNAPSE: Dict[str, str] = {'aplkc': 'apl_claw_per_claw', 'aplclaw': 'apl_claw_per_claw',
+                                'kcapl': 'claw_apl_per_claw'}
+
+
+def synapse_tables() -> Dict[str, pd.DataFrame]:
+    """APL's counted synapses with the claws by glomerulus in the hemibrain and the male CNS's two calyces (E188's
+    `synapse_table` form: E130's `step0_wiring_only` and `apl_counts` on Pratyush's tables), cached for the process."""
+    if not _SYNAPSES:
+        from experiments import E130_malecns_family as E130
+        from experiments import E75_glomerulus_apl_profile as E75
+        for cal in _e188().SYNAPSE_CALYCES:
+            W = E130.step0_wiring_only(cal)
+            a = E130.apl_counts(cal, W)
+            df = pd.DataFrame({'glomerulus': E75.claw_glomeruli(W).astype(str).to_numpy(),
+                               'apl_kc': a['apl_kc'].to_numpy(dtype=float), 'kc_apl': a['kc_apl'].to_numpy(dtype=float)})
+            _SYNAPSES[cal] = df.groupby('glomerulus').agg(n_claws=('apl_kc', 'size'),
+                                                          apl_claw_per_claw=('apl_kc', 'mean'),
+                                                          claw_apl_per_claw=('kc_apl', 'mean'))
+    return _SYNAPSES
+
+
+def synapse_record(label: str, lock: Mapping) -> dict:
+    """Each site's fitted gains of a point against APL's counted synapses (the score's comparison; descriptive): at a
+    claw site, the Pearson and Spearman correlations with the site's counted synapses per claw in each calyx (the
+    hemibrain and the male CNS's two); at a bouton site, with the hemibrain's counted weight per bouton (piece 2's
+    amendment's counted_log; the male CNS's boutons are not read here). 'no_measured_correlate' where every
+    correlation is under 0.5 (named hard to defend in advance)."""
+    gains = gains_by_site(row_gains_label(label))
+    free = free_glomeruli()
+    out = {}
+    try:
+        tabs = synapse_tables()
+    except Exception as e:      # recorded; the comparison is a description
+        return dict(error=f'{type(e).__name__}: {e}'[:300])
+    counted = ((lock.get(f'{AMENDMENT_PREFIX}{PIECE2_ID}') or {}).get('counted_cell') or {}).get('counted_log') or {}
+    for site, sc in gains.items():
+        x = pd.Series([sc.get(g, 0.0) for g in free], index=free)
+        rows = []
+        if site in SITE_SYNAPSE:
+            for cal, t in tabs.items():
+                y = t[SITE_SYNAPSE[site]].reindex(free)
+                ok = y.notna()
+                if ok.sum() > 2 and x[ok].std() > 0 and y[ok].std() > 0:
+                    rows.append(dict(calyx=cal, pearson=float(np.corrcoef(x[ok], y[ok])[0, 1]),
+                                     spearman=float(H.spearman(x[ok], y[ok])), n=int(ok.sum())))
+        elif site in counted:
+            y = pd.Series([counted[site].get(g, np.nan) for g in free], index=free)
+            ok = y.notna()
+            if x[ok].std() > 0 and y[ok].std() > 0:
+                rows.append(dict(calyx='hemibrain (log counted weight per bouton)',
+                                 pearson=float(np.corrcoef(x[ok], y[ok])[0, 1]),
+                                 spearman=float(H.spearman(x[ok], y[ok])), n=int(ok.sum())))
+        out[site] = dict(rows=rows, no_measured_correlate=bool(rows) and all(abs(r['pearson']) < 0.5 for r in rows))
+    return out
+
+
 def one_pattern_share(context: str, label: str) -> Optional[dict]:
     """The share of a local point's APL map that is one pattern shared by all odors (E162's `map_row` of its saved
     unit potentials on T, the mean over the wirings read), a1's realism."""
@@ -4033,6 +4091,8 @@ def _score(lock: Mapping, log=print) -> dict:
         r.update(context=ctx, folds=folds, gains=point_gain_record(p['label']), T_b_se=(tc['T_b'] or {}).get('se'),
                  change_S_a=tc['S_a']['change'], change_all8=tc['all8']['change'], chosen=bool(ch),
                  draws_T_b=draws, perm_falls_T_b=perm_falls, perm_fitted=perm_fitted)
+        if p['kind'] == 'record' or ch:
+            r['synapses'] = synapse_record(p['label'], lock)
         if ctx != BASE:
             r.update(local_classes(sc, p, gates, one_joint))
             r['one_pattern'] = one_pattern_share(ctx, p['label']) if ctx == 'L0' else None
