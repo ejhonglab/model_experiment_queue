@@ -515,3 +515,18 @@ def test_the_fold_keep_rule(planted_free, monkeypatch):
     assert np.isclose(keep['keep_share'], 0.3 / 0.5) and keep['holds'] is True
     keep = M.fold_keep(CM, folds, {i: CM.r0 * 0.9 for i in range(4)}, r1)
     assert keep['holds'] is False
+
+
+def test_a_point_held_at_a_bound_is_never_accepted(planted_free):
+    CM, _ = _site_cell()
+    fit = M.new_fit('kcapl', 'kcapl', 'true', 'true', CM)
+    M.list_step(fit, CM, CM.A, np.atleast_2d(CM.r0), scale_of=lambda s, sc, r: 1.0)
+    vals = {}
+    for p in M.step_labels(fit['steps'][-1]):
+        lo = 0.2 if p['label'].endswith('free-x2') else 0.05
+        vals[p['label']] = dict(v=CM.r0 / np.linalg.norm(CM.r0) * (fit['loss0'] - lo),
+                                held=not p['label'].endswith('free-x2'))
+    M.decide_step(fit, CM, CM.A, None, vals, residuals_of=lambda cm, v, t: np.atleast_2d(v))
+    acc = fit['steps'][0]['accepted']
+    assert acc is not None and not acc.endswith('free-x2')
+    assert 'free-x2' not in M.fit_points(fit)['record']['label']

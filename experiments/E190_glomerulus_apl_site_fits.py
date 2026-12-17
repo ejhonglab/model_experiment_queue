@@ -2481,8 +2481,9 @@ def step_labels(step: Mapping) -> List[dict]:
 def decide_step(fit: dict, CM: CellMap, A: np.ndarray, A_all: Optional[np.ndarray], values: Mapping[str, Mapping],
                 wall: Optional[Mapping] = None, residuals_of=None, wall_errors_of=None, all_residuals_of=None
                 ) -> Tuple[np.ndarray, Optional[np.ndarray], str]:
-    """Decides the fit's current step from its points' simulated values (pure on them: `values` per label with 'v' and
-    'v_all'): each point's loss (and wall); the lowest accepted if below the current loss, the map corrected by the
+    """Decides the fit's current step from its points' simulated values (pure on them: `values` per label with 'v',
+    'v_all' and 'held'): each point's loss (and wall); a point whose hold ended at a bound is never accepted (it gives no
+    class); the lowest of the others accepted if below the current loss, the map corrected by the
     secant update (and the map over every view); the fit goes on or ends (PIECE2_OPEN_POINTS 'second_step').
     Returns (map, map over every view, what was decided)."""
     residuals_of = point_residuals if residuals_of is None else residuals_of
@@ -2499,10 +2500,12 @@ def decide_step(fit: dict, CM: CellMap, A: np.ndarray, A_all: Optional[np.ndarra
         losses[p['label']] = loss_of(R, rows)
         if wall is not None and val.get('v_all') is not None:
             inside[p['label']] = bool(inside_wall(wall_errors_of(val['v_all']), wall))
-    step.update(losses=losses, inside=inside, decided=_now())
-    best = min(losses, key=lambda t: (losses[t], t))
+    held = {lab: bool(values[lab].get('held', True)) for lab in losses}
+    step.update(losses=losses, inside=inside, held=held, decided=_now())
+    ok = [t for t in losses if held[t]]
+    best = min(ok, key=lambda t: (losses[t], t)) if ok else None
     cur = float(fit['loss'])
-    if losses[best] < cur:
+    if best is not None and losses[best] < cur:
         p = next(q for q in step_labels(step) if q['label'] == best)
         x_new = np.asarray(p['x'], dtype=float)
         R_new = residuals_of(CM, values[best]['v'], fit['target'])
@@ -2563,12 +2566,13 @@ def fit_points(fit: Mapping) -> dict:
     allp = {}
     for st in fit.get('steps') or []:
         for p in step_labels(st):
-            if p['label'] in (st.get('losses') or {}):
+            if p['label'] in (st.get('losses') or {}) and (st.get('held') or {}).get(p['label'], True):
                 allp[p['label']] = dict(label=p['label'], loss=st['losses'][p['label']], k=st['k'],
                                         inside=(st.get('inside') or {}).get(p['label']))
     g = fit.get('guarded') or {}
     for lab, loss in (g.get('losses') or {}).items():
-        allp[lab] = dict(label=lab, loss=loss, k='guarded', inside=(g.get('inside') or {}).get(lab))
+        if (g.get('held') or {}).get(lab, True):
+            allp[lab] = dict(label=lab, loss=loss, k='guarded', inside=(g.get('inside') or {}).get(lab))
     steps_only = {k: v for k, v in allp.items() if v['k'] != 'guarded'}
     out = {}
     if steps_only:
@@ -2668,6 +2672,7 @@ def advance_fit(fit: dict, CM: CellMap, wall: Mapping, log=print) -> List[dict]:
         g['losses'] = {lab: loss_of(point_residuals(CM, v['v'], 'true'), _rows(CM, fit.get('drop_odors') or ()))
                        for lab, v in vals.items()}
         g['inside'] = {lab: bool(inside_wall(wall_errors(v['v_all']), wall)) for lab, v in vals.items()}
+        g['held'] = {lab: bool(v.get('held', True)) for lab, v in vals.items()}
         g['status'] = 'decided'
         log(f"E190 advance {fit['fit']} guarded: losses {g['losses']}, inside {g['inside']}")
     return rows
