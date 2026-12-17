@@ -2381,13 +2381,18 @@ def point_rows(label: str, gains: np.ndarray, step: str, wirings: Sequence[str],
 
 
 def row_gains(row: Mapping) -> np.ndarray:
-    """A listed read's 180 gains, from its profile files."""
+    """A listed read's 180 gains, from its profile files (each sha256 checked; read with pandas' round-trip float parser,
+    so that the same gains written again give the same file)."""
     g = np.zeros(len(gain_index()))
     idx = {k: i for i, k in enumerate(gain_index())}
-    for site, sc in row_profiles(row).items():
-        for gl, v in sc.items():
-            if (site, str(gl)) in idx:
-                g[idx[(site, str(gl))]] = float(v)
+    for site, (nm, sha) in json.loads(str(row.get('profiles') or '{}') or '{}').items():
+        p = profiles_dir() / f'{nm}.csv'
+        if _sha256_file(p) != sha:
+            raise RuntimeError(f"{p.name} is not the read list's")
+        df = pd.read_csv(p, float_precision='round_trip')
+        for gl, v, st in zip(df['glomerulus'].astype(str), df['score'].to_numpy(dtype=float), df['site'].astype(str)):
+            if st in (site, 'any', '') and (site, gl) in idx:
+                g[idx[(site, gl)]] = float(v)
     return g
 
 
@@ -2762,14 +2767,14 @@ def _variant_loader(context: str, label: str):
     return load
 
 
-def score_points(names_labels: Mapping[str, Tuple[str, str]], readings: Sequence[str], eight: Sequence[str] = (),
-                 with_panels: Sequence[str] = (), bases: Mapping[str, object] = (), co: Sequence[str] = (),
-                 log=print) -> dict:
-    """Each point's megamat values at the readings (E189's `reading_scores`: per wiring, the mean over the reading's
-    wirings and the wirings' mean views) beside the family's, with its loader registered with E136 for the block;
-    E139's class on the eight wirings (E189's `eight_classes`) for the names of `eight` (with the held-out panels for
-    those of `with_panels`); `bases` other loaders by name (the contexts' bases); the co-response on T (E189's
-    `coresponse_on_t`) for the names of `co`."""
+def score_points(names_labels: Mapping[str, Tuple[str, str]], readings: Mapping[str, Sequence[str]],
+                 eight: Sequence[str] = (), with_panels: Sequence[str] = (), bases: Optional[Mapping[str, object]] = None,
+                 co: Sequence[str] = (), log=print) -> dict:
+    """Points' megamat values at the readings (`readings`: reading -> the names read there; E189's `reading_scores`:
+    per wiring, the mean over the reading's wirings and the wirings' mean views) beside the family's, each point's
+    loader registered with E136 for the block; E139's class on the eight wirings (E189's `eight_classes`) for the names
+    of `eight` (with the held-out panels for those of `with_panels`); `bases` other loaders by name (the contexts'
+    bases); the co-response on T (E189's `coresponse_on_t`) for the names of `co`."""
     F0 = _e136()
     E189 = _e189()
     out = dict(vals={}, level={}, common={}, eight={}, co={})
@@ -2779,9 +2784,10 @@ def score_points(names_labels: Mapping[str, Tuple[str, str]], readings: Sequence
         for n, ld in loaders.items():
             F.register_variant(n, ld)
         try:
-            for rd in readings:
-                v, lv, cm = E189.reading_scores(F, [F0.FAMILY, *loaders], rd)
+            for rd, ns in readings.items():
+                v, lv, cm = E189.reading_scores(F, [F0.FAMILY, *[n for n in ns if n != F0.FAMILY]], rd)
                 out['vals'][rd], out['level'][rd], out['common'][rd] = v, lv, cm
+                log(f'E190 score at {rd}: {len(lv)} names read')
             for n in eight:
                 out['eight'][n] = E189.eight_classes(F, [n], with_panels=n in set(with_panels))[n]
             if co:
@@ -2789,6 +2795,18 @@ def score_points(names_labels: Mapping[str, Tuple[str, str]], readings: Sequence
         finally:
             for n in loaders:
                 F.VARIANT_LOADERS.pop(n, None)
+    return out
+
+
+def unloaded_points(sc: Mapping, names_labels: Mapping[str, Tuple[str, str]], reading: str = 'T_b',
+                    wirings: Sequence[str] = T_WIRINGS) -> List[str]:
+    """Names whose reads on `wirings` are all done but whose values at `reading` are missing (a done read that did not
+    load: the NFS client may hold a cached 'not found')."""
+    done = set(reads_table()['tag'].astype(str))
+    out = []
+    for n, (ctx, lab) in names_labels.items():
+        if all(read_tag(ctx, lab, PANEL, w) in done for w in wirings) and n not in (sc['vals'].get(reading) or {}):
+            out.append(n)
     return out
 
 
@@ -2940,7 +2958,10 @@ def step5_choice(fits: dict, gates: dict, maps: Mapping[str, CellMap], log=print
         if not all(read_tag(BASE, p['label'], PANEL, w) in done for w in T_WIRINGS):
             return []
     names = {point_name(BASE, p['label']): (BASE, p['label']) for p in pts}
-    sc = score_points(names, ('T_b', 'T_a'), log) if names else dict(vals={}, level={}, common={})
+    sc = score_points(names, {'T_b': list(names), 'T_a': list(names)}, log=log)
+    miss = unloaded_points(sc, names)
+    if miss:
+        raise RuntimeError(f"step 5's choice: reads done of {miss[:4]} did not load; nothing decided (NFS: later)")
     hold = []
     for p in pts:
         tc = t_classes(sc, point_name(BASE, p['label']))
@@ -3193,11 +3214,6 @@ def part_score(log=print) -> dict:
     fits = load_fits()
     gates = _read_json(gates_path())
     done = set(reads_table()['tag'].astype(str))
-    listed = read_list()
-    lost = [t for t, pn in zip(listed['tag'], listed['panel']) if t in done and pn == PANEL and load_run(t) is None]
-    if lost:
-        raise RuntimeError(f"{len(lost)} reads done in the reads table did not load: {lost[:5]}; the NFS client may "
-                           f"still hold a cached 'not found': run the score again later, nothing written")
     pts = _point_entries(fits)
     chosen = {c['label']: c for c in (gates.get('5_choice') or {}).get('chosen') or []}
     names = {point_name(BASE, p['label']): (BASE, p['label']) for p in pts}
@@ -3219,7 +3235,14 @@ def part_score(log=print) -> dict:
           if all(read_tag(BASE, lab, pn, w) in done for pn in ('validation2', 'mixtures', 'apl16') for w in ALL_WIRINGS)]
     co = [point_name(ctx, lab) for lab in tr for ctx in ('F', 'L0', 'G', 'K0', 'A1')] + \
         (['L0-base', 'G-base', 'K0-base', 'A1-base'] if tr else [])
-    sc = score_points(names, ('T_b', 'T_a', 'S_a', 'all8'), eight, wp, context_base_loaders() if tr else {}, co, log)
+    ch_names = [point_name(BASE, lab) for lab in chosen]
+    rd = {'T_b': list(names) + (['L0-base', 'G-base', 'K0-base', 'A1-base'] if tr else []), 'T_a': list(names),
+          'S_a': ch_names, 'all8': ch_names}
+    sc = score_points(names, rd, eight, wp, context_base_loaders() if tr else {}, co, log)
+    miss = unloaded_points(sc, names)
+    if miss:
+        raise RuntimeError(f"{len(miss)} points' reads on T are done but did not load ({miss[:4]}); the NFS client may "
+                           f"still hold a cached 'not found': run the score again later, nothing written")
     maps: Dict[str, CellMap] = {}
     rows = []
     for p in pts:
