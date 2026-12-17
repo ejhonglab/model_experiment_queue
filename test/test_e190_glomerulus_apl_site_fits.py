@@ -604,3 +604,104 @@ def test_l1s_identity_gates_only_the_coupled_reads(monkeypatch):
     rec['L1'] = dict(exact=True)
     M._write_json(M.identity_path(), rec)
     assert M.read(dict(tag='L1-base_megamat_P3', context='L1', panel='megamat'), 'x-1', lock) is None
+
+
+def _planted_frame(n=12, seed=11):
+    """A planted strength frame (E184's Entries) of the family's S runs against half a."""
+    from experiments import E184_glomerulus_apl_fit as E184
+    rng = np.random.default_rng(seed)
+    idx = pd.MultiIndex.from_arrays([['kc_soma'] * n, ['strength/rate'] * n, [f'o{i}' for i in range(n)]],
+                                    names=['stage', 'part', 'entry'])
+    fr = pd.DataFrame(dict(view='strength', odors=[f'o{i}' for i in range(n)], mean=rng.normal(size=n), unit=1.0,
+                           n_views=1, n_parts=1), index=idx)
+    for w in M.S_WIRINGS:
+        fr[w] = rng.normal(size=n)
+    return E184.Entries(frame=fr, stages=('kc_soma',))
+
+
+def test_a1_context_map_keeps_one_apls_column_where_nothing_local_is_read(monkeypatch):
+    from experiments import E184_glomerulus_apl_fit as E184
+    E0 = _planted_frame()
+    n = len(E0.frame)
+    gl = ['a', 'b', 'c']
+    rng = np.random.default_rng(3)
+    A1 = rng.normal(size=(n, 3))
+    Mone = E184.LinearMap(site='kcapl', base='F', glomeruli=gl, r0=np.zeros(n), A=A1, stage=np.array(['kc_soma'] * n),
+                          odors=[(f'o{i}',) for i in range(n)], stages=('kc_soma',))
+    monkeypatch.setattr(E184, 'base_frame', lambda half: E0)
+    monkeypatch.setattr(M, 'site_map', lambda site: (Mone, None))
+    monkeypatch.setattr(M, 'free_glomeruli', lambda: list(gl))
+    vb = {w: rng.normal(size=n) for w in M.MAP_WIRINGS}
+    monkeypatch.setattr(M, 'context_base_values', lambda ctx, w, views='strength': vb[w])
+    reads = {}
+    for g in gl:
+        for w in M.MAP_WIRINGS:
+            reads[M.one_map_tag('kcapl', g, w)[0]] = rng.normal(size=n)
+    local = {('a', 'real'): rng.normal(size=n), ('b', 'real'): rng.normal(size=n), ('b', 'M1'): rng.normal(size=n)}
+    for (g, w), v in local.items():
+        reads[M.read_tag('L0', M.map_label('kcapl', g), 'megamat', w)] = v
+    held = {M.read_tag('L0', M.map_label('kcapl', 'b'), 'megamat', 'M1'): True}
+    monkeypatch.setattr(M, 'reads_table', lambda: pd.DataFrame(dict(tag=list(reads))))
+    monkeypatch.setattr(M, 'entry_values', lambda tag, w, half='fit', dirs=None: (reads[tag], {}, held.get(tag, True)))
+    A, A_all, rec = M.context_map('kcapl', 'L0', with_all=False)
+    w0 = E184.entry_weights(E0, E184.s_mean(E0, list(M.S_WIRINGS)))
+    assert np.allclose(A[:, 2], A1[:, 2]) and rec['kept'] == {'c': 'not read in the context'}
+    one = lambda g, w: reads[M.one_map_tag('kcapl', g, w)[0]]
+    d_a = ((local[('a', 'real')] - vb['real']) - (one('a', 'real') - E0.frame['real'].to_numpy())) / np.log(2)
+    assert np.allclose(A[:, 0], A1[:, 0] + w0 * d_a)
+    d_b = np.mean([((local[('b', w)] - vb[w]) - (one('b', w) - E0.frame[w].to_numpy())) / np.log(2)
+                   for w in M.MAP_WIRINGS], axis=0)
+    assert np.allclose(A[:, 1], A1[:, 1] + w0 * d_b) and rec['used']['b'] == list(M.MAP_WIRINGS)
+    held[M.read_tag('L0', M.map_label('kcapl', 'b'), 'megamat', 'M1')] = False
+    A, _, rec = M.context_map('kcapl', 'L0', with_all=False)
+    assert np.allclose(A[:, 1], A1[:, 1]) and 'failed hold' in rec['kept']['b']
+
+
+def test_a1_third_candidate_at_a_local_joint_cells_first_step_only(planted_free, monkeypatch):
+    monkeypatch.setattr(M, 'free_step_scale', lambda CM, step, ratio=4.0, scale_of=None: (np.asarray(step), {}))
+    CM, _ = _site_cell()
+    CM.cell, CM.context = 'joint', 'L0'
+    one, _ = _site_cell(seed=8)
+    one.cell = 'joint'
+    fit = M.new_fit('L0-joint', 'joint', 'true', 'true', CM, context='L0')
+    rows = M.advance_fit(fit, CM, dict(ceiling={}), log=lambda *a: None, CM_one=one)
+    assert len(rows) == 36 and sorted(fit['steps'][0]['labels']) == ['free', 'one', 'ridge']
+    assert {r['context'] for r in rows} == {'L0'} and all(r['tag'].startswith('L0-E190f-L0-joint-s1-') for r in rows)
+    fit['status'] = 'ready'
+    rows = M.advance_fit(fit, CM, dict(ceiling={}), log=lambda *a: None, CM_one=one)
+    assert len(rows) == 24 and sorted(fit['steps'][1]['labels']) == ['free', 'ridge']
+    f2 = M.new_fit('joint', 'joint', 'true', 'true', CM)
+    rows = M.advance_fit(f2, CM, dict(ceiling={}), log=lambda *a: None, CM_one=one)
+    assert len(rows) == 24                      # under one APL, no third candidate
+    assert M.fit_id('joint', 'perm', 'pA', context='G') == 'G-joint-pA' and M.fit_id('joint') == 'joint'
+
+
+def _vals(stage_by_wiring):
+    return {w: dict(stage=v) for w, v in stage_by_wiring.items()}
+
+
+
+def test_a1_local_classes_on_planted_tables():
+    T = list(M.T_WIRINGS)
+    fam = _vals({w: 1.05 for w in T})
+    l0b = _vals({w: 1.06 for w in T})
+    loc = _vals({w: 1.06 - 0.06 - 0.002 * i for i, w in enumerate(T)})       # falls 0.06 from L0's base
+    one = _vals({w: 1.05 - 0.02 - 0.001 * i for i, w in enumerate(T)})       # one APL's joint falls 0.02
+    rev = _vals({w: 1.05 - 0.01 for w in T})                                 # under one APL it keeps 0.01
+    tr = _vals({w: 1.06 - 0.01 for w in T})                                  # one APL's point in L0 falls 0.01
+    vals = {'family': fam, 'L0-base': l0b, 'L0-E190f-L0-joint-s1-free-x1': loc, 'F-E190f-joint-s1-free-x1': one,
+            'F-E190f-L0-joint-s1-free-x1': rev, 'L0-E190f-joint-s1-free-x1': tr}
+    S = list(M.S_WIRINGS)
+    sa = {'L0-E190f-L0-joint-s1-free-x1': _vals({'real': 0.80, 'P1': 0.95, 'P2': 0.95, 'M1': 0.94}),
+          'L0-base': _vals({w: 0.99 for w in S}), 'family': _vals({w: 0.98 for w in S}),
+          'F-E190f-joint-s1-free-x1': _vals({w: 0.96 for w in S})}
+    sc = dict(vals={'T_b': vals, 'T_a': vals, 'S_a': sa})
+    p = dict(context='L0', label='E190f-L0-joint-s1-free-x1', cell='joint', kind='record')
+    c = M.local_classes(sc, p, {}, 'E190f-joint-s1-free-x1')
+    assert c['below_family'] is True and c['local_adds_on_T'] is True
+    assert c['needs_local'] is True and c['better_direction'] is False and c['orders'] is True
+    tc = M.t_classes(sc, 'L0-E190f-L0-joint-s1-free-x1', 'L0-base')
+    assert np.isclose(tc['T_b']['change'], np.mean([-0.06 - 0.002 * i for i in range(4)]))
+    vals['F-E190f-L0-joint-s1-free-x1'] = _vals({w: 1.05 - 0.06 for w in T})   # as far under one APL
+    c = M.local_classes(sc, p, {}, 'E190f-joint-s1-free-x1')
+    assert c['better_direction'] is True and c['needs_local'] is False

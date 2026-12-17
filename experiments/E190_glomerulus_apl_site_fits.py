@@ -2191,12 +2191,19 @@ def wall_errors(values_all: np.ndarray) -> Dict[str, float]:
     return E184.errors_of(E0, E184.residuals(E0, values_all))
 
 
-def wall_reference(lock: Optional[Mapping] = None) -> dict:
-    """The wall: the family's error over every view by stage on S's mean views against half a, and each stage's spread
-    (step 0's guard of record, E139's g_spreads); a stage's ceiling is the two summed."""
+def wall_reference(lock: Optional[Mapping] = None, context: str = BASE) -> dict:
+    """The wall: the family's (in a local context the context's base's, a1) error over every view by stage on S's mean
+    views against half a, and each stage's spread (step 0's guard of record, E139's g_spreads); a stage's ceiling is
+    the two summed."""
     E184 = _e184()
     E0 = base_frame_views()
-    fam = wall_errors(E184.s_mean(E0, list(S_WIRINGS)))
+    if context == BASE:
+        fam = wall_errors(E184.s_mean(E0, list(S_WIRINGS)))
+    else:
+        base = context_r0(context)
+        if base is None:
+            raise RuntimeError(f"{context}'s base on S is not all read")
+        fam = base['wall']
     g = _read_json(out_dir() / 'step0_guard.json')
     if not g:
         raise RuntimeError("step 0's guard of record (step0_guard.json) is not written: run --part step0 first")
@@ -2402,6 +2409,204 @@ def gains_by_site(gains: np.ndarray, free: Optional[Sequence[str]] = None) -> Di
 
 
 # ---------------------------------------------------------------------------
+# amendment a1: the contexts' bases and maps (cells by context)
+
+def map_key(cell: str, context: str = BASE) -> str:
+    return f'{context}:{cell}'
+
+
+def context_base_run(ctx: str, wiring: str):
+    """A context's base run on megamat (every score 0): the family's saved run under one APL; in L0 and G E187's saved
+    base read, else this experiment's base read ('<ctx>-base'); in L1 E162's saved U1 read; None while missing."""
+    if ctx == BASE:
+        return _megamat_runs(BASE, [wiring])[wiring]
+    if ctx in LOCAL:
+        r = _e187().saved_base_run(ctx, wiring)
+        return r if r is not None else load_run(read_tag(ctx, 'base', PANEL, wiring))
+    if ctx in COUPLED:
+        E162 = _e162()
+        return E162.load_variant_run(SimpleNamespace(arm=E162.arm_name(COUPLED[ctx]), panel=PANEL, wiring=wiring,
+                                                     half=None))
+    if ctx in ('K0', 'A1'):
+        try:
+            return _e171().start_of(CONTEXT_BASE[ctx], wiring, PANEL)[1]
+        except FileNotFoundError:
+            return None
+    raise ValueError(f'{ctx=}')
+
+
+def context_base_values(ctx: str, wiring: str, views: str = 'strength') -> Optional[np.ndarray]:
+    """A context's base entries on a wiring against half a (strength, aligned to E184's base frame; or every view,
+    aligned to `base_frame_views`), cached as entries/ctxbase-<ctx>_<wiring>_fit[_views4].parquet; None while the base
+    run is missing. Under one APL, the family's frames' own columns."""
+    E184 = _e184()
+    E0 = E184.base_frame('fit') if views == 'strength' else base_frame_views()
+    if ctx == BASE and wiring in E0.frame.columns:
+        return E0.frame[wiring].to_numpy(dtype=float)
+    p = entries_dir() / f"ctxbase-{ctx}_{wiring}_fit{'' if views == 'strength' else '_views4'}.parquet"
+    if p.exists():
+        return pd.read_parquet(p)['value'].reindex(E0.frame.index).to_numpy(dtype=float)
+    run = context_base_run(ctx, wiring)
+    if run is None:
+        return None
+    E = (E184.read_entries({wiring: run}, 'fit', stages=E0.stages) if views == 'strength'
+         else read_entries_all({wiring: run}, 'fit', stages=E0.stages))
+    s_ = E.frame[wiring].reindex(E0.frame.index)
+    _put_parquet(pd.DataFrame({'value': s_}), p)
+    return s_.to_numpy(dtype=float)
+
+
+def one_map_tag(site: str, glomerulus: str, wiring: str) -> Tuple[str, List[Path]]:
+    """One APL's map read of a glomerulus at x2 on a wiring, and its folders (E184's at APL->bouton)."""
+    if site == E184_SITE:
+        return f'F-E184m-{site}-{glomerulus}-x2_{PANEL}_{wiring}', _e184().read_dirs()
+    return read_tag(BASE, map_label(site, glomerulus), PANEL, wiring), read_dirs()
+
+
+def context_differences(site: str, ctx: str, with_all: bool = True,
+                        free: Optional[Sequence[str]] = None) -> dict:
+    """A context's differences from one APL at a site (a1's local map): per free glomerulus, its read in the context
+    minus one APL's read on the same wiring, each from its own base, per unit log-gain, averaged over the wirings read
+    in the context (the hemibrain wiring; M1 too for a probed glomerulus); a read that fails its hold keeps one APL's
+    column (no difference). Returns per glomerulus the strength difference (entries) and, with `with_all`, the one over
+    every view, with the wirings used and why a column was kept."""
+    E184 = _e184()
+    free = free_glomeruli() if free is None else list(free)
+    done = set(reads_table()['tag'].astype(str))
+    E0 = E184.base_frame('fit')
+    out = dict(d={}, d_all={}, used={}, kept={})
+    for g in free:
+        ds, dsa, used = [], [], []
+        for w in MAP_WIRINGS:
+            t = read_tag(ctx, map_label(site, g), PANEL, w)
+            if t not in done:
+                continue
+            rc = entry_values(t, w, 'fit')
+            if rc is None:
+                raise RuntimeError(f'{t} is done in the reads but does not load (NFS: try again later)')
+            if not rc[2]:
+                out['kept'][g] = f'a failed hold on {w}'
+                ds = []
+                break
+            ot, od = one_map_tag(site, g, w)
+            ro = entry_values(ot, w, 'fit', od)
+            vb = context_base_values(ctx, w)
+            if ro is None or vb is None:
+                raise RuntimeError(f"{site} {g} {w}: one APL's map read or {ctx}'s base is not on hand")
+            ds.append(((rc[0] - vb) - (ro[0] - E0.frame[w].to_numpy(dtype=float))) / np.log(MAP_DOSE))
+            if with_all:
+                va = entry_values_all(t, w)
+                oa = entry_values_all(ot, w, od)
+                ba = context_base_values(ctx, w, 'all')
+                fa = base_frame_views().frame[w].to_numpy(dtype=float)
+                dsa.append(((va - ba) - (oa - fa)) / np.log(MAP_DOSE))
+            used.append(w)
+        if ds:
+            out['d'][g] = np.nanmean(np.array(ds), axis=0)
+            if with_all:
+                out['d_all'][g] = np.nanmean(np.array(dsa), axis=0)
+            out['used'][g] = used
+        elif g not in out['kept']:
+            out['kept'][g] = 'not read in the context'
+    return out
+
+
+def context_map(site: str, ctx: str, with_all: bool = True) -> Tuple[np.ndarray, Optional[np.ndarray], dict]:
+    """A site's map in a local context (a1): one APL's column plus the context's difference (`context_differences`),
+    weighted as the family's S mean; (strength map, map over every view, record)."""
+    E184 = _e184()
+    M1, _ = site_map(site)
+    free = list(M1.glomeruli)
+    E0 = E184.base_frame('fit')
+    w0 = E184.entry_weights(E0, E184.s_mean(E0, list(S_WIRINGS)))
+    A = M1.A.copy()
+    A_all = None
+    diff = context_differences(site, ctx, with_all, free)
+    if with_all:
+        A_all, _ = _site_maps_all(site)
+        A_all = A_all.copy()
+        Ea = base_frame_views()
+        wa = E184.entry_weights(Ea, E184.s_mean(Ea, list(S_WIRINGS)))
+    for j, g in enumerate(free):
+        if g in diff['d']:
+            A[:, j] = A[:, j] + w0 * np.nan_to_num(diff['d'][g])
+            if with_all:
+                A_all[:, j] = A_all[:, j] + wa * np.nan_to_num(diff['d_all'][g])
+    rec = dict(site=site, context=ctx, used=diff['used'], kept=diff['kept'])
+    return A, A_all, rec
+
+
+def context_r0(ctx: str) -> Optional[dict]:
+    """A context's base on S against half a: its mean views' residuals (weighted as the family's; the 20 permutations'
+    beside) and over every view; None while a base run on S is missing."""
+    E184 = _e184()
+    E0 = E184.base_frame('fit')
+    Ea = base_frame_views()
+    vs, va = [], []
+    for w in S_WIRINGS:
+        v = context_base_values(ctx, w)
+        a = context_base_values(ctx, w, 'all')
+        if v is None or a is None:
+            return None
+        vs.append(v)
+        va.append(a)
+    fr = pd.DataFrame(np.array(vs).T, index=E0.frame.index, columns=list(S_WIRINGS))
+    v = E184.s_mean(E184.Entries(frame=fr, stages=E0.stages), list(S_WIRINGS))
+    v0 = E184.s_mean(E0, list(S_WIRINGS))
+    w0 = E184.entry_weights(E0, v0)
+    r0 = E184.residuals(E0, v, weights=w0)
+    perm = {k: E184.residuals(E0, v, mean=m, weights=E184.entry_weights(E0, v0, m)) for k, m in E0.perm_means.items()}
+    fa = pd.DataFrame(np.array(va).T, index=Ea.frame.index, columns=list(S_WIRINGS))
+    v_all = E184.s_mean(E184.Entries(frame=fa, stages=Ea.stages), list(S_WIRINGS))
+    return dict(v=v, r0=r0, r0_perm=perm, v_all=v_all, r0_all=_all_residuals(v_all), loss0=float(np.linalg.norm(r0)),
+                wall=wall_errors(v_all))
+
+
+def local_cell_map(cell: str, ctx: str, with_all: bool = True, lock: Optional[Mapping] = None) -> CellMap:
+    """A local cell's map (a1): the five sites' context maps side by side at the context's base (its residuals on S);
+    the counted cell's times its 15 profiles."""
+    base = context_r0(ctx)
+    if base is None:
+        raise RuntimeError(f"{ctx}'s base on S is not all read")
+    free = free_glomeruli()
+    blocks, alls, excluded = [], [], {}
+    for s in SITES:
+        A, A_all, rec = context_map(s, ctx, with_all)
+        blocks.append(A)
+        alls.append(A_all)
+        excluded.update({f'{s}:{g}': f'one APL\'s column ({why})' for g, why in rec['kept'].items()})
+    one = site_map(SITES[0])[0]
+    A = np.hstack(blocks)
+    A_all = np.hstack(alls) if with_all else None
+    names = [f'{s}:{g}' for s in SITES for g in free]
+    T = np.hstack([site_block(s, free) for s in SITES])
+    if cell == 'counted':
+        lk = lock if lock is not None else require_lock(check_git=False)
+        am = (lk.get(f'{AMENDMENT_PREFIX}{PIECE2_ID}') or {}).get('counted_cell')
+        P, names = counted_cell_profiles(free, am['counted_log'], am['drive'], am['claws'])
+        A, A_all, T = A @ P, (A_all @ P if A_all is not None else None), P
+    elif cell != 'joint':
+        raise NotImplementedError(f'no {cell} cell in {ctx} (a1 fits the joint cell, and the counted cell in L0)')
+    return CellMap(cell=cell, context=ctx, names=names, to_gains=T, A=A, r0=base['r0'], r0_perm=base['r0_perm'],
+                   odors=list(one.odors), stage=one.stage, stages=one.stages, A_all=A_all, r0_all=base['r0_all'],
+                   stage_all=np.asarray(base_frame_views().frame.index.get_level_values('stage')) if with_all else None,
+                   excluded=excluded)
+
+
+def local_ready(ctx: str) -> dict:
+    """Whether a context's cells can start (a1): one APL's five maps complete, every listed local column and probe of
+    the context read (and loading), and its base on S on hand."""
+    ready = cells_ready()
+    rl = read_list()
+    rl = rl[(rl['context'] == ctx) & rl['step'].isin(('lmap', 'probe'))]
+    done = set(reads_table()['tag'].astype(str))
+    left = [t for t in rl['tag'] if t not in done]
+    bases = [w for w in S_WIRINGS if context_base_run(ctx, w) is None]
+    return dict(ok=bool(ready['joint'] and not left and not bases and len(rl)), maps_one=ready['joint'],
+                columns_left=len(left), bases_missing=bases)
+
+
+# ---------------------------------------------------------------------------
 # the solves (pure: the tests plant maps)
 
 def clip_box(CM: CellMap, x: np.ndarray) -> np.ndarray:
@@ -2567,14 +2772,13 @@ def load_fits() -> dict:
 
 def fit_id(cell: str, kind: str = 'true', target: str = 'true', context: str = BASE, fold: Optional[int] = None) -> str:
     """'<cell>' (a true fit under one APL), '<cell>-pA' / '-pB' (to odor-permuted flies), '<cell>-x<i>' (made again
-    without fold i's odors), '<context>-<cell>' (a context's own fit, by amendment)."""
+    without fold i's odors); in another context the same with '<context>-' before (a1's 'L0-joint', 'G-joint-pA')."""
+    pre = '' if context == BASE else f'{context}-'
     if kind == 'perm':
-        return f'{cell}-{target}'
+        return f'{pre}{cell}-{target}'
     if kind == 'refit':
-        return f'{cell}-x{int(fold)}'
-    if kind == 'context':
-        return f'{context}-{cell}'
-    return cell
+        return f'{pre}{cell}-x{int(fold)}'
+    return f'{pre}{cell}'
 
 
 def point_label(fid: str, k: int, cand: str, m: float) -> str:
@@ -2662,12 +2866,15 @@ def new_fit(fid: str, cell: str, kind: str, target: str, CM: CellMap, drop_odors
                 loss=loss_of(R0, rows), steps=[], secant=[], created=_now())
 
 
-def list_step(fit: dict, CM: CellMap, A: np.ndarray, R_cur: np.ndarray, scale_of=None) -> List[dict]:
-    """Solves the fit's next step at its current point and returns its reads (3 sizes of each candidate on S); the
-    step's record goes into `fit`."""
+def list_step(fit: dict, CM: CellMap, A: np.ndarray, R_cur: np.ndarray, scale_of=None,
+              extra: Optional[Mapping[str, Mapping]] = None) -> List[dict]:
+    """Solves the fit's next step at its current point and returns its reads (3 sizes of each candidate on S, in the
+    fit's context); `extra` candidates beside (a1's 'one' at a local joint cell's first step); the step's record goes
+    into `fit`."""
     k = int(fit['k']) + 1
     x_cur = np.asarray(fit['x'], dtype=float)
     cands = solve_candidates(CM, x_cur, R_cur, A, fit['kind'], fit.get('drop_odors') or (), scale_of)
+    cands.update(dict(extra or {}))
     pts = candidate_points(CM, x_cur, cands)
     step = dict(k=k, x_from=list(map(float, x_cur)), listed=_now(), candidates={}, labels={})
     rows = []
@@ -2846,9 +3053,17 @@ def cells_ready() -> Dict[str, bool]:
     return st
 
 
-def advance_fit(fit: dict, CM: CellMap, wall: Mapping, log=print) -> List[dict]:
+def one_candidate(CM_one: CellMap, scale_of=None) -> dict:
+    """a1's third candidate at a local cell's first step: the free one solved from one APL's map alone at the family
+    (its step scaled to dose 1 site by site), to be simulated in the context."""
+    c = solve_candidates(CM_one, np.zeros(CM_one.k), target_r0(CM_one, 'true'), CM_one.A, 'perm', scale_of=scale_of)
+    return dict(c['free'], source="one APL's map at the family")
+
+
+def advance_fit(fit: dict, CM: CellMap, wall: Mapping, log=print, CM_one: Optional[CellMap] = None) -> List[dict]:
     """One fit's advance: decides its current step once its reads are in, then lists its next step (or the guarded
-    step, once it ends). Returns the reads to list."""
+    step, once it ends); at a local joint cell's first step, one APL's candidate beside (`CM_one`, a1). Returns the
+    reads to list."""
     with_all = fit['kind'] != 'perm'
     values_of = _values_of_factory(fit['context'], with_all)
     rows: List[dict] = []
@@ -2869,7 +3084,11 @@ def advance_fit(fit: dict, CM: CellMap, wall: Mapping, log=print) -> List[dict]:
     if fit['status'] in ('new', 'ready'):
         A, _ = fit_maps(fit, CM, values_of)
         R = np.asarray(fit['R'], dtype=float) if 'R' in fit else target_r0(CM, fit['target'])
-        rows += list_step(fit, CM, A, R)
+        extra = None
+        if (fit['context'] in LOCAL and fit['cell'] == 'joint' and fit['kind'] == 'true' and int(fit['k']) == 0
+                and CM_one is not None):
+            extra = {'one': one_candidate(CM_one)}
+        rows += list_step(fit, CM, A, R, extra=extra)
         log(f"E190 advance {fit['fit']}: step {fit['k']} listed ({len(rows)} reads)")
     elif fit['status'] == 'ended' and fit['kind'] == 'true' and 'guarded' not in fit:
         rows += guarded_rows(fit, CM, wall, values_of, log)
@@ -2934,6 +3153,29 @@ def start_fits(fits: dict, ready: Mapping[str, bool], lock: Mapping, log=print) 
         fits['fits'][fid] = new_fit(fid, cell, 'true', 'true', CM)
         fits['order'].append(fid)
         started.append(fid)
+    if f'{AMENDMENT_PREFIX}{A1_ID}' in lock:
+        for cell, ctx in LOCAL_CELLS:
+            fid = fit_id(cell, context=ctx)
+            if fid in fits['fits']:
+                continue
+            st = local_ready(ctx)
+            if not st['ok']:
+                log(f'E190 advance: {fid} waits ({st})')
+                continue
+            CM = local_cell_map(cell, ctx, lock=lock)
+            pc = out_dir() / f'step0_context_{ctx}.json'
+            if not pc.exists():
+                base = context_r0(ctx)
+                _write_json(pc, dict(context=ctx, loss0=base['loss0'], wall=base['wall'],
+                                     wall_reference=wall_reference(lock, ctx), lock_sha256=lock['sha256'], time=_now(),
+                                     host=_host(), words="the context's base loss and guard values of record (a1)"))
+            p = out_dir() / f'step0_cell_{fid}.json'
+            if not p.exists():
+                rec = cell_prediction(fid, CM.linear_map())
+                _write_json(p, dict(rec, lock_sha256=lock['sha256'], time=_now(), host=_host()))
+            fits['fits'][fid] = new_fit(fid, cell, 'true', 'true', CM, context=ctx)
+            fits['order'].append(fid)
+            started.append(fid)
     return started
 
 
@@ -2981,16 +3223,23 @@ def _advance(lock: Mapping, log=print) -> dict:
     fits = load_fits()
     ready = cells_ready()
     started = start_fits(fits, ready, lock, log)
-    wall = wall_reference(lock)
     rows = []
     maps: Dict[str, CellMap] = {}
-    for fid in fits['order']:
+    walls: Dict[str, dict] = {}
+    for fid in list(fits['order']):
         fit = fits['fits'][fid]
-        if fit['context'] != BASE:
-            continue
-        if fit['cell'] not in maps:
-            maps[fit['cell']] = cell_map(fit['cell'], lock=lock)
-        rows += advance_fit(fit, maps[fit['cell']], wall, log)
+        ctx = fit['context']
+        key = map_key(fit['cell'], ctx)
+        if key not in maps:
+            maps[key] = cell_map(fit['cell'], lock=lock) if ctx == BASE else local_cell_map(fit['cell'], ctx, lock=lock)
+        if ctx not in walls:
+            walls[ctx] = wall_reference(lock, ctx)
+        one = None
+        if ctx in LOCAL and fit['cell'] == 'joint' and int(fit['k']) == 0:
+            if map_key('joint') not in maps:
+                maps[map_key('joint')] = cell_map('joint', lock=lock)
+            one = maps[map_key('joint')]
+        rows += advance_fit(fit, maps[key], walls[ctx], log, CM_one=one)
     rows += advance_gates(fits, maps, lock, log)
     append_reads(rows, *limits(lock))
     fits.update(time=_now(), host=_host(), lock_sha256=lock['sha256'], **_commits())
@@ -3057,14 +3306,16 @@ def unloaded_points(sc: Mapping, names_labels: Mapping[str, Tuple[str, str]], re
     return out
 
 
-def t_classes(sc: Mapping, name: str) -> dict:
-    """A point's classes on T (pure on the scores): its changes on T against half b and half a against the family on
-    the same wirings and flies (E189's `fall_class`); 'holds on T' both confirmed."""
+def t_classes(sc: Mapping, name: str, base: Optional[str] = None) -> dict:
+    """A point's classes on T (pure on the scores): its changes on T against half b and half a against its base on
+    the same wirings and flies (the family; a1's local point its context's base, `base`; E189's `fall_class`); 'holds
+    on T' both confirmed."""
     E189 = _e189()
     F0 = _e136()
+    base = F0.FAMILY if base is None else base
     out = {}
     for rd in ('T_b', 'T_a', 'S_a', 'all8'):
-        a, b = (sc['vals'].get(rd) or {}).get(name), (sc['vals'].get(rd) or {}).get(F0.FAMILY)
+        a, b = (sc['vals'].get(rd) or {}).get(name), (sc['vals'].get(rd) or {}).get(base)
         out[rd] = E189.fall_class(a, b) if a and b else dict(change=None, se=None, confirmed=None)
     tb, ta = out['T_b']['confirmed'], out['T_a']['confirmed']
     out['holds_on_T'] = None if tb is None or ta is None else bool(tb and ta)
@@ -3075,45 +3326,48 @@ def gates_path() -> Path:
     return out_dir() / GATES_FILE
 
 
-def _point_entries(fits: Mapping) -> List[dict]:
-    """Every true fit's points under one APL, one row per (fit, kind), the same label once."""
+def _point_entries(fits: Mapping, contexts: Sequence[str] = (BASE,)) -> List[dict]:
+    """Every ended true fit's points in `contexts` (under one APL by default; a1's local ones with LOCAL), one row per
+    (fit, kind), with the fit's context."""
     out = []
     for fid in fits['order']:
         f = fits['fits'][fid]
-        if f['kind'] != 'true' or f['context'] != BASE or f['status'] != 'ended':
+        if f['kind'] != 'true' or f['context'] not in contexts or f['status'] != 'ended':
             continue
         if (f.get('guarded') or {}).get('status') == 'listed':
             continue
         for kind, p in fit_points(f).items():
-            out.append(dict(fit=fid, cell=f['cell'], kind=kind, label=p['label'], loss=p['loss'],
+            out.append(dict(fit=fid, cell=f['cell'], context=f['context'], kind=kind, label=p['label'], loss=p['loss'],
                             fall_fitted=f['loss0'] - p['loss']))
     return out
 
 
 def advance_gates(fits: dict, maps: Mapping[str, CellMap], lock: Mapping, log=print) -> List[dict]:
-    """Steps 4 to 7's listings (written to gates.json once decided): each ended true fit's points on T (step 4); the
-    controls (step 5): the odor folds of a cell that falls where fitted, the joint cell's fits to odor-permuted flies
-    (always), and for at most three points that hold on T their label draws and (another cell's) fits to odor-permuted
-    flies; the transplants (step 6) once step 5's choice is made; step 7's panels for at most two points that pass every
-    class so far."""
+    """Steps 4 to 7's listings (written to gates.json once decided): each ended true fit's points on T in its own
+    context (step 4); the controls (step 5): the odor folds of a cell that falls where fitted (in its context), the
+    joint cell's fits to odor-permuted flies (always), and for at most three points under one APL that hold on T their
+    label draws and (another cell's) fits to odor-permuted flies; a1's local gates (`local_gates`); the transplants
+    (step 6) once step 5's choice is made; step 7's panels for at most two points that pass every class so far."""
     gates = _read_json(gates_path())
     rows: List[dict] = []
-    pts = _point_entries(fits)
-    # step 4: each point on T
+    contexts = (BASE,) + (LOCAL if f'{AMENDMENT_PREFIX}{A1_ID}' in lock else ())
+    pts = _point_entries(fits, contexts)
+    # step 4: each point on T, in its context
     onT = gates.setdefault('4', {})
     for p in pts:
         if p['label'] in onT:
             continue
         g = row_gains_label(p['label'])
-        rows += point_rows(p['label'], g, 'onT', T_WIRINGS, 'held', cell=p['cell'], fit=p['fit'], point=p['kind'])
+        rows += point_rows(p['label'], g, 'onT', T_WIRINGS, 'held', p['context'], cell=p['cell'], fit=p['fit'],
+                           point=p['kind'])
         onT[p['label']] = dict(p, listed=_now())
-    # step 5: folds for every cell that falls where fitted
+    # step 5: folds for every cell that falls where fitted, in its context
     folds = gates.setdefault('5_folds', {})
     for fid in fits['order']:
         f = fits['fits'][fid]
-        if f['kind'] != 'true' or f['context'] != BASE or fid in folds or not falls_where_fitted(f):
+        if f['kind'] != 'true' or f['context'] not in contexts or fid in folds or not falls_where_fitted(f):
             continue
-        rows += fold_rows(f, maps[f['cell']], lock)
+        rows += fold_rows(f, maps[map_key(f['cell'], f['context'])], lock)
         folds[fid] = dict(listed=_now())
     # step 5: the joint cell's two fits to odor-permuted flies, once its true fit ended
     jf = fits['fits'].get(fit_id('joint'))
@@ -3121,23 +3375,135 @@ def advance_gates(fits: dict, maps: Mapping[str, CellMap], lock: Mapping, log=pr
         for t in PERM_TARGETS:
             pid = fit_id('joint', 'perm', t)
             if pid not in fits['fits']:
-                fits['fits'][pid] = new_fit(pid, 'joint', 'perm', t, maps['joint'])
+                fits['fits'][pid] = new_fit(pid, 'joint', 'perm', t, maps[map_key('joint')])
                 fits['order'].append(pid)
-    # the perm fits' points on T
+    # the perm fits' points on T (in their context)
     for fid in fits['order']:
         f = fits['fits'][fid]
         if f['kind'] != 'perm' or f['status'] != 'ended':
             continue
         rec = fit_points(f).get('record')
         if rec and rec['label'] not in onT:
-            rows += point_rows(rec['label'], row_gains_label(rec['label']), 'permT', T_WIRINGS, 'held',
+            rows += point_rows(rec['label'], row_gains_label(rec['label']), 'permT', T_WIRINGS, 'held', f['context'],
                                cell=f['cell'], fit=fid, point='record')
-            onT[rec['label']] = dict(fit=fid, cell=f['cell'], kind='perm record', label=rec['label'], listed=_now())
-    # step 5's choice: at most three points that hold on T, once every true fit's points are read on T
+            onT[rec['label']] = dict(fit=fid, cell=f['cell'], context=f['context'], kind='perm record',
+                                     label=rec['label'], listed=_now())
+    # step 5's choice: at most three points under one APL that hold on T, once every true fit's points are read on T
     rows += step5_choice(fits, gates, maps, log)
+    if f'{AMENDMENT_PREFIX}{A1_ID}' in lock:
+        rows += local_gates(fits, gates, maps, log)
     rows += step6_transplants(fits, gates, log)
     rows += step7_panels(fits, gates, log)
     _write_json(gates_path(), dict(gates, time=_now(), host=_host(), lock_sha256=lock['sha256']))
+    return rows
+
+
+def local_fits_ended(fits: Mapping) -> bool:
+    """Whether a1's three local fits have all ended (their guarded steps decided)."""
+    loc = [fits['fits'].get(fit_id(c, context=x)) for c, x in LOCAL_CELLS]
+    return all(f is not None and f['status'] == 'ended' and (f.get('guarded') or {}).get('status') != 'listed'
+               for f in loc)
+
+
+def local_gates(fits: dict, gates: dict, maps: Mapping[str, CellMap], log=print) -> List[dict]:
+    """a1's gates once the three local fits have ended: each local cell's point of record read under one APL on T (the
+    reverse transplants, 12 reads) and L0's two points of record in L1 on T (8 reads), at once; then, once every local
+    point is read on T, the local choice (written once): the label draws in its context for at most two local points
+    that hold on T against its base (the largest falls against half a), and fits to odor-permuted flies in the context
+    for at most two local cells (one whose point holds on T, or whose fall where fitted exceeds one APL's joint cell's
+    by more than the bar); and once L1's reads are scored, couplings 0.3 and 3 for an L0 point that holds on T and keeps
+    under half of its fall in L1 (8 reads)."""
+    if not local_fits_ended(fits):
+        return []
+    rows: List[dict] = []
+    recs = {}
+    for c, x in LOCAL_CELLS:
+        f = fits['fits'][fit_id(c, context=x)]
+        r = fit_points(f).get('record')
+        if r:
+            recs[f['fit']] = dict(fit=f['fit'], cell=c, context=x, label=r['label'],
+                                  fall_fitted=f['loss0'] - r['loss'])
+    if 'a1_reverse' not in gates:
+        for r in recs.values():
+            g = row_gains_label(r['label'])
+            rows += point_rows(r['label'], g, 'reverse', T_WIRINGS, 'held', BASE, cell=r['cell'], fit=r['fit'],
+                               point='record')
+            if r['context'] == 'L0':
+                rows += point_rows(r['label'], g, 'coupled', T_WIRINGS, 'held', 'L1', cell=r['cell'], fit=r['fit'],
+                                   point='record')
+        gates['a1_reverse'] = dict(points=list(recs.values()), time=_now(), host=_host())
+        log(f"E190 a1: reverse transplants and L1 reads of {sorted(recs)}")
+    if 'a1_choice' not in gates:
+        pts = _point_entries(fits, LOCAL)
+        done = set(reads_table()['tag'].astype(str))
+        if pts and all(read_tag(p['context'], p['label'], PANEL, w) in done for p in pts for w in T_WIRINGS):
+            names = {point_name(p['context'], p['label']): (p['context'], p['label']) for p in pts}
+            sc = score_points(names, {'T_b': list(names) + [f'{c}-base' for c in LOCAL], 'T_a': list(names)
+                                      + [f'{c}-base' for c in LOCAL]}, bases=context_base_loaders(), log=log)
+            miss = unloaded_points(sc, names)
+            if miss:
+                raise RuntimeError(f"a1's choice: reads done of {miss[:4]} did not load; nothing decided (NFS: later)")
+            hold = []
+            for p in pts:
+                tc = t_classes(sc, point_name(p['context'], p['label']), f"{p['context']}-base")
+                p.update(holds_on_T=tc['holds_on_T'], change_T_a=tc['T_a']['change'], change_T_b=tc['T_b']['change'])
+                if tc['holds_on_T']:
+                    hold.append(p)
+            hold.sort(key=lambda p: (p['change_T_a'], p['label']))
+            chosen = hold[:2]
+            n_free = len(free_glomeruli())
+            for p in chosen:
+                p['draws'] = []
+                for j, d in enumerate(label_draws(row_gains_label(p['label']), n_free), 1):
+                    lab = _name(f"E190l-{p['label'][len('E190f-'):]}-d{j}")
+                    rows += point_rows(lab, d['gains'], 'label', T_WIRINGS, 'held', p['context'], cell=p['cell'],
+                                       fit=p['fit'], point=p['label'])
+                    p['draws'].append(dict(label=lab, seed=d['seed'], r=d['r']))
+            jf = fits['fits'].get(fit_id('joint'))
+            one_fall = (jf['loss0'] - jf['loss']) if jf and jf['status'] == 'ended' else None
+            cells = []
+            for p in chosen:
+                if p['fit'] not in cells:
+                    cells.append(p['fit'])
+            for r in sorted(recs.values(), key=lambda r: -r['fall_fitted']):
+                if one_fall is not None and r['fall_fitted'] - one_fall > BAR and r['fit'] not in cells:
+                    cells.append(r['fit'])
+            cells = cells[:2]
+            for fid in cells:
+                f = fits['fits'][fid]
+                for t in PERM_TARGETS:
+                    pid = fit_id(f['cell'], 'perm', t, context=f['context'])
+                    if pid not in fits['fits']:
+                        fits['fits'][pid] = new_fit(pid, f['cell'], 'perm', t,
+                                                    maps[map_key(f['cell'], f['context'])], context=f['context'])
+                        fits['order'].append(pid)
+            gates['a1_choice'] = dict(points=pts, chosen=chosen, perm_cells=cells, one_joint_fall=one_fall,
+                                      time=_now(), host=_host())
+            log(f"E190 a1 choice: {len(hold)} local points hold on T; draws for {[p['label'] for p in chosen]}; "
+                f"perm fits for {cells}")
+    if 'a1_couplings' not in gates:
+        l0 = [r for r in recs.values() if r['context'] == 'L0']
+        done = set(reads_table()['tag'].astype(str))
+        if l0 and all(read_tag(c, r['label'], PANEL, w) in done for r in l0 for c in ('L0', 'L1') for w in T_WIRINGS):
+            names = {point_name(c, r['label']): (c, r['label']) for r in l0 for c in ('L0', 'L1')}
+            sc = score_points(names, {'T_b': list(names) + ['L0-base', 'L1-base'],
+                                      'T_a': list(names) + ['L0-base', 'L1-base']}, bases=context_base_loaders(),
+                              log=log)
+            more = []
+            for r in l0:
+                t0 = t_classes(sc, point_name('L0', r['label']), 'L0-base')
+                t1 = t_classes(sc, point_name('L1', r['label']), 'L1-base')
+                c0, c1 = t0['T_b']['change'], t1['T_b']['change']
+                keeps = None if c0 is None or c1 is None or c0 >= 0 else bool(-c1 >= 0.5 * -c0)
+                r.update(holds_on_T=t0['holds_on_T'], change_L0=c0, change_L1=c1, holds_coupled=keeps)
+                if t0['holds_on_T'] and keeps is False:
+                    g = row_gains_label(r['label'])
+                    for ctx in ('L0p3', 'L3'):
+                        more += point_rows(r['label'], g, 'coupled', T_WIRINGS, 'held', ctx, cell=r['cell'],
+                                           fit=r['fit'], point='record')
+            if all(r.get('holds_coupled') is not None or r.get('holds_on_T') is not None for r in l0):
+                rows += more
+                gates['a1_couplings'] = dict(points=l0, listed=bool(more), time=_now(), host=_host())
     return rows
 
 
@@ -3151,8 +3517,9 @@ def row_gains_label(label: str) -> np.ndarray:
 
 
 def fold_rows(fit: Mapping, CM: CellMap, lock: Mapping) -> List[dict]:
-    """A cell's four odor folds: the ridge's first step (the counted cell's one candidate) solved on the family's map
-    without each fold's odors' entries, at the size accepted at the fit's first step, on S (16 reads)."""
+    """A cell's four odor folds: the ridge's first step (the counted cell's one candidate) solved on its map at its base
+    (the family's, or a1's context base) without each fold's odors' entries, at the size accepted at the fit's first
+    step, on S in the fit's context (16 reads)."""
     folds = lock['fits']['folds']
     s1 = fit['steps'][0]
     acc = s1.get('accepted')
@@ -3163,8 +3530,8 @@ def fold_rows(fit: Mapping, CM: CellMap, lock: Mapping) -> List[dict]:
         c = 'lsq' if CM.cell == 'counted' else 'ridge'
         x = clip_box(CM, float(size) * np.asarray(cands[c]['step'], dtype=float))
         lab = _name(f"E190d-{fit['fit']}-f{i}-x{mult_label(size)}")
-        rows += point_rows(lab, CM.to_gains @ x, 'fold', S_WIRINGS, 'fit', cell=fit['cell'], fit=fit['fit'],
-                           candidate=c, size=size, point=f'fold{i}')
+        rows += point_rows(lab, CM.to_gains @ x, 'fold', S_WIRINGS, 'fit', fit['context'], cell=fit['cell'],
+                           fit=fit['fit'], candidate=c, size=size, point=f'fold{i}')
     return rows
 
 
@@ -3239,7 +3606,7 @@ def step5_choice(fits: dict, gates: dict, maps: Mapping[str, CellMap], log=print
             for t in PERM_TARGETS:
                 pid = fit_id(p['cell'], 'perm', t)
                 if pid not in fits['fits']:
-                    fits['fits'][pid] = new_fit(pid, p['cell'], 'perm', t, maps[p['cell']])
+                    fits['fits'][pid] = new_fit(pid, p['cell'], 'perm', t, maps[map_key(p['cell'])])
                     fits['order'].append(pid)
     gates['5_choice'] = dict(points=pts, chosen=chosen, time=_now(), host=_host())
     log(f"E190 gate 5: {len(hold)} points hold on T; chosen {[p['label'] for p in chosen]}")
@@ -3368,7 +3735,8 @@ def context_base_loaders() -> Dict[str, object]:
         return fn
     return {'L0-base': _run_loader(local('L0')), 'G-base': _run_loader(local('G')),
             'K0-base': _run_loader(lambda w: E171.start_of('K', w, PANEL)[1]),
-            'A1-base': _run_loader(lambda w: E171.start_of('A1', w, PANEL)[1])}
+            'A1-base': _run_loader(lambda w: E171.start_of('A1', w, PANEL)[1]),
+            **{f'{c}-base': _run_loader(lambda w, c=c: context_base_run(c, w)) for c in COUPLED}}
 
 
 def fold_record(fit: Mapping, CM: CellMap, lock: Mapping) -> Optional[dict]:
@@ -3382,14 +3750,14 @@ def fold_record(fit: Mapping, CM: CellMap, lock: Mapping) -> Optional[dict]:
         return None
     fv = {}
     for i, lab in labs.items():
-        v = point_values(lab, BASE, with_all=False)
+        v = point_values(lab, fit['context'], with_all=False)
         if v is None:
             return None
         fv[i] = v['v']
     acc = fit['steps'][0].get('accepted')
     if not acc:
         return None
-    s1 = point_values(acc, BASE, with_all=False)
+    s1 = point_values(acc, fit['context'], with_all=False)
     if s1 is None:
         return None
     return dict(fold_keep(CM, folds, fv, s1['v']), step1_point=acc, labels=labs)
@@ -3460,80 +3828,225 @@ def part_score(log=print) -> dict:
         return _score(lock, log)
 
 
+def local_classes(sc: Mapping, p: Mapping, gates: Mapping, one_joint: Optional[str]) -> dict:
+    """a1's classes of a local point (pure on the scores): 'below the family' (on T against both halves, from the
+    family); for a local joint cell's point of record 'a local APL adds to the fit' (fit against fit: its per-wiring
+    change from its base less one APL's joint point's change from the family, on T against half b and half a, and on
+    S against half a for 'where fitted'); 'the fall needs the local APL' and 'a better direction, not the local APL's'
+    (from its read under one APL and one APL's joint point transplanted into the context); 'the order's' (where
+    fitted, the hemibrain wiring's fall outside P1's, P2's and M1's); 'holds with coupled units' (L1, from gates)."""
+    E189 = _e189()
+    F0 = _e136()
+    n = point_name(p['context'], p['label'])
+    base = f"{p['context']}-base"
+    out = {}
+    fam = {rd: E189.fall_class((sc['vals'].get(rd) or {}).get(n), (sc['vals'].get(rd) or {}).get(F0.FAMILY))
+           if (sc['vals'].get(rd) or {}).get(n) and (sc['vals'].get(rd) or {}).get(F0.FAMILY) else {}
+           for rd in ('T_b', 'T_a')}
+    cf = [fam[rd].get('confirmed') for rd in ('T_b', 'T_a')]
+    out['below_family'] = None if any(x is None for x in cf) else bool(all(cf))
+    out['change_from_family_T_b'] = fam['T_b'].get('change')
+
+    def diff(rd, mine, mine_base, theirs, theirs_base):
+        v = sc['vals'].get(rd) or {}
+        if not all(k in v for k in (mine, mine_base, theirs, theirs_base)):
+            return None
+        ws = [w for w in v[mine] if w in v[mine_base] and w in v[theirs] and w in v[theirs_base]]
+        d = [(v[mine][w]['stage'] - v[mine_base][w]['stage']) - (v[theirs][w]['stage'] - v[theirs_base][w]['stage'])
+             for w in ws]
+        if len(d) < 2:
+            return None
+        m, se = float(np.mean(d)), float(np.std(d, ddof=1) / np.sqrt(len(d)))
+        return dict(change=m, se=se, adds=bool(m < -BAR and -m > SE_TIMES * se), wirings=ws)
+    if p['cell'] == 'joint' and p['kind'] == 'record' and one_joint:
+        one = point_name(BASE, one_joint)
+        la = {rd: diff(rd, n, base, one, F0.FAMILY) for rd in ('T_b', 'T_a', 'S_a')}
+        out['local_adds_detail'] = la
+        tb, ta = la['T_b'], la['T_a']
+        out['local_adds_on_T'] = None if tb is None or ta is None else bool(tb['adds'] and ta['adds'])
+        out['local_adds_where_fitted'] = None if la['S_a'] is None else bool(la['S_a']['adds'])
+    rev = point_name(BASE, p['label'])
+    lc = (sc['vals'].get('T_b') or {})
+    own = E189.fall_class(lc.get(n), lc.get(base)) if lc.get(n) and lc.get(base) else {}
+    rv = E189.fall_class(lc.get(rev), lc.get(F0.FAMILY)) if lc.get(rev) and lc.get(F0.FAMILY) else {}
+    c_own, c_rev = own.get('change'), rv.get('change')
+    out.update(change_own_T_b=c_own, change_under_one_T_b=c_rev)
+    keeps_under_half = None if c_own is None or c_rev is None or c_own >= 0 else bool(-c_rev < 0.5 * -c_own)
+    tr = point_name(p['context'], one_joint) if one_joint else None
+    ct = (E189.fall_class(lc.get(tr), lc.get(base)) if tr and lc.get(tr) and lc.get(base) else {}).get('change')
+    out['change_one_joint_in_context_T_b'] = ct
+    falls_less = None if ct is None or c_own is None else bool(ct > c_own + BAR)
+    out['needs_local'] = (None if keeps_under_half is None or falls_less is None
+                          else bool(keeps_under_half and falls_less))
+    adds = out.get('local_adds_on_T')
+    out['better_direction'] = (None if adds is None or c_own is None or c_rev is None
+                               else bool(adds and c_rev <= c_own + BAR))
+    sa = sc['vals'].get('S_a') or {}
+    if sa.get(n) and sa.get(base):
+        f = {w: -(sa[n][w]['stage'] - sa[base][w]['stage']) for w in S_WIRINGS if w in sa[n] and w in sa[base]}
+        others = [f[w] for w in ('P1', 'P2', 'M1') if w in f]
+        out['orders'] = (None if 'real' not in f or len(others) < 3 else
+                         bool(f['real'] > max(others) + BAR or f['real'] < min(others) - BAR))
+        out['falls_S_by_wiring'] = f
+    cp = next((r for r in (gates.get('a1_couplings') or {}).get('points') or [] if r['label'] == p['label']), None)
+    out['holds_coupled'] = None if cp is None else cp.get('holds_coupled')
+    return out
+
+
+def context_map_differs(site: str, ctx: str) -> Optional[dict]:
+    """a1's 'the context's map differs' (reported, gates nothing): the probe rule over all 36 columns on the hemibrain
+    wiring at a site (the context's columns per unit log-gain from its base against one APL's from the family,
+    weighted as the family's S mean), with the glomeruli among the context's eight largest columns that are not among
+    one APL's; None while a column is missing."""
+    E184 = _e184()
+    E0 = E184.base_frame('fit')
+    w0 = E184.entry_weights(E0, E184.s_mean(E0, list(S_WIRINGS)))
+    free = free_glomeruli()
+    vb, vf = context_base_values(ctx, LOCAL_MAP_WIRING), E0.frame[LOCAL_MAP_WIRING].to_numpy(dtype=float)
+    if vb is None:
+        return None
+    cc, oc = [], []
+    for g in free:
+        rc = entry_values(read_tag(ctx, map_label(site, g), PANEL, LOCAL_MAP_WIRING), LOCAL_MAP_WIRING, 'fit')
+        ot, od = one_map_tag(site, g, LOCAL_MAP_WIRING)
+        ro = entry_values(ot, LOCAL_MAP_WIRING, 'fit', od)
+        if rc is None or ro is None:
+            return None
+        cc.append(w0 * np.nan_to_num(rc[0] - vb) / np.log(MAP_DOSE))
+        oc.append(w0 * np.nan_to_num(ro[0] - vf) / np.log(MAP_DOSE))
+    a, b = np.concatenate(cc), np.concatenate(oc)
+    r = float(np.corrcoef(a, b)[0, 1]) if a.std() > 0 and b.std() > 0 else float('nan')
+    size = float(np.linalg.norm(a) / np.linalg.norm(b)) if np.linalg.norm(b) > 0 else float('nan')
+    nc = [float(np.linalg.norm(x)) for x in cc]
+    no = [float(np.linalg.norm(x)) for x in oc]
+    top_c = [free[i] for i in np.argsort(-np.array(nc), kind='stable')[:N_PROBE]]
+    top_o = [free[i] for i in np.argsort(-np.array(no), kind='stable')[:N_PROBE]]
+    return dict(site=site, context=ctx, r=r, size=size,
+                differs=bool(not (r >= PROBE_R_MIN) or not (PROBE_SIZE[0] <= size <= PROBE_SIZE[1])),
+                top_context=top_c, top_one=top_o, new_in_context=[g for g in top_c if g not in top_o])
+
+
+def one_pattern_share(context: str, label: str) -> Optional[dict]:
+    """The share of a local point's APL map that is one pattern shared by all odors (E162's `map_row` of its saved
+    unit potentials on T, the mean over the wirings read), a1's realism."""
+    E162 = _e162()
+    rows = []
+    for w in T_WIRINGS:
+        q = out_dir() / 'unit_potentials' / f'{read_tag(context, label, PANEL, w)}.parquet'
+        if q.exists():
+            try:
+                rows.append(E162.map_row(pd.read_parquet(q)))
+            except Exception as e:      # recorded beside; the share is a description
+                rows.append(dict(error=f'{type(e).__name__}: {e}'[:200]))
+    ok = [r for r in rows if 'shared' in r]
+    if not ok:
+        return None
+    return dict(shared=float(np.mean([r['shared'] for r in ok])), n=len(ok),
+                shared_demeaned=float(np.mean([r.get('shared_demeaned', np.nan) for r in ok])))
+
+
 def _score(lock: Mapping, log=print) -> dict:
     F0 = _e136()
     E187 = _e187()
     fits = load_fits()
     gates = _read_json(gates_path())
-    done = set(reads_table()['tag'].astype(str))
+    a1 = f'{AMENDMENT_PREFIX}{A1_ID}' in lock
     pts = _point_entries(fits)
+    lpts = _point_entries(fits, LOCAL) if a1 else []
     chosen = {c['label']: c for c in (gates.get('5_choice') or {}).get('chosen') or []}
+    lchosen = {c['label']: c for c in (gates.get('a1_choice') or {}).get('chosen') or []}
     names = {point_name(BASE, p['label']): (BASE, p['label']) for p in pts}
-    for c in chosen.values():
+    names.update({point_name(p['context'], p['label']): (p['context'], p['label']) for p in lpts})
+    for c in list(chosen.values()) + list(lchosen.values()):
         for d in c.get('draws') or []:
-            names[point_name(BASE, d['label'])] = (BASE, d['label'])
+            names[point_name(c.get('context', BASE), d['label'])] = (c.get('context', BASE), d['label'])
     for f in fits['fits'].values():
         rec = fit_points(f).get('record') if f['kind'] == 'perm' else None
         if rec:
-            names[point_name(BASE, rec['label'])] = (BASE, rec['label'])
+            names[point_name(f['context'], rec['label'])] = (f['context'], rec['label'])
     tr = (gates.get('6') or {}).get('points') or []
     for lab in tr:
         for ctx in ('L0', 'G', 'K0', 'A1'):
             names[point_name(ctx, lab)] = (ctx, lab)
+    for r in (gates.get('a1_reverse') or {}).get('points') or []:
+        names[point_name(BASE, r['label'])] = (BASE, r['label'])
+        if r['context'] == 'L0':
+            names[point_name('L1', r['label'])] = ('L1', r['label'])
+    for r in (gates.get('a1_couplings') or {}).get('points') or []:
+        for ctx in ('L0p3', 'L3'):
+            names[point_name(ctx, r['label'])] = (ctx, r['label'])
+    done = set(reads_table()['tag'].astype(str))
     panels_done = set((gates.get('7') or {}).get('points') or [])
-    eight = [point_name(BASE, lab) for lab in chosen
-             if all(read_tag(BASE, lab, PANEL, w) in done for w in ALL_WIRINGS)]
+    ch_names = [point_name(BASE, lab) for lab in chosen] + [point_name(c['context'], lab) for lab, c in lchosen.items()]
+    ch_names += [point_name(p['context'], p['label']) for p in lpts if p['kind'] == 'record']
+    ch_names += [point_name(BASE, p['label']) for p in pts if p['cell'] == 'joint' and p['kind'] == 'record']
+    eight = [n for n in dict.fromkeys(point_name(BASE, lab) for lab in chosen)
+             if all(read_tag(BASE, names[n][1], PANEL, w) in done for w in ALL_WIRINGS)]
+    eight += [n for n in dict.fromkeys(point_name(c['context'], lab) for lab, c in lchosen.items())
+              if all(read_tag(names[n][0], names[n][1], PANEL, w) in done for w in ALL_WIRINGS)]
     wp = [point_name(BASE, lab) for lab in panels_done
           if all(read_tag(BASE, lab, pn, w) in done for pn in ('validation2', 'mixtures', 'apl16') for w in ALL_WIRINGS)]
     co = [point_name(ctx, lab) for lab in tr for ctx in ('F', 'L0', 'G', 'K0', 'A1')] + \
         (['L0-base', 'G-base', 'K0-base', 'A1-base'] if tr else [])
-    ch_names = [point_name(BASE, lab) for lab in chosen]
-    rd = {'T_b': list(names) + (['L0-base', 'G-base', 'K0-base', 'A1-base'] if tr else []), 'T_a': list(names),
-          'S_a': ch_names, 'all8': ch_names}
-    sc = score_points(names, rd, eight, wp, context_base_loaders() if tr else {}, co, log)
+    base_names = [f'{c}-base' for c in ('L0', 'G', 'K0', 'A1') + tuple(COUPLED)] if (tr or lpts) else []
+    rd = {'T_b': list(names) + base_names, 'T_a': list(names) + base_names,
+          'S_a': list(dict.fromkeys(ch_names)) + (['L0-base', 'G-base'] if lpts else []),
+          'all8': list(dict.fromkeys(ch_names))}
+    sc = score_points(names, rd, eight, wp, context_base_loaders() if base_names else {}, co, log)
     miss = unloaded_points(sc, names)
     if miss:
         raise RuntimeError(f"{len(miss)} points' reads on T are done but did not load ({miss[:4]}); the NFS client may "
                            f"still hold a cached 'not found': run the score again later, nothing written")
     maps: Dict[str, CellMap] = {}
     rows = []
-    for p in pts:
-        n = point_name(BASE, p['label'])
-        tc = t_classes(sc, n)
+    one_joint = next((p['label'] for p in pts if p['cell'] == 'joint' and p['kind'] == 'record'), None)
+    for p in pts + lpts:
+        ctx = p['context']
+        n = point_name(ctx, p['label'])
+        tc = t_classes(sc, n, None if ctx == BASE else f'{ctx}-base')
         f = fits['fits'][p['fit']]
-        if f['cell'] not in maps and (gates.get('5_folds') or {}).get(p['fit']):
-            maps[f['cell']] = cell_map(f['cell'], with_all=False, lock=lock)
-        folds = fold_record(f, maps[f['cell']], lock) if f['cell'] in maps else None
-        ch = chosen.get(p['label'])
+        key = map_key(f['cell'], ctx)
+        if key not in maps and (gates.get('5_folds') or {}).get(p['fit']):
+            maps[key] = (cell_map(f['cell'], with_all=False, lock=lock) if ctx == BASE
+                         else local_cell_map(f['cell'], ctx, with_all=False, lock=lock))
+        folds = fold_record(f, maps[key], lock) if key in maps else None
+        ch = chosen.get(p['label']) if ctx == BASE else lchosen.get(p['label'])
         draws = None
         if ch:
-            dv = [t_classes(sc, point_name(BASE, d['label']))['T_b']['change'] for d in ch.get('draws') or []]
+            dv = [t_classes(sc, point_name(ctx, d['label']), None if ctx == BASE else f'{ctx}-base')['T_b']['change']
+                  for d in ch.get('draws') or []]
             draws = dv if len(dv) == N_LABEL_DRAWS and all(x is not None for x in dv) else None
-        perm = [fits['fits'].get(fit_id(p['cell'], 'perm', t)) for t in PERM_TARGETS]
+        perm = [fits['fits'].get(fit_id(p['cell'], 'perm', t, context=ctx)) for t in PERM_TARGETS]
         perm_falls = perm_fitted = None
         if all(q is not None and q['status'] == 'ended' for q in perm):
             perm_fitted = [q['loss0'] - q['loss'] for q in perm]
             pf = []
             for q in perm:
                 rec = fit_points(q).get('record')
-                c_ = t_classes(sc, point_name(BASE, rec['label']))['T_b']['change'] if rec else 0.0
+                c_ = (t_classes(sc, point_name(ctx, rec['label']), None if ctx == BASE else f'{ctx}-base')['T_b']
+                      ['change'] if rec else 0.0)
                 pf.append(-c_ if c_ is not None else None)
             perm_falls = pf if all(x is not None for x in pf) else None
         guard = sc['eight'].get(n)
         pan = sc['eight'].get(n) if n in wp else None
         r = classes_of_point(p, tc, folds, draws, perm_falls, perm_fitted, guard, pan, f['loss0'] - f['loss'])
-        r.update(folds=folds, gains=point_gain_record(p['label']), T_b_se=(tc['T_b'] or {}).get('se'),
+        r.update(context=ctx, folds=folds, gains=point_gain_record(p['label']), T_b_se=(tc['T_b'] or {}).get('se'),
                  change_S_a=tc['S_a']['change'], change_all8=tc['all8']['change'], chosen=bool(ch),
                  draws_T_b=draws, perm_falls_T_b=perm_falls, perm_fitted=perm_fitted)
+        if ctx != BASE:
+            r.update(local_classes(sc, p, gates, one_joint))
+            r['one_pattern'] = one_pattern_share(ctx, p['label']) if ctx == 'L0' else None
+            if r.get('improves_and_holds') is True and r.get('below_family') is not True:
+                r['improves_and_holds'] = None if r.get('below_family') is None else False
         rows.append(r)
-    # the joint fit adds: where fitted, and on T against half b
-    by_cell = {r['cell']: r for r in rows if r['kind'] == 'record'}
+    # the joint fit adds: where fitted, and on T against half b (under one APL)
+    by_cell = {r['cell']: r for r in rows if r['kind'] == 'record' and r['context'] == BASE}
     joint_adds = None
-    if 'joint' in by_cell and all(s in by_cell for s in SITES):
+    if 'joint' in by_cell and all(s_ in by_cell for s_ in SITES):
         j = by_cell['joint']
-        best = max(SITES, key=lambda s: by_cell[s]['fall_fitted'])
+        best = max(SITES, key=lambda s_: by_cell[s_]['fall_fitted'])
         jt = j.get('change_T_b')
-        st_ = [by_cell[s].get('change_T_b') for s in SITES]
+        st_ = [by_cell[s_].get('change_T_b') for s_ in SITES]
         joint_adds = dict(best_site=best, fitted=bool(j['fall_fitted'] - by_cell[best]['fall_fitted'] > BAR),
                           on_T=(None if jt is None or any(x is None for x in st_) else
                                 bool(-jt - max(-x for x in st_) > BAR)))
@@ -3552,7 +4065,7 @@ def _score(lock: Mapping, log=print) -> dict:
                                                                                 'differs_coresponse', 'differs')},
                                   change_context=float(np.mean(list(c['change_context'].values()))),
                                   change_one=float(np.mean(list(c['change_one'].values())))))
-    # the probes
+    # the probes (the entry's), and a1's context maps over all 36 columns
     prows = []
     probes = (_read_json(out_dir() / 'probes.json').get('sites') or {})
     for site, rec in probes.items():
@@ -3560,30 +4073,57 @@ def _score(lock: Mapping, log=print) -> dict:
             pr = probe_record(site, ctx, rec['glomeruli'])
             if pr is not None:
                 prows.append(pr)
+    mrows = []
+    if a1:
+        for ctx in LOCAL:
+            for site in SITES:
+                mr = context_map_differs(site, ctx)
+                if mr is not None:
+                    mrows.append(mr)
     any_falls = None
     trues = [f for f in fits['fits'].values() if f['kind'] == 'true' and f['context'] == BASE]
     if len(trues) == len(CELLS) and all(f['status'] == 'ended' for f in trues):
         any_falls = any(falls_where_fitted(f) for f in trues)
     letter = outcome_of(identity_state(lock) == 'failed', rows, any_falls)
-    counted = next((r for r in rows if r['cell'] == 'counted' and r['kind'] == 'record'), None)
-    letters = dict(e=joint_adds, f=(True if any(t['differs'] for t in trows if t['context'] in ('L0', 'G', 'K0'))
-                                    or any(p_['differs'] for p_ in prows) else None if not trows else False),
+    counted = next((r for r in rows if r['cell'] == 'counted' and r['kind'] == 'record' and r['context'] == BASE),
+                   None)
+    loc = [r for r in rows if r['context'] != BASE]
+    ljoint = [r for r in loc if r['cell'] == 'joint' and r['kind'] == 'record']
+
+    def any_of(key, rs):
+        vals = [r.get(key) for r in rs]
+        return True if any(v is True for v in vals) else (None if not vals or any(v is None for v in vals) else False)
+    letters = dict(e=joint_adds, f=(True if any(t['differs'] for t in trows if t['context'] == 'K0') else
+                                    None if not trows else False),
                    g=[r['label'] for r in rows if r.get('holds_on_T') and r.get('passes_guard') is False],
                    h=None if counted is None else counted.get('holds_on_T'),
                    i=[r['label'] for r in rows if r.get('permuted_fitted_as_far')],
                    j=[t['label'] for t in trows if t['context'] == 'A1' and t['change_context'] < -BAR])
+    if a1:
+        k_fit, k_T = any_of('local_adds_where_fitted', ljoint), any_of('local_adds_on_T', ljoint)
+        letters.update(k=dict(where_fitted=k_fit, on_T=k_T),
+                       l=(None if k_T is None else not k_T),
+                       m=any_of('needs_local', [r for r in loc if r['kind'] == 'record']),
+                       n=any_of('orders', [r for r in loc if r['kind'] == 'record']),
+                       o=any_of('better_direction', ljoint))
     decided = [r for r in rows if r['chosen']]
     step7 = None
     if gates.get('5_choice') is not None and all(r['holds_on_odors'] is not None and r['specific'] is not None
                                                  and r['passes_guard'] is not None for r in decided):
-        step7 = [r['label'] for r in decided if r['holds_on_T'] and r['holds_on_odors'] and r['specific']
-                 and r['passes_guard']]
+        step7 = [r['label'] for r in decided if r['context'] == BASE and r['holds_on_T'] and r['holds_on_odors']
+                 and r['specific'] and r['passes_guard']]
+    step7_local = [r['label'] for r in decided if r['context'] != BASE and r['holds_on_T'] and r['holds_on_odors']
+                   and r['specific'] and r['passes_guard'] and r.get('below_family')]
     res = dict(lock_sha256=lock['sha256'], time=_now(), host=_host(), classes=CLASSES, outcomes=OUTCOMES,
-               identity=identity_state(lock), outcome=letter, letters=letters, joint_adds=joint_adds,
-               step7_candidates=step7, points=rows, transplants=trows, probes=prows, level=sc['level'],
+               identity=identity_state(lock), identity_l1=identity_state(lock, (L1_IDENTITY,)), outcome=letter,
+               letters=letters, joint_adds=joint_adds, step7_candidates=step7,
+               step7_local_candidates=dict(points=step7_local,
+                                           why="a local point's panel path is written only if one reaches step 7 (a1)"),
+               points=rows, transplants=trows, probes=prows, context_maps=mrows, level=sc['level'],
                common=sc['common'], eight={k: {kk: vv for kk, vv in v.items() if kk != 'all_eight'}
                                            for k, v in sc['eight'].items()},
-               fits={f: dict(status=v['status'], loss0=v['loss0'], loss=v['loss'], k=v['k'], ended=v.get('ended'))
+               fits={f: dict(status=v['status'], loss0=v['loss0'], loss=v['loss'], k=v['k'], ended=v.get('ended'),
+                             context=v['context'])
                      for f, v in fits['fits'].items()}, **_commits())
     if rows:
         _write_csv(pd.DataFrame(rows), 'score_points.csv')
@@ -3591,9 +4131,11 @@ def _score(lock: Mapping, log=print) -> dict:
         _write_csv(pd.DataFrame(trows), 'score_transplants.csv')
     if prows:
         _write_csv(pd.DataFrame(prows), 'score_probes.csv')
+    if mrows:
+        _write_csv(pd.DataFrame(mrows), 'score_context_maps.csv')
     _write_json(out_dir() / 'score.json', res)
-    log(f"E190 score: outcome {letter['letter']} ({letter['why']}); {len(rows)} points, {len(trows)} transplants, "
-        f"{len(prows)} probes; beside {letters}")
+    log(f"E190 score: outcome {letter['letter']} ({letter['why']}); {len(rows)} points ({len(loc)} local), "
+        f"{len(trows)} transplants, {len(prows)} probes; beside {letters}")
     return res
 
 
