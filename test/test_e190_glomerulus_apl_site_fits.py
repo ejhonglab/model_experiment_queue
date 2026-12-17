@@ -561,3 +561,46 @@ def test_a_lane_at_an_older_lock_accepts_the_shared_copy_amended(monkeypatch, tm
     M.LOCK_COPY.write_text(old)
     with pytest.raises(PermissionError):
         M.require_lock(check_git=False)
+
+
+# ---------------------------------------------------------------------------
+# amendment a1: the local columns, the bases, the budgets and L1's gate
+
+def test_a1_local_columns_in_order(planted_free):
+    rows = M.local_column_rows()
+    assert len(rows) == 2 * 5 * 36 and {r['wiring'] for r in rows} == {'real'} and {r['step'] for r in rows} == {'lmap'}
+    assert [r['context'] for r in rows[:180]] == ['L0'] * 180
+    g_sites = list(dict.fromkeys(r['site'] for r in rows[180:]))
+    assert g_sites == ['boutonapl', 'kcapl', 'aplbouton', 'aplkc', 'aplclaw']
+    M.check_a1_rows(rows)
+    with pytest.raises(RuntimeError):
+        M.check_a1_rows([dict(rows[0], wiring='M1')])
+    with pytest.raises(RuntimeError):
+        M.check_a1_rows([dict(rows[0], glomerulus='g01')])
+    probes = M.probe_rows('kcapl', FREE[:8])
+    rl = M.append_reads(probes)
+    rl = M.append_reads(rows)
+    assert len(rl) == len(probes) + len(rows) - 2 * 8      # a probe on the hemibrain wiring is that column's read
+
+
+def test_limits_follow_the_lock():
+    cap, b = M.limits(dict(read_cap=2400))
+    assert cap == 2400 and b == M.WAVES_OF_RECORD and sum(b.values()) + 4 == 2331      # part I outside the list
+    cap, b = M.limits({'read_cap': 2400, 'amendment_a1': {}})
+    assert cap == 2950 and b["2"] == 447 and sum(b.values()) + 5 == 2943
+
+
+def test_l1s_identity_gates_only_the_coupled_reads(monkeypatch):
+    lock = dict(sha256='a' * 64)
+    rec = dict(lock_sha256='a' * 64, **{k: dict(exact=True) for k in M.IDENTITIES})
+    M._write_json(M.identity_path(), rec)
+    assert M.identity_state(lock) == 'exact' and M.identity_state(lock, (M.L1_IDENTITY,)) == 'missing'
+    monkeypatch.setattr(M, 'identities_of_record', lambda row: {})
+    from experiments import E134_population_baseline as B
+    monkeypatch.setattr(B, 'claim', lambda *a, **k: False)
+    assert M.read(dict(tag='L0-base_megamat_P1', context='L0', panel='megamat'), 'x-1', lock) is None
+    with pytest.raises(RuntimeError):
+        M.read(dict(tag='L1-base_megamat_P3', context='L1', panel='megamat'), 'x-1', lock)
+    rec['L1'] = dict(exact=True)
+    M._write_json(M.identity_path(), rec)
+    assert M.read(dict(tag='L1-base_megamat_P3', context='L1', panel='megamat'), 'x-1', lock) is None
