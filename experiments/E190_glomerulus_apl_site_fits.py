@@ -68,8 +68,8 @@ import re
 import socket
 import sys
 import time
+from dataclasses import dataclass, field
 from pathlib import Path
-from types import SimpleNamespace
 from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 
 import numpy as np
@@ -1810,22 +1810,1559 @@ def part_step0(log=print, parts: Sequence[str] = ('guard', 'folds', 'cells', 'ma
 
 
 # ---------------------------------------------------------------------------
-# piece 2: the fits, the advance and the score
+# piece 2: the entries over every view, the cells' maps, the fits, the advance and the score
+
+PIECE2_ID = 'p2'
+FITS_FILE = 'fits.json'
+GATES_FILE = 'gates.json'
+PERM_TARGETS: Tuple[str, ...] = ('pA', 'pB')
+# a fit's kind -> the read list's step of its steps' reads
+FIT_STEP: Dict[str, str] = {'true': 'fit', 'perm': 'perm', 'refit': 'refit', 'context': 'ctxfit'}
+COUNTED_PROFILES: Tuple[str, ...] = ('counted', 'drive', 'claws')
+# the counted weight of each site's glomerulus: E83's wnorm key and whether it is per bouton or per claw
+COUNTED_WEIGHT: Dict[str, Tuple[str, str]] = {'aplbouton': ('wAPLPN', 'bouton'), 'boutonapl': ('wPNAPL', 'bouton'),
+                                              'aplkc': ('wAPLKC', 'claw'), 'aplclaw': ('wAPLKC', 'claw'),
+                                              'kcapl': ('wKCAPL', 'claw')}
+PIECE2_OPEN_POINTS: Tuple[dict, ...] = (
+    dict(id='second_step', point="when a fit takes its second and third steps (the Definitions' 'it ends ... after a "
+                                 "step that lowers it by under 0.005' against the Design's 'a cell takes a second step "
+                                 "unless no size of either candidate lowered the loss, and a third only if the second "
+                                 "lowered it by 0.005 or more')",
+         chosen="the Design's: a second step unless no simulated point of the first lowered the loss; a third only if "
+                "the second lowered it by 0.005 or more; never more than three (two for a fit to odor-permuted flies)",
+         why="the Design is the more specific text, and the budget of step 3 is written for it"),
+    dict(id='later_steps', point="the candidates at a fit's second and third steps",
+         chosen=("both are solved for the point itself on the map corrected by the secant updates, linearized at the "
+                 "current point (the residuals there are the simulated ones): the ridge's shrinks the log-gains toward "
+                 "0 (the counted weight), its strength chosen again by leaving one odor out; the free one is the "
+                 "bounded least squares; the step is the solved point less the current one, and the free step (not the "
+                 "point) is scaled to the screen's dose 1 at each site; the sizes 0.5, 1 and 2 multiply the step, each "
+                 "log-gain clipped to +-ln 4"),
+         why="at the first step, from the family, point and step are the same; the dose is a step's size"),
+    dict(id='free_scale_wiring', point="the wiring on which the free step's dose is measured",
+         chosen="the hemibrain wiring ('real'): E183's dose_scale of the site's step over the site's units there",
+         why="the counted synapses are the hemibrain's; the screen measured doses per wiring, but a point has one set "
+             "of log-gains for every wiring"),
+    dict(id='counted_cell', point="the counted-profile cell's three profiles a site and its one candidate",
+         chosen=("each profile over the 36 free glomeruli z-scored (E184's zscore): the log of the mean counted weight "
+                 "of the site's own synapses per bouton (APL->bouton wAPLPN, bouton->APL wPNAPL) or per claw (APL->KC "
+                 "and APL->claw wAPLKC, KC->APL wKCAPL) by glomerulus on the hemibrain wiring (E83's wnorm, 0 where "
+                 "the mean is 0), the glomerulus's drive over the 27 stimuli megamat's read leaves out (E184's "
+                 "glomerulus_drive) and the log of its claws on the hemibrain wiring (E184's lock); the candidate is "
+                 "E184's bounded profile least squares (no ridge, no dose scaling), each log-gain within +-ln 4"),
+         why="E184's structured solution's form; the scalars absorb each profile's scale"),
+    dict(id='joint_map', point="the joint cell's map",
+         chosen="the five sites' maps side by side (180 columns), APL->bouton's E184's; the counted cell's the joint "
+                "map times the 15 profiles (block by site)",
+         why="the entry's 'the five maps side by side'; no read beyond the maps"),
+    dict(id='wall_map', point="the map of the guard's errors (every view) and the guarded step",
+         chosen=("every map read's entries over every view (E136's Flies with every view) against half a, the columns "
+                 "as the strength map's; the family's errors over every view on S's mean views against half a; each "
+                 "stage's spread E139's guard spread (step 0's g_spreads); the guarded step solved from the fit's end "
+                 "point's map (the secant updates applied to both maps) by SLSQP: the strength loss with the predicted "
+                 "error of every megamat stage over every view held at or under the family's plus its spread, every "
+                 "log-gain within +-ln 4, from the family; simulated at 0.5, 1 and 2 times on S (12 reads)"),
+         why="E184's constrained solve with the wall's constraints in place of the co-response's"),
+    dict(id='perm_fit_points', point="a fit to odor-permuted flies' point and its read on T",
+         chosen="its point of record (the lowest loss against its own permuted flies) read on T against half b with "
+                "the labels as recorded (4 reads)",
+         why="E184's perm controls' form"),
+    dict(id='fold_size', point="'simulated on S at the fit's accepted size'",
+         chosen="the multiple of the step accepted at the fit's first step (0.5, 1 or 2), applied to each fold's "
+                "ridge step from the family; for the counted cell, its one candidate without the fold's odors",
+         why="the folds stand for the first step"),
+    dict(id='label_draws', point="the label draws of a point with gains at several sites",
+         chosen=("one permutation of the 36 glomeruli (numpy's default_rng(seed).permutation, E188's) applied to every "
+                 "site's gains; kept when the Pearson correlation of the stacked gains with the point's lies within "
+                 "+-0.25; seeds from 2026121701 upward in order; read on T against half b"),
+         why="E188's rule, 'the same permutation at every site'"),
+    dict(id='holding_points', point="'at most three points that hold on T (the largest falls against half a)'",
+         chosen="among every true fit's points (of record, the ridge's, the guarded) under one APL that hold on T, the "
+                "three with the largest falls on T against half a, one point a cell at most",
+         why="the controls are a cell's"),
+    dict(id='transplant_points', point="step 6's 'at most four points'",
+         chosen="the holding points of step 5 (up to three), else the cells' points of record with the largest falls "
+                "where fitted, and the joint cell's point of record, four at most; each read on T in L0, G, K0 and at "
+                "the fitted model (A1)",
+         why="the entry's order"),
+    dict(id='context_fits', point="a context's own fit and the fit made again at the fitted model",
+         chosen="listed only by an amendment written when the score's gate names them (the context's map and base "
+                "reads, which the entry budgets inside 'at most 176 each')",
+         why="hal's planner is writing the local-APL fits as an amendment (2026-12-17 ~10:00); no local-APL cell is "
+             "coded before its text"),
+)
+
+
+# ---------------------------------------------------------------------------
+# the entries over every view (the wall)
+
+_FLIES_ALL: Dict[tuple, object] = {}
+
+
+def _flies_all(F, half: Optional[str], stages: Sequence[str]):
+    """E136's Flies of a half on every view (cached apart from E184's strength flies)."""
+    key = (half, tuple(stages))
+    if key not in _FLIES_ALL:
+        _FLIES_ALL[key] = F.Flies(half, stages, views=None)
+    return _FLIES_ALL[key]
+
+
+def read_entries_all(runs: Mapping[str, object], half: Optional[str] = 'fit', stages: Optional[Sequence[str]] = None):
+    """E184's `read_entries` on every view (E136's Flies with views None): the entries of every view of every megamat
+    stage, so that a stage's error over all views is the root of its weighted squares (E184's `errors_of`)."""
+    from kcq import population_fit as P
+    from kcq import stage_readings as R
+    E184 = _e184()
+    F = _e136()
+    lock = R.require_lock()
+    stages = tuple(stages) if stages is not None else tuple(F.readable_stages())
+    flies = _flies_all(F, half, stages)
+    rows, values = [], {c: [] for c in runs}
+    reads = {c: R.read_run(run, stages=stages, lock=lock, flies=flies.cache,
+                           seed_index=F.seed_index(str(getattr(run, 'wiring', None) or c))) for c, run in runs.items()}
+    for st in stages:
+        key = (st, F.PANEL, 'on')
+        pops = {c: reads[c].populations[key] for c in runs}
+        odors = list(next(iter(pops.values())).values.columns)
+        ref = flies.reference(st, odors)
+        col = F.error_column(st, flies.views)
+        counts, n_views = E184.stage_view_counts(list(ref.mean), col == 'error_with_matrix')
+        views = {c: P.reference_views(p, ref) for c, p in pops.items()}
+        arrays = P.stack_views(list(views.values()), ref)
+        for part, m in ref.mean.items():
+            v = part.split('/')[0]
+            n_parts = counts.get(v, 0)
+            for j, e in enumerate(m.index):
+                rows.append(dict(stage=st, part=part, entry=str(e), view=v, odors=E184.entry_odors(part, str(e)),
+                                 mean=float(m.iloc[j]), unit=float(ref.one_fly[part]), n_views=n_views,
+                                 n_parts=n_parts))
+            for i, c in enumerate(runs):
+                values[c].extend(arrays[part][i].tolist())
+    frame = pd.DataFrame(rows).set_index(['stage', 'part', 'entry'])
+    for c in runs:
+        frame[c] = np.asarray(values[c], dtype=float)
+    return E184.Entries(frame=frame, stages=stages)
+
+
+def base_frame_views() -> object:
+    """The family's four S runs' entries over every view against half a (cached in entries/base_fit_views.parquet)."""
+    E184 = _e184()
+    p = entries_dir() / 'base_fit_views.parquet'
+    if p.exists():
+        frame = pd.read_parquet(p)
+        return E184.Entries(frame=frame, stages=tuple(dict.fromkeys(frame.index.get_level_values('stage'))))
+    E = read_entries_all(_megamat_runs(BASE, S_WIRINGS), 'fit')
+    _put_parquet(E.frame, p)
+    return E
+
+
+def entry_values_all(tag: str, wiring: str, dirs: Optional[Sequence[Path]] = None) -> Optional[np.ndarray]:
+    """A run's entries over every view against half a, aligned to `base_frame_views` (cached in
+    entries/<tag>_fit_views.parquet); None while the run is not saved."""
+    p = entries_dir() / f'{tag}_fit_views.parquet'
+    E0 = base_frame_views()
+    if p.exists():
+        return pd.read_parquet(p)['value'].reindex(E0.frame.index).to_numpy(dtype=float)
+    run = load_run(tag, dirs)
+    if run is None:
+        return None
+    E = read_entries_all({wiring: run}, 'fit', stages=E0.stages)
+    s = E.frame[wiring].reindex(E0.frame.index)
+    _put_parquet(pd.DataFrame({'value': s}), p)
+    return s.to_numpy(dtype=float)
+
+
+def wall_errors(values_all: np.ndarray) -> Dict[str, float]:
+    """Each megamat stage's error over every view (and the root mean square) of S's mean views."""
+    E184 = _e184()
+    E0 = base_frame_views()
+    return E184.errors_of(E0, E184.residuals(E0, values_all))
+
+
+def wall_reference(lock: Optional[Mapping] = None) -> dict:
+    """The wall: the family's error over every view by stage on S's mean views against half a, and each stage's spread
+    (step 0's guard of record, E139's g_spreads); a stage's ceiling is the two summed."""
+    E184 = _e184()
+    E0 = base_frame_views()
+    fam = wall_errors(E184.s_mean(E0, list(S_WIRINGS)))
+    g = _read_json(out_dir() / 'step0_guard.json')
+    if not g:
+        raise RuntimeError("step 0's guard of record (step0_guard.json) is not written: run --part step0 first")
+    sp = g['spreads']
+    stages = list(E0.stages)
+    return dict(family={s: fam[f'{s}_error'] for s in stages}, spreads={s: float(sp[s]) for s in stages},
+                ceiling={s: fam[f'{s}_error'] + float(sp[s]) for s in stages})
+
+
+def inside_wall(errs: Mapping[str, float], ref: Mapping) -> bool:
+    """Whether every stage's error over every view is at or under the family's plus its spread (pure)."""
+    return all(float(errs[f'{s}_error']) <= float(c) + 1e-12 for s, c in ref['ceiling'].items())
+
+
+# ---------------------------------------------------------------------------
+# the cells' maps (pure where they take their inputs)
+
+def gain_index(free: Optional[Sequence[str]] = None) -> List[Tuple[str, str]]:
+    """The 180 free gains, (site, glomerulus), site by site in SITES' order."""
+    free = free_glomeruli() if free is None else list(free)
+    return [(s, g) for s in SITES for g in free]
+
+
+@dataclass
+class CellMap:
+    """A cell's linearization at the family.
+
+    Attributes:
+        cell, context: the cell (CELLS) and the context of its reads.
+        names: the coordinates' names ('<site>:<glomerulus>' or '<site>:<profile>').
+        to_gains: the 180 free gains of a point (gain_index) per coordinate (180 x k): gains = to_gains @ x.
+        A: the weighted strength map per unit coordinate (entries x k); r0, r0_perm: the family's residuals of S's
+            mean views against half a (and under each of E136's permutations); odors, stage, stages as E184's map.
+        A_all: the map of the entries over every view (or None); r0_all: the family's residuals over every view.
+        excluded: coordinates whose column was set to 0, with why.
+    """
+    cell: str
+    context: str
+    names: List[str]
+    to_gains: np.ndarray
+    A: np.ndarray
+    r0: np.ndarray
+    r0_perm: Dict[int, np.ndarray]
+    odors: List[Tuple[str, ...]]
+    stage: np.ndarray
+    stages: Tuple[str, ...]
+    A_all: Optional[np.ndarray] = None
+    r0_all: Optional[np.ndarray] = None
+    stage_all: Optional[np.ndarray] = None
+    excluded: Dict[str, str] = field(default_factory=dict)
+
+    @property
+    def k(self) -> int:
+        return len(self.names)
+
+    def linear_map(self):
+        """E184's LinearMap of the strength map (for E184's solves)."""
+        return _e184().LinearMap(site=self.cell, base=self.context, glomeruli=list(self.names), r0=self.r0, A=self.A,
+                                 stage=self.stage, odors=self.odors, stages=self.stages, r0_perm=self.r0_perm,
+                                 excluded=dict(self.excluded))
+
+
+def site_block(site: str, free: Sequence[str]) -> np.ndarray:
+    """The 180 x 36 block that puts a site's 36 gains in place."""
+    idx = gain_index(free)
+    P = np.zeros((len(idx), len(free)))
+    for j, g in enumerate(free):
+        P[idx.index((site, g)), j] = 1.0
+    return P
+
+
+def counted_cell_profiles(free: Sequence[str], counted_log: Mapping[str, Mapping[str, float]],
+                          drive: Mapping[str, float], claws: Mapping[str, float]) -> Tuple[np.ndarray, List[str]]:
+    """The counted cell's 15 profiles (pure): for each site its three, z-scored over the free glomeruli (E184's
+    zscore): the log of the site's counted weight (`counted_log[site]`), the drive and the log of the claws; as the
+    180 x 15 matrix from scalars to gains, and the names."""
+    E184 = _e184()
+    free = list(free)
+    cols, names = [], []
+    for site in SITES:
+        blk = site_block(site, free)
+        for prof, vals in (('counted', counted_log[site]), ('drive', drive), ('claws', claws)):
+            z = E184.zscore(pd.Series([float(vals.get(g, 0.0)) for g in free], index=free)).to_numpy(dtype=float)
+            cols.append(blk @ z)
+            names.append(f'{site}:{prof}')
+    return np.array(cols).T, names
+
+
+def counted_cell_inputs() -> dict:
+    """The counted cell's inputs on the hemibrain wiring: per site the log of the mean counted weight per bouton or
+    claw by free glomerulus (E83's wnorm; 0 where the mean is 0), the drive (E184's glomerulus_drive) and the log of
+    the claws (E184's lock)."""
+    from experiments import E83_cross_wiring_fit as E83
+    free = free_glomeruli()
+    P = E83.wiring_parts('real')
+    wn, W = P['wnorm'], P['W']
+    out = {}
+    for site, (key, unit) in COUNTED_WEIGHT.items():
+        m = counted_means_boutons(wn[key], free) if unit == 'bouton' else counted_means_claws(wn[key], W, free)
+        out[site] = {g: (float(np.log(v)) if v > 0 else 0.0) for g, v in m.items()}
+    drive = _e184().glomerulus_drive()
+    claws = e184_lock()['claws']
+    return dict(counted_log=out, drive={g: float(drive.get(g, np.nan)) for g in free},
+                claws={g: float(np.log(float(claws[g]))) for g in free})
+
+
+def apply_secant(A: np.ndarray, dx: np.ndarray, dr: np.ndarray) -> np.ndarray:
+    """The rank-one secant (Broyden) update: the map that returns the simulated change `dr` for the step `dx`."""
+    dx = np.asarray(dx, dtype=float)
+    den = float(dx @ dx)
+    if den <= 0:
+        return A
+    return A + np.outer(np.asarray(dr, dtype=float) - A @ dx, dx) / den
+
+
+def _site_maps_all(site: str) -> Tuple[np.ndarray, np.ndarray]:
+    """A site's map over every view (entries x 36, weighted as the family's S mean) and the family's residuals: each
+    map read's entries over every view on its wiring against half a, per unit log-gain (the central difference where
+    E184 read x1/2), the mean over the two wirings."""
+    E184 = _e184()
+    E0 = base_frame_views()
+    v0 = E184.s_mean(E0, list(S_WIRINGS))
+    w0 = E184.entry_weights(E0, v0)
+    r0 = E184.residuals(E0, v0, weights=w0)
+    free = free_glomeruli()
+    if site == E184_SITE:
+        rl = E184.read_list()
+        rl = rl[(rl['site'] == site) & (rl['base'] == BASE) & rl['stage'].isin(('map', 'map_half'))]
+        dirs = E184.read_dirs()
+        rows = [(str(r.tag), str(r.glomerulus), E184.MAP_DOSE if r.stage == 'map' else E184.NEG_DOSE, str(r.wiring))
+                for r in rl.itertuples()]
+    else:
+        rl = read_list()
+        rl = rl[(rl['step'] == 'map') & (rl['site'] == site) & (rl['context'] == BASE)]
+        dirs = read_dirs()
+        rows = [(str(r.tag), str(r.glomerulus), MAP_DOSE, str(r.wiring)) for r in rl.itertuples()]
+    got = {}
+    for tag, g, dose, w in rows:
+        v = entry_values_all(tag, w, dirs)
+        if v is None:
+            raise RuntimeError(f'{site}: the map read {tag} is not saved')
+        got[(g, dose, w)] = v
+    A = np.zeros((len(v0), len(free)))
+    step = np.log(E184.MAP_DOSE) - np.log(E184.NEG_DOSE)
+    for j, g in enumerate(free):
+        cols = []
+        for w in MAP_WIRINGS:
+            up, dn = got.get((g, MAP_DOSE, w)), got.get((g, E184.NEG_DOSE, w))
+            if up is None:
+                continue
+            cols.append((up - dn) / step if dn is not None else (up - E0.frame[w].to_numpy(dtype=float)) / np.log(MAP_DOSE))
+        if cols:
+            C = np.array(cols)
+            fin = np.isfinite(C)
+            col = np.where(fin.any(axis=0), np.where(fin, C, 0.0).sum(axis=0) / np.maximum(fin.sum(axis=0), 1), 0.0)
+            A[:, j] = w0 * col
+    return A, r0
+
+
+def cell_map(cell: str, context: str = BASE, with_all: bool = True, lock: Optional[Mapping] = None) -> CellMap:
+    """A cell's map at the family: a site's (`site_map`), the joint cell's five side by side, the counted cell's the
+    joint map times its 15 profiles (from the lock's piece-2 amendment); with `with_all` the maps over every view too.
+    Only the family's context (F) is mapped here; another context's cells come by amendment."""
+    if context != BASE:
+        raise NotImplementedError(f'a cell in context {context} is listed by an amendment (PIECE2_OPEN_POINTS '
+                                  f"'context_fits')")
+    free = free_glomeruli()
+    sites = [cell] if cell in SITES else list(SITES)
+    maps = {s: site_map(s)[0] for s in sites}
+    m0 = maps[sites[0]]
+    A = np.hstack([maps[s].A for s in sites])
+    names = [f'{s}:{g}' for s in sites for g in free]
+    excluded = {f'{s}:{g}': why for s in sites for g, why in maps[s].excluded.items()}
+    T = np.hstack([site_block(s, free) for s in sites])
+    A_all = r0_all = stage_all = None
+    if with_all:
+        alls = {s: _site_maps_all(s) for s in sites}
+        A_all = np.hstack([alls[s][0] for s in sites])
+        r0_all = alls[sites[0]][1]
+        stage_all = np.asarray(base_frame_views().frame.index.get_level_values('stage'))
+    if cell == 'counted':
+        lk = lock if lock is not None else require_lock(check_git=False)
+        am = (lk.get(f'{AMENDMENT_PREFIX}{PIECE2_ID}') or {}).get('counted_cell')
+        if not am:
+            raise RuntimeError("the counted cell's profiles are not in the lock (piece 2's amendment)")
+        P, names = counted_cell_profiles(free, am['counted_log'], am['drive'], am['claws'])
+        A = A @ P
+        A_all = A_all @ P if A_all is not None else None
+        T = P
+        excluded = {}
+    return CellMap(cell=cell, context=context, names=names, to_gains=T, A=A, r0=m0.r0, r0_perm=dict(m0.r0_perm),
+                   odors=list(m0.odors), stage=m0.stage, stages=m0.stages, A_all=A_all, r0_all=r0_all,
+                   stage_all=stage_all, excluded=excluded)
+
+
+def gains_by_site(gains: np.ndarray, free: Optional[Sequence[str]] = None) -> Dict[str, Dict[str, float]]:
+    """A point's 180 gains as {site: {glomerulus: log-gain}} (the nonzero ones; a site with none left out)."""
+    out: Dict[str, Dict[str, float]] = {}
+    for (s, g), v in zip(gain_index(free), np.asarray(gains, dtype=float)):
+        if v != 0.0:
+            out.setdefault(s, {})[g] = float(v)
+    return out
+
+
+# ---------------------------------------------------------------------------
+# the solves (pure: the tests plant maps)
+
+def clip_box(CM: CellMap, x: np.ndarray) -> np.ndarray:
+    """A point inside the box: every gain within +-ln 4 (coordinates clipped for a gain cell; the scalars scaled toward
+    0 for the counted cell)."""
+    x = np.asarray(x, dtype=float)
+    if CM.cell != 'counted':
+        return np.clip(x, -S_MAX, S_MAX)
+    g = CM.to_gains @ x
+    mx = float(np.max(np.abs(g))) if g.size else 0.0
+    return x * (S_MAX / mx) if mx > S_MAX else x
+
+
+def _rows(CM: CellMap, drop_odors: Sequence[str] = ()) -> np.ndarray:
+    drop = set(drop_odors)
+    return np.array([not (set(o) & drop) for o in CM.odors], dtype=bool)
+
+
+def target_r0(CM: CellMap, target: str) -> np.ndarray:
+    """The family's residuals for a fit's flies: the true flies (1 x entries) or a set of E136's permutations."""
+    if target == 'true':
+        return np.atleast_2d(CM.r0)
+    idx = _e184().PERM_SETS[PERM_TARGETS.index(target)]
+    return np.array([CM.r0_perm[i] for i in idx])
+
+
+def loss_of(R: np.ndarray, rows: Optional[np.ndarray] = None) -> float:
+    """The loss of residuals (targets x entries): the root of the mean over targets of the sum of squares (E136's
+    control form; the plain loss for one target)."""
+    return _e184().base_loss(np.atleast_2d(R), rows)
+
+
+def free_step_scale(CM: CellMap, step: np.ndarray, ratio: float = FREE_RATIO,
+                    scale_of=None) -> Tuple[np.ndarray, dict]:
+    """The free step scaled site by site to the screen's dose: each site's part of the step's gains multiplied so that
+    its factor has a 90th over 10th percentile of `ratio` over the site's units on the hemibrain wiring (E183's
+    `dose_scale`; `scale_of(site, scores, ratio)` in the tests); a site whose part cannot be dosed is left at 0."""
+    gains = CM.to_gains @ np.asarray(step, dtype=float)
+    out = np.zeros_like(gains)
+    rec = {}
+    if scale_of is None:
+        E183 = _e183()
+        bw, W = E183.base_weights(BASE, 'real')
+
+        def scale_of(site, scores, r):
+            return E183.dose_scale(site, scores, W, bw[E183.SITES[site][0]], r)[0]
+    idx = gain_index()
+    for site in SITES:
+        sel = np.array([s == site for s, _ in idx])
+        part = gains[sel]
+        if not np.any(part != 0):
+            continue
+        try:
+            a = float(scale_of(site, {g: float(v) for g, v in zip([g_ for s_, g_ in idx if s_ == site], part)}, ratio))
+        except ValueError as e:     # E183's DoseError: the part is flat over the units
+            rec[site] = dict(multiplier=0.0, why=str(e))
+            continue
+        out[sel] = a * part
+        rec[site] = dict(multiplier=a)
+    x, *_ = np.linalg.lstsq(CM.to_gains, out, rcond=None)
+    return x, rec
+
+
+def solve_candidates(CM: CellMap, x_cur: np.ndarray, R_cur: np.ndarray, A: np.ndarray, kind: str,
+                     drop_odors: Sequence[str] = (), scale_of=None) -> Dict[str, dict]:
+    """A step's candidates at the current point (pure on the map): the residuals linearized at the current point
+    (`R_cur` the simulated ones, `A` the map corrected by the secant updates), solved for the point itself. 'ridge'
+    (E184's ridge, its strength chosen by leaving one odor out, shrinking toward the family) and 'free' (the bounded
+    least squares, its step scaled to dose 1 site by site, `free_step_scale`) for a gain cell; the counted cell's one
+    candidate 'lsq' (E184's bounded profile least squares); a fit to odor-permuted flies the free one alone. Returns
+    per candidate its step (the solved point less the current one), the solved point and a record."""
+    E184 = _e184()
+    rows = _rows(CM, drop_odors)
+    odors = [o for o in E184.panel_odors_of(CM.odors) if o not in set(drop_odors)]
+    R0p = np.atleast_2d(R_cur) - (A @ x_cur)[None, :]
+    rbar = R0p.mean(axis=0)
+    out = {}
+    if CM.cell == 'counted':
+        c = E184._bounded_profile_lsq(A[rows], rbar[rows], CM.to_gains)
+        out['lsq'] = dict(x=c, step=c - x_cur)
+        return out
+    if kind != 'perm':
+        lam, tab = E184.choose_lambda(A, R0p, CM.odors, rows=rows, odors=odors)
+        x = E184.ridge(A[rows], rbar[rows], lam)
+        out['ridge'] = dict(x=x, step=x - x_cur, lam=lam, lam_rel=float(tab.loc[tab['lam'] == lam, 'rel'].iloc[0]))
+    xf = E184.ridge(A[rows], rbar[rows], 0.0)
+    st, rec = free_step_scale(CM, xf - x_cur, scale_of=scale_of)
+    out['free'] = dict(x=xf, step=st, scale=rec)
+    return out
+
+
+def candidate_points(CM: CellMap, x_cur: np.ndarray, cands: Mapping[str, Mapping],
+                     sizes: Sequence[float] = STEP_SIZES) -> Dict[str, Dict[float, np.ndarray]]:
+    """Each candidate's points at the sizes: the current point plus the size times its step, inside the box."""
+    return {c: {float(m): clip_box(CM, x_cur + float(m) * np.asarray(d['step'], dtype=float)) for m in sizes}
+            for c, d in cands.items()}
+
+
+def guarded_solution(CM: CellMap, A: np.ndarray, A_all: np.ndarray, R_cur: np.ndarray, Rall_cur: np.ndarray,
+                     x_cur: np.ndarray, ceiling: Mapping[str, float]) -> dict:
+    """The guarded step (E184's constrained solve with the wall): from the family, the strength loss of the map
+    linearized at the fit's end point, with every megamat stage's predicted error over every view at or under its
+    ceiling and every gain within +-ln 4 (SLSQP). Returns the point (x), whether the wall is met at it, and the
+    predicted errors."""
+    from scipy.optimize import minimize
+    r0 = np.atleast_2d(R_cur).mean(axis=0) - A @ x_cur
+    ra = np.asarray(Rall_cur, dtype=float) - A_all @ x_cur
+    st = np.asarray(CM.stage_all)
+    stages = list(ceiling)
+    n = len(stages)
+
+    def err(x, s):
+        r = (ra + A_all @ x)[st == s]
+        return float(np.sqrt(n * np.sum(r ** 2)))
+    cons = [dict(type='ineq', fun=(lambda x, s=s: float(ceiling[s]) - err(x, s))) for s in stages]
+    if CM.cell == 'counted':
+        cons += [dict(type='ineq', fun=lambda x: S_MAX - CM.to_gains @ x),
+                 dict(type='ineq', fun=lambda x: S_MAX + CM.to_gains @ x)]
+        bounds = None
+    else:
+        bounds = [(-S_MAX, S_MAX)] * CM.k
+    H2, h = A.T @ A, A.T @ r0
+    res = minimize(lambda x: float(x @ H2 @ x + 2 * h @ x), np.zeros(CM.k), jac=lambda x: 2 * (H2 @ x + h),
+                   bounds=bounds, constraints=cons, method='SLSQP', options=dict(maxiter=500, ftol=1e-12))
+    x = clip_box(CM, res.x)
+    pred = {s: err(x, s) for s in stages}
+    return dict(x=x, met=bool(all(pred[s] <= ceiling[s] + 1e-9 for s in stages)), predicted=pred,
+                loss_pred=float(np.linalg.norm(r0 + A @ x)), loss0_pred=float(np.linalg.norm(r0)), how=str(res.message))
+
+
+def label_draws(gains: np.ndarray, n_free: int, first_seed: int = LABEL_FIRST_SEED, n: int = N_LABEL_DRAWS,
+                band: float = DRAW_BAND, max_seeds: int = 10_000) -> List[dict]:
+    """The label draws of a point's 180 gains (pure): one permutation of the free glomeruli (E188's permutation_of)
+    applied at every site, kept when the Pearson correlation of the stacked gains with the point's lies within
+    +-`band`; seeds from `first_seed` in order until `n` are kept."""
+    E188 = _e188()
+    g = np.asarray(gains, dtype=float).reshape(len(SITES), n_free)
+    x = g.ravel()
+    out, seed = [], int(first_seed)
+    while len(out) < n:
+        if seed - first_seed >= max_seeds:
+            raise RuntimeError(f'{max_seeds} seeds kept only {len(out)} draws')
+        p = E188.permutation_of(n_free, seed)
+        y = g[:, p].ravel()
+        r = float(np.corrcoef(x, y)[0, 1]) if x.std() > 0 and y.std() > 0 else float('nan')
+        if E188.kept_draw(r, band):
+            out.append(dict(seed=seed, r=r, perm=p.tolist(), gains=y))
+        seed += 1
+    return out
+
+
+# ---------------------------------------------------------------------------
+# the fits' records and a point's reads
+
+def fits_path() -> Path:
+    return out_dir() / FITS_FILE
+
+
+def load_fits() -> dict:
+    fresh(out_dir())
+    return _read_json(fits_path()) or dict(fits={}, order=[])
+
+
+def fit_id(cell: str, kind: str = 'true', target: str = 'true', context: str = BASE, fold: Optional[int] = None) -> str:
+    """'<cell>' (a true fit under one APL), '<cell>-pA' / '-pB' (to odor-permuted flies), '<cell>-x<i>' (made again
+    without fold i's odors), '<context>-<cell>' (a context's own fit, by amendment)."""
+    if kind == 'perm':
+        return f'{cell}-{target}'
+    if kind == 'refit':
+        return f'{cell}-x{int(fold)}'
+    if kind == 'context':
+        return f'{context}-{cell}'
+    return cell
+
+
+def point_label(fid: str, k: int, cand: str, m: float) -> str:
+    return _name(f'E190f-{fid}-s{int(k)}-{cand}-x{mult_label(m)}')
+
+
+def point_rows(label: str, gains: np.ndarray, step: str, wirings: Sequence[str], half: str, context: str = BASE,
+               panel: str = PANEL, **kw) -> List[dict]:
+    """A point's profile files (one a site with gains, '<label>-<site>') and its reads on `wirings`."""
+    profs = {}
+    for site, sc in gains_by_site(gains).items():
+        name = f'{label}-{site}'
+        _, sha = write_profile(name, site, sc)
+        profs[site] = (name, sha)
+    return [_row(step, context, label, w, profs, panel=panel, half=half, **kw) for w in wirings]
+
+
+def row_gains(row: Mapping) -> np.ndarray:
+    """A listed read's 180 gains, from its profile files."""
+    g = np.zeros(len(gain_index()))
+    idx = {k: i for i, k in enumerate(gain_index())}
+    for site, sc in row_profiles(row).items():
+        for gl, v in sc.items():
+            if (site, str(gl)) in idx:
+                g[idx[(site, str(gl))]] = float(v)
+    return g
+
+
+def point_values(label: str, context: str = BASE, wirings: Sequence[str] = S_WIRINGS, with_all: bool = True
+                 ) -> Optional[dict]:
+    """A point's simulated S mean views against half a (strength, and over every view with `with_all`), from its reads
+    (None while one is not done; RuntimeError for a done read that does not load)."""
+    E184 = _e184()
+    done = set(reads_table()['tag'].astype(str))
+    tags = {w: read_tag(context, label, PANEL, w) for w in wirings}
+    if not all(t in done for t in tags.values()):
+        return None
+    vals, alls, held = [], [], []
+    for w, t in tags.items():
+        res = entry_values(t, w, 'fit', read_dirs())
+        if res is None:
+            raise RuntimeError(f'{t} is done in the reads but does not load (NFS: try again later)')
+        vals.append(res[0])
+        held.append(res[2])
+        if with_all:
+            alls.append(entry_values_all(t, w))
+    E0 = E184.base_frame('fit')
+    fr = pd.DataFrame(np.array(vals).T, index=E0.frame.index)
+    v = E184.s_mean(E184.Entries(frame=fr, stages=E0.stages), list(fr.columns))
+    out = dict(v=v, held=all(held))
+    if with_all:
+        Ea = base_frame_views()
+        fa = pd.DataFrame(np.array(alls).T, index=Ea.frame.index)
+        out['v_all'] = E184.s_mean(E184.Entries(frame=fa, stages=Ea.stages), list(fa.columns))
+    return out
+
+
+def point_residuals(CM: CellMap, v: np.ndarray, target: str) -> np.ndarray:
+    """A point's residuals against a fit's flies (targets x entries), weighted as the family's (E184's map's)."""
+    E184 = _e184()
+    E0 = E184.base_frame('fit')
+    v0 = E184.s_mean(E0, list(S_WIRINGS))
+    if target == 'true':
+        return np.atleast_2d(E184.residuals(E0, v, weights=E184.entry_weights(E0, v0)))
+    idx = E184.PERM_SETS[PERM_TARGETS.index(target)]
+    return np.array([E184.residuals(E0, v, mean=E0.perm_means[i], weights=E184.entry_weights(E0, v0, E0.perm_means[i]))
+                     for i in idx])
+
+
+# ---------------------------------------------------------------------------
+# a fit's state machine (no simulation)
+
+def new_fit(fid: str, cell: str, kind: str, target: str, CM: CellMap, drop_odors: Sequence[str] = (),
+            context: str = BASE) -> dict:
+    """A fit's record at the family: no step yet."""
+    R0 = target_r0(CM, target)
+    rows = _rows(CM, drop_odors)
+    return dict(fit=fid, cell=cell, kind=kind, target=target, context=context, drop_odors=list(drop_odors),
+                status='new', k=0, x=[0.0] * CM.k, names=list(CM.names), loss0=loss_of(R0, rows),
+                loss=loss_of(R0, rows), steps=[], secant=[], created=_now())
+
+
+def list_step(fit: dict, CM: CellMap, A: np.ndarray, R_cur: np.ndarray, scale_of=None) -> List[dict]:
+    """Solves the fit's next step at its current point and returns its reads (3 sizes of each candidate on S); the
+    step's record goes into `fit`."""
+    k = int(fit['k']) + 1
+    x_cur = np.asarray(fit['x'], dtype=float)
+    cands = solve_candidates(CM, x_cur, R_cur, A, fit['kind'], fit.get('drop_odors') or (), scale_of)
+    pts = candidate_points(CM, x_cur, cands)
+    step = dict(k=k, x_from=list(map(float, x_cur)), listed=_now(), candidates={}, labels={})
+    rows = []
+    for c, by in pts.items():
+        step['candidates'][c] = {kk: (list(map(float, v)) if isinstance(v, np.ndarray) else _js(v))
+                                 for kk, v in cands[c].items()}
+        step['labels'][c] = {}
+        for m, x in by.items():
+            lab = point_label(fit['fit'], k, c, m)
+            step['labels'][c][mult_label(m)] = dict(label=lab, size=m, x=list(map(float, x)))
+            rows += point_rows(lab, CM.to_gains @ x, FIT_STEP[fit['kind']], S_WIRINGS, 'fit', fit['context'],
+                               cell=fit['cell'], fit=fit['fit'], stepno=k, candidate=c, size=m)
+    fit['steps'].append(step)
+    fit['k'] = k
+    fit['status'] = 'stepping'
+    return rows
+
+
+def step_labels(step: Mapping) -> List[dict]:
+    return [v for c in step['labels'].values() for v in c.values()]
+
+
+def decide_step(fit: dict, CM: CellMap, A: np.ndarray, A_all: Optional[np.ndarray], values: Mapping[str, Mapping],
+                wall: Optional[Mapping] = None, residuals_of=None, wall_errors_of=None, all_residuals_of=None
+                ) -> Tuple[np.ndarray, Optional[np.ndarray], str]:
+    """Decides the fit's current step from its points' simulated values (pure on them: `values` per label with 'v' and
+    'v_all'): each point's loss (and wall); the lowest accepted if below the current loss, the map corrected by the
+    secant update (and the map over every view); the fit goes on or ends (PIECE2_OPEN_POINTS 'second_step').
+    Returns (map, map over every view, what was decided)."""
+    residuals_of = point_residuals if residuals_of is None else residuals_of
+    wall_errors_of = wall_errors if wall_errors_of is None else wall_errors_of
+    all_residuals_of = _all_residuals if all_residuals_of is None else all_residuals_of
+    step = fit['steps'][-1]
+    rows = _rows(CM, fit.get('drop_odors') or ())
+    x_cur = np.asarray(fit['x'], dtype=float)
+    R_cur = np.asarray(fit['R'], dtype=float) if 'R' in fit else target_r0(CM, fit['target'])
+    losses, inside = {}, {}
+    for p in step_labels(step):
+        val = values[p['label']]
+        R = residuals_of(CM, val['v'], fit['target'])
+        losses[p['label']] = loss_of(R, rows)
+        if wall is not None and val.get('v_all') is not None:
+            inside[p['label']] = bool(inside_wall(wall_errors_of(val['v_all']), wall))
+    step.update(losses=losses, inside=inside, decided=_now())
+    best = min(losses, key=lambda t: (losses[t], t))
+    cur = float(fit['loss'])
+    if losses[best] < cur:
+        p = next(q for q in step_labels(step) if q['label'] == best)
+        x_new = np.asarray(p['x'], dtype=float)
+        R_new = residuals_of(CM, values[best]['v'], fit['target'])
+        dx = x_new - x_cur
+        A = apply_secant(A, dx, (R_new - np.atleast_2d(R_cur)).mean(axis=0))
+        if A_all is not None and values[best].get('v_all') is not None and fit.get('R_all') is not None:
+            Ra_new = all_residuals_of(values[best]['v_all'])
+            A_all = apply_secant(A_all, dx, Ra_new - np.asarray(fit['R_all'], dtype=float))
+            fit['R_all'] = list(map(float, Ra_new))
+        fit['secant'].append(dict(k=step['k'], dx=list(map(float, dx)), label=best))
+        step.update(accepted=best, fall=cur - losses[best])
+        fit.update(x=list(map(float, x_new)), loss=losses[best], R=np.atleast_2d(R_new).tolist())
+        k = int(step['k'])
+        limit = PERM_MAX_STEPS if fit['kind'] == 'perm' else MAX_STEPS
+        if k >= limit:
+            fit.update(status='ended', ended=f'{k} steps')
+            why = 'accepted; ended at the last step'
+        elif k >= 2 and step['fall'] < MIN_STEP_FALL:
+            fit.update(status='ended', ended=f'step {k} lowered the loss by under {MIN_STEP_FALL}')
+            why = 'accepted; ended (fall under 0.005)'
+        else:
+            fit['status'] = 'ready'
+            why = 'accepted; next step'
+    else:
+        step.update(accepted=None, fall=0.0)
+        fit.update(status='ended', ended='no simulated point lowered the loss')
+        why = 'ended: no point lowered the loss'
+    return A, A_all, why
+
+
+def _all_residuals(v_all: np.ndarray) -> np.ndarray:
+    E184 = _e184()
+    E0 = base_frame_views()
+    v0 = E184.s_mean(E0, list(S_WIRINGS))
+    return E184.residuals(E0, v_all, weights=E184.entry_weights(E0, v0))
+
+
+def fit_maps(fit: Mapping, CM: CellMap, values_of) -> Tuple[np.ndarray, Optional[np.ndarray]]:
+    """A fit's maps after its secant updates, replayed from its accepted points (`values_of(label)` their values)."""
+    A, A_all = CM.A.copy(), (CM.A_all.copy() if CM.A_all is not None else None)
+    R = target_r0(CM, fit['target'])
+    Ra = CM.r0_all
+    for s in fit.get('secant') or []:
+        val = values_of(s['label'])
+        Rn = point_residuals(CM, val['v'], fit['target'])
+        A = apply_secant(A, np.asarray(s['dx']), (Rn - np.atleast_2d(R)).mean(axis=0))
+        if A_all is not None and val.get('v_all') is not None:
+            Ran = _all_residuals(val['v_all'])
+            A_all = apply_secant(A_all, np.asarray(s['dx']), Ran - Ra)
+            Ra = Ran
+        R = Rn
+    return A, A_all
+
+
+def fit_points(fit: Mapping) -> dict:
+    """A fit's points (pure on its record): of record (its lowest simulated loss), the ridge's (the ridge candidate's
+    lowest at step 1), the guarded (the lowest loss among points inside the wall, the guarded step's included)."""
+    allp = {}
+    for st in fit.get('steps') or []:
+        for p in step_labels(st):
+            if p['label'] in (st.get('losses') or {}):
+                allp[p['label']] = dict(label=p['label'], loss=st['losses'][p['label']], k=st['k'],
+                                        inside=(st.get('inside') or {}).get(p['label']))
+    g = fit.get('guarded') or {}
+    for lab, loss in (g.get('losses') or {}).items():
+        allp[lab] = dict(label=lab, loss=loss, k='guarded', inside=(g.get('inside') or {}).get(lab))
+    steps_only = {k: v for k, v in allp.items() if v['k'] != 'guarded'}
+    out = {}
+    if steps_only:
+        rec = min(steps_only.values(), key=lambda p: (p['loss'], p['label']))
+        if rec['loss'] < fit['loss0']:
+            out['record'] = rec
+    s1 = (fit.get('steps') or [{}])[0]
+    rid = [allp[v['label']] for v in ((s1.get('labels') or {}).get('ridge') or {}).values() if v['label'] in allp]
+    if rid:
+        r = min(rid, key=lambda p: (p['loss'], p['label']))
+        if r['loss'] < fit['loss0']:
+            out['ridge'] = r
+    ins = [p for p in allp.values() if p.get('inside')]
+    if ins:
+        gp = min(ins, key=lambda p: (p['loss'], p['label']))
+        if gp['loss'] < fit['loss0']:
+            out['guarded'] = gp
+    return out
+
+
+def falls_where_fitted(fit: Mapping) -> Optional[bool]:
+    """'Falls where fitted': the fit's lowest loss under the family's by more than the bar (pure)."""
+    pts = fit_points(fit)
+    if fit.get('status') != 'ended':
+        return None
+    if 'record' not in pts:
+        return False
+    return bool(float(fit['loss0']) - float(pts['record']['loss']) > BAR)
+
+
+# ---------------------------------------------------------------------------
+# the advance (no simulation)
+
+def _values_of_factory(context: str = BASE, with_all: bool = True):
+    cache: Dict[str, dict] = {}
+
+    def values_of(label: str) -> dict:
+        if label not in cache:
+            v = point_values(label, context, with_all=with_all)
+            if v is None:
+                raise RuntimeError(f'{label}: its S reads are not all done')
+            cache[label] = v
+        return cache[label]
+    return values_of
+
+
+def piece2_lock(lock: Mapping) -> dict:
+    """The lock's piece-2 amendment; RuntimeError until it is written."""
+    am = lock.get(f'{AMENDMENT_PREFIX}{PIECE2_ID}')
+    if not am:
+        raise RuntimeError("piece 2's amendment is not in the lock (--part amend-p2, then commit it)")
+    return am
+
+
+def cells_ready() -> Dict[str, bool]:
+    """Which cells' maps are complete (a site's own; the joint and counted cells all five)."""
+    st = {s: bool(map_state(s)['complete']) for s in SITES}
+    st['joint'] = st['counted'] = all(st[s] for s in SITES)
+    return st
+
+
+def advance_fit(fit: dict, CM: CellMap, wall: Mapping, log=print) -> List[dict]:
+    """One fit's advance: decides its current step once its reads are in, then lists its next step (or the guarded
+    step, once it ends). Returns the reads to list."""
+    with_all = fit['kind'] != 'perm'
+    values_of = _values_of_factory(fit['context'], with_all)
+    rows: List[dict] = []
+    if fit['status'] == 'stepping':
+        st = fit['steps'][-1]
+        vals = {}
+        for p in step_labels(st):
+            v = point_values(p['label'], fit['context'], with_all=with_all)
+            if v is None:
+                return []
+            vals[p['label']] = v
+        A, A_all = fit_maps(fit, CM, values_of)
+        if with_all and 'R_all' not in fit and CM.r0_all is not None:
+            fit['R_all'] = list(map(float, CM.r0_all))
+        _, _, why = decide_step(fit, CM, A, A_all, vals, wall if fit['kind'] != 'perm' else None)
+        log(f"E190 advance {fit['fit']} step {st['k']}: losses "
+            f"{ {k: round(v, 4) for k, v in st['losses'].items()} }; {why}")
+    if fit['status'] in ('new', 'ready'):
+        A, _ = fit_maps(fit, CM, values_of)
+        R = np.asarray(fit['R'], dtype=float) if 'R' in fit else target_r0(CM, fit['target'])
+        rows += list_step(fit, CM, A, R)
+        log(f"E190 advance {fit['fit']}: step {fit['k']} listed ({len(rows)} reads)")
+    elif fit['status'] == 'ended' and fit['kind'] == 'true' and 'guarded' not in fit:
+        rows += guarded_rows(fit, CM, wall, values_of, log)
+    elif fit['status'] == 'ended' and fit['kind'] == 'true' and (fit.get('guarded') or {}).get('status') == 'listed':
+        g = fit['guarded']
+        vals = {}
+        for lab in g['labels'].values():
+            v = point_values(lab, fit['context'])
+            if v is None:
+                return []
+            vals[lab] = v
+        g['losses'] = {lab: loss_of(point_residuals(CM, v['v'], 'true'), _rows(CM, fit.get('drop_odors') or ()))
+                       for lab, v in vals.items()}
+        g['inside'] = {lab: bool(inside_wall(wall_errors(v['v_all']), wall)) for lab, v in vals.items()}
+        g['status'] = 'decided'
+        log(f"E190 advance {fit['fit']} guarded: losses {g['losses']}, inside {g['inside']}")
+    return rows
+
+
+def guarded_rows(fit: dict, CM: CellMap, wall: Mapping, values_of, log=print) -> List[dict]:
+    """After a true fit ends: where it falls where fitted and no simulated point is inside the wall, the guarded
+    step's 12 reads; otherwise none (the record says why)."""
+    pts = fit_points(fit)
+    if not falls_where_fitted(fit):
+        fit['guarded'] = dict(status='none', why='does not fall where fitted')
+        return []
+    if 'guarded' in pts:
+        fit['guarded'] = dict(status='none', why='a simulated point is inside the wall')
+        return []
+    A, A_all = fit_maps(fit, CM, values_of)
+    if A_all is None:
+        raise RuntimeError(f"{fit['fit']}: no map over every view for the guarded step")
+    R = np.asarray(fit['R'], dtype=float)
+    Ra = np.asarray(fit['R_all'], dtype=float)
+    sol = guarded_solution(CM, A, A_all, R, Ra, np.asarray(fit['x'], dtype=float), wall['ceiling'])
+    labels, rows = {}, []
+    for m in STEP_SIZES:
+        lab = _name(f"E190g-{fit['fit']}-x{mult_label(m)}")
+        x = clip_box(CM, float(m) * sol['x'])
+        labels[mult_label(m)] = lab
+        rows += point_rows(lab, CM.to_gains @ x, 'guarded', S_WIRINGS, 'fit', fit['context'], cell=fit['cell'],
+                           fit=fit['fit'], candidate='guarded', size=m)
+    fit['guarded'] = dict(status='listed', labels=labels, x=list(map(float, sol['x'])), met_pred=sol['met'],
+                          predicted=sol['predicted'], loss_pred=sol['loss_pred'], listed=_now())
+    log(f"E190 advance {fit['fit']}: the guarded step listed (predicted inside {sol['met']})")
+    return rows
+
+
+def start_fits(fits: dict, ready: Mapping[str, bool], lock: Mapping, log=print) -> List[str]:
+    """The true fits under one APL of the cells whose maps are in, each after step 0's prediction for it is written."""
+    started = []
+    for cell in CELLS:
+        fid = fit_id(cell)
+        if fid in fits['fits'] or not ready.get(cell):
+            continue
+        CM = cell_map(cell, lock=lock)
+        p = out_dir() / f'step0_cell_{cell}.json'
+        if not p.exists():
+            rec = cell_prediction(cell, CM.linear_map())
+            _write_json(p, dict(rec, lock_sha256=lock['sha256'], time=_now(), host=_host()))
+        fits['fits'][fid] = new_fit(fid, cell, 'true', 'true', CM)
+        fits['order'].append(fid)
+        started.append(fid)
+    return started
+
 
 def part_advance(log=print) -> dict:
-    """Accepts or ends each cell's step and lists the next reads (no simulation). Piece 2."""
-    raise NotImplementedError('E190 piece 2: the fits are not written yet')
+    """The advance (no simulation; one process at a time, under the committed lock with piece 2's amendment and an
+    exact part I): starts the true fit of every cell whose maps are in (step 0's prediction first), decides each
+    fit's step once its reads are in (accepting the lowest point below the current loss, with the secant update) and
+    lists its next step or its guarded step; then the gates of steps 4 to 7 (`advance_gates`). Writes fits.json and
+    the read list; refuses on a done read that does not load."""
+    lock = require_lock()
+    piece2_lock(lock)
+    if identity_state(lock) != 'exact':
+        raise RuntimeError(f"part I is {identity_state(lock)}: nothing is advanced")
+    part_plan(log)
+    fits = load_fits()
+    ready = cells_ready()
+    started = start_fits(fits, ready, lock, log)
+    wall = wall_reference(lock)
+    rows = []
+    maps: Dict[str, CellMap] = {}
+    for fid in fits['order']:
+        fit = fits['fits'][fid]
+        if fit['context'] != BASE:
+            continue
+        if fit['cell'] not in maps:
+            maps[fit['cell']] = cell_map(fit['cell'], lock=lock)
+        rows += advance_fit(fit, maps[fit['cell']], wall, log)
+    rows += advance_gates(fits, maps, lock, log)
+    append_reads(rows)
+    fits.update(time=_now(), host=_host(), lock_sha256=lock['sha256'], **_commits())
+    _write_json(fits_path(), fits)
+    log(f'E190 advance: started {started}; {len(rows)} reads listed; '
+        f"{ {f: fits['fits'][f]['status'] for f in fits['order']} }")
+    return dict(started=started, listed=len(rows))
+
+
+# ---------------------------------------------------------------------------
+# the gates of steps 4 to 7 (listings) and the score's classes
+
+def point_name(context: str, label: str) -> str:
+    """A point's name for E136's score functions: its tag's arm part."""
+    return f'{context}-{label}'
+
+
+def _variant_loader(context: str, label: str):
+    def load(pt, claw_after: bool = False):
+        return load_run(read_tag(context, label, pt.panel, pt.wiring))
+    return load
+
+
+def score_points(names_labels: Mapping[str, Tuple[str, str]], readings: Sequence[str], eight: Sequence[str] = (),
+                 with_panels: Sequence[str] = (), bases: Mapping[str, object] = (), co: Sequence[str] = (),
+                 log=print) -> dict:
+    """Each point's megamat values at the readings (E189's `reading_scores`: per wiring, the mean over the reading's
+    wirings and the wirings' mean views) beside the family's, with its loader registered with E136 for the block;
+    E139's class on the eight wirings (E189's `eight_classes`) for the names of `eight` (with the held-out panels for
+    those of `with_panels`); `bases` other loaders by name (the contexts' bases); the co-response on T (E189's
+    `coresponse_on_t`) for the names of `co`."""
+    F0 = _e136()
+    E189 = _e189()
+    out = dict(vals={}, level={}, common={}, eight={}, co={})
+    loaders = {n: _variant_loader(ctx, lab) for n, (ctx, lab) in names_labels.items()}
+    loaders.update(dict(bases or {}))
+    with _family_module() as F, F.paths(out=out_dir()):
+        for n, ld in loaders.items():
+            F.register_variant(n, ld)
+        try:
+            for rd in readings:
+                v, lv, cm = E189.reading_scores(F, [F0.FAMILY, *loaders], rd)
+                out['vals'][rd], out['level'][rd], out['common'][rd] = v, lv, cm
+            for n in eight:
+                out['eight'][n] = E189.eight_classes(F, [n], with_panels=n in set(with_panels))[n]
+            if co:
+                out['co'] = E189.coresponse_on_t(F, [F0.FAMILY, *co])
+        finally:
+            for n in loaders:
+                F.VARIANT_LOADERS.pop(n, None)
+    return out
+
+
+def t_classes(sc: Mapping, name: str) -> dict:
+    """A point's classes on T (pure on the scores): its changes on T against half b and half a against the family on
+    the same wirings and flies (E189's `fall_class`); 'holds on T' both confirmed."""
+    E189 = _e189()
+    F0 = _e136()
+    out = {}
+    for rd in ('T_b', 'T_a', 'S_a', 'all8'):
+        a, b = (sc['vals'].get(rd) or {}).get(name), (sc['vals'].get(rd) or {}).get(F0.FAMILY)
+        out[rd] = E189.fall_class(a, b) if a and b else dict(change=None, se=None, confirmed=None)
+    tb, ta = out['T_b']['confirmed'], out['T_a']['confirmed']
+    out['holds_on_T'] = None if tb is None or ta is None else bool(tb and ta)
+    return out
+
+
+def gates_path() -> Path:
+    return out_dir() / GATES_FILE
+
+
+def _point_entries(fits: Mapping) -> List[dict]:
+    """Every true fit's points under one APL, one row per (fit, kind), the same label once."""
+    out = []
+    for fid in fits['order']:
+        f = fits['fits'][fid]
+        if f['kind'] != 'true' or f['context'] != BASE or f['status'] != 'ended':
+            continue
+        if (f.get('guarded') or {}).get('status') == 'listed':
+            continue
+        for kind, p in fit_points(f).items():
+            out.append(dict(fit=fid, cell=f['cell'], kind=kind, label=p['label'], loss=p['loss'],
+                            fall_fitted=f['loss0'] - p['loss']))
+    return out
+
+
+def advance_gates(fits: dict, maps: Mapping[str, CellMap], lock: Mapping, log=print) -> List[dict]:
+    """Steps 4 to 7's listings (written to gates.json once decided): each ended true fit's points on T (step 4); the
+    controls (step 5): the odor folds of a cell that falls where fitted, the joint cell's fits to odor-permuted flies
+    (always), and for at most three points that hold on T their label draws and (another cell's) fits to odor-permuted
+    flies; the transplants (step 6) once step 5's choice is made; step 7's panels for at most two points that pass every
+    class so far."""
+    gates = _read_json(gates_path())
+    rows: List[dict] = []
+    pts = _point_entries(fits)
+    # step 4: each point on T
+    onT = gates.setdefault('4', {})
+    for p in pts:
+        if p['label'] in onT:
+            continue
+        g = row_gains_label(p['label'])
+        rows += point_rows(p['label'], g, 'onT', T_WIRINGS, 'held', cell=p['cell'], fit=p['fit'], point=p['kind'])
+        onT[p['label']] = dict(p, listed=_now())
+    # step 5: folds for every cell that falls where fitted
+    folds = gates.setdefault('5_folds', {})
+    for fid in fits['order']:
+        f = fits['fits'][fid]
+        if f['kind'] != 'true' or f['context'] != BASE or fid in folds or not falls_where_fitted(f):
+            continue
+        rows += fold_rows(f, maps[f['cell']], lock)
+        folds[fid] = dict(listed=_now())
+    # step 5: the joint cell's two fits to odor-permuted flies, once its true fit ended
+    jf = fits['fits'].get(fit_id('joint'))
+    if jf and jf['status'] == 'ended':
+        for t in PERM_TARGETS:
+            pid = fit_id('joint', 'perm', t)
+            if pid not in fits['fits']:
+                fits['fits'][pid] = new_fit(pid, 'joint', 'perm', t, maps['joint'])
+                fits['order'].append(pid)
+    # the perm fits' points on T
+    for fid in fits['order']:
+        f = fits['fits'][fid]
+        if f['kind'] != 'perm' or f['status'] != 'ended':
+            continue
+        rec = fit_points(f).get('record')
+        if rec and rec['label'] not in onT:
+            rows += point_rows(rec['label'], row_gains_label(rec['label']), 'permT', T_WIRINGS, 'held',
+                               cell=f['cell'], fit=fid, point='record')
+            onT[rec['label']] = dict(fit=fid, cell=f['cell'], kind='perm record', label=rec['label'], listed=_now())
+    # step 5's choice: at most three points that hold on T, once every true fit's points are read on T
+    rows += step5_choice(fits, gates, maps, log)
+    rows += step6_transplants(fits, gates, log)
+    rows += step7_panels(fits, gates, log)
+    _write_json(gates_path(), dict(gates, time=_now(), host=_host(), lock_sha256=lock['sha256']))
+    return rows
+
+
+def row_gains_label(label: str) -> np.ndarray:
+    """A listed point's 180 gains, from the profile files of its first listed read."""
+    rl = read_list()
+    hit = rl[rl['label'] == label]
+    if not len(hit):
+        raise RuntimeError(f'{label} is not listed')
+    return row_gains(hit.iloc[0].to_dict())
+
+
+def fold_rows(fit: Mapping, CM: CellMap, lock: Mapping) -> List[dict]:
+    """A cell's four odor folds: the ridge's first step (the counted cell's one candidate) solved on the family's map
+    without each fold's odors' entries, at the size accepted at the fit's first step, on S (16 reads)."""
+    folds = lock['fits']['folds']
+    s1 = fit['steps'][0]
+    acc = s1.get('accepted')
+    size = next((v['size'] for c in s1['labels'].values() for v in c.values() if v['label'] == acc), 1.0)
+    rows = []
+    for i, fo in enumerate(folds):
+        cands = solve_candidates(CM, np.zeros(CM.k), target_r0(CM, 'true'), CM.A, 'true', drop_odors=fo)
+        c = 'lsq' if CM.cell == 'counted' else 'ridge'
+        x = clip_box(CM, float(size) * np.asarray(cands[c]['step'], dtype=float))
+        lab = _name(f"E190d-{fit['fit']}-f{i}-x{mult_label(size)}")
+        rows += point_rows(lab, CM.to_gains @ x, 'fold', S_WIRINGS, 'fit', cell=fit['cell'], fit=fit['fit'],
+                           candidate=c, size=size, point=f'fold{i}')
+    return rows
+
+
+def fold_keep(CM: CellMap, folds: Sequence[Sequence[str]], fold_v: Mapping[int, np.ndarray],
+              step1_v: np.ndarray) -> dict:
+    """'Holds on odors left out' (pure on the values): the folds' pooled fall on their own odors' entries against the
+    fit's first step's simulated fall on the same entries (E184's rule: at least half)."""
+    r0 = CM.r0
+    held_all = np.zeros(len(r0), dtype=bool)
+    pooled = np.zeros(len(r0))
+    for i, fo in enumerate(folds):
+        held = ~_rows(CM, fo)
+        r = point_residuals(CM, fold_v[i], 'true')[0]
+        pooled[held] = r[held]
+        held_all |= held
+    r1 = point_residuals(CM, step1_v, 'true')[0]
+    l0 = float(np.sqrt(np.sum(r0[held_all] ** 2)))
+    lf = float(np.sqrt(np.sum(pooled[held_all] ** 2)))
+    l1 = float(np.sqrt(np.sum(r1[held_all] ** 2)))
+    keep = (l0 - lf) / (l0 - l1) if (l0 - l1) > 0 else float('nan')
+    return dict(loss0=l0, loss_folds=lf, loss_step1=l1, fall_folds=l0 - lf, fall_step1=l0 - l1, keep_share=keep,
+                holds=bool(np.isfinite(keep) and keep >= 0.5) if np.isfinite(keep) else None)
+
+
+def step5_choice(fits: dict, gates: dict, maps: Mapping[str, CellMap], log=print) -> List[dict]:
+    """Step 5's choice (written once): every true fit ended and every point read on T, the points that hold on T, at
+    most three (one a cell, the largest falls on T against half a); their label draws on T and, for a cell other than
+    the joint one, its two fits to odor-permuted flies."""
+    if '5_choice' in gates:
+        return []
+    cells_done = [f for f in fits['fits'].values() if f['kind'] == 'true' and f['context'] == BASE]
+    if len(cells_done) < len(CELLS) or any(f['status'] != 'ended' or
+                                           (f.get('guarded') or {}).get('status') == 'listed' for f in cells_done):
+        return []
+    done = set(reads_table()['tag'].astype(str))
+    pts = _point_entries(fits)
+    for p in pts:
+        if not all(read_tag(BASE, p['label'], PANEL, w) in done for w in T_WIRINGS):
+            return []
+    names = {point_name(BASE, p['label']): (BASE, p['label']) for p in pts}
+    sc = score_points(names, ('T_b', 'T_a'), log) if names else dict(vals={}, level={}, common={})
+    hold = []
+    for p in pts:
+        tc = t_classes(sc, point_name(BASE, p['label']))
+        p.update(holds_on_T=tc['holds_on_T'], change_T_a=tc['T_a']['change'], change_T_b=tc['T_b']['change'])
+        if tc['holds_on_T']:
+            hold.append(p)
+    hold.sort(key=lambda p: (p['change_T_a'], p['label']))
+    chosen, seen = [], set()
+    for p in hold:
+        if p['cell'] in seen:
+            continue
+        chosen.append(p)
+        seen.add(p['cell'])
+        if len(chosen) >= MAX_CONTROL_POINTS:
+            break
+    rows = []
+    n_free = len(free_glomeruli())
+    for p in chosen:
+        g = row_gains_label(p['label'])
+        draws = label_draws(g, n_free)
+        p['draws'] = []
+        for j, d in enumerate(draws, 1):
+            lab = _name(f"E190l-{p['label'][len('E190f-'):]}-d{j}")
+            rows += point_rows(lab, d['gains'], 'label', T_WIRINGS, 'held', cell=p['cell'], fit=p['fit'],
+                               point=p['label'])
+            p['draws'].append(dict(label=lab, seed=d['seed'], r=d['r']))
+        if p['cell'] != 'joint':
+            for t in PERM_TARGETS:
+                pid = fit_id(p['cell'], 'perm', t)
+                if pid not in fits['fits']:
+                    fits['fits'][pid] = new_fit(pid, p['cell'], 'perm', t, maps[p['cell']])
+                    fits['order'].append(pid)
+    gates['5_choice'] = dict(points=pts, chosen=chosen, time=_now(), host=_host())
+    log(f"E190 gate 5: {len(hold)} points hold on T; chosen {[p['label'] for p in chosen]}")
+    return rows
+
+
+def step6_transplants(fits: dict, gates: dict, log=print) -> List[dict]:
+    """Step 6's transplants (written once step 5's choice is): at most four points read on T in L0, G, K0 and at the
+    fitted model (PIECE2_OPEN_POINTS 'transplant_points')."""
+    if '6' in gates or '5_choice' not in gates:
+        return []
+    ch = gates['5_choice']
+    pts = list(ch['chosen'])
+    if not pts:
+        rec = sorted([p for p in ch['points'] if p['kind'] == 'record'], key=lambda p: (-p['fall_fitted'], p['label']))
+        pts = [p for p in rec if p['cell'] != 'joint'][:MAX_CONTEXT_POINTS - 1]
+    joint = next((p for p in ch['points'] if p['cell'] == 'joint' and p['kind'] == 'record'), None)
+    if joint and joint['label'] not in {p['label'] for p in pts}:
+        pts = pts[:MAX_CONTEXT_POINTS - 1] + [joint]
+    pts = pts[:MAX_CONTEXT_POINTS]
+    rows = []
+    for p in pts:
+        g = row_gains_label(p['label'])
+        for ctx in ('L0', 'G', 'K0', 'A1'):
+            rows += point_rows(p['label'], g, 'transplant', T_WIRINGS, 'held', ctx, cell=p['cell'], fit=p['fit'],
+                               point=p['kind'])
+    gates['6'] = dict(points=[p['label'] for p in pts], time=_now(), host=_host())
+    log(f"E190 gate 6: transplants of {gates['6']['points']}")
+    return rows
+
+
+def step7_panels(fits: dict, gates: dict, log=print) -> List[dict]:
+    """Step 7's panels (written once the score has every class of step 5's points): at most two points that hold on T,
+    hold on odors left out, are specific and pass the guard: validation2, the mixtures and the APL16 input on the
+    eight wirings (24 reads each). The refits without each fold and the fitted model's refit come by amendment."""
+    if '7' in gates:
+        return []
+    cl = _read_json(out_dir() / 'score.json').get('step7_candidates')
+    if cl is None:
+        return []
+    rows = []
+    for lab in cl[:MAX_CONFIRM_POINTS]:
+        g = row_gains_label(lab)
+        for panel in ('validation2', 'mixtures', 'apl16'):
+            rows += point_rows(lab, g, 'panel', ALL_WIRINGS, 'all', BASE, panel, point=lab)
+    gates['7'] = dict(points=list(cl[:MAX_CONFIRM_POINTS]), time=_now(), host=_host())
+    return rows
+
+
+# ---------------------------------------------------------------------------
+# the score (no simulation)
+
+def classes_of_point(p: Mapping, tc: Mapping, folds: Optional[Mapping], draws: Optional[Sequence[Mapping]],
+                     perm_falls: Optional[Sequence[float]], perm_fitted: Optional[Sequence[float]],
+                     guard: Optional[Mapping], panels: Optional[Mapping], fit_fall: float) -> dict:
+    """A point's classes (pure on their inputs): falls where fitted, holds on T, on odors left out, specific against
+    its label draws (E188's rule on strength), beyond the permuted flies, the permuted flies fitted as far, passes the
+    guard, holds on the panels; then 'improves and holds', 'megamat only' (with what failed) and 'where fitted only'."""
+    E188 = _e188()
+    c = dict(label=p['label'], fit=p['fit'], cell=p['cell'], kind=p['kind'], fall_fitted=p['fall_fitted'],
+             falls_where_fitted=bool(p['fall_fitted'] > BAR), holds_on_T=tc.get('holds_on_T'),
+             change_T_b=(tc.get('T_b') or {}).get('change'), change_T_a=(tc.get('T_a') or {}).get('change'))
+    c['holds_on_odors'] = None if folds is None else folds.get('holds')
+    if draws is not None and c['change_T_b'] is not None:
+        sp = E188.specific_against_draws(dict(d_stage=c['change_T_b']), [dict(d_stage=d) for d in draws],
+                                         {}, [{} for _ in draws], n_total=N_LABEL_DRAWS)
+        c['specific'] = sp['specific_strength_draws']
+        c['n_draws_beaten'] = sp['n_beaten_strength']
+    else:
+        c['specific'] = None
+    if perm_falls is not None and c['change_T_b'] is not None:
+        c['beyond_permuted'] = bool(all(-c['change_T_b'] > float(x) + BAR for x in perm_falls))
+    else:
+        c['beyond_permuted'] = None
+    c['permuted_fitted_as_far'] = (None if perm_fitted is None else
+                                   bool(all(float(x) >= float(fit_fall) for x in perm_fitted)))
+    c['passes_guard'] = None if guard is None else bool(guard.get('improves'))
+    c['guard_class'] = None if guard is None else guard.get('cls')
+    c['holds_on_panels'] = None if panels is None else bool(panels.get('cls') == 'holds')
+    keys = ('holds_on_T', 'holds_on_odors', 'specific', 'beyond_permuted', 'passes_guard', 'holds_on_panels')
+    vals = [c[k] for k in keys]
+    c['improves_and_holds'] = (True if c['falls_where_fitted'] and all(v is True for v in vals) else
+                               False if any(v is False for v in vals) or not c['falls_where_fitted'] else None)
+    failed = [k for k in keys[1:] if c[k] is False]
+    c['megamat_only'] = bool(c['holds_on_T'] is True and failed) if c['holds_on_T'] is not None else None
+    c['megamat_only_fails'] = failed
+    c['where_fitted_only'] = (bool(c['falls_where_fitted'] and c['holds_on_T'] is False)
+                              if c['holds_on_T'] is not None else None)
+    return c
+
+
+def outcome_of(identity_failed: bool, rows: Sequence[Mapping], any_falls: Optional[bool]) -> dict:
+    """The outcome letter (pure): (z) an identity fails; (a) a point improves and holds; (b) megamat only; (c) where
+    fitted only; (d) no cell falls where fitted beyond the bar; None while a class waits."""
+    if identity_failed:
+        return dict(letter='z', why=OUTCOMES['z'])
+    if any(r.get('improves_and_holds') is True for r in rows):
+        return dict(letter='a', why=OUTCOMES['a'])
+    if any(r.get('megamat_only') is True for r in rows):
+        return dict(letter='b', why=OUTCOMES['b'])
+    if any_falls is False:
+        return dict(letter='d', why=OUTCOMES['d'])
+    if rows and all(r.get('holds_on_T') is False for r in rows if r.get('falls_where_fitted')) and any_falls:
+        return dict(letter='c', why=OUTCOMES['c'])
+    return dict(letter=None, why='waits on classes not yet read')
+
+
+def _run_loader(fn):
+    def load(pt, claw_after: bool = False):
+        try:
+            return fn(pt.wiring)
+        except (FileNotFoundError, ValueError):
+            return None
+    return load
+
+
+def context_base_loaders() -> Dict[str, object]:
+    """The contexts' bases on megamat as loaders for E136's score functions: 'L0-base' and 'G-base' (E187's saved
+    reads, else E190's base reads), 'K0-base' and 'A1-base' (E171's starts)."""
+    E171, E187 = _e171(), _e187()
+
+    def local(ctx):
+        def fn(w):
+            r = E187.saved_base_run(ctx, w)
+            return r if r is not None else load_run(read_tag(ctx, 'base', PANEL, w))
+        return fn
+    return {'L0-base': _run_loader(local('L0')), 'G-base': _run_loader(local('G')),
+            'K0-base': _run_loader(lambda w: E171.start_of('K', w, PANEL)[1]),
+            'A1-base': _run_loader(lambda w: E171.start_of('A1', w, PANEL)[1])}
+
+
+def fold_record(fit: Mapping, CM: CellMap, lock: Mapping) -> Optional[dict]:
+    """'Holds on odors left out' of a fit whose folds are read (`fold_keep` on the folds' and the first step's
+    simulated values); None while a fold read is missing."""
+    folds = lock['fits']['folds']
+    rl = read_list()
+    rl = rl[(rl['step'] == 'fold') & (rl['fit'] == fit['fit'])]
+    labs = {int(str(r.point)[len('fold'):]): str(r.label) for r in rl.itertuples()}
+    if len(labs) < len(folds):
+        return None
+    fv = {}
+    for i, lab in labs.items():
+        v = point_values(lab, BASE, with_all=False)
+        if v is None:
+            return None
+        fv[i] = v['v']
+    acc = fit['steps'][0].get('accepted')
+    if not acc:
+        return None
+    s1 = point_values(acc, BASE, with_all=False)
+    if s1 is None:
+        return None
+    return dict(fold_keep(CM, folds, fv, s1['v']), step1_point=acc, labels=labs)
+
+
+def probe_record(site: str, ctx: str, glomeruli: Sequence[str]) -> Optional[dict]:
+    """'The probe differs' at a site in a context (on the strength entries against half a, weighted as the family's):
+    the probed columns (each glomerulus at x2 in the context less the context's base on the same wiring, per unit
+    log-gain) stacked over the eight glomeruli and the two wirings, against the same columns under one APL; their
+    correlation and the ratio of their norms; None while a read is missing."""
+    E184, E187 = _e184(), _e187()
+    E0 = E184.base_frame('fit')
+    w0 = E184.entry_weights(E0, E184.s_mean(E0, list(S_WIRINGS)))
+    ctx_cols, one_cols = [], []
+    for w in MAP_WIRINGS:
+        saved = E187.saved_base_run(ctx, w)
+        if saved is not None:
+            p = entries_dir() / f'ctxbase-{ctx}_{w}_fit.parquet'
+            if p.exists():
+                vb = pd.read_parquet(p)['value'].reindex(E0.frame.index).to_numpy(dtype=float)
+            else:
+                Eb = E184.read_entries({w: saved}, 'fit', stages=E0.stages)
+                s_ = Eb.frame[w].reindex(E0.frame.index)
+                _put_parquet(pd.DataFrame({'value': s_}), p)
+                vb = s_.to_numpy(dtype=float)
+        else:
+            res = entry_values(read_tag(ctx, 'base', PANEL, w), w, 'fit')
+            if res is None:
+                return None
+            vb = res[0]
+        for g in glomeruli:
+            lab = map_label(site, g)
+            rc = entry_values(read_tag(ctx, lab, PANEL, w), w, 'fit')
+            if site == E184_SITE:
+                ro = entry_values(f'F-E184m-{site}-{g}-x2_{PANEL}_{w}', w, 'fit', E184.read_dirs())
+            else:
+                ro = entry_values(read_tag(BASE, lab, PANEL, w), w, 'fit')
+            if rc is None or ro is None:
+                return None
+            ctx_cols.append(w0 * np.nan_to_num(rc[0] - vb) / np.log(MAP_DOSE))
+            one_cols.append(w0 * np.nan_to_num(ro[0] - E0.frame[w].to_numpy(dtype=float)) / np.log(MAP_DOSE))
+    a, b = np.concatenate(ctx_cols), np.concatenate(one_cols)
+    r = float(np.corrcoef(a, b)[0, 1]) if a.std() > 0 and b.std() > 0 else float('nan')
+    size = float(np.linalg.norm(a) / np.linalg.norm(b)) if np.linalg.norm(b) > 0 else float('nan')
+    return dict(site=site, context=ctx, glomeruli=list(glomeruli), r=r, size=size,
+                differs=bool(not (r >= PROBE_R_MIN) or not (PROBE_SIZE[0] <= size <= PROBE_SIZE[1])))
+
+
+def point_gain_record(label: str) -> dict:
+    """A point's gains by site: their range (max over min factor), how many are at +-ln 4 (named hard to defend)."""
+    g = row_gains_label(label)
+    out = {}
+    for site, sc in gains_by_site(g).items():
+        v = np.array(list(sc.values()))
+        out[site] = dict(n=int(len(v)), range_factor=float(np.exp(v.max() - min(v.min(), 0.0))) if len(v) else 1.0,
+                         n_at_bound=int((np.abs(v) >= S_MAX - 1e-9).sum()))
+    return out
 
 
 def part_score(log=print) -> dict:
-    """The classes, the gates' listings and the outcome. Piece 2."""
-    raise NotImplementedError('E190 piece 2: the score is not written yet')
+    """The score (no simulation): every true fit's points under one APL with their classes (T against both halves,
+    the folds, the label draws, the fits to odor-permuted flies, E139's class on the eight wirings, the panels), the
+    joint fit's addition, the transplants' context classes, the probes, the outcome with the letters beside, and step
+    7's candidates (score.json, score_points.csv, score_transplants.csv, score_probes.csv). Refuses while a done read
+    does not load."""
+    F0 = _e136()
+    E187 = _e187()
+    lock = require_lock(check_git=False)
+    fits = load_fits()
+    gates = _read_json(gates_path())
+    done = set(reads_table()['tag'].astype(str))
+    listed = read_list()
+    lost = [t for t, pn in zip(listed['tag'], listed['panel']) if t in done and pn == PANEL and load_run(t) is None]
+    if lost:
+        raise RuntimeError(f"{len(lost)} reads done in the reads table did not load: {lost[:5]}; the NFS client may "
+                           f"still hold a cached 'not found': run the score again later, nothing written")
+    pts = _point_entries(fits)
+    chosen = {c['label']: c for c in (gates.get('5_choice') or {}).get('chosen') or []}
+    names = {point_name(BASE, p['label']): (BASE, p['label']) for p in pts}
+    for c in chosen.values():
+        for d in c.get('draws') or []:
+            names[point_name(BASE, d['label'])] = (BASE, d['label'])
+    for f in fits['fits'].values():
+        rec = fit_points(f).get('record') if f['kind'] == 'perm' else None
+        if rec:
+            names[point_name(BASE, rec['label'])] = (BASE, rec['label'])
+    tr = (gates.get('6') or {}).get('points') or []
+    for lab in tr:
+        for ctx in ('L0', 'G', 'K0', 'A1'):
+            names[point_name(ctx, lab)] = (ctx, lab)
+    panels_done = set((gates.get('7') or {}).get('points') or [])
+    eight = [point_name(BASE, lab) for lab in chosen
+             if all(read_tag(BASE, lab, PANEL, w) in done for w in ALL_WIRINGS)]
+    wp = [point_name(BASE, lab) for lab in panels_done
+          if all(read_tag(BASE, lab, pn, w) in done for pn in ('validation2', 'mixtures', 'apl16') for w in ALL_WIRINGS)]
+    co = [point_name(ctx, lab) for lab in tr for ctx in ('F', 'L0', 'G', 'K0', 'A1')] + \
+        (['L0-base', 'G-base', 'K0-base', 'A1-base'] if tr else [])
+    sc = score_points(names, ('T_b', 'T_a', 'S_a', 'all8'), eight, wp, context_base_loaders() if tr else {}, co, log)
+    maps: Dict[str, CellMap] = {}
+    rows = []
+    for p in pts:
+        n = point_name(BASE, p['label'])
+        tc = t_classes(sc, n)
+        f = fits['fits'][p['fit']]
+        if f['cell'] not in maps and (gates.get('5_folds') or {}).get(p['fit']):
+            maps[f['cell']] = cell_map(f['cell'], with_all=False, lock=lock)
+        folds = fold_record(f, maps[f['cell']], lock) if f['cell'] in maps else None
+        ch = chosen.get(p['label'])
+        draws = None
+        if ch:
+            dv = [t_classes(sc, point_name(BASE, d['label']))['T_b']['change'] for d in ch.get('draws') or []]
+            draws = dv if len(dv) == N_LABEL_DRAWS and all(x is not None for x in dv) else None
+        perm = [fits['fits'].get(fit_id(p['cell'], 'perm', t)) for t in PERM_TARGETS]
+        perm_falls = perm_fitted = None
+        if all(q is not None and q['status'] == 'ended' for q in perm):
+            perm_fitted = [q['loss0'] - q['loss'] for q in perm]
+            pf = []
+            for q in perm:
+                rec = fit_points(q).get('record')
+                c_ = t_classes(sc, point_name(BASE, rec['label']))['T_b']['change'] if rec else 0.0
+                pf.append(-c_ if c_ is not None else None)
+            perm_falls = pf if all(x is not None for x in pf) else None
+        guard = sc['eight'].get(n)
+        pan = sc['eight'].get(n) if n in wp else None
+        r = classes_of_point(p, tc, folds, draws, perm_falls, perm_fitted, guard, pan, f['loss0'] - f['loss'])
+        r.update(folds=folds, gains=point_gain_record(p['label']), T_b_se=(tc['T_b'] or {}).get('se'),
+                 change_S_a=tc['S_a']['change'], change_all8=tc['all8']['change'], chosen=bool(ch),
+                 draws_T_b=draws, perm_falls_T_b=perm_falls, perm_fitted=perm_fitted)
+        rows.append(r)
+    # the joint fit adds: where fitted, and on T against half b
+    by_cell = {r['cell']: r for r in rows if r['kind'] == 'record'}
+    joint_adds = None
+    if 'joint' in by_cell and all(s in by_cell for s in SITES):
+        j = by_cell['joint']
+        best = max(SITES, key=lambda s: by_cell[s]['fall_fitted'])
+        jt = j.get('change_T_b')
+        st_ = [by_cell[s].get('change_T_b') for s in SITES]
+        joint_adds = dict(best_site=best, fitted=bool(j['fall_fitted'] - by_cell[best]['fall_fitted'] > BAR),
+                          on_T=(None if jt is None or any(x is None for x in st_) else
+                                bool(-jt - max(-x for x in st_) > BAR)))
+    # the transplants: E187's class against one APL
+    trows = []
+    for lab in tr:
+        one = point_name(BASE, lab)
+        for ctx in ('L0', 'G', 'K0', 'A1'):
+            n, b = point_name(ctx, lab), f'{ctx}-base'
+            v = sc['vals'].get('T_b') or {}
+            if n in v and b in v and one in v and F0.FAMILY in v:
+                c = E187.context_classes(v[n], v[b], v[one], v[F0.FAMILY], sc['co'].get(n, {}), sc['co'].get(b, {}),
+                                         sc['co'].get(one, {}), sc['co'].get(F0.FAMILY, {}), list(T_WIRINGS))
+                trows.append(dict(label=lab, context=ctx, **{k: c[k] for k in ('d_change', 'd_change_se',
+                                                                                'differs_strength',
+                                                                                'differs_coresponse', 'differs')},
+                                  change_context=float(np.mean(list(c['change_context'].values()))),
+                                  change_one=float(np.mean(list(c['change_one'].values())))))
+    # the probes
+    prows = []
+    probes = (_read_json(out_dir() / 'probes.json').get('sites') or {})
+    for site, rec in probes.items():
+        for ctx in LOCAL:
+            pr = probe_record(site, ctx, rec['glomeruli'])
+            if pr is not None:
+                prows.append(pr)
+    any_falls = None
+    trues = [f for f in fits['fits'].values() if f['kind'] == 'true' and f['context'] == BASE]
+    if len(trues) == len(CELLS) and all(f['status'] == 'ended' for f in trues):
+        any_falls = any(falls_where_fitted(f) for f in trues)
+    letter = outcome_of(identity_state(lock) == 'failed', rows, any_falls)
+    counted = next((r for r in rows if r['cell'] == 'counted' and r['kind'] == 'record'), None)
+    letters = dict(e=joint_adds, f=(True if any(t['differs'] for t in trows if t['context'] in ('L0', 'G', 'K0'))
+                                    or any(p_['differs'] for p_ in prows) else None if not trows else False),
+                   g=[r['label'] for r in rows if r.get('holds_on_T') and r.get('passes_guard') is False],
+                   h=None if counted is None else counted.get('holds_on_T'),
+                   i=[r['label'] for r in rows if r.get('permuted_fitted_as_far')],
+                   j=[t['label'] for t in trows if t['context'] == 'A1' and t['change_context'] < -BAR])
+    decided = [r for r in rows if r['chosen']]
+    step7 = None
+    if gates.get('5_choice') is not None and all(r['holds_on_odors'] is not None and r['specific'] is not None
+                                                 and r['passes_guard'] is not None for r in decided):
+        step7 = [r['label'] for r in decided if r['holds_on_T'] and r['holds_on_odors'] and r['specific']
+                 and r['passes_guard']]
+    res = dict(lock_sha256=lock['sha256'], time=_now(), host=_host(), classes=CLASSES, outcomes=OUTCOMES,
+               identity=identity_state(lock), outcome=letter, letters=letters, joint_adds=joint_adds,
+               step7_candidates=step7, points=rows, transplants=trows, probes=prows, level=sc['level'],
+               common=sc['common'], eight={k: {kk: vv for kk, vv in v.items() if kk != 'all_eight'}
+                                           for k, v in sc['eight'].items()},
+               fits={f: dict(status=v['status'], loss0=v['loss0'], loss=v['loss'], k=v['k'], ended=v.get('ended'))
+                     for f, v in fits['fits'].items()}, **_commits())
+    if rows:
+        _write_csv(pd.DataFrame(rows), 'score_points.csv')
+    if trows:
+        _write_csv(pd.DataFrame(trows), 'score_transplants.csv')
+    if prows:
+        _write_csv(pd.DataFrame(prows), 'score_probes.csv')
+    _write_json(out_dir() / 'score.json', res)
+    log(f"E190 score: outcome {letter['letter']} ({letter['why']}); {len(rows)} points, {len(trows)} transplants, "
+        f"{len(prows)} probes; beside {letters}")
+    return res
+
+
+def piece2_amendment() -> dict:
+    """Piece 2's amendment (written over the lock before any read of the fits): the fits' readings of the entry where
+    it is silent (PIECE2_OPEN_POINTS), the counted cell's profiles' inputs, the read list's steps of the fits, the fit
+    ids and the labels' forms."""
+    E184 = _e184()
+    return dict(
+        id=PIECE2_ID, words=("piece 2: the fits (the step solver, the secant update, the advance, the wall and the "
+                             "guarded step), the controls, the transplants, the panels and the score"),
+        open_points=list(PIECE2_OPEN_POINTS), counted_cell=counted_cell_inputs(),
+        counted_profiles=list(COUNTED_PROFILES), counted_weight={k: list(v) for k, v in COUNTED_WEIGHT.items()},
+        fit_steps=FIT_STEP, perm_targets={t: list(E184.PERM_SETS[i]) for i, t in enumerate(PERM_TARGETS)},
+        fit_ids="'<cell>' (true, one APL), '<cell>-pA' / '-pB' (odor-permuted flies), '<cell>-x<i>' (without fold i), "
+                "'<context>-<cell>' (a context's own fit, by amendment)",
+        labels=dict(step="E190f-<fit>-s<k>-<candidate>-x<size>", guarded='E190g-<fit>-x<size>',
+                    fold='E190d-<fit>-f<i>-x<size>', draw='E190l-<point without E190f->-d<j>',
+                    files="'<label>-<site>' a site with gains"),
+        candidates=dict(gain_cell=['ridge', 'free'], counted_cell=['lsq'], perm_fit=['free']),
+        gates=dict(step4="each ended true fit's points (of record, the ridge's, the guarded) on T against half b",
+                   step5=("the folds of every true fit that falls where fitted; the joint cell's two fits to "
+                          "odor-permuted flies once its true fit ends, with their points of record on T; once every "
+                          "true fit ended and every point is read on T, at most three points that hold on T (one a "
+                          "cell, the largest falls on T against half a) with five label draws each on T and, for a "
+                          "cell other than the joint one, its two fits to odor-permuted flies"),
+                   step6=PIECE2_OPEN_POINTS[10]['chosen'],
+                   step7=("validation2, the mixtures and the APL16 input on the eight wirings for at most two points "
+                          "the score names (hold on T and on odors, specific, pass the guard)")),
+        time=_now(), host=_host())
+
+
+def write_piece2_amendment() -> dict:
+    """Writes piece 2's amendment over the committed lock (refused once written)."""
+    lock = require_lock()
+    if f'{AMENDMENT_PREFIX}{PIECE2_ID}' in lock:
+        raise RuntimeError("piece 2's amendment is in the lock already")
+    return write_amendment(piece2_amendment())
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--part', required=True,
-                    choices=('lock', 'step0', 'identity', 'plan', 'list', 'read', 'advance', 'score'))
+                    choices=('lock', 'amend-p2', 'step0', 'identity', 'plan', 'list', 'read', 'advance', 'score'))
     ap.add_argument('--which', nargs='*', default=list(IDENTITIES), choices=IDENTITIES, help='--part identity: which')
     ap.add_argument('--step0', nargs='*', default=['guard', 'folds', 'cells', 'map'],
                     choices=('guard', 'folds', 'cells', 'map'), help='--part step0: which parts')
@@ -1840,6 +3377,9 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     if a.part == 'lock':
         write_lock()
         print(f'{LOCK_COPY.name}: sha256 {_sha256_file(LOCK_COPY)} (commit it before any read)', flush=True)
+    elif a.part == 'amend-p2':
+        write_piece2_amendment()
+        print(f'{LOCK_COPY.name}: sha256 {_sha256_file(LOCK_COPY)} (commit it before any read of the fits)', flush=True)
     elif a.part == 'step0':
         part_step0(parts=a.step0)
     elif a.part == 'identity':

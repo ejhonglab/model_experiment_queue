@@ -278,3 +278,240 @@ def test_the_lock_folds_are_e184s():
     odors = [f'o{i}' for i in range(17)]
     f = E184.fold_odors(odors)
     assert [len(x) for x in f] == [5, 4, 4, 4] and sorted(sum(f, [])) == sorted(odors)
+
+
+# ---------------------------------------------------------------------------
+# piece 2: the solves, the secant update, the steps, the wall, the draws, the classes and the outcome
+
+FREE = [f'g{i:02d}' for i in range(36)]
+
+
+@pytest.fixture
+def planted_free(monkeypatch):
+    monkeypatch.setattr(M, 'free_glomeruli', lambda: list(FREE))
+    return FREE
+
+
+def _site_cell(cell='kcapl', n_odors=12, per=5, seed=7, scale=0.08):
+    """A planted site cell: entries by odor, a linear map, the family's residuals at a planted optimum inside the box,
+    and two sets' worth of permuted residuals."""
+    rng = np.random.default_rng(seed)
+    odors = [(f'o{i}',) for i in range(n_odors) for _ in range(per)]
+    n = len(odors)
+    A = rng.normal(size=(n, 36)) * scale
+    x_true = rng.uniform(-0.8, 0.8, 36)
+    r0 = -A @ x_true
+    perms = {i: rng.permutation(r0) for i in range(20)}
+    CM = M.CellMap(cell=cell, context='F', names=[f'{cell}:{g}' for g in FREE], to_gains=M.site_block(cell, FREE),
+                   A=A, r0=r0, r0_perm=perms, odors=odors, stage=np.array(['kc_soma'] * n), stages=('kc_soma',))
+    return CM, x_true
+
+
+def test_one_free_step_reaches_the_planted_optimum(planted_free):
+    CM, x_true = _site_cell()
+    c = M.solve_candidates(CM, np.zeros(36), np.atleast_2d(CM.r0), CM.A, 'true', scale_of=lambda s, sc, r: 1.0)
+    assert set(c) == {'ridge', 'free'}
+    assert np.allclose(c['free']['x'], x_true, atol=1e-6)
+    pts = M.candidate_points(CM, np.zeros(36), c)
+    assert sorted(pts['free']) == [0.5, 1.0, 2.0]
+    assert np.allclose(pts['free'][1.0], x_true, atol=1e-6)
+    assert np.all(np.abs(pts['free'][2.0]) <= M.S_MAX + 1e-12)
+    perm = M.solve_candidates(CM, np.zeros(36), M.target_r0(CM, 'pA'), CM.A, 'perm', scale_of=lambda s, sc, r: 1.0)
+    assert set(perm) == {'free'}
+
+
+def test_the_free_step_is_scaled_site_by_site(planted_free):
+    CM, _ = _site_cell()
+    CM.cell = 'joint'
+    CM.to_gains = np.hstack([M.site_block(s, FREE) for s in M.SITES])
+    CM.names = [f'{s}:{g}' for s in M.SITES for g in FREE]
+    step = np.concatenate([np.full(36, 0.1 * (i + 1)) * np.linspace(-1, 1, 36) for i in range(5)])
+    seen = {}
+
+    def scale_of(site, sc, r):
+        seen[site] = len(sc)
+        return 2.0 if site == 'aplkc' else 1.0
+    x, rec = M.free_step_scale(CM, step, scale_of=scale_of)
+    assert sorted(seen) == sorted(M.SITES) and set(seen.values()) == {36}
+    i = M.SITES.index('aplkc')
+    assert np.allclose(x[i * 36:(i + 1) * 36], 2.0 * step[i * 36:(i + 1) * 36])
+    assert np.allclose(x[:36], step[:36])
+
+
+def test_the_secant_update_returns_the_simulated_change_and_the_next_step_improves(planted_free):
+    CM, x_true = _site_cell(scale=0.2)
+
+    def r_of(x):                       # a saturating model: the map is the Jacobian at 0 only
+        return CM.r0 + CM.A @ (x / (1.0 + 0.6 * np.abs(x)))
+    one = lambda s, sc, r: 1.0
+    c1 = M.solve_candidates(CM, np.zeros(36), np.atleast_2d(r_of(np.zeros(36))), CM.A, 'true', scale_of=one)
+    x1 = M.clip_box(CM, c1['free']['x'])
+    dr = r_of(x1) - r_of(np.zeros(36))
+    A1 = M.apply_secant(CM.A, x1, dr)
+    assert np.allclose(A1 @ x1, dr)
+    l1 = float(np.linalg.norm(r_of(x1)))
+    c2 = M.solve_candidates(CM, x1, np.atleast_2d(r_of(x1)), A1, 'true', scale_of=one)
+    best = min(float(np.linalg.norm(r_of(p))) for p in M.candidate_points(CM, x1, c2)['free'].values())
+    assert best < l1
+
+
+def test_a_folds_solve_never_sees_its_odors_entries(planted_free):
+    CM, _ = _site_cell()
+    one = lambda s, sc, r: 1.0
+    a = M.solve_candidates(CM, np.zeros(36), np.atleast_2d(CM.r0), CM.A, 'true', ['o1', 'o4'], scale_of=one)
+    r = CM.r0.copy()
+    hit = np.array([o[0] in ('o1', 'o4') for o in CM.odors])
+    r[hit] += 5.0
+    b = M.solve_candidates(CM, np.zeros(36), np.atleast_2d(r), CM.A, 'true', ['o1', 'o4'], scale_of=one)
+    for k in ('ridge', 'free'):
+        assert np.allclose(a[k]['x'], b[k]['x'])
+    assert a['ridge']['lam'] == b['ridge']['lam']
+
+
+def _decide(CM, fit, losses_by_label):
+    """Planted values: each point's residuals scaled so that its loss is the one given."""
+    vals = {}
+    for p in M.step_labels(fit['steps'][-1]):
+        v = CM.r0 / np.linalg.norm(CM.r0) * losses_by_label(p)
+        vals[p['label']] = dict(v=v)
+    return M.decide_step(fit, CM, CM.A, None, vals, residuals_of=lambda cm, v, t: np.atleast_2d(v))
+
+
+def test_a_fits_steps_accept_and_end(planted_free):
+    CM, _ = _site_cell()
+    fit = M.new_fit('kcapl', 'kcapl', 'true', 'true', CM)
+    l0 = fit['loss0']
+    rows = M.list_step(fit, CM, CM.A, np.atleast_2d(CM.r0), scale_of=lambda s, sc, r: 1.0)
+    assert len(rows) == 24 and fit['k'] == 1 and {r['step'] for r in rows} == {'fit'}
+    assert {r['wiring'] for r in rows} == set(M.S_WIRINGS)
+    _, _, why = _decide(CM, fit, lambda p: l0 - (0.05 if p['label'].endswith('free-x1') else 0.01))
+    assert fit['status'] == 'ready' and fit['steps'][0]['accepted'].endswith('free-x1')
+    assert np.isclose(fit['loss'], l0 - 0.05) and 'next step' in why
+    M.list_step(fit, CM, CM.A, np.atleast_2d(fit['R']), scale_of=lambda s, sc, r: 1.0)
+    _decide(CM, fit, lambda p: fit['loss'] - (0.004 if p['label'].endswith('ridge-x0p5') else -0.01))
+    assert fit['status'] == 'ended' and 'under 0.005' in fit['ended']
+    fit2 = M.new_fit('aplkc', 'aplkc', 'true', 'true', CM)
+    M.list_step(fit2, CM, CM.A, np.atleast_2d(CM.r0), scale_of=lambda s, sc, r: 1.0)
+    _decide(CM, fit2, lambda p: fit2['loss0'] + 0.01)
+    assert fit2['status'] == 'ended' and fit2['ended'] == 'no simulated point lowered the loss'
+    assert M.falls_where_fitted(fit2) is False
+    assert M.falls_where_fitted(fit) is True
+
+
+def test_a_perm_fit_takes_two_steps_at_most(planted_free):
+    CM, _ = _site_cell()
+    fit = M.new_fit('kcapl-pA', 'kcapl', 'perm', 'pA', CM)
+    for k in (1, 2):
+        rows = M.list_step(fit, CM, CM.A, np.atleast_2d(fit.get('R', M.target_r0(CM, 'pA'))),
+                           scale_of=lambda s, sc, r: 1.0)
+        assert len(rows) == 12 and {r['step'] for r in rows} == {'perm'}
+        cur = fit['loss']
+        _decide(CM, fit, lambda p: cur - 0.05)
+    assert fit['status'] == 'ended' and fit['ended'] == '2 steps'
+
+
+def test_the_points_and_the_wall(planted_free):
+    fit = dict(loss0=1.0, status='ended', steps=[
+        dict(k=1, labels={'ridge': {'1': dict(label='r1')}, 'free': {'1': dict(label='f1')}},
+             losses={'r1': 0.95, 'f1': 0.9}, inside={'r1': True, 'f1': False}),
+        dict(k=2, labels={'ridge': {'1': dict(label='r2')}, 'free': {'1': dict(label='f2')}},
+             losses={'r2': 0.97, 'f2': 0.88}, inside={'r2': True, 'f2': False})],
+        guarded=dict(losses={'g1': 0.93}, inside={'g1': True}))
+    p = M.fit_points(fit)
+    assert p['record']['label'] == 'f2' and p['ridge']['label'] == 'r1' and p['guarded']['label'] == 'g1'
+    ref = dict(ceiling={'a': 1.0, 'b': 2.0})
+    assert M.inside_wall({'a_error': 1.0, 'b_error': 1.5}, ref)
+    assert not M.inside_wall({'a_error': 1.01, 'b_error': 1.5}, ref)
+
+
+def test_the_guarded_solution_holds_the_wall(planted_free):
+    CM, x_true = _site_cell()
+    rng = np.random.default_rng(2)
+    n2 = 20
+    CM.A_all = rng.normal(size=(n2, 36)) * 0.1
+    CM.stage_all = np.array(['a'] * 10 + ['b'] * 10)
+    ra = rng.normal(size=n2) * 0.05
+    free = M.solve_candidates(CM, np.zeros(36), np.atleast_2d(CM.r0), CM.A, 'true', scale_of=lambda s, sc, r: 1.0)
+    pred_free = {s: float(np.sqrt(2 * np.sum((ra + CM.A_all @ free['free']['x'])[CM.stage_all == s] ** 2)))
+                 for s in 'ab'}
+    ceiling = {s: 0.5 * pred_free[s] for s in 'ab'}
+    g = M.guarded_solution(CM, CM.A, CM.A_all, np.atleast_2d(CM.r0), ra, np.zeros(36), ceiling)
+    assert g['met'] and all(g['predicted'][s] <= ceiling[s] + 1e-6 for s in 'ab')
+    assert g['loss_pred'] < g['loss0_pred']
+
+
+def test_the_label_draws_keep_e188s_rule(planted_free):
+    rng = np.random.default_rng(5)
+    g = np.zeros(180)
+    g[:36] = rng.normal(size=36)
+    g[72:108] = rng.normal(size=36)
+    d = M.label_draws(g, 36)
+    assert len(d) == M.N_LABEL_DRAWS and [x['seed'] for x in d] == sorted(x['seed'] for x in d)
+    for x in d:
+        assert abs(x['r']) <= M.DRAW_BAND
+        y = np.asarray(x['gains']).reshape(5, 36)
+        G = g.reshape(5, 36)
+        for s in range(5):
+            assert np.array_equal(y[s], G[s][x['perm']])
+
+
+def test_point_files_round_trip_their_gains(planted_free):
+    rng = np.random.default_rng(9)
+    g = np.zeros(180)
+    g[36:72] = rng.uniform(-1, 1, 36)
+    g[144:150] = 0.3
+    rows = M.point_rows('E190f-joint-s1-free-x1', g, 'fit', M.S_WIRINGS, 'fit', cell='joint')
+    assert len(rows) == 4 and sorted(json.loads(rows[0]['profiles'])) == ['boutonapl', 'kcapl']
+    assert np.allclose(M.row_gains(rows[0]), g)
+
+
+def test_the_counted_cells_profiles(planted_free):
+    rng = np.random.default_rng(1)
+    cl = {s: {g: float(v) for g, v in zip(FREE, rng.normal(size=36))} for s in M.SITES}
+    P, names = M.counted_cell_profiles(FREE, cl, {g: float(i) for i, g in enumerate(FREE)},
+                                       {g: float(np.log(20 + i)) for i, g in enumerate(FREE)})
+    assert P.shape == (180, 15) and len(names) == 15 and names[0] == 'aplbouton:counted'
+    for j in range(15):
+        col = P[:, j]
+        nz = col[np.abs(col) > 0]
+        assert len(nz) == 36 and abs(nz.mean()) < 1e-12 and abs(nz.std() - 1.0) < 1e-12
+
+
+def _p(label='p', cell='kcapl', fall=0.03, kind='record'):
+    return dict(label=label, fit=cell, cell=cell, kind=kind, fall_fitted=fall)
+
+
+def _tc(b=-0.03, a=-0.03, holds=True):
+    return dict(T_b=dict(change=b), T_a=dict(change=a), holds_on_T=holds)
+
+
+def test_the_classes_and_the_outcome_on_planted_tables():
+    good = M.classes_of_point(_p(), _tc(), dict(holds=True), [0.0, 0.01, -0.005, 0.02, 0.0], [0.0, -0.005],
+                              [0.01, 0.02], dict(improves=True, cls='improves'), dict(cls='holds'), 0.03)
+    assert good['improves_and_holds'] is True and good['specific'] is True and good['beyond_permuted'] is True
+    assert good['permuted_fitted_as_far'] is False
+    assert M.outcome_of(False, [good], True)['letter'] == 'a'
+    meg = M.classes_of_point(_p(), _tc(), dict(holds=False), None, None, None, None, None, 0.03)
+    assert meg['megamat_only'] is True and meg['megamat_only_fails'] == ['holds_on_odors']
+    assert M.outcome_of(False, [meg], True)['letter'] == 'b'
+    wf = M.classes_of_point(_p(), _tc(b=0.01, holds=False), None, None, None, None, None, None, 0.03)
+    assert wf['where_fitted_only'] is True
+    assert M.outcome_of(False, [wf], True)['letter'] == 'c'
+    assert M.outcome_of(False, [], False)['letter'] == 'd'
+    assert M.outcome_of(True, [good], True)['letter'] == 'z'
+    wait = M.classes_of_point(_p(), _tc(), None, None, None, None, None, None, 0.03)
+    assert wait['improves_and_holds'] is None and M.outcome_of(False, [wait], None)['letter'] is None
+    nospec = M.classes_of_point(_p(), _tc(b=-0.03), dict(holds=True), [-0.02, -0.03, -0.025, 0.0, -0.04], None, None,
+                                None, None, 0.03)
+    assert nospec['specific'] is False
+
+
+def test_the_fold_keep_rule(planted_free, monkeypatch):
+    CM, _ = _site_cell(n_odors=4)
+    monkeypatch.setattr(M, 'point_residuals', lambda cm, v, t: np.atleast_2d(v))
+    folds = [['o0'], ['o1'], ['o2'], ['o3']]
+    r1 = CM.r0 * 0.5
+    keep = M.fold_keep(CM, folds, {i: CM.r0 * 0.7 for i in range(4)}, r1)
+    assert np.isclose(keep['keep_share'], 0.3 / 0.5) and keep['holds'] is True
+    keep = M.fold_keep(CM, folds, {i: CM.r0 * 0.9 for i in range(4)}, r1)
+    assert keep['holds'] is False
