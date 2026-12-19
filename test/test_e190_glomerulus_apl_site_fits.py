@@ -542,6 +542,25 @@ def test_one_advance_at_a_time():
     assert not (M.out_dir() / M.ADVANCE_LOCK).exists()
 
 
+def test_a_stale_advance_lock_with_its_holder_is_taken():
+    import os
+    import time
+    d = M.out_dir() / M.ADVANCE_LOCK
+    d.mkdir()
+    M._write_json(d / 'holder.json', dict(host='gone', pid=1, time='long ago'))
+    old = time.time() - M.ADVANCE_STALE_S - 60
+    os.utime(d, (old, old))
+    with M.advance_guard():
+        assert M._read_json(d / 'holder.json')['host'] == M._host()
+    assert not d.exists()
+    d.mkdir()
+    M._write_json(d / 'holder.json', dict(host='here', pid=1, time='now'))
+    with pytest.raises(RuntimeError):
+        with M.advance_guard():
+            pass
+    assert M._read_json(d / 'holder.json')['host'] == 'here'
+
+
 def test_a_lane_at_an_older_lock_accepts_the_shared_copy_amended(monkeypatch, tmp_path):
     _plant_lock(monkeypatch, tmp_path, dict(experiment=M.EXPERIMENT, reads=dict(step1=[1, 2]), time='t'))
     old = M.LOCK_COPY.read_text()

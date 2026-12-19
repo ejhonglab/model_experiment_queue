@@ -3200,7 +3200,7 @@ ADVANCE_STALE_S = 4 * 3600
 @contextlib.contextmanager
 def advance_guard():
     """One advance (or score) at a time over every host: mkdir of results/.../advance.lock (atomic on NFS), removed
-    after; one older than four hours is taken as stale."""
+    after; one older than four hours is taken as stale (its holder.json removed first, then the folder)."""
     d = out_dir() / ADVANCE_LOCK
     try:
         d.mkdir()
@@ -3208,6 +3208,7 @@ def advance_guard():
         age = time.time() - d.stat().st_mtime
         if age < ADVANCE_STALE_S:
             raise RuntimeError(f'{d} is held ({age / 60:.0f} min old): another advance or score runs')
+        (d / 'holder.json').unlink(missing_ok=True)
         d.rmdir()
         d.mkdir()
     _write_json(d / 'holder.json', dict(host=_host(), pid=os.getpid(), time=_now()))
