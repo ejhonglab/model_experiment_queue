@@ -321,3 +321,17 @@ What a2 adds: APL as equal compartments of the hemibrain's APL arbor (halves, th
 their twelve cells, 64 merged neighbourhoods, the lineages' parts), read with no gain; the joint per-glomerulus fit made
 again inside the quadrants; one gain per compartment fitted in the halves, thirds and quadrants; the odor folds for
 every fit, carried to coupled and merged units. It is about 610 reads expected, 1,020 at most, and the cap goes to 3,400.
+
+## 2026-12-18 18:2x, Tom (atlas's terminal): nonlinear maps from APL's activity to its inhibition (E191), second; the olfsysm option approved
+
+Tom asked in atlas's terminal: "perhaps in a follow up experiment after E190, but can a planner come up with possible
+non-linear functions that might make sense to map the APL activity (within all the same compartment options, including
+the coarse grained options) to effective inhibition (idk maybe cooperativity in vescicle release or something)? my boss
+is convinced that if her original idea doesn't pan out, something like this might explain it, so we should probably
+also check some mechanisms like that". A Fable subagent spawned from atlas (claude-fable-5-2, 17:54) planned it.
+
+Asked with the plan, Tom answered "Yes, second (Recommended)" to queuing it directly behind E190, and "Yes, add it
+(Recommended)" to a new olfsysm option: a curve on each APL unit's potential before its weights (cooperative, bounded and
+saturating release), at the claws and at the boutons, off by default, with every existing output unchanged and tested
+so. That is an olfsysm change, his or Yang's to decide (2026-12-08). It is written in a worktree of olfsysm, and hosts
+take the new build only with their lanes stopped at a read boundary.
