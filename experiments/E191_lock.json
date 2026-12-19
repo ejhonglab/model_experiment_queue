@@ -5931,5 +5931,294 @@
  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
  "al_analysis_dirty": false,
  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
- "hong2p_dirty": false
+ "hong2p_dirty": false,
+ "amendment_b": {
+  "id": "b",
+  "words": "E191's piece B: the gated reads' rules and the score's choices, before any gated read",
+  "gated_curves": {
+   "T67": {
+    "n": 1.0,
+    "ceiling": "inf",
+    "thr": 0.67
+   },
+   "P1p5": {
+    "n": 1.5,
+    "ceiling": "inf",
+    "thr": 0.0
+   },
+   "P3": {
+    "n": 3.0,
+    "ceiling": "inf",
+    "thr": 0.0
+   },
+   "P6": {
+    "n": 6.0,
+    "ceiling": "inf",
+    "thr": 0.0
+   },
+   "S1p33": {
+    "n": 1.0,
+    "ceiling": 1.3333333333333333,
+    "thr": 0.0
+   },
+   "S4": {
+    "n": 1.0,
+    "ceiling": 4.0,
+    "thr": 0.0
+   },
+   "S8": {
+    "n": 1.0,
+    "ceiling": 8.0,
+    "thr": 0.0
+   },
+   "H1p5": {
+    "n": 4.0,
+    "ceiling": 1.5,
+    "thr": 0.0
+   },
+   "H3": {
+    "n": 4.0,
+    "ceiling": 3.0,
+    "thr": 0.0
+   },
+   "H4": {
+    "n": 4.0,
+    "ceiling": 4.0,
+    "thr": 0.0
+   }
+  },
+  "one_number_maps": {
+   "P2": [
+    "P1p5",
+    "P3",
+    "P6"
+   ],
+   "P4": [
+    "P1p5",
+    "P3",
+    "P6"
+   ],
+   "S": [
+    "S1p33",
+    "S4",
+    "S8"
+   ],
+   "H": [
+    "H1p5",
+    "H3",
+    "H4"
+   ]
+  },
+  "gated_contexts": {
+   "ZH1": {
+    "start": "F",
+    "kind": "zone",
+    "words": "the family with APL as the calyx's compartments H1 (amendment a2)",
+    "partition": "ZH1",
+    "partition_sha256": "bb3b392644af7a0896e726eb7b25f3390cdf434cf1379040099435810ca0c51d"
+   },
+   "ZD2r1": {
+    "start": "F",
+    "kind": "zone",
+    "words": "the family with APL as the arbor's units dealt at random into 2 equal compartments, draw 1 (amendment a2)",
+    "partition": "ZD2r1",
+    "partition_sha256": "e4dc0effa7a3f1e98fa52454cb6658833c8dfcf9615f90a2371b21acb6392619"
+   },
+   "ZD2r2": {
+    "start": "F",
+    "kind": "zone",
+    "words": "the family with APL as the arbor's units dealt at random into 2 equal compartments, draw 2 (amendment a2)",
+    "partition": "ZD2r2",
+    "partition_sha256": "57db1c63601fc01e681f56f8df082e9939954bd85f51106c2e21fc74d69db3ea"
+   },
+   "ZD2r3": {
+    "start": "F",
+    "kind": "zone",
+    "words": "the family with APL as the arbor's units dealt at random into 2 equal compartments, draw 3 (amendment a2)",
+    "partition": "ZD2r3",
+    "partition_sha256": "340ed91e2c731d9a9df4f9d32a209e1d0cfbb8bae61eb4f8c82942b9ad610b42"
+   },
+   "ZD3r1": {
+    "start": "F",
+    "kind": "zone",
+    "words": "the family with APL as the arbor's units dealt at random into 3 equal compartments, draw 1 (amendment a2)",
+    "partition": "ZD3r1",
+    "partition_sha256": "e06e4b4015de6d945797eb540731efba28589c015a3e682762a839f52d6a3c5f"
+   },
+   "ZD3r2": {
+    "start": "F",
+    "kind": "zone",
+    "words": "the family with APL as the arbor's units dealt at random into 3 equal compartments, draw 2 (amendment a2)",
+    "partition": "ZD3r2",
+    "partition_sha256": "223da6170796eb4d02bdecd8ebef84650fa247b9ec1ce4214acffa95b5f4fb85"
+   },
+   "ZD3r3": {
+    "start": "F",
+    "kind": "zone",
+    "words": "the family with APL as the arbor's units dealt at random into 3 equal compartments, draw 3 (amendment a2)",
+    "partition": "ZD3r3",
+    "partition_sha256": "da44c3b327c9d21dfabcecdd3738be7a6ac77427d6a9347c839b1024199cfb1c"
+   },
+   "ZD4r1": {
+    "start": "F",
+    "kind": "zone",
+    "words": "the family with APL as the arbor's units dealt at random into 4 equal compartments, draw 1 (amendment a2)",
+    "partition": "ZD4r1",
+    "partition_sha256": "6dc7edb4bc2936c54c0e7eb0ecd853a1458c34db9793e8af1931d942c0c3279c"
+   },
+   "ZD4r2": {
+    "start": "F",
+    "kind": "zone",
+    "words": "the family with APL as the arbor's units dealt at random into 4 equal compartments, draw 2 (amendment a2)",
+    "partition": "ZD4r2",
+    "partition_sha256": "6811ef318419ef735eaaa5b02dff18371794a84047c84b179d65c595cdcfc895"
+   },
+   "ZD4r3": {
+    "start": "F",
+    "kind": "zone",
+    "words": "the family with APL as the arbor's units dealt at random into 4 equal compartments, draw 3 (amendment a2)",
+    "partition": "ZD4r3",
+    "partition_sha256": "25626f50b660eefca2b117458e0b14042dc1a4494a4ed4c3c413f99b6df187f2"
+   },
+   "ZD12r1": {
+    "start": "F",
+    "kind": "zone",
+    "words": "the family with APL as the arbor's units dealt at random into 12 equal compartments, draw 1 (amendment a2)",
+    "partition": "ZD12r1",
+    "partition_sha256": "67b803ea2fa59362e8bcfd4565a0f6bace6f5b6ad88f01f4adcdd8fa48262b81"
+   },
+   "ZD12r2": {
+    "start": "F",
+    "kind": "zone",
+    "words": "the family with APL as the arbor's units dealt at random into 12 equal compartments, draw 2 (amendment a2)",
+    "partition": "ZD12r2",
+    "partition_sha256": "ecc699396c2e0edea95cdfa09da1ed3bc144806847d2088460ff748e59581e50"
+   },
+   "ZD12r3": {
+    "start": "F",
+    "kind": "zone",
+    "words": "the family with APL as the arbor's units dealt at random into 12 equal compartments, draw 3 (amendment a2)",
+    "partition": "ZD12r3",
+    "partition_sha256": "0012f0d2cc2e24da0bcc7dae61310ab60bfc54611386bbb98c4959b5606396f0"
+   },
+   "ZD64r1": {
+    "start": "F",
+    "kind": "zone",
+    "words": "the family with APL as the arbor's units dealt at random into 64 equal compartments, draw 1 (amendment a2)",
+    "partition": "ZD64r1",
+    "partition_sha256": "86e104c83c9a05879bd902269f5ad9171a977841028bf22a3c550ec213226442"
+   },
+   "ZD64r2": {
+    "start": "F",
+    "kind": "zone",
+    "words": "the family with APL as the arbor's units dealt at random into 64 equal compartments, draw 2 (amendment a2)",
+    "partition": "ZD64r2",
+    "partition_sha256": "13dd23a988dba8844596cf1869a21ce1313348b4d20836675ee69a980752ea4c"
+   },
+   "ZD64r3": {
+    "start": "F",
+    "kind": "zone",
+    "words": "the family with APL as the arbor's units dealt at random into 64 equal compartments, draw 3 (amendment a2)",
+    "partition": "ZD64r3",
+    "partition_sha256": "42ab2a4efce6ce75b38fb14ac9b3014e72f9374618db3a57c8398d60a53daa88"
+   },
+   "L1": {
+    "start": "F",
+    "kind": "coupled",
+    "words": "L0's units at coupling 1 (E162's U1; E190's a1 build, `build_coupled`)"
+   },
+   "A1ZQ4": {
+    "start": "A1",
+    "kind": "zone",
+    "words": "the fitted model with APL as ZQ4's compartments (A1's build, a2's merged tables, zero coupling)",
+    "partition": "ZQ4",
+    "partition_sha256": "fe21d0d8da8735b2f6b1150a54606d4aae614aef050d6b580663cc780934502f"
+   },
+   "A1ZK64": {
+    "start": "A1",
+    "kind": "zone",
+    "words": "the fitted model with APL as ZK64's compartments (A1's build, a2's merged tables, zero coupling)",
+    "partition": "ZK64",
+    "partition_sha256": "9b17ddfd82a037a7ae8b2e696a35938af38e404a5e4e8878cfc801ace9053b31"
+   },
+   "A1L0": {
+    "start": "A1",
+    "kind": "unit_tables",
+    "words": "the fitted model with APL as the 529 uncoupled arbor units (A1's build, E162's tables through E185's set_units, as a2's Zunits identity reads L0)"
+   }
+  },
+  "frozen": "FZ<map>-<site>: the arm's curve in its own read in the compartment context, on the same wiring, as a gain by compartment under linear APL: ln of the mean over megamat's odors of the curve's output over the mean of the potential (APL on, the response window), within +-ln 4, through a2's zone_weights (APL->claw for c, APL->bouton for b)",
+  "panel_reference": "on a panel other than megamat, the context's base on that panel over megamat's odors in it (the APL16 input's twelve), or over all its odors where it has none",
+  "gates": {
+   "other_wirings": {
+    "rule": "opened by the arms that fall on T against both halves (not at a bound), at most four, the largest falls on T against half b first: each arm on S's four wirings, with its context's base on a wiring of S where none is saved (ZC12's three; E191 reads them)",
+    "reads": 19
+   },
+   "place": {
+    "rule": "opened by the arms in a compartment context whose change differs from the same arm's under one APL ('a compartment changes what the map does'), at most two, the largest differences on T against half b first: the arm in the three random partitions of its partition's size (a2's ZD<n>r1 to r3) on T, with their bases where E190 has none; a curve's frozen version (FZ<map>-<site>: its own read's curve averaged over odors as a gain by compartment under linear APL, at its sites) on T; an arm in ZH2 also in ZH1",
+    "reads": 64
+   },
+   "coupled_units": {
+    "rule": "opened by the arms that move megamat in L0, at most three, the largest changes first: the arm in L1 on T (E162's U1 its base)",
+    "reads": 12
+   },
+   "fitted_model_in_compartments": {
+    "rule": "opened by the arms that fall at the fitted model under one APL or fall in a context at the family, at most three (the largest falls first; an arm by its map and site): the bases and the arms in A1ZQ4, A1ZK64 and A1L0 on T",
+    "reads": 48
+   },
+   "release_threshold": {
+    "rule": "opened by a P arm (P2, P4) that moves megamat: at the one that moved it most (the largest change on T against half b in size), T67 (n 1, threshold 0.67 of the reference) at its site in its context on T",
+    "reads": 4
+   },
+   "one_number_fitted": {
+    "rule": "opened by the arms that fall and also hold on odors left out, at most two (not the gain, which has no number): the three more values of its number (P: n 1.5, 3, 6; S: ceilings 4/3, 4, 8; H: ceilings 1.5, 3, 4) at its site in its context on the eight wirings, with the context's bases on S where none is saved; the value chosen on S against half a, read on T against half b (the score)",
+    "reads": 48
+   },
+   "confirmation": {
+    "rule": "opened by the arms that pass every class before it (falls, not at a stage's cost, holds on odors left out, beyond the chance of the grid, passes the guard, below the family in a local context), at most two: under one APL the arm on validation2, the mixtures and the APL16 input on T (the reference the family's run on that panel over megamat's odors in it, or all its odors where it has none); in a local context, and E98's stimuli on the hemibrain wiring, the read path is written when the gate opens (refused until then)",
+    "reads": 62
+   }
+  },
+  "read_list": "read_list_gated.csv",
+  "score": [
+   "An arm's change is from its context's base on the same wirings and flies, the mean over T of the per-wiring stage errors (E189's reading_scores); 'moves' needs both halves beyond the bar and twice the standard error, in one direction (a2's change_class).",
+   "'At a stage's cost' reads each stage's change on T against half b against E190's stage bars (the PN dendrites' 0.045 beside the entry's three; APL acts after them, so theirs does not move).",
+   "The folds by choice and the chance of the grid read every wiring's own weighted residuals (E184's residuals of its strength entries against the half's references, as its stage error) and take the mean over T of each wiring's root of the sum of squares over the entries in question; an entry belongs to a fold when one of its odors is the fold's. A context's choice is among the arms read there; 'holds on odors left out' and 'beyond the chance of the grid' are the context's, and an arm carries them only where it is the arm chosen on all odors against half a (otherwise None, it is not the context's choice).",
+   "E35's spread of the suppression across the APL16 odors (the SD of log(response fraction with APL off over APL on, the latter floored at half a KC of 1732)) for each wave A read beside the family's APL16 run on the wiring and the flies' (kcq.apl_effect's fractions in baseline-noise units); (h) 'evens' when it is below the family's on three or more of T's four wirings, 'inside every band' when no wave A read of the arm has a realism flag.",
+   "The share of APL's inhibition at the boutons: E94's claw_loss_shares on each read's saved window means (the family's 0.71). The share of APL's inhibition in the first 150 ms is not read: the saved runs hold window means only, and no read records APL's inhibition by step.",
+   "The one-pattern share: E162's apl_map_shared on the read's saved potentials (APL on, the response window), on the potential and on the curve's output at the read's reference (pyolfsysm's apl_curve on the window means).",
+   "E98's two ratios for an arm are its map's through step 0's B1 traces (they are the family's at its APL16 fits; a context does not change them)."
+  ],
+  "option": {
+   "names": [
+    "apl_curve_claws",
+    "apl_curve_boutons",
+    "apl_curve_ref",
+    "apl_curve_n",
+    "apl_curve_ceiling",
+    "apl_curve_thr"
+   ],
+   "detected": "olfsysm.ModelParams().kc has apl_curve_claws and olfsysm has apl_curve (option_built)",
+   "readers": "kcq.apl_units' curve_of (olfsysm's apl_curve, bit for bit) in the units' reader and in E191's one-APL reader (claw_inputs_curve)"
+  },
+  "identities_with_option": {
+   "linF": "the linear setting (both switches, the reference alone) under one APL on P3 against the family's saved megamat run (E189's identity_b_record)",
+   "linL0": "the linear setting in L0 on P3 against E162's U0 (E187's identity_record)",
+   "linZQ4": "the linear setting in ZQ4 on P3 against E190's ZQ4-base (E187's identity_record)",
+   "curveL0": "P4-cb at L0's reference on P3: the units' reading against olfsysm's own claws and potentials on two odors (claws_check)"
+  },
+  "writing": {
+   "time": "2026-12-18 19:02",
+   "host": "atlas",
+   "previous_lock_sha256": "40f3e15346b5d191b2d6c713242595bab093b975d4abf411be7a54618bf83c1a",
+   "queue_commit": "adbbab3c62bbc8d400aa5badf0e23980f635e336",
+   "queue_dirty": false,
+   "pyolfsysm_commit": "313f3a90afbc4420ed1eaecbd2faa8de6c3bda3b",
+   "pyolfsysm_dirty": false,
+   "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+   "al_analysis_dirty": false,
+   "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+   "hong2p_dirty": false
+  }
+ }
 }
