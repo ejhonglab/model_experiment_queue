@@ -1375,8 +1375,10 @@ def a2_fit_state(f: Mapping, CM, lock: Mapping, g: Mapping, log=print) -> Option
     if M.unloaded_points(sc, {n: (f['context'], rec['label'])}):
         raise RuntimeError(f'{n}: its reads on T are done but did not load (NFS: later); nothing decided')
     tc = M.t_classes(sc, n, f"{f['context']}-base")
+    falls = M.falls_where_fitted(f)
     return dict(label=rec['label'], holds_on_T=tc['holds_on_T'], change_T_b=tc['T_b']['change'],
-                change_T_a=tc['T_a']['change'], holds_on_odors=(folds or {}).get('holds'),
+                change_T_a=tc['T_a']['change'], falls_where_fitted=falls,
+                holds_on_odors=(folds or {}).get('holds') if falls else None,
                 keep_share=(folds or {}).get('keep_share'))
 
 
@@ -1754,6 +1756,8 @@ def a2_score(lock: Mapping, fits: Mapping, score: Mapping, log=print) -> dict:
                                f['loss0'] - f['loss'])
         fam = {rd: change_class(vals, n, F0.FAMILY, rd) for rd in ('T_b', 'T_a')}
         cf = [fam[rd].get('confirmed') for rd in ('T_b', 'T_a')]
+        if not r['falls_where_fitted']:
+            r['holds_on_odors'] = None          # the share kept gives a class only where the cell falls where fitted
         r.update(context=ctx, folds=fr, below_family=None if any(x is None for x in cf) else bool(all(cf)),
                  change_from_family_T_b=fam['T_b'].get('change'), guard_base=g.get('base'),
                  gains_space='glomerulus' if f['cell'] == 'joint' else 'compartment')
