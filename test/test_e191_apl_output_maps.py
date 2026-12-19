@@ -745,3 +745,17 @@ def test_the_place_and_coupling_classes():
     z = rows[0]
     assert z['specific_to_place'] is True and z['gain_by_place'] is True
     assert rows[4]['holds_coupled'] is False
+
+
+def test_check_form_catches_a_map_set_back():
+    b, mp = _built()
+    form = E.apply_arm(b, 'D-cb')
+    E.check_form(b, form)
+    mp.kc.apl_inh_divisive = False
+    with pytest.raises(RuntimeError):
+        E.check_form(b, form)
+    b2, mp2 = _built()
+    E.check_form(b2, E.apply_arm(b2, 'base'))
+    mp2.pn.bouton_inh_divisive = True
+    with pytest.raises(RuntimeError):
+        E.check_form(b2, dict(arm='base'))

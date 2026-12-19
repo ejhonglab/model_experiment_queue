@@ -722,6 +722,23 @@ def build_context(context: str, wiring: str, panel: str, params: Mapping[str, fl
     return built, None, rec
 
 
+def check_form(built, form: Mapping) -> None:
+    """RuntimeError unless the built model's olfsysm parameters still hold the map `apply_arm` set (after its runs: a
+    simulator that set them back would leave the claws read with a map olfsysm did not use)."""
+    mp, _, _ = built.vars()
+    have = dict(apl_inh_divisive=bool(mp.kc.apl_inh_divisive), bouton_inh_divisive=bool(mp.pn.bouton_inh_divisive),
+                **{k: getattr(mp.kc, k) for k in ('apl_curve_claws', 'apl_curve_boutons', 'apl_curve_ref',
+                                                   'apl_curve_n', 'apl_curve_ceiling', 'apl_curve_thr')
+                   if hasattr(mp.kc, k)})
+    want = {k: v for k, v in form.items() if k in have}
+    if 'form' not in form and not any(str(k).startswith('apl_curve') for k in form):
+        want.update(apl_inh_divisive=False, bouton_inh_divisive=False)
+        want.update({k: False for k in ('apl_curve_claws', 'apl_curve_boutons') if k in have})
+    bad = {k: (have[k], v) for k, v in want.items() if have[k] != v}
+    if bad:
+        raise RuntimeError(f"the model's map changed during its runs (have, set): {bad}")
+
+
 def hold_and_run_arm(context: str, wiring: str, panel: str, arm: str, weights: Mapping[str, pd.Series],
                      W: pd.DataFrame, label: str, ref: Optional[float] = None, lock190: Optional[Mapping] = None
                      ) -> dict:
@@ -759,6 +776,7 @@ def hold_and_run_arm(context: str, wiring: str, panel: str, arm: str, weights: M
     for c in R.CONDITIONS:
         if B._differ(out[c]['spike_counts'], hd[c][1]) or B._differ(out[c]['responses'], hd[c][0]):
             raise RuntimeError(f"{label} {c}: the saved run differs from the hold's outputs")
+    check_form(built, form)
     pot = None
     if kind == 'channels':
         pot = M._e185().potentials_table(list(AU.RECORDS), build['units'])
