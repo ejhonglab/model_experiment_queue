@@ -312,17 +312,16 @@ def units_simulator(orn: pd.DataFrame, params: Mapping[str, float], model_kws: M
 
 
 def _check_supported(mp, rv) -> None:
-    """`unit_potentials` follows sim_KC_layer's steps for the family's form only: APL driven by the claws' input
-    (pn_claw_to_apl), subtractive inhibition of claws and boutons, claws clipped at 0, no claw dynamics, no external
-    inhibition."""
+    """`unit_potentials` follows sim_KC_layer's steps for the family's form and its two gains only: APL driven by the
+    claws' input (pn_claw_to_apl), the claws' inhibition subtractive or divisive (`apl_inh_divisive`, E92's gain at the
+    claws), the boutons' subtractive or divisive (`bouton_inh_divisive`; the saved bouton rates are after it either
+    way), claws clipped at 0, no claw dynamics, no external inhibition."""
     bad = []
     if not mp.kc.pn_claw_to_apl:
         bad.append('pn_claw_to_apl=False')
-    for k in ('claw_dynamics', 'apl_inh_divisive', 'allow_net_inh_per_claw'):
+    for k in ('claw_dynamics', 'allow_net_inh_per_claw'):
         if getattr(mp.kc, k):
             bad.append(k)
-    if mp.pn.bouton_inh_divisive:
-        bad.append('bouton_inh_divisive')
     if np.asarray(rv.kc.ext_inh).size or np.asarray(rv.pn.bouton_ext_inh).size:
         bad.append('external inhibition')
     if not (mp.pn.preset_wAPLPN and mp.pn.preset_wPNAPL):
@@ -331,8 +330,15 @@ def _check_supported(mp, rv) -> None:
         raise NotImplementedError(f'unit potentials are integrated for the family form only, not with {bad}')
 
 
+def claws_divisive(mp) -> bool:
+    """Whether olfsysm divides each claw's drive by 1 plus its APL inhibition (`apl_inh_divisive`, E92's gain at the
+    claws) rather than subtracting it."""
+    return bool(getattr(mp.kc, 'apl_inh_divisive', False))
+
+
 class _UnitStep:
-    """The fixed pieces of sim_KC_layer's units step for one run (olfsysm.cpp, the `apl_units` branches)."""
+    """The fixed pieces of sim_KC_layer's units step for one run (olfsysm.cpp, the `apl_units` branches); `kc_div`
+    whether the claws' inhibition is divisive (`claws_divisive`)."""
 
     def __init__(self, mp, rv):
         _check_supported(mp, rv)
@@ -349,6 +355,7 @@ class _UnitStep:
         self.C = sparse.csr_matrix(rv.kc.apl_unit_coupling)
         self.csum = self.C @ np.ones(self.n)
         self.k = float(mp.time_dt) / float(mp.kc.apl_taum)
+        self.kc_div = claws_divisive(mp)
 
 
 def unit_potentials(mp, rv, boutons: np.ndarray, inh_mean: Optional[np.ndarray] = None,
@@ -356,12 +363,13 @@ def unit_potentials(mp, rv, boutons: np.ndarray, inh_mean: Optional[np.ndarray] 
     """The units' potentials (units x steps) of one odor in olfsysm's last simulation, integrated again from its saved
     bouton rates by sim_KC_layer's steps (olfsysm.cpp, the `apl_units` branches).
 
-    `boutons` is the odor's `rv.pn.bouton_sims` (boutons x steps, after APL's inhibition at the bouton; NaN before the
-    first simulated step). At each step t from the first with bouton rates, as olfsysm: each claw's net drive is
-    wPNKC x boutons(t) minus its scaled APL->claw weight times its shares of the potentials at t - 1, clipped at 0; each
-    unit's input is its claw->APL shares of the claws' weighted drive plus its bouton->APL shares of the boutons'
-    weighted rates; the potentials take a forward Euler step with the input times the number of units and the coupling
-    currents. Before that step the potentials are 0 (olfsysm's start).
+    `boutons` is the odor's `rv.pn.bouton_sims` (boutons x steps, after APL's inhibition at the bouton, subtractive or
+    divisive; NaN before the first simulated step). At each step t from the first with bouton rates, as olfsysm: each
+    claw's net drive is wPNKC x boutons(t) minus its scaled APL->claw weight times its shares of the potentials at t - 1
+    (with `apl_inh_divisive`, divided by 1 plus that inhibition clipped at 0), clipped at 0; each unit's input is its
+    claw->APL shares of the claws' weighted drive plus its bouton->APL shares of the boutons' weighted rates; the
+    potentials take a forward Euler step with the input times the number of units and the coupling currents. Before
+    that step the potentials are 0 (olfsysm's start).
 
     With `inh_mean` (olfsysm's inh_sims for the odor: the mean over units), the mean over units must equal it to `tol`
     relative to its largest absolute value (RuntimeError otherwise).
@@ -376,7 +384,12 @@ def unit_potentials(mp, rv, boutons: np.ndarray, inh_mean: Optional[np.ndarray] 
     inh = np.zeros((s.n, T))
     for t in range(t0, T):
         prev = inh[:, t - 1]
-        claw = s.W @ b[:, t] - s.wk * (s.Ukc @ prev)
+        if s.kc_div:
+            i = s.wk * (s.Ukc @ prev)
+            np.maximum(i, 0.0, out=i)
+            claw = (s.W @ b[:, t]) / (1.0 + i)
+        else:
+            claw = s.W @ b[:, t] - s.wk * (s.Ukc @ prev)
         np.maximum(claw, 0.0, out=claw)
         drive = s.Uka @ (s.wka * claw) + s.Upa @ (s.wpa * b[:, t])
         d = (-prev + s.n * drive) + s.C @ prev - s.csum * prev
@@ -394,23 +407,31 @@ def unit_potentials(mp, rv, boutons: np.ndarray, inh_mean: Optional[np.ndarray] 
 
 
 def claw_inputs_units(W: np.ndarray, boutons: np.ndarray, inh_units: np.ndarray, wAPLKC: np.ndarray,
-                      apl_kc: sparse.spmatrix) -> np.ndarray:
+                      apl_kc: sparse.spmatrix, divisive: bool = False) -> np.ndarray:
     """The claws' net drive with each claw's own APL inhibition (claws x steps): wiring x bouton rate at step t minus
     the claw's scaled APL weight times its APL->claw shares of the units' potentials at step t - 1, clipped at 0. E90's
-    `claw_inputs` with `inh_units` (units x steps, the potentials at the steps before) for APL's activity."""
+    `claw_inputs` with `inh_units` (units x steps, the potentials at the steps before) for APL's activity. With
+    `divisive` (olfsysm's `apl_inh_divisive`) the drive is divided by 1 plus that inhibition clipped at 0 (E136's
+    `claw_inputs_divisive` with each claw's own inhibition)."""
     x = np.asarray(W, dtype=float) @ np.asarray(boutons, dtype=float)
-    x -= np.asarray(wAPLKC, dtype=float).ravel()[:, None] * (sparse.csr_matrix(apl_kc) @ np.asarray(inh_units, float))
+    i = np.asarray(wAPLKC, dtype=float).ravel()[:, None] * (sparse.csr_matrix(apl_kc) @ np.asarray(inh_units, float))
+    if divisive:
+        np.maximum(i, 0.0, out=i)
+        x /= 1.0 + i
+    else:
+        x -= i
     np.maximum(x, 0.0, out=x)
     return x
 
 
 class UnitsClawReader:
     """E134's claw reader (`read_model_stages`' `claw_reader`) for a model with APL units: the claws read with each
-    claw's own inhibition (`claw_inputs_units`). E90's reader signature carries only APL's mean activity, so this
-    reader works through `read_model_stages`' run hook: `for_run(mp, rv, windows)`, called once per run, returns
-    `f(i, odor, window)`, the reader of E90's signature for olfsysm's odor i and that window. Each odor's potentials are
-    integrated once (`unit_potentials`, checked against inh_sims), and their means over the windows are kept in a record
-    appended to RECORDS (odor -> {window: units}), so that a caller can save them."""
+    claw's own inhibition (`claw_inputs_units`; divisive where the run's claws are, `claws_divisive`). E90's reader
+    signature carries only APL's mean activity, so this reader works through `read_model_stages`' run hook:
+    `for_run(mp, rv, windows)`, called once per run, returns `f(i, odor, window)`, the reader of E90's signature for
+    olfsysm's odor i and that window. Each odor's potentials are integrated once (`unit_potentials`, checked against
+    inh_sims), and their means over the windows are kept in a record appended to RECORDS (odor -> {window: units}), so
+    that a caller can save them."""
     __name__ = 'claw_inputs_units'
 
     def __call__(self, W, boutons, inh, wAPLKC):
@@ -435,7 +456,7 @@ class UnitsClawReader:
             u, idx = cur['u'], windows[window]
 
             def reader(Wm, b, inh, wk):
-                return claw_inputs_units(Wm, b, u[:, idx - 1], wk, apl_kc)
+                return claw_inputs_units(Wm, b, u[:, idx - 1], wk, apl_kc, divisive=step.kc_div)
             return reader
         return odor_reader
 
