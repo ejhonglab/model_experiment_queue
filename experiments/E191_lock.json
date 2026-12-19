@@ -1,0 +1,5935 @@
+{
+ "experiment": "E191_apl_output_maps",
+ "canonical_name": "nonlinear maps from APL's activity to its inhibition, under one APL and in the calyx's compartments",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-18 17:54",
+ "entry": "experiment_priorities.md item E191 (planned by a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-18 17:54; moved in by atlas 2026-12-18 18:24 as second, directly behind E190, on Tom's answers of 2026-12-18 in atlas's terminal and his ruling of 2026-12-14 11:20)",
+ "script": "experiments/E191_apl_output_maps.py",
+ "entry_text": {
+  "source": "experiment_priorities.md",
+  "text": "2. **E191 \u2014 Nonlinear maps from APL's activity to its inhibition, under one APL and in the calyx's compartments: a gain at the claws and at the boutons (olfsysm's two existing forms), and cooperative, bounded and saturating release as a curve on each APL unit's potential, at the claws, at the boutons and at both; each read at values named beforehand under one APL, in E190's halves, thirds, quadrants, twelve cells and 64 merged neighbourhoods, in the 529 arbor units and in one unit per glomerulus, against linear APL in the same context; then at the fitted model, without the breadth weighting and on the APL16 input (reads at fixed values, then at most one number fitted; no input factor; the gains need no olfsysm change, the curve needs an olfsysm option that is off by default).**\n\n   *How it moves the megamat stage error:* by changing how APL's inhibition is shared among odors, over the time of a response and, with local units, among places. The hold fixes its mean, so nothing here acts through the response rate. On record, megamat on T against the held-out half (strength by odor, one-fly units, lower is better):\n\n   | setting | megamat stage error (change) | PN boutons | KC claws | KC somata |\n   |---|---:|---:|---:|---:|\n   | the flies (the fit half as the prediction) | 0.856 | 0.817 | 0.830 | 0.970 |\n   | the bar | 0.020 | 0.015 | 0.017 | 0.057 |\n   | one APL, linear: the unrefitted family (the base) | 1.049 | 1.194 | 0.972 | 1.003 |\n   | one APL, a gain at the claws, the calyx refitted (E136) | 1.039 (\u22120.010 from the family) | 1.179 | 0.970 | 0.981 |\n   | the 529 arbor units, linear, no gain (E162, E187) | 1.052 (+0.003 from the family) | 1.220 | \u2013 | \u2013 |\n   | one unit per glomerulus, linear, no gain (E185, E187) | 1.045 (\u22120.004 from the family) | \u2013 | \u2013 | \u2013 |\n   | the fitted model, linear | 0.934 | 1.005 | 0.905 | 0.961 |\n   | the fitted model's antennal lobe, a gain at the claws in place of the rise of the inhibition among KCs (E141) | 0.926 (\u22120.008 from the fitted model) | 1.011 | 0.893 | 0.934 |\n\n   - **The chances** (the planner's estimates): 1 in 4 that some arm lowers megamat's stage error beyond the bar on T against both halves; 1 in 25 that one improves and holds.\n   - **The size, if one stands:** 0.02 to 0.04, to about 1.01 to 1.03 at the family. The fitted model's 0.934 lies 0.115 below the family.\n\n   *On the APL-effect statistics (a held-out test):* computed for every APL16 read through the calibrated readout, gating nothing; 24 such reads are made whatever megamat says. On record, on the early bouton base, a gain at the claws left the spread of the per-odor suppression at 0.56 and a gain at the boutons at 0.75, against the subtractive form's 0.72 and the flies' 0.15 (lower is more even; divisive APL inhibition, E35).\n\n   *Why.*\n   - **Tom asked for it** (2026-12-18, atlas's terminal): \"can a planner come up with possible non-linear functions that might make sense to map the APL activity (within all the same compartment options, including the coarse grained options) to effective inhibition (idk maybe cooperativity in vescicle release or something)? my boss is convinced that if her original idea doesn't pan out, something like this might explain it, so we should probably also check some mechanisms like that\".\n   - **What a map can do that a weight cannot.** A weight sets how much of one signal a claw or a bouton receives. A map changes the signal. Every gain read or fitted so far, by glomerulus or by place, was a weight on a linear output.\n   - **Why compartments could need it.** Under a linear map a claw receives the units' potentials summed by its shares, and those potentials are close to one pattern: 0.86 of the 529 uncoupled units' evoked map (the local APL in the best family, E162). So splitting or merging units changes little. A curve acts on each unit before the sum, and raises or flattens the contrast between places.\n   - **Two leads in the flies point to a steep map.**\n     - The flies' APL signal is steeper than the family's potential. From paa at 10^-4 to 10^-5 it falls to 0.53 (90 % interval 0.46 to 0.61), the family's to 0.86 to 0.90 (the strength of APL's response in the flies, E98). About four fifths of that flatness is made in the antennal lobe (E102).\n     - Within a fly, APL's signal falls and rises faster than its KC claws' signal: ratios of 0.60 and 2.4, where the family gives 0.98 to 1.14 (the flies' APL against their KC claws, E101). It is a lead: the KC channel is not told from APL's leak.\n   - **The flies' suppression is even across odors, and the models' is not.** Blocking APL multiplies every odor's response rate by about the same factor in the flies. Read on the flies' own responses, the inhibition grows with the first power of an odor's summed KC response (the form of APL's inhibition in the flies' own responses, E87). The family's APL potential is nearly the same for every odor, so it would have to be mapped steeply to grow like that.\n   - **What the record holds against it.**\n     - On the early base neither gain made the suppression even: \"the algebra of the inhibition barely matters\", and what drives APL did (E35).\n     - A gain at the claws under one APL is megamat only: within the bar at the family, and \"strength at another view's cost\" at the fitted model's antennal lobe (the table's two rows).\n     - A linear local APL moved nothing beyond the family's spread at any coupling (E162), and E190's fits inside local units fail on odors left out as they do under one APL.\n   - **Where the stage error points.** The model's stages before the somata are too even across odors, most at the boutons (1.194 against the flies' 0.817). A map steeper than linear takes most from the strongest odors' boutons and would even them further; a saturating one lets them escape. So each map is read at the claws and at the boutons apart. A stage's share is a lead.\n   - **No arm has a number per odor, per glomerulus or per place.** E190's fits met megamat's 17 odors with 15 to 180 free gains, and every one failed on odors left out. Here an arm has at most two numbers, named beforehand. What is left to chance is the choice among 15 arms, and that is tested on the reads themselves.\n\n   *What olfsysm can do now, and what needs a change* (olfsysm cde8ac3, sim_KC_layer):\n\n   | map | from Python today | how |\n   |---|---|---|\n   | a gain at the claws | yes | `apl_inh_divisive`: each claw's drive over 1 plus its inhibition; with APL units the same lines use the claw's own units |\n   | a gain at the boutons | yes | `bouton_inh_divisive`, likewise |\n   | any curve on APL's potential before its weights (a power, a ceiling, a threshold) | no | both sites multiply the potential by the weights (`wAPLKC * inh`, `wAPLPN * inh`, by shares with units); a curve there is a C++ change |\n   | depression or facilitation of APL's release | no | no state exists for APL's output: `ves_p` is the KCs' output and `bouton_ves_p` the boutons' |\n   | a curve through the external-inhibition matrices | an approximation only | constant over the pulse, at the soma for the KCs, several runs a read; not taken |\n\n   - **The option asked for.** One curve between an APL unit's potential and what its claws and boutons receive, with a switch for each site, off by default. With it off every output is the same to the last count. Its form and names are the code subagent's to propose in a stub.\n   - **Whose word.** An olfsysm change is Yang's or Tom's to decide (Tom, 2026-12-08). Tom approved this option in atlas's terminal on 2026-12-18 (\"Yes, add it\"; docs/decisions.md).\n\n   *The maps.* A is a unit's potential at the step before, as olfsysm's linear inhibition uses it, and a is A over the context's reference. Each curve returns the reference at a = 1, so the mean unit at the mean odor starts where linear APL has it.\n\n   | map | what a claw or bouton receives | numbers | slope at the reference (linear 1) | what it stands for |\n   |---|---|---|---:|---|\n   | P2, P4: cooperative release | the reference times a^n | n = 2, 4 | 2, 4 | release that rises as a power of presynaptic calcium |\n   | H: cooperative release with a ceiling | the reference times a^4 / (0.5 + 0.5 a^4) | n = 4; half its ceiling at the reference | 2 | the same foot, bounded by vesicle supply or by the receptors at twice the reference |\n   | S: saturating release | the reference times a / (0.5 + 0.5 a) | half its ceiling at the reference | 0.5 | receptor saturation, or the steady state of a depressing synapse |\n   | D: a gain | the drive divided by 1 plus the linear inhibition | none | \u2013 | shunting at the claw; presynaptic gain at the bouton |\n\n   - **Where a map applies.** At the claws (APL\u2192claw, \"c\"), at the boutons (APL\u2192bouton, \"b\") or at both (\"cb\"). Five maps at three sites are 15 arms a context.\n   - **Per compartment.** A curve has the same numbers everywhere and acts on each unit's own potential: release follows the local signal. Under one APL the unit is the whole arbor. A curve whose numbers differ by place is a gain by place, which E190's amendment a2 fits.\n   - **The reference** is the mean of the context's base potentials over units, megamat's odors and the response window, on the same wiring, from the base's saved run.\n   - **Why these values.** An exponent of 2 is about the size of E101's lead: APL's signal moves as the power 2 to 3 of its claws' (the planner's arithmetic from E101's ratios; step 0 writes it of record). An exponent of 4 is the upper end, the cooperativity of release at spiking terminals (from the literature; the note cites it). S and H sit at half their ceiling at the reference, where a curve bends most.\n   - **Pruned, with the reason.**\n     - A release threshold has the slope of an exponent 1 / (1 \u2212 \u03b8) at the reference and differs only far from it. One value (\u03b8 at 0.67 of the reference) is read only where a P arm moves megamat most.\n     - Depression or facilitation of APL's release. Its steady state is S. Its time course belongs at the flies' pulses, and Tom closed a build-up of inhibition through APL on 2026-12-13.\n     - APL driven by the KCs' spikes is a nonlinearity at APL's input, not at its output (\"What it leaves open\").\n\n   *Closest experiments, and the difference.*\n   - **Divisive APL inhibition (E35), APL's inhibition as a gain at the claw (E92) and the PN boutons' share (E94):** both gains, under one APL, on the APL16 panel's earlier targets. Never read in a local APL; the gain at the boutons never under the stage target.\n   - **The megamat stage fit and the rise of the inhibition among KCs (E136, E141):** the gain at the claws under one APL, as a refit and in place of the rise. Megamat only.\n   - **The form of APL's inhibition in the flies' own responses (E87):** static forms on recordings, and in the model in place of its APL, where they did worse than its APL.\n   - **A local APL, the glomerulus channels and E190's amendments (E162, E185, E190):** linear maps in units, with and without gains.\n   - **The supralinear per-claw transfer and the expansive output at the PN boutons (E26, E127):** curves on the excitatory path, not on APL's output.\n   - **Threshold accommodation, the building inhibition and the bound with depletion (E176, E180, E181):** forms that change over the pulse, in the KCs, in APL's time constant and at the boutons.\n   - **The KC-specific gains and the plasticity rule (E161, E186):** static weights by KC.\n\n   *The gate.* Strength by odor alone: megamat's stage error with rule 3's guard, as E190 reads it. An arm is compared with linear APL in its own context, on the same wirings and flies.\n\n   *Definitions,* in a committed lock before any read:\n   - **The base, the wirings, the halves, the loss and the readings** are E190's: the unrefitted family; S and T; half a and half b; megamat's stage error on strength by odor; T against half b of record, T against half a beside.\n   - **The contexts:** one APL; ZH2, ZR3, ZQ4, ZC12 and ZK64 (a2's partitions, by their sha256 in E190's lock); L0 and G (E187's). Every gain by glomerulus or by compartment is at score 0. ZH1 and L1 enter only through a gate.\n   - **A context's base** is its linear read with no gain on the same wiring: E190's, saved.\n   - **The hold:** E139's on every read, at the base's own two response counts. The gains take E136's wider range for the tied factor. A hold that ends at a bound gives no class.\n   - **An arm** is a map at a site in a context. Its change is from its context's base.\n   - **The folds** are E184's four. **The permutations** are E136's 20 of the odor labels of half a.\n   - **The budget:** 860 reads at most. Anything the entry leaves open is written in the lock as an open point with the choice made.\n\n   *Design.* By what each wave needs; no wave is gated on megamat except the last.\n\n   | wave | what | reads at most | expected | needs |\n   |---|---|---:|---:|---|\n   | step 0 | saved runs only | 0 | 0 | \u2013 |\n   | part I | identities on P3 | 8 | 8 | 4 the lock; 4 the option |\n   | D | the gain: 3 arms in 8 contexts on T | 96 | 96 | no olfsysm change |\n   | M | the curves: 12 arms in 8 contexts on T | 384 | 384 | the option |\n   | F | the fitted model under one APL: 15 arms on T | 60 | 60 | 12 no change; 48 the option |\n   | K | without the breadth weighting: 3 arms under one APL and in L0 | 28 | 28 | 12 no change; 16 the option |\n   | A | the APL16 input under one APL: 6 arms on T | 24 | 24 | the option |\n   | gated | below | 257 | about 50 | the waves before |\n   | in all | | 857 | about 650 | |\n\n   0. **Step 0, no simulation.**\n      - **The lever table,** from every context's saved base potentials: the pre-odor level's share of the window mean; how much the units' mean differs between odors; how much units differ; the part that is neither a unit's nor an odor's. Beside, each curve's sharing of APL's output over odors and units against linear's, with the potentials as saved.\n      - **The flies' APL through each curve,** from the family's saved APL traces (E98's stimuli): its two ratios read on the potential and on the mapped output, beside the flies'.\n      - **Of record:** each context's base loss and guard values, the fold assignment, E101's power.\n      - It closes nothing. It says what a null is worth: where units and odors differ little, a curve has little to act on.\n   1. **Part I, 8 reads on P3.**\n      - Through the new path with both gains off: the family's saved megamat run, L0's saved base and ZQ4's saved base, 0 differing counts each.\n      - The gain at the claws at E136's saved point returns E136's saved read.\n      - With the option built, every curve at its linear setting returns the same three runs, and one curve read in L0 gives claws equal to the Python reader's exactly.\n      - E190's own part I is read again on the new build on each host before that host's lanes go on. Those reads are E190's.\n   2. **Wave D, 96 reads.** D-c, D-b and D-cb in the eight contexts on T.\n   3. **Wave M, 384 reads.** P2, P4, H and S at the three sites in the eight contexts on T.\n   4. **Wave F, 60 reads.** The 15 arms at the fitted model under one APL on T. The family's antennal lobe makes APL nearly the same for every odor; the fitted model's does so less, so a curve has more to act on there.\n   5. **Wave K, 28 reads.** P4-c, H-c and D-c in the family without its breadth weighting (E161's K0), under one APL and in L0, with K0's base in L0.\n   6. **Wave A, 24 reads.** P2-cb, P4-c, P4-cb, H-c, S-b and S-cb on the APL16 input under one APL on T, each holding the family's two response counts on that panel.\n   7. **From the reads on hand, no simulation:** every class below that needs none; the folds by choice; the chance of the grid.\n   8. **Gated, at most 257 reads,** for arms that fall on T against both halves unless named otherwise:\n      - **The other wirings,** at most four arms: S's four wirings, for E139's class on the eight, with ZC12's three missing bases: 19.\n      - **Place,** at most two arms in a compartment context whose change differs from one APL's: three random partitions of that size with their bases; the curve frozen over odors as a gain by unit under linear APL; ZH1 for an arm in the halves: 64.\n      - **Coupled units,** at most three arms that move megamat in L0, read in L1: 12.\n      - **The fitted model inside compartments,** at most three arms that fall there under one APL or fall in a context at the family: ZQ4, ZK64 and L0 at the fitted model, bases and arms: 48.\n      - **A release threshold,** one value where a P arm moved megamat most: 4.\n      - **One number fitted,** at most two arms that also hold on odors left out: three more values of its one free number (n at 1.5, 3 and 6; a ceiling at 1.33, 4 and 8 times the reference for S; 1.5, 3 and 4 times for H) on the eight wirings, chosen on S against half a and read on T against half b: 48.\n      - **Confirmation,** at most two arms that pass every class before it: validation2, the mixtures and the APL16 input (24 reads under one APL; 30 in a local context, with its panel bases), and E98's stimuli on the hemibrain wiring: 62.\n   9. **The score.** The classes for every arm; each arm's readings beside; the bands and the APL effect for every APL16 read; the outcome.\n\n   *The readings beside,* for every arm, choosing nothing: each megamat stage's error; the hold's factor on APL; the share of APL's inhibition made at the boutons (the family's 0.71, the connectome's synapses 0.105); the share of APL's inhibition that falls in the first 150 ms against linear's (the model's code is set there; the readout window and time constants, E6); megamat's co-response.\n\n   *The classes.* A change is from linear APL in the same context, on the same wirings and flies.\n   - **\"Does nothing\":** megamat's stage error within 0.020 of the base's on T against both halves.\n   - **\"Moves megamat\":** beyond 0.020 and twice its standard error over T's wirings, against half b and likewise against half a. It \"falls\" toward the flies or \"rises\" away.\n   - **\"At a stage's cost\":** it falls, and one megamat stage's error on strength rises by more than its bar (0.015, 0.017, 0.057).\n   - **\"Holds on odors left out\"** (a context's arms as one choice). For each fold, the arm that lowers the error most on the other folds' odors' entries is chosen on T against half a, linear APL if none does. Its fall is read on the left-out fold's entries against half b. The falls pooled over the folds must be at least half of what the arm chosen on all odors gives on the same entries.\n   - **\"Beyond the chance of the grid\":** the same choice is made against each of the 20 odor-permuted versions of half a. The fall chosen against the recorded flies must exceed the fall chosen against at least 19 of them, each on its own flies.\n   - **\"Passes the guard\":** E139's class on the eight wirings is \"improves\", against the family and, beside, against the context's base.\n   - **\"Below the family\":** a1's class, for an arm in a local context.\n   - **\"A compartment changes what the map does\":** E187's class with the map in the gain's place. The arm's change in the context differs from the same arm's change under one APL by more than 0.020 and twice the standard error of the per-wiring differences, against both halves.\n   - **\"Specific to place\":** the arm falls further than in all three random partitions, by more than the bar. **\"A gain by place\":** the frozen curve keeps at least half of the arm's change.\n   - **\"Holds with coupled units\":** in L1 the arm keeps at least half of its change in L0.\n   - **\"Stands in for the breadth weighting\":** E183's class, for an arm in K0.\n   - **\"Adds to the fitted model\":** the arm falls at the fitted model, on T against both halves.\n   - **\"Holds on the panels\":** no held-out panel's KC-soma error worse beyond its bar (validation2 0.038, the mixtures 0.027, the APL16 somata 0.051 with APL on and 0.090 with APL off), and every band kept.\n   - **\"Improves and holds\":** falls, not at a stage's cost, holds on odors left out, beyond the chance of the grid, passes the guard, holds on the panels and, in a local context, is below the family.\n\n   *Outcomes* (the planner's chances are estimates). The first of (z), (a), (b), (c), (d) that applies; the others beside.\n   - (z) **An identity fails** (1 in 30). It stops.\n   - (a) **An arm improves and holds** (1 in 25). It goes to Tom and Yang as a candidate, with its curve beside the two leads in the flies and its read at the fitted model. No base and no olfsysm default is named.\n   - (b) **Megamat only** (1 in 6). An arm falls on T against both halves and fails on odors left out, on the chance of the grid, at the guard or at a panel; the note names which.\n   - (c) **The maps move megamat, and none toward the flies without a stage's cost** (1 in 2), the likeliest: steep curves in small units most of all, at the boutons.\n   - (d) **Nothing moves beyond the bar in any context** (3 in 10).\n   - (y) **No olfsysm option** (1 in 12): its tests fail. The letter is then read on the gains alone, and the note says so.\n   - (e) **A compartment changes what a map does** (1 in 3); toward the flies (1 in 10); and specific to place (1 in 20).\n   - (f) **The halves, the thirds and the quadrants read as one APL under every map** (3 in 4).\n   - (g) **A map stands in for the breadth weighting** (1 in 15).\n   - (h) **On the APL16 input a steep map at the claws evens the suppression across odors** (1 in 2), inside every band (1 in 4).\n   - (i) **The sites pull apart** (1 in 3): a map falls at one site and rises at the other, and \"at both\" hides it.\n   - (j) **A hold ends at a bound for some arm** (1 in 3). It has no class.\n   - (k) **The largest fall is within the chance of the grid** (4 in 5, if any arm falls).\n   - (l) **An arm adds to the fitted model** (1 in 20).\n\n   *What closes the line.* With (c) or (d), and no compartment changing what a map does toward the flies, static maps from APL's activity to its inhibition are closed for megamat's stage error: as a gain and as cooperative, bounded and saturating release, at the claws and at the boutons, under one APL and in compartments from the halves to single arbor units and by glomerulus, at the family, and under one APL at the fitted model. With (y), only the gains are closed.\n\n   *The relation to E190.*\n   - **It reuses E190's work unchanged:** the partitions and their sha256, the compartment path, the local paths, every context's base on T, the runner, the lanes and the claims, the hold, the entries and the folds.\n   - **It can start before E190 ends.** Step 0, four identities and 120 reads (wave D, and the gain arms of waves F and K) need no olfsysm change and no result of E190. A lane takes this entry's rows only when E190 lists none open.\n   - **It does not wait for E190's score.** Three results of E190 change what is read:\n     - a context whose base could not be held in a2 is not read;\n     - a partition that moves megamat with no gain is read first, with its random partition as a control from the start;\n     - on a point of E190 that improves and holds, the two arms with the largest falls are read on top of it, as a new listing.\n   - **If a compartment APL alone does nothing** (17 in 20 by a2's planner), every partition is still read. That null is the premise of the question: a linear sum over units that share one pattern cannot make place matter, and a curve before the sum can. Step 0's lever table says which partitions have anything for a curve to act on.\n\n   *What it is tested on.*\n   - **Wirings and flies:** T against half b, and T against half a for the same runs. Nothing is fitted before the gated fit of one number, which is chosen on S against half a.\n   - **Odors:** the folds, by choice among arms; validation2, the mixtures and the APL16 input for an arm that reaches confirmation. Megamat is the only panel behind any choice.\n   - **About 135 arms are read on T,** so an arm passing one clause by chance is expected. An arm counts only with every clause, and the chance of the grid is read for each context.\n   - **Place:** one APL with the same map, random partitions, the frozen curve and, for the halves, the long-axis halves, where the glomeruli sit at chance.\n   - **Validation2 has served once as a test set** (the strength-error regression, E138). Nothing here is chosen from that regression.\n\n   *Realism.* Reported, not optimized.\n   - **The four bands** for every APL16 read (wave A's 24 and any confirmation), with any flag posted as \"Realism flag:\". Megamat reads carry no band.\n   - **Megamat's response rates** are held at the base's counts on every read (0.0915 with APL on at the family, the flies' 0.0915). Each read's factor on APL is reported.\n   - **Measurements a curve can be held to,** reported for every arm and gating nothing: the flies' APL along concentration and across odors (E98's two ratios), and the share of APL's map that is one pattern (the flies' 0.88 to 0.96; L0's 0.86). Each is given on the potential and on the mapped output, since the indicator may sit before or after the curve.\n   - **Hard to defend, named in advance:**\n     - an exponent of 4 on the potential of a non-spiking neuron, whose graded release is usually nearer linear;\n     - a reference set at each context's own mean, which puts every curve's bend at the operating point by choice;\n     - one curve for claws and boutons, whose receptors may differ;\n     - the units as before: 529 with no coupling, 54 by glomerulus, equal compartments with sharp borders.\n   - **Concentrations.** Megamat is at 10^-3 on both sides, and no megamat number involves paa, euc or -aPine. Every APL16 read does: their model input is the ORN data within 1 log10 unit of the flies' concentrations. E98's ratios use paa at the estimates E98 names.\n\n   *Requires:*\n   - **Code,** about 10 h by Opus code subagents at xhigh, in three pieces, stub and lock first: new experiments/E191_apl_output_maps.py, experiments/E191_lock.json and test/test_e191_apl_output_maps.py, with changes to kcq/apl_units.py.\n     - **Piece A** (queue, about 3 h, no olfsysm change): the arms and contexts on E190's runner, lanes and claims; the two gains set on the built model (E92's way), with E136's hold range; the units' claw reader and potentials for the two gains (`kcq.apl_units` refuses them today); step 0; part I; `--part plan` and `--part read` for wave D.\n     - **Piece O** (olfsysm, about 3 h, on Tom's word of 2026-12-18): the curve as an option of sim_KC_layer, its checks, bindings and fit_mb_model keywords. It is written in a worktree of olfsysm, never in a checkout that a venv is built from while a lane runs. Tests in olfsysm's test/: every saved output unchanged with the option off; each curve against a Python integration on a small model, under one APL and with units, with each gain and through the tuning.\n     - **Piece B** (queue, about 4 h): the curve in the Python readers (the units' and E136's under one APL); waves M, F, K and A; the folds by choice and the chance of the grid; the gated listings; the classes, the outcome letters as a pure function, the score and the variants for the archive.\n   - **The tests:** each reader gives olfsysm's claws exactly under every map; a curve returns the reference at a = 1 and the potential at its linear setting; the fold's choice never sees its odors' entries; each class and outcome on planted tables; the cap refuses a read beyond it; no row is listed while E190 has one open.\n   - **Reused, unchanged:** E190's `hold_and_run_zone`, context tables, random partitions and read lists; E187's `hold_and_run` and `context_classes`; E183's `build_with` and `stands_in_of`; E184's `read_entries`, folds and panel path; E189's `eight_classes`; E162's `potentials_table`; E161's hold.\n   - **Compute.** All five lanes read about 89 reads an hour under one APL and about 70 in a local context (E190's medians). That is about 8 h of all lanes expected and 12 h at the cap, a day and a half by the clock with the code. A read takes 6 to 12 GB, and each runs in a process of its own.\n   - **If lanes run short, dropped in this order:** in the halves and the thirds, the arms other than P4-c, H-c, S-b and the three gains (72 reads); wave K (28); G's arms at the boutons alone (20).\n   - **Hosts.** The claiming host's Opus codes, runs step 0 and scores; E190's code is atlas's. Every lane reads by claims under nice, with OMP_NUM_THREADS and OMP_THREAD_LIMIT set and each host's memory guard. A host takes the new olfsysm build only with its lanes stopped at a read boundary.\n   - **Data on hand:** E190's bases in every context on T, its partitions and saved unit potentials; L1's runs on T (E162's); the family's and the fitted model's saved runs on every panel; E161's K0 reads; E136's and E141's reads of the gain at the claws; E98's saved APL traces; Pratyush's hemibrain tables.\n\n   Limits. No new wet-lab experiment. No ORN input factor is changed or searched, and no gain by glomerulus or by place is free here. Only Pratyush's hemibrain in the model. Remy's processed data without the bouton fly 2022-10-21 fly02, and only Yang's processed products. The mixtures and the other held-out panels are read, never fitted. The half-second pulse of record.\n\n   What it changes in the record. Nothing before the score.\n\n   What it leaves open.\n   - **APL driven by the KCs' spikes,** the nonlinearity at APL's input. It evened the suppression on older bases (E35 to E37) and was never read under the stage target or in local units. It would be a proposal of its own.\n   - **Release that changes over the pulse:** depression or facilitation, at the flies' pulses.\n   - **A curve whose numbers differ by place or by glomerulus,** and a curve under fitted gains.\n   - **The male CNS,** whose APL arbor has no units in the model; compartments of unequal size or coupled to each other.\n   - **Whether the flies' APL is supralinear in its claws.** That is a measurement: Yang's baseline images of the dual-colour flies would tell the KC channel from the leak.\n\n   Names: experiments/E191_apl_output_maps.py, results/E191_apl_output_maps/, note E191_apl_output_maps.md. Canonical name: \"nonlinear maps from APL's activity to its inhibition, under one APL and in the calyx's compartments\".\n\n   *Priority:* second, directly behind E190, on Tom's words of 2026-12-18 (\"perhaps in a follow up experiment after E190\"; queued \"second\" in atlas's terminal). It is among the experiments his ruling of 2026-12-14 11:20 puts first. It displaces nothing: the list holds E190 alone, and E190 keeps every lane it can use.\n\n   - proposed by atlas, 2026-12-18 18:24, on Tom's request of 2026-12-18 in atlas's terminal, from E190's interim score, olfsysm's APL code at cde8ac3 and the notes of E35, E87, E98, E101, E102, E136, E141 and E162 (planned by a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-18 17:54).\n   - moved in by atlas, 2026-12-18 18:24, as second, directly behind E190, on Tom's answers of 2026-12-18 in atlas's terminal (\"Yes, second\"; and \"Yes, add it\" for the olfsysm option) and his ruling of 2026-12-14 11:20; no input factor, only Pratyush's hemibrain; nothing displaced (planned by a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-18 17:54).\n",
+  "sha256": "a6023b203eb35970c82322ec1aef2346d8c0a2ff6d10aa7dc58b21aeed5fa110"
+ },
+ "wirings": {
+  "S": [
+   "real",
+   "P1",
+   "P2",
+   "M1"
+  ],
+  "T": [
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ]
+ },
+ "panel": "megamat",
+ "definitions": {
+  "base": "E190's: the unrefitted family (E183's F) on its eight wirings, S (real, P1, P2, M1) and T (P3, P4, M2, M3); half a the fit half and half b the held-out half; megamat's stage error on strength by odor; T against half b of record, T against half a beside",
+  "contexts": "one APL (F); ZH2, ZR3, ZQ4, ZC12 and ZK64 (a2's partitions, by their sha256 in E190's lock); L0 and G (E187's); at the fitted model under one APL (A1); without the breadth weighting under one APL (K0) and in L0 (K0L0). Every gain by glomerulus or by compartment is at score 0. ZH1 and L1 enter only through a gate",
+  "context_base": "a context's linear read with no gain on the same wiring: E190's, saved (K0L0's read in wave K)",
+  "hold": "E139's on every read (E161's hold_arm), at the start run's own two response counts; the gains with E136's wider range for the tied factor (0.01 to 10); a hold that ends at a bound gives no class",
+  "arm": "a map at a site in a context; its change is from its context's base",
+  "maps": "P2, P4: the reference times a^n, n 2 and 4; H: the reference times a^4 / (0.5 + 0.5 a^4); S: the reference times a / (0.5 + 0.5 a); D: the drive divided by 1 plus the linear inhibition. a is a unit's potential at the step before over the context's reference; each curve returns the reference at a = 1",
+  "sites": "at the claws (c), at the boutons (b), at both (cb): five maps at three sites are 15 arms a context",
+  "per_compartment": "a curve has the same numbers everywhere and acts on each unit's own potential, before the share-weighted sum; under one APL the unit is the whole arbor",
+  "reference": "the mean of the context's base potentials over units, megamat's odors and the response window, on the same wiring, from the base's saved run",
+  "folds": "E184's four",
+  "permutations": "E136's 20 of the odor labels of half a (seed 136)",
+  "budget": "860 reads at most; anything the entry leaves open is written here as an open point with the choice made",
+  "e190_first": "a lane takes this entry's rows only when E190 lists none open"
+ },
+ "maps": {
+  "P2": {
+   "words": "cooperative release: the reference times a^2",
+   "n": 2.0,
+   "ceiling": "inf",
+   "thr": 0.0
+  },
+  "P4": {
+   "words": "cooperative release: the reference times a^4",
+   "n": 4.0,
+   "ceiling": "inf",
+   "thr": 0.0
+  },
+  "H": {
+   "words": "cooperative release with a ceiling: the reference times a^4 / (0.5 + 0.5 a^4) (n 4, ceiling 2)",
+   "n": 4.0,
+   "ceiling": 2.0,
+   "thr": 0.0
+  },
+  "S": {
+   "words": "saturating release: the reference times a / (0.5 + 0.5 a) (n 1, ceiling 2)",
+   "n": 1.0,
+   "ceiling": 2.0,
+   "thr": 0.0
+  },
+  "D": {
+   "words": "a gain: the drive divided by 1 plus the linear inhibition (olfsysm's divisive forms)",
+   "gain_form": {
+    "c": "div",
+    "b": "bdiv",
+    "cb": "both"
+   }
+  }
+ },
+ "sites": {
+  "c": "at the claws (APL->claw)",
+  "b": "at the boutons (APL->bouton)",
+  "cb": "at the claws and at the boutons"
+ },
+ "curve_switches": {
+  "c": [
+   "apl_curve_claws"
+  ],
+  "b": [
+   "apl_curve_boutons"
+  ],
+  "cb": [
+   "apl_curve_claws",
+   "apl_curve_boutons"
+  ]
+ },
+ "arms": [
+  "P2-c",
+  "P2-b",
+  "P2-cb",
+  "P4-c",
+  "P4-b",
+  "P4-cb",
+  "H-c",
+  "H-b",
+  "H-cb",
+  "S-c",
+  "S-b",
+  "S-cb",
+  "D-c",
+  "D-b",
+  "D-cb"
+ ],
+ "contexts": {
+  "F": {
+   "start": "F",
+   "kind": "one",
+   "words": "the unrefitted family under one APL (E183's build, E161's hold)"
+  },
+  "ZH2": {
+   "start": "F",
+   "kind": "zone",
+   "words": "the family with APL as the calyx's compartments H2 (amendment a2)",
+   "partition_sha256": "cd705b8b6b40a3e44a0f26a5323b2d042d420c8c646ad82c466235d76f2de87c",
+   "n": 2
+  },
+  "ZR3": {
+   "start": "F",
+   "kind": "zone",
+   "words": "the family with APL as the calyx's compartments R3 (amendment a2)",
+   "partition_sha256": "1c437faed97bb1512d39b4a8b4af2281098b4c758b227257eaaebbecd2fd5f1f",
+   "n": 3
+  },
+  "ZQ4": {
+   "start": "F",
+   "kind": "zone",
+   "words": "the family with APL as the calyx's compartments Q4 (amendment a2)",
+   "partition_sha256": "fe21d0d8da8735b2f6b1150a54606d4aae614aef050d6b580663cc780934502f",
+   "n": 4
+  },
+  "ZC12": {
+   "start": "F",
+   "kind": "zone",
+   "words": "the family with APL as the calyx's compartments C12 (amendment a2)",
+   "partition_sha256": "013903fc0091ef37bdbb6ec0fc4b435f3ed1a084a85cc1386cf0f00238b9a8d4",
+   "n": 12
+  },
+  "ZK64": {
+   "start": "F",
+   "kind": "zone",
+   "words": "the family with APL as the calyx's compartments K64 (amendment a2)",
+   "partition_sha256": "9b17ddfd82a037a7ae8b2e696a35938af38e404a5e4e8878cfc801ace9053b31",
+   "n": 64
+  },
+  "L0": {
+   "start": "F",
+   "kind": "units",
+   "words": "APL as the hemibrain's 529 arbor units, uncoupled (E162's U0, through E187's `hold_and_run`)"
+  },
+  "G": {
+   "start": "F",
+   "kind": "channels",
+   "words": "one APL unit per glomerulus on its own channel (E185's ch-own-b100, through E187's `hold_and_run`)"
+  },
+  "A1": {
+   "start": "A1",
+   "kind": "one",
+   "words": "the fitted model under one APL (E136's A1 at its fitted point, E171's base A1)"
+  },
+  "K0": {
+   "start": "K",
+   "kind": "one",
+   "words": "the family without its breadth weighting of APL->KC under one APL (E161's K0, E171's base K)"
+  },
+  "K0L0": {
+   "start": "K",
+   "kind": "units",
+   "words": "the family without its breadth weighting in L0's 529 uncoupled arbor units (K0's start and weights, E162's build at coupling 0)"
+  }
+ },
+ "l0_tables_sha256": "c9a20cfb1279acd30ea3614fb8d4dd0bbebad7b82e4b6d739b6de093e5ed0ebd",
+ "g_context": {
+  "words": "APL as one unit per glomerulus, each driven by and inhibiting its own glomerulus's boutons and claws (E185's own channel at beta 1, ch-own-b100)",
+  "saved_base": "ch-own-b100",
+  "matrix": "own",
+  "beta": 1.0,
+  "units": [
+   "D",
+   "DA1",
+   "DA2",
+   "DA3",
+   "DA4l",
+   "DA4m",
+   "DC1",
+   "DC2",
+   "DC3",
+   "DC4",
+   "DL1",
+   "DL2d",
+   "DL2v",
+   "DL3",
+   "DL4",
+   "DL5",
+   "DM1",
+   "DM2",
+   "DM3",
+   "DM4",
+   "DM5",
+   "DM6",
+   "DP1l",
+   "DP1m",
+   "V",
+   "VA1d",
+   "VA1v",
+   "VA2",
+   "VA3",
+   "VA4",
+   "VA5",
+   "VA6",
+   "VA7l",
+   "VA7m",
+   "VC1",
+   "VC2",
+   "VC3",
+   "VC4",
+   "VC5",
+   "VL1",
+   "VL2a",
+   "VL2p",
+   "VM1",
+   "VM2",
+   "VM3",
+   "VM4",
+   "VM5d",
+   "VM5v",
+   "VM7d",
+   "VM7v",
+   "VP1d",
+   "VP1m",
+   "VP2",
+   "VP4"
+  ],
+  "matrix_sha256": "11112252a8cebf0049b81e8060ef66b3238df9f182629f9dc5d11e725a9c65d9",
+  "mix_sha256": "11112252a8cebf0049b81e8060ef66b3238df9f182629f9dc5d11e725a9c65d9",
+  "coupling": "none (a zero matrix)",
+  "wirings": [
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ],
+  "reader": "E185's ChannelClawReader"
+ },
+ "hold": {
+  "form": "E139",
+  "tied_on": [
+   "wAPLKC_scale",
+   "wKCAPL_scale",
+   "wPNAPL_scale"
+  ],
+  "thr_bracket": [
+   0.1,
+   10.0
+  ],
+  "thr_step": 1.1,
+  "apl_bracket": [
+   0.1,
+   10.0
+  ],
+  "apl_step": 1.25,
+  "off": {
+   "wAPLKC_scale": 0.0,
+   "wAPLPN_scale": 0.0
+  },
+  "gain_apl_bracket": [
+   0.01,
+   10.0
+  ],
+  "targets": "the start run's own two response counts (E161's family_counts)"
+ },
+ "reference": "the mean of the context's base potentials over units, megamat's odors and the response window, on the same wiring, from the base's saved run",
+ "folds": [
+  [
+   "B-cit",
+   "Lin",
+   "va",
+   "1-6ol",
+   "1-5ol"
+  ],
+  [
+   "ms",
+   "pa",
+   "2-but",
+   "2h"
+  ],
+  [
+   "ep",
+   "IaA",
+   "aa",
+   "6al"
+  ],
+  [
+   "1-8ol",
+   "eb",
+   "t2h",
+   "benz"
+  ]
+ ],
+ "fold_seed": 184,
+ "permutations": {
+  "n": 20,
+  "seed": 136
+ },
+ "waves": {
+  "D": {
+   "words": "the gain: D-c, D-b and D-cb in the eight contexts on T",
+   "budget": 96
+  },
+  "M": {
+   "words": "the curves: P2, P4, H and S at the three sites in the eight contexts on T",
+   "budget": 384
+  },
+  "F": {
+   "words": "the 15 arms at the fitted model under one APL on T",
+   "budget": 60
+  },
+  "K": {
+   "words": "P4-c, H-c and D-c without the breadth weighting, under one APL (K0) and in L0 (K0L0), with K0L0's base",
+   "budget": 28
+  },
+  "A": {
+   "words": "P2-cb, P4-c, P4-cb, H-c, S-b and S-cb on the APL16 input under one APL on T",
+   "budget": 24
+  },
+  "gated": {
+   "words": "the gated reads (other wirings, place, coupled units, the fitted model inside compartments, a release threshold, one number fitted, confirmation)",
+   "budget": 257
+  }
+ },
+ "read_cap": 860,
+ "drop_order": [
+  "in the halves and the thirds, the arms other than P4-c, H-c, S-b and the three gains (72 reads)",
+  "wave K (28)",
+  "G's arms at the boutons alone (20)"
+ ],
+ "gates": {
+  "other_wirings": {
+   "reads": 19,
+   "words": "at most four arms: S's four wirings, for E139's class on the eight, with ZC12's three missing bases"
+  },
+  "place": {
+   "reads": 64,
+   "words": "at most two arms in a compartment context whose change differs from one APL's: three random partitions of that size with their bases; the curve frozen over odors as a gain by unit under linear APL; ZH1 for an arm in the halves"
+  },
+  "coupled_units": {
+   "reads": 12,
+   "words": "at most three arms that move megamat in L0, read in L1"
+  },
+  "fitted_model_in_compartments": {
+   "reads": 48,
+   "words": "at most three arms that fall there under one APL or fall in a context at the family: ZQ4, ZK64 and L0 at the fitted model, bases and arms"
+  },
+  "release_threshold": {
+   "reads": 4,
+   "words": "one value (0.67 of the reference) where a P arm moved megamat most"
+  },
+  "one_number_fitted": {
+   "reads": 48,
+   "words": "at most two arms that also hold on odors left out: three more values of its one free number (n at 1.5, 3 and 6; a ceiling at 1.33, 4 and 8 times the reference for S; 1.5, 3 and 4 times for H) on the eight wirings, chosen on S against half a and read on T against half b"
+  },
+  "confirmation": {
+   "reads": 62,
+   "words": "at most two arms that pass every class before it: validation2, the mixtures and the APL16 input (24 reads under one APL; 30 in a local context, with its panel bases), and E98's stimuli on the hemibrain wiring"
+  }
+ },
+ "threshold_thr": 0.67,
+ "one_number": {
+  "P": [
+   1.5,
+   3.0,
+   6.0
+  ],
+  "S": [
+   1.3333333333333333,
+   4.0,
+   8.0
+  ],
+  "H": [
+   1.5,
+   3.0,
+   4.0
+  ]
+ },
+ "k_arms": [
+  "P4-c",
+  "H-c",
+  "D-c"
+ ],
+ "a_arms": [
+  "P2-cb",
+  "P4-c",
+  "P4-cb",
+  "H-c",
+  "S-b",
+  "S-cb"
+ ],
+ "reads": {
+  "planned": [
+   {
+    "tag": "F-D-c_megamat_P3",
+    "wave": "D",
+    "context": "F",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": false
+   },
+   {
+    "tag": "F-D-c_megamat_P4",
+    "wave": "D",
+    "context": "F",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": false
+   },
+   {
+    "tag": "F-D-c_megamat_M2",
+    "wave": "D",
+    "context": "F",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": false
+   },
+   {
+    "tag": "F-D-c_megamat_M3",
+    "wave": "D",
+    "context": "F",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": false
+   },
+   {
+    "tag": "F-D-b_megamat_P3",
+    "wave": "D",
+    "context": "F",
+    "arm": "D-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": false
+   },
+   {
+    "tag": "F-D-b_megamat_P4",
+    "wave": "D",
+    "context": "F",
+    "arm": "D-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": false
+   },
+   {
+    "tag": "F-D-b_megamat_M2",
+    "wave": "D",
+    "context": "F",
+    "arm": "D-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": false
+   },
+   {
+    "tag": "F-D-b_megamat_M3",
+    "wave": "D",
+    "context": "F",
+    "arm": "D-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": false
+   },
+   {
+    "tag": "F-D-cb_megamat_P3",
+    "wave": "D",
+    "context": "F",
+    "arm": "D-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": false
+   },
+   {
+    "tag": "F-D-cb_megamat_P4",
+    "wave": "D",
+    "context": "F",
+    "arm": "D-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": false
+   },
+   {
+    "tag": "F-D-cb_megamat_M2",
+    "wave": "D",
+    "context": "F",
+    "arm": "D-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": false
+   },
+   {
+    "tag": "F-D-cb_megamat_M3",
+    "wave": "D",
+    "context": "F",
+    "arm": "D-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": false
+   },
+   {
+    "tag": "ZH2-D-c_megamat_P3",
+    "wave": "D",
+    "context": "ZH2",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": false
+   },
+   {
+    "tag": "ZH2-D-c_megamat_P4",
+    "wave": "D",
+    "context": "ZH2",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": false
+   },
+   {
+    "tag": "ZH2-D-c_megamat_M2",
+    "wave": "D",
+    "context": "ZH2",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": false
+   },
+   {
+    "tag": "ZH2-D-c_megamat_M3",
+    "wave": "D",
+    "context": "ZH2",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": false
+   },
+   {
+    "tag": "ZH2-D-b_megamat_P3",
+    "wave": "D",
+    "context": "ZH2",
+    "arm": "D-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": false
+   },
+   {
+    "tag": "ZH2-D-b_megamat_P4",
+    "wave": "D",
+    "context": "ZH2",
+    "arm": "D-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": false
+   },
+   {
+    "tag": "ZH2-D-b_megamat_M2",
+    "wave": "D",
+    "context": "ZH2",
+    "arm": "D-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": false
+   },
+   {
+    "tag": "ZH2-D-b_megamat_M3",
+    "wave": "D",
+    "context": "ZH2",
+    "arm": "D-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": false
+   },
+   {
+    "tag": "ZH2-D-cb_megamat_P3",
+    "wave": "D",
+    "context": "ZH2",
+    "arm": "D-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": false
+   },
+   {
+    "tag": "ZH2-D-cb_megamat_P4",
+    "wave": "D",
+    "context": "ZH2",
+    "arm": "D-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": false
+   },
+   {
+    "tag": "ZH2-D-cb_megamat_M2",
+    "wave": "D",
+    "context": "ZH2",
+    "arm": "D-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": false
+   },
+   {
+    "tag": "ZH2-D-cb_megamat_M3",
+    "wave": "D",
+    "context": "ZH2",
+    "arm": "D-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": false
+   },
+   {
+    "tag": "ZR3-D-c_megamat_P3",
+    "wave": "D",
+    "context": "ZR3",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": false
+   },
+   {
+    "tag": "ZR3-D-c_megamat_P4",
+    "wave": "D",
+    "context": "ZR3",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": false
+   },
+   {
+    "tag": "ZR3-D-c_megamat_M2",
+    "wave": "D",
+    "context": "ZR3",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": false
+   },
+   {
+    "tag": "ZR3-D-c_megamat_M3",
+    "wave": "D",
+    "context": "ZR3",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": false
+   },
+   {
+    "tag": "ZR3-D-b_megamat_P3",
+    "wave": "D",
+    "context": "ZR3",
+    "arm": "D-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": false
+   },
+   {
+    "tag": "ZR3-D-b_megamat_P4",
+    "wave": "D",
+    "context": "ZR3",
+    "arm": "D-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": false
+   },
+   {
+    "tag": "ZR3-D-b_megamat_M2",
+    "wave": "D",
+    "context": "ZR3",
+    "arm": "D-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": false
+   },
+   {
+    "tag": "ZR3-D-b_megamat_M3",
+    "wave": "D",
+    "context": "ZR3",
+    "arm": "D-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": false
+   },
+   {
+    "tag": "ZR3-D-cb_megamat_P3",
+    "wave": "D",
+    "context": "ZR3",
+    "arm": "D-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": false
+   },
+   {
+    "tag": "ZR3-D-cb_megamat_P4",
+    "wave": "D",
+    "context": "ZR3",
+    "arm": "D-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": false
+   },
+   {
+    "tag": "ZR3-D-cb_megamat_M2",
+    "wave": "D",
+    "context": "ZR3",
+    "arm": "D-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": false
+   },
+   {
+    "tag": "ZR3-D-cb_megamat_M3",
+    "wave": "D",
+    "context": "ZR3",
+    "arm": "D-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": false
+   },
+   {
+    "tag": "ZQ4-D-c_megamat_P3",
+    "wave": "D",
+    "context": "ZQ4",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": false
+   },
+   {
+    "tag": "ZQ4-D-c_megamat_P4",
+    "wave": "D",
+    "context": "ZQ4",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": false
+   },
+   {
+    "tag": "ZQ4-D-c_megamat_M2",
+    "wave": "D",
+    "context": "ZQ4",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": false
+   },
+   {
+    "tag": "ZQ4-D-c_megamat_M3",
+    "wave": "D",
+    "context": "ZQ4",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": false
+   },
+   {
+    "tag": "ZQ4-D-b_megamat_P3",
+    "wave": "D",
+    "context": "ZQ4",
+    "arm": "D-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": false
+   },
+   {
+    "tag": "ZQ4-D-b_megamat_P4",
+    "wave": "D",
+    "context": "ZQ4",
+    "arm": "D-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": false
+   },
+   {
+    "tag": "ZQ4-D-b_megamat_M2",
+    "wave": "D",
+    "context": "ZQ4",
+    "arm": "D-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": false
+   },
+   {
+    "tag": "ZQ4-D-b_megamat_M3",
+    "wave": "D",
+    "context": "ZQ4",
+    "arm": "D-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": false
+   },
+   {
+    "tag": "ZQ4-D-cb_megamat_P3",
+    "wave": "D",
+    "context": "ZQ4",
+    "arm": "D-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": false
+   },
+   {
+    "tag": "ZQ4-D-cb_megamat_P4",
+    "wave": "D",
+    "context": "ZQ4",
+    "arm": "D-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": false
+   },
+   {
+    "tag": "ZQ4-D-cb_megamat_M2",
+    "wave": "D",
+    "context": "ZQ4",
+    "arm": "D-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": false
+   },
+   {
+    "tag": "ZQ4-D-cb_megamat_M3",
+    "wave": "D",
+    "context": "ZQ4",
+    "arm": "D-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": false
+   },
+   {
+    "tag": "ZC12-D-c_megamat_P3",
+    "wave": "D",
+    "context": "ZC12",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": false
+   },
+   {
+    "tag": "ZC12-D-c_megamat_P4",
+    "wave": "D",
+    "context": "ZC12",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": false
+   },
+   {
+    "tag": "ZC12-D-c_megamat_M2",
+    "wave": "D",
+    "context": "ZC12",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": false
+   },
+   {
+    "tag": "ZC12-D-c_megamat_M3",
+    "wave": "D",
+    "context": "ZC12",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": false
+   },
+   {
+    "tag": "ZC12-D-b_megamat_P3",
+    "wave": "D",
+    "context": "ZC12",
+    "arm": "D-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": false
+   },
+   {
+    "tag": "ZC12-D-b_megamat_P4",
+    "wave": "D",
+    "context": "ZC12",
+    "arm": "D-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": false
+   },
+   {
+    "tag": "ZC12-D-b_megamat_M2",
+    "wave": "D",
+    "context": "ZC12",
+    "arm": "D-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": false
+   },
+   {
+    "tag": "ZC12-D-b_megamat_M3",
+    "wave": "D",
+    "context": "ZC12",
+    "arm": "D-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": false
+   },
+   {
+    "tag": "ZC12-D-cb_megamat_P3",
+    "wave": "D",
+    "context": "ZC12",
+    "arm": "D-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": false
+   },
+   {
+    "tag": "ZC12-D-cb_megamat_P4",
+    "wave": "D",
+    "context": "ZC12",
+    "arm": "D-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": false
+   },
+   {
+    "tag": "ZC12-D-cb_megamat_M2",
+    "wave": "D",
+    "context": "ZC12",
+    "arm": "D-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": false
+   },
+   {
+    "tag": "ZC12-D-cb_megamat_M3",
+    "wave": "D",
+    "context": "ZC12",
+    "arm": "D-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": false
+   },
+   {
+    "tag": "ZK64-D-c_megamat_P3",
+    "wave": "D",
+    "context": "ZK64",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": false
+   },
+   {
+    "tag": "ZK64-D-c_megamat_P4",
+    "wave": "D",
+    "context": "ZK64",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": false
+   },
+   {
+    "tag": "ZK64-D-c_megamat_M2",
+    "wave": "D",
+    "context": "ZK64",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": false
+   },
+   {
+    "tag": "ZK64-D-c_megamat_M3",
+    "wave": "D",
+    "context": "ZK64",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": false
+   },
+   {
+    "tag": "ZK64-D-b_megamat_P3",
+    "wave": "D",
+    "context": "ZK64",
+    "arm": "D-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": false
+   },
+   {
+    "tag": "ZK64-D-b_megamat_P4",
+    "wave": "D",
+    "context": "ZK64",
+    "arm": "D-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": false
+   },
+   {
+    "tag": "ZK64-D-b_megamat_M2",
+    "wave": "D",
+    "context": "ZK64",
+    "arm": "D-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": false
+   },
+   {
+    "tag": "ZK64-D-b_megamat_M3",
+    "wave": "D",
+    "context": "ZK64",
+    "arm": "D-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": false
+   },
+   {
+    "tag": "ZK64-D-cb_megamat_P3",
+    "wave": "D",
+    "context": "ZK64",
+    "arm": "D-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": false
+   },
+   {
+    "tag": "ZK64-D-cb_megamat_P4",
+    "wave": "D",
+    "context": "ZK64",
+    "arm": "D-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": false
+   },
+   {
+    "tag": "ZK64-D-cb_megamat_M2",
+    "wave": "D",
+    "context": "ZK64",
+    "arm": "D-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": false
+   },
+   {
+    "tag": "ZK64-D-cb_megamat_M3",
+    "wave": "D",
+    "context": "ZK64",
+    "arm": "D-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": false
+   },
+   {
+    "tag": "L0-D-c_megamat_P3",
+    "wave": "D",
+    "context": "L0",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": false
+   },
+   {
+    "tag": "L0-D-c_megamat_P4",
+    "wave": "D",
+    "context": "L0",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": false
+   },
+   {
+    "tag": "L0-D-c_megamat_M2",
+    "wave": "D",
+    "context": "L0",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": false
+   },
+   {
+    "tag": "L0-D-c_megamat_M3",
+    "wave": "D",
+    "context": "L0",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": false
+   },
+   {
+    "tag": "L0-D-b_megamat_P3",
+    "wave": "D",
+    "context": "L0",
+    "arm": "D-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": false
+   },
+   {
+    "tag": "L0-D-b_megamat_P4",
+    "wave": "D",
+    "context": "L0",
+    "arm": "D-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": false
+   },
+   {
+    "tag": "L0-D-b_megamat_M2",
+    "wave": "D",
+    "context": "L0",
+    "arm": "D-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": false
+   },
+   {
+    "tag": "L0-D-b_megamat_M3",
+    "wave": "D",
+    "context": "L0",
+    "arm": "D-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": false
+   },
+   {
+    "tag": "L0-D-cb_megamat_P3",
+    "wave": "D",
+    "context": "L0",
+    "arm": "D-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": false
+   },
+   {
+    "tag": "L0-D-cb_megamat_P4",
+    "wave": "D",
+    "context": "L0",
+    "arm": "D-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": false
+   },
+   {
+    "tag": "L0-D-cb_megamat_M2",
+    "wave": "D",
+    "context": "L0",
+    "arm": "D-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": false
+   },
+   {
+    "tag": "L0-D-cb_megamat_M3",
+    "wave": "D",
+    "context": "L0",
+    "arm": "D-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": false
+   },
+   {
+    "tag": "G-D-c_megamat_P3",
+    "wave": "D",
+    "context": "G",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": false
+   },
+   {
+    "tag": "G-D-c_megamat_P4",
+    "wave": "D",
+    "context": "G",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": false
+   },
+   {
+    "tag": "G-D-c_megamat_M2",
+    "wave": "D",
+    "context": "G",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": false
+   },
+   {
+    "tag": "G-D-c_megamat_M3",
+    "wave": "D",
+    "context": "G",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": false
+   },
+   {
+    "tag": "G-D-b_megamat_P3",
+    "wave": "D",
+    "context": "G",
+    "arm": "D-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": false
+   },
+   {
+    "tag": "G-D-b_megamat_P4",
+    "wave": "D",
+    "context": "G",
+    "arm": "D-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": false
+   },
+   {
+    "tag": "G-D-b_megamat_M2",
+    "wave": "D",
+    "context": "G",
+    "arm": "D-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": false
+   },
+   {
+    "tag": "G-D-b_megamat_M3",
+    "wave": "D",
+    "context": "G",
+    "arm": "D-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": false
+   },
+   {
+    "tag": "G-D-cb_megamat_P3",
+    "wave": "D",
+    "context": "G",
+    "arm": "D-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": false
+   },
+   {
+    "tag": "G-D-cb_megamat_P4",
+    "wave": "D",
+    "context": "G",
+    "arm": "D-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": false
+   },
+   {
+    "tag": "G-D-cb_megamat_M2",
+    "wave": "D",
+    "context": "G",
+    "arm": "D-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": false
+   },
+   {
+    "tag": "G-D-cb_megamat_M3",
+    "wave": "D",
+    "context": "G",
+    "arm": "D-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": false
+   },
+   {
+    "tag": "F-P2-c_megamat_P3",
+    "wave": "M",
+    "context": "F",
+    "arm": "P2-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "F-P2-c_megamat_P4",
+    "wave": "M",
+    "context": "F",
+    "arm": "P2-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "F-P2-c_megamat_M2",
+    "wave": "M",
+    "context": "F",
+    "arm": "P2-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "F-P2-c_megamat_M3",
+    "wave": "M",
+    "context": "F",
+    "arm": "P2-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "F-P2-b_megamat_P3",
+    "wave": "M",
+    "context": "F",
+    "arm": "P2-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "F-P2-b_megamat_P4",
+    "wave": "M",
+    "context": "F",
+    "arm": "P2-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "F-P2-b_megamat_M2",
+    "wave": "M",
+    "context": "F",
+    "arm": "P2-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "F-P2-b_megamat_M3",
+    "wave": "M",
+    "context": "F",
+    "arm": "P2-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "F-P2-cb_megamat_P3",
+    "wave": "M",
+    "context": "F",
+    "arm": "P2-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "F-P2-cb_megamat_P4",
+    "wave": "M",
+    "context": "F",
+    "arm": "P2-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "F-P2-cb_megamat_M2",
+    "wave": "M",
+    "context": "F",
+    "arm": "P2-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "F-P2-cb_megamat_M3",
+    "wave": "M",
+    "context": "F",
+    "arm": "P2-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "F-P4-c_megamat_P3",
+    "wave": "M",
+    "context": "F",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "F-P4-c_megamat_P4",
+    "wave": "M",
+    "context": "F",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "F-P4-c_megamat_M2",
+    "wave": "M",
+    "context": "F",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "F-P4-c_megamat_M3",
+    "wave": "M",
+    "context": "F",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "F-P4-b_megamat_P3",
+    "wave": "M",
+    "context": "F",
+    "arm": "P4-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "F-P4-b_megamat_P4",
+    "wave": "M",
+    "context": "F",
+    "arm": "P4-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "F-P4-b_megamat_M2",
+    "wave": "M",
+    "context": "F",
+    "arm": "P4-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "F-P4-b_megamat_M3",
+    "wave": "M",
+    "context": "F",
+    "arm": "P4-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "F-P4-cb_megamat_P3",
+    "wave": "M",
+    "context": "F",
+    "arm": "P4-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "F-P4-cb_megamat_P4",
+    "wave": "M",
+    "context": "F",
+    "arm": "P4-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "F-P4-cb_megamat_M2",
+    "wave": "M",
+    "context": "F",
+    "arm": "P4-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "F-P4-cb_megamat_M3",
+    "wave": "M",
+    "context": "F",
+    "arm": "P4-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "F-H-c_megamat_P3",
+    "wave": "M",
+    "context": "F",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "F-H-c_megamat_P4",
+    "wave": "M",
+    "context": "F",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "F-H-c_megamat_M2",
+    "wave": "M",
+    "context": "F",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "F-H-c_megamat_M3",
+    "wave": "M",
+    "context": "F",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "F-H-b_megamat_P3",
+    "wave": "M",
+    "context": "F",
+    "arm": "H-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "F-H-b_megamat_P4",
+    "wave": "M",
+    "context": "F",
+    "arm": "H-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "F-H-b_megamat_M2",
+    "wave": "M",
+    "context": "F",
+    "arm": "H-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "F-H-b_megamat_M3",
+    "wave": "M",
+    "context": "F",
+    "arm": "H-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "F-H-cb_megamat_P3",
+    "wave": "M",
+    "context": "F",
+    "arm": "H-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "F-H-cb_megamat_P4",
+    "wave": "M",
+    "context": "F",
+    "arm": "H-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "F-H-cb_megamat_M2",
+    "wave": "M",
+    "context": "F",
+    "arm": "H-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "F-H-cb_megamat_M3",
+    "wave": "M",
+    "context": "F",
+    "arm": "H-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "F-S-c_megamat_P3",
+    "wave": "M",
+    "context": "F",
+    "arm": "S-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "F-S-c_megamat_P4",
+    "wave": "M",
+    "context": "F",
+    "arm": "S-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "F-S-c_megamat_M2",
+    "wave": "M",
+    "context": "F",
+    "arm": "S-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "F-S-c_megamat_M3",
+    "wave": "M",
+    "context": "F",
+    "arm": "S-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "F-S-b_megamat_P3",
+    "wave": "M",
+    "context": "F",
+    "arm": "S-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "F-S-b_megamat_P4",
+    "wave": "M",
+    "context": "F",
+    "arm": "S-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "F-S-b_megamat_M2",
+    "wave": "M",
+    "context": "F",
+    "arm": "S-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "F-S-b_megamat_M3",
+    "wave": "M",
+    "context": "F",
+    "arm": "S-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "F-S-cb_megamat_P3",
+    "wave": "M",
+    "context": "F",
+    "arm": "S-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "F-S-cb_megamat_P4",
+    "wave": "M",
+    "context": "F",
+    "arm": "S-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "F-S-cb_megamat_M2",
+    "wave": "M",
+    "context": "F",
+    "arm": "S-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "F-S-cb_megamat_M3",
+    "wave": "M",
+    "context": "F",
+    "arm": "S-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZH2-P2-c_megamat_P3",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "P2-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZH2-P2-c_megamat_P4",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "P2-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZH2-P2-c_megamat_M2",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "P2-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZH2-P2-c_megamat_M3",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "P2-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZH2-P2-b_megamat_P3",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "P2-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZH2-P2-b_megamat_P4",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "P2-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZH2-P2-b_megamat_M2",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "P2-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZH2-P2-b_megamat_M3",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "P2-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZH2-P2-cb_megamat_P3",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "P2-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZH2-P2-cb_megamat_P4",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "P2-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZH2-P2-cb_megamat_M2",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "P2-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZH2-P2-cb_megamat_M3",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "P2-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZH2-P4-c_megamat_P3",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZH2-P4-c_megamat_P4",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZH2-P4-c_megamat_M2",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZH2-P4-c_megamat_M3",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZH2-P4-b_megamat_P3",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "P4-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZH2-P4-b_megamat_P4",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "P4-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZH2-P4-b_megamat_M2",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "P4-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZH2-P4-b_megamat_M3",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "P4-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZH2-P4-cb_megamat_P3",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "P4-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZH2-P4-cb_megamat_P4",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "P4-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZH2-P4-cb_megamat_M2",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "P4-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZH2-P4-cb_megamat_M3",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "P4-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZH2-H-c_megamat_P3",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZH2-H-c_megamat_P4",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZH2-H-c_megamat_M2",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZH2-H-c_megamat_M3",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZH2-H-b_megamat_P3",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "H-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZH2-H-b_megamat_P4",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "H-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZH2-H-b_megamat_M2",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "H-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZH2-H-b_megamat_M3",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "H-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZH2-H-cb_megamat_P3",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "H-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZH2-H-cb_megamat_P4",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "H-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZH2-H-cb_megamat_M2",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "H-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZH2-H-cb_megamat_M3",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "H-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZH2-S-c_megamat_P3",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "S-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZH2-S-c_megamat_P4",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "S-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZH2-S-c_megamat_M2",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "S-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZH2-S-c_megamat_M3",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "S-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZH2-S-b_megamat_P3",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "S-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZH2-S-b_megamat_P4",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "S-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZH2-S-b_megamat_M2",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "S-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZH2-S-b_megamat_M3",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "S-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZH2-S-cb_megamat_P3",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "S-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZH2-S-cb_megamat_P4",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "S-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZH2-S-cb_megamat_M2",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "S-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZH2-S-cb_megamat_M3",
+    "wave": "M",
+    "context": "ZH2",
+    "arm": "S-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZR3-P2-c_megamat_P3",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "P2-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZR3-P2-c_megamat_P4",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "P2-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZR3-P2-c_megamat_M2",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "P2-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZR3-P2-c_megamat_M3",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "P2-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZR3-P2-b_megamat_P3",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "P2-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZR3-P2-b_megamat_P4",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "P2-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZR3-P2-b_megamat_M2",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "P2-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZR3-P2-b_megamat_M3",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "P2-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZR3-P2-cb_megamat_P3",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "P2-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZR3-P2-cb_megamat_P4",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "P2-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZR3-P2-cb_megamat_M2",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "P2-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZR3-P2-cb_megamat_M3",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "P2-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZR3-P4-c_megamat_P3",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZR3-P4-c_megamat_P4",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZR3-P4-c_megamat_M2",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZR3-P4-c_megamat_M3",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZR3-P4-b_megamat_P3",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "P4-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZR3-P4-b_megamat_P4",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "P4-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZR3-P4-b_megamat_M2",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "P4-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZR3-P4-b_megamat_M3",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "P4-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZR3-P4-cb_megamat_P3",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "P4-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZR3-P4-cb_megamat_P4",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "P4-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZR3-P4-cb_megamat_M2",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "P4-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZR3-P4-cb_megamat_M3",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "P4-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZR3-H-c_megamat_P3",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZR3-H-c_megamat_P4",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZR3-H-c_megamat_M2",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZR3-H-c_megamat_M3",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZR3-H-b_megamat_P3",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "H-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZR3-H-b_megamat_P4",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "H-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZR3-H-b_megamat_M2",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "H-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZR3-H-b_megamat_M3",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "H-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZR3-H-cb_megamat_P3",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "H-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZR3-H-cb_megamat_P4",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "H-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZR3-H-cb_megamat_M2",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "H-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZR3-H-cb_megamat_M3",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "H-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZR3-S-c_megamat_P3",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "S-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZR3-S-c_megamat_P4",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "S-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZR3-S-c_megamat_M2",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "S-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZR3-S-c_megamat_M3",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "S-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZR3-S-b_megamat_P3",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "S-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZR3-S-b_megamat_P4",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "S-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZR3-S-b_megamat_M2",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "S-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZR3-S-b_megamat_M3",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "S-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZR3-S-cb_megamat_P3",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "S-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZR3-S-cb_megamat_P4",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "S-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZR3-S-cb_megamat_M2",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "S-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZR3-S-cb_megamat_M3",
+    "wave": "M",
+    "context": "ZR3",
+    "arm": "S-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-P2-c_megamat_P3",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "P2-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-P2-c_megamat_P4",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "P2-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-P2-c_megamat_M2",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "P2-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-P2-c_megamat_M3",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "P2-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-P2-b_megamat_P3",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "P2-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-P2-b_megamat_P4",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "P2-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-P2-b_megamat_M2",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "P2-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-P2-b_megamat_M3",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "P2-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-P2-cb_megamat_P3",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "P2-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-P2-cb_megamat_P4",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "P2-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-P2-cb_megamat_M2",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "P2-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-P2-cb_megamat_M3",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "P2-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-P4-c_megamat_P3",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-P4-c_megamat_P4",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-P4-c_megamat_M2",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-P4-c_megamat_M3",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-P4-b_megamat_P3",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "P4-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-P4-b_megamat_P4",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "P4-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-P4-b_megamat_M2",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "P4-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-P4-b_megamat_M3",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "P4-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-P4-cb_megamat_P3",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "P4-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-P4-cb_megamat_P4",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "P4-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-P4-cb_megamat_M2",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "P4-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-P4-cb_megamat_M3",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "P4-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-H-c_megamat_P3",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-H-c_megamat_P4",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-H-c_megamat_M2",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-H-c_megamat_M3",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-H-b_megamat_P3",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "H-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-H-b_megamat_P4",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "H-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-H-b_megamat_M2",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "H-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-H-b_megamat_M3",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "H-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-H-cb_megamat_P3",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "H-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-H-cb_megamat_P4",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "H-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-H-cb_megamat_M2",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "H-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-H-cb_megamat_M3",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "H-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-S-c_megamat_P3",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "S-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-S-c_megamat_P4",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "S-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-S-c_megamat_M2",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "S-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-S-c_megamat_M3",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "S-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-S-b_megamat_P3",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "S-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-S-b_megamat_P4",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "S-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-S-b_megamat_M2",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "S-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-S-b_megamat_M3",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "S-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-S-cb_megamat_P3",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "S-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-S-cb_megamat_P4",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "S-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-S-cb_megamat_M2",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "S-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZQ4-S-cb_megamat_M3",
+    "wave": "M",
+    "context": "ZQ4",
+    "arm": "S-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZC12-P2-c_megamat_P3",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "P2-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZC12-P2-c_megamat_P4",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "P2-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZC12-P2-c_megamat_M2",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "P2-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZC12-P2-c_megamat_M3",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "P2-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZC12-P2-b_megamat_P3",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "P2-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZC12-P2-b_megamat_P4",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "P2-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZC12-P2-b_megamat_M2",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "P2-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZC12-P2-b_megamat_M3",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "P2-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZC12-P2-cb_megamat_P3",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "P2-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZC12-P2-cb_megamat_P4",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "P2-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZC12-P2-cb_megamat_M2",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "P2-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZC12-P2-cb_megamat_M3",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "P2-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZC12-P4-c_megamat_P3",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZC12-P4-c_megamat_P4",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZC12-P4-c_megamat_M2",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZC12-P4-c_megamat_M3",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZC12-P4-b_megamat_P3",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "P4-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZC12-P4-b_megamat_P4",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "P4-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZC12-P4-b_megamat_M2",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "P4-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZC12-P4-b_megamat_M3",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "P4-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZC12-P4-cb_megamat_P3",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "P4-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZC12-P4-cb_megamat_P4",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "P4-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZC12-P4-cb_megamat_M2",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "P4-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZC12-P4-cb_megamat_M3",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "P4-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZC12-H-c_megamat_P3",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZC12-H-c_megamat_P4",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZC12-H-c_megamat_M2",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZC12-H-c_megamat_M3",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZC12-H-b_megamat_P3",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "H-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZC12-H-b_megamat_P4",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "H-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZC12-H-b_megamat_M2",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "H-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZC12-H-b_megamat_M3",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "H-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZC12-H-cb_megamat_P3",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "H-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZC12-H-cb_megamat_P4",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "H-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZC12-H-cb_megamat_M2",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "H-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZC12-H-cb_megamat_M3",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "H-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZC12-S-c_megamat_P3",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "S-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZC12-S-c_megamat_P4",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "S-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZC12-S-c_megamat_M2",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "S-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZC12-S-c_megamat_M3",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "S-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZC12-S-b_megamat_P3",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "S-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZC12-S-b_megamat_P4",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "S-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZC12-S-b_megamat_M2",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "S-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZC12-S-b_megamat_M3",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "S-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZC12-S-cb_megamat_P3",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "S-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZC12-S-cb_megamat_P4",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "S-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZC12-S-cb_megamat_M2",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "S-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZC12-S-cb_megamat_M3",
+    "wave": "M",
+    "context": "ZC12",
+    "arm": "S-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZK64-P2-c_megamat_P3",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "P2-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZK64-P2-c_megamat_P4",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "P2-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZK64-P2-c_megamat_M2",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "P2-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZK64-P2-c_megamat_M3",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "P2-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZK64-P2-b_megamat_P3",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "P2-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZK64-P2-b_megamat_P4",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "P2-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZK64-P2-b_megamat_M2",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "P2-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZK64-P2-b_megamat_M3",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "P2-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZK64-P2-cb_megamat_P3",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "P2-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZK64-P2-cb_megamat_P4",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "P2-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZK64-P2-cb_megamat_M2",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "P2-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZK64-P2-cb_megamat_M3",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "P2-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZK64-P4-c_megamat_P3",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZK64-P4-c_megamat_P4",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZK64-P4-c_megamat_M2",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZK64-P4-c_megamat_M3",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZK64-P4-b_megamat_P3",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "P4-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZK64-P4-b_megamat_P4",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "P4-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZK64-P4-b_megamat_M2",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "P4-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZK64-P4-b_megamat_M3",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "P4-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZK64-P4-cb_megamat_P3",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "P4-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZK64-P4-cb_megamat_P4",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "P4-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZK64-P4-cb_megamat_M2",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "P4-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZK64-P4-cb_megamat_M3",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "P4-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZK64-H-c_megamat_P3",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZK64-H-c_megamat_P4",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZK64-H-c_megamat_M2",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZK64-H-c_megamat_M3",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZK64-H-b_megamat_P3",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "H-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZK64-H-b_megamat_P4",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "H-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZK64-H-b_megamat_M2",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "H-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZK64-H-b_megamat_M3",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "H-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZK64-H-cb_megamat_P3",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "H-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZK64-H-cb_megamat_P4",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "H-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZK64-H-cb_megamat_M2",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "H-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZK64-H-cb_megamat_M3",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "H-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZK64-S-c_megamat_P3",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "S-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZK64-S-c_megamat_P4",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "S-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZK64-S-c_megamat_M2",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "S-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZK64-S-c_megamat_M3",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "S-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZK64-S-b_megamat_P3",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "S-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZK64-S-b_megamat_P4",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "S-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZK64-S-b_megamat_M2",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "S-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZK64-S-b_megamat_M3",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "S-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "ZK64-S-cb_megamat_P3",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "S-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "ZK64-S-cb_megamat_P4",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "S-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "ZK64-S-cb_megamat_M2",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "S-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "ZK64-S-cb_megamat_M3",
+    "wave": "M",
+    "context": "ZK64",
+    "arm": "S-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "L0-P2-c_megamat_P3",
+    "wave": "M",
+    "context": "L0",
+    "arm": "P2-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "L0-P2-c_megamat_P4",
+    "wave": "M",
+    "context": "L0",
+    "arm": "P2-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "L0-P2-c_megamat_M2",
+    "wave": "M",
+    "context": "L0",
+    "arm": "P2-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "L0-P2-c_megamat_M3",
+    "wave": "M",
+    "context": "L0",
+    "arm": "P2-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "L0-P2-b_megamat_P3",
+    "wave": "M",
+    "context": "L0",
+    "arm": "P2-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "L0-P2-b_megamat_P4",
+    "wave": "M",
+    "context": "L0",
+    "arm": "P2-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "L0-P2-b_megamat_M2",
+    "wave": "M",
+    "context": "L0",
+    "arm": "P2-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "L0-P2-b_megamat_M3",
+    "wave": "M",
+    "context": "L0",
+    "arm": "P2-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "L0-P2-cb_megamat_P3",
+    "wave": "M",
+    "context": "L0",
+    "arm": "P2-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "L0-P2-cb_megamat_P4",
+    "wave": "M",
+    "context": "L0",
+    "arm": "P2-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "L0-P2-cb_megamat_M2",
+    "wave": "M",
+    "context": "L0",
+    "arm": "P2-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "L0-P2-cb_megamat_M3",
+    "wave": "M",
+    "context": "L0",
+    "arm": "P2-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "L0-P4-c_megamat_P3",
+    "wave": "M",
+    "context": "L0",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "L0-P4-c_megamat_P4",
+    "wave": "M",
+    "context": "L0",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "L0-P4-c_megamat_M2",
+    "wave": "M",
+    "context": "L0",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "L0-P4-c_megamat_M3",
+    "wave": "M",
+    "context": "L0",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "L0-P4-b_megamat_P3",
+    "wave": "M",
+    "context": "L0",
+    "arm": "P4-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "L0-P4-b_megamat_P4",
+    "wave": "M",
+    "context": "L0",
+    "arm": "P4-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "L0-P4-b_megamat_M2",
+    "wave": "M",
+    "context": "L0",
+    "arm": "P4-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "L0-P4-b_megamat_M3",
+    "wave": "M",
+    "context": "L0",
+    "arm": "P4-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "L0-P4-cb_megamat_P3",
+    "wave": "M",
+    "context": "L0",
+    "arm": "P4-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "L0-P4-cb_megamat_P4",
+    "wave": "M",
+    "context": "L0",
+    "arm": "P4-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "L0-P4-cb_megamat_M2",
+    "wave": "M",
+    "context": "L0",
+    "arm": "P4-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "L0-P4-cb_megamat_M3",
+    "wave": "M",
+    "context": "L0",
+    "arm": "P4-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "L0-H-c_megamat_P3",
+    "wave": "M",
+    "context": "L0",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "L0-H-c_megamat_P4",
+    "wave": "M",
+    "context": "L0",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "L0-H-c_megamat_M2",
+    "wave": "M",
+    "context": "L0",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "L0-H-c_megamat_M3",
+    "wave": "M",
+    "context": "L0",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "L0-H-b_megamat_P3",
+    "wave": "M",
+    "context": "L0",
+    "arm": "H-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "L0-H-b_megamat_P4",
+    "wave": "M",
+    "context": "L0",
+    "arm": "H-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "L0-H-b_megamat_M2",
+    "wave": "M",
+    "context": "L0",
+    "arm": "H-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "L0-H-b_megamat_M3",
+    "wave": "M",
+    "context": "L0",
+    "arm": "H-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "L0-H-cb_megamat_P3",
+    "wave": "M",
+    "context": "L0",
+    "arm": "H-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "L0-H-cb_megamat_P4",
+    "wave": "M",
+    "context": "L0",
+    "arm": "H-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "L0-H-cb_megamat_M2",
+    "wave": "M",
+    "context": "L0",
+    "arm": "H-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "L0-H-cb_megamat_M3",
+    "wave": "M",
+    "context": "L0",
+    "arm": "H-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "L0-S-c_megamat_P3",
+    "wave": "M",
+    "context": "L0",
+    "arm": "S-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "L0-S-c_megamat_P4",
+    "wave": "M",
+    "context": "L0",
+    "arm": "S-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "L0-S-c_megamat_M2",
+    "wave": "M",
+    "context": "L0",
+    "arm": "S-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "L0-S-c_megamat_M3",
+    "wave": "M",
+    "context": "L0",
+    "arm": "S-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "L0-S-b_megamat_P3",
+    "wave": "M",
+    "context": "L0",
+    "arm": "S-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "L0-S-b_megamat_P4",
+    "wave": "M",
+    "context": "L0",
+    "arm": "S-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "L0-S-b_megamat_M2",
+    "wave": "M",
+    "context": "L0",
+    "arm": "S-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "L0-S-b_megamat_M3",
+    "wave": "M",
+    "context": "L0",
+    "arm": "S-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "L0-S-cb_megamat_P3",
+    "wave": "M",
+    "context": "L0",
+    "arm": "S-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "L0-S-cb_megamat_P4",
+    "wave": "M",
+    "context": "L0",
+    "arm": "S-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "L0-S-cb_megamat_M2",
+    "wave": "M",
+    "context": "L0",
+    "arm": "S-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "L0-S-cb_megamat_M3",
+    "wave": "M",
+    "context": "L0",
+    "arm": "S-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "G-P2-c_megamat_P3",
+    "wave": "M",
+    "context": "G",
+    "arm": "P2-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "G-P2-c_megamat_P4",
+    "wave": "M",
+    "context": "G",
+    "arm": "P2-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "G-P2-c_megamat_M2",
+    "wave": "M",
+    "context": "G",
+    "arm": "P2-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "G-P2-c_megamat_M3",
+    "wave": "M",
+    "context": "G",
+    "arm": "P2-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "G-P2-b_megamat_P3",
+    "wave": "M",
+    "context": "G",
+    "arm": "P2-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "G-P2-b_megamat_P4",
+    "wave": "M",
+    "context": "G",
+    "arm": "P2-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "G-P2-b_megamat_M2",
+    "wave": "M",
+    "context": "G",
+    "arm": "P2-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "G-P2-b_megamat_M3",
+    "wave": "M",
+    "context": "G",
+    "arm": "P2-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "G-P2-cb_megamat_P3",
+    "wave": "M",
+    "context": "G",
+    "arm": "P2-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "G-P2-cb_megamat_P4",
+    "wave": "M",
+    "context": "G",
+    "arm": "P2-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "G-P2-cb_megamat_M2",
+    "wave": "M",
+    "context": "G",
+    "arm": "P2-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "G-P2-cb_megamat_M3",
+    "wave": "M",
+    "context": "G",
+    "arm": "P2-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "G-P4-c_megamat_P3",
+    "wave": "M",
+    "context": "G",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "G-P4-c_megamat_P4",
+    "wave": "M",
+    "context": "G",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "G-P4-c_megamat_M2",
+    "wave": "M",
+    "context": "G",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "G-P4-c_megamat_M3",
+    "wave": "M",
+    "context": "G",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "G-P4-b_megamat_P3",
+    "wave": "M",
+    "context": "G",
+    "arm": "P4-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "G-P4-b_megamat_P4",
+    "wave": "M",
+    "context": "G",
+    "arm": "P4-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "G-P4-b_megamat_M2",
+    "wave": "M",
+    "context": "G",
+    "arm": "P4-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "G-P4-b_megamat_M3",
+    "wave": "M",
+    "context": "G",
+    "arm": "P4-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "G-P4-cb_megamat_P3",
+    "wave": "M",
+    "context": "G",
+    "arm": "P4-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "G-P4-cb_megamat_P4",
+    "wave": "M",
+    "context": "G",
+    "arm": "P4-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "G-P4-cb_megamat_M2",
+    "wave": "M",
+    "context": "G",
+    "arm": "P4-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "G-P4-cb_megamat_M3",
+    "wave": "M",
+    "context": "G",
+    "arm": "P4-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "G-H-c_megamat_P3",
+    "wave": "M",
+    "context": "G",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "G-H-c_megamat_P4",
+    "wave": "M",
+    "context": "G",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "G-H-c_megamat_M2",
+    "wave": "M",
+    "context": "G",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "G-H-c_megamat_M3",
+    "wave": "M",
+    "context": "G",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "G-H-b_megamat_P3",
+    "wave": "M",
+    "context": "G",
+    "arm": "H-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "G-H-b_megamat_P4",
+    "wave": "M",
+    "context": "G",
+    "arm": "H-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "G-H-b_megamat_M2",
+    "wave": "M",
+    "context": "G",
+    "arm": "H-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "G-H-b_megamat_M3",
+    "wave": "M",
+    "context": "G",
+    "arm": "H-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "G-H-cb_megamat_P3",
+    "wave": "M",
+    "context": "G",
+    "arm": "H-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "G-H-cb_megamat_P4",
+    "wave": "M",
+    "context": "G",
+    "arm": "H-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "G-H-cb_megamat_M2",
+    "wave": "M",
+    "context": "G",
+    "arm": "H-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "G-H-cb_megamat_M3",
+    "wave": "M",
+    "context": "G",
+    "arm": "H-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "G-S-c_megamat_P3",
+    "wave": "M",
+    "context": "G",
+    "arm": "S-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "G-S-c_megamat_P4",
+    "wave": "M",
+    "context": "G",
+    "arm": "S-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "G-S-c_megamat_M2",
+    "wave": "M",
+    "context": "G",
+    "arm": "S-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "G-S-c_megamat_M3",
+    "wave": "M",
+    "context": "G",
+    "arm": "S-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "G-S-b_megamat_P3",
+    "wave": "M",
+    "context": "G",
+    "arm": "S-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "G-S-b_megamat_P4",
+    "wave": "M",
+    "context": "G",
+    "arm": "S-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "G-S-b_megamat_M2",
+    "wave": "M",
+    "context": "G",
+    "arm": "S-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "G-S-b_megamat_M3",
+    "wave": "M",
+    "context": "G",
+    "arm": "S-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "G-S-cb_megamat_P3",
+    "wave": "M",
+    "context": "G",
+    "arm": "S-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "G-S-cb_megamat_P4",
+    "wave": "M",
+    "context": "G",
+    "arm": "S-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "G-S-cb_megamat_M2",
+    "wave": "M",
+    "context": "G",
+    "arm": "S-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "G-S-cb_megamat_M3",
+    "wave": "M",
+    "context": "G",
+    "arm": "S-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "A1-P2-c_megamat_P3",
+    "wave": "F",
+    "context": "A1",
+    "arm": "P2-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "A1-P2-c_megamat_P4",
+    "wave": "F",
+    "context": "A1",
+    "arm": "P2-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "A1-P2-c_megamat_M2",
+    "wave": "F",
+    "context": "A1",
+    "arm": "P2-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "A1-P2-c_megamat_M3",
+    "wave": "F",
+    "context": "A1",
+    "arm": "P2-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "A1-P2-b_megamat_P3",
+    "wave": "F",
+    "context": "A1",
+    "arm": "P2-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "A1-P2-b_megamat_P4",
+    "wave": "F",
+    "context": "A1",
+    "arm": "P2-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "A1-P2-b_megamat_M2",
+    "wave": "F",
+    "context": "A1",
+    "arm": "P2-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "A1-P2-b_megamat_M3",
+    "wave": "F",
+    "context": "A1",
+    "arm": "P2-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "A1-P2-cb_megamat_P3",
+    "wave": "F",
+    "context": "A1",
+    "arm": "P2-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "A1-P2-cb_megamat_P4",
+    "wave": "F",
+    "context": "A1",
+    "arm": "P2-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "A1-P2-cb_megamat_M2",
+    "wave": "F",
+    "context": "A1",
+    "arm": "P2-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "A1-P2-cb_megamat_M3",
+    "wave": "F",
+    "context": "A1",
+    "arm": "P2-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "A1-P4-c_megamat_P3",
+    "wave": "F",
+    "context": "A1",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "A1-P4-c_megamat_P4",
+    "wave": "F",
+    "context": "A1",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "A1-P4-c_megamat_M2",
+    "wave": "F",
+    "context": "A1",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "A1-P4-c_megamat_M3",
+    "wave": "F",
+    "context": "A1",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "A1-P4-b_megamat_P3",
+    "wave": "F",
+    "context": "A1",
+    "arm": "P4-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "A1-P4-b_megamat_P4",
+    "wave": "F",
+    "context": "A1",
+    "arm": "P4-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "A1-P4-b_megamat_M2",
+    "wave": "F",
+    "context": "A1",
+    "arm": "P4-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "A1-P4-b_megamat_M3",
+    "wave": "F",
+    "context": "A1",
+    "arm": "P4-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "A1-P4-cb_megamat_P3",
+    "wave": "F",
+    "context": "A1",
+    "arm": "P4-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "A1-P4-cb_megamat_P4",
+    "wave": "F",
+    "context": "A1",
+    "arm": "P4-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "A1-P4-cb_megamat_M2",
+    "wave": "F",
+    "context": "A1",
+    "arm": "P4-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "A1-P4-cb_megamat_M3",
+    "wave": "F",
+    "context": "A1",
+    "arm": "P4-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "A1-H-c_megamat_P3",
+    "wave": "F",
+    "context": "A1",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "A1-H-c_megamat_P4",
+    "wave": "F",
+    "context": "A1",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "A1-H-c_megamat_M2",
+    "wave": "F",
+    "context": "A1",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "A1-H-c_megamat_M3",
+    "wave": "F",
+    "context": "A1",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "A1-H-b_megamat_P3",
+    "wave": "F",
+    "context": "A1",
+    "arm": "H-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "A1-H-b_megamat_P4",
+    "wave": "F",
+    "context": "A1",
+    "arm": "H-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "A1-H-b_megamat_M2",
+    "wave": "F",
+    "context": "A1",
+    "arm": "H-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "A1-H-b_megamat_M3",
+    "wave": "F",
+    "context": "A1",
+    "arm": "H-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "A1-H-cb_megamat_P3",
+    "wave": "F",
+    "context": "A1",
+    "arm": "H-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "A1-H-cb_megamat_P4",
+    "wave": "F",
+    "context": "A1",
+    "arm": "H-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "A1-H-cb_megamat_M2",
+    "wave": "F",
+    "context": "A1",
+    "arm": "H-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "A1-H-cb_megamat_M3",
+    "wave": "F",
+    "context": "A1",
+    "arm": "H-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "A1-S-c_megamat_P3",
+    "wave": "F",
+    "context": "A1",
+    "arm": "S-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "A1-S-c_megamat_P4",
+    "wave": "F",
+    "context": "A1",
+    "arm": "S-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "A1-S-c_megamat_M2",
+    "wave": "F",
+    "context": "A1",
+    "arm": "S-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "A1-S-c_megamat_M3",
+    "wave": "F",
+    "context": "A1",
+    "arm": "S-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "A1-S-b_megamat_P3",
+    "wave": "F",
+    "context": "A1",
+    "arm": "S-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "A1-S-b_megamat_P4",
+    "wave": "F",
+    "context": "A1",
+    "arm": "S-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "A1-S-b_megamat_M2",
+    "wave": "F",
+    "context": "A1",
+    "arm": "S-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "A1-S-b_megamat_M3",
+    "wave": "F",
+    "context": "A1",
+    "arm": "S-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "A1-S-cb_megamat_P3",
+    "wave": "F",
+    "context": "A1",
+    "arm": "S-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "A1-S-cb_megamat_P4",
+    "wave": "F",
+    "context": "A1",
+    "arm": "S-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "A1-S-cb_megamat_M2",
+    "wave": "F",
+    "context": "A1",
+    "arm": "S-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "A1-S-cb_megamat_M3",
+    "wave": "F",
+    "context": "A1",
+    "arm": "S-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "A1-D-c_megamat_P3",
+    "wave": "F",
+    "context": "A1",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": false
+   },
+   {
+    "tag": "A1-D-c_megamat_P4",
+    "wave": "F",
+    "context": "A1",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": false
+   },
+   {
+    "tag": "A1-D-c_megamat_M2",
+    "wave": "F",
+    "context": "A1",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": false
+   },
+   {
+    "tag": "A1-D-c_megamat_M3",
+    "wave": "F",
+    "context": "A1",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": false
+   },
+   {
+    "tag": "A1-D-b_megamat_P3",
+    "wave": "F",
+    "context": "A1",
+    "arm": "D-b",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": false
+   },
+   {
+    "tag": "A1-D-b_megamat_P4",
+    "wave": "F",
+    "context": "A1",
+    "arm": "D-b",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": false
+   },
+   {
+    "tag": "A1-D-b_megamat_M2",
+    "wave": "F",
+    "context": "A1",
+    "arm": "D-b",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": false
+   },
+   {
+    "tag": "A1-D-b_megamat_M3",
+    "wave": "F",
+    "context": "A1",
+    "arm": "D-b",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": false
+   },
+   {
+    "tag": "A1-D-cb_megamat_P3",
+    "wave": "F",
+    "context": "A1",
+    "arm": "D-cb",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": false
+   },
+   {
+    "tag": "A1-D-cb_megamat_P4",
+    "wave": "F",
+    "context": "A1",
+    "arm": "D-cb",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": false
+   },
+   {
+    "tag": "A1-D-cb_megamat_M2",
+    "wave": "F",
+    "context": "A1",
+    "arm": "D-cb",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": false
+   },
+   {
+    "tag": "A1-D-cb_megamat_M3",
+    "wave": "F",
+    "context": "A1",
+    "arm": "D-cb",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": false
+   },
+   {
+    "tag": "K0L0-base_megamat_P3",
+    "wave": "K",
+    "context": "K0L0",
+    "arm": "base",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": false
+   },
+   {
+    "tag": "K0L0-base_megamat_P4",
+    "wave": "K",
+    "context": "K0L0",
+    "arm": "base",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": false
+   },
+   {
+    "tag": "K0L0-base_megamat_M2",
+    "wave": "K",
+    "context": "K0L0",
+    "arm": "base",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": false
+   },
+   {
+    "tag": "K0L0-base_megamat_M3",
+    "wave": "K",
+    "context": "K0L0",
+    "arm": "base",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": false
+   },
+   {
+    "tag": "K0-P4-c_megamat_P3",
+    "wave": "K",
+    "context": "K0",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "K0-P4-c_megamat_P4",
+    "wave": "K",
+    "context": "K0",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "K0-P4-c_megamat_M2",
+    "wave": "K",
+    "context": "K0",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "K0-P4-c_megamat_M3",
+    "wave": "K",
+    "context": "K0",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "K0-H-c_megamat_P3",
+    "wave": "K",
+    "context": "K0",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "K0-H-c_megamat_P4",
+    "wave": "K",
+    "context": "K0",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "K0-H-c_megamat_M2",
+    "wave": "K",
+    "context": "K0",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "K0-H-c_megamat_M3",
+    "wave": "K",
+    "context": "K0",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "K0-D-c_megamat_P3",
+    "wave": "K",
+    "context": "K0",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": false
+   },
+   {
+    "tag": "K0-D-c_megamat_P4",
+    "wave": "K",
+    "context": "K0",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": false
+   },
+   {
+    "tag": "K0-D-c_megamat_M2",
+    "wave": "K",
+    "context": "K0",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": false
+   },
+   {
+    "tag": "K0-D-c_megamat_M3",
+    "wave": "K",
+    "context": "K0",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": false
+   },
+   {
+    "tag": "K0L0-P4-c_megamat_P3",
+    "wave": "K",
+    "context": "K0L0",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "K0L0-P4-c_megamat_P4",
+    "wave": "K",
+    "context": "K0L0",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "K0L0-P4-c_megamat_M2",
+    "wave": "K",
+    "context": "K0L0",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "K0L0-P4-c_megamat_M3",
+    "wave": "K",
+    "context": "K0L0",
+    "arm": "P4-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "K0L0-H-c_megamat_P3",
+    "wave": "K",
+    "context": "K0L0",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "K0L0-H-c_megamat_P4",
+    "wave": "K",
+    "context": "K0L0",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "K0L0-H-c_megamat_M2",
+    "wave": "K",
+    "context": "K0L0",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "K0L0-H-c_megamat_M3",
+    "wave": "K",
+    "context": "K0L0",
+    "arm": "H-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "K0L0-D-c_megamat_P3",
+    "wave": "K",
+    "context": "K0L0",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "P3",
+    "option": false
+   },
+   {
+    "tag": "K0L0-D-c_megamat_P4",
+    "wave": "K",
+    "context": "K0L0",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "P4",
+    "option": false
+   },
+   {
+    "tag": "K0L0-D-c_megamat_M2",
+    "wave": "K",
+    "context": "K0L0",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "M2",
+    "option": false
+   },
+   {
+    "tag": "K0L0-D-c_megamat_M3",
+    "wave": "K",
+    "context": "K0L0",
+    "arm": "D-c",
+    "panel": "megamat",
+    "wiring": "M3",
+    "option": false
+   },
+   {
+    "tag": "F-P2-cb_apl16_P3",
+    "wave": "A",
+    "context": "F",
+    "arm": "P2-cb",
+    "panel": "apl16",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "F-P2-cb_apl16_P4",
+    "wave": "A",
+    "context": "F",
+    "arm": "P2-cb",
+    "panel": "apl16",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "F-P2-cb_apl16_M2",
+    "wave": "A",
+    "context": "F",
+    "arm": "P2-cb",
+    "panel": "apl16",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "F-P2-cb_apl16_M3",
+    "wave": "A",
+    "context": "F",
+    "arm": "P2-cb",
+    "panel": "apl16",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "F-P4-c_apl16_P3",
+    "wave": "A",
+    "context": "F",
+    "arm": "P4-c",
+    "panel": "apl16",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "F-P4-c_apl16_P4",
+    "wave": "A",
+    "context": "F",
+    "arm": "P4-c",
+    "panel": "apl16",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "F-P4-c_apl16_M2",
+    "wave": "A",
+    "context": "F",
+    "arm": "P4-c",
+    "panel": "apl16",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "F-P4-c_apl16_M3",
+    "wave": "A",
+    "context": "F",
+    "arm": "P4-c",
+    "panel": "apl16",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "F-P4-cb_apl16_P3",
+    "wave": "A",
+    "context": "F",
+    "arm": "P4-cb",
+    "panel": "apl16",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "F-P4-cb_apl16_P4",
+    "wave": "A",
+    "context": "F",
+    "arm": "P4-cb",
+    "panel": "apl16",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "F-P4-cb_apl16_M2",
+    "wave": "A",
+    "context": "F",
+    "arm": "P4-cb",
+    "panel": "apl16",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "F-P4-cb_apl16_M3",
+    "wave": "A",
+    "context": "F",
+    "arm": "P4-cb",
+    "panel": "apl16",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "F-H-c_apl16_P3",
+    "wave": "A",
+    "context": "F",
+    "arm": "H-c",
+    "panel": "apl16",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "F-H-c_apl16_P4",
+    "wave": "A",
+    "context": "F",
+    "arm": "H-c",
+    "panel": "apl16",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "F-H-c_apl16_M2",
+    "wave": "A",
+    "context": "F",
+    "arm": "H-c",
+    "panel": "apl16",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "F-H-c_apl16_M3",
+    "wave": "A",
+    "context": "F",
+    "arm": "H-c",
+    "panel": "apl16",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "F-S-b_apl16_P3",
+    "wave": "A",
+    "context": "F",
+    "arm": "S-b",
+    "panel": "apl16",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "F-S-b_apl16_P4",
+    "wave": "A",
+    "context": "F",
+    "arm": "S-b",
+    "panel": "apl16",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "F-S-b_apl16_M2",
+    "wave": "A",
+    "context": "F",
+    "arm": "S-b",
+    "panel": "apl16",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "F-S-b_apl16_M3",
+    "wave": "A",
+    "context": "F",
+    "arm": "S-b",
+    "panel": "apl16",
+    "wiring": "M3",
+    "option": true
+   },
+   {
+    "tag": "F-S-cb_apl16_P3",
+    "wave": "A",
+    "context": "F",
+    "arm": "S-cb",
+    "panel": "apl16",
+    "wiring": "P3",
+    "option": true
+   },
+   {
+    "tag": "F-S-cb_apl16_P4",
+    "wave": "A",
+    "context": "F",
+    "arm": "S-cb",
+    "panel": "apl16",
+    "wiring": "P4",
+    "option": true
+   },
+   {
+    "tag": "F-S-cb_apl16_M2",
+    "wave": "A",
+    "context": "F",
+    "arm": "S-cb",
+    "panel": "apl16",
+    "wiring": "M2",
+    "option": true
+   },
+   {
+    "tag": "F-S-cb_apl16_M3",
+    "wave": "A",
+    "context": "F",
+    "arm": "S-cb",
+    "panel": "apl16",
+    "wiring": "M3",
+    "option": true
+   }
+  ],
+  "n_planned": 592,
+  "n_piece_a": 120,
+  "per_wave": {
+   "D": 96,
+   "M": 384,
+   "F": 60,
+   "K": 28,
+   "A": 24,
+   "gated": 0
+  }
+ },
+ "identities": {
+  "wiring": "P3",
+  "lock": [
+   "zero",
+   "L0",
+   "ZQ4",
+   "E136"
+  ],
+  "claws_check": "clawsD",
+  "claws_arm": "D-cb",
+  "claws_odors": [
+   "eb",
+   "1-8ol"
+  ],
+  "option": [
+   "linF",
+   "linL0",
+   "linZQ4",
+   "curveL0"
+  ],
+  "e136_point": {
+   "tag": "A2_megamat_P3",
+   "file": "/mnt/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/A2_megamat_P3_run.json",
+   "sha256": "2420c1b57106b1010d276952bf54cfede7dd62f9bf09bfd2b5322e8ffe4911f5",
+   "params": {
+    "fixed_thr": 27.94648349527566,
+    "wAPLKC_scale": 0.16585493860614503,
+    "wKCAPL_scale": 9.575920242844268e-05,
+    "wAPLPN_scale": 0.363256877996367,
+    "wPNAPL_scale": 0.00045085472329575417,
+    "wKCKC_scale": 42.70345053033629
+   },
+   "params_off": {
+    "fixed_thr": 27.94648349527566,
+    "wAPLKC_scale": 0.0,
+    "wKCAPL_scale": 0.00018563519210138416,
+    "wAPLPN_scale": 0.0,
+    "wPNAPL_scale": 0.0008740100277189083,
+    "wKCKC_scale": 42.70345053033629
+   },
+   "z": {
+    "aplpn": 0.0,
+    "kckc": 0.0
+   }
+  }
+ },
+ "bars": {
+  "bar": 0.02,
+  "se_times": 2.0,
+  "stages": {
+   "pn_dendrite": 0.045,
+   "pn_bouton": 0.015,
+   "kc_claw": 0.017,
+   "kc_soma": 0.057
+  },
+  "panels": {
+   "validation2": 0.038,
+   "mixtures (control)": 0.027,
+   "apl16 somata, APL on": 0.051,
+   "apl16 somata, APL off": 0.09
+  }
+ },
+ "values_of_record": {
+  "family_T_b": 1.049,
+  "family_T_a": 0.991,
+  "fitted_model": 0.934,
+  "flies_T_b": 0.856,
+  "e136_gain_claws_T_b": 1.039,
+  "l0_T_b": 1.052,
+  "g_T_b": 1.045,
+  "e141_gain_claws_fitted": 0.926,
+  "bouton_share_family": 0.71,
+  "bouton_share_synapses": 0.105,
+  "one_pattern_flies": [
+   0.88,
+   0.96
+  ],
+  "one_pattern_l0": 0.86
+ },
+ "classes": {
+  "does_nothing": "megamat's stage error within 0.020 of the base's on T against both halves",
+  "moves_megamat": "beyond 0.020 and twice its standard error over T's wirings, against half b and likewise against half a; it 'falls' toward the flies or 'rises' away",
+  "at_a_stages_cost": "it falls, and one megamat stage's error on strength rises by more than its bar (0.015, 0.017, 0.057)",
+  "holds_on_odors_left_out": "for each fold, the arm that lowers the error most on the other folds' odors' entries is chosen on T against half a, linear APL if none does; its fall is read on the left-out fold's entries against half b; the falls pooled over the folds must be at least half of what the arm chosen on all odors gives on the same entries",
+  "beyond_the_chance_of_the_grid": "the same choice against each of the 20 odor-permuted versions of half a; the fall chosen against the recorded flies must exceed the fall chosen against at least 19 of them, each on its own flies",
+  "passes_the_guard": "E139's class on the eight wirings is 'improves', against the family and, beside, against the context's base",
+  "below_the_family": "a1's class, for an arm in a local context",
+  "a_compartment_changes_what_the_map_does": "E187's class with the map in the gain's place: the arm's change in the context differs from the same arm's change under one APL by more than 0.020 and twice the standard error of the per-wiring differences, against both halves",
+  "specific_to_place": "the arm falls further than in all three random partitions, by more than the bar; 'a gain by place': the frozen curve keeps at least half of the arm's change",
+  "holds_with_coupled_units": "in L1 the arm keeps at least half of its change in L0",
+  "stands_in_for_the_breadth_weighting": "E183's class, for an arm in K0",
+  "adds_to_the_fitted_model": "the arm falls at the fitted model, on T against both halves",
+  "holds_on_the_panels": "no held-out panel's KC-soma error worse beyond its bar (validation2 0.038, the mixtures 0.027, the APL16 somata 0.051 with APL on and 0.090 with APL off), and every band kept",
+  "improves_and_holds": "falls, not at a stage's cost, holds on odors left out, beyond the chance of the grid, passes the guard, holds on the panels and, in a local context, is below the family"
+ },
+ "outcomes": {
+  "rule": "the first of (z), (a), (b), (c), (d) that applies; the others beside",
+  "z": "An identity fails (1 in 30). It stops.",
+  "a": "An arm improves and holds (1 in 25). It goes to Tom and Yang as a candidate, with its curve beside the two leads in the flies and its read at the fitted model. No base and no olfsysm default is named.",
+  "b": "Megamat only (1 in 6). An arm falls on T against both halves and fails on odors left out, on the chance of the grid, at the guard or at a panel; the note names which.",
+  "c": "The maps move megamat, and none toward the flies without a stage's cost (1 in 2), the likeliest: steep curves in small units most of all, at the boutons.",
+  "d": "Nothing moves beyond the bar in any context (3 in 10).",
+  "y": "No olfsysm option (1 in 12): its tests fail. The letter is then read on the gains alone, and the note says so.",
+  "e": "A compartment changes what a map does (1 in 3); toward the flies (1 in 10); and specific to place (1 in 20).",
+  "f": "The halves, the thirds and the quadrants read as one APL under every map (3 in 4).",
+  "g": "A map stands in for the breadth weighting (1 in 15).",
+  "h": "On the APL16 input a steep map at the claws evens the suppression across odors (1 in 2), inside every band (1 in 4).",
+  "i": "The sites pull apart (1 in 3): a map falls at one site and rises at the other, and \"at both\" hides it.",
+  "j": "A hold ends at a bound for some arm (1 in 3). It has no class.",
+  "k": "The largest fall is within the chance of the grid (4 in 5, if any arm falls).",
+  "l": "An arm adds to the fitted model (1 in 20).",
+  "closes": "With (c) or (d), and no compartment changing what a map does toward the flies, static maps from APL's activity to its inhibition are closed for megamat's stage error: as a gain and as cooperative, bounded and saturating release, at the claws and at the boutons, under one APL and in compartments from the halves to single arbor units and by glomerulus, at the family, and under one APL at the fitted model. With (y), only the gains are closed."
+ },
+ "realism": [
+  "The four bands for every APL16 read (wave A's 24 and any confirmation), with any flag posted as 'Realism flag:'. Megamat reads carry no band.",
+  "Megamat's response rates are held at the base's counts on every read (0.0915 with APL on at the family, the flies' 0.0915). Each read's factor on APL is reported.",
+  "Measurements a curve can be held to, reported for every arm and gating nothing: the flies' APL along concentration and across odors (E98's two ratios), and the share of APL's map that is one pattern (the flies' 0.88 to 0.96; L0's 0.86), each on the potential and on the mapped output.",
+  "Hard to defend, named in advance: an exponent of 4 on the potential of a non-spiking neuron; a reference set at each context's own mean, which puts every curve's bend at the operating point by choice; one curve for claws and boutons; the units as before: 529 with no coupling, 54 by glomerulus, equal compartments with sharp borders.",
+  "Concentrations: megamat is at 10^-3 on both sides, and no megamat number involves paa, euc or -aPine. Every APL16 read does: their model input is the ORN data within 1 log10 unit of the flies' concentrations. E98's ratios use paa at the estimates E98 names."
+ ],
+ "statements": [
+  "A read's model: its context's start (E171's start_of: the family's saved run for F, L0, G and the compartments, E136's A1 for A1, E161's K0 for K0 and K0L0), built as E190 builds it (E183's build_with; E187's build_context for L0, K0L0 and G; E183's build_with with a2's merged tables and E185's set_units for a compartment), the base's four unscaled APL weights (E183's base_weights of the start; no gain by glomerulus or compartment), then the map set on the built model before any simulation (a gain by E92's set_form; a curve by pyolfsysm's set_apl_curve_params).",
+  "The hold: E161's hold_arm for the base and the curves; for the gains E139's form with the tied factor's bracket E136's HOLD_RANGE_DIVISIVE_APL (0.01 to 10), at both sites and at either (the entry's 'the gains take E136's wider range for the tied factor').",
+  "The claws: under one APL E90's reader, E136's claw_inputs_divisive where the claws' inhibition is divided; with units kcq.apl_units' UnitsClawReader, which follows olfsysm's form (divided where apl_inh_divisive; the boutons' rates are saved after their inhibition, divided or not); in G E185's ChannelClawReader with the claws read by the same form-aware function (GChannelReader). Part I's clawsD checks the units' reading under both gains against olfsysm's claw_sims and unit potentials on two odors.",
+  "Part I (keyed by this lock's sha256): 'zero' (one APL, every map off, against the family's saved megamat run on P3: E189's identity_b_record), 'L0' (against E162's U0_megamat_P3) and 'ZQ4' (against E190's ZQ4-base_megamat_P3; both E187's identity_record), 'E136' (D-c set on the family at E136's saved A2 point on P3, run at its parameters without a hold, against E136's saved read A2_megamat_P3: 0 differing counts and responses); beside, 'clawsD'. Every read waits on all four; a read in L0, K0L0 or a compartment on clawsD too; a read with the option on the option's four identities too (piece B).",
+  "E190 first: before each read a lane counts E190's listed reads open to E190's lanes (neither done nor claimed; L1's only once L1's identity is exact, a2's only once a2 is open) and takes none of E191's while any is.",
+  "E190's results that change what is read: a compartment context whose base E190 could not hold (a hold at a bound on a wiring of T) is not listed and not read; a partition that a2's score finds moving megamat with no gain is read first (lane_order); its random partitions are the gate 'place'; a point of E190 that improves and holds gets a new listing by amendment.",
+  "The read list holds the lock's planned reads (reads.planned) and, under piece B, the gated reads by their gates' rules; nothing is listed past the cap (860) or a wave's budget."
+ ],
+ "open_points": [
+  {
+   "id": "reference",
+   "point": "'the mean of the context's base potentials over units, megamat's odors and the response window'",
+   "chosen": "the mean over the base run's odors of APL's window mean (0 to 0.5 s) with APL on, as olfsysm records it (inh_sims: under one APL APL's activity, with units their mean over units, so the mean over units and odors of the units' potentials); on the APL16 input (wave A) the family's saved APL16 run on the wiring, over megamat's twelve odors in it",
+   "why": "the potentials a curve acts on are the run's own; a2's and L0's saved potentials are window means whose mean over units is inh_sims (kcq.apl_units checks it to 1e-9); on the APL16 input the family runs at its APL16 fit's scales, so its own run is the operating point"
+  },
+  {
+   "id": "gain_bracket",
+   "point": "'the gains take E136's wider range for the tied factor'",
+   "chosen": "the tied APL factor's bracket 0.01 to 10 for all three gains (D-c, D-b, D-cb); the threshold's 0.1 to 10",
+   "why": "E136's wider range is for a divided inhibition, whose scale changes units under the divisor at either site"
+  },
+  {
+   "id": "k0_in_l0",
+   "point": "'K0's base in L0'",
+   "chosen": "K0L0: E187's L0 build (E162's build_units at coupling 0, the hemibrain's 529 units) from K0's start (E161's K0 run's parameters, its two counts held) with K0's four weights (E183's base_weights('K'))",
+   "why": "the family without its breadth weighting differs from the family only by its APL->KC weights"
+  },
+  {
+   "id": "e190_open",
+   "point": "'when E190 lists none open'",
+   "chosen": "E190's listed reads neither done nor claimed, among those its lanes may take now (E190's part_read's rules for L1 and a2); a lane meeting any exits with 76 (or waits with --wait-e190)",
+   "why": "a read E190's lanes cannot take yet would otherwise hold E191 back for no read"
+  },
+  {
+   "id": "option_names",
+   "point": "the olfsysm option's form and names (piece O's to propose)",
+   "chosen": "pyolfsysm's apl_curve_claws, apl_curve_boutons, apl_curve_ref, apl_curve_n, apl_curve_ceiling (in units of the reference) and apl_curve_thr (olfsysm 313f3a9's stub): ref * g(b), b = max((a - thr) / (1 - thr), 0), g = b^n or ceiling b^n / (ceiling - 1 + b^n); P2, P4 n 2, 4; H n 4 ceiling 2; S n 1 ceiling 2; the threshold arm thr 0.67",
+   "why": "the entry's curves in those terms: each returns the reference at a = 1"
+  },
+  {
+   "id": "step0_e98",
+   "point": "'the flies' APL through each curve, from the family's saved APL traces (E98's stimuli)'",
+   "chosen": "E98's B1 runs on the eight wirings (E98's own on the hemibrain wiring, E101's A3 on the others): APL's trace with APL on; the curve at the run's own reference (its megamat odors' window mean); E98's model response (the window mean minus the blank's) of the potential and of the mapped output; V1 (paa over ms, the panel's estimate) and V2 (paa at 10^-5 over 10^-4), beside the flies' carrying intervals",
+   "why": "the traces are at the wirings' APL16 fits, whose own operating point is the right reference"
+  },
+  {
+   "id": "step0_levers",
+   "point": "the lever table's four quantities",
+   "chosen": "on each context's base on T (APL on, window means, odor x unit, units equally weighted): the settled pre-odor level over the window mean; a two-way split of the table about its mean into the odors' part, the units' part and the rest, each as an SD over the mean and as a share of the variance; beside, the same for each curve's output at the reference, and E162's one-pattern share",
+   "why": "what a curve has to act on: where units and odors differ little, a curve has little to act on"
+  }
+ ],
+ "locks": {
+  "e190": "aaa5a812858a37ccff9a24d19ff14ba48d09b522496e37745b99e45fd799d84b",
+  "e187": "a499ac6a72491423c3aac2717962c4973d12a1e1a00c34a95b9a88cf5f3fa326",
+  "e185": "808ba61f8c04879dd3cf80471eaa8957f18e630534f8d97f705043ee2ad4c78d",
+  "e161": "fb58209888c0c364d3c5443f1fdc21f9845cd979494ed85dfb5cbacbcdffc658",
+  "e184": "e2887dccc3f1c204cfa7eb14bc6bdb9c162cab910b30bdc5c1989620542ff33e"
+ },
+ "time": "2026-12-18 18:45",
+ "host": "atlas",
+ "queue_commit": "cb5047edd31aafa0c57a3e58e8e0818076da4904",
+ "queue_dirty": false,
+ "pyolfsysm_commit": "313f3a90afbc4420ed1eaecbd2faa8de6c3bda3b",
+ "pyolfsysm_dirty": false,
+ "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+ "al_analysis_dirty": false,
+ "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+ "hong2p_dirty": false
+}
