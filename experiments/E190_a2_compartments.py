@@ -1614,6 +1614,50 @@ def carried_keep(base_r0: np.ndarray, one, folds: Sequence[Sequence[str]], value
     return dict(k, carries=k['holds'])
 
 
+def a2_letters(crow: Sequence[Mapping], prow: Sequence[Mapping], frows: Sequence[Mapping],
+               gfalls: Sequence[Optional[bool]], id_state: str, entry_letter: Optional[str]) -> Tuple[dict, dict]:
+    """a2's classes added and its outcome letters (pure on the score's rows): the contexts with no gain (`crow`),
+    a2's points (`prow`), L0's fold points carried (`frows`), whether each compartment-gain cell falls where fitted
+    (`gfalls`), a2's identities' state and the entry's letter. Each letter is True, False or None (waits)."""
+    jid = M.fit_id('joint', context=JOINT_CONTEXT)
+    jrec = next((r for r in prow if r['fit'] == jid and r['kind'] == 'record'), None)
+    grecs = [r for r in prow if r.get('gains_space') == 'compartment' and r['kind'] == 'record']
+    fold_by = {r['context']: r for r in frows}
+
+    def tri(vs):
+        return True if any(v is True for v in vs) else (None if not vs or any(v is None for v in vs) else False)
+    nothing = [r['does_nothing'] for r in crow]
+    moves = [r for r in crow if r['moves_megamat']]
+    classes_added = dict(
+        does_nothing={r['context']: r['does_nothing'] for r in crow},
+        moves_megamat={r['context']: dict(moves=r['moves_megamat'], toward=r['toward_flies']) for r in crow},
+        larger_units_carry=None if jrec is None else jrec.get('holds_on_odors'),
+        larger_units_keep=dict(quadrants=None if jrec is None else (jrec.get('folds') or {}).get('keep_share'),
+                               of_record=OF_RECORD_KEEP),
+        coupled_units_carry=(fold_by.get('L1') or {}).get('carries'),
+        merged_units_carry=(fold_by.get('ZK64') or {}).get('carries'),
+        few_gains_carry=tri([bool(r['falls_where_fitted'] and r.get('holds_on_T') and r.get('holds_on_odors'))
+                             if None not in (r.get('holds_on_T'), r.get('holds_on_odors')) else None for r in grecs])
+        if grecs else None,
+        few_gains_fit_nothing=(None if any(x is None for x in gfalls) else not any(gfalls)),
+        needs_its_compartments={r['label']: r.get('needs_its_compartments') for r in grecs},
+        specific_to_place={r['label']: r.get('specific_to_place') for r in grecs})
+    letters = dict(
+        y=id_state == 'failed', p=(None if not nothing or any(x is None for x in nothing) else all(nothing)),
+        q=dict(moves=[r['context'] for r in moves], toward=[r['context'] for r in moves if r['toward_flies']]),
+        r=(None if jrec is None or jrec.get('holds_on_odors') is None else
+           bool(jrec['falls_where_fitted'] and jrec.get('holds_on_T') and jrec['holds_on_odors'] is False)),
+        s=None if jrec is None else jrec.get('holds_on_odors'),
+        t=tri([classes_added['coupled_units_carry'], classes_added['merged_units_carry']]),
+        u=classes_added['few_gains_fit_nothing'],
+        v=dict(falls=tri([r['falls_where_fitted'] for r in grecs]) if grecs else None,
+               holds_on_T=tri([r.get('holds_on_T') for r in grecs]) if grecs else None,
+               holds_on_odors=tri([r.get('holds_on_odors') for r in grecs]) if grecs else None),
+        a=dict(a2=tri([r.get('improves_and_holds') for r in prow]) if prow else None,
+               entry=entry_letter))
+    return classes_added, letters
+
+
 def a2_score(lock: Mapping, fits: Mapping, score: Mapping, log=print) -> dict:
     """a2's rows of the score (no simulation; inside E190's `_score`, after its own): the compartment contexts with no
     gain (`context_rows`); the fitted points carried into ZQ4, ZR3 and ZH2; L0's fold points carried to L1 and ZK64
@@ -1787,44 +1831,10 @@ def a2_score(lock: Mapping, fits: Mapping, score: Mapping, log=print) -> dict:
                                                                      if k != 'holds_on_panels'))
         prow.append(r)
     # the classes added and the outcomes
-    jid = M.fit_id('joint', context=JOINT_CONTEXT)
-    jrec = next((r for r in prow if r['fit'] == jid and r['kind'] == 'record'), None)
-    grecs = [r for r in prow if r['gains_space'] == 'compartment' and r['kind'] == 'record']
     gfits = [fits['fits'].get(M.fit_id(c, context=x)) for c, x in GAIN_CELLS.items()]
     gfalls = [M.falls_where_fitted(f) if f else None for f in gfits]
-    fold_by = {r['context']: r for r in frows}
-
-    def tri(vs):
-        return True if any(v is True for v in vs) else (None if not vs or any(v is None for v in vs) else False)
-    nothing = [r['does_nothing'] for r in crow]
+    classes_added, letters = a2_letters(crow, prow, frows, gfalls, id_state, (score.get('outcome') or {}).get('letter'))
     moves = [r for r in crow if r['moves_megamat']]
-    classes_added = dict(
-        does_nothing={r['context']: r['does_nothing'] for r in crow},
-        moves_megamat={r['context']: dict(moves=r['moves_megamat'], toward=r['toward_flies']) for r in crow},
-        larger_units_carry=None if jrec is None else jrec.get('holds_on_odors'),
-        larger_units_keep=dict(quadrants=None if jrec is None else (jrec.get('folds') or {}).get('keep_share'),
-                               of_record=OF_RECORD_KEEP),
-        coupled_units_carry=(fold_by.get('L1') or {}).get('carries'),
-        merged_units_carry=(fold_by.get('ZK64') or {}).get('carries'),
-        few_gains_carry=tri([bool(r['falls_where_fitted'] and r.get('holds_on_T') and r.get('holds_on_odors'))
-                             if None not in (r.get('holds_on_T'), r.get('holds_on_odors')) else None for r in grecs])
-        if grecs else None,
-        few_gains_fit_nothing=(None if any(x is None for x in gfalls) else not any(gfalls)),
-        needs_its_compartments={r['label']: r.get('needs_its_compartments') for r in grecs},
-        specific_to_place={r['label']: r.get('specific_to_place') for r in grecs})
-    letters = dict(
-        y=id_state == 'failed', p=(None if not nothing or any(x is None for x in nothing) else all(nothing)),
-        q=dict(moves=[r['context'] for r in moves], toward=[r['context'] for r in moves if r['toward_flies']]),
-        r=(None if jrec is None or jrec.get('holds_on_odors') is None else
-           bool(jrec['falls_where_fitted'] and jrec.get('holds_on_T') and jrec['holds_on_odors'] is False)),
-        s=None if jrec is None else jrec.get('holds_on_odors'),
-        t=tri([classes_added['coupled_units_carry'], classes_added['merged_units_carry']]),
-        u=classes_added['few_gains_fit_nothing'],
-        v=dict(falls=tri([r['falls_where_fitted'] for r in grecs]) if grecs else None,
-               holds_on_T=tri([r.get('holds_on_T') for r in grecs]) if grecs else None,
-               holds_on_odors=tri([r.get('holds_on_odors') for r in grecs]) if grecs else None),
-        a=dict(a2=tri([r.get('improves_and_holds') for r in prow]) if prow else None,
-               entry=(score.get('outcome') or {}).get('letter')))
     # every fit's share kept on odors left out
     keep = []
     for r in list(score.get('points') or []) + prow:

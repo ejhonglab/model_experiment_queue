@@ -526,3 +526,24 @@ def test_a2s_classes_on_planted_tables():
     assert o['orders'] is True
     o = Z.order_class(_v({'real': 0.94, **{w: 0.95 for w in T}}), _v({'real': 0.95, **{w: 0.95 for w in T}}))
     assert o['orders'] is False
+
+
+def test_a2s_outcome_letters_on_planted_rows():
+    crow = [dict(context='ZH2', does_nothing=True, moves_megamat=False, toward_flies=None),
+            dict(context='ZQ4', does_nothing=True, moves_megamat=False, toward_flies=None)]
+    joint = dict(fit='ZQ4-joint', kind='record', label='j', gains_space='glomerulus', falls_where_fitted=True,
+                 holds_on_T=True, holds_on_odors=False, improves_and_holds=False, folds=dict(keep_share=-0.1))
+    gain = dict(fit='ZH2-zgH2', kind='record', label='g', gains_space='compartment', falls_where_fitted=False,
+                holds_on_T=False, holds_on_odors=None, improves_and_holds=False)
+    frows = [dict(context='L0', carries=False), dict(context='L1', carries=False), dict(context='ZK64', carries=True)]
+    ca, L = Z.a2_letters(crow, [joint, gain], frows, [False, False, False], 'exact', 'b')
+    assert L['y'] is False and L['p'] is True and L['q'] == dict(moves=[], toward=[])
+    assert L['r'] is True and L['s'] is False and L['t'] is True and L['u'] is True
+    assert L['v'] == dict(falls=False, holds_on_T=False, holds_on_odors=None)
+    assert L['a'] == dict(a2=False, entry='b')
+    assert ca['coupled_units_carry'] is False and ca['merged_units_carry'] is True
+    assert ca['larger_units_keep']['quadrants'] == -0.1 and ca['few_gains_fit_nothing'] is True
+    crow[1].update(does_nothing=False, moves_megamat=True, toward_flies=True)
+    ca, L = Z.a2_letters(crow, [joint], frows[:2], [True, None, False], 'failed', 'b')
+    assert L['y'] is True and L['p'] is False and L['q'] == dict(moves=['ZQ4'], toward=['ZQ4'])
+    assert L['t'] is None and L['u'] is None and L['v']['falls'] is None
