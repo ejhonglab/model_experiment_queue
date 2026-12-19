@@ -727,3 +727,21 @@ def test_panels_hold_by_their_bars():
     assert E.panels_hold(bad, base, [''])['holds'] is False
     assert E.panels_hold(ok, base, ['rate_on'])['holds'] is False
     assert E.panels_hold({keys[0]: ok[keys[0]]}, base, [])['holds'] is None
+
+
+def test_the_place_and_coupling_classes():
+    fam, zb = 'family', 'ZQ4-base'
+    ch = {fam: [0] * 4, zb: [0] * 4, 'ZQ4-P4-c': [-0.1] * 4, 'ZQ4-FZP4-c': [-0.06] * 4, 'L0-base': [0] * 4,
+          'L0-S-b': [-0.04] * 4, 'L1-base': [0] * 4, 'L1-S-b': [-0.01] * 4}
+    for d in (1, 2, 3):
+        ch[f'ZD4r{d}-base'] = [0] * 4
+        ch[f'ZD4r{d}-P4-c'] = [-0.05] * 4
+    tb = _vals(ch)
+    vals = {'T_b': tb, 'T_a': tb}
+    rows = [dict(context=c, arm=a, map=E.parse_arm(a)[0], site=E.parse_arm(a)[1])
+            for c, a in [('ZQ4', 'P4-c'), ('ZD4r1', 'P4-c'), ('ZD4r2', 'P4-c'), ('ZD4r3', 'P4-c'), ('L0', 'S-b'),
+                         ('L1', 'S-b')]]
+    E.place_classes(vals, rows, [('ZQ4', 'FZP4-c')])
+    z = rows[0]
+    assert z['specific_to_place'] is True and z['gain_by_place'] is True
+    assert rows[4]['holds_coupled'] is False

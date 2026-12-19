@@ -2391,6 +2391,44 @@ def panels_hold(arm_v: Mapping[Tuple[str, str, str], Mapping[str, float]],
     return dict(holds=bool(not worse and bands), bands_kept=bands, changes=out)
 
 
+def place_classes(vals: Mapping, rows: Sequence[dict], frozen: Sequence[Tuple[str, str]]) -> List[dict]:
+    """The gated classes of place and coupling, on the arm rows in place (pure on the values): 'specific to place' (the
+    arm in a compartment context falls further than in each of the three random partitions of that size, each against
+    its own base, by more than the bar, on T against half b), 'a gain by place' (its frozen curve keeps at least half of
+    its change), 'holds with coupled units' (an arm of L0 keeps at least half of its change in L1). Returns a record per
+    arm so read."""
+    out = []
+
+    def ch(ctx, arm):
+        return change_record(vals, name_of(ctx, arm), name_of(ctx, LINEAR), 'T_b')['change']
+    by = {(r['context'], r['arm']): r for r in rows}
+    for (ctx, arm), r in by.items():
+        rec = {}
+        if ctx in Z_READ:
+            mine = ch(ctx, arm)
+            n = {'ZH2': 2, 'ZR3': 3, 'ZQ4': 4, 'ZC12': 12, 'ZK64': 64}[ctx]
+            rnd = [ch(f'ZD{n}r{d}', arm) if (f'ZD{n}r{d}', arm) in by else None for d in range(1, M.Z_RANDOM_DRAWS + 1)]
+            if mine is not None and all(x is not None for x in rnd):
+                r['specific_to_place'] = bool(all(mine < x - BAR for x in rnd))
+                rec.update(random=rnd, specific=r['specific_to_place'])
+            fz = arm_name(FROZEN + r['map'], r['site']) if r['map'] in CURVES else None
+            if fz and (ctx, fz) in frozen:
+                f = ch(ctx, fz)
+                if f is not None and mine:
+                    r['gain_by_place'] = bool(f / mine >= 0.5)
+                    rec.update(frozen=f, gain_by_place=r['gain_by_place'])
+            if rec:
+                rec.update(context=ctx, arm=arm, change=mine)
+        if ctx == 'L0' and (COUPLED, arm) in by:
+            mine, c1 = ch('L0', arm), ch(COUPLED, arm)
+            if mine and c1 is not None:
+                r['holds_coupled'] = bool(c1 / mine >= 0.5)
+                rec.update(context=ctx, arm=arm, change=mine, coupled=c1, holds_coupled=r['holds_coupled'])
+        if rec:
+            out.append(rec)
+    return out
+
+
 def part_score(log=print, with_choices: bool = True) -> dict:
     """The score (no simulation): every listed megamat arm's classes against its context's base on T (both halves),
     with the readings beside (each stage's change, the hold's factor on APL, the share of APL's inhibition at the
@@ -2408,8 +2446,9 @@ def part_score(log=print, with_choices: bool = True) -> dict:
     mega = rl[(rl['panel'] == PANEL) & (rl['arm'] != LINEAR)]
     pairs = sorted({(str(r['context']), str(r['arm'])) for r in mega.to_dict('records')
                     if not is_frozen(str(r['arm']))})
+    frozen = sorted({(str(r['context']), str(r['arm'])) for r in mega.to_dict('records') if is_frozen(str(r['arm']))})
     ctxs = sorted({c for c, _ in pairs} | ({ONE} if pairs else set()))
-    loaders = {name_of(c, a): loader_of(c, a) for c, a in pairs}
+    loaders = {name_of(c, a): loader_of(c, a) for c, a in pairs + frozen}
     loaders.update({name_of(c, LINEAR): loader_of(c, LINEAR) for c in ctxs if c != ONE})
     sc = score_names(loaders, ('T_b', 'T_a'))
     step0 = _read_json(out_dir() / 'step0.json')
@@ -2460,6 +2499,7 @@ def part_score(log=print, with_choices: bool = True) -> dict:
                     mine = r['arm'] == ch['folds']['chosen_all']
                     r['holds_odors'] = ch['folds']['holds'] if mine else None
                     r['beyond_chance'] = ch['grid']['beyond'] if r['arm'] == ch['grid']['chosen'] else None
+    place_rows = place_classes(sc['vals'], rows, frozen)
     # E139's class on the eight wirings, for arms read on S (gate 'other_wirings')
     s_done = {(str(x['context']), str(x['arm'])) for x in rl.to_dict('records') if str(x['wiring']) in S_WIRINGS}
     if s_done:
@@ -2517,6 +2557,16 @@ def part_score(log=print, with_choices: bool = True) -> dict:
                 for r in rows:
                     if r['context'] == ONE and r['arm'] == a:
                         r.update(holds_panels=ph['holds'], panel_changes=ph['changes'])
+    # stands in for the breadth weighting (E183's stands_in_of, for an arm in K0)
+    k0 = [r for r in rows if r['context'] == K0 and r.get('moves') is not None]
+    if k0:
+        with registered(loaders) as F:
+            co = M._e189().coresponse_on_t(F, [F0.FAMILY] + [name_of(K0, r['arm']) for r in k0])
+        for r in k0:
+            n = name_of(K0, r['arm'])
+            cm, cf = (sc['common'].get('T_b') or {}).get(n), (sc['common'].get('T_b') or {}).get(F0.FAMILY)
+            if cm and cf and n in co and F0.FAMILY in co:
+                r['stands_in'] = M._e183().stands_in_of(cm, cf, co[n], co[F0.FAMILY])['stands_in']
     for r in rows:
         r['improves_and_holds'] = improves_and_holds(r)
     # one number fitted: the value chosen on S against half a, read on T against half b (gate 'one_number_fitted')
@@ -2545,7 +2595,7 @@ def part_score(log=print, with_choices: bool = True) -> dict:
         _write_csv(pd.DataFrame(apl_rows), 'score_apl16.csv')
     rec = dict(time=_now(), host=_host(), lock_sha256=lock['sha256'], letters=letters, n_arms=len(rows),
                n_read_on_T=sum(r['moves'] is not None for r in rows), contexts=ctx_rows, apl16=apl_summary,
-               one_number=one,
+               one_number=one, place=place_rows,
                identity=identity_state(lock), option_identities=identity_state(lock, OPTION_IDENTITIES),
                seconds=round(time.time() - t0, 1), **_commits())
     _write_json(out_dir() / 'score.json', rec)
