@@ -2549,7 +2549,7 @@ def part_score(log=print, with_choices: bool = True) -> dict:
                     apl_rows.append(dict(arm=a, **{k: v for k, v in x.items() if k != 'arm'},
                                          suppression_spread=sp, family_suppression_spread=sp0,
                                          flies_suppression_spread=flies))
-        ad = pd.DataFrame(apl_rows)
+        ad = pd.DataFrame(apl_rows, columns=sorted({k for x in apl_rows for k in x} | {'arm', 'realism_flag'}))
         for a in a_arms:
             sub = ad[ad['arm'] == a]
             ev = (sub['suppression_spread'] < sub['family_suppression_spread']).sum() if len(sub) else 0
