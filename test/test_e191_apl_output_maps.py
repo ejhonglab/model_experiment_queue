@@ -36,14 +36,17 @@ def folders(monkeypatch, tmp_path):
 def test_arms_and_tags():
     assert len(E.ARMS) == 15 and E.GAIN_ARMS == ('D-c', 'D-b', 'D-cb') and len(E.CURVE_ARMS) == 12
     assert E.parse_arm('P4-cb') == ('P4', 'cb') and E.parse_arm('base') == ('base', '')
-    for bad in ('P3-c', 'D-x', 'D'):
+    for bad in ('P5-c', 'D-x', 'D', 'LIN-c', 'FZD-c', 'T67'):
         with pytest.raises(ValueError):
             E.parse_arm(bad)
     t = E.read_tag('ZQ4', 'D-cb', 'megamat', 'P3')
     assert t == 'ZQ4-D-cb_megamat_P3' and E.parse_tag(t) == ('ZQ4', 'D-cb', 'megamat', 'P3')
     assert E.parse_tag('K0L0-base_megamat_M2') == ('K0L0', 'base', 'megamat', 'M2')
     assert all(set(x) <= set('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_') for x in (t,))
-    assert not E.needs_option('D-c') and E.needs_option('S-b')
+    assert not E.needs_option('D-c') and E.needs_option('S-b') and E.needs_option('T67-c') and E.needs_option('LIN-cb')
+    assert E.is_frozen('FZP4-c') and E.frozen_source('FZP4-c') == 'P4-c' and not E.needs_option('FZP4-c')
+    assert E.parse_tag('ZD4r2-FZH-cb_megamat_P3') == ('ZD4r2', 'FZH-cb', 'megamat', 'P3')
+    assert E.parse_tag('A1ZQ4-S1p33-b_megamat_real') == ('A1ZQ4', 'S1p33-b', 'megamat', 'real')
 
 
 def test_planned_reads_by_wave():
@@ -91,6 +94,11 @@ def test_curve_params_follow_the_option_names():
                      apl_curve_thr=0.0, apl_curve_ceiling=2.0)
     q = E.curve_params('P2-b', 1.0)
     assert q == dict(apl_curve_boutons=True, apl_curve_ref=1.0, apl_curve_n=2.0, apl_curve_thr=0.0)
+    assert E.curve_params('LIN-cb', 3.0) == dict(apl_curve_claws=True, apl_curve_boutons=True, apl_curve_ref=3.0)
+    assert E.curve_params('T67-c', 1.0)['apl_curve_thr'] == 0.67
+    assert E.curve_params('S1p33-b', 1.0)['apl_curve_ceiling'] == pytest.approx(4 / 3)
+    for m in E.GATED_CURVES:
+        assert float(E.curve_values(m, 1.0)) == pytest.approx(1.0, abs=1e-14), m
     from pyolfsysm.mb_model import apl_curve_param_dict
     assert apl_curve_param_dict(**p) == p
     with pytest.raises(ValueError):
@@ -440,3 +448,271 @@ def test_units_reading_matches_olfsysm_under_both_gains():
     r = E.claws_check('D-cb')
     assert r['exact'] and r['n_units'] > 100 and r['steps_compared'] > 0
     assert r['form']['apl_inh_divisive'] and r['form']['bouton_inh_divisive']
+
+
+# ---------------------------------------------------------------------------
+# piece B: the curve in the readers
+
+def _with_curve(mp, claws=True, boutons=False, ref=0.05, n=4.0, ceiling=2.0, thr=0.0):
+    mp.kc.apl_curve_claws, mp.kc.apl_curve_boutons = claws, boutons
+    mp.kc.apl_curve_ref, mp.kc.apl_curve_n, mp.kc.apl_curve_ceiling, mp.kc.apl_curve_thr = ref, n, ceiling, thr
+    return mp
+
+
+def _direct_curve(mp, rv, b, C, f, kc_div=False):
+    n, k = mp.kc.n_apl_units, mp.time_dt / mp.kc.apl_taum
+    Ukc, Uka = rv.kc.wAPLKC_units.toarray(), rv.kc.wKCAPL_units.toarray()
+    Upa = rv.pn.wPNAPL_units.toarray()
+    wk, wka, wpa = rv.kc.wAPLKC.ravel(), rv.kc.wKCAPL.ravel(), rv.pn.wPNAPL.ravel()
+    ref = np.zeros((n, b.shape[1]))
+    for t in range(5, b.shape[1]):
+        prev = ref[:, t - 1]
+        i = wk * (Ukc @ f(prev))
+        x = rv.kc.wPNKC @ b[:, t]
+        claw = np.maximum(x / (1 + np.maximum(i, 0)) if kc_div else x - i, 0.0)
+        drive = Uka @ (wka * claw) + Upa @ (wpa * b[:, t])
+        ref[:, t] = prev + k * (-prev + n * drive + C @ prev - C.sum(axis=1) * prev)
+    return ref
+
+
+@pytest.mark.parametrize('kc_div', [False, True])
+def test_unit_potentials_and_claws_through_the_curve(monkeypatch, kc_div):
+    import olfsysm
+    from pyolfsysm.mb_model import apl_curve
+    monkeypatch.delattr(olfsysm, 'apl_curve', raising=False)
+    rng = np.random.default_rng(5)
+    mp, rv, b, C = _planted_run(rng, kc_div)
+    _with_curve(mp)
+    f = (lambda A: apl_curve(A, ref=0.05, n=4.0, ceiling=2.0))
+    u = AU.unit_potentials(mp, rv, b)
+    assert np.allclose(u, _direct_curve(mp, rv, b, C, f, kc_div), rtol=1e-12, atol=0)
+    lin = AU.unit_potentials(_with_curve(_planted_run(np.random.default_rng(5), kc_div)[0], claws=False), rv, b)
+    assert not np.allclose(u, lin)
+    wk = rv.kc.wAPLKC.ravel()
+    x = AU.claw_inputs_units(rv.kc.wPNKC, b[:, 5:], u[:, 4:-1], wk, rv.kc.wAPLKC_units, divisive=kc_div,
+                             curve=AU.curve_of(mp))
+    i = wk[:, None] * (rv.kc.wAPLKC_units.toarray() @ f(u[:, 4:-1]))
+    want = rv.kc.wPNKC @ b[:, 5:]
+    want = np.maximum(want / (1 + np.maximum(i, 0)) if kc_div else want - i, 0)
+    assert np.allclose(x, want, rtol=1e-12, atol=0)
+    rv.kc.inh_sims = [u.mean(axis=0)[None, :]]
+    AU.RECORDS.clear()
+    win = dict(win=np.arange(20, 30))
+    got = AU.UnitsClawReader().for_run(mp, rv, win)(0, 'eb', 'win')(rv.kc.wPNKC, b[:, win['win']], None, wk)
+    assert np.allclose(got, AU.claw_inputs_units(rv.kc.wPNKC, b[:, win['win']], u[:, win['win'] - 1], wk,
+                                                 rv.kc.wAPLKC_units, divisive=kc_div, curve=f), rtol=1e-12, atol=0)
+    AU.RECORDS.clear()
+    # the switch at the boutons alone changes nothing in the reading (the saved bouton rates carry it)
+    assert AU.curve_of(_with_curve(mp, claws=False, boutons=True)) is None
+
+
+def test_curve_of_prefers_olfsysms_own(monkeypatch):
+    import olfsysm
+    seen = []
+    monkeypatch.setattr(olfsysm, 'apl_curve', lambda mp, A: seen.append(A.shape) or np.asarray(A) * 2.0, raising=False)
+    mp = _with_curve(SimpleNamespace(kc=SimpleNamespace()))
+    f = AU.curve_of(mp)
+    assert np.array_equal(f(np.ones((3, 4))), np.full((3, 4), 2.0)) and seen == [(12,)]
+    assert AU.curve_of(_with_curve(SimpleNamespace(kc=SimpleNamespace()), claws=False)) is None
+
+
+def test_the_one_apl_curve_reader(monkeypatch):
+    import olfsysm
+    from pyolfsysm.mb_model import apl_curve
+    monkeypatch.delattr(olfsysm, 'apl_curve', raising=False)
+    rng = np.random.default_rng(8)
+    W, bt, inh, wk = rng.random((6, 3)), rng.random((3, 10)) * 30, rng.random(10) * 0.1, rng.random(6)
+    mp = _with_curve(SimpleNamespace(kc=SimpleNamespace(apl_inh_divisive=False), pn=SimpleNamespace()), ref=0.05, n=2.0,
+                     ceiling=INF)
+    rd = E.one_apl_reader('P2-c', mp)
+    want = np.maximum(W @ bt - np.outer(wk, apl_curve(inh, ref=0.05, n=2.0)), 0)
+    assert np.allclose(rd(W, bt, inh, wk), want, rtol=1e-12, atol=0)
+    assert E.one_apl_reader('P2-b', mp) is None and E.one_apl_reader('FZP2-c', mp) is None
+    from experiments import E90_model_stages as E90
+    mp1 = _with_curve(SimpleNamespace(kc=SimpleNamespace(apl_inh_divisive=False), pn=SimpleNamespace()), ref=0.05,
+                      n=1.0, ceiling=INF)
+    assert np.array_equal(E.one_apl_reader('LIN-cb', mp1)(W, bt, inh, wk), E90.claw_inputs(W, bt.copy(), inh, wk))
+
+
+INF = float('inf')
+
+
+# ---------------------------------------------------------------------------
+# piece B: the folds by choice, the chance of the grid, the classes and the letters
+
+def _planted_choice(seed=0, n_w=4):
+    rng = np.random.default_rng(seed)
+    odors = [(o,) for o in 'abcdefgh']
+    base = rng.normal(size=(n_w, 8))
+    R = {'base': base, 'x': base * 0.5, 'y': base.copy()}
+    R['y'][:, :2] *= 0.1          # y is best on odors a and b only
+    return R, odors
+
+
+def test_a_folds_choice_never_sees_its_odors_entries():
+    R, odors = _planted_choice()
+    folds = [['a', 'b'], ['c', 'd'], ['e', 'f'], ['g', 'h']]
+    fc = E.folds_by_choice(R, R, odors, folds)
+    assert fc['folds'][0]['chosen'] == 'x' and fc['chosen_all'] in ('x', 'y')
+    R2 = {k: v.copy() for k, v in R.items()}
+    R2['x'][:, :2] *= 100.0       # x made worse only on fold 0's own entries
+    fc2 = E.folds_by_choice(R2, R, odors, folds)
+    assert fc2['folds'][0]['chosen'] == fc['folds'][0]['chosen']
+    assert fc2['folds'][0]['fall_other_folds_a'] == pytest.approx(fc['folds'][0]['fall_other_folds_a'])
+    # the folds pooled against the arm chosen on all odors
+    assert fc['holds'] is True and fc['keep_share'] >= 0.5
+    none = E.folds_by_choice({'base': R['base'], 'z': R['base'] * 2}, {'base': R['base'], 'z': R['base'] * 2}, odors,
+                             folds)
+    assert none['chosen_all'] == 'base' and none['holds'] is None
+
+
+def test_the_chance_of_the_grid():
+    R, _ = _planted_choice()
+    perm = [{k: v * (1 + 0.01 * i) for k, v in {'base': R['base'], 'x': R['base'] * 0.9}.items()} for i in range(20)]
+    g = E.grid_chance(R, perm)
+    assert g['chosen'] == 'x' and g['n_below'] == 20 and g['beyond'] is True
+    g2 = E.grid_chance({'base': R['base'], 'x': R['base'] * 0.99}, perm)
+    assert g2['beyond'] is False and g2['n_below'] < 19
+    assert E.grid_chance({'base': R['base'], 'x': R['base'] * 2}, perm)['beyond'] is None
+
+
+def _vals(changes, stage_changes=None, n=4, base=1.0):
+    ws = ['P3', 'P4', 'M2', 'M3'][:n]
+    out = {}
+    for name, ch in changes.items():
+        out[name] = {w: dict(stage=base + ch[i], **{s: base + (stage_changes or {}).get(name, {}).get(s, 0.0)
+                                                    for s in M.STAGE_BARS}) for i, w in enumerate(ws)}
+    return out
+
+
+def test_arm_classes_on_planted_values():
+    fam, zb = 'family', 'ZQ4-base'
+    tb = _vals({fam: [0, 0, 0, 0], zb: [0, 0, 0, 0], 'ZQ4-P4-c': [-0.05, -0.06, -0.04, -0.05],
+                'F-P4-c': [0.0, 0.0, 0.0, 0.0]}, {'ZQ4-P4-c': {'kc_soma': 0.08}})
+    vals = {'T_b': tb, 'T_a': tb}
+    r = E.arm_classes(vals, 'ZQ4', 'P4-c')
+    assert r['moves'] and r['falls'] and not r['rises'] and r['at_cost'] and not r['does_nothing']
+    assert r['compartment_changes'] and r['compartment_toward'] and r['below_family']
+    tb2 = _vals({fam: [0] * 4, 'F-D-b': [0.01, -0.01, 0.0, 0.005]})
+    r2 = E.arm_classes({'T_b': tb2, 'T_a': tb2}, 'F', 'D-b')
+    assert r2['does_nothing'] and not r2['moves'] and r2['at_cost'] is False
+    assert E.arm_classes({'T_b': tb2, 'T_a': tb2}, 'F', 'D-b', at_bound=True)['moves'] is None
+    assert E.arm_classes({'T_b': tb2, 'T_a': {}}, 'F', 'D-b')['moves'] is None
+
+
+def test_improves_and_holds_and_the_letters():
+    good = dict(context='F', arm='P4-c', map='P4', site='c', moves=True, falls=True, rises=False, at_cost=False,
+                holds_odors=True, beyond_chance=True, passes_guard=True, holds_panels=True)
+    assert E.improves_and_holds(good) is True
+    assert E.improves_and_holds(dict(good, holds_panels=None)) is None
+    assert E.improves_and_holds(dict(good, beyond_chance=False)) is False
+    assert E.improves_and_holds(dict(good, context='L0', below_family=False)) is False
+    rows = [dict(good, improves_and_holds=True)]
+    assert E.outcome_letters(True, False, rows)['first'] == 'z'
+    assert E.outcome_letters(False, False, rows)['first'] == 'a'
+    b = [dict(good, holds_odors=False, improves_and_holds=False)]
+    assert E.outcome_letters(False, False, b)['first'] == 'b'
+    c = [dict(good, at_cost=True, improves_and_holds=False), dict(good, arm='S-b', falls=False, rises=True,
+                                                                     improves_and_holds=False)]
+    assert E.outcome_letters(False, False, c)['first'] == 'c'
+    d = [dict(context='F', arm='D-c', map='D', site='c', moves=False, falls=False, rises=False, at_cost=False)]
+    assert E.outcome_letters(False, True, d) == dict(first='d', beside=['y'], e_toward=False, e_specific=False,
+                                                     h_inside_bands=None)
+    pend = [dict(good, holds_panels=None, improves_and_holds=None)]
+    assert E.outcome_letters(False, False, pend)['first'] is None
+    pull = [dict(good, site='c', at_cost=True), dict(good, arm='P4-b', site='b', falls=False, rises=True)]
+    assert 'i' in E.outcome_letters(False, False, pull)['beside']
+    ctx = [dict(context='F', fall=0.05, beyond=False), dict(context='L0', fall=0.01, beyond=True)]
+    assert 'k' in E.outcome_letters(False, False, d, ctx)['beside']
+    eq = [dict(d[0], context='ZQ4', compartment_changes=False), dict(d[0], context='ZH2', compartment_changes=False)]
+    assert 'f' in E.outcome_letters(False, False, eq)['beside']
+    h = E.outcome_letters(False, False, d, apl16=[dict(arm='P4-c', evens=True, bands_kept=False)])
+    assert 'h' in h['beside'] and h['h_inside_bands'] is False
+
+
+def test_the_suppression_spread_is_e35s():
+    from kcq import harness as H
+    on = pd.Series(np.linspace(0.02, 0.1, 16), index=H.APL16_ODORS)
+    off = on * np.linspace(1.5, 3.0, 16)
+    assert E.suppression_spread(on, off) == pytest.approx(float(np.log(np.linspace(1.5, 3.0, 16)).std(ddof=1)))
+    on0 = on.copy()
+    on0.iloc[0] = 0.0
+    assert np.isfinite(E.suppression_spread(on0, off))
+
+
+# ---------------------------------------------------------------------------
+# piece B: the gated reads, the plan and the amendment
+
+def test_gated_reads_are_kept_apart_and_checked_by_their_gate(monkeypatch):
+    E.append_reads(E.piece_a_rows()[:3])
+    g = [dict(E._row('gated', 'L1', 'P4-c', w), gate='coupled_units') for w in E.T_WIRINGS]
+    E.append_reads(g)
+    main = pd.read_csv(E.out_dir() / E.READ_LIST, dtype=str)
+    assert len(main) == 3 and 'gated' not in set(main['wave'])
+    rl = E.read_list()
+    assert len(rl) == 7 and list(rl['wave'].iloc[3:]) == ['gated'] * 4
+    lock = dict(reads=dict(planned=[{k: r[k] for k in ('tag', 'wave', 'context', 'arm', 'panel', 'wiring')}
+                                    for r in E.planned_rows()]))
+    with pytest.raises(RuntimeError, match='amendment b'):
+        E.check_listed(rl, lock)
+    lock[E.B_KEY] = {}
+    with pytest.raises(RuntimeError, match='gate'):
+        E.check_listed(rl, lock)
+    M._write_json(E.gates_path(), dict(gates=dict(coupled_units=dict(tags=[r['tag'] for r in g]))))
+    E.check_listed(rl, lock)
+    with pytest.raises(RuntimeError, match='budget'):
+        E.append_reads([dict(E._row('gated', 'L1', 'P2-c', w), gate='x') for w in E.ALL_WIRINGS] * 1,
+                       budgets=dict({w: d['budget'] for w, d in E.WAVES.items()}, gated=6))
+
+
+def test_gate_rows_follow_the_rules(monkeypatch):
+    def base_run(ctx, w, panel='megamat'):
+        missing = ctx in ('A1ZQ4', 'A1ZK64', 'A1L0') or (ctx == 'ZC12' and w in ('P1', 'P2', 'M1'))
+        return None if missing else object()
+    monkeypatch.setattr(E, 'base_run', base_run)
+    monkeypatch.setattr(M, 'require_lock', lambda check_git=True: {})
+    monkeypatch.setattr(E._a2(), 'context_labels', lambda ctx, lock: np.arange(int(ctx[2:]) if ctx[2:].isdigit()
+                                                                              else 4) % 4)
+    a = dict(context='ZC12', arm='P4-c', map='P4', site='c', falls=True, moves=True, at_cost=False, at_bound=False,
+             change_T_b=-0.05, holds_odors=True, beyond_chance=True, passes_guard=True, compartment_changes=False)
+    l0 = dict(a, context='L0', arm='S-b', map='S', site='b', falls=False, moves=True, change_T_b=0.04,
+              holds_odors=None)
+    zq = dict(a, context='ZQ4', arm='H-c', map='H', compartment_changes=True, compartment_diff_T_b=-0.03,
+              falls=False, moves=False)
+    gr = E.gate_rows([a, l0, zq], {})
+    ow = [r['tag'] for r in gr['other_wirings']['rows']]
+    assert len(ow) == 7 and 'ZC12-base_megamat_P1' in ow and 'ZC12-P4-c_megamat_real' in ow
+    assert all(r['gate'] == 'other_wirings' and r['wave'] == 'gated' for r in gr['other_wirings']['rows'])
+    assert [r['tag'] for r in gr['coupled_units']['rows']] == [f'L1-S-b_megamat_{w}' for w in E.T_WIRINGS]
+    pl = {r['context'] for r in gr['place']['rows']}
+    assert pl == {'ZD4r1', 'ZD4r2', 'ZD4r3', 'ZQ4'} and 'ZQ4-FZH-c_megamat_P3' in {r['tag'] for r in gr['place']['rows']}
+    assert {r['arm'] for r in gr['release_threshold']['rows']} == {'T67-c'}
+    on = gr['one_number_fitted']['rows']
+    # ZC12's bases on P1, P2 and M1 are other_wirings' (each base listed once)
+    assert {r['arm'] for r in on} == {'P1p5-c', 'P3-c', 'P6-c'} and len(on) == 8 * 3
+    fm = gr['fitted_model_in_compartments']['rows']
+    assert len(fm) == 12 + 12 and {r['context'] for r in fm} == set(E.A1_LOCAL)
+    with pytest.raises(NotImplementedError):
+        E.gate_rows([dict(a, context='ZC12', at_cost=False, below_family=True)], {})
+    conf = E.gate_rows([dict(a, context='F')], {})['confirmation']['rows']
+    assert {r['panel'] for r in conf} == {'validation2', 'mixtures', 'apl16'} and len(conf) == 12
+    for g, x in gr.items():
+        assert len(x['rows']) <= E.GATES[g]['reads'], g
+
+
+def test_the_plan_lists_every_planned_read(monkeypatch):
+    lock = dict(reads=dict(planned=[{k: r[k] for k in ('tag', 'wave', 'context', 'arm', 'panel', 'wiring')}
+                                    for r in E.planned_rows()]))
+    monkeypatch.setattr(E, 'require_lock', lambda check_git=True: lock)
+    monkeypatch.setattr(E, 'e190_contexts', lambda: {'ZK64': dict(held=False, moves=None)})
+    rl = E.part_plan(log=lambda *_: None)
+    assert len(rl) == 592 - 60 and 'ZK64' not in set(rl['context'])
+    assert list(rl['wave'].iloc[:96 - 12]) == ['D'] * (96 - 12)
+
+
+def test_identities_under_an_amended_lock():
+    rec = {'a': 1}
+    M._write_json(E.identity_path(), dict(lock_sha256='OLD', **{k: dict(exact=True) for k in E.LOCK_IDENTITIES}))
+    amended = dict(sha256='NEW', results_sha256='NEW', **{E.B_KEY: dict(writing=dict(previous_lock_sha256='OLD'))})
+    assert E.identity_state(amended) == 'exact' and E.identity_state(dict(sha256='NEW')) == 'missing'
+    assert rec

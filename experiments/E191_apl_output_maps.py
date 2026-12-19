@@ -37,8 +37,16 @@ wave M (the curves, 384, piece B); wave F (the 15 arms at the fitted model, 60; 
 H-c and D-c in K0 and K0L0 with K0L0's base, 28; its 12 reads without the option now); wave A (the APL16 input, 24,
 piece B); the gated reads (at most 257, piece B). The cap: 860.
 
-Parts (CLI `--part`): lock; step0; identity [--which ...]; plan; list; read --lane <host>-<n> [--reverse]
-[--max-rss-gb G] [--wait-e190 MIN].
+Parts (CLI `--part`): lock; amend-b; step0; identity [--which ...]; plan; list; read --lane <host>-<n> [--reverse]
+[--max-rss-gb G] [--wait-e190 MIN]; score; gates; variants.
+
+Piece B: the curves in the readers (kcq.apl_units' `curve_of`, olfsysm's own `apl_curve` where the build has it; under
+one APL `claw_inputs_curve`); part I's four with the option (the linear setting under one APL, in L0 and in ZQ4 against
+the same saved bases; P4-cb in L0 against olfsysm's own claws); --part plan lists every planned read (the curves gated
+until the option's build and its identities are in); the score (`part_score`: the classes on T, the folds by choice,
+the chance of the grid, E139's class for arms read on S, wave A's bands and APL effect, the outcome letters); the gated
+reads (amendment b, `part_gates`, in read_list_gated.csv so that a lane at piece A's commit never meets one); the
+variants for the archive.
 
 Outputs: results/E191_apl_output_maps/ (lock.json, read_list.csv, identity_P3.json, reads_<host>_<lane>.csv,
 provenance_read_<host>_<lane>.json, claims/, step0*.{json,csv}, unit_potentials/); runs in
@@ -58,6 +66,7 @@ Usage (from the repository root):
 from __future__ import annotations
 
 import argparse
+import contextlib
 import gc
 import json
 import os
@@ -123,11 +132,42 @@ GAIN_FORM: Dict[str, str] = {'c': 'div', 'b': 'bdiv', 'cb': 'both'}
 CURVE_SWITCHES: Dict[str, Tuple[str, ...]] = {'c': ('apl_curve_claws',), 'b': ('apl_curve_boutons',),
                                               'cb': ('apl_curve_claws', 'apl_curve_boutons')}
 LINEAR = 'base'      # a context's linear read with no map (its base)
+# the gated reads' curves (amendment b): the release threshold at 0.67 of the reference, and the one number fitted's
+# three more values (n for P; the ceiling for S and H), named by the value ('p' for the point)
+INF = float('inf')
+GATED_CURVES: Dict[str, Dict[str, float]] = {
+    'T67': dict(n=1.0, ceiling=INF, thr=0.67),
+    'P1p5': dict(n=1.5, ceiling=INF, thr=0.0), 'P3': dict(n=3.0, ceiling=INF, thr=0.0),
+    'P6': dict(n=6.0, ceiling=INF, thr=0.0),
+    'S1p33': dict(n=1.0, ceiling=4.0 / 3.0, thr=0.0), 'S4': dict(n=1.0, ceiling=4.0, thr=0.0),
+    'S8': dict(n=1.0, ceiling=8.0, thr=0.0),
+    'H1p5': dict(n=4.0, ceiling=1.5, thr=0.0), 'H3': dict(n=4.0, ceiling=3.0, thr=0.0),
+    'H4': dict(n=4.0, ceiling=4.0, thr=0.0),
+}
+ALL_CURVES: Dict[str, Dict[str, float]] = dict(CURVES, **GATED_CURVES)
+# the one number fitted's values by the arm's map (the entry's: n for P2 and P4; the ceiling for S and H)
+ONE_NUMBER_MAPS: Dict[str, Tuple[str, ...]] = {'P2': ('P1p5', 'P3', 'P6'), 'P4': ('P1p5', 'P3', 'P6'),
+                                               'S': ('S1p33', 'S4', 'S8'), 'H': ('H1p5', 'H3', 'H4')}
+# a curve at its linear setting (part I with the option: both switches on, the reference alone)
+LIN = 'LIN'
+LIN_ARM = 'LIN-cb'
+# an arm's curve frozen over odors as a gain by compartment under linear APL (gate 'place'): 'FZ<map>-<site>'
+FROZEN = 'FZ'
+
+
+def _map_ok(m: str, s: str) -> bool:
+    if s not in SITES:
+        return False
+    if m in MAPS or m in GATED_CURVES:
+        return True
+    if m == LIN:
+        return s == 'cb'
+    return m.startswith(FROZEN) and m[len(FROZEN):] in CURVES
 
 
 def arm_name(map_: str, site: str) -> str:
-    """'<map>-<site>', e.g. 'P4-c', 'D-cb'."""
-    if map_ not in MAPS or site not in SITES:
+    """'<map>-<site>', e.g. 'P4-c', 'D-cb' (the gated reads' 'T67-b', 'S4-c', 'FZP4-c')."""
+    if not _map_ok(str(map_), str(site)):
         raise ValueError(f'{map_=} {site=}')
     return f'{map_}-{site}'
 
@@ -151,9 +191,23 @@ def is_gain(arm: str) -> bool:
     return parse_arm(arm)[0] == GAIN
 
 
+def is_frozen(arm: str) -> bool:
+    return arm != LINEAR and parse_arm(arm)[0].startswith(FROZEN)
+
+
+def frozen_source(arm: str) -> str:
+    """The arm whose curve a frozen arm holds ('FZP4-c' -> 'P4-c')."""
+    m, s = parse_arm(arm)
+    return arm_name(m[len(FROZEN):], s)
+
+
 def needs_option(arm: str) -> bool:
-    """Whether an arm needs olfsysm's curve option (every map but the gain and the base)."""
-    return parse_arm(arm)[0] in CURVES
+    """Whether an arm needs olfsysm's curve option (every curve, and the linear setting of part I; not the gain, the
+    base or a frozen curve, which is a gain by compartment under linear APL)."""
+    if arm == LINEAR:
+        return False
+    m = parse_arm(arm)[0]
+    return m in ALL_CURVES or m == LIN
 
 
 # ---------------------------------------------------------------------------
@@ -166,11 +220,21 @@ CONTEXTS: Tuple[str, ...] = (ONE,) + Z_READ + ('L0', 'G')
 FITTED = 'A1'
 K0 = 'K0'
 K0L0 = 'K0L0'
-ALL_CONTEXTS: Tuple[str, ...] = CONTEXTS + (FITTED, K0, K0L0)
+# the gated reads' contexts (amendment b): ZH1, a2's random partitions, L1 (L0's units at coupling 1, E190's a1 build),
+# and the fitted model inside ZQ4, ZK64 and L0 (A1's start, weights and kwargs with the compartments' tables)
+Z_RANDOM: Tuple[str, ...] = tuple(c for c in M.Z_CONTEXTS if c.startswith('ZD'))
+COUPLED = 'L1'
+A1_LOCAL: Dict[str, str] = {'A1ZQ4': 'ZQ4', 'A1ZK64': 'ZK64', 'A1L0': 'L0'}
+GATED_CONTEXTS: Tuple[str, ...] = ('ZH1',) + Z_RANDOM + (COUPLED,) + tuple(A1_LOCAL)
+ALL_CONTEXTS: Tuple[str, ...] = CONTEXTS + (FITTED, K0, K0L0) + GATED_CONTEXTS
 # each context's start (E171's base: its saved run and parameters) and kind of build
-CONTEXT_START: Dict[str, str] = dict({c: 'F' for c in CONTEXTS}, **{FITTED: 'A1', K0: 'K', K0L0: 'K'})
+CONTEXT_START: Dict[str, str] = dict({c: 'F' for c in CONTEXTS + ('ZH1',) + Z_RANDOM + (COUPLED,)},
+                                     **{FITTED: 'A1', K0: 'K', K0L0: 'K'}, **{c: 'A1' for c in A1_LOCAL})
 CONTEXT_KIND: Dict[str, str] = dict({ONE: 'one', FITTED: 'one', K0: 'one', 'L0': 'units', K0L0: 'units',
-                                     'G': 'channels'}, **{z: 'zone' for z in Z_READ})
+                                     'G': 'channels', COUPLED: 'coupled', 'A1L0': 'unit_tables'},
+                                    **{z: 'zone' for z in Z_READ + ('ZH1',) + Z_RANDOM + ('A1ZQ4', 'A1ZK64')})
+# a zone context's partition (a2's context whose merged tables it takes)
+ZONE_OF: Dict[str, str] = dict({z: z for z in Z_READ + ('ZH1',) + Z_RANDOM}, A1ZQ4='ZQ4', A1ZK64='ZK64')
 LOCAL: Tuple[str, ...] = tuple(c for c in ALL_CONTEXTS if CONTEXT_KIND[c] != 'one')
 CONTEXT_WORDS: Dict[str, str] = {
     ONE: "the unrefitted family under one APL (E183's build, E161's hold)",
@@ -181,6 +245,12 @@ CONTEXT_WORDS: Dict[str, str] = {
     K0: "the family without its breadth weighting of APL->KC under one APL (E161's K0, E171's base K)",
     K0L0: "the family without its breadth weighting in L0's 529 uncoupled arbor units (K0's start and weights, E162's "
           "build at coupling 0)",
+    'ZH1': M.CONTEXT_WORDS['ZH1'], **{z: M.CONTEXT_WORDS[z] for z in Z_RANDOM},
+    COUPLED: "L0's units at coupling 1 (E162's U1; E190's a1 build, `build_coupled`)",
+    'A1ZQ4': "the fitted model with APL as ZQ4's compartments (A1's build, a2's merged tables, zero coupling)",
+    'A1ZK64': "the fitted model with APL as ZK64's compartments (A1's build, a2's merged tables, zero coupling)",
+    'A1L0': "the fitted model with APL as the 529 uncoupled arbor units (A1's build, E162's tables through E185's "
+            "set_units, as a2's Zunits identity reads L0)",
 }
 # the gains' bracket of the tied APL factor (E136's HOLD_RANGE_DIVISIVE_APL); every other read E139's (0.1, 10)
 GAIN_APL_BRACKET: Tuple[float, float] = (0.01, 10.0)
@@ -223,7 +293,7 @@ DROP_ORDER: Tuple[str, ...] = (
     "in the halves and the thirds, the arms other than P4-c, H-c, S-b and the three gains (72 reads)",
     'wave K (28)', "G's arms at the boutons alone (20)")
 LIST_COLUMNS: Tuple[str, ...] = ('order', 'tag', 'wave', 'context', 'arm', 'map', 'site', 'panel', 'wiring', 'half',
-                                 'option', 'listed', 'listed_host', 'listed_commit')
+                                 'option', 'listed', 'listed_host', 'listed_commit', 'gate')
 
 
 def _row(wave: str, context: str, arm: str, wiring: str, panel: str = PANEL) -> dict:
@@ -338,13 +408,17 @@ def require_option() -> None:
 
 
 def curve_params(arm: str, ref: float) -> Dict[str, object]:
-    """The `apl_curve_*` parameters (pyolfsysm.mb_model's APL_CURVE_PARAMS) of a curve arm at a reference."""
+    """The `apl_curve_*` parameters (pyolfsysm.mb_model's APL_CURVE_PARAMS) of a curve arm at a reference (the linear
+    setting LIN_ARM: both switches and the reference alone)."""
     m, s = parse_arm(arm)
-    if m not in CURVES:
-        raise ValueError(f'{arm}: not a curve')
-    c = CURVES[m]
     out: Dict[str, object] = {k: True for k in CURVE_SWITCHES[s]}
-    out.update(apl_curve_ref=float(ref), apl_curve_n=float(c['n']), apl_curve_thr=float(c['thr']))
+    out['apl_curve_ref'] = float(ref)
+    if m == LIN:
+        return out
+    if m not in ALL_CURVES:
+        raise ValueError(f'{arm}: not a curve')
+    c = ALL_CURVES[m]
+    out.update(apl_curve_n=float(c['n']), apl_curve_thr=float(c['thr']))
     if np.isfinite(c['ceiling']):
         out['apl_curve_ceiling'] = float(c['ceiling'])
     return out
@@ -354,28 +428,33 @@ def curve_values(map_: str, a) -> np.ndarray:
     """g(a) of a curve (pure; pyolfsysm's numpy port at reference 1): what a claw or bouton receives over the reference,
     at a potential a times the reference."""
     from pyolfsysm.mb_model import apl_curve
-    c = CURVES[map_]
+    c = ALL_CURVES[map_]
     return apl_curve(np.asarray(a, dtype=float), ref=1.0, n=c['n'], ceiling=c['ceiling'], thr=c['thr'])
 
 
 def map_potentials(map_: str, A, ref: float) -> np.ndarray:
     """What a curve delivers for potentials `A` at the reference `ref` (pure; pyolfsysm's port): ref * g(A / ref);
-    the potential itself (clipped at 0) for the gain and the base."""
+    the potential itself (clipped at 0) for the gain, the base and the linear setting."""
     A = np.asarray(A, dtype=float)
-    if map_ not in CURVES:
+    if map_ not in ALL_CURVES:
         return np.maximum(A, 0.0)
     from pyolfsysm.mb_model import apl_curve
-    c = CURVES[map_]
+    c = ALL_CURVES[map_]
     return apl_curve(A, ref=float(ref), n=c['n'], ceiling=c['ceiling'], thr=c['thr'])
 
 
 # ---------------------------------------------------------------------------
 # a context's base and reference
 
+def _own_base_tag(context: str, wiring: str) -> str:
+    return read_tag(context, LINEAR, PANEL, wiring)
+
+
 def base_run(context: str, wiring: str, panel: str = PANEL):
     """A context's base: its linear read with no gain on the wiring (E190's saved: the family's saved run under one
-    APL, E187's saved L0 and G bases, else E190's base read there, a2's compartment bases; E171's starts for A1 and
-    K0; E191's own K0L0 base read); None if absent."""
+    APL, E187's saved L0 and G bases, else E190's base read there, a2's compartment bases, E162's U1 for L1; E171's
+    starts for A1 and K0; E191's own base read for K0L0, the fitted model inside compartments and any base E190 has
+    not read); None if absent."""
     E171, E187 = M._e171(), M._e187()
     kind = CONTEXT_KIND[context]
     if kind == 'one':
@@ -384,15 +463,20 @@ def base_run(context: str, wiring: str, panel: str = PANEL):
         except (FileNotFoundError, ValueError):
             return None
     if panel != PANEL:
-        return None
+        return load_run(read_tag(context, LINEAR, panel, wiring))
     if context in ('L0', 'G'):
         r = E187.saved_base_run(context, wiring)
         return r if r is not None else M.load_run(M.read_tag(context, 'base', PANEL, wiring))
-    if kind == 'zone':
-        return M.load_run(M.read_tag(context, 'base', PANEL, wiring))
-    if context == K0L0:
-        return load_run(read_tag(K0L0, LINEAR, PANEL, wiring))
-    raise ValueError(f'{context=}')
+    if context == COUPLED:
+        try:
+            r = M.context_base_run(COUPLED, wiring)
+        except (FileNotFoundError, ValueError):
+            r = None
+        return r if r is not None else load_run(_own_base_tag(context, wiring))
+    if context in ZONE_OF and CONTEXT_START[context] == 'F':
+        r = M.load_run(M.read_tag(context, 'base', PANEL, wiring))
+        return r if r is not None else load_run(_own_base_tag(context, wiring))
+    return load_run(_own_base_tag(context, wiring))
 
 
 def base_potentials(context: str, wiring: str) -> Optional[pd.DataFrame]:
@@ -400,15 +484,25 @@ def base_potentials(context: str, wiring: str) -> Optional[pd.DataFrame]:
     under one APL or if absent."""
     if CONTEXT_KIND[context] == 'one':
         return None
+    cands = []
     if context in ('L0', 'G'):
         p = M._e187().saved_potentials(context, wiring)
         if p is not None:
             return p
-        tag, dirs = M.read_tag(context, 'base', PANEL, wiring), M.read_dirs()
-    elif context == K0L0:
-        tag, dirs = read_tag(K0L0, LINEAR, PANEL, wiring), read_dirs()
-    else:
-        tag, dirs = M.read_tag(context, 'base', PANEL, wiring), M.read_dirs()
+    if context == COUPLED:
+        E162 = M._e162()
+        cands.append((E162.read_tag(M.COUPLED[COUPLED], M._e187().L0_TABLES, PANEL, wiring), E162.read_dirs()))
+    if context in ('L0', 'G', COUPLED) or (context in ZONE_OF and CONTEXT_START[context] == 'F'):
+        cands.append((M.read_tag(context, 'base', PANEL, wiring), M.read_dirs()))
+    cands.append((_own_base_tag(context, wiring), read_dirs()))
+    for tag, dirs in cands:
+        q = _saved_potentials_of(tag, dirs)
+        if q is not None:
+            return q
+    return None
+
+
+def _saved_potentials_of(tag: str, dirs: Sequence[Path]) -> Optional[pd.DataFrame]:
     fresh(*dirs)
     for d in dirs:
         q = Path(d) / f'{tag}_unit_potentials.parquet'
@@ -434,11 +528,16 @@ def reference_of(apl: pd.DataFrame, odors: Optional[Sequence[str]] = None) -> fl
 def reference(context: str, wiring: str, panel: str = PANEL) -> float:
     """A context's reference on a wiring (the entry's: the mean of the base's potentials over units, megamat's odors and
     the response window, from the base's saved run, APL on; OPEN_POINTS 'reference'): on megamat every odor of the
-    base's run; on the APL16 input megamat's twelve odors of the family's APL16 run."""
+    base's run; on another panel the base's run on that panel over megamat's odors in it (the APL16 input's twelve),
+    or over all its odors where it has none (amendment b)."""
     run = base_run(context, wiring, panel)
     if run is None:
         raise FileNotFoundError(f"{context}'s base on {wiring} ({panel}) is not saved")
-    return reference_of(run.conditions['on']['apl'], None if panel == PANEL else H.MEGAMAT12)
+    apl = run.conditions['on']['apl']
+    if panel == PANEL:
+        return reference_of(apl)
+    own = [o for o in H.MEGAMAT12 if o in set(map(str, apl.index))]
+    return reference_of(apl, own or None)
 
 
 # ---------------------------------------------------------------------------
@@ -461,14 +560,15 @@ def hold(built, params: Mapping[str, float], targets: Tuple[int, int], size: int
 
 def apply_arm(built, arm: str, ref: Optional[float] = None) -> dict:
     """Sets an arm's map on a built model's olfsysm parameters, before any of its simulations: a gain by E92's
-    `set_form`, a curve by pyolfsysm's `set_apl_curve_params` at `ref` (refused without the option's build); the base
-    sets nothing (and checks the model is linear). Returns the record."""
+    `set_form`, a curve (and the linear setting LIN_ARM) by pyolfsysm's `set_apl_curve_params` at `ref` (refused without
+    the option's build); the base and a frozen curve (a gain by compartment under linear APL, in the weights) set
+    nothing (and check the model is linear). Returns the record."""
     mp, _, _ = built.vars()
-    if arm == LINEAR:
+    if arm == LINEAR or is_frozen(arm):
         if bool(mp.kc.apl_inh_divisive) or bool(mp.pn.bouton_inh_divisive) or \
                 bool(getattr(mp.kc, 'apl_curve_claws', False)) or bool(getattr(mp.kc, 'apl_curve_boutons', False)):
-            raise RuntimeError('a base read on a model that is not linear')
-        return dict(arm=LINEAR)
+            raise RuntimeError(f'{arm}: a linear read on a model that is not linear')
+        return dict(arm=arm)
     m, s = parse_arm(arm)
     if m == GAIN:
         _e92().set_form(mp, GAIN_FORM[s])
@@ -479,6 +579,8 @@ def apply_arm(built, arm: str, ref: Optional[float] = None) -> dict:
         raise ValueError(f'{arm}: a curve needs its reference')
     from pyolfsysm.mb_model import set_apl_curve_params
     p = curve_params(arm, ref)
+    if 'b' in s and not bool(mp.pn.preset_wAPLPN):
+        raise RuntimeError(f"{arm}: a curve at the boutons needs the boutons' APL weights")
     set_apl_curve_params(mp, p)
     return dict(arm=arm, **p)
 
@@ -489,7 +591,8 @@ class _GReaderFactory:
 
 def g_reader(inner):
     """G's claw reader following the run's form: E185's `ChannelClawReader` (the units' drive factored and checked)
-    whose claws are read with kcq.apl_units' form-aware `claw_inputs_units` (divisive where the run's claws are)."""
+    whose claws are read with kcq.apl_units' form-aware `claw_inputs_units` (divisive where the run's claws are, through
+    the run's curve at the claws where it has one)."""
     E185 = M._e185()
     if _GReaderFactory.cls is None:
         class GChannelReader(E185.ChannelClawReader):
@@ -514,22 +617,52 @@ def g_reader(inner):
                     u, idx = cur['u'], windows[window]
 
                     def reader(Wm, b, inh, wk):
-                        return AU.claw_inputs_units(Wm, b, u[:, idx - 1], wk, apl_kc, divisive=step.kc_div)
+                        return AU.claw_inputs_units(Wm, b, u[:, idx - 1], wk, apl_kc, divisive=step.kc_div,
+                                                    curve=step.claw_curve)
                     return reader
                 return odor_reader
         _GReaderFactory.cls = GChannelReader
     return _GReaderFactory.cls(inner.mix, inner.claw_unit, inner.bouton_unit, inner.seed)
 
 
-def one_apl_reader(arm: str):
+def claw_inputs_curve(W: np.ndarray, boutons: np.ndarray, inh: np.ndarray, wAPLKC: np.ndarray, curve,
+                      divisive: bool = False) -> np.ndarray:
+    """The claws' net drive under one APL with APL's potential through olfsysm's curve (`curve`, kcq.apl_units'
+    `curve_of`): wiring x bouton rate at step t minus (or, `divisive`, divided by 1 plus) the claw's scaled APL weight
+    times the curve of APL's activity at step t - 1, clipped at 0 (E90's `claw_inputs` and E136's
+    `claw_inputs_divisive` with the curve)."""
+    x = W @ boutons
+    i = np.outer(np.asarray(wAPLKC, dtype=float).ravel(), curve(np.asarray(inh, dtype=float).ravel()))
+    if divisive:
+        np.maximum(i, 0.0, out=i)
+        x /= 1.0 + i
+    else:
+        x -= i
+    np.maximum(x, 0.0, out=x)
+    return x
+
+
+def one_apl_reader(arm: str, mp=None):
     """The claw reader of a read under one APL: E90's subtractive one (None) unless the claws' inhibition is divided
-    (E136's `claw_inputs_divisive`); a curve at the claws is piece B's."""
-    if arm == LINEAR:
+    (E136's `claw_inputs_divisive`) or curved (`claw_inputs_curve` with olfsysm's curve of the built model's `mp`)."""
+    if arm == LINEAR or is_frozen(arm):
         return None
     m, s = parse_arm(arm)
     if m == GAIN:
         return M._e136().claw_inputs_divisive if 'c' in s else None
-    raise NotImplementedError(f'{arm}: the curve readers are piece B')
+    if 'c' not in s:
+        return None
+    if mp is None:
+        raise ValueError(f'{arm}: the curve reader needs the built model')
+    curve = AU.curve_of(mp, 'claws')
+    if curve is None:
+        raise RuntimeError(f"{arm}: the model's curve at the claws is not set")
+    div = AU.claws_divisive(mp)
+
+    def reader(W, boutons, inh, wAPLKC):
+        return claw_inputs_curve(W, boutons, inh, wAPLKC, curve, div)
+    reader.__name__ = f'claw_inputs_curve_{arm}'
+    return reader
 
 
 def build_panel(base: str, wiring: str, panel: str, params: Mapping[str, float], weights: Mapping[str, pd.Series]):
@@ -557,15 +690,16 @@ def build_context(context: str, wiring: str, panel: str, params: Mapping[str, fl
                   weights: Mapping[str, pd.Series], W: pd.DataFrame, lock190: Optional[Mapping] = None):
     """The model of a read in its context, before its map: under one APL E183's `build_with` (E184's panel build on
     another panel); L0 and K0L0 E187's `build_context('L0', ...)` (E162's build at coupling 0, the weights set in
-    place); G E187's `build_context('G', ...)` after its `context_check`; a compartment context E183's `build_with` and
-    a2's merged tables (E185's `set_units`, zero coupling). Returns (built, G's E185 reader or None, build record or
-    None)."""
+    place); G E187's `build_context('G', ...)` after its `context_check`; a compartment context E183's `build_with` of
+    its start and a2's merged tables (E185's `set_units`, zero coupling); A1L0 A1's `build_with` and E162's 529-unit
+    tables (a2's `unit_tables`) the same way; L1 E190's `build_coupled` at coupling 1. Returns (built, G's E185 reader
+    or None, build record or None)."""
     E183, E185, E187 = M._e183(), M._e185(), M._e187()
     kind = CONTEXT_KIND[context]
     if kind == 'one':
         return build_panel(CONTEXT_START[context], wiring, panel, params, weights), None, None
     if panel != PANEL:
-        raise ValueError(f'{context}: megamat only (a panel path in a local context is written only if a gate opens it)')
+        raise NotImplementedError(f'{context}: a panel path in a local context is written only when a gate opens it')
     if kind == 'units':
         built, _, rec = E187.build_context('L0', wiring, params, weights, W)
         return built, None, rec
@@ -573,10 +707,18 @@ def build_context(context: str, wiring: str, panel: str, params: Mapping[str, fl
         lk185 = E187.context_check('G', E187.require_lock(check_git=False))
         built, reader, rec = E187.build_context('G', wiring, params, weights, W, lk185)
         return built, reader, rec
+    if kind == 'coupled':
+        built, _, rec = M.build_coupled(M.COUPLED[COUPLED], wiring, params, weights)
+        return built, None, rec
     lock190 = lock190 if lock190 is not None else M.require_lock(check_git=False)
-    built = E183.build_with('F', wiring, dict(params), weights)
-    rec = E185.set_units(built, _a2().context_tables(context, lock190))
-    rec.update(context=context, partition_sha256=_a2().context_record(context, lock190)['sha256'])
+    built = E183.build_with(CONTEXT_START[context], wiring, dict(params), weights)
+    if kind == 'unit_tables':
+        rec = E185.set_units(built, _a2().unit_tables())
+        rec.update(context=context, tables_are_e162s=rec['tables_sha256'] == M._e162().HEMIBRAIN_TABLES_SHA256)
+        return built, None, rec
+    z = ZONE_OF[context]
+    rec = E185.set_units(built, _a2().context_tables(z, lock190))
+    rec.update(context=context, partition=z, partition_sha256=_a2().context_record(z, lock190)['sha256'])
     return built, None, rec
 
 
@@ -604,7 +746,8 @@ def hold_and_run_arm(context: str, wiring: str, panel: str, arm: str, weights: M
     built, inner, build = build_context(context, wiring, panel, p0, weights, W, lock190)
     form = apply_arm(built, arm, ref)
     kind = CONTEXT_KIND[context]
-    reader = (one_apl_reader(arm) if kind == 'one' else g_reader(inner) if kind == 'channels'
+    mp, _, _ = built.vars()
+    reader = (one_apl_reader(arm, mp) if kind == 'one' else g_reader(inner) if kind == 'channels'
               else AU.UnitsClawReader())
     hd = hold(built, p0, targets[:2], size, label, arm != LINEAR and is_gain(arm))
     if int(hd['on'][0].size) != size:
@@ -630,17 +773,68 @@ def hold_and_run_arm(context: str, wiring: str, panel: str, arm: str, weights: M
                 peak_rss_gb=M._e187()._peak_rss_gb())
 
 
-def run_read(row: Mapping, lock190: Optional[Mapping] = None) -> dict:
-    """One listed read without claiming or saving: the context's base weights (E183's `base_weights` of its start; no
-    gain by glomerulus or by compartment) through `hold_and_run_arm` (a curve at its context's reference); adds
-    'weights', 'base_weights', 'W', 'factor_record' and 'reference'."""
+def frozen_gains(context: str, arm: str, wiring: str) -> Tuple[pd.Series, dict]:
+    """A frozen curve's log-gains by compartment (pure on the saved runs): the source arm's curve as it acted in its
+    own read in the compartment context on the wiring, averaged over odors, as a gain on each compartment's output under
+    linear APL: ln of the mean over megamat's odors of the curve's output over the mean of the potential (APL on, the
+    response window), clipped to +-ln 4 (E190's S_MAX). Returns (the log-gains by compartment, a record)."""
+    src = frozen_source(arm)
+    tag = read_tag(context, src, PANEL, wiring)
+    pot = _saved_potentials_of(tag, read_dirs())
+    run = load_run(tag)
+    if pot is None or run is None:
+        raise FileNotFoundError(f'{tag}: the frozen curve needs its source read')
+    ref = float((run.info or {}).get('reference'))
+    c, w = (pot.index.get_level_values(i) for i in (0, 1))
+    win = pot[(c == 'on') & (w == 'win')].droplevel([0, 1])
+    X = win.to_numpy(dtype=float)
+    Y = map_potentials(parse_arm(src)[0], X, ref)
+    with np.errstate(divide='ignore', invalid='ignore'):
+        g = np.log(Y.mean(axis=0) / X.mean(axis=0))
+    g = np.where(np.isfinite(g), g, 0.0)
+    clipped = int((np.abs(g) > M.S_MAX).sum())
+    g = np.clip(g, -M.S_MAX, M.S_MAX)
+    return (pd.Series(g, index=pd.Index(np.arange(len(g)), name='compartment')),
+            dict(source=tag, reference=ref, n_clipped=clipped, gain_min=float(np.exp(g.min())),
+                 gain_max=float(np.exp(g.max()))))
+
+
+def arm_weights(context: str, arm: str, wiring: str, lock190: Optional[Mapping] = None):
+    """A read's four unscaled weights: its start's base weights (E183's `base_weights`; no gain by glomerulus or by
+    compartment), with a frozen curve's gains by compartment at its sites (a2's `zone_weights` on the context's
+    partition: APL->claw for c, APL->bouton for b). Returns (weights, base weights, W, factor record)."""
     E183 = M._e183()
-    context, arm, wiring, panel = str(row['context']), str(row['arm']), str(row['wiring']), str(row['panel'])
     bw, W = E183.base_weights(CONTEXT_START[context], wiring)
     w = {c: bw[c] for c in E183.CELLS}
-    ref = reference(context, wiring, panel) if arm != LINEAR and needs_option(arm) else None
+    if not is_frozen(arm):
+        return w, bw, W, dict(parts=[], cells=[])
+    if context not in ZONE_OF:
+        raise ValueError(f'{arm}: a frozen curve is read in a compartment context')
+    g, rec = frozen_gains(context, arm, wiring)
+    lock190 = lock190 if lock190 is not None else M.require_lock(check_git=False)
+    s = parse_arm(arm)[1]
+    zs = {('zaplclaw' if x == 'c' else 'zaplbouton'): _a2().ZProfile(partition=ZONE_OF[context], scores=g)
+          for x in (('c', 'b') if s == 'cb' else (s,))}
+    w, parts = _a2().zone_weights(w, zs, lambda z: _a2().context_tables(z, lock190))
+    return w, bw, W, dict(parts=parts, cells=sorted({p['cell'] for p in parts}), frozen=rec)
+
+
+def arm_reference(row: Mapping) -> Optional[float]:
+    """A curve read's reference: its context's on its wiring and panel (the linear setting's too); None otherwise."""
+    arm = str(row['arm'])
+    if arm == LINEAR or not needs_option(arm):
+        return None
+    return reference(str(row['context']), str(row['wiring']), str(row['panel']))
+
+
+def run_read(row: Mapping, lock190: Optional[Mapping] = None) -> dict:
+    """One listed read without claiming or saving: its weights (`arm_weights`) through `hold_and_run_arm` (a curve at
+    its context's reference, `arm_reference`); adds 'weights', 'base_weights', 'W', 'factor_record' and 'reference'."""
+    context, arm, wiring, panel = str(row['context']), str(row['arm']), str(row['wiring']), str(row['panel'])
+    w, bw, W, frec = arm_weights(context, arm, wiring, lock190)
+    ref = arm_reference(row)
     rr = hold_and_run_arm(context, wiring, panel, arm, w, W, f"E191 {row['tag']}", ref=ref, lock190=lock190)
-    rr.update(weights=w, base_weights=bw, W=W, factor_record=dict(parts=[], cells=[]), reference=ref)
+    rr.update(weights=w, base_weights=bw, W=W, factor_record=frec, reference=ref)
     return rr
 
 
@@ -650,10 +844,12 @@ def run_read(row: Mapping, lock190: Optional[Mapping] = None) -> dict:
 READ_LIST = 'read_list.csv'
 
 
-def read_list() -> pd.DataFrame:
-    """read_list.csv (the folder made `fresh` first), every column as text but 'order'."""
-    fresh(out_dir())
-    p = out_dir() / READ_LIST
+READ_LIST_GATED = 'read_list_gated.csv'
+GATED = 'gated'
+
+
+def _read_list_file(name: str) -> pd.DataFrame:
+    p = out_dir() / name
     if not p.exists():
         return pd.DataFrame(columns=list(LIST_COLUMNS))
     df = pd.read_csv(p, dtype=str, keep_default_na=False)
@@ -661,10 +857,21 @@ def read_list() -> pd.DataFrame:
     return df
 
 
+def read_list() -> pd.DataFrame:
+    """read_list.csv and the gated reads' read_list_gated.csv after it (the folder made `fresh` first), every column as
+    text but 'order'. The gated reads are kept in a file of their own, so that a lane at piece A's commit, which reads
+    read_list.csv alone, never meets one."""
+    fresh(out_dir())
+    main, g = _read_list_file(READ_LIST), _read_list_file(READ_LIST_GATED)
+    if not len(g):
+        return main
+    return pd.concat([main, g], ignore_index=True) if len(main) else g
+
+
 def append_reads(rows: Sequence[dict], cap: int = READ_CAP, budgets: Optional[Mapping[str, int]] = None
                  ) -> pd.DataFrame:
-    """Adds rows to the read list after the last (a tag already listed is kept as it is), refusing past the cap or a
-    wave's budget. Returns the list."""
+    """Adds rows to the read list after the last (the gated wave's to read_list_gated.csv; a tag already listed is kept
+    as it is), refusing past the cap or a wave's budget, over both files. Returns the list (both)."""
     budgets = {w: int(d['budget']) for w, d in WAVES.items()} if budgets is None else dict(budgets)
     old = read_list()
     have = set(old['tag']) if len(old) else set()
@@ -679,15 +886,19 @@ def append_reads(rows: Sequence[dict], cap: int = READ_CAP, budgets: Optional[Ma
     start = int(old['order'].max()) + 1 if len(old) else 0
     stamp = dict(listed=_now(), listed_host=_host(), listed_commit=str(H.code_commits().get('queue_commit', '')))
     for i, r in enumerate(new):
-        r.update(order=start + i, option=str(bool(r['option'])), **stamp)
+        r.update(order=start + i, option=str(bool(r['option'] in (True, 'True'))), **stamp)
     df = pd.concat([old, pd.DataFrame(new, columns=list(LIST_COLUMNS)).astype({'order': int})], ignore_index=True)
     per_wave = df.groupby('wave').size().to_dict()
     over = {w: n for w, n in per_wave.items() if n > budgets.get(w, 0)}
     if len(df) > int(cap) or over:
         raise RuntimeError(f"the read list would pass the cap ({len(df)} of {cap}) or a wave's budget ({over})")
-    tmp = out_dir() / f'.{READ_LIST}.{_host()}.{os.getpid()}.tmp'
-    df.to_csv(tmp, index=False)
-    os.replace(tmp, out_dir() / READ_LIST)
+    for name, sel in ((READ_LIST, df['wave'] != GATED), (READ_LIST_GATED, df['wave'] == GATED)):
+        if not any((r['wave'] == GATED) == (name == READ_LIST_GATED) for r in new):
+            continue
+        cols = [c for c in LIST_COLUMNS if name == READ_LIST_GATED or c != 'gate']
+        tmp = out_dir() / f'.{name}.{_host()}.{os.getpid()}.tmp'
+        df[sel][cols].to_csv(tmp, index=False)
+        os.replace(tmp, out_dir() / name)
     return df
 
 
@@ -766,24 +977,47 @@ def lane_order(rows: Sequence[Mapping], contexts: Mapping[str, Mapping]) -> List
     return first + [r for r in keep if r not in first]
 
 
-def row_ready(row: Mapping, lock: Mapping, option: Optional[bool] = None, done: Optional[set] = None) -> Tuple[bool, str]:
+def own_base_needed(row: Mapping, done190: Optional[set] = None) -> Optional[str]:
+    """The tag of the E191 base read a read waits on (pure on the done sets), or None: a curve needs its context's
+    reference, and a read in a context whose base is E191's own (K0L0, the fitted model inside compartments, a
+    compartment base E190 has not read, a panel in a local context) is compared with it; under one APL, in L0, G and L1
+    the bases are saved."""
+    ctx, arm, w, panel = str(row['context']), str(row['arm']), str(row['wiring']), str(row['panel'])
+    if arm == LINEAR or CONTEXT_KIND[ctx] == 'one' or (ctx in ('L0', 'G', COUPLED) and panel == PANEL):
+        return None
+    if not (needs_option(arm) or is_frozen(arm) or str(row.get('wave', '')) == 'gated'):
+        return None
+    if ctx in ZONE_OF and CONTEXT_START[ctx] == 'F' and panel == PANEL and \
+            M.read_tag(ctx, 'base', PANEL, w) in (done190 or set()):
+        return None
+    return read_tag(ctx, LINEAR, panel, w)
+
+
+def row_ready(row: Mapping, lock: Mapping, option: Optional[bool] = None, done: Optional[set] = None,
+              done190: Optional[set] = None) -> Tuple[bool, str]:
     """Whether a listed read may run now, and why not: part I's identities of the lock exact (outcome (z) stops
-    everything); a read in L0, K0L0 or a compartment the units' claws check (`clawsD`) exact; a read that needs the
-    olfsysm option the option's build installed and the option's identities exact; a curve in K0L0 K0L0's base on the
-    wiring read; the identities of record it stands on (E190's part I for G, E171's for A1, E183's K for K0 and
-    K0L0)."""
+    everything); a read with units (L0, K0L0, A1L0, L1, a compartment) the units' claws check (`clawsD`) exact; a read
+    that needs the olfsysm option the option's build installed and the option's identities exact; a read that waits on
+    an E191 base (`own_base_needed`) or, a frozen curve, on its source read, that read done; the identities of record it
+    stands on (`identities_of_record`)."""
     if identity_state(lock) != 'exact':
         return False, f'part I is {identity_state(lock)}'
     ctx, arm = str(row['context']), str(row['arm'])
-    if CONTEXT_KIND[ctx] in ('units', 'zone') and identity_state(lock, (CLAWS_CHECK,)) != 'exact':
+    if CONTEXT_KIND[ctx] in ('units', 'zone', 'unit_tables', 'coupled') and \
+            identity_state(lock, (CLAWS_CHECK,)) != 'exact':
         return False, 'the units\' claws check (clawsD) is not exact'
     if arm != LINEAR and needs_option(arm):
         if not (option_built() if option is None else option):
             return False, "olfsysm's curve option is not built here"
         if identity_state(lock, OPTION_IDENTITIES) != 'exact':
             return False, "the option's identities are not exact"
-        if ctx == K0L0 and read_tag(K0L0, LINEAR, PANEL, str(row['wiring'])) not in (done or set()):
-            return False, "K0L0's base on the wiring is not read"
+    need = own_base_needed(row, done190)
+    if need is not None and need not in (done or set()):
+        return False, f'{need} is not read'
+    if is_frozen(arm):
+        src = read_tag(ctx, frozen_source(arm), str(row['panel']), str(row['wiring']))
+        if src not in (done or set()):
+            return False, f'{src} is not read'
     for k, st in identities_of_record(row).items():
         if st != 'exact':
             return False, f'{k} is {st}'
@@ -791,13 +1025,18 @@ def row_ready(row: Mapping, lock: Mapping, option: Optional[bool] = None, done: 
 
 
 def identities_of_record(row: Mapping) -> Dict[str, str]:
-    """The identities of record a read stands on beside part I: E190's part I for G (its path), E190's for A1 and K0
-    (E171's of A1, E183's of K; E190's `identities_of_record`), E183's of K for K0L0."""
-    ctx = str(row['context'])
+    """The identities of record a read stands on beside part I: E190's part I for G (its path); E171's of A1 for A1 and
+    the fitted model inside compartments, E183's of K for K0 and K0L0, E183's panel identity for the family on another
+    panel (E190's `identities_of_record`); E190's L1 identity for L1."""
+    ctx, panel = str(row['context']), str(row['panel'])
     if ctx == 'G':
         return {'E190 part I': M.identity_state(M.require_lock(check_git=False))}
-    if ctx in (FITTED, K0):
-        return M.identities_of_record(dict(context=ctx, panel=str(row['panel'])))
+    if ctx == COUPLED:
+        return {'E190 L1': M.identity_state(M.require_lock(check_git=False), (M.L1_IDENTITY,))}
+    if ctx in (FITTED, K0) or (ctx == ONE and panel != PANEL):
+        return M.identities_of_record(dict(context=ctx, panel=panel))
+    if ctx in A1_LOCAL:
+        return M.identities_of_record(dict(context=FITTED, panel=PANEL))
     if ctx == K0L0:
         return M.identities_of_record(dict(context=K0, panel=PANEL))
     return {}
@@ -868,11 +1107,20 @@ def save_read(row: Mapping, rr: Mapping, lane: str, lock: Mapping) -> dict:
 
 def check_listed(rl: pd.DataFrame, lock: Mapping) -> None:
     """RuntimeError unless every listed read is one of the lock's planned reads, with the lock's wave, context, arm,
-    panel and wiring (the gated reads are checked by their gate's rule, piece B)."""
+    panel and wiring, or a gated read under a lock that holds amendment b, listed by its gate (gates.json: the gate and
+    its tags, `part_gates`)."""
     fixed = {r['tag']: r for r in (lock.get('reads') or {}).get('planned') or []}
+    gates = None
     for r in rl.to_dict('records'):
-        if r['wave'] == 'gated':
-            raise RuntimeError(f"{r['tag']}: a gated read before piece B's rules")
+        if r['wave'] == GATED:
+            if B_KEY not in lock:
+                raise RuntimeError(f"{r['tag']}: a gated read under a lock without amendment b")
+            gates = _read_json(gates_path()) if gates is None else gates
+            g = (gates.get('gates') or {}).get(str(r.get('gate', '')))
+            if not g or r['tag'] not in set(g.get('tags') or []):
+                raise RuntimeError(f"{r['tag']}: a gated read that its gate did not list")
+            parse_tag(r['tag'])
+            continue
         f = fixed.get(r['tag'])
         if f is None or any(str(f[k]) != str(r[k]) for k in ('wave', 'context', 'arm', 'panel', 'wiring')):
             raise RuntimeError(f"{r['tag']}: a listed read that is not the lock's")
@@ -886,7 +1134,7 @@ def read(row: Mapping, lane: str, lock: Mapping, reclaim: bool = False, done: Op
     tag = str(row['tag'])
     if done is not None and tag in done:
         return None
-    ok, why = row_ready(row, lock, done=done)
+    ok, why = row_ready(row, lock, done=done, done190=set(M.reads_table()['tag'].astype(str)))
     if not ok:
         raise RuntimeError(f'{tag}: {why}')
     if not B.claim(tag, lane, reclaim, root=out_dir()):
@@ -927,19 +1175,23 @@ def part_read(lane: str, reverse: bool = False, reclaim: bool = False,
     opt = option_built()
     while True:
         rl = read_list().sort_values('order')
+        if B_KEY not in lock:
+            rl = rl[rl['wave'] != GATED]
         if waves:
             rl = rl[rl['wave'].isin(waves)]
         check_listed(rl, lock)
         done = set(reads_table()['tag'].astype(str))
+        done190 = set(M.reads_table()['tag'].astype(str))
         rows = [r for r in rl.to_dict('records') if str(r['tag']) not in done and str(r['tag']) not in tried]
         rows = lane_order(rows, e190_contexts())
         if reverse:
             rows = rows[::-1]
-        todo = [r for r in rows if row_ready(r, lock, opt, done)[0]]
+        todo = [r for r in rows if row_ready(r, lock, opt, done, done190)[0]]
         if not todo:
             held = len(rows) - len(todo)
             if held:
-                log(f'E191 lane {lane}: {held} listed reads not ready here ({row_ready(rows[0], lock, opt, done)[1]})')
+                log(f'E191 lane {lane}: {held} listed reads not ready here '
+                    f'({row_ready(rows[0], lock, opt, done, done190)[1]})')
             break
         k = e190_open()
         if k:
@@ -979,17 +1231,19 @@ def part_list(log=print) -> pd.DataFrame:
     return rl
 
 
-def part_plan(log=print) -> pd.DataFrame:
-    """Lists piece A's reads (no simulation): wave D, and the gain arms and K0L0's bases of waves F and K (120), the
-    lock's, in its order; a compartment context whose base E190 could not hold is not listed."""
+def part_plan(log=print, rows: Optional[Sequence[dict]] = None) -> pd.DataFrame:
+    """Lists the lock's planned reads (no simulation), in its order: wave D and the reads of waves F and K without the
+    option (piece A's 120), then the curves of waves M, F, K and A, which a lane takes only once the option's build and
+    its identities are in (`row_ready`); a compartment context whose base E190 could not hold is not listed."""
     lock = require_lock()
     ctxs = e190_contexts()
-    rows = [r for r in piece_a_rows() if (ctxs.get(r['context']) or {}).get('held') is not False]
-    dropped = sorted({r['context'] for r in piece_a_rows()} - {r['context'] for r in rows})
-    rl = append_reads(rows)
+    allr = list(rows) if rows is not None else piece_a_rows() + [r for r in planned_rows() if r['option']]
+    keep = [r for r in allr if (ctxs.get(r['context']) or {}).get('held') is not False]
+    dropped = sorted({r['context'] for r in allr} - {r['context'] for r in keep})
+    rl = append_reads(keep)
     check_listed(rl, lock)
     log(f'E191 plan: {len(rl)} reads listed ({rl.groupby("wave").size().to_dict()}); contexts not read (base not held '
-        f'in a2): {dropped or "none"}')
+        f'in a2): {dropped or "none"}; the option built here: {option_built()}')
     return rl
 
 
@@ -1014,18 +1268,10 @@ def identity_zero() -> dict:
     return rec
 
 
-def _saved_potentials_of(tag: str, dirs: Sequence[Path]) -> Optional[pd.DataFrame]:
-    fresh(*dirs)
-    for d in dirs:
-        q = Path(d) / f'{tag}_unit_potentials.parquet'
-        if q.exists():
-            return pd.read_parquet(q)
-    return None
-
-
-def identity_local(context: str) -> dict:
-    """'L0' or 'ZQ4': the path with every map off in the context on P3 against its saved base (E162's U0, E190's
-    ZQ4-base; E187's `identity_record`: 0 differing counts and responses, the held parameters the saved read's)."""
+def identity_local(context: str, arm: str = LINEAR) -> dict:
+    """'L0' or 'ZQ4' (with the option 'linL0', 'linZQ4': the linear setting LIN_ARM): the path in the context on P3
+    against its saved base (E162's U0, E190's ZQ4-base; E187's `identity_record`: 0 differing counts and responses, the
+    held parameters the saved read's)."""
     E187 = M._e187()
     if context == 'L0':
         saved, pot = E187.saved_base_run('L0', IDENTITY_WIRING), E187.saved_potentials('L0', IDENTITY_WIRING)
@@ -1034,8 +1280,20 @@ def identity_local(context: str) -> dict:
         saved, pot = M.load_run(tag), _saved_potentials_of(tag, M.read_dirs())
     if saved is None:
         raise FileNotFoundError(f'{context}: no saved base read on {IDENTITY_WIRING}')
-    rr = run_read(dict(_row('I', context, LINEAR, IDENTITY_WIRING), tag=f'E191 identity {context}'))
-    rec = dict(E187.identity_record(rr, saved, context, pot), seconds=rr['seconds'], peak_rss_gb=rr['peak_rss_gb'])
+    rr = run_read(dict(_row('I', context, arm, IDENTITY_WIRING), tag=f'E191 identity {context} {arm}'))
+    rec = dict(E187.identity_record(rr, saved, context, pot), arm=arm, form=rr['form'], reference=rr['reference'],
+               seconds=rr['seconds'], peak_rss_gb=rr['peak_rss_gb'])
+    del rr
+    gc.collect()
+    return rec
+
+
+def identity_lin_one() -> dict:
+    """'linF' (the option): the linear setting (both switches on, the reference alone) under one APL on P3 against the
+    family's saved megamat run (E189's `identity_b_record`)."""
+    rr = run_read(dict(_row('I', ONE, LIN_ARM, IDENTITY_WIRING), tag='E191 identity linF'))
+    rec = dict(M._e189().identity_b_record(rr, True), form=rr['form'], reference=rr['reference'],
+               seconds=rr['seconds'], peak_rss_gb=rr['peak_rss_gb'])
     del rr
     gc.collect()
     return rec
@@ -1137,7 +1395,8 @@ def claws_check(arm: str = CLAWS_ARM, wiring: str = IDENTITY_WIRING, odors: Sequ
         res['potentials_max_abs'] = max(res['potentials_max_abs'], float(np.max(np.abs(o))))
         ok = np.flatnonzero(~np.isnan(b).any(axis=0))
         ok = ok[ok >= 1]
-        x = AU.claw_inputs_units(Wm, b[:, ok], u[:, ok - 1], wk, rv.kc.wAPLKC_units, divisive=step.kc_div)
+        x = AU.claw_inputs_units(Wm, b[:, ok], u[:, ok - 1], wk, rv.kc.wAPLKC_units, divisive=step.kc_div,
+                                 curve=step.claw_curve)
         c = np.asarray(claws[i])[:, ok]
         res['claw_values_differ'] += int((x != c).sum())
         res['claw_max_abs_diff'] = max(res['claw_max_abs_diff'], float(np.max(np.abs(x - c))))
@@ -1151,14 +1410,20 @@ def claws_check(arm: str = CLAWS_ARM, wiring: str = IDENTITY_WIRING, odors: Sequ
     return res
 
 
+CURVE_CHECK_ARM = 'P4-cb'
+
 IDENTITY_FUNCS = {
     'zero': identity_zero, 'L0': lambda: identity_local('L0'), 'ZQ4': lambda: identity_local('ZQ4'),
     'E136': identity_e136, CLAWS_CHECK: lambda: claws_check(CLAWS_ARM),
+    'linF': identity_lin_one, 'linL0': lambda: identity_local('L0', LIN_ARM),
+    'linZQ4': lambda: identity_local('ZQ4', LIN_ARM),
+    'curveL0': lambda: claws_check(CURVE_CHECK_ARM, ref=reference('L0', IDENTITY_WIRING)),
 }
 
 
 def _lock_chain(lock: Mapping) -> set:
-    return {x for x in (lock.get('sha256'), lock.get('results_sha256')) if x}
+    """The lock's sha256, the shared copy's, and those either was amended from (E190's `_lock_chain`)."""
+    return M._lock_chain(lock) | {x for x in (lock.get('results_sha256'),) if x}
 
 
 def part_identity(which: Sequence[str] = LOCK_IDENTITIES + (CLAWS_CHECK,), write: bool = True) -> dict:
@@ -1169,9 +1434,9 @@ def part_identity(which: Sequence[str] = LOCK_IDENTITIES + (CLAWS_CHECK,), write
     old = _read_json(identity_path())
     rec = dict(old) if old.get('lock_sha256') in _lock_chain(lock) else {}
     rec.update(wiring=IDENTITY_WIRING, lock_sha256=lock['sha256'])
+    if any(k in OPTION_IDENTITIES for k in which) and not option_built():
+        raise RuntimeError("the option's identities need olfsysm's curve option built here (option_built)")
     for k in which:
-        if k not in IDENTITY_FUNCS:
-            raise NotImplementedError(f"identity {k}: the option's identities are piece B's")
         t0 = time.time()
         r = dict(host=_host(), time=_now(), threads=os.environ.get('OMP_NUM_THREADS'), lock_sha256=lock['sha256'],
                  **_commits())
@@ -1648,6 +1913,10 @@ def step0_flies_apl(log=print) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+# E101's leads (the flies' APL against their KC claws): r1, pa over ms, and r3, paa at 10^-5 over 10^-4 (r2 beside)
+E101_LEADS: Tuple[str, ...] = ('r1', 'r3')
+
+
 def e101_power() -> pd.DataFrame:
     """E101's power, of record: per ratio of the flies' set L (the carrying reading, b = 0), APL's ratio and the KC
     channel's (E101's c_x2_flies.csv), and the power p with APL's ratio = the claws' ratio^p (ln over ln)."""
@@ -1667,29 +1936,37 @@ def e101_power() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+@contextlib.contextmanager
+def registered(loaders: Mapping[str, object]):
+    """E136's module (measure strength, E139's `e136`) with `loaders` registered as its variants and its outputs in this
+    experiment's folder, for the block."""
+    with M._family_module() as F, F.paths(out=out_dir()):
+        for n, ld in loaders.items():
+            F.register_variant(n, ld)
+        try:
+            yield F
+        finally:
+            for n in loaders:
+                F.VARIANT_LOADERS.pop(n, None)
+
+
 def score_names(loaders: Mapping[str, object], readings: Sequence[str] = ('T_b', 'T_a')) -> dict:
     """Names' megamat values at the readings (E189's `reading_scores`) beside the family's, each loader registered with
     E136 for the block, E136 writing in this experiment's folder."""
     F0, E189 = M._e136(), M._e189()
     out = dict(vals={}, level={}, common={})
-    with M._family_module() as F, F.paths(out=out_dir()):
-        for n, ld in loaders.items():
-            F.register_variant(n, ld)
-        try:
-            for rd in readings:
-                v, lv, cm = E189.reading_scores(F, [F0.FAMILY, *[n for n in loaders]], rd)
-                out['vals'][rd], out['level'][rd], out['common'][rd] = v, lv, cm
-        finally:
-            for n in loaders:
-                F.VARIANT_LOADERS.pop(n, None)
+    with registered(loaders) as F:
+        for rd in readings:
+            v, lv, cm = E189.reading_scores(F, [F0.FAMILY, *[n for n in loaders]], rd)
+            out['vals'][rd], out['level'][rd], out['common'][rd] = v, lv, cm
     return out
 
 
-def base_loaders() -> Dict[str, object]:
+def base_loaders(contexts: Sequence[str] = CONTEXTS + (FITTED, K0, K0L0)) -> Dict[str, object]:
     """The contexts' bases as loaders for E136's score functions ('<context>-base'; the family is E136's FAMILY)."""
     out = {}
-    for ctx in ALL_CONTEXTS:
-        if ctx == ONE or ctx == K0L0:
+    for ctx in contexts:
+        if ctx == ONE:
             continue
         out[f'{ctx}-base'] = M._run_loader(lambda w, c=ctx: base_run(c, w))
     return out
@@ -1719,7 +1996,9 @@ def part_step0(log=print, parts: Sequence[str] = ('levers', 'flies', 'record')) 
     if 'record' in parts:
         pw = e101_power()
         _write_csv(pw, 'step0_e101_power.csv')
-        rec['e101_power'] = dict(rows=pw.to_dict('records'), min=float(pw['power'].min()), max=float(pw['power'].max()))
+        lead = pw[pw['ratio_id'].isin(E101_LEADS)]
+        rec['e101_power'] = dict(rows=pw.to_dict('records'), leads=list(E101_LEADS), min=float(lead['power'].min()),
+                                 max=float(lead['power'].max()))
         rec['folds'] = M._e184().fold_odors(M._megamat_odors())
         sc = score_names(base_loaders())
         rows = []
@@ -1749,11 +2028,772 @@ def part_step0(log=print, parts: Sequence[str] = ('levers', 'flies', 'record')) 
 
 
 # ---------------------------------------------------------------------------
+# the score (no simulation): entries, the folds by choice, the chance of the grid, the classes and the letters
+
+def name_of(context: str, arm: str) -> str:
+    """An arm's (or a base's) name for E136's score functions: '<context>-<arm>', the family E136's FAMILY."""
+    return M._e136().FAMILY if (context == ONE and arm == LINEAR) else f'{context}-{arm}'
+
+
+def loader_of(context: str, arm: str):
+    """E136's loader of an arm's runs (its base's for LINEAR) by panel and wiring."""
+    def load(pt, claw_after: bool = False):
+        if arm == LINEAR:
+            return base_run(context, pt.wiring, pt.panel)
+        return load_run(read_tag(context, arm, pt.panel, pt.wiring))
+    return load
+
+
+def entries_dir() -> Path:
+    d = out_dir() / 'entries'
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def entry_values(context: str, arm: str, wiring: str, half: str) -> Optional[np.ndarray]:
+    """A read's (or a base's) strength entries against a half's references ('fit' half a, 'held' half b), aligned to
+    E184's `base_frame(half)` (E184's `read_entries`), cached in results/.../entries/<tag>_<half>.parquet; None while
+    the run is not saved."""
+    E184 = M._e184()
+    E0 = E184.base_frame(half)
+    tag = read_tag(context, arm, PANEL, wiring)
+    p = entries_dir() / f'{tag}_{half}.parquet'
+    if p.exists():
+        return pd.read_parquet(p)['value'].reindex(E0.frame.index).to_numpy(dtype=float)
+    run = loader_of(context, arm)(SimpleNamespace(panel=PANEL, wiring=wiring))
+    if run is None:
+        return None
+    E = E184.read_entries({wiring: run}, half, stages=E0.stages)
+    v = E.frame[wiring].reindex(E0.frame.index)
+    M._put_parquet(pd.DataFrame({'value': v}), p)
+    return v.to_numpy(dtype=float)
+
+
+def residual_matrix(values: Sequence[np.ndarray], E, mean: Optional[np.ndarray] = None) -> np.ndarray:
+    """The weighted residuals (wirings x entries) of each wiring's values against a reference's means (E184's
+    `residuals`, each wiring weighted by its own entries, as its stage error is)."""
+    return np.vstack([M._e184().residuals(E, v, mean=mean) for v in values])
+
+
+def err_of(R: np.ndarray, rows: Optional[np.ndarray] = None) -> float:
+    """The error of residuals (wirings x entries) over `rows` (all where None): each wiring's root of its sum of
+    squares, averaged over the wirings (T's reading: the mean of the per-wiring stage errors)."""
+    R = np.atleast_2d(np.asarray(R, dtype=float))
+    if rows is not None:
+        R = R[:, np.asarray(rows, dtype=bool)]
+    return float(np.mean(np.sqrt(np.sum(R ** 2, axis=1))))
+
+
+def choose_arm(R: Mapping[str, np.ndarray], base: str, rows: Optional[np.ndarray] = None) -> Tuple[str, float]:
+    """The arm that lowers the error over `rows` most below the base's, and its fall; the base and 0 if none does (pure;
+    ties to the first arm by name)."""
+    e0 = err_of(R[base], rows)
+    best = (base, 0.0)
+    for arm in sorted(a for a in R if a != base):
+        fall = e0 - err_of(R[arm], rows)
+        if fall > best[1]:
+            best = (arm, float(fall))
+    return best
+
+
+def fold_rows(odors_of: Sequence[Tuple[str, ...]], fold: Sequence[str]) -> np.ndarray:
+    """The entries that belong to a fold's odors (any of them)."""
+    f = set(fold)
+    return np.array([bool(set(o) & f) for o in odors_of], dtype=bool)
+
+
+def folds_by_choice(Ra: Mapping[str, np.ndarray], Rb: Mapping[str, np.ndarray], odors_of: Sequence[Tuple[str, ...]],
+                    folds: Sequence[Sequence[str]], base: str = LINEAR) -> dict:
+    """'Holds on odors left out', a context's arms as one choice (pure on the residuals; `Ra` against half a, `Rb`
+    against half b, arm -> wirings x entries): for each fold the arm that lowers the error most on the other folds'
+    odors' entries against half a (the base if none does; the fold's own entries never enter), its fall read on the
+    fold's entries against half b; the falls pooled over the folds (each fold's entries the residuals of its own choice)
+    against what the arm chosen on all odors against half a gives on the same entries against half b. 'holds' when the
+    pooled fall is at least half of it (None where no arm falls on all odors)."""
+    n = len(odors_of)
+    chosen_all, fall_all_a = choose_arm(Ra, base, np.ones(n, dtype=bool))
+    pooled = np.array(Rb[base], dtype=float, copy=True)
+    held = np.zeros(n, dtype=bool)
+    per = []
+    for k, fo in enumerate(folds):
+        out_k = fold_rows(odors_of, fo)
+        arm, fall_a = choose_arm(Ra, base, ~out_k)
+        pooled[:, out_k] = Rb[arm][:, out_k]
+        held |= out_k
+        per.append(dict(fold=k, odors=list(fo), chosen=arm, fall_other_folds_a=fall_a,
+                        fall_fold_b=err_of(Rb[base], out_k) - err_of(Rb[arm], out_k)))
+    l0, lf, l1 = err_of(Rb[base], held), err_of(pooled, held), err_of(Rb[chosen_all], held)
+    fall_folds, fall_all = l0 - lf, l0 - l1
+    keep = fall_folds / fall_all if fall_all > 0 else float('nan')
+    holds = None if chosen_all == base or not fall_all > 0 else bool(keep >= 0.5)
+    return dict(chosen_all=chosen_all, fall_all_a=fall_all_a, folds=per, loss0_b=l0, loss_folds_b=lf,
+                loss_chosen_b=l1, fall_folds_b=fall_folds, fall_chosen_b=fall_all, keep_share=keep, holds=holds)
+
+
+def grid_chance(Ra: Mapping[str, np.ndarray], Ra_perm: Sequence[Mapping[str, np.ndarray]], base: str = LINEAR,
+                need: int = 19) -> dict:
+    """'Beyond the chance of the grid' (pure on the residuals): the arm chosen against the recorded half a (the largest
+    fall on all odors; the base and 0 if none) and the same choice against each odor-permuted half a, each on its own
+    flies; beyond when the recorded fall exceeds the permuted one in at least `need` of them (None where no arm
+    falls)."""
+    arm, fall = choose_arm(Ra, base)
+    perm = [choose_arm(Rp, base) for Rp in Ra_perm]
+    n_below = int(sum(fall > f for _, f in perm))
+    return dict(chosen=arm, fall=fall, perm_chosen=[a for a, _ in perm], perm_falls=[f for _, f in perm],
+                n_permutations=len(perm), n_below=n_below,
+                beyond=None if arm == base else bool(n_below >= need))
+
+
+def context_choice(context: str, arms: Sequence[str], log=print) -> Optional[dict]:
+    """A context's folds by choice and chance of the grid on T, from its arms' and its base's entries (E184's frames:
+    half a with E136's 20 permuted references, half b); None while an entry is missing."""
+    E184 = M._e184()
+    Ea, Eb = E184.base_frame('fit'), E184.base_frame('held')
+    if not Ea.frame.index.equals(Eb.frame.index):
+        raise RuntimeError("E184's two frames do not hold the same entries")
+    if len(Ea.perm_means) < M._e136().N_PERMS:
+        raise RuntimeError(f"E184's half-a frame holds {len(Ea.perm_means)} permuted references")
+    vals_a, vals_b = {}, {}
+    for arm in (LINEAR,) + tuple(arms):
+        va = [entry_values(context, arm, w, 'fit') for w in T_WIRINGS]
+        vb = [entry_values(context, arm, w, 'held') for w in T_WIRINGS]
+        if any(v is None for v in va + vb):
+            return None
+        vals_a[arm], vals_b[arm] = va, vb
+    Ra = {a: residual_matrix(v, Ea) for a, v in vals_a.items()}
+    Rb = {a: residual_matrix(v, Eb) for a, v in vals_b.items()}
+    Rp = [{a: residual_matrix(v, Ea, mean=Ea.perm_means[i]) for a, v in vals_a.items()}
+          for i in sorted(Ea.perm_means)]
+    lock = require_lock(check_git=False)
+    fc = folds_by_choice(Ra, Rb, Ea.odors_of(), lock['folds'])
+    gc_ = grid_chance(Ra, Rp)
+    log(f'E191 score: {context} folds chosen {[f["chosen"] for f in fc["folds"]]} (all odors {fc["chosen_all"]}), '
+        f'keep {fc["keep_share"]:.3g}; grid {gc_["n_below"]} of {gc_["n_permutations"]}')
+    return dict(context=context, folds=fc, grid=gc_)
+
+
+def change_record(vals: Mapping, name: str, base: str, reading: str) -> dict:
+    """a2's `change_class` (E189's `fall_class` with 'beyond' and 'within') of `name` against `base` at a reading."""
+    return _a2().change_class(vals, name, base, reading)
+
+
+def stage_changes(vals: Mapping, name: str, base: str, reading: str = 'T_b') -> Optional[Dict[str, float]]:
+    """Each megamat stage's change (the mean over the reading's wirings of the arm's error minus the base's), None while a
+    wiring is missing (pure)."""
+    v, b = (vals.get(reading) or {}).get(name), (vals.get(reading) or {}).get(base)
+    if not v or not b or set(b) - set(v):
+        return None
+    return {s: float(np.mean([float(v[w][s]) - float(b[w][s]) for w in b])) for s in M.STAGE_BARS
+            if all(s in v[w] and s in b[w] for w in b)}
+
+
+def difference_record(vals: Mapping, name: str, base: str, other: str, other_base: str, reading: str) -> dict:
+    """E187's class with the map in the gain's place (pure): per wiring the arm's change in its context minus the same
+    arm's change under one APL, its mean and standard error (SD over sqrt(n)), 'beyond' past the bar and twice the
+    standard error."""
+    v = vals.get(reading) or {}
+    if any(n not in v for n in (name, base, other, other_base)):
+        return dict(diff=None, se=None, beyond=None)
+    ws = [w for w in v[base] if w in v[name] and w in v[other] and w in v[other_base]]
+    if len(ws) < len(v[base]):
+        return dict(diff=None, se=None, beyond=None)
+    d = [(float(v[name][w]['stage']) - float(v[base][w]['stage']))
+         - (float(v[other][w]['stage']) - float(v[other_base][w]['stage'])) for w in ws]
+    m = float(np.mean(d))
+    se = float(np.std(d, ddof=1) / np.sqrt(len(d))) if len(d) > 1 else 0.0
+    return dict(diff=m, se=se, beyond=bool(abs(m) > BAR and abs(m) > SE_TIMES * se), diffs=dict(zip(ws, d)))
+
+
+def arm_classes(vals: Mapping, context: str, arm: str, at_bound: bool = False) -> dict:
+    """An arm's classes from the megamat values (pure): its change from its context's base on T against half b and half
+    a; 'does nothing', 'moves megamat' ('falls' / 'rises'), 'at a stage's cost', 'below the family' (a local context),
+    'a compartment changes what the map does' (a local context of the family: the arm's change against the same arm's
+    under one APL, with 'toward' the flies where it is lower), 'adds to the fitted model' (at A1). A hold at a bound
+    gives no class."""
+    F0 = M._e136()
+    name, base = name_of(context, arm), name_of(context, LINEAR)
+    tb, ta = change_record(vals, name, base, 'T_b'), change_record(vals, name, base, 'T_a')
+    out = dict(context=context, arm=arm, map=parse_arm(arm)[0], site=parse_arm(arm)[1], change_T_b=tb['change'],
+               se_T_b=tb['se'], change_T_a=ta['change'], se_T_a=ta['se'], at_bound=bool(at_bound))
+    sc = stage_changes(vals, name, base)
+    out.update({f'stage_change_{k}': v for k, v in (sc or {}).items()})
+    if tb['change'] is None or ta['change'] is None or at_bound:
+        out.update(does_nothing=None, moves=None, falls=None, rises=None, at_cost=None)
+        return out
+    moves = bool(tb['beyond'] and ta['beyond'] and np.sign(tb['change']) == np.sign(ta['change']))
+    falls, rises = bool(moves and tb['change'] < 0), bool(moves and tb['change'] > 0)
+    cost = None if sc is None else bool(falls and any(v > M.STAGE_BARS[k] for k, v in sc.items()))
+    out.update(does_nothing=bool(tb['within'] and ta['within']), moves=moves, falls=falls, rises=rises, at_cost=cost,
+               adds_fitted=bool(falls) if context == FITTED else None)
+    if context in LOCAL and CONTEXT_START[context] == 'F':
+        fb = M._e189().fall_class((vals.get('T_b') or {}).get(name) or {}, (vals.get('T_b') or {}).get(F0.FAMILY) or {})
+        fa = M._e189().fall_class((vals.get('T_a') or {}).get(name) or {}, (vals.get('T_a') or {}).get(F0.FAMILY) or {})
+        out['below_family'] = None if fb['confirmed'] is None or fa['confirmed'] is None else \
+            bool(fb['confirmed'] and fa['confirmed'])
+        db = difference_record(vals, name, base, name_of(ONE, arm), F0.FAMILY, 'T_b')
+        da = difference_record(vals, name, base, name_of(ONE, arm), F0.FAMILY, 'T_a')
+        ch = None if db['beyond'] is None or da['beyond'] is None else bool(
+            db['beyond'] and da['beyond'] and np.sign(db['diff']) == np.sign(da['diff']))
+        out.update(compartment_diff_T_b=db['diff'], compartment_se_T_b=db['se'], compartment_diff_T_a=da['diff'],
+                   compartment_changes=ch, compartment_toward=None if not ch else bool(db['diff'] < 0))
+    return out
+
+
+def suppression_spread(r_on: pd.Series, r_off: pd.Series, floor: float = 0.5 / 1732) -> float:
+    """E35's spread of the suppression across odors (pure): the SD over the APL16 odors of log(the response fraction with
+    APL off over that with APL on, the latter floored at half a KC of 1732)."""
+    on = r_on.reindex(H.APL16_ODORS).astype(float)
+    off = r_off.reindex(H.APL16_ODORS).astype(float)
+    return float(np.log(off / on.clip(lower=floor)).std(ddof=1))
+
+
+def flies_suppression_spread() -> float:
+    """The flies' spread of the suppression (E35's measure on kcq.apl_effect's per-odor response fractions, control
+    flies over APL output blocked (TNT), baseline-noise units)."""
+    from kcq import apl_effect as A
+    return suppression_spread(A.frac_data('on', 'noise'), A.frac_data('off', 'noise'))
+
+
+STEEP_CLAW_ARMS: Tuple[str, ...] = ('P2-cb', 'P4-c', 'P4-cb', 'H-c')
+EQUAL_CONTEXTS: Tuple[str, ...] = ('ZH2', 'ZR3', 'ZQ4')
+
+
+def outcome_letters(identity_failed: bool, option_failed: bool, arms: Sequence[Mapping],
+                    contexts: Sequence[Mapping] = (), apl16: Sequence[Mapping] = ()) -> dict:
+    """The outcome (pure on the score's rows): the first of (z), (a), (b), (c), (d) that applies (None while an arm that
+    falls without a stage's cost has a class still unread), and the letters beside: (y), (e) with 'toward' and
+    'specific', (f), (g), (h) with 'inside every band', (i), (j), (k), (l). `arms` the arms' class rows, `contexts` the
+    contexts' choice rows (context, beyond, holds, fall), `apl16` wave A's rows (arm, evens, bands_kept)."""
+    def any_(key, rows=arms):
+        return any(r.get(key) is True for r in rows)
+    read = [r for r in arms if r.get('moves') is not None]
+    fails_later = [r for r in arms if r.get('falls') and r.get('at_cost') is False and any(
+        r.get(k) is False for k in ('holds_odors', 'beyond_chance', 'passes_guard', 'holds_panels'))]
+    clean_falls = [r for r in arms if r.get('falls') and r.get('at_cost') is False]
+    first = None
+    if identity_failed:
+        first = 'z'
+    elif any_('improves_and_holds'):
+        first = 'a'
+    elif fails_later:
+        first = 'b'
+    elif any_('moves', read) and not clean_falls:
+        first = 'c'
+    elif read and not any_('moves', read):
+        first = 'd'
+    beside = []
+    if option_failed:
+        beside.append('y')
+    if any_('compartment_changes'):
+        beside.append('e')
+    eq = [r for r in arms if r.get('context') in EQUAL_CONTEXTS and r.get('compartment_changes') is not None]
+    if eq and not any_('compartment_changes', eq):
+        beside.append('f')
+    if any_('stands_in'):
+        beside.append('g')
+    steep = [r for r in apl16 if r.get('arm') in STEEP_CLAW_ARMS]
+    if any_('evens', steep):
+        beside.append('h')
+    by = {(r.get('context'), r.get('map'), r.get('site')): r for r in arms}
+    for (ctx, m, s), r in by.items():
+        o = by.get((ctx, m, 'b' if s == 'c' else 'c' if s == 'b' else None))
+        if s in ('c', 'b') and o and r.get('falls') and o.get('rises'):
+            beside.append('i')
+            break
+    if any_('at_bound'):
+        beside.append('j')
+    falling = [c for c in contexts if c.get('fall') and c['fall'] > 0]
+    if falling:
+        top = max(falling, key=lambda c: c['fall'])
+        if top.get('beyond') is False:
+            beside.append('k')
+    if any_('adds_fitted'):
+        beside.append('l')
+    return dict(first=first, beside=beside,
+                e_toward=any_('compartment_toward'), e_specific=any_('specific_to_place'),
+                h_inside_bands=any(r.get('evens') and r.get('bands_kept') for r in steep) if steep else None)
+
+
+def improves_and_holds(r: Mapping) -> Optional[bool]:
+    """'Improves and holds' (pure): falls, not at a stage's cost, holds on odors left out, beyond the chance of the grid,
+    passes the guard, holds on the panels and, in a local context, is below the family; None while one is unread."""
+    keys = ['falls', 'holds_odors', 'beyond_chance', 'passes_guard', 'holds_panels']
+    if r.get('context') in LOCAL:
+        keys.append('below_family')
+    if r.get('falls') is False or r.get('at_cost') is True:
+        return False
+    vals = [r.get(k) for k in keys] + [None if r.get('at_cost') is None else not r['at_cost']]
+    if any(v is False for v in vals):
+        return False
+    return True if all(v is True for v in vals) else None
+
+
+def bouton_share(run, wiring: str) -> Optional[float]:
+    """The share of APL's inhibition of the claws' drive made at the boutons (E94's `claw_loss_shares` on a saved run's
+    window means), None if it cannot be read."""
+    from experiments import E83_cross_wiring_fit as E83
+    from experiments import E94_bouton_share as E94
+    try:
+        W = E83.wiring_parts(wiring)['W']
+        on, off = run.conditions['on'], run.conditions['off']
+        b_off = off['bouton_win'].reindex(index=W.columns)
+        b_on = on['bouton_win'].reindex(index=W.columns, columns=b_off.columns)
+        c_on = on['claw_win'].reindex(index=W.index, columns=b_off.columns)
+        return float(E94.claw_loss_shares(W.to_numpy(dtype=float), b_off.to_numpy(dtype=float),
+                                          b_on.to_numpy(dtype=float), c_on.to_numpy(dtype=float))['bouton_share'])
+    except Exception:      # a reading beside; the score names what it could not read
+        return None
+
+
+def one_pattern_shares(context: str, arm: str, wiring: str, ref: Optional[float]) -> Optional[dict]:
+    """The share of a local read's APL map that is one pattern (E162's `apl_map_shared`, APL on, the response window),
+    on the potential and on the mapped output at the read's reference; None under one APL or while not saved."""
+    if CONTEXT_KIND[context] == 'one':
+        return None
+    pot = _saved_potentials_of(read_tag(context, arm, PANEL, wiring), read_dirs()) if arm != LINEAR else \
+        base_potentials(context, wiring)
+    if pot is None:
+        return None
+    c, w = (pot.index.get_level_values(i) for i in (0, 1))
+    win = pot[(c == 'on') & (w == 'win')].droplevel([0, 1])
+    E162 = M._e162()
+    out = dict(potential=E162.apl_map_shared(win)['shared'])
+    m = parse_arm(arm)[0] if arm != LINEAR else LINEAR
+    if m in ALL_CURVES and ref:
+        out['mapped'] = E162.apl_map_shared(pd.DataFrame(map_potentials(m, win.to_numpy(dtype=float), ref),
+                                                         index=win.index, columns=win.columns))['shared']
+    return out
+
+
+def part_score(log=print, with_choices: bool = True) -> dict:
+    """The score (no simulation): every listed megamat arm's classes against its context's base on T (both halves),
+    with the readings beside (each stage's change, the hold's factor on APL, the share of APL's inhibition at the
+    boutons, the co-response, the one-pattern share on the potential and the mapped output, E98's ratios through the
+    arm's map from step 0); each context's folds by choice and chance of the grid; E139's class on the eight wirings for
+    an arm read on S (gate 'other_wirings'); wave A's APL16 rows (the APL-effect statistics, the bands, E35's spread of
+    the suppression against the family's); the outcome letters. Writes score.json, score_arms.csv, score_contexts.csv
+    and score_apl16.csv."""
+    t0 = time.time()
+    lock = require_lock(check_git=False)
+    F0 = M._e136()
+    rl = read_list()
+    rt = reads_table()
+    rti = rt.set_index('tag') if len(rt) else pd.DataFrame()
+    mega = rl[(rl['panel'] == PANEL) & (rl['arm'] != LINEAR)]
+    pairs = sorted({(str(r['context']), str(r['arm'])) for r in mega.to_dict('records')
+                    if not is_frozen(str(r['arm']))})
+    ctxs = sorted({c for c, _ in pairs} | ({ONE} if pairs else set()))
+    loaders = {name_of(c, a): loader_of(c, a) for c, a in pairs}
+    loaders.update({name_of(c, LINEAR): loader_of(c, LINEAR) for c in ctxs if c != ONE})
+    sc = score_names(loaders, ('T_b', 'T_a'))
+    step0 = _read_json(out_dir() / 'step0.json')
+    ratios = {}
+    for r in step0.get('flies_apl') or []:
+        ratios.setdefault(r['map'], {})[r['comparison']] = (r['ratio_min'], r['ratio_max'])
+    rows = []
+    for c, a in pairs:
+        tags = [read_tag(c, a, PANEL, w) for w in T_WIRINGS]
+        got = [rti.loc[t] for t in tags if len(rti) and t in rti.index]
+        at_bound = any(str(g.get('at_bound_apl')).lower() == 'true' or str(g.get('at_bound_thr')).lower() == 'true'
+                       for g in got)
+        r = arm_classes(sc['vals'], c, a, at_bound)
+        r.update(n_read=len(got), apl_factor=float(np.mean([float(g['apl_factor']) for g in got])) if got else None,
+                 co_error=float(np.mean([float(g['co_error']) for g in got if 'co_error' in g and pd.notna(g['co_error'])]))
+                 if got and all('co_error' in g for g in got) else None,
+                 level_T_b=(sc['level'].get('T_b') or {}).get(name_of(c, a), {}).get('stage'),
+                 v1_range=(ratios.get(parse_arm(a)[0]) or {}).get('V1'), v2_range=(ratios.get(parse_arm(a)[0]) or {}).get('V2'))
+        shares, pats = [], []
+        for w in T_WIRINGS:
+            run = load_run(read_tag(c, a, PANEL, w))
+            if run is not None:
+                shares.append(bouton_share(run, w))
+                pats.append(one_pattern_shares(c, a, w, (run.info or {}).get('reference')))
+        ok = [x for x in shares if x is not None]
+        r['bouton_share'] = float(np.mean(ok)) if ok else None
+        pp = [x for x in pats if x]
+        r['one_pattern_potential'] = float(np.mean([x['potential'] for x in pp])) if pp else None
+        r['one_pattern_mapped'] = float(np.mean([x['mapped'] for x in pp if 'mapped' in x])) \
+            if any('mapped' in x for x in pp) else None
+        rows.append(r)
+    ctx_rows = []
+    if with_choices:
+        for c in ctxs:
+            arms = [a for cc, a in pairs if cc == c]
+            if not arms:
+                continue
+            ch = context_choice(c, arms, log)
+            if ch is None:
+                ctx_rows.append(dict(context=c, arms=len(arms), complete=False))
+                continue
+            ctx_rows.append(dict(context=c, arms=len(arms), complete=True, chosen=ch['grid']['chosen'],
+                                 fall=ch['grid']['fall'], beyond=ch['grid']['beyond'], n_below=ch['grid']['n_below'],
+                                 holds=ch['folds']['holds'], keep_share=ch['folds']['keep_share'],
+                                 chosen_all=ch['folds']['chosen_all'], folds=ch['folds']['folds']))
+            for r in rows:
+                if r['context'] == c:
+                    mine = r['arm'] == ch['folds']['chosen_all']
+                    r['holds_odors'] = ch['folds']['holds'] if mine else None
+                    r['beyond_chance'] = ch['grid']['beyond'] if r['arm'] == ch['grid']['chosen'] else None
+    # E139's class on the eight wirings, for arms read on S (gate 'other_wirings')
+    s_done = {(str(x['context']), str(x['arm'])) for x in rl.to_dict('records') if str(x['wiring']) in S_WIRINGS}
+    if s_done:
+        with registered(loaders) as F:
+            for r in rows:
+                if (r['context'], r['arm']) in s_done:
+                    g = _a2().class_on(F, name_of(r['context'], r['arm']), list(ALL_WIRINGS))
+                    r['passes_guard'] = g.get('improves')
+                    r['e139_class'] = g.get('cls')
+    # wave A
+    apl_rows = []
+    a_arms = sorted({str(x['arm']) for x in rl.to_dict('records') if str(x['panel']) == APL16})
+    if a_arms:
+        flies = flies_suppression_spread()
+        fam = {}
+        with registered({name_of(ONE, a): loader_of(ONE, a) for a in a_arms}) as F:
+            for a in a_arms:
+                ar = F.apl16_rows(name_of(ONE, a))
+                for _, x in ar.iterrows():
+                    w = x['wiring']
+                    run, b = load_run(read_tag(ONE, a, APL16, w)), base_run(ONE, w, APL16)
+                    sp = sp0 = None
+                    if run is not None and b is not None:
+                        on_a =H.abbrev_columns(run.conditions['on']['responses'].astype(float) > 0.5).mean()
+                        off_a = H.abbrev_columns(run.conditions['off']['responses'].astype(float) > 0.5).mean()
+                        on_b = H.abbrev_columns(b.conditions['on']['responses'].astype(float) > 0.5).mean()
+                        off_b = H.abbrev_columns(b.conditions['off']['responses'].astype(float) > 0.5).mean()
+                        sp, sp0 = suppression_spread(on_a, off_a), suppression_spread(on_b, off_b)
+                    apl_rows.append(dict(arm=a, **{k: v for k, v in x.items() if k != 'arm'},
+                                         suppression_spread=sp, family_suppression_spread=sp0,
+                                         flies_suppression_spread=flies))
+        ad = pd.DataFrame(apl_rows)
+        for a in a_arms:
+            sub = ad[ad['arm'] == a]
+            ev = (sub['suppression_spread'] < sub['family_suppression_spread']).sum() if len(sub) else 0
+            flags = sub['realism_flag'].fillna('').astype(str) if 'realism_flag' in sub else pd.Series(dtype=str)
+            fam[a] = dict(arm=a, n=len(sub), evens=bool(len(sub) == len(T_WIRINGS) and ev >= 3) if len(sub) else None,
+                          bands_kept=bool(len(sub) and (flags == '').all()) if len(sub) else None,
+                          flags=sorted(set(flags) - {''}))
+        apl_summary = list(fam.values())
+    else:
+        apl_summary = []
+    for r in rows:
+        r['improves_and_holds'] = improves_and_holds(r)
+    id_failed = identity_state(lock) == 'failed'
+    opt_failed = identity_state(lock, OPTION_IDENTITIES) == 'failed'
+    letters = outcome_letters(id_failed, opt_failed, rows, ctx_rows, apl_summary)
+    _write_csv(pd.DataFrame(rows), 'score_arms.csv')
+    _write_csv(pd.DataFrame([{k: v for k, v in c.items() if k != 'folds'} for c in ctx_rows]), 'score_contexts.csv')
+    if apl_rows:
+        _write_csv(pd.DataFrame(apl_rows), 'score_apl16.csv')
+    rec = dict(time=_now(), host=_host(), lock_sha256=lock['sha256'], letters=letters, n_arms=len(rows),
+               n_read_on_T=sum(r['moves'] is not None for r in rows), contexts=ctx_rows, apl16=apl_summary,
+               identity=identity_state(lock), option_identities=identity_state(lock, OPTION_IDENTITIES),
+               seconds=round(time.time() - t0, 1), **_commits())
+    _write_json(out_dir() / 'score.json', rec)
+    log(f"E191 score: {len(rows)} arms, {rec['n_read_on_T']} read on T; outcome {letters['first']} "
+        f"(beside {letters['beside']}), {rec['seconds']:.0f} s")
+    return rec
+
+
+VARIANT_READ_COLUMNS: Tuple[str, ...] = M.VARIANT_READ_COLUMNS
+
+
+def write_variants(arch: Optional[Path] = None, out: Optional[Path] = None) -> pd.DataFrame:
+    """variants.csv in out_dir(), for the model-output archive's params.csv: one row per read the archive holds
+    (read/<tag>_run.json) with its listed read (wave, context, arm, map, site, panel, wiring), the map's olfsysm
+    settings and reference, the hold, the start run, and VARIANT_READ_COLUMNS from the tag's row of the reads. A run
+    with no row in the reads is refused (no simulation)."""
+    arch = Path(arch) if arch is not None else archive_dir()
+    fresh(arch / 'read')
+    reads = reads_table()
+    reads = reads.set_index('tag') if len(reads) else pd.DataFrame()
+    rl = read_list().set_index('tag')
+    rows, unread = [], []
+    for q in sorted((arch / 'read').glob('*_run.json')):
+        d = json.loads(q.read_text())
+        tag = str(d.get('tag') or q.name[:-len('_run.json')])
+        if not len(reads) or tag not in reads.index or tag not in rl.index:
+            unread.append(tag)
+            continue
+        row, lr = reads.loc[tag], rl.loc[tag]
+        context, arm, panel, wiring = parse_tag(tag)
+        m, s = parse_arm(arm)
+        form = d.get('form') or {}
+        r = dict(tag=tag, variant=tag, context=context, start=CONTEXT_START[context], arm=arm, map=m, site=s,
+                 panel=panel, wiring=wiring, wave=lr['wave'], hold_form=d.get('hold_form'),
+                 apl_bracket=json.dumps(d.get('apl_bracket')), start_run=d.get('start_run'), subdir='read',
+                 model=d.get('model'), reading=d.get('reading', 'read'), reference=d.get('reference'),
+                 apl_inh_divisive=form.get('apl_inh_divisive'), bouton_inh_divisive=form.get('bouton_inh_divisive'),
+                 **{k: form.get(k) for k in ('apl_curve_claws', 'apl_curve_boutons', 'apl_curve_ref', 'apl_curve_n',
+                                             'apl_curve_ceiling', 'apl_curve_thr')})
+        r['kind_words'] = (f"{arm} ({MAP_WORDS.get(m, m)}, {SITE_WORDS.get(s, s)}) in {CONTEXT_WORDS[context]}; on the "
+                           f"{panel} input, wiring {wiring}, held at the start run {r['start_run']}'s counts")
+        for c in VARIANT_READ_COLUMNS:
+            r[c] = row.get(c) if c in row.index else None
+        r.update(host=row.get('host'), lane=row.get('lane'), time=row.get('time'), lock_sha256=row.get('lock_sha256'),
+                 queue_commit=row.get('queue_commit'), pyolfsysm_commit=row.get('pyolfsysm_commit'))
+        rows.append(r)
+    if unread:
+        raise ValueError(f'{len(unread)} archived runs have no row in the reads or the list: {sorted(unread)[:5]}')
+    df = pd.DataFrame(rows)
+    if df.empty:
+        raise FileNotFoundError(f'no read/<tag>_run.json under {arch}')
+    p = Path(out) if out is not None else out_dir() / 'variants.csv'
+    df.to_csv(p, index=False)
+    return df
+
+
+# ---------------------------------------------------------------------------
+# the gated reads (amendment b) and the amendment
+
+B_ID = 'b'
+B_KEY = f'{M.AMENDMENT_PREFIX}{B_ID}'
+GATES_FILE = 'gates.json'
+GATE_ORDER: Tuple[str, ...] = ('other_wirings', 'place', 'coupled_units', 'fitted_model_in_compartments',
+                               'release_threshold', 'one_number_fitted', 'confirmation')
+GATE_RULES: Dict[str, str] = {
+    'other_wirings': ("opened by the arms that fall on T against both halves (not at a bound), at most four, the "
+                      "largest falls on T against half b first: each arm on S's four wirings, with its context's base "
+                      "on a wiring of S where none is saved (ZC12's three; E191 reads them)"),
+    'place': ("opened by the arms in a compartment context whose change differs from the same arm's under one APL "
+              "('a compartment changes what the map does'), at most two, the largest differences on T against half b "
+              "first: the arm in the three random partitions of its partition's size (a2's ZD<n>r1 to r3) on T, with "
+              "their bases where E190 has none; a curve's frozen version (FZ<map>-<site>: its own read's curve averaged "
+              "over odors as a gain by compartment under linear APL, at its sites) on T; an arm in ZH2 also in ZH1"),
+    'coupled_units': ("opened by the arms that move megamat in L0, at most three, the largest changes first: the arm "
+                      "in L1 on T (E162's U1 its base)"),
+    'fitted_model_in_compartments': ("opened by the arms that fall at the fitted model under one APL or fall in a "
+                                     "context at the family, at most three (the largest falls first; an arm by its map "
+                                     "and site): the bases and the arms in A1ZQ4, A1ZK64 and A1L0 on T"),
+    'release_threshold': ("opened by a P arm (P2, P4) that moves megamat: at the one that moved it most (the largest "
+                          "change on T against half b in size), T67 (n 1, threshold 0.67 of the reference) at its site "
+                          "in its context on T"),
+    'one_number_fitted': ("opened by the arms that fall and also hold on odors left out, at most two (not the gain, "
+                          "which has no number): the three more values of its number (P: n 1.5, 3, 6; S: ceilings 4/3, "
+                          "4, 8; H: ceilings 1.5, 3, 4) at its site in its context on the eight wirings, with the "
+                          "context's bases on S where none is saved; the value chosen on S against half a, read on T "
+                          "against half b (the score)"),
+    'confirmation': ("opened by the arms that pass every class before it (falls, not at a stage's cost, holds on odors "
+                     "left out, beyond the chance of the grid, passes the guard, below the family in a local context), "
+                     "at most two: under one APL the arm on validation2, the mixtures and the APL16 input on T (the "
+                     "reference the family's run on that panel over megamat's odors in it, or all its odors where it "
+                     "has none); in a local context, and E98's stimuli on the hemibrain wiring, the read path is "
+                     "written when the gate opens (refused until then)"),
+}
+SCORE_CHOICES: Tuple[str, ...] = (
+    "An arm's change is from its context's base on the same wirings and flies, the mean over T of the per-wiring "
+    "stage errors (E189's reading_scores); 'moves' needs both halves beyond the bar and twice the standard error, in "
+    "one direction (a2's change_class).",
+    "'At a stage's cost' reads each stage's change on T against half b against E190's stage bars (the PN dendrites' "
+    "0.045 beside the entry's three; APL acts after them, so theirs does not move).",
+    "The folds by choice and the chance of the grid read every wiring's own weighted residuals (E184's residuals of its "
+    "strength entries against the half's references, as its stage error) and take the mean over T of each wiring's "
+    "root of the sum of squares over the entries in question; an entry belongs to a fold when one of its odors is the "
+    "fold's. A context's choice is among the arms read there; 'holds on odors left out' and 'beyond the chance of the "
+    "grid' are the context's, and an arm carries them only where it is the arm chosen on all odors against half a "
+    "(otherwise None, it is not the context's choice).",
+    "E35's spread of the suppression across the APL16 odors (the SD of log(response fraction with APL off over APL on, "
+    "the latter floored at half a KC of 1732)) for each wave A read beside the family's APL16 run on the wiring and the "
+    "flies' (kcq.apl_effect's fractions in baseline-noise units); (h) 'evens' when it is below the family's on three "
+    "or more of T's four wirings, 'inside every band' when no wave A read of the arm has a realism flag.",
+    "The share of APL's inhibition at the boutons: E94's claw_loss_shares on each read's saved window means (the "
+    "family's 0.71). The share of APL's inhibition in the first 150 ms is not read: the saved runs hold window means "
+    "only, and no read records APL's inhibition by step.",
+    "The one-pattern share: E162's apl_map_shared on the read's saved potentials (APL on, the response window), on the "
+    "potential and on the curve's output at the read's reference (pyolfsysm's apl_curve on the window means).",
+    "E98's two ratios for an arm are its map's through step 0's B1 traces (they are the family's at its APL16 fits; a "
+    "context does not change them).",
+)
+
+
+def gates_path() -> Path:
+    return out_dir() / GATES_FILE
+
+
+def require_b(lock: Mapping) -> dict:
+    am = lock.get(B_KEY)
+    if not am:
+        raise RuntimeError('amendment b is not in the lock (--part amend-b, then commit it)')
+    return am
+
+
+def amendment_b() -> dict:
+    """Amendment b (piece B, before any gated read): the gated reads' curves, contexts and rules, the frozen curve, the
+    reference on another panel, the score's choices, the olfsysm option's names and part I's four identities with the
+    option."""
+    lk190 = M.require_lock(check_git=False)
+    a2 = (lk190.get(f'{M.AMENDMENT_PREFIX}{M.A2_ID}') or {}).get('contexts') or {}
+
+    def num(v):
+        return v if np.isfinite(v) else 'inf'
+    return dict(
+        id=B_ID, words="E191's piece B: the gated reads' rules and the score's choices, before any gated read",
+        gated_curves={m: {k: num(v) for k, v in c.items()} for m, c in GATED_CURVES.items()},
+        one_number_maps={k: list(v) for k, v in ONE_NUMBER_MAPS.items()},
+        gated_contexts={c: dict(start=CONTEXT_START[c], kind=CONTEXT_KIND[c], words=CONTEXT_WORDS[c],
+                                **({'partition': ZONE_OF[c], 'partition_sha256': a2[ZONE_OF[c]]['sha256']}
+                                   if c in ZONE_OF else {}))
+                        for c in GATED_CONTEXTS},
+        frozen=("FZ<map>-<site>: the arm's curve in its own read in the compartment context, on the same wiring, as a "
+                "gain by compartment under linear APL: ln of the mean over megamat's odors of the curve's output over "
+                "the mean of the potential (APL on, the response window), within +-ln 4, through a2's zone_weights "
+                "(APL->claw for c, APL->bouton for b)"),
+        panel_reference=("on a panel other than megamat, the context's base on that panel over megamat's odors in it "
+                         "(the APL16 input's twelve), or over all its odors where it has none"),
+        gates={g: dict(rule=GATE_RULES[g], reads=GATES[g]['reads']) for g in GATE_ORDER},
+        read_list=READ_LIST_GATED, score=list(SCORE_CHOICES),
+        option=dict(names=['apl_curve_claws', 'apl_curve_boutons', 'apl_curve_ref', 'apl_curve_n', 'apl_curve_ceiling',
+                           'apl_curve_thr'], detected="olfsysm.ModelParams().kc has apl_curve_claws and olfsysm has "
+                                                      "apl_curve (option_built)",
+                    readers=("kcq.apl_units' curve_of (olfsysm's apl_curve, bit for bit) in the units' reader and in "
+                             "E191's one-APL reader (claw_inputs_curve)")),
+        identities_with_option=dict(
+            linF="the linear setting (both switches, the reference alone) under one APL on P3 against the family's "
+                 "saved megamat run (E189's identity_b_record)",
+            linL0="the linear setting in L0 on P3 against E162's U0 (E187's identity_record)",
+            linZQ4="the linear setting in ZQ4 on P3 against E190's ZQ4-base (E187's identity_record)",
+            curveL0=f"{CURVE_CHECK_ARM} at L0's reference on P3: the units' reading against olfsysm's own claws and "
+                    f"potentials on two odors (claws_check)"),
+    )
+
+
+def write_amendment_b() -> dict:
+    """Amendment b written over the committed lock (E190's `amended_lock`: every earlier entry byte for byte), to both
+    copies with the same bytes; commit it before any gated read."""
+    old_text = LOCK_COPY.read_text()
+    rec = M.amended_lock(json.loads(old_text), amendment_b(), _sha256_file(LOCK_COPY))
+    text = json.dumps(_js(rec), indent=1) + '\n'
+    if not text.startswith(old_text.rstrip()[:-1].rstrip()):
+        raise RuntimeError('the amendment would change an earlier entry of the lock')
+    LOCK_COPY.write_text(text)
+    tmp = lock_path().with_name(f'.{LOCK_NAME}.{_host()}.{os.getpid()}.tmp')
+    tmp.write_text(text)
+    os.replace(tmp, lock_path())
+    return rec
+
+
+def _top(rows: Sequence[Mapping], key, n: int) -> List[Mapping]:
+    return sorted(rows, key=key)[:n]
+
+
+def _base_rows(ctx: str, wirings: Sequence[str], panel: str = PANEL) -> List[dict]:
+    """A context's base reads on `wirings` where no base is saved (E191 reads them)."""
+    return [dict(_row(GATED, ctx, LINEAR, w, panel)) for w in wirings if base_run(ctx, w, panel) is None]
+
+
+def gate_rows(arms: Sequence[Mapping], lock: Mapping) -> Dict[str, dict]:
+    """The gated reads each gate lists from the score's arm rows (`GATE_RULES`; the base reads where none is saved,
+    each listed once, by the first gate that needs it), with the arms that opened it; a gate whose reads would pass its
+    budget lists its first rows only (its 'cut')."""
+    out: Dict[str, dict] = {}
+    listed: set = set()
+
+    def add(gate, opened, rows):
+        rows = [dict(r, gate=gate) for r in rows]
+        uniq = []
+        for r in rows:
+            if r['tag'] not in listed:
+                listed.add(r['tag'])
+                uniq.append(r)
+        cap = GATES[gate]['reads']
+        out[gate] = dict(arms=[f"{a['context']}-{a['arm']}" for a in opened], rows=uniq[:cap],
+                         cut=max(0, len(uniq) - cap))
+    ok = [a for a in arms if not a.get('at_bound')]
+    falls = [a for a in ok if a.get('falls')]
+    by_fall = lambda a: float(a.get('change_T_b') or 0.0)     # noqa: E731
+    op = _top(falls, by_fall, 4)
+    add('other_wirings', op, [r for a in op for r in _base_rows(a['context'], S_WIRINGS)
+                              + [_row(GATED, a['context'], a['arm'], w) for w in S_WIRINGS]])
+    zs = [a for a in ok if a['context'] in Z_READ and a.get('compartment_changes')]
+    op = _top(zs, lambda a: -abs(float(a.get('compartment_diff_T_b') or 0.0)), 2)
+    rows = []
+    for a in op:
+        n = len(set(_a2().context_labels(a['context'], M.require_lock(check_git=False)).tolist()))
+        for d in range(1, M.Z_RANDOM_DRAWS + 1):
+            z = f'ZD{n}r{d}'
+            rows += _base_rows(z, T_WIRINGS) + [_row(GATED, z, a['arm'], w) for w in T_WIRINGS]
+        if parse_arm(a['arm'])[0] in CURVES:
+            rows += [_row(GATED, a['context'], arm_name(FROZEN + parse_arm(a['arm'])[0], parse_arm(a['arm'])[1]), w)
+                     for w in T_WIRINGS]
+        if a['context'] == 'ZH2':
+            rows += [_row(GATED, 'ZH1', a['arm'], w) for w in T_WIRINGS]
+    add('place', op, rows)
+    l0 = [a for a in ok if a['context'] == 'L0' and a.get('moves')]
+    op = _top(l0, lambda a: -abs(float(a.get('change_T_b') or 0.0)), 3)
+    add('coupled_units', op, [_row(GATED, COUPLED, a['arm'], w) for a in op for w in T_WIRINGS])
+    fit = [a for a in falls if a['context'] == FITTED or a['context'] in CONTEXTS]
+    best: Dict[str, Mapping] = {}
+    for a in sorted(fit, key=by_fall):
+        best.setdefault(a['arm'], a)
+    op = list(best.values())[:3]
+    add('fitted_model_in_compartments', op,
+        ([r for c in A1_LOCAL for r in _base_rows(c, T_WIRINGS)] if op else [])
+        + [_row(GATED, c, a['arm'], w) for a in op for c in A1_LOCAL for w in T_WIRINGS])
+    ps = [a for a in ok if a['map'] in ('P2', 'P4') and a.get('moves')]
+    op = _top(ps, lambda a: -abs(float(a.get('change_T_b') or 0.0)), 1)
+    add('release_threshold', op, [_row(GATED, a['context'], arm_name('T67', a['site']), w) for a in op
+                                  for w in T_WIRINGS])
+    hold = [a for a in falls if a.get('holds_odors') and a['map'] in ONE_NUMBER_MAPS]
+    op = _top(hold, by_fall, 2)
+    add('one_number_fitted', op, [r for a in op for r in _base_rows(a['context'], ALL_WIRINGS)
+                                  + [_row(GATED, a['context'], arm_name(v, a['site']), w)
+                                     for v in ONE_NUMBER_MAPS[a['map']] for w in ALL_WIRINGS]])
+    conf = [a for a in falls if a.get('at_cost') is False and all(a.get(k) is True for k in
+                                                                  ('holds_odors', 'beyond_chance', 'passes_guard'))
+            and (a['context'] not in LOCAL or a.get('below_family') is True)]
+    op = _top(conf, by_fall, 2)
+    local = [a for a in op if a['context'] != ONE]
+    if local:
+        raise NotImplementedError(f"confirmation of {[a['context'] + '-' + a['arm'] for a in local]}: a panel path in a "
+                                  f"local context and E98's stimuli are written when the gate opens")
+    add('confirmation', op, [_row(GATED, ONE, a['arm'], w, panel) for a in op
+                             for panel in ('validation2', 'mixtures', APL16) for w in T_WIRINGS])
+    return out
+
+
+def part_gates(log=print) -> dict:
+    """Lists the gated reads (no simulation) from the score's arm rows (score_arms.csv, `part_score` first), under a
+    lock that holds amendment b: each gate's rows appended to read_list_gated.csv and the gate's record (its arms, its
+    tags, when) to gates.json; a gate listed before keeps its record (its new rows are added)."""
+    lock = require_lock()
+    require_b(lock)
+    p = out_dir() / 'score_arms.csv'
+    if not p.exists():
+        raise FileNotFoundError('score_arms.csv: run --part score first')
+    arms = pd.read_csv(p).replace({np.nan: None}).to_dict('records')
+    for a in arms:
+        for k in ('falls', 'moves', 'at_bound', 'compartment_changes', 'holds_odors', 'beyond_chance', 'passes_guard',
+                  'below_family', 'at_cost'):
+            if isinstance(a.get(k), str):
+                a[k] = a[k].lower() == 'true'
+    gr = gate_rows(arms, lock)
+    rec = _read_json(gates_path()) or dict(gates={})
+    rows = []
+    for g in GATE_ORDER:
+        x = gr[g]
+        if not x['rows']:
+            continue
+        old = (rec['gates'].get(g) or {})
+        tags = list(dict.fromkeys((old.get('tags') or []) + [r['tag'] for r in x['rows']]))
+        rec['gates'][g] = dict(old, arms=sorted(set(old.get('arms') or []) | set(x['arms'])), tags=tags,
+                               cut=x['cut'], listed=old.get('listed') or _now(), updated=_now(), host=_host())
+        rows += x['rows']
+    _write_json(gates_path(), rec)
+    rl = append_reads(rows)
+    check_listed(rl, lock)
+    log(f"E191 gates: {[(g, len(gr[g]['rows'])) for g in GATE_ORDER]}; {int((rl['wave'] == GATED).sum())} gated reads "
+        f"listed")
+    return rec
+
+
+# ---------------------------------------------------------------------------
 # the CLI
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('--part', required=True, choices=('lock', 'step0', 'identity', 'plan', 'list', 'read'))
+    ap.add_argument('--part', required=True,
+                    choices=('lock', 'amend-b', 'step0', 'identity', 'plan', 'list', 'read', 'score', 'gates',
+                             'variants'))
     ap.add_argument('--which', nargs='*', default=list(LOCK_IDENTITIES) + [CLAWS_CHECK],
                     choices=LOCK_IDENTITIES + (CLAWS_CHECK,) + OPTION_IDENTITIES, help='--part identity: which')
     ap.add_argument('--step0', nargs='*', default=['levers', 'flies', 'record'], choices=('levers', 'flies', 'record'))
@@ -1770,6 +2810,9 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     if a.part == 'lock':
         write_lock()
         print(f'{LOCK_COPY.name}: sha256 {_sha256_file(LOCK_COPY)} (commit it before any read)', flush=True)
+    elif a.part == 'amend-b':
+        write_amendment_b()
+        print(f'{LOCK_COPY.name}: sha256 {_sha256_file(LOCK_COPY)} (commit it before any gated read)', flush=True)
     elif a.part == 'step0':
         part_step0(parts=a.step0)
     elif a.part == 'identity':
@@ -1782,6 +2825,12 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         part_plan()
     elif a.part == 'list':
         part_list()
+    elif a.part == 'score':
+        part_score()
+    elif a.part == 'gates':
+        part_gates()
+    elif a.part == 'variants':
+        print(f'E191 variants.csv: {len(write_variants())} runs', flush=True)
     else:
         if not a.lane:
             raise SystemExit('--lane is required')

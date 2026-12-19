@@ -336,9 +336,40 @@ def claws_divisive(mp) -> bool:
     return bool(getattr(mp.kc, 'apl_inh_divisive', False))
 
 
+def curve_of(mp, site: str = 'claws') -> Optional[Callable]:
+    """olfsysm's curve between an APL unit's potential and what a site's synapses deliver (its `apl_curve_<site>`
+    switch, 'claws' or 'boutons', on; pyolfsysm's `apl_curve` gives its form), as a function of an array of potentials
+    (any shape, elementwise), or None where the switch is off (or the build has no curve). olfsysm's own `apl_curve(mp,
+    A)` where the installed build has it (the simulation's values bit for bit), else pyolfsysm's numpy port at mp's
+    `apl_curve_*` values (equal to rounding)."""
+    if not bool(getattr(mp.kc, f'apl_curve_{site}', False)):
+        return None
+    try:
+        import olfsysm
+        own = getattr(olfsysm, 'apl_curve', None)
+    except ImportError:
+        own = None
+    if own is not None:
+        def f(A):
+            A = np.asarray(A, dtype=float)
+            flat = np.ascontiguousarray(A.ravel())
+            try:
+                out = np.asarray(own(mp, flat), dtype=float)
+            except TypeError:
+                out = np.array([float(own(mp, float(x))) for x in flat])
+            return out.reshape(A.shape)
+        return f
+    from pyolfsysm.mb_model import apl_curve
+    k = mp.kc
+    ref, n, ceiling, thr = (float(k.apl_curve_ref), float(k.apl_curve_n), float(k.apl_curve_ceiling),
+                            float(k.apl_curve_thr))
+    return lambda A: apl_curve(A, ref=ref, n=n, ceiling=ceiling, thr=thr)
+
+
 class _UnitStep:
     """The fixed pieces of sim_KC_layer's units step for one run (olfsysm.cpp, the `apl_units` branches); `kc_div`
-    whether the claws' inhibition is divisive (`claws_divisive`)."""
+    whether the claws' inhibition is divisive (`claws_divisive`), `claw_curve` the curve at the claws (`curve_of`; None
+    for linear APL)."""
 
     def __init__(self, mp, rv):
         _check_supported(mp, rv)
@@ -356,6 +387,7 @@ class _UnitStep:
         self.csum = self.C @ np.ones(self.n)
         self.k = float(mp.time_dt) / float(mp.kc.apl_taum)
         self.kc_div = claws_divisive(mp)
+        self.claw_curve = curve_of(mp, 'claws')
 
 
 def unit_potentials(mp, rv, boutons: np.ndarray, inh_mean: Optional[np.ndarray] = None,
@@ -366,7 +398,8 @@ def unit_potentials(mp, rv, boutons: np.ndarray, inh_mean: Optional[np.ndarray] 
     `boutons` is the odor's `rv.pn.bouton_sims` (boutons x steps, after APL's inhibition at the bouton, subtractive or
     divisive; NaN before the first simulated step). At each step t from the first with bouton rates, as olfsysm: each
     claw's net drive is wPNKC x boutons(t) minus its scaled APL->claw weight times its shares of the potentials at t - 1
-    (with `apl_inh_divisive`, divided by 1 plus that inhibition clipped at 0), clipped at 0; each unit's input is its
+    (each potential through olfsysm's curve first where `apl_curve_claws` is on, `curve_of`; with `apl_inh_divisive`,
+    divided by 1 plus that inhibition clipped at 0), clipped at 0; each unit's input is its
     claw->APL shares of the claws' weighted drive plus its bouton->APL shares of the boutons' weighted rates; the
     potentials take a forward Euler step with the input times the number of units and the coupling currents. Before
     that step the potentials are 0 (olfsysm's start).
@@ -384,12 +417,13 @@ def unit_potentials(mp, rv, boutons: np.ndarray, inh_mean: Optional[np.ndarray] 
     inh = np.zeros((s.n, T))
     for t in range(t0, T):
         prev = inh[:, t - 1]
+        delivered = prev if s.claw_curve is None else s.claw_curve(prev)
         if s.kc_div:
-            i = s.wk * (s.Ukc @ prev)
+            i = s.wk * (s.Ukc @ delivered)
             np.maximum(i, 0.0, out=i)
             claw = (s.W @ b[:, t]) / (1.0 + i)
         else:
-            claw = s.W @ b[:, t] - s.wk * (s.Ukc @ prev)
+            claw = s.W @ b[:, t] - s.wk * (s.Ukc @ delivered)
         np.maximum(claw, 0.0, out=claw)
         drive = s.Uka @ (s.wka * claw) + s.Upa @ (s.wpa * b[:, t])
         d = (-prev + s.n * drive) + s.C @ prev - s.csum * prev
@@ -407,14 +441,18 @@ def unit_potentials(mp, rv, boutons: np.ndarray, inh_mean: Optional[np.ndarray] 
 
 
 def claw_inputs_units(W: np.ndarray, boutons: np.ndarray, inh_units: np.ndarray, wAPLKC: np.ndarray,
-                      apl_kc: sparse.spmatrix, divisive: bool = False) -> np.ndarray:
+                      apl_kc: sparse.spmatrix, divisive: bool = False, curve: Optional[Callable] = None) -> np.ndarray:
     """The claws' net drive with each claw's own APL inhibition (claws x steps): wiring x bouton rate at step t minus
     the claw's scaled APL weight times its APL->claw shares of the units' potentials at step t - 1, clipped at 0. E90's
     `claw_inputs` with `inh_units` (units x steps, the potentials at the steps before) for APL's activity. With
     `divisive` (olfsysm's `apl_inh_divisive`) the drive is divided by 1 plus that inhibition clipped at 0 (E136's
-    `claw_inputs_divisive` with each claw's own inhibition)."""
+    `claw_inputs_divisive` with each claw's own inhibition); with `curve` (`curve_of`) each unit's potential passes
+    through it before the shares are summed."""
     x = np.asarray(W, dtype=float) @ np.asarray(boutons, dtype=float)
-    i = np.asarray(wAPLKC, dtype=float).ravel()[:, None] * (sparse.csr_matrix(apl_kc) @ np.asarray(inh_units, float))
+    u = np.asarray(inh_units, float)
+    if curve is not None:
+        u = curve(u)
+    i = np.asarray(wAPLKC, dtype=float).ravel()[:, None] * (sparse.csr_matrix(apl_kc) @ u)
     if divisive:
         np.maximum(i, 0.0, out=i)
         x /= 1.0 + i
@@ -426,7 +464,8 @@ def claw_inputs_units(W: np.ndarray, boutons: np.ndarray, inh_units: np.ndarray,
 
 class UnitsClawReader:
     """E134's claw reader (`read_model_stages`' `claw_reader`) for a model with APL units: the claws read with each
-    claw's own inhibition (`claw_inputs_units`; divisive where the run's claws are, `claws_divisive`). E90's reader
+    claw's own inhibition (`claw_inputs_units`; divisive where the run's claws are, `claws_divisive`, and through the
+    run's curve at the claws where it has one, `curve_of`). E90's reader
     signature carries only APL's mean activity, so this reader works through `read_model_stages`' run hook:
     `for_run(mp, rv, windows)`, called once per run, returns `f(i, odor, window)`, the reader of E90's signature for
     olfsysm's odor i and that window. Each odor's potentials are integrated once (`unit_potentials`, checked against
@@ -456,7 +495,8 @@ class UnitsClawReader:
             u, idx = cur['u'], windows[window]
 
             def reader(Wm, b, inh, wk):
-                return claw_inputs_units(Wm, b, u[:, idx - 1], wk, apl_kc, divisive=step.kc_div)
+                return claw_inputs_units(Wm, b, u[:, idx - 1], wk, apl_kc, divisive=step.kc_div,
+                                         curve=step.claw_curve)
             return reader
         return odor_reader
 
