@@ -2365,6 +2365,32 @@ def one_pattern_shares(context: str, arm: str, wiring: str, ref: Optional[float]
     return out
 
 
+PANEL_HOLD_BARS: Dict[Tuple[str, str, str], float] = {
+    ('validation2', 'validation2', 'on'): M.PANEL_BARS['validation2'],
+    ('mixtures', 'cmix', 'on'): M.PANEL_BARS['mixtures (control)'],
+    ('apl16', 'apl16', 'on'): M.PANEL_BARS['apl16 somata, APL on'],
+    ('apl16', 'apl16', 'off'): M.PANEL_BARS['apl16 somata, APL off'],
+}
+
+
+def panels_hold(arm_v: Mapping[Tuple[str, str, str], Mapping[str, float]],
+                base_v: Mapping[Tuple[str, str, str], Mapping[str, float]], flags: Sequence[str]) -> dict:
+    """'Holds on the panels' (pure on E136's `panel_values`): on every held-out panel the mean over the wirings read of
+    the arm's KC-soma error minus the family's on the same wirings no worse than the panel's bar, and no APL16 read
+    with a realism flag; None while a panel is not read."""
+    out, worse = {}, False
+    for key, bar in PANEL_HOLD_BARS.items():
+        a, b = arm_v.get(key) or {}, base_v.get(key) or {}
+        ws = [w for w in a if w in b]
+        if not ws:
+            return dict(holds=None, why=f'{key} not read', changes=out)
+        ch = float(np.mean([a[w] - b[w] for w in ws]))
+        out['/'.join(key)] = ch
+        worse |= ch > bar
+    bands = not any(str(f) for f in flags)
+    return dict(holds=bool(not worse and bands), bands_kept=bands, changes=out)
+
+
 def part_score(log=print, with_choices: bool = True) -> dict:
     """The score (no simulation): every listed megamat arm's classes against its context's base on T (both halves),
     with the readings beside (each stage's change, the hold's factor on APL, the share of APL's inhibition at the
@@ -2476,8 +2502,40 @@ def part_score(log=print, with_choices: bool = True) -> dict:
         apl_summary = list(fam.values())
     else:
         apl_summary = []
+    # confirmation: the held-out panels under one APL (gate 'confirmation')
+    conf = {str(x['arm']) for x in rl.to_dict('records') if str(x.get('gate', '')) == 'confirmation'
+            and str(x['context']) == ONE}
+    if conf:
+        with registered({name_of(ONE, a): loader_of(ONE, a) for a in conf}) as F:
+            pb = F.panel_values(F.score_panels(F0.FAMILY, wirings=list(T_WIRINGS)), F0.FAMILY)
+            for a in conf:
+                n = name_of(ONE, a)
+                pa = F.panel_values(F.score_panels(n, wirings=list(T_WIRINGS)), n)
+                ar = F.apl16_rows(n)
+                flags = list(ar['realism_flag'].fillna('').astype(str)) if 'realism_flag' in ar else []
+                ph = panels_hold(pa, pb, flags)
+                for r in rows:
+                    if r['context'] == ONE and r['arm'] == a:
+                        r.update(holds_panels=ph['holds'], panel_changes=ph['changes'])
     for r in rows:
         r['improves_and_holds'] = improves_and_holds(r)
+    # one number fitted: the value chosen on S against half a, read on T against half b (gate 'one_number_fitted')
+    one = []
+    on_rows = [x for x in rl.to_dict('records') if str(x.get('gate', '')) == 'one_number_fitted' and x['arm'] != LINEAR]
+    srcs = sorted({(str(x['context']), parse_arm(str(x['arm']))[1]) for x in on_rows})
+    for c, site in srcs:
+        cands = [a for _, a in pairs if _ == c and parse_arm(a)[1] == site and
+                 (parse_arm(a)[0] in ONE_NUMBER_MAPS or any(parse_arm(a)[0] in v for v in ONE_NUMBER_MAPS.values()))]
+        sa = score_names({name_of(c, a): loader_of(c, a) for a in cands}
+                         | {name_of(c, LINEAR): loader_of(c, LINEAR)}, ('S_a',))
+        lv = {a: (sa['level'].get('S_a') or {}).get(name_of(c, a), {}).get('stage') for a in cands}
+        got = {a: v for a, v in lv.items() if v is not None}
+        if not got:
+            continue
+        pick = min(got, key=got.get)
+        tb = change_record(sc['vals'], name_of(c, pick), name_of(c, LINEAR), 'T_b')
+        one.append(dict(context=c, site=site, S_a=lv, chosen=pick, change_T_b=tb['change'], se_T_b=tb['se'],
+                        falls_T_b=tb['confirmed']))
     id_failed = identity_state(lock) == 'failed'
     opt_failed = identity_state(lock, OPTION_IDENTITIES) == 'failed'
     letters = outcome_letters(id_failed, opt_failed, rows, ctx_rows, apl_summary)
@@ -2487,6 +2545,7 @@ def part_score(log=print, with_choices: bool = True) -> dict:
         _write_csv(pd.DataFrame(apl_rows), 'score_apl16.csv')
     rec = dict(time=_now(), host=_host(), lock_sha256=lock['sha256'], letters=letters, n_arms=len(rows),
                n_read_on_T=sum(r['moves'] is not None for r in rows), contexts=ctx_rows, apl16=apl_summary,
+               one_number=one,
                identity=identity_state(lock), option_identities=identity_state(lock, OPTION_IDENTITIES),
                seconds=round(time.time() - t0, 1), **_commits())
     _write_json(out_dir() / 'score.json', rec)

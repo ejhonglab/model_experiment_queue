@@ -716,3 +716,14 @@ def test_identities_under_an_amended_lock():
     amended = dict(sha256='NEW', results_sha256='NEW', **{E.B_KEY: dict(writing=dict(previous_lock_sha256='OLD'))})
     assert E.identity_state(amended) == 'exact' and E.identity_state(dict(sha256='NEW')) == 'missing'
     assert rec
+
+
+def test_panels_hold_by_their_bars():
+    keys = list(E.PANEL_HOLD_BARS)
+    base = {k: {'P3': 1.0, 'P4': 1.0} for k in keys}
+    ok = {k: {'P3': 1.0 + E.PANEL_HOLD_BARS[k] / 2, 'P4': 1.0} for k in keys}
+    assert E.panels_hold(ok, base, ['', ''])['holds'] is True
+    bad = {**ok, keys[0]: {'P3': 1.1, 'P4': 1.1}}
+    assert E.panels_hold(bad, base, [''])['holds'] is False
+    assert E.panels_hold(ok, base, ['rate_on'])['holds'] is False
+    assert E.panels_hold({keys[0]: ok[keys[0]]}, base, [])['holds'] is None
