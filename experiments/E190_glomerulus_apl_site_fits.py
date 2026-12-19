@@ -2342,6 +2342,9 @@ class CellMap:
             mean views against half a (and under each of E136's permutations); odors, stage, stages as E184's map.
         A_all: the map of the entries over every view (or None); r0_all: the family's residuals over every view.
         excluded: coordinates whose column was set to 0, with why.
+        space: 'glomerulus' (gains by glomerulus, `to_gains` onto the 180) or 'compartment' (a2's gains by compartment,
+            the coordinates the gains themselves, site by site in Z_SITES' order).
+        partition: a2's compartment context of a compartment cell's gains.
     """
     cell: str
     context: str
@@ -2357,6 +2360,8 @@ class CellMap:
     r0_all: Optional[np.ndarray] = None
     stage_all: Optional[np.ndarray] = None
     excluded: Dict[str, str] = field(default_factory=dict)
+    space: str = 'glomerulus'
+    partition: Optional[str] = None
 
     @property
     def k(self) -> int:
@@ -2750,7 +2755,10 @@ def free_step_scale(CM: CellMap, step: np.ndarray, ratio: float = FREE_RATIO,
                     scale_of=None) -> Tuple[np.ndarray, dict]:
     """The free step scaled site by site to the screen's dose: each site's part of the step's gains multiplied so that
     its factor has a 90th over 10th percentile of `ratio` over the site's units on the hemibrain wiring (E183's
-    `dose_scale`; `scale_of(site, scores, ratio)` in the tests); a site whose part cannot be dosed is left at 0."""
+    `dose_scale`; `scale_of(site, scores, ratio)` in the tests); a site whose part cannot be dosed is left at 0. A
+    compartment cell's (a2) by its factor over the site's rows with shares (`E190_a2_compartments.zone_step_scale`)."""
+    if CM.space == 'compartment':
+        return _a2().zone_step_scale(CM, step, ratio, scale_of)
     gains = CM.to_gains @ np.asarray(step, dtype=float)
     out = np.zeros_like(gains)
     rec = {}
@@ -2799,7 +2807,10 @@ def solve_candidates(CM: CellMap, x_cur: np.ndarray, R_cur: np.ndarray, A: np.nd
         lam, tab = E184.choose_lambda(A, R0p, CM.odors, rows=rows, odors=odors)
         x = E184.ridge(A[rows], rbar[rows], lam)
         out['ridge'] = dict(x=x, step=x - x_cur, lam=lam, lam_rel=float(tab.loc[tab['lam'] == lam, 'rel'].iloc[0]))
-    xf = E184.ridge(A[rows], rbar[rows], 0.0)
+    if CM.space == 'compartment':
+        xf = _a2().min_norm_free(A[rows], rbar[rows], CM)
+    else:
+        xf = E184.ridge(A[rows], rbar[rows], 0.0)
     st, rec = free_step_scale(CM, xf - x_cur, scale_of=scale_of)
     out['free'] = dict(x=xf, step=st, scale=rec)
     return out
@@ -2975,6 +2986,23 @@ def new_fit(fid: str, cell: str, kind: str, target: str, CM: CellMap, drop_odors
                 loss=loss_of(R0, rows), steps=[], secant=[], created=_now())
 
 
+A2_FIT_STEP: Dict[str, str] = {'fit': 'zfit', 'perm': 'zperm', 'guarded': 'zguarded', 'fold': 'zfoldc'}
+
+
+def fit_step(fit: Mapping, step: str) -> str:
+    """The read list's step of a fit's reads: the entry's (FIT_STEP, 'guarded', 'fold'), or a2's for an a2 fit."""
+    return A2_FIT_STEP[step] if fit.get('a2') else step
+
+
+def cell_point_rows(CM: CellMap, label: str, x: np.ndarray, step: str, wirings: Sequence[str], half: str,
+                    context: str = BASE, **kw) -> List[dict]:
+    """A point of a cell at its coordinates `x`: `point_rows` of its 180 gains, or (a compartment cell, a2) the files of
+    its gains by compartment (`E190_a2_compartments.zpoint_rows`)."""
+    if CM.space == 'compartment':
+        return _a2().zpoint_rows(label, x, CM, step, wirings, half, context, **kw)
+    return point_rows(label, CM.to_gains @ x, step, wirings, half, context, **kw)
+
+
 def list_step(fit: dict, CM: CellMap, A: np.ndarray, R_cur: np.ndarray, scale_of=None,
               extra: Optional[Mapping[str, Mapping]] = None) -> List[dict]:
     """Solves the fit's next step at its current point and returns its reads (3 sizes of each candidate on S, in the
@@ -2994,8 +3022,8 @@ def list_step(fit: dict, CM: CellMap, A: np.ndarray, R_cur: np.ndarray, scale_of
         for m, x in by.items():
             lab = point_label(fit['fit'], k, c, m)
             step['labels'][c][mult_label(m)] = dict(label=lab, size=m, x=list(map(float, x)))
-            rows += point_rows(lab, CM.to_gains @ x, FIT_STEP[fit['kind']], S_WIRINGS, 'fit', fit['context'],
-                               cell=fit['cell'], fit=fit['fit'], stepno=k, candidate=c, size=m)
+            rows += cell_point_rows(CM, lab, x, fit_step(fit, FIT_STEP[fit['kind']]), S_WIRINGS, 'fit', fit['context'],
+                                    cell=fit['cell'], fit=fit['fit'], stepno=k, candidate=c, size=m)
     fit['steps'].append(step)
     fit['k'] = k
     fit['status'] = 'stepping'
@@ -3194,8 +3222,8 @@ def advance_fit(fit: dict, CM: CellMap, wall: Mapping, log=print, CM_one: Option
         A, _ = fit_maps(fit, CM, values_of)
         R = np.asarray(fit['R'], dtype=float) if 'R' in fit else target_r0(CM, fit['target'])
         extra = None
-        if (fit['context'] in LOCAL and fit['cell'] == 'joint' and fit['kind'] == 'true' and int(fit['k']) == 0
-                and CM_one is not None):
+        if ((fit['context'] in LOCAL or fit['context'] in Z_CONTEXTS) and fit['cell'] == 'joint'
+                and fit['kind'] == 'true' and int(fit['k']) == 0 and CM_one is not None):
             extra = {'one': one_candidate(CM_one)}
         rows += list_step(fit, CM, A, R, extra=extra)
         log(f"E190 advance {fit['fit']}: step {fit['k']} listed ({len(rows)} reads)")
@@ -3239,8 +3267,8 @@ def guarded_rows(fit: dict, CM: CellMap, wall: Mapping, values_of, log=print) ->
         lab = _name(f"E190g-{fit['fit']}-x{mult_label(m)}")
         x = clip_box(CM, float(m) * sol['x'])
         labels[mult_label(m)] = lab
-        rows += point_rows(lab, CM.to_gains @ x, 'guarded', S_WIRINGS, 'fit', fit['context'], cell=fit['cell'],
-                           fit=fit['fit'], candidate='guarded', size=m)
+        rows += cell_point_rows(CM, lab, x, fit_step(fit, 'guarded'), S_WIRINGS, 'fit', fit['context'],
+                                cell=fit['cell'], fit=fit['fit'], candidate='guarded', size=m)
     fit['guarded'] = dict(status='listed', labels=labels, x=list(map(float, sol['x'])), met_pred=sol['met'],
                           predicted=sol['predicted'], loss_pred=sol['loss_pred'], listed=_now())
     log(f"E190 advance {fit['fit']}: the guarded step listed (predicted inside {sol['met']})")
@@ -3338,6 +3366,8 @@ def _advance(lock: Mapping, log=print) -> dict:
     walls: Dict[str, dict] = {}
     for fid in list(fits['order']):
         fit = fits['fits'][fid]
+        if fit.get('a2'):
+            continue
         ctx = fit['context']
         key = map_key(fit['cell'], ctx)
         if key not in maps:
@@ -3352,6 +3382,21 @@ def _advance(lock: Mapping, log=print) -> dict:
         rows += advance_fit(fit, maps[key], walls[ctx], log, CM_one=one)
     rows += advance_gates(fits, maps, lock, log)
     append_reads(rows, *limits(lock))
+    if f'{AMENDMENT_PREFIX}{A2_ID}' in lock:
+        # a2's advance after the entry's and a1's, which never wait on it: on any failure a2's changes to the fits are
+        # dropped (nothing of a2 listed or written) and the rest is kept
+        import copy
+        import traceback
+        snap = copy.deepcopy(fits)
+        try:
+            rows_a2, g2 = _a2().a2_advance(fits, lock, log)
+            append_reads(rows_a2, *limits(lock))
+            _a2().write_gates(g2, lock)
+            rows += rows_a2
+        except Exception as e:
+            fits.clear()
+            fits.update(snap)
+            log(f'E190 advance: a2 not advanced ({type(e).__name__}: {e})\n{traceback.format_exc()}')
     fits.update(time=_now(), host=_host(), lock_sha256=lock['sha256'], **_commits())
     _write_json(fits_path(), fits)
     log(f'E190 advance: started {started}; {len(rows)} reads listed; '
@@ -3490,7 +3535,7 @@ def advance_gates(fits: dict, maps: Mapping[str, CellMap], lock: Mapping, log=pr
     # the perm fits' points on T (in their context)
     for fid in fits['order']:
         f = fits['fits'][fid]
-        if f['kind'] != 'perm' or f['status'] != 'ended':
+        if f['kind'] != 'perm' or f['status'] != 'ended' or f.get('a2'):
             continue
         rec = fit_points(f).get('record')
         if rec and rec['label'] not in onT:
@@ -3640,8 +3685,8 @@ def fold_rows(fit: Mapping, CM: CellMap, lock: Mapping) -> List[dict]:
         c = 'lsq' if CM.cell == 'counted' else 'ridge'
         x = clip_box(CM, float(size) * np.asarray(cands[c]['step'], dtype=float))
         lab = _name(f"E190d-{fit['fit']}-f{i}-x{mult_label(size)}")
-        rows += point_rows(lab, CM.to_gains @ x, 'fold', S_WIRINGS, 'fit', fit['context'], cell=fit['cell'],
-                           fit=fit['fit'], candidate=c, size=size, point=f'fold{i}')
+        rows += cell_point_rows(CM, lab, x, fit_step(fit, 'fold'), S_WIRINGS, 'fit', fit['context'],
+                                cell=fit['cell'], fit=fit['fit'], candidate=c, size=size, point=f'fold{i}')
     return rows
 
 
@@ -3854,7 +3899,7 @@ def fold_record(fit: Mapping, CM: CellMap, lock: Mapping) -> Optional[dict]:
     simulated values); None while a fold read is missing."""
     folds = lock['fits']['folds']
     rl = read_list()
-    rl = rl[(rl['step'] == 'fold') & (rl['fit'] == fit['fit'])]
+    rl = rl[(rl['step'] == fit_step(fit, 'fold')) & (rl['fit'] == fit['fit'])]
     labs = {int(str(r.point)[len('fold'):]): str(r.label) for r in rl.itertuples()}
     if len(labs) < len(folds):
         return None
@@ -4129,7 +4174,7 @@ def _score(lock: Mapping, log=print) -> dict:
         for d in c.get('draws') or []:
             names[point_name(c.get('context', BASE), d['label'])] = (c.get('context', BASE), d['label'])
     for f in fits['fits'].values():
-        rec = fit_points(f).get('record') if f['kind'] == 'perm' else None
+        rec = fit_points(f).get('record') if f['kind'] == 'perm' and not f.get('a2') else None
         if rec:
             names[point_name(f['context'], rec['label'])] = (f['context'], rec['label'])
     tr = (gates.get('6') or {}).get('points') or []
@@ -4304,6 +4349,14 @@ def _score(lock: Mapping, log=print) -> dict:
     if mrows:
         _write_csv(pd.DataFrame(mrows), 'score_context_maps.csv')
     _write_json(out_dir() / 'score.json', res)
+    if f'{AMENDMENT_PREFIX}{A2_ID}' in lock:
+        try:
+            _a2().a2_score(lock, fits, res, log)
+        except Exception as e:      # a2's rows wait (a read not loaded); the entry's and a1's score stands
+            import traceback
+            log(f'E190 score: a2\'s rows not scored ({type(e).__name__}: {e})\n{traceback.format_exc()}')
+            _write_json(out_dir() / 'score_a2.json', dict(error=f'{type(e).__name__}: {e}'[:2000], time=_now(),
+                                                          host=_host(), lock_sha256=lock['sha256']))
     log(f"E190 score: outcome {letter['letter']} ({letter['why']}); {len(rows)} points ({len(loc)} local), "
         f"{len(trows)} transplants, {len(prows)} probes; beside {letters}")
     return res

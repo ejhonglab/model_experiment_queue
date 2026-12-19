@@ -349,3 +349,180 @@ def test_the_fold_and_carried_points(monkeypatch):
     assert len(rows) == 20 and {r['wiring'] for r in rows} == set(M.S_WIRINGS) and {r['half'] for r in rows} == {'fit'}
     assert json.loads(rows[0]['profiles']) == {'aplkc': ['E190d-L0-joint-f0-x2-aplkc', 'a' * 64]}
     Z.check_first_rows(rows)
+
+
+# ---------------------------------------------------------------------------
+# piece B: the compartment-gain cells, their steps, the controls' order, the carried folds and the classes
+
+def _zone_cell(n=3, n_odors=10, per=4, seed=5, partition='ZR3'):
+    """A planted compartment-gain cell: each site's columns summing to 0 (a common gain does nothing), the base's
+    residuals at a planted optimum whose gains sum to 0 at each site."""
+    rng = np.random.default_rng(seed)
+    odors = [(f'o{i}',) for i in range(n_odors) for _ in range(per)]
+    k = 4 * n
+    names = [f'{z}:c{j}' for z in M.Z_SITES for j in range(n)]
+    CM = M.CellMap(cell='zgR3', context=partition, names=names, to_gains=np.eye(k), A=np.zeros((len(odors), k)),
+                   r0=np.zeros(len(odors)), r0_perm={}, odors=odors, stage=np.array(['kc_soma'] * len(odors)),
+                   stages=('kc_soma',), space='compartment', partition=partition)
+    P = Z.zero_sum_projection(CM)
+    CM.A = rng.normal(size=(len(odors), k)) @ P * 0.1
+    x = P @ rng.uniform(-0.6, 0.6, k)
+    CM.r0 = -CM.A @ x
+    CM.r0_perm = {i: rng.permutation(CM.r0) for i in range(20)}
+    return CM, x
+
+
+def test_a_compartment_gain_cell_reaches_the_planted_optimum():
+    CM, x_true = _zone_cell()
+    for idx in Z.site_blocks(CM).values():
+        assert np.allclose(CM.A[:, idx].sum(axis=1), 0.0, atol=1e-12)
+    one = lambda z, g, r: 1.0
+    c = M.solve_candidates(CM, np.zeros(CM.k), np.atleast_2d(CM.r0), CM.A, 'true', scale_of=one)
+    assert set(c) == {'ridge', 'free'}
+    assert np.allclose(c['free']['x'], x_true, atol=1e-8)
+    for idx in Z.site_blocks(CM).values():
+        assert abs(c['free']['x'][idx].sum()) < 1e-10           # the minimum norm: no common gain at a site
+    pts = M.candidate_points(CM, np.zeros(CM.k), c)
+    assert np.allclose(pts['free'][1.0], x_true, atol=1e-8)
+    loss_r = np.linalg.norm(CM.r0 + CM.A @ c['ridge']['x'])
+    assert loss_r < np.linalg.norm(CM.r0)
+
+
+def test_a_compartment_steps_free_scaling_is_by_site():
+    CM, _ = _zone_cell()
+    step = np.linspace(-1, 1, CM.k)
+    seen = {}
+
+    def scale_of(z, g, r):
+        seen[z] = len(g)
+        return 3.0 if z == 'zaplclaw' else 1.0
+    out, rec = M.free_step_scale(CM, step, scale_of=scale_of)
+    assert sorted(seen) == sorted(M.Z_SITES) and set(seen.values()) == {3}
+    b = Z.site_blocks(CM)
+    assert np.allclose(out[b['zaplclaw']], 3.0 * step[b['zaplclaw']]) and np.allclose(out[b['zaplbouton']],
+                                                                                      step[b['zaplbouton']])
+
+
+def test_an_a2_fit_lists_its_steps_in_wave_a2_with_files_by_compartment():
+    CM, _ = _zone_cell()
+    fit = M.new_fit('ZR3-zgR3', 'zgR3', 'true', 'true', CM, context='ZR3')
+    fit['a2'] = True
+    rows = M.list_step(fit, CM, CM.A, np.atleast_2d(CM.r0), scale_of=lambda z, g, r: 1.0)
+    assert len(rows) == 24 and {r['step'] for r in rows} == {'zfit'} and {r['context'] for r in rows} == {'ZR3'}
+    assert all(M.STEP_WAVE[r['step']] == 'a2' for r in rows)
+    r = rows[0]
+    prof = M.row_profiles(r)
+    assert set(prof) <= set(M.Z_SITES) and all(isinstance(v, Z.ZProfile) and v.partition == 'ZR3'
+                                                for v in prof.values())
+    x = np.asarray(fit['steps'][0]['labels'][r['candidate']][M.mult_label(float(r['size']))]['x'])
+    for z, idx in Z.site_blocks(CM).items():
+        if z in prof:
+            got = np.zeros(len(idx))
+            got[prof[z].scores.index.to_numpy()] = prof[z].scores.to_numpy()
+            assert np.allclose(got, x[idx])
+    assert M.fit_step(fit, 'fold') == 'zfoldc' and M.fit_step(dict(), 'fold') == 'fold'
+    rr = Z.zpoint_rows('E190f-ZR3-zgR3-s1-free-x1', x, CM, 'zrand', M.T_WIRINGS, 'held', 'ZD3r2', partition='ZD3r2')
+    pr = json.loads(rr[0]['profiles'])
+    assert all(v[0].endswith('-ZD3r2') for v in pr.values()) and rr[0]['context'] == 'ZD3r2'
+    assert all(Z.load_zprofile(v[0], z, v[1]).partition == 'ZD3r2' for z, v in pr.items())
+
+
+def test_the_carried_folds_use_the_contexts_own_base(monkeypatch):
+    monkeypatch.setattr(M, 'point_residuals', lambda cm, v, t: np.atleast_2d(v))
+    CM, _ = _zone_cell(n_odors=4)
+    folds = [['o0'], ['o1'], ['o2'], ['o3']]
+    base = CM.r0 * 1.2
+    vals = {**{f'fold{i}': base * 0.8 for i in range(4)}, 'step1': base * 0.6}
+    k = Z.carried_keep(base, CM, folds, vals)
+    assert np.isclose(k['keep_share'], 0.2 / 0.4) and k['carries'] is True
+    other = Z.carried_keep(CM.r0, CM, folds, vals)        # the family's base in its place gives another share
+    assert not np.isclose(other['keep_share'], k['keep_share'])
+
+
+def _ended(fid, cell, ctx, label='E190f-x-s1-free-x1', x=None):
+    return dict(fit=fid, cell=cell, context=ctx, kind='true', status='ended', a2=True, loss0=1.0, loss=0.9, k=1,
+                guarded=dict(status='none'),
+                steps=[dict(k=1, accepted=label, labels={'free': {'1': dict(label=label, size=1.0, x=list(x or []))}},
+                            losses={label: 0.9})])
+
+
+def test_no_label_draw_or_permuted_fit_before_the_folds_hold(monkeypatch, planted_free_a2):
+    CM, _ = _zone_cell(n=2, partition='ZH2')
+    states = {}
+    monkeypatch.setattr(Z, 'a2_fit_state', lambda f, CM_, lock, g, log=print: states.get(f['fit']))
+    monkeypatch.setattr(M, 'row_gains_label', lambda lab: np.random.default_rng(3).normal(size=180) * 0.3)
+    jid = 'ZQ4-joint'
+    fits = dict(order=[jid], fits={jid: _ended(jid, 'joint', 'ZQ4', 'E190f-ZQ4-joint-s1-free-x1')})
+    maps = {M.map_key('joint', 'ZQ4'): CM}
+    g2 = {}
+    lock = dict(sha256='a' * 64, amendment_a2=dict(contexts={'ZH2': dict(n=2), 'ZR3': dict(n=3), 'ZQ4': dict(n=4)}))
+    rows = Z.a2_controls(fits, g2, maps, pd.DataFrame(columns=list(M.READ_COLUMNS)), lock, log=lambda *a: None)
+    assert rows == [] and 'joint_controls' not in g2 and len(fits['order']) == 1          # the folds not read yet
+    states[jid] = dict(label='E190f-ZQ4-joint-s1-free-x1', holds_on_T=True, holds_on_odors=False, change_T_a=-0.05)
+    rows = Z.a2_controls(fits, g2, maps, pd.DataFrame(columns=list(M.READ_COLUMNS)), lock, log=lambda *a: None)
+    assert rows == [] and g2['joint_controls']['listed'] is False and len(fits['order']) == 1
+    g2.clear()
+    states[jid]['holds_on_odors'] = True
+    rows = Z.a2_controls(fits, g2, maps, pd.DataFrame(columns=list(M.READ_COLUMNS)), lock, log=lambda *a: None)
+    assert len(rows) == M.N_LABEL_DRAWS * 4 and {r['step'] for r in rows} == {'zlabel'}
+    assert {r['context'] for r in rows} == {'ZQ4'} and g2['joint_controls']['listed'] is True
+    assert [f for f in fits['order'] if fits['fits'][f]['kind'] == 'perm'] == ['ZQ4-joint-pA', 'ZQ4-joint-pB']
+    assert all(fits['fits'][f]['a2'] for f in fits['order'])
+    # the compartment-gain points: only once every one's folds are read; the largest fall on T against half a
+    for c, x in Z.GAIN_CELLS.items():
+        fid = M.fit_id(c, context=x)
+        n = lock['amendment_a2']['contexts'][x]['n']
+        fits['fits'][fid] = _ended(fid, c, x, f'E190f-{fid}-s1-free-x1', list(np.linspace(-0.2, 0.2, 4 * n)))
+        fits['order'].append(fid)
+        maps[M.map_key(c, x)] = _zone_cell(n=n, partition=x)[0]
+    states['ZH2-zgH2'] = dict(label='E190f-ZH2-zgH2-s1-free-x1', holds_on_T=True, holds_on_odors=True,
+                              change_T_a=-0.03)
+    rows = Z.a2_controls(fits, g2, maps, pd.DataFrame(columns=list(M.READ_COLUMNS)), lock, log=lambda *a: None)
+    assert rows == [] and 'gain_controls' not in g2
+    states['ZR3-zgR3'] = dict(label='E190f-ZR3-zgR3-s1-free-x1', holds_on_T=True, holds_on_odors=None,
+                              change_T_a=-0.09)
+    states['ZQ4-zgQ4'] = dict(label='E190f-ZQ4-zgQ4-s1-free-x1', holds_on_T=False, holds_on_odors=True,
+                              change_T_a=-0.10)
+    monkeypatch.setattr(Z, 'context_record', lambda ctx, lk: lk['amendment_a2']['contexts'][ctx])
+    rows = Z.a2_controls(fits, g2, maps, pd.DataFrame(columns=list(M.READ_COLUMNS)), lock, log=lambda *a: None)
+    assert g2['gain_controls']['fit'] == 'ZH2-zgH2' and g2['gain_controls']['random'] == ['ZD2r1', 'ZD2r2', 'ZD2r3']
+    assert len(rows) == 3 * 8 and {r['step'] for r in rows} == {'zrand'}
+    assert 'ZH2-zgH2-pA' in fits['fits'] and 'ZR3-zgR3-pA' not in fits['fits']
+
+
+@pytest.fixture
+def planted_free_a2(monkeypatch):
+    free = [f'g{i:02d}' for i in range(36)]
+    monkeypatch.setattr(M, 'free_glomeruli', lambda: list(free))
+    return free
+
+
+def _v(by_wiring):
+    return {w: dict(stage=v) for w, v in by_wiring.items()}
+
+
+def test_a2s_classes_on_planted_tables():
+    F0 = M._e136()
+    T = list(M.T_WIRINGS)
+    fam = _v({w: 1.05 for w in T})
+    nothing = _v({w: 1.05 + 0.005 * (i - 1.5) for i, w in enumerate(T)})
+    moves = _v({w: 1.00 - 0.002 * i for i, w in enumerate(T)})
+    noisy = _v({w: 1.05 + (0.1 if i % 2 else -0.16) for i, w in enumerate(T)})
+    vals = {'T_b': {F0.FAMILY: fam, 'ZH2-base': nothing, 'ZQ4-base': moves, 'ZR3-base': noisy},
+            'T_a': {F0.FAMILY: fam, 'ZH2-base': nothing, 'ZQ4-base': moves, 'ZR3-base': noisy}}
+    assert Z.change_class(vals, 'ZH2-base', F0.FAMILY, 'T_b')['within'] is True
+    assert Z.change_class(vals, 'ZQ4-base', F0.FAMILY, 'T_b')['beyond'] is True
+    assert Z.change_class(vals, 'ZR3-base', F0.FAMILY, 'T_b')['beyond'] is False
+    ctxs = {c: dict(read=True, partition=c[1:], n=2, reads_on=['real'] + T) for c in ('ZH2', 'ZQ4', 'ZR3')}
+    ctxs['ZL4'] = dict(read=False, partition='L4', n=4, reads_on=[])
+    lock = dict(amendment_a2=dict(contexts=ctxs))
+    rows = {r['context']: r for r in Z.context_rows(vals, {}, {'ZQ4-base': dict(cls='improves', improves=True)}, {},
+                                                    lock)}
+    assert sorted(rows) == ['ZH2', 'ZQ4', 'ZR3']
+    assert rows['ZH2']['does_nothing'] is True and rows['ZH2']['moves_megamat'] is False
+    assert rows['ZQ4']['moves_megamat'] is True and rows['ZQ4']['toward_flies'] is True
+    assert rows['ZR3']['does_nothing'] is False and rows['ZR3']['moves_megamat'] is False
+    o = Z.order_class(_v({'real': 0.80, **{w: 0.95 for w in T}}), _v({'real': 0.95, **{w: 0.95 for w in T}}))
+    assert o['orders'] is True
+    o = Z.order_class(_v({'real': 0.94, **{w: 0.95 for w in T}}), _v({'real': 0.95, **{w: 0.95 for w in T}}))
+    assert o['orders'] is False

@@ -1064,3 +1064,808 @@ def part_step0_a2(lock: Optional[Mapping] = None, log=print, n_draws: int = 200)
         f"{out['top_aplbouton']['n_under_0p6']} of {len(top)}; units by the KCs' radial thirds "
         f"{out['units_by_kc_zones']['radial']}; L4 Cramér's V with H1 {out['l4']['cramers_v_h1']:.3f}")
     return out
+
+
+# ---------------------------------------------------------------------------
+# piece B: the compartment-gain cells (their maps, candidates and points)
+
+def site_blocks(CM) -> Dict[str, np.ndarray]:
+    """A compartment cell's coordinates by site (Z_SITES' order, each a block of its partition's compartments)."""
+    n = CM.k // len(M.Z_SITES)
+    return {z: np.arange(i * n, (i + 1) * n) for i, z in enumerate(M.Z_SITES)}
+
+
+def zero_sum_projection(CM) -> np.ndarray:
+    """The projection onto the gains that sum to 0 at each site (a gain common to a site's compartments does
+    nothing)."""
+    P = np.zeros((CM.k, CM.k))
+    for idx in site_blocks(CM).values():
+        n = len(idx)
+        P[np.ix_(idx, idx)] = np.eye(n) - np.full((n, n), 1.0 / n)
+    return P
+
+
+def min_norm_free(A: np.ndarray, r: np.ndarray, CM) -> np.ndarray:
+    """A compartment cell's free candidate (pure): the minimum-norm least squares of r + A x within each site's
+    zero-sum space (the map is rank-deficient by design: a site's columns sum to about 0)."""
+    P = zero_sum_projection(CM)
+    x, *_ = np.linalg.lstsq(np.asarray(A, dtype=float) @ P, -np.asarray(r, dtype=float), rcond=None)
+    return P @ x
+
+
+def zone_step_scale(CM, step: np.ndarray, ratio: float = M.FREE_RATIO, scale_of=None,
+                    lock: Optional[Mapping] = None) -> Tuple[np.ndarray, dict]:
+    """A compartment cell's free step scaled site by site to the screen's dose: each site's part multiplied so that the
+    log-factor of its rows with shares (`compartment_factor`'s, before the division by the mean) has a 90th over 10th
+    percentile of `ratio` (E183's quantiles); a site whose part cannot be dosed is left at 0. `scale_of(zsite, gains,
+    ratio)` in the tests."""
+    step = np.asarray(step, dtype=float)
+    out = np.zeros_like(step)
+    rec = {}
+    if scale_of is None:
+        E183 = M._e183()
+        T = context_tables(CM.partition, lock)
+
+        def scale_of(zsite, g, r):
+            S = sparse.csr_matrix(getattr(T, Z_SITE_CELL[zsite][1]))
+            tot = np.asarray(S.sum(axis=1)).ravel()
+            ok = tot > 0
+            l = np.asarray(S @ g).ravel()[ok] / tot[ok]
+            q10, q90 = np.quantile(l, E183.QUANTILES, method=E183.QUANTILE_METHOD)
+            if not q90 - q10 > 0:
+                raise ValueError(f'{zsite}: the 10th and 90th percentiles coincide')
+            return float(np.log(r) / (q90 - q10))
+    for zsite, idx in site_blocks(CM).items():
+        part = step[idx]
+        if not np.any(part != 0):
+            continue
+        try:
+            a = float(scale_of(zsite, part, ratio))
+        except ValueError as e:
+            rec[zsite] = dict(multiplier=0.0, why=str(e))
+            continue
+        out[idx] = a * part
+        rec[zsite] = dict(multiplier=a)
+    return out, rec
+
+
+def zpoint_rows(label: str, x: np.ndarray, CM, step: str, wirings: Sequence[str], half: str, context: str,
+                panel: str = M.PANEL, partition: Optional[str] = None, **kw) -> List[dict]:
+    """A compartment cell's point: one profile file a site with gains ('<label>-<zsite>', or '<label>-<zsite>-<the
+    partition>' for gains read in another partition of the same size, the random partitions) and its reads on
+    `wirings` in `context`."""
+    part = partition or CM.partition
+    profs = {}
+    for zsite, idx in site_blocks(CM).items():
+        g = np.asarray(x, dtype=float)[idx]
+        if not np.any(g != 0):
+            continue
+        name = f'{label}-{zsite}' + ('' if part == CM.partition else f'-{part}')
+        _, sha = write_zprofile(name, zsite, part, {k: float(v) for k, v in enumerate(g)})
+        profs[zsite] = (name, sha)
+    return [M._row(step, context, label, w, profs, panel=panel, half=half, **kw) for w in wirings]
+
+
+def zcell_map(cell: str, lock: Mapping, with_all: bool = True):
+    """A compartment-gain cell's map in its context (a2): each compartment's column the change of the entries per unit
+    log-gain from the context's base on the same wiring (its x2 read, the mean of the hemibrain wiring and M1),
+    weighted as the family's S mean; the context's base residuals on S (and over every view); a column whose read
+    failed its hold set to 0 (excluded). Returns E190's CellMap (space 'compartment')."""
+    E184 = M._e184()
+    ctx = GAIN_CELLS[cell]
+    n = int(context_record(ctx, lock)['n'])
+    base = M.context_r0(ctx)
+    if base is None:
+        raise RuntimeError(f"{ctx}'s base on S is not all read")
+    E0 = E184.base_frame('fit')
+    w0 = E184.entry_weights(E0, E184.s_mean(E0, list(M.S_WIRINGS)))
+    names = [f'{z}:c{k}' for z in M.Z_SITES for k in range(n)]
+    A = np.zeros((len(E0.frame), len(names)))
+    A_all = None
+    if with_all:
+        Ea = M.base_frame_views()
+        wa = E184.entry_weights(Ea, E184.s_mean(Ea, list(M.S_WIRINGS)))
+        A_all = np.zeros((len(Ea.frame), len(names)))
+    excluded = {}
+    for j, nm in enumerate(names):
+        zsite, k = nm.split(':')
+        lab = zprofile_label(ctx, zsite, int(k[1:]))
+        cols, cols_all = [], []
+        for w in ZMAP_WIRINGS:
+            t = M.read_tag(ctx, lab, M.PANEL, w)
+            res = M.entry_values(t, w, 'fit')
+            if res is None:
+                raise RuntimeError(f'{t}: the map read is not saved')
+            if not res[2]:
+                excluded[nm] = f'a failed hold on {w}'
+                break
+            cols.append((res[0] - M.context_base_values(ctx, w)) / np.log(M.MAP_DOSE))
+            if with_all:
+                cols_all.append((M.entry_values_all(t, w) - M.context_base_values(ctx, w, 'all')) / np.log(M.MAP_DOSE))
+        if nm in excluded:
+            continue
+        A[:, j] = w0 * np.nan_to_num(np.nanmean(np.array(cols), axis=0))
+        if with_all:
+            A_all[:, j] = wa * np.nan_to_num(np.nanmean(np.array(cols_all), axis=0))
+    one = M.site_map(M.SITES[0])[0]
+    return M.CellMap(cell=cell, context=ctx, names=names, to_gains=np.eye(len(names)), A=A, r0=base['r0'],
+                     r0_perm=base['r0_perm'], odors=list(one.odors), stage=one.stage, stages=one.stages, A_all=A_all,
+                     r0_all=base['r0_all'],
+                     stage_all=(np.asarray(M.base_frame_views().frame.index.get_level_values('stage')) if with_all
+                                else None),
+                     excluded=excluded, space='compartment', partition=ctx)
+
+
+def a2_cell_map(fit: Mapping, lock: Mapping, with_all: bool = True):
+    """An a2 fit's map: the joint cell in the quadrants a1's `local_cell_map` in ZQ4; a compartment-gain cell
+    `zcell_map`."""
+    if fit['cell'] == 'joint':
+        return M.local_cell_map('joint', fit['context'], with_all, lock)
+    return zcell_map(fit['cell'], lock, with_all)
+
+
+# ---------------------------------------------------------------------------
+# piece B: a2's advance (no simulation)
+
+A2_GATES = 'a2'
+
+
+def _done() -> set:
+    return set(M.reads_table()['tag'].astype(str))
+
+
+def a2_ready(cell: str, lock: Mapping) -> dict:
+    """Whether an a2 cell can start: its map's reads all done (the joint cell: the quadrants' 180 columns and one APL's
+    five maps; a compartment-gain cell: its map reads) and its context's bases on S."""
+    ctx = JOINT_CONTEXT if cell == 'joint' else GAIN_CELLS[cell]
+    rl = M.read_list()
+    step = 'zlmap' if cell == 'joint' else 'zmap'
+    sel = rl[(rl['step'] == step) & (rl['context'] == ctx)]
+    done = _done()
+    left = [t for t in sel['tag'] if t not in done]
+    bases = [w for w in M.S_WIRINGS if M.context_base_run(ctx, w) is None]
+    ok = bool(len(sel) and not left and not bases)
+    if cell == 'joint':
+        ok = ok and bool(M.cells_ready()['joint'])
+    return dict(ok=ok, left=len(left), bases_missing=bases, context=ctx)
+
+
+def start_a2_fits(fits: dict, lock: Mapping, log=print) -> List[str]:
+    """a2's four true fits, each once its map is in (step 0's prediction of it written first, and its context's base
+    loss and wall)."""
+    started = []
+    for cell in ('joint',) + tuple(GAIN_CELLS):
+        ctx = JOINT_CONTEXT if cell == 'joint' else GAIN_CELLS[cell]
+        fid = M.fit_id(cell, context=ctx)
+        if fid in fits['fits']:
+            continue
+        st = a2_ready(cell, lock)
+        if not st['ok']:
+            log(f'E190 a2 advance: {fid} waits ({st})')
+            continue
+        CM = a2_cell_map(dict(cell=cell, context=ctx), lock)
+        pc = M.out_dir() / f'step0_context_{ctx}.json'
+        if not pc.exists():
+            base = M.context_r0(ctx)
+            M._write_json(pc, dict(context=ctx, loss0=base['loss0'], wall=base['wall'],
+                                   wall_reference=M.wall_reference(lock, ctx), lock_sha256=lock['sha256'],
+                                   time=M._now(), host=M._host(),
+                                   words="the context's base loss and guard values of record (a2)"))
+        p = M.out_dir() / f'step0_cell_{fid}.json'
+        if not p.exists():
+            rec = M.cell_prediction(fid, CM.linear_map())
+            M._write_json(p, dict(rec, lock_sha256=lock['sha256'], time=M._now(), host=M._host()))
+        f = M.new_fit(fid, cell, 'true', 'true', CM, context=ctx)
+        f['a2'] = True
+        fits['fits'][fid] = f
+        fits['order'].append(fid)
+        started.append(fid)
+    return started
+
+
+def _profiles_of(rl: pd.DataFrame, label: str, context: Optional[str] = None) -> Dict[str, Tuple[str, str]]:
+    hit = rl[(rl['label'] == label) & ((rl['context'] == context) if context else True)]
+    if not len(hit):
+        raise RuntimeError(f'{label} is not listed' + (f' in {context}' if context else ''))
+    return {s: tuple(v) for s, v in json.loads(hit.iloc[0]['profiles'] or '{}').items()}
+
+
+def fit_ended(f: Mapping) -> bool:
+    return f['status'] == 'ended' and (f.get('guarded') or {}).get('status') != 'listed'
+
+
+def after_fit_rows(f: Mapping, CM, rl: pd.DataFrame, lock: Mapping, g: dict) -> List[dict]:
+    """Once an a2 fit has ended (its guarded step decided): its points (of record, the ridge's, the guarded) on T in
+    its context (step 'zonT', at most 12 reads); then its four odor folds where its first step accepted a point (16
+    reads, before any other control); its point of record read back under one APL on T (4 reads)."""
+    rows: List[dict] = []
+    pts = M.fit_points(f)
+    if 'onT' not in g:
+        for kind, p in pts.items():
+            rows += [M._row('zonT', f['context'], p['label'], w, _profiles_of(rl, p['label'], f['context']),
+                            half='held', cell=f['cell'], fit=f['fit'], point=kind) for w in M.T_WIRINGS]
+        g['onT'] = {k: p['label'] for k, p in pts.items()}
+    if 'folds' not in g:
+        if f['steps'] and f['steps'][0].get('accepted'):
+            rows += M.fold_rows(f, CM, lock)
+            g['folds'] = 'listed'
+        else:
+            g['folds'] = 'no first step accepted'
+    if 'back' not in g:
+        rec = pts.get('record')
+        if rec:
+            rows += [M._row('zback', M.BASE, rec['label'], w, _profiles_of(rl, rec['label'], f['context']),
+                            half='held', cell=f['cell'], fit=f['fit'], point='record') for w in M.T_WIRINGS]
+        g['back'] = rec['label'] if rec else None
+    return rows
+
+
+def write_gates(g2: Mapping, lock: Mapping) -> None:
+    """a2's part of gates.json ('a2'), the rest kept."""
+    gates = M._read_json(M.gates_path())
+    gates[A2_GATES] = dict(g2)
+    M._write_json(M.gates_path(), dict(gates, time=M._now(), host=M._host(), lock_sha256=lock['sha256']))
+
+
+def a2_advance(fits: dict, lock: Mapping, log=print) -> Tuple[List[dict], dict]:
+    """a2's advance (inside E190's `_advance`, after the entry's and a1's): starts a2's fits whose maps are in, advances
+    each (E190's `advance_fit`, the context's base and wall; a1's third candidate at the joint cell's first step),
+    then, for each ended fit, its points on T, its folds and its read back under one APL (`after_fit_rows`); then the
+    controls of the points that hold on T and on odors left out (`a2_controls`). Returns the reads to list and a2's
+    gates (for `write_gates` once the reads are listed)."""
+    g2 = dict(M._read_json(M.gates_path()).get(A2_GATES) or {})
+    if identity_state(lock) != 'exact':
+        log(f"E190 a2 advance: a2's identities are {identity_state(lock)}; nothing of a2 is advanced")
+        return [], g2
+    started = start_a2_fits(fits, lock, log)
+    rows: List[dict] = []
+    maps: Dict[str, object] = {}
+    walls: Dict[str, dict] = {}
+    one = None
+    for fid in list(fits['order']):
+        f = fits['fits'][fid]
+        if not f.get('a2'):
+            continue
+        key = M.map_key(f['cell'], f['context'])
+        if key not in maps:
+            maps[key] = a2_cell_map(f, lock)
+        if f['context'] not in walls:
+            walls[f['context']] = M.wall_reference(lock, f['context'])
+        if f['cell'] == 'joint' and f['kind'] == 'true' and int(f['k']) == 0 and one is None:
+            one = M.cell_map('joint', lock=lock)
+        rows += M.advance_fit(f, maps[key], walls[f['context']], log, CM_one=one if f['cell'] == 'joint' else None)
+    rl = M.read_list()
+    rl = pd.concat([rl, pd.DataFrame(rows)], ignore_index=True) if rows else rl
+    for fid in list(fits['order']):
+        f = fits['fits'][fid]
+        if not f.get('a2') or f['kind'] != 'true' or not fit_ended(f):
+            continue
+        rows += after_fit_rows(f, maps[M.map_key(f['cell'], f['context'])], rl, lock, g2.setdefault(fid, {}))
+    rl = pd.concat([M.read_list(), pd.DataFrame(rows)], ignore_index=True) if rows else M.read_list()
+    rows += a2_controls(fits, g2, maps, rl, lock, log)
+    log(f'E190 a2 advance: started {started}; {len(rows)} reads to list; '
+        f"{ {f: fits['fits'][f]['status'] for f in fits['order'] if fits['fits'][f].get('a2')} }")
+    return rows, g2
+
+
+# ---------------------------------------------------------------------------
+# piece B: the holds on T and on odors, and the controls they open
+
+def _context_base_loaders(contexts: Sequence[str]) -> Dict[str, object]:
+    return {f'{c}-base': M._run_loader(lambda w, c=c: M.context_base_run(c, w)) for c in contexts}
+
+
+def a2_fit_state(f: Mapping, CM, lock: Mapping, g: Mapping, log=print) -> Optional[dict]:
+    """An ended a2 fit's tests so far (None while its points on T or its folds are not all read): its point of record's
+    classes on T against its context's base (E190's `t_classes`), 'holds on odors left out' (E190's `fold_record`),
+    'below the family' and its fall on T against half a."""
+    rec = M.fit_points(f).get('record')
+    if not rec:
+        return dict(label=None, holds_on_T=False, holds_on_odors=None, why='no point below its base')
+    done = _done()
+    if not all(M.read_tag(f['context'], rec['label'], M.PANEL, w) in done for w in M.T_WIRINGS):
+        return None
+    folds = M.fold_record(f, CM, lock) if g.get('folds') == 'listed' else None
+    if g.get('folds') == 'listed' and folds is None:
+        return None
+    n = M.point_name(f['context'], rec['label'])
+    sc = M.score_points({n: (f['context'], rec['label'])}, {'T_b': [n, f"{f['context']}-base"],
+                                                           'T_a': [n, f"{f['context']}-base"]},
+                        bases=_context_base_loaders([f['context']]), log=log)
+    if M.unloaded_points(sc, {n: (f['context'], rec['label'])}):
+        raise RuntimeError(f'{n}: its reads on T are done but did not load (NFS: later); nothing decided')
+    tc = M.t_classes(sc, n, f"{f['context']}-base")
+    return dict(label=rec['label'], holds_on_T=tc['holds_on_T'], change_T_b=tc['T_b']['change'],
+                change_T_a=tc['T_a']['change'], holds_on_odors=(folds or {}).get('holds'),
+                keep_share=(folds or {}).get('keep_share'))
+
+
+def a2_controls(fits: dict, g2: dict, maps: Mapping[str, object], rl: pd.DataFrame, lock: Mapping, log=print
+                ) -> List[dict]:
+    """The controls of a2's points, only for a point that holds on T and on odors left out, after both are read (the
+    folds before any label draw or permuted fit): the joint cell's five label draws in ZQ4 and its two fits to
+    odor-permuted flies; for at most one compartment-gain point (the largest fall on T against half a) its gains in
+    the three random partitions of its size with their bases on T, and its two fits to odor-permuted flies. Each
+    decision written once (gates.json's 'a2')."""
+    rows: List[dict] = []
+    cells = [fid for fid in fits['order'] if fits['fits'][fid].get('a2') and fits['fits'][fid]['kind'] == 'true']
+    states = g2.setdefault('states', {})
+    for fid in cells:
+        f = fits['fits'][fid]
+        if fid in states or not fit_ended(f):
+            continue
+        st = a2_fit_state(f, maps[M.map_key(f['cell'], f['context'])], lock, g2.get(fid, {}), log)
+        if st is not None:
+            states[fid] = dict(st, time=M._now())
+    jid = M.fit_id('joint', context=JOINT_CONTEXT)
+    js = states.get(jid)
+    if js is not None and 'joint_controls' not in g2:
+        if js.get('holds_on_T') and js.get('holds_on_odors'):
+            f = fits['fits'][jid]
+            draws = []
+            for j, d in enumerate(M.label_draws(M.row_gains_label(js['label']), len(M.free_glomeruli())), 1):
+                lab = M._name(f"E190l-{js['label'][len('E190f-'):]}-d{j}")
+                rows += M.point_rows(lab, d['gains'], 'zlabel', M.T_WIRINGS, 'held', JOINT_CONTEXT, cell='joint',
+                                     fit=jid, point=js['label'])
+                draws.append(dict(label=lab, seed=d['seed'], r=d['r']))
+            for t in M.PERM_TARGETS:
+                pid = M.fit_id('joint', 'perm', t, context=JOINT_CONTEXT)
+                if pid not in fits['fits']:
+                    pf = M.new_fit(pid, 'joint', 'perm', t, maps[M.map_key('joint', JOINT_CONTEXT)],
+                                   context=JOINT_CONTEXT)
+                    pf['a2'] = True
+                    fits['fits'][pid] = pf
+                    fits['order'].append(pid)
+            g2['joint_controls'] = dict(listed=True, draws=draws, time=M._now())
+        else:
+            g2['joint_controls'] = dict(listed=False, why='does not hold on T and on odors left out', time=M._now())
+    gain_ids = [M.fit_id(c, context=x) for c, x in GAIN_CELLS.items()]
+    if 'gain_controls' not in g2 and all(i in states for i in gain_ids):
+        hold = [(states[i]['change_T_a'], i) for i in gain_ids if i in states and states[i].get('holds_on_T')
+                and states[i].get('holds_on_odors')]
+        if hold:
+            _, fid = min(hold)
+            f = fits['fits'][fid]
+            CM = maps[M.map_key(f['cell'], f['context'])]
+            x = np.asarray(next(p['x'] for st in f['steps'] for c in st['labels'].values() for p in c.values()
+                                if p['label'] == states[fid]['label']), dtype=float)
+            n = int(context_record(f['context'], lock)['n'])
+            rand = []
+            for rctx, (k, i) in random_contexts().items():
+                if k != n:
+                    continue
+                rows += zpoint_rows(states[fid]['label'], x, CM, 'zrand', M.T_WIRINGS, 'held', rctx, partition=rctx,
+                                    cell=f['cell'], fit=fid, point=states[fid]['label'])
+                rows += [M._row('zrand', rctx, 'base', w, {}, half='held', kind='base', fit=fid) for w in M.T_WIRINGS]
+                rand.append(rctx)
+            for t in M.PERM_TARGETS:
+                pid = M.fit_id(f['cell'], 'perm', t, context=f['context'])
+                if pid not in fits['fits']:
+                    pf = M.new_fit(pid, f['cell'], 'perm', t, CM, context=f['context'])
+                    pf['a2'] = True
+                    fits['fits'][pid] = pf
+                    fits['order'].append(pid)
+            g2['gain_controls'] = dict(listed=True, point=states[fid]['label'], fit=fid, random=rand, time=M._now())
+        else:
+            g2['gain_controls'] = dict(listed=False, why='no compartment-gain point holds on T and on odors left out',
+                                       time=M._now())
+    gate = M._read_json(M.out_dir() / 'score_a2.json').get('moves_gate')
+    if gate and 'moves_controls' not in g2:
+        rows += [M._row('zrand', gate['random'], 'base', w, {}, half='held', kind='base', point=gate['context'])
+                 for w in FIVE_WIRINGS]
+        g2['moves_controls'] = dict(gate, listed=gate['random'], panels_listed=False,
+                                    why_panels='a panel path in a compartment context is not written yet: its gate '
+                                               'is open now', time=M._now())
+        log(f"E190 a2: {gate['context']} moves megamat with no gain: {gate['random']} listed on megamat; the panels "
+            f"need a panel path in a compartment context (not written)")
+    # the a2 fits to odor-permuted flies: their points of record on T in their context
+    for fid in fits['order']:
+        f = fits['fits'][fid]
+        if not f.get('a2') or f['kind'] != 'perm' or f['status'] != 'ended':
+            continue
+        key = f'permT:{fid}'
+        rec = M.fit_points(f).get('record')
+        if rec and key not in g2:
+            rows += [M._row('zpermT', f['context'], rec['label'], w, _profiles_of(rl, rec['label'], f['context']),
+                            half='held', cell=f['cell'], fit=fid, point='record') for w in M.T_WIRINGS]
+            g2[key] = rec['label']
+    return rows
+
+
+# ---------------------------------------------------------------------------
+# piece B: the score's a2 rows (no simulation)
+
+A2_CLASSES: Dict[str, str] = {
+    'does_nothing': "a compartment APL with no gain: megamat's stage error within 0.020 of the family's on T against "
+                    "both halves",
+    'moves_megamat': "beyond 0.020 and twice its standard error on T against half b, and likewise against half a; toward "
+                     "the flies it improves only if E139's class on the wirings read says so",
+    'orders': "a lead (a1's class): the hemibrain wiring's change outside the re-drawn wirings' by more than the bar",
+    'entry_classes': "the entry's and a1's classes for every a2 cell in its context, 'below the family' beside; for the "
+                     "joint cell in the quadrants 'a local APL adds to the fit' and 'the fall needs the local APL' "
+                     "against one APL's joint cell",
+    'larger_units_carry': "the joint cell in the quadrants holds on odors left out (its share kept beside one APL's and "
+                          "L0's, no class on the difference)",
+    'coupled_units_carry': "L0's fold points keep 0.5 or more of the first step's fall on their odors in L1",
+    'merged_units_carry': "the same in ZK64",
+    'few_gains_carry': "a compartment-gain cell falls where fitted, holds on T and holds on odors left out",
+    'few_gains_fit_nothing': 'no compartment-gain cell falls where fitted',
+    'needs_its_compartments': "read back under one APL, a compartment-gain point keeps under half of its fall on T",
+    'specific_to_place': "a compartment-gain point's fall on T against half b beyond that of all three random "
+                         "partitions by more than the bar",
+    'improves_and_holds': "the entry's, with 'below the family', and for gains by compartment 'specific to place' in "
+                          "place of the label draws",
+}
+A2_OUTCOMES: Dict[str, str] = {
+    'y': "The compartment path fails an identity, or cannot run without an olfsysm change. a2 stops for Yang's or Tom's "
+         "word; the entry and a1 are untouched.",
+    'p': 'A compartment APL with no gain does nothing at every partition.',
+    'q': 'One moves megamat (toward the flies, beside).',
+    'r': 'The joint fit in the quadrants falls where fitted, holds on T and fails on odors left out.',
+    's': 'It holds on odors left out.',
+    't': "L0's fold points keep a half or more with coupled or with merged units.",
+    'u': 'A few gains by place fit nothing.',
+    'v': 'A compartment-gain cell falls where fitted, holds on T, and holds on odors left out (each beside).',
+    'a': 'With a2 counted: any point of the experiment improves and holds.',
+}
+OF_RECORD_KEEP: Dict[str, float] = {'joint': -0.04, 'L0-joint': -0.28}
+
+
+def class_on(F, name: str, wirings: Sequence[str], against: Optional[str] = None) -> dict:
+    """E139's class of `name` on `wirings` against all the flies (E189's `eight_classes` form: E186's values and bars,
+    E136's `classify`), against the family or, with `against`, against that name in the family's place (a context's
+    base); inside a block where the names are registered with E136."""
+    F0 = M._e136()
+    from experiments import E186_apl_plasticity_rule as E186
+    stages = tuple(F0.LOSS_STAGES)
+    ALL = list(F0.WIRINGS)
+    ws_of = {F0.FAMILY: tuple(ALL), name: tuple(wirings)}
+    if against:
+        ws_of[against] = tuple(wirings)
+    vals = E186.score_values(F, list(ws_of), ws_of, stages)
+    if name not in vals['mega'] or (against and against not in vals['mega']):
+        return dict(cls=None, improves=None, why='megamat on the wirings not all read')
+    bb = E186.bars(F, stages, vals)
+    mega, g_mega = dict(vals['mega']), dict(vals['g_mega'])
+    if against:
+        mega[F0.FAMILY], g_mega[F0.FAMILY] = mega[against], g_mega[against]
+    empty = {F0.FAMILY: {}, name: {}}
+    c = F.classify(name, stages, mega, empty, bb['spreads'], {}, {}, None,
+                   dict(mega=g_mega, panels=empty, spreads=bb['g_spreads']), wirings=list(wirings))
+    return dict(cls=c['cls'], improves=bool(c['improves']), against=against or F0.FAMILY, wirings=list(wirings))
+
+
+def values_on(F, name: str, half: Optional[str], wirings: Sequence[str]) -> Optional[Dict[str, dict]]:
+    """A name's megamat values per wiring on `wirings` against a half (None: all the flies), E136's `score_megamat`;
+    None while a run is missing."""
+    F0 = M._e136()
+    sc = F.score_megamat(name, F0.LOSS_STAGES, half, list(wirings))
+    return None if sc is None else F.megamat_values(sc, F0.LOSS_STAGES, list(wirings))
+
+
+def change_class(vals: Mapping, name: str, base: str, reading: str) -> dict:
+    """E189's `fall_class` of `name` against `base` at a reading, with 'beyond': the change's size past the bar and
+    twice its standard error in either direction."""
+    v = vals.get(reading) or {}
+    if name not in v or base not in v:
+        return dict(change=None, se=None, confirmed=None, beyond=None)
+    r = M._e189().fall_class(v[name], v[base])
+    if r['change'] is None:
+        return dict(r, beyond=None)
+    se = r['se'] if r['se'] is not None and np.isfinite(r['se']) else 0.0
+    return dict(r, beyond=bool(abs(r['change']) > M.BAR and abs(r['change']) > M.SE_TIMES * se),
+                within=bool(abs(r['change']) <= M.BAR))
+
+
+def order_class(per_wiring: Optional[Mapping], base_per_wiring: Optional[Mapping]) -> Optional[dict]:
+    """a1's 'the order's' (a lead): the hemibrain wiring's change from the base outside the re-drawn wirings' range by
+    more than the bar (pure on the per-wiring values)."""
+    if not per_wiring or not base_per_wiring or 'real' not in per_wiring:
+        return None
+    ch = {w: float(per_wiring[w]['stage']) - float(base_per_wiring[w]['stage']) for w in per_wiring
+          if w in base_per_wiring}
+    others = [ch[w] for w in ch if w != 'real']
+    if len(others) < 3:
+        return None
+    return dict(changes=ch, real=ch['real'], others_mean=float(np.mean(others)),
+                orders=bool(ch['real'] > max(others) + M.BAR or ch['real'] < min(others) - M.BAR))
+
+
+def context_rows(vals: Mapping, alls: Mapping, classes: Mapping, co: Mapping, lock: Mapping,
+                 at_bound: Optional[Mapping[str, bool]] = None) -> List[dict]:
+    """The compartment contexts with no gain (pure on the scores): per context read, its change from the family on T
+    against half b and half a, 'does nothing' / 'moves megamat' (toward the flies only where E139's class on the
+    wirings read improves), each stage's error beside the family's, the order's, the hold's factor on APL and the
+    co-response; a context whose base's hold ended at a bound (`at_bound`) gives no class."""
+    F0 = M._e136()
+    rows = []
+    for ctx, rec in lock_a2(lock)['contexts'].items():
+        if not rec.get('read'):
+            continue
+        n = f'{ctx}-base'
+        tb, ta = change_class(vals, n, F0.FAMILY, 'T_b'), change_class(vals, n, F0.FAMILY, 'T_a')
+        nothing = None if tb['change'] is None or ta['change'] is None else bool(tb['within'] and ta['within'])
+        moves = None if tb['change'] is None or ta['change'] is None else bool(
+            tb['beyond'] and ta['beyond'] and np.sign(tb['change']) == np.sign(ta['change']))
+        if (at_bound or {}).get(ctx):
+            nothing = moves = None
+        cl = classes.get(n) or {}
+        toward = None if not moves else bool(tb['change'] < 0 and cl.get('improves'))
+        lv = {rd: ((vals.get(f'level_{rd}') or {}).get(n)) for rd in ('T_b',)}
+        rows.append(dict(context=ctx, partition=rec['partition'], n=rec['n'], wirings=','.join(rec['reads_on']),
+                         change_T_b=tb['change'], se_T_b=tb['se'], change_T_a=ta['change'], se_T_a=ta['se'],
+                         does_nothing=nothing, moves_megamat=moves, toward_flies=toward, e139_class=cl.get('cls'),
+                         at_bound=bool((at_bound or {}).get(ctx)),
+                         orders=(order_class((alls.get(n) or {}), (alls.get(F0.FAMILY) or {})) or {}).get('orders'),
+                         stages_T_b=lv['T_b'], co=co.get(n)))
+    return rows
+
+
+def carried_keep(base_r0: np.ndarray, one, folds: Sequence[Sequence[str]], values: Mapping[str, np.ndarray]) -> dict:
+    """L0's fold points carried to a context (pure on the values): E190's `fold_keep` with the context's own base
+    residuals on S (`base_r0`) in the family's place, its folds' values ('fold0' ..) against its first step's ('step1');
+    'carries' when the share kept is 0.5 or more."""
+    CMc = M.CellMap(cell='joint', context='', names=[], to_gains=np.zeros((0, 0)), A=np.zeros((len(base_r0), 0)),
+                    r0=np.asarray(base_r0, dtype=float), r0_perm={}, odors=list(one.odors), stage=one.stage,
+                    stages=one.stages)
+    k = M.fold_keep(CMc, folds, {i: values[f'fold{i}'] for i in range(len(folds))}, values['step1'])
+    return dict(k, carries=k['holds'])
+
+
+def a2_score(lock: Mapping, fits: Mapping, score: Mapping, log=print) -> dict:
+    """a2's rows of the score (no simulation; inside E190's `_score`, after its own): the compartment contexts with no
+    gain (`context_rows`); the fitted points carried into ZQ4, ZR3 and ZH2; L0's fold points carried to L1 and ZK64
+    (their share kept from each context's own base); a2's cells' points with the entry's, a1's and a2's classes; a2's
+    outcomes; the table of every fit's share kept on odors left out. Writes score_a2.json, score_a2_contexts.csv,
+    score_a2_points.csv and score_a2_folds.csv."""
+    F0 = M._e136()
+    E189 = M._e189()
+    a2 = lock_a2(lock)
+    id_state = identity_state(lock)
+    gates = M._read_json(M.gates_path()).get(A2_GATES) or {}
+    done = _done()
+    ctxs = [c for c, r in a2['contexts'].items() if r.get('read')]
+    rand = sorted({c for c in M.Z_CONTEXTS if c.startswith('ZD')
+                   and any(M.read_tag(c, 'base', M.PANEL, w) in done for w in M.T_WIRINGS)})
+    base_ctx = ctxs + ['L1'] + rand
+    names: Dict[str, Tuple[str, str]] = {}
+    carried = a2['carried']['points']
+    for c in CARRY_INTO:
+        for lab in carried.values():
+            names[M.point_name(c, lab)] = (c, lab)
+    names[M.point_name(M.BASE, carried['joint'])] = (M.BASE, carried['joint'])
+    names[M.point_name('L0', carried['L0-joint'])] = ('L0', carried['L0-joint'])
+    a2fits = [f for f in fits['fits'].values() if f.get('a2')]
+    pts = []
+    for f in a2fits:
+        if f['kind'] != 'true' or not fit_ended(f):
+            continue
+        for kind, p in M.fit_points(f).items():
+            pts.append(dict(fit=f['fit'], cell=f['cell'], context=f['context'], kind=kind, label=p['label'],
+                            loss=p['loss'], fall_fitted=f['loss0'] - p['loss']))
+            names[M.point_name(f['context'], p['label'])] = (f['context'], p['label'])
+            if kind == 'record':
+                names[M.point_name(M.BASE, p['label'])] = (M.BASE, p['label'])
+                for c in rand:
+                    names[M.point_name(c, p['label'])] = (c, p['label'])
+    for f in a2fits:
+        rec = M.fit_points(f).get('record') if f['kind'] == 'perm' and f['status'] == 'ended' else None
+        if rec:
+            names[M.point_name(f['context'], rec['label'])] = (f['context'], rec['label'])
+    jc = gates.get('joint_controls') or {}
+    for d in jc.get('draws') or []:
+        names[M.point_name(JOINT_CONTEXT, d['label'])] = (JOINT_CONTEXT, d['label'])
+    loaders = {n: M._variant_loader(c, lab) for n, (c, lab) in names.items()}
+    loaders.update(_context_base_loaders(base_ctx))
+    loaders.update(M.context_base_loaders())
+    base_names = [f'{c}-base' for c in base_ctx] + ['L0-base']
+    vals: Dict[str, dict] = {}
+    alls: Dict[str, dict] = {}
+    classes: Dict[str, dict] = {}
+    with M._family_module() as F, F.paths(out=M.out_dir()):
+        for n, ld in loaders.items():
+            F.register_variant(n, ld)
+        try:
+            for rd in ('T_b', 'T_a', 'S_a', 'all8'):
+                v, lv, _ = E189.reading_scores(F, [F0.FAMILY, *names, *base_names], rd)
+                vals[rd], vals[f'level_{rd}'] = v, lv
+            for c in ctxs:
+                ws = list(a2['contexts'][c]['reads_on'])
+                alls[f'{c}-base'] = values_on(F, f'{c}-base', None, ws)
+                try:
+                    classes[f'{c}-base'] = class_on(F, f'{c}-base', ws)
+                except Exception as e:      # recorded; the class is read beside
+                    classes[f'{c}-base'] = dict(cls=None, error=f'{type(e).__name__}: {e}'[:300])
+            alls[F0.FAMILY] = values_on(F, F0.FAMILY, None, list(F0.WIRINGS))
+            guard = {}
+            for p in pts:
+                n = M.point_name(p['context'], p['label'])
+                if p['kind'] != 'record' or not all(M.read_tag(p['context'], p['label'], M.PANEL, w) in done
+                                                    for w in M.ALL_WIRINGS):
+                    continue
+                for against in (None, f"{p['context']}-base"):
+                    try:
+                        guard.setdefault(n, {})['family' if against is None else 'base'] = class_on(
+                            F, n, list(M.ALL_WIRINGS), against)
+                    except Exception as e:
+                        guard.setdefault(n, {})['family' if against is None else 'base'] = dict(
+                            cls=None, error=f'{type(e).__name__}: {e}'[:300])
+            co = E189.coresponse_on_t(F, [F0.FAMILY, *[f'{c}-base' for c in ctxs]])
+        finally:
+            for n in loaders:
+                F.VARIANT_LOADERS.pop(n, None)
+    sc = dict(vals={k: v for k, v in vals.items() if not k.startswith('level_')})
+    bf = _base_factors(ctxs)
+    crow = context_rows(vals, alls, classes, co, lock, {c: v['at_bound'] for c, v in bf.items()})
+    # the fitted points carried into the compartments
+    carry = []
+    for c in CARRY_INTO:
+        for fid, lab in carried.items():
+            tc = M.t_classes(sc, M.point_name(c, lab), f'{c}-base')
+            own_ctx = M.BASE if fid == 'joint' else 'L0'
+            own = M.t_classes(sc, M.point_name(own_ctx, lab), None if own_ctx == M.BASE else 'L0-base')
+            carry.append(dict(context=c, fit=fid, label=lab, change_T_b=tc['T_b']['change'],
+                              change_T_a=tc['T_a']['change'], holds_on_T=tc['holds_on_T'],
+                              change_own_T_b=own['T_b']['change'], change_own_T_a=own['T_a']['change']))
+    # L0's fold points carried to L1 and ZK64
+    one = M.site_map(M.SITES[0])[0]
+    folds = lock['fits']['folds']
+    fpts = a2['fold_carried']['points']
+    frows = []
+    for c in ('L0',) + FOLD_CARRY:
+        base = M.context_r0(c)
+        vals_c = {k: M.point_values(lab, c, with_all=False) for k, lab in fpts.items()}
+        if base is None or any(v is None for v in vals_c.values()):
+            frows.append(dict(context=c, keep_share=None, why='reads or base not all in'))
+            continue
+        frows.append(dict(context=c, **carried_keep(base['r0'], one, folds, {k: v['v'] for k, v in vals_c.items()})))
+    # a2's cells' points
+    prow = []
+    one_joint = next((p['label'] for p in score.get('points') or [] if p.get('cell') == 'joint'
+                      and p.get('kind') == 'record' and p.get('context') == M.BASE), carried.get('joint'))
+    maps: Dict[str, object] = {}
+    for p in pts:
+        f = fits['fits'][p['fit']]
+        ctx = p['context']
+        n = M.point_name(ctx, p['label'])
+        tc = M.t_classes(sc, n, f'{ctx}-base')
+        key = M.map_key(f['cell'], ctx)
+        fr = None
+        if (gates.get(f['fit']) or {}).get('folds') == 'listed':
+            if key not in maps:
+                maps[key] = a2_cell_map(f, lock, with_all=False)
+            fr = M.fold_record(f, maps[key], lock)
+        draws = None
+        if f['cell'] == 'joint' and jc.get('draws') and p['kind'] == 'record':
+            dv = [M.t_classes(sc, M.point_name(ctx, d['label']), f'{ctx}-base')['T_b']['change'] for d in jc['draws']]
+            draws = dv if len(dv) == M.N_LABEL_DRAWS and all(x is not None for x in dv) else None
+        perm = [fits['fits'].get(M.fit_id(f['cell'], 'perm', t, context=ctx)) for t in M.PERM_TARGETS]
+        perm_falls = perm_fitted = None
+        if all(q is not None and q['status'] == 'ended' for q in perm):
+            perm_fitted = [q['loss0'] - q['loss'] for q in perm]
+            pf = []
+            for q in perm:
+                r = M.fit_points(q).get('record')
+                c_ = M.t_classes(sc, M.point_name(ctx, r['label']), f'{ctx}-base')['T_b']['change'] if r else 0.0
+                pf.append(-c_ if c_ is not None else None)
+            perm_falls = pf if all(x is not None for x in pf) else None
+        g = guard.get(n) or {}
+        r = M.classes_of_point(p, tc, fr, draws, perm_falls, perm_fitted, g.get('family'), None,
+                               f['loss0'] - f['loss'])
+        fam = {rd: change_class(vals, n, F0.FAMILY, rd) for rd in ('T_b', 'T_a')}
+        cf = [fam[rd].get('confirmed') for rd in ('T_b', 'T_a')]
+        r.update(context=ctx, folds=fr, below_family=None if any(x is None for x in cf) else bool(all(cf)),
+                 change_from_family_T_b=fam['T_b'].get('change'), guard_base=g.get('base'),
+                 gains_space='glomerulus' if f['cell'] == 'joint' else 'compartment')
+        if f['cell'] == 'joint':
+            r.update(M.local_classes(sc, p, {}, one_joint))
+        else:
+            back = change_class(vals, M.point_name(M.BASE, p['label']), F0.FAMILY, 'T_b').get('change')
+            own = tc['T_b']['change']
+            r['change_under_one_T_b'] = back
+            r['needs_its_compartments'] = (None if back is None or own is None or own >= 0
+                                           else bool(-back < 0.5 * -own))
+            rf = []
+            for c in rand:
+                if int(a2['contexts'][c]['n']) != int(a2['contexts'][ctx]['n']):
+                    continue
+                rf.append(change_class(vals, M.point_name(c, p['label']), f'{c}-base', 'T_b').get('change'))
+            r['random_T_b'] = rf
+            r['specific'] = (None if len(rf) < M.Z_RANDOM_DRAWS or any(x is None for x in rf) or own is None
+                             else bool(all(-own > -x + M.BAR for x in rf)))
+            r['specific_to_place'] = r['specific']
+        keys = ('holds_on_T', 'holds_on_odors', 'specific', 'beyond_permuted', 'passes_guard', 'holds_on_panels',
+                'below_family')
+        vs = [r.get(k) for k in keys]
+        r['improves_and_holds'] = (True if r['falls_where_fitted'] and all(v is True for v in vs) else
+                                   False if any(v is False for v in vs) or not r['falls_where_fitted'] else None)
+        r['step7_candidate'] = bool(r['falls_where_fitted'] and all(r.get(k) is True for k in keys
+                                                                     if k != 'holds_on_panels'))
+        prow.append(r)
+    # the classes added and the outcomes
+    jid = M.fit_id('joint', context=JOINT_CONTEXT)
+    jrec = next((r for r in prow if r['fit'] == jid and r['kind'] == 'record'), None)
+    grecs = [r for r in prow if r['gains_space'] == 'compartment' and r['kind'] == 'record']
+    gfits = [fits['fits'].get(M.fit_id(c, context=x)) for c, x in GAIN_CELLS.items()]
+    gfalls = [M.falls_where_fitted(f) if f else None for f in gfits]
+    fold_by = {r['context']: r for r in frows}
+
+    def tri(vs):
+        return True if any(v is True for v in vs) else (None if not vs or any(v is None for v in vs) else False)
+    nothing = [r['does_nothing'] for r in crow]
+    moves = [r for r in crow if r['moves_megamat']]
+    classes_added = dict(
+        does_nothing={r['context']: r['does_nothing'] for r in crow},
+        moves_megamat={r['context']: dict(moves=r['moves_megamat'], toward=r['toward_flies']) for r in crow},
+        larger_units_carry=None if jrec is None else jrec.get('holds_on_odors'),
+        larger_units_keep=dict(quadrants=None if jrec is None else (jrec.get('folds') or {}).get('keep_share'),
+                               of_record=OF_RECORD_KEEP),
+        coupled_units_carry=(fold_by.get('L1') or {}).get('carries'),
+        merged_units_carry=(fold_by.get('ZK64') or {}).get('carries'),
+        few_gains_carry=tri([bool(r['falls_where_fitted'] and r.get('holds_on_T') and r.get('holds_on_odors'))
+                             if None not in (r.get('holds_on_T'), r.get('holds_on_odors')) else None for r in grecs])
+        if grecs else None,
+        few_gains_fit_nothing=(None if any(x is None for x in gfalls) else not any(gfalls)),
+        needs_its_compartments={r['label']: r.get('needs_its_compartments') for r in grecs},
+        specific_to_place={r['label']: r.get('specific_to_place') for r in grecs})
+    letters = dict(
+        y=id_state == 'failed', p=(None if not nothing or any(x is None for x in nothing) else all(nothing)),
+        q=dict(moves=[r['context'] for r in moves], toward=[r['context'] for r in moves if r['toward_flies']]),
+        r=(None if jrec is None or jrec.get('holds_on_odors') is None else
+           bool(jrec['falls_where_fitted'] and jrec.get('holds_on_T') and jrec['holds_on_odors'] is False)),
+        s=None if jrec is None else jrec.get('holds_on_odors'),
+        t=tri([classes_added['coupled_units_carry'], classes_added['merged_units_carry']]),
+        u=classes_added['few_gains_fit_nothing'],
+        v=dict(falls=tri([r['falls_where_fitted'] for r in grecs]) if grecs else None,
+               holds_on_T=tri([r.get('holds_on_T') for r in grecs]) if grecs else None,
+               holds_on_odors=tri([r.get('holds_on_odors') for r in grecs]) if grecs else None),
+        a=dict(a2=tri([r.get('improves_and_holds') for r in prow]) if prow else None,
+               entry=(score.get('outcome') or {}).get('letter')))
+    # every fit's share kept on odors left out
+    keep = []
+    for r in list(score.get('points') or []) + prow:
+        if r.get('kind') != 'record':
+            continue
+        f = fits['fits'].get(r['fit']) or {}
+        keep.append(dict(fit=r['fit'], context=r.get('context', M.BASE), cell=r['cell'], label=r['label'],
+                         free_gains=len(f.get('names') or []), fall_fitted=r.get('fall_fitted'),
+                         change_T_b=r.get('change_T_b'), change_T_a=r.get('change_T_a'),
+                         keep_share=(r.get('folds') or {}).get('keep_share') if isinstance(r.get('folds'), Mapping)
+                         else None, holds_on_odors=r.get('holds_on_odors')))
+    for fr_ in frows:
+        if fr_['context'] in FOLD_CARRY:
+            keep.append(dict(fit='L0-joint', context=fr_['context'], cell='joint', label='(L0 folds carried)',
+                             keep_share=fr_.get('keep_share'), holds_on_odors=fr_.get('holds')))
+    realism = dict(base_apl_factor=bf, one_pattern={c: M.one_pattern_share(c, 'base') for c in ctxs})
+    gate = None
+    if moves:
+        big = max(moves, key=lambda r: abs(r['change_T_b']))
+        gate = dict(context=big['context'], n=big['n'], random=f"ZD{big['n']}r1",
+                    panels='validation2, the mixtures and the APL16 input on its five wirings: the panel path in a '
+                           'compartment context is written only now that this gate opens')
+    res = dict(lock_sha256=lock['sha256'], time=M._now(), host=M._host(), identity=id_state, classes=A2_CLASSES,
+               outcomes=A2_OUTCOMES, letters=letters, classes_added=classes_added, contexts=crow, carried=carry,
+               folds_carried=frows, points=prow, keep=keep, realism=realism, moves_gate=gate,
+               step7_candidates=[r['label'] for r in prow if r.get('step7_candidate')],
+               step7_note="an a2 point at step 7 needs the panel path in its context (written only if a gate opens it)",
+               step0=M._read_json(M.out_dir() / 'step0_a2.json').get('partitions'), **M._commits())
+    for name, rows_ in (('score_a2_contexts.csv', crow), ('score_a2_points.csv', prow), ('score_a2_folds.csv', keep)):
+        if rows_:
+            M._write_csv(pd.DataFrame(rows_), name)
+    M._write_json(M.out_dir() / 'score_a2.json', res)
+    log(f"E190 a2 score: identities {id_state}; {len(crow)} contexts, {len(prow)} points, {len(carry)} carried; "
+        f"letters {letters}")
+    return res
+
+
+def _base_factors(contexts: Sequence[str]) -> Dict[str, dict]:
+    """Each compartment context's base reads' factor on APL and whether the hold ended at a bound (the reads' rows)."""
+    rt = M.reads_table()
+    out = {}
+    for c in contexts:
+        sel = rt[rt['tag'].astype(str).str.startswith(f'{c}-base_')] if len(rt) else rt
+        if not len(sel):
+            continue
+        out[c] = dict(apl_factor={str(t).rsplit('_', 1)[-1]: float(x) for t, x in zip(sel['tag'], sel['apl_factor'])},
+                      at_bound=bool(sel['at_bound_apl'].astype(str).isin(['True', 'true', '1']).any()))
+    return out
