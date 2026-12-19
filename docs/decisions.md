@@ -307,3 +307,17 @@ What it changes:
   target has replaced); the right-calyx transplants and the APL16 recordings outside olfdb (tabled 2026-12-10; the
   latter also waits on Yang's quality check). Open for Tom and Yang, not held: which pulse the stage table is read at
   (since 2026-12-13).
+
+## 2026-12-18 16:3x, Tom (atlas's terminal): E190's amendment a2, local APL by calyx compartments, to run
+
+Tom asked in atlas's terminal: "can slightly larger units (or some change to the coupling parameter) make the local APL
+units generalize any better? ... do glomeruli (or at least some of them) not tend to have their outputs somewhat
+clustered in different regions of the calyx? also: could we also try local APL within the calyx compartments we had
+tried before (quadrants/shell/core/etc)?" atlas started a Fable planner (claude-fable-5-2, spawned 16:13) on an
+amendment to E190. Tom then said "run the compartment amendment once the planner returns". atlas applied it as
+amendment a2 at 16:34 (notes/E190_amendment_a2_planner.md).
+
+What a2 adds: APL as equal compartments of the hemibrain's APL arbor (halves, thirds from core to shell, quadrants,
+their twelve cells, 64 merged neighbourhoods, the lineages' parts), read with no gain; the joint per-glomerulus fit made
+again inside the quadrants; one gain per compartment fitted in the halves, thirds and quadrants; the odor folds for
+every fit, carried to coupled and merged units. It is about 610 reads expected, 1,020 at most, and the cap goes to 3,400.
