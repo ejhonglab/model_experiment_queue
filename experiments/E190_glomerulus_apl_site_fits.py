@@ -37,8 +37,13 @@ Steps (the entry's Design):
   hemibrain wiring and M1, and a context's base there where it is not saved;
 - steps 3 to 7 and the score: piece 2 (`part_advance`, `part_score`).
 
-Parts (CLI `--part`): lock; step0; identity [--which zero sparse L0 G]; plan; read --lane <host>-<n> [--steps ...]
-[--reverse] [--max-rss-gb G]; list; advance; score.
+Amendment a2 (experiments/E190_a2_compartments.py): APL as the calyx's compartments (the contexts Z_CONTEXTS), gains by
+compartment at four sites (Z_SITES), two identities that gate a2's reads alone (A2_IDENTITIES), a wave of its own kept in
+read_list_a2.csv (a lane at an older commit never takes one; `read_list` gives both, and a lane takes a2's reads behind
+the others), the cap A2_CAP.
+
+Parts (CLI `--part`): lock; amend-p2; amend-a1; amend-a2; step0 [--step0 ... a2]; identity [--which zero sparse L0 G
+L1 Zunits Zhalves]; plan; read --lane <host>-<n> [--steps ...] [--reverse] [--max-rss-gb G]; list; advance; score.
 
 Outputs: results/E190_glomerulus_apl_site_fits/ (lock.json, profiles/, read_list.csv, identity_P3.json,
 reads_<host>_<lane>.csv, provenance_read_<host>_<lane>.json, claims/, entries/, step0*.{json,csv},
@@ -153,6 +158,29 @@ LOCAL_MAP_WIRING = 'real'
 # a1's bases beside the entry's: L0 and G on P1 and P2
 A1_BASES: Dict[str, Tuple[str, ...]] = {'L0': ('P1', 'P2'), 'G': ('P1', 'P2')}
 
+# amendment a2 (experiments/E190_a2_compartments.py): APL as the calyx's compartments, 'Z' and the partition's name;
+# the random partitions 'ZD<n>r<i>' (the units dealt at random into n equal parts, draw i); gains by compartment at four
+# sites; two identities that gate a2's reads alone; a wave of its own, kept in read_list_a2.csv
+A2_ID = 'a2'
+Z_PARTITIONS: Tuple[str, ...] = ('H2', 'Q4', 'R3', 'C12', 'K64', 'H1', 'L4')
+Z_RANDOM_SIZES: Tuple[int, ...] = (2, 3, 4, 12, 64)
+Z_RANDOM_DRAWS = 3
+Z_CONTEXTS: Tuple[str, ...] = (tuple(f'Z{p}' for p in Z_PARTITIONS)
+                               + tuple(f'ZD{n}r{i}' for n in Z_RANDOM_SIZES for i in range(1, Z_RANDOM_DRAWS + 1)))
+ALL_CONTEXTS: Tuple[str, ...] = CONTEXTS + Z_CONTEXTS
+CONTEXT_BASE.update({c: 'F' for c in Z_CONTEXTS})
+CONTEXT_WORDS.update({c: (f"the family with APL as the calyx's compartments {c[1:]} (amendment a2)" if c[1] != 'D' else
+                          f"the family with APL as the arbor's units dealt at random into {c[2:].split('r')[0]} equal "
+                          f"compartments, draw {c.split('r')[-1]} (amendment a2)") for c in Z_CONTEXTS})
+Z_SITES: Tuple[str, ...] = ('zaplbouton', 'zboutonapl', 'zaplclaw', 'zclawapl')
+A2_IDENTITIES: Tuple[str, ...] = ('Zunits', 'Zhalves')
+A2_WAVE = 'a2'
+A2_BUDGET = 1020
+A2_CAP = 3400
+A2_STEPS: Tuple[str, ...] = ('zbase', 'zlmap', 'zmap', 'zcarry', 'zfold', 'zfit', 'zguarded', 'zonT', 'zfoldc', 'zback',
+                             'zlabel', 'zperm', 'zpermT', 'zrand', 'zpanel')
+READ_LIST_A2 = 'read_list_a2.csv'
+
 # the fits (piece 2; fixed here so that the lock holds them before any read)
 STEP_SIZES: Tuple[float, ...] = (0.5, 1.0, 2.0)
 CANDIDATES: Tuple[str, ...] = ('ridge', 'free')
@@ -212,6 +240,7 @@ WAVES: Dict[str, dict] = {
 # the budgets in the lock of record, before amendment a1
 WAVES_OF_RECORD: Dict[str, int] = {'1': 304, '2': 163, '3': 504, '4': 84, '5': 396, '67': 876}
 STEP_WAVE: Dict[str, str] = {s: w for w, d in WAVES.items() for s in d['steps']}
+STEP_WAVE.update({s: A2_WAVE for s in A2_STEPS})
 
 DEFINITIONS: Dict[str, str] = {
     'base': ("the unrefitted family (E183's F) on its eight wirings; S is real, P1, P2, M1 and T is P3, P4, M2, M3; half "
@@ -548,6 +577,16 @@ def _e189():
     return E189
 
 
+def _e185():
+    from experiments import E185_glomerulus_apl_channels as E185
+    return E185
+
+
+def _a2():
+    from experiments import E190_a2_compartments as Z
+    return Z
+
+
 def _family_module():
     from experiments import E139_normalization_ladder as E139
     return E139.e136()
@@ -568,7 +607,7 @@ def _name(name: str) -> str:
 def read_tag(context: str, label: str, panel: str, wiring: str) -> str:
     """'<context>-<label>_<panel>_<wiring>' (ASCII; E183's '<arm>_<panel>_<wiring>'), e.g.
     'F-E190m-boutonapl-DM2-x2_megamat_real'."""
-    if context not in CONTEXTS:
+    if context not in ALL_CONTEXTS:
         raise ValueError(f'{context=}')
     return f'{context}-{_name(label)}_{panel}_{wiring}'
 
@@ -709,10 +748,8 @@ READ_COLUMNS: Tuple[str, ...] = ('order', 'tag', 'step', 'wave', 'cell', 'contex
                                  'point', 'listed', 'listed_host', 'listed_commit')
 
 
-def read_list() -> pd.DataFrame:
-    """read_list.csv (the folder made `fresh` first), every column as text but 'order'."""
-    fresh(out_dir())
-    p = out_dir() / READ_LIST
+def _read_list_file(name: str) -> pd.DataFrame:
+    p = out_dir() / name
     if not p.exists():
         return pd.DataFrame(columns=list(READ_COLUMNS))
     df = pd.read_csv(p, dtype=str, keep_default_na=False)
@@ -720,14 +757,29 @@ def read_list() -> pd.DataFrame:
     return df
 
 
+def read_list() -> pd.DataFrame:
+    """read_list.csv and amendment a2's read_list_a2.csv after it (the folder made `fresh` first), every column as
+    text but 'order'. a2's rows are kept in a file of their own so that a lane at an older commit, which reads
+    read_list.csv alone, never takes a read in a compartment context."""
+    fresh(out_dir())
+    main, a2 = _read_list_file(READ_LIST), _read_list_file(READ_LIST_A2)
+    if not len(a2):
+        return main
+    return pd.concat([main, a2], ignore_index=True) if len(main) else a2
+
+
 def profiles_json(entries: Mapping[str, Tuple[str, str]]) -> str:
-    """The read list's 'profiles': {site: [file name, sha256]} in SITES' order."""
-    return json.dumps({s: list(entries[s]) for s in SITES if s in entries}, sort_keys=False)
+    """The read list's 'profiles': {site: [file name, sha256]} in SITES' order (a2's compartment sites, Z_SITES,
+    after)."""
+    return json.dumps({s: list(entries[s]) for s in SITES + Z_SITES if s in entries}, sort_keys=False)
 
 
 def limits(lock: Mapping) -> Tuple[int, Dict[str, int]]:
-    """The cap and the waves' budgets in force under a lock: amendment a1's (READ_CAP, WAVES) once the lock holds it,
-    else the lock of record's (2,400; WAVES_OF_RECORD)."""
+    """The cap and the waves' budgets in force under a lock: amendment a2's (A2_CAP; WAVES and wave a2's A2_BUDGET) once
+    the lock holds it, else a1's (READ_CAP, WAVES) once it holds that, else the lock of record's (2,400;
+    WAVES_OF_RECORD)."""
+    if f'{AMENDMENT_PREFIX}{A2_ID}' in lock:
+        return A2_CAP, dict({w: int(d['budget']) for w, d in WAVES.items()}, **{A2_WAVE: A2_BUDGET})
     if f'{AMENDMENT_PREFIX}{A1_ID}' in lock:
         return READ_CAP, {w: int(d['budget']) for w, d in WAVES.items()}
     return int(lock.get('read_cap', 2400)), dict(WAVES_OF_RECORD)
@@ -735,8 +787,9 @@ def limits(lock: Mapping) -> Tuple[int, Dict[str, int]]:
 
 def append_reads(rows: Sequence[dict], cap: Optional[int] = None, budgets: Optional[Mapping[str, int]] = None
                  ) -> pd.DataFrame:
-    """Adds rows to read_list.csv (a tag already listed is kept as it is) after the last, each with its wave; refuses
-    past the cap in all or past a wave's budget (`limits`; READ_CAP and WAVES by default). Returns the list."""
+    """Adds rows to read_list.csv (a2's wave to read_list_a2.csv; a tag already listed is kept as it is) after the
+    last, each with its wave; refuses past the cap in all or past a wave's budget (`limits`; READ_CAP and WAVES by
+    default), over both files. Returns the list (both)."""
     cap = READ_CAP if cap is None else int(cap)
     budgets = {w: int(d['budget']) for w, d in WAVES.items()} if budgets is None else dict(budgets)
     old = read_list()
@@ -760,9 +813,12 @@ def append_reads(rows: Sequence[dict], cap: Optional[int] = None, budgets: Optio
     over = {w: n for w, n in per_wave.items() if n > budgets.get(w, 0)}
     if len(df) > cap or over:
         raise RuntimeError(f'the read list would pass the cap ({len(df)} of {cap}) or a wave\'s budget ({over})')
-    tmp = out_dir() / f'.{READ_LIST}.{_host()}.{os.getpid()}.tmp'
-    df.to_csv(tmp, index=False)
-    os.replace(tmp, out_dir() / READ_LIST)
+    for name, sel in ((READ_LIST, df['wave'] != A2_WAVE), (READ_LIST_A2, df['wave'] == A2_WAVE)):
+        if not any((r['wave'] == A2_WAVE) == (name == READ_LIST_A2) for r in new):
+            continue
+        tmp = out_dir() / f'.{name}.{_host()}.{os.getpid()}.tmp'
+        df[sel].to_csv(tmp, index=False)
+        os.replace(tmp, out_dir() / name)
     return df
 
 
@@ -898,7 +954,8 @@ def hold_and_run(context: str, wiring: str, panel: str, weights: Mapping[str, pd
                  label: str) -> dict:
     """A read's model held and run: in F, K0 and A1 E184's `hold_and_run_panel` (E183's `hold_and_run` on megamat) from
     the base's saved run on the panel; in L0 and G E187's `hold_and_run` (megamat only) after E187's `context_check`
-    against its lock. Returns E183's dict with 'build', 'apl_off' and 'potentials' (None under one APL)."""
+    against its lock; in L1 (and the gated couplings) `hold_and_run_coupled`; in a compartment context (a2) its
+    `hold_and_run_zone`. Returns E183's dict with 'build', 'apl_off' and 'potentials' (None under one APL)."""
     if context in LOCAL:
         if panel != PANEL:
             raise ValueError(f'{context}: megamat only')
@@ -909,6 +966,11 @@ def hold_and_run(context: str, wiring: str, panel: str, weights: Mapping[str, pd
         if panel != PANEL:
             raise ValueError(f'{context}: megamat only')
         return hold_and_run_coupled(COUPLED[context], wiring, weights, W, label)
+    if context in Z_CONTEXTS:
+        if panel != PANEL:
+            raise ValueError(f'{context}: megamat only (a panel path in a compartment context is written only if a gate '
+                             f'opens it)')
+        return _a2().hold_and_run_zone(context, wiring, weights, W, label, lock=require_lock(check_git=False))
     rr = _e184().hold_and_run_panel(CONTEXT_BASE[context], wiring, panel, weights, label)
     rr.update(build=None, apl_off=None, potentials=None)
     return rr
@@ -970,17 +1032,27 @@ def hold_and_run_coupled(coupling: str, wiring: str, weights: Mapping[str, pd.Se
                 apl_off=off, potentials=pot, seconds=round(time.time() - t0, 1), peak_rss_gb=E187._peak_rss_gb())
 
 
-def row_profiles(row: Mapping) -> Dict[str, pd.Series]:
-    """A listed read's scores by site, each file's sha256 checked against the list's."""
+def row_profiles(row: Mapping) -> Dict[str, object]:
+    """A listed read's scores by site, each file's sha256 checked against the list's: by glomerulus (a Series) at
+    SITES, gains by compartment (a2's `ZProfile`) at Z_SITES."""
     ent = json.loads(str(row.get('profiles') or '{}') or '{}')
-    return {s: load_scores(nm, s, sha) for s, (nm, sha) in ent.items()}
+    out = {}
+    for s, (nm, sha) in ent.items():
+        out[s] = _a2().load_zprofile(nm, s, sha) if s in Z_SITES else load_scores(nm, s, sha)
+    return out
 
 
 def run_read(row: Mapping) -> dict:
-    """One listed read without claiming or saving: its profiles (`row_profiles`) as raw parts (`point_weights`) through
-    `hold_and_run`; adds 'weights', 'base_weights', 'W' and 'factor_record'."""
+    """One listed read without claiming or saving: its profiles (`row_profiles`) as raw parts (`point_weights`; gains
+    by compartment a2's `zone_point_weights`) through `hold_and_run`; adds 'weights', 'base_weights', 'W' and
+    'factor_record'."""
     profs = row_profiles(row)
-    w, bw, W, rec = point_weights(str(row['context']), str(row['wiring']), profs)
+    zp = {s: v for s, v in profs.items() if s in Z_SITES}
+    if zp:
+        w, bw, W, rec = _a2().zone_point_weights(str(row['context']), str(row['wiring']),
+                                                 {s: v for s, v in profs.items() if s not in Z_SITES}, zp)
+    else:
+        w, bw, W, rec = point_weights(str(row['context']), str(row['wiring']), profs)
     rr = hold_and_run(str(row['context']), str(row['wiring']), str(row['panel']), w, W, f"E190 {row['tag']}")
     rr.update(weights=w, base_weights=bw, W=W, factor_record=rec)
     return rr
@@ -1085,7 +1157,8 @@ def identities_of_record(row: Mapping) -> Dict[str, str]:
 def read(row: Mapping, lane: str, lock: Mapping, reclaim: bool = False, done: Optional[set] = None
          ) -> Optional[dict]:
     """One listed read, claimed by mkdir of results/.../claims/<tag>/ (E134's `claim`; None if done or claimed
-    elsewhere; released on failure), refused until part I and the identities of record it stands on are exact."""
+    elsewhere; released on failure), refused until part I and the identities of record it stands on are exact (a read
+    in L1 L1's identity too; a read of wave a2 a2's two identities, under a lock that holds a2)."""
     from experiments import E134_population_baseline as B
     tag = str(row['tag'])
     if done is not None and tag in done:
@@ -1097,6 +1170,12 @@ def read(row: Mapping, lane: str, lock: Mapping, reclaim: bool = False, done: Op
         st = identity_state(lock, (L1_IDENTITY,))
         if st != 'exact':
             raise RuntimeError(f"{tag}: L1's identity (amendment a1) is {st}")
+    if str(row.get('wave', '')) == A2_WAVE or str(row['context']) in Z_CONTEXTS:
+        if f'{AMENDMENT_PREFIX}{A2_ID}' not in lock:
+            raise RuntimeError(f"{tag}: amendment a2 is not in this lane's lock")
+        st = identity_state(lock, A2_IDENTITIES)
+        if st != 'exact':
+            raise RuntimeError(f"{tag}: a2's identities are {st}")
     rec = identities_of_record(row)
     if any(v != 'exact' for v in rec.values()):
         raise RuntimeError(f'{tag}: the identities of record are {rec}')
@@ -1123,7 +1202,9 @@ def part_read(lane: str, steps: Optional[Sequence[str]] = None, cells: Optional[
     """A lane of the read list in its order (reversed with `reverse`; only `steps` and `cells` where given), by claims,
     skipping what is done or claimed elsewhere, under the committed lock and an exact part I (a failed one stops the
     lane: outcome (z)). The list is read again when the lane reaches its end, so rows listed meanwhile are taken; the
-    lane ends when none is left to it. After a read, once the memory passes `max_rss_gb`, the process exits with
+    lane ends when none is left to it. Amendment a2's reads (wave a2) are taken only once every other listed read open
+    to the lane is taken, and only under a lock that holds a2 with a2's two identities exact (a failed one, outcome
+    (y), stops a2's reads alone). After a read, once the memory passes `max_rss_gb`, the process exits with
     EXIT_RESTART. Returns the number of reads made."""
     lock = require_lock()
     st = identity_state(lock)
@@ -1143,8 +1224,13 @@ def part_read(lane: str, steps: Optional[Sequence[str]] = None, cells: Optional[
         done = set(reads_table()['tag'].astype(str))
         if identity_state(lock, (L1_IDENTITY,)) != 'exact':
             rl = rl[~rl['context'].isin(tuple(COUPLED))]
-        todo = [r for r in (rl.iloc[::-1] if reverse else rl).to_dict('records')
+        a2_rows = rl['wave'] == A2_WAVE
+        if a2_rows.any() and not a2_open(lock):
+            rl = rl[~a2_rows]
+        rows = [r for r in (rl.iloc[::-1] if reverse else rl).to_dict('records')
                 if str(r['tag']) not in done and str(r['tag']) not in tried]
+        # a2's reads behind the others, forward or from the far end
+        todo = [r for r in rows if r['wave'] != A2_WAVE] + [r for r in rows if r['wave'] == A2_WAVE]
         if not todo:
             break
         for row in todo:
@@ -1161,9 +1247,15 @@ def part_read(lane: str, steps: Optional[Sequence[str]] = None, cells: Optional[
     return n
 
 
+def a2_open(lock: Mapping) -> bool:
+    """Whether a2's reads may be taken under `lock`: it holds amendment a2 and a2's two identities are exact."""
+    return f'{AMENDMENT_PREFIX}{A2_ID}' in lock and identity_state(lock, A2_IDENTITIES) == 'exact'
+
+
 def check_listed(rl: pd.DataFrame, lock: Mapping) -> None:
-    """RuntimeError unless every listed read of step 1 is the lock's (its tag and profiles), and every listed probe
-    follows the lock's rule (its profile its site's map file at its glomerulus, in L0 or G)."""
+    """RuntimeError unless every listed read of step 1 is the lock's (its tag and profiles), every listed probe
+    follows the lock's rule (its profile its site's map file at its glomerulus, in L0 or G), and, under a lock that
+    holds a2, every a2 read its rule (`E190_a2_compartments.check_rows`)."""
     fixed = {r['tag']: r['profiles'] for r in (lock.get('reads') or {}).get('step1') or []}
     for r in rl.to_dict('records'):
         if r['step'] in ('map', 'counted'):
@@ -1176,6 +1268,9 @@ def check_listed(rl: pd.DataFrame, lock: Mapping) -> None:
             if r['context'] not in LOCAL or list(got) != [r['site']] or \
                     got[r['site']][0] != map_label(r['site'], r['glomerulus']):
                 raise RuntimeError(f"{r['tag']}: a probe that is not its site's map file in a local context")
+        elif r['step'] in A2_STEPS:
+            if f'{AMENDMENT_PREFIX}{A2_ID}' in lock:
+                _a2().check_rows([r], lock)
 
 
 def part_list(log=print) -> pd.DataFrame:
@@ -1188,7 +1283,8 @@ def part_list(log=print) -> pd.DataFrame:
     rl['state'] = ['done' if t in done else 'claimed' if t in claims else 'open' for t in rl['tag']]
     if len(rl):
         log(rl.groupby(['wave', 'step', 'state']).size().to_string())
-        log(f'{len(rl)} reads listed of the cap {READ_CAP}')
+        cap, _ = limits(require_lock(check_git=False))
+        log(f'{len(rl)} reads listed of the cap {cap}')
     else:
         log('E190: no reads listed')
     return rl
@@ -1309,7 +1405,8 @@ def part_identity(which: Sequence[str] = IDENTITIES, write: bool = True) -> dict
     rec = dict(old) if old.get('lock_sha256') in (_lock_chain(lock) | shared_chain()) else {}
     rec.update(wiring=IDENTITY_WIRING, lock_sha256=lock['sha256'])
     fns = dict(zero=identity_zero, sparse=identity_sparse, L0=lambda: identity_context('L0'),
-               G=lambda: identity_context('G'), L1=identity_coupled)
+               G=lambda: identity_context('G'), L1=identity_coupled, Zunits=lambda: _a2().identity_units(),
+               Zhalves=lambda: _a2().identity_halves())
     for k in which:
         t0 = time.time()
         r = dict(host=_host(), time=_now(), threads=os.environ.get('OMP_NUM_THREADS'), lock_sha256=lock['sha256'],
@@ -1323,7 +1420,8 @@ def part_identity(which: Sequence[str] = IDENTITIES, write: bool = True) -> dict
         print(f"E190 identity {k} on {IDENTITY_WIRING}: exact {r.get('exact')}, differ {r.get('differ')}, hold "
               f"x{r.get('thr_factor')} / x{r.get('apl_factor')}, {r['seconds_total']:.0f} s"
               f"{', ' + r['error'] if 'error' in r else ''}", flush=True)
-        rec['exact'] = {x: (rec.get(x) or {}).get('exact') for x in IDENTITIES + (L1_IDENTITY,) if x in rec}
+        rec['exact'] = {x: (rec.get(x) or {}).get('exact') for x in IDENTITIES + (L1_IDENTITY,) + A2_IDENTITIES
+                        if x in rec}
         if write:
             _write_json(identity_path(), rec)
     return rec
@@ -1740,8 +1838,9 @@ def lock_step1_rows(lock: Mapping) -> List[dict]:
 
 def part_plan(log=print) -> dict:
     """Lists step 1's reads as the lock holds them (the profile files checked against it) and, for every site whose map
-    is complete (APL->bouton's on hand), its probes, with the context bases where none is saved; refuses a read beyond
-    the cap or a wave's budget. Returns what it listed."""
+    is complete (APL->bouton's on hand), its probes, with the context bases where none is saved; a1's reads and a2's
+    first reads as the lock holds them (a2's in read_list_a2.csv; its lanes wait on a2's identities); refuses a read
+    beyond the cap or a wave's budget. Returns what it listed."""
     lock = require_lock()
     cap, budgets = limits(lock)
     rl = append_reads(lock_step1_rows(lock), cap, budgets)
@@ -1769,6 +1868,8 @@ def part_plan(log=print) -> dict:
         rows_a1 = [dict(r) for r in a1['reads']['listed']]
         check_a1_rows(rows_a1)
         rl = append_reads(rows_a1, cap, budgets)
+    if f'{AMENDMENT_PREFIX}{A2_ID}' in lock:
+        rl = append_reads(_a2().plan_rows(lock), cap, budgets)
     if probes:
         _write_json(out_dir() / 'probes.json', dict(sites=probes, lock_sha256=lock['sha256'], **_commits()))
     log(f'E190 plan: {n1} reads after step 1, {len(rl)} listed in all; probes listed at {sorted(probes)}')
@@ -2006,6 +2107,8 @@ def part_step0(log=print, parts: Sequence[str] = ('guard', 'folds', 'cells', 'ma
             log(f"E190 step 0 cell {site}: linear fall where fitted {rec['true']['fall_linear']:.4f}, on odors left out "
                 f"{rec['true']['fall_loo']:.4f}; permutations' median {rec['summary']['perm_fall_linear_median']:.4f} "
                 f"/ {rec['summary']['perm_fall_loo_median']:.4f}")
+    if 'a2' in parts:
+        out['a2'] = _a2().part_step0_a2(lock, log)
     if 'map' in parts:
         tab, summ = map_check(log)
         _write_csv(tab, 'step0_map_check.csv')
@@ -2417,7 +2520,8 @@ def map_key(cell: str, context: str = BASE) -> str:
 
 def context_base_run(ctx: str, wiring: str):
     """A context's base run on megamat (every score 0): the family's saved run under one APL; in L0 and G E187's saved
-    base read, else this experiment's base read ('<ctx>-base'); in L1 E162's saved U1 read; None while missing."""
+    base read, else this experiment's base read ('<ctx>-base'); in L1 E162's saved U1 read, else this experiment's (a2,
+    on P1, P2 and M1); in a compartment context its base read (a2); None while missing."""
     if ctx == BASE:
         return _megamat_runs(BASE, [wiring])[wiring]
     if ctx in LOCAL:
@@ -2425,8 +2529,11 @@ def context_base_run(ctx: str, wiring: str):
         return r if r is not None else load_run(read_tag(ctx, 'base', PANEL, wiring))
     if ctx in COUPLED:
         E162 = _e162()
-        return E162.load_variant_run(SimpleNamespace(arm=E162.arm_name(COUPLED[ctx]), panel=PANEL, wiring=wiring,
-                                                     half=None))
+        r = E162.load_variant_run(SimpleNamespace(arm=E162.arm_name(COUPLED[ctx]), panel=PANEL, wiring=wiring,
+                                                  half=None))
+        return r if r is not None else load_run(read_tag(ctx, 'base', PANEL, wiring))
+    if ctx in Z_CONTEXTS:
+        return load_run(read_tag(ctx, 'base', PANEL, wiring))
     if ctx in ('K0', 'A1'):
         try:
             return _e171().start_of(CONTEXT_BASE[ctx], wiring, PANEL)[1]
@@ -2802,6 +2909,8 @@ def row_gains(row: Mapping) -> np.ndarray:
     g = np.zeros(len(gain_index()))
     idx = {k: i for i, k in enumerate(gain_index())}
     for site, (nm, sha) in json.loads(str(row.get('profiles') or '{}') or '{}').items():
+        if site not in SITES:
+            continue
         p = profiles_dir() / f'{nm}.csv'
         if _sha256_file(p) != sha:
             raise RuntimeError(f"{p.name} is not the read list's")
@@ -4360,12 +4469,14 @@ def write_piece2_amendment() -> dict:
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--part', required=True,
-                    choices=('lock', 'amend-p2', 'amend-a1', 'step0', 'identity', 'plan', 'list', 'read', 'advance',
-                             'score', 'variants'))
-    ap.add_argument('--which', nargs='*', default=list(IDENTITIES), choices=IDENTITIES + (L1_IDENTITY,),
-                    help="--part identity: which (L1: amendment a1's fifth, which gates L1's reads alone)")
+                    choices=('lock', 'amend-p2', 'amend-a1', 'amend-a2', 'step0', 'identity', 'plan', 'list', 'read',
+                             'advance', 'score', 'variants'))
+    ap.add_argument('--which', nargs='*', default=list(IDENTITIES), choices=IDENTITIES + (L1_IDENTITY,) + A2_IDENTITIES,
+                    help="--part identity: which (L1: amendment a1's fifth, which gates L1's reads alone; Zunits and "
+                         "Zhalves: amendment a2's two, which gate a2's reads alone)")
     ap.add_argument('--step0', nargs='*', default=['guard', 'folds', 'cells', 'map'],
-                    choices=('guard', 'folds', 'cells', 'map'), help='--part step0: which parts')
+                    choices=('guard', 'folds', 'cells', 'map', 'a2'),
+                    help="--part step0: which parts (a2: amendment a2's partitions' tables)")
     ap.add_argument('--steps', nargs='*', default=None, help="--part read: only these steps of the read list")
     ap.add_argument('--cells', nargs='*', default=None, help="--part read: only these cells")
     ap.add_argument('--lane', default=None)
@@ -4383,6 +4494,9 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     elif a.part == 'amend-a1':
         write_a1_amendment()
         print(f'{LOCK_COPY.name}: sha256 {_sha256_file(LOCK_COPY)} (commit it before any read of a1)', flush=True)
+    elif a.part == 'amend-a2':
+        _a2().write_a2_amendment()
+        print(f'{LOCK_COPY.name}: sha256 {_sha256_file(LOCK_COPY)} (commit it before any read of a2)', flush=True)
     elif a.part == 'step0':
         part_step0(parts=a.step0)
     elif a.part == 'identity':
@@ -4392,7 +4506,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
             raise SystemExit(f"part I on {IDENTITY_WIRING} is not exact for {bad}: "
                              f"{[(rec.get(k) or {}).get('differ') for k in bad]}")
     elif a.part == 'plan':
-        part_plan()
+        with advance_guard():
+            part_plan()
     elif a.part == 'list':
         part_list()
     elif a.part == 'read':
