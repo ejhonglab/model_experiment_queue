@@ -3139,5 +3139,1725 @@
  "al_analysis_dirty": false,
  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
  "hong2p_dirty": false,
- "previous_lock_sha256": "c9ae865a503276228f8ddb7d72d978986dc230a27c12c880ea7ef815ce0157e9"
+ "previous_lock_sha256": "c9ae865a503276228f8ddb7d72d978986dc230a27c12c880ea7ef815ce0157e9",
+ "amendment_a1": {
+  "id": "a1",
+  "words": "P2's 48 panel reads at the fitted model, each from E136's saved A1 run on its panel and wiring; three identities on P3 gate them alone; the lock's open points ruled; five readings of classes or letters changed",
+  "text": {
+   "source": "experiment_priorities.md",
+   "text": "*Amendment a1 (viki, 2026-12-20 02:19; planned from 02:03 with step 0 and part I on hand and no read seen; the 128 listed reads run since 02:13, and none is scored before a1 is in the lock; planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-20 02:03).* P2's 48 panel reads at the fitted model are read as the entry lists them. Each starts from the fitted model's own saved run on that panel. The lock's open points are settled, and five readings of classes or letters change.\n\n   - **Why the entry's path stops.** The entry's hold is the panel path of the per-glomerulus gains fitted on megamat's stages (E184's `hold_and_run_panel`). Its start is `start_of` of the oracle co-responder experiment (E171), which starts the fitted model on megamat only. So all 48 reads are refused; nothing else of the entry is touched.\n   - **What is on hand.** The best family fitted to all megamat stages at once (E136) saved the fitted model's reads on the three panels and eight wirings: 24 runs, A1_<panel>_<wiring>. The score already takes them as the base of P2's panel classes.\n\n   *The fitted model's panel path* (one new function in E192's script):\n\n   | step | what | whose |\n   |---|---|---|\n   | start | the fitted model's saved read on that panel and wiring: its APL-on parameters and its two response counts | E136's A1_<panel>_<wiring>, named in the lock |\n   | model | the fitted model on the panel's input at the start's parameters, with its PN stage on that input | E134's `build_family` with E171's `base_kws('A1', wiring, panel)`, as E184 builds it |\n   | weights | the point's profiles on the fitted model's four APL weight arrays, set in place | E190's `point_weights` in context A1, unchanged |\n   | hold | the start run's two response counts: the threshold with APL off, then the tied APL scales | E161's `hold_arm`, the lock's form and brackets |\n   | run | APL on and off with every stage saved, equal to the hold's outputs | E134's `run_stages` |\n\n   - **Only the start differs from E184's panel path.** Every other step is that function's.\n   - **A start is refused** unless the saved run's arm, panel and wiring are the read's, and its coordinates are the fitted ones that `base_kws` reads now.\n   - **The hold is the entry's:** each read holds its base's two response counts on that panel. A hold that ends at a bound gives no class.\n\n   *Identities added,* on P3, gating a1's reads alone:\n   - **Three reads.** With every score 0 at all five sites, the fitted model through the new path returns its saved run on validation2, on the mixtures and on the APL16 input. Each must show 0 differing spike counts and responses with APL on and off. The hold's factors and parameters are given beside.\n   - **If one fails,** P2's panel reads are dropped and the score says so. It is not outcome (z): no other read uses this path. The letters then read the family's pairs alone.\n   - **The planner's estimate:** 9 in 10 that all three are exact. The same hold returned the family's three panel runs in part I.\n\n   *Reads and the budget.*\n\n   | part | entry | after a1 |\n   |---|---:|---:|\n   | part I | 5 | 8 |\n   | P1, P3 and part D | 120 | 120 |\n   | P2 | 56 | 56: megamat on S 8 (listed 02:10); the panels 48 (a1's list) |\n   | gated | 80 | 77 |\n   | in all | 261 | 261 |\n\n   - **a1's rows** are the lock's 48 stopped rows with their tags, in a list of their own (read_list_a1.csv). Their order is the entry's: the APL16 input, validation2, the mixtures; J then B; S then T.\n   - **They wait on** part I, a1 in the committed lock, and a1's three identities.\n   - **The gated allowance gives up three reads.** Each gate keeps its own limit (32 and 48). An arm is listed whole with its base. One that would pass 77 is not listed, and the score names it.\n   - **Expected:** about 188 reads in all (185 before). The 51 reads that a1 opens should take under an hour on the lanes now running.\n\n   *What the classes and letters read.*\n   - **A pair** is a point at a base: J and B, each at the family and at the fitted model.\n   - **\"Pays\", \"keeps the panels\" and \"carries\" at the fitted model:** the pair's 24 panel reads against the fitted model's saved run on the same panel and wiring. The bars are the entry's, with the four bands on each APL16 read.\n   - **\"Adds to the fitted model and keeps its panels\":** megamat on the eight wirings below the fitted model's by more than the bar, no megamat stage worse beyond its spread, and no panel paying. Megamat is P2's 8 reads on S and E190's saved reads on T.\n   - **Letters (a), (b) and (c)** read all four pairs. Letter (d) compares a point's panel class at the two bases.\n   - **Under (a) or (b)** the score gives the pair's megamat class beside: \"improves by rule 3\" at the family, \"adds to the fitted model and keeps its panels\" at the fitted model. \"By rule 3 as written it improves\" is said of a pair only where that class holds.\n\n   *Readings that change a class or a letter.*\n   - **\"By glomerulus on other odors\" needs both panels.** The point must beat both draws on validation2 and on the APL16 somata with APL on, each by more than 0.020 and twice the standard error. The lock had any one panel. The APL16 input holds 12 of megamat's odors, so alone it does not test other odors. APL off is given beside.\n   - **Letter (e) reads validation2.** It turns where a point fails to beat one of its draws there, outside a near-tie.\n   - **Letter (b)** is a pair that keeps the panels firmly and does not carry firmly. The code asked that it not carry at all, so a carry inside its noise gave no letter.\n   - **A near-tie turns no letter, from (a) to (i).** The code applied this to (a), (b) and (c) only. If it leaves none of the three, the score gives no first letter and names the near-ties. The entry then neither closes the line nor carries it. The gates read the classes as they are.\n   - **At the fitted model the guard is against the fitted model.** For a fitted-model pair, and for part D's arms at the fitted model and at the cell, \"inside the guard\" and \"holds\" read E139's class with the fitted model in the family's place, on strength and over all views. The gate to the panels keeps the lock's rule.\n\n   *The bases of record* (KC-soma strength error, one-fly units, mean of the eight wirings, lower is better; step 0):\n\n   | panel | bar | the family | the fitted model |\n   |---|---:|---:|---:|\n   | validation2 | 0.038 | 1.107 | 1.072 |\n   | control mixtures | 0.027 | 0.748 | 0.741 |\n   | APL16 somata, APL on | 0.051 | 1.049 | 1.092 |\n   | APL16 somata, APL off | 0.090 | 1.161 | 1.134 |\n\n   - **A pair is read against its own base.** On the APL16 somata with APL on, the fitted model stands 0.043 above the family, inside the bar. So the note gives each fitted-model pair's panel errors beside the family's too.\n   - **On S the fitted model is on its fit's own wirings.** The held-out reading stays T against the held-out half: J 0.903 and B 0.905 against the fitted model's 0.934 (\u22120.031 and \u22120.029; bar 0.020; the flies 0.856; lower is better).\n\n   *Part D's gated panel reads.*\n   - **At the fitted model without the breadth weighting (D2's context):** the same start and build, with E191's arm, hold and claw reader. A gain arm's base on a panel is the linear read at exponent 0 from the same start. A linear arm's base is the fitted model's saved run.\n   - **One identity on that gate,** counted in its reads: the fitted model's own weights with linear APL return the saved APL16 run on P3.\n   - **Coded only if a gate names such an arm.** Until then the gate refuses it and says so.\n   - **At the cell at 3141** the panel reads stay refused. E174 saved that cell on megamat only, so no start exists. An arm of the cell that passes the guard is named \"panels not read\", and its panels come by a further amendment.\n\n   *Step 0 stands as read.* \"The curve rises\" is false for both points under the lock's one shuffle, and a1 changes nothing in it.\n   - **J:** the first-order share kept is 0.449 at 16 training odors and 0.327 at 9. The rise is 0.122, under the 0.15 asked.\n   - **B:** \u22121.75 at 16, where 0.25 is asked.\n   - **The level is not the simulated one.** At 13 training odors the first-order shares are 0.60 and 0.96, where E190's simulated folds kept \u22120.04 and \u22120.34. The note says so wherever (f) is discussed.\n\n   *Limits and realism.*\n   - **Limits.** No fit, no search, no input factor, no olfsysm change, no panel in a loss. E136's runs are read, and no file of another experiment changes.\n   - **Realism.** The four bands and the APL-effect statistics are given for each of the 16 added APL16 reads, with any flag posted as \"Realism flag:\". The holds keep the fitted model's two counts. Its APL16 runs read 0.067 to 0.070 with APL on (the control flies' 0.068) and an APL-off / APL-on ratio of 2.08 to 2.46 (the flies' 2.28).\n   - **Concentrations.** As for every APL16 read, the model input for paa, euc and -aPine is the ORN data within 1 log10 unit of the flies' concentrations.\n   - **No word is needed.** a1 restores reads the entry lists, inside its budget, and displaces nothing.\n\n   *The open points, as ruled in amendment a1 (one row per id of the lock's open_points):*\n\n   | id | ruling | the reading to use |\n   |---|---|---|\n   | order | confirmed | a1's rows follow: its three identities, then the 48 in the entry's order |\n   | p2_panels | replaced | a1's path: E184's steps from E136's saved A1 run on that panel, three identities on P3 |\n   | cell_identity | confirmed | C3141 gates D3 alone; a failure drops D3 and is not (z). It was exact at 02:09, so D3 is read |\n   | cell_path | confirmed | as chosen; the identity returned E174's saved read with 0 differing counts |\n   | lies_under | confirmed for the gate | letter (i) turns only outside a near-tie on both halves (changes (i)) |\n   | one_choice | confirmed | the five gain arms as one choice, each against its own context's linear base |\n   | by_glomerulus | replaced | the bar 0.020 with twice the standard error stays; the class needs validation2 and the APL16 somata with APL on, both; APL off beside; (e) reads validation2 (changes the class and (e)) |\n   | curve | confirmed | one shuffle, seed 192, as computed before a1; (f) stays false for J and B; no further shuffle is read |\n   | panel_class_d | replaced in part | (d) turns only where the two classes differ and neither rests on a near-tie (changes (d)) |\n   | adds_fitted_d | confirmed | E184's rule against the fitted model's own runs on T |\n   | letter_pairs | replaced in part | all four pairs once P2's panels are read; (b) is \"keeps firmly, does not carry firmly\"; no first letter while a listed panel read of part P is open; a pair with no class, or one that neither pays nor keeps, is named beside (changes (b)) |\n   | near_tie_letters | confirmed and widened | it holds for every letter from (a) to (i); with none of (a), (b), (c) left, no first letter is given and the near-ties are named |\n   | rule_3_and_fitted | confirmed as the lock words it | the views count at the fitted model too, which the code does not yet do; the same guard reads (h) \"inside the guard\" and (i) \"holds\" (changes those clauses) |\n   | gated_s_bases | confirmed | as chosen; the note says the fitted model's S runs are its fit's own wirings |\n",
+   "sha256": "8ccb421de3f40887b9c123c6a107938dec606c7941e399f676fb3ee30ee011bd"
+  },
+  "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-20 02:03",
+  "planner_note": {
+   "path": "notes/E192_amendment_a1_planner.md",
+   "sha256": "cbec3ae5a8ffb43569c40f58b9e96c5862eae577843d2af60ad0c6258dd1b90e"
+  },
+  "replaces_stopped": "P2_panels",
+  "path": {
+   "function": "hold_and_run_fitted_panel",
+   "start": "fitted_panel_start",
+   "steps": [
+    {
+     "step": "start",
+     "what": "the fitted model's saved read on that panel and wiring: its APL-on parameters and its two response counts",
+     "whose": "E136's A1_<panel>_<wiring>, named in the lock"
+    },
+    {
+     "step": "model",
+     "what": "the fitted model on the panel's input at the start's parameters, with its PN stage on that input",
+     "whose": "E134's `build_family` with E171's `base_kws('A1', wiring, panel)`, as E184 builds it"
+    },
+    {
+     "step": "weights",
+     "what": "the point's profiles on the fitted model's four APL weight arrays, set in place",
+     "whose": "E190's `point_weights` in context A1, unchanged"
+    },
+    {
+     "step": "hold",
+     "what": "the start run's two response counts: the threshold with APL off, then the tied APL scales",
+     "whose": "E161's `hold_arm`, the lock's form and brackets"
+    },
+    {
+     "step": "run",
+     "what": "APL on and off with every stage saved, equal to the hold's outputs",
+     "whose": "E134's `run_stages`"
+    }
+   ],
+   "rules": [
+    "Only the start differs from E184's panel path. Every other step is that function's (`hold_and_run_fitted_panel`: E184's `hold_and_run_panel` from its `read_targets` line on; E191's `build_panel('A1', ...)` the build).",
+    "A start is refused unless the saved run's arm, panel and wiring are the read's, and its coordinates are the fitted ones that `base_kws` reads now (E136's `fitted_z('A1')`; `fitted_panel_start`).",
+    "The hold is the entry's: each read holds its base's two response counts on that panel. A hold that ends at a bound gives no class."
+   ]
+  },
+  "starts": [
+   {
+    "tag": "A1_apl16_real",
+    "panel": "apl16",
+    "wiring": "real",
+    "run_json": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_apl16_real_run.json",
+    "run_json_sha256": "46abd8587ddbcf6ea294083a31a75ac4ef918ccff71c26491b8f1f7b6242d1e3",
+    "params": {
+     "fixed_thr": 104.46521795628556,
+     "wAPLKC_scale": 0.37634294397642887,
+     "wKCAPL_scale": 0.00021728807388939398,
+     "wAPLPN_scale": 0.05828681716754557,
+     "wPNAPL_scale": 0.0026873960581001175,
+     "wKCKC_scale": 85.57494830469878
+    },
+    "params_off": {
+     "fixed_thr": 104.46521795628556,
+     "wAPLKC_scale": 0.0,
+     "wKCAPL_scale": 0.00011412497077306786,
+     "wAPLPN_scale": 0.0,
+     "wPNAPL_scale": 0.0014114856425228956,
+     "wKCKC_scale": 85.57494830469878
+    },
+    "counts": {
+     "off": 4065,
+     "on": 1852
+    },
+    "size": 27712,
+    "coordinates": {
+     "aplpn": -1.8640963510369546,
+     "kckc": 1.1748794887777576,
+     "inhadd": 3.477822174445807,
+     "inhsc": 0.08950048164176685
+    }
+   },
+   {
+    "tag": "A1_apl16_P1",
+    "panel": "apl16",
+    "wiring": "P1",
+    "run_json": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_apl16_P1_run.json",
+    "run_json_sha256": "b69168e715b3eac61835476357b298edd44e8fcecb68e7e2fdf2322f0187c784",
+    "params": {
+     "fixed_thr": 104.23412732454592,
+     "wAPLKC_scale": 0.4305348323168475,
+     "wKCAPL_scale": 0.00024857669302347734,
+     "wAPLPN_scale": 0.05546778835203652,
+     "wPNAPL_scale": 0.001170352021620088,
+     "wKCKC_scale": 133.30183865877663
+    },
+    "params_off": {
+     "fixed_thr": 104.23412732454592,
+     "wAPLKC_scale": 0.0,
+     "wKCAPL_scale": 0.00016253170959167683,
+     "wAPLPN_scale": 0.0,
+     "wPNAPL_scale": 0.000765233910646733,
+     "wKCKC_scale": 133.30183865877663
+    },
+    "counts": {
+     "off": 4135,
+     "on": 1910
+    },
+    "size": 27712,
+    "coordinates": {
+     "aplpn": -1.8640963510369546,
+     "kckc": 1.1748794887777576,
+     "inhadd": 3.477822174445807,
+     "inhsc": 0.08950048164176685
+    }
+   },
+   {
+    "tag": "A1_apl16_P2",
+    "panel": "apl16",
+    "wiring": "P2",
+    "run_json": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_apl16_P2_run.json",
+    "run_json_sha256": "7579c87495e89d614b4b7f2baa15bc8cc701a2e8b43863a4b1e3c1e8005accaf",
+    "params": {
+     "fixed_thr": 93.08297957072061,
+     "wAPLKC_scale": 0.7756271770875647,
+     "wKCAPL_scale": 0.00044782169577792697,
+     "wAPLPN_scale": 0.05054621735045193,
+     "wPNAPL_scale": 0.00210843993700368,
+     "wKCKC_scale": 74.15951547657303
+    },
+    "params_off": {
+     "fixed_thr": 93.08297957072061,
+     "wAPLKC_scale": 0.0,
+     "wKCAPL_scale": 0.00021058018981731189,
+     "wAPLPN_scale": 0.0,
+     "wPNAPL_scale": 0.000991456390654221,
+     "wKCKC_scale": 74.15951547657303
+    },
+    "counts": {
+     "off": 4632,
+     "on": 1886
+    },
+    "size": 27712,
+    "coordinates": {
+     "aplpn": -1.8640963510369546,
+     "kckc": 1.1748794887777576,
+     "inhadd": 3.477822174445807,
+     "inhsc": 0.08950048164176685
+    }
+   },
+   {
+    "tag": "A1_apl16_M1",
+    "panel": "apl16",
+    "wiring": "M1",
+    "run_json": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_apl16_M1_run.json",
+    "run_json_sha256": "437ae1902a8580e9f92edfa240d64a222a87ab692d8aaed113e5ad9b4c1bafd3",
+    "params": {
+     "fixed_thr": 107.40459389240593,
+     "wAPLKC_scale": 0.5024475139686277,
+     "wKCAPL_scale": 0.0002900967170719569,
+     "wAPLPN_scale": 0.05637927684268115,
+     "wPNAPL_scale": 0.0013658371392781434,
+     "wKCKC_scale": 111.38047906411728
+    },
+    "params_off": {
+     "fixed_thr": 107.40459389240593,
+     "wAPLKC_scale": 0.0,
+     "wKCAPL_scale": 0.00014403737465702333,
+     "wAPLPN_scale": 0.0,
+     "wPNAPL_scale": 0.0006781586421809962,
+     "wKCKC_scale": 111.38047906411728
+    },
+    "counts": {
+     "off": 4062,
+     "on": 1895
+    },
+    "size": 27712,
+    "coordinates": {
+     "aplpn": -1.8640963510369546,
+     "kckc": 1.1748794887777576,
+     "inhadd": 3.477822174445807,
+     "inhsc": 0.08950048164176685
+    }
+   },
+   {
+    "tag": "A1_apl16_P3",
+    "panel": "apl16",
+    "wiring": "P3",
+    "run_json": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_apl16_P3_run.json",
+    "run_json_sha256": "f5ea2405d292b7d468e289fa7cc135ec70fceb5470d0f6939d48e9c9d6b1b3f9",
+    "params": {
+     "fixed_thr": 95.59495505364613,
+     "wAPLKC_scale": 0.6060087171040268,
+     "wKCAPL_scale": 0.00034988955952871013,
+     "wAPLPN_scale": 0.05631798231539631,
+     "wPNAPL_scale": 0.0016473545784100512,
+     "wKCKC_scale": 138.26321373942744
+    },
+    "params_off": {
+     "fixed_thr": 95.59495505364613,
+     "wAPLKC_scale": 0.0,
+     "wKCAPL_scale": 0.00018563519210138416,
+     "wAPLPN_scale": 0.0,
+     "wPNAPL_scale": 0.0008740100277189083,
+     "wKCKC_scale": 138.26321373942744
+    },
+    "counts": {
+     "off": 4257,
+     "on": 1931
+    },
+    "size": 27712,
+    "coordinates": {
+     "aplpn": -1.8640963510369546,
+     "kckc": 1.1748794887777576,
+     "inhadd": 3.477822174445807,
+     "inhsc": 0.08950048164176685
+    }
+   },
+   {
+    "tag": "A1_apl16_P4",
+    "panel": "apl16",
+    "wiring": "P4",
+    "run_json": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_apl16_P4_run.json",
+    "run_json_sha256": "2f5b1ded7f3b474d01dcbe232f9343f358e3873744d0c8f9f3ba57ee9d02805a",
+    "params": {
+     "fixed_thr": 106.33602068847813,
+     "wAPLKC_scale": 0.42483007957370145,
+     "wKCAPL_scale": 0.00024528295587396227,
+     "wAPLPN_scale": 0.05814385320914808,
+     "wPNAPL_scale": 0.0011548444055002583,
+     "wKCKC_scale": 149.1465808159351
+    },
+    "params_off": {
+     "fixed_thr": 106.33602068847813,
+     "wAPLKC_scale": 0.0,
+     "wKCAPL_scale": 0.00014970094649609684,
+     "wAPLPN_scale": 0.0,
+     "wPNAPL_scale": 0.0007048239448318836,
+     "wKCKC_scale": 149.1465808159351
+    },
+    "counts": {
+     "off": 3961,
+     "on": 1900
+    },
+    "size": 27712,
+    "coordinates": {
+     "aplpn": -1.8640963510369546,
+     "kckc": 1.1748794887777576,
+     "inhadd": 3.477822174445807,
+     "inhsc": 0.08950048164176685
+    }
+   },
+   {
+    "tag": "A1_apl16_M2",
+    "panel": "apl16",
+    "wiring": "M2",
+    "run_json": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_apl16_M2_run.json",
+    "run_json_sha256": "e1eb7f694fa50858d1857a1d37daf7f176b0761ee4ac6f61e35c25f09b2427b9",
+    "params": {
+     "fixed_thr": 110.5128858816344,
+     "wAPLKC_scale": 0.5102385703954658,
+     "wKCAPL_scale": 0.0002945950175493462,
+     "wAPLPN_scale": 0.05544790573630561,
+     "wPNAPL_scale": 0.0013870160961363866,
+     "wKCKC_scale": 82.64758445256003
+    },
+    "params_off": {
+     "fixed_thr": 110.5128858816344,
+     "wAPLKC_scale": 0.0,
+     "wKCAPL_scale": 0.00013391346085038408,
+     "wAPLPN_scale": 0.0,
+     "wPNAPL_scale": 0.00063049309942148,
+     "wKCKC_scale": 82.64758445256003
+    },
+    "counts": {
+     "off": 4081,
+     "on": 1892
+    },
+    "size": 27712,
+    "coordinates": {
+     "aplpn": -1.8640963510369546,
+     "kckc": 1.1748794887777576,
+     "inhadd": 3.477822174445807,
+     "inhsc": 0.08950048164176685
+    }
+   },
+   {
+    "tag": "A1_apl16_M3",
+    "panel": "apl16",
+    "wiring": "M3",
+    "run_json": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_apl16_M3_run.json",
+    "run_json_sha256": "e04668d871563184e09b3be80796cea17046b93a0549cf5fe20e0388ccb0025f",
+    "params": {
+     "fixed_thr": 107.49588949612628,
+     "wAPLKC_scale": 0.48434693639390186,
+     "wKCAPL_scale": 0.0002796460371789282,
+     "wAPLPN_scale": 0.05563477527189616,
+     "wPNAPL_scale": 0.0013166331121774507,
+     "wKCKC_scale": 80.36407980624138
+    },
+    "params_off": {
+     "fixed_thr": 107.49588949612628,
+     "wAPLKC_scale": 0.0,
+     "wKCAPL_scale": 0.00013416776818911237,
+     "wAPLPN_scale": 0.0,
+     "wPNAPL_scale": 0.0006316904325438609,
+     "wKCKC_scale": 80.36407980624138
+    },
+    "counts": {
+     "off": 4141,
+     "on": 1910
+    },
+    "size": 27712,
+    "coordinates": {
+     "aplpn": -1.8640963510369546,
+     "kckc": 1.1748794887777576,
+     "inhadd": 3.477822174445807,
+     "inhsc": 0.08950048164176685
+    }
+   },
+   {
+    "tag": "A1_validation2_real",
+    "panel": "validation2",
+    "wiring": "real",
+    "run_json": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_validation2_real_run.json",
+    "run_json_sha256": "3f255147c25fe6c9e8db440d7ce7676d6c1e61014fdf7e035f3fad02b8a0b01d",
+    "params": {
+     "fixed_thr": 136.8404154645007,
+     "wAPLKC_scale": 0.32148125290321006,
+     "wKCAPL_scale": 0.00018561273262310127,
+     "wAPLPN_scale": 0.05828681716754557,
+     "wPNAPL_scale": 0.002295638766803303,
+     "wKCKC_scale": 85.57494830469878
+    },
+    "params_off": {
+     "fixed_thr": 136.8404154645007,
+     "wAPLKC_scale": 0.0,
+     "wKCAPL_scale": 0.00011412497077306786,
+     "wAPLPN_scale": 0.0,
+     "wPNAPL_scale": 0.0014114856425228956,
+     "wKCKC_scale": 85.57494830469878
+    },
+    "counts": {
+     "off": 4217,
+     "on": 1921
+    },
+    "size": 38104,
+    "coordinates": {
+     "aplpn": -1.8640963510369546,
+     "kckc": 1.1748794887777576,
+     "inhadd": 3.477822174445807,
+     "inhsc": 0.08950048164176685
+    }
+   },
+   {
+    "tag": "A1_validation2_P1",
+    "panel": "validation2",
+    "wiring": "P1",
+    "run_json": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_validation2_P1_run.json",
+    "run_json_sha256": "bd19f9fc35ff20e31284ab3a85ebde1346aae07fff8bbcab542e6c8c6acb668c",
+    "params": {
+     "fixed_thr": 137.42282079356553,
+     "wAPLKC_scale": 0.3737637310779374,
+     "wKCAPL_scale": 0.00021579892094559874,
+     "wAPLPN_scale": 0.05546778835203652,
+     "wPNAPL_scale": 0.0010160272884805874,
+     "wKCKC_scale": 133.30183865877663
+    },
+    "params_off": {
+     "fixed_thr": 137.42282079356553,
+     "wAPLKC_scale": 0.0,
+     "wKCAPL_scale": 0.00016253170959167683,
+     "wAPLPN_scale": 0.0,
+     "wPNAPL_scale": 0.000765233910646733,
+     "wKCKC_scale": 133.30183865877663
+    },
+    "counts": {
+     "off": 4162,
+     "on": 1921
+    },
+    "size": 38104,
+    "coordinates": {
+     "aplpn": -1.8640963510369546,
+     "kckc": 1.1748794887777576,
+     "inhadd": 3.477822174445807,
+     "inhsc": 0.08950048164176685
+    }
+   },
+   {
+    "tag": "A1_validation2_P2",
+    "panel": "validation2",
+    "wiring": "P2",
+    "run_json": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_validation2_P2_run.json",
+    "run_json_sha256": "828fc083da115019e8ba5006566b33d7253b56d645520239b1d836066e5ce696",
+    "params": {
+     "fixed_thr": 126.51995764161347,
+     "wAPLKC_scale": 0.6128247049400464,
+     "wKCAPL_scale": 0.00035382488737869064,
+     "wAPLPN_scale": 0.05054621735045193,
+     "wPNAPL_scale": 0.0016658829402160281,
+     "wKCKC_scale": 74.15951547657303
+    },
+    "params_off": {
+     "fixed_thr": 126.51995764161347,
+     "wAPLKC_scale": 0.0,
+     "wKCAPL_scale": 0.00021058018981731189,
+     "wAPLPN_scale": 0.0,
+     "wPNAPL_scale": 0.000991456390654221,
+     "wKCKC_scale": 74.15951547657303
+    },
+    "counts": {
+     "off": 4716,
+     "on": 1921
+    },
+    "size": 38104,
+    "coordinates": {
+     "aplpn": -1.8640963510369546,
+     "kckc": 1.1748794887777576,
+     "inhadd": 3.477822174445807,
+     "inhsc": 0.08950048164176685
+    }
+   },
+   {
+    "tag": "A1_validation2_M1",
+    "panel": "validation2",
+    "wiring": "M1",
+    "run_json": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_validation2_M1_run.json",
+    "run_json_sha256": "616f499bfc7e8e3371433cac7aa956fe58366eeedc9da15f9ab008d1321d8049",
+    "params": {
+     "fixed_thr": 141.08801504200153,
+     "wAPLKC_scale": 0.4219623109394366,
+     "wKCAPL_scale": 0.00024362720031145373,
+     "wAPLPN_scale": 0.05637927684268115,
+     "wPNAPL_scale": 0.0011470487556093272,
+     "wKCKC_scale": 111.38047906411728
+    },
+    "params_off": {
+     "fixed_thr": 141.08801504200153,
+     "wAPLKC_scale": 0.0,
+     "wKCAPL_scale": 0.00014403737465702333,
+     "wAPLPN_scale": 0.0,
+     "wPNAPL_scale": 0.0006781586421809962,
+     "wKCKC_scale": 111.38047906411728
+    },
+    "counts": {
+     "off": 4119,
+     "on": 1921
+    },
+    "size": 38104,
+    "coordinates": {
+     "aplpn": -1.8640963510369546,
+     "kckc": 1.1748794887777576,
+     "inhadd": 3.477822174445807,
+     "inhsc": 0.08950048164176685
+    }
+   },
+   {
+    "tag": "A1_validation2_P3",
+    "panel": "validation2",
+    "wiring": "P3",
+    "run_json": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_validation2_P3_run.json",
+    "run_json_sha256": "1da433ae92dfd855ea3d948a6878f8743c7b05f3a4a65bce9c9e7164592b4ac4",
+    "params": {
+     "fixed_thr": 135.28679968230963,
+     "wAPLKC_scale": 0.4450477879435184,
+     "wKCAPL_scale": 0.000256955997657793,
+     "wAPLPN_scale": 0.05631798231539631,
+     "wPNAPL_scale": 0.0012098035727663775,
+     "wKCKC_scale": 138.26321373942744
+    },
+    "params_off": {
+     "fixed_thr": 135.28679968230963,
+     "wAPLKC_scale": 0.0,
+     "wKCAPL_scale": 0.00018563519210138416,
+     "wAPLPN_scale": 0.0,
+     "wPNAPL_scale": 0.0008740100277189083,
+     "wKCKC_scale": 138.26321373942744
+    },
+    "counts": {
+     "off": 4237,
+     "on": 1921
+    },
+    "size": 38104,
+    "coordinates": {
+     "aplpn": -1.8640963510369546,
+     "kckc": 1.1748794887777576,
+     "inhadd": 3.477822174445807,
+     "inhsc": 0.08950048164176685
+    }
+   },
+   {
+    "tag": "A1_validation2_P4",
+    "panel": "validation2",
+    "wiring": "P4",
+    "run_json": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_validation2_P4_run.json",
+    "run_json_sha256": "816e6625b430b0704a6f18693797e76598b52eea1d30781c8af727b9ec041856",
+    "params": {
+     "fixed_thr": 141.99242728523419,
+     "wAPLKC_scale": 0.3502306603153592,
+     "wKCAPL_scale": 0.00020221169764166296,
+     "wAPLPN_scale": 0.05814385320914808,
+     "wPNAPL_scale": 0.0009520557468664034,
+     "wKCKC_scale": 149.1465808159351
+    },
+    "params_off": {
+     "fixed_thr": 141.99242728523419,
+     "wAPLKC_scale": 0.0,
+     "wKCAPL_scale": 0.00014970094649609684,
+     "wAPLPN_scale": 0.0,
+     "wPNAPL_scale": 0.0007048239448318836,
+     "wKCKC_scale": 149.1465808159351
+    },
+    "counts": {
+     "off": 4006,
+     "on": 1921
+    },
+    "size": 38104,
+    "coordinates": {
+     "aplpn": -1.8640963510369546,
+     "kckc": 1.1748794887777576,
+     "inhadd": 3.477822174445807,
+     "inhsc": 0.08950048164176685
+    }
+   },
+   {
+    "tag": "A1_validation2_M2",
+    "panel": "validation2",
+    "wiring": "M2",
+    "run_json": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_validation2_M2_run.json",
+    "run_json_sha256": "a1cb988abb30c513281f257328ec617f46fff0a023899bc027433f1afea04051",
+    "params": {
+     "fixed_thr": 144.19049167547726,
+     "wAPLKC_scale": 0.40480266457597247,
+     "wKCAPL_scale": 0.00023371978324247914,
+     "wAPLPN_scale": 0.05544790573630561,
+     "wPNAPL_scale": 0.001100402525607974,
+     "wKCKC_scale": 82.64758445256003
+    },
+    "params_off": {
+     "fixed_thr": 144.19049167547726,
+     "wAPLKC_scale": 0.0,
+     "wKCAPL_scale": 0.00013391346085038408,
+     "wAPLPN_scale": 0.0,
+     "wPNAPL_scale": 0.00063049309942148,
+     "wKCKC_scale": 82.64758445256003
+    },
+    "counts": {
+     "off": 4142,
+     "on": 1921
+    },
+    "size": 38104,
+    "coordinates": {
+     "aplpn": -1.8640963510369546,
+     "kckc": 1.1748794887777576,
+     "inhadd": 3.477822174445807,
+     "inhsc": 0.08950048164176685
+    }
+   },
+   {
+    "tag": "A1_validation2_M3",
+    "panel": "validation2",
+    "wiring": "M3",
+    "run_json": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_validation2_M3_run.json",
+    "run_json_sha256": "d8818b12acb463b01d3cff2421f9494f5f1f04db81d02e864dde81d86b762a49",
+    "params": {
+     "fixed_thr": 145.13987413012265,
+     "wAPLKC_scale": 0.36876183829259074,
+     "wKCAPL_scale": 0.0002129109920857922,
+     "wAPLPN_scale": 0.05563477527189616,
+     "wPNAPL_scale": 0.0010024303042325683,
+     "wKCKC_scale": 80.36407980624138
+    },
+    "params_off": {
+     "fixed_thr": 145.13987413012265,
+     "wAPLKC_scale": 0.0,
+     "wKCAPL_scale": 0.00013416776818911237,
+     "wAPLPN_scale": 0.0,
+     "wPNAPL_scale": 0.0006316904325438609,
+     "wKCKC_scale": 80.36407980624138
+    },
+    "counts": {
+     "off": 4165,
+     "on": 1921
+    },
+    "size": 38104,
+    "coordinates": {
+     "aplpn": -1.8640963510369546,
+     "kckc": 1.1748794887777576,
+     "inhadd": 3.477822174445807,
+     "inhsc": 0.08950048164176685
+    }
+   },
+   {
+    "tag": "A1_mixtures_real",
+    "panel": "mixtures",
+    "wiring": "real",
+    "run_json": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_mixtures_real_run.json",
+    "run_json_sha256": "5b3de75c009c94e05953a14387742cdac26ae8c777ec3dda2f8d903bc549da60",
+    "params": {
+     "fixed_thr": 124.1489000552456,
+     "wAPLKC_scale": 0.3259115315216619,
+     "wKCAPL_scale": 0.0001881706302088125,
+     "wAPLPN_scale": 0.05828681716754557,
+     "wPNAPL_scale": 0.0023272745752755315,
+     "wKCKC_scale": 85.57494830469878
+    },
+    "params_off": {
+     "fixed_thr": 124.1489000552456,
+     "wAPLKC_scale": 0.0,
+     "wKCAPL_scale": 0.00011412497077306786,
+     "wAPLPN_scale": 0.0,
+     "wPNAPL_scale": 0.0014114856425228956,
+     "wKCKC_scale": 85.57494830469878
+    },
+    "counts": {
+     "off": 3268,
+     "on": 1488
+    },
+    "size": 27712,
+    "coordinates": {
+     "aplpn": -1.8640963510369546,
+     "kckc": 1.1748794887777576,
+     "inhadd": 3.477822174445807,
+     "inhsc": 0.08950048164176685
+    }
+   },
+   {
+    "tag": "A1_mixtures_P1",
+    "panel": "mixtures",
+    "wiring": "P1",
+    "run_json": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_mixtures_P1_run.json",
+    "run_json_sha256": "cafdc7b2e580fbe36eddc84e45b2dcc5eaa2532155e673a8ea4bee69160b2d0a",
+    "params": {
+     "fixed_thr": 122.60191507965754,
+     "wAPLKC_scale": 0.326179782571272,
+     "wKCAPL_scale": 0.0001883255095676282,
+     "wAPLPN_scale": 0.05546778835203652,
+     "wPNAPL_scale": 0.0008866766154310777,
+     "wKCKC_scale": 133.30183865877663
+    },
+    "params_off": {
+     "fixed_thr": 122.60191507965754,
+     "wAPLKC_scale": 0.0,
+     "wKCAPL_scale": 0.00016253170959167683,
+     "wAPLPN_scale": 0.0,
+     "wPNAPL_scale": 0.000765233910646733,
+     "wKCKC_scale": 133.30183865877663
+    },
+    "counts": {
+     "off": 3222,
+     "on": 1489
+    },
+    "size": 27712,
+    "coordinates": {
+     "aplpn": -1.8640963510369546,
+     "kckc": 1.1748794887777576,
+     "inhadd": 3.477822174445807,
+     "inhsc": 0.08950048164176685
+    }
+   },
+   {
+    "tag": "A1_mixtures_P2",
+    "panel": "mixtures",
+    "wiring": "P2",
+    "run_json": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_mixtures_P2_run.json",
+    "run_json_sha256": "4b3e15dc74b952f6665ddf85c80a50cf39b66a995fa46e2053d7352aa9a7c73a",
+    "params": {
+     "fixed_thr": 114.51077498412029,
+     "wAPLKC_scale": 0.5241817557051401,
+     "wKCAPL_scale": 0.00030264535548788006,
+     "wAPLPN_scale": 0.05054621735045193,
+     "wPNAPL_scale": 0.0014249188020040865,
+     "wKCKC_scale": 74.15951547657303
+    },
+    "params_off": {
+     "fixed_thr": 114.51077498412029,
+     "wAPLKC_scale": 0.0,
+     "wKCAPL_scale": 0.00021058018981731189,
+     "wAPLPN_scale": 0.0,
+     "wPNAPL_scale": 0.000991456390654221,
+     "wKCKC_scale": 74.15951547657303
+    },
+    "counts": {
+     "off": 3654,
+     "on": 1488
+    },
+    "size": 27712,
+    "coordinates": {
+     "aplpn": -1.8640963510369546,
+     "kckc": 1.1748794887777576,
+     "inhadd": 3.477822174445807,
+     "inhsc": 0.08950048164176685
+    }
+   },
+   {
+    "tag": "A1_mixtures_M1",
+    "panel": "mixtures",
+    "wiring": "M1",
+    "run_json": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_mixtures_M1_run.json",
+    "run_json_sha256": "1bdefd09334a3077b598f90d4743bcd2a25a68ec94395134e141cc1f9dc13c39",
+    "params": {
+     "fixed_thr": 132.02016644167838,
+     "wAPLKC_scale": 0.3516882491760124,
+     "wKCAPL_scale": 0.00020305326164896852,
+     "wAPLPN_scale": 0.05637927684268115,
+     "wPNAPL_scale": 0.0009560180094796848,
+     "wKCKC_scale": 111.38047906411728
+    },
+    "params_off": {
+     "fixed_thr": 132.02016644167838,
+     "wAPLKC_scale": 0.0,
+     "wKCAPL_scale": 0.00014403737465702333,
+     "wAPLPN_scale": 0.0,
+     "wPNAPL_scale": 0.0006781586421809962,
+     "wKCKC_scale": 111.38047906411728
+    },
+    "counts": {
+     "off": 3190,
+     "on": 1488
+    },
+    "size": 27712,
+    "coordinates": {
+     "aplpn": -1.8640963510369546,
+     "kckc": 1.1748794887777576,
+     "inhadd": 3.477822174445807,
+     "inhsc": 0.08950048164176685
+    }
+   },
+   {
+    "tag": "A1_mixtures_P3",
+    "panel": "mixtures",
+    "wiring": "P3",
+    "run_json": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_mixtures_P3_run.json",
+    "run_json_sha256": "42a9b4b5919e5bc7e627c9aa52a67084a8876771742acc5feda558e8b5b8efdf",
+    "params": {
+     "fixed_thr": 120.29305954339304,
+     "wAPLKC_scale": 0.3881322992531187,
+     "wKCAPL_scale": 0.00022409486100053466,
+     "wAPLPN_scale": 0.05631798231539631,
+     "wPNAPL_scale": 0.001055086341429125,
+     "wKCKC_scale": 138.26321373942744
+    },
+    "params_off": {
+     "fixed_thr": 120.29305954339304,
+     "wAPLKC_scale": 0.0,
+     "wKCAPL_scale": 0.00018563519210138416,
+     "wAPLPN_scale": 0.0,
+     "wPNAPL_scale": 0.0008740100277189083,
+     "wKCKC_scale": 138.26321373942744
+    },
+    "counts": {
+     "off": 3280,
+     "on": 1488
+    },
+    "size": 27712,
+    "coordinates": {
+     "aplpn": -1.8640963510369546,
+     "kckc": 1.1748794887777576,
+     "inhadd": 3.477822174445807,
+     "inhsc": 0.08950048164176685
+    }
+   },
+   {
+    "tag": "A1_mixtures_P4",
+    "panel": "mixtures",
+    "wiring": "P4",
+    "run_json": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_mixtures_P4_run.json",
+    "run_json_sha256": "b7f0c209627154afce7e88171cdee20337fab9a289525634a3b11b76bbeff065",
+    "params": {
+     "fixed_thr": 125.22753179744213,
+     "wAPLKC_scale": 0.3316640363354493,
+     "wKCAPL_scale": 0.0001914919378380198,
+     "wAPLPN_scale": 0.05814385320914808,
+     "wPNAPL_scale": 0.0009015848342282457,
+     "wKCKC_scale": 149.1465808159351
+    },
+    "params_off": {
+     "fixed_thr": 125.22753179744213,
+     "wAPLKC_scale": 0.0,
+     "wKCAPL_scale": 0.00014970094649609684,
+     "wAPLPN_scale": 0.0,
+     "wPNAPL_scale": 0.0007048239448318836,
+     "wKCKC_scale": 149.1465808159351
+    },
+    "counts": {
+     "off": 3103,
+     "on": 1489
+    },
+    "size": 27712,
+    "coordinates": {
+     "aplpn": -1.8640963510369546,
+     "kckc": 1.1748794887777576,
+     "inhadd": 3.477822174445807,
+     "inhsc": 0.08950048164176685
+    }
+   },
+   {
+    "tag": "A1_mixtures_M2",
+    "panel": "mixtures",
+    "wiring": "M2",
+    "run_json": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_mixtures_M2_run.json",
+    "run_json_sha256": "8cc6306972629ad0847400daac10f5dc4907bb3a711f5aaafaaeba1c0619c623",
+    "params": {
+     "fixed_thr": 132.3957592435328,
+     "wAPLKC_scale": 0.37398349384429547,
+     "wKCAPL_scale": 0.0002159258047599866,
+     "wAPLPN_scale": 0.05544790573630561,
+     "wPNAPL_scale": 0.0010166246845065452,
+     "wKCKC_scale": 82.64758445256003
+    },
+    "params_off": {
+     "fixed_thr": 132.3957592435328,
+     "wAPLKC_scale": 0.0,
+     "wKCAPL_scale": 0.00013391346085038408,
+     "wAPLPN_scale": 0.0,
+     "wPNAPL_scale": 0.00063049309942148,
+     "wKCKC_scale": 82.64758445256003
+    },
+    "counts": {
+     "off": 3209,
+     "on": 1488
+    },
+    "size": 27712,
+    "coordinates": {
+     "aplpn": -1.8640963510369546,
+     "kckc": 1.1748794887777576,
+     "inhadd": 3.477822174445807,
+     "inhsc": 0.08950048164176685
+    }
+   },
+   {
+    "tag": "A1_mixtures_M3",
+    "panel": "mixtures",
+    "wiring": "M3",
+    "run_json": "/local/tensor/Tom/claude_kc_remapping/data/model_outputs/E136_stage_population_fit/measure_strength/read/A1_mixtures_M3_run.json",
+    "run_json_sha256": "11af5d2b4dc0625bd562630726a68cf6bf3072855149f6c71a2926f52eefc977",
+    "params": {
+     "fixed_thr": 135.1095977326304,
+     "wAPLKC_scale": 0.3309627210399635,
+     "wKCAPL_scale": 0.00019108702138566092,
+     "wAPLPN_scale": 0.05563477527189616,
+     "wPNAPL_scale": 0.0008996784013168188,
+     "wKCKC_scale": 80.36407980624138
+    },
+    "params_off": {
+     "fixed_thr": 135.1095977326304,
+     "wAPLKC_scale": 0.0,
+     "wKCAPL_scale": 0.00013416776818911237,
+     "wAPLPN_scale": 0.0,
+     "wPNAPL_scale": 0.0006316904325438609,
+     "wKCKC_scale": 80.36407980624138
+    },
+    "counts": {
+     "off": 3226,
+     "on": 1488
+    },
+    "size": 27712,
+    "coordinates": {
+     "aplpn": -1.8640963510369546,
+     "kckc": 1.1748794887777576,
+     "inhadd": 3.477822174445807,
+     "inhsc": 0.08950048164176685
+    }
+   }
+  ],
+  "reads": {
+   "listed": [
+    {
+     "tag": "A1-E190f-joint-s3-free-x0p5_apl16_real",
+     "wave": "P2",
+     "kind": "point",
+     "point": "J",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-joint-s3-free-x0p5",
+     "arm": "",
+     "panel": "apl16",
+     "wiring": "real",
+     "profiles": "{\"aplbouton\": [\"E190f-joint-s3-free-x0p5-aplbouton\", \"971421904ccefd831ff21a2a967b705128da7bf99606d7644c567c8313876231\"], \"boutonapl\": [\"E190f-joint-s3-free-x0p5-boutonapl\", \"bdde8ec1a5b52cc8d36570e0af93badb10f509968bbccb9413800fa9b79eb0c8\"], \"aplkc\": [\"E190f-joint-s3-free-x0p5-aplkc\", \"7e63aaafa9ca50d748c11d0c1969274b657bd8352fa6de1c6c6c0dcc4929c50c\"], \"aplclaw\": [\"E190f-joint-s3-free-x0p5-aplclaw\", \"04b0dfb60608c5ffdfbfa21903459855a457c2b9b8395b8e5859b06873d284a6\"], \"kcapl\": [\"E190f-joint-s3-free-x0p5-kcapl\", \"28760106204af34f905fe1fa382b22f5620e5715a27e195e39fd57bed197c859\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-joint-s3-free-x0p5_apl16_P1",
+     "wave": "P2",
+     "kind": "point",
+     "point": "J",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-joint-s3-free-x0p5",
+     "arm": "",
+     "panel": "apl16",
+     "wiring": "P1",
+     "profiles": "{\"aplbouton\": [\"E190f-joint-s3-free-x0p5-aplbouton\", \"971421904ccefd831ff21a2a967b705128da7bf99606d7644c567c8313876231\"], \"boutonapl\": [\"E190f-joint-s3-free-x0p5-boutonapl\", \"bdde8ec1a5b52cc8d36570e0af93badb10f509968bbccb9413800fa9b79eb0c8\"], \"aplkc\": [\"E190f-joint-s3-free-x0p5-aplkc\", \"7e63aaafa9ca50d748c11d0c1969274b657bd8352fa6de1c6c6c0dcc4929c50c\"], \"aplclaw\": [\"E190f-joint-s3-free-x0p5-aplclaw\", \"04b0dfb60608c5ffdfbfa21903459855a457c2b9b8395b8e5859b06873d284a6\"], \"kcapl\": [\"E190f-joint-s3-free-x0p5-kcapl\", \"28760106204af34f905fe1fa382b22f5620e5715a27e195e39fd57bed197c859\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-joint-s3-free-x0p5_apl16_P2",
+     "wave": "P2",
+     "kind": "point",
+     "point": "J",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-joint-s3-free-x0p5",
+     "arm": "",
+     "panel": "apl16",
+     "wiring": "P2",
+     "profiles": "{\"aplbouton\": [\"E190f-joint-s3-free-x0p5-aplbouton\", \"971421904ccefd831ff21a2a967b705128da7bf99606d7644c567c8313876231\"], \"boutonapl\": [\"E190f-joint-s3-free-x0p5-boutonapl\", \"bdde8ec1a5b52cc8d36570e0af93badb10f509968bbccb9413800fa9b79eb0c8\"], \"aplkc\": [\"E190f-joint-s3-free-x0p5-aplkc\", \"7e63aaafa9ca50d748c11d0c1969274b657bd8352fa6de1c6c6c0dcc4929c50c\"], \"aplclaw\": [\"E190f-joint-s3-free-x0p5-aplclaw\", \"04b0dfb60608c5ffdfbfa21903459855a457c2b9b8395b8e5859b06873d284a6\"], \"kcapl\": [\"E190f-joint-s3-free-x0p5-kcapl\", \"28760106204af34f905fe1fa382b22f5620e5715a27e195e39fd57bed197c859\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-joint-s3-free-x0p5_apl16_M1",
+     "wave": "P2",
+     "kind": "point",
+     "point": "J",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-joint-s3-free-x0p5",
+     "arm": "",
+     "panel": "apl16",
+     "wiring": "M1",
+     "profiles": "{\"aplbouton\": [\"E190f-joint-s3-free-x0p5-aplbouton\", \"971421904ccefd831ff21a2a967b705128da7bf99606d7644c567c8313876231\"], \"boutonapl\": [\"E190f-joint-s3-free-x0p5-boutonapl\", \"bdde8ec1a5b52cc8d36570e0af93badb10f509968bbccb9413800fa9b79eb0c8\"], \"aplkc\": [\"E190f-joint-s3-free-x0p5-aplkc\", \"7e63aaafa9ca50d748c11d0c1969274b657bd8352fa6de1c6c6c0dcc4929c50c\"], \"aplclaw\": [\"E190f-joint-s3-free-x0p5-aplclaw\", \"04b0dfb60608c5ffdfbfa21903459855a457c2b9b8395b8e5859b06873d284a6\"], \"kcapl\": [\"E190f-joint-s3-free-x0p5-kcapl\", \"28760106204af34f905fe1fa382b22f5620e5715a27e195e39fd57bed197c859\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-joint-s3-free-x0p5_apl16_P3",
+     "wave": "P2",
+     "kind": "point",
+     "point": "J",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-joint-s3-free-x0p5",
+     "arm": "",
+     "panel": "apl16",
+     "wiring": "P3",
+     "profiles": "{\"aplbouton\": [\"E190f-joint-s3-free-x0p5-aplbouton\", \"971421904ccefd831ff21a2a967b705128da7bf99606d7644c567c8313876231\"], \"boutonapl\": [\"E190f-joint-s3-free-x0p5-boutonapl\", \"bdde8ec1a5b52cc8d36570e0af93badb10f509968bbccb9413800fa9b79eb0c8\"], \"aplkc\": [\"E190f-joint-s3-free-x0p5-aplkc\", \"7e63aaafa9ca50d748c11d0c1969274b657bd8352fa6de1c6c6c0dcc4929c50c\"], \"aplclaw\": [\"E190f-joint-s3-free-x0p5-aplclaw\", \"04b0dfb60608c5ffdfbfa21903459855a457c2b9b8395b8e5859b06873d284a6\"], \"kcapl\": [\"E190f-joint-s3-free-x0p5-kcapl\", \"28760106204af34f905fe1fa382b22f5620e5715a27e195e39fd57bed197c859\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-joint-s3-free-x0p5_apl16_P4",
+     "wave": "P2",
+     "kind": "point",
+     "point": "J",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-joint-s3-free-x0p5",
+     "arm": "",
+     "panel": "apl16",
+     "wiring": "P4",
+     "profiles": "{\"aplbouton\": [\"E190f-joint-s3-free-x0p5-aplbouton\", \"971421904ccefd831ff21a2a967b705128da7bf99606d7644c567c8313876231\"], \"boutonapl\": [\"E190f-joint-s3-free-x0p5-boutonapl\", \"bdde8ec1a5b52cc8d36570e0af93badb10f509968bbccb9413800fa9b79eb0c8\"], \"aplkc\": [\"E190f-joint-s3-free-x0p5-aplkc\", \"7e63aaafa9ca50d748c11d0c1969274b657bd8352fa6de1c6c6c0dcc4929c50c\"], \"aplclaw\": [\"E190f-joint-s3-free-x0p5-aplclaw\", \"04b0dfb60608c5ffdfbfa21903459855a457c2b9b8395b8e5859b06873d284a6\"], \"kcapl\": [\"E190f-joint-s3-free-x0p5-kcapl\", \"28760106204af34f905fe1fa382b22f5620e5715a27e195e39fd57bed197c859\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-joint-s3-free-x0p5_apl16_M2",
+     "wave": "P2",
+     "kind": "point",
+     "point": "J",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-joint-s3-free-x0p5",
+     "arm": "",
+     "panel": "apl16",
+     "wiring": "M2",
+     "profiles": "{\"aplbouton\": [\"E190f-joint-s3-free-x0p5-aplbouton\", \"971421904ccefd831ff21a2a967b705128da7bf99606d7644c567c8313876231\"], \"boutonapl\": [\"E190f-joint-s3-free-x0p5-boutonapl\", \"bdde8ec1a5b52cc8d36570e0af93badb10f509968bbccb9413800fa9b79eb0c8\"], \"aplkc\": [\"E190f-joint-s3-free-x0p5-aplkc\", \"7e63aaafa9ca50d748c11d0c1969274b657bd8352fa6de1c6c6c0dcc4929c50c\"], \"aplclaw\": [\"E190f-joint-s3-free-x0p5-aplclaw\", \"04b0dfb60608c5ffdfbfa21903459855a457c2b9b8395b8e5859b06873d284a6\"], \"kcapl\": [\"E190f-joint-s3-free-x0p5-kcapl\", \"28760106204af34f905fe1fa382b22f5620e5715a27e195e39fd57bed197c859\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-joint-s3-free-x0p5_apl16_M3",
+     "wave": "P2",
+     "kind": "point",
+     "point": "J",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-joint-s3-free-x0p5",
+     "arm": "",
+     "panel": "apl16",
+     "wiring": "M3",
+     "profiles": "{\"aplbouton\": [\"E190f-joint-s3-free-x0p5-aplbouton\", \"971421904ccefd831ff21a2a967b705128da7bf99606d7644c567c8313876231\"], \"boutonapl\": [\"E190f-joint-s3-free-x0p5-boutonapl\", \"bdde8ec1a5b52cc8d36570e0af93badb10f509968bbccb9413800fa9b79eb0c8\"], \"aplkc\": [\"E190f-joint-s3-free-x0p5-aplkc\", \"7e63aaafa9ca50d748c11d0c1969274b657bd8352fa6de1c6c6c0dcc4929c50c\"], \"aplclaw\": [\"E190f-joint-s3-free-x0p5-aplclaw\", \"04b0dfb60608c5ffdfbfa21903459855a457c2b9b8395b8e5859b06873d284a6\"], \"kcapl\": [\"E190f-joint-s3-free-x0p5-kcapl\", \"28760106204af34f905fe1fa382b22f5620e5715a27e195e39fd57bed197c859\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-aplbouton-s2-free-x0p5_apl16_real",
+     "wave": "P2",
+     "kind": "point",
+     "point": "B",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-aplbouton-s2-free-x0p5",
+     "arm": "",
+     "panel": "apl16",
+     "wiring": "real",
+     "profiles": "{\"aplbouton\": [\"E190f-aplbouton-s2-free-x0p5-aplbouton\", \"0005d7409508f986c572cb6b6ad91ac70c1150664adeb274da6d5067aca16a33\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-aplbouton-s2-free-x0p5_apl16_P1",
+     "wave": "P2",
+     "kind": "point",
+     "point": "B",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-aplbouton-s2-free-x0p5",
+     "arm": "",
+     "panel": "apl16",
+     "wiring": "P1",
+     "profiles": "{\"aplbouton\": [\"E190f-aplbouton-s2-free-x0p5-aplbouton\", \"0005d7409508f986c572cb6b6ad91ac70c1150664adeb274da6d5067aca16a33\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-aplbouton-s2-free-x0p5_apl16_P2",
+     "wave": "P2",
+     "kind": "point",
+     "point": "B",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-aplbouton-s2-free-x0p5",
+     "arm": "",
+     "panel": "apl16",
+     "wiring": "P2",
+     "profiles": "{\"aplbouton\": [\"E190f-aplbouton-s2-free-x0p5-aplbouton\", \"0005d7409508f986c572cb6b6ad91ac70c1150664adeb274da6d5067aca16a33\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-aplbouton-s2-free-x0p5_apl16_M1",
+     "wave": "P2",
+     "kind": "point",
+     "point": "B",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-aplbouton-s2-free-x0p5",
+     "arm": "",
+     "panel": "apl16",
+     "wiring": "M1",
+     "profiles": "{\"aplbouton\": [\"E190f-aplbouton-s2-free-x0p5-aplbouton\", \"0005d7409508f986c572cb6b6ad91ac70c1150664adeb274da6d5067aca16a33\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-aplbouton-s2-free-x0p5_apl16_P3",
+     "wave": "P2",
+     "kind": "point",
+     "point": "B",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-aplbouton-s2-free-x0p5",
+     "arm": "",
+     "panel": "apl16",
+     "wiring": "P3",
+     "profiles": "{\"aplbouton\": [\"E190f-aplbouton-s2-free-x0p5-aplbouton\", \"0005d7409508f986c572cb6b6ad91ac70c1150664adeb274da6d5067aca16a33\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-aplbouton-s2-free-x0p5_apl16_P4",
+     "wave": "P2",
+     "kind": "point",
+     "point": "B",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-aplbouton-s2-free-x0p5",
+     "arm": "",
+     "panel": "apl16",
+     "wiring": "P4",
+     "profiles": "{\"aplbouton\": [\"E190f-aplbouton-s2-free-x0p5-aplbouton\", \"0005d7409508f986c572cb6b6ad91ac70c1150664adeb274da6d5067aca16a33\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-aplbouton-s2-free-x0p5_apl16_M2",
+     "wave": "P2",
+     "kind": "point",
+     "point": "B",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-aplbouton-s2-free-x0p5",
+     "arm": "",
+     "panel": "apl16",
+     "wiring": "M2",
+     "profiles": "{\"aplbouton\": [\"E190f-aplbouton-s2-free-x0p5-aplbouton\", \"0005d7409508f986c572cb6b6ad91ac70c1150664adeb274da6d5067aca16a33\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-aplbouton-s2-free-x0p5_apl16_M3",
+     "wave": "P2",
+     "kind": "point",
+     "point": "B",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-aplbouton-s2-free-x0p5",
+     "arm": "",
+     "panel": "apl16",
+     "wiring": "M3",
+     "profiles": "{\"aplbouton\": [\"E190f-aplbouton-s2-free-x0p5-aplbouton\", \"0005d7409508f986c572cb6b6ad91ac70c1150664adeb274da6d5067aca16a33\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-joint-s3-free-x0p5_validation2_real",
+     "wave": "P2",
+     "kind": "point",
+     "point": "J",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-joint-s3-free-x0p5",
+     "arm": "",
+     "panel": "validation2",
+     "wiring": "real",
+     "profiles": "{\"aplbouton\": [\"E190f-joint-s3-free-x0p5-aplbouton\", \"971421904ccefd831ff21a2a967b705128da7bf99606d7644c567c8313876231\"], \"boutonapl\": [\"E190f-joint-s3-free-x0p5-boutonapl\", \"bdde8ec1a5b52cc8d36570e0af93badb10f509968bbccb9413800fa9b79eb0c8\"], \"aplkc\": [\"E190f-joint-s3-free-x0p5-aplkc\", \"7e63aaafa9ca50d748c11d0c1969274b657bd8352fa6de1c6c6c0dcc4929c50c\"], \"aplclaw\": [\"E190f-joint-s3-free-x0p5-aplclaw\", \"04b0dfb60608c5ffdfbfa21903459855a457c2b9b8395b8e5859b06873d284a6\"], \"kcapl\": [\"E190f-joint-s3-free-x0p5-kcapl\", \"28760106204af34f905fe1fa382b22f5620e5715a27e195e39fd57bed197c859\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-joint-s3-free-x0p5_validation2_P1",
+     "wave": "P2",
+     "kind": "point",
+     "point": "J",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-joint-s3-free-x0p5",
+     "arm": "",
+     "panel": "validation2",
+     "wiring": "P1",
+     "profiles": "{\"aplbouton\": [\"E190f-joint-s3-free-x0p5-aplbouton\", \"971421904ccefd831ff21a2a967b705128da7bf99606d7644c567c8313876231\"], \"boutonapl\": [\"E190f-joint-s3-free-x0p5-boutonapl\", \"bdde8ec1a5b52cc8d36570e0af93badb10f509968bbccb9413800fa9b79eb0c8\"], \"aplkc\": [\"E190f-joint-s3-free-x0p5-aplkc\", \"7e63aaafa9ca50d748c11d0c1969274b657bd8352fa6de1c6c6c0dcc4929c50c\"], \"aplclaw\": [\"E190f-joint-s3-free-x0p5-aplclaw\", \"04b0dfb60608c5ffdfbfa21903459855a457c2b9b8395b8e5859b06873d284a6\"], \"kcapl\": [\"E190f-joint-s3-free-x0p5-kcapl\", \"28760106204af34f905fe1fa382b22f5620e5715a27e195e39fd57bed197c859\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-joint-s3-free-x0p5_validation2_P2",
+     "wave": "P2",
+     "kind": "point",
+     "point": "J",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-joint-s3-free-x0p5",
+     "arm": "",
+     "panel": "validation2",
+     "wiring": "P2",
+     "profiles": "{\"aplbouton\": [\"E190f-joint-s3-free-x0p5-aplbouton\", \"971421904ccefd831ff21a2a967b705128da7bf99606d7644c567c8313876231\"], \"boutonapl\": [\"E190f-joint-s3-free-x0p5-boutonapl\", \"bdde8ec1a5b52cc8d36570e0af93badb10f509968bbccb9413800fa9b79eb0c8\"], \"aplkc\": [\"E190f-joint-s3-free-x0p5-aplkc\", \"7e63aaafa9ca50d748c11d0c1969274b657bd8352fa6de1c6c6c0dcc4929c50c\"], \"aplclaw\": [\"E190f-joint-s3-free-x0p5-aplclaw\", \"04b0dfb60608c5ffdfbfa21903459855a457c2b9b8395b8e5859b06873d284a6\"], \"kcapl\": [\"E190f-joint-s3-free-x0p5-kcapl\", \"28760106204af34f905fe1fa382b22f5620e5715a27e195e39fd57bed197c859\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-joint-s3-free-x0p5_validation2_M1",
+     "wave": "P2",
+     "kind": "point",
+     "point": "J",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-joint-s3-free-x0p5",
+     "arm": "",
+     "panel": "validation2",
+     "wiring": "M1",
+     "profiles": "{\"aplbouton\": [\"E190f-joint-s3-free-x0p5-aplbouton\", \"971421904ccefd831ff21a2a967b705128da7bf99606d7644c567c8313876231\"], \"boutonapl\": [\"E190f-joint-s3-free-x0p5-boutonapl\", \"bdde8ec1a5b52cc8d36570e0af93badb10f509968bbccb9413800fa9b79eb0c8\"], \"aplkc\": [\"E190f-joint-s3-free-x0p5-aplkc\", \"7e63aaafa9ca50d748c11d0c1969274b657bd8352fa6de1c6c6c0dcc4929c50c\"], \"aplclaw\": [\"E190f-joint-s3-free-x0p5-aplclaw\", \"04b0dfb60608c5ffdfbfa21903459855a457c2b9b8395b8e5859b06873d284a6\"], \"kcapl\": [\"E190f-joint-s3-free-x0p5-kcapl\", \"28760106204af34f905fe1fa382b22f5620e5715a27e195e39fd57bed197c859\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-joint-s3-free-x0p5_validation2_P3",
+     "wave": "P2",
+     "kind": "point",
+     "point": "J",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-joint-s3-free-x0p5",
+     "arm": "",
+     "panel": "validation2",
+     "wiring": "P3",
+     "profiles": "{\"aplbouton\": [\"E190f-joint-s3-free-x0p5-aplbouton\", \"971421904ccefd831ff21a2a967b705128da7bf99606d7644c567c8313876231\"], \"boutonapl\": [\"E190f-joint-s3-free-x0p5-boutonapl\", \"bdde8ec1a5b52cc8d36570e0af93badb10f509968bbccb9413800fa9b79eb0c8\"], \"aplkc\": [\"E190f-joint-s3-free-x0p5-aplkc\", \"7e63aaafa9ca50d748c11d0c1969274b657bd8352fa6de1c6c6c0dcc4929c50c\"], \"aplclaw\": [\"E190f-joint-s3-free-x0p5-aplclaw\", \"04b0dfb60608c5ffdfbfa21903459855a457c2b9b8395b8e5859b06873d284a6\"], \"kcapl\": [\"E190f-joint-s3-free-x0p5-kcapl\", \"28760106204af34f905fe1fa382b22f5620e5715a27e195e39fd57bed197c859\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-joint-s3-free-x0p5_validation2_P4",
+     "wave": "P2",
+     "kind": "point",
+     "point": "J",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-joint-s3-free-x0p5",
+     "arm": "",
+     "panel": "validation2",
+     "wiring": "P4",
+     "profiles": "{\"aplbouton\": [\"E190f-joint-s3-free-x0p5-aplbouton\", \"971421904ccefd831ff21a2a967b705128da7bf99606d7644c567c8313876231\"], \"boutonapl\": [\"E190f-joint-s3-free-x0p5-boutonapl\", \"bdde8ec1a5b52cc8d36570e0af93badb10f509968bbccb9413800fa9b79eb0c8\"], \"aplkc\": [\"E190f-joint-s3-free-x0p5-aplkc\", \"7e63aaafa9ca50d748c11d0c1969274b657bd8352fa6de1c6c6c0dcc4929c50c\"], \"aplclaw\": [\"E190f-joint-s3-free-x0p5-aplclaw\", \"04b0dfb60608c5ffdfbfa21903459855a457c2b9b8395b8e5859b06873d284a6\"], \"kcapl\": [\"E190f-joint-s3-free-x0p5-kcapl\", \"28760106204af34f905fe1fa382b22f5620e5715a27e195e39fd57bed197c859\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-joint-s3-free-x0p5_validation2_M2",
+     "wave": "P2",
+     "kind": "point",
+     "point": "J",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-joint-s3-free-x0p5",
+     "arm": "",
+     "panel": "validation2",
+     "wiring": "M2",
+     "profiles": "{\"aplbouton\": [\"E190f-joint-s3-free-x0p5-aplbouton\", \"971421904ccefd831ff21a2a967b705128da7bf99606d7644c567c8313876231\"], \"boutonapl\": [\"E190f-joint-s3-free-x0p5-boutonapl\", \"bdde8ec1a5b52cc8d36570e0af93badb10f509968bbccb9413800fa9b79eb0c8\"], \"aplkc\": [\"E190f-joint-s3-free-x0p5-aplkc\", \"7e63aaafa9ca50d748c11d0c1969274b657bd8352fa6de1c6c6c0dcc4929c50c\"], \"aplclaw\": [\"E190f-joint-s3-free-x0p5-aplclaw\", \"04b0dfb60608c5ffdfbfa21903459855a457c2b9b8395b8e5859b06873d284a6\"], \"kcapl\": [\"E190f-joint-s3-free-x0p5-kcapl\", \"28760106204af34f905fe1fa382b22f5620e5715a27e195e39fd57bed197c859\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-joint-s3-free-x0p5_validation2_M3",
+     "wave": "P2",
+     "kind": "point",
+     "point": "J",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-joint-s3-free-x0p5",
+     "arm": "",
+     "panel": "validation2",
+     "wiring": "M3",
+     "profiles": "{\"aplbouton\": [\"E190f-joint-s3-free-x0p5-aplbouton\", \"971421904ccefd831ff21a2a967b705128da7bf99606d7644c567c8313876231\"], \"boutonapl\": [\"E190f-joint-s3-free-x0p5-boutonapl\", \"bdde8ec1a5b52cc8d36570e0af93badb10f509968bbccb9413800fa9b79eb0c8\"], \"aplkc\": [\"E190f-joint-s3-free-x0p5-aplkc\", \"7e63aaafa9ca50d748c11d0c1969274b657bd8352fa6de1c6c6c0dcc4929c50c\"], \"aplclaw\": [\"E190f-joint-s3-free-x0p5-aplclaw\", \"04b0dfb60608c5ffdfbfa21903459855a457c2b9b8395b8e5859b06873d284a6\"], \"kcapl\": [\"E190f-joint-s3-free-x0p5-kcapl\", \"28760106204af34f905fe1fa382b22f5620e5715a27e195e39fd57bed197c859\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-aplbouton-s2-free-x0p5_validation2_real",
+     "wave": "P2",
+     "kind": "point",
+     "point": "B",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-aplbouton-s2-free-x0p5",
+     "arm": "",
+     "panel": "validation2",
+     "wiring": "real",
+     "profiles": "{\"aplbouton\": [\"E190f-aplbouton-s2-free-x0p5-aplbouton\", \"0005d7409508f986c572cb6b6ad91ac70c1150664adeb274da6d5067aca16a33\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-aplbouton-s2-free-x0p5_validation2_P1",
+     "wave": "P2",
+     "kind": "point",
+     "point": "B",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-aplbouton-s2-free-x0p5",
+     "arm": "",
+     "panel": "validation2",
+     "wiring": "P1",
+     "profiles": "{\"aplbouton\": [\"E190f-aplbouton-s2-free-x0p5-aplbouton\", \"0005d7409508f986c572cb6b6ad91ac70c1150664adeb274da6d5067aca16a33\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-aplbouton-s2-free-x0p5_validation2_P2",
+     "wave": "P2",
+     "kind": "point",
+     "point": "B",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-aplbouton-s2-free-x0p5",
+     "arm": "",
+     "panel": "validation2",
+     "wiring": "P2",
+     "profiles": "{\"aplbouton\": [\"E190f-aplbouton-s2-free-x0p5-aplbouton\", \"0005d7409508f986c572cb6b6ad91ac70c1150664adeb274da6d5067aca16a33\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-aplbouton-s2-free-x0p5_validation2_M1",
+     "wave": "P2",
+     "kind": "point",
+     "point": "B",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-aplbouton-s2-free-x0p5",
+     "arm": "",
+     "panel": "validation2",
+     "wiring": "M1",
+     "profiles": "{\"aplbouton\": [\"E190f-aplbouton-s2-free-x0p5-aplbouton\", \"0005d7409508f986c572cb6b6ad91ac70c1150664adeb274da6d5067aca16a33\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-aplbouton-s2-free-x0p5_validation2_P3",
+     "wave": "P2",
+     "kind": "point",
+     "point": "B",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-aplbouton-s2-free-x0p5",
+     "arm": "",
+     "panel": "validation2",
+     "wiring": "P3",
+     "profiles": "{\"aplbouton\": [\"E190f-aplbouton-s2-free-x0p5-aplbouton\", \"0005d7409508f986c572cb6b6ad91ac70c1150664adeb274da6d5067aca16a33\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-aplbouton-s2-free-x0p5_validation2_P4",
+     "wave": "P2",
+     "kind": "point",
+     "point": "B",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-aplbouton-s2-free-x0p5",
+     "arm": "",
+     "panel": "validation2",
+     "wiring": "P4",
+     "profiles": "{\"aplbouton\": [\"E190f-aplbouton-s2-free-x0p5-aplbouton\", \"0005d7409508f986c572cb6b6ad91ac70c1150664adeb274da6d5067aca16a33\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-aplbouton-s2-free-x0p5_validation2_M2",
+     "wave": "P2",
+     "kind": "point",
+     "point": "B",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-aplbouton-s2-free-x0p5",
+     "arm": "",
+     "panel": "validation2",
+     "wiring": "M2",
+     "profiles": "{\"aplbouton\": [\"E190f-aplbouton-s2-free-x0p5-aplbouton\", \"0005d7409508f986c572cb6b6ad91ac70c1150664adeb274da6d5067aca16a33\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-aplbouton-s2-free-x0p5_validation2_M3",
+     "wave": "P2",
+     "kind": "point",
+     "point": "B",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-aplbouton-s2-free-x0p5",
+     "arm": "",
+     "panel": "validation2",
+     "wiring": "M3",
+     "profiles": "{\"aplbouton\": [\"E190f-aplbouton-s2-free-x0p5-aplbouton\", \"0005d7409508f986c572cb6b6ad91ac70c1150664adeb274da6d5067aca16a33\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-joint-s3-free-x0p5_mixtures_real",
+     "wave": "P2",
+     "kind": "point",
+     "point": "J",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-joint-s3-free-x0p5",
+     "arm": "",
+     "panel": "mixtures",
+     "wiring": "real",
+     "profiles": "{\"aplbouton\": [\"E190f-joint-s3-free-x0p5-aplbouton\", \"971421904ccefd831ff21a2a967b705128da7bf99606d7644c567c8313876231\"], \"boutonapl\": [\"E190f-joint-s3-free-x0p5-boutonapl\", \"bdde8ec1a5b52cc8d36570e0af93badb10f509968bbccb9413800fa9b79eb0c8\"], \"aplkc\": [\"E190f-joint-s3-free-x0p5-aplkc\", \"7e63aaafa9ca50d748c11d0c1969274b657bd8352fa6de1c6c6c0dcc4929c50c\"], \"aplclaw\": [\"E190f-joint-s3-free-x0p5-aplclaw\", \"04b0dfb60608c5ffdfbfa21903459855a457c2b9b8395b8e5859b06873d284a6\"], \"kcapl\": [\"E190f-joint-s3-free-x0p5-kcapl\", \"28760106204af34f905fe1fa382b22f5620e5715a27e195e39fd57bed197c859\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-joint-s3-free-x0p5_mixtures_P1",
+     "wave": "P2",
+     "kind": "point",
+     "point": "J",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-joint-s3-free-x0p5",
+     "arm": "",
+     "panel": "mixtures",
+     "wiring": "P1",
+     "profiles": "{\"aplbouton\": [\"E190f-joint-s3-free-x0p5-aplbouton\", \"971421904ccefd831ff21a2a967b705128da7bf99606d7644c567c8313876231\"], \"boutonapl\": [\"E190f-joint-s3-free-x0p5-boutonapl\", \"bdde8ec1a5b52cc8d36570e0af93badb10f509968bbccb9413800fa9b79eb0c8\"], \"aplkc\": [\"E190f-joint-s3-free-x0p5-aplkc\", \"7e63aaafa9ca50d748c11d0c1969274b657bd8352fa6de1c6c6c0dcc4929c50c\"], \"aplclaw\": [\"E190f-joint-s3-free-x0p5-aplclaw\", \"04b0dfb60608c5ffdfbfa21903459855a457c2b9b8395b8e5859b06873d284a6\"], \"kcapl\": [\"E190f-joint-s3-free-x0p5-kcapl\", \"28760106204af34f905fe1fa382b22f5620e5715a27e195e39fd57bed197c859\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-joint-s3-free-x0p5_mixtures_P2",
+     "wave": "P2",
+     "kind": "point",
+     "point": "J",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-joint-s3-free-x0p5",
+     "arm": "",
+     "panel": "mixtures",
+     "wiring": "P2",
+     "profiles": "{\"aplbouton\": [\"E190f-joint-s3-free-x0p5-aplbouton\", \"971421904ccefd831ff21a2a967b705128da7bf99606d7644c567c8313876231\"], \"boutonapl\": [\"E190f-joint-s3-free-x0p5-boutonapl\", \"bdde8ec1a5b52cc8d36570e0af93badb10f509968bbccb9413800fa9b79eb0c8\"], \"aplkc\": [\"E190f-joint-s3-free-x0p5-aplkc\", \"7e63aaafa9ca50d748c11d0c1969274b657bd8352fa6de1c6c6c0dcc4929c50c\"], \"aplclaw\": [\"E190f-joint-s3-free-x0p5-aplclaw\", \"04b0dfb60608c5ffdfbfa21903459855a457c2b9b8395b8e5859b06873d284a6\"], \"kcapl\": [\"E190f-joint-s3-free-x0p5-kcapl\", \"28760106204af34f905fe1fa382b22f5620e5715a27e195e39fd57bed197c859\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-joint-s3-free-x0p5_mixtures_M1",
+     "wave": "P2",
+     "kind": "point",
+     "point": "J",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-joint-s3-free-x0p5",
+     "arm": "",
+     "panel": "mixtures",
+     "wiring": "M1",
+     "profiles": "{\"aplbouton\": [\"E190f-joint-s3-free-x0p5-aplbouton\", \"971421904ccefd831ff21a2a967b705128da7bf99606d7644c567c8313876231\"], \"boutonapl\": [\"E190f-joint-s3-free-x0p5-boutonapl\", \"bdde8ec1a5b52cc8d36570e0af93badb10f509968bbccb9413800fa9b79eb0c8\"], \"aplkc\": [\"E190f-joint-s3-free-x0p5-aplkc\", \"7e63aaafa9ca50d748c11d0c1969274b657bd8352fa6de1c6c6c0dcc4929c50c\"], \"aplclaw\": [\"E190f-joint-s3-free-x0p5-aplclaw\", \"04b0dfb60608c5ffdfbfa21903459855a457c2b9b8395b8e5859b06873d284a6\"], \"kcapl\": [\"E190f-joint-s3-free-x0p5-kcapl\", \"28760106204af34f905fe1fa382b22f5620e5715a27e195e39fd57bed197c859\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-joint-s3-free-x0p5_mixtures_P3",
+     "wave": "P2",
+     "kind": "point",
+     "point": "J",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-joint-s3-free-x0p5",
+     "arm": "",
+     "panel": "mixtures",
+     "wiring": "P3",
+     "profiles": "{\"aplbouton\": [\"E190f-joint-s3-free-x0p5-aplbouton\", \"971421904ccefd831ff21a2a967b705128da7bf99606d7644c567c8313876231\"], \"boutonapl\": [\"E190f-joint-s3-free-x0p5-boutonapl\", \"bdde8ec1a5b52cc8d36570e0af93badb10f509968bbccb9413800fa9b79eb0c8\"], \"aplkc\": [\"E190f-joint-s3-free-x0p5-aplkc\", \"7e63aaafa9ca50d748c11d0c1969274b657bd8352fa6de1c6c6c0dcc4929c50c\"], \"aplclaw\": [\"E190f-joint-s3-free-x0p5-aplclaw\", \"04b0dfb60608c5ffdfbfa21903459855a457c2b9b8395b8e5859b06873d284a6\"], \"kcapl\": [\"E190f-joint-s3-free-x0p5-kcapl\", \"28760106204af34f905fe1fa382b22f5620e5715a27e195e39fd57bed197c859\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-joint-s3-free-x0p5_mixtures_P4",
+     "wave": "P2",
+     "kind": "point",
+     "point": "J",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-joint-s3-free-x0p5",
+     "arm": "",
+     "panel": "mixtures",
+     "wiring": "P4",
+     "profiles": "{\"aplbouton\": [\"E190f-joint-s3-free-x0p5-aplbouton\", \"971421904ccefd831ff21a2a967b705128da7bf99606d7644c567c8313876231\"], \"boutonapl\": [\"E190f-joint-s3-free-x0p5-boutonapl\", \"bdde8ec1a5b52cc8d36570e0af93badb10f509968bbccb9413800fa9b79eb0c8\"], \"aplkc\": [\"E190f-joint-s3-free-x0p5-aplkc\", \"7e63aaafa9ca50d748c11d0c1969274b657bd8352fa6de1c6c6c0dcc4929c50c\"], \"aplclaw\": [\"E190f-joint-s3-free-x0p5-aplclaw\", \"04b0dfb60608c5ffdfbfa21903459855a457c2b9b8395b8e5859b06873d284a6\"], \"kcapl\": [\"E190f-joint-s3-free-x0p5-kcapl\", \"28760106204af34f905fe1fa382b22f5620e5715a27e195e39fd57bed197c859\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-joint-s3-free-x0p5_mixtures_M2",
+     "wave": "P2",
+     "kind": "point",
+     "point": "J",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-joint-s3-free-x0p5",
+     "arm": "",
+     "panel": "mixtures",
+     "wiring": "M2",
+     "profiles": "{\"aplbouton\": [\"E190f-joint-s3-free-x0p5-aplbouton\", \"971421904ccefd831ff21a2a967b705128da7bf99606d7644c567c8313876231\"], \"boutonapl\": [\"E190f-joint-s3-free-x0p5-boutonapl\", \"bdde8ec1a5b52cc8d36570e0af93badb10f509968bbccb9413800fa9b79eb0c8\"], \"aplkc\": [\"E190f-joint-s3-free-x0p5-aplkc\", \"7e63aaafa9ca50d748c11d0c1969274b657bd8352fa6de1c6c6c0dcc4929c50c\"], \"aplclaw\": [\"E190f-joint-s3-free-x0p5-aplclaw\", \"04b0dfb60608c5ffdfbfa21903459855a457c2b9b8395b8e5859b06873d284a6\"], \"kcapl\": [\"E190f-joint-s3-free-x0p5-kcapl\", \"28760106204af34f905fe1fa382b22f5620e5715a27e195e39fd57bed197c859\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-joint-s3-free-x0p5_mixtures_M3",
+     "wave": "P2",
+     "kind": "point",
+     "point": "J",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-joint-s3-free-x0p5",
+     "arm": "",
+     "panel": "mixtures",
+     "wiring": "M3",
+     "profiles": "{\"aplbouton\": [\"E190f-joint-s3-free-x0p5-aplbouton\", \"971421904ccefd831ff21a2a967b705128da7bf99606d7644c567c8313876231\"], \"boutonapl\": [\"E190f-joint-s3-free-x0p5-boutonapl\", \"bdde8ec1a5b52cc8d36570e0af93badb10f509968bbccb9413800fa9b79eb0c8\"], \"aplkc\": [\"E190f-joint-s3-free-x0p5-aplkc\", \"7e63aaafa9ca50d748c11d0c1969274b657bd8352fa6de1c6c6c0dcc4929c50c\"], \"aplclaw\": [\"E190f-joint-s3-free-x0p5-aplclaw\", \"04b0dfb60608c5ffdfbfa21903459855a457c2b9b8395b8e5859b06873d284a6\"], \"kcapl\": [\"E190f-joint-s3-free-x0p5-kcapl\", \"28760106204af34f905fe1fa382b22f5620e5715a27e195e39fd57bed197c859\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-aplbouton-s2-free-x0p5_mixtures_real",
+     "wave": "P2",
+     "kind": "point",
+     "point": "B",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-aplbouton-s2-free-x0p5",
+     "arm": "",
+     "panel": "mixtures",
+     "wiring": "real",
+     "profiles": "{\"aplbouton\": [\"E190f-aplbouton-s2-free-x0p5-aplbouton\", \"0005d7409508f986c572cb6b6ad91ac70c1150664adeb274da6d5067aca16a33\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-aplbouton-s2-free-x0p5_mixtures_P1",
+     "wave": "P2",
+     "kind": "point",
+     "point": "B",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-aplbouton-s2-free-x0p5",
+     "arm": "",
+     "panel": "mixtures",
+     "wiring": "P1",
+     "profiles": "{\"aplbouton\": [\"E190f-aplbouton-s2-free-x0p5-aplbouton\", \"0005d7409508f986c572cb6b6ad91ac70c1150664adeb274da6d5067aca16a33\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-aplbouton-s2-free-x0p5_mixtures_P2",
+     "wave": "P2",
+     "kind": "point",
+     "point": "B",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-aplbouton-s2-free-x0p5",
+     "arm": "",
+     "panel": "mixtures",
+     "wiring": "P2",
+     "profiles": "{\"aplbouton\": [\"E190f-aplbouton-s2-free-x0p5-aplbouton\", \"0005d7409508f986c572cb6b6ad91ac70c1150664adeb274da6d5067aca16a33\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-aplbouton-s2-free-x0p5_mixtures_M1",
+     "wave": "P2",
+     "kind": "point",
+     "point": "B",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-aplbouton-s2-free-x0p5",
+     "arm": "",
+     "panel": "mixtures",
+     "wiring": "M1",
+     "profiles": "{\"aplbouton\": [\"E190f-aplbouton-s2-free-x0p5-aplbouton\", \"0005d7409508f986c572cb6b6ad91ac70c1150664adeb274da6d5067aca16a33\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-aplbouton-s2-free-x0p5_mixtures_P3",
+     "wave": "P2",
+     "kind": "point",
+     "point": "B",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-aplbouton-s2-free-x0p5",
+     "arm": "",
+     "panel": "mixtures",
+     "wiring": "P3",
+     "profiles": "{\"aplbouton\": [\"E190f-aplbouton-s2-free-x0p5-aplbouton\", \"0005d7409508f986c572cb6b6ad91ac70c1150664adeb274da6d5067aca16a33\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-aplbouton-s2-free-x0p5_mixtures_P4",
+     "wave": "P2",
+     "kind": "point",
+     "point": "B",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-aplbouton-s2-free-x0p5",
+     "arm": "",
+     "panel": "mixtures",
+     "wiring": "P4",
+     "profiles": "{\"aplbouton\": [\"E190f-aplbouton-s2-free-x0p5-aplbouton\", \"0005d7409508f986c572cb6b6ad91ac70c1150664adeb274da6d5067aca16a33\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-aplbouton-s2-free-x0p5_mixtures_M2",
+     "wave": "P2",
+     "kind": "point",
+     "point": "B",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-aplbouton-s2-free-x0p5",
+     "arm": "",
+     "panel": "mixtures",
+     "wiring": "M2",
+     "profiles": "{\"aplbouton\": [\"E190f-aplbouton-s2-free-x0p5-aplbouton\", \"0005d7409508f986c572cb6b6ad91ac70c1150664adeb274da6d5067aca16a33\"]}",
+     "stopped": ""
+    },
+    {
+     "tag": "A1-E190f-aplbouton-s2-free-x0p5_mixtures_M3",
+     "wave": "P2",
+     "kind": "point",
+     "point": "B",
+     "base": "A1",
+     "context": "A1",
+     "label": "E190f-aplbouton-s2-free-x0p5",
+     "arm": "",
+     "panel": "mixtures",
+     "wiring": "M3",
+     "profiles": "{\"aplbouton\": [\"E190f-aplbouton-s2-free-x0p5-aplbouton\", \"0005d7409508f986c572cb6b6ad91ac70c1150664adeb274da6d5067aca16a33\"]}",
+     "stopped": ""
+    }
+   ],
+   "n": 48,
+   "file": "read_list_a1.csv",
+   "order": "the entry's: the APL16 input, validation2, the mixtures; J then B; S then T",
+   "waits_on": "part I, a1 in the committed lock, and a1's three identities exact"
+  },
+  "identities": {
+   "wiring": "P3",
+   "which": [
+    "A1validation2",
+    "A1mixtures",
+    "A1apl16"
+   ],
+   "against": {
+    "A1validation2": "A1_validation2_P3",
+    "A1mixtures": "A1_mixtures_P3",
+    "A1apl16": "A1_apl16_P3"
+   },
+   "rule": "every score 0 at all five sites through E190's point_weights in context A1 and hold_and_run_fitted_panel against the start run; 0 differing spike counts and responses with APL on and off; the hold's factors and parameters beside",
+   "gates": "a1's 48 rows alone; a failure drops them, and the score says so; it is not outcome (z). The letters then read the family's pairs alone"
+  },
+  "budgets": {
+   "budget": 261,
+   "n_identity_reads": 8,
+   "read_cap": 253,
+   "waves": {
+    "P1": 48,
+    "P2": 56,
+    "P3": 32,
+    "D1": 16,
+    "D2": 8,
+    "D3": 16,
+    "gated": 77
+   },
+   "gate_budgets": {
+    "other_wirings": 32,
+    "panels": 48
+   },
+   "gated": 77,
+   "rule": "each gate keeps its own limit; an arm is listed whole with its base; one that would pass 77 is not listed, and the gates' record and the score name it"
+  },
+  "classes": {
+   "pair": "a point at a base: J and B, each at the family and at the fitted model",
+   "at_the_fitted_model": "'pays', 'keeps the panels' and 'carries' at the fitted model: the pair's 24 panel reads against the fitted model's saved run on the same panel and wiring; the bars are the entry's, with the four bands on each APL16 read",
+   "adds_to_the_fitted_model_and_keeps_its_panels": "megamat on the eight wirings below the fitted model's by more than the bar, no megamat stage worse beyond its spread (on strength and over all views), and no panel paying; megamat is P2's 8 reads on S and E190's saved reads on T",
+   "letters_a_b_c": "(a), (b) and (c) read all four pairs (the family's two alone if a1's identities fail)",
+   "letter_d": "(d) compares a point's panel class at the two bases",
+   "beside_a_b": "under (a) or (b) the score gives the pair's megamat class beside: 'improves by rule 3' at the family, 'adds to the fitted model and keeps its panels' at the fitted model"
+  },
+  "readings": {
+   "by_glomerulus": "'by glomerulus on other odors' needs both panels: the point beats both draws on validation2 and on the APL16 somata with APL on, each by more than 0.020 and twice the standard error; APL off beside",
+   "e": "(e) reads validation2: it turns where a point fails to beat one of its draws there, outside a near-tie",
+   "b": "(b) is a pair that keeps the panels firmly and does not carry firmly",
+   "near_tie": "a near-tie turns no letter, from (a) to (i); if it leaves none of (a), (b), (c), the score gives no first letter and names the near-ties; the gates read the classes as they are",
+   "guard_at_the_fitted_model": "for a fitted-model pair, and for part D's arms at the fitted model and at the cell, 'inside the guard' and 'holds' read E139's class with the fitted model in the family's place, on strength and over all views; the gate to the panels keeps the lock's rule",
+   "open_panel_reads": "no first letter while a listed panel read of part P is open",
+   "d": "(d) turns only where the two classes differ and neither rests on a near-tie",
+   "pairs_named": "a pair with no class, or one that neither pays nor keeps, is named beside"
+  },
+  "by_glomerulus_keys": [
+   [
+    "validation2",
+    "validation2",
+    "on"
+   ],
+   [
+    "apl16",
+    "apl16",
+    "on"
+   ]
+  ],
+  "e_key": [
+   "validation2",
+   "validation2",
+   "on"
+  ],
+  "part_d": [
+   "At the fitted model without the breadth weighting (D2's context): the same start and build, with E191's arm, hold and claw reader. A gain arm's base on a panel is the linear read at exponent 0 from the same start. A linear arm's base is the fitted model's saved run.",
+   "One identity on that gate, counted in its reads: the fitted model's own weights with linear APL return the saved APL16 run on P3.",
+   "Coded only if a gate names such an arm. Until then the gate refuses it and says so ('path named in a1, coded when a gate names it').",
+   "At the cell at 3141 the panel reads stay refused. E174 saved that cell on megamat only, so no start exists. An arm of the cell that passes the guard is named 'panels not read', and its panels come by a further amendment."
+  ],
+  "a1k0_refused": "path named in a1, coded when a gate names it",
+  "step0": "Step 0 stands as read: 'the curve rises' is false for both points under the lock's one shuffle (J 0.449 at 16 training odors and 0.327 at 9; B -1.75 at 16), and a1 changes nothing in it; the level is not the simulated one (at 13 training odors 0.60 and 0.96, E190's simulated folds -0.04 and -0.34)",
+  "open_points": [
+   {
+    "id": "order",
+    "ruling": "confirmed",
+    "reading": "a1's rows follow: its three identities, then the 48 in the entry's order"
+   },
+   {
+    "id": "p2_panels",
+    "ruling": "replaced",
+    "reading": "a1's path: E184's steps from E136's saved A1 run on that panel, three identities on P3"
+   },
+   {
+    "id": "cell_identity",
+    "ruling": "confirmed",
+    "reading": "C3141 gates D3 alone; a failure drops D3 and is not (z). It was exact at 02:09, so D3 is read"
+   },
+   {
+    "id": "cell_path",
+    "ruling": "confirmed",
+    "reading": "as chosen; the identity returned E174's saved read with 0 differing counts"
+   },
+   {
+    "id": "lies_under",
+    "ruling": "confirmed for the gate",
+    "reading": "letter (i) turns only outside a near-tie on both halves (changes (i))"
+   },
+   {
+    "id": "one_choice",
+    "ruling": "confirmed",
+    "reading": "the five gain arms as one choice, each against its own context's linear base"
+   },
+   {
+    "id": "by_glomerulus",
+    "ruling": "replaced",
+    "reading": "the bar 0.020 with twice the standard error stays; the class needs validation2 and the APL16 somata with APL on, both; APL off beside; (e) reads validation2 (changes the class and (e))"
+   },
+   {
+    "id": "curve",
+    "ruling": "confirmed",
+    "reading": "one shuffle, seed 192, as computed before a1; (f) stays false for J and B; no further shuffle is read"
+   },
+   {
+    "id": "panel_class_d",
+    "ruling": "replaced in part",
+    "reading": "(d) turns only where the two classes differ and neither rests on a near-tie (changes (d))"
+   },
+   {
+    "id": "adds_fitted_d",
+    "ruling": "confirmed",
+    "reading": "E184's rule against the fitted model's own runs on T"
+   },
+   {
+    "id": "letter_pairs",
+    "ruling": "replaced in part",
+    "reading": "all four pairs once P2's panels are read; (b) is \"keeps firmly, does not carry firmly\"; no first letter while a listed panel read of part P is open; a pair with no class, or one that neither pays nor keeps, is named beside (changes (b))"
+   },
+   {
+    "id": "near_tie_letters",
+    "ruling": "confirmed and widened",
+    "reading": "it holds for every letter from (a) to (i); with none of (a), (b), (c) left, no first letter is given and the near-ties are named"
+   },
+   {
+    "id": "rule_3_and_fitted",
+    "ruling": "confirmed as the lock words it",
+    "reading": "the views count at the fitted model too, which the code does not yet do; the same guard reads (h) \"inside the guard\" and (i) \"holds\" (changes those clauses)"
+   },
+   {
+    "id": "gated_s_bases",
+    "ruling": "confirmed",
+    "reading": "as chosen; the note says the fitted model's S runs are its fit's own wirings"
+   }
+  ],
+  "statements": [
+   "a1's 48 rows are the lock's stopped rows ('P2_panels') with their tags, in the entry's order (the APL16 input, validation2, the mixtures; J then B; S then T), in read_list_a1.csv; read_list, append_reads, check_listed, row_ready, part_plan and part_list take them only under a lock that holds amendment a1, so a lane at an older commit never sees them.",
+   "Each a1 read is E190's run_read of its row in context A1 (`point_weights`, unchanged) through `hold_and_run_fitted_panel`; saved in this experiment's folders.",
+   "a1's reads wait on part I, a1 in the committed lock, and a1's three identities exact; a failed one drops them (the score says so) and is not outcome (z): no other read uses this path. The letters then read the family's pairs alone.",
+   "The budget stays 261: part I 8 (5 + a1's 3), P1, P3 and part D 120, P2 56 (megamat on S 8, the panels 48), the gated wave 77 (each gate keeps its limit, 32 and 48; an arm is listed whole with its base; one that would pass 77 is not listed and is named)."
+  ],
+  "time": "2026-12-20 02:42",
+  "host": "viki",
+  "writing": {
+   "time": "2026-12-20 02:42",
+   "host": "viki",
+   "previous_lock_sha256": "bf29b82f24ccfb226972e26d202ad0550a77eb839bf140bb734ba23d659e2c70",
+   "queue_commit": "1ac5be5f1e5e059d5a34ac8eddc25e24409b675c",
+   "queue_dirty": false,
+   "pyolfsysm_commit": "bc3218203e4bcc97acc818523dffb3788e9c0d42",
+   "pyolfsysm_dirty": false,
+   "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+   "al_analysis_dirty": false,
+   "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+   "hong2p_dirty": false
+  }
+ }
 }
