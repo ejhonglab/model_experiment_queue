@@ -199,6 +199,20 @@ arms were read on all eight wirings against all the flies, megamat only; seven a
 cost" and one "does not improve" (gates.json's `2.candidates`), so their megamat points would be hollow and no
 staircase would step. Its other arms are megamat alone on T (ruled 2026-12-15 by a Fable subagent, claude-fable-5-2,
 spawned from viki 2026-12-15 22:23).
+Not drawn: E190, the per-glomerulus gains to and from APL fitted at every site, alone and jointly: megamat alone in all
+2,504 reads, with no held-out panel and no APL16 read, so no realism band (E176's, E177's, E185's, E187's and E189's
+rulings). Its points read on all eight wirings against all the flies (score.json's `eight`, score_a2_points.csv's
+`guard_class`) are megamat only by the odor folds, "strength at another view's cost" or "does not improve", so their
+megamat points would be hollow and no staircase would step. Two of them (J, the joint point, and B, the point at
+APL→bouton) are read at the held-out panels and on the APL16 input by E192, which draws or rules them (ruled
+2026-12-20 by a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-20 01:32).
+Not drawn: E191, nonlinear maps from APL's activity to its inhibition, under one APL and in the calyx's compartments:
+its megamat reads were scored against each half of the flies on T's four wirings, where the plot reads a variant
+fitted to no flies against all the flies (E183's ruling). 138 of its 144 arms are megamat alone, with no held-out
+panel and no APL16 read. The six arms of wave A, read on the APL16 input inside every band, do nothing on megamat and
+stand in the third table of its section of the Summary. K0-D-c and K0L0-D-c, read on all eight wirings on megamat
+alone, are "strength at another view's cost" on a base that is a control (E161's K0) (ruled 2026-12-20 by a Fable
+subagent, claude-fable-5-2, spawned from atlas 2026-12-20 01:32).
 A variant at fixed scales that carries a fitted arm's parameters (E139's B and K, E141's arms, E142's arms, E144's
 settings: A1's APL→bouton ×0.155 or KC–KC rise, fitted on S against the fit half) is read as a fitted one, where those
 were not fitted: on wirings outside S and, at the megamat stages, against the held-out half; each experiment's own

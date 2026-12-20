@@ -412,6 +412,34 @@ def test_e188_loader_passes_the_one_arm_with_an_apl16_read(monkeypatch):
     assert S.wirings('E188', arm) == S.wirings()
 
 
+def test_e191_loader_passes_the_arm_and_the_tag(monkeypatch):
+    """E191's source reads an arm of wave A (its `A_ARMS`, read on the APL16 input under one APL) through its
+    `load_run`, by the read tag of the context 'F' on the APL16 panel; None where no read is saved (S's four wirings), so
+    each arm draws on T's four; it refuses its megamat arms, read tags and other names."""
+    import re
+    from experiments import E191_apl_output_maps as E
+    T = ('P3', 'P4', 'M2', 'M3')
+    seen = []
+    monkeypatch.setattr(E, 'load_run',
+                        lambda tag: seen.append(tag) or ('run' if tag.rsplit('_', 1)[1] in T else None))
+    load_e191 = S.SOURCES['E191']
+    assert load_e191('P4-cb', 'P3') == 'run'
+    assert load_e191('S-b', 'M3') == 'run'
+    assert seen == ['F-P4-cb_apl16_P3', 'F-S-b_apl16_M3']
+    assert load_e191('H-c', 'real') is None
+    assert E.A_ARMS == ('P2-cb', 'P4-c', 'P4-cb', 'H-c', 'S-b', 'S-cb')
+    for arm in E.A_ARMS:
+        assert [w for w in S.wirings('E191', arm) if load_e191(arm, w) is not None] == list(T)
+    for bad in ('D-c', 'P4-b', 'H-cb', 'base', 'F-P4-cb', 'P4-cb_apl16_P3', 'family'):
+        with pytest.raises(ValueError):
+            load_e191(bad, 'P3')
+    for arm in E.A_ARMS:
+        name = f'stage__E191__{arm}'
+        assert S.parse_stage(name) == ('E191', arm, None)
+        assert re.fullmatch(r'[A-Za-z0-9_.-]+', name)
+        assert S.wirings('E191', arm) == S.wirings()
+
+
 def test_e170_loader_passes_the_point(monkeypatch):
     """E170's source reads the start and the twin's point through its `load_point_run`, the arm as the experiment names
     it ('E170:<arm>'), on the APL16 panel, and refuses the arms that have no APL16 read on the pages."""
@@ -437,7 +465,7 @@ def test_names_are_ascii_file_names():
                  'stage__E181__fitted-dep0.01-ceil3-p05',
                  'stage__E183__F-E-aplkc-x2', 'stage__E183__F-E-aplbouton-x2', 'stage__E184__sparse',
                  'stage__E186__Vf-B', 'stage__E186__C100', 'stage__E186__N2-A',
-                 'stage__E188__F-C-aplkc-d2'):
+                 'stage__E188__F-C-aplkc-d2', 'stage__E191__P4-cb', 'stage__E191__S-b'):
         S.parse_stage(name)
         assert re.fullmatch(r'[A-Za-z0-9_.-]+', name)
 

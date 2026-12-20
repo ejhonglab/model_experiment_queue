@@ -67,6 +67,9 @@ the APL16 Summary's buttons read them. A name is one of:
   - 'E188': the one arm of the permuted control drawn again with an APL16 read ('F-C-aplkc-d2', the screen's C at
     APL→KC at dose 2, which E188's step 2 read on the APL16 input), by its `load_variant_run`, on E136's eight wirings;
     its other arms and its draws have no APL16 read and give None.
+  - 'E191': the six arms of the nonlinear maps from APL's activity to its inhibition that were read on the APL16
+    input under one APL (its `A_ARMS`: 'P2-cb', 'P4-c', 'P4-cb', 'H-c', 'S-b', 'S-cb'), by its `load_run` on the
+    read tag of the context 'F', on T's four wirings; its megamat arms have no APL16 read.
 The figures go to <shared>/results/apl_effect/matrices/<name>.png, where the page builder embeds them.
 
 A stage-target figure is drawn once and kept (STAGE_INDEX records its label and the wirings read; saved runs do not
@@ -372,6 +375,15 @@ def _e184_loader(arm: str, wiring: str):
     return E.load_run(tags[wiring]) if wiring in tags else None
 
 
+def _e191_loader(arm: str, wiring: str):
+    """An E191 arm's APL16 read on a wiring (its `A_ARMS`, wave A's six under one APL), by its `load_run` on the read
+    tag of the context 'F'; None where no read is saved (S's four wirings)."""
+    from experiments import E191_apl_output_maps as E
+    if arm not in E.A_ARMS:
+        raise ValueError(f'{arm!r}: not one of E191\'s arms read on the APL16 input (wave A) {E.A_ARMS}')
+    return E.load_run(E.read_tag('F', arm, APL16, wiring))
+
+
 SOURCES: Dict[str, Callable[[str, str], object]] = {
     'E136': _e136_loader,
     'E135': _e135_loader,
@@ -401,6 +413,7 @@ SOURCES: Dict[str, Callable[[str, str], object]] = {
     'E184': _e184_loader,
     'E186': _variant_loader('E186_apl_plasticity_rule'),
     'E188': _variant_loader('E188_permuted_control_redrawn'),
+    'E191': _e191_loader,
 }
 
 
