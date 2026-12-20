@@ -3095,6 +3095,30 @@
    "point": "E184's 'adds to the fitted model' for a part D arm",
    "chosen": "the arm's megamat stage error on T against half b, per wiring, less the fitted model's own (E171's A1 start): its mean below -0.020 and below minus twice E184's se_of (the larger of half the family's spread over the eight wirings against half b and the SD of the changes over 2)",
    "why": "E184's rule at the fitted model"
+  },
+  {
+   "id": "letter_pairs",
+   "point": "which points (a), (b) and (c) read",
+   "chosen": "every (point, base) pair whose three panels are read on the eight wirings: (a) a pair carries; (b) a pair keeps the panels and does not carry; (c) every pair read pays, J and B both read. While the fitted model's panels are stopped its pairs are unread, and the letters are read on the family's (the score says so)",
+   "why": "the entry's letters name the points, not the bases"
+  },
+  {
+   "id": "near_tie_letters",
+   "point": "'a near-tie ... is named and turns no letter'",
+   "chosen": "a panel class decided only by a near-tie (a margin from its bar inside twice the change's standard error, the SD of the per-wiring changes over sqrt(n)) is named in the score; the letters read each class's firm version (pays, keeps the panels and carries without a near-tie)",
+   "why": "so that no letter turns on a margin inside its noise"
+  },
+  {
+   "id": "rule_3_and_fitted",
+   "point": "'improves by rule 3' and 'adds to the fitted model and keeps its panels'",
+   "chosen": "'improves by rule 3' at the family (E189's eight_classes with the panels against the family); at the fitted model 'adds to the fitted model and keeps its panels': megamat on the eight wirings against all the flies below the fitted model's own runs by more than the bar (E189's fall_class's change), no megamat stage and no view worse than the fitted model's beyond its spread (E191's guard_record against the fitted model), no panel worse beyond its bar (None while the panels are stopped). The fitted model's megamat runs are E171's start of A1: E136's reads on T, its fit's best evaluation on S, where it was fitted",
+   "why": "E139's class is against the family; the fitted model is the base of P2"
+  },
+  {
+   "id": "gated_s_bases",
+   "point": "'S's wirings for at most four arms with their bases'",
+   "chosen": "a gain arm on S with its context's linear base on S (8 reads); a linear read set that lies under the fitted model on S alone (4 reads: its base is the fitted model, whose S runs are saved)",
+   "why": "each arm's change is from its own base on the same wirings"
   }
  ],
  "locks": {
@@ -3105,14 +3129,15 @@
   "e171": "ea23fc5994fd4a7b539a2e9dd4d9a5a21056752578a0698c45f9ef6d8f778eb2",
   "e161": "fb58209888c0c364d3c5443f1fdc21f9845cd979494ed85dfb5cbacbcdffc658"
  },
- "time": "2026-12-20 01:41",
+ "time": "2026-12-20 01:59",
  "host": "viki",
- "queue_commit": "f62d51a36a364b9e3fa28e3e4bb148de2935c567",
+ "queue_commit": "4e69d3c9b4364db2ad6cd86f180e60a09af9523e",
  "queue_dirty": false,
  "pyolfsysm_commit": "bc3218203e4bcc97acc818523dffb3788e9c0d42",
  "pyolfsysm_dirty": false,
  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
  "al_analysis_dirty": false,
  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
- "hong2p_dirty": false
+ "hong2p_dirty": false,
+ "previous_lock_sha256": "c9ae865a503276228f8ddb7d72d978986dc230a27c12c880ea7ef815ce0157e9"
 }
