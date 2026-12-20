@@ -48,6 +48,8 @@ A stage's reading is fixed before any model is read on it. A stage whose verdict
 
 **The model as a population of flies.** A model is read on its eight wirings, each as one fly: every wiring's error, their mean, and the error of the wirings' mean view (the error common to the wirings). Fits use the four searched wirings and are read on the four others.
 
+**Fewer wirings in screens and fits (Tom, 2026-12-20 10:11, in hal's terminal).** From the experiment after E193, maps and fits use the hemibrain's wiring and at most one re-draw, and the held-out wirings read only the final candidates. A small model population that varies what flies vary (each fly's own ORN input, KC thresholds, APL strength) is planned; if it is as spread as the flies at each stage, its spread replaces the wirings' as rule 3's bar. docs/decisions.md, 2026-12-20, has the words and the context.
+
 **The panels and their roles.**
 
 | panel | recorded stages | role |

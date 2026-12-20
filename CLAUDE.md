@@ -666,8 +666,9 @@ In short:
   breadth among units, and the matrix itself where the units are named glomeruli.
 - **The quantity to improve** is the megamat stage error: the root mean square of the population errors of the PN
   dendrites, PN boutons, KC claws and KC somata, in one-fly units (1: as far from the flies as one fly is from the
-  others). A model is read on its eight wirings as eight flies. Notes written since 2026-11-24 open with the stage
-  table.
+  others). A model is read on its eight wirings as eight flies. From the experiment after E193, maps and fits use
+  the hemibrain's wiring and at most one re-draw, and the held-out wirings read only the final candidates (Tom,
+  2026-12-20). Notes written since 2026-11-24 open with the stage table.
 - **Strength by odor alone chooses and gates** (Tom and Yang, 2026-11-24). Sharing, breadth and the matrix view are
   reported beside it, and no variant is chosen by a correlation.
   - An improvement lowers the megamat stage error on held-out wirings and held-out flies by more than the wirings'

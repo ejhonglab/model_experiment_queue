@@ -335,3 +335,34 @@ Asked with the plan, Tom answered "Yes, second (Recommended)" to queuing it dire
 saturating release), at the claws and at the boutons, off by default, with every existing output unchanged and tested
 so. That is an olfsysm change, his or Yang's to decide (2026-12-08). It is written in a worktree of olfsysm, and hosts
 take the new build only with their lanes stopped at a read boundary.
+
+## 2026-12-20 10:11, Tom (hal's terminal): fewer wirings in screens and fits; a small model population of what flies vary
+
+Tom's words (09:56): "i'm a bit concerned we are too focused on the noise that can be added by different wirings, when
+there are many other parameters that would vary fly-to-fly, even excluding measurement or other experimental errors",
+and "and if that makes everything take 8 times as long for some questionable benefit, idk... maybe it's still worth
+it".
+
+Context. hal answered that the one-fly units and the held-out half of the flies already carry every source of the
+flies' variation, but the model's population varies only its wiring. The family's eight wirings differ in megamat stage
+error by an SD of 0.020, against 1 for one fly from the others, so rule 3's bar (docs/main_goal.md) is easy to pass. In
+E190 and E192 every fit held on the held-out wirings and failed on odors left out and on validation2. Of E193's budget
+of 1,560 reads, about 900 are fits on four wirings, 288 maps on two and 120 the held-out wirings.
+
+hal recommended (1) leaving E193 as locked; (2) maps and fits on the hemibrain's wiring and at most one re-draw, with
+the held-out wirings only for the final candidates; (3) a model population that varies what flies vary, from
+measurements where possible, whose spread becomes the bar if it matches the flies'. Tom's words (10:11): "yes record 2
+and 3, have a planner write it up"; then (10:12): "and i'm not sure we can realstically do #3, so we may not want to
+spend too much time on it".
+
+What it changes:
+- **Wirings.** From the experiment after E193, maps and fits use the hemibrain's wiring and at most one re-draw, and
+  the held-out wirings read only the final candidates. E193 runs as locked.
+- **A model population of what flies vary.** A Fable planner writes one experiment: the model driven by each recorded
+  fly's own ORN responses instead of their mean (megamat's nine ORN flies; measured input, not a search of input
+  factors), with KC thresholds and APL strength spread to the size of the flies' spread in response rate, read for
+  whether that population is as spread as the flies at each stage. If it is, its spread replaces the wirings' as rule
+  3's bar. The ORN tables carry measurement noise, and they come from other flies than the KC recordings.
+- **Kept small.** Tom doubts the population can be built realistically. The experiment starts with a cheap feasibility
+  step and stops there if it fails, and it takes no lane from E193.
+- Rule 3 and the realism bands are otherwise unchanged until the population experiment reports.
