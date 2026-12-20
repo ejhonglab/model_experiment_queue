@@ -567,3 +567,556 @@ def test_d_weights_at_the_familys_exponent_are_the_base_weights():
     _, _, _, r1 = E.d_weights('Fk1', 'P3')
     _, _, _, r2 = E.d_weights('Fk0p5', 'P3')
     assert r1['breadth_span'] == pytest.approx(r2['breadth_span'] ** 2, rel=1e-9)
+
+
+# ---------------------------------------------------------------------------
+# amendment a1: P2's panel reads at the fitted model from E136's saved A1 runs
+
+from types import SimpleNamespace  # noqa: E402
+
+LOCK_OF_RECORD_SHA256 = 'bf29b82f24ccfb226972e26d202ad0550a77eb839bf140bb734ba23d659e2c70'
+
+
+def _lock_a1(planned=None):
+    """A planted lock that holds amendment a1 (its 48 rows the code's)."""
+    lock = _lock(planned)
+    lock[E.A1_KEY] = dict(id='a1', reads=dict(listed=[{k: r[k] for k in E.LIST_KEYS}
+                                                      for r in E.a1_planned_rows(_profiles())]))
+    return lock
+
+
+def test_a1_budgets_and_limits():
+    assert E.A1_N_IDENTITY_READS == 8 and E.A1_READ_CAP == 253 and E.A1_GATED_BUDGET == 77
+    assert sum(E.A1_BUDGETS.values()) == E.A1_READ_CAP and E.A1_READ_CAP + E.A1_N_IDENTITY_READS == E.BUDGET == 261
+    assert {w: n for w, n in E.A1_BUDGETS.items() if w != 'gated'} == {w: d['budget'] for w, d in E.WAVES.items()
+                                                                       if w != 'gated'}
+    assert E.A1_BUDGETS['P2'] == 56 and E.GATE_BUDGETS == {'other_wirings': 32, 'panels': 48}
+    assert E.limits(_lock_a1()) == (253, E.A1_BUDGETS) and E.limits(_lock())[0] == E.READ_CAP == 256
+    assert E.limits(_lock())[1]['gated'] == 80
+
+
+def test_a1_rows_are_the_locks_stopped_rows_in_the_entrys_order():
+    rows = E.a1_planned_rows(_profiles())
+    stopped = [r for r in E.planned_rows(_profiles()) if r['stopped'] == 'P2_panels']
+    assert len(rows) == 48 and [r['tag'] for r in rows] == [r['tag'] for r in stopped]
+    assert all(r['stopped'] == '' and r['wave'] == 'P2' and r['context'] == 'A1' and E.is_a1_row(r) for r in rows)
+    assert [r['panel'] for r in rows[::16]] == ['apl16', 'validation2', 'mixtures']
+    assert [r['point'] for r in rows[:16]] == ['J'] * 8 + ['B'] * 8
+    assert [r['wiring'] for r in rows[:8]] == list(E.S_WIRINGS + E.T_WIRINGS)
+    # the other rows of the plan are not a1's: P2's megamat on S, part D at A1k0, the gated rows
+    assert not any(E.is_a1_row(r) for r in E.listed_rows(_profiles()))
+    assert not E.is_a1_row(dict(E._row('gated', 'arm', 'A1k0', 'A1', 'A1k0', 'D-c', 'apl16', 'P3', arm='D-c'),
+                                gate='panels'))
+
+
+def test_a1_rows_are_listed_apart_and_only_under_a1():
+    rows = E.a1_planned_rows(_profiles())
+    lock, lock1 = _lock(), _lock_a1()
+    E.append_reads(E.listed_rows(_profiles()), lock=lock)
+    with pytest.raises(RuntimeError, match='amendment a1'):
+        E.append_reads(rows, lock=lock)
+    rl = E.append_reads(rows, lock=lock1)
+    assert len(rl) == 176 and rl.groupby('wave').size().to_dict()['P2'] == 56
+    a1 = pd.read_csv(E.out_dir() / E.READ_LIST_A1, dtype=str)
+    main = pd.read_csv(E.out_dir() / E.READ_LIST, dtype=str)
+    assert list(a1['tag']) == [r['tag'] for r in rows] and len(main) == 128
+    assert list(a1['order'].astype(int)) == list(range(128, 176))
+    # a lane under a lock without a1 (or at an older commit, which reads the first two files) never sees them
+    assert len(E.read_list(lock)) == 128 and len(E.read_list(lock1)) == 176
+    E.check_listed(E.read_list(lock1), lock1)
+    with pytest.raises(RuntimeError, match='without amendment a1'):
+        E.check_listed(E.read_list(lock1), lock)
+    bad = E.read_list(lock1)
+    bad.loc[bad.index[-1], 'profiles'] = '{}'
+    with pytest.raises(RuntimeError, match="not amendment a1's"):
+        E.check_listed(bad, lock1)
+    # listed again: kept as they are
+    assert len(E.append_reads(rows, lock=lock1)) == 176
+
+
+def test_the_plan_under_a1_lists_its_rows_unless_its_identities_failed(monkeypatch):
+    lock = _lock_a1()
+    monkeypatch.setattr(E, 'require_lock', lambda check_git=True: lock)
+    shas = {nm: sha for r in lock['reads']['planned'] for nm, sha in json.loads(r['profiles'] or '{}').values()}
+    for nm in shas:
+        (M.profiles_dir() / f'{nm}.csv').write_text('x')
+    monkeypatch.setattr(E, '_sha256_file', lambda p: shas[Path(p).name[:-len('.csv')]])
+    st = {'a1': 'failed'}
+    monkeypatch.setattr(E, 'identity_state', lambda lock=None, which=E.P_IDENTITIES:
+                        st['a1'] if tuple(which) == E.A1_IDENTITIES else 'exact')
+    rl = E.part_plan(log=lambda *_: None)
+    assert len(rl) == 128 and not (E.out_dir() / E.READ_LIST_A1).exists()
+    st['a1'] = 'missing'
+    rl = E.part_plan(log=lambda *_: None)
+    assert len(rl) == 176 and rl.groupby('wave').size().to_dict() == {'P1': 48, 'P2': 56, 'P3': 32, 'D1': 16,
+                                                                       'D2': 8, 'D3': 16}
+    assert len(pd.read_csv(E.out_dir() / E.READ_LIST_A1)) == 48
+
+
+def test_a1s_identities_gate_its_rows_alone(monkeypatch):
+    st = {'p': 'exact', 'a1': 'missing', 'cell': 'exact'}
+
+    def ident(lock=None, which=E.P_IDENTITIES):
+        return st['a1'] if tuple(which) == E.A1_IDENTITIES else st['cell'] if tuple(which) == (E.CELL_IDENTITY,) \
+            else st['p']
+    monkeypatch.setattr(E, 'identity_state', ident)
+    monkeypatch.setattr(E, 'identities_of_record', lambda row: {})
+    lock, lock0 = _lock_a1(), _lock()
+    a1 = E.a1_planned_rows(_profiles())[0]
+    others = E.listed_rows(_profiles())
+    p2s = next(r for r in others if r['wave'] == 'P2')
+    for r in (others[0], p2s, others[-1]):
+        assert E.row_ready(r, lock)[0]
+    ok, why = E.row_ready(a1, lock)
+    assert not ok and "a1's identities are missing" in why
+    st['a1'] = 'failed'
+    ok, why = E.row_ready(a1, lock)
+    assert not ok and 'dropped' in why and '(z)' in why
+    assert all(E.row_ready(r, lock)[0] for r in (others[0], p2s, others[-1]))
+    st['a1'] = 'exact'
+    assert E.row_ready(a1, lock)[0]
+    ok, why = E.row_ready(a1, lock0)
+    assert not ok and 'amendment a1' in why
+    # part I failed: everything stops (z), a1's rows too
+    st['p'] = 'failed'
+    assert not E.row_ready(a1, lock)[0]
+
+
+def test_a_lane_skips_a1s_rows_when_its_identities_failed(monkeypatch):
+    rows = E.listed_rows(_profiles())[:2]
+    a1 = E.a1_planned_rows(_profiles())[:2]
+    lock, seen = _lane(monkeypatch, rows)
+    lock[E.A1_KEY] = _lock_a1()[E.A1_KEY]
+    E.append_reads(a1, lock=lock)
+    monkeypatch.setattr(E, 'identity_state', lambda lock=None, which=E.P_IDENTITIES:
+                        'failed' if tuple(which) == E.A1_IDENTITIES else 'exact')
+    assert E.part_read('viki-1', max_rss_gb=None, log=lambda *_: None) == 2
+    assert seen == [r['tag'] for r in rows]
+    monkeypatch.setattr(E, 'identity_state', lambda lock=None, which=E.P_IDENTITIES: 'exact')
+    assert E.part_read('viki-1', max_rss_gb=None, log=lambda *_: None) == 2
+    assert seen[2:] == [r['tag'] for r in a1]
+
+
+def test_identities_of_a1_need_a1_in_the_lock(monkeypatch):
+    monkeypatch.setattr(E, 'require_lock', lambda check_git=True: _lock())
+    with pytest.raises(RuntimeError, match='amendment a1'):
+        E.part_identity(['A1apl16'], write=False)
+    assert set(E.ALL_IDENTITIES) == set(E.IDENTITIES) | {'A1validation2', 'A1mixtures', 'A1apl16'}
+    assert all(k in E.IDENTITY_FUNCS for k in E.ALL_IDENTITIES)
+    # their records are kept beside part I's, under the amended lock's chain
+    M._write_json(E.identity_path(), dict(lock_sha256='A', **{k: dict(exact=True, lock_sha256='A')
+                                                              for k in E.P_IDENTITIES}))
+    amended = dict(sha256='B', **{E.A1_KEY: dict(writing=dict(previous_lock_sha256='A'))})
+    assert E.identity_state(amended) == 'exact' and E.identity_state(amended, E.A1_IDENTITIES) == 'missing'
+    rec = json.loads(E.identity_path().read_text())
+    rec.update({k: dict(exact=True, lock_sha256='B') for k in E.A1_IDENTITIES})
+    rec['A1mixtures'] = dict(exact=False, lock_sha256='B')
+    M._write_json(E.identity_path(), rec)
+    assert E.identity_state(amended) == 'exact' and E.identity_state(amended, E.A1_IDENTITIES) == 'failed'
+
+
+# the fitted model's panel path
+
+def _kc_frame(vals):
+    return pd.DataFrame(np.asarray(vals, dtype=float), index=pd.Index([1, 2, 3, 4], name='kc_id'),
+                        columns=['pa', 'eb', '2h'])
+
+
+def _start(tag='A1_validation2_P3', panel='validation2', wiring='P3', arm='A1', z=None, **info):
+    on = _kc_frame([[1, 0, 0], [0, 1, 0], [0, 0, 0], [1, 1, 0]])
+    off = _kc_frame([[1, 1, 0], [0, 1, 1], [0, 0, 1], [1, 1, 0]])
+    return SimpleNamespace(tag=tag, source='E134:step3', wiring=wiring, input_panel=panel,
+                           conditions={'on': dict(responses=on, spike_counts=on * 3),
+                                       'off': dict(responses=off, spike_counts=off * 2)},
+                           files=[dict(path=f'/x/{tag}_run.json', sha256='s' * 64)],
+                           info=dict(dict(arm=arm, panel=panel, wiring=wiring, z=z or {'aplpn': -1.5, 'inhadd': 3.0},
+                                          params={'thr': 1.0, 'apl': 2.0}, params_off={'thr': 1.0, 'apl': 0.0}),
+                                     **info))
+
+
+def test_the_fitted_panel_start_refuses_what_is_not_its_own(monkeypatch):
+    F0 = M._e136()
+    got = {}
+    z = {'aplpn': -1.5, 'inhadd': 3.0}
+    monkeypatch.setattr(F0, 'fitted_z', lambda arm: dict(z) if arm == 'A1' else {})
+
+    def load(pt, claw_after=False):
+        got['pt'] = pt
+        return got.get('run')
+    monkeypatch.setattr(F0, 'load_read', load)
+    with pytest.raises(FileNotFoundError):
+        E.fitted_panel_start('P3', 'validation2')
+    assert tuple(got['pt']) == ('A1', 'validation2', 'P3', None)
+    got['run'] = _start()
+    p0, run = E.fitted_panel_start('P3', 'validation2')
+    assert p0 == {'thr': 1.0, 'apl': 2.0} and run is got['run']
+    for bad in (dict(arm='A2'), dict(panel='mixtures'), dict(wiring='P4'), dict(z={'aplpn': -1.5, 'inhadd': 3.1}),
+                dict(z={'aplpn': -1.5})):
+        got['run'] = _start(**{k: v for k, v in bad.items() if k != 'z'}, z=bad.get('z'))
+        with pytest.raises(RuntimeError):
+            E.fitted_panel_start('P3', 'validation2')
+    for panel, wiring in (('megamat', 'P3'), ('kiwi', 'P3'), ('apl16', 'X9')):
+        with pytest.raises(ValueError):
+            E.fitted_panel_start(wiring, panel)
+
+
+def _stub_path(monkeypatch, calls):
+    """The heavy steps of E184's panel path replaced by recorders (no model is built)."""
+    from experiments import E134_population_baseline as B
+    from kcq import stage_readings as R
+    E161, E171, E183, F0 = M._e161(), M._e171(), M._e183(), M._e136()
+    sizes = {'wAPLKC_unscaled': 4, 'wKCAPL_unscaled': 4, 'wAPLPN_unscaled': 2, 'wPNAPL_unscaled': 2}
+
+    def make_built():
+        wAPLKC_unscaled, wKCAPL_unscaled = np.zeros(4), np.zeros(4)
+        wAPLPN_unscaled, wPNAPL_unscaled = np.zeros(2), np.zeros(2)
+
+        def sim():
+            return wAPLKC_unscaled, wKCAPL_unscaled, wAPLPN_unscaled, wPNAPL_unscaled
+        rv = SimpleNamespace(kc=SimpleNamespace(thr=np.full(4, 7.0)))
+        return SimpleNamespace(sim=sim, info={}, vars=lambda: (None, rv, None))
+
+    def cells_of(built):
+        return {n: c.cell_contents.tolist() for n, c in zip(built.sim.__code__.co_freevars, built.sim.__closure__)}
+
+    st = _start()
+
+    def build_family(wiring, panel, params, extra_kws=None, **kw):
+        calls.append(('build_family', wiring, panel, dict(params), dict(extra_kws or {}), kw))
+        return make_built()
+
+    def hold_arm(built, p0, targets, size, label=None, **kw):
+        calls.append(('hold_arm', cells_of(built), dict(p0), tuple(targets), size, label, kw))
+        c = st.conditions
+        return dict(params={'thr': 1.1, 'apl': 2.2}, params_off={'thr': 1.1, 'apl': 0.0}, thr_factor=1.1,
+                    apl_factor=1.1, n_sims=3, at_bound_thr=False, at_bound_apl=False,
+                    on=(c['on']['responses'], c['on']['spike_counts']),
+                    off=(c['off']['responses'], c['off']['spike_counts']))
+
+    def run_stages(point, built, p, poff, **kw):
+        calls.append(('run_stages', tuple(point), cells_of(built), dict(p), dict(poff), kw))
+        return {c: dict(responses=st.conditions[c]['responses'], spike_counts=st.conditions[c]['spike_counts'])
+                for c in ('on', 'off')}
+    monkeypatch.setattr(R, 'require_lock', lambda: calls.append(('require_lock',)) or {'lock': 1})
+    monkeypatch.setattr(B, 'panel_input', lambda panel: calls.append(('panel_input', panel)) or
+                        pd.DataFrame(np.zeros((5, 3))))
+    monkeypatch.setattr(F0, 'read_targets', lambda w, p, n, lk: calls.append(('read_targets', w, p, n, lk)) or
+                        (5, 3, 0.4, 0.25))
+    monkeypatch.setattr(E171, 'base_kws', lambda b, w, p, orn=None: calls.append(('base_kws', b, w, p)) or
+                        {'pn_inhadd': 3141.0, 'arm': f'{b}{w}{p}'})
+    monkeypatch.setattr(B, 'build_family', build_family)
+    monkeypatch.setattr(E161, 'hold_arm', hold_arm)
+    monkeypatch.setattr(B, 'run_stages', run_stages)
+    monkeypatch.setattr(E183, '_peak_rss_gb', lambda: 0.5)
+    weights = {n: pd.Series(np.arange(k, dtype=float) + i) for i, (n, k) in enumerate(sizes.items())}
+    return st, weights
+
+
+def test_the_fitted_panel_path_is_e184s_from_its_start(monkeypatch):
+    calls = []
+    st, weights = _stub_path(monkeypatch, calls)
+    p0 = {k: float(v) for k, v in st.info['params'].items()}
+    E171, E184 = M._e171(), M._e184()
+    monkeypatch.setattr(E171, 'start_of', lambda b, w, p: calls.append(('start', b, w, p)) or (dict(p0), st))
+    theirs = E184.hold_and_run_panel('A1', 'P3', 'validation2', weights, 'E192 x')
+    c184 = [c for c in calls if c[0] != 'start']
+    assert ('start', 'A1', 'P3', 'validation2') in calls
+    calls.clear()
+    monkeypatch.setattr(E, 'fitted_panel_start', lambda w, p: calls.append(('start', w, p)) or (dict(p0), st))
+    mine = E.hold_and_run_fitted_panel('P3', 'validation2', weights, 'E192 x')
+    assert calls[1] == ('start', 'P3', 'validation2')
+    assert [c for c in calls if c[0] != 'start'] == c184
+    for k in ('params', 'params_off', 'targets', 'read_targets', 'start_params'):
+        assert mine[k] == theirs[k], k
+    assert mine['start_run'] is st and np.array_equal(mine['thresholds'], theirs['thresholds'])
+    assert mine['built'].info['e183_weights_sha256'] == theirs['built'].info['e183_weights_sha256']
+    assert mine['build'] is None and mine['apl_off'] is None and mine['potentials'] is None
+    # the weights were set in place before the hold and the run
+    held = next(c for c in calls if c[0] == 'hold_arm')[1]
+    assert held['wAPLPN_unscaled'] == weights['wAPLPN_unscaled'].tolist()
+    with pytest.raises(ValueError):
+        E.hold_and_run_fitted_panel('P3', 'megamat', weights, 'x')
+
+
+def test_run_read_sends_the_fitted_model_off_megamat_to_a1s_path(monkeypatch):
+    seen = []
+    monkeypatch.setattr(M, 'row_profiles', lambda row: {})
+    monkeypatch.setattr(M, 'point_weights', lambda ctx, w, profs, **kw: ({'w': ctx}, {}, None, {}))
+    monkeypatch.setattr(E, 'hold_and_run_fitted_panel', lambda w, p, weights, label: seen.append(('a1', w, p)) or {})
+    monkeypatch.setattr(M, 'hold_and_run', lambda ctx, w, p, weights, W, label: seen.append(('e190', ctx, w, p)) or {})
+    a1 = E.a1_planned_rows(_profiles())[0]
+    E.run_read(a1)
+    p2 = next(r for r in E.listed_rows(_profiles()) if r['wave'] == 'P2')
+    E.run_read(p2)
+    p1 = E.listed_rows(_profiles())[0]
+    E.run_read(p1)
+    assert seen == [('a1', a1['wiring'], 'apl16'), ('e190', 'A1', p2['wiring'], 'megamat'),
+                    ('e190', 'F', p1['wiring'], 'apl16')]
+
+
+def test_a1s_identity_is_the_start_run_through_the_path(monkeypatch):
+    st = _start(tag='A1_apl16_P3', panel='apl16')
+    w = {c: pd.Series([1.0, 2.0]) for c in M._e183().CELLS}
+    monkeypatch.setattr(M, 'point_weights', lambda ctx, wiring, profs, all_sites=False: (dict(w), dict(w), None, {}))
+    out = {c: dict(responses=st.conditions[c]['responses'].copy(), spike_counts=st.conditions[c]['spike_counts'].copy())
+           for c in ('on', 'off')}
+    rr = dict(out=out, start_run=st, targets=(5, 3, 0.4, 0.25),
+              hold=dict(thr_factor=1.0, apl_factor=1.0, n_sims=2), params=dict(st.info['params']),
+              params_off=dict(st.info['params_off']), start_params=dict(st.info['params']), seconds=1.0,
+              peak_rss_gb=0.5)
+    got = {}
+    monkeypatch.setattr(E, 'hold_and_run_fitted_panel', lambda wiring, panel, weights, label:
+                        got.update(wiring=wiring, panel=panel) or rr)
+    rec = E.identity_fitted_panel('apl16')
+    assert got == dict(wiring='P3', panel='apl16') and rec['exact'] and rec['exact_e189']
+    assert rec['against'] == 'A1_apl16_P3' and rec['params_equal_start'] and rec['params_off_equal_start']
+    assert rec['against_run_json_sha256'] == 's' * 64
+    out['on']['spike_counts'].iloc[0, 0] = 9.0
+    rec = E.identity_fitted_panel('apl16')
+    assert not rec['exact'] and rec['differ']['on_spike_counts'] == 1
+
+
+# the classes and letters under a1
+
+def test_by_glomerulus_under_a1_needs_validation2_and_the_apl16_somata_with_apl_on():
+    ws = E.T_WIRINGS
+    draws = [_pv(0.0, ws), _pv(0.0, ws)]
+    one = _pv({'validation2/on': -0.05}, ws)
+    assert E.by_glomerulus(one, draws)['by_glomerulus'] is True
+    assert E.by_glomerulus(one, draws, require=E.A1_BY_GLOMERULUS_KEYS)['by_glomerulus'] is False
+    both = _pv({'validation2/on': -0.05, 'apl16/on': -0.05}, ws)
+    assert E.by_glomerulus(both, draws, require=E.A1_BY_GLOMERULUS_KEYS)['by_glomerulus'] is True
+    off = _pv({'apl16/off': -0.2}, ws)
+    bg = E.by_glomerulus(off, draws, require=E.A1_BY_GLOMERULUS_KEYS)
+    assert bg['by_glomerulus'] is False and bg['per']['apl16/apl16/off']['holds']
+    # (e) on validation2, outside a near-tie
+    assert E.fails_draw_firmly(E.by_glomerulus(_pv(0.0, ws), draws)['per']) is True
+    assert E.fails_draw_firmly(E.by_glomerulus(one, draws)['per']) is False
+    near = E.by_glomerulus(_pv({'validation2/on': -0.02}, ws, jitter=0.02), draws)['per']
+    assert near['validation2/validation2/on']['draws'][0]['near_tie'] and E.fails_draw_firmly(near) is False
+    assert E.fails_draw_firmly({}) is None
+
+
+def test_the_firm_panel_class_and_the_fitted_models_class():
+    base = _pv(0.0)
+    lab = E.panel_class_label_firm
+    assert lab(E.panel_classes(E.panel_changes(_pv({'validation2/on': 0.06}), base), [])) == 'pays'
+    assert lab(E.panel_classes(E.panel_changes(_pv({'apl16/on': -0.06}), base), [])) == 'carries'
+    assert lab(E.panel_classes(E.panel_changes(_pv({'apl16/off': -0.2}), base), [])) == 'keeps the panels'
+    assert lab(E.panel_classes(E.panel_changes(_pv({'cmix/on': 0.03}, jitter=0.02), base), [])) is None
+    assert lab(E.panel_classes(E.panel_changes(_pv({'apl16/on': -0.051}, jitter=0.02), base), [])) is None
+    assert lab(E.panel_classes(E.panel_changes(_pv(0.0), base), ['rate_on low'])) == 'neither'
+    assert lab(E.panel_classes({}, [])) is None
+    g = dict(stage_worse=[], guard_worse=['kc_soma'])
+    assert E.adds_fitted_keeps_panels(True, g, True) is True
+    assert E.adds_fitted_keeps_panels(True, g, True, a1=True) is False
+    assert E.adds_fitted_keeps_panels(True, dict(stage_worse=[], guard_worse=[]), None, a1=True) is None
+    assert E.adds_fitted_keeps_panels(False, {}, None, a1=True) is False
+    assert E.fall_near_tie(dict(change_T_b=-0.03, se_T_b=0.002, change_T_a=-0.04, se_T_a=0.003)) is False
+    assert E.fall_near_tie(dict(change_T_b=-0.03, se_T_b=0.006, change_T_a=-0.04, se_T_a=0.003)) is True
+    assert E.fall_near_tie(dict(change_T_b=None, se_T_b=None, change_T_a=-0.04, se_T_a=0.003)) is None
+
+
+def _four(fam='pays', fit='pays', **kw):
+    return [_pt('J', 'F', fam, **kw), _pt('B', 'F', fam, **kw), _pt('J', 'A1', fit, **kw), _pt('B', 'A1', fit, **kw)]
+
+
+def test_the_first_letter_under_a1():
+    L = E.outcome_letters
+    # (c) reads all four pairs; while the fitted model's are unread it is not given
+    assert L(False, _four(), a1=True)['first'] == 'c'
+    lt = L(False, _four(fit=None), a1=True)
+    assert lt['first'] is None and lt['pairs_named'] == ['J at A1: no class', 'B at A1: no class']
+    # a1's identities failed: the family's pairs alone
+    assert L(False, _four(fit=None), a1=True, a1_dropped=True)['first'] == 'c'
+    # no first letter while a listed panel read of part P is open; (z) still stops
+    lt = L(False, _four(), a1=True, open_panel_reads=3)
+    assert lt['first'] is None and '3 listed panel reads' in lt['first_blocked']
+    assert L(True, _four(), a1=True, open_panel_reads=3)['first'] == 'z'
+    # (b): keeps firmly, does not carry firmly (a carry inside its noise gives (b) now, no letter before)
+    soft = _pt('J', 'A1', 'carries', near=False, carries_firm=False, near_ties=['apl16/apl16/on lower'],
+               adds_fitted_keeps_panels=True)
+    pts = [_pt('J', 'F', 'pays'), _pt('B', 'F', 'pays'), soft, _pt('B', 'A1', 'pays')]
+    assert L(False, pts)['first'] is None
+    lt = L(False, pts, a1=True)
+    assert lt['first'] == 'b' and lt['first_pairs'] == [dict(point='J', base='A1', holds=True, megamat_class=(
+        'adds to the fitted model and keeps its panels'))]
+    # (a) a pair carries firmly, with its megamat class beside
+    lt = L(False, [_pt('J', 'F', 'carries', improves_by_rule_3=False)] + _four()[1:], a1=True)
+    assert lt['first'] == 'a' and lt['first_pairs'][0]['megamat_class'] == 'improves by rule 3'
+    # a near-tie on a pay: no first letter, the near-tie named
+    lt = L(False, [_pt('J', 'F', 'pays', near=True)] + _four()[1:], a1=True)
+    assert lt['first'] is None and lt['near_ties'] == ['J at F: x worse']
+    # a pair that neither pays nor keeps is named
+    neither = dict(_pt('B', 'A1', 'pays'), pays=False, pays_firm=False, keeps=False, keeps_firm=False)
+    lt = L(False, _four()[:3] + [neither], a1=True)
+    assert lt['first'] is None and lt['pairs_named'] == ['B at A1: neither pays nor keeps the panels']
+
+
+def test_the_letters_beside_under_a1():
+    L = E.outcome_letters
+    # (d) on firm classes only
+    assert 'd' in L(False, _four(fit='keeps'), a1=True)['beside']
+    pts = [_pt('J', 'F', 'pays', near=True), _pt('B', 'F', 'pays'), _pt('J', 'A1', 'keeps'), _pt('B', 'A1', 'pays')]
+    lt = L(False, pts, a1=True)
+    assert 'd' not in lt['beside'] and any(x.startswith('(d) J') for x in lt['near_ties_letters'])
+    assert 'd' in L(False, pts)['beside']
+    assert 'd' not in L(False, _four(fit='keeps'), a1=True, a1_dropped=True)['beside']
+
+    # (e) on validation2, outside a near-tie
+    def per(beaten, near):
+        return {'validation2/validation2/on': dict(draws=[dict(beaten=True, near_tie=False),
+                                                          dict(beaten=beaten, near_tie=near)], holds=beaten),
+                'apl16/apl16/on': dict(draws=[dict(beaten=False, near_tie=False)] * 2, holds=False)}
+    fam = [_pt('J', 'F', 'pays', by_glomerulus_per=per(False, False), by_glomerulus=False)] + _four()[1:]
+    assert 'e' in L(False, fam, a1=True)['beside']
+    fam[0]['by_glomerulus_per'] = per(False, True)
+    lt = L(False, fam, a1=True)
+    assert 'e' not in lt['beside'] and any(x.startswith('(e) J') for x in lt['near_ties_letters'])
+    fam[0]['by_glomerulus_per'] = per(True, False)
+    assert 'e' not in L(False, fam, a1=True)['beside']
+    # (g), (h), (i) outside near-ties; (h)'s 'inside the guard' and (i)'s 'holds' against the fitted model
+    arms = [dict(context='Fk1', arm='D-c', name='Fk1-D-c', falls=True, passes_guard=True, falls_near_tie=True),
+            dict(context='A1k0', arm='D-c', name='A1k0-D-c', adds_fitted=True, adds_fitted_near_tie=True,
+                 passes_guard=True, passes_guard_fitted=False),
+            dict(context='C3141k0', arm='base', name='C3141k0-base', lies_under=True, lies_under_near_tie=True,
+                 passes_guard=True, passes_guard_fitted=True, keeps=True)]
+    lt = L(False, _four(), arms, a1=True)
+    assert not {'g', 'h', 'i'} & set(lt['beside']) and len(lt['near_ties_letters']) == 3
+    assert lt['h_inside_guard'] is False and lt['i_holds'] is False and lt['panels_not_read'] == ['C3141k0-base']
+    for a, k in zip(arms, ('falls_near_tie', 'adds_fitted_near_tie', 'lies_under_near_tie')):
+        a[k] = False
+    lt = L(False, _four(), arms, a1=True)
+    assert {'g', 'h', 'i'} <= set(lt['beside'])
+    assert lt['h_inside_guard'] is False and lt['i_holds'] is True
+    arms[1]['passes_guard_fitted'] = True
+    assert L(False, _four(), arms, a1=True)['h_inside_guard'] is True
+    # without a1 the lock of record's letters stand
+    assert L(False, _four(), arms)['h_inside_guard'] is True
+
+
+def test_open_panel_reads_count_a1s_rows_unless_dropped():
+    lock = _lock_a1()
+    planned = [r for r in lock['reads']['planned'] if r['wave'] in ('P1', 'P3')]
+    a1 = [r['tag'] for r in E.a1_listed(lock)]
+    done = {r['tag'] for r in planned}
+    assert E.open_panel_reads(lock, done) == a1
+    assert E.open_panel_reads(lock, done, a1_dropped=True) == []
+    assert E.open_panel_reads(lock, done | set(a1)) == []
+    assert len(E.open_panel_reads(_lock(), set())) == 80
+
+
+# the gates under a1
+
+def test_the_gates_under_a1_list_whole_arms_within_77():
+    def arm(ctx, a='D-c', **kw):
+        return dict(dict(context=ctx, arm=a, name=f'{ctx}-{a}', falls=True, lies_under=False, at_bound=False,
+                         change_fitted_T_b=-0.01, passes_guard=False), **kw)
+    arms = [arm('Fk1', change_fitted_T_b=-0.05, passes_guard=True), arm('Fk0p5', change_fitted_T_b=-0.04,
+                                                                        passes_guard=True),
+            arm('A1k0', change_fitted_T_b=-0.03), arm('C3141k0', change_fitted_T_b=-0.02)]
+    gr = E.gate_rows(arms, a1=True)
+    ow, pn = gr['other_wirings'], gr['panels']
+    assert ow['arms'] == ['Fk1-D-c', 'Fk0p5-D-c', 'A1k0-D-c', 'C3141k0-D-c'] and len(ow['rows']) == 32
+    assert pn['arms'] == ['Fk1-D-c'] and len(pn['rows']) == 24
+    assert pn['not_listed'] == [dict(arm='Fk0p5-D-c', reads=24, why="would pass the gated wave's 77 (amendment a1)")]
+    # every arm with its base, whole
+    for name in pn['arms']:
+        ctx = name.split('-', 1)[0]
+        assert {(r['label'], r['panel']) for r in pn['rows'] if r['context'] == ctx} == \
+            {(a, p) for a in ('D-c', 'base') for p in E.PANELS}
+    # the refusals at the panels: A1k0 named in a1, the cell as in the lock of record
+    arms2 = [arm('A1k0', change_fitted_T_b=-0.05, passes_guard=True), arm('C3141k2', change_fitted_T_b=-0.04,
+                                                                          passes_guard=True)]
+    ref = E.gate_rows(arms2, a1=True)['panels']['refused']
+    assert ref[0] == dict(arm='A1k0-D-c', why=E.A1K0_REFUSED) and 'no panel path' in ref[1]['why']
+    assert 'no panel path' in E.gate_rows(arms2)['panels']['refused'][0]['why']
+    # rows listed before count toward the 77 and their gate's limit, and are not listed again
+    before = {r['tag']: 'other_wirings' for r in ow['rows']}
+    before.update({f'x{i}': 'panels' for i in range(40)})
+    gr2 = E.gate_rows(arms, a1=True, listed_before=before)
+    assert gr2['other_wirings']['rows'] == [] and gr2['other_wirings']['arms'] == [a['name'] for a in arms]
+    assert gr2['panels']['rows'] == [] and [x['arm'] for x in gr2['panels']['not_listed']] == ['Fk1-D-c', 'Fk0p5-D-c']
+    assert "gate's 48" in gr2['panels']['not_listed'][0]['why']
+
+
+def test_the_gated_wave_is_77_under_a1():
+    lock = _lock_a1()
+    g = [dict(E._row('gated', 'arm', c, 'F', c, a, p, w, arm=a), gate='panels' if p != 'megamat' else 'other_wirings')
+         for c in ('Fk1', 'Fk0p5') for a in ('D-c', 'base') for p in E.PANELS for w in E.T_WIRINGS]
+    g += [dict(E._row('gated', 'arm', c, 'F', c, a, 'megamat', w, arm=a), gate='other_wirings')
+          for c in ('Fk1', 'Fk0p5', 'A1k0', 'C3141k0') for a in ('D-c', 'base') for w in E.S_WIRINGS]
+    g = [dict(r, base=E.D_CONTEXTS[r['context']]['start']) for r in g]
+    with pytest.raises(RuntimeError, match='budget'):
+        E.append_reads(g, lock=lock)
+    assert len(E.append_reads(g, lock=_lock())) == 80
+
+
+# the lock and its copy
+
+def test_an_amendment_is_written_over_the_lock_and_copied_only_onto_the_lock_before_it(monkeypatch, tmp_path):
+    lock_copy = tmp_path / 'E192_lock.json'
+    monkeypatch.setattr(E, 'LOCK_COPY', lock_copy)
+    old = E._lock_text(dict(a=1, b=dict(c=[1, 2.5]), previous_lock_sha256='p'))
+    lock_copy.write_text(old)
+    E.lock_path().write_text(old)
+    rec = E.write_amendment(dict(id='a1', x=1))
+    new = lock_copy.read_text()
+    assert new.startswith(old.rstrip()[:-1].rstrip()) and M.amended_from(new, old)
+    assert rec[E.A1_KEY]['writing']['previous_lock_sha256'] == M._sha_text(old)
+    assert E.lock_path().read_text() == old           # the shared copy waits for the commit
+    # a lane holding the lock before it accepts the amended shared copy (the shared copy amended from its own)
+    lock_copy.write_text(old)
+    E.lock_path().write_text(new)
+    assert E.require_lock(check_git=False)['results_sha256'] == M._sha_text(new)
+    # copy_lock: refused onto anything but the lock before it, and it never undoes an amendment
+    lock_copy.write_text(new)
+    E.lock_path().write_text(old)
+    assert E.copy_lock(check_git=False) == M._sha_text(new) and E.lock_path().read_text() == new
+    assert E.copy_lock(check_git=False) == M._sha_text(new)
+    E.lock_path().write_text(E._lock_text(dict(a=2)))
+    with pytest.raises(PermissionError):
+        E.copy_lock(check_git=False)
+    lock_copy.write_text(old)
+    E.lock_path().write_text(new)
+    with pytest.raises(PermissionError):
+        E.copy_lock(check_git=False)
+    with pytest.raises(RuntimeError, match='already'):
+        M.amended_lock(json.loads(new), dict(id='a1'), 'x')
+
+
+def test_a1_section_is_the_amendments_text(tmp_path):
+    p = tmp_path / 'experiment_priorities.md'
+    p.write_text('\n'.join([
+        '1. **E192 — x.**', '   body', '   Status: approved.', '', '   *Amendment a1 (viki).* text', '   - a',
+        '   *The open points, as ruled in amendment a1 (one row per id):*', '', '   | id | ruling |', '   |---|---|',
+        '   | order | confirmed |', '', '   - viki 02:40: a later status line', '2. **E191 — y.**', '   body']) + '\n')
+    sec = E.a1_section(p)
+    assert sec.startswith('*Amendment a1 (viki).* text') and sec.rstrip().endswith('| order | confirmed |')
+    assert 'later status' not in sec
+
+
+def test_the_committed_lock_holds_a1_over_the_lock_of_record():
+    if not E.LOCK_COPY.exists():
+        pytest.skip('no committed lock')
+    lock = json.loads(E.LOCK_COPY.read_text())
+    if E.A1_KEY not in lock:
+        pytest.skip('amendment a1 is not written yet')
+    before = {k: v for k, v in lock.items() if k != E.A1_KEY}
+    assert M._sha_text(E._lock_text(before)) == LOCK_OF_RECORD_SHA256
+    assert list(lock)[-1] == E.A1_KEY and M.amended_from(E.LOCK_COPY.read_text(), E._lock_text(before))
+    am = lock[E.A1_KEY]
+    assert am['writing']['previous_lock_sha256'] == LOCK_OF_RECORD_SHA256
+    prof = {**lock['points'], **lock['draws']}
+    assert am['reads']['listed'] == [{k: r[k] for k in E.LIST_KEYS} for r in E.a1_planned_rows(prof)]
+    assert [r['tag'] for r in am['reads']['listed']] == [r['tag'] for r in lock['reads']['planned']
+                                                         if r['stopped'] == 'P2_panels']
+    assert am['reads']['n'] == 48 and am['reads']['file'] == E.READ_LIST_A1
+    assert len(am['starts']) == 24 and len({s['tag'] for s in am['starts']}) == 24
+    assert {(s['panel'], s['wiring']) for s in am['starts']} == {(p, w) for p in E.PANELS for w in E.ALL_WIRINGS}
+    assert all(s['tag'] == f"A1_{s['panel']}_{s['wiring']}" and len(s['run_json_sha256']) == 64 for s in am['starts'])
+    assert len({json.dumps(s['coordinates'], sort_keys=True) for s in am['starts']}) == 1
+    assert am['identities']['which'] == list(E.A1_IDENTITIES)
+    assert am['budgets']['read_cap'] == 253 and am['budgets']['n_identity_reads'] == 8 and am['budgets']['gated'] == 77
+    assert [o['id'] for o in am['open_points']] == [o['id'] for o in lock['open_points']]
+    assert am['text']['sha256'] == M._sha_text(am['text']['text']) and am['text']['text'].startswith('*Amendment a1')
