@@ -435,3 +435,12 @@ def test_variants_from_planted_archive_rows(tmp_path):
     (arch / 'read' / 'F-x_megamat_P3_run.json').write_text('{}')
     with pytest.raises(ValueError, match='no row'):
         E.write_variants(arch)
+
+
+def test_reads_held_from_the_reads_rows():
+    pd.DataFrame([dict(tag='a', at_bound_thr=False, at_bound_apl=False), dict(tag='b', at_bound_thr=False,
+                                                                              at_bound_apl=True),
+                  dict(tag='c', at_bound_thr='True', at_bound_apl=False)]).to_csv(E.out_dir() / 'reads_h_l.csv',
+                                                                                    index=False)
+    assert E.reads_held() == {'a': True, 'b': False, 'c': False}
+    assert E.point_values('nothing-read') is None

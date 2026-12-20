@@ -23,8 +23,10 @@ Piece 1 (this commit's scope): the lock; step 0 (no simulation: megamat's falls 
 three-panel loss, the family's three-panel loss and its bar, every term's base on every half, the fold assignment, and
 the panels' entries reader checked against E158's saved views); part I's five identities on P3; the maps' rows (288)
 and part G's (8) listed by `--part plan`; the lanes (E191's protocol: `--part read --lane <host>-<n>`, `--reverse`,
-`--max-rss-gb`, exit 75 to be restarted). Piece 2: the three-panel cell maps, the fits (`--part advance`), the folds,
-megamat's own fit of the two-site cell, the reads on T, the permuted fits, the gated reads and the score.
+`--max-rss-gb`, exit 75 to be restarted). Piece 2a (amendment p2): the three-panel cell maps, the fits (`--part
+advance`: F, with the folds O, megamat's own fit of the two-site cell W, the reads on T and the permuted fits C), and
+`--part variants`. Piece 2b, not yet written: the gated reads (label draws, the fitted model, part G's panels) and the
+score (`part_score` raises NotImplementedError).
 
 Parts (CLI `--part`): lock; amend-p2 (piece 2's amendment to experiments/E193_lock.json only; commit it); copy-lock (the
 committed lock to results/.../lock.json, refused unless it is the shared copy amended); step0; identity [--which ...];
@@ -1519,11 +1521,10 @@ def panel_site_map(site: str, panel: str, allow_missing: bool = False) -> Tuple[
     over the hemibrain wiring and M1 of (its map read's entries less the family's on that wiring) per unit log-gain,
     times the family's entry weights at S's mean views; a failed hold sets the column to 0 (`excluded`). Returns (A,
     excluded, the missing tags)."""
-    E184 = M._e184()
     term = 'six' if panel == V2 else 'apl16'
     fs = family_s(term)
     E = fs['E']
-    done = set(reads_table()['tag'].astype(str))
+    held_of = reads_held()
     free = M.free_glomeruli()
     A = np.zeros((len(E.frame), len(free)))
     excluded: Dict[str, str] = {}
@@ -1532,16 +1533,13 @@ def panel_site_map(site: str, panel: str, allow_missing: bool = False) -> Tuple[
         cols = []
         for w in MAP_WIRINGS:
             tag = read_tag(FAMILY, map_label(site, g), panel, w)
-            if tag not in done:
+            if tag not in held_of:
                 missing.append(tag)
                 continue
-            run = load_run(tag)
-            if run is None:
-                raise RuntimeError(f'{tag} is done in the reads but does not load (NFS: try again later)')
-            if not E184.hold_ok(run):
+            if not held_of[tag]:
                 excluded[g] = f'a failed hold on {w}'
                 break
-            v = panel_values(tag, lambda run=run: run, panel, w, 'a')
+            v = panel_values(tag, _loader_of(tag), panel, w, 'a')
             base = panel_values('F', family_loader(panel, w), panel, w, 'a')
             cols.append((v - base) / np.log(MAP_DOSE))
         if g in excluded:
@@ -1615,24 +1613,43 @@ def point_values(label: str, wirings: Sequence[str] = S_WIRINGS, half: str = 'a'
     """A point's mean views per term over `wirings` against a half, from its reads (None while one is not done;
     RuntimeError for a done read that does not load): {'v': {term: values}, 'per_wiring': {term: {wiring: values}},
     'held': every hold met}."""
-    E184 = M._e184()
-    done = set(reads_table()['tag'].astype(str))
+    held_of = reads_held()
     v, per, held = {}, {}, []
     for t in terms:
         panel = TERM_PANEL[t]
         per[t] = {}
         for w in wirings:
             tag = read_tag(context, label, panel, w)
-            if tag not in done:
+            if tag not in held_of:
                 return None
-            run = load_run(tag)
-            if run is None:
-                raise RuntimeError(f'{tag} is done in the reads but does not load (NFS: try again later)')
-            held.append(E184.hold_ok(run))
-            ld = (lambda run=run: run)
-            per[t][w] = megamat_values(tag, ld, w, half) if panel == PANEL else panel_values(tag, ld, panel, w, half)
+            held.append(held_of[tag])
+            vals = (megamat_values(tag, _loader_of(tag), w, half) if panel == PANEL else
+                    panel_values(tag, _loader_of(tag), panel, w, half))
+            per[t][w] = vals
         v[t] = mean_view(per[t], wirings)
     return dict(v=v, per_wiring=per, held=bool(all(held)))
+
+
+def _loader_of(tag: str):
+    """A done read's run loader (RuntimeError for one that does not load: NFS, try again later)."""
+    def ld():
+        run = load_run(tag)
+        if run is None:
+            raise RuntimeError(f'{tag} is done in the reads but does not load (NFS: try again later)')
+        return run
+    return ld
+
+
+def reads_held() -> Dict[str, bool]:
+    """Every done read's tag and whether its hold met both rates (neither factor at its bound, as E184's `hold_ok`
+    reads the run's record), from the reads' rows."""
+    rt = reads_table()
+    if not len(rt):
+        return {}
+    def flag(x):
+        return str(x).lower() in ('true', '1', '1.0')
+    return {str(r['tag']): not (flag(r.get('at_bound_thr')) or flag(r.get('at_bound_apl')))
+            for r in rt.to_dict('records')}
 
 
 def point_residuals(CM, v: Mapping[str, np.ndarray], target: str, terms: Sequence[str] = TERMS) -> np.ndarray:
