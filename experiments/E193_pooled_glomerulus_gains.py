@@ -2006,9 +2006,58 @@ def part_score(log=print) -> dict:
     raise NotImplementedError('piece 2b: the score')
 
 
+VARIANT_READ_COLUMNS: Tuple[str, ...] = M.VARIANT_READ_COLUMNS
+
+
 def write_variants(arch: Optional[Path] = None, out: Optional[Path] = None) -> pd.DataFrame:
-    """variants.csv for the archive: not yet written (piece 2b)."""
-    raise NotImplementedError('piece 2b: variants')
+    """variants.csv in out_dir(), for the model-output archive's params.csv (E192's `write_variants`): one row per read
+    the archive holds (read/<tag>_run.json) with its listed read (wave, kind, cell, site, glomerulus, fit, stepno,
+    candidate, size, point, fold, gate, profiles), the breadth exponent, the arm's olfsysm form, the hold, the start run,
+    and VARIANT_READ_COLUMNS from the tag's row of the reads. A run with no row in the reads or the list is refused (no
+    simulation)."""
+    arch = Path(arch) if arch is not None else archive_dir()
+    fresh(arch / 'read')
+    reads = reads_table()
+    reads = reads.set_index('tag') if len(reads) else pd.DataFrame()
+    rl = read_list().set_index('tag')
+    rows, unread = [], []
+    for q in sorted((arch / 'read').glob('*_run.json')):
+        d = json.loads(q.read_text())
+        tag = str(d.get('tag') or q.name[:-len('_run.json')])
+        if not len(reads) or tag not in reads.index or tag not in rl.index:
+            unread.append(tag)
+            continue
+        row, lr = reads.loc[tag], rl.loc[tag]
+        context, label, panel, wiring = parse_tag(tag)
+        form = d.get('form') or {}
+        r = dict(tag=tag, variant=tag, context=context, label=label, panel=panel, wiring=wiring,
+                 **{k: lr[k] for k in ('wave', 'kind', 'cell', 'site', 'glomerulus', 'fit', 'stepno', 'candidate',
+                                       'size', 'point', 'fold', 'gate', 'arm', 'profiles')},
+                 start=FAMILY, exponent=Q.D_CONTEXTS[G_CONTEXT]['exponent'] if context == G_CONTEXT else Q.FAMILY_EXP,
+                 hold_form=d.get('hold_form'), apl_bracket=json.dumps(d.get('apl_bracket')),
+                 start_run=d.get('start_run'), subdir='read', model=d.get('model'), reading=d.get('reading', 'read'),
+                 apl_inh_divisive=form.get('apl_inh_divisive'), bouton_inh_divisive=form.get('bouton_inh_divisive'))
+        if context == G_CONTEXT:
+            r['kind_words'] = (f"{Q.ARM_WORDS[label]} in {Q.D_CONTEXT_WORDS[context]}; on the {panel} input, wiring "
+                               f"{wiring}, held at the start run {r['start_run']}'s counts")
+        else:
+            r['kind_words'] = (f"{label} (raw log-gains by glomerulus at "
+                               f"{', '.join(json.loads(lr['profiles'] or '{}')) or 'no site'}) in the unrefitted "
+                               f"family; on the {panel} input, wiring {wiring}, held at the start run "
+                               f"{r['start_run']}'s counts")
+        for c in VARIANT_READ_COLUMNS:
+            r[c] = row.get(c) if c in row.index else None
+        r.update(host=row.get('host'), lane=row.get('lane'), time=row.get('time'), lock_sha256=row.get('lock_sha256'),
+                 queue_commit=row.get('queue_commit'), pyolfsysm_commit=row.get('pyolfsysm_commit'))
+        rows.append(r)
+    if unread:
+        raise ValueError(f'{len(unread)} archived runs have no row in the reads or the list: {sorted(unread)[:5]}')
+    df = pd.DataFrame(rows)
+    if df.empty:
+        raise FileNotFoundError(f'no read/<tag>_run.json under {arch}')
+    p = Path(out) if out is not None else out_dir() / 'variants.csv'
+    df.to_csv(p, index=False)
+    return df
 
 
 # ---------------------------------------------------------------------------

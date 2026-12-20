@@ -275,6 +275,9 @@ PARAMS_TABLES = {
     # E192: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv, score*,
     # gates.json, step0*, identity_P3.json, entries/ and writeup* tables are the reads' records and readings
     'E192_fitted_gains_panels': ('variants.csv',),
+    # E193: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv, fits.json,
+    # step0*, identity_P3.json, profiles/ and entries/ are the reads' records and readings
+    'E193_pooled_glomerulus_gains': ('variants.csv',),
 }
 
 # experiments whose step folders repeat their files' names: per folder pattern (fnmatch on the file's folder under
@@ -638,6 +641,21 @@ IN_PLACE = {
                                  'results/E190_glomerulus_apl_site_fits/profiles/ (sha256 in the read list), the '
                                  'definitions in results/E192_fitted_gains_panels/lock.json (amendment a1 appended), '
                                  'part I a record there (identity_P3.json), with no runs saved'),
+    'E193_pooled_glomerulus_gains': ('every read in read/ (tag <context>-<label>_<panel>_<wiring>; the context F (the '
+                                     'unrefitted family) with the label E193m-<site>-<glomerulus>-x2 (a map read: one '
+                                     'glomerulus at x2 at APL->bouton or KC->APL), E193f-<fit>-s<k>-<candidate>-x<size> '
+                                     '(a fit\'s point: Pb, Pk, Pbk on the three-panel loss, W-Pbk on megamat alone, '
+                                     '<cell>-pA / -pB to odor-permuted flies) or E193d-<fit>-f<i>-x<size> (an odor '
+                                     'fold); or the context Fk0p5 (the family with APL\'s breadth weighting at exponent '
+                                     '0.5) with the arm base (linear APL) or D-c (olfsysm\'s divisive gain at the '
+                                     'claws); the panel megamat, validation2, apl16 or mixtures; the wiring real, P1 to '
+                                     'P4 or M1 to M3), in E134\'s step-3 layout with <tag>_factors.parquet (per KC) and '
+                                     '<tag>_boutons.parquet (per bouton); each read holds the family\'s two response '
+                                     'counts on its own panel (the start in variants.csv); the gains are the profile '
+                                     'files in results/E193_pooled_glomerulus_gains/profiles/ (sha256 in the read '
+                                     'list), the fits\' records fits.json, the definitions in '
+                                     'results/E193_pooled_glomerulus_gains/lock.json (piece 2\'s amendment p2 '
+                                     'appended), part I a record there (identity_P3.json), with no runs saved'),
 }
 # folders of outputs withheld from queue work (e.g. E97's withheld_2026-11-15/, built from connectome tables that queue
 # work does not use; CLAUDE.md, "Connectome data"): never copied, at any depth

@@ -408,3 +408,30 @@ def test_piece2_amendment_needs_step0():
     a = E.piece2_amendment()
     assert a['id'] == 'p2' and a['three_panel_bar'] == 0.0214 and a['perm_steps'] == 1
     assert {p['id'] for p in a['open_points']} >= {'perm_fits', 'w_cell', 't_points'}
+
+
+def test_archive_registers_e193():
+    from archive_tools import archive_model_outputs as A
+    assert A.PARAMS_TABLES[E.EXPERIMENT] == ('variants.csv',)
+    assert E.EXPERIMENT in A.IN_PLACE and 'read/' in A.IN_PLACE[E.EXPERIMENT]
+    for c in ('context', 'label', 'panel', 'wiring', 'wave', 'kind', 'start', 'exponent', 'hold_form', 'apl_bracket',
+              'start_run', 'apl_factor', 'thr_factor', 'fixed_thr', 'wAPLKC_scale', 'wKCAPL_scale', 'wAPLPN_scale',
+              'wPNAPL_scale'):
+        assert c in A.PARAM_COLS, c
+
+
+def test_variants_from_planted_archive_rows(tmp_path):
+    rows = E.planned_rows()[:2]
+    E.append_reads(rows)
+    arch = tmp_path / 'arch'
+    (arch / 'read').mkdir(parents=True)
+    for r in rows:
+        (arch / 'read' / f"{r['tag']}_run.json").write_text(json.dumps(dict(tag=r['tag'], hold_form='h', model='C2',
+                                                                            start_run='F_apl16_real')))
+    pd.DataFrame([dict(tag=r['tag'], apl_factor=1.0, thr_factor=1.0, host='h', lane='l') for r in rows]).to_csv(
+        E.out_dir() / 'reads_h_l.csv', index=False)
+    v = E.write_variants(arch)
+    assert sorted(v['tag']) == sorted(r['tag'] for r in rows) and set(v['wave']) == {'M'} and (v['start'] == 'F').all()
+    (arch / 'read' / 'F-x_megamat_P3_run.json').write_text('{}')
+    with pytest.raises(ValueError, match='no row'):
+        E.write_variants(arch)
