@@ -48,7 +48,9 @@ A stage's reading is fixed before any model is read on it. A stage whose verdict
 
 **The model as a population of flies.** A model is read on its eight wirings, each as one fly: every wiring's error, their mean, and the error of the wirings' mean view (the error common to the wirings). Fits use the four searched wirings and are read on the four others.
 
-**Fewer wirings in screens and fits (Tom, 2026-12-20 10:11, in hal's terminal).** From the experiment after E193, maps and fits use the hemibrain's wiring and at most one re-draw, and the held-out wirings read only the final candidates. A small model population that varies what flies vary (each fly's own ORN input, KC thresholds, APL strength) is planned; if it is as spread as the flies at each stage, its spread replaces the wirings' as rule 3's bar. docs/decisions.md, 2026-12-20, has the words and the context.
+**Fewer wirings in screens and fits (Tom, 2026-12-20 10:11, in hal's terminal).** From the experiment after E193, maps and fits use the hemibrain's wiring and at most one re-draw, and the held-out wirings read only the final candidates. docs/decisions.md, 2026-12-20 10:11, has the words and the context.
+
+**Megamat's bar is 0.063 (Tom, 2026-12-20 10:40, in hal's terminal).** From the experiment after E193, rule 3's bar for a fall of the megamat stage error is 0.063, the spread of that error over the model flies with each ORN fly's own input (E147, T's 36, against the held-out half), in place of the eight wirings' 0.020. It is a lower bound on the flies' own variation. Each stage's and each held-out panel's own spread stays the wirings'. The model population planned at 10:11 (E194) is not run. docs/decisions.md, 2026-12-20 10:40, has the words.
 
 **The panels and their roles.**
 
@@ -72,7 +74,7 @@ Validation2's odors have already served once as a test set. The strength-error e
 **Choosing and gating** (the rules of 2026-11-13, carried over):
 1. Variants are compared, chosen and gated on the megamat stage error, with every stage's population error and its views beside. No variant is chosen by a correlation; ρ on odor-odor distances and response rate ρ are still reported.
 2. The measure decides only once it is shown to be consistent: the order of the saved variants against one half of the flies and against the other must agree at 0.8 or more (the pattern part's 0.82 is the yardstick). Until the baseline shows this, no choice rests on it.
-3. An improvement lowers the megamat stage error on held-out wirings and held-out flies by more than the wirings' spread. It raises no stage's population error and no held-out panel's by more than that stage's own spread. No stage is bought with another.
+3. An improvement lowers the megamat stage error on held-out wirings and held-out flies by more than the wirings' spread. (Since 2026-12-20, for experiments after E193: by more than 0.063, above.) It raises no stage's population error and no held-out panel's by more than that stage's own spread. No stage is bought with another.
 4. A view's share, a stage's share and a single odor's share of an error are leads, never results.
 5. Near-ties are confirmed on held-out flies, wirings or panels.
 

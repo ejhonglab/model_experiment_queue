@@ -366,3 +366,24 @@ What it changes:
 - **Kept small.** Tom doubts the population can be built realistically. The experiment starts with a cheap feasibility
   step and stops there if it fails, and it takes no lane from E193.
 - Rule 3 and the realism bands are otherwise unchanged until the population experiment reports.
+
+## 2026-12-20 10:40, Tom (hal's terminal): megamat's bar is 0.063, the model flies' spread; E194 is not run
+
+Tom's words: "use 0.063 as the bar, skip E194 (go with your recommendation for now)".
+
+Context. hal's Fable planner (claude-fable-5-2, spawned 10:14, returned 10:31; notes/E194_entry_planner.md) wrote the
+model population of 10:11 as E194. It found that its first half was on record: the megamat stage error read on model
+flies with each ORN fly's own input (E147) has a model fly 0.40 to 0.59 from the others at megamat's stages (0.44 to
+0.64 with the tables as measured), where a recorded fly reads about 1. Over those 36 model flies on T, against the
+held-out half, the megamat stage error's spread is 0.063, against the eight wirings' 0.020. The planner gave 3 in 5 that
+E194 would stop at its feasibility step, and found no measurement that splits a fly's level between thresholds and APL.
+hal recommended skipping E194 and taking 0.063 as megamat's bar, a lower bound on the flies' own variation.
+
+What it changes:
+- **Megamat's bar.** From the experiment after E193, rule 3's bar for a fall of the megamat stage error is 0.063, the
+  spread over E147's model flies, in place of the eight wirings' spread. It is one number, whatever the base.
+- **Unchanged:** each stage's and each held-out panel's own spread in rule 3's second sentence stays the wirings' (the
+  APL16 spreads over model flies would loosen that guard; E147). Locks written before this keep their bars, E193's
+  0.0214 among them, and no class of record changes.
+- **E194 is not run** and not listed. Its number is not reused: the planner's text stays in notes/ as the record.
+- The wiring rule of 10:11 stands.
