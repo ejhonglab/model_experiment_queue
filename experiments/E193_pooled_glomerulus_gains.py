@@ -26,8 +26,9 @@ and part G's (8) listed by `--part plan`; the lanes (E191's protocol: `--part re
 `--max-rss-gb`, exit 75 to be restarted). Piece 2: the three-panel cell maps, the fits (`--part advance`), the folds,
 megamat's own fit of the two-site cell, the reads on T, the permuted fits, the gated reads and the score.
 
-Parts (CLI `--part`): lock; step0; identity [--which ...]; plan; list; read --lane <host>-<n> [--reverse]
-[--max-rss-gb G] [--waves ...]; advance; score; variants.
+Parts (CLI `--part`): lock; amend-p2 (piece 2's amendment to experiments/E193_lock.json only; commit it); copy-lock (the
+committed lock to results/.../lock.json, refused unless it is the shared copy amended); step0; identity [--which ...];
+plan; list; read --lane <host>-<n> [--reverse] [--max-rss-gb G] [--waves ...]; advance; score; variants.
 
 Outputs: results/E193_pooled_glomerulus_gains/ (lock.json, profiles/, read_list.csv, identity_P3.json,
 reads_<host>_<lane>.csv, provenance_read_<host>_<lane>.json, claims/, entries/, step0*.{json,csv}); runs in
@@ -1377,30 +1378,637 @@ def part_step0(log=print, parts: Sequence[str] = ('reader', 'record', 'falls', '
 
 
 # ---------------------------------------------------------------------------
-# piece 2 (interface; bodies follow)
+# piece 2: the three-panel cell maps, the fits, the folds, megamat's own fit, the permuted fits, the reads on T
 
-def cell_map(cell: str, lock: Optional[Mapping] = None):
-    """A cell's linearization on the three-panel loss at the family (E190's CellMap): the megamat block E190's
-    `cell_map` of the cell's sites (E184's map at APL->bouton, E190's at KC->APL), the panels' blocks from this
-    experiment's map reads (validation2's six; the APL16 somata with APL on and off), each block's weighted residuals
-    of S's mean views against half a scaled by 1 / sqrt(3), so that the norm of r0 + A x is E158's joint loss."""
-    raise NotImplementedError('piece 2')
+PIECE2_ID = 'p2'
+PIECE2_KEY = f'{M.AMENDMENT_PREFIX}{PIECE2_ID}'
+FITS_FILE = 'fits.json'
+PERM_TARGETS: Tuple[str, ...] = M.PERM_TARGETS            # ('pA', 'pB'): E184's two sets of ten of E136's permutations
+FIT_PANELS: Tuple[str, ...] = (PANEL, APL16, V2)           # the inputs of a point read on S (the loss's three)
+T_PANELS: Tuple[str, ...] = (PANEL, APL16, V2, MIXTURES)   # a point read on T
+MEGAMAT_ONLY_CELL = 'Pbk'                                 # W: megamat's own fit of the two-site cell
+W_FIT = 'W-Pbk'
+FIT_WAVE: Dict[str, str] = {'true': 'F', 'perm': 'C', 'mega': 'W'}
+PERM_STEPS = 1                                            # C: one step each (the entry's)
+PIECE2_OPEN_POINTS: Tuple[dict, ...] = (
+    dict(id='three_panel_bar_value', point="the three-panel loss's bar",
+         chosen="step 0's value (step0.json 'record' 'three_panel_bar': 0.0214, the SD over the family's eight wirings "
+                "of its per-wiring loss against half b), copied into this amendment",
+         why="the lock fixes the rule; step 0 wrote the number before any fit"),
+    dict(id='point_values', point="a point's value on S",
+         chosen=("each term's S mean views of its reads against half a (E158's N12 'common'), weighted as the family's "
+                 "(E190's maps' form: the family's entry weights at S's mean views), each block over sqrt(3)"),
+         why="E190's form on the three-panel loss"),
+    dict(id='w_cell', point="'megamat's own fit of the two-site cell' (W)",
+         chosen=("E190's form on megamat alone: the cell Pbk's megamat block unscaled (megamat's stage error), its "
+                 "first step (ridge and free at three sizes on S, megamat: 24 reads) and its four folds on megamat at "
+                 "the size accepted (16 reads); the folds megamat's E184 folds (the lock's folds on megamat's odors)"),
+         why="the entry: 'its first step and its four folds on megamat'"),
+    dict(id='perm_fits', point="'two permutations, one step each' (C)",
+         chosen=("the fits to E184's two sets of ten of E136's permutations (E190's pA and pB), each panel's flies' "
+                 "odor labels permuted by E136's permutations of its own odors (E158's permutations_of, the fly parts "
+                 "permuted as E158's permute_parts; megamat E184's permuted references), the free candidate alone at "
+                 "three sizes, one step (36 reads each, 72 in all), of the cell with the largest fall where fitted"),
+         why="E190's control form; the entry's 72 reads are two fits of one candidate at three sizes"),
+    dict(id='fold_size', point="the folds' size",
+         chosen="the ridge's first step without the fold's odors at the size accepted at the fit's first step (1 if "
+                "none was accepted), as E190's fold_rows; the share kept against the accepted first-step point",
+         why="E190's"),
+    dict(id='t_points', point="'its point of record ... The ridge's point is read too where it differs'",
+         chosen=("E190's fit_points: the point of record (the lowest simulated loss on S, below the family's) and the "
+                 "ridge's (its lowest at step 1); each on T on megamat, the APL16 input, validation2 and the mixtures, "
+                 "and on S on the mixtures (20 reads a point)"),
+         why="E190's points"),
+)
+
+
+def fits_path() -> Path:
+    return out_dir() / FITS_FILE
+
+
+def load_fits() -> dict:
+    """fits.json ({'fits': {fid: record}, 'order': [...]}), empty before the first advance."""
+    fresh(out_dir())
+    f = _read_json(fits_path())
+    return f if f.get('fits') is not None else dict(fits={}, order=[])
+
+
+def point_label(fid: str, k: int, cand: str, m: float) -> str:
+    return M._name(f'E193f-{fid}-s{int(k)}-{cand}-x{M.mult_label(m)}')
+
+
+def fold_label(fid: str, i: int, m: float) -> str:
+    return M._name(f'E193d-{fid}-f{int(i)}-x{M.mult_label(m)}')
+
+
+def cell_terms(fit_or_cell) -> Tuple[str, ...]:
+    """The terms a fit's (or a cell key's) loss holds: W megamat's alone, every other fit the three."""
+    f = fit_or_cell if isinstance(fit_or_cell, str) else fit_or_cell.get('fit', '')
+    return ('megamat',) if str(f).startswith('W') else TERMS
+
+
+# ---------------------------------------------------------------------------
+# the family on S against half a, and the panels' permuted references
+
+def family_s(term: str, half: str = 'a') -> dict:
+    """The family's S mean views of a term against a half, its frame and its entry weights at them (E184's
+    `entry_weights`: the weights every point's residuals take, E190's maps' form)."""
+    key = ('family_s', term, half)
+    if key in _C:
+        return _C[key]
+    E184 = M._e184()
+    if term == 'megamat':
+        E = megamat_frame(half)
+        per = {w: (E.frame[w].to_numpy(dtype=float) if w in E.frame.columns else
+                   megamat_values('F', family_megamat_loader(w), w, half)) for w in S_WIRINGS}
+    else:
+        panel = TERM_PANEL[term]
+        E = panel_frame(panel, half)
+        per = {w: panel_values('F', family_loader(panel, w), panel, w, half) for w in S_WIRINGS}
+    v0 = mean_view(per, S_WIRINGS)
+    _C[key] = dict(E=E, v0=v0, w0=E184.entry_weights(E, v0), per=per)
+    return _C[key]
+
+
+def panel_perm_means(reading: str, half: str = 'a') -> Dict[int, np.ndarray]:
+    """A held-out reading's half's means under each of E136's 20 permutations of its odors (E158's `permutations_of`;
+    the flies' parts' odor labels permuted as E158's `permute_parts`), aligned to `panel_reference(reading, half)`."""
+    from experiments import E152_odor_sampling as P
+    from experiments import E158_calyx_released_panels as G
+    key = ('perm_means', reading, half)
+    if key in _C:
+        return _C[key]
+    ref = panel_reference(reading, half)
+    fp = fly_parts(reading)
+    odors = [H.odor_abbrev(str(o)) for o in P.reading_odors(reading)]
+    idx = list(half_indices(reading, half))
+    out = {}
+    for k, perm in enumerate(G.permutations_of(reading)):
+        pm = {H.odor_abbrev(str(a)): H.odor_abbrev(str(b)) for a, b in perm.items()}
+        pp = G.permute_parts(fp, pm)
+        vals = []
+        for q in STRENGTH_PARTS:
+            A = P.restrict(pp[q], q, odors, 'own')
+            w = np.zeros(A.shape[0])
+            w[idx] = 1.0 / len(idx)
+            Av = A.to_numpy(dtype=float)
+            fin = np.isfinite(Av)
+            with np.errstate(invalid='ignore', divide='ignore'):
+                mu = pd.Series((w @ np.where(fin, Av, 0.0)) / (w @ fin.astype(float)), index=A.columns)
+            ents = list(ref.index.get_level_values('entry')[ref.index.get_level_values('part') == q])
+            vals.extend(mu.reindex(ents).to_numpy(dtype=float).tolist())
+        out[k] = np.asarray(vals, dtype=float)
+    _C[key] = out
+    return out
+
+
+def term_perm_means(term: str) -> Dict[int, np.ndarray]:
+    """A term's 20 permuted means against half a (megamat E184's base frame's; a panel its readings' joined)."""
+    if term == 'megamat':
+        return dict(megamat_frame('a').perm_means)
+    readings = TERM_READINGS[term]
+    per = [panel_perm_means(r) for r in readings]
+    return {k: np.concatenate([p[k] for p in per]) for k in per[0]}
+
+
+# ---------------------------------------------------------------------------
+# the cell maps
+
+def panel_site_map(site: str, panel: str, allow_missing: bool = False) -> Tuple[np.ndarray, Dict[str, str], List[str]]:
+    """A site's map on a panel's term against half a (E190's `site_map` form): each free glomerulus's column the mean
+    over the hemibrain wiring and M1 of (its map read's entries less the family's on that wiring) per unit log-gain,
+    times the family's entry weights at S's mean views; a failed hold sets the column to 0 (`excluded`). Returns (A,
+    excluded, the missing tags)."""
+    E184 = M._e184()
+    term = 'six' if panel == V2 else 'apl16'
+    fs = family_s(term)
+    E = fs['E']
+    done = set(reads_table()['tag'].astype(str))
+    free = M.free_glomeruli()
+    A = np.zeros((len(E.frame), len(free)))
+    excluded: Dict[str, str] = {}
+    missing: List[str] = []
+    for j, g in enumerate(free):
+        cols = []
+        for w in MAP_WIRINGS:
+            tag = read_tag(FAMILY, map_label(site, g), panel, w)
+            if tag not in done:
+                missing.append(tag)
+                continue
+            run = load_run(tag)
+            if run is None:
+                raise RuntimeError(f'{tag} is done in the reads but does not load (NFS: try again later)')
+            if not E184.hold_ok(run):
+                excluded[g] = f'a failed hold on {w}'
+                break
+            v = panel_values(tag, lambda run=run: run, panel, w, 'a')
+            base = panel_values('F', family_loader(panel, w), panel, w, 'a')
+            cols.append((v - base) / np.log(MAP_DOSE))
+        if g in excluded:
+            continue
+        if not cols:
+            excluded[g] = 'not read'
+            continue
+        C = np.array(cols)
+        fin = np.isfinite(C)
+        col = np.where(fin.any(axis=0), np.where(fin, C, 0.0).sum(axis=0) / np.maximum(fin.sum(axis=0), 1), 0.0)
+        A[:, j] = fs['w0'] * col
+    if missing and not allow_missing:
+        raise RuntimeError(f'{len(missing)} map reads of {site} on {panel} are missing, e.g. {missing[:3]}')
+    return A, excluded, missing
+
+
+def maps_ready(cell: str) -> bool:
+    """Whether every map read of a cell's sites is done (the megamat maps are on hand)."""
+    done = set(reads_table()['tag'].astype(str))
+    tags = [r['tag'] for r in map_rows(write=False) if r['site'] in CELLS[cell]]
+    return bool(tags) and all(t in done for t in tags)
+
+
+def cell_map(cell: str, terms: Sequence[str] = TERMS, lock: Optional[Mapping] = None, perms: bool = True):
+    """A cell's linearization on the loss of `terms` at the family (E190's CellMap): the megamat block E190's
+    `site_map` of each site (E184's map at APL->bouton, E190's at KC->APL; the family's residuals of S's mean views
+    against half a), the panels' blocks `panel_site_map` (validation2's six; the APL16 somata with APL on and off), each
+    block over sqrt(len(terms)) so that the norm of r0 + A x is E158's joint loss (megamat's stage error for W's
+    megamat alone); with `perms`, the family's residuals against each of the 20 permuted references beside."""
+    E184 = M._e184()
+    free = M.free_glomeruli()
+    sites = CELLS[cell]
+    sc = 1.0 / np.sqrt(len(terms))
+    blocks_A, blocks_r0, odors, stage, excluded = [], [], [], [], {}
+    perm = {k: [] for k in range(M._e136().N_PERMS)} if perms else {}
+    for t in terms:
+        fs = family_s(t)
+        E = fs['E']
+        if t == 'megamat':
+            maps = {s: M.site_map(s)[0] for s in sites}
+            A = np.hstack([maps[s].A for s in sites])
+            r0 = maps[sites[0]].r0
+            excluded.update({f'megamat {s}:{g}': why for s in sites for g, why in maps[s].excluded.items()})
+        else:
+            parts = [panel_site_map(s, TERM_PANEL[t]) for s in sites]
+            A = np.hstack([p[0] for p in parts])
+            excluded.update({f'{t} {s}:{g}': why for s, p in zip(sites, parts) for g, why in p[1].items()})
+            r0 = E184.residuals(E, fs['v0'], weights=fs['w0'])
+        blocks_A.append(sc * A)
+        blocks_r0.append(sc * r0)
+        odors += E.odors_of()
+        stage += list(E.frame.index.get_level_values('stage'))
+        if perms:
+            pmeans = term_perm_means(t)
+            for k in perm:
+                m = pmeans[k]
+                perm[k].append(sc * E184.residuals(E, fs['v0'], mean=m, weights=E184.entry_weights(E, fs['v0'], m)))
+    names = [f'{s}:{g}' for s in sites for g in free]
+    T = np.hstack([M.site_block(s, free) for s in sites])
+    return M.CellMap(cell=cell, context=FAMILY, names=names, to_gains=T, A=np.vstack(blocks_A),
+                     r0=np.concatenate(blocks_r0), r0_perm={k: np.concatenate(v) for k, v in perm.items()},
+                     odors=list(odors), stage=np.asarray(stage),
+                     stages=tuple(r for t in terms for r in TERM_READINGS[t]), excluded=excluded)
+
+
+# ---------------------------------------------------------------------------
+# a point's values and residuals
+
+def point_values(label: str, wirings: Sequence[str] = S_WIRINGS, half: str = 'a', terms: Sequence[str] = TERMS,
+                 context: str = FAMILY) -> Optional[dict]:
+    """A point's mean views per term over `wirings` against a half, from its reads (None while one is not done;
+    RuntimeError for a done read that does not load): {'v': {term: values}, 'per_wiring': {term: {wiring: values}},
+    'held': every hold met}."""
+    E184 = M._e184()
+    done = set(reads_table()['tag'].astype(str))
+    v, per, held = {}, {}, []
+    for t in terms:
+        panel = TERM_PANEL[t]
+        per[t] = {}
+        for w in wirings:
+            tag = read_tag(context, label, panel, w)
+            if tag not in done:
+                return None
+            run = load_run(tag)
+            if run is None:
+                raise RuntimeError(f'{tag} is done in the reads but does not load (NFS: try again later)')
+            held.append(E184.hold_ok(run))
+            ld = (lambda run=run: run)
+            per[t][w] = megamat_values(tag, ld, w, half) if panel == PANEL else panel_values(tag, ld, panel, w, half)
+        v[t] = mean_view(per[t], wirings)
+    return dict(v=v, per_wiring=per, held=bool(all(held)))
+
+
+def point_residuals(CM, v: Mapping[str, np.ndarray], target: str, terms: Sequence[str] = TERMS) -> np.ndarray:
+    """A point's residuals against a fit's flies (targets x entries), each term weighted as the family's and over
+    sqrt(len(terms)) (the cell map's form)."""
+    E184 = M._e184()
+    sc = 1.0 / np.sqrt(len(terms))
+    if target == 'true':
+        return np.atleast_2d(np.concatenate([sc * E184.residuals(family_s(t)['E'], v[t], weights=family_s(t)['w0'])
+                                             for t in terms]))
+    idx = E184.PERM_SETS[PERM_TARGETS.index(target)]
+    out = []
+    for i in idx:
+        parts = []
+        for t in terms:
+            fs, m = family_s(t), term_perm_means(t)[i]
+            parts.append(sc * E184.residuals(fs['E'], v[t], mean=m, weights=E184.entry_weights(fs['E'], fs['v0'], m)))
+        out.append(np.concatenate(parts))
+    return np.array(out)
+
+
+# ---------------------------------------------------------------------------
+# the fits (E190's state machine on the three-panel loss)
+
+def point_rows(fit: Mapping, CM, label: str, x: np.ndarray, wave: str, wirings: Sequence[str],
+               panels: Sequence[str], half: str = 'fit', **kw) -> List[dict]:
+    """A point's profile files (one a site, '<label>-<site>', its gains by glomerulus) and its reads on `wirings` and
+    `panels`, in the family."""
+    gains = CM.to_gains @ np.asarray(x, dtype=float)
+    profs = {}
+    for site, sc in M.gains_by_site(gains).items():
+        if site not in CELLS[fit['cell']]:
+            continue
+        name = f'{label}-{site}'
+        _, sha = write_profile(name, site, sc)
+        profs[site] = [name, sha]
+    pj = json.dumps(profs)
+    kind = kw.pop('kind', 'point')
+    return [_row(wave, kind, FAMILY, label, p, w, cell=fit['cell'], fit=fit['fit'], half=half, profiles=pj, **kw)
+            for p in panels for w in wirings]
+
+
+def new_fit(fid: str, cell: str, kind: str, target: str, CM, drop_odors: Sequence[str] = ()) -> dict:
+    """A fit's record at the family: no step yet (E190's `new_fit`)."""
+    return dict(M.new_fit(fid, cell, kind, target, CM, drop_odors), terms=list(cell_terms(fid)))
+
+
+def list_step(fit: dict, CM, A: np.ndarray, R_cur: np.ndarray, scale_of=None) -> List[dict]:
+    """Solves the fit's next step at its current point (E190's `solve_candidates` and `candidate_points`: ridge and free
+    at three sizes; a permuted fit the free one alone) and returns its reads on S on the fit's inputs; the step's record
+    goes into `fit` (E190's `list_step`)."""
+    k = int(fit['k']) + 1
+    x_cur = np.asarray(fit['x'], dtype=float)
+    cands = M.solve_candidates(CM, x_cur, R_cur, A, fit['kind'] if fit['kind'] == 'perm' else 'true',
+                               fit.get('drop_odors') or (), scale_of)
+    pts = M.candidate_points(CM, x_cur, cands)
+    step = dict(k=k, x_from=list(map(float, x_cur)), listed=_now(), candidates={}, labels={})
+    panels = FIT_PANELS if tuple(fit.get('terms') or TERMS) == TERMS else (PANEL,)
+    rows = []
+    for c, by in pts.items():
+        step['candidates'][c] = {kk: (list(map(float, v)) if isinstance(v, np.ndarray) else _js(v))
+                                 for kk, v in cands[c].items()}
+        step['labels'][c] = {}
+        for m, x in by.items():
+            lab = point_label(fit['fit'], k, c, m)
+            step['labels'][c][M.mult_label(m)] = dict(label=lab, size=m, x=list(map(float, x)))
+            rows += point_rows(fit, CM, lab, x, FIT_WAVE[fit['kind']], S_WIRINGS, panels, stepno=str(k),
+                               candidate=c, size=str(m))
+    fit['steps'].append(step)
+    fit['k'] = k
+    fit['status'] = 'stepping'
+    return rows
+
+
+def _values_of(fit: Mapping):
+    terms = tuple(fit.get('terms') or TERMS)
+    cache: Dict[str, dict] = {}
+
+    def values_of(label: str) -> dict:
+        if label not in cache:
+            v = point_values(label, terms=terms)
+            if v is None:
+                raise RuntimeError(f'{label}: its S reads are not all done')
+            cache[label] = v
+        return cache[label]
+    return values_of
+
+
+def fit_maps(fit: Mapping, CM, values_of) -> np.ndarray:
+    """A fit's map after its secant updates, replayed from its accepted points (E190's `fit_maps`)."""
+    terms = tuple(fit.get('terms') or TERMS)
+    A = CM.A.copy()
+    R = M.target_r0(CM, fit['target'])
+    for s in fit.get('secant') or []:
+        Rn = point_residuals(CM, values_of(s['label'])['v'], fit['target'], terms)
+        A = M.apply_secant(A, np.asarray(s['dx']), (Rn - np.atleast_2d(R)).mean(axis=0))
+        R = Rn
+    return A
+
+
+def advance_fit(fit: dict, CM, log=print) -> List[dict]:
+    """One fit's advance: decides its current step once its reads are in (E190's `decide_step` with this experiment's
+    residuals; a permuted fit ends after PERM_STEPS), then lists its next step. Returns the reads to list."""
+    terms = tuple(fit.get('terms') or TERMS)
+    values_of = _values_of(fit)
+    rows: List[dict] = []
+    if fit['status'] == 'stepping':
+        st = fit['steps'][-1]
+        vals = {}
+        for p in M.step_labels(st):
+            v = point_values(p['label'], terms=terms)
+            if v is None:
+                return []
+            vals[p['label']] = v
+        A = fit_maps(fit, CM, values_of)
+        _, _, why = M.decide_step(fit, CM, A, None, vals, None,
+                                  residuals_of=lambda CM_, v, target: point_residuals(CM_, v, target, terms))
+        if fit['kind'] == 'perm' and fit['status'] != 'ended' and int(fit['k']) >= PERM_STEPS:
+            fit.update(status='ended', ended=f'{PERM_STEPS} step (the entry\'s)')
+            why += f'; ended at {PERM_STEPS} step'
+        if fit['kind'] == 'mega' and fit['status'] != 'ended':
+            fit.update(status='ended', ended='its first step (the entry\'s)')
+            why += '; ended at its first step'
+        log(f"E193 advance {fit['fit']} step {st['k']}: losses "
+            f"{ {k: round(v, 4) for k, v in st['losses'].items()} }; {why}")
+    if fit['status'] in ('new', 'ready'):
+        A = fit_maps(fit, CM, values_of)
+        R = np.asarray(fit['R'], dtype=float) if 'R' in fit else M.target_r0(CM, fit['target'])
+        rows += list_step(fit, CM, A, R)
+        log(f"E193 advance {fit['fit']}: step {fit['k']} listed ({len(rows)} reads)")
+    return rows
+
+
+def falls_where_fitted(fit: Mapping, bar: float) -> Optional[bool]:
+    """'Falls where fitted': the fit's lowest loss on S under the family's by more than `bar` (pure; None while it
+    steps)."""
+    if fit.get('status') != 'ended':
+        return None
+    pts = M.fit_points(fit)
+    if 'record' not in pts:
+        return False
+    return bool(float(fit['loss0']) - float(pts['record']['loss']) > float(bar))
+
+
+# ---------------------------------------------------------------------------
+# the folds and the reads on T
+
+def fold_rows(fit: Mapping, CM, folds_: Sequence[Sequence[str]]) -> List[dict]:
+    """A fit's four odor folds (E190's `fold_rows`): the ridge's first step solved on the map at the family without each
+    fold's odors' entries (an odor left out of every panel that has it), at the size accepted at the fit's first step,
+    on S on the fit's inputs."""
+    s1 = fit['steps'][0]
+    acc = s1.get('accepted')
+    size = next((v['size'] for c in s1['labels'].values() for v in c.values() if v['label'] == acc), 1.0)
+    panels = FIT_PANELS if tuple(fit.get('terms') or TERMS) == TERMS else (PANEL,)
+    wave = 'W' if fit['kind'] == 'mega' else 'O'
+    rows = []
+    for i, fo in enumerate(folds_):
+        cands = M.solve_candidates(CM, np.zeros(CM.k), M.target_r0(CM, 'true'), CM.A, 'true', drop_odors=fo)
+        x = M.clip_box(CM, float(size) * np.asarray(cands['ridge']['step'], dtype=float))
+        rows += point_rows(fit, CM, fold_label(fit['fit'], i, size), x, wave, S_WIRINGS, panels, kind='fold',
+                           candidate='ridge', size=str(size), fold=str(i), point=f'fold{i}')
+    return rows
+
+
+def fold_keep(CM, folds_: Sequence[Sequence[str]], fold_v: Mapping[int, Mapping[str, np.ndarray]],
+              step1_v: Mapping[str, np.ndarray], terms: Sequence[str] = TERMS) -> dict:
+    """'Holds on odors left out' (pure on the values; E190's `fold_keep` on the three-panel loss): the folds' pooled fall
+    on their own odors' entries against the fit's first step's simulated fall on the same entries (at least half)."""
+    r0 = CM.r0
+    held_all = np.zeros(len(r0), dtype=bool)
+    pooled = np.zeros(len(r0))
+    for i, fo in enumerate(folds_):
+        held = ~M._rows(CM, fo)
+        r = point_residuals(CM, fold_v[i], 'true', terms)[0]
+        pooled[held] = r[held]
+        held_all |= held
+    r1 = point_residuals(CM, step1_v, 'true', terms)[0]
+    l0 = float(np.sqrt(np.sum(r0[held_all] ** 2)))
+    lf = float(np.sqrt(np.sum(pooled[held_all] ** 2)))
+    l1 = float(np.sqrt(np.sum(r1[held_all] ** 2)))
+    keep = (l0 - lf) / (l0 - l1) if (l0 - l1) > 0 else float('nan')
+    return dict(loss0=l0, loss_folds=lf, loss_step1=l1, fall_folds=l0 - lf, fall_step1=l0 - l1, keep_share=keep,
+                holds=bool(keep >= 0.5) if np.isfinite(keep) else None)
+
+
+def t_rows(fit: Mapping, CM, label: str, x: np.ndarray, role: str) -> List[dict]:
+    """A point's 20 reads on T (megamat, the APL16 input, validation2, the mixtures) and on S (the mixtures)."""
+    return (point_rows(fit, CM, label, x, 'T', T_WIRINGS, T_PANELS, half='held', kind='onT', point=role) +
+            point_rows(fit, CM, label, x, 'T', S_WIRINGS, (MIXTURES,), half='fit', kind='onT', point=role))
+
+
+def _label_x(fit: Mapping, label: str) -> np.ndarray:
+    for st in fit.get('steps') or []:
+        for p in M.step_labels(st):
+            if p['label'] == label:
+                return np.asarray(p['x'], dtype=float)
+    raise KeyError(label)
+
+
+def three_panel_bar(lock: Mapping) -> float:
+    """The three-panel loss's bar in piece 2's amendment (step 0's value)."""
+    return float(lock[PIECE2_KEY]['three_panel_bar'])
+
+
+# ---------------------------------------------------------------------------
+# the advance
+
+ADVANCE_LOCK = 'advance.lock'
+ADVANCE_STALE_S = 4 * 3600
+
+
+class _Guard:
+    """One advance (or score) at a time over every host (E190's `advance_guard`)."""
+
+    def __enter__(self):
+        d = out_dir() / ADVANCE_LOCK
+        try:
+            d.mkdir()
+        except FileExistsError:
+            age = time.time() - d.stat().st_mtime
+            if age < ADVANCE_STALE_S:
+                raise RuntimeError(f'{d} is held ({age / 60:.0f} min old): another advance or score runs')
+            (d / 'holder.json').unlink(missing_ok=True)
+            d.rmdir()
+            d.mkdir()
+        _write_json(d / 'holder.json', dict(host=_host(), pid=os.getpid(), time=_now()))
+        self.d = d
+        return self
+
+    def __exit__(self, *exc):
+        (self.d / 'holder.json').unlink(missing_ok=True)
+        self.d.rmdir()
+        return False
+
+
+def _cell_of_largest_fall(fits: Mapping, bar: float) -> Optional[str]:
+    """The cell whose true fit falls furthest where fitted (C's cell), once every true fit has ended; None otherwise or
+    when none falls beyond the bar."""
+    tf = [fits['fits'].get(c) for c in CELLS]
+    if any(f is None or f.get('status') != 'ended' for f in tf):
+        return None
+    falls = {f['cell']: float(f['loss0']) - float(M.fit_points(f).get('record', {}).get('loss', f['loss0']))
+             for f in tf}
+    best = max(falls, key=lambda c: (falls[c], c))
+    return best if falls[best] > bar else None
+
+
+def _advance(lock: Mapping, log=print) -> dict:
+    """The advance's body (no simulation): starts the true fits of the cells whose maps are in, and W's (megamat's maps
+    are on hand);
+    decides and lists every fit's steps; once a fit's first step is decided, its folds; once a true fit ends falling
+    where fitted, its points on T; once every true fit has ended, the permuted fits of the cell with the largest fall."""
+    part_plan(log)
+    fits = load_fits()
+    bar = three_panel_bar(lock)
+    fl = [list(f) for f in lock['folds']['folds']]
+    maps: Dict[str, object] = {}
+    started, rows = [], []
+
+    def cmap(cell, terms):
+        key = (cell, tuple(terms))
+        if key not in maps:
+            maps[key] = cell_map(cell, terms, lock)
+        return maps[key]
+    for cell in CELLS:
+        if cell not in fits['fits'] and maps_ready(cell):
+            fits['fits'][cell] = new_fit(cell, cell, 'true', 'true', cmap(cell, TERMS))
+            fits['order'].append(cell)
+            started.append(cell)
+    if W_FIT not in fits['fits']:
+        fits['fits'][W_FIT] = new_fit(W_FIT, MEGAMAT_ONLY_CELL, 'mega', 'true', cmap(MEGAMAT_ONLY_CELL, ('megamat',)))
+        fits['order'].append(W_FIT)
+        started.append(W_FIT)
+    pc = _cell_of_largest_fall(fits, bar)
+    if pc is not None:
+        for tg in PERM_TARGETS:
+            fid = f'{pc}-{tg}'
+            if fid not in fits['fits']:
+                fits['fits'][fid] = new_fit(fid, pc, 'perm', tg, cmap(pc, TERMS))
+                fits['order'].append(fid)
+                started.append(fid)
+    for fid in list(fits['order']):
+        fit = fits['fits'][fid]
+        CM = cmap(fit['cell'], tuple(fit.get('terms') or TERMS))
+        rows += advance_fit(fit, CM, log)
+        s1 = (fit.get('steps') or [{}])[0]
+        if fit['kind'] in ('true', 'mega') and 'decided' in s1 and not fit.get('folds_listed'):
+            mega_fl = [[o for o in f if o in set(M._megamat_odors())] for f in fl]
+            rows += fold_rows(fit, CM, fl if fit['kind'] == 'true' else mega_fl)
+            fit['folds_listed'] = _now()
+        if fit['kind'] == 'true' and falls_where_fitted(fit, bar) and not fit.get('t_listed'):
+            pts = M.fit_points(fit)
+            seen = set()
+            for role in ('record', 'ridge'):
+                if role in pts and pts[role]['label'] not in seen:
+                    seen.add(pts[role]['label'])
+                    rows += t_rows(fit, CM, pts[role]['label'], _label_x(fit, pts[role]['label']), role)
+            fit['t_listed'] = dict(time=_now(), labels=sorted(seen))
+    append_reads(rows)
+    fits.update(time=_now(), host=_host(), lock_sha256=lock['sha256'], **_commits())
+    _write_json(fits_path(), fits)
+    log(f"E193 advance: started {started}; {len(rows)} reads listed; "
+        f"{ {f: fits['fits'][f]['status'] for f in fits['order']} }")
+    return dict(started=started, listed=len(rows))
 
 
 def part_advance(log=print) -> dict:
-    """Lists the fits' steps (F), the folds (O), megamat's own two-site fit (W), the reads on T (T), the permuted fits
-    (C) and the gated reads, from the reads in: piece 2."""
-    raise NotImplementedError('piece 2')
+    """The advance (no simulation; one process at a time, under the committed lock with piece 2's amendment and an
+    exact part I): see `_advance`. Writes fits.json and the read list."""
+    lock = require_lock()
+    if PIECE2_KEY not in lock:
+        raise RuntimeError("piece 2's amendment is not in the lock (--part amend-p2, commit it, --part copy-lock)")
+    if identity_state(lock) != 'exact':
+        raise RuntimeError(f'part I is {identity_state(lock)}: nothing is advanced')
+    with _Guard():
+        return _advance(lock, log)
+
+
+# ---------------------------------------------------------------------------
+# piece 2's amendment
+
+def piece2_amendment() -> dict:
+    """Piece 2's amendment: the three-panel loss's bar (step 0's value), the open points piece 2 decides, and the code's
+    constants for the fits (FIT_PANELS, T_PANELS, PERM_TARGETS, PERM_STEPS, W's cell)."""
+    s0 = _read_json(out_dir() / 'step0.json')
+    bar = ((s0.get('record') or {}).get('three_panel_bar'))
+    if bar is None:
+        raise RuntimeError("step 0's record is not written (--part step0)")
+    return dict(id=PIECE2_ID, three_panel_bar=float(bar), step0_sha256=_sha256_file(out_dir() / 'step0.json'),
+                fit_panels=list(FIT_PANELS), t_panels=list(T_PANELS), perm_targets=list(PERM_TARGETS),
+                perm_sets=[list(s) for s in M._e184().PERM_SETS], perm_steps=PERM_STEPS,
+                w=dict(fit=W_FIT, cell=MEGAMAT_ONLY_CELL), open_points=list(PIECE2_OPEN_POINTS))
+
+
+def write_amendment(amendment: Mapping) -> dict:
+    """An amendment written over the committed lock (E190's `amended_lock`) to experiments/E193_lock.json alone: commit
+    it, then `copy_lock` (E192's protocol)."""
+    old_text = LOCK_COPY.read_text()
+    rec = M.amended_lock(json.loads(old_text), amendment, _sha256_file(LOCK_COPY))
+    text = json.dumps(_js(rec), indent=1) + '\n'
+    if not M.amended_from(text, old_text):
+        raise RuntimeError('the amendment would change an earlier entry of the lock')
+    LOCK_COPY.write_text(text)
+    return rec
+
+
+def copy_lock(check_git: bool = True) -> str:
+    """The committed lock copied to results/.../lock.json, refused unless committed and the shared copy is the same or
+    the lock before it (E192's `copy_lock`)."""
+    from kcq import stage_readings as R
+    if check_git and not R._committed(LOCK_COPY):
+        raise PermissionError(f'{LOCK_COPY.name} is not committed (or has uncommitted changes)')
+    mine = LOCK_COPY.read_text()
+    fresh(out_dir())
+    if lock_path().exists():
+        cur = lock_path().read_text()
+        if cur == mine:
+            return _sha256_file(lock_path())
+        if not M.amended_from(mine, cur):
+            raise PermissionError(f'{LOCK_COPY.name} is not {lock_path()} amended: not copied')
+    tmp = lock_path().with_name(f'.{LOCK_NAME}.{_host()}.{os.getpid()}.tmp')
+    tmp.write_text(mine)
+    os.replace(tmp, lock_path())
+    return _sha256_file(lock_path())
 
 
 def part_score(log=print) -> dict:
-    """The classes, the bands and the APL effect for every APL16 read, and the outcome letters: piece 2."""
-    raise NotImplementedError('piece 2')
+    """The classes, the bands and the APL effect for every APL16 read, and the outcome letters: not yet written (piece
+    2b)."""
+    raise NotImplementedError('piece 2b: the score')
 
 
 def write_variants(arch: Optional[Path] = None, out: Optional[Path] = None) -> pd.DataFrame:
-    """variants.csv for the archive: piece 2."""
-    raise NotImplementedError('piece 2')
+    """variants.csv for the archive: not yet written (piece 2b)."""
+    raise NotImplementedError('piece 2b: variants')
 
 
 # ---------------------------------------------------------------------------
@@ -1697,7 +2305,8 @@ def require_lock(check_git: bool = True) -> dict:
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--part', required=True,
-                    choices=('lock', 'step0', 'identity', 'plan', 'list', 'read', 'advance', 'score', 'variants'))
+                    choices=('lock', 'amend-p2', 'copy-lock', 'step0', 'identity', 'plan', 'list', 'read', 'advance',
+                             'score', 'variants'))
     ap.add_argument('--which', nargs='*', default=list(IDENTITIES), choices=IDENTITIES,
                     help="--part identity: which (part I's five by default)")
     ap.add_argument('--step0', nargs='*', default=['reader', 'record', 'falls', 'points'],
@@ -1712,6 +2321,14 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     if a.part == 'lock':
         write_lock()
         print(f'{LOCK_COPY.name}: sha256 {_sha256_file(LOCK_COPY)} (commit it before any read)', flush=True)
+    elif a.part == 'amend-p2':
+        if PIECE2_KEY in require_lock():
+            raise SystemExit("piece 2's amendment is in the lock already")
+        write_amendment(piece2_amendment())
+        print(f'{LOCK_COPY.name}: amendment {PIECE2_ID} written, sha256 {_sha256_file(LOCK_COPY)} (commit it, then '
+              f'--part copy-lock, before --part advance)', flush=True)
+    elif a.part == 'copy-lock':
+        print(f'{lock_path()}: sha256 {copy_lock()}', flush=True)
     elif a.part == 'step0':
         part_step0(parts=a.step0)
     elif a.part == 'identity':

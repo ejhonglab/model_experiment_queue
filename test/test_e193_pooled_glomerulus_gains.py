@@ -324,3 +324,87 @@ def test_the_locks_planned_reads_are_the_codes(monkeypatch):
     fl = lock['folds']['folds']
     assert sorted(o for f in fl for o in f) == sorted(set(sum(lock['odors'].values(), [])))
     assert len(sum(fl, [])) == 34
+
+
+# ---------------------------------------------------------------------------
+# piece 2: the fits' listings, the folds' share and C's cell
+
+def _cm(cell='Pb'):
+    """A planted cell map over the planted glomeruli (two odors' entries per term block)."""
+    free = list(GLOMERULI)
+    sites = E.CELLS[cell]
+    T = np.hstack([M.site_block(s, free) for s in sites])
+    k = T.shape[1]
+    rng = np.random.default_rng(7)
+    odors = [('o0',), ('o1',), ('o0',), ('o1',)]
+    return M.CellMap(cell=cell, context='F', names=[f'{s}:{g}' for s in sites for g in free], to_gains=T,
+                     A=rng.normal(0, 0.1, (4, k)), r0=rng.normal(0, 0.3, 4), r0_perm={}, odors=odors,
+                     stage=np.array(['s'] * 4), stages=('s',))
+
+
+def test_a_steps_reads_are_two_candidates_at_three_sizes_on_s_on_three_inputs(monkeypatch):
+    CM = _cm('Pbk')
+    fit = E.new_fit('Pbk', 'Pbk', 'true', 'true', CM)
+    assert fit['terms'] == list(E.TERMS) and fit['status'] == 'new'
+    monkeypatch.setattr(M, 'solve_candidates', lambda CM_, x, R, A, kind, drop=(), scale_of=None: {
+        'ridge': dict(x=np.full(CM_.k, 0.1), step=np.full(CM_.k, 0.1)),
+        'free': dict(x=np.full(CM_.k, -0.2), step=np.full(CM_.k, -0.2))})
+    rows = E.list_step(fit, CM, CM.A, M.target_r0(CM, 'true'))
+    assert len(rows) == 2 * 3 * 4 * 3 == 72 and {r['wave'] for r in rows} == {'F'}
+    assert {r['panel'] for r in rows} == set(E.FIT_PANELS) and {r['wiring'] for r in rows} == set(E.S_WIRINGS)
+    assert fit['k'] == 1 and fit['status'] == 'stepping' and len(M.step_labels(fit['steps'][0])) == 6
+    r = rows[0]
+    assert r['label'] == E.point_label('Pbk', 1, 'ridge', 0.5) and E.parse_tag(r['tag'])[1] == r['label']
+    prof = json.loads(r['profiles'])
+    assert set(prof) == {'aplbouton', 'kcapl'}
+    s = M._e183().load_profile(prof['kcapl'][0], 'kcapl', root=E.profiles_dir())
+    assert np.allclose(s.reindex(list(GLOMERULI)).to_numpy(), 0.05)
+    E.append_reads(rows)
+    w = E.new_fit(E.W_FIT, 'Pbk', 'mega', 'true', CM)
+    assert w['terms'] == ['megamat']
+    wr = E.list_step(w, CM, CM.A, M.target_r0(CM, 'true'))
+    assert len(wr) == 24 and {r['panel'] for r in wr} == {'megamat'} and {r['wave'] for r in wr} == {'W'}
+
+
+def test_t_rows_are_twenty_a_point():
+    CM = _cm('Pb')
+    fit = dict(fit='Pb', cell='Pb', kind='true', terms=list(E.TERMS))
+    rows = E.t_rows(fit, CM, 'E193f-Pb-s1-ridge-x1', np.zeros(CM.k), 'record')
+    assert len(rows) == 20 and {r['wave'] for r in rows} == {'T'}
+    assert sum(r['panel'] == 'mixtures' for r in rows) == 8 and sum(r['wiring'] in E.T_WIRINGS for r in rows) == 16
+
+
+def test_the_folds_share_kept(monkeypatch):
+    CM = _cm('Pb')
+    CM.r0 = np.array([1.0, 1.0, 1.0, 1.0])
+    monkeypatch.setattr(E, 'point_residuals', lambda CM_, v, target, terms=E.TERMS: np.atleast_2d(v['r']))
+    folds = [['o0'], ['o1']]
+    fold_v = {0: dict(r=np.array([0.5, 9.0, 0.5, 9.0])), 1: dict(r=np.array([9.0, 0.5, 9.0, 0.5]))}
+    k = E.fold_keep(CM, folds, fold_v, dict(r=np.zeros(4)))
+    assert np.isclose(k['loss0'], 2.0) and np.isclose(k['loss_folds'], 1.0) and np.isclose(k['keep_share'], 0.5)
+    assert k['holds'] is True
+    k = E.fold_keep(CM, folds, fold_v, dict(r=np.ones(4)))
+    assert k['holds'] is None
+
+
+def test_cs_cell_is_the_largest_fall_once_every_true_fit_ended(monkeypatch):
+    def fit(cell, loss0, best, status='ended'):
+        return dict(fit=cell, cell=cell, status=status, loss0=loss0, steps=[dict(k=1, labels={'ridge': {'1': dict(
+            label=f'{cell}-a', size=1.0, x=[0.0])}}, losses={f'{cell}-a': best}, held={})])
+    fits = dict(fits={'Pb': fit('Pb', 1.10, 1.05), 'Pk': fit('Pk', 1.10, 1.02), 'Pbk': fit('Pbk', 1.10, 1.08)})
+    assert E._cell_of_largest_fall(fits, 0.021) == 'Pk'
+    assert E._cell_of_largest_fall(fits, 0.2) is None
+    fits['fits']['Pbk']['status'] = 'stepping'
+    assert E._cell_of_largest_fall(fits, 0.021) is None
+    assert E.falls_where_fitted(fits['fits']['Pk'], 0.021) is True
+    assert E.falls_where_fitted(fits['fits']['Pb'], 0.06) is False
+    assert E.falls_where_fitted(fits['fits']['Pbk'], 0.021) is None
+
+
+def test_piece2_amendment_needs_step0():
+    with pytest.raises(RuntimeError, match='step 0'):
+        E.piece2_amendment()
+    M._write_json(E.out_dir() / 'step0.json', dict(record=dict(three_panel_bar=0.0214)))
+    a = E.piece2_amendment()
+    assert a['id'] == 'p2' and a['three_panel_bar'] == 0.0214 and a['perm_steps'] == 1
+    assert {p['id'] for p in a['open_points']} >= {'perm_fits', 'w_cell', 't_points'}
