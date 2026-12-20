@@ -5704,5 +5704,216 @@
    "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
    "hong2p_dirty": false
   }
+ },
+ "amendment_p2b": {
+  "id": "p2b",
+  "gates": {
+   "rules": {
+    "label_draws": "decided once, when every true fit (Pb, Pk, Pbk) has ended and every point of a fit that falls where fitted is read on T: of those points (record and ridge), the ones whose cell holds on odors left out (the share kept at least 0.5), one a cell, at most two, the lowest change of the three-panel loss on T against half b first; each point's five label draws (E190's label_draws of its 180 gains: one permutation of the free glomeruli at every site, seeds from 2026121701, kept within +-0.25) on T on the megamat, APL16 and validation2 inputs (60 a point, 120 at most)",
+    "fitted_model": "decided once, when every true fit has ended and every point of a fit that falls where fitted is read on T: the points that hold on T (a near-tie included: the gate reads the class, the letters its firm version), one a cell, at most two, the lowest change on T against half b first; each point at the fitted model (context A1) on megamat (E190's hold_and_run in A1) and on the APL16, validation2 and mixture inputs (E192's hold_and_run_fitted_panel from E136's saved A1 run, under E192's amendment a1's three identities) on the eight wirings (32 a point, 64 at most)",
+    "part_g_panels": "decided once part G's classes are read: if the gain at the claws at breadth weighting 0.5 falls on S against both halves (E191's 'falls': its change from its base, Fk0p5 with linear APL, by E136's reading on S's four wirings against half a and against half b, each beyond 0.020 and twice its standard error, both falling) and E139's class on the eight wirings (E191's guard_record against the family; E193's reads on S, E192's D1 reads on T) is read and is not \"strength at another view's cost\": the arm and its base on the APL16, validation2 and mixture inputs on the eight wirings (48), through E191's hold_and_run_arm from the family's start"
+   },
+   "order": [
+    "label_draws",
+    "fitted_model",
+    "part_g_panels"
+   ],
+   "budgets": {
+    "label_draws": 120,
+    "fitted_model": 64,
+    "part_g_panels": 48
+   },
+   "max_points": 2,
+   "contexts": {
+    "label_draws": "F",
+    "fitted_model": "A1",
+    "part_g_panels": "Fk0p5"
+   },
+   "panels": {
+    "label_draws": [
+     "megamat",
+     "apl16",
+     "validation2"
+    ],
+    "fitted_model": [
+     "megamat",
+     "apl16",
+     "validation2",
+     "mixtures"
+    ],
+    "part_g_panels": [
+     "apl16",
+     "validation2",
+     "mixtures"
+    ]
+   },
+   "wirings": {
+    "label_draws": [
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "fitted_model": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ],
+    "part_g_panels": [
+     "real",
+     "P1",
+     "P2",
+     "M1",
+     "P3",
+     "P4",
+     "M2",
+     "M3"
+    ]
+   },
+   "list_file": "read_list_gated.csv"
+  },
+  "class_readings": {
+   "falls_where_fitted": "a point's fall where fitted (its fit's loss at the family less the point's, the fit's weighted three-panel loss of S's mean views against half a) above the three-panel bar (amendment p2); no standard error, so no near-tie",
+   "holds_on_T": "the three-panel loss of each T wiring's own views (E184's own entry weights) against half b and against half a, less the family's on the same wiring and half; the mean over T's four wirings lower by more than the bar and twice its standard error (SD over 2), on both halves",
+   "holds_on_odors_left_out": "E190's fold_keep on the three-panel loss (W on megamat's stage error): the folds' pooled fall on their own odors' entries over the accepted step-1 point's fall on those entries, at least 0.5; None when step 1 accepted no point",
+   "share_rises": "the cell's share kept above megamat's own fit's at the cell by more than 0.25 (Pb -0.34, Pk 0.32, Pbk W's share); None while either is unread",
+   "megamat_improves": "E189's fall_class of megamat's stage error (E136's reading, E190's t_classes) on T against half b and half a, each confirmed (below -0.020 and twice its standard error); E189's eight_classes (E139's class on the eight wirings against all the flies, megamat alone) 'improves'; no megamat stage's mean change on the eight wirings above E190's STAGE_BARS",
+   "no_term_pays": "on T against half b by this experiment's reading (the loss's terms, each wiring's own views): validation2's six's error no worse than 0.038, the APL16 somata's with APL on no worse than 0.051 and with APL off no worse than 0.090; the control mixtures on the eight wirings (E136's score_panels, E192's panel_changes) no worse than 0.027; every band kept (no realism flag on the point's APL16 reads); E192's panel classes on the eight wirings (every key) beside",
+   "megamat_pays": "at Pb and Pk: megamat's fall on T against half b (E136's reading) at the cell's point under half of megamat's own fit's (0.042, 0.026)",
+   "by_glomerulus": "E190's 'specific' (E188's strength rule) on the three-panel loss on T against half b: the point's loss below a draw's by more than the three-panel bar (per-wiring differences, their mean), beyond at least four of the five draws",
+   "beyond_permuted": "C's fits have no reads on T (the entry's 72), so it is read where fitted: the point's fall where fitted beyond each permuted fit's fall where fitted (its loss at the family less its loss, against its permuted flies) by more than the bar; for C's cell only; 'the permuted flies fitted as far' beside",
+   "aas_alone": "E184's: megamat's stage error on T against half b falls beyond 0.020 and twice its standard error, and by no more than 0.020 with aa's entries left out; read for megamat's fits of record (step 0) and, beside, for every point on its megamat term",
+   "part_g": "E191's 'falls' on S against both halves (gate 'part_g_panels'); 'inside the guard' E139's class on the eight wirings 'improves' (guard_record against the family); 'keeps the panels' E192's panel_classes of the arm against its base on the eight wirings, firm",
+   "near_tie": "a class with a margin and a standard error (holds on T, megamat improves, no term pays, megamat pays, by glomerulus, part G's falls) whose margin is inside twice its standard error: named in near_ties; the letters read the firm version (None where a near-tie decides)"
+  },
+  "letters": {
+   "first": "the first of (z), (a), (b), (c), (d) that is true, once every letter before it is false; None (with the letter that waits) otherwise",
+   "z": "part I failed",
+   "a": "a point that holds on T (firm) whose cell holds on odors left out",
+   "b": "a point that falls where fitted and holds on T (firm), and every such point's cell does not hold on odors left out",
+   "c": "a true fit falls where fitted, and every point of the falling fits read on T does not hold on T (firm)",
+   "d": "every true fit has ended and none falls where fitted",
+   "e": "a cell whose share rises with the odors",
+   "f": "megamat pays (firm) at Pb's or Pk's point of record",
+   "g": "a megamat fall of record (step 0: B, K, J) that is aa's alone",
+   "h": "part G: falls on S against both halves; inside the guard; keeps the panels (firm)",
+   "i": "an APL16 read of this experiment with a realism flag"
+  },
+  "bars": {
+   "terms": {
+    "six": 0.038,
+    "apl16/on": 0.051,
+    "apl16/off": 0.09
+   },
+   "cmix": 0.027,
+   "megamat": 0.02,
+   "stages": {
+    "pn_dendrite": 0.045,
+    "pn_bouton": 0.015,
+    "kc_claw": 0.017,
+    "kc_soma": 0.057
+   },
+   "se_times": 2.0
+  },
+  "shares": {
+   "holds": 0.5,
+   "rise": 0.25,
+   "megamat": {
+    "Pb": -0.34,
+    "Pk": 0.32,
+    "Pbk": null
+   },
+   "pays": 0.5,
+   "megamat_own_fall": {
+    "Pb": 0.042,
+    "Pk": 0.026
+   }
+  },
+  "open_points": [
+   {
+    "id": "no_term_pays_reading",
+    "point": "'on T against the held-out halves ... The control mixtures on the eight wirings'",
+    "chosen": "validation2 and the APL16 somata by this experiment's half-b reading on T (the loss's terms; APL on and off against their bars), the control mixtures by E136's score_panels on the eight wirings (no half reading exists for them); E192's panel classes on the eight wirings beside",
+    "why": "the entry's words for each panel; the bars are the entry's"
+   },
+   {
+    "id": "beyond_permuted_on_S",
+    "point": "'beyond the permuted flies' (E190's, on the three-panel loss)",
+    "chosen": "read where fitted (C's fits have no reads on T in the entry's budget); C's cell only",
+    "why": "E190 read it on T, where its permuted fits had reads"
+   },
+   {
+    "id": "letter_g",
+    "point": "'(g) A megamat fall of record is aa's alone'",
+    "chosen": "megamat's fits of record (step 0's B, K, J); every point's own reading beside",
+    "why": "'of record' names megamat's fits"
+   },
+   {
+    "id": "gate_one_a_cell",
+    "point": "'two points at most' (label draws, the fitted model)",
+    "chosen": "one point a cell, the lowest change of the three-panel loss on T against half b first",
+    "why": "E190's step 5 chose one a cell; record and ridge of one cell are near the same gains"
+   },
+   {
+    "id": "gate_decided_once",
+    "point": "when a gate is read",
+    "chosen": "once its inputs are complete (every true fit ended, every falling fit's points read on T; part G's classes read), and once only",
+    "why": "the order 'lowest first' needs every candidate"
+   },
+   {
+    "id": "near_tie_scope",
+    "point": "'a class whose margin is inside twice its standard error'",
+    "chosen": "the classes read over wirings (holds on T, megamat improves, no term pays, megamat pays, by glomerulus, part G's falls); falls where fitted, the share kept, the share rises and beyond permuted have no standard error and no near-tie",
+    "why": "E190's falls where fitted and E184's share have none"
+   },
+   {
+    "id": "part_g_panels_wirings",
+    "point": "part G's panels (48 reads)",
+    "chosen": "the arm and its base on the three panel inputs on the eight wirings (2 x 3 x 8 = 48)",
+    "why": "the entry's count"
+   },
+   {
+    "id": "sets_ij",
+    "point": "'validation2's sets i and j by E151's reading'",
+    "chosen": "E151's read_population with the set's flies and set_reference, strength error per T wiring of each point read on T, less the family's (E171's start) on the same wiring; dropped with its reason if E151's reader refuses a run",
+    "why": "the entry's fallback"
+   },
+   {
+    "id": "fitted_model_reading",
+    "point": "'its read at the fitted model'",
+    "chosen": "E192's form: megamat against the fitted model's own runs (A1-base) on T against half b and half a and on the eight wirings, E139's class against A1-base, the panels against A1-base on the eight wirings; reported, it turns no letter",
+    "why": "the entry's table reads the fitted model so"
+   },
+   {
+    "id": "synapses_beside",
+    "point": "'each fitted profile against APL's counted synapses' (a reading beside)",
+    "chosen": "not read by the score: E190's synapse_record reads E190's own lock and list; left to the write-up, from the profile files",
+    "why": "no file of another experiment changes"
+   }
+  ],
+  "statements": [
+   "The gated reads are kept in read_list_gated.csv, which a lane at a commit before piece 2b does not read; a lane takes one only under a lock that holds this amendment, and check_listed refuses a gated read its gate (gates.json) did not list with the same context, label, panel, wiring and profiles.",
+   "A read at the fitted model off megamat is E192's hold_and_run_fitted_panel, gated on E192's amendment a1's three identities; on megamat E190's hold_and_run in A1, gated on E171's identity of A1.",
+   "The score writes score.json (the letters, the classes, the near-ties, each fit's record, part G, the gates' inputs), score_points.csv, score_cells.csv, score_terms_T.csv, score_odor_parts.csv and score_apl16.csv (every APL16 read: E136's bands, E67's statistics and E139's calibrated APL effect; cached by tag), and logs a 'Realism flag:' line for every flagged read; it simulates nothing.",
+   "--part gates lists the gated reads from score.json, each gate once, and refuses past a gate's budget (120, 64, 48) or the gated wave's 232."
+  ],
+  "writing": {
+   "time": "2026-12-20 10:28",
+   "host": "atlas",
+   "previous_lock_sha256": "617d1e30c9aa60a0cdaccff75bebaeb0145bbb1e7f77150256d43837ec17a24b",
+   "queue_commit": "abec4cdaf4aaf920871e6132ff4089df30a014ff",
+   "queue_dirty": false,
+   "pyolfsysm_commit": "bc3218203e4bcc97acc818523dffb3788e9c0d42",
+   "pyolfsysm_dirty": false,
+   "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+   "al_analysis_dirty": false,
+   "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+   "hong2p_dirty": false
+  }
  }
 }
