@@ -53,6 +53,7 @@ Usage (from the repository root):
 from __future__ import annotations
 
 import argparse
+import contextlib
 import gc
 import json
 import os
@@ -367,12 +368,35 @@ def d_weights(context: str, wiring: str):
     fitted model's for A1 and for E174's cell, whose calyx is A1's) with APL->KC at the context's breadth exponent (E170's
     freeing: E161's `weighted` of E83's counted APL->KC weights by the family's breadth at k). Returns (weights, base
     weights, W, record)."""
-    raise NotImplementedError
+    from experiments import E83_cross_wiring_fit as E83
+    E161, E183 = M._e161(), M._e183()
+    c = D_CONTEXTS[context]
+    base = FITTED if c['start'] == CELL_START else c['start']
+    bw, W = E183.base_weights(base, wiring)
+    Pp = E83.wiring_parts(wiring)
+    w0 = Pp['wnorm']['wAPLKC']
+    wa = E161.weighted(w0, Pp['breadth'], float(c['exponent']))
+    w = {k: bw[k] for k in E183.CELLS}
+    w['wAPLKC_unscaled'] = wa
+    a, b = wa.to_numpy(dtype=float), w0.to_numpy(dtype=float)
+    ok = b > 0
+    f = a[ok] / b[ok]
+    same = bool(np.array_equal(a, bw['wAPLKC_unscaled'].to_numpy(dtype=float)))
+    rec = dict(context=context, start=c['start'], weights_of=base, exponent=float(c['exponent']),
+               wAPLKC_sha256=E183._sha(wa.to_numpy()), base_wAPLKC_sha256=E183._sha(bw['wAPLKC_unscaled'].to_numpy()),
+               same_as_base=same, breadth_span=float(f.max() / f.min()) if len(f) and f.min() > 0 else None,
+               parts=[], cells=[] if same else ['wAPLKC_unscaled'])
+    return w, bw, W, rec
 
 
 def cell_start(wiring: str):
     """E174's saved megamat read of the cell at 3141 on a wiring: (its APL-on parameters, the run)."""
-    raise NotImplementedError
+    from experiments import E174_pn_gain_ladder as E174
+    from kcq import stage_readings as R
+    dirs = E174.read_dirs()
+    fresh(*dirs)
+    run = R.load_step3_run(E174.read_tag(E174.Read(CELL, PANEL, wiring)), dirs=dirs)
+    return {k: float(v) for k, v in run.info['params'].items()}, run
 
 
 def cell_kws(wiring: str, panel: str = PANEL) -> dict:
@@ -380,13 +404,37 @@ def cell_kws(wiring: str, panel: str = PANEL) -> dict:
     coordinates): A1's arm kwargs and E136's `a1_kws` at the cell's coordinates (E174's `Cell.z`: pn_inhadd 3141,
     pn_inhsc E77's `inhsc_for(3141)` x1), E171's `base_kws` with the cell's coordinates in the fitted ones' place
     (A1 in its 'search' mode, RuntimeError otherwise)."""
-    raise NotImplementedError
+    from experiments import E134_population_baseline as B
+    from experiments import E174_pn_gain_ladder as E174
+    with M._family_module() as F:
+        mode = F.require_e135()['mode']
+        if mode != 'search':
+            raise RuntimeError(f"E135's verdict puts A1 in mode {mode!r}: E174's cell was read in mode 'search'")
+        orn = B.panel_input(panel)
+        return dict(F.arm_kws(FITTED), **F.a1_kws(wiring, panel, orn, E174.CELLS[CELL].z()))
 
 
 def build_cell(wiring: str, params: Mapping[str, float], weights: Mapping[str, pd.Series]):
     """The cell's model on megamat at `params` (E134's `build_family` with `cell_kws`), its four unscaled APL weights
     set in place as E183's `build_with` sets them (with each array's sha256 and the build's own before)."""
-    raise NotImplementedError
+    from experiments import E134_population_baseline as B
+    E183 = M._e183()
+    kws = cell_kws(wiring, PANEL)
+    built = B.build_family(wiring, PANEL, dict(params), extra_kws=kws)
+    cells = dict(zip(built.sim.__code__.co_freevars, built.sim.__closure__))
+    shas, before = {}, {}
+    for name in E183.CELLS:
+        w = weights[name]
+        c = cells[name].cell_contents
+        if c.size != len(w):
+            raise RuntimeError(f'{name}: {c.size} weights in the simulator, {len(w)} given')
+        before[name] = E183._sha(c.ravel())
+        c[...] = np.asarray(w.to_numpy(dtype=float)).reshape(c.shape)
+        shas[name] = E183._sha(w.to_numpy())
+    built.info.update(base=CELL_START, cell=CELL, cell_kws={k: (float(v) if isinstance(v, (int, float)) else str(v))
+                                                             for k, v in kws.items()},
+                      e183_weights_sha256=shas, e183_built_weights_sha256=before)
+    return built
 
 
 def hold_and_run_cell(wiring: str, arm: str, weights: Mapping[str, pd.Series], label: str) -> dict:
@@ -394,7 +442,50 @@ def hold_and_run_cell(wiring: str, arm: str, weights: Mapping[str, pd.Series], l
     (E191's `apply_arm`), both response counts of that read held (E191's `hold`, the gain's wider bracket for D-c),
     both conditions run with every stage saved and the claws read as E191 reads them under one APL
     (`one_apl_reader`), which must give the hold's outputs exactly. Returns E191's dict."""
-    raise NotImplementedError
+    from experiments import E134_population_baseline as B
+    from kcq import stage_readings as R
+    E161 = M._e161()
+    t0 = time.time()
+    with M._family_module() as F:
+        rlock = R.require_lock()
+        p0, start = cell_start(wiring)
+        orn = B.panel_input(PANEL)
+        read_targets = F.read_targets(wiring, PANEL, orn.shape[1], rlock)
+    t_off, t_on = E161.family_counts(start)
+    size = int(start.conditions['on']['responses'].size)
+    targets = (t_off, t_on, t_off / size, t_on / size)
+    built = build_cell(wiring, p0, weights)
+    form = N.apply_arm(built, arm)
+    mp, _, _ = built.vars()
+    reader = N.one_apl_reader(arm, mp)
+    hd = N.hold(built, p0, targets[:2], size, label, arm != LINEAR and N.is_gain(arm))
+    if int(hd['on'][0].size) != size:
+        raise RuntimeError(f"{label}: {hd['on'][0].size} entries, the saved run {size}")
+    p, poff = dict(hd['params']), dict(hd['params_off'])
+    out = B.run_stages(B.Point(PANEL, 'held', wiring), built, p, poff, claw_reader=reader)
+    for c in R.CONDITIONS:
+        if B._differ(out[c]['spike_counts'], hd[c][1]) or B._differ(out[c]['responses'], hd[c][0]):
+            raise RuntimeError(f"{label} {c}: the saved run differs from the hold's outputs")
+    N.check_form(built, form)
+    _, rv, _ = built.vars()
+    return dict(out=out, hold=hd, params=p, params_off=poff, targets=targets, read_targets=read_targets, built=built,
+                start_run=start, start_params=p0, thresholds=np.asarray(rv.kc.thr, dtype=float).ravel(), build=None,
+                apl_off=None, potentials=None, form=form, seconds=round(time.time() - t0, 1),
+                peak_rss_gb=M._e187()._peak_rss_gb())
+
+
+def d_path(context: str, panel: str) -> str:
+    """A part D read's path: 'arm' (E191's `hold_and_run_arm`: the family on any panel E171 starts it on, the fitted
+    model on megamat), 'cell' (`hold_and_run_cell`, megamat), or NotImplementedError where there is none (the fitted
+    model and the cell off megamat: the gate's panels, which the score names)."""
+    start = D_CONTEXTS[context]['start']
+    if panel == PANEL:
+        return 'cell' if start == CELL_START else 'arm'
+    if start == FAMILY:
+        return 'arm'
+    why = ('E171 starts A1 on megamat only' if start == FITTED else
+           'E174 read the cell on panels only for its named cells')
+    raise NotImplementedError(f'{context} on {panel}: no panel path ({why})')
 
 
 def run_read(row: Mapping) -> dict:
@@ -402,7 +493,21 @@ def run_read(row: Mapping) -> dict:
     sha256, `point_weights`, `hold_and_run`); part D its weights (`d_weights`) through E191's `hold_and_run_arm` (the
     family and the fitted model) or `hold_and_run_cell` (the cell at 3141). Adds 'weights', 'base_weights', 'W',
     'factor_record'."""
-    raise NotImplementedError
+    ctx, wiring, panel, tag = str(row['context']), str(row['wiring']), str(row['panel']), str(row['tag'])
+    label = f'E192 {tag}'
+    if ctx in P_BASES:
+        profs = M.row_profiles(row)
+        w, bw, W, rec = M.point_weights(ctx, wiring, profs)
+        rr = M.hold_and_run(ctx, wiring, panel, w, W, label)
+    else:
+        arm = str(row['label'])
+        w, bw, W, rec = d_weights(ctx, wiring)
+        if d_path(ctx, panel) == 'cell':
+            rr = hold_and_run_cell(wiring, arm, w, label)
+        else:
+            rr = N.hold_and_run_arm(D_CONTEXTS[ctx]['start'], wiring, panel, arm, w, W, label)
+    rr.update(weights=w, base_weights=bw, W=W, factor_record=rec)
+    return rr
 
 
 # ---------------------------------------------------------------------------
@@ -412,69 +517,323 @@ READ_LIST = 'read_list.csv'
 READ_LIST_GATED = 'read_list_gated.csv'
 
 
+def _read_list_file(name: str) -> pd.DataFrame:
+    p = out_dir() / name
+    if not p.exists():
+        return pd.DataFrame(columns=list(LIST_COLUMNS))
+    df = pd.read_csv(p, dtype=str, keep_default_na=False)
+    df['order'] = df['order'].astype(int)
+    return df
+
+
 def read_list() -> pd.DataFrame:
     """read_list.csv and read_list_gated.csv after it (the folder made `fresh` first), every column as text but
-    'order'."""
-    raise NotImplementedError
+    'order'. The gated reads are kept in a file of their own (E191's form)."""
+    fresh(out_dir())
+    main, g = _read_list_file(READ_LIST), _read_list_file(READ_LIST_GATED)
+    if not len(g):
+        return main
+    return pd.concat([main, g], ignore_index=True) if len(main) else g
 
 
 def append_reads(rows: Sequence[dict], cap: int = READ_CAP, budgets: Optional[Mapping[str, int]] = None
                  ) -> pd.DataFrame:
     """Adds rows to the read list after the last (a gated row to read_list_gated.csv; a tag listed before kept as it
-    is), refusing past the cap or a wave's budget over both files. Returns the list (both)."""
-    raise NotImplementedError
+    is), refusing past the cap or a wave's budget over both files, and any stopped row. Returns the list (both)."""
+    budgets = {w: int(d['budget']) for w, d in WAVES.items()} if budgets is None else dict(budgets)
+    old = read_list()
+    have = set(old['tag']) if len(old) else set()
+    new, seen = [], set()
+    for r in rows:
+        if r.get('stopped'):
+            raise RuntimeError(f"{r['tag']}: a stopped read ({r['stopped']}) is not listed")
+        if r['tag'] in have or r['tag'] in seen:
+            continue
+        seen.add(r['tag'])
+        new.append({k: ('' if r.get(k) is None else r.get(k)) for k in LIST_COLUMNS})
+    if not new:
+        return old
+    start = int(old['order'].max()) + 1 if len(old) else 0
+    stamp = dict(listed=_now(), listed_host=_host(), listed_commit=str(H.code_commits().get('queue_commit', '')))
+    for i, r in enumerate(new):
+        r.update(order=start + i, **stamp)
+    df = pd.concat([old, pd.DataFrame(new, columns=list(LIST_COLUMNS)).astype({'order': int})], ignore_index=True)
+    per_wave = df.groupby('wave').size().to_dict()
+    over = {w: n for w, n in per_wave.items() if n > budgets.get(w, 0)}
+    gates = df[df['wave'] == GATED].groupby('gate').size().to_dict() if (df['wave'] == GATED).any() else {}
+    over.update({f'gate {g}': n for g, n in gates.items() if n > GATE_BUDGETS.get(g, 0)})
+    if len(df) > int(cap) or over:
+        raise RuntimeError(f"the read list would pass the cap ({len(df)} of {cap}) or a wave's budget ({over})")
+    for name, sel in ((READ_LIST, df['wave'] != GATED), (READ_LIST_GATED, df['wave'] == GATED)):
+        if not any((r['wave'] == GATED) == (name == READ_LIST_GATED) for r in new):
+            continue
+        tmp = out_dir() / f'.{name}.{_host()}.{os.getpid()}.tmp'
+        df[sel][list(LIST_COLUMNS)].to_csv(tmp, index=False)
+        os.replace(tmp, out_dir() / name)
+    return df
 
 
 def reads_table() -> pd.DataFrame:
-    """Every lane's reads_<host>_<lane>.csv, the last row per tag."""
-    raise NotImplementedError
+    """Every lane's reads_<host>_<lane>.csv, the last row per tag (the folder made `fresh` first)."""
+    fresh(out_dir())
+    fs = [pd.read_csv(f, float_precision='round_trip') for f in sorted(out_dir().glob('reads_*.csv'))]
+    if not fs:
+        return pd.DataFrame(columns=['tag'])
+    return pd.concat(fs, ignore_index=True, sort=False).drop_duplicates('tag', keep='last').reset_index(drop=True)
 
 
 def load_run(tag: str, dirs: Optional[Sequence[Path]] = None):
-    """A saved read by its tag (this experiment's read folders by default), None if absent."""
-    raise NotImplementedError
+    """A saved read by its tag (E134's step-3 layout; this experiment's read folders by default), None if absent."""
+    from kcq import stage_readings as R
+    dirs = list(dirs) if dirs is not None else read_dirs()
+    fresh(*dirs)
+    try:
+        return R.load_step3_run(tag, dirs=dirs)
+    except (FileNotFoundError, ValueError):
+        return None
 
 
 def identities_of_record(row: Mapping) -> Dict[str, str]:
-    """The identities of record a read stands on beside part I."""
-    raise NotImplementedError
+    """The identities of record a read stands on beside part I: part P E190's (E183's panel identity for the family on
+    validation2 and the APL16 input, E171's of A1 for the fitted model); part D E191's part I ('zero', 'E136') for the
+    family's and the fitted model's contexts (their path is E191's), with E171's of A1 at the fitted model, and E174's
+    part I at the cell."""
+    ctx, panel = str(row['context']), str(row['panel'])
+    if ctx in P_BASES:
+        return M.identities_of_record(dict(context=ctx, panel=panel))
+    start = D_CONTEXTS[ctx]['start']
+    if start == CELL_START:
+        from experiments import E174_pn_gain_ladder as E174
+        try:
+            E174.require_identity()
+            st = 'exact'
+        except RuntimeError as e:
+            st = f'failed or missing ({e})'
+        return {'E174 part I': st}
+    out = {'E191 part I': N.identity_state(N.require_lock(check_git=False))}
+    out.update(M.identities_of_record(dict(context=start, panel=panel)))
+    return out
 
 
 def row_ready(row: Mapping, lock: Mapping, done: Optional[set] = None) -> Tuple[bool, str]:
-    """Whether a listed read may run now, and why not."""
-    raise NotImplementedError
+    """Whether a listed read may run now, and why not (pure but for the identities' records): part I's four of part P
+    exact (outcome (z) stops everything); a read of D3, and any read at the cell, 'C3141' exact too (failed: D3 is
+    dropped, the entry's fallback); a part D read off megamat a path (`d_path`); the identities of record it stands on
+    (`identities_of_record`)."""
+    st = identity_state(lock)
+    if st != 'exact':
+        return False, f'part I is {st}'
+    ctx = str(row['context'])
+    if ctx in D_CONTEXTS and D_CONTEXTS[ctx]['start'] == CELL_START:
+        sc = identity_state(lock, (CELL_IDENTITY,))
+        if sc != 'exact':
+            return False, (f"the cell's identity is {sc}" + ('; D3 is dropped (the entry\'s fallback)'
+                                                              if sc == 'failed' else ''))
+    if ctx in D_CONTEXTS:
+        try:
+            d_path(ctx, str(row['panel']))
+        except NotImplementedError as e:
+            return False, str(e)
+    for k, s in identities_of_record(row).items():
+        if s != 'exact':
+            return False, f'{k} is {s}'
+    return True, ''
+
+
+ROW_META: Tuple[str, ...] = ('wave', 'kind', 'point', 'base', 'context', 'label', 'arm', 'panel', 'wiring', 'gate')
 
 
 def save_read(row: Mapping, rr: Mapping, lane: str, lock: Mapping) -> dict:
-    """A read's run saved in `read_dirs` with its row in reads_<host>_<lane>.csv and its provenance."""
-    raise NotImplementedError
+    """A read's run saved in `read_dirs` (E134's step-3 layout) with <tag>_factors.parquet and <tag>_boutons.parquet
+    beside, its row in reads_<host>_<lane>.csv and its provenance (H.model_provenance) in
+    provenance_read_<host>_<lane>.json (E190's and E191's `save_read` with E192's listed read)."""
+    from experiments.E77_input_screen import frame_sha256
+    from kcq import stage_readings as R
+    E161, E183, F = M._e161(), M._e183(), M._e136()
+    tag = str(row['tag'])
+    wiring, panel, ctx = str(row['wiring']), str(row['panel']), str(row['context'])
+    out, hd, p, poff, built = rr['out'], rr['hold'], rr['params'], rr['params_off'], rr['built']
+    t_off, t_on, f_off, f_on = rr['targets']
+    tab, bt = E183.factors_tables(wiring, rr)
+    meta = {k: str(row.get(k, '')) for k in ROW_META}
+    gain = ctx in D_CONTEXTS and str(row['label']) == GAIN_ARM
+    start = D_CONTEXTS[ctx]['start'] if ctx in D_CONTEXTS else ctx
+    bracket = list(N.GAIN_APL_BRACKET) if gain else list(E161.HOLD_FORMS[E161.HOLD_FORM]['apl_bracket'])
+    info = _js(dict(model='C2', reading='read', experiment=EXPERIMENT, tag=tag, **meta, start=start,
+                    profiles=str(row.get('profiles') or ''), params=p, params_off=poff,
+                    start_params=rr['start_params'], start_run=rr['start_run'].tag, hold_form=E161.HOLD_FORM,
+                    apl_bracket=bracket, form=rr.get('form'), factor_record=rr.get('factor_record'),
+                    hold={k: v for k, v in hd.items() if k not in ('on', 'off', 'params', 'params_off')},
+                    lock_sha256=lock['sha256'], host=_host(), lane=lane, time=_now(),
+                    **{k: v for k, v in built.info.items() if str(k).startswith(('e183_', 'cell'))}))
+    R.save_step3_run(tag, out, built.meta, built.orn, info, read_dirs())
+    for d in read_dirs():
+        M._put_parquet(tab, Path(d) / f'{tag}_factors.parquet')
+        M._put_parquet(bt, Path(d) / f'{tag}_boutons.parquet')
+    fr = (rr.get('factor_record') or {}).get('parts') or []
+    rec = dict(tag=tag, **meta, start=start, profiles=str(row.get('profiles') or ''), hold_form=E161.HOLD_FORM,
+               exponent=D_CONTEXTS[ctx]['exponent'] if ctx in D_CONTEXTS else FAMILY_EXP,
+               **{k: float(v) for k, v in p.items()}, **{f'off_{k}': float(v) for k, v in poff.items()})
+    for c in R.CONDITIONS:
+        resp = out[c]['responses']
+        rec.update({f'rate_{c}': float((resp.to_numpy(dtype=float) > 0.5).mean()),
+                    f'max_count_{c}': float(out[c]['spike_counts'].to_numpy(dtype=float).max())})
+    co = {}
+    if panel == PANEL:
+        co = E183.read_coresponse(rr, tag, wiring)
+    elif panel == 'validation2':
+        co = E183.read_coresponse(rr, tag, wiring, panel, M._e189().V2_CO_READING)
+    rec.update(target_on=t_on, target_off=t_off, frac_on_target=f_on, frac_off_target=f_off,
+               read_target_off=int(rr['read_targets'][0]), read_target_on=int(rr['read_targets'][1]),
+               thr_factor=hd['thr_factor'], apl_factor=hd['apl_factor'], at_bound_thr=hd['at_bound_thr'],
+               at_bound_apl=hd['at_bound_apl'], hold_n_sims=hd['n_sims'],
+               factor_min=min((r['factor_min'] for r in fr), default=1.0),
+               factor_max=max((r['factor_max'] for r in fr), default=1.0),
+               breadth_span=(rr.get('factor_record') or {}).get('breadth_span'),
+               wAPLKC_sum_ratio=float(tab.wAPLKC_kc.sum() / tab.wAPLKC_kc_base.sum()),
+               wKCAPL_sum_ratio=float(tab.wKCAPL_kc.sum() / tab.wKCAPL_kc_base.sum()),
+               wAPLPN_sum_ratio=float(bt.wAPLPN.sum() / bt.wAPLPN_base.sum()),
+               wPNAPL_sum_ratio=float(bt.wPNAPL.sum() / bt.wPNAPL_base.sum()),
+               **{f'{c}_sha256': built.info['e183_weights_sha256'][c] for c in E183.CELLS}, **co,
+               seconds=rr['seconds'], peak_rss_gb=rr['peak_rss_gb'], host=_host(), lane=lane, time=_now(),
+               threads=os.environ.get('OMP_NUM_THREADS'), input_sha256=frame_sha256(built.orn),
+               lock_sha256=lock['sha256'], **_commits())
+    F._append_row(out_dir() / f'reads_{_host()}_{lane}.csv', rec)
+    prov_path = out_dir() / f'provenance_read_{_host()}_{lane}.json'
+    prov = _read_json(prov_path) or dict(part='read', lane=lane, script=SCRIPT, points={})
+    prov['points'][tag] = dict(info={k: v for k, v in built.info.items() if not str(k).startswith('_')},
+                               params=p, params_off=poff, model=H.model_provenance(orn_deltas=built.orn))
+    _write_json(prov_path, prov)
+    return rec
 
 
 def check_listed(rl: pd.DataFrame, lock: Mapping) -> None:
-    """RuntimeError unless every listed read is one of the lock's (or a gated read its gate listed)."""
-    raise NotImplementedError
+    """RuntimeError unless every listed read is one of the lock's planned reads that is not stopped, with the lock's
+    wave, context, label, panel, wiring and profiles, or a gated read that its gate listed (gates.json)."""
+    fixed = {r['tag']: r for r in (lock.get('reads') or {}).get('planned') or []}
+    gates = None
+    for r in rl.to_dict('records'):
+        if r['wave'] == GATED:
+            gates = _read_json(gates_path()) if gates is None else gates
+            g = (gates.get('gates') or {}).get(str(r.get('gate', '')))
+            if not g or r['tag'] not in set(g.get('tags') or []):
+                raise RuntimeError(f"{r['tag']}: a gated read that its gate did not list")
+            c, lab, _, _ = parse_tag(r['tag'])
+            if c not in D_CONTEXTS or lab not in D_ARMS:
+                raise RuntimeError(f"{r['tag']}: a gated read that is not part D's")
+            continue
+        f = fixed.get(r['tag'])
+        if f is None or f.get('stopped') or any(str(f[k]) != str(r[k]) for k in ('wave', 'context', 'label', 'panel',
+                                                                                    'wiring', 'profiles')):
+            raise RuntimeError(f"{r['tag']}: a listed read that is not the lock's")
 
 
 def read(row: Mapping, lane: str, lock: Mapping, reclaim: bool = False, done: Optional[set] = None) -> Optional[dict]:
-    """One listed read, claimed by mkdir of results/.../claims/<tag>/ (E134's `claim`)."""
-    raise NotImplementedError
+    """One listed read, claimed by mkdir of results/.../claims/<tag>/ (E134's `claim`, claim.json written through a
+    temporary file; None if done or claimed elsewhere; released on failure), refused unless it is ready
+    (`row_ready`). Prints its completion line ('E192 <tag>: <N> s, peak <X> GB, ...')."""
+    from experiments import E134_population_baseline as B
+    tag = str(row['tag'])
+    if done is not None and tag in done:
+        return None
+    ok, why = row_ready(row, lock, done)
+    if not ok:
+        raise RuntimeError(f'{tag}: {why}')
+    if not B.claim(tag, lane, reclaim, root=out_dir()):
+        print(f'E192 {tag}: claimed by another process, skipped', flush=True)
+        return None
+    try:
+        rr = run_read(row)
+        out = save_read(row, rr, lane, lock)
+        print(f"E192 {tag}: {out['seconds']:.0f} s, peak {out['peak_rss_gb']} GB, rate on {out['rate_on']:.4f} / off "
+              f"{out['rate_off']:.4f}, hold x{out['thr_factor']:.4g} / x{out['apl_factor']:.4g} in "
+              f"{out['hold_n_sims']} simulations", flush=True)
+        del rr
+        gc.collect()
+        return out
+    except BaseException:
+        B.release(tag, root=out_dir())
+        raise
 
 
 def part_read(lane: str, reverse: bool = False, reclaim: bool = False,
               max_rss_gb: Optional[float] = DEFAULT_MAX_RSS_GB, waves: Optional[Sequence[str]] = None,
               log=print) -> int:
-    """A lane of the read list in its order, by claims."""
-    raise NotImplementedError
+    """A lane of the read list in its order (reversed with `reverse`; only `waves` where given), by claims, skipping
+    what is done, claimed elsewhere or not ready (`row_ready`), under the committed lock and an exact part I (a failed
+    one stops the lane: outcome (z)). The list is read again when the lane reaches its end; the lane ends when none is
+    left to it. After a read, once the memory passes `max_rss_gb`, the process exits with EXIT_RESTART. Returns the
+    number of reads made."""
+    lock = require_lock()
+    st = identity_state(lock)
+    if st == 'failed':
+        raise RuntimeError("E192's part I failed (outcome (z)); no read runs")
+    if st != 'exact':
+        log(f'E192 lane {lane}: part I is not recorded exact under this lock; no read runs yet')
+        return 0
+    n, tried = 0, set()
+    while True:
+        rl = read_list().sort_values('order')
+        if waves:
+            rl = rl[rl['wave'].isin(waves)]
+        check_listed(rl, lock)
+        done = set(reads_table()['tag'].astype(str))
+        rows = [r for r in rl.to_dict('records') if str(r['tag']) not in done and str(r['tag']) not in tried]
+        if reverse:
+            rows = rows[::-1]
+        todo = [r for r in rows if row_ready(r, lock, done)[0]]
+        if not todo:
+            held = len(rows) - len(todo)
+            if held:
+                log(f'E192 lane {lane}: {held} listed reads not ready here ({row_ready(rows[0], lock, done)[1]})')
+            break
+        row = todo[0]
+        tried.add(str(row['tag']))
+        out = read(row, lane, lock, reclaim, set(reads_table()['tag'].astype(str)))
+        if out is None:
+            continue
+        n += 1
+        if max_rss_gb and rss_gb() > float(max_rss_gb):
+            log(f'E192 lane {lane}: memory {rss_gb():.1f} GB above {max_rss_gb} GB after {row["tag"]}: exit '
+                f'{EXIT_RESTART} to be restarted')
+            sys.exit(EXIT_RESTART)
+    log(f'E192 lane {lane}: {n} reads made, {_now()}')
+    return n
 
 
 def part_list(log=print) -> pd.DataFrame:
     """Every listed read with its state (done, claimed, open), and the counts by wave and state."""
-    raise NotImplementedError
+    rl = read_list()
+    done = set(reads_table()['tag'].astype(str))
+    cdir = out_dir() / 'claims'
+    fresh(cdir)
+    claims = {p.name for p in cdir.glob('*')} if cdir.exists() else set()
+    rl['state'] = ['done' if t in done else 'claimed' if t in claims else 'open' for t in rl['tag']]
+    if len(rl):
+        log(rl.groupby(['wave', 'context', 'state']).size().to_string())
+        log(f'{len(rl)} reads listed of the cap {READ_CAP} ({BUDGET} with part I)')
+    else:
+        log('E192: no reads listed')
+    return rl
 
 
 def part_plan(log=print) -> pd.DataFrame:
-    """Lists the lock's planned reads that are not stopped (no simulation)."""
-    raise NotImplementedError
+    """Lists the lock's planned reads that are not stopped (no simulation), in its order: P1, P2's megamat on S, P3,
+    D1, D2, D3 (128); P2's panel reads at the fitted model are stopped (the lock's 'stopped')."""
+    lock = require_lock()
+    rows = [dict(r) for r in (lock.get('reads') or {}).get('planned') or []]
+    for r in rows:
+        if r.get('kind') in ('point', 'draw'):
+            for s, (nm, sha) in json.loads(r['profiles']).items():
+                p = M.profiles_dir() / f'{nm}.csv'
+                if not p.exists() or _sha256_file(p) != sha:
+                    raise RuntimeError(f"E190's profiles/{nm}.csv is not the lock's (sha256 {sha[:8]}...)")
+    keep = [r for r in rows if not r.get('stopped')]
+    rl = append_reads(keep)
+    check_listed(rl, lock)
+    log(f'E192 plan: {len(rl)} reads listed ({rl.groupby("wave").size().to_dict()}); stopped: '
+        f'{sum(bool(r.get("stopped")) for r in rows)} ({sorted({r["stopped"] for r in rows if r.get("stopped")})})')
+    return rl
 
 
 # ---------------------------------------------------------------------------
@@ -485,14 +844,135 @@ CELL_IDENTITY = 'C3141'
 IDENTITIES: Tuple[str, ...] = P_IDENTITIES + (CELL_IDENTITY,)
 
 
+def counts_differ(out: Mapping, saved) -> Dict[str, int]:
+    """The differing entries of the spike counts and the responses with APL on and off of a run in memory (E134's
+    `run_stages` outputs) against a saved run (E161's `_differ`)."""
+    from kcq import stage_readings as R
+    E161 = M._e161()
+    return {f'{c}_{k}': int(E161._differ(out[c][k], saved.conditions[c][k]))
+            for c in R.CONDITIONS for k in ('spike_counts', 'responses')}
+
+
+def identity_panel(panel: str) -> dict:
+    """'F<panel>': every score 0 at all five sites through E190's `point_weights` and `hold_and_run` in the family on
+    the panel on P3, against the family's saved run on it (E171's start, the run the hold starts from). Exact with 0
+    differing counts and responses (the entry's); E189's `identity_b_record` beside (factors exactly 1, the weights the
+    base's)."""
+    E183 = M._e183()
+    w, bw, W, _ = M.point_weights(FAMILY, IDENTITY_WIRING, M.zero_profiles(), all_sites=True)
+    same = bool(all(np.array_equal(w[c].to_numpy(), bw[c].to_numpy()) for c in E183.CELLS))
+    rr = M.hold_and_run(FAMILY, IDENTITY_WIRING, panel, w, W, f'E192 identity F {panel}')
+    b = M._e189().identity_b_record(rr, same)
+    rec = dict(against=b['against'], against_source=b['against_source'], differ=counts_differ(rr['out'], rr['start_run']),
+               thr_factor=b['thr_factor'], apl_factor=b['apl_factor'], hold_n_sims=b['hold_n_sims'],
+               weights_are_base=same, params_equal_start=b['params_equal_start'], exact_e189=b['exact'],
+               seconds=rr['seconds'], peak_rss_gb=rr['peak_rss_gb'])
+    rec['exact'] = bool(all(v == 0 for v in rec['differ'].values()))
+    del rr
+    gc.collect()
+    return rec
+
+
+def identity_j() -> dict:
+    """'J': J's profiles (E190's files, by their sha256) through this experiment's read path in the family on megamat
+    on P3, against E190's saved read F-E190f-joint-s3-free-x0p5_megamat_P3. Exact with 0 differing counts and responses
+    (the entry's); E188's `identity_record` beside (the held parameters the saved read's)."""
+    tag190 = M.read_tag(FAMILY, POINTS['J'], PANEL, IDENTITY_WIRING)
+    saved = M.load_run(tag190)
+    if saved is None:
+        raise FileNotFoundError(f"E190's saved read {tag190} is not on hand")
+    row = _row('I', 'point', 'J', FAMILY, FAMILY, POINTS['J'], PANEL, IDENTITY_WIRING,
+               profiles_json(e190_profiles(POINTS['J'])))
+    rr = run_read(dict(row, tag=f'identity-{row["tag"]}'))
+    e = M._e188().identity_record(rr, saved)
+    rec = dict(against=tag190, differ=counts_differ(rr['out'], saved), params_equal_saved=e['params_equal_saved'],
+               params_off_equal_saved=e['params_off_equal_saved'], thr_factor=e['thr_factor'],
+               apl_factor=e['apl_factor'], hold_n_sims=e['hold_n_sims'], exact_e188=e['exact'],
+               weights_sha256_equal_saved=e['weights_sha256_equal_saved'], seconds=rr['seconds'],
+               peak_rss_gb=rr['peak_rss_gb'])
+    rec['exact'] = bool(all(v == 0 for v in rec['differ'].values()))
+    del rr
+    gc.collect()
+    return rec
+
+
+def identity_cell() -> dict:
+    """'C3141': E174's cell at exponent 2 with linear APL through `hold_and_run_cell` on P3, against E174's saved
+    megamat read of the cell there. Exact with 0 differing counts and responses (the entry's); beside, the hold's
+    factors, the parameters' equality with the saved read's and whether the weights set are the build's own."""
+    w, _, _, frec = d_weights('C3141k2', IDENTITY_WIRING)
+    rr = hold_and_run_cell(IDENTITY_WIRING, LINEAR, w, 'E192 identity C3141')
+    saved = rr['start_run']
+    info = saved.info or {}
+    bi = rr['built'].info
+    rec = dict(against=saved.tag, against_source=saved.source, differ=counts_differ(rr['out'], saved),
+               thr_factor=float(rr['hold']['thr_factor']), apl_factor=float(rr['hold']['apl_factor']),
+               hold_n_sims=int(rr['hold']['n_sims']), params_equal_saved=_js(rr['params']) == _js(info.get('params')),
+               params_off_equal_saved=_js(rr['params_off']) == _js(info.get('params_off')),
+               weights_are_builds_own=bool(bi.get('e183_weights_sha256') == bi.get('e183_built_weights_sha256')),
+               weights_same_as_base=frec['same_as_base'], cell_kws=bi.get('cell_kws'),
+               saved_pn=dict(pn_inhadd=info.get('pn_inhadd'), pn_inhsc=info.get('pn_inhsc')),
+               seconds=rr['seconds'], peak_rss_gb=rr['peak_rss_gb'])
+    rec['exact'] = bool(all(v == 0 for v in rec['differ'].values()))
+    del rr
+    gc.collect()
+    return rec
+
+
+IDENTITY_FUNCS = {
+    'Fvalidation2': lambda: identity_panel('validation2'), 'Fmixtures': lambda: identity_panel('mixtures'),
+    'Fapl16': lambda: identity_panel(APL16), 'J': identity_j, CELL_IDENTITY: identity_cell,
+}
+
+
+def _lock_chain(lock: Mapping) -> set:
+    """The lock's sha256, the shared copy's, and those either was amended from (E190's `_lock_chain`)."""
+    return M._lock_chain(lock) | {x for x in (lock.get('results_sha256'),) if x}
+
+
 def part_identity(which: Sequence[str] = IDENTITIES, write: bool = True) -> dict:
-    """Part I: each identity of `which`, written to identity_P3.json as it ends."""
-    raise NotImplementedError
+    """Part I: each identity of `which`, written to identity_P3.json as it ends, merged with the others' records made
+    under the same lock."""
+    lock = require_lock()
+    fresh(out_dir())
+    old = _read_json(identity_path())
+    rec = dict(old) if old.get('lock_sha256') in _lock_chain(lock) else {}
+    rec.update(wiring=IDENTITY_WIRING, lock_sha256=lock['sha256'])
+    for k in which:
+        t0 = time.time()
+        r = dict(host=_host(), time=_now(), threads=os.environ.get('OMP_NUM_THREADS'), lock_sha256=lock['sha256'],
+                 **_commits())
+        try:
+            r.update(IDENTITY_FUNCS[k]())
+        except (RuntimeError, ValueError, FileNotFoundError) as e:
+            r.update(error=f'{type(e).__name__}: {e}'[:2000], exact=False)
+        r['seconds_total'] = round(time.time() - t0, 1)
+        rec[k] = r
+        print(f"E192 identity {k} on {IDENTITY_WIRING}: exact {r.get('exact')}, differ {r.get('differ')}, hold "
+              f"x{r.get('thr_factor')} / x{r.get('apl_factor')}, {r['seconds_total']:.0f} s"
+              f"{', ' + r['error'] if 'error' in r else ''}", flush=True)
+        rec['exact'] = {x: (rec.get(x) or {}).get('exact') for x in IDENTITIES if x in rec}
+        if write:
+            _write_json(identity_path(), rec)
+    return rec
 
 
 def identity_state(lock: Optional[Mapping] = None, which: Sequence[str] = P_IDENTITIES) -> str:
-    """'exact', 'failed' or 'missing'."""
-    raise NotImplementedError
+    """'exact' (each identity of `which` exact under the lock), 'failed' (any failed) or 'missing'. Part P's four by
+    default (they gate every read; a failed one is outcome (z)); (CELL_IDENTITY,) gates D3 alone."""
+    lock = lock if lock is not None else require_lock(check_git=False)
+    fresh(out_dir())
+    rec = _read_json(identity_path())
+    if not rec:
+        return 'missing'
+    chain = _lock_chain(lock)
+    ex = []
+    for k in which:
+        r = rec.get(k) or {}
+        ex.append(r.get('exact') if (r.get('lock_sha256') or rec.get('lock_sha256')) in chain else None)
+    if any(x is False for x in ex):
+        return 'failed'
+    return 'exact' if all(x is True for x in ex) else 'missing'
 
 
 # ---------------------------------------------------------------------------
@@ -674,6 +1154,30 @@ OPEN_POINTS: Tuple[dict, ...] = (
                  "A1 start): its mean below -0.020 and below minus twice E184's se_of (the larger of half the family's "
                  "spread over the eight wirings against half b and the SD of the changes over 2)"),
          why="E184's rule at the fitted model"),
+    dict(id='letter_pairs', point="which points (a), (b) and (c) read",
+         chosen=("every (point, base) pair whose three panels are read on the eight wirings: (a) a pair carries; (b) a "
+                 "pair keeps the panels and does not carry; (c) every pair read pays, J and B both read. While the "
+                 "fitted model's panels are stopped its pairs are unread, and the letters are read on the family's "
+                 "(the score says so)"),
+         why="the entry's letters name the points, not the bases"),
+    dict(id='near_tie_letters', point="'a near-tie ... is named and turns no letter'",
+         chosen=("a panel class decided only by a near-tie (a margin from its bar inside twice the change's standard "
+                 "error, the SD of the per-wiring changes over sqrt(n)) is named in the score; the letters read each "
+                 "class's firm version (pays, keeps the panels and carries without a near-tie)"),
+         why="so that no letter turns on a margin inside its noise"),
+    dict(id='rule_3_and_fitted', point="'improves by rule 3' and 'adds to the fitted model and keeps its panels'",
+         chosen=("'improves by rule 3' at the family (E189's eight_classes with the panels against the family); at the "
+                 "fitted model 'adds to the fitted model and keeps its panels': megamat on the eight wirings against "
+                 "all the flies below the fitted model's own runs by more than the bar (E189's fall_class's change), "
+                 "no megamat stage and no view worse than the fitted model's beyond its spread (E191's guard_record "
+                 "against the fitted model), no panel worse beyond its bar (None while the panels are stopped). The "
+                 "fitted model's megamat runs are E171's start of A1: E136's reads on T, its fit's best evaluation on "
+                 "S, where it was fitted"),
+         why="E139's class is against the family; the fitted model is the base of P2"),
+    dict(id='gated_s_bases', point="'S's wirings for at most four arms with their bases'",
+         chosen=("a gain arm on S with its context's linear base on S (8 reads); a linear read set that lies under the "
+                 "fitted model on S alone (4 reads: its base is the fitted model, whose S runs are saved)"),
+         why="each arm's change is from its own base on the same wirings"),
 )
 
 
@@ -828,28 +1332,917 @@ def require_lock(check_git: bool = True) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# step 0, the score, the gates (bodies in piece 2)
+# names and loaders for E136's score functions
 
-def part_step0(log=print) -> dict:
-    """Step 0 (no simulation): the curve over training odors, who pays for the claws' gain, and of record every base's
-    panel errors, the bars and the spreads."""
-    raise NotImplementedError
+FITTED_NAME = 'A1-base'
+
+
+def p_name(base: str, key: str) -> str:
+    """A point's or draw's name at a base ('F-J', 'A1-B', 'F-Jd1')."""
+    if base not in P_BASES or key not in LABELS:
+        raise ValueError(f'{base=} {key=}')
+    return f'{base}-{key}'
+
+
+def d_name(context: str, arm: str) -> str:
+    """A part D read set's name ('Fk1-D-c', 'C3141k0-base'; E191's `name_of` form)."""
+    if context not in D_CONTEXTS or arm not in D_ARMS:
+        raise ValueError(f'{context=} {arm=}')
+    return f'{context}-{arm}'
+
+
+def p_loader(base: str, label: str):
+    """E136's loader of a part P label's runs at a base: this experiment's read where there is one, else E190's (its
+    megamat reads of the points and draws: the family on the eight wirings, the fitted model on T)."""
+    def load(pt, claw_after: bool = False):
+        r = load_run(read_tag(base, label, pt.panel, pt.wiring))
+        return r if r is not None else M.load_run(M.read_tag(base, label, pt.panel, pt.wiring))
+    return load
+
+
+def d_loader(context: str, arm: str):
+    """E136's loader of a part D read set's runs."""
+    def load(pt, claw_after: bool = False):
+        return load_run(read_tag(context, arm, pt.panel, pt.wiring))
+    return load
+
+
+def fitted_loader():
+    """E136's loader of the fitted model's own runs: on megamat E171's start of A1 (E136's A1 reads on T, its fit's
+    evaluations on S), resolved now, outside `registered` (whose block points E136's out_dir, where E171 finds A1's fit
+    record, at this experiment's folder); on a panel E136's saved A1 read (inside E136's measure, as the score's block
+    sets it)."""
+    mega = {}
+    for w in ALL_WIRINGS:
+        try:
+            mega[w] = M._e171().start_of(FITTED, w, PANEL)[1]
+        except (FileNotFoundError, ValueError):
+            mega[w] = None
+
+    def load(pt, claw_after: bool = False):
+        F0 = M._e136()
+        if pt.panel == PANEL:
+            return mega.get(pt.wiring)
+        return F0.load_read(F0.ReadPoint(FITTED, pt.panel, pt.wiring, None))
+    return load
+
+
+def all_loaders() -> Dict[str, object]:
+    """Every name the score reads: part P's at both bases, part D's, and the fitted model's own."""
+    out = {p_name(b, k): p_loader(b, LABELS[k]) for b in P_BASES for k in POINTS}
+    out.update({p_name(FAMILY, d): p_loader(FAMILY, LABELS[d]) for d in DRAWS})
+    out.update({d_name(c, a): d_loader(c, a) for c in D_CONTEXTS for a in D_ARMS})
+    out[FITTED_NAME] = fitted_loader()
+    return out
+
+
+@contextlib.contextmanager
+def registered(loaders: Mapping[str, object]):
+    """E136's module (measure strength, E139's `e136`) with `loaders` registered as its variants and its outputs in this
+    experiment's folder, for the block (E191's `registered` with this experiment's folder)."""
+    with M._family_module() as F, F.paths(out=out_dir()):
+        for n, ld in loaders.items():
+            F.register_variant(n, ld)
+        try:
+            yield F
+        finally:
+            for n in loaders:
+                F.VARIANT_LOADERS.pop(n, None)
+
+
+# ---------------------------------------------------------------------------
+# the score's pure functions
+
+GATE_KEYS: Tuple[Tuple[str, str, str], ...] = tuple(N.PANEL_HOLD_BARS)
+CARRY_KEYS: Tuple[Tuple[str, str, str], ...] = (('validation2', 'validation2', 'on'), ('mixtures', 'cmix', 'on'),
+                                                ('apl16', 'apl16', 'on'))
+KIWI_KEY: Tuple[str, str, str] = ('mixtures', 'kmix', 'on')
+KIWI_SPREAD = 0.117
+DRAW_KEYS: Tuple[Tuple[str, str, str], ...] = (('validation2', 'validation2', 'on'), ('apl16', 'apl16', 'on'),
+                                               ('apl16', 'apl16', 'off'))
+
+
+def key_name(key: Sequence[str]) -> str:
+    return '/'.join(key)
+
+
+def _mean_se(d: Sequence[float]) -> Tuple[float, float]:
+    d = [float(x) for x in d]
+    m = float(np.mean(d))
+    se = float(np.std(d, ddof=1) / np.sqrt(len(d))) if len(d) > 1 else 0.0
+    return m, se
+
+
+def panel_changes(point_v: Mapping[Tuple[str, str, str], Mapping[str, float]],
+                  base_v: Mapping[Tuple[str, str, str], Mapping[str, float]],
+                  wirings: Optional[Sequence[str]] = None) -> Dict[str, dict]:
+    """Per panel key of the class and the kiwi mixtures beside (pure on E136's `panel_values`): the per-wiring KC-soma
+    errors of the point less its base's on the same wirings (`wirings`, else every wiring both read), their mean and
+    standard error (SD over sqrt(n)); None where either side is not read on them."""
+    out = {}
+    for key in GATE_KEYS + (KIWI_KEY,):
+        a, b = point_v.get(key) or {}, base_v.get(key) or {}
+        ws = [w for w in (wirings if wirings is not None else a) if w in a and w in b]
+        if not ws or (wirings is not None and len(ws) < len(wirings)):
+            out[key_name(key)] = None
+            continue
+        d = [a[w] - b[w] for w in ws]
+        m, se = _mean_se(d)
+        out[key_name(key)] = dict(change=m, se=se, n=len(ws), changes=dict(zip(ws, d)),
+                                  bar=N.PANEL_HOLD_BARS.get(key, KIWI_SPREAD))
+    return out
+
+
+def panel_classes(changes: Mapping[str, Optional[Mapping]], flags: Sequence[str]) -> dict:
+    """The panel classes of a point or arm (pure): 'pays' (a gate panel's error worse beyond its bar; `pays_on` names
+    which), 'keeps' (none worse beyond its bar and every band kept: no realism flag in `flags`), 'carries' (keeps, and
+    validation2's, the control mixtures' or the APL16 somata's error with APL on lower beyond its bar; `carries_on`).
+    Each with a firm version that no near-tie decides (a margin from the bar inside twice the change's standard error:
+    `near_ties`). None while a gate panel is not read. The kiwi mixtures are beside (`kiwi_worse` against 0.117)."""
+    gate = {key_name(k): changes.get(key_name(k)) for k in GATE_KEYS}
+    if any(v is None for v in gate.values()):
+        return dict(pays=None, keeps=None, carries=None, pays_firm=None, keeps_firm=None, carries_firm=None,
+                    pays_on=[], carries_on=[], near_ties=[], bands_kept=None, read=False,
+                    missing=[k for k, v in gate.items() if v is None])
+    bands = not any(str(f) for f in flags)
+    worse, worse_firm, better, better_firm, near = [], [], [], [], []
+    for k, v in gate.items():
+        bar, ch, se = float(v['bar']), float(v['change']), float(v['se'])
+        if ch > bar:
+            worse.append(k)
+            if ch - bar > SE_TIMES * se:
+                worse_firm.append(k)
+        if abs(ch - bar) <= SE_TIMES * se:
+            near.append(f'{k} worse')
+        if tuple(k.split('/')) in CARRY_KEYS:
+            if ch < -bar:
+                better.append(k)
+                if -bar - ch > SE_TIMES * se:
+                    better_firm.append(k)
+            if abs(ch + bar) <= SE_TIMES * se:
+                near.append(f'{k} lower')
+    keeps = bool(not worse and bands)
+    keeps_firm = bool(keeps and not any(n.endswith(' worse') for n in near))
+    kiwi = changes.get(key_name(KIWI_KEY))
+    return dict(pays=bool(worse), pays_firm=bool(worse_firm), pays_on=worse, keeps=keeps, keeps_firm=keeps_firm,
+                carries=bool(keeps and better), carries_firm=bool(keeps_firm and better_firm), carries_on=better,
+                near_ties=near, bands_kept=bands, read=True,
+                kiwi_worse=None if kiwi is None else bool(kiwi['change'] > KIWI_SPREAD))
+
+
+def panel_class_label(c: Mapping) -> Optional[str]:
+    """'carries', 'keeps the panels' or 'pays' (None while unread), for letter (d)."""
+    if not c or c.get('read') is not True:
+        return None
+    return 'carries' if c.get('carries') else 'keeps the panels' if c.get('keeps') else 'pays' if c.get('pays') \
+        else 'neither'
+
+
+def by_glomerulus(point_v: Mapping[Tuple[str, str, str], Mapping[str, float]],
+                  draws_v: Sequence[Mapping[Tuple[str, str, str], Mapping[str, float]]],
+                  wirings: Sequence[str] = T_WIRINGS, keys: Sequence[Tuple[str, str, str]] = DRAW_KEYS) -> dict:
+    """'By glomerulus on other odors' (pure): per panel key, against each draw, the per-wiring KC-soma error of the
+    point less the draw's on `wirings`: beaten when the mean is below -bar and beyond twice its standard error; the key
+    holds when every draw is beaten; the point is 'by glomerulus' where a key holds (OPEN_POINTS 'by_glomerulus').
+    None while a read is missing."""
+    per = {}
+    for key in keys:
+        a = point_v.get(key) or {}
+        rows = []
+        for dv in draws_v:
+            b = dv.get(key) or {}
+            if not all(w in a and w in b for w in wirings):
+                rows = None
+                break
+            m, se = _mean_se([a[w] - b[w] for w in wirings])
+            rows.append(dict(diff=m, se=se, beaten=bool(m < -BAR and -m > SE_TIMES * se),
+                             near_tie=bool(abs(m + BAR) <= SE_TIMES * se)))
+        per[key_name(key)] = None if rows is None else dict(draws=rows, holds=bool(all(r['beaten'] for r in rows)))
+    if any(v is None for v in per.values()) or not draws_v:
+        return dict(by_glomerulus=None, per=per)
+    return dict(by_glomerulus=bool(any(v['holds'] for v in per.values())), per=per)
+
+
+def first_order_keep(r0: np.ndarray, A: np.ndarray, odors_of: Sequence[Tuple[str, ...]],
+                     groups: Sequence[Sequence[str]], xs: Sequence[np.ndarray], x_full: np.ndarray) -> dict:
+    """The first-order share kept on odors left out (pure on the map): with each group's step solved without its odors'
+    entries, the first-order fall of the loss on the group's own entries (-(A_g^T r0_g) . x / |r0 over every group's
+    entries|), pooled over the groups, over the same of the step solved on all odors. NaN where the all-odor step does
+    not fall there."""
+    r0 = np.asarray(r0, dtype=float)
+    A = np.asarray(A, dtype=float)
+    held = np.zeros(len(r0), dtype=bool)
+    num = den = 0.0
+    for g, x in zip(groups, xs):
+        rows = np.array([bool(set(o) & set(g)) for o in odors_of], dtype=bool)
+        held |= rows
+        num += float(-(A[rows].T @ r0[rows]) @ np.asarray(x, dtype=float))
+        den += float(-(A[rows].T @ r0[rows]) @ np.asarray(x_full, dtype=float))
+    norm = float(np.linalg.norm(r0[held]))
+    if norm <= 0:
+        return dict(fall_groups=0.0, fall_all=0.0, share=float('nan'), n_entries=int(held.sum()))
+    fg, fa = num / norm, den / norm
+    return dict(fall_groups=fg, fall_all=fa, share=fg / fa if fa > 0 else float('nan'), n_entries=int(held.sum()))
+
+
+def curve_groups(odors: Sequence[str], n_out: int, seed: int = CURVE_SEED) -> List[List[str]]:
+    """The odors shuffled with `seed` (numpy's default_rng) and dealt into floor(len / n_out) groups of `n_out`."""
+    order = list(np.random.default_rng(seed).permutation(list(odors)))
+    return [order[i * n_out:(i + 1) * n_out] for i in range(len(odors) // n_out)]
+
+
+def curve_rises(shares: Mapping[int, float], n_total: int = 17) -> Optional[bool]:
+    """'The curve rises' (pure): the share kept at 16 training odors at least CURVE_MIN_AT_16 and above its value at 9
+    by more than CURVE_RISE; None while either is missing or not finite. `shares` by the number of training odors."""
+    a, b = shares.get(n_total - 1), shares.get(n_total - 8)
+    if a is None or b is None or not (np.isfinite(a) and np.isfinite(b)):
+        return None
+    return bool(a >= CURVE_MIN_AT_16 and a - b > CURVE_RISE)
+
+
+def lies_under(vals: Mapping, name: str, fitted: str = FITTED_NAME) -> dict:
+    """'Lies under the fitted model by the bar' (pure on E189's reading values): the change of megamat's stage error
+    from the fitted model's on T against half b and half a (E189's `fall_class`), both below -BAR; a near-tie where a
+    margin is inside twice its standard error; None while a wiring is missing."""
+    E189 = M._e189()
+    out = {}
+    for rd in ('T_b', 'T_a'):
+        a, b = (vals.get(rd) or {}).get(name), (vals.get(rd) or {}).get(fitted)
+        out[rd] = E189.fall_class(a, b) if a and b else dict(change=None, se=None)
+    tb, ta = out['T_b'].get('change'), out['T_a'].get('change')
+    if tb is None or ta is None:
+        return dict(lies_under=None, change_fitted_T_b=tb, change_fitted_T_a=ta, near_tie=None)
+    near = any(abs(float(out[rd]['change']) + BAR) <= SE_TIMES * float(out[rd]['se'] or 0.0) for rd in ('T_b', 'T_a'))
+    return dict(lies_under=bool(tb < -BAR and ta < -BAR), change_fitted_T_b=tb, change_fitted_T_a=ta,
+                se_fitted_T_b=out['T_b']['se'], se_fitted_T_a=out['T_a']['se'], near_tie=bool(near))
+
+
+def adds_to_fitted(changes: Sequence[float], spread: float) -> dict:
+    """E184's 'adds to the fitted model' (pure): the per-wiring changes on T against half b from the fitted model's own
+    runs, their mean below -BAR and below minus E184's IMPROVE_SE times its `se_of` (the larger of half the family's
+    spread and the SD over 2)."""
+    E184 = M._e184()
+    ch = [float(x) for x in changes]
+    if not ch:
+        return dict(adds=None)
+    m = float(np.mean(ch))
+    se = E184.se_of(ch, spread)
+    return dict(adds=bool(m < -E184.BAR and m < -E184.IMPROVE_SE * se), change=m, se=se, spread=spread,
+                near_tie=bool(abs(m + E184.BAR) <= SE_TIMES * se))
+
+
+def choose_paired(R: Mapping[str, np.ndarray], bases: Mapping[str, str], rows: Optional[np.ndarray] = None
+                  ) -> Tuple[Optional[str], float]:
+    """The arm whose error over `rows` falls most below its own base's, and its fall; (None, 0) if none falls (pure;
+    ties to the first arm by name). With one base it is E191's `choose_arm` (None for its base)."""
+    best: Tuple[Optional[str], float] = (None, 0.0)
+    for arm in sorted(bases):
+        fall = N.err_of(R[bases[arm]], rows) - N.err_of(R[arm], rows)
+        if fall > best[1]:
+            best = (arm, float(fall))
+    return best
+
+
+def folds_by_choice_paired(Ra: Mapping[str, np.ndarray], Rb: Mapping[str, np.ndarray], bases: Mapping[str, str],
+                           odors_of: Sequence[Tuple[str, ...]], folds: Sequence[Sequence[str]]) -> dict:
+    """E191's 'holds on odors left out' with the arms as one choice, each against its own base (pure; E191's
+    `folds_by_choice` where every arm has the same base): per fold the arm with the largest fall on the other folds'
+    entries against half a (none if none falls), its fall on the fold's entries against half b; pooled over the folds
+    (each fold's entries the chosen arm's residuals, against its base's) against what the arm chosen on all odors gives
+    on the same entries. 'holds' when the pooled fall is at least half of it."""
+    n = len(odors_of)
+    chosen_all, fall_all_a = choose_paired(Ra, bases, np.ones(n, dtype=bool))
+    some_base = next(iter(bases.values())) if bases else None
+    ref = np.array(Rb[bases[chosen_all]] if chosen_all else Rb[some_base], dtype=float, copy=True)
+    pooled, pooled0 = ref.copy(), ref.copy()
+    held = np.zeros(n, dtype=bool)
+    per = []
+    for k, fo in enumerate(folds):
+        out_k = N.fold_rows(odors_of, fo)
+        arm, fall_a = choose_paired(Ra, bases, ~out_k)
+        b = bases[arm] if arm else (bases[chosen_all] if chosen_all else some_base)
+        pooled[:, out_k] = Rb[arm if arm else b][:, out_k]
+        pooled0[:, out_k] = Rb[b][:, out_k]
+        held |= out_k
+        per.append(dict(fold=k, odors=list(fo), chosen=arm, fall_other_folds_a=fall_a,
+                        fall_fold_b=N.err_of(Rb[b], out_k) - N.err_of(Rb[arm if arm else b], out_k)))
+    if chosen_all is None:
+        return dict(chosen_all=None, fall_all_a=0.0, folds=per, holds=None, keep_share=float('nan'))
+    b_all = bases[chosen_all]
+    l0f, lf = N.err_of(pooled0, held), N.err_of(pooled, held)
+    l0, l1 = N.err_of(Rb[b_all], held), N.err_of(Rb[chosen_all], held)
+    fall_folds, fall_all = l0f - lf, l0 - l1
+    keep = fall_folds / fall_all if fall_all > 0 else float('nan')
+    return dict(chosen_all=chosen_all, fall_all_a=fall_all_a, folds=per, loss0_folds_b=l0f, loss_folds_b=lf,
+                loss0_b=l0, loss_chosen_b=l1, fall_folds_b=fall_folds, fall_chosen_b=fall_all, keep_share=keep,
+                holds=None if not fall_all > 0 else bool(keep >= 0.5))
+
+
+def grid_chance_paired(Ra: Mapping[str, np.ndarray], Ra_perm: Sequence[Mapping[str, np.ndarray]],
+                       bases: Mapping[str, str], need: int = 19) -> dict:
+    """E191's 'beyond the chance of the grid' with the arms as one choice, each against its own base (pure; E191's
+    `grid_chance` where every arm has the same base)."""
+    arm, fall = choose_paired(Ra, bases)
+    perm = [choose_paired(Rp, bases) for Rp in Ra_perm]
+    n_below = int(sum(fall > f for _, f in perm))
+    return dict(chosen=arm, fall=fall, perm_chosen=[a for a, _ in perm], perm_falls=[f for _, f in perm],
+                n_permutations=len(perm), n_below=n_below, beyond=None if arm is None else bool(n_below >= need))
+
+
+def outcome_letters(identity_failed: bool, points: Sequence[Mapping], arms: Sequence[Mapping] = (),
+                    curve: Optional[Mapping[str, Optional[bool]]] = None, flags: Sequence[str] = (),
+                    cell_failed: bool = False) -> dict:
+    """The outcome (pure on the score's rows): the first of (z), (a), (b), (c) that applies (None while none can be
+    told), and the letters beside. `points` the part P rows (point, base, panel classes with their firm versions,
+    'by_glomerulus' at the family), `arms` part D's rows (context, arm, falls, passes_guard, adds_fitted, lies_under,
+    panels' keeps), `curve` per point whether it rises, `flags` every APL16 read's realism flag. A class decided only by
+    a near-tie turns no letter (its firm version is read). With `cell_failed` D3 is dropped (the entry's fallback)."""
+    read = [p for p in points if p.get('read')]
+    first = None
+    if identity_failed:
+        first = 'z'
+    elif any(p.get('carries_firm') for p in read):
+        first = 'a'
+    elif any(p.get('keeps_firm') and not p.get('carries') for p in read):
+        first = 'b'
+    elif read and {p['point'] for p in read} >= set(POINTS) and all(p.get('pays_firm') for p in read):
+        first = 'c'
+    beside = []
+    by = {(p['point'], p['base']): p for p in points}
+    if any(panel_class_label(by.get((q, FAMILY)) or {}) and panel_class_label(by.get((q, FITTED)) or {}) and
+           panel_class_label(by[(q, FAMILY)]) != panel_class_label(by[(q, FITTED)]) for q in POINTS):
+        beside.append('d')
+    if any(p.get('base') == FAMILY and p.get('by_glomerulus') is False for p in points):
+        beside.append('e')
+    if any(v for v in (curve or {}).values()):
+        beside.append('f')
+    d1 = [a for a in arms if D_CONTEXTS.get(a.get('context'), {}).get('wave') == 'D1' and a.get('arm') == GAIN_ARM]
+    if any(a.get('falls') and a.get('passes_guard') for a in d1):
+        beside.append('g')
+    d2 = [a for a in arms if a.get('context') == 'A1k0' and a.get('arm') == GAIN_ARM]
+    if any(a.get('adds_fitted') for a in d2):
+        beside.append('h')
+    d3 = [a for a in arms if D_CONTEXTS.get(a.get('context'), {}).get('start') == CELL_START]
+    if any(a.get('lies_under') for a in d3):
+        beside.append('i')
+    if any(str(f) for f in flags):
+        beside.append('j')
+    return dict(first=first, beside=beside,
+                h_inside_guard=(any(a.get('adds_fitted') and a.get('passes_guard') for a in d2)
+                                if any(a.get('adds_fitted') is not None for a in d2) else None),
+                i_holds=(any(a.get('lies_under') and a.get('passes_guard') and a.get('keeps') for a in d3)
+                         if any(a.get('lies_under') is not None for a in d3) else None),
+                d3_dropped=bool(cell_failed),
+                near_ties=sorted({f"{p['point']} at {p['base']}: {n}" for p in read for n in p.get('near_ties') or []}))
+
+
+# ---------------------------------------------------------------------------
+# step 0 (no simulation)
+
+def step0_curve(log=print) -> pd.DataFrame:
+    """The curve over training odors (a lead): for J's and B's cells, E190's map at the family (`cell_map`, no
+    simulation) and the ridge's first step (E190's `solve_candidates`, 'ridge') solved on all odors and without each
+    group of n odors (`curve_groups`, n in CURVE_COUNTS), its first-order share kept on them (`first_order_keep`);
+    E190's simulated four-fold shares of record beside."""
+    E184 = M._e184()
+    lk190 = M.require_lock(check_git=False)
+    sc190 = {r['label']: r for r in _read_json(M.out_dir() / 'score.json').get('points') or []}
+    rows = []
+    for p, cell in POINT_CELLS.items():
+        CM = M.cell_map(cell, M.BASE, with_all=False, lock=lk190)
+        odors = E184.panel_odors_of(CM.odors)
+        x0 = np.zeros(CM.k)
+        R0 = M.target_r0(CM, 'true')
+        x_full = M.solve_candidates(CM, x0, R0, CM.A, 'true')['ridge']['x']
+        sim = ((sc190.get(POINTS[p]) or {}).get('folds') or {}).get('keep_share')
+        for n in CURVE_COUNTS:
+            groups = curve_groups(odors, n)
+            xs = [M.solve_candidates(CM, x0, R0, CM.A, 'true', drop_odors=g)['ridge']['x'] for g in groups]
+            k = first_order_keep(CM.r0, CM.A, CM.odors, groups, xs, x_full)
+            rows.append(dict(point=p, cell=cell, n_out=n, n_train=len(odors) - n, n_groups=len(groups),
+                             groups=groups, simulated_four_fold_share=sim, **k))
+        log(f'E192 step 0 curve: {p} ({cell}) {[(r["n_train"], round(r["share"], 3)) for r in rows if r["point"] == p]}')
+    return pd.DataFrame(rows)
+
+
+def step0_who_pays(log=print) -> pd.DataFrame:
+    """Who pays for the claws' gain (from E191's reads, no simulation): each megamat stage's error by view on the eight
+    wirings for K0 with the gain at the claws (K0-D-c) and its base (K0-base), E189's `writeup_views` as E191's
+    write-up wrote them (writeup_views_all8.csv)."""
+    p = N.out_dir() / N.WRITEUP_VIEWS
+    if not p.exists():
+        raise FileNotFoundError(f"E191's {p.name} is not written (E191's --part writeup)")
+    v = pd.read_csv(p)
+    out = v[v['name'].isin(['K0-D-c', 'K0-base'])].reset_index(drop=True)
+    log(f'E192 step 0 who pays: {len(out)} rows of E191\'s write-up views')
+    return out
+
+
+def step0_record(log=print) -> dict:
+    """Of record (no simulation): the family's and the fitted model's megamat stage error at the readings (E189's
+    `reading_scores`), their KC-soma errors on the held-out panels on the eight wirings (E136's `score_panels`), the
+    family's spread over the eight wirings against half b (E184's), the bars and the spreads."""
+    E189, F0 = M._e189(), M._e136()
+    out = dict(bars=dict(panels=M.PANEL_BARS, stages=M.STAGE_BARS, bar=BAR, se_times=SE_TIMES, kiwi_spread=KIWI_SPREAD),
+               levels={}, panels={})
+    with registered({FITTED_NAME: fitted_loader()}) as F:
+        for rd in ('T_b', 'T_a', 'all8'):
+            _, lv, _ = E189.reading_scores(F, [F0.FAMILY, FITTED_NAME], rd)
+            out['levels'][rd] = lv
+        out['family_spread_all8_b'] = family_spread(F)
+        for n, arm in ((F0.FAMILY, F0.FAMILY), (FITTED, FITTED)):
+            pv = F.panel_values(F.score_panels(arm, wirings=list(ALL_WIRINGS)), arm)
+            out['panels'][n] = {key_name(k): dict(mean=float(np.mean(list(v.values()))) if v else None, n=len(v),
+                                                  by_wiring=v) for k, v in pv.items()}
+    log(f"E192 step 0 record: levels {{rd: {{n: v.get('stage')}}}} = "
+        f"{ {rd: {n: round(v.get('stage', np.nan), 3) for n, v in lv.items()} for rd, lv in out['levels'].items()} }")
+    return out
+
+
+def family_spread(F) -> float:
+    """E184's spread: the SD over the eight wirings of the family's megamat stage error against half b."""
+    F0 = M._e136()
+    stages = F0.LOSS_STAGES
+    sc = F.score_megamat(F0.FAMILY, stages, 'held', list(ALL_WIRINGS))
+    v = F.megamat_values(sc, stages, list(ALL_WIRINGS))
+    return float(np.std([float(v[w]['stage']) for w in ALL_WIRINGS], ddof=1))
+
+
+def part_step0(log=print, parts: Sequence[str] = ('curve', 'pays', 'record')) -> dict:
+    """Step 0 (no simulation): the curve over training odors (step0_curve.csv), who pays for the claws' gain
+    (step0_who_pays.csv), and of record every base's panel errors, the bars and the spreads; step0.json the summary."""
+    t0 = time.time()
+    rec = dict(time=_now(), host=_host(), **_commits())
+    if 'curve' in parts:
+        cv = step0_curve(log)
+        _write_csv(cv, 'step0_curve.csv')
+        rec['curve'] = {p: {int(r['n_train']): r['share'] for r in cv[cv['point'] == p].to_dict('records')}
+                        for p in POINTS}
+        rec['curve_rises'] = {p: curve_rises(v) for p, v in rec['curve'].items()}
+        rec['simulated_four_fold'] = {p: cv[cv['point'] == p]['simulated_four_fold_share'].iloc[0] for p in POINTS}
+    if 'pays' in parts:
+        wp = step0_who_pays(log)
+        _write_csv(wp, 'step0_who_pays.csv')
+        rec['who_pays'] = wp[wp['column'].isin(['error', 'view_strength'])][
+            ['name', 'stage', 'column', 'value', 'family', 'change', 'se']].to_dict('records')
+    if 'record' in parts:
+        rec['record'] = step0_record(log)
+    rec['seconds'] = round(time.time() - t0, 1)
+    old = _read_json(out_dir() / 'step0.json')
+    _write_json(out_dir() / 'step0.json', dict(old, **rec))
+    log(f'E192 step 0: {sorted(k for k in rec if k not in ("time", "host"))} in {rec["seconds"]:.0f} s; the curve '
+        f'rises: {rec.get("curve_rises")}')
+    return rec
+
+
+# ---------------------------------------------------------------------------
+# the score (no simulation)
+
+def entries_dir() -> Path:
+    d = out_dir() / 'entries'
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def entry_values(name: str, loader, wiring: str, half: str) -> Optional[np.ndarray]:
+    """A name's strength entries on a wiring against a half's references ('fit' half a, 'held' half b), aligned to
+    E184's `base_frame(half)` (E184's `read_entries`; E191's `entry_values` with this experiment's loaders), cached in
+    entries/<name>_<wiring>_<half>.parquet; None while the run is not saved."""
+    E184 = M._e184()
+    E0 = E184.base_frame(half)
+    p = entries_dir() / f'{name}_{wiring}_{half}.parquet'
+    if p.exists():
+        return pd.read_parquet(p)['value'].reindex(E0.frame.index).to_numpy(dtype=float)
+    run = loader(SimpleNamespace(panel=PANEL, wiring=wiring))
+    if run is None:
+        return None
+    E = E184.read_entries({wiring: run}, half, stages=E0.stages)
+    v = E.frame[wiring].reindex(E0.frame.index)
+    M._put_parquet(pd.DataFrame({'value': v}), p)
+    return v.to_numpy(dtype=float)
+
+
+def d_choice(loaders: Mapping[str, object], log=print) -> Optional[dict]:
+    """Part D's arms as one choice on T (`folds_by_choice_paired`, `grid_chance_paired`): each gain arm against its
+    context's linear base, from their entries (E184's frames: half a with E136's 20 permuted references, half b); the
+    contexts whose reads are all in; None while none is."""
+    E184 = M._e184()
+    Ea, Eb = E184.base_frame('fit'), E184.base_frame('held')
+    vals_a, vals_b, bases = {}, {}, {}
+    for ctx in D_CONTEXTS:
+        got = {}
+        for arm in D_ARMS:
+            n = d_name(ctx, arm)
+            va = [entry_values(n, loaders[n], w, 'fit') for w in T_WIRINGS]
+            vb = [entry_values(n, loaders[n], w, 'held') for w in T_WIRINGS]
+            if any(v is None for v in va + vb):
+                got = None
+                break
+            got[n] = (va, vb)
+        if not got:
+            continue
+        for n, (va, vb) in got.items():
+            vals_a[n], vals_b[n] = va, vb
+        bases[d_name(ctx, GAIN_ARM)] = d_name(ctx, LINEAR)
+    if not bases:
+        return None
+    Ra = {a: N.residual_matrix(v, Ea) for a, v in vals_a.items()}
+    Rb = {a: N.residual_matrix(v, Eb) for a, v in vals_b.items()}
+    Rp = [{a: N.residual_matrix(v, Ea, mean=Ea.perm_means[i]) for a, v in vals_a.items()} for i in sorted(Ea.perm_means)]
+    lock = require_lock(check_git=False)
+    fc = folds_by_choice_paired(Ra, Rb, bases, Ea.odors_of(), lock['e190']['folds'])
+    gc_ = grid_chance_paired(Ra, Rp, bases)
+    log(f'E192 score: part D as one choice over {sorted(bases)}: chosen {fc["chosen_all"]}, keep '
+        f'{fc.get("keep_share")}; grid {gc_["n_below"]} of {gc_["n_permutations"]}')
+    return dict(arms=sorted(bases), folds=fc, grid=gc_)
+
+
+def panel_odor_entries(F, name: str, panel: str, wirings: Sequence[str]) -> pd.DataFrame:
+    """Each panel's strength entries by odor (a reading beside, choosing nothing): per KC-soma population key of the
+    panel and wiring, each strength part's entry per odor, (the model's part less the flies' mean) over the part's
+    one-fly unit, as E136's `score_panels` reads the runs (its references and seeds); the APL16 entries marked by
+    whether the odor is one of megamat's twelve (a lead). Empty where a run is missing."""
+    from experiments import E134_population_baseline as B
+    from kcq import population_fit as P
+    from kcq import stage_readings as R
+    flies = R.FlyCache()
+    lock = R.require_lock()
+    runs = [F.load_read(F.ReadPoint(name, panel, w, None)) for w in wirings]
+    if any(r is None for r in runs):
+        return pd.DataFrame()
+    reads = {w: R.read_run(r, stages=['kc_soma'], lock=lock, flies=flies, seed_index=F.seed_index(w))
+             for w, r in zip(wirings, runs)}
+    rows = []
+    mega = set(H.MEGAMAT12)
+    for key in sorted({k for rd in reads.values() for k in rd.populations}):
+        st, pan, cond = key
+        fl = flies.get(key)
+        if fl is None:
+            continue
+        fp, have = B.fly_side_read(fl)
+        od = [o for o in reads[wirings[0]].populations[key].values.columns if o in set(have)]
+        ref = P.fly_reference(fp, od, B.breadth_edges(len(od)), parts=F.measure_parts(F.MEASURES[F.MEASURE]))
+        for w in wirings:
+            v = P.population_views(reads[w].populations[key], ref.odors, ref.breadth_edges, list(ref.parts))
+            for q, m in ref.mean.items():
+                if not q.startswith('strength/') or q not in v:
+                    continue
+                e = (v[q].reindex(m.index) - m) / float(ref.one_fly[q])
+                rows += [dict(name=name, input=panel, stage=st, panel=pan, condition=cond, wiring=w, part=q,
+                              odor=str(o), entry=float(x), megamat_odor=H.odor_abbrev(str(o)) in mega)
+                         for o, x in e.items()]
+    return pd.DataFrame(rows)
+
+
+def apl16_split(entries: pd.DataFrame) -> List[dict]:
+    """The APL16 panel's strength entries split into megamat's twelve odors and the other four (pure): per name,
+    condition and part, the root mean square of the entries over the wirings in each group."""
+    if entries is None or not len(entries):
+        return []
+    x = entries[entries['input'] == APL16]
+    out = []
+    for (n, c, q), g in x.groupby(['name', 'condition', 'part']):
+        out.append(dict(name=n, condition=c, part=q,
+                        rms_megamat12=float(np.sqrt(np.mean(g[g['megamat_odor']]['entry'] ** 2))),
+                        rms_other4=float(np.sqrt(np.mean(g[~g['megamat_odor']]['entry'] ** 2)))))
+    return out
+
+
+def _done_all(tags: Sequence[str], done: set) -> bool:
+    return bool(tags) and all(t in done for t in tags)
+
+
+def _flags_of(ar: pd.DataFrame) -> List[str]:
+    return [str(f) for f in ar['realism_flag'].fillna('').astype(str) if str(f) not in ('', 'nan', 'None', 'False')] \
+        if len(ar) and 'realism_flag' in ar else []
 
 
 def part_score(log=print) -> dict:
-    """The score (no simulation): the classes for every point and arm; the bands and the APL effect for every APL16
-    read; the outcome letters as a pure function."""
-    raise NotImplementedError
+    """The score (no simulation): for J and B at each base, megamat's values against the base (T against both halves,
+    the eight wirings), the panel classes (`panel_classes`: pays, keeps the panels, carries), 'by glomerulus on other
+    odors' against the draws, E139's class on the eight wirings with the panels at the family ('improves by rule 3'),
+    'adds to the fitted model and keeps its panels' at the fitted model; for part D's arms E191's classes
+    (`arm_classes`), 'lies under the fitted model', E184's 'adds to the fitted model', part D as one choice
+    (`d_choice`), the guard for arms read on S; the bands and the APL effect (E139's calibrated readout) for every APL16
+    read; the readings beside (each panel's strength entries by odor, the APL16 split, the co-response and the share
+    of APL's inhibition at the boutons for part D, each read's factor on APL); the outcome letters (`outcome_letters`).
+    Writes score.json, score_points.csv, score_arms.csv, score_apl16.csv, score_panel_entries.csv."""
+    from experiments import E139_normalization_ladder as E139
+    t0 = time.time()
+    lock = require_lock(check_git=False)
+    E189, F0 = M._e189(), M._e136()
+    rl = read_list()
+    rt = reads_table()
+    rti = rt.set_index('tag') if len(rt) else pd.DataFrame()
+    done = set(rt['tag'].astype(str))
+    done190 = set(M.reads_table()['tag'].astype(str))
+    loaders = all_loaders()
+    step0 = _read_json(out_dir() / 'step0.json')
+    pnames = [p_name(b, k) for b in P_BASES for k in POINTS]
+    dnames = [d_name(c, a) for c in D_CONTEXTS for a in D_ARMS]
+    names = pnames + [p_name(FAMILY, d) for d in DRAWS] + dnames + [FITTED_NAME]
+    points, arms, apl_rows, entries = [], [], [], []
+    with registered(loaders) as F:
+        vals, level = {}, {}
+        for rd in ('T_b', 'T_a', 'all8'):
+            v, lv, _ = E189.reading_scores(F, [F0.FAMILY, *names], rd)
+            vals[rd], level[rd] = v, lv
+        spread = family_spread(F)
+        pv: Dict[str, dict] = {}
+
+        def panels_of(n: str, ws: Sequence[str]) -> dict:
+            k = (n, tuple(ws))
+            if k not in pv:
+                pv[k] = F.panel_values(F.score_panels(n, wirings=list(ws)), n)
+            return pv[k]
+        base_panels = {FAMILY: F0.FAMILY, FITTED: FITTED}
+        # part P
+        for b in P_BASES:
+            for q in POINTS:
+                n = p_name(b, q)
+                bn = F0.FAMILY if b == FAMILY else FITTED_NAME
+                r = dict(point=q, base=b, name=n, label=POINTS[q])
+                for rd in ('T_b', 'T_a', 'all8'):
+                    a, bb = (vals.get(rd) or {}).get(n), (vals.get(rd) or {}).get(bn)
+                    fc = E189.fall_class(a, bb) if a and bb else {}
+                    r.update({f'change_{rd}': fc.get('change'), f'se_{rd}': fc.get('se'),
+                              f'level_{rd}': ((level.get(rd) or {}).get(n) or {}).get('stage')})
+                ptags = [read_tag(b, POINTS[q], pn, w) for pn in PANELS for w in ALL_WIRINGS]
+                got = [rti.loc[t] for t in ptags if len(rti) and t in rti.index]
+                r['apl_factor'] = float(np.mean([float(g['apl_factor']) for g in got])) if got else None
+                r['at_bound'] = any(str(g.get('at_bound_apl')).lower() == 'true' or
+                                    str(g.get('at_bound_thr')).lower() == 'true' for g in got)
+                flags = []
+                if _done_all(ptags, done) and not r['at_bound']:
+                    ch = panel_changes(panels_of(n, ALL_WIRINGS), panels_of(base_panels[b], ALL_WIRINGS),
+                                       list(ALL_WIRINGS))
+                    flags = _flags_of(F.apl16_rows(n))
+                    r.update(panel_changes=ch, flags=flags, **panel_classes(ch, flags))
+                else:
+                    r.update(panel_classes({}, []), read=False,
+                             why=('a hold ended at a bound: no class' if r['at_bound'] else
+                                  'stopped: ' + STOPPED['P2_panels'][:100] + '...' if b == FITTED else
+                                  'panel reads not all in'))
+                if b == FAMILY:
+                    dtags = [read_tag(FAMILY, LABELS[d], pn, w) for d in DRAWS if DRAWS[d][0] == q
+                             for pn in DRAW_PANELS for w in T_WIRINGS]
+                    if _done_all(dtags, done) and _done_all(ptags, done):
+                        bg = by_glomerulus(panels_of(n, T_WIRINGS),
+                                           [panels_of(p_name(FAMILY, d), T_WIRINGS) for d in DRAWS if DRAWS[d][0] == q])
+                        r.update(by_glomerulus=bg['by_glomerulus'], by_glomerulus_per=bg['per'])
+                    else:
+                        r.update(by_glomerulus=None)
+                    if r.get('read'):
+                        e8 = E189.eight_classes(F, [n], with_panels=True)[n]
+                        r.update(e139_class=e8.get('cls'), improves_by_rule_3=None if e8.get('cls') is None
+                                 else e8.get('cls') == 'holds', e139_improves=e8.get('improves'))
+                else:
+                    s_tags = [read_tag(FITTED, POINTS[q], PANEL, w) for w in S_WIRINGS]
+                    t_tags = [M.read_tag(FITTED, POINTS[q], PANEL, w) for w in T_WIRINGS]
+                    if _done_all(s_tags, done) and _done_all(t_tags, done190):
+                        g = N.guard_record(F, n, ALL_WIRINGS, FITTED_NAME)
+                        lower = r.get('change_all8')
+                        mega_ok = None if lower is None else bool(lower < -BAR)
+                        r.update(guard_vs_fitted=g, megamat_below_fitted=mega_ok,
+                                 stage_worse_vs_fitted=g.get('stage_worse'), view_worse_vs_fitted=g.get('guard_worse'))
+                        panels_ok = None if not r.get('read') else bool(not r.get('pays'))
+                        r['adds_fitted_keeps_panels'] = (False if mega_ok is False or g.get('stage_worse')
+                                                         or panels_ok is False else
+                                                         None if panels_ok is None else bool(mega_ok))
+                points.append(r)
+        # part D
+        for ctx in D_CONTEXTS:
+            for arm in D_ARMS:
+                n = d_name(ctx, arm)
+                tags = [read_tag(ctx, arm, PANEL, w) for w in T_WIRINGS]
+                got = [rti.loc[t] for t in tags if len(rti) and t in rti.index]
+                at_bound = any(str(g.get('at_bound_apl')).lower() == 'true' or
+                               str(g.get('at_bound_thr')).lower() == 'true' for g in got)
+                r = dict(context=ctx, arm=arm, name=n, wave=D_CONTEXTS[ctx]['wave'], start=D_CONTEXTS[ctx]['start'],
+                         exponent=D_CONTEXTS[ctx]['exponent'], n_read=len(got), at_bound=at_bound)
+                if arm == GAIN_ARM:
+                    r.update({k: v for k, v in N.arm_classes(vals, ctx, arm, at_bound).items()
+                              if k not in ('context', 'arm')})
+                r.update(lies_under(vals, n))
+                ch = [float(vals['T_b'][n][w]['stage']) - float(vals['T_b'][FITTED_NAME][w]['stage'])
+                      for w in T_WIRINGS] if n in (vals.get('T_b') or {}) and FITTED_NAME in (vals.get('T_b') or {}) \
+                    else []
+                af = adds_to_fitted(ch, spread) if len(ch) == len(T_WIRINGS) and not at_bound else dict(adds=None)
+                r.update(adds_fitted=af.get('adds'), adds_fitted_change=af.get('change'), adds_fitted_se=af.get('se'))
+                r.update(apl_factor=float(np.mean([float(g['apl_factor']) for g in got])) if got else None,
+                         co_error=float(np.mean([float(g['co_error']) for g in got if pd.notna(g.get('co_error'))]))
+                         if got and all('co_error' in g.index for g in got) else None)
+                shares = [N.bouton_share(load_run(t), w) for t, w in zip(tags, T_WIRINGS) if t in done]
+                ok = [x for x in shares if x is not None]
+                r['bouton_share'] = float(np.mean(ok)) if ok else None
+                if all(read_tag(ctx, arm, PANEL, w) in done for w in S_WIRINGS) and len(got) == len(T_WIRINGS):
+                    g8 = N.guard_record(F, n, ALL_WIRINGS)
+                    r.update(passes_guard=g8.get('improves'), e139_class=g8.get('cls'),
+                             guard_vs_base=N.guard_record(F, n, ALL_WIRINGS, d_name(ctx, LINEAR))
+                             if arm == GAIN_ARM else None)
+                ptags = [read_tag(ctx, a, pn, w) for a in (arm, LINEAR) for pn in PANELS for w in T_WIRINGS]
+                if _done_all(ptags, done):
+                    chp = panel_changes(panels_of(n, T_WIRINGS), panels_of(d_name(ctx, LINEAR) if arm == GAIN_ARM
+                                                                           else base_panels[FAMILY], T_WIRINGS),
+                                        list(T_WIRINGS))
+                    fl = _flags_of(F.apl16_rows(n))
+                    r.update(panel_changes=chp, **{k: v for k, v in panel_classes(chp, fl).items() if k != 'read'})
+                arms.append(r)
+        # every APL16 read: the bands and the APL effect (E139's calibrated readout)
+        for n in names:
+            if n == FITTED_NAME:
+                continue
+            ar = F.apl16_rows(n)
+            for x in ar.to_dict('records'):
+                run = F.load_read(F.ReadPoint(n, APL16, x['wiring'], None))
+                eff = E139.apl_effect_parts(E139.run_outputs(run)) if run is not None else {}
+                apl_rows.append(dict(name=n, **{k: v for k, v in x.items() if k != 'arm'},
+                                     **{f'cal_{k}': v for k, v in eff.items()}))
+                if isinstance(x.get('realism_flag'), str) and x['realism_flag']:
+                    log(f"Realism flag: {n} on the APL16 input, {x['wiring']}: {x['realism_flag']}")
+        # beside: each panel's strength entries by odor for the points at the family
+        for q in POINTS:
+            n = p_name(FAMILY, q)
+            for pn in PANELS:
+                try:
+                    entries.append(panel_odor_entries(F, n, pn, list(ALL_WIRINGS)))
+                except Exception as e:      # a reading beside; the score names what it could not read
+                    log(f'E192 score: {n} {pn} entries by odor not read ({type(e).__name__}: {e})')
+    ch_d = d_choice(loaders, log)
+    if ch_d:
+        for r in arms:
+            if r['arm'] == GAIN_ARM and r['name'] in ch_d['arms']:
+                r['holds_odors'] = ch_d['folds']['holds'] if r['name'] == ch_d['folds']['chosen_all'] else None
+                r['beyond_chance'] = ch_d['grid']['beyond'] if r['name'] == ch_d['grid']['chosen'] else None
+    curve = step0.get('curve_rises') or {}
+    flags = [str(x.get('realism_flag')) for x in apl_rows if isinstance(x.get('realism_flag'), str)
+             and x['realism_flag']]
+    id_failed = identity_state(lock) == 'failed'
+    cell_failed = identity_state(lock, (CELL_IDENTITY,)) == 'failed'
+    letters = outcome_letters(id_failed, points, arms, curve, flags, cell_failed)
+    _write_csv(pd.DataFrame(points), 'score_points.csv')
+    _write_csv(pd.DataFrame(arms), 'score_arms.csv')
+    if apl_rows:
+        _write_csv(pd.DataFrame(apl_rows), 'score_apl16.csv')
+    ent = pd.concat([e for e in entries if len(e)], ignore_index=True) if any(len(e) for e in entries) else None
+    if ent is not None:
+        _write_csv(ent, 'score_panel_entries.csv')
+    rec = dict(time=_now(), host=_host(), lock_sha256=lock['sha256'], letters=letters, outcomes=OUTCOMES,
+               identity=identity_state(lock), identity_cell=identity_state(lock, (CELL_IDENTITY,)),
+               d3=('dropped: the cell did not return E174\'s saved read through E191\'s hold (the entry\'s fallback)'
+                   if cell_failed else None),
+               stopped=STOPPED, family_spread_all8_b=spread, levels=level, part_d_choice=ch_d,
+               apl16_split=apl16_split(ent), curve_rises=curve, n_points=len(points), n_arms=len(arms),
+               n_apl16_reads=len(apl_rows), seconds=round(time.time() - t0, 1), **_commits())
+    _write_json(out_dir() / 'score.json', rec)
+    log(f"E192 score: outcome {letters['first']} (beside {letters['beside']}); near-ties {letters['near_ties']}; "
+        f"{len(apl_rows)} APL16 reads, {len(flags)} flagged; {rec['seconds']:.0f} s")
+    return rec
+
+
+# ---------------------------------------------------------------------------
+# the gated reads (part D)
+
+GATES_FILE = 'gates.json'
+
+
+def gates_path() -> Path:
+    return out_dir() / GATES_FILE
+
+
+def gate_rows(arms: Sequence[Mapping]) -> Dict[str, dict]:
+    """The gated reads each gate lists from the score's arm rows (pure; GATE_RULES): 'other_wirings', the arms that
+    fall on T against both halves or lie under the fitted model by the bar (not at a bound), at most four, the largest
+    falls below the fitted model on T against half b first, each on S with its context's linear base where the arm is
+    the gain; 'panels', of the arms read on S, those that pass the guard, at most two, on the three panels on T with
+    their bases, in the family's contexts only (the others are named in 'refused')."""
+    out: Dict[str, dict] = {}
+    ok = [a for a in arms if not a.get('at_bound')]
+    cand = [a for a in ok if a.get('falls') is True or a.get('lies_under') is True]
+    cand.sort(key=lambda a: (float(a.get('change_fitted_T_b') if a.get('change_fitted_T_b') is not None else 0.0),
+                             a['name']))
+    op = cand[:GATE_MAX_ARMS['other_wirings']]
+    rows, listed = [], set()
+    for a in op:
+        for arm in ((a['arm'], LINEAR) if a['arm'] == GAIN_ARM else (a['arm'],)):
+            for w in S_WIRINGS:
+                r = _row(GATED, 'arm', a['context'], D_CONTEXTS[a['context']]['start'], a['context'], arm, PANEL, w,
+                         arm=arm)
+                if r['tag'] not in listed:
+                    listed.add(r['tag'])
+                    rows.append(dict(r, gate='other_wirings'))
+    out['other_wirings'] = dict(arms=[a['name'] for a in op], rows=rows[:GATE_BUDGETS['other_wirings']],
+                                cut=max(0, len(rows) - GATE_BUDGETS['other_wirings']))
+    guard = [a for a in ok if a.get('passes_guard') is True]
+    guard.sort(key=lambda a: (float(a.get('change_fitted_T_b') if a.get('change_fitted_T_b') is not None else 0.0),
+                              a['name']))
+    op2 = guard[:GATE_MAX_ARMS['panels']]
+    rows2, refused = [], []
+    for a in op2:
+        if D_CONTEXTS[a['context']]['start'] != FAMILY:
+            refused.append(dict(arm=a['name'], why=f"no panel path in {a['context']} (E171 starts the fitted model on "
+                                                    f"megamat only; E174 read the cell on panels for its named cells)"))
+            continue
+        for arm in ((a['arm'], LINEAR) if a['arm'] == GAIN_ARM else (a['arm'],)):
+            for pn in PANELS:
+                for w in T_WIRINGS:
+                    r = _row(GATED, 'arm', a['context'], FAMILY, a['context'], arm, pn, w, arm=arm)
+                    if r['tag'] not in listed:
+                        listed.add(r['tag'])
+                        rows2.append(dict(r, gate='panels'))
+    out['panels'] = dict(arms=[a['name'] for a in op2], rows=rows2[:GATE_BUDGETS['panels']],
+                         cut=max(0, len(rows2) - GATE_BUDGETS['panels']), refused=refused)
+    return out
 
 
 def part_gates(log=print) -> dict:
-    """Lists part D's gated reads from the score's arm rows."""
-    raise NotImplementedError
+    """Lists part D's gated reads (no simulation) from the score's arm rows (score_arms.csv, `part_score` first): each
+    gate's rows appended to read_list_gated.csv and the gate's record (its arms, its tags, what it refused, when) to
+    gates.json; a gate listed before keeps its record (its new rows are added)."""
+    lock = require_lock()
+    p = out_dir() / 'score_arms.csv'
+    if not p.exists():
+        raise FileNotFoundError('score_arms.csv: run --part score first')
+    arms = pd.read_csv(p).replace({np.nan: None}).to_dict('records')
+    for a in arms:
+        for k in ('falls', 'lies_under', 'at_bound', 'passes_guard'):
+            if isinstance(a.get(k), str):
+                a[k] = a[k].lower() == 'true'
+    gr = gate_rows(arms)
+    rec = _read_json(gates_path()) or dict(gates={})
+    rows = []
+    for g in ('other_wirings', 'panels'):
+        x = gr[g]
+        old = rec['gates'].get(g) or {}
+        tags = list(dict.fromkeys((old.get('tags') or []) + [r['tag'] for r in x['rows']]))
+        if not tags and not x.get('refused'):
+            continue
+        rec['gates'][g] = dict(old, arms=sorted(set(old.get('arms') or []) | set(x['arms'])), tags=tags, cut=x['cut'],
+                               refused=x.get('refused') or old.get('refused') or [], rule=GATE_RULES[g],
+                               listed=old.get('listed') or _now(), updated=_now(), host=_host())
+        rows += x['rows']
+    _write_json(gates_path(), rec)
+    rl = append_reads(rows)
+    check_listed(rl, lock)
+    log(f"E192 gates: {[(g, len(gr[g]['rows'])) for g in gr]}; {int((rl['wave'] == GATED).sum())} gated reads listed; "
+        f"refused {gr['panels'].get('refused')}")
+    return rec
+
+
+# ---------------------------------------------------------------------------
+# the model-output archive
+
+VARIANT_READ_COLUMNS: Tuple[str, ...] = M.VARIANT_READ_COLUMNS
 
 
 def write_variants(arch: Optional[Path] = None, out: Optional[Path] = None) -> pd.DataFrame:
-    """variants.csv for the model-output archive's params.csv."""
-    raise NotImplementedError
+    """variants.csv in out_dir(), for the model-output archive's params.csv: one row per read the archive holds
+    (read/<tag>_run.json) with its listed read (wave, kind, point, base, context, label, arm, panel, wiring, profiles,
+    gate), the breadth exponent, the arm's olfsysm form, the hold, the start run, and VARIANT_READ_COLUMNS from the
+    tag's row of the reads. A run with no row in the reads is refused (no simulation)."""
+    arch = Path(arch) if arch is not None else archive_dir()
+    fresh(arch / 'read')
+    reads = reads_table()
+    reads = reads.set_index('tag') if len(reads) else pd.DataFrame()
+    rl = read_list().set_index('tag')
+    rows, unread = [], []
+    for q in sorted((arch / 'read').glob('*_run.json')):
+        d = json.loads(q.read_text())
+        tag = str(d.get('tag') or q.name[:-len('_run.json')])
+        if not len(reads) or tag not in reads.index or tag not in rl.index:
+            unread.append(tag)
+            continue
+        row, lr = reads.loc[tag], rl.loc[tag]
+        context, label, panel, wiring = parse_tag(tag)
+        form = d.get('form') or {}
+        r = dict(tag=tag, variant=tag, context=context, label=label, panel=panel, wiring=wiring,
+                 **{k: lr[k] for k in ('wave', 'kind', 'point', 'base', 'arm', 'profiles', 'gate')},
+                 start=D_CONTEXTS[context]['start'] if context in D_CONTEXTS else context,
+                 exponent=D_CONTEXTS[context]['exponent'] if context in D_CONTEXTS else FAMILY_EXP,
+                 hold_form=d.get('hold_form'), apl_bracket=json.dumps(d.get('apl_bracket')),
+                 start_run=d.get('start_run'), subdir='read', model=d.get('model'), reading=d.get('reading', 'read'),
+                 apl_inh_divisive=form.get('apl_inh_divisive'), bouton_inh_divisive=form.get('bouton_inh_divisive'))
+        if context in D_CONTEXTS:
+            r['kind_words'] = (f"{ARM_WORDS[label]} in {D_CONTEXT_WORDS[context]}; on the {panel} input, wiring "
+                               f"{wiring}, held at the start run {r['start_run']}'s counts")
+        else:
+            r['kind_words'] = (f"{label} (E190's raw log-gains by glomerulus at "
+                               f"{', '.join(json.loads(lr['profiles'] or '{}')) or 'no site'}) in "
+                               f"{BASE_WORDS[context]}; on the {panel} input, wiring {wiring}, held at the start run "
+                               f"{r['start_run']}'s counts")
+        for c in VARIANT_READ_COLUMNS:
+            r[c] = row.get(c) if c in row.index else None
+        r.update(host=row.get('host'), lane=row.get('lane'), time=row.get('time'), lock_sha256=row.get('lock_sha256'),
+                 queue_commit=row.get('queue_commit'), pyolfsysm_commit=row.get('pyolfsysm_commit'))
+        rows.append(r)
+    if unread:
+        raise ValueError(f'{len(unread)} archived runs have no row in the reads or the list: {sorted(unread)[:5]}')
+    df = pd.DataFrame(rows)
+    if df.empty:
+        raise FileNotFoundError(f'no read/<tag>_run.json under {arch}')
+    p = Path(out) if out is not None else out_dir() / 'variants.csv'
+    df.to_csv(p, index=False)
+    return df
 
 
 # ---------------------------------------------------------------------------
@@ -860,6 +2253,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     ap.add_argument('--part', required=True,
                     choices=('lock', 'step0', 'identity', 'plan', 'list', 'read', 'score', 'gates', 'variants'))
     ap.add_argument('--which', nargs='*', default=list(IDENTITIES), choices=IDENTITIES, help='--part identity: which')
+    ap.add_argument('--step0', nargs='*', default=['curve', 'pays', 'record'], choices=('curve', 'pays', 'record'))
     ap.add_argument('--waves', nargs='*', default=None, help='--part read: only these waves')
     ap.add_argument('--lane', default=None)
     ap.add_argument('--reverse', action='store_true')
@@ -871,7 +2265,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         write_lock()
         print(f'{LOCK_COPY.name}: sha256 {_sha256_file(LOCK_COPY)} (commit it before any read)', flush=True)
     elif a.part == 'step0':
-        part_step0()
+        part_step0(parts=a.step0)
     elif a.part == 'identity':
         rec = part_identity(a.which)
         bad = [k for k in a.which if not (rec.get(k) or {}).get('exact')]
