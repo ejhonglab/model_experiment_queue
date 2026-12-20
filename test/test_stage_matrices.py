@@ -440,6 +440,33 @@ def test_e191_loader_passes_the_arm_and_the_tag(monkeypatch):
         assert S.wirings('E191', arm) == S.wirings()
 
 
+def test_e192_loader_passes_the_pairs_and_draws_by_their_tags(monkeypatch):
+    """E192's source reads a pair of a point and a base ('F-J', 'F-B', 'A1-J', 'A1-B') or a label draw at the family
+    ('F-Jd1', ...) through its `load_run`, by its read tag on the APL16 panel ('<base>-<E190 label>_apl16_<wiring>');
+    None where no read is saved (S's four wirings, for the draws); it refuses a draw at the fitted model, a bare key, a
+    part D name, the family and a read tag."""
+    import re
+    from experiments import E192_fitted_gains_panels as E
+    seen = []
+    monkeypatch.setattr(E, 'load_run', lambda tag: seen.append(tag) or (None if tag.endswith('_real') else 'run'))
+    load_e192 = S.SOURCES['E192']
+    assert load_e192('F-J', 'P3') == 'run'
+    assert load_e192('A1-B', 'real') is None
+    assert load_e192('F-Jd1', 'M3') == 'run'
+    assert seen == ['F-E190f-joint-s3-free-x0p5_apl16_P3', 'A1-E190f-aplbouton-s2-free-x0p5_apl16_real',
+                    'F-E190l-joint-s3-free-x0p5-d1_apl16_M3']
+    pairs, draws = ('F-J', 'F-B', 'A1-J', 'A1-B'), ('F-Jd1', 'F-Jd2', 'F-Bd1', 'F-Bd2')
+    for arm in pairs + draws:
+        assert load_e192(arm, 'M2') == 'run'
+        name = f'stage__E192__{arm}'
+        assert S.parse_stage(name) == ('E192', arm, None)
+        assert re.fullmatch(r'[A-Za-z0-9_.-]+', name)
+        assert S.wirings('E192', arm) == S.wirings()
+    for bad in ('A1-Jd1', 'J', 'Fk1-D-c', 'family', 'F-E190f-joint-s3-free-x0p5_apl16_P3'):
+        with pytest.raises(ValueError):
+            load_e192(bad, 'P3')
+
+
 def test_e170_loader_passes_the_point(monkeypatch):
     """E170's source reads the start and the twin's point through its `load_point_run`, the arm as the experiment names
     it ('E170:<arm>'), on the APL16 panel, and refuses the arms that have no APL16 read on the pages."""
@@ -465,7 +492,8 @@ def test_names_are_ascii_file_names():
                  'stage__E181__fitted-dep0.01-ceil3-p05',
                  'stage__E183__F-E-aplkc-x2', 'stage__E183__F-E-aplbouton-x2', 'stage__E184__sparse',
                  'stage__E186__Vf-B', 'stage__E186__C100', 'stage__E186__N2-A',
-                 'stage__E188__F-C-aplkc-d2', 'stage__E191__P4-cb', 'stage__E191__S-b'):
+                 'stage__E188__F-C-aplkc-d2', 'stage__E191__P4-cb', 'stage__E191__S-b', 'stage__E192__A1-J',
+                 'stage__E192__F-Jd1'):
         S.parse_stage(name)
         assert re.fullmatch(r'[A-Za-z0-9_.-]+', name)
 

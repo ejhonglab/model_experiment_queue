@@ -70,6 +70,11 @@ the APL16 Summary's buttons read them. A name is one of:
   - 'E191': the six arms of the nonlinear maps from APL's activity to its inhibition that were read on the APL16
     input under one APL (its `A_ARMS`: 'P2-cb', 'P4-c', 'P4-cb', 'H-c', 'S-b', 'S-cb'), by its `load_run` on the
     read tag of the context 'F', on T's four wirings; its megamat arms have no APL16 read.
+  - 'E192': the fitted per-glomerulus gains read on the held-out panels, by its `p_name`: its four pairs of a point and
+    a base ('F-J', 'F-B', 'A1-J', 'A1-B': E190's joint point J and its APL→bouton point B, at the unrefitted family and
+    at the fitted model) on E136's eight wirings, and J's and B's label draws at the family ('F-Jd1', 'F-Jd2', 'F-Bd1',
+    'F-Bd2') on T's four, by its `load_run` on its read tag ('<base>-<E190 label>_apl16_<wiring>'); part D's arms are
+    megamat alone and have no APL16 read.
 The figures go to <shared>/results/apl_effect/matrices/<name>.png, where the page builder embeds them.
 
 A stage-target figure is drawn once and kept (STAGE_INDEX records its label and the wirings read; saved runs do not
@@ -384,6 +389,19 @@ def _e191_loader(arm: str, wiring: str):
     return E.load_run(E.read_tag('F', arm, APL16, wiring))
 
 
+def _e192_loader(arm: str, wiring: str):
+    """An E192 arm's APL16 read on a wiring, the arm by its `p_name` ('<base>-<key>'): the four pairs of a point and a
+    base ('F-J', 'F-B', 'A1-J', 'A1-B') and, at the family alone, the label draws ('F-Jd1', 'F-Jd2', 'F-Bd1',
+    'F-Bd2'), by its `load_run` on its read tag; None where no read is saved (S's four wirings, for the draws)."""
+    from experiments import E192_fitted_gains_panels as E
+    pairs = [E.p_name(b, k) for b in E.P_BASES for k in E.POINTS]
+    draws = [E.p_name(E.FAMILY, k) for k in E.DRAWS]
+    if arm not in pairs + draws:
+        raise ValueError(f'{arm!r}: not one of E192\'s pairs {pairs} nor its label draws at the family {draws}')
+    base, _, key = arm.partition('-')
+    return E.load_run(E.read_tag(base, E.LABELS[key], APL16, wiring))
+
+
 SOURCES: Dict[str, Callable[[str, str], object]] = {
     'E136': _e136_loader,
     'E135': _e135_loader,
@@ -414,6 +432,7 @@ SOURCES: Dict[str, Callable[[str, str], object]] = {
     'E186': _variant_loader('E186_apl_plasticity_rule'),
     'E188': _variant_loader('E188_permuted_control_redrawn'),
     'E191': _e191_loader,
+    'E192': _e192_loader,
 }
 
 

@@ -154,7 +154,19 @@ The experiments read (`ADAPTERS`; one function each, from the experiment's own c
   and P of record (controls: yardsticks, not models, as E161's K0); C reversed at KC→APL and every arm inside a local
   APL (megamat alone on T against the held-out half, with no held-out panel and no APL16 read: E183's and E187's
   rulings); and the draw read at validation2 beside (a control) (ruled 2026-12-15 by a Fable subagent,
-  claude-fable-5-2, spawned from atlas 2026-12-15 19:07).
+  claude-fable-5-2, spawned from atlas 2026-12-15 19:07);
+- E192, the fitted per-glomerulus gains read on the held-out panels: four points, E190's joint point J and its
+  APL→bouton point B at the unrefitted family and at the fitted model (score_points.csv's 'F-J', 'F-B', 'A1-J', 'A1-B').
+  Each is a fitted variant read where it was not fitted, drawn at each level plus its change from the family: megamat's
+  stage error and stages on T against the held-out half (score.json's `levels.T_b`), the held-out panels on the eight
+  wirings for the family's pairs (megamat was the only panel in E190's loss: E184's ruling) and on T for the fitted
+  model's (writeup_panels_summary.csv), and the APL effect likewise (writeup_apl16.csv). All four hollow: the family's
+  pairs are megamat only by E139's class with the panels (validation2's KC somata over every view beyond their
+  spread), and the fitted model's pairs keep the panels on strength inside near-ties while validation2 pays over every
+  view, with megamat's odor folds failed for both points (E190). Not drawn: J's and B's label draws (controls:
+  yardsticks, not models) and part D's ten arms (megamat alone on T against each half, with no held-out panel and no
+  APL16 read: E191's ruling) (ruled 2026-12-20 by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-20
+  09:18).
 Not read either: E147 (a population reading, not a variant of the family) and E148 (saved evaluations re-read).
 Not drawn: E170, the calyx's gains fitted in combination: its constrained fit has no fitted point, the twin's point
 is outside a realism band (on three of eight wirings), its control is a fit to permuted flies (a yardstick), and its
@@ -1838,13 +1850,152 @@ def e188_points() -> List[dict]:
         out.append(_undrawn('E188', _e188_label(v, r), why))
     return out
 
+
+# E192's four pairs of a point and a base, by score_points.csv's `name` (E192's `p_name`)
+E192_PAIRS = {'F-J': "the joint fit's gains at the family", 'F-B': 'the gains at APL→bouton at the family',
+              'A1-J': "the joint fit's gains at the fitted model",
+              'A1-B': 'the gains at APL→bouton at the fitted model'}
+E192_DRAWS = ('Jd1', 'Jd2', 'Bd1', 'Bd2')
+E192_FITTED_CLASS = ("adds to the fitted model and keeps its panels on strength, inside near-ties (the lock's class); "
+                     "over every view validation2's KC somata are worse than the fitted model's beyond their spread (a "
+                     "reading beside)")
+E192_FITTED_HOLLOW = ("no class that holds: megamat only by megamat's odor folds (E190), and a panel class that rests "
+                      "on near-ties")
+E192_CONTROL = 'a control: a yardstick, not a model'
+E192_MEGAMAT_ALONE = 'megamat alone on T against each half of the flies, with no held-out panel and no APL16 read'
+E192_APL_T = 'the held-out wirings (T)'
+E192_STARTS = {'F': 'the family', 'A1': 'the fitted model', 'C3141': 'the cell at 3141'}
+
+
+def _e192_true(x) -> bool:
+    return str(x).strip().lower() in ('true', '1', '1.0')
+
+
+def _e192_flags(apl: pd.DataFrame, name: str) -> List[str]:
+    """A pair's realism flags in writeup_apl16.csv (`n_flagged` and `flags` at either reading), as
+    '<wiring>: <flag>'."""
+    out = []
+    for _, r in apl[apl.name.astype(str) == name].iterrows():
+        if not float(r.get('n_flagged') or 0):
+            continue
+        try:
+            fl = json.loads(r['flags']) if isinstance(r.get('flags'), str) else {}
+        except ValueError:
+            fl = {}
+        out += [f'{w}: {f}' for w, f in fl.items() if f] or [f"{r['reading']}: {int(r['n_flagged'])} flagged"]
+    return out
+
+
+def _e192_d_label(r) -> str:
+    """A part D arm's label: its name and what it is (score_arms.csv's arm, start and breadth exponent)."""
+    what = 'the gain at the claws' if str(r['arm']) == 'D-c' else 'linear APL'
+    start = E192_STARTS.get(str(r['start']), str(r['start']))
+    return f"{r['name']}: part D, {what} at {start} with the breadth weighting's exponent {float(r['exponent']):g}"
+
+
+def e192_points() -> List[dict]:
+    """E192's four pairs of a point and a base (score_points.csv's 'F-J', 'F-B', 'A1-J', 'A1-B': E190's joint point J
+    and its APL→bouton point B at the unrefitted family and at the fitted model), each a fitted variant read where it
+    was not fitted, drawn at each level plus its change from the family. Megamat's stage error and stages on T against
+    the held-out half (score.json's `levels.T_b`, the pair's minus the family's; the standard error score_points.csv's
+    `se_T_b` for the family's pairs on the stage error). The held-out panels' strength by odor
+    (writeup_panels_summary.csv): the family's pairs on the eight wirings (reading 'all8': megamat was the only panel in
+    E190's loss, E184's ruling), the fitted model's on T (reading 'T', the pair's level less the family's). The APL
+    effect likewise (writeup_apl16.csv's `cal_loss_mean` and `cal_pattern_mean`). For the fitted model's pairs the popup
+    also gives the change from the fitted model (`change_T_b` on megamat, each panel's `change` at reading 'T'). All
+    hollow: the family's pairs by E139's class with the panels (`e139_class`, "megamat only"), the fitted model's pairs
+    by a class that rests on near-ties while validation2 pays over every view. No point with a realism flag
+    (`n_flagged`) or a hold at a bound (`at_bound`). None for the label draws (controls) and part D's arms
+    (score_arms.csv: megamat alone on T against each half, with no held-out panel and no APL16 read). Ruled 2026-12-20
+    by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-20 09:18."""
+    d = RESULTS / 'E192_fitted_gains_panels'
+    sc = json.loads((d / 'score.json').read_text())
+    pts = pd.read_csv(d / 'score_points.csv')
+    pts = pts.set_index(pts.name.astype(str))
+    pan = pd.read_csv(d / 'writeup_panels_summary.csv')
+    pan = pan[pan.views.astype(str) == 'strength']
+    apl = pd.read_csv(d / 'writeup_apl16.csv') if (d / 'writeup_apl16.csv').exists() else pd.DataFrame()
+    lt = (sc.get('levels') or {}).get('T_b') or {}
+    lv, fam = levels(), lt.get('family') or {}
+    out = []
+
+    def _row(df, name, reading, key=None):
+        x = df[(df.name.astype(str) == name) & (df.reading.astype(str) == reading)]
+        if key is not None:
+            x = x[x.key.astype(str) == key]
+        return x.iloc[0] if len(x) else None
+
+    for name, label in E192_PAIRS.items():
+        if name not in pts.index or name not in lt:
+            continue
+        p = pts.loc[name]
+        on_family = name.startswith('F-')
+        if _e192_true(p.get('at_bound')):
+            out.append(_undrawn('E192', label, NOT_HELD + ': a hold at a bound'))
+            continue
+        flags = _e192_flags(apl, name) if len(apl) else []
+        if flags:
+            out.append(_undrawn('E192', label, 'outside the realism bands: ' + flags[0]))
+            continue
+        comps, own = {}, {}
+        for k in ('stage_error',) + STAGES:
+            kk = 'stage' if k == 'stage_error' else k
+            if kk not in lt[name] or kk not in fam:
+                continue
+            se = float(p['se_T_b']) if on_family and k == 'stage_error' and pd.notna(p.get('se_T_b')) else None
+            comps[k] = (dict(complete=True, n=len(T_WIRINGS), change=float(lt[name][kk]) - float(fam[kk]), se=se,
+                             arm=float(lt[name][kk]), ref=float(fam[kk])), T_HELD)
+        reading = 'all8' if on_family else 'T'
+        for k, key in E136_PANELS.items():
+            a, f = _row(pan, name, reading, key), _row(pan, 'family', reading, key)
+            if a is None or f is None:
+                continue
+            if on_family:
+                comps[k] = (dict(complete=True, n=int(a['n']), change=float(a['change']), se=float(a['se']),
+                                 arm=float(a['level']), ref=float(a['base_level'])), E184_PANEL_WHERE)
+            else:
+                comps[k] = (dict(complete=True, n=int(a['n']), change=float(a['level']) - float(f['level']), se=None,
+                                 arm=float(a['level']), ref=float(f['level'])), T_PANEL)
+                own[k] = (dict(complete=True, change=float(a['change']), se=float(a['se']), arm=float(a['level']),
+                               ref=float(a['base_level'])), 'the fitted model')
+        if len(apl):
+            a, f = _row(apl, name, reading), _row(apl, 'family', reading)
+            if a is not None and f is not None:
+                for k, col in APL_SERIES.items():
+                    comps[k] = (dict(complete=True, n=int(a['n']), se=None, arm=float(a[f'{col}_mean']),
+                                     ref=float(f[f'{col}_mean']),
+                                     change=float(a[f'{col}_mean']) - float(f[f'{col}_mean'])),
+                                E184_APL_WHERE if on_family else E192_APL_T)
+        if on_family:
+            cls = str(p['e139_class']) if pd.notna(p.get('e139_class')) else None
+            hw = _class_hollow(cls)
+        else:
+            cls, hw = E192_FITTED_CLASS, E192_FITTED_HOLLOW
+            ref = lt.get('A1-base', {}).get('stage')
+            arm = float(lt[name]['stage'])
+            own['stage_error'] = (dict(complete=True, change=float(p['change_T_b']), se=float(p['se_T_b']), arm=arm,
+                                       ref=float(ref) if ref is not None else arm - float(p['change_T_b'])),
+                                  'the fitted model')
+        out += _emit('E192', label, comps, lv, True, '', {'*': hw} if hw else None, cls, own=own or None)
+    for key in E192_DRAWS:
+        pair = f'F-{key[0]}'
+        out.append(_undrawn('E192', f'label draw {key[1:]} of {E192_PAIRS[pair]} (its gains dealt to other '
+                                    f'glomeruli)', E192_CONTROL))
+    arms = d / 'score_arms.csv'
+    if arms.exists():
+        for _, r in pd.read_csv(arms).iterrows():
+            out.append(_undrawn('E192', _e192_d_label(r), E192_MEGAMAT_ALONE))
+    return out
+
+
 ADAPTERS: Dict[str, Callable[[], List[dict]]] = {'E134': e134_points, 'E135': e135_points, 'E136': e136_points,
                                                  'E139': e139_points, 'E141': e141_points, 'E142': e142_points,
                                                  'E144': e144_points, 'E145': e145_points, 'E149': e149_points,
                                                  'E161': e161_points, 'E162': e162_points, 'E163': e163_points,
                                                  'E164': e164_points, 'E167': e167_points,
                                                  'E174': e174_points, 'E177': e177_points, 'E181': e181_points,
-                                                 'E184': e184_points, 'E186': e186_points, 'E188': e188_points}
+                                                 'E184': e184_points, 'E186': e186_points, 'E188': e188_points,
+                                                 'E192': e192_points}
 # the canonical names (CLAUDE.md), for an experiment not yet in the index as completed
 CANONICAL = {'E134': 'the models as populations at every recorded stage',
              'E135': 'the antennal lobe held to the recorded PN dendrites',
@@ -1873,7 +2024,9 @@ CANONICAL = {'E134': 'the models as populations at every recorded stage',
              'E184': "the per-glomerulus gains to and from APL fitted on megamat's stages",
              'E186': "a plasticity rule for APL's weights onto the KCs: whether a KC's own activity, run to a steady "
                      "state, makes the family's breadth weighting",
-             'E188': 'the permuted control of the per-glomerulus gains drawn again'}
+             'E188': 'the permuted control of the per-glomerulus gains drawn again',
+             'E192': 'the fitted per-glomerulus gains read on the held-out panels, with the gain at the claws along '
+                     'the breadth weighting'}
 
 
 def floors() -> Dict[str, float]:

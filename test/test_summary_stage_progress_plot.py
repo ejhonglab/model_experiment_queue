@@ -1486,6 +1486,148 @@ def test_e188_on_its_shared_tables():
             assert r.value > best[r.series], r.series
 
 
+E192_PAIRS = ('F-J', 'F-B', 'A1-J', 'A1-B')
+E192_KEYS = ('validation2/validation2/on', 'mixtures/cmix/on', 'apl16/apl16/on', 'apl16/apl16/off')
+
+
+def _e192_tables(results, at_bound=(), flagged=None):
+    """E192's results folder in its layout: score.json's levels on T against the held-out half, score_points.csv's
+    four pairs, writeup_panels_summary.csv (strength and all views, readings 'all8' and 'T'), writeup_apl16.csv and
+    score_arms.csv's part D arms (`at_bound`: pairs held at a bound; `flagged`: {(pair, reading): flags})."""
+    flagged = flagged or {}
+    stage = {'family': 1.05, 'A1-base': 0.93, 'F-J': 1.02, 'F-B': 1.01, 'A1-J': 0.90, 'A1-B': 0.91}
+    lt = {n: dict(stage=v, pn_dendrite=1.0 if n in ('family',) or n.startswith('F-') else 0.86,
+                  pn_bouton=v + 0.1, kc_claw=v - 0.1, kc_soma=v - 0.05) for n, v in stage.items()}
+    sc = dict(levels=dict(T_b=lt, T_a={}, all8={}))
+    pts = pd.DataFrame([dict(name=n, point=n[-1], base=n.split('-')[0], se_T_b=0.004 if n.startswith('F-') else 0.003,
+                             change_T_b=stage[n] - (stage['family'] if n.startswith('F-') else stage['A1-base']),
+                             at_bound=n in at_bound,
+                             e139_class='megamat only' if n.startswith('F-') else np.nan) for n in E192_PAIRS])
+    # the panels: each name's level by key and reading; the pairs' change from their own base (the family or A1)
+    lvl = {'family': 1.0, 'A1-base': 0.98, 'F-J': 1.04, 'F-B': 1.01, 'A1-J': 1.00, 'A1-B': 0.99,
+           'F-Jd1': 1.03, 'F-Jd2': 1.02, 'F-Bd1': 1.0, 'F-Bd2': 1.05}
+    rows = []
+    for n, v in lvl.items():
+        base = None if n in ('family', 'A1-base') else ('A1-base' if n.startswith('A1-') else 'family')
+        for i, key in enumerate(E192_KEYS):
+            for reading, shift in (('all8', 0.0), ('T', 0.01)):
+                if n.startswith('F-') and n[-2] == 'd' and reading == 'all8':
+                    continue
+                for views in ('strength', 'all'):
+                    lev = v + i * 0.1 + shift + (0.3 if views == 'all' else 0.0)
+                    bl = (lvl[base] + i * 0.1 + shift + (0.3 if views == 'all' else 0.0)) if base else np.nan
+                    rows.append(dict(name=n, key=key, views=views, reading=reading, n=8 if reading == 'all8' else 4,
+                                     level=lev, base=base, base_level=bl, change=lev - bl if base else np.nan,
+                                     se=0.01 if base else np.nan))
+    pan = pd.DataFrame(rows)
+    apl = pd.DataFrame([dict(name=n, reading=r, n=8 if r == 'all8' else 4, cal_loss_mean=v + (0.002 if r == 'T' else 0),
+                             cal_pattern_mean=v - 0.005, n_flagged=1 if (n, r) in flagged else 0,
+                             flags=json.dumps(flagged.get((n, r), {})))
+                        for n, v in (('family', 0.057), ('A1-base', 0.075), ('F-J', 0.074), ('F-B', 0.067),
+                                     ('A1-J', 0.077), ('A1-B', 0.078))
+                        for r in ('all8', 'T')])
+    arms = pd.DataFrame([dict(context=c, arm=a, name=f'{c}-{a}', start=s, exponent=k)
+                         for c, s, k in (('Fk1', 'F', 1.0), ('Fk0p5', 'F', 0.5), ('A1k0', 'A1', 0.0),
+                                         ('C3141k2', 'C3141', 2.0), ('C3141k0', 'C3141', 0.0))
+                         for a in ('base', 'D-c')])
+    _write(results / 'E192_fitted_gains_panels',
+           {'score.json': sc, 'score_points.csv': pts, 'writeup_panels_summary.csv': pan,
+            'writeup_apl16.csv': apl, 'score_arms.csv': arms})
+    return lt, pan
+
+
+def test_e192_pairs_at_their_changes_and_the_draws_and_part_d_without_a_point(results):
+    lt, pan = _e192_tables(results)
+    pts = S.e192_points()
+    for name, label in S.E192_PAIRS.items():
+        on_family = name.startswith('F-')
+        # megamat and its stages on T against the held-out half: score.json's levels.T_b, the pair's minus the
+        # family's, with score_points.csv's standard error on the family's pairs' stage error alone
+        p = _pt(pts, label, 'stage_error')
+        assert p['drawn'] and not p['filled'] and p['reading'] == S.T_HELD
+        assert p['value'] == pytest.approx(LV['stage_error'] + lt[name]['stage'] - lt['family']['stage'])
+        fp = json.loads(p['popup'])
+        assert fp['arm'] == pytest.approx(lt[name]['stage']) and fp['family'] == pytest.approx(lt['family']['stage'])
+        if on_family:
+            assert fp['se'] == pytest.approx(0.004) and fp['bar'] == pytest.approx(-0.008)
+            assert p['why'].startswith('megamat only: not a hold') and 'own_base' not in fp
+        else:
+            assert fp['se'] is None and fp['bar'] is None
+            assert p['why'] == S.E192_FITTED_HOLLOW and fp['cls'] == S.E192_FITTED_CLASS
+            # the change from the fitted model beside the one drawn
+            assert fp['own_base'] == 'the fitted model'
+            assert fp['own_change'] == pytest.approx(lt[name]['stage'] - lt['A1-base']['stage'])
+            assert fp['own_ref'] == pytest.approx(lt['A1-base']['stage'])
+        k = _pt(pts, label, 'kc_claw')
+        assert k['value'] == pytest.approx(LV['kc_claw'] + lt[name]['kc_claw'] - lt['family']['kc_claw'])
+        assert json.loads(k['popup'])['se'] is None
+        # the panels on strength: the family's pairs on the eight wirings ('all8', the table's change from the
+        # family), the fitted model's on T (the pair's level less the family's), with its own change beside
+        for i, (series, key) in enumerate(S.E136_PANELS.items()):
+            v = _pt(pts, label, series)
+            reading = 'all8' if on_family else 'T'
+            row = pan[(pan.name == name) & (pan.key == key) & (pan.views == 'strength') & (pan.reading == reading)]
+            fam = pan[(pan.name == 'family') & (pan.key == key) & (pan.views == 'strength')
+                      & (pan.reading == reading)]
+            assert v['value'] == pytest.approx(LV[series] + float(row.level.iloc[0]) - float(fam.level.iloc[0]))
+            vp = json.loads(v['popup'])
+            if on_family:
+                assert v['reading'] == S.E184_PANEL_WHERE and vp['se'] == pytest.approx(0.01)
+            else:
+                assert v['reading'] == S.T_PANEL and vp['se'] is None
+                assert vp['own_change'] == pytest.approx(float(row.change.iloc[0]))
+        # the APL effect: the pair's mean less the family's, at the pair's reading
+        a = _pt(pts, label, 'apl_loss')
+        mean = {'F-J': 0.074, 'F-B': 0.067, 'A1-J': 0.077, 'A1-B': 0.078}[name]
+        assert a['value'] == pytest.approx(LV['apl_loss'] + mean - 0.057)
+        assert a['reading'] == (S.E184_APL_WHERE if on_family else S.E192_APL_T)
+    assert {p['series'] for p in pts if p['drawn']} == set(S.SERIES)
+    assert not any(p['filled'] for p in pts)
+    assert {p['variant'] for p in pts if p['drawn']} == set(S.E192_PAIRS.values())
+    # the label draws (controls) and part D's ten arms: no point
+    undrawn = [p for p in pts if not p['drawn']]
+    assert sum(p['why'] == S.E192_CONTROL for p in undrawn) == 4
+    assert sum(p['why'] == S.E192_MEGAMAT_ALONE for p in undrawn) == 10
+    assert len(undrawn) == 14
+    assert _pt(pts, "Fk0p5-D-c: part D, the gain at the claws at the family with the breadth weighting's exponent 0.5",
+               'stage_error')['why'] == S.E192_MEGAMAT_ALONE
+
+
+def test_e192_pair_without_a_point_when_at_a_bound_or_flagged(results):
+    _e192_tables(results, at_bound=('F-B',))
+    pts = S.e192_points()
+    x = _pt(pts, S.E192_PAIRS['F-B'], 'stage_error')
+    assert not x['drawn'] and x['why'].startswith(S.NOT_HELD)
+    assert _pt(pts, S.E192_PAIRS['F-J'], 'stage_error')['drawn']
+    _e192_tables(results, flagged={('A1-J', 'T'): {'P3': 'response rate ρ, APL on, 0.27 (below 0.37)'}})
+    pts = S.e192_points()
+    x = _pt(pts, S.E192_PAIRS['A1-J'], 'stage_error')
+    assert not x['drawn'] and x['why'].startswith('outside the realism bands: P3: response rate ρ')
+    assert len([p for p in pts if p['variant'] == S.E192_PAIRS['A1-J']]) == 1
+    assert _pt(pts, S.E192_PAIRS['A1-B'], 'stage_error')['drawn']
+
+
+@pytest.mark.skipif(not (S.RESULTS / 'E192_fitted_gains_panels' / 'score_points.csv').exists(),
+                    reason='the shared results are not mounted')
+def test_e192_on_its_shared_tables():
+    """On E192's own tables: its four pairs are drawn on every series, all hollow, megamat's stage error at the values
+    that the planner's tool change named (0.885, 0.876, 0.772 and 0.774); the four label draws and part D's ten arms
+    have none."""
+    d = S.RESULTS / 'E192_fitted_gains_panels'
+    sc = json.loads((d / 'score.json').read_text())
+    pts = pd.DataFrame(S.e192_points())
+    drawn = pts[pts.drawn]
+    assert drawn.variant.nunique() == 4 and not pts.filled.any()
+    for label in S.E192_PAIRS.values():
+        assert set(drawn[drawn.variant == label].series) == set(S.SERIES)
+    lv, lt = S.levels(), sc['levels']['T_b']
+    x = drawn[drawn.series == 'stage_error'].set_index('variant').value
+    for name, label in S.E192_PAIRS.items():
+        assert x[label] == pytest.approx(lv['stage_error'] + lt[name]['stage'] - lt['family']['stage'])
+    assert [round(x[S.E192_PAIRS[n]], 3) for n in E192_PAIRS] == [0.885, 0.876, 0.772, 0.774]
+    assert len(pts[~pts.drawn]) == 4 + 10
+
+
 def test_only_a_hold_fills():
     assert S._class_hollow('holds') is None
     for cls in ('megamat only', "one stage at another's cost", "strength at another view's cost", 'does not improve'):
