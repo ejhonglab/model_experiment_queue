@@ -5602,5 +5602,107 @@
  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
  "al_analysis_dirty": false,
  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
- "hong2p_dirty": false
+ "hong2p_dirty": false,
+ "amendment_p2": {
+  "id": "p2",
+  "three_panel_bar": 0.021427003317052443,
+  "step0_sha256": "39200b46f15719c7fd690eab92841c48e434a713ed559ecb94516f59c0992690",
+  "fit_panels": [
+   "megamat",
+   "apl16",
+   "validation2"
+  ],
+  "t_panels": [
+   "megamat",
+   "apl16",
+   "validation2",
+   "mixtures"
+  ],
+  "perm_targets": [
+   "pA",
+   "pB"
+  ],
+  "perm_sets": [
+   [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   [
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+   ]
+  ],
+  "perm_steps": 1,
+  "w": {
+   "fit": "W-Pbk",
+   "cell": "Pbk"
+  },
+  "open_points": [
+   {
+    "id": "three_panel_bar_value",
+    "point": "the three-panel loss's bar",
+    "chosen": "step 0's value (step0.json 'record' 'three_panel_bar': 0.0214, the SD over the family's eight wirings of its per-wiring loss against half b), copied into this amendment",
+    "why": "the lock fixes the rule; step 0 wrote the number before any fit"
+   },
+   {
+    "id": "point_values",
+    "point": "a point's value on S",
+    "chosen": "each term's S mean views of its reads against half a (E158's N12 'common'), weighted as the family's (E190's maps' form: the family's entry weights at S's mean views), each block over sqrt(3)",
+    "why": "E190's form on the three-panel loss"
+   },
+   {
+    "id": "w_cell",
+    "point": "'megamat's own fit of the two-site cell' (W)",
+    "chosen": "E190's form on megamat alone: the cell Pbk's megamat block unscaled (megamat's stage error), its first step (ridge and free at three sizes on S, megamat: 24 reads) and its four folds on megamat at the size accepted (16 reads); the folds megamat's E184 folds (the lock's folds on megamat's odors)",
+    "why": "the entry: 'its first step and its four folds on megamat'"
+   },
+   {
+    "id": "perm_fits",
+    "point": "'two permutations, one step each' (C)",
+    "chosen": "the fits to E184's two sets of ten of E136's permutations (E190's pA and pB), each panel's flies' odor labels permuted by E136's permutations of its own odors (E158's permutations_of, the fly parts permuted as E158's permute_parts; megamat E184's permuted references), the free candidate alone at three sizes, one step (36 reads each, 72 in all), of the cell with the largest fall where fitted",
+    "why": "E190's control form; the entry's 72 reads are two fits of one candidate at three sizes"
+   },
+   {
+    "id": "fold_size",
+    "point": "the folds' size",
+    "chosen": "the ridge's first step without the fold's odors at the size accepted at the fit's first step (1 if none was accepted), as E190's fold_rows; the share kept against the accepted first-step point",
+    "why": "E190's"
+   },
+   {
+    "id": "t_points",
+    "point": "'its point of record ... The ridge's point is read too where it differs'",
+    "chosen": "E190's fit_points: the point of record (the lowest simulated loss on S, below the family's) and the ridge's (its lowest at step 1); each on T on megamat, the APL16 input, validation2 and the mixtures, and on S on the mixtures (20 reads a point)",
+    "why": "E190's points"
+   }
+  ],
+  "writing": {
+   "time": "2026-12-20 09:43",
+   "host": "atlas",
+   "previous_lock_sha256": "4dd9638dd0d00f492c52883ebed07ffb8ee24a7e8e9914aead41fd366aa046ee",
+   "queue_commit": "23b1d297cbe25d02e655e697950baf2d4f284a7a",
+   "queue_dirty": false,
+   "pyolfsysm_commit": "bc3218203e4bcc97acc818523dffb3788e9c0d42",
+   "pyolfsysm_dirty": false,
+   "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+   "al_analysis_dirty": false,
+   "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+   "hong2p_dirty": false
+  }
+ }
 }
