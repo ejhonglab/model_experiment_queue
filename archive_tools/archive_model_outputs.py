@@ -144,7 +144,10 @@ PARAM_COLS = ['tag', 'variant', 'base', 'config', 'kind', 'point', 'part', 'seed
     'sign',
     # E189's variants.csv: the hold ('family': E139's hold of record, one factor on APL->KC, KC->APL and bouton->APL;
     # 'bouton': one factor on the APL->bouton scale alone)
-    'hold']
+    'hold',
+    # E190's variants.csv: the point's label, the read list's wave, the fit and its step number, the step's candidate
+    # (ridge, free, lsq, one) and the half of the flies a fit was made against
+    'label', 'wave', 'fit', 'stepno', 'candidate', 'half']
 STATS_NAMES = ['stats_variants.csv', 'models.csv', 'wkckc_controls.csv', 'sweep.csv']
 # archive folders whose params.csv (and file names / README) were rebuilt by hand, so that olfdb lists one
 # row per saved model; re-archiving them would overwrite that with the stats tables' rows (and, for E6, copy
@@ -258,6 +261,9 @@ PARAMS_TABLES = {
     # E189: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv, score*,
     # gates.json, step0* and writeup_views_all8.csv tables are the reads' records and readings
     'E189_bouton_draws_fall': ('variants.csv',),
+    # E190: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv, score*,
+    # gates.json, fits.json, step0* and writeup_*.csv tables are the reads' records and readings
+    'E190_glomerulus_apl_site_fits': ('variants.csv',),
 }
 
 # experiments whose step folders repeat their files' names: per folder pattern (fnmatch on the file's folder under
@@ -567,6 +573,24 @@ IN_PLACE = {
                                'arms of record E183\'s, E184\'s and E187\'s, in theirs; E189\'s own profile files are '
                                'in results/E189_bouton_draws_fall/profiles/, the definitions in its lock.json, part I a '
                                'record there (identity_P3.json), with no runs saved'),
+    'E190_glomerulus_apl_site_fits': ('every read in read/ (tag <context>-<label>_<panel>_<wiring>; the context F (the '
+                                      'single APL, the unrefitted family), L0 (APL as the 529 units of Pratyush\'s '
+                                      'segmentation of the hemibrain\'s APL arbor, uncoupled: E187\'s L0), L1 (the same '
+                                      'at coupling 1: E162\'s U1), G (one APL unit per glomerulus: E187\'s G), K0 (the '
+                                      'family without its breadth weighting: E161\'s), A1 (the fitted model: E136\'s), '
+                                      'or Z<partition> (amendment a2: APL as equal compartments of the arbor, H2, Q4, '
+                                      'R3, C12, K64 or H1); the label base (the context with no gain), '
+                                      'E190m-<site>-<glomerulus>-x2 (a map column), E190c-<site>-<kind> (a counted arm), '
+                                      'E190z-<context>-z<site>-c<compartment>-x2 (a compartment-gain map column), '
+                                      'E190f-<fit>-s<k>-<candidate>-x<size> (a fit\'s step), E190d-<fit>-f<i>-x<size> '
+                                      '(an odor fold) or E190l-<point>-d<j> (a label draw); the panel megamat; the '
+                                      'wiring real, P1 to P4 or M1 to M3), in E134\'s step-3 layout with '
+                                      '<tag>_factors.parquet (per KC), <tag>_boutons.parquet (per bouton), '
+                                      '<tag>_units.json and, in a local or compartment context, '
+                                      '<tag>_unit_potentials.parquet (each unit\'s potential); every read\'s gains are '
+                                      'its profile files in results/E190_glomerulus_apl_site_fits/profiles/ (sha256 in '
+                                      'the read list), the fits\' steps in fits.json there, the definitions in its '
+                                      'lock.json, part I a record there (identity_P3.json), with no runs saved'),
 }
 # folders of outputs withheld from queue work (e.g. E97's withheld_2026-11-15/, built from connectome tables that queue
 # work does not use; CLAUDE.md, "Connectome data"): never copied, at any depth

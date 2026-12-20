@@ -724,3 +724,36 @@ def test_a1_local_classes_on_planted_tables():
     vals['F-E190f-L0-joint-s1-free-x1'] = _vals({w: 1.05 - 0.06 for w in T})   # as far under one APL
     c = M.local_classes(sc, p, {}, 'E190f-joint-s1-free-x1')
     assert c['better_direction'] is True and c['needs_local'] is False
+
+
+def test_writeup_names_on_planted_scores():
+    """The write-up's names: score.json's eight-wiring points by context and label, every a2 point for the table on T,
+    an a2 point of record whose guard was read among the eight-wiring points, and the bases of every context but one
+    APL's; a guarded point that shares its record's label is one name."""
+    score = dict(eight={'F-E190f-joint-s3-free-x0p5': {}, 'G-E190f-G-joint-s3-free-x2': {}})
+    a2 = dict(points=[dict(context='ZQ4', label='E190f-ZQ4-joint-s1-free-x2', kind='record',
+                           guard_base=dict(cls='does not improve')),
+                      dict(context='ZQ4', label='E190f-ZQ4-joint-s1-ridge-x2', kind='ridge', guard_base=None),
+                      dict(context='ZH2', label='E190f-ZH2-zgH2-s1-free-x2', kind='record', guard_base=None),
+                      dict(context='ZH2', label='E190f-ZH2-zgH2-s1-free-x2', kind='guarded', guard_base=None)])
+    eight, on_t, bases = M.writeup_names(score, a2)
+    assert eight == {'F-E190f-joint-s3-free-x0p5': ('F', 'E190f-joint-s3-free-x0p5'),
+                     'G-E190f-G-joint-s3-free-x2': ('G', 'E190f-G-joint-s3-free-x2'),
+                     'ZQ4-E190f-ZQ4-joint-s1-free-x2': ('ZQ4', 'E190f-ZQ4-joint-s1-free-x2')}
+    assert sorted(on_t) == ['ZH2-E190f-ZH2-zgH2-s1-free-x2', 'ZQ4-E190f-ZQ4-joint-s1-free-x2',
+                            'ZQ4-E190f-ZQ4-joint-s1-ridge-x2']
+    assert bases == ['G-base', 'ZH2-base', 'ZQ4-base']
+    assert M.writeup_names(score) == ({k: v for k, v in eight.items() if not k.startswith('ZQ4')}, {}, ['G-base'])
+
+
+def test_writeup_refuses_without_a_score():
+    with pytest.raises(RuntimeError, match='no point read on the eight wirings'):
+        M.part_writeup(log=lambda *a: None)
+
+
+def test_archive_registers_e190():
+    from archive_tools import archive_model_outputs as A
+    assert A.PARAMS_TABLES[M.EXPERIMENT] == ('variants.csv',)
+    assert M.EXPERIMENT in A.IN_PLACE and 'read/' in A.IN_PLACE[M.EXPERIMENT]
+    assert {'context', 'label', 'wave', 'step', 'cell', 'site', 'glomerulus', 'kind', 'fit', 'stepno', 'candidate',
+            'size', 'point', 'half', 'apl_factor'} <= set(A.PARAM_COLS)

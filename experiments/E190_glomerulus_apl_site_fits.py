@@ -4411,6 +4411,69 @@ def write_variants(arch: Optional[Path] = None, out: Optional[Path] = None) -> p
     return df
 
 
+WRITEUP_VIEWS = 'writeup_views_all8.csv'
+WRITEUP_STAGES = 'writeup_stages_T.csv'
+
+
+def writeup_names(score: Mapping, score_a2: Optional[Mapping] = None
+                  ) -> Tuple[Dict[str, Tuple[str, str]], Dict[str, Tuple[str, str]], List[str]]:
+    """The write-up's names (pure on the scores): (the points read on the eight wirings, score.json's `eight` and every
+    amendment a2 point of record whose guard over all views was read, each name -> (context, label); amendment a2's
+    points of every kind, whose stages on T its score does not keep; the bases '<context>-base' of the contexts of
+    both other than one APL, sorted)."""
+    eight: Dict[str, Tuple[str, str]] = {}
+    for n in (score.get('eight') or {}):
+        ctx, lab = str(n).split('-', 1)
+        eight[n] = (ctx, lab)
+    on_t: Dict[str, Tuple[str, str]] = {}
+    for p in (score_a2 or {}).get('points') or []:
+        n = point_name(p['context'], p['label'])
+        on_t[n] = (p['context'], p['label'])
+        if p.get('kind') == 'record' and p.get('guard_base'):
+            eight[n] = (p['context'], p['label'])
+    bases = sorted({f'{c}-base' for c, _ in list(eight.values()) + list(on_t.values()) if c != BASE})
+    return eight, on_t, bases
+
+
+def part_writeup(log=print) -> Dict[str, pd.DataFrame]:
+    """The write-up's tables (no simulation), from the score of record (score.json, score_a2.json): E189's
+    `writeup_views` (every view of each megamat stage on the eight wirings against all the flies, the family beside)
+    for `writeup_names`' eight-wiring points and their contexts' bases, written to writeup_views_all8.csv; and each
+    stage's strength by odor and megamat's stage error (E189's `reading_scores`, the mean over the reading's wirings)
+    on T against half b and half a for amendment a2's points and the bases, and on the eight wirings against all the
+    flies ('all8') for the eight-wiring points and the bases, beside the family, written to writeup_stages_T.csv (name,
+    reading, stage, value)."""
+    E189, F0 = _e189(), _e136()
+    sc = _read_json(out_dir() / 'score.json')
+    if not sc.get('eight'):
+        raise RuntimeError('score.json names no point read on the eight wirings: run --part score first')
+    a2 = _read_json(out_dir() / 'score_a2.json') or None
+    eight, on_t, bases = writeup_names(sc, a2)
+    loaders = {n: _variant_loader(c, lab) for n, (c, lab) in {**eight, **on_t}.items()}
+    base_loaders = context_base_loaders()
+    base_loaders.update(_a2()._context_base_loaders([b[:-len('-base')] for b in bases
+                                                     if b[:-len('-base')] in Z_CONTEXTS]))
+    loaders.update({b: base_loaders[b] for b in bases})
+    rows = []
+    with _family_module() as F, F.paths(out=out_dir()):
+        for n, ld in loaders.items():
+            F.register_variant(n, ld)
+        try:
+            views = E189.writeup_views(F, list(eight) + bases)
+            for rd, ns in (('T_b', [*on_t, *bases]), ('T_a', [*on_t, *bases]), ('all8', [*eight, *bases])):
+                _, lv, _ = E189.reading_scores(F, [F0.FAMILY, *ns], rd)
+                rows += [dict(name=n, reading=rd, stage=k, value=v) for n, st in lv.items() for k, v in st.items()]
+        finally:
+            for n in loaders:
+                F.VARIANT_LOADERS.pop(n, None)
+    stages = pd.DataFrame(rows)
+    _write_csv(views, WRITEUP_VIEWS)
+    _write_csv(stages, WRITEUP_STAGES)
+    log(f'E190 {WRITEUP_VIEWS}: {len(views)} rows for {len(eight)} points and {len(bases)} bases; '
+        f'{WRITEUP_STAGES}: {len(stages)} rows')
+    return dict(views=views, stages=stages)
+
+
 def piece2_amendment() -> dict:
     """Piece 2's amendment (written over the lock before any read of the fits): the fits' readings of the entry where
     it is silent (PIECE2_OPEN_POINTS), the counted cell's profiles' inputs, the read list's steps of the fits, the fit
@@ -4523,7 +4586,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--part', required=True,
                     choices=('lock', 'amend-p2', 'amend-a1', 'amend-a2', 'step0', 'identity', 'plan', 'list', 'read',
-                             'advance', 'score', 'variants'))
+                             'advance', 'score', 'variants', 'writeup'))
     ap.add_argument('--which', nargs='*', default=list(IDENTITIES), choices=IDENTITIES + (L1_IDENTITY,) + A2_IDENTITIES,
                     help="--part identity: which (L1: amendment a1's fifth, which gates L1's reads alone; Zunits and "
                          "Zhalves: amendment a2's two, which gate a2's reads alone)")
@@ -4571,6 +4634,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         part_advance()
     elif a.part == 'variants':
         print(f'E190 variants.csv: {len(write_variants())} runs', flush=True)
+    elif a.part == 'writeup':
+        part_writeup()
     else:
         part_score()
 
