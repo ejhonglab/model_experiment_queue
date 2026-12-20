@@ -532,7 +532,7 @@ def panel_entries(runs: Mapping[str, object], panel: str, half: str):
         for r in readings:
             ref = panel_reference(r, half)
             for q in STRENGTH_PARTS:
-                ents = list(ref.loc[(r, q)].index)
+                ents = list(ref.index.get_level_values('entry')[ref.index.get_level_values('part') == q])
                 row = pd.DataFrame([vs[r][q].reindex(ents).to_numpy(dtype=float)], columns=ents)
                 vals.extend(P.restrict(row, q, ents, 'own').iloc[0].to_numpy(dtype=float).tolist())
         frame[c] = np.asarray(vals, dtype=float)
@@ -737,8 +737,13 @@ def check_listed(rl: pd.DataFrame, lock: Mapping) -> None:
         if WAVES.get(str(r['wave']), {}).get('piece') != 1:
             continue
         f = fixed.get(r['tag'])
-        if f is None or any(str(f.get(k, '')) != str(r.get(k, '')) for k in keys):
+        if f is None or any(_text(f.get(k)) != _text(r.get(k)) for k in keys):
             raise RuntimeError(f"{r['tag']}: a listed read that is not the lock's")
+
+
+def _text(x) -> str:
+    """A list cell as text, '' for None and NaN."""
+    return '' if x is None or (isinstance(x, float) and np.isnan(x)) else str(x)
 
 
 def read(row: Mapping, lane: str, lock: Mapping, reclaim: bool = False, done: Optional[set] = None) -> Optional[dict]:
@@ -974,30 +979,401 @@ def identity_state(lock: Optional[Mapping] = None, which: Sequence[str] = IDENTI
 # ---------------------------------------------------------------------------
 # step 0 (no simulation)
 
-def step0_falls(log=print) -> pd.DataFrame:
-    """Megamat's falls odor by odor (a lead): piece 1, not yet written."""
-    raise NotImplementedError('step 0: megamat\'s falls odor by odor (piece 1)')
+def megamat_frame(half: str):
+    """E184's cached base frame of the family's megamat runs on the eight wirings against a half ('a' E136's fit half,
+    'b' its held-out half): E184's Entries, a column per wiring."""
+    return M._e184().base_frame(HALF_OF_E184[half])
 
 
-def step0_points(log=print) -> pd.DataFrame:
-    """Megamat's points on the three-panel loss from E190's and E192's saved reads: piece 1, not yet written."""
-    raise NotImplementedError('step 0: megamat\'s points on the three-panel loss (piece 1)')
+def _cached(path: Path, index: pd.Index, compute) -> Optional[np.ndarray]:
+    """A column of entry values cached in `path` (a parquet with 'value'), aligned to `index`; `compute` gives a Series
+    (or None while its run is missing)."""
+    if path.exists():
+        return pd.read_parquet(path)['value'].reindex(index).to_numpy(dtype=float)
+    s = compute()
+    if s is None:
+        return None
+    s = s.reindex(index)
+    _put_parquet(pd.DataFrame({'value': s}), path)
+    return s.to_numpy(dtype=float)
+
+
+def megamat_values(name: str, loader, wiring: str, half: str) -> Optional[np.ndarray]:
+    """A run's megamat strength entries on its wiring against a half, aligned to `megamat_frame(half)` (E184's
+    `read_entries`), cached in entries/megamat__<name>_<wiring>_<half>.parquet; `loader()` gives the run (None while
+    it is not saved). E190's own cache of a read (its entries/<tag>_<fit|held>.parquet) is read where present."""
+    E184 = M._e184()
+    E0 = megamat_frame(half)
+
+    def compute():
+        if name.startswith('E190:'):
+            p190 = M.out_dir() / 'entries' / f'{name[5:]}_{HALF_OF_E184[half]}.parquet'
+            if p190.exists():
+                return pd.read_parquet(p190)['value']
+        run = loader()
+        if run is None:
+            return None
+        return E184.read_entries({wiring: run}, HALF_OF_E184[half], stages=E0.stages).frame[wiring]
+
+    return _cached(entries_dir() / f'megamat__{name.replace(":", "-")}_{wiring}_{half}.parquet', E0.frame.index,
+                   compute)
+
+
+def panel_frame(panel: str, half: str):
+    """The empty Entries frame of a panel against a half (validation2's six, or the APL16 somata with APL on and off)."""
+    readings = (V2_READING,) if panel == V2 else APL16_READINGS
+    return M._e184().Entries(frame=pd.concat([panel_reference(r, half) for r in readings]), stages=readings)
+
+
+def panel_values(name: str, loader, panel: str, wiring: str, half: str) -> Optional[np.ndarray]:
+    """A run's panel strength entries against a half (`panel_entries`), aligned to `panel_frame(panel, half)`, cached
+    in entries/<panel>__<name>_<wiring>_<half>.parquet; None while the run is not saved."""
+    E0 = panel_frame(panel, half)
+
+    def compute():
+        run = loader()
+        if run is None:
+            return None
+        return panel_entries({wiring: run}, panel, half).frame[wiring]
+
+    return _cached(entries_dir() / f'{panel}__{name.replace(":", "-")}_{wiring}_{half}.parquet', E0.frame.index,
+                   compute)
+
+
+def family_megamat_loader(wiring: str):
+    """The family's saved megamat run on a wiring (E184's `base_runs`, the runs of its base frame)."""
+    return lambda: M._e184().base_runs(FAMILY, [wiring])[wiring]
+
+
+def family_loader(panel: str, wiring: str):
+    """The family's saved run on a panel and wiring: E171's start of F (the run every read's hold starts from)."""
+    return lambda: M._e171().start_of(FAMILY, wiring, panel)[1]
+
+
+def values_by_term(loaders: Mapping[str, object], name_of, wirings: Sequence[str], half: str
+                   ) -> Optional[Dict[str, Dict[str, np.ndarray]]]:
+    """Entries per term and wiring against a half: {term: {wiring: values}}, from `loaders[panel](wiring)` (each a
+    callable giving the run, or None), cached under `name_of(panel, wiring)`; None while any run is missing."""
+    out: Dict[str, Dict[str, np.ndarray]] = {}
+    for t in TERMS:
+        panel = TERM_PANEL[t]
+        out[t] = {}
+        for w in wirings:
+            ld, name = loaders[panel](w), name_of(panel, w)
+            v = (megamat_values(name, ld, w, half) if panel == PANEL else panel_values(name, ld, panel, w, half))
+            if v is None:
+                return None
+            out[t][w] = v
+    return out
+
+
+def term_frames(half: str) -> Dict[str, object]:
+    """Each term's Entries frame against a half (megamat's E184 base frame, the panels' `panel_frame`)."""
+    return {'megamat': megamat_frame(half), 'six': panel_frame(V2, half), 'apl16': panel_frame(APL16, half)}
+
+
+def term_errors(frames: Mapping[str, object], vals: Mapping[str, np.ndarray],
+                weights: Optional[Mapping[str, np.ndarray]] = None, drop_odors: Sequence[str] = ()) -> dict:
+    """Each term's error and the three-panel loss of one set of values per term (a wiring's, or a mean view), E184's
+    `residuals` and `errors_of` (each stage's error beside); `weights` fixed entry weights per term (E190's maps' form:
+    the family's), else E184's own."""
+    E184 = M._e184()
+    out = {}
+    for t in TERMS:
+        E = frames[t]
+        r = E184.residuals(E, vals[t], weights=None if weights is None else weights[t])
+        e = E184.errors_of(E, r, drop_odors)
+        out[t] = e['stage_error']
+        out.update({f'{t}:{k}': v for k, v in e.items() if k != 'stage_error'})
+    out['loss'] = three_panel_loss(out)
+    return out
+
+
+def mean_view(per_wiring: Mapping[str, np.ndarray], wirings: Sequence[str]) -> np.ndarray:
+    """The NaN-aware mean of the wirings' entries (E184's `s_mean`)."""
+    A = np.array([per_wiring[w] for w in wirings])
+    fin = np.isfinite(A)
+    with np.errstate(invalid='ignore', divide='ignore'):
+        return np.where(fin.any(axis=0), np.where(fin, A, 0.0).sum(axis=0) / fin.sum(axis=0), np.nan)
+
+
+def readings_of(vals: Mapping[str, Mapping[str, Mapping[str, np.ndarray]]], frames: Mapping[str, Mapping[str, object]],
+                drop_odors: Sequence[str] = ()) -> dict:
+    """The readings of a name: 'S_a' (S's mean views against half a, where fitted), 'T_b' and 'T_a' (the mean of T's
+    per-wiring errors, E190's form, with T's mean views as '<reading>_common' beside), 'all8_b', and per wiring
+    against both halves. `vals[half][term][wiring]`, `frames[half][term]`."""
+    out = {}
+    for half in HALVES:
+        v = vals.get(half)
+        if not v:
+            continue
+        wirings = list(v['megamat'])
+        out[f'per_wiring_{half}'] = {w: term_errors(frames[half], {t: v[t][w] for t in TERMS}, None, drop_odors)
+                                     for w in wirings}
+        for nm, ws in (('S', S_WIRINGS), ('T', T_WIRINGS), ('all8', ALL_WIRINGS)):
+            if not all(w in wirings for w in ws):
+                continue
+            per = [out[f'per_wiring_{half}'][w] for w in ws]
+            keys = [k for k in per[0]]
+            out[f'{nm}_{half}'] = {k: float(np.mean([p[k] for p in per])) for k in keys}
+            out[f'{nm}_{half}_common'] = term_errors(frames[half], {t: mean_view(v[t], ws) for t in TERMS}, None,
+                                                     drop_odors)
+    return out
+
+
+def family_readings(log=print) -> dict:
+    """The family's readings on the three-panel loss (`readings_of`) on the eight wirings against both halves, from its
+    saved runs (E184's base frame at megamat, E171's starts on the panels)."""
+    E0 = {h: megamat_frame(h) for h in HALVES}
+    vals = {}
+    for h in HALVES:
+        vals[h] = {'megamat': {w: (E0[h].frame[w].to_numpy(dtype=float) if w in E0[h].frame.columns else
+                                   megamat_values('F', family_megamat_loader(w), w, h)) for w in ALL_WIRINGS}}
+        for t, panel in (('six', V2), ('apl16', APL16)):
+            vals[h][t] = {w: panel_values('F', family_loader(panel, w), panel, w, h) for w in ALL_WIRINGS}
+    frames = {h: term_frames(h) for h in HALVES}
+    return dict(readings_of(vals, frames), vals=vals, frames=frames)
+
+
+def spread(values: Sequence[float]) -> float:
+    """The SD (ddof 1) of per-wiring values."""
+    return float(np.std(np.asarray(values, dtype=float), ddof=1))
 
 
 def step0_record(log=print) -> dict:
-    """Of record: the family's three-panel loss and its bar, every term's base on every half, the fold assignment:
-    piece 1, not yet written."""
-    raise NotImplementedError('step 0: the record (piece 1)')
+    """Of record (no simulation): the family's three-panel loss and every term on every half (S against half a, T
+    against both, the eight wirings and each wiring), the three-panel loss's bar (the SD over the eight wirings of the
+    family's per-wiring loss against half b; OPEN_POINTS 'three_panel_bar'), each term's spread likewise, and the fold
+    assignment with each fold's odors per panel."""
+    fr = family_readings(log)
+    pb = fr['per_wiring_b']
+    bar = spread([pb[w]['loss'] for w in ALL_WIRINGS])
+    od = panel_odors()
+    fl = folds()
+    rec = dict(readings={k: v for k, v in fr.items() if k not in ('vals', 'frames')}, three_panel_bar=bar,
+               term_spreads_b={t: spread([pb[w][t] for w in ALL_WIRINGS]) for t in TERMS},
+               folds=[dict(fold=i, odors=f, **{p: [o for o in f if o in set(od[p])] for p in (PANEL, V2, APL16)})
+                      for i, f in enumerate(fl)])
+    log(f"E193 step 0 record: the family's three-panel loss S_a {fr['S_a_common']['loss']:.4f} (terms "
+        f"{ {t: round(fr['S_a_common'][t], 4) for t in TERMS} }), T_b {fr['T_b']['loss']:.4f}, T_a "
+        f"{fr['T_a']['loss']:.4f}, all8_b {fr['all8_b']['loss']:.4f}; the bar {bar:.4f}")
+    return rec
 
 
-def reader_check(log=print) -> dict:
-    """The panels' entries reader against E158's saved views of the family: piece 1, not yet written."""
-    raise NotImplementedError('step 0: the reader check (piece 1)')
+def e190_loader(label: str, wiring: str):
+    """A megamat read of E190's at the family, by its label (None while not on hand)."""
+    return lambda: M.load_run(M.read_tag(FAMILY, label, PANEL, wiring))
+
+
+def e192_loader(label: str, panel: str, wiring: str):
+    """A panel read of E192's part P at the family (P1), by E190's label (None while not on hand)."""
+    return lambda: Q.load_run(Q.read_tag(FAMILY, label, panel, wiring))
+
+
+def odor_parts(E, r_point: np.ndarray, r_base: np.ndarray) -> pd.DataFrame:
+    """Each (stage, odor)'s part of a fall (pure): the change of the weighted residuals' sum of squares over the odor's
+    entries at the stage (the stage's error squared over the number of stages, E184's form), and its share of the
+    change of the loss squared (positive a fall)."""
+    st = np.asarray(E.frame.index.get_level_values('stage'))
+    od = [o[0] if o else '' for o in E.odors_of()]
+    d = np.asarray(r_base, dtype=float) ** 2 - np.asarray(r_point, dtype=float) ** 2
+    df = pd.DataFrame(dict(stage=st, odor=od, fall_sq=d)).groupby(['stage', 'odor'], sort=False)['fall_sq'].sum()
+    tot = float(np.sum(d))
+    out = df.reset_index()
+    out['share'] = out['fall_sq'] / tot if tot != 0 else np.nan
+    return out
+
+
+def step0_falls(log=print) -> pd.DataFrame:
+    """Megamat's falls odor by odor (a lead): for megamat's fits of record at APL->bouton (B), at KC->APL (K) and
+    jointly (J), from E190's saved reads at the family: each (stage, odor)'s part of the fall (`odor_parts`) on S's mean
+    views against half a and on T against half b (the mean over T's wirings of each wiring's part), and the fall with
+    aa's entry left out (E184's 'aa's alone': the stage error's fall on T against half b beyond the bar and twice its
+    standard error, and inside the bar without aa's entries). Rows per point, reading, stage and odor; the summary in
+    the attrs."""
+    E184 = M._e184()
+    rows, summary = [], {}
+    for k, lab in MEGAMAT_POINTS.items():
+        got = {}
+        for h, ws in (('a', S_WIRINGS), ('b', T_WIRINGS)):
+            E0 = megamat_frame(h)
+            got[h] = {w: megamat_values(f'E190:{M.read_tag(FAMILY, lab, PANEL, w)}', e190_loader(lab, w), w, h)
+                      for w in ws}
+        if any(v is None for d in got.values() for v in d.values()):
+            log(f'E193 step 0 falls: {k} ({lab}) not on hand on every wiring')
+            continue
+        Ea, Eb = megamat_frame('a'), megamat_frame('b')
+        va = mean_view(got['a'], S_WIRINGS)
+        v0a = E184.s_mean(Ea, list(S_WIRINGS))
+        w0 = E184.entry_weights(Ea, v0a)
+        ra, r0a = E184.residuals(Ea, va, weights=w0), E184.residuals(Ea, v0a, weights=w0)
+        p = odor_parts(Ea, ra, r0a).assign(point=k, label=lab, reading='S_a')
+        rows.append(p)
+        per = []
+        ch, ch_wo = [], []
+        for w in T_WIRINGS:
+            rb = E184.residuals(Eb, got['b'][w])
+            r0b = E184.residuals(Eb, Eb.frame[w].to_numpy(dtype=float))
+            per.append(odor_parts(Eb, rb, r0b).set_index(['stage', 'odor'])['fall_sq'])
+            ch.append(E184.errors_of(Eb, rb)['stage_error'] - E184.errors_of(Eb, r0b)['stage_error'])
+            ch_wo.append(E184.errors_of(Eb, rb, (WITHOUT_ODOR,))['stage_error']
+                         - E184.errors_of(Eb, r0b, (WITHOUT_ODOR,))['stage_error'])
+        pt = pd.concat(per, axis=1).mean(axis=1).rename('fall_sq').reset_index()
+        tot = float(pt['fall_sq'].sum())
+        pt['share'] = pt['fall_sq'] / tot if tot != 0 else np.nan
+        rows.append(pt.assign(point=k, label=lab, reading='T_b'))
+        mean_ch = float(np.mean(ch))
+        se = max(float(np.std(ch, ddof=1)) / np.sqrt(len(ch)), 0.0)
+        first = bool(-mean_ch > BAR and -mean_ch > SE_TIMES * se)
+        aas = bool(first and -float(np.mean(ch_wo)) <= BAR)
+        aa_share = float(pt.loc[pt['odor'] == WITHOUT_ODOR, 'share'].sum()) if tot != 0 else float('nan')
+        summary[k] = dict(label=lab, change_T_b=mean_ch, se=se, change_T_b_without_aa=float(np.mean(ch_wo)),
+                          first_clause=first, aas_alone=aas, aa_share_T_b=aa_share,
+                          aa_share_S_a=float(p.loc[p['odor'] == WITHOUT_ODOR, 'share'].sum()),
+                          change_S_a=float(np.sqrt(np.sum(ra ** 2)) - np.sqrt(np.sum(r0a ** 2))))
+        log(f"E193 step 0 falls: {k} T_b {mean_ch:+.4f} (se {se:.4f}), without aa {np.mean(ch_wo):+.4f}; aa's share "
+            f"{aa_share:.2f} on T, {summary[k]['aa_share_S_a']:.2f} where fitted; aa's alone {aas}")
+    out = pd.concat(rows, ignore_index=True) if rows else pd.DataFrame()
+    out.attrs['summary'] = summary
+    return out
+
+
+def step0_points(log=print) -> pd.DataFrame:
+    """Megamat's points on the three-panel loss (no simulation): J and B from E190's megamat reads and E192's panel
+    reads at the family (P1, the eight wirings); each term and the loss on S against half a, on T against both halves
+    and on the eight wirings, with the change from the family's; K (KC->APL) on megamat alone (no panel read; OPEN_POINTS
+    'megamat_points_on_panels')."""
+    fam = family_readings(log)
+    rows = []
+    for k, lab in MEGAMAT_POINTS.items():
+        loaders = {PANEL: lambda w, lab=lab: e190_loader(lab, w),
+                   V2: lambda w, lab=lab: e192_loader(lab, V2, w), APL16: lambda w, lab=lab: e192_loader(lab, APL16, w)}
+        vals = {}
+        for h in HALVES:
+            v = values_by_term(loaders, lambda panel, w, lab=lab: f'E190:{M.read_tag(FAMILY, lab, PANEL, w)}'
+                               if panel == PANEL else f'E192:{Q.read_tag(FAMILY, lab, panel, w)}', ALL_WIRINGS,
+                               h) if k in ('J', 'B') else None
+            if v is None:
+                mv = {w: megamat_values(f'E190:{M.read_tag(FAMILY, lab, PANEL, w)}', e190_loader(lab, w), w, h)
+                      for w in ALL_WIRINGS}
+                if any(x is None for x in mv.values()):
+                    vals = None
+                    break
+                vals[h] = {'megamat': mv, 'six': fam['vals'][h]['six'], 'apl16': fam['vals'][h]['apl16']}
+                vals[h]['_panels'] = False
+            else:
+                vals[h] = dict(v, _panels=True)
+        if vals is None:
+            log(f'E193 step 0 points: {k} ({lab}) not on hand')
+            continue
+        panels_read = all(vals[h].pop('_panels') for h in HALVES)
+        rd = readings_of(vals, fam['frames'])
+        for nm in ('S_a_common', 'T_b', 'T_a', 'T_b_common', 'all8_b', 'all8_a'):
+            if nm not in rd:
+                continue
+            for t in TERMS + ('loss',):
+                if t != 'megamat' and not panels_read:
+                    continue
+                rows.append(dict(point=k, label=lab, reading=nm, term=t, value=rd[nm][t], family=fam[nm][t],
+                                 change=rd[nm][t] - fam[nm][t], panels_read=panels_read))
+        if panels_read:
+            ch = [rd['per_wiring_b'][w]['loss'] - fam['per_wiring_b'][w]['loss'] for w in T_WIRINGS]
+            rows.append(dict(point=k, label=lab, reading='T_b', term='loss_se', value=float(np.std(ch, ddof=1)
+                                                                                           / np.sqrt(len(ch))),
+                             family=np.nan, change=np.nan, panels_read=True))
+        log(f"E193 step 0 points: {k} " + (f"loss S_a {rd['S_a_common']['loss']:.4f} (family "
+                                           f"{fam['S_a_common']['loss']:.4f}), T_b {rd['T_b']['loss']:.4f} (family "
+                                           f"{fam['T_b']['loss']:.4f})" if panels_read else
+                                           f"megamat T_b {rd['T_b']['megamat']:.4f} (family "
+                                           f"{fam['T_b']['megamat']:.4f}); no panel read"))
+    return pd.DataFrame(rows)
+
+
+def reader_check(log=print, wirings: Sequence[str] = ALL_WIRINGS) -> dict:
+    """The panels' entries reader checked against E158's saved views (no simulation): the family's runs as E158 read
+    them (its saved setting 'family', E152's loaders) read by `panel_views` against each half, against E158's view rows
+    of its family cell (a31p4_k1_b1) at the half's own reading (validation2's sub name of the half; the APL16 somata's
+    'p0a' / 'p0b'); the largest absolute difference over the strength entries (exact under 1e-9). Beside, whether those
+    runs' spike counts are E171's starts' (the runs every read here holds to)."""
+    from experiments import E158_calyx_released_panels as G
+    out = dict(readings={}, same_as_e171={})
+    name = G.FAMILY_CELL
+    for panel in (V2, APL16):
+        readings = (V2_READING,) if panel == V2 else APL16_READINGS
+        runs = G.saved_runs('family', panel, list(wirings))
+        for r in readings:
+            p = G.views_path(r, name)
+            if not p.exists():
+                out['readings'][r] = dict(error=f'{p.name} not on hand')
+                continue
+            sv = pd.read_parquet(p)
+            diffs, n = [], 0
+            for w, run in runs.items():
+                for h in HALVES:
+                    hn = G.half_name(r, h)
+                    row = sv[(sv['wiring'].astype(str) == w) & (sv['half'].astype(str) == hn)]
+                    if not len(row):
+                        continue
+                    mine = panel_views(run, panel, w, h)[r]
+                    for q in STRENGTH_PARTS:
+                        cols = [c for c in row.columns if str(c).startswith(f'{q}:')]
+                        theirs = pd.Series(row.iloc[0][cols].to_numpy(dtype=float),
+                                           index=[H.odor_abbrev(str(c).split(':', 1)[1]) for c in cols])
+                        d = (mine[q].reindex(theirs.index) - theirs).abs()
+                        diffs.append(float(np.nanmax(d.to_numpy())) if d.notna().any() else np.inf)
+                        n += 1
+            worst = max(diffs) if diffs else None
+            out['readings'][r] = dict(n_compared=n, max_abs_diff=worst, exact=bool(diffs and worst < 1e-9))
+        for w, run in runs.items():
+            try:
+                st = M._e171().start_of(FAMILY, w, panel)[1]
+                out['same_as_e171'][f'{panel}_{w}'] = bool(all(v == 0 for v in Q.counts_differ(
+                    {c: run.conditions[c] for c in run.conditions}, st).values()))
+            except (FileNotFoundError, ValueError, KeyError) as e:
+                out['same_as_e171'][f'{panel}_{w}'] = f'{type(e).__name__}: {e}'
+    errs, worst = {}, 0.0
+    for panel in (V2, APL16):
+        readings = (V2_READING,) if panel == V2 else APL16_READINGS
+        for h in HALVES:
+            E = panel_frame(panel, h)
+            for w in wirings:
+                v = panel_values('F', family_loader(panel, w), panel, w, h)
+                per = M._e184().errors_of(E, M._e184().residuals(E, v))
+                for r in readings:
+                    theirs = float(G.gate_values(r, 'strength', h).loc[(name, w)])
+                    errs[f'{r}_{h}_{w}'] = dict(mine=per[f'{r}_error'], e158=theirs)
+                    worst = max(worst, abs(per[f'{r}_error'] - theirs))
+    out['errors'] = dict(by_row=errs, max_abs_diff=worst, exact=bool(errs and worst < 1e-9))
+    out['exact'] = bool(out['readings'] and all(v.get('exact') for v in out['readings'].values())
+                        and out['errors']['exact'])
+    log(f"E193 step 0 reader check: errors against E158's gate_values 'strength' max diff {worst:.2e}; {({r: (v.get('n_compared'), v.get('max_abs_diff')) for r, v in out['readings'].items()})}"
+        f"; E158's family runs are E171's starts: {out['same_as_e171']}")
+    return out
 
 
 def part_step0(log=print, parts: Sequence[str] = ('reader', 'record', 'falls', 'points')) -> dict:
-    """Step 0 (no simulation): piece 1, not yet written."""
-    raise NotImplementedError('step 0 (piece 1)')
+    """Step 0 (no simulation): the reader check (`reader_check`), of record (`step0_record`: the family's three-panel
+    loss, its bar, every term on every half, the folds), megamat's falls odor by odor (step0_falls.csv) and megamat's
+    points on the three-panel loss (step0_points.csv); step0.json the summary (merged with earlier parts)."""
+    t0 = time.time()
+    rec = dict(time=_now(), host=_host(), **_commits())
+    if 'reader' in parts:
+        rec['reader_check'] = reader_check(log)
+    if 'record' in parts:
+        rec['record'] = step0_record(log)
+    if 'falls' in parts:
+        fa = step0_falls(log)
+        _write_csv(fa, 'step0_falls.csv')
+        rec['falls'] = fa.attrs.get('summary')
+    if 'points' in parts:
+        pt = step0_points(log)
+        _write_csv(pt, 'step0_points.csv')
+        rec['points'] = pt[pt['term'].isin(['loss', 'loss_se'])].to_dict('records') if len(pt) else []
+    rec['seconds'] = round(time.time() - t0, 1)
+    old = _read_json(out_dir() / 'step0.json')
+    _write_json(out_dir() / 'step0.json', dict(old, **rec))
+    log(f'E193 step 0: {sorted(k for k in rec if k not in ("time", "host"))} in {rec["seconds"]:.0f} s')
+    return rec
 
 
 # ---------------------------------------------------------------------------
