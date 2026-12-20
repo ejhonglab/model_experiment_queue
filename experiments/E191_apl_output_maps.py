@@ -38,7 +38,7 @@ H-c and D-c in K0 and K0L0 with K0L0's base, 28; its 12 reads without the option
 piece B); the gated reads (at most 257, piece B). The cap: 860.
 
 Parts (CLI `--part`): lock; amend-b; step0; identity [--which ...]; plan; list; read --lane <host>-<n> [--reverse]
-[--max-rss-gb G] [--wait-e190 MIN]; score; gates; variants.
+[--max-rss-gb G] [--wait-e190 MIN]; score; gates; variants; writeup (the write-up's tables, `part_writeup`).
 
 Piece B: the curves in the readers (kcq.apl_units' `curve_of`, olfsysm's own `apl_curve` where the build has it; under
 one APL `claw_inputs_curve`); part I's four with the option (the linear setting under one APL, in L0 and in ZQ4 against
@@ -2914,13 +2914,87 @@ def part_gates(log=print) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# the write-up's tables
+
+WRITEUP_VIEWS = 'writeup_views_all8.csv'
+WRITEUP_STAGES = 'writeup_stages.csv'
+WRITEUP_JSON = 'writeup.json'
+
+
+def guard_record(F, name: str, wirings: Sequence[str], against: Optional[str] = None) -> dict:
+    """E139's class of `name` on `wirings` against all the flies, as E190 a2's `class_on` reads it, with what decides
+    it: the change of megamat's stage error on strength and of each stage's error on strength and over every view (rule
+    3's guard), each with its standard error and spread, and the stages beyond their spreads; against the family or,
+    with `against`, against that name in the family's place (the bars stay the family's). Inside a block where the
+    names are registered with E136."""
+    F0 = M._e136()
+    from experiments import E186_apl_plasticity_rule as E186
+    stages = tuple(F0.LOSS_STAGES)
+    ws_of = {F0.FAMILY: tuple(F0.WIRINGS), name: tuple(wirings)}
+    if against:
+        ws_of[against] = tuple(wirings)
+    vals = E186.score_values(F, list(ws_of), ws_of, stages)
+    if name not in vals['mega'] or (against and against not in vals['mega']):
+        return dict(cls=None, why='megamat on the wirings not all read')
+    bb = E186.bars(F, stages, vals)
+    mega, g_mega = dict(vals['mega']), dict(vals['g_mega'])
+    if against:
+        mega[F0.FAMILY], g_mega[F0.FAMILY] = mega[against], g_mega[against]
+    empty = {F0.FAMILY: {}, name: {}}
+    c = F.classify(name, stages, mega, empty, bb['spreads'], {}, {}, None,
+                   dict(mega=g_mega, panels=empty, spreads=bb['g_spreads']), wirings=list(wirings))
+
+    def pick(d):
+        return {k: d.get(k) for k in ('arm', 'ref', 'change', 'se', 'spread', 'improves', 'worse_than_spread')}
+    return dict(cls=c['cls'], improves=bool(c['improves']), against=against or F0.FAMILY, wirings=list(wirings),
+                strength=pick(c['megamat']), stages={s: pick(v) for s, v in c['stages'].items()},
+                guard={s: pick(c['guard'][s]) for s in stages if s in c['guard']},
+                stage_worse=list(c['stage_worse']), guard_worse=list(c['guard_worse']))
+
+
+def part_writeup(log=print) -> dict:
+    """The write-up's tables (no simulation). For the arms read on the eight wirings (gate 'other_wirings') and their
+    contexts' bases: every view of each megamat stage against all the flies beside the family's (E189's
+    `writeup_views`, writeup_views_all8.csv), and E139's class with what decides it against the family and, beside,
+    against the context's base (`guard_record`, writeup.json). For every context's base: megamat's stage error by
+    stage on T against half b and half a (E189's `reading_scores`, writeup_stages.csv; step0_bases.csv has them but
+    K0L0's and L1's)."""
+    t0 = time.time()
+    lock = require_lock(check_git=False)
+    gates = (_read_json(gates_path()) or {}).get('gates') or {}
+    arms = [tuple(str(a).split('-', 1)) for a in (gates.get('other_wirings') or {}).get('arms') or []]
+    if not arms:
+        raise RuntimeError("gate 'other_wirings' lists no arm: nothing was read on the eight wirings")
+    loaders = {}
+    for c, a in arms:
+        loaders[name_of(c, a)] = loader_of(c, a)
+        loaders[name_of(c, LINEAR)] = loader_of(c, LINEAR)
+    with registered(loaders) as F:
+        views = M._e189().writeup_views(F, list(loaders))
+        classes = {name_of(c, a): dict(family=guard_record(F, name_of(c, a), ALL_WIRINGS),
+                                       base=guard_record(F, name_of(c, a), ALL_WIRINGS, name_of(c, LINEAR)))
+                   for c, a in arms}
+    _write_csv(views, WRITEUP_VIEWS)
+    ctxs = sorted({str(x) for x in read_list()['context']} - {ONE})
+    sc = score_names({name_of(c, LINEAR): loader_of(c, LINEAR) for c in ctxs}, ('T_b', 'T_a'))
+    rows = [dict(name=n, reading=rd, **lv) for rd in ('T_b', 'T_a') for n, lv in (sc['level'].get(rd) or {}).items()]
+    _write_csv(pd.DataFrame(rows), WRITEUP_STAGES)
+    rec = dict(time=_now(), host=_host(), lock_sha256=lock['sha256'], classes=classes,
+               seconds=round(time.time() - t0, 1), **_commits())
+    _write_json(out_dir() / WRITEUP_JSON, rec)
+    log(f"E191 write-up: {WRITEUP_VIEWS} ({len(views)} rows), {WRITEUP_STAGES} ({len(rows)} rows), "
+        f"{WRITEUP_JSON}: {[(n, x['family'].get('cls'), x['base'].get('cls')) for n, x in classes.items()]}")
+    return rec
+
+
+# ---------------------------------------------------------------------------
 # the CLI
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--part', required=True,
                     choices=('lock', 'amend-b', 'step0', 'identity', 'plan', 'list', 'read', 'score', 'gates',
-                             'variants'))
+                             'variants', 'writeup'))
     ap.add_argument('--which', nargs='*', default=list(LOCK_IDENTITIES) + [CLAWS_CHECK],
                     choices=LOCK_IDENTITIES + (CLAWS_CHECK,) + OPTION_IDENTITIES, help='--part identity: which')
     ap.add_argument('--step0', nargs='*', default=['levers', 'flies', 'record'], choices=('levers', 'flies', 'record'))
@@ -2958,6 +3032,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         part_gates()
     elif a.part == 'variants':
         print(f'E191 variants.csv: {len(write_variants())} runs', flush=True)
+    elif a.part == 'writeup':
+        part_writeup()
     else:
         if not a.lane:
             raise SystemExit('--lane is required')
