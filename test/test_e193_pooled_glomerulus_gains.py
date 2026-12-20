@@ -444,3 +444,348 @@ def test_reads_held_from_the_reads_rows():
                                                                                     index=False)
     assert E.reads_held() == {'a': True, 'b': False, 'c': False}
     assert E.point_values('nothing-read') is None
+
+
+# ---------------------------------------------------------------------------
+# piece 2b: the gated list, the gate rule, the fitted model's path
+
+def _p2b_lock(rows=None):
+    return dict(_lock(rows), **{E.PIECE2B_KEY: E.piece2b_amendment()})
+
+
+def _gated(tag_rows, gate):
+    """gates.json recording `tag_rows` under `gate` (E.part_gates' record form)."""
+    rec = dict(gates={gate: dict(rows={r['tag']: {k: r.get(k, '') for k in E.GATE_ROW_KEYS} for r in tag_rows})})
+    M._write_json(E.gates_path(), rec)
+
+
+def _g_panel_rows():
+    return [dict(E._row(E.GATED, 'arm', E.G_CONTEXT, a, pn, w, arm=a, half='all'), gate='part_g_panels')
+            for a in E.G_ARMS for pn in E.G_PANELS for w in E.ALL_WIRINGS]
+
+
+def test_gated_rows_go_to_their_own_file_and_count_against_their_gate():
+    rows = E.planned_rows()
+    E.append_reads(rows)
+    g = _g_panel_rows()
+    assert len(g) == 48 == E.GATE_BUDGETS['part_g_panels']
+    E.append_reads(g)
+    plain = pd.read_csv(E.out_dir() / E.READ_LIST, dtype=str, keep_default_na=False)
+    gated = pd.read_csv(E.out_dir() / E.READ_LIST_GATED, dtype=str, keep_default_na=False)
+    assert list(plain['tag']) == [r['tag'] for r in rows] and list(gated['tag']) == [r['tag'] for r in g]
+    rl = E.read_list()
+    assert len(rl) == len(rows) + 48 and list(rl['tag'])[-48:] == [r['tag'] for r in g]
+    assert sorted(rl['order']) == list(range(len(rl)))
+    # a gate's budget is its own
+    more = [dict(E._row(E.GATED, 'arm', E.G_CONTEXT, 'base', 'megamat', 'P3', arm='base'), gate='part_g_panels')]
+    with pytest.raises(RuntimeError, match='gate part_g_panels'):
+        E.append_reads(more)
+    # a later plain row leaves the gated file as it was
+    extra = [dict(E._row('F', 'point', 'F', 'E193f-Pb-s1-ridge-x1', 'megamat', 'P1'), fit='Pb')]
+    E.append_reads(extra)
+    assert pd.read_csv(E.out_dir() / E.READ_LIST_GATED, dtype=str, keep_default_na=False).equals(gated)
+    assert len(pd.read_csv(E.out_dir() / E.READ_LIST)) == len(rows) + 1
+
+
+def test_a_gated_read_must_be_its_gates():
+    rows = E.planned_rows()
+    lock = _p2b_lock(rows)
+    g = _g_panel_rows()[:3]
+    rl = pd.DataFrame(rows + g)
+    with pytest.raises(RuntimeError, match='did not list'):
+        E.check_listed(rl, lock)
+    _gated(g, 'part_g_panels')
+    E.check_listed(rl, lock)
+    with pytest.raises(RuntimeError, match='without amendment p2b'):
+        E.check_listed(rl, _lock(rows))
+    bad = rl.copy()
+    bad.loc[len(rows), 'wiring'] = 'P4' if bad.loc[len(rows), 'wiring'] != 'P4' else 'P3'
+    with pytest.raises(RuntimeError, match='did not list'):
+        E.check_listed(bad, lock)
+    wrong = [dict(r, context='F') for r in g]
+    for r in wrong:
+        r['tag'] = E.read_tag('F', r['label'], r['panel'], r['wiring'])
+    _gated(wrong, 'part_g_panels')
+    with pytest.raises(RuntimeError, match="outside its gate"):
+        E.check_listed(pd.DataFrame(rows + wrong), lock)
+
+
+def test_a_lane_takes_gated_reads_only_under_amendment_p2b(monkeypatch):
+    rows = E.planned_rows()[:2]
+    g = _g_panel_rows()[:2]
+    lock, seen = _lane(monkeypatch, rows)
+    lock.update({E.PIECE2B_KEY: E.piece2b_amendment()})
+    _gated(g, 'part_g_panels')
+    E.append_reads(g)
+    assert E.row_ready(g[0], lock) == (True, '')
+    n = E.part_read('atlas-1', max_rss_gb=None, log=lambda *_: None)
+    assert n == 4 and seen == [r['tag'] for r in rows + g]
+    del lock[E.PIECE2B_KEY]
+    assert E.row_ready(g[0], lock) == (False, "amendment p2b is not in this lane's lock")
+
+
+def test_the_fitted_models_path_and_identities(monkeypatch):
+    calls = []
+    monkeypatch.setattr(E, 'row_profiles', lambda row: {})
+    monkeypatch.setattr(M, 'point_weights', lambda ctx, w, profs: ('w', 'bw', 'W', 'rec'))
+    monkeypatch.setattr(M, 'hold_and_run', lambda ctx, w, panel, *a: calls.append(('E190', ctx, panel)) or {})
+    monkeypatch.setattr(E.Q, 'hold_and_run_fitted_panel',
+                        lambda w, panel, weights, label: calls.append(('E192', panel)) or {})
+    for panel in ('megamat', 'apl16', 'validation2', 'mixtures'):
+        E.run_read(dict(context='A1', wiring='P3', panel=panel, tag=E.read_tag('A1', 'E193f-Pb-s1-ridge-x1', panel,
+                                                                               'P3')))
+    E.run_read(dict(context='F', wiring='P3', panel='apl16', tag='x'))
+    assert calls == [('E190', 'A1', 'megamat'), ('E192', 'apl16'), ('E192', 'validation2'), ('E192', 'mixtures'),
+                     ('E190', 'F', 'apl16')]
+    monkeypatch.setattr(M, 'identities_of_record', lambda row: {'E171 real': 'exact'})
+    monkeypatch.setattr(E.Q, 'require_lock', lambda check_git=True: dict(sha256='q'))
+    monkeypatch.setattr(E.Q, 'identity_state', lambda lock, which: 'exact' if which == E.Q.A1_IDENTITIES else 'x')
+    assert E.identities_of_record(dict(context='A1', panel='apl16')) == {'E171 real': 'exact', 'E192 a1': 'exact'}
+    assert E.identities_of_record(dict(context='A1', panel='megamat')) == {'E171 real': 'exact'}
+
+
+# ---------------------------------------------------------------------------
+# piece 2b: the classes' pure functions
+
+def test_falls_pays_and_their_near_ties():
+    assert E.fall_beyond(dict(change=-0.05, se=0.005), 0.02) == dict(falls=True, margin=pytest.approx(0.03),
+                                                                     near_tie=False)
+    f = E.fall_beyond(dict(change=-0.025, se=0.01), 0.02)
+    assert f['falls'] is True and f['near_tie'] is True
+    assert E.fall_beyond(dict(change=-0.05, se=0.03), 0.02)['falls'] is False
+    assert E.fall_beyond(dict(change=None), 0.02)['falls'] is None
+    w = E.worse_beyond(dict(change=0.05, se=0.001), 0.038)
+    assert w['pays'] is True and not w['near_tie']
+    assert E.worse_beyond(dict(change=0.03, se=0.01), 0.038)['near_tie'] is True
+    assert E.firm_and([(True, False), (True, False)]) == (True, True)
+    assert E.firm_and([(True, False), (True, True)]) == (True, None)
+    assert E.firm_and([(True, True), (False, False)]) == (False, False)
+    assert E.firm_and([(True, False), (None, None)]) == (None, None)
+    assert E.share_rises(0.5, 0.2) is True and E.share_rises(0.4, 0.2) is False and E.share_rises(None, 0.2) is None
+    assert E.megamat_pays('Pb', -0.01, 0.001)['pays'] is True and E.megamat_pays('Pb', -0.03, 0.001)['pays'] is False
+    assert E.megamat_pays('Pk', -0.012, 0.002)['near_tie'] is True and E.megamat_pays('Pbk', -0.1, 0.0)['pays'] is None
+    pw = lambda d: {w: dict(loss=v) for w, v in zip(E.T_WIRINGS, d)}      # noqa: E731
+    ch = E.per_wiring_change(pw([1.0, 1.1, 1.2, 1.3]), pw([1.1, 1.2, 1.3, 1.4]), E.T_WIRINGS)
+    assert np.isclose(ch['change'], -0.1) and np.isclose(ch['se'], 0.0)
+    assert E.per_wiring_change(pw([1.0, 1.1, 1.2, 1.3]), {'P3': dict(loss=1.0)}, E.T_WIRINGS)['change'] is None
+
+
+def test_no_term_pays():
+    ok = {k: dict(change=0.0, se=0.001) for k in E.TERM_BARS}
+    nt = E.no_term_pays(ok, dict(change=0.01, se=0.001), [])
+    assert nt['no_term_pays'] is True and nt['no_term_pays_firm'] is True and nt['pays_on'] == []
+    nt = E.no_term_pays(dict(ok, **{'apl16/off': dict(change=0.1, se=0.001)}), dict(change=0.0, se=0.0), [])
+    assert nt['no_term_pays'] is False and nt['pays_on'] == ['apl16/off']
+    nt = E.no_term_pays(ok, dict(change=0.03, se=0.01), [])
+    assert nt['no_term_pays'] is False and nt['no_term_pays_firm'] is None and nt['near_ties'] == ['cmix worse']
+    nt = E.no_term_pays(ok, dict(change=0.0, se=0.0), ['rate_on'])
+    assert nt['no_term_pays'] is False and nt['bands_kept'] is False
+    assert E.no_term_pays(ok, None, [])['no_term_pays'] is None
+
+
+def test_by_glomerulus_beyond_permuted_and_aas_alone():
+    pw = lambda d: {w: dict(loss=v) for w, v in zip(E.T_WIRINGS, d)}      # noqa: E731
+    point = pw([1.0, 1.0, 1.0, 1.0])
+    draws = [pw([1.1, 1.11, 1.09, 1.1])] * 4 + [pw([1.0, 1.0, 1.0, 1.0])]
+    bg = E.by_glomerulus(point, draws, 0.02)
+    assert bg['specific'] is True and bg['specific_firm'] is True and bg['n_beaten'] == 4
+    bg = E.by_glomerulus(point, [pw([1.0] * 4)] * 2 + draws[:3], 0.02)
+    assert bg['specific'] is False
+    assert E.by_glomerulus(point, draws[:3], 0.02)['specific'] is None
+    near = [pw([1.03, 1.02, 1.035, 1.015])] * 5
+    bg = E.by_glomerulus(point, near, 0.02)
+    assert bg['specific'] is True and bg['specific_firm'] is None
+    assert E.beyond_permuted(0.1, [0.02, 0.05], 0.0214) == dict(beyond_permuted=True, permuted_fitted_as_far=False)
+    assert E.beyond_permuted(0.05, [0.04, 0.06], 0.0214)['beyond_permuted'] is False
+    assert E.beyond_permuted(0.05, None, 0.0214)['beyond_permuted'] is None
+    a = E.aas_alone(dict(change=-0.04, se=0.002), dict(change=-0.01, se=0.002))
+    assert a['first_clause'] is True and a['aas_alone'] is True
+    assert E.aas_alone(dict(change=-0.04, se=0.002), dict(change=-0.03, se=0.002))['aas_alone'] is False
+
+
+def test_the_folds_shares_alone(monkeypatch):
+    CM = _cm('Pb')
+    CM.r0 = np.array([1.0, 1.0, 1.0, 1.0])
+    monkeypatch.setattr(E, 'point_residuals', lambda CM_, v, target, terms=E.TERMS: np.atleast_2d(v['r']))
+    folds = [['o0'], ['o1']]
+    fold_v = {0: dict(r=np.array([0.5, 9.0, 0.5, 9.0])), 1: dict(r=np.array([9.0, 1.0, 9.0, 1.0]))}
+    sh = E.fold_shares(CM, folds, fold_v, dict(r=np.zeros(4)), E.TERMS)
+    assert [round(x['keep_share'], 6) for x in sh] == [0.5, 0.0] and [x['has_aa'] for x in sh] == [False, False]
+    assert E.fold_shares(CM, [['aa', 'o0'], ['o1']], fold_v, dict(r=np.zeros(4)))[0]['has_aa'] is True
+
+
+def _cells(falls=(True, False, False), holds=(None, None, None), status='ended', rises=(None, None, None)):
+    return {c: dict(cell=c, fit=c, status=status, falls_where_fitted=f, holds=h, share_rises=r)
+            for c, f, h, r in zip(E.CELLS, falls, holds, rises)}
+
+
+def _pt(cell='Pb', role='record', hT=True, **kw):
+    return dict(dict(cell=cell, fit=cell, role=role, label=f'E193f-{cell}-{role}', falls_where_fitted=True,
+                     t_read=True, holds_on_T=hT, holds_on_T_firm=hT, near_ties=[]), **kw)
+
+
+def test_the_letters():
+    L = E.outcome_letters
+    # (z) first
+    assert L(True, _cells(), [_pt()])['first'] == 'z'
+    # (a): holds on T and on odors left out
+    assert L(False, _cells(holds=(True, None, None)), [_pt()])['first'] == 'a'
+    # (b): holds on T, its cell does not keep half
+    r = L(False, _cells(holds=(False, None, None)), [_pt()])
+    assert r['first'] == 'b' and r['letters']['a'] is False
+    # a near-tie on T turns no letter: (b) waits
+    r = L(False, _cells(holds=(False, None, None)), [_pt(hT=True, holds_on_T_firm=None)])
+    assert r['first'] is None and r['waits_on'] == 'b'
+    # (c): falls where fitted, none holds on T
+    assert L(False, _cells(holds=(True, None, None)), [_pt(hT=False), _pt(role='ridge', hT=False)])['first'] == 'c'
+    # (d): none falls where fitted
+    assert L(False, _cells(falls=(False, False, False)), [])['first'] == 'd'
+    # waits while a fit steps, or a falling fit's point is not read on T
+    assert L(False, _cells(status='stepping'), [])['first'] is None
+    assert L(False, _cells(holds=(True, None, None)), [_pt(t_read=False, hT=None)])['waits_on'] == 'a'
+    # a point of a cell that does not fall turns nothing
+    r = L(False, _cells(falls=(False, True, False), holds=(True, False, None)), [_pt('Pb'), _pt('Pk', hT=False)])
+    assert r['first'] == 'c'
+    # beside
+    r = L(False, _cells(falls=(False, False, False), rises=(True, False, False)),
+          [_pt('Pb', megamat_pays_firm=True), _pt('Pk', role='ridge', megamat_pays_firm=True)],
+          {'B': dict(aas_alone=False), 'J': dict(aas_alone=True)},
+          dict(falls_S_firm=True, passes_guard=False, keeps_firm=None, near_ties=['falls on S, half a']),
+          ['', 'rate_on 0.03', None])
+    assert r['first'] == 'd' and r['beside'] == ['e', 'f', 'g', 'h', 'i']
+    assert r['e_cells'] == ['Pb'] and r['f_cells'] == ['Pb'] and r['g_points'] == ['J'] and r['i'] == 1
+    assert r['h'] == dict(falls_S=True, inside_guard=False, keeps_panels=None)
+    assert 'part G: falls on S, half a' in r['near_ties']
+
+
+def test_the_gates_choices():
+    pts = [dict(label='a', cell='Pb', change_T_b=-0.05, holds_on_odors=True, holds_on_T=True, t_read=True),
+           dict(label='b', cell='Pb', change_T_b=-0.06, holds_on_odors=True, holds_on_T=True, t_read=True),
+           dict(label='c', cell='Pk', change_T_b=-0.01, holds_on_odors=True, holds_on_T=False, t_read=True),
+           dict(label='d', cell='Pbk', change_T_b=-0.02, holds_on_odors=False, holds_on_T=True, t_read=True)]
+    gi = dict(label_draws=dict(ready=True, points=pts), fitted_model=dict(ready=True, points=pts),
+              part_g_panels=dict(ready=True, falls_S=True, e139_class='improves'))
+    assert [p['label'] for p in E.gate_choice('label_draws', gi)['chosen']] == ['b', 'c']
+    assert [p['label'] for p in E.gate_choice('fitted_model', gi)['chosen']] == ['b', 'd']
+    assert E.gate_choice('part_g_panels', gi)['open'] is True
+    gi['part_g_panels']['e139_class'] = E.STRENGTH_COST
+    assert E.gate_choice('part_g_panels', gi)['open'] is False
+    gi['label_draws']['ready'] = False
+    assert E.gate_choice('label_draws', gi) is None
+
+
+def _listed_point(cell='Pb', label='E193f-Pb-s1-ridge-x1'):
+    """A point's listed reads (its profile files written), as the advance lists them."""
+    CM = _cm(cell)
+    fit = dict(fit=cell, cell=cell, kind='true', terms=list(E.TERMS))
+    x = np.linspace(-0.5, 0.5, CM.k)
+    rows = E.point_rows(fit, CM, label, x, 'F', E.S_WIRINGS, E.FIT_PANELS)
+    E.append_reads(rows)
+    return CM, x
+
+
+def test_the_gates_rows_and_part_gates(monkeypatch):
+    rows = E.planned_rows()
+    E.append_reads(rows)
+    CM, x = _listed_point('Pb')
+    lab = 'E193f-Pb-s1-ridge-x1'
+    g = E.label_gains(lab)
+    assert np.allclose(g, CM.to_gains @ x)
+    lock = _p2b_lock(rows)
+    monkeypatch.setattr(E, 'require_lock', lambda check_git=True: lock)
+    # three planted glomeruli give no permutation within +-0.25 of the point: the draws are planted rolls
+    monkeypatch.setattr(M, 'label_draws', lambda gains, n_free: [
+        dict(seed=i, r=0.1, gains=np.roll(np.asarray(gains).reshape(len(M.SITES), n_free), 1, axis=1).ravel())
+        for i in range(M.N_LABEL_DRAWS)])
+    pts = [dict(label=lab, cell='Pb', fit='Pb', role='record', change_T_b=-0.05, holds_on_odors=True,
+                holds_on_T=True, t_read=True)]
+    gi = dict(label_draws=dict(ready=True, points=pts), fitted_model=dict(ready=True, points=pts),
+              part_g_panels=dict(ready=False))
+    M._write_json(E.out_dir() / E.SCORE_FILE, dict(time='t', gate_inputs=gi))
+    rec = E.part_gates(log=lambda *_: None)
+    assert sorted(rec['gates']) == ['fitted_model', 'label_draws']
+    d = rec['gates']['label_draws']
+    assert len(d['chosen'][0]['draws']) == 5 and d['n_rows'] == 60
+    rl = E.read_list()
+    gd = rl[rl['wave'] == E.GATED]
+    assert len(gd) == 60 + 32 and set(gd[gd['gate'] == 'fitted_model']['context']) == {'A1'}
+    fm = gd[gd['gate'] == 'fitted_model']
+    assert len(fm) == 32 and set(fm['wiring']) == set(E.ALL_WIRINGS) and set(fm['panel']) == set(E.FITTED_PANELS)
+    assert set(fm['profiles']) == {E.label_profiles(lab)}
+    dr = gd[gd['gate'] == 'label_draws']
+    assert set(dr['wiring']) == set(E.T_WIRINGS) and set(dr['panel']) == set(E.DRAW_PANELS)
+    d1 = dr.iloc[0].to_dict()
+    gains = E.label_gains(d1['label'])
+    assert np.isclose(np.sort(gains[gains != 0]), np.sort(g[g != 0])).all()
+    E.row_profiles(d1)
+    E.check_listed(rl, lock)
+    # a gate is decided once; part G's opens when its inputs are in
+    gi['part_g_panels'] = dict(ready=True, falls_S=True, e139_class='improves')
+    M._write_json(E.out_dir() / E.SCORE_FILE, dict(time='t2', gate_inputs=gi))
+    rec = E.part_gates(log=lambda *_: None)
+    rl = E.read_list()
+    assert rec['gates']['label_draws']['score_time'] == 't' and (rl['gate'] == 'part_g_panels').sum() == 48
+    assert int((rl['wave'] == E.GATED).sum()) == 140
+    monkeypatch.setattr(E, 'require_lock', lambda check_git=True: _lock(rows))
+    with pytest.raises(RuntimeError, match='p2b'):
+        E.part_gates(log=lambda *_: None)
+
+
+# ---------------------------------------------------------------------------
+# piece 2b: a point's readings on T
+
+def test_a_points_record_on_t(monkeypatch):
+    frames = {h: dict(megamat=_entries(('megamat/kc_soma',), seed=2), six=_entries(('validation2/k',), seed=3),
+                      apl16=_entries(('apl16/on', 'apl16/off'), seed=4)) for h in E.HALVES}
+    rng = np.random.default_rng(5)
+    fvals = {h: {t: {w: frames[h][t].frame['mean'].to_numpy() + rng.normal(0, 0.3, len(frames[h][t].frame))
+                     for w in E.ALL_WIRINGS} for t in E.TERMS} for h in E.HALVES}
+    fam = dict(E.readings_of(fvals, frames), vals=fvals, frames=frames)
+    fam_wo = E.readings_of(fvals, frames, ('aa',))
+    # the point halves every residual on T: it holds on T
+    pvals = {h: {t: {w: 0.5 * (fvals[h][t][w] + frames[h][t].frame['mean'].to_numpy()) for w in E.T_WIRINGS}
+                 for t in E.TERMS} for h in E.HALVES}
+    monkeypatch.setattr(E, 't_values', lambda label, terms=E.TERMS, halves=E.HALVES, context='F': dict(
+        vals={h: pvals[h] for h in halves}, held=True))
+    tr = E.t_record('x', fam, fam_wo, 0.02)
+    assert tr['holds_on_T'] is True and tr['loss_b']['change'] < -0.02 and tr['loss_a']['change'] < -0.02
+    assert set(tr['terms_b']) == set(E.TERM_KEYS) and all(v['change'] < 0 for v in tr['terms_b'].values())
+    assert np.isclose(tr['megamat_b']['change'], tr['megamat_b_without_aa']['change'])
+    op = E.point_odor_parts(tr['vals']['b'], fam)
+    assert set(op['term']) == set(E.TERMS) and np.isclose(op['share'].sum(), 1.0)
+    monkeypatch.setattr(E, 't_values', lambda *a, **k: dict(vals=dict(fvals, **{
+        h: {t: {w: fvals[h][t][w] for w in E.T_WIRINGS} for t in E.TERMS} for h in E.HALVES}), held=False))
+    tr = E.t_record('x', fam, fam_wo, 0.02)
+    assert tr['holds_on_T'] is None and np.isclose(tr['loss_b']['change'], 0.0)
+
+
+# ---------------------------------------------------------------------------
+# piece 2b: the amendment
+
+def test_amendment_p2b_keeps_the_lock_before_it(monkeypatch, tmp_path):
+    monkeypatch.undo()
+    if not E.LOCK_COPY.exists():
+        pytest.skip('no committed lock')
+    text = E.LOCK_COPY.read_text()
+    p = tmp_path / 'E193_lock.json'
+    p.write_text(text)
+    monkeypatch.setattr(E, 'LOCK_COPY', p)
+    if E.PIECE2B_KEY in json.loads(text):
+        assert M.amended_from(text, text)
+        return
+    rec = E.write_amendment(E.piece2b_amendment())
+    assert M.amended_from(p.read_text(), text) and rec[E.PIECE2B_KEY]['id'] == 'p2b'
+    assert rec[E.PIECE2B_KEY]['writing']['previous_lock_sha256'] == E._sha_text(text)
+    assert set(rec[E.PIECE2B_KEY]['gates']['rules']) == set(E.GATE_ORDER)
+    assert sum(E.GATE_BUDGETS.values()) == E.WAVES['gated']['budget'] == 232
+
+
+def test_the_committed_amendment_is_the_codes(monkeypatch):
+    monkeypatch.undo()
+    if not E.LOCK_COPY.exists():
+        pytest.skip('no committed lock')
+    lock = json.loads(E.LOCK_COPY.read_text())
+    if E.PIECE2B_KEY not in lock:
+        pytest.skip('amendment p2b is not committed')
+    a = {k: v for k, v in lock[E.PIECE2B_KEY].items() if k != 'writing'}
+    assert a == E.piece2b_amendment()
