@@ -445,3 +445,4 @@ Canonical experiment names for summary reports:
 | E189 | the permuted draws' fall at APL→bouton read on the other flies, wirings and panels |
 | E190 | the per-glomerulus gains to and from APL fitted at every site, alone and jointly |
 | E191 | nonlinear maps from APL's activity to its inhibition, under one APL and in the calyx's compartments |
+| E192 | the fitted per-glomerulus gains read on the held-out panels, with the gain at the claws along the breadth weighting |
