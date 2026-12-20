@@ -147,7 +147,12 @@ PARAM_COLS = ['tag', 'variant', 'base', 'config', 'kind', 'point', 'part', 'seed
     'hold',
     # E190's variants.csv: the point's label, the read list's wave, the fit and its step number, the step's candidate
     # (ridge, free, lsq, one) and the half of the flies a fit was made against
-    'label', 'wave', 'fit', 'stepno', 'candidate', 'half']
+    'label', 'wave', 'fit', 'stepno', 'candidate', 'half',
+    # E191's variants.csv: the map (D, P2, P4, H, S or a gated curve) and its site ('site' above), the curve's olfsysm
+    # settings (pyolfsysm's apl_curve_*; the reference in the potential's units, the ceiling in the reference's), the
+    # reference the read used, and the hold's bracket on the tied APL factor
+    'map', 'reference', 'apl_curve_claws', 'apl_curve_boutons', 'apl_curve_ref', 'apl_curve_n', 'apl_curve_ceiling',
+    'apl_curve_thr', 'apl_bracket']
 STATS_NAMES = ['stats_variants.csv', 'models.csv', 'wkckc_controls.csv', 'sweep.csv']
 # archive folders whose params.csv (and file names / README) were rebuilt by hand, so that olfdb lists one
 # row per saved model; re-archiving them would overwrite that with the stats tables' rows (and, for E6, copy
@@ -264,6 +269,9 @@ PARAMS_TABLES = {
     # E190: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv, score*,
     # gates.json, fits.json, step0* and writeup_*.csv tables are the reads' records and readings
     'E190_glomerulus_apl_site_fits': ('variants.csv',),
+    # E191: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv, score*,
+    # gates.json, step0*, identity_P3.json and writeup* tables are the reads' records and readings
+    'E191_apl_output_maps': ('variants.csv',),
 }
 
 # experiments whose step folders repeat their files' names: per folder pattern (fnmatch on the file's folder under
@@ -591,6 +599,24 @@ IN_PLACE = {
                                       'its profile files in results/E190_glomerulus_apl_site_fits/profiles/ (sha256 in '
                                       'the read list), the fits\' steps in fits.json there, the definitions in its '
                                       'lock.json, part I a record there (identity_P3.json), with no runs saved'),
+    'E191_apl_output_maps': ('every read in read/ (tag <context>-<arm>_<panel>_<wiring>; the context F (the single '
+                             'APL, the unrefitted family), ZH2, ZR3, ZQ4, ZC12 or ZK64 (APL as E190 a2\'s equal '
+                             'compartments of the arbor: the halves, the thirds from core to shell, the quadrants, their '
+                             'twelve cells, 64 merged neighbourhoods), L0 (the 529 units of Pratyush\'s segmentation of '
+                             'the hemibrain\'s APL arbor, uncoupled: E187\'s L0), L1 (the same at coupling 1), G (one APL '
+                             'unit per glomerulus: E187\'s G), A1 (the fitted model: E136\'s), K0 (the family without its '
+                             'breadth weighting: E161\'s) or K0L0 (K0 in L0\'s units); the arm <map>-<site>, the map D '
+                             '(olfsysm\'s divisive gain), P2 or P4 (the reference times a^2 or a^4), H (a^4 with a ceiling '
+                             'at twice the reference), S (saturating, ceiling twice the reference) or T67 (a release '
+                             'threshold at 0.67 of the reference), with a a unit\'s potential over the reference, the '
+                             'site c (APL->claw), b (APL->bouton) or cb (both), or base (the context with no map); the '
+                             'panel megamat or apl16; the wiring real, P1 to P4 or M1 to M3), in E134\'s step-3 layout '
+                             'with <tag>_factors.parquet (per KC), <tag>_boutons.parquet (per bouton), <tag>_units.json '
+                             'and, in a local or compartment context, <tag>_unit_potentials.parquet (each unit\'s '
+                             'potential); the contexts\' bases are E190\'s, E187\'s, E162\'s and E171\'s, in their archives, '
+                             'but K0L0\'s, read here; '
+                             'the definitions are in results/E191_apl_output_maps/lock.json, part I a record there '
+                             '(identity_P3.json), with no runs saved'),
 }
 # folders of outputs withheld from queue work (e.g. E97's withheld_2026-11-15/, built from connectome tables that queue
 # work does not use; CLAUDE.md, "Connectome data"): never copied, at any depth
