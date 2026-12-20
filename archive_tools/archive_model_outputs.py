@@ -272,6 +272,9 @@ PARAMS_TABLES = {
     # E191: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv, score*,
     # gates.json, step0*, identity_P3.json and writeup* tables are the reads' records and readings
     'E191_apl_output_maps': ('variants.csv',),
+    # E192: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv, score*,
+    # gates.json, step0*, identity_P3.json, entries/ and writeup* tables are the reads' records and readings
+    'E192_fitted_gains_panels': ('variants.csv',),
 }
 
 # experiments whose step folders repeat their files' names: per folder pattern (fnmatch on the file's folder under
@@ -617,6 +620,24 @@ IN_PLACE = {
                              'but K0L0\'s, read here; '
                              'the definitions are in results/E191_apl_output_maps/lock.json, part I a record there '
                              '(identity_P3.json), with no runs saved'),
+    'E192_fitted_gains_panels': ('every read in read/ (tag <context>-<label>_<panel>_<wiring>; part P: the context F '
+                                 '(the unrefitted family) or A1 (the fitted model: E136\'s A1), the label one of E190\'s '
+                                 'two points, E190f-joint-s3-free-x0p5 (J, 180 gains at five sites) or '
+                                 'E190f-aplbouton-s2-free-x0p5 (B, 36 gains at APL->bouton), or their label draws '
+                                 'E190l-<point>-d1 / -d2, the panel validation2, mixtures, apl16 or (A1 on S) megamat; '
+                                 'part D: the context Fk1 or Fk0p5 (the family with APL\'s breadth weighting at '
+                                 'exponent 1 or 0.5, its 2), A1k0 (the fitted model at exponent 0) or C3141k2 / C3141k0 '
+                                 '(E174\'s cell BK_a3141_g1, the fitted model\'s calyx at the PN normalization\'s '
+                                 'additive term 3141, at exponent 2 or 0), the arm base (linear APL) or D-c (olfsysm\'s '
+                                 'divisive gain at the claws, E191\'s), the panel megamat; the wiring real, P1 to P4 or '
+                                 'M1 to M3), in E134\'s step-3 layout with <tag>_factors.parquet (per KC), '
+                                 '<tag>_boutons.parquet (per bouton) and <tag>_units.json; each read holds its start '
+                                 'run\'s two response counts (the start in variants.csv); E190\'s megamat reads of the '
+                                 'points and draws, the family\'s and the fitted model\'s saved runs and E174\'s cell are '
+                                 'in their archives; the gains are E190\'s profile files in '
+                                 'results/E190_glomerulus_apl_site_fits/profiles/ (sha256 in the read list), the '
+                                 'definitions in results/E192_fitted_gains_panels/lock.json (amendment a1 appended), '
+                                 'part I a record there (identity_P3.json), with no runs saved'),
 }
 # folders of outputs withheld from queue work (e.g. E97's withheld_2026-11-15/, built from connectome tables that queue
 # work does not use; CLAUDE.md, "Connectome data"): never copied, at any depth

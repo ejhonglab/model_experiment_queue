@@ -1120,3 +1120,82 @@ def test_the_committed_lock_holds_a1_over_the_lock_of_record():
     assert am['budgets']['read_cap'] == 253 and am['budgets']['n_identity_reads'] == 8 and am['budgets']['gated'] == 77
     assert [o['id'] for o in am['open_points']] == [o['id'] for o in lock['open_points']]
     assert am['text']['sha256'] == M._sha_text(am['text']['text']) and am['text']['text'].startswith('*Amendment a1')
+
+
+# ---------------------------------------------------------------------------
+# the write-up's tables and the archive
+
+def test_writeup_names_wirings_and_bases():
+    assert E.writeup_wirings('F-Jd1') == E.T_WIRINGS and E.writeup_wirings('F-J') == E.ALL_WIRINGS
+    assert E.writeup_wirings('A1-B') == E.ALL_WIRINGS and E.writeup_wirings('family') == E.ALL_WIRINGS
+    assert E.writeup_base_of('A1-J') == E.FITTED_NAME and E.writeup_base_of('F-B') == 'family'
+    assert E.writeup_base_of('F-Bd2') == 'family' and E.writeup_base_of(E.FITTED_NAME) == 'family'
+
+
+def test_apl16_summary_on_planted_rows():
+    """Per name the eight wirings and T's four, each column's mean, least and largest, and the flags by wiring."""
+    rows = []
+    for i, w in enumerate(E.ALL_WIRINGS):
+        rows.append(dict(name='F-J', wiring=w, rate_on=0.06 + 0.001 * i, rate_rho_on=0.4 + 0.05 * i, cal_loss=0.07,
+                         realism_flag=np.nan))
+    for i, w in enumerate(E.T_WIRINGS):
+        rows.append(dict(name='F-Jd1', wiring=w, rate_on=0.07, rate_rho_on=0.27 if w == 'P3' else 0.5, cal_loss=0.08,
+                         realism_flag='response rate rho, APL on, 0.27 (below 0.37)' if w == 'P3' else np.nan))
+    s = E.apl16_summary(pd.DataFrame(rows)).set_index(['name', 'reading'])
+    assert set(s.index) == {('F-J', 'all8'), ('F-J', 'T'), ('F-Jd1', 'T')}
+    a = s.loc[('F-J', 'all8')]
+    assert a['n'] == 8 and a['rate_on_min'] == pytest.approx(0.06) and a['rate_on_max'] == pytest.approx(0.067)
+    assert a['rate_rho_on_mean'] == pytest.approx(np.mean([0.4 + 0.05 * i for i in range(8)]))
+    t = s.loc[('F-J', 'T')]
+    assert t['n'] == 4 and t['rate_on_min'] == pytest.approx(0.064) and t['n_flagged'] == 0
+    d = s.loc[('F-Jd1', 'T')]
+    assert d['n_flagged'] == 1 and json.loads(d['flags']) == {'P3': 'response rate rho, APL on, 0.27 (below 0.37)'}
+    assert d['rate_rho_on_min'] == pytest.approx(0.27) and 'rate_off_mean' not in s.columns
+    assert E.apl16_summary(pd.DataFrame()).empty
+
+
+def test_panel_summary_on_planted_rows():
+    """Levels on the eight wirings and on T, each against its base on the same wirings; the draws on T alone; the
+    bases with no change."""
+    key = 'validation2/validation2/on'
+    rows = []
+    for i, w in enumerate(E.ALL_WIRINGS):
+        rows += [dict(name='family', key=key, wiring=w, error=1.10),
+                 dict(name=E.FITTED_NAME, key=key, wiring=w, error=1.07),
+                 dict(name='F-J', key=key, wiring=w, error=1.10 + (0.06 if w in E.T_WIRINGS else 0.02)),
+                 dict(name='A1-J', key=key, wiring=w, error=1.07 + 0.01 * (i % 2))]
+    rows += [dict(name='F-Jd1', key=key, wiring=w, error=1.06) for w in E.T_WIRINGS]
+    s = E.panel_summary(pd.DataFrame(rows))
+    assert set(s['views']) == {'strength'}
+    allv = pd.DataFrame(rows).assign(views='all')
+    allv.loc[allv['name'] == 'F-J', 'error'] += 0.3
+    s2 = E.panel_summary(pd.concat([pd.DataFrame(rows).assign(views='strength'), allv], ignore_index=True))
+    s2 = s2.set_index(['name', 'key', 'views', 'reading'])
+    assert s2.loc[('F-J', key, 'all', 'all8')]['change'] == pytest.approx(0.34)
+    assert s2.loc[('F-J', key, 'strength', 'all8')]['change'] == pytest.approx(0.04)
+    s = s.set_index(['name', 'key', 'reading'])
+    fj8, fjT = s.loc[('F-J', key, 'all8')], s.loc[('F-J', key, 'T')]
+    assert fj8['change'] == pytest.approx(0.04) and fj8['base'] == 'family' and fj8['base_level'] == pytest.approx(1.10)
+    assert fjT['change'] == pytest.approx(0.06) and fjT['se'] == pytest.approx(0.0)
+    a1 = s.loc[('A1-J', key, 'all8')]
+    assert a1['base'] == E.FITTED_NAME and a1['change'] == pytest.approx(0.005)
+    assert ('F-Jd1', key, 'all8') not in s.index
+    d = s.loc[('F-Jd1', key, 'T')]
+    assert d['change'] == pytest.approx(-0.04) and d['level'] == pytest.approx(1.06)
+    assert pd.isna(s.loc[('family', key, 'all8')]['change']) and pd.isna(s.loc[(E.FITTED_NAME, key, 'T')]['change'])
+    assert E.panel_summary(pd.DataFrame()).empty
+
+
+def test_writeup_refuses_without_a_score():
+    with pytest.raises(RuntimeError, match='run --part score first'):
+        E.part_writeup(log=lambda *a: None)
+
+
+def test_archive_registers_e192():
+    from archive_tools import archive_model_outputs as A
+    assert A.PARAMS_TABLES[E.EXPERIMENT] == ('variants.csv',)
+    assert E.EXPERIMENT in A.IN_PLACE and 'read/' in A.IN_PLACE[E.EXPERIMENT]
+    for c in ('context', 'label', 'panel', 'wiring', 'wave', 'kind', 'point', 'base', 'arm', 'profiles', 'start',
+              'exponent', 'hold_form', 'apl_bracket', 'start_run', 'apl_inh_divisive', 'apl_factor', 'thr_factor',
+              'fixed_thr', 'wAPLKC_scale', 'wKCAPL_scale', 'wAPLPN_scale', 'wPNAPL_scale', 'wKCKC_scale'):
+        assert c in A.PARAM_COLS, c

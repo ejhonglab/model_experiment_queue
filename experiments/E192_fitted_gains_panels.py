@@ -2989,6 +2989,176 @@ def part_gates(log=print) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# the write-up's tables (no simulation)
+
+WRITEUP_APL16_ROWS = 'writeup_apl16_bases.csv'
+WRITEUP_APL16 = 'writeup_apl16.csv'
+WRITEUP_PANELS = 'writeup_panels.csv'
+WRITEUP_PANELS_SUMMARY = 'writeup_panels_summary.csv'
+WRITEUP_PANELS_VIEWS = 'writeup_panels_views.csv'
+WRITEUP_ENTRIES = 'writeup_apl16_entries.csv'
+WRITEUP_SPLIT = 'writeup_apl16_split.csv'
+WRITEUP_JSON = 'writeup.json'
+# the bands (kcq.apl_effect's, E136's `apl16_realism`) and the largest counts; the APL effect under the calibrated
+# readout (E67's `full_row`: loss, mean, pattern part, rho on the per-pair APL effect) with E139's amplitude and shape
+# parts (`apl_effect_parts`, prefixed cal_ as the score writes them)
+WRITEUP_BAND_COLS: Tuple[str, ...] = ('rate_on', 'rate_off', 'rate_ratio', 'rate_rho_on', 'rate_rho_off', 'opk_on_tv',
+                                      'opk_off_tv', 'max_count_on', 'max_count_off')
+WRITEUP_EFFECT_COLS: Tuple[str, ...] = ('cal_loss', 'cal_mean', 'cal_pattern', 'cal_rho', 'cal_z8_amplitude',
+                                        'cal_z8_shape', 'cal_z8_sd_ratio', 'cal_z8_pearson')
+# the write-up's bases on the held-out panels: the unrefitted family (E136's 'family') and the fitted model
+WRITEUP_BASE_NAMES: Tuple[str, ...] = ('family', FITTED_NAME)
+
+
+def writeup_wirings(name: str) -> Tuple[str, ...]:
+    """The wirings a name is read on at the panels: the draws on T, the points and the bases on all eight."""
+    return T_WIRINGS if name in {p_name(FAMILY, d) for d in DRAWS} else ALL_WIRINGS
+
+
+def writeup_base_of(name: str) -> str:
+    """A name's base on the panels: the fitted model for the fitted model's pairs, else the unrefitted family."""
+    return FITTED_NAME if name.startswith(f'{FITTED}-') and name != FITTED_NAME else 'family'
+
+
+def apl16_summary(rows: pd.DataFrame) -> pd.DataFrame:
+    """The bands and the APL effect of every name's APL16 reads (pure on the score's score_apl16.csv rows and the
+    bases' rows): per name and reading ('all8': every wiring read; 'T': T's four), the number of reads, the mean, least
+    and largest of each of WRITEUP_BAND_COLS and WRITEUP_EFFECT_COLS present, and the flagged wirings with their flags.
+    A reading is given only where all its wirings are read."""
+    out = []
+    if rows is None or not len(rows):
+        return pd.DataFrame()
+    for n, g in rows.groupby('name', sort=False):
+        for rd, ws in (('all8', ALL_WIRINGS), ('T', T_WIRINGS)):
+            x = g[g['wiring'].astype(str).isin(ws)]
+            if not set(ws) <= set(x['wiring'].astype(str)):
+                continue
+            r = dict(name=n, reading=rd, n=len(x), wirings=','.join(str(w) for w in x['wiring']))
+            for c in WRITEUP_BAND_COLS + WRITEUP_EFFECT_COLS:
+                if c in x:
+                    v = pd.to_numeric(x[c], errors='coerce')
+                    r.update({f'{c}_mean': float(v.mean()), f'{c}_min': float(v.min()), f'{c}_max': float(v.max())})
+            fl = {str(w): str(f) for w, f in zip(x['wiring'], x.get('realism_flag', pd.Series(index=x.index)))
+                  if isinstance(f, str) and f and f not in ('nan', 'None', 'False')}
+            r.update(n_flagged=len(fl), flags=json.dumps(fl))
+            out.append(r)
+    return pd.DataFrame(out)
+
+
+def panel_summary(long: pd.DataFrame) -> pd.DataFrame:
+    """Each name's KC-soma error on every held-out panel (pure on writeup_panels.csv's rows: name, key, views,
+    wiring, error; `views` 'strength', the measure in force, or 'all', every view, the guard's): per name, key, views
+    and reading ('all8' where the name is read on all eight wirings, 'T' always), the mean error over the reading's
+    wirings, its base's (`writeup_base_of`) on the same wirings, and the change with its standard error over wirings
+    (SD over sqrt(n)), as `panel_changes` reads them; the base's own rows have no change."""
+    out = []
+    if long is None or not len(long):
+        return pd.DataFrame()
+    long = long if 'views' in long else long.assign(views='strength')
+    v = {(str(r.name), str(r.key), str(r.views), str(r.wiring)): float(r.error) for r in long.itertuples()}
+    for (n, k, vw), g in long.groupby(['name', 'key', 'views'], sort=False):
+        ws_read = set(g['wiring'].astype(str))
+        base = writeup_base_of(str(n)) if str(n) not in WRITEUP_BASE_NAMES else None
+        for rd, ws in (('all8', ALL_WIRINGS), ('T', T_WIRINGS)):
+            if not set(ws) <= ws_read:
+                continue
+            lv = float(np.mean([v[(n, k, vw, w)] for w in ws]))
+            r = dict(name=n, key=k, views=vw, reading=rd, n=len(ws), level=lv, base=base)
+            if base is not None and all((base, k, vw, w) in v for w in ws):
+                m, se = _mean_se([v[(n, k, vw, w)] - v[(base, k, vw, w)] for w in ws])
+                r.update(base_level=float(np.mean([v[(base, k, vw, w)] for w in ws])), change=m, se=se)
+            out.append(r)
+    return pd.DataFrame(out)
+
+
+def _e139_record(rec: Mapping) -> dict:
+    """E139's class with the panels on the eight wirings (E189's `eight_classes` record), kept for the write-up: the
+    class, what decides it (the megamat change, the stages and panels worse beyond their spreads, on strength and over
+    every view) and each panel's comparison on strength and over every view (change, spread, worse)."""
+    c8 = rec.get('all_eight') or {}
+
+    def cmp(d):
+        return {k: {f: d[k].get(f) for f in ('change', 'se', 'spread', 'arm', 'ref', 'worse_than_spread', 'improves')}
+                for k in d if isinstance(d.get(k), Mapping) and d[k].get('complete')}
+    return _js(dict(cls=rec.get('cls'), improves=rec.get('improves'),
+                    megamat={f: (c8.get('megamat') or {}).get(f) for f in ('change', 'se', 'spread', 'arm', 'ref')},
+                    stage_worse=c8.get('stage_worse'), guard_worse=c8.get('guard_worse'),
+                    panel_worse=c8.get('panel_worse'), panel_missing=c8.get('panel_missing'),
+                    stages=cmp(c8.get('stages') or {}), panels=cmp(c8.get('panels') or {}),
+                    panels_beside=cmp(c8.get('panels_beside') or {}), guard=cmp(c8.get('guard') or {}),
+                    flags=(rec.get('apl16') or {}).get('flags')))
+
+
+def part_writeup(log=print) -> dict:
+    """The write-up's tables (no simulation), from the score of record (score.json, score_apl16.csv): the bases' APL16
+    reads on the eight wirings (E136's `apl16_rows` and E139's `apl_effect_parts` of the family's and the fitted
+    model's saved runs, as the score reads the points'; writeup_apl16_bases.csv); every name's bands and APL effect by
+    reading (`apl16_summary`, writeup_apl16.csv); every name's and base's KC-soma error on the held-out panels by
+    wiring, on strength (the measure in force) and over every view (the guard's reading), with every view's error kept
+    (E136's `score_panels`, the draws on T; writeup_panels.csv, writeup_panels_views.csv) and their changes from the
+    base (`panel_summary`, writeup_panels_summary.csv); the APL16 panel's strength entries by odor for the bases and
+    the fitted model's pairs, which the score reads for the family's pairs only (`panel_odor_entries`;
+    writeup_apl16_entries.csv), and the split into megamat's twelve odors and the other four for all of them with the
+    score's rows (`apl16_split`; writeup_apl16_split.csv); and E139's class with the panels for J and B at the family
+    with what decides it (E189's `eight_classes`; writeup.json)."""
+    from experiments import E139_normalization_ladder as E139
+    sc = _read_json(out_dir() / 'score.json')
+    if not sc.get('letters') or not (out_dir() / 'score_apl16.csv').exists():
+        raise RuntimeError('score.json or score_apl16.csv is not written: run --part score first')
+    t0 = time.time()
+    require_lock(check_git=False)
+    E189, F0 = M._e189(), M._e136()
+    loaders = all_loaders()
+    pts = pd.read_csv(out_dir() / 'score_apl16.csv')
+    fam_pairs = [p_name(FAMILY, q) for q in POINTS]
+    names = [*fam_pairs, *(p_name(FITTED, q) for q in POINTS), *(p_name(FAMILY, d) for d in DRAWS)]
+    base_rows, long, views, entries = [], [], [], []
+    with registered(loaders) as F:
+        for n, arm in (('family', F0.FAMILY), (FITTED_NAME, FITTED_NAME)):
+            for x in F.apl16_rows(arm).to_dict('records'):
+                run = F.load_read(F.ReadPoint(arm, APL16, x['wiring'], None))
+                eff = E139.apl_effect_parts(E139.run_outputs(run)) if run is not None else {}
+                base_rows.append(dict(name=n, **{k: v for k, v in x.items() if k != 'arm'},
+                                      **{f'cal_{k}': v for k, v in eff.items()}))
+        for n, arm in [('family', F0.FAMILY), (FITTED_NAME, FITTED_NAME)] + [(n, n) for n in names]:
+            for vw, sel in (('strength', 'measure'), ('all', None)):
+                rows = F.score_panels(arm, views=sel, wirings=list(writeup_wirings(n)))
+                pv = F.panel_values(rows, arm)
+                long += [dict(name=n, key=key_name(k), views=vw, wiring=w, error=e) for k, d in pv.items()
+                         for w, e in d.items()]
+                if len(rows):
+                    views.append(rows.assign(name=n))
+        for n in ('family', FITTED_NAME, *(p_name(FITTED, q) for q in POINTS)):
+            entries.append(panel_odor_entries(F, n, APL16, list(ALL_WIRINGS)))
+        e8 = E189.eight_classes(F, fam_pairs, with_panels=True)
+    bases = pd.DataFrame(base_rows)
+    _write_csv(bases, WRITEUP_APL16_ROWS)
+    summ = apl16_summary(pd.concat([bases, pts], ignore_index=True))
+    _write_csv(summ, WRITEUP_APL16)
+    long = pd.DataFrame(long)
+    _write_csv(long, WRITEUP_PANELS)
+    ps = panel_summary(long)
+    _write_csv(ps, WRITEUP_PANELS_SUMMARY)
+    _write_csv(pd.concat(views, ignore_index=True) if views else pd.DataFrame(), WRITEUP_PANELS_VIEWS)
+    ent = pd.concat([e for e in entries if len(e)], ignore_index=True) if any(len(e) for e in entries) else None
+    split = list(sc.get('apl16_split') or [])
+    if ent is not None:
+        _write_csv(ent, WRITEUP_ENTRIES)
+        split = apl16_split(ent) + split
+    _write_csv(pd.DataFrame(split), WRITEUP_SPLIT)
+    rec = dict(time=_now(), host=_host(), lock_sha256=sc.get('lock_sha256'), score_time=sc.get('time'),
+               e139_with_panels={n: _e139_record(e8[n]) for n in fam_pairs},
+               files=[WRITEUP_APL16_ROWS, WRITEUP_APL16, WRITEUP_PANELS, WRITEUP_PANELS_SUMMARY,
+                      WRITEUP_PANELS_VIEWS, WRITEUP_ENTRIES, WRITEUP_SPLIT],
+               seconds=round(time.time() - t0, 1), **_commits())
+    _write_json(out_dir() / WRITEUP_JSON, rec)
+    log(f"E192 write-up: {len(bases)} base APL16 rows, {len(summ)} summary rows, {len(long)} panel errors, E139's "
+        f"class with the panels {{{', '.join(f'{n}: {rec['e139_with_panels'][n]['cls']}' for n in fam_pairs)}}}; "
+        f"{rec['seconds']:.0f} s")
+    return rec
+
+
+# ---------------------------------------------------------------------------
 # the model-output archive
 
 VARIANT_READ_COLUMNS: Tuple[str, ...] = M.VARIANT_READ_COLUMNS
@@ -3051,7 +3221,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--part', required=True,
                     choices=('lock', 'amend-a1', 'copy-lock', 'step0', 'identity', 'plan', 'list', 'read', 'score',
-                             'gates', 'variants'))
+                             'gates', 'variants', 'writeup'))
     ap.add_argument('--which', nargs='*', default=list(IDENTITIES), choices=ALL_IDENTITIES,
                     help="--part identity: which (part I's five by default; a1's three by name)")
     ap.add_argument('--step0', nargs='*', default=['curve', 'pays', 'record'], choices=('curve', 'pays', 'record'))
@@ -3089,6 +3259,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         part_gates()
     elif a.part == 'variants':
         print(f'E192 variants.csv: {len(write_variants())} runs', flush=True)
+    elif a.part == 'writeup':
+        part_writeup()
     else:
         if not a.lane:
             raise SystemExit('--lane is required')
