@@ -56,6 +56,19 @@ Design (CLI `--part`):
 A set or entry passes for the letters when it passes in both directions; one that passes in one only is a near-tie,
 named, which turns no letter (OPEN_POINTS exchanged).
 
+Amendment a1 (`--part amend-a1`; the planner's rulings on three open points, notes/E197_rulings_planner.md, ruled by
+A1_PLANNER): every earlier entry of the lock kept byte for byte, one entry 'amendment_a1' appended (`_lock_sha` leaves
+it out, so the lock's sha256 stays). Under it:
+- the draws of record are 'reference' (`resamples`): the reference half alone redrawn, the perfect view the other
+  half's measured mean; the lock's 'within' is given beside as "as locked";
+- a letter is given only when no set it reads is a near-tie (`exchanged`, in both senses): (a) and (b) ask that no
+  single stage, and no pair, pass in either direction (`no_pass`); (c) a single stage that passes in both;
+- (d) reads the room like for like on both halves (`room`), a near-tie where they disagree;
+- the score as locked is kept: classes_as_locked.json and writeup_as_locked.json (classes.json and writeup.json as
+  scored at a52e889, the same bytes) before the first write, and the letters as locked recomputed beside;
+- part A adds the median and SD of each fall over the resamples to part_a.csv (its earlier columns asserted unchanged)
+  and part_a_lean.csv (where each draw centers: the setting's and the perfect view's megamat stage error).
+
 Holds (CLAUDE.md, the entry): no simulation, no model run, no olfsysm change; nothing fitted (but the lines of part D,
 fixed in the lock, on megamat only), searched or chosen; no class of record changes; only Pratyush's hemibrain;
 Remy's processed data without the bouton fly 2022-10-21 fly02; only Yang's processed products; the mixtures read, not
@@ -66,6 +79,7 @@ Concentrations: megamat at 10^-3. The APL16 rows involve paa, euc and -aPine at 
 
 Usage (from the repository root, with -m; a few threads, under nice):
     ./venv/bin/python -u -m experiments.E197_gate_room --part lock        # then commit experiments/E197_lock.json
+    ./venv/bin/python -u -m experiments.E197_gate_room --part amend-a1    # from a clean worktree; commit the lock
     OMP_NUM_THREADS=8 OMP_THREAD_LIMIT=8 nice -n 10 ./venv/bin/python -u -m experiments.E197_gate_room \\
         --part step0|a|b|read|c|d|score|writeup|all
 """
@@ -352,6 +366,47 @@ OPEN_POINTS: Tuple[Dict[str, str], ...] = (
          why="the entry's outcomes"),
 )
 
+# ---------------------------------------------------------------------------
+# amendment a1: the planner's rulings on three open points (`exchanged`, `resamples`, `room`)
+
+AMENDMENT_PREFIX = 'amendment_'      # E190's
+A1_ID = 'a1'
+A1_NOTE = 'notes/E197_rulings_planner.md'
+A1_NOTE_SHA256 = 'c2d34a96a0c03e3fa6cad510df4ae12e8f3663b41f0a35540972d7e81882bf47'
+A1_PLANNER = 'a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-21 11:27'
+A1_PROVENANCE = f'(ruled by {A1_PLANNER})'
+# the three "Ruling." paragraphs of the saved text's section 2, verbatim
+A1_RULINGS: Dict[str, str] = {
+    'exchanged': ("**Ruling.** A set or entry whose pass differs between the two directions is a near-tie. A letter is "
+                  "given only when no set it reads is a near-tie. So (c) needs a single stage that passes on both "
+                  "halves, and (a) and (b) need that no single stage, and no pair, pass on either."),
+    'resamples': ("**Ruling.** A resample redraws the flies that the settings are read against, and nothing else: the "
+                  "reference half alone, with replacement, E143's count and seed. The perfect view stays the measured "
+                  "mean of the other half. This is the reading of record, by amendment a1. The lock's draw of both "
+                  "halves stays in every table beside it, named \"as locked\". E143's draws split by position are "
+                  "kept as a description only."),
+    'room': ("**Ruling.** A panel's room is read like for like and on both halves: the fitted model's error against "
+             "one half of the panel's flies, less the other half's error as the prediction for it, over the panel's "
+             "spread. (d) asks more than five on both halves; a disagreement is a near-tie. The locked room stays "
+             "beside."),
+}
+A1_DRAWS = 'reference'                 # the draws of record under a1
+LETTERS_AS_LOCKED: Tuple[str, ...] = ('a', 'b')
+# classes.json as scored at a52e889 under the lock's readings (kept as classes_as_locked.json)
+CLASSES_AS_LOCKED_SHA256 = 'e17fc83dac251adde7d6ff70cb8888f15d8e7f30d9d5a9e5c62b70308abf62d9'
+# part_a.csv as written at a52e889: its columns are asserted unchanged before it is first replaced
+PART_A_AS_LOCKED_SHA256 = '8cc10e919a83225dbf8b73ad520e6bf4cbbdb5f3e32b0c644a8581b8a4944b25'
+PART_A_COLUMNS_AS_LOCKED: Tuple[str, ...] = ('draws', 'setting', 'pulse', 'direction', 'set', 'size', 'megamat',
+                                             'megamat_perfect', 'fall', 'share', 'lo', 'hi', 'passes',
+                                             'beyond_on_split')
+AS_LOCKED_FILES: Dict[str, str] = {'classes.json': 'classes_as_locked.json', 'writeup.json': 'writeup_as_locked.json'}
+A1_READING_OF_LETTERS = (
+    "as ruled (amendment a1): the draws of record redraw the reference half alone, the perfect view the other half's "
+    "measured mean; a set or entry passes when it passes in both directions, and one that passes in one only is a "
+    "near-tie; a letter is given only when no set it reads is a near-tie: (a) and (b) when no single stage, and no "
+    "pair, passes in either direction, (c) when a single stage passes in both; (d) when validation2's room, like for "
+    "like, is more than five of its spreads against both halves, a near-tie when the halves disagree; (e) as locked")
+
 
 # ---------------------------------------------------------------------------
 # folders and helpers
@@ -420,7 +475,10 @@ def _sha256_file(path: Path) -> str:
 
 
 def _lock_sha(rec: Mapping) -> str:
-    body = {k: v for k, v in rec.items() if k not in ('sha256', 'time', 'host')}
+    """The lock's content sha256: every entry but 'sha256', 'time', 'host' and the amendments, so that an amendment
+    appended later leaves it unchanged."""
+    body = {k: v for k, v in rec.items() if k not in ('sha256', 'time', 'host')
+            and not str(k).startswith(AMENDMENT_PREFIX)}
     return hashlib.sha256(json.dumps(_jsonable(body), sort_keys=True).encode()).hexdigest()
 
 
@@ -432,7 +490,7 @@ def provenance(part: str, lock: Mapping, **extra) -> None:
     """provenance_<part>.json: the script, `H.code_commits()`, host, time, the lock's sha256 and `extra`."""
     _write_json(out_dir() / f'provenance_{part}.json',
                 dict(part=part, script=SCRIPT, **H.code_commits(), host=_host(), time=_now(),
-                     lock_sha256=lock.get('sha256'), **extra))
+                     lock_sha256=lock.get('sha256'), amendments=[a.get('id') for a in amendments_of(lock)], **extra))
 
 
 def shared_file(experiment: str, *parts: str) -> Path:
@@ -631,6 +689,44 @@ def interval(x: np.ndarray, ci: Tuple[float, float] = CI) -> Tuple[float, float]
     return float(np.quantile(f, ci[0])), float(np.quantile(f, ci[1]))
 
 
+def median_sd(x: np.ndarray) -> Tuple[float, float]:
+    """The median and the SD (ddof 1) over the resamples (the last, unresampled, left out)."""
+    f = np.asarray(x, dtype=float)[:-1]
+    f = f[np.isfinite(f)]
+    if not len(f):
+        return np.nan, np.nan
+    return float(np.median(f)), (float(np.std(f, ddof=1)) if len(f) > 1 else np.nan)
+
+
+def lean_row(model: np.ndarray, perfect: np.ndarray) -> dict:
+    """Where a draw centers (part_a_lean.csv): a setting's megamat stage error (`model`, per reference) and the perfect
+    view's at all four stages (`perfect`), on the split (the last reference) and their medians over the resamples; the
+    fall of all four (`model` less `perfect`) on the split, its median, SD and share beyond the bar, and the number of
+    distinct falls among the resamples (to 1e-9)."""
+    m, p = np.asarray(model, dtype=float), np.asarray(perfect, dtype=float)
+    f = m - p
+    fm, fs = median_sd(f)
+    ff = f[:-1][np.isfinite(f[:-1])]
+    return dict(megamat=float(m[-1]), megamat_median=median_sd(m)[0], perfect=float(p[-1]),
+                perfect_median=median_sd(p)[0], fall=float(f[-1]), fall_median=fm, fall_sd=fs,
+                share=share_beyond(f), n_distinct=int(len(np.unique(np.round(ff, 9)))))
+
+
+def same_columns_as_locked(new: pd.DataFrame, old_text: str,
+                           columns: Sequence[str] = PART_A_COLUMNS_AS_LOCKED) -> bool:
+    """Whether `new`'s `columns`, written as part_a.csv is, are the old file's (`old_text`) cell for cell, as text: the
+    whole file where it has those columns alone (the file of a52e889), else those columns of it."""
+    import io
+    mine = new[list(columns)].to_csv(index=False)
+    old = pd.read_csv(io.StringIO(old_text), dtype=str, keep_default_na=False)
+    if list(old.columns) == list(columns):
+        return mine == old_text
+    if not set(columns) <= set(old.columns):
+        return False
+    return pd.read_csv(io.StringIO(mine), dtype=str, keep_default_na=False).equals(
+        old[list(columns)].reset_index(drop=True))
+
+
 def passes(share: float, threshold: float = PASS_SHARE) -> bool:
     """"Passes the gate": beyond the bar on more than half of the resamples."""
     return bool(np.isfinite(share) and share > threshold)
@@ -736,29 +832,60 @@ def feature_nearer(feat: Mapping[str, float], fitted: Mapping[str, float], rando
     return dict(halves=per, nearer=both, near_tie=tie)
 
 
+ROOM_SIDES: Tuple[str, ...] = ('second', 'first')   # the like-for-like rooms: against the second half, the first
+
+
 def outcome_letters(identity_ok: bool, a_record: Mapping, flies_record: Mapping, rooms: Mapping,
-                    nearer: Mapping) -> dict:
+                    nearer: Mapping, a1: bool = False, rooms_like_for_like: Optional[Mapping] = None) -> dict:
     """Each outcome read by itself: (z), and (a) to (e) only where the identity holds.
+
+    Without amendment a1, the lock's readings: (a) and (b) by 'passes' (both directions), (d) by the locked room.
+    Under a1, two-sided: a letter is given only when no set it reads is a near-tie; (a) needs all four single stages
+    and (b) all six pairs `no_pass` (neither direction passes), (c) a single stage that passes in both directions,
+    (d) both like-for-like rooms above ROOM_TIMES; (e) as locked; 'near_ties' names per letter the sets, the two rooms
+    or the features on which the halves disagree.
 
     Args:
         identity_ok: step 0's verdict.
-        a_record: the fitted model at 0.5 s, per set label {'passes': bool, 'share': float}.
+        a_record: the fitted model at 0.5 s, per set label {'passes': bool, 'no_pass': bool, 'near_tie': bool, ...}
+            (`set_records`).
         flies_record: the fitted model at the flies' pulses, the same.
-        rooms: per panel key its room (validation2's baseline flies 'validation2/k').
+        rooms: per panel key its locked room (validation2's baseline flies 'validation2/k').
         nearer: per panel key, per feature, `feature_nearer`'s record.
+        a1: whether the lock holds amendment a1.
+        rooms_like_for_like: under a1, per panel key its like-for-like rooms against the second half and the first
+            (ROOM_SIDES).
     """
     if not identity_ok:
         return dict(z=True, a=None, b=None, c=None, d=None, e=None, given=['z'])
     singles = [set_label((s,)) for s in STAGES]
     pairs = [set_label(p) for p in itertools.combinations(STAGES, 2)]
-    a = not any(a_record[k]['passes'] for k in singles)
-    b = not any(a_record[k]['passes'] for k in pairs)
+    e_rec = nearer.get('validation2/k') or {}
+    e = any(v.get('nearer') for v in e_rec.values())
+    if not a1:
+        a = not any(a_record[k]['passes'] for k in singles)
+        b = not any(a_record[k]['passes'] for k in pairs)
+        c = any(flies_record[k]['passes'] for k in singles)
+        r = rooms.get('validation2/k')
+        d = bool(r is not None and np.isfinite(r) and r > ROOM_TIMES)
+        out = dict(z=False, a=a, b=b, c=c, d=d, e=e)
+        out['given'] = [k for k in ('a', 'b', 'c', 'd', 'e') if out[k]]
+        return out
+    a = all(a_record[k]['no_pass'] for k in singles)
+    b = all(a_record[k]['no_pass'] for k in pairs)
     c = any(flies_record[k]['passes'] for k in singles)
-    r = rooms.get('validation2/k')
-    d = bool(r is not None and np.isfinite(r) and r > ROOM_TIMES)
-    e = any(v.get('nearer') for v in (nearer.get('validation2/k') or {}).values())
+    rb = (rooms_like_for_like or {}).get('validation2/k')
+    above = [bool(np.isfinite(x) and x > ROOM_TIMES) for x in rb] if rb is not None else []
+    d = bool(above) and all(above)
+    near_ties = dict(
+        a=[k for k in singles if a_record[k]['near_tie']],
+        b=[k for k in pairs if a_record[k]['near_tie']],
+        c=[k for k in singles if flies_record[k]['near_tie']],
+        d=([dict(against=h, room=float(x)) for h, x in zip(ROOM_SIDES, rb)] if len(set(above)) > 1 else []),
+        e=[f for f, v in e_rec.items() if v.get('near_tie')])
     out = dict(z=False, a=a, b=b, c=c, d=d, e=e)
     out['given'] = [k for k in ('a', 'b', 'c', 'd', 'e') if out[k]]
+    out['near_ties'] = near_ties
     return out
 
 
@@ -871,7 +998,8 @@ def check_lock_constants(lock: Mapping) -> None:
 
 def require_lock(copy: Optional[Path] = None, shared: Optional[Path] = None, committed: bool = True) -> dict:
     """The committed lock (experiments/E197_lock.json, the same bytes as results/.../lock.json), its constants the
-    code's."""
+    code's. An amended lock is taken: its sha256 leaves the amendments out (`_lock_sha`), and amendment a1, where it is
+    held, must be the code's (its draws of record, rulings and letters as locked)."""
     copy = LOCK_COPY if copy is None else Path(copy)
     shared = lock_path() if shared is None else Path(shared)
     if not copy.exists() or not shared.exists():
@@ -884,7 +1012,116 @@ def require_lock(copy: Optional[Path] = None, shared: Optional[Path] = None, com
     if lock.get('sha256') != _lock_sha(lock):
         raise RuntimeError("the lock's sha256 does not match its contents")
     check_lock_constants(lock)
+    if has_a1(lock):
+        am = lock[f'{AMENDMENT_PREFIX}{A1_ID}']
+        if (am.get('draws_of_record'), am.get('rulings'), am.get('letters_as_locked')) != \
+                (A1_DRAWS, A1_RULINGS, list(LETTERS_AS_LOCKED)):
+            raise ValueError("the lock's amendment a1 is not the code's")
     return lock
+
+
+# ---------------------------------------------------------------------------
+# amendment a1 (E190's pattern: `amended_lock`, `write_amendment`, `amended_from`)
+
+def amendments_of(lock: Mapping) -> List[dict]:
+    """The lock's amendments in their order (its 'amendment_<id>' entries)."""
+    return [v for k, v in lock.items() if str(k).startswith(AMENDMENT_PREFIX) and isinstance(v, Mapping)]
+
+
+def has_a1(lock: Mapping) -> bool:
+    """Whether the lock holds amendment a1."""
+    return f'{AMENDMENT_PREFIX}{A1_ID}' in lock
+
+
+def draws_of_record(lock: Mapping) -> str:
+    """'reference' under a lock that holds amendment a1, 'within' (the lock's reading) otherwise."""
+    return A1_DRAWS if has_a1(lock) else 'within'
+
+
+def a1_amendment(note: Optional[Path] = None, note_sha256: Optional[str] = None) -> dict:
+    """Amendment a1: its id, the rulings' provenance line, the saved text's path and sha256 (checked against
+    `note_sha256`, A1_NOTE_SHA256 by default), the draws of record, the three "Ruling." paragraphs of its section 2
+    verbatim (each checked to occur in the saved text), the letters as locked and the sha256 of classes.json as scored
+    at a52e889."""
+    note_sha256 = note_sha256 or A1_NOTE_SHA256
+    note = H.shared_dir() / A1_NOTE if note is None else Path(note)
+    if not note.exists():
+        raise RuntimeError(f'{note}: the rulings are not saved')
+    sha = _sha256_file(note)
+    if sha != note_sha256:
+        raise RuntimeError(f'{note}: sha256 {sha}, not the rulings of record {note_sha256}')
+    text = note.read_text()
+    missing = [k for k, v in A1_RULINGS.items() if text.count(v) != 1]
+    if missing:
+        raise RuntimeError(f'the rulings {missing} do not occur once, verbatim, in {note}')
+    return dict(id=A1_ID, provenance=A1_PROVENANCE, note=dict(path=A1_NOTE, sha256=sha),
+                draws_of_record=A1_DRAWS, rulings=dict(A1_RULINGS), letters_as_locked=list(LETTERS_AS_LOCKED),
+                classes_as_locked=dict(file=AS_LOCKED_FILES['classes.json'], scored_at='a52e889',
+                                       sha256=CLASSES_AS_LOCKED_SHA256),
+                reading_of_letters=A1_READING_OF_LETTERS)
+
+
+def write_amendment(amendment: Mapping) -> dict:
+    """An amendment written over the lock (E190's `amended_lock`: every entry of the lock before it kept byte for byte,
+    one 'amendment_<id>' entry appended, with its writing) to experiments/E197_lock.json and results/.../lock.json, the
+    same bytes (E190's `write_amendment`); refused unless both copies hold the same lock before it. Commit the copy."""
+    from experiments import E190_glomerulus_apl_site_fits as M
+    old_text = LOCK_COPY.read_text()
+    if not lock_path().exists() or lock_path().read_text() != old_text:
+        raise RuntimeError(f'{lock_path()} is not {LOCK_COPY.name}: not amended')
+    old = json.loads(old_text)
+    rec = M.amended_lock(old, amendment, _sha256_file(LOCK_COPY))
+    text = json.dumps(rec, indent=1) + '\n'
+    if not text.startswith(old_text.rstrip()[:-1].rstrip()) or not M.amended_from(text, old_text):
+        raise RuntimeError('the amendment would change an earlier entry of the lock')
+    if _lock_sha(rec) != old.get('sha256'):
+        raise RuntimeError("the amendment would change the lock's sha256")
+    LOCK_COPY.write_text(text)
+    tmp = lock_path().with_name(f'.{LOCK_NAME}.{_host()}.{os.getpid()}.tmp')
+    tmp.write_text(text)
+    os.replace(tmp, lock_path())
+    return rec
+
+
+def part_amend_a1(log=print) -> dict:
+    """Writes amendment a1 over the committed lock (refused once written); then commit experiments/E197_lock.json."""
+    lock = require_lock()
+    if has_a1(lock):
+        raise RuntimeError('amendment a1 is in the lock already')
+    rec = write_amendment(a1_amendment())
+    log(f'wrote amendment a1 to {LOCK_COPY} and {lock_path()} (file sha256 {_sha256_file(LOCK_COPY)}; the lock\'s '
+        f'sha256 stays {rec["sha256"]}); commit {LOCK_COPY.name} before the score')
+    return rec
+
+
+def _copy_bytes(src: Path, dst: Path) -> None:
+    tmp = dst.with_name(f'.{dst.name}.{_host()}.{os.getpid()}.tmp')
+    tmp.write_bytes(Path(src).read_bytes())
+    os.replace(tmp, dst)
+
+
+def keep_as_locked(expected: Optional[str] = None) -> str:
+    """The score as locked, kept: before the first write under amendment a1, classes.json and writeup.json (as scored
+    at a52e889; classes.json's sha256 `expected`, CLASSES_AS_LOCKED_SHA256 by default) copied, the same bytes, to
+    classes_as_locked.json and writeup_as_locked.json; on every later run classes_as_locked.json's sha256 checked.
+    Returns that sha256."""
+    expected = expected or CLASSES_AS_LOCKED_SHA256
+    d = out_dir()
+    kept = d / AS_LOCKED_FILES['classes.json']
+    if not kept.exists():
+        src = d / 'classes.json'
+        if not src.exists() or _sha256_file(src) != expected:
+            raise RuntimeError(f'{src} is not classes.json as scored at a52e889 (sha256 {expected}): the score as '
+                               'locked cannot be kept')
+        for a, b in AS_LOCKED_FILES.items():
+            if not (d / a).exists():
+                raise RuntimeError(f'{d / a} is missing: the score as locked cannot be kept')
+        for a, b in AS_LOCKED_FILES.items():
+            _copy_bytes(d / a, d / b)
+    sha = _sha256_file(kept)
+    if sha != expected:
+        raise RuntimeError(f'{kept} has sha256 {sha}, not {expected}')
+    return sha
 
 
 # ---------------------------------------------------------------------------
@@ -1043,21 +1280,30 @@ def model_arrays(parts: pd.DataFrame, setting: str, pulse: str, half: str, side:
 # the references of a direction and the draws
 
 DIRECTION_HALVES: Dict[str, Tuple[str, str]] = {'record': ('fit', 'held'), 'exchanged': ('held', 'fit')}
-# the draws: 'within' of record (OPEN_POINTS resamples); beside, no class: 'reference' (the same draws of the reference
-# half, the perfect view fixed at the other half's measured mean: E143's rule that a resample changes the reference
-# only, the perfect view taken as a prediction) and 'e143' (E143's own draws split by position)
+# the draws: 'within' of record by the lock (OPEN_POINTS resamples), "as locked" under amendment a1; 'reference' (the
+# same draws of the reference half, the perfect view fixed at the other half's measured mean: E143's rule that a
+# resample changes the reference only) beside by the lock, of record under amendment a1; 'e143' (E143's own draws
+# split by position) beside, a description only
 DRAWS: Tuple[str, ...] = ('within', 'reference', 'e143')
 DRAW_WORDS: Dict[str, str] = {
-    'within': 'both halves resampled, each within itself (of record)',
-    'reference': "only the reference half resampled, the perfect view the other half's measured mean (beside)",
-    'e143': "E143's own draws of all the flies, split by position (beside; a fly may fall in both halves)",
+    'within': 'both halves resampled, each within itself',
+    'reference': "only the reference half resampled, the perfect view the other half's measured mean",
+    'e143': "E143's own draws of all the flies, split by position (a fly may fall in both halves)",
 }
+
+
+def draw_roles(lock: Mapping) -> Dict[str, str]:
+    """Each draw's role under the lock: 'of record', 'as locked' (the lock's draws under amendment a1) or 'beside'."""
+    rec = draws_of_record(lock)
+    return {k: ('of record' if k == rec else 'as locked' if (k == 'within' and has_a1(lock)) else 'beside')
+            for k in DRAWS}
 
 
 def megamat_draws(sides: Mapping[str, Side], kind: str = 'within') -> Dict[str, Dict[str, np.ndarray]]:
     """Per stage, per half ('fit', 'held'), references x flies weights: the resamples and the unresampled half last.
-    'within' (of record): `within_half_draws`; 'e143' (beside): E143's own draws (`E143.resamples` on its lock, the flies
-    in its order checked against the side's) split by E136's positions."""
+    'within' and 'reference': `within_half_draws` (under 'reference' the perfect view's weights are then fixed by
+    `direction_means`); 'e143': E143's own draws (`E143.resamples` on its lock, the flies in its order checked against
+    the side's) split by E136's positions."""
     key = ('draws', kind)
     if key in _C:
         return _C[key]
@@ -1238,12 +1484,16 @@ def require_step0() -> dict:
 
 def part_a(log=print) -> dict:
     """Part A: for each setting at each pulse, direction and draws, the 15 sets' falls on the split and through the
-    resamples (part_a.csv), with the stage values on the split (part_a_stages.csv)."""
+    resamples, with their median and SD over the resamples (part_a.csv; the columns it had at a52e889 asserted
+    unchanged before it is replaced), the stage values on the split (part_a_stages.csv) and where each draw centers
+    (part_a_lean.csv: the setting's and the perfect view's megamat stage error, on the split and at the median)."""
     lock = require_lock()
+    if has_a1(lock):
+        keep_as_locked()
     require_step0()
     parts, sides = load_megamat()
     sets = stage_sets()
-    rows, srows = [], []
+    rows, srows, lean = [], [], []
     for kind in DRAWS:
         W = megamat_draws(sides, kind)
         for s in SETTINGS:
@@ -1256,19 +1506,32 @@ def part_a(log=print) -> dict:
                         srows.append(dict(setting=s, pulse=p, direction=d, megamat=float(base[-1]),
                                           **{st: float(E[st][-1].mean()) for st in STAGES},
                                           **{f'perfect_{st}': float(P[st][-1]) for st in STAGES}))
+                    lean.append(dict(draws=kind, setting=s, pulse=p, direction=d,
+                                     **lean_row(base, megamat_of(P))))
                     for st_set in sets:
                         lab = set_label(st_set)
                         f = falls[lab].to_numpy()
                         lo, hi = interval(f)
                         sh = share_beyond(f)
+                        med, sd = median_sd(f)
                         rows.append(dict(draws=kind, setting=s, pulse=p, direction=d, set=lab, size=len(st_set),
                                          megamat=float(base[-1]), megamat_perfect=float(base[-1] - f[-1]),
                                          fall=float(f[-1]), share=sh, lo=lo, hi=hi, passes=passes(sh),
-                                         beyond_on_split=bool(f[-1] > BAR)))
+                                         beyond_on_split=bool(f[-1] > BAR), median=med, sd=sd))
         log(f'E197 part A: {kind} draws done')
     a = pd.DataFrame(rows)
+    old = out_dir() / 'part_a.csv'
+    if old.exists():
+        txt = old.read_text()
+        if txt.split('\n', 1)[0] == ','.join(PART_A_COLUMNS_AS_LOCKED) and _sha256_file(old) != PART_A_AS_LOCKED_SHA256:
+            raise RuntimeError(f'{old} has the columns of a52e889 but not its file (sha256 {PART_A_AS_LOCKED_SHA256})')
+        if not same_columns_as_locked(a, txt):
+            raise RuntimeError(f"{old}: the columns it had at a52e889 would change; not replaced")
+        log(f'E197 part A: the columns of {old.name} as at a52e889 are unchanged (it had sha256 '
+            f'{_sha256_file(old)}; a52e889\'s {PART_A_AS_LOCKED_SHA256})')
     _write_csv(a, 'part_a.csv')
     _write_csv(pd.DataFrame(srows), 'part_a_stages.csv')
+    _write_csv(pd.DataFrame(lean), 'part_a_lean.csv')
     provenance('a', lock)
     return dict(n=len(a))
 
@@ -1620,33 +1883,44 @@ def part_d(log=print) -> dict:
 # ---------------------------------------------------------------------------
 # the score: the classes and the letters
 
-def set_records(a: pd.DataFrame, setting: str, pulse: str) -> Dict[str, dict]:
+def set_records(a: pd.DataFrame, setting: str, pulse: str, draws: str = 'within') -> Dict[str, dict]:
     """Per set (label) of one setting at one pulse: the record direction's and the exchanged direction's fall, share
-    and pass under the draws of record, the near-tie (the directions disagree), the pass the letters read (both
-    directions: a near-tie turns no letter), and the beside draws' shares."""
+    and pass under the draws of record (`draws`: 'within' by the lock, 'reference' under amendment a1), the near-tie
+    (the directions disagree), the pass the letters read (both directions), `no_pass` (neither direction passes), and
+    the other two draws' shares beside."""
     out = {}
     x = a[(a.setting == setting) & (a.pulse == pulse)]
     for lab in dict.fromkeys(x['set']):
         y = x[x['set'] == lab]
 
-        def one(draws, d):
-            r = y[(y.draws == draws) & (y.direction == d)].iloc[0]
+        def one(dr, d):
+            r = y[(y.draws == dr) & (y.direction == d)].iloc[0]
             return dict(fall=float(r.fall), share=float(r.share), lo=float(r.lo), hi=float(r.hi),
                         passes=bool(r.passes), beyond_on_split=bool(r.beyond_on_split),
-                        megamat=float(r.megamat), megamat_perfect=float(r.megamat_perfect))
-        rec, exc = one('within', 'record'), one('within', 'exchanged')
-        out[lab] = dict(size=int(y['size'].iloc[0]), record=rec, exchanged=exc,
+                        megamat=float(r.megamat), megamat_perfect=float(r.megamat_perfect),
+                        **{k: float(r[k]) for k in ('median', 'sd') if k in r.index})
+        rec, exc = one(draws, 'record'), one(draws, 'exchanged')
+        out[lab] = dict(size=int(y['size'].iloc[0]), draws=draws, record=rec, exchanged=exc,
                         near_tie=bool(rec['passes'] != exc['passes']),
                         passes=bool(rec['passes'] and exc['passes']),
-                        beside={dr: {d: one(dr, d)['share'] for d in DIRECTIONS} for dr in DRAWS if dr != 'within'})
+                        no_pass=bool(not rec['passes'] and not exc['passes']),
+                        beside={dr: {d: one(dr, d)['share'] for d in DIRECTIONS} for dr in DRAWS if dr != draws})
     return out
 
 
 def part_score(log=print) -> dict:
     """The classes and the letters under the committed lock (classes.json): per setting, pulse and set the pass of
     record, the exchanged direction and the near-ties; the entries; the rooms; the features; the letters, each read by
-    itself ((z) alone where step 0 fails)."""
+    itself ((z) alone where step 0 fails).
+
+    Under amendment a1 the score as locked is kept first (`keep_as_locked`); the sets and the entries are read on the
+    draws of record ('reference'), the letters as ruled (`outcome_letters` with `a1`), and the letters as locked are
+    recomputed by the lock's readings ('within', the locked room) and asserted equal to classes_as_locked.json's."""
     lock = require_lock()
+    a1 = has_a1(lock)
+    if a1:
+        keep_as_locked()
+    draws = draws_of_record(lock)
     s0 = json.loads((out_dir() / 'step0.json').read_text())
     base = dict(lock_sha256=lock['sha256'], time=_now(), host=_host(), **_commits())
     if not s0.get('identity'):
@@ -1659,11 +1933,11 @@ def part_score(log=print) -> dict:
     b = pd.read_csv(out_dir() / 'part_b.csv')
     rooms = pd.read_csv(out_dir() / 'part_c_rooms.csv')
     d = pd.read_csv(out_dir() / 'part_d.csv')
-    sets = {f'{s}@{p}': set_records(a, s, p) for s in SETTINGS for p in PULSES}
+    sets = {f'{s}@{p}': set_records(a, s, p, draws) for s in SETTINGS for p in PULSES}
     near_ties = [dict(row=k, set=lab, record=v['record']['share'], exchanged=v['exchanged']['share'],
                       passes_record=v['record']['passes'], passes_exchanged=v['exchanged']['passes'])
                  for k, sv in sets.items() for lab, v in sv.items() if v['near_tie']]
-    br = b[b.draws == 'within']
+    br = b[b.draws == draws]
     entries = {}
     for s in SETTINGS:
         for p in PULSES:
@@ -1692,8 +1966,10 @@ def part_score(log=print) -> dict:
             halves={str(r.half): dict(error=float(r.error), fitted=float(r.fitted), random_q=float(r.random_q),
                                       below_fitted=bool(r.below_fitted), below_random=bool(r.below_random))
                     for r in g.itertuples()})
-    letters = outcome_letters(True, sets['fitted@half'], sets['fitted@flies'],
-                              {k: v['room'] for k, v in room_rec.items()}, nearer)
+    locked_rooms = {k: v['room'] for k, v in room_rec.items()}
+    letters = outcome_letters(True, sets['fitted@half'], sets['fitted@flies'], locked_rooms, nearer, a1=a1,
+                              rooms_like_for_like={k: (v['room_like_for_like'], v['room_like_for_like_exchanged'])
+                                                   for k, v in room_rec.items()})
     singles = [set_label((s,)) for s in STAGES]
     pairs = [set_label(p) for p in itertools.combinations(STAGES, 2)]
     detail = dict(
@@ -1710,15 +1986,32 @@ def part_score(log=print) -> dict:
                                for s in SETTINGS for p in PULSES}),
         d=room_rec.get('validation2/k'),
         e=nearer.get('validation2/k'))
+    if a1:
+        for k in ('a', 'b'):
+            detail[k]['no_pass'] = [x for x in detail[k]['sets'] if sets['fitted@half'][x]['no_pass']]
+        detail['b']['beyond_on_split_exchanged'] = [k for k in pairs
+                                                    if sets['fitted@half'][k]['exchanged']['beyond_on_split']]
     rec = dict(base, letters=letters, detail=detail, sets=sets, near_ties=near_ties, entries=entries, rooms=room_rec,
                nearer=nearer, step0=dict(identity=True, quoted_max_abs_diff=s0['quoted_max_abs_diff'],
                                          path_max_abs_diff=s0['path_max_abs_diff']),
                reading_of_letters=("a set or entry passes for the letters when it passes in both directions; one "
                                    "that passes in one direction only is a near-tie, named, and turns no letter "
                                    "(OPEN_POINTS exchanged)"))
+    if a1:
+        locked = outcome_letters(True, set_records(a, 'fitted', HALF, 'within'),
+                                 set_records(a, 'fitted', FLIES, 'within'), locked_rooms, nearer)
+        kept = json.loads((out_dir() / AS_LOCKED_FILES['classes.json']).read_text())['letters']
+        if locked != kept:
+            raise RuntimeError(f'the letters as locked, recomputed, are {locked}, not classes_as_locked.json\'s {kept}')
+        am = lock[f'{AMENDMENT_PREFIX}{A1_ID}']
+        rec.update(amendment=dict(id=am['id'], provenance=am['provenance'], note=am['note'],
+                                  lock_file_sha256=_sha256_file(LOCK_COPY) if LOCK_COPY.exists() else None),
+                   draws_of_record=draws, letters_as_locked=locked, reading_of_letters=A1_READING_OF_LETTERS)
     _write_json(out_dir() / 'classes.json', rec)
     provenance('score', lock)
-    log(f"E197 score: letters given {letters['given']}; near-ties {len(near_ties)}")
+    log(f"E197 score: letters given {letters['given']}"
+        + (f" (as locked {rec['letters_as_locked']['given']}); near-ties by letter {letters['near_ties']}" if a1
+           else f'; near-ties {len(near_ties)}'))
     return rec
 
 
@@ -1731,8 +2024,16 @@ WRITEUP_JSON = 'writeup.json'
 def part_writeup(log=print) -> dict:
     """The note's tables from the score of record (writeup.json, writeup_part_a.csv, writeup_part_c.csv,
     writeup_part_d.csv): the stage table, part A's singles, pairs and all four per setting and pulse, part B's listed
-    entries, part C's panels, part D's features, the letters."""
+    entries, part C's panels, part D's features, the letters.
+
+    Under amendment a1 (the score as locked kept first): writeup_part_a.csv has the shares of record ('reference'),
+    the locked shares beside ('as_locked', the 'within' draws), E143's draws by position beside, and each set's class
+    ('yes', 'near-tie', 'no'); writeup_part_c.csv the fitted model against each half with both like-for-like rooms and
+    the locked room; writeup.json the letters as ruled and as locked."""
     lock = require_lock()
+    a1 = has_a1(lock)
+    if a1:
+        keep_as_locked()
     cl = json.loads((out_dir() / 'classes.json').read_text())
     s0 = json.loads((out_dir() / 'step0.json').read_text())
     q = pd.read_csv(out_dir() / 'step0_quoted.csv')
@@ -1740,24 +2041,37 @@ def part_writeup(log=print) -> dict:
     for row in ['flies'] + [f'{s}@{p}' for p in PULSES for s in SETTINGS]:
         x = q[q.row == row].set_index('value')
         stage_rows.append(dict(row=row, **{k: float(x.loc[k, 'saved']) for k in (*STAGES, 'stage')}))
-    a = pd.read_csv(out_dir() / 'part_a.csv')
+    roles = draw_roles(lock)
+    names = {k: ('as_locked' if r == 'as locked' else k) for k, r in roles.items()}
     wa = []
     for s in SETTINGS:
         for p in PULSES:
             for lab, v in cl['sets'][f'{s}@{p}'].items():
-                wa.append(dict(setting=s, pulse=p, set=lab, size=v['size'], megamat=v['record']['megamat'],
-                               megamat_perfect=v['record']['megamat_perfect'], fall=v['record']['fall'],
-                               share=v['record']['share'], lo=v['record']['lo'], hi=v['record']['hi'],
-                               fall_exchanged=v['exchanged']['fall'], share_exchanged=v['exchanged']['share'],
-                               share_reference=v['beside']['reference']['record'],
-                               share_reference_exchanged=v['beside']['reference']['exchanged'],
-                               share_e143=v['beside']['e143']['record'],
-                               passes=v['passes'], near_tie=v['near_tie']))
+                row = dict(setting=s, pulse=p, set=lab, size=v['size'], megamat=v['record']['megamat'],
+                           megamat_perfect=v['record']['megamat_perfect'], fall=v['record']['fall'],
+                           share=v['record']['share'], lo=v['record']['lo'], hi=v['record']['hi'],
+                           fall_exchanged=v['exchanged']['fall'], share_exchanged=v['exchanged']['share'])
+                if a1:
+                    row.update(median=v['record'].get('median'), sd=v['record'].get('sd'),
+                               median_exchanged=v['exchanged'].get('median'), sd_exchanged=v['exchanged'].get('sd'))
+                for dr, sh in v['beside'].items():
+                    row[f'share_{names[dr]}'] = sh['record']
+                    row[f'share_{names[dr]}_exchanged'] = sh['exchanged']
+                row.update(passes=v['passes'], near_tie=v['near_tie'])
+                if a1:
+                    row['class'] = 'yes' if v['passes'] else 'near-tie' if v['near_tie'] else 'no'
+                wa.append(row)
     wa = pd.DataFrame(wa)
     c = pd.read_csv(out_dir() / 'part_c.csv')
     wc = c.pivot_table(index='key', columns=['row', 'against'], values='value', aggfunc='first')
     wc.columns = [f'{r}_{h}' for r, h in wc.columns]
     wc = wc.reindex(list(PANEL_KEYS)).reset_index()
+    if a1:
+        rm = pd.read_csv(out_dir() / 'part_c_rooms.csv').set_index('key')
+        wc['spread'] = wc.key.map(rm['spread'])
+        wc['room_second'] = wc.key.map(rm['room_like_for_like'])
+        wc['room_first'] = wc.key.map(rm['room_like_for_like_exchanged'])
+        wc['room_as_locked'] = wc.key.map(rm['room'])
     d = pd.read_csv(out_dir() / 'part_d.csv')
     _write_csv(wa, 'writeup_part_a.csv')
     _write_csv(wc, 'writeup_part_c.csv')
@@ -1769,15 +2083,22 @@ def part_writeup(log=print) -> dict:
                letters=cl['letters'], detail=cl['detail'], entries=cl['entries'], rooms=cl['rooms'],
                near_ties=cl['near_ties'], part_d_lines=pd.read_csv(out_dir() / 'part_d_lines.csv').to_dict('records'),
                part_d_random=pd.read_csv(out_dir() / 'part_d_random.csv').to_dict('records'),
-               draws=DRAW_WORDS)
+               draws={k: f'{w} ({roles[k]})' for k, w in DRAW_WORDS.items()})
+    if a1:
+        lean = out_dir() / 'part_a_lean.csv'
+        rec.update(amendment=cl.get('amendment'), draws_of_record=cl.get('draws_of_record'),
+                   letters_as_ruled=cl['letters'], letters_as_locked=cl.get('letters_as_locked'),
+                   reading_of_letters=cl.get('reading_of_letters'),
+                   part_a_lean=pd.read_csv(lean).to_dict('records') if lean.exists() else None)
     _write_json(out_dir() / WRITEUP_JSON, rec)
     provenance('writeup', lock)
     log(f'E197 write-up tables written ({len(wa)} part A rows)')
     return rec
 
 
-PARTS: Dict[str, object] = {'lock': make_lock, 'step0': part_step0, 'read': part_read, 'a': part_a, 'b': part_b,
-                             'c': part_c, 'd': part_d, 'score': part_score, 'writeup': part_writeup}
+PARTS: Dict[str, object] = {'lock': make_lock, 'amend-a1': part_amend_a1, 'step0': part_step0, 'read': part_read,
+                             'a': part_a, 'b': part_b, 'c': part_c, 'd': part_d, 'score': part_score,
+                             'writeup': part_writeup}
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
