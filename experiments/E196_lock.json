@@ -1,16 +1,804 @@
 {
  "experiment": "E196_input_pulse_windows",
- "status": "draft (skeleton): not a lock of record; its open points go to a planner before Part I",
+ "status": "draft",
  "script": "experiments/E196_input_pulse_windows.py",
+ "canonical_name": "the megamat ORN terminals and PN dendrites over the pulse, with the saved models on each window's measured input",
  "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-21 10:36",
+ "entry": "experiment_priorities.md item E196 (planned by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-21 10:36; moved in and claimed by hal 2026-12-21 10:54 on Tom's word of about 10:33, \"plan some new experiments and get all the hosts going please\")",
  "spec_note": "notes/E196_to_E199_entries_planner.md",
- "inventory": null,
- "readable": null,
- "definitions": {},
- "classes": {},
- "outcomes": {},
- "identity_tolerance": null,
- "halves": null,
- "budget": {"model_reads_max": 24},
- "open_points": []
+ "traces_allowed": {
+  "allowed": false,
+  "words": null,
+  "when": null
+ },
+ "definitions": {
+  "recordings": "the flies of the stage populations orn__megamat__wild_type and pn_dendrite__megamat__wild_type (the ORN population is olfdb dataset 1, equal to al_analysis's pebbled table that the queue's ORN reading uses; the dendrites al_analysis's GH146 table of data/sent_to_remy/2023-10-29); each fly's megamat recordings the folders of Tom/2p_data/analysis_intermediates/<date>/<fly> whose names start with 'megamat' (megamat1 with 10 odors and megamat2 with 7); the trace file best_plane_traces.parquet (each ROI's trace on its best plane, the traces al_analysis's ij_trial_df is computed from)",
+  "sample_times": "the plane's frame time: hong2p's volume time (thor.get_frame_times: the mean of the mid-times of the volume's non-flyback Frame Out pulses in ThorSync) plus (z - (Z - 1) / 2) frame periods, the frame period the median interval of the Frame Out onsets in the recording's block (checked uniform); z the plane of the ROI's best-plane mask; the onset the valve command's rise (ThorSync's olfDispPin above 4.5 V, hong2p's threshold) inside the block, matched in order to the trials; beside, the time of the ROI's centroid row within its frame",
+  "early_late": "a sample is inside the pulse where its frame's mid-time t after the valve's onset has 0 <= t < the trial's valve-open time (olfDispPin's fall minus its rise); 'early' the first such sample, 'late' the second; beside, the count with the whole frame inside (t - half a frame period >= 0 and t + half a frame period <= the valve-open time)",
+  "readable": "two samples in the pulse for every glomerulus, with times known to 0.2 s, in at least six ORN flies and five dendrite flies",
+  "measures": "by E179's reader: responders kept late over early, the form index on thirds by early response, strength by odor in each window, and each odor's late over early against the boutons' and the claws' (E173); the indicator's decay from the samples after the odor ends",
+  "pooled_course": "a time course pooled over glomeruli by sample time, in bins of 0.25 s (beside)"
+ },
+ "criterion": 2.0,
+ "kept_made": 0.84,
+ "kept_not_before": 0.9,
+ "classes": {
+  "made": "made before the calyx at this stage: on both halves the form index over 1, named by its plant, and responders kept 0.84 or less",
+  "not_before": "not before the calyx: on both halves 0.90 or more of the responders kept",
+  "other_form": "a fall of another form: on both halves responders kept 0.84 or less, with the index under 1 on both, or over 1 on both and not named by its plant",
+  "near_tie": "a near-tie: the halves disagree, or responders kept lies between 0.84 and 0.90; named, turns no letter",
+  "not_read": "not read: a half's reading is not finite"
+ },
+ "outcomes": {
+  "z": "Not readable, or the identity fails. It stops.",
+  "a": "The fall and its form are at the PN dendrites.",
+  "b": "They are at the ORN terminals already.",
+  "c": "Not before the calyx.",
+  "d": "A fall of another form before the calyx.",
+  "e": "The window inputs make the fall, or a part of it."
+ },
+ "chances": {
+  "z": "1 in 4",
+  "a": "1 in 4",
+  "b": "1 in 8",
+  "c": "1 in 4",
+  "d": "1 in 4",
+  "e": "1 in 2 if step 2 runs"
+ },
+ "outcome_order": [
+  "z",
+  "a",
+  "c",
+  "d"
+ ],
+ "beside": [
+  "b",
+  "e"
+ ],
+ "flies": {
+  "orn": {
+   "flies": [
+    "2023-04-22/2",
+    "2023-04-22/3",
+    "2023-04-26/2",
+    "2023-04-26/3",
+    "2023-05-08/1",
+    "2023-05-08/3",
+    "2023-05-09/1",
+    "2023-05-10/1",
+    "2023-06-22/1"
+   ],
+   "halves": {
+    "fit": [
+     "2023-04-26/2",
+     "2023-05-08/1",
+     "2023-05-08/3",
+     "2023-05-09/1"
+    ],
+    "held": [
+     "2023-04-22/2",
+     "2023-04-22/3",
+     "2023-04-26/3",
+     "2023-05-10/1",
+     "2023-06-22/1"
+    ]
+   }
+  },
+  "pn_dendrite": {
+   "flies": [
+    "2023-06-22/2",
+    "2023-06-23/1",
+    "2023-06-24/1",
+    "2023-07-19/1",
+    "2023-07-19/2",
+    "2023-07-28/1",
+    "2023-07-28/2"
+   ],
+   "halves": {
+    "fit": [
+     "2023-06-24/1",
+     "2023-07-19/1",
+     "2023-07-19/2"
+    ],
+    "held": [
+     "2023-06-22/2",
+     "2023-06-23/1",
+     "2023-07-28/1",
+     "2023-07-28/2"
+    ]
+   }
+  }
+ },
+ "seeds": {
+  "boot": 0,
+  "half": 0,
+  "planted": 0,
+  "n_boot": 1000,
+  "ci": 0.9
+ },
+ "planted": {
+  "forms": [
+   "scaling",
+   "compression",
+   "subtraction"
+  ],
+  "n_draws": 20,
+  "named_min": 18,
+  "target": 0.6782519427728274,
+  "target_source": "results/E173_stage_windows/part_change_summary.csv (criterion stage, pn_bouton)"
+ },
+ "downstream": {
+  "pn_bouton": {
+   "late_over_early": 0.6782519427728274,
+   "lo": 0.6249540530143217,
+   "hi": 0.7319847573071634
+  },
+  "kc_claw": {
+   "late_over_early": 0.5048988170272599,
+   "lo": 0.45636379276248984,
+   "hi": 0.5780048788396354
+  }
+ },
+ "identity_tables": {
+  "orn_population": {
+   "stage": "orn",
+   "source": "data/stage_populations/sources/gh146/pebbled_ij_certain-roi_stats.p (al_analysis's sent_to_remy/2023-10-29)",
+   "kind": "pebbled",
+   "stat": "mean"
+  },
+  "pn_dendrite_population": {
+   "stage": "pn_dendrite",
+   "kind": "GH146",
+   "stat": "mean",
+   "source": "data/stage_populations/sources/gh146/GH146_ij_certain-roi_stats.p (al_analysis's sent_to_remy/2023-10-29)"
+  },
+  "orn_model_input": {
+   "stage": "orn",
+   "kind": "model_input",
+   "stat": "maxabs",
+   "source": "pyolfsysm's data/internal/for_dff_to_spiking_fn/ij_certain-roi_stats.p (megamat)"
+  }
+ },
+ "identity_tolerance": 1e-06,
+ "step2": {
+  "bases": [
+   "A1",
+   "F"
+  ],
+  "base_words": {
+   "F": "the unrefitted family (E171's base F)",
+   "A1": "the fitted model (E136's A1 at its fitted point, E171's base A1)"
+  },
+  "wirings": [
+   "real",
+   "M1"
+  ],
+  "inputs": [
+   "record",
+   "early",
+   "late"
+  ],
+  "pulse": "the half-second pulse (the bases' saved megamat runs)",
+  "budget": 24,
+  "reads": [
+   {
+    "tag": "A1_record_megamat_real",
+    "base": "A1",
+    "window": "record",
+    "wiring": "real",
+    "panel": "megamat",
+    "imposed": false,
+    "kind": "identity",
+    "order": 0
+   },
+   {
+    "tag": "A1_early_megamat_real",
+    "base": "A1",
+    "window": "early",
+    "wiring": "real",
+    "panel": "megamat",
+    "imposed": false,
+    "kind": "read",
+    "order": 1
+   },
+   {
+    "tag": "A1_late_megamat_real",
+    "base": "A1",
+    "window": "late",
+    "wiring": "real",
+    "panel": "megamat",
+    "imposed": false,
+    "kind": "read",
+    "order": 2
+   },
+   {
+    "tag": "F_record_megamat_real",
+    "base": "F",
+    "window": "record",
+    "wiring": "real",
+    "panel": "megamat",
+    "imposed": false,
+    "kind": "identity",
+    "order": 3
+   },
+   {
+    "tag": "F_early_megamat_real",
+    "base": "F",
+    "window": "early",
+    "wiring": "real",
+    "panel": "megamat",
+    "imposed": false,
+    "kind": "read",
+    "order": 4
+   },
+   {
+    "tag": "F_late_megamat_real",
+    "base": "F",
+    "window": "late",
+    "wiring": "real",
+    "panel": "megamat",
+    "imposed": false,
+    "kind": "read",
+    "order": 5
+   },
+   {
+    "tag": "A1_record_megamat_M1",
+    "base": "A1",
+    "window": "record",
+    "wiring": "M1",
+    "panel": "megamat",
+    "imposed": false,
+    "kind": "identity",
+    "order": 6
+   },
+   {
+    "tag": "A1_early_megamat_M1",
+    "base": "A1",
+    "window": "early",
+    "wiring": "M1",
+    "panel": "megamat",
+    "imposed": false,
+    "kind": "read",
+    "order": 7
+   },
+   {
+    "tag": "A1_late_megamat_M1",
+    "base": "A1",
+    "window": "late",
+    "wiring": "M1",
+    "panel": "megamat",
+    "imposed": false,
+    "kind": "read",
+    "order": 8
+   },
+   {
+    "tag": "F_record_megamat_M1",
+    "base": "F",
+    "window": "record",
+    "wiring": "M1",
+    "panel": "megamat",
+    "imposed": false,
+    "kind": "identity",
+    "order": 9
+   },
+   {
+    "tag": "F_early_megamat_M1",
+    "base": "F",
+    "window": "early",
+    "wiring": "M1",
+    "panel": "megamat",
+    "imposed": false,
+    "kind": "read",
+    "order": 10
+   },
+   {
+    "tag": "F_late_megamat_M1",
+    "base": "F",
+    "window": "late",
+    "wiring": "M1",
+    "panel": "megamat",
+    "imposed": false,
+    "kind": "read",
+    "order": 11
+   },
+   {
+    "tag": "A1_imposed_record_megamat_real",
+    "base": "A1",
+    "window": "record",
+    "wiring": "real",
+    "panel": "megamat",
+    "imposed": true,
+    "kind": "identity",
+    "order": 12
+   },
+   {
+    "tag": "A1_imposed_early_megamat_real",
+    "base": "A1",
+    "window": "early",
+    "wiring": "real",
+    "panel": "megamat",
+    "imposed": true,
+    "kind": "read",
+    "order": 13
+   },
+   {
+    "tag": "A1_imposed_late_megamat_real",
+    "base": "A1",
+    "window": "late",
+    "wiring": "real",
+    "panel": "megamat",
+    "imposed": true,
+    "kind": "read",
+    "order": 14
+   },
+   {
+    "tag": "A1_imposed_record_megamat_M1",
+    "base": "A1",
+    "window": "record",
+    "wiring": "M1",
+    "panel": "megamat",
+    "imposed": true,
+    "kind": "identity",
+    "order": 15
+   },
+   {
+    "tag": "A1_imposed_early_megamat_M1",
+    "base": "A1",
+    "window": "early",
+    "wiring": "M1",
+    "panel": "megamat",
+    "imposed": true,
+    "kind": "read",
+    "order": 16
+   },
+   {
+    "tag": "A1_imposed_late_megamat_M1",
+    "base": "A1",
+    "window": "late",
+    "wiring": "M1",
+    "panel": "megamat",
+    "imposed": true,
+    "kind": "read",
+    "order": 17
+   }
+  ]
+ },
+ "inventory": {
+  "files": {
+   "inventory_recordings.csv": "<shared>/results/E196_input_pulse_windows/inventory_recordings.csv",
+   "inventory_samples.csv": "<shared>/results/E196_input_pulse_windows/inventory_samples.csv",
+   "inventory_flies.csv": "<shared>/results/E196_input_pulse_windows/inventory_flies.csv",
+   "inventory_bins.csv": "<shared>/results/E196_input_pulse_windows/inventory_bins.csv"
+  },
+  "verdict": {
+   "readable_flies": {
+    "orn": 8,
+    "pn_dendrite": 0
+   },
+   "min_flies": {
+    "orn": 6,
+    "pn_dendrite": 5
+   },
+   "by_stage": {
+    "orn": true,
+    "pn_dendrite": false
+   },
+   "readable": false,
+   "readable_flies_per_pair": {
+    "orn": 8,
+    "pn_dendrite": 0
+   },
+   "by_stage_per_pair": {
+    "orn": true,
+    "pn_dendrite": false
+   },
+   "readable_per_pair": false
+  },
+  "summary": {
+   "orn": {
+    "flies": [
+     "2023-04-22/2",
+     "2023-04-22/3",
+     "2023-04-26/2",
+     "2023-04-26/3",
+     "2023-05-08/1",
+     "2023-05-08/3",
+     "2023-05-09/1",
+     "2023-05-10/1",
+     "2023-06-22/1"
+    ],
+    "readable_flies": [
+     "2023-04-22/2",
+     "2023-04-22/3",
+     "2023-04-26/2",
+     "2023-04-26/3",
+     "2023-05-08/1",
+     "2023-05-08/3",
+     "2023-05-09/1",
+     "2023-05-10/1"
+    ],
+    "recordings": 18,
+    "recordings_with_error": 0,
+    "frame_rate": [
+     "6.016"
+    ],
+    "planes": [
+     "7",
+     "8",
+     "9"
+    ],
+    "flyback": [
+     "1"
+    ],
+    "volume_period_s": [
+     "1.3297872340425532",
+     "1.4960106382978724",
+     "1.6622340425531914"
+    ],
+    "pulse_s": [
+     "3.0"
+    ],
+    "pre_s": [
+     "7.0"
+    ],
+    "valve_open_s": [
+     2.9950671500000112,
+     2.995333800000026
+    ],
+    "times_known": 18,
+    "t_early": [
+     0.0004951999999889267,
+     0.7139702968749759,
+     1.6529921222222015
+    ],
+    "t_late": [
+     1.3302431642857027,
+     2.1329366857142986,
+     2.991900775000005
+    ],
+    "late_margin_s": [
+     0.0032330250000143224,
+     0.8621971142857774,
+     1.6649239357142989
+    ],
+    "share_two_in_pulse": 0.9658290500666286,
+    "share_whole_frames": 0.909147154007234,
+    "share_lab_volumes": 0.8048258138206739,
+    "by_plane": {
+     "0": {
+      "entries": 3303,
+      "two_in_pulse": 0.9724492885255828
+     },
+     "1": {
+      "entries": 3066,
+      "two_in_pulse": 0.964122635355512
+     },
+     "2": {
+      "entries": 3003,
+      "two_in_pulse": 0.9333999333999334
+     },
+     "3": {
+      "entries": 2814,
+      "two_in_pulse": 0.9356787491115849
+     },
+     "4": {
+      "entries": 2757,
+      "two_in_pulse": 0.9680812477330432
+     },
+     "5": {
+      "entries": 2364,
+      "two_in_pulse": 0.9822335025380711
+     },
+     "6": {
+      "entries": 2490,
+      "two_in_pulse": 0.9975903614457832
+     },
+     "7": {
+      "entries": 1011,
+      "two_in_pulse": 1.0
+     },
+     "8": {
+      "entries": 204,
+      "two_in_pulse": 1.0
+     }
+    }
+   },
+   "pn_dendrite": {
+    "flies": [
+     "2023-06-22/2",
+     "2023-06-23/1",
+     "2023-06-24/1",
+     "2023-07-19/1",
+     "2023-07-19/2",
+     "2023-07-28/1",
+     "2023-07-28/2"
+    ],
+    "readable_flies": [],
+    "recordings": 14,
+    "recordings_with_error": 0,
+    "frame_rate": [
+     "6.016"
+    ],
+    "planes": [
+     "9"
+    ],
+    "flyback": [
+     "1"
+    ],
+    "volume_period_s": [
+     "1.6622340425531914"
+    ],
+    "pulse_s": [
+     "3.0"
+    ],
+    "pre_s": [
+     "7.0"
+    ],
+    "valve_open_s": [
+     2.9951337499999795,
+     2.995333799999912
+    ],
+    "times_known": 14,
+    "t_early": [
+     0.001109138888864436,
+     0.8241638611111259,
+     1.6619727166666465
+    ],
+    "t_late": [
+     1.6633021638888863,
+     2.2148914000001696,
+     2.9951967472221668
+    ],
+    "late_margin_s": [
+     0.00010370277777838055,
+     0.7802756999998337,
+     1.3318982861111408
+    ],
+    "share_two_in_pulse": 0.7499346405228758,
+    "share_whole_frames": 0.633921568627451,
+    "share_lab_volumes": 0.5803921568627451,
+    "by_plane": {
+     "0": {
+      "entries": 1650,
+      "two_in_pulse": 0.7515151515151515
+     },
+     "1": {
+      "entries": 2070,
+      "two_in_pulse": 0.6004830917874396
+     },
+     "2": {
+      "entries": 2223,
+      "two_in_pulse": 0.6045883940620783
+     },
+     "3": {
+      "entries": 2043,
+      "two_in_pulse": 0.6138032305433186
+     },
+     "4": {
+      "entries": 1755,
+      "two_in_pulse": 0.7145299145299145
+     },
+     "5": {
+      "entries": 2040,
+      "two_in_pulse": 0.8406862745098039
+     },
+     "6": {
+      "entries": 1716,
+      "two_in_pulse": 0.9446386946386947
+     },
+     "7": {
+      "entries": 1344,
+      "two_in_pulse": 1.0
+     },
+     "8": {
+      "entries": 459,
+      "two_in_pulse": 1.0
+     }
+    }
+   },
+   "verdict": {
+    "readable_flies": {
+     "orn": 8,
+     "pn_dendrite": 0
+    },
+    "min_flies": {
+     "orn": 6,
+     "pn_dendrite": 5
+    },
+    "by_stage": {
+     "orn": true,
+     "pn_dendrite": false
+    },
+    "readable": false,
+    "readable_flies_per_pair": {
+     "orn": 8,
+     "pn_dendrite": 0
+    },
+    "by_stage_per_pair": {
+     "orn": true,
+     "pn_dendrite": false
+    },
+    "readable_per_pair": false
+   }
+  },
+  "made": "2026-12-21 11:21",
+  "host": "hal"
+ },
+ "open_points_step0": [
+  {
+   "id": "recordings",
+   "point": "'the recordings: megamat's nine ORN flies and seven PN-dendrite flies, as the loaders' tables name them, with the trace file of each'",
+   "chosen": "the flies of the stage populations orn__megamat__wild_type and pn_dendrite__megamat__wild_type (the ORN population is olfdb dataset 1, equal to al_analysis's pebbled table that the queue's ORN reading uses; the dendrites al_analysis's GH146 table of data/sent_to_remy/2023-10-29); each fly's megamat recordings the folders of Tom/2p_data/analysis_intermediates/<date>/<fly> whose names start with 'megamat' (megamat1 with 10 odors and megamat2 with 7); the trace file best_plane_traces.parquet (each ROI's trace on its best plane, the traces al_analysis's ij_trial_df is computed from)",
+   "why": "the planner's probe named the folders and files; the model's megamat ORN input (megamat_mean_est_spike_deltas.csv) is 'estimated from my dF/F data' with no fly list on hand, so the flies are the ORN population's, which the entry calls the loaders' nine"
+  },
+  {
+   "id": "sample_time",
+   "point": "'each glomerulus's sample time after the odor's onset, from its plane's place in the volume and the trial's frames'",
+   "chosen": "the plane's frame time: hong2p's volume time (thor.get_frame_times: the mean of the mid-times of the volume's non-flyback Frame Out pulses in ThorSync) plus (z - (Z - 1) / 2) frame periods, the frame period the median interval of the Frame Out onsets in the recording's block (checked uniform); z the plane of the ROI's best-plane mask; the onset the valve command's rise (ThorSync's olfDispPin above 4.5 V, hong2p's threshold) inside the block, matched in order to the trials; beside, the time of the ROI's centroid row within its frame",
+   "why": "the frames of a volume are scanned in plane order and the flyback frames close each volume (hong2p's get_flyback_indices), at one frame period apart"
+  },
+  {
+   "id": "in_pulse",
+   "point": "'its first and second samples inside the pulse'",
+   "chosen": "a sample is inside the pulse where its frame's mid-time t after the valve's onset has 0 <= t < the trial's valve-open time (olfDispPin's fall minus its rise); 'early' the first such sample, 'late' the second; beside, the count with the whole frame inside (t - half a frame period >= 0 and t + half a frame period <= the valve-open time)",
+   "why": "the stimulus file's 3 s is the valve command's; the frame is scanned over one frame period"
+  },
+  {
+   "id": "known_to",
+   "point": "'with times known to 0.2 s'",
+   "chosen": "a recording's sample times are known to 0.2 s where (1) its frame period, the span over which a plane's frame is scanned, is at most 0.2 s, (2) the Frame Out intervals deviate from their median by at most 1 ms in its block, (3) hong2p's trial frames from ThorSync equal the cached trial_bounding_frames.yaml and (4) the valve's onsets number the trials; otherwise the times are not known and the recording is not readable",
+   "why": "the chain from ThorSync's clock to each sample is then the one al_analysis used for the loaders' tables"
+  },
+  {
+   "id": "every_glomerulus",
+   "point": "'two samples in the pulse for every glomerulus' of a fly",
+   "chosen": "every glomerulus of the fly in the loader's table (its units), on every trial of the 17 megamat odors that the recordings hold, has two samples inside the pulse, with its ROI found by name on a plane of the recording that presented the odor; a fly is readable when all of its (glomerulus, trial) entries are; beside, each fly's share of such entries, the glomeruli that fail, and the looser reading per pair (every glomerulus and odor has two samples inside the pulse on at least one of its trials, the others left out of the windows), for a planner to choose between",
+   "why": "the entry's 'every glomerulus', read strictly; the planner's probe saw a volume of about 1.5 s, at which every trial holds two samples in a 3 s pulse, but a volume of 1.66 s (9 planes and a flyback at 6.0 frames a second) holds two on only some trials, depending on where the onset falls"
+  },
+  {
+   "id": "odor_lag",
+   "point": "the odor's arrival at the fly after the valve opens",
+   "chosen": "not read: the times are from the valve's command; ThorSync's PID line (AI/pid), which would time the odor's arrival, is not opened until the queue may read Tom's traces (hal's limit of 2026-12-21); a lag shifts every sample earlier in the odor by the same amount, and the inventory gives each sample's margin to the pulse's end",
+   "why": "the limit in force names the files step 0 may open"
+  }
+ ],
+ "open_points": [
+  {
+   "id": "identity_tables",
+   "point": "Part I: 'the lab's own window applied to the traces returns the loaders' per-trial tables'",
+   "chosen": "three tables: the ORN population's and the dendrites' sources (al_analysis's sent_to_remy/2023-10-29 pebbled and GH146 tables, made with the mean of the first two volumes, before al_analysis's switch to sign_preserving_maxabs on 2025-11-12) and the model input's dF/F (pyolfsysm's for_dff_to_spiking_fn table, sign_preserving_maxabs over two volumes, as its response_calc_params say); each by `lab_window` on best_plane_traces.parquet with the cached trial frames",
+   "why": "the stage populations read the 2023-10-29 tables and the model input the other; the traces on the NAS were extracted again in 2026 (their files are dated 2026-07-23 and 2026-08-16), so an ROI drawn again since 2023 would show here"
+  },
+  {
+   "id": "identity_tolerance",
+   "point": "'within a tolerance fixed in the lock'",
+   "chosen": "every entry of each loader's table found among the lab's window's (fly, glomerulus, odor, repeat) and within 1e-6 dF/F of it",
+   "why": "the tables hold float values of the same computation; a looser tolerance would hide a changed ROI"
+  },
+  {
+   "id": "noise_unit",
+   "point": "the unit of the early and late samples (E179's reader reads baseline-noise units at the criterion 2.0)",
+   "chosen": "each ROI's single-volume SD of the pre-odor dF/F about each trial's pre-odor mean, pooled over the recording's trials (`noise_sd`), in both windows: E173's 'one pre-odor level and one noise unit in every window'; the criterion the stage lock's 2.0; beside, the stage populations' trial-noise SD (robust_trial_sd of the lab's window)",
+   "why": "a single sample's noise is that of one volume; the stage lock's unit is the trial noise of a two-volume mean, which a single sample would exceed"
+  },
+  {
+   "id": "windows",
+   "point": "'early' and 'late' at the ORN terminals and the dendrites",
+   "chosen": "the first and the second sample inside the pulse of each glomerulus and trial (the inventory's early_volume and late_volume), so that a glomerulus's early time lies anywhere in 0 to 1.5 s and its late time 1.5 s later; the boutons' and claws' windows are 0.5 to 1 s and 2 to 3 s",
+   "why": "the entry's definition; the recordings run continuously, so the onset falls at a different place in the volume on every trial, and each pair's two samples are 1.5 s apart wherever they fall"
+  },
+  {
+   "id": "flies_read",
+   "point": "which flies step 1 reads",
+   "chosen": "the loader's flies that step 0 finds readable, under the reading of 'every glomerulus' that the planner rules (the strict one by default, READABLE_COLUMN); the halves and the resampled flies are of those; under the per-pair reading a glomerulus's trials with one sample in the pulse are left out of both windows",
+   "why": "the entry's readable flies; a fly that is not readable has samples that cannot be timed in the pulse"
+  },
+  {
+   "id": "halves",
+   "point": "'the halves of the ORN flies and of the dendrite flies'",
+   "chosen": "E136's halves (kcq.population_fit.split_halves(n, 1, 0), E179's `stage_halves`) of each stage's flies read, in sorted order: with all of them, the ORNs' 4 and 5, the dendrites' 3 and 4",
+   "why": "E179's and E173's halves"
+  },
+  {
+   "id": "resampling",
+   "point": "the intervals over resampled flies",
+   "chosen": "1000 resamples of flies with replacement, numpy default_rng(0): the ORNs' 1000 x 9 draws, then the dendrites' 1000 x 7 (E179's rule); the 90 % interval the 5th and 95th percentiles",
+   "why": "E173's and E179's rule; the classes rest on the halves, the intervals go beside"
+  },
+  {
+   "id": "classes",
+   "point": "the classes' edges",
+   "chosen": "'made' where on both halves the index is over 1 (strictly), responders kept is 0.84 or less, and the planted check names the subtraction (the form whose index is over 1) at the stage; 'not before' where both halves keep 0.90 or more; 'another form' where both halves keep 0.84 or less with the index under 1 on both, or over 1 on both and the subtraction not named; otherwise a near-tie (kept between 0.84 and 0.90 on a half, or the halves on different sides)",
+   "why": "the entry's classes, read on the halves as it says; a near-tie is named and turns no letter"
+  },
+  {
+   "id": "letter",
+   "point": "'the first of (z), (a), (c), (d) that applies; (b) and (e) beside'",
+   "chosen": "(z) where the recordings are not readable or an identity is not exact; else the dendrites' class gives (a), (c) or (d); a near-tie at the dendrites gives no letter and is named; (b) beside where the ORN terminals' class is 'made'; (e) beside from step 2's class",
+   "why": "the entry's order; the letters (a), (c) and (d) are the dendrites' classes"
+  },
+  {
+   "id": "planted_time",
+   "point": "'E179's planted scaling, compression and subtraction, through these recordings' own noise and sample times'",
+   "chosen": "each pair's planted response at a sample's time t is (1 - w) x + w form(x), with x the flies' trial-mean early response and w = t over the valve-open time, clipped to [0, 1]: the form grows through the pulse, and each sample is planted at its own time; Gaussian noise at the flies' own single-sample residual SD of each window (E179's residual_sd); no saturating curve (E179's (f) reading); 20 draws, default_rng([0, stage, draw]); a form named on 18 of 20",
+   "why": "the samples fall anywhere in the pulse, so a plant that ignored their times would overstate what two samples 1.5 s apart can tell; the indicator's rise is not modelled (no measurement of it is read)"
+  },
+  {
+   "id": "planted_size",
+   "point": "the planted forms' size",
+   "chosen": "each form's size solved so that its fall at these samples' times (the mean over flies of the late over the early planted values, pairs above the criterion) is the boutons' responders kept of record, 0.678 (E173); beside, again at each stage's own fall once read (E179's planted_own)",
+   "why": "the stage's own fall is not known before the lock; the boutons' is the fall the classes compare with"
+  },
+  {
+   "id": "course_and_decay",
+   "point": "the pooled time course and 'the indicator's decay taken from the samples after the odor ends'",
+   "chosen": "the course: per stage the mean over flies of each fly's mean sample (noise units) in bins of 0.25 s after the valve's onset, for all pairs and for the responders (a pair whose lab-window trial mean is above 2.0); the decay: tau from a fit through the origin of log(binned mean / first bin's) over 0 to 3 s after the valve's fall, the responders' samples; the carry share the early response times exp(-(t_late - t_early) / tau) over the late; both beside",
+   "why": "descriptions, in no class, as E179's decay"
+  },
+  {
+   "id": "input_path",
+   "point": "step 2's 'early and late megamat input table, made by the lab's own path from each window's dF/F'",
+   "chosen": "each window's per-trial dF/F (the early or the late sample, in the layout of the model input's dF/F table: the nine flies, megamat trials) through pyolfsysm's scale_dff_to_est_spike_deltas_using_hallem with its cached dF/F-to-spike-delta model, averaged over flies, on the 36 glomeruli of the input of record; the identity row: the lab's own table through the same call returns megamat_mean_est_spike_deltas.csv",
+   "why": "the lab's path from dF/F to the model's input, with nothing fitted downstream"
+  },
+  {
+   "id": "input_scale",
+   "point": "the lab path's scaling of each fly ('to-avg-max' sets each fly's scale from its own maximum)",
+   "chosen": "each fly's scale is the one its table of record gets (`scale_to_record`), applied unchanged to both windows, and the call then made with scaling_method None",
+   "why": "the path's own scaling, run on each window alone, would set each window's level again and remove a fall that is common to a fly's glomeruli"
+  },
+  {
+   "id": "no_hold",
+   "point": "'at their saved megamat factors with no new hold'",
+   "chosen": "each base's saved megamat parameters on the wiring (E195's start_of: E171's), APL on and off, the model built by E195's path (E191's build_context, E183's build_with) on the window's input, its base kwargs (A1's normalization) computed on the input of record; the identity: the input of record with no hold returns the base's saved run exactly",
+   "why": "nothing re-held, so a window's input changes the responses only through the input"
+  },
+  {
+   "id": "step2_class",
+   "point": "'the model's responders kept lies inside the flies' intervals ... with the index over 1'; 'a third of the way or more from the base's own value to the flies''",
+   "chosen": "the model's boutons and claws read by E179's model_windows on a run whose early and late windows are the early and late inputs' windows of record (`combined_run`), the curve set on the record input's window; responders kept its rate ratio, the index E179's model_index; the base's own value 1 (the input of record in both windows); E175's 0.86 to 0.96 at the flies' pulse beside",
+   "why": "E179's reader, unchanged; at the half-second pulse one input in both windows keeps every responder"
+  },
+  {
+   "id": "step2_bases",
+   "point": "'whether the models on the window inputs make the flies' fall' (two bases)",
+   "chosen": "a class for each base (the unrefitted family and the fitted model); (e) beside where either base's class is 'makes' or 'part', the base named; a near-tie named and no (e)",
+   "why": "the entry reads both bases and names no rule between them"
+  },
+  {
+   "id": "imposed",
+   "point": "'the windows' dendrite tables imposed on the fitted model's PN stage as well (E142's arm): 6 more'",
+   "chosen": "E142's main arm on A1's own PN stage with each window's dendrite table (the flies' mean, per glomerulus and odor) in place of the recorded dendrites, at the parameters of E142's saved run on the wiring (no new hold), on the hemibrain's wiring and M1: the record's table (an identity against E142's saved run) and the two windows'; its code is written when step 1 opens it",
+   "why": "the arm runs only where the dendrites fall and the ORN terminals do not"
+  },
+  {
+   "id": "stop_z",
+   "point": "step 0's verdict: whether outcome (z) stands",
+   "chosen": "not readable, outcome (z), under the draft's definitions (OPEN_POINTS 'in_pulse', 'every_glomerulus'): 8 of the 9 ORN flies are readable (volumes of 1.33 s and 1.50 s; need 6), none of the 7 dendrite flies (need 5), under the strict reading and per pair alike. Every dendrite recording (and the ninth ORN fly's, 2023-06-22/1) has 9 planes and a flyback at 6.016 frames a second, a volume of 1.662 s, so 26 % of the dendrites' glomerulus-trials (2621 of 9894) have one sample inside the valve's 3 s; their second sample comes 0 to 0.33 s (median 0.17 s) after the valve's fall. The three repeats of an odor sit at nearly the same phase of the volume, so a glomerulus that misses on one repeat misses on all three (per pair: 712 of the dendrites' 3298 glomerulus-odor pairs have no repeat with two)",
+   "why": "the pulse is timed by the valve's command; if the odor reaches the fly 0.33 s or more after the valve opens and leaves as late after it closes, every second sample lies inside the odor at the fly. That lag is not measured here (OPEN_POINTS 'odor_lag': ThorSync's PID line is not opened under hal's limit). A planner rules whether (z) stands, or the pulse is timed by the odor's arrival (the PID line read for its lag, or a lag fixed in the lock), or a late sample up to a set time after the valve's fall counts"
+  },
+  {
+   "id": "traces",
+   "point": "whether the queue may read Tom's megamat ORN and PN-dendrite traces (the planner's question 1)",
+   "chosen": "asked of Tom by hal on 2026-12-21; until his word is recorded in the lock, no part past step 0 runs",
+   "why": "hal's limit of 2026-12-21"
+  }
+ ],
+ "holds": [
+  "no fit, no search, no input factor, no olfsysm change",
+  "megamat at 10^-3 only; no number involves paa, euc or -aPine; no APL16 read",
+  "only Tom's own megamat ORN and PN-dendrite recordings, read only; no trace or movie copied"
+ ],
+ "commits": {
+  "queue_commit": "57ef268b92a472d0d0674108d1d6f89f7f3c3fc5",
+  "queue_dirty": true,
+  "pyolfsysm_commit": "bc3218203e4bcc97acc818523dffb3788e9c0d42",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ },
+ "host": "hal",
+ "time": "2026-12-21 11:22"
 }
