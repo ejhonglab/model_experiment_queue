@@ -341,6 +341,17 @@ _sha256_file, _sha_text, _commits, rss_gb = M._sha256_file, M._sha_text, M._comm
 _put_parquet = M._put_parquet
 
 
+def _str_keys(x):
+    """`x` with every dict key JSON can take: a tuple key (the panels' values are keyed by (panel, stage, APL)) joined
+    with '|', any other non-string key as str; for score.json, whose values json.dumps refused."""
+    if isinstance(x, Mapping):
+        return {('|'.join(map(str, k)) if isinstance(k, tuple) else k if isinstance(k, str) else str(k)): _str_keys(v)
+                for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_str_keys(v) for v in x]
+    return x
+
+
 def _write_csv(df: pd.DataFrame, name: str) -> Path:
     """`name` in out_dir() (written through a temporary file; dicts and lists as JSON)."""
     p = out_dir() / name
@@ -1613,12 +1624,12 @@ def part_score(log=print) -> dict:
              if is_flag(r.get('realism_flag')) and not str(r['tag']).startswith('base:')]
     letters = outcome_letters(identity_state(lock), refusals(), rows, gates, finals, flags)
     choice = gate_choice(rows)
-    rec = _js(dict(experiment=EXPERIMENT, time=_now(), host=_host(), lock_sha256=lock['sha256'], **_commits(),
+    rec = _js(_str_keys(dict(experiment=EXPERIMENT, time=_now(), host=_host(), lock_sha256=lock['sha256'], **_commits(),
                    n_reads=int(len(rt)), identity=identity_state(lock), claws=claws_state(lock),
                    bars=dict(megamat=MEGAMAT_BAR, stand_in=STAND_IN_BAR, stages=STAGE_BARS, apl16=APL16_BARS,
                              panels=PANEL_BARS, se_times=SE_TIMES),
                    rows=rows, gate_choice=choice, gates=gates, finals=finals, letters=letters, closes=CLOSES,
-                   realism_flags=flags, values=vals, beside=beside, seconds=round(time.time() - t0, 1)))
+                   realism_flags=flags, values=vals, beside=beside, seconds=round(time.time() - t0, 1))))
     _write_json(out_dir() / SCORE_FILE, rec)
     flat = []
     for n, r in rows.items():

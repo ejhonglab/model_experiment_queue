@@ -773,3 +773,18 @@ def test_claws_reader_matches_olfsysm_under_the_spike_drive():
         assert a['drive']['pn_claw_to_apl'] is False and a['steps_compared'] > 0
         assert isinstance(a['Is_sims_max_abs'], float) and a['Is_sims_max_abs'] > 0 and a['apl_max'] > 0
     assert r['arms']['S']['params']['wPNAPL_scale'] == 0.0
+
+
+def test_score_values_with_tuple_keys_serialize(tmp_path):
+    """score.json's values hold the panels keyed by (panel, stage, APL) tuples; json.dumps refused them (01:46,
+    2026-12-21). `_str_keys` joins them with '|' and the record writes."""
+    vals = {'panels': {'A1-base': {('apl16', 'apl16', 'on'): {'P1': 1.0}, ('apl16', 'apl16', 'off'): [np.float64(2.0)]}},
+            'megamat': {1: 'x'}}
+    with pytest.raises(TypeError):
+        json.dumps(vals)
+    out = E._str_keys(vals)
+    assert set(out['panels']['A1-base']) == {'apl16|apl16|on', 'apl16|apl16|off'}
+    assert out['megamat'] == {'1': 'x'}
+    E._write_json(tmp_path / 'score.json', out)
+    back = json.loads((tmp_path / 'score.json').read_text())
+    assert back['panels']['A1-base']['apl16|apl16|off'] == [2.0]
