@@ -658,8 +658,9 @@
   {
    "id": "odor_lag",
    "point": "the odor's arrival at the fly after the valve opens",
-   "chosen": "not read: the times are from the valve's command; ThorSync's PID line (AI/pid), which would time the odor's arrival, is not opened until the queue may read Tom's traces (hal's limit of 2026-12-21); a lag shifts every sample earlier in the odor by the same amount, and the inventory gives each sample's margin to the pulse's end",
-   "why": "the limit in force names the files step 0 may open"
+   "chosen": "the draft's count times the pulse by the valve's command; beside, the lag measured on ThorSync's PID line (AI/pid, a stimulus measurement, read on hal's follow-up of 2026-12-21: `part_odor_lag`): per pulse the baseline the median over 2.0 to 0.1 s before the valve's rise, the rise the 95th percentile of the 10 ms boxcar over the open valve and 1 s after, less the baseline; the lags to the boxcar's crossings of 10 % and 50 % of the rise after the rise and back through 50 % and 10 % after the fall; a rise under 10 mV flat, a raw value of 4.0 V or more saturated, a 10 % crossing within 5 ms of the rise an electrical step; the re-count (inventory_odor.json) with each fly's median lags at 50 %, and a fly with none not measured and not counted readable",
+   "why": "the planner's ruling chooses between the two timings; nothing is guessed where the PID says nothing",
+   "measured": "PID pulses by status {'flat': 816}; orn: 0 of 459 pulses read (no lag measured), median rise 1.54 mV, raw maximum in the pulses 0.085 V; pn_dendrite: 0 of 357 pulses read (no lag measured), median rise 1.54 mV, raw maximum in the pulses 0.075 V; the rise's median by odor 1.47 to 1.61 mV over 17 odors; flies whose lags are not measured {'orn': ['2023-04-22/2', '2023-04-22/3', '2023-04-26/2', '2023-04-26/3', '2023-05-08/1', '2023-05-08/3', '2023-05-09/1', '2023-05-10/1', '2023-06-22/1'], 'pn_dendrite': ['2023-06-22/2', '2023-06-23/1', '2023-06-24/1', '2023-07-19/1', '2023-07-19/2', '2023-07-28/1', '2023-07-28/2']}; odor-timed readable flies {'orn': 0, 'pn_dendrite': 0} strictly, {'orn': 0, 'pn_dendrite': 0} per pair (need {'orn': 6, 'pn_dendrite': 5}): not readable strictly, not readable per pair"
   }
  ],
  "open_points": [
@@ -775,7 +776,8 @@
    "id": "stop_z",
    "point": "step 0's verdict: whether outcome (z) stands",
    "chosen": "not readable, outcome (z), under the draft's definitions (OPEN_POINTS 'in_pulse', 'every_glomerulus'): 8 of the 9 ORN flies are readable (volumes of 1.33 s and 1.50 s; need 6), none of the 7 dendrite flies (need 5), under the strict reading and per pair alike. Every dendrite recording (and the ninth ORN fly's, 2023-06-22/1) has 9 planes and a flyback at 6.016 frames a second, a volume of 1.662 s, so 26 % of the dendrites' glomerulus-trials (2621 of 9894) have one sample inside the valve's 3 s; their second sample comes 0 to 0.33 s (median 0.17 s) after the valve's fall. The three repeats of an odor sit at nearly the same phase of the volume, so a glomerulus that misses on one repeat misses on all three (per pair: 712 of the dendrites' 3298 glomerulus-odor pairs have no repeat with two)",
-   "why": "the pulse is timed by the valve's command; if the odor reaches the fly 0.33 s or more after the valve opens and leaves as late after it closes, every second sample lies inside the odor at the fly. That lag is not measured here (OPEN_POINTS 'odor_lag': ThorSync's PID line is not opened under hal's limit). A planner rules whether (z) stands, or the pulse is timed by the odor's arrival (the PID line read for its lag, or a lag fixed in the lock), or a late sample up to a set time after the valve's fall counts"
+   "why": "the pulse is timed by the valve's command. A lag equal at the rise and the fall only shifts the 3 s window, and as many trials hold one sample; every trial holds two only where the odor's presence at the fly lasts two volumes (3.32 s), i.e. it leaves 0.33 s or more later after the valve's fall than it arrives after the rise. The PID's measurement is given here as information ('measured', from `part_odor_lag`). A planner rules whether (z) stands, or the pulse is timed by the odor's presence, or a late sample up to a set time after the valve's fall counts",
+   "measured": "PID pulses by status {'flat': 816}; orn: 0 of 459 pulses read (no lag measured), median rise 1.54 mV, raw maximum in the pulses 0.085 V; pn_dendrite: 0 of 357 pulses read (no lag measured), median rise 1.54 mV, raw maximum in the pulses 0.075 V; the rise's median by odor 1.47 to 1.61 mV over 17 odors; flies whose lags are not measured {'orn': ['2023-04-22/2', '2023-04-22/3', '2023-04-26/2', '2023-04-26/3', '2023-05-08/1', '2023-05-08/3', '2023-05-09/1', '2023-05-10/1', '2023-06-22/1'], 'pn_dendrite': ['2023-06-22/2', '2023-06-23/1', '2023-06-24/1', '2023-07-19/1', '2023-07-19/2', '2023-07-28/1', '2023-07-28/2']}; odor-timed readable flies {'orn': 0, 'pn_dendrite': 0} strictly, {'orn': 0, 'pn_dendrite': 0} per pair (need {'orn': 6, 'pn_dendrite': 5}): not readable strictly, not readable per pair"
   },
   {
    "id": "traces",
@@ -784,14 +786,220 @@
    "why": "hal's limit of 2026-12-21"
   }
  ],
+ "inventory_odor_timed": {
+  "files": {
+   "inventory_odor_lag_pulses.csv": "<shared>/results/E196_input_pulse_windows/inventory_odor_lag_pulses.csv",
+   "inventory_odor_lag.csv": "<shared>/results/E196_input_pulse_windows/inventory_odor_lag.csv",
+   "inventory_flies_odor.csv": "<shared>/results/E196_input_pulse_windows/inventory_flies_odor.csv"
+  },
+  "verdict": {
+   "readable_flies": {
+    "orn": 0,
+    "pn_dendrite": 0
+   },
+   "min_flies": {
+    "orn": 6,
+    "pn_dendrite": 5
+   },
+   "by_stage": {
+    "orn": false,
+    "pn_dendrite": false
+   },
+   "readable": false,
+   "readable_flies_per_pair": {
+    "orn": 0,
+    "pn_dendrite": 0
+   },
+   "by_stage_per_pair": {
+    "orn": false,
+    "pn_dendrite": false
+   },
+   "readable_per_pair": false,
+   "flies_not_measured": {
+    "orn": [
+     "2023-04-22/2",
+     "2023-04-22/3",
+     "2023-04-26/2",
+     "2023-04-26/3",
+     "2023-05-08/1",
+     "2023-05-08/3",
+     "2023-05-09/1",
+     "2023-05-10/1",
+     "2023-06-22/1"
+    ],
+    "pn_dendrite": [
+     "2023-06-22/2",
+     "2023-06-23/1",
+     "2023-06-24/1",
+     "2023-07-19/1",
+     "2023-07-19/2",
+     "2023-07-28/1",
+     "2023-07-28/2"
+    ]
+   }
+  },
+  "lags_used": {
+   "2023-04-22/2": {
+    "stage": "orn",
+    "measured": false,
+    "onset_s": null,
+    "offset_s": null,
+    "n_onset": 0,
+    "n_offset": 0
+   },
+   "2023-04-22/3": {
+    "stage": "orn",
+    "measured": false,
+    "onset_s": null,
+    "offset_s": null,
+    "n_onset": 0,
+    "n_offset": 0
+   },
+   "2023-04-26/2": {
+    "stage": "orn",
+    "measured": false,
+    "onset_s": null,
+    "offset_s": null,
+    "n_onset": 0,
+    "n_offset": 0
+   },
+   "2023-04-26/3": {
+    "stage": "orn",
+    "measured": false,
+    "onset_s": null,
+    "offset_s": null,
+    "n_onset": 0,
+    "n_offset": 0
+   },
+   "2023-05-08/1": {
+    "stage": "orn",
+    "measured": false,
+    "onset_s": null,
+    "offset_s": null,
+    "n_onset": 0,
+    "n_offset": 0
+   },
+   "2023-05-08/3": {
+    "stage": "orn",
+    "measured": false,
+    "onset_s": null,
+    "offset_s": null,
+    "n_onset": 0,
+    "n_offset": 0
+   },
+   "2023-05-09/1": {
+    "stage": "orn",
+    "measured": false,
+    "onset_s": null,
+    "offset_s": null,
+    "n_onset": 0,
+    "n_offset": 0
+   },
+   "2023-05-10/1": {
+    "stage": "orn",
+    "measured": false,
+    "onset_s": null,
+    "offset_s": null,
+    "n_onset": 0,
+    "n_offset": 0
+   },
+   "2023-06-22/1": {
+    "stage": "orn",
+    "measured": false,
+    "onset_s": null,
+    "offset_s": null,
+    "n_onset": 0,
+    "n_offset": 0
+   },
+   "2023-06-22/2": {
+    "stage": "pn_dendrite",
+    "measured": false,
+    "onset_s": null,
+    "offset_s": null,
+    "n_onset": 0,
+    "n_offset": 0
+   },
+   "2023-06-23/1": {
+    "stage": "pn_dendrite",
+    "measured": false,
+    "onset_s": null,
+    "offset_s": null,
+    "n_onset": 0,
+    "n_offset": 0
+   },
+   "2023-06-24/1": {
+    "stage": "pn_dendrite",
+    "measured": false,
+    "onset_s": null,
+    "offset_s": null,
+    "n_onset": 0,
+    "n_offset": 0
+   },
+   "2023-07-19/1": {
+    "stage": "pn_dendrite",
+    "measured": false,
+    "onset_s": null,
+    "offset_s": null,
+    "n_onset": 0,
+    "n_offset": 0
+   },
+   "2023-07-19/2": {
+    "stage": "pn_dendrite",
+    "measured": false,
+    "onset_s": null,
+    "offset_s": null,
+    "n_onset": 0,
+    "n_offset": 0
+   },
+   "2023-07-28/1": {
+    "stage": "pn_dendrite",
+    "measured": false,
+    "onset_s": null,
+    "offset_s": null,
+    "n_onset": 0,
+    "n_offset": 0
+   },
+   "2023-07-28/2": {
+    "stage": "pn_dendrite",
+    "measured": false,
+    "onset_s": null,
+    "offset_s": null,
+    "n_onset": 0,
+    "n_offset": 0
+   }
+  },
+  "statuses": {
+   "flat": 816
+  },
+  "thresholds": {
+   "dataset": "pid",
+   "baseline_s": [
+    -2.0,
+    -0.1
+   ],
+   "smooth_s": 0.01,
+   "rise_window_s": 1.0,
+   "rise_percentile": 95.0,
+   "fractions": [
+    0.1,
+    0.5
+   ],
+   "min_rise_v": 0.01,
+   "saturation_v": 4.0,
+   "search_s": 5.0,
+   "edge_s": 0.005,
+   "lag_fraction": 0.5
+  },
+  "made": "2026-12-21 11:38"
+ },
  "holds": [
   "no fit, no search, no input factor, no olfsysm change",
   "megamat at 10^-3 only; no number involves paa, euc or -aPine; no APL16 read",
   "only Tom's own megamat ORN and PN-dendrite recordings, read only; no trace or movie copied"
  ],
  "commits": {
-  "queue_commit": "16f2df4722428cf9c08d96f3c07294cc250deeea",
-  "queue_dirty": false,
+  "queue_commit": "04a8463aee860dc433e18394faecae57b98155df",
+  "queue_dirty": true,
   "pyolfsysm_commit": "bc3218203e4bcc97acc818523dffb3788e9c0d42",
   "pyolfsysm_dirty": false,
   "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
@@ -800,5 +1008,5 @@
   "hong2p_dirty": false
  },
  "host": "hal",
- "time": "2026-12-21 11:24"
+ "time": "2026-12-21 11:40"
 }

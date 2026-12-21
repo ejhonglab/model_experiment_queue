@@ -486,3 +486,102 @@ def test_read_flies_takes_the_readable_ones(tmp_path, monkeypatch):
     assert M.read_flies('orn') == ['a', 'b']
     assert M.read_flies('pn_dendrite') == ['d']
     assert M.read_flies('pn_dendrite', 'readable_per_pair') == ['c', 'd']
+
+
+# ---------------------------------------------------------------------------
+# step 0, beside: the PID's lags and the odor-timed re-count
+
+def _pid_trace(rise_v=1.0, lag_on=0.15, lag_off=0.25, tau=0.05, step_v=0.0, noise=0.0005, seed=0, onset=5.0,
+               open_s=3.0, fs=3000.0):
+    """A synthetic PID: baseline 0.06 V, the odor arriving `lag_on` after the valve's rise and leaving `lag_off` after
+    its fall with time constant `tau`, plus the valve's own step `step_v` while it is open."""
+    rng = np.random.default_rng(seed)
+    t = np.arange(0, onset + open_s + 8, 1 / fs)
+    a, b = onset + lag_on, onset + open_s + lag_off
+    up = np.where(t >= a, 1 - np.exp(-(t - a) / tau), 0.0)
+    level = np.where(t >= b, up[np.searchsorted(t, b)] * np.exp(-(t - b) / tau), up)
+    valve = (t >= onset) & (t < onset + open_s)
+    return t, 0.06 + rise_v * level + step_v * valve + noise * rng.standard_normal(t.size), onset, onset + open_s
+
+
+def test_boxcar():
+    x = np.arange(10.0)
+    assert np.allclose(M.boxcar(x, 1), x)
+    assert M.boxcar(x, 3)[5] == pytest.approx(5.0)
+    assert M.boxcar(np.ones(7), 4).tolist() == [1.0] * 7
+
+
+def test_pid_pulse_lags_on_a_synthetic_trace():
+    t, pid, on, off = _pid_trace()
+    r = M.pid_pulse(t, pid, on, off)
+    assert r['status'] == 'ok'
+    assert r['baseline_v'] == pytest.approx(0.06, abs=1e-3) and r['rise_v'] == pytest.approx(1.0, abs=0.02)
+    # 10 % and 50 % of an exponential rise with tau 0.05 s, after a 0.15 s lag (5 ms smoothing)
+    assert r['onset_10'] == pytest.approx(0.15 + 0.05 * np.log(1 / 0.9), abs=0.01)
+    assert r['onset_50'] == pytest.approx(0.15 + 0.05 * np.log(2), abs=0.01)
+    assert r['offset_50'] == pytest.approx(0.25 + 0.05 * np.log(2), abs=0.01)
+    assert r['offset_10'] == pytest.approx(0.25 + 0.05 * np.log(10), abs=0.01)
+    assert r['onset_10'] < r['onset_50'] and r['offset_50'] < r['offset_10']
+
+
+def test_pid_pulse_flat_saturated_and_edge():
+    # only the valve's own ~1 mV step: flat, no lag
+    t, pid, on, off = _pid_trace(rise_v=0.0, step_v=0.0012)
+    r = M.pid_pulse(t, pid, on, off)
+    assert r['status'] == 'flat' and np.isnan(r['onset_50'])
+    # a plateau at the PID's ceiling: saturated
+    t, pid, on, off = _pid_trace(rise_v=4.0)
+    assert M.pid_pulse(t, pid, on, off)['status'] == 'saturated'
+    # a 50 mV step at the valve's edge: not odor
+    t, pid, on, off = _pid_trace(rise_v=0.0, step_v=0.05)
+    assert M.pid_pulse(t, pid, on, off)['status'] == 'edge'
+    # no baseline before the rise
+    t, pid, on, off = _pid_trace(onset=0.05)
+    assert M.pid_pulse(t, pid, on, off)['status'] == 'no_baseline'
+    # the odor gone before the valve's fall: the offset lags not found, said
+    t, pid, on, off = _pid_trace(lag_off=-2.0)
+    r = M.pid_pulse(t, pid, on, off)
+    assert np.isnan(r['offset_50']) and 'below 50 %' in r['offset_note']
+
+
+def test_fly_lags_and_summary():
+    p = pd.DataFrame(dict(recording=['r1', 'r1', 'r2', 'r2'], status=['ok', 'flat', 'ok', 'ok'],
+                          onset_10=[0.1, np.nan, 0.12, 0.14], onset_50=[0.2, np.nan, 0.22, 0.30],
+                          offset_50=[0.3, np.nan, np.nan, 0.5], offset_10=[0.6, np.nan, np.nan, 0.8],
+                          rise_v=[1.0, 0.001, 0.8, 0.9], raw_max_v=[1.1, 0.07, 0.9, 1.0]))
+    lag = M.fly_lags(p)
+    assert lag['measured'] and lag['onset_s'] == pytest.approx(0.22) and lag['offset_s'] == pytest.approx(0.4)
+    assert not M.fly_lags(p.assign(status='flat'))['measured']
+    s = M.lag_summary(p.assign(fly='f'), ['fly', 'recording'])
+    r1 = s[s.recording == 'r1'].iloc[0]
+    assert r1.n_pulses == 2 and r1.n_ok == 1 and r1.n_flat == 1 and r1.onset_50_median == pytest.approx(0.2)
+    r2 = s[s.recording == 'r2'].iloc[0]
+    assert r2.offset_50_n == 1 and r2.onset_50_min == pytest.approx(0.22) and r2.onset_50_max == pytest.approx(0.3)
+
+
+def test_odor_timing_recounts_the_second_sample():
+    # a 1.66 s volume: valve-timed, some trials hold one sample; the odor's presence lasts 3.395 s when it arrives
+    # 0.1 s after the valve opens and leaves 0.5 s after it closes, longer than two volumes (3.32 s), so every trial
+    # holds two; the same lag at both ends only shifts the 2.995 s window, and some trials still hold one
+    fp, planes = 0.16622, 9
+    volume = (planes + 1) * fp
+    vt = np.arange(200) * volume
+    pt = M.plane_sample_times(vt, fp, planes, 1)
+    phases = np.linspace(0.0, volume * 0.999, 20)
+    bounding, on = [], []
+    for i, ph in enumerate(phases):
+        s0 = 10 * i
+        on.append(vt[s0 + 4] + ph - volume / 2)
+        bounding.append((s0, s0 + 4, s0 + 9))
+    rois = pd.DataFrame(dict(roi=['DL5'], z=[4], row_centroid=[np.nan], n_rows=[128]))
+    tr = _trials(bounding, ['2h'] * 20)
+    valve = M.sample_rows('f/1', 'pn_dendrite', 'm', tr, on, [2.995] * 20, pt, fp, rois)
+    o2, op2 = M.odor_timed(on, [2.995] * 20, 0.1, 0.5)
+    assert o2[0] == pytest.approx(on[0] + 0.1) and op2[0] == pytest.approx(2.995 + 0.4)
+    odor = M.sample_rows('f/1', 'pn_dendrite', 'm', tr, o2, op2, pt, fp, rois)
+    assert not (valve.n_in_pulse >= 2).all() and (odor.n_in_pulse >= 2).all()
+    # times are from the odor's arrival
+    assert (odor.t_early >= 0).all()
+    o3, op3 = M.odor_timed(on, [2.995] * 20, 0.3, 0.3)
+    shifted = M.sample_rows('f/1', 'pn_dendrite', 'm', tr, o3, op3, pt, fp, rois)
+    assert not (shifted.n_in_pulse >= 2).all()

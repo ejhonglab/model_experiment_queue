@@ -150,11 +150,15 @@ OPEN_POINTS: Tuple[dict, ...] = (
               "at 6.0 frames a second) holds two on only some trials, depending on where the onset falls")),
     dict(id='odor_lag',
          point="the odor's arrival at the fly after the valve opens",
-         chosen=("not read: the times are from the valve's command; ThorSync's PID line (AI/pid), which would time "
-                 "the odor's arrival, is not opened until the queue may read Tom's traces (hal's limit of "
-                 "2026-12-21); a lag shifts every sample earlier in the odor by the same amount, and the inventory "
-                 "gives each sample's margin to the pulse's end"),
-         why="the limit in force names the files step 0 may open"),
+         chosen=("the draft's count times the pulse by the valve's command; beside, the lag measured on ThorSync's "
+                 "PID line (AI/pid, a stimulus measurement, read on hal's follow-up of 2026-12-21: `part_odor_lag`): "
+                 "per pulse the baseline the median over 2.0 to 0.1 s before the valve's rise, the rise the 95th "
+                 "percentile of the 10 ms boxcar over the open valve and 1 s after, less the baseline; the lags to the "
+                 "boxcar's crossings of 10 % and 50 % of the rise after the rise and back through 50 % and 10 % after "
+                 "the fall; a rise under 10 mV flat, a raw value of 4.0 V or more saturated, a 10 % crossing within "
+                 "5 ms of the rise an electrical step; the re-count (inventory_odor.json) with each fly's median "
+                 "lags at 50 %, and a fly with none not measured and not counted readable"),
+         why="the planner's ruling chooses between the two timings; nothing is guessed where the PID says nothing"),
 )
 
 
@@ -653,10 +657,7 @@ def recording_inventory(stage: str, fly: str, rec: str, log=print) -> Tuple[dict
                valve_open_min_s=float(np.min(tm['valve']['open_s'])) if tm['valve']['open_s'] else np.nan,
                valve_open_max_s=float(np.max(tm['valve']['open_s'])) if tm['valve']['open_s'] else np.nan,
                **{f'known_{k}': v for k, v in kn.items()})
-    rois = roi_planes(ad / ROI_FILE)
-    if sorted(rois.roi) != sorted(tr['rois']) or rois.roi.duplicated().any():
-        raise RuntimeError(f"{fly} {rec}: the ROI masks' names are not the trace file's columns")
-    rois = rois.set_index('roi').loc[list(tr['rois'])].reset_index()
+    rois = recording_rois(ad)
     row.update(roi_planes_used='|'.join(str(z) for z in sorted(set(rois.z))), rois_not_one_plane=int((rois.z < 0).sum()))
     pt = plane_sample_times(np.asarray(tm['volume_times']), tm['frame_period_s'], acq['planes'], acq['flyback'])
     on = list(tm['valve']['onset_s']) if kn['valve_count'] else [np.nan] * len(trials)
@@ -769,6 +770,257 @@ def summarize_inventory(rec_df: pd.DataFrame, smp_df: pd.DataFrame, fly_df: pd.D
     out['verdict'] = dict(verdict)
     return out
 
+
+
+# ---------------------------------------------------------------------------
+# step 0, beside: the odor's arrival at the fly from ThorSync's PID line (a stimulus measurement, read on hal's
+# follow-up of 2026-12-21; no imaging response value) and readability re-counted with the pulse timed by the odor
+
+PID_DATASET = 'pid'                     # ThorSync's AI/pid, hong2p's normalized name
+PID_BASELINE_S: Tuple[float, float] = (-2.0, -0.1)   # the pre-valve baseline window, s from the valve's rise
+PID_SMOOTH_S = 0.010                    # the boxcar the crossings are read on
+PID_RISE_WINDOW_S = 1.0                 # the rise's amplitude is read over [valve rise, valve fall + this]
+PID_RISE_PCT = 95.0                     # the amplitude: this percentile of the smoothed PID in that window, less the base
+PID_FRACTIONS: Tuple[float, ...] = (0.1, 0.5)
+PID_MIN_RISE_V = 0.010                  # a rise under 10 mV is flat (the valve's own step into the line is ~1 mV)
+PID_SATURATION_V = 4.0                  # the raw PID at or above this in the window: saturated (its ceiling ~4.04 V)
+PID_SEARCH_S = 5.0                      # crossings are searched up to this long after the valve's edge
+PID_EDGE_S = 0.005                      # a 10 % crossing within this of the valve's rise: a step at the edge, not odor
+LAG_FRACTION = 0.5                      # the re-count uses each fly's median lags at this fraction
+LAG_COLUMNS: Tuple[str, ...] = ('onset_10', 'onset_50', 'offset_50', 'offset_10')
+
+
+def boxcar(x: np.ndarray, n: int) -> np.ndarray:
+    """The centered running mean of `x` over `n` samples (`n` >= 1; the ends over the samples there are)."""
+    x = np.asarray(x, dtype=float)
+    n = max(int(n), 1)
+    c = np.concatenate([[0.0], np.cumsum(x)])
+    i = np.arange(len(x))
+    lo, hi = np.clip(i - n // 2, 0, len(x)), np.clip(i - n // 2 + n, 0, len(x))
+    return (c[hi] - c[lo]) / np.maximum(hi - lo, 1)
+
+
+def pid_pulse(t: np.ndarray, pid: np.ndarray, onset: float, offset: float) -> dict:
+    """One valve pulse's PID: the baseline (median over PID_BASELINE_S from the rise) and its noise (the smoothed
+    PID's SD there), the rise (the PID_RISE_PCT percentile of the smoothed PID over [rise, fall + PID_RISE_WINDOW_S]
+    less the baseline), the raw maximum, and the lags: from the valve's rise to the smoothed PID's first crossing up
+    through base + f rise ('onset_10', 'onset_50'), from its fall to the first crossing down through base + f rise
+    ('offset_50', 'offset_10'), each searched over PID_SEARCH_S.
+
+    'status': 'ok'; 'flat' (rise under PID_MIN_RISE_V); 'saturated' (raw at or above PID_SATURATION_V in the window);
+    'edge' (the 10 % crossing within PID_EDGE_S of the rise: a step at the valve's edge); 'no_baseline'. A lag not
+    found (no crossing, or the PID already below the level at the fall: 'offset_note') is NaN."""
+    t, pid = np.asarray(t, dtype=float), np.asarray(pid, dtype=float)
+    dt = float(np.median(np.diff(t[:1000]))) if len(t) > 1 else np.nan
+    out = dict(onset_s=float(onset), offset_s=float(offset), open_s=float(offset - onset),
+               **{c: np.nan for c in LAG_COLUMNS}, offset_note='')
+    i0, i1 = np.searchsorted(t, [onset + PID_BASELINE_S[0], onset + PID_BASELINE_S[1]])
+    j0, j1 = np.searchsorted(t, [onset - 0.5, offset + PID_SEARCH_S])
+    if i1 - i0 < 10 or j1 <= j0:
+        return dict(out, status='no_baseline', baseline_v=np.nan, noise_v=np.nan, rise_v=np.nan, raw_max_v=np.nan)
+    n = int(round(PID_SMOOTH_S / dt))
+    ts, s = t[j0:j1], boxcar(pid[j0:j1], n)
+    base = float(np.median(pid[i0:i1]))
+    noise = float(np.std(boxcar(pid[i0:i1], n)))
+    win = (ts >= onset) & (ts <= offset + PID_RISE_WINDOW_S)
+    rise = float(np.percentile(s[win], PID_RISE_PCT) - base)
+    raw = pid[j0:j1][win]
+    out.update(baseline_v=base, noise_v=noise, rise_v=rise, raw_max_v=float(raw.max()))
+    if out['raw_max_v'] >= PID_SATURATION_V:
+        return dict(out, status='saturated')
+    if rise < PID_MIN_RISE_V:
+        return dict(out, status='flat')
+    up = (ts >= onset) & (ts <= onset + PID_SEARCH_S)
+    for f in PID_FRACTIONS:
+        k = np.flatnonzero(up & (s >= base + f * rise))
+        out[f'onset_{int(round(f * 100))}'] = float(ts[k[0]] - onset) if len(k) else np.nan
+    dn = ts >= offset
+    for f in PID_FRACTIONS:
+        lvl = base + f * rise
+        i = int(np.searchsorted(ts, offset))
+        if i < len(s) and s[i] <= lvl:
+            out['offset_note'] += f'below {int(round(f * 100))} % at the fall; '
+            continue
+        k = np.flatnonzero(dn & (s <= lvl))
+        out[f'offset_{int(round(f * 100))}'] = float(ts[k[0]] - offset) if len(k) else np.nan
+    if np.isfinite(out['onset_10']) and out['onset_10'] < PID_EDGE_S:
+        return dict(out, status='edge')
+    return dict(out, status='ok')
+
+
+def lag_summary(pulses: pd.DataFrame, by: Sequence[str]) -> pd.DataFrame:
+    """Per group of `by`: the pulses, their statuses' counts and, over the 'ok' pulses, each lag's median, minimum
+    and maximum and its count."""
+    rows = []
+    for k, g in pulses.groupby(list(by), sort=True):
+        k = k if isinstance(k, tuple) else (k,)
+        ok = g[g.status == 'ok']
+        r = dict(zip(by, k), n_pulses=int(len(g)), n_ok=int(len(ok)),
+                 **{f'n_{s}': int((g.status == s).sum()) for s in ('flat', 'saturated', 'edge', 'no_baseline',
+                                                                   'no_pid', 'error')},
+                 rise_v_median=float(g.rise_v.median()) if g.rise_v.notna().any() else np.nan,
+                 raw_max_v=float(g.raw_max_v.max()) if g.raw_max_v.notna().any() else np.nan)
+        for c in LAG_COLUMNS:
+            v = ok[c].to_numpy(dtype=float)
+            v = v[np.isfinite(v)]
+            r.update({f'{c}_median': float(np.median(v)) if len(v) else np.nan,
+                      f'{c}_min': float(v.min()) if len(v) else np.nan,
+                      f'{c}_max': float(v.max()) if len(v) else np.nan, f'{c}_n': int(len(v))})
+        rows.append(r)
+    return pd.DataFrame(rows)
+
+
+def recording_pid(fly: str, rec: str, log=print, refresh: bool = False) -> pd.DataFrame:
+    """A recording's pulses read on ThorSync's PID line (`pid_pulse`, cached beside the timing): one row per valve
+    pulse of the timing cache, with its trial and odor; 'no_pid' rows where the file has no PID line. Reads the
+    clock, the valve line and the PID line only."""
+    cp = local_dir('timing') / f"{fly.replace('/', '_')}_{rec}_pid.json"
+    if cp.exists() and not refresh:
+        return pd.DataFrame(_read_json(cp)['pulses'])
+    from hong2p import thor
+    tm = recording_timing(fly, rec, log=log)
+    sdir = nas_2p() / tm['thorsync'].replace('<2p_data>/', '')
+    trials = cached_trials(analysis_dir(fly, rec))
+    on, off = list(tm['valve']['onset_s']), list(tm['valve']['offset_s'])
+    odors = list(trials.odor) if len(on) == len(trials) else [None] * len(on)
+    names = thor.load_thorsync_hdf5(sdir, return_dataset_names_only=True)
+    t0 = time.time()
+    if not any(str(n).strip('/').lower() == 'ai/pid' for n in names):
+        rows = [dict(trial=i, odor=odors[i], onset_s=a, offset_s=b, status='no_pid') for i, (a, b) in
+                enumerate(zip(on, off))]
+    else:
+        df = thor.load_thorsync_hdf5(sdir, datasets=['gctr', 'olf_disp_pin', PID_DATASET])
+        t, pid = df['time_s'].to_numpy(), df[PID_DATASET].to_numpy(dtype=float)
+        check = valve_pulses(t, df['olf_disp_pin'].to_numpy(), tm['block_s'][0], tm['block_s'][1])
+        del df
+        if not np.allclose(check.onset_s.to_numpy(), on):
+            raise RuntimeError(f'{fly} {rec}: the valve line read with the PID is not the timing cache\'s')
+        rows = [dict(trial=i, odor=odors[i], **pid_pulse(t, pid, a, b)) for i, (a, b) in enumerate(zip(on, off))]
+        del t, pid
+    _write_json(cp, dict(fly=fly, recording=rec, thorsync=tm['thorsync'], pulses=rows, host=_host(), time=_now(),
+                         seconds=round(time.time() - t0, 1)))
+    p = pd.DataFrame(rows)
+    log(f"{fly} {rec}: PID {dict(p.status.value_counts())}, {round(time.time() - t0, 1)} s")
+    return p
+
+
+def fly_lags(pulses: pd.DataFrame, fraction: float = LAG_FRACTION) -> dict:
+    """A fly's lags for the re-count: the medians over its 'ok' pulses of the onset and offset lags at `fraction`;
+    'measured' False (and no lag) where either has no pulse."""
+    ok = pulses[pulses.status == 'ok'] if 'status' in pulses else pulses.iloc[:0]
+    f = int(round(fraction * 100))
+    a = ok[f'onset_{f}'].dropna() if len(ok) else pd.Series([], dtype=float)
+    b = ok[f'offset_{f}'].dropna() if len(ok) else pd.Series([], dtype=float)
+    m = bool(len(a) and len(b))
+    return dict(measured=m, onset_s=float(a.median()) if m else np.nan, offset_s=float(b.median()) if m else np.nan,
+                n_onset=int(len(a)), n_offset=int(len(b)))
+
+
+def odor_timed(onsets: Sequence[float], open_s: Sequence[float], lag_on: float, lag_off: float
+               ) -> Tuple[List[float], List[float]]:
+    """The odor's presence at the fly per trial (OPEN_POINTS 'odor_lag'): from the valve's rise plus `lag_on` to its
+    fall plus `lag_off`, as (onsets, durations) for `sample_rows`."""
+    return ([float(a) + lag_on for a in onsets], [float(b) - lag_on + lag_off for b in open_s])
+
+
+def recording_rois(ad: Path) -> pd.DataFrame:
+    """The recording's ROI masks' planes (`roi_planes`) in the trace file's column order, matched by name."""
+    tr = trace_index(ad / TRACE_FILE)
+    rois = roi_planes(ad / ROI_FILE)
+    if sorted(rois.roi) != sorted(tr['rois']) or rois.roi.duplicated().any():
+        raise RuntimeError(f"{ad}: the ROI masks' names are not the trace file's columns")
+    return rois.set_index('roi').loc[list(tr['rois'])].reset_index()
+
+
+def part_odor_lag(log=print, refresh: bool = False) -> dict:
+    """Step 0, beside: the PID's lags per pulse, recording and fly (inventory_odor_lag_pulses.csv,
+    inventory_odor_lag.csv), and readability re-counted with each fly's pulse timed by the odor's presence at the fly
+    (its median lags at LAG_FRACTION; `odor_timed`), strictly and per pair (inventory_samples_odor.csv,
+    inventory_flies_odor.csv, inventory_odor.json). The valve-timed inventory is left as it is; a fly whose lags are
+    not measured is named and not counted readable."""
+    t0 = time.time()
+    odors = list(_D().MEGAMAT_ODORS)
+    inv = pd.read_csv(results_dir() / 'inventory_recordings.csv')
+    pulses, samples, fly_rows, used = [], [], [], {}
+    for stage in STAGES:
+        units = loader_units(stage)
+        for fly in loader_flies(stage):
+            recs = recordings(fly)
+            fp = []
+            for rec in recs:
+                try:
+                    p = recording_pid(fly, rec, log=log, refresh=refresh)
+                except Exception as e:  # named, never guessed
+                    log(f'{stage} {fly} {rec}: PID not read: {type(e).__name__}: {e}')
+                    p = pd.DataFrame([dict(status='error', error=f'{type(e).__name__}: {e}'[:300])])
+                fp.append(p.assign(stage=stage, fly=fly, recording=rec))
+            fpul = pd.concat(fp, ignore_index=True)
+            pulses.append(fpul)
+            lag = fly_lags(fpul)
+            used[fly] = dict(stage=stage, **lag)
+            known, smp_f = {}, []
+            for rec in recs:
+                r = inv[(inv.fly == fly) & (inv.recording == rec)]
+                known[rec] = bool(len(r) and bool(r.known_known.iloc[0]))
+                if not lag['measured']:
+                    continue
+                ad = analysis_dir(fly, rec)
+                acq = acquisition(raw_dir(fly, rec) / 'Experiment.xml')
+                tm = recording_timing(fly, rec, log=log)
+                trials = cached_trials(ad)
+                if len(tm['valve']['onset_s']) != len(trials):
+                    continue
+                on, op = odor_timed(tm['valve']['onset_s'], tm['valve']['open_s'], lag['onset_s'], lag['offset_s'])
+                pt = plane_sample_times(np.asarray(tm['volume_times']), tm['frame_period_s'], acq['planes'],
+                                        acq['flyback'])
+                smp = sample_rows(fly, stage, rec, trials, on, op, pt, tm['frame_period_s'], recording_rois(ad))
+                smp['known'] = known[rec]
+                smp_f.append(smp)
+            if lag['measured']:
+                sf = pd.concat(smp_f, ignore_index=True)
+                samples.append(sf)
+                fr = fly_readable(sf, units.get(fly, []), odors, known)
+            else:
+                fr = dict(readable=False, readable_per_pair=False, entries=0, entries_ok=0, share=np.nan, pairs=0,
+                          pairs_ok=0, min_trials_ok=0, failing=[], missing=[], odors_not_found=[])
+            fly_rows.append(dict(stage=stage, fly=fly, recordings='|'.join(recs), lags_measured=lag['measured'],
+                                 lag_onset_s=lag['onset_s'], lag_offset_s=lag['offset_s'],
+                                 readable=fr['readable'], entries=fr['entries'], entries_ok=fr['entries_ok'],
+                                 share=fr['share'], readable_per_pair=fr['readable_per_pair'], pairs=fr['pairs'],
+                                 pairs_ok=fr['pairs_ok'], min_trials_ok=fr['min_trials_ok'],
+                                 failing='|'.join(fr['failing']), missing='|'.join(fr['missing'])))
+            log(f"{stage} {fly} odor-timed: lags {'measured' if lag['measured'] else 'NOT measured'} (on "
+                f"{lag['onset_s']:.3f} s, off {lag['offset_s']:.3f} s); "
+                f"{'readable' if fr['readable'] else 'not readable'} ({fr['entries_ok']} of {fr['entries']}); per pair "
+                f"{fr['pairs_ok']} of {fr['pairs']}")
+    pul = pd.concat(pulses, ignore_index=True)
+    fly_df = pd.DataFrame(fly_rows)
+    summ = pd.concat([lag_summary(pul, ['stage', 'fly', 'recording']).assign(level='recording'),
+                      lag_summary(pul, ['stage', 'fly']).assign(level='fly'),
+                      lag_summary(pul, ['stage']).assign(level='stage')], ignore_index=True)
+    verdict = readable(fly_df)
+    verdict['flies_not_measured'] = {s: [f for f, v in used.items() if v['stage'] == s and not v['measured']]
+                                     for s in STAGES}
+    files = {}
+    for name, df in (('inventory_odor_lag_pulses.csv', pul), ('inventory_odor_lag.csv', summ),
+                     ('inventory_flies_odor.csv', fly_df)):
+        files[name] = _rel(_write_csv(df, name))
+    if samples:
+        files['inventory_samples_odor.csv'] = _rel(_write_csv(pd.concat(samples, ignore_index=True),
+                                                              'inventory_samples_odor.csv'))
+    rec = dict(experiment=EXPERIMENT, step='inventory, odor-timed', script=SCRIPT, files=files, verdict=verdict,
+               lags_used=used, statuses=dict(pul.status.value_counts()),
+               thresholds=dict(dataset=PID_DATASET, baseline_s=PID_BASELINE_S, smooth_s=PID_SMOOTH_S,
+                               rise_window_s=PID_RISE_WINDOW_S, rise_percentile=PID_RISE_PCT,
+                               fractions=PID_FRACTIONS, min_rise_v=PID_MIN_RISE_V, saturation_v=PID_SATURATION_V,
+                               search_s=PID_SEARCH_S, edge_s=PID_EDGE_S, lag_fraction=LAG_FRACTION),
+               commits=_commits(), host=_host(), time=_now(), seconds=round(time.time() - t0, 1),
+               limit=("ThorSync's clock, valve and PID lines (a stimulus measurement) and step 0's files; no imaging "
+                      "response value"))
+    _write_json(results_dir() / 'inventory_odor.json', rec)
+    log(f"odor-timed: statuses {rec['statuses']}; readable flies {verdict['readable_flies']}, per pair "
+        f"{verdict.get('readable_flies_per_pair')}; not measured {verdict['flies_not_measured']}")
+    return rec
 
 
 # ---------------------------------------------------------------------------
@@ -1985,12 +2237,12 @@ OPEN_POINTS_LOCK: Tuple[dict, ...] = (
                  "an odor sit at nearly the same phase of the volume, so a glomerulus that misses on one repeat "
                  "misses on all three (per pair: 712 of the dendrites' 3298 glomerulus-odor pairs have no repeat with "
                  "two)"),
-         why=("the pulse is timed by the valve's command; if the odor reaches the fly 0.33 s or more after the valve "
-              "opens and leaves as late after it closes, every second sample lies inside the odor at the fly. That "
-              "lag is not measured here (OPEN_POINTS 'odor_lag': ThorSync's PID line is not opened under hal's "
-              "limit). A planner rules whether (z) stands, or the pulse is timed by the odor's arrival (the PID "
-              "line read for its lag, or a lag fixed in the lock), or a late sample up to a set time after the "
-              "valve's fall counts")),
+         why=("the pulse is timed by the valve's command. A lag equal at the rise and the fall only shifts the 3 s "
+              "window, and as many trials hold one sample; every trial holds two only where the odor's presence at "
+              "the fly lasts two volumes (3.32 s), i.e. it leaves 0.33 s or more later after the valve's fall than "
+              "it arrives after the rise. The PID's measurement is given here as information ('measured', from "
+              "`part_odor_lag`). A planner rules whether (z) stands, or the pulse is timed by the odor's presence, "
+              "or a late sample up to a set time after the valve's fall counts")),
     dict(id='traces',
          point="whether the queue may read Tom's megamat ORN and PN-dendrite traces (the planner's question 1)",
          chosen="asked of Tom by hal on 2026-12-21; until his word is recorded in the lock, no part past step 0 runs",
@@ -1998,11 +2250,45 @@ OPEN_POINTS_LOCK: Tuple[dict, ...] = (
 )
 
 
+def odor_lag_words(rec: Optional[Mapping] = None) -> Optional[str]:
+    """The PID's measurement in words for the lock draft's 'odor_lag' and 'stop_z' (information; the points stay
+    open), from inventory_odor.json and inventory_odor_lag.csv; None before `part_odor_lag` has run."""
+    p = results_dir() / 'inventory_odor.json'
+    rec = _read_json(p) if rec is None and p.exists() else rec
+    if not rec:
+        return None
+    v = rec['verdict']
+    sm = pd.read_csv(results_dir() / 'inventory_odor_lag.csv')
+    st = sm[sm.level == 'stage'].set_index('stage')
+    parts = [f"PID pulses by status {dict(rec['statuses'])}"]
+    for s in STAGES:
+        if s in st.index:
+            r = st.loc[s]
+            lags = ', '.join(f"{c} {r[f'{c}_median']:.3f} s [{r[f'{c}_min']:.3f}, {r[f'{c}_max']:.3f}]"
+                             for c in LAG_COLUMNS if r[f'{c}_n'] > 0)
+            parts.append(f"{s}: {int(r.n_ok)} of {int(r.n_pulses)} pulses read ({lags or 'no lag measured'}), "
+                         f"median rise {r.rise_v_median * 1e3:.2f} mV, raw maximum in the pulses {r.raw_max_v:.3f} V")
+    pp = results_dir() / 'inventory_odor_lag_pulses.csv'
+    if pp.exists():
+        pu = pd.read_csv(pp)
+        by = pu.groupby('odor').rise_v.median() * 1e3
+        if len(by):
+            parts.append(f"the rise's median by odor {by.min():.2f} to {by.max():.2f} mV over {len(by)} odors")
+    parts.append(f"flies whose lags are not measured {v.get('flies_not_measured')}")
+    parts.append(f"odor-timed readable flies {v['readable_flies']} strictly, {v.get('readable_flies_per_pair')} per "
+                 f"pair (need {v['min_flies']}): {'readable' if v['readable'] else 'not readable'} strictly, "
+                 f"{'readable' if v.get('readable_per_pair') else 'not readable'} per pair")
+    return '; '.join(parts)
+
+
 def lock_draft(inv: Optional[Mapping] = None) -> dict:
     """The lock's draft: the definitions, the classes, the outcomes, step 0's inventory and verdict, the flies and
     their halves, the seeds, the identity tables and tolerance, the read list's budget and both sets of open points
     (step 0's OPEN_POINTS and the rest's OPEN_POINTS_LOCK). Status 'draft': no part past step 0 runs under it."""
     inv = _read_json(results_dir() / 'inventory.json') if inv is None else dict(inv)
+    po = results_dir() / 'inventory_odor.json'
+    odor = _read_json(po) if po.exists() else None
+    words = odor_lag_words(odor)
     flies = {s: loader_flies(s) for s in STAGES}
     rec = dict(
         experiment=EXPERIMENT, status='draft', script=SCRIPT, canonical_name=CANONICAL_NAME, planner=PLANNER,
@@ -2028,7 +2314,13 @@ def lock_draft(inv: Optional[Mapping] = None) -> dict:
                    reads=planned_rows(imposed=True)),
         inventory=dict(files=inv.get('files'), verdict=inv.get('verdict'), summary=inv.get('summary'),
                        made=inv.get('time'), host=inv.get('host')),
-        open_points_step0=[dict(p) for p in OPEN_POINTS], open_points=[dict(p) for p in OPEN_POINTS_LOCK],
+        open_points_step0=[dict(p, **({'measured': words} if words and p['id'] == 'odor_lag' else {}))
+                           for p in OPEN_POINTS],
+        open_points=[dict(p, **({'measured': words} if words and p['id'] == 'stop_z' else {}))
+                     for p in OPEN_POINTS_LOCK],
+        inventory_odor_timed=(dict(files=odor.get('files'), verdict=odor.get('verdict'), lags_used=odor.get('lags_used'),
+                                   statuses=odor.get('statuses'), thresholds=odor.get('thresholds'),
+                                   made=odor.get('time')) if odor else None),
         holds=['no fit, no search, no input factor, no olfsysm change',
                'megamat at 10^-3 only; no number involves paa, euc or -aPine; no APL16 read',
                "only Tom's own megamat ORN and PN-dendrite recordings, read only; no trace or movie copied"],
@@ -2053,8 +2345,8 @@ def part_lock(log=print) -> dict:
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--part', required=True,
-                    choices=('inventory', 'lock', 'identity', 'windows', 'planted', 'score', 'plan', 'list', 'read',
-                             'step2'))
+                    choices=('inventory', 'odor_lag', 'lock', 'identity', 'windows', 'planted', 'score', 'plan',
+                             'list', 'read', 'step2'))
     ap.add_argument('--lane', default=None)
     ap.add_argument('--reverse', action='store_true')
     ap.add_argument('--reclaim', action='store_true')
@@ -2066,7 +2358,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
             raise SystemExit('--lane is required')
         part_read(a.lane, a.reverse, a.reclaim, a.max_rss_gb or None, log=log)
         return
-    fn = dict(inventory=part_inventory, lock=part_lock, identity=part_identity, windows=part_windows,
+    fn = dict(inventory=part_inventory, odor_lag=part_odor_lag, lock=part_lock, identity=part_identity, windows=part_windows,
               planted=part_planted, score=part_score, plan=part_plan, list=part_list, step2=part_step2)[a.part]
     fn(log=log)
 
