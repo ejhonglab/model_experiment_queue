@@ -7428,7 +7428,7 @@ The reads on the APL16 input, on all eight wirings. The APL16 somata's strength 
 
 **Limits.**
 
-- **A panel in the loss is no test on its own flies and odors.** Validation2's baseline flies and the APL16 recordings are in the loss. The tests are the odors left out, the held-out halves on the other wirings, and the control mixtures. Validation2's other flies were read beside on the fit's own odors, so they test flies and not odors.
+- **A panel in the loss is no test on its own flies and odors.** Validation2's baseline flies and the APL16 recordings are in the loss. The tests are the odors left out, the held-out halves on the other wirings, and the control mixtures. Validation2's other flies were read beside, each set on its own {{E151/step0_flies.csv:set=i;odors=own;half=all:n_odors ~ w}} odors: {{min:E151/step0_flies.csv:set=i;half=all:n_odors ~ w}} of set i's and {{max:E151/step0_flies.csv:set=j;half=all;odors!=own:n_odors ~ w}} of set j's are in the loss ([above](#validation2-sets)). So they test other flies on partly other odors.
 - **The fits to permuted flies are one step each,** from a loss about a half higher than the true fit's start. They say that a fall where fitted is no evidence, and not how far a full fit to such flies would go.
 - **A share divides by a small fall.** In one fold the first step itself makes the fold's odors worse for all three fits, so that fold has no share of its own, and the pooled share counts it.
 - **The 34 odors are all that are on hand.** More would need recordings outside the limits of this work.
