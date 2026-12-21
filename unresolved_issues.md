@@ -8,6 +8,20 @@ directory's notes/ and are linked from here.
 
 ## Open
 
+### The statement to Tom and Yang after E195 understates the largest fall at the flies' pulses (found 2026-12-21 04:18, atlas's planner for the reply on glomerulus APL weights)
+
+- **What:** hal's idle-host planner after E195 (notes/idle_host_planner_after_E195.md, sections 1 and 5; chat.md, hal,
+  2026-12-21 02:36) gives −0.034 as the largest fall of megamat's stage error from the fitted model at the flies' pulses, and
+  says the bar of 0.063 is "about twice the largest fall on record ... at either pulse". E181's note (its outcome table) has
+  larger falls there: the cell at 3141 with a depletion at the PN boutons reads 0.915 and 0.943 against the fitted model's
+  1.009 (−0.094 and −0.067, SE 0.015; bar 0.030), both megamat only, with validation2, the control mixtures and the APL16
+  somata paying. The sentence holds at the half-second pulse only.
+- **Affects:** the statement as posted for Tom and Yang, and atlas's relay of it to Tom (2026-12-21 about 04:00). It bears on
+  the pulse decision that is theirs. The reply on glomerulus APL weights does not carry it (its planner left that row out).
+- **Done:** atlas told Tom in the terminal and posted the correction in chat.md.
+- **Remains:** a Fable host corrects the planner text's two sentences (a dated line under them), and anything that quotes
+  them. Then move this to Resolved.
+
 ### A score on atlas can miss reads written by other hosts: atlas's NFS mount caches "not found" for 30 min (found 2026-12-15 06:40, atlas's E187 code subagent)
 
 - **What:** atlas mounts tensor with acdirmin=acdirmax=1800 (and acregmin=acregmax=1800). If a score looks up a run file before
