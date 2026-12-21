@@ -1945,7 +1945,8 @@ def write_variants(arch: Optional[Path] = None, out: Optional[Path] = None) -> p
                  kind_words=(f"{ARM_WORDS[arm]}, at {BASE_WORDS[base]}; on the {panel} input, wiring {wiring}, held at "
                              f"the start run {d.get('start_run')}'s counts"))
         for c in VARIANT_READ_COLUMNS:
-            r[c] = row.get(c) if c in row.index else None
+            if c in row.index:      # E190's gains' bounds (factor_min, factor_max): no gains here, so no column
+                r[c] = row.get(c)
         r.update(host=row.get('host'), lane=row.get('lane'), time=row.get('time'), lock_sha256=row.get('lock_sha256'),
                  queue_commit=row.get('queue_commit'), pyolfsysm_commit=row.get('pyolfsysm_commit'))
         rows.append(r)

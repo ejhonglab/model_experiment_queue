@@ -153,9 +153,12 @@ PARAM_COLS = ['tag', 'variant', 'base', 'config', 'kind', 'point', 'part', 'seed
     # reference the read used, and the hold's bracket on the tied APL factor
     'map', 'reference', 'apl_curve_claws', 'apl_curve_boutons', 'apl_curve_ref', 'apl_curve_n', 'apl_curve_ceiling',
     'apl_curve_thr', 'apl_bracket',
-    # E195's variants.csv: what drives APL (olfsysm's pn_claw_to_apl: True the claws' input, False the KCs' spikes)
-    # and whether the boutons' input to APL is kept (False: the bouton->APL scale at 0)
-    'pn_claw_to_apl', 'boutons_to_apl']
+    # E195's variants.csv: what drives APL (olfsysm's pn_claw_to_apl: True the claws' input, False the KCs' spikes,
+    # named above) and whether the boutons' input to APL is kept (False: the bouton->APL scale at 0)
+    'boutons_to_apl']
+# each name once: a name listed twice made a table's column twice in params.csv (E164's prepass_thr_factor and
+# prepass_fixed_thr, E195's pn_claw_to_apl, read back as '<name>.1')
+PARAM_COLS = list(dict.fromkeys(PARAM_COLS))
 STATS_NAMES = ['stats_variants.csv', 'models.csv', 'wkckc_controls.csv', 'sweep.csv']
 # archive folders whose params.csv (and file names / README) were rebuilt by hand, so that olfdb lists one
 # row per saved model; re-archiving them would overwrite that with the stats tables' rows (and, for E6, copy

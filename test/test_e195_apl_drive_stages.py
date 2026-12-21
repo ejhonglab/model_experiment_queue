@@ -684,6 +684,7 @@ def test_archive_registers_e195():
               'apl_bracket', 'start_run', 'apl_factor', 'thr_factor', 'fixed_thr', 'wAPLKC_scale', 'wKCAPL_scale',
               'wAPLPN_scale', 'wPNAPL_scale'):
         assert c in A.PARAM_COLS, c
+    assert len(A.PARAM_COLS) == len(set(A.PARAM_COLS)), 'a column named twice is written twice in params.csv'
 
 
 def test_variants_from_planted_archive_rows(tmp_path):
@@ -700,6 +701,7 @@ def test_variants_from_planted_archive_rows(tmp_path):
     v = E.write_variants(arch)
     assert sorted(v['tag']) == sorted(r['tag'] for r in rows) and set(v['wave']) == {'M'}
     assert (v['pn_claw_to_apl'] == False).all() and (v['arm'] == 'S').all() and set(v['base']) == {'A1'}  # noqa: E712
+    assert 'apl_factor' in v and 'factor_min' not in v and 'factor_max' not in v    # E190's gains' bounds: no gains
     (arch / 'read' / 'F-C_megamat_P3_run.json').write_text('{}')
     with pytest.raises(ValueError, match='no row'):
         E.write_variants(arch)
