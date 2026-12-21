@@ -387,3 +387,30 @@ What it changes:
   0.0214 among them, and no class of record changes.
 - **E194 is not run** and not listed. Its number is not reused: the planner's text stays in notes/ as the record.
 - The wiring rule of 10:11 stands.
+
+## 2026-12-21 about 10:03 and 10:33, Tom (hal's terminal): the stage fit's chance estimated again; new experiments for every host
+
+Tom's words, about 10:03: "update the '1-in-6' 'stage fit' estimation number in the notes". He had just asked how the
+correction of the count after E195 worked and how reading at the flies' 3 s pulse differs from the half-second reading
+(hal's answer: the correction was of a number in a planner's text, not of the model, and "at the flies' pulses" is the
+model run with a 3 s pulse).
+
+What it changed: hal's Fable planner (claude-fable-5-2, spawned 10:06) put the chance that the stage fit made at the
+flies' pulses passes at 1 in 15, from 1 in 6 (notes/pulse_fit_chance_planner.md), and hal applied it to the idle-host
+planner's note, the Summary (8f67d71) and a dated line under E195's placement record; atlas applied it to the reply on
+glomerulus APL weights.
+
+Tom's words, about 10:33: "plan some new experiments and get all the hosts going please", with the question "were there
+any mechanisms in the big APL gain / spatial APL / APL inhibition nonlinearity searches, that seemed at all robust
+across splits or odor panels? what did we learn from those experiments?"
+
+Context. The priority list was empty after E195, every host idle, and the pulse at which megamat's stages are read
+(open for Tom and Yang since 2026-12-13) unanswered.
+
+What it changes:
+- **His word was the OK to move entries in.** hal's Fable planner (claude-fable-5-2, spawned 10:36;
+  notes/E196_to_E199_entries_planner.md) wrote E196 to E199, which hal moved in at 10:54 as items 1 to 4, one per
+  host, none needing an olfsysm change and none presuming the pulse.
+- **The pulse stays Tom's and Yang's.** The planner recommended answering it after E196's step 1, E197 and E198 report.
+- **Asked of Tom, not yet answered (as of 13:05):** whether the queue may read his megamat ORN and PN-dendrite traces
+  in Tom/2p_data for E196. E196's lock (b0202b8) records `traces_allowed` false until his words are in it.
