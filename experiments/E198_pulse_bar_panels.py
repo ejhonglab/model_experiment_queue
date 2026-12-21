@@ -522,6 +522,27 @@ def _identity_base(key: str, rr: Mapping, info: Mapping) -> dict:
                 peak_rss_gb=rr['peak_rss_gb'], ref_host=info.get('host'), ref_time=info.get('time'))
 
 
+def input_gate(sha: str, saved_sha: Optional[str], orn: pd.DataFrame, saved: Optional[pd.DataFrame]) -> dict:
+    """The 'e147' check's input row by E147's own rule (`check_inputs_detail`): the same input when the hashes agree,
+    or, when they do not, when every entry is within E147's INPUT_ATOL of the saved `<tag>_orn.parquet`, compared by
+    position (the hash is of the floats' bytes, and E85's least-squares map rounds by the host's BLAS, so the same
+    input built on another host can differ in its last bits). No hash match and no saved input, a shape that differs or
+    an entry beyond INPUT_ATOL is a different input. Returns {'value', 'differ'}."""
+    from experiments import E147_megamat_input_flies as A147
+    head = f"{str(sha)[:12]} / {str(saved_sha)[:12]}"
+    if sha == saved_sha:
+        return dict(value=head, differ=0)
+    if saved is None:
+        return dict(value=f'{head}; no saved input', differ=1)
+    a, b = np.asarray(orn, dtype=float), np.asarray(saved, dtype=float)
+    if a.shape != b.shape:
+        return dict(value=f'{head}; shapes {a.shape} / {b.shape}', differ=1)
+    worst = float(np.nanmax(np.abs(a - b))) if a.size else 0.0
+    same = bool(np.array_equal(np.isnan(a), np.isnan(b)) and worst <= A147.INPUT_ATOL)
+    return dict(value=f'{head}; largest difference {worst:.3g} Hz against INPUT_ATOL {A147.INPUT_ATOL:g}',
+                differ=int(not same))
+
+
 def identity_one(key: str, lock: Mapping, log=print) -> List[dict]:
     """One check of step I through this experiment's path against the saved run it must return, as E181's
     `identity_one`: E178's `compare_run` (the gate rows: counts and responses; the window rows; the spike times where
@@ -531,6 +552,7 @@ def identity_one(key: str, lock: Mapping, log=print) -> List[dict]:
     lock's coordinates and its panel's pulse (E181's `read`'s call)."""
     from experiments import E147_megamat_input_flies as A147
     from experiments import E177_bouton_depletion_pulses as D
+    from experiments import E147_reads as R147
     from experiments import E178_additive_term_pulses as E178
     d = IDENTITIES[key]
     tag = d['against_tag']
@@ -543,9 +565,9 @@ def identity_one(key: str, lock: Mapping, log=print) -> List[dict]:
         base = _identity_base(key, rr, info)
         rows = E178.compare_run(rr, tag, dirs, base, spikes=None)
         if info:
+            saved = A147.saved_input(tag, 1, B_SETTING, d['wiring'], d['fly'])
             rows.append(dict(base, kind='gate', gate=True, item='input sha256',
-                             value=f"{rr['input_sha256'][:12]} / {str(info.get('input_sha256'))[:12]}",
-                             differ=int(rr['input_sha256'] != info.get('input_sha256'))))
+                             **input_gate(rr['input_sha256'], info.get('input_sha256'), R147.input_of(d['fly'], PANEL), saved)))
             rows += E181.hold_rows(rr['hold'], info, base)
     else:
         spec = E181.parse_spec(d['arm'])

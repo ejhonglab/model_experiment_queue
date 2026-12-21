@@ -636,3 +636,17 @@ def test_archive_registers_e198():
               'input_deviation', 'pulse', 'time_stim_end', 'kc_accom_k', 'kc_accom_tau', 'thr_factor', 'apl_factor',
               'fixed_thr', 'wAPLKC_scale'):
         assert c in A.PARAM_COLS, c
+
+
+def test_input_gate_follows_e147s_rule():
+    """The 'e147' input row passes on a hash match, or on last-bit differences within E147's INPUT_ATOL of the saved
+    input (another host's BLAS); a larger difference, another shape or no saved input fails."""
+    from experiments import E147_megamat_input_flies as A147
+    orn = pd.DataFrame(np.arange(12.0).reshape(3, 4))
+    assert E.input_gate('a' * 64, 'a' * 64, orn, None)['differ'] == 0
+    last_bits = orn + 8.5e-14
+    g = E.input_gate('a' * 64, 'b' * 64, orn, last_bits)
+    assert g['differ'] == 0 and 'largest difference' in g['value']
+    assert E.input_gate('a' * 64, 'b' * 64, orn, orn + 10 * A147.INPUT_ATOL)['differ'] == 1
+    assert E.input_gate('a' * 64, 'b' * 64, orn, orn.iloc[:2])['differ'] == 1
+    assert E.input_gate('a' * 64, 'b' * 64, orn, None)['differ'] == 1
