@@ -1,0 +1,16 @@
+{
+ "experiment": "E196_input_pulse_windows",
+ "status": "draft (skeleton): not a lock of record; its open points go to a planner before Part I",
+ "script": "experiments/E196_input_pulse_windows.py",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-21 10:36",
+ "spec_note": "notes/E196_to_E199_entries_planner.md",
+ "inventory": null,
+ "readable": null,
+ "definitions": {},
+ "classes": {},
+ "outcomes": {},
+ "identity_tolerance": null,
+ "halves": null,
+ "budget": {"model_reads_max": 24},
+ "open_points": []
+}
