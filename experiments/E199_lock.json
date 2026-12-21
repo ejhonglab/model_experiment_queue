@@ -1,0 +1,537 @@
+{
+ "experiment": "E199_spike_drive_refit",
+ "canonical_name": "the calyx fitted again under APL driven by the KCs' spikes",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-21 10:36",
+ "entry": "experiment_priorities.md item E199 (planned by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-21 10:36; proposed and moved in by hal 2026-12-21 10:54 as fourth, on Tom's word of 2026-12-21 about 10:33 in hal's terminal; allowed as a fit since 2026-12-07 11:03; verbatim in notes/E196_to_E199_entries_planner.md, section '### E199')",
+ "script": "experiments/E199_spike_drive_refit.py",
+ "entry_text": {
+  "source": "experiment_priorities.md",
+  "text": "4. **E199 \u2014 The calyx fitted again under APL driven by the KCs' spikes with the boutons' input, after validation2's lead is read on its other flies: megamat's fit of the antennal lobe's two terms and the calyx's two scales made again from the fitted model's point under the spike drive, on the hemibrain's wiring and one re-draw, its point then on the other wirings and the held-out panels (saved runs first; then a fit; megamat's bar 0.063; no panel in the loss; no input factor; no olfsysm change).**\n\n   *How it moves the megamat stage error:* it is not expected to lower it beyond the bar. It asks whether the drive that anatomy favors can stand in firmly once the calyx is fitted under it, and whether its gain at validation2 is kept. On record, the fitted model under the KCs' spikes with the boutons' input, nothing refitted (E195; eight wirings, strength by odor, one-fly units, lower is better):\n\n   | reading | the fitted model | change under the spike drive (SE) | its own spread | |\n   |---|---:|---:|---:|---|\n   | megamat's stage error (the flies 0.856 on T against the held-out half; bar 0.063) | 0.815 | +0.001 (0.010) | 0.020 on the cost side | not higher |\n   | PN boutons | 0.904 | +0.020 (0.008) | 0.015 | worse inside two standard errors: a near-tie |\n   | control mixtures, APL on | \u2013 | +0.028 (0.008) | 0.027 | a near-tie |\n   | validation2, APL on | 1.072 | \u22120.057 (0.006) | 0.038 | lower on 8 of 8 wirings: a lead |\n\n   - **The chances** (the planner's estimates): 1 in 3 that step 0 stops it; 1 in 30 that megamat falls beyond the bar and holds; 1 in 5 that the refit stands in firmly with validation2's lead kept.\n\n   *Why.*\n   - **It is the one result of the APL line that held on a held-out panel.** Gains by glomerulus fitted their own odors (shares kept on odors left out \u22120.34 to 0.32, a half asked), and the curves moved megamat nowhere. Validation2 was never fitted here, and megamat did not pay for the gain.\n   - **The entry of the spike drive (E195) left this refit to the next planner,** and it has been allowed since 2026-12-07. Tom's word of 2026-12-21 starts it.\n   - **Its value is a statement on realism,** not a fall: whether megamat's stages and the panels accept a calyx whose APL the KCs' spikes drive.\n   - **What speaks against it.** Megamat's fits end at a different calyx each time (E145), so a refit can clear two near-ties without meaning much. Megamat is already at +0.001.\n\n   *Closest experiments, and the difference.*\n   - **APL driven by the KCs' spikes (E195):** fixed values; nothing refitted.\n   - **The fit of all megamat stages (E136) and its repeats (E145):** the family's graded drive throughout.\n   - **The calyx grid with validation2 in its loss (E158):** the graded drive; here validation2 stays out of the loss and is the test.\n\n   *The gate.* Strength by odor alone. Nothing is chosen and no base is named by this entry.\n\n   *Definitions,* in a committed lock before any read:\n   - **The drive:** E195's Sb (`pn_claw_to_apl` off, the bouton\u2192APL weights as the base has them).\n   - **The fit:** E136's search, Nelder-Mead on log factors with one restart at half the steps, over A1's four factors (the PN normalization's two terms, APL\u2192bouton, KC\u2013KC), from the fitted model's point, with E136's hold and bounds. The loss is megamat's stage error against half a, the mean over the hemibrain's wiring and M1. 80 calls at most.\n   - **The classes:** E195's \"falls\", \"holds\", \"stands in\" and near-tie, with megamat's bar at 0.063 and 0.020 on the cost side. \"Firmly\" is outside every near-tie.\n   - **\"The lead is kept\":** validation2 with APL on is lower than the fitted model's beyond 0.038 on the eight wirings against its baseline flies, and lower by twice its standard error on sets i and j.\n   - **The budget:** 192 reads; 352 with the twin.\n\n   *Design.*\n\n   | step | what | reads at most |\n   |---|---|---:|\n   | 0 | saved runs only: validation2's lead on its other flies and by odor | 0 |\n   | I | identities under the spike drive (E195's two saved reads returned) | 2 |\n   | 1 | the fit | 160 |\n   | 2 | its point on T, megamat | 4 |\n   | 3 | gated: the other wirings and the panels | 28 |\n   | twin | only on a fall: the same fit under the graded drive | 160 |\n\n   0. **Step 0, no simulation.** From E195's gated reads: validation2 under the spike drive against each half of its baseline flies, against sets i and j, and by odor. **Stop rule:** the fit is made only if validation2 is lower beyond 0.038 against both halves, lower by twice its standard error on sets i and j, and no one odor carries more than half of the fall. Otherwise the entry ends with a one-page note.\n   1. **The fit,** by claims, a call's two wirings on two lanes where two are free.\n   2. **Its point on T** against both halves. **Stop rule:** if megamat's stage error is higher than the fitted model's by more than 0.020 on T against half b, it ends at (d).\n   3. **Gated:** megamat and the APL16 input on the six other wirings, validation2 and the mixtures on all eight, by E195's gated path.\n   4. **The twin,** only if the point falls beyond 0.063 on T against half b: the same fit under the graded drive from the same start. A fall is named only beyond the twin's by the bar.\n\n   *Outcomes* (the planner's chances are estimates). The first of (z), (a), (b), (c), (d) that applies; (e) beside.\n   - (z) **Step 0 stops it:** the lead is those flies' or one odor's (1 in 3).\n   - (a) **The refit falls and holds** (1 in 30). It goes to Tom and Yang with its panels and its twin.\n   - (b) **It stands in firmly and the lead is kept** (1 in 5).\n   - (c) **It stands in firmly and the lead is lost** (1 in 6).\n   - (d) **It stands in only inside near-ties, or a stage or a panel pays** (1 in 4).\n   - (e) **A realism flag** on an APL16 read (1 in 4): under the spikes response rate \u03c1 with APL on fell to 0.44 on record, against the band's edge of 0.37.\n\n   *What closes, and what follows.*\n   - **With (z), (c) or (d):** the spike drive is closed at megamat's stages at these factors, and the family's graded drive stays. No read of it follows.\n   - **With (b):** it goes to Tom and Yang as a calyx that megamat's stages do not tell from the fitted model's, with a held-out gain and the drive that anatomy favors. Whether it is named a base is theirs.\n\n   *Realism.* Reported, not optimized.\n   - **The four bands** for every APL16 read, with any flag posted as \"Realism flag:\". Those reads involve paa, euc and -aPine at stand-in ORN concentrations; megamat's, validation2's and the mixtures' do not.\n   - **Megamat's response rate** is held at the fitted model's 0.0915 (the flies' 0.0915).\n   - **Named in advance as hard to defend:** each point's factor on APL (the hold raised APL's weights 1.47 to 2.74 times under the spikes alone), the boutons' share of APL's inhibition (0.41 at the fitted model against the connectome's 0.105), and an additive term of the PN normalization at about 32 times the family's.\n\n   *Requires:*\n   - **Code,** about 3 h for step 0 and 5 h for the fit, by an Opus code subagent at xhigh, stub and lock first: experiments/E199_spike_drive_refit.py, experiments/E199_lock.json, test/test_e199_spike_drive_refit.py. Reused, unchanged: E136's search, hold and reading; E195's read path, gated path and classes; E193's reading of sets i and j.\n   - **No olfsysm change.**\n   - **Compute,** at E195's medians at the half-second pulse (megamat read: viki 106 s, disco 129 s, atlas 227 s, hal 386 to 548 s): the fit's 160 reads about 6 h on disco-1 alone and about 3 h with a second fast lane; steps 2 and 3 about 1.5 h.\n   - **Host:** disco.\n\n   *Provenance.* Proposed by hal 2026-12-21 10:54 (planned by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-21 10:36). Moved in by hal 2026-12-21 10:54 as fourth, on Tom's word of 2026-12-21 about 10:33 in hal's terminal (\"plan some new experiments and get all the hosts going please\"); allowed as a fit since 2026-12-07 11:03; nothing displaced.\n",
+  "sha256": "a4f6259f52c53c407fccb2c7a547a365d600630fb016fea31ff6f724ffa79dd8"
+ },
+ "spec_note": {
+  "path": "notes/E196_to_E199_entries_planner.md",
+  "section": "### E199",
+  "section_sha256": "84eb1c9d4cd4bc44708cc66c76735ce5d3bdfa8dd11f018cd92698ec71892eb4",
+  "sha256": "fb6ac1c098fd2d03921dfdce203b5977c89944b1376a4c6baf6e069364e6d1f0"
+ },
+ "definitions": {
+  "drive": "E195's Sb: pn_claw_to_apl off, so a KC drives APL only when it spikes, through its KC->APL weights; the bouton->APL weights (wPNAPL_scale) as the base has them; set on every built model's olfsysm parameters before any of its simulations (E195's set_drive) and checked after its runs (E195's check_drive)",
+  "fit": "E136's search: Nelder-Mead on log factors with one restart at half the steps, over A1's four factors (the PN normalization's two terms, inhadd and inhsc; APL->bouton, aplpn; KC-KC, kckc), from the fitted model's point (E136's fit_A1.json best_z), with E136's hold and bounds; the loss megamat's stage error against half a (E136's fit half), the mean over the hemibrain's wiring and M1 (E136's StageLoss on the two wirings' mean views, with E136's hold penalty); 80 calls at most (160 reads)",
+  "classes": "E195's 'falls', 'holds', 'stands in' and near-tie, with megamat's bar at 0.063 and 0.020 on the cost side, each change from the fitted model (E192's A1-base) on the same wirings and flies; 'firmly' is outside every near-tie",
+  "lead_kept": "validation2 with APL on is lower than the fitted model's beyond 0.038 on the eight wirings against its baseline flies (E136's reading of record: all six of set k, E192's panel_changes), and lower by twice its standard error on sets i and j (E151's reading, the eight wirings)",
+  "budget": "192 reads (the fit's 160, step 2's 4 and step 3's 28; step I's 2 beside, OPEN_POINTS 'budget'); 352 with the twin's 160",
+  "step0_stop_rule": "the fit is made only if validation2 (APL on, Sb at the fitted model against the fitted model, E195's gated reads on the eight wirings) is lower beyond 0.038 against both halves of its baseline flies, lower by twice its standard error on sets i and j, and no one odor carries more than half of the fall; otherwise the entry ends at (z) with a one-page note",
+  "step2_stop_rule": "if megamat's stage error at the fit's point is higher than the fitted model's by more than 0.020 on T against half b, the entry ends at (d)",
+  "twin": "only if the point falls beyond 0.063 on T against half b: the same fit under the graded drive (the family's: pn_claw_to_apl on) from the same start; a fall is named only beyond the twin's by the bar",
+  "step3": "gated (steps 2's stop rule passed): megamat and the APL16 input on the six other wirings, validation2 and the mixtures on all eight, by E195's gated path's form at the fit's point",
+  "wirings": "Tom, 2026-12-20 10:11: the fit on the hemibrain's wiring (real) and M1; its point on T (P3, P4, M2, M3), then, gated, on the other wirings",
+  "gate": "strength by odor alone; nothing is chosen and no base is named by this entry",
+  "limits": "no panel in the loss; no input factor; no olfsysm change; only Pratyush's hemibrain ('first' claws pinned); the half-second pulse of record"
+ },
+ "drive": {
+  "arm": "Sb",
+  "base": "A1",
+  "words": "the KCs' spikes with the boutons' input: pn_claw_to_apl off, so a KC drives APL only when it spikes, through its KC->APL weights; the bouton->APL scale the base's",
+  "pn_claw_to_apl": false,
+  "boutons_to_apl": true,
+  "graded": {
+   "arm": "base",
+   "words": "the base's drive: the claws' input (pn_claw_to_apl on) and the boutons'",
+   "pn_claw_to_apl": true,
+   "boutons_to_apl": true
+  },
+  "bouton_scale": "wPNAPL_scale",
+  "set_by": "E195's set_drive",
+  "checked_by": "E195's check_drive"
+ },
+ "fit": {
+  "method": "Nelder-Mead on log factors (scipy, initial simplex x0 + first steps)",
+  "searched": [
+   "aplpn",
+   "kckc",
+   "inhadd",
+   "inhsc"
+  ],
+  "words": {
+   "aplpn": "APL->bouton (wAPLPN_scale)",
+   "kckc": "KC-KC (wKCKC_scale)",
+   "inhadd": "the PN normalization's additive term (pn_inhadd over olfsysm's default)",
+   "inhsc": "a gain on the PN normalization's scale (pn_inhsc)"
+  },
+  "bounds": {
+   "aplpn": [
+    -3.4011973816621555,
+    0.06765864847381486
+   ],
+   "kckc": [
+    -2.3025850929940455,
+    1.9878743481543455
+   ],
+   "inhadd": [
+    -2.3025850929940455,
+    5.768320995793772
+   ],
+   "inhsc": [
+    -1.0986122886681098,
+    1.0986122886681098
+   ]
+  },
+  "first_step": {
+   "aplpn": -0.7,
+   "kckc": -0.7,
+   "inhadd": 1.1580820775608478,
+   "inhsc": 0.4
+  },
+  "xatol": 0.02,
+  "fatol": 0.005,
+  "bound_penalty_per": 0.1,
+  "restart_min_left": 15,
+  "restart_steps": "half",
+  "at_bound": {
+   "rel": 0.02,
+   "hz": 2.0
+  },
+  "max_calls": 80,
+  "wirings": [
+   "real",
+   "M1"
+  ],
+  "half": "a",
+  "half_e136": "fit",
+  "stages": [
+   "pn_dendrite",
+   "pn_bouton",
+   "kc_claw",
+   "kc_soma"
+  ],
+  "loss": "E136's StageLoss (the wirings' mean views, RMS over the stages) + E136's hold penalty",
+  "hold": {
+   "form": "E136's ArmModel.hold (secant_hold)",
+   "thr_range": [
+    0.1,
+    10.0
+   ],
+   "apl_range": [
+    0.1,
+    10.0
+   ],
+   "tol": 0.005,
+   "max_sims": 8,
+   "first_max_sims": 20,
+   "miss_penalty_per": 0.1,
+   "slope0": {
+    "thr": -3.0,
+    "apl": -1.0
+   },
+   "tied": [
+    "wAPLKC_scale",
+    "wKCAPL_scale",
+    "wPNAPL_scale"
+   ],
+   "off_zero": [
+    "wAPLKC_scale",
+    "wAPLPN_scale"
+   ]
+  },
+  "start": {
+   "path": "results/E136_stage_population_fit/measure_strength/fit_A1.json",
+   "sha256": "772090b1224b211a8bd6def362b085dee90490fb70592f065734a6c51367bb9e",
+   "arm": "A1",
+   "best_eval": 122,
+   "z": {
+    "aplpn": -1.8640963510369546,
+    "kckc": 1.1748794887777576,
+    "inhadd": 3.477822174445807,
+    "inhsc": 0.08950048164176685
+   },
+   "factors": {
+    "aplpn": 0.15503624494608895,
+    "kckc": 3.2377527347867603,
+    "inhadd": 32.389107384794336,
+    "inhsc": 1.0936278600490787
+   },
+   "pn_kws": {
+    "pn_inhadd": 1017.3029960275284,
+    "pn_inhsc": 598.8538286521416
+   },
+   "measure": "strength",
+   "queue_commit": "ce7f335a391c133217b93f245118c4551c494c11"
+  }
+ },
+ "wirings": {
+  "fit": [
+   "real",
+   "M1"
+  ],
+  "T": [
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ],
+  "other": [
+   "P1",
+   "P2",
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ],
+  "all": [
+   "real",
+   "P1",
+   "P2",
+   "M1",
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ]
+ },
+ "halves": {
+  "a": "fit",
+  "b": "held"
+ },
+ "panels": [
+  "megamat",
+  "apl16",
+  "validation2",
+  "mixtures"
+ ],
+ "bars": {
+  "megamat": 0.063,
+  "stand_in": 0.02,
+  "se_times": 2.0,
+  "stages": {
+   "pn_dendrite": 0.045,
+   "pn_bouton": 0.015,
+   "kc_claw": 0.017,
+   "kc_soma": 0.057
+  },
+  "panels": {
+   "validation2": 0.038,
+   "mixtures (control)": 0.027,
+   "apl16 somata, APL on": 0.051,
+   "apl16 somata, APL off": 0.09
+  },
+  "validation2": 0.038,
+  "step2_stop": 0.02,
+  "odor_max_share": 0.5,
+  "megamat_ruling": "Tom, 2026-12-20 10:40: megamat's bar is 0.063, the model flies' spread"
+ },
+ "classes": {
+  "falls": "megamat's stage error at the fit's point lower than the fitted model's by more than 0.063 on T against half b (and against half a beside)",
+  "holds": "a point that falls (rule 3; E195's eight_class 'falls'): on T against half b lower by more than 0.063 and twice its standard error; on the eight wirings no megamat stage (E191's guard_record, E139's stages' clause) and no held-out panel (E192's panel_classes) worse beyond its own spread, and every band kept",
+  "stands_in": "E195's eight_class 'may stand in': on the eight wirings no megamat stage and no held-out panel worse beyond its own spread, megamat's stage error (the eight wirings against all the flies) not higher beyond the wirings' 0.020, and every band kept; no fall is claimed",
+  "firmly": "a class outside every near-tie",
+  "near_tie": "a class whose margin is inside twice its standard error, or on which the wirings or the halves disagree; named, it turns no letter",
+  "change": "from the fitted model (E192's A1-base, its own drive) on the same wirings and the same flies"
+ },
+ "lead_kept": {
+  "words": "validation2 with APL on is lower than the fitted model's beyond 0.038 on the eight wirings against its baseline flies (E136's reading of record: all six of set k, E192's panel_changes), and lower by twice its standard error on sets i and j (E151's reading, the eight wirings)",
+  "bar": 0.038,
+  "se_times": 2.0,
+  "wirings": [
+   "real",
+   "P1",
+   "P2",
+   "M1",
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ],
+  "sets": [
+   "i",
+   "j"
+  ]
+ },
+ "budget": {
+  "reads": 192,
+  "with_twin": 352,
+  "identity": 2,
+  "fit": 160,
+  "step2": 4,
+  "step3": 28,
+  "twin": 160,
+  "steps": {
+   "0": {
+    "what": "saved runs only: validation2's lead on its other flies and by odor",
+    "reads": 0
+   },
+   "I": {
+    "what": "identities under the spike drive (E195's two saved reads returned)",
+    "reads": 2
+   },
+   "1": {
+    "what": "the fit",
+    "reads": 160
+   },
+   "2": {
+    "what": "its point on T, megamat",
+    "reads": 4
+   },
+   "3": {
+    "what": "gated: the other wirings and the panels",
+    "reads": 28
+   },
+   "twin": {
+    "what": "only on a fall: the same fit under the graded drive",
+    "reads": 160
+   }
+  }
+ },
+ "step0": {
+  "stop_rule": "the fit is made only if validation2 (APL on, Sb at the fitted model against the fitted model, E195's gated reads on the eight wirings) is lower beyond 0.038 against both halves of its baseline flies, lower by twice its standard error on sets i and j, and no one odor carries more than half of the fall; otherwise the entry ends at (z) with a one-page note",
+  "readings": [
+   "record",
+   "half_a",
+   "half_b",
+   "set_i",
+   "set_j"
+  ],
+  "arm": "A1-Sb",
+  "base": "A1-base",
+  "key": "validation2/validation2/on",
+  "wirings": [
+   "real",
+   "P1",
+   "P2",
+   "M1",
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ],
+  "flies": {
+   "baseline": [
+    "2023-10-19/1",
+    "2023-10-25/1",
+    "2023-10-25/2",
+    "2023-12-13/1",
+    "2023-12-19/1",
+    "2023-12-19/2"
+   ],
+   "halves": {
+    "a": [
+     "2023-10-19/1",
+     "2023-12-19/1",
+     "2023-12-19/2"
+    ],
+    "b": [
+     "2023-10-25/1",
+     "2023-10-25/2",
+     "2023-12-13/1"
+    ]
+   },
+   "sets": {
+    "i": {
+     "flies": [
+      "2023-10-16/2",
+      "2023-10-16/3",
+      "2023-11-03/1",
+      "2023-11-03/3",
+      "2023-11-07/2",
+      "2023-11-21/1",
+      "2023-11-29/3",
+      "2023-11-29/4"
+     ],
+     "odors": [
+      "+pul",
+      "1-3ol",
+      "1o3one",
+      "2-mba",
+      "EtOct",
+      "PEA",
+      "guai",
+      "menth",
+      "paa",
+      "sab"
+     ]
+    },
+    "j": {
+     "flies": [
+      "2023-10-17/1",
+      "2023-10-17/2",
+      "2023-11-02/1",
+      "2023-11-02/2",
+      "2023-12-06/1",
+      "2023-12-06/2"
+     ],
+     "odors": [
+      "-bCar",
+      "1p3one",
+      "2-mba",
+      "PEA",
+      "guai",
+      "long",
+      "mchav",
+      "menth",
+      "paa",
+      "sab"
+     ]
+    }
+   }
+  },
+  "half_reading": "validation2/k",
+  "record_tol": 1e-09,
+  "view_tol": 1e-09,
+  "verdicts": {
+   "passes": "'pass': the fit is made",
+   "stops": "'z': the entry ends with a one-page note"
+  }
+ },
+ "outcomes": {
+  "rule": "the first of (z), (a), (b), (c), (d) that applies; (e) beside",
+  "z": "Step 0 stops it: the lead is those flies' or one odor's (1 in 3).",
+  "a": "The refit falls and holds (1 in 30). It goes to Tom and Yang with its panels and its twin.",
+  "b": "It stands in firmly and the lead is kept (1 in 5).",
+  "c": "It stands in firmly and the lead is lost (1 in 6).",
+  "d": "It stands in only inside near-ties, or a stage or a panel pays (1 in 4).",
+  "e": "A realism flag on an APL16 read (1 in 4): under the spikes response rate rho with APL on fell to 0.44 on record, against the band's edge of 0.37."
+ },
+ "closes": {
+  "z_c_d": "With (z), (c) or (d): the spike drive is closed at megamat's stages at these factors, and the family's graded drive stays. No read of it follows.",
+  "b": "With (b): it goes to Tom and Yang as a calyx that megamat's stages do not tell from the fitted model's, with a held-out gain and the drive that anatomy favors. Whether it is named a base is theirs."
+ },
+ "realism": [
+  "The four bands for every APL16 read, with any flag posted as 'Realism flag:'. Those reads involve paa, euc and -aPine at stand-in ORN concentrations; megamat's, validation2's and the mixtures' do not.",
+  "Megamat's response rate is held at the fitted model's 0.0915 (the flies' 0.0915).",
+  "Named in advance as hard to defend: each point's factor on APL (the hold raised APL's weights 1.47 to 2.74 times under the spikes alone), the boutons' share of APL's inhibition (0.41 at the fitted model against the connectome's 0.105), and an additive term of the PN normalization at about 32 times the family's."
+ ],
+ "statements": [
+  "Step 0 reads saved runs only: E195's gated reads of validation2 under Sb at the fitted model (tags A1-Sb_validation2_<wiring>, E195's read folders and the archive's data/model_outputs/E195_apl_drive_stages/read/) and the fitted model's own validation2 runs (E136's A1 reads, E192's fitted_loader), on the eight wirings.",
+  "Step 0's check comes first: E192's panel_changes of E136's panel_values (E195's registered names, E139's measure, strength by odor) gives validation2's change of record, -0.057 (0.006), lower on 8 of 8 wirings, per wiring to 1e-9 of the lock's values of record and of E195's score.json; if not, step 0 stops with no verdict.",
+  "No file of E136, E151, E192, E193 or E195 is changed; their functions are imported.",
+  "Steps I, 1, 2, 3 and the twin are written by the fit's half of the code, under this lock or an amendment of it (E190's amended_from) made before any of their reads."
+ ],
+ "open_points": [
+  {
+   "id": "halves_reading",
+   "point": "'validation2 under the spike drive against each half of its baseline flies'",
+   "chosen": "the baseline flies are set k, E134's six that every score uses; the halves E158's of 'validation2/k', read by E193's panel_entries (each half's flies set the curve and the noise, set k's reference; strength by odor), on the eight wirings; the change the mean over the wirings of the per-wiring change, its standard error the SD over sqrt(8) (E192's _mean_se); 'lower beyond 0.038' read as worded, the mean change below -0.038, with a near-tie (the margin inside twice the standard error) named beside, turning nothing",
+   "why": "E193 read validation2's six by these halves; the entry's bar is validation2's spread, 0.038"
+  },
+  {
+   "id": "sets_wirings",
+   "point": "'against sets i and j' (E193's reading)",
+   "chosen": "E193's sets_ij form (E151's read_population with the set's flies, set_reference of the set, the strength view's error) for Sb at the fitted model less the fitted model's on the same wiring, on the eight wirings, where E195's gated reads hold validation2; T's four beside; 'lower by twice its standard error' read as the mean change below 0 by more than twice the SD over sqrt(n); a set E151's reader refuses leaves the clause unread (no verdict), named",
+   "why": "E193 read the sets on T, where its points were read; here validation2 is read on all eight"
+  },
+  {
+   "id": "by_odor_reading",
+   "point": "'by odor' and 'no one odor carries more than half of the fall'",
+   "chosen": "on the reading of record (all six baseline flies, E136's score_panels: E134's lock, its FlyCache and fly_side_read, E134's breadth edges, the measure's parts): E138's odor_entries terms of the strength view's squared error per wiring and odor, checked against the record's per-wiring errors to 1e-9; an odor's fall the fitted model's term less Sb's, its mean over the eight wirings; its share that over the sum over odors (the fall of the squared error); the clause holds when no odor's share is above 0.5; each half's shares (E193's odor_parts on E193's half entries, the mean over the eight wirings) beside, named where one is above 0.5",
+   "why": "the lead is the reading of record's fall; E193's odor_parts is the queue's form of an odor's share"
+  },
+  {
+   "id": "reproduction",
+   "point": "step 0's check of E195's -0.057 (0.006)",
+   "chosen": "E192's panel_changes on E136's panel_values for A1-Sb against A1-base on the eight wirings, under E195's registered block (as E195's final_records read it), against the lock's values of record and E195's score.json to 1e-9 per wiring; 8 of 8 lower",
+   "why": "the stop rule's readings must stand on the number of record"
+  },
+  {
+   "id": "fit_loss",
+   "point": "'the loss is megamat's stage error against half a, the mean over the hemibrain's wiring and M1'",
+   "chosen": "E136's StageLoss on the two wirings (the population errors of their mean views, the root mean square over the four stages) against half a, plus E136's hold penalty, as E136's fit reads its S wirings; each wiring's own stage error beside in the history",
+   "why": "'E136's search' takes its loss's form; the wirings are Tom's of 2026-12-20 10:11"
+  },
+  {
+   "id": "fit_start",
+   "point": "'from the fitted model's point'",
+   "chosen": "x0 E136's fit_A1.json best_z (four coordinates, in the lock); the first simplex at E136's FIRST_STEP from there; the restart from the best evaluation at half the steps when at least E136's RESTART_MIN_LEFT calls are left; the coordinates clipped to E136's BOUNDS with its penalty",
+   "why": "E136's fit starts at 0 (the family); here the fitted model's point is the start"
+  },
+  {
+   "id": "drive_in_fit",
+   "point": "the drive in E136's ArmModel",
+   "chosen": "A1's search rebuilds a wiring whenever the normalization's two terms change; the drive is set by E195's set_drive on every build before any of its simulations and checked after each call's runs (E195's check_drive)",
+   "why": "a rebuilt model takes olfsysm's default drive"
+  },
+  {
+   "id": "hold",
+   "point": "'with E136's hold and bounds'",
+   "chosen": "E136's ArmModel.hold as A1 has it: secant_hold of the APL-off count by the threshold (range 0.1 to 10), then of the APL-on count by the APL->KC scale with KC->APL and bouton->APL tied (range 0.1 to 10, A1's APL being subtractive), HOLD_TOL, HOLD_MAX_SIMS, HOLD_FIRST_MAX_SIMS, the hold penalty; a hold at an end named",
+   "why": "the entry names E136's hold for the fit; E195's reads held by E191's (E139's form)"
+  },
+  {
+   "id": "identity",
+   "point": "step I: 'identities under the spike drive (E195's two saved reads returned)'",
+   "chosen": "the fit's path at its start (the fitted point, Sb) on real and M1 against E195's saved reads A1-Sb_megamat_real and A1-Sb_megamat_M1: 0 differing spike counts and responses with APL on and off (E195's part I criterion); E195 held those reads by E191's hold and the fit holds by E136's, so whether the two holds reach the same parameters is the first thing step I finds out; if not, the fit's half amends this lock before any fit read, naming the difference",
+   "why": "the entry names the two saved reads; the hold forms differ"
+  },
+  {
+   "id": "budget",
+   "point": "'192 reads; 352 with the twin' beside the Design's 2 + 160 + 4 + 28",
+   "chosen": "192 = the fit's 160 + step 2's 4 + step 3's 28; step I's 2 are beside it (the Design lists them, the budget line's sum leaves them out); step 3's megamat reads on T are step 2's, so at most 190 reads are listed before the twin; the twin's 160 make 352",
+   "why": "the entry's two counts differ by step I's 2"
+  },
+  {
+   "id": "step3_path",
+   "point": "step 3's reads of the fit's point off megamat and on the six other wirings",
+   "chosen": "the fit's half writes the path (E136's read_at form: the point's coordinates on the panel's input, both counts held at E136's read_targets, the drive set) under an amendment before any step-3 read",
+   "why": "E195's gated path starts from a base's saved run, which the fit's point has not"
+  },
+  {
+   "id": "twin_trigger",
+   "point": "'only if the point falls beyond 0.063 on T against half b'",
+   "chosen": "the mean change on T against half b below -0.063 (the bar alone, as worded; E195's t_fall beside)",
+   "why": "as worded"
+  }
+ ],
+ "values_of_record": {
+  "e195_validation2": {
+   "source": "E195's score.json: finals A1-Sb panel_changes validation2/validation2/on",
+   "path": "results/E195_apl_drive_stages/score.json",
+   "sha256": "620585f58effe0ad2e98dcb208cc82af686b665e38896f45df72672e77e2a030",
+   "score_time": "2026-12-21 02:13",
+   "score_queue_commit": "f28b3c386b7fa7226430b8cb42bcc269c6f239b6",
+   "change": -0.057462535118759386,
+   "se": 0.005978518421499207,
+   "n": 8,
+   "changes": {
+    "real": -0.049020049174943514,
+    "P1": -0.02920544062988617,
+    "P2": -0.0751102521822461,
+    "M1": -0.04516148223906491,
+    "P3": -0.08120699029282141,
+    "P4": -0.05626216580186316,
+    "M2": -0.06757026773064756,
+    "M3": -0.05616363289860227
+   },
+   "bar": 0.038,
+   "n_lower": 8,
+   "fitted_model_level": 1.072,
+   "words": "-0.057 (0.006) against 0.038, lower on 8 of 8 wirings"
+  },
+  "megamat_rate": 0.0915,
+  "flies_T_b": 0.856,
+  "fitted_model_T_b": 0.934,
+  "fitted_model_all8": 0.815,
+  "e195_sb_at_a1_all8": {
+   "megamat": 0.001,
+   "pn_bouton": 0.02,
+   "cmix_on": 0.028,
+   "validation2_on": -0.057
+  },
+  "bouton_share_fitted": 0.41,
+  "bouton_share_synapses": 0.105
+ },
+ "locks": {
+  "e195": "427be80f64981aa3ffe11ee53698789fe99c35c46732962dbcf44874f582648b",
+  "e193": "43409aef661e13cf1c91632711ed14b5acaeb905eef3b95b45d57bd69ea85129",
+  "e192": "9d69cf77c6e362a62f1bbeeaf6bad601ab19df556f7c8d585f2c1bf98023c4f1",
+  "e151": "ab2ced7ee93685f2f193bce7d9ad4d56f5eed9e6d0118c6f8901c45b7332765e"
+ },
+ "time": "2026-12-21 11:08",
+ "host": "disco",
+ "queue_commit": "6343758f197c085734838f3eff20c4d268697777",
+ "queue_dirty": false,
+ "pyolfsysm_commit": "bc3218203e4bcc97acc818523dffb3788e9c0d42",
+ "pyolfsysm_dirty": false,
+ "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+ "al_analysis_dirty": false,
+ "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+ "hong2p_dirty": false
+}
