@@ -1793,6 +1793,138 @@ def test_e193_on_its_shared_tables():
     assert len(pts[~pts.drawn]) == 2 + 1 + 2
 
 
+E195_NAMES = ('A1-S', 'A1-Sb', 'A1-C', 'F-S', 'F-Sb', 'F-C')
+
+
+def _e195_tables(results, at_bound=False, flags=None, bands_kept=True):
+    """E195's results folder in its layout: score.json's `finals` (A1-Sb read) and `rows` (its six read sets),
+    writeup_stages.csv (A1-Sb and A1-base at 'T_b', the read sets on the screen's two wirings), score_apl16.csv (A1-Sb
+    on all eight wirings, the others on two) and writeup_holds.csv; with E192's score.json levels on T against the
+    held-out half, writeup_panels_summary.csv and writeup_apl16.csv for the family and the fitted model (`at_bound`:
+    A1-Sb held at a bound on one wiring; `flags`: A1-Sb's realism flags by wiring; `bands_kept`: A1-Sb's)."""
+    changes = {key: {w: -0.02 * (i + 1) + 0.001 * j for j, w in enumerate(S.WIRINGS)}
+               for i, key in enumerate(E192_KEYS)}
+    finals = {'A1-Sb': dict(read=True, flags=flags or {}, bands_kept=bands_kept, kind='may stand in',
+                            guard=dict(cls='does not improve', against='A1-base'),
+                            panel_changes={k: dict(changes=v) for k, v in changes.items()})}
+    sc = dict(finals=finals, rows={n: dict(name=n) for n in E195_NAMES})
+    stage = {'A1-base': 0.93, 'A1-Sb': 0.94}
+    rows = []
+    for n, v in stage.items():
+        rows.append(dict(name=n, reading='T_b', wiring='mean', n=4, stage=v, pn_dendrite=0.86, pn_bouton=v + 0.1,
+                         kc_claw=v - 0.1, kc_soma=v - 0.05,
+                         **({f'change_{c}': d for c, d in (('stage', 0.01), ('pn_dendrite', 0.0), ('pn_bouton', 0.01),
+                                                            ('kc_claw', 0.01), ('kc_soma', 0.01))}
+                            if n == 'A1-Sb' else {}),
+                         **({f'se_{c}': 0.005 for c in ('stage',) + S.STAGES} if n == 'A1-Sb' else {})))
+    for n in E195_NAMES:
+        for w in ('real', 'M1', 'mean'):
+            rows.append(dict(name=n, reading='screen_b', wiring=w, n=2, stage=1.0, pn_dendrite=1.0, pn_bouton=1.0,
+                             kc_claw=1.0, kc_soma=1.0))
+    st = pd.DataFrame(rows)
+    a16 = pd.DataFrame([dict(name=n, wiring=w, cal_loss=0.07 + (0.004 if w in S.T_WIRINGS else 0.0),
+                             cal_pattern=0.06 + (0.002 if w in S.T_WIRINGS else 0.0))
+                        for n in E195_NAMES for w in (S.WIRINGS if n == 'A1-Sb' else ('real', 'M1'))])
+    holds = pd.DataFrame([dict(name=n, panel=p, at_bound=at_bound and n == 'A1-Sb' and p == 'apl16')
+                          for n in E195_NAMES for p in ('megamat', 'apl16')])
+    _write(results / 'E195_apl_drive_stages', {'score.json': sc, 'writeup_stages.csv': st,
+                                               'score_apl16.csv': a16, 'writeup_holds.csv': holds})
+    fam = dict(stage=1.05, pn_dendrite=1.0, pn_bouton=1.15, kc_claw=0.95, kc_soma=1.0)
+    lvl = {'family': 1.0, 'A1-base': 0.98}
+    pan = pd.DataFrame([dict(name=n, key=key, views=views, reading=reading, n=8 if reading == 'all8' else 4,
+                             level=v + i * 0.1 + (0.01 if reading == 'T' else 0.0) + (0.3 if views == 'all' else 0.0))
+                        for n, v in lvl.items() for i, key in enumerate(E192_KEYS) for reading in ('all8', 'T')
+                        for views in ('strength', 'all')])
+    apl192 = pd.DataFrame([dict(name=n, reading=r, n=8 if r == 'all8' else 4,
+                                cal_loss_mean=v + (0.001 if r == 'T' else 0), cal_pattern_mean=v - 0.002,
+                                n_flagged=0, flags='{}')
+                           for n, v in (('family', 0.057), ('A1-base', 0.075)) for r in ('all8', 'T')])
+    _write(results / 'E192_fitted_gains_panels',
+           {'score.json': dict(levels=dict(T_b={'family': fam})), 'writeup_panels_summary.csv': pan,
+            'writeup_apl16.csv': apl192})
+    return stage, fam, pan, changes
+
+
+def test_e195_final_candidate_hollow_on_every_series_and_the_other_read_sets_without_a_point(results):
+    stage, fam, pan, changes = _e195_tables(results)
+    pts = S.e195_points()
+    label = S._e195_label('A1-Sb')
+    assert label == "A1-Sb: the KCs' spikes with the boutons' input, at the fitted model"
+    drawn = [p for p in pts if p['drawn']]
+    assert {p['variant'] for p in drawn} == {label}
+    assert {p['series'] for p in drawn} == set(S.SERIES)
+    assert not any(p['filled'] for p in pts) and all(p['why'] == S.E195_HOLLOW for p in drawn)
+    # megamat and its stages on T against the held-out half: writeup_stages.csv's 'T_b' row less E192's family
+    p = _pt(pts, label, 'stage_error')
+    assert p['reading'] == S.T_HELD
+    assert p['value'] == pytest.approx(LV['stage_error'] + stage['A1-Sb'] - fam['stage'])
+    fp = json.loads(p['popup'])
+    assert fp['se'] is None and fp['bar'] is None
+    assert fp['arm'] == pytest.approx(stage['A1-Sb']) and fp['family'] == pytest.approx(fam['stage'])
+    assert fp['cls'].startswith('does not improve') and "the lock's kind: may stand in" in fp['cls']
+    # the change from the fitted model beside: the row's change and standard error, against A1-base's row
+    assert fp['own_base'] == 'the fitted model' and fp['own_change'] == pytest.approx(0.01)
+    assert fp['own_ref'] == pytest.approx(stage['A1-base'])
+    k = _pt(pts, label, 'kc_claw')
+    assert k['value'] == pytest.approx(LV['kc_claw'] + stage['A1-Sb'] - 0.1 - fam['kc_claw'])
+    # the panels on T: A1-base's level plus the mean over T of the panel changes, less the family's level
+    for series, key in S.E136_PANELS.items():
+        v = _pt(pts, label, series)
+        a1 = float(pan[(pan.name == 'A1-base') & (pan.key == key) & (pan.views == 'strength')
+                       & (pan.reading == 'T')].level.iloc[0])
+        f = float(pan[(pan.name == 'family') & (pan.key == key) & (pan.views == 'strength')
+                      & (pan.reading == 'T')].level.iloc[0])
+        d_t = np.mean([changes[key][w] for w in S.T_WIRINGS])
+        assert v['value'] == pytest.approx(LV[series] + a1 + d_t - f)
+        assert v['reading'] == S.T_PANEL
+        vp = json.loads(v['popup'])
+        assert vp['se'] is None and vp['own_change'] == pytest.approx(d_t) and vp['own_ref'] == pytest.approx(a1)
+    # the APL effect: the mean of score_apl16.csv over T less the family's at 'T' in E192's writeup_apl16.csv
+    a = _pt(pts, label, 'apl_loss')
+    assert a['value'] == pytest.approx(LV['apl_loss'] + 0.074 - 0.058) and a['reading'] == S.E192_APL_T
+    assert _pt(pts, label, 'apl_pattern')['value'] == pytest.approx(LV['apl_pattern'] + 0.062 - 0.055)
+    # the five other read sets: no point, read on the screen's two wirings
+    undrawn = [p for p in pts if not p['drawn']]
+    assert {p['variant'] for p in undrawn} == {S._e195_label(n) for n in E195_NAMES if n != 'A1-Sb'}
+    assert all(p['why'] == 'read on 2 wirings' for p in undrawn) and len(undrawn) == 5
+
+
+def test_e195_final_candidate_without_a_point_when_at_a_bound_flagged_or_out_of_the_bands(results):
+    label = S._e195_label('A1-Sb')
+    _e195_tables(results, at_bound=True)
+    pts = S.e195_points()
+    x = _pt(pts, label, 'stage_error')
+    assert not x['drawn'] and x['why'].startswith(S.NOT_HELD)
+    assert len([p for p in pts if p['variant'] == label]) == 1
+    _e195_tables(results, flags={'P3': 'response rate ρ, APL on, 0.27 (below 0.37)'})
+    x = _pt(S.e195_points(), label, 'stage_error')
+    assert not x['drawn'] and x['why'].startswith('outside the realism bands: P3: response rate ρ')
+    _e195_tables(results, bands_kept=False)
+    pts = S.e195_points()
+    x = _pt(pts, label, 'stage_error')
+    assert not x['drawn'] and x['why'] == 'outside the realism bands: the bands not kept'
+    assert not any(p['drawn'] for p in pts) and len(pts) == 6
+
+
+@pytest.mark.skipif(not (S.RESULTS / 'E195_apl_drive_stages' / 'writeup_stages.csv').exists(),
+                    reason='the shared results are not mounted')
+def test_e195_on_its_shared_tables():
+    """On E195's own tables: its final candidate is drawn on every series, hollow, at the values that the planner's
+    tool change named (0.812 on megamat's stage error, 0.777, 0.900, 0.772 and 0.782 at the stages, 0.956 at
+    validation2, 0.756 at the control mixtures, 1.073 and 1.112 on the APL16 panel, 0.073 on the APL-effect loss); its
+    five other read sets have none."""
+    pts = pd.DataFrame(S.e195_points())
+    drawn = pts[pts.drawn]
+    assert drawn.variant.nunique() == 1 and not pts.filled.any()
+    assert set(drawn.series) == set(S.SERIES)
+    x = drawn.set_index('series').value
+    want = dict(stage_error=0.812, pn_dendrite=0.777, pn_bouton=0.900, kc_claw=0.772, kc_soma=0.782,
+                validation2=0.956, cmix=0.756, apl16_on=1.073, apl16_off=1.112, apl_loss=0.073)
+    for k, v in want.items():
+        assert round(x[k], 3) == v, k
+    assert len(pts[~pts.drawn]) == 5 and set(pts[~pts.drawn].why) == {'read on 2 wirings'}
+
+
 def test_only_a_hold_fills():
     assert S._class_hollow('holds') is None
     for cls in ('megamat only', "one stage at another's cost", "strength at another view's cost", 'does not improve'):

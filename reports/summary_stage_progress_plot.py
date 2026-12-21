@@ -178,7 +178,19 @@ The experiments read (`ADAPTERS`; one function each, from the experiment's own c
   value holds flies that the fit was fitted to (validation2's six flies and the APL16 recordings are in its
   loss). Not drawn: its fits to odor-permuted flies (controls: yardsticks, not models), and megamat's own fit of
   both sites and part G's arms (megamat alone, with no held-out panel and no APL16 read: E190's and E191's
-  rulings) (ruled 2026-12-21 by a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-21 00:33).
+  rulings) (ruled 2026-12-21 by a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-21 00:33);
+- E195, APL driven by the KCs' spikes under the stage target, with and without the boutons' input to APL: one
+  point, its final candidate 'A1-Sb' (the fitted model with the KCs' spikes and the boutons' input to APL:
+  score.json's `finals`), read on megamat's eight wirings, at every held-out panel and on the APL16 input
+  inside every band. It carries the stage fit's calyx scales, so it is drawn as a fitted model: megamat's
+  stage error and stages on T against the held-out half (writeup_stages.csv's reading 'T_b', less the
+  family's in E192's score.json `levels.T_b`), the panels on T (E192's writeup_panels_summary.csv's 'A1-base'
+  at 'T' plus the mean over T of its `panel_changes`, less the family's at 'T'), and the APL effect likewise
+  (score_apl16.csv on T, less the family's at 'T' in E192's writeup_apl16.csv). Hollow: megamat's stage error
+  does not fall (E139's class against the fitted model: does not improve), and the lock's "stands in" reads
+  false inside near-ties. Not drawn: its five other read sets ('A1-S', 'A1-C', 'F-S', 'F-Sb', 'F-C'), read on
+  the hemibrain's wiring and M1 alone (a variant read on fewer than four wirings has no point) (ruled
+  2026-12-21 by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-21 02:36).
 Not read either: E147 (a population reading, not a variant of the family) and E148 (saved evaluations re-read).
 Not drawn: E170, the calyx's gains fitted in combination: its constrained fit has no fitted point, the twin's point
 is outside a realism band (on three of eight wirings), its control is a fit to permuted flies (a yardstick), and its
@@ -2135,6 +2147,119 @@ def e193_points() -> List[dict]:
     return out
 
 
+E195_ARMS = {'S': "the KCs' spikes alone", 'Sb': "the KCs' spikes with the boutons' input",
+             'C': "the claws' input alone"}
+E195_BASES = {'A1': 'at the fitted model', 'F': 'at the family'}
+E195_HOLLOW = ("no class that holds: megamat's stage error does not fall (E139's class against the fitted "
+               "model: does not improve), and the lock's \"stands in\" reads false inside near-ties")
+
+
+def _e195_label(name: str) -> str:
+    """A read set's label: its name ('<base>-<arm>'), its drive and its base, as the Summary's tables word them."""
+    base, _, arm = name.partition('-')
+    return f"{name}: {E195_ARMS.get(arm, arm)}, {E195_BASES.get(base, base)}"
+
+
+def e195_points() -> List[dict]:
+    """E195's one point: each name of score.json's `finals` with `read` true ('A1-Sb' alone, the fitted model with the
+    KCs' spikes and the boutons' input to APL). It carries the stage fit's two calyx scales, so it is drawn as a fitted
+    model is, at each level plus its change from the family. Megamat's stage error and stages on T against the
+    held-out half: writeup_stages.csv's row of the name at reading 'T_b', wiring 'mean', less the family's in E192's
+    score.json `levels.T_b.family` (the same saved runs; E195's own tables hold the family on the screen's two wirings
+    only). The panels' strength by odor on T: E192's writeup_panels_summary.csv's level of 'A1-base' at reading 'T',
+    plus the mean over T of `finals[name].panel_changes[key].changes`, less the family's level there. The APL effect:
+    score_apl16.csv's `cal_loss` and `cal_pattern`, the mean over the name's rows on T, less the family's
+    `cal_loss_mean` and `cal_pattern_mean` at 'T' in E192's writeup_apl16.csv. No standard error is drawn. The popup
+    gives the change from the fitted model beside the one drawn (writeup_stages.csv's `change_<column>` and
+    `se_<column>` at 'T_b'; at each panel the mean over T above), and the class (`finals[name].guard.cls`) beside the
+    lock's kind. Hollow on every series (E195_HOLLOW). No point with a realism flag (`finals[name].flags`, or
+    `bands_kept` false) or with a hold at a bound (writeup_holds.csv's `at_bound` on any of the name's rows). None for
+    its other read sets (score.json's `rows`), read on the screen's two wirings (a variant read on fewer than four
+    wirings has no point). Ruled 2026-12-21 by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-21
+    02:36."""
+    d = RESULTS / 'E195_apl_drive_stages'
+    d192 = RESULTS / 'E192_fitted_gains_panels'
+    sc = json.loads((d / 'score.json').read_text())
+    st = pd.read_csv(d / 'writeup_stages.csv')
+    a16 = pd.read_csv(d / 'score_apl16.csv') if (d / 'score_apl16.csv').exists() else pd.DataFrame()
+    holds = pd.read_csv(d / 'writeup_holds.csv') if (d / 'writeup_holds.csv').exists() else pd.DataFrame()
+    sc192 = json.loads((d192 / 'score.json').read_text())
+    fam = ((sc192.get('levels') or {}).get('T_b') or {}).get('family') or {}
+    pan = pd.read_csv(d192 / 'writeup_panels_summary.csv')
+    pan = pan[pan.views.astype(str) == 'strength']
+    apl192 = pd.read_csv(d192 / 'writeup_apl16.csv') if (d192 / 'writeup_apl16.csv').exists() else pd.DataFrame()
+    lv = levels()
+    out = []
+
+    def _row(df, name, reading, **sel):
+        x = df[(df.name.astype(str) == name) & (df.reading.astype(str) == reading)]
+        for c, v in sel.items():
+            x = x[x[c].astype(str) == v]
+        return x.iloc[0] if len(x) else None
+
+    finals = {str(n): f for n, f in (sc.get('finals') or {}).items() if f.get('read')}
+    for name, f in finals.items():
+        label = _e195_label(name)
+        if len(holds) and any(_e192_true(v) for v in holds[holds.name.astype(str) == name].get('at_bound', [])):
+            out.append(_undrawn('E195', label, NOT_HELD + ': a hold at a bound'))
+            continue
+        flags = [f'{w}: {fl}' for w, fl in (f.get('flags') or {}).items() if fl]
+        if flags:
+            out.append(_undrawn('E195', label, 'outside the realism bands: ' + flags[0]))
+            continue
+        if f.get('bands_kept') is not None and not _e192_true(f.get('bands_kept')):
+            out.append(_undrawn('E195', label, 'outside the realism bands: the bands not kept'))
+            continue
+        comps, own = {}, {}
+        r, rb = _row(st, name, 'T_b', wiring='mean'), _row(st, 'A1-base', 'T_b', wiring='mean')
+        if r is not None:
+            for k in ('stage_error',) + STAGES:
+                col = 'stage' if k == 'stage_error' else k
+                if col not in fam or pd.isna(r.get(col)):
+                    continue
+                a, fv = float(r[col]), float(fam[col])
+                comps[k] = (dict(complete=True, n=int(r['n']), change=a - fv, se=None, arm=a, ref=fv), T_HELD)
+                if pd.notna(r.get(f'change_{col}')):
+                    ch = float(r[f'change_{col}'])
+                    se = float(r[f'se_{col}']) if pd.notna(r.get(f'se_{col}')) else None
+                    ref = float(rb[col]) if rb is not None and pd.notna(rb.get(col)) else a - ch
+                    own[k] = (dict(complete=True, change=ch, se=se, arm=a, ref=ref), 'the fitted model')
+        for k, key in E136_PANELS.items():
+            ch = (((f.get('panel_changes') or {}).get(key) or {}).get('changes') or {})
+            a1, fr = _row(pan, 'A1-base', 'T', key=key), _row(pan, 'family', 'T', key=key)
+            if a1 is None or fr is None or not all(w in ch and ch[w] is not None for w in T_WIRINGS):
+                continue
+            d_t = float(np.mean([float(ch[w]) for w in T_WIRINGS]))
+            arm = float(a1['level']) + d_t
+            comps[k] = (dict(complete=True, n=len(T_WIRINGS), change=arm - float(fr['level']), se=None, arm=arm,
+                             ref=float(fr['level'])), T_PANEL)
+            own[k] = (dict(complete=True, change=d_t, se=None, arm=arm, ref=float(a1['level'])), 'the fitted model')
+        if len(a16) and len(apl192):
+            x = a16[(a16.name.astype(str) == name) & a16.wiring.astype(str).isin(T_WIRINGS)]
+            fr = _row(apl192, 'family', 'T')
+            if fr is not None and x.wiring.nunique() == len(T_WIRINGS):
+                for k, col in APL_SERIES.items():
+                    a = float(x[col].mean())
+                    comps[k] = (dict(complete=True, n=int(x.wiring.nunique()), se=None, arm=a,
+                                     ref=float(fr[f'{col}_mean']), change=a - float(fr[f'{col}_mean'])), E192_APL_T)
+        guard = f.get('guard') or {}
+        cls = (f"{guard.get('cls') or 'no class'} (E139's class against the fitted model, on its eight wirings); the "
+               f"lock's kind: {f.get('kind') or 'none recorded'}")
+        out += _emit('E195', label, comps, lv, True, '', {'*': E195_HOLLOW}, cls, own=own or None)
+    for name in sc.get('rows') or {}:
+        if str(name) in finals:
+            continue
+        ws = set()
+        for df in (st, a16):
+            if len(df):
+                ws |= set(df[df.name.astype(str) == str(name)].wiring.astype(str)) - {'mean', 'common'}
+        n = len(ws)
+        why = (f'read on {n} wiring{"s" if n != 1 else ""}' if n < MIN_WIRINGS
+               else "not a final candidate (score.json's `finals`)")
+        out.append(_undrawn('E195', _e195_label(str(name)), why))
+    return out
+
+
 ADAPTERS: Dict[str, Callable[[], List[dict]]] = {'E134': e134_points, 'E135': e135_points, 'E136': e136_points,
                                                  'E139': e139_points, 'E141': e141_points, 'E142': e142_points,
                                                  'E144': e144_points, 'E145': e145_points, 'E149': e149_points,
@@ -2142,7 +2267,7 @@ ADAPTERS: Dict[str, Callable[[], List[dict]]] = {'E134': e134_points, 'E135': e1
                                                  'E164': e164_points, 'E167': e167_points,
                                                  'E174': e174_points, 'E177': e177_points, 'E181': e181_points,
                                                  'E184': e184_points, 'E186': e186_points, 'E188': e188_points,
-                                                 'E192': e192_points, 'E193': e193_points}
+                                                 'E192': e192_points, 'E193': e193_points, 'E195': e195_points}
 # the canonical names (CLAUDE.md), for an experiment not yet in the index as completed
 CANONICAL = {'E134': 'the models as populations at every recorded stage',
              'E135': 'the antennal lobe held to the recorded PN dendrites',
@@ -2175,7 +2300,9 @@ CANONICAL = {'E134': 'the models as populations at every recorded stage',
              'E192': 'the fitted per-glomerulus gains read on the held-out panels, with the gain at the claws along '
                      'the breadth weighting',
              'E193': 'the per-glomerulus gains to and from APL fitted on megamat, validation2 and the APL16 panel at '
-                     'once, with odors left out of all three as the test'}
+                     'once, with odors left out of all three as the test',
+             'E195': "APL driven by the KCs' spikes under the stage target, with and without the boutons' input to "
+                     "APL"}
 
 
 def floors() -> Dict[str, float]:

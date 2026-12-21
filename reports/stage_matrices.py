@@ -81,6 +81,12 @@ the APL16 Summary's buttons read them. A name is one of:
     read at the fitted model ('A1-E193f-Pbk-s2-free-x0p5', 'A1-E193f-Pb-s1-free-x2'), on E136's eight wirings, by
     its `load_run` on its read tag ('<context>-<label>_apl16_<wiring>'); its fits to odor-permuted flies, its map
     reads and its folds are no models of a page, and part G's arms are megamat alone: all are refused.
+  - 'E195': APL driven by the KCs' spikes under the stage target, by its read sets' names ('<base>-<arm>': its
+    `name_of`): the three drives at the fitted model and at the unrefitted family ('A1-S', 'A1-Sb', 'A1-C',
+    'F-S', 'F-Sb', 'F-C'), by its `load_run` on its read tag ('<base>-<arm>_apl16_<wiring>'). The screen read
+    the hemibrain's wiring and M1 alone (Tom, 2026-12-20 10:11), so five of the six figures are the mean over
+    two wirings; 'A1-Sb', the final candidate, was read on all eight. Part I's identity reads ('A1-base',
+    'F-base') are the bases' own runs and are refused: the bases are E136's 'A1' and 'family'.
 The figures go to <shared>/results/apl_effect/matrices/<name>.png, where the page builder embeds them.
 
 A stage-target figure is drawn once and kept (STAGE_INDEX records its label and the wirings read; saved runs do not
@@ -434,6 +440,19 @@ def _e193_loader(arm: str, wiring: str):
     return E.load_run(E.read_tag(context, label, APL16, wiring))
 
 
+def _e195_loader(arm: str, wiring: str):
+    """An E195 arm's APL16 read on a wiring, the arm by its read set's name ('<base>-<arm>', its `name_of`: 'A1-S',
+    'A1-Sb', 'A1-C', 'F-S', 'F-Sb', 'F-C'), by its `load_run` on its read tag; None where no read is saved (every
+    wiring but the hemibrain's and M1, for every arm but 'A1-Sb'). Part I's identity reads ('A1-base', 'F-base') are
+    refused: the bases' figures are E136's 'A1' and 'family'."""
+    from experiments import E195_apl_drive_stages as E
+    names = {E.name_of(b, a): (b, a) for b in E.BASES for a in E.ARMS}
+    if arm not in names:
+        raise ValueError(f'{arm!r}: not one of E195\'s read sets {sorted(names)}')
+    base, a = names[arm]
+    return E.load_run(E.read_tag(base, a, APL16, wiring))
+
+
 SOURCES: Dict[str, Callable[[str, str], object]] = {
     'E136': _e136_loader,
     'E135': _e135_loader,
@@ -466,6 +485,7 @@ SOURCES: Dict[str, Callable[[str, str], object]] = {
     'E191': _e191_loader,
     'E192': _e192_loader,
     'E193': _e193_loader,
+    'E195': _e195_loader,
 }
 
 
