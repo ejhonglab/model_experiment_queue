@@ -467,6 +467,42 @@ def test_e192_loader_passes_the_pairs_and_draws_by_their_tags(monkeypatch):
             load_e192(bad, 'P3')
 
 
+def test_e193_loader_passes_the_writeup_names_by_their_tags(monkeypatch):
+    """E193's source reads a write-up name of its score ('<context>-<label>': the fits' points at the family and the
+    points read at the fitted model) through its `load_run`, by its read tag on the APL16 panel; None where no read is
+    saved; it refuses part G's arms, the family, a bare label, a permuted fit's label and a read tag. The score is
+    planted, so that no test reads the shared directory."""
+    import re
+    from experiments import E193_pooled_glomerulus_gains as E
+    labels = ('E193f-Pb-s1-free-x2', 'E193f-Pb-s1-ridge-x2', 'E193f-Pk-s2-free-x1', 'E193f-Pk-s1-ridge-x1',
+              'E193f-Pbk-s2-free-x0p5', 'E193f-Pbk-s1-ridge-x2')
+    score = {'points': [{'name': f'F-{lab}', 'label': lab, 't_read': True} for lab in labels]
+             + [{'name': 'F-E193f-Pbk-pA-s1-free-x2', 'label': 'E193f-Pbk-pA-s1-free-x2', 't_read': False}],
+             'fitted_model': [{'name': 'A1-E193f-Pbk-s2-free-x0p5', 'label': 'E193f-Pbk-s2-free-x0p5'},
+                              {'name': 'A1-E193f-Pb-s1-free-x2', 'label': 'E193f-Pb-s1-free-x2'}]}
+    monkeypatch.setattr(S, '_e193_score', lambda: score)
+    seen = []
+    monkeypatch.setattr(E, 'load_run', lambda tag: seen.append(tag) or (None if tag.endswith('_M1') else 'run'))
+    load_e193 = S.SOURCES['E193']
+    assert load_e193('F-E193f-Pb-s1-free-x2', 'P3') == 'run'
+    assert load_e193('A1-E193f-Pbk-s2-free-x0p5', 'real') == 'run'
+    assert load_e193('F-E193f-Pk-s2-free-x1', 'M1') is None
+    assert seen == ['F-E193f-Pb-s1-free-x2_apl16_P3', 'A1-E193f-Pbk-s2-free-x0p5_apl16_real',
+                    'F-E193f-Pk-s2-free-x1_apl16_M1']
+    arms = [f'F-{lab}' for lab in labels] + ['A1-E193f-Pbk-s2-free-x0p5', 'A1-E193f-Pb-s1-free-x2']
+    assert sorted(S._e193_names()) == sorted(arms)
+    for arm in arms:
+        assert load_e193(arm, 'M2') == 'run'
+        name = f'stage__E193__{arm}'
+        assert S.parse_stage(name) == ('E193', arm, None)
+        assert re.fullmatch(r'[A-Za-z0-9_.-]+', name)
+        assert S.wirings('E193', arm) == S.wirings()
+    for bad in ('Fk0p5-D-c', 'family', 'E193f-Pb-s1-free-x2', 'F-E193f-Pbk-pA-s1-free-x2',
+                'F-E193f-Pb-s1-free-x2_apl16_P3'):
+        with pytest.raises(ValueError):
+            load_e193(bad, 'P3')
+
+
 def test_e170_loader_passes_the_point(monkeypatch):
     """E170's source reads the start and the twin's point through its `load_point_run`, the arm as the experiment names
     it ('E170:<arm>'), on the APL16 panel, and refuses the arms that have no APL16 read on the pages."""
@@ -493,7 +529,8 @@ def test_names_are_ascii_file_names():
                  'stage__E183__F-E-aplkc-x2', 'stage__E183__F-E-aplbouton-x2', 'stage__E184__sparse',
                  'stage__E186__Vf-B', 'stage__E186__C100', 'stage__E186__N2-A',
                  'stage__E188__F-C-aplkc-d2', 'stage__E191__P4-cb', 'stage__E191__S-b', 'stage__E192__A1-J',
-                 'stage__E192__F-Jd1'):
+                 'stage__E192__F-Jd1', 'stage__E193__F-E193f-Pb-s1-free-x2',
+                 'stage__E193__A1-E193f-Pbk-s2-free-x0p5'):
         S.parse_stage(name)
         assert re.fullmatch(r'[A-Za-z0-9_.-]+', name)
 

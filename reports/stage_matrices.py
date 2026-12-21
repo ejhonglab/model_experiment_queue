@@ -75,6 +75,12 @@ the APL16 Summary's buttons read them. A name is one of:
     at the fitted model) on E136's eight wirings, and J's and B's label draws at the family ('F-Jd1', 'F-Jd2', 'F-Bd1',
     'F-Bd2') on T's four, by its `load_run` on its read tag ('<base>-<E190 label>_apl16_<wiring>'); part D's arms are
     megamat alone and have no APL16 read.
+  - 'E193': the per-glomerulus gains fitted on megamat, validation2 and the APL16 panel at once, by its write-up's
+    names ('<context>-<label>': its `writeup_names` of its score.json, without part G's arms): the three fits'
+    points of record and ridge points at the unrefitted family ('F-E193f-Pb-s1-free-x2', ...) and the two points
+    read at the fitted model ('A1-E193f-Pbk-s2-free-x0p5', 'A1-E193f-Pb-s1-free-x2'), on E136's eight wirings, by
+    its `load_run` on its read tag ('<context>-<label>_apl16_<wiring>'); its fits to odor-permuted flies, its map
+    reads and its folds are no models of a page, and part G's arms are megamat alone: all are refused.
 The figures go to <shared>/results/apl_effect/matrices/<name>.png, where the page builder embeds them.
 
 A stage-target figure is drawn once and kept (STAGE_INDEX records its label and the wirings read; saved runs do not
@@ -402,6 +408,32 @@ def _e192_loader(arm: str, wiring: str):
     return E.load_run(E.read_tag(base, E.LABELS[key], APL16, wiring))
 
 
+def _e193_score() -> dict:
+    """E193's score of record (its score.json)."""
+    from experiments import E193_pooled_glomerulus_gains as E
+    return json.loads((E.out_dir() / E.SCORE_FILE).read_text())
+
+
+def _e193_names() -> Dict[str, Tuple[str, str]]:
+    """E193's names with APL16 reads, name -> (context, label): its write-up's names (`writeup_names` of its
+    score.json) but part G's arms, which are megamat alone."""
+    from experiments import E193_pooled_glomerulus_gains as E
+    return {n: v for n, v in E.writeup_names(_e193_score()).items() if v[0] != E.G_CONTEXT}
+
+
+def _e193_loader(arm: str, wiring: str):
+    """An E193 arm's APL16 read on a wiring, the arm by its write-up's name ('<context>-<label>': the three fits'
+    points of record and ridge points at the family, 'F-E193f-Pb-s1-free-x2', ..., and the two points read at the
+    fitted model, 'A1-E193f-Pbk-s2-free-x0p5', 'A1-E193f-Pb-s1-free-x2'), by its `load_run` on its read tag; None where
+    no read is saved."""
+    from experiments import E193_pooled_glomerulus_gains as E
+    names = _e193_names()
+    if arm not in names:
+        raise ValueError(f'{arm!r}: not one of E193\'s points read on the APL16 input {sorted(names)}')
+    context, label = names[arm]
+    return E.load_run(E.read_tag(context, label, APL16, wiring))
+
+
 SOURCES: Dict[str, Callable[[str, str], object]] = {
     'E136': _e136_loader,
     'E135': _e135_loader,
@@ -433,6 +465,7 @@ SOURCES: Dict[str, Callable[[str, str], object]] = {
     'E188': _variant_loader('E188_permuted_control_redrawn'),
     'E191': _e191_loader,
     'E192': _e192_loader,
+    'E193': _e193_loader,
 }
 
 
