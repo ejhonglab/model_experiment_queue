@@ -798,3 +798,53 @@ def test_the_committed_amendment_is_the_codes(monkeypatch):
         pytest.skip('amendment p2b is not committed')
     a = {k: v for k, v in lock[E.PIECE2B_KEY].items() if k != 'writing'}
     assert a == E.piece2b_amendment()
+
+
+# ---------------------------------------------------------------------------
+# the write-up's tables
+
+def test_the_writeups_names_and_profile_labels():
+    sc = dict(points=[dict(label='E193f-Pb-s1-free-x2', t_read=True), dict(label='E193f-Pk-s1-ridge-x1', t_read=False)],
+              fitted_model=[dict(name='A1-E193f-Pb-s1-free-x2', label='E193f-Pb-s1-free-x2')],
+              cells={'W-Pbk': dict(record='E193f-W-Pbk-s1-ridge-x2', ridge='E193f-W-Pbk-s1-ridge-x2'),
+                     'Pb': dict(record='E193f-Pb-s1-free-x2', ridge='E193f-Pb-s1-ridge-x2'),
+                     'Pbk-pA': dict(record='E193f-Pbk-pA-s1-free-x2', ridge=None)})
+    names = E.writeup_names(sc)
+    assert names['F-E193f-Pb-s1-free-x2'] == (E.FAMILY, 'E193f-Pb-s1-free-x2')
+    assert 'F-E193f-Pk-s1-ridge-x1' not in names
+    assert names['A1-E193f-Pb-s1-free-x2'] == (E.FITTED, 'E193f-Pb-s1-free-x2')
+    assert {f'{E.G_CONTEXT}-{a}' for a in E.G_ARMS} <= set(names)
+    assert E.profile_labels(sc) == [('W-Pbk', 'E193f-W-Pbk-s1-ridge-x2'), ('Pb', 'E193f-Pb-s1-free-x2'),
+                                    ('Pb', 'E193f-Pb-s1-ridge-x2'), ('Pbk-pA', 'E193f-Pbk-pA-s1-free-x2')]
+
+
+def test_profile_rows_count_the_bounds_and_correlate_with_the_counts():
+    free = ['A', 'B', 'C', 'D']
+    gains = {'kcapl': {'A': M.S_MAX, 'B': 0.5, 'C': -0.5}, 'aplbouton': {'A': -M.S_MAX, 'D': 1.0}}
+    claws = pd.DataFrame({'claw_apl_per_claw': [4.0, 3.0, 2.0, 1.0]}, index=free)
+    tabs = {'cal1': claws, 'cal2': claws.assign(claw_apl_per_claw=[1.0, 2.0, 3.0, 4.0])}
+    counted = {'aplbouton': {'A': 0.0, 'B': 1.0, 'C': 2.0, 'D': 3.0}}
+    rows = pd.DataFrame(E.profile_rows('Pbk', 'L', gains, free, tabs, counted))
+    k = rows[rows['site'] == 'kcapl'].set_index('calyx')
+    assert list(k.index) == ['cal1', 'cal2'] and (k['n_at_bound'] == 1).all() and (k['n_free'] == 4).all()
+    assert k.loc['cal1', 'log_gain_max'] == pytest.approx(M.S_MAX) and k.loc['cal1', 'log_gain_min'] == -0.5
+    x = np.array([M.S_MAX, 0.5, -0.5, 0.0])
+    assert k.loc['cal1', 'pearson'] == pytest.approx(np.corrcoef(x, [4, 3, 2, 1])[0, 1])
+    assert k.loc['cal2', 'pearson'] == pytest.approx(-k.loc['cal1', 'pearson'])
+    assert k.loc['cal1', 'spearman'] == pytest.approx(0.8) and (k['n'] == 4).all()
+    b = rows[rows['site'] == 'aplbouton'].iloc[0]
+    assert b['calyx'].startswith('hemibrain') and b['n_at_bound'] == 1
+    assert b['pearson'] == pytest.approx(np.corrcoef([-M.S_MAX, 0, 0, 1.0], [0, 1, 2, 3])[0, 1])
+    # a site with no count on hand gives one row with no correlation
+    r = E.profile_rows('Pb', 'L', {'aplbouton': {'A': 1.0}}, free, {}, {})
+    assert len(r) == 1 and r[0]['calyx'] == '' and r[0]['n'] == 0 and np.isnan(r[0]['pearson'])
+
+
+def test_profile_table_from_the_listed_profiles(monkeypatch):
+    rows = E.planned_rows()[:1]
+    E.append_reads(rows)
+    lab = rows[0]['label']
+    monkeypatch.setattr(M, 'synapse_tables', lambda: (_ for _ in ()).throw(OSError('no tables')))
+    df = E.profile_table(dict(cells={'M': dict(record=lab, ridge=lab)}))
+    assert list(df['label']) == [lab] and df['error'].iloc[0].startswith('OSError')
+    assert df['n_at_bound'].iloc[0] == 0 and df['log_gain_max'].iloc[0] == pytest.approx(np.log(2.0))

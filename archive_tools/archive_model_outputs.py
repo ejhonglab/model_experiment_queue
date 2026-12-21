@@ -648,14 +648,16 @@ IN_PLACE = {
                                      '<cell>-pA / -pB to odor-permuted flies) or E193d-<fit>-f<i>-x<size> (an odor '
                                      'fold); or the context Fk0p5 (the family with APL\'s breadth weighting at exponent '
                                      '0.5) with the arm base (linear APL) or D-c (olfsysm\'s divisive gain at the '
-                                     'claws); the panel megamat, validation2, apl16 or mixtures; the wiring real, P1 to '
-                                     'P4 or M1 to M3), in E134\'s step-3 layout with <tag>_factors.parquet (per KC) and '
-                                     '<tag>_boutons.parquet (per bouton); each read holds the family\'s two response '
-                                     'counts on its own panel (the start in variants.csv); the gains are the profile '
-                                     'files in results/E193_pooled_glomerulus_gains/profiles/ (sha256 in the read '
-                                     'list), the fits\' records fits.json, the definitions in '
-                                     'results/E193_pooled_glomerulus_gains/lock.json (piece 2\'s amendment p2 '
-                                     'appended), part I a record there (identity_P3.json), with no runs saved'),
+                                     'claws); or the context A1 (the fitted model, E136\'s) with a fit\'s point of '
+                                     'record (a gated read); the panel megamat, validation2, apl16 or mixtures; the '
+                                     'wiring real, P1 to P4 or M1 to M3), in E134\'s step-3 layout with '
+                                     '<tag>_factors.parquet (per KC) and <tag>_boutons.parquet (per bouton); each read '
+                                     'holds its base\'s two response counts on its own panel (the family\'s, or at A1 '
+                                     'the fitted model\'s from its saved run on the panel; the start in variants.csv); '
+                                     'the gains are the profile files in results/E193_pooled_glomerulus_gains/profiles/ '
+                                     '(sha256 in the read list), the fits\' records fits.json, the definitions in '
+                                     'results/E193_pooled_glomerulus_gains/lock.json (amendments p2 and p2b appended), '
+                                     'part I a record there (identity_P3.json), with no runs saved'),
 }
 # folders of outputs withheld from queue work (e.g. E97's withheld_2026-11-15/, built from connectome tables that queue
 # work does not use; CLAUDE.md, "Connectome data"): never copied, at any depth

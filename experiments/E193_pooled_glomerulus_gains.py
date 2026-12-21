@@ -3192,6 +3192,7 @@ WRITEUP_STAGES = 'writeup_stages_T.csv'
 WRITEUP_PANELS = 'writeup_panels.csv'
 WRITEUP_PANELS_SUMMARY = 'writeup_panels_summary.csv'
 WRITEUP_APL16 = 'writeup_apl16.csv'
+WRITEUP_PROFILES = 'writeup_profiles.csv'
 WRITEUP_JSON = 'writeup.json'
 
 
@@ -3204,6 +3205,72 @@ def writeup_names(sc: Mapping) -> Dict[str, Tuple[str, str]]:
     return out
 
 
+def profile_labels(sc: Mapping) -> List[Tuple[str, str]]:
+    """(fit, label) of every fit's point of record and ridge point in score.json's cells, each label once (pure)."""
+    out, seen = [], set()
+    for fid, c in (sc.get('cells') or {}).items():
+        for k in ('record', 'ridge'):
+            lab = c.get(k)
+            if isinstance(lab, str) and lab and lab not in seen:
+                seen.add(lab)
+                out.append((str(fid), lab))
+    return out
+
+
+def profile_rows(fit: str, label: str, gains: Mapping[str, Mapping[str, float]], free: Sequence[str],
+                 tabs: Mapping[str, pd.DataFrame], counted: Mapping[str, Mapping[str, float]]) -> List[dict]:
+    """A point's fitted gains by site against APL's counted synapses (pure; E190's `synapse_record` form, a description
+    that chooses nothing). Per site with a gain: the number of free glomeruli, how many gains end at a bound (|log-gain|
+    at E190's ln 4, the score's n_at_bound), the range of the log-gains, and their Pearson and Spearman correlations over
+    the free glomeruli with the site's counted synapses: per claw in each calyx at a claw site (E190's SITE_SYNAPSE:
+    KC->APL), the hemibrain's log counted weight per bouton otherwise (E190's counted_log: APL->bouton). One row per
+    calyx, or one with no calyx where no count is on hand."""
+    rows = []
+    for site, sc in gains.items():
+        x = pd.Series([float(sc.get(g, 0.0)) for g in free], index=list(free))
+        base = dict(fit=fit, label=label, site=site, n_free=len(free),
+                    n_at_bound=int((x.abs() >= M.S_MAX - 1e-9).sum()), log_gain_min=float(x.min()),
+                    log_gain_max=float(x.max()))
+        pairs = []
+        if site in M.SITE_SYNAPSE:
+            pairs = [(cal, t[M.SITE_SYNAPSE[site]].reindex(list(free))) for cal, t in tabs.items()]
+        elif site in counted:
+            pairs = [('hemibrain (log counted weight per bouton)',
+                      pd.Series([counted[site].get(g, np.nan) for g in free], index=list(free), dtype=float))]
+        got = False
+        for cal, y in pairs:
+            ok = y.notna()
+            if ok.sum() > 2 and x[ok].std() > 0 and y[ok].std() > 0:
+                rows.append(dict(base, calyx=cal, pearson=float(np.corrcoef(x[ok], y[ok])[0, 1]),
+                                 spearman=float(H.spearman(x[ok], y[ok])), n=int(ok.sum())))
+                got = True
+        if not got:
+            rows.append(dict(base, calyx='', pearson=np.nan, spearman=np.nan, n=0))
+    return rows
+
+
+def profile_table(sc: Mapping) -> pd.DataFrame:
+    """`profile_rows` of every point in `profile_labels` (its gains from the read list's profile files, `label_gains`),
+    against E190's `synapse_tables` and its piece 2 amendment's counted_log; where those cannot be read, the error in
+    'error' and no correlation."""
+    free = M.free_glomeruli()
+    err = ''
+    try:
+        tabs = M.synapse_tables()
+        lk = M.require_lock(check_git=False)
+        counted = ((lk.get(f'{M.AMENDMENT_PREFIX}{M.PIECE2_ID}') or {}).get('counted_cell') or {}).get(
+            'counted_log') or {}
+    except Exception as e:      # recorded; the comparison is a description
+        tabs, counted, err = {}, {}, f'{type(e).__name__}: {e}'[:300]
+    rows = []
+    for fid, lab in profile_labels(sc):
+        rows += profile_rows(fid, lab, M.gains_by_site(label_gains(lab), free), free, tabs, counted)
+    df = pd.DataFrame(rows)
+    if err:
+        df['error'] = err
+    return df
+
+
 def part_writeup(log=print) -> dict:
     """The write-up's tables (no simulation), from the score of record (score.json, score_apl16.csv), in E191's and
     E192's form: for the names read on megamat on the eight wirings (`writeup_names`), every view of each megamat stage
@@ -3213,7 +3280,8 @@ def part_writeup(log=print) -> dict:
     name and the family (E189's `reading_scores`; writeup_stages_T.csv); every name's KC-soma error on the held-out
     panels by wiring, on strength and over every view (E136's `score_panels`; writeup_panels.csv) and their changes from
     the family or the fitted model (E192's `panel_summary`; writeup_panels_summary.csv); the bands and the APL effect
-    of every name's APL16 reads by reading (E192's `apl16_summary`; writeup_apl16.csv)."""
+    of every name's APL16 reads by reading (E192's `apl16_summary`; writeup_apl16.csv); every fit's points' gains
+    against APL's counted synapses, with how many end at a bound (`profile_table`; writeup_profiles.csv)."""
     sc = _read_json(out_dir() / SCORE_FILE)
     if not sc.get('letters'):
         raise RuntimeError('score.json is not written: run --part score first')
@@ -3256,13 +3324,16 @@ def part_writeup(log=print) -> dict:
     summ = Q.apl16_summary(apl.assign(name=apl['context'].astype(str) + '-' + apl['label'].astype(str))
                            if len(apl) else apl)
     _write_csv(summ, WRITEUP_APL16)
+    prof = profile_table(sc)
+    _write_csv(prof, WRITEUP_PROFILES)
     rec = dict(time=_now(), host=_host(), lock_sha256=sc.get('lock_sha256'), score_time=sc.get('time'),
                names=sorted(names), read_all8=mega8, classes=classes,
-               files=[WRITEUP_VIEWS, WRITEUP_STAGES, WRITEUP_PANELS, WRITEUP_PANELS_SUMMARY, WRITEUP_APL16],
+               files=[WRITEUP_VIEWS, WRITEUP_STAGES, WRITEUP_PANELS, WRITEUP_PANELS_SUMMARY, WRITEUP_APL16,
+                      WRITEUP_PROFILES],
                seconds=round(time.time() - t0, 1), **_commits())
     _write_json(out_dir() / WRITEUP_JSON, rec)
     log(f"E193 write-up: {len(views)} view rows, {len(stage_rows)} stage rows, {len(long)} panel errors, "
-        f"{len(summ)} APL16 summary rows; E139's classes "
+        f"{len(summ)} APL16 summary rows, {len(prof)} profile rows; E139's classes "
         f"{ {n: c['family'].get('cls') for n, c in classes.items()} }; {rec['seconds']:.0f} s")
     return rec
 
