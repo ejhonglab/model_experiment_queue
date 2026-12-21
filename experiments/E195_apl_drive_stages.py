@@ -29,13 +29,13 @@ functions, `part_score`, `part_gates`); the gated wave (at most two final candid
 APL16 input on the six other wirings, validation2 and the mixtures on all eight). The budget: 84 reads with part I's 4.
 
 Parts (CLI `--part`): lock; copy-lock; step0; identity [--which ...]; plan; list; read --lane <host>-<n> [--reverse]
-[--max-rss-gb G] [--waves ...]; score; gates; variants.
+[--max-rss-gb G] [--waves ...]; score; gates; variants; writeup.
 
 Outputs: results/E195_apl_drive_stages/ (lock.json, read_list.csv, read_list_gated.csv, identity_real.json,
 reads_<host>_<lane>.csv, provenance_read_<host>_<lane>.json, claims/, refusals/, step0*.{json,csv}, score*.{json,csv},
-gates.json, variants.csv); runs in outputs/E195_apl_drive_stages/read/ and the archive's
-data/model_outputs/E195_apl_drive_stages/read/ (E134's step-3 layout, with <tag>_factors.parquet and
-<tag>_boutons.parquet beside).
+gates.json, variants.csv, writeup.json and writeup_*.csv: the write-up's tables, no simulation); runs in
+outputs/E195_apl_drive_stages/read/ and the archive's data/model_outputs/E195_apl_drive_stages/read/ (E134's step-3
+layout, with <tag>_factors.parquet and <tag>_boutons.parquet beside).
 
 Usage (from the repository root):
     ./venv/bin/python -u -m experiments.E195_apl_drive_stages --part lock      # from a clean worktree; commit it
@@ -48,6 +48,7 @@ Usage (from the repository root):
         ./venv/bin/python -u -m experiments.E195_apl_drive_stages --part read --lane <host>-<n> [--max-rss-gb 16]
     ./venv/bin/python -u -m experiments.E195_apl_drive_stages --part score     # no simulation
     ./venv/bin/python -u -m experiments.E195_apl_drive_stages --part gates     # no simulation; then the lanes again
+    ./venv/bin/python -u -m experiments.E195_apl_drive_stages --part writeup   # no simulation; after the score
 """
 from __future__ import annotations
 
@@ -1676,6 +1677,241 @@ def part_gates(log=print) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# the write-up's tables (no simulation)
+
+WRITEUP_STAGES = 'writeup_stages.csv'
+WRITEUP_APL16 = 'writeup_apl16.csv'
+WRITEUP_HOLDS = 'writeup_holds.csv'
+WRITEUP_PREDICTIONS = 'writeup_predictions.csv'
+WRITEUP_JSON = 'writeup.json'
+STAGE_KEYS: Tuple[str, ...] = ('stage',) + STAGES
+WRITEUP_BAND_COLS: Tuple[str, ...] = Q.WRITEUP_BAND_COLS
+WRITEUP_EFFECT_COLS: Tuple[str, ...] = Q.WRITEUP_EFFECT_COLS
+WRITEUP_READINGS: Dict[str, Tuple[str, ...]] = {'screen': SCREEN_WIRINGS, 'all8': ALL_WIRINGS}
+
+
+def writeup_base_of(name: str) -> Optional[str]:
+    """A read set's base as the score names it ('A1-S' -> 'A1-base', 'F-C' -> 'family'); None for a base's own name."""
+    head, _, arm = str(name).partition('-')
+    return base_name(head) if head in BASES and arm in ARMS else None
+
+
+def stage_rows(values: Mapping[str, Mapping[str, Mapping[str, Mapping[str, float]]]], wirings: Sequence[str],
+               prefix: str, per_wiring: bool = False) -> pd.DataFrame:
+    """Megamat's stage error and each stage's population error (strength by odor), per name and half (pure on
+    `megamat_values`' dict, as score.json's values.megamat holds it): rows name, base, reading ('<prefix>_<half>'),
+    wiring (each of `wirings` with `per_wiring`, and 'mean', their mean), the levels of STAGE_KEYS and, for a read set,
+    the change of each from its base on the same wirings and flies (change_<key>, with se_<key>, the SD over
+    sqrt(n), on the 'mean' row). A half whose wirings are not all read is left out."""
+    out = []
+    for n, halves in values.items():
+        b = writeup_base_of(n)
+        for h, ws in halves.items():
+            if not all(w in ws for w in wirings):
+                continue
+            bv = ((values.get(b) or {}).get(h) or {}) if b else {}
+            has_base = bool(b) and all(w in bv for w in wirings)
+            rows = [(w, [w]) for w in wirings] if per_wiring else []
+            for w, sel in rows + [('mean', list(wirings))]:
+                r = dict(name=n, base=b or '', reading=f'{prefix}_{h}', wiring=w, n=len(sel))
+                for k in STAGE_KEYS:
+                    r[k] = float(np.mean([float(ws[x][k]) for x in sel]))
+                    if has_base:
+                        d = per_wiring_changes(ws, bv, k, sel)
+                        r[f'change_{k}'] = d['change']
+                        if w == 'mean':
+                            r[f'se_{k}'] = d['se']
+                out.append(r)
+    return pd.DataFrame(out)
+
+
+def final_stage_rows(finals: Mapping[str, Mapping]) -> pd.DataFrame:
+    """A final candidate's megamat on the eight wirings against all the flies, as its class read it (pure on
+    score.json's finals: E191's guard_record against its base): rows for the base and the candidate, reading 'all8',
+    the levels of STAGE_KEYS (strength by odor) and, for the candidate, the change from its base, its standard error as
+    E136's compare reads it (at least half the spread) and the spread; and the same over every view (all8_views)."""
+    out = []
+    for n, f in finals.items():
+        g = (f or {}).get('guard') or {}
+        if not g.get('strength'):
+            continue
+        for reading, src in (('all8', dict(stage=g['strength'], **(g.get('stages') or {}))),
+                             ('all8_views', dict(g.get('guard') or {}))):
+            if not src:
+                continue
+            base = dict(name=str(g.get('against') or ''), base='', reading=reading, wiring='mean',
+                        n=len(g.get('wirings') or []))
+            arm = dict(name=n, base=str(g.get('against') or ''), reading=reading, wiring='mean',
+                       n=len(g.get('wirings') or []))
+            for k in STAGE_KEYS:
+                v = src.get(k)
+                if not v:
+                    continue
+                base[k], arm[k] = float(v['ref']), float(v['arm'])
+                arm.update({f'change_{k}': float(v['change']), f'se_{k}': float(v['se']),
+                            f'spread_{k}': float(v['spread'])})
+            out += [base, arm]
+    return pd.DataFrame(out).drop_duplicates(['name', 'reading'], keep='first') if out else pd.DataFrame()
+
+
+def apl16_names(rows: pd.DataFrame) -> pd.DataFrame:
+    """score_apl16*.csv's rows with the bases' tags ('base:<base>_apl16_<wiring>') named as the score names the bases
+    ('A1-base', 'family'; pure)."""
+    if rows is None or not len(rows):
+        return pd.DataFrame()
+    x = rows.copy()
+    is_base = x['tag'].astype(str).str.startswith('base:')
+    x.loc[is_base, 'name'] = [base_name(str(t).split(':', 1)[1].rsplit('_', 2)[0]) for t in x.loc[is_base, 'tag']]
+    return x
+
+
+def apl16_summary(rows: pd.DataFrame, readings: Mapping[str, Sequence[str]] = WRITEUP_READINGS) -> pd.DataFrame:
+    """The bands and the APL effect of every name's APL16 reads (pure on `apl16_names`' rows; E192's `apl16_summary`
+    with the screen's wirings): per name and reading ('screen': the hemibrain's wiring and M1; 'all8': every wiring),
+    the number of reads, the mean, least and largest of each of WRITEUP_BAND_COLS and WRITEUP_EFFECT_COLS, and the
+    flagged wirings. A reading is given only where all its wirings are read."""
+    out = []
+    if rows is None or not len(rows):
+        return pd.DataFrame()
+    for n, g in rows.groupby('name', sort=False):
+        for rd, ws in readings.items():
+            x = g[g['wiring'].astype(str).isin(ws)]
+            if not set(ws) <= set(x['wiring'].astype(str)):
+                continue
+            r = dict(name=n, base=writeup_base_of(n) or '', reading=rd, n=len(x),
+                     wirings=','.join(str(w) for w in x['wiring']))
+            for c in WRITEUP_BAND_COLS + WRITEUP_EFFECT_COLS:
+                if c in x:
+                    v = pd.to_numeric(x[c], errors='coerce')
+                    r.update({f'{c}_mean': float(v.mean()), f'{c}_min': float(v.min()), f'{c}_max': float(v.max())})
+            fl = {str(w): str(f) for w, f in zip(x['wiring'], x.get('realism_flag', pd.Series(index=x.index)))
+                  if is_flag(f)}
+            r.update(n_flagged=len(fl), flags=json.dumps(fl))
+            out.append(r)
+    return pd.DataFrame(out)
+
+
+def hold_rows(reads: pd.DataFrame, bouton_share: Optional[Mapping[str, float]] = None) -> pd.DataFrame:
+    """Each read set's hold per panel (pure on the reads table): the number of reads, the hold's factors on the
+    threshold and on APL (each read's against its base's start, whose own factors are 1: part I), on the hemibrain's
+    wiring and M1 and their range, whether any ended at a bound, the most simulations a hold took; the share of APL's
+    inhibition made at the PN boutons (megamat), with the base's on the same wirings from score.json's
+    beside.bouton_share ('<name>_<wiring>', the bases' runs as 'A1-base' and 'F-base'); the response rates held; the
+    read's time and memory."""
+    bouton_share = dict(bouton_share or {})
+    out = []
+    if reads is None or not len(reads):
+        return pd.DataFrame()
+    x = reads.assign(name=[f'{b}-{a}' for b, a in zip(reads['base'], reads['arm'])])
+    for (n, p), g in x.groupby(['name', 'panel'], sort=False):
+        g = g.sort_values('wiring', key=lambda s: s.map({w: i for i, w in enumerate(ALL_WIRINGS)}))
+        r = dict(name=n, base=writeup_base_of(n) or '', panel=p, n=len(g), wirings=','.join(g['wiring'].astype(str)))
+        for c in ('thr_factor', 'apl_factor'):
+            v = pd.to_numeric(g[c], errors='coerce')
+            r.update({f'{c}_min': float(v.min()), f'{c}_max': float(v.max()), f'{c}_mean': float(v.mean())})
+            for w in SCREEN_WIRINGS:
+                vw = v[g['wiring'].astype(str) == w]
+                r[f'{c}_{w}'] = float(vw.iloc[0]) if len(vw) else np.nan
+        r['at_bound'] = bool(any(str(v).lower() in ('true', '1', '1.0') for c in ('at_bound_thr', 'at_bound_apl')
+                                 for v in g.get(c, pd.Series(dtype=object))))
+        r['hold_n_sims_max'] = int(pd.to_numeric(g['hold_n_sims'], errors='coerce').max())
+        for c in ('rate_on', 'rate_off', 'bouton_share', 'seconds', 'peak_rss_gb'):
+            if c in g:
+                v = pd.to_numeric(g[c], errors='coerce')
+                r.update({f'{c}_min': float(v.min()), f'{c}_max': float(v.max())})
+        if p == PANEL:
+            bk = f"{str(n).split('-', 1)[0]}-{BASE_ARM}"       # the readings' key of the base's runs ('F-base')
+            mine = [bouton_share.get(f'{n}_{w}') for w in SCREEN_WIRINGS]
+            theirs = [bouton_share.get(f'{bk}_{w}') for w in SCREEN_WIRINGS]
+            if all(v is not None for v in mine):
+                r['bouton_share_screen'] = float(np.mean(mine))
+            if theirs and all(v is not None for v in theirs):
+                r['base_bouton_share_screen'] = float(np.mean(theirs))
+        out.append(r)
+    return pd.DataFrame(out)
+
+
+def prediction_rows(values: Mapping[str, Mapping[str, Mapping[str, Mapping[str, float]]]],
+                    tolerances: Mapping[str, float] = PREDICTION_TOLERANCES) -> pd.DataFrame:
+    """The lock's prediction per arm against what was read (pure on score.json's values.megamat): per read set, half,
+    wiring of the screen and key of the entry's row 'each arm, expected', the change from the base on the same wiring
+    and flies, the tolerance and whether the change is inside it."""
+    out = []
+    for n, halves in values.items():
+        b = writeup_base_of(n)
+        if not b:
+            continue
+        for h in HALVES:
+            for w in SCREEN_WIRINGS:
+                a, bv = ((halves.get(h) or {}).get(w)), (((values.get(b) or {}).get(h) or {}).get(w))
+                if a is None or bv is None:
+                    continue
+                for k, tol in tolerances.items():
+                    ch = float(a[k]) - float(bv[k])
+                    out.append(dict(name=n, base=b, half=h, wiring=w, key=k, change=ch, tolerance=float(tol),
+                                    within=bool(abs(ch) <= float(tol) + 1e-12)))
+    return pd.DataFrame(out)
+
+
+def lane_summary(reads: pd.DataFrame) -> List[dict]:
+    """Who read what (pure on the reads table): per lane and wave, the host, the number of reads, the first and last
+    read's time, the threads and the queue commits."""
+    out = []
+    if reads is None or not len(reads):
+        return out
+    for (lane, wave), g in reads.groupby(['lane', 'wave'], sort=True):
+        out.append(dict(lane=str(lane), wave=str(wave), host=str(g['host'].iloc[0]), n=int(len(g)),
+                        first=str(g['time'].min()), last=str(g['time'].max()),
+                        threads=sorted({int(t) for t in pd.to_numeric(g['threads'], errors='coerce').dropna()}),
+                        queue_commits=sorted({str(c) for c in g['queue_commit']})))
+    return out
+
+
+def part_writeup(log=print) -> dict:
+    """The write-up's tables (no simulation), from the score of record (score.json, score_apl16*.csv) and the reads:
+    the stages on the screen against each half per wiring and their mean, each final candidate and its base on T
+    against each half (E136's reading, the only runs this part loads) and on the eight wirings against all the flies
+    (the class's reading, from score.json) in writeup_stages.csv; the bands and the APL effect per name on the screen's
+    wirings and on all eight in writeup_apl16.csv; the holds in writeup_holds.csv; the lock's prediction per arm
+    against what was read in writeup_predictions.csv; the lanes and the score's record in writeup.json."""
+    t0 = time.time()
+    lock = require_lock(check_git=False)
+    score = _read_json(out_dir() / SCORE_FILE)
+    if not score:
+        raise FileNotFoundError(f'{SCORE_FILE}: no score yet (--part score)')
+    rt = reads_table()
+    mega = (score.get('values') or {}).get('megamat') or {}
+    finals = score.get('finals') or {}
+    stages = [stage_rows(mega, SCREEN_WIRINGS, 'screen', per_wiring=True)]
+    names_t = [n for n in finals] + [b for b in (writeup_base_of(n) for n in finals) if b]
+    if names_t:
+        with registered(all_loaders()) as F:
+            vt = megamat_values(F, names_t, T_WIRINGS)
+        stages.append(stage_rows(vt, T_WIRINGS, 'T'))
+    stages.append(final_stage_rows(finals))
+    st = pd.concat([s for s in stages if len(s)], ignore_index=True, sort=False)
+    _write_csv(st, WRITEUP_STAGES)
+    a16 = pd.concat([pd.read_csv(out_dir() / n) for n in (APL16_ROWS, 'score_apl16_bases.csv')
+                     if (out_dir() / n).exists()], ignore_index=True, sort=False)
+    _write_csv(apl16_summary(apl16_names(a16)), WRITEUP_APL16)
+    _write_csv(hold_rows(rt, (score.get('beside') or {}).get('bouton_share')), WRITEUP_HOLDS)
+    _write_csv(prediction_rows(mega), WRITEUP_PREDICTIONS)
+    rec = _js(dict(time=_now(), host=_host(), lock_sha256=lock['sha256'], **_commits(),
+                   score=dict(time=score.get('time'), host=score.get('host'), queue_commit=score.get('queue_commit'),
+                              queue_dirty=score.get('queue_dirty'), sha256=_sha256_file(out_dir() / SCORE_FILE),
+                              n_reads=score.get('n_reads'), first_letter=(score.get('letters') or {}).get('first')),
+                   lanes=lane_summary(rt), n_reads=int(len(rt)),
+                   seconds_median=float(pd.to_numeric(rt['seconds'], errors='coerce').median()) if len(rt) else None,
+                   seconds_max=float(pd.to_numeric(rt['seconds'], errors='coerce').max()) if len(rt) else None,
+                   peak_rss_gb_max=float(pd.to_numeric(rt['peak_rss_gb'], errors='coerce').max()) if len(rt) else None,
+                   tables=[WRITEUP_STAGES, WRITEUP_APL16, WRITEUP_HOLDS, WRITEUP_PREDICTIONS],
+                   seconds=round(time.time() - t0, 1)))
+    _write_json(out_dir() / WRITEUP_JSON, rec)
+    log(f'E195 writeup: {len(st)} stage rows, {len(rt)} reads; {rec["seconds"]:.0f} s')
+    return rec
+
+
+# ---------------------------------------------------------------------------
 # the archive's variants
 
 VARIANT_READ_COLUMNS: Tuple[str, ...] = M.VARIANT_READ_COLUMNS
@@ -2019,7 +2255,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--part', required=True,
                     choices=('lock', 'copy-lock', 'step0', 'identity', 'plan', 'list', 'read', 'score', 'gates',
-                             'variants'))
+                             'variants', 'writeup'))
     ap.add_argument('--which', nargs='*', default=list(IDENTITIES) + [CLAWS_CHECK],
                     choices=list(IDENTITIES) + [CLAWS_CHECK],
                     help="--part identity: which (part I's four and the claws check by default)")
@@ -2053,6 +2289,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         part_gates()
     elif a.part == 'variants':
         print(f'E195 variants.csv: {len(write_variants())} runs', flush=True)
+    elif a.part == 'writeup':
+        part_writeup()
     else:
         if not a.lane:
             raise SystemExit('--lane is required')

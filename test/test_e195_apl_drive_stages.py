@@ -788,3 +788,111 @@ def test_score_values_with_tuple_keys_serialize(tmp_path):
     E._write_json(tmp_path / 'score.json', out)
     back = json.loads((tmp_path / 'score.json').read_text())
     assert back['panels']['A1-base']['apl16|apl16|off'] == [2.0]
+
+
+# ---------------------------------------------------------------------------
+# the write-up's tables (pure on planted score records)
+
+def _mega(levels):
+    """values.megamat as score.json holds it: name -> half -> wiring -> {stage, pn_dendrite, ...}."""
+    return {n: {h: {w: {k: float(v) + (0.01 if h == 'b' else 0.0) + (0.1 if w == 'M1' else 0.0)
+                        for k, v in dict(stage=lv, pn_dendrite=lv, pn_bouton=lv, kc_claw=lv, kc_soma=lv).items()}
+                    for w in E.SCREEN_WIRINGS} for h in E.HALVES} for n, lv in levels.items()}
+
+
+def test_writeup_base_of_names_the_scores_bases():
+    assert E.writeup_base_of('A1-S') == E.FITTED_NAME and E.writeup_base_of('F-C') == 'family'
+    assert E.writeup_base_of('A1-base') is None and E.writeup_base_of('family') is None
+
+
+def test_stage_rows_levels_and_changes_from_the_base():
+    mega = _mega({'A1-base': 1.0, 'A1-Sb': 1.2, 'family': 2.0})
+    df = E.stage_rows(mega, E.SCREEN_WIRINGS, 'screen', per_wiring=True)
+    assert set(df['reading']) == {'screen_a', 'screen_b'} and set(df['wiring']) == {'real', 'M1', 'mean'}
+    r = df[(df['name'] == 'A1-Sb') & (df['reading'] == 'screen_b') & (df['wiring'] == 'mean')].iloc[0]
+    assert r['base'] == E.FITTED_NAME and r['stage'] == pytest.approx(1.2 + 0.01 + 0.05)
+    assert r['change_stage'] == pytest.approx(0.2) and r['se_stage'] == pytest.approx(0.0)
+    b = df[(df['name'] == 'family') & (df['wiring'] == 'mean')]
+    assert (b['base'] == '').all() and b['change_stage'].isna().all()
+    # a half whose wirings are not all read is left out
+    del mega['A1-Sb']['a']['M1']
+    df2 = E.stage_rows(mega, E.SCREEN_WIRINGS, 'screen')
+    assert not ((df2['name'] == 'A1-Sb') & (df2['reading'] == 'screen_a')).any()
+    assert set(df2['wiring']) == {'mean'}
+
+
+def test_final_stage_rows_from_the_guard():
+    v = lambda arm, ref: dict(arm=arm, ref=ref, change=arm - ref, se=0.01, spread=0.02)  # noqa: E731
+    finals = {'A1-Sb': dict(guard=dict(against='A1-base', wirings=list(E.ALL_WIRINGS), strength=v(0.82, 0.81),
+                                       stages={s: v(0.9, 0.8) for s in E.STAGES},
+                                       guard={s: v(1.0, 1.1) for s in E.STAGES}))}
+    df = E.final_stage_rows(finals)
+    assert set(zip(df['name'], df['reading'])) == {('A1-base', 'all8'), ('A1-Sb', 'all8'), ('A1-base', 'all8_views'),
+                                                   ('A1-Sb', 'all8_views')}
+    r = df[(df['name'] == 'A1-Sb') & (df['reading'] == 'all8')].iloc[0]
+    assert r['stage'] == 0.82 and r['change_stage'] == pytest.approx(0.01) and r['spread_pn_bouton'] == 0.02
+    b = df[(df['name'] == 'A1-base') & (df['reading'] == 'all8')].iloc[0]
+    assert b['stage'] == 0.81 and b['n'] == 8
+    assert E.final_stage_rows({'A1-Sb': dict(cls=None)}).empty
+
+
+def test_apl16_summary_by_reading_with_the_bases_named():
+    rows = []
+    for w in E.ALL_WIRINGS:
+        rows.append(dict(tag=f'base:A1_apl16_{w}', name='base:A1', wiring=w, rate_on=0.068, rate_rho_on=0.6,
+                         cal_loss=0.07, realism_flag=np.nan))
+    for w in E.SCREEN_WIRINGS:
+        rows.append(dict(tag=f'F-S_apl16_{w}', name='F-S', wiring=w, rate_on=0.067, rate_rho_on=0.5 if w == 'real'
+                         else 0.3, cal_loss=0.06, realism_flag='response rate rho' if w == 'M1' else np.nan))
+    s = E.apl16_summary(E.apl16_names(pd.DataFrame(rows)))
+    assert set(zip(s['name'], s['reading'])) == {(E.FITTED_NAME, 'screen'), (E.FITTED_NAME, 'all8'), ('F-S', 'screen')}
+    r = s[(s['name'] == 'F-S')].iloc[0]
+    assert r['rate_rho_on_min'] == 0.3 and r['rate_rho_on_mean'] == pytest.approx(0.4) and r['n_flagged'] == 1
+    assert json.loads(r['flags']) == {'M1': 'response rate rho'} and r['base'] == 'family'
+    assert s[(s['name'] == E.FITTED_NAME) & (s['reading'] == 'all8')].iloc[0]['n'] == 8
+
+
+def test_hold_rows_factors_bounds_and_the_boutons_share():
+    reads = pd.DataFrame([dict(base='A1', arm='S', panel='megamat', wiring=w, thr_factor=1.0, apl_factor=f,
+                               at_bound_thr=False, at_bound_apl=b, hold_n_sims=n, rate_on=0.0915, rate_off=0.2,
+                               bouton_share=0.35, seconds=100.0, peak_rss_gb=11.0)
+                          for w, f, b, n in (('M1', 1.6, False, 5), ('real', 2.1, 'True', 13))])
+    share = {'A1-S_real': 0.35, 'A1-S_M1': 0.33, 'A1-base_real': 0.43, 'A1-base_M1': 0.39, 'F-base_real': 0.75,
+             'F-base_M1': 0.71}
+    f = E.hold_rows(reads.assign(base='F'), share).iloc[0]
+    assert f['name'] == 'F-S' and f['base'] == 'family' and f['base_bouton_share_screen'] == pytest.approx(0.73)
+    h = E.hold_rows(reads, share).iloc[0]
+    assert h['name'] == 'A1-S' and h['base'] == E.FITTED_NAME and h['wirings'] == 'real,M1'
+    assert h['apl_factor_real'] == 2.1 and h['apl_factor_M1'] == 1.6 and h['apl_factor_min'] == 1.6
+    assert h['thr_factor_min'] == h['thr_factor_max'] == 1.0 and h['at_bound'] and h['hold_n_sims_max'] == 13
+    assert h['bouton_share_screen'] == pytest.approx(0.34) and h['base_bouton_share_screen'] == pytest.approx(0.41)
+
+
+def test_prediction_rows_against_the_entrys_row():
+    mega = _mega({'A1-base': 1.0, 'A1-C': 1.02, 'family': 2.0, 'F-S': 2.1})
+    p = E.prediction_rows(mega)
+    assert set(p['name']) == {'A1-C', 'F-S'} and set(p['key']) == set(E.PREDICTION_TOLERANCES)
+    assert len(p) == 2 * len(E.HALVES) * len(E.SCREEN_WIRINGS) * len(E.PREDICTION_TOLERANCES)
+    c = p[(p['name'] == 'A1-C') & (p['key'] == 'stage')]
+    assert c['within'].all() and c['change'].round(6).eq(0.02).all()
+    assert not p[(p['name'] == 'A1-C') & (p['key'] == 'pn_dendrite')]['within'].any()   # 'unchanged' is 0 exactly
+    assert not p[(p['name'] == 'F-S') & (p['key'] == 'stage')]['within'].any()
+
+
+def test_lane_summary():
+    reads = pd.DataFrame([dict(lane='viki-1', wave='M', host='viki', time='2026-12-21 01:20', threads=16,
+                               queue_commit='c1'),
+                          dict(lane='viki-1', wave='M', host='viki', time='2026-12-21 01:42', threads=16,
+                               queue_commit='c1'),
+                          dict(lane='hal-1', wave='gated', host='hal', time='2026-12-21 01:58', threads=16,
+                               queue_commit='c2')])
+    s = E.lane_summary(reads)
+    assert [(x['lane'], x['wave'], x['n']) for x in s] == [('hal-1', 'gated', 1), ('viki-1', 'M', 2)]
+    assert s[1]['first'] == '2026-12-21 01:20' and s[1]['last'] == '2026-12-21 01:42' and s[1]['threads'] == [16]
+    assert E.lane_summary(pd.DataFrame()) == []
+
+
+def test_part_writeup_waits_on_the_score(monkeypatch):
+    monkeypatch.setattr(E, 'require_lock', lambda check_git=True: dict(sha256='L'))
+    with pytest.raises(FileNotFoundError, match='no score'):
+        E.part_writeup(log=lambda *a: None)
