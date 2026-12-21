@@ -348,5 +348,42 @@
  },
  "host": "atlas",
  "time": "2026-12-21 11:07",
- "sha256": "3e7937ae84a88f7a1446e9d73e3fdedb0c046710262462954d240745794207a3"
+ "sha256": "3e7937ae84a88f7a1446e9d73e3fdedb0c046710262462954d240745794207a3",
+ "amendment_a1": {
+  "id": "a1",
+  "provenance": "(ruled by a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-21 11:27)",
+  "note": {
+   "path": "notes/E197_rulings_planner.md",
+   "sha256": "c2d34a96a0c03e3fa6cad510df4ae12e8f3663b41f0a35540972d7e81882bf47"
+  },
+  "draws_of_record": "reference",
+  "rulings": {
+   "exchanged": "**Ruling.** A set or entry whose pass differs between the two directions is a near-tie. A letter is given only when no set it reads is a near-tie. So (c) needs a single stage that passes on both halves, and (a) and (b) need that no single stage, and no pair, pass on either.",
+   "resamples": "**Ruling.** A resample redraws the flies that the settings are read against, and nothing else: the reference half alone, with replacement, E143's count and seed. The perfect view stays the measured mean of the other half. This is the reading of record, by amendment a1. The lock's draw of both halves stays in every table beside it, named \"as locked\". E143's draws split by position are kept as a description only.",
+   "room": "**Ruling.** A panel's room is read like for like and on both halves: the fitted model's error against one half of the panel's flies, less the other half's error as the prediction for it, over the panel's spread. (d) asks more than five on both halves; a disagreement is a near-tie. The locked room stays beside."
+  },
+  "letters_as_locked": [
+   "a",
+   "b"
+  ],
+  "classes_as_locked": {
+   "file": "classes_as_locked.json",
+   "scored_at": "a52e889",
+   "sha256": "e17fc83dac251adde7d6ff70cb8888f15d8e7f30d9d5a9e5c62b70308abf62d9"
+  },
+  "reading_of_letters": "as ruled (amendment a1): the draws of record redraw the reference half alone, the perfect view the other half's measured mean; a set or entry passes when it passes in both directions, and one that passes in one only is a near-tie; a letter is given only when no set it reads is a near-tie: (a) and (b) when no single stage, and no pair, passes in either direction, (c) when a single stage passes in both; (d) when validation2's room, like for like, is more than five of its spreads against both halves, a near-tie when the halves disagree; (e) as locked",
+  "writing": {
+   "time": "2026-12-21 12:08",
+   "host": "atlas",
+   "previous_lock_sha256": "45d6035bc3944576190f7180a16a885ba66af03bc63cef17e36087f9dd8e5a11",
+   "queue_commit": "f057a04547d7a8c9ceb23b8c2078e32f28aa20d8",
+   "queue_dirty": false,
+   "pyolfsysm_commit": "bc3218203e4bcc97acc818523dffb3788e9c0d42",
+   "pyolfsysm_dirty": false,
+   "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+   "al_analysis_dirty": false,
+   "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+   "hong2p_dirty": false
+  }
+ }
 }
