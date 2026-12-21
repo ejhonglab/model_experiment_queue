@@ -448,3 +448,7 @@ Canonical experiment names for summary reports:
 | E192 | the fitted per-glomerulus gains read on the held-out panels, with the gain at the claws along the breadth weighting |
 | E193 | the per-glomerulus gains to and from APL fitted on megamat, validation2 and the APL16 panel at once, with odors left out of all three as the test |
 | E195 | APL driven by the KCs' spikes under the stage target, with and without the boutons' input to APL |
+| E196 | the megamat ORN terminals and PN dendrites over the pulse, with the saved models on each window's measured input |
+| E197 | what megamat's gate can still tell at its bar, and where room is left |
+| E198 | megamat's bar at the flies' pulses, with the held-out panels of the fall there that had none |
+| E199 | the calyx fitted again under APL driven by the KCs' spikes |
