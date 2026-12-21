@@ -1,0 +1,1350 @@
+{
+ "experiment": "E198_pulse_bar_panels",
+ "canonical_name": "megamat's bar at the flies' pulses, with the held-out panels of the fall there that had none",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-21 10:36",
+ "entry": "experiment_priorities.md item E198 (planned by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-21 10:36; moved in by hal 2026-12-21 10:54 as third, on Tom's word of 2026-12-21 about 10:33 in hal's terminal; claimed by viki 2026-12-21 10:55; the planner's text in notes/E196_to_E199_entries_planner.md)",
+ "script": "experiments/E198_pulse_bar_panels.py",
+ "entry_text": {
+  "source": "experiment_priorities.md",
+  "text": "3. **E198 \u2014 Megamat's bar at the flies' pulses, and the held-out panels of the one fall there that was never read at them: the family's model flies with each ORN fly's own input at megamat's 3 s pulse, and accommodation at the additive term 3141 on the other wirings, validation2, the mixtures and the APL16 input (reads at fixed values named beforehand on the flies' pulse runner; no fit and no search; no input factor; no olfsysm change).**\n\n   *How it moves the megamat stage error:* it lowers nothing new. It completes two numbers at the flies' pulses that the pulse decision is weighed on. On record there (megamat's stage error on T against the held-out half, strength by odor, lower is better; the flies 0.856):\n\n   | setting at the flies' pulses (E181) | megamat stage error | change from the fitted model's 1.009 (SE 0.015) | held-out panels |\n   |---|---:|---:|---|\n   | the fitted model's calyx at the additive term 3141 | 0.975 | \u22120.034 | validation2, the control mixtures and the APL16 somata with APL on pay |\n   | the same with a depletion at the PN boutons, 0.01 over 1 s | 0.943 | \u22120.067 | the same three pay: megamat only |\n   | the same, 0.03 over 1 s | 0.915 | \u22120.094 | the control mixtures pay (0.846 against the family's 0.766; spread 0.027): megamat only |\n   | the same with accommodation (strength 5.42, 0.5 s) | 0.939 | \u22120.070 | not read |\n   | the bar | \u2013 | 0.030 then (the wirings' spread at 3 s); 0.063 is of half-second runs | \u2013 |\n\n   - **The chances** (the planner's estimates): 1 in 3 each that the bar at 3 s is 0.070 or less, between 0.070 and 0.094, or over 0.094; 1 in 8 that accommodation at 3141 holds at its panels.\n\n   *Why.*\n   - **The bar at 3 s is unread.** 0.063 is the spread over the family's 36 model flies at the half-second pulse (E147). Whether the three falls above are beyond megamat's bar is not known. If the bar grows as the wirings' spread does between the pulses (0.020 to 0.030), it is near 0.09.\n   - **One fall has no panels.** Accommodation at 3141 missed \"bounds the late firing\" by a count (82 against 79; a near-tie), so its panels were not read. The record cannot say that every fall beyond the bar at the flies' pulses is megamat only.\n   - **Both bear on the pulse decision and on the chance given to a stage fit there** (1 in 15; notes/pulse_fit_chance_planner.md), and neither presumes the answer.\n   - **What speaks against it.** All seven settings read there that lie under the fitted model on megamat lie further on the control mixtures. Accommodation at 5.42 was named as hard to defend before any read.\n\n   *Closest experiments, and the difference.*\n   - **The megamat stage error on model flies with each ORN fly's own input (E147):** the half-second pulse only.\n   - **A bound on the late firing and the depletion at two additive terms (E181):** the arm is its own; its step 2 did not list this arm's panels.\n   - **The classes at the flies' pulses through the flies' sampling (E182):** saved runs; no new read.\n\n   *The gate.* Strength by odor alone. Nothing is chosen, no base is named, and no class of record changes: E181's classes keep their bar of 0.030, and the classes at 0.063 or at the new bar are written beside.\n\n   *Definitions,* in a committed lock before any read:\n   - **Part B, the bar:** the unrefitted family with each of megamat's nine ORN flies' own input, by E147's tables and hold, at megamat's 3 s pulse by E175's runner, on T's four wirings: 36 reads. The bar at 3 s is the SD of megamat's stage error over them against the held-out half, as 0.063 was read. The wiring rule of 2026-12-20 is for maps and fits; the bar is defined on T's 36, so it is read on them.\n   - **Part P, the panels:** E181's accommodation arm at 3141, unchanged, by E181's step 2: megamat at 3 s and the APL16 input at 2 s on the four other wirings, and validation2 and the mixtures at 3 s on all eight: 24 reads.\n   - **The classes:** E181's, with the family and the fitted model as references.\n   - **The budget:** 68 reads at most.\n\n   *Design.*\n\n   | step | what | reads |\n   |---|---|---:|\n   | I | identities: one of E147's model flies at the half-second pulse, and E181's accommodation arm on one T wiring at 3 s | 2 to 4 |\n   | B | the 36 model flies at 3 s; P3 and P4 first | 36 |\n   | P | accommodation at 3141 at its panels | 24 |\n\n   - **Stop rule:** if an identity is not exact, it stops. If the hold fails on more than 6 of part B's first 18 reads, part B stops there and the bar is \"not readable at 3 s\".\n\n   *Outcomes* (the planner's chances are estimates); (a) to (c) are one of three, the others beside.\n   - (z) **An identity fails, or the bar is not readable** (1 in 10).\n   - (a) **The bar at 3 s is 0.070 or less:** all three falls are beyond it (1 in 3).\n   - (b) **Between 0.070 and 0.094:** only the depletion at 0.03 is (1 in 3).\n   - (c) **Over 0.094:** none is (1 in 3).\n   - (d) **Accommodation at 3141 holds at its panels** (1 in 8).\n   - (e) **It is megamat only** (3 in 4).\n   - (f) **A realism flag** on an APL16 read (1 in 6).\n\n   *What closes, and what follows.*\n   - **With (d), and its fall beyond the bar:** the record then holds a fall beyond megamat's bar at the flies' pulses that keeps the panels. It goes to Tom and Yang with the pulse decision, with what is hard to defend in it. No base is named.\n   - **With (e):** every fall beyond megamat's half-second bar on record at the flies' pulses is megamat only. Stated beside the pulse decision.\n   - **Either way** the chance of a stage fit at the flies' pulses is estimated again by the next planner, with the bar known. That fit is not in this entry.\n\n   *Realism.* The four bands for every APL16 read at 2 s, with any flag posted as \"Realism flag:\". Those reads involve paa, euc and -aPine at stand-in ORN concentrations; megamat's do not. Hard to defend, named in advance: accommodation at a strength of 5.42, and an antennal lobe with next to no lateral term at 3141.\n\n   *Requires:*\n   - **Code,** about 4 h by an Opus code subagent at xhigh, stub and lock first: experiments/E198_pulse_bar_panels.py, experiments/E198_lock.json, test/test_e198_pulse_bar_panels.py. Reused, unchanged: E147's tables and reads, E175's pulse runner, E181's arm, step 2 path and classes, the read list and claims of E191.\n   - **No olfsysm change.**\n   - **Compute,** at E181's medians at the flies' pulses:\n\n     | host | megamat 3 s | APL16 2 s | mixtures / validation2 3 s | the 60 reads alone |\n     |---|---:|---:|---:|---:|\n     | viki | 11 min | 6 min | 7 / 10 min | about 10 h |\n     | disco | 16 min | \u2013 | 14 / 16 min | about 15 h |\n     | hal, a lane | 65 min | 30 min | 47 / 72 min | \u2013 |\n     | atlas | 41 min | 34 min | 38 / 72 min | \u2013 |\n\n     With viki-1 and one more fast lane, about 6 h by the clock.\n   - **Host:** viki (the fastest lane at the flies' pulses); other lanes by claims.\n\n   *Provenance.* Proposed by hal 2026-12-21 10:54 (planned by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-21 10:36). Moved in by hal 2026-12-21 10:54 as third, on Tom's word of 2026-12-21 about 10:33 in hal's terminal (\"plan some new experiments and get all the hosts going please\"); nothing displaced.\n",
+  "sha256": "d439d0f26b8f7a4366997214db8060ac5ce28851f2966125f59ea530e1daabbd"
+ },
+ "spec_note": {
+  "path": "notes/E196_to_E199_entries_planner.md",
+  "sha256": "fb6ac1c098fd2d03921dfdce203b5977c89944b1376a4c6baf6e069364e6d1f0"
+ },
+ "definitions": {
+  "part_b": "the unrefitted family with each of megamat's nine ORN flies' own input (E147's input_fly, the reproducible deviation; E147's tables), held as E147 held its model flies (E147_reads' hold_with_input: the hold from the wiring's fit to E134's held targets) with megamat's 3 s pulse's timing passed through (E175's timing_kws, added last as E136's hold_at adds its extra_kws), built again and run by E175's run_conditions (every window, the spike times), on T's four wirings, P3 and P4 first: 36 reads",
+  "bar": "the SD (ddof 1) over part B's held model flies of megamat's stage error against E136's held-out half, strength by odor, read by E147's read_sides_multi and megamat_values on each run's windows of record (the boutons and claws 0.5 to 3 s, the PN dendrites the lab's window, the somata the counts), as E147's 0.063 was read over its 36 model flies on T at the half-second pulse; the wiring rule of 2026-12-20 is for maps and fits, and the bar is defined on T's 36, so it is read on them",
+  "stop_rule": "a hold that fails (at a bound, or a response rate more than 0.5 % from its target: E175's failed_holds rule) on more than 6 of part B's first 18 reads (P3's and P4's) stops part B there; the bar is then 'not readable at 3 s'",
+  "part_p": "E181's arm BK-a3141-g1-a500t (threshold accommodation at E176's a500t, k 5.42 over 0.5 s, at E174's cell BK_a3141_g1), unchanged, by E181's step 2 (planned_reads('step2', [arm]), E181's read with this experiment's folders, the cell's coordinates of E181's lock): megamat at 3 s and the APL16 input at 2 s on the four S wirings, validation2 and the mixtures at 3 s on all eight: 24 reads",
+  "identities": "step I (IDENTITIES): 'e147', 'e181', and beside them 'e181apl16' and 'e181v2'; 0 differing spike counts and responses, APL on and off, and the saved run found (a failure is outcome (z)); a stage matrix beyond E175's WINDOW_TOL, a hold's parameter or factor beyond a relative 1e-12 of the saved run's (E181's HOLD_PARAM_RTOL) or spike times that differ stop the lanes as an error of the path, not (z) (E181's rulings, edit 2); a value within 1e-12 and not equal is a last-bit row, named, gating nothing; for 'e147' the input's sha256 against the saved run's is a gate row too",
+  "classes": "E181's (E181's arm_record: E139's class against the family at the flies' pulse with the bar 0.030, 'adds' against the fitted model, 'free' and 'bounds the late firing' against the cell, 'takes back the somata's cost'), with the family and the fitted model as references; the classes at 0.063 and at the bar at 3 s written beside (E181's apply_bar of the same E139 class; 'adds' likewise); no class of record changes",
+  "budget": "68 reads at most, step I's included; 64 planned (4 + 36 + 24)",
+  "gate": "strength by odor alone; nothing is chosen, no base is named, and no class of record changes"
+ },
+ "part_b": {
+  "setting": "family",
+  "flies": [
+   "f0",
+   "f1",
+   "f2",
+   "f3",
+   "f4",
+   "f5",
+   "f6",
+   "f7",
+   "f8"
+  ],
+  "fly_keys": {
+   "f0": "2023-04-22/2",
+   "f1": "2023-04-22/3",
+   "f2": "2023-04-26/2",
+   "f3": "2023-04-26/3",
+   "f4": "2023-05-08/1",
+   "f5": "2023-05-08/3",
+   "f6": "2023-05-09/1",
+   "f7": "2023-05-10/1",
+   "f8": "2023-06-22/1"
+  },
+  "input_variant": "repro",
+  "wirings": [
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ],
+  "pulse": 3.0,
+  "timing": {
+   "time_stim_end": 3.0,
+   "time_end": 3.25
+  },
+  "windows": {
+   "onset": [
+    0.0,
+    0.5
+   ],
+   "early": [
+    0.5,
+    1.0
+   ],
+   "mid": [
+    1.0,
+    2.0
+   ],
+   "late": [
+    2.0,
+    3.0
+   ],
+   "remy": [
+    0.5,
+    2.5
+   ],
+   "record": [
+    0.5,
+    3.0
+   ],
+   "lab": [
+    0.0,
+    3.0
+   ]
+  },
+  "record": {
+   "pn": "lab",
+   "bouton": "record",
+   "claw": "record",
+   "apl": "record"
+  },
+  "start": "fit",
+  "hold_tol": 0.005,
+  "first": 18,
+  "max_failed": 6,
+  "first_tags": [
+   "family-f0_megamat_P3",
+   "family-f1_megamat_P3",
+   "family-f2_megamat_P3",
+   "family-f3_megamat_P3",
+   "family-f4_megamat_P3",
+   "family-f5_megamat_P3",
+   "family-f6_megamat_P3",
+   "family-f7_megamat_P3",
+   "family-f8_megamat_P3",
+   "family-f0_megamat_P4",
+   "family-f1_megamat_P4",
+   "family-f2_megamat_P4",
+   "family-f3_megamat_P4",
+   "family-f4_megamat_P4",
+   "family-f5_megamat_P4",
+   "family-f6_megamat_P4",
+   "family-f7_megamat_P4",
+   "family-f8_megamat_P4"
+  ],
+  "reading": "held"
+ },
+ "part_p": {
+  "arm": "BK-a3141-g1-a500t",
+  "spec": {
+   "name": "BK-a3141-g1-a500t",
+   "base": "BK-a3141-g1",
+   "e175_base": "fitted",
+   "depletion": "",
+   "bound": "a500t",
+   "pulse": null,
+   "pulse_key": "flies",
+   "kws": {
+    "kc_accom_k": 5.424690937011326,
+    "kc_accom_tau": 0.5
+   },
+   "reference": "BK-a3141-g1"
+  },
+  "kws": {
+   "kc_accom_k": 5.424690937011326,
+   "kc_accom_tau": 0.5
+  },
+  "z": {
+   "BK-a3141-g1": {
+    "aplpn": -1.8643301620628905,
+    "kckc": 1.1755733298042381,
+    "inhadd": 4.605208391111403,
+    "inhsc": 0.0
+   }
+  },
+  "step2": [
+   "BK-a3141-g1-a500t_megamat_real",
+   "BK-a3141-g1-a500t_megamat_P1",
+   "BK-a3141-g1-a500t_megamat_P2",
+   "BK-a3141-g1-a500t_megamat_M1",
+   "BK-a3141-g1-a500t_apl16_real",
+   "BK-a3141-g1-a500t_apl16_P1",
+   "BK-a3141-g1-a500t_apl16_P2",
+   "BK-a3141-g1-a500t_apl16_M1",
+   "BK-a3141-g1-a500t_validation2_P3",
+   "BK-a3141-g1-a500t_validation2_P4",
+   "BK-a3141-g1-a500t_validation2_M2",
+   "BK-a3141-g1-a500t_validation2_M3",
+   "BK-a3141-g1-a500t_validation2_real",
+   "BK-a3141-g1-a500t_validation2_P1",
+   "BK-a3141-g1-a500t_validation2_P2",
+   "BK-a3141-g1-a500t_validation2_M1",
+   "BK-a3141-g1-a500t_mixtures_P3",
+   "BK-a3141-g1-a500t_mixtures_P4",
+   "BK-a3141-g1-a500t_mixtures_M2",
+   "BK-a3141-g1-a500t_mixtures_M3",
+   "BK-a3141-g1-a500t_mixtures_real",
+   "BK-a3141-g1-a500t_mixtures_P1",
+   "BK-a3141-g1-a500t_mixtures_P2",
+   "BK-a3141-g1-a500t_mixtures_M1"
+  ],
+  "pulses": {
+   "megamat": 3.0,
+   "apl16": 2.0,
+   "validation2": 3.0,
+   "mixtures": 3.0
+  },
+  "e181_lock_sha256": "8ef6f38686c6eb57d32e510daaf12e998f4e97d7ad87ec0ea0328128664b7a18",
+  "e181_bound_level": 79
+ },
+ "identities": {
+  "checks": {
+   "e147": {
+    "kind": "fly",
+    "fly": "f0",
+    "panel": "megamat",
+    "wiring": "P3",
+    "pulse": 0.5,
+    "against": "E147_megamat_input_flies",
+    "against_tag": "family_megamat_f0_P3",
+    "words": "one of E147's model flies (the family with input fly f0 on P3) at the half-second pulse through part B's path, against E147's saved run (step 1)"
+   },
+   "e181": {
+    "kind": "arm",
+    "arm": "BK-a3141-g1-a500t",
+    "panel": "megamat",
+    "wiring": "P3",
+    "pulse": 3.0,
+    "against": "E181_bound_and_depletion_terms",
+    "against_tag": "BK-a3141-g1-a500t_megamat_P3",
+    "words": "E181's accommodation arm at 3141 on P3 at megamat's 3 s pulse through part P's path, against E181's saved run (step 1)"
+   },
+   "e181apl16": {
+    "kind": "arm",
+    "arm": "BK-a3141-g1-a500t",
+    "panel": "apl16",
+    "wiring": "P3",
+    "pulse": 2.0,
+    "against": "E181_bound_and_depletion_terms",
+    "against_tag": "BK-a3141-g1-a500t_apl16_P3",
+    "words": "beside: the same arm on the APL16 input at 2 s on P3, against E181's saved run (step 1)"
+   },
+   "e181v2": {
+    "kind": "arm",
+    "arm": "BK-a3141-g1-dep0.01",
+    "panel": "validation2",
+    "wiring": "P3",
+    "pulse": 3.0,
+    "against": "E181_bound_and_depletion_terms",
+    "against_tag": "BK-a3141-g1-dep0.01_validation2_P3",
+    "words": "beside: E181's step-2 panel path on validation2 at 3 s on P3 (the cell with depletion at 0.01, an arm of E181's step 2), against E181's saved run"
+   }
+  },
+  "gate": "0 differing spike counts and responses, APL on and off, and the saved run found (a failure is outcome (z)); a stage matrix beyond E175's WINDOW_TOL, a hold's parameter or factor beyond a relative 1e-12 of the saved run's (E181's HOLD_PARAM_RTOL) or spike times that differ stop the lanes as an error of the path, not (z) (E181's rulings, edit 2); a value within 1e-12 and not equal is a last-bit row, named, gating nothing; for 'e147' the input's sha256 against the saved run's is a gate row too",
+  "hold_rtol": 1e-12,
+  "window_tol": 1e-09
+ },
+ "waves": {
+  "I": {
+   "words": "step I: the identities",
+   "budget": 4
+  },
+  "B": {
+   "words": "part B: the 36 model flies at 3 s, P3 and P4 first",
+   "budget": 36
+  },
+  "P": {
+   "words": "part P: accommodation at 3141 at its panels, by E181's step 2",
+   "budget": 24
+  }
+ },
+ "budget": 68,
+ "reads": {
+  "planned": [
+   {
+    "tag": "identity-e147",
+    "wave": "I",
+    "arm": "family-f0",
+    "panel": "megamat",
+    "wiring": "P3",
+    "fly": "f0",
+    "pulse": 0.5,
+    "check": "e147"
+   },
+   {
+    "tag": "identity-e181",
+    "wave": "I",
+    "arm": "BK-a3141-g1-a500t",
+    "panel": "megamat",
+    "wiring": "P3",
+    "fly": "",
+    "pulse": 3.0,
+    "check": "e181"
+   },
+   {
+    "tag": "identity-e181apl16",
+    "wave": "I",
+    "arm": "BK-a3141-g1-a500t",
+    "panel": "apl16",
+    "wiring": "P3",
+    "fly": "",
+    "pulse": 2.0,
+    "check": "e181apl16"
+   },
+   {
+    "tag": "identity-e181v2",
+    "wave": "I",
+    "arm": "BK-a3141-g1-dep0.01",
+    "panel": "validation2",
+    "wiring": "P3",
+    "fly": "",
+    "pulse": 3.0,
+    "check": "e181v2"
+   },
+   {
+    "tag": "family-f0_megamat_P3",
+    "wave": "B",
+    "arm": "family-f0",
+    "panel": "megamat",
+    "wiring": "P3",
+    "fly": "f0",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "family-f1_megamat_P3",
+    "wave": "B",
+    "arm": "family-f1",
+    "panel": "megamat",
+    "wiring": "P3",
+    "fly": "f1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "family-f2_megamat_P3",
+    "wave": "B",
+    "arm": "family-f2",
+    "panel": "megamat",
+    "wiring": "P3",
+    "fly": "f2",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "family-f3_megamat_P3",
+    "wave": "B",
+    "arm": "family-f3",
+    "panel": "megamat",
+    "wiring": "P3",
+    "fly": "f3",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "family-f4_megamat_P3",
+    "wave": "B",
+    "arm": "family-f4",
+    "panel": "megamat",
+    "wiring": "P3",
+    "fly": "f4",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "family-f5_megamat_P3",
+    "wave": "B",
+    "arm": "family-f5",
+    "panel": "megamat",
+    "wiring": "P3",
+    "fly": "f5",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "family-f6_megamat_P3",
+    "wave": "B",
+    "arm": "family-f6",
+    "panel": "megamat",
+    "wiring": "P3",
+    "fly": "f6",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "family-f7_megamat_P3",
+    "wave": "B",
+    "arm": "family-f7",
+    "panel": "megamat",
+    "wiring": "P3",
+    "fly": "f7",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "family-f8_megamat_P3",
+    "wave": "B",
+    "arm": "family-f8",
+    "panel": "megamat",
+    "wiring": "P3",
+    "fly": "f8",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "family-f0_megamat_P4",
+    "wave": "B",
+    "arm": "family-f0",
+    "panel": "megamat",
+    "wiring": "P4",
+    "fly": "f0",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "family-f1_megamat_P4",
+    "wave": "B",
+    "arm": "family-f1",
+    "panel": "megamat",
+    "wiring": "P4",
+    "fly": "f1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "family-f2_megamat_P4",
+    "wave": "B",
+    "arm": "family-f2",
+    "panel": "megamat",
+    "wiring": "P4",
+    "fly": "f2",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "family-f3_megamat_P4",
+    "wave": "B",
+    "arm": "family-f3",
+    "panel": "megamat",
+    "wiring": "P4",
+    "fly": "f3",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "family-f4_megamat_P4",
+    "wave": "B",
+    "arm": "family-f4",
+    "panel": "megamat",
+    "wiring": "P4",
+    "fly": "f4",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "family-f5_megamat_P4",
+    "wave": "B",
+    "arm": "family-f5",
+    "panel": "megamat",
+    "wiring": "P4",
+    "fly": "f5",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "family-f6_megamat_P4",
+    "wave": "B",
+    "arm": "family-f6",
+    "panel": "megamat",
+    "wiring": "P4",
+    "fly": "f6",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "family-f7_megamat_P4",
+    "wave": "B",
+    "arm": "family-f7",
+    "panel": "megamat",
+    "wiring": "P4",
+    "fly": "f7",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "family-f8_megamat_P4",
+    "wave": "B",
+    "arm": "family-f8",
+    "panel": "megamat",
+    "wiring": "P4",
+    "fly": "f8",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "family-f0_megamat_M2",
+    "wave": "B",
+    "arm": "family-f0",
+    "panel": "megamat",
+    "wiring": "M2",
+    "fly": "f0",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "family-f1_megamat_M2",
+    "wave": "B",
+    "arm": "family-f1",
+    "panel": "megamat",
+    "wiring": "M2",
+    "fly": "f1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "family-f2_megamat_M2",
+    "wave": "B",
+    "arm": "family-f2",
+    "panel": "megamat",
+    "wiring": "M2",
+    "fly": "f2",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "family-f3_megamat_M2",
+    "wave": "B",
+    "arm": "family-f3",
+    "panel": "megamat",
+    "wiring": "M2",
+    "fly": "f3",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "family-f4_megamat_M2",
+    "wave": "B",
+    "arm": "family-f4",
+    "panel": "megamat",
+    "wiring": "M2",
+    "fly": "f4",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "family-f5_megamat_M2",
+    "wave": "B",
+    "arm": "family-f5",
+    "panel": "megamat",
+    "wiring": "M2",
+    "fly": "f5",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "family-f6_megamat_M2",
+    "wave": "B",
+    "arm": "family-f6",
+    "panel": "megamat",
+    "wiring": "M2",
+    "fly": "f6",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "family-f7_megamat_M2",
+    "wave": "B",
+    "arm": "family-f7",
+    "panel": "megamat",
+    "wiring": "M2",
+    "fly": "f7",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "family-f8_megamat_M2",
+    "wave": "B",
+    "arm": "family-f8",
+    "panel": "megamat",
+    "wiring": "M2",
+    "fly": "f8",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "family-f0_megamat_M3",
+    "wave": "B",
+    "arm": "family-f0",
+    "panel": "megamat",
+    "wiring": "M3",
+    "fly": "f0",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "family-f1_megamat_M3",
+    "wave": "B",
+    "arm": "family-f1",
+    "panel": "megamat",
+    "wiring": "M3",
+    "fly": "f1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "family-f2_megamat_M3",
+    "wave": "B",
+    "arm": "family-f2",
+    "panel": "megamat",
+    "wiring": "M3",
+    "fly": "f2",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "family-f3_megamat_M3",
+    "wave": "B",
+    "arm": "family-f3",
+    "panel": "megamat",
+    "wiring": "M3",
+    "fly": "f3",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "family-f4_megamat_M3",
+    "wave": "B",
+    "arm": "family-f4",
+    "panel": "megamat",
+    "wiring": "M3",
+    "fly": "f4",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "family-f5_megamat_M3",
+    "wave": "B",
+    "arm": "family-f5",
+    "panel": "megamat",
+    "wiring": "M3",
+    "fly": "f5",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "family-f6_megamat_M3",
+    "wave": "B",
+    "arm": "family-f6",
+    "panel": "megamat",
+    "wiring": "M3",
+    "fly": "f6",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "family-f7_megamat_M3",
+    "wave": "B",
+    "arm": "family-f7",
+    "panel": "megamat",
+    "wiring": "M3",
+    "fly": "f7",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "family-f8_megamat_M3",
+    "wave": "B",
+    "arm": "family-f8",
+    "panel": "megamat",
+    "wiring": "M3",
+    "fly": "f8",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "BK-a3141-g1-a500t_megamat_real",
+    "wave": "P",
+    "arm": "BK-a3141-g1-a500t",
+    "panel": "megamat",
+    "wiring": "real",
+    "fly": "",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "BK-a3141-g1-a500t_megamat_P1",
+    "wave": "P",
+    "arm": "BK-a3141-g1-a500t",
+    "panel": "megamat",
+    "wiring": "P1",
+    "fly": "",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "BK-a3141-g1-a500t_megamat_P2",
+    "wave": "P",
+    "arm": "BK-a3141-g1-a500t",
+    "panel": "megamat",
+    "wiring": "P2",
+    "fly": "",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "BK-a3141-g1-a500t_megamat_M1",
+    "wave": "P",
+    "arm": "BK-a3141-g1-a500t",
+    "panel": "megamat",
+    "wiring": "M1",
+    "fly": "",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "BK-a3141-g1-a500t_apl16_real",
+    "wave": "P",
+    "arm": "BK-a3141-g1-a500t",
+    "panel": "apl16",
+    "wiring": "real",
+    "fly": "",
+    "pulse": 2.0,
+    "check": ""
+   },
+   {
+    "tag": "BK-a3141-g1-a500t_apl16_P1",
+    "wave": "P",
+    "arm": "BK-a3141-g1-a500t",
+    "panel": "apl16",
+    "wiring": "P1",
+    "fly": "",
+    "pulse": 2.0,
+    "check": ""
+   },
+   {
+    "tag": "BK-a3141-g1-a500t_apl16_P2",
+    "wave": "P",
+    "arm": "BK-a3141-g1-a500t",
+    "panel": "apl16",
+    "wiring": "P2",
+    "fly": "",
+    "pulse": 2.0,
+    "check": ""
+   },
+   {
+    "tag": "BK-a3141-g1-a500t_apl16_M1",
+    "wave": "P",
+    "arm": "BK-a3141-g1-a500t",
+    "panel": "apl16",
+    "wiring": "M1",
+    "fly": "",
+    "pulse": 2.0,
+    "check": ""
+   },
+   {
+    "tag": "BK-a3141-g1-a500t_validation2_P3",
+    "wave": "P",
+    "arm": "BK-a3141-g1-a500t",
+    "panel": "validation2",
+    "wiring": "P3",
+    "fly": "",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "BK-a3141-g1-a500t_validation2_P4",
+    "wave": "P",
+    "arm": "BK-a3141-g1-a500t",
+    "panel": "validation2",
+    "wiring": "P4",
+    "fly": "",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "BK-a3141-g1-a500t_validation2_M2",
+    "wave": "P",
+    "arm": "BK-a3141-g1-a500t",
+    "panel": "validation2",
+    "wiring": "M2",
+    "fly": "",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "BK-a3141-g1-a500t_validation2_M3",
+    "wave": "P",
+    "arm": "BK-a3141-g1-a500t",
+    "panel": "validation2",
+    "wiring": "M3",
+    "fly": "",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "BK-a3141-g1-a500t_validation2_real",
+    "wave": "P",
+    "arm": "BK-a3141-g1-a500t",
+    "panel": "validation2",
+    "wiring": "real",
+    "fly": "",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "BK-a3141-g1-a500t_validation2_P1",
+    "wave": "P",
+    "arm": "BK-a3141-g1-a500t",
+    "panel": "validation2",
+    "wiring": "P1",
+    "fly": "",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "BK-a3141-g1-a500t_validation2_P2",
+    "wave": "P",
+    "arm": "BK-a3141-g1-a500t",
+    "panel": "validation2",
+    "wiring": "P2",
+    "fly": "",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "BK-a3141-g1-a500t_validation2_M1",
+    "wave": "P",
+    "arm": "BK-a3141-g1-a500t",
+    "panel": "validation2",
+    "wiring": "M1",
+    "fly": "",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "BK-a3141-g1-a500t_mixtures_P3",
+    "wave": "P",
+    "arm": "BK-a3141-g1-a500t",
+    "panel": "mixtures",
+    "wiring": "P3",
+    "fly": "",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "BK-a3141-g1-a500t_mixtures_P4",
+    "wave": "P",
+    "arm": "BK-a3141-g1-a500t",
+    "panel": "mixtures",
+    "wiring": "P4",
+    "fly": "",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "BK-a3141-g1-a500t_mixtures_M2",
+    "wave": "P",
+    "arm": "BK-a3141-g1-a500t",
+    "panel": "mixtures",
+    "wiring": "M2",
+    "fly": "",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "BK-a3141-g1-a500t_mixtures_M3",
+    "wave": "P",
+    "arm": "BK-a3141-g1-a500t",
+    "panel": "mixtures",
+    "wiring": "M3",
+    "fly": "",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "BK-a3141-g1-a500t_mixtures_real",
+    "wave": "P",
+    "arm": "BK-a3141-g1-a500t",
+    "panel": "mixtures",
+    "wiring": "real",
+    "fly": "",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "BK-a3141-g1-a500t_mixtures_P1",
+    "wave": "P",
+    "arm": "BK-a3141-g1-a500t",
+    "panel": "mixtures",
+    "wiring": "P1",
+    "fly": "",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "BK-a3141-g1-a500t_mixtures_P2",
+    "wave": "P",
+    "arm": "BK-a3141-g1-a500t",
+    "panel": "mixtures",
+    "wiring": "P2",
+    "fly": "",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "BK-a3141-g1-a500t_mixtures_M1",
+    "wave": "P",
+    "arm": "BK-a3141-g1-a500t",
+    "panel": "mixtures",
+    "wiring": "M1",
+    "fly": "",
+    "pulse": 3.0,
+    "check": ""
+   }
+  ],
+  "n_planned": 64,
+  "per_wave": {
+   "I": 4,
+   "B": 36,
+   "P": 24
+  },
+  "order": "step I, part B (per wiring P3, P4, M2, M3, the input flies f0 to f8), part P (E181's step-2 order)",
+  "tag": "<arm>_<panel>_<wiring>; step I identity-<check>",
+  "claims": "results/E198_pulse_bar_panels/claims/<tag>/claim.json"
+ },
+ "bars": {
+  "of_record_3s": 0.03,
+  "half_second": 0.063,
+  "thresholds": [
+   0.07,
+   0.094
+  ],
+  "spreads_e181": {
+   "stage": 0.0298399512249314,
+   "downstream": 0.025223370254507937,
+   "pn_dendrite": 0.09757497463215992,
+   "pn_bouton": 0.012837221063821286,
+   "kc_claw": 0.022652259866292268,
+   "kc_soma": 0.06295712437434361,
+   "validation2/validation2/on": 0.03786560413608872,
+   "mixtures/cmix/on": 0.027366916125372346,
+   "apl16/apl16/on": 0.054725327884066644,
+   "apl16/apl16/off": 0.12261952370697476,
+   "mixtures/kmix/on": 0.12474726737262193
+  },
+  "g_spreads_e181": {
+   "stage": 0.052325902516346966,
+   "pn_dendrite": 0.17193582487295417,
+   "pn_bouton": 0.02421985232841304,
+   "kc_claw": 0.014864351347636253,
+   "kc_soma": 0.035693289379729126,
+   "validation2/validation2/on": 0.06495579739691852,
+   "mixtures/cmix/on": 0.20386867043057225,
+   "apl16/apl16/on": 0.034045766004887415,
+   "apl16/apl16/off": 0.059758909295990176,
+   "mixtures/kmix/on": 0.1367553991322492
+  },
+  "half_second_ruling": "Tom, 2026-12-20 10:40: megamat's bar is 0.063, the model flies' spread (E147)",
+  "of_record_words": "E181's classes keep their bar of 0.030 (the wirings' spread of megamat's stage error at the flies' pulses); the classes at 0.063 and at the bar at 3 s go beside"
+ },
+ "record": {
+  "values": {
+   "family": 1.1927852910200203,
+   "fitted": 1.0090696438166218,
+   "cell": 0.974724595884248,
+   "dep0.01": 0.9425049387906583,
+   "dep0.03": 0.915425627032528,
+   "accom": 0.9388968209104205
+  },
+  "changes": {
+   "cell": -0.03434504793237381,
+   "dep0.01": -0.06656470502596346,
+   "dep0.03": -0.09364401678409373,
+   "accom": -0.0701728229062013
+  },
+  "se": 0.0149199756124657,
+  "words": {
+   "cell": "the fitted model's calyx at the additive term 3141",
+   "dep0.01": "the same with a depletion at the PN boutons, 0.01 over 1 s",
+   "dep0.03": "the same, 0.03 over 1 s",
+   "accom": "the same with accommodation (strength 5.42, 0.5 s)"
+  },
+  "names": {
+   "family": "E175:family@record",
+   "fitted": "E175:fitted@record",
+   "cell": "E178:BK-a3141-g1@record",
+   "dep0.01": "E181:BK-a3141-g1-dep0.01@record",
+   "dep0.03": "E181:BK-a3141-g1-dep0.03@record",
+   "accom": "E181:BK-a3141-g1-a500t@record"
+  },
+  "falls": [
+   "dep0.01",
+   "dep0.03",
+   "accom"
+  ],
+  "flies": 0.856393753394461,
+  "cmix": {
+   "dep0.03": 0.8459136031010981,
+   "family": 0.7660006026061161
+  },
+  "accom_class_of_record": "improves (held-out panels not all read)",
+  "accom_adds": true
+ },
+ "quoted": {
+  "values": {
+   "fitted": 1.009,
+   "cell": 0.975,
+   "dep0.01": 0.943,
+   "dep0.03": 0.915,
+   "accom": 0.939,
+   "change cell": -0.034,
+   "change dep0.01": -0.067,
+   "change dep0.03": -0.094,
+   "change accom": -0.07,
+   "se": 0.015,
+   "flies": 0.856,
+   "bar of record": 0.03,
+   "cmix dep0.03": 0.846,
+   "cmix family": 0.766,
+   "cmix spread": 0.027,
+   "e147 bar": 0.063
+  },
+  "tol": 0.001
+ },
+ "step0": {
+  "record": {
+   "values": {
+    "family": 1.1927852910200203,
+    "fitted": 1.0090696438166218,
+    "cell": 0.974724595884248,
+    "dep0.01": 0.9425049387906583,
+    "dep0.03": 0.915425627032528,
+    "accom": 0.9388968209104205
+   },
+   "changes": {
+    "cell": -0.03434504793237381,
+    "dep0.01": -0.06656470502596346,
+    "dep0.03": -0.09364401678409373,
+    "accom": -0.0701728229062013
+   },
+   "se": 0.0149199756124657,
+   "spreads": {
+    "stage": 0.0298399512249314,
+    "downstream": 0.025223370254507937,
+    "pn_dendrite": 0.09757497463215992,
+    "pn_bouton": 0.012837221063821286,
+    "kc_claw": 0.022652259866292268,
+    "kc_soma": 0.06295712437434361,
+    "validation2/validation2/on": 0.03786560413608872,
+    "mixtures/cmix/on": 0.027366916125372346,
+    "apl16/apl16/on": 0.054725327884066644,
+    "apl16/apl16/off": 0.12261952370697476,
+    "mixtures/kmix/on": 0.12474726737262193
+   },
+   "g_spreads": {
+    "stage": 0.052325902516346966,
+    "pn_dendrite": 0.17193582487295417,
+    "pn_bouton": 0.02421985232841304,
+    "kc_claw": 0.014864351347636253,
+    "kc_soma": 0.035693289379729126,
+    "validation2/validation2/on": 0.06495579739691852,
+    "mixtures/cmix/on": 0.20386867043057225,
+    "apl16/apl16/on": 0.034045766004887415,
+    "apl16/apl16/off": 0.059758909295990176,
+    "mixtures/kmix/on": 0.1367553991322492
+   },
+   "cmix": {
+    "dep0.03": 0.8459136031010981,
+    "family": 0.7660006026061161
+   },
+   "accom_class": "improves (held-out panels not all read)",
+   "accom_adds": true,
+   "accom_panels_read": false,
+   "bars": {
+    "flies": 0.03,
+    "half": 0.02
+   },
+   "names": {
+    "family": "E175:family@record",
+    "fitted": "E175:fitted@record",
+    "cell": "E178:BK-a3141-g1@record",
+    "dep0.01": "E181:BK-a3141-g1-dep0.01@record",
+    "dep0.03": "E181:BK-a3141-g1-dep0.03@record",
+    "accom": "E181:BK-a3141-g1-a500t@record"
+   }
+  },
+  "flies": 0.856393753394461,
+  "e147": {
+   "held": {
+    "bar": 0.06339049908869861,
+    "n": 36,
+    "mean": 1.1090373378603477,
+    "stages": {
+     "downstream": 0.07597429307621534,
+     "kc_claw": 0.09086969738990418,
+     "kc_soma": 0.13912651016167188,
+     "pn_bouton": 0.07234859735825645,
+     "pn_dendrite": 0.11088312242726352
+    }
+   },
+   "all": {
+    "bar": 0.0530169394445803,
+    "n": 36,
+    "mean": 0.9662105026477315,
+    "stages": {
+     "downstream": 0.051793510657470954,
+     "kc_claw": 0.06718105993028024,
+     "kc_soma": 0.1134562103257126,
+     "pn_bouton": 0.06996302589495272,
+     "pn_dendrite": 0.11499035085210767
+    }
+   }
+  },
+  "quoted": [
+   {
+    "item": "fitted",
+    "entry": 1.009,
+    "saved": 1.0090696438166218,
+    "diff": 6.964381662188934e-05,
+    "ok": true
+   },
+   {
+    "item": "cell",
+    "entry": 0.975,
+    "saved": 0.974724595884248,
+    "diff": -0.0002754041157519982,
+    "ok": true
+   },
+   {
+    "item": "dep0.01",
+    "entry": 0.943,
+    "saved": 0.9425049387906583,
+    "diff": -0.0004950612093416185,
+    "ok": true
+   },
+   {
+    "item": "dep0.03",
+    "entry": 0.915,
+    "saved": 0.915425627032528,
+    "diff": 0.0004256270325280198,
+    "ok": true
+   },
+   {
+    "item": "accom",
+    "entry": 0.939,
+    "saved": 0.9388968209104205,
+    "diff": -0.00010317908957946376,
+    "ok": true
+   },
+   {
+    "item": "change cell",
+    "entry": -0.034,
+    "saved": -0.03434504793237381,
+    "diff": -0.00034504793237380427,
+    "ok": true
+   },
+   {
+    "item": "change dep0.01",
+    "entry": -0.067,
+    "saved": -0.06656470502596346,
+    "diff": 0.0004352949740365486,
+    "ok": true
+   },
+   {
+    "item": "change dep0.03",
+    "entry": -0.094,
+    "saved": -0.09364401678409373,
+    "diff": 0.00035598321590626925,
+    "ok": true
+   },
+   {
+    "item": "change accom",
+    "entry": -0.07,
+    "saved": -0.0701728229062013,
+    "diff": -0.0001728229062012976,
+    "ok": true
+   },
+   {
+    "item": "se",
+    "entry": 0.015,
+    "saved": 0.0149199756124657,
+    "diff": -8.002438753429951e-05,
+    "ok": true
+   },
+   {
+    "item": "flies",
+    "entry": 0.856,
+    "saved": 0.856393753394461,
+    "diff": 0.0003937533944610161,
+    "ok": true
+   },
+   {
+    "item": "bar of record",
+    "entry": 0.03,
+    "saved": 0.03,
+    "diff": 0.0,
+    "ok": true
+   },
+   {
+    "item": "cmix dep0.03",
+    "entry": 0.846,
+    "saved": 0.8459136031010981,
+    "diff": -8.639689890188595e-05,
+    "ok": true
+   },
+   {
+    "item": "cmix family",
+    "entry": 0.766,
+    "saved": 0.7660006026061161,
+    "diff": 6.026061161179541e-07,
+    "ok": true
+   },
+   {
+    "item": "cmix spread",
+    "entry": 0.027,
+    "saved": 0.027366916125372346,
+    "diff": 0.0003669161253723463,
+    "ok": true
+   },
+   {
+    "item": "e147 bar",
+    "entry": 0.063,
+    "saved": 0.06339049908869861,
+    "diff": 0.0003904990886986065,
+    "ok": true
+   }
+  ],
+  "quoted_ok": true,
+  "files": {
+   "e181 classes.json": {
+    "path": "/local/tensor/Tom/claude_kc_remapping/results/E181_bound_and_depletion_terms/classes.json",
+    "sha256": "38a073ffdc33569f25be0648c54a4576efc4806cafe8713d2a6d511017b08454"
+   },
+   "e181 score_megamat.csv": {
+    "path": "/local/tensor/Tom/claude_kc_remapping/results/E181_bound_and_depletion_terms/score_megamat.csv",
+    "sha256": "ab01a9d9a3f18e2247468ea704820c815e66ffdc8d1a516f951ec54333165472"
+   },
+   "e181 score_panels.csv": {
+    "path": "/local/tensor/Tom/claude_kc_remapping/results/E181_bound_and_depletion_terms/score_panels.csv",
+    "sha256": "b5a5f7488d213bc4536f67521d73c483cea71b405fa42660ca80d8cf8d810f51"
+   },
+   "e181 step0.json": {
+    "path": "/local/tensor/Tom/claude_kc_remapping/results/E181_bound_and_depletion_terms/step0.json",
+    "sha256": "f40b3ff83bf61ae63256e8d8a96252d1cb111dcbc5ed5163194134acde14888f"
+   },
+   "e181 lock.json": {
+    "path": "/local/tensor/Tom/claude_kc_remapping/results/E181_bound_and_depletion_terms/lock.json",
+    "sha256": "a70e7d7e82b88ff4945f82af6ed299c22d4a17915837f8440adcd541ed6f9866"
+   },
+   "e147 score_model_flies.csv": {
+    "path": "/local/tensor/Tom/claude_kc_remapping/results/E147_megamat_input_flies/score_model_flies.csv",
+    "sha256": "88b33a36a07dc9aa28fe064f06353c56591a4b90fae260f4c1cede169496d774"
+   }
+  },
+  "flies_source": "E181's step0.json 'flies' (E136's yardstick: the fit half as the prediction of the held-out half)"
+ },
+ "outcomes": {
+  "rule": "(a) to (c) are one of three, (z) before them; (d), (e) and (f) beside",
+  "z": "An identity fails, or the bar is not readable (1 in 10).",
+  "a": "The bar at 3 s is 0.070 or less: all three falls are beyond it (1 in 3).",
+  "b": "Between 0.070 and 0.094: only the depletion at 0.03 is (1 in 3).",
+  "c": "Over 0.094: none is (1 in 3).",
+  "d": "Accommodation at 3141 holds at its panels (1 in 8).",
+  "e": "It is megamat only (3 in 4).",
+  "f": "A realism flag on an APL16 read (1 in 6)."
+ },
+ "closes": [
+  "With (d), and its fall beyond the bar: the record then holds a fall beyond megamat's bar at the flies' pulses that keeps the panels. It goes to Tom and Yang with the pulse decision, with what is hard to defend in it. No base is named.",
+  "With (e): every fall beyond megamat's half-second bar on record at the flies' pulses is megamat only. Stated beside the pulse decision.",
+  "Either way the chance of a stage fit at the flies' pulses is estimated again by the next planner, with the bar known. That fit is not in this entry."
+ ],
+ "realism": [
+  "The four bands for every APL16 read at 2 s, with any flag posted as 'Realism flag:'; the APL-effect statistics for every APL16 read (E67's full_row, E139's calibrated parts), gating nothing.",
+  "Those reads involve paa, euc and -aPine at stand-in ORN concentrations (the ORN data within 1 log10 unit of the flies' concentrations); megamat's do not.",
+  "Hard to defend, named in advance: accommodation at a strength of 5.42, and an antennal lobe with next to no lateral term at 3141.",
+  "Megamat's response rate is held at its operating point in every read (E134's held targets)."
+ ],
+ "open_points": [
+  {
+   "id": "b_path",
+   "point": "'by E147's tables and hold, at megamat's 3 s pulse by E175's runner'",
+   "chosen": "E147's hold (hold_with_input's steps, `hold_fly`) with the pulse's timing added to the model's kwargs last, as E136's hold_at adds extra_kws; E134's build_family and E175's run_conditions; neither module is changed",
+   "why": "E175's simulate_read holds the panel's input from the held megamat point; E147's hold_with_input takes no kwargs beside the arm's; step I's 'e147' shows the composed path returns E147's run at 0.5 s"
+  },
+  {
+   "id": "identities_beside",
+   "point": "'add up to two more if the entry or the reused code suggests them'",
+   "chosen": "'e181apl16' (the arm on the APL16 input at 2 s, E181's step 1) and 'e181v2' (E181's step-2 panel path on validation2 at 3 s); every row of parts B and P waits on all four",
+   "why": "part P reads the APL16 input at 2 s and the held-out panels at 3 s; E181's part I checked the APL16 path"
+  },
+  {
+   "id": "identity_gate",
+   "point": "'checked with 0 differing counts'",
+   "chosen": "0 differing spike counts and responses, APL on and off, and the saved run found (a failure is outcome (z)); a stage matrix beyond E175's WINDOW_TOL, a hold's parameter or factor beyond a relative 1e-12 of the saved run's (E181's HOLD_PARAM_RTOL) or spike times that differ stop the lanes as an error of the path, not (z) (E181's rulings, edit 2); a value within 1e-12 and not equal is a last-bit row, named, gating nothing; for 'e147' the input's sha256 against the saved run's is a gate row too",
+   "why": "E181's rulings on its part I (edit 2), whose runner this is"
+  },
+  {
+   "id": "bar_held_only",
+   "point": "'the SD of megamat's stage error over them ... as 0.063 was read'",
+   "chosen": "over the held reads of part B's 36, the unheld named; read once all 36 are done (or the stop rule stops part B)",
+   "why": "E147's population was read over its held model flies (all 36 on T held)"
+  },
+  {
+   "id": "stop_timing",
+   "point": "'part B stops there'",
+   "chosen": "as soon as a seventh failed hold among the first 18 is recorded, no further part-B read is ready; part P is not stopped",
+   "why": "the stop rule names part B only"
+  },
+  {
+   "id": "abc_bounds",
+   "point": "'0.070 or less', 'between 0.070 and 0.094', 'over 0.094'",
+   "chosen": "(a) bar <= 0.070, (b) 0.070 < bar <= 0.094, (c) bar > 0.094; beside, each fall on record named beyond the bar or not at its exact value (change < -bar), a disagreement with the letter's words a near-tie",
+   "why": "the thresholds are the falls rounded; the exact falls are -0.0666, -0.0936 and -0.0702"
+  },
+  {
+   "id": "p_class",
+   "point": "'E181's classes, with the family and the fitted model as references'",
+   "chosen": "E181's arm_record of the arm with its megamat and APL16 reads on T E181's (step 1) and on S and the panels this experiment's; (d) its class with the bar of record is 'holds', (e) 'megamat only'; the classes at 0.063 and at the bar at 3 s beside",
+   "why": "the entry: E181's classes keep their bar of 0.030"
+  },
+  {
+   "id": "f_reads",
+   "point": "'(f) A realism flag on an APL16 read'",
+   "chosen": "part P's four APL16 reads (on S); E181's four on T beside, from the same rows",
+   "why": "E181's T reads were read and flagged in E181's score"
+  },
+  {
+   "id": "code_state",
+   "point": "the code a read rests on",
+   "chosen": "E175's code_state over CODE_FILES (this script, E147's two modules and lock, E177's, E178's, E181's lock and E181's CODE_FILES) with olfsysm's build; step I is made for each state, a lane refuses without it, and each read's row carries its digest",
+   "why": "E181's and E175's lanes"
+  }
+ ],
+ "code_files": [
+  "experiments/E198_pulse_bar_panels.py",
+  "experiments/E147_megamat_input_flies.py",
+  "experiments/E147_reads.py",
+  "experiments/E147_lock.json",
+  "experiments/E177_bouton_depletion_pulses.py",
+  "experiments/E178_additive_term_pulses.py",
+  "experiments/E181_lock.json",
+  "experiments/E181_bound_and_depletion_terms.py",
+  "experiments/E175_flies_pulse_stages.py",
+  "experiments/E134_lock.json",
+  "experiments/E136_stage_population_fit.py",
+  "experiments/E139_normalization_ladder.py",
+  "experiments/E82_protocol_runs.py",
+  "experiments/E90_model_stages.py",
+  "experiments/E173_lock.json",
+  "experiments/E134_population_baseline.py",
+  "experiments/E77_input_screen.py",
+  "experiments/E83_cross_wiring_fit.py",
+  "kcq/stage_readings.py"
+ ],
+ "locks": {
+  "e181": "a70e7d7e82b88ff4945f82af6ed299c22d4a17915837f8440adcd541ed6f9866",
+  "e181_rulings": "02c3b48e53341be523a21cf3f7bc09b183fdefe3f189c8e4164ddc0c00273e19",
+  "e175": "dbeece254e6e81dd9f40976b88b99f8ac9d1a514147a1dedc066338c4a7cf30b",
+  "e175_rulings": "e61dba0b8d27a54a9e42239ce88a5d9dd3a025c0bd5b8469c50fd30061aa5096",
+  "e147": "2ac1e4061e9965396b95ad869923e1437f3b837f475594896eaeb0d0829e4db3"
+ },
+ "concentrations": "Model ORN input for paa (-3 in data vs -4 in ORN input), -aPine (-2 in data vs -1.5 in ORN input), euc (-2 in data vs -1.75 in ORN input) is within 1 log10 unit of, but not at, the concentration Yang used (allowed by Tom's rule); results involving these odors are approximate.",
+ "holds": "Pratyush's hemibrain only; no olfsysm change; no input factor; no fit, no search; only Yang's processed products; Remy's bouton fly 2022-10-21 fly02 out (E134's lock); the mixtures held out",
+ "time": "2026-12-21 11:20",
+ "host": "viki",
+ "queue_commit": "50a9e335a42cf2ef921b7ef82d06fb5e57b684fd",
+ "queue_dirty": false,
+ "pyolfsysm_commit": "bc3218203e4bcc97acc818523dffb3788e9c0d42",
+ "pyolfsysm_dirty": false,
+ "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+ "al_analysis_dirty": false,
+ "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+ "hong2p_dirty": false
+}
