@@ -249,6 +249,12 @@ panel and no APL16 read. The six arms of wave A, read on the APL16 input inside 
 stand in the third table of its section of the Summary. K0-D-c and K0L0-D-c, read on all eight wirings on megamat
 alone, are "strength at another view's cost" on a base that is a control (E161's K0) (ruled 2026-12-20 by a Fable
 subagent, claude-fable-5-2, spawned from atlas 2026-12-20 01:32).
+Not drawn: E197, what megamat's gate can still tell at its bar, and where room is left: no model was run and no
+variant was read. A setting with a megamat stage's view replaced by the flies' fit-half mean (stage-perfect, or
+entry-perfect for one odor) is arithmetic on saved views: a yardstick, not a model, as a control fit is. Its three
+settings at 0.5 s are the series' level (E134's family), E136's A1 and E181's 'fitted-dep0.01-ceil3-p05', drawn
+under those; at the flies' pulses they are E175's and E181's reads, another reading than the one of every series
+(ruled 2026-12-21 by a Fable subagent, claude-fable-5-2, spawned from atlas 2026-12-21 12:11).
 A variant at fixed scales that carries a fitted arm's parameters (E139's B and K, E141's arms, E142's arms, E144's
 settings: A1's APL→bouton ×0.155 or KC–KC rise, fitted on S against the fit half) is read as a fitted one, where those
 were not fitted: on wirings outside S and, at the megamat stages, against the held-out half; each experiment's own
