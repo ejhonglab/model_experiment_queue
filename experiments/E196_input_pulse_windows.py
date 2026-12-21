@@ -13,27 +13,37 @@ Steps (the entry's Design):
    Tom/2p_data/analysis_intermediates (`recordings`); per glomerulus and trial each sample's time after the odor's
    onset from its plane's place in the volume, the frame rate and the flyback (`recording_timing`, `sample_rows`); the
    pulse lengths and onsets from the stimulus files and ThorSync's valve line; whether the recordings are "readable"
-   (`readable`). No response value is read: the trace files' schemas (ROI names, number of volumes), the ROI masks'
-   planes and rows, Experiment.xml, the stimulus YAML, the cached trial frames and ThorSync's clock, Frame Out,
-   scopePin and olfDispPin lines only.
-I. the identity (`part_identity`): the lab's own response window on the traces returns the loaders' per-trial tables,
-   within the lock's tolerance.
+   (`readable`, the entry's rule; `readable_a1`, amendment a1's, with its coverage by glomerulus, plane and odor). No
+   response value is read: the trace files' schemas (ROI names, number of volumes), the ROI masks' planes and rows,
+   Experiment.xml, the stimulus YAML, the cached trial frames and ThorSync's clock, Frame Out, scopePin and
+   olfDispPin lines only.
+I. the identity (`part_identity`): the lab's own response window on the traces against the loaders' per-trial
+   tables, per fly and table exact, near or not read (`identity_tiers`), (z) from the flies left (`identity_z`).
 1. the ORN terminals and PN dendrites by window (`part_windows`, `part_planted`, `part_score`): E179's reader and
-   planted check, unchanged, through these recordings' sample times and noise; the halves; the classes
-   (`stage_class`) and the letter (`outcome`).
+   planted check, unchanged, on amendment a1's samples (`a1_samples`) and read pairs (`pair_masks`), in these
+   recordings' noise; the halves; the rise guard (`rise_guard`); the classes (`stage_class`) and the letter
+   (`outcome`), written "under amendment a1" with the entry's (z) beside.
 2. gated, only with (a) or (b) (`part_plan`, `part_read --lane`, `part_step2`): an early and a late megamat input
-   table by the lab's own path, read in the unrefitted family and the fitted model at their saved megamat factors with
-   no new hold, on the hemibrain's wiring and M1 at the half-second pulse (E195's read path); E142's imposed arm on the
-   dendrites' window tables if the dendrites fall and the ORN terminals do not.
+   table by the lab's own path from a1's read pairs (`window_input`, `lab_path`), read in the unrefitted family and
+   the fitted model at their saved megamat factors with no new hold, on the hemibrain's wiring and M1 at the
+   half-second pulse (E195's read path); E142's imposed arm on the dendrites' window tables
+   (`window_dendrite_table`; a lead) if the dendrites fall and the ORN terminals do not.
+
+Amendment a1 (hal, 2026-12-21 11:59; planned by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-21 11:42;
+the rulings in the shared directory's notes/E196_rulings.md): under the entry's own stop rule the entry ends at (z)
+(two samples inside the valve's 3 s on every glomerulus-trial: 8 of 9 ORN flies, 0 of 7 dendrite flies); it goes on
+with windows by time after the valve's rise, early 0.5 <= t < 1.25 s and late from 2.0 s with the whole frame before
+the valve's fall, read on the pairs with both on two or more repeats.
 
 Every part past step 0 reads response values, and refuses to run (`require_traces_allowed`) until the committed lock
-is final and records Tom's word that the queue may read his megamat ORN and PN-dendrite traces. The step-2 input
-tables (`window_input`) and E142's imposed arm raise NotImplementedError until step 1 opens them.
+is final and records Tom's word that the queue may read his megamat ORN and PN-dendrite traces. E142's imposed arm's
+run raises NotImplementedError until step 1 opens it.
 
-Parts (CLI `--part`): inventory; lock (the draft); identity; windows; planted; score; plan; list; read --lane
-<host>-<n>; step2.
+Parts (CLI `--part`): inventory; lock (the draft; --final, the final lock under a1); allow_traces --words --when
+(records Tom's word in the final lock); identity; windows; planted; score; plan; list; read --lane <host>-<n>;
+step2.
 
-Outputs: results/E196_input_pulse_windows/ (inventory_*.csv, inventory.json, lock_draft.json, identity.json,
+Outputs: results/E196_input_pulse_windows/ (inventory_*.csv, inventory.json, lock_draft.json, lock.json, identity.json,
 windows.json, windows_*.csv, planted.csv, planted_summary.json, classes.json, read_list.csv, reads_<host>_<lane>.csv,
 provenance_read_<host>_<lane>.json, step2.csv, step2.json); window tables (per fly, glomerulus, odor and window) in
 data/megamat_orn_pn_windows/; the timing caches and model runs in outputs/E196_input_pulse_windows/.
@@ -86,6 +96,11 @@ KNOWN_TO_S = 0.2
 MIN_READABLE_FLIES: Dict[str, int] = {'orn': 6, 'pn_dendrite': 5}
 N_LOADER_FLIES: Dict[str, int] = {'orn': 9, 'pn_dendrite': 7}
 POOL_BIN_S = 0.25                       # the pooled time course's bins (beside)
+# amendment a1 (notes/E196_rulings.md, applied by hal 2026-12-21 11:59): windows by time after the valve's rise
+A1_EARLY_S: Tuple[float, float] = (0.5, 1.25)   # early: frame mid-time 0.5 <= t < 1.25 s
+A1_LATE_FROM_S = 2.0                    # late: t >= 2.0 s with t + half a frame period <= the valve-open time
+A1_MIN_REPEATS = 2                      # a pair is read where 2 or more of its repeats hold both samples
+A1_MIN_PAIRS = 100                      # a fly is read where its times are known and 100 or more pairs are read
 # the lab's response window (al_analysis's compute_trial_stats as configured: the mean over the first
 # n_volumes_for_response volumes from the first odor volume, dF/F against the mean of the trial's pre-odor volumes)
 LAB_N_VOLUMES = 2
@@ -498,9 +513,11 @@ def sample_rows(fly: str, stage: str, rec: str, trials: pd.DataFrame, onsets: Se
                 row_period: Optional[float] = None) -> pd.DataFrame:
     """Per ROI and trial the samples' times after the valve's onset (OPEN_POINTS 'sample_time', 'in_pulse'): from
     the trial's first volume to its last, the ROI's plane's times minus the onset; the count inside the pulse (frame
-    mid-time in [0, open)), the count with the whole frame inside, the early and late samples' volumes and times, the
-    late sample's margin to the valve's fall, whether the early and late samples are the lab's two volumes (the first
-    odor volume and the next), the first sample's time after the pulse, and the centroid row's times beside.
+    mid-time in [0, open)), the count with the whole frame inside, the entry's early and late samples' (the first and
+    second inside) volumes and times, the late sample's margin to the valve's fall, whether they are the lab's two
+    volumes (the first odor volume and the next), the first sample's time after the pulse, the centroid row's times
+    beside; and amendment a1's early and late samples (`a1_samples`: volumes, times, and 'a1_read', the repeat holds
+    both).
 
     Args:
         trials: cached_trials' rows (trial, start, first_odor, end, odor).
@@ -517,7 +534,8 @@ def sample_rows(fly: str, stage: str, rec: str, trials: pd.DataFrame, onsets: Se
             base = dict(stage=stage, fly=fly, recording=rec, roi=r.roi, plane=int(r.z), trial=int(tr.trial),
                         odor=tr.odor, first_odor_volume=int(tr.first_odor), onset_s=on, open_s=op)
             if r.z < 0 or not np.isfinite(on) or not np.isfinite(op):
-                rows.append(dict(base, n_in_pulse=0, n_whole_frame=0))
+                rows.append(dict(base, n_in_pulse=0, n_whole_frame=0, a1_early_volume=-1, a1_late_volume=-1,
+                                 a1_read=False))
                 continue
             t = plane_times[vols, int(r.z)] - on
             inside = (t >= 0) & (t < op)
@@ -527,7 +545,12 @@ def sample_rows(fly: str, stage: str, rec: str, trials: pd.DataFrame, onsets: Se
             rp = (frame_period / r.n_rows) if row_period is None else row_period
             t_row = t - frame_period / 2 + (float(r.row_centroid) + 0.5) * rp if np.isfinite(r.row_centroid) else t * np.nan
             after = t[t >= op]
+            a1e, a1l = a1_samples(t, op, frame_period)
             rows.append(dict(base, n_in_pulse=int(inside.sum()), n_whole_frame=int(whole.sum()),
+                             a1_early_volume=int(vols[a1e]) if a1e >= 0 else -1,
+                             a1_late_volume=int(vols[a1l]) if a1l >= 0 else -1,
+                             a1_t_early=float(t[a1e]) if a1e >= 0 else np.nan,
+                             a1_t_late=float(t[a1l]) if a1l >= 0 else np.nan, a1_read=bool(a1e >= 0 and a1l >= 0),
                              early_volume=int(iv[0]) if len(iv) else -1, late_volume=int(iv[1]) if len(iv) > 1 else -1,
                              t_early=float(it[0]) if len(it) else np.nan, t_late=float(it[1]) if len(it) > 1 else np.nan,
                              late_margin_s=float(op - it[1]) if len(it) > 1 else np.nan,
@@ -537,6 +560,70 @@ def sample_rows(fly: str, stage: str, rec: str, trials: pd.DataFrame, onsets: Se
                              t_row_early=float(t_row[inside][0]) if len(it) else np.nan,
                              t_row_late=float(t_row[inside][1]) if len(it) > 1 else np.nan))
     return pd.DataFrame(rows)
+
+
+def a1_samples(t: np.ndarray, open_s: float, frame_period: float) -> Tuple[int, int]:
+    """Amendment a1's early and late samples of one ROI's trial (indices into `t`, its samples' frame mid-times after
+    the valve's rise; -1 for none): early the first with A1_EARLY_S[0] <= t < A1_EARLY_S[1], late the first with
+    t >= A1_LATE_FROM_S and t + half a frame period <= the valve-open time. No sample at or after the valve's fall is
+    either. With volumes of 1.33 s or more a trial holds at most one of each."""
+    t = np.asarray(t, dtype=float)
+    e = np.flatnonzero((t >= A1_EARLY_S[0]) & (t < A1_EARLY_S[1]))
+    l_ = np.flatnonzero((t >= A1_LATE_FROM_S) & (t + float(frame_period) / 2 <= float(open_s)) & (t < float(open_s)))
+    return (int(e[0]) if len(e) else -1), (int(l_[0]) if len(l_) else -1)
+
+
+def pair_reads(samples: pd.DataFrame, units: Sequence[str], odors: Sequence[str], known: Mapping[str, bool]
+               ) -> pd.DataFrame:
+    """Per loader glomerulus and odor of a fly: its trials, the trials (repeats) that a1 reads (both samples, the
+    recording's times known), and whether the pair is read (A1_MIN_REPEATS or more), with the plane of its ROI in the
+    recording that presented the odor (-1 where the ROI is not found)."""
+    s = samples[samples.odor.isin(list(odors)) & samples.roi.isin(list(units))]
+    rows = []
+    for o in odors:
+        so = s[s.odor == o]
+        n_tr = so[['recording', 'trial']].drop_duplicates().shape[0]
+        for u in units:
+            su = so[so.roi == u]
+            ok = su.a1_read.astype(bool) & su.recording.map(lambda r: bool(known.get(r))).astype(bool) if len(su) \
+                else pd.Series([], dtype=bool)
+            n = int(ok.sum())
+            rows.append(dict(unit=u, odor=o, n_trials=int(n_tr), n_found=int(len(su)), repeats_read=n,
+                             read=bool(n >= A1_MIN_REPEATS),
+                             plane=int(su.plane.iloc[0]) if len(su) else -1))
+    return pd.DataFrame(rows, columns=['unit', 'odor', 'n_trials', 'n_found', 'repeats_read', 'read', 'plane'])
+
+
+def fly_a1(samples: pd.DataFrame, units: Sequence[str], odors: Sequence[str], known: Mapping[str, bool]) -> dict:
+    """Amendment a1's reading of a fly: its pairs, the pairs read (`pair_reads`), the glomeruli with a pair read, the
+    glomerulus-trials holding both samples, and 'a1_readable': every recording's times known to 0.2 s and
+    A1_MIN_PAIRS or more pairs read."""
+    pr = pair_reads(samples, units, odors, known)
+    s = samples[samples.odor.isin(list(odors)) & samples.roi.isin(list(units))]
+    times_known = bool(known) and all(bool(v) for v in known.values())
+    n_read = int(pr.read.sum())
+    return dict(a1_pairs=int(len(pr)), a1_pairs_read=n_read,
+                a1_glomeruli_read=int(pr[pr.read].unit.nunique()), a1_glomeruli=int(len(units)),
+                a1_trials_both=int(s.a1_read.astype(bool).sum()), a1_trials=int(len(s)), a1_times_known=times_known,
+                a1_readable=bool(times_known and n_read >= A1_MIN_PAIRS), pairs=pr)
+
+
+def a1_coverage(pairs: pd.DataFrame) -> pd.DataFrame:
+    """Amendment a1's coverage (rows of `pair_reads` with stage and fly): per stage and glomerulus, per stage and
+    plane (the ROI's plane in its recording) and per stage and odor, the flies, the fly-pairs and those read with their
+    share; 'level' 'glomerulus', 'plane' or 'odor'. At the glomerulus level also the flies that read it on at least
+    one odor."""
+    out = []
+    for level, key in (('glomerulus', 'unit'), ('plane', 'plane'), ('odor', 'odor')):
+        g = pairs.groupby(['stage', key], sort=True).agg(flies=('fly', 'nunique'), pairs=('read', 'size'),
+                                                         pairs_read=('read', 'sum')).reset_index()
+        g['share_read'] = g.pairs_read / g.pairs
+        if level == 'glomerulus':
+            fr = pairs[pairs.read.astype(bool)].groupby(['stage', key]).fly.nunique().rename('flies_reading')
+            g = g.merge(fr.reset_index(), on=['stage', key], how='left').fillna({'flies_reading': 0})
+        out.append(g.rename(columns={key: 'key'}).assign(level=level, key=lambda d: d.key.astype(str)))
+    cols = ['level', 'stage', 'key', 'flies', 'pairs', 'pairs_read', 'share_read', 'flies_reading']
+    return pd.concat(out, ignore_index=True).reindex(columns=cols)
 
 
 def recording_known(acq: Mapping, timing: Mapping, cached: Sequence[Sequence[int]], n_trials: int,
@@ -613,6 +700,21 @@ def readable(fly_rows: pd.DataFrame, min_flies: Mapping[str, int] = MIN_READABLE
     return out
 
 
+def readable_a1(fly_rows: pd.DataFrame, min_flies: Mapping[str, int] = MIN_READABLE_FLIES) -> dict:
+    """Amendment a1's "readable": six ORN flies and five dendrite flies read (`fly_a1`'s 'a1_readable'), with the pairs
+    read over the pairs per stage."""
+    by = {s: int(fly_rows[fly_rows.stage == s].a1_readable.astype(bool).sum()) for s in STAGES}
+    per = {s: bool(by[s] >= int(min_flies[s])) for s in STAGES}
+    pairs = {s: dict(read=int(fly_rows[fly_rows.stage == s].a1_pairs_read.sum()),
+                     of=int(fly_rows[fly_rows.stage == s].a1_pairs.sum())) for s in STAGES}
+    rng = {s: [int(fly_rows[fly_rows.stage == s].a1_pairs_read.min()),
+               int(fly_rows[fly_rows.stage == s].a1_pairs_read.max())] for s in STAGES if (fly_rows.stage == s).any()}
+    return dict(readable_flies=by, flies=dict(fly_rows.groupby('stage').size()), min_flies=dict(min_flies),
+                by_stage=per, readable=bool(all(per.values())), pairs=pairs, pairs_read_per_fly=rng,
+                rule="a fly's times known to 0.2 s and 100 or more glomerulus-odor pairs with both a1 samples on two "
+                     "or more repeats; six ORN and five dendrite flies")
+
+
 def pooled_bins(samples: pd.DataFrame, bin_s: float = POOL_BIN_S, lo: float = -2.0, hi: float = 6.0) -> pd.DataFrame:
     """The pooled time course's bins (beside): per stage, the number of in-trial samples of every glomerulus and trial
     in each bin of `bin_s` seconds of time after the valve's onset, from the early and late samples' times (counts
@@ -676,7 +778,7 @@ def part_inventory(log=print) -> dict:
     the verdict)."""
     t0 = time.time()
     odors = list(_D().MEGAMAT_ODORS)
-    recs_rows, samples, fly_rows = [], [], []
+    recs_rows, samples, fly_rows, pair_rows = [], [], [], []
     for stage in STAGES:
         flies = loader_flies(stage)
         if len(flies) != N_LOADER_FLIES[stage]:
@@ -701,13 +803,20 @@ def part_inventory(log=print) -> dict:
                 columns=['stage', 'fly', 'recording', 'roi', 'plane', 'trial', 'odor', 'n_in_pulse'])
             samples.append(sf)
             fr = fly_readable(sf, units.get(fly, []), odors, known)
+            fa = fly_a1(sf, units.get(fly, []), odors, known) if len(sf) else dict(
+                a1_pairs=len(units.get(fly, [])) * len(odors), a1_pairs_read=0, a1_glomeruli_read=0,
+                a1_glomeruli=len(units.get(fly, [])), a1_trials_both=0, a1_trials=0, a1_times_known=False,
+                a1_readable=False, pairs=pd.DataFrame(columns=['unit', 'odor', 'read', 'plane']))
+            pair_rows.append(fa.pop('pairs').assign(stage=stage, fly=fly))
             fly_rows.append(dict(stage=stage, fly=fly, recordings='|'.join(recs), n_glomeruli=len(units.get(fly, [])),
                                  readable=fr['readable'], entries=fr['entries'], entries_ok=fr['entries_ok'],
                                  share=fr['share'], readable_per_pair=fr['readable_per_pair'], pairs=fr['pairs'],
                                  pairs_ok=fr['pairs_ok'], min_trials_ok=fr['min_trials_ok'],
                                  failing='|'.join(fr['failing']), missing='|'.join(fr['missing']),
-                                 odors_not_found='|'.join(fr['odors_not_found'])))
-            log(f"{stage} {fly}: {'readable' if fr['readable'] else 'not readable'} ({fr['entries_ok']} of "
+                                 odors_not_found='|'.join(fr['odors_not_found']), **fa))
+            log(f"{stage} {fly}: a1 {fa['a1_pairs_read']} of {fa['a1_pairs']} pairs read "
+                f"({'read' if fa['a1_readable'] else 'NOT read'}); entry's rule "
+                f"{'readable' if fr['readable'] else 'not readable'} ({fr['entries_ok']} of "
                 f"{fr['entries']} glomerulus-trials with {N_IN_PULSE} samples in the pulse; failing "
                 f"{fr['failing'][:6]}{'...' if len(fr['failing']) > 6 else ''}); per pair {fr['pairs_ok']} of "
                 f"{fr['pairs']} glomerulus-odor pairs with a trial that has them")
@@ -715,23 +824,56 @@ def part_inventory(log=print) -> dict:
     smp_df = pd.concat(samples, ignore_index=True)
     fly_df = pd.DataFrame(fly_rows)
     verdict = readable(fly_df)
+    verdict_a1 = readable_a1(fly_df)
     bins = pooled_bins(smp_df[smp_df.odor.isin(odors)])
+    cov = a1_coverage(pd.concat(pair_rows, ignore_index=True))
     files = {}
     for name, df in (('inventory_recordings.csv', rec_df), ('inventory_samples.csv', smp_df),
-                     ('inventory_flies.csv', fly_df), ('inventory_bins.csv', bins)):
+                     ('inventory_flies.csv', fly_df), ('inventory_bins.csv', bins),
+                     ('inventory_a1_coverage.csv', cov)):
         files[name] = _rel(_write_csv(df, name))
     summary = summarize_inventory(rec_df, smp_df, fly_df, verdict)
-    rec = dict(experiment=EXPERIMENT, step='inventory', script=SCRIPT, files=files, verdict=verdict, summary=summary,
+    summary['a1'] = summarize_a1(smp_df, fly_df)
+    rec = dict(experiment=EXPERIMENT, step='inventory', script=SCRIPT, files=files, verdict=verdict,
+               verdict_a1=verdict_a1, summary=summary,
                open_points=[dict(p) for p in OPEN_POINTS], commits=_commits(), host=_host(), time=_now(),
                seconds=round(time.time() - t0, 1),
                limit=("step 0 read no response value: trace files' schemas only, ROI masks' planes and rows, "
                       "Experiment.xml, stimulus YAML, cached trial frames and ThorSync's clock, Frame Out, scopePin "
                       "and olfDispPin lines"))
     _write_json(results_dir() / 'inventory.json', rec)
+    log(f"inventory under a1: flies read {verdict_a1['readable_flies']}, pairs read {verdict_a1['pairs']}: "
+        f"{'readable' if verdict_a1['readable'] else 'NOT readable: (z)'}")
     log(f"inventory: readable flies {verdict['readable_flies']} (need {verdict['min_flies']}): "
         f"{'readable' if verdict['readable'] else 'NOT readable: outcome (z)'}; per pair "
         f"{verdict.get('readable_flies_per_pair')}: {'readable' if verdict.get('readable_per_pair') else 'not'}")
     return rec
+
+
+def summarize_a1(smp_df: pd.DataFrame, fly_df: pd.DataFrame) -> dict:
+    """Amendment a1's summary per stage: glomerulus-trials with both samples (the loaders' glomeruli), pairs read and
+    their range per fly, the median times of a1's samples on the trials it reads and of the entry's on the trials with
+    two inside the pulse, and the share of those entry trials whose early sample comes before 0.5 s."""
+    odors = set(_D().MEGAMAT_ODORS)
+    out = {}
+    for s in STAGES:
+        f = fly_df[fly_df.stage == s]
+        x = smp_df[(smp_df.stage == s) & smp_df.odor.isin(odors)]
+        units = loader_units(s)
+        x = x[[r in set(units.get(fl, [])) for fl, r in zip(x.fly, x.roi)]]
+        rd, two = x[x.a1_read.astype(bool)], x[x.n_in_pulse >= N_IN_PULSE]
+
+        def med(d, c):
+            return float(np.nanmedian(d[c].to_numpy(dtype=float))) if c in d and d[c].notna().any() else None
+
+        out[s] = dict(trials_both=int(x.a1_read.astype(bool).sum()), trials=int(len(x)),
+                      pairs_read=int(f.a1_pairs_read.sum()), pairs=int(f.a1_pairs.sum()),
+                      pairs_read_per_fly=[int(f.a1_pairs_read.min()), int(f.a1_pairs_read.max())] if len(f) else None,
+                      flies_read=int(f.a1_readable.astype(bool).sum()), flies=int(len(f)),
+                      median_t_early_a1=med(rd, 'a1_t_early'), median_t_late_a1=med(rd, 'a1_t_late'),
+                      median_t_early_entry=med(two, 't_early'), median_t_late_entry=med(two, 't_late'),
+                      entry_early_before_0_5=float((two.t_early < A1_EARLY_S[0]).mean()) if len(two) else None)
+    return out
 
 
 def summarize_inventory(rec_df: pd.DataFrame, smp_df: pd.DataFrame, fly_df: pd.DataFrame, verdict: Mapping) -> dict:
@@ -1030,14 +1172,39 @@ class TracesNotAllowed(PermissionError):
     """A part that reads response values ran before the committed lock allows it."""
 
 
+def lock_sha(rec: Mapping) -> str:
+    """E168's rule: the sha256 of the JSON (sorted keys) without 'sha256', 'time' and 'host'."""
+    body = {k: v for k, v in rec.items() if k not in ('sha256', 'time', 'host')}
+    return hashlib.sha256(json.dumps(_jsonable(body), sort_keys=True).encode()).hexdigest()
+
+
+def _committed(path: Path) -> bool:
+    """Whether `path` is tracked by this repository's git with no uncommitted change."""
+    import subprocess
+    r = subprocess.run(['git', 'status', '--porcelain', '--', str(path)], cwd=H.HERE, capture_output=True, text=True)
+    t = subprocess.run(['git', 'ls-files', '--error-unmatch', str(path)], cwd=H.HERE, capture_output=True, text=True)
+    return r.returncode == 0 and not r.stdout.strip() and t.returncode == 0
+
+
 def require_traces_allowed(lock: Optional[Mapping] = None) -> dict:
-    """The committed lock, final ('status' 'locked') and with 'traces_allowed' true (Tom's word that the queue may read
-    his megamat ORN and PN-dendrite traces, recorded with its words and time). TracesNotAllowed otherwise: part I, step 1
-    and step 2's input tables read response values, and the draft lock of step 0 allows none."""
+    """The committed lock, final ('status' 'locked', its sha256 its contents', committed and the same bytes as the
+    shared copy results/.../lock.json) and with 'traces_allowed' true (Tom's word that the queue may read his megamat
+    ORN and PN-dendrite traces, recorded with its words and time). TracesNotAllowed otherwise: part I, step 1 and step
+    2's input tables read response values. A lock given as a mapping is checked for its status, sha256 and word
+    only."""
+    given = lock is not None
     lock = _read_json(LOCK_COPY) if lock is None else dict(lock)
     if lock.get('status') != 'locked':
         raise TracesNotAllowed(f"{LOCK_COPY.name} is a draft (status {lock.get('status')!r}): its open points await a "
                                "planner's ruling, and no response value is read before the lock")
+    if lock.get('sha256') != lock_sha(lock):
+        raise TracesNotAllowed('the lock\'s sha256 does not match its contents')
+    if not given:
+        if not _committed(LOCK_COPY):
+            raise TracesNotAllowed(f'{LOCK_COPY.name} is not committed (or has uncommitted changes)')
+        shared = results_dir() / LOCK_NAME
+        if not shared.exists() or shared.read_bytes() != LOCK_COPY.read_bytes():
+            raise TracesNotAllowed(f'{shared} differs from the committed {LOCK_COPY.name}')
     if not (lock.get('traces_allowed') or {}).get('allowed'):
         raise TracesNotAllowed("the lock does not record Tom's word that the queue may read his megamat ORN and "
                                "PN-dendrite traces")
@@ -1061,7 +1228,11 @@ IDENTITY_TABLES: Dict[str, dict] = {
     'orn_model_input': dict(stage='orn', kind='model_input', stat='maxabs',
                             source="pyolfsysm's data/internal/for_dff_to_spiking_fn/ij_certain-roi_stats.p (megamat)"),
 }
-IDENTITY_TOL = 1e-6                     # dF/F, absolute (OPEN_POINTS_LOCK 'identity_tolerance')
+IDENTITY_TOL = 1e-6                     # dF/F, absolute: 'exact' (the rulings' identity_tolerance)
+NEAR_R = 0.99                           # 'near': Pearson r of 0.99 or more over the fly's entries
+NEAR_SLOPE: Tuple[float, float] = (0.95, 1.05)  # and the slope through the origin (ours on theirs) within these
+POPULATION_TABLE: Dict[str, str] = {'orn': 'orn_population', 'pn_dendrite': 'pn_dendrite_population'}
+READ_TIERS: Tuple[str, ...] = ('exact', 'near')
 
 
 def trial_dff(F: np.ndarray, bounding: Sequence[Tuple[int, int, int]]) -> List[Tuple[np.ndarray, np.ndarray]]:
@@ -1171,9 +1342,51 @@ def identity_compare(ours: pd.DataFrame, theirs: pd.DataFrame, tol: float = IDEN
                 exact=bool(len(theirs) > 0 and not len(miss) and np.isfinite(dmax) and dmax <= tol))
 
 
+def identity_tiers(ours: pd.DataFrame, theirs: pd.DataFrame, tol: float = IDENTITY_TOL) -> pd.DataFrame:
+    """Per fly of the loader's table, the identity's tier (the rulings' identity_tolerance, fixed before any identity
+    is read): 'exact' where every entry of the loader's is found among ours and within `tol`; 'near' where every one is
+    found, Pearson r is NEAR_R or more and the slope through the origin of ours on theirs lies in NEAR_SLOPE; 'not
+    read' otherwise (an entry not found leaves the fly not read). Rows: fly, n, n_found, max_abs_diff, r, slope,
+    tier."""
+    key = ['fly', 'unit', 'odor', 'repeat']
+    m = theirs.merge(ours, on=key, how='left', suffixes=('_theirs', '_ours'))
+    rows = []
+    for fly, g in m.groupby('fly', sort=True):
+        found = g.value_ours.notna() & g.value_theirs.notna()
+        x, y = g.value_theirs[found].to_numpy(dtype=float), g.value_ours[found].to_numpy(dtype=float)
+        d = np.abs(y - x)
+        r = float(np.corrcoef(x, y)[0, 1]) if len(x) > 2 and x.std() > 0 and y.std() > 0 else np.nan
+        slope = float((x * y).sum() / (x * x).sum()) if len(x) and (x * x).sum() > 0 else np.nan
+        all_found = bool(found.all() and len(g))
+        if all_found and len(d) and float(d.max()) <= tol:
+            tier = 'exact'
+        elif all_found and np.isfinite(r) and r >= NEAR_R and NEAR_SLOPE[0] <= slope <= NEAR_SLOPE[1]:
+            tier = 'near'
+        else:
+            tier = 'not read'
+        rows.append(dict(fly=str(fly), n=int(len(g)), n_found=int(found.sum()),
+                         max_abs_diff=float(d.max()) if len(d) else np.nan, r=r, slope=slope, tier=tier))
+    return pd.DataFrame(rows, columns=['fly', 'n', 'n_found', 'max_abs_diff', 'r', 'slope', 'tier'])
+
+
+def identity_z(tiers: Mapping[str, pd.DataFrame], flies_read: Mapping[str, Sequence[str]],
+               min_flies: Mapping[str, int] = MIN_READABLE_FLIES) -> dict:
+    """(z) by the identity (the rulings' identity_tolerance): the flies read under a1 whose tier on their stage's
+    population table is 'exact' or 'near'; (z) where fewer than six ORN or five dendrite flies remain. The model input's
+    table gates step 2's input alone."""
+    left = {}
+    for s in STAGES:
+        t = tiers.get(POPULATION_TABLE[s])
+        ok = set(t[t.tier.isin(READ_TIERS)].fly) if t is not None and len(t) else set()
+        left[s] = sorted(f for f in flies_read.get(s, []) if f in ok)
+    per = {s: bool(len(left[s]) >= int(min_flies[s])) for s in STAGES}
+    return dict(flies_left=left, by_stage=per, z=not all(per.values()), min_flies=dict(min_flies))
+
+
 def part_identity(log=print) -> dict:
-    """Part I: the lab's window on the traces against the loaders' per-trial tables (IDENTITY_TABLES), within
-    IDENTITY_TOL; identity.json. Refused before the lock allows the traces."""
+    """Part I: the lab's window on the traces against the loaders' per-trial tables (IDENTITY_TABLES): per fly and
+    table the tier (`identity_tiers`), and (z) from the count of flies left (`identity_z`); identity.json. Refused
+    before the lock allows the traces."""
     lock = require_traces_allowed()
     t0 = time.time()
     longs: Dict[Tuple[str, str], List[pd.DataFrame]] = {}
@@ -1185,14 +1398,22 @@ def part_identity(log=print) -> dict:
                 trials, bounding = cached_trials(ad), cached_bounding(ad)
                 for stat in ('mean', 'maxabs'):
                     longs.setdefault((stage, stat), []).append(lab_long(fly, rec, F, trials, bounding, stat))
-    out = {}
+    out, tiers = {}, {}
     for name, t in IDENTITY_TABLES.items():
         ours = pd.concat(longs[(t['stage'], t['stat'])], ignore_index=True)
-        rec = identity_compare(ours, loader_long(name))
-        out[name] = dict(rec, stat=t['stat'], source=t['source'])
+        theirs = loader_long(name)
+        rec = identity_compare(ours, theirs)
+        tiers[name] = identity_tiers(ours, theirs)
+        out[name] = dict(rec, stat=t['stat'], source=t['source'], tiers=tiers[name].to_dict(orient='records'))
         log(f"identity {name}: {rec['n_found']} of {rec['n_theirs']} found, largest difference {rec['max_abs_diff']:.3g}"
-            f" ({'exact' if rec['exact'] else 'NOT exact'})")
+            f"; tiers {dict(tiers[name].tier.value_counts())}")
+    fl = pd.read_csv(results_dir() / 'inventory_flies.csv')
+    read_a1 = {s: list(fl[(fl.stage == s) & fl.a1_readable.astype(bool)].fly.astype(str)) for s in STAGES}
+    z = identity_z(tiers, read_a1)
     res = dict(lock_sha256=lock.get('sha256'), tables=out, exact=bool(all(v['exact'] for v in out.values())),
+               z=z['z'], flies_left=z['flies_left'],
+               model_input_flies=sorted(tiers['orn_model_input'].query('tier in @READ_TIERS').fly)
+               if len(tiers['orn_model_input']) else [],
                host=_host(), time=_now(), seconds=round(time.time() - t0, 1), commits=_commits())
     _write_json(results_dir() / 'identity.json', res)
     return res
@@ -1313,57 +1534,41 @@ def form_reading(wins: Mapping[str, Mapping[str, np.ndarray]], flies: Sequence[s
     return E179.stage_reading(thirds, list(flies), draws, halves)
 
 
-def strength_by_odor(wins: Mapping[str, Mapping[str, np.ndarray]], flies: Sequence[str], odors: Sequence[str],
-                     window: str) -> pd.Series:
-    """Strength by odor in a window (kcq.population_fit's 'strength/rate' for the flies' mean part): per fly each odor's
-    response rate over its glomeruli (trial means above the criterion) as a multiple of its mean over the odors; the
-    mean over flies. NaN where a fly's mean is 0."""
-    E179 = _E179()
+def odor_pooled(long: pd.DataFrame, odors: Sequence[str]) -> pd.DataFrame:
+    """Each odor's late over early on the flies pooled (the rulings' measures, beside; strength by odor by window is
+    not read): over every read pair of every fly for the odor (`long`'s pair_read rows; trial means over the read
+    repeats, noise units), the share whose early mean is above the criterion and the share whose late one is, late
+    over early, and the fly-pairs; the boutons' and claws' per-odor response rate late over early beside (E173's
+    part_flies_entries.csv, criterion 'stage', part 'rate')."""
+    x = long[long.pair_read.astype(bool)]
+    tm = x.groupby(['fly', 'unit', 'odor']).agg(early=('early', 'mean'), late=('late', 'mean')).reset_index()
     rows = []
-    for f in flies:
-        a = E179._nanmean(np.asarray(wins[f][window], dtype=float), axis=0)
-        ok = np.isfinite(a)
-        with np.errstate(invalid='ignore'):
-            r = np.where(ok, a > CRITERION, np.nan).astype(float)
-        with warnings.catch_warnings():
-            warnings.simplefilter('ignore', RuntimeWarning)
-            rate = np.nanmean(r, axis=0)
-        m = np.nanmean(rate)
-        rows.append(rate / m if m > 0 else rate * np.nan)
-    return pd.Series(np.nanmean(np.vstack(rows), axis=0), index=list(odors), name=window)
-
-
-def odor_late_over_early(wins: Mapping[str, Mapping[str, np.ndarray]], flies: Sequence[str],
-                         odors: Sequence[str]) -> pd.DataFrame:
-    """Each odor's late over early (beside): its strength by odor late over early (relative rates, as E173's entries
-    give them), and the same at the boutons and claws from E173's part_flies_entries.csv (criterion 'stage', part
-    'rate')."""
-    se, sl = strength_by_odor(wins, flies, odors, 'early'), strength_by_odor(wins, flies, odors, 'late')
-    out = pd.DataFrame(dict(odor=list(odors), strength_early=se.to_numpy(), strength_late=sl.to_numpy()))
-    with np.errstate(invalid='ignore', divide='ignore'):
-        out['late_over_early'] = out.strength_late / out.strength_early
+    for o in odors:
+        g = tm[tm.odor == o]
+        re, rl = (float((g.early > CRITERION).mean()), float((g.late > CRITERION).mean())) if len(g) else (np.nan,
+                                                                                                          np.nan)
+        rows.append(dict(odor=o, fly_pairs=int(len(g)), flies=int(g.fly.nunique()), rate_early=re, rate_late=rl,
+                         late_over_early=(rl / re) if re and np.isfinite(re) and re > 0 else np.nan))
+    out = pd.DataFrame(rows)
     p = H.shared_dir() / 'results' / 'E173_stage_windows' / 'part_flies_entries.csv'
     if p.exists():
         e = pd.read_csv(p)
         e = e[(e.criterion == 'stage') & (e.part == 'rate')]
         for st in ('pn_bouton', 'kc_claw'):
-            x = e[e.stage == st].pivot_table(index='odor', columns='window', values='mean')
-            if {'early', 'late'} <= set(x.columns):
-                out[f'{st}_late_over_early'] = out.odor.map((x['late'] / x['early']).to_dict())
+            xx = e[e.stage == st].pivot_table(index='odor', columns='window', values='mean')
+            if {'early', 'late'} <= set(xx.columns):
+                out[f'{st}_late_over_early'] = out.odor.map((xx['late'] / xx['early']).to_dict())
     return out
 
 
 def pooled_course(samples: pd.DataFrame, bin_s: float = POOL_BIN_S, lo: float = -2.0, hi: float = 6.0) -> pd.DataFrame:
-    """The time course pooled over glomeruli by sample time (beside): long rows of samples (stage, fly, t, value in
-    noise units, responder: the pair's trial mean of the lab's window above the criterion); per stage, set (all
-    pairs, the responders) and bin of `bin_s` s, the mean over flies of each fly's mean value in the bin, the samples
-    and the flies."""
+    """The time course pooled over glomeruli by sample time (beside): long rows of samples (stage, set, fly, t, value;
+    the rulings' course_and_decay: every sample of every loader glomerulus by its time, set 'all' in noise units and
+    set 'responders' each a multiple of its pair's own lab-window response); per stage, set and bin of `bin_s` s, the
+    mean over flies of each fly's mean value in the bin, the samples and the flies."""
     edges_ = np.arange(lo, hi + bin_s / 2, bin_s)
     rows = []
-    sets = []
-    for st, gs in samples.groupby('stage', sort=False):
-        sets += [(st, 'all', gs), (st, 'responders', gs[gs.responder.astype(bool)])]
-    for st, which, g in sets:
+    for (st, which), g in samples.groupby(['stage', 'set'], sort=False):
         b = np.digitize(g.t.to_numpy(dtype=float), edges_) - 1
         g = g.assign(bin=b)
         g = g[(g.bin >= 0) & (g.bin < len(edges_) - 1)]
@@ -1375,6 +1580,30 @@ def pooled_course(samples: pd.DataFrame, bin_s: float = POOL_BIN_S, lo: float = 
                              mean=float(agg['mean'].get(k, np.nan)), n_flies=int(agg['n_flies'].get(k, 0)),
                              n_samples=int(n.get(k, 0))))
     return pd.DataFrame(rows)
+
+
+RISE_GUARD_FIRST_S: Tuple[float, float] = (0.5, 0.75)
+RISE_GUARD_SECOND_S: Tuple[float, float] = (0.75, 1.25)
+RISE_GUARD_MIN = 0.9
+
+
+def rise_guard(samples: pd.DataFrame) -> dict:
+    """The rise guard (the rulings' classes): on the responders' pooled course of one stage (rows fly, t, value, each a
+    multiple of its pair's lab-window response), the mean over flies of each fly's mean over RISE_GUARD_FIRST_S and
+    over RISE_GUARD_SECOND_S; 'ok' where the first is RISE_GUARD_MIN or more of the second. Where it is not (or cannot
+    be read), "not before the calyx" is not given at the stage."""
+    def part(lo_hi):
+        x = samples[(samples.t >= lo_hi[0]) & (samples.t < lo_hi[1])]
+        per = x.groupby('fly').value.mean()
+        return per
+    a, b = part(RISE_GUARD_FIRST_S), part(RISE_GUARD_SECOND_S)
+    flies = sorted(set(a.index) & set(b.index))
+    if not flies:
+        return dict(first=np.nan, second=np.nan, ratio=np.nan, ok=False, flies=0, status='not read')
+    fa, fb = float(a[flies].mean()), float(b[flies].mean())
+    ratio = fa / fb if fb > 0 else np.nan
+    ok = bool(np.isfinite(ratio) and ratio >= RISE_GUARD_MIN)
+    return dict(first=fa, second=fb, ratio=ratio, ok=ok, flies=len(flies), status='read')
 
 
 def decay_tau(t_after_end: np.ndarray, values: np.ndarray, fit: Tuple[float, float] = (0.0, 3.0),
@@ -1414,17 +1643,27 @@ def carry_share(early: np.ndarray, late: np.ndarray, t_early: np.ndarray, t_late
     return float((e[ok] * np.exp(-dt[ok] / tau)).mean() / l_[ok].mean())
 
 
-def stage_reading(wins: Mapping[str, Mapping[str, np.ndarray]], odors: Sequence[str],
-                  draws: Optional[np.ndarray] = None) -> dict:
-    """One stage's measures on all its flies and on each half: responders kept (with its interval over `draws`), the
-    form index (E179's reader), strength by odor in each window and each odor's late over early."""
+def stage_reading(wins: Mapping[str, Mapping[str, np.ndarray]], long: pd.DataFrame, odors: Sequence[str],
+                  draws: Optional[np.ndarray] = None,
+                  wins_entry: Optional[Mapping[str, Mapping[str, np.ndarray]]] = None) -> dict:
+    """One stage's measures under amendment a1 on all its flies and on each half: responders kept (with its interval
+    over `draws`) and the form index (E179's reader), on a1's windows; each odor's late over early on the flies pooled
+    (`odor_pooled`); beside, the same two on the entry's windows (`wins_entry`), which turn nothing."""
     flies = sorted(wins)
     halves = stage_halves(flies)
     out = dict(flies=flies, halves=halves, kept=kept(wins, flies, draws),
                kept_halves={h: kept(wins, halves[h])['late_over_early'] for h in halves},
                form=form_reading(wins, flies, draws, halves),
-               odors=odor_late_over_early(wins, flies, odors).to_dict(orient='records'))
+               odors=odor_pooled(long, odors).to_dict(orient='records'))
     out['index_halves'] = dict(out['form']['halves'])
+    if wins_entry is not None:
+        fe = sorted(wins_entry)
+        he = stage_halves(fe)
+        out['entry_windows'] = dict(kept=kept(wins_entry, fe),
+                                    kept_halves={h: kept(wins_entry, he[h])['late_over_early'] for h in he},
+                                    form=form_reading(wins_entry, fe, None, he),
+                                    note="the entry's first and second samples inside the pulse, on pairs with two "
+                                         "inside on two or more repeats: beside, turns nothing")
     return out
 
 
@@ -1559,36 +1798,56 @@ CHANCES: Dict[str, str] = {'z': '1 in 4', 'a': '1 in 4', 'b': '1 in 8', 'c': '1 
                            'e': '1 in 2 if step 2 runs'}
 
 
-def stage_class(kept_halves: Mapping[str, float], index_halves: Mapping[str, float], named_over_1: bool) -> dict:
-    """The entry's class at one stage (OPEN_POINTS_LOCK 'classes'), from responders kept and the form index on each
-    half and whether the planted check names the form whose index is over 1 (the subtraction) at the stage.
+def stage_class(kept_halves: Mapping[str, float], index_halves: Mapping[str, float], named_over_1: bool,
+                rise_ok: bool = True, named_under_1: Optional[bool] = None) -> dict:
+    """A stage's class under amendment a1 (the rulings' classes), from responders kept and the form index on each half,
+    whether the planted check names the subtraction (the form whose index is over 1) and the compression (under 1) at
+    the stage, and the rise guard (`rise_guard`): "not before the calyx" is not given where the guard fails (a
+    near-tie then); "another form" is written with its case, "a fall before the calyx whose form these samples cannot
+    name" where its plant is not named.
 
-    Returns 'cls' (CLASS_WORDS' keys), 'written' and the halves' values."""
+    Returns 'cls' (CLASS_WORDS' keys), 'case', 'written' (with "under amendment a1") and the halves' values."""
     k = [float(kept_halves[h]) for h in sorted(kept_halves)]
     ix = [float(index_halves[h]) for h in sorted(index_halves)]
-    rec = dict(kept_halves=dict(kept_halves), index_halves=dict(index_halves), named_over_1=bool(named_over_1))
+    rec = dict(kept_halves=dict(kept_halves), index_halves=dict(index_halves), named_over_1=bool(named_over_1),
+               named_under_1=named_under_1, rise_ok=bool(rise_ok))
+    case = None
     if not k or not ix or not all(np.isfinite(k + ix)):
         cls = 'not_read'
     elif all(v <= KEPT_MADE for v in k) and all(v > 1 for v in ix) and named_over_1:
         cls = 'made'
     elif all(v >= KEPT_NOT_BEFORE for v in k):
-        cls = 'not_before'
-    elif all(v <= KEPT_MADE for v in k) and (all(v < 1 for v in ix) or (all(v > 1 for v in ix) and not named_over_1)):
-        cls = 'other_form'
+        cls, case = ('not_before', None) if rise_ok else ('near_tie', 'the rise guard fails')
+    elif all(v <= KEPT_MADE for v in k) and all(v < 1 for v in ix):
+        cls, case = 'other_form', 'index under 1' + ('' if named_under_1 else ', not named')
+    elif all(v <= KEPT_MADE for v in k) and all(v > 1 for v in ix) and not named_over_1:
+        cls, case = 'other_form', 'index over 1, not named'
     else:
         cls = 'near_tie'
-    return dict(rec, cls=cls, written=CLASS_WORDS[cls])
+    words = CLASS_WORDS[cls]
+    if cls == 'other_form' and case and case.endswith('not named'):
+        words = OTHER_FORM_NOT_NAMED
+    if case == 'the rise guard fails':
+        words += ' (the rise guard fails: "not before the calyx" is not given)'
+    return dict(rec, cls=cls, case=case, written=f'under amendment a1: {words}')
+
+
+OTHER_FORM_NOT_NAMED = 'a fall before the calyx whose form these samples cannot name'
+ENTRY_RULE_WORDS = ("under the entry's own stop rule the entry ended at (z): two samples inside the valve's 3 s on "
+                    "every glomerulus-trial in 8 of 9 ORN flies (6 needed) and 0 of 7 dendrite flies (5 needed)")
 
 
 def outcome(identity_ok: bool, readable_ok: bool, classes: Mapping[str, Mapping],
             step2: Optional[Mapping] = None) -> dict:
-    """The letter (OPEN_POINTS_LOCK 'letter'): (z) where the recordings are not readable or the identity fails; else the
-    dendrites' class gives (a) 'made', (c) 'not_before' or (d) 'other_form', the first that applies; a near-tie or an
-    unread class at the dendrites gives no letter (named); (b) beside where the ORN terminals' class is 'made'; (e)
-    beside where step 2's class says the window inputs make the fall or a part of it."""
+    """The letter under amendment a1 (the rulings' letter): (z) where a1's count of flies read or the identity's count
+    of flies left falls short; else the dendrites' class gives (a) 'made', (c) 'not_before' or (d) 'other_form'; a
+    near-tie or an unread class at the dendrites gives no letter (named); (b) beside where the ORN terminals' class is
+    'made'; (e) beside where step 2's class says the window inputs make the fall or a part of it. Every text says
+    "under amendment a1", with the entry's (z) beside ('entry_rule')."""
     if not readable_ok or not identity_ok:
-        return dict(letter='z', text=OUTCOMES['z'], beside=[], why='not readable' if not readable_ok else
-                    'the identity fails')
+        why = 'too few flies read under a1' if not readable_ok else "too few flies left by the identity"
+        return dict(letter='z', text=f"Under amendment a1: {OUTCOMES['z']} ({why})", beside=[], why=why,
+                    under='amendment a1', entry_rule=ENTRY_RULE_WORDS)
     d = (classes.get('pn_dendrite') or {}).get('cls')
     o = (classes.get('orn') or {}).get('cls')
     letter = {'made': 'a', 'not_before': 'c', 'other_form': 'd'}.get(d)
@@ -1597,8 +1856,12 @@ def outcome(identity_ok: bool, readable_ok: bool, classes: Mapping[str, Mapping]
         beside.append('b')
     if step2 is not None and step2.get('cls') in ('makes', 'part'):
         beside.append('e')
-    return dict(letter=letter, text=OUTCOMES[letter] if letter else f"no letter: the dendrites' class is {d}",
-                beside=beside, beside_text=[OUTCOMES[b] for b in beside], dendrites=d, orn=o)
+    text = OUTCOMES[letter] if letter else f"no letter: the dendrites' class is {d}"
+    if letter == 'd' and (classes.get('pn_dendrite') or {}).get('case', '').endswith('not named'):
+        text = f'{text} ({OTHER_FORM_NOT_NAMED})'
+    return dict(letter=letter, text=f'Under amendment a1: {text}', beside=beside,
+                beside_text=[OUTCOMES[b] for b in beside], dendrites=d, orn=o, under='amendment a1',
+                entry_rule=ENTRY_RULE_WORDS)
 
 
 def follows(letter: Optional[str], beside: Sequence[str], dendrite_falls: bool, orn_falls: bool) -> dict:
@@ -1613,121 +1876,225 @@ def follows(letter: Optional[str], beside: Sequence[str], dendrite_falls: bool, 
 
 # which reading of "two samples in the pulse for every glomerulus" picks the flies step 1 reads (OPEN_POINTS
 # 'every_glomerulus', OPEN_POINTS_LOCK 'flies_read'): inventory_flies.csv's 'readable' (strict) or 'readable_per_pair'
-READABLE_COLUMN = 'readable'
+READABLE_COLUMN = 'a1_readable'
 
 
-def read_flies(stage: str, column: Optional[str] = None) -> List[str]:
-    """The flies step 1 reads at a stage: the loader's flies that step 0 found readable (inventory_flies.csv's
-    `column`, default READABLE_COLUMN), sorted."""
+def read_flies(stage: str, column: Optional[str] = None, identity: Optional[Mapping] = None) -> List[str]:
+    """The flies step 1 reads at a stage (the rulings' flies_read): the loader's flies that step 0 reads under a1
+    (inventory_flies.csv's `column`, default READABLE_COLUMN) and, once part I has run (identity.json, or `identity`),
+    whose identity on the stage's population table is 'exact' or 'near'; sorted."""
     f = pd.read_csv(results_dir() / 'inventory_flies.csv')
     col = READABLE_COLUMN if column is None else column
-    return sorted(f[(f.stage == stage) & f[col].astype(bool)].fly.astype(str))
+    flies = sorted(f[(f.stage == stage) & f[col].astype(bool)].fly.astype(str))
+    if identity is None and (results_dir() / 'identity.json').exists():
+        identity = _read_json(results_dir() / 'identity.json')
+    if identity:
+        left = set((identity.get('flies_left') or {}).get(stage, []))
+        flies = [x for x in flies if x in left]
+    return flies
 
 
-def stage_windows(stage: str, lock: Mapping, inv: Optional[pd.DataFrame] = None) -> Tuple[dict, pd.DataFrame]:
-    """A stage's windows per fly in noise units (`fly_arrays`) and its long sample rows (fly, unit, odor, repeat,
-    early, late, their times, lab, responder, noise_sd, recording), from each recording's traces at the inventory's
-    early and late volumes. Reads response values."""
+def pair_masks(long: pd.DataFrame) -> pd.DataFrame:
+    """Marks a1's reads on long sample rows (fly, unit, odor, repeat, a1_read, entry_two): 'repeat_read' (the repeat
+    holds both a1 samples), 'pair_read' (A1_MIN_REPEATS or more of the pair's repeats read), and the entry's beside:
+    'entry_pair' (two samples inside the pulse on A1_MIN_REPEATS or more repeats); then a1's values and times are NaN
+    in both windows wherever the repeat or the pair is not read, and the entry's wherever its repeat or pair is not."""
+    x = long.copy()
+    x['repeat_read'] = x.a1_read.astype(bool)
+    n = x.groupby(['fly', 'unit', 'odor']).repeat_read.transform('sum')
+    x['pair_read'] = n >= A1_MIN_REPEATS
+    ok = x.repeat_read & x.pair_read
+    for c in ('early', 'late', 'early_dff', 'late_dff', 't_early', 't_late'):
+        if c in x:
+            x.loc[~ok, c] = np.nan
+    e2 = x.entry_two.astype(bool)
+    ne = e2.groupby([x.fly, x.unit, x.odor]).transform('sum')
+    x['entry_pair'] = ne >= A1_MIN_REPEATS
+    eok = e2 & x.entry_pair
+    for c in ('entry_early', 'entry_late', 'entry_t_early', 'entry_t_late'):
+        if c in x:
+            x.loc[~eok, c] = np.nan
+    return x
+
+
+def trial_course(F: np.ndarray, bounding: Sequence[Tuple[int, int, int]], plane_times: np.ndarray,
+                 planes: Sequence[int], onsets: Sequence[float]) -> Tuple[np.ndarray, np.ndarray]:
+    """Every sample of every ROI on every trial, by its time (the rulings' course_and_decay): per trial, volumes start
+    to end, the ROI's plane's time after the valve's rise and its dF/F against the trial's pre-odor mean. Returns
+    (t, dff), each trials x volumes-in-trial x ROIs (ragged trials padded with NaN)."""
+    F = np.asarray(F, dtype=float)
+    z = np.asarray(planes, dtype=int)
+    n = max(e - s + 1 for s, _, e in bounding)
+    T = np.full((len(bounding), n, F.shape[1]), np.nan)
+    V = np.full_like(T, np.nan)
+    for i, (s, o, e) in enumerate(bounding):
+        base = F[s:o].mean(axis=0)
+        vols = np.arange(s, e + 1)
+        V[i, :len(vols)] = (F[vols] - base) / base
+        T[i, :len(vols)] = plane_times[vols][:, np.where(z >= 0, z, 0)] - float(onsets[i])
+        T[i, :len(vols), z < 0] = np.nan
+    return T, V
+
+
+def stage_windows(stage: str, lock: Mapping, inv: Optional[pd.DataFrame] = None) -> dict:
+    """A stage's windows from each recording's traces. Reads response values.
+
+    Returns 'wins' (a1's, per fly in noise units, `fly_arrays`, unread repeats and pairs NaN), 'wins_entry' (the
+    entry's first and second samples inside the pulse, on pairs with two inside on two or more repeats: beside),
+    'long' (sample rows: a1's and the entry's samples in dF/F and noise units, their times, the lab's window, the
+    noise SD, the reads, 'responder': the pair's lab-window trial mean above the criterion) and 'course' (every sample
+    of every loader glomerulus: stage, fly, unit, odor, t, t_after_end, value_noise, value_rel (a responder's dF/F as
+    a multiple of its pair's mean lab-window dF/F), responder)."""
     require_traces_allowed(lock)
     inv = pd.read_csv(results_dir() / 'inventory_samples.csv') if inv is None else inv
     odors = list(_D().MEGAMAT_ODORS)
     units = loader_units(stage)
-    wins, longs = {}, []
+    wins, wins_entry, longs, courses = {}, {}, [], []
     for fly in read_flies(stage):
-        parts = []
+        parts, cparts = [], []
         for rec in recordings(fly):
             ad = analysis_dir(fly, rec)
             F = load_trace(fly, rec, lock)
             trials, bounding = cached_trials(ad), cached_bounding(ad)
             iv = inv[(inv.fly == fly) & (inv.recording == rec)]
             rois = list(F.columns.astype(str))
-            ev = np.full((len(trials), len(rois)), -1)
-            lv = np.full_like(ev, -1)
-            te, tl, os_ = np.full(ev.shape, np.nan), np.full(ev.shape, np.nan), np.full(ev.shape, np.nan)
             ri = {r: j for j, r in enumerate(rois)}
+            shape = (len(trials), len(rois))
+            cols = dict(a1_early_volume=-1, a1_late_volume=-1, early_volume=-1, late_volume=-1)
+            vol = {c: np.full(shape, d, dtype=int) for c, d in cols.items()}
+            tcols = ('a1_t_early', 'a1_t_late', 't_early', 't_late', 'open_s')
+            tim = {c: np.full(shape, np.nan) for c in tcols}
+            a1r, two = np.zeros(shape, dtype=bool), np.zeros(shape, dtype=bool)
             for r in iv.itertuples():
-                if r.roi in ri:
-                    j = ri[r.roi]
-                    ev[r.trial, j] = int(r.early_volume) if np.isfinite(r.early_volume) else -1
-                    lv[r.trial, j] = int(r.late_volume) if np.isfinite(r.late_volume) else -1
-                    te[r.trial, j], tl[r.trial, j] = r.t_early, r.t_late
-                    os_[r.trial, j] = r.open_s
-            sw = sample_windows(F.to_numpy(dtype=float), bounding, ev, lv)
+                if r.roi not in ri:
+                    continue
+                j = ri[r.roi]
+                for c in cols:
+                    v = getattr(r, c)
+                    vol[c][r.trial, j] = int(v) if np.isfinite(v) else -1
+                for c in tcols:
+                    tim[c][r.trial, j] = getattr(r, c)
+                a1r[r.trial, j] = bool(r.a1_read)
+                two[r.trial, j] = int(r.n_in_pulse) >= N_IN_PULSE
+            X = F.to_numpy(dtype=float)
+            sw = sample_windows(X, bounding, vol['a1_early_volume'], vol['a1_late_volume'])
+            se = sample_windows(X, bounding, vol['early_volume'], vol['late_volume'])
             sd = noise_sd(sw['pre_ss'], sw['pre_dof'])
-            lab = lab_window(F.to_numpy(dtype=float), bounding, stat='mean')
+            lab = lab_window(X, bounding, stat='mean')
             reps = repeats_of(list(trials.odor))
+            tm = recording_timing(fly, rec)
+            acq = acquisition(raw_dir(fly, rec) / 'Experiment.xml')
+            pt = plane_sample_times(np.asarray(tm['volume_times']), tm['frame_period_s'], acq['planes'],
+                                    acq['flyback'])
+            rz = recording_rois(ad).set_index('roi').z.reindex(rois).fillna(-1).astype(int).to_numpy()
+            T, V = trial_course(X, bounding, pt, rz, tm['valve']['onset_s'])
             for i, tr in enumerate(trials.itertuples()):
                 if tr.odor is None or (isinstance(tr.odor, float) and np.isnan(tr.odor)):
                     continue
-                parts.append(pd.DataFrame(dict(stage=stage, fly=fly, recording=rec, unit=rois, odor=tr.odor,
-                                               repeat=reps[i], early_dff=sw['early'][i], late_dff=sw['late'][i],
-                                               lab_dff=lab[i], noise_sd=sd, early=sw['early'][i] / sd,
-                                               late=sw['late'][i] / sd, lab=lab[i] / sd, t_early=te[i],
-                                               t_late=tl[i], open_s=os_[i])))
+                parts.append(pd.DataFrame(dict(
+                    stage=stage, fly=fly, recording=rec, trial=i, unit=rois, odor=tr.odor, repeat=reps[i],
+                    early_dff=sw['early'][i], late_dff=sw['late'][i], early=sw['early'][i] / sd,
+                    late=sw['late'][i] / sd, t_early=tim['a1_t_early'][i], t_late=tim['a1_t_late'][i],
+                    entry_early=se['early'][i] / sd, entry_late=se['late'][i] / sd, entry_t_early=tim['t_early'][i],
+                    entry_t_late=tim['t_late'][i], open_s=tim['open_s'][i], a1_read=a1r[i], entry_two=two[i],
+                    lab_dff=lab[i], lab=lab[i] / sd, noise_sd=sd)))
+                nv = T.shape[1]
+                cparts.append(pd.DataFrame(dict(
+                    stage=stage, fly=fly, unit=np.tile(rois, nv), odor=tr.odor, t=T[i].ravel(),
+                    t_after_end=T[i].ravel() - float(tm['valve']['open_s'][i]), dff=V[i].ravel(),
+                    noise_sd=np.tile(sd, nv))))
         long = pd.concat(parts, ignore_index=True)
         long = long[long.unit.isin(units[fly])]
-        tm = long.groupby(['unit', 'odor']).lab.transform('mean')
-        long['responder'] = tm > CRITERION
+        pair_lab = long.groupby(['unit', 'odor']).agg(lab=('lab', 'mean'), lab_dff=('lab_dff', 'mean'))
+        long['responder'] = long.set_index(['unit', 'odor']).index.map(pair_lab.lab.to_dict()).to_numpy() > CRITERION
+        long = pair_masks(long)
+        course = pd.concat(cparts, ignore_index=True).dropna(subset=['t', 'dff'])
+        course = course[course.unit.isin(units[fly])]
+        key = course.set_index(['unit', 'odor']).index
+        course['responder'] = key.map(pair_lab.lab.to_dict()).to_numpy() > CRITERION
+        course['value_noise'] = course.dff / course.noise_sd
+        course['value_rel'] = np.where(course.responder, course.dff / key.map(pair_lab.lab_dff.to_dict()).to_numpy(),
+                                       np.nan)
         longs.append(long)
+        courses.append(course.drop(columns=['dff', 'noise_sd']))
         wins[fly] = fly_arrays(long, units[fly], odors)
-    return wins, pd.concat(longs, ignore_index=True)
+        wins_entry[fly] = fly_arrays(long.assign(early=long.entry_early, late=long.entry_late), units[fly], odors)
+    return dict(wins=wins, wins_entry=wins_entry, long=pd.concat(longs, ignore_index=True),
+                course=pd.concat(courses, ignore_index=True))
 
 
 def weights_of(long: pd.DataFrame, units: Sequence[str], odors: Sequence[str], n_repeats: int = 3
                ) -> Dict[str, np.ndarray]:
-    """The planted check's weights (`plant_weight`) of one fly's samples at their own times and their trials' valve-open
-    times (long rows' t_early, t_late, open_s), as repeats x units x odors (NaN where missing)."""
+    """The planted check's weights (`plant_weight`) of one fly's a1 samples at their own times and their trials'
+    valve-open times (long rows' t_early, t_late, open_s; NaN where a1 reads no sample), as repeats x units x odors."""
     x = long.assign(early=plant_weight(long.t_early, long.open_s), late=plant_weight(long.t_late, long.open_s))
     a = fly_arrays(x, units, odors, n_repeats)
     return dict(early=a['early'], late=a['late'])
 
 
+def course_sets(course: pd.DataFrame) -> pd.DataFrame:
+    """The pooled course's rows (`pooled_course`): set 'all' every sample in noise units, set 'responders' the
+    responders' samples as multiples of their pair's lab-window response."""
+    a = course.assign(set='all', value=course.value_noise)
+    r = course[course.responder.astype(bool)].assign(set='responders', value=lambda d: d.value_rel)
+    return pd.concat([a, r], ignore_index=True)[['stage', 'set', 'fly', 't', 'value']]
+
+
 def part_windows(log=print) -> dict:
-    """Step 1's readings: per stage responders kept, the form index, strength by odor per window and each odor's late
-    over early, on all flies and on each half (windows.json, windows_odors.csv); the window tables (per fly,
-    glomerulus, odor and window: trial means in dF/F and in noise units) in data/megamat_orn_pn_windows/; the pooled
-    time course (windows_course.csv). Refused before the lock allows the traces."""
+    """Step 1's readings under amendment a1: per stage responders kept and the form index on all flies and on each
+    half, the entry's windows beside, each odor's late over early on the flies pooled, the rise guard, the decay and
+    the carry share (windows.json, windows_odors.csv); the window tables (per fly, glomerulus and odor: a1's trial
+    means over read repeats on read pairs, the entry's beside) in data/megamat_orn_pn_windows/; the pooled course
+    (windows_course.csv). Refused before the lock allows the traces."""
     lock = require_traces_allowed()
     t0 = time.time()
     odors = list(_D().MEGAMAT_ODORS)
-    out, orows, tabs, course = {}, [], [], []
-    all_wins = {}
+    out, orows, tabs, course_rows = {}, [], [], []
     for stage in STAGES:
-        wins, long = stage_windows(stage, lock)
-        all_wins[stage] = wins
+        sw = stage_windows(stage, lock)
+        wins, long, course = sw['wins'], sw['long'], sw['course']
         draws = boot_draws({s: len(read_flies(s)) for s in STAGES})[stage]
-        rd = stage_reading(wins, odors, draws)
+        rd = stage_reading(wins, long, odors, draws, sw['wins_entry'])
         orows += [dict(r, stage=stage) for r in rd.pop('odors')]
+        resp = course[course.responder.astype(bool)]
+        rd['rise_guard'] = rise_guard(resp.assign(value=resp.value_rel))
+        after = resp[(resp.t_after_end >= 0)]
+        tau = decay_tau(after.t_after_end.to_numpy(), after.value_rel.to_numpy())
+        rr = long[long.pair_read & long.responder]
+        rd['decay_tau_s'] = tau
+        rd['carry_share'] = carry_share(rr.early, rr.late, rr.t_early, rr.t_late, tau)
+        rd['pairs_read'] = int(long[long.pair_read][['fly', 'unit', 'odor']].drop_duplicates().shape[0])
         out[stage] = rd
         g = long.groupby(['fly', 'unit', 'odor'])
         tabs.append(g.agg(early_dff=('early_dff', 'mean'), late_dff=('late_dff', 'mean'), lab_dff=('lab_dff', 'mean'),
                           early=('early', 'mean'), late=('late', 'mean'), lab=('lab', 'mean'),
-                          t_early=('t_early', 'mean'), t_late=('t_late', 'mean'), n_trials=('early', 'count'))
+                          entry_early=('entry_early', 'mean'), entry_late=('entry_late', 'mean'),
+                          t_early=('t_early', 'mean'), t_late=('t_late', 'mean'), repeats_read=('early', 'count'),
+                          pair_read=('pair_read', 'first'), entry_pair=('entry_pair', 'first'))
                     .reset_index().assign(stage=stage))
-        course.append(pd.concat([long.assign(t=long.t_early, value=long.early),
-                                 long.assign(t=long.t_late, value=long.late)])[['stage', 'fly', 't', 'value',
-                                                                                 'responder']])
-        log(f"{stage}: kept {rd['kept'].get('late_over_early'):.3f}, halves {rd['kept_halves']}, index "
-            f"{rd['form']['index']:.3f}, halves {rd['index_halves']}")
+        course_rows.append(course_sets(course))
+        log(f"{stage} (under a1): kept {rd['kept'].get('late_over_early'):.3f}, halves {rd['kept_halves']}, index "
+            f"{rd['form']['index']:.3f}, halves {rd['index_halves']}, rise guard {rd['rise_guard']}")
     dd = H.shared_dir() / 'data' / WINDOWS_DATA
     dd.mkdir(parents=True, exist_ok=True)
     _write_csv(pd.concat(tabs, ignore_index=True), 'window_tables.csv', dd)
     _write_csv(pd.DataFrame(orows), 'windows_odors.csv')
-    _write_csv(pooled_course(pd.concat(course, ignore_index=True)), 'windows_course.csv')
-    _write_json(results_dir() / 'windows.json', dict(lock_sha256=lock.get('sha256'), stages=out, host=_host(),
-                                                     time=_now(), seconds=round(time.time() - t0, 1),
-                                                     commits=_commits()))
+    _write_csv(pooled_course(pd.concat(course_rows, ignore_index=True)), 'windows_course.csv')
+    _write_json(results_dir() / 'windows.json', dict(lock_sha256=lock.get('sha256'), under='amendment a1',
+                                                     stages=out, host=_host(), time=_now(),
+                                                     seconds=round(time.time() - t0, 1), commits=_commits()))
     return out
 
 
 def part_planted(log=print) -> dict:
-    """Step 1's planted check at both stages (planted.csv, planted_summary.json). Refused before the lock allows the
-    traces."""
+    """Step 1's planted check at both stages on a1's samples, read pairs and times (planted.csv,
+    planted_summary.json). Refused before the lock allows the traces."""
     lock = require_traces_allowed()
     odors = list(_D().MEGAMAT_ODORS)
     rows, summ = [], {}
     for stage in STAGES:
-        wins, long = stage_windows(stage, lock)
+        sw = stage_windows(stage, lock)
+        wins, long = sw['wins'], sw['long']
         units = loader_units(stage)
         we, wl = {}, {}
         for f in wins:
@@ -1745,19 +2112,22 @@ def part_planted(log=print) -> dict:
 
 
 def part_score(log=print) -> dict:
-    """The classes and the letter (classes.json) from identity.json, inventory.json, windows.json and
-    planted_summary.json."""
+    """The classes and the letter under amendment a1 (classes.json) from identity.json, inventory.json (a1's verdict),
+    windows.json (with the rise guard) and planted_summary.json; the entry's (z) beside."""
     lock = require_traces_allowed()
     inv, ident = _read_json(results_dir() / 'inventory.json'), _read_json(results_dir() / 'identity.json')
     win, pl = _read_json(results_dir() / 'windows.json'), _read_json(results_dir() / 'planted_summary.json')
     classes = {}
     for s in STAGES:
         w = win['stages'][s]
-        named = bool(pl['stages'][s]['named']['subtraction']['named'])
-        classes[s] = stage_class(w['kept_halves'], w['index_halves'], named)
-    oc = outcome(bool(ident.get('exact')), bool((inv.get('verdict') or {}).get('readable')), classes)
+        nm = pl['stages'][s]['named']
+        classes[s] = stage_class(w['kept_halves'], w['index_halves'], bool(nm['subtraction']['named']),
+                                 rise_ok=bool((w.get('rise_guard') or {}).get('ok')),
+                                 named_under_1=bool(nm['compression']['named']))
+    oc = outcome(not bool(ident.get('z', True)), bool((inv.get('verdict_a1') or {}).get('readable')), classes)
     fall = {s: all(v <= KEPT_MADE for v in win['stages'][s]['kept_halves'].values()) for s in STAGES}
-    rec = dict(lock_sha256=lock.get('sha256'), classes=classes, outcome=oc,
+    rec = dict(lock_sha256=lock.get('sha256'), under='amendment a1', classes=classes, outcome=oc,
+               entry_rule=ENTRY_RULE_WORDS,
                follows=follows(oc['letter'], oc['beside'], fall['pn_dendrite'], fall['orn']), host=_host(),
                time=_now())
     _write_json(results_dir() / 'classes.json', rec)
@@ -1806,33 +2176,127 @@ def planned_rows(imposed: bool = False) -> List[dict]:
     return rows
 
 
-def scale_to_record(fly_dff: pd.DataFrame, record_dff: pd.DataFrame) -> pd.DataFrame:
-    """A window's per-fly dF/F scaled by the scale the lab's path gives the fly's table of record
-    (OPEN_POINTS_LOCK 'input_scale'): pyolfsysm's 'to-avg-max' sets each fly's scale from its own maximum, which would
-    set each window's level again; the record's scale per fly is kept, so the window's fall passes into its input.
-    `fly_dff` and `record_dff`: trials (rows) x (date, fly_num, roi) columns. Returns `fly_dff` times, per fly, the
-    average over flies of the record's largest absolute value over the fly's own (maxabs_scale times avg_flymax, with
-    the record's maxima); NaN for a fly the record lacks."""
-    rec_flies = [tuple(c) for c in record_dff.columns.droplevel('roi')]
-    X = np.abs(record_dff.to_numpy(dtype=float))
-    mx = {}
-    for f in dict.fromkeys(rec_flies):
-        m = np.array([c == f for c in rec_flies])
-        mx[f] = float(np.nanmax(X[:, m]))
-    avg = float(np.mean(list(mx.values())))
-    s = np.array([avg / mx[tuple(c)] if tuple(c) in mx else np.nan for c in fly_dff.columns.droplevel('roi')])
-    return fly_dff * s[None, :]
+def record_fly_means(df: pd.DataFrame) -> pd.DataFrame:
+    """The model input's dF/F of record (pyolfsysm's for_dff_to_spiking_fn table: trials as rows with 'panel' and
+    'odor1' among the index levels, (date, fly_num, roi) columns) averaged as the lab's path averages it
+    (`scale_dff_to_est_spike_deltas_using_hallem`: per panel and odor1 the mean over the other rows); long rows fly,
+    panel, odor (the abbreviation), odor1, unit, value, NaN dropped."""
+    m = df.groupby(['panel', 'odor1'], sort=False).mean()
+    s = m.stack(level=list(range(m.columns.nlevels)), future_stack=True).dropna()
+    s.name = 'value'
+    s = s.reset_index()
+    s['odor'] = [str(o).split(' @ ')[0] for o in s['odor1']]
+    s['fly'] = [_D()._fly_label(a, b) for a, b in zip(s['date'], s['fly_num'])]
+    s['unit'] = s['roi'].astype(str)
+    return s[['fly', 'panel', 'odor', 'odor1', 'unit', 'value']]
 
 
-def window_input(window: str, lock: Optional[Mapping] = None) -> pd.DataFrame:
-    """A megamat ORN input table (glomeruli x odors, the model input's 36 glomeruli) by the lab's own path from the
-    window's dF/F: each trial's early or late sample's dF/F for every glomerulus of the nine flies, in the model input's
-    table layout, scaled by each fly's scale of record (`scale_to_record`), through pyolfsysm's dF/F-to-spike-delta
-    model as fitted (`scale_dff_to_est_spike_deltas_using_hallem` with its cache and scaling_method None), averaged
-    over flies. Reads response values: refused before the lock allows the traces."""
+def record_scales(record: pd.DataFrame, avg_flymax: float) -> pd.Series:
+    """Each fly's scale of record (the rulings' input_scale, as drafted): 'to-avg-max', avg_flymax over the largest
+    absolute value of the fly's own means of record over every panel (`record_fly_means`' rows), applied unchanged to
+    both windows."""
+    mx = record.assign(a=record.value.abs()).groupby('fly').a.max()
+    return (float(avg_flymax) / mx).rename('scale')
+
+
+def lab_path(fly_means: pd.DataFrame, scales: Mapping[str, float], coef: float, record_input: pd.DataFrame
+             ) -> Tuple[pd.DataFrame, pd.DataFrame]:
+    """The lab's path from per-fly dF/F to the model's input (the rulings' input_path): each fly's mean over a pair's
+    read repeats (`fly_means`' long rows fly, unit, odor, value) times the fly's scale of record and the dF/F-to-spike
+    model's one coefficient (no constant, no separate inhibitory model, as cached), then the mean over the flies that
+    read the pair; a pair no fly reads keeps `record_input`'s value (glomeruli x (panel, 'odor @ conc') columns). Flies
+    without a scale are left out. Returns (the table in `record_input`'s layout, the pairs with the flies averaged)."""
+    x = fly_means.dropna(subset=['value'])
+    x = x[x.fly.isin(list(scales))]
+    x = x.assign(est=float(coef) * x.fly.map(dict(scales)).astype(float) * x.value)
+    m = x.groupby(['unit', 'odor']).agg(est=('est', 'mean'), flies=('fly', 'nunique')).reset_index()
+    out = record_input.copy().astype(float)
+    col = {str(c[1] if isinstance(c, tuple) else c).split(' @ ')[0]: c for c in out.columns}
+    for r in m.itertuples():
+        if r.unit in out.index and r.odor in col:
+            out.loc[r.unit, col[r.odor]] = r.est
+    return out, m
+
+
+def dff2spiking_model() -> dict:
+    """pyolfsysm's cached dF/F-to-spike-delta model (its data's internal/: the choices and the model refitted from its
+    saved input): 'avg_flymax' and the one coefficient. Raises where the choices are not 'to-avg-max' with no constant
+    and no separate inhibitory model, which `lab_path` assumes."""
+    from pyolfsysm import mb_model as MB
+    model_dir = Path(MB.data_root) / 'internal'
+    ch = MB.read_dff_to_spiking_model_choices(model_dir).to_dict()
+    if str(ch.get('scaling_method')) != 'to-avg-max' or str(ch.get('add_constant')) not in ('False', 'false', '0') \
+            or str(ch.get('separate_inh_model')) not in ('False', 'false', '0'):
+        raise NotImplementedError(f'the cached dF/F-to-spike choices {ch} are not the ones lab_path follows')
+    model, inh = MB.load_data_and_refit_dff2spiking_model(model_dir, verbose=False)
+    if inh is not None or len(model.params) != 1:
+        raise NotImplementedError('the cached dF/F-to-spike model has a constant or a separate inhibitory model')
+    return dict(avg_flymax=float(ch['avg_flymax']), coef=float(model.params.iloc[0]), model_dir=_rel(model_dir))
+
+
+def window_fly_means(wt: pd.DataFrame, stage: str, window: str, flies: Optional[Sequence[str]] = None,
+                     unit: str = 'dff') -> pd.DataFrame:
+    """A window's per-fly means over the read repeats of the read pairs (step 1's window tables, data/
+    megamat_orn_pn_windows/window_tables.csv), long rows fly, unit, odor, value; `unit` 'dff' (dF/F) or 'noise'
+    (noise units); `flies` restricts the flies."""
+    x = wt[(wt.stage == stage) & wt.pair_read.astype(bool)]
+    if flies is not None:
+        x = x[x.fly.astype(str).isin(list(flies))]
+    c = f'{window}_dff' if unit == 'dff' else window
+    return x.assign(fly=x.fly.astype(str), unit=x.unit.astype(str), value=x[c])[['fly', 'unit', 'odor', 'value']]
+
+
+def window_input(window: str, lock: Optional[Mapping] = None, check: bool = True) -> pd.DataFrame:
+    """A megamat ORN input table (the model input's 36 glomeruli x megamat odors) by the lab's own path from the
+    window's dF/F (the rulings' input_path, `lab_path`): the ORN flies of step 1's window tables whose identity on the
+    model input's table is 'exact' or 'near' (identity.json's model_input_flies), each fly's mean over a pair's read
+    repeats, at the fly's scale of record, through the cached dF/F-to-spike model, averaged over the flies that read
+    the pair; a pair no fly reads keeps the record's value in both windows. With `check`, the path applied to the
+    record's own megamat means first returns the input of record (else RuntimeError). Reads response values: refused
+    before the lock allows the traces."""
     lock = require_traces_allowed(lock)
-    raise NotImplementedError("step 2's input tables are written against the window tables of step 1 once the gate "
-                              "opens (OPEN_POINTS_LOCK 'input_scale', 'input_path')")
+    if window not in ('early', 'late'):
+        raise ValueError(f'{window=}')
+    from experiments import E134_population_baseline as B
+    from pyolfsysm import mb_model as MB
+    ident = _read_json(results_dir() / 'identity.json')
+    flies = list(ident.get('model_input_flies') or [])
+    rec_in = B.panel_input(PANEL)
+    record = record_fly_means(pd.read_pickle(Path(MB.remypaper_dff2spiking_data_dir) / 'ij_certain-roi_stats.p'))
+    mdl = dff2spiking_model()
+    sc = record_scales(record, mdl['avg_flymax'])
+    if check:
+        own = record[record.panel == PANEL][['fly', 'unit', 'odor', 'value']]
+        got, _ = lab_path(own, sc.to_dict(), mdl['coef'], rec_in * np.nan)
+        if not np.allclose(got.to_numpy(dtype=float), rec_in.to_numpy(dtype=float), rtol=1e-9, atol=1e-9,
+                           equal_nan=False):
+            raise RuntimeError("the lab path on the record's own megamat means does not return the input of record")
+    wt = pd.read_csv(H.shared_dir() / 'data' / WINDOWS_DATA / 'window_tables.csv')
+    fm = window_fly_means(wt, 'orn', window, flies)
+    out, _ = lab_path(fm, {f: v for f, v in sc.items() if f in set(flies)}, mdl['coef'], rec_in)
+    return out
+
+
+def window_dendrite_table(window: str, lock: Optional[Mapping] = None) -> pd.DataFrame:
+    """The imposed arm's dendrite table for a window (the rulings' imposed: its tables by the same rule; a lead): per
+    loader glomerulus and odor the mean over the dendrite flies that read the pair of each fly's mean over its read
+    repeats (noise units), a pair no fly reads keeping the record's value in the same unit (the flies' mean of the
+    lab's window); glomeruli x odors. Reads response values: refused before the lock allows the traces."""
+    require_traces_allowed(lock)
+    wt = pd.read_csv(H.shared_dir() / 'data' / WINDOWS_DATA / 'window_tables.csv')
+    return dendrite_table(wt, window)
+
+
+def dendrite_table(wt: pd.DataFrame, window: str) -> pd.DataFrame:
+    """`window_dendrite_table`'s rule on window tables `wt` (no gate): the read pairs' flies' mean, the lab window's
+    flies' mean where no fly reads a pair; glomeruli x odors."""
+    d = wt[wt.stage == 'pn_dendrite']
+    rec = d.groupby(['unit', 'odor']).lab.mean().unstack('odor')
+    win = window_fly_means(wt, 'pn_dendrite', window, unit='noise').groupby(['unit', 'odor']).value.mean()
+    out = rec.copy()
+    for (u, o), v in win.items():
+        out.loc[u, o] = v
+    return out
 
 
 class _PatchedInput:
@@ -1874,8 +2338,9 @@ def run_read(row: Mapping, orn: Optional[pd.DataFrame]) -> dict:
     from experiments import E195_apl_drive_stages as E195
     M = E195.M
     if bool(row.get('imposed')):
-        raise NotImplementedError("E142's imposed arm on the windows' dendrite tables is written when step 1 opens it "
-                                  "(OPEN_POINTS_LOCK 'imposed')")
+        raise NotImplementedError("E142's imposed arm: its window tables are `window_dendrite_table`'s, but its run "
+                                  "(A1's PN stage at E142's saved parameters with no new hold) is written when step "
+                                  "1 opens it (the rulings' imposed); its class is a lead and gives no (e) alone")
     t0 = time.time()
     base, wiring = str(row['base']), str(row['wiring'])
     with M._family_module():
@@ -2056,7 +2521,8 @@ def part_read(lane: str, reverse: bool = False, reclaim: bool = False,
 
 def step2_letter(classes: Mapping[str, Mapping]) -> dict:
     """(e) beside (OPEN_POINTS_LOCK 'step2_bases'): where either base's class is 'makes' or 'part', with the bases
-    named; a near-tie named; 'cls' the strongest of the bases' classes."""
+    named; a near-tie named; 'cls' the strongest of the bases' classes. Only BASES' classes count: the imposed arm's is
+    a lead beside and gives no (e) alone (the rulings' imposed)."""
     order = ('makes', 'part', 'near_tie', 'none')
     cls = min((c['cls'] for c in classes.values()), key=order.index) if classes else 'none'
     return dict(cls=cls, bases={b: c['cls'] for b, c in classes.items()},
@@ -2194,7 +2660,7 @@ OPEN_POINTS_LOCK: Tuple[dict, ...] = (
          why="the lab's path from dF/F to the model's input, with nothing fitted downstream"),
     dict(id='input_scale',
          point="the lab path's scaling of each fly ('to-avg-max' sets each fly's scale from its own maximum)",
-         chosen=("each fly's scale is the one its table of record gets (`scale_to_record`), applied unchanged to both "
+         chosen=("each fly's scale is the one its table of record gets (`record_scales`), applied unchanged to both "
                  "windows, and the call then made with scaling_method None"),
          why=("the path's own scaling, run on each window alone, would set each window's level again and remove a "
               "fall that is common to a fly's glomeruli")),
@@ -2328,13 +2794,221 @@ def lock_draft(inv: Optional[Mapping] = None) -> dict:
     return json.loads(json.dumps(_jsonable(rec)))
 
 
-def part_lock(log=print) -> dict:
-    """Writes the lock's draft to experiments/E196_lock.json and results/.../lock_draft.json (the same bytes); a draft
-    is rewritten freely until a planner's ruling makes it final."""
-    rec = lock_draft()
+# amendment a1 (the rulings, notes/E196_rulings.md): the lock's final form
+
+AMENDMENT_A1: Dict[str, str] = dict(
+    id='a1', time='2026-12-21 11:59',
+    planner='a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-21 11:42',
+    applied='by hal 2026-12-21 11:59, as returned',
+    note='notes/E196_rulings.md',
+    in_view=("step 0's times and counts (the inventory at 16f2df4, the lock draft at 04a8463 and ab65108) and the PID "
+             "line's flat reading (647f95f): times, counts and names only; no trace value and no response of these "
+             "recordings read"),
+    written="written from step 0's times and counts; no response value read",
+    reason=("the stop fired on a count of sample times, not on a response: no trace value had been read and the lock "
+            "was a draft; the rule guarded against samples that cannot be timed, and all 32 recordings are timed to "
+            "0.2 s; it failed on the entry's guess of 1.5 s volumes (the dendrite flies' are 1.66 s)"),
+    marking=("every letter and class is written 'under amendment a1', with '(z) under the entry's own stop rule' "
+             "beside"))
+
+A1_DEFINITIONS: Dict[str, str] = dict(
+    early=("the sample whose frame mid-time t after the valve's rise is 0.5 <= t < 1.25 s (`a1_samples`); a trial "
+           "holds at most one"),
+    late=("the sample with t >= 2.0 s whose whole frame ends by the valve's fall (t + half a frame period <= the "
+          "trial's valve-open time, as ThorSync's valve line measures it); none at or after the fall"),
+    repeat="a repeat is read where it holds both samples and its recording's times are known to 0.2 s",
+    pair="a fly's glomerulus-odor pair is read where two or more of its repeats are read",
+    fly="a fly is read where all its recordings' times are known to 0.2 s and 100 or more of its pairs are read",
+    readable="six ORN flies and five dendrite flies read (the entry's six and five)",
+    unread="unread repeats and pairs are left out of both windows (NaN)",
+    entry_beside=("the entry's first and second samples inside the pulse, on pairs with two inside on two or more "
+                  "repeats: beside, turning nothing"),
+    measures=("responders kept late over early and the form index (E179's reader) on a1's windows, all flies and each "
+              "half; each odor's late over early on the flies pooled, beside; no strength by odor by window and no "
+              "stage error by window"),
+    course=("every sample of every loader glomerulus by its time after the valve's rise; each responder's samples as "
+            "multiples of its pair's own lab-window response before binning"),
+    rise_guard=("on the responders' pooled course, the mean over 0.5 to 0.75 s at least 0.9 of the mean over 0.75 to "
+                "1.25 s, else 'not before the calyx' is not given at the stage (a near-tie)"),
+    identity=("per fly and table: exact (every entry within 1e-6 dF/F), near (every entry found, Pearson r 0.99 or "
+              "more and the slope through the origin of ours on theirs 0.95 to 1.05; read and named) or not read; "
+              "(z) by the identity only where fewer than six ORN or five dendrite flies remain on their population "
+              "tables; the model input's table gates step 2's input alone"),
+    input_path=("each window's table from a1's read pairs: per fly the mean over a pair's read repeats, through the "
+                "lab's path at the fly's scale of record, then the mean over the flies that read it; a pair no fly "
+                "reads keeps the record's value in both windows"),
+    imposed="E142's arm, its tables by the same rule (`window_dendrite_table`): a lead beside, no (e) alone")
+
+_STANDS = 'stands as drafted'
+RULINGS_A1: Tuple[dict, ...] = (
+    dict(id='stop_z', group='section 1',
+         ruling=("(z) is the verdict under the entry's own rule, and the entry does not end there: it goes on under "
+                 "amendment a1. The rule asked two samples inside the valve's 3 s on every glomerulus-trial; 8 of 9 "
+                 "ORN flies have them (6 needed) and 0 of 7 dendrite flies (5 needed). That verdict stays on record "
+                 "beside every letter. Early is the sample at 0.5 to 1.25 s after the valve opens; late is the sample "
+                 "from 2.0 s whose whole frame ends before the valve closes; a fly's glomerulus-odor pair is read "
+                 "where two or more repeats hold both; no sample after the valve closes is read as late, and there "
+                 "is no allowance. It gives no (e) from the imposed arm alone; no class or reading of record "
+                 "changes.")),
+    dict(id='windows', group='changed by a1',
+         ruling=("Early: the sample with frame mid-time 0.5 <= t < 1.25 s after the valve's rise. Late: the sample "
+                 "with t >= 2.0 s and t plus half a frame period <= the valve-open time. A trial holds at most one "
+                 "of each. Both stages use the same windows. The entry's first and second samples go beside, on "
+                 "pairs with two inside on two or more repeats, and turn nothing.")),
+    dict(id='every_glomerulus', group='changed by a1',
+         ruling=("A repeat is read where it holds both samples, and a pair where two or more repeats are read "
+                 "(E179's folds need two). Unread repeats and pairs are left out of both windows. The entry's strict "
+                 "and per-pair counts stay in the lock as its verdict.")),
+    dict(id='flies_read', group='changed by a1',
+         ruling=("A fly is read where its times are known to 0.2 s and 100 pairs or more are read. The floor was set "
+                 "with the counts in view: the fewest are 144 (dendrites) and 201 (ORN). The entry's six and five "
+                 "stand. If the code's count leaves fewer, (z) stands with no further ruling.")),
+    dict(id='measures', group='changed by a1 (not a listed point)',
+         ruling=("Strength by odor in each window, and megamat's stage error by window, are not read: a dendrite "
+                 "fly's odor holds 2 to 20 read pairs, on glomeruli that differ by odor. Each odor's late over early "
+                 "is read on the flies pooled, beside (46 to 82 fly-pairs an odor at the dendrites, 133 to 165 at "
+                 "the ORN terminals).")),
+    dict(id='in_pulse', group='made precise',
+         ruling=("Stands for the entry's count. No sample at or after the valve's fall is read as early or late in "
+                 "any reading. Those samples enter only the pooled course and the decay.")),
+    dict(id='identity_tolerance', group='made precise',
+         ruling=("Per fly and table, fixed before any identity is read, because the traces were extracted again in "
+                 "2026. Exact: every entry within 1e-6. Near: Pearson r of 0.99 or more and a slope through the "
+                 "origin of 0.95 to 1.05 over the fly's entries. A near fly is read and named. A fly that is neither "
+                 "is not read. (z) by the identity only where fewer than six ORN or five dendrite flies remain on "
+                 "their population tables. The model-input table gates step 2's input alone.")),
+    dict(id='classes', group='made precise',
+         ruling=("The edges stand at 0.84 and 0.90, on a1's windows. A rise guard: on the responders' pooled course, "
+                 "the mean over 0.5 to 0.75 s must be 0.9 or more of the mean over 0.75 to 1.25 s; where it is not, "
+                 "'not before the calyx' is not given at that stage and its class is a near-tie. 'Another form' is "
+                 "written with its case; where the plant is not named, it reads 'a fall before the calyx whose form "
+                 "these samples cannot name'.")),
+    dict(id='letter', group='made precise',
+         ruling=("As drafted, with (z) as a1 and the identity rule give it. Every letter and class is written "
+                 "'under amendment a1', with '(z) under the entry's own rule' beside.")),
+    dict(id='course_and_decay', group='made precise',
+         ruling=("Beside. Every sample of every loader glomerulus enters by its time. Each responder's samples are "
+                 "multiples of its own lab-window response before binning, since a bin holds only a few planes' "
+                 "glomeruli at the dendrite flies.")),
+    dict(id='input_path', group='made precise',
+         ruling=("Each window's table comes from a1's read pairs: per fly the mean over a pair's read repeats, "
+                 "through the lab's path, then the mean over the flies that read it. A pair no fly reads keeps the "
+                 "record's value in both windows (11 of the ORN flies' 646; toward no difference).")),
+    dict(id='imposed', group='made precise',
+         ruling=("Stands as gated, its tables by the same rule. 59 of the dendrites' 493 pairs are read in no fly "
+                 "and 127 in one, so its class is a lead beside and gives no (e) alone.")),
+    *(dict(id=i, group=_STANDS, ruling='Stands as drafted.') for i in (
+        'recordings', 'sample_time', 'known_to', 'identity_tables', 'noise_unit', 'resampling', 'planted_size',
+        'input_scale', 'no_hold', 'step2_class', 'step2_bases')),
+    dict(id='odor_lag', group=_STANDS,
+         ruling="The valve times the pulse and no lag is assumed. The PID's flat reading stays as information."),
+    dict(id='halves', group=_STANDS,
+         ruling=("E136's halves of the flies read: the ORN flies' 4 and 5, the dendrites' 3 and 4, as the lock lists "
+                 "them.")),
+    dict(id='planted_time', group=_STANDS,
+         ruling="On a1's samples: each plant at its own sample's time, through the read pairs and repeats."),
+    dict(id='traces', group=_STANDS,
+         ruling="Tom's word is recorded in the lock before any part past step 0 runs."),
+    dict(id='downstream_a1', group='beside, new',
+         ruling=("The boutons' and claws' responders kept in a1's windows (E173's frames at 0.6 to 1.2 s against its "
+                 "late window), where E173's per-frame reader returns it unchanged. It is a description; the edges "
+                 "stay."),
+         code="not written in this script (no part reads it yet)"),
+)
+
+
+def rulings_a1() -> List[dict]:
+    """The rulings in place of the open points: per point its group, the ruling and, where the draft had one, the
+    drafted point and choice. Raises where a drafted open point has no ruling."""
+    drafted = {p['id']: p for p in (*OPEN_POINTS, *OPEN_POINTS_LOCK)}
+    ruled = {r['id'] for r in RULINGS_A1}
+    missing = sorted(set(drafted) - ruled)
+    if missing:
+        raise RuntimeError(f'open points without a ruling: {missing}')
+    out = []
+    for r in RULINGS_A1:
+        d = drafted.get(r['id'])
+        out.append(dict(r, **({'drafted_point': d.get('point'), 'drafted': d.get('chosen')} if d else {})))
+    return out
+
+
+def lock_final(inv: Optional[Mapping] = None) -> dict:
+    """The final lock under amendment a1: the draft's definitions, classes, seeds, identity tables and step 2, with
+    status 'locked', the amendment's block, both rules with both verdicts (the entry's, under which the entry ends at
+    (z), and a1's), the flies read under a1 with their halves, the rulings in place of the open points, a1's
+    constants, 'traces_allowed' false (Tom's word is recorded later by `allow_traces`) and its sha256 (E168's rule,
+    `lock_sha`)."""
+    inv = _read_json(results_dir() / 'inventory.json') if inv is None else dict(inv)
+    if 'verdict_a1' not in inv:
+        raise RuntimeError("inventory.json has no a1 verdict: run --part inventory at this commit first")
+    rec = lock_draft(inv)
+    for k in ('open_points_step0', 'open_points'):
+        rec.pop(k)
+    fl = pd.read_csv(results_dir() / 'inventory_flies.csv')
+    read = {s: sorted(fl[(fl.stage == s) & fl.a1_readable.astype(bool)].fly.astype(str)) for s in STAGES}
+    rec.update(
+        status='locked', amendment_a1=dict(AMENDMENT_A1),
+        rules=dict(
+            entry=dict(definition=rec['definitions']['readable'], early_late=rec['definitions']['early_late'],
+                       verdict=inv['verdict'], words=ENTRY_RULE_WORDS,
+                       outcome='z' if not inv['verdict'].get('readable') else None),
+            a1=dict(definitions=A1_DEFINITIONS, verdict=inv['verdict_a1'], summary=(inv.get('summary') or {}).get('a1'),
+                    outcome=None if inv['verdict_a1'].get('readable') else 'z')),
+        a1=dict(early_s=list(A1_EARLY_S), late_from_s=A1_LATE_FROM_S, min_repeats=A1_MIN_REPEATS,
+                min_pairs=A1_MIN_PAIRS, rise_guard=dict(first_s=list(RISE_GUARD_FIRST_S),
+                                                        second_s=list(RISE_GUARD_SECOND_S), min=RISE_GUARD_MIN),
+                identity=dict(exact_tol=IDENTITY_TOL, near_r=NEAR_R, near_slope=list(NEAR_SLOPE),
+                              population_tables=POPULATION_TABLE, read_tiers=list(READ_TIERS)),
+                other_form_not_named=OTHER_FORM_NOT_NAMED),
+        flies_read_a1={s: dict(flies=read[s], halves=stage_halves(read[s])) for s in STAGES},
+        rulings=rulings_a1(), under='amendment a1', time=_now(), host=_host())
+    rec['definitions'] = dict(rec['definitions'], a1=A1_DEFINITIONS)
+    rec = json.loads(json.dumps(_jsonable(rec)))
+    rec['sha256'] = lock_sha(rec)
+    return rec
+
+
+def _write_lock(rec: Mapping) -> str:
+    """Writes `rec` to experiments/E196_lock.json and results/.../lock.json, the same bytes."""
+    txt = json.dumps(rec, indent=1) + '\n'
+    LOCK_COPY.write_text(txt)
+    (results_dir() / LOCK_NAME).write_text(txt)
+    return txt
+
+
+def allow_traces(words: str, when: str, recorded_by: Optional[str] = None, log=print) -> dict:
+    """Records Tom's word that the queue may read his megamat ORN and PN-dendrite traces in the final lock
+    ('traces_allowed': allowed, his words, when, who recorded them), keeps the sha256 before it
+    ('sha256_before_traces') and writes both copies with the new sha256. Refused on a draft, or with no words."""
+    rec = _read_json(LOCK_COPY)
+    if rec.get('status') != 'locked':
+        raise PermissionError(f'{LOCK_COPY.name} is not final: the rulings come first')
+    if not str(words).strip() or not str(when).strip():
+        raise ValueError("Tom's words and their time are both needed")
+    rec = dict(rec, sha256_before_traces=rec.get('sha256'),
+               traces_allowed=dict(allowed=True, words=str(words), when=str(when),
+                                   recorded_by=recorded_by or f'{_host()} {_now()}'))
+    rec['sha256'] = lock_sha(rec)
+    _write_lock(rec)
+    log(f"recorded Tom's word in {LOCK_COPY.name} (sha256 {rec['sha256'][:12]}); commit it before any part past "
+        "step 0 runs")
+    return rec
+
+
+def part_lock(log=print, final: bool = False) -> dict:
+    """Writes the lock's draft to experiments/E196_lock.json and results/.../lock_draft.json (the same bytes), or with
+    `final` the final lock under amendment a1 (`lock_final`) to experiments/E196_lock.json and results/.../lock.json.
+    A final lock is not rewritten (Tom's word is added by `allow_traces`)."""
     old = _read_json(LOCK_COPY)
     if old.get('status') == 'locked':
         raise PermissionError(f'{LOCK_COPY.name} is final: it is not rewritten')
+    if final:
+        rec = lock_final()
+        _write_lock(rec)
+        log(f"wrote the final lock {LOCK_COPY} under amendment a1 ({len(rec['rulings'])} rulings, sha256 "
+            f"{rec['sha256'][:12]}); traces_allowed false until Tom's word is recorded")
+        return rec
+    rec = lock_draft()
     txt = json.dumps(rec, indent=1) + '\n'
     LOCK_COPY.write_text(txt)
     (results_dir() / 'lock_draft.json').write_text(txt)
@@ -2345,14 +3019,25 @@ def part_lock(log=print) -> dict:
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--part', required=True,
-                    choices=('inventory', 'odor_lag', 'lock', 'identity', 'windows', 'planted', 'score', 'plan',
-                             'list', 'read', 'step2'))
+                    choices=('inventory', 'odor_lag', 'lock', 'allow_traces', 'identity', 'windows', 'planted',
+                             'score', 'plan', 'list', 'read', 'step2'))
     ap.add_argument('--lane', default=None)
     ap.add_argument('--reverse', action='store_true')
     ap.add_argument('--reclaim', action='store_true')
     ap.add_argument('--max-rss-gb', type=float, default=DEFAULT_MAX_RSS_GB)
+    ap.add_argument('--final', action='store_true', help='with --part lock: the final lock under amendment a1')
+    ap.add_argument('--words', default=None, help="with --part allow_traces: Tom's words, as he gave them")
+    ap.add_argument('--when', default=None, help='with --part allow_traces: when he gave them')
     a = ap.parse_args(argv)
     log = lambda m: print(m, flush=True)
+    if a.part == 'lock':
+        part_lock(log=log, final=a.final)
+        return
+    if a.part == 'allow_traces':
+        if not a.words or not a.when:
+            raise SystemExit('--words and --when are required')
+        allow_traces(a.words, a.when, log=log)
+        return
     if a.part == 'read':
         if not a.lane:
             raise SystemExit('--lane is required')

@@ -1,8 +1,9 @@
 """Tests of experiments/E196_input_pulse_windows.py (E196, the megamat ORN terminals and PN dendrites over the pulse)
 on synthetic timings, traces and tables: the planes' sample times, the samples inside the pulse, "readable" (strict and
-per pair), the lab's window and the identity, the gate on the traces, the early and late samples and their noise unit,
-planted forms through the samples' own times, the classes and the letter, step 2's reads, input scaling, combined runs
-and classes, and the lock's draft. No trace, no shared data and no saved run is read."""
+per pair), amendment a1's windows, pair rule, flies and coverage, the lab's window and the identity's tiers, the gate on
+the traces, the early and late samples and their noise unit, the pooled course and the rise guard, planted forms through
+the samples' own times, the classes and the letter under a1, step 2's reads, the lab's input path, combined runs and
+classes, and the lock's draft and final form. No trace, no shared data and no saved run is read."""
 import dataclasses
 import json
 
@@ -203,12 +204,186 @@ def test_traces_refused_before_the_lock(tmp_path, monkeypatch):
         M.part_read('t-1', log=lambda m: None)
     with pytest.raises(M.TracesNotAllowed):
         M.load_trace('2023-05-10/1', 'megamat1')
+    def signed(**kw):
+        d = dict(status='locked', **kw)
+        return dict(d, sha256=M.lock_sha(d))
     with pytest.raises(M.TracesNotAllowed):
-        M.require_traces_allowed(dict(status='locked', traces_allowed=dict(allowed=False)))
-    assert M.require_traces_allowed(dict(status='locked', traces_allowed=dict(allowed=True)))['status'] == 'locked'
-    # the committed lock is a draft
+        M.require_traces_allowed(signed(traces_allowed=dict(allowed=False)))
+    assert M.require_traces_allowed(signed(traces_allowed=dict(allowed=True)))['status'] == 'locked'
+    # a lock whose contents changed after it was signed
+    changed = dict(signed(traces_allowed=dict(allowed=False)), traces_allowed=dict(allowed=True))
+    with pytest.raises(M.TracesNotAllowed, match='sha256'):
+        M.require_traces_allowed(changed)
+    # the committed lock does not allow the traces
     with pytest.raises(M.TracesNotAllowed):
         M.require_traces_allowed(json.loads((M.H.HERE / 'experiments' / 'E196_lock.json').read_text()))
+
+
+# ---------------------------------------------------------------------------
+# amendment a1: windows by time, the pair rule, the flies read, the identity's tiers
+
+def _a1_brute(t, open_s, fp):
+    """a1's samples found by looping over every sample (independent of `a1_samples`)."""
+    early = late = None
+    for k, x in enumerate(t):
+        if early is None and 0.5 <= x < 1.25:
+            early = k
+        if late is None and x >= 2.0 and x + fp / 2 <= open_s and x < open_s:
+            late = k
+    return early, late
+
+
+def test_a1_read_set_at_one_phase_of_a_one_and_two_thirds_second_volume():
+    # the dendrite flies' scan: 9 planes and a flyback, 1.662 s volumes; every trial starts at the same phase
+    fp, planes = 0.16622, 9
+    volume = (planes + 1) * fp
+    vt = np.arange(300) * volume
+    pt = M.plane_sample_times(vt, fp, planes, 1)
+    phase = 0.37
+    bounding, on = [], []
+    for i in range(6):
+        s0 = 12 * i
+        on.append(vt[s0 + 4] + phase - volume / 2)
+        bounding.append((s0, s0 + 4, s0 + 10))
+    rois = pd.DataFrame(dict(roi=[f'g{z}' for z in range(planes)], z=range(planes), row_centroid=np.nan, n_rows=128))
+    s = M.sample_rows('f/1', 'pn_dendrite', 'megamat1', _trials(bounding, ['2h'] * 3 + ['IaA'] * 3), on, [2.995] * 6,
+                      pt, fp, rois)
+    want = set()
+    for z in range(planes):
+        t = pt[bounding[0][0]:bounding[0][2] + 1, z] - on[0]
+        e, l_ = _a1_brute(t, 2.995, fp)
+        if e is not None and l_ is not None:
+            want.add(f'g{z}')
+    got = set(s[s.a1_read].roi)
+    assert got == want and 0 < len(want) < planes
+    # at one phase each plane is read on every trial or on none, so a pair is read on all three repeats or on none
+    per = s.groupby(['roi', 'odor']).a1_read.sum()
+    assert set(per) <= {0, 3}
+    # the read samples lie in a1's windows, the late one's whole frame before the valve's fall
+    r = s[s.a1_read]
+    assert ((r.a1_t_early >= 0.5) & (r.a1_t_early < 1.25)).all()
+    assert ((r.a1_t_late >= 2.0) & (r.a1_t_late + fp / 2 <= 2.995)).all()
+    assert (r.a1_t_late - r.a1_t_early).round(6).isin([round(volume, 6)]).all()
+
+
+def test_a1_samples_edges_and_none_after_the_fall():
+    fp, op = 0.16622, 2.995
+    # 0.01 s after the valve's fall is never late, nor is a frame that ends after it
+    assert M.a1_samples(np.array([0.8, op + 0.01]), op, fp) == (0, -1)
+    assert M.a1_samples(np.array([0.8, op - fp / 2 + 0.001]), op, fp) == (0, -1)
+    assert M.a1_samples(np.array([0.8, op - fp / 2]), op, fp) == (0, 1)
+    # early is 0.5 <= t < 1.25, late from 2.0
+    assert M.a1_samples(np.array([0.4999, 2.0]), op, fp) == (-1, 1)
+    assert M.a1_samples(np.array([0.5, 1.9999]), op, fp) == (0, -1)
+    assert M.a1_samples(np.array([1.25, 2.4]), op, fp) == (-1, 1)
+    # over random volumes and phases: never a late sample at or after the fall, and as the brute force finds
+    rng = np.random.default_rng(0)
+    for _ in range(500):
+        vol = rng.uniform(1.3, 1.7)
+        t = rng.uniform(-vol, 0) + np.arange(6) * vol
+        o = rng.uniform(2.5, 3.1)
+        e, l_ = M.a1_samples(t, o, fp)
+        be, bl = _a1_brute(t, o, fp)
+        assert (e, l_) == (-1 if be is None else be, -1 if bl is None else bl)
+        if l_ >= 0:
+            assert t[l_] < o
+
+
+def _a1_samples_table(read):
+    """Sample rows of one fly, recording 'r', ROIs x odors x 3 repeats; `read[(roi, odor)]` the repeats read."""
+    rows, t = [], 0
+    for o in ('2h', 'IaA'):
+        for rep in range(3):
+            for u in ('DL5', 'VM2', 'DA1'):
+                rows.append(dict(stage='orn', fly='f', recording='r', roi=u, plane=1, trial=t, odor=o,
+                                 a1_read=rep < read.get((u, o), 0), n_in_pulse=2))
+            t += 1
+    return pd.DataFrame(rows)
+
+
+def test_pair_rule_at_one_two_and_three_repeats():
+    smp = _a1_samples_table({('DL5', '2h'): 1, ('VM2', '2h'): 2, ('DA1', '2h'): 3, ('DL5', 'IaA'): 2})
+    pr = M.pair_reads(smp, ['DL5', 'VM2', 'DA1'], ['2h', 'IaA'], dict(r=True)).set_index(['unit', 'odor'])
+    assert pr.loc[('DL5', '2h'), 'repeats_read'] == 1 and not pr.loc[('DL5', '2h'), 'read']
+    assert pr.loc[('VM2', '2h'), 'read'] and pr.loc[('DA1', '2h'), 'read'] and pr.loc[('DL5', 'IaA'), 'read']
+    assert not pr.loc[('VM2', 'IaA'), 'read'] and pr.loc[('VM2', 'IaA'), 'repeats_read'] == 0
+    # a recording whose times are not known reads nothing
+    assert not M.pair_reads(smp, ['DA1'], ['2h'], dict(r=False)).read.any()
+    # the fly: 3 of 6 pairs read; read only with 100 or more pairs and its times known
+    fa = M.fly_a1(smp, ['DL5', 'VM2', 'DA1'], ['2h', 'IaA'], dict(r=True))
+    assert (fa['a1_pairs'], fa['a1_pairs_read'], fa['a1_glomeruli_read']) == (6, 3, 3)
+    assert fa['a1_trials_both'] == 1 + 2 + 3 + 2 and not fa['a1_readable']
+    assert M.A1_MIN_PAIRS == 100 and M.A1_MIN_REPEATS == 2
+
+
+def test_pair_masks_leave_unread_repeats_and_pairs_out_of_both_windows():
+    long = pd.DataFrame(dict(fly='f', unit=['a'] * 3 + ['b'] * 3, odor='o', repeat=[0, 1, 2] * 2,
+                             a1_read=[True, True, False, True, False, False],
+                             entry_two=[True, False, False, True, True, True],
+                             early=1.0, late=2.0, early_dff=0.1, late_dff=0.2, t_early=0.8, t_late=2.4,
+                             entry_early=3.0, entry_late=4.0, entry_t_early=0.3, entry_t_late=1.9))
+    x = M.pair_masks(long)
+    a, b = x[x.unit == 'a'], x[x.unit == 'b']
+    # pair a: two repeats read, the third NaN in both windows; pair b: one repeat read, so not read at all
+    assert list(a.early.isna()) == [False, False, True] and list(a.late.isna()) == [False, False, True]
+    assert a.pair_read.all() and not b.pair_read.any() and b[['early', 'late', 't_early', 't_late']].isna().all().all()
+    # the entry's windows beside, on pairs with two inside on two or more repeats
+    assert not a.entry_pair.any() and a.entry_early.isna().all()
+    assert b.entry_pair.all() and b.entry_early.notna().all()
+
+
+def test_readable_a1_and_coverage():
+    rows = []
+    for s, n, ok in (('orn', 9, 6), ('pn_dendrite', 7, 5)):
+        for i in range(n):
+            rows.append(dict(stage=s, fly=f'{s}{i}', a1_readable=i < ok, a1_pairs_read=150 if i < ok else 50,
+                             a1_pairs=500))
+    fl = pd.DataFrame(rows)
+    v = M.readable_a1(fl)
+    assert v['readable'] and v['readable_flies'] == dict(orn=6, pn_dendrite=5)
+    assert v['pairs']['orn'] == dict(read=6 * 150 + 3 * 50, of=9 * 500)
+    fl.loc[fl.fly == 'pn_dendrite0', 'a1_readable'] = False
+    assert not M.readable_a1(fl)['readable']
+    pairs = pd.DataFrame(dict(stage='pn_dendrite', fly=['a', 'a', 'b', 'b'], unit=['DL5', 'VM2', 'DL5', 'VM2'],
+                              odor=['2h', '2h', '2h', 'IaA'], plane=[1, 3, 2, 3], read=[True, False, True, False]))
+    c = M.a1_coverage(pairs).set_index(['level', 'key'])
+    assert c.loc[('glomerulus', 'DL5'), 'pairs_read'] == 2 and c.loc[('glomerulus', 'DL5'), 'flies_reading'] == 2
+    assert c.loc[('glomerulus', 'VM2'), 'share_read'] == 0 and c.loc[('glomerulus', 'VM2'), 'flies_reading'] == 0
+    assert c.loc[('plane', '3'), 'pairs'] == 2 and c.loc[('odor', '2h'), 'pairs_read'] == 2
+
+
+def test_identity_tiers_exact_near_and_not_read():
+    rng = np.random.default_rng(0)
+    rows = []
+    for fly in ('exact', 'near', 'slope', 'noisy', 'missing'):
+        for u in range(10):
+            for o in range(17):
+                rows.append(dict(fly=fly, unit=f'g{u}', odor=f'o{o}', repeat=0, value=rng.lognormal(-1, 1)))
+    theirs = pd.DataFrame(rows)
+    ours = theirs.copy()
+    f = ours.fly
+    ours.loc[f == 'exact', 'value'] += 1e-8
+    ours.loc[f == 'near', 'value'] *= 1.03
+    ours.loc[f == 'slope', 'value'] *= 1.10
+    ours.loc[f == 'noisy', 'value'] += rng.normal(0, 0.5, (f == 'noisy').sum())
+    ours = ours[~((ours.fly == 'missing') & (ours.unit == 'g0') & (ours.odor == 'o0'))]
+    t = M.identity_tiers(ours, theirs).set_index('fly')
+    assert t.loc['exact', 'tier'] == 'exact'
+    assert t.loc['near', 'tier'] == 'near' and t.loc['near', 'slope'] == pytest.approx(1.03)
+    assert t.loc['slope', 'tier'] == 'not read' and t.loc['slope', 'r'] == pytest.approx(1.0)
+    assert t.loc['noisy', 'tier'] == 'not read' and t.loc['noisy', 'r'] < M.NEAR_R
+    assert t.loc['missing', 'tier'] == 'not read' and t.loc['missing', 'n_found'] == 169
+    # (z) by the identity only where too few flies remain on the population tables
+    tiers = {'orn_population': pd.DataFrame(dict(fly=[f'o{i}' for i in range(9)], tier=['exact'] * 5 + ['near'] +
+                                                 ['not read'] * 3)),
+             'pn_dendrite_population': pd.DataFrame(dict(fly=[f'd{i}' for i in range(7)], tier=['exact'] * 7))}
+    read = dict(orn=[f'o{i}' for i in range(9)], pn_dendrite=[f'd{i}' for i in range(7)])
+    z = M.identity_z(tiers, read)
+    assert not z['z'] and len(z['flies_left']['orn']) == 6
+    tiers['orn_population'].loc[0, 'tier'] = 'not read'
+    assert M.identity_z(tiers, read)['z']
+    # a fly the identity leaves but a1 does not read is not counted
+    assert M.identity_z(tiers, dict(orn=['o1'], pn_dendrite=read['pn_dendrite']))['flies_left']['orn'] == ['o1']
 
 
 # ---------------------------------------------------------------------------
@@ -254,7 +429,140 @@ def _flies(n_flies=8, n_units=30, n_odors=17, form='scaling', size=0.7, noise=0.
     return wins, truths
 
 
-def test_kept_and_strength_by_odor():
+def test_stage_windows_on_a_planted_recording(tmp_path, monkeypatch):
+    # one fly, one recording of 1.662 s volumes, 2 odors x 3 repeats at one phase, 9 ROIs (one per plane); the trace is
+    # planted: 100 before the odor, 100 + 10 x (the ROI's index + 1) x (1 + volume index in the trial) after it
+    import types
+    fp, planes = 0.16622, 9
+    volume = (planes + 1) * fp
+    n_vol = 80
+    vt = np.arange(n_vol) * volume
+    pt = M.plane_sample_times(vt, fp, planes, 1)
+    rois = [f'g{z}' for z in range(planes)]
+    bounding, on, odors = [], [], ['2h'] * 3 + ['IaA'] * 3
+    for i in range(6):
+        s0 = 12 * i
+        on.append(vt[s0 + 4] + 0.37 - volume / 2)
+        bounding.append((s0, s0 + 4, s0 + 10))
+    F = np.full((n_vol, planes), 100.0)
+    for s0, o, e in bounding:
+        for k, v in enumerate(range(o, e + 1)):
+            F[v] = 100.0 + 10.0 * (np.arange(planes) + 1) * (1 + k)
+    F += np.random.default_rng(0).normal(0, 0.5, F.shape)
+    trials = _trials(bounding, odors)
+    rz = pd.DataFrame(dict(roi=rois, z=range(planes), row_centroid=np.nan, n_rows=128))
+    inv = M.sample_rows('f/1', 'orn', 'r', trials, on, [2.995] * 6, pt, fp, rz)
+    d = dict(allowed=True)
+    lock = dict(status='locked', traces_allowed=d)
+    lock['sha256'] = M.lock_sha(lock)
+    monkeypatch.setattr(M, 'read_flies', lambda stage: ['f/1'])
+    monkeypatch.setattr(M, 'recordings', lambda fly: ['r'])
+    monkeypatch.setattr(M, 'analysis_dir', lambda fly, rec: tmp_path)
+    monkeypatch.setattr(M, 'raw_dir', lambda fly, rec=None: tmp_path)
+    monkeypatch.setattr(M, 'load_trace', lambda fly, rec, lk: pd.DataFrame(F, columns=rois))
+    monkeypatch.setattr(M, 'cached_trials', lambda ad: trials)
+    monkeypatch.setattr(M, 'cached_bounding', lambda ad: bounding)
+    monkeypatch.setattr(M, 'recording_timing', lambda fly, rec: dict(
+        volume_times=list(vt), frame_period_s=fp, valve=dict(onset_s=on, open_s=[2.995] * 6)))
+    monkeypatch.setattr(M, 'acquisition', lambda path: dict(planes=planes, flyback=1))
+    monkeypatch.setattr(M, 'recording_rois', lambda ad: rz[['roi', 'z']])
+    monkeypatch.setattr(M, 'loader_units', lambda stage: {'f/1': rois})
+    monkeypatch.setattr(M, '_D', lambda: types.SimpleNamespace(MEGAMAT_ODORS=['2h', 'IaA']))
+    sw = M.stage_windows('orn', lock, inv)
+    long, course = sw['long'], sw['course']
+    read = set(inv[inv.a1_read].roi)
+    assert 0 < len(read) < planes
+    # a1's samples on the read ROIs, NaN on the others in both windows
+    assert set(long[long.pair_read].unit) == read and long[~long.pair_read][['early', 'late']].isna().all().all()
+    # the early and late samples are the planted volumes: dF/F = 0.1 x (index + 1) x (1 + volumes after the first odor)
+    x = long[long.pair_read].merge(inv[['trial', 'roi', 'a1_early_volume', 'a1_late_volume']],
+                                   left_on=['trial', 'unit'], right_on=['trial', 'roi'])
+    first = x.trial.map(dict(enumerate(b[1] for b in bounding)))
+    idx = x.unit.str[1:].astype(int) + 1
+    assert np.allclose(x.early_dff, 0.1 * idx * (1 + x.a1_early_volume - first), atol=0.02)
+    assert np.allclose(x.late_dff, 0.1 * idx * (1 + x.a1_late_volume - first), atol=0.02)
+    assert (x.a1_late_volume - x.a1_early_volume == 1).all()
+    # the windows per fly: repeats x units x odors
+    assert sw['wins']['f/1']['early'].shape == (3, planes, 2)
+    # the course holds every sample of every glomerulus by its time; responders as multiples of the lab's window
+    assert len(course) == sum(e - s0 + 1 for s0, _, e in bounding) * planes
+    assert course.responder.all() and np.isfinite(course.value_rel).all()
+    c0 = course[(course.unit == 'g0') & (course.t > 0)]
+    assert c0.t_after_end.max() > 0 and (course.t < 0).any()
+
+
+def test_step1_parts_end_to_end_on_planted_recordings(tmp_path, monkeypatch):
+    # six ORN and five dendrite flies (one recording each, 17 odors x 3 repeats at random phases of a 1.662 s volume),
+    # every response planted to keep 0.7 of its level from the third volume on: windows, planted check and score run
+    import types
+    rng = np.random.default_rng(0)
+    fp, planes = 0.16622, 9
+    volume = (planes + 1) * fp
+    odors_all = [f'o{j}' for j in range(17)]
+    n_vol = 12 * 51 + 20
+    vt = np.arange(n_vol) * volume
+    pt = M.plane_sample_times(vt, fp, planes, 1)
+    rois = [f'g{z}' for z in range(planes)]
+    bounding, on, odors = [], [], []
+    for i, o in enumerate(np.repeat(odors_all, 3)):
+        s0 = 12 * i
+        on.append(vt[s0 + 4] + rng.uniform(0, volume) - volume / 2)
+        bounding.append((s0, s0 + 4, s0 + 10))
+        odors.append(o)
+    trials = _trials(bounding, odors)
+    rz = pd.DataFrame(dict(roi=rois, z=range(planes), row_centroid=np.nan, n_rows=128))
+    flies = {s: [f'{s[:3]}{i}/1' for i in range(M.MIN_READABLE_FLIES[s])] for s in M.STAGES}
+    inv, traces = [], {}
+    for st in M.STAGES:
+        for f in flies[st]:
+            inv.append(M.sample_rows(f, st, 'r', trials, on, [2.995] * len(trials), pt, fp, rz))
+            F = np.full((n_vol, planes), 100.0)
+            amp = rng.lognormal(0, 1, (len(odors_all), planes))
+            for (s0, o, e), od in zip(bounding, odors):
+                for k, v in enumerate(range(o, e + 1)):
+                    F[v] = 100.0 + 5 * amp[odors_all.index(od)] * (1.0 if k < 2 else 0.7)
+            traces[f] = F + rng.normal(0, 0.5, F.shape)
+    res = tmp_path / 'res'
+    res.mkdir()
+    pd.concat(inv, ignore_index=True).to_csv(res / 'inventory_samples.csv', index=False)
+    lock = dict(status='locked', traces_allowed=dict(allowed=True))
+    lock['sha256'] = M.lock_sha(lock)
+    orig = M.require_traces_allowed
+    monkeypatch.setattr(M, 'require_traces_allowed', lambda lk=None: orig(lock))
+    monkeypatch.setitem(M.DIRS, 'results', res)
+    monkeypatch.setattr(M.H, 'shared_dir', lambda: tmp_path)
+    monkeypatch.setattr(M, 'read_flies', lambda stage, column=None, identity=None: flies[stage])
+    monkeypatch.setattr(M, 'recordings', lambda fly: ['r'])
+    monkeypatch.setattr(M, 'analysis_dir', lambda fly, rec: tmp_path)
+    monkeypatch.setattr(M, 'raw_dir', lambda fly, rec=None: tmp_path)
+    monkeypatch.setattr(M, 'load_trace', lambda fly, rec, lk: pd.DataFrame(traces[fly], columns=rois))
+    monkeypatch.setattr(M, 'cached_trials', lambda ad: trials)
+    monkeypatch.setattr(M, 'cached_bounding', lambda ad: bounding)
+    monkeypatch.setattr(M, 'recording_timing', lambda fly, rec: dict(
+        volume_times=list(vt), frame_period_s=fp, valve=dict(onset_s=on, open_s=[2.995] * len(trials))))
+    monkeypatch.setattr(M, 'acquisition', lambda path: dict(planes=planes, flyback=1))
+    monkeypatch.setattr(M, 'recording_rois', lambda ad: rz[['roi', 'z']])
+    monkeypatch.setattr(M, 'loader_units', lambda stage: {f: rois for f in flies[stage]})
+    monkeypatch.setattr(M, '_D', lambda: types.SimpleNamespace(MEGAMAT_ODORS=odors_all))
+    w = M.part_windows(log=lambda m: None)
+    for st in M.STAGES:
+        assert w[st]['rise_guard']['ok'] and w[st]['pairs_read'] > 0 and 'entry_windows' in w[st]
+        assert 'strength' not in json.dumps(w[st])
+    wt = pd.read_csv(tmp_path / 'data' / M.WINDOWS_DATA / 'window_tables.csv')
+    assert wt[~wt.pair_read][['early', 'late']].isna().all().all()
+    assert set(pd.read_csv(res / 'windows_course.csv').set) == {'all', 'responders'}
+    M.part_planted(log=lambda m: None)
+    M._write_json(res / 'identity.json', dict(z=False))
+    M._write_json(res / 'inventory.json', dict(verdict_a1=dict(readable=True)))
+    sc = M.part_score(log=lambda m: None)
+    assert sc['under'] == 'amendment a1' and sc['outcome']['text'].startswith('Under amendment a1')
+    assert all(c['written'].startswith('under amendment a1') for c in sc['classes'].values())
+    # the identity leaves too few flies: (z) under a1
+    M._write_json(res / 'identity.json', dict(z=True))
+    assert M.part_score(log=lambda m: None)['outcome']['letter'] == 'z'
+
+
+def test_kept_and_odor_pooled(monkeypatch, tmp_path):
     wins, _ = _flies(n_flies=4, form='subtraction', size=1.5)
     flies = sorted(wins)
     k = M.kept(wins, flies)
@@ -262,8 +570,16 @@ def test_kept_and_strength_by_odor():
     draws = np.random.default_rng(0).integers(0, 4, size=(50, 4))
     kd = M.kept(wins, flies, draws)
     assert kd['lo'] <= kd['late_over_early'] <= kd['hi']
-    s = M.strength_by_odor(wins, flies, [f'o{j}' for j in range(17)], 'early')
-    assert s.mean() == pytest.approx(1.0, abs=0.05)
+    assert not hasattr(M, 'strength_by_odor')   # not read under a1
+    # each odor's late over early on the flies pooled: only the read pairs count
+    monkeypatch.setattr(M.H, 'shared_dir', lambda: tmp_path)
+    long = pd.DataFrame(dict(fly=['a', 'a', 'b', 'b', 'b', 'b'], unit=['x', 'x', 'x', 'x', 'y', 'y'],
+                             odor=['o', 'o', 'o', 'o', 'o', 'o'], early=[3.0, 3.0, 3.0, 3.0, 3.0, 3.0],
+                             late=[3.0, 3.0, 1.0, 1.0, 9.0, 9.0], pair_read=[True, True, True, True, False, False]))
+    o = M.odor_pooled(long, ['o', 'p']).set_index('odor')
+    assert o.loc['o', 'fly_pairs'] == 2 and o.loc['o', 'flies'] == 2
+    assert o.loc['o', 'rate_early'] == 1.0 and o.loc['o', 'late_over_early'] == pytest.approx(0.5)
+    assert o.loc['p', 'fly_pairs'] == 0 and np.isnan(o.loc['p', 'late_over_early'])
 
 
 def test_stage_class_edges():
@@ -275,6 +591,35 @@ def test_stage_class_edges():
     assert M.stage_class(h(0.7, 0.87), h(1.3, 1.2), True)['cls'] == 'near_tie'
     assert M.stage_class(h(0.7, 0.8), h(1.3, 0.9), True)['cls'] == 'near_tie'
     assert M.stage_class(h(0.7, np.nan), h(1.3, 1.2), True)['cls'] == 'not_read'
+    # under amendment a1: every class says so; "another form" carries its case
+    for c in (M.stage_class(h(0.7, 0.8), h(1.3, 1.2), True), M.stage_class(h(0.95, 0.9), h(1.3, 0.8), False)):
+        assert c['written'].startswith('under amendment a1: ')
+    o = M.stage_class(h(0.7, 0.8), h(1.3, 1.2), False)
+    assert o['case'] == 'index over 1, not named' and M.OTHER_FORM_NOT_NAMED in o['written']
+    u = M.stage_class(h(0.7, 0.8), h(0.8, 0.9), False, named_under_1=True)
+    assert u['cls'] == 'other_form' and u['case'] == 'index under 1' and M.OTHER_FORM_NOT_NAMED not in u['written']
+    assert M.OTHER_FORM_NOT_NAMED in M.stage_class(h(0.7, 0.8), h(0.8, 0.9), False, named_under_1=False)['written']
+    # the rise guard: where it fails, "not before the calyx" is not given (a near-tie)
+    g = M.stage_class(h(0.95, 0.90), h(1.3, 0.8), False, rise_ok=False)
+    assert g['cls'] == 'near_tie' and g['case'] == 'the rise guard fails'
+    assert M.stage_class(h(0.7, 0.8), h(1.3, 1.2), True, rise_ok=False)['cls'] == 'made'
+
+
+def test_rise_guard_on_the_pooled_course():
+    rng = np.random.default_rng(0)
+    t = rng.uniform(0.5, 1.25, 4000)
+    fly = np.repeat(['a', 'b'], 2000)
+    risen = pd.DataFrame(dict(fly=fly, t=t, value=np.ones_like(t) + rng.normal(0, 0.01, t.size)))
+    r = M.rise_guard(risen)
+    assert r['ok'] and r['ratio'] == pytest.approx(1.0, abs=0.01) and r['flies'] == 2
+    # still rising: 0.5 to 0.75 s at half of 0.75 to 1.25 s
+    rising = risen.assign(value=np.where(t < 0.75, 0.5, 1.0))
+    r = M.rise_guard(rising)
+    assert not r['ok'] and r['ratio'] == pytest.approx(0.5)
+    # the edge: 0.9 of the second part passes
+    edge = risen.assign(value=np.where(t < 0.75, 0.9, 1.0))
+    assert M.rise_guard(edge)['ok']
+    assert M.rise_guard(risen[risen.t >= 0.75])['status'] == 'not read'
 
 
 def test_outcome_and_follows():
@@ -288,6 +633,13 @@ def test_outcome_and_follows():
     assert M.outcome(True, True, c('other_form'))['letter'] == 'd'
     nt = M.outcome(True, True, c('near_tie'))
     assert nt['letter'] is None and 'near_tie' in nt['text']
+    # every text under amendment a1, with the entry's (z) beside
+    for oc in (M.outcome(True, False, c('made')), M.outcome(True, True, c('made')), nt):
+        assert oc['text'].startswith('Under amendment a1: ') and oc['under'] == 'amendment a1'
+        assert "entry's own stop rule" in oc['entry_rule'] and '(z)' in oc['entry_rule']
+    d = M.outcome(True, True, {'pn_dendrite': dict(cls='other_form', case='index over 1, not named'),
+                               'orn': dict(cls='not_before')})
+    assert d['letter'] == 'd' and M.OTHER_FORM_NOT_NAMED in d['text']
     assert M.outcome(True, True, c('made'), dict(cls='part'))['beside'] == ['e']
     assert M.follows('a', [], True, False) == dict(step2=True, imposed=True)
     assert M.follows('c', ['b'], False, True) == dict(step2=True, imposed=False)
@@ -298,8 +650,14 @@ def test_course_decay_and_carry():
     rng = np.random.default_rng(0)
     t = rng.uniform(-1, 4, 4000)
     v = np.where(t >= 0, 3.0, 0.0) + rng.normal(0, 0.1, t.size)
-    smp = pd.DataFrame(dict(stage='orn', fly=np.repeat(['a', 'b'], 2000), t=t, value=v, responder=t > -0.5))
+    course = pd.DataFrame(dict(stage='orn', fly=np.repeat(['a', 'b'], 2000), unit='x', odor='o', t=t, t_after_end=t - 3,
+                               value_noise=v, value_rel=v / 3.0, responder=t > -0.5))
+    smp = M.course_sets(course)
+    assert set(smp.set) == {'all', 'responders'}
     c = M.pooled_course(smp)
+    r = c[(c.set == 'responders') & (c.n_samples > 0)]
+    # the responders as multiples of their own lab-window response
+    assert r[r.bin_lo >= 0]['mean'].mean() == pytest.approx(1.0, abs=0.02)
     a = c[(c.set == 'all') & (c.n_samples > 0)]
     assert a[a.bin_lo >= 0]['mean'].mean() == pytest.approx(3.0, abs=0.05)
     assert a[a.bin_hi <= 0]['mean'].abs().max() < 0.05
@@ -378,21 +736,47 @@ def test_planned_rows_and_budget():
     assert len({x['tag'] for x in ri}) == 18
 
 
-def test_scale_to_record_keeps_each_flys_record_scale():
-    cols = pd.MultiIndex.from_tuples([('d1', 1, 'A'), ('d1', 1, 'B'), ('d2', 1, 'A')], names=['date', 'fly_num', 'roi'])
-    rec = pd.DataFrame([[1.0, 2.0, -4.0], [0.5, 0.0, 1.0]], columns=cols)
-    win = rec * 0.5
-    out = M.scale_to_record(win, rec)
-    # fly maxima 2 and 4, their mean 3: factors 1.5 and 0.75, the same as the record's own
-    assert np.allclose(out.to_numpy(), win.to_numpy() * np.array([1.5, 1.5, 0.75]))
-    # the record scaled: each fly's largest absolute value the mean of the flies' (3)
-    r = np.abs(M.scale_to_record(rec, rec).to_numpy())
-    assert r[:, :2].max() == pytest.approx(3.0) and r[:, 2].max() == pytest.approx(3.0)
-    # a window's fall common to a fly's glomeruli survives (the path's own per-window scaling would undo it)
-    assert np.allclose(out.to_numpy(), 0.5 * M.scale_to_record(rec, rec).to_numpy())
-    # a fly the record lacks: NaN
-    other = pd.DataFrame([[1.0]], columns=pd.MultiIndex.from_tuples([('d3', 1, 'A')], names=cols.names))
-    assert np.isnan(M.scale_to_record(other, rec).to_numpy()).all()
+def test_lab_path_scales_averages_and_keeps_the_record():
+    # the record's own means: two flies, every panel; fly a's largest absolute value 2, fly b's 4 (on another panel)
+    record = pd.DataFrame(dict(fly=['a', 'a', 'b', 'b', 'b'], panel=['megamat', 'megamat', 'megamat', 'megamat', 'v2'],
+                               odor=['2h', '2h', '2h', 'IaA', 'x'], odor1=['2h @ -3', '2h @ -3', '2h @ -3', 'IaA @ -3',
+                                                                          'x @ -2'],
+                               unit=['D', 'DA2', 'D', 'D', 'D'], value=[1.0, -2.0, 0.5, 1.5, -4.0]))
+    sc = M.record_scales(record, avg_flymax=3.0)
+    assert sc['a'] == pytest.approx(1.5) and sc['b'] == pytest.approx(0.75)
+    cols = pd.MultiIndex.from_tuples([('megamat', '2h @ -3'), ('megamat', 'IaA @ -3')], names=['panel', 'odor'])
+    coef = 2.0
+    # the record's input, as the lab's path makes it: coef x scale x mean, averaged over the flies with the pair
+    rec_in = pd.DataFrame([[coef * (1.5 * 1.0 + 0.75 * 0.5) / 2, coef * 0.75 * 1.5],
+                           [coef * 1.5 * -2.0, -7.0]], index=pd.Index(['D', 'DA2'], name='glomerulus'), columns=cols)
+    own = record[record.panel == 'megamat'][['fly', 'unit', 'odor', 'value']]
+    got, m = M.lab_path(own, sc.to_dict(), coef, rec_in)
+    assert np.allclose(got.loc['D'].to_numpy(), rec_in.loc['D'].to_numpy())
+    assert got.loc['DA2', ('megamat', '2h @ -3')] == pytest.approx(rec_in.loc['DA2', ('megamat', '2h @ -3')])
+    # a pair no fly reads keeps the record's value
+    assert got.loc['DA2', ('megamat', 'IaA @ -3')] == -7.0
+    # a window at half the record in every pair of fly a and b: the fall passes into the input (the record's scale)
+    win = own.assign(value=own.value * 0.5)
+    w, _ = M.lab_path(win, sc.to_dict(), coef, rec_in)
+    assert w.loc['D', ('megamat', '2h @ -3')] == pytest.approx(0.5 * rec_in.loc['D', ('megamat', '2h @ -3')])
+    # a fly without a scale is left out; a pair read by one fly is that fly's
+    one = pd.DataFrame(dict(fly=['a', 'z'], unit=['D', 'D'], odor=['2h', '2h'], value=[1.0, 100.0]))
+    o, m = M.lab_path(one, sc.to_dict(), coef, rec_in)
+    assert o.loc['D', ('megamat', '2h @ -3')] == pytest.approx(coef * 1.5) and int(m.flies.iloc[0]) == 1
+
+
+def test_window_fly_means_and_dendrite_table():
+    wt = pd.DataFrame(dict(stage='pn_dendrite', fly=['a', 'b', 'a', 'b'], unit=['DL5', 'DL5', 'VM2', 'VM2'],
+                           odor='2h', early=[4.0, 2.0, np.nan, np.nan], late=[2.0, 1.0, np.nan, np.nan],
+                           early_dff=[0.4, 0.2, np.nan, np.nan], late_dff=[0.2, 0.1, np.nan, np.nan],
+                           lab=[5.0, 3.0, 6.0, 2.0], pair_read=[True, True, False, False]))
+    fm = M.window_fly_means(wt, 'pn_dendrite', 'early')
+    assert list(fm.value) == [0.4, 0.2]
+    assert list(M.window_fly_means(wt, 'pn_dendrite', 'late', flies=['b'], unit='noise').value) == [1.0]
+    t = M.dendrite_table(wt, 'early')
+    assert t.loc['DL5', '2h'] == pytest.approx(3.0)
+    # no fly reads VM2 with 2h: the record's value (the flies' mean of the lab's window), in the same unit
+    assert t.loc['VM2', '2h'] == pytest.approx(4.0)
 
 
 @dataclasses.dataclass
@@ -478,14 +862,69 @@ def test_lock_draft_and_part_lock(tmp_path, monkeypatch):
         M.part_lock(log=lambda m: None)
 
 
+def test_final_lock_under_a1_and_toms_word(tmp_path, monkeypatch):
+    monkeypatch.setitem(M.DIRS, 'results', tmp_path / 'res')
+    lock = tmp_path / 'E196_lock.json'
+    monkeypatch.setattr(M, 'LOCK_COPY', lock)
+    monkeypatch.setattr(M, 'loader_flies', lambda s: [f'{s}{i}' for i in range(M.N_LOADER_FLIES[s])])
+    monkeypatch.setattr(M, '_commits', lambda: dict(queue_commit='x'))
+    rows = [dict(stage=s, fly=f'{s}{i}', a1_readable=True) for s in M.STAGES for i in range(M.N_LOADER_FLIES[s])]
+    M.results_dir().mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(rows).to_csv(M.results_dir() / 'inventory_flies.csv', index=False)
+    inv = dict(files={}, verdict=dict(readable=False, readable_flies=dict(orn=8, pn_dendrite=0)), summary={},
+               time='t', host='h')
+    M._write_json(M.results_dir() / 'inventory.json', inv)
+    lock.write_text(json.dumps(dict(status='draft')))
+    with pytest.raises(RuntimeError, match='a1 verdict'):
+        M.part_lock(log=lambda m: None, final=True)
+    inv['verdict_a1'] = dict(readable=True, readable_flies=dict(orn=9, pn_dendrite=7))
+    M._write_json(M.results_dir() / 'inventory.json', inv)
+    rec = M.part_lock(log=lambda m: None, final=True)
+    assert rec['status'] == 'locked' and rec['traces_allowed']['allowed'] is False
+    assert rec['amendment_a1']['time'] == '2026-12-21 11:59' and 'claude-fable-5-2' in rec['amendment_a1']['planner']
+    assert 'no response value read' in rec['amendment_a1']['written']
+    # both rules with both verdicts
+    assert rec['rules']['entry']['outcome'] == 'z' and rec['rules']['entry']['verdict']['readable'] is False
+    assert rec['rules']['a1']['outcome'] is None and rec['rules']['a1']['verdict']['readable'] is True
+    # the rulings in place of the open points: every drafted point ruled
+    assert 'open_points' not in rec and 'open_points_step0' not in rec
+    ruled = {r['id'] for r in rec['rulings']}
+    assert {p['id'] for p in (*M.OPEN_POINTS, *M.OPEN_POINTS_LOCK)} <= ruled and 'measures' in ruled
+    assert rec['a1']['early_s'] == [0.5, 1.25] and rec['a1']['late_from_s'] == 2.0
+    assert rec['sha256'] == M.lock_sha(rec)
+    assert (M.results_dir() / M.LOCK_NAME).read_bytes() == lock.read_bytes()
+    # the final lock still refuses the traces; it is not rewritten
+    with pytest.raises(M.TracesNotAllowed):
+        M.require_traces_allowed(rec)
+    with pytest.raises(PermissionError):
+        M.part_lock(log=lambda m: None, final=True)
+    with pytest.raises(ValueError):
+        M.allow_traces('', 'now', log=lambda m: None)
+    # Tom's word, recorded: the gate opens on the lock as given (the committed-file checks are not run here)
+    a = M.allow_traces('yes, read them', '2026-12-21 13:00', recorded_by='hal test', log=lambda m: None)
+    assert a['sha256_before_traces'] == rec['sha256'] and a['sha256'] == M.lock_sha(a) != rec['sha256']
+    assert M.require_traces_allowed(json.loads(lock.read_text()))['traces_allowed']['words'] == 'yes, read them'
+    assert (M.results_dir() / M.LOCK_NAME).read_bytes() == lock.read_bytes()
+    # the default path checks that the lock is committed: this temporary one is not
+    with pytest.raises(M.TracesNotAllowed, match='not committed'):
+        M.require_traces_allowed()
+
+
 def test_read_flies_takes_the_readable_ones(tmp_path, monkeypatch):
     monkeypatch.setitem(M.DIRS, 'results', tmp_path)
     pd.DataFrame(dict(stage=['orn', 'orn', 'pn_dendrite', 'pn_dendrite'], fly=['b', 'a', 'c', 'd'],
-                      readable=[True, True, False, True], readable_per_pair=[True, True, True, True])).to_csv(
-        tmp_path / 'inventory_flies.csv', index=False)
+                      readable=[True, True, False, True], readable_per_pair=[True, True, True, True],
+                      a1_readable=[True, True, True, False])).to_csv(tmp_path / 'inventory_flies.csv', index=False)
+    # amendment a1's flies by default
+    assert M.READABLE_COLUMN == 'a1_readable'
     assert M.read_flies('orn') == ['a', 'b']
-    assert M.read_flies('pn_dendrite') == ['d']
-    assert M.read_flies('pn_dendrite', 'readable_per_pair') == ['c', 'd']
+    assert M.read_flies('pn_dendrite') == ['c']
+    assert M.read_flies('pn_dendrite', 'readable') == ['d']
+    # once part I has run: only the flies the identity leaves (exact or near on their population table)
+    ident = dict(flies_left=dict(orn=['b'], pn_dendrite=['c']))
+    assert M.read_flies('orn', identity=ident) == ['b']
+    M._write_json(tmp_path / 'identity.json', ident)
+    assert M.read_flies('orn') == ['b'] and M.read_flies('pn_dendrite') == ['c']
 
 
 # ---------------------------------------------------------------------------
