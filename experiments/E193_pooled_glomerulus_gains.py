@@ -2439,18 +2439,23 @@ def outcome_letters(identity_failed: bool, cells: Mapping[str, Mapping], points:
               for t, o in zip(hT, hO)]
     letters['a'] = True if any(v is True for v in a_vals) else (
         None if not ended or any(v is None for v in a_vals) else False)
-    if not ended or any(t is None for t in hT):
+    # (b) and (c) in three-valued logic, as their rules read: a point whose holding on T is a near-tie leaves a letter
+    # waiting only where its value would change that letter.
+    if not ended:
         letters['b'] = None
     else:
-        ho = [o for t, o in zip(hT, hO) if t is True]
-        letters['b'] = (False if not ho or any(o is True for o in ho) else None if any(o is None for o in ho)
-                        else True)
+        exists = True if any(t is True for t in hT) else None if any(t is None for t in hT) else False
+        every = [True if t is False or o is False else False if t is True and o is True else None
+                 for t, o in zip(hT, hO)]
+        every_v = False if any(v is False for v in every) else None if any(v is None for v in every) else True
+        letters['b'] = (False if exists is False or every_v is False else True if exists and every_v else None)
     if not ended:
         letters['c'] = None
     elif not falling:
         letters['c'] = False
     else:
-        letters['c'] = None if not pts or any(t is None for t in hT) else bool(all(t is False for t in hT))
+        letters['c'] = (None if not pts else False if any(t is True for t in hT)
+                        else None if any(t is None for t in hT) else True)
     letters['d'] = None if not ended else bool(not falling)
     first, waits = None, None
     for k in ('z', 'a', 'b', 'c', 'd'):

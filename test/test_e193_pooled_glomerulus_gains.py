@@ -636,6 +636,15 @@ def test_the_letters():
     # a near-tie on T turns no letter: (b) waits
     r = L(False, _cells(holds=(False, None, None)), [_pt(hT=True, holds_on_T_firm=None)])
     assert r['first'] is None and r['waits_on'] == 'b'
+    # ... but not where the near-tie cannot change the letter: one point holds on T firmly, a near-tie beside it, and
+    # neither cell holds on odors left out
+    r = L(False, _cells(falls=(True, True, True), holds=(False, False, False)),
+          [_pt('Pb'), _pt('Pbk', holds_on_T_firm=None), _pt('Pk', hT=False)])
+    assert r['first'] == 'b' and r['letters']['c'] is False
+    # a near-tie on T whose cell holds on odors left out leaves (a) waiting
+    r = L(False, _cells(falls=(True, False, True), holds=(False, False, True)),
+          [_pt('Pb'), _pt('Pbk', holds_on_T_firm=None)])
+    assert r['first'] is None and r['waits_on'] == 'a'
     # (c): falls where fitted, none holds on T
     assert L(False, _cells(holds=(True, None, None)), [_pt(hT=False), _pt(role='ridge', hT=False)])['first'] == 'c'
     # (d): none falls where fitted
