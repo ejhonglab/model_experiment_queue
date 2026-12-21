@@ -621,7 +621,7 @@
     "readable_per_pair": false
    }
   },
-  "made": "2026-12-21 11:21",
+  "made": "2026-12-21 11:24",
   "host": "hal"
  },
  "open_points_step0": [
@@ -790,8 +790,8 @@
   "only Tom's own megamat ORN and PN-dendrite recordings, read only; no trace or movie copied"
  ],
  "commits": {
-  "queue_commit": "57ef268b92a472d0d0674108d1d6f89f7f3c3fc5",
-  "queue_dirty": true,
+  "queue_commit": "16f2df4722428cf9c08d96f3c07294cc250deeea",
+  "queue_dirty": false,
   "pyolfsysm_commit": "bc3218203e4bcc97acc818523dffb3788e9c0d42",
   "pyolfsysm_dirty": false,
   "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
@@ -800,5 +800,5 @@
   "hong2p_dirty": false
  },
  "host": "hal",
- "time": "2026-12-21 11:22"
+ "time": "2026-12-21 11:24"
 }
