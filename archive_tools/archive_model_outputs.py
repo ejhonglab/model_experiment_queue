@@ -287,6 +287,9 @@ PARAMS_TABLES = {
     # E195: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv, score*,
     # gates.json, step0* and identity_real.json are the reads' records and readings
     'E195_apl_drive_stages': ('variants.csv',),
+    # E198: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv, score*,
+    # step0.json and identity_<digest>.* are the reads' records and readings
+    'E198_pulse_bar_panels': ('variants.csv',),
 }
 
 # experiments whose step folders repeat their files' names: per folder pattern (fnmatch on the file's folder under
@@ -677,6 +680,17 @@ IN_PLACE = {
                               'its own panel (the start in variants.csv); the bases\' runs are E134\'s, E90\'s and '
                               'E136\'s, in their archives; the definitions in results/E195_apl_drive_stages/lock.json, '
                               'part I a record there (identity_real.json), with no runs saved'),
+    'E198_pulse_bar_panels': ('every read in read/ (tag <arm>_<panel>_<wiring>; part B: the arm family-<fly> (the '
+                              'unrefitted family with input fly f0 to f8\'s own ORN input, E147\'s reproducible '
+                              'deviation; held as E147 held its model flies, from the wiring\'s fit to E134\'s held '
+                              'targets) on megamat at the flies\' 3 s pulse on P3, P4, M2 and M3; part P: E181\'s arm '
+                              'BK-a3141-g1-a500t (threshold accommodation, k 5.42 over 0.5 s, at the cell BK_a3141_g1) '
+                              'by E181\'s step 2, megamat at 3 s and the APL16 input at 2 s on real, P1, P2 and M1, '
+                              'validation2 and the mixtures at 3 s on all eight), in E175\'s layout (E134\'s step-3 '
+                              'files, every named window as <tag>_<on|acute_off>_<stage>_<window>_win.parquet, the spike '
+                              'times as <tag>_<on|acute_off>_spike_times.parquet); the definitions in '
+                              'results/E198_pulse_bar_panels/lock.json, step I records there '
+                              '(identity_<digest>.json and .csv), with no runs saved'),
 }
 # folders of outputs withheld from queue work (e.g. E97's withheld_2026-11-15/, built from connectome tables that queue
 # work does not use; CLAUDE.md, "Connectome data"): never copied, at any depth
