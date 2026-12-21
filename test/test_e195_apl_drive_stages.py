@@ -708,6 +708,25 @@ def test_variants_from_planted_archive_rows(tmp_path):
 # ---------------------------------------------------------------------------
 # the committed lock (where on hand)
 
+def test_the_locks_contents_from_a_planted_step0(monkeypatch):
+    try:
+        note = E.H.shared_dir() / E.SPEC_NOTE
+    except Exception:
+        pytest.skip('the shared directory is not on hand')
+    if not _shared(note):
+        pytest.skip("the planner's note is not on hand")
+    monkeypatch.setattr(E, 'entry_text', lambda path=None: '2. **E195 — planted**\n')
+    s0 = dict(bases={'F': dict(megamat={})}, predictions={})
+    lk = E.lock_contents(s0)
+    assert lk['step0'] == s0 and lk['bars']['megamat'] == 0.063 and lk['budget'] == 84
+    assert lk['hold']['apl_bracket'] == [0.01, 10.0] and lk['hold']['apl_bracket_e139'] == [0.1, 10.0]
+    assert lk['hold']['tied_on'] == ['wAPLKC_scale', 'wKCAPL_scale', 'wPNAPL_scale']
+    assert lk['spike_drive_record']['differs_from_claws'] == {'pn_claw_to_apl': [True, False]}
+    assert lk['reads']['per_wave'] == {'M': 12, 'A': 12} and len(lk['reads']['gated_form']) == 28
+    assert lk['wirings']['screen'] == ['real', 'M1'] and lk['identities']['wiring'] == 'real'
+    json.dumps(lk)
+
+
 def test_the_committed_lock_is_the_shared_copy(monkeypatch):
     monkeypatch.delitem(E.DIRS, 'results')
     if not E.LOCK_COPY.exists():
