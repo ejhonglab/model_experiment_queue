@@ -8,6 +8,13 @@ directory's notes/ and are linked from here.
 
 ## Open
 
+### Validation2's sets i and j described as "the fit's own odors" in E193's note and the Summary (found 2026-12-21 11:48, disco's E199 planner; checked by disco)
+
+- **What:** E193's note (E193_pooled_glomerulus_gains.md, its section on sets i and j and its caveats) and the Summary's line "A panel in the loss is no test on its own flies and odors" say validation2's sets i and j were read "on the fit's own odors, so they test flies, not odors". Each set is read on its own 10 odors (E151's lock, part_a/sets), and E193's loss held validation2's 15 baseline odors (experiments/E193_lock.json, odors/validation2). Set i has 4 odors outside them (+pul, 2-mba, menth, sab) and set j 3 (2-mba, menth, sab), so the sets test other flies on partly other odors.
+- **Affects:** the wording only. No number, class, rule or letter of E193 changes, and E199's step 0 already describes the sets as read on their own odors.
+- **Done:** nothing changed yet.
+- **Remains:** the corrected sentence in E193's note (two places) and in the Summary template, from a planning subagent; the Summary rebuilt; then move this to Resolved.
+
 ### A score on atlas can miss reads written by other hosts: atlas's NFS mount caches "not found" for 30 min (found 2026-12-15 06:40, atlas's E187 code subagent)
 
 - **What:** atlas mounts tensor with acdirmin=acdirmax=1800 (and acregmin=acregmax=1800). If a score looks up a run file before
