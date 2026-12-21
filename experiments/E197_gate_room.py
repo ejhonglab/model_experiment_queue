@@ -34,12 +34,27 @@ chose a reading the entry does not give):
 
 Design (CLI `--part`):
 - lock (no value read): experiments/E197_lock.json and results/E197_gate_room/lock.json, the same bytes; commit it;
-- step0 (the identity; the stop rule): the saved scores return the stage table of record for the three settings at
-  both pulses (QUOTED), and this code's reading returns the saved scores; else outcome (z) and nothing more runs;
-- read: each setting's strength parts per pulse, half, wiring and stage, the flies' parts, and the panels' parts, saved
-  under outputs/E197_gate_room/ (`part_read`);
-- a, b, c, d: parts A (stage-perfect), B (entry-perfect), C (the held-out somata's room), D (the input's features);
-- score: the classes and the outcomes (classes.json); writeup: the note's tables (writeup.json, writeup_*.csv).
+- step0 (the identity; the stop rule): every setting's megamat runs on T read against each half through E136's score
+  path (`read_megamat_all`, to outputs/E197_gate_room/), then (i) E181's score of record returns the quoted stage table
+  for the three settings at both pulses within 0.0005 and the flies' row returns from this code's halves, and (ii) this
+  code's reading returns E181's per-wiring values against both halves within 1e-9; else outcome (z), and nothing more
+  runs (step0.json, step0_quoted.csv, step0_path.csv);
+- a (part A): the 15 sets made perfect for each setting at each pulse, in both directions, on the split and through
+  the resamples of record ('within'), with two readings beside, no class ('reference': only the reference half
+  resampled, the perfect view the other half's measured mean, E143's rule; 'e143': E143's own draws split by position)
+  (part_a.csv, part_a_stages.csv);
+- b (part B): the 68 entries (part_b.csv, 'within' of record, 'reference' beside);
+- read: the held-out panels' KC somata of the family, the fitted model and E195's Sb at the fitted model on the eight
+  wirings at 0.5 s, read as E136's score_panels reads them (validation2's sets i and j by E151's own reading), and the
+  flies' sides with their floors, to outputs/ (panel_*.parquet, panel_flies.json);
+- c (part C): per panel the floor, half to half, the ORN recordings as the prediction (E155's yardstick), the three
+  models against all the flies and each half, the rooms, and the identity beside against E136's panel values
+  (part_c.csv, part_c_rooms.csv, part_c_identity.csv);
+- d (part D): the four features and N_RANDOM random ones as lines over megamat's somata odors other than aa, read on
+  validation2's three sets and the mixtures against each half, beside the fitted model (part_d*.csv);
+- score: the classes and the letters (classes.json); writeup: the note's tables (writeup.json, writeup_part_*.csv).
+A set or entry passes for the letters when it passes in both directions; one that passes in one only is a near-tie,
+named, which turns no letter (OPEN_POINTS exchanged).
 
 Holds (CLAUDE.md, the entry): no simulation, no model run, no olfsysm change; nothing fitted (but the lines of part D,
 fixed in the lock, on megamat only), searched or chosen; no class of record changes; only Pratyush's hemibrain;
@@ -52,17 +67,19 @@ Concentrations: megamat at 10^-3. The APL16 rows involve paa, euc and -aPine at 
 Usage (from the repository root, with -m; a few threads, under nice):
     ./venv/bin/python -u -m experiments.E197_gate_room --part lock        # then commit experiments/E197_lock.json
     OMP_NUM_THREADS=8 OMP_THREAD_LIMIT=8 nice -n 10 ./venv/bin/python -u -m experiments.E197_gate_room \\
-        --part step0|read|a|b|c|d|score|writeup|all
+        --part step0|a|b|read|c|d|score|writeup|all
 """
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import itertools
 import json
 import os
 import socket
 import time
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 
@@ -455,96 +472,294 @@ def _file_record(files: Mapping[str, Path]) -> Dict[str, dict]:
 
 def stage_sets(stages: Sequence[str] = STAGES) -> List[Tuple[str, ...]]:
     """The 15 non-empty sets of megamat's four stages, by size then in the stages' order."""
-    raise NotImplementedError
+    return [c for k in range(1, len(stages) + 1) for c in itertools.combinations(tuple(stages), k)]
+
+
+def set_label(s: Sequence[str]) -> str:
+    """A set of stages as one ASCII label ('pn_bouton+kc_claw')."""
+    return '+'.join(s)
+
+
+def set_words(s: Sequence[str]) -> str:
+    """A set of stages in words ('PN boutons and KC claws')."""
+    w = [STAGE_WORDS[x] for x in s]
+    return w[0] if len(w) == 1 else ', '.join(w[:-1]) + ' and ' + w[-1]
 
 
 def within_half_draws(sizes: Mapping[str, Tuple[int, int]], n_boot: int = N_BOOT, seed: int = BOOT_SEED
                       ) -> Dict[str, Tuple[np.ndarray, np.ndarray]]:
     """Per stage (in `sizes`' order) the resamples of its two halves: (n_boot x n_fit, n_boot x n_held) indices into
     each half, the fit half's drawn before the held-out half's, one generator."""
-    raise NotImplementedError
+    rng = np.random.default_rng(seed)
+    out = {}
+    for st, (nf, nh) in sizes.items():
+        f = rng.integers(0, int(nf), size=(n_boot, int(nf)))
+        h = rng.integers(0, int(nh), size=(n_boot, int(nh)))
+        out[st] = (f, h)
+    return out
 
 
-def weights_of(draws: np.ndarray, n: int) -> np.ndarray:
-    """References x flies weights of resamples (counts / size), with the unresampled half as the last row."""
-    raise NotImplementedError
+def weights_of(draws: np.ndarray, positions: Sequence[int], n: int) -> np.ndarray:
+    """References x flies weights (each row sums to 1) of resampled draws: `draws` (n_boot x k) index `positions`
+    (the half's flies among all n); the unresampled half is appended as the last row."""
+    positions = np.asarray(positions, dtype=int)
+    draws = np.asarray(draws, dtype=int)
+    W = np.zeros((len(draws) + 1, n))
+    for i, d in enumerate(draws):
+        np.add.at(W[i], positions[d], 1.0)
+    W[:-1] /= draws.shape[1]
+    W[-1, positions] = 1.0 / len(positions)
+    return W
+
+
+def weights_of_e143(draws: np.ndarray, positions: Sequence[int], n: int) -> np.ndarray:
+    """E143's own draws (n_boot x n fly indices among all n) split by position: a half's resample is the drawn flies at
+    the half's `positions` (a fly may fall in both halves); the unresampled half last."""
+    positions = np.asarray(positions, dtype=int)
+    sub = np.asarray(draws, dtype=int)[:, positions]
+    W = np.zeros((len(sub) + 1, n))
+    for i, d in enumerate(sub):
+        np.add.at(W[i], d, 1.0)
+    W[:-1] /= len(positions)
+    W[-1, positions] = 1.0 / len(positions)
+    return W
+
+
+def weighted_means(X: np.ndarray, W: np.ndarray) -> np.ndarray:
+    """References x entries: the NaN-aware weighted mean of the flies' parts (`X` flies x entries) under each row of
+    `W` (references x flies); NaN where no weighted fly defines the entry."""
+    fin = np.isfinite(X)
+    X0 = np.where(fin, X, 0.0)
+    with np.errstate(invalid='ignore', divide='ignore'):
+        den = W @ fin.astype(float)
+        return np.where(den > 0, (W @ X0) / np.where(den > 0, den, 1.0), np.nan)
 
 
 def part_errors(model: np.ndarray, means: np.ndarray, unit: float) -> np.ndarray:
-    """References x rows: each model row's error on a part (RMS over the entries both define, over `unit`) against
-    each reference mean (kcq.population_fit's score_rows, vectorized)."""
-    raise NotImplementedError
+    """Each model row's error on a part against each reference mean: the RMS over the entries both define, over
+    `unit` (kcq.population_fit's score_rows). `model` rows x entries (or references x rows x entries), `means`
+    references x entries; returns references x rows."""
+    M = np.asarray(model, dtype=float)
+    m = np.asarray(means, dtype=float)
+    if M.ndim == 2:
+        M = M[None, :, :]
+    D = M - m[:, None, :]
+    ok = np.isfinite(D)
+    with np.errstate(invalid='ignore', divide='ignore'):
+        msd = np.where(ok, D ** 2, 0.0).sum(axis=2) / np.maximum(ok.sum(axis=2), 1)
+    return np.where(ok.any(axis=2), np.sqrt(msd), np.nan) / float(unit)
 
 
 def strength_errors(model: Mapping[str, np.ndarray], means: Mapping[str, np.ndarray], units: Mapping[str, float]
                     ) -> np.ndarray:
-    """References x rows: strength by odor's error, the RMS of its two parts' errors."""
-    raise NotImplementedError
+    """References x rows: strength by odor's error, the RMS of its parts' errors (STRENGTH_PARTS present)."""
+    qs = [q for q in STRENGTH_PARTS if q in model]
+    pe = [part_errors(model[q], means[q], units[q]) for q in qs]
+    return np.sqrt(np.mean(np.square(pe), axis=0))
 
 
 def megamat_of(stage_errors: Mapping[str, np.ndarray]) -> np.ndarray:
     """Per reference, the mean over the wirings of each wiring's RMS of its stages' errors (each references x
-    wirings)."""
-    raise NotImplementedError
+    wirings; a stage given as references alone is the same on every wiring)."""
+    arrs = []
+    for st in STAGES:
+        e = np.asarray(stage_errors[st], dtype=float)
+        arrs.append(e if e.ndim == 2 else e[:, None])
+    K = max(a.shape[0] for a in arrs)
+    Wn = max(a.shape[1] for a in arrs)
+    arrs = [np.broadcast_to(a, (K, Wn)) for a in arrs]
+    return np.sqrt(np.mean(np.square(arrs), axis=0)).mean(axis=1)
 
 
 def perfect_falls(stage_errors: Mapping[str, np.ndarray], perfect: Mapping[str, np.ndarray],
                   sets: Sequence[Tuple[str, ...]]) -> pd.DataFrame:
     """References x sets: megamat's stage error of the setting less its error with the stages of each set made
     perfect (each stage's error then `perfect[stage]`, one per reference, the same on every wiring)."""
-    raise NotImplementedError
+    base = megamat_of(stage_errors)
+    out = {}
+    for s in sets:
+        e = {st: (np.asarray(perfect[st], dtype=float) if st in s else stage_errors[st]) for st in STAGES}
+        out[set_label(s)] = base - megamat_of(e)
+    return pd.DataFrame(out)
 
 
-def entry_falls(model: Mapping[str, Mapping[str, np.ndarray]], means: Mapping[str, Mapping[str, np.ndarray]],
-                perfect: Mapping[str, Mapping[str, np.ndarray]], units: Mapping[str, Mapping[str, float]],
-                stage_errors: Mapping[str, np.ndarray]) -> Dict[Tuple[str, int], np.ndarray]:
-    """Per (stage, entry index) the references' falls of megamat's stage error with that entry (both strength parts)
-    put at the perfect view's value."""
-    raise NotImplementedError
+def entry_stage_errors(model: Mapping[str, np.ndarray], means: Mapping[str, np.ndarray],
+                       perfect: Mapping[str, np.ndarray], units: Mapping[str, float]) -> np.ndarray:
+    """References x wirings x entries: one stage's strength error with each entry (both strength parts of that odor)
+    put at the perfect view's value. `model[q]` wirings x entries, `means[q]` and `perfect[q]` references x entries;
+    the other entries unchanged, nothing renormalized."""
+    out = []
+    for q in [q for q in STRENGTH_PARTS if q in model]:
+        M = np.asarray(model[q], dtype=float)[None, :, :]
+        m = np.asarray(means[q], dtype=float)[:, None, :]
+        p = np.asarray(perfect[q], dtype=float)[:, None, :]
+        d = M - m                                        # K x W x O
+        dp = np.broadcast_to(p - m, d.shape)             # K x W x O (the same on every wiring)
+        okd, okp = np.isfinite(d), np.isfinite(dp)
+        sse = np.where(okd, d ** 2, 0.0).sum(axis=2, keepdims=True)
+        n = okd.sum(axis=2, keepdims=True)
+        sse_e = sse - np.where(okd, d ** 2, 0.0) + np.where(okp, dp ** 2, 0.0)
+        n_e = n - okd + okp
+        with np.errstate(invalid='ignore', divide='ignore'):
+            pe = np.where(n_e > 0, np.sqrt(sse_e / np.maximum(n_e, 1)), np.nan) / float(units[q])
+        out.append(pe)
+    return np.sqrt(np.mean(np.square(out), axis=0))
+
+
+def entry_falls(stage_errors: Mapping[str, np.ndarray], stage: str, entry_errors: np.ndarray) -> np.ndarray:
+    """References x entries: megamat's stage error of the setting less its error with one entry of `stage` made
+    perfect (`entry_errors`: references x wirings x entries from `entry_stage_errors`)."""
+    base = megamat_of(stage_errors)
+    others = sum(np.square(np.asarray(stage_errors[st], dtype=float)) for st in STAGES if st != stage)
+    tot = others[:, :, None] + np.square(entry_errors)
+    return base[:, None] - np.sqrt(tot / len(STAGES)).mean(axis=1)
 
 
 def share_beyond(falls: np.ndarray, bar: float = BAR) -> float:
-    """The share of resamples on which a fall exceeds the bar (the unresampled reference left out)."""
-    raise NotImplementedError
+    """The share of resamples on which a fall exceeds the bar (the unresampled reference, the last, left out)."""
+    f = np.asarray(falls, dtype=float)[:-1]
+    f = f[np.isfinite(f)]
+    return float(np.mean(f > bar)) if len(f) else np.nan
+
+
+def interval(x: np.ndarray, ci: Tuple[float, float] = CI) -> Tuple[float, float]:
+    """The 5 % to 95 % interval over the resamples (the last, unresampled, left out)."""
+    f = np.asarray(x, dtype=float)[:-1]
+    f = f[np.isfinite(f)]
+    if not len(f):
+        return np.nan, np.nan
+    return float(np.quantile(f, ci[0])), float(np.quantile(f, ci[1]))
 
 
 def passes(share: float, threshold: float = PASS_SHARE) -> bool:
     """"Passes the gate": beyond the bar on more than half of the resamples."""
-    raise NotImplementedError
+    return bool(np.isfinite(share) and share > threshold)
 
 
 def room(model_error: float, half_error: float, spread: float) -> float:
     """A panel's room: the model's error less the half-to-half error, in units of the panel's spread."""
-    raise NotImplementedError
+    return float((model_error - half_error) / spread)
+
+
+def effective_number(x: pd.Series) -> float:
+    """E140's breadth: the participation ratio of the positive part, (sum)^2 / sum of squares."""
+    pos = x.astype(float).clip(lower=0)
+    s2 = float((pos ** 2).sum())
+    return float(pos.sum() ** 2 / s2) if s2 > 0 else np.nan
 
 
 def input_features(inp: pd.DataFrame, claw_share: pd.Series) -> pd.DataFrame:
-    """Per odor of an input (glomeruli x odors, spike deltas) the four features (FEATURES)."""
-    raise NotImplementedError
+    """Per odor of an input (glomeruli x odors, spike deltas) the four features (FEATURES): the summed input (signed),
+    the largest glomerulus's input, the effective number of glomeruli (E140's breadth) and the summed input weighted by
+    each glomerulus's share of the hemibrain's claws (a glomerulus without claws weighted 0). Index the odors."""
+    w = claw_share.reindex([str(g) for g in inp.index]).fillna(0.0).to_numpy(dtype=float)
+    rows = {}
+    for o in inp.columns:
+        x = inp[o].astype(float)
+        xv = x.to_numpy(dtype=float)
+        ok = np.isfinite(xv)
+        rows[o] = dict(summed=float(np.sum(xv[ok])), largest=float(np.max(xv[ok])) if ok.any() else np.nan,
+                       effective_number=effective_number(x[ok]), claw_weighted=float(np.sum(w[ok] * xv[ok])))
+    return pd.DataFrame.from_dict(rows, orient='index')[list(FEATURES)]
 
 
 def random_features(inp: pd.DataFrame, n: int = N_RANDOM, seed: int = RANDOM_SEED) -> pd.DataFrame:
-    """Odors x n features with random weights by glomerulus (OPEN_POINTS random_weights)."""
-    raise NotImplementedError
+    """Odors x n features: sum over glomeruli of w_g x_g, w_g independent exponential(1) (OPEN_POINTS random_weights);
+    missing input entries count 0."""
+    rng = np.random.default_rng(seed)
+    Wt = rng.exponential(1.0, size=(n, inp.shape[0]))
+    X = np.nan_to_num(inp.to_numpy(dtype=float), nan=0.0)
+    return pd.DataFrame((Wt @ X).T, index=list(inp.columns), columns=[f'random{i:04d}' for i in range(n)])
 
 
 def line_view(feature_fit: pd.Series, target: Mapping[str, pd.Series], feature_read: pd.Series,
               read_odors: Sequence[str]) -> Dict[str, pd.Series]:
-    """A feature's strength view on a panel's odors: per strength part the line fitted over the fit odors (feature
-    against the flies' mean part), applied to the panel's odors and made a multiple of its mean over them."""
-    raise NotImplementedError
+    """A feature's strength view on a panel's odors: per strength part the least-squares line y = a + b f fitted over
+    the odors of `feature_fit` (against `target[part]`, the flies' mean part on those odors), applied to
+    `feature_read` on `read_odors` and divided by its mean over them (NaN if that mean is not positive)."""
+    out = {}
+    for q, y in target.items():
+        x = feature_fit.astype(float)
+        yy = y.reindex(x.index).astype(float)
+        ok = np.isfinite(x.to_numpy()) & np.isfinite(yy.to_numpy())
+        if ok.sum() < 2 or np.ptp(x.to_numpy()[ok]) == 0:
+            out[q] = pd.Series(np.nan, index=list(read_odors))
+            continue
+        b, a = np.polyfit(x.to_numpy()[ok], yy.to_numpy()[ok], 1)
+        pred = a + b * feature_read.reindex(list(read_odors)).astype(float)
+        m = float(np.nanmean(pred.to_numpy())) if np.isfinite(pred.to_numpy()).any() else np.nan
+        out[q] = pred / m if np.isfinite(m) and m > 0 else pd.Series(np.nan, index=list(read_odors))
+    return out
+
+
+def line_views_many(Ff: pd.DataFrame, Fr: pd.DataFrame, target: Mapping[str, pd.Series], fit_odors: Sequence[str],
+                    read_odors: Sequence[str]) -> Dict[str, np.ndarray]:
+    """`line_view` for many features at once: `Ff` the fit odors x features, `Fr` the read odors x the same features
+    (a panel's own input; an odor it lacks is NaN); per strength part, features x read odors (NaN rows where a line is
+    undefined or its mean over the read odors is not positive)."""
+    Xf = Ff.reindex(list(fit_odors)).to_numpy(dtype=float)         # fit odors x features
+    Xr = Fr.reindex(list(read_odors)).to_numpy(dtype=float)        # read odors x features
+    out = {}
+    for q, y in target.items():
+        yy = y.reindex(list(fit_odors)).to_numpy(dtype=float)
+        ok = np.isfinite(yy)
+        x = Xf[ok]
+        yv = yy[ok]
+        xm, ym = x.mean(axis=0), yv.mean()
+        sxx = ((x - xm) ** 2).sum(axis=0)
+        with np.errstate(invalid='ignore', divide='ignore'):
+            b = np.where(sxx > 0, ((x - xm) * (yv - ym)[:, None]).sum(axis=0) / np.where(sxx > 0, sxx, 1.0), np.nan)
+        a = ym - b * xm
+        pred = a[None, :] + b[None, :] * Xr                         # read odors x features
+        with np.errstate(invalid='ignore'):
+            m = np.nanmean(np.where(np.isfinite(pred), pred, np.nan), axis=0)
+        good = np.isfinite(m) & (m > 0)
+        out[q] = np.where(good[None, :], pred / np.where(good, m, 1.0)[None, :], np.nan).T
+    return out
 
 
 def feature_nearer(feat: Mapping[str, float], fitted: Mapping[str, float], random: Mapping[str, np.ndarray],
-                   spread: float) -> dict:
-    """"A feature is nearer" on each half and on both."""
-    raise NotImplementedError
+                   spread: float, q: float = RANDOM_Q) -> dict:
+    """"A feature is nearer" on each half (keys of `feat`) and on both: its error below the fitted model's by more than
+    `spread`, and below the q-quantile of the random features' errors on that half."""
+    per = {}
+    for h in feat:
+        rq = float(np.nanquantile(np.asarray(random[h], dtype=float), q))
+        below_fitted = bool(feat[h] < fitted[h] - spread)
+        below_random = bool(feat[h] < rq)
+        per[h] = dict(error=float(feat[h]), fitted=float(fitted[h]), change=float(feat[h] - fitted[h]),
+                      random_q=rq, below_fitted=below_fitted, below_random=below_random,
+                      nearer=below_fitted and below_random,
+                      random_share_below=float(np.mean(np.asarray(random[h], dtype=float) < feat[h])))
+    both = bool(per) and all(v['nearer'] for v in per.values())
+    tie = bool(per) and (len({v['nearer'] for v in per.values()}) > 1)
+    return dict(halves=per, nearer=both, near_tie=tie)
 
 
 def outcome_letters(identity_ok: bool, a_record: Mapping, flies_record: Mapping, rooms: Mapping,
                     nearer: Mapping) -> dict:
-    """Each outcome read by itself: (z), (a) to (e)."""
-    raise NotImplementedError
+    """Each outcome read by itself: (z), and (a) to (e) only where the identity holds.
+
+    Args:
+        identity_ok: step 0's verdict.
+        a_record: the fitted model at 0.5 s, per set label {'passes': bool, 'share': float}.
+        flies_record: the fitted model at the flies' pulses, the same.
+        rooms: per panel key its room (validation2's baseline flies 'validation2/k').
+        nearer: per panel key, per feature, `feature_nearer`'s record.
+    """
+    if not identity_ok:
+        return dict(z=True, a=None, b=None, c=None, d=None, e=None, given=['z'])
+    singles = [set_label((s,)) for s in STAGES]
+    pairs = [set_label(p) for p in itertools.combinations(STAGES, 2)]
+    a = not any(a_record[k]['passes'] for k in singles)
+    b = not any(a_record[k]['passes'] for k in pairs)
+    c = any(flies_record[k]['passes'] for k in singles)
+    r = rooms.get('validation2/k')
+    d = bool(r is not None and np.isfinite(r) and r > ROOM_TIMES)
+    e = any(v.get('nearer') for v in (nearer.get('validation2/k') or {}).values())
+    out = dict(z=False, a=a, b=b, c=c, d=d, e=e)
+    out['given'] = [k for k in ('a', 'b', 'c', 'd', 'e') if out[k]]
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -672,36 +887,893 @@ def require_lock(copy: Optional[Path] = None, shared: Optional[Path] = None, com
     return lock
 
 
-def part_step0() -> dict:
-    raise NotImplementedError
+# ---------------------------------------------------------------------------
+# the reading of the saved runs (E136's score path, as E181's score of record registers the names)
+
+_C: Dict[object, object] = {}
 
 
-def part_read() -> dict:
-    raise NotImplementedError
+@contextlib.contextmanager
+def registered():
+    """E136's module under E139's measure (strength by odor; E175's `e136`), with E181's references and the third
+    setting's two arms registered (E181's `register_references` and `register`), and E195's Sb at the fitted model
+    ('A1-Sb', E195's `name_loader`) for the panels."""
+    from experiments import E175_flies_pulse_stages as P175
+    from experiments import E181_bound_and_depletion_terms as E181
+    from experiments import E195_apl_drive_stages as E195
+    with P175.e136() as F:
+        E181.register_references(F)
+        E181.register(F, list(E181_ARMS))
+        F.register_variant(SB_NAME, E195.name_loader(E195.FITTED, 'Sb'))
+        yield F
 
 
-def part_a() -> dict:
-    raise NotImplementedError
+SB_NAME = 'A1-Sb'            # E195's name of Sb at the fitted model
+PANEL_NAMES: Dict[str, str] = {'family': 'family', 'fitted': 'A1', 'fitted_Sb': SB_NAME}
 
 
-def part_b() -> dict:
-    raise NotImplementedError
+def _lock134() -> dict:
+    from kcq import stage_readings as R
+    if 'lock134' not in _C:
+        _C['lock134'] = R.require_lock()
+    return _C['lock134']
 
 
-def part_c() -> dict:
-    raise NotImplementedError
+def megamat_flies(F, odors: Mapping[str, Sequence[str]]) -> Dict[str, dict]:
+    """Per megamat stage, all its flies' strength parts on the model's odors (E136's `Flies(None)` reference, E134's
+    `fly_side_read`), their one-fly units and E136's halves: {'flies', 'odors', 'parts' (per part flies x odors),
+    'units', 'fit', 'held' (names)}."""
+    fl = F.Flies(None, STAGES, views='measure')
+    out = {}
+    for st in STAGES:
+        ref = fl.reference(st, list(odors[st]))
+        out[st] = dict(flies=list(ref.flies), odors=list(ref.odors),
+                       parts={q: ref.parts[q] for q in STRENGTH_PARTS},
+                       units={q: float(ref.one_fly[q]) for q in STRENGTH_PARTS},
+                       fit=list(fl.names[st]['fit']), held=list(fl.names[st]['held']))
+    return out
 
 
-def part_d() -> dict:
-    raise NotImplementedError
+def read_megamat(F, name: str, half: str) -> Tuple[pd.DataFrame, Dict[str, List[str]]]:
+    """A setting's megamat runs on T read against a half as E136's StageLoss reads them (the half's flies set the
+    curve and the noise; E136's seed index): long rows (wiring, stage, part, odor, value) of the strength parts, and
+    each stage's odors."""
+    from kcq import population_fit as PF
+    from kcq import stage_readings as R
+    runs = F.megamat_runs(name, list(T_WIRINGS), half)
+    if runs is None:
+        raise RuntimeError(f'{name}: a megamat run on T is missing')
+    flies = F.Flies(half, STAGES, views='measure')
+    rows, odors = [], {}
+    for w in T_WIRINGS:
+        rd = R.read_run(runs[w], stages=list(STAGES), lock=_lock134(), flies=flies.cache, seed_index=F.seed_index(w))
+        for st in STAGES:
+            pop = rd.populations[(st, 'megamat', 'on')]
+            od = list(pop.values.columns)
+            odors.setdefault(st, od)
+            if od != odors[st]:
+                raise RuntimeError(f'{name} {w} {st}: the odors differ between wirings')
+            v = PF.reference_views(pop, flies.reference(st, od))
+            for q in STRENGTH_PARTS:
+                for o, x in v[q].items():
+                    rows.append(dict(wiring=w, stage=st, part=q, odor=str(o), value=float(x)))
+    return pd.DataFrame(rows), odors
 
 
-def part_score() -> dict:
-    raise NotImplementedError
+def megamat_paths() -> Dict[str, Path]:
+    d = local_dir()
+    return dict(parts=d / 'megamat_parts.parquet', flies=d / 'megamat_flies.parquet', meta=d / 'megamat_flies.json')
 
 
-def part_writeup() -> dict:
-    raise NotImplementedError
+def read_megamat_all(log=print) -> None:
+    """Every setting's megamat parts at both pulses against both halves, and the flies' side, to outputs/."""
+    rows, odors_all, t0 = [], None, time.time()
+    with registered() as F:
+        for s in SETTINGS:
+            for p in PULSES:
+                for h in HALVES:
+                    df, od = read_megamat(F, NAMES[(s, p)], h)
+                    odors_all = odors_all or od
+                    if od != odors_all:
+                        raise RuntimeError(f'{s}@{p} {h}: odors differ from the first setting\'s')
+                    rows.append(df.assign(setting=s, pulse=p, half=h))
+                    log(f'E197 read megamat {s}@{p} against the {h} half ({time.time() - t0:.0f} s)')
+        fl = megamat_flies(F, odors_all)
+    parts = pd.concat(rows, ignore_index=True)
+    frows, meta = [], {}
+    for st, d in fl.items():
+        for q, df in d['parts'].items():
+            for f, r in df.iterrows():
+                for o, x in r.items():
+                    frows.append(dict(stage=st, part=q, fly=str(f), odor=str(o), value=float(x)))
+        meta[st] = dict(flies=d['flies'], odors=d['odors'], units=d['units'], fit=d['fit'], held=d['held'])
+    p = megamat_paths()
+    parts.to_parquet(p['parts'])
+    pd.DataFrame(frows).to_parquet(p['flies'])
+    p['meta'].write_text(json.dumps(meta, indent=1) + '\n')
+
+
+@dataclass
+class Side:
+    """One stage's (or panel's) flies: their parts (per part flies x odors), units, odors, flies' names and halves'
+    positions (record: 'fit' and 'held'; a panel: 'first' and 'second')."""
+    flies: List[str]
+    odors: List[str]
+    parts: Dict[str, np.ndarray]
+    units: Dict[str, float]
+    halves: Dict[str, np.ndarray]
+
+
+def load_megamat() -> Tuple[pd.DataFrame, Dict[str, Side]]:
+    """The saved megamat parts and the flies' sides (`read_megamat_all`'s files)."""
+    if 'megamat' in _C:
+        return _C['megamat']
+    p = megamat_paths()
+    if not all(x.exists() for x in p.values()):
+        raise RuntimeError('the megamat parts are not read: run --part step0')
+    parts = pd.read_parquet(p['parts'])
+    fl = pd.read_parquet(p['flies'])
+    meta = json.loads(p['meta'].read_text())
+    sides = {}
+    for st in STAGES:
+        m = meta[st]
+        X = {}
+        for q in STRENGTH_PARTS:
+            x = fl[(fl.stage == st) & (fl.part == q)].pivot(index='fly', columns='odor', values='value')
+            X[q] = x.reindex(index=m['flies'], columns=m['odors']).to_numpy(dtype=float)
+        sides[st] = Side(flies=list(m['flies']), odors=list(m['odors']), parts=X, units=dict(m['units']),
+                         halves={'fit': np.array([m['flies'].index(f) for f in m['fit']]),
+                                 'held': np.array([m['flies'].index(f) for f in m['held']])})
+    _C['megamat'] = (parts, sides)
+    return _C['megamat']
+
+
+def model_arrays(parts: pd.DataFrame, setting: str, pulse: str, half: str, side: Side, stage: str
+                 ) -> Dict[str, np.ndarray]:
+    """Per strength part, wirings (T) x odors of a setting's parts at a stage, read against a half."""
+    x = parts[(parts.setting == setting) & (parts.pulse == pulse) & (parts.half == half) & (parts.stage == stage)]
+    out = {}
+    for q in STRENGTH_PARTS:
+        y = x[x.part == q].pivot(index='wiring', columns='odor', values='value')
+        out[q] = y.reindex(index=list(T_WIRINGS), columns=side.odors).to_numpy(dtype=float)
+    return out
+
+
+# ---------------------------------------------------------------------------
+# the references of a direction and the draws
+
+DIRECTION_HALVES: Dict[str, Tuple[str, str]] = {'record': ('fit', 'held'), 'exchanged': ('held', 'fit')}
+# the draws: 'within' of record (OPEN_POINTS resamples); beside, no class: 'reference' (the same draws of the reference
+# half, the perfect view fixed at the other half's measured mean: E143's rule that a resample changes the reference
+# only, the perfect view taken as a prediction) and 'e143' (E143's own draws split by position)
+DRAWS: Tuple[str, ...] = ('within', 'reference', 'e143')
+DRAW_WORDS: Dict[str, str] = {
+    'within': 'both halves resampled, each within itself (of record)',
+    'reference': "only the reference half resampled, the perfect view the other half's measured mean (beside)",
+    'e143': "E143's own draws of all the flies, split by position (beside; a fly may fall in both halves)",
+}
+
+
+def megamat_draws(sides: Mapping[str, Side], kind: str = 'within') -> Dict[str, Dict[str, np.ndarray]]:
+    """Per stage, per half ('fit', 'held'), references x flies weights: the resamples and the unresampled half last.
+    'within' (of record): `within_half_draws`; 'e143' (beside): E143's own draws (`E143.resamples` on its lock, the flies
+    in its order checked against the side's) split by E136's positions."""
+    key = ('draws', kind)
+    if key in _C:
+        return _C[key]
+    out: Dict[str, Dict[str, np.ndarray]] = {}
+    if kind in ('within', 'reference'):
+        dr = within_half_draws({st: (len(sd.halves['fit']), len(sd.halves['held'])) for st, sd in sides.items()})
+        for st, sd in sides.items():
+            n = len(sd.flies)
+            out[st] = {'fit': weights_of(dr[st][0], sd.halves['fit'], n),
+                       'held': weights_of(dr[st][1], sd.halves['held'], n)}
+    elif kind == 'e143':
+        from experiments import E143_megamat_fly_sampling as E143
+        lk = E143.require_lock()
+        dr = E143.resamples(lk)
+        for st, sd in sides.items():
+            k = E143.megamat_key(st)
+            names = [str(f) for f in E143.lock_flies(lk, k)]
+            if names != [str(f) for f in sd.flies]:
+                raise RuntimeError(f"{st}: E143's lock's flies {names} are not this side's {sd.flies}")
+            n = len(sd.flies)
+            out[st] = {'fit': weights_of_e143(dr[k], sd.halves['fit'], n),
+                       'held': weights_of_e143(dr[k], sd.halves['held'], n)}
+    else:
+        raise ValueError(f'{kind=}')
+    _C[key] = out
+    return out
+
+
+def direction_means(sd: Side, W: Mapping[str, np.ndarray], direction: str, fixed_pred: bool = False
+                    ) -> Tuple[dict, dict]:
+    """(the reference's means, the perfect view's means) per part, references x odors, for a direction; with
+    `fixed_pred` the perfect view is the other half's measured mean on every reference (the 'reference' draws)."""
+    pred, ref = DIRECTION_HALVES[direction]
+    Wp = np.repeat(W[pred][-1:], len(W[pred]), axis=0) if fixed_pred else W[pred]
+    return ({q: weighted_means(sd.parts[q], W[ref]) for q in STRENGTH_PARTS},
+            {q: weighted_means(sd.parts[q], Wp) for q in STRENGTH_PARTS})
+
+
+def setting_errors(parts: pd.DataFrame, sides: Mapping[str, Side], setting: str, pulse: str, direction: str,
+                   W: Mapping[str, Mapping[str, np.ndarray]], fixed_pred: bool = False
+                   ) -> Tuple[Dict[str, np.ndarray], Dict[str, np.ndarray], Dict[str, dict]]:
+    """Per stage: the setting's errors (references x T wirings, read against the direction's reference half), the
+    perfect view's errors (references) and the arrays (model, ref means, perfect means)."""
+    E, P, A = {}, {}, {}
+    ref_half = DIRECTION_HALVES[direction][1]
+    for st, sd in sides.items():
+        M = model_arrays(parts, setting, pulse, ref_half, sd, st)
+        rm, pm = direction_means(sd, W[st], direction, fixed_pred)
+        E[st] = strength_errors(M, rm, sd.units)
+        P[st] = _perfect_errors(pm, rm, sd.units)
+        A[st] = dict(model=M, ref=rm, perfect=pm)
+    return E, P, A
+
+
+def _perfect_errors(pm: Mapping[str, np.ndarray], rm: Mapping[str, np.ndarray], units: Mapping[str, float]
+                    ) -> np.ndarray:
+    """Per reference, the perfect view's strength error against the same reference (row by row)."""
+    pe = []
+    for q in STRENGTH_PARTS:
+        D = np.asarray(pm[q], dtype=float) - np.asarray(rm[q], dtype=float)
+        ok = np.isfinite(D)
+        with np.errstate(invalid='ignore', divide='ignore'):
+            msd = np.where(ok, D ** 2, 0.0).sum(axis=1) / np.maximum(ok.sum(axis=1), 1)
+        pe.append(np.where(ok.any(axis=1), np.sqrt(msd), np.nan) / float(units[q]))
+    return np.sqrt(np.mean(np.square(pe), axis=0))
+
+
+# ---------------------------------------------------------------------------
+# step 0: the identity
+
+def quoted_rows(score: pd.DataFrame) -> pd.DataFrame:
+    """Per setting and pulse, the saved score's T means (views 'measure', half 'held') beside the quoted values."""
+    rows = []
+    for s in SETTINGS:
+        for p in PULSES:
+            x = score[(score.name == NAMES[(s, p)]) & (score.half == 'held') & (score.views == 'measure')
+                      & score.wiring.isin(T_WIRINGS)].drop_duplicates('wiring')
+            q = QUOTED[f'{s}@{p}']
+            for k in ('pn_dendrite', 'pn_bouton', 'kc_claw', 'kc_soma', 'stage'):
+                v = float(x[k].mean()) if len(x) == len(T_WIRINGS) else np.nan
+                rows.append(dict(row=f'{s}@{p}', name=NAMES[(s, p)], value=k, saved=v, quoted=q[k],
+                                 diff=v - q[k], n_wirings=int(len(x)),
+                                 ok=bool(np.isfinite(v) and abs(v - q[k]) <= STEP0_QUOTED_TOL + 1e-12)))
+    return pd.DataFrame(rows)
+
+
+def flies_row(sides: Mapping[str, Side]) -> Dict[str, float]:
+    """The flies' row: the fit half's mean view as the prediction for the held-out half, per stage, and megamat's
+    stage error (their RMS)."""
+    out = {}
+    for st, sd in sides.items():
+        n = len(sd.flies)
+        Wf = np.zeros((1, n))
+        Wf[0, sd.halves['fit']] = 1.0 / len(sd.halves['fit'])
+        Wh = np.zeros((1, n))
+        Wh[0, sd.halves['held']] = 1.0 / len(sd.halves['held'])
+        out[st] = float(_perfect_errors({q: weighted_means(sd.parts[q], Wf) for q in STRENGTH_PARTS},
+                                        {q: weighted_means(sd.parts[q], Wh) for q in STRENGTH_PARTS}, sd.units)[0])
+    out['stage'] = float(np.sqrt(np.mean([out[st] ** 2 for st in STAGES])))
+    return out
+
+
+def path_rows(score: pd.DataFrame, parts: pd.DataFrame, sides: Mapping[str, Side]) -> pd.DataFrame:
+    """This code's per-wiring stage errors (its parts against each half's unresampled mean) beside the saved score's,
+    per setting, pulse, half, wiring and stage."""
+    rows = []
+    for s in SETTINGS:
+        for p in PULSES:
+            for h in HALVES:
+                x = score[(score.name == NAMES[(s, p)]) & (score.half == h) & (score.views == 'measure')]
+                x = x.drop_duplicates('wiring').set_index('wiring')
+                for st, sd in sides.items():
+                    M = model_arrays(parts, s, p, h, sd, st)
+                    n = len(sd.flies)
+                    Wh = np.zeros((1, n))
+                    Wh[0, sd.halves[h]] = 1.0 / len(sd.halves[h])
+                    e = strength_errors(M, {q: weighted_means(sd.parts[q], Wh) for q in STRENGTH_PARTS}, sd.units)[0]
+                    for w, v in zip(T_WIRINGS, e):
+                        sv = float(x.loc[w, st]) if w in x.index else np.nan
+                        rows.append(dict(setting=s, pulse=p, half=h, wiring=w, stage=st, mine=float(v), saved=sv,
+                                         diff=float(v - sv),
+                                         ok=bool(np.isfinite(sv) and abs(v - sv) <= STEP0_PATH_TOL)))
+    return pd.DataFrame(rows)
+
+
+def part_step0(log=print) -> dict:
+    """Step 0 under the committed lock: the megamat parts read (`read_megamat_all`), (i) the saved scores against the
+    quoted stage table of record and the flies' row, (ii) this code's reading against the saved scores; step0.json,
+    step0_quoted.csv, step0_path.csv. (z) where either fails."""
+    lock = require_lock()
+    t0 = time.time()
+    if not all(p.exists() for p in megamat_paths().values()):
+        read_megamat_all(log=log)
+    _C.pop('megamat', None)
+    parts, sides = load_megamat()
+    score = pd.read_csv(shared_file(*SCORE_OF_RECORD))
+    q = quoted_rows(score)
+    fr = flies_row(sides)
+    frows = pd.DataFrame([dict(row='flies', name='the fit half as the prediction', value=k, saved=fr[k],
+                               quoted=QUOTED['flies'][k], diff=fr[k] - QUOTED['flies'][k], n_wirings=0,
+                               ok=bool(abs(fr[k] - QUOTED['flies'][k]) <= STEP0_QUOTED_TOL + 1e-12))
+                          for k in ('pn_dendrite', 'pn_bouton', 'kc_claw', 'kc_soma', 'stage')])
+    q = pd.concat([frows, q], ignore_index=True)
+    pr = path_rows(score, parts, sides)
+    _write_csv(q, 'step0_quoted.csv')
+    _write_csv(pr, 'step0_path.csv')
+    ok_q, ok_p = bool(q.ok.all()), bool(pr.ok.all())
+    rec = dict(identity=ok_q and ok_p, quoted_ok=ok_q, path_ok=ok_p, n_quoted=int(len(q)),
+               n_quoted_failing=int((~q.ok).sum()), quoted_max_abs_diff=float(q['diff'].abs().max()),
+               n_path=int(len(pr)), n_path_failing=int((~pr.ok).sum()),
+               path_max_abs_diff=float(pr['diff'].abs().max()),
+               odors={st: sd.odors for st, sd in sides.items()},
+               halves={st: dict(fit=[sd.flies[i] for i in sd.halves['fit']],
+                                held=[sd.flies[i] for i in sd.halves['held']]) for st, sd in sides.items()},
+               flies_row=fr, outcome='z' if not (ok_q and ok_p) else None, lock_sha256=lock['sha256'],
+               score_of_record_sha256=_sha256_file(shared_file(*SCORE_OF_RECORD)),
+               seconds=round(time.time() - t0, 1), host=_host(), time=_now(), **_commits())
+    _write_json(out_dir() / 'step0.json', rec)
+    provenance('step0', lock)
+    log(f"E197 step 0: identity {'holds' if rec['identity'] else 'FAILS (z)'}; quoted max |diff| "
+        f"{rec['quoted_max_abs_diff']:.2e}, path max |diff| {rec['path_max_abs_diff']:.2e}")
+    return rec
+
+
+def require_step0() -> dict:
+    """Step 0's record, with the identity holding (the stop rule: RuntimeError otherwise)."""
+    p = out_dir() / 'step0.json'
+    if not p.exists():
+        raise RuntimeError('step 0 has not run')
+    rec = json.loads(p.read_text())
+    if not rec.get('identity'):
+        raise RuntimeError("step 0's identity fails: outcome (z), and nothing more runs (the stop rule)")
+    return rec
+
+
+# ---------------------------------------------------------------------------
+# part A: megamat stage-perfect; part B: entry-perfect
+
+def part_a(log=print) -> dict:
+    """Part A: for each setting at each pulse, direction and draws, the 15 sets' falls on the split and through the
+    resamples (part_a.csv), with the stage values on the split (part_a_stages.csv)."""
+    lock = require_lock()
+    require_step0()
+    parts, sides = load_megamat()
+    sets = stage_sets()
+    rows, srows = [], []
+    for kind in DRAWS:
+        W = megamat_draws(sides, kind)
+        for s in SETTINGS:
+            for p in PULSES:
+                for d in DIRECTIONS:
+                    E, P, _ = setting_errors(parts, sides, s, p, d, W, fixed_pred=kind == 'reference')
+                    falls = perfect_falls(E, P, sets)
+                    base = megamat_of(E)
+                    if kind == 'within':
+                        srows.append(dict(setting=s, pulse=p, direction=d, megamat=float(base[-1]),
+                                          **{st: float(E[st][-1].mean()) for st in STAGES},
+                                          **{f'perfect_{st}': float(P[st][-1]) for st in STAGES}))
+                    for st_set in sets:
+                        lab = set_label(st_set)
+                        f = falls[lab].to_numpy()
+                        lo, hi = interval(f)
+                        sh = share_beyond(f)
+                        rows.append(dict(draws=kind, setting=s, pulse=p, direction=d, set=lab, size=len(st_set),
+                                         megamat=float(base[-1]), megamat_perfect=float(base[-1] - f[-1]),
+                                         fall=float(f[-1]), share=sh, lo=lo, hi=hi, passes=passes(sh),
+                                         beyond_on_split=bool(f[-1] > BAR)))
+        log(f'E197 part A: {kind} draws done')
+    a = pd.DataFrame(rows)
+    _write_csv(a, 'part_a.csv')
+    _write_csv(pd.DataFrame(srows), 'part_a_stages.csv')
+    provenance('a', lock)
+    return dict(n=len(a))
+
+
+def part_b(log=print) -> dict:
+    """Part B: for each setting at each pulse and direction, the 68 entries' falls on the split and through the
+    resamples of record (part_b.csv); those worth a quarter of the bar or more on the split are 'listed'."""
+    lock = require_lock()
+    require_step0()
+    parts, sides = load_megamat()
+    rows = []
+    for kind, s, p, d in itertools.product(('within', 'reference'), SETTINGS, PULSES, DIRECTIONS):
+        W = megamat_draws(sides, kind)
+        E, _, A = setting_errors(parts, sides, s, p, d, W, fixed_pred=kind == 'reference')
+        for st, sd in sides.items():
+            ee = entry_stage_errors(A[st]['model'], A[st]['ref'], A[st]['perfect'], sd.units)
+            fe = entry_falls(E, st, ee)
+            for j, o in enumerate(sd.odors):
+                f = fe[:, j]
+                lo, hi = interval(f)
+                sh = share_beyond(f)
+                rows.append(dict(draws=kind, setting=s, pulse=p, direction=d, stage=st, odor=o, fall=float(f[-1]),
+                                 share=sh, lo=lo, hi=hi, passes=passes(sh), listed=bool(f[-1] >= QUARTER)))
+    b = pd.DataFrame(rows)
+    _write_csv(b, 'part_b.csv')
+    provenance('b', lock)
+    rec = b[b.draws == 'within']
+    log(f'E197 part B: {len(rec)} rows of record, {int(rec.listed.sum())} listed, {int(rec.passes.sum())} pass')
+    return dict(n=len(b))
+
+
+# ---------------------------------------------------------------------------
+# the held-out panels: the read (part C's and D's inputs)
+
+PANEL_POP_KEYS: Dict[Tuple[str, str, str], str] = {
+    ('kc_soma', 'validation2', 'on'): 'validation2/k', ('kc_soma', 'cmix', 'on'): 'cmix',
+    ('kc_soma', 'kmix', 'on'): 'kmix', ('kc_soma', 'apl16', 'on'): 'apl16/on', ('kc_soma', 'apl16', 'off'): 'apl16/off'}
+PANEL_INPUTS: Tuple[str, ...] = ('validation2', 'mixtures', 'apl16')
+V2_SETS: Tuple[str, ...] = ('i', 'j')
+ORN_STEPS: Dict[str, str] = {'validation2/k': 'orn->validation2/k', 'validation2/i': 'orn->validation2/i',
+                             'validation2/j': 'orn->validation2/j', 'cmix': 'orn->cmix', 'kmix': 'orn->kmix'}
+
+
+def strength_reference(ref):
+    """A reference's strength parts alone, in its one-fly units (kcq.population_fit's FlyReference)."""
+    from kcq import population_fit as PF
+    return PF._reference_from_parts({q: ref.parts[q] for q in STRENGTH_PARTS}, list(ref.flies), list(ref.odors),
+                                    ref.breadth_edges, {q: ref.one_fly[q] for q in STRENGTH_PARTS})
+
+
+def panel_paths() -> Dict[str, Path]:
+    d = local_dir()
+    return dict(parts=d / 'panel_parts.parquet', flies=d / 'panel_flies.parquet', meta=d / 'panel_flies.json')
+
+
+def part_read(log=print) -> dict:
+    """The held-out panels' KC somata of the three models on the eight wirings at 0.5 s (E136's score_panels reading:
+    all the panel's flies set the curve; validation2's sets i and j by E151's own reading), their strength parts, and
+    the flies' sides with their floors; to outputs/ (panel_parts.parquet, panel_flies.parquet, panel_flies.json)."""
+    from experiments import E134_population_baseline as B
+    from experiments import E151_validation2_other_flies as E151
+    from kcq import population_fit as PF
+    from kcq import stage_readings as R
+    lock = require_lock()
+    require_step0()
+    t0 = time.time()
+    rows, refs = [], {}
+    with registered() as F:
+        cache = R.FlyCache()
+        for m in PANEL_MODELS:
+            name = PANEL_NAMES[m]
+            for w in ALL_WIRINGS:
+                for inp in PANEL_INPUTS:
+                    run = F.load_read(F.ReadPoint(name, inp, w, None))
+                    if run is None:
+                        log(f'E197 read: {m} {inp} {w} missing')
+                        continue
+                    rd = R.read_run(run, stages=['kc_soma'], lock=_lock134(), flies=cache, seed_index=F.seed_index(w))
+                    for key, pop in rd.populations.items():
+                        pk = PANEL_POP_KEYS.get(key)
+                        if pk is None:
+                            continue
+                        if pk not in refs:
+                            fp, have = B.fly_side_read(cache.get(key))
+                            od = [o for o in pop.values.columns if o in set(have)]
+                            refs[pk] = PF.fly_reference(fp, od, B.breadth_edges(len(od)), parts=list(STRENGTH_PARTS))
+                        v = PF.reference_views(pop, refs[pk])
+                        rows += [dict(model=m, wiring=w, key=pk, part=q, odor=str(o), value=float(x))
+                                 for q in STRENGTH_PARTS for o, x in v[q].items()]
+                    if inp == 'validation2':
+                        for s in V2_SETS:
+                            sr = E151.set_reading(s)
+                            pk = f'validation2/{s}'
+                            refs.setdefault(pk, strength_reference(sr.ref))
+                            pop = E151.read_population(run, w, sr.cache)
+                            v = PF.reference_views(pop, refs[pk])
+                            rows += [dict(model=m, wiring=w, key=pk, part=q, odor=str(o), value=float(x))
+                                     for q in STRENGTH_PARTS for o, x in v[q].items()]
+                log(f'E197 read: {m} on {w} ({time.time() - t0:.0f} s)')
+    frows, meta = [], {}
+    for pk, ref in refs.items():
+        for q in STRENGTH_PARTS:
+            for f, r in ref.parts[q].iterrows():
+                frows += [dict(key=pk, part=q, fly=str(f), odor=str(o), value=float(x)) for o, x in r.items()]
+        fl = PF.floor_summary(PF.floor(ref, n_boot=N_BOOT, seed=BOOT_SEED))
+        meta[pk] = dict(flies=[str(f) for f in ref.flies], odors=[str(o) for o in ref.odors],
+                        units={q: float(ref.one_fly[q]) for q in STRENGTH_PARTS}, floor=float(fl['error']))
+    p = panel_paths()
+    pd.DataFrame(rows).to_parquet(p['parts'])
+    pd.DataFrame(frows).to_parquet(p['flies'])
+    p['meta'].write_text(json.dumps(meta, indent=1) + '\n')
+    provenance('read', lock, seconds=round(time.time() - t0, 1), n_rows=len(rows))
+    return dict(n=len(rows), keys=sorted(refs))
+
+
+def load_panels() -> Tuple[pd.DataFrame, Dict[str, Side], Dict[str, dict]]:
+    """The saved panel parts, the flies' sides (halves 'first' and 'second' by E136's rule) and the meta."""
+    if 'panels' in _C:
+        return _C['panels']
+    from kcq import population_fit as PF
+    p = panel_paths()
+    if not all(x.exists() for x in p.values()):
+        raise RuntimeError('the panels are not read: run --part read')
+    parts = pd.read_parquet(p['parts'])
+    fl = pd.read_parquet(p['flies'])
+    meta = json.loads(p['meta'].read_text())
+    sides = {}
+    for pk, m in meta.items():
+        X = {}
+        for q in STRENGTH_PARTS:
+            x = fl[(fl.key == pk) & (fl.part == q)].pivot(index='fly', columns='odor', values='value')
+            X[q] = x.reindex(index=m['flies'], columns=m['odors']).to_numpy(dtype=float)
+        a, b = PF.split_halves(len(m['flies']), 1, 0)[0]
+        sides[pk] = Side(flies=list(m['flies']), odors=list(m['odors']), parts=X, units=dict(m['units']),
+                         halves={'first': np.asarray(a), 'second': np.asarray(b)})
+    _C['panels'] = (parts, sides, meta)
+    return _C['panels']
+
+
+def half_weights(sd: Side) -> Dict[str, np.ndarray]:
+    """One row of weights per reference: all the flies, the first half, the second."""
+    n = len(sd.flies)
+    out = {'all': np.full((1, n), 1.0 / n)}
+    for h, idx in sd.halves.items():
+        w = np.zeros((1, n))
+        w[0, idx] = 1.0 / len(idx)
+        out[h] = w
+    return out
+
+
+def panel_model_errors(parts: pd.DataFrame, sd: Side, key: str, model: str) -> Dict[str, np.ndarray]:
+    """Per reference ('all', 'first', 'second') a model's per-wiring strength errors on a panel (ALL_WIRINGS order;
+    NaN where a wiring is not read)."""
+    x = parts[(parts.model == model) & (parts.key == key)]
+    M = {}
+    for q in STRENGTH_PARTS:
+        y = x[x.part == q].pivot(index='wiring', columns='odor', values='value')
+        M[q] = y.reindex(index=list(ALL_WIRINGS), columns=sd.odors).to_numpy(dtype=float)
+    out = {}
+    for h, w in half_weights(sd).items():
+        out[h] = strength_errors(M, {q: weighted_means(sd.parts[q], w) for q in STRENGTH_PARTS}, sd.units)[0]
+    return out
+
+
+def half_to_half(sd: Side) -> Dict[str, float]:
+    """'first->second' (the first half's mean as the prediction for the second) and 'second->first'."""
+    w = half_weights(sd)
+    m = {h: {q: weighted_means(sd.parts[q], w[h]) for q in STRENGTH_PARTS} for h in ('first', 'second')}
+    return {'first->second': float(_perfect_errors(m['first'], m['second'], sd.units)[0]),
+            'second->first': float(_perfect_errors(m['second'], m['first'], sd.units)[0])}
+
+
+def orn_yardstick(key: str) -> Tuple[float, int]:
+    """E155's yardstick on strength by odor at a panel (the ORN recordings' mean view as the prediction for all the
+    panel's flies, on the step's odors) and the number of odors; (NaN, 0) where no step is of record."""
+    if key not in ORN_STEPS:
+        return np.nan, 0
+    from experiments import E155_no_step_by_term as E155
+    y = E155.yardstick(ORN_STEPS[key])
+    return float(y['strength']), len(E155.step_odors(ORN_STEPS[key]))
+
+
+def part_c(log=print) -> dict:
+    """Part C: per panel the floor, half to half, the ORN recordings as the prediction and the three models against
+    all the flies and each half (part_c.csv), and each panel's room (part_c_rooms.csv)."""
+    lock = require_lock()
+    require_step0()
+    parts, sides, meta = load_panels()
+    rows, rooms = [], []
+    saved = pd.read_csv(input_files()['E136/score_panels.csv'])
+    for pk in PANEL_KEYS:
+        sd = sides[pk]
+        hh = half_to_half(sd)
+        orn, n_orn = orn_yardstick(pk)
+        base = dict(key=pk, n_flies=len(sd.flies), n_odors=len(sd.odors), n_first=len(sd.halves['first']),
+                    n_second=len(sd.halves['second']))
+        rows.append(dict(base, row='floor', against='all', value=float(meta[pk]['floor']), n_wirings=0))
+        rows.append(dict(base, row='half_to_half', against='second', value=hh['first->second'], n_wirings=0))
+        rows.append(dict(base, row='half_to_half', against='first', value=hh['second->first'], n_wirings=0))
+        rows.append(dict(base, row='orn', against='all', value=orn, n_wirings=0, n_orn_odors=n_orn))
+        errs = {}
+        for m in PANEL_MODELS:
+            e = panel_model_errors(parts, sd, pk, m)
+            errs[m] = e
+            for h, v in e.items():
+                ok = np.isfinite(v)
+                rows.append(dict(base, row=m, against=h, value=float(np.mean(v[ok])) if ok.all() else np.nan,
+                                 n_wirings=int(ok.sum()),
+                                 value_t=float(np.mean(v[[ALL_WIRINGS.index(w) for w in T_WIRINGS]])),
+                                 sd_wirings=float(np.std(v[ok], ddof=1)) if ok.sum() > 1 else np.nan))
+        spread = PANEL_SPREADS[pk]
+        fit_all = float(np.mean(errs['fitted']['all']))
+        sb_all = float(np.mean(errs['fitted_Sb']['all']))
+        rooms.append(dict(key=pk, spread=spread, fitted=fit_all, fitted_Sb=sb_all,
+                          family=float(np.mean(errs['family']['all'])), half_to_half=hh['first->second'],
+                          room=room(fit_all, hh['first->second'], spread),
+                          room_Sb=room(sb_all, hh['first->second'], spread),
+                          room_like_for_like=room(float(np.mean(errs['fitted']['second'])), hh['first->second'],
+                                                  spread),
+                          room_like_for_like_exchanged=room(float(np.mean(errs['fitted']['first'])),
+                                                            hh['second->first'], spread),
+                          floor=float(meta[pk]['floor']), orn=orn,
+                          orn_room=room(orn, hh['first->second'], spread) if np.isfinite(orn) else np.nan))
+    c = pd.DataFrame(rows)
+    r = pd.DataFrame(rooms)
+    # the identity beside: the family's and the fitted model's values against all the flies against E136's of record
+    ids = []
+    keymap = {'validation2/k': ('validation2', 'on'), 'cmix': ('cmix', 'on'), 'kmix': ('kmix', 'on'),
+              'apl16/on': ('apl16', 'on'), 'apl16/off': ('apl16', 'off')}
+    for pk, (pan, cond) in keymap.items():
+        for m, arm in (('family', 'family'), ('fitted', 'A1')):
+            e = panel_model_errors(parts, sides[pk], pk, m)['all']
+            x = saved[(saved.arm == arm) & (saved.panel == pan) & (saved.condition == cond)].set_index('wiring')
+            for w, v in zip(ALL_WIRINGS, e):
+                sv = float(x.loc[w, 'error']) if w in x.index else np.nan
+                ids.append(dict(key=pk, model=m, wiring=w, mine=float(v), saved=sv, diff=float(v - sv)))
+    ids = pd.DataFrame(ids)
+    _write_csv(c, 'part_c.csv')
+    _write_csv(r, 'part_c_rooms.csv')
+    _write_csv(ids, 'part_c_identity.csv')
+    provenance('c', lock, identity_max_abs_diff=float(ids['diff'].abs().max()))
+    log(f"E197 part C: rooms {dict(zip(r.key, r.room.round(2)))}; identity max |diff| "
+        f"{float(ids['diff'].abs().max()):.2e}")
+    return dict(rooms=dict(zip(r.key, r.room)))
+
+
+# ---------------------------------------------------------------------------
+# part D: what the flies' strength by odor follows
+
+def claw_shares(F) -> pd.Series:
+    """Each glomerulus's share of the hemibrain's claws: the claws' glomeruli of the 'real' wiring in the family's
+    saved megamat run (E134's megamat_held run)."""
+    run = F.load_read(F.ReadPoint('family', 'megamat', 'real', 'held'))
+    cg = pd.Series(np.asarray(run.meta['claw_glomerulus']).astype(str)).value_counts()
+    return (cg / cg.sum()).rename('claw_share')
+
+
+def panel_input_of(key: str) -> pd.DataFrame:
+    """The model's ORN input (E138's panel_input) a panel key's odors are read on."""
+    from experiments import E138_strength_by_odor_entries as E138
+    inp = 'validation2' if key.startswith('validation2') else 'mixtures'
+    return E138.panel_input(inp)
+
+
+def random_weights(glomeruli: Sequence[str], n: int = N_RANDOM, seed: int = RANDOM_SEED) -> pd.DataFrame:
+    """n x glomeruli independent exponential(1) weights (OPEN_POINTS random_weights)."""
+    rng = np.random.default_rng(seed)
+    return pd.DataFrame(rng.exponential(1.0, size=(n, len(glomeruli))), columns=list(glomeruli),
+                        index=[f'random{i:04d}' for i in range(n)])
+
+
+def weighted_inputs(inp: pd.DataFrame, Wt: pd.DataFrame) -> pd.DataFrame:
+    """Odors x features: each row of `Wt` (weights by glomerulus) applied to the input (missing entries count 0)."""
+    X = inp.reindex(list(Wt.columns)).fillna(0.0).to_numpy(dtype=float)
+    return pd.DataFrame((Wt.to_numpy() @ X).T, index=list(inp.columns), columns=list(Wt.index))
+
+
+def line_errors(Ff: pd.DataFrame, Fr: pd.DataFrame, target: Mapping[str, pd.Series], fit_odors: Sequence[str],
+                sd: Side) -> Dict[str, np.ndarray]:
+    """Per half ('first', 'second'), per feature (columns of `Ff` and `Fr`), the strength error of its line's view
+    against the half's mean (all the panel's flies' units)."""
+    views = line_views_many(Ff, Fr, target, fit_odors, sd.odors)
+    w = half_weights(sd)
+    return {h: strength_errors(views, {q: weighted_means(sd.parts[q], w[h]) for q in STRENGTH_PARTS}, sd.units)[0]
+            for h in ('first', 'second')}
+
+
+def part_d(log=print) -> dict:
+    """Part D: the four features and N_RANDOM random features as lines over megamat's somata odors other than aa,
+    read on validation2's and the mixtures' odors against each half, beside the fitted model's somata
+    (part_d.csv, part_d_random.csv, part_d_lines.csv)."""
+    from experiments import E138_strength_by_odor_entries as E138
+    lock = require_lock()
+    require_step0()
+    _, msides = load_megamat()
+    parts, sides, _ = load_panels()
+    som = msides['kc_soma']
+    allw = np.full((1, len(som.flies)), 1.0 / len(som.flies))
+    target = {q: pd.Series(weighted_means(som.parts[q], allw)[0], index=som.odors) for q in STRENGTH_PARTS}
+    fit_odors = [o for o in som.odors if o != WITHOUT_ODOR]
+    with registered() as F:
+        share = claw_shares(F)
+    mega_in = E138.panel_input('megamat')
+    Ff = input_features(mega_in[fit_odors], share)
+    Wt = random_weights([str(g) for g in mega_in.index])
+    Rf = weighted_inputs(mega_in[fit_odors], Wt)
+    lines = []
+    for f in FEATURES:
+        for q in STRENGTH_PARTS:
+            x, y = Ff[f].to_numpy(dtype=float), target[q].reindex(fit_odors).to_numpy(dtype=float)
+            b, a = np.polyfit(x, y, 1)
+            lines.append(dict(feature=f, part=q, intercept=float(a), slope=float(b),
+                              r=float(np.corrcoef(x, y)[0, 1]), n_odors=len(fit_odors)))
+    rows, rrows = [], []
+    for pk in D_PANELS:
+        sd = sides[pk]
+        inp = panel_input_of(pk)
+        missing = [o for o in sd.odors if o not in inp.columns]
+        Fr = input_features(inp[[o for o in sd.odors if o in inp.columns]], share)
+        Rr = weighted_inputs(inp[[o for o in sd.odors if o in inp.columns]], Wt)
+        fe = line_errors(Ff, Fr, target, fit_odors, sd)
+        re_ = line_errors(Rf, Rr, target, fit_odors, sd)
+        fm = panel_model_errors(parts, sd, pk, 'fitted')
+        fitted = {h: float(np.mean(fm[h])) for h in ('first', 'second')}
+        spread = PANEL_SPREADS[pk]
+        for j, f in enumerate(FEATURES):
+            rec = feature_nearer({h: float(fe[h][j]) for h in ('first', 'second')}, fitted,
+                                 {h: re_[h] for h in ('first', 'second')}, spread)
+            for h, v in rec['halves'].items():
+                rows.append(dict(key=pk, feature=f, half=h, spread=spread, n_odors=len(sd.odors),
+                                 missing_input=','.join(missing), nearer_both=rec['nearer'],
+                                 near_tie=rec['near_tie'], **v))
+        for h in ('first', 'second'):
+            x = re_[h][np.isfinite(re_[h])]
+            rrows.append(dict(key=pk, half=h, n=int(len(x)), n_undefined=int(N_RANDOM - len(x)),
+                              q05=float(np.quantile(x, 0.05)), median=float(np.median(x)),
+                              q95=float(np.quantile(x, 0.95)), fitted=fitted[h],
+                              share_below_fitted_by_spread=float(np.mean(x < fitted[h] - spread))))
+    d = pd.DataFrame(rows)
+    _write_csv(d, 'part_d.csv')
+    _write_csv(pd.DataFrame(rrows), 'part_d_random.csv')
+    _write_csv(pd.DataFrame(lines), 'part_d_lines.csv')
+    _write_csv(share.rename_axis('glomerulus').reset_index(), 'part_d_claw_shares.csv')
+    provenance('d', lock)
+    log(f"E197 part D: nearer {d[d.nearer_both].drop_duplicates(['key', 'feature'])[['key', 'feature']].values.tolist()}")
+    return dict(n=len(d))
+
+
+# ---------------------------------------------------------------------------
+# the score: the classes and the letters
+
+def set_records(a: pd.DataFrame, setting: str, pulse: str) -> Dict[str, dict]:
+    """Per set (label) of one setting at one pulse: the record direction's and the exchanged direction's fall, share
+    and pass under the draws of record, the near-tie (the directions disagree), the pass the letters read (both
+    directions: a near-tie turns no letter), and the beside draws' shares."""
+    out = {}
+    x = a[(a.setting == setting) & (a.pulse == pulse)]
+    for lab in dict.fromkeys(x['set']):
+        y = x[x['set'] == lab]
+
+        def one(draws, d):
+            r = y[(y.draws == draws) & (y.direction == d)].iloc[0]
+            return dict(fall=float(r.fall), share=float(r.share), lo=float(r.lo), hi=float(r.hi),
+                        passes=bool(r.passes), beyond_on_split=bool(r.beyond_on_split),
+                        megamat=float(r.megamat), megamat_perfect=float(r.megamat_perfect))
+        rec, exc = one('within', 'record'), one('within', 'exchanged')
+        out[lab] = dict(size=int(y['size'].iloc[0]), record=rec, exchanged=exc,
+                        near_tie=bool(rec['passes'] != exc['passes']),
+                        passes=bool(rec['passes'] and exc['passes']),
+                        beside={dr: {d: one(dr, d)['share'] for d in DIRECTIONS} for dr in DRAWS if dr != 'within'})
+    return out
+
+
+def part_score(log=print) -> dict:
+    """The classes and the letters under the committed lock (classes.json): per setting, pulse and set the pass of
+    record, the exchanged direction and the near-ties; the entries; the rooms; the features; the letters, each read by
+    itself ((z) alone where step 0 fails)."""
+    lock = require_lock()
+    s0 = json.loads((out_dir() / 'step0.json').read_text())
+    base = dict(lock_sha256=lock['sha256'], time=_now(), host=_host(), **_commits())
+    if not s0.get('identity'):
+        rec = dict(base, letters=outcome_letters(False, {}, {}, {}, {}), step0=s0)
+        _write_json(out_dir() / 'classes.json', rec)
+        provenance('score', lock)
+        log('E197 score: (z), the identity fails; it stops')
+        return rec
+    a = pd.read_csv(out_dir() / 'part_a.csv')
+    b = pd.read_csv(out_dir() / 'part_b.csv')
+    rooms = pd.read_csv(out_dir() / 'part_c_rooms.csv')
+    d = pd.read_csv(out_dir() / 'part_d.csv')
+    sets = {f'{s}@{p}': set_records(a, s, p) for s in SETTINGS for p in PULSES}
+    near_ties = [dict(row=k, set=lab, record=v['record']['share'], exchanged=v['exchanged']['share'],
+                      passes_record=v['record']['passes'], passes_exchanged=v['exchanged']['passes'])
+                 for k, sv in sets.items() for lab, v in sv.items() if v['near_tie']]
+    br = b[b.draws == 'within']
+    entries = {}
+    for s in SETTINGS:
+        for p in PULSES:
+            x = br[(br.setting == s) & (br.pulse == p)]
+            r = x[x.direction == 'record'].set_index(['stage', 'odor'])
+            e = x[x.direction == 'exchanged'].set_index(['stage', 'odor'])
+            listed = r[r.listed].sort_values('fall', ascending=False)
+            entries[f'{s}@{p}'] = dict(
+                n_entries=int(len(r)), n_listed=int(r.listed.sum()),
+                passes=[f'{st}/{o}' for (st, o) in r.index if bool(r.loc[(st, o), 'passes'])
+                        and bool(e.loc[(st, o), 'passes'])],
+                near_ties=[f'{st}/{o}' for (st, o) in r.index if bool(r.loc[(st, o), 'passes'])
+                           != bool(e.loc[(st, o), 'passes'])],
+                listed=[dict(stage=st, odor=o, fall=float(v.fall), share=float(v.share),
+                             fall_exchanged=float(e.loc[(st, o), 'fall']), share_exchanged=float(e.loc[(st, o), 'share']))
+                        for (st, o), v in listed.iterrows()])
+    room_rec = {str(r.key): dict(room=float(r.room), room_Sb=float(r.room_Sb), fitted=float(r.fitted),
+                                 half_to_half=float(r.half_to_half), spread=float(r.spread),
+                                 room_like_for_like=float(r.room_like_for_like),
+                                 room_like_for_like_exchanged=float(r.room_like_for_like_exchanged))
+                for r in rooms.itertuples()}
+    nearer = {}
+    for (k, f), g in d.groupby(['key', 'feature'], sort=False):
+        nearer.setdefault(str(k), {})[str(f)] = dict(
+            nearer=bool(g.nearer_both.iloc[0]), near_tie=bool(g.near_tie.iloc[0]),
+            halves={str(r.half): dict(error=float(r.error), fitted=float(r.fitted), random_q=float(r.random_q),
+                                      below_fitted=bool(r.below_fitted), below_random=bool(r.below_random))
+                    for r in g.itertuples()})
+    letters = outcome_letters(True, sets['fitted@half'], sets['fitted@flies'],
+                              {k: v['room'] for k, v in room_rec.items()}, nearer)
+    singles = [set_label((s,)) for s in STAGES]
+    pairs = [set_label(p) for p in itertools.combinations(STAGES, 2)]
+    detail = dict(
+        a=dict(sets=singles, shares={k: sets['fitted@half'][k]['record']['share'] for k in singles},
+               exchanged={k: sets['fitted@half'][k]['exchanged']['share'] for k in singles}),
+        b=dict(sets=pairs, shares={k: sets['fitted@half'][k]['record']['share'] for k in pairs},
+               exchanged={k: sets['fitted@half'][k]['exchanged']['share'] for k in pairs},
+               beyond_on_split=[k for k in pairs if sets['fitted@half'][k]['record']['beyond_on_split']]),
+        c=dict(sets=singles, shares={k: sets['fitted@flies'][k]['record']['share'] for k in singles},
+               exchanged={k: sets['fitted@flies'][k]['exchanged']['share'] for k in singles},
+               record_passes=[k for k in singles if sets['fitted@flies'][k]['record']['passes']],
+               near_ties=[k for k in singles if sets['fitted@flies'][k]['near_tie']],
+               other_settings={f'{s}@{p}': [k for k in singles if sets[f'{s}@{p}'][k]['passes']]
+                               for s in SETTINGS for p in PULSES}),
+        d=room_rec.get('validation2/k'),
+        e=nearer.get('validation2/k'))
+    rec = dict(base, letters=letters, detail=detail, sets=sets, near_ties=near_ties, entries=entries, rooms=room_rec,
+               nearer=nearer, step0=dict(identity=True, quoted_max_abs_diff=s0['quoted_max_abs_diff'],
+                                         path_max_abs_diff=s0['path_max_abs_diff']),
+               reading_of_letters=("a set or entry passes for the letters when it passes in both directions; one "
+                                   "that passes in one direction only is a near-tie, named, and turns no letter "
+                                   "(OPEN_POINTS exchanged)"))
+    _write_json(out_dir() / 'classes.json', rec)
+    provenance('score', lock)
+    log(f"E197 score: letters given {letters['given']}; near-ties {len(near_ties)}")
+    return rec
+
+
+# ---------------------------------------------------------------------------
+# the write-up's tables (no simulation)
+
+WRITEUP_JSON = 'writeup.json'
+
+
+def part_writeup(log=print) -> dict:
+    """The note's tables from the score of record (writeup.json, writeup_part_a.csv, writeup_part_c.csv,
+    writeup_part_d.csv): the stage table, part A's singles, pairs and all four per setting and pulse, part B's listed
+    entries, part C's panels, part D's features, the letters."""
+    lock = require_lock()
+    cl = json.loads((out_dir() / 'classes.json').read_text())
+    s0 = json.loads((out_dir() / 'step0.json').read_text())
+    q = pd.read_csv(out_dir() / 'step0_quoted.csv')
+    stage_rows = []
+    for row in ['flies'] + [f'{s}@{p}' for p in PULSES for s in SETTINGS]:
+        x = q[q.row == row].set_index('value')
+        stage_rows.append(dict(row=row, **{k: float(x.loc[k, 'saved']) for k in (*STAGES, 'stage')}))
+    a = pd.read_csv(out_dir() / 'part_a.csv')
+    wa = []
+    for s in SETTINGS:
+        for p in PULSES:
+            for lab, v in cl['sets'][f'{s}@{p}'].items():
+                wa.append(dict(setting=s, pulse=p, set=lab, size=v['size'], megamat=v['record']['megamat'],
+                               megamat_perfect=v['record']['megamat_perfect'], fall=v['record']['fall'],
+                               share=v['record']['share'], lo=v['record']['lo'], hi=v['record']['hi'],
+                               fall_exchanged=v['exchanged']['fall'], share_exchanged=v['exchanged']['share'],
+                               share_reference=v['beside']['reference']['record'],
+                               share_reference_exchanged=v['beside']['reference']['exchanged'],
+                               share_e143=v['beside']['e143']['record'],
+                               passes=v['passes'], near_tie=v['near_tie']))
+    wa = pd.DataFrame(wa)
+    c = pd.read_csv(out_dir() / 'part_c.csv')
+    wc = c.pivot_table(index='key', columns=['row', 'against'], values='value', aggfunc='first')
+    wc.columns = [f'{r}_{h}' for r, h in wc.columns]
+    wc = wc.reindex(list(PANEL_KEYS)).reset_index()
+    d = pd.read_csv(out_dir() / 'part_d.csv')
+    _write_csv(wa, 'writeup_part_a.csv')
+    _write_csv(wc, 'writeup_part_c.csv')
+    _write_csv(d, 'writeup_part_d.csv')
+    rec = dict(lock_sha256=lock['sha256'], time=_now(), host=_host(), **_commits(), stage_table=stage_rows,
+               step0=dict(identity=s0['identity'], quoted_max_abs_diff=s0['quoted_max_abs_diff'],
+                          path_max_abs_diff=s0['path_max_abs_diff'], n_quoted=s0['n_quoted'], n_path=s0['n_path'],
+                          halves=s0['halves']),
+               letters=cl['letters'], detail=cl['detail'], entries=cl['entries'], rooms=cl['rooms'],
+               near_ties=cl['near_ties'], part_d_lines=pd.read_csv(out_dir() / 'part_d_lines.csv').to_dict('records'),
+               part_d_random=pd.read_csv(out_dir() / 'part_d_random.csv').to_dict('records'),
+               draws=DRAW_WORDS)
+    _write_json(out_dir() / WRITEUP_JSON, rec)
+    provenance('writeup', lock)
+    log(f'E197 write-up tables written ({len(wa)} part A rows)')
+    return rec
 
 
 PARTS: Dict[str, object] = {'lock': make_lock, 'step0': part_step0, 'read': part_read, 'a': part_a, 'b': part_b,
@@ -713,7 +1785,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     ap.add_argument('--part', required=True, choices=list(PARTS) + ['all'])
     args = ap.parse_args(argv)
     if args.part == 'all':
-        for p in ('step0', 'read', 'a', 'b', 'c', 'd', 'score', 'writeup'):
+        for p in ('step0', 'a', 'b', 'read', 'c', 'd', 'score', 'writeup'):
             PARTS[p]()
         return
     PARTS[args.part]()
