@@ -152,7 +152,10 @@ PARAM_COLS = ['tag', 'variant', 'base', 'config', 'kind', 'point', 'part', 'seed
     # settings (pyolfsysm's apl_curve_*; the reference in the potential's units, the ceiling in the reference's), the
     # reference the read used, and the hold's bracket on the tied APL factor
     'map', 'reference', 'apl_curve_claws', 'apl_curve_boutons', 'apl_curve_ref', 'apl_curve_n', 'apl_curve_ceiling',
-    'apl_curve_thr', 'apl_bracket']
+    'apl_curve_thr', 'apl_bracket',
+    # E195's variants.csv: what drives APL (olfsysm's pn_claw_to_apl: True the claws' input, False the KCs' spikes)
+    # and whether the boutons' input to APL is kept (False: the bouton->APL scale at 0)
+    'pn_claw_to_apl', 'boutons_to_apl']
 STATS_NAMES = ['stats_variants.csv', 'models.csv', 'wkckc_controls.csv', 'sweep.csv']
 # archive folders whose params.csv (and file names / README) were rebuilt by hand, so that olfdb lists one
 # row per saved model; re-archiving them would overwrite that with the stats tables' rows (and, for E6, copy
@@ -278,6 +281,9 @@ PARAMS_TABLES = {
     # E193: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv, fits.json,
     # step0*, identity_P3.json, profiles/ and entries/ are the reads' records and readings
     'E193_pooled_glomerulus_gains': ('variants.csv',),
+    # E195: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv, score*,
+    # gates.json, step0* and identity_real.json are the reads' records and readings
+    'E195_apl_drive_stages': ('variants.csv',),
 }
 
 # experiments whose step folders repeat their files' names: per folder pattern (fnmatch on the file's folder under
@@ -658,6 +664,16 @@ IN_PLACE = {
                                      '(sha256 in the read list), the fits\' records fits.json, the definitions in '
                                      'results/E193_pooled_glomerulus_gains/lock.json (amendments p2 and p2b appended), '
                                      'part I a record there (identity_P3.json), with no runs saved'),
+    'E195_apl_drive_stages': ('every read in read/ (tag <base>-<arm>_<panel>_<wiring>; the base F (the unrefitted '
+                              'family) or A1 (the fitted model: E136\'s A1); the arm S (APL driven by the KCs\' spikes '
+                              'alone: pn_claw_to_apl off, the bouton->APL scale at 0), Sb (the KCs\' spikes with the '
+                              'boutons\' input: pn_claw_to_apl off) or C (the claws\' input alone: the bouton->APL scale '
+                              'at 0); the panel megamat, apl16, validation2 or mixtures; the wiring real, P1 to P4 or M1 '
+                              'to M3), in E134\'s step-3 layout with <tag>_factors.parquet (per KC) and '
+                              '<tag>_boutons.parquet (per bouton); each read holds its base\'s two response counts on '
+                              'its own panel (the start in variants.csv); the bases\' runs are E134\'s, E90\'s and '
+                              'E136\'s, in their archives; the definitions in results/E195_apl_drive_stages/lock.json, '
+                              'part I a record there (identity_real.json), with no runs saved'),
 }
 # folders of outputs withheld from queue work (e.g. E97's withheld_2026-11-15/, built from connectome tables that queue
 # work does not use; CLAUDE.md, "Connectome data"): never copied, at any depth
