@@ -447,3 +447,4 @@ Canonical experiment names for summary reports:
 | E191 | nonlinear maps from APL's activity to its inhibition, under one APL and in the calyx's compartments |
 | E192 | the fitted per-glomerulus gains read on the held-out panels, with the gain at the claws along the breadth weighting |
 | E193 | the per-glomerulus gains to and from APL fitted on megamat, validation2 and the APL16 panel at once, with odors left out of all three as the test |
+| E195 | APL driven by the KCs' spikes under the stage target, with and without the boutons' input to APL |
