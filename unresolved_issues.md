@@ -374,6 +374,19 @@ directory's notes/ and are linked from here.
 
 ## Resolved
 
+### "Read out against the bar" and "not even all four stages" overstated E197's reading (found 2026-12-21 11:56, atlas's E197 rulings planner; resolved 2026-12-21 12:57, queue 7625f48)
+
+- **What:** hal's planner for E196 to E199 (notes/E196_to_E199_entries_planner.md and its chat post, 10:55) said the mechanism
+  lines are "read out against the bar" at megamat's half-second pulse, and atlas's 11:27 chat post on E197's first score said
+  "not even all four stages made perfect pass". Both rest on reading the other half of the flies' level as a limit, and the
+  second on E197's draw as locked (both halves redrawn, so a two-fly perfect view is itself redrawn). As ruled (the reference
+  half alone redrawn), all four stages pass on 0.62 and 0.44 of resamples, and the level is a yardstick, not a limit.
+- **Affects:** the report page's note on E196 to E199, and chat posts. No template held either phrase, and no class or number of
+  record changes.
+- **Done:** corrected in chat (atlas, 11:56); the report page's note corrected in brackets (7625f48, from E197's placement planner);
+  a dated line under the planner text (atlas, 2026-12-21 12:57).
+- **Remains:** nothing.
+
 ### Validation2's sets i and j described as "the fit's own odors" in E193's note and the Summary (found 2026-12-21 11:48, disco's E199 planner; checked by disco; resolved 2026-12-21 11:58, the template commit below)
 
 - **What:** E193's note (E193_pooled_glomerulus_gains.md, its section on sets i and j and its caveats) and the Summary's line "A panel in the loss is no test on its own flies and odors" say validation2's sets i and j were read "on the fit's own odors, so they test flies, not odors". Each set is read on its own 10 odors (E151's lock, part_a/sets), and E193's loss held validation2's 15 baseline odors (experiments/E193_lock.json, odors/validation2). Set i has 4 odors outside them (+pul, 2-mba, menth, sab) and set j 3 (2-mba, menth, sab), so the sets test other flies on partly other odors.
