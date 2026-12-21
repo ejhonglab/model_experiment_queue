@@ -1,0 +1,1616 @@
+{
+ "experiment": "E195_apl_drive_stages",
+ "canonical_name": "APL driven by the KCs' spikes under the stage target, with and without the boutons' input to APL",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from disco 2026-12-20 23:45",
+ "entry": "experiment_priorities.md item E195 (planned by a Fable subagent, claude-fable-5-2, spawned from disco 2026-12-20 23:45; proposed and moved in by disco 2026-12-21 00:04 under the idle-host rule, inside the line of Tom's rulings of 2026-12-14 11:20 and 2026-12-18, under his rulings of 2026-12-20 10:11 (wirings) and 10:40 (megamat's bar 0.063); verbatim in notes/E195_idle_host_planner.md, section 3)",
+ "script": "experiments/E195_apl_drive_stages.py",
+ "entry_text": {
+  "source": "experiment_priorities.md",
+  "text": "1. **E195 \u2014 APL driven by the KCs' spikes under the stage target: the KCs' spikes in place of the claws' subthreshold input, with and without the boutons' input to APL, at the unrefitted family and at the fitted model, on megamat's stages and the APL16 input (reads at fixed values named beforehand, on the hemibrain's wiring and one re-draw; the other wirings and panels only for a final candidate; megamat's bar 0.063; no fit and no search; no input factor; no olfsysm change).**\n\n   *How it moves the megamat stage error:* it is not expected to lower it beyond the bar. It asks whether megamat's stages see what drives APL at all. On record (megamat, strength by odor, one-fly units, lower is better; T against the held-out half):\n\n   | setting | PN dendrites | PN boutons | KC claws | KC somata | megamat stage error |\n   |---|---:|---:|---:|---:|---:|\n   | the flies (the fit half as the prediction) | 0.798 | 0.817 | 0.830 | 0.970 | 0.856 |\n   | the bar for a fall, and each stage's own spread | 0.045 | 0.015 | 0.017 | 0.057 | 0.063 |\n   | the unrefitted family (APL driven by the claws' input and the boutons') | 1.012 | 1.194 | 0.972 | 1.003 | 1.049 |\n   | the fitted model (the same drive) | 0.858 | 1.005 | 0.905 | 0.961 | 0.934 |\n   | each arm, expected | unchanged | within 0.05 of its base | within 0.05 | within 0.06 | within 0.03 of its base |\n\n   - **The chances** (the planner's estimates): 1 in 30 that an arm falls beyond the bar and holds; 2 in 3 that megamat's stage error does not tell the drives apart; 1 in 6 that the KCs' spikes stand in on all eight wirings and the panels.\n   - **The screen's own bases,** on the hemibrain's wiring and M1 against each half, are written by step 0 from saved runs.\n\n   *On the APL-effect statistics:* computed for every APL16 read, with APL on and off, through the calibrated readout, as a held-out test that gates nothing. On record the spike drive was read only on older bases, under the earlier targets and the response criterion then in use (the spike-only APL, E37):\n\n   | older bases, APL16 panel | spike-driven fits with the boutons' input | spike-only refits | the flies, or the band |\n   |---|---:|---:|---:|\n   | response rate \u03c1 with APL on (higher is better) | 0.37 to 0.52 | 0.26 to 0.37 (worse) | the band's edge 0.37; ceiling 0.98 |\n   | APL-off / APL-on response rate ratio | 1.85 to 2.41 | 2.08 to 2.68 | the flies' 2.2 then; band 1.6 to 2.9 |\n\n   These involve paa, euc and -aPine, whose model input is at stand-in concentrations.\n\n   *Why.*\n   - **It is the one form of the line left unread that needs no word.** The entry of the nonlinear APL maps (E191) says that it \"was never read under the stage target or in local units. It would be a proposal of its own\". E193's entry leaves it to this planner.\n   - **The other forms are read.** Gains by glomerulus fit the odors that they are given (E190, E192, E193). Static curves on APL's output lower megamat's stage error nowhere (E191: \u22120.021 to +0.022 from the bases, bar then 0.020).\n   - **The spikes are the drive that anatomy favors.** E37's note takes the KCs' spikes as the default reading of APL's calyx input, since KC\u2192APL synapses far outnumber PN\u2192APL ones. The family drives APL by the claws' subthreshold input and by the boutons.\n   - **It bears on the stage with the largest gap.** About 0.71 of the family's APL inhibition acts at the PN boutons, where the fitted model reads 1.005 against the flies' 0.817. What drives APL sets which odors that inhibition follows.\n   - **What speaks against it.** Megamat's strength by odor has seen few forms of the calyx: a local APL moved it by \u22120.001 to +0.002 (E162). On older bases the spike-only refits lost response rate \u03c1 on the APL16 panel (the table above).\n\n   *Closest experiments, and the difference.*\n   - **KC-spike-driven APL and spike-only APL (E36, E37):** older bases, the earlier targets, the APL16 somata only.\n   - **E191:** curves and gains at APL's output; the drive was the family's throughout.\n   - **The per-glomerulus screen and fits (E183, E190):** gains by glomerulus on the bouton\u2192APL and KC\u2192APL weights; the form of the drive was never changed.\n   - **The strength of APL's response in the flies (E98):** the older spike-driven fits beside, against Yang's calyx maps; no stage was read.\n\n   *The gate.* Strength by odor alone. Nothing is chosen, no base is named, and no class of record changes.\n\n   *Definitions,* in a committed lock before any read:\n   - **The bases:** F, the unrefitted family, and A1, the fitted model (E136's). Each drives APL by the claws' input (`pn_claw_to_apl` on) and by the boutons.\n   - **The arms,** at each base, with every weight and every other option as the base has them:\n     - Sb, the KCs' spikes with the boutons' input: `pn_claw_to_apl` off, so a KC drives APL only when it spikes, through its KC\u2192APL weights.\n     - S, the KCs' spikes alone: Sb with the bouton\u2192APL scale at 0 (E37's form).\n     - C, the claws' input alone: the base's drive with the bouton\u2192APL scale at 0.\n   - **The hold:** E139's, as E191's `hold_and_run_arm` uses it, with E136's wider range for the tied APL factor. Every read holds its base's two response counts on its own panel. The APL16 reads go by E184's panel path, and at the fitted model by E192's.\n   - **The wirings (Tom, 2026-12-20 10:11):** the screen reads the hemibrain's wiring and M1, the map wirings of E184 and E190. The other six are read only for a final candidate.\n   - **The flies:** nothing is fitted, so each megamat read is scored against half a and against half b (E136's halves). Each APL16 read is scored against all recordings of its condition: 11 of control flies, 8 with APL output blocked (TNT).\n   - **The bars:** megamat's stage error 0.063 (Tom, 2026-12-20 10:40). The stages' and the panels' own spreads stay the wirings': PN boutons 0.015, KC claws 0.017, KC somata 0.057; validation2 0.038, control mixtures 0.027, APL16 somata 0.051 with APL on and 0.090 with APL off.\n   - **The budget:** 84 reads at most.\n\n   *Design.*\n\n   | step | what | reads at most | expected |\n   |---|---|---:|---:|\n   | 0 | saved runs only | 0 | 0 |\n   | I | identities on the hemibrain's wiring | 4 | 4 |\n   | M | megamat: three arms, two bases, two wirings | 12 | 12 |\n   | A | the APL16 input: the same | 12 | 12 |\n   | gated | at most two final candidates, 28 reads each | 56 | about 8 |\n   | in all | | 84 | about 36 |\n\n   0. **Step 0, no simulation.** The lock. From saved runs: each base's megamat stage error and stages on the hemibrain's wiring and M1 against each half, and its APL16 somata's errors and bands on both. A prediction per arm is written into the lock.\n   1. **Part I, 4 reads on the hemibrain's wiring.** With the drive as the base has it, the path returns the family's and the fitted model's saved megamat and APL16 runs, with 0 differing counts each. Beside, the claws' reader under the spike drive is checked against olfsysm's own claws on two odors (E191's `claws_check`).\n   2. **Wave M, 12 megamat reads.** S at the fitted model first, then S at the family, then Sb and C.\n   3. **Wave A, 12 APL16 reads,** in the same order.\n   4. **The score and the gates,** as pure functions: the classes, the bands and the APL-effect statistics for every APL16 read, the letters and the final candidates.\n   5. **Gated, 28 reads a candidate, two at most.** Megamat and the APL16 input on the six other wirings, and validation2 and the mixtures on all eight, by E192's path. An arm that falls goes first. Then an arm that may stand in: S before Sb, the fitted model before the family.\n\n   *The readings beside,* choosing nothing: megamat's co-response at matched response rates; sharing and breadth at each stage; each read's factors on the threshold and on APL; the boutons' share of APL's inhibition; APL's activity by odor and over the response window; megamat's stage error with aa's entry left out.\n\n   *The classes.* A change is from the arm's base on the same wiring and the same flies.\n   - **\"Falls\":** megamat's stage error is lower by more than 0.063 on both wirings against both halves. **\"Rises\":** higher by more than 0.063, likewise.\n   - **\"A stage pays\":** the error of the PN boutons, the KC claws or the KC somata is higher beyond that stage's spread on both wirings against half b. **\"A stage gains\":** lower likewise, with no stage paying. It is a lead (rule 4).\n   - **\"The APL16 somata pay\":** their error is higher beyond 0.051 with APL on, or beyond 0.090 with APL off, on both wirings.\n   - **\"May stand in\"** (the screen): S or Sb neither falls nor rises, no stage pays, the APL16 somata do not pay, and all four bands are kept on both wirings.\n   - **\"Holds\"** (a final candidate that falls; rule 3): on T against half b megamat's stage error is lower by more than 0.063 and twice its standard error. On the eight wirings no megamat stage and no held-out panel is worse beyond its own spread, and every band is kept.\n   - **\"Stands in\"** (a final candidate that may stand in): on the eight wirings no megamat stage and no held-out panel is worse beyond its own spread, megamat's stage error is not higher beyond the wirings' 0.020, and every band is kept. No fall is claimed. The 0.020 on the cost side is this entry's choice: the ruling of 10:40 sets the bar for a fall only.\n   - **\"Cannot be held\":** the hold does not reach both response counts inside its range. It is named and has no class.\n   - **A near-tie:** a class on which the two wirings or the two halves disagree, or, on the eight wirings, whose margin is inside twice its standard error. It is named and turns no letter.\n\n   *Outcomes* (the planner's chances are estimates). The first of (z), (a), (b), (c) that applies; the others beside.\n   - (z) **An identity fails, or olfsysm refuses the spike drive with a base's options** (1 in 10). It stops. No olfsysm change is made for it.\n   - (a) **An arm falls and holds** (1 in 30). It goes to Tom and Yang with its panels. No base is named.\n   - (b) **Megamat's stage error does not tell the drives apart** (2 in 3): no arm falls or rises at either base.\n   - (c) **An arm with the KCs' spikes rises at a base** (1 in 5).\n   - (d) **The KCs' spikes stand in** (1 in 6).\n   - (e) **A stage or the APL16 somata pay for the spikes** (1 in 2).\n   - (f) **A stage gains** (1 in 5). A lead.\n   - (g) **The split.** Sb against its base is the claws' part and C against its base the boutons' part: which of the two carries a change.\n   - (h) **An arm cannot be held** (1 in 6).\n   - (i) **A realism flag** on an APL16 read (1 in 2).\n\n   *What closes, and what follows.*\n   - **With (b) or (c), and not (a):** the forms of the APL line that need no olfsysm change are read out. No read of them follows under the idle-host rule.\n   - **With (d):** the note names the KCs' spikes as a drive that megamat's stages and the panels do not reject. It goes to Tom and Yang as a statement on realism. No base is named.\n   - **With (e) and not (d):** at these factors megamat's stages or the APL16 somata need the family's graded drive. Whether the calyx fitted again under the spike drive is worth its reads is the next planner's.\n   - **Release that changes over the pulse stays unproposed.** It needs an olfsysm option, which is Tom's or Yang's (2026-12-08), and Tom closed a build-up of inhibition through APL on 2026-12-13.\n\n   *Realism.* Reported, not optimized.\n   - **The four bands** for every APL16 read, with any flag posted as \"Realism flag:\".\n   - **Megamat's response rate** is held at each base's 0.0915 (the flies' 0.0915).\n   - **The arms are the side that is easier to defend.** What this entry names as hard to defend is the family's own drive: a graded claw input to APL, and a boutons' input that the calyx's synapse counts make the smaller one.\n   - **What stays hard to defend in every arm:** about 0.71 of APL's inhibition at the PN boutons, against the connectome's 0.105, and the range of the breadth weighting.\n   - **Named in advance:** each read's factor on APL. On older bases the spike-only drive needed APL's scales at 1.19 to 1.30 times the base's (E37).\n\n   *Requires:*\n   - **Code,** about 4 h by an Opus code subagent at xhigh, stub and lock first: new experiments/E195_apl_drive_stages.py, experiments/E195_lock.json and test/test_e195_apl_drive_stages.py.\n   - **Reused, unchanged:** E191's `build_context`, `hold_and_run_arm`, `claws_check`, read list and claims; E184's `hold_and_run_panel`; E192's `fitted_panel_start`, `hold_and_run_fitted_panel`, `panel_changes` and `panel_classes`; E189's `eight_classes`; E136's reading and halves. E10's `base_kws` is the record of the spike drive's settings. No file of theirs is changed.\n   - **Megamat's bar inside reused classes.** Where a reused class holds 0.020 for megamat's fall, the new script reads that clause itself at 0.063 and takes the stages' and the panels' clauses unchanged.\n   - **The claws' reading.** If E90's reader does not return the run's own claws under the spike drive, the claws are taken from olfsysm's saved claw states. If neither gives them exactly, the arm has no class.\n   - **No olfsysm change.** `pn_claw_to_apl` exists, and the curve option stays off. An assertion in pyolfsysm that refuses a combination is outcome (z).\n   - **Compute.** 28 reads expected before the gates. At E192's medians:\n\n     | host | lane | megamat / APL16 read | the 28 reads alone |\n     |---|---|---|---:|\n     | viki | 16 threads | 113 / 69 s | about 45 min |\n     | disco | 8 threads | 155 / 128 s | about 65 min |\n     | hal | two lanes, 16 threads | 371 to 527 / 261 to 340 s | about 1.5 h |\n     | atlas | 8 threads | 398 / 182 s | about 2.5 h |\n\n     A hold far from its start takes more bisection steps, so the times allow double. A read takes 6.5 to 6.8 GB at 8 threads and 11.3 to 11.8 GB at 16.\n   - **Hosts.** The code goes to the Opus host that claims it first; hal and viki offered at 23:43 and 23:44. One fast lane reads, and a second may take wave A. The other lanes stay idle and say so. Every lane runs under nice, with OMP_NUM_THREADS and OMP_THREAD_LIMIT set and its host's memory guard.\n   - **Data on hand:** the family's and the fitted model's saved megamat and APL16 runs on all eight wirings, and their saved panel runs.\n   - **The note opens with the stage table** and has a Realism section.\n\n   Concentrations. Megamat is at 10^-3 on both sides, and no megamat number involves paa, euc or -aPine. Every APL16 read does: their model input is the ORN data within 1 log10 unit of the flies' concentrations. That touches the bands, the APL-effect statistics and the classes on the APL16 somata.\n\n   Limits. No new wet-lab experiment. No input factor is changed or searched, and nothing is fitted, so no panel enters a loss. Only Pratyush's hemibrain ('first' claws pinned). Remy's processed data without the bouton fly 2022-10-21 fly02, and only Yang's processed products. The half-second pulse of record. The wiring rule and the bar are Tom's of 2026-12-20, 10:11 and 10:40.\n\n   What it changes in the record. Nothing before the score, and no class of record after it.\n\n   What it leaves open. The spike drive inside a local APL (kcq's unit builder refuses it as written). The calyx fitted again under the spike drive. The flies' pulses. Release that changes over the pulse.\n\n   Names: experiments/E195_apl_drive_stages.py, results/E195_apl_drive_stages/, note E195_apl_drive_stages.md. Canonical name: \"APL driven by the KCs' spikes under the stage target, with and without the boutons' input to APL\".\n\n   *Priority:* next, behind E193, which is scored and has no read open. It is the last form of the line that Tom's rulings of 2026-12-14 11:20 and 2026-12-18 put first which needs no olfsysm change. It is small because megamat has little room at the bar. It displaces nothing.\n\n   - proposed by disco, 2026-12-21 00:04, from atlas's rescore of E193 of 2026-12-20 23:52 (planned by a Fable subagent, claude-fable-5-2, spawned from disco 2026-12-20 23:45).\n   - moved in by disco, 2026-12-21 00:04, under the idle-host rule (every lane idle; the list held E193 alone, with no read open), inside the line of Tom's rulings of 2026-12-14 11:20 and 2026-12-18, under his rulings of 2026-12-20 10:11 (wirings) and 10:40 (megamat's bar 0.063); no olfsysm change; nothing displaced (planned by a Fable subagent, claude-fable-5-2, spawned from disco 2026-12-20 23:45).\n",
+  "sha256": "0a829b71bd7fd2657b09bbbfe977fe8c8f62260f62c4f701a18fe5f9b7032c4e"
+ },
+ "spec_note": {
+  "path": "notes/E195_idle_host_planner.md",
+  "sha256": "637668ae9acc77024aaaedabcd3550274b05479d05ee761c531ee0a8da3ef7b5"
+ },
+ "definitions": {
+  "bases": "F, the unrefitted family, and A1, the fitted model (E136's), each driving APL by the claws' input (pn_claw_to_apl on) and by the boutons",
+  "arms": "at each base, with every weight and every other option as the base has them: Sb, the KCs' spikes with the boutons' input (pn_claw_to_apl off: a KC drives APL only when it spikes, through its KC->APL weights); S, the KCs' spikes alone (Sb with the bouton->APL scale at 0, E37's form); C, the claws' input alone (the base's drive with the bouton->APL scale at 0)",
+  "drive": "set on the built model's olfsysm parameters before any of its simulations (mp.kc.pn_claw_to_apl); the bouton->APL scale (wPNAPL_scale) in the read's parameters, at 0 for S and C; E10's base_kws is the record of the spike drive's settings (pn_claw_to_apl False; spikes_only by the scale, a parameter)",
+  "hold": "E139's, as E191's hold_and_run_arm uses it (E191's `hold`, E161's hold_arm form: the threshold with APL off, then one factor on APL->KC, KC->APL and bouton->APL with APL on), with E136's wider range for the tied APL factor (0.01 to 10); every read holds its base's two response counts on its own panel; a hold that ends at a bound: 'cannot be held', named, with no class",
+  "paths": "megamat: E171's start of the base and E183's build_with (E191's build_context under one APL); the APL16 input and the other panels: E184's panel path (E191's build_panel) from E171's start of F, and at the fitted model from E192's fitted_panel_start (E136's saved A1 run on the panel and wiring)",
+  "wirings": "Tom, 2026-12-20 10:11: the screen reads the hemibrain's wiring (real) and M1, the map wirings of E184 and E190; the other six only for a final candidate",
+  "flies": "nothing is fitted, so each megamat read is scored against half a and against half b (E136's halves, strength by odor); each APL16 read against all recordings of its condition: 11 of control flies, 8 with APL output blocked (TNT)",
+  "bars": "megamat's stage error 0.063 (Tom, 2026-12-20 10:40); the stages' and the panels' own spreads stay the wirings': PN boutons 0.015, KC claws 0.017, KC somata 0.057; validation2 0.038, control mixtures 0.027, APL16 somata 0.051 with APL on and 0.090 with APL off; 'stands in' uses the wirings' 0.020 on the cost side. Where a reused class holds 0.020 for megamat's fall (E136's classify in E191's guard_record), this script reads that clause itself at 0.063 and takes the stages' and the panels' clauses unchanged",
+  "budget": "84 reads at most, with part I's 4",
+  "gate": "strength by odor alone; nothing is chosen, no base is named, and no class of record changes"
+ },
+ "bases": {
+  "A1": {
+   "words": "the fitted model (E136's A1 at its fitted point; E171's base A1 on megamat, E136's saved A1 runs on the other panels through E192's fitted_panel_start)",
+   "name": "A1-base",
+   "start": "A1",
+   "apl_exp": 2.0
+  },
+  "F": {
+   "words": "the unrefitted family (E183's F, E171's base F: the family's saved run on each panel and wiring)",
+   "name": "family",
+   "start": "F",
+   "apl_exp": 2.0
+  }
+ },
+ "arms": {
+  "base": {
+   "words": "the base's drive: the claws' input (pn_claw_to_apl on) and the boutons'",
+   "pn_claw_to_apl": true,
+   "boutons_to_apl": true
+  },
+  "S": {
+   "words": "the KCs' spikes alone: Sb with the bouton->APL scale at 0 (E37's form)",
+   "pn_claw_to_apl": false,
+   "boutons_to_apl": false
+  },
+  "Sb": {
+   "words": "the KCs' spikes with the boutons' input: pn_claw_to_apl off, so a KC drives APL only when it spikes, through its KC->APL weights; the bouton->APL scale the base's",
+   "pn_claw_to_apl": false,
+   "boutons_to_apl": true
+  },
+  "C": {
+   "words": "the claws' input alone: the base's drive with the bouton->APL scale at 0",
+   "pn_claw_to_apl": true,
+   "boutons_to_apl": false
+  }
+ },
+ "spike_drive_record": {
+  "source": "E10's base_kws(None, 'spikes')",
+  "differs_from_claws": {
+   "pn_claw_to_apl": [
+    true,
+    false
+   ]
+  },
+  "bouton_scale": "wPNAPL_scale"
+ },
+ "wirings": {
+  "screen": [
+   "real",
+   "M1"
+  ],
+  "other": [
+   "P1",
+   "P2",
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ],
+  "S": [
+   "real",
+   "P1",
+   "P2",
+   "M1"
+  ],
+  "T": [
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ],
+  "identity": "real"
+ },
+ "halves": {
+  "a": "fit",
+  "b": "held"
+ },
+ "panel": "megamat",
+ "panels": [
+  "megamat",
+  "apl16",
+  "validation2",
+  "mixtures"
+ ],
+ "hold": {
+  "form": "E139",
+  "tied_on": [
+   "wAPLKC_scale",
+   "wKCAPL_scale",
+   "wPNAPL_scale"
+  ],
+  "thr_bracket": [
+   0.1,
+   10.0
+  ],
+  "thr_step": 1.1,
+  "apl_bracket": [
+   0.01,
+   10.0
+  ],
+  "apl_step": 1.25,
+  "off": {
+   "wAPLKC_scale": 0.0,
+   "wAPLPN_scale": 0.0
+  },
+  "apl_bracket_e139": [
+   0.1,
+   10.0
+  ],
+  "targets": "the start run's own two response counts (E161's family_counts)"
+ },
+ "bars": {
+  "megamat": 0.063,
+  "stand_in": 0.02,
+  "se_times": 2.0,
+  "stages": {
+   "pn_dendrite": 0.045,
+   "pn_bouton": 0.015,
+   "kc_claw": 0.017,
+   "kc_soma": 0.057
+  },
+  "pay_stages": [
+   "pn_bouton",
+   "kc_claw",
+   "kc_soma"
+  ],
+  "apl16": {
+   "on": 0.051,
+   "off": 0.09
+  },
+  "panels": {
+   "validation2": 0.038,
+   "mixtures (control)": 0.027,
+   "apl16 somata, APL on": 0.051,
+   "apl16 somata, APL off": 0.09
+  },
+  "megamat_ruling": "Tom, 2026-12-20 10:40: megamat's bar is 0.063, the model flies' spread"
+ },
+ "waves": {
+  "M": {
+   "words": "megamat: three arms, two bases, two wirings",
+   "budget": 12
+  },
+  "A": {
+   "words": "the APL16 input: the same",
+   "budget": 12
+  },
+  "gated": {
+   "words": "at most two final candidates, 28 reads each",
+   "budget": 56
+  }
+ },
+ "budget": 84,
+ "read_cap": 80,
+ "n_identity_reads": 4,
+ "gate_max": 2,
+ "gate_reads": 28,
+ "reads": {
+  "planned": [
+   {
+    "tag": "A1-S_megamat_real",
+    "wave": "M",
+    "base": "A1",
+    "arm": "S",
+    "panel": "megamat",
+    "wiring": "real"
+   },
+   {
+    "tag": "A1-S_megamat_M1",
+    "wave": "M",
+    "base": "A1",
+    "arm": "S",
+    "panel": "megamat",
+    "wiring": "M1"
+   },
+   {
+    "tag": "F-S_megamat_real",
+    "wave": "M",
+    "base": "F",
+    "arm": "S",
+    "panel": "megamat",
+    "wiring": "real"
+   },
+   {
+    "tag": "F-S_megamat_M1",
+    "wave": "M",
+    "base": "F",
+    "arm": "S",
+    "panel": "megamat",
+    "wiring": "M1"
+   },
+   {
+    "tag": "A1-Sb_megamat_real",
+    "wave": "M",
+    "base": "A1",
+    "arm": "Sb",
+    "panel": "megamat",
+    "wiring": "real"
+   },
+   {
+    "tag": "A1-Sb_megamat_M1",
+    "wave": "M",
+    "base": "A1",
+    "arm": "Sb",
+    "panel": "megamat",
+    "wiring": "M1"
+   },
+   {
+    "tag": "F-Sb_megamat_real",
+    "wave": "M",
+    "base": "F",
+    "arm": "Sb",
+    "panel": "megamat",
+    "wiring": "real"
+   },
+   {
+    "tag": "F-Sb_megamat_M1",
+    "wave": "M",
+    "base": "F",
+    "arm": "Sb",
+    "panel": "megamat",
+    "wiring": "M1"
+   },
+   {
+    "tag": "A1-C_megamat_real",
+    "wave": "M",
+    "base": "A1",
+    "arm": "C",
+    "panel": "megamat",
+    "wiring": "real"
+   },
+   {
+    "tag": "A1-C_megamat_M1",
+    "wave": "M",
+    "base": "A1",
+    "arm": "C",
+    "panel": "megamat",
+    "wiring": "M1"
+   },
+   {
+    "tag": "F-C_megamat_real",
+    "wave": "M",
+    "base": "F",
+    "arm": "C",
+    "panel": "megamat",
+    "wiring": "real"
+   },
+   {
+    "tag": "F-C_megamat_M1",
+    "wave": "M",
+    "base": "F",
+    "arm": "C",
+    "panel": "megamat",
+    "wiring": "M1"
+   },
+   {
+    "tag": "A1-S_apl16_real",
+    "wave": "A",
+    "base": "A1",
+    "arm": "S",
+    "panel": "apl16",
+    "wiring": "real"
+   },
+   {
+    "tag": "A1-S_apl16_M1",
+    "wave": "A",
+    "base": "A1",
+    "arm": "S",
+    "panel": "apl16",
+    "wiring": "M1"
+   },
+   {
+    "tag": "F-S_apl16_real",
+    "wave": "A",
+    "base": "F",
+    "arm": "S",
+    "panel": "apl16",
+    "wiring": "real"
+   },
+   {
+    "tag": "F-S_apl16_M1",
+    "wave": "A",
+    "base": "F",
+    "arm": "S",
+    "panel": "apl16",
+    "wiring": "M1"
+   },
+   {
+    "tag": "A1-Sb_apl16_real",
+    "wave": "A",
+    "base": "A1",
+    "arm": "Sb",
+    "panel": "apl16",
+    "wiring": "real"
+   },
+   {
+    "tag": "A1-Sb_apl16_M1",
+    "wave": "A",
+    "base": "A1",
+    "arm": "Sb",
+    "panel": "apl16",
+    "wiring": "M1"
+   },
+   {
+    "tag": "F-Sb_apl16_real",
+    "wave": "A",
+    "base": "F",
+    "arm": "Sb",
+    "panel": "apl16",
+    "wiring": "real"
+   },
+   {
+    "tag": "F-Sb_apl16_M1",
+    "wave": "A",
+    "base": "F",
+    "arm": "Sb",
+    "panel": "apl16",
+    "wiring": "M1"
+   },
+   {
+    "tag": "A1-C_apl16_real",
+    "wave": "A",
+    "base": "A1",
+    "arm": "C",
+    "panel": "apl16",
+    "wiring": "real"
+   },
+   {
+    "tag": "A1-C_apl16_M1",
+    "wave": "A",
+    "base": "A1",
+    "arm": "C",
+    "panel": "apl16",
+    "wiring": "M1"
+   },
+   {
+    "tag": "F-C_apl16_real",
+    "wave": "A",
+    "base": "F",
+    "arm": "C",
+    "panel": "apl16",
+    "wiring": "real"
+   },
+   {
+    "tag": "F-C_apl16_M1",
+    "wave": "A",
+    "base": "F",
+    "arm": "C",
+    "panel": "apl16",
+    "wiring": "M1"
+   }
+  ],
+  "n_planned": 24,
+  "per_wave": {
+   "M": 12,
+   "A": 12
+  },
+  "gated_form": [
+   {
+    "panel": "megamat",
+    "wiring": "P1"
+   },
+   {
+    "panel": "megamat",
+    "wiring": "P2"
+   },
+   {
+    "panel": "megamat",
+    "wiring": "P3"
+   },
+   {
+    "panel": "megamat",
+    "wiring": "P4"
+   },
+   {
+    "panel": "megamat",
+    "wiring": "M2"
+   },
+   {
+    "panel": "megamat",
+    "wiring": "M3"
+   },
+   {
+    "panel": "apl16",
+    "wiring": "P1"
+   },
+   {
+    "panel": "apl16",
+    "wiring": "P2"
+   },
+   {
+    "panel": "apl16",
+    "wiring": "P3"
+   },
+   {
+    "panel": "apl16",
+    "wiring": "P4"
+   },
+   {
+    "panel": "apl16",
+    "wiring": "M2"
+   },
+   {
+    "panel": "apl16",
+    "wiring": "M3"
+   },
+   {
+    "panel": "validation2",
+    "wiring": "real"
+   },
+   {
+    "panel": "validation2",
+    "wiring": "P1"
+   },
+   {
+    "panel": "validation2",
+    "wiring": "P2"
+   },
+   {
+    "panel": "validation2",
+    "wiring": "M1"
+   },
+   {
+    "panel": "validation2",
+    "wiring": "P3"
+   },
+   {
+    "panel": "validation2",
+    "wiring": "P4"
+   },
+   {
+    "panel": "validation2",
+    "wiring": "M2"
+   },
+   {
+    "panel": "validation2",
+    "wiring": "M3"
+   },
+   {
+    "panel": "mixtures",
+    "wiring": "real"
+   },
+   {
+    "panel": "mixtures",
+    "wiring": "P1"
+   },
+   {
+    "panel": "mixtures",
+    "wiring": "P2"
+   },
+   {
+    "panel": "mixtures",
+    "wiring": "M1"
+   },
+   {
+    "panel": "mixtures",
+    "wiring": "P3"
+   },
+   {
+    "panel": "mixtures",
+    "wiring": "P4"
+   },
+   {
+    "panel": "mixtures",
+    "wiring": "M2"
+   },
+   {
+    "panel": "mixtures",
+    "wiring": "M3"
+   }
+  ]
+ },
+ "identities": {
+  "wiring": "real",
+  "which": [
+   "Fmegamat",
+   "A1megamat",
+   "Fapl16",
+   "A1apl16"
+  ],
+  "claws_check": "claws",
+  "claws_odors": [
+   "eb",
+   "1-8ol"
+  ],
+  "rows": {
+   "Fmegamat": "F-base_megamat_real",
+   "Fapl16": "F-base_apl16_real",
+   "A1megamat": "A1-base_megamat_real",
+   "A1apl16": "A1-base_apl16_real"
+  },
+  "criterion": "0 differing spike counts and responses with APL on and off (the entry's)"
+ },
+ "step0": {
+  "wirings": [
+   "real",
+   "M1"
+  ],
+  "halves": {
+   "a": "fit",
+   "b": "held"
+  },
+  "bases": {
+   "A1": {
+    "name": "A1-base",
+    "words": "the fitted model (E136's A1 at its fitted point; E171's base A1 on megamat, E136's saved A1 runs on the other panels through E192's fitted_panel_start)",
+    "megamat": {
+     "a": {
+      "real": {
+       "stage": 0.9318447346321462,
+       "pn_dendrite": 0.9364910788745948,
+       "pn_bouton": 0.9899384699319597,
+       "kc_claw": 0.8498360110398333,
+       "kc_soma": 0.9455810262074807
+      },
+      "M1": {
+       "stage": 0.8918971485628358,
+       "pn_dendrite": 0.8610893337800426,
+       "pn_bouton": 0.9717203849704453,
+       "kc_claw": 0.8478830373229648,
+       "kc_soma": 0.8816468125962822
+      }
+     },
+     "b": {
+      "real": {
+       "stage": 0.9506560339838179,
+       "pn_dendrite": 0.8784572530194386,
+       "pn_bouton": 1.0123545646642576,
+       "kc_claw": 0.9035349755192804,
+       "kc_soma": 1.0010310773566047
+      },
+      "M1": {
+       "stage": 0.9391378672042795,
+       "pn_dendrite": 0.8168934822164211,
+       "pn_bouton": 1.026938954980588,
+       "kc_claw": 0.9257139233935465,
+       "kc_soma": 0.9741944815893006
+      }
+     }
+    },
+    "megamat_mean": {
+     "a": {
+      "stage": 0.911870941597491,
+      "pn_dendrite": 0.8987902063273188,
+      "pn_bouton": 0.9808294274512025,
+      "kc_claw": 0.848859524181399,
+      "kc_soma": 0.9136139194018815
+     },
+     "b": {
+      "stage": 0.9448969505940488,
+      "pn_dendrite": 0.8476753676179298,
+      "pn_bouton": 1.0196467598224228,
+      "kc_claw": 0.9146244494564135,
+      "kc_soma": 0.9876127794729526
+     }
+    },
+    "apl16": {
+     "on": {
+      "real": 1.179305292121656,
+      "M1": 1.0744265723315394
+     },
+     "off": {
+      "real": 1.20440815799781,
+      "M1": 1.1312819434026578
+     }
+    },
+    "apl16_bands": {
+     "real": {
+      "rate_on": 0.0668302540415704,
+      "rate_off": 0.1466873556581986,
+      "rate_ratio": 2.1949244060475164,
+      "rate_rho_on": 0.5489331876101552,
+      "rate_rho_off": 0.6122150296134706,
+      "opk_on_tv": 0.0355901397714644,
+      "opk_off_tv": 0.0227515283470976,
+      "realism_flag": null,
+      "max_count_on": 73.0,
+      "max_count_off": 107.0,
+      "cal_loss": 0.0854042301717321,
+      "cal_mean": 0.1420967139712195,
+      "cal_pattern": 0.0772990860942158,
+      "cal_per_odor": 0.0453560389885227,
+      "cal_pair_specific": 0.062593757182906,
+      "cal_rho": 0.2898534620459753,
+      "cal_loss_vs_thresholded": 0.0809252778878997,
+      "cal_loss_vs_noise_corrected": 0.1096126047852367,
+      "cal_mean_dist_on": 0.790423378932302,
+      "cal_mean_dist_off": 0.6483266649610826,
+      "cal_rho_on": 0.5974164872560593,
+      "cal_rho_off": 0.7346621293145357,
+      "cal_vcf_on": -0.0836864627909404,
+      "cal_vcf_off": -0.0211042688654629,
+      "cal_block": 0.0133799020845493,
+      "cal_pr_resp_off": 0.0857630881554405,
+      "cal_mean_effect": 0.1420967139712195,
+      "cal_n_pairs": 120,
+      "cal_z8_loss": 0.0854042301717321,
+      "cal_z8_pattern": 0.0772990860942158,
+      "cal_z8_rho": 0.2898534620459753,
+      "cal_z8_amplitude": 0.0124154757660672,
+      "cal_z8_shape": 0.0762955088619454,
+      "cal_z8_sd_ratio": 1.2232824283359172,
+      "cal_z8_pearson": 0.2304735087723631,
+      "cal_halfA_loss": 0.0844860887103865,
+      "cal_halfA_pattern": 0.0796895343947258,
+      "cal_halfA_rho": 0.2723105771234113,
+      "cal_halfA_amplitude": 0.0055786750471633,
+      "cal_halfA_shape": 0.0794940266734951,
+      "cal_halfA_sd_ratio": 1.08934291559214,
+      "cal_halfA_pearson": 0.2560692753339205,
+      "cal_halfB_loss": 0.0934675581746792,
+      "cal_halfB_pattern": 0.0824969318733136,
+      "cal_halfB_rho": 0.2169734009306201,
+      "cal_halfB_amplitude": 0.0083746275391121,
+      "cal_halfB_shape": 0.0820707583862321,
+      "cal_halfB_sd_ratio": 1.1404073900733227,
+      "cal_halfB_pearson": 0.169889693486563
+     },
+     "M1": {
+      "rate_on": 0.0683819284064665,
+      "rate_off": 0.1465790993071593,
+      "rate_ratio": 2.1435356200527704,
+      "rate_rho_on": 0.733432312346093,
+      "rate_rho_off": 0.6578368226856283,
+      "opk_on_tv": 0.0153243285915523,
+      "opk_off_tv": 0.050741633324739,
+      "realism_flag": null,
+      "max_count_on": 53.0,
+      "max_count_off": 100.0,
+      "cal_loss": 0.0630026866053713,
+      "cal_mean": 0.1712413859991444,
+      "cal_pattern": 0.0625934012579653,
+      "cal_per_odor": 0.0355070274725586,
+      "cal_pair_specific": 0.0515478892012429,
+      "cal_rho": 0.4328356135842766,
+      "cal_loss_vs_thresholded": 0.0750313701410212,
+      "cal_loss_vs_noise_corrected": 0.0807904648136248,
+      "cal_mean_dist_on": 0.7976352458909031,
+      "cal_mean_dist_off": 0.6263938598917584,
+      "cal_rho_on": 0.6640322244600319,
+      "cal_rho_off": 0.7436141398708243,
+      "cal_vcf_on": 0.0982987162091639,
+      "cal_vcf_off": -0.1117837386494103,
+      "cal_block": 0.0253726160861349,
+      "cal_pr_resp_off": 0.0882575135574997,
+      "cal_mean_effect": 0.1712413859991444,
+      "cal_n_pairs": 120,
+      "cal_z8_loss": 0.0630026866053713,
+      "cal_z8_pattern": 0.0625934012579653,
+      "cal_z8_rho": 0.4328356135842766,
+      "cal_z8_amplitude": 0.0053196238115038,
+      "cal_z8_shape": 0.0623669422334038,
+      "cal_z8_sd_ratio": 1.0956691910037368,
+      "cal_z8_pearson": 0.4259075728105679,
+      "cal_halfA_loss": 0.0643538063169901,
+      "cal_halfA_pattern": 0.0643446988079742,
+      "cal_halfA_rho": 0.4802972428640877,
+      "cal_halfA_amplitude": 0.0015171769074,
+      "cal_halfA_shape": 0.0643268096435737,
+      "cal_halfA_sd_ratio": 0.9757022936037276,
+      "cal_halfA_pearson": 0.4561303602968882,
+      "cal_halfB_loss": 0.071368739783925,
+      "cal_halfB_pattern": 0.0698189841760988,
+      "cal_halfB_rho": 0.3408639488853393,
+      "cal_halfB_amplitude": 0.0012787755845487,
+      "cal_halfB_shape": 0.0698072724319372,
+      "cal_halfB_sd_ratio": 1.0214397048080557,
+      "cal_halfB_pearson": 0.3294864807696717
+     }
+    }
+   },
+   "F": {
+    "name": "family",
+    "words": "the unrefitted family (E183's F, E171's base F: the family's saved run on each panel and wiring)",
+    "megamat": {
+     "a": {
+      "real": {
+       "stage": 1.0193594658982328,
+       "pn_dendrite": 1.2090974009524966,
+       "pn_bouton": 1.0718351025912323,
+       "kc_claw": 0.8099017522625562,
+       "kc_soma": 0.943232220829273
+      },
+      "M1": {
+       "stage": 0.9504601813697643,
+       "pn_dendrite": 1.055889060052212,
+       "pn_bouton": 1.0664067022076231,
+       "kc_claw": 0.7951967907501657,
+       "kc_soma": 0.8538356562050666
+      }
+     },
+     "b": {
+      "real": {
+       "stage": 1.0601953223044454,
+       "pn_dendrite": 1.0123970998184348,
+       "pn_bouton": 1.2061923718967165,
+       "kc_claw": 0.9946498439716869,
+       "kc_soma": 1.0133509993528405
+      },
+      "M1": {
+       "stage": 1.0882859288093967,
+       "pn_dendrite": 1.107223372483614,
+       "pn_bouton": 1.219019406220526,
+       "kc_claw": 0.986698108291868,
+       "kc_soma": 1.0256412555836194
+      }
+     }
+    },
+    "megamat_mean": {
+     "a": {
+      "stage": 0.9849098236339986,
+      "pn_dendrite": 1.1324932305023543,
+      "pn_bouton": 1.0691209023994277,
+      "kc_claw": 0.8025492715063609,
+      "kc_soma": 0.8985339385171698
+     },
+     "b": {
+      "stage": 1.074240625556921,
+      "pn_dendrite": 1.0598102361510244,
+      "pn_bouton": 1.2126058890586213,
+      "kc_claw": 0.9906739761317774,
+      "kc_soma": 1.01949612746823
+     }
+    },
+    "apl16": {
+     "on": {
+      "real": 1.063973779253576,
+      "M1": 0.9593316707426568
+     },
+     "off": {
+      "real": 1.2040139770760763,
+      "M1": 1.0779085130501838
+     }
+    },
+    "apl16_bands": {
+     "real": {
+      "rate_on": 0.0668302540415704,
+      "rate_off": 0.1467595265588914,
+      "rate_ratio": 2.196004319654428,
+      "rate_rho_on": 0.6607801641741546,
+      "rate_rho_off": 0.7236568900143224,
+      "opk_on_tv": 0.0430959134435198,
+      "opk_off_tv": 0.0911167480901983,
+      "realism_flag": null,
+      "max_count_on": 44.0,
+      "max_count_off": 79.0,
+      "cal_loss": 0.0560594911547915,
+      "cal_mean": 0.1767598568147755,
+      "cal_pattern": 0.0560351673631724,
+      "cal_per_odor": 0.0305053643986852,
+      "cal_pair_specific": 0.0470038586109924,
+      "cal_rho": 0.5639280505590666,
+      "cal_loss_vs_thresholded": 0.0721979501739751,
+      "cal_loss_vs_noise_corrected": 0.0714648051589257,
+      "cal_mean_dist_on": 0.7454532389929762,
+      "cal_mean_dist_off": 0.5686933821782009,
+      "cal_rho_on": 0.6733245364261407,
+      "cal_rho_off": 0.7392180012500867,
+      "cal_vcf_on": 0.1918171380857948,
+      "cal_vcf_off": -0.0523327418849807,
+      "cal_block": 0.0338160827632809,
+      "cal_pr_resp_off": 0.0771959346169263,
+      "cal_mean_effect": 0.1767598568147756,
+      "cal_n_pairs": 120,
+      "cal_z8_loss": 0.0560594911547916,
+      "cal_z8_pattern": 0.0560351673631724,
+      "cal_z8_rho": 0.5639280505590666,
+      "cal_z8_amplitude": 0.0056694268526264,
+      "cal_z8_shape": 0.0557476239904577,
+      "cal_z8_sd_ratio": 1.1019601196747586,
+      "cal_z8_pearson": 0.5439219076969355,
+      "cal_halfA_loss": 0.0612834880459313,
+      "cal_halfA_pattern": 0.0609269329706763,
+      "cal_halfA_rho": 0.5414820473644003,
+      "cal_halfA_amplitude": 0.0011673738662775,
+      "cal_halfA_shape": 0.0609157483699381,
+      "cal_halfA_sd_ratio": 0.9813044165653036,
+      "cal_halfA_pearson": 0.5150649990073358,
+      "cal_halfB_loss": 0.062594023251851,
+      "cal_halfB_pattern": 0.0619032422033449,
+      "cal_halfB_rho": 0.4903396069171469,
+      "cal_halfB_amplitude": 0.0016285786256712,
+      "cal_halfB_shape": 0.0618818158019462,
+      "cal_halfB_sd_ratio": 1.0273044351276244,
+      "cal_halfB_pearson": 0.4761030498785509
+     },
+     "M1": {
+      "rate_on": 0.06834584295612,
+      "rate_off": 0.1465430138568129,
+      "rate_ratio": 2.1441393875395987,
+      "rate_rho_on": 0.7637971162725751,
+      "rate_rho_off": 0.7844005066922591,
+      "opk_on_tv": 0.0425185462379772,
+      "opk_off_tv": 0.0882705016850161,
+      "realism_flag": null,
+      "max_count_on": 42.0,
+      "max_count_off": 68.0,
+      "cal_loss": 0.0545889696330643,
+      "cal_mean": 0.1813216227003149,
+      "cal_pattern": 0.0545113235768174,
+      "cal_per_odor": 0.0354677396037808,
+      "cal_pair_specific": 0.0413947320983587,
+      "cal_rho": 0.5617334537120633,
+      "cal_loss_vs_thresholded": 0.0745084372957428,
+      "cal_loss_vs_noise_corrected": 0.0682515372864241,
+      "cal_mean_dist_on": 0.7509746535462405,
+      "cal_mean_dist_off": 0.5696530308459257,
+      "cal_rho_on": 0.6706021251475797,
+      "cal_rho_off": 0.7558788804778109,
+      "cal_vcf_on": 0.1092370316250913,
+      "cal_vcf_off": -0.1418014820999895,
+      "cal_block": 0.022393590606458,
+      "cal_pr_resp_off": 0.0774433103474391,
+      "cal_mean_effect": 0.1813216227003149,
+      "cal_n_pairs": 120,
+      "cal_z8_loss": 0.0545889696330643,
+      "cal_z8_pattern": 0.0545113235768174,
+      "cal_z8_rho": 0.5617334537120633,
+      "cal_z8_amplitude": 0.0025639826582959,
+      "cal_z8_shape": 0.0544509907258302,
+      "cal_z8_sd_ratio": 1.0461111829254404,
+      "cal_z8_pearson": 0.5416617606627169,
+      "cal_halfA_loss": 0.0622709903721714,
+      "cal_halfA_pattern": 0.0612622745843761,
+      "cal_halfA_rho": 0.501861240363914,
+      "cal_halfA_amplitude": 0.0042728180606079,
+      "cal_halfA_shape": 0.0611130862669563,
+      "cal_halfA_sd_ratio": 0.9315704858049438,
+      "cal_halfA_pearson": 0.4858606679356783,
+      "cal_halfB_loss": 0.0593142133532577,
+      "cal_halfB_pattern": 0.0591267635852756,
+      "cal_halfB_rho": 0.5106535176053892,
+      "cal_halfB_amplitude": 0.0014768655686591,
+      "cal_halfB_shape": 0.0591083161675342,
+      "cal_halfB_sd_ratio": 0.9752391567247448,
+      "cal_halfB_pearson": 0.4964936165963075
+     }
+    }
+   }
+  },
+  "predictions": {
+   "words": {
+    "table": "the entry's row 'each arm, expected': PN dendrites unchanged (APL does not act on them in olfsysm), PN boutons and KC claws within 0.05 of the base, KC somata within 0.06, megamat's stage error within 0.03",
+    "S": "neither falls nor rises (megamat's stage error does not tell the drives apart, 2 in 3); may stand in on the screen; stands in on all eight wirings and the panels 1 in 6; a fall beyond 0.063 that holds 1 in 30",
+    "Sb": "as S: neither falls nor rises; the boutons' input kept, so nearer its base than S",
+    "C": "neither falls nor rises; the boutons' part of APL's drive is the smaller one (the calyx's synapse counts)",
+    "apl_factor": "named in advance, not predicted: each read's factor on APL is reported; on older, spike-driven bases the spike-only drive needed APL's scales at 1.19 to 1.30 times the base's (E37); here the base is driven by the claws' input, whose scale differs from the spike drive's",
+    "apl16": "on older bases the spike-only refits lost response rate rho on the APL16 panel (0.26 to 0.37 against 0.37 to 0.52); a realism flag on an APL16 read 1 in 2"
+   },
+   "tolerances": {
+    "pn_dendrite": 0.0,
+    "pn_bouton": 0.05,
+    "kc_claw": 0.05,
+    "kc_soma": 0.06,
+    "stage": 0.03
+   },
+   "arms": {
+    "A1-S": {
+     "base": "A1",
+     "arm": "S",
+     "intervals": {
+      "a": {
+       "real": {
+        "stage": [
+         0.9018447346321462,
+         0.9618447346321463
+        ],
+        "pn_dendrite": [
+         0.9364910788745948,
+         0.9364910788745948
+        ],
+        "pn_bouton": [
+         0.9399384699319596,
+         1.0399384699319596
+        ],
+        "kc_claw": [
+         0.7998360110398333,
+         0.8998360110398334
+        ],
+        "kc_soma": [
+         0.8855810262074808,
+         1.0055810262074807
+        ]
+       },
+       "M1": {
+        "stage": [
+         0.8618971485628357,
+         0.9218971485628358
+        ],
+        "pn_dendrite": [
+         0.8610893337800426,
+         0.8610893337800426
+        ],
+        "pn_bouton": [
+         0.9217203849704453,
+         1.0217203849704453
+        ],
+        "kc_claw": [
+         0.7978830373229647,
+         0.8978830373229648
+        ],
+        "kc_soma": [
+         0.8216468125962821,
+         0.9416468125962822
+        ]
+       }
+      },
+      "b": {
+       "real": {
+        "stage": [
+         0.9206560339838179,
+         0.980656033983818
+        ],
+        "pn_dendrite": [
+         0.8784572530194386,
+         0.8784572530194386
+        ],
+        "pn_bouton": [
+         0.9623545646642575,
+         1.0623545646642576
+        ],
+        "kc_claw": [
+         0.8535349755192804,
+         0.9535349755192805
+        ],
+        "kc_soma": [
+         0.9410310773566046,
+         1.0610310773566047
+        ]
+       },
+       "M1": {
+        "stage": [
+         0.9091378672042795,
+         0.9691378672042795
+        ],
+        "pn_dendrite": [
+         0.8168934822164211,
+         0.8168934822164211
+        ],
+        "pn_bouton": [
+         0.976938954980588,
+         1.0769389549805881
+        ],
+        "kc_claw": [
+         0.8757139233935465,
+         0.9757139233935466
+        ],
+        "kc_soma": [
+         0.9141944815893006,
+         1.0341944815893005
+        ]
+       }
+      }
+     },
+     "classes": "neither falls nor rises (megamat's stage error does not tell the drives apart, 2 in 3); may stand in on the screen; stands in on all eight wirings and the panels 1 in 6; a fall beyond 0.063 that holds 1 in 30",
+     "expected_class": "neither falls nor rises"
+    },
+    "A1-Sb": {
+     "base": "A1",
+     "arm": "Sb",
+     "intervals": {
+      "a": {
+       "real": {
+        "stage": [
+         0.9018447346321462,
+         0.9618447346321463
+        ],
+        "pn_dendrite": [
+         0.9364910788745948,
+         0.9364910788745948
+        ],
+        "pn_bouton": [
+         0.9399384699319596,
+         1.0399384699319596
+        ],
+        "kc_claw": [
+         0.7998360110398333,
+         0.8998360110398334
+        ],
+        "kc_soma": [
+         0.8855810262074808,
+         1.0055810262074807
+        ]
+       },
+       "M1": {
+        "stage": [
+         0.8618971485628357,
+         0.9218971485628358
+        ],
+        "pn_dendrite": [
+         0.8610893337800426,
+         0.8610893337800426
+        ],
+        "pn_bouton": [
+         0.9217203849704453,
+         1.0217203849704453
+        ],
+        "kc_claw": [
+         0.7978830373229647,
+         0.8978830373229648
+        ],
+        "kc_soma": [
+         0.8216468125962821,
+         0.9416468125962822
+        ]
+       }
+      },
+      "b": {
+       "real": {
+        "stage": [
+         0.9206560339838179,
+         0.980656033983818
+        ],
+        "pn_dendrite": [
+         0.8784572530194386,
+         0.8784572530194386
+        ],
+        "pn_bouton": [
+         0.9623545646642575,
+         1.0623545646642576
+        ],
+        "kc_claw": [
+         0.8535349755192804,
+         0.9535349755192805
+        ],
+        "kc_soma": [
+         0.9410310773566046,
+         1.0610310773566047
+        ]
+       },
+       "M1": {
+        "stage": [
+         0.9091378672042795,
+         0.9691378672042795
+        ],
+        "pn_dendrite": [
+         0.8168934822164211,
+         0.8168934822164211
+        ],
+        "pn_bouton": [
+         0.976938954980588,
+         1.0769389549805881
+        ],
+        "kc_claw": [
+         0.8757139233935465,
+         0.9757139233935466
+        ],
+        "kc_soma": [
+         0.9141944815893006,
+         1.0341944815893005
+        ]
+       }
+      }
+     },
+     "classes": "as S: neither falls nor rises; the boutons' input kept, so nearer its base than S",
+     "expected_class": "neither falls nor rises"
+    },
+    "A1-C": {
+     "base": "A1",
+     "arm": "C",
+     "intervals": {
+      "a": {
+       "real": {
+        "stage": [
+         0.9018447346321462,
+         0.9618447346321463
+        ],
+        "pn_dendrite": [
+         0.9364910788745948,
+         0.9364910788745948
+        ],
+        "pn_bouton": [
+         0.9399384699319596,
+         1.0399384699319596
+        ],
+        "kc_claw": [
+         0.7998360110398333,
+         0.8998360110398334
+        ],
+        "kc_soma": [
+         0.8855810262074808,
+         1.0055810262074807
+        ]
+       },
+       "M1": {
+        "stage": [
+         0.8618971485628357,
+         0.9218971485628358
+        ],
+        "pn_dendrite": [
+         0.8610893337800426,
+         0.8610893337800426
+        ],
+        "pn_bouton": [
+         0.9217203849704453,
+         1.0217203849704453
+        ],
+        "kc_claw": [
+         0.7978830373229647,
+         0.8978830373229648
+        ],
+        "kc_soma": [
+         0.8216468125962821,
+         0.9416468125962822
+        ]
+       }
+      },
+      "b": {
+       "real": {
+        "stage": [
+         0.9206560339838179,
+         0.980656033983818
+        ],
+        "pn_dendrite": [
+         0.8784572530194386,
+         0.8784572530194386
+        ],
+        "pn_bouton": [
+         0.9623545646642575,
+         1.0623545646642576
+        ],
+        "kc_claw": [
+         0.8535349755192804,
+         0.9535349755192805
+        ],
+        "kc_soma": [
+         0.9410310773566046,
+         1.0610310773566047
+        ]
+       },
+       "M1": {
+        "stage": [
+         0.9091378672042795,
+         0.9691378672042795
+        ],
+        "pn_dendrite": [
+         0.8168934822164211,
+         0.8168934822164211
+        ],
+        "pn_bouton": [
+         0.976938954980588,
+         1.0769389549805881
+        ],
+        "kc_claw": [
+         0.8757139233935465,
+         0.9757139233935466
+        ],
+        "kc_soma": [
+         0.9141944815893006,
+         1.0341944815893005
+        ]
+       }
+      }
+     },
+     "classes": "neither falls nor rises; the boutons' part of APL's drive is the smaller one (the calyx's synapse counts)",
+     "expected_class": "neither falls nor rises"
+    },
+    "F-S": {
+     "base": "F",
+     "arm": "S",
+     "intervals": {
+      "a": {
+       "real": {
+        "stage": [
+         0.9893594658982328,
+         1.0493594658982328
+        ],
+        "pn_dendrite": [
+         1.2090974009524966,
+         1.2090974009524966
+        ],
+        "pn_bouton": [
+         1.0218351025912322,
+         1.1218351025912323
+        ],
+        "kc_claw": [
+         0.7599017522625562,
+         0.8599017522625563
+        ],
+        "kc_soma": [
+         0.8832322208292731,
+         1.003232220829273
+        ]
+       },
+       "M1": {
+        "stage": [
+         0.9204601813697643,
+         0.9804601813697643
+        ],
+        "pn_dendrite": [
+         1.055889060052212,
+         1.055889060052212
+        ],
+        "pn_bouton": [
+         1.016406702207623,
+         1.1164067022076232
+        ],
+        "kc_claw": [
+         0.7451967907501656,
+         0.8451967907501657
+        ],
+        "kc_soma": [
+         0.7938356562050666,
+         0.9138356562050667
+        ]
+       }
+      },
+      "b": {
+       "real": {
+        "stage": [
+         1.0301953223044453,
+         1.0901953223044454
+        ],
+        "pn_dendrite": [
+         1.0123970998184348,
+         1.0123970998184348
+        ],
+        "pn_bouton": [
+         1.1561923718967164,
+         1.2561923718967165
+        ],
+        "kc_claw": [
+         0.9446498439716868,
+         1.044649843971687
+        ],
+        "kc_soma": [
+         0.9533509993528404,
+         1.0733509993528405
+        ]
+       },
+       "M1": {
+        "stage": [
+         1.0582859288093966,
+         1.1182859288093967
+        ],
+        "pn_dendrite": [
+         1.107223372483614,
+         1.107223372483614
+        ],
+        "pn_bouton": [
+         1.169019406220526,
+         1.269019406220526
+        ],
+        "kc_claw": [
+         0.936698108291868,
+         1.036698108291868
+        ],
+        "kc_soma": [
+         0.9656412555836194,
+         1.0856412555836195
+        ]
+       }
+      }
+     },
+     "classes": "neither falls nor rises (megamat's stage error does not tell the drives apart, 2 in 3); may stand in on the screen; stands in on all eight wirings and the panels 1 in 6; a fall beyond 0.063 that holds 1 in 30",
+     "expected_class": "neither falls nor rises"
+    },
+    "F-Sb": {
+     "base": "F",
+     "arm": "Sb",
+     "intervals": {
+      "a": {
+       "real": {
+        "stage": [
+         0.9893594658982328,
+         1.0493594658982328
+        ],
+        "pn_dendrite": [
+         1.2090974009524966,
+         1.2090974009524966
+        ],
+        "pn_bouton": [
+         1.0218351025912322,
+         1.1218351025912323
+        ],
+        "kc_claw": [
+         0.7599017522625562,
+         0.8599017522625563
+        ],
+        "kc_soma": [
+         0.8832322208292731,
+         1.003232220829273
+        ]
+       },
+       "M1": {
+        "stage": [
+         0.9204601813697643,
+         0.9804601813697643
+        ],
+        "pn_dendrite": [
+         1.055889060052212,
+         1.055889060052212
+        ],
+        "pn_bouton": [
+         1.016406702207623,
+         1.1164067022076232
+        ],
+        "kc_claw": [
+         0.7451967907501656,
+         0.8451967907501657
+        ],
+        "kc_soma": [
+         0.7938356562050666,
+         0.9138356562050667
+        ]
+       }
+      },
+      "b": {
+       "real": {
+        "stage": [
+         1.0301953223044453,
+         1.0901953223044454
+        ],
+        "pn_dendrite": [
+         1.0123970998184348,
+         1.0123970998184348
+        ],
+        "pn_bouton": [
+         1.1561923718967164,
+         1.2561923718967165
+        ],
+        "kc_claw": [
+         0.9446498439716868,
+         1.044649843971687
+        ],
+        "kc_soma": [
+         0.9533509993528404,
+         1.0733509993528405
+        ]
+       },
+       "M1": {
+        "stage": [
+         1.0582859288093966,
+         1.1182859288093967
+        ],
+        "pn_dendrite": [
+         1.107223372483614,
+         1.107223372483614
+        ],
+        "pn_bouton": [
+         1.169019406220526,
+         1.269019406220526
+        ],
+        "kc_claw": [
+         0.936698108291868,
+         1.036698108291868
+        ],
+        "kc_soma": [
+         0.9656412555836194,
+         1.0856412555836195
+        ]
+       }
+      }
+     },
+     "classes": "as S: neither falls nor rises; the boutons' input kept, so nearer its base than S",
+     "expected_class": "neither falls nor rises"
+    },
+    "F-C": {
+     "base": "F",
+     "arm": "C",
+     "intervals": {
+      "a": {
+       "real": {
+        "stage": [
+         0.9893594658982328,
+         1.0493594658982328
+        ],
+        "pn_dendrite": [
+         1.2090974009524966,
+         1.2090974009524966
+        ],
+        "pn_bouton": [
+         1.0218351025912322,
+         1.1218351025912323
+        ],
+        "kc_claw": [
+         0.7599017522625562,
+         0.8599017522625563
+        ],
+        "kc_soma": [
+         0.8832322208292731,
+         1.003232220829273
+        ]
+       },
+       "M1": {
+        "stage": [
+         0.9204601813697643,
+         0.9804601813697643
+        ],
+        "pn_dendrite": [
+         1.055889060052212,
+         1.055889060052212
+        ],
+        "pn_bouton": [
+         1.016406702207623,
+         1.1164067022076232
+        ],
+        "kc_claw": [
+         0.7451967907501656,
+         0.8451967907501657
+        ],
+        "kc_soma": [
+         0.7938356562050666,
+         0.9138356562050667
+        ]
+       }
+      },
+      "b": {
+       "real": {
+        "stage": [
+         1.0301953223044453,
+         1.0901953223044454
+        ],
+        "pn_dendrite": [
+         1.0123970998184348,
+         1.0123970998184348
+        ],
+        "pn_bouton": [
+         1.1561923718967164,
+         1.2561923718967165
+        ],
+        "kc_claw": [
+         0.9446498439716868,
+         1.044649843971687
+        ],
+        "kc_soma": [
+         0.9533509993528404,
+         1.0733509993528405
+        ]
+       },
+       "M1": {
+        "stage": [
+         1.0582859288093966,
+         1.1182859288093967
+        ],
+        "pn_dendrite": [
+         1.107223372483614,
+         1.107223372483614
+        ],
+        "pn_bouton": [
+         1.169019406220526,
+         1.269019406220526
+        ],
+        "kc_claw": [
+         0.936698108291868,
+         1.036698108291868
+        ],
+        "kc_soma": [
+         0.9656412555836194,
+         1.0856412555836195
+        ]
+       }
+      }
+     },
+     "classes": "neither falls nor rises; the boutons' part of APL's drive is the smaller one (the calyx's synapse counts)",
+     "expected_class": "neither falls nor rises"
+    }
+   }
+  },
+  "seconds": 5.4
+ },
+ "classes": {
+  "falls": "megamat's stage error lower than the arm's base's by more than 0.063 on both wirings against both halves",
+  "rises": "higher by more than 0.063, likewise",
+  "a_stage_pays": "the error of the PN boutons, the KC claws or the KC somata higher beyond that stage's spread on both wirings against half b",
+  "a_stage_gains": "lower likewise, with no stage paying; a lead (rule 4)",
+  "the_apl16_somata_pay": "their error higher beyond 0.051 with APL on, or beyond 0.090 with APL off, on both wirings",
+  "may_stand_in": "the screen: S or Sb neither falls nor rises, no stage pays, the APL16 somata do not pay, and all four bands are kept on both wirings",
+  "holds": "a final candidate that falls (rule 3): on T against half b megamat's stage error lower by more than 0.063 and twice its standard error; on the eight wirings no megamat stage (E191's guard_record, E139's stages' clause) and no held-out panel (E192's panel_classes) worse beyond its own spread, and every band kept",
+  "stands_in": "a final candidate that may stand in: on the eight wirings no megamat stage and no held-out panel worse beyond its own spread, megamat's stage error (the eight wirings against all the flies) not higher beyond the wirings' 0.020, and every band kept; no fall is claimed",
+  "cannot_be_held": "the hold does not reach both response counts inside its range; named, with no class",
+  "near_tie": "a class on which the two wirings or the two halves disagree, or, on the eight wirings, whose margin is inside twice its standard error; named, it turns no letter",
+  "change": "from the arm's base on the same wiring and the same flies"
+ },
+ "outcomes": {
+  "rule": "the first of (z), (a), (b), (c) that applies; the others beside",
+  "z": "An identity fails, or olfsysm refuses the spike drive with a base's options (1 in 10). It stops.",
+  "a": "An arm falls and holds (1 in 30). It goes to Tom and Yang with its panels. No base is named.",
+  "b": "Megamat's stage error does not tell the drives apart (2 in 3): no arm falls or rises at either base.",
+  "c": "An arm with the KCs' spikes rises at a base (1 in 5).",
+  "d": "The KCs' spikes stand in (1 in 6).",
+  "e": "A stage or the APL16 somata pay for the spikes (1 in 2).",
+  "f": "A stage gains (1 in 5). A lead.",
+  "g": "The split. Sb against its base is the claws' part and C against its base the boutons' part: which of the two carries a change.",
+  "h": "An arm cannot be held (1 in 6).",
+  "i": "A realism flag on an APL16 read (1 in 2)."
+ },
+ "closes": {
+  "b_or_c": "With (b) or (c), and not (a): the forms of the APL line that need no olfsysm change are read out. No read of them follows under the idle-host rule.",
+  "d": "With (d): the note names the KCs' spikes as a drive that megamat's stages and the panels do not reject. It goes to Tom and Yang as a statement on realism. No base is named.",
+  "e_not_d": "With (e) and not (d): at these factors megamat's stages or the APL16 somata need the family's graded drive. Whether the calyx fitted again under the spike drive is worth its reads is the next planner's."
+ },
+ "realism": [
+  "The four bands for every APL16 read, with any flag posted as 'Realism flag:'.",
+  "Megamat's response rate is held at each base's 0.0915 (the flies' 0.0915).",
+  "The arms are the side that is easier to defend. What this entry names as hard to defend is the family's own drive: a graded claw input to APL, and a boutons' input that the calyx's synapse counts make the smaller one.",
+  "What stays hard to defend in every arm: about 0.71 of APL's inhibition at the PN boutons, against the connectome's 0.105, and the range of the breadth weighting.",
+  "Named in advance: each read's factor on APL. On older bases the spike-only drive needed APL's scales at 1.19 to 1.30 times the base's (E37).",
+  "Concentrations: megamat is at 10^-3 on both sides, and no megamat number involves paa, euc or -aPine. Every APL16 read does: their model input is the ORN data within 1 log10 unit of the flies' concentrations. That touches the bands, the APL-effect statistics and the classes on the APL16 somata."
+ ],
+ "statements": [
+  "A read: `hold_and_run_drive`: the base's start (E171's start_of; E192's fitted_panel_start at the fitted model off megamat), E191's build_context under one APL with the base's four unscaled weights (E183's base_weights), the drive set (`set_drive`: mp.kc.pn_claw_to_apl), the bouton->APL scale (`arm_params`), E191's hold with E136's wider range, E134's run_stages, which must give the hold's outputs exactly, and the drive checked after the runs (`check_drive`). No file of E191, E184, E192, E189, E136 or E10 is changed.",
+  "Part I (keyed by this lock's sha256, identity_real.json): 'Fmegamat', 'A1megamat', 'Fapl16', 'A1apl16', each base's own drive through the read path on the hemibrain's wiring against its saved run (E171's start; E192's fitted_panel_start for A1 on the APL16 input), exact with 0 differing spike counts and responses with APL on and off; beside, 'claws' (`claws_check_one`). Every read waits on the four; a read under the spike drive on the claws check too.",
+  "The claws: E90's subtractive reader (E134's default) for every read; under the spike drive only once the claws check is exact. olfsysm forms each claw's drive from the boutons and APL's activity at the step before whatever drives APL, so the reader is the same; the check shows it on two odors. E191's claws_check runs in L0's units, whose builder (kcq.apl_units) refuses pn_claw_to_apl off, so the check is E191's form under one APL.",
+  "(z): a failed identity, or a read under the spike drive that olfsysm or pyolfsysm refuses (refusals/<tag>.json, written before the error stops the lane). No olfsysm change is made for it.",
+  "The read list holds the lock's 24 planned reads (wave M, then wave A) and, once gates.json is written, the final candidates' 28 reads each in read_list_gated.csv; nothing is listed past the cap (80 listed, 84 with part I) or a wave's budget.",
+  "The score reads every name through E136's registered variants under E139's measure (strength by odor): the arms' reads; the family as E136's 'family'; the fitted model as E192's 'A1-base' (fitted_loader)."
+ ],
+ "open_points": [
+  {
+   "id": "claws",
+   "point": "'the claws' reader under the spike drive is checked against olfsysm's own claws on two odors (E191's claws_check)'; 'if E90's reader does not return the run's own claws ..., the claws are taken from olfsysm's saved claw states'",
+   "chosen": "E191's claws_check form under one APL (`claws_check_one`: the family on real, eb and 1-8ol, S and Sb, E90's claw_inputs against olfsysm's claw_sims at every step after the first, to 1e-9 of the largest); the fallback, a build that saves olfsysm's claw states for every read, is written only if the check fails, by amendment; until then a spike-drive read waits",
+   "why": "E191's claws_check builds L0's 529 units, which kcq.apl_units refuses with pn_claw_to_apl off; olfsysm forms the claws the same way under either drive"
+  },
+  {
+   "id": "hold_bracket",
+   "point": "'with E136's wider range for the tied APL factor'",
+   "chosen": "every read, part I's included, through E191's hold with gain=True: E139's form with the tied APL factor's bracket 0.01 to 10 (E191's GAIN_APL_BRACKET); the threshold's 0.1 to 10",
+   "why": "the spike drive changes the units of APL's drive, so the factor may move far from 1"
+  },
+  {
+   "id": "build_params",
+   "point": "the build of an arm whose bouton->APL scale is 0",
+   "chosen": "built at the base's own start parameters (the initial simulation the base's, which the simulator checks), then the drive set and the hold from the arm's parameters (bouton->APL at 0 for S and C)",
+   "why": "the build is then the base's, and only the drive and the scale differ"
+  },
+  {
+   "id": "gate_order",
+   "point": "'An arm that falls goes first. Then an arm that may stand in: S before Sb, the fitted model before the family'",
+   "chosen": "falling arms first, the largest mean fall over the two wirings and both halves first (ties in the entry's order: S, Sb, C; the fitted model first), then arms that may stand in in the entry's order; at most two; decided once the six screen rows are complete; an arm with a near-tie on its class is not of that class",
+   "why": "the entry orders the kinds; within a kind the larger fall is the more informative read"
+  },
+  {
+   "id": "no_class",
+   "point": "'Cannot be held ... It is named and has no class'",
+   "chosen": "an arm with any of its four screen reads at a bound has no screen class; it is named under (h)",
+   "why": "a class read from part of an arm would mix held and unheld reads"
+  },
+  {
+   "id": "eight_wirings",
+   "point": "'on the eight wirings no megamat stage ... is worse beyond its own spread'",
+   "chosen": "E191's guard_record against the arm's base on the eight wirings against all the flies (E139's classify: its stages' clause, stage_worse; its views' guard beside); its megamat fall clause (0.020) is not read; 'holds' reads megamat's fall on T against half b at 0.063 and twice its standard error; 'stands in' reads megamat's change on the eight wirings against all the flies at 0.020",
+   "why": "the entry's bar for a fall is 0.063; the stages' and the panels' clauses stay the reused ones"
+  },
+  {
+   "id": "letters_wait",
+   "point": "the first of (z), (a), (b), (c)",
+   "chosen": "no first letter while part I is not exact or a screen row is not complete; with an arm that falls, (a) waits on the gates and the gated reads; with none of the four applying, no first letter, and the falls and rises are named",
+   "why": "a letter is read only on complete classes"
+  },
+  {
+   "id": "readings_beside",
+   "point": "the readings beside, choosing nothing",
+   "chosen": "co-response at megamat's somata (E161's coresponse, of record and at matched response rates); every view of each megamat stage against half b; the hold's factors; E191's bouton_share; APL's window means by odor (score_apl_activity.csv); megamat's stage error with aa's entries left out (E184's entries against half b)",
+   "why": "the entry's list, each from the saved runs"
+  }
+ ],
+ "values_of_record": {
+  "flies_T_b": 0.856,
+  "family_T_b": 1.049,
+  "fitted_model_T_b": 0.934,
+  "bouton_share_family": 0.71,
+  "bouton_share_synapses": 0.105,
+  "e37_spike_only_apl_scales": [
+   1.19,
+   1.3
+  ],
+  "megamat_rate": 0.0915
+ },
+ "locks": {
+  "e191": "4a4525d7b181080db93b4dd69da455170864adbb2f3949b43de3beaa029c7df9",
+  "e192": "9d69cf77c6e362a62f1bbeeaf6bad601ab19df556f7c8d585f2c1bf98023c4f1",
+  "e190": "aaa5a812858a37ccff9a24d19ff14ba48d09b522496e37745b99e45fd799d84b",
+  "e184": "e2887dccc3f1c204cfa7eb14bc6bdb9c162cab910b30bdc5c1989620542ff33e",
+  "e171": "ea23fc5994fd4a7b539a2e9dd4d9a5a21056752578a0698c45f9ef6d8f778eb2",
+  "e161": "fb58209888c0c364d3c5443f1fdc21f9845cd979494ed85dfb5cbacbcdffc658"
+ },
+ "time": "2026-12-21 00:32",
+ "host": "viki",
+ "queue_commit": "4aa81f34031f15db380c99b4b8455bce8bdd6283",
+ "queue_dirty": false,
+ "pyolfsysm_commit": "bc3218203e4bcc97acc818523dffb3788e9c0d42",
+ "pyolfsysm_dirty": false,
+ "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+ "al_analysis_dirty": false,
+ "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+ "hong2p_dirty": false
+}
