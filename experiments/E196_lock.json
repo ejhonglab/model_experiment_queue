@@ -990,7 +990,7 @@
    "edge_s": 0.005,
    "lag_fraction": 0.5
   },
-  "made": "2026-12-21 11:38"
+  "made": "2026-12-21 11:40"
  },
  "holds": [
   "no fit, no search, no input factor, no olfsysm change",
@@ -998,8 +998,8 @@
   "only Tom's own megamat ORN and PN-dendrite recordings, read only; no trace or movie copied"
  ],
  "commits": {
-  "queue_commit": "04a8463aee860dc433e18394faecae57b98155df",
-  "queue_dirty": true,
+  "queue_commit": "647f95fd159bf8a97feff5594b4ffa4c9da7b205",
+  "queue_dirty": false,
   "pyolfsysm_commit": "bc3218203e4bcc97acc818523dffb3788e9c0d42",
   "pyolfsysm_dirty": false,
   "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
