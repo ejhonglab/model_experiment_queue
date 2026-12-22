@@ -5,11 +5,9 @@ E203, "Definitions": "The other panels, for the four settings at 3141"; Design, 
 planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-21 20:56; the planner's text in
 notes/E203_entry_planner.md; parts A and V taken by disco 2026-12-21 21:24; code by disco's Opus code subagent).
 
-STUB (interface first): signatures and docstrings; bodies raise NotImplementedError until the code lands in the
-following commit.
-
-Saved runs only: no simulation, no fit, no search and no model run. The interface is experiments/E203_guard_readings.py's
-(viki's; its docstring, "Parts A and V"): `part_a(lock, log=print)` and `part_v(lock, log=print)` write
+Saved runs only: no simulation, no fit, no search and no model run. The interface is
+experiments/E203_guard_readings.py's (viki's; its docstring, "Parts A and V"): `part_a(lock, log=print)` and
+`part_v(lock, log=print)` write
 results/E203_guard_readings/part_a.csv and part_v.csv through its `write_csv`, one row per (setting, panel, condition,
 wiring) with its OTHER_PANEL_COLUMNS. Both refuse to run unless its `require_lock` returns a committed lock: no error
 under a reading other than the one of record is read before E203's lock is committed.
@@ -40,6 +38,18 @@ record, from E181's and E198's score_panels.csv on the measure: 'apl16/apl16/on'
 `other_panel_letters`: (f) a setting worse of record on 'apl16/apl16/on' or '/off' and not `is_worse` on the matched
 odors; (g) worse of record on validation2 and not `is_worse` on either set.
 
+Outputs: results/E203_guard_readings/part_a.csv and part_v.csv (through `G.write_csv`), with part_a.json and
+part_v.json beside (the lock's sha256, the settings, the saved runs with their run.json's sha256, the files of record
+with theirs and the errors of record `of_record_worse` is read from, part A's identity on the 16 odors, part V's sets
+dropped by E199's reader, each (setting, panel, condition)'s `is_worse` and `G.compare` on T and on the eight wirings,
+the commits). Nothing else is written; a part that stops writes its json only.
+
+Memory: part A holds one saved run at a time; part V the family's eight validation2 runs and one setting's eight (E175's
+loader reads every saved window), a few GB at most.
+
+Holds (CLAUDE.md, the entry): no simulation, no model run, no olfsysm change; nothing fitted, searched or chosen; no
+class of record changes; only Pratyush's hemibrain (the family's eight wirings); only Yang's processed products.
+
 Concentrations: part A reads the APL16 somata without paa, euc and -aPine, whose model input is the ORN data within 1
 log10 unit of the flies' concentrations (H.APPROX_CONC_NOTE); the APL16 numbers of record involve them. Validation2's
 odors are at the lab's concentrations.
@@ -52,10 +62,18 @@ Usage (from the repository root, with -m; once E203's lock is committed):
 from __future__ import annotations
 
 import argparse
+import contextlib
+import hashlib
+import importlib
+import json
+import os
+import socket
+import time
 from collections import namedtuple
 from pathlib import Path
-from typing import Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Dict, Iterator, List, Mapping, Optional, Sequence, Tuple
 
+import numpy as np
 import pandas as pd
 
 from experiments import E203_guard_readings as G
@@ -87,6 +105,7 @@ RECORD_KEYS: Dict[str, Tuple[str, str, str]] = {'apl16/on': (APL16, APL16, 'on')
 RECORD_FILES: Tuple[Tuple[str, str], ...] = (('E181_bound_and_depletion_terms', 'score_panels.csv'),
                                              ('E198_pulse_bar_panels', 'score_panels.csv'))
 RECORD_VIEWS = 'strength'      # score_panels' 'views' on the measure in force (E139's strength by odor)
+FAMILY_TOL = 1e-9              # part V: the family's errors by E199's reader the same beside every setting
 
 # the saved runs: per setting (and the family), its name registered with E136's score functions, its arm in the runs'
 # tags, and the experiments whose read folders hold its runs, in the order searched
@@ -107,60 +126,240 @@ PANELS_READ: Tuple[str, ...] = (APL16, V2)
 
 
 # ---------------------------------------------------------------------------
+# small helpers
+
+def _host() -> str:
+    return socket.gethostname().split('.')[0]
+
+
+def _now() -> str:
+    return time.strftime('%Y-%m-%d %H:%M')
+
+
+def _commits() -> dict:
+    return H.code_commits()
+
+
+def _js(o):
+    """A JSON-able copy (numpy scalars and arrays, tuples, paths; NaN and infinities as None)."""
+    if isinstance(o, Mapping):
+        return {str(k): _js(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple, set)):
+        return [_js(v) for v in o]
+    if isinstance(o, np.ndarray):
+        return [_js(v) for v in o.tolist()]
+    if isinstance(o, (bool, np.bool_)):
+        return bool(o)
+    if isinstance(o, np.integer):
+        return int(o)
+    if isinstance(o, (float, np.floating)):
+        f = float(o)
+        return f if np.isfinite(f) else None
+    if isinstance(o, Path):
+        return str(o)
+    return o
+
+
+def _write_json(name: str, obj) -> Path:
+    """A record to results/E203_guard_readings/<name> (`G.results_dir`), written atomically."""
+    path = Path(G.results_dir()) / name
+    tmp = path.with_name(f'.{path.name}.{_host()}.{os.getpid()}.tmp')
+    tmp.write_text(json.dumps(_js(obj), indent=1) + '\n')
+    os.replace(tmp, path)
+    return path
+
+
+def _sha256_file(path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def _lock_sha(lock: Mapping) -> Optional[str]:
+    v = lock.get('sha256') if isinstance(lock, Mapping) else None
+    return str(v) if v else None
+
+
+def _canon(o) -> str:
+    return json.dumps(_js(o), sort_keys=True)
+
+
+# ---------------------------------------------------------------------------
 # the lock and the settings
 
 def check_lock(lock: Optional[Mapping]) -> dict:
     """The committed lock (`G.require_lock`), refusing (PermissionError) a `lock` that is not it; whatever
     `require_lock` raises is raised."""
-    raise NotImplementedError
+    committed = G.require_lock()
+    if not isinstance(committed, Mapping) or not committed:
+        raise PermissionError("E203's require_lock returned no lock: parts A and V read nothing before it is committed")
+    if lock is None:
+        return dict(committed)
+    if not isinstance(lock, Mapping):
+        raise PermissionError(f'the lock given is a {type(lock).__name__}, not a lock')
+    a, b = _lock_sha(lock), _lock_sha(committed)
+    same = (a == b) if (a or b) else (_canon(lock) == _canon(committed))
+    if not same:
+        raise PermissionError(f"the lock given (sha256 {a}) is not E203's committed lock (sha256 {b})")
+    return dict(committed)
 
 
 def settings_read(lock: Mapping, log=print) -> List['G.Setting']:
-    """The settings at 3141 as the lock holds them (`G.settings_at_3141`), each one of SOURCES; those of SETTINGS_3141
-    the lock lacks are logged and not read; ValueError if none is left or one is not in SOURCES."""
-    raise NotImplementedError
+    """The settings at 3141 as the lock holds them (`G.settings_at_3141`), each one of SOURCES at the flies' pulses;
+    those of SETTINGS_3141 the lock lacks are logged and not read; ValueError if none is left, one is not in SOURCES or
+    one is not at the flies' pulses. A setting whose arm in the lock is not its saved runs' arm is logged."""
+    got = list(G.settings_at_3141(lock))
+    names = [str(s.name) for s in got]
+    bad = [n for n in names if n not in SOURCES or n == FAMILY]
+    if bad:
+        raise ValueError(f'settings at 3141 with no saved runs named here (SOURCES): {bad}')
+    if len(set(names)) < len(names):
+        raise ValueError(f'a setting at 3141 listed twice: {names}')
+    if not got:
+        raise ValueError('the lock holds none of the settings at 3141')
+    lacking = [n for n in G.SETTINGS_3141 if n not in names]
+    if lacking:
+        log(f'E203 parts A and V: the lock lacks {lacking}; they are not read')
+    for s in got:
+        if s.pulse != G.FLIES:
+            raise ValueError(f"{s.name}: pulse {s.pulse!r}, not the flies' pulses ({G.FLIES!r})")
+        if str(s.arm) != SOURCES[s.name].arm:
+            log(f"E203 parts A and V: {s.name}: the lock's arm is {s.arm!r}; its saved runs are "
+                f"{SOURCES[s.name].arm!r}'s ({SOURCES[s.name].registered})")
+    return got
 
 
 # ---------------------------------------------------------------------------
 # the saved runs (no error read)
 
 def read_dirs(experiments: Sequence[str]) -> List[Path]:
-    """The read folders of the experiments, in order: each one's outputs/<experiment>/read/ (this checkout's), then the
-    model-output archive's data/model_outputs/<experiment>/read/."""
-    raise NotImplementedError
+    """The read folders of the experiments, in order, as each one's `read_dirs` gives them: its outputs/<experiment>/
+    read/ (this checkout's), then the model-output archive's data/model_outputs/<experiment>/read/."""
+    out: List[Path] = []
+    for e in experiments:
+        out.extend(Path(d) for d in importlib.import_module(f'experiments.{e}').read_dirs())
+    return out
 
 
 def run_tag(arm: str, panel: str, wiring: str) -> str:
-    """E175's tag of a saved read, '<arm>_<panel>_<wiring>'."""
-    raise NotImplementedError
+    """E175's tag of a saved read, '<arm>_<panel>_<wiring>' (its `read_tag`)."""
+    from experiments import E175_flies_pulse_stages as P
+    return P.read_tag(P.ReadPt(arm, panel, wiring))
+
+
+INVENTORY_COLUMNS: Tuple[str, ...] = ('name', 'registered', 'panel', 'wiring', 'tag', 'folder')
 
 
 def run_inventory(names: Optional[Sequence[str]] = None, panels: Sequence[str] = PANELS_READ,
-                  wirings: Sequence[str] = G.ALL_WIRINGS) -> pd.DataFrame:
+                  wirings: Sequence[str] = G.ALL_WIRINGS, digests: bool = False) -> pd.DataFrame:
     """Per name (default the family and the four settings), panel and wiring, the saved run's tag and the folder that
-    holds it ('' if none), as the registered loaders find them (the first of `read_dirs` with '<tag>_run.json'). No run
-    is loaded and no error read."""
-    raise NotImplementedError
+    holds it ('' if none), as the registered loaders find them (the first of `read_dirs` with '<tag>_run.json'), with
+    `digests` the sha256 of its run.json ('run_json_sha256'). No run is loaded and no error read."""
+    names = list(SOURCES) if names is None else list(names)
+    rows = []
+    for n in names:
+        src = SOURCES[n]
+        dirs = read_dirs(src.experiments)
+        for p in panels:
+            for w in wirings:
+                tag = run_tag(src.arm, p, w)
+                d = next((Path(x) for x in dirs if (Path(x) / f'{tag}_run.json').exists()), None)
+                row = dict(name=n, registered=src.registered, panel=p, wiring=w, tag=tag, folder=str(d) if d else '')
+                if digests:
+                    row['run_json_sha256'] = _sha256_file(d / f'{tag}_run.json') if d else ''
+                rows.append(row)
+    cols = list(INVENTORY_COLUMNS) + (['run_json_sha256'] if digests else [])
+    return pd.DataFrame(rows, columns=cols)
+
+
+def require_runs(inv: pd.DataFrame) -> None:
+    """FileNotFoundError naming every run the inventory did not find."""
+    miss = inv[inv['folder'].astype(str) == '']
+    if len(miss):
+        raise FileNotFoundError('saved runs not found: ' + ', '.join(f'{r.name} {r.panel} {r.wiring}'
+                                                                     for r in miss.itertuples()))
 
 
 # ---------------------------------------------------------------------------
 # the errors of record (E181's and E198's score_panels.csv)
 
+def _results(experiment: str) -> Path:
+    """Another experiment's results folder (DIRS 'results_<experiment>' in tests)."""
+    k = f'results_{experiment}'
+    return Path(DIRS[k]) if k in DIRS else H.shared_dir() / 'results' / experiment
+
+
+def record_files() -> List[Path]:
+    return [_results(e) / f for e, f in RECORD_FILES]
+
+
 def record_table() -> pd.DataFrame:
     """E181's and E198's score_panels.csv rows on the measure (views RECORD_VIEWS) at the flies' pulses, on the eight
-    wirings."""
-    raise NotImplementedError
+    wirings, with their file ('source')."""
+    parts = []
+    for path in record_files():
+        t = pd.read_csv(path)
+        t = t[t['views'].astype(str) == RECORD_VIEWS]
+        if 'pulse' in t:
+            t = t[t['pulse'].isna() | (t['pulse'].astype(str) == G.FLIES)]
+        t = t[t['wiring'].astype(str).isin(G.ALL_WIRINGS)]
+        parts.append(t.assign(source=str(path)))
+    return pd.concat(parts, ignore_index=True, sort=False)
 
 
 def record_errors(table: pd.DataFrame, registered: str, key: Tuple[str, str, str]) -> Dict[str, float]:
-    """A registered name's errors of record per wiring on one (input, panel, condition) (pure; {} if none)."""
-    raise NotImplementedError
+    """A registered name's errors of record per wiring on one (input, panel, condition) (pure; {} if none);
+    ValueError where two rows of record differ on one wiring."""
+    x = table[(table['arm'].astype(str) == registered) & (table['input'].astype(str) == key[0])
+              & (table['panel'].astype(str) == key[1]) & (table['condition'].astype(str) == key[2])]
+    out: Dict[str, float] = {}
+    for r in x.itertuples():
+        w, e = str(r.wiring), float(r.error)
+        if w in out and out[w] != e:
+            raise ValueError(f'{registered} {"/".join(key)} {w}: two errors of record ({out[w]}, {e})')
+        out[w] = e
+    return out
 
 
 def worse_of_record(arm: Mapping[str, float], family: Mapping[str, float]) -> bool:
     """`G.is_worse` of a setting's errors of record against the family's, with the family's spread of record
-    (`G.spread_of` over its eight wirings); ValueError when a wiring is missing (`G.compare` None)."""
-    raise NotImplementedError
+    (`G.spread_of` over its eight wirings); ValueError when a wiring is missing."""
+    miss = [w for w in G.ALL_WIRINGS if w not in arm or w not in family]
+    if miss:
+        raise ValueError(f'errors of record missing on {miss}')
+    return bool(G.is_worse(arm, family, G.spread_of(family, G.ALL_WIRINGS)))
+
+
+# ---------------------------------------------------------------------------
+# reading E136's way, with E181's and E198's registrations
+
+@contextlib.contextmanager
+def registered(F) -> Iterator[object]:
+    """E136's score functions `F` with the family, the cell and its three arms registered as E181's and E198's scores
+    register them (E181's `register_references` and `register`, E198's `load_arm_run`); the loaders restored after."""
+    from experiments import E181_bound_and_depletion_terms as E181
+    from experiments import E198_pulse_bar_panels as E198
+    before = dict(F.VARIANT_LOADERS)
+    try:
+        E181.register_references(F)
+        E181.register(F, [SOURCES[f'{G.CELL}-dep0.01@flies'].arm, SOURCES[f'{G.CELL}-dep0.03@flies'].arm])
+        F.register_variant(E198.arm_variant_name(ACCOM_ARM), E198.load_arm_run)
+        miss = [s.registered for s in SOURCES.values() if s.registered not in F.VARIANT_LOADERS]
+        if miss:
+            raise RuntimeError(f"not registered by E181's and E198's registrations: {miss}")
+        yield F
+    finally:
+        F.VARIANT_LOADERS.clear()
+        F.VARIANT_LOADERS.update(before)
+
+
+@contextlib.contextmanager
+def e136_registered() -> Iterator[object]:
+    """E136's score functions with the measure of record (E175's `e136`: E139's strength by odor), its gate checked
+    (`require_gate`, as E181's and E198's scores check it) and the names registered (`registered`)."""
+    from experiments import E175_flies_pulse_stages as P
+    with P.e136() as F:
+        F.require_gate()
+        with registered(F):
+            yield F
 
 
 # ---------------------------------------------------------------------------
@@ -169,7 +368,11 @@ def worse_of_record(arm: Mapping[str, float], family: Mapping[str, float]) -> bo
 def matched_odors(model_odors: Sequence[str], fly_odors: Sequence[str]) -> List[str]:
     """The odors part A reads (pure): the model's, in its order, that the flies have and that are APL16_MATCHED_ODORS;
     ValueError unless they are all 13."""
-    raise NotImplementedError
+    have, want = set(fly_odors), set(G.APL16_MATCHED_ODORS)
+    od = [o for o in model_odors if o in have and o in want]
+    if sorted(od) != sorted(want):
+        raise ValueError(f'the matched odors read are {od}, not the 13 of {list(G.APL16_MATCHED_ODORS)}')
+    return od
 
 
 def panel_errors(pops: Mapping[str, object], fly_pops: Sequence[object], odors: Sequence[str], edges,
@@ -177,42 +380,133 @@ def panel_errors(pops: Mapping[str, object], fly_pops: Sequence[object], odors: 
     """Per wiring (the keys of `pops`, the model's populations) its population error against the flies on `odors`
     (pure): kcq.population_fit's `fly_reference(fly_pops, odors, edges, parts)` and `wirings_as_flies`, as E136's
     `score_panels` reads a held-out panel."""
-    raise NotImplementedError
+    from kcq import population_fit as PF
+    ws = list(pops)
+    ref = PF.fly_reference(list(fly_pops), list(odors), edges, parts=parts)
+    tab = PF.wirings_as_flies([pops[w] for w in ws], ref)
+    return {w: float(tab['error'].iloc[i]) for i, w in enumerate(ws)}
 
 
 def apl16_populations(F, registered: str, cache, lock134: Mapping, wirings: Sequence[str] = G.ALL_WIRINGS
                       ) -> Dict[str, Dict[str, object]]:
     """Per condition ('on', 'off') and wiring, a registered name's APL16 KC somata as E136's `score_panels` reads them
-    (`F.load_read`, kcq.stage_readings' `read_run` with E134's lock, `cache` and E136's seed index of the wiring);
-    FileNotFoundError naming a missing run."""
-    raise NotImplementedError
+    (`F.load_read`, kcq.stage_readings' `read_run` with E134's lock, `cache` and E136's seed index of the wiring),
+    one run in memory at a time; FileNotFoundError naming a missing run."""
+    from kcq import stage_readings as R
+    out: Dict[str, Dict[str, object]] = {c: {} for c in APL16_CONDITIONS}
+    for w in wirings:
+        run = F.load_read(F.ReadPoint(registered, APL16, w, None))
+        if run is None:
+            raise FileNotFoundError(f'{registered}: no saved APL16 run on {w}')
+        rd = R.read_run(run, stages=[SOMA], lock=lock134, flies=cache, seed_index=F.seed_index(w))
+        for c in APL16_CONDITIONS:
+            pop = rd.populations.get((SOMA, APL16, c))
+            if pop is None:
+                raise RuntimeError(f'{registered} {w}: no KC somata read on the APL16 input with APL {c} '
+                                   f'({rd.skipped})')
+            out[c][w] = pop
+        del run, rd
+    return out
 
 
 def apl16_flies(cache, condition: str) -> Tuple[List[object], List[str]]:
     """The APL16 flies of one condition and their odors, as E136's `score_panels` reads them (E134's
     `fly_side_read`)."""
-    raise NotImplementedError
+    from experiments import E134_population_baseline as B
+    fl = cache.get((SOMA, APL16, condition))
+    if fl is None:
+        raise RuntimeError(f'no recorded KC somata on the APL16 panel with APL {condition}')
+    fp, have = B.fly_side_read(fl)
+    return list(fp), list(have)
+
+
+def breadth_edges(n_odors: int):
+    """E134's breadth bins for a panel read on `n_odors` odors (as E136's `score_panels` gives them)."""
+    from experiments import E134_population_baseline as B
+    return B.breadth_edges(n_odors)
 
 
 def apl16_errors(F, registered: str, cache, lock134: Mapping, parts: Optional[Sequence[str]],
                  wirings: Sequence[str] = G.ALL_WIRINGS) -> Dict[Tuple[str, str], dict]:
     """Per (condition, reading) a registered name's APL16 errors per wiring ('errors') and the odors read ('odors'):
-    the 16 odors of record (OF_RECORD) and the 13 matched odors (MATCHED)."""
-    raise NotImplementedError
+    the 16 odors of record (OF_RECORD; E136's `score_panels`' odors: the model's that the flies have) and the 13
+    matched odors (MATCHED), from the same reads."""
+    pops = apl16_populations(F, registered, cache, lock134, wirings)
+    out: Dict[Tuple[str, str], dict] = {}
+    for c in APL16_CONDITIONS:
+        fp, have = apl16_flies(cache, c)
+        cols = list(pops[c][wirings[0]].values.columns)
+        od16 = [o for o in cols if o in set(have)]
+        od13 = matched_odors(cols, have)
+        for reading, od in ((OF_RECORD, od16), (MATCHED, od13)):
+            out[(c, reading)] = dict(errors=panel_errors(pops[c], fp, od, breadth_edges(len(od)), parts),
+                                     odors=list(od))
+    return out
 
 
 def record_check(mine: Mapping[str, Mapping[str, float]], record: Mapping[str, Mapping[str, float]],
                  tol: float = RECORD_TOL) -> dict:
     """The errors on the 16 odors of record against E181's and E198's (pure): per '<name> <condition>' the largest
-    absolute difference over the wirings; 'ok' False where one is beyond `tol` or a wiring is missing."""
-    raise NotImplementedError
+    absolute difference over the eight wirings; 'ok' False where one is beyond `tol` or a wiring is missing."""
+    per = {}
+    for k, m in mine.items():
+        r = record.get(k) or {}
+        miss = [w for w in G.ALL_WIRINGS if w not in m or w not in r]
+        d = [abs(float(m[w]) - float(r[w])) for w in G.ALL_WIRINGS if w in m and w in r]
+        mx = float(max(d)) if d else float('nan')
+        per[k] = dict(max_abs_diff=mx, missing=miss, ok=bool(not miss and mx <= tol))
+    return dict(tol=float(tol), per=per, ok=bool(per) and all(v['ok'] for v in per.values()))
 
 
 def part_a(lock: Optional[Mapping], log=print) -> pd.DataFrame:
     """Part A (refuses unless `check_lock` passes): the four settings at 3141 and the family on the APL16 input, the
     KC somata on the 13 matched odors with APL on and off, after the identity on the 16 odors of record (RuntimeError
-    if it fails); part_a.csv (OTHER_PANEL_COLUMNS) and part_a.json (provenance)."""
-    raise NotImplementedError
+    if it fails: an error of the path, nothing written but part_a.json); part_a.csv (OTHER_PANEL_COLUMNS) and
+    part_a.json (provenance)."""
+    t0 = time.time()
+    lock = check_lock(lock)
+    settings = settings_read(lock, log)
+    names = [FAMILY] + [s.name for s in settings]
+    inv = run_inventory(names, (APL16,), digests=True)
+    require_runs(inv)
+    rec = record_table()
+    from kcq import stage_readings as R
+    errs: Dict[str, Dict[Tuple[str, str], dict]] = {}
+    with e136_registered() as F:
+        parts = F.measure_parts(F.MEASURES[F.MEASURE])
+        measure = dict(name=F.MEASURE, views=F.MEASURES[F.MEASURE], parts=parts)
+        lock134 = R.require_lock()
+        cache = R.FlyCache()
+        for n in names:
+            errs[n] = apl16_errors(F, SOURCES[n].registered, cache, lock134, parts)
+            log(f'E203 part A: {n} ({SOURCES[n].registered}) read on the APL16 input ({time.time() - t0:.0f} s)')
+    keys = [(n, c) for n in names for c in APL16_CONDITIONS]
+    mine = {f'{n} {c}': errs[n][(c, OF_RECORD)]['errors'] for n, c in keys}
+    of_rec = {f'{n} {c}': record_errors(rec, SOURCES[n].registered, RECORD_KEYS[f'{APL16}/{c}']) for n, c in keys}
+    check = record_check(mine, of_rec)
+    prov = provenance(PART_A, lock, settings, names, inv, t0, measure=measure, record_check=check, record=of_rec,
+                      odors={f'{c} {rd}': errs[FAMILY][(c, rd)]['odors'] for c in APL16_CONDITIONS
+                             for rd in (OF_RECORD, MATCHED)},
+                      concentrations=H.APPROX_CONC_NOTE)
+    if not check['ok']:
+        bad = {k: v for k, v in check['per'].items() if not v['ok']}
+        _write_json(PROVENANCE_FILES[PART_A], dict(prov, stopped=True, why='the identity on the 16 odors of record'))
+        raise RuntimeError(f"part A: the reads on the 16 odors of record do not return E181's and E198's errors within "
+                           f'{RECORD_TOL}: {bad}')
+    rows = []
+    for s in settings:
+        for c in APL16_CONDITIONS:
+            m, fam = errs[s.name][(c, MATCHED)], errs[FAMILY][(c, MATCHED)]
+            if m['odors'] != fam['odors']:
+                raise RuntimeError(f"part A: {s.name} {c}: odors {m['odors']} against the family's {fam['odors']}")
+            worse = worse_of_record(of_rec[f'{s.name} {c}'], of_rec[f'{FAMILY} {c}'])
+            rows += panel_rows(PART_A, s, APL16, c, m['odors'], m['errors'], fam['errors'], worse)
+    df = pd.DataFrame(rows, columns=list(COLUMNS))
+    G.write_csv(df, PART_FILES[PART_A])
+    _write_json(PROVENANCE_FILES[PART_A], dict(prov, stopped=False, groups=group_summary(df),
+                                               seconds=round(time.time() - t0, 1)))
+    log(f'E203 part A: {len(df)} rows to {PART_FILES[PART_A]} ({time.time() - t0:.0f} s)')
+    return df
 
 
 # ---------------------------------------------------------------------------
@@ -222,41 +516,134 @@ def set_reading(runs: Mapping[str, object], family_runs: Mapping[str, object], s
                 wirings: Sequence[str] = G.ALL_WIRINGS) -> dict:
     """E199's reader of set i or j, unchanged (`E199.set_reading`): per wiring the setting's ('arm') and the family's
     ('base') strength errors against the set's flies on its own odors, or {'dropped': why}."""
-    raise NotImplementedError
+    from experiments import E199_spike_drive_refit as E199
+    return E199.set_reading(runs, family_runs, set_name, wirings)
 
 
 def set_odors(set_name: str) -> List[str]:
-    """A set's own odors in validation2's order (E151's `reading_odors`)."""
-    raise NotImplementedError
+    """A set's own odors in validation2's order (E151's `reading_odors`, the odors of its `set_reference`)."""
+    from experiments import E151_validation2_other_flies as E151
+    return list(E151.reading_odors(set_name))
 
 
 def v2_runs(F, registered: str, wirings: Sequence[str] = G.ALL_WIRINGS) -> Dict[str, object]:
     """A registered name's validation2 runs per wiring (`F.load_read`); FileNotFoundError naming a missing run."""
-    raise NotImplementedError
+    runs = {w: F.load_read(F.ReadPoint(registered, V2, w, None)) for w in wirings}
+    miss = [w for w, r in runs.items() if r is None]
+    if miss:
+        raise FileNotFoundError(f'{registered}: no saved validation2 run on {miss}')
+    return runs
 
 
 def part_v(lock: Optional[Mapping], log=print) -> pd.DataFrame:
     """Part V (refuses unless `check_lock` passes): the four settings at 3141 against the family on validation2's sets
-    i and j, each on its own odors by E199's reader; part_v.csv (OTHER_PANEL_COLUMNS) and part_v.json (provenance)."""
-    raise NotImplementedError
+    i and j, each on its own odors by E199's reader; part_v.csv (OTHER_PANEL_COLUMNS) and part_v.json (provenance:
+    the sets E199's reader dropped, with why; the family's errors the same beside every setting within FAMILY_TOL, or
+    RuntimeError)."""
+    t0 = time.time()
+    lock = check_lock(lock)
+    settings = settings_read(lock, log)
+    names = [FAMILY] + [s.name for s in settings]
+    inv = run_inventory(names, (V2,), digests=True)
+    require_runs(inv)
+    rec = record_table()
+    of_rec = {n: record_errors(rec, SOURCES[n].registered, RECORD_KEYS[V2]) for n in names}
+    fam_rec = of_rec[FAMILY]
+    rows, drops, fam_seen = [], [], {}
+    with e136_registered() as F:
+        fam_runs = v2_runs(F, SOURCES[FAMILY].registered)
+        for s in settings:
+            runs = v2_runs(F, SOURCES[s.name].registered)
+            worse = worse_of_record(of_rec[s.name], fam_rec)
+            for set_name in V2_SETS:
+                r = set_reading(runs, fam_runs, set_name, G.ALL_WIRINGS)
+                if 'dropped' in r:
+                    drops.append(dict(setting=s.name, set=set_name, why=r['dropped']))
+                    log(f"E203 part V: {s.name} set {set_name} dropped by E199's reader: {r['dropped']}")
+                    continue
+                fam_seen.setdefault(set_name, []).append(dict(r['base']))
+                rows += panel_rows(PART_V, s, V2_PANELS[set_name], V2_CONDITION, set_odors(set_name), r['arm'],
+                                   r['base'], worse)
+            del runs
+            log(f'E203 part V: {s.name} read on sets {list(V2_SETS)} ({time.time() - t0:.0f} s)')
+    fam_diff = {k: float(max((abs(float(v[w]) - float(vs[0][w])) for v in vs for w in vs[0]), default=0.0))
+                for k, vs in fam_seen.items()}
+    prov = provenance(PART_V, lock, settings, names, inv, t0, drops=drops, family_max_abs_diff=fam_diff,
+                      record={f'{n} {"/".join(RECORD_KEYS[V2])}': v for n, v in of_rec.items()},
+                      odors={s: set_odors(s) for s in V2_SETS}, reader="E199's set_reading (E151's read_population "
+                      "with the set's flies, set_reference of the set on its own odors, the strength view's error)")
+    if any(v > FAMILY_TOL for v in fam_diff.values()):
+        _write_json(PROVENANCE_FILES[PART_V], dict(prov, stopped=True, why="the family's errors differ by setting"))
+        raise RuntimeError(f"part V: the family's errors differ beside the settings: {fam_diff}")
+    df = pd.DataFrame(rows, columns=list(COLUMNS))
+    G.write_csv(df, PART_FILES[PART_V])
+    _write_json(PROVENANCE_FILES[PART_V], dict(prov, stopped=False, groups=group_summary(df),
+                                               seconds=round(time.time() - t0, 1)))
+    log(f'E203 part V: {len(df)} rows to {PART_FILES[PART_V]}, {len(drops)} set(s) dropped ({time.time() - t0:.0f} s)')
+    return df
 
 
 # ---------------------------------------------------------------------------
-# the rows
+# the rows and the records
 
 def panel_rows(part: str, setting: 'G.Setting', panel: str, condition: str, odors: Sequence[str],
                errors: Mapping[str, float], family: Mapping[str, float], of_record_worse: bool,
                wirings: Sequence[str] = G.ALL_WIRINGS) -> List[dict]:
     """One row per wiring (pure; OTHER_PANEL_COLUMNS): the error, the family's, the change (the setting's less the
-    family's), the spread (`G.spread_of` of the family's errors over the eight wirings) and `of_record_worse`."""
-    raise NotImplementedError
+    family's), the spread (`G.spread_of` of the family's errors over the eight wirings) and `of_record_worse`;
+    ValueError when a wiring is missing."""
+    miss = [w for w in wirings if w not in errors or w not in family]
+    if miss:
+        raise ValueError(f'{setting.name} {panel} {condition}: errors missing on {miss}')
+    spread = float(G.spread_of(family, wirings))
+    return [dict(part=part, setting=str(setting.name), pulse=str(setting.pulse), panel=panel, condition=condition,
+                 odors=ODOR_SEP.join(odors), wiring=w, error=float(errors[w]), family_error=float(family[w]),
+                 change=float(errors[w]) - float(family[w]), spread=spread, of_record_worse=bool(of_record_worse))
+            for w in wirings]
+
+
+def group_summary(df: pd.DataFrame) -> List[dict]:
+    """Per (setting, panel, condition) of a part's rows: worse of record, `G.is_worse` under the part's reading, and
+    `G.compare` on T and on the eight wirings (a description for the note; the score reads the rows)."""
+    out = []
+    for (s, p, c), g in df.groupby(['setting', 'panel', 'condition'], sort=False):
+        e = {str(r.wiring): float(r.error) for r in g.itertuples()}
+        f = {str(r.wiring): float(r.family_error) for r in g.itertuples()}
+        sp = float(g['spread'].iloc[0])
+        out.append(dict(setting=s, panel=p, condition=c, of_record_worse=bool(g['of_record_worse'].iloc[0]),
+                        worse=bool(G.is_worse(e, f, sp)), spread=sp, compare_T=G.compare(e, f, G.T_WIRINGS),
+                        compare_8=G.compare(e, f, G.ALL_WIRINGS)))
+    return out
+
+
+def provenance(part: str, lock: Mapping, settings: Sequence['G.Setting'], names: Sequence[str], inv: pd.DataFrame,
+               t0: float, **extra) -> dict:
+    """A part's record: the lock's sha256, the settings as the lock holds them, the sources and their saved runs (with
+    their run.json's sha256), the files of record (with theirs), the commits, the host and time, and `extra`."""
+    return dict(experiment=G.EXPERIMENT, script=SCRIPT, part=part, entry=G.ENTRY, lock_sha256=_lock_sha(lock),
+                settings=[dict(name=s.name, pulse=s.pulse, source=s.source, arm=s.arm, loader=s.loader, role=s.role)
+                          for s in settings],
+                sources={n: SOURCES[n]._asdict() for n in names}, runs=inv.to_dict('records'),
+                record_files=[dict(path=str(p), sha256=_sha256_file(p)) for p in record_files()],
+                columns=list(COLUMNS), host=_host(), time=_now(), seconds=round(time.time() - t0, 1),
+                **_commits(), **extra)
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--part', required=True, choices=['a', 'v', 'list'])
-    ap.parse_args(argv)
-    raise NotImplementedError
+    args = ap.parse_args(argv)
+    if args.part == 'list':
+        inv = run_inventory()
+        with pd.option_context('display.width', 250, 'display.max_rows', 500, 'display.max_colwidth', 120):
+            print(inv.to_string(index=False))
+        print(f"{int((inv['folder'] != '').sum())} of {len(inv)} saved runs found; no run loaded and no error read")
+        return
+    lock = G.require_lock()
+    if args.part == 'a':
+        part_a(lock)
+    else:
+        part_v(lock)
 
 
 if __name__ == '__main__':
