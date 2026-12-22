@@ -6,9 +6,8 @@ claude-fable-5-2, spawned from hal 2026-12-21 19:31; moved in and claimed by hal
 text in the shared directory's notes/E200_to_E202_entries_planner.md). No mushroom-body run, no fit, no search, no input
 factor, no olfsysm change.
 
-STUB (interface first): the parts' signatures and docstrings; bodies raise NotImplementedError until implemented.
-
-The design (the entry's; the lock, experiments/E200_lock.json, fixes every definition before any response value of the
+The design (the entry's, under the planner's rulings of 2026-12-21 on the draft lock's 13 open points, notes/E200_rulings.md
+in the shared directory; the lock, experiments/E200_lock.json, fixes every definition before any response value of the
 diagnostic rows is read):
 - step 0, the inventory (labels only): the `glomeruli_diagnostics` and `megamat` rows of al_analysis's
   sent_to_remy/2023-10-29 tables (GH146: the PN dendrites; pebbled: the ORN terminals), read through E134's copies
@@ -18,35 +17,39 @@ diagnostic rows is read):
   gives a model input for. No response value is read (`labels_only` guards it).
 - step R, readability (no model): the floor and the halves of the diagnostics at both stages, by the entry's
   "readable" (`readable`): one half of the dendrite flies as the prediction for the other reads under 1 (one-fly
-  units); 12 or more odors have a response by the stage's criterion in 5 of 7 flies; the two halves order the settings
-  alike at 0.8 or more (rule 2; read at step 1, once the settings are run). Stop rule: not readable at the dendrites
-  gives outcome (z).
+  units, both directions; ruling 4); 12 or more stimuli have a response in 5 of 7 flies, a response being one of the
+  fly's glomeruli among the 28 shared above 2.0 trial-noise SD in reading (i)'s unit (ruling 5); the ORN terminals on
+  the stimuli every ORN fly was given (ruling 10). Stop rule: not readable at the dendrites gives outcome (z).
 - Part I, the identity: megamat's rows through this path return megamat's PN-dendrite values of record (E135's step 1,
   the family's and the fitted model's) within the lock's tolerance; otherwise outcome (z).
 - step 1: each saved setting's PN stage alone (E135's `PNStage`, olfsysm's ORN, LN and PN layers, no KC) at the
   half-second pulse and at 3 s with E175's reading of the dendrites, on readings (i) the diagnostics alone, (ii)
   megamat and the diagnostics as one panel in the same flies, (iii) the concentration pairs, low over high per
-  responding glomerulus, at the dendrites against the ORN terminals; the ORN terminals as the no-step yardstick; the
-  spread the SD over the nine model flies with each ORN fly's own input (E147's inputs).
-- step 2, beside: E135's rungs R1 and R3 on the diagnostics; the diagnostics' dendrite responses as a multiple of
-  megamat's in the same flies, at each setting against the flies' interval.
+  glomerulus responding at both stages; the ORN terminals as the no-step yardstick (on the 28 shared, the stimuli every
+  ORN fly was given); the bar the larger of the SD over the nine model flies with each ORN fly's own input (E147's
+  rule extended to the diagnostics) and the same SD on megamat alone (ruling 2); the halves' order of the settings per
+  reading and pulse (ruling 3); the 28 shared beside, a reversal a near-tie (ruling 6); every reading also without
+  aphe @ -4 (ruling 10).
+- step 2, beside: E135's rungs R1 and R3 on the diagnostics, (d); the diagnostics' dendrite responses as a multiple of
+  megamat's in the same flies on the dendrites' every-fly glomeruli, at each setting against the flies' interval, (e);
+  the ms check at both stages (ruling 9).
 
 Parts (CLI `--part`):
-- inventory: step 0 (labels and counts only), its tables in results/E200_diagnostic_odors_pn_stage/ and the lock's
-  draft;
-- lock: the lock (draft while OPEN_POINTS is not empty; final otherwise) to experiments/E200_lock.json and
+- inventory: step 0 (labels and counts only), its tables in results/E200_diagnostic_odors_pn_stage/;
+- lock: the lock (final: the rulings in place of the open points) to experiments/E200_lock.json and
   results/.../lock.json, the same bytes; commit the copy;
 - readability: step R (needs the final, committed lock);
 - identity: Part I (needs the final lock and a readable step R);
-- step1, step2: the settings' reads (need Part I passed);
-- score: the outcome letters from what exists.
+- step1: the settings' PN stages and every reading (needs Part I passed; step1.json, step1_errors.csv);
+- step2: step 2's records from step1.json (step2.json);
+- score: the outcome letters at each pulse from step1.json (score.json, score_table.csv).
 
 Usage (from the repository root, with -m):
     ./venv/bin/python -u -m experiments.E200_diagnostic_odors_pn_stage --part inventory
     ./venv/bin/python -u -m experiments.E200_diagnostic_odors_pn_stage --part lock     # then commit the lock
     ./venv/bin/python -u -m experiments.E200_diagnostic_odors_pn_stage --part readability
     OMP_NUM_THREADS=16 OMP_THREAD_LIMIT=16 nice -n 10 \\
-        ./venv/bin/python -u -m experiments.E200_diagnostic_odors_pn_stage --part identity
+        ./venv/bin/python -u -m experiments.E200_diagnostic_odors_pn_stage --part identity    # then step1, step2, score
 """
 from __future__ import annotations
 
@@ -67,6 +70,8 @@ LABEL = 'E200'
 PLANNER = 'a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-21 19:31'
 CANONICAL_NAME = "the antennal lobe's stage on the diagnostic odors, at the ORN terminals and the PN dendrites"
 SPEC_NOTE = 'notes/E200_to_E202_entries_planner.md'
+RULINGS_NOTE = 'notes/E200_rulings.md'
+RULINGS_BY = 'a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-21 20:49; saved by hal 2026-12-21 21:05'
 
 DIAG = 'glomeruli_diagnostics'
 MEGAMAT = 'megamat'
@@ -77,8 +82,7 @@ READABLE_HALF_MAX = 1.0
 READABLE_MIN_ODORS = 12
 READABLE_MIN_FLIES = 5
 READABLE_ORDER_MIN = 0.8
-
-
+APHE4 = 'aphe @ -4'
 
 # ---------------------------------------------------------------------------
 # step 0: labels only
@@ -329,15 +333,75 @@ def inventory_summary(inv: Mapping[str, pd.DataFrame]) -> dict:
     return out
 
 
+def _every_fly_rois(lab: Mapping[str, pd.DataFrame], keep: Sequence[Tuple[str, str]], flies: Sequence[str],
+                    within: Optional[Sequence[str]] = None) -> List[str]:
+    """The ROIs every fly of `flies` has an entry for on the rows `keep` ((panel, label) pairs; odor2 'solvent', no
+    pairs), within `within`, sorted (labels and presence only)."""
+    rows, cols, pres = lab['rows'], lab['cols'], lab['present'].to_numpy()
+    ks = set(keep)
+    ok = ((rows['odor2'] == 'solvent').to_numpy() & ~rows['is_pair'].astype(bool).to_numpy()
+          & np.array([(p, o) in ks for p, o in zip(rows['panel'], rows['odor1'])], dtype=bool))
+    r = np.flatnonzero(ok)
+    sets = []
+    for fly in flies:
+        c = cols.index[cols.fly == fly].to_numpy()
+        have = pres[np.ix_(r, c)].any(axis=0)
+        sets.append(set(cols.loc[c[have], 'roi'].astype(str)))
+    out = set.intersection(*sets) if sets else set()
+    if within is not None:
+        out &= set(str(g) for g in within)
+    return sorted(out)
+
+
+def label_sets(labs: Mapping[str, Mapping[str, pd.DataFrame]], halves: Mapping[str, Mapping[str, Sequence[str]]],
+               shared: Sequence[str], model_glomeruli: Sequence[str], diag: Sequence[str],
+               megamat_labels: Sequence[str]) -> dict:
+    """The rulings' lists from the tables' labels and where they have an entry (no value; `labs` per stage
+    `labels_only`'s):
+    - 'aphe4_orn_flies': the ORN flies given aphe @ -4 (ruling 10);
+    - 'orn_every_fly_stimuli': per panel the stimuli every ORN fly was given, by `stimulus_name` (ruling 10: the
+      no-step yardstick and the ORN terminals' own readings use them);
+    - 'every_fly': per stage the glomeruli every fly of the stage has on both panels' rows, within the model's (each
+      stage's every-fly glomeruli), and 'common19' those of both stages within the 28 shared (ruling 6: reading (iii)
+      and (e)'s stage comparison);
+    - 'every_fly_halves': per stage, half and reading ('i': the diagnostics' rows, 'ii': both panels'), the glomeruli
+      every fly of the half has within the model's: the glomeruli the model is read on against that half (ruling 6)."""
+    rows_i = [(DIAG, x) for x in diag]
+    rows_ii = [(MEGAMAT, x) for x in megamat_labels] + rows_i
+    g_orn = _given(labs['orn'])
+    aphe = sorted(g_orn[(g_orn.panel == DIAG) & (g_orn.label == APHE4) & (g_orn.n_trials > 0)].fly)
+    orn_flies = sorted(labs['orn']['cols'].fly.unique())
+    every_stim = {}
+    for panel, labels in ((MEGAMAT, megamat_labels), (DIAG, diag)):
+        gp = g_orn[(g_orn.panel == panel) & (g_orn.n_trials > 0)]
+        n = gp.groupby('label').fly.nunique()
+        every_stim[panel] = [stimulus_name(panel, x) for x in labels if int(n.get(x, 0)) == len(orn_flies)]
+    every = {st: _every_fly_rois(lab, rows_ii, sorted(lab['cols'].fly.unique()), model_glomeruli)
+             for st, lab in labs.items()}
+    common = sorted(set(every['pn_dendrite']) & set(every['orn']) & set(shared))
+    eh = {st: {h: {rd: _every_fly_rois(labs[st], rr, fl, model_glomeruli) for rd, rr in (('i', rows_i), ('ii', rows_ii))}
+               for h, fl in (halves.get(st) or {}).items()} for st in labs}
+    return dict(aphe4_orn_flies=aphe, orn_every_fly_stimuli=every_stim, every_fly=every, common19=common,
+                every_fly_halves=eh)
+
+
 def part_inventory() -> dict:
     """Step 0: `inventory`'s tables to results/E200_diagnostic_odors_pn_stage/inventory_<name>.csv and
-    inventory.json (the summary, the sources' sha256, the reads before the lock), and the open points it finds
-    (OPEN_POINTS, the lock's draft)."""
-    inv = inventory()
+    inventory.json (the summary with `label_sets`' lists, the sources' sha256, the reads before the lock)."""
+    from experiments import E90_model_stages as E90
+    from experiments import E136_stage_population_fit as E136
+    labs = {st: labels_only(k) for st, k in KINDS.items()}
+    halves = E136.fly_halves(stages=tuple(KINDS))
+    inv = inventory(labs, halves=halves)
     d = out_dir()
     for name, t in inv.items():
         t.to_csv(d / f'inventory_{name}.csv', index=False)
-    rec = dict(experiment=EXPERIMENT, part='inventory', summary=inventory_summary(inv),
+    summ = inventory_summary(inv)
+    od = inv['odors']
+    meg_labels = list(od.loc[(od.panel == MEGAMAT) & od.both_stages, 'label'])
+    summ.update(label_sets(labs, halves, list(E90.shared_glomeruli()), [str(g) for g in H.apl16_orn_deltas().index],
+                           summ[f'{DIAG}_both_stages'], meg_labels))
+    rec = dict(experiment=EXPERIMENT, part='inventory', summary=summ,
                sources={k: dict(path=str(sent_to_remy_copy(k)), sha256=_sha256_file(sent_to_remy_copy(k)))
                         for k in KINDS.values()},
                labels_only=("no response value of the diagnostic rows is read: the tables' index, columns and where "
@@ -407,24 +471,37 @@ DEFINITIONS: Dict[str, str] = {
         "The rows 'glomeruli_diagnostics' and 'megamat' (odor2 'solvent', no pairs) of al_analysis's "
         "sent_to_remy/2023-10-29 tables, read from E134's copies (sha256 below): GH146 for the PN dendrites (7 flies), "
         "pebbled for the ORN terminals (9 flies, olfdb dataset 1's file). They are read on the 24 diagnostic stimuli "
-        "both stages hold (aphe @ -5 and CO2 @ 0 are at the ORN terminals only and are left out) and on megamat's 17."),
+        "both stages hold (aphe @ -5 and CO2 @ 0 are at the ORN terminals only and are left out) and on megamat's 17. "
+        "aphe @ -4 stays: its two ORN flies are the inventory's aphe4_orn_flies, and every reading is also made "
+        "without it, beside, a letter that differs being named (ruling 10)."),
     'glomeruli': (
         "The universe is the 28 glomeruli the GH146 and pebbled tables and the model's 36 input glomeruli share (E90's "
-        "`shared_glomeruli`). Each stage is read by its reading of record (E134's DEFAULT_READINGS, 'every_fly': the "
-        "glomeruli every fly of the stage has, within the model's): 22 at the dendrites, 22 at the ORN terminals (lists "
-        "in the inventory). The 28 ('curve_noise_shared28') go beside (open point 6)."),
+        "`shared_glomeruli`). Letters use the reading of record (E134's DEFAULT_READINGS 'curve_noise', glomeruli "
+        "'every_fly'): the model on the glomeruli every fly of the half it is read against has, within the model's 36 "
+        "(the inventory's every_fly_halves), the flies on their own glomeruli (ruling 6). The 28 shared "
+        "('curve_noise_shared28', the same reading on E90's 28) go beside with their own bar; a comparison the 28 "
+        "reverses ('a' on the 28 where the reading of record gives 'b', or the reverse) is a near-tie, which turns no "
+        "letter. The no-step yardstick on (i) and (ii) reads the ORN flies on the 28 shared, with E134's way (each ORN "
+        "fly on all its own glomeruli) beside. Reading (iii) and (e)'s stage comparison use the 19 glomeruli every fly "
+        "of both stages has (the inventory's common19)."),
     'input': (
         "Megamat: E107's `panel_input('megamat')` (the model's megamat input of record, 36 glomeruli). The diagnostics: "
         "E98's path, the megamat session's 'glomeruli_diagnostics' columns of olfsysm's "
         "pyolfsysm/data/internal/megamat_mean_est_spike_deltas.csv (E100's `session_inputs`), on the same 36 glomeruli; "
         "it covers all 24 stimuli, every glomerulus with an entry. Nothing is fitted or scaled. The two panels run as "
-        "one input: the LN layer reads each odor alone, so no odor's PN rates depend on another's (checked in Part I)."),
+        "one input: the LN layer reads each odor alone, so no odor's PN rates depend on another's (checked in Part I). "
+        "The nine model flies (ruling 2, (A)): megamat's columns E147's `input_fly(f, 'megamat')`; the diagnostics' "
+        "E98's input plus E147's 'repro' rule extended unchanged (each fly's diagnostic trial means scaled as E147's "
+        "`orn_flies` scales megamat's, times E85's slope 99.77, minus the mean over the flies that have the entry, times "
+        "megamat's r_g; 0 where a fly was not given the stimulus). Beside on reading (ii): (B), the diagnostics at the "
+        "lab's input in every model fly."),
     'pn_stage': (
         "The PN stage alone: E135's `PNStage` (olfsysm's ORN, LN and PN layers, checked against olfsysm by its "
         "`check_identity`), built from the family's model (E135's `family_stage('megamat', 'real')`), no KC. At the "
         "half-second pulse the PN dendrites' reading of record (E135's 'stage' window: 0 to 0.5 s closed, minus the "
         "settled pre-odor mean over -0.25 to 0 s). At megamat's 3 s pulse (E175's reading of the dendrites: the "
-        "simulation to 3.25 s, the PN rates' mean over 0 to 3 s closed minus the same settled pre-odor mean)."),
+        "simulation to 3.25 s, the PN rates' mean over 0 to 3 s closed minus the same settled pre-odor mean). A 3 s "
+        "pulse is assumed for both panels; the order of the two panels in a fly is not known (ruling 9)."),
     'settings': (
         "pn_inhadd at 31.4088 (the family: olfsysm's default, pn_inhsc 368.6631), 100, 314, 1000, 3141 and 10,000, "
         "each with pn_inhsc = E77's `inhsc_for(term)` (gain x1; E174's `Cell.pn_kws`); 1017 with the fitted PN gain "
@@ -434,32 +511,76 @@ DEFINITIONS: Dict[str, str] = {
         "(E135's step1_fits.json 'all_flies'/'all', as E135 took the odors outside megamat). Fifteen settings, every "
         "one at both pulses. No scale factor: the stage's curve is set on pooled values and absorbs a scale."),
     'readings': (
-        "(i) the diagnostics alone (24 stimuli); (ii) megamat and the diagnostics as one panel in the same flies (41 "
-        "stimuli, ms @ -3 once in each panel, labelled by panel); (iii) the concentration pairs (2h, t2h, 2-but, 1-6ol "
-        "at 10^-6 and 10^-3, va at 10^-4 and 10^-3; ms @ -3 in both panels beside as the no-change check), low over "
-        "high for each responding glomerulus, at the dendrites against the ORN terminals (open point 7). Each model "
-        "table is read as the dendrites' reading of record reads a run (E134's 'curve_noise' for 'pn_dendrite': one "
-        "quantile curve set on the pooled values of the reading's stimuli against the flies', then the flies' "
-        "measurement noise and criterion, seed index the wiring's). Strength by odor classes (E136's measure "
-        "'strength'); the matrix view, sharing and breadth go beside."),
+        "(i) the diagnostics alone (24 stimuli), in the diagnostics' own unit (each fly's glomerulus's robust SD of its "
+        "single trials about their means over the 24 stimuli's trials); (ii) megamat and the diagnostics as one panel in "
+        "the same flies (41 stimuli, ms @ -3 once in each panel, labelled by panel), in megamat's unit of record for "
+        "both panels' rows (ruling 1). Beside: reading (i) in megamat's unit, unit (B) (one SD over both panels' "
+        "trials) on (ii), and every reading without aphe @ -4 (the units as with it; the stimulus left out of the "
+        "reading). Each model table is read as the dendrites' reading of record reads a run (E134's 'curve_noise' for "
+        "'pn_dendrite': one quantile curve set on the pooled values of the reading's stimuli against the half's flies', "
+        "then the half's measurement noise and criterion, seed index the wiring's). Strength by odor classes (E136's "
+        "measure 'strength'); the matrix view and the population error go beside. The ORN terminals' own readings use "
+        "the stimuli every ORN fly was given: megamat's 15 (not va, aa) and 22 diagnostics (not va @ -4, aphe @ -4) "
+        "(ruling 10)."),
     'units_halves_spread': (
         "Errors in one-fly units of all the stage's flies (E136's convention: each half's curve and noise, all flies' "
         "units). The halves are E136's of record (= E135's): dendrites fit 2023-06-24/1, 2023-07-19/1, 2023-07-19/2 "
         "and held 2023-06-22/2, 2023-06-23/1, 2023-07-28/1, 2023-07-28/2; ORN terminals fit 2023-04-26/2, "
         "2023-05-08/1, 2023-05-08/3, 2023-05-09/1 and held the other five. The seed index of a reading is the T "
         "wiring's (E136's WIRINGS order: P3, P4, M2, M3), the error the mean over the four, as the record reads the "
-        "PN dendrites. The spread: the SD (ddof 1) over the family's nine model flies (the PN stage at a31.4 with each "
-        "ORN fly's own input, E147's f0 to f8) of a model fly's error, per reading, half and pulse (open points 2, 11)."),
+        "PN dendrites. The bar on a reading, half and pulse (rulings 2 and 11): the larger of that reading's SD "
+        "(ddof 1) over the family's nine model flies (the PN stage at a31.4 with each ORN fly's own input, E147's f0 "
+        "to f8) of a model fly's strength error against that half, and the same SD on megamat's 17 alone by this path "
+        "(the nine flies' megamat columns read against the half's megamat rows); the 28 shared with their own bar (the "
+        "same two SDs on the 28)."),
     'readable': (
-        "One half of the dendrite flies as the prediction for the other reads under 1 (E136's 'half_to_half'; open "
-        "point 4); 12 or more of the 24 diagnostic stimuli have a response by the stage's criterion (2.0 trial-noise "
-        "SD) in 5 or more of the 7 dendrite flies (open points 1, 5); the two halves order the settings alike at 0.8 or "
-        "more (Spearman over the 15 settings; rule 2; open point 3). Read at both stages; the dendrites decide. At the "
-        "ORN terminals the flies' count is the same share of their 9 flies, rounded up (7)."),
+        "Step R, at each stage, by reading (i) (the dendrites decide): one half of the flies as the prediction for the "
+        "other reads under 1 on strength by odor, both directions, in all the stage's flies' one-fly units (E136's "
+        "'half_to_half'; in all flies' units the two directions are one number; the matrix view beside; ruling 4); 12 "
+        "or more of the reading's diagnostic stimuli have a response in 5 or more of the 7 dendrite flies (7 or more of "
+        "the 9 ORN flies), a response in a fly being at least one of the fly's glomeruli among the 28 shared with a "
+        "trial mean above 2.0 trial-noise SD in reading (i)'s unit, the counts on all the fly's glomeruli and on the "
+        "stage's every-fly glomeruli beside (ruling 5). The ORN terminals are read on the stimuli every ORN fly was "
+        "given (ruling 10). The halves' order of the settings (ruling 3) is read at step 1."),
+    'order': (
+        "Ruling 3: at step 1, per reading and pulse, Spearman's ρ over the 15 settings between their strength errors "
+        "against the fit half and against the held-out half, 0.8 or more. A letter rests on a reading only where that "
+        "reading passes: (b) needs reading (ii), (a) needs (i) and (ii), (d) needs (i). Reading (ii) failing gives (z) "
+        "at that pulse, written \"(z) by the order test, after step 1\"."),
     'nearer': (
-        "Setting A is nearer the dendrites than B on a reading when A's error is lower than B's by more than the spread "
-        "against both halves (each half as the target). Halves that disagree (one beyond the spread, the other not, "
-        "or opposite) are a near-tie, which turns no letter; both within the spread is 'not told apart'."),
+        "Setting A is nearer the dendrites than B on a reading when A's strength error is lower than B's by more than "
+        "the bar against both halves (each half as the target, each half's own bar). Halves that disagree (one beyond "
+        "the bar, the other not, or opposite) are a near-tie, which turns no letter; both within the bar is 'not told "
+        "apart'. A comparison the 28 shared reverses is a near-tie (ruling 6)."),
+    'reading_iii': (
+        "Ruling 7 (it turns no letter): entries are a pair (2h, t2h, 2-but, 1-6ol at 10^-6 over 10^-3; va at 10^-4 "
+        "over 10^-3) and a glomerulus of the 19 common, where the flies' mean at the high concentration is above 2.0 at "
+        "both stages (reading (ii)'s unit, megamat's). A fly's entry is read where its own high value is above 2.0 "
+        "(and its low value is finite); an entry needs 4 dendrite flies and 5 ORN flies so read. The flies' ratio, low "
+        "over high, is the mean over the flies that read the entry. The error: the root mean square over entries of "
+        "the model's ratio minus the dendrite flies' mean ratio, over the one-fly unit (the root mean square over flies "
+        "and entries of a fly's ratio minus the other flies' mean). The model's ratio is from its PN rates after "
+        "reading (ii)'s curve set against all 7 dendrite flies, without noise (seed index 0); a model entry whose high "
+        "value after the curve is at or under 2.0 is left out and counted. The model's error, the ORN terminals' "
+        "yardstick (their mean ratios as the prediction) and the one-fly unit are read on the same entries: those the "
+        "model keeps (all the entries where it leaves none out); the yardstick on all the entries beside. Fewer than 8 "
+        "entries (or fewer than 8 kept by a model): listed entry by entry, with no error. Each stage's own entries (the "
+        "stage's every-fly glomeruli, its own fly minimum) go beside. No log ratios, since a low value may be at or "
+        "under 0."),
+    'ratio_e': (
+        "Ruling 13: per fly, the mean over the 24 diagnostics and the dendrites' every-fly 22 glomeruli of the trial "
+        "means (megamat's unit) over the same mean over megamat's 17; the flies' mean and its 90 % interval from 1000 "
+        "resamples of the 7 flies (seed 0). The model's the same ratio of its PN rates after reading (ii)'s curve "
+        "without noise on the same 22 glomeruli (raw Hz beside). (e): the fitted model's (a1017fit's) ratio under the "
+        "flies' interval's lower end. Beside: the ratios of both stages' flies and of the model on the 19 common "
+        "glomeruli and the 37 stimuli every ORN fly has (megamat's 15, the 22 diagnostics)."),
+    'ms_check': (
+        "Ruling 9: per stage, the flies' mean of the diagnostics' ms @ -3 over megamat's ms, a fly's value being the "
+        "mean over the 19 common glomeruli where the fly's megamat ms is above 2.0 (megamat's unit) of the glomerulus's "
+        "ratio, with a 90 % interval (1000 resamples of the flies, seed 0); each stage's every-fly glomeruli beside. "
+        "Where the two stages' intervals do not overlap, every statement of (a), (b) or (e) names it and the letter it "
+        "favours: (b) and (e) where the dendrites' ratio is the higher, (a) where it is the lower. No letter is "
+        "withheld on it."),
     'identity': (
         "Part I: (0) megamat's rows read by this path in megamat's unit equal E134's populations of record (the "
         "dendrites to 1e-9; the ORN terminals, whose record is olfdb's CSV copy of the same file, to 1e-5); (1) "
@@ -470,23 +591,28 @@ DEFINITIONS: Dict[str, str] = {
         "model's and a3141 at 3 s, are within 0.0005 of the record (IDENTITY_RECORD). A failure is first checked as an "
         "error of the path (E181's ruling); if it stands, outcome (z)."),
     'outcomes': (
-        "The first of (z), (a), (b), (c) that applies; (d) and (e) beside. (z) not readable, or the identity fails. "
-        "(a) the fitted model's setting (a1017fit) is nearer than the family's (a31.4) on reading (i) and on reading "
-        "(ii). (b) a31.4 or a100 is nearer than a1017fit on reading (ii). (c) neither. (d) a rung with terms per "
-        "glomerulus carries: R3 nearer than R1 on reading (i) (open point 12). (e) at a1017fit the diagnostics' dendrite "
-        "responses as a multiple of megamat's lie under the flies' 90 % interval (open point 13). Letters at each pulse "
-        "(open point 8)."),
+        "The first of (z), (a), (b), (c) that applies, at each pulse; the half-second pulse's is the entry's letter, the "
+        "3 s letter beside it in every statement, a difference named (ruling 8). (d) and (e) beside, never at a pulse "
+        "whose letter is (z). (z): not readable at step R, the identity fails (Part I), or the halves' order of the "
+        "settings on reading (ii) fails, read after step 1. (a): a1017fit nearer than a31.4 on readings (i) and (ii), "
+        "and a100 not nearer than a1017fit on (ii). (b): a31.4 or a100 nearer than a1017fit on reading (ii); where (a) "
+        "would hold but a100 is nearer than a1017fit on (ii), the letter is (b), written \"by 100\". (c): neither. "
+        "(d): R3 nearer than R1 and nearer than a31.4 on reading (i) (ruling 12); R1 against a31.4 and R3 against "
+        "a1017fit beside. (e): ratio_e. Every reading without aphe @ -4 gives its own letters beside; a letter that "
+        "differs is named."),
     'stop_rules': (
-        "Step R: not readable at the dendrites (the first two tests) gives (z) and the entry ends. Part I: a failure "
-        "that stands gives (z). Nothing is fitted, searched or run in a mushroom body."),
+        "Step R: not readable at the dendrites (the two tests) gives (z) and the entry ends. Part I: a failure "
+        "that stands gives (z). The order test on reading (ii), after step 1: (z) at that pulse. Nothing is fitted, "
+        "searched or run in a mushroom body."),
     'realism': (
         "No KC is run and no APL16 read is made, so no band can be left. Both stages were given each stimulus at the "
-        "same concentration, so no number rests on a stand-in (aphe @ -4 rests on 2 ORN flies, open point 10); paa is "
+        "same concentration, so no number rests on a stand-in (aphe @ -4 rests on 2 ORN flies, ruling 10); paa is "
         "at 10^-5 on both sides. Hard to defend, named in advance: glomeruli named by the odors that are read, and dF/F "
         "in two compartments read as rates through one curve per stage."),
 }
 
-OPEN_POINTS: List[dict] = [
+# the draft lock's open points as listed (fdb288f), each ruled in RULINGS
+DRAFT_POINTS: List[dict] = [
     dict(id=1, topic="the diagnostics' trial-noise unit",
          found=("E134's unit for both stages is each fly's glomerulus's robust SD of its single trials about their odor "
                 "means over the panel's trials. Readings (ii), (iii) and step 2's ratio need one unit for both panels' "
@@ -592,6 +718,124 @@ OPEN_POINTS: List[dict] = [
 ]
 
 
+# the draft's open points are ruled (RULINGS_NOTE); none is open
+OPEN_POINTS: List[dict] = []
+
+# the planner's rulings, in its words (RULINGS_NOTE section 1), each with how the code reads it (section 2)
+RULINGS: List[dict] = [
+    dict(id=1, topic=DRAFT_POINTS[0]['topic'], verdict='(A), as drafted',
+         ruling=("Megamat's unit of record for both panels' rows in readings (ii), (iii) and (e); the diagnostics' own "
+                 "unit in reading (i). Beside: the pooled unit (B) on (ii), and reading (i) in megamat's unit."),
+         coded="`step1_readings`: 'i' (own), 'ii' (megamat); beside 'i_megamat_unit' and 'ii_both_unit'."),
+    dict(id=2, topic=DRAFT_POINTS[1]['topic'], verdict='(A), with a floor (differs)',
+         ruling=("The nine model flies' diagnostic input is E147's rule extended unchanged (megamat's r_g, E85's slope "
+                 "99.77); (B) beside on reading (ii). The bar on a reading, half and pulse is the larger of that "
+                 "reading's SD over the nine model flies and the same SD on megamat's 17 odors alone by this path. "
+                 "Reason: the rule's scale on weak stimuli is untested."),
+         coded=("`diag_deviations`, `input_flies_combined` ((B): `dev_diag` 0); `bar_of` over `spread_of` of the "
+                "reading and of 'megamat' (the 28: 'megamat_28')."),),
+    dict(id=3, topic=DRAFT_POINTS[2]['topic'], verdict='differs',
+         ruling=("It is read at step 1, per reading and pulse: Spearman's ρ over the 15 settings' strength errors "
+                 "against the two halves, 0.8 or more. A letter rests on a reading only where that reading passes: (b) "
+                 "needs reading (ii), (a) needs (i) and (ii), (d) needs (i). Reading (ii) failing gives (z) at that "
+                 "pulse, written \"(z) by the order test, after step 1\"."),
+         coded="`order_agreement` per reading and pulse; `outcome_letters` gates each letter by `order`."),
+    dict(id=4, topic=DRAFT_POINTS[3]['topic'], verdict='(A), as drafted',
+         ruling=("Both directions in all flies' units, strength by odor under 1, the matrix view beside. In all flies' "
+                 "units the two directions are one number (megamat's is 0.798, lower is better)."),
+         coded='`half_to_half`, `readable`.'),
+    dict(id=5, topic=DRAFT_POINTS[4]['topic'], verdict='(A), made precise',
+         ruling=("A stimulus has a response in a fly where at least one of the fly's glomeruli among the 28 shared has "
+                 "a trial mean above 2.0 trial-noise SD, in reading (i)'s unit. The counts on all the fly's glomeruli "
+                 "and on the every-fly 22 go beside."),
+         coded="`responding_flies(pop, odors, glomeruli)` on reading (i)'s population; `step_r_record`'s 'count'."),
+    dict(id=6, topic=DRAFT_POINTS[5]['topic'], verdict='(A), with three additions',
+         ruling=("Letters use the reading of record: the model on the glomeruli every fly of the half it is read "
+                 "against has, the flies on their own. The 28 go beside, with their own bar. A comparison that the 28 "
+                 "reverses turns no letter. The no-step yardstick on (i) and (ii) reads the ORN flies on the 28 shared "
+                 "glomeruli, with E134's way beside. Reading (iii) and (e)'s stage comparison use the 19 glomeruli every "
+                 "fly of both stages has."),
+         coded=("`read_table` (reading of record) and 'curve_noise_shared28' (kcq.stage_readings, read through the same "
+                "path) for every setting and model fly; `with_shared28`: a reversal ('a' against 'b') is a near-tie; "
+                "`no_step(..., glomeruli=28)` with E134's way (`glomeruli=None`) beside; common19 in the inventory.")),
+    dict(id=7, topic=DRAFT_POINTS[6]['topic'], verdict='differs; it turns no letter',
+         ruling=("Entries: a pair and a glomerulus of the 19, where the flies' mean at the high concentration is above "
+                 "2.0 at both stages. A fly's entry is read where its own high value is above 2.0 (not above 0). An "
+                 "entry needs 4 dendrite flies and 5 ORN flies. The model, the ORN terminals' yardstick and the "
+                 "one-fly unit are read on the same entries. A model entry whose high value after the curve is at or "
+                 "under 2.0 is left out and counted. Fewer than 8 entries: listed entry by entry, with no error. Each "
+                 "stage's own entries go beside. No log ratios, since a low value may be at or under 0."),
+         coded=("`pair_flies`, `pair_entries`, `pair_model`, `pair_error`: a setting's error, the yardstick and the "
+                "one-fly unit on the entries the setting keeps (8 kept or more for an error); the yardstick on all "
+                "the entries beside.")),
+    dict(id=8, topic=DRAFT_POINTS[7]['topic'], verdict='(A), as drafted',
+         ruling=("Letters at each pulse side by side. The entry's letter is the half-second pulse's; the 3 s letter "
+                 "stands beside it in every statement, and a difference is named."),
+         coded="`part_score`: 'outcome' 'letter' the half-second's, 'letter_3s' beside, 'pulses_differ'."),
+    dict(id=9, topic=DRAFT_POINTS[8]['topic'], verdict='(A), with the check defined',
+         ruling=("A 3 s pulse is assumed for both panels and the order is written as not known. hal asks Tom in one "
+                 "line; no step waits. The check: per stage, the flies' mean of the diagnostics' ms over megamat's ms, "
+                 "on the glomeruli where the fly's megamat ms is above 2.0, with a 90 % interval (1000 resamples of the "
+                 "flies, seed 0). Where the two stages' intervals do not overlap, every statement of (a), (b) or (e) "
+                 "names it and the letter it favours: (b) and (e) where the dendrites' ratio is the higher, (a) where it "
+                 "is the lower. No letter is withheld on it."),
+         coded=("`ms_check` on the 19 common (each stage's every-fly glomeruli beside), a fly's value the mean of its "
+                "glomeruli's ratios; `ms_flag`.")),
+    dict(id=10, topic=DRAFT_POINTS[9]['topic'], verdict='(A), made precise',
+         ruling=("aphe @ -4 stays, its two ORN flies named in the lock; every reading is also made without it, beside, "
+                 "and a letter that differs is named. The no-step yardstick and the ORN terminals' own readings use "
+                 "the stimuli every ORN fly was given: megamat's 15 (not va, aa) and 22 diagnostics (not va @ -4, "
+                 "aphe @ -4), as megamat's yardstick of record does."),
+         coded=("inventory aphe4_orn_flies and orn_every_fly_stimuli; readings '<r>_noaphe' (and their 28) with their "
+                "own letters; `no_step` refuses a stimulus some ORN fly lacks.")),
+    dict(id=11, topic=DRAFT_POINTS[10]['topic'], verdict='(A), as drafted',
+         ruling="Each half's own, with ruling 2's floor against the same half.",
+         coded='`bar_of` per half.'),
+    dict(id=12, topic=DRAFT_POINTS[11]['topic'], verdict='differs',
+         ruling=("R3 is nearer than R1 and nearer than the family's own stage (a31.4) on reading (i). R1 against a31.4 "
+                 "and R3 against a1017fit go beside."),
+         coded="COMPARISONS 'R3_vs_R1', 'R3_vs_family' (the letter), 'R1_vs_family', 'R3_vs_fitted' (beside)."),
+    dict(id=13, topic=DRAFT_POINTS[12]['topic'], verdict='(A), like for like on glomeruli (differs)',
+         ruling=("The flies' ratio and the model's are both read on the dendrites' every-fly 22 glomeruli, on all 24 "
+                 "and 17 stimuli. Beside: both stages' ratios on the 19 common glomeruli and the 37 stimuli every ORN "
+                 "fly has."),
+         coded='`panel_ratio_flies`, `panel_ratio_model` with their glomeruli and stimuli.'),
+    dict(id='a_and_b', topic='(a) and (b) together (not a listed point)', verdict='ruled',
+         ruling=("(a) is not given where a100 is nearer than a1017fit on reading (ii). The letter is then (b), written "
+                 "\"by 100\"."),
+         coded="`outcome_letters`: 'by' '100'."),
+    dict(id='slip', topic='the read before the lock (about 19:57)', verdict='changes nothing',
+         ruling=("It showed 11 ORN-terminal trials of one fly (f0) and one glomerulus. No dendrite value was seen, and "
+                 "the ORN diagnostics have been model input since E98. No threshold in the lock was chosen by the code "
+                 "subagent: 2.0 is E134's, and 12, 5 of 7, 0.8 and 1 are the entry's. These rulings were made without "
+                 "the values. The record stays in the final lock, and no row is dropped."),
+         coded='READS_BEFORE_LOCK, unchanged; inventory.json rewritten with the same record.'),
+]
+
+# where a ruling could not be coded as written (none): each with the ruling, what the code reads and why
+DEPARTURES: List[dict] = []
+
+# the outcomes under the rulings (RULINGS_NOTE section 3; the planner's chances are estimates)
+OUTCOMES_TEXT = (
+    "The first of (z), (a), (b), (c) that applies, at each pulse; the half-second pulse's is the entry's letter. (d) "
+    "and (e) beside. (z) Not readable, or the identity fails (3 in 10): step R's two tests at the dendrites, Part I, or "
+    "the halves' order of the settings on reading (ii), read after step 1. It stops. (a) The diagnostics read the "
+    "weaker normalization (1 in 10): the fitted model's antennal lobe is nearer the dendrites than the family's on "
+    "readings (i) and (ii), and 100 is not nearer than it on (ii). (b) They read a stronger one (3 in 10): the family's "
+    "term, or 100, is nearer than 1017 on reading (ii). (c) The settings are not told apart (3 in 10). (d) A rung with "
+    "terms per glomerulus carries to the diagnostics (1 in 10): R3 is nearer than R1 and than the family's own stage on "
+    "reading (i). (e) The weak odors are lost before the dendrites (1 in 4): at the fitted model's antennal lobe the "
+    "diagnostics' responses as a multiple of megamat's lie under the flies' 90 % interval, on the same 22 glomeruli. "
+    "With (b): it goes to Tom and Yang beside the pulse decision and the mixtures' rise. It gates nothing: megamat's "
+    "fit at the flies' pulses (E202) ended at its step 0 under its amendment a1 (2026-12-21 20:38).")
+LIMITS_TEXT: Tuple[str, ...] = (
+    "Reading (i) cannot see the diagnostics' level against megamat's, so (a)'s \"alone\" tests the pattern only.",
+    "Megamat's rows of the fit half were in the fitted model's loss, and R1 and R3 were fitted to all seven flies' "
+    "megamat rows.",
+    "The flies are the same, so R3's gains may carry a glomerulus's scale in these recordings and not its physiology.",
+    "The 3 s letters rest on the assumed pulse.",
+)
+
 def entry_text(path: Optional[Path] = None) -> str:
     """E200's entry in experiment_priorities.md as it stands, from its numbered line to the next item, without its
     Status paragraph (E198's `entry_text`)."""
@@ -619,21 +863,31 @@ def lock_path() -> Path:
 
 
 def lock_contents(inv: Optional[Mapping] = None) -> dict:
-    """Every definition the entry fixes (DEFINITIONS), step 0's inventory, the settings and their parameters, the
-    readings, Part I's record and tolerances, the outcomes, the stop rules, the open points (OPEN_POINTS) and the
-    reads before the lock; 'status' 'draft' while open points remain, 'final' otherwise."""
+    """Every definition the entry fixes under the rulings (DEFINITIONS), step 0's inventory, the settings and their
+    parameters, the readings, Part I's record and tolerances, the outcomes, the stop rules, the rulings (RULINGS, with
+    the draft's open points they rule and any departure), the open points left (OPEN_POINTS) and the reads before the
+    lock; 'status' 'draft' while open points remain, 'final' otherwise."""
     import json
     if inv is None:
         f = out_dir() / 'inventory.json'
         inv = json.loads(f.read_text()) if f.exists() else part_inventory()
     et = entry_text()
     note = H.shared_dir() / SPEC_NOTE
+    rnote = H.shared_dir() / RULINGS_NOTE
     status = STATUS_DRAFT if OPEN_POINTS else STATUS_FINAL
     return _js(dict(
         experiment=EXPERIMENT, status=status, canonical_name=CANONICAL_NAME, planner=PLANNER, entry=ENTRY,
         script=SCRIPT, entry_text=dict(source=PRIORITIES, sha256=_sha_text(et)),
         spec_note=dict(path=SPEC_NOTE, sha256=_sha256_file(note)),
+        rulings_note=dict(path=RULINGS_NOTE, by=RULINGS_BY, sha256=_sha256_file(rnote) if rnote.exists() else None),
         definitions=DEFINITIONS,
+        rulings=[dict(r, draft_proposed=next((d['proposed'] for d in DRAFT_POINTS if d['id'] == r['id']), None))
+                 for r in RULINGS],
+        departures=DEPARTURES, outcomes_text=OUTCOMES_TEXT, limits=list(LIMITS_TEXT),
+        constants=dict(criterion=CRITERION, pair_min_flies=PAIR_MIN_FLIES, pair_min_entries=PAIR_MIN_ENTRIES,
+                       pairs=[list(p) for p in PAIRS], repeat=list(REPEAT), aphe=APHE4,
+                       comparisons={k: list(v) for k, v in COMPARISONS.items()}, letter_comparisons=LETTER_COMPARISONS,
+                       shared28_reading=SHARED28_READING, model_curve_seed_index=CURVE_SEED_INDEX),
         inventory=dict(summary=inv['summary'], sources=inv['sources'],
                        tables=[f'results/{EXPERIMENT}/inventory_{n}.csv'
                                for n in ('flies', 'odors', 'glomeruli', 'pairs', 'order')]),
@@ -645,7 +899,7 @@ def lock_contents(inv: Optional[Mapping] = None) -> dict:
         readable=dict(half_max=READABLE_HALF_MAX, min_odors=READABLE_MIN_ODORS, min_flies=READABLE_MIN_FLIES,
                       order_min=READABLE_ORDER_MIN),
         resampling=dict(n_boot=N_BOOT, seed=SEED, ci=CI),
-        open_points=OPEN_POINTS, reads_before_lock=list(READS_BEFORE_LOCK),
+        open_points=OPEN_POINTS, draft_open_points=len(DRAFT_POINTS), reads_before_lock=list(READS_BEFORE_LOCK),
         holds=("no mushroom-body run, no fit, no search, no input factor, no olfsysm change; Pratyush's hemibrain only "
                "(the family's model, for its ORN, LN and PN layers); nothing from Tom/2p_data or any raw trace"),
         time=_now(), host=_host(), **H.code_commits()))
@@ -706,6 +960,13 @@ PAIRS: Tuple[Tuple[str, float, float], ...] = (('2h', -6.0, -3.0), ('t2h', -6.0,
                                                ('1-6ol', -6.0, -3.0), ('va', -4.0, -3.0))
 REPEAT: Tuple[str, float] = ('ms', -3.0)
 DIAG_ONLY_ORN: Tuple[str, ...] = ('aphe @ -5', 'CO2 @ 0')
+# reading (iii) (ruling 7): the flies an entry needs at each stage, and the entries an error needs
+PAIR_MIN_FLIES: Dict[str, int] = {'pn_dendrite': 4, 'orn': 5}
+PAIR_MIN_ENTRIES = 8
+# the 28 shared beside the reading of record (ruling 6; kcq.stage_readings' alternative reading of the dendrites)
+SHARED28_READING = 'curve_noise_shared28'
+# the seed index of the model's values after reading (ii)'s curve, without noise (reading (iii), (e))
+CURVE_SEED_INDEX = 0
 
 
 def stimulus_name(panel: str, label: str) -> str:
@@ -791,11 +1052,14 @@ def population_from(stage: str, panel: str, long: pd.DataFrame, odors: Sequence[
 
 
 def recorded_population(stage: str, panels: Sequence[str], unit: str, diag: Sequence[str],
-                        tables: Optional[Mapping[str, pd.DataFrame]] = None):
+                        tables: Optional[Mapping[str, pd.DataFrame]] = None, read: Optional[Sequence[str]] = None):
     """One stage's recorded population on the stimuli of `panels` (megamat's 17 and / or the diagnostics `diag`) in
-    one of UNIT_RULES (open point 1): 'own' each panel's trials' SD (one panel only), 'megamat' megamat's SD of
-    record for every row, 'both' one SD over both panels' trials. `tables` planted sent_to_remy tables by kind
-    (tests)."""
+    one of UNIT_RULES (ruling 1): 'own' each panel's trials' SD (one panel only), 'megamat' megamat's SD of
+    record for every row, 'both' one SD over both panels' trials; with `read`, kept to those stimuli after the unit is
+    set (`subset_stimuli`: a reading without a stimulus keeps the reading's unit). `tables` planted sent_to_remy
+    tables by kind (tests)."""
+    if read is not None:
+        return subset_stimuli(recorded_population(stage, panels, unit, diag, tables), read)
     kind = KINDS[stage]
     t = None if tables is None else tables[kind]
     longs = {pn: trials_long(kind, pn, t) for pn in (MEGAMAT, DIAG)}
@@ -817,9 +1081,48 @@ def recorded_population(stage: str, panels: Sequence[str], unit: str, diag: Sequ
     return population_from(stage, name, long, odors, sd)
 
 
+def subset_stimuli(pop, odors: Sequence[str]):
+    """A recorded population kept to `odors` (in that order; each must be one of its stimuli): tables and single
+    trials, everything else kept."""
+    import dataclasses
+    miss = [o for o in odors if o not in set(pop.odors)]
+    if miss:
+        raise KeyError(f'stimuli not in the population: {miss}')
+    od = list(odors)
+    tables = {f: t.reindex(columns=od) for f, t in pop.tables.items()}
+    trials = None
+    if pop.trials is not None:
+        trials = {f: t.loc[:, t.columns.get_level_values(0).isin(od)] for f, t in pop.trials.items()}
+    return dataclasses.replace(pop, odors=tuple(od), tables=tables, trials=trials)
+
+
+def restrict_units(pop, glomeruli: Sequence[str]):
+    """A recorded population with each fly's table (and single trials) kept to the units of `glomeruli` it has."""
+    import dataclasses
+    keep = set(str(g) for g in glomeruli)
+    tables = {f: t.loc[[g for g in t.index if str(g) in keep]] for f, t in pop.tables.items()}
+    trials = None
+    if pop.trials is not None:
+        trials = {f: t.loc[[g for g in t.index if str(g) in keep]] for f, t in pop.trials.items()}
+    return dataclasses.replace(pop, tables=tables, trials=trials)
+
+
+def every_fly_stimuli(pop, odors: Sequence[str]) -> List[str]:
+    """The stimuli of `odors` every fly of `pop` was given (a finite trial mean in some unit), in `odors`' order."""
+    return [o for o in odors if all(o in t.columns and np.isfinite(t[o].to_numpy(dtype=float)).any()
+                                    for t in pop.tables.values())]
+
+
+def every_fly_glomeruli(pop, within: Optional[Sequence[str]] = None) -> List[str]:
+    """The glomeruli every fly of `pop` has (a finite value for some stimulus), within `within`, sorted
+    (kcq.stage_readings' `driver_glomeruli`, rule 'every_fly')."""
+    from kcq import stage_readings as R
+    return R.driver_glomeruli(pop.stage, None, 'every_fly', flies=pop, model_glomeruli=within)
+
+
 def readings_spec(diag: Sequence[str], units: Optional[Mapping[str, str]] = None) -> Dict[str, dict]:
-    """The readings (i) and (ii) with their stimuli, panels and units (open point 1's proposal by default:
-    (i) the diagnostics' own unit, (ii) megamat's)."""
+    """The readings (i) and (ii) with their stimuli, panels and units (ruling 1 by default: (i) the diagnostics' own
+    unit, (ii) megamat's)."""
     u = dict(i=UNIT_OWN, ii=UNIT_MEGAMAT)
     u.update(units or {})
     return dict(i=dict(panels=[DIAG], odors=list(diag), unit=u['i']),
@@ -856,14 +1159,18 @@ def half_to_half(pop, halves: Mapping[str, Sequence[str]], odors: Sequence[str])
     return out
 
 
-def responding_flies(pop, odors: Sequence[str]) -> pd.Series:
-    """Per stimulus, the number of flies in which at least one of the fly's glomeruli is above the criterion (open
-    point 5's proposal)."""
+def responding_flies(pop, odors: Sequence[str], glomeruli: Optional[Sequence[str]] = None) -> pd.Series:
+    """Per stimulus, the number of flies in which at least one of the fly's glomeruli (among `glomeruli` if given:
+    ruling 5's 28 shared) has a trial mean above the criterion."""
+    keep = None if glomeruli is None else set(str(g) for g in glomeruli)
     out = {}
     for o in odors:
         n = 0
         for t in pop.tables.values():
-            if o in t.columns and (t[o].to_numpy(dtype=float) > float(pop.criterion)).any():
+            if o not in t.columns:
+                continue
+            x = t[o] if keep is None else t[o][[str(g) in keep for g in t.index]]
+            if (x.to_numpy(dtype=float) > float(pop.criterion)).any():
                 n += 1
         out[o] = n
     return pd.Series(out, dtype=int)
@@ -879,9 +1186,9 @@ def floor_of(pop, odors: Sequence[str], n_boot: int = N_BOOT, seed: int = SEED) 
 
 
 def readable(half_errors: Sequence[float], n_responding: int, order_agreement: Optional[float] = None) -> dict:
-    """The entry's "readable": every half-as-prediction error under READABLE_HALF_MAX (open point 4: both
-    directions), at least READABLE_MIN_ODORS responding stimuli, and, once step 1 is run, the halves' order of the
-    settings at READABLE_ORDER_MIN or more (open point 3: not part of step R's stop rule)."""
+    """The entry's "readable": every half-as-prediction error under READABLE_HALF_MAX (ruling 4: both directions),
+    at least READABLE_MIN_ODORS responding stimuli, and, once step 1 is run, the halves' order of the settings at
+    READABLE_ORDER_MIN or more (ruling 3: read per reading at step 1, not part of step R's stop rule)."""
     halves_ok = bool(len(half_errors) > 0 and all(np.isfinite(e) and e < READABLE_HALF_MAX for e in half_errors))
     odors_ok = bool(n_responding >= READABLE_MIN_ODORS)
     order_ok = None if order_agreement is None else bool(np.isfinite(order_agreement)
@@ -891,54 +1198,117 @@ def readable(half_errors: Sequence[float], n_responding: int, order_agreement: O
                 readable=bool(step_r and (order_ok is None or order_ok)))
 
 
-def no_step(orn_pop, pn_pop, odors: Sequence[str], half: Optional[Sequence[str]] = None) -> dict:
-    """The no-step yardstick (E134's flies_no_step): the ORN terminals' flies' mean views as the prediction of the
-    dendrite flies (all, or `half`), in the dendrites' one-fly units (`P.no_step_score`)."""
+def no_step(orn_pop, pn_pop, odors: Sequence[str], half: Optional[Sequence[str]] = None,
+            glomeruli: Optional[Sequence[str]] = None) -> dict:
+    """The no-step yardstick: the ORN terminals' flies' mean views as the prediction of the dendrite flies (all, or
+    `half`), in the dendrites' one-fly units (`P.no_step_score`), on `odors`, which must be stimuli every ORN fly was
+    given (ruling 10: megamat's 15 and the 22 diagnostics; ValueError otherwise, as `P.no_step_score` raises), the ORN
+    flies kept to `glomeruli` (ruling 6: the 28 shared; None, E134's way, each ORN fly on all its own glomeruli)."""
     from experiments import E134_population_baseline as B
     from kcq import population_fit as P
-    fu, _ = B.fly_side_read(orn_pop)
+    have = set(every_fly_stimuli(orn_pop, odors))
+    lack = [o for o in odors if o not in have]
+    if lack:
+        raise ValueError(f'some ORN flies lack {lack}: the no-step yardstick reads the stimuli every ORN fly was given')
+    up = orn_pop if glomeruli is None else restrict_units(orn_pop, glomeruli)
+    fu, _ = B.fly_side_read(up)
     sc = P.no_step_score(fu, reference_of(pn_pop, odors, half))
     return dict(error=float(sc.error), strength=float(sc.views.get('strength', np.nan)),
                 matrix=float(sc.views.get('matrix', np.nan)))
 
 
+def _split(reading: str) -> Tuple[str, str]:
+    """'ii_noaphe' -> ('ii', '_noaphe'); 'i' -> ('i', '')."""
+    b, _, rest = reading.partition('_')
+    return b, ('_' + rest if rest else '')
+
+
 def step_r_record(pops: Mapping[str, Mapping[str, object]], halves: Mapping[str, Mapping[str, Sequence[str]]],
-                  odors: Mapping[str, Sequence[str]], n_boot: int = N_BOOT, seed: int = SEED) -> dict:
-    """Step R from populations: per stage and reading ('i', 'ii'), the floor, the halves (`half_to_half`), the
-    responding stimuli (reading (i)'s, counted on the diagnostics) and `readable`; the dendrites' reading (i) decides
-    (`pops[stage][reading]`, `odors[reading]`, `halves[stage]`)."""
+                  odors: Mapping[str, Mapping[str, Sequence[str]]], glomeruli: Mapping[str, Mapping[str, Sequence[str]]],
+                  n_boot: int = N_BOOT, seed: int = SEED) -> dict:
+    """Step R from populations: per stage and reading, the floor, the halves (`half_to_half`), the responding stimuli
+    and `readable`; the dendrites' reading (i) decides.
+
+    Args:
+        pops: stage -> reading ('i', 'ii'; beside '<r>_noaphe') -> the recorded population on the reading's stimuli
+            (reading (i)'s in the diagnostics' own unit, (ii)'s in megamat's).
+        halves: stage -> {'fit': flies, 'held': flies}.
+        odors: stage -> reading -> the stimuli read (the ORN terminals' those every ORN fly was given, ruling 10).
+        glomeruli: stage -> {'shared28': the 28 shared, 'every_fly': the stage's every-fly glomeruli}. The count of
+            responding flies is made on reading (i)'s population (its own unit) for every reading with the same
+            stimuli: among the 28 shared it decides (ruling 5); on all the fly's glomeruli and on the every-fly ones
+            beside.
+    """
     out = {}
+    meg = set(megamat_stimuli())
     for st, by in pops.items():
+        n_fl = len(by['i'].flies)
+        need = READABLE_MIN_FLIES if st == 'pn_dendrite' else int(np.ceil(READABLE_MIN_FLIES / 7.0 * n_fl))
+        counts = {}
+        for rd, pop in by.items():
+            b, sfx = _split(rd)
+            if b == 'i':
+                od = [o for o in odors[st][rd] if o not in meg]
+                counts[sfx] = {k: responding_flies(pop, od, None if k == 'all' else glomeruli[st][k])
+                               for k in ('shared28', 'all', 'every_fly')}
         out[st] = {}
         for rd, pop in by.items():
-            hh = half_to_half(pop, halves[st], odors[rd])
-            resp = responding_flies(pop, odors['i'])
-            n_fl = len(pop.flies)
-            need = READABLE_MIN_FLIES if st == 'pn_dendrite' else int(np.ceil(READABLE_MIN_FLIES / 7.0 * n_fl))
-            n_resp = int((resp >= need).sum())
-            out[st][rd] = dict(floor=floor_of(pop, odors[rd], n_boot, seed), halves=hh,
-                               responding=resp.to_dict(), min_flies=need, n_responding=n_resp,
-                               readable=readable([d['strength'] for d in hh.values()], n_resp))
+            _, sfx = _split(rd)
+            hh = half_to_half(pop, halves[st], odors[st][rd])
+            c = counts[sfx]
+            n_resp = {k: int((v >= need).sum()) for k, v in c.items()}
+            out[st][rd] = dict(floor=floor_of(pop, odors[st][rd], n_boot, seed), halves=hh,
+                               responding={k: v.to_dict() for k, v in c.items()}, min_flies=need,
+                               n_responding=n_resp, n_stimuli=len(odors[st][rd]),
+                               readable=readable([d['strength'] for d in hh.values()], n_resp['shared28']))
     dec = out.get('pn_dendrite', {}).get('i', {}).get('readable', {})
     out['verdict'] = dict(step_r=bool(dec.get('step_r', False)), decides="the dendrites' reading (i)",
+                          halves=dec.get('halves'), odors=dec.get('odors'),
                           outcome=None if dec.get('step_r', False) else 'z')
     return out
+
+
+def orn_every_stimuli(lock: Mapping, diag: Sequence[str]) -> Dict[str, List[str]]:
+    """The stimuli every ORN fly was given (the lock's inventory, ruling 10), per reading: 'i' the diagnostics' 22,
+    'ii' megamat's 15 then the 22."""
+    s = lock['inventory']['summary']['orn_every_fly_stimuli']
+    d = [x for x in diag if x in set(s[DIAG])]
+    return dict(i=d, ii=[x for x in megamat_stimuli() if x in set(s[MEGAMAT])] + d)
+
+
+def step_r_inputs(lock: Mapping, tables: Optional[Mapping[str, pd.DataFrame]] = None
+                  ) -> Tuple[Dict[str, Dict[str, object]], Dict[str, Dict[str, List[str]]]]:
+    """Step R's populations and stimuli per stage and reading (`step_r_record`'s `pops` and `odors`): the dendrites
+    on (i) the 24 diagnostics, (ii) megamat's 17 and the 24, and both without aphe @ -4 beside; the ORN terminals on
+    the stimuli every ORN fly was given (22, 37; aphe @ -4 is not among them)."""
+    diag = diag_stimuli(lock)
+    meg = megamat_stimuli()
+    na = [x for x in diag if x != APHE4]
+    orn = orn_every_stimuli(lock, diag)
+    pops, odors = {}, {}
+    for st in KINDS:
+        full = {'i': recorded_population(st, [DIAG], UNIT_OWN, diag, tables),
+                'ii': recorded_population(st, [MEGAMAT, DIAG], UNIT_MEGAMAT, diag, tables)}
+        od = (dict(i=list(diag), ii=meg + list(diag), i_noaphe=na, ii_noaphe=meg + na) if st == 'pn_dendrite'
+              else dict(i=orn['i'], ii=orn['ii']))
+        pops[st] = {rd: subset_stimuli(full[_split(rd)[0]], o) for rd, o in od.items()}
+        odors[st] = od
+    return pops, odors
 
 
 def part_readability(tables: Optional[Mapping[str, pd.DataFrame]] = None) -> dict:
     """Step R on the diagnostics at both stages (no model), under the final lock: readability.json. Not readable at
     the dendrites: outcome (z), the entry ends."""
     lock = require_lock(final=True)
-    diag = diag_stimuli(lock)
-    spec = readings_spec(diag)
-    halves = lock['inventory']['summary']['halves']
-    pops = {st: {rd: recorded_population(st, sp['panels'], sp['unit'], diag, tables) for rd, sp in spec.items()}
-            for st in KINDS}
-    rec = step_r_record(pops, halves, {rd: sp['odors'] for rd, sp in spec.items()})
+    summ = lock['inventory']['summary']
+    pops, odors = step_r_inputs(lock, tables)
+    gl = {st: dict(shared28=list(summ['shared28']), every_fly=list(summ['every_fly'][st])) for st in KINDS}
+    rec = step_r_record(pops, summ['halves'], odors, gl)
     rec.update(lock_sha256=lock['sha256'], time=_now(), host=_host(), **H.code_commits())
     _write_json(out_dir() / 'readability.json', rec)
     v = rec['verdict']
-    print(f"{LABEL} step R: {'readable' if v['step_r'] else 'not readable: outcome (z)'}", flush=True)
+    print(f"{LABEL} step R: {'readable' if v['step_r'] else 'not readable: outcome (z)'} (halves {v['halves']}, "
+          f"responding stimuli {v['odors']})", flush=True)
     return rec
 
 
@@ -1083,11 +1453,13 @@ def read_table(U: pd.DataFrame, half_pop, ref, odors: Sequence[str], seed_index:
 class Sides:
     """The dendrite flies of one reading as E136's `Flies` gives a loss: per half ('fit', 'held', and None for all)
     the half's population (its curve, noise and criterion) and the reference (all flies' parts kept to the half, all
-    flies' units)."""
+    flies' units); the model read by `reading` (kcq.stage_readings' `Reading`; default the dendrites' reading of
+    record, 'every_fly'; ruling 6's 28: `reading_of('shared28')`)."""
 
-    def __init__(self, pop, halves: Mapping[str, Sequence[str]], odors: Sequence[str]):
+    def __init__(self, pop, halves: Mapping[str, Sequence[str]], odors: Sequence[str], reading=None):
         from kcq import stage_readings as R
         self.pop, self.odors = pop, list(odors)
+        self.reading = reading
         self.halves = {h: list(v) for h, v in halves.items()}
         self.pops = {h: R.subset_flies(pop, v) for h, v in self.halves.items()}
         self.pops[None] = pop
@@ -1096,7 +1468,18 @@ class Sides:
         self.odors = list(self.refs[None].odors)
 
     def score(self, U: pd.DataFrame, half: Optional[str], seed_index: int):
-        return read_table(U, self.pops[half], self.refs[half], self.odors, seed_index)
+        return read_table(U, self.pops[half], self.refs[half], self.odors, seed_index, reading=self.reading)
+
+
+def reading_of(glomeruli: str = 'every_fly'):
+    """The dendrites' reading of record ('every_fly', E134's DEFAULT_READINGS) or, ruling 6's beside, the same on
+    E90's 28 shared ('shared28': kcq.stage_readings' 'curve_noise_shared28')."""
+    from kcq import stage_readings as R
+    if glomeruli == 'every_fly':
+        return R.DEFAULT_READINGS['pn_dendrite']
+    if glomeruli == 'shared28':
+        return R.reading_by_name('pn_dendrite', SHARED28_READING)
+    raise ValueError(f'{glomeruli=}')
 
 
 def table_errors(U: pd.DataFrame, sides: Sides, seeds: Sequence[int], halves: Sequence[Optional[str]] = ('fit', 'held'),
@@ -1123,7 +1506,7 @@ def t_seeds() -> List[int]:
 
 def nearer(err_a: Mapping[str, float], err_b: Mapping[str, float], spread: Mapping[str, float],
            halves: Sequence[str] = ('fit', 'held')) -> str:
-    """The entry's "nearer" (open point 11's proposal: each half's own spread): 'a' if a's error is lower than b's by
+    """The entry's "nearer" (ruling 11: each half's own bar, `bar_of`): 'a' if a's error is lower than b's by
     more than the spread against both halves, 'b' likewise, 'tie' if within the spread against both ("not told
     apart"), else 'near_tie' (the halves disagree; it turns no letter)."""
     sides = []
@@ -1146,9 +1529,32 @@ def spread_of(errors: Mapping[str, Mapping[str, float]], view: str = 'strength',
     return {h: float(np.std([errors[f][h][view] for f in errors], ddof=1)) for h in halves}
 
 
+def strength_of(err: Mapping[str, Mapping[str, float]], view: str = 'strength',
+                halves: Sequence[str] = ('fit', 'held')) -> Dict[str, float]:
+    """A table's errors per half on one view (`table_errors`' {half: {view: e}} -> {half: e}), as `nearer` takes
+    them."""
+    return {h: float(err[h][view]) for h in halves}
+
+
+def bar_of(spread_reading: Mapping[str, float], spread_megamat: Mapping[str, float]) -> Dict[str, float]:
+    """Ruling 2's bar per half (ruling 11: each half's own): the larger of the reading's SD over the nine model flies
+    and the same SD on megamat's 17 alone by this path (a side that is not a number is passed over)."""
+    out = {}
+    for h, a in spread_reading.items():
+        v = [x for x in (a, spread_megamat.get(h, np.nan)) if x is not None and np.isfinite(x)]
+        out[h] = float(max(v)) if v else np.nan
+    return out
+
+
+def with_shared28(near_record: str, near_28: Optional[str]) -> str:
+    """Ruling 6: a comparison the 28 shared reverse ('a' on the 28 where the reading of record gives 'b', or the
+    reverse) is a near-tie, which turns no letter; otherwise the reading of record's verdict."""
+    return 'near_tie' if {near_record, near_28} == {'a', 'b'} else near_record
+
+
 def order_agreement(errs: Mapping[str, Mapping[str, Mapping[str, float]]], view: str = 'strength') -> float:
-    """Rule 2: Spearman's ρ over the settings between each setting's error against the fit half and against the
-    held-out half (`errs` {setting: {half: {view: e}}})."""
+    """Ruling 3 (the entry's rule 2): Spearman's ρ over the settings between each setting's strength error against
+    the fit half and against the held-out half (`errs` {setting: {half: {view: e}}})."""
     from scipy.stats import spearmanr
     names = list(errs)
     a = [errs[n]['fit'][view] for n in names]
@@ -1157,56 +1563,139 @@ def order_agreement(errs: Mapping[str, Mapping[str, Mapping[str, float]]], view:
 
 
 # ---------------------------------------------------------------------------
-# reading (iii) and step 2's ratio
+# reading (iii), step 2's ratio and the ms check
 
-def pair_ratios_flies(pop, glomeruli: Optional[Sequence[str]] = None, pairs=PAIRS, repeat=REPEAT) -> pd.DataFrame:
-    """Per fly, pair and glomerulus, low over high (open point 7's proposal): rows fly, odor, glomerulus, low, high,
-    ratio, for the glomeruli above the criterion at the high concentration in the flies' mean and a high value above
-    0 in the fly; ms's repeat (diagnostics' ms @ -3 over megamat's) beside with kind 'repeat'. `pop` holds both
-    panels (reading (ii)'s population)."""
-    mean = pd.concat([t for t in pop.tables.values()], keys=list(pop.tables), names=['fly', 'unit']).groupby(
-        level='unit').mean()
+PAIR_FLY_COLUMNS = ['fly', 'odor', 'glomerulus', 'low', 'high', 'read', 'ratio']
+
+
+def pair_flies(pop, glomeruli: Sequence[str], pairs=PAIRS, criterion: Optional[float] = None) -> pd.DataFrame:
+    """Reading (iii)'s values per fly (ruling 7): for each pair and each glomerulus of `glomeruli` the fly has with a
+    finite high value, rows fly, odor, glomerulus, low, high (trial means in the population's unit), 'read' (the
+    fly's own high value above the criterion and its low value finite) and ratio (low over high where read). `pop`
+    holds both panels (reading (ii)'s population: the high concentration is megamat's stimulus)."""
+    crit = float(pop.criterion if criterion is None else criterion)
     rows = []
-    for kind, items in (('pair', pairs), ('repeat', ((repeat[0], repeat[1], repeat[1]),))):
-        for o, lo, hi in items:
-            low, high = f'{o} @ {lo:g}', o
-            if low not in mean.columns or high not in mean.columns:
+    for fly, t in pop.tables.items():
+        for o, lo, _ in pairs:
+            low = f'{o} @ {lo:g}'
+            if low not in t.columns or o not in t.columns:
                 continue
-            resp = [g for g in mean.index if mean.loc[g, high] > float(pop.criterion)
-                    and (glomeruli is None or g in set(glomeruli))]
-            for fly, t in pop.tables.items():
-                for g in resp:
-                    if g not in t.index:
-                        continue
-                    a, b = float(t.loc[g, low]), float(t.loc[g, high])
-                    if np.isfinite(a) and np.isfinite(b) and b > 0:
-                        rows.append(dict(fly=fly, kind=kind, odor=o, glomerulus=g, low=a, high=b, ratio=a / b))
-    return pd.DataFrame(rows, columns=['fly', 'kind', 'odor', 'glomerulus', 'low', 'high', 'ratio'])
+            for g in glomeruli:
+                if g not in t.index:
+                    continue
+                a, b = float(t.loc[g, low]), float(t.loc[g, o])
+                if not np.isfinite(b):
+                    continue
+                read = bool(np.isfinite(a) and b > crit)
+                rows.append(dict(fly=fly, odor=o, glomerulus=g, low=a, high=b, read=read,
+                                 ratio=a / b if read else np.nan))
+    return pd.DataFrame(rows, columns=PAIR_FLY_COLUMNS)
 
 
-def pair_ratio_error(model: pd.Series, flies: pd.DataFrame) -> dict:
-    """Reading (iii)'s error (open point 7's proposal): the root mean square over (odor, glomerulus) entries of the
-    model's ratio minus the flies' mean ratio, over the root mean square distance of one fly's ratios from the other
-    flies' mean (each fly's entries it has). `model` indexed (odor, glomerulus); `flies` `pair_ratios_flies`' pairs."""
-    f = flies[flies.kind == 'pair']
-    W = f.pivot_table(index='fly', columns=['odor', 'glomerulus'], values='ratio')
-    m = W.mean(axis=0)
-    d = (model.reindex(m.index) - m).to_numpy(dtype=float)
-    err = float(np.sqrt(np.nanmean(d ** 2)))
-    loo = []
-    A = W.to_numpy(dtype=float)
-    for i in range(A.shape[0]):
-        others = np.nanmean(np.delete(A, i, axis=0), axis=0)
-        loo.append(np.nanmean((A[i] - others) ** 2))
-    unit = float(np.sqrt(np.nanmean(loo)))
-    return dict(error=err / unit if unit > 0 else np.nan, rms=err, one_fly=unit, n_entries=int(np.isfinite(d).sum()))
+def pair_entries(per_stage: Mapping[str, pd.DataFrame], min_flies: Mapping[str, int] = PAIR_MIN_FLIES,
+                 criterion: float = CRITERION) -> pd.DataFrame:
+    """Reading (iii)'s entries (ruling 7), indexed (odor, glomerulus): per stage of `per_stage` (stage ->
+    `pair_flies`) the flies' mean high value ('mean_high_<stage>'), the flies that read the entry ('n_read_<stage>')
+    and their mean ratio ('mean_ratio_<stage>'); 'entry' where at every stage the mean high value is above the
+    criterion and at least `min_flies[stage]` flies read it. Only (odor, glomerulus) pairs every stage has are
+    kept."""
+    frames = []
+    for st, pf in per_stage.items():
+        g = pf.groupby(['odor', 'glomerulus'], sort=False)
+        t = pd.DataFrame({f'mean_high_{st}': g['high'].mean(), f'n_read_{st}': g['read'].sum().astype(int),
+                          f'mean_ratio_{st}': g['ratio'].mean()})
+        t[f'ok_{st}'] = (t[f'mean_high_{st}'] > float(criterion)) & (t[f'n_read_{st}'] >= int(min_flies[st]))
+        frames.append(t)
+    out = pd.concat(frames, axis=1, join='inner')
+    out['entry'] = out[[f'ok_{st}' for st in per_stage]].all(axis=1).astype(bool)
+    out.index.names = ['odor', 'glomerulus']
+    return out
 
 
-def panel_ratio_flies(pop, diag: Sequence[str], glomeruli: Optional[Sequence[str]] = None, n_boot: int = N_BOOT,
-                      seed: int = SEED, ci: float = CI) -> dict:
-    """Step 2's ratio in the flies (open point 13's proposal): per fly the mean over the diagnostics and the glomeruli
-    of the trial means over the same mean over megamat's 17; the flies' mean and its interval from resampled flies."""
-    meg = megamat_stimuli()
+def pair_model(V: pd.DataFrame, entries: Sequence[Tuple[str, str]], pairs=PAIRS, criterion: float = CRITERION) -> dict:
+    """The model's low over high on `entries` ((odor, glomerulus)) from its values after reading (ii)'s curve
+    (`read_table(..., curve_only=True)`): 'ratio' on its kept entries, and 'left_out', the entries whose high value
+    is at or under the criterion (or not in the model), left out and counted (ruling 7)."""
+    lo = {o: f'{o} @ {a:g}' for o, a, _ in pairs}
+    vals, left = {}, []
+    for o, g in entries:
+        if g not in V.index or o not in V.columns or lo[o] not in V.columns:
+            left.append((o, g))
+            continue
+        hi = float(V.loc[g, o])
+        if not (np.isfinite(hi) and hi > float(criterion)):
+            left.append((o, g))
+            continue
+        vals[(o, g)] = float(V.loc[g, lo[o]]) / hi
+    idx = pd.MultiIndex.from_tuples(list(vals), names=['odor', 'glomerulus']) if vals else \
+        pd.MultiIndex.from_tuples([], names=['odor', 'glomerulus'])
+    return dict(ratio=pd.Series(list(vals.values()), index=idx, dtype=float), left_out=left)
+
+
+def pair_error(model: pd.Series, entries: pd.DataFrame, flies: pd.DataFrame, stage: str = 'pn_dendrite',
+               min_entries: int = PAIR_MIN_ENTRIES) -> dict:
+    """Reading (iii)'s error (ruling 7) of `model` (ratios indexed (odor, glomerulus): a model's kept entries, or the
+    ORN terminals' mean ratios) against `stage`'s flies on the entries of `entries` (`pair_entries`' rows with
+    'entry') that `model` has: the root mean square over those entries of its ratio minus the flies' mean ratio, over
+    the one-fly unit on the same entries (the root mean square over flies and entries of a fly's ratio minus the other
+    flies' mean, kcq.population_fit's `_one_fly_unit`, from `flies`, the stage's `pair_flies`). 'error' None with
+    fewer than `min_entries` entries read ('listed'; they are then listed, `pair_listing`)."""
+    from kcq import population_fit as P
+    E = entries.index[entries['entry'].to_numpy(dtype=bool)] if 'entry' in entries else entries.index
+    n = len(E)
+    m = entries.loc[E, f'mean_ratio_{stage}'].to_numpy(dtype=float) if n else np.array([])
+    x = model.reindex(E).to_numpy(dtype=float) if n else np.array([])
+    d = x - m
+    kept = np.isfinite(d)
+    unit = np.nan
+    if kept.any():
+        f = flies[flies['read'].astype(bool)]
+        W = f.pivot_table(index='fly', columns=['odor', 'glomerulus'], values='ratio', aggfunc='first')
+        W = W.reindex(columns=E[kept])
+        unit = P._one_fly_unit(W.to_numpy(dtype=float))
+    rms = float(np.sqrt(np.mean(d[kept] ** 2))) if kept.any() else np.nan
+    n_read = int(kept.sum())
+    ok = n_read >= int(min_entries) and np.isfinite(unit) and unit > 0 and np.isfinite(rms)
+    return dict(error=float(rms / unit) if ok else None, rms=rms, one_fly=float(unit), n_entries=int(n),
+                n_read=n_read, listed=bool(n_read < int(min_entries)))
+
+
+def pair_listing(entries: pd.DataFrame, models: Mapping[str, pd.Series]) -> List[dict]:
+    """The entries of `entries` (with 'entry') one by one: the flies' columns and each model's ratio (NaN: left
+    out)."""
+    E = entries[entries['entry'].astype(bool)]
+    out = []
+    for (o, g), r in E.iterrows():
+        rec = dict(odor=o, glomerulus=g, **{k: (bool(v) if isinstance(v, (bool, np.bool_)) else v)
+                                            for k, v in r.items() if not str(k).startswith('ok_') and k != 'entry'})
+        rec['model'] = {n: float(s.get((o, g), np.nan)) for n, s in models.items()}
+        out.append(rec)
+    return out
+
+
+def pair_reading(pn_pop, orn_pop, glomeruli: Mapping[str, Sequence[str]]) -> dict:
+    """Reading (iii)'s flies' side (ruling 7): the per-fly values on the 19 common glomeruli at both stages, the
+    entries, the ORN terminals' yardstick; beside each stage's own entries (its every-fly glomeruli, its own fly
+    minimum). `glomeruli` {'common19', 'pn_every_fly', 'orn_every_fly'}."""
+    pf = {'pn_dendrite': pair_flies(pn_pop, glomeruli['common19']), 'orn': pair_flies(orn_pop, glomeruli['common19'])}
+    ent = pair_entries(pf)
+    E = ent[ent['entry'].astype(bool)]
+    yard = pair_error(E['mean_ratio_orn'], ent, pf['pn_dendrite'])
+    own = {}
+    for st, pop, key in (('pn_dendrite', pn_pop, 'pn_every_fly'), ('orn', orn_pop, 'orn_every_fly')):
+        f = pair_flies(pop, glomeruli[key])
+        e = pair_entries({st: f})
+        own[st] = dict(flies=f, entries=e)
+    return dict(flies=pf, entries=ent, yardstick=yard, own=own)
+
+
+def panel_ratio_flies(pop, diag: Sequence[str], glomeruli: Optional[Sequence[str]] = None,
+                      meg: Optional[Sequence[str]] = None, n_boot: int = N_BOOT, seed: int = SEED,
+                      ci: float = CI) -> dict:
+    """Step 2's ratio in the flies (ruling 13): per fly the mean over the diagnostics `diag` and the glomeruli
+    `glomeruli` (all the fly's if None) of the trial means over the same mean over megamat's stimuli `meg` (its 17 by
+    default); the flies' mean and its interval from `n_boot` resamples of the flies."""
+    meg = megamat_stimuli() if meg is None else list(meg)
     per = {}
     for fly, t in pop.tables.items():
         x = t if glomeruli is None else t.reindex(index=[g for g in t.index if g in set(glomeruli)])
@@ -1218,61 +1707,143 @@ def panel_ratio_flies(pop, diag: Sequence[str], glomeruli: Optional[Sequence[str
     draws = np.array([np.nanmean(v[rng.integers(0, len(v), len(v))]) for _ in range(int(n_boot))])
     q = (1 - ci) / 2
     return dict(per_fly=per, mean=float(np.nanmean(v)), lo=float(np.nanquantile(draws, q)),
-                hi=float(np.nanquantile(draws, 1 - q)))
+                hi=float(np.nanquantile(draws, 1 - q)), n_diag=len(diag), n_megamat=len(meg),
+                n_glomeruli=None if glomeruli is None else len(glomeruli))
 
 
-def panel_ratio_model(V: pd.DataFrame, diag: Sequence[str]) -> float:
-    """The model's step-2 ratio: the mean over the diagnostics and glomeruli of its values (after reading (ii)'s
-    curve, no noise; raw Hz beside) over the same mean over megamat's 17."""
-    a = np.nanmean(V.reindex(columns=list(diag)).to_numpy(dtype=float))
-    b = np.nanmean(V.reindex(columns=megamat_stimuli()).to_numpy(dtype=float))
+def panel_ratio_model(V: pd.DataFrame, diag: Sequence[str], glomeruli: Optional[Sequence[str]] = None,
+                      meg: Optional[Sequence[str]] = None) -> float:
+    """The model's step-2 ratio (ruling 13): the mean over the diagnostics and the glomeruli (all of `V`'s if None)
+    of its values (after reading (ii)'s curve, no noise; raw Hz beside) over the same mean over megamat's stimuli."""
+    meg = megamat_stimuli() if meg is None else list(meg)
+    X = V if glomeruli is None else V.reindex(index=[g for g in V.index if g in set(glomeruli)])
+    a = np.nanmean(X.reindex(columns=list(diag)).to_numpy(dtype=float))
+    b = np.nanmean(X.reindex(columns=meg).to_numpy(dtype=float))
     return float(a / b) if b != 0 else np.nan
+
+
+def ms_check(pop, glomeruli: Sequence[str], n_boot: int = N_BOOT, seed: int = SEED, ci: float = CI,
+             criterion: float = CRITERION, repeat: Tuple[str, float] = REPEAT) -> dict:
+    """Ruling 9's check at one stage: per fly the mean, over the glomeruli of `glomeruli` where the fly's megamat ms
+    is above the criterion, of the diagnostics' ms @ -3 over megamat's ms; the flies' mean and its interval from
+    `n_boot` resamples of the flies (seed `seed`). `pop` holds both panels."""
+    o, c = repeat
+    d = f'{o} @ {c:g}'
+    per, n_gl = {}, {}
+    for fly, t in pop.tables.items():
+        if o not in t.columns or d not in t.columns:
+            continue
+        gs = [g for g in glomeruli if g in t.index]
+        m = t.loc[gs, o].to_numpy(dtype=float)
+        x = t.loc[gs, d].to_numpy(dtype=float)
+        ok = np.isfinite(m) & np.isfinite(x) & (m > float(criterion))
+        if ok.any():
+            per[fly] = float(np.mean(x[ok] / m[ok]))
+            n_gl[fly] = int(ok.sum())
+    v = np.array(list(per.values()), dtype=float)
+    if not len(v):
+        return dict(per_fly={}, n_glomeruli={}, mean=np.nan, lo=np.nan, hi=np.nan, n_flies=0)
+    rng = np.random.default_rng(seed)
+    draws = np.array([np.mean(v[rng.integers(0, len(v), len(v))]) for _ in range(int(n_boot))])
+    q = (1 - ci) / 2
+    return dict(per_fly=per, n_glomeruli=n_gl, mean=float(np.mean(v)), lo=float(np.quantile(draws, q)),
+                hi=float(np.quantile(draws, 1 - q)), n_flies=int(len(v)))
+
+
+def ms_flag(pn: Mapping, orn: Mapping) -> dict:
+    """Ruling 9's wording flag: where the two stages' intervals do not overlap, the letter it favours ((b) and (e)
+    where the dendrites' ratio is the higher, (a) where it is the lower). No letter is withheld on it."""
+    vals = [pn.get('lo'), pn.get('hi'), orn.get('lo'), orn.get('hi')]
+    if any(v is None or not np.isfinite(v) for v in vals):
+        return dict(overlap=None, favours=[], text='not read')
+    if pn['lo'] > orn['hi']:
+        return dict(overlap=False, favours=['b', 'e'],
+                    text="the panels' ms ratio at the dendrites lies above the ORN terminals' interval: it favours (b) "
+                         "and (e)")
+    if pn['hi'] < orn['lo']:
+        return dict(overlap=False, favours=['a'],
+                    text="the panels' ms ratio at the dendrites lies under the ORN terminals' interval: it favours (a)")
+    return dict(overlap=True, favours=[], text="the two stages' intervals overlap")
 
 
 # ---------------------------------------------------------------------------
 # the outcomes
 
 def outcome_letters(step_r: Mapping, identity_passed: Optional[bool], near: Mapping[str, Mapping[str, str]],
-                    order_ok: Optional[bool] = None, ratio: Optional[Mapping] = None) -> dict:
-    """The letters at one pulse: the first of (z), (a), (b), (c) that applies; (d) and (e) beside.
+                    order: Optional[Mapping[str, Optional[float]]] = None, ratio: Optional[Mapping] = None,
+                    order_min: float = READABLE_ORDER_MIN) -> dict:
+    """The letters at one pulse under the rulings: the first of (z), (a), (b), (c) that applies; (d) and (e) beside,
+    never with (z).
 
     Args:
         step_r: step R's verdict ({'step_r': bool}).
         identity_passed: Part I's result (None: not run).
-        near: per reading ('i', 'ii') per comparison ('fitted_vs_family', 'family_vs_fitted', 'a100_vs_fitted',
-            'R3_vs_R1') `nearer`'s answer, 'a' being the first-named setting.
-        order_ok: readable's third test (open point 3, proposal (A): a failure gives (z)).
-        ratio: step 2's {'model': the fitted model's ratio, 'lo': the flies' interval's lower end}.
+        near: per reading ('i', 'ii') per comparison (COMPARISONS) `nearer`'s answer after `with_shared28`, 'a' being
+            the first-named setting.
+        order: per reading ('i', 'ii') the halves' order of the settings (Spearman's ρ, ruling 3); a reading not
+            given is not gated. Reading (ii) failing gives (z) at the pulse; (a) needs (i) and (ii), (b) needs (ii),
+            (d) needs (i).
+        ratio: (e)'s {'model': the fitted model's ratio, 'lo': the flies' interval's lower end}.
+
+    Returns:
+        {'letter', 'by' ((b)'s settings: 'the family', '100' or 'the family and 100'), 'beside' ((d), (e)),
+        'near_ties', 'why', 'order_passed'}.
     """
-    out = dict(letter=None, beside=[], near_ties=[], why='')
+    out = dict(letter=None, by=None, beside=[], near_ties=[], why='', order_passed={})
     if not step_r.get('step_r', False):
         return dict(out, letter='z', why='not readable at the dendrites (step R)')
     if identity_passed is False:
         return dict(out, letter='z', why='the identity failed (Part I)')
-    if order_ok is False:
-        return dict(out, letter='z', why="the halves do not order the settings alike (readable's third test)")
+    order = order or {}
+    ok = {rd: (None if order.get(rd) is None else bool(np.isfinite(order[rd]) and order[rd] >= order_min))
+          for rd in ('i', 'ii')}
+    out['order_passed'] = ok
+    if ok['ii'] is False:
+        return dict(out, letter='z', why="(z) by the order test, after step 1: the halves do not order the settings "
+                                         "alike on reading (ii)")
+    use_i = ok['i'] is not False
     ni, nii = near.get('i', {}), near.get('ii', {})
     for rd, nn in (('i', ni), ('ii', nii)):
         for k, v in nn.items():
             if v == 'near_tie':
                 out['near_ties'].append(f'reading ({rd}) {k}')
-    if ni.get('fitted_vs_family') == 'a' and nii.get('fitted_vs_family') == 'a':
-        out.update(letter='a', why='the fitted model nearer than the family on readings (i) and (ii)')
-    elif nii.get('family_vs_fitted') == 'a' or nii.get('a100_vs_fitted') == 'a':
-        out.update(letter='b', why='the family or 100 nearer than 1017 on reading (ii)')
+    fitted = use_i and ni.get('fitted_vs_family') == 'a' and nii.get('fitted_vs_family') == 'a'
+    by100 = nii.get('a100_vs_fitted') == 'a'
+    byfam = nii.get('family_vs_fitted') == 'a'
+    if fitted and not by100:
+        out.update(letter='a', why='the fitted model nearer than the family on readings (i) and (ii), and 100 not '
+                                   'nearer than it on (ii)')
+    elif byfam or by100:
+        by = 'the family and 100' if byfam and by100 else 'the family' if byfam else '100'
+        out.update(letter='b', by=by, why=f'(b) by {by}: nearer than 1017 on reading (ii)'
+                                          + (' (where (a) would hold)' if fitted else ''))
     else:
-        out.update(letter='c', why='the settings are not told apart')
-    if ni.get('R3_vs_R1') == 'a':
+        out.update(letter='c', why='the settings are not told apart'
+                                   + ('' if use_i else '; reading (i) fails the order test, so (a) and (d) cannot '
+                                                       'rest on it'))
+    if use_i and ni.get('R3_vs_R1') == 'a' and ni.get('R3_vs_family') == 'a':
         out['beside'].append('d')
-    if ratio is not None and np.isfinite(ratio.get('model', np.nan)) and ratio['model'] < ratio['lo']:
-        out['beside'].append('e')
+    if ratio is not None:
+        m, lo = ratio.get('model', np.nan), ratio.get('lo', np.nan)
+        if m is not None and lo is not None and np.isfinite(m) and np.isfinite(lo) and m < lo:
+            out['beside'].append('e')
     return out
 
 
 COMPARISONS: Dict[str, Tuple[str, str]] = {'fitted_vs_family': (FITTED_SETTING, FAMILY_SETTING),
                                            'family_vs_fitted': (FAMILY_SETTING, FITTED_SETTING),
                                            'a100_vs_fitted': (TERM_100, FITTED_SETTING),
-                                           'R3_vs_R1': ('R3', 'R1')}
+                                           'R3_vs_R1': ('R3', 'R1'),
+                                           'R3_vs_family': ('R3', FAMILY_SETTING),
+                                           'R1_vs_family': ('R1', FAMILY_SETTING),
+                                           'R3_vs_fitted': ('R3', FITTED_SETTING)}
+# which comparisons and readings each letter rests on (rulings 3 and 12, and the (a)-(b) ruling); the rest are beside
+LETTER_COMPARISONS: Dict[str, str] = {
+    'a': "fitted_vs_family 'a' on (i) and (ii), and not a100_vs_fitted 'a' on (ii); order test passed on (i) and (ii)",
+    'b': "family_vs_fitted 'a' or a100_vs_fitted 'a' on (ii); order test passed on (ii)",
+    'd': "R3_vs_R1 'a' and R3_vs_family 'a' on (i); order test passed on (i); R1_vs_family and R3_vs_fitted beside",
+    'e': "a1017fit's ratio after reading (ii)'s curve under the flies' 90 % interval's lower end, on the dendrites' "
+         "every-fly 22 glomeruli"}
 
 
 # ---------------------------------------------------------------------------
@@ -1381,7 +1952,7 @@ OLFDB_DIAG_PANEL = 'diagnostics'      # olfdb dataset 1's name of the panel
 
 
 def diag_deviations(labels: Sequence[str], df: Optional[pd.DataFrame] = None, F: Optional[dict] = None) -> np.ndarray:
-    """Open point 2's proposal (A): each input fly's deviation on the diagnostics by E147's 'repro' rule, flies (E147's
+    """Ruling 2, (A): each input fly's deviation on the diagnostics by E147's 'repro' rule, flies (E147's
     f0 ... f8) x `labels` x the lab input's 36 glomeruli, 0 where not measured: the fly's diagnostic trials from E134's
     copy of olfdb dataset 1 (the pebbled table), scaled as E147's `orn_flies` scales megamat's (its fly_max over all
     the fly's panels and ROIs, pyolfsysm's avg_flymax, E85's slope), E85's `trial_stats` deviation from the mean over
@@ -1410,15 +1981,19 @@ def diag_deviations(labels: Sequence[str], df: Optional[pd.DataFrame] = None, F:
 
 
 def input_flies_combined(diag: Sequence[str], dev_diag: Optional[np.ndarray] = None) -> Dict[str, pd.DataFrame]:
-    """The nine input flies on the combined input (open point 2, proposal (A)): megamat's columns E147's
+    """The nine input flies on the combined input (ruling 2, (A)): megamat's columns E147's
     `input_fly(f, 'megamat')` (its 'repro' deviations), the diagnostics' E98's input plus `diag_deviations`; the mean
     over the flies of every entry is the lab's input."""
     from experiments import E147_megamat_input_flies as A147
     lab = combined_input(diag)
     dd = diag_deviations(diag) if dev_diag is None else dev_diag
+    if np.shape(dd) != (len(A147.FLY_LABELS), len(diag), len(lab.index)):
+        raise ValueError(f'deviations of shape {np.shape(dd)}')
     out = {}
     for i, f in enumerate(A147.FLY_LABELS):
         m = A147.input_fly(f, 'megamat')
+        if [str(g) for g in m.index] != [str(g) for g in lab.index]:
+            raise RuntimeError("E147's input flies' glomeruli are not the combined input's, in order")
         m.columns = [H.odor_abbrev(c) for c in m.columns]
         x = lab.copy()
         x[list(m.columns)] = m.reindex(index=lab.index)[list(m.columns)].to_numpy(dtype=float)
@@ -1427,124 +2002,382 @@ def input_flies_combined(diag: Sequence[str], dev_diag: Optional[np.ndarray] = N
     return out
 
 
-def readings_sides(pops: Mapping[str, object], halves: Mapping[str, Sequence[str]],
-                   spec: Mapping[str, dict]) -> Dict[str, Sides]:
-    """Per reading, the dendrite flies' `Sides`."""
-    return {rd: Sides(pops[rd], halves, spec[rd]['odors']) for rd in spec}
+def step1_readings(diag: Sequence[str]) -> Dict[str, dict]:
+    """The readings of the model tables against the dendrite flies (rulings 1, 2, 6 and 10): name -> 'base' ('i',
+    'ii', or 'megamat' for ruling 2's bar), 'panels', 'unit', 'odors' (the stimuli read), 'glomeruli' ('every_fly':
+    the reading of record; 'shared28' beside), 'aphe' (aphe @ -4 read) and 'role' ('record', 'beside', 'bar').
+    '<r>_28' is reading <r> on the 28 shared, '<r>_noaphe' without aphe @ -4 (the unit as with it)."""
+    meg = megamat_stimuli()
+    na = [x for x in diag if x != APHE4]
+    out = {}
+    for sfx, dl in (('', list(diag)), ('_noaphe', na)):
+        for b, panels, unit, od in (('i', [DIAG], UNIT_OWN, dl), ('ii', [MEGAMAT, DIAG], UNIT_MEGAMAT, meg + dl)):
+            for g, gs in (('every_fly', ''), ('shared28', '_28')):
+                out[f'{b}{sfx}{gs}'] = dict(base=b, panels=list(panels), unit=unit, odors=list(od), glomeruli=g,
+                                            aphe=not sfx, role='record' if not sfx and not gs else 'beside')
+    out['i_megamat_unit'] = dict(base='i', panels=[DIAG], unit=UNIT_MEGAMAT, odors=list(diag), glomeruli='every_fly',
+                                 aphe=True, role='beside')
+    out['ii_both_unit'] = dict(base='ii', panels=[MEGAMAT, DIAG], unit=UNIT_BOTH, odors=meg + list(diag),
+                               glomeruli='every_fly', aphe=True, role='beside')
+    for g, gs in (('every_fly', ''), ('shared28', '_28')):
+        out[f'megamat{gs}'] = dict(base='megamat', panels=[MEGAMAT], unit=UNIT_MEGAMAT, odors=list(meg), glomeruli=g,
+                                   aphe=True, role='bar')
+    return out
 
 
-def errors_for(tables: Mapping[str, pd.DataFrame], sides: Mapping[str, Sides], seeds: Sequence[int]) -> dict:
-    """{reading: {name: `table_errors`}} for named tables."""
-    return {rd: {n: table_errors(U, sd, seeds, halves=('fit', 'held', None)) for n, U in tables.items()}
-            for rd, sd in sides.items()}
+def bar_reading(rd: str) -> str:
+    """The megamat-alone reading whose SD is ruling 2's floor for reading `rd` ('megamat', or 'megamat_28' for a
+    reading on the 28)."""
+    return 'megamat_28' if rd.endswith('_28') else 'megamat'
 
 
-def pair_entries_model(V: pd.DataFrame, flies_pairs: pd.DataFrame) -> pd.Series:
-    """The model's low over high on the flies' responding (odor, glomerulus) entries of reading (iii), from its values
-    after reading (ii)'s curve (`read_table(..., curve_only=True)`)."""
-    f = flies_pairs[flies_pairs.kind == 'pair'][['odor', 'glomerulus']].drop_duplicates()
-    lo = {o: f'{o} @ {a:g}' for o, a, _ in PAIRS}
-    vals = {}
-    for o, g in zip(f.odor, f.glomerulus):
-        if g in V.index and lo[o] in V.columns and o in V.columns and V.loc[g, o] > 0:
-            vals[(o, g)] = float(V.loc[g, lo[o]] / V.loc[g, o])
-    return pd.Series(vals, dtype=float)
+def step1_populations(readings: Mapping[str, dict], diag: Sequence[str],
+                      tables: Optional[Mapping[str, pd.DataFrame]] = None) -> Tuple[Dict[str, object], Dict[str, object]]:
+    """The dendrite flies' population of each reading (its unit set on its panels' full stimuli, then kept to its
+    stimuli) and the ORN flies' ('i': the 24 diagnostics in their own unit; 'ii': megamat's 17 and the 24 in megamat's
+    unit; the readings take the stimuli every ORN fly was given)."""
+    full: Dict[tuple, object] = {}
+
+    def pop_of(stage, panels, unit):
+        k = (stage, tuple(panels), unit)
+        if k not in full:
+            full[k] = recorded_population(stage, panels, unit, diag, tables)
+        return full[k]
+
+    pn = {rd: subset_stimuli(pop_of('pn_dendrite', sp['panels'], sp['unit']), sp['odors']) for rd, sp in readings.items()}
+    orn = {'i': pop_of('orn', [DIAG], UNIT_OWN), 'ii': pop_of('orn', [MEGAMAT, DIAG], UNIT_MEGAMAT)}
+    return pn, orn
+
+
+def check_label_sets(pn_ii, orn_ii, glomeruli: Mapping[str, Sequence[str]], orn_stimuli: Mapping[str, Sequence[str]],
+                     diag: Sequence[str], model_glomeruli: Sequence[str]) -> None:
+    """The lock's lists from the labels (the inventory) against the populations read: each stage's every-fly
+    glomeruli, the 19 common and the stimuli every ORN fly was given (RuntimeError where they differ)."""
+    got = dict(pn_every_fly=every_fly_glomeruli(pn_ii, model_glomeruli),
+               orn_every_fly=every_fly_glomeruli(orn_ii, model_glomeruli))
+    got['common19'] = sorted(set(got['pn_every_fly']) & set(got['orn_every_fly']) & set(glomeruli['shared28']))
+    bad = {k: (list(glomeruli[k]), v) for k, v in got.items() if list(glomeruli[k]) != list(v)}
+    st = dict(i=every_fly_stimuli(orn_ii, diag), ii=every_fly_stimuli(orn_ii, megamat_stimuli() + list(diag)))
+    bad.update({f'orn_stimuli_{k}': (list(orn_stimuli[k]), v) for k, v in st.items() if list(orn_stimuli[k]) != v})
+    if bad:
+        raise RuntimeError(f"the lock's label sets differ from the populations read: {bad}")
+
+
+def read_errors(tables: Mapping[str, pd.DataFrame], sides: Mapping[str, Sides], seeds: Sequence[int],
+                all_for: Sequence[str] = ()) -> Dict[str, Dict[str, Dict[str, Dict[str, float]]]]:
+    """{reading: {name: `table_errors`}} for named tables, against the fit and held-out halves (and all flies for the
+    readings in `all_for`)."""
+    out = {}
+    for rd, sd in sides.items():
+        hs = ('fit', 'held', None) if rd in all_for else ('fit', 'held')
+        out[rd] = {n: table_errors(U, sd, seeds, halves=hs) for n, U in tables.items()}
+    return out
+
+
+def _series_records(s: pd.Series) -> List[dict]:
+    return [dict(odor=o, glomerulus=g, value=float(v)) for (o, g), v in s.items()]
 
 
 def step1_record(tables: Mapping[str, Mapping[str, pd.DataFrame]], fly_tables: Mapping[str, Mapping[str, pd.DataFrame]],
                  pn_pops: Mapping[str, object], orn_pops: Mapping[str, object], halves: Mapping[str, Sequence[str]],
-                 spec: Mapping[str, dict], diag: Sequence[str], seeds: Sequence[int], step_r: Mapping,
-                 identity_passed: Optional[bool] = True, n_boot: int = N_BOOT, seed: int = SEED) -> dict:
-    """Step 1 and step 2 from the PN tables (per pulse {setting: table}, per pulse {input fly: table at the family's
-    setting}), the dendrite populations per reading (`pn_pops`), the ORN terminals' (`orn_pops`), the halves and the
-    readings: per pulse and reading every setting's errors per half, the model flies' spread, the halves' order
-    (rule 2), the comparisons by `nearer`, the no-step yardstick; reading (iii); step 2's ratio; the letters."""
-    out = dict(pulses={})
-    no = {rd: {h: no_step(orn_pops[rd], pn_pops[rd], spec[rd]['odors'], None if h == 'all' else halves[h])
-               for h in ('fit', 'held', 'all')} for rd in spec}
-    out['no_step'] = no
-    pairs_flies = pair_ratios_flies(pn_pops['ii'])
-    pairs_orn = pair_ratios_flies(orn_pops['ii'])
-    ratio_flies = panel_ratio_flies(pn_pops['ii'], diag, n_boot=n_boot, seed=seed)
-    ratio_orn = panel_ratio_flies(orn_pops['ii'], diag, n_boot=n_boot, seed=seed)
-    orn_pairs_mean = pairs_orn[pairs_orn.kind == 'pair'].groupby(['odor', 'glomerulus']).ratio.mean()
-    out['iii_no_step'] = pair_ratio_error(orn_pairs_mean, pairs_flies)
-    out['ratio_flies'], out['ratio_orn'] = ratio_flies, ratio_orn
-    sides = readings_sides(pn_pops, halves, spec)
+                 readings: Mapping[str, dict], diag: Sequence[str], seeds: Sequence[int], step_r: Mapping,
+                 glomeruli: Mapping[str, Sequence[str]], orn_stimuli: Mapping[str, Sequence[str]],
+                 identity_passed: Optional[bool] = True,
+                 fly_tables_b: Optional[Mapping[str, Mapping[str, pd.DataFrame]]] = None,
+                 n_boot: int = N_BOOT, seed: int = SEED) -> dict:
+    """Steps 1 and 2 from the PN tables under the rulings.
+
+    Args:
+        tables: pulse -> setting -> PN rates (the stage's glomeruli x stimuli, Hz).
+        fly_tables: pulse -> model fly -> PN rates at the family's setting with the fly's own input ((A), ruling 2).
+        pn_pops: reading -> the dendrite flies on its stimuli (`step1_populations`).
+        orn_pops: 'i' / 'ii' -> the ORN flies (`step1_populations`).
+        halves: the dendrites' {'fit', 'held'}.
+        readings: `step1_readings`.
+        diag: the 24 diagnostic stimuli.
+        seeds: the T wirings' seed indices.
+        step_r: step R's verdict.
+        glomeruli: {'shared28', 'pn_every_fly', 'orn_every_fly', 'common19'} (the lock's).
+        orn_stimuli: 'i' / 'ii' -> the stimuli every ORN fly was given (the lock's; 22 and 37).
+        identity_passed: Part I's.
+        fly_tables_b: as `fly_tables` with input (B) (reading (ii)'s spread beside), or None.
+
+    Returns:
+        'no_step' (per reading (i) / (ii), way ('shared28', 'e134') and half), 'iii' (the flies' side), 'e_flies',
+        'ms_check', and per pulse: 'errors' and 'fly_errors' (per reading, table and half), 'spread', 'bar', 'order',
+        'near_raw' (per reading, by its own bar), 'near' (the record's and the no-aphe readings after the 28's
+        reversal rule), 'reversed_by_28', 'iii' and 'ratios' per setting, 'letters' and 'letters_noaphe'.
+    """
+    meg = megamat_stimuli()
+    na = [x for x in diag if x != APHE4]
+    out: dict = dict(pulses={})
+    out['no_step'] = {rd: {way: {h: no_step(orn_pops[rd], pn_pops[rd], orn_stimuli[rd],
+                                            None if h == 'all' else halves[h],
+                                            glomeruli['shared28'] if way == 'shared28' else None)
+                                 for h in ('fit', 'held', 'all')}
+                           for way in ('shared28', 'e134')} for rd in ('i', 'ii')}
+    pr = pair_reading(pn_pops['ii'], orn_pops['ii'], glomeruli)
+    ent = pr['entries']
+    E = list(ent.index[ent['entry'].astype(bool)])
+    own_pn = pr['own']['pn_dendrite']['entries']
+    E_own = list(own_pn.index[own_pn['entry'].astype(bool)])
+    out['iii'] = dict(n_candidates=int(len(ent)), entries=[list(e) for e in E], yardstick=pr['yardstick'],
+                      table=ent.reset_index().to_dict(orient='records'),
+                      own=dict(pn_dendrite=dict(entries=[list(e) for e in E_own],
+                                                table=own_pn.reset_index().to_dict(orient='records')),
+                               orn=dict(entries=[list(e) for e in pr['own']['orn']['entries'].index[
+                                   pr['own']['orn']['entries']['entry'].astype(bool)]],
+                                        table=pr['own']['orn']['entries'].reset_index().to_dict(orient='records'))))
+    o22, o15 = [x for x in orn_stimuli['ii'] if x not in set(meg)], [x for x in orn_stimuli['ii'] if x in set(meg)]
+    ef = dict(record=panel_ratio_flies(pn_pops['ii'], diag, glomeruli['pn_every_fly'], meg, n_boot, seed),
+              noaphe=panel_ratio_flies(pn_pops['ii'], na, glomeruli['pn_every_fly'], meg, n_boot, seed),
+              common19=dict(pn_dendrite=panel_ratio_flies(pn_pops['ii'], o22, glomeruli['common19'], o15, n_boot, seed),
+                            orn=panel_ratio_flies(orn_pops['ii'], o22, glomeruli['common19'], o15, n_boot, seed)))
+    out['e_flies'] = ef
+    ms = dict(common19={st: ms_check(p, glomeruli['common19'], n_boot, seed)
+                        for st, p in (('pn_dendrite', pn_pops['ii']), ('orn', orn_pops['ii']))},
+              every_fly={st: ms_check(p, glomeruli[k], n_boot, seed)
+                         for st, p, k in (('pn_dendrite', pn_pops['ii'], 'pn_every_fly'),
+                                          ('orn', orn_pops['ii'], 'orn_every_fly'))})
+    ms['flag'] = ms_flag(ms['common19']['pn_dendrite'], ms['common19']['orn'])
+    out['ms_check'] = ms
+    sides = {rd: Sides(pn_pops[rd], halves, sp['odors'], reading=reading_of(sp['glomeruli']))
+             for rd, sp in readings.items()}
+    cmp_rd = [rd for rd, sp in readings.items() if sp['base'] != 'megamat']
+    record = [rd for rd in ('i', 'ii', 'i_noaphe', 'ii_noaphe') if rd in readings]
     all_ii = sides['ii']
     for pulse, tabs in tables.items():
-        errs = errors_for(tabs, sides, seeds)
-        ferrs = errors_for(fly_tables[pulse], sides, seeds)
-        spread = {rd: spread_of(ferrs[rd]) for rd in spec}
-        order = {rd: order_agreement(errs[rd]) for rd in spec}
-        near = {rd: {k: nearer(errs[rd][a], errs[rd][b], spread[rd]) for k, (a, b) in COMPARISONS.items()
-                     if a in errs[rd] and b in errs[rd]} for rd in spec}
-        iii, ratios = {}, {}
+        errs = read_errors(tabs, sides, seeds, all_for=('i', 'ii'))
+        ferrs = read_errors(fly_tables[pulse], sides, seeds)
+        spread = {rd: spread_of(ferrs[rd]) for rd in readings}
+        bar = {rd: bar_of(spread[rd], spread[bar_reading(rd)]) for rd in cmp_rd}
+        rec = dict(errors=errs, fly_errors=ferrs, spread=spread, bar=bar)
+        if fly_tables_b is not None:
+            fb = read_errors(fly_tables_b[pulse], {'ii': sides['ii']}, seeds)
+            rec['fly_errors_b'] = fb
+            rec['spread_b'] = dict(ii=spread_of(fb['ii']), bar_ii=bar_of(spread_of(fb['ii']), spread['megamat']))
+        order = {rd: order_agreement(errs[rd]) for rd in cmp_rd}
+        near_raw = {rd: {k: nearer(strength_of(errs[rd][a]), strength_of(errs[rd][b]), bar[rd])
+                         for k, (a, b) in COMPARISONS.items()} for rd in cmp_rd}
+        near, rev = {}, {}
+        for rd in record:
+            r28 = rd + '_28'
+            near[rd] = {k: with_shared28(v, near_raw.get(r28, {}).get(k)) for k, v in near_raw[rd].items()}
+            rev[rd] = [k for k in near_raw[rd] if near[rd][k] != near_raw[rd][k]]
+        iii, ratios, Vs = {}, {}, {}
         for n, U in tabs.items():
-            V = read_table(U, all_ii.pops[None], all_ii.refs[None], all_ii.odors, 0, curve_only=True)
-            iii[n] = pair_ratio_error(pair_entries_model(V, pairs_flies), pairs_flies)
-            ratios[n] = dict(after_curve=panel_ratio_model(V, diag), raw_hz=panel_ratio_model(U, diag))
-        rfit = ratios.get(FITTED_SETTING, {}).get('after_curve', np.nan)
-        letters = outcome_letters(step_r, identity_passed, near, order.get('i') is None or order['i'] >= READABLE_ORDER_MIN,
-                                  dict(model=rfit, lo=ratio_flies['lo'], hi=ratio_flies['hi']))
-        out['pulses'][pulse] = dict(errors=errs, fly_errors=ferrs, spread=spread, order=order, near=near, iii=iii,
-                                    ratios=ratios, letters=letters)
+            V = Vs[n] = read_table(U, all_ii.pops[None], all_ii.refs[None], all_ii.odors, CURVE_SEED_INDEX,
+                                   curve_only=True)
+            pm = pair_model(V, E)
+            pm_own = pair_model(V, E_own)
+            iii[n] = dict(error=pair_error(pm['ratio'], ent, pr['flies']['pn_dendrite']),
+                          left_out=[list(x) for x in pm['left_out']], ratios=_series_records(pm['ratio']),
+                          yardstick=pair_error(ent.loc[list(pm['ratio'].index), 'mean_ratio_orn']
+                                               if len(pm['ratio']) else pd.Series(dtype=float),
+                                               ent, pr['flies']['pn_dendrite']),
+                          own_pn=dict(error=pair_error(pm_own['ratio'], own_pn, pr['own']['pn_dendrite']['flies']),
+                                      left_out=[list(x) for x in pm_own['left_out']]))
+            ratios[n] = dict(after_curve=panel_ratio_model(V, diag, glomeruli['pn_every_fly'], meg),
+                             raw_hz=panel_ratio_model(U, diag, glomeruli['pn_every_fly'], meg),
+                             noaphe=panel_ratio_model(V, na, glomeruli['pn_every_fly'], meg),
+                             common19=panel_ratio_model(V, o22, glomeruli['common19'], o15),
+                             common19_raw_hz=panel_ratio_model(U, o22, glomeruli['common19'], o15))
+        if len(E) < PAIR_MIN_ENTRIES:
+            models = {n: pair_model(Vs[n], E)['ratio'] for n in tabs
+                      if n in (FAMILY_SETTING, FITTED_SETTING, TERM_100, 'R1', 'R3')}
+            rec['iii_listing'] = pair_listing(ent, models)
+        rfit = ratios[FITTED_SETTING]
+        e_rec = dict(model=rfit['after_curve'], lo=ef['record']['lo'], hi=ef['record']['hi'])
+        e_na = dict(model=rfit['noaphe'], lo=ef['noaphe']['lo'], hi=ef['noaphe']['hi'])
+        letters = outcome_letters(step_r, identity_passed, {'i': near['i'], 'ii': near['ii']},
+                                  {'i': order['i'], 'ii': order['ii']}, e_rec)
+        letters_na = outcome_letters(step_r, identity_passed, {'i': near['i_noaphe'], 'ii': near['ii_noaphe']},
+                                     {'i': order['i_noaphe'], 'ii': order['ii_noaphe']}, e_na)
+        rec.update(order=order, near_raw=near_raw, near=near, reversed_by_28=rev, iii=iii, ratios=ratios,
+                   e=e_rec, e_noaphe=e_na, letters=letters, letters_noaphe=letters_na)
+        out['pulses'][pulse] = rec
     return out
 
 
-def part_step1(tables_planted: Optional[Mapping[str, pd.DataFrame]] = None) -> dict:
-    """Step 1 (and step 2 beside) under the final lock and a passed Part I, with the open points' proposals as coded
-    (the lock's rulings decide where they differ): every setting's PN stage alone at both pulses and the nine model
-    flies at the family's setting (the tables saved to outputs/E200_diagnostic_odors_pn_stage/step1/), read on
-    readings (i) to (iii) (`step1_record`); step1.json and step1_errors.csv."""
-    lock = require_lock(final=True)
-    require_identity()
-    import json
-    rr = json.loads((out_dir() / 'readability.json').read_text())
-    diag = diag_stimuli(lock)
-    spec = readings_spec(diag)
-    halves = lock['inventory']['summary']['halves']['pn_dendrite']
-    pn_pops = {rd: recorded_population('pn_dendrite', sp['panels'], sp['unit'], diag, tables_planted)
-               for rd, sp in spec.items()}
-    orn_pops = {rd: recorded_population('orn', sp['panels'], sp['unit'], diag, tables_planted)
-                for rd, sp in spec.items()}
+def run_tables(diag: Sequence[str], reuse: bool = False) -> Tuple[dict, dict, dict, dict]:
+    """Every setting's PN stage alone at both pulses, and the nine model flies at the family's setting with input (A)
+    and (B) (ruling 2), saved to outputs/E200_diagnostic_odors_pn_stage/step1/ (parquet; with `reuse`, read back
+    where saved): (tables, fly_tables, fly_tables_b, the stage's info)."""
+    from experiments import E135_antennal_lobe_dendrites as E135
     stage, info = base_stage(diag)
-    flies_in = input_flies_combined(diag)
     loc = H.outputs_dir(EXPERIMENT) / 'step1'
     loc.mkdir(parents=True, exist_ok=True)
-    tables, fly_tables = {}, {}
+    n_gl = len(combined_input(diag).index)
+    inputs: Dict[str, Optional[dict]] = {'a': None, 'b': None}
+
+    def flies(kind: str) -> dict:
+        if inputs[kind] is None:
+            inputs[kind] = (input_flies_combined(diag) if kind == 'a' else
+                            input_flies_combined(diag, np.zeros((len(_fly_labels()), len(diag), n_gl))))
+        return inputs[kind]
+
+    def get(path: Path, make) -> pd.DataFrame:
+        if reuse and path.exists():
+            return pd.read_parquet(path)
+        U = make()
+        U.to_parquet(path)
+        return U
+
+    tables, fly_a, fly_b = {}, {}, {}
     for pulse in (HALF_SECOND, FLIES_PULSE):
-        tables[pulse] = {n: stage_rates(stage, n, pulse) for n in SETTING_NAMES}
-        fly_tables[pulse] = {}
-        for f, x in flies_in.items():
-            from experiments import E135_antennal_lobe_dendrites as E135
-            fly_tables[pulse][f] = stage_rates(E135.stage_on_input(stage, x), FAMILY_SETTING, pulse)
-        for n, U in tables[pulse].items():
-            U.to_parquet(loc / f'{n}_{pulse}.parquet')
-        for f, U in fly_tables[pulse].items():
-            U.to_parquet(loc / f'fly_{f}_{pulse}.parquet')
-    rec = step1_record(tables, fly_tables, pn_pops, orn_pops, halves, spec, diag, t_seeds(), rr['verdict'])
-    rows = [dict(pulse=pu, reading=rd, setting=n, half=h, **v) for pu, d in rec['pulses'].items()
-            for rd, by in d['errors'].items() for n, hs in by.items() for h, v in hs.items()]
-    pd.DataFrame(rows).to_csv(out_dir() / 'step1_errors.csv', index=False)
-    rec.update(lock_sha256=lock['sha256'], stage_identity=info.get('identity'), time=_now(), host=_host(),
-               **H.code_commits())
-    _write_json(out_dir() / 'step1.json', {k: v for k, v in rec.items()})
+        tables[pulse] = {n: get(loc / f'{n}_{pulse}.parquet', lambda: stage_rates(stage, n, pulse))
+                         for n in SETTING_NAMES}
+        for kind, dst, pre in (('a', fly_a, 'fly'), ('b', fly_b, 'flyB')):
+            dst[pulse] = {f: get(loc / f'{pre}_{f}_{pulse}.parquet',
+                                 lambda: stage_rates(E135.stage_on_input(stage, flies(kind)[f]), FAMILY_SETTING, pulse))
+                          for f in _fly_labels()}
+        print(f'{LABEL} step 1: the PN stage at the {pulse} pulse ({_now()})', flush=True)
+    return tables, fly_a, fly_b, info
+
+
+def _fly_labels() -> Tuple[str, ...]:
+    from experiments import E147_megamat_input_flies as A147
+    return tuple(A147.FLY_LABELS)
+
+
+def part_step1(tables_planted: Optional[Mapping[str, pd.DataFrame]] = None, reuse: bool = False) -> dict:
+    """Step 1 (and step 2 beside) under the final lock and a passed Part I: every setting's PN stage alone at both
+    pulses and the nine model flies at the family's setting ((A) and (B)), read on every reading (`step1_record`);
+    step1.json and step1_errors.csv."""
+    import json
+    lock = require_lock(final=True)
+    require_identity()
+    f = out_dir() / 'readability.json'
+    if not f.exists():
+        raise PermissionError('step R has not run (--part readability)')
+    rr = json.loads(f.read_text())
+    if not rr['verdict']['step_r']:
+        raise PermissionError('step R: not readable at the PN dendrites, outcome (z); nothing further runs')
+    summ = lock['inventory']['summary']
+    diag = diag_stimuli(lock)
+    halves = summ['halves']['pn_dendrite']
+    readings = step1_readings(diag)
+    pn_pops, orn_pops = step1_populations(readings, diag, tables_planted)
+    glomeruli = dict(shared28=list(summ['shared28']), pn_every_fly=list(summ['every_fly']['pn_dendrite']),
+                     orn_every_fly=list(summ['every_fly']['orn']), common19=list(summ['common19']))
+    orn_stimuli = orn_every_stimuli(lock, diag)
+    check_label_sets(pn_pops['ii'], orn_pops['ii'], glomeruli, orn_stimuli, diag,
+                     [str(g) for g in H.apl16_orn_deltas().index])
+    tables, fly_a, fly_b, info = run_tables(diag, reuse=reuse)
+    print(f'{LABEL} step 1: reading ({_now()})', flush=True)
+    rec = step1_record(tables, fly_a, pn_pops, orn_pops, halves, readings, diag, t_seeds(), rr['verdict'],
+                       glomeruli, orn_stimuli, identity_passed=True, fly_tables_b=fly_b)
+    rows = []
     for pu, d in rec['pulses'].items():
-        print(f"{LABEL} step 1 {pu}: letter {d['letters']['letter']} {d['letters']['beside']}", flush=True)
+        for kind, src in (('setting', d['errors']), ('fly', d['fly_errors']), ('fly_b', d.get('fly_errors_b', {}))):
+            for rd, by in src.items():
+                for n, hs in by.items():
+                    for h, v in hs.items():
+                        rows.append(dict(pulse=pu, reading=rd, kind=kind, table=n, half=h, **v))
+    pd.DataFrame(rows).to_csv(out_dir() / 'step1_errors.csv', index=False)
+    rec.update(readings=readings, glomeruli=glomeruli, orn_stimuli=orn_stimuli, lock_sha256=lock['sha256'],
+               stage_identity=info.get('identity'), time=_now(), host=_host(), **H.code_commits())
+    _write_json(out_dir() / 'step1.json', rec)
+    for pu, d in rec['pulses'].items():
+        lt = d['letters']
+        print(f"{LABEL} step 1 {pu}: letter {lt['letter']}{' by ' + lt['by'] if lt['by'] else ''} beside "
+              f"{lt['beside']} (without aphe @ -4: {d['letters_noaphe']['letter']} {d['letters_noaphe']['beside']})",
+              flush=True)
     return rec
 
 
+def _step1() -> dict:
+    import json
+    f = out_dir() / 'step1.json'
+    if not f.exists():
+        raise PermissionError('step 1 has not run (--part step1)')
+    return json.loads(f.read_text())
+
+
 def part_step2() -> dict:
-    """Step 2 is read beside step 1 (`part_step1`: R1 and R3 on the diagnostics, letter (d), and the ratio, (e))."""
-    return part_step1()
+    """Step 2 from step1.json (it is read beside step 1): per pulse (d)'s comparisons on reading (i) (R3 against R1 and
+    against a31.4; R1 against a31.4 and R3 against a1017fit beside) with the settings' errors and the bar, (e)'s ratios
+    (the flies' interval, every setting's after the curve and in raw Hz, without aphe @ -4 and on the 19 common
+    beside), the ms check and its flag; step2.json."""
+    s1 = _step1()
+    keys = ('R3_vs_R1', 'R3_vs_family', 'R1_vs_family', 'R3_vs_fitted')
+    names = ('R1', 'R3', FAMILY_SETTING, FITTED_SETTING)
+    out = dict(pulses={}, e_flies=s1['e_flies'], ms_check=s1['ms_check'])
+    for pu, d in s1['pulses'].items():
+        out['pulses'][pu] = dict(
+            d={rd: dict(near={k: d['near'][rd][k] for k in keys}, near_raw={k: d['near_raw'][rd][k] for k in keys},
+                        errors={n: d['errors'][rd][n] for n in names}, bar=d['bar'][rd])
+               for rd in ('i', 'i_noaphe')},
+            d_letter='d' in d['letters']['beside'], e=d['e'], e_noaphe=d['e_noaphe'],
+            e_letter='e' in d['letters']['beside'], ratios=d['ratios'])
+    out.update(step1_time=s1.get('time'), lock_sha256=s1.get('lock_sha256'), time=_now(), host=_host(),
+               **H.code_commits())
+    _write_json(out_dir() / 'step2.json', out)
+    for pu, d in out['pulses'].items():
+        print(f"{LABEL} step 2 {pu}: (d) {d['d_letter']} ({d['d']['i']['near']}); (e) {d['e_letter']} (a1017fit "
+              f"{d['e']['model']:.3f}, the flies {d['e']['lo']:.3f} to {d['e']['hi']:.3f})", flush=True)
+    print(f"{LABEL} step 2 ms check: {s1['ms_check']['flag']['text']}", flush=True)
+    return out
+
+
+SCORE_SETTINGS: Tuple[str, ...] = SETTING_NAMES
 
 
 def part_score() -> dict:
-    """The letters per pulse from step1.json (written by step 1)."""
-    import json
-    rec = json.loads((out_dir() / 'step1.json').read_text())
-    return {pu: d['letters'] for pu, d in rec['pulses'].items()}
+    """The letters at each pulse from step1.json (ruling 8): 'outcome' with the entry's letter (the half-second
+    pulse's), the 3 s letter beside and whether they differ; the letters without aphe @ -4 and where they differ
+    (ruling 10); the ms check's flag (ruling 9); score.json and score_table.csv (every setting's strength error on
+    readings (i) and (ii) against each half at each pulse, with the bar, the 28 and the no-step yardstick)."""
+    s1 = _step1()
+    P_ = s1['pulses']
+    lt = {pu: d['letters'] for pu, d in P_.items()}
+    ln = {pu: d['letters_noaphe'] for pu, d in P_.items()}
+    hs, fs = lt.get(HALF_SECOND, {}), lt.get(FLIES_PULSE, {})
+
+    def same(a, b):
+        return a.get('letter') == b.get('letter') and sorted(a.get('beside', [])) == sorted(b.get('beside', []))
+
+    flag = s1['ms_check']['flag']
+    outcome = dict(letter=hs.get('letter'), by=hs.get('by'), beside=hs.get('beside', []),
+                   letter_3s=fs.get('letter'), by_3s=fs.get('by'), beside_3s=fs.get('beside', []),
+                   pulses_differ=not same(hs, fs),
+                   noaphe_differs={pu: not same(lt[pu], ln[pu]) for pu in lt},
+                   ms_flag=flag,
+                   ms_named_in=([x for x in ('a', 'b', 'e') if x == hs.get('letter') or x in hs.get('beside', [])]
+                                if flag.get('overlap') is False else []))
+    rows = []
+    for pu, d in P_.items():
+        for rd in ('i', 'ii', 'i_28', 'ii_28', 'i_noaphe', 'ii_noaphe'):
+            for n in [x for x in SCORE_SETTINGS if x in d['errors'][rd]]:
+                for h in ('fit', 'held'):
+                    rows.append(dict(pulse=pu, reading=rd, setting=n, half=h,
+                                     strength=d['errors'][rd][n][h]['strength'],
+                                     matrix=d['errors'][rd][n][h]['matrix'], error=d['errors'][rd][n][h]['error'],
+                                     bar=d['bar'][rd][h], spread_flies=d['spread'][rd][h],
+                                     spread_megamat=d['spread'][bar_reading(rd)][h], order=d['order'][rd]))
+        for rd in ('i', 'ii'):
+            for h in ('fit', 'held'):
+                for way in ('shared28', 'e134'):
+                    rows.append(dict(pulse=pu, reading=rd, setting=f'no_step_{way}', half=h,
+                                     strength=s1['no_step'][rd][way][h]['strength'],
+                                     matrix=s1['no_step'][rd][way][h]['matrix'],
+                                     error=s1['no_step'][rd][way][h]['error'], bar=d['bar'][rd][h]))
+    pd.DataFrame(rows).to_csv(out_dir() / 'score_table.csv', index=False)
+    out = dict(outcome=outcome, letters=lt, letters_noaphe=ln,
+               near={pu: d['near'] for pu, d in P_.items()}, reversed_by_28={pu: d['reversed_by_28'] for pu, d in P_.items()},
+               order={pu: d['order'] for pu, d in P_.items()}, iii={pu: {n: d['iii'][n]['error'] for n in d['iii']}
+                                                                    for pu, d in P_.items()},
+               iii_yardstick=s1['iii']['yardstick'], iii_entries=s1['iii']['entries'],
+               step1_time=s1.get('time'), lock_sha256=s1.get('lock_sha256'), time=_now(), host=_host(),
+               **H.code_commits())
+    _write_json(out_dir() / 'score.json', out)
+    for pu in lt:
+        x = lt[pu]
+        print(f"{LABEL} score {pu}: ({x['letter']}){' by ' + x['by'] if x['by'] else ''}, beside {x['beside']}; "
+              f"without aphe @ -4 ({ln[pu]['letter']}) {ln[pu]['beside']}; {x['why']}", flush=True)
+    print(f"{LABEL} the entry's letter: ({outcome['letter']}), 3 s ({outcome['letter_3s']})"
+          f"{' (they differ)' if outcome['pulses_differ'] else ''}; ms check: {flag['text']}", flush=True)
+    return out
 
 
 PARTS: Tuple[str, ...] = ('inventory', 'lock', 'readability', 'identity', 'step1', 'step2', 'score')
@@ -1553,9 +2386,13 @@ PARTS: Tuple[str, ...] = ('inventory', 'lock', 'readability', 'identity', 'step1
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--part', required=True, choices=PARTS)
+    ap.add_argument('--reuse', action='store_true', help="step1: read the PN stages back where saved")
     a = ap.parse_args(argv)
+    if a.part == 'step1':
+        part_step1(reuse=a.reuse)
+        return
     {'inventory': part_inventory, 'lock': write_lock, 'readability': part_readability, 'identity': part_identity,
-     'step1': part_step1, 'step2': part_step2, 'score': part_score}[a.part]()
+     'step2': part_step2, 'score': part_score}[a.part]()
 
 
 if __name__ == '__main__':
