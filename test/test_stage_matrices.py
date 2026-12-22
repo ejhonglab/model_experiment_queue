@@ -530,6 +530,33 @@ def test_e195_loader_passes_the_read_sets_by_their_tags(monkeypatch):
             load_e195(bad, 'P3')
 
 
+def test_e198_loader_passes_the_accommodation_arm(monkeypatch):
+    """E198's source reads its one arm with APL16 reads, E181's accommodation at 3141 ('BK-a3141-g1-a500t'), through its
+    `load_arm_run` with the arm as its registered name ('E198:<arm>@record'), on the APL16 panel, on E136's eight
+    wirings; None where no read is saved; it refuses part B's model flies ('family-f0'), the bases, E181's other arms,
+    the registered name itself and a read tag. `load_arm_run` is planted, so that no test reads the shared directory."""
+    import re
+    from experiments import E198_pulse_bar_panels as E
+    seen = []
+    monkeypatch.setattr(E, 'load_arm_run',
+                        lambda pt: seen.append((pt.arm, pt.panel, pt.wiring)) or (None if pt.wiring == 'M9' else 'run'))
+    load_e198 = S.SOURCES['E198']
+    assert load_e198('BK-a3141-g1-a500t', 'P3') == 'run'
+    assert load_e198('BK-a3141-g1-a500t', 'real') == 'run'
+    assert load_e198('BK-a3141-g1-a500t', 'M9') is None
+    assert seen == [('E198:BK-a3141-g1-a500t@record', 'apl16', 'P3'),
+                    ('E198:BK-a3141-g1-a500t@record', 'apl16', 'real'),
+                    ('E198:BK-a3141-g1-a500t@record', 'apl16', 'M9')]
+    name = 'stage__E198__BK-a3141-g1-a500t'
+    assert S.parse_stage(name) == ('E198', 'BK-a3141-g1-a500t', None)
+    assert re.fullmatch(r'[A-Za-z0-9_.-]+', name)
+    assert S.wirings('E198', 'BK-a3141-g1-a500t') == S.wirings()
+    for bad in ('family-f0', 'family', 'fitted', 'BK-a3141-g1', 'BK-a3141-g1-dep0.03',
+                'E198:BK-a3141-g1-a500t@record', 'BK-a3141-g1-a500t_apl16_P3'):
+        with pytest.raises(ValueError):
+            load_e198(bad, 'P3')
+
+
 def test_e170_loader_passes_the_point(monkeypatch):
     """E170's source reads the start and the twin's point through its `load_point_run`, the arm as the experiment names
     it ('E170:<arm>'), on the APL16 panel, and refuses the arms that have no APL16 read on the pages."""

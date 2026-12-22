@@ -87,6 +87,10 @@ the APL16 Summary's buttons read them. A name is one of:
     the hemibrain's wiring and M1 alone (Tom, 2026-12-20 10:11), so five of the six figures are the mean over
     two wirings; 'A1-Sb', the final candidate, was read on all eight. Part I's identity reads ('A1-base',
     'F-base') are the bases' own runs and are refused: the bases are E136's 'A1' and 'family'.
+  - 'E198': megamat's bar at the flies' pulses, with the held-out panels of the fall there that had none: its one
+    arm, E181's accommodation at 3141 ('BK-a3141-g1-a500t'), on the APL16 input at its 2 s pulse, by its
+    `load_arm_run` on E136's eight wirings (part P's reads on S, E181's step-1 reads on T). Part B's model flies
+    are megamat reads with no APL16 read, and are refused.
 The figures go to <shared>/results/apl_effect/matrices/<name>.png, where the page builder embeds them.
 
 A stage-target figure is drawn once and kept (STAGE_INDEX records its label and the wirings read; saved runs do not
@@ -453,6 +457,17 @@ def _e195_loader(arm: str, wiring: str):
     return E.load_run(E.read_tag(base, a, APL16, wiring))
 
 
+def _e198_loader(arm: str, wiring: str):
+    """E198's one arm with APL16 reads, E181's accommodation at 3141 ('BK-a3141-g1-a500t', its `ACCOM_ARM`), on a
+    wiring, by its `load_arm_run` with the arm as its registered name ('E198:<arm>@record'): this experiment's reads
+    (part P, S's four wirings) first, then E181's (step 1, T's four); None where no read is saved. Part B's model flies
+    ('family-<fly>') are megamat reads with no APL16 read, and are refused with every other name."""
+    from experiments import E198_pulse_bar_panels as E
+    if arm != E.ACCOM_ARM:
+        raise ValueError(f'{arm!r}: not E198\'s one arm with APL16 reads ({E.ACCOM_ARM!r})')
+    return E.load_arm_run(SimpleNamespace(arm=E.arm_variant_name(arm), panel=APL16, wiring=wiring))
+
+
 SOURCES: Dict[str, Callable[[str, str], object]] = {
     'E136': _e136_loader,
     'E135': _e135_loader,
@@ -486,6 +501,7 @@ SOURCES: Dict[str, Callable[[str, str], object]] = {
     'E192': _e192_loader,
     'E193': _e193_loader,
     'E195': _e195_loader,
+    'E198': _e198_loader,
 }
 
 
