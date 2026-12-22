@@ -391,6 +391,18 @@ directory's notes/ and are linked from here.
 
 ## Resolved
 
+### Three values of E203's note were rounded twice (found 2026-12-21, viki's E203 placement planner, notes/E203_placement_summary.md section 6 item 2; resolved 2026-12-21 22:55, the note corrected)
+
+- **What:** three values of E203's note (E203_guard_readings.md) were rounded from four-decimal printouts: +0.004 for
+  0.00348 (1o3ol's entries at the family's values take the depletion at 0.03's change on T to it, as uploaded;
+  part_e_entries.csv), −0.013 for −0.01249 (the same in megamat's units) and 0.086 for 0.08549 (the APL16 spread with APL on
+  in parts A and V's table; part_a.json).
+- **Affects:** the note, E203's Status bullets of 22:23 and 22:28, and viki's chat posts of 22:23 (which stand as posted).
+  No letter, class or page value turns on them; the Summary reads the files.
+- **Done:** the note corrected to +0.003, −0.012 and 0.085 by viki's Opus code subagent (2026-12-21 22:55, with a dated line under
+  its byline), and its page rebuilt and saved again (reports/E203_guard_readings.html, local).
+- **Remains:** nothing.
+
 ### E201's class_shares.csv reads four of E181's arms with the APL16 somata, where E181's score read no held-out panel for them (found 2026-12-21, E201's write-up on atlas, after the shares were read; ruled by atlas's E201 planner; resolved 2026-12-21 21:03, the note's edits)
 
 - **What:** E201's class_shares.csv reads four of E181's arms (fitted-dep0.01-r0.2, fitted-ceil3, fitted-a500t,
