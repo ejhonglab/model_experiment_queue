@@ -268,6 +268,12 @@ E143's resamples of the flies; a share of the resamples says how firmly a class 
 anew. Its settings at the flies' pulses are another reading than the one of every series, and E181's
 'fitted-dep0.01-ceil3-p05' at 0.5 s is drawn under E181 (ruled 2026-12-21 by a Fable subagent,
 claude-fable-5-2, spawned from atlas 2026-12-21 20:22).
+Not drawn: E203, what the held-out panels' costs at megamat's falls rest on: no model was run and no variant was
+read anew. It reads the saved control-mixture runs of 29 settings since E136 as uploaded and in megamat's units
+(E137's reader); a class under a second reading of one panel classes no model anew. The series of the control
+mixtures keeps the reading as uploaded, which stays of record. Its settings at the flies' pulses are another
+reading than the one of every series, and those at 0.5 s are drawn under their own experiments (ruled
+2026-12-21 by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-21 22:30).
 A variant at fixed scales that carries a fitted arm's parameters (E139's B and K, E141's arms, E142's arms, E144's
 settings: A1's APL→bouton ×0.155 or KC–KC rise, fitted on S against the fit half) is read as a fitted one, where those
 were not fitted: on wirings outside S and, at the megamat stages, against the held-out half; each experiment's own
