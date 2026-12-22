@@ -1,14 +1,20 @@
 {
  "experiment": "E203_guard_readings",
  "step": "lock",
- "status": "DRAFT: phase 1 (open points listed, for a planning ruling); the final lock follows the ruling, before step I",
+ "status": "final: under the rulings (notes/E203_rulings.md; planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-21 21:47), before step I",
  "script": "experiments/E203_guard_readings.py",
  "canonical_name": "what the held-out panels' costs at megamat's falls rest on",
  "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-21 20:56",
  "entry": "experiment_priorities.md item E203 (notes/E203_entry_planner.md; planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-21 20:56; moved in by viki 2026-12-21 21:17 as last, under the idle-host rule; claimed by viki 2026-12-21 21:17)",
  "note": "notes/E203_entry_planner.md",
+ "rulings": {
+  "note": "notes/E203_rulings.md",
+  "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-21 21:47",
+  "sha256": "6c43fce9e6b638a2e2844a88199605f4aea1358110f4c51b67356c490b27c810",
+  "applied": "sections 1 to 3, 5 and 6 (section 2, disco's choices, recorded for parts A and V)"
+ },
  "commits": {
-  "queue_commit": "a076fb6975e588c01a785e2704327b1ca35d6a5d",
+  "queue_commit": "41575adaafecb8f1fdac4153a65c671187b762b6",
   "queue_dirty": false,
   "pyolfsysm_commit": "bc3218203e4bcc97acc818523dffb3788e9c0d42",
   "pyolfsysm_dirty": false,
@@ -18,45 +24,65 @@
   "hong2p_dirty": false
  },
  "definitions": {
-  "settings": "every setting since the stage fit with saved control-mixture runs on all eight wirings whose class of record names the control mixtures as paying, as a near-tie or as kept by a setting that holds, with the family and the fitted model at each pulse; 30 at most (`select_settings`, OPEN_POINTS settings_filter)",
+  "settings": "29 (RULED_SETTINGS): every setting of the stage fit (E136), the ladder and cells read with it (E139, E174), the line at the flies' pulses (E175 to E178, E181, E198) and the per-glomerulus settings read on the panels (E192, E193, E195) with saved control-mixture runs on all eight wirings whose class of record names the control mixtures as paying, as a near-tie 'worse' or as kept by a setting that holds, with the family and the fitted model at each pulse; 26 classed, the family at each pulse and the fitted model at the flies' pulses references only; settings with the same runs read once",
   "readings": {
    "of_record": {
     "reading": "as_uploaded",
     "units": "z",
-    "words": "each stimulus's first block, Remy's session z (olfdb dataset 8 as uploaded)"
+    "words": "each stimulus's first block, Remy's session z (olfdb dataset 8 as uploaded), the model on the record's path (no trial noise)"
    },
    "megamat_units": {
     "reading": "components_first_block",
     "units": "noise",
-    "words": "the same trials in baseline-noise units on megamat's footing at megamat's soma criterion"
+    "words": "the same trials in baseline-noise units on megamat's footing at megamat's soma criterion, the flies' trial noise on the model"
    },
    "beside": [
     {
+     "reading": "as_uploaded_noise",
+     "units": "z",
+     "e137": "as_uploaded"
+    },
+    {
      "reading": "first_presentations",
-     "units": "noise"
+     "units": "noise",
+     "e137": "first_presentations"
     },
     {
      "reading": "components_second_block",
-     "units": "noise"
+     "units": "noise",
+     "e137": "components_second_block"
     },
     {
      "reading": "components_both_blocks",
-     "units": "noise"
+     "units": "noise",
+     "e137": "components_both_blocks"
     }
-   ]
+   ],
+   "every_view": {
+    "readings": [
+     "as_uploaded",
+     "components_first_block"
+    ],
+    "words": "the every-view error (E136's guard), with its own spread, beside, in no class and no letter"
+   }
   },
-  "model_side": "as E137 reads a model under each reading, with that reading's curve, criterion and trial noise; at the flies' pulses the somata as spike counts (E175's reading); the reading of record on the record's path (OPEN_POINTS model_side_of_record)",
-  "spread": "per reading and pulse, the SD of the family's error over its eight wirings",
-  "worse": "above the family's by more than the spread, on T and on the eight wirings",
+  "model_side": "as E137 reads a model under each reading, with that reading's curve, criterion and trial noise; at the flies' pulses the somata as spike counts (E175's reading); the reading of record on the record's path; as uploaded with the trial noise (E137's own as-uploaded reading) beside",
+  "spread": "per reading and pulse, the SD (ddof 1) of the family's error over its eight wirings",
+  "reference": "the reference of record: the fitted model at the same pulse for the five of RULED_FITTED_REFERENCE, the family for the others; the change from the family beside",
+  "worse": "above its reference of record's by more than the (family's) spread, on T and on the eight wirings",
   "returns": "worse under both readings",
-  "turns": "worse as uploaded and not above the family's in megamat's units, on T and on the eight wirings",
-  "near_tie": "anything between",
-  "firmly": "on 0.8 or more of E201's resamples of the four flies",
-  "order_alike": "the order of the settings' changes from the family agrees between the two readings at 0.8 or more (rule 2's statistic and level: Spearman's rho)",
-  "leads": "named as such (rule 4): one stimulus's two strength entries put at the family's values (E197's arithmetic); the five components alone and the three dilutions alone; the mixtures over the components; the rise with E168's allowance",
-  "other_panels": "for the four settings at 3141: the APL16 somata on the 13 odors at matched concentrations (megamat's 12 and B-myr), with APL on and off; validation2's sets i and j on their own odors, a scale per fly (E199's reader); each with its own spread (experiments/E203_other_panels.py)",
+  "turns": "worse as uploaded and not above its reference's in megamat's units, on T and on the eight wirings",
+  "near_tie": "worse as uploaded and above in megamat's units within the spread",
+  "holds": "a hold returns where the control mixtures are not worse in megamat's units, and turns where they are",
+  "pays_megamat_only": "not worse as uploaded, worse in megamat's units",
+  "not_worse_either": "not worse as uploaded nor in megamat's units",
+  "firmly": "on 0.8 or more of E201's resamples of the four flies; 'at the threshold' within 0.025 of it, else 'not firm'",
+  "order_alike": "Spearman's rho of the settings' mean changes over T from the family, as uploaded against megamat's units, 0.8 or more at each pulse, over every setting but the family; the pooled rho and the eight wirings' beside",
+  "leads": "named as such (rule 4): one stimulus's two strength entries put at the values of the setting's reference of record (E197's arithmetic); the five components alone and the three dilutions alone; the mixtures over the components; the rise with E168's allowance",
+  "other_panels": "for the four settings at 3141: the APL16 somata on the 13 odors at matched concentrations (megamat's 12 and B-myr), with APL on and off, the curve of record set on all 16; validation2's sets i and j on their own odors, a scale per fly (E199's reader); each with its own spread (experiments/E203_other_panels.py); leads on all the flies, with no share",
   "in_view": "the planner's probe, on raw counts and not of record (notes/E203_entry_planner.md: six settings' saved spike counts, E181's score_panels.csv and E137's readings_rates.csv): in session z the control flies' mixtures read 0.39, 0.40 and 0.87 of the panel's mean response rate (at -2, -1 and 0); in megamat's units 0.70, 1.01 and 1.27; the family at the flies' pulses 0.61, 1.27 and 1.49; the depletion at 0.03 differs from the family mostly at 1o3ol: 1.40 against 1.67, where the flies read 1.99 in megamat's units and 2.70 in session z; by that arithmetic the depletion at 0.03 stays further than the family in both units"
  },
+ "definitions_and_outcomes_under_the_rulings": "*Definitions and outcomes under the rulings* (a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-21 21:47; notes/E203_rulings.md). Where the entry and this block differ, this block holds.\n- **The settings:** 29, of the stage fit (E136), the ladder and cells read with it (E139, E174), the line at the flies' pulses (E175 to E178, E181, E198) and the per-glomerulus settings read on the panels (E192, E193, E195). A near-tie of record counts where it names the control mixtures \"worse\". 26 are classed; the family at each pulse and the fitted model at the flies' pulses are references only.\n- **Not read:** the settings of E141, E142, E144, E145, E149, E161, E163, E167 and E171 whose classes name the control mixtures.\n- **The readings:** the entry's, the reading of record on the record's path (no trial noise on the model). Also beside: as uploaded with the flies' trial noise (E137's own as-uploaded reading), and the every-view error under the reading of record and in megamat's units.\n- **\"Worse\":** above its reference of record's by more than the spread, on T and on the eight wirings. The reference is the fitted model at the same pulse for five settings (E176's two, E192's \"B at A1\", E193's point at the fitted model, E195's A1-Sb) and the family for the others. The spread is the family's.\n- **A hold** returns where the control mixtures are not worse in megamat's units, and turns where they are. **\"Pays in megamat's units only\":** not worse as uploaded, worse in megamat's units.\n- **\"Order alike\":** Spearman's \u03c1 of the settings' mean changes over T from the family, 0.8 or more at each pulse.\n- **Step I** also checks the two spreads of record. Three added identities stop it for a ruling and give no letter. A setting whose change of record does not return within 0.0005 is not classed, and (a) is then not given.\n- (z) **An identity of the entry fails** (1 in 12). It stops.\n- (a) **The guard returns among the settings read** (1 in 4): each of the 26 classes is \"returns\" or \"not worse under either reading\", and the two units order the settings alike at each pulse.\n- (b) **The largest fall's class turns** (1 in 6): at the depletion at 0.03 at the cell the control mixtures are worse as uploaded and not above the family's in megamat's units. Written \"firm\" on 0.8 or more of the resamples, \"at the threshold\" within 0.025 of it, else \"not firm\".\n- (c) **Neither** (1 in 2).\n- (d) **One stimulus's entries carry the depletion at 0.03's cost** (1 in 3): put at the family's values, they take its change on T within the spread, as uploaded.\n- (e) as the entry has it (1 in 3).\n- (f) as the entry has it (1 in 5), on the 13 odors scored; the curve of record is set on all 16.\n- (g) **Their cost at validation2 returns on neither set i nor set j** (1 in 4).\n- (h) **Another class among the settings read turns, or pays in megamat's units only** (1 in 2): any classed setting but the three of (b) and (e), the cell at 3141 included.\n- **With (b):** to Tom and Yang as the entry says, with the as-uploaded reading with trial noise beside it. \"Keeps every panel\" only where the depletion at 0.03 is not worse on the 13 matched odors, on sets i and j, and on the every-view error in megamat's units. A (b) that is not firm goes as a near-tie.\n",
  "settings": [
   "family@flies",
   "fitted@flies",
@@ -82,8 +108,6 @@
   "calyx1000-dep0.03@0.5s",
   "fitted-dep0.01-ceil3@0.5s",
   "A1-E190f-aplbouton-s2-free-x0p5@0.5s",
-  "F-E190f-aplbouton-s2-free-x0p5@0.5s",
-  "A1-E190f-joint-s3-free-x0p5@0.5s",
   "F-E193f-Pb-s1-free-x2@0.5s",
   "F-E193f-Pbk-s2-free-x0p5@0.5s",
   "F-E193f-Pbk-s1-ridge-x2@0.5s",
@@ -112,6 +136,7 @@
    "record_found": false,
    "cls": null,
    "reference_of_record": null,
+   "reference_of_record_ruled": "family",
    "role": null,
    "no_class": false,
    "is_reference": true,
@@ -122,7 +147,11 @@
    "panel_worse": "",
    "runs_complete": true,
    "run_problems": "",
-   "duplicate_of": ""
+   "duplicate_of": "",
+   "reference": "family",
+   "reference_name": "family@flies",
+   "classed": false,
+   "same_runs_as": []
   },
   {
    "name": "fitted@flies",
@@ -135,6 +164,7 @@
    "record_found": true,
    "cls": "megamat only",
    "reference_of_record": "family",
+   "reference_of_record_ruled": "family",
    "role": null,
    "no_class": false,
    "is_reference": true,
@@ -145,7 +175,11 @@
    "panel_worse": "apl16/apl16/on",
    "runs_complete": true,
    "run_problems": "",
-   "duplicate_of": ""
+   "duplicate_of": "",
+   "reference": "family",
+   "reference_name": "family@flies",
+   "classed": false,
+   "same_runs_as": []
   },
   {
    "name": "calyx1000-a500t@flies",
@@ -158,6 +192,7 @@
    "record_found": true,
    "cls": "does not stand in",
    "reference_of_record": "fitted",
+   "reference_of_record_ruled": "fitted",
    "role": "pays",
    "no_class": false,
    "is_reference": false,
@@ -168,7 +203,11 @@
    "panel_worse": "validation2/validation2/on; mixtures/cmix/on",
    "runs_complete": true,
    "run_problems": "",
-   "duplicate_of": ""
+   "duplicate_of": "",
+   "reference": "fitted",
+   "reference_name": "fitted@flies",
+   "classed": true,
+   "same_runs_as": []
   },
   {
    "name": "calyx1000-kk0-a500t@flies",
@@ -181,6 +220,7 @@
    "record_found": true,
    "cls": "does not stand in",
    "reference_of_record": "fitted",
+   "reference_of_record_ruled": "fitted",
    "role": "pays",
    "no_class": false,
    "is_reference": false,
@@ -191,7 +231,11 @@
    "panel_worse": "validation2/validation2/on; mixtures/cmix/on; apl16/apl16/on; apl16/apl16/off",
    "runs_complete": true,
    "run_problems": "",
-   "duplicate_of": ""
+   "duplicate_of": "",
+   "reference": "fitted",
+   "reference_name": "fitted@flies",
+   "classed": true,
+   "same_runs_as": []
   },
   {
    "name": "calyx1000-dep0.01@flies",
@@ -204,6 +248,7 @@
    "record_found": true,
    "cls": "megamat only",
    "reference_of_record": "family",
+   "reference_of_record_ruled": "family",
    "role": "pays",
    "no_class": false,
    "is_reference": false,
@@ -214,7 +259,11 @@
    "panel_worse": "validation2/validation2/on; mixtures/cmix/on; apl16/apl16/on",
    "runs_complete": true,
    "run_problems": "",
-   "duplicate_of": ""
+   "duplicate_of": "",
+   "reference": "family",
+   "reference_name": "family@flies",
+   "classed": true,
+   "same_runs_as": []
   },
   {
    "name": "calyx1000-dep0.03@flies",
@@ -227,6 +276,7 @@
    "record_found": true,
    "cls": "megamat only",
    "reference_of_record": "family",
+   "reference_of_record_ruled": "family",
    "role": "pays",
    "no_class": false,
    "is_reference": false,
@@ -237,7 +287,11 @@
    "panel_worse": "validation2/validation2/on; mixtures/cmix/on",
    "runs_complete": true,
    "run_problems": "",
-   "duplicate_of": ""
+   "duplicate_of": "",
+   "reference": "family",
+   "reference_name": "family@flies",
+   "classed": true,
+   "same_runs_as": []
   },
   {
    "name": "fitted-dep0.01@flies",
@@ -250,6 +304,7 @@
    "record_found": true,
    "cls": "holds",
    "reference_of_record": "family",
+   "reference_of_record_ruled": "family",
    "role": "kept by a hold",
    "no_class": false,
    "is_reference": false,
@@ -260,7 +315,11 @@
    "panel_worse": "",
    "runs_complete": true,
    "run_problems": "",
-   "duplicate_of": ""
+   "duplicate_of": "",
+   "reference": "family",
+   "reference_name": "family@flies",
+   "classed": true,
+   "same_runs_as": []
   },
   {
    "name": "BK-a3141-g1@flies",
@@ -273,6 +332,7 @@
    "record_found": true,
    "cls": "one stage at another's cost",
    "reference_of_record": "family",
+   "reference_of_record_ruled": "family",
    "role": "pays",
    "no_class": false,
    "is_reference": false,
@@ -283,7 +343,11 @@
    "panel_worse": "validation2/validation2/on; mixtures/cmix/on; apl16/apl16/on",
    "runs_complete": true,
    "run_problems": "",
-   "duplicate_of": ""
+   "duplicate_of": "",
+   "reference": "family",
+   "reference_name": "family@flies",
+   "classed": true,
+   "same_runs_as": []
   },
   {
    "name": "fitted-dep0.02@flies",
@@ -296,6 +360,7 @@
    "record_found": true,
    "cls": "strength at another view's cost",
    "reference_of_record": "family",
+   "reference_of_record_ruled": "family",
    "role": "pays",
    "no_class": false,
    "is_reference": false,
@@ -306,7 +371,11 @@
    "panel_worse": "mixtures/cmix/on; apl16/apl16/on",
    "runs_complete": true,
    "run_problems": "",
-   "duplicate_of": ""
+   "duplicate_of": "",
+   "reference": "family",
+   "reference_name": "family@flies",
+   "classed": true,
+   "same_runs_as": []
   },
   {
    "name": "fitted-dep0.01-ceil3@flies",
@@ -319,6 +388,7 @@
    "record_found": true,
    "cls": "holds",
    "reference_of_record": "family",
+   "reference_of_record_ruled": "family",
    "role": "kept by a hold",
    "no_class": false,
    "is_reference": false,
@@ -329,7 +399,11 @@
    "panel_worse": "",
    "runs_complete": true,
    "run_problems": "",
-   "duplicate_of": ""
+   "duplicate_of": "",
+   "reference": "family",
+   "reference_name": "family@flies",
+   "classed": true,
+   "same_runs_as": []
   },
   {
    "name": "fitted-dep0.01-a500t@flies",
@@ -342,6 +416,7 @@
    "record_found": true,
    "cls": "strength at another view's cost",
    "reference_of_record": "family",
+   "reference_of_record_ruled": "family",
    "role": "pays",
    "no_class": false,
    "is_reference": false,
@@ -352,7 +427,11 @@
    "panel_worse": "mixtures/cmix/on; validation2/validation2/on; apl16/apl16/on",
    "runs_complete": true,
    "run_problems": "",
-   "duplicate_of": ""
+   "duplicate_of": "",
+   "reference": "family",
+   "reference_name": "family@flies",
+   "classed": true,
+   "same_runs_as": []
   },
   {
    "name": "BK-a3141-g1-dep0.01@flies",
@@ -365,6 +444,7 @@
    "record_found": true,
    "cls": "megamat only",
    "reference_of_record": "family",
+   "reference_of_record_ruled": "family",
    "role": "pays",
    "no_class": false,
    "is_reference": false,
@@ -375,7 +455,11 @@
    "panel_worse": "validation2/validation2/on; mixtures/cmix/on; apl16/apl16/on",
    "runs_complete": true,
    "run_problems": "",
-   "duplicate_of": ""
+   "duplicate_of": "",
+   "reference": "family",
+   "reference_name": "family@flies",
+   "classed": true,
+   "same_runs_as": []
   },
   {
    "name": "BK-a3141-g1-dep0.03@flies",
@@ -388,6 +472,7 @@
    "record_found": true,
    "cls": "megamat only",
    "reference_of_record": "family",
+   "reference_of_record_ruled": "family",
    "role": "pays",
    "no_class": false,
    "is_reference": false,
@@ -398,7 +483,11 @@
    "panel_worse": "mixtures/cmix/on",
    "runs_complete": true,
    "run_problems": "",
-   "duplicate_of": ""
+   "duplicate_of": "",
+   "reference": "family",
+   "reference_name": "family@flies",
+   "classed": true,
+   "same_runs_as": []
   },
   {
    "name": "BK-a3141-g1-a500t@flies",
@@ -411,6 +500,7 @@
    "record_found": true,
    "cls": "megamat only",
    "reference_of_record": "family",
+   "reference_of_record_ruled": "family",
    "role": "pays",
    "no_class": false,
    "is_reference": false,
@@ -421,7 +511,11 @@
    "panel_worse": "validation2/validation2/on; mixtures/cmix/on; apl16/apl16/on; apl16/apl16/off",
    "runs_complete": true,
    "run_problems": "",
-   "duplicate_of": ""
+   "duplicate_of": "",
+   "reference": "family",
+   "reference_name": "family@flies",
+   "classed": true,
+   "same_runs_as": []
   },
   {
    "name": "family@0.5s",
@@ -434,6 +528,7 @@
    "record_found": false,
    "cls": null,
    "reference_of_record": null,
+   "reference_of_record_ruled": "family",
    "role": null,
    "no_class": false,
    "is_reference": true,
@@ -444,7 +539,11 @@
    "panel_worse": "",
    "runs_complete": true,
    "run_problems": "",
-   "duplicate_of": ""
+   "duplicate_of": "",
+   "reference": "family",
+   "reference_name": "family@0.5s",
+   "classed": false,
+   "same_runs_as": []
   },
   {
    "name": "fitted@0.5s",
@@ -457,6 +556,7 @@
    "record_found": true,
    "cls": "holds",
    "reference_of_record": "family",
+   "reference_of_record_ruled": "family",
    "role": "kept by a hold",
    "no_class": false,
    "is_reference": true,
@@ -467,7 +567,11 @@
    "panel_worse": "",
    "runs_complete": true,
    "run_problems": "",
-   "duplicate_of": ""
+   "duplicate_of": "",
+   "reference": "family",
+   "reference_name": "family@0.5s",
+   "classed": true,
+   "same_runs_as": []
   },
   {
    "name": "F_inhadd3141@0.5s",
@@ -480,6 +584,7 @@
    "record_found": true,
    "cls": "one stage at another's cost",
    "reference_of_record": "family",
+   "reference_of_record_ruled": "family",
    "role": "pays",
    "no_class": false,
    "is_reference": false,
@@ -490,7 +595,17 @@
    "panel_worse": "validation2/validation2/on; mixtures/cmix/on; apl16/apl16/on",
    "runs_complete": true,
    "run_problems": "",
-   "duplicate_of": ""
+   "duplicate_of": "",
+   "reference": "family",
+   "reference_name": "family@0.5s",
+   "classed": true,
+   "same_runs_as": [
+    {
+     "name": "F-a3141-g1@0.5s",
+     "record": "E174:classes/F_a3141_g1",
+     "cls": "one stage at another's cost"
+    }
+   ]
   },
   {
    "name": "B_inhadd314@0.5s",
@@ -503,6 +618,7 @@
    "record_found": true,
    "cls": "megamat only",
    "reference_of_record": "family",
+   "reference_of_record_ruled": "family",
    "role": "pays",
    "no_class": false,
    "is_reference": false,
@@ -513,7 +629,11 @@
    "panel_worse": "mixtures/cmix/on",
    "runs_complete": true,
    "run_problems": "",
-   "duplicate_of": ""
+   "duplicate_of": "",
+   "reference": "family",
+   "reference_name": "family@0.5s",
+   "classed": true,
+   "same_runs_as": []
   },
   {
    "name": "A0_inhadd314@0.5s",
@@ -526,6 +646,7 @@
    "record_found": true,
    "cls": "megamat only",
    "reference_of_record": "family",
+   "reference_of_record_ruled": "family",
    "role": "pays",
    "no_class": false,
    "is_reference": false,
@@ -536,7 +657,11 @@
    "panel_worse": "mixtures/cmix/on",
    "runs_complete": true,
    "run_problems": "",
-   "duplicate_of": ""
+   "duplicate_of": "",
+   "reference": "family",
+   "reference_name": "family@0.5s",
+   "classed": true,
+   "same_runs_as": []
   },
   {
    "name": "BK_a1000_g1@0.5s",
@@ -549,6 +674,7 @@
    "record_found": true,
    "cls": "holds",
    "reference_of_record": "family",
+   "reference_of_record_ruled": "family",
    "role": "kept by a hold",
    "no_class": false,
    "is_reference": false,
@@ -559,7 +685,11 @@
    "panel_worse": "",
    "runs_complete": true,
    "run_problems": "",
-   "duplicate_of": ""
+   "duplicate_of": "",
+   "reference": "family",
+   "reference_name": "family@0.5s",
+   "classed": true,
+   "same_runs_as": []
   },
   {
    "name": "calyx1000-dep0.01@0.5s",
@@ -572,6 +702,7 @@
    "record_found": true,
    "cls": "megamat only",
    "reference_of_record": "family",
+   "reference_of_record_ruled": "family",
    "role": "pays",
    "no_class": false,
    "is_reference": false,
@@ -582,7 +713,11 @@
    "panel_worse": "validation2/validation2/on; mixtures/cmix/on; apl16/apl16/on",
    "runs_complete": true,
    "run_problems": "",
-   "duplicate_of": ""
+   "duplicate_of": "",
+   "reference": "family",
+   "reference_name": "family@0.5s",
+   "classed": true,
+   "same_runs_as": []
   },
   {
    "name": "calyx1000-dep0.03@0.5s",
@@ -595,6 +730,7 @@
    "record_found": true,
    "cls": "megamat only",
    "reference_of_record": "family",
+   "reference_of_record_ruled": "family",
    "role": "pays",
    "no_class": false,
    "is_reference": false,
@@ -605,7 +741,11 @@
    "panel_worse": "validation2/validation2/on; mixtures/cmix/on",
    "runs_complete": true,
    "run_problems": "",
-   "duplicate_of": ""
+   "duplicate_of": "",
+   "reference": "family",
+   "reference_name": "family@0.5s",
+   "classed": true,
+   "same_runs_as": []
   },
   {
    "name": "fitted-dep0.01-ceil3@0.5s",
@@ -618,6 +758,7 @@
    "record_found": true,
    "cls": "holds",
    "reference_of_record": "family",
+   "reference_of_record_ruled": "family",
    "role": "kept by a hold",
    "no_class": false,
    "is_reference": false,
@@ -628,7 +769,11 @@
    "panel_worse": "",
    "runs_complete": true,
    "run_problems": "",
-   "duplicate_of": ""
+   "duplicate_of": "",
+   "reference": "family",
+   "reference_name": "family@0.5s",
+   "classed": true,
+   "same_runs_as": []
   },
   {
    "name": "A1-E190f-aplbouton-s2-free-x0p5@0.5s",
@@ -641,6 +786,7 @@
    "record_found": true,
    "cls": "pair of record (B at A1)",
    "reference_of_record": "the pair at its base",
+   "reference_of_record_ruled": "fitted",
    "role": "near-tie",
    "no_class": false,
    "is_reference": false,
@@ -651,53 +797,11 @@
    "panel_worse": "",
    "runs_complete": true,
    "run_problems": "",
-   "duplicate_of": ""
-  },
-  {
-   "name": "F-E190f-aplbouton-s2-free-x0p5@0.5s",
-   "pulse": "half",
-   "source": "E192",
-   "arm": "F-E190f-aplbouton-s2-free-x0p5",
-   "loader": "E192",
-   "group": "E192's pairs",
-   "record": "E192:B at F",
-   "record_found": true,
-   "cls": "pair of record (B at F)",
-   "reference_of_record": "the pair at its base",
-   "role": "near-tie",
-   "no_class": false,
-   "is_reference": false,
-   "cmix_in_panel_worse": false,
-   "cmix_near_ties": "B at F: mixtures/cmix/on lower",
-   "cmix_read_of_record": false,
-   "cmix_worse_of_record": null,
-   "panel_worse": "",
-   "runs_complete": true,
-   "run_problems": "",
-   "duplicate_of": ""
-  },
-  {
-   "name": "A1-E190f-joint-s3-free-x0p5@0.5s",
-   "pulse": "half",
-   "source": "E192",
-   "arm": "A1-E190f-joint-s3-free-x0p5",
-   "loader": "E192",
-   "group": "E192's pairs",
-   "record": "E192:J at A1",
-   "record_found": true,
-   "cls": "pair of record (J at A1)",
-   "reference_of_record": "the pair at its base",
-   "role": "near-tie",
-   "no_class": false,
-   "is_reference": false,
-   "cmix_in_panel_worse": false,
-   "cmix_near_ties": "J at A1: mixtures/cmix/on lower",
-   "cmix_read_of_record": false,
-   "cmix_worse_of_record": null,
-   "panel_worse": "",
-   "runs_complete": true,
-   "run_problems": "",
-   "duplicate_of": ""
+   "duplicate_of": "",
+   "reference": "fitted",
+   "reference_name": "fitted@0.5s",
+   "classed": true,
+   "same_runs_as": []
   },
   {
    "name": "F-E193f-Pb-s1-free-x2@0.5s",
@@ -710,6 +814,7 @@
    "record_found": true,
    "cls": "does not improve",
    "reference_of_record": "the family",
+   "reference_of_record_ruled": "family",
    "role": "pays",
    "no_class": false,
    "is_reference": false,
@@ -720,7 +825,11 @@
    "panel_worse": "mixtures/cmix/on; mixtures/cmix/on",
    "runs_complete": true,
    "run_problems": "",
-   "duplicate_of": ""
+   "duplicate_of": "",
+   "reference": "family",
+   "reference_name": "family@0.5s",
+   "classed": true,
+   "same_runs_as": []
   },
   {
    "name": "F-E193f-Pbk-s2-free-x0p5@0.5s",
@@ -733,6 +842,7 @@
    "record_found": true,
    "cls": "strength at another view's cost",
    "reference_of_record": "the family",
+   "reference_of_record_ruled": "family",
    "role": "near-tie",
    "no_class": false,
    "is_reference": false,
@@ -743,7 +853,11 @@
    "panel_worse": "",
    "runs_complete": true,
    "run_problems": "",
-   "duplicate_of": ""
+   "duplicate_of": "",
+   "reference": "family",
+   "reference_name": "family@0.5s",
+   "classed": true,
+   "same_runs_as": []
   },
   {
    "name": "F-E193f-Pbk-s1-ridge-x2@0.5s",
@@ -756,6 +870,7 @@
    "record_found": true,
    "cls": "strength at another view's cost",
    "reference_of_record": "the family",
+   "reference_of_record_ruled": "family",
    "role": "pays",
    "no_class": false,
    "is_reference": false,
@@ -766,7 +881,11 @@
    "panel_worse": "mixtures/cmix/on; mixtures/cmix/on",
    "runs_complete": true,
    "run_problems": "",
-   "duplicate_of": ""
+   "duplicate_of": "",
+   "reference": "family",
+   "reference_name": "family@0.5s",
+   "classed": true,
+   "same_runs_as": []
   },
   {
    "name": "A1-E193f-Pb-s1-free-x2@0.5s",
@@ -779,6 +898,7 @@
    "record_found": true,
    "cls": "does not improve",
    "reference_of_record": "the fitted model",
+   "reference_of_record_ruled": "fitted",
    "role": "near-tie",
    "no_class": false,
    "is_reference": false,
@@ -789,7 +909,11 @@
    "panel_worse": "",
    "runs_complete": true,
    "run_problems": "",
-   "duplicate_of": ""
+   "duplicate_of": "",
+   "reference": "fitted",
+   "reference_name": "fitted@0.5s",
+   "classed": true,
+   "same_runs_as": []
   },
   {
    "name": "A1-Sb@0.5s",
@@ -802,6 +926,7 @@
    "record_found": true,
    "cls": "stands in",
    "reference_of_record": "A1-base",
+   "reference_of_record_ruled": "fitted",
    "role": "pays",
    "no_class": false,
    "is_reference": false,
@@ -812,9 +937,42 @@
    "panel_worse": "mixtures/cmix/on",
    "runs_complete": true,
    "run_problems": "",
-   "duplicate_of": ""
+   "duplicate_of": "",
+   "reference": "fitted",
+   "reference_name": "fitted@0.5s",
+   "classed": true,
+   "same_runs_as": []
   }
  ],
+ "n_settings": 29,
+ "n_classed": 26,
+ "within_limit": true,
+ "unclassed": [
+  "family@flies",
+  "fitted@flies",
+  "family@0.5s"
+ ],
+ "read_against_the_fitted_model": [
+  "calyx1000-a500t@flies",
+  "calyx1000-kk0-a500t@flies",
+  "A1-E190f-aplbouton-s2-free-x0p5@0.5s",
+  "A1-E193f-Pb-s1-free-x2@0.5s",
+  "A1-Sb@0.5s"
+ ],
+ "not_read": {
+  "experiments": [
+   "E141",
+   "E142",
+   "E144",
+   "E145",
+   "E149",
+   "E161",
+   "E163",
+   "E167",
+   "E171"
+  ],
+  "words": "the settings of E141, E142, E144, E145, E149, E161, E163, E167 and E171 whose classes name the control mixtures (the scope survey); (a) and (h) say 'among the settings read'"
+ },
  "settings_at_3141": [
   "BK-a3141-g1@flies",
   "BK-a3141-g1-dep0.01@flies",
@@ -822,14 +980,23 @@
   "BK-a3141-g1-a500t@flies"
  ],
  "filter_counts": {
-  "settings_filter (i), the draft": {
-   "n": 31,
-   "within_limit": false,
+  "as ruled: settings_filter (i), near_tie_direction (ii) (near-ties 'worse' only)": {
+   "n": 29,
+   "within_limit": true,
    "adds": [],
    "removes": []
   },
+  "the draft: settings_filter (i), near_tie_direction (i)": {
+   "n": 31,
+   "within_limit": false,
+   "adds": [
+    "F-E190f-aplbouton-s2-free-x0p5@0.5s",
+    "A1-E190f-joint-s3-free-x0p5@0.5s"
+   ],
+   "removes": []
+  },
   "settings_filter (ii): 'no class' kept": {
-   "n": 35,
+   "n": 33,
    "within_limit": false,
    "adds": [
     "A0@0.5s",
@@ -840,30 +1007,6 @@
    "removes": []
   },
   "settings_filter (iii): only classes the panels decide": {
-   "n": 23,
-   "within_limit": true,
-   "adds": [],
-   "removes": [
-    "BK-a3141-g1@flies",
-    "fitted-dep0.02@flies",
-    "fitted-dep0.01-a500t@flies",
-    "F_inhadd3141@0.5s",
-    "F-E193f-Pb-s1-free-x2@0.5s",
-    "F-E193f-Pbk-s2-free-x0p5@0.5s",
-    "F-E193f-Pbk-s1-ridge-x2@0.5s",
-    "A1-E193f-Pb-s1-free-x2@0.5s"
-   ]
-  },
-  "near_tie_direction (ii): near-ties 'worse' only": {
-   "n": 29,
-   "within_limit": true,
-   "adds": [],
-   "removes": [
-    "F-E190f-aplbouton-s2-free-x0p5@0.5s",
-    "A1-E190f-joint-s3-free-x0p5@0.5s"
-   ]
-  },
-  "(iii) and near_tie_direction (ii)": {
    "n": 21,
    "within_limit": true,
    "adds": [],
@@ -872,8 +1015,6 @@
     "fitted-dep0.02@flies",
     "fitted-dep0.01-a500t@flies",
     "F_inhadd3141@0.5s",
-    "F-E190f-aplbouton-s2-free-x0p5@0.5s",
-    "A1-E190f-joint-s3-free-x0p5@0.5s",
     "F-E193f-Pb-s1-free-x2@0.5s",
     "F-E193f-Pbk-s2-free-x0p5@0.5s",
     "F-E193f-Pbk-s1-ridge-x2@0.5s",
@@ -881,8 +1022,6 @@
    ]
   }
  },
- "n_settings": 31,
- "within_limit": false,
  "scope_survey": [
   {
    "experiment": "E136_stage_population_fit",
@@ -1239,6 +1378,7 @@
  "readings": [
   "as_uploaded",
   "components_first_block",
+  "as_uploaded_noise",
   "first_presentations",
   "components_second_block",
   "components_both_blocks"
@@ -1246,12 +1386,31 @@
  "reading_units": {
   "as_uploaded": "z",
   "components_first_block": "noise",
+  "as_uploaded_noise": "z",
   "first_presentations": "noise",
   "components_second_block": "noise",
   "components_both_blocks": "noise"
  },
+ "e137_names": {
+  "as_uploaded": "as_uploaded",
+  "components_first_block": "components_first_block",
+  "as_uploaded_noise": "as_uploaded",
+  "first_presentations": "first_presentations",
+  "components_second_block": "components_second_block",
+  "components_both_blocks": "components_both_blocks"
+ },
  "reading_of_record": "as_uploaded",
  "reading_megamat": "components_first_block",
+ "readings_beside": [
+  "as_uploaded_noise",
+  "first_presentations",
+  "components_second_block",
+  "components_both_blocks"
+ ],
+ "guard_readings": [
+  "as_uploaded",
+  "components_first_block"
+ ],
  "t_wirings": [
   "P3",
   "P4",
@@ -1273,10 +1432,12 @@
  ],
  "thresholds": {
   "class_share": 0.8,
+  "at_threshold": 0.025,
   "order_level": 0.8,
   "identity_tol": 0.0005,
   "e201_share_tol": 0.005,
   "e137_tol": 0.0005,
+  "spread_tol": 0.0005,
   "max_settings": 30
  },
  "seeds": {
@@ -1291,7 +1452,17 @@
   ]
  },
  "step_i": {
-  "e181_e198": "every setting of E181 and E198 read on the control mixtures: its error per wiring from their score_panels.csv within IDENTITY_TOL",
+  "tiers": {
+   "1": "the entry's identities: a failure is (z)",
+   "2": "added identities: a failure stops before part M for a planner's ruling, no letter",
+   "3": "soft: a setting that fails is listed and not classed; (a) is then not given"
+  },
+  "stop_rule": "step I in three tiers (the rulings, section 6): tier 1, the entry's (E181's and E198's errors on every wiring within IDENTITY_TOL with the two spreads of record within SPREAD_TOL; E201's three shares within E201_SHARE_TOL; E137's family values, both groups, first and second block, every wiring, within E137_TOL): a failure is outcome (z), and it stops; tier 2, added (E137's reader as uploaded without noise against the record's path at both pulses; E137's as-uploaded family values with noise, both groups, every wiring; the second-block errors of fitted@0.5s, F_inhadd3141, B_inhadd314, A0_inhadd314 and BK_a1000_g1 against E136's, E139's and E174's score_panels_e137.csv), each within 0.0005: a failure stops before part M for a planner's ruling, with no letter; tier 3, soft (every other classed setting's as-uploaded change against its reference of record returns its class file's within 0.0005): a setting that fails is listed and not classed, and (a) is then not given",
+  "e181_e198": "every setting of E181 and E198 read on the control mixtures: its error per wiring from their score_panels.csv within IDENTITY_TOL (tier 1)",
+  "spreads_of_record": {
+   "flies": 0.027366916125372346,
+   "half": 0.02715752732647803
+  },
   "e201_shares": {
    "BK-a3141-g1-dep0.01@flies": 0.945,
    "BK-a3141-g1-dep0.03@flies": 0.872,
@@ -1301,19 +1472,42 @@
    "components_first_block": 0.45,
    "components_second_block": 0.32
   },
-  "stop_rule": "step I: if E181's and E198's control-mixture errors do not return within IDENTITY_TOL on every wiring, or E201's three shares within E201_SHARE_TOL, or E137's family values in megamat's units within E137_TOL, outcome (z), and it stops"
+  "second_block_of_record": {
+   "fitted@0.5s": [
+    "E136_stage_population_fit",
+    "A1"
+   ],
+   "F_inhadd3141@0.5s": [
+    "E139_normalization_ladder",
+    "F_inhadd3141"
+   ],
+   "B_inhadd314@0.5s": [
+    "E139_normalization_ladder",
+    "B_inhadd314"
+   ],
+   "A0_inhadd314@0.5s": [
+    "E139_normalization_ladder",
+    "A0_inhadd314"
+   ],
+   "BK_a1000_g1@0.5s": [
+    "E174_pn_gain_ladder",
+    "BK_a1000_g1"
+   ]
+  },
+  "tier3": "every other classed setting's as-uploaded change against its reference of record returns its class file's within IDENTITY_TOL (E136-style records on T; E193's and E195's on the eight; E192's from its writeup_panels.csv, its class file holding none)"
  },
  "outcomes": {
-  "z": "An identity fails (1 in 12). It stops.",
-  "a": "The guard returns: every class the control mixtures decide returns in megamat's units, and the two units order the settings alike (1 in 2).",
-  "b": "The largest fall's class turns: in megamat's units the control mixtures do not pay at the depletion at 0.03 at the cell (1 in 6).",
-  "c": "Neither: near-ties, or the units order the settings differently (1 in 4).",
-  "d": "One stimulus's entries carry the depletion at 0.03's cost (1 in 2).",
+  "z": "An identity of the entry fails (1 in 12). It stops.",
+  "a": "The guard returns among the settings read (1 in 4): each of the 26 classes is \"returns\" or \"not worse under either reading\", and the two units order the settings alike at each pulse.",
+  "b": "The largest fall's class turns (1 in 6): at the depletion at 0.03 at the cell the control mixtures are worse as uploaded and not above the family's in megamat's units. Written \"firm\" on 0.8 or more of the resamples, \"at the threshold\" within 0.025 of it, else \"not firm\".",
+  "c": "Neither (1 in 2).",
+  "d": "One stimulus's entries carry the depletion at 0.03's cost (1 in 3): put at the family's values, they take its change on T within the spread, as uploaded.",
   "e": "At the depletion at 0.01 or at accommodation the control mixtures' cost turns (1 in 3).",
-  "f": "Their cost at the APL16 somata does not return on the 13 matched odors (1 in 5).",
-  "g": "Their cost at validation2 does not return on sets i and j (1 in 3).",
-  "h": "Another class of record since the stage fit turns (1 in 3)."
+  "f": "Their cost at the APL16 somata does not return on the 13 matched odors (1 in 5), on the 13 odors scored; the curve of record is set on all 16.",
+  "g": "Their cost at validation2 returns on neither set i nor set j (1 in 4).",
+  "h": "Another class among the settings read turns, or pays in megamat's units only (1 in 2): any classed setting but the three of (b) and (e), the cell at 3141 included."
  },
+ "with_b": "With (b): to Tom and Yang as the entry says, with the as-uploaded reading with trial noise beside it. \"Keeps every panel\" only where the depletion at 0.03 is not worse on the 13 matched odors, on sets i and j, and on the every-view error in megamat's units. A (b) that is not firm goes as a near-tie.",
  "outcome_order": [
   "z",
   "a",
@@ -1357,7 +1551,9 @@
     "(iii) the flies' pulses only (E175 to E178, E181, E198) with the references at both pulses: the classes megamat's bar at the flies' pulses rests on"
    ],
    "draft": "(i)",
-   "means": "(ii) reads the guard for every class of record since the stage fit; (i) for the line the entry names; (iii) for the classes E198, E201 and E202 rest on"
+   "means": "(ii) reads the guard for every class of record since the stage fit; (i) for the line the entry names; (iii) for the classes E198, E201 and E202 rest on",
+   "ruling": "(i), with the outcomes worded to it (changes the entry)",
+   "ruling_text": "The entry's limit and its own list fix the scope, and its question is the line megamat's bar at the flies' pulses rests on. The experiments left out are at 0.5 s and off that line. Lock: a `not_read` list (E141, E142, E144, E145, E149, E161, E163, E167, E171, from the scope survey); (a) and (h) say \"among the settings read\"."
   },
   {
    "id": "settings_limit",
@@ -1368,7 +1564,9 @@
     "(iii) drop the classes the panels do not decide first (settings_filter (iii))"
    ],
    "draft": "(i)",
-   "means": "the settings read in part M; no error is read before the ruling"
+   "means": "the settings read in part M; no error is read before the ruling",
+   "ruling": "(i)",
+   "ruling_text": "30 counts the references. Rulings 3 and 5 give 29, so no further rule is needed."
   },
   {
    "id": "settings_filter",
@@ -1379,7 +1577,9 @@
     "(iii) only classes the control mixtures decide (would change if their worse / not worse flipped): 'megamat only' with them among the panels worse, 'holds' and 'stands in', E176's 'does not stand in' with them among its reasons; E178's cell, E181's two at 'strength at another view's cost' and E139's F_inhadd3141 leave"
    ],
    "draft": "(i)",
-   "means": "(i) and (iii) differ only in the classes the control mixtures do not decide (another stage or view pays first): (i) reads whether they would still pay there, (iii) reads only classes that turn on them; the entry's list 'E176, E177, E178, E181, E192, E193, E195 and E198 among them' names E178, whose cell is 'one stage at another's cost', which (iii) leaves out"
+   "means": "(i) and (iii) differ only in the classes the control mixtures do not decide (another stage or view pays first): (i) reads whether they would still pay there, (iii) reads only classes that turn on them; the entry's list 'E176, E177, E178, E181, E192, E193, E195 and E198 among them' names E178, whose cell is 'one stage at another's cost', which (iii) leaves out",
+   "ruling": "(i)",
+   "ruling_text": "The entry's Definitions name paying, near-ties and holds, and list E178 and E193, which (iii) drops. A \"no class\" record has no class to return. Settings with the same runs are read once, and the row names both records (E139's F_inhadd3141 and E174's F_a3141_g1)."
   },
   {
    "id": "since_the_stage_fit",
@@ -1389,7 +1589,9 @@
     "(ii) no: only experiments after E136"
    ],
    "draft": "(i)",
-   "means": "the same settings under settings_filter (i); under (ii) of that point, A0, A2, A4 leave"
+   "means": "the same settings under settings_filter (i); under (ii) of that point, A0, A2, A4 leave",
+   "ruling": "(i)",
+   "ruling_text": "The stage fit is the first of \"since\", and its A1 is the fitted model."
   },
   {
    "id": "near_tie_direction",
@@ -1399,7 +1601,9 @@
     "(ii) only a near-tie towards 'worse' is"
    ],
    "draft": "(i)",
-   "means": "(ii) removes E192's 'B at F' and 'J at A1' from the settings"
+   "means": "(ii) removes E192's 'B at F' and 'J at A1' from the settings",
+   "ruling": "(ii) (differs; changes the entry)",
+   "ruling_text": "The entry asks what costs rest on. A near-tie of record that names the control mixtures \"lower\" names no cost and keeps no hold, so nothing there can return or turn. E192's \"B at F\" and \"J at A1\" leave; \"B at A1\" stays."
   },
   {
    "id": "model_side_of_record",
@@ -1410,7 +1614,9 @@
     "(iii) every reading without trial noise (E137's no-noise rows: 0.44 and 0.31 for the family)"
    ],
    "draft": "(i)",
-   "means": "(i) compares a no-noise record with noised readings in megamat's units; (iii) is like for like in noise but leaves E137's quoted values; E137's rows say the noise moves the family by 0.01 to 0.06"
+   "means": "(i) compares a no-noise record with noised readings in megamat's units; (iii) is like for like in noise but leaves E137's quoted values; E137's rows say the noise moves the family by 0.01 to 0.06",
+   "ruling": "(i), with one reading beside (changes the entry)",
+   "ruling_text": "The reading of record must be the record's own for \"returns\" to mean anything. Megamat's footing has the flies' trial noise on the model (the main goal's like for like; E137's 0.45 and 0.32 have it). The two readings then differ in units, criterion and noise at once. So add `as_uploaded_noise`: E137's own as-uploaded reading (session z, with the trial noise), beside, in no class and no letter. Every turn or near-tie is stated with it. Where it is already not worse, the noise carries the difference and not the units."
   },
   {
    "id": "pulse_3s",
@@ -1420,7 +1626,9 @@
     "(ii) the somata through E82's indicator kernel over the flies' soma window (E175's kernel view, beside in E175, in no class)"
    ],
    "draft": "(i)",
-   "means": "(ii) would read the saved spike times, which only some settings saved"
+   "means": "(ii) would read the saved spike times, which only some settings saved",
+   "ruling": "(i), with an identity (changes the entry's step I)",
+   "ruling_text": "The entry names spike counts. The reader is unchecked on 3 s runs, so step I adds: E137's reader under \"as_uploaded\" in z without trial noise returns the record path's errors, for every setting the first identity reads, on every wiring within 0.0005. At 0.5 s E137 found this to 4.4e-16."
   },
   {
    "id": "resamples",
@@ -1430,7 +1638,9 @@
     "(ii) new draws per reading"
    ],
    "draft": "(i)",
-   "means": "(ii) would not return E201's shares in step I"
+   "means": "(ii) would not return E201's shares in step I",
+   "ruling": "(i)",
+   "ruling_text": "E201's shares need them, and the same draws pair the readings."
   },
   {
    "id": "share_wirings",
@@ -1440,7 +1650,9 @@
     "(ii) on T only, as E201"
    ],
    "draft": "(i)",
-   "means": "(i) is the entry's 'on T and on the eight wirings' on every resample; (ii) is E201's"
+   "means": "(i) is the entry's 'on T and on the eight wirings' on every resample; (ii) is E201's",
+   "ruling": "(i)",
+   "ruling_text": "It is the entry's \"worse\" on every resample; E201's share on T goes beside."
   },
   {
    "id": "spreads",
@@ -1450,7 +1662,9 @@
     "(ii) the spread recomputed on each resample"
    ],
    "draft": "(i)",
-   "means": "(ii) moves the bar with the draw"
+   "means": "(ii) moves the bar with the draw",
+   "ruling": "(i), made precise",
+   "ruling_text": "Step I checks the two as-uploaded spreads against E181's of record (0.0274 at the flies' pulses, 0.0272 at 0.5 s) within 0.0005. The family's spread also serves the five settings read against the fitted model, as their records do."
   },
   {
    "id": "near_tie_on_t",
@@ -1460,7 +1674,9 @@
     "(ii) per wiring: worse on 6 of 8 wirings (E137's INSIDE_MIN_WIRINGS) and on 3 of 4 of T"
    ],
    "draft": "(i)",
-   "means": "(ii) counts wirings; (i) is the classes' compare of record"
+   "means": "(ii) counts wirings; (i) is the classes' compare of record",
+   "ruling": "(i)",
+   "ruling_text": "It is the record's own compare."
   },
   {
    "id": "holds_turn",
@@ -1470,7 +1686,9 @@
     "(ii) mirror the entry: turns where worse in megamat's units, a near-tie where above the family's there but within the spread, returns where not above"
    ],
    "draft": "(i)",
-   "means": "(ii) adds near-ties for holds with a small cost in megamat's units"
+   "means": "(ii) adds near-ties for holds with a small cost in megamat's units",
+   "ruling": "(i)",
+   "ruling_text": "It is the record's rule applied in megamat's units: a hold of record is any cost within the spread. Three of the five holds already lie 0.028 to 0.031 above the family on the eight wirings as uploaded (0.012 to 0.018 on T; spread 0.027), so (ii) would make them near-ties by construction."
   },
   {
    "id": "reference_class",
@@ -1480,7 +1698,9 @@
     "(ii) each setting against its class of record's own reference"
    ],
    "draft": "(i)",
-   "means": "(ii) reads E176's, E192's, E193's and E195's records like for like"
+   "means": "(ii) reads E176's, E192's, E193's and E195's records like for like",
+   "ruling": "(ii) (differs; changes the entry's \"worse\")",
+   "ruling_text": "A class of record returns only if its own comparison is read again. Five settings were classed against the fitted model: threshold accommodation's two (E176), E192's \"B at A1\", E193's point at the fitted model and E195's A1-Sb. Their reference is the fitted model at the same pulse, which the lock already holds: E192's and E195's \"A1-base\" on a panel is E136's saved A1 read. The other 21 keep the family. The change from the family stays beside for every setting, and the order statistic uses it."
   },
   {
    "id": "guard_view",
@@ -1490,7 +1710,9 @@
     "(ii) the guard beside, under each reading, in no class"
    ],
    "draft": "(i)",
-   "means": "the classes of record count a panel worse when either error is; (i) reads strength only"
+   "means": "the classes of record count a panel worse when either error is; (i) reads strength only",
+   "ruling": "(ii), limited (differs)",
+   "ruling_text": "E136's classify counts a panel worse when either error is, so \"(b) keeps every panel\" cannot be said on strength alone. Read the every-view error under the reading of record and in megamat's units, with its own spread, beside, in no class and no letter. Of record its spread at this panel is 0.204, and E137 found its sharing part made by the units (3.15 in session z against 1.74). A (b), (e) or (h) statement names it."
   },
   {
    "id": "order_statistic",
@@ -1501,7 +1723,9 @@
     "(iii) the changes over the eight wirings"
    ],
    "draft": "(i)",
-   "means": "(ii) needs both pulses alike; the 0.5 s settings outnumber the 3 s ones"
+   "means": "(ii) needs both pulses alike; the 0.5 s settings outnumber the 3 s ones",
+   "ruling": "(ii) (differs; changes the entry)",
+   "ruling_text": "Per pulse, each at 0.8: the pulse is Tom's and Yang's, and a pooled rho ranks changes from two families together. It is read over every setting but the family (13 and 14 settings), on the mean change over T from the family. (a) needs both pulses. The pooled rho and the eight wirings' go beside."
   },
   {
    "id": "e137_identity",
@@ -1511,7 +1735,9 @@
     "(ii) the means only, against the quoted 0.45 and 0.32 within 0.005"
    ],
    "draft": "(i)",
-   "means": "(i) checks every wiring of both groups"
+   "means": "(i) checks every wiring of both groups",
+   "ruling": "(i)",
+   "ruling_text": "Every wiring of both groups."
   },
   {
    "id": "leads_arithmetic",
@@ -1521,7 +1747,9 @@
     "(ii) the entries' shares of the squared error instead of falls"
    ],
    "draft": "(i)",
-   "means": "(i) gives falls in one-fly units comparable with the spread"
+   "means": "(i) gives falls in one-fly units comparable with the spread",
+   "ruling": "(i)",
+   "ruling_text": "with each stimulus's entries put at the values of the setting's reference of record (ruling 13)."
   },
   {
    "id": "outcome_d",
@@ -1531,7 +1759,9 @@
     "(ii) one stimulus carrying more than half the change"
    ],
    "draft": "(i)",
-   "means": "(ii) is a share (rule 4 calls shares leads either way)"
+   "means": "(ii) is a share (rule 4 calls shares leads either way)",
+   "ruling": "(i)",
+   "ruling_text": "It is in one-fly units against the spread; a share would be a second lead of the same thing."
   },
   {
    "id": "other_readings_beside",
@@ -1541,7 +1771,9 @@
     "(ii) (c) also where a reading beside turns a class"
    ],
    "draft": "(i)",
-   "means": "(ii) makes more near-ties ('more readings make more near-ties', the entry)"
+   "means": "(ii) makes more near-ties ('more readings make more near-ties', the entry)",
+   "ruling": "(i)",
+   "ruling_text": "The entry puts them beside. E136, E139 and E174 already scored their 0.5 s arms against the components' second block, beside."
   },
   {
    "id": "outcome_a_scope",
@@ -1551,7 +1783,9 @@
     "(ii) only the settings that pay against the family as uploaded (worse on T and the eight), and the holds"
    ],
    "draft": "(i)",
-   "means": "under (i) a near-tie of record read against its own base (E192's, E193's) counts only where this read against the family finds it worse; (ii) leaves those out of (a)"
+   "means": "under (i) a near-tie of record read against its own base (E192's, E193's) counts only where this read against the family finds it worse; (ii) leaves those out of (a)",
+   "ruling": "(i), with two changes (changes the entry)",
+   "ruling_text": "The fitted model at 0.5 s is classed: \"holds\" is the stage fit's own class, and the control mixtures keep it. Unclassed: the family at each pulse, and the fitted model at the flies' pulses (no role). A setting not worse as uploaded and worse in megamat's units is \"pays in megamat's units only\", not \"turns\". It blocks (a) and counts in (h), with its direction named."
   },
   {
    "id": "family_at_half",
@@ -1561,7 +1795,9 @@
     "(ii) the family as fitted is the reference at 0.5 s in megamat's units"
    ],
    "draft": "(i)",
-   "means": "(ii) would read 0.5 s's classes against another family than the record's"
+   "means": "(ii) would read 0.5 s's classes against another family than the record's",
+   "ruling": "(i)",
+   "ruling_text": "The held family is the record's reference at 0.5 s. The entry's 0.45 and 0.32 are the family as fitted, and step I checks both groups."
   },
   {
    "id": "parts_a_v_lock",
@@ -1571,8 +1807,33 @@
     "(ii) they may run under the committed draft, the entry naming them beside"
    ],
    "draft": "(i)",
-   "means": "(ii) reads errors under other readings before the open points are ruled"
+   "means": "(ii) reads errors under other readings before the open points are ruled",
+   "ruling": "(i)",
+   "ruling_text": "disco has already made the change (7618c83)."
   }
+ ],
+ "added_rulings": {
+  "firmness": "Letters are given on the classes against all four flies, each stated with its share. (b) is written \"firm\" on 0.8 or more of the resamples, \"at the threshold\" within 0.025 of 0.8 (E182's rule), else \"not firm\". A (b) that is not firm goes to Tom and Yang as a near-tie (rule 5).",
+  "h_scope": "(h) covers every classed setting but the three of (b) and (e). The draft's code left out all four at 3141, so the cell at 3141 (E178) was in no letter.",
+  "g_rule": "(g) needs neither set to return, for a setting worse of record with both sets read. One set returning is a near-tie, listed. The draft's code gave (g) on either set.",
+  "with_b": "\"With (b)\". \"Keeps every panel\" is said only where the depletion at 0.03 is not worse on the 13 matched odors with APL on and off, on sets i and j, and on the every-view error in megamat's units. Otherwise the statement names the panel.",
+  "step_i_tiers": "Step I in three tiers, section 6."
+ },
+ "parts_a_v_choices": {
+  "D1": "stands, with a wording (changes the entry's Realism line): \"Part A scores the APL16 somata on the 13; the curve of record is set on all 16, so paa, euc and -aPine still enter through the curve.\"",
+  "D2": "stands. The same rule on both sides (T and the eight). part_a.json and part_v.json also keep the record's own T-only flag, and the note names any panel where the two differ.",
+  "D3": "stands. The entry names E199's reader.",
+  "D4": "differs. Accommodation under E198's name stands. An arm that differs from the final lock's stops the part: a part reads only what the lock names.",
+  "D5": "stands, moot. Rulings 3 and 5 keep all four settings at 3141 in the lock.",
+  "D6": "stands. A dropped set gives (g) no say for that setting.",
+  "D7": "stands.",
+  "D8": "stands, with D1's sentence in the json and the note.",
+  "part_v_identity": "Added to part V: part A's identity. Its runs, read as of record on validation2, return E181's and E198's errors within 0.0005 on every wiring, or it stops.",
+  "f_g_shares": "(f) and (g) carry no share (no resamples of those flies). They are leads on all the flies."
+ },
+ "in_view": [
+  "the planner's probe, on raw counts and not of record (notes/E203_entry_planner.md: six settings' saved spike counts, E181's score_panels.csv and E137's readings_rates.csv): in session z the control flies' mixtures read 0.39, 0.40 and 0.87 of the panel's mean response rate (at -2, -1 and 0); in megamat's units 0.70, 1.01 and 1.27; the family at the flies' pulses 0.61, 1.27 and 1.49; the depletion at 0.03 differs from the family mostly at 1o3ol: 1.40 against 1.67, where the flies read 1.99 in megamat's units and 2.70 in session z; by that arithmetic the depletion at 0.03 stays further than the family in both units",
+  "the rulings' planner (notes/E203_rulings.md, 'What I read, and what I did not'): read the brief; CLAUDE.md and docs/main_goal.md; the entry and its Status; notes/E203_entry_planner.md and notes/E200_rulings.md; chat.md from 21:00 to 21:51; the draft lock (b20ac90) in full; step 0's settings, candidates and scope survey; E203_guard_readings.py and E203_other_panels.py; E137's reader and the opening of its note; E136's `compare`, `classify` and `score_e137_beside`; the opening of E201's note. Values of record in view, all as uploaded: the control mixtures' errors in E181's and E198's score_panels.csv (means on T and on the eight wirings); their comparisons in E176's, E181's, E193's and E195's class files; E192's letters. The rulings do not rest on them, except ruling 12's reason. Under another reading, the family only: E137's stage table (0.73, 0.62, 0.45, 0.32, 0.34 with their ranges). Labels only, no value: the three score_panels_e137.csv files; for the control mixtures they hold the components' second block alone, so no setting but the family has been read in megamat's units at either pulse. Not checked: nothing was run beyond printing those files; whether E203's loaders return the runs those three files scored, and BK_a1000_g1's as-uploaded change on the eight wirings, are the code subagent's to confirm. E196's, E197's, E201's and E202's ruling notes were not read beyond E202's opening."
  ],
  "holds": [
   "no simulation, no model run, no olfsysm change; nothing fitted, searched or chosen; no class, reading, bar or yardstick of record changes",
@@ -18969,6 +19230,26 @@
    "path": "<queue>/experiments/E201_lock.json",
    "sha256": "56cd0c07227c0affbf44eafc308305fa254bc1304bd619d09fdf658e4f9f5964"
   },
+  "E136_stage_population_fit_measure_strength_score_panels_e137.csv": {
+   "path": "<shared>/results/E136_stage_population_fit/measure_strength/score_panels_e137.csv",
+   "sha256": "17c365437b4a5b8a78cc9d3aba180ebca617893db126d36066a4301d42e17aea"
+  },
+  "E139_normalization_ladder_score_panels_e137.csv": {
+   "path": "<shared>/results/E139_normalization_ladder/score_panels_e137.csv",
+   "sha256": "e86ad090c9f3f990eb7da609c7532cc73b41620a2fbf31999ad315111dc91ccd"
+  },
+  "E174_pn_gain_ladder_score_panels_e137.csv": {
+   "path": "<shared>/results/E174_pn_gain_ladder/score_panels_e137.csv",
+   "sha256": "173550d1207fb32749660af8c4e64bd895cffc86c69adc42c4c0eee8138ec9ec"
+  },
+  "E192_fitted_gains_panels_writeup_panels.csv": {
+   "path": "<shared>/results/E192_fitted_gains_panels/writeup_panels.csv",
+   "sha256": "79197ee9d2d1c91a526131691d9e750c7e5a80567b5bd2c0361f17bebda56b93"
+  },
+  "rulings": {
+   "path": "<shared>/notes/E203_rulings.md",
+   "sha256": "6c43fce9e6b638a2e2844a88199605f4aea1358110f4c51b67356c490b27c810"
+  },
   "note": {
    "path": "<shared>/notes/E203_entry_planner.md",
    "sha256": "26304560732b79f82f97ef7b6197cac401d70caedacf1e8f40d62e136bcae6d3"
@@ -18977,7 +19258,7 @@
  "step0_files": {
   "step0_candidates.csv": {
    "path": "<shared>/results/E203_guard_readings/step0_candidates.csv",
-   "sha256": "8de3503f1e24522712e7abc3d1828d2f00d68ddf19975f574f8643fecbf207a5"
+   "sha256": "d2d31ff4ba5f78a6c839ef3ce1d88cfb740e0206aeed5a4cbf1ea1de4b0d7d40"
   },
   "step0_inventory.csv": {
    "path": "<shared>/results/E203_guard_readings/step0_inventory.csv",
@@ -18985,11 +19266,11 @@
   },
   "step0_settings.csv": {
    "path": "<shared>/results/E203_guard_readings/step0_settings.csv",
-   "sha256": "52571953d5f2345bbe8ec6191049a3c54766a047c86dedff82ed237c6791c8f3"
+   "sha256": "ef06570ab6b68e532910bea7c5678c19556ed34b7481c4495df3cd34829c8bbf"
   },
   "step0.json": {
    "path": "<shared>/results/E203_guard_readings/step0.json",
-   "sha256": "0f3deedea897f6bb7112545ccb76347540d8d86d681a84d7d691d4e760ce2f3d"
+   "sha256": "f7c6a47f2ba23bd02e4751729631ada18efe61695c130a5f07d0251fe4a0cd75"
   },
   "step0_scope_survey.csv": {
    "path": "<shared>/results/E203_guard_readings/step0_scope_survey.csv",
@@ -18999,7 +19280,7 @@
  "code_files": {
   "experiments/E203_guard_readings.py": {
    "path": "<queue>/experiments/E203_guard_readings.py",
-   "sha256": "d3445ba4c97c640d71b60dcbd65c61f6eab914510a403f5d24114b7d5f414eab"
+   "sha256": "c6c38af362d707975884af8f4cb2bca05d2d4d5d10e2607b21266cd740972628"
   },
   "experiments/E137_heldout_readings.py": {
    "path": "<queue>/experiments/E137_heldout_readings.py",
@@ -19047,6 +19328,6 @@
   }
  },
  "host": "viki",
- "time": "2026-12-21 21:45",
- "sha256": "b32a946fa33af106e87136bd139fdf22c8e4e08defda4a9aeb04d6cf0e820435"
+ "time": "2026-12-21 22:16",
+ "sha256": "d25e1656adfc04403c4d4ba57bada6f1ebcbbfeb5dfe70b6ec18fbff88c95f65"
 }
