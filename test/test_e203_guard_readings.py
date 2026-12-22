@@ -203,6 +203,24 @@ def test_candidate_rows_pure():
     assert bool(rows.loc['family@flies', 'is_reference']) and not bool(rows.loc['family@flies', 'runs_complete'])
 
 
+def test_survey_roles_and_mixture_settings(tmp_path):
+    doc = dict(classes=dict(a=_e136_rec('megamat only', True, panel_worse=[E.CMIX_KEY]),
+                            b=_e136_rec('holds', False), c=_e136_rec('megamat only', False),
+                            d=dict(cls='holds', note='no panels here')),
+               other=[dict(x=_e136_rec('no class', True, panel_worse=[E.CMIX_KEY]))])
+    r = E.survey_roles(doc)
+    assert r == {'classes/a': dict(cls='megamat only', role=E.PAYS), 'classes/b': dict(cls='holds', role=E.KEPT),
+                 'other/0/x': dict(cls='no class', role=E.PAYS)}
+    for w in A8:
+        (tmp_path / f'arm_mixtures_{w}_run.json').write_text('{}')
+    (tmp_path / 'read').mkdir()
+    for w in A8[:5]:
+        (tmp_path / 'read' / f'b_mixtures_{w}_run.json').write_text('{}')
+    (tmp_path / 'read' / 'c_megamat_P3_run.json').write_text('{}')
+    ms = E.mixture_settings(tmp_path)
+    assert ms == {'arm_mixtures': sorted(A8), 'read/b_mixtures': sorted(A8[:5])}
+
+
 # ---------------------------------------------------------------------------
 # the classes on planted numbers
 

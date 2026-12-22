@@ -38,6 +38,9 @@ Design (CLI `--part`):
 - step0 (no error read): the candidates' classes of record and the inventory of their saved control-mixture runs on
   the eight wirings (every run loaded once for its files' digest), the settings by the draft filter;
   results/E203_guard_readings/step0_candidates.csv, step0_inventory.csv, step0_settings.csv, step0.json;
+- survey (step 0, beside; no run loaded, no error read): every experiment since the stage fit with saved mixture runs
+  in the archive, its settings on the eight wirings and its class records naming the control mixtures
+  (step0_scope_survey.csv; OPEN_POINTS scope);
 - lock: experiments/E203_lock.json and results/E203_guard_readings/lock.json, the same bytes (the draft: its
   'status' says so and its open points are listed); commit the copy before step I;
 - stepI (phase 2, under the final lock): the identities and the stop rule (step_i.json, step_i.csv);
@@ -335,6 +338,32 @@ REFERENCE_NAMES: Tuple[str, ...] = tuple(FAMILY_AT.values()) + tuple(FITTED_AT.v
 # the open points (the draft's reading of each; planning rulings come from a Fable planner before phase 2)
 
 OPEN_POINTS: Tuple[dict, ...] = (
+    dict(id='scope',
+         point=("'every setting since the stage fit with saved control-mixture runs on all eight wirings': which "
+                "experiments. The planner found mixture runs for E136, E139, E176 to E178, E181, E192, E193, E195 and "
+                "E198; the archive also holds them on the eight wirings for E141, E144, E145, E158, E161 to E164, "
+                "E167, E170, E171, E184, E186 and E188, whose class files name the control mixtures too (the lock's "
+                "scope_survey, step0_scope_survey.csv)"),
+         options=["(i) the draft: the candidates (CANDIDATES): the stage fit (E136), the ladder and cells read with it "
+                  "at 0.5 s (E139, E174), the line at the flies' pulses (E175 to E178, E181, E198) and the "
+                  "per-glomerulus settings read on the panels (E192, E193, E195): the planner's list with the "
+                  "references' sources",
+                  "(ii) every experiment since E136 with saved mixture runs on the eight wirings and a class naming "
+                  "the control mixtures: far over 30 (scope_survey), so the limit would need a rule (e.g. the "
+                  "experiments' own bases and the settings each named in its letters)",
+                  "(iii) the flies' pulses only (E175 to E178, E181, E198) with the references at both pulses: the "
+                  "classes megamat's bar at the flies' pulses rests on"],
+         draft='(i)',
+         means=("(ii) reads the guard for every class of record since the stage fit; (i) for the line the entry "
+                "names; (iii) for the classes E198, E201 and E202 rest on")),
+    dict(id='settings_limit',
+         point="'30 at most', where the draft's scope and filter give more (the lock's settings and filter_counts)",
+         options=["(i) the draft: the lock lists every setting the draft filter keeps, and says whether it is within "
+                  "30; over 30 a ruling picks the filter options that bring it to 30 or fewer (filter_counts gives "
+                  "each option's count and the settings it adds or removes)",
+                  "(ii) drop the near-ties of record read against the setting's own base (E192's, E193's) first",
+                  "(iii) drop the classes the panels do not decide first (settings_filter (iii))"],
+         draft='(i)', means="the settings read in part M; no error is read before the ruling"),
     dict(id='settings_filter',
          point=("'whose class of record names the control mixtures as paying, as a near-tie or as kept by a setting "
                 "that holds' (the entry's settings)"),
@@ -456,8 +485,10 @@ OPEN_POINTS: Tuple[dict, ...] = (
          options=["(i) the draft: per setting and reading, each stimulus's two strength entries (rate and mean) put at "
                   "the family's values on the same wiring (E197's entry_stage_errors with the family as the perfect "
                   "view, the other entries unchanged, nothing renormalized), the fall of the change from the family "
-                  "on T; the sub-panels: the strength error on the five components alone and on the three dilutions "
-                  "alone (each its own reference and one-fly units); the mixtures over the components and the rise "
+                  "on T (the mean over T of the per-wiring falls); the sub-panels: the strength error on the five "
+                  "components alone and on the three dilutions alone (each its own reference and one-fly units; the "
+                  "model's curve still set on the panel's eight stimuli, as E137's reader sets it, then read on the "
+                  "sub-panel); the mixtures over the components and the rise "
                   "(E137's _rise on the reading's model and flies), set beside the flies' range and E168's allowance "
                   "(highest allowance, E168's with_allowance under its fly reading of record)",
                   "(ii) the entries' shares of the squared error instead of falls"],
@@ -474,6 +505,30 @@ OPEN_POINTS: Tuple[dict, ...] = (
                   "beside (c) where they differ",
                   "(ii) (c) also where a reading beside turns a class"],
          draft='(i)', means="(ii) makes more near-ties ('more readings make more near-ties', the entry)"),
+    dict(id='outcome_a_scope',
+         point="(a)'s 'every class the control mixtures decide returns in megamat's units'",
+         options=["(i) the draft: every selected setting with a role (not the references): its class in megamat's "
+                  "units is 'returns', or 'not worse as uploaded' with not worse in megamat's units either (a near-tie "
+                  "of record that is not worse than the family's under either reading)",
+                  "(ii) only the settings that pay against the family as uploaded (worse on T and the eight), and the "
+                  "holds"],
+         draft='(i)', means=("under (i) a near-tie of record read against its own base (E192's, E193's) counts only "
+                             "where this read against the family finds it worse; (ii) leaves those out of (a)")),
+    dict(id='family_at_half',
+         point=("the family at 0.5 s: E137's quoted 0.45 and 0.32 are its family as fitted (E134's 'mixtures_fitted' "
+                "runs); the family of record at 0.5 s (E136's 'family', E181's spreads, E201's references) is E134's "
+                "held runs, which E137 read at 0.433 and 0.267"),
+         options=["(i) the draft: step I checks both of E137's groups on every wiring (e137_identity (i)); the family "
+                  "of record at 0.5 s (held) is the reference and its spread the spread at 0.5 s",
+                  "(ii) the family as fitted is the reference at 0.5 s in megamat's units"],
+         draft='(i)', means="(ii) would read 0.5 s's classes against another family than the record's"),
+    dict(id='parts_a_v_lock',
+         point=("parts A and V (experiments/E203_other_panels.py, disco's) read errors under readings other than the "
+                "one of record; its `require_lock()` accepts this draft lock"),
+         options=["(i) the draft: parts A and V wait for the final lock, like step I (`require_lock(final=True)`, a "
+                  "one-line change there, disco's to make)",
+                  "(ii) they may run under the committed draft, the entry naming them beside"],
+         draft='(i)', means="(ii) reads errors under other readings before the open points are ruled"),
 )
 
 
@@ -1336,7 +1391,19 @@ def definitions() -> dict:
 
 def step0_files() -> Dict[str, Path]:
     return {n: results_dir() / n for n in ('step0_candidates.csv', 'step0_inventory.csv', 'step0_settings.csv',
-                                           'step0.json')}
+                                           'step0.json', 'step0_scope_survey.csv')}
+
+
+def survey_summary() -> List[dict]:
+    """The scope survey's rows in brief (experiment, in the candidates, settings on the eight wirings, records naming
+    the control mixtures by role), [] before `part_survey`."""
+    p = step0_files()['step0_scope_survey.csv']
+    if not p.exists():
+        return []
+    d = pd.read_csv(p)
+    cols = ['experiment', 'in_candidates', 'n_on_eight_wirings', 'n_records_naming_cmix'] + [
+        c for c in d.columns if c.startswith('n_records_') and c != 'n_records_naming_cmix']
+    return json.loads(d[cols].to_json(orient='records'))
 
 
 def lock_contents(log=print) -> dict:
@@ -1357,6 +1424,7 @@ def lock_contents(log=print) -> dict:
         settings=list(s0['settings']), references=dict(family=FAMILY_AT, fitted=FITTED_AT),
         settings_detail=[r for r in s0['candidates'] if r['name'] in set(s0['settings'])],
         settings_at_3141=list(SETTINGS_3141), filter_counts=s0['filter_counts'],
+        n_settings=len(s0['settings']), within_limit=within_limit(s0['settings']), scope_survey=survey_summary(),
         readings=list(READINGS), reading_units=READING_UNITS, reading_of_record=READING_OF_RECORD,
         reading_megamat=READING_MEGAMAT, t_wirings=list(T_WIRINGS), all_wirings=list(ALL_WIRINGS), views=list(VIEWS),
         thresholds=dict(class_share=CLASS_SHARE, order_level=ORDER_LEVEL, identity_tol=IDENTITY_TOL,
@@ -1519,6 +1587,87 @@ def part_step0(log=print) -> dict:
     _write_json(step0_files()['step0.json'], rec)
     log(f'step 0: {len(settings)} settings ({counts}), {time.time() - t0:.0f} s')
     return rec
+
+
+# ---------------------------------------------------------------------------
+# step 0's survey of the wider scope (file listings and class records only)
+
+SURVEY_SINCE = 136          # the stage fit (E136)
+
+
+def _walk_records(obj, path: Tuple[str, ...] = ()) -> Iterator[Tuple[Tuple[str, ...], Mapping]]:
+    """Every dict in a loaded class file that holds a 'cls' and the held-out panels ('panel_worse' or 'panels')."""
+    if isinstance(obj, Mapping):
+        if 'cls' in obj and ('panel_worse' in obj or 'panels' in obj):
+            yield path, obj
+        for k, v in obj.items():
+            yield from _walk_records(v, path + (str(k),))
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            yield from _walk_records(v, path + (str(i),))
+
+
+def survey_roles(doc) -> Dict[str, Dict[str, str]]:
+    """Per record path of a loaded class file, the control mixtures' role there (pure; E136-style records only):
+    {'/'.join(path): {'cls': ..., 'role': ...}} for the records with a role."""
+    out = {}
+    for path, rec in _walk_records(doc):
+        r = dict(found=True, cls=rec.get('cls'), panel_worse=list(rec.get('panel_worse') or []),
+                 near_ties=[str(n) for n in (rec.get('near_ties') or []) if CMIX in str(n)],
+                 cmix=_cmix_of(rec.get('panels')))
+        role = cmix_role(r)
+        if role:
+            out['/'.join(path)] = dict(cls=str(rec.get('cls')), role=role)
+    return out
+
+
+def mixture_settings(folder: Path) -> Dict[str, List[str]]:
+    """The settings with saved mixture runs in one archive folder (its run.json files, three levels deep at most; a tag's
+    last '_' part its wiring): {setting tag: wirings}."""
+    by: Dict[str, set] = {}
+    for p in list(folder.glob('*_run.json')) + list(folder.glob('*/*_run.json')) + list(folder.glob('*/*/*_run.json')):
+        t = p.name[:-len('_run.json')]
+        if 'mixtures' not in t:
+            continue
+        base, _, w = t.rpartition('_')
+        if w in ALL_WIRINGS:
+            by.setdefault(f'{p.parent.relative_to(folder)}/{base}'.lstrip('./'), set()).add(w)
+    return {k: sorted(v) for k, v in by.items()}
+
+
+def part_survey(log=print) -> pd.DataFrame:
+    """Step 0, beside the candidates: every experiment since the stage fit with saved mixture runs in the model-output
+    archive, the settings among them with runs on the eight wirings, and the records of its class files (results/*.json)
+    that name the control mixtures (E136-style records; a setting may be counted under more than one record).
+    step0_scope_survey.csv. No run is loaded and no error is read."""
+    root = H.shared_dir() / 'data' / 'model_outputs'
+    cand_src = sorted({s.source for s in CANDIDATES})
+    rows = []
+    for d in sorted(root.glob('E*_*')):
+        num = d.name[1:].split('_')[0]
+        if not num.isdigit() or int(num) < SURVEY_SINCE or not d.is_dir():
+            continue
+        ms = mixture_settings(d)
+        n8 = [k for k, v in ms.items() if len(v) == len(ALL_WIRINGS)]
+        roles: Dict[str, Dict[str, str]] = {}
+        for f in sorted((H.shared_dir() / 'results' / d.name).glob('*.json')):
+            if f.name.startswith(('lock', 'provenance', 'rulings', 'identity')):
+                continue
+            try:
+                doc = json.loads(f.read_text())
+            except (OSError, ValueError):
+                continue
+            roles.update({f'{f.name}:{k}': v for k, v in survey_roles(doc).items()})
+        cnt = {r: sum(1 for v in roles.values() if v['role'] == r) for r in ROLES}
+        rows.append(dict(experiment=d.name, in_candidates=f'E{num}' in cand_src, n_mixture_settings=len(ms),
+                         n_on_eight_wirings=len(n8), n_records_naming_cmix=len(roles),
+                         **{f'n_records_{r.replace(" ", "_")}': c for r, c in cnt.items()},
+                         settings_on_eight='; '.join(sorted(n8))[:2000],
+                         records='; '.join(sorted(f"{k} ({v['cls']}, {v['role']})" for k, v in roles.items()))[:4000]))
+        log(f'survey: {d.name}: {len(n8)} settings on eight wirings, {len(roles)} records naming the control mixtures')
+    df = pd.DataFrame(rows)
+    write_csv(df, 'step0_scope_survey.csv')
+    return df
 
 
 # ---------------------------------------------------------------------------
@@ -1918,9 +2067,9 @@ def part_score(log=print) -> dict:
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('--part', required=True, choices=['step0', 'lock', 'stepI', 'm', 'e', 'score'])
+    ap.add_argument('--part', required=True, choices=['step0', 'survey', 'lock', 'stepI', 'm', 'e', 'score'])
     a = ap.parse_args(argv)
-    {'step0': part_step0, 'lock': make_lock, 'stepI': part_step_i, 'm': part_m, 'e': part_e,
+    {'step0': part_step0, 'survey': part_survey, 'lock': make_lock, 'stepI': part_step_i, 'm': part_m, 'e': part_e,
      'score': part_score}[a.part]()
 
 
