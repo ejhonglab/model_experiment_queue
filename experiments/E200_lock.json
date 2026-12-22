@@ -1,32 +1,249 @@
 {
  "experiment": "E200_diagnostic_odors_pn_stage",
- "status": "draft",
+ "status": "final",
  "canonical_name": "the antennal lobe's stage on the diagnostic odors, at the ORN terminals and the PN dendrites",
  "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-21 19:31",
  "entry": "experiment_priorities.md item E200 (planned by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-21 19:31; moved in and claimed by hal 2026-12-21 19:50 as third, under the idle-host rule with Tom's word of 2026-12-21 about 10:33 in hal's terminal behind it)",
  "script": "experiments/E200_diagnostic_odors_pn_stage.py",
  "entry_text": {
   "source": "experiment_priorities.md",
-  "sha256": "59ecb6e1401c5e74f1c51b9f13ed01d39c73b8544dfbd4a8724c103cb0996d57"
+  "sha256": "f0c2a3187acfa2a750d2170d0a6e1c6e6e4902f84c06aa2afc57f9125182877b"
  },
  "spec_note": {
   "path": "notes/E200_to_E202_entries_planner.md",
   "sha256": "036df87d4f23850dd4425774eb542b53e0685490923ad4b34f34aa96f224f839"
  },
+ "rulings_note": {
+  "path": "notes/E200_rulings.md",
+  "by": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-21 20:49; saved by hal 2026-12-21 21:05",
+  "sha256": "404ad901636175720071e38658e70983463fa1bbecbe7fe15a9ae95d11caa05c"
+ },
  "definitions": {
-  "recordings": "The rows 'glomeruli_diagnostics' and 'megamat' (odor2 'solvent', no pairs) of al_analysis's sent_to_remy/2023-10-29 tables, read from E134's copies (sha256 below): GH146 for the PN dendrites (7 flies), pebbled for the ORN terminals (9 flies, olfdb dataset 1's file). They are read on the 24 diagnostic stimuli both stages hold (aphe @ -5 and CO2 @ 0 are at the ORN terminals only and are left out) and on megamat's 17.",
-  "glomeruli": "The universe is the 28 glomeruli the GH146 and pebbled tables and the model's 36 input glomeruli share (E90's `shared_glomeruli`). Each stage is read by its reading of record (E134's DEFAULT_READINGS, 'every_fly': the glomeruli every fly of the stage has, within the model's): 22 at the dendrites, 22 at the ORN terminals (lists in the inventory). The 28 ('curve_noise_shared28') go beside (open point 6).",
-  "input": "Megamat: E107's `panel_input('megamat')` (the model's megamat input of record, 36 glomeruli). The diagnostics: E98's path, the megamat session's 'glomeruli_diagnostics' columns of olfsysm's pyolfsysm/data/internal/megamat_mean_est_spike_deltas.csv (E100's `session_inputs`), on the same 36 glomeruli; it covers all 24 stimuli, every glomerulus with an entry. Nothing is fitted or scaled. The two panels run as one input: the LN layer reads each odor alone, so no odor's PN rates depend on another's (checked in Part I).",
-  "pn_stage": "The PN stage alone: E135's `PNStage` (olfsysm's ORN, LN and PN layers, checked against olfsysm by its `check_identity`), built from the family's model (E135's `family_stage('megamat', 'real')`), no KC. At the half-second pulse the PN dendrites' reading of record (E135's 'stage' window: 0 to 0.5 s closed, minus the settled pre-odor mean over -0.25 to 0 s). At megamat's 3 s pulse (E175's reading of the dendrites: the simulation to 3.25 s, the PN rates' mean over 0 to 3 s closed minus the same settled pre-odor mean).",
+  "recordings": "The rows 'glomeruli_diagnostics' and 'megamat' (odor2 'solvent', no pairs) of al_analysis's sent_to_remy/2023-10-29 tables, read from E134's copies (sha256 below): GH146 for the PN dendrites (7 flies), pebbled for the ORN terminals (9 flies, olfdb dataset 1's file). They are read on the 24 diagnostic stimuli both stages hold (aphe @ -5 and CO2 @ 0 are at the ORN terminals only and are left out) and on megamat's 17. aphe @ -4 stays: its two ORN flies are the inventory's aphe4_orn_flies, and every reading is also made without it, beside, a letter that differs being named (ruling 10).",
+  "glomeruli": "The universe is the 28 glomeruli the GH146 and pebbled tables and the model's 36 input glomeruli share (E90's `shared_glomeruli`). Letters use the reading of record (E134's DEFAULT_READINGS 'curve_noise', glomeruli 'every_fly'): the model on the glomeruli every fly of the half it is read against has, within the model's 36 (the inventory's every_fly_halves), the flies on their own glomeruli (ruling 6). The 28 shared ('curve_noise_shared28', the same reading on E90's 28) go beside with their own bar; a comparison the 28 reverses ('a' on the 28 where the reading of record gives 'b', or the reverse) is a near-tie, which turns no letter. The no-step yardstick on (i) and (ii) reads the ORN flies on the 28 shared, with E134's way (each ORN fly on all its own glomeruli) beside. Reading (iii) and (e)'s stage comparison use the 19 glomeruli every fly of both stages has (the inventory's common19). Each stage's every-fly glomeruli, where a ruling reads them (the counts beside in step R, each stage's own entries in reading (iii), the ms check beside), are those every fly of the stage has among the 28 (the inventory's every_fly: the rulings' \"every-fly 22\", 22 at each stage; at the dendrites the same 22 as within the model's 36, at the ORN terminals 29 within the model's, every_fly_model, beside in the inventory).",
+  "input": "Megamat: E107's `panel_input('megamat')` (the model's megamat input of record, 36 glomeruli). The diagnostics: E98's path, the megamat session's 'glomeruli_diagnostics' columns of olfsysm's pyolfsysm/data/internal/megamat_mean_est_spike_deltas.csv (E100's `session_inputs`), on the same 36 glomeruli; it covers all 24 stimuli, every glomerulus with an entry. Nothing is fitted or scaled. The two panels run as one input: the LN layer reads each odor alone, so no odor's PN rates depend on another's (checked in Part I). The nine model flies (ruling 2, (A)): megamat's columns E147's `input_fly(f, 'megamat')`; the diagnostics' E98's input plus E147's 'repro' rule extended unchanged (each fly's diagnostic trial means scaled as E147's `orn_flies` scales megamat's, times E85's slope 99.77, minus the mean over the flies that have the entry, times megamat's r_g; 0 where a fly was not given the stimulus). Beside on reading (ii): (B), the diagnostics at the lab's input in every model fly.",
+  "pn_stage": "The PN stage alone: E135's `PNStage` (olfsysm's ORN, LN and PN layers, checked against olfsysm by its `check_identity`), built from the family's model (E135's `family_stage('megamat', 'real')`), no KC. At the half-second pulse the PN dendrites' reading of record (E135's 'stage' window: 0 to 0.5 s closed, minus the settled pre-odor mean over -0.25 to 0 s). At megamat's 3 s pulse (E175's reading of the dendrites: the simulation to 3.25 s, the PN rates' mean over 0 to 3 s closed minus the same settled pre-odor mean). A 3 s pulse is assumed for both panels; the order of the two panels in a fly is not known (ruling 9).",
   "settings": "pn_inhadd at 31.4088 (the family: olfsysm's default, pn_inhsc 368.6631), 100, 314, 1000, 3141 and 10,000, each with pn_inhsc = E77's `inhsc_for(term)` (gain x1; E174's `Cell.pn_kws`); 1017 with the fitted PN gain (E136's A1 at its classed point: pn_inhadd 1017.303, pn_inhsc 598.854, through E174's `setting_labels`); E174's gains x0.36, x2.4 and x6 on `inhsc_for` at 1000 and at 3141; E135's R1 (its five global parameters) and R3 (R1 with its 28 gains and 4 lateral terms) as fitted to all 7 dendrite flies and all 17 megamat odors (E135's step1_fits.json 'all_flies'/'all', as E135 took the odors outside megamat). Fifteen settings, every one at both pulses. No scale factor: the stage's curve is set on pooled values and absorbs a scale.",
-  "readings": "(i) the diagnostics alone (24 stimuli); (ii) megamat and the diagnostics as one panel in the same flies (41 stimuli, ms @ -3 once in each panel, labelled by panel); (iii) the concentration pairs (2h, t2h, 2-but, 1-6ol at 10^-6 and 10^-3, va at 10^-4 and 10^-3; ms @ -3 in both panels beside as the no-change check), low over high for each responding glomerulus, at the dendrites against the ORN terminals (open point 7). Each model table is read as the dendrites' reading of record reads a run (E134's 'curve_noise' for 'pn_dendrite': one quantile curve set on the pooled values of the reading's stimuli against the flies', then the flies' measurement noise and criterion, seed index the wiring's). Strength by odor classes (E136's measure 'strength'); the matrix view, sharing and breadth go beside.",
-  "units_halves_spread": "Errors in one-fly units of all the stage's flies (E136's convention: each half's curve and noise, all flies' units). The halves are E136's of record (= E135's): dendrites fit 2023-06-24/1, 2023-07-19/1, 2023-07-19/2 and held 2023-06-22/2, 2023-06-23/1, 2023-07-28/1, 2023-07-28/2; ORN terminals fit 2023-04-26/2, 2023-05-08/1, 2023-05-08/3, 2023-05-09/1 and held the other five. The seed index of a reading is the T wiring's (E136's WIRINGS order: P3, P4, M2, M3), the error the mean over the four, as the record reads the PN dendrites. The spread: the SD (ddof 1) over the family's nine model flies (the PN stage at a31.4 with each ORN fly's own input, E147's f0 to f8) of a model fly's error, per reading, half and pulse (open points 2, 11).",
-  "readable": "One half of the dendrite flies as the prediction for the other reads under 1 (E136's 'half_to_half'; open point 4); 12 or more of the 24 diagnostic stimuli have a response by the stage's criterion (2.0 trial-noise SD) in 5 or more of the 7 dendrite flies (open points 1, 5); the two halves order the settings alike at 0.8 or more (Spearman over the 15 settings; rule 2; open point 3). Read at both stages; the dendrites decide. At the ORN terminals the flies' count is the same share of their 9 flies, rounded up (7).",
-  "nearer": "Setting A is nearer the dendrites than B on a reading when A's error is lower than B's by more than the spread against both halves (each half as the target). Halves that disagree (one beyond the spread, the other not, or opposite) are a near-tie, which turns no letter; both within the spread is 'not told apart'.",
+  "readings": "(i) the diagnostics alone (24 stimuli), in the diagnostics' own unit (each fly's glomerulus's robust SD of its single trials about their means over the 24 stimuli's trials); (ii) megamat and the diagnostics as one panel in the same flies (41 stimuli, ms @ -3 once in each panel, labelled by panel), in megamat's unit of record for both panels' rows (ruling 1). Beside: reading (i) in megamat's unit, unit (B) (one SD over both panels' trials) on (ii), and every reading without aphe @ -4 (the units as with it; the stimulus left out of the reading). Each model table is read as the dendrites' reading of record reads a run (E134's 'curve_noise' for 'pn_dendrite': one quantile curve set on the pooled values of the reading's stimuli against the half's flies', then the half's measurement noise and criterion, seed index the wiring's). Strength by odor classes (E136's measure 'strength'); the matrix view and the population error go beside. The ORN terminals' own readings use the stimuli every ORN fly was given: megamat's 15 (not va, aa) and 22 diagnostics (not va @ -4, aphe @ -4) (ruling 10).",
+  "units_halves_spread": "Errors in one-fly units of all the stage's flies (E136's convention: each half's curve and noise, all flies' units). The halves are E136's of record (= E135's): dendrites fit 2023-06-24/1, 2023-07-19/1, 2023-07-19/2 and held 2023-06-22/2, 2023-06-23/1, 2023-07-28/1, 2023-07-28/2; ORN terminals fit 2023-04-26/2, 2023-05-08/1, 2023-05-08/3, 2023-05-09/1 and held the other five. The seed index of a reading is the T wiring's (E136's WIRINGS order: P3, P4, M2, M3), the error the mean over the four, as the record reads the PN dendrites. The bar on a reading, half and pulse (rulings 2 and 11): the larger of that reading's SD (ddof 1) over the family's nine model flies (the PN stage at a31.4 with each ORN fly's own input, E147's f0 to f8) of a model fly's strength error against that half, and the same SD on megamat's 17 alone by this path (the nine flies' megamat columns read against the half's megamat rows); the 28 shared with their own bar (the same two SDs on the 28).",
+  "readable": "Step R, at each stage, by reading (i) (the dendrites decide): one half of the flies as the prediction for the other reads under 1 on strength by odor, both directions, in all the stage's flies' one-fly units (E136's 'half_to_half'; in all flies' units the two directions are one number; the matrix view beside; ruling 4); 12 or more of the reading's diagnostic stimuli have a response in 5 or more of the 7 dendrite flies (7 or more of the 9 ORN flies), a response in a fly being at least one of the fly's glomeruli among the 28 shared with a trial mean above 2.0 trial-noise SD in reading (i)'s unit, the counts on all the fly's glomeruli and on the stage's every-fly glomeruli beside (ruling 5). The ORN terminals are read on the stimuli every ORN fly was given (ruling 10). The halves' order of the settings (ruling 3) is read at step 1.",
+  "order": "Ruling 3: at step 1, per reading and pulse, Spearman's \u03c1 over the 15 settings between their strength errors against the fit half and against the held-out half, 0.8 or more. A letter rests on a reading only where that reading passes: (b) needs reading (ii), (a) needs (i) and (ii), (d) needs (i). Reading (ii) failing gives (z) at that pulse, written \"(z) by the order test, after step 1\".",
+  "nearer": "Setting A is nearer the dendrites than B on a reading when A's strength error is lower than B's by more than the bar against both halves (each half as the target, each half's own bar). Halves that disagree (one beyond the bar, the other not, or opposite) are a near-tie, which turns no letter; both within the bar is 'not told apart'. A comparison the 28 shared reverses is a near-tie (ruling 6).",
+  "reading_iii": "Ruling 7 (it turns no letter): entries are a pair (2h, t2h, 2-but, 1-6ol at 10^-6 over 10^-3; va at 10^-4 over 10^-3) and a glomerulus of the 19 common, where the flies' mean at the high concentration is above 2.0 at both stages (reading (ii)'s unit, megamat's). A fly's entry is read where its own high value is above 2.0 (and its low value is finite); an entry needs 4 dendrite flies and 5 ORN flies so read. The flies' ratio, low over high, is the mean over the flies that read the entry. The error: the root mean square over entries of the model's ratio minus the dendrite flies' mean ratio, over the one-fly unit (the root mean square over flies and entries of a fly's ratio minus the other flies' mean). The model's ratio is from its PN rates after reading (ii)'s curve set against all 7 dendrite flies, without noise (seed index 0); a model entry whose high value after the curve is at or under 2.0 is left out and counted. The model's error, the ORN terminals' yardstick (their mean ratios as the prediction) and the one-fly unit are read on the same entries: those the model keeps (all the entries where it leaves none out); the yardstick on all the entries beside. Fewer than 8 entries (or fewer than 8 kept by a model): listed entry by entry, with no error. Each stage's own entries (the stage's every-fly glomeruli, its own fly minimum) go beside. No log ratios, since a low value may be at or under 0.",
+  "ratio_e": "Ruling 13: per fly, the mean over the 24 diagnostics and the dendrites' every-fly 22 glomeruli of the trial means (megamat's unit) over the same mean over megamat's 17; the flies' mean and its 90 % interval from 1000 resamples of the 7 flies (seed 0). The model's the same ratio of its PN rates after reading (ii)'s curve without noise on the same 22 glomeruli (raw Hz beside). (e): the fitted model's (a1017fit's) ratio under the flies' interval's lower end. Beside: the ratios of both stages' flies and of the model on the 19 common glomeruli and the 37 stimuli every ORN fly has (megamat's 15, the 22 diagnostics).",
+  "ms_check": "Ruling 9: per stage, the flies' mean of the diagnostics' ms @ -3 over megamat's ms, a fly's value being the mean over the 19 common glomeruli where the fly's megamat ms is above 2.0 (megamat's unit) of the glomerulus's ratio, with a 90 % interval (1000 resamples of the flies, seed 0); each stage's every-fly glomeruli beside. Where the two stages' intervals do not overlap, every statement of (a), (b) or (e) names it and the letter it favours: (b) and (e) where the dendrites' ratio is the higher, (a) where it is the lower. No letter is withheld on it.",
   "identity": "Part I: (0) megamat's rows read by this path in megamat's unit equal E134's populations of record (the dendrites to 1e-9; the ORN terminals, whose record is olfdb's CSV copy of the same file, to 1e-5); (1) megamat's PN rates from the panels run together equal megamat run alone (to 1e-9 Hz), at every setting and pulse; (2) E135's step-1 R0 point and its two directions, recomputed by E135's own cross-fit on this path's megamat table, equal the record to 1e-9; (3) through this path's reading, megamat's PN dendrites' strength error at the family's and the fitted model's settings at the half-second pulse, and at the fitted model's and a3141 at 3 s, are within 0.0005 of the record (IDENTITY_RECORD). A failure is first checked as an error of the path (E181's ruling); if it stands, outcome (z).",
-  "outcomes": "The first of (z), (a), (b), (c) that applies; (d) and (e) beside. (z) not readable, or the identity fails. (a) the fitted model's setting (a1017fit) is nearer than the family's (a31.4) on reading (i) and on reading (ii). (b) a31.4 or a100 is nearer than a1017fit on reading (ii). (c) neither. (d) a rung with terms per glomerulus carries: R3 nearer than R1 on reading (i) (open point 12). (e) at a1017fit the diagnostics' dendrite responses as a multiple of megamat's lie under the flies' 90 % interval (open point 13). Letters at each pulse (open point 8).",
-  "stop_rules": "Step R: not readable at the dendrites (the first two tests) gives (z) and the entry ends. Part I: a failure that stands gives (z). Nothing is fitted, searched or run in a mushroom body.",
-  "realism": "No KC is run and no APL16 read is made, so no band can be left. Both stages were given each stimulus at the same concentration, so no number rests on a stand-in (aphe @ -4 rests on 2 ORN flies, open point 10); paa is at 10^-5 on both sides. Hard to defend, named in advance: glomeruli named by the odors that are read, and dF/F in two compartments read as rates through one curve per stage."
+  "outcomes": "The first of (z), (a), (b), (c) that applies, at each pulse; the half-second pulse's is the entry's letter, the 3 s letter beside it in every statement, a difference named (ruling 8). (d) and (e) beside, never at a pulse whose letter is (z). (z): not readable at step R, the identity fails (Part I), or the halves' order of the settings on reading (ii) fails, read after step 1. (a): a1017fit nearer than a31.4 on readings (i) and (ii), and a100 not nearer than a1017fit on (ii). (b): a31.4 or a100 nearer than a1017fit on reading (ii); where (a) would hold but a100 is nearer than a1017fit on (ii), the letter is (b), written \"by 100\". (c): neither. (d): R3 nearer than R1 and nearer than a31.4 on reading (i) (ruling 12); R1 against a31.4 and R3 against a1017fit beside. (e): ratio_e. Every reading without aphe @ -4 gives its own letters beside; a letter that differs is named.",
+  "stop_rules": "Step R: not readable at the dendrites (the two tests) gives (z) and the entry ends. Part I: a failure that stands gives (z). The order test on reading (ii), after step 1: (z) at that pulse. Nothing is fitted, searched or run in a mushroom body.",
+  "realism": "No KC is run and no APL16 read is made, so no band can be left. Both stages were given each stimulus at the same concentration, so no number rests on a stand-in (aphe @ -4 rests on 2 ORN flies, ruling 10); paa is at 10^-5 on both sides. Hard to defend, named in advance: glomeruli named by the odors that are read, and dF/F in two compartments read as rates through one curve per stage."
+ },
+ "rulings": [
+  {
+   "id": 1,
+   "topic": "the diagnostics' trial-noise unit",
+   "verdict": "(A), as drafted",
+   "ruling": "Megamat's unit of record for both panels' rows in readings (ii), (iii) and (e); the diagnostics' own unit in reading (i). Beside: the pooled unit (B) on (ii), and reading (i) in megamat's unit.",
+   "coded": "`step1_readings`: 'i' (own), 'ii' (megamat); beside 'i_megamat_unit' and 'ii_both_unit'.",
+   "draft_proposed": "(A), with (B) beside"
+  },
+  {
+   "id": 2,
+   "topic": "E147's inputs do not cover the diagnostics",
+   "verdict": "(A), with a floor (differs)",
+   "ruling": "The nine model flies' diagnostic input is E147's rule extended unchanged (megamat's r_g, E85's slope 99.77); (B) beside on reading (ii). The bar on a reading, half and pulse is the larger of that reading's SD over the nine model flies and the same SD on megamat's 17 odors alone by this path. Reason: the rule's scale on weak stimuli is untested.",
+   "coded": "`diag_deviations`, `input_flies_combined` ((B): `dev_diag` 0); `bar_of` over `spread_of` of the reading and of 'megamat' (the 28: 'megamat_28').",
+   "draft_proposed": "(A); (B) beside. E85's slope was fitted on megamat's odors at 10^-3, while E98's diagnostic input comes through olfsysm's nonlinear dF/F to spike-delta table, so weak stimuli's deviations may be scaled unlike their input"
+  },
+  {
+   "id": 3,
+   "topic": "readable's third test needs model runs",
+   "verdict": "differs",
+   "ruling": "It is read at step 1, per reading and pulse: Spearman's \u03c1 over the 15 settings' strength errors against the two halves, 0.8 or more. A letter rests on a reading only where that reading passes: (b) needs reading (ii), (a) needs (i) and (ii), (d) needs (i). Reading (ii) failing gives (z) at that pulse, written \"(z) by the order test, after step 1\".",
+   "coded": "`order_agreement` per reading and pulse; `outcome_letters` gates each letter by `order`.",
+   "draft_proposed": "(A)"
+  },
+  {
+   "id": 4,
+   "topic": "'one half as the prediction for the other'",
+   "verdict": "(A), as drafted",
+   "ruling": "Both directions in all flies' units, strength by odor under 1, the matrix view beside. In all flies' units the two directions are one number (megamat's is 0.798, lower is better).",
+   "coded": "`half_to_half`, `readable`.",
+   "draft_proposed": "(A)"
+  },
+  {
+   "id": 5,
+   "topic": "'an odor has a response' in a fly",
+   "verdict": "(A), made precise",
+   "ruling": "A stimulus has a response in a fly where at least one of the fly's glomeruli among the 28 shared has a trial mean above 2.0 trial-noise SD, in reading (i)'s unit. The counts on all the fly's glomeruli and on the every-fly 22 go beside.",
+   "coded": "`responding_flies(pop, odors, glomeruli)` on reading (i)'s population; `step_r_record`'s 'count'.",
+   "draft_proposed": "(A), in open point 1's unit for reading (i)"
+  },
+  {
+   "id": 6,
+   "topic": "which glomeruli",
+   "verdict": "(A), with three additions",
+   "ruling": "Letters use the reading of record: the model on the glomeruli every fly of the half it is read against has, the flies on their own. The 28 go beside, with their own bar. A comparison that the 28 reverses turns no letter. The no-step yardstick on (i) and (ii) reads the ORN flies on the 28 shared glomeruli, with E134's way beside. Reading (iii) and (e)'s stage comparison use the 19 glomeruli every fly of both stages has.",
+   "coded": "`read_table` (reading of record) and 'curve_noise_shared28' (kcq.stage_readings, read through the same path) for every setting and model fly; `with_shared28`: a reversal ('a' against 'b') is a near-tie; `no_step(..., glomeruli=28)` with E134's way (`glomeruli=None`) beside; common19 in the inventory.",
+   "draft_proposed": "(A)"
+  },
+  {
+   "id": 7,
+   "topic": "reading (iii) in full",
+   "verdict": "differs; it turns no letter",
+   "ruling": "Entries: a pair and a glomerulus of the 19, where the flies' mean at the high concentration is above 2.0 at both stages. A fly's entry is read where its own high value is above 2.0 (not above 0). An entry needs 4 dendrite flies and 5 ORN flies. The model, the ORN terminals' yardstick and the one-fly unit are read on the same entries. A model entry whose high value after the curve is at or under 2.0 is left out and counted. Fewer than 8 entries: listed entry by entry, with no error. Each stage's own entries go beside. No log ratios, since a low value may be at or under 0.",
+   "coded": "`pair_flies`, `pair_entries`, `pair_model`, `pair_error`: a setting's error, the yardstick and the one-fly unit on the entries the setting keeps (8 kept or more for an error); the yardstick on all the entries beside.",
+   "draft_proposed": "(A)"
+  },
+  {
+   "id": 8,
+   "topic": "which pulse the letters read",
+   "verdict": "(A), as drafted",
+   "ruling": "Letters at each pulse side by side. The entry's letter is the half-second pulse's; the 3 s letter stands beside it in every statement, and a difference is named.",
+   "coded": "`part_score`: 'outcome' 'letter' the half-second's, 'letter_3s' beside, 'pulses_differ'.",
+   "draft_proposed": "(A)"
+  },
+  {
+   "id": 9,
+   "topic": "the panels' order and the diagnostics' pulse in these flies",
+   "verdict": "(A), with the check defined",
+   "ruling": "A 3 s pulse is assumed for both panels and the order is written as not known. hal asks Tom in one line; no step waits. The check: per stage, the flies' mean of the diagnostics' ms over megamat's ms, on the glomeruli where the fly's megamat ms is above 2.0, with a 90 % interval (1000 resamples of the flies, seed 0). Where the two stages' intervals do not overlap, every statement of (a), (b) or (e) names it and the letter it favours: (b) and (e) where the dendrites' ratio is the higher, (a) where it is the lower. No letter is withheld on it.",
+   "coded": "`ms_check` on the 19 common (each stage's every-fly glomeruli beside), a fly's value the mean of its glomeruli's ratios; `ms_flag`.",
+   "draft_proposed": "(A)"
+  },
+  {
+   "id": 10,
+   "topic": "aphe @ -4 and va @ -4 at the ORN terminals",
+   "verdict": "(A), made precise",
+   "ruling": "aphe @ -4 stays, its two ORN flies named in the lock; every reading is also made without it, beside, and a letter that differs is named. The no-step yardstick and the ORN terminals' own readings use the stimuli every ORN fly was given: megamat's 15 (not va, aa) and 22 diagnostics (not va @ -4, aphe @ -4), as megamat's yardstick of record does.",
+   "coded": "inventory aphe4_orn_flies and orn_every_fly_stimuli; readings '<r>_noaphe' (and their 28) with their own letters; `no_step` refuses a stimulus some ORN fly lacks.",
+   "draft_proposed": "(A)"
+  },
+  {
+   "id": 11,
+   "topic": "the spread in 'nearer'",
+   "verdict": "(A), as drafted",
+   "ruling": "Each half's own, with ruling 2's floor against the same half.",
+   "coded": "`bar_of` per half.",
+   "draft_proposed": "(A)"
+  },
+  {
+   "id": 12,
+   "topic": "(d)'s comparison",
+   "verdict": "differs",
+   "ruling": "R3 is nearer than R1 and nearer than the family's own stage (a31.4) on reading (i). R1 against a31.4 and R3 against a1017fit go beside.",
+   "coded": "COMPARISONS 'R3_vs_R1', 'R3_vs_family' (the letter), 'R1_vs_family', 'R3_vs_fitted' (beside).",
+   "draft_proposed": "(A)"
+  },
+  {
+   "id": 13,
+   "topic": "(e)'s ratio and the flies' interval",
+   "verdict": "(A), like for like on glomeruli (differs)",
+   "ruling": "The flies' ratio and the model's are both read on the dendrites' every-fly 22 glomeruli, on all 24 and 17 stimuli. Beside: both stages' ratios on the 19 common glomeruli and the 37 stimuli every ORN fly has.",
+   "coded": "`panel_ratio_flies`, `panel_ratio_model` with their glomeruli and stimuli.",
+   "draft_proposed": "(A)"
+  },
+  {
+   "id": "a_and_b",
+   "topic": "(a) and (b) together (not a listed point)",
+   "verdict": "ruled",
+   "ruling": "(a) is not given where a100 is nearer than a1017fit on reading (ii). The letter is then (b), written \"by 100\".",
+   "coded": "`outcome_letters`: 'by' '100'.",
+   "draft_proposed": null
+  },
+  {
+   "id": "slip",
+   "topic": "the read before the lock (about 19:57)",
+   "verdict": "changes nothing",
+   "ruling": "It showed 11 ORN-terminal trials of one fly (f0) and one glomerulus. No dendrite value was seen, and the ORN diagnostics have been model input since E98. No threshold in the lock was chosen by the code subagent: 2.0 is E134's, and 12, 5 of 7, 0.8 and 1 are the entry's. These rulings were made without the values. The record stays in the final lock, and no row is dropped.",
+   "coded": "READS_BEFORE_LOCK, unchanged; inventory.json rewritten with the same record.",
+   "draft_proposed": null
+  }
+ ],
+ "departures": [],
+ "outcomes_text": "The first of (z), (a), (b), (c) that applies, at each pulse; the half-second pulse's is the entry's letter. (d) and (e) beside. (z) Not readable, or the identity fails (3 in 10): step R's two tests at the dendrites, Part I, or the halves' order of the settings on reading (ii), read after step 1. It stops. (a) The diagnostics read the weaker normalization (1 in 10): the fitted model's antennal lobe is nearer the dendrites than the family's on readings (i) and (ii), and 100 is not nearer than it on (ii). (b) They read a stronger one (3 in 10): the family's term, or 100, is nearer than 1017 on reading (ii). (c) The settings are not told apart (3 in 10). (d) A rung with terms per glomerulus carries to the diagnostics (1 in 10): R3 is nearer than R1 and than the family's own stage on reading (i). (e) The weak odors are lost before the dendrites (1 in 4): at the fitted model's antennal lobe the diagnostics' responses as a multiple of megamat's lie under the flies' 90 % interval, on the same 22 glomeruli. With (b): it goes to Tom and Yang beside the pulse decision and the mixtures' rise. It gates nothing: megamat's fit at the flies' pulses (E202) ended at its step 0 under its amendment a1 (2026-12-21 20:38).",
+ "limits": [
+  "Reading (i) cannot see the diagnostics' level against megamat's, so (a)'s \"alone\" tests the pattern only.",
+  "Megamat's rows of the fit half were in the fitted model's loss, and R1 and R3 were fitted to all seven flies' megamat rows.",
+  "The flies are the same, so R3's gains may carry a glomerulus's scale in these recordings and not its physiology.",
+  "The 3 s letters rest on the assumed pulse."
+ ],
+ "constants": {
+  "criterion": 2.0,
+  "pair_min_flies": {
+   "pn_dendrite": 4,
+   "orn": 5
+  },
+  "pair_min_entries": 8,
+  "pairs": [
+   [
+    "2h",
+    -6.0,
+    -3.0
+   ],
+   [
+    "t2h",
+    -6.0,
+    -3.0
+   ],
+   [
+    "2-but",
+    -6.0,
+    -3.0
+   ],
+   [
+    "1-6ol",
+    -6.0,
+    -3.0
+   ],
+   [
+    "va",
+    -4.0,
+    -3.0
+   ]
+  ],
+  "repeat": [
+   "ms",
+   -3.0
+  ],
+  "aphe": "aphe @ -4",
+  "comparisons": {
+   "fitted_vs_family": [
+    "a1017fit",
+    "a31.4"
+   ],
+   "family_vs_fitted": [
+    "a31.4",
+    "a1017fit"
+   ],
+   "a100_vs_fitted": [
+    "a100",
+    "a1017fit"
+   ],
+   "R3_vs_R1": [
+    "R3",
+    "R1"
+   ],
+   "R3_vs_family": [
+    "R3",
+    "a31.4"
+   ],
+   "R1_vs_family": [
+    "R1",
+    "a31.4"
+   ],
+   "R3_vs_fitted": [
+    "R3",
+    "a1017fit"
+   ]
+  },
+  "letter_comparisons": {
+   "a": "fitted_vs_family 'a' on (i) and (ii), and not a100_vs_fitted 'a' on (ii); order test passed on (i) and (ii)",
+   "b": "family_vs_fitted 'a' or a100_vs_fitted 'a' on (ii); order test passed on (ii)",
+   "d": "R3_vs_R1 'a' and R3_vs_family 'a' on (i); order test passed on (i); R1_vs_family and R3_vs_fitted beside",
+   "e": "a1017fit's ratio after reading (ii)'s curve under the flies' 90 % interval's lower end, on the dendrites' every-fly 22 glomeruli"
+  },
+  "shared28_reading": "curve_noise_shared28",
+  "model_curve_seed_index": 0
  },
  "inventory": {
   "summary": {
@@ -454,7 +671,438 @@
    ],
    "order": [
     "not in the tables"
-   ]
+   ],
+   "aphe4_orn_flies": [
+    "2023-05-10/1",
+    "2023-06-22/1"
+   ],
+   "orn_every_fly_stimuli": {
+    "megamat": [
+     "2h",
+     "IaA",
+     "pa",
+     "2-but",
+     "eb",
+     "ep",
+     "B-cit",
+     "Lin",
+     "6al",
+     "t2h",
+     "1-8ol",
+     "1-5ol",
+     "1-6ol",
+     "benz",
+     "ms"
+    ],
+    "glomeruli_diagnostics": [
+     "3mtp @ -5",
+     "t2h @ -6",
+     "ms @ -3",
+     "a-terp @ -3",
+     "geos @ -5",
+     "e3hb @ -6",
+     "mhex @ -7",
+     "ma @ -7",
+     "ea @ -8",
+     "2-but @ -6",
+     "2h @ -6",
+     "ga @ -4",
+     "HCl @ -1",
+     "carene @ -3",
+     "farn @ -2",
+     "4h-ol @ -6",
+     "2,3-b @ -6",
+     "p-cre @ -3",
+     "1-6ol @ -6",
+     "paa @ -5",
+     "fench @ -5",
+     "elac @ -7"
+    ]
+   },
+   "every_fly": {
+    "pn_dendrite": [
+     "D",
+     "DA2",
+     "DC1",
+     "DC2",
+     "DC3",
+     "DL1",
+     "DL5",
+     "DM1",
+     "DM2",
+     "DM3",
+     "DM4",
+     "DM5",
+     "DM6",
+     "VA2",
+     "VA3",
+     "VA6",
+     "VC1",
+     "VL2a",
+     "VM2",
+     "VM3",
+     "VM7d",
+     "VM7v"
+    ],
+    "orn": [
+     "D",
+     "DA2",
+     "DC1",
+     "DC2",
+     "DC3",
+     "DL1",
+     "DL5",
+     "DM1",
+     "DM2",
+     "DM3",
+     "DM4",
+     "DM6",
+     "DP1m",
+     "VA2",
+     "VA6",
+     "VA7m",
+     "VC1",
+     "VC2",
+     "VL2a",
+     "VM2",
+     "VM7d",
+     "VM7v"
+    ]
+   },
+   "every_fly_model": {
+    "pn_dendrite": [
+     "D",
+     "DA2",
+     "DC1",
+     "DC2",
+     "DC3",
+     "DL1",
+     "DL5",
+     "DM1",
+     "DM2",
+     "DM3",
+     "DM4",
+     "DM5",
+     "DM6",
+     "VA2",
+     "VA3",
+     "VA6",
+     "VC1",
+     "VL2a",
+     "VM2",
+     "VM3",
+     "VM7d",
+     "VM7v"
+    ],
+    "orn": [
+     "D",
+     "DA2",
+     "DC1",
+     "DC2",
+     "DC3",
+     "DC4",
+     "DL1",
+     "DL2d",
+     "DL2v",
+     "DL5",
+     "DM1",
+     "DM2",
+     "DM3",
+     "DM4",
+     "DM6",
+     "DP1m",
+     "VA2",
+     "VA6",
+     "VA7m",
+     "VC1",
+     "VC2",
+     "VC3",
+     "VC4",
+     "VL2a",
+     "VM2",
+     "VM5d",
+     "VM5v",
+     "VM7d",
+     "VM7v"
+    ]
+   },
+   "common19": [
+    "D",
+    "DA2",
+    "DC1",
+    "DC2",
+    "DC3",
+    "DL1",
+    "DL5",
+    "DM1",
+    "DM2",
+    "DM3",
+    "DM4",
+    "DM6",
+    "VA2",
+    "VA6",
+    "VC1",
+    "VL2a",
+    "VM2",
+    "VM7d",
+    "VM7v"
+   ],
+   "every_fly_halves": {
+    "pn_dendrite": {
+     "fit": {
+      "i": [
+       "D",
+       "DA2",
+       "DC1",
+       "DC2",
+       "DC3",
+       "DL1",
+       "DL5",
+       "DM1",
+       "DM2",
+       "DM3",
+       "DM4",
+       "DM5",
+       "DM6",
+       "DP1m",
+       "VA2",
+       "VA3",
+       "VA6",
+       "VA7l",
+       "VA7m",
+       "VC1",
+       "VC2",
+       "VL2a",
+       "VL2p",
+       "VM2",
+       "VM3",
+       "VM7d",
+       "VM7v"
+      ],
+      "ii": [
+       "D",
+       "DA2",
+       "DC1",
+       "DC2",
+       "DC3",
+       "DL1",
+       "DL5",
+       "DM1",
+       "DM2",
+       "DM3",
+       "DM4",
+       "DM5",
+       "DM6",
+       "DP1m",
+       "VA2",
+       "VA3",
+       "VA6",
+       "VA7l",
+       "VA7m",
+       "VC1",
+       "VC2",
+       "VL2a",
+       "VL2p",
+       "VM2",
+       "VM3",
+       "VM7d",
+       "VM7v"
+      ]
+     },
+     "held": {
+      "i": [
+       "D",
+       "DA2",
+       "DC1",
+       "DC2",
+       "DC3",
+       "DL1",
+       "DL5",
+       "DM1",
+       "DM2",
+       "DM3",
+       "DM4",
+       "DM5",
+       "DM6",
+       "VA2",
+       "VA3",
+       "VA5",
+       "VA6",
+       "VC1",
+       "VL2a",
+       "VM2",
+       "VM3",
+       "VM7d",
+       "VM7v"
+      ],
+      "ii": [
+       "D",
+       "DA2",
+       "DC1",
+       "DC2",
+       "DC3",
+       "DL1",
+       "DL5",
+       "DM1",
+       "DM2",
+       "DM3",
+       "DM4",
+       "DM5",
+       "DM6",
+       "VA2",
+       "VA3",
+       "VA5",
+       "VA6",
+       "VC1",
+       "VL2a",
+       "VM2",
+       "VM3",
+       "VM7d",
+       "VM7v"
+      ]
+     }
+    },
+    "orn": {
+     "fit": {
+      "i": [
+       "D",
+       "DA2",
+       "DC1",
+       "DC2",
+       "DC3",
+       "DC4",
+       "DL1",
+       "DL2d",
+       "DL2v",
+       "DL5",
+       "DM1",
+       "DM2",
+       "DM3",
+       "DM4",
+       "DM6",
+       "DP1m",
+       "VA2",
+       "VA3",
+       "VA5",
+       "VA6",
+       "VA7m",
+       "VC1",
+       "VC2",
+       "VC3",
+       "VC4",
+       "VL2a",
+       "VL2p",
+       "VM2",
+       "VM3",
+       "VM5d",
+       "VM5v",
+       "VM7d",
+       "VM7v"
+      ],
+      "ii": [
+       "D",
+       "DA2",
+       "DC1",
+       "DC2",
+       "DC3",
+       "DC4",
+       "DL1",
+       "DL2d",
+       "DL2v",
+       "DL5",
+       "DM1",
+       "DM2",
+       "DM3",
+       "DM4",
+       "DM6",
+       "DP1m",
+       "VA2",
+       "VA3",
+       "VA5",
+       "VA6",
+       "VA7m",
+       "VC1",
+       "VC2",
+       "VC3",
+       "VC4",
+       "VL2a",
+       "VL2p",
+       "VM2",
+       "VM3",
+       "VM5d",
+       "VM5v",
+       "VM7d",
+       "VM7v"
+      ]
+     },
+     "held": {
+      "i": [
+       "D",
+       "DA2",
+       "DC1",
+       "DC2",
+       "DC3",
+       "DC4",
+       "DL1",
+       "DL2d",
+       "DL2v",
+       "DL5",
+       "DM1",
+       "DM2",
+       "DM3",
+       "DM4",
+       "DM5",
+       "DM6",
+       "DP1m",
+       "VA2",
+       "VA6",
+       "VA7m",
+       "VC1",
+       "VC2",
+       "VC3",
+       "VC4",
+       "VL2a",
+       "VM2",
+       "VM5d",
+       "VM5v",
+       "VM7d",
+       "VM7v"
+      ],
+      "ii": [
+       "D",
+       "DA2",
+       "DC1",
+       "DC2",
+       "DC3",
+       "DC4",
+       "DL1",
+       "DL2d",
+       "DL2v",
+       "DL5",
+       "DM1",
+       "DM2",
+       "DM3",
+       "DM4",
+       "DM5",
+       "DM6",
+       "DP1m",
+       "VA2",
+       "VA6",
+       "VA7m",
+       "VC1",
+       "VC2",
+       "VC3",
+       "VC4",
+       "VL2a",
+       "VM2",
+       "VM5d",
+       "VM5v",
+       "VM7d",
+       "VM7v"
+      ]
+     }
+    }
+   }
   },
   "sources": {
    "GH146": {
@@ -738,140 +1386,8 @@
   "seed": 0,
   "ci": 0.9
  },
- "open_points": [
-  {
-   "id": 1,
-   "topic": "the diagnostics' trial-noise unit",
-   "found": "E134's unit for both stages is each fly's glomerulus's robust SD of its single trials about their odor means over the panel's trials. Readings (ii), (iii) and step 2's ratio need one unit for both panels' rows of a fly.",
-   "options": [
-    "(A) megamat's unit of record for both panels' rows (megamat stays the values of record); the diagnostics' own panel unit for reading (i)",
-    "(B) one SD over both panels' trials (megamat's values then move from the record)",
-    "(C) each panel its own unit, also in (ii)"
-   ],
-   "proposed": "(A), with (B) beside"
-  },
-  {
-   "id": 2,
-   "topic": "E147's inputs do not cover the diagnostics",
-   "found": "E147's input flies hold megamat's 17 odors only (olfdb dataset 1's megamat rows). The diagnostics' rows of the same nine flies are in the same file, so the rule extends, but E147's code does not make them.",
-   "options": [
-    "(A) extend E147's 'repro' rule unchanged in form: each fly's diagnostic trial means, scaled as E147's `orn_flies` scales them (its fly_max is already over all panels), times E85's slope (99.77), minus the mean over the flies that have the entry, times megamat's r_g; added to E98's lab diagnostic input",
-    "(B) the diagnostics at the lab's input in every model fly (no spread on reading (i) or (iii))",
-    "(C) (A) with r_g pooled over the diagnostics' own stimuli"
-   ],
-   "proposed": "(A); (B) beside. E85's slope was fitted on megamat's odors at 10^-3, while E98's diagnostic input comes through olfsysm's nonlinear dF/F to spike-delta table, so weak stimuli's deviations may be scaled unlike their input"
-  },
-  {
-   "id": 3,
-   "topic": "readable's third test needs model runs",
-   "found": "The halves' order of the settings cannot be read at step R, which runs no model.",
-   "options": [
-    "(A) step R's stop rule acts on the first two tests; the third is read at step 1 (Spearman over the 15 settings, per reading and pulse; the decisive one reading (i) at the half-second pulse) and a failure there gives (z) after step 1",
-    "(B) as (A), but a failure of the third gives (c), not (z)"
-   ],
-   "proposed": "(A)"
-  },
-  {
-   "id": 4,
-   "topic": "'one half as the prediction for the other'",
-   "found": "The entry names neither the direction nor the units.",
-   "options": [
-    "(A) both directions, each in all the stage's flies' one-fly units (E136's 'half_to_half'), on strength by odor, each under 1; the matrix view beside",
-    "(B) the fit half as the prediction of the held-out half only, as E136's yardstick"
-   ],
-   "proposed": "(A)"
-  },
-  {
-   "id": 5,
-   "topic": "'an odor has a response' in a fly",
-   "found": "The stage's criterion is per glomerulus and stimulus (above 2.0 trial-noise SD).",
-   "options": [
-    "(A) at least one of the reading's glomeruli above the criterion in that fly",
-    "(B) a response rate over the glomeruli above the panel's median"
-   ],
-   "proposed": "(A), in open point 1's unit for reading (i)"
-  },
-  {
-   "id": 6,
-   "topic": "which glomeruli",
-   "found": "The entry reads 'the 28 glomeruli both share with the model's input'. The readings of record sample the model on the glomeruli every fly of the stage has: 22 at the dendrites and a different 22 at the ORN terminals (DM5, VA3, VM3 at the dendrites only; DP1m, VA7m, VC2 at the ORN terminals only). The flies' side is read as E134 reads every population: each fly's own glomeruli (VA4, outside the model's input, included at the dendrites).",
-   "options": [
-    "(A) the readings of record decide (each stage its own 22), the 28 beside; the no-step yardstick as E134's flies_no_step reads it (`P.no_step_score` of the ORN flies on the dendrites' reference)",
-    "(B) the 28 decide, the 22 beside"
-   ],
-   "proposed": "(A)"
-  },
-  {
-   "id": 7,
-   "topic": "reading (iii) in full",
-   "found": "The entry gives 'low over high for each responding glomerulus', no error or scale.",
-   "options": [
-    "(A) responding: above the criterion at the high concentration in that stage's flies' mean; the flies' ratio per fly then the mean over flies, entries with a high value at or under 0 left out; the model's ratio from its PN rates after reading (ii)'s curve without noise (raw Hz beside); the error the root mean square over (odor, glomerulus) entries of the model's ratio minus the flies' mean, over the root mean square distance of one fly's ratios from the others' mean; the ORN terminals' mean ratios as the no-step yardstick; ms's repeat beside as the check that the panels are on one footing",
-    "(B) as (A) on log ratios"
-   ],
-   "proposed": "(A)"
-  },
-  {
-   "id": 8,
-   "topic": "which pulse the letters read",
-   "found": "The settings are read at both pulses; the entry does not say which decides.",
-   "options": [
-    "(A) letters at each pulse side by side, the half-second first (the reading of record, as the planner recommends to Tom and Yang); a letter that differs between pulses is named so",
-    "(B) a letter only where both pulses give it"
-   ],
-   "proposed": "(A)"
-  },
-  {
-   "id": 9,
-   "topic": "the panels' order and the diagnostics' pulse in these flies",
-   "found": "The tables hold no time or recording label, so the order of the two panels in each fly cannot be told. Tom's thesis gives a 3 s pulse for the megamat ORN and PN recordings, and for the kiwi ORN recordings says the diagnostics came first; it says neither for these flies' diagnostics.",
-   "options": [
-    "(A) assume a 3 s pulse for both panels, name the order as not known, and read ms's repeat as the check that the panels are on one footing in each fly",
-    "(B) ask Tom for the order before step 1"
-   ],
-   "proposed": "(A)"
-  },
-  {
-   "id": 10,
-   "topic": "aphe @ -4 and va @ -4 at the ORN terminals",
-   "found": "aphe @ -4 is at the dendrites in 7 flies and at the ORN terminals in 2 (the other 7 ORN flies had aphe @ -5), so E98's input for it is the mean of 2 flies. va @ -4 is in 7 ORN flies (f0 and f1 lack it, as they lack va and aa on megamat).",
-   "options": [
-    "(A) keep aphe @ -4 (the same concentration at both stages), name its 2 ORN flies, and read every reading without it beside",
-    "(B) leave aphe out (23 stimuli)"
-   ],
-   "proposed": "(A)"
-  },
-  {
-   "id": 11,
-   "topic": "the spread in 'nearer'",
-   "found": "'Lower by more than the spread against both halves' does not say whose spread.",
-   "options": [
-    "(A) each half's own: the SD over the nine model flies of their errors against that half",
-    "(B) one spread against all the flies for both halves"
-   ],
-   "proposed": "(A)"
-  },
-  {
-   "id": 12,
-   "topic": "(d)'s comparison",
-   "found": "'A rung with terms per glomerulus carries to the diagnostics' does not name the comparator.",
-   "options": [
-    "(A) R3 nearer than R1 on reading (i) (the terms per glomerulus beyond the global parameters), with R3 against a31.4 and a1017fit beside",
-    "(B) R3 nearer than a31.4"
-   ],
-   "proposed": "(A)"
-  },
-  {
-   "id": 13,
-   "topic": "(e)'s ratio and the flies' interval",
-   "found": "'The diagnostics' dendrite responses as a multiple of megamat's in the same flies' needs a scale.",
-   "options": [
-    "(A) per fly the mean over the diagnostics' stimuli and the reading's glomeruli of the trial means (open point 1's unit) over the same mean over megamat's 17; the flies' 90 % interval from 1000 resamples of the 7 flies (seed 0); the model's the same ratio of its PN rates after reading (ii)'s curve without noise (raw Hz beside); at the ORN terminals the same beside",
-    "(B) as (A) on the responding entries only"
-   ],
-   "proposed": "(A)"
-  }
- ],
+ "open_points": [],
+ "draft_open_points": 13,
  "reads_before_lock": [
   {
    "when": "2026-12-21 about 19:57 (the clock read after the fact; 20:20 was a guess)",
@@ -882,9 +1398,9 @@
   }
  ],
  "holds": "no mushroom-body run, no fit, no search, no input factor, no olfsysm change; Pratyush's hemibrain only (the family's model, for its ORN, LN and PN layers); nothing from Tom/2p_data or any raw trace",
- "time": "2026-12-21 20:47",
+ "time": "2026-12-21 21:36",
  "host": "hal",
- "queue_commit": "0b5c02474aeec6a93145b126fe041f8105d33970",
+ "queue_commit": "bcf1895c7cd78c0b0d96af03675f257586ce7054",
  "queue_dirty": false,
  "pyolfsysm_commit": "bc3218203e4bcc97acc818523dffb3788e9c0d42",
  "pyolfsysm_dirty": false,
