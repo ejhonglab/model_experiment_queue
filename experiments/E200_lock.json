@@ -1,18 +1,891 @@
 {
  "experiment": "E200_diagnostic_odors_pn_stage",
- "status": "skeleton",
+ "status": "draft",
  "canonical_name": "the antennal lobe's stage on the diagnostic odors, at the ORN terminals and the PN dendrites",
  "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-21 19:31",
- "spec_note": "notes/E200_to_E202_entries_planner.md",
- "recordings": null,
- "inventory": null,
- "input": null,
- "settings": null,
- "readings": null,
- "units_halves_spread": null,
- "readable": null,
- "nearer": null,
- "identity": null,
- "outcomes": null,
- "open_points": []
+ "entry": "experiment_priorities.md item E200 (planned by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-21 19:31; moved in and claimed by hal 2026-12-21 19:50 as third, under the idle-host rule with Tom's word of 2026-12-21 about 10:33 in hal's terminal behind it)",
+ "script": "experiments/E200_diagnostic_odors_pn_stage.py",
+ "entry_text": {
+  "source": "experiment_priorities.md",
+  "sha256": "59ecb6e1401c5e74f1c51b9f13ed01d39c73b8544dfbd4a8724c103cb0996d57"
+ },
+ "spec_note": {
+  "path": "notes/E200_to_E202_entries_planner.md",
+  "sha256": "036df87d4f23850dd4425774eb542b53e0685490923ad4b34f34aa96f224f839"
+ },
+ "definitions": {
+  "recordings": "The rows 'glomeruli_diagnostics' and 'megamat' (odor2 'solvent', no pairs) of al_analysis's sent_to_remy/2023-10-29 tables, read from E134's copies (sha256 below): GH146 for the PN dendrites (7 flies), pebbled for the ORN terminals (9 flies, olfdb dataset 1's file). They are read on the 24 diagnostic stimuli both stages hold (aphe @ -5 and CO2 @ 0 are at the ORN terminals only and are left out) and on megamat's 17.",
+  "glomeruli": "The universe is the 28 glomeruli the GH146 and pebbled tables and the model's 36 input glomeruli share (E90's `shared_glomeruli`). Each stage is read by its reading of record (E134's DEFAULT_READINGS, 'every_fly': the glomeruli every fly of the stage has, within the model's): 22 at the dendrites, 22 at the ORN terminals (lists in the inventory). The 28 ('curve_noise_shared28') go beside (open point 6).",
+  "input": "Megamat: E107's `panel_input('megamat')` (the model's megamat input of record, 36 glomeruli). The diagnostics: E98's path, the megamat session's 'glomeruli_diagnostics' columns of olfsysm's pyolfsysm/data/internal/megamat_mean_est_spike_deltas.csv (E100's `session_inputs`), on the same 36 glomeruli; it covers all 24 stimuli, every glomerulus with an entry. Nothing is fitted or scaled. The two panels run as one input: the LN layer reads each odor alone, so no odor's PN rates depend on another's (checked in Part I).",
+  "pn_stage": "The PN stage alone: E135's `PNStage` (olfsysm's ORN, LN and PN layers, checked against olfsysm by its `check_identity`), built from the family's model (E135's `family_stage('megamat', 'real')`), no KC. At the half-second pulse the PN dendrites' reading of record (E135's 'stage' window: 0 to 0.5 s closed, minus the settled pre-odor mean over -0.25 to 0 s). At megamat's 3 s pulse (E175's reading of the dendrites: the simulation to 3.25 s, the PN rates' mean over 0 to 3 s closed minus the same settled pre-odor mean).",
+  "settings": "pn_inhadd at 31.4088 (the family: olfsysm's default, pn_inhsc 368.6631), 100, 314, 1000, 3141 and 10,000, each with pn_inhsc = E77's `inhsc_for(term)` (gain x1; E174's `Cell.pn_kws`); 1017 with the fitted PN gain (E136's A1 at its classed point: pn_inhadd 1017.303, pn_inhsc 598.854, through E174's `setting_labels`); E174's gains x0.36, x2.4 and x6 on `inhsc_for` at 1000 and at 3141; E135's R1 (its five global parameters) and R3 (R1 with its 28 gains and 4 lateral terms) as fitted to all 7 dendrite flies and all 17 megamat odors (E135's step1_fits.json 'all_flies'/'all', as E135 took the odors outside megamat). Fifteen settings, every one at both pulses. No scale factor: the stage's curve is set on pooled values and absorbs a scale.",
+  "readings": "(i) the diagnostics alone (24 stimuli); (ii) megamat and the diagnostics as one panel in the same flies (41 stimuli, ms @ -3 once in each panel, labelled by panel); (iii) the concentration pairs (2h, t2h, 2-but, 1-6ol at 10^-6 and 10^-3, va at 10^-4 and 10^-3; ms @ -3 in both panels beside as the no-change check), low over high for each responding glomerulus, at the dendrites against the ORN terminals (open point 7). Each model table is read as the dendrites' reading of record reads a run (E134's 'curve_noise' for 'pn_dendrite': one quantile curve set on the pooled values of the reading's stimuli against the flies', then the flies' measurement noise and criterion, seed index the wiring's). Strength by odor classes (E136's measure 'strength'); the matrix view, sharing and breadth go beside.",
+  "units_halves_spread": "Errors in one-fly units of all the stage's flies (E136's convention: each half's curve and noise, all flies' units). The halves are E136's of record (= E135's): dendrites fit 2023-06-24/1, 2023-07-19/1, 2023-07-19/2 and held 2023-06-22/2, 2023-06-23/1, 2023-07-28/1, 2023-07-28/2; ORN terminals fit 2023-04-26/2, 2023-05-08/1, 2023-05-08/3, 2023-05-09/1 and held the other five. The seed index of a reading is the T wiring's (E136's WIRINGS order: P3, P4, M2, M3), the error the mean over the four, as the record reads the PN dendrites. The spread: the SD (ddof 1) over the family's nine model flies (the PN stage at a31.4 with each ORN fly's own input, E147's f0 to f8) of a model fly's error, per reading, half and pulse (open points 2, 11).",
+  "readable": "One half of the dendrite flies as the prediction for the other reads under 1 (E136's 'half_to_half'; open point 4); 12 or more of the 24 diagnostic stimuli have a response by the stage's criterion (2.0 trial-noise SD) in 5 or more of the 7 dendrite flies (open points 1, 5); the two halves order the settings alike at 0.8 or more (Spearman over the 15 settings; rule 2; open point 3). Read at both stages; the dendrites decide.",
+  "nearer": "Setting A is nearer the dendrites than B on a reading when A's error is lower than B's by more than the spread against both halves (each half as the target). Halves that disagree (one beyond the spread, the other not, or opposite) are a near-tie, which turns no letter; both within the spread is 'not told apart'.",
+  "identity": "Part I: (1) megamat's PN rates from the panels run together equal megamat run alone (to 1e-9 Hz), at every setting and pulse; (2) E135's step-1 R0 point and its two directions, recomputed by E135's own cross-fit on this path's megamat table, equal the record to 1e-9; (3) through this path's reading, megamat's PN dendrites' strength error at the family's and the fitted model's settings at the half-second pulse, and at the fitted model's and a3141 at 3 s, are within 0.0005 of the record (IDENTITY_RECORD). A failure is first checked as an error of the path (E181's ruling); if it stands, outcome (z).",
+  "outcomes": "The first of (z), (a), (b), (c) that applies; (d) and (e) beside. (z) not readable, or the identity fails. (a) the fitted model's setting (a1017fit) is nearer than the family's (a31.4) on reading (i) and on reading (ii). (b) a31.4 or a100 is nearer than a1017fit on reading (ii). (c) neither. (d) a rung with terms per glomerulus carries: R3 nearer than R1 on reading (i) (open point 12). (e) at a1017fit the diagnostics' dendrite responses as a multiple of megamat's lie under the flies' 90 % interval (open point 13). Letters at each pulse (open point 8).",
+  "stop_rules": "Step R: not readable at the dendrites (the first two tests) gives (z) and the entry ends. Part I: a failure that stands gives (z). Nothing is fitted, searched or run in a mushroom body.",
+  "realism": "No KC is run and no APL16 read is made, so no band can be left. Both stages were given each stimulus at the same concentration, so no number rests on a stand-in (aphe @ -4 rests on 2 ORN flies, open point 10); paa is at 10^-5 on both sides. Hard to defend, named in advance: glomeruli named by the odors that are read, and dF/F in two compartments read as rates through one curve per stage."
+ },
+ "inventory": {
+  "summary": {
+   "flies": {
+    "pn_dendrite": [
+     "2023-06-22/2",
+     "2023-06-23/1",
+     "2023-06-24/1",
+     "2023-07-19/1",
+     "2023-07-19/2",
+     "2023-07-28/1",
+     "2023-07-28/2"
+    ],
+    "orn": [
+     "2023-04-22/2",
+     "2023-04-22/3",
+     "2023-04-26/2",
+     "2023-04-26/3",
+     "2023-05-08/1",
+     "2023-05-08/3",
+     "2023-05-09/1",
+     "2023-05-10/1",
+     "2023-06-22/1"
+    ]
+   },
+   "halves": {
+    "pn_dendrite": {
+     "fit": [
+      "2023-06-24/1",
+      "2023-07-19/1",
+      "2023-07-19/2"
+     ],
+     "held": [
+      "2023-06-22/2",
+      "2023-06-23/1",
+      "2023-07-28/1",
+      "2023-07-28/2"
+     ]
+    },
+    "orn": {
+     "fit": [
+      "2023-04-26/2",
+      "2023-05-08/1",
+      "2023-05-08/3",
+      "2023-05-09/1"
+     ],
+     "held": [
+      "2023-04-22/2",
+      "2023-04-22/3",
+      "2023-04-26/3",
+      "2023-05-10/1",
+      "2023-06-22/1"
+     ]
+    }
+   },
+   "e147_labels": {
+    "2023-04-22/2": "f0",
+    "2023-04-22/3": "f1",
+    "2023-04-26/2": "f2",
+    "2023-04-26/3": "f3",
+    "2023-05-08/1": "f4",
+    "2023-05-08/3": "f5",
+    "2023-05-09/1": "f6",
+    "2023-05-10/1": "f7",
+    "2023-06-22/1": "f8"
+   },
+   "megamat_stimuli": {
+    "pn_dendrite": [
+     "2h @ -3",
+     "IaA @ -3",
+     "pa @ -3",
+     "2-but @ -3",
+     "eb @ -3",
+     "ep @ -3",
+     "aa @ -3",
+     "va @ -3",
+     "B-cit @ -3",
+     "Lin @ -3",
+     "6al @ -3",
+     "t2h @ -3",
+     "1-8ol @ -3",
+     "1-5ol @ -3",
+     "1-6ol @ -3",
+     "benz @ -3",
+     "ms @ -3"
+    ],
+    "orn": [
+     "2h @ -3",
+     "IaA @ -3",
+     "pa @ -3",
+     "2-but @ -3",
+     "eb @ -3",
+     "ep @ -3",
+     "aa @ -3",
+     "va @ -3",
+     "B-cit @ -3",
+     "Lin @ -3",
+     "6al @ -3",
+     "t2h @ -3",
+     "1-8ol @ -3",
+     "1-5ol @ -3",
+     "1-6ol @ -3",
+     "benz @ -3",
+     "ms @ -3"
+    ]
+   },
+   "megamat_both_stages": [
+    "2h @ -3",
+    "IaA @ -3",
+    "pa @ -3",
+    "2-but @ -3",
+    "eb @ -3",
+    "ep @ -3",
+    "aa @ -3",
+    "va @ -3",
+    "B-cit @ -3",
+    "Lin @ -3",
+    "6al @ -3",
+    "t2h @ -3",
+    "1-8ol @ -3",
+    "1-5ol @ -3",
+    "1-6ol @ -3",
+    "benz @ -3",
+    "ms @ -3"
+   ],
+   "glomeruli_diagnostics_stimuli": {
+    "pn_dendrite": [
+     "3mtp @ -5",
+     "va @ -4",
+     "t2h @ -6",
+     "ms @ -3",
+     "a-terp @ -3",
+     "geos @ -5",
+     "e3hb @ -6",
+     "mhex @ -7",
+     "ma @ -7",
+     "ea @ -8",
+     "2-but @ -6",
+     "2h @ -6",
+     "ga @ -4",
+     "HCl @ -1",
+     "carene @ -3",
+     "farn @ -2",
+     "4h-ol @ -6",
+     "2,3-b @ -6",
+     "p-cre @ -3",
+     "aphe @ -4",
+     "1-6ol @ -6",
+     "paa @ -5",
+     "fench @ -5",
+     "elac @ -7"
+    ],
+    "orn": [
+     "3mtp @ -5",
+     "va @ -4",
+     "t2h @ -6",
+     "ms @ -3",
+     "a-terp @ -3",
+     "geos @ -5",
+     "e3hb @ -6",
+     "mhex @ -7",
+     "ma @ -7",
+     "ea @ -8",
+     "2-but @ -6",
+     "2h @ -6",
+     "ga @ -4",
+     "HCl @ -1",
+     "carene @ -3",
+     "farn @ -2",
+     "4h-ol @ -6",
+     "2,3-b @ -6",
+     "p-cre @ -3",
+     "aphe @ -4",
+     "1-6ol @ -6",
+     "paa @ -5",
+     "fench @ -5",
+     "elac @ -7",
+     "aphe @ -5",
+     "CO2 @ 0"
+    ]
+   },
+   "glomeruli_diagnostics_both_stages": [
+    "3mtp @ -5",
+    "va @ -4",
+    "t2h @ -6",
+    "ms @ -3",
+    "a-terp @ -3",
+    "geos @ -5",
+    "e3hb @ -6",
+    "mhex @ -7",
+    "ma @ -7",
+    "ea @ -8",
+    "2-but @ -6",
+    "2h @ -6",
+    "ga @ -4",
+    "HCl @ -1",
+    "carene @ -3",
+    "farn @ -2",
+    "4h-ol @ -6",
+    "2,3-b @ -6",
+    "p-cre @ -3",
+    "aphe @ -4",
+    "1-6ol @ -6",
+    "paa @ -5",
+    "fench @ -5",
+    "elac @ -7"
+   ],
+   "diagnostics_one_stage_only": {
+    "pn_dendrite": [],
+    "orn": [
+     "aphe @ -5",
+     "CO2 @ 0"
+    ]
+   },
+   "e98_input": {
+    "covered": [
+     "3mtp @ -5",
+     "va @ -4",
+     "t2h @ -6",
+     "ms @ -3",
+     "a-terp @ -3",
+     "geos @ -5",
+     "e3hb @ -6",
+     "mhex @ -7",
+     "ma @ -7",
+     "ea @ -8",
+     "2-but @ -6",
+     "2h @ -6",
+     "ga @ -4",
+     "HCl @ -1",
+     "carene @ -3",
+     "farn @ -2",
+     "4h-ol @ -6",
+     "2,3-b @ -6",
+     "p-cre @ -3",
+     "aphe @ -4",
+     "1-6ol @ -6",
+     "paa @ -5",
+     "fench @ -5",
+     "elac @ -7"
+    ],
+    "not_covered": [],
+    "n_glomeruli_36": {
+     "3mtp @ -5": 36.0,
+     "va @ -4": 36.0,
+     "t2h @ -6": 36.0,
+     "ms @ -3": 36.0,
+     "a-terp @ -3": 36.0,
+     "geos @ -5": 36.0,
+     "e3hb @ -6": 36.0,
+     "mhex @ -7": 36.0,
+     "ma @ -7": 36.0,
+     "ea @ -8": 36.0,
+     "2-but @ -6": 36.0,
+     "2h @ -6": 36.0,
+     "ga @ -4": 36.0,
+     "HCl @ -1": 36.0,
+     "carene @ -3": 36.0,
+     "farn @ -2": 36.0,
+     "4h-ol @ -6": 36.0,
+     "2,3-b @ -6": 36.0,
+     "p-cre @ -3": 36.0,
+     "aphe @ -4": 36.0,
+     "1-6ol @ -6": 36.0,
+     "paa @ -5": 36.0,
+     "fench @ -5": 36.0,
+     "elac @ -7": 36.0
+    },
+    "n_glomeruli_28": {
+     "3mtp @ -5": 28.0,
+     "va @ -4": 28.0,
+     "t2h @ -6": 28.0,
+     "ms @ -3": 28.0,
+     "a-terp @ -3": 28.0,
+     "geos @ -5": 28.0,
+     "e3hb @ -6": 28.0,
+     "mhex @ -7": 28.0,
+     "ma @ -7": 28.0,
+     "ea @ -8": 28.0,
+     "2-but @ -6": 28.0,
+     "2h @ -6": 28.0,
+     "ga @ -4": 28.0,
+     "HCl @ -1": 28.0,
+     "carene @ -3": 28.0,
+     "farn @ -2": 28.0,
+     "4h-ol @ -6": 28.0,
+     "2,3-b @ -6": 28.0,
+     "p-cre @ -3": 28.0,
+     "aphe @ -4": 28.0,
+     "1-6ol @ -6": 28.0,
+     "paa @ -5": 28.0,
+     "fench @ -5": 28.0,
+     "elac @ -7": 28.0
+    }
+   },
+   "shared28": [
+    "D",
+    "DA2",
+    "DC1",
+    "DC2",
+    "DC3",
+    "DL1",
+    "DL5",
+    "DM1",
+    "DM2",
+    "DM3",
+    "DM4",
+    "DM5",
+    "DM6",
+    "DP1m",
+    "VA2",
+    "VA3",
+    "VA5",
+    "VA6",
+    "VA7l",
+    "VA7m",
+    "VC1",
+    "VC2",
+    "VL2a",
+    "VL2p",
+    "VM2",
+    "VM3",
+    "VM7d",
+    "VM7v"
+   ],
+   "every_fly_shared28": {
+    "pn_dendrite": [
+     "D",
+     "DA2",
+     "DC1",
+     "DC2",
+     "DC3",
+     "DL1",
+     "DL5",
+     "DM1",
+     "DM2",
+     "DM3",
+     "DM4",
+     "DM5",
+     "DM6",
+     "VA2",
+     "VA3",
+     "VA6",
+     "VC1",
+     "VL2a",
+     "VM2",
+     "VM3",
+     "VM7d",
+     "VM7v"
+    ],
+    "orn": [
+     "D",
+     "DA2",
+     "DC1",
+     "DC2",
+     "DC3",
+     "DL1",
+     "DL5",
+     "DM1",
+     "DM2",
+     "DM3",
+     "DM4",
+     "DM6",
+     "DP1m",
+     "VA2",
+     "VA6",
+     "VA7m",
+     "VC1",
+     "VC2",
+     "VL2a",
+     "VM2",
+     "VM7d",
+     "VM7v"
+    ]
+   },
+   "pairs": [
+    {
+     "odor": "2h",
+     "log10_conc_diagnostics": -6.0,
+     "log10_conc_megamat": -3.0,
+     "kind": "pair",
+     "n_flies_both_pn_dendrite": 7,
+     "n_flies_both_orn": 9
+    },
+    {
+     "odor": "2-but",
+     "log10_conc_diagnostics": -6.0,
+     "log10_conc_megamat": -3.0,
+     "kind": "pair",
+     "n_flies_both_pn_dendrite": 7,
+     "n_flies_both_orn": 9
+    },
+    {
+     "odor": "va",
+     "log10_conc_diagnostics": -4.0,
+     "log10_conc_megamat": -3.0,
+     "kind": "pair",
+     "n_flies_both_pn_dendrite": 7,
+     "n_flies_both_orn": 7
+    },
+    {
+     "odor": "t2h",
+     "log10_conc_diagnostics": -6.0,
+     "log10_conc_megamat": -3.0,
+     "kind": "pair",
+     "n_flies_both_pn_dendrite": 7,
+     "n_flies_both_orn": 9
+    },
+    {
+     "odor": "1-6ol",
+     "log10_conc_diagnostics": -6.0,
+     "log10_conc_megamat": -3.0,
+     "kind": "pair",
+     "n_flies_both_pn_dendrite": 7,
+     "n_flies_both_orn": 9
+    },
+    {
+     "odor": "ms",
+     "log10_conc_diagnostics": -3.0,
+     "log10_conc_megamat": -3.0,
+     "kind": "repeat",
+     "n_flies_both_pn_dendrite": 7,
+     "n_flies_both_orn": 9
+    }
+   ],
+   "order": [
+    "not in the tables"
+   ]
+  },
+  "sources": {
+   "GH146": {
+    "path": "/local/tensor/Tom/claude_kc_remapping/data/stage_populations/sources/gh146/GH146_ij_certain-roi_stats.p",
+    "sha256": "8972967d169e3a2c71017bb9b83d4928a523127cc9e1ecd8a91a80ccd5daf777"
+   },
+   "pebbled": {
+    "path": "/local/tensor/Tom/claude_kc_remapping/data/stage_populations/sources/gh146/pebbled_ij_certain-roi_stats.p",
+    "sha256": "a4d0d44084069840fd3eab974021873878fdeae3c851c1b93bd73ff91b51fcdb"
+   }
+  },
+  "tables": [
+   "results/E200_diagnostic_odors_pn_stage/inventory_flies.csv",
+   "results/E200_diagnostic_odors_pn_stage/inventory_odors.csv",
+   "results/E200_diagnostic_odors_pn_stage/inventory_glomeruli.csv",
+   "results/E200_diagnostic_odors_pn_stage/inventory_pairs.csv",
+   "results/E200_diagnostic_odors_pn_stage/inventory_order.csv"
+  ]
+ },
+ "settings": {
+  "names": [
+   "a31.4",
+   "a100",
+   "a314",
+   "a1000",
+   "a1017fit",
+   "a3141",
+   "a10000",
+   "a1000_g0.36",
+   "a1000_g2.4",
+   "a1000_g6",
+   "a3141_g0.36",
+   "a3141_g2.4",
+   "a3141_g6",
+   "R1",
+   "R3"
+  ],
+  "family": "a31.4",
+  "fitted": "a1017fit",
+  "params": {
+   "a31.4": {
+    "params": {
+     "pn_inhadd": 31.4088,
+     "pn_inhsc": 368.6631
+    },
+    "terms": null,
+    "source": "E174's Cell('F', 31.4088, 1).pn_kws() (E77's inhsc_for x the gain)"
+   },
+   "a100": {
+    "params": {
+     "pn_inhadd": 100.0,
+     "pn_inhsc": 381.11113331792205
+    },
+    "terms": null,
+    "source": "E174's Cell('F', 100, 1).pn_kws() (E77's inhsc_for x the gain)"
+   },
+   "a314": {
+    "params": {
+     "pn_inhadd": 314.0,
+     "pn_inhsc": 419.94817261793884
+    },
+    "terms": null,
+    "source": "E174's Cell('F', 314, 1).pn_kws() (E77's inhsc_for x the gain)"
+   },
+   "a1000": {
+    "params": {
+     "pn_inhadd": 1000.0,
+     "pn_inhsc": 544.44447616846
+    },
+    "terms": null,
+    "source": "E174's Cell('F', 1000, 1).pn_kws() (E77's inhsc_for x the gain)"
+   },
+   "a1017fit": {
+    "params": {
+     "pn_inhadd": 1017.3029960275284,
+     "pn_inhsc": 598.8538286521416
+    },
+    "terms": null,
+    "source": "E136's A1 at its classed point (E174's setting_labels('A1'))"
+   },
+   "a3141": {
+    "params": {
+     "pn_inhadd": 3141.0,
+     "pn_inhsc": 932.9963506606844
+    },
+    "terms": null,
+    "source": "E174's Cell('F', 3141, 1).pn_kws() (E77's inhsc_for x the gain)"
+   },
+   "a10000": {
+    "params": {
+     "pn_inhadd": 10000.0,
+     "pn_inhsc": 2177.77790467384
+    },
+    "terms": null,
+    "source": "E174's Cell('F', 10000, 1).pn_kws() (E77's inhsc_for x the gain)"
+   },
+   "a1000_g0.36": {
+    "params": {
+     "pn_inhadd": 1000.0,
+     "pn_inhsc": 196.0000114206456
+    },
+    "terms": null,
+    "source": "E174's Cell('F', 1000, 0.36).pn_kws() (E77's inhsc_for x the gain)"
+   },
+   "a1000_g2.4": {
+    "params": {
+     "pn_inhadd": 1000.0,
+     "pn_inhsc": 1306.666742804304
+    },
+    "terms": null,
+    "source": "E174's Cell('F', 1000, 2.4).pn_kws() (E77's inhsc_for x the gain)"
+   },
+   "a1000_g6": {
+    "params": {
+     "pn_inhadd": 1000.0,
+     "pn_inhsc": 3266.6668570107604
+    },
+    "terms": null,
+    "source": "E174's Cell('F', 1000, 6).pn_kws() (E77's inhsc_for x the gain)"
+   },
+   "a3141_g0.36": {
+    "params": {
+     "pn_inhadd": 3141.0,
+     "pn_inhsc": 335.87868623784635
+    },
+    "terms": null,
+    "source": "E174's Cell('F', 3141, 0.36).pn_kws() (E77's inhsc_for x the gain)"
+   },
+   "a3141_g2.4": {
+    "params": {
+     "pn_inhadd": 3141.0,
+     "pn_inhsc": 2239.1912415856423
+    },
+    "terms": null,
+    "source": "E174's Cell('F', 3141, 2.4).pn_kws() (E77's inhsc_for x the gain)"
+   },
+   "a3141_g6": {
+    "params": {
+     "pn_inhadd": 3141.0,
+     "pn_inhsc": 5597.978103964106
+    },
+    "terms": null,
+    "source": "E174's Cell('F', 3141, 6).pn_kws() (E77's inhsc_for x the gain)"
+   },
+   "R1": {
+    "params": {
+     "pn_inhsc": 979.6529740071649,
+     "pn_inhadd": 3642.8896410995635,
+     "ln_inhsc": 25.072922884692744,
+     "ln_inhadd": 10.868660164949624,
+     "pn_tanhsc": 2.9849628749616297
+    },
+    "terms": null,
+    "source": "E135's step1_fits.json all_flies/all R1"
+   },
+   "R3": {
+    "params": {
+     "pn_inhsc": 979.6529740071649,
+     "pn_inhadd": 3642.8896410995635,
+     "ln_inhsc": 25.072922884692744,
+     "ln_inhadd": 10.868660164949624,
+     "pn_tanhsc": 2.9849628749616297
+    },
+    "terms": {
+     "gains": {
+      "D": 1.343238966246522,
+      "DA2": 1.2650657344133733,
+      "DC1": 1.370766259283231,
+      "DC2": 0.7135717514025287,
+      "DC3": 1.3543348962384105,
+      "DL1": 0.6656888540211834,
+      "DL5": 0.7358929746058651,
+      "DM1": 1.2063699538738497,
+      "DM2": 0.8332956341837954,
+      "DM3": 1.2850160441183949,
+      "DM4": 1.1203125781292023,
+      "DM5": 0.9091120086712008,
+      "DM6": 0.6645515643397252,
+      "DP1m": 0.696564053818822,
+      "VA2": 1.066182195076597,
+      "VA3": 2.1086821938419837,
+      "VA5": 1.2901940542009052,
+      "VA6": 1.244596606420517,
+      "VA7l": 1.0,
+      "VA7m": 0.4583368878747513,
+      "VC1": 0.6491098215084019,
+      "VC2": 1.634643472322959,
+      "VL2a": 0.8195446098410305,
+      "VL2p": 0.7580170023514151,
+      "VM2": 0.9639392962326069,
+      "VM3": 1.2141444188282358,
+      "VM7d": 1.2762273106882462,
+      "VM7v": 0.8495188153045448
+     },
+     "laterals": [
+      [
+       "DM2",
+       "DM6",
+       -0.08701015977840833
+      ],
+      [
+       "DM3",
+       "VM7v",
+       0.3533016623877686
+      ],
+      [
+       "VA2",
+       "DM4",
+       0.1148320021929079
+      ],
+      [
+       "VM7v",
+       "DC2",
+       -0.04916545970609047
+      ]
+     ]
+    },
+    "source": "E135's step1_fits.json all_flies/all R3"
+   }
+  }
+ },
+ "pulses": {
+  "seconds": {
+   "half_second": 0.5,
+   "flies": 3.0
+  },
+  "flies_pn_window": [
+   0.0,
+   3.0
+  ],
+  "tail": 0.25
+ },
+ "identity": {
+  "record": {
+   "family_half_second": {
+    "setting": "a31.4",
+    "pulse": "half_second",
+    "value": 1.012,
+    "source": "E136's unrefitted family (E142's and E197's tables, the entry's table)"
+   },
+   "fitted_half_second": {
+    "setting": "a1017fit",
+    "pulse": "half_second",
+    "value": 0.858,
+    "source": "E136's A1 at its classed point (E142's and E197's tables, the entry's table)"
+   },
+   "fitted_flies": {
+    "setting": "a1017fit",
+    "pulse": "flies",
+    "value": 0.941,
+    "source": "E175's fitted model at megamat's 3 s pulse (the entry's table)"
+   },
+   "a3141_flies": {
+    "setting": "a3141",
+    "pulse": "flies",
+    "value": 0.83,
+    "source": "E181's / E198's fitted model's calyx at 3141, the family's PN at 3141 with gain x1, at the flies' pulses (the entry's table)"
+   }
+  },
+  "tol": 0.0005,
+  "e135_r0": {
+   "point": 0.9984082898662937,
+   "half_a->half_b": 0.9364136778798164,
+   "half_b->half_a": 1.060402901852771
+  },
+  "e135_tol": 1e-09,
+  "rates_tol": 1e-09
+ },
+ "readable": {
+  "half_max": 1.0,
+  "min_odors": 12,
+  "min_flies": 5,
+  "order_min": 0.8
+ },
+ "resampling": {
+  "n_boot": 1000,
+  "seed": 0,
+  "ci": 0.9
+ },
+ "open_points": [
+  {
+   "id": 1,
+   "topic": "the diagnostics' trial-noise unit",
+   "found": "E134's unit for both stages is each fly's glomerulus's robust SD of its single trials about their odor means over the panel's trials. Readings (ii), (iii) and step 2's ratio need one unit for both panels' rows of a fly.",
+   "options": [
+    "(A) megamat's unit of record for both panels' rows (megamat stays the values of record); the diagnostics' own panel unit for reading (i)",
+    "(B) one SD over both panels' trials (megamat's values then move from the record)",
+    "(C) each panel its own unit, also in (ii)"
+   ],
+   "proposed": "(A), with (B) beside"
+  },
+  {
+   "id": 2,
+   "topic": "E147's inputs do not cover the diagnostics",
+   "found": "E147's input flies hold megamat's 17 odors only (olfdb dataset 1's megamat rows). The diagnostics' rows of the same nine flies are in the same file, so the rule extends, but E147's code does not make them.",
+   "options": [
+    "(A) extend E147's 'repro' rule unchanged in form: each fly's diagnostic trial means, scaled as E147's `orn_flies` scales them (its fly_max is already over all panels), times E85's slope (99.77), minus the mean over the flies that have the entry, times megamat's r_g; added to E98's lab diagnostic input",
+    "(B) the diagnostics at the lab's input in every model fly (no spread on reading (i) or (iii))",
+    "(C) (A) with r_g pooled over the diagnostics' own stimuli"
+   ],
+   "proposed": "(A); (B) beside. E85's slope was fitted on megamat's odors at 10^-3, while E98's diagnostic input comes through olfsysm's nonlinear dF/F to spike-delta table, so weak stimuli's deviations may be scaled unlike their input"
+  },
+  {
+   "id": 3,
+   "topic": "readable's third test needs model runs",
+   "found": "The halves' order of the settings cannot be read at step R, which runs no model.",
+   "options": [
+    "(A) step R's stop rule acts on the first two tests; the third is read at step 1 (Spearman over the 15 settings, per reading and pulse; the decisive one reading (i) at the half-second pulse) and a failure there gives (z) after step 1",
+    "(B) as (A), but a failure of the third gives (c), not (z)"
+   ],
+   "proposed": "(A)"
+  },
+  {
+   "id": 4,
+   "topic": "'one half as the prediction for the other'",
+   "found": "The entry names neither the direction nor the units.",
+   "options": [
+    "(A) both directions, each in all the stage's flies' one-fly units (E136's 'half_to_half'), on strength by odor, each under 1; the matrix view beside",
+    "(B) the fit half as the prediction of the held-out half only, as E136's yardstick"
+   ],
+   "proposed": "(A)"
+  },
+  {
+   "id": 5,
+   "topic": "'an odor has a response' in a fly",
+   "found": "The stage's criterion is per glomerulus and stimulus (above 2.0 trial-noise SD).",
+   "options": [
+    "(A) at least one of the reading's glomeruli above the criterion in that fly",
+    "(B) a response rate over the glomeruli above the panel's median"
+   ],
+   "proposed": "(A), in open point 1's unit for reading (i)"
+  },
+  {
+   "id": 6,
+   "topic": "which glomeruli",
+   "found": "The entry reads 'the 28 glomeruli both share with the model's input'. The readings of record sample the model on the glomeruli every fly of the stage has: 22 at the dendrites and a different 22 at the ORN terminals (DM5, VA3, VM3 at the dendrites only; DP1m, VA7m, VC2 at the ORN terminals only). The flies' side is read as E134 reads every population: each fly's own glomeruli (VA4, outside the model's input, included at the dendrites).",
+   "options": [
+    "(A) the readings of record decide (each stage its own 22), the 28 beside; the no-step yardstick as E134's flies_no_step reads it (`P.no_step_score` of the ORN flies on the dendrites' reference)",
+    "(B) the 28 decide, the 22 beside"
+   ],
+   "proposed": "(A)"
+  },
+  {
+   "id": 7,
+   "topic": "reading (iii) in full",
+   "found": "The entry gives 'low over high for each responding glomerulus', no error or scale.",
+   "options": [
+    "(A) responding: above the criterion at the high concentration in that stage's flies' mean; the flies' ratio per fly then the mean over flies, entries with a high value at or under 0 left out; the model's ratio from its PN rates after reading (ii)'s curve without noise (raw Hz beside); the error the root mean square over (odor, glomerulus) entries of the model's ratio minus the flies' mean, over the root mean square distance of one fly's ratios from the others' mean; the ORN terminals' mean ratios as the no-step yardstick; ms's repeat beside as the check that the panels are on one footing",
+    "(B) as (A) on log ratios"
+   ],
+   "proposed": "(A)"
+  },
+  {
+   "id": 8,
+   "topic": "which pulse the letters read",
+   "found": "The settings are read at both pulses; the entry does not say which decides.",
+   "options": [
+    "(A) letters at each pulse side by side, the half-second first (the reading of record, as the planner recommends to Tom and Yang); a letter that differs between pulses is named so",
+    "(B) a letter only where both pulses give it"
+   ],
+   "proposed": "(A)"
+  },
+  {
+   "id": 9,
+   "topic": "the panels' order and the diagnostics' pulse in these flies",
+   "found": "The tables hold no time or recording label, so the order of the two panels in each fly cannot be told. Tom's thesis gives a 3 s pulse for the megamat ORN and PN recordings, and for the kiwi ORN recordings says the diagnostics came first; it says neither for these flies' diagnostics.",
+   "options": [
+    "(A) assume a 3 s pulse for both panels, name the order as not known, and read ms's repeat as the check that the panels are on one footing in each fly",
+    "(B) ask Tom for the order before step 1"
+   ],
+   "proposed": "(A)"
+  },
+  {
+   "id": 10,
+   "topic": "aphe @ -4 and va @ -4 at the ORN terminals",
+   "found": "aphe @ -4 is at the dendrites in 7 flies and at the ORN terminals in 2 (the other 7 ORN flies had aphe @ -5), so E98's input for it is the mean of 2 flies. va @ -4 is in 7 ORN flies (f0 and f1 lack it, as they lack va and aa on megamat).",
+   "options": [
+    "(A) keep aphe @ -4 (the same concentration at both stages), name its 2 ORN flies, and read every reading without it beside",
+    "(B) leave aphe out (23 stimuli)"
+   ],
+   "proposed": "(A)"
+  },
+  {
+   "id": 11,
+   "topic": "the spread in 'nearer'",
+   "found": "'Lower by more than the spread against both halves' does not say whose spread.",
+   "options": [
+    "(A) each half's own: the SD over the nine model flies of their errors against that half",
+    "(B) one spread against all the flies for both halves"
+   ],
+   "proposed": "(A)"
+  },
+  {
+   "id": 12,
+   "topic": "(d)'s comparison",
+   "found": "'A rung with terms per glomerulus carries to the diagnostics' does not name the comparator.",
+   "options": [
+    "(A) R3 nearer than R1 on reading (i) (the terms per glomerulus beyond the global parameters), with R3 against a31.4 and a1017fit beside",
+    "(B) R3 nearer than a31.4"
+   ],
+   "proposed": "(A)"
+  },
+  {
+   "id": 13,
+   "topic": "(e)'s ratio and the flies' interval",
+   "found": "'The diagnostics' dendrite responses as a multiple of megamat's in the same flies' needs a scale.",
+   "options": [
+    "(A) per fly the mean over the diagnostics' stimuli and the reading's glomeruli of the trial means (open point 1's unit) over the same mean over megamat's 17; the flies' 90 % interval from 1000 resamples of the 7 flies (seed 0); the model's the same ratio of its PN rates after reading (ii)'s curve without noise (raw Hz beside); at the ORN terminals the same beside",
+    "(B) as (A) on the responding entries only"
+   ],
+   "proposed": "(A)"
+  }
+ ],
+ "reads_before_lock": [
+  {
+   "when": "2026-12-21 20:20",
+   "host": "hal",
+   "by": "E200's code subagent (claude-opus-5-5)",
+   "what": "a `head -c 600` of the shared directory's data/stage_populations/sources/olfdb/ds1_long.csv to see its header printed its first 11 data rows: fly 2023-04-22/2, glomerulus D, ORN terminals (pebbled), diagnostics 3mtp @ -5, t2h @ -6, ms @ -3 (three trials each) and a-terp @ -3 (two trials), in dF/F",
+   "used": "for nothing: no definition, threshold or choice of the lock rests on them; the header is all that was needed, and every later read of that file named its columns without the value column"
+  }
+ ],
+ "holds": "no mushroom-body run, no fit, no search, no input factor, no olfsysm change; Pratyush's hemibrain only (the family's model, for its ORN, LN and PN layers); nothing from Tom/2p_data or any raw trace",
+ "time": "2026-12-21 20:10",
+ "host": "hal",
+ "queue_commit": "bfa70ae38ceeba74ed8e8c071bbb194f4607a836",
+ "queue_dirty": true,
+ "pyolfsysm_commit": "bc3218203e4bcc97acc818523dffb3788e9c0d42",
+ "pyolfsysm_dirty": false,
+ "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+ "al_analysis_dirty": false,
+ "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+ "hong2p_dirty": false
 }
