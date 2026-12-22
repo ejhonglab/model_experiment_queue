@@ -4,56 +4,59 @@ the session's order, at every setting since the stage fit whose class they decid
 planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-21 20:56; the planner's text in
 notes/E203_entry_planner.md; moved in and claimed by viki 2026-12-21 21:17; code by viki's Opus code subagent).
 
-STUB (interface first): signatures, docstrings and the entry's definitions as constants; bodies raise
-NotImplementedError until the code lands in the following commits.
-
 No simulation, no fit and no search: the recordings and the saved runs only; no class, reading, bar or yardstick of
-record changes. Reused unchanged: E137's readings, units, trial noise and model reader (`experiments.E137_heldout_readings`),
-E175's reading of the somata at the flies' pulses, E201's loader and resamples, E168's allowance, E197's entry
-arithmetic, E181's and E198's registrations and classes of record.
+record changes. Reused unchanged: E137's readings, units, trial noise and model reader (`experiments.E137_heldout_readings`:
+`reading_population`, `fly_reference`, `read_model_panel`, `_rise`), the record's reader of a held-out panel (E136's
+`score_panels` path: kcq.stage_readings' `read_run` at E136's seed index, E134's `fly_side_read`), E143's resample
+arithmetic (`boot_weights`, `side_from_tables`, `side_errors`) on E143's draws as E201 used them, E182's and E201's
+loaders of the settings' saved runs, E168's allowance (`with_allowance`, `flies_range`), E197's entry arithmetic
+(`entry_stage_errors`), E181's and E198's registrations and classes of record.
 
 Definitions (the entry's; fixed in experiments/E203_lock.json before any error under a reading other than the one of
-record is read; OPEN_POINTS list what the entry leaves open):
-- the settings: every setting since the stage fit with saved control-mixture runs on all eight wirings whose class of
-  record names the control mixtures as paying, as a near-tie or as kept by a setting that holds, with the family and
-  the fitted model at each pulse (MAX_SETTINGS at most; step 0 lists them);
-- the readings (READINGS): of record 'as_uploaded' (each stimulus's first block, Remy's session z); "in megamat's
-  units" 'components_first_block' in 'noise' (E137's); beside 'first_presentations', 'components_second_block',
-  'components_both_blocks' (E137's, in 'noise');
-- the model's side: as E137 reads a model under each reading (that reading's curve, criterion and trial noise); at the
-  flies' pulses the somata as spike counts (E175's reading);
-- the spread: per reading and pulse, the SD of the family's error over its eight wirings;
-- "worse": above the family's by more than the spread, on T and on the eight wirings; "returns": worse under both
-  readings; "turns": worse as uploaded and not above the family's in megamat's units, on T and on the eight wirings;
-  anything between a near-tie; "firmly": on CLASS_SHARE (0.8) or more of E201's resamples of the panel's four flies;
-- "the two units order the settings alike": Spearman's ρ of the settings' changes from the family between the two
-  readings at ORDER_LEVEL (0.8) or more (rule 2's statistic and level);
-- leads, named as such (rule 4): one stimulus's two strength entries put at the family's values (E197's arithmetic);
-  the five components alone and the three dilutions alone; the mixtures over the components; the rise with E168's
-  allowance.
+record is read; OPEN_POINTS list what the entry leaves open, with the draft's reading of each):
+- the settings (`select_settings`): every setting since the stage fit with saved control-mixture runs on all eight
+  wirings whose class of record names the control mixtures as paying, as a near-tie or as kept by a setting that holds
+  (`cmix_role`), with the family and the fitted model at each pulse; MAX_SETTINGS at most; step 0 lists them from the
+  candidates (CANDIDATES) and the inventory of their saved runs;
+- the readings (READINGS): of record 'as_uploaded' (each stimulus's first block, Remy's session z; the model read on
+  the record's path, `record_errors`); "in megamat's units" 'components_first_block' in 'noise' (E137's); beside
+  'first_presentations', 'components_second_block', 'components_both_blocks' (E137's, in 'noise');
+- the model's side (`e137_errors`): as E137 reads a model under each reading (that reading's curve, criterion and trial
+  noise, E137's `read_model_panel`); at the flies' pulses the somata as the runs' spike counts (E175's reading);
+- the spread (`spread_of`): per reading and pulse, the SD of the family's error over its eight wirings;
+- "worse" (`is_worse`): above the family's by more than the spread, on T and on the eight wirings; "returns": worse
+  under both readings; "turns": worse as uploaded and not above the family's in megamat's units, on T and on the eight
+  wirings; anything between a near-tie (`class_pair`); "firmly" (`firmly`): on CLASS_SHARE (0.8) or more of E201's
+  resamples of the panel's four flies;
+- "the two units order the settings alike" (`order_alike`): Spearman's ρ of the settings' changes from the family
+  between the two readings at ORDER_LEVEL (0.8) or more (rule 2's statistic and level);
+- leads, named as such (rule 4; part E): one stimulus's two strength entries put at the family's values (E197's
+  arithmetic, `entry_costs`); the five components alone and the three dilutions alone (`subpanel_errors`); the mixtures
+  over the components and the rise, with E168's allowance (`rise_rows`).
 
 Design (CLI `--part`):
-- step0: the inventory of saved runs and the settings list; no error read (inventory.csv, settings.csv);
-- lock: experiments/E203_lock.json and results/E203_guard_readings/lock.json, the same bytes; commit the copy first;
-- stepI: the identities and the stop rule (step_i.json): as uploaded E181's and E198's control-mixture errors on every
-  wiring within IDENTITY_TOL, E201's three shares within E201_SHARE_TOL; in megamat's units E137's family values from the
-  same saved runs (E137_FAMILY); if either fails, outcome (z) and it stops;
-- m: per setting, wiring and reading the error, its change from the family's, its class and its share over the
-  resamples; the order of the settings under the two readings (part_m.csv, part_m_order.json);
-- e: the leads (part_e_entries.csv, part_e_subpanels.csv, part_e_rise.csv);
-- score: the letters (score.json): the first of (z), (a), (b), (c) that applies; (d) to (h) beside.
+- step0 (no error read): the candidates' classes of record and the inventory of their saved control-mixture runs on
+  the eight wirings (every run loaded once for its files' digest), the settings by the draft filter;
+  results/E203_guard_readings/step0_candidates.csv, step0_inventory.csv, step0_settings.csv, step0.json;
+- lock: experiments/E203_lock.json and results/E203_guard_readings/lock.json, the same bytes (the draft: its
+  'status' says so and its open points are listed); commit the copy before step I;
+- stepI (phase 2, under the final lock): the identities and the stop rule (step_i.json, step_i.csv);
+- m (phase 2): per setting, wiring and reading the error, its change from the family's, its class and its share over the
+  resamples; the order of the settings under the two readings (part_m.csv, part_m_classes.csv, part_m_order.json);
+- e (phase 2): the leads (part_e_entries.csv, part_e_subpanels.csv, part_e_rise.csv);
+- score (phase 2): the letters (score.json): the first of (z), (a), (b), (c) that applies; (d) to (h) beside.
 
-Parts A and V (experiments/E203_other_panels.py; disco's Opus, from this stub and the lock). That module provides
+Parts A and V (experiments/E203_other_panels.py; disco's Opus, from this module and the lock). That module provides
 `part_a(lock, log=print) -> pd.DataFrame` and `part_v(lock, log=print) -> pd.DataFrame`, writing
 results/E203_guard_readings/part_a.csv and part_v.csv through this module's `write_csv`, one row per (setting, panel,
 condition, wiring) with the columns OTHER_PANEL_COLUMNS: the APL16 somata on the 13 odors at matched concentrations
 (APL16_MATCHED_ODORS; with APL on and off) and validation2's sets i and j on their own odors, a scale per fly (E199's
 reader), for SETTINGS_3141 against the family at the flies' pulses, each panel with its own spread (`spread_of` over the
-family's eight wirings). It uses from here: `require_lock`, `settings_at_3141`, `setting_by_name`, `spread_of`,
-`compare`, `is_worse`, `firmly`, `results_dir`, `write_csv`, T_WIRINGS, ALL_WIRINGS. The score reads both files through
-`other_panels_rows` and `other_panel_letters`: (f) the APL16 somata's cost does not return on the 13 matched odors
-(a setting worse as uploaded on 'apl16/apl16/on' or '/off' of record and not `is_worse` on the matched odors), (g)
-validation2's cost does not return on sets i and j (worse of record and not `is_worse` on either set).
+family's eight wirings). It uses from here: `require_lock`, `settings_at_3141`, `setting_by_name`, `load_setting_run`,
+`spread_of`, `compare`, `is_worse`, `firmly`, `results_dir`, `write_csv`, T_WIRINGS, ALL_WIRINGS. The score reads both
+files through `other_panels_rows` and `other_panel_letters`: (f) the APL16 somata's cost does not return on the 13
+matched odors (a setting worse as uploaded on 'apl16/apl16/on' or '/off' of record and not `is_worse` on the matched
+odors), (g) validation2's cost does not return on sets i and j (worse of record and not `is_worse` on either set).
 
 Holds (CLAUDE.md, the entry): no simulation, no model run, no olfsysm change; nothing fitted, searched or chosen; no
 class of record changes; only Pratyush's hemibrain (the family's eight wirings); Remy's processed data without the
@@ -73,9 +76,13 @@ Usage (from the repository root, with -m; a few threads, under nice):
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass, field
+import contextlib
+import json
+import os
+import time
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Callable, Dict, Iterator, List, Mapping, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -94,10 +101,22 @@ ENTRY = ("experiment_priorities.md item E203 (" + PLAN_NOTE + "; planned by " + 
 # test hooks: {'results': ..., 'local': ...} replace the folders
 DIRS: Dict[str, Path] = {}
 
+E134 = 'E134_population_baseline'
+E136 = 'E136_stage_population_fit'
 E137 = 'E137_heldout_readings'
+E139 = 'E139_normalization_ladder'
+E143 = 'E143_megamat_fly_sampling'
 E168 = 'E168_mixture_dilution_rise'
+E174 = 'E174_pn_gain_ladder'
 E175 = 'E175_flies_pulse_stages'
+E176 = 'E176_threshold_accommodation'
+E177 = 'E177_bouton_depletion_pulses'
+E178 = 'E178_additive_term_pulses'
 E181 = 'E181_bound_and_depletion_terms'
+E182 = 'E182_pulse_classes_fly_sampling'
+E192 = 'E192_fitted_gains_panels'
+E193 = 'E193_pooled_glomerulus_gains'
+E195 = 'E195_apl_drive_stages'
 E197 = 'E197_gate_room'
 E198 = 'E198_pulse_bar_panels'
 E199 = 'E199_spike_drive_refit'
@@ -106,12 +125,16 @@ E201 = 'E201_pulse_falls_fly_sampling'
 FLIES, HALF = 'flies', 'half'
 PULSES: Tuple[str, ...] = (FLIES, HALF)
 SUFFIX: Dict[str, str] = {FLIES: 'flies', HALF: '0.5s'}
+PULSE_SECONDS: Dict[str, float] = {FLIES: 3.0, HALF: 0.5}
 T_WIRINGS: Tuple[str, ...] = ('P3', 'P4', 'M2', 'M3')
 ALL_WIRINGS: Tuple[str, ...] = ('real', 'P1', 'P2', 'M1', 'P3', 'P4', 'M2', 'M3')
+INPUT = 'mixtures'
 CMIX = 'cmix'
 CMIX_KEY = 'mixtures/cmix/on'
+CMIX_POP_KEY = ('kc_soma', 'cmix', 'on')
 CMIX_COMPONENTS: Tuple[str, ...] = ('ms', 'va', 'fur', '2h', '1o3ol')
 CMIX_DILUTIONS: Tuple[str, ...] = ('cmix-2', 'cmix-1', 'cmix0')
+VIEWS: Tuple[str, ...] = ('strength',)          # the measure in force (strength by odor)
 
 # the readings (E137's names): of record, in megamat's units, and beside
 READING_OF_RECORD = 'as_uploaded'
@@ -121,23 +144,29 @@ READINGS: Tuple[str, ...] = (READING_OF_RECORD, READING_MEGAMAT) + READINGS_BESI
 # each reading's units (E137's PRIMARY_UNITS)
 READING_UNITS: Dict[str, str] = {READING_OF_RECORD: 'z', READING_MEGAMAT: 'noise',
                                  **{r: 'noise' for r in READINGS_BESIDE}}
+# the model's side of the reading of record (OPEN_POINTS model_side_of_record): the record's path, no trial noise
+RECORD_PATH = 'record'
 
 MAX_SETTINGS = 30
 CLASS_SHARE = 0.8          # "firmly": on 0.8 or more of E201's resamples of the panel's four flies
 ORDER_LEVEL = 0.8          # "the two units order the settings alike": Spearman's rho at 0.8 or more (rule 2)
 IDENTITY_TOL = 0.0005      # step I: E181's and E198's control-mixture errors on every wiring
 E201_SHARE_TOL = 0.005     # step I: E201's shares (E201's STEP0_TOL, E182's SHARE_TOL)
+E137_TOL = 0.0005          # step I: E137's family values in megamat's units (OPEN_POINTS e137_identity)
+N_BOOT, BOOT_SEED = 1000, 0  # E143's resamples (E201's), checked against E143's lock
 
 CELL = 'BK-a3141-g1'
-# step I: E201's three shares of the control mixtures worse than the family's (panel_costs.csv, strength)
+# step I: E201's three shares of the control mixtures worse than the family's (its panel_costs.csv, strength)
 E201_SHARES: Dict[str, float] = {f'{CELL}-dep0.01@flies': 0.945, f'{CELL}-dep0.03@flies': 0.872,
                                  f'{CELL}-a500t@flies': 1.000}
-# step I: E137's family values in megamat's units (the planner's quotes; the lock records the exact source values)
+# step I: E137's family values in megamat's units, as the planner quotes them (E137's rescore_scores.csv, the family as
+# fitted, with the trial noise, the mean over the eight wirings); every wiring of both of E137's groups is checked
 E137_FAMILY: Dict[str, float] = {'components_first_block': 0.45, 'components_second_block': 0.32}
 # parts A and V: the four settings at 3141
 SETTINGS_3141: Tuple[str, ...] = (f'{CELL}@flies', f'{CELL}-dep0.01@flies', f'{CELL}-dep0.03@flies',
                                   f'{CELL}-a500t@flies')
 DEPLETION_003 = f'{CELL}-dep0.03@flies'
+OUTCOME_E_SETTINGS: Tuple[str, ...] = (f'{CELL}-dep0.01@flies', f'{CELL}-a500t@flies')
 APL16_UNMATCHED: Tuple[str, ...] = ('paa', 'euc', '-aPine')
 APL16_MATCHED_ODORS: Tuple[str, ...] = ('2h', 'IaA', 'pa', '2-but', 'eb', 'ep', '6al', 't2h', '1-8ol', '1-5ol', '1-6ol',
                                         'ms', 'B-myr')
@@ -148,6 +177,14 @@ OTHER_PANEL_COLUMNS: Tuple[str, ...] = ('part', 'setting', 'pulse', 'panel', 'co
 WORSE, NOT_WORSE = 'worse', 'not worse'
 RETURNS, TURNS, NEAR_TIE = 'returns', 'turns', 'near-tie'
 NOT_PAYING = 'not worse as uploaded'
+# the roles of the control mixtures in a class of record (`cmix_role`)
+PAYS, NEAR_TIE_ROLE, KEPT = 'pays', 'near-tie', 'kept by a hold'
+REFERENCE = 'reference'
+ROLES: Tuple[str, ...] = (PAYS, NEAR_TIE_ROLE, KEPT)
+# classes of record that hold (the control mixtures keep them where read and not worse)
+HOLD_CLASSES: Tuple[str, ...] = ('holds', 'stands in')
+# classes with no class (reasons: a bound, a band, the permuted control); OPEN_POINTS no_class
+NO_CLASS: Tuple[str, ...] = ('no class', 'no class: a hold fails')
 
 OUTCOMES: Dict[str, str] = {
     'z': 'An identity fails (1 in 12). It stops.',
@@ -165,247 +202,1703 @@ OUTCOMES: Dict[str, str] = {
 OUTCOME_ORDER: Tuple[str, ...] = ('z', 'a', 'b', 'c')
 BESIDE_OUTCOMES: Tuple[str, ...] = ('d', 'e', 'f', 'g', 'h')
 STOP_RULE = ("step I: if E181's and E198's control-mixture errors do not return within IDENTITY_TOL on every wiring, or "
-             "E201's three shares within E201_SHARE_TOL, or E137's family values in megamat's units, outcome (z), and it "
-             "stops")
-# filled with the draft lock (step 0)
-OPEN_POINTS: Tuple[dict, ...] = ()
+             "E201's three shares within E201_SHARE_TOL, or E137's family values in megamat's units within E137_TOL, "
+             "outcome (z), and it stops")
+HOLDS: Tuple[str, ...] = (
+    'no simulation, no model run, no olfsysm change; nothing fitted, searched or chosen; no class, reading, bar or '
+    'yardstick of record changes',
+    'the mixtures are read, never in a loss; no held-out panel enters a fit',
+    "Remy's processed data only (her per-trial respvec files as E137's lock holds them), without the bouton fly "
+    "2022-10-21 fly02 (E134's lock); only Yang's processed products; only Pratyush's hemibrain (the family's eight "
+    'wirings); no connectome table',
+)
 
+
+# ---------------------------------------------------------------------------
+# the candidates
 
 @dataclass(frozen=True)
 class Setting:
     """One setting read on the control mixtures.
 
     Attributes:
-        name: '<arm>@flies' or '<arm>@0.5s'.
+        name: '<arm>@flies' or '<arm>@0.5s' (E182's and E201's names where they have one).
         pulse: FLIES or HALF.
-        source: the experiment whose class of record (or registration) the setting has.
+        source: the experiment whose class of record the setting has (E134 for the family at 0.5 s).
         arm: its name in the source's runs.
-        loader: how its saved runs are found ('e175' E175's runner's layout; 'e136' E136's / E134's registered reads;
-            other loaders as step 0 finds them).
-        role: 'reference' (the family or the fitted model at the pulse), or how the class of record names the control
-            mixtures ('pays', 'near-tie', 'kept by a hold').
-        cls: the class of record, in words.
-        source_file: the file the class of record is read from.
+        loader: how its saved runs are found: 'e201' (E201's `load_setting_run` of the name), 'e182' (E182's), 'e136'
+            (E136's `load_read` of the registered name `arm`), or 'E192' / 'E193' / 'E195' (that module's `load_run` of
+            '<arm>_mixtures_<wiring>').
+        record: where its class of record is: (class source, key) for `class_record`; ('', '') for none.
+        group: what it belongs to, in words.
     """
     name: str
     pulse: str
     source: str
     arm: str
     loader: str
-    role: str
-    cls: str = ''
-    source_file: str = ''
-    extra: Tuple[Tuple[str, str], ...] = field(default=())
+    record: Tuple[str, str]
+    group: str
+
+
+def _fl(arm: str, source: str, loader: str, record: Tuple[str, str], group: str, name: str = '') -> Setting:
+    return Setting(name or f'{arm}@flies', FLIES, source, arm, loader, record, group)
+
+
+def _hf(name: str, source: str, arm: str, loader: str, record: Tuple[str, str], group: str) -> Setting:
+    return Setting(f'{name}@0.5s', HALF, source, arm, loader, record, group)
+
+
+# the class files of record (`class_record`): per source, the file
+CLASS_FILES: Dict[str, Tuple[str, str]] = {
+    'E136': (E136, 'measure_strength/classes.json'), 'E139': (E139, 'classes.json'), 'E174': (E174, 'classes.json'),
+    'E175': (E175, 'classes.json'), 'E176': (E176, 'classes.json'), 'E177': (E177, 'classes.json'),
+    'E178': (E178, 'classes.json'), 'E181': (E181, 'classes.json'), 'E192': (E192, 'score.json'),
+    'E193': (E193, 'score.json'), 'E195': (E195, 'score.json'), 'E198': (E198, 'score.json'),
+}
+# E192's pairs by their letters' names
+E192_PAIRS: Dict[str, str] = {'B at A1': 'A1-E190f-aplbouton-s2-free-x0p5', 'B at F': 'F-E190f-aplbouton-s2-free-x0p5',
+                              'J at A1': 'A1-E190f-joint-s3-free-x0p5', 'J at F': 'F-E190f-joint-s3-free-x0p5'}
+
+CANDIDATES: Tuple[Setting, ...] = (
+    # the references at the flies' pulses (E175's bases)
+    _fl('family', 'E175', 'e182', ('', ''), 'the family at the pulse (reference)'),
+    _fl('fitted', 'E175', 'e182', ('E175', 'classes/fitted/fall'), 'the fitted model at the pulse (reference)'),
+    # E175's part P, E176's step 2, E177's part A, E178's part P cells, E181's step 2, E198's part P
+    _fl('calyx1000', 'E175', 'e182', ('E175', 'classes/calyx1000/fall'), "E175's bases"),
+    _fl('calyx1000-a500t', 'E176', 'e182', ('E176', 'step2/calyx1000-a500t'), "E176's step 2"),
+    _fl('calyx1000-kk0-a500t', 'E176', 'e182', ('E176', 'step2/calyx1000-kk0-a500t'), "E176's step 2"),
+    _fl('calyx1000-dep0.01', 'E177', 'e182', ('E177', 'classes/flies/calyx1000-dep0.01/e139'), "E177's part A"),
+    _fl('calyx1000-dep0.03', 'E177', 'e182', ('E177', 'classes/flies/calyx1000-dep0.03/e139'), "E177's part A"),
+    _fl('fitted-dep0.01', 'E177', 'e182', ('E177', 'classes/flies/fitted-dep0.01/e139'), "E177's part A"),
+    _fl('BK-a3141-g0p36', 'E178', 'e182', ('E178', 'classes/BK_a3141_g0p36/e139'), "E178's cells"),
+    _fl(CELL, 'E178', 'e182', ('E178', 'classes/BK_a3141_g1/e139'), "E178's cells"),
+    _fl('fitted-dep0.02', 'E181', 'e201', ('E181', 'classes/flies/fitted-dep0.02/e139'), "E181's arms"),
+    _fl('fitted-dep0.01-ceil3', 'E181', 'e201', ('E181', 'classes/flies/fitted-dep0.01-ceil3/e139'), "E181's arms"),
+    _fl('fitted-dep0.01-a500t', 'E181', 'e201', ('E181', 'classes/flies/fitted-dep0.01-a500t/e139'), "E181's arms"),
+    _fl(f'{CELL}-dep0.01', 'E181', 'e201', ('E181', f'classes/flies/{CELL}-dep0.01/e139'), "E181's arms at 3141"),
+    _fl(f'{CELL}-dep0.03', 'E181', 'e201', ('E181', f'classes/flies/{CELL}-dep0.03/e139'), "E181's arms at 3141"),
+    _fl(f'{CELL}-a500t', 'E198', 'e201', ('E198', 'part_p/record/e139'), "E198's part P at 3141"),
+    # the references at 0.5 s (E134's family held; E136's A1)
+    _hf('family', 'E134', 'family', 'e182', ('', ''), 'the family at the pulse (reference)'),
+    _hf('fitted', 'E136', 'A1', 'e182', ('E136', 'classes/A1'), 'the fitted model at the pulse (reference)'),
+    # the stage fit's arms (E136)
+    _hf('A0', 'E136', 'A0', 'e136', ('E136', 'classes/A0'), "E136's arms"),
+    _hf('A2', 'E136', 'A2', 'e136', ('E136', 'classes/A2'), "E136's arms"),
+    _hf('A3', 'E136', 'A3', 'e136', ('E136', 'classes/A3'), "E136's arms"),
+    _hf('A4', 'E136', 'A4', 'e136', ('E136', 'classes/A4'), "E136's arms"),
+    # E139's ladder (F_inhadd1000 is E182's 'calyx1000@0.5s')
+    _hf('F_inhadd100', 'E139', 'F_inhadd100', 'e136', ('E139', 'classes/F_inhadd100'), "E139's ladder"),
+    _hf('F_inhadd314', 'E139', 'F_inhadd314', 'e136', ('E139', 'classes/F_inhadd314'), "E139's ladder"),
+    _hf('calyx1000', 'E139', 'F_inhadd1000', 'e182', ('E139', 'classes/F_inhadd1000'), "E139's ladder"),
+    _hf('F_inhadd3141', 'E139', 'F_inhadd3141', 'e136', ('E139', 'classes/F_inhadd3141'), "E139's ladder"),
+    _hf('B_inhadd314', 'E139', 'B_inhadd314', 'e136', ('E139', 'classes/B_inhadd314'), "E139's ladder"),
+    _hf('B_inhadd1000', 'E139', 'B_inhadd1000', 'e136', ('E139', 'classes/B_inhadd1000'), "E139's ladder"),
+    _hf('K_inhadd1000', 'E139', 'K_inhadd1000', 'e136', ('E139', 'classes/K_inhadd1000'), "E139's ladder"),
+    _hf('A0_inhadd314', 'E139', 'A0_inhadd314', 'e136', ('E139', 'classes/A0_inhadd314'), "E139's step 3"),
+    # E174's cells read on the held-out panels
+    _hf('F_a1000_g1', 'E174', 'F_a1000_g1', 'e136', ('E174', 'classes/F_a1000_g1'), "E174's cells"),
+    _hf('BK_a1000_g0p36', 'E174', 'BK_a1000_g0p36', 'e136', ('E174', 'classes/BK_a1000_g0p36'), "E174's cells"),
+    _hf('BK_a1000_g1', 'E174', 'BK_a1000_g1', 'e136', ('E174', 'classes/BK_a1000_g1'), "E174's cells"),
+    _hf('BK_a1000_g2p4', 'E174', 'BK_a1000_g2p4', 'e136', ('E174', 'classes/BK_a1000_g2p4'), "E174's cells"),
+    _hf('F-a3141-g1', 'E174', 'F_a3141_g1', 'e182', ('E174', 'classes/F_a3141_g1'), "E174's cells"),
+    # E177's part B, E181's step 3p
+    _hf('calyx1000-dep0.01', 'E177', 'calyx1000-dep0.01-p05', 'e182',
+        ('E177', 'classes/half/calyx1000-dep0.01-p05/e139'), "E177's part B"),
+    _hf('calyx1000-dep0.03', 'E177', 'calyx1000-dep0.03-p05', 'e182',
+        ('E177', 'classes/half/calyx1000-dep0.03-p05/e139'), "E177's part B"),
+    _hf('fitted-dep0.01-ceil3', 'E181', 'fitted-dep0.01-ceil3-p05', 'e201',
+        ('E181', 'classes/half/fitted-dep0.01-ceil3-p05/e139'), "E181's step 3p"),
+    # the per-glomerulus line's settings read on the held-out panels (E192's pairs, E193's points, E195's final)
+    *(_hf(a, 'E192', a, 'E192', ('E192', p), "E192's pairs") for p, a in E192_PAIRS.items()),
+    *(_hf(a, 'E193', a, 'E193', ('E193', a), "E193's points") for a in (
+        'F-E193f-Pb-s1-free-x2', 'F-E193f-Pb-s1-ridge-x2', 'F-E193f-Pk-s2-free-x1', 'F-E193f-Pk-s1-ridge-x1',
+        'F-E193f-Pbk-s2-free-x0p5', 'F-E193f-Pbk-s1-ridge-x2', 'A1-E193f-Pbk-s2-free-x0p5', 'A1-E193f-Pb-s1-free-x2')),
+    _hf('A1-Sb', 'E195', 'A1-Sb', 'E195', ('E195', 'A1-Sb'), "E195's final"),
+)
+CANDIDATE_BY_NAME: Dict[str, Setting] = {s.name: s for s in CANDIDATES}
+FAMILY_AT: Dict[str, str] = {FLIES: 'family@flies', HALF: 'family@0.5s'}
+FITTED_AT: Dict[str, str] = {FLIES: 'fitted@flies', HALF: 'fitted@0.5s'}
+REFERENCE_NAMES: Tuple[str, ...] = tuple(FAMILY_AT.values()) + tuple(FITTED_AT.values())
+
+
+# ---------------------------------------------------------------------------
+# the open points (the draft's reading of each; planning rulings come from a Fable planner before phase 2)
+
+OPEN_POINTS: Tuple[dict, ...] = (
+    dict(id='settings_filter',
+         point=("'whose class of record names the control mixtures as paying, as a near-tie or as kept by a setting "
+                "that holds' (the entry's settings)"),
+         options=[
+             "(i) the draft: the record lists them among the panels worse (E136's panel_worse in any class, E176's "
+             "step 2, E193's and E195's 'pays_on'), or among its near-ties (E192's, E193's, E195's lists), or the "
+             "setting holds ('holds', 'stands in') with them read and not worse; records of 'no class' (a bound, a "
+             "band or the permuted control) left out; settings with the same runs (the same digests) once",
+             "(ii) as (i) with 'no class' records kept: E136's A0, A2, A4 and E174's BK_a1000_g2p4 join (over 30)",
+             "(iii) only classes the control mixtures decide (would change if their worse / not worse flipped): "
+             "'megamat only' with them among the panels worse, 'holds' and 'stands in', E176's 'does not stand in' "
+             "with them among its reasons; E178's cell, E181's two at 'strength at another view's cost' and E139's "
+             "F_inhadd3141 leave",
+         ],
+         draft='(i)',
+         means=("(i) and (iii) differ only in the classes the control mixtures do not decide (another stage or view "
+                "pays first): (i) reads whether they would still pay there, (iii) reads only classes that turn on "
+                "them; the entry's list 'E176, E177, E178, E181, E192, E193, E195 and E198 among them' names E178, "
+                "whose cell is 'one stage at another's cost', which (iii) leaves out")),
+    dict(id='since_the_stage_fit',
+         point="'since the stage fit': whether the stage fit's own arms (E136's A0 to A4) are candidates",
+         options=["(i) the draft: yes (A1, the fitted model at 0.5 s, is a reference anyway; A0, A2, A4 are 'no class' "
+                  "and leave by settings_filter (i))",
+                  "(ii) no: only experiments after E136"],
+         draft='(i)', means="the same settings under settings_filter (i); under (ii) of that point, A0, A2, A4 leave"),
+    dict(id='near_tie_direction',
+         point="a near-tie of record that names the control mixtures 'lower' (E192's 'B at F' and 'J at A1'), not 'worse'",
+         options=["(i) the draft: a near-tie in either direction is a role ('near-tie')",
+                  "(ii) only a near-tie towards 'worse' is"],
+         draft='(i)', means="(ii) removes E192's 'B at F' and 'J at A1' from the settings"),
+    dict(id='model_side_of_record',
+         point=("the model's side of the reading of record: E137 adds the flies' trial noise to a model; the classes "
+                "of record (E136's path) do not"),
+         options=["(i) the draft: as uploaded on the record's path (kcq.stage_readings' read_run at E136's seed index, "
+                  "no trial noise), so that step I returns E181's and E198's errors; the other readings by E137's "
+                  "`read_model_panel` with each reading's trial noise (as E137's 0.45 and 0.32 were read)",
+                  "(ii) every reading by E137's reader with its trial noise, as uploaded too (E137's 'as_uploaded' "
+                  "in 'z' with noise, 0.73 for the family at 0.5 s where the record reads 0.75): step I's first "
+                  "identity is then not of this path",
+                  "(iii) every reading without trial noise (E137's no-noise rows: 0.44 and 0.31 for the family)"],
+         draft='(i)',
+         means=("(i) compares a no-noise record with noised readings in megamat's units; (iii) is like for like in "
+                "noise but leaves E137's quoted values; E137's rows say the noise moves the family by 0.01 to 0.06")),
+    dict(id='pulse_3s',
+         point="how E137's readings apply to the 3 s runs (E137 read E134's 0.5 s runs)",
+         options=["(i) the draft: unchanged: the reading's quantile curve set per wiring on the reading's flies' pooled "
+                  "trial means, applied to the run's APL-on spike counts (E175's reading at the flies' pulses: the "
+                  "counts over the 3 s pulse), the reading's trial noise after the curve (seed NOISE_SEED + the "
+                  "wiring's index in the eight)",
+                  "(ii) the somata through E82's indicator kernel over the flies' soma window (E175's kernel view, "
+                  "beside in E175, in no class)"],
+         draft='(i)', means="(ii) would read the saved spike times, which only some settings saved"),
+    dict(id='resamples',
+         point="how the resamples are drawn",
+         options=["(i) the draft: E201's: E143's 1000 draws (numpy default_rng(0), every stage and panel in E143's "
+                  "order) for 'mixtures/cmix/on', the panel's four flies by index into E143's lock order (which is "
+                  "E137's sorted order, checked), each draw weighting the flies' parts in all the flies' one-fly "
+                  "units of the reading; the model read once (E143's side_errors); the same draws under every reading",
+                  "(ii) new draws per reading"],
+         draft='(i)', means="(ii) would not return E201's shares in step I"),
+    dict(id='share_wirings',
+         point="'firmly' on the resamples: on T only (E201's share) or on T and the eight wirings",
+         options=["(i) the draft: a resample counts where the class (worse, not above) holds on T and on the eight "
+                  "wirings, each wiring's error against that resample; E201's share (on T) beside",
+                  "(ii) on T only, as E201"],
+         draft='(i)', means="(i) is the entry's 'on T and on the eight wirings' on every resample; (ii) is E201's"),
+    dict(id='spreads',
+         point="the spread per reading and pulse",
+         options=["(i) the draft: the SD (ddof 1, E136's _sd) of the family's strength error over its eight wirings, "
+                  "against all the panel's flies, under each reading and at each pulse, fixed on every resample "
+                  "(E201 kept the spread of record fixed); as uploaded it must return E181's 0.0274 at the flies' "
+                  "pulses and 0.0272 at 0.5 s (step I)",
+                  "(ii) the spread recomputed on each resample"],
+         draft='(i)', means="(ii) moves the bar with the draw"),
+    dict(id='near_tie_on_t',
+         point="how 'returns', 'turns' and a near-tie read per wiring and on T",
+         options=["(i) the draft: on the mean changes (E136's compare): worse = the mean change over T above the "
+                  "spread and the mean change over the eight above the spread; not above = both means at or under "
+                  "zero; per wiring the changes are tabled beside, in no class",
+                  "(ii) per wiring: worse on 6 of 8 wirings (E137's INSIDE_MIN_WIRINGS) and on 3 of 4 of T"],
+         draft='(i)', means="(ii) counts wirings; (i) is the classes' compare of record"),
+    dict(id='holds_turn',
+         point="'returns' and 'turns' for a setting kept by a hold (the control mixtures not worse as uploaded)",
+         options=["(i) the draft: it returns where they are not worse in megamat's units either, and turns where they "
+                  "are worse there (on T and the eight wirings); no near-tie zone",
+                  "(ii) mirror the entry: turns where worse in megamat's units, a near-tie where above the family's "
+                  "there but within the spread, returns where not above"],
+         draft='(i)', means="(ii) adds near-ties for holds with a small cost in megamat's units"),
+    dict(id='reference_class',
+         point="the reference a class is read against",
+         options=["(i) the draft: the family at the same pulse (the entry's 'worse'), for every setting, whatever the "
+                  "reference of its class of record (E176's step 2 and E195's against the fitted model; E192's and "
+                  "E193's pairs at the fitted model); the change from the fitted model beside",
+                  "(ii) each setting against its class of record's own reference"],
+         draft='(i)', means="(ii) reads E176's, E192's, E193's and E195's records like for like"),
+    dict(id='guard_view',
+         point="the guard (every view) that also makes a panel worse in E136's classify",
+         options=["(i) the draft: strength by odor only (the measure in force), the guard's every-view error not read",
+                  "(ii) the guard beside, under each reading, in no class"],
+         draft='(i)', means="the classes of record count a panel worse when either error is; (i) reads strength only"),
+    dict(id='order_statistic',
+         point="'the two units order the settings alike'",
+         options=["(i) the draft: Spearman's rho over the selected settings but the references of each setting's mean "
+                  "change over T from the family at its pulse, as uploaded against megamat's units, both pulses "
+                  "together; alike at 0.8 or more",
+                  "(ii) per pulse, each at 0.8",
+                  "(iii) the changes over the eight wirings"],
+         draft='(i)', means="(ii) needs both pulses alike; the 0.5 s settings outnumber the 3 s ones"),
+    dict(id='e137_identity',
+         point="step I in megamat's units: E137's family values 'from the same saved runs'",
+         options=["(i) the draft: E134's saved mixture runs of the family as fitted and held, every wiring, under "
+                  "'components_first_block' and 'components_second_block' in 'noise' with the trial noise, return "
+                  "E137's rescore_scores.csv strength errors within E137_TOL (0.0005); the quoted 0.45 and 0.32 are "
+                  "the fitted family's means",
+                  "(ii) the means only, against the quoted 0.45 and 0.32 within 0.005"],
+         draft='(i)', means="(i) checks every wiring of both groups"),
+    dict(id='leads_arithmetic',
+         point="the leads' arithmetic",
+         options=["(i) the draft: per setting and reading, each stimulus's two strength entries (rate and mean) put at "
+                  "the family's values on the same wiring (E197's entry_stage_errors with the family as the perfect "
+                  "view, the other entries unchanged, nothing renormalized), the fall of the change from the family "
+                  "on T; the sub-panels: the strength error on the five components alone and on the three dilutions "
+                  "alone (each its own reference and one-fly units); the mixtures over the components and the rise "
+                  "(E137's _rise on the reading's model and flies), set beside the flies' range and E168's allowance "
+                  "(highest allowance, E168's with_allowance under its fly reading of record)",
+                  "(ii) the entries' shares of the squared error instead of falls"],
+         draft='(i)', means="(i) gives falls in one-fly units comparable with the spread"),
+    dict(id='outcome_d',
+         point="'one stimulus's entries carry the depletion at 0.03's cost'",
+         options=["(i) the draft: one stimulus whose entries at the family's values take the change from the family "
+                  "on T to within the spread (no longer worse), as uploaded",
+                  "(ii) one stimulus carrying more than half the change"],
+         draft='(i)', means="(ii) is a share (rule 4 calls shares leads either way)"),
+    dict(id='other_readings_beside',
+         point="the readings beside (first presentations, the components' second block, both blocks)",
+         options=["(i) the draft: read and classed against the reading of record the same way, in no letter; listed "
+                  "beside (c) where they differ",
+                  "(ii) (c) also where a reading beside turns a class"],
+         draft='(i)', means="(ii) makes more near-ties ('more readings make more near-ties', the entry)"),
+)
+
+
+def open_point(pid: str) -> dict:
+    for p in OPEN_POINTS:
+        if p['id'] == pid:
+            return p
+    raise KeyError(pid)
 
 
 # ---------------------------------------------------------------------------
 # folders and files
 
+def _E182():
+    from experiments import E182_pulse_classes_fly_sampling as X
+    return X
+
+
+def _E201():
+    from experiments import E201_pulse_falls_fly_sampling as Y
+    return Y
+
+
+def _E137():
+    from experiments import E137_heldout_readings as R137
+    return R137
+
+
+def _E143():
+    from experiments import E143_megamat_fly_sampling as M
+    return M
+
+
+def _F():
+    from experiments import E136_stage_population_fit as F
+    return F
+
+
+def _P():
+    from experiments import E175_flies_pulse_stages as P
+    return P
+
+
 def results_dir() -> Path:
     """<shared>/results/E203_guard_readings/ (created)."""
-    raise NotImplementedError
+    d = Path(DIRS['results']) if 'results' in DIRS else H.results_dir(EXPERIMENT)
+    d.mkdir(parents=True, exist_ok=True)
+    return d
 
 
 def local_dir(part: str = '') -> Path:
     """outputs/E203_guard_readings/[<part>/] (created)."""
-    raise NotImplementedError
+    base = Path(DIRS['local']) if 'local' in DIRS else H.outputs_dir(EXPERIMENT)
+    d = base / part if part else base
+    d.mkdir(parents=True, exist_ok=True)
+    return d
 
 
 def lock_path() -> Path:
     """results/E203_guard_readings/lock.json."""
-    raise NotImplementedError
+    return results_dir() / LOCK_NAME
+
+
+def _host() -> str:
+    import socket
+    return socket.gethostname().split('.')[0]
+
+
+def _now() -> str:
+    return time.strftime('%Y-%m-%d %H:%M')
+
+
+def _res(experiment: str, *parts: str) -> Path:
+    return H.shared_dir() / 'results' / experiment / Path(*parts)
+
+
+def _read_json(path: Path) -> dict:
+    return json.loads(Path(path).read_text()) if Path(path).exists() else {}
+
+
+def _jsonable(x):
+    if isinstance(x, dict):
+        return {str(k): _jsonable(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_jsonable(v) for v in x]
+    if isinstance(x, (np.integer,)):
+        return int(x)
+    if isinstance(x, (np.floating,)):
+        return float(x)
+    if isinstance(x, (np.bool_,)):
+        return bool(x)
+    if isinstance(x, Path):
+        return str(x)
+    return x
+
+
+def _write_json(path: Path, obj) -> None:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f'.{path.name}.{_host()}.{os.getpid()}.tmp')
+    tmp.write_text(json.dumps(_jsonable(obj), indent=1) + '\n')
+    os.replace(tmp, path)
 
 
 def write_csv(df: pd.DataFrame, name: str) -> Path:
     """A table to results/E203_guard_readings/<name>, written atomically."""
-    raise NotImplementedError
+    path = results_dir() / name
+    tmp = path.with_name(f'.{path.name}.{_host()}.{os.getpid()}.tmp')
+    df.to_csv(tmp, index=False)
+    os.replace(tmp, path)
+    return path
+
+
+def _sha256_file(path: Path) -> str:
+    return _E137().sha256_file(Path(path))
+
+
+def _rel(p: Path) -> str:
+    p = Path(p)
+    for root, lab in ((H.HERE, '<queue>/'), (H.shared_dir(), '<shared>/')):
+        try:
+            return lab + str(p.relative_to(root))
+        except ValueError:
+            continue
+    return str(p)
+
+
+def _abs(s: str) -> Path:
+    s = str(s)
+    if s.startswith('<shared>/'):
+        return H.shared_dir() / s[len('<shared>/'):]
+    if s.startswith('<queue>/'):
+        return H.HERE / s[len('<queue>/'):]
+    return Path(s)
+
+
+def _file_record(files: Mapping[str, Path]) -> dict:
+    return {k: dict(path=_rel(p), sha256=_sha256_file(p) if Path(p).exists() else None) for k, p in files.items()}
+
+
+def lock_sha(rec: Mapping) -> str:
+    """The sha256 of a lock's contents: its JSON without 'sha256', 'time' and 'host' (E161's rule, E175's
+    `_lock_sha`)."""
+    import hashlib
+    x = {k: v for k, v in rec.items() if k not in ('sha256', 'time', 'host')}
+    return hashlib.sha256(json.dumps(x, sort_keys=True).encode()).hexdigest()
+
+
+def _commits() -> dict:
+    return H.code_commits()
 
 
 # ---------------------------------------------------------------------------
-# step 0: the settings and the inventory (no error read)
+# the classes of record (pure on the loaded files)
 
-def candidate_settings() -> List[Setting]:
-    """Every setting since the stage fit whose class of record reads the control mixtures (E176, E177, E178, E181,
-    E192, E193, E195, E198 and the references), before the filter."""
-    raise NotImplementedError
-
-
-def cmix_role(record: Mapping) -> Optional[str]:
-    """How one class record names the control mixtures (pure): 'pays' (worse beyond the spread), 'near-tie', 'kept by
-    a hold' (the setting holds with them read), or None (not read, or not deciding)."""
-    raise NotImplementedError
-
-
-def select_settings(candidates: Sequence[Setting], inventory: pd.DataFrame) -> List[Setting]:
-    """The entry's filter (pure): the candidates with a role, with saved control-mixture runs on all eight wirings, plus
-    the references at each pulse; MAX_SETTINGS at most (ValueError above)."""
-    raise NotImplementedError
+def _at(doc, key: str):
+    """The record at a '/'-separated key of a loaded class file (None where absent)."""
+    x = doc
+    for k in str(key).split('/'):
+        if isinstance(x, dict) and k in x:
+            x = x[k]
+        else:
+            return None
+    return x
 
 
-def load_setting_run(s: Setting, wiring: str):
-    """A setting's saved control-mixture run on one wiring (None if absent)."""
-    raise NotImplementedError
+def _cmix_of(panels: Optional[Mapping]) -> dict:
+    c = (panels or {}).get(CMIX_KEY) if isinstance(panels, Mapping) else None
+    if not isinstance(c, Mapping):
+        return dict(complete=False)
+    return dict(complete=bool(c.get('complete')), change=c.get('change'), spread=c.get('spread'),
+                worse=c.get('worse_than_spread'), n=c.get('n'), ref=c.get('ref'), arm=c.get('arm'))
 
 
-def inventory(log=print) -> pd.DataFrame:
-    """Step 0: per candidate setting and wiring, whether its saved mixture run exists and is complete, its files and
-    their digest. No error is read."""
-    raise NotImplementedError
+def class_record(s: Setting, docs: Mapping[str, Mapping]) -> Optional[dict]:
+    """A candidate's class of record from its source's loaded class file (`docs`: per source, the JSON), in one form
+    (pure): 'source', 'key', 'cls', 'reference', 'panel_worse' (the panels the record counts worse or paying),
+    'near_ties' (the record's near-ties that name the control mixtures), 'cmix' (their comparison where the record
+    holds it); None where the setting has no record (the family)."""
+    src, key = s.record
+    if not src:
+        return None
+    doc = docs.get(src) or {}
+    out = dict(source=src, key=key, cls=None, reference=None, panel_worse=[], near_ties=[], cmix=dict(complete=False),
+               found=False)
+    if src in ('E136', 'E139', 'E174', 'E175', 'E177', 'E178', 'E181', 'E198'):
+        rec = _at(doc, key)
+        if not isinstance(rec, Mapping):
+            return out
+        out.update(found=True, cls=rec.get('cls') or rec.get('status'), panel_worse=list(rec.get('panel_worse') or []),
+                   cmix=_cmix_of(rec.get('panels')),
+                   reference={'E174': (doc.get('reference') or 'family')}.get(src, 'family'))
+        if rec.get('reasons'):
+            out['reasons'] = list(rec['reasons'])
+    elif src == 'E176':
+        rec = _at(doc, key)
+        if not isinstance(rec, Mapping):
+            return out
+        out.update(found=True, cls='stands in' if rec.get('stands') else 'does not stand in',
+                   panel_worse=list(rec.get('panel_worse') or []), cmix=_cmix_of(rec.get('panels')),
+                   reference='fitted')
+    elif src == 'E192':
+        nts = [str(n) for n in ((doc.get('letters') or {}).get('near_ties') or []) if str(n).startswith(f'{key}:')]
+        out.update(found=bool(nts) or key in ((doc.get('letters') or {}).get('pairs') or []),
+                   cls=f'pair of record ({key})', reference='the pair at its base',
+                   near_ties=[n for n in nts if CMIX in n])
+    elif src == 'E193':
+        recs = {str(p.get('name')): p for p in (doc.get('points') or []) + (doc.get('fitted_model') or [])}
+        p = recs.get(key)
+        if p is None:
+            return out
+        pc = p.get('panel_classes_all8') or p
+        pays = [str(x) for x in (p.get('pays_on') or []) + (pc.get('pays_on') or [])]
+        nts = [str(x) for x in (p.get('near_ties') or []) + (pc.get('near_ties') or [])]
+        out.update(found=True, cls=p.get('e139_class') or p.get('e139_class_vs_fitted'),
+                   reference='the family' if 'e139_class' in p else 'the fitted model',
+                   panel_worse=[CMIX_KEY if x == CMIX else x for x in dict.fromkeys(pays)],
+                   near_ties=[n for n in dict.fromkeys(nts) if CMIX in n],
+                   cmix=dict(complete=CMIX_KEY in (p.get('panel_changes_all8') or p.get('panel_changes') or {}),
+                             change=((p.get('panel_changes_all8') or p.get('panel_changes') or {}).get(CMIX_KEY)
+                                     or {}).get('change')))
+    elif src == 'E195':
+        p = (doc.get('finals') or {}).get(key)
+        if not isinstance(p, Mapping):
+            return out
+        out.update(found=True, cls=p.get('cls'), reference=(p.get('guard') or {}).get('against'),
+                   panel_worse=list(p.get('panels_pay_on') or []),
+                   near_ties=[str(n) for n in (p.get('near_ties') or []) if CMIX in str(n)],
+                   cmix=dict(complete=CMIX_KEY in (p.get('panel_changes') or {}),
+                             change=((p.get('panel_changes') or {}).get(CMIX_KEY) or {}).get('change')))
+    else:
+        raise ValueError(f'{s.name}: no class source {src!r}')
+    return out
+
+
+def cmix_role(record: Optional[Mapping]) -> Optional[str]:
+    """How one class record names the control mixtures (pure): PAYS (among the panels worse or paying), NEAR_TIE_ROLE
+    (among its near-ties), KEPT (the setting holds with them read and not worse), or None."""
+    if not record or not record.get('found'):
+        return None
+    if CMIX_KEY in (record.get('panel_worse') or []):
+        return PAYS
+    if record.get('near_ties'):
+        return NEAR_TIE_ROLE
+    cm = record.get('cmix') or {}
+    if str(record.get('cls')) in HOLD_CLASSES and cm.get('complete') and not cm.get('worse'):
+        return KEPT
+    return None
+
+
+def is_no_class(record: Optional[Mapping]) -> bool:
+    return bool(record) and str(record.get('cls')) in NO_CLASS
+
+
+def load_class_docs() -> Dict[str, dict]:
+    """Every class file of record (CLASS_FILES), loaded."""
+    return {src: _read_json(_res(exp, f)) for src, (exp, f) in CLASS_FILES.items()}
+
+
+def class_file_paths() -> Dict[str, Path]:
+    return {f'{exp}_{Path(f).name}': _res(exp, f) for src, (exp, f) in CLASS_FILES.items()}
+
+
+# ---------------------------------------------------------------------------
+# loading a setting's saved runs
+
+@contextlib.contextmanager
+def e136() -> Iterator[object]:
+    """E136's module on E139's measure with every name this experiment reads at 0.5 s registered (E182's, then E139's
+    rungs and fit, E174's cells), for the block."""
+    from experiments import E139_normalization_ladder as E139m
+    from experiments import E174_pn_gain_ladder as L
+    with _E182().e136() as F:
+        for s in CANDIDATES:
+            if s.loader != 'e136' or s.arm in ('A0', 'A1', 'A2', 'A3', 'A4'):
+                continue
+            if s.source == 'E139':
+                if E139m.fit_rung(s.arm) is not None:
+                    F.register_variant(s.arm, E139m.load_fit_run)
+                else:
+                    E139m.register_variants(F, [s.arm])
+            elif s.source == 'E174':
+                L.register_variants(F, [s.arm])
+        yield F
+
+
+_MODULES = {'E192': 'experiments.E192_fitted_gains_panels', 'E193': 'experiments.E193_pooled_glomerulus_gains',
+            'E195': 'experiments.E195_apl_drive_stages'}
+
+
+def load_setting_run(s: Setting, wiring: str, F=None):
+    """A setting's saved control-mixture run (the mixtures input) on one wiring, None if absent: E201's or E182's
+    loader of its name (E175's runner's reads without the other windows' files; E136's `load_read` of the registered
+    name), E136's `load_read` of a registered arm, or E192's / E193's / E195's `load_run` of its tag."""
+    if s.loader == 'e201':
+        Y = _E201()
+        return Y.load_setting_run(Y.SETTING_BY_NAME[s.name], INPUT, wiring, F)
+    if s.loader == 'e182':
+        X = _E182()
+        return X.load_setting_run(X.SETTING_BY_NAME[s.name], INPUT, wiring, F)
+    if s.loader == 'e136':
+        if F is None:
+            with e136() as F2:
+                return load_setting_run(s, wiring, F2)
+        return F.load_read(F.ReadPoint(s.arm, INPUT, wiring, None))
+    if s.loader in _MODULES:
+        import importlib
+        mod = importlib.import_module(_MODULES[s.loader])
+        return mod.load_run(f'{s.arm}_{INPUT}_{wiring}')
+    raise ValueError(f'{s.name}: loader {s.loader!r}')
+
+
+def run_entry(run) -> dict:
+    """A run's entry in the inventory (E182's `run_entry`: its tag, source, folders, every file's sha256 and a digest),
+    with its pulse as the run records it (its 'pulse' or timing; 0.5 s where it records none) and whether it holds the
+    control mixtures' KC somata with APL on."""
+    from kcq import stage_readings as R
+    e = dict(_E182().run_entry(run))
+    info = dict(run.info or {})
+    pulse = info.get('pulse')
+    if pulse is None:
+        pulse = (info.get('timing') or {}).get('time_stim_end')
+    e['pulse_s'] = float(pulse) if pulse is not None else 0.5
+    e['pulse_recorded'] = pulse is not None
+    try:
+        sc = run.conditions['on']['spike_counts']
+        e['n_kcs'] = int(sc.shape[0])
+        e['n_stimuli'] = int(sc.shape[1])
+        e['cmix_stimuli'] = int(len(dict(R.run_panels(run, 'kc_soma')).get(CMIX) or ()))
+    except (KeyError, AttributeError):
+        e['n_kcs'] = e['n_stimuli'] = e['cmix_stimuli'] = 0
+    return e
+
+
+def complete(entries: Mapping[str, Mapping], pulse: str) -> Tuple[bool, List[str]]:
+    """Whether a setting's inventory entries (per wiring) are complete (pure): a run on each of the eight wirings, each
+    at the setting's pulse. Returns (complete, the problems)."""
+    bad = []
+    for w in ALL_WIRINGS:
+        e = entries.get(w) or {}
+        if not e or e.get('missing'):
+            bad.append(f'{w}: not saved')
+            continue
+        if abs(float(e.get('pulse_s', np.nan)) - PULSE_SECONDS[pulse]) > 1e-9:
+            bad.append(f"{w}: pulse {e.get('pulse_s')} s")
+        if int(e.get('cmix_stimuli', len(CMIX_COMPONENTS) + len(CMIX_DILUTIONS))) != len(CMIX_COMPONENTS) + len(
+                CMIX_DILUTIONS):
+            bad.append(f"{w}: {e.get('cmix_stimuli')} of the control mixtures' 8 stimuli")
+    return not bad, bad
+
+
+def inventory(names: Optional[Sequence[str]] = None, log=print) -> Dict[str, Dict[str, dict]]:
+    """Step 0: per candidate (of `names`) and wiring, its saved control-mixture run's entry (`run_entry`) or
+    {'missing': True}. Every run is loaded once for its files; no error is read."""
+    out: Dict[str, Dict[str, dict]] = {}
+    with e136() as F:
+        for s in CANDIDATES:
+            if names is not None and s.name not in names:
+                continue
+            t0 = time.time()
+            for w in ALL_WIRINGS:
+                err = ''
+                try:
+                    r = load_setting_run(s, w, F)
+                except Exception as ex:          # a loader's failure is listed, not fatal: the run counts as missing
+                    r = None
+                    err = f'{type(ex).__name__}: {ex}'
+                    log(f'inventory: {s.name} {w}: {err}')
+                out.setdefault(s.name, {})[w] = (dict(missing=True, error=err) if r is None else run_entry(r))
+                del r
+            log(f'inventory: {s.name} ({time.time() - t0:.0f} s)')
+    return out
+
+
+def duplicates(inv: Mapping[str, Mapping[str, Mapping]]) -> Dict[str, str]:
+    """Candidates whose eight runs are another's (the same digest on every wiring; pure): {name: the first such name
+    in CANDIDATES order}."""
+    seen: Dict[Tuple[str, ...], str] = {}
+    out = {}
+    for s in CANDIDATES:
+        e = inv.get(s.name) or {}
+        dg = tuple(str((e.get(w) or {}).get('digest')) for w in ALL_WIRINGS)
+        if any(d in ('None', '') for d in dg):
+            continue
+        if dg in seen:
+            out[s.name] = seen[dg]
+        else:
+            seen[dg] = s.name
+    return out
+
+
+def candidate_rows(docs: Mapping[str, Mapping], inv: Mapping[str, Mapping[str, Mapping]]) -> pd.DataFrame:
+    """One row per candidate (pure): its class of record, the control mixtures' role there, its runs, whether it is a
+    reference, a 'no class' record, a duplicate of another candidate's runs."""
+    dup = duplicates(inv)
+    rows = []
+    for s in CANDIDATES:
+        rec = class_record(s, docs)
+        ok, bad = complete(inv.get(s.name) or {}, s.pulse)
+        cm = (rec or {}).get('cmix') or {}
+        rows.append(dict(
+            name=s.name, pulse=s.pulse, source=s.source, arm=s.arm, loader=s.loader, group=s.group,
+            record=f'{s.record[0]}:{s.record[1]}' if s.record[0] else '', record_found=bool((rec or {}).get('found')),
+            cls=(rec or {}).get('cls'), reference_of_record=(rec or {}).get('reference'),
+            role=cmix_role(rec), no_class=is_no_class(rec), is_reference=s.name in REFERENCE_NAMES,
+            cmix_in_panel_worse=CMIX_KEY in ((rec or {}).get('panel_worse') or []),
+            cmix_near_ties='; '.join((rec or {}).get('near_ties') or []),
+            cmix_read_of_record=bool(cm.get('complete')), cmix_worse_of_record=cm.get('worse'),
+            panel_worse='; '.join((rec or {}).get('panel_worse') or []),
+            runs_complete=ok, run_problems='; '.join(bad), duplicate_of=dup.get(s.name, '')))
+    return pd.DataFrame(rows)
+
+
+# classes the control mixtures do not decide (another stage or view pays first; OPEN_POINTS settings_filter (iii))
+NOT_DECIDED_BY_PANELS: Tuple[str, ...] = ("one stage at another's cost", "strength at another view's cost",
+                                          'does not improve')
+
+
+def select_settings(rows: pd.DataFrame, no_class: bool = False, near_tie_lower: bool = True,
+                    decided_only: bool = False) -> List[str]:
+    """The entry's filter (pure; OPEN_POINTS settings_filter (i) by default): the references at each pulse, then every
+    candidate with a role whose runs are complete on the eight wirings, not a duplicate of another's runs, and (unless
+    `no_class`) not a 'no class' record; with `near_tie_lower` False a near-tie that names the control mixtures only
+    'lower' is no role; with `decided_only` (settings_filter (iii)) a class the panels do not decide is left out. In
+    the candidates' order, the flies' pulses first. The limit (MAX_SETTINGS) is `within_limit`'s."""
+    def _s(x) -> str:
+        return x if isinstance(x, str) else ''
+
+    keep = [n for n in REFERENCE_NAMES if n in set(rows['name'])]
+    for r in rows.itertuples():
+        if r.name in keep or not _s(r.role) or not bool(r.runs_complete) or _s(r.duplicate_of):
+            continue
+        if bool(r.no_class) and not no_class:
+            continue
+        if r.role == NEAR_TIE_ROLE and not near_tie_lower and 'worse' not in _s(r.cmix_near_ties):
+            continue
+        if decided_only and str(r.cls) in NOT_DECIDED_BY_PANELS:
+            continue
+        keep.append(r.name)
+    order = {s.name: i for i, s in enumerate(CANDIDATES)}
+    return sorted(dict.fromkeys(keep), key=lambda n: (PULSES.index(CANDIDATE_BY_NAME[n].pulse), order[n]))
+
+
+def within_limit(names: Sequence[str], max_settings: int = MAX_SETTINGS) -> bool:
+    """Whether a settings list keeps the entry's limit (30 at most)."""
+    return len(names) <= max_settings
+
+
+FILTER_OPTIONS: Dict[str, dict] = {
+    'settings_filter (i), the draft': {},
+    "settings_filter (ii): 'no class' kept": dict(no_class=True),
+    'settings_filter (iii): only classes the panels decide': dict(decided_only=True),
+    "near_tie_direction (ii): near-ties 'worse' only": dict(near_tie_lower=False),
+    "(iii) and near_tie_direction (ii)": dict(decided_only=True, near_tie_lower=False),
+}
+
+
+def filter_counts(rows: pd.DataFrame) -> Dict[str, dict]:
+    """The settings under each option of the open points that change the list (pure): their number and the names
+    each adds to or removes from the draft's."""
+    base = select_settings(rows)
+    out = {}
+    for lab, kw in FILTER_OPTIONS.items():
+        x = select_settings(rows, **kw)
+        out[lab] = dict(n=len(x), within_limit=within_limit(x), adds=[n for n in x if n not in base],
+                        removes=[n for n in base if n not in x])
+    return out
 
 
 def settings_from_lock(lock: Mapping) -> List[Setting]:
     """The lock's settings, in its order."""
-    raise NotImplementedError
+    return [CANDIDATE_BY_NAME[n] for n in lock['settings']]
 
 
 def setting_names(lock: Optional[Mapping] = None, pulse: Optional[str] = None) -> List[str]:
     """The settings' names (of one pulse), in the lock's order."""
-    raise NotImplementedError
+    lock = require_lock(check=False) if lock is None else lock
+    return [n for n in lock['settings'] if pulse is None or CANDIDATE_BY_NAME[n].pulse == pulse]
 
 
 def setting_by_name(name: str, lock: Optional[Mapping] = None) -> Setting:
-    raise NotImplementedError
+    if lock is not None and name not in lock['settings']:
+        raise KeyError(f'{name} is not one of the lock\'s settings')
+    return CANDIDATE_BY_NAME[name]
 
 
 def settings_at_3141(lock: Optional[Mapping] = None) -> List[Setting]:
-    """Parts A and V: the four settings at 3141 (SETTINGS_3141), as the lock holds them."""
-    raise NotImplementedError
-
-
-# ---------------------------------------------------------------------------
-# the lock
-
-def lock_contents(log=print) -> dict:
-    """The draft lock: the definitions, the settings, readings, wirings, tolerances, step I's targets, the outcomes,
-    the open points, the inventory and every input's sha256. No error under a reading other than the one of record is
-    read."""
-    raise NotImplementedError
-
-
-def make_lock(log=print) -> dict:
-    """Writes the lock (results/.../lock.json and experiments/E203_lock.json, the same bytes)."""
-    raise NotImplementedError
-
-
-def require_lock(check: bool = True, copy: Optional[Path] = None, shared: Optional[Path] = None) -> dict:
-    """The committed lock, its sha256 its contents', its inputs unchanged and the code's constants the lock's."""
-    raise NotImplementedError
-
-
-def check_lock_constants(lock: Mapping) -> None:
-    """The code's readings, wirings, tolerances, thresholds and step I's targets are the lock's (ValueError)."""
-    raise NotImplementedError
+    """Parts A and V: the four settings at 3141 (SETTINGS_3141)."""
+    return [CANDIDATE_BY_NAME[n] for n in SETTINGS_3141]
 
 
 # ---------------------------------------------------------------------------
 # the classes (pure; planted numbers in the tests)
 
 def spread_of(family: Mapping[str, float], wirings: Sequence[str] = ALL_WIRINGS) -> float:
-    """The spread: the SD of the family's error over its eight wirings."""
-    raise NotImplementedError
+    """The spread: the SD (ddof 1, E136's `_sd`) of the family's error over its eight wirings (NaN if any is
+    missing)."""
+    x = [family.get(w) for w in wirings]
+    if any(v is None or not np.isfinite(float(v)) for v in x):
+        return float('nan')
+    return float(np.std(np.asarray(x, dtype=float), ddof=1))
 
 
 def compare(arm: Mapping[str, float], family: Mapping[str, float], wirings: Sequence[str]) -> Optional[dict]:
-    """The per-wiring changes from the family over `wirings`, their mean (None when a wiring is missing)."""
-    raise NotImplementedError
+    """The per-wiring changes from the family over `wirings` and their mean (None where a wiring is missing)."""
+    ch = {}
+    for w in wirings:
+        a, b = arm.get(w), family.get(w)
+        if a is None or b is None or not (np.isfinite(float(a)) and np.isfinite(float(b))):
+            return None
+        ch[w] = float(a) - float(b)
+    return dict(changes=ch, change=float(np.mean(list(ch.values()))))
 
 
 def is_worse(arm: Mapping[str, float], family: Mapping[str, float], spread: float) -> bool:
     """"Worse": the mean change from the family above the spread on T and on the eight wirings."""
-    raise NotImplementedError
+    t, a = compare(arm, family, T_WIRINGS), compare(arm, family, ALL_WIRINGS)
+    if t is None or a is None or not np.isfinite(spread):
+        return False
+    return t['change'] > spread and a['change'] > spread
 
 
 def is_above(arm: Mapping[str, float], family: Mapping[str, float]) -> bool:
-    """Above the family's (any amount) on T and on the eight wirings."""
-    raise NotImplementedError
+    """Above the family's (any amount) on T or on the eight wirings; "not above" is at or under it on both."""
+    t, a = compare(arm, family, T_WIRINGS), compare(arm, family, ALL_WIRINGS)
+    if t is None or a is None:
+        return True
+    return t['change'] > 0 or a['change'] > 0
 
 
-def class_pair(uploaded_worse: bool, megamat_worse: bool, megamat_above: bool) -> str:
-    """'returns' (worse under both), 'turns' (worse as uploaded, not above in megamat's units), 'near-tie' (anything
-    between), or NOT_PAYING (not worse as uploaded)."""
-    raise NotImplementedError
+def class_pair(uploaded_worse: bool, megamat_worse: bool, megamat_above: bool, kept: bool = False) -> str:
+    """The entry's classes (pure). A setting that pays as uploaded: 'returns' (worse under both), 'turns' (worse as
+    uploaded, not above the family's in megamat's units), else 'near-tie'. A setting kept by a hold (`kept`; OPEN_POINTS
+    holds_turn (i)): 'returns' where not worse in megamat's units either, 'turns' where worse there. Otherwise
+    NOT_PAYING (not worse as uploaded), or 'turns' where worse in megamat's units only (a cost the record does not
+    see)."""
+    if kept:
+        if uploaded_worse:
+            return TURNS if not megamat_worse else NEAR_TIE
+        return TURNS if megamat_worse else RETURNS
+    if uploaded_worse:
+        if megamat_worse:
+            return RETURNS
+        return TURNS if not megamat_above else NEAR_TIE
+    return TURNS if megamat_worse else NOT_PAYING
 
 
 def firmly(share: float) -> bool:
     """On CLASS_SHARE or more of the resamples."""
-    raise NotImplementedError
+    return bool(np.isfinite(share) and share >= CLASS_SHARE)
 
 
 def order_alike(a: Mapping[str, float], b: Mapping[str, float]) -> Tuple[float, bool]:
-    """Spearman's rho of the settings' changes under two readings, and whether it is at ORDER_LEVEL or more."""
-    raise NotImplementedError
+    """Spearman's rho of the settings' changes under two readings (the names both hold with finite values), and
+    whether it is at ORDER_LEVEL or more."""
+    keys = [k for k in a if k in b and np.isfinite(float(a[k])) and np.isfinite(float(b[k]))]
+    if len(keys) < 3:
+        return float('nan'), False
+    rho = float(pd.Series([float(a[k]) for k in keys]).rank().corr(pd.Series([float(b[k]) for k in keys]).rank()))
+    return rho, bool(np.isfinite(rho) and rho >= ORDER_LEVEL)
+
+
+def worse_on_resamples(arm: np.ndarray, family: np.ndarray, spread: float, wirings: Sequence[str] = ALL_WIRINGS,
+                       on_all: bool = True) -> np.ndarray:
+    """Per resample (rows of references x wirings arrays in `wirings` order), whether the arm is worse than the family:
+    the mean change over T above the spread and, with `on_all`, over the eight wirings too (OPEN_POINTS share_wirings)."""
+    arm, family = np.asarray(arm, dtype=float), np.asarray(family, dtype=float)
+    ti = [list(wirings).index(w) for w in T_WIRINGS]
+    d = arm - family
+    t = d[:, ti].mean(axis=1) > spread
+    return (t & (d.mean(axis=1) > spread)) if on_all else t
+
+
+def above_on_resamples(arm: np.ndarray, family: np.ndarray, wirings: Sequence[str] = ALL_WIRINGS) -> np.ndarray:
+    """Per resample, whether the arm is above the family's on T or on the eight wirings."""
+    arm, family = np.asarray(arm, dtype=float), np.asarray(family, dtype=float)
+    ti = [list(wirings).index(w) for w in T_WIRINGS]
+    d = arm - family
+    return (d[:, ti].mean(axis=1) > 0) | (d.mean(axis=1) > 0)
+
+
+def classes_on_resamples(wu: np.ndarray, wm: np.ndarray, am: np.ndarray, kept: bool = False) -> np.ndarray:
+    """`class_pair` on every resample (pure)."""
+    return np.array([class_pair(bool(a), bool(b), bool(c), kept) for a, b, c in zip(wu, wm, am)], dtype=object)
+
+
+def share_of(classes: np.ndarray, cls: str) -> float:
+    c = np.asarray(classes, dtype=object)
+    return float(np.mean(c == cls)) if len(c) else float('nan')
 
 
 # ---------------------------------------------------------------------------
-# the flies and the model under a reading
+# the flies and the model under a reading (phase 2)
+
+_C: Dict[object, object] = {}
+
+
+def e137_lock() -> dict:
+    if 'e137' not in _C:
+        _C['e137'] = _E137().load_lock()
+    return _C['e137']
+
+
+def _bins(n_odors: int):
+    """The breadth bins of a panel of `n_odors` (viki's `breadth_bins`; the APL16 edges where it is not implemented,
+    as for the sub-panels of five and three stimuli, whose strength parts read no bins)."""
+    from data_prep import stage_population_data as D
+    from kcq import population_fit as P
+    try:
+        return D.breadth_bins(int(n_odors))
+    except NotImplementedError:
+        return P.APL16_BREADTH_EDGES
+
 
 def flies_reading(reading: str, units: Optional[str] = None, odors: Optional[Sequence[str]] = None):
-    """The control mixtures' flies under a reading (E137's `fly_reference`): (Population, TrialNoise, flies'
-    populations, FlyReference)."""
-    raise NotImplementedError
+    """The control mixtures' flies under one of E137's readings (E137's `fly_reference` under its committed lock, on
+    `odors`, default the panel's): (Population, TrialNoise, flies' populations, FlyReference on the strength parts)."""
+    from data_prep import stage_population_data as D
+    from kcq import population_fit as P
+    units = READING_UNITS[reading] if units is None else units
+    od = tuple(D.panel_odors(CMIX)) if odors is None else tuple(odors)
+    k = ('flies', reading, units, od)
+    if k not in _C:
+        pop, noise = _E137().reading_population(CMIX, reading, units, e137_lock())
+        fps = P.fly_populations(pop)
+        ref = P.fly_reference(fps, list(od), _bins(len(od)), parts=_F().measure_parts(VIEWS))
+        _C[k] = (pop, noise, fps, ref)
+    return _C[k]
 
 
-def read_model(runs: Sequence, pulse: str, flies, noise) -> list:
-    """The KC somata of saved runs on the control mixtures under a reading: E137's model reader (curve on the reading's
-    flies, its criterion, its trial noise), with E175's reading at the flies' pulses."""
-    raise NotImplementedError
+def record_flies(odors: Optional[Sequence[str]] = None):
+    """The control mixtures' flies as the classes of record read them (E136's `score_panels`: kcq.stage_readings'
+    FlyCache, E134's `fly_side_read`, the breadth edges): (the recorded population, the flies' populations, the
+    FlyReference on the strength parts)."""
+    from experiments import E134_population_baseline as B
+    from kcq import population_fit as P
+    from kcq import stage_readings as R
+    k = ('record_flies', tuple(odors) if odors is not None else None)
+    if k not in _C:
+        cache = _C.setdefault('flycache', R.FlyCache())
+        fl = cache.get(CMIX_POP_KEY)
+        fp, have = B.fly_side_read(fl)
+        od = [o for o in (odors if odors is not None else have) if o in set(have)]
+        ref = P.fly_reference(fp, od, B.breadth_edges(len(od)) if odors is None else _bins(len(od)),
+                              parts=_F().measure_parts(VIEWS))
+        _C[k] = (fl, fp, ref)
+    return _C[k]
 
 
-def setting_errors(s: Setting, reading: str, lock: Mapping, odors: Optional[Sequence[str]] = None) -> Dict[str, float]:
-    """Per wiring, a setting's control-mixture error on strength by odor under a reading."""
-    raise NotImplementedError
+def record_pops(runs: Mapping[str, object]) -> Dict[str, object]:
+    """Per wiring the control mixtures' KC somata of a setting's runs on the record's path (E136's `score_panels`:
+    kcq.stage_readings' `read_run` of the kc_soma stage at E136's seed index, the record's flies)."""
+    from kcq import stage_readings as R
+    lock = R.require_lock()
+    cache = _C.setdefault('flycache', R.FlyCache())
+    F = _F()
+    out = {}
+    for w, run in runs.items():
+        rd = R.read_run(run, stages=['kc_soma'], lock=lock, flies=cache, seed_index=F.seed_index(w))
+        out[w] = rd.populations[CMIX_POP_KEY]
+    return out
+
+
+def e137_pops(runs: Mapping[str, object], reading: str, noise: bool = True) -> Dict[str, object]:
+    """Per wiring the control mixtures' KC somata of a setting's eight runs read as E137 reads a model under `reading`
+    (E137's `read_model_panel`: the reading's curve on its flies, its criterion, its trial noise with `noise`; the
+    seed index the wiring's place in the eight, as E137 and E136's `score_e137_beside`)."""
+    pop, nz, _, _ = flies_reading(reading)
+    ws = [w for w in ALL_WIRINGS]
+    if [w for w in ws if w not in runs]:
+        raise ValueError('E137 reads a setting on all eight wirings at once')
+    pops = _E137().read_model_panel([runs[w] for w in ws], CMIX, pop, nz if noise else None)
+    return dict(zip(ws, pops))
+
+
+def errors_of(pops: Mapping[str, object], ref) -> Dict[str, float]:
+    """Per wiring a population's strength error against the flies' reference (hal's `wirings_as_flies`)."""
+    from kcq import population_fit as P
+    ws = list(pops)
+    tab = P.wirings_as_flies([pops[w] for w in ws], ref)
+    col = 'view_strength' if 'view_strength' in tab.columns else 'error'
+    return {w: float(tab.iloc[i][col]) for i, w in enumerate(ws)}
+
+
+def load_runs(s: Setting, F=None) -> Dict[str, object]:
+    """A setting's eight saved control-mixture runs (RuntimeError if any is missing)."""
+    out = {}
+    for w in ALL_WIRINGS:
+        r = load_setting_run(s, w, F)
+        if r is None:
+            raise RuntimeError(f'{s.name} {w}: the run is not saved')
+        out[w] = r
+    return out
+
+
+def check_runs(lock: Mapping, s: Setting, runs: Mapping[str, object]) -> None:
+    """Each run's files are the lock's inventory's (ValueError otherwise)."""
+    inv = (lock.get('inventory') or {}).get(s.name) or {}
+    for w, r in runs.items():
+        want = (inv.get(w) or {}).get('digest')
+        got = _E182().run_entry(r)['digest']
+        if want != got:
+            raise ValueError(f"{s.name} {w}: the run's files differ from the lock's inventory")
+
+
+def reading_pops(runs: Mapping[str, object], reading: str) -> Dict[str, object]:
+    """A setting's populations under a reading: the reading of record on the record's path (OPEN_POINTS
+    model_side_of_record (i)), the others by E137's reader with their trial noise."""
+    if reading == READING_OF_RECORD:
+        return record_pops(runs)
+    return e137_pops(runs, reading, noise=True)
+
+
+def reading_ref(reading: str, odors: Optional[Sequence[str]] = None):
+    """The flies' reference of a reading (the record's for the reading of record)."""
+    if reading == READING_OF_RECORD:
+        return record_flies(odors)[2]
+    return flies_reading(reading, odors=odors)[3]
+
+
+def setting_errors(s: Setting, reading: str, lock: Mapping, F=None, runs: Optional[Mapping] = None,
+                   odors: Optional[Sequence[str]] = None) -> Dict[str, float]:
+    """Per wiring, a setting's control-mixture error on strength by odor under a reading (on `odors`, default the
+    panel's eight)."""
+    runs = load_runs(s, F) if runs is None else runs
+    return errors_of(reading_pops(runs, reading), reading_ref(reading, odors))
 
 
 # ---------------------------------------------------------------------------
-# the parts
+# the resamples (E143's arithmetic on E143's draws, as E201 read them)
+
+def cmix_draws(lock143: Optional[Mapping] = None) -> Tuple[np.ndarray, List[str]]:
+    """E143's draws of the control mixtures' four flies (E143's `resamples` of its committed lock, the key
+    'mixtures/cmix/on'; E201's), and the flies in E143's lock order."""
+    M = _E143()
+    lock143 = M.require_lock() if lock143 is None else lock143
+    draws = M.resamples(lock143, N_BOOT, BOOT_SEED)
+    return np.asarray(draws[CMIX_KEY]), list(M.lock_flies(lock143, CMIX_KEY))
+
+
+def side_of(ref, model_views: Mapping[Tuple[str, str], Mapping[str, pd.Series]], flies_order: Sequence[str]):
+    """E143's Side of the control mixtures from a reading's reference (the flies' strength parts in `flies_order`,
+    all the flies' one-fly units) and the model's views ({(setting, wiring): {part: Series}}; hal's
+    `reference_views`)."""
+    M = _E143()
+    frows, mrows = [], []
+    for q, df in ref.parts.items():
+        if q.split('/')[0] not in VIEWS:
+            continue
+        if set(map(str, df.index)) != set(map(str, flies_order)):
+            raise ValueError(f"{q}: the reading's flies {sorted(df.index)} are not E143's {sorted(flies_order)}")
+        for f in flies_order:
+            frows.append(pd.DataFrame(dict(part=q, fly=str(f), entry=[str(c) for c in df.columns],
+                                           value=df.loc[f].to_numpy(dtype=float), unit=float(ref.one_fly[q]))))
+        for (nm, w), v in model_views.items():
+            x = v[q]
+            mrows.append(pd.DataFrame(dict(setting=nm, wiring=w, part=q, entry=[str(i) for i in x.index],
+                                           value=x.to_numpy(dtype=float))))
+    return M.side_from_tables('kc_soma/cmix/on', pd.concat(frows, ignore_index=True),
+                              pd.concat(mrows, ignore_index=True))
+
+
+def resampled_errors(ref, pops_by_setting: Mapping[str, Mapping[str, object]], draws: np.ndarray,
+                     flies_order: Sequence[str]) -> Dict[str, np.ndarray]:
+    """Per setting, (resamples + 1) x eight wirings: each wiring's strength error against each resample of the flies
+    (E143's `boot_weights`, `side_errors`), the unresampled flies last."""
+    from kcq import population_fit as P
+    M = _E143()
+    views = {(nm, w): P.reference_views(p, ref) for nm, pw in pops_by_setting.items() for w, p in pw.items()}
+    sd = side_of(ref, views, flies_order)
+    n = len(flies_order)
+    W = np.vstack([M.boot_weights(n, np.asarray(draws)), np.full((1, n), 1.0 / n)])
+    err = M.side_errors(sd, W, VIEWS)
+    out = {}
+    for nm in pops_by_setting:
+        cols = [sd.rows.get_loc((nm, w)) for w in ALL_WIRINGS]
+        out[nm] = err[:, cols]
+    return out
+
+
+# ---------------------------------------------------------------------------
+# the lock
+
+def lock_inputs() -> Dict[str, Path]:
+    """Every input file the draft lock records with its sha256 (the runs apart: the inventory)."""
+    f = dict(class_file_paths())
+    for exp, names in ((E181, ('score_panels.csv', 'classes.json', 'lock.json')),
+                       (E198, ('score_panels.csv', 'score_classes.csv', 'score.json', 'lock.json')),
+                       (E201, ('panel_costs.csv', 'lock.json', 'classes.json')),
+                       (E137, ('lock.json', 'rescore_scores.csv', 'readings_rates.csv', 'position_summary.csv',
+                               'rise.csv')),
+                       (E143, ('lock.json',)), (E168, ('lock.json', 'rulings.json'))):
+        for n in names:
+            f[f'{exp}_{n}'] = _res(exp, n)
+    for c in ('E134_lock.json', 'E137_lock.json', 'E143_lock.json', 'E168_lock.json', 'E168_rulings.json',
+              'E181_lock.json', 'E182_lock.json', 'E198_lock.json', 'E201_lock.json'):
+        f[f'committed_{c}'] = H.HERE / 'experiments' / c
+    f['note'] = H.shared_dir() / PLAN_NOTE
+    return f
+
+
+CODE_FILES: Tuple[str, ...] = (
+    SCRIPT, 'experiments/E137_heldout_readings.py', 'experiments/E136_stage_population_fit.py',
+    'experiments/E143_megamat_fly_sampling.py', 'experiments/E182_pulse_classes_fly_sampling.py',
+    'experiments/E201_pulse_falls_fly_sampling.py', 'experiments/E168_mixture_dilution_rise.py',
+    'experiments/E197_gate_room.py', 'experiments/E175_flies_pulse_stages.py', 'kcq/stage_readings.py',
+    'kcq/population_fit.py', 'data_prep/stage_population_data.py')
+
+IN_VIEW = ("the planner's probe, on raw counts and not of record (notes/E203_entry_planner.md: six settings' saved spike "
+           "counts, E181's score_panels.csv and E137's readings_rates.csv): in session z the control flies' mixtures "
+           "read 0.39, 0.40 and 0.87 of the panel's mean response rate (at -2, -1 and 0); in megamat's units 0.70, "
+           "1.01 and 1.27; the family at the flies' pulses 0.61, 1.27 and 1.49; the depletion at 0.03 differs from "
+           "the family mostly at 1o3ol: 1.40 against 1.67, where the flies read 1.99 in megamat's units and 2.70 in "
+           "session z; by that arithmetic the depletion at 0.03 stays further than the family in both units")
+
+
+def definitions() -> dict:
+    return dict(
+        settings=("every setting since the stage fit with saved control-mixture runs on all eight wirings whose class "
+                  "of record names the control mixtures as paying, as a near-tie or as kept by a setting that holds, "
+                  "with the family and the fitted model at each pulse; 30 at most (`select_settings`, OPEN_POINTS "
+                  "settings_filter)"),
+        readings=dict(of_record=dict(reading=READING_OF_RECORD, units='z', words="each stimulus's first block, Remy's "
+                                     "session z (olfdb dataset 8 as uploaded)"),
+                      megamat_units=dict(reading=READING_MEGAMAT, units='noise', words="the same trials in "
+                                         "baseline-noise units on megamat's footing at megamat's soma criterion"),
+                      beside=[dict(reading=r, units='noise') for r in READINGS_BESIDE]),
+        model_side=("as E137 reads a model under each reading, with that reading's curve, criterion and trial noise; at "
+                    "the flies' pulses the somata as spike counts (E175's reading); the reading of record on the "
+                    "record's path (OPEN_POINTS model_side_of_record)"),
+        spread="per reading and pulse, the SD of the family's error over its eight wirings",
+        worse="above the family's by more than the spread, on T and on the eight wirings",
+        returns="worse under both readings", turns=("worse as uploaded and not above the family's in megamat's units, "
+                                                    "on T and on the eight wirings"),
+        near_tie='anything between', firmly=f'on {CLASS_SHARE} or more of E201\'s resamples of the four flies',
+        order_alike=(f"the order of the settings' changes from the family agrees between the two readings at "
+                     f"{ORDER_LEVEL} or more (rule 2's statistic and level: Spearman's rho)"),
+        leads=("named as such (rule 4): one stimulus's two strength entries put at the family's values (E197's "
+               "arithmetic); the five components alone and the three dilutions alone; the mixtures over the "
+               "components; the rise with E168's allowance"),
+        other_panels=("for the four settings at 3141: the APL16 somata on the 13 odors at matched concentrations "
+                      "(megamat's 12 and B-myr), with APL on and off; validation2's sets i and j on their own odors, a "
+                      "scale per fly (E199's reader); each with its own spread (experiments/E203_other_panels.py)"),
+        in_view=IN_VIEW)
+
+
+def step0_files() -> Dict[str, Path]:
+    return {n: results_dir() / n for n in ('step0_candidates.csv', 'step0_inventory.csv', 'step0_settings.csv',
+                                           'step0.json')}
+
+
+def lock_contents(log=print) -> dict:
+    """The draft lock: the definitions, the settings (step 0's), the readings, wirings, tolerances, step I's targets,
+    the outcomes, the open points, the inventory and every input's sha256. No error under any reading is read: step
+    0's files are read back."""
+    s0 = _read_json(step0_files()['step0.json'])
+    if not s0:
+        raise RuntimeError('step 0 first (--part step0)')
+    inv = s0['inventory']
+    M = _E143()
+    lk143 = M.require_lock()
+    rec = dict(
+        experiment=EXPERIMENT, step='lock', status=('DRAFT: phase 1 (open points listed, for a planning ruling); the '
+                                                    'final lock follows the ruling, before step I'),
+        script=SCRIPT, canonical_name=CANONICAL_NAME, planner=PLANNER, entry=ENTRY, note=PLAN_NOTE,
+        commits=_commits(), definitions=definitions(),
+        settings=list(s0['settings']), references=dict(family=FAMILY_AT, fitted=FITTED_AT),
+        settings_detail=[r for r in s0['candidates'] if r['name'] in set(s0['settings'])],
+        settings_at_3141=list(SETTINGS_3141), filter_counts=s0['filter_counts'],
+        readings=list(READINGS), reading_units=READING_UNITS, reading_of_record=READING_OF_RECORD,
+        reading_megamat=READING_MEGAMAT, t_wirings=list(T_WIRINGS), all_wirings=list(ALL_WIRINGS), views=list(VIEWS),
+        thresholds=dict(class_share=CLASS_SHARE, order_level=ORDER_LEVEL, identity_tol=IDENTITY_TOL,
+                        e201_share_tol=E201_SHARE_TOL, e137_tol=E137_TOL, max_settings=MAX_SETTINGS),
+        seeds=dict(n_boot=N_BOOT, boot_seed=BOOT_SEED, e143_lock_sha256=lk143.get('sha256'),
+                   cmix_flies=list(M.lock_flies(lk143, CMIX_KEY))),
+        step_i=dict(e181_e198='every setting of E181 and E198 read on the control mixtures: its error per wiring '
+                              'from their score_panels.csv within IDENTITY_TOL',
+                    e201_shares=E201_SHARES, e137_family=E137_FAMILY, stop_rule=STOP_RULE),
+        outcomes=OUTCOMES, outcome_order=list(OUTCOME_ORDER), beside=list(BESIDE_OUTCOMES),
+        apl16_matched_odors=list(APL16_MATCHED_ODORS), apl16_unmatched=list(APL16_UNMATCHED),
+        open_points=[dict(p) for p in OPEN_POINTS], holds=list(HOLDS), concentrations=H.APPROX_CONC_NOTE,
+        inventory=inv, files=_file_record(lock_inputs()), step0_files=_file_record(step0_files()),
+        code_files=_file_record({c: H.HERE / c for c in CODE_FILES}), host=_host(), time=_now())
+    rec = json.loads(json.dumps(_jsonable(rec)))
+    rec['sha256'] = lock_sha(rec)
+    return rec
+
+
+def stats_written() -> List[str]:
+    """Any statistic of this experiment already in results/ (the lock comes before step I)."""
+    found = []
+    for pat in ('step_i*', 'part_m*', 'part_e*', 'score*', 'part_a*', 'part_v*'):
+        found += [str(p) for p in results_dir().glob(pat)]
+    return sorted(found)
+
+
+def make_lock(log=print) -> dict:
+    """Writes the lock (results/.../lock.json and experiments/E203_lock.json, the same bytes); refuses any statistic
+    written before it, and a different existing lock unless it is a draft (a draft may be rewritten until the final
+    lock). Then commit the copy."""
+    found = stats_written()
+    if found:
+        raise PermissionError(f'statistics exist before the lock ({found[:3]}): the lock comes first')
+    rec = lock_contents(log=log)
+    old_p = LOCK_COPY if LOCK_COPY.exists() else (lock_path() if lock_path().exists() else None)
+    if old_p is not None:
+        old = json.loads(old_p.read_text())
+        if old.get('sha256') == rec['sha256']:
+            log(f'{old_p} exists with these contents: not rewritten')
+            return old
+        if not str(old.get('status', '')).startswith('DRAFT'):
+            raise RuntimeError(f'{old_p} exists, is final and differs: the lock is not rewritten')
+        log(f'{old_p} is a draft: rewritten')
+    txt = json.dumps(rec, indent=1) + '\n'
+    LOCK_COPY.write_text(txt)
+    tmp = lock_path().with_name(f'.{LOCK_NAME}.{os.getpid()}.tmp')
+    tmp.write_text(txt)
+    os.replace(tmp, lock_path())
+    log(f'wrote {LOCK_COPY} and {lock_path()} (sha256 {rec["sha256"]}); commit {LOCK_COPY.name} first')
+    return rec
+
+
+def check_lock_constants(lock: Mapping) -> None:
+    """The code's readings, wirings, tolerances, thresholds and step I's targets are the lock's (ValueError)."""
+    bad = []
+    if lock.get('readings') != list(READINGS) or lock.get('reading_units') != READING_UNITS:
+        bad.append('readings')
+    if lock.get('t_wirings') != list(T_WIRINGS) or lock.get('all_wirings') != list(ALL_WIRINGS):
+        bad.append('wirings')
+    th = lock.get('thresholds') or {}
+    if (th.get('class_share'), th.get('order_level'), th.get('identity_tol'), th.get('e201_share_tol'),
+            th.get('e137_tol'), th.get('max_settings')) != (CLASS_SHARE, ORDER_LEVEL, IDENTITY_TOL, E201_SHARE_TOL,
+                                                             E137_TOL, MAX_SETTINGS):
+        bad.append('thresholds')
+    sd = lock.get('seeds') or {}
+    if (sd.get('n_boot'), sd.get('boot_seed')) != (N_BOOT, BOOT_SEED):
+        bad.append('seeds')
+    si = lock.get('step_i') or {}
+    if si.get('e201_shares') != E201_SHARES or si.get('e137_family') != E137_FAMILY:
+        bad.append('step I')
+    if [p.get('id') for p in lock.get('open_points') or []] != [p['id'] for p in OPEN_POINTS]:
+        bad.append('open points')
+    if [n for n in lock.get('settings') or [] if n not in CANDIDATE_BY_NAME]:
+        bad.append('settings')
+    if bad:
+        raise ValueError(f"the code's constants differ from the lock's: {bad}")
+
+
+def changed_inputs(lock: Mapping) -> List[str]:
+    """The lock's input files whose sha256 has changed since (the planner's note aside)."""
+    out = []
+    for name, e in (lock.get('files') or {}).items():
+        if name == 'note' or e.get('sha256') is None:
+            continue
+        p = _abs(e['path'])
+        if not p.exists() or _sha256_file(p) != e['sha256']:
+            out.append(name)
+    return out
+
+
+def require_lock(check: bool = True, copy: Optional[Path] = None, shared: Optional[Path] = None,
+                 final: bool = False) -> dict:
+    """The committed lock: LOCK_COPY committed with no uncommitted change, the same bytes as the shared copy, its sha256
+    its contents'; with `check` its inputs unchanged and the code's constants the lock's; with `final` not a draft
+    (steps I, M, E and the score need the final lock). PermissionError / ValueError otherwise."""
+    copy = LOCK_COPY if copy is None else Path(copy)
+    if not copy.exists():
+        raise PermissionError(f'{copy.name}: no lock yet (--part lock, then commit it)')
+    if not _E137()._committed(copy):
+        raise PermissionError(f'{copy.name} is not committed (or has uncommitted changes)')
+    shared = lock_path() if shared is None else Path(shared)
+    if not shared.exists() or shared.read_bytes() != copy.read_bytes():
+        raise PermissionError(f'{shared} differs from the committed {copy.name}')
+    lock = json.loads(copy.read_text())
+    if lock.get('sha256') != lock_sha(lock):
+        raise ValueError(f'{copy.name}: its sha256 does not match its contents')
+    if final and str(lock.get('status', '')).startswith('DRAFT'):
+        raise PermissionError(f'{copy.name} is a draft: the open points wait on a planning ruling (phase 2)')
+    if check:
+        ch = changed_inputs(lock)
+        if ch:
+            raise ValueError(f'inputs changed since the lock: {ch}')
+        check_lock_constants(lock)
+    return lock
+
+
+def provenance(part: str, lock: Mapping, t0: float, **extra) -> None:
+    _write_json(results_dir() / f'provenance_{part}.json', dict(
+        part=part, script=SCRIPT, lock_sha256=lock.get('sha256'),
+        code_files={c: _sha256_file(H.HERE / c) for c in CODE_FILES}, seconds=round(time.time() - t0, 1),
+        threads=os.environ.get('OMP_NUM_THREADS'), host=_host(), time=_now(), **_commits(), **extra))
+
+
+# ---------------------------------------------------------------------------
+# step 0
 
 def part_step0(log=print) -> dict:
-    """Step 0: the inventory and the settings list (inventory.csv, settings.csv, step0.json). No error read."""
-    raise NotImplementedError
+    """Step 0: the candidates' classes of record, the inventory of their saved control-mixture runs on the eight
+    wirings, and the settings by the draft filter (step0_candidates.csv, step0_inventory.csv, step0_settings.csv,
+    step0.json). Every run is loaded once for its files; no error is read under any reading."""
+    t0 = time.time()
+    found = stats_written()
+    if found:
+        raise PermissionError(f'statistics exist ({found[:3]}): step 0 comes first')
+    docs = load_class_docs()
+    inv = inventory(log=log)
+    rows = candidate_rows(docs, inv)
+    settings = select_settings(rows)
+    counts = filter_counts(rows)
+    irows = []
+    for nm, d in inv.items():
+        for w in ALL_WIRINGS:
+            e = d.get(w) or {}
+            irows.append(dict(name=nm, wiring=w, saved=not e.get('missing'), tag=e.get('tag'),
+                              source=e.get('source'), dirs='; '.join(e.get('dirs') or []), n_files=len(e.get('files') or {}),
+                              digest=e.get('digest'), pulse_s=e.get('pulse_s'), pulse_recorded=e.get('pulse_recorded'),
+                              n_kcs=e.get('n_kcs'), n_stimuli=e.get('n_stimuli'), cmix_stimuli=e.get('cmix_stimuli')))
+    write_csv(rows, 'step0_candidates.csv')
+    write_csv(pd.DataFrame(irows), 'step0_inventory.csv')
+    sel = rows[rows['name'].isin(settings)].set_index('name').reindex(settings).reset_index()
+    write_csv(sel, 'step0_settings.csv')
+    rec = dict(experiment=EXPERIMENT, part='step0', time=_now(), host=_host(), settings=settings,
+               n_settings=len(settings), within_limit=within_limit(settings), max_settings=MAX_SETTINGS,
+               filter_counts=counts,
+               candidates=json.loads(rows.to_json(orient='records')), inventory=inv,
+               no_error_read=("step 0 loads each run once for its files' sha256, its pulse and its stimuli; no "
+                              "error, change or class is computed under any reading"),
+               seconds=round(time.time() - t0, 1), **_commits())
+    _write_json(step0_files()['step0.json'], rec)
+    log(f'step 0: {len(settings)} settings ({counts}), {time.time() - t0:.0f} s')
+    return rec
+
+
+# ---------------------------------------------------------------------------
+# step I (phase 2): the identities
+
+def e181_e198_values(names: Sequence[str]) -> Dict[str, Dict[str, float]]:
+    """E181's and E198's control-mixture errors of record per wiring (their score_panels.csv, strength), by this
+    experiment's names: E181's arms and references ('E181:<arm>@record', 'E175:family@record', ...), E198's
+    accommodation at 3141."""
+    t181 = pd.read_csv(_res(E181, 'score_panels.csv'))
+    t198 = pd.read_csv(_res(E198, 'score_panels.csv'))
+    by = {}
+    for t in (t181, t198):
+        x = t[(t['panel'] == CMIX) & (t['condition'] == 'on') & t['wiring'].isin(ALL_WIRINGS)]
+        if 'views' in x:
+            x = x[x['views'].astype(str) == 'strength']
+        for r in x.itertuples():
+            pulse = getattr(r, 'pulse', FLIES) if isinstance(getattr(r, 'pulse', None), str) else FLIES
+            by.setdefault((str(r.arm), pulse), {})[str(r.wiring)] = float(r.error)
+    out = {}
+    names_of = {
+        'family@flies': ('E175:family@record', FLIES), 'fitted@flies': ('E175:fitted@record', FLIES),
+        'fitted-dep0.01@flies': ('E177:fitted-dep0.01@record', FLIES), f'{CELL}@flies': (f'E178:{CELL}@record', FLIES),
+        'family@0.5s': ('family', HALF), 'fitted@0.5s': ('A1', HALF),
+        f'{CELL}-a500t@flies': (f'E198:{CELL}-a500t@record', FLIES),
+        'fitted-dep0.01-ceil3@0.5s': ('E181:fitted-dep0.01-ceil3-p05@record', HALF)}
+    for nm in names:
+        s = CANDIDATE_BY_NAME[nm]
+        key = names_of.get(nm, (f'E181:{s.arm}@record', s.pulse))
+        if key in by:
+            out[nm] = by[key]
+    return out
+
+
+def identity_rows(ours: Mapping[str, Mapping[str, float]], theirs: Mapping[str, Mapping[str, float]],
+                  tol: float, what: str) -> List[dict]:
+    """Per name and wiring, our value against the record's within `tol` (pure)."""
+    rows = []
+    for nm, tv in theirs.items():
+        for w, v in tv.items():
+            o = (ours.get(nm) or {}).get(w)
+            d = abs(float(o) - float(v)) if o is not None and np.isfinite(float(o)) else float('nan')
+            rows.append(dict(identity=what, name=nm, wiring=w, ours=o, of_record=v, abs_diff=d,
+                             passed=bool(np.isfinite(d) and d <= tol)))
+    return rows
+
+
+def e137_values() -> pd.DataFrame:
+    """E137's rescore of the family (its groups 'fitted' and 'held') in megamat's units and against the second block,
+    with the trial noise, per wiring (rescore_scores.csv, strength)."""
+    t = pd.read_csv(_res(E137, 'rescore_scores.csv'))
+    x = t[(t['panel'] == CMIX) & t['group'].isin(['fitted', 'held']) & t['reading'].isin(list(E137_FAMILY))
+          & (t['units'] == 'noise') & t['noise'].astype(bool)]
+    return x[['reading', 'group', 'wiring', 'view_strength']]
 
 
 def part_step_i(log=print) -> dict:
-    """Step I: the identities and the stop rule (step_i.json, step_i.csv)."""
-    raise NotImplementedError
+    """Step I (under the final lock): as uploaded, E181's and E198's control-mixture errors on every wiring within
+    IDENTITY_TOL and E201's three shares within E201_SHARE_TOL; in megamat's units, E137's family values from E134's
+    saved runs within E137_TOL. The stop rule: if any fails, outcome (z)."""
+    from kcq import stage_readings as R
+    t0 = time.time()
+    lock = require_lock(final=True)
+    names = [n for n in lock['settings'] if CANDIDATE_BY_NAME[n].source in ('E181', 'E198', 'E175', 'E177', 'E178',
+                                                                               'E134', 'E136')]
+    theirs = e181_e198_values(names)
+    ours, runs_of = {}, {}
+    with e136() as F:
+        for nm in theirs:
+            s = CANDIDATE_BY_NAME[nm]
+            runs = load_runs(s, F)
+            check_runs(lock, s, runs)
+            runs_of[nm] = runs
+            ours[nm] = errors_of(record_pops(runs), reading_ref(READING_OF_RECORD))
+            log(f'step I: {nm} read as uploaded')
+    rows = identity_rows(ours, theirs, IDENTITY_TOL, 'E181 and E198 as uploaded')
+    # E201's shares (T only, as E201 read them), through this code's resamples
+    draws, order = cmix_draws()
+    ref = reading_ref(READING_OF_RECORD)
+    fam = FAMILY_AT[FLIES]
+    with e136() as F:
+        pops = {nm: record_pops(runs_of.get(nm) or load_runs(CANDIDATE_BY_NAME[nm], F))
+                for nm in list(E201_SHARES) + [fam]}
+    rs = resampled_errors(ref, pops, draws, order)
+    spread = spread_of({w: rs[fam][-1, i] for i, w in enumerate(ALL_WIRINGS)})
+    shares = {nm: float(np.mean(worse_on_resamples(rs[nm][:-1], rs[fam][:-1], spread, on_all=False)))
+              for nm in E201_SHARES}
+    for nm, q in E201_SHARES.items():
+        rows.append(dict(identity="E201's shares", name=nm, wiring='T', ours=shares[nm], of_record=q,
+                         abs_diff=abs(shares[nm] - q), passed=bool(abs(shares[nm] - q) <= E201_SHARE_TOL)))
+    # E137's family values from E134's saved runs, both groups, every wiring
+    ev = e137_values()
+    for g in ('fitted', 'held'):
+        runs = {w: R.load_step3_run(f'mixtures_{g}_{w}') for w in ALL_WIRINGS}
+        for reading in E137_FAMILY:
+            e = errors_of(e137_pops(runs, reading, noise=True), reading_ref(reading))
+            x = ev[(ev['group'] == g) & (ev['reading'] == reading)].set_index('wiring')['view_strength']
+            for w in list(ALL_WIRINGS) + ['mean']:
+                o = float(np.mean(list(e.values()))) if w == 'mean' else e[w]
+                v = float(x.get(w, np.nan))
+                rows.append(dict(identity=f"E137's family ({g}) under {reading}", name=f'family {g}', wiring=w, ours=o,
+                                 of_record=v, abs_diff=abs(o - v), passed=bool(abs(o - v) <= E137_TOL)))
+    tab = pd.DataFrame(rows)
+    ok = bool(len(tab) and tab['passed'].all())
+    write_csv(tab, 'step_i.csv')
+    rec = dict(passed=ok, n=int(len(tab)), failed=tab[~tab['passed']].to_dict(orient='records'),
+               spread_of_record_flies=spread, e201_shares=shares, stop_rule=STOP_RULE, outcome='z' if not ok else None,
+               lock_sha256=lock['sha256'], time=_now(), host=_host())
+    _write_json(results_dir() / 'step_i.json', rec)
+    provenance('step_i', lock, t0)
+    log(f"step I: {'passed' if ok else 'FAILED: outcome (z)'} ({len(tab)} rows)")
+    return rec
 
+
+def require_step_i() -> dict:
+    rec = _read_json(results_dir() / 'step_i.json')
+    if not rec:
+        raise PermissionError('step I first (--part stepI)')
+    if not rec.get('passed'):
+        raise PermissionError('step I failed: the entry ends with (z)')
+    return rec
+
+
+# ---------------------------------------------------------------------------
+# part M (phase 2)
 
 def part_m(log=print) -> pd.DataFrame:
-    """Part M: per setting, wiring and reading the error, its change, its class and its share over the resamples; the
-    order of the settings under the two readings."""
-    raise NotImplementedError
+    """Part M (under the final lock, after step I): per setting, wiring and reading the error, its change from the
+    family's at its pulse, the spread per reading and pulse; per setting and reading beside the record, the class
+    (`class_pair`) on all the flies and its share over the resamples; the order of the settings under the two readings.
+    part_m.csv (long, per wiring), part_m_classes.csv, part_m_order.json."""
+    t0 = time.time()
+    lock = require_lock(final=True)
+    require_step_i()
+    draws, order = cmix_draws()
+    names = list(lock['settings'])
+    roles = {r['name']: r.get('role') for r in lock.get('settings_detail') or []}
+    rows, crows = [], []
+    rs_all: Dict[str, Dict[str, np.ndarray]] = {}
+    with e136() as F:
+        runs_of = {}
+        for nm in names:
+            s = CANDIDATE_BY_NAME[nm]
+            runs_of[nm] = load_runs(s, F)
+            check_runs(lock, s, runs_of[nm])
+        for reading in READINGS:
+            ref = reading_ref(reading)
+            pops = {nm: reading_pops(runs_of[nm], reading) for nm in names}
+            rs_all[reading] = resampled_errors(ref, pops, draws, order)
+            log(f'part M: {reading} read ({time.time() - t0:.0f} s)')
+    spreads = {}
+    for reading in READINGS:
+        for p in PULSES:
+            fam = rs_all[reading][FAMILY_AT[p]]
+            spreads[(reading, p)] = spread_of({w: fam[-1, i] for i, w in enumerate(ALL_WIRINGS)})
+    for reading in READINGS:
+        for nm in names:
+            s = CANDIDATE_BY_NAME[nm]
+            a, f = rs_all[reading][nm], rs_all[reading][FAMILY_AT[s.pulse]]
+            for i, w in enumerate(ALL_WIRINGS):
+                rows.append(dict(setting=nm, pulse=s.pulse, reading=reading, units=READING_UNITS[reading], wiring=w,
+                                 in_t=w in T_WIRINGS, error=float(a[-1, i]), family_error=float(f[-1, i]),
+                                 change=float(a[-1, i] - f[-1, i]), spread=spreads[(reading, s.pulse)]))
+    long = pd.DataFrame(rows)
+    write_csv(long, 'part_m.csv')
+    ch_t: Dict[str, Dict[str, float]] = {}
+    for nm in names:
+        s = CANDIDATE_BY_NAME[nm]
+        kept = roles.get(nm) == KEPT
+        fam = FAMILY_AT[s.pulse]
+        val = {}
+        for reading in READINGS:
+            a, f = rs_all[reading][nm], rs_all[reading][fam]
+            sp = spreads[(reading, s.pulse)]
+            av = {w: a[-1, i] for i, w in enumerate(ALL_WIRINGS)}
+            fv = {w: f[-1, i] for i, w in enumerate(ALL_WIRINGS)}
+            val[reading] = dict(worse=is_worse(av, fv, sp), above=is_above(av, fv),
+                                t=compare(av, fv, T_WIRINGS), a=compare(av, fv, ALL_WIRINGS), sp=sp,
+                                wr=worse_on_resamples(a[:-1], f[:-1], sp), ar=above_on_resamples(a[:-1], f[:-1]),
+                                wt=worse_on_resamples(a[:-1], f[:-1], sp, on_all=False))
+            ch_t.setdefault(reading, {})[nm] = val[reading]['t']['change'] if val[reading]['t'] else np.nan
+        u = val[READING_OF_RECORD]
+        for reading in READINGS[1:]:
+            m = val[reading]
+            cls = class_pair(u['worse'], m['worse'], m['above'], kept)
+            rc = classes_on_resamples(u['wr'], m['wr'], m['ar'], kept)
+            crows.append(dict(setting=nm, pulse=s.pulse, role=roles.get(nm), reading=reading,
+                              megamat_units=reading == READING_MEGAMAT, is_reference=nm in REFERENCE_NAMES,
+                              change_t_uploaded=u['t']['change'] if u['t'] else np.nan,
+                              change_all_uploaded=u['a']['change'] if u['a'] else np.nan, spread_uploaded=u['sp'],
+                              change_t=m['t']['change'] if m['t'] else np.nan,
+                              change_all=m['a']['change'] if m['a'] else np.nan, spread=m['sp'],
+                              worse_uploaded=u['worse'], worse=m['worse'], above=m['above'], cls=cls,
+                              share_cls=share_of(rc, cls), firmly=firmly(share_of(rc, cls)),
+                              share_worse_uploaded=float(np.mean(u['wr'])), share_worse=float(np.mean(m['wr'])),
+                              share_worse_uploaded_t=float(np.mean(u['wt'])), share_worse_t=float(np.mean(m['wt']))))
+    cl = pd.DataFrame(crows)
+    write_csv(cl, 'part_m_classes.csv')
+    own = [n for n in names if n not in REFERENCE_NAMES]
+    rho, alike = order_alike({n: ch_t[READING_OF_RECORD][n] for n in own}, {n: ch_t[READING_MEGAMAT][n] for n in own})
+    per_pulse = {p: order_alike({n: ch_t[READING_OF_RECORD][n] for n in own if CANDIDATE_BY_NAME[n].pulse == p},
+                                {n: ch_t[READING_MEGAMAT][n] for n in own if CANDIDATE_BY_NAME[n].pulse == p})
+                 for p in PULSES}
+    _write_json(results_dir() / 'part_m_order.json', dict(
+        rho=rho, alike=alike, level=ORDER_LEVEL, n=len(own), per_pulse={p: dict(rho=v[0], alike=v[1])
+                                                                       for p, v in per_pulse.items()},
+        spreads={f'{r}/{p}': v for (r, p), v in spreads.items()}, lock_sha256=lock['sha256'], time=_now()))
+    provenance('m', lock, t0)
+    return cl
+
+
+# ---------------------------------------------------------------------------
+# part E (phase 2): the leads
+
+def entry_costs(arm_views: Mapping[str, Mapping[str, pd.Series]], fam_views: Mapping[str, Mapping[str, pd.Series]],
+                ref, wirings: Sequence[str] = T_WIRINGS) -> pd.DataFrame:
+    """Per stimulus, the change from the family on `wirings` (mean) with that stimulus's two strength entries put at the
+    family's values on the same wiring (E197's `entry_stage_errors` with the family's view as the perfect one, the
+    flies' mean as the reference), and its fall from the change as read (a lead, rule 4)."""
+    from experiments import E197_gate_room as G
+    from kcq import population_fit as P
+    qs = [q for q in P.STRENGTH_PARTS if q in ref.parts]
+    entries = list(ref.mean[qs[0]].index)
+    means = {q: ref.mean[q].reindex(entries).to_numpy(dtype=float)[None, :] for q in qs}
+    units = {q: float(ref.one_fly[q]) for q in qs}
+    base, per = [], []
+    for w in wirings:
+        model = {q: arm_views[w][q].reindex(entries).to_numpy(dtype=float)[None, :] for q in qs}
+        perf = {q: fam_views[w][q].reindex(entries).to_numpy(dtype=float)[None, :] for q in qs}
+        fam_err = G.strength_errors(perf, means, units)[0, 0]
+        arm_err = G.strength_errors(model, means, units)[0, 0]
+        e = G.entry_stage_errors(model, means, perf, units)[0, 0, :]
+        base.append(arm_err - fam_err)
+        per.append(e - fam_err)
+    base_m = float(np.mean(base))
+    per_m = np.mean(np.asarray(per), axis=0)
+    return pd.DataFrame(dict(stimulus=entries, change=base_m, change_at_family=per_m, fall=base_m - per_m))
+
+
+def subpanel_errors(s: Setting, runs: Mapping[str, object], reading: str, odors: Sequence[str]) -> Dict[str, float]:
+    """A setting's strength error per wiring on a sub-panel (`odors`: the five components or the three dilutions), its
+    own reference and one-fly units under the reading."""
+    return errors_of(reading_pops(runs, reading), reading_ref(reading, odors))
+
+
+def rise_rows(s: Setting, runs: Mapping[str, object], reading: str) -> List[dict]:
+    """Per wiring the model's rise and the mixtures over the components under a reading (E137's `_rise` on the
+    reading's model populations)."""
+    out = []
+    for w, p in reading_pops(runs, reading).items():
+        out.append(dict(setting=s.name, reading=reading, wiring=w,
+                        **_E137()._rise(p.values, p.responds.astype(float), CMIX)))
+    return out
+
+
+def flies_allowance() -> dict:
+    """The flies' range of the rise and E168's highest allowance at the control mixtures (E168's `with_allowance`,
+    `flies_range` under its fly reading of record)."""
+    from experiments import E168_mixture_dilution_rise as E168m
+    fl = E168m.with_allowance(E168m.fly_rises())
+    return E168m.flies_range(fl, CMIX)
 
 
 def part_e(log=print) -> dict:
-    """Part E, leads only: entries at the family's values, the two sub-panels, the ratio and the rise."""
-    raise NotImplementedError
+    """Part E, leads only (under the final lock, after step I and part M): per setting worse as uploaded or in
+    megamat's units, each stimulus's entries at the family's values (part_e_entries.csv); the strength error on the
+    components alone and the dilutions alone (part_e_subpanels.csv); the rise and the mixtures over the components
+    beside the flies' range and E168's allowance (part_e_rise.csv, part_e.json)."""
+    from kcq import population_fit as P
+    t0 = time.time()
+    lock = require_lock(final=True)
+    require_step_i()
+    cl = pd.read_csv(results_dir() / 'part_m_classes.csv')
+    names = sorted(set(cl[(cl['worse_uploaded'] | cl['worse']) & (cl['reading'] == READING_MEGAMAT)]['setting'])
+                   | {DEPLETION_003} | set(REFERENCE_NAMES))
+    names = [n for n in lock['settings'] if n in names]
+    erows, srows, rrows = [], [], []
+    with e136() as F:
+        runs_of = {n: load_runs(CANDIDATE_BY_NAME[n], F) for n in names}
+    for reading in (READING_OF_RECORD, READING_MEGAMAT):
+        ref = reading_ref(reading)
+        views = {n: {w: P.reference_views(p, ref) for w, p in reading_pops(runs_of[n], reading).items()}
+                 for n in names}
+        for n in names:
+            s = CANDIDATE_BY_NAME[n]
+            fam = FAMILY_AT[s.pulse]
+            if n in REFERENCE_NAMES:
+                continue
+            ec = entry_costs(views[n], views[fam], ref)
+            erows += [dict(setting=n, reading=reading, **r) for r in ec.to_dict(orient='records')]
+        for n in names:
+            s = CANDIDATE_BY_NAME[n]
+            for lab, od in (('components', CMIX_COMPONENTS), ('dilutions', CMIX_DILUTIONS)):
+                e = subpanel_errors(s, runs_of[n], reading, od)
+                srows += [dict(setting=n, reading=reading, subpanel=lab, wiring=w, error=v) for w, v in e.items()]
+            rrows += rise_rows(s, runs_of[n], reading)
+        log(f'part E: {reading} ({time.time() - t0:.0f} s)')
+    write_csv(pd.DataFrame(erows), 'part_e_entries.csv')
+    write_csv(pd.DataFrame(srows), 'part_e_subpanels.csv')
+    write_csv(pd.DataFrame(rrows), 'part_e_rise.csv')
+    al = flies_allowance()
+    rec = dict(leads='rule 4: leads, never results', allowance=al, settings=names, lock_sha256=lock['sha256'],
+               time=_now())
+    _write_json(results_dir() / 'part_e.json', rec)
+    provenance('e', lock, t0)
+    return rec
 
+
+# ---------------------------------------------------------------------------
+# the score (phase 2)
 
 def other_panels_rows() -> Optional[pd.DataFrame]:
     """Parts A and V's rows (part_a.csv, part_v.csv) where written, else None."""
-    raise NotImplementedError
+    fs = [results_dir() / f for f in ('part_a.csv', 'part_v.csv') if (results_dir() / f).exists()]
+    return pd.concat([pd.read_csv(f) for f in fs], ignore_index=True) if fs else None
 
 
 def other_panel_letters(rows: Optional[pd.DataFrame]) -> Dict[str, Optional[bool]]:
-    """(f) and (g) from parts A and V's rows (None where not read)."""
-    raise NotImplementedError
+    """(f) and (g) from parts A and V's rows (pure; None where not read): (f) a setting worse of record on the APL16
+    somata and not worse on the 13 matched odors (APL on or off); (g) worse of record on validation2 and not worse on
+    set i or set j."""
+    if rows is None or not len(rows):
+        return dict(f=None, g=None)
+    out: Dict[str, Optional[bool]] = {}
+    for letter, part in (('f', 'A'), ('g', 'V')):
+        x = rows[rows['part'] == part]
+        if not len(x):
+            out[letter] = None
+            continue
+        hit = False
+        for (nm, panel, cond, od), g in x.groupby(['setting', 'panel', 'condition', 'odors']):
+            if not bool(g['of_record_worse'].iloc[0]):
+                continue
+            a = {str(r.wiring): float(r.error) for r in g.itertuples()}
+            f = {str(r.wiring): float(r.family_error) for r in g.itertuples()}
+            if not is_worse(a, f, float(g['spread'].iloc[0])):
+                hit = True
+        out[letter] = hit
+    return out
 
 
 def outcome_letters(identity_ok: bool, m: Optional[pd.DataFrame], order: Optional[Mapping],
-                    e: Optional[Mapping] = None, other: Optional[Mapping] = None) -> dict:
-    """The letters: the first of (z), (a), (b), (c) that applies; (d) to (h) beside."""
-    raise NotImplementedError
+                    e: Optional[pd.DataFrame] = None, other: Optional[Mapping] = None) -> dict:
+    """The letters (pure): the first of (z), (a), (b), (c) that applies; (d) to (h) beside. `m` part M's classes,
+    `order` part M's order record, `e` part E's entries, `other` (f) and (g)."""
+    if not identity_ok:
+        return dict(first='z', beside={})
+    x = m[(m['reading'] == READING_MEGAMAT) & ~m['is_reference'].astype(bool)] if m is not None else pd.DataFrame()
+    deciding = x[x['role'].isin(list(ROLES))]
+    all_return = bool(len(deciding)) and bool((deciding['cls'].isin([RETURNS, NOT_PAYING])).all())
+    alike = bool((order or {}).get('alike'))
+    d3 = x[x['setting'] == DEPLETION_003]
+    turned = bool(len(d3)) and str(d3['cls'].iloc[0]) == TURNS
+    if all_return and alike:
+        first = 'a'
+    elif turned:
+        first = 'b'
+    else:
+        first = 'c'
+    beside: Dict[str, Optional[bool]] = {}
+    if e is not None and len(e):
+        y = e[(e['setting'] == DEPLETION_003) & (e['reading'] == READING_OF_RECORD)]
+        sp = float(m[(m['setting'] == DEPLETION_003)]['spread_uploaded'].iloc[0]) if m is not None and len(
+            m[m['setting'] == DEPLETION_003]) else np.nan
+        beside['d'] = bool(len(y)) and bool((y['change_at_family'] <= sp).any())
+    else:
+        beside['d'] = None
+    beside['e'] = bool(len(x[x['setting'].isin(OUTCOME_E_SETTINGS) & (x['cls'] == TURNS)]))
+    other = other or {}
+    beside['f'] = other.get('f')
+    beside['g'] = other.get('g')
+    beside['h'] = bool(len(deciding[~deciding['setting'].isin(SETTINGS_3141) & (deciding['cls'] == TURNS)]))
+    near = deciding[deciding['cls'] == NEAR_TIE]['setting'].tolist()
+    return dict(first=first, beside=beside, near_ties=near, alike=alike, all_return=all_return,
+                turns=deciding[deciding['cls'] == TURNS]['setting'].tolist())
 
 
 def part_score(log=print) -> dict:
-    """The score (score.json)."""
-    raise NotImplementedError
+    """The score (score.json): the letters from step I, part M, part E and, where written, parts A and V."""
+    t0 = time.time()
+    lock = require_lock(final=True)
+    si = _read_json(results_dir() / 'step_i.json')
+    ok = bool(si.get('passed'))
+    m = pd.read_csv(results_dir() / 'part_m_classes.csv') if ok else None
+    order = _read_json(results_dir() / 'part_m_order.json') if ok else None
+    pe = results_dir() / 'part_e_entries.csv'
+    e = pd.read_csv(pe) if ok and pe.exists() else None
+    other = other_panel_letters(other_panels_rows())
+    letters = outcome_letters(ok, m, order, e, other)
+    rec = dict(letters=letters, outcomes=OUTCOMES, lock_sha256=lock['sha256'], step_i_passed=ok,
+               leads='(d) to (g) are leads (rule 4)', time=_now(), host=_host(), **_commits())
+    _write_json(results_dir() / 'score.json', rec)
+    provenance('score', lock, t0)
+    log(f"score: first ({letters['first']}), beside {letters.get('beside')}")
+    return rec
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--part', required=True, choices=['step0', 'lock', 'stepI', 'm', 'e', 'score'])
-    ap.parse_args(argv)
-    raise NotImplementedError
+    a = ap.parse_args(argv)
+    {'step0': part_step0, 'lock': make_lock, 'stepI': part_step_i, 'm': part_m, 'e': part_e,
+     'score': part_score}[a.part]()
 
 
 if __name__ == '__main__':
