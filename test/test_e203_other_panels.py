@@ -185,6 +185,24 @@ def test_both_parts_refuse_without_a_committed_lock(monkeypatch):
             part(dict(LOCK))
 
 
+def test_both_parts_refuse_a_draft_lock(monkeypatch):
+    """`require_lock(final=True)` is what the parts ask for, so a draft lock (open points not yet ruled) is refused."""
+    for name in ('run_inventory', 'record_table', 'e136_registered', 'settings_read'):
+        monkeypatch.setattr(A, name, _Never(name))
+    calls = []
+
+    def draft(*a, final=False, **k):
+        calls.append(final)
+        if final:
+            raise PermissionError('E203_lock.json is a draft')
+        return dict(LOCK)
+    monkeypatch.setattr(G, 'require_lock', draft)
+    for part in (A.part_a, A.part_v):
+        with pytest.raises(PermissionError):
+            part(dict(LOCK))
+    assert calls and all(calls)
+
+
 def test_check_lock_refuses_a_lock_that_is_not_the_committed_one(monkeypatch):
     monkeypatch.setattr(G, 'require_lock', lambda *a, **k: dict(LOCK))
     assert A.check_lock(dict(LOCK)) == LOCK

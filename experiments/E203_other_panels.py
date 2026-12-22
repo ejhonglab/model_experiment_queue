@@ -186,9 +186,10 @@ def _canon(o) -> str:
 # the lock and the settings
 
 def check_lock(lock: Optional[Mapping]) -> dict:
-    """The committed lock (`G.require_lock`), refusing (PermissionError) a `lock` that is not it; whatever
+    """The committed final lock (`G.require_lock(final=True)`: a draft lock is refused, since its open points wait on a
+    planning ruling; viki's post of 2026-12-21 21:47), refusing (PermissionError) a `lock` that is not it; whatever
     `require_lock` raises is raised."""
-    committed = G.require_lock()
+    committed = G.require_lock(final=True)
     if not isinstance(committed, Mapping) or not committed:
         raise PermissionError("E203's require_lock returned no lock: parts A and V read nothing before it is committed")
     if lock is None:
@@ -639,7 +640,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
             print(inv.to_string(index=False))
         print(f"{int((inv['folder'] != '').sum())} of {len(inv)} saved runs found; no run loaded and no error read")
         return
-    lock = G.require_lock()
+    lock = G.require_lock(final=True)
     if args.part == 'a':
         part_a(lock)
     else:
