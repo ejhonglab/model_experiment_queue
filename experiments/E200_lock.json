@@ -874,7 +874,7 @@
  ],
  "reads_before_lock": [
   {
-   "when": "2026-12-21 20:20",
+   "when": "2026-12-21 about 19:57 (the clock read after the fact; 20:20 was a guess)",
    "host": "hal",
    "by": "E200's code subagent (claude-opus-5-5)",
    "what": "a `head -c 600` of the shared directory's data/stage_populations/sources/olfdb/ds1_long.csv to see its header printed its first 11 data rows: fly 2023-04-22/2, glomerulus D, ORN terminals (pebbled), diagnostics 3mtp @ -5, t2h @ -6, ms @ -3 (three trials each) and a-terp @ -3 (two trials), in dF/F",
@@ -882,9 +882,9 @@
   }
  ],
  "holds": "no mushroom-body run, no fit, no search, no input factor, no olfsysm change; Pratyush's hemibrain only (the family's model, for its ORN, LN and PN layers); nothing from Tom/2p_data or any raw trace",
- "time": "2026-12-21 20:46",
+ "time": "2026-12-21 20:47",
  "host": "hal",
- "queue_commit": "9adb3bad9e47cd3909bec6e5e0bb933d8cfecf48",
+ "queue_commit": "0b5c02474aeec6a93145b126fe041f8105d33970",
  "queue_dirty": false,
  "pyolfsysm_commit": "bc3218203e4bcc97acc818523dffb3788e9c0d42",
  "pyolfsysm_dirty": false,
