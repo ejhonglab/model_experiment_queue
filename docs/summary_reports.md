@@ -452,3 +452,6 @@ Canonical experiment names for summary reports:
 | E197 | what megamat's gate can still tell at its bar, and where room is left |
 | E198 | megamat's bar at the flies' pulses, with the held-out panels of the fall there that had none |
 | E199 | the calyx fitted again under APL driven by the KCs' spikes |
+| E200 | the antennal lobe's stage on the diagnostic odors, at the ORN terminals and the PN dendrites |
+| E201 | the falls at the flies' pulses through the flies' sampling |
+| E202 | the fit of megamat's stages made at the flies' pulses |
