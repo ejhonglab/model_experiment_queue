@@ -56,12 +56,13 @@ Outcomes (`outcome_letters`): the first of (z), (a), (b), (c) that applies; (d) 
 Parts (CLI `--part`):
 - lock: the lock to experiments/E202_lock.json and results/.../lock.json, the same bytes (commit it before any read);
 - copy-lock: the committed lock copied to results/.../lock.json;
-- step0 (no simulation, under the committed lock): step0.json and step0_shares.csv;
+- step0 [--fallback] (no simulation, under the committed lock): step0.json and step0_shares.csv (--fallback: E201's
+  reader run in step0_e201/ first, while E201's own score is not out);
 - identity [--which e175 e181]: step I for the code as it stands (identity_<digest[:12]>.csv and .json; the digest is
   of the read path's files and olfsysm's source_sha256, so one host's record serves every host at the same code);
 - fit [--lane L] [--twin] [--reverse]: the fit's driver (with --lane it also reads its calls' rows as a lane);
-- read --lane L [--reverse] [--max-rss-gb G] [--waves ...] [--wait]: a lane by claims (--wait: while a driver is
-  running, wait for its calls instead of ending);
+- read --lane L [--reverse] [--max-rss-gb G] [--waves ...] [--pulses ...] [--wait]: a lane by claims (--wait: while
+  a driver is running, wait for its calls instead of ending; --pulses 0.5: only the half-second rows, hal's lanes);
 - release [--wave P|G|H|X]: the score made, then the gated waves whose gate it opens listed;
 - list: the listed reads with their state;
 - score (no simulation): score.json, score_calls_<run>.csv, score_megamat.csv, score_panels.csv, score_apl16.csv;
@@ -85,6 +86,7 @@ Usage (from the repository root, with -m):
         ./venv/bin/python -u -m experiments.E202_pulse_stage_fit --part fit --lane <host>-<n> [--max-rss-gb 16]
     OMP_NUM_THREADS=16 OMP_THREAD_LIMIT=16 MALLOC_ARENA_MAX=4 PYTHONUNBUFFERED=1 nice -n 10 \\
         ./venv/bin/python -u -m experiments.E202_pulse_stage_fit --part read --lane <host>-<n> --wait --reverse
+    ./venv/bin/python -u -m experiments.E202_pulse_stage_fit --part read --lane hal-<n> --pulses 0.5   # hal
     ./venv/bin/python -u -m experiments.E202_pulse_stage_fit --part release
     ./venv/bin/python -u -m experiments.E202_pulse_stage_fit --part score
 """
