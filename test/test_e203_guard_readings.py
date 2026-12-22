@@ -74,6 +74,20 @@ def test_candidates():
     assert [s.name for s in E.settings_at_3141()] == list(E.SETTINGS_3141)
 
 
+def test_setting_keeps_the_stubs_fields():
+    """Parts A and V were built on the stub's Setting (name, pulse, source, arm, loader, role, ...): keyword calls
+    still work, and the lock's settings detail fills the role and class."""
+    s = E.Setting(name='X@flies', pulse=E.FLIES, source='E181', arm='X', loader='e175', role='pays')
+    assert s.role == 'pays' and s.record == ('', '') and s.cls == ''
+    lock = dict(settings=[D3], settings_detail=[dict(name=D3, role=E.PAYS, cls='megamat only')])
+    got = {x.name: x for x in E.settings_at_3141(lock)}
+    assert got[D3].role == E.PAYS and got[D3].cls == 'megamat only' and got[D3].source_file.endswith('score.json') is False
+    assert got[D3].record == E.CANDIDATE_BY_NAME[D3].record and got[E.SETTINGS_3141[0]].role == ''
+    assert [x.name for x in E.settings_from_lock(lock)] == [D3]
+    with pytest.raises(KeyError):
+        E.setting_by_name('family@flies', lock)
+
+
 # ---------------------------------------------------------------------------
 # the classes of record
 
@@ -100,7 +114,7 @@ def test_class_record_and_role():
     }
 
     def s(src, key, pulse=E.FLIES):
-        return E.Setting('x@flies', pulse, src, 'x', 'e182', (src, key), '')
+        return E.Setting("x@flies", pulse, src, "x", "e182", record=(src, key))
 
     r = E.class_record(s('E181', 'classes/flies/pays/e139'), docs)
     assert r['found'] and r['cls'] == 'megamat only' and E.cmix_role(r) == E.PAYS
@@ -118,7 +132,7 @@ def test_class_record_and_role():
     assert E.cmix_role(r) == E.NEAR_TIE_ROLE and r['cls'] == 'does not improve'
     r = E.class_record(s('E195', 'A1-Sb'), docs)
     assert E.cmix_role(r) == E.PAYS and r['cls'] == 'stands in'
-    assert E.class_record(E.Setting('f@flies', E.FLIES, 'E175', 'f', 'e182', ('', ''), ''), docs) is None
+    assert E.class_record(E.Setting("f@flies", E.FLIES, "E175", "f", "e182"), docs) is None
     assert E.cmix_role(None) is None
 
 

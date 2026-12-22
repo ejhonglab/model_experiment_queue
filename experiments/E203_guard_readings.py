@@ -229,6 +229,11 @@ class Setting:
         loader: how its saved runs are found: 'e201' (E201's `load_setting_run` of the name), 'e182' (E182's), 'e136'
             (E136's `load_read` of the registered name `arm`), or 'E192' / 'E193' / 'E195' (that module's `load_run` of
             '<arm>_mixtures_<wiring>').
+        role: how its class of record names the control mixtures (`cmix_role`: 'pays', 'near-tie', 'kept by a hold'),
+            '' in CANDIDATES (step 0 reads it from the class files; `settings_from_lock` fills it from the lock).
+        cls: its class of record, in words ('' in CANDIDATES; filled likewise).
+        source_file: the file its class of record is read from ('' in CANDIDATES; filled likewise).
+        extra: other (key, value) pairs (the stub's field, kept for parts A and V's callers).
         record: where its class of record is: (class source, key) for `class_record`; ('', '') for none.
         group: what it belongs to, in words.
     """
@@ -237,16 +242,20 @@ class Setting:
     source: str
     arm: str
     loader: str
-    record: Tuple[str, str]
-    group: str
+    role: str = ''
+    cls: str = ''
+    source_file: str = ''
+    extra: Tuple[Tuple[str, str], ...] = ()
+    record: Tuple[str, str] = ('', '')
+    group: str = ''
 
 
 def _fl(arm: str, source: str, loader: str, record: Tuple[str, str], group: str, name: str = '') -> Setting:
-    return Setting(name or f'{arm}@flies', FLIES, source, arm, loader, record, group)
+    return Setting(name or f'{arm}@flies', FLIES, source, arm, loader, record=record, group=group)
 
 
 def _hf(name: str, source: str, arm: str, loader: str, record: Tuple[str, str], group: str) -> Setting:
-    return Setting(f'{name}@0.5s', HALF, source, arm, loader, record, group)
+    return Setting(f'{name}@0.5s', HALF, source, arm, loader, record=record, group=group)
 
 
 # the class files of record (`class_record`): per source, the file
@@ -934,9 +943,22 @@ def filter_counts(rows: pd.DataFrame) -> Dict[str, dict]:
     return out
 
 
+def _with_record(name: str, lock: Optional[Mapping]) -> Setting:
+    """A candidate with its role, class and class file from the lock's settings detail (as it is where the lock holds
+    none)."""
+    import dataclasses
+    s = CANDIDATE_BY_NAME[name]
+    det = {r.get('name'): r for r in ((lock or {}).get('settings_detail') or [])}.get(name)
+    if not det:
+        return s
+    exp_file = CLASS_FILES.get(s.record[0])
+    return dataclasses.replace(s, role=str(det.get('role') or ''), cls=str(det.get('cls') or ''),
+                               source_file=f'results/{exp_file[0]}/{exp_file[1]}' if exp_file else '')
+
+
 def settings_from_lock(lock: Mapping) -> List[Setting]:
-    """The lock's settings, in its order."""
-    return [CANDIDATE_BY_NAME[n] for n in lock['settings']]
+    """The lock's settings, in its order, with their roles and classes of record."""
+    return [_with_record(n, lock) for n in lock['settings']]
 
 
 def setting_names(lock: Optional[Mapping] = None, pulse: Optional[str] = None) -> List[str]:
@@ -948,12 +970,13 @@ def setting_names(lock: Optional[Mapping] = None, pulse: Optional[str] = None) -
 def setting_by_name(name: str, lock: Optional[Mapping] = None) -> Setting:
     if lock is not None and name not in lock['settings']:
         raise KeyError(f'{name} is not one of the lock\'s settings')
-    return CANDIDATE_BY_NAME[name]
+    return _with_record(name, lock)
 
 
 def settings_at_3141(lock: Optional[Mapping] = None) -> List[Setting]:
-    """Parts A and V: the four settings at 3141 (SETTINGS_3141)."""
-    return [CANDIDATE_BY_NAME[n] for n in SETTINGS_3141]
+    """Parts A and V: the four settings at 3141 (SETTINGS_3141), with their roles and classes of record from the lock
+    where it holds them."""
+    return [_with_record(n, lock) for n in SETTINGS_3141]
 
 
 # ---------------------------------------------------------------------------
