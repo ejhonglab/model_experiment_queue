@@ -395,6 +395,7 @@ IDENTITY_RECORD: Dict[str, dict] = {
 IDENTITY_TOL = 0.0005            # half the last quoted digit of the record (three decimals)
 IDENTITY_E135_TOL = 1e-9         # E135's step-1 R0 point and its two directions, recomputed by E135's own cross-fit
 IDENTITY_RATES_TOL = 1e-9        # megamat's PN rates from the panels run together against megamat run alone (Hz)
+IDENTITY_RECORDINGS_TOL: Dict[str, float] = {'pn_dendrite': 1e-9, 'orn': 1e-5}
 E135_R0_RECORD = dict(point=0.9984082898662937, **{'half_a->half_b': 0.9364136778798164,
                                                     'half_b->half_a': 1.060402901852771})
 N_BOOT = 1000
@@ -453,13 +454,16 @@ DEFINITIONS: Dict[str, str] = {
         "One half of the dendrite flies as the prediction for the other reads under 1 (E136's 'half_to_half'; open "
         "point 4); 12 or more of the 24 diagnostic stimuli have a response by the stage's criterion (2.0 trial-noise "
         "SD) in 5 or more of the 7 dendrite flies (open points 1, 5); the two halves order the settings alike at 0.8 or "
-        "more (Spearman over the 15 settings; rule 2; open point 3). Read at both stages; the dendrites decide."),
+        "more (Spearman over the 15 settings; rule 2; open point 3). Read at both stages; the dendrites decide. At the "
+        "ORN terminals the flies' count is the same share of their 9 flies, rounded up (7)."),
     'nearer': (
         "Setting A is nearer the dendrites than B on a reading when A's error is lower than B's by more than the spread "
         "against both halves (each half as the target). Halves that disagree (one beyond the spread, the other not, "
         "or opposite) are a near-tie, which turns no letter; both within the spread is 'not told apart'."),
     'identity': (
-        "Part I: (1) megamat's PN rates from the panels run together equal megamat run alone (to 1e-9 Hz), at every "
+        "Part I: (0) megamat's rows read by this path in megamat's unit equal E134's populations of record (the "
+        "dendrites to 1e-9; the ORN terminals, whose record is olfdb's CSV copy of the same file, to 1e-5); (1) "
+        "megamat's PN rates from the panels run together equal megamat run alone (to 1e-9 Hz), at every "
         "setting and pulse; (2) E135's step-1 R0 point and its two directions, recomputed by E135's own cross-fit on "
         "this path's megamat table, equal the record to 1e-9; (3) through this path's reading, megamat's PN dendrites' "
         "strength error at the family's and the fitted model's settings at the half-second pulse, and at the fitted "
@@ -637,7 +641,7 @@ def lock_contents(inv: Optional[Mapping] = None) -> dict:
                       params=setting_params_record()),
         pulses=dict(seconds=PULSE_SECONDS, flies_pn_window=list(FLIES_PN_WINDOW), tail=TAIL),
         identity=dict(record=IDENTITY_RECORD, tol=IDENTITY_TOL, e135_r0=E135_R0_RECORD, e135_tol=IDENTITY_E135_TOL,
-                      rates_tol=IDENTITY_RATES_TOL),
+                      rates_tol=IDENTITY_RATES_TOL, recordings_tol=IDENTITY_RECORDINGS_TOL),
         readable=dict(half_max=READABLE_HALF_MAX, min_odors=READABLE_MIN_ODORS, min_flies=READABLE_MIN_FLIES,
                       order_min=READABLE_ORDER_MIN),
         resampling=dict(n_boot=N_BOOT, seed=SEED, ci=CI),
@@ -1289,7 +1293,7 @@ def recordings_identity(tables: Optional[Mapping[str, pd.DataFrame]] = None, tol
     largest absolute difference of the flies' tables (the ORN terminals' record is olfdb's CSV copy of the same file,
     rounded to its digits)."""
     from data_prep import stage_population_data as D
-    tol = dict(pn_dendrite=1e-9, orn=1e-5) if tol is None else dict(tol)
+    tol = dict(IDENTITY_RECORDINGS_TOL) if tol is None else dict(tol)
     out = {}
     for st in KINDS:
         mine = recorded_population(st, [MEGAMAT], UNIT_MEGAMAT, [], tables)
@@ -1373,22 +1377,174 @@ def require_identity() -> dict:
     return rec
 
 
-def part_step1() -> dict:
-    """Step 1 (and step 2 beside): every setting's PN stage at both pulses on readings (i) and (ii) against both
-    halves (T's seed indices), the nine model flies' spread at the family's setting, the no-step yardstick, the
-    halves' order of the settings, reading (iii), step 2's ratio, and the letters per pulse (step1.json,
-    step1_errors.csv, step1_rates_<pulse>.parquet)."""
+OLFDB_DIAG_PANEL = 'diagnostics'      # olfdb dataset 1's name of the panel
+
+
+def diag_deviations(labels: Sequence[str], df: Optional[pd.DataFrame] = None, F: Optional[dict] = None) -> np.ndarray:
+    """Open point 2's proposal (A): each input fly's deviation on the diagnostics by E147's 'repro' rule, flies (E147's
+    f0 ... f8) x `labels` x the lab input's 36 glomeruli, 0 where not measured: the fly's diagnostic trials from E134's
+    copy of olfdb dataset 1 (the pebbled table), scaled as E147's `orn_flies` scales megamat's (its fly_max over all
+    the fly's panels and ROIs, pyolfsysm's avg_flymax, E85's slope), E85's `trial_stats` deviation from the mean over
+    the flies that have the entry, times megamat's r_g (E147's `reliabilities`). `df` a planted long table, `F` a
+    planted `orn_flies` record (tests); without them it refuses before the lock is final."""
+    from experiments import E147_megamat_input_flies as A147
+    from experiments import E85_orn_fly_population as E85m
+    if df is None:
+        require_lock(final=True)
+        df = pd.read_csv(A147.olfdb_copy())
+    F = A147.orn_flies() if F is None else F
+    keys = [tuple(k.split('/')) for k in F['keys']]
+    kidx = {(str(d), str(f)): i for i, (d, f) in enumerate(keys)}
+    d = df[(df.panel == OLFDB_DIAG_PANEL) & df.odor1.isin(list(labels)) & df.roi.astype(str).isin(F['gloms'])]
+    reps = sorted(d['repeat'].unique())
+    x = np.full((len(keys), len(labels), len(F['gloms']), max(len(reps), 1)), np.nan)
+    fi = np.array([kidx[(str(a), str(int(b)))] for a, b in zip(d.date, d.fly_num)], dtype=int)
+    x[fi, np.array([list(labels).index(o) for o in d.odor1]), np.array([F['gloms'].index(str(g)) for g in d.roi]),
+      np.array([reps.index(r) for r in d['repeat']])] = d.value.to_numpy(dtype=float)
+    x = x / np.asarray(F['fly_max'], dtype=float)[:, None, None, None] * float(F['avg_flymax']) * float(F['slope'])
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter('ignore', RuntimeWarning)
+        st = E85m.trial_stats(x)
+    return A147.reliabilities(F)[None, None, :] * st['D']
+
+
+def input_flies_combined(diag: Sequence[str], dev_diag: Optional[np.ndarray] = None) -> Dict[str, pd.DataFrame]:
+    """The nine input flies on the combined input (open point 2, proposal (A)): megamat's columns E147's
+    `input_fly(f, 'megamat')` (its 'repro' deviations), the diagnostics' E98's input plus `diag_deviations`; the mean
+    over the flies of every entry is the lab's input."""
+    from experiments import E147_megamat_input_flies as A147
+    lab = combined_input(diag)
+    dd = diag_deviations(diag) if dev_diag is None else dev_diag
+    out = {}
+    for i, f in enumerate(A147.FLY_LABELS):
+        m = A147.input_fly(f, 'megamat')
+        m.columns = [H.odor_abbrev(c) for c in m.columns]
+        x = lab.copy()
+        x[list(m.columns)] = m.reindex(index=lab.index)[list(m.columns)].to_numpy(dtype=float)
+        x[list(diag)] = lab[list(diag)].to_numpy(dtype=float) + dd[i].T
+        out[f] = x
+    return out
+
+
+def readings_sides(pops: Mapping[str, object], halves: Mapping[str, Sequence[str]],
+                   spec: Mapping[str, dict]) -> Dict[str, Sides]:
+    """Per reading, the dendrite flies' `Sides`."""
+    return {rd: Sides(pops[rd], halves, spec[rd]['odors']) for rd in spec}
+
+
+def errors_for(tables: Mapping[str, pd.DataFrame], sides: Mapping[str, Sides], seeds: Sequence[int]) -> dict:
+    """{reading: {name: `table_errors`}} for named tables."""
+    return {rd: {n: table_errors(U, sd, seeds, halves=('fit', 'held', None)) for n, U in tables.items()}
+            for rd, sd in sides.items()}
+
+
+def pair_entries_model(V: pd.DataFrame, flies_pairs: pd.DataFrame) -> pd.Series:
+    """The model's low over high on the flies' responding (odor, glomerulus) entries of reading (iii), from its values
+    after reading (ii)'s curve (`read_table(..., curve_only=True)`)."""
+    f = flies_pairs[flies_pairs.kind == 'pair'][['odor', 'glomerulus']].drop_duplicates()
+    lo = {o: f'{o} @ {a:g}' for o, a, _ in PAIRS}
+    vals = {}
+    for o, g in zip(f.odor, f.glomerulus):
+        if g in V.index and lo[o] in V.columns and o in V.columns and V.loc[g, o] > 0:
+            vals[(o, g)] = float(V.loc[g, lo[o]] / V.loc[g, o])
+    return pd.Series(vals, dtype=float)
+
+
+def step1_record(tables: Mapping[str, Mapping[str, pd.DataFrame]], fly_tables: Mapping[str, Mapping[str, pd.DataFrame]],
+                 pn_pops: Mapping[str, object], orn_pops: Mapping[str, object], halves: Mapping[str, Sequence[str]],
+                 spec: Mapping[str, dict], diag: Sequence[str], seeds: Sequence[int], step_r: Mapping,
+                 identity_passed: Optional[bool] = True, n_boot: int = N_BOOT, seed: int = SEED) -> dict:
+    """Step 1 and step 2 from the PN tables (per pulse {setting: table}, per pulse {input fly: table at the family's
+    setting}), the dendrite populations per reading (`pn_pops`), the ORN terminals' (`orn_pops`), the halves and the
+    readings: per pulse and reading every setting's errors per half, the model flies' spread, the halves' order
+    (rule 2), the comparisons by `nearer`, the no-step yardstick; reading (iii); step 2's ratio; the letters."""
+    out = dict(pulses={})
+    no = {rd: {h: no_step(orn_pops[rd], pn_pops[rd], spec[rd]['odors'], None if h == 'all' else halves[h])
+               for h in ('fit', 'held', 'all')} for rd in spec}
+    out['no_step'] = no
+    pairs_flies = pair_ratios_flies(pn_pops['ii'])
+    pairs_orn = pair_ratios_flies(orn_pops['ii'])
+    ratio_flies = panel_ratio_flies(pn_pops['ii'], diag, n_boot=n_boot, seed=seed)
+    ratio_orn = panel_ratio_flies(orn_pops['ii'], diag, n_boot=n_boot, seed=seed)
+    orn_pairs_mean = pairs_orn[pairs_orn.kind == 'pair'].groupby(['odor', 'glomerulus']).ratio.mean()
+    out['iii_no_step'] = pair_ratio_error(orn_pairs_mean, pairs_flies)
+    out['ratio_flies'], out['ratio_orn'] = ratio_flies, ratio_orn
+    sides = readings_sides(pn_pops, halves, spec)
+    all_ii = sides['ii']
+    for pulse, tabs in tables.items():
+        errs = errors_for(tabs, sides, seeds)
+        ferrs = errors_for(fly_tables[pulse], sides, seeds)
+        spread = {rd: spread_of(ferrs[rd]) for rd in spec}
+        order = {rd: order_agreement(errs[rd]) for rd in spec}
+        near = {rd: {k: nearer(errs[rd][a], errs[rd][b], spread[rd]) for k, (a, b) in COMPARISONS.items()
+                     if a in errs[rd] and b in errs[rd]} for rd in spec}
+        iii, ratios = {}, {}
+        for n, U in tabs.items():
+            V = read_table(U, all_ii.pops[None], all_ii.refs[None], all_ii.odors, 0, curve_only=True)
+            iii[n] = pair_ratio_error(pair_entries_model(V, pairs_flies), pairs_flies)
+            ratios[n] = dict(after_curve=panel_ratio_model(V, diag), raw_hz=panel_ratio_model(U, diag))
+        rfit = ratios.get(FITTED_SETTING, {}).get('after_curve', np.nan)
+        letters = outcome_letters(step_r, identity_passed, near, order.get('i') is None or order['i'] >= READABLE_ORDER_MIN,
+                                  dict(model=rfit, lo=ratio_flies['lo'], hi=ratio_flies['hi']))
+        out['pulses'][pulse] = dict(errors=errs, fly_errors=ferrs, spread=spread, order=order, near=near, iii=iii,
+                                    ratios=ratios, letters=letters)
+    return out
+
+
+def part_step1(tables_planted: Optional[Mapping[str, pd.DataFrame]] = None) -> dict:
+    """Step 1 (and step 2 beside) under the final lock and a passed Part I, with the open points' proposals as coded
+    (the lock's rulings decide where they differ): every setting's PN stage alone at both pulses and the nine model
+    flies at the family's setting (the tables saved to outputs/E200_diagnostic_odors_pn_stage/step1/), read on
+    readings (i) to (iii) (`step1_record`); step1.json and step1_errors.csv."""
+    lock = require_lock(final=True)
     require_identity()
-    raise NotImplementedError("step 1 waits for the lock's open points 1, 2, 3, 7, 8, 11, 12 and 13 to be ruled")
+    import json
+    rr = json.loads((out_dir() / 'readability.json').read_text())
+    diag = diag_stimuli(lock)
+    spec = readings_spec(diag)
+    halves = lock['inventory']['summary']['halves']['pn_dendrite']
+    pn_pops = {rd: recorded_population('pn_dendrite', sp['panels'], sp['unit'], diag, tables_planted)
+               for rd, sp in spec.items()}
+    orn_pops = {rd: recorded_population('orn', sp['panels'], sp['unit'], diag, tables_planted)
+                for rd, sp in spec.items()}
+    stage, info = base_stage(diag)
+    flies_in = input_flies_combined(diag)
+    loc = H.outputs_dir(EXPERIMENT) / 'step1'
+    loc.mkdir(parents=True, exist_ok=True)
+    tables, fly_tables = {}, {}
+    for pulse in (HALF_SECOND, FLIES_PULSE):
+        tables[pulse] = {n: stage_rates(stage, n, pulse) for n in SETTING_NAMES}
+        fly_tables[pulse] = {}
+        for f, x in flies_in.items():
+            from experiments import E135_antennal_lobe_dendrites as E135
+            fly_tables[pulse][f] = stage_rates(E135.stage_on_input(stage, x), FAMILY_SETTING, pulse)
+        for n, U in tables[pulse].items():
+            U.to_parquet(loc / f'{n}_{pulse}.parquet')
+        for f, U in fly_tables[pulse].items():
+            U.to_parquet(loc / f'fly_{f}_{pulse}.parquet')
+    rec = step1_record(tables, fly_tables, pn_pops, orn_pops, halves, spec, diag, t_seeds(), rr['verdict'])
+    rows = [dict(pulse=pu, reading=rd, setting=n, half=h, **v) for pu, d in rec['pulses'].items()
+            for rd, by in d['errors'].items() for n, hs in by.items() for h, v in hs.items()]
+    pd.DataFrame(rows).to_csv(out_dir() / 'step1_errors.csv', index=False)
+    rec.update(lock_sha256=lock['sha256'], stage_identity=info.get('identity'), time=_now(), host=_host(),
+               **H.code_commits())
+    _write_json(out_dir() / 'step1.json', {k: v for k, v in rec.items()})
+    for pu, d in rec['pulses'].items():
+        print(f"{LABEL} step 1 {pu}: letter {d['letters']['letter']} {d['letters']['beside']}", flush=True)
+    return rec
 
 
 def part_step2() -> dict:
-    """Step 2 is read beside step 1 (`part_step1`): R1 and R3 on the diagnostics (letter (d)) and the ratio (e)."""
+    """Step 2 is read beside step 1 (`part_step1`: R1 and R3 on the diagnostics, letter (d), and the ratio, (e))."""
     return part_step1()
 
 
 def part_score() -> dict:
-    raise NotImplementedError('the score reads step1.json once step 1 has run')
+    """The letters per pulse from step1.json (written by step 1)."""
+    import json
+    rec = json.loads((out_dir() / 'step1.json').read_text())
+    return {pu: d['letters'] for pu, d in rec['pulses'].items()}
 
 
 PARTS: Tuple[str, ...] = ('inventory', 'lock', 'readability', 'identity', 'step1', 'step2', 'score')
