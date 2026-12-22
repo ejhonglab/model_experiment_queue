@@ -4386,5 +4386,85 @@
  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
  "al_analysis_dirty": false,
  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
- "hong2p_dirty": false
+ "hong2p_dirty": false,
+ "amendment_a1": {
+  "id": "a1",
+  "provenance": "(planned by a Fable subagent, claude-fable-5-2, spawned from disco 2026-12-21 20:23)",
+  "applied": "by disco 2026-12-21 20:37, as returned",
+  "note": {
+   "path": "notes/E202_step0_ruling_planner.md",
+   "sha256": "1332fcb768f947b0fa1674c7c392d80efde649b6678764c6a29c099b5172fc1e"
+  },
+  "amends": "step 0's verdict on E201's score, and nothing else: step0.settings, step0.firm, step0.bar, step0.rule and step0.rule_as_coded stand as locked, with every other entry of the lock",
+  "in_view": "the data step 0's rule reads: E201's class shares, panel costs and what each class turns on for the three settings at 3141 (files under 'source'), E201's note and atlas's post of 2026-12-21 20:21; no step0.json, identity, call or read of E202 existed, and no model was run",
+  "written": "after E201's shares were read, before any record or read of E202",
+  "sequence": {
+   "the entry's stop rule": "2026-12-21 19:50 (moved in by hal)",
+   "E201 scored": "2026-12-21 20:16 on atlas, posted 20:21",
+   "this lock's coded reading": "b4ad8a0, 2026-12-21 20:25:00",
+   "this lock": "01e0729, 2026-12-21 20:25:16, sha256 c4180ae7a80671228d0ff6a58e28c5869f6b012bb4fdb86e4dd651304cc55a8d",
+   "the ruling": "planner spawned 2026-12-21 20:23; returned 20:32; its form as an amendment 20:37"
+  },
+  "source": {
+   "e201 lock_sha256": "bbf576a1b1e99113b65a69f8e167d5484b9a104e08dbeb7128a27ee132860d05",
+   "e201 class_shares.csv": "e586bf4df8809d3b8d35ca20704ec8b46dd26ae05ab541a571e60fa5bd5be62f",
+   "e201 panel_costs.csv": "f853f6b0b8a55028d8d9582b534d4416d00ee09a2bac64372d567c7ef39233b0",
+   "e201 turns_on.csv": "e28d9fa2b0f0d38e5906e69f39097c2c9b698588ad33b17f5d94078c4b9aab20"
+  },
+  "values": {
+   "kind": "e139@0.030",
+   "megamat_only": {
+    "dep0.01": 0.563,
+    "dep0.03": 0.794,
+    "accom": 0.483
+   },
+   "holds": {
+    "dep0.01": 0.0,
+    "dep0.03": 0.05,
+    "accom": 0.0
+   },
+   "megamat_only_or_worse": {
+    "dep0.01": 1.0,
+    "dep0.03": 0.95,
+    "accom": 1.0
+   },
+   "control_mixtures_worse": {
+    "dep0.01": 0.945,
+    "dep0.03": 0.872,
+    "accom": 1.0
+   },
+   "control_mixtures_worse_words": "panel_costs.csv: panel mixtures/cmix/on, view strength, against family, share_worse (worse than the family's beyond the spread of 0.027)",
+   "tolerance": 0.0005
+  },
+  "verdict_as_locked": {
+   "open": true,
+   "letter": null,
+   "words": "step0_rule on E201's shares: every share is under 0.8 and E200 has not reported (b), so the fit is made"
+  },
+  "verdict": {
+   "open": false,
+   "letter": "z",
+   "words": "step 0 stops the fit: the three settings at 3141 leave a megamat fit no room to fall and hold"
+  },
+  "ruling": "The stop rule tests whether the case against the fit stands through the flies' sampling: that every fall beyond megamat's bar at the flies' pulses pays at held-out panels, which a megamat fit cannot see (the entry's Why; the planner: 'the fit starts only if its step 0 leaves room'). A share of 'megamat only' under 0.8 was written as the sign that this case does not stand. On E201's score the share is under 0.8 at all three settings because the other resamples give a worse class, in which megamat's KC somata pay too; 'holds' returns on 0, 0.05 and 0, and the control mixtures stay worse than the family's beyond their spread on 0.945, 0.872 and 1.000. So the case stands, step 0 leaves no room, and the fit is not made: outcome (z) under amendment a1.",
+  "reason": "the rule's condition is met for the opposite of the reason it was written for; megamat's somata are in the fit's loss and no panel is, so the fit's likeliest end is 'megamat only', which fixed values already give; the ruling planner's estimate of a fall that holds is about 1 in 40, for about 8 h of code and 25 to 51 lane-hours",
+  "no_new_rule": "no threshold is added, and no share other than the lock's is given one; a1 is a verdict on E201's score as read under 'values', not a rule for other data",
+  "if_values_differ": "step 0 reads 'values' again from E201's files; where one differs by more than the tolerance, a1's verdict is not applied, 'open' is null and step 0 waits for planning",
+  "e200": "not read by a1; where the locked rule itself closes step 0 (E200 has reported (b)), that verdict is the lock's own and a1's stands beside it",
+  "marking": "every letter is written '(z) under amendment a1', with 'as locked, step 0 opens the fit' beside; the close is worded as a ruling on saved runs, not as a fit's result",
+  "closes": "no megamat fit at 3 s follows under the idle-host rule; fits stay allowed (Tom, 2026-12-07 11:03), and no model was fitted for the flies' pulses",
+  "writing": {
+   "time": "2026-12-21 20:41",
+   "host": "disco",
+   "previous_lock_sha256": "c4180ae7a80671228d0ff6a58e28c5869f6b012bb4fdb86e4dd651304cc55a8d",
+   "queue_commit": "27c1b81096caa5fd64fa2a9f0f4197110ad96304",
+   "queue_dirty": false,
+   "pyolfsysm_commit": "bc3218203e4bcc97acc818523dffb3788e9c0d42",
+   "pyolfsysm_dirty": false,
+   "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+   "al_analysis_dirty": false,
+   "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+   "hong2p_dirty": false
+  }
+ }
 }
