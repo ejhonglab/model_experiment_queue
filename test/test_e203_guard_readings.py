@@ -30,11 +30,15 @@ def wv(x):
 # the readings, the candidates and the constants
 
 def test_readings_are_e137s():
-    assert set(E.READINGS) == set(R137.READINGS)
-    assert E.READING_UNITS == {r: R137.PRIMARY_UNITS[r] for r in E.READINGS}
+    assert set(E.E137_NAME.values()) == set(R137.READINGS) and set(E.E137_NAME) == set(E.READINGS)
+    assert E.READING_UNITS == {r: R137.PRIMARY_UNITS[E.E137_NAME[r]] for r in E.READINGS}
     assert E.READING_OF_RECORD == 'as_uploaded' and E.READING_UNITS[E.READING_OF_RECORD] == 'z'
     assert E.READING_MEGAMAT == 'components_first_block' and E.READING_UNITS[E.READING_MEGAMAT] == 'noise'
-    assert set(E.READINGS_BESIDE) == {'first_presentations', 'components_second_block', 'components_both_blocks'}
+    # the rulings, 6: E137's own as-uploaded reading with the trial noise, beside
+    assert E.READING_UPLOADED_NOISE in E.READINGS_BESIDE and E.E137_NAME[E.READING_UPLOADED_NOISE] == 'as_uploaded'
+    assert set(E.READINGS_BESIDE) == {'as_uploaded_noise', 'first_presentations', 'components_second_block',
+                                      'components_both_blocks'}
+    assert E.GUARD_READINGS == (E.READING_OF_RECORD, E.READING_MEGAMAT)
 
 
 def test_constants():
@@ -49,9 +53,27 @@ def test_constants():
                                                                'cmix-2'}
     assert set(E.OUTCOMES) == set(E.OUTCOME_ORDER) | set(E.BESIDE_OUTCOMES)
     ids = [p['id'] for p in E.OPEN_POINTS]
-    assert len(ids) == len(set(ids))
+    assert len(ids) == len(set(ids)) == 22
     for p in E.OPEN_POINTS:
         assert p['point'] and p['options'] and p['draft'] and p['means']
+    # the rulings: one per open point; 12 as drafted, 6 with an addition, 4 differ (the rulings' count)
+    assert set(E.RULINGS) == set(ids)
+    rp = E.ruled_open_points()
+    assert [p['id'] for p in rp] == ids and all(p['ruling'] and p['ruling_text'] for p in rp)
+    assert sum('differs' in v[0] for v in E.RULINGS.values()) == 4
+    assert E.RULINGS['near_tie_direction'][0].startswith('(ii)') and E.RULINGS['reference_class'][0].startswith('(ii)')
+    assert E.RULINGS['order_statistic'][0].startswith('(ii)') and E.RULINGS['guard_view'][0].startswith('(ii)')
+    assert '21:47' in E.RULINGS_PLANNER and '21:50' not in E.WITH_RULINGS_BLOCK and '21:47' in E.WITH_RULINGS_BLOCK
+    assert E.WITH_RULINGS_BLOCK.startswith('*Definitions and outcomes under the rulings*')
+    # the settings as ruled
+    assert len(E.RULED_SETTINGS) == len(set(E.RULED_SETTINGS)) == 29
+    assert set(E.RULED_SETTINGS) <= set(E.CANDIDATE_BY_NAME)
+    assert sum(E.CANDIDATE_BY_NAME[n].pulse == E.FLIES for n in E.RULED_SETTINGS) == 14
+    assert set(E.RULED_FITTED_REFERENCE) <= set(E.RULED_SETTINGS) and len(E.RULED_FITTED_REFERENCE) == 5
+    assert set(E.UNCLASSED) <= set(E.RULED_SETTINGS) and len(E.UNCLASSED) == 3
+    assert set(E.SETTINGS_3141) <= set(E.RULED_SETTINGS) and set(E.SECOND_BLOCK_OF_RECORD) <= set(E.RULED_SETTINGS)
+    assert 'F-E190f-aplbouton-s2-free-x0p5@0.5s' not in E.RULED_SETTINGS
+    assert 'A1-E190f-joint-s3-free-x0p5@0.5s' not in E.RULED_SETTINGS
 
 
 def test_candidates():
@@ -183,14 +205,16 @@ def test_select_settings():
     s = E.select_settings(rows)
     assert s[:2] == ['family@flies', 'fitted@flies'] and set(E.REFERENCE_NAMES) <= set(s)
     assert d3 in s and d1 not in s and 'A0@0.5s' not in s and 'F-a3141-g1@0.5s' not in s
-    assert 'F_inhadd3141@0.5s' in s and nt in s and 'calyx1000@flies' not in s
+    assert 'F_inhadd3141@0.5s' in s and 'calyx1000@flies' not in s
+    # the rulings, 5: a near-tie of record that names the control mixtures 'lower' is no role
+    assert nt not in s and nt in E.select_settings(rows, near_tie_lower=True)
     assert all(E.CANDIDATE_BY_NAME[n].pulse == E.FLIES for n in s[:s.index('family@0.5s')])
     assert 'A0@0.5s' in E.select_settings(rows, no_class=True)
-    assert nt not in E.select_settings(rows, near_tie_lower=False)
     assert 'F_inhadd3141@0.5s' not in E.select_settings(rows, decided_only=True)
     fc = E.filter_counts(rows)
-    assert fc['settings_filter (i), the draft']['n'] == len(s)
+    assert list(fc.values())[0]['n'] == len(s)
     assert fc["settings_filter (ii): 'no class' kept"]['adds'] == ['A0@0.5s']
+    assert fc["the draft: settings_filter (i), near_tie_direction (i)"]['adds'] == [nt]
     assert E.within_limit(['x'] * 30) and not E.within_limit(['x'] * 31)
 
 
@@ -250,16 +274,22 @@ def test_class_pair():
     assert E.class_pair(True, True, True) == E.RETURNS
     assert E.class_pair(True, False, False) == E.TURNS
     assert E.class_pair(True, False, True) == E.NEAR_TIE
-    assert E.class_pair(False, False, True) == E.NOT_PAYING
-    assert E.class_pair(False, True, True) == E.TURNS
-    # a setting kept by a hold (OPEN_POINTS holds_turn (i))
+    assert E.class_pair(False, False, True) == E.NOT_PAYING == 'not worse under either reading'
+    # the rulings, 20: not worse as uploaded and worse in megamat's units
+    assert E.class_pair(False, True, True) == E.PAYS_MEGAMAT_ONLY == "pays in megamat's units only"
+    # a hold (holds_turn (i)): by megamat's units alone
     assert E.class_pair(False, False, True, kept=True) == E.RETURNS
     assert E.class_pair(False, True, True, kept=True) == E.TURNS
+    assert E.class_pair(True, False, False, kept=True) == E.RETURNS
+    assert set(E.A_CLASSES) == {E.RETURNS, E.NOT_PAYING}
 
 
 def test_firmly_at_08():
     assert E.firmly(0.8) and E.firmly(1.0)
     assert not E.firmly(0.799) and not E.firmly(np.nan)
+    assert E.firmness(0.9) == E.FIRM and E.firmness(1.0) == E.FIRM
+    assert E.firmness(0.8) == E.firmness(0.776) == E.firmness(0.824) == E.AT_THE_THRESHOLD
+    assert E.firmness(0.77) == E.NOT_FIRM and E.firmness(np.nan) == E.NOT_FIRM
 
 
 def test_order_alike():
@@ -330,48 +360,224 @@ def test_identity_rows_and_stop_rule():
     assert E.outcome_letters(False, None, None) == dict(first='z', beside={})
 
 
-def _m(classes, alike=True, near=()):
+def _m(classes, shares=None):
     rows = []
     for nm, (role, cls) in classes.items():
-        rows.append(dict(setting=nm, reading=E.READING_MEGAMAT, role=role, cls=cls, is_reference=False,
-                         spread_uploaded=0.027))
-        rows.append(dict(setting=nm, reading='components_second_block', role=role, cls=E.NEAR_TIE, is_reference=False,
-                         spread_uploaded=0.027))
-    return pd.DataFrame(rows), dict(alike=alike)
+        rows.append(dict(setting=nm, reading=E.READING_MEGAMAT, role=role, cls=cls, classed=True,
+                         share_cls=(shares or {}).get(nm, 1.0), spread_uploaded=0.027))
+        rows.append(dict(setting=nm, reading='components_second_block', role=role, cls=E.NEAR_TIE, classed=True,
+                         share_cls=1.0, spread_uploaded=0.027))
+    return pd.DataFrame(rows)
+
+
+OK = dict(tier1=True, tier2=True, not_classed=[])
+ALIKE = dict(alike=True)
 
 
 def test_outcome_letters():
     d1, acc = E.OUTCOME_E_SETTINGS
-    m, o = _m({D3: (E.PAYS, E.RETURNS), d1: (E.PAYS, E.RETURNS), 'fitted-dep0.01@flies': (E.KEPT, E.RETURNS)})
-    assert E.outcome_letters(True, m, o)['first'] == 'a'
-    m, o = _m({D3: (E.PAYS, E.RETURNS)}, alike=False)
-    assert E.outcome_letters(True, m, o)['first'] == 'c'
-    m, o = _m({D3: (E.PAYS, E.TURNS), d1: (E.PAYS, E.TURNS)})
-    r = E.outcome_letters(True, m, o)
+    assert E.outcome_letters(dict(tier1=False), None, None)['first'] == 'z'
+    r = E.outcome_letters(dict(tier1=True, tier2=False), None, None)
+    assert r['first'] is None and 'stopped' in r
+    m = _m({D3: (E.PAYS, E.RETURNS), d1: (E.PAYS, E.RETURNS), 'fitted-dep0.01@flies': (E.KEPT, E.RETURNS),
+            'A1-E190f-aplbouton-s2-free-x0p5@0.5s': (E.NEAR_TIE_ROLE, E.NOT_PAYING)})
+    assert E.outcome_letters(OK, m, ALIKE)['first'] == 'a'
+    assert E.outcome_letters(OK, m, dict(alike=False))['first'] == 'c'
+    # a setting tier 3 left unclassed: (a) is not given
+    assert E.outcome_letters(dict(OK, not_classed=['x@0.5s']), m, ALIKE)['first'] == 'c'
+    m = _m({D3: (E.PAYS, E.TURNS), d1: (E.PAYS, E.TURNS)}, shares={D3: 0.81})
+    r = E.outcome_letters(OK, m, ALIKE, with_b=dict(keeps=True))
     assert r['first'] == 'b' and r['beside']['e'] and not r['beside']['h']
-    m, o = _m({D3: (E.PAYS, E.NEAR_TIE), 'B_inhadd314@0.5s': (E.PAYS, E.TURNS)})
-    r = E.outcome_letters(True, m, o)
-    assert r['first'] == 'c' and r['beside']['h'] and r['near_ties'] == [D3]
+    assert r['b_firmness'] == E.AT_THE_THRESHOLD and r['b_near_tie'] and r['with_b']['keeps']
+    m = _m({D3: (E.PAYS, E.TURNS)}, shares={D3: 0.95})
+    r = E.outcome_letters(OK, m, ALIKE)
+    assert r['b_firmness'] == E.FIRM and not r['b_near_tie']
+    # (h): any classed setting but the three of (b) and (e), the cell at 3141 included; "pays in megamat's units only"
+    m = _m({D3: (E.PAYS, E.NEAR_TIE), 'BK-a3141-g1@flies': (E.PAYS, E.TURNS),
+            'B_inhadd314@0.5s': (E.PAYS, E.RETURNS), acc: (E.PAYS, E.PAYS_MEGAMAT_ONLY)})
+    r = E.outcome_letters(OK, m, ALIKE)
+    assert r['first'] == 'c' and r['beside']['h'] and r['near_ties'] == [D3] and not r['beside']['e']
+    assert [x['setting'] for x in r['h_settings']] == ['BK-a3141-g1@flies']
+    m = _m({D3: (E.PAYS, E.RETURNS), 'B_inhadd314@0.5s': (E.PAYS, E.PAYS_MEGAMAT_ONLY)})
+    r = E.outcome_letters(OK, m, ALIKE)
+    assert r['first'] == 'c' and r['beside']['h'] and r['pays_megamat_only'] == ['B_inhadd314@0.5s']
+    assert r['h_settings'][0]['direction'] == "worse in megamat's units only"
+    # (d)
+    m = _m({D3: (E.PAYS, E.TURNS)})
     e = pd.DataFrame(dict(setting=[D3, D3], reading=[E.READING_OF_RECORD] * 2, stimulus=['1o3ol', 'ms'],
                           change=[0.08, 0.08], change_at_family=[0.02, 0.07], fall=[0.06, 0.01]))
-    assert E.outcome_letters(True, m, o, e)['beside']['d']
+    assert E.outcome_letters(OK, m, ALIKE, e)['beside']['d']
     e['change_at_family'] = [0.05, 0.07]
-    assert not E.outcome_letters(True, m, o, e)['beside']['d']
+    assert not E.outcome_letters(OK, m, ALIKE, e)['beside']['d']
+
+
+def test_tiers_and_tier3():
+    rows = [dict(tier=1, name='a', passed=True), dict(tier=2, name='b', passed=True),
+            dict(tier=3, name='c', passed=False), dict(tier=3, name='d', passed=True)]
+    v = E.tiers_of(pd.DataFrame(rows))
+    assert v == dict(tier1=True, tier2=True, not_classed=['c'], passed=True, outcome=None, stopped=False)
+    rows[1]['passed'] = False
+    v = E.tiers_of(pd.DataFrame(rows))
+    assert v['tier1'] and not v['tier2'] and v['stopped'] and v['outcome'] is None
+    rows[0]['passed'] = False
+    v = E.tiers_of(pd.DataFrame(rows))
+    assert v['outcome'] == 'z' and not v['stopped']
+    t3 = E.tier3_rows({'x': dict(change=0.05, basis='T', source='s'), 'y': None, 'z': dict(change=0.05, basis='eight',
+                                                                                          source='s')},
+                      {'x': 0.0503, 'y': 0.1, 'z': 0.051})
+    assert [r['passed'] for r in t3] == [True, True, False]
+    assert t3[1]['note'] == 'no change of record in its class file'
+    assert E.change_on(wv(dict(T=1.0, S=0.5)), wv(0.5), 'T') == pytest.approx(0.5)
+    assert E.change_on(wv(dict(T=1.0, S=0.5)), wv(0.5), 'eight') == pytest.approx(0.25)
+
+
+def test_comparison_and_class_row():
+    """A setting against its reference of record with the change from the family beside."""
+    n = 3
+    f = np.full((n, 8), 0.8)
+    r = np.full((n, 8), 0.7)        # the reference of record (the fitted model), under the family
+    a = np.full((n, 8), 0.75)       # worse than the reference by 0.05, better than the family
+    c = E.comparison(a, r, f, 0.03)
+    assert c['worse'] and c['t'] == pytest.approx(0.05) and c['t_family'] == pytest.approx(-0.05)
+    assert list(c['wr']) == [True, True]
+    m = E.comparison(np.full((n, 8), 0.69), r, f, 0.03)
+    assert not m['worse'] and not m['above']
+    row = E.class_row('x@flies', E.FLIES, E.PAYS, E.READING_MEGAMAT, c, m, kept=False, classed=True)
+    assert row['cls'] == E.TURNS and row['share_cls'] == 1.0 and row['firmness'] == E.FIRM
+    row = E.class_row('x@flies', E.FLIES, None, E.READING_MEGAMAT, c, m, kept=False, classed=False)
+    assert row['cls'] == '' and np.isnan(row['share_cls'])
+
+
+def test_order_record_per_pulse():
+    flies = [n for n in E.RULED_SETTINGS if E.CANDIDATE_BY_NAME[n].pulse == E.FLIES]
+    half = [n for n in E.RULED_SETTINGS if E.CANDIDATE_BY_NAME[n].pulse == E.HALF]
+    u = {n: float(i) for i, n in enumerate(flies + half)}
+    m = dict(u)
+    for i, n in enumerate(half):           # reverse the order at 0.5 s
+        m[n] = -float(i)
+    ch = {E.READING_OF_RECORD: u, E.READING_MEGAMAT: m}
+    rec = E.order_record(ch, ch, list(E.RULED_SETTINGS))
+    assert rec['per_pulse'][E.FLIES]['alike'] and not rec['per_pulse'][E.HALF]['alike'] and not rec['alike']
+    assert rec['per_pulse'][E.FLIES]['n'] == 13 and rec['per_pulse'][E.HALF]['n'] == 14
+    rec = E.order_record({E.READING_OF_RECORD: u, E.READING_MEGAMAT: u}, ch, list(E.RULED_SETTINGS))
+    assert rec['alike'] and rec['pooled']['alike']
+
+
+def _panel(part, panel, cond, err, worse, setting=D3):
+    return [dict(part=part, setting=setting, pulse=E.FLIES, panel=panel, condition=cond, odors='x', wiring=w,
+                 error=err, family_error=1.0, change=err - 1.0, spread=0.05, of_record_worse=worse) for w in A8]
 
 
 def test_other_panel_letters():
-    assert E.other_panel_letters(None) == dict(f=None, g=None)
+    assert E.other_panel_letters(None) == dict(f=None, g=None, g_near_ties=[])
+    a_on, a_off = _panel('A', 'apl16', 'on', 1.10, True), _panel('A', 'apl16', 'off', 1.0, False)
+    vi, vj = _panel('V', 'validation2_set_i', 'on', 1.2, True), _panel('V', 'validation2_set_j', 'on', 1.2, True)
+    out = E.other_panel_letters(pd.DataFrame(a_on + a_off + vi + vj))
+    assert out == dict(f=False, g=False, g_near_ties=[])
+    # (f): worse of record on the APL16 somata, not worse on the matched odors
+    out = E.other_panel_letters(pd.DataFrame(_panel('A', 'apl16', 'on', 1.01, True) + a_off + vi + vj))
+    assert out['f'] is True
+    # (g): neither set returns; one set returning is a near-tie, listed
+    vi2 = _panel('V', 'validation2_set_i', 'on', 1.01, True)
+    vj2 = _panel('V', 'validation2_set_j', 'on', 1.01, True)
+    out = E.other_panel_letters(pd.DataFrame(a_on + vi2 + vj))
+    assert out['g'] is False and out['g_near_ties'] == [D3]
+    out = E.other_panel_letters(pd.DataFrame(a_on + vi2 + vj2))
+    assert out['g'] is True and out['g_near_ties'] == []
+    # a dropped set gives the setting no say (D6)
+    out = E.other_panel_letters(pd.DataFrame(a_on + vi2))
+    assert out['g'] is False and out['g_near_ties'] == []
+    assert set(E.OTHER_PANEL_COLUMNS) == set(a_on[0])
+
+
+def test_keeps_every_panel():
+    rows = pd.DataFrame(_panel('A', 'apl16', 'on', 1.0, True) + _panel('A', 'apl16', 'off', 1.0, False)
+                        + _panel('V', 'validation2_set_i', 'on', 1.0, True)
+                        + _panel('V', 'validation2_set_j', 'on', 1.0, True))
+    guard = pd.DataFrame([dict(setting=D3, reading=E.READING_MEGAMAT, worse=False),
+                          dict(setting=D3, reading=E.READING_OF_RECORD, worse=True)])
+    r = E.keeps_every_panel(rows, guard)
+    assert r == dict(keeps=True, worse_on=[], not_read=[])
+    guard.loc[0, 'worse'] = True
+    r = E.keeps_every_panel(rows, guard)
+    assert r['keeps'] is False and r['worse_on'] == ["the every-view error in megamat's units"]
+    r = E.keeps_every_panel(None, guard)
+    assert r['keeps'] is None and r['not_read']
+    rows2 = pd.DataFrame(_panel('A', 'apl16', 'on', 1.2, True) + _panel('A', 'apl16', 'off', 1.0, False)
+                         + _panel('V', 'validation2_set_i', 'on', 1.0, True))
+    r = E.keeps_every_panel(rows2, guard.assign(worse=False))
+    assert r['keeps'] is None and r['worse_on'] == ['APL16 apl16/on (13 matched odors)']
+    assert r['not_read'] == ['validation2 sets i and j']
+
+
+def test_reference_of_record_and_detail():
+    def s(n):
+        return E.CANDIDATE_BY_NAME[n]
+    assert E.reference_of_record(s('calyx1000-a500t@flies'), dict(source='E176', reference='fitted')) == 'fitted'
+    assert E.reference_of_record(s('A1-E190f-aplbouton-s2-free-x0p5@0.5s'),
+                                 dict(source='E192', key='B at A1', reference='the pair at its base')) == 'fitted'
+    assert E.reference_of_record(s('F-E190f-aplbouton-s2-free-x0p5@0.5s'),
+                                 dict(source='E192', key='B at F', reference='the pair at its base')) == 'family'
+    assert E.reference_of_record(s('A1-E193f-Pb-s1-free-x2@0.5s'),
+                                 dict(source='E193', reference='the fitted model')) == 'fitted'
+    assert E.reference_of_record(s('A1-Sb@0.5s'), dict(source='E195', reference='A1-base')) == 'fitted'
+    assert E.reference_of_record(s(D3), dict(source='E181', reference='family')) == 'family'
+    assert E.reference_of_record(s('family@flies'), None) == 'family'
+    assert E.reference_name(s('A1-Sb@0.5s'), 'fitted') == 'fitted@0.5s'
+    assert E.reference_name(s(D3), 'family') == 'family@flies'
+    # the ruled detail: planted candidates rows
     rows = []
-    for part, panel, err, worse in (('A', 'apl16', 1.10, True), ('V', 'validation2', 1.2, True)):
-        for w in A8:
-            rows.append(dict(part=part, setting=D3, pulse=E.FLIES, panel=panel, condition='on', odors='matched',
-                             wiring=w, error=err, family_error=1.0, change=err - 1.0, spread=0.05,
-                             of_record_worse=worse))
-    out = E.other_panel_letters(pd.DataFrame(rows))
-    assert out == dict(f=False, g=False)
-    rows = [dict(r, error=1.01) if r['part'] == 'A' else r for r in rows]
-    assert E.other_panel_letters(pd.DataFrame(rows)) == dict(f=True, g=False)
-    assert set(E.OTHER_PANEL_COLUMNS) == set(rows[0])
+    for n in E.RULED_SETTINGS:
+        rows.append(dict(name=n, role=None if n in E.UNCLASSED else E.PAYS, duplicate_of='',
+                         reference_of_record_ruled='fitted' if n in E.RULED_FITTED_REFERENCE else 'family',
+                         record='', cls=''))
+    rows.append(dict(name='F-a3141-g1@0.5s', role=E.PAYS, duplicate_of='F_inhadd3141@0.5s',
+                     reference_of_record_ruled='family', record='E174:classes/F_a3141_g1', cls='c'))
+    rows = pd.DataFrame(rows)
+    det = E.settings_detail(rows, list(E.RULED_SETTINGS))
+    assert E.check_ruled(list(E.RULED_SETTINGS), det) == []
+    by = {d['name']: d for d in det}
+    assert by['A1-Sb@0.5s']['reference_name'] == 'fitted@0.5s' and by[D3]['reference_name'] == 'family@flies'
+    assert by['fitted@0.5s']['classed'] and not by['fitted@flies']['classed'] and not by['family@0.5s']['classed']
+    assert by['F_inhadd3141@0.5s']['same_runs_as'][0]['name'] == 'F-a3141-g1@0.5s'
+    assert E.check_ruled(list(E.RULED_SETTINGS)[:-1], det[:-1])
+    det2 = [dict(d, reference='family') for d in det]
+    assert any('fitted model' in b for b in E.check_ruled(list(E.RULED_SETTINGS), det2))
+
+
+def test_files_of_record(tmp_path, monkeypatch):
+    """Step I's readers of the files of record on planted files: E137's rescore, the second block, E192's pairs."""
+    def res(exp, *parts):
+        return tmp_path / exp / '/'.join(parts)
+    monkeypatch.setattr(E, '_res', res)
+    (tmp_path / E.E137).mkdir()
+    pd.DataFrame([dict(panel='cmix', group=g, reading=rd, units=u, noise=nz, wiring=w, view_strength=v)
+                  for g, v in (('fitted', 0.45), ('held', 0.43)) for rd in ('components_first_block', 'as_uploaded')
+                  for u in ('noise', 'z') for nz in (True, False) for w in A8 + ('mean', 'common')]
+                 ).to_csv(tmp_path / E.E137 / 'rescore_scores.csv', index=False)
+    ev = E.e137_values('components_first_block', 'noise')
+    assert set(ev) == {'family fitted', 'family held'} and set(ev['family held']) == set(A8) | {'mean'}
+    assert ev['family fitted']['P3'] == 0.45
+    for exp, rel in E.SECOND_BLOCK_FILES.items():
+        f = tmp_path / exp / rel
+        f.parent.mkdir(parents=True, exist_ok=True)
+        pd.DataFrame([dict(arm=a, panel='cmix', reading='components_second_block', views=v, wiring=w,
+                           error=0.3 if v == 'strength' else 2.0) for a in ('A1', 'F_inhadd3141', 'B_inhadd314',
+                                                                            'A0_inhadd314', 'BK_a1000_g1', 'family')
+                      for v in ('strength', 'all') for w in A8]).to_csv(f, index=False)
+    sb = E.second_block_values(list(E.RULED_SETTINGS))
+    assert set(sb) == set(E.SECOND_BLOCK_OF_RECORD) and all(v == {w: 0.3 for w in A8} for v in sb.values())
+    (tmp_path / E.E192).mkdir()
+    pd.DataFrame([dict(name=n, key=E.CMIX_KEY, views='strength', wiring=w, error=e) for n, e in
+                  (('A1-B', 0.8), ('A1-base', 0.75)) for w in A8]).to_csv(tmp_path / E.E192 / 'writeup_panels.csv',
+                                                                          index=False)
+    docs = {'E192': dict(letters=dict(pairs=['B at A1'], near_ties=['B at A1: mixtures/cmix/on worse']))}
+    rc = E.record_change(E.CANDIDATE_BY_NAME['A1-E190f-aplbouton-s2-free-x0p5@0.5s'], docs)
+    assert rc['basis'] == 'eight' and rc['change'] == pytest.approx(0.05) and rc['change_t'] == pytest.approx(0.05)
+    docs = {'E181': dict(classes=dict(flies={'BK-a3141-g1-dep0.03': dict(
+        e139=_e136_rec('megamat only', True, panel_worse=[E.CMIX_KEY]))}))}
+    rc = E.record_change(E.CANDIDATE_BY_NAME[D3], docs)
+    assert rc['basis'] == 'T' and rc['change'] == 0.05
 
 
 # ---------------------------------------------------------------------------
@@ -397,24 +603,37 @@ def test_entry_costs():
 # ---------------------------------------------------------------------------
 # the lock's checks
 
-def _lock():
-    return dict(readings=list(E.READINGS), reading_units=dict(E.READING_UNITS), t_wirings=list(T),
-                all_wirings=list(A8),
-                thresholds=dict(class_share=E.CLASS_SHARE, order_level=E.ORDER_LEVEL, identity_tol=E.IDENTITY_TOL,
-                                e201_share_tol=E.E201_SHARE_TOL, e137_tol=E.E137_TOL, max_settings=E.MAX_SETTINGS),
-                seeds=dict(n_boot=E.N_BOOT, boot_seed=E.BOOT_SEED),
-                step_i=dict(e201_shares=dict(E.E201_SHARES), e137_family=dict(E.E137_FAMILY)),
-                open_points=[dict(id=p['id']) for p in E.OPEN_POINTS], settings=list(E.REFERENCE_NAMES))
+def _lock(final=False):
+    lk = dict(readings=list(E.READINGS), reading_units=dict(E.READING_UNITS), t_wirings=list(T), all_wirings=list(A8),
+              thresholds=dict(class_share=E.CLASS_SHARE, at_threshold=E.AT_THRESHOLD, order_level=E.ORDER_LEVEL,
+                              identity_tol=E.IDENTITY_TOL, e201_share_tol=E.E201_SHARE_TOL, e137_tol=E.E137_TOL,
+                              spread_tol=E.SPREAD_TOL, max_settings=E.MAX_SETTINGS),
+              seeds=dict(n_boot=E.N_BOOT, boot_seed=E.BOOT_SEED),
+              step_i=dict(e201_shares=dict(E.E201_SHARES), e137_family=dict(E.E137_FAMILY)),
+              open_points=[dict(id=p['id']) for p in E.OPEN_POINTS], settings=list(E.REFERENCE_NAMES),
+              status='DRAFT: x')
+    if final:
+        lk.update(status='final: x', settings=list(E.RULED_SETTINGS),
+                  read_against_the_fitted_model=list(E.RULED_FITTED_REFERENCE), unclassed=list(E.UNCLASSED),
+                  open_points=E.ruled_open_points())
+    return lk
 
 
 def test_lock_constants():
     E.check_lock_constants(_lock())
+    E.check_lock_constants(_lock(final=True))
     for change in (dict(readings=['as_uploaded']), dict(t_wirings=['P3']),
                    dict(thresholds=dict(_lock()['thresholds'], class_share=0.75)),
+                   dict(thresholds=dict(_lock()['thresholds'], spread_tol=0.001)),
                    dict(step_i=dict(e201_shares={}, e137_family=dict(E.E137_FAMILY))),
                    dict(open_points=[]), dict(settings=['nonesuch@flies']), dict(seeds=dict(n_boot=10, boot_seed=0))):
         with pytest.raises(ValueError):
             E.check_lock_constants({**_lock(), **change})
+    # a final lock: the rulings' 29, the references, the rulings themselves
+    for change in (dict(settings=list(E.RULED_SETTINGS)[:-1]), dict(unclassed=['family@flies']),
+                   dict(open_points=[dict(p, ruling='(i)') for p in E.ruled_open_points()])):
+        with pytest.raises(ValueError):
+            E.check_lock_constants({**_lock(final=True), **change})
 
 
 def test_lock_sha():
