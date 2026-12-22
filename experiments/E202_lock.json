@@ -1,0 +1,4390 @@
+{
+ "experiment": "E202_pulse_stage_fit",
+ "canonical_name": "the fit of megamat's stages made at the flies' pulses",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-21 19:31",
+ "entry": "experiment_priorities.md item E202 (planned by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-21 19:31; moved in by hal 2026-12-21 19:50 as fifth, under the idle-host rule with Tom's word of 2026-12-21 about 10:33 in hal's terminal behind it; claimed by disco 2026-12-21 19:52; the planner's text in notes/E200_to_E202_entries_planner.md)",
+ "script": "experiments/E202_pulse_stage_fit.py",
+ "entry_text": {
+  "source": "experiment_priorities.md",
+  "text": "5. **E202 \u2014 The fit of megamat's stages made at the flies' pulses, with a depletion at the PN boutons free, read at both pulses: megamat's fit of the antennal lobe's two terms and the calyx's two scales made again at Remy's 3 s pulse from the setting that holds there, on the hemibrain's wiring and one re-draw, its point then on the other wirings, the held-out panels and the half-second pulse (saved runs first; then a fit; megamat's bar 0.063, with 0.074 beside; no panel in the loss; no input factor; no olfsysm change).**\n\n   *How it moves the megamat stage error:* the planner gives it 1 in 20 to fall beyond the bar and hold. It is the one fit that the rulings allow and no entry has made, and it makes the cell that the pulse decision lacks. On record (megamat's stage error on T against the held-out half, strength by odor, lower is better; the flies 0.856):\n\n   | fitted at | read at the half-second pulse | read at the flies' pulses |\n   |---|---:|---:|\n   | the half-second pulse (the fitted model) | 0.934 | 1.009 |\n   | the flies' pulses | no fit made | no fit made |\n   | fixed values at 3141 with a depletion (E181) | 0.911 | 0.915 to 0.943, megamat only |\n   | the bar | 0.063 | 0.074 as read (E198); 0.063 of record |\n\n   - **The chances** (the planner's estimates): 2 in 5 that step 0 stops it; 1 in 4 that megamat falls and the panels pay; 3 in 10 that there is no fall on the held-out wirings and flies; 1 in 20 that it falls and holds.\n\n   *Why.*\n   - **No model was ever fitted for the flies' pulses.** \"The fitted model was fitted at the half-second pulse, and every arm here is compared with a model that no fit has made for the flies' pulse\" (E181's caveats).\n   - **The room there is where this fit's factors act.** At the flies' pulses the fitted model stands 0.153 above the flies' other half, and the PN dendrites with the boutons at that level clear the bar on both halves (E197). The two antennal-lobe terms and the depletion act at those stages.\n   - **It does not presume the pulse.** The point is read at both pulses, nothing becomes a base, and the half-second pulse stays the reading of record. The fit is what an answer for the flies' pulses would start with, so it is on hand whichever way the answer goes.\n   - **The lanes are otherwise idle.** A long search of low priority may take lanes that nothing else will use soon (CLAUDE.md, \"Naming and choosing experiments\", point 3).\n   - **What speaks against it.** All three falls beyond megamat's half-second bar on record there are megamat only (E198). Megamat's fits end at a different calyx each time (E145), and a megamat fit cannot see the control mixtures, which pay at every setting at 3141.\n\n   *Closest experiments, and the difference.*\n   - **The fit of all megamat stages and its repeats (E136, E145):** the half-second pulse; four factors.\n   - **A bound and the depletion at two additive terms, and megamat's bar at the flies' pulses (E181, E198):** fixed values at 3 s; nothing fitted.\n   - **The calyx fitted again under the spike drive (E199):** another drive, at the half-second pulse; stopped at its step 0.\n\n   *The gate.* Strength by odor alone. Nothing is chosen and no base is named by this entry.\n\n   *Definitions,* in a committed lock before any read:\n   - **The runner and the hold:** E175's, with both response rates held again at the pulse and megamat's response rate at the flies' 0.0915.\n   - **The fit:** E136's search (Nelder-Mead on log factors, one restart at half the steps) over five factors: the PN normalization's two terms, APL\u2192bouton, KC\u2013KC, and the depletion's release probability (recovery 1 s; 0.003 to 0.05), with E136's bounds. It starts from the fitted model's point with the depletion at 0.01 (E177's setting). The loss is megamat's stage error at 3 s against half a, the mean over the hemibrain's wiring and M1. 80 calls at most.\n   - **\"Falls\":** megamat's stage error on T against half b lies under the fitted model's 1.009 by more than 0.063. Between 0.063 and 0.074 it is a near-tie.\n   - **\"Holds\":** E139's class as E181 read it at the flies' pulses: no megamat stage and no held-out panel worse than the family's beyond its own spread.\n   - **The budget:** 230 reads; 400 with the twin.\n\n   *Design.*\n\n   | step | what | reads at most |\n   |---|---|---:|\n   | 0 | saved runs only: whether \"megamat only\" stands firmly at the three settings at 3141 | 0 |\n   | I | identities at 3 s on the hemibrain's wiring: E175's fitted model and E181's calyx at 3141 with the depletion at 0.03 | 2 |\n   | 1 | the fit at 3 s | 160 |\n   | 2 | its point on T, megamat at 3 s and at the half-second pulse | 8 |\n   | 3 | gated: megamat on the two other wirings, validation2 and the mixtures at 3 s and the APL16 input at 2 s on all eight | 26 |\n   | 3h | only on a hold: the same panels at the half-second pulse | 24 |\n   | twin | only on a fall: the same fit at the half-second pulse, with its point on T | 168 |\n\n   0. **Step 0, no simulation.** E201's shares for the three settings once its score is out; otherwise the same reader on those three, minutes on disco. **Stop rule:** the fit is made only if at least one of the three keeps \"megamat only\" on fewer than 0.8 of the resamples. It is also not made if E200 has reported its outcome (b) before the first call. Either way the entry then ends with a one-page note.\n   1. **The fit,** by claims, a call's two wirings on two fast lanes where two are free.\n   2. **Its point on T** against both halves, at both pulses. **Stop rule:** with no fall at 3 s it ends at (c), and no panel is read.\n   3. **Gated on a fall:** the other wirings and the panels, by E181's step 2 path.\n   4. **The twin, only on a fall:** the same five factors from the same start at the half-second pulse. A fall is named the pulse's only beyond the twin's by the bar.\n\n   *Outcomes* (the planner's chances are estimates). The first of (z), (a), (b), (c) that applies; (d) and (e) beside.\n   - (z) **Step 0 stops it** (2 in 5).\n   - (a) **It falls beyond both bars and holds** (1 in 20). It goes to Tom and Yang with its panels and its twin, before a control fit to odor-permuted flies is run.\n   - (b) **It falls, and a stage or a panel pays** (1 in 4).\n   - (c) **No fall on T against half b** (3 in 10).\n   - (d) **A near-tie:** a fall between the bars, or halves that disagree. Named; it turns no letter.\n   - (e) **A realism flag** on an APL16 read (1 in 6).\n\n   *What closes, and what follows.*\n   - **With (z), (b) or (c):** megamat's fit at the flies' pulses gives no base there beyond the settings on record. That goes beside the pulse decision, and no megamat fit at 3 s follows under the idle-host rule.\n   - **With (a):** it goes to Tom and Yang with the pulse decision, with what is hard to defend in it. Whether it is named a base is theirs.\n   - **The point at the half-second pulse** is a reading beside and chooses nothing.\n\n   *Realism.* Reported, not optimized.\n   - **The four bands** for every APL16 read at 2 s, with any flag posted as \"Realism flag:\". Those reads involve paa, euc and -aPine at stand-in ORN concentrations; megamat's, validation2's and the mixtures' do not.\n   - **Named in advance as hard to defend:** an additive term near 3141, which leaves next to no lateral term; a release probability and a recovery that rest on no measurement; the hold's threshold and APL\u2192KC (at the depletion of 0.03, a threshold of about 0.4 of the base's and APL\u2192KC \u00d72.0 to 2.5).\n   - **No bound on the late firing is in the fit.** The largest spike counts and the late share are reported for every point.\n\n   *Requires:*\n   - **Code,** about 8 h by an Opus code subagent at xhigh, stub and lock first: experiments/E202_pulse_stage_fit.py, experiments/E202_lock.json, test/test_e202_pulse_stage_fit.py. Reused, unchanged: E136's search and bounds, E175's runner, E181's depletion arm, step 2 path and classes, E198's read list and claims, E182's reader. E199's fit parts are stubs, so the fit is written here.\n   - **No olfsysm change.**\n   - **Compute,** at E198's medians for a megamat read at 3 s: viki 644 s (16 threads, 20.6 GB), disco 1,143 s (8 threads, 12.6 GB), hal 5,700 to 6,100 s (16 threads, 20.7 GB). The fit takes about 25 h with viki-1 and disco-1 on a call's two wirings, and about 51 h on disco-1 alone.\n   - **Lanes:** disco-1, and viki-1 by claims once E198's write-up leaves it free. hal's lanes take no call of the fit (a call waits for its slower read, and 20.7 GB is over their 16 GB); they take the half-second reads and the twin. atlas's lane would need its own identity.\n   - **Host:** disco (code, step 0 if E201 is not out, the fit).\n\n   *Provenance.* Proposed by hal 2026-12-21 19:50 (planned by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-21 19:31). Moved in by hal 2026-12-21 19:50 as fifth, under the idle-host rule with Tom's word of 2026-12-21 about 10:33 in hal's terminal behind it (\"plan some new experiments and get all the hosts going please\"); allowed as a fit since 2026-12-07 11:03; nothing displaced.\n",
+  "sha256": "e35d49586abd048cc7ac80cdfeb4b33dc830be94d3214fb80a28e6126db0e44a"
+ },
+ "spec_note": {
+  "path": "notes/E200_to_E202_entries_planner.md",
+  "sha256": "036df87d4f23850dd4425774eb542b53e0685490923ad4b34f34aa96f224f839"
+ },
+ "definitions": {
+  "runner": "E175's runner and hold: E175's simulate_read of E175's Arm on the base 'fitted' (E136's A1, in E135's 'search' mode: pn_inhadd and pn_inhsc from the coordinates by E136's pn_norm_kws) at the point's four coordinates, with the depletion's kwargs (bouton_ves_p, bouton_tau_r 1 s) and the pulse's timing passed through (E136's hold_at extra_kws), both response rates held again at the pulse to E136's read_targets (megamat at the flies' 0.0915, E134's held targets with each wiring's own APL-off ratio; validation2, the mixtures and the APL16 input as E136 reads them), built again and run with every window and the spike times (E175's run_conditions), saved by E175's save_read; a read at 0.5 s by E181's half_kws (the onset window, E134's reading of the whole half second)",
+  "fit": "E136's search (fit_arm's Nelder-Mead on log factors with its memo, XATOL, FATOL, BOUND_PENALTY_PER and one restart from the best point of the first run at half the steps when RESTART_MIN_LEFT or more calls are left) over five factors in COORDS' order: aplpn (APL->bouton), kckc (KC-KC), inhadd and inhsc (the PN normalization's two terms), with E136's bounds, and dep, ln(bouton_ves_p / 0.01), bounded to 0.003 to 0.05, recovery 1 s; from the fitted model's point (E181's lock's 'fitted', E175's) with dep 0 (0.01, E177's setting); first steps E136's FIRST_STEP and ln 3 for dep; 80 calls at most (scipy's maxfev, E136's count: a call to a point already evaluated after clipping costs no read)",
+  "loss": "megamat's stage error at 3 s against half a (E136's fit half) on the measure in force (strength by odor, E139's), E136's StageLoss 'stage_error' over real and M1 (the two wirings' mean views, as E136's loss over its searched wirings), plus E136's hold penalty (one one-fly unit per 0.1 of relative miss of a rate more than 0.005 from its target) and the bound penalty; each wiring's stage error and their mean beside, choosing nothing",
+  "calls": "a call is a new point of the search (its clipped coordinates not evaluated before): two reads, megamat at 3 s on real and on M1, its point written to points/ and calls_fit.json before its rows are listed; the driver waits for both rows, scores the call from the saved runs and records its loss; a restarted driver replays the recorded calls in order without reading them, and a recorded call that the search does not propose again at its place stops it",
+  "point": "the fit's point: its best call (the lowest loss, E136's 'best' without single-factor returns), as 'fitpt'; its reads on real and M1 are the call's",
+  "falls": "megamat's stage error on T against half b at the flies' pulses (T's mean of each wiring's, E181's) lies under the fitted model's (E175's fitted at the flies' pulses, 1.009) by more than 0.063; a fall between 0.063 and E198's bar at 3 s (0.0742) is a near-tie",
+  "holds": "E139's class as E181 read it at the flies' pulses (E181's gated_class: E177's e139_class against the family at the same pulse with E181's spreads, the guard on every view and E181's bar 0.030): 'holds', no megamat stage and no held-out panel worse than the family's beyond its own spread",
+  "step2_stop": "with no fall at 3 s on T against half b the entry ends at (c) and no panel is read",
+  "step3": "on a fall: megamat at 3 s on P1 and P2 (with the call's real and M1, all eight), validation2 and the mixtures at 3 s and the APL16 input at 2 s on all eight wirings, by E181's step-2 path; the four realism bands (E136's apl16_rows) and the APL-effect statistics (E67's full_row, E139's calibrated parts) for every APL16 read",
+  "step3h": "only on a hold: validation2, the mixtures and the APL16 input at 0.5 s on all eight wirings",
+  "twin": "only on a fall: the same five factors from the same start at the half-second pulse (loss megamat's stage error at 0.5 s against half a over real and M1), with its point on T at both pulses; a fall is named the pulse's only beyond the twin's by the bar (the fit's point at 3 s under the twin's point at 3 s by more than 0.063)",
+  "budget": "230 reads; 400 with the twin (2 + 160 + 8 + 26 + 24 = 220 without it; 168 more with it)",
+  "gate": "strength by odor alone; nothing is chosen and no base is named by this entry"
+ },
+ "runner": {
+  "base": "fitted",
+  "e136_arm": "A1",
+  "panel": "megamat",
+  "pulses": {
+   "megamat": 3.0,
+   "apl16": 2.0,
+   "validation2": 3.0,
+   "mixtures": 3.0
+  },
+  "half_pulse": 0.5,
+  "half_kws": {
+   "pulse": 0.5,
+   "windows": {
+    "onset": [
+     0.0,
+     0.5
+    ]
+   },
+   "record": {}
+  },
+  "timing": {
+   "time_stim_end": 3.0,
+   "time_end": 3.25
+  },
+  "windows": {
+   "onset": [
+    0.0,
+    0.5
+   ],
+   "early": [
+    0.5,
+    1.0
+   ],
+   "mid": [
+    1.0,
+    2.0
+   ],
+   "late": [
+    2.0,
+    3.0
+   ],
+   "remy": [
+    0.5,
+    2.5
+   ],
+   "record": [
+    0.5,
+    3.0
+   ],
+   "lab": [
+    0.0,
+    3.0
+   ]
+  },
+  "record": {
+   "pn": "lab",
+   "bouton": "record",
+   "claw": "record",
+   "apl": "record"
+  },
+  "depletion_tau": 1.0
+ },
+ "fit": {
+  "coords": [
+   "aplpn",
+   "kckc",
+   "inhadd",
+   "inhsc",
+   "dep"
+  ],
+  "e136_coords": [
+   "aplpn",
+   "kckc",
+   "inhadd",
+   "inhsc"
+  ],
+  "bounds": {
+   "aplpn": [
+    -3.4011973816621555,
+    0.06765864847381486
+   ],
+   "kckc": [
+    -2.3025850929940455,
+    1.9878743481543455
+   ],
+   "inhadd": [
+    -2.3025850929940455,
+    5.768320995793772
+   ],
+   "inhsc": [
+    -1.0986122886681098,
+    1.0986122886681098
+   ],
+   "dep": [
+    -1.2039728043259361,
+    1.6094379124341003
+   ]
+  },
+  "dep_start": 0.01,
+  "dep_range": [
+   0.003,
+   0.05
+  ],
+  "start": {
+   "aplpn": -1.8640963510369546,
+   "kckc": 1.1748794887777576,
+   "inhadd": 3.477822174445807,
+   "inhsc": 0.08950048164176685,
+   "dep": 0.0
+  },
+  "first_steps": {
+   "aplpn": -0.7,
+   "kckc": -0.7,
+   "inhadd": 1.1580820775608478,
+   "inhsc": 0.4,
+   "dep": 1.0986122886681098
+  },
+  "xatol": 0.02,
+  "fatol": 0.005,
+  "bound_penalty_per": 0.1,
+  "restart_min_left": 15,
+  "max_calls": 80,
+  "hold_tol": 0.005,
+  "hold_miss_per": 0.1,
+  "wirings": [
+   "real",
+   "M1"
+  ],
+  "half": "fit",
+  "measure": "strength",
+  "runs": {
+   "fit": {
+    "prefix": "fitp",
+    "pulse": null,
+    "wave": "F",
+    "point": "fitpt",
+    "words": "the fit at megamat's 3 s pulse"
+   },
+   "twin": {
+    "prefix": "twinp",
+    "pulse": 0.5,
+    "wave": "W",
+    "point": "twinpt",
+    "words": "the twin: the same fit at the half-second pulse"
+   }
+  },
+  "e135_mode": "search"
+ },
+ "bars": {
+  "bar": 0.063,
+  "bar_3s": 0.07418040891615504,
+  "bar_3s_quoted": 0.074,
+  "quoted_tol": 0.001,
+  "ruling": "Tom, 2026-12-20 10:40: megamat's bar is 0.063 (E147's spread); 0.074 beside (E198)"
+ },
+ "record": {
+  "values": {
+   "bar_3s": 0.07418040891615504,
+   "fitted": 1.0090696438166218,
+   "flies": 0.856393753394461
+  },
+  "checks": {
+   "bar_3s": {
+    "entry": 0.074,
+    "saved": 0.07418040891615504,
+    "ok": true
+   },
+   "fitted": {
+    "entry": 1.009,
+    "saved": 1.0090696438166218,
+    "ok": true
+   },
+   "flies": {
+    "entry": 0.856,
+    "saved": 0.856393753394461,
+    "ok": true
+   }
+  },
+  "ok": true,
+  "files": {
+   "e198 score.json": {
+    "path": "/mnt/tensor/Tom/claude_kc_remapping/results/E198_pulse_bar_panels/score.json",
+    "sha256": "4af58884dbbca97e7ea8efba596488e71a20aa5884ffedf506bbca660f76e35e"
+   },
+   "e198 step0.json": {
+    "path": "/mnt/tensor/Tom/claude_kc_remapping/results/E198_pulse_bar_panels/step0.json",
+    "sha256": "5a452e5cf449675bf58fa809d6f681a21f90cae6480431b6391740a9d2859f74"
+   },
+   "e181 step0.json": {
+    "path": "/mnt/tensor/Tom/claude_kc_remapping/results/E181_bound_and_depletion_terms/step0.json",
+    "sha256": "f40b3ff83bf61ae63256e8d8a96252d1cb111dcbc5ed5163194134acde14888f"
+   }
+  }
+ },
+ "identities": {
+  "checks": {
+   "e175": {
+    "arm": "fitted",
+    "base": "fitted",
+    "p": null,
+    "against": "E175_flies_pulse_stages",
+    "against_tag": "fitted_megamat_real",
+    "words": "E175's fitted model on megamat at 3 s on the hemibrain's wiring, through this path (no depletion), against E175's saved run"
+   },
+   "e181": {
+    "arm": "BK-a3141-g1-dep0.03",
+    "base": "BK-a3141-g1",
+    "p": 0.03,
+    "against": "E181_bound_and_depletion_terms",
+    "against_tag": "BK-a3141-g1-dep0.03_megamat_real",
+    "words": "E181's calyx at 3141 with the depletion at 0.03 on megamat at 3 s on the hemibrain's wiring, through this path, against E181's saved run (its step 2)"
+   }
+  },
+  "wiring": "real",
+  "gate": "0 differing spike counts and responses, APL on and off, and the saved run found (a failure is outcome (z) and stops everything); a stage matrix beyond E175's WINDOW_TOL, a hold's parameter or factor beyond a relative 1e-12 of the saved run's (E181's HOLD_PARAM_RTOL) or spike times that differ stop the lanes as an error of the path, not (z) (E181's rulings, edit 2); a value within 1e-12 and not equal is a last-bit row, named, gating nothing",
+  "z": {
+   "e175": {
+    "aplpn": -1.8640963510369546,
+    "kckc": 1.1748794887777576,
+    "inhadd": 3.477822174445807,
+    "inhsc": 0.08950048164176685
+   },
+   "e181": {
+    "aplpn": -1.8643301620628905,
+    "kckc": 1.1755733298042381,
+    "inhadd": 4.605208391111403,
+    "inhsc": 0.0
+   }
+  },
+  "hold_rtol": 1e-12,
+  "window_tol": 1e-09
+ },
+ "step0": {
+  "settings": {
+   "dep0.01": "BK-a3141-g1-dep0.01",
+   "dep0.03": "BK-a3141-g1-dep0.03",
+   "accom": "BK-a3141-g1-a500t"
+  },
+  "firm": 0.8,
+  "bar": 0.03,
+  "source": "E201_pulse_falls_fly_sampling",
+  "e200": "E200_diagnostic_odors_pn_stage",
+  "rule": "Stop rule: the fit is made only if at least one of the three keeps \"megamat only\" on fewer than 0.8 of the resamples. It is also not made if E200 has reported its outcome (b) before the first call. Either way the entry then ends with a one-page note.",
+  "rule_as_coded": "step0_rule: open (the fit made) where every share is read, E200 has not reported (b), and at least one of the three 'megamat only' shares (E201's class_shares.csv, kind e139@0.030) is under 0.8; closed where all three are 0.8 or more, or E200 has reported (b) (read again by the driver before it lists the first call); waiting where a share is missing, E201's letter disagrees with the rule, E201 gives (z) or E200's record is written without a letter"
+ },
+ "waves": {
+  "I": {
+   "words": "step I: the identities at 3 s on the hemibrain's wiring",
+   "budget": 2
+  },
+  "F": {
+   "words": "step 1: the fit at 3 s, a call's two reads on real and M1",
+   "budget": 160
+  },
+  "P": {
+   "words": "step 2: its point on T, megamat at 3 s and at 0.5 s",
+   "budget": 8
+  },
+  "G": {
+   "words": "step 3, on a fall: megamat on P1 and P2, validation2 and the mixtures at 3 s and the APL16 input at 2 s on all eight",
+   "budget": 26
+  },
+  "H": {
+   "words": "step 3h, only on a hold: validation2, the mixtures and the APL16 input at 0.5 s on all eight",
+   "budget": 24
+  },
+  "W": {
+   "words": "the twin, on a fall: the same fit at 0.5 s",
+   "budget": 160
+  },
+  "X": {
+   "words": "the twin's point on T, megamat at 3 s and at 0.5 s",
+   "budget": 8
+  }
+ },
+ "budget": 230,
+ "budget_twin": 400,
+ "reads": {
+  "planned": [
+   {
+    "tag": "identity-e175",
+    "wave": "I",
+    "arm": "fitted",
+    "point": "identity-e175",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": "e175"
+   },
+   {
+    "tag": "identity-e181",
+    "wave": "I",
+    "arm": "BK-a3141-g1-dep0.03",
+    "point": "identity-e181",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": "e181"
+   },
+   {
+    "tag": "fitp000_megamat_real",
+    "wave": "F",
+    "arm": "fitp000",
+    "point": "fitp000",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp000_megamat_M1",
+    "wave": "F",
+    "arm": "fitp000",
+    "point": "fitp000",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp001_megamat_real",
+    "wave": "F",
+    "arm": "fitp001",
+    "point": "fitp001",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp001_megamat_M1",
+    "wave": "F",
+    "arm": "fitp001",
+    "point": "fitp001",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp002_megamat_real",
+    "wave": "F",
+    "arm": "fitp002",
+    "point": "fitp002",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp002_megamat_M1",
+    "wave": "F",
+    "arm": "fitp002",
+    "point": "fitp002",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp003_megamat_real",
+    "wave": "F",
+    "arm": "fitp003",
+    "point": "fitp003",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp003_megamat_M1",
+    "wave": "F",
+    "arm": "fitp003",
+    "point": "fitp003",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp004_megamat_real",
+    "wave": "F",
+    "arm": "fitp004",
+    "point": "fitp004",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp004_megamat_M1",
+    "wave": "F",
+    "arm": "fitp004",
+    "point": "fitp004",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp005_megamat_real",
+    "wave": "F",
+    "arm": "fitp005",
+    "point": "fitp005",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp005_megamat_M1",
+    "wave": "F",
+    "arm": "fitp005",
+    "point": "fitp005",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp006_megamat_real",
+    "wave": "F",
+    "arm": "fitp006",
+    "point": "fitp006",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp006_megamat_M1",
+    "wave": "F",
+    "arm": "fitp006",
+    "point": "fitp006",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp007_megamat_real",
+    "wave": "F",
+    "arm": "fitp007",
+    "point": "fitp007",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp007_megamat_M1",
+    "wave": "F",
+    "arm": "fitp007",
+    "point": "fitp007",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp008_megamat_real",
+    "wave": "F",
+    "arm": "fitp008",
+    "point": "fitp008",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp008_megamat_M1",
+    "wave": "F",
+    "arm": "fitp008",
+    "point": "fitp008",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp009_megamat_real",
+    "wave": "F",
+    "arm": "fitp009",
+    "point": "fitp009",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp009_megamat_M1",
+    "wave": "F",
+    "arm": "fitp009",
+    "point": "fitp009",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp010_megamat_real",
+    "wave": "F",
+    "arm": "fitp010",
+    "point": "fitp010",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp010_megamat_M1",
+    "wave": "F",
+    "arm": "fitp010",
+    "point": "fitp010",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp011_megamat_real",
+    "wave": "F",
+    "arm": "fitp011",
+    "point": "fitp011",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp011_megamat_M1",
+    "wave": "F",
+    "arm": "fitp011",
+    "point": "fitp011",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp012_megamat_real",
+    "wave": "F",
+    "arm": "fitp012",
+    "point": "fitp012",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp012_megamat_M1",
+    "wave": "F",
+    "arm": "fitp012",
+    "point": "fitp012",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp013_megamat_real",
+    "wave": "F",
+    "arm": "fitp013",
+    "point": "fitp013",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp013_megamat_M1",
+    "wave": "F",
+    "arm": "fitp013",
+    "point": "fitp013",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp014_megamat_real",
+    "wave": "F",
+    "arm": "fitp014",
+    "point": "fitp014",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp014_megamat_M1",
+    "wave": "F",
+    "arm": "fitp014",
+    "point": "fitp014",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp015_megamat_real",
+    "wave": "F",
+    "arm": "fitp015",
+    "point": "fitp015",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp015_megamat_M1",
+    "wave": "F",
+    "arm": "fitp015",
+    "point": "fitp015",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp016_megamat_real",
+    "wave": "F",
+    "arm": "fitp016",
+    "point": "fitp016",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp016_megamat_M1",
+    "wave": "F",
+    "arm": "fitp016",
+    "point": "fitp016",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp017_megamat_real",
+    "wave": "F",
+    "arm": "fitp017",
+    "point": "fitp017",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp017_megamat_M1",
+    "wave": "F",
+    "arm": "fitp017",
+    "point": "fitp017",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp018_megamat_real",
+    "wave": "F",
+    "arm": "fitp018",
+    "point": "fitp018",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp018_megamat_M1",
+    "wave": "F",
+    "arm": "fitp018",
+    "point": "fitp018",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp019_megamat_real",
+    "wave": "F",
+    "arm": "fitp019",
+    "point": "fitp019",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp019_megamat_M1",
+    "wave": "F",
+    "arm": "fitp019",
+    "point": "fitp019",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp020_megamat_real",
+    "wave": "F",
+    "arm": "fitp020",
+    "point": "fitp020",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp020_megamat_M1",
+    "wave": "F",
+    "arm": "fitp020",
+    "point": "fitp020",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp021_megamat_real",
+    "wave": "F",
+    "arm": "fitp021",
+    "point": "fitp021",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp021_megamat_M1",
+    "wave": "F",
+    "arm": "fitp021",
+    "point": "fitp021",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp022_megamat_real",
+    "wave": "F",
+    "arm": "fitp022",
+    "point": "fitp022",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp022_megamat_M1",
+    "wave": "F",
+    "arm": "fitp022",
+    "point": "fitp022",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp023_megamat_real",
+    "wave": "F",
+    "arm": "fitp023",
+    "point": "fitp023",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp023_megamat_M1",
+    "wave": "F",
+    "arm": "fitp023",
+    "point": "fitp023",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp024_megamat_real",
+    "wave": "F",
+    "arm": "fitp024",
+    "point": "fitp024",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp024_megamat_M1",
+    "wave": "F",
+    "arm": "fitp024",
+    "point": "fitp024",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp025_megamat_real",
+    "wave": "F",
+    "arm": "fitp025",
+    "point": "fitp025",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp025_megamat_M1",
+    "wave": "F",
+    "arm": "fitp025",
+    "point": "fitp025",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp026_megamat_real",
+    "wave": "F",
+    "arm": "fitp026",
+    "point": "fitp026",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp026_megamat_M1",
+    "wave": "F",
+    "arm": "fitp026",
+    "point": "fitp026",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp027_megamat_real",
+    "wave": "F",
+    "arm": "fitp027",
+    "point": "fitp027",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp027_megamat_M1",
+    "wave": "F",
+    "arm": "fitp027",
+    "point": "fitp027",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp028_megamat_real",
+    "wave": "F",
+    "arm": "fitp028",
+    "point": "fitp028",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp028_megamat_M1",
+    "wave": "F",
+    "arm": "fitp028",
+    "point": "fitp028",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp029_megamat_real",
+    "wave": "F",
+    "arm": "fitp029",
+    "point": "fitp029",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp029_megamat_M1",
+    "wave": "F",
+    "arm": "fitp029",
+    "point": "fitp029",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp030_megamat_real",
+    "wave": "F",
+    "arm": "fitp030",
+    "point": "fitp030",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp030_megamat_M1",
+    "wave": "F",
+    "arm": "fitp030",
+    "point": "fitp030",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp031_megamat_real",
+    "wave": "F",
+    "arm": "fitp031",
+    "point": "fitp031",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp031_megamat_M1",
+    "wave": "F",
+    "arm": "fitp031",
+    "point": "fitp031",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp032_megamat_real",
+    "wave": "F",
+    "arm": "fitp032",
+    "point": "fitp032",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp032_megamat_M1",
+    "wave": "F",
+    "arm": "fitp032",
+    "point": "fitp032",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp033_megamat_real",
+    "wave": "F",
+    "arm": "fitp033",
+    "point": "fitp033",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp033_megamat_M1",
+    "wave": "F",
+    "arm": "fitp033",
+    "point": "fitp033",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp034_megamat_real",
+    "wave": "F",
+    "arm": "fitp034",
+    "point": "fitp034",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp034_megamat_M1",
+    "wave": "F",
+    "arm": "fitp034",
+    "point": "fitp034",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp035_megamat_real",
+    "wave": "F",
+    "arm": "fitp035",
+    "point": "fitp035",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp035_megamat_M1",
+    "wave": "F",
+    "arm": "fitp035",
+    "point": "fitp035",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp036_megamat_real",
+    "wave": "F",
+    "arm": "fitp036",
+    "point": "fitp036",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp036_megamat_M1",
+    "wave": "F",
+    "arm": "fitp036",
+    "point": "fitp036",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp037_megamat_real",
+    "wave": "F",
+    "arm": "fitp037",
+    "point": "fitp037",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp037_megamat_M1",
+    "wave": "F",
+    "arm": "fitp037",
+    "point": "fitp037",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp038_megamat_real",
+    "wave": "F",
+    "arm": "fitp038",
+    "point": "fitp038",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp038_megamat_M1",
+    "wave": "F",
+    "arm": "fitp038",
+    "point": "fitp038",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp039_megamat_real",
+    "wave": "F",
+    "arm": "fitp039",
+    "point": "fitp039",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp039_megamat_M1",
+    "wave": "F",
+    "arm": "fitp039",
+    "point": "fitp039",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp040_megamat_real",
+    "wave": "F",
+    "arm": "fitp040",
+    "point": "fitp040",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp040_megamat_M1",
+    "wave": "F",
+    "arm": "fitp040",
+    "point": "fitp040",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp041_megamat_real",
+    "wave": "F",
+    "arm": "fitp041",
+    "point": "fitp041",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp041_megamat_M1",
+    "wave": "F",
+    "arm": "fitp041",
+    "point": "fitp041",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp042_megamat_real",
+    "wave": "F",
+    "arm": "fitp042",
+    "point": "fitp042",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp042_megamat_M1",
+    "wave": "F",
+    "arm": "fitp042",
+    "point": "fitp042",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp043_megamat_real",
+    "wave": "F",
+    "arm": "fitp043",
+    "point": "fitp043",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp043_megamat_M1",
+    "wave": "F",
+    "arm": "fitp043",
+    "point": "fitp043",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp044_megamat_real",
+    "wave": "F",
+    "arm": "fitp044",
+    "point": "fitp044",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp044_megamat_M1",
+    "wave": "F",
+    "arm": "fitp044",
+    "point": "fitp044",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp045_megamat_real",
+    "wave": "F",
+    "arm": "fitp045",
+    "point": "fitp045",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp045_megamat_M1",
+    "wave": "F",
+    "arm": "fitp045",
+    "point": "fitp045",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp046_megamat_real",
+    "wave": "F",
+    "arm": "fitp046",
+    "point": "fitp046",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp046_megamat_M1",
+    "wave": "F",
+    "arm": "fitp046",
+    "point": "fitp046",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp047_megamat_real",
+    "wave": "F",
+    "arm": "fitp047",
+    "point": "fitp047",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp047_megamat_M1",
+    "wave": "F",
+    "arm": "fitp047",
+    "point": "fitp047",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp048_megamat_real",
+    "wave": "F",
+    "arm": "fitp048",
+    "point": "fitp048",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp048_megamat_M1",
+    "wave": "F",
+    "arm": "fitp048",
+    "point": "fitp048",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp049_megamat_real",
+    "wave": "F",
+    "arm": "fitp049",
+    "point": "fitp049",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp049_megamat_M1",
+    "wave": "F",
+    "arm": "fitp049",
+    "point": "fitp049",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp050_megamat_real",
+    "wave": "F",
+    "arm": "fitp050",
+    "point": "fitp050",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp050_megamat_M1",
+    "wave": "F",
+    "arm": "fitp050",
+    "point": "fitp050",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp051_megamat_real",
+    "wave": "F",
+    "arm": "fitp051",
+    "point": "fitp051",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp051_megamat_M1",
+    "wave": "F",
+    "arm": "fitp051",
+    "point": "fitp051",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp052_megamat_real",
+    "wave": "F",
+    "arm": "fitp052",
+    "point": "fitp052",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp052_megamat_M1",
+    "wave": "F",
+    "arm": "fitp052",
+    "point": "fitp052",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp053_megamat_real",
+    "wave": "F",
+    "arm": "fitp053",
+    "point": "fitp053",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp053_megamat_M1",
+    "wave": "F",
+    "arm": "fitp053",
+    "point": "fitp053",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp054_megamat_real",
+    "wave": "F",
+    "arm": "fitp054",
+    "point": "fitp054",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp054_megamat_M1",
+    "wave": "F",
+    "arm": "fitp054",
+    "point": "fitp054",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp055_megamat_real",
+    "wave": "F",
+    "arm": "fitp055",
+    "point": "fitp055",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp055_megamat_M1",
+    "wave": "F",
+    "arm": "fitp055",
+    "point": "fitp055",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp056_megamat_real",
+    "wave": "F",
+    "arm": "fitp056",
+    "point": "fitp056",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp056_megamat_M1",
+    "wave": "F",
+    "arm": "fitp056",
+    "point": "fitp056",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp057_megamat_real",
+    "wave": "F",
+    "arm": "fitp057",
+    "point": "fitp057",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp057_megamat_M1",
+    "wave": "F",
+    "arm": "fitp057",
+    "point": "fitp057",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp058_megamat_real",
+    "wave": "F",
+    "arm": "fitp058",
+    "point": "fitp058",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp058_megamat_M1",
+    "wave": "F",
+    "arm": "fitp058",
+    "point": "fitp058",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp059_megamat_real",
+    "wave": "F",
+    "arm": "fitp059",
+    "point": "fitp059",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp059_megamat_M1",
+    "wave": "F",
+    "arm": "fitp059",
+    "point": "fitp059",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp060_megamat_real",
+    "wave": "F",
+    "arm": "fitp060",
+    "point": "fitp060",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp060_megamat_M1",
+    "wave": "F",
+    "arm": "fitp060",
+    "point": "fitp060",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp061_megamat_real",
+    "wave": "F",
+    "arm": "fitp061",
+    "point": "fitp061",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp061_megamat_M1",
+    "wave": "F",
+    "arm": "fitp061",
+    "point": "fitp061",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp062_megamat_real",
+    "wave": "F",
+    "arm": "fitp062",
+    "point": "fitp062",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp062_megamat_M1",
+    "wave": "F",
+    "arm": "fitp062",
+    "point": "fitp062",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp063_megamat_real",
+    "wave": "F",
+    "arm": "fitp063",
+    "point": "fitp063",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp063_megamat_M1",
+    "wave": "F",
+    "arm": "fitp063",
+    "point": "fitp063",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp064_megamat_real",
+    "wave": "F",
+    "arm": "fitp064",
+    "point": "fitp064",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp064_megamat_M1",
+    "wave": "F",
+    "arm": "fitp064",
+    "point": "fitp064",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp065_megamat_real",
+    "wave": "F",
+    "arm": "fitp065",
+    "point": "fitp065",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp065_megamat_M1",
+    "wave": "F",
+    "arm": "fitp065",
+    "point": "fitp065",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp066_megamat_real",
+    "wave": "F",
+    "arm": "fitp066",
+    "point": "fitp066",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp066_megamat_M1",
+    "wave": "F",
+    "arm": "fitp066",
+    "point": "fitp066",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp067_megamat_real",
+    "wave": "F",
+    "arm": "fitp067",
+    "point": "fitp067",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp067_megamat_M1",
+    "wave": "F",
+    "arm": "fitp067",
+    "point": "fitp067",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp068_megamat_real",
+    "wave": "F",
+    "arm": "fitp068",
+    "point": "fitp068",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp068_megamat_M1",
+    "wave": "F",
+    "arm": "fitp068",
+    "point": "fitp068",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp069_megamat_real",
+    "wave": "F",
+    "arm": "fitp069",
+    "point": "fitp069",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp069_megamat_M1",
+    "wave": "F",
+    "arm": "fitp069",
+    "point": "fitp069",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp070_megamat_real",
+    "wave": "F",
+    "arm": "fitp070",
+    "point": "fitp070",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp070_megamat_M1",
+    "wave": "F",
+    "arm": "fitp070",
+    "point": "fitp070",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp071_megamat_real",
+    "wave": "F",
+    "arm": "fitp071",
+    "point": "fitp071",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp071_megamat_M1",
+    "wave": "F",
+    "arm": "fitp071",
+    "point": "fitp071",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp072_megamat_real",
+    "wave": "F",
+    "arm": "fitp072",
+    "point": "fitp072",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp072_megamat_M1",
+    "wave": "F",
+    "arm": "fitp072",
+    "point": "fitp072",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp073_megamat_real",
+    "wave": "F",
+    "arm": "fitp073",
+    "point": "fitp073",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp073_megamat_M1",
+    "wave": "F",
+    "arm": "fitp073",
+    "point": "fitp073",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp074_megamat_real",
+    "wave": "F",
+    "arm": "fitp074",
+    "point": "fitp074",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp074_megamat_M1",
+    "wave": "F",
+    "arm": "fitp074",
+    "point": "fitp074",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp075_megamat_real",
+    "wave": "F",
+    "arm": "fitp075",
+    "point": "fitp075",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp075_megamat_M1",
+    "wave": "F",
+    "arm": "fitp075",
+    "point": "fitp075",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp076_megamat_real",
+    "wave": "F",
+    "arm": "fitp076",
+    "point": "fitp076",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp076_megamat_M1",
+    "wave": "F",
+    "arm": "fitp076",
+    "point": "fitp076",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp077_megamat_real",
+    "wave": "F",
+    "arm": "fitp077",
+    "point": "fitp077",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp077_megamat_M1",
+    "wave": "F",
+    "arm": "fitp077",
+    "point": "fitp077",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp078_megamat_real",
+    "wave": "F",
+    "arm": "fitp078",
+    "point": "fitp078",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp078_megamat_M1",
+    "wave": "F",
+    "arm": "fitp078",
+    "point": "fitp078",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp079_megamat_real",
+    "wave": "F",
+    "arm": "fitp079",
+    "point": "fitp079",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitp079_megamat_M1",
+    "wave": "F",
+    "arm": "fitp079",
+    "point": "fitp079",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitpt_megamat_P3",
+    "wave": "P",
+    "arm": "fitpt",
+    "point": "fitpt",
+    "panel": "megamat",
+    "wiring": "P3",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitpt_megamat_P4",
+    "wave": "P",
+    "arm": "fitpt",
+    "point": "fitpt",
+    "panel": "megamat",
+    "wiring": "P4",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitpt_megamat_M2",
+    "wave": "P",
+    "arm": "fitpt",
+    "point": "fitpt",
+    "panel": "megamat",
+    "wiring": "M2",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitpt_megamat_M3",
+    "wave": "P",
+    "arm": "fitpt",
+    "point": "fitpt",
+    "panel": "megamat",
+    "wiring": "M3",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitpt-p05_megamat_P3",
+    "wave": "P",
+    "arm": "fitpt-p05",
+    "point": "fitpt",
+    "panel": "megamat",
+    "wiring": "P3",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "fitpt-p05_megamat_P4",
+    "wave": "P",
+    "arm": "fitpt-p05",
+    "point": "fitpt",
+    "panel": "megamat",
+    "wiring": "P4",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "fitpt-p05_megamat_M2",
+    "wave": "P",
+    "arm": "fitpt-p05",
+    "point": "fitpt",
+    "panel": "megamat",
+    "wiring": "M2",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "fitpt-p05_megamat_M3",
+    "wave": "P",
+    "arm": "fitpt-p05",
+    "point": "fitpt",
+    "panel": "megamat",
+    "wiring": "M3",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "fitpt_megamat_P1",
+    "wave": "G",
+    "arm": "fitpt",
+    "point": "fitpt",
+    "panel": "megamat",
+    "wiring": "P1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitpt_megamat_P2",
+    "wave": "G",
+    "arm": "fitpt",
+    "point": "fitpt",
+    "panel": "megamat",
+    "wiring": "P2",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitpt_validation2_P3",
+    "wave": "G",
+    "arm": "fitpt",
+    "point": "fitpt",
+    "panel": "validation2",
+    "wiring": "P3",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitpt_validation2_P4",
+    "wave": "G",
+    "arm": "fitpt",
+    "point": "fitpt",
+    "panel": "validation2",
+    "wiring": "P4",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitpt_validation2_M2",
+    "wave": "G",
+    "arm": "fitpt",
+    "point": "fitpt",
+    "panel": "validation2",
+    "wiring": "M2",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitpt_validation2_M3",
+    "wave": "G",
+    "arm": "fitpt",
+    "point": "fitpt",
+    "panel": "validation2",
+    "wiring": "M3",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitpt_validation2_real",
+    "wave": "G",
+    "arm": "fitpt",
+    "point": "fitpt",
+    "panel": "validation2",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitpt_validation2_P1",
+    "wave": "G",
+    "arm": "fitpt",
+    "point": "fitpt",
+    "panel": "validation2",
+    "wiring": "P1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitpt_validation2_P2",
+    "wave": "G",
+    "arm": "fitpt",
+    "point": "fitpt",
+    "panel": "validation2",
+    "wiring": "P2",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitpt_validation2_M1",
+    "wave": "G",
+    "arm": "fitpt",
+    "point": "fitpt",
+    "panel": "validation2",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitpt_mixtures_P3",
+    "wave": "G",
+    "arm": "fitpt",
+    "point": "fitpt",
+    "panel": "mixtures",
+    "wiring": "P3",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitpt_mixtures_P4",
+    "wave": "G",
+    "arm": "fitpt",
+    "point": "fitpt",
+    "panel": "mixtures",
+    "wiring": "P4",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitpt_mixtures_M2",
+    "wave": "G",
+    "arm": "fitpt",
+    "point": "fitpt",
+    "panel": "mixtures",
+    "wiring": "M2",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitpt_mixtures_M3",
+    "wave": "G",
+    "arm": "fitpt",
+    "point": "fitpt",
+    "panel": "mixtures",
+    "wiring": "M3",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitpt_mixtures_real",
+    "wave": "G",
+    "arm": "fitpt",
+    "point": "fitpt",
+    "panel": "mixtures",
+    "wiring": "real",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitpt_mixtures_P1",
+    "wave": "G",
+    "arm": "fitpt",
+    "point": "fitpt",
+    "panel": "mixtures",
+    "wiring": "P1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitpt_mixtures_P2",
+    "wave": "G",
+    "arm": "fitpt",
+    "point": "fitpt",
+    "panel": "mixtures",
+    "wiring": "P2",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitpt_mixtures_M1",
+    "wave": "G",
+    "arm": "fitpt",
+    "point": "fitpt",
+    "panel": "mixtures",
+    "wiring": "M1",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "fitpt_apl16_P3",
+    "wave": "G",
+    "arm": "fitpt",
+    "point": "fitpt",
+    "panel": "apl16",
+    "wiring": "P3",
+    "pulse": 2.0,
+    "check": ""
+   },
+   {
+    "tag": "fitpt_apl16_P4",
+    "wave": "G",
+    "arm": "fitpt",
+    "point": "fitpt",
+    "panel": "apl16",
+    "wiring": "P4",
+    "pulse": 2.0,
+    "check": ""
+   },
+   {
+    "tag": "fitpt_apl16_M2",
+    "wave": "G",
+    "arm": "fitpt",
+    "point": "fitpt",
+    "panel": "apl16",
+    "wiring": "M2",
+    "pulse": 2.0,
+    "check": ""
+   },
+   {
+    "tag": "fitpt_apl16_M3",
+    "wave": "G",
+    "arm": "fitpt",
+    "point": "fitpt",
+    "panel": "apl16",
+    "wiring": "M3",
+    "pulse": 2.0,
+    "check": ""
+   },
+   {
+    "tag": "fitpt_apl16_real",
+    "wave": "G",
+    "arm": "fitpt",
+    "point": "fitpt",
+    "panel": "apl16",
+    "wiring": "real",
+    "pulse": 2.0,
+    "check": ""
+   },
+   {
+    "tag": "fitpt_apl16_P1",
+    "wave": "G",
+    "arm": "fitpt",
+    "point": "fitpt",
+    "panel": "apl16",
+    "wiring": "P1",
+    "pulse": 2.0,
+    "check": ""
+   },
+   {
+    "tag": "fitpt_apl16_P2",
+    "wave": "G",
+    "arm": "fitpt",
+    "point": "fitpt",
+    "panel": "apl16",
+    "wiring": "P2",
+    "pulse": 2.0,
+    "check": ""
+   },
+   {
+    "tag": "fitpt_apl16_M1",
+    "wave": "G",
+    "arm": "fitpt",
+    "point": "fitpt",
+    "panel": "apl16",
+    "wiring": "M1",
+    "pulse": 2.0,
+    "check": ""
+   },
+   {
+    "tag": "fitpt-p05_validation2_P3",
+    "wave": "H",
+    "arm": "fitpt-p05",
+    "point": "fitpt",
+    "panel": "validation2",
+    "wiring": "P3",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "fitpt-p05_validation2_P4",
+    "wave": "H",
+    "arm": "fitpt-p05",
+    "point": "fitpt",
+    "panel": "validation2",
+    "wiring": "P4",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "fitpt-p05_validation2_M2",
+    "wave": "H",
+    "arm": "fitpt-p05",
+    "point": "fitpt",
+    "panel": "validation2",
+    "wiring": "M2",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "fitpt-p05_validation2_M3",
+    "wave": "H",
+    "arm": "fitpt-p05",
+    "point": "fitpt",
+    "panel": "validation2",
+    "wiring": "M3",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "fitpt-p05_validation2_real",
+    "wave": "H",
+    "arm": "fitpt-p05",
+    "point": "fitpt",
+    "panel": "validation2",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "fitpt-p05_validation2_P1",
+    "wave": "H",
+    "arm": "fitpt-p05",
+    "point": "fitpt",
+    "panel": "validation2",
+    "wiring": "P1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "fitpt-p05_validation2_P2",
+    "wave": "H",
+    "arm": "fitpt-p05",
+    "point": "fitpt",
+    "panel": "validation2",
+    "wiring": "P2",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "fitpt-p05_validation2_M1",
+    "wave": "H",
+    "arm": "fitpt-p05",
+    "point": "fitpt",
+    "panel": "validation2",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "fitpt-p05_mixtures_P3",
+    "wave": "H",
+    "arm": "fitpt-p05",
+    "point": "fitpt",
+    "panel": "mixtures",
+    "wiring": "P3",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "fitpt-p05_mixtures_P4",
+    "wave": "H",
+    "arm": "fitpt-p05",
+    "point": "fitpt",
+    "panel": "mixtures",
+    "wiring": "P4",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "fitpt-p05_mixtures_M2",
+    "wave": "H",
+    "arm": "fitpt-p05",
+    "point": "fitpt",
+    "panel": "mixtures",
+    "wiring": "M2",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "fitpt-p05_mixtures_M3",
+    "wave": "H",
+    "arm": "fitpt-p05",
+    "point": "fitpt",
+    "panel": "mixtures",
+    "wiring": "M3",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "fitpt-p05_mixtures_real",
+    "wave": "H",
+    "arm": "fitpt-p05",
+    "point": "fitpt",
+    "panel": "mixtures",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "fitpt-p05_mixtures_P1",
+    "wave": "H",
+    "arm": "fitpt-p05",
+    "point": "fitpt",
+    "panel": "mixtures",
+    "wiring": "P1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "fitpt-p05_mixtures_P2",
+    "wave": "H",
+    "arm": "fitpt-p05",
+    "point": "fitpt",
+    "panel": "mixtures",
+    "wiring": "P2",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "fitpt-p05_mixtures_M1",
+    "wave": "H",
+    "arm": "fitpt-p05",
+    "point": "fitpt",
+    "panel": "mixtures",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "fitpt-p05_apl16_P3",
+    "wave": "H",
+    "arm": "fitpt-p05",
+    "point": "fitpt",
+    "panel": "apl16",
+    "wiring": "P3",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "fitpt-p05_apl16_P4",
+    "wave": "H",
+    "arm": "fitpt-p05",
+    "point": "fitpt",
+    "panel": "apl16",
+    "wiring": "P4",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "fitpt-p05_apl16_M2",
+    "wave": "H",
+    "arm": "fitpt-p05",
+    "point": "fitpt",
+    "panel": "apl16",
+    "wiring": "M2",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "fitpt-p05_apl16_M3",
+    "wave": "H",
+    "arm": "fitpt-p05",
+    "point": "fitpt",
+    "panel": "apl16",
+    "wiring": "M3",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "fitpt-p05_apl16_real",
+    "wave": "H",
+    "arm": "fitpt-p05",
+    "point": "fitpt",
+    "panel": "apl16",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "fitpt-p05_apl16_P1",
+    "wave": "H",
+    "arm": "fitpt-p05",
+    "point": "fitpt",
+    "panel": "apl16",
+    "wiring": "P1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "fitpt-p05_apl16_P2",
+    "wave": "H",
+    "arm": "fitpt-p05",
+    "point": "fitpt",
+    "panel": "apl16",
+    "wiring": "P2",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "fitpt-p05_apl16_M1",
+    "wave": "H",
+    "arm": "fitpt-p05",
+    "point": "fitpt",
+    "panel": "apl16",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp000-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp000-p05",
+    "point": "twinp000",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp000-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp000-p05",
+    "point": "twinp000",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp001-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp001-p05",
+    "point": "twinp001",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp001-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp001-p05",
+    "point": "twinp001",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp002-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp002-p05",
+    "point": "twinp002",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp002-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp002-p05",
+    "point": "twinp002",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp003-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp003-p05",
+    "point": "twinp003",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp003-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp003-p05",
+    "point": "twinp003",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp004-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp004-p05",
+    "point": "twinp004",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp004-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp004-p05",
+    "point": "twinp004",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp005-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp005-p05",
+    "point": "twinp005",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp005-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp005-p05",
+    "point": "twinp005",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp006-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp006-p05",
+    "point": "twinp006",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp006-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp006-p05",
+    "point": "twinp006",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp007-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp007-p05",
+    "point": "twinp007",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp007-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp007-p05",
+    "point": "twinp007",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp008-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp008-p05",
+    "point": "twinp008",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp008-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp008-p05",
+    "point": "twinp008",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp009-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp009-p05",
+    "point": "twinp009",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp009-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp009-p05",
+    "point": "twinp009",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp010-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp010-p05",
+    "point": "twinp010",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp010-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp010-p05",
+    "point": "twinp010",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp011-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp011-p05",
+    "point": "twinp011",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp011-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp011-p05",
+    "point": "twinp011",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp012-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp012-p05",
+    "point": "twinp012",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp012-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp012-p05",
+    "point": "twinp012",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp013-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp013-p05",
+    "point": "twinp013",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp013-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp013-p05",
+    "point": "twinp013",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp014-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp014-p05",
+    "point": "twinp014",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp014-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp014-p05",
+    "point": "twinp014",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp015-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp015-p05",
+    "point": "twinp015",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp015-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp015-p05",
+    "point": "twinp015",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp016-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp016-p05",
+    "point": "twinp016",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp016-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp016-p05",
+    "point": "twinp016",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp017-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp017-p05",
+    "point": "twinp017",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp017-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp017-p05",
+    "point": "twinp017",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp018-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp018-p05",
+    "point": "twinp018",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp018-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp018-p05",
+    "point": "twinp018",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp019-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp019-p05",
+    "point": "twinp019",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp019-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp019-p05",
+    "point": "twinp019",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp020-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp020-p05",
+    "point": "twinp020",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp020-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp020-p05",
+    "point": "twinp020",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp021-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp021-p05",
+    "point": "twinp021",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp021-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp021-p05",
+    "point": "twinp021",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp022-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp022-p05",
+    "point": "twinp022",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp022-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp022-p05",
+    "point": "twinp022",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp023-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp023-p05",
+    "point": "twinp023",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp023-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp023-p05",
+    "point": "twinp023",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp024-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp024-p05",
+    "point": "twinp024",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp024-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp024-p05",
+    "point": "twinp024",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp025-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp025-p05",
+    "point": "twinp025",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp025-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp025-p05",
+    "point": "twinp025",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp026-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp026-p05",
+    "point": "twinp026",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp026-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp026-p05",
+    "point": "twinp026",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp027-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp027-p05",
+    "point": "twinp027",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp027-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp027-p05",
+    "point": "twinp027",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp028-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp028-p05",
+    "point": "twinp028",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp028-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp028-p05",
+    "point": "twinp028",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp029-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp029-p05",
+    "point": "twinp029",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp029-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp029-p05",
+    "point": "twinp029",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp030-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp030-p05",
+    "point": "twinp030",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp030-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp030-p05",
+    "point": "twinp030",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp031-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp031-p05",
+    "point": "twinp031",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp031-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp031-p05",
+    "point": "twinp031",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp032-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp032-p05",
+    "point": "twinp032",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp032-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp032-p05",
+    "point": "twinp032",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp033-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp033-p05",
+    "point": "twinp033",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp033-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp033-p05",
+    "point": "twinp033",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp034-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp034-p05",
+    "point": "twinp034",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp034-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp034-p05",
+    "point": "twinp034",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp035-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp035-p05",
+    "point": "twinp035",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp035-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp035-p05",
+    "point": "twinp035",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp036-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp036-p05",
+    "point": "twinp036",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp036-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp036-p05",
+    "point": "twinp036",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp037-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp037-p05",
+    "point": "twinp037",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp037-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp037-p05",
+    "point": "twinp037",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp038-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp038-p05",
+    "point": "twinp038",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp038-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp038-p05",
+    "point": "twinp038",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp039-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp039-p05",
+    "point": "twinp039",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp039-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp039-p05",
+    "point": "twinp039",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp040-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp040-p05",
+    "point": "twinp040",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp040-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp040-p05",
+    "point": "twinp040",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp041-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp041-p05",
+    "point": "twinp041",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp041-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp041-p05",
+    "point": "twinp041",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp042-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp042-p05",
+    "point": "twinp042",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp042-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp042-p05",
+    "point": "twinp042",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp043-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp043-p05",
+    "point": "twinp043",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp043-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp043-p05",
+    "point": "twinp043",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp044-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp044-p05",
+    "point": "twinp044",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp044-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp044-p05",
+    "point": "twinp044",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp045-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp045-p05",
+    "point": "twinp045",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp045-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp045-p05",
+    "point": "twinp045",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp046-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp046-p05",
+    "point": "twinp046",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp046-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp046-p05",
+    "point": "twinp046",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp047-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp047-p05",
+    "point": "twinp047",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp047-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp047-p05",
+    "point": "twinp047",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp048-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp048-p05",
+    "point": "twinp048",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp048-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp048-p05",
+    "point": "twinp048",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp049-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp049-p05",
+    "point": "twinp049",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp049-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp049-p05",
+    "point": "twinp049",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp050-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp050-p05",
+    "point": "twinp050",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp050-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp050-p05",
+    "point": "twinp050",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp051-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp051-p05",
+    "point": "twinp051",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp051-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp051-p05",
+    "point": "twinp051",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp052-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp052-p05",
+    "point": "twinp052",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp052-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp052-p05",
+    "point": "twinp052",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp053-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp053-p05",
+    "point": "twinp053",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp053-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp053-p05",
+    "point": "twinp053",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp054-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp054-p05",
+    "point": "twinp054",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp054-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp054-p05",
+    "point": "twinp054",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp055-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp055-p05",
+    "point": "twinp055",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp055-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp055-p05",
+    "point": "twinp055",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp056-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp056-p05",
+    "point": "twinp056",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp056-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp056-p05",
+    "point": "twinp056",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp057-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp057-p05",
+    "point": "twinp057",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp057-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp057-p05",
+    "point": "twinp057",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp058-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp058-p05",
+    "point": "twinp058",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp058-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp058-p05",
+    "point": "twinp058",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp059-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp059-p05",
+    "point": "twinp059",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp059-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp059-p05",
+    "point": "twinp059",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp060-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp060-p05",
+    "point": "twinp060",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp060-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp060-p05",
+    "point": "twinp060",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp061-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp061-p05",
+    "point": "twinp061",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp061-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp061-p05",
+    "point": "twinp061",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp062-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp062-p05",
+    "point": "twinp062",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp062-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp062-p05",
+    "point": "twinp062",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp063-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp063-p05",
+    "point": "twinp063",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp063-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp063-p05",
+    "point": "twinp063",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp064-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp064-p05",
+    "point": "twinp064",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp064-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp064-p05",
+    "point": "twinp064",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp065-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp065-p05",
+    "point": "twinp065",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp065-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp065-p05",
+    "point": "twinp065",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp066-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp066-p05",
+    "point": "twinp066",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp066-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp066-p05",
+    "point": "twinp066",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp067-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp067-p05",
+    "point": "twinp067",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp067-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp067-p05",
+    "point": "twinp067",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp068-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp068-p05",
+    "point": "twinp068",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp068-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp068-p05",
+    "point": "twinp068",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp069-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp069-p05",
+    "point": "twinp069",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp069-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp069-p05",
+    "point": "twinp069",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp070-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp070-p05",
+    "point": "twinp070",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp070-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp070-p05",
+    "point": "twinp070",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp071-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp071-p05",
+    "point": "twinp071",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp071-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp071-p05",
+    "point": "twinp071",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp072-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp072-p05",
+    "point": "twinp072",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp072-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp072-p05",
+    "point": "twinp072",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp073-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp073-p05",
+    "point": "twinp073",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp073-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp073-p05",
+    "point": "twinp073",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp074-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp074-p05",
+    "point": "twinp074",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp074-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp074-p05",
+    "point": "twinp074",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp075-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp075-p05",
+    "point": "twinp075",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp075-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp075-p05",
+    "point": "twinp075",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp076-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp076-p05",
+    "point": "twinp076",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp076-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp076-p05",
+    "point": "twinp076",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp077-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp077-p05",
+    "point": "twinp077",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp077-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp077-p05",
+    "point": "twinp077",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp078-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp078-p05",
+    "point": "twinp078",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp078-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp078-p05",
+    "point": "twinp078",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp079-p05_megamat_real",
+    "wave": "W",
+    "arm": "twinp079-p05",
+    "point": "twinp079",
+    "panel": "megamat",
+    "wiring": "real",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinp079-p05_megamat_M1",
+    "wave": "W",
+    "arm": "twinp079-p05",
+    "point": "twinp079",
+    "panel": "megamat",
+    "wiring": "M1",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinpt_megamat_P3",
+    "wave": "X",
+    "arm": "twinpt",
+    "point": "twinpt",
+    "panel": "megamat",
+    "wiring": "P3",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "twinpt_megamat_P4",
+    "wave": "X",
+    "arm": "twinpt",
+    "point": "twinpt",
+    "panel": "megamat",
+    "wiring": "P4",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "twinpt_megamat_M2",
+    "wave": "X",
+    "arm": "twinpt",
+    "point": "twinpt",
+    "panel": "megamat",
+    "wiring": "M2",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "twinpt_megamat_M3",
+    "wave": "X",
+    "arm": "twinpt",
+    "point": "twinpt",
+    "panel": "megamat",
+    "wiring": "M3",
+    "pulse": 3.0,
+    "check": ""
+   },
+   {
+    "tag": "twinpt-p05_megamat_P3",
+    "wave": "X",
+    "arm": "twinpt-p05",
+    "point": "twinpt",
+    "panel": "megamat",
+    "wiring": "P3",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinpt-p05_megamat_P4",
+    "wave": "X",
+    "arm": "twinpt-p05",
+    "point": "twinpt",
+    "panel": "megamat",
+    "wiring": "P4",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinpt-p05_megamat_M2",
+    "wave": "X",
+    "arm": "twinpt-p05",
+    "point": "twinpt",
+    "panel": "megamat",
+    "wiring": "M2",
+    "pulse": 0.5,
+    "check": ""
+   },
+   {
+    "tag": "twinpt-p05_megamat_M3",
+    "wave": "X",
+    "arm": "twinpt-p05",
+    "point": "twinpt",
+    "panel": "megamat",
+    "wiring": "M3",
+    "pulse": 0.5,
+    "check": ""
+   }
+  ],
+  "n_planned": 388,
+  "per_wave": {
+   "I": 2,
+   "F": 160,
+   "P": 8,
+   "G": 26,
+   "H": 24,
+   "W": 160,
+   "X": 8
+  },
+  "tag": "<arm>_<panel>_<wiring>; step I identity-<check>",
+  "claims": "results/E202_pulse_stage_fit/claims/<tag>/claim.json; the drivers claims/driver-<run>/"
+ },
+ "outcomes": {
+  "rule": "(z), (a), (b), (c): the first that applies; (d) and (e) beside",
+  "z": "Step 0 stops it (2 in 5).",
+  "a": "It falls beyond both bars and holds (1 in 20).",
+  "b": "It falls, and a stage or a panel pays (1 in 4).",
+  "c": "No fall on T against half b (3 in 10).",
+  "d": "A near-tie: a fall between the bars, or halves that disagree. Named; it turns no letter.",
+  "e": "A realism flag on an APL16 read (1 in 6)."
+ },
+ "realism": [
+  "The four bands for every APL16 read at 2 s, with any flag posted as 'Realism flag:'; those reads involve paa, euc and -aPine at stand-in ORN concentrations; megamat's, validation2's and the mixtures' do not.",
+  "Named in advance as hard to defend: an additive term near 3141, which leaves next to no lateral term; a release probability and a recovery that rest on no measurement; the hold's threshold and APL->KC.",
+  "No bound on the late firing is in the fit: the largest spike counts and the late share are recorded for every call and read (calls_<run>.json, reads_*.csv).",
+  "Megamat's response rate is held at the flies' 0.0915 in every read."
+ ],
+ "open_points": [
+  {
+   "id": "loss_mean",
+   "point": "'the mean over the hemibrain's wiring and M1'",
+   "chosen": "E136's loss over the searched wirings: StageLoss's 'stage_error', the stage error of the two wirings' mean views (row 'common'); each wiring's stage error and their mean are recorded beside for every call",
+   "why": "E136's search is reused, and its loss is the searched wirings' mean views"
+  },
+  {
+   "id": "hold_penalty",
+   "point": "the hold in the loss",
+   "chosen": "E136's hold penalty on E175's held reads: one one-fly unit per 0.1 of relative miss of every rate more than 0.005 from its target, summed over the two reads and both conditions",
+   "why": "E136's loss adds it; E175's hold is E77's hold_rates, held exactly where it can be"
+  },
+  {
+   "id": "dep_coordinate",
+   "point": "the depletion as a log factor",
+   "chosen": "dep = ln(bouton_ves_p / 0.01), bounds ln 0.3 to ln 5 (0.003 to 0.05), E136's bound penalty past them; first step ln 3 (0.01 to 0.03, E177's and E181's two values); recovery fixed at 1 s",
+   "why": "E136's coordinates are log factors from the start; the entry gives the range and not the step"
+  },
+  {
+   "id": "start",
+   "point": "'from the fitted model's point with the depletion at 0.01'",
+   "chosen": "E181's lock's 'fitted' coordinates (equal to E175's lock's) and dep 0",
+   "why": "E175's runner reads the fitted model at those coordinates"
+  },
+  {
+   "id": "calls",
+   "point": "'80 calls at most'",
+   "chosen": "scipy's maxfev 80 over the search's calls, the restart's included (E136's budget and count); a call to a point evaluated before costs no read, so at most 80 points and 160 reads",
+   "why": "E136's MAXFEV is a count of the search's calls"
+  },
+  {
+   "id": "restart",
+   "point": "'one restart at half the steps'",
+   "chosen": "E136's: where 15 or more calls are left when the first run stops, one restart from the first run's best point (the lowest loss, the first such in call order; E136's restart_point) at half the first steps with the calls left; a replay finds the same point from the record",
+   "why": "E136's fit_arm"
+  },
+  {
+   "id": "by_claims",
+   "point": "'by claims, a call's two wirings on two fast lanes where two are free'",
+   "chosen": "the driver (--part fit) writes each new point to points/ and calls_fit.json, lists its two rows, and waits for both; with --lane it reads them itself as a lane (real first; M1 first with --reverse), and a second lane (--part read --wait) takes the other; one driver at a time (claims/driver-<run>/, released when it stops); a restart replays the record",
+   "why": "E198's lanes and claims; E136's search needs each loss before its next point"
+  },
+  {
+   "id": "start_check",
+   "point": "a check of the fit's first call (not in the entry; beside)",
+   "chosen": "the first call's stage error against half a over real and M1 compared with E177's saved reads of the same point (fitted-dep0.01 at the flies' pulses) in the score, within 1e-9; it gates nothing",
+   "why": "E136's start check, on saved runs"
+  },
+  {
+   "id": "point",
+   "point": "'its point'",
+   "chosen": "the best call (the lowest loss); no single-factor returns (E136's 'determined' is not in the entry)",
+   "why": "the entry names the fit's point and no returns"
+  },
+  {
+   "id": "falls_reference",
+   "point": "'under the fitted model's 1.009'",
+   "chosen": "the fitted model's value read again from E175's saved reads at the score (registered as E181 registers it), checked against 1.009 within 0.001",
+   "why": "E181's and E198's score read it so"
+  },
+  {
+   "id": "bar_3s",
+   "point": "'0.074 beside'",
+   "chosen": "E198's bar at 3 s as its score.json reads it (0.07418...), checked against 0.074 within 0.001",
+   "why": "the entry quotes E198's reading rounded"
+  },
+  {
+   "id": "gap_letter",
+   "point": "a fall between 0.063 and 0.074 that holds",
+   "chosen": "no letter: (a) needs both bars, (b) needs a stage or a panel that pays, (c) needs no fall; the case is named with (d) and goes to planning",
+   "why": "the letters as written leave it without one"
+  },
+  {
+   "id": "identity_z",
+   "point": "a failed identity",
+   "chosen": "a failed gate of step I stops every read and is given (z), as E198 and E181 give it; a stage matrix, a hold or spike times that differ stop the lanes as an error of the path",
+   "why": "the entry's (z) names step 0 only; E198's convention"
+  },
+  {
+   "id": "step0_source",
+   "point": "'E201's shares ... otherwise the same reader on those three'",
+   "chosen": "E201's class_shares.csv once its classes.json is written: per setting '<arm>@flies' the row of kind 'e139@0.030' (E139's class against the family at E181's bar of record, the classes as scored), the 'megamat only' share from its 'shares'; E201's letter ((a) all three stand firmly, (b) not) must agree with the rule, or step 0 waits for planning; E201's (z) leaves step 0 waiting. Otherwise (--fallback) E201's committed reader (E182's, on E181's and E198's saved runs) run on disco with its folders pointed at this experiment's step0_e201/ and its committed lock copied there, its parts read, step0, c and score, nothing written to E201's folders",
+   "why": "E182's settings do not include E181's arms; E201's code reads them with E182's reader unchanged"
+  },
+  {
+   "id": "holds_bar",
+   "point": "'\"holds\": E139's class as E181 read it at the flies' pulses'",
+   "chosen": "E181's gated_class: E177's e139_class against E175's family at the flies' pulses with E181's spreads and guard, then E181's apply_bar at E181's bar of record there (0.030 under the family on megamat), as E181's classes were read",
+   "why": "the class as E181 read it includes its bar"
+  },
+  {
+   "id": "class_letters",
+   "point": "which classes are (b)",
+   "chosen": "(b) for 'megamat only' (the held-out panels pay), \"one stage at another's cost\" and \"strength at another view's cost\"; a fall whose class is 'does not improve' or 'no class' is given no letter, named for planning",
+   "why": "'a stage or a panel pays' names those three; the other two pay nothing by name"
+  },
+  {
+   "id": "lanes",
+   "point": "hal's lanes take the half-second reads and the twin, not the fit's calls",
+   "chosen": "by --pulses 0.5 on hal's lanes (the half-second rows of P, H, W and X; the twin's calls are all at 0.5 s); any lane may also be held to waves by --waves; every lane needs step I exact for its own code state (atlas's own identity)",
+   "why": "the entry's Requires; the lanes are E198's"
+  },
+  {
+   "id": "e200_b",
+   "point": "'not made if E200 has reported its outcome (b) before the first call'",
+   "chosen": "E200's results/E200_diagnostic_odors_pn_stage/score.json (or classes.json) letters' 'first' read at step 0 and again by the driver before it lists the fit's first call",
+   "why": "E200's score writes its letters"
+  },
+  {
+   "id": "other_wirings",
+   "point": "'megamat on the two other wirings'",
+   "chosen": "P1 and P2 (the S wirings that the fit did not read); with the call's real and M1, megamat on all eight",
+   "why": "26 reads = 2 + 8 + 8 + 8"
+  },
+  {
+   "id": "point_on_T",
+   "point": "'its point on T against both halves, at both pulses'",
+   "chosen": "megamat at 3 s and at 0.5 s on T (8 reads), each read against half b and half a (and all the flies beside); the change at 0.5 s from E136's A1, a reading beside",
+   "why": "the design's 8 reads"
+  },
+  {
+   "id": "twin_point",
+   "point": "the twin's point on T",
+   "chosen": "the twin's best call, read on T at 3 s and at 0.5 s (8 reads; 160 + 8 = 168)",
+   "why": "the design's 168"
+  },
+  {
+   "id": "code_state",
+   "point": "the code a read rests on",
+   "chosen": "E175's code_state over CODE_FILES (this script, E175's and E181's locks, E177's module and E181's CODE_FILES) with olfsysm's source_sha256: one digest for every host at the same code, so step I made on one host serves the others; a lane refuses without it and refuses uncommitted changes to them",
+   "why": "E198's and E181's lanes"
+  }
+ ],
+ "code_files": [
+  "experiments/E202_pulse_stage_fit.py",
+  "experiments/E175_lock.json",
+  "experiments/E181_lock.json",
+  "experiments/E177_bouton_depletion_pulses.py",
+  "experiments/E181_bound_and_depletion_terms.py",
+  "experiments/E175_flies_pulse_stages.py",
+  "experiments/E134_lock.json",
+  "experiments/E136_stage_population_fit.py",
+  "experiments/E139_normalization_ladder.py",
+  "experiments/E82_protocol_runs.py",
+  "experiments/E90_model_stages.py",
+  "experiments/E173_lock.json",
+  "experiments/E134_population_baseline.py",
+  "experiments/E77_input_screen.py",
+  "experiments/E83_cross_wiring_fit.py",
+  "kcq/stage_readings.py"
+ ],
+ "locks": {
+  "e175": "dbeece254e6e81dd9f40976b88b99f8ac9d1a514147a1dedc066338c4a7cf30b",
+  "e181": "a70e7d7e82b88ff4945f82af6ed299c22d4a17915837f8440adcd541ed6f9866",
+  "e181_rulings": "02c3b48e53341be523a21cf3f7bc09b183fdefe3f189c8e4164ddc0c00273e19",
+  "e175_rulings": "e61dba0b8d27a54a9e42239ce88a5d9dd3a025c0bd5b8469c50fd30061aa5096"
+ },
+ "concentrations": "Model ORN input for paa (-3 in data vs -4 in ORN input), -aPine (-2 in data vs -1.5 in ORN input), euc (-2 in data vs -1.75 in ORN input) is within 1 log10 unit of, but not at, the concentration Yang used (allowed by Tom's rule); results involving these odors are approximate.",
+ "holds": "Pratyush's hemibrain only (the family's eight wirings, 'first' claws pinned); no olfsysm change; no input factor; no panel in the loss; only Yang's processed products; Remy's bouton fly 2022-10-21 fly02 out (E134's lock); the mixtures held out (read, never in a loss)",
+ "time": "2026-12-21 20:25",
+ "host": "disco",
+ "queue_commit": "b4ad8a0e5b59b68515fd5ed89dd329ef56342f12",
+ "queue_dirty": false,
+ "pyolfsysm_commit": "bc3218203e4bcc97acc818523dffb3788e9c0d42",
+ "pyolfsysm_dirty": false,
+ "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+ "al_analysis_dirty": false,
+ "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+ "hong2p_dirty": false
+}
