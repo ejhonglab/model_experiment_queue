@@ -401,7 +401,13 @@ def test_outcome_letters():
     m = _m({D3: (E.PAYS, E.RETURNS), 'B_inhadd314@0.5s': (E.PAYS, E.PAYS_MEGAMAT_ONLY)})
     r = E.outcome_letters(OK, m, ALIKE)
     assert r['first'] == 'c' and r['beside']['h'] and r['pays_megamat_only'] == ['B_inhadd314@0.5s']
-    assert r['h_settings'][0]['direction'] == "worse in megamat's units only"
+    assert r['h_settings'][0]['direction'] == "worse in megamat's units, not as uploaded"
+    # a hold that turns is worse in megamat's units, not as uploaded
+    m = _m({D3: (E.PAYS, E.RETURNS), 'fitted@0.5s': (E.KEPT, E.TURNS), 'BK-a3141-g1@flies': (E.PAYS, E.TURNS)})
+    r = E.outcome_letters(OK, m, ALIKE)
+    d = {x['setting']: x['direction'] for x in r['h_settings']}
+    assert d['fitted@0.5s'] == "worse in megamat's units, not as uploaded (a hold of record)"
+    assert d['BK-a3141-g1@flies'] == "worse as uploaded, not above in megamat's units"
     # (d)
     m = _m({D3: (E.PAYS, E.TURNS)})
     e = pd.DataFrame(dict(setting=[D3, D3], reading=[E.READING_OF_RECORD] * 2, stimulus=['1o3ol', 'ms'],

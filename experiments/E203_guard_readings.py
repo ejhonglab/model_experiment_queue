@@ -2609,6 +2609,14 @@ def keeps_every_panel(other: Optional[pd.DataFrame], guard: Optional[pd.DataFram
     return dict(keeps=None if unread else not worse, worse_on=worse, not_read=unread)
 
 
+def h_direction(cls: str, role: Optional[str]) -> str:
+    """The direction of a class (h) counts (pure; the rulings, 20): a hold that turns pays in megamat's units (worse
+    there, not as uploaded); a paying setting that turns is worse as uploaded and not above in megamat's units."""
+    if cls == PAYS_MEGAMAT_ONLY or (cls == TURNS and role == KEPT):
+        return "worse in megamat's units, not as uploaded" + (' (a hold of record)' if role == KEPT else '')
+    return "worse as uploaded, not above in megamat's units"
+
+
 def outcome_letters(identity: Optional[Mapping], m: Optional[pd.DataFrame], order: Optional[Mapping],
                     e: Optional[pd.DataFrame] = None, other: Optional[Mapping] = None,
                     with_b: Optional[Mapping] = None) -> dict:
@@ -2653,10 +2661,8 @@ def outcome_letters(identity: Optional[Mapping], m: Optional[pd.DataFrame], orde
                alike=alike, all_return=all_return, not_classed=not_classed,
                turns=classed[classed['cls'] == TURNS]['setting'].tolist(),
                pays_megamat_only=classed[classed['cls'] == PAYS_MEGAMAT_ONLY]['setting'].tolist(),
-               h_settings=[dict(setting=r.setting, cls=r.cls, direction=('worse in megamat\'s units only'
-                                                                          if r.cls == PAYS_MEGAMAT_ONLY else
-                                                                          'worse as uploaded, not in megamat\'s units'))
-                           for r in h.itertuples()])
+               h_settings=[dict(setting=r.setting, cls=r.cls, role=getattr(r, 'role', None),
+                                direction=h_direction(r.cls, getattr(r, 'role', None))) for r in h.itertuples()])
     if first == 'b':
         out['b_firmness'] = b_firm
         out['b_near_tie'] = b_firm != FIRM
