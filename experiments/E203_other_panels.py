@@ -7,10 +7,10 @@ notes/E203_entry_planner.md; parts A and V taken by disco 2026-12-21 21:24; code
 
 Saved runs only: no simulation, no fit, no search and no model run. The interface is
 experiments/E203_guard_readings.py's (viki's; its docstring, "Parts A and V"): `part_a(lock, log=print)` and
-`part_v(lock, log=print)` write
-results/E203_guard_readings/part_a.csv and part_v.csv through its `write_csv`, one row per (setting, panel, condition,
-wiring) with its OTHER_PANEL_COLUMNS. Both refuse to run unless its `require_lock` returns a committed lock: no error
-under a reading other than the one of record is read before E203's lock is committed.
+`part_v(lock, log=print)` write results/E203_guard_readings/part_a.csv and part_v.csv through its `write_csv`, one row
+per (setting, panel, condition, wiring) with its OTHER_PANEL_COLUMNS. Both refuse to run unless its
+`require_lock(final=True)` returns the committed final lock: no error under a reading other than the one of record is
+read before E203's lock is committed and final.
 
 The saved runs (`SOURCES`): the APL16 input at 2 s and validation2 at 3 s, on the eight wirings, as E181's and E198's
 registrations hold them with E136's score functions: the family at the flies' pulses 'E175:family@record' (E175's
@@ -24,25 +24,38 @@ euc and -aPine left out), with APL on and with APL off: each run's KC somata rea
 the criterion and the trial noise of record), then the flies' reference and the model's views on the 13 odors only
 (kcq.population_fit's `fly_reference` and `wirings_as_flies`, strength by odor, the measure in force); the same reads on
 the 16 odors of record must return E181's and E198's score_panels.csv errors within RECORD_TOL on every wiring, or it
-stops (an error of the path).
+stops (an error of the path). One thing changes between the record and part A, the odors scored: "Part A scores the
+APL16 somata on the 13; the curve of record is set on all 16, so paa, euc and -aPine still enter through the curve"
+(CURVE_NOTE, in part_a.json beside H.APPROX_CONC_NOTE; the rulings, notes/E203_rulings.md section 2, D1 and D8).
 
 Part V, validation2's sets i and j on their own odors (E151's SETS_OF_FLIES), each by E199's reader (`set_reading`:
 E151's `read_population` with the set's flies, `set_reference` of the set on its own odors, the strength view's error;
-E193's `sets_ij` form), the setting against the family on the eight wirings.
+E193's `sets_ij` form), the setting against the family on the eight wirings. Its runs, read as of record on validation2
+(`v2_record_errors`: E136's `score_panels`' reading of the panel), must first return E181's and E198's errors within
+RECORD_TOL on every wiring, or it stops (the rulings, section 2: part A's identity added to part V); the family's
+errors by E199's reader must repeat beside every setting within FAMILY_TOL.
+
+The settings (the rulings, D4 and D5): the settings at 3141 that the final lock names, each read under its name in
+SOURCES (accommodation under E198's); a setting whose arm in the lock is not its saved runs' arm stops the part, since
+a part reads only what the lock names.
 
 Both: per setting, panel and condition, each wiring's error, the family's on the same wiring, the change, the spread
 (`spread_of` of the family's errors over its eight wirings under the same reading) and whether the setting is worse of
 record there (`of_record_worse`: `is_worse` of its errors of record against the family's, with the family's spread of
 record, from E181's and E198's score_panels.csv on the measure: 'apl16/apl16/on' and '/off' for part A,
-'validation2/validation2/on' for part V). The score reads both files through `other_panels_rows` and
-`other_panel_letters`: (f) a setting worse of record on 'apl16/apl16/on' or '/off' and not `is_worse` on the matched
-odors; (g) worse of record on validation2 and not `is_worse` on either set.
+'validation2/validation2/on' for part V: the same rule, T and the eight wirings, on both sides; the rulings, D2). The
+record's own T-only flag (`worse_of_record_t`: beyond the spread on T only, as E181's and E198's classes read a panel)
+is kept beside it in the json ('record_flags', each group's 'of_record_worse_t'), and the groups where the two differ
+are listed ('record_flags_differ') for the note. The score reads both files through `other_panels_rows` and
+`other_panel_letters` (viki's): (f) a setting worse of record on 'apl16/apl16/on' or '/off' and not `is_worse` on the
+matched odors; (g) worse of record on validation2, both sets read, and `is_worse` on neither set (one set returning is a
+near-tie, listed; a set E199's reader drops has no rows, and gives (g) no say for that setting).
 
 Outputs: results/E203_guard_readings/part_a.csv and part_v.csv (through `G.write_csv`), with part_a.json and
 part_v.json beside (the lock's sha256, the settings, the saved runs with their run.json's sha256, the files of record
-with theirs and the errors of record `of_record_worse` is read from, part A's identity on the 16 odors, part V's sets
-dropped by E199's reader, each (setting, panel, condition)'s `is_worse` and `G.compare` on T and on the eight wirings,
-the commits). Nothing else is written; a part that stops writes its json only.
+with theirs and the errors of record the flags are read from, the two flags of record, each part's identity, part V's
+sets dropped by E199's reader, each (setting, panel, condition)'s `is_worse` and `G.compare` on T and on the eight
+wirings, the commits). Nothing else is written; a part that stops writes its json only.
 
 Memory: part A holds one saved run at a time; part V the family's eight validation2 runs and one setting's eight (E175's
 loader reads every saved window), a few GB at most.
@@ -50,11 +63,11 @@ loader reads every saved window), a few GB at most.
 Holds (CLAUDE.md, the entry): no simulation, no model run, no olfsysm change; nothing fitted, searched or chosen; no
 class of record changes; only Pratyush's hemibrain (the family's eight wirings); only Yang's processed products.
 
-Concentrations: part A reads the APL16 somata without paa, euc and -aPine, whose model input is the ORN data within 1
-log10 unit of the flies' concentrations (H.APPROX_CONC_NOTE); the APL16 numbers of record involve them. Validation2's
-odors are at the lab's concentrations.
+Concentrations: part A scores the APL16 somata without paa, euc and -aPine, whose model input is the ORN data within 1
+log10 unit of the flies' concentrations (H.APPROX_CONC_NOTE); they still enter through the curve of record, set on all
+16 (CURVE_NOTE), and the APL16 numbers of record involve them. Validation2's odors are at the lab's concentrations.
 
-Usage (from the repository root, with -m; once E203's lock is committed):
+Usage (from the repository root, with -m; once E203's lock is committed and final):
     OMP_NUM_THREADS=4 OMP_THREAD_LIMIT=4 nice -n 10 ./venv/bin/python -u -m experiments.E203_other_panels --part a
     OMP_NUM_THREADS=4 OMP_THREAD_LIMIT=4 nice -n 10 ./venv/bin/python -u -m experiments.E203_other_panels --part v
     ./venv/bin/python -u -m experiments.E203_other_panels --part list      # the saved runs' folders; no error read
@@ -106,6 +119,9 @@ RECORD_FILES: Tuple[Tuple[str, str], ...] = (('E181_bound_and_depletion_terms', 
                                              ('E198_pulse_bar_panels', 'score_panels.csv'))
 RECORD_VIEWS = 'strength'      # score_panels' 'views' on the measure in force (E139's strength by odor)
 FAMILY_TOL = 1e-9              # part V: the family's errors by E199's reader the same beside every setting
+# part A's json, beside H.APPROX_CONC_NOTE (the rulings, notes/E203_rulings.md section 2, D1 and D8)
+CURVE_NOTE = ('Part A scores the APL16 somata on the 13; the curve of record is set on all 16, so paa, euc and '
+              '-aPine still enter through the curve.')
 
 # the saved runs: per setting (and the family), its name registered with E136's score functions, its arm in the runs'
 # tags, and the experiments whose read folders hold its runs, in the order searched
@@ -203,28 +219,51 @@ def check_lock(lock: Optional[Mapping]) -> dict:
     return dict(committed)
 
 
+def lock_names_3141(lock: Mapping) -> List[str]:
+    """The settings at 3141 the lock names (its 'settings_at_3141', else those of its 'settings' among SETTINGS_3141);
+    ValueError if it names none of them."""
+    named = lock.get('settings_at_3141')
+    if named is None:
+        named = [n for n in (lock.get('settings') or []) if n in G.SETTINGS_3141]
+    if not named:
+        raise ValueError('the lock names none of the settings at 3141')
+    return [str(n) for n in named]
+
+
+def lock_detail(lock: Mapping, name: str) -> dict:
+    """A setting's row of the lock's 'settings_detail' ({} if none)."""
+    return dict({r.get('name'): r for r in (lock.get('settings_detail') or [])}.get(name) or {})
+
+
 def settings_read(lock: Mapping, log=print) -> List['G.Setting']:
-    """The settings at 3141 as the lock holds them (`G.settings_at_3141`), each one of SOURCES at the flies' pulses;
-    those of SETTINGS_3141 the lock lacks are logged and not read; ValueError if none is left, one is not in SOURCES or
-    one is not at the flies' pulses. A setting whose arm in the lock is not its saved runs' arm is logged."""
-    got = list(G.settings_at_3141(lock))
-    names = [str(s.name) for s in got]
-    bad = [n for n in names if n not in SOURCES or n == FAMILY]
+    """The settings at 3141 that the lock names (`lock_names_3141`), as `G.settings_at_3141` gives them, each one of
+    SOURCES at the flies' pulses; those of SETTINGS_3141 the lock does not name are logged and not read (a part reads
+    only what the lock names). ValueError, stopping the part, if none is left, one is not in SOURCES or listed twice,
+    one is not at the flies' pulses, or its arm (the lock's settings_detail, and the Setting's) is not its saved
+    runs' arm (the rulings, D4)."""
+    named = lock_names_3141(lock)
+    bad = [n for n in named if n not in SOURCES or n == FAMILY]
     if bad:
         raise ValueError(f'settings at 3141 with no saved runs named here (SOURCES): {bad}')
-    if len(set(names)) < len(names):
-        raise ValueError(f'a setting at 3141 listed twice: {names}')
-    if not got:
-        raise ValueError('the lock holds none of the settings at 3141')
-    lacking = [n for n in G.SETTINGS_3141 if n not in names]
+    if len(set(named)) < len(named):
+        raise ValueError(f'a setting at 3141 named twice: {named}')
+    got = [s for s in G.settings_at_3141(lock) if str(s.name) in set(named)]
+    missing = [n for n in named if n not in [str(s.name) for s in got]]
+    if missing:
+        raise ValueError(f'settings_at_3141 does not give {missing}, which the lock names')
+    lacking = [n for n in G.SETTINGS_3141 if n not in named]
     if lacking:
-        log(f'E203 parts A and V: the lock lacks {lacking}; they are not read')
+        log(f'E203 parts A and V: the lock does not name {lacking}; they are not read')
     for s in got:
-        if s.pulse != G.FLIES:
-            raise ValueError(f"{s.name}: pulse {s.pulse!r}, not the flies' pulses ({G.FLIES!r})")
-        if str(s.arm) != SOURCES[s.name].arm:
-            log(f"E203 parts A and V: {s.name}: the lock's arm is {s.arm!r}; its saved runs are "
-                f"{SOURCES[s.name].arm!r}'s ({SOURCES[s.name].registered})")
+        det = lock_detail(lock, s.name)
+        pulses = {str(s.pulse)} | ({str(det['pulse'])} if det.get('pulse') else set())
+        if pulses != {G.FLIES}:
+            raise ValueError(f"{s.name}: pulse {sorted(pulses)}, not the flies' pulses ({G.FLIES!r})")
+        arms = {str(s.arm)} | ({str(det['arm'])} if det.get('arm') else set())
+        if arms != {SOURCES[s.name].arm}:
+            raise ValueError(f"{s.name}: the lock's arm {sorted(arms)} is not its saved runs' arm "
+                             f"{SOURCES[s.name].arm!r} ({SOURCES[s.name].registered}); a part reads only what the "
+                             f"lock names")
     return got
 
 
@@ -329,6 +368,33 @@ def worse_of_record(arm: Mapping[str, float], family: Mapping[str, float]) -> bo
     return bool(G.is_worse(arm, family, G.spread_of(family, G.ALL_WIRINGS)))
 
 
+def worse_of_record_t(arm: Mapping[str, float], family: Mapping[str, float]) -> bool:
+    """The record's own flag (the rulings, D2): worse than the family's beyond the spread on T only, as E181's and
+    E198's classes read a held-out panel (E136's `compare` on T, its 'worse_than_spread'), with the family's spread of
+    record over its eight wirings; ValueError when a wiring is missing."""
+    from experiments import E136_stage_population_fit as E136
+    miss = [w for w in G.ALL_WIRINGS if w not in arm or w not in family]
+    if miss:
+        raise ValueError(f'errors of record missing on {miss}')
+    c = E136.compare(arm, family, G.spread_of(family, G.ALL_WIRINGS), list(G.T_WIRINGS))
+    return bool(c['worse_than_spread'])
+
+
+def record_flags(of_rec: Mapping[str, Mapping[str, float]], pairs: Sequence[Tuple[str, str, str]]) -> List[dict]:
+    """Per (setting, record key, the family's key in `of_rec`) the two flags of record (pure): 'of_record_worse' (the
+    same rule as the parts', T and the eight wirings) and 'of_record_worse_t' (the record's own, T only), and whether
+    they differ."""
+    out = []
+    for setting, key, fam in pairs:
+        try:
+            a, t = worse_of_record(of_rec[key], of_rec[fam]), worse_of_record_t(of_rec[key], of_rec[fam])
+        except (KeyError, ValueError):      # a record not complete: the identity stops the part
+            a = t = None
+        out.append(dict(setting=setting, record=key, of_record_worse=a, of_record_worse_t=t,
+                        differ=None if a is None else bool(a != t)))
+    return out
+
+
 # ---------------------------------------------------------------------------
 # reading E136's way, with E181's and E198's registrations
 
@@ -388,25 +454,34 @@ def panel_errors(pops: Mapping[str, object], fly_pops: Sequence[object], odors: 
     return {w: float(tab['error'].iloc[i]) for i, w in enumerate(ws)}
 
 
+def read_somata(F, run, panel: str, wiring: str, cache, lock134: Mapping,
+                conditions: Sequence[str]) -> Dict[str, object]:
+    """Per condition, one saved run's KC somata on a panel as E136's `score_panels` reads them (kcq.stage_readings'
+    `read_run` with E134's lock, `cache` and E136's seed index of the wiring)."""
+    from kcq import stage_readings as R
+    rd = R.read_run(run, stages=[SOMA], lock=lock134, flies=cache, seed_index=F.seed_index(wiring))
+    out = {}
+    for c in conditions:
+        pop = rd.populations.get((SOMA, panel, c))
+        if pop is None:
+            raise RuntimeError(f'{getattr(run, "tag", run)} {wiring}: no KC somata read on {panel} with APL {c} '
+                               f'({rd.skipped})')
+        out[c] = pop
+    return out
+
+
 def apl16_populations(F, registered: str, cache, lock134: Mapping, wirings: Sequence[str] = G.ALL_WIRINGS
                       ) -> Dict[str, Dict[str, object]]:
     """Per condition ('on', 'off') and wiring, a registered name's APL16 KC somata as E136's `score_panels` reads them
-    (`F.load_read`, kcq.stage_readings' `read_run` with E134's lock, `cache` and E136's seed index of the wiring),
-    one run in memory at a time; FileNotFoundError naming a missing run."""
-    from kcq import stage_readings as R
+    (`F.load_read`, `read_somata`), one run in memory at a time; FileNotFoundError naming a missing run."""
     out: Dict[str, Dict[str, object]] = {c: {} for c in APL16_CONDITIONS}
     for w in wirings:
         run = F.load_read(F.ReadPoint(registered, APL16, w, None))
         if run is None:
             raise FileNotFoundError(f'{registered}: no saved APL16 run on {w}')
-        rd = R.read_run(run, stages=[SOMA], lock=lock134, flies=cache, seed_index=F.seed_index(w))
-        for c in APL16_CONDITIONS:
-            pop = rd.populations.get((SOMA, APL16, c))
-            if pop is None:
-                raise RuntimeError(f'{registered} {w}: no KC somata read on the APL16 input with APL {c} '
-                                   f'({rd.skipped})')
+        for c, pop in read_somata(F, run, APL16, w, cache, lock134, APL16_CONDITIONS).items():
             out[c][w] = pop
-        del run, rd
+        del run
     return out
 
 
@@ -485,10 +560,15 @@ def part_a(lock: Optional[Mapping], log=print) -> pd.DataFrame:
     mine = {f'{n} {c}': errs[n][(c, OF_RECORD)]['errors'] for n, c in keys}
     of_rec = {f'{n} {c}': record_errors(rec, SOURCES[n].registered, RECORD_KEYS[f'{APL16}/{c}']) for n, c in keys}
     check = record_check(mine, of_rec)
+    flags = record_flags(of_rec, [(s.name, f'{s.name} {c}', f'{FAMILY} {c}') for s in settings
+                                  for c in APL16_CONDITIONS])
+    flag_of = {f['record']: f for f in flags}
     prov = provenance(PART_A, lock, settings, names, inv, t0, measure=measure, record_check=check, record=of_rec,
+                      record_keys={c: '/'.join(RECORD_KEYS[f'{APL16}/{c}']) for c in APL16_CONDITIONS},
+                      record_flags=flags, record_flags_differ=[f for f in flags if f['differ']],
                       odors={f'{c} {rd}': errs[FAMILY][(c, rd)]['odors'] for c in APL16_CONDITIONS
                              for rd in (OF_RECORD, MATCHED)},
-                      concentrations=H.APPROX_CONC_NOTE)
+                      concentrations=H.APPROX_CONC_NOTE, curve_note=CURVE_NOTE)
     if not check['ok']:
         bad = {k: v for k, v in check['per'].items() if not v['ok']}
         _write_json(PROVENANCE_FILES[PART_A], dict(prov, stopped=True, why='the identity on the 16 odors of record'))
@@ -500,13 +580,15 @@ def part_a(lock: Optional[Mapping], log=print) -> pd.DataFrame:
             m, fam = errs[s.name][(c, MATCHED)], errs[FAMILY][(c, MATCHED)]
             if m['odors'] != fam['odors']:
                 raise RuntimeError(f"part A: {s.name} {c}: odors {m['odors']} against the family's {fam['odors']}")
-            worse = worse_of_record(of_rec[f'{s.name} {c}'], of_rec[f'{FAMILY} {c}'])
+            worse = flag_of[f'{s.name} {c}']['of_record_worse']
             rows += panel_rows(PART_A, s, APL16, c, m['odors'], m['errors'], fam['errors'], worse)
     df = pd.DataFrame(rows, columns=list(COLUMNS))
     G.write_csv(df, PART_FILES[PART_A])
-    _write_json(PROVENANCE_FILES[PART_A], dict(prov, stopped=False, groups=group_summary(df),
+    t_flags = {(f['setting'], APL16, f['record'].rsplit(' ', 1)[1]): f['of_record_worse_t'] for f in flags}
+    _write_json(PROVENANCE_FILES[PART_A], dict(prov, stopped=False, groups=group_summary(df, t_flags),
                                                seconds=round(time.time() - t0, 1)))
-    log(f'E203 part A: {len(df)} rows to {PART_FILES[PART_A]} ({time.time() - t0:.0f} s)')
+    log(f'E203 part A: {len(df)} rows to {PART_FILES[PART_A]}; the two flags of record differ for '
+        f"{[f['record'] for f in flags if f['differ']]} ({time.time() - t0:.0f} s)")
     return df
 
 
@@ -536,11 +618,30 @@ def v2_runs(F, registered: str, wirings: Sequence[str] = G.ALL_WIRINGS) -> Dict[
     return runs
 
 
+def v2_record_errors(F, runs: Mapping[str, object], cache, lock134: Mapping, parts: Optional[Sequence[str]]
+                     ) -> Dict[str, float]:
+    """Per wiring, validation2's KC somata of saved runs under the reading of record, as E136's `score_panels` reads
+    the panel (`read_somata` with the flies' FlyCache of record; E134's `fly_side_read`: the largest odor set that at
+    least 6 flies share, and those flies; the model's odors the flies have; `panel_errors` on the measure in force):
+    the identity of part V against E181's and E198's score_panels.csv (the rulings, section 2)."""
+    from experiments import E134_population_baseline as B
+    pops = {w: read_somata(F, r, V2, w, cache, lock134, (V2_CONDITION,))[V2_CONDITION] for w, r in runs.items()}
+    fl = cache.get((SOMA, V2, V2_CONDITION))
+    if fl is None:
+        raise RuntimeError('no recorded KC somata on validation2')
+    fp, have = B.fly_side_read(fl)
+    od = [o for o in pops[next(iter(pops))].values.columns if o in set(have)]
+    return panel_errors(pops, fp, od, breadth_edges(len(od)), parts)
+
+
 def part_v(lock: Optional[Mapping], log=print) -> pd.DataFrame:
     """Part V (refuses unless `check_lock` passes): the four settings at 3141 against the family on validation2's sets
     i and j, each on its own odors by E199's reader; part_v.csv (OTHER_PANEL_COLUMNS) and part_v.json (provenance:
-    the sets E199's reader dropped, with why; the family's errors the same beside every setting within FAMILY_TOL, or
-    RuntimeError)."""
+    the identity, the two flags of record, the sets E199's reader dropped, with why). It stops (RuntimeError, writing
+    part_v.json only) where the runs read as of record on validation2 (`v2_record_errors`) do not return E181's and
+    E198's errors within RECORD_TOL on every wiring (checked for the family, then for each setting before its sets
+    are read), or where the family's errors by E199's reader differ beside the settings beyond FAMILY_TOL."""
+    from kcq import stage_readings as R
     t0 = time.time()
     lock = check_lock(lock)
     settings = settings_read(lock, log)
@@ -548,14 +649,40 @@ def part_v(lock: Optional[Mapping], log=print) -> pd.DataFrame:
     inv = run_inventory(names, (V2,), digests=True)
     require_runs(inv)
     rec = record_table()
-    of_rec = {n: record_errors(rec, SOURCES[n].registered, RECORD_KEYS[V2]) for n in names}
-    fam_rec = of_rec[FAMILY]
-    rows, drops, fam_seen = [], [], {}
+    of_rec = {f'{n} {V2}': record_errors(rec, SOURCES[n].registered, RECORD_KEYS[V2]) for n in names}
+    flags = record_flags(of_rec, [(s.name, f'{s.name} {V2}', f'{FAMILY} {V2}') for s in settings])
+    flag_of = {f['setting']: f for f in flags}
+    common = dict(record_key='/'.join(RECORD_KEYS[V2]), record=of_rec, record_flags=flags,
+                  record_flags_differ=[f for f in flags if f['differ']], odors={k: set_odors(k) for k in V2_SETS},
+                  reader="E199's set_reading (E151's read_population with the set's flies, set_reference of the set on "
+                         "its own odors, the strength view's error)")
+    rows, drops, fam_seen, mine = [], [], {}, {}
+    check: dict = {}
+
+    def checked(name: str) -> None:
+        nonlocal check
+        check = record_check(mine, {k: of_rec[k] for k in mine})
+        if not check['ok']:
+            bad = {k: v for k, v in check['per'].items() if not v['ok']}
+            _write_json(PROVENANCE_FILES[PART_V], dict(
+                provenance(PART_V, lock, settings, names, inv, t0, record_check=check, drops=drops, **common),
+                stopped=True, why=f'the identity on validation2 of record ({name})'))
+            raise RuntimeError(f"part V: the runs read as of record on validation2 do not return E181's and E198's "
+                               f'errors within {RECORD_TOL}: {bad}')
+
     with e136_registered() as F:
+        parts = F.measure_parts(F.MEASURES[F.MEASURE])
+        measure = dict(name=F.MEASURE, views=F.MEASURES[F.MEASURE], parts=parts)
+        lock134 = R.require_lock()
+        cache = R.FlyCache()
         fam_runs = v2_runs(F, SOURCES[FAMILY].registered)
+        mine[f'{FAMILY} {V2}'] = v2_record_errors(F, fam_runs, cache, lock134, parts)
+        checked(FAMILY)
         for s in settings:
             runs = v2_runs(F, SOURCES[s.name].registered)
-            worse = worse_of_record(of_rec[s.name], fam_rec)
+            mine[f'{s.name} {V2}'] = v2_record_errors(F, runs, cache, lock134, parts)
+            checked(s.name)
+            worse = flag_of[s.name]['of_record_worse']
             for set_name in V2_SETS:
                 r = set_reading(runs, fam_runs, set_name, G.ALL_WIRINGS)
                 if 'dropped' in r:
@@ -566,21 +693,21 @@ def part_v(lock: Optional[Mapping], log=print) -> pd.DataFrame:
                 rows += panel_rows(PART_V, s, V2_PANELS[set_name], V2_CONDITION, set_odors(set_name), r['arm'],
                                    r['base'], worse)
             del runs
-            log(f'E203 part V: {s.name} read on sets {list(V2_SETS)} ({time.time() - t0:.0f} s)')
+            log(f'E203 part V: {s.name} read as of record and on sets {list(V2_SETS)} ({time.time() - t0:.0f} s)')
     fam_diff = {k: float(max((abs(float(v[w]) - float(vs[0][w])) for v in vs for w in vs[0]), default=0.0))
                 for k, vs in fam_seen.items()}
-    prov = provenance(PART_V, lock, settings, names, inv, t0, drops=drops, family_max_abs_diff=fam_diff,
-                      record={f'{n} {"/".join(RECORD_KEYS[V2])}': v for n, v in of_rec.items()},
-                      odors={s: set_odors(s) for s in V2_SETS}, reader="E199's set_reading (E151's read_population "
-                      "with the set's flies, set_reference of the set on its own odors, the strength view's error)")
+    prov = provenance(PART_V, lock, settings, names, inv, t0, measure=measure, record_check=check, drops=drops,
+                      family_max_abs_diff=fam_diff, **common)
     if any(v > FAMILY_TOL for v in fam_diff.values()):
         _write_json(PROVENANCE_FILES[PART_V], dict(prov, stopped=True, why="the family's errors differ by setting"))
         raise RuntimeError(f"part V: the family's errors differ beside the settings: {fam_diff}")
     df = pd.DataFrame(rows, columns=list(COLUMNS))
     G.write_csv(df, PART_FILES[PART_V])
-    _write_json(PROVENANCE_FILES[PART_V], dict(prov, stopped=False, groups=group_summary(df),
+    t_flags = {(f['setting'], V2_PANELS[k], V2_CONDITION): f['of_record_worse_t'] for f in flags for k in V2_SETS}
+    _write_json(PROVENANCE_FILES[PART_V], dict(prov, stopped=False, groups=group_summary(df, t_flags),
                                                seconds=round(time.time() - t0, 1)))
-    log(f'E203 part V: {len(df)} rows to {PART_FILES[PART_V]}, {len(drops)} set(s) dropped ({time.time() - t0:.0f} s)')
+    log(f'E203 part V: {len(df)} rows to {PART_FILES[PART_V]}, {len(drops)} set(s) dropped; the two flags of record '
+        f"differ for {[f['setting'] for f in flags if f['differ']]} ({time.time() - t0:.0f} s)")
     return df
 
 
@@ -603,17 +730,21 @@ def panel_rows(part: str, setting: 'G.Setting', panel: str, condition: str, odor
             for w in wirings]
 
 
-def group_summary(df: pd.DataFrame) -> List[dict]:
-    """Per (setting, panel, condition) of a part's rows: worse of record, `G.is_worse` under the part's reading, and
-    `G.compare` on T and on the eight wirings (a description for the note; the score reads the rows)."""
+def group_summary(df: pd.DataFrame, t_flags: Optional[Mapping[Tuple[str, str, str], bool]] = None) -> List[dict]:
+    """Per (setting, panel, condition) of a part's rows: worse of record by the parts' rule ('of_record_worse') and
+    the record's own T-only flag beside it ('of_record_worse_t', from `t_flags`; the rulings, D2), `G.is_worse` under
+    the part's reading, and `G.compare` on T and on the eight wirings (a description for the note; the score reads the
+    rows)."""
     out = []
     for (s, p, c), g in df.groupby(['setting', 'panel', 'condition'], sort=False):
         e = {str(r.wiring): float(r.error) for r in g.itertuples()}
         f = {str(r.wiring): float(r.family_error) for r in g.itertuples()}
         sp = float(g['spread'].iloc[0])
-        out.append(dict(setting=s, panel=p, condition=c, of_record_worse=bool(g['of_record_worse'].iloc[0]),
-                        worse=bool(G.is_worse(e, f, sp)), spread=sp, compare_T=G.compare(e, f, G.T_WIRINGS),
-                        compare_8=G.compare(e, f, G.ALL_WIRINGS)))
+        a = bool(g['of_record_worse'].iloc[0])
+        t = (t_flags or {}).get((s, p, c))
+        out.append(dict(setting=s, panel=p, condition=c, of_record_worse=a, of_record_worse_t=t,
+                        flags_differ=None if t is None else bool(a != t), worse=bool(G.is_worse(e, f, sp)),
+                        spread=sp, compare_T=G.compare(e, f, G.T_WIRINGS), compare_8=G.compare(e, f, G.ALL_WIRINGS)))
     return out
 
 
