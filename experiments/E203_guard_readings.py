@@ -341,9 +341,10 @@ OPEN_POINTS: Tuple[dict, ...] = (
     dict(id='scope',
          point=("'every setting since the stage fit with saved control-mixture runs on all eight wirings': which "
                 "experiments. The planner found mixture runs for E136, E139, E176 to E178, E181, E192, E193, E195 and "
-                "E198; the archive also holds them on the eight wirings for E141, E144, E145, E158, E161 to E164, "
-                "E167, E170, E171, E184, E186 and E188, whose class files name the control mixtures too (the lock's "
-                "scope_survey, step0_scope_survey.csv)"),
+                "E198; the archive also holds mixture runs for E141, E144, E145, E158, E161 to E164, E167, E170, E171, "
+                "E184, E186 and E188 (on all eight wirings for most), and the class files of E141, E142, E144, E145, "
+                "E149, E161, E163, E167 and E171 name the control mixtures as paying or keeping a hold (the lock's "
+                "scope_survey, step0_scope_survey.csv: E136-style records only, a lower bound)"),
          options=["(i) the draft: the candidates (CANDIDATES): the stage fit (E136), the ladder and cells read with it "
                   "at 0.5 s (E139, E174), the line at the flies' pulses (E175 to E178, E181, E198) and the "
                   "per-glomerulus settings read on the panels (E192, E193, E195): the planner's list with the "
