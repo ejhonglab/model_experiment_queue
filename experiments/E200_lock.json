@@ -1,0 +1,18 @@
+{
+ "experiment": "E200_diagnostic_odors_pn_stage",
+ "status": "skeleton",
+ "canonical_name": "the antennal lobe's stage on the diagnostic odors, at the ORN terminals and the PN dendrites",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-21 19:31",
+ "spec_note": "notes/E200_to_E202_entries_planner.md",
+ "recordings": null,
+ "inventory": null,
+ "input": null,
+ "settings": null,
+ "readings": null,
+ "units_halves_spread": null,
+ "readable": null,
+ "nearer": null,
+ "identity": null,
+ "outcomes": null,
+ "open_points": []
+}
