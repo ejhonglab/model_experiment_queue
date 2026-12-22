@@ -455,3 +455,4 @@ Canonical experiment names for summary reports:
 | E200 | the antennal lobe's stage on the diagnostic odors, at the ORN terminals and the PN dendrites |
 | E201 | the falls at the flies' pulses through the flies' sampling |
 | E202 | the fit of megamat's stages made at the flies' pulses |
+| E203 | what the held-out panels' costs at megamat's falls rest on |
