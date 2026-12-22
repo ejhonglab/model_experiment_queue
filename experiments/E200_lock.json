@@ -21,9 +21,9 @@
   "settings": "pn_inhadd at 31.4088 (the family: olfsysm's default, pn_inhsc 368.6631), 100, 314, 1000, 3141 and 10,000, each with pn_inhsc = E77's `inhsc_for(term)` (gain x1; E174's `Cell.pn_kws`); 1017 with the fitted PN gain (E136's A1 at its classed point: pn_inhadd 1017.303, pn_inhsc 598.854, through E174's `setting_labels`); E174's gains x0.36, x2.4 and x6 on `inhsc_for` at 1000 and at 3141; E135's R1 (its five global parameters) and R3 (R1 with its 28 gains and 4 lateral terms) as fitted to all 7 dendrite flies and all 17 megamat odors (E135's step1_fits.json 'all_flies'/'all', as E135 took the odors outside megamat). Fifteen settings, every one at both pulses. No scale factor: the stage's curve is set on pooled values and absorbs a scale.",
   "readings": "(i) the diagnostics alone (24 stimuli); (ii) megamat and the diagnostics as one panel in the same flies (41 stimuli, ms @ -3 once in each panel, labelled by panel); (iii) the concentration pairs (2h, t2h, 2-but, 1-6ol at 10^-6 and 10^-3, va at 10^-4 and 10^-3; ms @ -3 in both panels beside as the no-change check), low over high for each responding glomerulus, at the dendrites against the ORN terminals (open point 7). Each model table is read as the dendrites' reading of record reads a run (E134's 'curve_noise' for 'pn_dendrite': one quantile curve set on the pooled values of the reading's stimuli against the flies', then the flies' measurement noise and criterion, seed index the wiring's). Strength by odor classes (E136's measure 'strength'); the matrix view, sharing and breadth go beside.",
   "units_halves_spread": "Errors in one-fly units of all the stage's flies (E136's convention: each half's curve and noise, all flies' units). The halves are E136's of record (= E135's): dendrites fit 2023-06-24/1, 2023-07-19/1, 2023-07-19/2 and held 2023-06-22/2, 2023-06-23/1, 2023-07-28/1, 2023-07-28/2; ORN terminals fit 2023-04-26/2, 2023-05-08/1, 2023-05-08/3, 2023-05-09/1 and held the other five. The seed index of a reading is the T wiring's (E136's WIRINGS order: P3, P4, M2, M3), the error the mean over the four, as the record reads the PN dendrites. The spread: the SD (ddof 1) over the family's nine model flies (the PN stage at a31.4 with each ORN fly's own input, E147's f0 to f8) of a model fly's error, per reading, half and pulse (open points 2, 11).",
-  "readable": "One half of the dendrite flies as the prediction for the other reads under 1 (E136's 'half_to_half'; open point 4); 12 or more of the 24 diagnostic stimuli have a response by the stage's criterion (2.0 trial-noise SD) in 5 or more of the 7 dendrite flies (open points 1, 5); the two halves order the settings alike at 0.8 or more (Spearman over the 15 settings; rule 2; open point 3). Read at both stages; the dendrites decide.",
+  "readable": "One half of the dendrite flies as the prediction for the other reads under 1 (E136's 'half_to_half'; open point 4); 12 or more of the 24 diagnostic stimuli have a response by the stage's criterion (2.0 trial-noise SD) in 5 or more of the 7 dendrite flies (open points 1, 5); the two halves order the settings alike at 0.8 or more (Spearman over the 15 settings; rule 2; open point 3). Read at both stages; the dendrites decide. At the ORN terminals the flies' count is the same share of their 9 flies, rounded up (7).",
   "nearer": "Setting A is nearer the dendrites than B on a reading when A's error is lower than B's by more than the spread against both halves (each half as the target). Halves that disagree (one beyond the spread, the other not, or opposite) are a near-tie, which turns no letter; both within the spread is 'not told apart'.",
-  "identity": "Part I: (1) megamat's PN rates from the panels run together equal megamat run alone (to 1e-9 Hz), at every setting and pulse; (2) E135's step-1 R0 point and its two directions, recomputed by E135's own cross-fit on this path's megamat table, equal the record to 1e-9; (3) through this path's reading, megamat's PN dendrites' strength error at the family's and the fitted model's settings at the half-second pulse, and at the fitted model's and a3141 at 3 s, are within 0.0005 of the record (IDENTITY_RECORD). A failure is first checked as an error of the path (E181's ruling); if it stands, outcome (z).",
+  "identity": "Part I: (0) megamat's rows read by this path in megamat's unit equal E134's populations of record (the dendrites to 1e-9; the ORN terminals, whose record is olfdb's CSV copy of the same file, to 1e-5); (1) megamat's PN rates from the panels run together equal megamat run alone (to 1e-9 Hz), at every setting and pulse; (2) E135's step-1 R0 point and its two directions, recomputed by E135's own cross-fit on this path's megamat table, equal the record to 1e-9; (3) through this path's reading, megamat's PN dendrites' strength error at the family's and the fitted model's settings at the half-second pulse, and at the fitted model's and a3141 at 3 s, are within 0.0005 of the record (IDENTITY_RECORD). A failure is first checked as an error of the path (E181's ruling); if it stands, outcome (z).",
   "outcomes": "The first of (z), (a), (b), (c) that applies; (d) and (e) beside. (z) not readable, or the identity fails. (a) the fitted model's setting (a1017fit) is nearer than the family's (a31.4) on reading (i) and on reading (ii). (b) a31.4 or a100 is nearer than a1017fit on reading (ii). (c) neither. (d) a rung with terms per glomerulus carries: R3 nearer than R1 on reading (i) (open point 12). (e) at a1017fit the diagnostics' dendrite responses as a multiple of megamat's lie under the flies' 90 % interval (open point 13). Letters at each pulse (open point 8).",
   "stop_rules": "Step R: not readable at the dendrites (the first two tests) gives (z) and the entry ends. Part I: a failure that stands gives (z). Nothing is fitted, searched or run in a mushroom body.",
   "realism": "No KC is run and no APL16 read is made, so no band can be left. Both stages were given each stimulus at the same concentration, so no number rests on a stand-in (aphe @ -4 rests on 2 ORN flies, open point 10); paa is at 10^-5 on both sides. Hard to defend, named in advance: glomeruli named by the odors that are read, and dF/F in two compartments read as rates through one curve per stage."
@@ -721,7 +721,11 @@
    "half_b->half_a": 1.060402901852771
   },
   "e135_tol": 1e-09,
-  "rates_tol": 1e-09
+  "rates_tol": 1e-09,
+  "recordings_tol": {
+   "pn_dendrite": 1e-09,
+   "orn": 1e-05
+  }
  },
  "readable": {
   "half_max": 1.0,
@@ -878,10 +882,10 @@
   }
  ],
  "holds": "no mushroom-body run, no fit, no search, no input factor, no olfsysm change; Pratyush's hemibrain only (the family's model, for its ORN, LN and PN layers); nothing from Tom/2p_data or any raw trace",
- "time": "2026-12-21 20:10",
+ "time": "2026-12-21 20:46",
  "host": "hal",
- "queue_commit": "bfa70ae38ceeba74ed8e8c071bbb194f4607a836",
- "queue_dirty": true,
+ "queue_commit": "9adb3bad9e47cd3909bec6e5e0bb933d8cfecf48",
+ "queue_dirty": false,
  "pyolfsysm_commit": "bc3218203e4bcc97acc818523dffb3788e9c0d42",
  "pyolfsysm_dirty": false,
  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
