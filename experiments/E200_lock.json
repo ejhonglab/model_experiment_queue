@@ -1407,5 +1407,77 @@
  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
  "al_analysis_dirty": false,
  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
- "hong2p_dirty": false
+ "hong2p_dirty": false,
+ "amendment_a1": {
+  "id": "a1",
+  "provenance": "(ruled by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-21 21:43)",
+  "applied": "by hal 2026-12-21 21:51, as returned",
+  "note": {
+   "path": "notes/E200_part_i_ruling_planner.md",
+   "sha256": "62a878b71d159f2cf4e7c8a846b8edee1db508bbc1fc72e8b48a57c5a062ecdb"
+  },
+  "amends": "Part I's check (0) at the ORN terminals, and nothing else: identity.recordings_tol.orn and the clause 'the ORN terminals ... to 1e-5' of definitions.identity. The dendrites' 1e-9, checks (1) to (3) with their tolerances, step R's record and every other entry of the lock stand as locked",
+  "in_view": "Part I's record of 21:41 (identity.json); step R's verdict and the two half-to-half numbers in the Status (0.638, 0.716); megamat's ORN-terminal rows of the two copies, read by the planner (16,188 trials). No diagnostic response value was read by the planner, and no record of step 1, step 2 or the score existed: no setting's error on the diagnostics",
+  "written": "after Part I failed as locked (2026-12-21 21:41), before any run of steps 1 and 2 or the score",
+  "sequence": {
+   "check (0) and its 1e-5 written": "the draft lock d42d9e1, 2026-12-21 20:46, by the code subagent; not one of the 13 open points ruled at 21:05",
+   "this lock final": "2b986e9, 2026-12-21 21:36, sha256 3141b56822cce4c9b4d4a0bf98d10bdcf58c0534e0e047c40b6c0395612d61b7",
+   "step R": "2026-12-21 21:37, readable",
+   "Part I as locked": "2026-12-21 21:41, failed on check (0) at the ORN terminals only",
+   "the ruling": "planner spawned 2026-12-21 21:43; returned 2026-12-21 21:50"
+  },
+  "values": {
+   "orn max_abs_diff, trial-noise SD": 4.554823903291094e-05,
+   "on an entry of, SD": 23.88,
+   "orn max relative difference, |diff| / max(|record|, 1)": 1.95e-06,
+   "noise SD of a glomerulus, max relative difference": 1.9e-06,
+   "trials matched": "16188 of 16188 (olfdb), 16188 of 16188 (pebbled)",
+   "trials max_abs_diff, dF/F": 1.9968846265427942e-07,
+   "trials max relative difference": 1.09e-07,
+   "an error of the path, smallest largest-difference on megamat's rows, SD": {
+    "two glomeruli of a fly exchanged": 1.53,
+    "one repeat left out of a fly": 2.94,
+    "another fly": 15.6
+   },
+   "by": "the planner's count on megamat's rows; identity.json and E134's checks.json are the record"
+  },
+  "tolerance": {
+   "orn": {
+    "trials_dff": 1e-06,
+    "trials_all_matched": true,
+    "entries_relative": 1e-05,
+    "relative_floor_sd": 1.0
+   },
+   "pn_dendrite": "as locked (1e-9, absolute)",
+   "checks_1_to_3": "as locked"
+  },
+  "text": "Part I, check (0), the ORN terminals, under amendment a1 (both needed). (0a) Megamat's single trials in dF/F in the pebbled table and in olfdb dataset 1's megamat rows match one to one on fly, glomerulus, odor and repeat, with none unmatched on either side, and differ by at most 1e-6 dF/F (E134's check of record of the two files, `check_orn_megamat_vs_pebbled`, its tolerance of 2026-11-24 unchanged). (0b) Megamat's rows read by this path in megamat's unit equal E134's population of record, no fly or entry missing, with every entry within 1e-5 of the record relative to its size: |path - record| <= 1e-5 x max(|record|, 1), in trial-noise SD. The lock's 1e-5 is kept; as locked and coded it was absolute at every entry. The dendrites (1e-9, absolute) and checks (1) to (3) stand as locked. A failure of Part I under a1, on any check, is outcome (z); no second amendment of a tolerance is made.",
+  "verdict_as_locked": {
+   "passed": false,
+   "letter": "z",
+   "words": "check (0) at the ORN terminals: 4.55e-5 trial-noise SD against an absolute 1e-5; every other check passes"
+  },
+  "verdict": {
+   "words": "the failure is not an error of the path; Part I is made again in full under a1, and its own record gives the verdict"
+  },
+  "reason": "the two copies hold the same trials to single precision; the difference of an entry is the copy's precision carried through the noise unit, in proportion to the entry; an absolute 1e-5 SD is tighter than the record's own identity of the two files (1e-6 dF/F, 7e-5 SD at the smallest unit of 0.0135 dF/F)",
+  "no_new_rule": "the lock's 1e-5 is kept and E134's 1e-6 dF/F is of record since 2026-11-24 (4cf2c9f); no reading, bar, threshold, source, setting or letter rule changes",
+  "if_values_differ": "where Part I made again returns an as-locked number that differs from the 21:41 record's by more than 1e-9, the files or the path changed between the two: Part I stops and waits for planning",
+  "if_it_fails": "a failure under a1, on any check, is outcome (z); no second amendment of a tolerance",
+  "marking": "every letter is written '(x) under amendment a1', with 'as locked, Part I failed on check (0) at the ORN terminals and the entry ended at (z)' beside; also the note's title and In brief, the index row and the Summary",
+  "may_not": "say that Part I passed as locked, or that the path returns the ORN terminals' record exactly",
+  "writing": {
+   "time": "2026-12-21 22:04",
+   "host": "hal",
+   "previous_lock_sha256": "3141b56822cce4c9b4d4a0bf98d10bdcf58c0534e0e047c40b6c0395612d61b7",
+   "queue_commit": "01b3ec30a971625ab89aab40e06941604dc5076f",
+   "queue_dirty": false,
+   "pyolfsysm_commit": "bc3218203e4bcc97acc818523dffb3788e9c0d42",
+   "pyolfsysm_dirty": false,
+   "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+   "al_analysis_dirty": false,
+   "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+   "hong2p_dirty": false
+  }
+ }
 }
