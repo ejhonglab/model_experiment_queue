@@ -361,9 +361,10 @@ def label_sets(labs: Mapping[str, Mapping[str, pd.DataFrame]], halves: Mapping[s
     - 'aphe4_orn_flies': the ORN flies given aphe @ -4 (ruling 10);
     - 'orn_every_fly_stimuli': per panel the stimuli every ORN fly was given, by `stimulus_name` (ruling 10: the
       no-step yardstick and the ORN terminals' own readings use them);
-    - 'every_fly': per stage the glomeruli every fly of the stage has on both panels' rows, within the model's (each
-      stage's every-fly glomeruli), and 'common19' those of both stages within the 28 shared (ruling 6: reading (iii)
-      and (e)'s stage comparison);
+    - 'every_fly': per stage the glomeruli every fly of the stage has on both panels' rows, within the 28 shared
+      (each stage's every-fly glomeruli: the rulings' "every-fly 22", the inventory's every_fly_shared28),
+      'every_fly_model' the same within the model's beside, and 'common19' those of both stages (ruling 6: reading
+      (iii) and (e)'s stage comparison);
     - 'every_fly_halves': per stage, half and reading ('i': the diagnostics' rows, 'ii': both panels'), the glomeruli
       every fly of the half has within the model's: the glomeruli the model is read on against that half (ruling 6)."""
     rows_i = [(DIAG, x) for x in diag]
@@ -376,13 +377,14 @@ def label_sets(labs: Mapping[str, Mapping[str, pd.DataFrame]], halves: Mapping[s
         gp = g_orn[(g_orn.panel == panel) & (g_orn.n_trials > 0)]
         n = gp.groupby('label').fly.nunique()
         every_stim[panel] = [stimulus_name(panel, x) for x in labels if int(n.get(x, 0)) == len(orn_flies)]
-    every = {st: _every_fly_rois(lab, rows_ii, sorted(lab['cols'].fly.unique()), model_glomeruli)
-             for st, lab in labs.items()}
-    common = sorted(set(every['pn_dendrite']) & set(every['orn']) & set(shared))
+    every_m = {st: _every_fly_rois(lab, rows_ii, sorted(lab['cols'].fly.unique()), model_glomeruli)
+               for st, lab in labs.items()}
+    every = {st: sorted(set(v) & set(shared)) for st, v in every_m.items()}
+    common = sorted(set(every['pn_dendrite']) & set(every['orn']))
     eh = {st: {h: {rd: _every_fly_rois(labs[st], rr, fl, model_glomeruli) for rd, rr in (('i', rows_i), ('ii', rows_ii))}
                for h, fl in (halves.get(st) or {}).items()} for st in labs}
-    return dict(aphe4_orn_flies=aphe, orn_every_fly_stimuli=every_stim, every_fly=every, common19=common,
-                every_fly_halves=eh)
+    return dict(aphe4_orn_flies=aphe, orn_every_fly_stimuli=every_stim, every_fly=every, every_fly_model=every_m,
+                common19=common, every_fly_halves=eh)
 
 
 def part_inventory() -> dict:
@@ -483,7 +485,11 @@ DEFINITIONS: Dict[str, str] = {
         "reverses ('a' on the 28 where the reading of record gives 'b', or the reverse) is a near-tie, which turns no "
         "letter. The no-step yardstick on (i) and (ii) reads the ORN flies on the 28 shared, with E134's way (each ORN "
         "fly on all its own glomeruli) beside. Reading (iii) and (e)'s stage comparison use the 19 glomeruli every fly "
-        "of both stages has (the inventory's common19)."),
+        "of both stages has (the inventory's common19). Each stage's every-fly glomeruli, where a ruling reads them "
+        "(the counts beside in step R, each stage's own entries in reading (iii), the ms check beside), are those every "
+        "fly of the stage has among the 28 (the inventory's every_fly: the rulings' \"every-fly 22\", 22 at each "
+        "stage; at the dendrites the same 22 as within the model's 36, at the ORN terminals 29 within the model's, "
+        "every_fly_model, beside in the inventory)."),
     'input': (
         "Megamat: E107's `panel_input('megamat')` (the model's megamat input of record, 36 glomeruli). The diagnostics: "
         "E98's path, the megamat session's 'glomeruli_diagnostics' columns of olfsysm's "
@@ -2050,12 +2056,13 @@ def step1_populations(readings: Mapping[str, dict], diag: Sequence[str],
 
 
 def check_label_sets(pn_ii, orn_ii, glomeruli: Mapping[str, Sequence[str]], orn_stimuli: Mapping[str, Sequence[str]],
-                     diag: Sequence[str], model_glomeruli: Sequence[str]) -> None:
+                     diag: Sequence[str]) -> None:
     """The lock's lists from the labels (the inventory) against the populations read: each stage's every-fly
-    glomeruli, the 19 common and the stimuli every ORN fly was given (RuntimeError where they differ)."""
-    got = dict(pn_every_fly=every_fly_glomeruli(pn_ii, model_glomeruli),
-               orn_every_fly=every_fly_glomeruli(orn_ii, model_glomeruli))
-    got['common19'] = sorted(set(got['pn_every_fly']) & set(got['orn_every_fly']) & set(glomeruli['shared28']))
+    glomeruli within the 28 shared, the 19 common and the stimuli every ORN fly was given (RuntimeError where they
+    differ)."""
+    got = dict(pn_every_fly=every_fly_glomeruli(pn_ii, glomeruli['shared28']),
+               orn_every_fly=every_fly_glomeruli(orn_ii, glomeruli['shared28']))
+    got['common19'] = sorted(set(got['pn_every_fly']) & set(got['orn_every_fly']))
     bad = {k: (list(glomeruli[k]), v) for k, v in got.items() if list(glomeruli[k]) != list(v)}
     st = dict(i=every_fly_stimuli(orn_ii, diag), ii=every_fly_stimuli(orn_ii, megamat_stimuli() + list(diag)))
     bad.update({f'orn_stimuli_{k}': (list(orn_stimuli[k]), v) for k, v in st.items() if list(orn_stimuli[k]) != v})
@@ -2261,8 +2268,7 @@ def part_step1(tables_planted: Optional[Mapping[str, pd.DataFrame]] = None, reus
     glomeruli = dict(shared28=list(summ['shared28']), pn_every_fly=list(summ['every_fly']['pn_dendrite']),
                      orn_every_fly=list(summ['every_fly']['orn']), common19=list(summ['common19']))
     orn_stimuli = orn_every_stimuli(lock, diag)
-    check_label_sets(pn_pops['ii'], orn_pops['ii'], glomeruli, orn_stimuli, diag,
-                     [str(g) for g in H.apl16_orn_deltas().index])
+    check_label_sets(pn_pops['ii'], orn_pops['ii'], glomeruli, orn_stimuli, diag)
     tables, fly_a, fly_b, info = run_tables(diag, reuse=reuse)
     print(f'{LABEL} step 1: reading ({_now()})', flush=True)
     rec = step1_record(tables, fly_a, pn_pops, orn_pops, halves, readings, diag, t_seeds(), rr['verdict'],

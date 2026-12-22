@@ -152,7 +152,8 @@ def test_label_sets_planted():
     assert out['aphe4_orn_flies'] == ['2023-06-10/1', '2023-06-11/1']
     assert out['orn_every_fly_stimuli'][E.MEGAMAT] == [m for m in MEG if m not in ('va', 'aa')]
     assert out['orn_every_fly_stimuli'][E.DIAG] == [x for x in DIAG if x != 'va @ -4']
-    assert out['every_fly']['pn_dendrite'] == sorted(GLOMS[:5]) and out['every_fly']['orn'] == sorted(GLOMS[1:] + ['VC2'])
+    assert out['every_fly']['pn_dendrite'] == sorted(GLOMS[:5]) and out['every_fly']['orn'] == sorted(GLOMS[1:5] + ['VC2'])
+    assert out['every_fly_model']['orn'] == sorted(GLOMS[1:] + ['VC2'])      # VM2 is outside the 28
     assert out['common19'] == sorted(GLOMS[1:5])
     assert out['every_fly_halves']['pn_dendrite']['fit']['i'] == sorted(GLOMS)
     assert out['every_fly_halves']['pn_dendrite']['held']['ii'] == sorted(GLOMS[:5])
@@ -738,7 +739,8 @@ def test_committed_lock_matches_code():
     assert lock['definitions'] == E.DEFINITIONS and lock['outcomes_text'] == E.OUTCOMES_TEXT
     assert len(summ['aphe4_orn_flies']) == 2 and len(summ['common19']) == 19
     assert len(summ['orn_every_fly_stimuli'][E.MEGAMAT]) == 15 and len(summ['orn_every_fly_stimuli'][E.DIAG]) == 22
-    assert all(len(summ['every_fly'][st]) == 22 for st in E.KINDS)
+    assert all(len(summ['every_fly'][st]) == 22 for st in E.KINDS) and len(summ['every_fly_model']['orn']) == 29
+    assert summ['every_fly']['pn_dendrite'] == summ['every_fly_model']['pn_dendrite']
     assert set(summ['every_fly_halves']['pn_dendrite']) == {'fit', 'held'}
     c = lock['constants']
     assert c['pair_min_flies'] == E.PAIR_MIN_FLIES and c['pair_min_entries'] == E.PAIR_MIN_ENTRIES
@@ -794,7 +796,7 @@ def test_step1_record_planted():
     gl = dict(shared28=GLOMS, pn_every_fly=GLOMS, orn_every_fly=GLOMS, common19=GLOMS)
     every_orn = [x for x in diag if x != 'va @ -4']
     orn_stim = dict(i=every_orn, ii=[m for m in MEG if m not in ('va', 'aa')] + every_orn)
-    E.check_label_sets(pn['ii'], orn['ii'], gl, orn_stim, diag, GLOMS)
+    E.check_label_sets(pn['ii'], orn['ii'], gl, orn_stim, diag)
     cols = MEG + diag
     mk = lambda s: pd.DataFrame(np.abs(rng.normal(20.0, s, (len(GLOMS), len(cols)))), index=GLOMS, columns=cols)
     base = mk(8.0)
