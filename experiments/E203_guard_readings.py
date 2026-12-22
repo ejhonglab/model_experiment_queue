@@ -1457,13 +1457,14 @@ def e137_lock() -> dict:
 
 
 def _bins(n_odors: int):
-    """The breadth bins of a panel of `n_odors` (viki's `breadth_bins`; the APL16 edges where it is not implemented,
-    as for the sub-panels of five and three stimuli, whose strength parts read no bins)."""
+    """The breadth bins of a panel of `n_odors` (viki's `breadth_bins`; the APL16 edges where it is not implemented or
+    refuses the size, as for the three dilutions (`breadth_bins` needs four odors): the sub-panels' references are on
+    the strength parts, which read no bins)."""
     from data_prep import stage_population_data as D
     from kcq import population_fit as P
     try:
         return D.breadth_bins(int(n_odors))
-    except NotImplementedError:
+    except (NotImplementedError, ValueError):
         return P.APL16_BREADTH_EDGES
 
 

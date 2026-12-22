@@ -600,6 +600,23 @@ def test_entry_costs():
     assert ec.loc['ms', 'fall'] == pytest.approx(0.0, abs=1e-12)
 
 
+def test_subpanel_references():
+    """The sub-panels' references: three dilutions (under breadth_bins' four) and five components, on the strength
+    parts, build and score a planted population (part E stopped on the three dilutions before this fix)."""
+    from kcq import population_fit as P
+    rng = np.random.default_rng(3)
+    od = list(E.CMIX_COMPONENTS + E.CMIX_DILUTIONS)
+    flies = [P.Population.from_criterion(pd.DataFrame(rng.normal(1, 1, (50, 8)), columns=od), 1.9, name=f'f{i}')
+             for i in range(4)]
+    model = P.Population.from_criterion(pd.DataFrame(rng.normal(1, 1, (60, 8)), columns=od), 1.9, name='m')
+    for sub in (E.CMIX_DILUTIONS, E.CMIX_COMPONENTS):
+        ref = P.fly_reference(flies, list(sub), E._bins(len(sub)), parts=E._F().measure_parts(E.VIEWS))
+        assert set(ref.parts) == set(P.STRENGTH_PARTS) and list(ref.odors) == list(sub)
+        e = E.errors_of({'P3': model, 'M3': model}, ref)
+        assert set(e) == {'P3', 'M3'} and np.isfinite(e['P3']) and e['P3'] == e['M3']
+    assert E._bins(3) == P.APL16_BREADTH_EDGES and E._bins(8) != P.APL16_BREADTH_EDGES
+
+
 # ---------------------------------------------------------------------------
 # the lock's checks
 
