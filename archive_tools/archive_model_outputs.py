@@ -155,7 +155,10 @@ PARAM_COLS = ['tag', 'variant', 'base', 'config', 'kind', 'point', 'part', 'seed
     'apl_curve_thr', 'apl_bracket',
     # E195's variants.csv: what drives APL (olfsysm's pn_claw_to_apl: True the claws' input, False the KCs' spikes,
     # named above) and whether the boutons' input to APL is kept (False: the bouton->APL scale at 0)
-    'boutons_to_apl']
+    'boutons_to_apl',
+    # E202's variants.csv: the fit's call (its index in the search; 'fit' above, the fit or the twin) and the
+    # depletion's coordinate (ln of the release probability over 0.01; bouton_ves_p above)
+    'call', 'z_dep']
 # each name once: a name listed twice made a table's column twice in params.csv (E164's prepass_thr_factor and
 # prepass_fixed_thr, E195's pn_claw_to_apl, read back as '<name>.1')
 PARAM_COLS = list(dict.fromkeys(PARAM_COLS))
@@ -290,6 +293,9 @@ PARAMS_TABLES = {
     # E198: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv, score*,
     # step0.json and identity_<digest>.* are the reads' records and readings
     'E198_pulse_bar_panels': ('variants.csv',),
+    # E202: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv, calls_*.json,
+    # points/, score*, step0* and identity_<digest>.* are the reads' records and readings
+    'E202_pulse_stage_fit': ('variants.csv',),
 }
 
 # experiments whose step folders repeat their files' names: per folder pattern (fnmatch on the file's folder under
@@ -691,6 +697,15 @@ IN_PLACE = {
                               'times as <tag>_<on|acute_off>_spike_times.parquet); the definitions in '
                               'results/E198_pulse_bar_panels/lock.json, step I records there '
                               '(identity_<digest>.json and .csv), with no runs saved'),
+    'E202_pulse_stage_fit': ('every read in read/ (tag <arm>_<panel>_<wiring>; the arm fitp<k> the fit\'s call k at '
+                             'megamat\'s 3 s pulse on real and M1, twinp<k>-p05 the twin\'s at 0.5 s, fitpt and twinpt '
+                             'their best calls on T (and, on a fall, the held-out panels), -p05 at the half-second '
+                             'pulse; E136\'s A1 at the point\'s four coordinates with the bouton depletion at its '
+                             'release probability, recovery 1 s, both response rates held again at the pulse), in '
+                             'E175\'s layout (E134\'s step-3 files, every named window, the spike times); the points in '
+                             'results/E202_pulse_stage_fit/points/, the calls in calls_fit.json and calls_twin.json, '
+                             'the definitions in lock.json, step I records there (identity_<digest>.json and .csv), '
+                             'with no runs saved'),
 }
 # folders of outputs withheld from queue work (e.g. E97's withheld_2026-11-15/, built from connectome tables that queue
 # work does not use; CLAUDE.md, "Connectome data"): never copied, at any depth
