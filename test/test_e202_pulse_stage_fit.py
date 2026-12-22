@@ -528,3 +528,191 @@ def test_archive_registers_e202():
     for c in ('variant', 'base', 'kind', 'arm', 'panel', 'wiring', 'wave', 'point', 'call', 'fit', 'pulse', 'z_dep',
               'z_aplpn', 'bouton_ves_p', 'bouton_tau_r', 'thr_factor', 'apl_factor', 'pn_inhadd'):
         assert c in A.PARAM_COLS, c
+
+
+# ---------------------------------------------------------------------------
+# lock amendment a1 (step 0 stops the fit at (z) under a1, the locked verdict beside)
+
+A1_READ = dict(megamat_only={'dep0.01': 0.563, 'dep0.03': 0.794, 'accom': 0.483},
+               holds={'dep0.01': 0.0, 'dep0.03': 0.05, 'accom': 0.0},
+               cls_rest={'dep0.01': {"one stage at another's cost": 0.437},
+                         'dep0.03': {"strength at another view's cost": 0.156},
+                         'accom': {"one stage at another's cost": 0.506, "strength at another view's cost": 0.011}},
+               cmix={'dep0.01': 0.945, 'dep0.03': 0.872, 'accom': 1.0})
+
+
+def _a1_tables(megamat_only=None, cmix=None, drop=None):
+    """E201's class_shares.csv and panel_costs.csv as they stand for the three settings (E201's score of 2026-12-21),
+    with values changed where given."""
+    mo = dict(A1_READ['megamat_only'], **(megamat_only or {}))
+    cm = dict(A1_READ['cmix'], **(cmix or {}))
+    cs, pc = [], []
+    for k, arm in E.STEP0_SETTINGS.items():
+        if k == drop:
+            continue
+        sh = {'megamat only': mo[k], **A1_READ['cls_rest'][k]}
+        if A1_READ['holds'][k]:
+            sh['holds'] = A1_READ['holds'][k]
+        cs.append(dict(setting=f'{arm}@flies', pulse='flies', kind='e139@0.030', what='e139', bar='0.030',
+                       cls_scored='megamat only', read_as='of record', share_scored=mo[k], stands=False,
+                       near_tie=True, at_threshold=False, shares=json.dumps(sh)))
+        cs.append(dict(cs[-1], kind='e139@0.063', bar='0.063', shares=json.dumps({'does not improve': 1.0})))
+        for view in ('strength', 'every view'):
+            for against in ('family', 'fitted'):
+                pc.append(dict(setting=f'{arm}@flies', pulse='flies', own=True, against=against, other='',
+                               panel='mixtures/cmix/on', view=view, beside=False,
+                               share_worse=cm[k] if (view, against) == ('strength', 'family') else 0.0,
+                               share_nearer=0.0))
+        pc.append(dict(pc[-1], panel='validation2/validation2/on', share_worse=1.0))
+    return pd.DataFrame(cs), pd.DataFrame(pc)
+
+
+def _write_e201(letter='b', **k):
+    d = E._results(E.E201_RESULTS)
+    d.mkdir(parents=True, exist_ok=True)
+    cs, pc = _a1_tables(**k)
+    cs.to_csv(d / 'class_shares.csv', index=False)
+    pc.to_csv(d / 'panel_costs.csv', index=False)
+    (d / 'classes.json').write_text(json.dumps(dict(outcome=dict(letter=letter), lock_sha256='x')))
+    return d
+
+
+def test_a1_record_is_the_notes_word_for_word():
+    a1 = E.AMENDMENT_A1
+    assert list(a1) == ['id', 'provenance', 'applied', 'note', 'amends', 'in_view', 'written', 'sequence', 'source',
+                        'values', 'verdict_as_locked', 'verdict', 'ruling', 'reason', 'no_new_rule',
+                        'if_values_differ', 'e200', 'marking', 'closes']
+    assert a1['id'] == 'a1' and a1['applied'] == 'by disco 2026-12-21 20:37, as returned'
+    assert a1['note'] == dict(path=E.A1_NOTE, sha256=E.A1_NOTE_SHA256)
+    assert a1['sequence']['the ruling'] == ('planner spawned 2026-12-21 20:23; returned 20:32; its form as an '
+                                            'amendment 20:37')
+    assert a1['sequence']['this lock'].endswith('c4180ae7a80671228d0ff6a58e28c5869f6b012bb4fdb86e4dd651304cc55a8d')
+    assert a1['values']['tolerance'] == 0.0005 and a1['values']['kind'] == 'e139@0.030'
+    assert a1['verdict'] == dict(open=False, letter='z', words=a1['verdict']['words'])
+    assert a1['verdict_as_locked']['open'] is True and '<' not in E.A1_RECORD_TEXT
+    note = _shared(*E.A1_NOTE.split('/'))
+    if note is not None:
+        import hashlib
+        text = note.read_text()
+        assert hashlib.sha256(note.read_bytes()).hexdigest() == E.A1_NOTE_SHA256
+        blk = text.split('```json\n', 1)[1].split('\n```', 1)[0]
+        for a, b in E.A1_FILLS:
+            assert blk.count(a) == 1
+            blk = blk.replace(a, b)
+        assert blk == E.A1_RECORD_TEXT
+
+
+def test_a1_values_read_again_from_e201s_tables():
+    v = E.a1_values_from(*_a1_tables())
+    a1 = E.AMENDMENT_A1['values']
+    for name in ('megamat_only', 'holds', 'megamat_only_or_worse', 'control_mixtures_worse'):
+        assert v[name] == pytest.approx(a1[name], abs=1e-12), name
+    assert E.a1_compare(v, E.AMENDMENT_A1) == (True, [])
+    # within the tolerance; beyond it; a row missing
+    assert E.a1_compare(E.a1_values_from(*_a1_tables(cmix={'accom': 0.9996})), E.AMENDMENT_A1)[0]
+    ok, diffs = E.a1_compare(E.a1_values_from(*_a1_tables(cmix={'accom': 0.999})), E.AMENDMENT_A1)
+    assert not ok and diffs == [dict(value='control_mixtures_worse', setting='accom', a1=1.0, read=0.999)]
+    ok, diffs = E.a1_compare(E.a1_values_from(*_a1_tables(drop='dep0.03')), E.AMENDMENT_A1)
+    assert not ok and {d['setting'] for d in diffs} == {'dep0.03'} and len(diffs) == 4
+
+
+def test_step0_verdict_under_a1_and_its_edge_cases():
+    a1 = E.AMENDMENT_A1
+    good = E.a1_values_from(*_a1_tables())
+    # no a1 in the lock: the locked verdict stands
+    assert E.step0_verdict(True, 'w', None, good) == (True, 'w', None)
+    # a1 applied
+    o, why, info = E.step0_verdict(True, 'as locked', a1, good)
+    assert o is False and why == E.A1_WHY and info['applied'] and info['values_agree']
+    assert why.startswith('(z) under amendment a1') and why.endswith('As locked, step 0 opens the fit.')
+    assert info['verdict']['letter'] == 'z' and info['note'] == a1['note']
+    # the locked rule waits (a share missing): open stays None, a1 not applied
+    o, why, info = E.step0_verdict(None, 'a share is missing', a1, good)
+    assert o is None and why == 'a share is missing' and info['applied'] is False
+    # the locked rule closes it (E200's (b)): the lock's own why, a1 beside
+    o, why, info = E.step0_verdict(False, "E200 has reported its outcome (b)", a1, good)
+    assert o is False and why.startswith('E200') and info['applied'] is False and info['values_agree']
+    # a value differs: step 0 waits for planning
+    bad = E.a1_values_from(*_a1_tables(megamat_only={'dep0.03': 0.80}))
+    o, why, info = E.step0_verdict(True, 'as locked', a1, bad)
+    assert o is None and 'waits for planning' in why and not info['applied'] and not info['values_agree']
+
+
+def _a1_lock():
+    return dict(_lock(), amendment_a1=dict(E.AMENDMENT_A1, writing=dict(previous_lock_sha256='L0')))
+
+
+def test_part_step0_under_a1(monkeypatch):
+    lock = _a1_lock()
+    monkeypatch.setattr(E, 'require_lock', lambda check_git=True: lock)
+    _write_e201()
+    rec = E.part_step0()
+    assert rec['rule']['open'] is True and rec['rule']['under'] == ['dep0.01', 'dep0.03', 'accom']
+    assert rec['open_as_locked'] is True and rec['why_as_locked'] == rec['rule']['why']
+    assert rec['amendment'] == 'a1' and rec['a1']['values_agree'] and rec['a1']['verdict']['open'] is False
+    assert rec['open'] is False and rec['why'] == E.A1_WHY and rec['e201_letter_agrees'] is True
+    t = pd.read_csv(E.out_dir() / 'step0_shares.csv')
+    assert list(t.share_holds) == [0.0, 0.05, 0.0] and list(t.share_cmix_worse) == [0.945, 0.872, 1.0]
+    assert list(t.share_megamat_only_or_worse) == pytest.approx([1.0, 0.95, 1.0])
+    assert t.open_as_locked.all() and not t.open.any()
+    # gate_open refuses every driver, and the letter is (z) with a1's why
+    assert not E.gate_open('fit')[0] and not E.gate_open('twin')[0]
+    lt = E.outcome_letters(E.step0_state(), 'missing', dict(read=False), None, None, None)
+    assert lt['first'] == 'z' and lt['why'] == E.A1_WHY
+    assert not E.row_ready(E.call_rows(0)[0], lock)[0]
+    # E200's (b): the lock's own verdict, a1 beside
+    E._write_json(E._results(E.E200_RESULTS) / 'score.json', dict(outcome=dict(letter='b')))
+    rec = E.part_step0()
+    assert rec['open'] is False and rec['open_as_locked'] is False and 'E200' in rec['why'] and not rec['a1']['applied']
+    (E._results(E.E200_RESULTS) / 'score.json').unlink()
+    # a value that differs from a1's: step 0 waits
+    _write_e201(cmix={'dep0.03': 0.80})
+    rec = E.part_step0()
+    assert rec['open'] is None and rec['open_as_locked'] is True and not rec['a1']['values_agree']
+    # a share missing: the locked rule waits, a1 not applied
+    _write_e201(drop='accom')
+    rec = E.part_step0()
+    assert rec['rule']['open'] is None and rec['open'] is None and not rec['a1']['applied']
+
+
+def test_the_amendment_keeps_the_locks_bytes_and_its_chain(monkeypatch, tmp_path):
+    """a1 written over a copy of the committed lock: every earlier byte kept, both copies the same bytes, the chain
+    holding the sha256 before and after, a record made under the lock before it still in force, a second a1 and a new
+    --part lock refused."""
+    from experiments import E190_glomerulus_apl_site_fits as M
+    from experiments import E198_pulse_bar_panels as E198
+    if not E.LOCK_COPY.exists():
+        pytest.skip('no lock committed yet')
+    src = json.loads(E.LOCK_COPY.read_text())
+    base = {k: v for k, v in src.items() if not k.startswith('amendment_')}
+    copy = tmp_path / 'E202_lock.json'
+    old_text = json.dumps(base, indent=1) + '\n'
+    copy.write_text(old_text)
+    E.lock_path().write_text(old_text)
+    monkeypatch.setattr(E, 'LOCK_COPY', copy)
+    import hashlib
+    before = hashlib.sha256(old_text.encode()).hexdigest()
+    rec = E.write_amendment(E.AMENDMENT_A1)
+    text = copy.read_text()
+    assert text.startswith(old_text.rstrip()[:-1].rstrip()) and M.amended_from(text, old_text)
+    assert E.lock_path().read_bytes() == copy.read_bytes()
+    a1 = json.loads(text)['amendment_a1']
+    assert {k: v for k, v in a1.items() if k != 'writing'} == E.AMENDMENT_A1
+    assert a1['writing']['previous_lock_sha256'] == before and list(json.loads(text))[-1] == 'amendment_a1'
+    lock = E.require_lock(check_git=False)
+    after = hashlib.sha256(text.encode()).hexdigest()
+    assert lock['sha256'] == lock['results_sha256'] == after != before
+    assert E._lock_chain(lock) == {before, after}
+    # a step I record made under the lock before a1 stays exact under it
+    rec_i = dict(checks={k: dict(lock_sha256=before, code_digest='D' * 64, exact=True, windows_equal=True,
+                                 hold_same_point=True, spikes_equal=True) for k in E.IDENTITY_KEYS})
+    assert E198.combine_states(E198.states_of(rec_i, E._lock_chain(lock), 'D' * 64, E.IDENTITY_KEYS)) == 'exact'
+    # a lane at the commit before a1 reads the amended shared copy as its lock amended
+    copy.write_text(old_text)
+    assert E.require_lock(check_git=False)['sha256'] == before
+    copy.write_text(text)
+    with pytest.raises(RuntimeError, match='already'):
+        monkeypatch.setattr(E, 'require_lock', lambda check_git=True: json.loads(text))
+        E.part_amend_a1()
+    with pytest.raises(RuntimeError, match='amendments'):
+        E.write_lock()

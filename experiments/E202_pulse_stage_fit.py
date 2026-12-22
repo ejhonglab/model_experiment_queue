@@ -53,8 +53,15 @@ Steps (the read list's waves; WAVES):
 
 Outcomes (`outcome_letters`): the first of (z), (a), (b), (c) that applies; (d) and (e) beside.
 
+Lock amendment a1 (planned by a Fable subagent, claude-fable-5-2, spawned from disco 2026-12-21 20:23; the record in
+the shared directory's notes/E202_step0_ruling_planner.md, part 2; AMENDMENT_A1): step 0's verdict on E201's score is
+(z) under amendment a1, the locked verdict ("as locked, step 0 opens the fit") kept beside it in step0.json; a1's
+values are read again from E201's files, and where one differs by more than 0.0005 step 0 waits for planning
+(`step0_verdict`). Written by --part amend-a1, every earlier byte of the lock kept.
+
 Parts (CLI `--part`):
 - lock: the lock to experiments/E202_lock.json and results/.../lock.json, the same bytes (commit it before any read);
+- amend-a1: amendment a1 appended to both copies of the lock (commit it before step 0's record);
 - copy-lock: the committed lock copied to results/.../lock.json;
 - step0 [--fallback] (no simulation, under the committed lock): step0.json and step0_shares.csv (--fallback: E201's
   reader run in step0_e201/ first, while E201's own score is not out);
@@ -186,6 +193,82 @@ MEGAMAT_ONLY = 'megamat only'
 STEP0_SETTINGS: Dict[str, str] = {                    # the three settings at 3141 whose "megamat only" step 0 reads
     'dep0.01': 'BK-a3141-g1-dep0.01', 'dep0.03': 'BK-a3141-g1-dep0.03', 'accom': 'BK-a3141-g1-a500t'}
 STEP0_BAR = 0.030                                     # the classes as scored: E181's bar of record at the flies' pulses
+
+# ---------------------------------------------------------------------------
+# lock amendment a1 (planned by a Fable subagent, claude-fable-5-2, spawned from disco 2026-12-21 20:23; applied by
+# disco 2026-12-21 20:37): step 0's verdict on E201's score, (z), with the locked verdict beside. The record is part 2
+# of the saved note, word for word, with its three placeholders filled as A1_FILLS gives them.
+
+A1_NOTE = 'notes/E202_step0_ruling_planner.md'
+A1_NOTE_SHA256 = '1332fcb768f947b0fa1674c7c392d80efde649b6678764c6a29c099b5172fc1e'
+A1_FILLS: Tuple[Tuple[str, str], ...] = (
+    ('"applied": "by disco 2026-12-21 <TIME>, as returned"',
+     '"applied": "by disco 2026-12-21 20:37, as returned"'),
+    ('"sha256": "<sha256 of the saved text>"',
+     '"sha256": "1332fcb768f947b0fa1674c7c392d80efde649b6678764c6a29c099b5172fc1e"'),
+    ('"the ruling": "planner spawned 2026-12-21 20:23; returned <TIME>; its form as an amendment <TIME>"',
+     '"the ruling": "planner spawned 2026-12-21 20:23; returned 20:32; its form as an amendment 20:37"'))
+A1_RECORD_TEXT = r'''"amendment_a1": {
+ "id": "a1",
+ "provenance": "(planned by a Fable subagent, claude-fable-5-2, spawned from disco 2026-12-21 20:23)",
+ "applied": "by disco 2026-12-21 20:37, as returned",
+ "note": {
+  "path": "notes/E202_step0_ruling_planner.md",
+  "sha256": "1332fcb768f947b0fa1674c7c392d80efde649b6678764c6a29c099b5172fc1e"
+ },
+ "amends": "step 0's verdict on E201's score, and nothing else: step0.settings, step0.firm, step0.bar, step0.rule and step0.rule_as_coded stand as locked, with every other entry of the lock",
+ "in_view": "the data step 0's rule reads: E201's class shares, panel costs and what each class turns on for the three settings at 3141 (files under 'source'), E201's note and atlas's post of 2026-12-21 20:21; no step0.json, identity, call or read of E202 existed, and no model was run",
+ "written": "after E201's shares were read, before any record or read of E202",
+ "sequence": {
+  "the entry's stop rule": "2026-12-21 19:50 (moved in by hal)",
+  "E201 scored": "2026-12-21 20:16 on atlas, posted 20:21",
+  "this lock's coded reading": "b4ad8a0, 2026-12-21 20:25:00",
+  "this lock": "01e0729, 2026-12-21 20:25:16, sha256 c4180ae7a80671228d0ff6a58e28c5869f6b012bb4fdb86e4dd651304cc55a8d",
+  "the ruling": "planner spawned 2026-12-21 20:23; returned 20:32; its form as an amendment 20:37"
+ },
+ "source": {
+  "e201 lock_sha256": "bbf576a1b1e99113b65a69f8e167d5484b9a104e08dbeb7128a27ee132860d05",
+  "e201 class_shares.csv": "e586bf4df8809d3b8d35ca20704ec8b46dd26ae05ab541a571e60fa5bd5be62f",
+  "e201 panel_costs.csv": "f853f6b0b8a55028d8d9582b534d4416d00ee09a2bac64372d567c7ef39233b0",
+  "e201 turns_on.csv": "e28d9fa2b0f0d38e5906e69f39097c2c9b698588ad33b17f5d94078c4b9aab20"
+ },
+ "values": {
+  "kind": "e139@0.030",
+  "megamat_only": {"dep0.01": 0.563, "dep0.03": 0.794, "accom": 0.483},
+  "holds": {"dep0.01": 0.0, "dep0.03": 0.05, "accom": 0.0},
+  "megamat_only_or_worse": {"dep0.01": 1.0, "dep0.03": 0.95, "accom": 1.0},
+  "control_mixtures_worse": {"dep0.01": 0.945, "dep0.03": 0.872, "accom": 1.0},
+  "control_mixtures_worse_words": "panel_costs.csv: panel mixtures/cmix/on, view strength, against family, share_worse (worse than the family's beyond the spread of 0.027)",
+  "tolerance": 0.0005
+ },
+ "verdict_as_locked": {
+  "open": true,
+  "letter": null,
+  "words": "step0_rule on E201's shares: every share is under 0.8 and E200 has not reported (b), so the fit is made"
+ },
+ "verdict": {
+  "open": false,
+  "letter": "z",
+  "words": "step 0 stops the fit: the three settings at 3141 leave a megamat fit no room to fall and hold"
+ },
+ "ruling": "The stop rule tests whether the case against the fit stands through the flies' sampling: that every fall beyond megamat's bar at the flies' pulses pays at held-out panels, which a megamat fit cannot see (the entry's Why; the planner: 'the fit starts only if its step 0 leaves room'). A share of 'megamat only' under 0.8 was written as the sign that this case does not stand. On E201's score the share is under 0.8 at all three settings because the other resamples give a worse class, in which megamat's KC somata pay too; 'holds' returns on 0, 0.05 and 0, and the control mixtures stay worse than the family's beyond their spread on 0.945, 0.872 and 1.000. So the case stands, step 0 leaves no room, and the fit is not made: outcome (z) under amendment a1.",
+ "reason": "the rule's condition is met for the opposite of the reason it was written for; megamat's somata are in the fit's loss and no panel is, so the fit's likeliest end is 'megamat only', which fixed values already give; the ruling planner's estimate of a fall that holds is about 1 in 40, for about 8 h of code and 25 to 51 lane-hours",
+ "no_new_rule": "no threshold is added, and no share other than the lock's is given one; a1 is a verdict on E201's score as read under 'values', not a rule for other data",
+ "if_values_differ": "step 0 reads 'values' again from E201's files; where one differs by more than the tolerance, a1's verdict is not applied, 'open' is null and step 0 waits for planning",
+ "e200": "not read by a1; where the locked rule itself closes step 0 (E200 has reported (b)), that verdict is the lock's own and a1's stands beside it",
+ "marking": "every letter is written '(z) under amendment a1', with 'as locked, step 0 opens the fit' beside; the close is worded as a ruling on saved runs, not as a fit's result",
+ "closes": "no megamat fit at 3 s follows under the idle-host rule; fits stay allowed (Tom, 2026-12-07 11:03), and no model was fitted for the flies' pulses"
+}'''
+AMENDMENT_A1: Dict[str, object] = json.loads('{' + A1_RECORD_TEXT + '}')['amendment_a1']
+# step 0's 'why' under a1 (the note's part 2, "What step 0's record (step0.json) should say")
+A1_WHY = ("(z) under amendment a1: step 0 stops the fit. 'Megamat only' is under 0.8 at all three settings because the "
+          "other resamples give a worse class ('holds' on 0, 0.05 and 0), and the control mixtures stay worse than the "
+          "family's beyond their spread on 0.945, 0.872 and 1.000. As locked, step 0 opens the fit.")
+# "megamat only or a worse class": the shares of the classes in which a stage or a panel pays ('megamat only', a
+# megamat stage, another view; PAYS_CLASSES below), which with 'holds' make up every resample at the three settings
+A1_WORSE_CLASSES: Tuple[str, ...] = ('megamat only', "one stage at another's cost", "strength at another view's cost")
+# the control mixtures' row of E201's panel_costs.csv that a1's 'control_mixtures_worse' reads
+A1_CMIX = dict(panel='mixtures/cmix/on', view='strength', against='family', column='share_worse')
 
 # ---------------------------------------------------------------------------
 # step I
@@ -986,7 +1069,9 @@ def identity_paths(digest: str) -> Tuple[Path, Path]:
 
 
 def _lock_chain(lock: Mapping) -> set:
-    return {x for x in (lock.get('sha256'), lock.get('results_sha256')) if x}
+    """The lock's sha256, the shared copy's, and those an amendment was written over (E190's `_lock_chain`), so that
+    a record made under the lock before an amendment stays in force under it."""
+    return M._lock_chain(lock) | {x for x in (lock.get('results_sha256'),) if x}
 
 
 def identity_state(lock: Optional[Mapping] = None, digest: Optional[str] = None,
@@ -1188,12 +1273,98 @@ def record_of(log=print) -> dict:
     return _js(dict(values=vals, checks=checks, ok=all(c['ok'] for c in checks.values()), files=files))
 
 
+def a1_values_from(cs: Optional[pd.DataFrame], pc: Optional[pd.DataFrame]) -> Dict[str, Dict[str, Optional[float]]]:
+    """Amendment a1's values read again from E201's tables (pure), per setting of STEP0_SETTINGS (None where a row is
+    missing or not unique): from class_shares.csv at the kind of record (e139@0.030) the shares of 'megamat only', of
+    'holds' (0 where absent) and of "megamat only or a worse class" (A1_WORSE_CLASSES summed); from panel_costs.csv the
+    control mixtures' share worse than the family's beyond the spread on strength (A1_CMIX)."""
+    kind = str(AMENDMENT_A1['values']['kind'])
+    out: Dict[str, Dict[str, Optional[float]]] = {k: {} for k in ('megamat_only', 'holds', 'megamat_only_or_worse',
+                                                                  'control_mixtures_worse')}
+    for key, arm in STEP0_SETTINGS.items():
+        name = f'{arm}@flies'
+        sh = None
+        if cs is not None and len(cs) and {'setting', 'kind', 'shares'} <= set(cs.columns):
+            x = cs[(cs['setting'].astype(str) == name) & (cs['kind'].astype(str) == kind)]
+            if len(x) == 1:
+                v = x.iloc[0]['shares']
+                sh = json.loads(v) if isinstance(v, str) else dict(v)
+        out['megamat_only'][key] = None if sh is None else float(sh.get(MEGAMAT_ONLY, 0.0))
+        out['holds'][key] = None if sh is None else float(sh.get('holds', 0.0))
+        out['megamat_only_or_worse'][key] = None if sh is None else float(
+            sum(float(sh.get(c, 0.0)) for c in A1_WORSE_CLASSES))
+        cm = None
+        need = {'setting', 'panel', 'view', 'against', A1_CMIX['column']}
+        if pc is not None and len(pc) and need <= set(pc.columns):
+            y = pc[(pc['setting'].astype(str) == name) & (pc['panel'].astype(str) == A1_CMIX['panel'])
+                   & (pc['view'].astype(str) == A1_CMIX['view']) & (pc['against'].astype(str) == A1_CMIX['against'])]
+            if len(y) == 1:
+                cm = float(y.iloc[0][A1_CMIX['column']])
+        out['control_mixtures_worse'][key] = cm
+    return out
+
+
+def a1_values(d: Path) -> Dict[str, Dict[str, Optional[float]]]:
+    """`a1_values_from` on E201's class_shares.csv and panel_costs.csv in `d` (missing files give None values)."""
+    fresh(d)
+    cs = pd.read_csv(d / 'class_shares.csv') if (d / 'class_shares.csv').exists() else None
+    pc = pd.read_csv(d / 'panel_costs.csv') if (d / 'panel_costs.csv').exists() else None
+    return a1_values_from(cs, pc)
+
+
+def a1_compare(read: Mapping, a1: Mapping) -> Tuple[bool, List[dict]]:
+    """Whether the values read again agree with a1's within its tolerance (pure): (agree, the values that differ or are
+    missing)."""
+    v = a1['values']
+    tol = float(v['tolerance'])
+    diffs = []
+    for name in ('megamat_only', 'holds', 'megamat_only_or_worse', 'control_mixtures_worse'):
+        for key, want in v[name].items():
+            got = (read.get(name) or {}).get(key)
+            if got is None or not np.isfinite(float(got)) or abs(float(got) - float(want)) > tol:
+                diffs.append(dict(value=name, setting=key, a1=float(want), read=got))
+    return not diffs, diffs
+
+
+def step0_verdict(open_as_locked: Optional[bool], why_as_locked: str, a1: Optional[Mapping],
+                  read: Optional[Mapping]) -> Tuple[Optional[bool], str, Optional[dict]]:
+    """Step 0's verdict with amendment a1 (pure; the note's part 2, "What step 0's record should say"): (open, why, the
+    a1 record for step0.json). Without a1 in the lock the locked verdict stands. With it:
+    - the locked rule waits (None: a share missing, or a wait of the coded reading): 'open' stays None, a1 not applied;
+    - the locked rule closes step 0 (False: E200 has reported (b), or all three shares stand): 'open' False with the
+      lock's own why, a1 beside;
+    - a value read again differs from a1's by more than its tolerance: 'open' None, a1 not applied, step 0 waits for
+      planning;
+    - otherwise a1's verdict: 'open' False, why A1_WHY ("(z) under amendment a1 ...", the locked verdict beside)."""
+    if a1 is None:
+        return open_as_locked, why_as_locked, None
+    agree, diffs = a1_compare(read or {}, a1)
+    info = dict(values=_js(read or {}), values_agree=agree, differs=diffs, tolerance=a1['values']['tolerance'],
+                verdict=dict(a1['verdict']), verdict_as_locked=dict(a1['verdict_as_locked']), note=dict(a1['note']),
+                applied=False)
+    if open_as_locked is None:
+        info['not_applied'] = 'the locked rule waits: a1 is not applied'
+        return None, why_as_locked, info
+    if open_as_locked is False:
+        info['not_applied'] = "the locked rule closes step 0 itself: its verdict is the lock's own, a1 beside"
+        return False, why_as_locked, info
+    if not agree:
+        info['not_applied'] = "a value differs from a1's: a1's verdict is not applied"
+        return None, (f"a value read again from E201's files differs from amendment a1's by more than "
+                      f"{a1['values']['tolerance']} ({diffs[:4]}): a1's verdict is not applied; step 0 waits for "
+                      "planning. As locked: " + str(why_as_locked)), info
+    info['applied'] = True
+    return False, A1_WHY, info
+
+
 def part_step0(fallback: bool = False, log=print) -> dict:
     """Step 0 (no simulation, under the committed lock): E201's shares for the three settings at 3141 (`e201_shares`;
     with `fallback`, E201's reader run here first, `run_e201_reader`, while E201's own score is not out), E200's outcome
     (`e200_reported_b`), the stop rule (`step0_rule`); step0.json and step0_shares.csv. E201's letter must agree with
     the rule ((a): all three firm, the fit not made; (b): made), or step 0 waits for planning ('open' None). Without
-    E201's score, step 0 waits ('open' None)."""
+    E201's score, step 0 waits ('open' None). Under amendment a1 (`step0_verdict`): 'rule' keeps the locked rule's
+    own return, 'open_as_locked' and 'why_as_locked' the locked verdict, 'amendment' 'a1' and 'a1' its values read
+    again from E201's files and compared, and 'open' and 'why' the verdict with a1."""
     lock = require_lock()
     e201 = e201_shares()
     if fallback and e201.get('status') == 'not out':
@@ -1204,26 +1375,33 @@ def part_step0(fallback: bool = False, log=print) -> dict:
     agrees = None
     if rule['open'] is not None and not e200.get('b') and e201.get('letter') in ('a', 'b'):
         agrees = bool((e201['letter'] == 'a') == (rule['open'] is False))
+    open_l, why_l = rule['open'], rule['why']
+    if agrees is False:
+        open_l, why_l = None, (f"the shares' rule ({rule['why']}) and E201's letter ({e201.get('letter')}) disagree: "
+                               "step 0 waits for planning")
+    if not e200.get('readable', True):
+        open_l, why_l = None, (f"E200's {e200.get('file')} is written and its letter is not found: step 0 waits for "
+                               "planning")
+    if e201.get('letter') == 'z' and not e200.get('b'):
+        open_l, why_l = None, "E201's identity fails ((z)): no shares; step 0 waits for planning"
+    a1 = lock.get('amendment_a1')
+    read = a1_values(Path(e201['source']) if e201.get('source') else e201_dir())
+    open_, why, a1_rec = step0_verdict(open_l, why_l, a1, read)
     rec = _js(dict(experiment=EXPERIMENT, lock_sha256=lock['sha256'], time=_now(), host=_host(), **_commits(),
                    settings=STEP0_SETTINGS, firm=FIRM_SHARE, bar=STEP0_BAR, shares=shares, e201=e201, e200=e200,
-                   rule=rule, open=rule['open'], why=rule['why'], e201_letter_agrees=agrees))
-    if agrees is False:
-        rec.update(open=None, why=f"the shares' rule ({rule['why']}) and E201's letter ({e201.get('letter')}) disagree: "
-                                  "step 0 waits for planning")
-    if not e200.get('readable', True):
-        rec.update(open=None, why=f"E200's {e200.get('file')} is written and its letter is not found: step 0 waits for "
-                                  "planning")
-    if e201.get('letter') == 'z' and not e200.get('b'):
-        rec.update(open=None, why="E201's identity fails ((z)): no shares; step 0 waits for planning")
+                   rule=rule, open_as_locked=open_l, why_as_locked=why_l, amendment='a1' if a1 else None, a1=a1_rec,
+                   open=open_, why=why, e201_letter_agrees=agrees))
     _write_json(out_dir() / 'step0.json', rec)
     rows = [dict(key=k, setting=f'{a}@flies', share_megamat_only=shares[k], firm=FIRM_SHARE,
                  under=None if shares[k] is None else bool(shares[k] < FIRM_SHARE),
                  **{c: (e201.get('shares') or {}).get(k, {}).get(c) for c in ('kind', 'cls_scored', 'read_as',
-                                                                             'stands', 'at_threshold')})
+                                                                             'stands', 'at_threshold')},
+                 share_holds=read['holds'].get(k), share_megamat_only_or_worse=read['megamat_only_or_worse'].get(k),
+                 share_cmix_worse=read['control_mixtures_worse'].get(k), open_as_locked=open_l, open=open_)
             for k, a in STEP0_SETTINGS.items()]
     _write_csv(pd.DataFrame(rows), 'step0_shares.csv')
-    log(f"{LABEL} step 0: open {rec['open']} ({rec['why']}); shares {shares}; E201 {e201.get('status')} "
-        f"({e201.get('letter')}); E200 {e200.get('first')}")
+    log(f"{LABEL} step 0: open {rec['open']} ({rec['why']}); as locked {open_l}; shares {shares}; E201 "
+        f"{e201.get('status')} ({e201.get('letter')}); E200 {e200.get('first')}")
     return rec
 
 
@@ -1790,7 +1968,9 @@ def part_score(log=print) -> dict:
     best = best_arms()
     bar3 = (lock.get('bars') or {}).get('bar_3s')
     out = dict(experiment=EXPERIMENT, time=_now(), host=_host(), lock_sha256=lock['sha256'], **_commits(),
-               step0=dict(open=s0.get('open'), why=s0.get('why'), shares=s0.get('shares')), identity=ident_now,
+               step0=dict(open=s0.get('open'), why=s0.get('why'), shares=s0.get('shares'),
+                          open_as_locked=s0.get('open_as_locked'), amendment=s0.get('amendment')),
+               identity=ident_now,
                identity_by_digest=ident, n_reads=len(have), runs=results, bars=dict(bar=BAR, bar_3s=bar3))
     if (_read_json(calls_path('fit')).get('points') or [{}])[0].get('state') == 'scored':
         with P.e136() as F:
@@ -2230,6 +2410,8 @@ VOLATILE: Tuple[str, ...] = ('time', 'host', 'entry_text', 'spec_note', 'previou
 def write_lock(log=print) -> dict:
     """The lock (`lock_contents`) written to experiments/E202_lock.json and results/.../lock.json with the same bytes;
     commit the first before any read. Once reads exist, a new lock may change only VOLATILE entries and the commits."""
+    if LOCK_COPY.exists() and M.amendments_of(json.loads(LOCK_COPY.read_text())):
+        raise RuntimeError(f'{LOCK_COPY.name} holds amendments: it is not written again (amend it instead)')
     rec = lock_contents(log)
     if LOCK_COPY.exists():
         old = json.loads(LOCK_COPY.read_text())
@@ -2274,6 +2456,38 @@ def check_lock(lock: Mapping) -> None:
         bad.append('step I')
     if bad:
         raise ValueError(f"the code's constants differ from the lock's: {bad}")
+
+
+def write_amendment(amendment: Mapping) -> dict:
+    """An amendment written over the committed lock (E190's `amended_lock`: every earlier byte of the lock kept, one
+    'amendment_<id>' entry appended with its writing: time, host, the previous lock's sha256, the commits) to
+    experiments/E202_lock.json and results/.../lock.json with the same bytes (E197's `write_amendment`); refused unless
+    both copies hold the same lock before it. Commit the copy."""
+    old_text = LOCK_COPY.read_text()
+    fresh(out_dir())
+    if not lock_path().exists() or lock_path().read_text() != old_text:
+        raise RuntimeError(f'{lock_path()} is not {LOCK_COPY.name}: not amended')
+    rec = M.amended_lock(json.loads(old_text), amendment, _sha256_file(LOCK_COPY))
+    text = json.dumps(_js(rec), indent=1) + '\n'
+    if not text.startswith(old_text.rstrip()[:-1].rstrip()) or not M.amended_from(text, old_text):
+        raise RuntimeError('the amendment would change an earlier entry of the lock')
+    LOCK_COPY.write_text(text)
+    tmp = lock_path().with_name(f'.{LOCK_NAME}.{_host()}.{os.getpid()}.tmp')
+    tmp.write_text(text)
+    os.replace(tmp, lock_path())
+    return rec
+
+
+def part_amend_a1(log=print) -> dict:
+    """Writes amendment a1 (AMENDMENT_A1) over the committed lock, refused once written; then commit
+    experiments/E202_lock.json before step 0's record is written."""
+    lock = require_lock()
+    if 'amendment_a1' in lock:
+        raise RuntimeError('amendment a1 is in the lock already')
+    rec = write_amendment(AMENDMENT_A1)
+    log(f"{LABEL}: amendment a1 written to {LOCK_COPY} and {lock_path()} (sha256 {_sha256_file(LOCK_COPY)}, over "
+        f"{rec['amendment_a1']['writing']['previous_lock_sha256']}); commit {LOCK_COPY.name} before step 0")
+    return rec
 
 
 def require_lock(check_git: bool = True) -> dict:
@@ -2322,7 +2536,8 @@ def copy_lock(check_git: bool = True) -> str:
 # ---------------------------------------------------------------------------
 # the CLI
 
-PARTS: Tuple[str, ...] = ('lock', 'copy-lock', 'step0', 'identity', 'fit', 'read', 'release', 'list', 'score',
+PARTS: Tuple[str, ...] = ('lock', 'amend-a1', 'copy-lock', 'step0', 'identity', 'fit', 'read', 'release', 'list',
+                          'score',
                           'variants')
 
 
@@ -2347,6 +2562,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     a = ap.parse_args(argv)
     if a.part == 'lock':
         write_lock()
+    elif a.part == 'amend-a1':
+        part_amend_a1()
     elif a.part == 'copy-lock':
         print(f'{lock_path()}: sha256 {copy_lock()}', flush=True)
     elif a.part == 'step0':
