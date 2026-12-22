@@ -303,6 +303,17 @@ PARAMS_TABLES = {
     'E202_pulse_stage_fit': ('variants.csv',),
 }
 
+# experiments whose archive holds no KC matrices, or other files the README's general text does not describe: a
+# paragraph the README gives after that text
+README_NOTES = {
+    'E200_diagnostic_odors_pn_stage': (
+        'No KC was run: the model outputs are the PN stage alone (E135\'s PNStage: olfsysm\'s ORN, LN and PN layers). '
+        '`step1/<tag>.parquet` holds one table per setting and pulse (the stage\'s glomeruli x the 41 stimuli, '
+        'megamat\'s 17 and the 24 diagnostics; PN rates in Hz after the pulse\'s reading), `fly_<f>_<pulse>` and '
+        '`flyB_<f>_<pulse>` the nine model flies at the family\'s setting with inputs (A) and (B). params.csv has one '
+        'row per table (tag = the file name), every parameter of its stage as an absolute value.'),
+}
+
 # experiments whose step folders repeat their files' names: per folder pattern (fnmatch on the file's folder under
 # outputs/<name>/), the prefix put before the file's name in the archive, '{0}', '{1}', ... the folder's path parts,
 # so that each variant's name is unique (E102: B/<step>/<wiring>_held_on_... in every step's folder)
@@ -871,6 +882,8 @@ def archive_experiment(name: str, host: str, params_only: bool = False, force_ha
         lines += ['In ' + ', '.join(f'`{pat}`' for pat, _ in FOLDER_PREFIXES[name]) + ' each file\'s name begins with its folder\'s '
                   'step (' + ', '.join(f'`{pre}`' for _, pre in FOLDER_PREFIXES[name]) + ', the folder\'s path parts from 0), '
                   f'which `outputs/{name}/` does not have: the same names repeat in every step\'s folder there.', '']
+    if name in README_NOTES:
+        lines += [README_NOTES[name], '']
     if variants:
         lines += ['Variants:', ''] + [f'- `{v}`' for v in variants] + ['']
     (dst / 'README.md').write_text('\n'.join(lines))

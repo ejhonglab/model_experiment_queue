@@ -247,3 +247,33 @@ def test_params_keep_floats_as_written(tmp_path, monkeypatch):
     A.archive_experiment(name, 'host')
     text = (arch / name / 'params.csv').read_text()
     assert '62.579844479242524' in text and '0.0003545678463880957' in text
+
+
+def test_pn_stage_only_archive(tmp_path, monkeypatch):
+    """E200 ran the PN stage alone: its PN tables are copied, params.csv keeps the stage's five global parameters and
+    a rung's terms from variants.csv only (its score table is a reading), and the README says that no KC was run."""
+    name = 'E200_diagnostic_odors_pn_stage'
+    here, shared = tmp_path / 'repo', tmp_path / 'shared'
+    src, res = here / 'outputs' / name, shared / 'results' / name
+    arch = shared / 'data' / 'model_outputs'
+    monkeypatch.setattr(H, 'HERE', here)
+    monkeypatch.setattr(H, 'shared_dir', lambda: shared)
+    monkeypatch.setattr(H, 'results_dir', lambda e: shared / 'results' / e)
+    monkeypatch.setattr(A, 'ARCHIVE', arch)
+    s = pd.DataFrame(np.ones((3, 2)), columns=['a', 'b'])
+    for f in ('step1/a31.4_half_second', 'step1/R3_flies'):
+        p = src / f'{f}.parquet'
+        p.parent.mkdir(parents=True, exist_ok=True)
+        s.to_parquet(p)
+    res.mkdir(parents=True)
+    pd.DataFrame(dict(tag=['a31.4_half_second', 'R3_flies'], setting=['a31.4', 'R3'], pulse=[0.5, 3.0],
+                      pn_inhadd=[31.4088, 3642.9], ln_inhsc=[500.0, 25.07], ln_inhadd=[200.0, 10.87],
+                      pn_tanhsc=[5.3395, 2.98], pn_terms=['', '{"gains": {}}'])).to_csv(res / 'variants.csv', index=False)
+    pd.DataFrame(dict(setting=['a31.4'], strength=[1.0])).to_csv(res / 'score_summary.csv', index=False)
+    r = A.archive_experiment(name, 'host')
+    assert (arch / name / 'step1' / 'R3_flies.parquet').exists() and r['n_variants'] == 0
+    p = pd.read_csv(arch / name / 'params.csv', keep_default_na=False)
+    assert list(p['tag']) == ['a31.4_half_second', 'R3_flies'] and set(p['source_table']) == {'variants.csv'}
+    assert list(p['ln_inhsc']) == [500.0, 25.07] and list(p['pn_tanhsc']) == [5.3395, 2.98]
+    assert list(p['pn_terms']) == ['', '{"gains": {}}'] and list(p['pulse']) == [0.5, 3.0]
+    assert 'No KC was run' in (arch / name / 'README.md').read_text()
