@@ -274,6 +274,11 @@ read anew. It reads the saved control-mixture runs of 29 settings since E136 as 
 mixtures keeps the reading as uploaded, which stays of record. Its settings at the flies' pulses are another
 reading than the one of every series, and those at 0.5 s are drawn under their own experiments (ruled
 2026-12-21 by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-21 22:30).
+Not drawn: E200, the antennal lobe's stage on the diagnostic odors, at the ORN terminals and the PN dendrites: the PN
+stage alone was run (66 PN tables), with no calyx, so it has no megamat stage error, no KC stage and no held-out
+panel's somata, and the diagnostic odors are no series of the plot. Its 15 settings are saved ones (E136's family
+and A1's antennal lobe, E139's and E174's terms and gains, E135's R1 and R3), drawn under their own experiments
+where they are drawn (ruled 2026-12-21 by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-21 23:02).
 A variant at fixed scales that carries a fitted arm's parameters (E139's B and K, E141's arms, E142's arms, E144's
 settings: A1's APL→bouton ×0.155 or KC–KC rise, fitted on S against the fit half) is read as a fitted one, where those
 were not fitted: on wirings outside S and, at the megamat stages, against the held-out half; each experiment's own
