@@ -1042,6 +1042,24 @@ def share_row(name: str, kind: str, cls: np.ndarray, n_boot: int, all_i: int, sp
                 shares=json.dumps({c: float(np.mean(boot == c)) for c in sorted(set(map(str, boot)))}))
 
 
+def turn_rows(comps_of: Mapping[str, Mapping[str, Optional[dict]]], n_boot: int, all_i: int,
+              split: int) -> List[dict]:
+    """What each own setting's E139 class turns on (a description, in no letter; E182's note's table 'What the hold
+    turns on'): per comparison of its record with the family (megamat, each stage, each held-out panel, the guard on
+    every view), the change on the split and against all the flies, the share of resamples on which it is worse than
+    the spread of record and the share on which it improves (under by more than two standard errors)."""
+    rows = []
+    for nm, comps in comps_of.items():
+        for stat, c in comps.items():
+            if c is None:
+                continue
+            rows.append(dict(setting=nm, pulse=SETTING_BY_NAME[nm].pulse, statistic=stat,
+                             split=float(c['change'][split]), all_flies=float(c['change'][all_i]),
+                             worse_on_split=bool(c['worse'][split]), share_worse=float(np.mean(c['worse'][:n_boot])),
+                             share_improves=float(np.mean(c['improves'][:n_boot]))))
+    return rows
+
+
 def interval_of(d: np.ndarray, n_boot: int) -> Tuple[float, float, float]:
     """(lo, hi, median) of the resamples' values (the first `n_boot`), NaN where any is not finite."""
     boot = np.asarray(d, dtype=float)[:n_boot]
@@ -1442,13 +1460,16 @@ def part_b(log=print) -> pd.DataFrame:
 
 def part_c(log=print) -> pd.DataFrame:
     """Step C: every class kind of every own setting through the resamples (class_shares.csv), with its class of
-    record; the twins at both pulses (twins.csv); the built records (records.json)."""
+    record; the twins at both pulses (twins.csv); the built records (records.json); what each E139 class turns on
+    (turns_on.csv, `turn_rows`, a description)."""
     lock = require_lock()
     s0 = require_step0()
     t0 = time.time()
     with views():
         rv, nb, all_i, sp = resampled(lock)
-        arrays, recs, bars, _ = class_arrays(rv, sp, lock['spreads'], lock['realism_flags'], lock['failed_holds'])
+        arrays, recs, bars, comps_of = class_arrays(rv, sp, lock['spreads'], lock['realism_flags'],
+                                                    lock['failed_holds'])
+    _write_csv(pd.DataFrame(turn_rows(comps_of, nb, all_i, sp)), 'turns_on.csv')
     of_rec = {(r['setting'], r['kind']): r for r in lock['classes_of_record']}
     sh = pd.DataFrame([share_row(nm, kind, cls, nb, all_i, sp, of_rec.get((nm, kind)), bars.get((nm, kind)),
                                  s0.get('less_exact') or ()) for (nm, kind), cls in arrays.items()])
@@ -1540,6 +1561,7 @@ def part_writeup(log=print) -> dict:
         fj = pd.read_csv(results_dir() / 'falls_joint.csv')
         pc = pd.read_csv(results_dir() / 'panel_costs.csv')
         tw = pd.read_csv(results_dir() / 'twins.csv')
+        to = pd.read_csv(results_dir() / 'turns_on.csv')
         cols = ['setting', 'kind', 'cls_scored', 'read_as', 'cls_split', 'cls_all_flies', 'share_scored', 'stands',
                 'near_tie', 'at_threshold', 'less_exact', 'panels_read', 'bar_se', 'shares']
         out += ['## The classes through the flies', '', _md(sh[cols]), '']
@@ -1552,9 +1574,13 @@ def part_writeup(log=print) -> dict:
                 _md(pk[['setting', 'against', 'panel', 'split', 'all_flies', 'lo', 'hi', 'spread', 'share_worse',
                         'share_nearer', 'n_flies', 'distinct_resamples']]), '']
         out += ['## Step C: the twins', '', _md(tw) if len(tw) else 'none', '']
+        tt = to[(to.share_worse > 0) | to.worse_on_split.astype(bool)]
+        out += ["## Step C beside: what each E139 class turns on (comparisons with the family worse on some resample)",
+                '', _md(tt) if len(tt) else 'none', '']
         rec.update(classes=sh.to_dict('records'), falls=fr.to_dict('records'), falls_joint=fj.to_dict('records'),
                    panel_costs=pc[pc.against.isin(['family', 'fitted'])].to_dict('records'),
-                   twins=tw.to_dict('records'), near_ties=cl.get('near_ties'), stands=cl.get('stands'),
+                   twins=tw.to_dict('records'), turns_on=to.to_dict('records'), near_ties=cl.get('near_ties'),
+                   stands=cl.get('stands'),
                    not_read_through=cl.get('not_read_through'), fixed=cl.get('fixed'))
     (results_dir() / 'results_tables.md').write_text('\n'.join(out) + '\n')
     X._write_json(results_dir() / 'writeup.json', rec)

@@ -185,6 +185,10 @@ def test_classes_at_bars_and_adds_on_planted_resamples():
     assert r2['read_as'] == 'not read through the flies' and not r2['stands'] and not r2['near_tie']
     r3 = E.share_row(D3, 'adds@0.030', out[(D3, 'adds@0.030')], K - 2, K - 2, K - 1, None)
     assert r3['read_as'] == 'not of record' and not r3['stands'] and not r3['near_tie']
+    tr = pd.DataFrame(E.turn_rows(comps, K - 2, K - 2, K - 1))
+    x = tr[tr.statistic == 'panel/mixtures/cmix/on'].iloc[0]
+    assert x['share_worse'] == pytest.approx(0.75) and x['worse_on_split'] and x['split'] == pytest.approx(0.08)
+    assert tr[tr.statistic == 'megamat'].iloc[0]['share_improves'] == 1.0
     r4 = E.share_row(D3, 'e139@0.030', np.array([E.HOLD_FAILS] * K, dtype=object), K - 2, K - 2, K - 1,
                      dict(cls=E.HOLD_FAILS, at_bar='fixed'))
     assert r4['read_as'] == 'fixed' and not r4['stands']
