@@ -176,6 +176,10 @@ FITTED_HALF_QUOTED = 0.934                            # the same at the half-sec
 FLIES_QUOTED = 0.856                                  # the flies (E136's yardstick) at the flies' pulses
 QUOTED_TOL = 0.001
 FIRM_SHARE = 0.8                                      # "stands firmly": E143's and E182's CLASS_SHARE
+# step 0's stop rule, word for word as the entry gives it
+STOP_RULE_ENTRY = ('Stop rule: the fit is made only if at least one of the three keeps "megamat only" on fewer than 0.8 '
+                   'of the resamples. It is also not made if E200 has reported its outcome (b) before the first call. '
+                   'Either way the entry then ends with a one-page note.')
 MEGAMAT_ONLY = 'megamat only'
 STEP0_SETTINGS: Dict[str, str] = {                    # the three settings at 3141 whose "megamat only" step 0 reads
     'dep0.01': 'BK-a3141-g1-dep0.01', 'dep0.03': 'BK-a3141-g1-dep0.03', 'accom': 'BK-a3141-g1-a500t'}
@@ -2197,8 +2201,12 @@ def lock_contents(log=print) -> dict:
                         z={'e175': E181.lock_z(lock181, E181.FITTED), 'e181': E181.lock_z(lock181, E181.CELL_ARM)},
                         hold_rtol=E181.HOLD_PARAM_RTOL, window_tol=P.WINDOW_TOL),
         step0=dict(settings=STEP0_SETTINGS, firm=FIRM_SHARE, bar=STEP0_BAR, source=E201_RESULTS, e200=E200_RESULTS,
-                   rule=("the fit is made only if at least one of the three keeps 'megamat only' on fewer than 0.8 of "
-                         "the resamples, and not if E200 has reported its outcome (b) before the first call")),
+                   rule=STOP_RULE_ENTRY, rule_as_coded=(
+                       "step0_rule: open (the fit made) where every share is read, E200 has not reported (b), and at "
+                       "least one of the three 'megamat only' shares (E201's class_shares.csv, kind e139@0.030) is "
+                       "under 0.8; closed where all three are 0.8 or more, or E200 has reported (b) (read again by the "
+                       "driver before it lists the first call); waiting where a share is missing, E201's letter "
+                       "disagrees with the rule, E201 gives (z) or E200's record is written without a letter")),
         waves=WAVES, budget=BUDGET, budget_twin=BUDGET_TWIN,
         reads=dict(planned=[{k: r[k] for k in LIST_KEYS} for r in planned], n_planned=len(planned),
                    per_wave={w: sum(r['wave'] == w for r in planned) for w in WAVES},
