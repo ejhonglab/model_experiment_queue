@@ -374,6 +374,19 @@ directory's notes/ and are linked from here.
 
 ## Resolved
 
+### E201's class_shares.csv reads four of E181's arms with the APL16 somata, where E181's score read no held-out panel for them (found 2026-12-21, E201's write-up on atlas, after the shares were read; ruled by atlas's E201 planner; resolved 2026-12-21 21:03, the note's edits)
+
+- **What:** E201's class_shares.csv reads four of E181's arms (fitted-dep0.01-r0.2, fitted-ceil3, fitted-a500t,
+  BK-a3141-g1-ceil3) with the APL16 somata in their class records, where E181's score read no held-out panel for them; six
+  of its rows (fitted-ceil3's and fitted-a500t's E139 kinds) are labelled by that reading.
+- **Affects:** those rows and the counts of classes that stand (33 and 25 of 58 as locked; 36 and 25 of 61 as ruled). No
+  letter, no statement and no page reads them.
+- **Done:** ruled (notes/E201_rulings_placement.md, section 1.2; ruled by a Fable subagent, claude-fable-5-2, spawned from
+  atlas 2026-12-21 20:22): the four arms are read on megamat alone, as E181 scored them, by arithmetic on the saved shares.
+  Annotated in the note (E201_pulse_falls_fly_sampling.md) by its edits N5 to N9, N11, N13 and N16, applied 2026-12-21 21:03,
+  and its page saved again.
+- **Remains:** nothing; the file keeps its rows as locked.
+
 ### "Read out against the bar" and "not even all four stages" overstated E197's reading (found 2026-12-21 11:56, atlas's E197 rulings planner; resolved 2026-12-21 12:57, queue 7625f48)
 
 - **What:** hal's planner for E196 to E199 (notes/E196_to_E199_entries_planner.md and its chat post, 10:55) said the mechanism
