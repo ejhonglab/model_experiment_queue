@@ -349,7 +349,7 @@ def part_inventory() -> dict:
 
 # every response value of the diagnostic rows seen before the lock (none was used for any definition)
 READS_BEFORE_LOCK: Tuple[dict, ...] = (
-    dict(when='2026-12-21 20:20', host='hal', by="E200's code subagent (claude-opus-5-5)",
+    dict(when='2026-12-21 about 19:57 (the clock read after the fact; 20:20 was a guess)', host='hal', by="E200's code subagent (claude-opus-5-5)",
          what=("a `head -c 600` of the shared directory's data/stage_populations/sources/olfdb/ds1_long.csv to see its "
                "header printed its first 11 data rows: fly 2023-04-22/2, glomerulus D, ORN terminals (pebbled), "
                "diagnostics 3mtp @ -5, t2h @ -6, ms @ -3 (three trials each) and a-terp @ -3 (two trials), in dF/F"),
