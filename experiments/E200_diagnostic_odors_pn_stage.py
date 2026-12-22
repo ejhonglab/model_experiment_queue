@@ -34,13 +34,23 @@ diagnostic rows is read):
   megamat's in the same flies on the dendrites' every-fly glomeruli, at each setting against the flies' interval, (e);
   the ms check at both stages (ruling 9).
 
+Lock amendment a1 (ruled by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-21 21:43; applied by hal
+2026-12-21 21:51; the shared directory's notes/E200_part_i_ruling_planner.md; AMENDMENT_A1): as locked, Part I failed
+on check (0) at the ORN terminals (4.55e-5 trial-noise SD against an absolute 1e-5) and the entry ended at (z). Under
+a1 that check is two tests, both needed: E134's trial check of record of the two copies (1e-6 dF/F, every trial
+matched) and every entry within the lock's 1e-5 relative to its size (`recordings_identity`). Part I is made again in
+full, its record as locked kept as identity_as_locked.json; a failure under a1 is (z), and every letter is written
+"(x) under amendment a1" with the as-locked (z) beside (`a1_marking`).
+
 Parts (CLI `--part`):
 - inventory: step 0 (labels and counts only), its tables in results/E200_diagnostic_odors_pn_stage/;
 - lock: the lock (final: the rulings in place of the open points) to experiments/E200_lock.json and
   results/.../lock.json, the same bytes; commit the copy;
+- amend_a1: amendment a1 appended to the committed lock (both copies, the same bytes), once; commit the copy;
 - readability: step R (needs the final, committed lock);
-- identity: Part I (needs the final lock and a readable step R);
-- step1: the settings' PN stages and every reading (needs Part I passed; step1.json, step1_errors.csv);
+- identity: Part I (needs the final lock and a readable step R; under a1, its record as locked kept first);
+- step1: the settings' PN stages and every reading (needs Part I passed under the current lock; step1.json,
+  step1_errors.csv);
 - step2: step 2's records from step1.json (step2.json);
 - score: the outcome letters at each pulse from step1.json (score.json, score_table.csv).
 
@@ -48,12 +58,14 @@ Usage (from the repository root, with -m):
     ./venv/bin/python -u -m experiments.E200_diagnostic_odors_pn_stage --part inventory
     ./venv/bin/python -u -m experiments.E200_diagnostic_odors_pn_stage --part lock     # then commit the lock
     ./venv/bin/python -u -m experiments.E200_diagnostic_odors_pn_stage --part readability
+    ./venv/bin/python -u -m experiments.E200_diagnostic_odors_pn_stage --part amend_a1  # then commit the lock
     OMP_NUM_THREADS=16 OMP_THREAD_LIMIT=16 nice -n 10 \\
         ./venv/bin/python -u -m experiments.E200_diagnostic_odors_pn_stage --part identity    # then step1, step2, score
 """
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 
@@ -957,6 +969,125 @@ def require_lock(final: bool = True, check_git: bool = True) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# lock amendment a1 (ruled by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-21 21:43; applied by hal
+# 2026-12-21 21:51; notes/E200_part_i_ruling_planner.md in the shared directory): Part I's check (0) at the ORN
+# terminals, and nothing else, written after Part I failed as locked (21:41) and before any run of steps 1 and 2. The
+# record is section 2, item 1 of the saved note, word for word, with its placeholders filled as A1_FILLS gives them
+# (the spawn stamp from hal's own record, at the planner's request; 'text' is section 1's lock text, A1_TEXT).
+
+A1_NOTE = 'notes/E200_part_i_ruling_planner.md'
+A1_NOTE_SHA256 = '62a878b71d159f2cf4e7c8a846b8edee1db508bbc1fc72e8b48a57c5a062ecdb'
+A1_TEXT = (
+    "Part I, check (0), the ORN terminals, under amendment a1 (both needed). (0a) Megamat's single trials in dF/F "
+    "in the pebbled table and in olfdb dataset 1's megamat rows match one to one on fly, glomerulus, odor and "
+    "repeat, with none unmatched on either side, and differ by at most 1e-6 dF/F (E134's check of record of the two"
+    " files, `check_orn_megamat_vs_pebbled`, its tolerance of 2026-11-24 unchanged). (0b) Megamat's rows read by "
+    "this path in megamat's unit equal E134's population of record, no fly or entry missing, with every entry "
+    'within 1e-5 of the record relative to its size: |path - record| <= 1e-5 x max(|record|, 1), in trial-noise SD.'
+    " The lock's 1e-5 is kept; as locked and coded it was absolute at every entry. The dendrites (1e-9, absolute) "
+    'and checks (1) to (3) stand as locked. A failure of Part I under a1, on any check, is outcome (z); no second '
+    'amendment of a tolerance is made.')
+A1_FILLS: Tuple[Tuple[str, str], ...] = (
+    ('"provenance": "(ruled by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-21 21:50)"',
+     '"provenance": "(ruled by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-21 21:43)"'),
+    ('"applied": "by hal 2026-12-21 <TIME>, as returned"', '"applied": "by hal 2026-12-21 21:51, as returned"'),
+    ('"sha256": "<sha256 of the saved text>"', f'"sha256": "{A1_NOTE_SHA256}"'),
+    ('"the ruling": "planner spawned 2026-12-21 21:50; returned <TIME>"',
+     '"the ruling": "planner spawned 2026-12-21 21:43; returned 2026-12-21 21:50"'),
+    ('"text": "<the lock\'s text of section 1, as returned>"', f'"text": "{A1_TEXT}"'))
+A1_RECORD_TEXT = r'''"amendment_a1": {
+ "id": "a1",
+ "provenance": "(ruled by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-21 21:43)",
+ "applied": "by hal 2026-12-21 21:51, as returned",
+ "note": {"path": "notes/E200_part_i_ruling_planner.md", "sha256": "62a878b71d159f2cf4e7c8a846b8edee1db508bbc1fc72e8b48a57c5a062ecdb"},
+ "amends": "Part I's check (0) at the ORN terminals, and nothing else: identity.recordings_tol.orn and the clause 'the ORN terminals ... to 1e-5' of definitions.identity. The dendrites' 1e-9, checks (1) to (3) with their tolerances, step R's record and every other entry of the lock stand as locked",
+ "in_view": "Part I's record of 21:41 (identity.json); step R's verdict and the two half-to-half numbers in the Status (0.638, 0.716); megamat's ORN-terminal rows of the two copies, read by the planner (16,188 trials). No diagnostic response value was read by the planner, and no record of step 1, step 2 or the score existed: no setting's error on the diagnostics",
+ "written": "after Part I failed as locked (2026-12-21 21:41), before any run of steps 1 and 2 or the score",
+ "sequence": {
+  "check (0) and its 1e-5 written": "the draft lock d42d9e1, 2026-12-21 20:46, by the code subagent; not one of the 13 open points ruled at 21:05",
+  "this lock final": "2b986e9, 2026-12-21 21:36, sha256 3141b56822cce4c9b4d4a0bf98d10bdcf58c0534e0e047c40b6c0395612d61b7",
+  "step R": "2026-12-21 21:37, readable",
+  "Part I as locked": "2026-12-21 21:41, failed on check (0) at the ORN terminals only",
+  "the ruling": "planner spawned 2026-12-21 21:43; returned 2026-12-21 21:50"
+ },
+ "values": {
+  "orn max_abs_diff, trial-noise SD": 4.554823903291094e-05,
+  "on an entry of, SD": 23.88,
+  "orn max relative difference, |diff| / max(|record|, 1)": 1.95e-06,
+  "noise SD of a glomerulus, max relative difference": 1.9e-06,
+  "trials matched": "16188 of 16188 (olfdb), 16188 of 16188 (pebbled)",
+  "trials max_abs_diff, dF/F": 1.9968846265427942e-07,
+  "trials max relative difference": 1.09e-07,
+  "an error of the path, smallest largest-difference on megamat's rows, SD": {"two glomeruli of a fly exchanged": 1.53, "one repeat left out of a fly": 2.94, "another fly": 15.6},
+  "by": "the planner's count on megamat's rows; identity.json and E134's checks.json are the record"
+ },
+ "tolerance": {
+  "orn": {"trials_dff": 1e-06, "trials_all_matched": true, "entries_relative": 1e-05, "relative_floor_sd": 1.0},
+  "pn_dendrite": "as locked (1e-9, absolute)",
+  "checks_1_to_3": "as locked"
+ },
+ "text": "Part I, check (0), the ORN terminals, under amendment a1 (both needed). (0a) Megamat's single trials in dF/F in the pebbled table and in olfdb dataset 1's megamat rows match one to one on fly, glomerulus, odor and repeat, with none unmatched on either side, and differ by at most 1e-6 dF/F (E134's check of record of the two files, `check_orn_megamat_vs_pebbled`, its tolerance of 2026-11-24 unchanged). (0b) Megamat's rows read by this path in megamat's unit equal E134's population of record, no fly or entry missing, with every entry within 1e-5 of the record relative to its size: |path - record| <= 1e-5 x max(|record|, 1), in trial-noise SD. The lock's 1e-5 is kept; as locked and coded it was absolute at every entry. The dendrites (1e-9, absolute) and checks (1) to (3) stand as locked. A failure of Part I under a1, on any check, is outcome (z); no second amendment of a tolerance is made.",
+ "verdict_as_locked": {"passed": false, "letter": "z", "words": "check (0) at the ORN terminals: 4.55e-5 trial-noise SD against an absolute 1e-5; every other check passes"},
+ "verdict": {"words": "the failure is not an error of the path; Part I is made again in full under a1, and its own record gives the verdict"},
+ "reason": "the two copies hold the same trials to single precision; the difference of an entry is the copy's precision carried through the noise unit, in proportion to the entry; an absolute 1e-5 SD is tighter than the record's own identity of the two files (1e-6 dF/F, 7e-5 SD at the smallest unit of 0.0135 dF/F)",
+ "no_new_rule": "the lock's 1e-5 is kept and E134's 1e-6 dF/F is of record since 2026-11-24 (4cf2c9f); no reading, bar, threshold, source, setting or letter rule changes",
+ "if_values_differ": "where Part I made again returns an as-locked number that differs from the 21:41 record's by more than 1e-9, the files or the path changed between the two: Part I stops and waits for planning",
+ "if_it_fails": "a failure under a1, on any check, is outcome (z); no second amendment of a tolerance",
+ "marking": "every letter is written '(x) under amendment a1', with 'as locked, Part I failed on check (0) at the ORN terminals and the entry ended at (z)' beside; also the note's title and In brief, the index row and the Summary",
+ "may_not": "say that Part I passed as locked, or that the path returns the ORN terminals' record exactly"
+}'''
+AMENDMENT_A1: Dict[str, object] = json.loads('{' + A1_RECORD_TEXT + '}')['amendment_a1']
+A1_ID = 'a1'
+A1_KEY = f'amendment_{A1_ID}'
+A1_MARK = 'under amendment a1'
+# a letter's as-locked verdict (the note's section 2, item 5) and the words beside every letter (a1's 'marking')
+A1_AS_LOCKED: Dict[str, str] = dict(letter='z', why='Part I failed on check (0) at the ORN terminals: 4.55e-5 '
+                                                    'trial-noise SD against 1e-5')
+A1_AS_LOCKED_WORDS = 'as locked, Part I failed on check (0) at the ORN terminals and the entry ended at (z)'
+A1_VALUES_TOL = 1e-9                  # a1's 'if_values_differ': an as-locked number of Part I made again
+IDENTITY_AS_LOCKED = 'identity_as_locked.json'
+
+
+def amended_lock_text(old_text: str, amendment: Mapping, previous_sha256: str) -> str:
+    """The lock text `old_text` with `amendment` appended (E190's `amended_lock`: every earlier entry byte for byte,
+    one 'amendment_<id>' entry with its writing: time, host, commits, the previous lock's sha256); an id used before is
+    refused (RuntimeError), and so is a text that would change an earlier entry (E190's `amended_from`)."""
+    from experiments import E190_glomerulus_apl_site_fits as M
+    rec = M.amended_lock(json.loads(old_text), amendment, previous_sha256)
+    text = json.dumps(_js(rec), indent=1) + '\n'
+    if not text.startswith(old_text.rstrip()[:-1].rstrip()) or not M.amended_from(text, old_text):
+        raise RuntimeError('the amendment would change an earlier entry of the lock')
+    return text
+
+
+def write_amendment(amendment: Mapping) -> dict:
+    """An amendment written over the lock (`amended_lock_text`) to experiments/E200_lock.json and results/.../lock.json
+    with the same bytes; refused unless both copies hold the same lock before it. Commit the copy."""
+    import os
+    old_text = LOCK_COPY.read_text()
+    if not lock_path().exists() or lock_path().read_text() != old_text:
+        raise RuntimeError(f'{lock_path()} is not {LOCK_COPY.name}: not amended')
+    text = amended_lock_text(old_text, amendment, _sha256_file(LOCK_COPY))
+    LOCK_COPY.write_text(text)
+    tmp = lock_path().with_name(f'.{LOCK_NAME}.{_host()}.{os.getpid()}.tmp')
+    tmp.write_text(text)
+    os.replace(tmp, lock_path())
+    return json.loads(text)
+
+
+def part_amend_a1() -> dict:
+    """Amendment a1 (AMENDMENT_A1) written over the committed final lock, once (refused where the lock holds it); then
+    commit experiments/E200_lock.json before Part I is made again."""
+    lock = require_lock(final=True)
+    if A1_KEY in lock:
+        raise RuntimeError('amendment a1 is in the lock already')
+    rec = write_amendment(AMENDMENT_A1)
+    print(f"{LABEL}: amendment a1 written to {LOCK_COPY} and {lock_path()} (sha256 {_sha256_file(LOCK_COPY)}, over "
+          f"{rec[A1_KEY]['writing']['previous_lock_sha256']}); commit {LOCK_COPY.name} before Part I", flush=True)
+    return rec
+
+
+# ---------------------------------------------------------------------------
 # the recordings (after the lock)
 
 UNIT_OWN, UNIT_MEGAMAT, UNIT_BOTH = 'own', 'megamat', 'both'
@@ -1777,7 +1908,7 @@ def ms_flag(pn: Mapping, orn: Mapping) -> dict:
 
 def outcome_letters(step_r: Mapping, identity_passed: Optional[bool], near: Mapping[str, Mapping[str, str]],
                     order: Optional[Mapping[str, Optional[float]]] = None, ratio: Optional[Mapping] = None,
-                    order_min: float = READABLE_ORDER_MIN) -> dict:
+                    order_min: float = READABLE_ORDER_MIN, marking: Optional[Mapping] = None) -> dict:
     """The letters at one pulse under the rulings: the first of (z), (a), (b), (c) that applies; (d) and (e) beside,
     never with (z).
 
@@ -1790,11 +1921,31 @@ def outcome_letters(step_r: Mapping, identity_passed: Optional[bool], near: Mapp
             given is not gated. Reading (ii) failing gives (z) at the pulse; (a) needs (i) and (ii), (b) needs (ii),
             (d) needs (i).
         ratio: (e)'s {'model': the fitted model's ratio, 'lo': the flies' interval's lower end}.
+        marking: amendment a1's marking (`a1_marking`), or None.
 
     Returns:
         {'letter', 'by' ((b)'s settings: 'the family', '100' or 'the family and 100'), 'beside' ((d), (e)),
-        'near_ties', 'why', 'order_passed'}.
+        'near_ties', 'why', 'order_passed'}, with the letters as written (`letter_strings`): 'text', 'beside_text',
+        and under a1 'amendment' and 'as_locked'.
     """
+    return letter_strings(_outcome_letters(step_r, identity_passed, near, order, ratio, order_min), marking)
+
+
+def letter_strings(out: Mapping, marking: Optional[Mapping] = None) -> dict:
+    """A letters record with its letters as written: 'text' '(x)' (with (b)'s 'by') and 'beside_text' ['(d)', ...],
+    each followed by ' under amendment a1' where `marking` is given, which also adds 'amendment' and 'as_locked'."""
+    suffix = f' {A1_MARK}' if marking else ''
+    let = out.get('letter')
+    text = None if let is None else f'({let})' + (f" by {out['by']}" if out.get('by') else '') + suffix
+    r = dict(out, text=text, beside_text=[f'({x}){suffix}' for x in out.get('beside', [])])
+    if marking:
+        r.update(amendment=marking['amendment'], as_locked=dict(marking['as_locked']))
+    return r
+
+
+def _outcome_letters(step_r: Mapping, identity_passed: Optional[bool], near: Mapping[str, Mapping[str, str]],
+                     order: Optional[Mapping[str, Optional[float]]], ratio: Optional[Mapping],
+                     order_min: float) -> dict:
     out = dict(letter=None, by=None, beside=[], near_ties=[], why='', order_passed={})
     if not step_r.get('step_r', False):
         return dict(out, letter='z', why='not readable at the dendrites (step R)')
@@ -1865,30 +2016,168 @@ def identity_check(values: Mapping[str, float], record: Mapping[str, float], tol
     return dict(rows=rows, tol=tol, passed=bool(rows and all(x['ok'] for x in rows.values())))
 
 
-def recordings_identity(tables: Optional[Mapping[str, pd.DataFrame]] = None, tol: Mapping[str, float] = None) -> dict:
-    """The megamat rows through this path (megamat's unit) against E134's populations of record, per stage: the
-    largest absolute difference of the flies' tables (the ORN terminals' record is olfdb's CSV copy of the same file,
-    rounded to its digits)."""
+def entries_diff(mine, rec, floor: float = 1.0) -> dict:
+    """The flies' tables of `mine` (this path) against `rec` (the population of record), on the record's flies, units
+    and odors (pure): 'max_abs_diff' (the largest |a - b| over the entries both hold), 'at_record' (b there),
+    'max_rel_diff' (the largest |a - b| / max(|b|, `floor`), amendment a1's relative reading) and 'missing' (a fly of
+    the record that `mine` lacks, or a fly whose finite entries differ)."""
+    dmax, rmax, at, missing = 0.0, 0.0, np.nan, []
+    for fly in rec.flies:
+        if fly not in mine.tables:
+            missing.append(fly)
+            continue
+        a = mine.tables[fly].reindex(index=rec.tables[fly].index, columns=list(rec.odors)).to_numpy(dtype=float)
+        b = rec.tables[fly].to_numpy(dtype=float)
+        ok = np.isfinite(a) & np.isfinite(b)
+        if not np.array_equal(np.isfinite(a), np.isfinite(b)):
+            missing.append(f'{fly}: entries differ')
+        if ok.any():
+            d = np.abs(a[ok] - b[ok])
+            i = int(np.argmax(d))
+            if d[i] > dmax:
+                dmax, at = float(d[i]), float(b[ok][i])
+            rmax = max(rmax, float(np.max(d / np.maximum(np.abs(b[ok]), floor))))
+    return dict(max_abs_diff=dmax, at_record=at, max_rel_diff=rmax, missing=missing)
+
+
+def orn_trials_check(tol: float) -> dict:
+    """Check (0a) under amendment a1: E134's trial check of record of the ORN terminals' two copies (olfdb dataset 1's
+    megamat rows against the pebbled table's, `D.check_orn_megamat_vs_pebbled` at `tol` dF/F), with 'tol',
+    'all_matched' (every trial of each side matched: n_matched = n_olfdb = n_al) and 'ok' (both)."""
+    from data_prep import stage_population_data as D
+    r = dict(D.check_orn_megamat_vs_pebbled(tol=tol))
+    r.update(tol=tol, all_matched=bool(r['n_matched'] == r['n_olfdb'] == r['n_al']))
+    r['ok'] = bool(r['passed'] and r['all_matched'])
+    return r
+
+
+def recordings_identity(tables: Optional[Mapping[str, pd.DataFrame]] = None, tol: Mapping[str, float] = None,
+                        a1: Optional[Mapping] = None, records: Optional[Mapping[str, object]] = None,
+                        trials: Optional[Mapping] = None) -> dict:
+    """Check (0): the megamat rows through this path (megamat's unit) against E134's populations of record, per stage:
+    the largest absolute difference of the flies' tables (the ORN terminals' record is olfdb's CSV copy of the same
+    file, rounded to its digits). Under amendment a1 the ORN terminals' check is a1's two tests, both needed: (0a)
+    E134's trial check of record of the two copies (`orn_trials_check` at a1's 1e-6 dF/F, every trial matched) and
+    (0b) every entry within a1's 1e-5 relative to its size (`entries_diff`'s 'max_rel_diff', floor 1 SD); the check
+    as locked beside ('tol_as_locked', 'ok_as_locked'). The dendrites stay as locked.
+
+    Args:
+        tables: planted sent_to_remy tables by kind (tests).
+        tol: the tolerances as locked per stage (IDENTITY_RECORDINGS_TOL).
+        a1: the lock's amendment a1 ('amendment_a1'), or None (as locked).
+        records: planted populations of record per stage (tests; else E134's `D.load_population`).
+        trials: a planted `orn_trials_check` (tests; else it is run under a1).
+
+    Returns:
+        per stage the check ('ok'); 'passed'; under a1 also 'passed_as_locked'.
+    """
     from data_prep import stage_population_data as D
     tol = dict(IDENTITY_RECORDINGS_TOL) if tol is None else dict(tol)
+    a1t = None if a1 is None else a1['tolerance']['orn']
     out = {}
     for st in KINDS:
         mine = recorded_population(st, [MEGAMAT], UNIT_MEGAMAT, [], tables)
-        rec = D.load_population(st, MEGAMAT, 'wild_type')
-        dmax, missing = 0.0, []
-        for fly in rec.flies:
-            if fly not in mine.tables:
-                missing.append(fly)
-                continue
-            a = mine.tables[fly].reindex(index=rec.tables[fly].index, columns=list(rec.odors)).to_numpy(dtype=float)
-            b = rec.tables[fly].to_numpy(dtype=float)
-            ok = np.isfinite(a) & np.isfinite(b)
-            if not np.array_equal(np.isfinite(a), np.isfinite(b)):
-                missing.append(f'{fly}: entries differ')
-            if ok.any():
-                dmax = max(dmax, float(np.max(np.abs(a[ok] - b[ok]))))
-        out[st] = dict(max_abs_diff=dmax, missing=missing, tol=tol[st], ok=bool(not missing and dmax <= tol[st]))
+        rec = records[st] if records is not None else D.load_population(st, MEGAMAT, 'wild_type')
+        if a1t is None or st != 'orn':
+            d = entries_diff(mine, rec)
+            out[st] = dict(max_abs_diff=d['max_abs_diff'], missing=d['missing'], tol=tol[st],
+                           ok=bool(not d['missing'] and d['max_abs_diff'] <= tol[st]))
+            continue
+        d = entries_diff(mine, rec, float(a1t['relative_floor_sd']))
+        tr = dict(trials) if trials is not None else orn_trials_check(float(a1t['trials_dff']))
+        rel_tol = float(a1t['entries_relative'])
+        out[st] = dict(max_abs_diff=d['max_abs_diff'], at_record=d['at_record'], missing=d['missing'],
+                       tol_as_locked=tol[st], ok_as_locked=bool(not d['missing'] and d['max_abs_diff'] <= tol[st]),
+                       max_rel_diff=d['max_rel_diff'], rel_tol=rel_tol, rel_floor=float(a1t['relative_floor_sd']),
+                       trials=tr, ok=bool(not d['missing'] and d['max_rel_diff'] <= rel_tol and tr.get('ok')))
     out['passed'] = bool(all(v['ok'] for v in out.values()))
+    if a1t is not None:
+        out['passed_as_locked'] = bool(all(v['ok_as_locked'] if 'ok_as_locked' in v else v['ok']
+                                           for k, v in out.items() if k in KINDS))
+    return out
+
+
+def _numbers(d: Mapping, path: Tuple[str, ...] = ()) -> Dict[Tuple[str, ...], Optional[float]]:
+    """The numeric leaves of a record (booleans and text left out; None, a NaN written to JSON, kept)."""
+    out = {}
+    for k, v in d.items():
+        p = path + (str(k),)
+        if isinstance(v, Mapping):
+            out.update(_numbers(v, p))
+        elif v is None or (isinstance(v, (int, float, np.integer, np.floating)) and not isinstance(v, (bool, np.bool_))):
+            out[p] = None if v is None else float(v)
+    return out
+
+
+# where Part I's record under a1 names an as-locked number differently (the as-locked tolerance at the ORN terminals)
+A1_RENAMED: Dict[Tuple[str, ...], Tuple[str, ...]] = {('recordings', 'orn', 'tol'): ('recordings', 'orn', 'tol_as_locked')}
+
+
+def as_locked_differences(as_locked: Mapping, rec: Mapping, tol: float = A1_VALUES_TOL) -> dict:
+    """Amendment a1's 'if_values_differ' (pure): every number of Part I's record as locked (`as_locked`) against the
+    same number of Part I made again (`rec`, A1_RENAMED's names), each within `tol`; 'differ' lists those that are not
+    (or are missing from `rec`), with both values."""
+    old, new = _numbers(as_locked), _numbers(rec)
+    differ = []
+    for p, v in old.items():
+        q = A1_RENAMED.get(p, p)
+        w = new.get(q, 'missing')
+        if w == 'missing':
+            same = False
+        elif v is None or w is None or not (np.isfinite(v) and np.isfinite(w)):
+            same = (v is None or not np.isfinite(v)) and (w is None or not np.isfinite(w))
+        else:
+            same = abs(v - w) <= tol
+        if not same:
+            differ.append(dict(path='.'.join(p), as_locked=v, now=None if w == 'missing' else w))
+    return dict(tol=tol, n_compared=len(old), differ=differ)
+
+
+def keep_as_locked(lock: Mapping) -> dict:
+    """Part I's record as locked (identity.json, made under the lock before amendment a1: its 'lock_sha256' a1's
+    previous lock's) kept byte for byte as identity_as_locked.json before Part I is made again under a1, never
+    overwritten; the kept record, with its file's sha256 in 'sha256' (PermissionError where there is none to keep, or
+    the record is not the lock's before a1)."""
+    prev = lock[A1_KEY]['writing']['previous_lock_sha256']
+    dst = out_dir() / IDENTITY_AS_LOCKED
+    if not dst.exists():
+        src = out_dir() / 'identity.json'
+        if not src.exists():
+            raise PermissionError('no record of Part I as locked to keep (identity.json)')
+        data = src.read_bytes()
+        if json.loads(data).get('lock_sha256') != prev:
+            raise PermissionError(f'identity.json was not made under the lock before a1 ({prev}): not kept as locked')
+        with open(dst, 'xb') as fh:
+            fh.write(data)
+    rec = json.loads(dst.read_text())
+    if rec.get('lock_sha256') != prev:
+        raise PermissionError(f'{IDENTITY_AS_LOCKED} was not made under the lock before a1 ({prev})')
+    return dict(rec, sha256=_sha256_file(dst))
+
+
+def identity_verdict(rec: Mapping, a1: Optional[Mapping] = None, as_locked: Optional[Mapping] = None) -> dict:
+    """Part I's verdict on its checks (pure): `rec` with 'passed' (checks (0) to (3)). Under amendment a1 (`a1`, with
+    Part I's record as locked `as_locked`) check (0) at the ORN terminals is a1's, and the record adds 'amendment' 'a1',
+    'passed_as_locked' (check (0) as locked), 'as_locked' (the record kept: file, sha256, time, lock, verdict) and
+    'if_values_differ' (`as_locked_differences`); where an as-locked number differs, 'passed' is None and 'waits' says
+    Part I waits for planning (a1's 'if_values_differ'). A failure under a1, on any check, is 'passed' False: (z)."""
+    out = dict(rec)
+    others = all(bool(out[k]['passed']) for k in ('rates', 'e135', 'record'))
+    out['passed'] = bool(out['recordings']['passed'] and others)
+    if a1 is None:
+        return out
+    if as_locked is None:
+        raise ValueError("Part I under amendment a1 needs its record as locked")
+    out['passed_as_locked'] = bool(out['recordings']['passed_as_locked'] and others)
+    out['amendment'] = A1_ID
+    keep = {k: v for k, v in as_locked.items() if k != 'sha256'}
+    out['as_locked'] = dict(file=IDENTITY_AS_LOCKED, sha256=as_locked.get('sha256'), time=as_locked.get('time'),
+                            lock_sha256=as_locked.get('lock_sha256'), passed=as_locked.get('passed'))
+    out['if_values_differ'] = as_locked_differences(keep, out)
+    if out['if_values_differ']['differ']:
+        out['passed'] = None
+        out['waits'] = ('planning: an as-locked number of Part I made again differs from the record as locked by more '
+                        f"than {A1_VALUES_TOL:g} (a1's if_values_differ); the files or the path changed between the two")
     return out
 
 
@@ -1897,16 +2186,19 @@ def part_identity() -> dict:
     PN rates from the panels run together against megamat run alone, every setting and pulse; (2) E135's step-1 R0
     point and its two directions by E135's own cross-fit on this path's megamat table; (3) megamat's PN dendrites'
     strength error through this path at IDENTITY_RECORD's four points, mean over T against E136's held-out half.
-    identity.json; a failure that stands is outcome (z)."""
-    import json
+    identity.json; a failure that stands is outcome (z). Under amendment a1 (the lock holding it) the record as locked
+    is kept first (`keep_as_locked`), check (0) at the ORN terminals is a1's and the verdict a1's (`identity_verdict`:
+    a failure on any check is (z); an as-locked number that differs from the record as locked waits for planning)."""
     from experiments import E135_antennal_lobe_dendrites as E135
     from experiments import E136_stage_population_fit as E136
     lock = require_lock(final=True)
     rr = json.loads((out_dir() / 'readability.json').read_text())
     if not rr['verdict']['step_r']:
         raise PermissionError('step R read the diagnostics not readable: outcome (z), nothing further runs')
+    a1 = lock.get(A1_KEY)
+    as_locked = keep_as_locked(lock) if a1 is not None else None
     diag = diag_stimuli(lock)
-    rec = dict(recordings=recordings_identity())
+    rec = dict(recordings=recordings_identity(a1=a1))
     stage, info = base_stage(diag)
     meg_stage = E135.stage_on_input(stage, E135.panel_orn('megamat'))
     meg = megamat_stimuli()
@@ -1931,27 +2223,57 @@ def part_identity() -> dict:
         ref = fl.reference('pn_dendrite', meg)
         pts[k] = float(np.mean([read_table(U, pop, ref, list(ref.odors), s).views['strength'] for s in seeds]))
     rec['record'] = identity_check(pts, {k: d['value'] for k, d in IDENTITY_RECORD.items()}, IDENTITY_TOL)
-    rec['passed'] = bool(rec['recordings']['passed'] and rec['rates']['passed'] and rec['e135']['passed']
-                         and rec['record']['passed'])
+    rec['passed'] = None
     rec.update(stage_identity=info.get('identity'), lock_sha256=lock['sha256'], time=_now(), host=_host(),
                **H.code_commits())
+    rec = identity_verdict(rec, a1, as_locked)
     _write_json(out_dir() / 'identity.json', rec)
-    print(f"{LABEL} Part I: {'passed' if rec['passed'] else 'FAILED'}", flush=True)
+    words = {True: 'passed', False: 'FAILED', None: f"waits for {rec.get('waits')}"}[rec['passed']]
+    if a1 is not None:
+        o = rec['recordings']['orn']
+        print(f"{LABEL} Part I under amendment a1: {words}; as locked: "
+              f"{'passed' if rec['passed_as_locked'] else 'failed'} (ORN terminals: largest difference "
+              f"{o['max_abs_diff']:.3g} SD against {o['tol_as_locked']:g} as locked, relative {o['max_rel_diff']:.3g} "
+              f"against {o['rel_tol']:g}; trials {o['trials']['n_matched']} matched of {o['trials']['n_olfdb']} and "
+              f"{o['trials']['n_al']}, largest difference {o['trials']['max_abs_diff']:.3g} dF/F against "
+              f"{o['trials']['tol']:g}); {len(rec['if_values_differ']['differ'])} of "
+              f"{rec['if_values_differ']['n_compared']} as-locked numbers differ", flush=True)
+    else:
+        print(f"{LABEL} Part I: {words}", flush=True)
     return rec
 
 
 # ---------------------------------------------------------------------------
 # steps 1 and 2 (after Part I)
 
-def require_identity() -> dict:
-    import json
+def require_identity(lock: Optional[Mapping] = None) -> dict:
+    """Part I's record, where it opens steps 1 and 2: 'passed' true and its 'lock_sha256' the current lock's (`lock`,
+    else `require_lock`); where Part I did not pass as locked ('passed_as_locked' false), only under amendment a1 (the
+    record's 'amendment' 'a1', the lock holding a1). PermissionError otherwise. Step R's record is not asked to be
+    under the current lock (a1 does not make it again)."""
+    lock = require_lock(final=True) if lock is None else lock
     f = out_dir() / 'identity.json'
     if not f.exists():
         raise PermissionError('Part I has not run (--part identity)')
     rec = json.loads(f.read_text())
-    if not rec.get('passed'):
+    if rec.get('passed') is None and rec.get('waits'):
+        raise PermissionError(f"Part I waits for {rec['waits']}")
+    if rec.get('passed') is not True:
         raise PermissionError('Part I failed: outcome (z), nothing further runs')
+    if rec.get('lock_sha256') != lock.get('sha256'):
+        raise PermissionError(f"Part I was made under the lock {rec.get('lock_sha256')}, not the current one "
+                              f"({lock.get('sha256')}): make it again (--part identity)")
+    if rec.get('passed_as_locked') is False and not (rec.get('amendment') == A1_ID and A1_KEY in lock):
+        raise PermissionError('Part I did not pass as locked, and its record is not under amendment a1')
     return rec
+
+
+def a1_marking(identity: Mapping) -> Optional[dict]:
+    """The marking every letter carries where Part I passed under amendment a1 and not as locked (a1's 'marking', the
+    note's section 2, item 5): {'amendment': 'a1', 'as_locked': A1_AS_LOCKED}; None where Part I passed as locked."""
+    if identity.get('amendment') == A1_ID and identity.get('passed_as_locked') is False:
+        return dict(amendment=A1_ID, as_locked=dict(A1_AS_LOCKED))
+    return None
 
 
 OLFDB_DIAG_PANEL = 'diagnostics'      # olfdb dataset 1's name of the panel
@@ -2091,7 +2413,7 @@ def step1_record(tables: Mapping[str, Mapping[str, pd.DataFrame]], fly_tables: M
                  glomeruli: Mapping[str, Sequence[str]], orn_stimuli: Mapping[str, Sequence[str]],
                  identity_passed: Optional[bool] = True,
                  fly_tables_b: Optional[Mapping[str, Mapping[str, pd.DataFrame]]] = None,
-                 n_boot: int = N_BOOT, seed: int = SEED) -> dict:
+                 n_boot: int = N_BOOT, seed: int = SEED, marking: Optional[Mapping] = None) -> dict:
     """Steps 1 and 2 from the PN tables under the rulings.
 
     Args:
@@ -2108,16 +2430,20 @@ def step1_record(tables: Mapping[str, Mapping[str, pd.DataFrame]], fly_tables: M
         orn_stimuli: 'i' / 'ii' -> the stimuli every ORN fly was given (the lock's; 22 and 37).
         identity_passed: Part I's.
         fly_tables_b: as `fly_tables` with input (B) (reading (ii)'s spread beside), or None.
+        marking: amendment a1's marking (`a1_marking`), carried by every letter and by the record, or None.
 
     Returns:
         'no_step' (per reading (i) / (ii), way ('shared28', 'e134') and half), 'iii' (the flies' side), 'e_flies',
         'ms_check', and per pulse: 'errors' and 'fly_errors' (per reading, table and half), 'spread', 'bar', 'order',
         'near_raw' (per reading, by its own bar), 'near' (the record's and the no-aphe readings after the 28's
-        reversal rule), 'reversed_by_28', 'iii' and 'ratios' per setting, 'letters' and 'letters_noaphe'.
+        reversal rule), 'reversed_by_28', 'iii' and 'ratios' per setting, 'letters' and 'letters_noaphe'; under a1
+        'amendment' and 'as_locked'.
     """
     meg = megamat_stimuli()
     na = [x for x in diag if x != APHE4]
     out: dict = dict(pulses={})
+    if marking:
+        out.update(amendment=marking['amendment'], as_locked=dict(marking['as_locked']))
     out['no_step'] = {rd: {way: {h: no_step(orn_pops[rd], pn_pops[rd], orn_stimuli[rd],
                                             None if h == 'all' else halves[h],
                                             glomeruli['shared28'] if way == 'shared28' else None)
@@ -2197,9 +2523,9 @@ def step1_record(tables: Mapping[str, Mapping[str, pd.DataFrame]], fly_tables: M
         e_rec = dict(model=rfit['after_curve'], lo=ef['record']['lo'], hi=ef['record']['hi'])
         e_na = dict(model=rfit['noaphe'], lo=ef['noaphe']['lo'], hi=ef['noaphe']['hi'])
         letters = outcome_letters(step_r, identity_passed, {'i': near['i'], 'ii': near['ii']},
-                                  {'i': order['i'], 'ii': order['ii']}, e_rec)
+                                  {'i': order['i'], 'ii': order['ii']}, e_rec, marking=marking)
         letters_na = outcome_letters(step_r, identity_passed, {'i': near['i_noaphe'], 'ii': near['ii_noaphe']},
-                                     {'i': order['i_noaphe'], 'ii': order['ii_noaphe']}, e_na)
+                                     {'i': order['i_noaphe'], 'ii': order['ii_noaphe']}, e_na, marking=marking)
         rec.update(order=order, near_raw=near_raw, near=near, reversed_by_28=rev, iii=iii, ratios=ratios,
                    e=e_rec, e_noaphe=e_na, letters=letters, letters_noaphe=letters_na)
         out['pulses'][pulse] = rec
@@ -2248,12 +2574,13 @@ def _fly_labels() -> Tuple[str, ...]:
 
 
 def part_step1(tables_planted: Optional[Mapping[str, pd.DataFrame]] = None, reuse: bool = False) -> dict:
-    """Step 1 (and step 2 beside) under the final lock and a passed Part I: every setting's PN stage alone at both
-    pulses and the nine model flies at the family's setting ((A) and (B)), read on every reading (`step1_record`);
-    step1.json and step1_errors.csv."""
-    import json
+    """Step 1 (and step 2 beside) under the final lock and Part I passed under it (`require_identity`): every setting's
+    PN stage alone at both pulses and the nine model flies at the family's setting ((A) and (B)), read on every reading
+    (`step1_record`); step1.json and step1_errors.csv. Where Part I passed under amendment a1 and not as locked, every
+    letter and both files carry a1's marking (`a1_marking`)."""
     lock = require_lock(final=True)
-    require_identity()
+    ident = require_identity(lock)
+    marking = a1_marking(ident)
     f = out_dir() / 'readability.json'
     if not f.exists():
         raise PermissionError('step R has not run (--part readability)')
@@ -2272,24 +2599,39 @@ def part_step1(tables_planted: Optional[Mapping[str, pd.DataFrame]] = None, reus
     tables, fly_a, fly_b, info = run_tables(diag, reuse=reuse)
     print(f'{LABEL} step 1: reading ({_now()})', flush=True)
     rec = step1_record(tables, fly_a, pn_pops, orn_pops, halves, readings, diag, t_seeds(), rr['verdict'],
-                       glomeruli, orn_stimuli, identity_passed=True, fly_tables_b=fly_b)
+                       glomeruli, orn_stimuli, identity_passed=True, fly_tables_b=fly_b, marking=marking)
     rows = []
     for pu, d in rec['pulses'].items():
         for kind, src in (('setting', d['errors']), ('fly', d['fly_errors']), ('fly_b', d.get('fly_errors_b', {}))):
             for rd, by in src.items():
                 for n, hs in by.items():
                     for h, v in hs.items():
-                        rows.append(dict(pulse=pu, reading=rd, kind=kind, table=n, half=h, **v))
+                        rows.append(dict(pulse=pu, reading=rd, kind=kind, table=n, half=h, **v, **marked_columns(rec)))
     pd.DataFrame(rows).to_csv(out_dir() / 'step1_errors.csv', index=False)
     rec.update(readings=readings, glomeruli=glomeruli, orn_stimuli=orn_stimuli, lock_sha256=lock['sha256'],
-               stage_identity=info.get('identity'), time=_now(), host=_host(), **H.code_commits())
+               identity=dict(lock_sha256=ident.get('lock_sha256'), time=ident.get('time'), passed=ident.get('passed'),
+                             passed_as_locked=ident.get('passed_as_locked'), amendment=ident.get('amendment')),
+               readability_lock_sha256=rr.get('lock_sha256'), stage_identity=info.get('identity'), time=_now(),
+               host=_host(), **H.code_commits())
     _write_json(out_dir() / 'step1.json', rec)
     for pu, d in rec['pulses'].items():
-        lt = d['letters']
-        print(f"{LABEL} step 1 {pu}: letter {lt['letter']}{' by ' + lt['by'] if lt['by'] else ''} beside "
-              f"{lt['beside']} (without aphe @ -4: {d['letters_noaphe']['letter']} {d['letters_noaphe']['beside']})",
-              flush=True)
+        lt, ln = d['letters'], d['letters_noaphe']
+        print(f"{LABEL} step 1 {pu}: {lt['text']}, beside {lt['beside_text']} (without aphe @ -4: {ln['text']}, "
+              f"{ln['beside_text']}){as_locked_words(rec)}", flush=True)
     return rec
+
+
+def marked_columns(rec: Mapping) -> dict:
+    """The columns a results table's rows carry under amendment a1 ('amendment', 'as_locked_letter'); none
+    otherwise."""
+    if rec.get('amendment'):
+        return dict(amendment=rec['amendment'], as_locked_letter=rec['as_locked']['letter'])
+    return {}
+
+
+def as_locked_words(rec: Mapping) -> str:
+    """'; as locked, Part I failed ... (z)' after a letter under amendment a1 (a1's 'marking'); '' otherwise."""
+    return f'; {A1_AS_LOCKED_WORDS}' if rec.get('amendment') else ''
 
 
 def _step1() -> dict:
@@ -2309,19 +2651,24 @@ def part_step2() -> dict:
     keys = ('R3_vs_R1', 'R3_vs_family', 'R1_vs_family', 'R3_vs_fitted')
     names = ('R1', 'R3', FAMILY_SETTING, FITTED_SETTING)
     out = dict(pulses={}, e_flies=s1['e_flies'], ms_check=s1['ms_check'])
+    if s1.get('amendment'):
+        out.update(amendment=s1['amendment'], as_locked=s1['as_locked'], as_locked_words=A1_AS_LOCKED_WORDS)
+    suffix = f' {A1_MARK}' if s1.get('amendment') else ''
     for pu, d in s1['pulses'].items():
+        dl, el = 'd' in d['letters']['beside'], 'e' in d['letters']['beside']
         out['pulses'][pu] = dict(
             d={rd: dict(near={k: d['near'][rd][k] for k in keys}, near_raw={k: d['near_raw'][rd][k] for k in keys},
                         errors={n: d['errors'][rd][n] for n in names}, bar=d['bar'][rd])
                for rd in ('i', 'i_noaphe')},
-            d_letter='d' in d['letters']['beside'], e=d['e'], e_noaphe=d['e_noaphe'],
-            e_letter='e' in d['letters']['beside'], ratios=d['ratios'])
+            d_letter=dl, d_text=f'(d){suffix}' if dl else None, e=d['e'], e_noaphe=d['e_noaphe'],
+            e_letter=el, e_text=f'(e){suffix}' if el else None, ratios=d['ratios'])
     out.update(step1_time=s1.get('time'), lock_sha256=s1.get('lock_sha256'), time=_now(), host=_host(),
                **H.code_commits())
     _write_json(out_dir() / 'step2.json', out)
     for pu, d in out['pulses'].items():
-        print(f"{LABEL} step 2 {pu}: (d) {d['d_letter']} ({d['d']['i']['near']}); (e) {d['e_letter']} (a1017fit "
-              f"{d['e']['model']:.3f}, the flies {d['e']['lo']:.3f} to {d['e']['hi']:.3f})", flush=True)
+        print(f"{LABEL} step 2 {pu}: (d) {d['d_text'] or 'not given'} ({d['d']['i']['near']}); (e) "
+              f"{d['e_text'] or 'not given'} (a1017fit {d['e']['model']:.3f}, the flies {d['e']['lo']:.3f} to "
+              f"{d['e']['hi']:.3f}){as_locked_words(out)}", flush=True)
     print(f"{LABEL} step 2 ms check: {s1['ms_check']['flag']['text']}", flush=True)
     return out
 
@@ -2333,7 +2680,9 @@ def part_score() -> dict:
     """The letters at each pulse from step1.json (ruling 8): 'outcome' with the entry's letter (the half-second
     pulse's), the 3 s letter beside and whether they differ; the letters without aphe @ -4 and where they differ
     (ruling 10); the ms check's flag (ruling 9); score.json and score_table.csv (every setting's strength error on
-    readings (i) and (ii) against each half at each pulse, with the bar, the 28 and the no-step yardstick)."""
+    readings (i) and (ii) against each half at each pulse, with the bar, the 28 and the no-step yardstick). Under
+    amendment a1 (step1.json's marking) 'outcome' and the table carry 'amendment' and the as-locked letter, and the
+    letters are written "(x) under amendment a1" ('text', 'text_3s')."""
     s1 = _step1()
     P_ = s1['pulses']
     lt = {pu: d['letters'] for pu, d in P_.items()}
@@ -2350,7 +2699,11 @@ def part_score() -> dict:
                    noaphe_differs={pu: not same(lt[pu], ln[pu]) for pu in lt},
                    ms_flag=flag,
                    ms_named_in=([x for x in ('a', 'b', 'e') if x == hs.get('letter') or x in hs.get('beside', [])]
-                                if flag.get('overlap') is False else []))
+                                if flag.get('overlap') is False else []),
+                   text=hs.get('text'), beside_text=hs.get('beside_text', []), text_3s=fs.get('text'),
+                   beside_text_3s=fs.get('beside_text', []))
+    if s1.get('amendment'):
+        outcome.update(amendment=s1['amendment'], as_locked=s1['as_locked'], as_locked_words=A1_AS_LOCKED_WORDS)
     rows = []
     for pu, d in P_.items():
         for rd in ('i', 'ii', 'i_28', 'ii_28', 'i_noaphe', 'ii_noaphe'):
@@ -2360,16 +2713,19 @@ def part_score() -> dict:
                                      strength=d['errors'][rd][n][h]['strength'],
                                      matrix=d['errors'][rd][n][h]['matrix'], error=d['errors'][rd][n][h]['error'],
                                      bar=d['bar'][rd][h], spread_flies=d['spread'][rd][h],
-                                     spread_megamat=d['spread'][bar_reading(rd)][h], order=d['order'][rd]))
+                                     spread_megamat=d['spread'][bar_reading(rd)][h], order=d['order'][rd],
+                                     **marked_columns(s1)))
         for rd in ('i', 'ii'):
             for h in ('fit', 'held'):
                 for way in ('shared28', 'e134'):
                     rows.append(dict(pulse=pu, reading=rd, setting=f'no_step_{way}', half=h,
                                      strength=s1['no_step'][rd][way][h]['strength'],
                                      matrix=s1['no_step'][rd][way][h]['matrix'],
-                                     error=s1['no_step'][rd][way][h]['error'], bar=d['bar'][rd][h]))
+                                     error=s1['no_step'][rd][way][h]['error'], bar=d['bar'][rd][h],
+                                     **marked_columns(s1)))
     pd.DataFrame(rows).to_csv(out_dir() / 'score_table.csv', index=False)
-    out = dict(outcome=outcome, letters=lt, letters_noaphe=ln,
+    out = dict(outcome=outcome, **({k: s1[k] for k in ('amendment', 'as_locked') if s1.get('amendment')}),
+               letters=lt, letters_noaphe=ln,
                near={pu: d['near'] for pu, d in P_.items()}, reversed_by_28={pu: d['reversed_by_28'] for pu, d in P_.items()},
                order={pu: d['order'] for pu, d in P_.items()}, iii={pu: {n: d['iii'][n]['error'] for n in d['iii']}
                                                                     for pu, d in P_.items()},
@@ -2379,14 +2735,15 @@ def part_score() -> dict:
     _write_json(out_dir() / 'score.json', out)
     for pu in lt:
         x = lt[pu]
-        print(f"{LABEL} score {pu}: ({x['letter']}){' by ' + x['by'] if x['by'] else ''}, beside {x['beside']}; "
-              f"without aphe @ -4 ({ln[pu]['letter']}) {ln[pu]['beside']}; {x['why']}", flush=True)
-    print(f"{LABEL} the entry's letter: ({outcome['letter']}), 3 s ({outcome['letter_3s']})"
-          f"{' (they differ)' if outcome['pulses_differ'] else ''}; ms check: {flag['text']}", flush=True)
+        print(f"{LABEL} score {pu}: {x['text']}, beside {x['beside_text']}; without aphe @ -4 {ln[pu]['text']}, "
+              f"{ln[pu]['beside_text']}; {x['why']}", flush=True)
+    print(f"{LABEL} the entry's letter: {outcome['text']}, 3 s {outcome['text_3s']}"
+          f"{' (they differ)' if outcome['pulses_differ'] else ''}{as_locked_words(s1)}; ms check: {flag['text']}",
+          flush=True)
     return out
 
 
-PARTS: Tuple[str, ...] = ('inventory', 'lock', 'readability', 'identity', 'step1', 'step2', 'score')
+PARTS: Tuple[str, ...] = ('inventory', 'lock', 'amend_a1', 'readability', 'identity', 'step1', 'step2', 'score')
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
@@ -2397,8 +2754,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     if a.part == 'step1':
         part_step1(reuse=a.reuse)
         return
-    {'inventory': part_inventory, 'lock': write_lock, 'readability': part_readability, 'identity': part_identity,
-     'step2': part_step2, 'score': part_score}[a.part]()
+    {'inventory': part_inventory, 'lock': write_lock, 'amend_a1': part_amend_a1, 'readability': part_readability,
+     'identity': part_identity, 'step2': part_step2, 'score': part_score}[a.part]()
 
 
 if __name__ == '__main__':
