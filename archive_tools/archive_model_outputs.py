@@ -158,7 +158,10 @@ PARAM_COLS = ['tag', 'variant', 'base', 'config', 'kind', 'point', 'part', 'seed
     'boutons_to_apl',
     # E202's variants.csv: the fit's call (its index in the search; 'fit' above, the fit or the twin) and the
     # depletion's coordinate (ln of the release probability over 0.01; bouton_ves_p above)
-    'call', 'z_dep']
+    'call', 'z_dep',
+    # E200's variants.csv: the PN stage's other global parameters (olfsysm's LN scale and additive term, the PN tanh
+    # scale; absolute values) and E135's per-glomerulus terms of a rung (JSON: the gains and the lateral terms)
+    'ln_inhsc', 'ln_inhadd', 'pn_tanhsc', 'pn_terms']
 # each name once: a name listed twice made a table's column twice in params.csv (E164's prepass_thr_factor and
 # prepass_fixed_thr, E195's pn_claw_to_apl, read back as '<name>.1')
 PARAM_COLS = list(dict.fromkeys(PARAM_COLS))
@@ -179,6 +182,8 @@ HAND_BUILT = {
 # archives, b_stage_summary_*.csv reads part B's runs; variants.csv has one row per saved stage run)
 PARAMS_TABLES = {
     'E120_bouton_stage_measured': ('variants.csv',),
+    # E200: one row per saved PN table of step 1 (`--part variants`); its score and step tables are readings
+    'E200_diagnostic_odors_pn_stage': ('variants.csv',),
     # E134: one row per saved step-3 run; its *_summary.csv tables (step 1's flies) are readings
     'E134_population_baseline': ('variants.csv',),
     # E135: one row per saved step-2 run; its score tables are readings

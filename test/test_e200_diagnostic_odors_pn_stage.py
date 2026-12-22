@@ -682,6 +682,37 @@ def test_setting_params_rungs():
     assert len(r3['terms']['gains']) == 28 and len(r3['terms']['laterals']) == 4
 
 
+def test_variant_rows():
+    """The archive's rows: a setting's parameters over the family's, the model flies at the family's setting, the
+    pulse in seconds; a name with no pulse or no setting refused."""
+    fam = dict(pn_inhsc=368.6631, pn_inhadd=31.4088, ln_inhsc=500.0, ln_inhadd=200.0, pn_tanhsc=5.3395)
+    df = E.variant_rows(['a3141_g6_flies', 'a31.4_half_second', 'fly_f3_flies', 'flyB_f0_half_second'], fam)
+    r = df.set_index('tag')
+    assert list(r.index) == ['a3141_g6_flies', 'a31.4_half_second', 'fly_f3_flies', 'flyB_f0_half_second']
+    assert r.loc['a3141_g6_flies', 'setting'] == 'a3141_g6' and r.loc['a3141_g6_flies', 'pulse'] == 3.0
+    assert r.loc['a3141_g6_flies', 'pn_inhadd'] == 3141.0
+    assert r.loc['a3141_g6_flies', 'pn_inhsc'] == pytest.approx(E.setting_params('a3141_g6')['params']['pn_inhsc'])
+    assert r.loc['a3141_g6_flies', 'ln_inhsc'] == 500.0 and r.loc['a3141_g6_flies', 'pn_tanhsc'] == 5.3395
+    assert r.loc['a31.4_half_second', 'pulse'] == 0.5 and r.loc['a31.4_half_second', 'pn_terms'] == ''
+    assert (r.loc['fly_f3_flies', 'kind'], r.loc['fly_f3_flies', 'fly'], r.loc['fly_f3_flies', 'setting']) == \
+        ('fly', 'f3', E.FAMILY_SETTING)
+    assert r.loc['flyB_f0_half_second', 'kind'] == 'fly_b' and 'input (B)' in r.loc['flyB_f0_half_second', 'input']
+    for bad in ('a31.4', 'a999_flies'):
+        with pytest.raises(ValueError):
+            E.variant_rows([bad], fam)
+
+
+@pytest.mark.skipif(_shared('results', 'E135_antennal_lobe_dendrites', 'step1_fits.json') is None,
+                    reason='E135 step-1 fits not on hand')
+def test_variant_rows_rungs():
+    fam = dict(pn_inhsc=368.6631, pn_inhadd=31.4088, ln_inhsc=500.0, ln_inhadd=200.0, pn_tanhsc=5.3395)
+    r = E.variant_rows(['R1_half_second', 'R3_flies'], fam).set_index('tag')
+    assert r.loc['R1_half_second', 'ln_inhsc'] == pytest.approx(E.setting_params('R1')['params']['ln_inhsc'])
+    assert r.loc['R1_half_second', 'pn_terms'] == ''
+    t = json.loads(r.loc['R3_flies', 'pn_terms'])
+    assert len(t['gains']) == 28 and len(t['laterals']) == 4
+
+
 def _small_stage():
     from experiments import E135_antennal_lobe_dendrites as E135
     gl = ['A', 'B', 'C', 'D']

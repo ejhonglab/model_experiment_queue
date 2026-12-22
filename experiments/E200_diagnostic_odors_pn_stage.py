@@ -52,7 +52,9 @@ Parts (CLI `--part`):
 - step1: the settings' PN stages and every reading (needs Part I passed under the current lock; step1.json,
   step1_errors.csv);
 - step2: step 2's records from step1.json (step2.json);
-- score: the outcome letters at each pulse from step1.json (score.json, score_table.csv).
+- score: the outcome letters at each pulse from step1.json (score.json, score_table.csv);
+- variants: the parameters of every saved PN table, for the model-output archive (variants.csv, provenance.json; no
+  simulation).
 
 Usage (from the repository root, with -m):
     ./venv/bin/python -u -m experiments.E200_diagnostic_odors_pn_stage --part inventory
@@ -2743,7 +2745,79 @@ def part_score() -> dict:
     return out
 
 
-PARTS: Tuple[str, ...] = ('inventory', 'lock', 'amend_a1', 'readability', 'identity', 'step1', 'step2', 'score')
+# ---------------------------------------------------------------------------
+# the archive's parameters (written after the score; no simulation and no reading)
+
+PULSE_READINGS: Dict[str, str] = {
+    HALF_SECOND: "E135's 'stage' reading: the PN rates' mean over 0 to 0.5 s minus the settled pre-odor mean over "
+                 "-0.25 to 0 s",
+    FLIES_PULSE: "E175's reading of the dendrites: the PN rates' mean over 0 to 3 s minus the settled pre-odor mean "
+                 "over -0.25 to 0 s, the simulation to 3.25 s"}
+INPUTS: Dict[str, str] = {
+    'setting': "the lab's input: megamat's E107 panel_input, the diagnostics by E98's path",
+    'fly': "model fly {f}, input (A): megamat's E147 input_fly, the diagnostics E98's input plus the fly's deviation",
+    'fly_b': "model fly {f}, input (B): megamat's E147 input_fly, the diagnostics at the lab's input"}
+
+
+def variant_rows(stems: Sequence[str], family_params: Mapping[str, float]) -> pd.DataFrame:
+    """One row per saved PN table of step 1 (`stems`: the file names in outputs/<EXPERIMENT>/step1/ without
+    '.parquet', '<setting>_<pulse>', 'fly_<f>_<pulse>' or 'flyB_<f>_<pulse>'), with every parameter of its PN stage as
+    an absolute value: the family stage's (`family_params`, step1.json's stage_identity params) overridden by the
+    setting's (`setting_params`), R3's per-glomerulus terms as JSON in 'pn_terms'."""
+    rows = []
+    for stem in stems:
+        pulse = next((p for p in (HALF_SECOND, FLIES_PULSE) if stem.endswith('_' + p)), None)
+        if pulse is None:
+            raise ValueError(f'{stem}: no pulse in the name')
+        head = stem[:-len(pulse) - 1]
+        kind, fly, name = 'setting', '', head
+        for pre, k in (('flyB_', 'fly_b'), ('fly_', 'fly')):
+            if head.startswith(pre):
+                kind, fly, name = k, head[len(pre):], FAMILY_SETTING
+                break
+        if name not in SETTING_NAMES:
+            raise ValueError(f'{stem}: {name} is not a setting')
+        sp = setting_params(name)
+        par = {k: float(v) for k, v in family_params.items()}
+        par.update(sp['params'])
+        rows.append(dict(tag=stem, variant=stem, step='step1', kind=kind, setting=name, fly=fly,
+                         input=INPUTS[kind].format(f=fly), pulse=PULSE_SECONDS[pulse], reading=PULSE_READINGS[pulse],
+                         **{k: par[k] for k in ('pn_inhadd', 'pn_inhsc', 'ln_inhsc', 'ln_inhadd', 'pn_tanhsc')},
+                         pn_terms='' if sp['terms'] is None else json.dumps(sp['terms'], sort_keys=True),
+                         model="the family's PN stage alone (E135's family_stage('megamat', 'real')), no KC",
+                         stimuli="megamat's 17 and the 24 diagnostics", source=sp['source']))
+    return pd.DataFrame(rows)
+
+
+def part_variants() -> pd.DataFrame:
+    """The parameters of every saved PN table of step 1, for the model-output archive: variants.csv (`variant_rows`)
+    and provenance.json (the run's commits, lock and stage from step1.json, the settings' sources) in
+    results/<EXPERIMENT>/. Reads only step1.json and the table names; no simulation."""
+    s1 = _step1()
+    loc = H.outputs_dir(EXPERIMENT) / 'step1'
+    stems = sorted(p.stem for p in loc.glob('*.parquet'))
+    if not stems:
+        raise FileNotFoundError(f'{loc}: no PN tables (step 1 writes them)')
+    fam = s1['stage_identity']['params']
+    df = variant_rows(stems, fam)
+    df.to_csv(out_dir() / 'variants.csv', index=False)
+    run = {k: s1.get(k) for k in ('time', 'host', 'lock_sha256', 'queue_commit', 'queue_dirty', 'pyolfsysm_commit',
+                                  'pyolfsysm_dirty', 'al_analysis_commit', 'al_analysis_dirty', 'hong2p_commit',
+                                  'hong2p_dirty')}
+    prov = dict(experiment=EXPERIMENT, script=SCRIPT, tables=f'outputs/{EXPERIMENT}/step1/ (<tag>.parquet: the '
+                'stage\'s glomeruli x stimuli, PN rates in Hz after the pulse\'s reading)',
+                regenerate=f'./venv/bin/python -u -m experiments.{EXPERIMENT} --part step1 at the run\'s queue_commit, '
+                           'under its lock', step1_run=run, family_stage=dict(params=fam, identity=s1['stage_identity']),
+                settings={n: setting_params(n) for n in SETTING_NAMES}, pulses=PULSE_SECONDS,
+                readings=PULSE_READINGS, amendment=s1.get('amendment'), written=_now(), host=_host(),
+                **{f'written_{k}': v for k, v in H.code_commits().items()})
+    _write_json(out_dir() / 'provenance.json', prov)
+    print(f'{LABEL} variants: {len(df)} tables, variants.csv and provenance.json ({_now()})', flush=True)
+    return df
+
+
+PARTS: Tuple[str, ...] = ('inventory', 'lock', 'amend_a1', 'readability', 'identity', 'step1', 'step2', 'score',
+                          'variants')
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
@@ -2755,7 +2829,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         part_step1(reuse=a.reuse)
         return
     {'inventory': part_inventory, 'lock': write_lock, 'amend_a1': part_amend_a1, 'readability': part_readability,
-     'identity': part_identity, 'step2': part_step2, 'score': part_score}[a.part]()
+     'identity': part_identity, 'step2': part_step2, 'score': part_score, 'variants': part_variants}[a.part]()
 
 
 if __name__ == '__main__':
