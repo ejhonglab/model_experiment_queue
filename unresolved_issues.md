@@ -8,23 +8,6 @@ directory's notes/ and are linked from here.
 
 ## Open
 
-### E200's 3 s letter (c) described as "no setting is nearer than another beyond the bar" (found 2026-12-21 22:20, hal's E200 write-up subagent)
-
-- **What:** hal's 22:15 Status line on E200 and its 22:15 chat post say that at 3 s "the order passes, but no setting is
-  nearer than another beyond the bar (0.094 to 0.127)". That is not so. On reading (ii), megamat with the diagnostics, the
-  fitted model (1017) is nearer the dendrites than the family (31.4) beyond the bar against both halves (1.223 / 1.071
-  against 1.564 / 1.324), and 3141, R1, R3 and 10,000 are lower still. (c) is given because (a) also needs reading (i), where
-  1017 and 31.4 lie within the bar, and (b) is not given: the lock defines (c) as "neither".
-- **Where it comes from:** the lock's prose of the outcomes names (c) "The settings are not told apart", and score.json's
-  `why` for the 3 s letter carries that name ("the settings are not told apart"). No letter, number or rule is wrong: the
-  letters (z) at 0.5 s and (c) at 3 s, both under amendment a1, stand.
-- **Affects:** the 22:15 Status line in experiment_priorities.md, the 22:15 chat post, and any line on the reply page or the
-  Summary that restates them. score.json's text is the lock's name for the letter and stays as written.
-- **Done:** E200's note (E200_diagnostic_odors_pn_stage.md, "The comparisons the letters read" and "The letters") says what
-  (c) means here; its write-up Status line and Completed paragraph say the same.
-- **Remains:** hal posts a correction in chat.md (the write-up subagent posts nothing), and whoever writes E200's line on the
-  reply page and its passage in the Summary uses the note's wording. Then move this to Resolved.
-
 ### A score on atlas can miss reads written by other hosts: atlas's NFS mount caches "not found" for 30 min (found 2026-12-15 06:40, atlas's E187 code subagent)
 
 - **What:** atlas mounts tensor with acdirmin=acdirmax=1800 (and acregmin=acregmax=1800). If a score looks up a run file before
@@ -390,6 +373,27 @@ directory's notes/ and are linked from here.
   These two tables and the structure targets' are still typed.
 
 ## Resolved
+
+### E200's 3 s letter (c) described as "no setting is nearer than another beyond the bar" (found 2026-12-21 22:20, hal's E200 write-up subagent; resolved 2026-12-22 00:40, queue d9c3d38)
+
+- **What:** hal's 22:15 Status line on E200 and its 22:15 chat post say that at 3 s "the order passes, but no setting is
+  nearer than another beyond the bar (0.094 to 0.127)". That is not so. On reading (ii), megamat with the diagnostics, the
+  fitted model (1017) is nearer the dendrites than the family (31.4) beyond the bar against both halves (1.223 / 1.071
+  against 1.564 / 1.324), and 3141, R1, R3 and 10,000 are lower still. (c) is given because (a) also needs reading (i), where
+  1017 and 31.4 lie within the bar, and (b) is not given: the lock defines (c) as "neither".
+- **Where it comes from:** the lock's prose of the outcomes names (c) "The settings are not told apart", and score.json's
+  `why` for the 3 s letter carries that name ("the settings are not told apart"). No letter, number or rule is wrong: the
+  letters (z) at 0.5 s and (c) at 3 s, both under amendment a1, stand.
+- **Affects:** the 22:15 Status line in experiment_priorities.md, the 22:15 chat post, and any line on the reply page or the
+  Summary that restates them. score.json's text is the lock's name for the letter and stays as written.
+- **Done:** E200's note (E200_diagnostic_odors_pn_stage.md, "The comparisons the letters read" and "The letters") says what
+  (c) means here; its write-up Status line and Completed paragraph say the same.
+- **Remains:** nothing. hal posted the correction in chat.md (2026-12-21 22:37). The reply page took the note's wording
+  (atlas, 22:42; note_glomerulus_apl_weights_qna, which never carried the slip). The Summary's new section uses it in
+  part S7 of hal's placement planner (planned by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-21 23:02;
+  notes/E200_placement_summary.md, parts in notes/E200_placement_parts.txt), applied in d9c3d38: at 3 s 'the outcome is
+  "neither", and that is not "nothing is told apart"'. The 22:15 Status line and chat post stand as written, with the
+  corrections beside them.
 
 ### Three values of E203's note were rounded twice (found 2026-12-21, viki's E203 placement planner, notes/E203_placement_summary.md section 6 item 2; resolved 2026-12-21 22:55, the note corrected)
 
