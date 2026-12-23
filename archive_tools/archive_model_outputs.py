@@ -172,7 +172,13 @@ PARAM_COLS = ['tag', 'variant', 'base', 'config', 'kind', 'point', 'part', 'seed
     # PN normalization is pn_inhadd and pn_inhsc above), the term ('kind' above), its time constant and its two sizes
     # as solved, the solve's status, the kernel's tau beside, and whether the cell passes at the PN stage
     'beside_group', 'antennal_lobe', 'term_tau', 'term_sub', 'term_gain', 'size_status', 'kernel_tau',
-    'pn_stage_passes', 'pn_stage_failed']
+    'pn_stage_passes', 'pn_stage_failed',
+    # E206's variants.csv: what the sized term reads (term_reading: one_size, dendrites, terminals, their draft-rule
+    # twins <profile>_change_error, or deal; not 'reading', other experiments' column of another meaning) and the
+    # deal's index, each odor way's s, beta's place at its bound and each odor way's beta ('beta' above: the profile's
+    # coefficient), and the sizes on the 28 (JSON; every other glomerulus s)
+    'term_reading', 'deal', 'term_sub_A_to_B', 'term_sub_B_to_A', 'beta_at_bound', 'beta_A_to_B', 'beta_B_to_A',
+    'term_sizes']
 # each name once: a name listed twice made a table's column twice in params.csv (E164's prepass_thr_factor and
 # prepass_fixed_thr, E195's pn_claw_to_apl, read back as '<name>.1')
 PARAM_COLS = list(dict.fromkeys(PARAM_COLS))
@@ -321,6 +327,9 @@ PARAMS_TABLES = {
     # E205: one row per cell of step 1 and beside (`--part variants`, from the records alone); its step1_cells/,
     # beside_cells/, step1*.json and beside*.json are the cells' readings
     'E205_pn_stage_fall': ('variants.csv',),
+    # E206: one row per sized term read at step 1 (`--part variants`, from the records alone); its step0*,
+    # step1_cells/, step1*, writeup_* and the lock are the readings
+    'E206_fall_by_glomerulus': ('variants.csv',),
 }
 
 # experiments whose archive holds no KC matrices, or other files the README's general text does not describe: a
@@ -357,6 +366,17 @@ README_NOTES = {
         'run logs and params.csv, one row per cell (tag = the cell\'s name), with its antennal lobe\'s PN '
         'normalization, the term, its time constant and its sizes as absolute values; with the lock and the code at '
         'the commit in provenance.json they make every reading again.'),
+    'E206_fall_by_glomerulus': (
+        'No KC was run and no PN-rate table was saved: step 0 reads the recordings only (the shared directory\'s '
+        'data/megamat_orn_pn_windows/), and every run of step 1 is the PN stage alone (E205\'s port of olfsysm\'s ORN, '
+        'LN and PN layers at megamat\'s 3 s pulse, with E205\'s subtraction given a size per glomerulus), read as the '
+        'PN dendrites and as the boutons. Its readings are records in results/E206_fall_by_glomerulus/ '
+        '(step1_cells/<cell>.json, step1.json, step0.json, writeup_*.csv, the lock lock.json). This folder holds hal\'s '
+        'step-1 logs (one a cell, and the launcher\'s) and params.csv, one row per sized term (tag '
+        '<cell>.<reading>: E205\'s one-size cell, the dendrites\' profile, the terminals\' profile, each with the '
+        'draft rule\'s beta beside, and the 20 deals), with its antennal lobe\'s PN normalization, the subtraction, '
+        'its time constant, s and beta, and the sizes on the 28 glomeruli as absolute values; with the lock and the '
+        'code at the commit in provenance.json they make every reading again.'),
 }
 
 # experiments whose step folders repeat their files' names: per folder pattern (fnmatch on the file's folder under

@@ -981,3 +981,206 @@ def test_the_kernel_guard_refuses_avx512(tmp_path, monkeypatch):
               lambda: M.part_step1(log=lambda *a: None), lambda: M.part_step1_letter(log=lambda *a: None)):
         with pytest.raises(E205.KernelsRefused):
             f()
+
+
+# ---------------------------------------------------------------------------
+# the write-up's tables and the archive's parameters, from planted records alone
+
+@pytest.fixture(scope='module')
+def _one_cell(tmp_path_factory):
+    """One cell classified on planted readers (as `test_a_cell_classified_on_planted_readers`), its profiles and
+    deals, for every planted cell record."""
+    tmp_path = tmp_path_factory.mktemp('one_cell')
+    rng = np.random.default_rng(5)
+    t = np.round(-2.0 + np.arange(701) * 0.01, 9)
+    model_gl = list(GL[:5]) + ['X']
+    st = SimpleNamespace(glomeruli=model_gl, odors=list(ODORS))
+    amp = rng.gamma(2.0, 20.0, size=(len(ODORS), len(model_gl)))
+
+    def traces(stage, al, term):
+        s = np.asarray(term.sizes, dtype=float)
+        x = np.zeros((len(ODORS), len(model_gl), len(t)))
+        on = t >= 0
+        x[:, :, on] = amp[:, :, None] / (1.0 + 0.05 * s[None, :, None] * t[on][None, None, :])
+        return x + 5.0, t
+
+    fw = _fw(tmp_path)
+    halves = M._E196().stage_halves(sorted(fw))
+    oh = E205.odor_halves(ODORS)
+    dr = E205.DendriteRead(st, dict(name='x'), fw, list(GL[:5]), dict(early=0.5, late=0.5), traces=traces)
+    d, o, _, _ = _pairs(tmp_path)
+    keep = list(GL[:5])
+    d, o = d[d.unit.isin(keep)], o[o.unit.isin(keep)]
+    profs = M.cell_profiles(d, o, halves['fit'], oh, keep)
+    own = dict(boutons={w: dict(ratio=0.93, index=0.9, status='read') for w in WIRINGS}, dendrite_error=1.0)
+    cell = lambda tm: dict(dendrite_error=1.05, boutons={w: dict(ratio=0.78 + 0.01 * i, index=0.95 + 0.02 * i,
+                                                                  status='read') for i, w in enumerate(WIRINGS)})
+    perms = M.cell_deals(keep)
+    r = M.classify_sized_cell(dr, dr.samples, cell, 'rise', 1.0, 4.0, {'A_to_B': 3.5, 'B_to_A': 4.5}, profs, perms,
+                              keep, model_gl, _targets(), own, fw, halves, oh, log=lambda *a: None)
+    return M._json_round(r), keep, M._json_round(profs), perms
+
+
+def _one_size_record(passes=False):
+    """E205's saved one-size cell, as much of it as the write-up and the archive read: its four tests."""
+    tg = _targets()
+    held = E205.part_held(0.80, 1.30, tg.kept_interval, tg.index_interval)
+    odors = E205.part_odors({'A_to_B': dict(kept=0.86, index=1.10), 'B_to_A': dict(kept=0.75, index=1.43)},
+                            E205.odor_way_plan(tg))
+    b = E205.part_boutons({w: dict(ratio=0.93, index=0.9, status='read') for w in WIRINGS},
+                          {w: dict(ratio=0.84, index=0.91, status='read') for w in WIRINGS})
+    pr = E205.passes(held, odors, b, E205.part_dendrites(0.96, 0.957))
+    return dict(lock_sha256=M.E205_LOCK_SHA256, result=dict(passes=M._json_round(pr)))
+
+
+LOCK205 = dict(al_cells=dict(fitted=dict(pn_kws=dict(pn_inhadd=1017.3, pn_inhsc=598.85)),
+                             a3141=dict(pn_kws=dict(pn_inhadd=3141.0, pn_inhsc=933.0))))
+
+
+def _planted_records(tmp_path, monkeypatch, one):
+    """Step 1's eight records in a planted results folder (each the one planted cell, its s per cell), E205's eight
+    one-size records, and a planted final lock with the profiles and deals they were read on."""
+    r, keep, profs, perms = one
+    out, e205 = tmp_path / 'out', tmp_path / 'e205'
+    (out / 'step1_cells').mkdir(parents=True)
+    (e205 / 'step1_cells').mkdir(parents=True)
+    monkeypatch.setitem(M.DIRS, 'results', out)
+    monkeypatch.setitem(M.DIRS, 'e205', e205)
+    lock = dict(sha256='L' * 8, glomeruli=keep, profiles=dict(cell_profiles=profs),
+                cell_deals=[[int(i) for i in p] for p in perms], r11=dict(r_fit=0.8, r_held=0.35),
+                r1_table=dict(fit_to_held=dict(coefficient=1.34)), compute=dict(stage_peak_rss_gb=21.6),
+                commits=dict(queue_commit='lockc'))
+    for k in M.cell_keys():
+        mem = dict(after_build=dict(rss_gb=1.4, peak_rss_gb=4.4), build_s=500.0,
+                   end=dict(rss_gb=1.39, peak_rss_gb=4.43))
+        rec = dict(part='step1_cell', cell=k, lock_sha256=lock['sha256'], identity=dict(holds=True), result=r,
+                   memory=mem, seconds=550.0, time='2026-12-22 23:40', queue_commit='cellc', n_reader_port_runs=830)
+        (out / 'step1_cells' / f'{k}.json').write_text(json.dumps(rec))
+        (e205 / 'step1_cells' / f'{k}.json').write_text(json.dumps(_one_size_record()))
+    monkeypatch.setattr(M, 'require_lock_final', lambda: lock)
+    return out, lock
+
+
+def test_tests_flat_reads_the_four_tests_and_the_boutons_medians():
+    pr = _one_size_record()['result']['passes']
+    f = M.tests_flat(pr)
+    assert f['held_kept'] == 0.80 and f['held_index'] == 1.30 and f['held_ok']
+    assert f['A_to_B_index'] == 1.10 and f['A_to_B_ok'] is False and f['B_to_A_ok'] is True
+    assert f['boutons'] == pytest.approx(0.84) and f['boutons_own'] == pytest.approx(0.93)
+    assert f['boutons_index'] == pytest.approx(0.91) and f['boutons_index_over_1'] == 0
+    assert f['boutons_seeds_both'] == 0 and f['boutons_seeds_asked'] == 6 and f['boutons_ok'] is False
+    assert f['dendrites_change'] == pytest.approx(0.003) and f['dendrites_ok']
+    assert f['passes'] is False and f['failed'] == 'odors;boutons'
+    # medians over the seeds, with one seed's index over 1
+    b = E205.part_boutons({w: dict(ratio=0.93, index=0.9, status='read') for w in WIRINGS},
+                          {w: dict(ratio=0.80 + 0.01 * i, index=0.95 + 0.02 * i, status='read')
+                           for i, w in enumerate(WIRINGS)})
+    f = M.tests_flat(dict(parts=dict(boutons=b), passes=False, failed=['boutons']))
+    assert f['boutons'] == pytest.approx(np.median([0.80 + 0.01 * i for i in range(8)]))
+    assert f['boutons_index_over_1'] == sum(0.95 + 0.02 * i > 1 for i in range(8)) == 5
+
+
+def test_the_writeup_from_planted_records(tmp_path, monkeypatch, _one_cell):
+    r = _one_cell[0]
+    p, _, _ = _tables(tmp_path)
+    _small(monkeypatch)
+    monkeypatch.setitem(M.DIRS, 'windows', p)
+    monkeypatch.setitem(M.DIRS, 'results', tmp_path / 's0')
+    monkeypatch.setattr(M, 'WINDOW_TABLES_SHA256', M._P()._sha256_file(p))
+    monkeypatch.setattr(M, 'shared28', lambda: list(GL))
+    s0 = M.part_step0(log=lambda *a: None, identities=False)
+    out, lock = _planted_records(tmp_path, monkeypatch, _one_cell)
+    with pytest.raises(FileNotFoundError):
+        M.part_writeup(log=lambda *a: None)                                # no step0.json yet
+    (out / M.STEP0_NAME).write_bytes((tmp_path / 's0' / M.STEP0_NAME).read_bytes())
+    with pytest.raises(FileNotFoundError, match='letter'):
+        M.part_writeup(log=lambda *a: None)
+    cells = {k: dict(r, passes=False) for k in M.cell_keys()}
+    letter = M.step1_letter(True, True, cells)
+    (out / 'step1.json').write_text(json.dumps(M._json_round(dict(lock_sha256=lock['sha256'], letter=letter,
+                                                                  queue_commit='letterc'))))
+    rec = M.part_writeup(log=lambda *a: None)
+    c = pd.read_csv(out / M.WRITEUP_CELLS_NAME, float_precision='round_trip')
+    assert len(c) == 3 * len(M.cell_keys()) and list(c.reading[:3]) == list(M.READINGS)
+    k = M.cell_keys()[0]
+    x = c[c.cell == k].set_index('reading')
+    d = r['profiles']['dendrites']
+    assert x.loc['dendrites', 'beta'] == d['beta']['beta'] and x.loc['dendrites', 'err_held'] == d['err_held']
+    assert x.loc['dendrites', 'beta_bound'] == d['beta']['bounds'][1]
+    assert x.loc['dendrites', 'deals_beaten'] == r['adds']['deals_beaten'] and x.loc['dendrites', 'n_deals'] == 20
+    assert x.loc['dendrites', 'deals_err_median'] == pytest.approx(np.median([q['err_held'] for q in r['deals']]))
+    assert x.loc['dendrites', 'held_kept'] == d['passes']['parts']['held']['kept']
+    assert x.loc['dendrites', 'err_other_A_to_B'] == d['odors']['A_to_B']['err_other_half']
+    assert x.loc['dendrites', 'beside_err_held'] == d['beside_change_error']['err_held']
+    assert x.loc['terminals', 'deals_beaten'] == r['terminals']['deals_under']
+    assert bool(x.loc['terminals', 'as_well']) == r['terminals']['as_well']
+    # the one-size row is E205's record's four tests, at E205's s, with E206's change error
+    assert x.loc['one_size', 'held_kept'] == 0.80 and x.loc['one_size', 'beta'] == 0.0
+    assert x.loc['one_size', 'err_held'] == r['err_held_one_size'] and x.loc['one_size', 's'] == 4.0
+    s = pd.read_csv(out / M.WRITEUP_STEP0_NAME, float_precision='round_trip')
+    assert len(s) == len(M.STAGES) * len(M.RULES) * (len(M.WAYS) + len(M.WAYS_BESIDE))
+    row = s[(s.stage == M.STAGE) & (s.rule == 'line') & (s.way == 'fit_to_held')].iloc[0]
+    assert row.rms_profile == s0['stages'][M.STAGE]['ways']['fit_to_held']['rms_profile'] and row.of_record
+    g = pd.read_csv(out / M.WRITEUP_GLOMERULI_NAME, keep_default_na=False, float_precision='round_trip')
+    assert len(g) == len(GL) and list(g.dendrites_mean_residual) == sorted(g.dendrites_mean_residual)
+    assert set(g[g.dendrites_falls == 'more'].glomerulus) == set(s0['stages'][M.STAGE]['fall_more'])
+    w = json.loads((out / M.WRITEUP_NAME).read_text())
+    assert w['letter']['letter'] == letter['letter'] == 'c' and w['r1_table'] == lock['r1_table']
+    assert w['memory']['peak_rss_gb'] == [4.43, 4.43] and w['memory']['lock_compute']['stage_peak_rss_gb'] == 21.6
+    assert set(w['counts']['deals_beaten']) == set(M.cell_keys()) and w['counts']['passes']['dendrites'] == []
+    assert rec['sources']['step1_queue_commit'] == 'letterc' and 'queue_commit' in w
+    # a record of another lock is refused
+    bad = json.loads((out / 'step1_cells' / f'{k}.json').read_text())
+    (out / 'step1_cells' / f'{k}.json').write_text(json.dumps(dict(bad, lock_sha256='other')))
+    with pytest.raises(ValueError, match='final lock'):
+        M.part_writeup(log=lambda *a: None)
+
+
+def test_the_archives_parameters_from_the_records_alone(tmp_path, monkeypatch, _one_cell):
+    r, keep, profs, perms = _one_cell
+    out, lock = _planted_records(tmp_path, monkeypatch, _one_cell)
+    monkeypatch.setattr(M, 'e205_lock', lambda: LOCK205)
+    monkeypatch.setattr(M.H, 'model_provenance', lambda **k: dict(planted=True))
+    (out / M.STEP0_NAME).write_text(json.dumps(dict(queue_commit='step0c')))
+    (out / 'step1.json').write_text(json.dumps(dict(queue_commit='letterc', letter=dict(letter='c'))))
+    rec = M.part_variants(log=lambda *a: None)
+    v = pd.read_csv(out / M.VARIANTS_NAME, float_precision='round_trip').set_index('tag')
+    n = 1 + 2 * len(M.PROFILES) + M.N_CELL_DEALS
+    assert len(v) == n * len(M.cell_keys()) == rec['n_rows'] and v.index.is_unique
+    assert rec['mushroom_body_runs'] == 0 and rec['runs'] == dict(step0='step0c', lock_final='lockc',
+                                                                  step1=['cellc'], step1_letter='letterc',
+                                                                  letter='c')
+    k = 'a3141_build_tau3'
+    assert v.loc[f'{k}.one_size', 'pn_inhadd'] == 3141.0 and v.loc[f'{k}.one_size', 'kind'] == 'build'
+    assert v.loc[f'{k}.one_size', 'term_tau'] == 3.0 and v.loc[f'{k}.one_size', 'term_sub'] == 4.0
+    assert v.loc[f'{k}.one_size', 'term_sub_B_to_A'] == 4.5 and v.loc[f'{k}.one_size', 'beta'] == 0.0
+    assert set(json.loads(v.loc[f'{k}.one_size', 'term_sizes']).values()) == {4.0}
+    assert v.loc[f'{k}.one_size', 'pn_stage_failed'] == 'odors;boutons'
+    d = r['profiles']['dendrites']
+    sz = json.loads(v.loc[f'{k}.dendrites', 'term_sizes'])
+    assert sz == {g: max(4.0 + d['beta']['beta'] * profs['all']['dendrites'][g], 0.0) for g in keep}
+    assert v.loc[f'{k}.dendrites', 'beta_A_to_B'] == d['odors']['A_to_B']['beta']['beta']
+    assert v.loc[f'{k}.terminals_change_error', 'beta'] == \
+        r['profiles']['terminals']['beside_change_error']['beta']['beta']
+    j = 7
+    pk = M.dealt(profs['all']['dendrites'], keep, perms[j])
+    q = r['deals'][j]
+    assert v.loc[f'{k}.deal07', 'deal'] == j and v.loc[f'{k}.deal07', 'beta'] == q['beta']
+    assert json.loads(v.loc[f'{k}.deal07', 'term_sizes']) == {g: max(4.0 + q['beta'] * pk[g], 0.0) for g in keep}
+    p = json.loads((out / 'provenance.json').read_text())
+    assert p['model'] == dict(planted=True) and p['olfsysm_change'] is False
+    from archive_tools import archive_model_outputs as A
+    assert set(v.reset_index().columns) - {'lock_sha256', 'queue_commit', 'err_held'} <= set(A.PARAM_COLS)
+    assert A.PARAMS_TABLES[M.EXPERIMENT] == (M.VARIANTS_NAME,) and 'No KC was run' in A.README_NOTES[M.EXPERIMENT]
+    # sizes saved that are not s + beta x profile on the 28 are refused, and so is a deal of another permutation
+    rec = json.loads((out / 'step1_cells' / f'{k}.json').read_text())
+    rec['result']['profiles']['dendrites']['sizes'][0] += 1e-9
+    (out / 'step1_cells' / f'{k}.json').write_text(json.dumps(rec))
+    with pytest.raises(ValueError, match='saved sizes'):
+        M.part_variants(log=lambda *a: None)
+    rec['result']['profiles']['dendrites']['sizes'][0] -= 1e-9
+    rec['result']['profiles']['dendrites']['sizes'] = r['profiles']['dendrites']['sizes']
+    rec['result']['deals'][3]['perm'] = list(reversed(rec['result']['deals'][3]['perm']))
+    (out / 'step1_cells' / f'{k}.json').write_text(json.dumps(rec))
+    with pytest.raises(ValueError, match="permutation"):
+        M.part_variants(log=lambda *a: None)

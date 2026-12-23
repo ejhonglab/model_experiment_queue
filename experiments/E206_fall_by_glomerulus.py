@@ -47,7 +47,10 @@ with step 0's record and every open point: experiments/E206_lock.json and result
 lock_draft.json, the same bytes; with `--final` the final lock from the committed draft and experiments/
 E206_rulings.json, to experiments/E206_lock.json and results/E206_fall_by_glomerulus/lock.json, the same bytes, at a
 clean checkout); step1 (refused on a draft; `--cell` one cell a process, R24); step1_letter (once every cell is
-written). Every part runs under E205's kernel rule (numpy's X86_V3 kernels; `require_kernels`).
+written); writeup (the write-up's tables from the saved records alone: writeup_step0.csv, writeup_glomeruli.csv,
+writeup_cells.csv and writeup.json; no port run); variants (the model-output archive's parameters, variants.csv, and
+provenance.json, from the records alone). Every part but writeup runs under E205's kernel rule (numpy's X86_V3
+kernels; `require_kernels`).
 
 Holds (CLAUDE.md, the entry): no mushroom-body run and no olfsysm change; no input factor and no search (two numbers
 per cell, s from E205 and beta solved on the recorded dendrites and a measured profile); the window tables as E196
@@ -66,6 +69,9 @@ Usage (from the repository root, with -m):
         --cell fitted_rise_tau1
     NPY_DISABLE_CPU_FEATURES='X86_V4 AVX512_ICL' ./venv/bin/python -u -m experiments.E206_fall_by_glomerulus \\
         --part step1_letter
+    ./venv/bin/python -u -m experiments.E206_fall_by_glomerulus --part writeup
+    NPY_DISABLE_CPU_FEATURES='X86_V4 AVX512_ICL' ./venv/bin/python -u -m experiments.E206_fall_by_glomerulus \\
+        --part variants
 """
 from __future__ import annotations
 
@@ -2398,9 +2404,354 @@ def part_step1_letter(log=print) -> dict:
     return rec
 
 
+# ---------------------------------------------------------------------------
+# the write-up's tables and the model-output archive's parameters, from the saved records alone (no port run, no
+# trace read)
+
+WRITEUP_STEP0_NAME = 'writeup_step0.csv'
+WRITEUP_GLOMERULI_NAME = 'writeup_glomeruli.csv'
+WRITEUP_CELLS_NAME = 'writeup_cells.csv'
+WRITEUP_NAME = 'writeup.json'
+VARIANTS_NAME = 'variants.csv'
+READINGS: Tuple[str, ...] = ('one_size',) + PROFILES     # writeup_cells.csv's readings of a cell
+ODOR_WAYS: Tuple[str, ...] = ('A_to_B', 'B_to_A')
+
+
+def _median(xs) -> float:
+    v = np.asarray([np.nan if x is None else float(x) for x in xs], dtype=float)
+    v = v[np.isfinite(v)]
+    return float(np.median(v)) if v.size else np.nan
+
+
+def read_cell_records(lock: Mapping) -> Dict[str, dict]:
+    """Step 1's records (step1_cells/<cell>.json), one per cell of `cell_keys`, each run under `lock`: ValueError
+    for a record of another lock, FileNotFoundError for a missing one."""
+    recs = {}
+    for k in cell_keys():
+        p = cells_dir() / f'{k}.json'
+        if not p.exists():
+            raise FileNotFoundError(f'{p}: every cell first')
+        recs[k] = json.loads(p.read_text())
+        if recs[k].get('lock_sha256') != lock['sha256']:
+            raise ValueError(f'{p.name}: read under lock {recs[k].get("lock_sha256")}, not the final lock')
+    return recs
+
+
+def tests_flat(pr: Mapping) -> dict:
+    """E205's four tests of one reading (`E205.passes`' record: passes, failed, parts) as flat columns: the held-out
+    half's responders kept and index and whether part 1 holds; each odor way's kept, index (read on the other half)
+    and whether it holds; the PN stage read as boutons, medians over the eight seed indices of the ratio without a
+    term (boutons_own), with it (boutons), of the half-way bound and of the index, the seed indices with the index over
+    1 and those with both (part 3 asks 6), and whether part 3 holds; the PN dendrites' error, its change from the
+    cell's own, the change allowed and whether part 4 holds; whether the reading passes, and the parts failed."""
+    parts = pr.get('parts') or {}
+    h, o = parts.get('held') or {}, (parts.get('odors') or {}).get('ways') or {}
+    b, d = parts.get('boutons') or {}, parts.get('dendrites') or {}
+    seeds = list((b.get('per_seed') or {}).values())
+    out = dict(held_kept=h.get('kept'), held_index=h.get('index'), held_ok=h.get('ok'))
+    for w in ODOR_WAYS:
+        x = o.get(w) or {}
+        out.update({f'{w}_kept': x.get('kept'), f'{w}_index': x.get('index'), f'{w}_ok': x.get('ok')})
+    out.update(boutons_own=_median(s.get('own_ratio') for s in seeds),
+               boutons=_median(s.get('ratio') for s in seeds), boutons_bound=_median(s.get('bound') for s in seeds),
+               boutons_index=_median(s.get('index') for s in seeds),
+               boutons_index_over_1=int(sum(bool(s.get('index_over_1')) for s in seeds)),
+               boutons_seeds_both=b.get('n'), boutons_seeds_asked=b.get('min_n'), boutons_ok=b.get('ok'),
+               dendrites_error=d.get('error'), dendrites_error_own=d.get('error_own'),
+               dendrites_change=d.get('change'), dendrites_allowed=d.get('spread'), dendrites_ok=d.get('ok'),
+               passes=pr.get('passes'), failed=';'.join(pr.get('failed') or []))
+    return out
+
+
+def _beta_cols(b: Mapping, prefix: str = '') -> dict:
+    b = b or {}
+    bounds = b.get('bounds') or [np.nan, np.nan]
+    return {f'{prefix}beta': b.get('beta'), f'{prefix}beta_bound': float(bounds[1]),
+            f'{prefix}beta_at_bound': b.get('at_bound'), f'{prefix}distance_at_0': b.get('distance_at_0'),
+            f'{prefix}distance': b.get('distance'), f'{prefix}r_at_0': b.get('r_at_0'), f'{prefix}r': b.get('r')}
+
+
+def writeup_cell_rows(recs: Mapping[str, Mapping], e205_recs: Mapping[str, Mapping]) -> List[dict]:
+    """writeup_cells.csv's rows: per cell (`cell_keys`) three readings (READINGS), E205's one-size cell (its saved
+    record's four tests, at E205's s; beta 0) and the cell with the dendrites' profile (of record) and with the
+    terminals' (beside, (e)) at their solved beta: the cell, its antennal lobe, term and time constant, s and each odor
+    way's s; beta with its bound, whether it is at the bound, the distance and r of R1's solve at 0 and at beta, and
+    each odor way's beta; the fit half's responders kept and index at beta and whether kept leaves the flies' interval
+    (R3); E205's four tests (`tests_flat`); the held-out half's change error (err_held), the one-size cell's
+    (err_held_one_size) and whether it is under it; the deals it beats on that error (deals_beaten; for the terminals
+    the dendrites' deals it is under), its place among them and whether the profile adds (dendrites only); the deals'
+    held-out change errors (median, least, greatest) and how many sit at their bound; each odor way's change error on
+    the held-out half's flies on the other half's odors (R22, in no class); the draft's rule beside (R1, in no class:
+    its beta, at the bound, and its held-out change error)."""
+    rows = []
+    for k in cell_keys():
+        x = recs[k]['result']
+        a, kind, tau = E205.parse_cell(k)
+        deals = x.get('deals') or []
+        derr = [d.get('err_held') for d in deals]
+        base = dict(cell=k, lobe=a, kind=kind, tau=float(tau), s=x['s'],
+                    **{f's_{w}': (x.get('s_ways') or {}).get(w) for w in ODOR_WAYS},
+                    err_held_one_size=x['err_held_one_size'])
+        one = e205_recs[k]['result']
+        rows.append(dict(base, reading='one_size', beta=0.0, beta_bound=np.nan, beta_at_bound=False,
+                         **tests_flat(one['passes']), err_held=x['err_held_one_size'], under_one_size=None,
+                         **{f'err_other_{w}': (x.get('one_size_ways') or {}).get(w, {}).get('err_other_half')
+                            for w in ODOR_WAYS}))
+        for name in PROFILES:
+            p = x['profiles'][name]
+            bs = p.get('beside_change_error') or {}
+            row = dict(base, reading=name, **_beta_cols(p['beta']),
+                       **{f'beta_{w}': ((p['odors'].get(w) or {}).get('beta') or {}).get('beta') for w in ODOR_WAYS},
+                       **{f'beta_{w}_at_bound': ((p['odors'].get(w) or {}).get('beta') or {}).get('at_bound')
+                          for w in ODOR_WAYS},
+                       kept_fit=p.get('kept_fit'), index_fit=p.get('index_fit'),
+                       kept_fit_outside=p.get('kept_fit_outside'), **tests_flat(p['passes']),
+                       err_held=p['err_held'],
+                       **{f'err_other_{w}': (p['odors'].get(w) or {}).get('err_other_half') for w in ODOR_WAYS},
+                       beside_beta=(bs.get('beta') or {}).get('beta'),
+                       beside_at_bound=(bs.get('beta') or {}).get('at_bound'), beside_err_held=bs.get('err_held'))
+            if name == 'dendrites':
+                ad = x.get('adds') or {}
+                row.update(under_one_size=ad.get('under_one_size'), deals_beaten=ad.get('deals_beaten'),
+                           place=ad.get('place'), adds=ad.get('adds'), n_deals=len(deals),
+                           deals_err_median=_median(derr), deals_err_min=float(np.nanmin(derr)) if derr else np.nan,
+                           deals_err_max=float(np.nanmax(derr)) if derr else np.nan,
+                           deals_at_bound=int(sum(bool(d.get('at_bound')) for d in deals)))
+            else:
+                t = x.get('terminals') or {}
+                row.update(under_one_size=t.get('under_one_size'), deals_beaten=t.get('deals_under'),
+                           as_well=t.get('as_well'), n_deals=len(deals))
+            rows.append(row)
+    return rows
+
+
+def writeup_step0_rows(step0: Mapping) -> List[dict]:
+    """writeup_step0.csv's rows: per stage (STAGES), rule (RULES: the line of record, the cubic and the sample-time
+    rule of the controls) and way (WAYS of record, WAYS_BESIDE, the flies and odors both left out), "the glomerulus
+    part returns"'s reading from step0.json: the pairs trained on and left out, the RMS error of the late values on
+    the pairs left out with the rule alone and with the profile added, % lower, the deals' median and 5th percentile,
+    the deals as low of 2,000 and whether it returns, with r and rho of the profile against the test pairs' mean
+    residuals."""
+    keys = ('n_train', 'n_test', 'rms_rule', 'rms_profile', 'lower_pct', 'deals_median', 'deals_p5', 'n_deals',
+            'n_deals_as_low', 'returns', 'profile_test_r', 'profile_test_rho')
+    rows = []
+    for stage in STAGES:
+        for rule in RULES:
+            r = step0['stages'][stage]['rules'][rule]
+            for group, ways in (('ways', WAYS), ('beside', WAYS_BESIDE)):
+                for w in ways:
+                    v = r[group][w]
+                    rows.append(dict(stage=stage, rule=rule, way=w, of_record=bool(group == 'ways'),
+                                     **{c: v.get(c) for c in keys}))
+    return rows
+
+
+def writeup_glomeruli_rows(step0: Mapping) -> List[dict]:
+    """writeup_glomeruli.csv's rows: per glomerulus of the 28, the dendrites' mean residual from the line over all
+    flies, their shrunk profile on all flies, on the fit half and on the held-out half, the read pairs and early
+    responders on each half, the terminals' mean residual and profile over their eight flies, and whether it is among
+    the dendrites' or the terminals' six that fall more than the rule or five that fall less (step0.json's
+    fall_more, fall_less); sorted by the dendrites' mean residual (most negative first: falls most)."""
+    sd, so = step0['stages'][STAGE], step0['stages'][STAGE_BESIDE]
+    orn = {g['glomerulus']: g for g in so['glomeruli']}
+    rows = []
+    for g in sd['glomeruli']:
+        n, t = g['glomerulus'], orn.get(g['glomerulus']) or {}
+        rows.append(dict(glomerulus=n, dendrites_mean_residual=g['mean_residual_all'],
+                         dendrites_profile_all=g['profile_all'], dendrites_profile_fit=g['profile_fit'],
+                         dendrites_profile_held=g['profile_held'], n_fit=g['n_fit'], n_held=g['n_held'],
+                         responders_fit=g['responders_fit'], responders_held=g['responders_held'],
+                         terminals_mean_residual=t.get('mean_residual_all'), terminals_profile_all=t.get('profile_all'),
+                         dendrites_falls=('more' if n in sd['fall_more'] else 'less' if n in sd['fall_less'] else ''),
+                         terminals_falls=('more' if n in so['fall_more'] else 'less' if n in so['fall_less'] else '')))
+    return sorted(rows, key=lambda r: r['dendrites_mean_residual'])
+
+
+def writeup_record(step0: Mapping, step1: Mapping, lock: Mapping, recs: Mapping[str, Mapping],
+                   cells: pd.DataFrame) -> dict:
+    """writeup.json: the letter and its readings by antennal lobe (step1.json); per stage step 0's pairs, flies, share
+    and its null, split-half rho, glomeruli thin on the fit half and those that fall more or less; the stages'
+    agreement and R11's two r (the lock); the controls (sample-time terms, the cubic, the planted profile); R1's table
+    (the lock); the identities; counts read off writeup_cells.csv (cells whose beta sits at its bound, per profile and
+    antennal lobe; the deals beaten; the cells under the one-size cell's change error, per antennal lobe; the cells the
+    terminals' profile does as well at and passes at); each cell's memory and time (R24) beside the lock's compute
+    note."""
+    def by_lobe(df: pd.DataFrame, col: str) -> Dict[str, List[str]]:
+        return {a: sorted(df[(df.lobe == a) & df[col].astype(bool)]['cell']) for a in AL_OF_RECORD}
+
+    d = cells[cells.reading == 'dendrites']
+    t = cells[cells.reading == 'terminals']
+    stages = {}
+    for s in STAGES:
+        x = step0['stages'][s]
+        stages[s] = {k: x.get(k) for k in ('n_pairs', 'n_flies', 'fly_halves', 'late_over_early_means', 'share',
+                                           'share_null', 'returns', 'n_returned', 'split_rho', 'few_pairs_fit',
+                                           'few_responders_fit', 'fall_more', 'fall_less')}
+    mem = {k: dict((r.get('memory') or {}), seconds=r.get('seconds'), time=r.get('time'),
+                   n_reader_port_runs=r.get('n_reader_port_runs')) for k, r in recs.items()}
+    peaks = [m['end']['peak_rss_gb'] for m in mem.values() if (m.get('end') or {}).get('peak_rss_gb') is not None]
+    after = [m['after_build']['rss_gb'] for m in mem.values() if (m.get('after_build') or {}).get('rss_gb') is not None]
+    letter = step1.get('letter') or {}
+    return dict(
+        letter=dict(letter=letter.get('letter'), text=letter.get('text'), closes=letter.get('closes'),
+                    lobes={a: dict(passing=v.get('passing'), reading=v.get('reading'))
+                           for a, v in (letter.get('lobes') or {}).items()},
+                    e=letter.get('e'), r25=letter.get('r25')),
+        step0=dict(stages=stages, agreement=step0.get('agreement'), r11=lock.get('r11'),
+                   controls=step0.get('controls'), identities=step0.get('identities'), letter=step0.get('letter')),
+        r1_table=lock.get('r1_table'),
+        counts=dict(
+            beta_at_bound=dict(dendrites=by_lobe(d, 'beta_at_bound'), terminals=by_lobe(t, 'beta_at_bound')),
+            deals_beaten={r.cell: int(r.deals_beaten) for r in d.itertuples()},
+            min_deals_beaten=MIN_DEALS_BEATEN,
+            under_one_size=dict(dendrites=by_lobe(d, 'under_one_size'), terminals=by_lobe(t, 'under_one_size')),
+            passes=dict(dendrites=sorted(d[d.passes.astype(bool)]['cell']),
+                        terminals=sorted(t[t.passes.astype(bool)]['cell'])),
+            terminals_as_well=sorted(t[t.as_well.astype(bool)]['cell']),
+            failed={r.cell: r.failed for r in d.itertuples()}),
+        memory=dict(cells=mem, after_build_rss_gb=[min(after), max(after)] if after else None,
+                    peak_rss_gb=[min(peaks), max(peaks)] if peaks else None, lock_compute=lock.get('compute')),
+        sources=dict(step0=STEP0_NAME, step1='step1.json', cells='step1_cells/', lock=LOCK_NAME,
+                     lock_sha256=lock.get('sha256'), step1_queue_commit=step1.get('queue_commit'),
+                     step0_queue_commit=step0.get('queue_commit')))
+
+
+def part_writeup(log=print) -> dict:
+    """The write-up's tables from the saved records alone (no port run, no trace read): writeup_step0.csv
+    (`writeup_step0_rows`), writeup_glomeruli.csv (`writeup_glomeruli_rows`), writeup_cells.csv (`writeup_cell_rows`,
+    with E205's saved one-size cells) and writeup.json (`writeup_record`, with the host, time and commits), in
+    results/<EXPERIMENT>/. Refused before the final lock and step 1's letter."""
+    lock = require_lock_final()
+    P = _P()
+    step0 = json.loads((out_dir() / STEP0_NAME).read_text())
+    p1 = out_dir() / 'step1.json'
+    if not p1.exists():
+        raise FileNotFoundError(f'{p1}: step 1\'s letter first')
+    step1 = json.loads(p1.read_text())
+    if step1.get('lock_sha256') != lock['sha256']:
+        raise ValueError(f'step1.json: read under lock {step1.get("lock_sha256")}, not the final lock')
+    recs = read_cell_records(lock)
+    e205_recs = {k: e205_cell(k) for k in cell_keys()}
+    s0 = pd.DataFrame(writeup_step0_rows(step0))
+    gl = pd.DataFrame(writeup_glomeruli_rows(step0))
+    cells = pd.DataFrame(writeup_cell_rows(recs, e205_recs))
+    s0.to_csv(out_dir() / WRITEUP_STEP0_NAME, index=False)
+    gl.to_csv(out_dir() / WRITEUP_GLOMERULI_NAME, index=False)
+    cells.to_csv(out_dir() / WRITEUP_CELLS_NAME, index=False)
+    rec = dict(part='writeup', script=SCRIPT, experiment=EXPERIMENT, lock_sha256=lock['sha256'],
+               **writeup_record(step0, step1, lock, recs, cells), host=P._host(), time=P._now(), **P._commits())
+    P._write_json(out_dir() / WRITEUP_NAME, rec)
+    log(f"writeup: {len(s0)} step-0 rows, {len(gl)} glomeruli, {len(cells)} cell readings; letter "
+        f"({rec['letter']['letter']})")
+    return rec
+
+
+def term_sizes(s: float, beta: float, prof: Mapping[str, float], glomeruli: Sequence[str]) -> Dict[str, float]:
+    """The sizes on the 28 (`sizes_vector` over `glomeruli`): glomerulus g's s + beta x profile_g, not under 0. Every
+    model glomerulus outside them takes s."""
+    return dict(zip(map(str, glomeruli), sizes_vector(s, beta, prof, glomeruli)))
+
+
+def _check_saved_sizes(saved: Sequence[float], mine: Mapping[str, float], s: float, cell: str, name: str) -> None:
+    """The saved vector over the port's glomeruli holds the 28 sizes made again and s for every other glomerulus
+    (as multisets, exactly): ValueError otherwise."""
+    saved = sorted(float(v) for v in saved)
+    want = sorted(list(map(float, mine.values())) + [float(s)] * (len(saved) - len(mine)))
+    if len(saved) < len(mine) or saved != want:
+        raise ValueError(f'{cell} {name}: the saved sizes are not s + beta x profile on the 28 and s elsewhere')
+
+
+def _variant(base: Mapping, tag: str, reading: str, beta: Optional[float], at_bound: Optional[bool],
+             sizes: Optional[Mapping[str, float]], **kw) -> dict:
+    return dict(base, tag=tag, variant=tag, term_reading=reading, beta=beta, beta_at_bound=at_bound,
+                term_sizes=json.dumps(sizes, sort_keys=True) if sizes is not None else None, **kw)
+
+
+def variants_rows(lock: Mapping, recs: Mapping[str, Mapping], lock205: Mapping) -> List[dict]:
+    """The model-output archive's parameter rows, one per sized term read on the PN stage, per cell (tag
+    '<cell>.<reading>'; term_reading the reading): its E205 one-size cell (one_size, beta 0), the dendrites' profile and
+    the terminals' at their solved beta (of record and beside), the draft's rule beside for each
+    ('<profile>_change_error', in no class) and the 20 deals ('deal<k>', each its own beta against its dealt profile,
+    the lock's permutation). Each row:
+    the antennal lobe and its PN normalization (pn_inhadd, pn_inhsc, absolute; E205's lock), the subtraction (kind:
+    'rise' Hz, 'build' Hz per Hz of the summed ORN input), its time constant (term_tau, s), s (term_sub, all odors on
+    the fit half) and each odor way's s, beta (the profile's coefficient: Hz or Hz per Hz per noise unit) with whether
+    it sits at its bound, and for the two profiles each odor way's beta; the sizes on the 28 at the all-odor sizing
+    (term_sizes, JSON; every other model glomerulus takes term_sub), made again from the lock's profiles and checked
+    against the record's saved sizes for the two profiles (`_check_saved_sizes`); whether the reading passes E205's
+    four tests and its failed parts (the one-size cell's from E205's saved record); the held-out half's change error;
+    the lock and the queue commit it ran at. No PN-rate table was saved: every reading is
+    in the records, made again from the lock, these sizes and the code at the commit."""
+    gl = list(lock['glomeruli'])
+    profs = lock['profiles']['cell_profiles']
+    perms = np.asarray(lock['cell_deals'], dtype=int)
+    rows = []
+    for k in cell_keys():
+        rec = recs[k]
+        x = rec['result']
+        a, kind, tau = E205.parse_cell(k)
+        s = float(x['s'])
+        sw = {w: float(v) for w, v in (x.get('s_ways') or {}).items()}
+        base = dict(step='step1', **E205._al_columns(lock205, a), kind=kind, term_tau=float(tau), term_sub=s,
+                    **{f'term_sub_{w}': sw.get(w) for w in ODOR_WAYS}, lock_sha256=lock['sha256'],
+                    queue_commit=rec.get('queue_commit'))
+        one = e205_cell(k)['result']['passes']
+        rows.append(_variant(base, f'{k}.one_size', 'one_size', 0.0, False, term_sizes(s, 0.0, {}, gl),
+                             pn_stage_passes=one.get('passes'), pn_stage_failed=';'.join(one.get('failed') or []),
+                             err_held=x['err_held_one_size']))
+        for name in PROFILES:
+            p = x['profiles'][name]
+            b = p['beta']
+            sizes = term_sizes(s, b['beta'], profs['all'][name], gl)
+            _check_saved_sizes(p['sizes'], sizes, s, k, name)
+            rows.append(_variant(base, f'{k}.{name}', name, b['beta'], b.get('at_bound'), sizes,
+                                 **{f'beta_{w}': ((p['odors'].get(w) or {}).get('beta') or {}).get('beta')
+                                    for w in ODOR_WAYS},
+                                 pn_stage_passes=p['passes'].get('passes'),
+                                 pn_stage_failed=';'.join(p['passes'].get('failed') or []), err_held=p['err_held']))
+            bc = (p.get('beside_change_error') or {})
+            bb = bc.get('beta') or {}
+            rows.append(_variant(base, f'{k}.{name}_change_error', f'{name}_change_error', bb.get('beta'),
+                                 bb.get('at_bound'), term_sizes(s, bb.get('beta'), profs['all'][name], gl),
+                                 err_held=bc.get('err_held')))
+        for dl in x.get('deals') or []:
+            j = int(dl['k'])
+            if [int(i) for i in dl['perm']] != [int(i) for i in perms[j]]:
+                raise ValueError(f"{k} deal {j}: its permutation is not the lock's")
+            pk = dealt(profs['all']['dendrites'], gl, perms[j])
+            rows.append(_variant(base, f'{k}.deal{j:02d}', 'deal', dl['beta'], dl.get('at_bound'),
+                                 term_sizes(s, dl['beta'], pk, gl), deal=j, err_held=dl.get('err_held')))
+    return rows
+
+
+def part_variants(log=print) -> dict:
+    """The model-output archive's parameters and provenance, from the records alone (no PN stage is run):
+    results/<EXPERIMENT>/variants.csv (`variants_rows`) and provenance.json (the lock, the commits each part ran at,
+    numpy's kernels and `H.model_provenance()` at this part). Refused before the final lock and step 1's records."""
+    E205.require_kernels()
+    lock = require_lock_final()
+    P = _P()
+    recs = read_cell_records(lock)
+    rows = variants_rows(lock, recs, e205_lock())
+    pd.DataFrame(rows).to_csv(out_dir() / VARIANTS_NAME, index=False)
+    s0 = json.loads((out_dir() / STEP0_NAME).read_text())
+    p1 = out_dir() / 'step1.json'
+    s1 = json.loads(p1.read_text()) if p1.exists() else {}
+    runs = dict(step0=s0.get('queue_commit'), lock_final=(lock.get('commits') or {}).get('queue_commit'),
+                step1=sorted({r['queue_commit'] for r in rows if r['queue_commit']}),
+                step1_letter=s1.get('queue_commit'), letter=(s1.get('letter') or {}).get('letter'))
+    rec = dict(part='variants', script=SCRIPT, experiment=EXPERIMENT, lock_sha256=lock['sha256'], runs=runs,
+               n_rows=len(rows), mushroom_body_runs=0, olfsysm_change=False, numpy_kernels=E205.numpy_kernels(),
+               model=H.model_provenance(), host=P._host(), time=P._now(), **P._commits())
+    P._write_json(out_dir() / 'provenance.json', rec)
+    log(f"variants: {len(rows)} rows ({len(cell_keys())} cells); provenance.json")
+    return rec
+
+
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('--part', required=True, choices=('step0', 'lock', 'step1', 'step1_letter'))
+    ap.add_argument('--part', required=True, choices=('step0', 'lock', 'step1', 'step1_letter', 'writeup',
+                                                      'variants'))
     ap.add_argument('--cell', default=None, help='with --part step1, one cell (one process a cell)')
     ap.add_argument('--final', action='store_true', help='with --part lock: the final lock (refused until ready)')
     a = ap.parse_args(argv)
@@ -2415,7 +2766,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     elif a.part == 'step1':
         part_step1(cell=a.cell)
     else:
-        part_step1_letter()
+        {'step1_letter': part_step1_letter, 'writeup': part_writeup, 'variants': part_variants}[a.part]()
 
 
 if __name__ == '__main__':
