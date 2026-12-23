@@ -2,7 +2,8 @@
 models' PN stage as levels) on planted window tables, stages and runs: step 0's line through the thirds, r and the stop
 rule, the shapes and their levels; the one curve, arm T's table against E135's rank for rank and arm L's tables; the
 read list and the lock's gate; arm T's and arm L's reads on planted stages and saved runs; the lanes; the classes, (d),
-(e) and the letter; the lock's draft and final form. No shared data, no saved run and no simulation is read or made."""
+(e), the letter and E205's gate; the score's curve checks, placement table and counts; the lock's draft and final
+form with the rulings. No shared data, no saved run and no simulation is read or made."""
 import dataclasses
 import json
 from types import SimpleNamespace
@@ -25,25 +26,28 @@ def _e135_lock(monkeypatch, glomeruli=('DL5', 'VM2'), odors=('2h', 'IaA')):
     return E135
 
 
-def _window_tables(drop=()):
+def _window_tables(drop=(), va4_read=False):
     """Window tables of two dendrite flies on DL5, VM2 and VA4 (not one of E135's glomeruli) with 2h and IaA: a is read
-    on every pair, b on DL5 alone; VM2 with IaA is read by no fly (the record's lab window there). Late is 0.8 x early
-    less 0.5 in noise units (and a tenth of that in dF/F), the lab window the two windows' mean."""
+    on every pair of DL5 and VM2 (and of VA4 with `va4_read`), b on DL5 alone; VM2 with IaA is read by no fly (the
+    record's lab window there). Late is 0.8 x early less 0.5 in noise units (and a tenth of that in dF/F), on VA4 0.3 x
+    early; the lab window the two windows' mean. The entry's in-pulse samples: on a read pair early + 0.5 and late, on
+    a pair not read early / 2 (on the rise) and late + 1."""
     rows = []
-    for f, read in (('a', {'DL5', 'VM2'}), ('b', {'DL5'})):
+    for f, read in (('a', {'DL5', 'VM2'} | ({'VA4'} if va4_read else set())), ('b', {'DL5'})):
         for u in ('DL5', 'VM2', 'VA4'):
             for o in ('2h', 'IaA'):
                 if (u, o) in drop:
                     continue
                 ok = u in read and not (u == 'VM2' and o == 'IaA')
                 e = {'DL5': 4.0, 'VM2': 6.0, 'VA4': 1.0}[u] + (0.5 if o == 'IaA' else 0.0) + (1.0 if f == 'b' else 0.0)
-                late = 0.8 * e - 0.5
+                late = 0.3 * e if u == 'VA4' else 0.8 * e - 0.5
                 rows.append(dict(stage='pn_dendrite', fly=f, unit=u, odor=o, early=e if ok else np.nan,
                                  late=late if ok else np.nan, early_dff=e / 10 if ok else np.nan,
                                  late_dff=late / 10 if ok else np.nan, lab=(e + late) / 2, lab_dff=(e + late) / 20,
+                                 entry_early=e + 0.5 if ok else e / 2, entry_late=late if ok else late + 1.0,
                                  pair_read=ok))
     rows.append(dict(stage='orn', fly='o', unit='DL5', odor='2h', early=1.0, late=1.0, early_dff=0.1, late_dff=0.1,
-                     lab=1.0, lab_dff=0.1, pair_read=True))
+                     lab=1.0, lab_dff=0.1, entry_early=1.0, entry_late=1.0, pair_read=True))
     return pd.DataFrame(rows)
 
 
@@ -153,30 +157,75 @@ def test_record_and_window_tables_follow_e196s_rule():
 
 
 def test_read_pairs_and_step0_on_planted_tables(tmp_path, monkeypatch):
-    wt = _window_tables()
+    wt = _window_tables(va4_read=True)
     p = tmp_path / 'window_tables.csv'
     wt.to_csv(p, index=False)
     monkeypatch.setitem(M.DIRS, 'windows', p)
     w = M.window_tables()
     rp = M.read_pairs(w)
-    assert len(rp) == 5 and set(rp.fly) == {'a', 'b'} and 'VA4' not in set(rp.glomerulus)
+    assert len(rp) == 7 and set(rp.fly) == {'a', 'b'} and 'VA4' in set(rp.glomerulus)
+    # on E135's glomeruli (ruling 7) VA4 is left out
+    r28 = M.read_pairs(w, glomeruli=['DL5', 'VM2'])
+    assert len(r28) == 5 and 'VA4' not in set(r28.glomerulus)
     assert len(M.read_pairs(w, ['b'])) == 2 and M.read_pairs(w, units='dff').early.max() == pytest.approx(0.6)
     # the halves need three pairs each: here every fly and fly a
     fl = dict(flies=['a', 'b'], halves=dict(fit=['a', 'b'], held=['a']))
     s = M.step0(w, fl, ['DL5', 'VM2'], ['2h', 'IaA'], preview=False)
     for u in ('noise', 'dff'):
-        line = s['by_unit'][u]['lines']['all']
-        assert line['a'] == pytest.approx(0.8)
-        assert line['b'] == pytest.approx(0.5 if u == 'noise' else 0.05)
-        assert s['by_unit'][u]['r'] == pytest.approx(1.0)
+        for h in ('fit', 'held', 'all'):
+            line = s['by_unit'][u]['lines'][h]
+            assert line['a'] == pytest.approx(0.8)
+            assert line['b'] == pytest.approx(0.5 if u == 'noise' else 0.05)
+        assert s['by_unit'][u]['r'] == pytest.approx(1.0) and s['by_unit'][u]['n_pairs'] == 5
+    assert s['by_unit']['noise']['lines']['fit']['n'] == 5 and s['by_unit']['noise']['lines']['held']['n'] == 3
+    # every loader glomerulus beside: VA4's pairs, weak and falling most, pull the line off the 28's
+    beside = s['all_glomeruli']
+    assert beside['glomeruli'] == ['DL5', 'VA4', 'VM2'] and beside['by_unit']['noise']['n_pairs'] == 7
+    assert beside['by_unit']['noise']['lines']['fit']['a'] != pytest.approx(0.8, abs=1e-3)
+    # the shapes and the stop rule are the 28's
     assert not s['stop']['stop'] and len(s['reads']) == 30
+    e28 = s['by_unit']['noise']['lines']['fit']['mean_early']
+    assert e28 == pytest.approx(r28.early.mean())
     assert s['shapes']['line']['a'] == pytest.approx(0.8) and s['units'] == M.UNIT
+    assert s['shapes']['subtraction']['b'] == pytest.approx(0.2 * e28 + 0.5)
     assert s['record_table']['n'] == 4 and s['ends']['arm_L_on_the_28']['neutral']['early'] == dict(below=0, above=0,
                                                                                                      n=4)
+    # the levels: the 28's read-pair means, every loader glomerulus beside
+    lv = s['levels']
+    assert lv['read_pairs']['n'] == 5 and lv['read_pairs']['lab'] == pytest.approx(r28.lab.mean())
+    assert lv['read_pairs_all_glomeruli']['n'] == 7 and lv['read_pairs_all_glomeruli']['lab'] == pytest.approx(
+        rp.lab.mean())
+    # ruling 2's table: VM2 with 2h is the one entry held by both kinds of fly (a reads it, b does not)
+    sm = lv['sampling']
+    assert sm['n_entries'] == 1
+    assert sm['read'] == dict(lab=pytest.approx(5.15), entry_early=pytest.approx(6.5), entry_late=pytest.approx(4.3),
+                              larger=pytest.approx(6.5), n_rows=1)
+    assert sm['not_read'] == dict(lab=pytest.approx(6.05), entry_early=pytest.approx(3.5),
+                                  entry_late=pytest.approx(6.1), larger=pytest.approx(6.1), n_rows=1)
     # a record that does not follow the windows' mean stops arm L: arm T's 6 reads alone
     w2 = w.assign(lab=np.where(w.fly == 'b', -w.lab, w.lab))
     s2 = M.step0(w2, fl, ['DL5', 'VM2'], ['2h', 'IaA'], preview=False)
     assert s2['stop']['stop'] and {r['arm'] for r in s2['reads']} == {'T'} and len(s2['reads']) == 6
+
+
+def test_sampling_table_needs_both_samples_and_both_kinds():
+    wt = _window_tables()
+    gl, od = ['DL5', 'VM2'], ['2h', 'IaA']
+    # entries read by two flies of one kind are not held by both; the mean is over entries of each entry's flies
+    wt2 = wt.copy()
+    wt2.loc[(wt2.fly == 'b') & (wt2.unit == 'VM2') & (wt2.odor == '2h'), 'entry_early'] = np.nan
+    sm = M.sampling_table(wt2, ['a', 'b'], gl, od)
+    assert sm['n_entries'] == 0 and np.isnan(sm['read']['lab']) and sm['not_read']['n_rows'] == 0
+    # two entries held by both: each kind's mean over the entries of its flies' means
+    wt3 = wt.copy()
+    m = (wt3.fly == 'b') & (wt3.unit == 'DL5') & (wt3.odor == 'IaA')
+    wt3.loc[m, 'pair_read'] = False
+    sm3 = M.sampling_table(wt3, ['a', 'b'], gl, od)
+    assert sm3['n_entries'] == 2
+    a_dl5 = wt3[(wt3.fly == 'a') & (wt3.unit == 'DL5') & (wt3.odor == 'IaA')].iloc[0]
+    assert sm3['read']['lab'] == pytest.approx((a_dl5.lab + 5.15) / 2)
+    # a fly outside the list is not read
+    assert M.sampling_table(wt, ['a'], gl, od)['n_entries'] == 0
 
 
 # ---------------------------------------------------------------------------
@@ -400,6 +449,9 @@ def test_run_t_at_e142s_saved_parameters_with_the_curve(tmp_path, monkeypatch):
     # a window through the same curve: its level enters (here the early window lies above the record everywhere)
     re = M.run_t(rows['early'], lock)
     assert re['arm']['curve']['sha256'] == rr['arm']['curve']['sha256'] and re['arm']['identity'] is None
+    # the curve's points are saved with the record read (ruling 4's comparison), not with the windows'
+    assert M.Curve.from_record(rr['arm']['curve']).sha256() == rr['arm']['curve']['sha256']
+    assert 'x' not in re['arm']['curve']
     assert re['table'].loc[['DL5', 'VM2']].to_numpy().mean() > rr['table'].loc[['DL5', 'VM2']].to_numpy().mean()
     rl = M.run_t(rows['late'], lock)
     assert rl['table'].loc[['DL5', 'VM2']].to_numpy().mean() < re['table'].loc[['DL5', 'VM2']].to_numpy().mean()
@@ -462,6 +514,8 @@ def test_run_l_builds_the_stage_then_the_table_on_the_read_path(tmp_path, monkey
     re = M.run_l(rows[('line', 'early')], lock)
     rl = M.run_l(rows[('line', 'late')], lock)
     assert re['arm']['curve']['sha256'] == rr['arm']['curve']['sha256'] == rl['arm']['curve']['sha256']
+    assert M.Curve.from_record(rr['arm']['curve']).sha256() == rr['arm']['curve']['sha256']
+    assert 'x' not in re['arm']['curve'] and 'y' not in rl['arm']['curve']
     assert (rl['table'].loc[['DL5', 'VM2']].to_numpy() <= re['table'].loc[['DL5', 'VM2']].to_numpy()).all()
     assert (re['arm']['a'], re['arm']['b']) == M.lock_line(lock, 'line')
     sc = M.run_l(rows[('scaling', 'late')], lock)
@@ -561,13 +615,36 @@ def test_arm_class_edges():
     # a third of the way: boutons 1 - 0.322 / 3 = 0.893, claws 1 - 0.495 / 3 = 0.835
     assert M.arm_class(_model(0.89, 0.83))['cls'] == 'part'
     assert M.arm_class(_model(0.68, 0.90))['cls'] == 'boutons_alone'
+    # ruling 15: the boutons' fall alone is the boutons a third of the way or more where the claws are not
+    assert M.arm_class(_model(0.80, 0.95))['cls'] == 'boutons_alone'
+    # the planner's likeliest case: the boutons half of the way, the claws a quarter
+    half_b, quarter_c = 1 - (1 - 0.678252) / 2, 1 - (1 - 0.504899) / 4
+    assert M.arm_class(_model(half_b, quarter_c))['cls'] == 'boutons_alone'
+    # its edge: 1 - (1 - 0.6782519) / 3 = 0.892751
+    assert M.arm_class(_model(0.8927, 0.97))['cls'] == 'boutons_alone'
+    assert M.arm_class(_model(0.8928, 0.97))['cls'] == 'none'
+    # a wiring that makes the fall beside one where only the boutons carry a third: the boutons' fall alone
+    assert M.arm_class(_model(0.68, 0.50, kept_b2=0.85, kept_c2=0.95))['cls'] == 'boutons_alone'
+    # 'a part' fails at the claws on one wiring only: still the boutons' fall alone
+    assert M.arm_class(_model(0.85, 0.80, kept_c2=0.95))['cls'] == 'boutons_alone'
     assert M.arm_class(_model(0.95, 0.97))['cls'] == 'not_carry'
     assert M.arm_class(_model(0.90, 0.97))['cls'] == 'not_carry'
+    # the near-tie test reads the boutons' third and 'does not carry'
     assert M.arm_class(_model(0.95, 0.97, kept_b2=0.89, kept_c2=0.80))['cls'] == 'near_tie'
+    assert M.arm_class(_model(0.895, 0.97, kept_b2=0.91))['cls'] == 'near_tie'
+    # the claws alone differing between wirings is no near-tie (the draft's test read them): boutons between 0.893
+    # and 0.90 on both wirings have no class
+    assert M.arm_class(_model(0.895, 0.50, kept_c2=0.60))['cls'] == 'none'
     assert M.arm_class(_model(0.68, 0.50, kept_b2=0.85, kept_c2=0.80))['cls'] == 'part'
     assert M.arm_class(_model(0.895, 0.97))['cls'] == 'none'
-    assert M.arm_class(_model(np.nan, 0.5))['cls'] in ('near_tie', 'none')
+    assert M.arm_class(_model(np.nan, 0.5))['cls'] == 'none'
     assert M.LETTER_OF_CLASS['boutons_alone'] == 'b' and M.LETTER_OF_CLASS['near_tie'] is None
+    # ruling 13: a wiring whose reads keep different regions is not read there, and is named
+    m = _model(0.68, 0.50)
+    m['M1']['kc_claw'] = dict(kept=np.nan, index=np.nan, regions_same=False)
+    c = M.arm_class(m)
+    assert c['cls'] == 'not_read' and c['not_read'] == ['M1'] and c['letter'] is None
+    assert not any(v for k, v in c['per_wiring']['M1'].items()) and c['per_wiring']['real']['makes']
 
 
 def test_shape_matters_and_nearer_late():
@@ -586,28 +663,60 @@ def test_shape_matters_and_nearer_late():
 
 def test_outcome_order_near_tie_lead_and_beside():
     c = lambda cls: dict(cls=cls, letter=M.LETTER_OF_CLASS[cls])
-    assert M.outcome(False, False, {})['letter'] == 'z'
+    o = M.outcome(False, False, {})
+    assert o['letter'] == 'z' and o['e205_gate'] == 'not met'
     o = M.outcome(True, False, dict(T_A1=c('makes'), L_A1=c('makes'), L_F=c('part')))
-    assert o['letter'] == 'a' and any('family' in n for n in o['named'])
-    assert M.outcome(True, False, dict(T_A1=c('part'), L_A1=c('boutons_alone')))['letter'] == 'b'
-    assert M.outcome(True, False, dict(T_A1=c('not_carry'), L_A1=c('not_carry')))['letter'] == 'c'
-    o = M.outcome(True, False, dict(T_A1=c('makes'), L_A1=c('not_carry')))
-    assert o['letter'] is None and 'arms T and L disagree' in o['named']
-    assert M.outcome(True, False, dict(T_A1=c('none'), L_A1=c('none')))['letter'] is None
+    assert o['letter'] == 'a' and any('family' in n for n in o['named']) and o['e205_gate'] == 'met'
+    # ruling 16: both carry a part or more and are not both 'makes'
+    for t, l in (('makes', 'part'), ('part', 'makes'), ('makes', 'boutons_alone'), ('part', 'boutons_alone'),
+                 ('part', 'part'), ('boutons_alone', 'boutons_alone')):
+        o = M.outcome(True, False, dict(T_A1=c(t), L_A1=c(l)))
+        assert o['letter'] == 'b' and o['e205_gate'] == 'met', (t, l)
+    o = M.outcome(True, False, dict(T_A1=c('not_carry'), L_A1=c('not_carry')))
+    assert o['letter'] == 'c' and o['e205_gate'] == 'not met' and not o['arm_L_not_carry']
+    # else no letter, a near-tie named with each arm's class; it meets E205's gate
+    for t, l in (('makes', 'not_carry'), ('not_carry', 'part'), ('none', 'none'), ('near_tie', 'part'),
+                 ('makes', 'not_read'), ('not_scored', 'makes')):
+        o = M.outcome(True, False, dict(T_A1=c(t), L_A1=c(l)))
+        assert o['letter'] is None and o['named'][0] == f'a near-tie: arm T {t}, arm L {l}', (t, l)
+        assert o['e205_gate'] == 'met' and o['arm_classes'] == dict(T=t, L=l)
+        assert o['arm_L_not_carry'] == (l == 'not_carry')
+    o = M.outcome(True, False, dict(T_A1=c('part'), L_A1=c('not_carry')))
+    assert o['arm_L_not_carry'] and o['arm_L_not_carry_words'] == M.ARM_L_FLAG_WORDS
+    assert o['follows'][0] == M.FOLLOWS['near_tie']
+    # pending until every listed read is done
+    o = M.outcome(True, False, dict(T_A1=c('makes'), L_A1=c('makes')), complete=False)
+    assert o['letter'] == 'a' and o['e205_gate'] == 'pending'
+    assert M.outcome(False, False, {}, complete=False)['e205_gate'] == 'pending'
+    # the score's other differences are named
+    o = M.outcome(True, False, dict(T_A1=c('makes'), L_A1=c('makes')), named=["arm T's and arm L's curves differ"])
+    assert o['named'] == ["arm T's and arm L's curves differ"]
     o = M.outcome(True, True, dict(T_A1=c('part')))
     assert o['lead'] and o['letter'] is None and o['lead_class'] == 'part'
     o = M.outcome(True, False, dict(T_A1=c('part'), L_A1=c('part')), dict(d=True),
                   dict(T_A1=False, L_A1=True, dose_A1=True))
-    assert o['beside'] == ['d', 'e'] and o['e_named'] == ['L_A1', 'dose_A1']
+    assert o['beside'] == ['d', 'e'] and o['e_named'] == ['L_A1', 'dose_A1'] and o['letter'] == 'b'
     # a shape alone nearer late gives no (e)
     assert M.outcome(True, False, dict(T_A1=c('part'), L_A1=c('part')), None, dict(dose_A1=True))['beside'] == []
 
 
+def test_e205_gate():
+    assert M.e205_gate('a', True) == M.e205_gate('b', True) == M.e205_gate(None, True) == 'met'
+    assert M.e205_gate('z', True) == M.e205_gate('c', True) == 'not met'
+    assert M.e205_gate('a', False) == M.e205_gate('c', False) == 'pending'
+
+
 def test_classes_quote_the_entry():
-    assert M.OUTCOMES['z'] == 'An identity fails. It stops.'
-    assert M.CHANCES == {'z': '1 in 10', 'a': '1 in 4', 'b': '2 in 5', 'c': '1 in 6', 'd': '1 in 3', 'e': '1 in 4'}
+    # the outcomes and chances under the rulings, the entry's first ones beside
+    assert M.OUTCOMES['z'] == 'Part I fails. It stops.'
+    assert M.CHANCES == {'z': '1 in 12', 'a': '1 in 15', 'b': '3 in 5', 'c': '1 in 10', 'near_tie': '3 in 20',
+                         'd': '1 in 5', 'e': '1 in 6'}
+    assert M.OUTCOMES_ENTRY['z'] == 'An identity fails. It stops.'
+    assert M.CHANCES_ENTRY == {'z': '1 in 10', 'a': '1 in 4', 'b': '2 in 5', 'c': '1 in 6', 'd': '1 in 3',
+                               'e': '1 in 4'}
     from experiments import E196_input_pulse_windows as E196
     assert M.DOWNSTREAM == E196.DOWNSTREAM
+    assert set(M.CARRIES) == {k for k, v in M.LETTER_OF_CLASS.items() if v in ('a', 'b')}
 
 
 # ---------------------------------------------------------------------------
@@ -628,27 +737,49 @@ def test_part_identity_on_planted_reads(tmp_path, monkeypatch):
                                                                                    for c in ('on', 'off')}, {})))
     monkeypatch.setattr(R, 'load_step3_run', lambda tag, dirs=None: _Run(tag, {c: dict(responses=resp)
                                                                                for c in ('on', 'off')}, {}))
-    rates = dict(ours=dict(pn_bouton=0.33, kc_claw=0.28), theirs=dict(pn_bouton=0.34, kc_claw=0.29))
+    # each run read through a record read's curve: (whose curve, which run) -> the boutons' and claws' response rate
+    kind = lambda tag: 'saved' if tag.startswith('A1_imposed') else 'ours'
+    rates = {('saved', 'saved'): dict(pn_bouton=0.34, kc_claw=0.29),
+             ('saved', 'ours'): dict(pn_bouton=0.335, kc_claw=0.285),
+             ('ours', 'ours'): dict(pn_bouton=0.30, kc_claw=0.25)}
+    regions = {'same': True}
+    monkeypatch.setattr(E196, 'combined_run', lambda r, e, l: SimpleNamespace(curve=kind(r.tag), window=kind(e.tag)))
     monkeypatch.setattr(M, 'windows_reading', lambda run, w, flies: {
-        st: dict(early=rates['theirs' if run.tag.startswith('A1_imposed') else 'ours'][st]) for st in M.STAGES})
-    monkeypatch.setattr(E196, 'combined_run', lambda r, e, l: r)
+        st: dict(early=rates[(run.curve, run.window)][st],
+                 regions_same=regions['same'] or (run.curve, run.window) != ('saved', 'ours')) for st in M.STAGES})
     rows = []
     for r in lock['reads'][:6]:
         rows.append(dict(tag=r['tag'], differ_on=0 if r['base'] == 'A1' else 3, differ_off=0, rate_on=0.5,
                          rate_off=0.5, table_differ_from_rank=0 if r['arm'] == 'T' else np.nan))
     pd.DataFrame(rows).to_csv(tmp_path / 'reads_test_t-1.csv', index=False)
     rec = M.part_identity(log=lambda m: None)
-    assert rec['ok'] and rec['T']['real']['stages']['pn_bouton']['ok']
+    # ruling 12: arm T's record read through the saved imposed read's curve (0.335 against 0.34, within 0.015); through
+    # its own curve (0.30, beside) it would be 0.04 off
+    b = rec['T']['real']['stages']['pn_bouton']
+    assert rec['ok'] and b['ok'] and b['ours'] == 0.335 and b['theirs'] == 0.34 and b['own_curve'] == 0.30
+    assert b['diff'] == pytest.approx(0.005) and b['regions_same']
     assert rec['L']['A1']['real']['returns_saved_run'] and not rec['L']['F']['M1']['returns_saved_run']
     assert 'reference' in rec['L']['F']['M1']['reference']
     # beyond the stage's spread at the claws: (z)
-    rates['ours']['kc_claw'] = 0.25
+    rates[('saved', 'ours')]['kc_claw'] = 0.27
     rec = M.part_identity(log=lambda m: None)
     assert not rec['ok'] and rec['letter'] == 'z'
     assert json.loads((tmp_path / 'identity.json').read_text())['ok'] is False
+    # within the spread but on other regions than the saved read's: (z)
+    rates[('saved', 'ours')]['kc_claw'] = 0.285
+    regions['same'] = False
+    rec = M.part_identity(log=lambda m: None)
+    assert not rec['ok'] and not rec['T']['M1']['stages']['pn_bouton']['regions_same']
 
 
-def test_part_score_on_planted_readings(tmp_path, monkeypatch):
+def _window_of(tag):
+    return tag.split('_')[2]
+
+
+def _score_setup(tmp_path, monkeypatch, drop=(), sha=None, l_shift=0.0):
+    """part_score's inputs planted: every listed read done (less `drop`) with its curve's sha256 ('c', or `sha`'s),
+    its somata's response rate and its counts; the arms' readings with the record read's own rates; the reads' mean PN
+    rates on the 28; the record reads' curves (arm L's at A1 shifted by `l_shift` Hz)."""
     from kcq import stage_readings as R
     monkeypatch.setitem(M.DIRS, 'results', tmp_path)
     lock = _final_lock()
@@ -656,24 +787,155 @@ def test_part_score_on_planted_readings(tmp_path, monkeypatch):
     monkeypatch.setattr(M, '_commits', lambda: dict(queue_commit='x'))
     monkeypatch.setattr(R, 'FlyCache', lambda: None)
     (tmp_path / 'identity.json').write_text(json.dumps(dict(ok=True)))
-    pd.DataFrame([dict(tag=r['tag']) for r in lock['reads']]).to_csv(tmp_path / 'reads_test_t-1.csv', index=False)
+    soma = dict(record=0.10, early=0.12, late=0.09)
+    rows = [dict(tag=r['tag'], curve_sha256=(sha or {}).get(r['tag'], 'c'), rate_on=soma[r['window']],
+                 clip_n_clipped=2 if r['tag'] == 'T_A1_early_megamat_real' else 0, past_ends_below=1,
+                 past_ends_above=0, n_outside=np.nan if r['arm'] == 'T' else 1)
+            for r in lock['reads'] if r['tag'] not in drop]
+    pd.DataFrame(rows).to_csv(tmp_path / 'reads_test_t-1.csv', index=False)
     planted = dict(T_A1=(0.70, 0.52), L_A1=(0.69, 0.51), L_F=(0.95, 0.97), scaling_A1=(0.8, 0.7),
                    subtraction_A1=(0.75, 0.6), dose_A1=(0.6, 0.45))
-    monkeypatch.setattr(M, 'arm_reading', lambda key, flies: _model(*planted[key], ix_c=0.9 if key == 'scaling_A1'
-                                                                    else 1.3))
+
+    def reading(key, flies):
+        m = _model(*planted[key], ix_c=0.9 if key == 'scaling_A1' else 1.3)
+        for by in m.values():
+            for st, v in by.items():
+                v.update(record=0.30, early=0.36, late=0.36 * v['kept'])
+        return m
+
+    monkeypatch.setattr(M, 'arm_reading', reading)
     monkeypatch.setattr(M, 'arm_window_errors', lambda key: (pd.DataFrame([dict(key=key)]),
                                                              dict(nearer=key == 'L_F', cells={})))
+    monkeypatch.setattr(M, 'pn_mean_28', lambda tag: dict(record=27.9, early=34.9, late=27.3)[_window_of(tag)])
+    curve = lambda y0: dict(x=[0.0, 1.0, 2.0], y=[y0, y0 + 10.0, y0 + 20.0])
+    monkeypatch.setattr(M, 'load_run', lambda tag: _Run(tag, {}, dict(arm_record=dict(
+        curve=curve(10.0 + (l_shift if tag.startswith('L_A1_record') else 0.0))))))
+    return lock
+
+
+def test_part_score_on_planted_readings(tmp_path, monkeypatch):
+    _score_setup(tmp_path, monkeypatch)
     rec = M.part_score(log=lambda m: None)
     assert set(rec['keys']) == set(M.STEP1_KEYS) | set(M.STEP2_KEYS)
     assert rec['classes']['T_A1']['cls'] == rec['classes']['L_A1']['cls'] == 'makes'
     assert rec['outcome']['letter'] == 'a' and rec['outcome']['beside'] == ['d', 'e']
+    assert rec['e205_gate'] == 'met' and rec['complete'] and not rec['arm_L_not_carry']
     assert any('family' in n for n in rec['outcome']['named'])
-    assert len(pd.read_csv(tmp_path / 'score.csv')) == 6 * 2 * 2
-    assert json.loads((tmp_path / 'classes.json').read_text())['outcome']['letter'] == 'a' and rec['complete']
-    # Part I failed: (z), complete with no step read
+    sc = pd.read_csv(tmp_path / 'score.csv')
+    assert len(sc) == 6 * 2 * 2 and set(sc.route) == set(M.ROUTE_WORDS.values())
+    assert json.loads((tmp_path / 'classes.json').read_text())['outcome']['letter'] == 'a'
+    # ruling 4: the curves are equal within each arm, and arm T's and arm L's are the same at A1
+    assert all(v['equal'] for v in rec['curves']['within'].values())
+    assert all(v['same'] and v['max_abs_hz'] == 0.0 for v in rec['curves']['T_vs_L_A1'].values())
+    # ruling 6: the clip and past-ends counts beside each class
+    cnt = rec['classes']['T_A1']['counts']
+    assert cnt['real']['early'] == dict(clip_n_clipped=2, past_ends_below=1, past_ends_above=0, n_outside=None)
+    assert rec['classes']['scaling_A1']['counts']['M1']['record']['n_outside'] == 1
+    # ruling 14: the placement table, each window over the arm's record read, the routes named
+    pl = pd.read_csv(tmp_path / 'placement.csv')
+    assert len(pl) == 6 * 2 * 4 and set(pl.measure) == {'pn_rate_28', 'pn_bouton', 'kc_claw', 'kc_soma'}
+    t = pl[(pl.key == 'T_A1') & (pl.wiring == 'real')].set_index('measure')
+    assert t.loc['pn_rate_28', 'early_over_record'] == pytest.approx(34.9 / 27.9)
+    assert t.loc['pn_rate_28', 'late_over_early'] == pytest.approx(27.3 / 34.9)
+    assert t.loc['pn_bouton', 'early_over_record'] == pytest.approx(1.2)
+    assert t.loc['pn_bouton', 'late_over_record'] == pytest.approx(0.36 * 0.70 / 0.30)
+    assert t.loc['kc_soma', 'late_over_record'] == pytest.approx(0.9)
+    assert t.loc['pn_rate_28', 'note'] == M.D3_WORDS and t.loc['pn_rate_28', 'route'] == M.ROUTE_WORDS['e142']
+    s = pl[(pl.key == 'scaling_A1') & (pl.wiring == 'M1')].set_index('measure')
+    assert s.loc['kc_soma', 'route'] == M.ROUTE_WORDS['read'] and pd.isna(s.loc['kc_soma', 'note'])
+    assert len(rec['placement']) == len(pl)
+
+
+def test_part_score_curves_completeness_and_identity(tmp_path, monkeypatch):
+    # ruling 4: arm T's and arm L's curves differ by 0.5 Hz at A1: named, turning nothing
+    _score_setup(tmp_path, monkeypatch, l_shift=0.5)
+    rec = M.part_score(log=lambda m: None)
+    assert rec['outcome']['letter'] == 'a' and not rec['curves']['T_vs_L_A1']['real']['same']
+    assert rec['curves']['T_vs_L_A1']['real']['max_abs_hz'] == pytest.approx(0.5)
+    assert any("curves at the fitted model differ by up to 0.5 Hz on real" in n for n in rec['outcome']['named'])
+    # within the tolerance: the same
+    _score_setup(tmp_path, monkeypatch, l_shift=5e-10)
+    assert M.part_score(log=lambda m: None)['curves']['T_vs_L_A1']['M1']['same']
+    # a shape whose late read's curve differs from its record read's on M1 is not scored, and named
+    _score_setup(tmp_path, monkeypatch, sha={'scaling_A1_late_megamat_M1': 'other'})
+    rec = M.part_score(log=lambda m: None)
+    assert rec['classes']['scaling_A1']['cls'] == 'not_scored' and 'scaling_A1' not in rec['shape_matters'][
+        'index_over_1']
+    assert not rec['curves']['within']['scaling_A1']['per_wiring']['M1']['equal']
+    assert rec['curves']['within']['scaling_A1']['per_wiring']['real']['equal']
+    assert any(n.startswith('scaling_A1 not scored') for n in rec['outcome']['named'])
+    assert not (pd.read_csv(tmp_path / 'placement.csv').key == 'scaling_A1').any()
+    # arm L at A1 not scored: no letter, a near-tie named with each arm's class; the gate is met
+    _score_setup(tmp_path, monkeypatch, sha={'L_A1_record_megamat_real': 'other'})
+    rec = M.part_score(log=lambda m: None)
+    assert rec['outcome']['letter'] is None and rec['outcome']['arm_classes'] == dict(T='makes', L='not_scored')
+    # the shapes' record read is arm L's, so they are not scored either
+    assert all(rec['classes'][k]['cls'] == 'not_scored' for k in M.STEP2_KEYS)
+    # a read not done: E205's gate is pending, and the arm is not read
+    _score_setup(tmp_path, monkeypatch, drop={'dose_A1_late_megamat_real'})
+    rec = M.part_score(log=lambda m: None)
+    assert 'dose_A1' not in rec['keys'] and not rec['complete'] and rec['e205_gate'] == 'pending'
+    assert rec['outcome']['letter'] == 'a'
+    # Part I failed: (z), complete with no step read, the gate not met
+    _score_setup(tmp_path, monkeypatch)
     (tmp_path / 'identity.json').write_text(json.dumps(dict(ok=False)))
     rec = M.part_score(log=lambda m: None)
     assert rec['outcome']['letter'] == 'z' and rec['complete'] and rec['classes'] == {}
+    assert rec['e205_gate'] == 'not met'
+
+
+def test_windows_reading_reads_no_kept_on_other_regions(monkeypatch):
+    from experiments import E179_fall_form as E179
+    same = {'pn_bouton': True, 'kc_claw': False}
+    monkeypatch.setattr(E179, 'model_windows', lambda run, st, wi, flies: dict(
+        ratio=0.8, regions_same=same[st], rate={E179.EARLY: 0.3, E179.LATE: 0.24}))
+    monkeypatch.setattr(E179, 'model_index', lambda mw: dict(index=1.2, status='read'))
+    r = M.windows_reading(None, 'real', None)
+    assert r['pn_bouton'] == dict(kept=0.8, index=1.2, status='read', early=0.3, late=0.24, regions_same=True)
+    c = r['kc_claw']
+    assert np.isnan(c['kept']) and np.isnan(c['index']) and c['status'].startswith('not read') and c['early'] == 0.3
+
+
+def test_curve_points_and_difference():
+    c = M.Curve([1.0, 2.0, 3.0], [10.0, 20.0, 30.0])
+    assert 'x' not in c.record()
+    rec = c.record(points=True)
+    assert rec['x'] == [1.0, 2.0, 3.0] and rec['y'] == [10.0, 20.0, 30.0] and rec['sha256'] == c.sha256()
+    back = M.Curve.from_record(json.loads(json.dumps(rec)))
+    assert back.sha256() == c.sha256()
+    assert M.curve_difference(c, back) == 0.0
+    # other points: compared on both curves' points, each flat past its ends
+    d = M.Curve([1.0, 2.5, 4.0], [10.0, 25.0, 31.0])
+    assert M.curve_difference(c, d) == pytest.approx(max(abs(25.0 - 25.0), abs(20.0 - 20.0), abs(30.0 - 27.0),
+                                                         abs(30.0 - 31.0)))
+    with pytest.raises(KeyError):
+        M.Curve.from_record(c.record())
+
+
+def test_save_read_counts_and_curve_points(tmp_path, monkeypatch):
+    from kcq import harness as H
+    monkeypatch.setitem(M.DIRS, 'results', tmp_path)
+    monkeypatch.setitem(M.DIRS, 'local', tmp_path / 'local')
+    monkeypatch.setattr(M, '_commits', lambda: dict(queue_commit='x'))
+    saved = {}
+    from experiments import E135_antennal_lobe_dendrites as E135
+    monkeypatch.setattr(E135, 'save_point', lambda tag, out, built, info, table, dirs=None: saved.update(
+        {tag: info}))
+    monkeypatch.setattr(H, 'model_provenance', lambda **k: {})
+    c = M.Curve([1.0, 2.0], [10.0, 20.0])
+    resp = pd.DataFrame([[1.0, 0.0]])
+    row = next(r for r in M.planned_rows() if r['tag'] == 'L_A1_record_megamat_real')
+    arm = dict(curve=c.record(points=True), table_sha256='t', clip=dict(n_clipped=3), n_outside=1, n_at_own=440,
+               past_ends=dict(below=2, above=5, n=476))
+    rr = dict(built=SimpleNamespace(orn=None), arm=arm, params={}, params_off={}, out={k: dict(responses=resp)
+                                                                                      for k in ('on', 'off')},
+              start_run=SimpleNamespace(tag='A1_megamat_real'), differ_from_start=dict(on=0, off=0), table=None,
+              seconds=1.0, peak_rss_gb=1.0)
+    rec = M.save_read(row, rr, 't-1')
+    assert (rec['clip_n_clipped'], rec['past_ends_below'], rec['past_ends_above'], rec['n_outside']) == (3, 2, 5, 1)
+    assert rec['curve_points_saved'] and saved[row['tag']]['arm_record']['curve']['x'] == [1.0, 2.0]
+    t = pd.read_csv(tmp_path / f'reads_{M._host()}_t-1.csv')
+    assert int(t.past_ends_above.iloc[0]) == 5
 
 
 # ---------------------------------------------------------------------------
@@ -695,7 +957,14 @@ def test_lock_draft_and_part_lock(tmp_path, monkeypatch):
     assert {p['id'] for p in rec['open_points']} == {p['id'] for p in M.OPEN_POINTS}
     assert all(p['status'] == 'proposed' and p['proposed'] for p in rec['open_points'])
     assert rec['budget'] == 32 and len(rec['reads']) == 30 and rec['sha256'] == M.lock_sha(rec)
-    assert rec['outcomes'] == M.OUTCOMES and rec['classes'] == M.CLASS_WORDS and rec['disagreements']
+    assert rec['outcomes'] == M.OUTCOMES and rec['classes'] == M.CLASS_WORDS
+    assert rec['outcomes_entry'] == M.OUTCOMES_ENTRY and rec['chances'] == M.CHANCES
+    assert [d['id'] for d in rec['disagreements']] == ['D1', 'D2', 'D3']
+    assert all(d['status'] == 'proposed' for d in rec['disagreements'])
+    # the readings as coded where a ruling replaced or added to the proposed one
+    read = {p['id'] for p in rec['open_points'] if 'reading' in p}
+    assert {'line_pairs', 'part_I', 'classes', 'letter', 'own_rates', 'measures', 'beside'} <= read
+    assert rec['e205_gate'] == M.E205_GATE_WORDS and rec['routes'] == M.ROUTE_WORDS
     with pytest.raises(M.LockNotFinal):
         M.require_lock_final(rec)
 
@@ -708,17 +977,30 @@ def test_final_lock_needs_every_ruling(tmp_path, monkeypatch):
     monkeypatch.setattr(M, 'RULINGS_COPY', rulings)
     monkeypatch.setattr(M, 'step0', lambda *a, **k: _planted_step0())
     monkeypatch.setattr(M, '_commits', lambda: dict(queue_commit='x'))
+    known = {'abc1234'}
+    monkeypatch.setattr(M, '_is_ancestor', lambda c: c in known)
     M.part_lock(log=lambda m: None)
     with pytest.raises(RuntimeError, match='missing'):
         M.part_lock(log=lambda m: None, final=True)
-    head = dict(planner='a Fable subagent, x', when='2026-12-22 19:00', applied_by='hal')
+    head = dict(planner='a Fable subagent, x', when='2026-12-22 19:00', applied_by='hal', source='notes/x.md')
     rulings.write_text(json.dumps(dict(head, rulings=[dict(id='unit', ruling='Stands.', stands=True)])))
     with pytest.raises(RuntimeError, match='without a ruling'):
         M.part_lock(log=lambda m: None, final=True)
+    # every open point and every disagreement needs its ruling
     rs = [dict(id=p['id'], ruling='Stands.', stands=True) for p in M.OPEN_POINTS]
+    rulings.write_text(json.dumps(dict(head, rulings=rs)))
+    with pytest.raises(RuntimeError, match=r"without a ruling: \['D1', 'D2', 'D3'\]"):
+        M.part_lock(log=lambda m: None, final=True)
+    rs += [dict(id=d['id'], ruling='Stands.', stands=True) for d in M.DISAGREEMENTS]
     rs[0] = dict(id='unit', ruling='dF/F instead.', stands=False)
     rulings.write_text(json.dumps(dict(head, rulings=rs)))
     with pytest.raises(RuntimeError, match='without the code'):
+        M.part_lock(log=lambda m: None, final=True)
+    # a code that HEAD does not contain (a hash rewritten by a rebase, say) is refused
+    rs[0]['code'] = 'fff0000'
+    rs[-1]['code'] = 'abc1234'
+    rulings.write_text(json.dumps(dict(head, rulings=rs)))
+    with pytest.raises(RuntimeError, match=r"not a commit HEAD contains: \['fff0000'\]"):
         M.part_lock(log=lambda m: None, final=True)
     rs[0]['code'] = 'abc1234'
     rulings.write_text(json.dumps(dict(head, rulings=rs)))
@@ -726,9 +1008,17 @@ def test_final_lock_needs_every_ruling(tmp_path, monkeypatch):
     assert rec['status'] == 'locked' and rec['sha256'] == M.lock_sha(rec)
     assert copy.read_bytes() == (tmp_path / 'res' / M.LOCK_NAME).read_bytes()
     assert all(p['status'] == 'ruled' for p in rec['open_points']) and rec['open_points'][0]['code'] == 'abc1234'
+    assert all(d['status'] == 'ruled' for d in rec['disagreements']) and rec['disagreements'][-1]['code'] == 'abc1234'
+    assert rec['rulings'] == head and rec['draft_sha256']
     assert M.require_lock_final(rec)['status'] == 'locked'
     with pytest.raises(PermissionError, match='final'):
         M.part_lock(log=lambda m: None)
+
+
+def test_is_ancestor_reads_this_repository():
+    import subprocess
+    head = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=M.H.HERE, capture_output=True, text=True).stdout.strip()
+    assert M._is_ancestor(head) and not M._is_ancestor('0' * 40)
 
 
 def test_committed_lock_is_a_draft_or_final():
@@ -742,3 +1032,7 @@ def test_committed_lock_is_a_draft_or_final():
         assert all(x['status'] == 'proposed' for x in rec['open_points'])
         with pytest.raises(M.LockNotFinal):
             M.require_lock_final(rec)
+    else:
+        assert all(x['status'] == 'ruled' for x in rec['open_points'])
+        assert all(x['status'] == 'ruled' for x in rec['disagreements'])
+        assert M.require_lock_final(rec)['status'] == 'locked'
