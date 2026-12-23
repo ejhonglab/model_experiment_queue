@@ -7,9 +7,10 @@
  "entry": "experiment_priorities.md item E196 (planned by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-21 10:36; moved in and claimed by hal 2026-12-21 10:54 on Tom's word of about 10:33, \"plan some new experiments and get all the hosts going please\")",
  "spec_note": "notes/E196_to_E199_entries_planner.md",
  "traces_allowed": {
-  "allowed": false,
-  "words": null,
-  "when": null
+  "allowed": true,
+  "words": "yes the queue may read my ORN and PN dendrite traces. if there's any time resolution at all though, it's very bad. there might be higher time resolution data from remy, perhaps in single plane bouton or KC (claw?) recordings. not sure",
+  "when": "2026-12-22 about 16:53, in hal's terminal",
+  "recorded_by": "hal 2026-12-22 16:54"
  },
  "definitions": {
   "recordings": "the flies of the stage populations orn__megamat__wild_type and pn_dendrite__megamat__wild_type (the ORN population is olfdb dataset 1, equal to al_analysis's pebbled table that the queue's ORN reading uses; the dendrites al_analysis's GH146 table of data/sent_to_remy/2023-10-29); each fly's megamat recordings the folders of Tom/2p_data/analysis_intermediates/<date>/<fly> whose names start with 'megamat' (megamat1 with 10 odors and megamat2 with 7); the trace file best_plane_traces.parquet (each ROI's trace on its best plane, the traces al_analysis's ij_trial_df is computed from)",
@@ -1325,5 +1326,6 @@
   }
  ],
  "under": "amendment a1",
- "sha256": "8b3750c4dd47f73c634c5002186bea35a2013e2f443a246ea15839db96d77349"
+ "sha256": "d3852dfb5de5f9863654c125982a55088968af89604178c9754d842de3f30fdf",
+ "sha256_before_traces": "8b3750c4dd47f73c634c5002186bea35a2013e2f443a246ea15839db96d77349"
 }
