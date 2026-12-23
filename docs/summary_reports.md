@@ -458,3 +458,4 @@ Canonical experiment names for summary reports:
 | E203 | what the held-out panels' costs at megamat's falls rest on |
 | E204 | the PN dendrites' fall over the pulse given to the saved models as levels |
 | E205 | a fall made at the PN stage over the pulse, held to the flies' dendrites |
+| E206 | the PN dendrites' fall over the pulse by glomerulus, and a term with sizes per glomerulus at the PN stage |
