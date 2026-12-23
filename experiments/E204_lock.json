@@ -2034,5 +2034,109 @@
   "source": "notes/E204_rulings.md (the shared directory), section \"1. Rulings\" and \"Disagreements\", verbatim"
  },
  "draft_sha256": "b987e846ec37c3239ce94ac6badea6622459fb5ef75565edaa7e5b837426b65c",
- "sha256": "873e3a4404c36a17d73ba2e7ccaec94a88c99a09f5c0d6d2904af264611bf49e"
+ "sha256": "873e3a4404c36a17d73ba2e7ccaec94a88c99a09f5c0d6d2904af264611bf49e",
+ "amendment_a1": {
+  "id": "a1",
+  "provenance": "(ruled by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 19:58)",
+  "applied": "by hal 2026-12-22 20:40, as returned",
+  "note": {
+   "path": "notes/E204_partI_rulings.md",
+   "sha256": "eb7664ff456d2d3279587a402c7eb832e4ad39ca6d892568d8bdcaa24da501ef"
+  },
+  "amends": "Part I's check of arm T's record read against E196's saved imposed record read (open point 'part_I', ruling 12) and nothing else. Every read, table, unit, curve, route, line, shape, class, edge and the letter rule stand as locked; SPREADS stay the spreads of 'nearer late'",
+  "written": "after Part I failed as locked (2026-12-22 19:46), before any early or late read of any arm",
+  "in_view": "Part I's record of 19:46 (identity.json) and the six record reads' rows; notes/E204_partI_diagnosis.md; E196's step2.csv and its imposed reads' rows; step 0's numbers. No early or late read of E204, no score.csv and no classes.json existed",
+  "sequence": {
+   "Part I's tolerance ruled": "ruling 12, hal's planner spawned 2026-12-22 18:50, saved 19:13",
+   "the lock final": "2fb4ee2, 2026-12-22 19:36, sha256 873e3a4404c36a17d73ba2e7ccaec94a88c99a09f5c0d6d2904af264611bf49e",
+   "Part I's six record reads": "2026-12-22 19:38 to 19:46, queue f6ce6b8",
+   "Part I as locked": "2026-12-22 19:46, failed on arm T's record read at the boutons, both wirings",
+   "the diagnosis": "an Opus subagent, read-only, spawned 19:47, saved 19:55",
+   "this ruling": "planner spawned 2026-12-22 19:58"
+  },
+  "verdict_as_locked": {
+   "ok": false,
+   "letter": "z",
+   "words": "arm T's record read through E196's saved imposed record read's curve: the boutons' response rate 0.3492 against 0.3235 (hemibrain) and 0.3529 against 0.3230 (M1), tolerance 0.015; the claws within 0.017; arm T's table identity and arm L's part pass"
+  },
+  "values_as_locked": {
+   "pn_bouton": {
+    "real": {
+     "ours": 0.3491704374057315,
+     "theirs": 0.3235294117647059,
+     "own_curve": 0.3237807943690297
+    },
+    "M1": {
+     "ours": 0.35294117647058826,
+     "theirs": 0.32302664655605834,
+     "own_curve": 0.32805429864253394
+    },
+    "tol": 0.015
+   },
+   "kc_claw": {
+    "real": {
+     "ours": 0.2920950615203101,
+     "theirs": 0.2849317377380752
+    },
+    "M1": {
+     "ours": 0.29622149288900107,
+     "theirs": 0.2867121097365985
+    },
+    "tol": 0.017
+   },
+   "e196_windows_pn_bouton": {
+    "real": {
+     "early": 0.34188,
+     "late": 0.344143
+    },
+    "M1": {
+     "early": 0.350427,
+     "late": 0.3454
+    },
+    "from": "E196's step2.csv, A1_imposed"
+   }
+  },
+  "checks": {
+   "table_rank_identity": "as locked: arm T's record table equals E135's rank-for-rank table of its own record, entry for entry",
+   "route_read": {
+    "record": "E196's imposed_dendrites('record'): E135's dendrite_means in its fit units",
+    "table": "E135's rank-for-rank table exactly, and E142's saved table within 1e-9 Hz (E196's IMPOSED_TABLE_TOL_HZ, 50a3e7b), before any simulation",
+    "run": "0 entries of the spike counts and responses differ from E142's saved run megamat_a1stage_imposed_<wiring> (E196's A1_imposed_record_megamat_<wiring>), APL on and off",
+    "wirings": [
+     "real",
+     "M1"
+    ]
+   },
+   "arm_L": "as locked",
+   "as_locked_again": "the as-locked comparison computed again from the six reads equals identity_as_locked.json's within 1e-9, else Part I waits for a planner"
+  },
+  "reads": [
+   "T_A1_route_megamat_real",
+   "T_A1_route_megamat_M1"
+  ],
+  "budget": "32 listed of 32",
+  "reference": "arm T's reference is its own record read, named so (P4); the six record reads of f6ce6b8 stand",
+  "reason": "ruling 12's 0.015 was three times E196's late-against-early movement (at most 0.005); a record against a record in another noise unit is another arrangement of the same PN rates, and E196's own windows moved the boutons 0.018 to 0.027 from its record read",
+  "if_it_fails": "a route read whose table or run differs on either wiring is outcome (z); no second amendment; a read that does not complete for another cause is no verdict and goes to a planner",
+  "marking": "every letter is written '(x) under amendment a1', with 'as locked, Part I failed on arm T's record read and the entry ended at (z)' beside; also the Status, the index row, the note's title and In brief, its page, the Summary and the Calyx page",
+  "may_not": "say that Part I passed as locked, or that arm T's record read returns E196's saved imposed read",
+  "e205_gate": "'pending'; 'not met' with (z) or (c); 'met under amendment a1' with (a), (b) or a near-tie; as locked 'not met'. Whether 'met under amendment a1' opens E205's olfsysm option is Tom's or Yang's (P7)",
+  "chances": {
+   "z": "1 in 25",
+   "others": "as ruled 2026-12-22 19:13"
+  },
+  "writing": {
+   "time": "2026-12-22 20:40",
+   "host": "hal",
+   "previous_lock_sha256": "873e3a4404c36a17d73ba2e7ccaec94a88c99a09f5c0d6d2904af264611bf49e",
+   "queue_commit": "7cc71ac9a1ba9227cc00640c6f0a2e11952b68c9",
+   "queue_dirty": false,
+   "pyolfsysm_commit": "bc3218203e4bcc97acc818523dffb3788e9c0d42",
+   "pyolfsysm_dirty": false,
+   "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+   "al_analysis_dirty": false,
+   "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+   "hong2p_dirty": false
+  }
+ }
 }
