@@ -3026,10 +3026,13 @@ def part_beside(log=print) -> dict:
     ctx = Step1Context(lock, log)
     try:
         out['family']['family'] = dict(own=ctx.own('family'))
-        for k in cb['family'][1:] + cb['frames_tau']:
-            a, kind, tau = parse_cell(k)
-            out['family' if a == 'family' else 'frames_tau'][k] = ctx.classify(a, kind, tau)
-            log(f'beside {k}: passes {out["family" if a == "family" else "frames_tau"][k]["passes"]["passes"]}')
+        # the frames' tau unrounded (tau_frames.json), not as its cell's key writes it
+        todo = [('family',) + parse_cell(k) for k in cb['family'][1:]] + \
+            [('frames_tau',) + c for c in tau_cells(tau_rec.get('stage') or {})]
+        for group, a, kind, tau in todo:
+            k = cell_key(a, kind, tau)
+            out[group][k] = dict(ctx.classify(a, kind, tau), tau=float(tau))
+            log(f"beside {k}: passes {out[group][k]['passes']['passes']}")
     finally:
         ctx.close()
     kt = kernel_beside_tau()
