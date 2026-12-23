@@ -61,11 +61,13 @@ equal the kept record's within 1e-9); steps 1 and 2 open only on a record made u
 under amendment a1" where it is met, "not met" as locked (P7). A failure under a1 is (z), with no second amendment.
 
 Parts (CLI `--part`): step0; lock (the draft; --final the final lock from experiments/E204_rulings.json); amend_a1;
-plan; list; read --lane <host>-<n> [--reverse]; identity; score.
+plan; list; read --lane <host>-<n> [--reverse]; identity; score; writeup and variants (the write-up's tables and the
+archive's parameters, from saved results and runs: no simulation).
 
 Outputs: results/E204_dendrite_fall_levels/ (step0.json, lock_draft.json, lock.json, read_list.csv,
 reads_<host>_<lane>.csv, provenance_read_<host>_<lane>.json, identity.json, identity_as_locked.json, score.csv,
-window_errors.csv, placement.csv, classes.json); the model runs in outputs/E204_dendrite_fall_levels/read/ (archived to
+window_errors.csv, placement.csv, classes.json, writeup_kept.csv, writeup_realism.csv, writeup_errors.csv,
+writeup.json, variants.csv, provenance.json); the model runs in outputs/E204_dendrite_fall_levels/read/ (archived to
 data/model_outputs/).
 
 Usage (from the repository root, with -m):
@@ -2689,10 +2691,374 @@ def part_amend_a1(log=print) -> dict:
     return rec
 
 
+# ---------------------------------------------------------------------------
+# the write-up's tables and the archive's parameters, from saved results and runs only (no trace read, no simulation)
+
+E196_RESULTS = 'E196_input_pulse_windows'
+E179_RESULTS = 'E179_fall_form'
+# megamat's operating point, Remy's four megamat flies by her criterion (E134's lock, 'remy_megamat_criterion_rate';
+# E166's FLIES_RATE): the saved models were held there, and the reads here make no new hold
+FLIES_RATE = 0.0915
+KEY_WORDS: Dict[str, str] = {
+    'T_A1': 'arm T, the dendrite tables, at the fitted model',
+    'L_A1': 'arm L, the fitted line, at the fitted model',
+    'L_F': 'arm L, the fitted line, at the unrefitted family',
+    'scaling_A1': 'the same mean fall as a pure scaling, at the fitted model',
+    'subtraction_A1': 'the same mean fall as a pure subtraction, at the fitted model',
+    'dose_A1': 'the line at 1.5 times its fall, at the fitted model',
+    'E196_A1': "E196's step 2: the fitted model on each window's measured ORN-terminal input",
+    'E196_F': "E196's step 2: the unrefitted family on each window's measured ORN-terminal input",
+    'E196_A1_imposed': "E196's imposed arm: the dendrite tables ranked onto the fitted model's own PN rates (a lead)",
+}
+E196_ROUTE_WORDS: Dict[str, str] = {
+    'A1': "E196 step 2's read path at the base's saved megamat parameters, each window's ORN-terminal input",
+    'F': "E196 step 2's read path at the base's saved megamat parameters, each window's ORN-terminal input",
+    'A1_imposed': "E142's saved run's parameters, the window's dendrite table rank for rank (E196's imposed arm)"}
+WRITEUP_STAGE_PARAMS: Tuple[str, ...] = ('pn_inhadd', 'pn_inhsc', 'ln_inhsc', 'ln_inhadd', 'pn_tanhsc')
+VARIANT_PARAMS: Tuple[str, ...] = ('fixed_thr', 'wAPLKC_scale', 'wKCAPL_scale', 'wAPLPN_scale', 'wPNAPL_scale',
+                                   'wKCKC_scale')
+
+
+def other_results(experiment: str) -> Path:
+    """<shared>/results/<experiment>/ of another experiment, not created (DIRS[experiment] in tests)."""
+    return Path(DIRS[experiment]) if experiment in DIRS else H.shared_dir() / 'results' / experiment
+
+
+def flies_index(path: Optional[Path] = None) -> Dict[str, Dict[str, float]]:
+    """The flies' form index at the boutons and the claws with its 90 % interval, from E179's flies_index.json
+    (stages.<stage>.index, lo, hi): the values E196's note and this entry's table quote (1.256, 1.168 to 1.380 at the
+    boutons; 1.397, 1.278 to 1.517 at the claws)."""
+    p = Path(path) if path is not None else other_results(E179_RESULTS) / 'flies_index.json'
+    st = json.loads(p.read_text())['stages']
+    return {s: dict(index=float(st[s]['index']), lo=float(st[s]['lo']), hi=float(st[s]['hi'])) for s in STAGES}
+
+
+def third_edge(stage: str, flies: Mapping[str, Mapping[str, float]] = DOWNSTREAM,
+               base_value: float = BASE_VALUE) -> float:
+    """The responders kept a third of the way from the arm's record (`base_value`) to the flies' at a stage: 0.893 at
+    the boutons, 0.835 at the claws (CLASS_WORDS 'boutons_alone', ruling 15)."""
+    return base_value - PART_SHARE * (base_value - float(flies[stage]['late_over_early']))
+
+
+def kept_table(score: pd.DataFrame, e196_step2: Optional[pd.DataFrame] = None,
+               flies: Mapping[str, Mapping[str, float]] = DOWNSTREAM,
+               findex: Optional[Mapping[str, Mapping[str, float]]] = None,
+               classes: Optional[Mapping[str, Mapping]] = None, base_value: float = BASE_VALUE) -> pd.DataFrame:
+    """score.csv's rows (each arm, wiring and stage: responders kept late over early and the form index) and E196's
+    step2.csv's beside them (key 'E196_<base>', source E196), with the flies' kept and its interval (`flies`), the share
+    of the way from the arm's record to the flies' ((base_value - kept) / (base_value - the flies')), whether it is a
+    third or more, the kept value at a third (`third_edge`) and the margin past it (that value less kept: over 0 the
+    arm is past the third by that much), whether kept lies inside the flies' interval, the flies' index and interval
+    (`findex`, E179's), whether the index is over 1 and inside that interval, and each E204 arm's class
+    (classes.json's 'classes')."""
+    cols = ['key', 'route', 'wiring', 'stage', 'kept', 'index', 'early', 'late']
+    s = score[[c for c in cols + ['record'] if c in score.columns]].copy()
+    s.insert(0, 'source', EXPERIMENT)
+    parts = [s]
+    if e196_step2 is not None and len(e196_step2):
+        e = e196_step2.copy()
+        e['key'] = 'E196_' + e['base'].astype(str)
+        e['route'] = e['base'].astype(str).map(E196_ROUTE_WORDS)
+        e = e[[c for c in cols if c in e.columns]]
+        e.insert(0, 'source', E196_RESULTS)
+        parts.append(e)
+    df = pd.concat(parts, ignore_index=True)
+    df['words'] = df['key'].map(KEY_WORDS)
+    df['flies_kept'] = df['stage'].map({k: float(v['late_over_early']) for k, v in flies.items()})
+    df['flies_lo'] = df['stage'].map({k: float(v['lo']) for k, v in flies.items()})
+    df['flies_hi'] = df['stage'].map({k: float(v['hi']) for k, v in flies.items()})
+    df['share'] = (base_value - df['kept']) / (base_value - df['flies_kept'])
+    df['third'] = df['share'] >= PART_SHARE
+    df['third_edge'] = df['stage'].map({k: third_edge(k, flies, base_value) for k in flies})
+    df['margin'] = df['third_edge'] - df['kept']
+    df['inside'] = (df['kept'] >= df['flies_lo']) & (df['kept'] <= df['flies_hi'])
+    if findex:
+        df['flies_index'] = df['stage'].map({k: v['index'] for k, v in findex.items()})
+        df['flies_index_lo'] = df['stage'].map({k: v['lo'] for k, v in findex.items()})
+        df['flies_index_hi'] = df['stage'].map({k: v['hi'] for k, v in findex.items()})
+        df['index_inside'] = (df['index'] >= df['flies_index_lo']) & (df['index'] <= df['flies_index_hi'])
+    df['index_over_1'] = df['index'] > 1
+    if classes:
+        df['class'] = df['key'].map({k: v.get('cls') for k, v in classes.items()})
+    return df
+
+
+def _find_read_file(name: str) -> Path:
+    """A saved read's file in read_dirs (the first folder that holds it); FileNotFoundError otherwise."""
+    d = next((Path(x) for x in read_dirs() if (Path(x) / name).exists()), None)
+    if d is None:
+        raise FileNotFoundError(f'{name} not in {[str(x) for x in read_dirs()]}')
+    return d / name
+
+
+def max_counts(tag: str) -> Dict[str, int]:
+    """A saved read's largest spike count per KC and odor with APL on and with APL off (its <tag>_on_ and
+    <tag>_acute_off_spike_counts.parquet)."""
+    return {c: int(np.nanmax(pd.read_parquet(_find_read_file(f'{tag}_{f}_spike_counts.parquet')).to_numpy(
+        dtype=float))) for c, f in (('on', 'on'), ('off', 'acute_off'))}
+
+
+def realism_table(reads: pd.DataFrame, rl: pd.DataFrame, counts=None) -> pd.DataFrame:
+    """One row per listed read that is done, in the list's order: its arm, base, window, wiring and kind; the KC
+    somata's response rate with APL on and with APL off over megamat's KC-odor entries (the reads' 'rate_on',
+    'rate_off': two spikes or more), their ratio (off over on), the APL-on rate less the flies' operating point
+    (FLIES_RATE), and the largest spike count with APL on and off (`counts`, default `max_counts`)."""
+    counts = max_counts if counts is None else counts
+    r = reads.assign(tag=reads['tag'].astype(str)).drop_duplicates('tag', keep='last').set_index('tag')
+    rows = []
+    for _, lr in rl.sort_values('order').iterrows():
+        t = str(lr['tag'])
+        if t not in r.index:
+            continue
+        on, off = float(r.loc[t, 'rate_on']), float(r.loc[t, 'rate_off'])
+        mx = counts(t)
+        rows.append(dict(tag=t, key=f"{lr['arm']}_{lr['base']}", arm=lr['arm'], base=lr['base'], window=lr['window'],
+                         wiring=lr['wiring'], kind=lr['kind'], part=str(lr['part']), rate_on=on, rate_off=off,
+                         ratio=off / on if on else float('nan'), flies_rate=FLIES_RATE,
+                         rate_on_minus_flies=on - FLIES_RATE, max_count_on=mx['on'], max_count_off=mx['off'],
+                         queue_commit=r.loc[t].get('queue_commit'), time=r.loc[t].get('time')))
+    return pd.DataFrame(rows)
+
+
+def errors_table(we: pd.DataFrame, spreads: Mapping[str, float] = SPREADS) -> pd.DataFrame:
+    """window_errors.csv per arm, window and stage: over the four cells of the two halves and two wirings the change
+    from the arm's record read (lower: nearer that window's flies) at its least and most, the cells nearer by more than
+    the stage's spread ('n_nearer') and further by more than it ('n_further'); beside, against all the flies, the
+    record read's error, the window read's and the change on each wiring."""
+    rows = []
+    for (k, win, st), g in we.groupby(['key', 'window', 'stage'], sort=False):
+        h = g[g['half'].isin(HALVES)]
+        sp = float(spreads[st])
+        a = g[g['half'] == 'all'].set_index('wiring')
+        r = dict(key=k, window=win, stage=st, spread=sp, change_min=float(h['change'].min()),
+                 change_max=float(h['change'].max()), n_cells=int(len(h)), n_nearer=int((h['change'] < -sp).sum()),
+                 n_further=int((h['change'] > sp).sum()))
+        for w in WIRINGS:
+            for c in ('record', 'read', 'change'):
+                r[f'{c}_all_{w}'] = float(a.loc[w, c]) if w in a.index else float('nan')
+        rows.append(r)
+    return pd.DataFrame(rows)
+
+
+def _span(x: pd.Series) -> List[float]:
+    return [float(x.min()), float(x.max())]
+
+
+def writeup_record(kept: pd.DataFrame, realism: pd.DataFrame, errors: pd.DataFrame, classes: Mapping,
+                   identity: Mapping) -> dict:
+    """writeup.json's body: per key (each arm and E196's beside) and stage the ranges over the wirings of kept, the
+    index and the share of the way, the least margin past a third, and the counts inside the flies' intervals; E196's
+    base reads' range of kept over both stages (the saved models on the ORN terminals' windows); per arm the KC
+    somata's APL-on response rate in its record, early and late reads; per arm and window the cells of (e) nearer and
+    further beyond the spread; the letter with a1's marking, E205's gate and (d) (classes.json); Part I as locked and
+    under a1 (identity.json)."""
+    arms = {}
+    for k, g in kept.groupby('key', sort=False):
+        st = {}
+        for s, gs in g.groupby('stage', sort=False):
+            st[str(s)] = dict(kept=_span(gs['kept']), index=_span(gs['index']), share=_span(gs['share']),
+                              margin_min=float(gs['margin'].min()), inside=int(gs['inside'].sum()),
+                              third=int(gs['third'].sum()), rows=int(len(gs)),
+                              index_inside=int(gs['index_inside'].sum()) if 'index_inside' in gs else None)
+        arms[str(k)] = dict(source=str(g['source'].iloc[0]), words=KEY_WORDS.get(str(k)), stages=st,
+                            cls=(classes.get('classes', {}).get(str(k)) or {}).get('cls'))
+    base = kept[kept['key'].isin(['E196_A1', 'E196_F'])]
+    rates = {}
+    for k, g in realism.groupby('key', sort=False):
+        rates[str(k)] = {str(w): _span(gw['rate_on']) for w, gw in g.groupby('window', sort=False)}
+    for k in [x for x in arms if x.split('_', 1)[0] in SHAPES]:
+        rec = realism[(realism['key'] == 'L_A1') & (realism['window'] == 'record')]
+        if len(rec):
+            rates.setdefault(k, {})['record'] = _span(rec['rate_on'])
+    errs = {}
+    for (k, win), g in errors.groupby(['key', 'window'], sort=False):
+        errs.setdefault(str(k), {})[str(win)] = {str(s): dict(change=[float(r['change_min']), float(r['change_max'])],
+                                                              nearer=int(r['n_nearer']), further=int(r['n_further']),
+                                                              cells=int(r['n_cells']))
+                                                 for s, r in g.set_index('stage').iterrows()}
+    out = classes.get('outcome') or {}
+    al = identity.get('as_locked') or {}
+    return dict(
+        arms=arms, e196_base_reads_kept=_span(base['kept']) if len(base) else None,
+        somata_rate_on=rates, flies_rate=FLIES_RATE, window_errors=errs,
+        letter=dict(letter=out.get('letter'), letter_text=classes.get('letter_text') or out.get('letter_text'),
+                    as_locked=classes.get('as_locked'), as_locked_words=classes.get('as_locked_words'),
+                    beside=out.get('beside'), shape_matters=classes.get('shape_matters'),
+                    e205_gate=classes.get('e205_gate'), e205_gate_as_locked=classes.get('e205_gate_as_locked')),
+        part_i=dict(ok=identity.get('ok'), ok_as_locked=identity.get('ok_as_locked'), amendment=identity.get('amendment'),
+                    as_locked={w: (v.get('stages') or {}) for w, v in (al.get('T') or {}).items()},
+                    route={w: (v.get('route') or {}) for w, v in (identity.get('T') or {}).items()}),
+        third_edges={s: third_edge(s) for s in STAGES})
+
+
+def part_writeup(log=print) -> dict:
+    """The write-up's tables from the score's results, the reads' rows and the saved runs (no trace read, no
+    simulation): writeup_kept.csv (`kept_table` of score.csv with E196's step2.csv beside and E179's flies' index),
+    writeup_realism.csv (`realism_table`), writeup_errors.csv (`errors_table` of window_errors.csv) and writeup.json
+    (`writeup_record`, with the host, time and commits). Refused until the score is complete."""
+    res = results_dir()
+    classes = _read_json(res / 'classes.json')
+    if not classes.get('complete'):
+        raise RuntimeError('classes.json is not complete: the write-up waits for every listed read and the score')
+    e196 = other_results(E196_RESULTS) / 'step2.csv'
+    kept = kept_table(pd.read_csv(res / 'score.csv'), pd.read_csv(e196) if e196.exists() else None,
+                      findex=flies_index(), classes=classes.get('classes'))
+    _write_csv(kept, 'writeup_kept.csv')
+    real = realism_table(reads_table(), read_list())
+    _write_csv(real, 'writeup_realism.csv')
+    errs = errors_table(pd.read_csv(res / 'window_errors.csv'))
+    _write_csv(errs, 'writeup_errors.csv')
+    rec = dict(writeup_record(kept, real, errs, classes, _read_json(res / 'identity.json')),
+               lock_sha256=classes.get('lock_file_sha256') or classes.get('lock_sha256'), host=_host(), time=_now(),
+               commits=_commits())
+    _write_json(res / 'writeup.json', rec)
+    log(f'E204 writeup: {len(kept)} kept rows, {len(real)} reads, {len(errs)} error rows; '
+        f"{rec['letter']['letter_text']} ({rec['letter']['as_locked_words']})")
+    return rec
+
+
+def stage_params(arm: Mapping) -> Dict[str, float]:
+    """The PN stage's global parameters a read ran at (WRITEUP_STAGE_PARAMS, absolute values), from its arm's record:
+    arm T's port identity (E142's saved run's stage), arm L's and the shapes' stage port (the base's own)."""
+    p = ((arm.get('stage') or {}).get('port') or {}).get('params') or (arm.get('port_identity') or {}).get('params')
+    if not p:
+        raise KeyError("the arm's record holds no PN stage parameters ('stage.port' or 'port_identity')")
+    return {k: float(p[k]) for k in WRITEUP_STAGE_PARAMS}
+
+
+def input_words(arm: str, window: str, a: Optional[float] = None, b: Optional[float] = None) -> str:
+    """What a read's PN stage was given (variants.csv's 'input'); every read takes the megamat ORN input of record."""
+    if arm == 'T' and window == ROUTE_WINDOW:
+        return ("the megamat ORN input of record; the fitted model's PN stage given E135's dendrite record in "
+                "trial-noise units (E196's imposed_dendrites('record')) ranked onto its own PN rates on E135's 28 "
+                "glomeruli, at E142's saved run's parameters (amendment a1's route read)")
+    if arm == 'T':
+        what = ("the record's dendrite table (the lab window)" if window == 'record' else
+                f"the {window} window's dendrite table (the record's value where no fly reads a pair)")
+        return (f"the megamat ORN input of record; the fitted model's PN stage given {what} of "
+                f"data/{WINDOWS_DATA}/window_tables.csv in single-sample noise units through the one curve on E135's "
+                "28 glomeruli, at E142's saved run's parameters")
+    line = (f'the neutral line (a {a:g}, b {b:g})' if window == 'record' else
+            f'late = a x early - b (a {a:.4f}, b {b:.4f})')
+    return (f"the megamat ORN input of record; the base's own PN rates taken as the windows' mean and every "
+            f"glomerulus's {window} rate by {line} through the one curve, at the base's saved megamat parameters")
+
+
+def variant_rows(read_dir: Path, reads: pd.DataFrame, rl: pd.DataFrame,
+                 kwargs_by_base: Mapping[str, Mapping]) -> pd.DataFrame:
+    """One row per saved read (read_dir's <tag>_run.json) for the model-output archive's params.csv: its listed read
+    (part, arm, base, line, window, wiring, kind, route, record_tag), the saved run whose parameters it used, every
+    parameter as an absolute value with APL on and off (off_), the PN stage's global parameters it ran at
+    (`stage_params`; where the base's kwargs give pn_inhadd and pn_inhsc they must agree), arm L's line (line_a,
+    line_b), its input (`input_words`) and the sha256 of its ORN input, of its table of PN rates, of its dendrite
+    record and of its curve, its response rates, spike counts' maxima and entries that differ from the saved run, the
+    clip counts, and the reads table's host, lane, time and commits. ValueError for a run with no row in the reads or
+    the list."""
+    rd = Path(read_dir)
+    reads = reads.assign(tag=reads['tag'].astype(str)).drop_duplicates('tag', keep='last').set_index('tag')
+    rl = rl.assign(tag=rl['tag'].astype(str)).set_index('tag')
+    rows, unread = [], []
+    for q in sorted(rd.glob('*_run.json')):
+        d = json.loads(q.read_text())
+        tag = str(d.get('tag') or q.name[:-len('_run.json')])
+        if tag not in reads.index or tag not in rl.index:
+            unread.append(tag)
+            continue
+        row, lr = reads.loc[tag], rl.loc[tag]
+        arm, base, window = str(lr['arm']), str(lr['base']), str(lr['window'])
+        ar = d.get('arm_record') or {}
+        sp = stage_params(ar)
+        kw = dict(kwargs_by_base.get(base) or {})
+        for k in ('pn_inhadd', 'pn_inhsc'):
+            if k in kw and not np.isclose(float(kw[k]), sp[k], rtol=1e-12, atol=0):
+                raise ValueError(f"{tag}: the stage's {k} {sp[k]} is not {base}'s {kw[k]}")
+        p, poff = d['params'], d['params_off']
+        orn = rd / f'{tag}_orn.parquet'
+        mx = {c: int(np.nanmax(pd.read_parquet(rd / f'{tag}_{f}_spike_counts.parquet').to_numpy(dtype=float)))
+              for c, f in (('on', 'on'), ('off', 'acute_off'))}
+        clip = ar.get('clip') or {}
+        ends = ar.get('past_ends') or {}
+        a, b = ar.get('a'), ar.get('b')
+        r = dict(tag=tag, variant=tag, base=base, model=d.get('model'), arm=arm, line=lr.get('line'),
+                 line_a=None if a is None else float(a), line_b=None if b is None else float(b), step=str(lr['part']),
+                 part=str(lr['part']), kind=lr['kind'], window=window, panel=d.get('panel', PANEL),
+                 wiring=str(lr['wiring']), route=str(lr['route']), route_words=ROUTE_WORDS[str(lr['route'])],
+                 record_tag=lr['record_tag'], start=base, start_run=d.get('start_run'), hold=d.get('hold'),
+                 subdir='read', reading=d.get('reading', 'read'), units=ar.get('units'),
+                 input=input_words(arm, window, a, b),
+                 input_sha256=_frame_sha(pd.read_parquet(orn)) if orn.exists() else None,
+                 table_sha256=ar.get('table_sha256'), dendrites=ar.get('dendrites'),
+                 dendrites_sha256=ar.get('dendrites_sha256'), record_sha256=ar.get('record_sha256'),
+                 curve_sha256=(ar.get('curve') or {}).get('sha256'),
+                 **{c: float(p[c]) for c in VARIANT_PARAMS}, **{f'off_{c}': float(poff[c]) for c in VARIANT_PARAMS},
+                 **sp, rate_on=float(row['rate_on']), rate_off=float(row['rate_off']), max_count_on=mx['on'],
+                 max_count_off=mx['off'], differ_on=int(row['differ_on']), differ_off=int(row['differ_off']),
+                 clip_n_clipped=clip.get('n_clipped'), past_ends_below=ends.get('below'),
+                 past_ends_above=ends.get('above'), lock_sha256=d.get('lock_sha256'))
+        what = 'the route read' if window == ROUTE_WINDOW else (
+            'the record read' if window == 'record' else f'the {window} read')
+        r['kind_words'] = (f"{ARM_WORDS[arm]}; {BASE_WORDS[base]}; {what}: {r['input']}; at {d.get('start_run')}'s "
+                           "parameters, no new hold")
+        r.update({k: row.get(k) for k in ('host', 'lane', 'time', 'queue_commit', 'pyolfsysm_commit')})
+        rows.append(r)
+    if unread:
+        raise ValueError(f'{len(unread)} saved runs have no row in the reads or the list: {sorted(unread)[:5]}')
+    if not rows:
+        raise FileNotFoundError(f'no <tag>_run.json under {rd}')
+    return pd.DataFrame(rows)
+
+
+def provenance_record(variants: pd.DataFrame, kwargs_by_base: Mapping[str, Mapping]) -> dict:
+    """provenance.json for the archive: the script, the lock (its own sha256 as locked, the amended file's sha256,
+    the draft's, amendment a1's block), each part's record (host, time, lock, commits) from its JSON, the rulings' and
+    the diagnosis' notes, the bases' kwargs (`bases`, by name, which archive_tools/migrate_model_output_params.py
+    reads), the routes, the reads' commits, the window tables' sha256 and how to regenerate."""
+    res = results_dir()
+    lock = _read_json(res / LOCK_NAME)
+    parts = {}
+    for name in ('step0.json', IDENTITY_AS_LOCKED, 'identity.json', 'classes.json', 'writeup.json'):
+        rec = _read_json(res / name)
+        parts[name] = {k: rec.get(k) for k in ('host', 'time', 'lock_sha256', 'amendment', 'ok', 'ok_as_locked',
+                                               'commits') if k in rec}
+    wt = windows_path()
+    commits = variants[['queue_commit', 'pyolfsysm_commit']].drop_duplicates().to_dict(orient='records')
+    lf = res / LOCK_NAME
+    return dict(
+        experiment=EXPERIMENT, script=SCRIPT, canonical_name=CANONICAL_NAME, entry=ENTRY, spec_note=SPEC_NOTE,
+        rulings=['notes/E204_rulings.md', A1_NOTE], diagnosis='notes/E204_partI_diagnosis.md',
+        lock=dict(path=f'results/{EXPERIMENT}/{LOCK_NAME}', copy=f'experiments/{LOCK_COPY.name}',
+                  status=lock.get('status'), sha256=lock.get('sha256'), draft_sha256=lock.get('draft_sha256'),
+                  file_sha256=_sha256_file(lf) if lf.exists() else None, amendment_a1=lock.get(A1_KEY)),
+        parts=parts, bases={str(b): dict(kw) for b, kw in kwargs_by_base.items()}, base_words=BASE_WORDS,
+        arm_words=ARM_WORDS, routes=ROUTE_WORDS,
+        reads=dict(n=int(len(variants)), list=f'results/{EXPERIMENT}/read_list.csv', commits=commits,
+                   tables=sorted(p.name for p in res.glob('reads_*.csv'))),
+        window_tables=dict(path=f'data/{WINDOWS_DATA}/window_tables.csv',
+                           sha256=_sha256_file(wt) if wt.exists() else None),
+        regenerate=(f"./venv/bin/python -u -m experiments.{EXPERIMENT} --part read --lane <host>-<n> at the read's "
+                    "queue_commit (variants.csv), under the lock as amended by a1 (results/.../lock.json), after "
+                    "--part plan; --part identity reads Part I, --part score the arms"),
+        written=_now(), host=_host(), **{f'written_{k}': v for k, v in _commits().items()})
+
+
+def part_variants(log=print) -> pd.DataFrame:
+    """The model-output archive's parameters of every saved read (no simulation): variants.csv (`variant_rows` on
+    outputs/<EXPERIMENT>/read/ with the reads tables, the read list and each base's kwargs, E196's `base_kwargs`) and
+    provenance.json (`provenance_record`) in results/<EXPERIMENT>/."""
+    rl, reads = read_list(), reads_table()
+    kw = {b: _E196().base_kwargs(b, WIRINGS) for b in sorted(set(rl['base'].astype(str)))}
+    df = variant_rows(local_dir('read'), reads, rl, kw)
+    _write_csv(df, 'variants.csv')
+    _write_json(results_dir() / 'provenance.json', provenance_record(df, kw))
+    log(f'E204 variants: {len(df)} reads, variants.csv and provenance.json ({_now()})')
+    return df
+
+
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--part', required=True,
-                    choices=('step0', 'lock', 'amend_a1', 'plan', 'list', 'read', 'identity', 'score'))
+                    choices=('step0', 'lock', 'amend_a1', 'plan', 'list', 'read', 'identity', 'score', 'writeup',
+                             'variants'))
     ap.add_argument('--final', action='store_true', help='with --part lock: the final lock from the rulings')
     ap.add_argument('--lane', default=None)
     ap.add_argument('--reverse', action='store_true')
@@ -2709,7 +3075,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         part_read(a.lane, a.reverse, a.reclaim, a.max_rss_gb or None, log=log)
         return
     dict(step0=part_step0, amend_a1=part_amend_a1, plan=part_plan, list=part_list, identity=part_identity,
-         score=part_score)[a.part](log=log)
+         score=part_score, writeup=part_writeup, variants=part_variants)[a.part](log=log)
 
 
 if __name__ == '__main__':

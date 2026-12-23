@@ -1531,3 +1531,207 @@ def test_rulings_keep_the_22_and_hold_part_I_rulings():
     assert pr['provenance'] == M.A1_PROVENANCE
     coded = {x['id']: x['code'] for x in pr['rulings'] if x.get('code')}
     assert set(coded) == {'P3', 'P7', 'P8'} and all(M._is_ancestor(c) for c in coded.values())
+
+
+# ---------------------------------------------------------------------------
+# the write-up's tables and the archive's parameters (saved results and runs only; no simulation)
+
+_FINDEX = dict(pn_bouton=dict(index=1.256, lo=1.168, hi=1.380), kc_claw=dict(index=1.397, lo=1.278, hi=1.517))
+
+
+def _score_rows():
+    """score.csv's rows for arm T and arm L at A1 on both wirings: T past a third at both stages, inside the flies'
+    interval at the boutons on M1; L a third at the boutons, and at the claws on M1 only."""
+    kept = dict(T_A1=dict(pn_bouton=(0.75, 0.70), kc_claw=(0.80, 0.81)),
+                L_A1=dict(pn_bouton=(0.82, 0.81), kc_claw=(0.86, 0.83)))
+    rows = []
+    for k, by in kept.items():
+        for st, ks in by.items():
+            for w, v in zip(M.WIRINGS, ks):
+                rows.append(dict(key=k, route=M.ROUTE_WORDS[M.ARM_ROUTE[k]], wiring=w, stage=st, kept=v,
+                                 index=1.3 if k == 'T_A1' else 0.97, status='read', early=0.4, late=0.4 * v,
+                                 regions_same=True, record=0.32))
+    return pd.DataFrame(rows)
+
+
+def test_third_edge_and_kept_table():
+    assert M.third_edge('pn_bouton') == pytest.approx(0.8928, abs=1e-4)
+    assert M.third_edge('kc_claw') == pytest.approx(0.8350, abs=1e-4)
+    e196 = pd.DataFrame(dict(base=['A1', 'A1_imposed'], imposed=[False, True], wiring=['real', 'real'],
+                             stage=['pn_bouton', 'pn_bouton'], early=[0.33, 0.34], late=[0.316, 0.344],
+                             kept=[0.95, 1.007], index=[1.215, 1.055]))
+    k = M.kept_table(_score_rows(), e196, findex=_FINDEX, classes=dict(T_A1=dict(cls='part'), L_A1=dict(cls='none')))
+    assert len(k) == 8 + 2 and set(k.source) == {M.EXPERIMENT, M.E196_RESULTS}
+    t = k[(k.key == 'T_A1') & (k.stage == 'pn_bouton')].set_index('wiring')
+    gap = 1 - M.DOWNSTREAM['pn_bouton']['late_over_early']
+    assert t.loc['real', 'share'] == pytest.approx(0.25 / gap) and t.loc['real', 'third']
+    assert t.loc['real', 'margin'] == pytest.approx(M.third_edge('pn_bouton') - 0.75)
+    assert not t.loc['real', 'inside'] and t.loc['M1', 'inside'] and t.loc['M1', 'class'] == 'part'
+    assert t.loc['real', 'index_inside'] and t.loc['real', 'index_over_1']
+    c = k[(k.key == 'L_A1') & (k.stage == 'kc_claw')].set_index('wiring')
+    assert not c.loc['real', 'third'] and c.loc['real', 'margin'] < 0 and c.loc['M1', 'third']
+    assert not c.loc['real', 'index_over_1'] and c.loc['real', 'words'] == M.KEY_WORDS['L_A1']
+    e = k[k.source == M.E196_RESULTS].set_index('key')
+    assert set(e.index) == {'E196_A1', 'E196_A1_imposed'} and pd.isna(e.loc['E196_A1', 'class'])
+    assert e.loc['E196_A1', 'route'] == M.E196_ROUTE_WORDS['A1'] and not e.loc['E196_A1', 'third']
+    assert e.loc['E196_A1_imposed', 'share'] < 0
+    # without E196's rows or the flies' index the table still reads
+    k2 = M.kept_table(_score_rows())
+    assert len(k2) == 8 and 'flies_index' not in k2.columns and 'class' not in k2.columns
+
+
+def test_errors_table_counts_cells_beyond_the_spread():
+    rows = []
+    for half, ch in (('fit', -0.02), ('held', 0.03), ('all', 0.005)):
+        for w in M.WIRINGS:
+            for st in M.STAGES:
+                rows.append(dict(key='T_A1', window='late', half=half, wiring=w, stage=st, record=1.0,
+                                 read=1.0 + ch, change=ch))
+    e = M.errors_table(pd.DataFrame(rows)).set_index('stage')
+    b, c = e.loc['pn_bouton'], e.loc['kc_claw']
+    assert b.n_cells == 4 and b.n_nearer == 2 and b.n_further == 2 and b.spread == M.SPREADS['pn_bouton']
+    assert c.n_nearer == 2 and c.n_further == 2
+    assert b.change_min == pytest.approx(-0.02) and b.change_max == pytest.approx(0.03)
+    assert b.change_all_real == pytest.approx(0.005) and b.read_all_M1 == pytest.approx(1.005)
+
+
+def _planted_reads():
+    rl = pd.DataFrame(M.planned_rows())
+    reads = rl[['tag']].assign(rate_on=np.where(rl.window == 'record', 0.0915, 0.11), rate_off=0.2, differ_on=0,
+                               differ_off=0, queue_commit='q', pyolfsysm_commit='p', host='h', lane='h-1', time='t')
+    return rl, reads
+
+
+def test_realism_table_reads_the_rates_and_counts():
+    rl, reads = _planted_reads()
+    r = M.realism_table(reads.iloc[:-1], rl, counts=lambda t: dict(on=7, off=11))
+    assert len(r) == len(rl) - 1 and list(r.tag) == list(rl.sort_values('order').tag)[:len(r)]
+    rec = r[r.window == 'record'].iloc[0]
+    assert rec.rate_on == pytest.approx(M.FLIES_RATE) and rec.rate_on_minus_flies == pytest.approx(0.0)
+    assert rec.ratio == pytest.approx(0.2 / 0.0915) and rec.max_count_on == 7 and rec.max_count_off == 11
+    assert set(r.key) <= {'T_A1', 'L_A1', 'L_F', 'scaling_A1', 'subtraction_A1', 'dose_A1'}
+
+
+def _saved_run(rd, row, line=None, inhadd=1017.3):
+    """A saved read as save_read leaves it: <tag>_run.json with its arm's record, both conditions' spike counts and
+    the ORN input."""
+    tag, arm = row['tag'], row['arm']
+    p = dict(fixed_thr=41.9, wAPLKC_scale=0.83, wKCAPL_scale=4.8e-4, wAPLPN_scale=0.058, wPNAPL_scale=6e-3,
+             wKCKC_scale=85.6)
+    stage = dict(pn_inhsc=598.85, pn_inhadd=inhadd, ln_inhsc=500.0, ln_inhadd=200.0, pn_tanhsc=5.3395)
+    ar = dict(arm=arm, window=row['window'], units='noise', table_sha256=f'tab_{tag}', record_sha256='rec',
+              curve=dict(sha256='curve'), clip=dict(n_clipped=2), past_ends=dict(below=1, above=0))
+    if arm == 'T':
+        ar.update(dendrites=f"window_table('{row['window']}')", dendrites_sha256='den', port_identity=dict(params=stage),
+                  pn_inhadd=inhadd, pn_inhsc=598.85)
+    else:
+        ar.update(line=line, a=0.8329 if line != 'neutral' else 1.0, b=0.4956 if line != 'neutral' else 0.0,
+                  stage=dict(port=dict(params=stage)))
+    info = dict(model=row['base'], reading='read', experiment=M.EXPERIMENT, tag=tag, arm=arm, part=row['part'],
+                line=line, wiring=row['wiring'], panel='megamat', window=row['window'], route=row['route'], params=p,
+                params_off=dict(p, wAPLKC_scale=0.0, wAPLPN_scale=0.0), start_run=f"{row['base']}_start",
+                host='h', lane='h-1', time='t', hold='none', arm_record=ar, lock_sha256='lock')
+    (rd / f'{tag}_run.json').write_text(json.dumps(info))
+    for c, n in (('on', 7), ('acute_off', 11)):
+        pd.DataFrame(np.arange(6).reshape(3, 2) % n * (n // 7), columns=['2h', 'IaA']).to_parquet(
+            rd / f'{tag}_{c}_spike_counts.parquet')
+    pd.DataFrame(np.ones((2, 2)), index=['DL5', 'VA2'], columns=['2h', 'IaA']).to_parquet(rd / f'{tag}_orn.parquet')
+
+
+def test_variant_rows_one_per_saved_read(tmp_path):
+    rd = tmp_path / 'read'
+    rd.mkdir()
+    rl, reads = _planted_reads()
+    keep = ['T_A1_record_megamat_real', 'T_A1_early_megamat_real', 'L_A1_late_megamat_M1', 'L_F_record_megamat_real']
+    rl = rl[rl.tag.isin(keep)]
+    for _, row in rl.iterrows():
+        _saved_run(rd, row, line=row['line'] if isinstance(row['line'], str) else None)
+    kw = dict(A1=dict(pn_inhadd=1017.3, pn_inhsc=598.85), F={})
+    v = M.variant_rows(rd, reads, rl, kw).set_index('tag')
+    assert len(v) == 4 and set(v.variant) == set(v.index)
+    t = v.loc['T_A1_early_megamat_real']
+    assert t.arm == 'T' and t.route == 'e142' and t.window == 'early' and t.kind == 'read' and t.step == '1'
+    assert t.fixed_thr == 41.9 and t.off_wAPLKC_scale == 0.0 and t.pn_inhadd == 1017.3 and t.ln_inhsc == 500.0
+    assert t.record_tag == 'T_A1_record_megamat_real' and t.dendrites == "window_table('early')"
+    assert "early window's dendrite table" in t.input and "E142's saved run" in t.input
+    assert t.max_count_on == 5 and t.max_count_off == 5 and t.clip_n_clipped == 2 and t.curve_sha256 == 'curve'
+    assert pd.isna(t.line_a) and t.route_words == M.ROUTE_WORDS['e142'] and t.queue_commit == 'q'
+    ll = v.loc['L_A1_late_megamat_M1']
+    assert ll.line == 'line' and ll.line_a == 0.8329 and ll.line_b == 0.4956 and 'a 0.8329, b 0.4956' in ll.input
+    assert ll.record_tag == 'L_A1_record_megamat_M1' and "arm L" in ll.kind_words
+    f = v.loc['L_F_record_megamat_real']
+    assert f.base == 'F' and f.line == 'neutral' and 'the neutral line (a 1, b 0)' in f.input and f.kind == 'identity'
+    # a stage whose normalization is not its base's is refused
+    _saved_run(rd, rl.set_index('tag').loc['T_A1_record_megamat_real'].to_dict() | dict(tag='T_A1_record_megamat_real'),
+               inhadd=31.4)
+    with pytest.raises(ValueError, match='pn_inhadd'):
+        M.variant_rows(rd, reads, rl, kw)
+    # a saved run with no row in the reads or the list is refused
+    _saved_run(rd, rl.set_index('tag').loc['T_A1_record_megamat_real'].to_dict() | dict(tag='T_A1_record_megamat_real'))
+    _saved_run(rd, dict(tag='T_A1_late_megamat_M1', arm='T', base='A1', part='1', wiring='M1', window='late',
+                        route='e142'))
+    with pytest.raises(ValueError, match='no row'):
+        M.variant_rows(rd, reads, rl, kw)
+
+
+def test_part_writeup_and_part_variants(tmp_path, monkeypatch):
+    res, loc, e196, e179 = (tmp_path / d for d in ('res', 'local', 'e196', 'e179'))
+    for d in (res, loc / 'read', e196, e179):
+        d.mkdir(parents=True)
+    monkeypatch.setitem(M.DIRS, 'results', res)
+    monkeypatch.setitem(M.DIRS, 'local', loc)
+    monkeypatch.setitem(M.DIRS, M.E196_RESULTS, e196)
+    monkeypatch.setitem(M.DIRS, M.E179_RESULTS, e179)
+    monkeypatch.setitem(M.DIRS, 'windows', tmp_path / 'window_tables.csv')
+    monkeypatch.setattr(M, '_commits', lambda: dict(queue_commit='x', queue_dirty=False))
+    rl, reads = _planted_reads()
+    rl = rl[rl.arm.isin(['T', 'L'])]
+    reads = reads[reads.tag.isin(rl.tag)]
+    for _, row in rl.iterrows():
+        _saved_run(loc / 'read', row, line=row['line'] if isinstance(row['line'], str) else None)
+    rl.to_csv(res / 'read_list.csv', index=False)
+    reads.to_csv(res / 'reads_h_h-1.csv', index=False)
+    _score_rows().to_csv(res / 'score.csv', index=False)
+    pd.DataFrame(dict(base=['A1'], imposed=[False], wiring=['real'], stage=['pn_bouton'], early=[0.33],
+                      late=[0.316], kept=[0.95], index=[1.215])).to_csv(e196 / 'step2.csv', index=False)
+    (e179 / 'flies_index.json').write_text(json.dumps(dict(stages={s: dict(v) for s, v in _FINDEX.items()})))
+    pd.DataFrame([dict(key='T_A1', window='late', half=h, wiring=w, stage=st, record=1.0, read=0.98, change=-0.02)
+                  for h in ('all', 'fit', 'held') for w in M.WIRINGS for st in M.STAGES]).to_csv(
+        res / 'window_errors.csv', index=False)
+    cl = dict(complete=False, classes=dict(T_A1=dict(cls='part'), L_A1=dict(cls='boutons_alone')))
+    M._write_json(res / 'classes.json', cl)
+    with pytest.raises(RuntimeError, match='not complete'):
+        M.part_writeup(log=lambda m: None)
+    cl.update(complete=True, outcome=dict(letter='b', beside=['d']), letter_text='(b) under amendment a1',
+              as_locked_words=M.A1_AS_LOCKED_WORDS, e205_gate='met under amendment a1', e205_gate_as_locked='not met',
+              lock_file_sha256='file')
+    M._write_json(res / 'classes.json', cl)
+    M._write_json(res / 'identity.json', dict(ok=True, ok_as_locked=False, amendment='a1',
+                                              as_locked=dict(T=dict(real=dict(stages=dict(pn_bouton=dict(ours=0.349))))),
+                                              T=dict(real=dict(route=dict(differ=dict(on=0, off=0))))))
+    rec = M.part_writeup(log=lambda m: None)
+    for f in ('writeup_kept.csv', 'writeup_realism.csv', 'writeup_errors.csv', 'writeup.json'):
+        assert (res / f).exists()
+    assert rec['letter']['letter_text'] == '(b) under amendment a1' and rec['letter']['e205_gate_as_locked'] == 'not met'
+    assert rec['arms']['T_A1']['stages']['pn_bouton']['kept'] == [0.70, 0.75]
+    assert rec['arms']['T_A1']['cls'] == 'part' and rec['arms']['E196_A1']['source'] == M.E196_RESULTS
+    assert rec['e196_base_reads_kept'] == [0.95, 0.95] and rec['lock_sha256'] == 'file'
+    assert rec['somata_rate_on']['T_A1']['record'] == [M.FLIES_RATE, M.FLIES_RATE]
+    assert rec['window_errors']['T_A1']['late']['pn_bouton']['nearer'] == 4
+    assert rec['part_i']['as_locked']['real']['pn_bouton']['ours'] == 0.349 and rec['commits']['queue_dirty'] is False
+    # the archive's parameters: no simulation, the bases' kwargs by name (E196's base_kwargs, planted)
+    E196 = M._E196()
+    monkeypatch.setattr(E196, 'base_kwargs', lambda b, w=None: dict(A1=dict(pn_inhadd=1017.3, pn_inhsc=598.85),
+                                                                    F={})[b])
+    M._write_json(res / M.LOCK_NAME, dict(status='locked', sha256='s', draft_sha256='d', amendment_a1=dict(id='a1')))
+    M._write_json(res / M.IDENTITY_AS_LOCKED, dict(ok=False, host='h', time='19:46', lock_sha256='s'))
+    pd.DataFrame(dict(fly=['a'])).to_csv(tmp_path / 'window_tables.csv', index=False)
+    df = M.part_variants(log=lambda m: None)
+    assert len(pd.read_csv(res / 'variants.csv')) == len(df) == len(rl)
+    prov = json.loads((res / 'provenance.json').read_text())
+    assert prov['bases'] == dict(A1=dict(pn_inhadd=1017.3, pn_inhsc=598.85), F={})
+    assert prov['lock']['sha256'] == 's' and prov['lock']['amendment_a1'] == dict(id='a1') and prov['reads']['n'] == 18
+    assert prov['lock']['file_sha256'] == M._sha256_file(res / M.LOCK_NAME)
+    assert prov['parts'][M.IDENTITY_AS_LOCKED]['time'] == '19:46' and 'writeup.json' in prov['parts']
+    assert prov['window_tables']['sha256'] == M._sha256_file(tmp_path / 'window_tables.csv')
+    assert prov['rulings'] == ['notes/E204_rulings.md', M.A1_NOTE]

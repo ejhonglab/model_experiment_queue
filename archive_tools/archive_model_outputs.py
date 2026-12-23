@@ -164,7 +164,10 @@ PARAM_COLS = ['tag', 'variant', 'base', 'config', 'kind', 'point', 'part', 'seed
     'ln_inhsc', 'ln_inhadd', 'pn_tanhsc', 'pn_terms',
     # E196's variants.csv: the window whose measured input a read was given (record, early or late), whether it is
     # E142's imposed arm, and that arm's dendrite table and the sha256 of its table of PN rates
-    'window', 'imposed', 'dendrites', 'table_sha256']
+    'window', 'imposed', 'dendrites', 'table_sha256',
+    # E204's variants.csv: arm L's line (its name and late = a x early - b), the read the arm's windows are read
+    # against, the dendrite tables' unit and the sha256 of the read's curve, dendrite table and record
+    'line', 'line_a', 'line_b', 'record_tag', 'units', 'curve_sha256', 'dendrites_sha256', 'record_sha256']
 # each name once: a name listed twice made a table's column twice in params.csv (E164's prepass_thr_factor and
 # prepass_fixed_thr, E195's pn_claw_to_apl, read back as '<name>.1')
 PARAM_COLS = list(dict.fromkeys(PARAM_COLS))
@@ -307,6 +310,9 @@ PARAMS_TABLES = {
     # E196: one row per read of step 2 (`--part variants`: read/); its reads_*.csv, step2.csv and writeup_*.csv are
     # the reads' records and readings, its windows_*.csv and inventory_*.csv the recordings'
     'E196_input_pulse_windows': ('variants.csv',),
+    # E204: one row per read (`--part variants`: read/); its reads_*.csv, score.csv, window_errors.csv, placement.csv
+    # and writeup_*.csv are the reads' records and readings
+    'E204_dendrite_fall_levels': ('variants.csv',),
 }
 
 # experiments whose archive holds no KC matrices, or other files the README's general text does not describe: a
@@ -326,6 +332,15 @@ README_NOTES = {
         'from data/megamat_orn_pn_windows/window_tables.csv (step 1\'s tables from Tom\'s ORN and PN-dendrite '
         'recordings); no trace is copied here, and the recordings\' timing caches are left out. params.csv has one row '
         'per read, every parameter as an absolute value with APL on and off.'),
+    'E204_dendrite_fall_levels': (
+        'The 32 reads in read/ (tag <arm>_<base>_<window>_megamat_<wiring>; the arm T (the dendrite tables), L (the '
+        'fitted line) or the shapes scaling, subtraction and dose; the base A1 (the fitted model) or F (the unrefitted '
+        'family); the window record, early, late, or route for amendment a1\'s two route reads; the wiring real or '
+        'M1), in E134\'s step-3 layout with <tag>_orn.parquet (the megamat ORN input of record, the same for every '
+        'read) and <tag>_pn_table.parquet (the PN rates given by pn_rates). The dendrite tables were made from '
+        'data/megamat_orn_pn_windows/window_tables.csv (E196\'s); no trace is copied here. The shapes are read '
+        'against arm L\'s record read at A1. params.csv has one row per read, every parameter as an absolute value '
+        'with APL on and off, with the PN stage\'s global parameters and arm L\'s line.'),
 }
 
 # experiments whose step folders repeat their files' names: per folder pattern (fnmatch on the file's folder under

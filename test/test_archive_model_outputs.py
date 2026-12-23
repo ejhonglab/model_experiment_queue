@@ -313,3 +313,40 @@ def test_e196_archive_keeps_the_window_columns_and_leaves_the_timing_out(tmp_pat
     assert list(p['imposed']) == [False, True] and list(p['table_sha256']) == ['', 'abc']
     assert 'host' not in p.columns
     assert "E142's imposed arm" in (arch / name / 'README.md').read_text()
+
+
+def test_e204_archive_keeps_the_line_and_route_columns(tmp_path, monkeypatch):
+    """E204's reads are copied with their ORN inputs and PN tables, and params.csv comes from variants.csv alone (its
+    score.csv, window_errors.csv, placement.csv and writeup tables are readings), with arm L's line, the route, the
+    read the windows are read against and the curve's sha256; the reads' records (host, lane) are left out."""
+    name = 'E204_dendrite_fall_levels'
+    here, shared = tmp_path / 'repo', tmp_path / 'shared'
+    src, res = here / 'outputs' / name, shared / 'results' / name
+    arch = shared / 'data' / 'model_outputs'
+    monkeypatch.setattr(H, 'HERE', here)
+    monkeypatch.setattr(H, 'shared_dir', lambda: shared)
+    monkeypatch.setattr(H, 'results_dir', lambda e: shared / 'results' / e)
+    monkeypatch.setattr(A, 'ARCHIVE', arch)
+    s = pd.DataFrame(np.ones((3, 2)), columns=['a', 'b'])
+    for f in ('read/T_A1_early_megamat_real_on_spike_counts', 'read/T_A1_early_megamat_real_orn',
+              'read/L_A1_late_megamat_M1_on_spike_counts', 'read/L_A1_late_megamat_M1_pn_table'):
+        p = src / f'{f}.parquet'
+        p.parent.mkdir(parents=True, exist_ok=True)
+        s.to_parquet(p)
+    res.mkdir(parents=True)
+    pd.DataFrame(dict(tag=['T_A1_early_megamat_real', 'L_A1_late_megamat_M1'], base=['A1', 'A1'], arm=['T', 'L'],
+                      line=['', 'line'], line_a=[np.nan, 0.8329], line_b=[np.nan, 0.4956], window=['early', 'late'],
+                      route=['e142', 'read'], record_tag=['T_A1_record_megamat_real', 'L_A1_record_megamat_M1'],
+                      curve_sha256=['c', 'c'], fixed_thr=[41.9, 57.5], pn_inhadd=[1017.3, 1017.3],
+                      host=['hal', 'hal'], lane=['hal-1', 'hal-2'])).to_csv(res / 'variants.csv', index=False)
+    pd.DataFrame(dict(key=['T_A1'], kept=[0.747])).to_csv(res / 'score.csv', index=False)
+    pd.DataFrame(dict(key=['T_A1'], share=[0.79])).to_csv(res / 'writeup_kept_summary.csv', index=False)
+    r = A.archive_experiment(name, 'host')
+    assert (arch / name / 'read' / 'L_A1_late_megamat_M1_pn_table.parquet').exists() and r['n_variants'] == 2
+    p = pd.read_csv(arch / name / 'params.csv', keep_default_na=False)
+    assert list(p['tag']) == ['T_A1_early_megamat_real', 'L_A1_late_megamat_M1']
+    assert set(p['source_table']) == {'variants.csv'} and list(p['route']) == ['e142', 'read']
+    assert list(p['line']) == ['', 'line'] and list(p['record_tag'])[1] == 'L_A1_record_megamat_M1'
+    assert float(p['line_a'].iloc[1]) == 0.8329 and list(p['curve_sha256']) == ['c', 'c']
+    assert 'host' not in p.columns and 'lane' not in p.columns
+    assert 'amendment a1' in (arch / name / 'README.md').read_text()
