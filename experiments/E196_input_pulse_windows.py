@@ -27,7 +27,7 @@ I. the identity (`part_identity`): the lab's own response window on the traces a
    table by the lab's own path from a1's read pairs (`window_input`, `lab_path`), read in the unrefitted family and
    the fitted model at their saved megamat factors with no new hold, on the hemibrain's wiring and M1 at the
    half-second pulse (E195's read path); E142's imposed arm on the dendrites' window tables
-   (`window_dendrite_table`; a lead) if the dendrites fall and the ORN terminals do not.
+   (`window_dendrite_table`, `run_imposed`; a lead) if the dendrites fall and the ORN terminals do not.
 
 Amendment a1 (hal, 2026-12-21 11:59; planned by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-21 11:42;
 the rulings in the shared directory's notes/E196_rulings.md): under the entry's own stop rule the entry ends at (z)
@@ -36,8 +36,13 @@ with windows by time after the valve's rise, early 0.5 <= t < 1.25 s and late fr
 the valve's fall, read on the pairs with both on two or more repeats.
 
 Every part past step 0 reads response values, and refuses to run (`require_traces_allowed`) until the committed lock
-is final and records Tom's word that the queue may read his megamat ORN and PN-dendrite traces. E142's imposed arm's
-run raises NotImplementedError until step 1 opens it.
+is final and records Tom's word that the queue may read his megamat ORN and PN-dendrite traces.
+
+E142's imposed arm (`run_imposed`; step 1's letter (a) of 2026-12-22 16:55 opened it, classes.json's `follows`): E142's
+main arm on A1's own PN stage (megamat_a1stage_imposed_<wiring>) at that saved run's parameters with no new hold, its
+dendrite table the record's (E135's `dendrite_means`, E142's own: the identity row, which must return E142's saved run
+exactly) or a window's (`imposed_dendrites`), ranked onto A1's PN rates as E142 ranks it. Its class is a lead beside in
+`part_step2` and gives no (e) alone (the rulings' imposed).
 
 Parts (CLI `--part`): inventory; lock (the draft; --final, the final lock under a1); allow_traces --words --when
 (records Tom's word in the final lock); identity; windows; planted; score; plan; list; read --lane <host>-<n>;
@@ -2144,6 +2149,10 @@ BASE_WORDS: Dict[str, str] = {'F': 'the unrefitted family (E171\'s base F)',
 STEP2_WIRINGS: Tuple[str, ...] = ('real', 'M1')  # the hemibrain's wiring and M1 (Tom, 2026-12-20 10:11)
 INPUTS: Tuple[str, ...] = ('record', 'early', 'late')
 IMPOSED_BASE = 'A1'
+IMPOSED_KEY = 'A1_imposed'                      # the imposed arm's key in step 2's readings and step2.json
+E142_ARM = 'a1stage_imposed'                    # E142's amended main arm: the dendrites imposed on A1's own PN stage
+IMPOSED_LEAD = ("E142's arm on the windows' dendrite tables, ranked onto A1's own PN rates: a lead beside, which gives "
+                "no (e) alone (the rulings' imposed: 59 of the dendrites' 493 pairs are read in no fly and 127 in one)")
 READ_CAP = 24
 EXIT_RESTART = 75
 DEFAULT_MAX_RSS_GB = 16.0
@@ -2299,6 +2308,185 @@ def dendrite_table(wt: pd.DataFrame, window: str) -> pd.DataFrame:
     return out
 
 
+def _E142():
+    from experiments import E142_imposed_calyx_runs as E142
+    return E142
+
+
+def e142_arm():
+    """E142's amended main arm on megamat (E142_ARM in its AMENDED_ARMS: the recorded dendrites imposed on A1's own PN
+    stage, A1's classed point whole). RuntimeError unless there is exactly one, on A1's PN stage, built as E135's
+    'imposed' table."""
+    E142 = _E142()
+    arms = [a for a in E142.AMENDED_ARMS if a.panel == PANEL and a.name == E142_ARM]
+    if len(arms) != 1 or arms[0].pn_stage != 'A1' or arms[0].table != 'imposed':
+        raise RuntimeError(f"E142's {E142_ARM} on {PANEL} is not one A1-stage 'imposed' arm: {arms}")
+    return arms[0]
+
+
+def e142_saved(wiring: str):
+    """E142's saved run of its main arm on megamat on `wiring` (megamat_a1stage_imposed_<wiring>, held as A1's reads
+    were on 2026-11-26), from E142's step-1 folders (outputs/E142_dendrite_bouton_step/step1/, then the archive's
+    data/model_outputs/E142_dendrite_bouton_step/step1/). FileNotFoundError if it is in neither."""
+    from kcq import stage_readings as R
+    E142 = _E142()
+    return R.load_step3_run(E142.tag_of(e142_arm(), wiring), dirs=E142.step1_dirs())
+
+
+def e142_saved_table(tag: str) -> pd.DataFrame:
+    """E142's saved table of PN rates of a run (<tag>_pn_table.parquet in its step-1 folders: the clipped table, the
+    stage's labels, 'preset' reading). FileNotFoundError if absent."""
+    E142 = _E142()
+    for d in E142.step1_dirs():
+        p = Path(d) / f'{tag}_pn_table.parquet'
+        if p.exists():
+            return pd.read_parquet(p)
+    raise FileNotFoundError(f'{tag}_pn_table.parquet not in {[str(d) for d in E142.step1_dirs()]}')
+
+
+def table_differ(a: pd.DataFrame, b: pd.DataFrame) -> int:
+    """How many entries of two tables of PN rates differ (labels compared as strings, `b` put in `a`'s order; NaN equal
+    to NaN), -1 where their labels differ."""
+    a = a.copy()
+    b = b.copy()
+    for t in (a, b):
+        t.index = [str(i) for i in t.index]
+        t.columns = [str(c) for c in t.columns]
+    if set(a.index) != set(b.index) or set(a.columns) != set(b.columns) or a.shape != b.shape:
+        return -1
+    x = a.to_numpy(dtype=float)
+    y = b.loc[list(a.index), list(a.columns)].to_numpy(dtype=float)
+    return int((~((x == y) | (np.isnan(x) & np.isnan(y)))).sum())
+
+
+def imposed_dendrites(window: str, lock: Optional[Mapping] = None, wt: Optional[pd.DataFrame] = None) -> pd.DataFrame:
+    """The dendrite table the imposed arm ranks onto A1's own PN rates, in E135's `dendrite_means` layout (E135's 28
+    shared glomeruli, its lock's, x megamat's 17 odors, E135's MEGAMAT_ODORS): 'record' E135's `dendrite_means` in its
+    fit units (the flies' mean of the loader's dendrite table in trial-noise units, E142's own table: the identity
+    row's); 'early' or 'late' the window's (`window_dendrite_table`, the rulings' imposed: the read pairs' flies' mean
+    in single-sample noise units, the record's lab-window value in that unit where no fly reads a pair), or
+    `dendrite_table`'s on window tables `wt` (no gate; for tests). RuntimeError where an entry is missing: E135's rank
+    for rank needs every entry."""
+    E135 = _E142()._e135()
+    gl = [str(g) for g in E135.read_lock()['glomeruli']]
+    if window == 'record':
+        return E135.dendrite_means(E135.FIT_UNITS, gl)
+    if window not in ('early', 'late'):
+        raise ValueError(f'{window=}')
+    t = window_dendrite_table(window, lock) if wt is None else dendrite_table(wt, window)
+    t = t.copy()
+    t.index = [str(i) for i in t.index]
+    t.columns = [str(c) for c in t.columns]
+    out = t.reindex(index=gl, columns=list(E135.MEGAMAT_ODORS)).astype(float)
+    miss = [(g, o) for g in out.index for o in out.columns if not np.isfinite(out.loc[g, o])]
+    if miss:
+        raise RuntimeError(f"the {window} window's dendrite table lacks {len(miss)} of E135's entries: {miss[:5]}")
+    return out
+
+
+def imposed_kws(wiring: str, point: Mapping, extra: Mapping) -> dict:
+    """A1's model kwargs at a point (`point`: E142's a1_point, coordinates 'z' and normalization 'pn_kws'), assembled as
+    E136's `hold_at` assembles them for E142's A1-stage arms (E136's `arm_kws` of A1, then `a1_kws` at the point's
+    coordinates, then `extra`, route 1's pn_rates, last), under E142's measure. RuntimeError unless the kwargs carry the
+    point's normalization exactly and pn_rates (E142's `run_point1` check)."""
+    from experiments import E136_stage_population_fit as F
+    E142 = _E142()
+    old = F.MEASURE
+    F.set_measure(E142.E136_MEASURE)
+    try:
+        kws = dict(F.arm_kws(IMPOSED_BASE))
+        kws.update(F.a1_kws(wiring, PANEL, None, dict(point['z'])))
+    finally:
+        F.set_measure(old)
+    kws.update(dict(extra))
+    off = {k: kws.get(k) for k in point['pn_kws'] if float(kws.get(k, np.nan)) != float(point['pn_kws'][k])}
+    if off or 'pn_rates' not in kws:
+        raise RuntimeError(f"A1's kwargs are not the point's normalization with the table: {off}")
+    return kws
+
+
+def _same_point(a: Mapping, b: Mapping) -> bool:
+    """Whether two of E142's a1_point records have the same coordinates and normalization (to 1e-12, relative)."""
+    def same(x: Mapping, y: Mapping) -> bool:
+        return set(x) == set(y) and all(np.isclose(float(x[k]), float(y[k]), rtol=1e-12, atol=0.0) for k in x)
+    return same(a['z'], b['z']) and same(a['pn_kws'], b['pn_kws'])
+
+
+def run_imposed(row: Mapping, lock: Optional[Mapping] = None) -> dict:
+    """A step-2 row of E142's imposed arm (the lock's 'imposed', the rulings' imposed; a lead): E142's main arm on A1's
+    own PN stage (`e142_arm`) on the row's wiring at the parameters of E142's saved run there (`e142_saved`: its params
+    and params_off, APL on and off; no new hold), on the megamat input of record, its PN stage given the row's dendrite
+    table (`imposed_dendrites`: 'record' E135's, 'early' or 'late' the window's) by E142's path (E142's `point_table`
+    with the row's dendrites: E135's `arm_table` 'imposed', rank for rank onto A1's own PN rates on the 28 glomeruli,
+    clipped; route 1's pn_rates, `arm_input` and `input_columns`; A1's normalization, `imposed_kws`), built and run with
+    every stage (E135's `_build` and `_run`, E134's `build_point` and `run_stages`), its PN rates checked against the
+    table (E135's `run_pn_check`, strict, and `imposed_run_check`). A1's point is E142's saved run's (RuntimeError where
+    E136's classed point of A1, `a1_point`, has moved since). Simulates: refused before the lock allows the traces.
+
+    The identity row (window 'record') must return E142's saved run megamat_a1stage_imposed_<wiring> exactly: its table
+    equal entry for entry to E142's saved <tag>_pn_table.parquet (checked before any simulation), and both conditions'
+    spike counts and responses equal to the saved run's (E142's `_n_differ`, 0 entries); RuntimeError otherwise. A
+    window row's table and run differ from E142's by the window's arrangement alone: the table holds A1's own PN rates
+    rank for rank in the window's arrangement, so a fall common to every pair of a window does not enter the model, only
+    the change of arrangement between the windows (E142's rule, kept)."""
+    from experiments.E77_input_screen import frame_sha256
+    from experiments import E195_apl_drive_stages as E195
+    require_traces_allowed(lock)
+    E142 = _E142()
+    E135 = E142._e135()
+    t0 = time.time()
+    base, wiring, window = str(row['base']), str(row['wiring']), str(row['window'])
+    if base != IMPOSED_BASE:
+        raise ValueError(f"the imposed arm is {IMPOSED_BASE}'s, not {base}'s")
+    arm = e142_arm()
+    # the saved run and table (parquet) are read before the dendrite tables: an ad-hoc check that read E135's
+    # dendrite means first and a parquet file after hung in a futex wait before opening the file (2026-12-22)
+    saved = e142_saved(wiring)
+    info = dict(saved.info or {})
+    pt = dict(info['a1_point'])
+    if not _same_point(pt, E142.a1_point()):
+        raise RuntimeError(f"A1's classed point is no longer the one of E142's {saved.tag}: {pt['z']}")
+    saved_table = e142_saved_table(saved.tag)
+    ctx = E142.Step1(f'E196-{_host()}', a1=dict(info['a1']), identity=False, a1pt=pt)
+    stage, srec = ctx.stage(arm.panel, wiring, arm.pn_stage)
+    den = imposed_dendrites(window, lock)
+    table, set_gl, trec = E135.arm_table(E135.Arm(arm.panel, arm.table), stage, den, ctx.glomeruli,
+                                         seed=E135.arm_seed(wiring))
+    tdiff = table_differ(table, saved_table)
+    if window == 'record' and tdiff != 0:
+        raise RuntimeError(f"{row['tag']}: the record's dendrite table does not rebuild E142's table of {saved.tag} "
+                           f"({tdiff} entries differ)")
+    set_od = list(trec['set_odors'])
+    kw, _ = E135.arm_input(stage, table, set_gl, 1, set_odors=set_od)
+    orn = E135.panel_orn(arm.panel)
+    kws = imposed_kws(wiring, pt, dict(pn_rates=E135.input_columns(kw['extra_kws']['pn_rates'], orn)))
+    params = {k: float(v) for k, v in info['params'].items()}
+    params_off = {k: float(v) for k, v in info['params_off'].items()}
+    built = E135._build(arm.panel, wiring, params, None, kws)
+    out = E135._run(arm.panel, wiring, built, params, params_off)
+    pn = E135.run_pn_check(built, stage, table, set_gl, set_od, tol=E135.ROUTE1_TOL_HZ, strict=True)
+    imp = E135.imposed_run_check(table, E135.e134_pn_rates(out['on']), set_gl, set_od)
+    differ = {}
+    for c in ('on', 'off'):
+        d = [E142._n_differ(out[c][k], saved.conditions[c][k]) for k in ('spike_counts', 'responses')]
+        differ[c] = -1 if min(d) < 0 else int(sum(d))
+    if row['kind'] == 'identity' and any(differ.values()):
+        raise RuntimeError(f"{row['tag']}: the record's dendrite table at E142's saved parameters differs from "
+                           f"{saved.tag} {differ}")
+    clip = trec.get('clip', {})
+    rec = dict(e142_run=saved.tag, window=window,
+               dendrites=("E135's dendrite_means (the record)" if window == 'record' else
+                          f"window_dendrite_table('{window}')"), dendrites_sha256=frame_sha256(den),
+               table_sha256=frame_sha256(table), e142_table_sha256=info.get('table_sha256'),
+               table_differ_from_e142=tdiff, set_glomeruli=list(set_gl), set_odors=set_od,
+               n_mapped=trec.get('n_mapped'), clip_n_set=clip.get('n_set'), clip_n_clipped=clip.get('n_clipped'),
+               clip_named=clip.get('named'), pn_check=pn, imposed_check=imp, a1_point=pt,
+               pn_inhadd=srec.get('pn_inhadd'), pn_inhsc=srec.get('pn_inhsc'), port_identity=srec.get('port'))
+    return dict(out=out, built=built, params=params, params_off=params_off, start_run=saved, differ_from_start=differ,
+                table=table, imposed=rec, seconds=round(time.time() - t0, 1),
+                peak_rss_gb=E195.M._e187()._peak_rss_gb())
+
+
 class _PatchedInput:
     """A context in which E134's `build_family` builds megamat on `orn` where it is given no input (E183's build_with,
     through E191's build_context, then builds the window's input with every other part of E195's read path as it is);
@@ -2327,20 +2515,21 @@ class _PatchedInput:
         return False
 
 
-def run_read(row: Mapping, orn: Optional[pd.DataFrame]) -> dict:
+def run_read(row: Mapping, orn: Optional[pd.DataFrame], lock: Optional[Mapping] = None) -> dict:
     """A step-2 read with no new hold (E195's read path, `hold_and_run_drive`, without its hold): the base's start on
     megamat and the wiring (E195's `start_of`), E191's `build_context` under one APL with the base's four unscaled APL
     weights (E183's `base_weights`) on `orn` (None: the input of record), both conditions run at the start's APL-on
     parameters and its APL-off ones (the start run's, else E161's APL_OFF on them) with every stage saved (E134's
     `run_stages`). An identity row (the input of record) must return the start run's responses and spike counts
-    exactly. Simulates: never run before the gate opens."""
+    exactly. A row of E142's imposed arm is `run_imposed`'s (on the input of record: `orn` must be None; `lock` passed
+    on). Simulates: never run before the gate opens."""
     from experiments import E134_population_baseline as B
     from experiments import E195_apl_drive_stages as E195
     M = E195.M
     if bool(row.get('imposed')):
-        raise NotImplementedError("E142's imposed arm: its window tables are `window_dendrite_table`'s, but its run "
-                                  "(A1's PN stage at E142's saved parameters with no new hold) is written when step "
-                                  "1 opens it (the rulings' imposed); its class is a lead and gives no (e) alone")
+        if orn is not None:
+            raise ValueError(f"{row['tag']}: the imposed arm keeps the ORN input of record")
+        return run_imposed(row, lock)
     t0 = time.time()
     base, wiring = str(row['base']), str(row['wiring'])
     with M._family_module():
@@ -2448,28 +2637,40 @@ def part_list(log=print) -> pd.DataFrame:
 
 
 def save_read(row: Mapping, rr: Mapping, lane: str, orn: Optional[pd.DataFrame]) -> dict:
-    """A read's run in read_dirs (E134's step-3 layout, kcq.stage_readings' save_step3_run), its row in
-    reads_<host>_<lane>.csv and its provenance (H.model_provenance) in provenance_read_<host>_<lane>.json."""
+    """A read's run in read_dirs (E134's step-3 layout, kcq.stage_readings' save_step3_run; an imposed row's with its
+    table of PN rates, E135's `save_point`), its row in reads_<host>_<lane>.csv and its provenance
+    (H.model_provenance, and an imposed row's `run_imposed` record) in provenance_read_<host>_<lane>.json."""
     from experiments import E136_stage_population_fit as F
     from kcq import stage_readings as R
     tag = str(row['tag'])
     built = rr['built']
+    imposed = bool(row.get('imposed'))
+    imp = rr.get('imposed') if imposed else None
+    hold = (f"none: the parameters of E142's saved run {rr['start_run'].tag}" if imposed else
+            'none: the base\'s saved megamat parameters')
     info = _jsonable(dict(model=str(row['base']), reading='read', experiment=EXPERIMENT, tag=tag, wiring=row['wiring'],
-                          panel=PANEL, window=row['window'], imposed=bool(row.get('imposed')), params=rr['params'],
+                          panel=PANEL, window=row['window'], imposed=imposed, params=rr['params'],
                           params_off=rr['params_off'], start_run=rr['start_run'].tag, host=_host(), lane=lane,
-                          time=_now(), hold='none: the base\'s saved megamat parameters'))
-    R.save_step3_run(tag, rr['out'], built.meta, built.orn, info, read_dirs())
+                          time=_now(), hold=hold, **({'imposed_arm': imp} if imposed else {})))
+    if imposed:
+        _E142()._e135().save_point(tag, rr['out'], built, info, rr['table'], dirs=read_dirs())
+    else:
+        R.save_step3_run(tag, rr['out'], built.meta, built.orn, info, read_dirs())
     rec = dict(tag=tag, base=row['base'], window=row['window'], wiring=row['wiring'], kind=row['kind'],
-               imposed=bool(row.get('imposed')), **{f'differ_{c}': v for c, v in rr['differ_from_start'].items()},
+               imposed=imposed, **{f'differ_{c}': v for c, v in rr['differ_from_start'].items()},
                **{f'rate_{c}': float((rr['out'][c]['responses'].to_numpy(dtype=float) > 0.5).mean())
                   for c in ('on', 'off')},
                seconds=rr['seconds'], peak_rss_gb=rr['peak_rss_gb'], host=_host(), lane=lane, time=_now(),
-               input_given=orn is not None, **_commits())
+               input_given=orn is not None,
+               **({'table_differ_from_e142': imp['table_differ_from_e142'], 'table_sha256': imp['table_sha256'],
+                   'clip_n_clipped': imp['clip_n_clipped']} if imposed else {}),
+               **_commits())
     F._append_row(results_dir() / f'reads_{_host()}_{lane}.csv', rec)
     pp = results_dir() / f'provenance_read_{_host()}_{lane}.json'
     prov = _read_json(pp) or dict(part='read', lane=lane, script=SCRIPT, points={})
     prov['points'][tag] = dict(params=rr['params'], params_off=rr['params_off'],
-                               model=H.model_provenance(orn_deltas=built.orn))
+                               model=H.model_provenance(orn_deltas=built.orn),
+                               **({'imposed_arm': _jsonable(imp)} if imposed else {}))
     _write_json(pp, prov)
     return rec
 
@@ -2479,7 +2680,8 @@ def part_read(lane: str, reverse: bool = False, reclaim: bool = False,
     """A lane of the read list in its order (E195's pattern: claims by mkdir of results/.../claims/<tag>/, skipping what
     is done or claimed elsewhere; `reverse` from the other end; exit EXIT_RESTART once the memory passes `max_rss_gb`
     after a read). The identities of a base and wiring run before its window reads; a failed identity stops the lane
-    (outcome (z) for step 2). Refused before the lock allows the traces."""
+    (outcome (z) for step 2). An imposed row keeps the ORN input of record (its window enters as its dendrite table,
+    `run_imposed`). Refused before the lock allows the traces."""
     import gc
     import sys
     from experiments import E134_population_baseline as B
@@ -2502,8 +2704,9 @@ def part_read(lane: str, reverse: bool = False, reclaim: bool = False,
             log(f"E196 {row['tag']}: claimed by another process, skipped")
             continue
         try:
-            orn = None if row['window'] == 'record' else window_input(str(row['window']), lock)
-            rr = run_read(row, orn)
+            orn = (None if row['window'] == 'record' or bool(row.get('imposed')) else
+                   window_input(str(row['window']), lock))
+            rr = run_read(row, orn, lock)
             out = save_read(row, rr, lane, orn)
             log(f"E196 {row['tag']}: {out['seconds']:.0f} s, rate on {out['rate_on']:.4f} / off {out['rate_off']:.4f}")
             del rr
@@ -2521,43 +2724,59 @@ def part_read(lane: str, reverse: bool = False, reclaim: bool = False,
 
 def step2_letter(classes: Mapping[str, Mapping]) -> dict:
     """(e) beside (OPEN_POINTS_LOCK 'step2_bases'): where either base's class is 'makes' or 'part', with the bases
-    named; a near-tie named; 'cls' the strongest of the bases' classes. Only BASES' classes count: the imposed arm's is
-    a lead beside and gives no (e) alone (the rulings' imposed)."""
+    named; a near-tie named; 'cls' the strongest of the bases' classes. Only BASES' classes count (any other key, such
+    as IMPOSED_KEY, is left out): the imposed arm's is a lead beside and gives no (e) alone (the rulings' imposed)."""
     order = ('makes', 'part', 'near_tie', 'none')
+    classes = {b: c for b, c in classes.items() if b in BASES}
     cls = min((c['cls'] for c in classes.values()), key=order.index) if classes else 'none'
     return dict(cls=cls, bases={b: c['cls'] for b, c in classes.items()},
                 e=bool(cls in ('makes', 'part')), named=[b for b, c in classes.items() if c['cls'] == cls])
 
 
+def imposed_listed() -> bool:
+    """Whether the read list holds E142's imposed arm (classes.json's follows opened it, `part_plan`)."""
+    rl = read_list()
+    return bool('imposed' in rl and rl['imposed'].astype(str).str.lower().isin(['true', '1']).any())
+
+
 def part_step2(log=print) -> dict:
     """Step 2's reading: per base and wiring, the boutons' and claws' responders kept and form index by E179's
     `model_windows` and `model_index` on `combined_run` of the record, early and late reads; the classes
-    (`step2_class`) and (e) (`step2_letter`); step2.csv and step2.json. Refused before the lock allows the traces."""
+    (`step2_class`) and (e) (`step2_letter`); where the read list holds E142's imposed arm (`imposed_listed`), the same
+    reading of its three reads per wiring (the record's dendrite table, the early and the late window's) and its class
+    beside, under 'imposed' (IMPOSED_KEY in step2.csv): a lead, which gives no (e) alone (the rulings' imposed; its base
+    value 1, the record's table in both windows). step2.csv and step2.json. Refused before the lock allows the
+    traces."""
     from kcq import stage_readings as R
     lock = require_traces_allowed()
     E179 = _E179()
     flies = R.FlyCache()
-    rows, model = [], {b: {} for b in BASES}
+    arms = [(b, b, False) for b in BASES] + ([(IMPOSED_KEY, IMPOSED_BASE, True)] if imposed_listed() else [])
+    rows, model = [], {k: {} for k, _, _ in arms}
     for w in STEP2_WIRINGS:
         wi = E179.WIRINGS.index(w)
-        for b in BASES:
-            runs = {win: R.load_step3_run(read_tag(b, win, w), dirs=read_dirs()) for win in INPUTS}
+        for key, b, imp in arms:
+            runs = {win: R.load_step3_run(read_tag(b, win, w, imp), dirs=read_dirs()) for win in INPUTS}
             run = combined_run(runs['record'], runs['early'], runs['late'])
             for st in DOWNSTREAM:
                 mw = E179.model_windows(run, st, wi, flies)
                 mi = E179.model_index(mw) if mw['regions_same'] else dict(index=np.nan, status='not read')
-                model[b].setdefault(w, {})[st] = dict(kept=float(mw['ratio']), index=float(mi['index']))
-                rows.append(dict(base=b, wiring=w, stage=st, early=mw['rate'][E179.EARLY],
+                model[key].setdefault(w, {})[st] = dict(kept=float(mw['ratio']), index=float(mi['index']))
+                rows.append(dict(base=key, imposed=imp, wiring=w, stage=st, early=mw['rate'][E179.EARLY],
                                  late=mw['rate'][E179.LATE], kept=mw['ratio'], index=mi['index'],
                                  status=mi.get('status'), regions_same=mw['regions_same']))
             del runs, run
     classes = {b: step2_class(model[b]) for b in BASES}
     letter = step2_letter(classes)
+    lead = (dict(step2_class(model[IMPOSED_KEY]), lead=True, gives_e=False, words=IMPOSED_LEAD,
+                 reads=[read_tag(IMPOSED_BASE, win, w, True) for w in STEP2_WIRINGS for win in INPUTS])
+            if IMPOSED_KEY in model else None)
     _write_csv(pd.DataFrame(rows), 'step2.csv')
-    rec = dict(lock_sha256=lock.get('sha256'), classes=classes, e=letter, host=_host(), time=_now(),
+    rec = dict(lock_sha256=lock.get('sha256'), classes=classes, e=letter, imposed=lead, host=_host(), time=_now(),
                commits=_commits())
     _write_json(results_dir() / 'step2.json', rec)
-    log(f"E196 step 2: {letter['bases']} ((e) {'beside' if letter['e'] else 'not'})")
+    log(f"E196 step 2: {letter['bases']} ((e) {'beside' if letter['e'] else 'not'})"
+        + (f"; the imposed arm (a lead, no (e) alone): {lead['cls']}" if lead else ''))
     return rec
 
 

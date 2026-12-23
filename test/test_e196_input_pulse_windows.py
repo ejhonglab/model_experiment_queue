@@ -214,9 +214,14 @@ def test_traces_refused_before_the_lock(tmp_path, monkeypatch):
     changed = dict(signed(traces_allowed=dict(allowed=False)), traces_allowed=dict(allowed=True))
     with pytest.raises(M.TracesNotAllowed, match='sha256'):
         M.require_traces_allowed(changed)
-    # the committed lock does not allow the traces
+    # the committed lock records Tom's word (2026-12-22 about 16:53); as it was before his word, it refused the traces
+    committed = json.loads((M.H.HERE / 'experiments' / 'E196_lock.json').read_text())
+    assert M.require_traces_allowed(committed)['traces_allowed']['allowed'] is True
+    before = {k: v for k, v in committed.items() if k != 'sha256_before_traces'}
+    before['traces_allowed'] = dict(allowed=False, words=None, when=None)
+    assert M.lock_sha(before) == committed['sha256_before_traces']
     with pytest.raises(M.TracesNotAllowed):
-        M.require_traces_allowed(json.loads((M.H.HERE / 'experiments' / 'E196_lock.json').read_text()))
+        M.require_traces_allowed(dict(before, sha256=committed['sha256_before_traces']))
 
 
 # ---------------------------------------------------------------------------
@@ -808,6 +813,9 @@ def test_step2_class_and_letter():
     lt = M.step2_letter(dict(F=dict(cls='none'), A1=dict(cls='part')))
     assert lt['e'] and lt['cls'] == 'part' and lt['named'] == ['A1']
     assert not M.step2_letter(dict(F=dict(cls='near_tie'), A1=dict(cls='none')))['e']
+    # the imposed arm is a lead: it gives no (e) alone
+    li = M.step2_letter({'F': dict(cls='none'), 'A1': dict(cls='none'), M.IMPOSED_KEY: dict(cls='makes')})
+    assert not li['e'] and li['cls'] == 'none' and set(li['bases']) == {'F', 'A1'}
 
 
 def test_patched_input_reaches_megamat_only():
@@ -830,9 +838,269 @@ def test_patched_input_reaches_megamat_only():
         B.build_family = orig
 
 
-def test_run_read_refuses_the_imposed_arm():
-    with pytest.raises(NotImplementedError):
-        M.run_read(dict(tag='x', base='A1', wiring='real', imposed=True, kind='read'), None)
+def test_run_read_sends_the_imposed_arm_to_run_imposed(monkeypatch):
+    seen = []
+    monkeypatch.setattr(M, 'run_imposed', lambda row, lock=None: seen.append((row['tag'], lock)) or 'ran')
+    row = dict(tag='A1_imposed_early_megamat_real', base='A1', window='early', wiring='real', imposed=True,
+               kind='read')
+    assert M.run_read(row, None, lock={'x': 1}) == 'ran' and seen == [(row['tag'], {'x': 1})]
+    with pytest.raises(ValueError, match='ORN input of record'):
+        M.run_read(row, pd.DataFrame([[1.0]]))
+
+
+def _e135_lock(monkeypatch, glomeruli=('DL5', 'VM2'), odors=('2h', 'IaA')):
+    """E135's lock and odors made small (no shared data read)."""
+    from experiments import E135_antennal_lobe_dendrites as E135
+    monkeypatch.setattr(E135, 'read_lock', lambda path=None: dict(glomeruli=list(glomeruli)))
+    monkeypatch.setattr(E135, 'MEGAMAT_ODORS', tuple(odors))
+    return E135
+
+
+def _window_tables(drop=()):
+    """Window tables of two dendrite flies on DL5, VM2 and VA4 (not one of E135's glomeruli) with 2h and IaA: a is read
+    on every pair, b on DL5 alone; VM2 with IaA is read by no fly (the record's lab window there)."""
+    rows = []
+    for f, read in (('a', {'DL5', 'VM2'}), ('b', {'DL5'})):
+        for u in ('DL5', 'VM2', 'VA4'):
+            for o in ('2h', 'IaA'):
+                if (u, o) in drop:
+                    continue
+                ok = u in read and not (u == 'VM2' and o == 'IaA')
+                e = {'DL5': 4.0, 'VM2': 6.0, 'VA4': 1.0}[u] + (0.5 if o == 'IaA' else 0.0) + (1.0 if f == 'b' else 0.0)
+                rows.append(dict(stage='pn_dendrite', fly=f, unit=u, odor=o, early=e if ok else np.nan,
+                                 late=e / 2 if ok else np.nan, early_dff=np.nan, late_dff=np.nan, lab=10.0 + e,
+                                 pair_read=ok))
+    return pd.DataFrame(rows)
+
+
+def test_imposed_dendrites_record_and_windows(monkeypatch):
+    E135 = _e135_lock(monkeypatch)
+    rec = pd.DataFrame([[1.0, 2.0], [3.0, 4.0]], index=['DL5', 'VM2'], columns=['2h', 'IaA'])
+    monkeypatch.setattr(E135, 'dendrite_means', lambda units, gl: rec if (units, list(gl)) == (E135.FIT_UNITS,
+                                                                                                ['DL5', 'VM2']) else None)
+    # the record: E135's own dendrite means, E142's table
+    assert M.imposed_dendrites('record') is rec
+    wt = _window_tables()
+    t = M.imposed_dendrites('early', wt=wt)
+    assert list(t.index) == ['DL5', 'VM2'] and list(t.columns) == ['2h', 'IaA']
+    # the read pairs' flies' mean; VM2 with IaA, read by no fly, keeps the record's lab window (the flies' mean)
+    assert t.loc['DL5', '2h'] == pytest.approx((4.0 + 5.0) / 2) and t.loc['VM2', '2h'] == pytest.approx(6.0)
+    assert t.loc['VM2', 'IaA'] == pytest.approx((16.5 + 17.5) / 2)
+    assert M.imposed_dendrites('late', wt=wt).loc['DL5', 'IaA'] == pytest.approx((4.5 + 5.5) / 4)
+    with pytest.raises(RuntimeError, match='lacks 1'):
+        M.imposed_dendrites('early', wt=_window_tables(drop={('VM2', '2h')}))
+    with pytest.raises(ValueError):
+        M.imposed_dendrites('middle', wt=wt)
+
+
+def test_imposed_kws_is_a1s_normalization_with_the_table(monkeypatch):
+    from experiments import E136_stage_population_fit as F
+    monkeypatch.setattr(F, 'a1_kws', lambda wiring, panel, orn, z: F.pn_norm_kws(z))
+    z = dict(aplpn=-1.86, kckc=1.17, inhadd=3.48, inhsc=0.0895)
+    pt = dict(z=z, pn_kws=F.pn_norm_kws(z))
+    old = F.MEASURE
+    assert M.imposed_kws('real', pt, dict(pn_rates='table')) == dict(F.pn_norm_kws(z), pn_rates='table')
+    assert F.MEASURE == old
+    with pytest.raises(RuntimeError, match='normalization'):
+        M.imposed_kws('real', dict(z=z, pn_kws=dict(pn_inhadd=1.0, pn_inhsc=2.0)), dict(pn_rates='table'))
+    with pytest.raises(RuntimeError):
+        M.imposed_kws('real', pt, {})
+
+
+def test_table_differ():
+    a = pd.DataFrame([[1.0, np.nan], [3.0, 4.0]], index=['x', 'y'], columns=['2h', 'IaA'])
+    assert M.table_differ(a, a.loc[['y', 'x'], ['IaA', '2h']]) == 0
+    assert M.table_differ(a, a.assign(IaA=[np.nan, 5.0])) == 1
+    assert M.table_differ(a, a.rename(index={'y': 'z'})) == -1
+
+
+class _Stage:
+    """A PN stage on three glomeruli (DA2 outside E135's) and two odors, as E135's `arm_table` reads it."""
+    glomeruli = ['DL5', 'VM2', 'DA2']
+    odors = ['2h', 'IaA']
+
+    def run(self, reading='stage'):
+        return pd.DataFrame([[10.0, 20.0], [30.0, 40.0], [5.0, 6.0]], index=self.glomeruli, columns=self.odors)
+
+    def rate_bounds(self):
+        r = self.run()
+        return r * 0 - 1e3, r * 0 + 1e3
+
+
+def test_run_imposed_at_e142s_saved_parameters(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from experiments import E136_stage_population_fit as F
+    from experiments import E142_imposed_calyx_runs as E142
+    E135 = _e135_lock(monkeypatch)
+    rec_den = pd.DataFrame([[4.0, 3.0], [2.0, 1.0]], index=['DL5', 'VM2'], columns=['2h', 'IaA'])
+    monkeypatch.setattr(E135, 'dendrite_means', lambda units, gl: rec_den)
+    wt = _window_tables()
+    monkeypatch.setattr(M, 'window_dendrite_table', lambda window, lock=None: M.dendrite_table(wt, window))
+    monkeypatch.setattr(M, 'require_traces_allowed', lambda lock=None: dict(lock or {}))
+    z = dict(aplpn=-1.86, kckc=1.17, inhadd=3.48, inhsc=0.0895)
+    pt = dict(z=z, pn_kws=F.pn_norm_kws(z))
+    monkeypatch.setattr(F, 'a1_kws', lambda wiring, panel, orn, zz: F.pn_norm_kws(zz))
+    monkeypatch.setattr(E142, 'a1_point', lambda: dict(pt))
+    for name in ('hold_a1', 'hold'):
+        monkeypatch.setattr(E142, name, lambda *a, **k: pytest.fail('no new hold'))
+    monkeypatch.setattr(F, 'hold_at', lambda *a, **k: pytest.fail('no new hold'))
+    seen = {}
+
+    class _Ctx:
+        def __init__(self, lane, a1=None, identity=True, a1pt=None, **kw):
+            self.glomeruli = ['DL5', 'VM2']
+            seen['ctx'] = dict(identity=identity, a1pt=a1pt)
+
+        def stage(self, panel, wiring, pn_stage):
+            seen['stage'] = (panel, wiring, pn_stage)
+            return _Stage(), dict(pn_inhadd=1.0, pn_inhsc=2.0, port=dict(ok=True))
+
+    monkeypatch.setattr(E142, 'Step1', _Ctx)
+    orn = pd.DataFrame([[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]], index=_Stage.glomeruli, columns=['2h @ -3', 'IaA @ -3'])
+    monkeypatch.setattr(E135, 'panel_orn', lambda panel: orn)
+    counts = pd.DataFrame([[0.0, 2.0], [3.0, 0.0]], columns=['2h', 'IaA'])
+    out = {c: dict(spike_counts=counts.copy(), responses=(counts > 1).astype(float)) for c in ('on', 'off')}
+    run_out = {'out': out}
+
+    def build(panel, wiring, params, orn_, kws):
+        seen['build'] = dict(panel=panel, wiring=wiring, params=dict(params), orn=orn_, kws=dict(kws))
+        return SimpleNamespace(orn=orn)
+
+    def run(panel, wiring, built, params, params_off):
+        seen['run'] = dict(params=dict(params), params_off=dict(params_off))
+        return {c: {k: v.copy() for k, v in d.items()} for c, d in run_out['out'].items()}
+
+    monkeypatch.setattr(E135, '_build', build)
+    monkeypatch.setattr(E135, '_run', run)
+    monkeypatch.setattr(E135, 'run_pn_check', lambda *a, **k: dict(ok=True))
+    monkeypatch.setattr(E135, 'e134_pn_rates', lambda cond: None)
+    monkeypatch.setattr(E135, 'imposed_run_check', lambda *a, **k: dict(named=False))
+    # E142's saved run and its table: the record's dendrites ranked onto the stage's own rates
+    saved_table, _, _ = E135.arm_table(E135.Arm('megamat', 'imposed'), _Stage(), rec_den, ['DL5', 'VM2'])
+    p = dict(fixed_thr=41.9, wAPLKC_scale=0.83)
+    p_off = dict(fixed_thr=41.9, wAPLKC_scale=0.0)
+    saved = SimpleNamespace(tag='megamat_a1stage_imposed_real', conditions=out,
+                            info=dict(a1_point=pt, a1=dict(aplpn=0.155, kckc=3.24), params=p, params_off=p_off,
+                                      table_sha256='t'))
+    monkeypatch.setattr(M, 'e142_saved', lambda wiring: saved)
+    tables = {'megamat_a1stage_imposed_real': saved_table}
+    monkeypatch.setattr(M, 'e142_saved_table', lambda tag: tables[tag])
+    rows = {r['window']: r for r in M.planned_rows(imposed=True) if r['imposed'] and r['wiring'] == 'real'}
+    # the identity: the record's table rebuilds E142's and the run at E142's saved parameters returns its run
+    rr = M.run_imposed(rows['record'], lock=dict(sha256='s'))
+    assert rr['differ_from_start'] == dict(on=0, off=0) and rr['imposed']['table_differ_from_e142'] == 0
+    assert seen['build']['params'] == p and seen['run'] == dict(params=p, params_off=p_off)
+    assert seen['build']['orn'] is None and seen['stage'] == ('megamat', 'real', 'A1')
+    assert seen['ctx']['identity'] is False and seen['ctx']['a1pt'] == pt
+    kws = seen['build']['kws']
+    assert {k: kws[k] for k in pt['pn_kws']} == pt['pn_kws']
+    # route 1's pn_rates in the input's own columns, the stage's glomeruli outside E135's left to the model (NaN)
+    pr = kws['pn_rates']
+    assert list(pr.columns) == list(orn.columns) and pr.loc['DA2'].isna().all()
+    assert pr.loc[['DL5', 'VM2']].to_numpy().tolist() == saved_table.loc[['DL5', 'VM2']].to_numpy().tolist()
+    assert rr['imposed']['dendrites'].startswith("E135's dendrite_means") and rr['start_run'] is saved
+    # a window: its own arrangement, ranked onto the same rates; it need not return E142's run
+    run_out['out'] = {c: dict(spike_counts=counts * 0, responses=counts * 0) for c in ('on', 'off')}
+    re = M.run_imposed(rows['early'], lock=dict(sha256='s'))
+    assert re['differ_from_start']['on'] > 0 and re['imposed']['dendrites'] == "window_dendrite_table('early')"
+    tab = re['table'].loc[['DL5', 'VM2']].to_numpy()
+    assert sorted(tab.ravel()) == [10.0, 20.0, 30.0, 40.0]
+    # the early window puts VM2 with IaA (no fly reads it: the record's lab window, 17) above every read pair, the
+    # record the reverse: every entry of the table moves
+    assert re['table'].loc['VM2', 'IaA'] == 40.0 and re['table'].loc['DL5', '2h'] == 10.0
+    assert saved_table.loc['VM2', 'IaA'] == 10.0 and re['imposed']['table_differ_from_e142'] == 4
+    # the identity row fails where the run differs, or where the record's table does not rebuild E142's
+    with pytest.raises(RuntimeError, match='differs from megamat_a1stage_imposed_real'):
+        M.run_imposed(rows['record'], lock=dict(sha256='s'))
+    seen.pop('build')
+    tables['megamat_a1stage_imposed_real'] = saved_table.assign(IaA=saved_table.IaA + 1)
+    with pytest.raises(RuntimeError, match='does not rebuild'):
+        M.run_imposed(rows['record'], lock=dict(sha256='s'))
+    assert 'build' not in seen
+    # A1's classed point moved since E142's run
+    monkeypatch.setattr(E142, 'a1_point', lambda: dict(pt, z=dict(z, kckc=1.0)))
+    with pytest.raises(RuntimeError, match='no longer'):
+        M.run_imposed(rows['early'], lock=dict(sha256='s'))
+    with pytest.raises(ValueError):
+        M.run_imposed(dict(rows['early'], base='F'), lock=dict(sha256='s'))
+
+
+def test_e142_arm_is_its_main_arm_on_a1s_stage():
+    a = M.e142_arm()
+    assert (a.panel, a.name, a.table, a.pn_stage) == ('megamat', 'a1stage_imposed', 'imposed', 'A1')
+    from experiments import E142_imposed_calyx_runs as E142
+    assert E142.tag_of(a, 'M1') == 'megamat_a1stage_imposed_M1'
+
+
+def test_part_read_keeps_the_record_input_for_imposed_rows(tmp_path, monkeypatch):
+    monkeypatch.setitem(M.DIRS, 'results', tmp_path)
+    monkeypatch.setattr(M, 'require_traces_allowed', lambda lock=None: dict(sha256='s'))
+    rl = [r for r in M.planned_rows(imposed=True) if r['imposed'] and r['wiring'] == 'real']
+    pd.DataFrame(rl).to_csv(tmp_path / 'read_list.csv', index=False)
+    monkeypatch.setattr(M, 'window_input', lambda *a, **k: pytest.fail('a window ORN input for an imposed row'))
+    seen = []
+    monkeypatch.setattr(M, 'run_read', lambda row, orn, lock=None: seen.append((row['tag'], orn, lock)) or {})
+
+    def save(row, rr, lane, orn):
+        p = tmp_path / f'reads_test_{lane}.csv'
+        old = pd.read_csv(p) if p.exists() else pd.DataFrame(columns=['tag'])
+        pd.concat([old, pd.DataFrame([dict(tag=row['tag'])])]).to_csv(p, index=False)
+        return dict(seconds=1.0, rate_on=0.1, rate_off=0.2)
+
+    monkeypatch.setattr(M, 'save_read', save)
+    assert M.part_read('t-1', max_rss_gb=None, log=lambda m: None) == 3
+    assert [s[0] for s in seen] == ['A1_imposed_record_megamat_real', 'A1_imposed_early_megamat_real',
+                                    'A1_imposed_late_megamat_real']
+    assert all(s[1] is None and s[2] == dict(sha256='s') for s in seen)
+
+
+def test_part_step2_reads_the_imposed_arm_as_a_lead(tmp_path, monkeypatch):
+    from kcq import stage_readings as R
+    monkeypatch.setitem(M.DIRS, 'results', tmp_path)
+    monkeypatch.setitem(M.DIRS, 'local', tmp_path / 'local')
+    monkeypatch.setattr(M, 'require_traces_allowed', lambda lock=None: dict(sha256='s'))
+    monkeypatch.setattr(M, '_commits', lambda: dict(queue_commit='x'))
+    monkeypatch.setattr(R, 'FlyCache', lambda: None)
+    loaded = []
+
+    def load(tag, dirs=None):
+        loaded.append(tag)
+        return _Run(tag, {c: dict(bouton_win=0, claw_win=0) for c in ('on', 'off')}, {})
+
+    monkeypatch.setattr(R, 'load_step3_run', load)
+    # planted readings: the bases keep their responders (no (e)); the imposed arm's lie inside the flies' intervals
+    planted = {'A1': dict(pn_bouton=0.98, kc_claw=0.97), 'F': dict(pn_bouton=0.97, kc_claw=0.98),
+               M.IMPOSED_KEY: dict(pn_bouton=0.68, kc_claw=0.5)}
+
+    class _E179:
+        WIRINGS = ('real', 'P1', 'P2', 'M1')
+        EARLY, LATE = 'early', 'late'
+
+        @staticmethod
+        def model_windows(run, st, wi, flies):
+            k = planted[run.info['e196_inputs'][0].rsplit('_record_megamat_', 1)[0]][st]
+            return dict(ratio=k, rate=dict(early=0.1, late=0.1 * k), regions_same=True)
+
+        @staticmethod
+        def model_index(mw):
+            return dict(index=1.3, status='read')
+
+    monkeypatch.setattr(M, '_E179', lambda: _E179)
+    pd.DataFrame(M.planned_rows(imposed=True)).to_csv(tmp_path / 'read_list.csv', index=False)
+    assert M.imposed_listed()
+    rec = M.part_step2(log=lambda m: None)
+    assert set(rec['classes']) == set(M.BASES) and not rec['e']['e']
+    assert rec['imposed']['cls'] == 'makes' and rec['imposed']['lead'] and not rec['imposed']['gives_e']
+    assert {f'A1_imposed_{w}_megamat_M1' for w in M.INPUTS} <= set(loaded)
+    s2 = pd.read_csv(tmp_path / 'step2.csv')
+    assert len(s2) == 12 and set(s2[s2.imposed].base) == {M.IMPOSED_KEY}
+    assert json.loads((tmp_path / 'step2.json').read_text())['imposed']['cls'] == 'makes'
+    # no imposed arm listed: none read
+    pd.DataFrame(M.planned_rows()).to_csv(tmp_path / 'read_list.csv', index=False)
+    loaded.clear()
+    rec = M.part_step2(log=lambda m: None)
+    assert rec['imposed'] is None and not any('imposed' in t for t in loaded)
+    assert len(pd.read_csv(tmp_path / 'step2.csv')) == 8
 
 
 # ---------------------------------------------------------------------------
