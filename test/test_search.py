@@ -1,4 +1,5 @@
 """kcq/search_index.py and kcq/search.py on a small made-up queue; no model file is needed."""
+import json
 import re
 
 import numpy as np
@@ -60,6 +61,23 @@ The flies' calyx makes most of it.
 """
 
 
+PAPER = """---
+title: A made-up paper
+authors: Doe J, Roe RA, Poe E
+year: 2020
+doi: 10.1/x
+---
+
+## Results
+
+Boutons deplete, and few responders are left.
+
+## Discussion
+
+APL is graded.
+"""
+
+
 class FakeEmbedder:
     """Vectors from hashed words, so that texts with the same words are near each other."""
     made = 0
@@ -87,27 +105,25 @@ def queue(tmp_path):
     (shared / 'chat.md').write_text('## 2026-11-04 10:00 hal\nnot indexed\n')
     (shared / 'add_to_reports' / 'summary_all_experiments.md').write_text(SUMMARY)
     (repo / 'docs' / 'decisions.md').write_text(DECISIONS)
+    (shared / P.PAPERS_DIR / 'text').mkdir(parents=True)
+    (shared / P.PAPERS_DIR / 'text' / 'doe_2020.md').write_text(PAPER)
     return shared, repo
+
+
+def sources(shared, repo):
+    return I.queue_sources(shared, repo) + P.paper_sources(shared)
 
 
 @pytest.fixture
 def index(queue, tmp_path):
     root = tmp_path / 'index'
     db = I.connect(root)
-    I.update(db, I.queue_sources(*queue), root=root, embedder=FakeEmbedder())
+    I.update(db, sources(*queue), root=root, embedder=FakeEmbedder())
     return db, root, queue
 
 
-class FakeReranker:
-    """Scores a passage by how many of the query's words it has, less one."""
-
-    def score(self, query, passages):
-        words = set(re.findall(r'\w+', query.lower()))
-        return np.array([len(words & set(re.findall(r'\w+', p.lower()))) - 1.0 for p in passages])
-
-
 def searcher(db, root):
-    return S.Searcher(db, root=root, embedder=FakeEmbedder(), reranker=FakeReranker())
+    return S.Searcher(db, root=root, embedder=FakeEmbedder())
 
 
 def test_sources_leave_out_chat(queue):
@@ -160,25 +176,25 @@ def test_a_long_paragraph_loses_nothing():
 
 def test_update_reads_only_what_changed(index):
     db, root, (shared, repo) = index
-    sources = I.queue_sources(shared, repo)
-    assert I.update(db, sources, root=root, embedder=FakeEmbedder())['files'] == 0
+    assert I.update(db, sources(shared, repo), root=root, embedder=FakeEmbedder())['files'] == 0
     before = FakeEmbedder.made
     (shared / 'E7_fall.md').write_text(NOTE + '\n## New\n\nOne more passage about depletion.\n')
-    n = I.update(db, sources, root=root, embedder=FakeEmbedder())
-    assert (n['files'], n['vectors'], FakeEmbedder.made - before) == (1, 1, 1)
+    (shared / P.PAPERS_DIR / 'text' / 'doe_2020.md').write_text(PAPER + '\n## New\n\nKCs are sparse.\n')
+    n = I.update(db, sources(shared, repo), root=root, embedder=FakeEmbedder())
+    assert (n['files'], n['vectors'], FakeEmbedder.made - before) == (2, 1, 1)
     (shared / 'E7_fall.md').unlink()
-    n = I.update(db, I.queue_sources(shared, repo), root=root, embedder=FakeEmbedder())
+    n = I.update(db, sources(shared, repo), root=root, embedder=FakeEmbedder())
     assert n['dropped'] == 1
-    assert not db.execute("SELECT 1 FROM words WHERE words MATCH 'depletion'").fetchall()
+    assert not db.execute("SELECT 1 FROM words WHERE words MATCH 'passage'").fetchall()
     assert db.execute('SELECT count(*) FROM vectors').fetchone()[0] == db.execute(
-        'SELECT count(DISTINCT sha) FROM passages').fetchone()[0]
+        "SELECT count(DISTINCT p.sha) FROM passages p JOIN files f ON f.id = p.file_id WHERE f.kind = 'paper'").fetchone()[0]
 
 
 def test_a_second_process_does_not_update_at_the_same_time(index):
     db, root, queue = index
     with I._update_lock(root) as mine:
         assert mine
-        assert I.update(db, I.queue_sources(*queue), root=root) == {'busy': 1}
+        assert I.update(db, sources(*queue), root=root) == {'busy': 1}
 
 
 def test_match_expression():
@@ -186,11 +202,18 @@ def test_match_expression():
     assert S.match_expression('the "of" *') == ''
 
 
-@pytest.mark.parametrize('mode', S.MODES)
-def test_search_finds_the_passage(index, mode):
+def test_search_finds_the_passage(index):
     db, root, _ = index
-    hits = searcher(db, root).search('responders the boutons keep late in the pulse', 3, mode)
+    hits = searcher(db, root).search('responders the boutons keep late in the pulse', 3)
     assert 'keep 0.68' in searcher(db, root).passage(hits[0].id)['body']
+
+
+def test_only_papers_are_found_by_meaning(index):
+    db, root, _ = index
+    s = searcher(db, root)
+    query = 'the boutons keep their responders'
+    assert {s.passage(h.id)['kind'] for h in s.search(query, 10, 'meaning')} == {'paper'}
+    assert not s.search(query, 10, 'meaning', keep=~s.allowed({'paper'}))
 
 
 def test_a_named_experiment_comes_first_and_filters_hold(index):
@@ -222,31 +245,18 @@ def test_a_repeated_passage_is_listed_once(index):
     db, root, (shared, repo) = index
     (shared / 'notes' / 'copy.md').write_text('# A copy\n\nThe boutons keep 0.68 of their responders late in the pulse.\n\n'
                                               '| odor | early | late |\n|---|---|---|\n| 2h | 0.50 | 0.30 |\n')
-    I.update(db, I.queue_sources(shared, repo), root=root, embedder=FakeEmbedder())
+    I.update(db, sources(shared, repo), root=root, embedder=FakeEmbedder())
     s = searcher(db, root)
     hits = s.search('responders the boutons keep late in the pulse', 10)
     assert sum('keep 0.68' in s.passage(h.id)['body'] for h in hits) == 1
     assert len(hits[0].copies) == 1
 
 
-def test_a_far_worse_ruling_is_not_put_first_for_being_newer(index):
-    db, root, _ = index
-    hits = searcher(db, root).search('fits with one weight per glomerulus wait', 5)
-    order = [h.id for h in hits]
-    s = searcher(db, root)
-    close = s._newest_ruling_first([S.Hit(i, x, None, None, None) for i, x in zip(order, (9.0, 8.0, 0.0, 0.0, 0.0))], 2.0)
-    far = s._newest_ruling_first([S.Hit(i, x, None, None, None) for i, x in zip(order, (9.0, 1.0, 0.0, 0.0, 0.0))], 2.0)
-    kinds = [s.passage(i)['kind'] for i in order[:2]]
-    assert kinds == ['ruling', 'ruling']
-    assert [s.passage(h.id)['date'][:10] for h in close[:2]] == ['2026-12-14', '2026-11-10']
-    assert [h.id for h in far] == order
-
-
 def test_a_search_sees_one_state_of_the_index(index):
     db, root, (shared, repo) = index
     s = searcher(I.connect(root), root)
     (shared / 'E7_fall.md').write_text(NOTE.replace('0.68', '0.70'))
-    I.update(db, I.queue_sources(shared, repo), root=root, embedder=FakeEmbedder())
+    I.update(db, sources(shared, repo), root=root, embedder=FakeEmbedder())
     hits = s.search('responders the boutons keep late in the pulse', 3)
     assert 'keep 0.68' in s.passage(hits[0].id)['body']
 
@@ -259,7 +269,7 @@ def test_shared_vectors_spare_a_new_host_the_work(index, tmp_path, monkeypatch):
     got = I.shared_vectors('small', list(want) + ['unknown'])
     assert set(got) == set(want)
     assert all(np.allclose(got[x], want[x], atol=1e-3) for x in want)
-    assert I.shared_vectors('base', want) == {}
+    assert I.shared_vectors('another', want) == {}
 
 
 JATS = b"""<article><front><article-meta><abstract><p>Odors are sparse.</p></abstract></article-meta></front><body>
@@ -282,6 +292,20 @@ def test_a_paper_becomes_passages_with_its_citation(tmp_path):
     assert {(p.date, p.locator, p.exp) for p in ps} == {('2020', 'Doe et al. 2020, doi:10.1/x', '')}
     assert any('KCs respond to few odors' in p.text for p in ps)
     assert not any('title:' in p.text for p in ps)
+
+
+def test_the_text_mining_service_s_form_of_a_paper():
+    def part(section, kind, text):
+        return dict(infons=dict(section_type=section, type=kind), text=text)
+
+    parts = [part('TITLE', 'front', 'T'), part('ABSTRACT', 'abstract', 'Odors are sparse.'),
+             part('RESULTS', 'title_1', 'Results'), part('RESULTS', 'paragraph', 'KCs respond.'),
+             part('FIG', 'fig_caption', 'APL by depth.'), part('RESULTS', 'paragraph', 'APL is graded.'),
+             part('REVIEW_INFO', 'title', 'Decision letter'), part('REVIEW_INFO', 'paragraph', 'Please revise.'),
+             part('REF', 'ref', 'Doe 2019')]
+    md = P.bioc_markdown(json.dumps([dict(documents=[dict(passages=parts)])]).encode())
+    assert md.split('\n\n') == ['## Abstract', 'Odors are sparse.', '## Results', 'KCs respond.', 'APL is graded.',
+                                '## Figure legends', 'APL by depth.\n']
 
 
 def test_passages_that_name_a_barred_connectome_are_left_out(tmp_path):

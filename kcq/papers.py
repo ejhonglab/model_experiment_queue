@@ -103,15 +103,20 @@ def jats_markdown(xml: bytes) -> str:
 
 
 def bioc_markdown(data: bytes) -> str:
-    """The same from PubMed Central's BioC JSON, which has the author manuscripts too."""
+    """The same from PubMed Central's BioC JSON, which has the author manuscripts too. Figure legends go to the end, and
+    eLife's decision letters and responses are left out."""
     d = json.loads(data)
     docs = (d[0] if isinstance(d, list) else d)['documents']
     out: List[str] = []
+    legends: List[str] = []
     skip, section = False, ''
     for p in (p for doc in docs for p in doc['passages']):
         kind, sec = p['infons'].get('type', ''), p['infons'].get('section_type', '')
         text = re.sub(r'\s+', ' ', p.get('text', '')).strip()
-        if not text or sec in ('REF', 'ACK_FUND', 'COMP_INT', 'AUTH_CONT', 'ABBR', 'SUPPL', 'TITLE'):
+        if not text or sec in ('REF', 'ACK_FUND', 'COMP_INT', 'AUTH_CONT', 'ABBR', 'SUPPL', 'TITLE', 'REVIEW_INFO'):
+            continue
+        if sec == 'FIG':
+            legends.append(text)
             continue
         if kind.startswith('title') or kind in ('abstract_title_1', 'table_title_caption') and len(text) < 120:
             skip = bool(SKIPPED_SECTIONS.match(text))
@@ -122,10 +127,10 @@ def bioc_markdown(data: bytes) -> str:
         elif not skip or sec != section:
             if sec == 'ABSTRACT' and '## Abstract' not in out:
                 out.append('## Abstract')
-            if sec == 'FIG' and section != 'FIG':
-                out.append('## Figure legends')
             section = sec
             out.append(text)
+    if legends:
+        out += ['## Figure legends'] + legends
     return '\n\n'.join(out) + '\n'
 
 

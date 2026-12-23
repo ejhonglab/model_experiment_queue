@@ -475,3 +475,18 @@ What it changes:
 - Options C (MB-C1 as the carrier of the inhibition among KCs), D (the 3 s pulses as the reading of record) and E (a PN
   time course inside one run) were not answered, and stay closed until Tom or Yang opens them.
 - hal is kept free for the features that another session will describe.
+
+## 2026-12-23 about 10:30, Tom (another session, relayed to hal): a local search over the queue's findings and papers
+
+Tom's words, to another of Tom's sessions, which drafted the plan and sent it to hal: "could the model experiment queue
+have it's finding indexed with one of these? could we put other field papers into one of these for internal consumption
+by the modeling queue planners?", "Draft the plan", "Papers too", and that the session on hal could be messaged "to
+implement it, as the queue is currently all idle".
+
+What it changes:
+- Planners search before proposing and cite the files they opened (docs/search.md; the planning brief in CLAUDE.md and
+  docs/queue_protocol.md).
+- The queue's text is searched by words and the papers by meaning, as the test decided. No vector database is used.
+- Papers' texts stay on tensor (data/papers/), for the lab only. Those built on FAFB, FlyWire or BANC are left out, under
+  the ruling of 2026-11-17.
+- No experiment, entry or ruling changes.

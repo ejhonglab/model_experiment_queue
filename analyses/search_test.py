@@ -1,15 +1,14 @@
 """Tests `python -m kcq.search` on questions with known answers: how often a passage that answers is among the first 5
-and the first 10 results, by words only, by meaning only, by both merged ('both'), and with the merged candidates put in
-order by a model that reads each beside the question ('best', the default of the command).
+and the first 10 results. docs/search.md has the results of 2026-12-23 and where the questions are.
 
-    ./venv/bin/python -m analyses.search_test <questions.json>
+    ./venv/bin/python -m analyses.search_test <questions.json> --each
 
 A question's `answers` each name a file and a quote. A result is right if it, or a copy listed under it, holds one of
 the quotes. A superseded question also has `stale` quotes, the statement that was replaced: `newest first` counts the
-questions whose right passage comes before every stale one. Questions of type 'none' have no answer in the text; for
-them the best result's score from that model is given, beside that of the questions that have one.
+questions whose right passage comes before every stale one. Questions of type 'none' have no answer in the text.
 
-Questions of type 'paper' are asked of the field papers, the others of the queue's own text, as the command does.
+Questions of type 'paper' are asked of the field papers, by words and by meaning, the others of the queue's own text, by
+words only, as it has no vectors.
 """
 import argparse
 import json
@@ -46,14 +45,11 @@ def run(questions: List[dict], searcher: S.Searcher, k: int = 10) -> pd.DataFram
         right = [plain(a['quote']) for a in q['answers']]
         stale = [plain(a['quote']) for a in q.get('stale', [])]
         indexed = any(holds(b, right) for b in every)
-        for mode in S.MODES:
-            if mode != 'words' and not searcher.model:
-                continue
+        for mode in ('words', 'meaning') if q['type'] == 'paper' and searcher.model else ('words',):
             hits = searcher.search(q['question'], k, mode, keep=papers if q['type'] == 'paper' else ~papers)
             bodies = [[plain(searcher.passage(i)['body']) for i in (h.id,) + h.copies] for h in hits]
             rows.append(dict(id=q['id'], type=q['type'], mode=mode, indexed=indexed, rank=first_rank(bodies, right),
-                             stale_rank=first_rank(bodies, stale) if stale else None,
-                             top_score=max((h.score for h in hits), default=np.nan)))
+                             stale_rank=first_rank(bodies, stale) if stale else None))
     return pd.DataFrame(rows)
 
 
@@ -84,10 +80,6 @@ def main() -> None:
     print(table(df).to_string(index=False))
     if missing:
         print(f'no indexed passage holds a quote of: {", ".join(missing)}')
-    best = df[df['mode'] == 'best']
-    found = np.where(best['type'] == 'none', 'no answer in the text', np.where(best['rank'].isna(), 'missed', 'found'))
-    for what, v in best.groupby(found)['top_score']:
-        print(f'score of the best result, {what}: {", ".join(f"{x:.1f}" for x in sorted(v))}')
     if a.each:
         print(df.pivot(index=['type', 'id'], columns='mode', values='rank').to_string())
     if a.out:

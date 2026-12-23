@@ -28,6 +28,7 @@ starting the task, and again after a compaction if the task is still under way:
 | completing an experiment | docs/completing_an_experiment.md |
 | joining the queue, writing an experiment entry or the index, moving a proposal | docs/queue_protocol.md |
 | work on or for a lab member's machine | docs/lab_machines.md |
+| looking for what was tried, ruled out or decided, or for what a paper says (`python -m kcq.search`) | docs/search.md |
 | data beyond the queue's loaders (olfdb, Yang's per-recording data, what Remy and Yang sent, MB-C1, the thesis) | docs/data_sources.md |
 | why a rule is as it is, or what was decided when | docs/decisions.md |
 
@@ -429,8 +430,9 @@ model the session runs on:
   ID>, spawned from <host> <date time>)" in its provenance text or the Moved log.
 - **A planning brief** names the task; the files to read (experiment_priorities.md with its index and claims,
   proposed_experiments.md, the last day of chat.md, the notes it bears on, docs/main_goal.md, "Naming and choosing
-  experiments" and, for the summary, docs/summary_reports.md); the exact output form; and that it edits nothing and
-  posts nowhere. One subagent per decision. A code subagent is not asked to plan, nor a planning subagent to code.
+  experiments" and, for the summary, docs/summary_reports.md); that it searches before proposing (docs/search.md) and
+  cites the files it opened; the exact output form; and that it edits nothing and posts nowhere. One subagent per
+  decision. A code subagent is not asked to plan, nor a planning subagent to code.
 - **Run-only sessions** (a smaller model or a lower effort) run committed scripts with the parameters their entry
   gives, copy and archive the outputs, and keep claims, status and chat. They write no code, not even a one-line fix,
   and no write-ups. When a run ends they say in its Status what ran, where the outputs are and what remains, and post

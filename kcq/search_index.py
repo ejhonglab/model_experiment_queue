@@ -1,5 +1,5 @@
-"""The index behind `python -m kcq.search`: the queue's own text split into passages, with a keyword index and, for each
-passage, a vector of its meaning from a small open model run on this host.
+"""The index behind `python -m kcq.search`: the queue's own text and field papers split into passages, with a keyword
+index and, for the papers' passages, a vector of their meaning from a small open model run on this host.
 
 One SQLite file per host (outputs/search/index.sqlite, gitignored, never on tensor), brought up to date from the files
 that changed. Nothing is sent anywhere: the model's files are downloaded once from huggingface.co, at a pinned revision,
@@ -87,7 +87,7 @@ def queue_sources(shared: Optional[Path] = None, repo: Path = REPO) -> List[Sour
             Source('proposal', 'proposed_experiments.md', shared / 'proposed_experiments.md'),
             Source('issue', 'unresolved_issues.md', repo / 'unresolved_issues.md')]
     out += [Source('ruling' if p.name == 'decisions.md' else 'doc', f'docs/{p.name}', p)
-            for p in sorted((repo / 'docs').glob('*.md'))]
+            for p in sorted((repo / 'docs').glob('*.md')) if p.name != 'search.md']
     out += [Source('summary', f'add_to_reports/{n}', reports / n) for n in built]
     out += [Source('qna', f'add_to_reports/{p.name}', p) for p in sorted(reports.glob('*.md')) if p.name not in skipped]
     return [s for s in out if s.path.is_file()]
@@ -309,8 +309,8 @@ def completion_dates(priorities: str) -> Dict[str, str]:
     return out
 
 
-# the models tried; `query` is what the model's card puts before a query, and nothing goes before a passage
 class Model(NamedTuple):
+    """`query` is what the model's card puts before a query; nothing goes before a passage."""
     repo: str
     revision: str
     dim: int
@@ -320,13 +320,11 @@ class Model(NamedTuple):
 MODELS = {
     'small': Model('BAAI/bge-small-en-v1.5', '5c38ec7c405ec4b44b94cc5a9bb96e735b38267a', 384,
                    'Represent this sentence for searching relevant passages: '),
-    'base': Model('BAAI/bge-base-en-v1.5', 'a5beb1e3e68b9ab74eb54cfd186867f64f240e1a', 768,
-                  'Represent this sentence for searching relevant passages: '),
 }
 DEFAULT_MODEL = 'small'
-# reads a query and a passage together, and orders the candidates that the two rankings bring
-RERANKER = Model('cross-encoder/ms-marco-MiniLM-L6-v2', '233902d25c440f23af6f7d6e94d2946bac0bee0a', 1, '')
-# vectors one host shares, so that another need not make them all again (about 15 minutes on hal)
+# searched by meaning; the queue's own text did better by words (docs/search.md)
+WITH_VECTORS = ('paper',)
+# vectors one host shares, so that another need not make them all again (about 4 minutes on hal)
 SHARED_VECTORS = 'data/search/vectors_{}.npz'
 
 
@@ -343,70 +341,45 @@ def _model_file(model: Model, name: str, root: Optional[Path]) -> str:
     return str(path)
 
 
-class _Encoder:
-    """One of the models on this host's CPU, over many short texts."""
+class Embedder:
+    """Runs one of MODELS on this host's CPU. `embed` returns rows of unit length."""
 
-    def __init__(self, model: Model, threads: Optional[int] = None, root: Optional[Path] = None):
+    def __init__(self, name: str = DEFAULT_MODEL, threads: Optional[int] = None, root: Optional[Path] = None):
         import onnxruntime as ort
         from tokenizers import Tokenizer, Truncation
-        self.model = model
-        self.tokenizer = Tokenizer.from_file(_model_file(model, 'tokenizer.json', root)).compile()
+        self.model = MODELS[name]
+        self.tokenizer = Tokenizer.from_file(_model_file(self.model, 'tokenizer.json', root)).compile()
         self.truncation = Truncation(max_length=512)
         opts = ort.SessionOptions()
         # small batches side by side on one thread each, faster than one batch over all the threads (29 against 20
         # passages a second on hal)
         opts.intra_op_num_threads = 1
         self.threads = threads or max(1, min(24, (os.cpu_count() or 2) // 2))
-        self.session = ort.InferenceSession(_model_file(model, 'onnx/model.onnx', root), opts,
+        self.session = ort.InferenceSession(_model_file(self.model, 'onnx/model.onnx', root), opts,
                                             providers=['CPUExecutionProvider'])
         self.inputs = {i.name for i in self.session.get_inputs()}
 
-    def _batch(self, texts: Sequence) -> np.ndarray:
-        found = self.tokenizer.encode_batch(list(texts), truncation=self.truncation)
-        shape = len(found), max(len(e.ids) for e in found)
-        feed = {k: np.zeros(shape, np.int64) for k in ('input_ids', 'attention_mask', 'token_type_ids')}
-        for row, e in enumerate(found):
-            n = len(e.ids)
-            feed['input_ids'][row, :n], feed['attention_mask'][row, :n] = e.ids, 1
-            feed['token_type_ids'][row, :n] = e.type_ids
-        return self.session.run(None, {k: x for k, x in feed.items() if k in self.inputs})[0]
+    def _batch(self, texts: Sequence[str]) -> np.ndarray:
+        ids = [e.ids for e in self.tokenizer.encode_batch(list(texts), truncation=self.truncation)]
+        tokens = np.zeros((len(ids), max(map(len, ids))), np.int64)
+        mask = np.zeros_like(tokens)
+        for row, x in enumerate(ids):
+            tokens[row, :len(x)], mask[row, :len(x)] = x, 1
+        feed = {'input_ids': tokens, 'attention_mask': mask, 'token_type_ids': np.zeros_like(tokens)}
+        v = self.session.run(None, {k: x for k, x in feed.items() if k in self.inputs})[0][:, 0]
+        return v / np.linalg.norm(v, axis=1, keepdims=True)
 
-    def _run(self, texts: Sequence, size: Callable[[object], int], batch: int = 4) -> np.ndarray:
-        """The model's output for each text; texts of like length share a batch."""
+    def embed(self, texts: Sequence[str], batch: int = 4) -> np.ndarray:
         out = np.zeros((len(texts), self.model.dim), np.float32)
-        order = sorted(range(len(texts)), key=lambda i: size(texts[i]))
+        order = sorted(range(len(texts)), key=lambda i: len(texts[i]))
         parts = [order[a:a + batch] for a in range(0, len(order), batch)]
         with ThreadPoolExecutor(self.threads) as pool:
             for idx, v in zip(parts, pool.map(lambda idx: self._batch([texts[i] for i in idx]), parts)):
                 out[idx] = v
         return out
 
-
-class Embedder(_Encoder):
-    """One of MODELS. `embed` returns rows of unit length."""
-
-    def __init__(self, name: str = DEFAULT_MODEL, threads: Optional[int] = None, root: Optional[Path] = None):
-        super().__init__(MODELS[name], threads, root)
-
-    def _batch(self, texts: Sequence[str]) -> np.ndarray:
-        v = super()._batch(texts)[:, 0]
-        return v / np.linalg.norm(v, axis=1, keepdims=True)
-
-    def embed(self, texts: Sequence[str]) -> np.ndarray:
-        return self._run(texts, len)
-
     def query(self, text: str) -> np.ndarray:
         return self.embed([self.model.query + text])[0]
-
-
-class Reranker(_Encoder):
-    """RERANKER: `score` says how well each passage answers a query (higher is better, no fixed scale)."""
-
-    def __init__(self, threads: Optional[int] = None, root: Optional[Path] = None):
-        super().__init__(RERANKER, threads, root)
-
-    def score(self, query: str, passages: Sequence[str]) -> np.ndarray:
-        return self._run([(query, p) for p in passages], lambda x: len(x[1]))[:, 0]
 
 
 SCHEMA = """
@@ -465,7 +438,7 @@ def update(db: sqlite3.Connection, sources: Iterable[Source], *, model: Optional
            root: Optional[Path] = None, embedder: Optional[Embedder] = None, log: Callable[[str], None] = lambda s: None,
            ) -> Dict[str, int]:
     """Brings the index up to date with `sources`: files whose content changed are split again, files that are gone are
-    dropped, and only passages whose text is new get a vector.
+    dropped, and passages of WITH_VECTORS whose text is new get a vector.
 
     Returns:
         Counts: files read, files dropped, passages, vectors made. {'busy': 1} if another process is updating it.
@@ -511,9 +484,11 @@ def update(db: sqlite3.Connection, sources: Iterable[Source], *, model: Optional
                                (pid, title, p.heading, p.text))
                 n['files'] += 1
         if model:
+            kinds = ','.join('?' * len(WITH_VECTORS))
             todo = {r['sha']: embedding_text(r['title'], r['heading'], r['body']) for r in db.execute(
                 'SELECT p.sha, f.title, p.heading, p.body FROM passages p JOIN files f ON f.id = p.file_id '
-                'WHERE p.sha NOT IN (SELECT sha FROM vectors WHERE model = ?)', (model,))}
+                f'WHERE f.kind IN ({kinds}) AND p.sha NOT IN (SELECT sha FROM vectors WHERE model = ?)',
+                (*WITH_VECTORS, model))}
             if len(todo) > 500 and embedder is None:
                 got = shared_vectors(model, todo)
                 with db:
@@ -532,7 +507,8 @@ def update(db: sqlite3.Connection, sources: Iterable[Source], *, model: Optional
                     log(f'{min(a + 1024, len(shas))} of {len(shas)} new passages read by the model')
                 n['vectors'] = len(shas)
             with db:
-                db.execute('DELETE FROM vectors WHERE model = ? AND sha NOT IN (SELECT sha FROM passages)', (model,))
+                db.execute('DELETE FROM vectors WHERE sha NOT IN (SELECT p.sha FROM passages p '
+                           f'JOIN files f ON f.id = p.file_id WHERE f.kind IN ({kinds}))', WITH_VECTORS)
         n['passages'] = db.execute('SELECT count(*) FROM passages').fetchone()[0]
         return n
 

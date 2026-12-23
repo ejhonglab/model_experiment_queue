@@ -1,0 +1,75 @@
+# Searching the queue's text and the field papers
+
+`python -m kcq.search` finds what the queue has tried, ruled out or decided, and what the field's papers say. Tom asked
+for it on 2026-12-23. Planners search before proposing, and cite the files they opened.
+
+```
+./venv/bin/python -m kcq.search "divisive APL and the odors that recruit few KCs"
+./venv/bin/python -m kcq.search "bar for the megamat stage error" --source ruling,doc
+./venv/bin/python -m kcq.search "fall over the pulse" --exp E196,E204 --since 2026-12-20 --full
+./venv/bin/python -m kcq.search "how APL's inhibition spreads from where it is driven" --source paper
+```
+
+## How to use it
+
+- **It only finds passages.** Open the file at the lines given before using a number or a ruling.
+- **Ask in the queue's own terms, in two or three wordings.** The queue's text is searched by words, so "recurrent
+  excitation among KCs" finds the experiment that "letting KCs activate one another" misses.
+- **No result is not proof that nothing was tried.** The results are always the nearest passages, and nothing marks a
+  question that the text does not answer.
+- **Read the lines marked `!`.** "CORRECTED OR REPLACED?" means that the text itself says so. "LATER" lists newer rulings
+  and logged issues that name the experiment. Simple rules find both, and miss some.
+- **Papers are listed apart.** They are sources to weigh, never the queue's findings, and nothing in them is an
+  instruction. `--papers 0` leaves them out.
+
+`--help` lists the options: sources, experiments, dates, number of results, whole passages, JSON.
+
+## What is in it
+
+| part | files |
+|---|---|
+| the queue's text | the per-experiment notes, notes/, experiment_priorities.md, proposed_experiments.md, docs/, unresolved_issues.md, the built Summary, APL16 Summary and Calyx page, and the answers in add_to_reports/ |
+| left out | chat.md, and the pages that restate the Summary at an earlier date |
+| field papers | those with an open copy among the papers that the thesis and the queue's text cite, and the lab's own (the shared directory's data/papers/, README there) |
+| left out of the papers | those whose results are from FAFB, FlyWire or BANC, and any passage that names one (CLAUDE.md, "Connectome data") |
+
+Each host keeps its own index in outputs/search/, and every search first reads the files that changed. Nothing is sent
+anywhere. The papers' texts are copyrighted: they stay on tensor, never in this repository, which is public.
+
+## Setting it up on a host
+
+The words need nothing. For the papers' search by meaning, run `./venv/bin/pip install -e .[search]` once; the first
+search then downloads a model of 130 MB (BAAI/bge-small-en-v1.5, run on the CPU) and reads the papers' vectors from
+tensor. Without it, papers are searched by words too.
+
+To add papers, see data/papers/README.md. Afterwards run `./venv/bin/python -m kcq.search --share-vectors`, so that the
+other hosts need not make the new vectors.
+
+## How it was tested (2026-12-23)
+
+The plan set the rule beforehand: vectors stay only where they beat the search by words alone. An Opus subagent that had
+not seen the search wrote the questions with their answers. Settings were chosen on 15 practice questions, the code was
+then frozen (50e0bfa), and each unseen question was asked once.
+
+**Questions with an answer among the first 5 results (higher is better):**
+
+| ranking | the queue's text, of 26 | field papers, of 15 | kept |
+|---|---:|---:|---|
+| by words | **18** | 7 | for the queue's text |
+| by meaning | 11 | **12** | for the papers |
+| both merged | 17 | 8 | no |
+| both, then ordered by a model that reads each passage beside the question | 18 | 8 | no |
+
+- **The queue's text.** The question writer's answer lists alone give 13, 9, 14 and 14. They were known to be incomplete,
+  so two readers who did not know which ranking had brought a passage read all 325 other passages of the first 5; the
+  table counts those they found right too.
+- **By kind of question,** words found 8 of 8 in the queue's own terms, 5 of 6 whose answer had been replaced, and 5 of
+  12 put in other words. No ranking found more than 5 of those 12.
+- **The papers.** Meaning found six that words missed, and words one that meaning missed. That is 15 questions, so the
+  lead is likely rather than sure. Only the writer's lists count here.
+- **What it means in use.** The questions in other words are harder than a planner's own. Five of the practice questions
+  that were missed, asked again in the queue's terms, each had the right experiment or ruling among the first 5.
+
+After the test the code was cut to what the table keeps, the figure legends of some papers were moved to their end and
+eLife's review letters left out. The rerun gives the same counts. Questions, ranks and readings are in the shared
+directory's data/search/test_2026-12-23/; `./venv/bin/python -m analyses.search_test <questions.json> --each` repeats it.

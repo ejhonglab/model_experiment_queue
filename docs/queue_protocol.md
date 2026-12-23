@@ -88,9 +88,11 @@ subagent names the task (a proposal for ..., whether and where to move ..., wher
 the summary passage for E<n>), the files to read (experiment_priorities.md with its index and
 claims, proposed_experiments.md, the last day of chat.md, the E<n> notes it bears on, this
 file's "The main goal for new experiments" and "Naming and choosing experiments" and, for the
-summary, "Summary reports"), the exact output form (an entry in the standard form; a template
-passage with `{{...}}` placeholders and no literal numbers), and that it edits nothing and posts
-nowhere: it returns text. One subagent per decision, not one per sentence; a code subagent may
+summary, "Summary reports"), that it searches before proposing (since 2026-12-23:
+`./venv/bin/python -m kcq.search "<question>"`, docs/search.md) for what was tried, ruled out or
+decided, and cites the files it opened, the exact output form (an entry in the standard form; a
+template passage with `{{...}}` placeholders and no literal numbers), and that it edits nothing and
+posts nowhere: it returns text. One subagent per decision, not one per sentence; a code subagent may
 not be asked to plan, nor a planning subagent to code.
 
 Run-only sessions may claim and run an experiment, or some of its variants, whose scripts are
