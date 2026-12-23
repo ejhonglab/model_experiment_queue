@@ -1,11 +1,15 @@
-"""Tests of experiments/E205_pn_stage_fall.py (a fall made at the PN stage over the pulse, steps 0 and 1) on planted
-values: the port with no term and at sizes 0 (E135's PN layer bit for bit), the terms' forms on a planted PN stage
-(each zero at the onset, following its drive through one time constant, each acting as named), the window tables'
-reading and E196's reader on planted flies, the model read as the dendrites were on a planted run, the size solves on
-planted targets, the four-part "passes" test, the stop rules and letters ((z), (d), step 2's gate on planted E204
-letters), the identity comparison, and the lock's definitions, open points and refusals. No model is built and no
+"""Tests of experiments/E205_pn_stage_fall.py (a fall made at the PN stage over the pulse, steps 0 and 1, as ruled in
+notes/E205_rulings.md) on planted values: the port with no term and at sizes 0 (E135's PN layer bit for bit), the
+terms' forms on a planted PN stage (each zero at the onset, following its drive through one time constant, each acting
+as named), the window tables' reading and E196's reader on planted flies, the model read as the dendrites were on a
+planted run (the eight draws and their medians, the kernel beside), the size solves on planted targets (1e-3, at most
+20 doublings), the odor halves' own targets and the fallback, the four-part "passes" test, the stop rules and letters
+((z), (d), (e) at 3141 only, step 2's gate on planted E204 letters), the kernel guard, the boutons' time constant on
+planted courses, the cells beside, hal's per-repeat file and identity (ii) in full on a planted file, the targets read
+from the lock, the identity comparison, and the lock's definitions, rulings and refusals. No model is built and no
 shared data is read."""
 import json
+from dataclasses import replace
 
 import numpy as np
 import pandas as pd
@@ -14,6 +18,16 @@ import pytest
 from experiments import E135_antennal_lobe_dendrites as AL
 from experiments import E205_pn_stage_fall as M
 from kcq import stage_readings as R
+
+X86V3 = dict(numpy=np.__version__, baseline=['X86_V2'], dispatch=['X86_V3', 'X86_V4', 'AVX512_ICL', 'AVX512_SPR'],
+             on=['X86_V3'], disabled='X86_V4 AVX512_ICL')
+AVX512 = dict(X86V3, on=['X86_V3', 'X86_V4', 'AVX512_ICL', 'AVX512_SPR'], disabled='')
+
+
+@pytest.fixture(autouse=True)
+def _x86v3(monkeypatch):
+    """Every part refuses under numpy's AVX-512 kernels (ruling 22): the tests plant X86_V3 kernels."""
+    monkeypatch.setattr(M, 'numpy_kernels', lambda: dict(X86V3))
 
 ODORS = ['2h', 'IaA', 'pa', '2-but', 'eb', 'ep', '6al', 't2h', '1-8ol', '1-5ol', '1-6ol', 'ms', 'B-cit', 'Lin', 'aa',
          'benz', 'va']
@@ -293,63 +307,96 @@ def test_dendrite_read_on_a_planted_run_falls_with_a_planted_term_and_its_size_s
     dr = M.DendriteRead(st, dict(name='x'), fw, ['D', 'DA2'], dict(early=0.5, late=0.5), traces=traces)
     r0, r1 = dr(M.Term('rise', 1.0, 0.0)), dr(M.Term('rise', 1.0, 0.5))
     assert r1['kept'] < r0['kept']
-    s = M.solve_single(lambda tm: dr(tm), M.Term('rise', 1.0), target=r0['kept'] - 0.1)
+    s = M.solve_single(lambda tm, index=False: dr(tm, index=index), M.Term('rise', 1.0), target=r0['kept'] - 0.1)
     assert s['status'] == 'solved' and s['kept'] <= r0['kept'] - 0.1 and s['size'] > 0
+    # every reading is the median over the eight draws, each draw's value kept (ruling 12)
+    assert r1['n_draws'] == 8 and len(r1['kept_draws']) == 8 and len(r1['index_draws']) == 8
+    assert r1['kept'] == M.median_read(r1['kept_draws'])
+    # the port runs once per term (cached), whatever the flies or odors read
+    n = dr.n_evals
+    dr(M.Term('rise', 1.0, 0.5), ['f0', 'f1'])
+    dr(M.Term('rise', 1.0, 0.5), None, ODORS[:8], index=False)
+    assert dr.n_evals == n
 
 
 # ---------------------------------------------------------------------------
 # the size solves on planted targets
 
-def test_solve_single_reaches_a_planted_target():
+KEPT28 = M.RULED_SHARED28['kept_fit']
+
+
+def test_solve_single_reaches_a_planted_target_to_1e3_of_the_size():
     calls = []
 
-    def read(tm):
-        calls.append(tm)
+    def read(tm, index=False):
+        calls.append((tm, index))
         return dict(kept=1.0 / (1.0 + tm.sub))
 
-    r = M.solve_single(read, M.Term('build', 1.0), target=M.FIT_HALF_KEPT)
-    assert r['status'] == 'solved' and r['size'] == pytest.approx(1 / M.FIT_HALF_KEPT - 1, rel=1e-9)
-    assert r['kept'] <= M.FIT_HALF_KEPT
-    g = M.solve_single(lambda tm: dict(kept=1.0 / (1.0 + 10 * tm.gain)), M.Term('adapt', 3.0), target=0.5)
-    assert g['size'] == pytest.approx(0.1, rel=1e-9)
+    r = M.solve_single(read, M.Term('build', 1.0), target=KEPT28)
+    true = 1 / KEPT28 - 1
+    assert r['status'] == 'solved' and r['kept'] <= KEPT28
+    assert true <= r['size'] <= true * (1 + M.SIZE_RTOL)
+    assert not any(ix for _, ix in calls)                    # the solves to responders kept read no index
+    assert r['n_evals'] <= 20                                 # "about 20 runs a single solve"
+    g = M.solve_single(lambda tm, index=False: dict(kept=1.0 / (1.0 + 10 * tm.gain)), M.Term('adapt', 3.0),
+                       target=0.5)
+    assert 0.1 <= g['size'] <= 0.1 * (1 + M.SIZE_RTOL)
     # the antennal lobe alone at or under the target: size 0; never reached: NaN
-    z = M.solve_single(lambda tm: dict(kept=0.7), M.Term('rise', 1.0))
+    z = M.solve_single(lambda tm, index=False: dict(kept=0.7), M.Term('rise', 1.0), target=KEPT28)
     assert z['size'] == 0.0
-    nr = M.solve_single(lambda tm: dict(kept=0.9 + 0.1 / (1 + tm.sub)), M.Term('rise', 1.0))
+    n = []
+    nr = M.solve_single(lambda tm, index=False: n.append(tm.sub) or dict(kept=0.9 + 0.1 / (1 + tm.sub)),
+                        M.Term('rise', 1.0), target=KEPT28)
     assert nr['status'] == 'not reached' and np.isnan(nr['size'])
+    # at most 20 doublings from the start: sizes start x 2^k, k = 0 to 20, after the size 0
+    assert n[1:] == [M.START_SIZE['sub_rise'] * 2.0 ** k for k in range(21)]
 
 
 def test_solve_single_on_a_step_function_returns_the_first_size_at_or_under_the_target():
-    r = M.solve_single(lambda tm: dict(kept=1.0 - np.floor(tm.sub * 10) / 100), M.Term('build', 1.0), target=0.95)
-    assert r['kept'] <= 0.95 and r['size'] == pytest.approx(0.5, abs=1e-6)
+    r = M.solve_single(lambda tm, index=False: dict(kept=1.0 - np.floor(tm.sub * 10) / 100), M.Term('build', 1.0),
+                       target=0.95)
+    assert r['kept'] <= 0.95 and 0.5 <= r['size'] <= 0.5 * (1 + 2 * M.SIZE_RTOL)
 
 
-def test_solve_pair_reaches_planted_kept_and_index():
-    K = 1 / M.FIT_HALF_KEPT - 1
+def test_solve_pair_reaches_planted_kept_and_index_to_1e3_of_the_gain_alone():
+    K = 1 / KEPT28 - 1
+    IDX = 1.62
 
-    def read(tm):
+    def read(tm, index=False):
         a, b = tm.gain, tm.sub
         s = a + b
         return dict(kept=1.0 / (1.0 + s), index=1.0 + 2.0 * (b / s if s > 0 else 1.0))
 
-    r = M.solve_pair(read, M.Term('adapt_build', 1.0))
+    r = M.solve_pair(read, M.Term('adapt_build', 1.0), KEPT28, IDX)
     assert r['status'] == 'solved'
-    frac = (M.FIT_HALF_INDEX - 1.0) / 2.0
-    assert r['sub'] == pytest.approx(frac * K, rel=1e-4) and r['gain'] == pytest.approx((1 - frac) * K, rel=1e-4)
-    assert r['kept'] <= M.FIT_HALF_KEPT and r['index'] == pytest.approx(M.FIT_HALF_INDEX, abs=1e-4)
+    frac = (IDX - 1.0) / 2.0
+    # the gain bisected to 1e-3 of the gain alone's size (K), the subtraction to 1e-3 of its own
+    assert abs(r['gain'] - (1 - frac) * K) <= 2 * M.SIZE_RTOL * K
+    assert r['kept'] <= KEPT28 and r['index'] == pytest.approx(IDX, abs=1e-2)
     assert r['ends']['sub_alone']['index'] == pytest.approx(3.0) and r['ends']['gain_alone']['index'] == 1.0
-    # an index outside the two ends: the pair is not sized
-    out = M.solve_pair(read, M.Term('adapt_rise', 1.0), index_target=3.5)
-    assert out['status'] == 'not reached' and np.isnan(out['sub'])
-    s = M.solve_sizes(read, M.Term('adapt_build', 1.0))
+    assert r['n_evals'] < 300                                  # "under 300 a pair's"
+    # an index outside the two ends: the pair is not sized, both ends' indices written
+    out = M.solve_pair(read, M.Term('adapt_rise', 1.0), KEPT28, 3.5)
+    assert out['status'] == 'not reached' and np.isnan(out['sub']) and set(out['ends']) == {'sub_alone',
+                                                                                          'gain_alone'}
+    s = M.solve_sizes(read, M.Term('adapt_build', 1.0), KEPT28, IDX)
     assert s['sub'] == r['sub'] and s['gain'] == r['gain']
-    one = M.solve_sizes(read, M.Term('adapt', 1.0))
-    assert one['sub'] == 0.0 and one['gain'] == pytest.approx(K, rel=1e-9)
+    with pytest.raises(ValueError):
+        M.solve_sizes(read, M.Term('adapt_build', 1.0), KEPT28)
+    one = M.solve_sizes(read, M.Term('adapt', 1.0), KEPT28)
+    assert one['sub'] == 0.0 and K <= one['gain'] <= K * (1 + M.SIZE_RTOL)
+    # ruling 13's fallback: the all-odor gain kept, the subtraction solved to the half's kept
+    fb = M.solve_sizes(read, M.Term('adapt_build', 1.0), 0.85, None, fixed_gain=0.05)
+    assert fb['fallback'] and fb['gain'] == 0.05 and fb['kept'] <= 0.85 and fb['sub'] > 0
+    nfb = M.solve_sizes(read, M.Term('adapt_build', 1.0), 0.85, None, fixed_gain=np.nan)
+    assert np.isnan(nfb['sub']) and not M.is_sized(M.sized(M.Term('adapt_build'), nfb))
 
 
 def test_odor_halves_split_the_panel():
+    from data_prep import stage_population_data as D
     h = M.odor_halves(ODORS)
     assert len(h['A']) == 8 and len(h['B']) == 9 and sorted(h['A'] + h['B']) == sorted(ODORS)
+    assert M.odor_halves(list(D.MEGAMAT_ODORS))['A'] == list(M.ODOR_HALF_A_RULED)      # ruling 13's A
     assert h == M.odor_halves(ODORS)
     wins = {'f': dict(early=np.ones((3, 2, 17)), late=np.ones((3, 2, 17)))}
     m = M.mask_odors(wins, ODORS, h['A'])
@@ -360,13 +407,31 @@ def test_odor_halves_split_the_panel():
 # ---------------------------------------------------------------------------
 # the four-part test, the letters and step 2's gate
 
+KI = (M.RULED_SHARED28['kept_lo'], M.RULED_SHARED28['kept_hi'])
+II = (1.40, 1.80)
+
+
+def _targets(a_index_ok=True, b_interval_ok=True):
+    A = M.HalfTargets(0.835, 1.7 if a_index_ok else M.INDEX_OVER, (0.718, 0.839), (1.3, 1.9), a_index_ok, True)
+    B = M.HalfTargets(0.769, 1.5, (0.744, 0.887), (1.2, 1.85) if b_interval_ok else None, True, b_interval_ok)
+    return M.Targets(KEPT28, 1.62, KI, II, dict(A=A, B=B))
+
+
 def test_the_four_parts_of_passes():
-    lo_k, hi_k = M.KEPT_INTERVAL
-    lo_i, hi_i = M.INDEX_INTERVAL
-    assert M.part_held(0.78, 1.5)['ok'] and not M.part_held(0.70, 1.5)['ok'] and not M.part_held(0.78, 1.2)['ok']
-    assert M.part_held(lo_k, hi_i)['ok'] and not M.part_held(np.nan, 1.5)['ok']
-    assert M.part_odors(dict(A_to_B=dict(kept=0.8, index=1.6), B_to_A=dict(kept=0.75, index=1.4)))['ok']
-    assert not M.part_odors(dict(A_to_B=dict(kept=0.8, index=1.6), B_to_A=dict(kept=0.9, index=1.4)))['ok']
+    lo_k, hi_k = KI
+    lo_i, hi_i = II
+    assert M.part_held(0.78, 1.5, KI, II)['ok'] and not M.part_held(0.73, 1.5, KI, II)['ok']
+    assert not M.part_held(0.78, 1.2, KI, II)['ok']
+    assert M.part_held(lo_k, hi_i, KI, II)['ok'] and not M.part_held(np.nan, 1.5, KI, II)['ok']
+    # an index over every bound is above the interval; one not read is not inside; not asked: kept alone
+    assert not M.part_held(0.78, M.INDEX_OVER, KI, II)['ok'] and not M.part_held(0.78, np.nan, KI, II)['ok']
+    assert M.part_held(0.78, np.nan, KI, None)['ok'] and M.part_held(0.78, np.nan, KI, None)['index_asked'] is False
+    plan = M.odor_way_plan(_targets())
+    assert plan['A_to_B']['kept_target'] == 0.835 and plan['A_to_B']['kept_interval'] == (0.744, 0.887)
+    assert plan['B_to_A']['index_target'] == 1.5 and plan['B_to_A']['index_interval'] == (1.3, 1.9)
+    assert M.part_odors(dict(A_to_B=dict(kept=0.8, index=1.6), B_to_A=dict(kept=0.75, index=1.4)), plan)['ok']
+    assert not M.part_odors(dict(A_to_B=dict(kept=0.8, index=1.6), B_to_A=dict(kept=0.9, index=1.4)), plan)['ok']
+    assert not M.part_odors(dict(A_to_B=dict(kept=0.8, index=1.6)), plan)['ok']          # both ways must hold
     own = {w: dict(ratio=0.93, index=0.9, status='read') for w in 'abcdefgh'}
     half = 0.93 - 0.5 * (0.93 - M.BOUTON_TARGET)
     term = {w: dict(ratio=half - 0.001, index=1.1, status='read') for w in 'abcdefgh'}
@@ -394,8 +459,14 @@ def test_the_letters_z_d_and_none():
     assert M.step1_letter(True, {c: False for c in cells})['letter'] == 'd'
     r = M.step1_letter(True, dict({c: False for c in cells}, fitted_rise_tau3=True))
     assert r['letter'] is None and r['passing_fitted'] == ['fitted_rise_tau3']
+    # ruling 20: a pass at the cell at 3141 only is (e); a pass at the family's only (beside) leaves (d), stated
     r = M.step1_letter(True, dict({c: False for c in cells}, a3141_build_tau1=True))
-    assert r['letter'] is None and r['passing_fitted'] == [] and '3141 only' in r['text']
+    assert r['letter'] == 'e' and r['passing_fitted'] == [] and '3141 only' in r['why'] and r['closes']
+    assert '3141 only' in M.OUTCOMES['e']
+    r = M.step1_letter(True, {c: False for c in cells}, {'family_rise_tau1': True})
+    assert r['letter'] == 'd' and 'family_rise_tau1' in r['stated']
+    r = M.step1_letter(True, dict({c: False for c in cells}, a3141_build_tau1=True, fitted_adapt_tau1=True))
+    assert r['letter'] is None and r['passing_fitted'] == ['fitted_adapt_tau1']
 
 
 def test_step2s_gate_on_planted_e204_letters():
@@ -504,3 +575,336 @@ def test_numpy_kernels_and_tags_are_recorded():
     assert k['numpy'] == np.__version__ and set(k['on']) <= set(k['dispatch'])
     assert M._tagged('identity_port') == 'identity_port' and M._tagged('identity_port', 'x86v3') == 'identity_port_x86v3'
     assert 'numpy_kernels' in [p['id'] for p in M.OPEN_POINTS]
+
+
+# ---------------------------------------------------------------------------
+# phase 2: the rulings (notes/E205_rulings.md)
+
+def test_the_kernel_guard_refuses_x86_v4_and_every_avx512_group(monkeypatch):
+    assert M.kernels_refused(X86V3) == [] and M.require_kernels(X86V3)['on'] == ['X86_V3']
+    assert M.kernels_refused(AVX512) == ['AVX512_ICL', 'AVX512_SPR', 'X86_V4']
+    with pytest.raises(M.KernelsRefused):
+        M.require_kernels(AVX512)
+    with pytest.raises(M.KernelsRefused):
+        M.require_kernels(dict(X86V3, baseline=['X86_V2', 'AVX512F']))       # the baseline is in use too
+    # every part refuses under them, before anything else
+    monkeypatch.setattr(M, 'numpy_kernels', lambda: dict(AVX512))
+    for part in (M.part_lock, M.part_identity, M.part_identity_ii, M.part_flies28, M.part_tau_frames, M.part_step1,
+                 M.part_step1_letter, M.part_beside):
+        with pytest.raises(M.KernelsRefused):
+            part(log=lambda *a: None)
+    assert M.implementation()['kernels_required']['value'] == 'X86_V4 AVX512_ICL'
+
+
+def test_the_eight_draws_and_the_median_rule():
+    fw = {f'f{i}': dict(early=np.zeros((2, 17))) for i in range(3)}
+    d = M.all_noise_draws(sorted(fw), fw)
+    assert M.draw_seeds() == [20500 + s for s in range(8)] and len(d) == 8
+    for s, ds in enumerate(d):
+        for i, f in enumerate(sorted(fw)):
+            want = np.random.default_rng([20500 + s, i]).standard_normal((2, M.N_REPEATS, 2, 17))
+            assert np.array_equal(ds[f], want)
+    assert not np.array_equal(d[0]['f0'], d[1]['f0'])
+    assert M.median_read([1, 2, 3, 4, 5, 6, 7, 8]) == 4.5
+    assert np.isnan(M.median_read([1, 2, 3, 4, 5, np.nan, np.nan, np.nan]))           # under six: not read
+    assert M.median_read([1, 2, 3, 4, 5, 6, np.nan, None]) == 3.5
+    # an index over every bound counts as a value (above every interval)
+    assert M.median_read([1.5] * 3 + [M.INDEX_OVER] * 5) == M.INDEX_OVER
+    from experiments import E179_fall_form as E179
+    assert M.INDEX_OVER == E179.INDEX_OVER
+
+
+def test_the_odor_way_plan_and_its_fallback():
+    p = M.odor_way_plan(_targets())
+    assert all(v['index_asked'] for v in p.values())
+    # A's fit-half index over every bound: the way sized on A asks no index; B to A still does
+    p = M.odor_way_plan(_targets(a_index_ok=False))
+    assert not p['A_to_B']['index_asked'] and p['A_to_B']['index_target'] is None and p['B_to_A']['index_asked']
+    assert p['A_to_B']['index_interval'] is None and "A's fit-half index" in p['A_to_B']['why']
+    # B's interval not read (over 100 resamples dropped): the way read on B asks no index
+    p = M.odor_way_plan(_targets(b_interval_ok=False))
+    assert not p['A_to_B']['index_asked'] and p['B_to_A']['index_asked']
+
+
+def _planted_readers(fit_base=0.95, held_base=0.95, sub_index=1.8, gain_index=1.2):
+    calls = []
+
+    def read(tm, flies=None, odors=None, index=True):
+        s = tm.sub + 10 * tm.gain
+        base = fit_base if flies == ['f0', 'f1', 'f2'] else held_base
+        out = dict(kept=base / (1.0 + s))
+        calls.append((tm, tuple(flies or ()), tuple(odors or ()), index))
+        if index:
+            w = tm.sub / s if s > 0 else 1.0
+            out['index'] = gain_index + (sub_index - gain_index) * w
+        return out
+    own = dict(dendrite_error=0.85, boutons={w: dict(ratio=0.93, index=0.9, status='read') for w in 'abcdefgh'})
+    cell = lambda tm: dict(dendrite_error=0.90, boutons={w: dict(ratio=0.70, index=1.1, status='read')
+                                                         for w in 'abcdefgh'})
+    return read, own, cell, calls
+
+
+def test_classify_cell_sizes_on_the_lock_targets_and_reads_both_odor_ways():
+    halves = dict(fit=['f0', 'f1', 'f2'], held=['f3', 'f4', 'f5', 'f6'])
+    oh = M.odor_halves(ODORS)
+    read, own, cell, calls = _planted_readers()
+    T = _targets()
+    r = M.classify_cell(read, M.Term('build', 1.0), T, own, cell, halves, oh)
+    assert r['held']['kept'] == pytest.approx(KEPT28, rel=2e-3) and r['passes']['passes'], r['passes']['failed']
+    assert r['odors']['A_to_B']['sizes']['kept'] <= 0.835 and r['odors']['B_to_A']['sizes']['kept'] <= 0.769
+    # the sizes on each odor half were solved on the fit half's flies on that half's odors, read on the other
+    assert any(c[1] == ('f0', 'f1', 'f2') and c[2] == tuple(oh['A']) for c in calls)
+    assert any(c[1] == ('f3', 'f4', 'f5', 'f6') and c[2] == tuple(oh['B']) for c in calls)
+    p = M.classify_cell(read, M.Term('adapt_build', 1.0), T, own, cell, halves, oh)
+    assert p['sizes']['status'] == 'solved' and p['passes']['passes'], p['passes']['failed']
+    assert p['held']['index'] == pytest.approx(1.62, abs=0.02)
+    # the fallback: A's index not read, so the pair keeps its all-odor gain on the way sized on A
+    f = M.classify_cell(read, M.Term('adapt_build', 1.0), _targets(a_index_ok=False), own, cell, halves, oh)
+    ab = f['odors']['A_to_B']
+    assert ab['sizes'].get('fallback') and ab['sizes']['gain'] == f['sizes']['gain']
+    assert np.isnan(ab['index']) and f['passes']['parts']['odors']['ways']['A_to_B']['index_asked'] is False
+    # a term that cannot reach the kept is not sized and fails
+    read2, own2, cell2, _ = _planted_readers()
+    nr = M.classify_cell(lambda tm, flies=None, odors=None, index=True: dict(kept=0.99, index=1.5),
+                         M.Term('rise', 1.0), T, own2, cell2, halves, oh)
+    assert not nr['passes']['passes'] and 'held' in nr['passes']['failed']
+
+
+def test_the_boutons_time_constant_rule_on_planted_courses():
+    t = np.round(np.arange(-5.0, 19.8 + 0.1, 0.2), 6)
+    g = M.tau_grid()
+    assert len(g) == 198 and g[0] == 0.2 and g[-1] <= 10.0 and np.allclose(g[1:] / g[:-1], 1.02)
+
+    def course(tau, t_peak=0.8, floor=2.0, amp=6.0):
+        y = np.where(t < t_peak, floor + amp * np.clip(t / t_peak, 0, 1), floor + amp * np.exp(-(t - t_peak) / tau))
+        y[t < 0] = 0.0
+        return y
+    f = M.fit_tau(t, course(1.4))
+    assert f['status'] == 'read' and f['t_peak'] == 0.8 and f['tau'] == pytest.approx(1.4, rel=0.011)
+    assert f['n_frames'] == len(np.arange(0.8, 3.0 + 1e-9, 0.2))
+    # a fly whose best tau is the grid's edge gives none
+    flat = M.fit_tau(t, course(80.0))
+    assert flat['tau'] is None and flat['edge']
+    st = M.tau_of_stage({'a': 1.4, 'b': 1.6, 'c': None, 'd': 1.5, 'e': None})
+    assert st['read'] and st['tau'] == 1.5 and st['n_flies'] == 3 and st['words'] is None
+    assert not M.tau_of_stage({'a': 1.4, 'b': None, 'c': None, 'd': 1.5, 'e': None})['read']
+    assert M.tau_of_stage({'a': 0.6, 'b': 0.7, 'c': 0.65})['words'] == 'not slower than the indicator shows'
+    # its cells: the five terms at the two antennal lobes of record, where it differs from 1 s and 3 s by over a fifth
+    assert M.tau_cells(st) == [(a, k, 1.5) for a in M.AL_OF_RECORD for k in M.TERMS]
+    assert M.tau_cells(dict(read=True, tau=1.15)) == [] and M.tau_cells(dict(read=True, tau=2.5)) == []
+    assert M.tau_cells(dict(read=False, tau=1.5)) == []
+    assert len(M.tau_cells(dict(read=True, tau=0.6))) == 10
+
+
+def test_the_cells_beside():
+    cb = M.cells_beside()
+    assert cb['family'][0] == 'family' and len(cb['family']) == 11
+    assert all(M.parse_cell(c)[0] == 'family' for c in cb['family'])
+    assert cb['frames_tau'] == [] and cb['kernel'] == list(M.ALS)
+    cb = M.cells_beside(dict(read=True, tau=1.5), ['fitted_rise_tau3'])
+    assert len(cb['frames_tau']) == 10 and cb['kernel'] == list(M.ALS) + ['fitted_rise_tau3']
+    for k in M.step1_cell_keys():
+        a, kind, tau = M.parse_cell(k)
+        assert a in M.AL_OF_RECORD and M.cell_key(a, kind, tau if kind else 0) == k
+    assert len(M.step1_cell_keys()) == 22
+    w = M.cells_beside_words()
+    assert not w['in_class'] and '0.712' in w['kernel']['words']
+
+
+def test_the_kernel_read_beside_runs_the_rates_through_e180s_kernel():
+    from experiments import E180_step0 as S0
+    st = type('St', (), dict(glomeruli=['D', 'DA2'], odors=ODORS))()
+    t = np.round(-2.0 + np.arange(3501) * 0.002, 9)
+    rng = np.random.default_rng(7)
+    amp = rng.gamma(2.0, 20.0, size=(2, 17))
+
+    def traces(stage, al, term):
+        x = np.zeros((17, 2, len(t)))
+        x[:, :, t >= 0] = amp.T[:, :, None]
+        return x + 5.0, t
+    n = np.full((2, 17), 3)
+    fw = {f'f{i}': dict(units=['D', 'DA2'], odors=ODORS, early=np.zeros((2, 17)), late=np.zeros((2, 17)),
+                        t_early=np.full((2, 17), 0.6), t_late=np.full((2, 17), 2.5), n_read=n,
+                        lab=rng.gamma(2.0, 3.0, size=(2, 17))) for i in range(4)}
+    plain = M.DendriteRead(st, {}, fw, ['D', 'DA2'], None, traces=traces)
+    ker = M.DendriteRead(st, {}, fw, ['D', 'DA2'], None, traces=traces, kernel_tau=0.712)
+    a, b = plain.samples(), ker.samples()
+    # a step through the kernel: the early sample lags its late one; without it the two are equal
+    assert np.allclose(a['f0']['early'], a['f0']['late'])
+    assert (b['f0']['early'] < b['f0']['late']).all()
+    full, _ = traces(st, {}, M.NO_TERM)
+    v = M.model_view(S0.exp_kernel(full, 0.002, 0.712), t, st.glomeruli, st.odors, ['D', 'DA2'])
+    curve = M.dendrite_curve(v, *M.flies_lab_values(fw, ['D', 'DA2']))
+    assert np.array_equal(M.model_samples(v, fw, curve)['f0']['early'], b['f0']['early'])
+
+
+# hal's per-repeat file and identity (ii) in full, on a planted file
+
+GL28 = ['D', 'DA2', 'DL5']
+
+
+def _planted_repeats(seed=11, n_dend=6, n_orn=2):
+    from data_prep import stage_population_data as D
+    rng = np.random.default_rng(seed)
+    odors = list(D.MEGAMAT_ODORS)
+    rows = []
+    for stage, flies in (('orn', [f'2023-02-0{i + 1}/1' for i in range(n_orn)]),
+                         ('pn_dendrite', [f'2023-01-0{i + 1}/1' for i in range(n_dend)])):
+        for f in flies:
+            for u in ['D', 'DA2', 'DL5', 'VA4']:
+                for o in odors:
+                    truth = rng.gamma(1.5, 2.5)
+                    read = rng.random(3) < 0.85
+                    pair = read.sum() >= 2
+                    for r in range(3):
+                        ok = bool(read[r] and pair)
+                        e = truth + rng.normal(0, 1.0)
+                        l_ = 0.7 * truth - 0.4 + rng.normal(0, 1.0)
+                        rows.append(dict(stage=stage, fly=f, unit=u, odor=o, repeat=r, recording='megamat1',
+                                         trial=r, early_dff=e / 10 if ok else np.nan,
+                                         late_dff=l_ / 10 if ok else np.nan, early=e if ok else np.nan,
+                                         late=l_ if ok else np.nan, t_early=0.9 + 0.01 * r if ok else np.nan,
+                                         t_late=2.5 + 0.01 * r if ok else np.nan, repeat_read=bool(read[r]),
+                                         pair_read=bool(pair)))
+    return pd.DataFrame(rows)
+
+
+def _planted_rep_tables(long, seed=12):
+    rng = np.random.default_rng(seed)
+    t = M.repeats_trial_means(long)
+    t['lab'] = rng.normal(3.0, 2.0, len(t))
+    return t
+
+
+def _saved_stage(long):
+    wins = M.repeats_windows(long)
+    flies = sorted(wins)
+    rd = M.dendrite_reader(wins, flies, M.boot_draws_dendrites(2, len(flies)), index=True)
+    return dict(flies=flies, halves=rd['halves'], kept=rd['kept_record'], kept_halves=rd['kept_halves'],
+                form=rd['form'], index_halves=rd['index_halves'])
+
+
+def test_hals_file_is_read_as_written_and_refused_when_malformed(tmp_path):
+    long = _planted_repeats()
+    p = tmp_path / 'window_repeats.csv'
+    long.to_csv(p, index=False)
+    x = M.read_repeats(p)
+    assert len(x) == len(long) and np.array_equal(x['early'].to_numpy(), long['early'].to_numpy(), equal_nan=True)
+    wins = M.repeats_windows(x)
+    f0 = sorted(wins)[0]
+    assert wins[f0]['units'] == ['D', 'DA2', 'DL5', 'VA4'] and wins[f0]['early'].shape == (3, 4, 17)
+    assert M.repeats_windows(x, glomeruli=GL28)[f0]['units'] == GL28
+    pd.concat([long, long.iloc[:1]]).to_csv(tmp_path / 'dup.csv', index=False)
+    with pytest.raises(ValueError):
+        M.read_repeats(tmp_path / 'dup.csv')
+    long.drop(columns=['late']).to_csv(tmp_path / 'cols.csv', index=False)
+    with pytest.raises(ValueError):
+        M.read_repeats(tmp_path / 'cols.csv')
+    # hal's check: passed where it says so and its record of the file's sha256 is the file's
+    from experiments import E175_flies_pulse_stages as P
+    chk = tmp_path / 'window_repeats.json'
+    chk.write_text(json.dumps(dict(passes=True, file=dict(sha256=P._sha256_file(p)),
+                                   checks=dict(reader=dict(not_from_file={k: '' for k in M.NOT_FROM_FILE})))))
+    h = M.hal_check(chk, p)
+    assert h['passed'] and h['file_same'] and h['not_from_file'] == sorted(M.NOT_FROM_FILE)
+    chk.write_text(json.dumps(dict(passes=True, file=dict(sha256='0' * 64))))
+    assert not M.hal_check(chk, p)['passed']
+    assert M.hal_check(tmp_path / 'none.json', p)['verdict'] == 'not on hand'
+
+
+def test_identity_ii_in_full_holds_on_a_planted_file_and_fails_to_z(tmp_path):
+    from experiments import E179_fall_form as E179
+    long = _planted_repeats()
+    p = tmp_path / 'r.csv'
+    long.to_csv(p, index=False)
+    long = M.read_repeats(p)
+    tables = _planted_rep_tables(long)
+    tables.to_csv(tmp_path / 't.csv', index=False)
+    tables = M.read_exact(tmp_path / 't.csv')
+    saved = json.loads(json.dumps(M._P()._jsonable(_saved_stage(long))))
+    wins = M.repeats_windows(long)
+    sd = {w: E179.residual_sd([wins[f][w] for f in sorted(wins)]) for w in ('early', 'late')}
+    draws = M.boot_draws_dendrites(2, 6)
+    r = M.identity_ii_compare(long, tables, saved, draws, sd, GL28, dict(passed=True))
+    assert r['holds'] and r['letter'] is None and r['trial_means']['holds'] and r['reader_holds']
+    assert r['trial_means']['stages'] == ['orn', 'pn_dendrite'] and r['residual_sd']['equal']
+    assert r['reader']['n_values'] > 30 and r['reader']['not_asked'] == list(M.NOT_FROM_FILE)
+    b = r['shared28']
+    assert b['index_status'] == 'read' and b['glomeruli'] == GL28
+    a = b['all']
+    assert a['index'] is not None and a['index_lo'] <= a['index_hi'] and a['index_n_draws'] == 1000
+    # the kept on the 28 from the trial means equals the kept from the repeats
+    assert a['kept'] == pytest.approx(a['kept_from_repeats'], abs=1e-12)
+    T = M.targets_of_block(b)
+    assert T.kept_fit == a['kept_fit'] and T.index_interval == (a['index_lo'], a['index_hi'])
+    assert set(T.halves) == {'A', 'B'} and T.halves['A'].kept_fit == b['halves']['A']['kept_fit']
+    # one repeat's value moved: the trial means no longer return the tables, (z) where hal's check passed
+    bad = long.copy()
+    j = int(np.flatnonzero((bad.stage == 'pn_dendrite') & bad.early.notna())[0])
+    bad.loc[j, 'early'] = bad.loc[j, 'early'] + 1e-9
+    r2 = M.identity_ii_compare(bad, tables, saved, draws, sd, GL28, dict(passed=True))
+    assert not r2['holds'] and r2['letter'] == 'z' and not r2['trial_means']['holds'] and r2['shared28'] is None
+    r3 = M.identity_ii_compare(bad, tables, saved, draws, sd, GL28, dict(passed=False))
+    assert not r3['holds'] and r3['letter'] is None and 'ask' in r3['verdict']
+    # a saved index off by more than 1e-12: the reader fails
+    s2 = json.loads(json.dumps(saved))
+    s2['form']['index'] += 1e-9
+    assert not M.identity_ii_compare(long, tables, s2, draws, sd, GL28, dict(passed=True))['reader_holds']
+
+
+def test_the_flies_block_and_the_ruled_check():
+    long = _planted_repeats()
+    tables = _planted_rep_tables(long)
+    draws = M.boot_draws_dendrites(2, 6)
+    tm = M._trial_means_of(tables, GL28)
+    b = M.flies_block(tm, None, draws, GL28)
+    assert b['index_status'].startswith('pending') and b['all']['index'] is None and not b['stop_for_ruling']
+    with pytest.raises(PermissionError):
+        M.targets_of_block(b)                                   # no term is read before the index on the 28
+    oh = M.odor_halves()
+    assert b['halves']['A']['odors'] == oh['A']
+    # the odor half's kept is the reader's on those odors alone
+    rd = M.dendrite_reader(M.mask_odors(tm, ODORS, oh['B']), sorted(tm), draws, index=False)
+    assert b['halves']['B']['kept_fit'] == rd['kept_halves']['fit'] and b['halves']['B']['kept_lo'] == \
+        rd['kept_record']['lo']
+    chk = M.ruled_check(b)
+    assert set(chk['numbers']) == set(M.RULED_SHARED28) and chk['odor_half_A_ok'] and not chk['all_ok']
+    assert chk['numbers']['kept_fit']['compared'] == 'unrounded' and chk['numbers']['kept']['compared'] == \
+        'to 3 decimals'
+
+
+def test_the_lock_records_every_ruling_and_refuses_final_until_ready():
+    r = M.rulings_record()
+    assert list(r) == [p['id'] for p in M.OPEN_POINTS] and len(r) == 23
+    kinds = [v['kind'] for v in r.values()]
+    assert (kinds.count(M.K_STANDS), kinds.count(M.K_ADDITION), kinds.count(M.K_DIFFERS),
+            kinds.count(M.K_NO_DRAFT)) == (11, 5, 3, 4)
+    assert all(v['text'].startswith(k) and v['note'] == M.RULINGS_NOTE for k, v in r.items())
+    d = M.definitions()
+    assert 'median over eight draws' in d['dendrite_reading'] and '0.811' in d['sizes']['words']
+    assert d['flies']['kept'] == M.FLIES_KEPT and d['flies']['shared28'] is None
+    assert '3141 only' in d['outcomes']['e'] and d['closes_e_3141']
+    assert M.CHANCES_RESTATED['pass']['restated'] == 'about 1 in 3' and M.CHANCES_RESTATED['e']['restated'] == \
+        '1 in 10'
+    im = M.implementation(0.7119903774295997)
+    assert im['draws']['seeds'][0] == 20500 and im['size_rtol'] == 1e-3 and im['n_doublings'] == 20
+    assert im['kernel_beside']['tau'] == 0.7119903774295997 and im['tau_rule']['min_flies'] == 3
+    assert 'per-repeat windows' in M.HOLDS[2] and 'reads no trace' in M.HOLDS[2]
+    assert set(M.identities_words()) == {'i', 'ii', 'iii'} and '1e-12' in M.identities_words()['ii']
+    rec = dict(rulings=r, definitions=dict(flies=dict(shared28=dict(index_status='pending'))), rests_on={})
+    why = M.final_not_ready(rec)
+    assert any('identity (ii)' in w for w in why) and any('index on the 28' in w for w in why)
+    ok = dict(rulings=r, rests_on=dict(a=dict(sha256='x')), tau_frames=dict(stage={}),
+              identity_ii=dict(holds=True, hal_check=dict(passed=True)),
+              identity_i=dict(exact=True, numpy_kernels=X86V3),
+              definitions=dict(flies=dict(shared28=dict(index_status='read', stop_for_ruling=False))))
+    assert M.final_not_ready(ok) == []
+    assert M.final_not_ready(dict(ok, identity_i=dict(exact=True, numpy_kernels=AVX512)))
+
+
+def test_step1_is_refused_without_the_index_on_the_28_in_a_final_lock(tmp_path, monkeypatch):
+    lock = dict(status='final', rulings=M.rulings_record(),
+                definitions=dict(flies=dict(shared28=dict(index_status='pending', all={}))))
+    with pytest.raises(PermissionError):
+        M.targets_from_lock(lock)
+    assert M.final_not_ready(lock)

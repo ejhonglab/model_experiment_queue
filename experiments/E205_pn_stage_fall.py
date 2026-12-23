@@ -7,40 +7,56 @@ notes/idle_host_planner_after_E196.md, section 4). Code by viki's Opus code suba
 Phase 1 of the code: steps 0 and 1, the PN stage alone (the numpy port of olfsysm's ORN, LN and PN layers at
 megamat's 3 s pulse, E180's step 0), with no mushroom-body run, no lane and no olfsysm change. Steps 2 and 3 (an
 olfsysm option, off by default, and the mushroom-body reads) are gated and not written here. The readings the entry
-leaves open are the draft lock's OPEN_POINTS; the code implements each point's draft option, and a ruling for another
-option changes the constant named in the point.
+left open were the draft lock's OPEN_POINTS; all 23 are ruled (RULINGS; the shared directory's notes/E205_rulings.md,
+by RULINGS_PLANNER), and phase 2 of the code implements the rulings.
 
-Steps (the entry's Design):
-0. the lock and the identities (`part_identity`; no term read, no size solved):
+Steps (the entry's Design, as ruled):
+0. the lock and the identities (no term read, no size solved):
    (i) the port (`pn_layer_term` with no term, on E178's `step0_stage`) returns E180's step-0 saved values exactly:
        its three cells without a form (the additive terms 31.4, 1000 and 3141 at the gain 1), their PN dendrite errors
-       (step0.csv) and their PN stage read as boutons (step0_boutons.csv, with and without the kernel), bit for bit;
-       beside, the port's traces against E180's `port_traces` and each term at size 0 against no term, bit for bit,
-       and the fitted model's antennal lobe against E178's step0.csv rows of 'base-fitted';
-   (ii) the model read as the dendrites were (`dendrite_reader`), read on the flies (`flies_windows`, the shared
-       directory's data/megamat_orn_pn_windows/window_tables.csv), returns E196's 0.774 (halves 0.791 / 0.761, its
-       interval) and 1.526 (halves 1.621 / 1.465) where what E196 saved allows it (OPEN_POINTS 'flies_index');
-   (iii) the time constant from the boutons' frames: its rule is an open point ('tau_frames'); not read in phase 1.
-1. the terms at the PN stage alone (`part_step1`, refused until the lock is final): five terms (TERMS) at two time
-   constants (TAUS_S) and two antennal lobes (AL_OF_RECORD), 20 cells, and the antennal lobes without a term; per cell
-   the sizes solved on the fit half of the dendrite flies (`solve_single`, `solve_pair`); the four-part test
-   (`passes`); the stop rule (d) and the letter (`step1_letter`); step 2's gate (`step2_gate`) on E204's letter.
+       (step0.csv) and their PN stage read as boutons (step0_boutons.csv, with and without the kernel), and the fitted
+       model's antennal lobe against E178's step0.csv rows of 'base-fitted' (288 values), bit for bit, all of record
+       (ruling 17); beside, the port's traces against E180's `port_traces` and each term at size 0 against no term
+       (`part_identity`, under numpy's X86_V3 kernels: ruling 22, `require_kernels`);
+   (ii) E196's reader on the flies with every glomerulus returns E196's 0.774 and 1.526, with their halves and
+       intervals, the index from E196's per-repeat windows saved by hal (data/megamat_orn_pn_windows/
+       window_repeats.csv; ruling 8; `part_identity_ii`, `identity_ii_full`); the trial means of that file equal the
+       window tables; the flies' targets and intervals are then the same reader's on the 28 glomeruli the model has
+       (ruling 9; `flies_block`), all odors and by odor half (ruling 13); responders kept on the 28 is read now from
+       the window tables (`part_flies28`), the index on the 28 waits on hal's file;
+   (iii) the time constant from the boutons' frames by ruling 18 (`part_tau_frames`), in no class.
+1. the terms at the PN stage alone (`part_step1`, refused until the lock is final and under numpy's AVX-512
+   kernels): five terms (TERMS) at two time constants (TAUS_S) and two antennal lobes (AL_OF_RECORD), 20 cells, and
+   the two antennal lobes without a term; per cell the sizes solved on the fit half of the dendrite flies to the
+   lock's targets on the 28 (`solve_single`, `solve_pair`, to 1e-3 of the size; rulings 6 and 7), every reading the
+   median over eight noise draws (ruling 12); the four-part test (`passes`, the odor halves with their own targets
+   and the fallback, `odor_way_plan`); the stop rule (d) and the letter (`step1_letter`: (e) for a pass at 3141 only,
+   ruling 20); step 2's gate (`step2_gate`) on E204's letter. `--cell` runs one cell (one process a cell), and
+   `--part step1_letter` classes the cells' records.
+   Beside, after the letter (`part_beside`, in no class): the family's own cell and its 10 (ruling 21), the five terms
+   at the frames' time constant where ruling 18 asks for them, and the cells without a term and each passing cell read
+   through E180's kernel at E196's dendrite decay, 0.712 s (ruling 10).
 
-Parts (CLI `--part`): lock (the draft lock: experiments/E205_lock.json and results/E205_pn_stage_fall/lock_draft.json,
-the same bytes; refuses once a step-1 output exists); identity; step1.
+Parts (CLI `--part`): lock (the draft lock, or with `--final` the final lock once identity (ii) holds:
+experiments/E205_lock.json and results/E205_pn_stage_fall/lock_draft.json or lock.json, the same bytes); identity
+(identity (i), and E196's kept on trial means); identity_ii (identity (ii) in full on hal's file); flies28; tau;
+step1; step1_letter; beside. Every part refuses to run under numpy's X86_V4 or AVX-512 kernels (ruling 22): run each
+E205 process under NPY_DISABLE_CPU_FEATURES='X86_V4 AVX512_ICL'.
 
-Outputs (results/E205_pn_stage_fall/): lock_draft.json; identity_port.csv, identity_port.json (i);
-identity_reader.json (ii); provenance_identity.json. Step 1 (phase 2): step1_cells.csv, step1.json.
+Outputs (results/E205_pn_stage_fall/): lock_draft.json (lock.json once final); identity_port_<tag>.csv, .json (i);
+identity_reader_<tag>.json (E196's kept on trial means); identity_ii.json (ii, in full); flies_shared28.json;
+tau_frames.json, tau_frames.csv; provenance_*.json. Step 1: step1_cells/<cell>.json, step1_cells.csv, step1.json;
+beside: beside.json.
 
 Holds (CLAUDE.md, the entry): no mushroom-body run and no olfsysm change in steps 0 and 1; no input factor and no
 search (one or two sizes per term, solved on the recorded dendrites); the window tables as E196 saved them (no trace
 read anew); only Pratyush's hemibrain (the bouton counts); only Remy's processed data, without the bouton fly
 2022-10-21 fly02; APL and its time constant untouched. Megamat at 10^-3: no number involves paa, euc or -aPine.
 
-Usage (from the repository root, with -m):
-    ./venv/bin/python -u -m experiments.E205_pn_stage_fall --part lock
-    OMP_NUM_THREADS=4 OMP_THREAD_LIMIT=4 nice -n 10 ./venv/bin/python -u -m experiments.E205_pn_stage_fall \
-        --part identity
+Usage (from the repository root, with -m; every process under numpy's X86_V3 kernels):
+    NPY_DISABLE_CPU_FEATURES='X86_V4 AVX512_ICL' ./venv/bin/python -u -m experiments.E205_pn_stage_fall --part lock
+    NPY_DISABLE_CPU_FEATURES='X86_V4 AVX512_ICL' OMP_NUM_THREADS=4 OMP_THREAD_LIMIT=4 nice -n 10 \
+        ./venv/bin/python -u -m experiments.E205_pn_stage_fall --part identity --tag x86v3_<commit>
 """
 from __future__ import annotations
 
@@ -68,8 +84,11 @@ ENTRY = ("experiment_priorities.md item E205 (planned by " + PLANNER + "; moved 
 SPEC_NOTE = 'notes/idle_host_planner_after_E196.md'
 PANEL = 'megamat'
 IMPLEMENTED = True
+RULINGS_NOTE = 'notes/E205_rulings.md'
+RULINGS_PLANNER = 'a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-22 18:43'
 
-# test hooks: {'results': ...} replaces the results folder, {'windows': ...} the window tables' file
+# test hooks: {'results': ...} replaces the results folder, {'windows': ...} the window tables' file, {'repeats': ...}
+# hal's per-repeat windows, {'hal_check': ...} hal's check record of them, {'e196': ...} E196's results folder
 DIRS: Dict[str, Path] = {}
 
 # ---------------------------------------------------------------------------
@@ -94,7 +113,8 @@ TAUS_S: Tuple[float, ...] = (1.0, 3.0)                    # named; the boutons' 
 AL_OF_RECORD: Tuple[str, ...] = ('fitted', 'a3141')
 AL_BESIDE: Tuple[str, ...] = ('family',)
 ALS: Tuple[str, ...] = AL_OF_RECORD + AL_BESIDE
-# the dendrite flies under amendment a1 (E196's windows.json, stage pn_dendrite; unrounded, the entry's to 3 decimals)
+# the dendrite flies under amendment a1 with every glomerulus (E196's windows.json, stage pn_dendrite; unrounded, the
+# entry's to 3 decimals): the identity's values (ruling 9), not the targets
 FLIES_KEPT = 0.7738030245984389
 FLIES_INDEX = 1.526417239757145
 HALVES_KEPT: Dict[str, float] = {'fit': 0.7914560387057038, 'held': 0.7610247527617408}
@@ -106,6 +126,21 @@ INDEX_INTERVAL: Tuple[float, float] = (1.3434040712654842, 1.7413393769670045)
 QUOTED: Dict[str, float] = dict(kept=0.774, index=1.526, kept_fit=0.791, kept_held=0.761, index_fit=1.621,
                                 index_held=1.465, kept_lo=0.725, kept_hi=0.827, index_lo=1.343, index_hi=1.741)
 QUOTED_TOL = 0.0005
+# the targets and intervals of record (ruling 9): the same reader on the 28 glomeruli the model has (VA4 out), all
+# odors and by odor half (ruling 13), read from the lock (`targets_from_lock`). The rulings' numbers, made by the
+# planner on window_tables.csv, which `part_flies28` makes again (unrounded where the rulings give them so, else to
+# 3 decimals); the index on the 28 comes from hal's file (`identity_ii_full`)
+RULED_SHARED28: Dict[str, float] = dict(kept=0.793, kept_fit=0.8112944901607181, kept_held=0.780,
+                                        kept_lo=0.7391362265204686, kept_hi=0.8542274855470376,
+                                        A_kept_fit=0.835, B_kept_fit=0.769, A_kept_lo=0.718, A_kept_hi=0.839,
+                                        B_kept_lo=0.744, B_kept_hi=0.887)
+RULED_EXACT: Tuple[str, ...] = ('kept_fit', 'kept_lo', 'kept_hi')
+RULED_EXACT_TOL = 1e-12
+ODOR_HALF_A_RULED: Tuple[str, ...] = ('2h', 'pa', '2-but', 'eb', 'ep', 't2h', '1-6ol', 'ms')   # ruling 13
+# ruling 9: the flies' targets and intervals on the 28 (the identity on every glomerulus)
+FLIES_GLOMERULI = 'shared28'
+INDEX_HALF_MAX_DROPPED = 100     # ruling 13's fallback: over 100 of a half's 1,000 resamples dropped
+INDEX_OVER = 1e9                 # E179's INDEX_OVER ("over every bound": the bottom third's fall at or under 0)
 # "passes": the PN stage read as boutons half of the way or more from the cell's own value to the flies' 0.68 (E173's
 # boutons' responders kept, unrounded), its index over 1, on 6 of 8 seed indices; the PN dendrites' error over the
 # lab's window not above the cell's own by more than 0.098 (E175's spread at the pulse, unrounded)
@@ -125,7 +160,8 @@ MEGAMAT_BAR_BESIDE = 0.074
 OUTCOMES: Dict[str, str] = {
     'z': 'An identity fails. It stops.',
     'd': 'No term passes at the PN stage.',
-    'e': "A term passes, and step 2 is not run: by E204's letter, or stopped by Yang or Tom.",
+    'e': ("A term passes, and step 2 is not run: by E204's letter, stopped by Yang or Tom, or because it passes at "
+          "the cell at 3141 only."),
     'c': "Megamat's stage error does not fall beyond the bar at the flies' pulses.",
     'b': 'It falls and is megamat only.',
     'a': 'It falls and holds.',
@@ -135,6 +171,29 @@ OUTCOME_ORDER: Tuple[str, ...] = ('z', 'd', 'e', 'c', 'b', 'a')
 OUTCOMES_BESIDE: Tuple[str, ...] = ('f',)
 CHANCES: Dict[str, str] = {'z': '1 in 10', 'd': '1 in 2', 'e': '1 in 15', 'c': '1 in 5', 'b': '1 in 10',
                            'a': '1 in 25', 'f': '1 in 20'}
+# the rulings' section 4 (the planner's estimates)
+CHANCES_RESTATED: Dict[str, dict] = {
+    'pass': dict(what='a term passes at the PN stage', entry='2 in 5', restated='about 1 in 3'),
+    'z': dict(what='(z) an identity fails', entry='1 in 10', restated='1 in 25'),
+    'd': dict(what='(d) no term passes', entry='1 in 2', restated='3 in 5'),
+    'e': dict(what='(e) a term passes, step 2 not run', entry='1 in 15', restated='1 in 10'),
+    'c': dict(what='(c) megamat does not fall beyond the bar', entry='1 in 5', restated='1 in 7'),
+    'b': dict(what='(b) falls, megamat only', entry='1 in 10', restated='1 in 12'),
+    'a': dict(what='(a) falls and holds', entry='1 in 25', restated='1 in 30'),
+    'megamat_beyond_bar': dict(what="megamat beyond 0.063 at the flies' pulses", entry='1 in 8',
+                               restated='about 1 in 9'),
+    'f': dict(what='(f)', entry='1 in 20', restated='1 in 20 (unchanged)'),
+}
+CHANCES_WHY: Dict[str, str] = {
+    'z': "the port and responders kept already return exactly; only the index is left, through E196's own reader on "
+         "hal's file",
+    'd': "the 28 ask a smaller fall (0.811 against 0.791); the bouton clause's bound sits near 0.80, half of the way "
+         "from E180's 0.92 to 0.94 to the flies' 0.68, so a term sized to the dendrites lands close to it; the median "
+         "over eight draws takes away failures by the draw, which offsets part of this",
+    'e': 'it now holds a pass at 3141 only',
+}
+CLOSES_E_3141 = ("With (e) at 3141 only: the term makes the dendrites' fall only under the weaker lateral term, where "
+                 "every fall so far is megamat only. Stated as it stands; a read at 3141 would be a new proposal.")
 DESIGN: Tuple[dict, ...] = (
     dict(step=0, what="the lock and the identities: the port, the dendrite reader on the flies, the time constant from "
                       "the boutons' frames", mb_reads=0),
@@ -148,7 +207,7 @@ HOLDS: Tuple[str, ...] = (
     'no mushroom-body run and no olfsysm change in steps 0 and 1: the PN stage alone in the numpy port',
     'no input factor and no search: one or two sizes per term, solved on the recorded dendrites; the time constants '
     'named beforehand',
-    'the window tables as E196 saved them under amendment a1 (data/megamat_orn_pn_windows/); no trace read anew',
+    'the window tables and the per-repeat windows as E196 saved them under amendment a1; E205 reads no trace',
     "only Pratyush's hemibrain (the bouton counts of E175's family reads); no bouton given an identity from position "
     'or tuning',
     "only Remy's processed data, without the bouton fly 2022-10-21 fly02; megamat at 10^-3",
@@ -158,25 +217,48 @@ HOLDS: Tuple[str, ...] = (
 )
 
 # ---------------------------------------------------------------------------
-# the implementation's draft choices (each an OPEN_POINTS option; a ruling for another option changes the constant)
+# the implementation's choices, as ruled (RULINGS; each point's ruled option)
 
-SUB_SITE = 'target'              # 'term_site': the subtraction from the PN equation's target ('target'), or 'drive'
-BUILD_DRIVE = 'orn_delta_mean'   # 'build_drive': the mean over the model's glomeruli of the ORN rates less spont
-RISE_DRIVE = 'stimulus'          # 'rise_drive': the stimulus row (1 while the odor is on)
-ADAPT_DRIVE = 'above_onset'      # 'adapt_form': the PN's rate above its rate at the onset step, rectified
-ADAPT_GAIN = 'divisive'          # 'adapt_form': g = 1 / (1 + a A)
-SAMPLE_TIME = 'pair_mean'        # 'sample_time': each pair's mean read time (the window tables'), the nearest step
-GLOMERULI = 'shared28'           # 'glomeruli': the model read on E135's 28 shared glomeruli
-CURVE_ON = 'own'                 # 'dendrite_reading': the curve set on each cell's own lab window
-NOISE = 'residual'               # 'dendrite_reading': the flies' residual SD per window on each read repeat
-DENDRITE_SEED = 20500            # 'noise_seed': default_rng([DENDRITE_SEED, the fly's index])
+SUB_SITE = 'target'              # 'term_site' (a): the subtraction from the PN equation's target
+BUILD_DRIVE = 'orn_delta_mean'   # 'build_drive' (a): the mean over the model's glomeruli of the ORN rates less spont
+RISE_DRIVE = 'stimulus'          # 'rise_drive' (a): the stimulus row (1 while the odor is on)
+ADAPT_DRIVE = 'above_onset'      # 'adapt_form' (a): the PN's rate above its rate at the onset step, rectified
+ADAPT_GAIN = 'divisive'          # 'adapt_form' (a): g = 1 / (1 + a A)
+SAMPLE_TIME = 'pair_mean'        # 'sample_time' (a): each pair's mean read time (the window tables'), the nearest step
+GLOMERULI = 'shared28'           # 'glomeruli' (b): the model read on E135's 28 shared glomeruli, the flies' targets too
+CURVE_ON = 'own'                 # 'dendrite_reading' (a): the curve set on each cell's own lab window
+NOISE = 'residual'               # 'dendrite_reading' (a): the flies' residual SD per window on each read repeat
+DENDRITE_SEED = 20500            # 'noise_seed' (b): draw s from default_rng([DENDRITE_SEED + s, the fly's index])
+N_DRAWS = 8                      # 'noise_seed' (b): eight draws, s = 0 to 7, the same for every cell, term and size
+MIN_DRAWS_READ = 6               # 'noise_seed' (b): a median is "not read" where fewer than six draws give a value
 N_REPEATS = 3
 LAB_WINDOW: Tuple[float, float] = (0.0, 3.0)   # E175's PN dendrites' lab window at the 3 s pulse
 CRITERION = 2.0                  # E196's (strictly above), in its noise units
-N_BISECT = 40
-N_DOUBLINGS = 40
+SIZE_RTOL = 1e-3                 # rulings 6, 7: brackets closed to 1e-3 of the size (a pair's gain: the gain alone's)
+N_DOUBLINGS = 20                 # rulings 6, 7: at most 20 doublings from the start (21 sizes read)
+N_BISECT_MAX = 60                # a guard on the bisections (1e-3 is reached in about 10 halvings)
+N_BISECT = N_BISECT_MAX          # (phase 1's name)
 START_SIZE: Dict[str, float] = {'sub_build': 1.0, 'sub_rise': 10.0, 'gain': 0.01}
 ODOR_HALF_SEED = 0               # 'odor_halves': kcq.population_fit.split_halves(17, 1, 0)
+# ruling 22: every E205 process under numpy's X86_V3 kernels; the parts refuse where the features in use hold X86_V4
+# or an AVX512 group
+KERNELS_ENV = 'NPY_DISABLE_CPU_FEATURES'
+KERNELS_DISABLE = 'X86_V4 AVX512_ICL'
+KERNELS_REFUSED: Tuple[str, ...] = ('X86_V4',)
+KERNELS_REFUSED_PREFIX = 'AVX512'
+# ruling 10, beside: the model read through E180's kernel at E196's dendrite decay (windows.json, unrounded)
+KERNEL_BESIDE_TAU_QUOTED = 0.712
+# ruling 18: the boutons' time constant from Remy's frames
+TAU_GRID_RANGE: Tuple[float, float] = (0.2, 10.0)   # s, geometric steps of 2 %
+TAU_GRID_STEP = 0.02
+TAU_PEAK_WINDOW: Tuple[float, float] = (0.5, 1.5)   # the fly's highest frame within these
+TAU_FIT_END = 3.0                                   # the fit to 3.0 s (the odor's end)
+TAU_MIN_FLIES = 3                                   # the stage's median read where 3 or more of the 5 flies give one
+TAU_INDICATOR_S = 0.8                               # under it: "not slower than the indicator shows" (decay 0.53 s)
+TAU_INDICATOR_WORDS = 'not slower than the indicator shows'
+TAU_DIFFERS = 0.2                                   # its cells where it differs from both 1 s and 3 s by over a fifth
+TAU_CRITERION = 2.0                                 # "the pairs above 2 SDs on the window of record" (E179's)
+TAU_STAGE = 'pn_bouton'
 
 E180 = 'E180_building_inhibition'
 E178 = 'E178_additive_term_pulses'
@@ -186,6 +268,13 @@ E173 = 'E173_stage_windows'
 E179 = 'E179_fall_form'
 E204 = 'E204_dendrite_fall_levels'
 WINDOWS_DATA = 'megamat_orn_pn_windows'
+REPEATS_NAME = 'window_repeats.csv'             # hal's per-repeat windows (ruling 8), in data/megamat_orn_pn_windows/
+HAL_CHECK_NAME = 'window_repeats.json'          # hal's check of them, beside the file (E196_window_repeats.py)
+# windows.json fields the per-repeat file cannot give (hal's check record, checks.reader.not_from_file): not asked
+NOT_FROM_FILE: Tuple[str, ...] = ('entry_windows', 'rise_guard', 'decay_tau_s', 'carry_share')
+REPEATS_KEYS: Tuple[str, ...] = ('stage', 'fly', 'unit', 'odor', 'repeat')
+REPEATS_NEED: Tuple[str, ...] = REPEATS_KEYS + ('early', 'late')
+TRIAL_MEAN_COLUMNS: Tuple[str, ...] = ('early', 'late', 'early_dff', 'late_dff', 't_early', 't_late')
 IDENTITY_TOL = 0.0               # E180's step-0 values, bit for bit (as E180's identity took E178's)
 READER_TOL = 1e-12               # identity (ii): E196's saved values, as written (round-trip floats)
 E180_CELLS: Tuple[str, ...] = ('a31p4088', 'a1000', 'a3141')
@@ -277,6 +366,30 @@ def windows_path() -> Path:
     return DIRS.get('windows') or _shared('data', WINDOWS_DATA, 'window_tables.csv')
 
 
+def repeats_path() -> Path:
+    """hal's per-repeat windows (ruling 8): data/megamat_orn_pn_windows/window_repeats.csv."""
+    return DIRS.get('repeats') or _shared('data', WINDOWS_DATA, REPEATS_NAME)
+
+
+def e196_dir() -> Path:
+    return DIRS.get('e196') or _shared('results', E196)
+
+
+def hal_check_path() -> Path:
+    """hal's check of its per-repeat windows: window_repeats.json beside the file in data/megamat_orn_pn_windows/
+    (hal's E196_window_repeats.py at c48f6bf; the rulings had named results/E196_input_pulse_windows/)."""
+    return DIRS.get('hal_check') or _shared('data', WINDOWS_DATA, HAL_CHECK_NAME)
+
+
+def e196_windows_json() -> dict:
+    return json.loads((e196_dir() / 'windows.json').read_text())
+
+
+def kernel_beside_tau() -> float:
+    """Ruling 10's kernel beside: E196's dendrite decay (windows.json, stages.pn_dendrite.decay_tau_s, unrounded)."""
+    return float(e196_windows_json()['stages']['pn_dendrite']['decay_tau_s'])
+
+
 def megamat_odors() -> List[str]:
     from data_prep import stage_population_data as D
     return list(D.MEGAMAT_ODORS)
@@ -293,6 +406,30 @@ def numpy_kernels() -> dict:
     return dict(numpy=np.__version__, baseline=list(__cpu_baseline__), dispatch=list(__cpu_dispatch__),
                 on=[k for k in __cpu_dispatch__ if __cpu_features__.get(k)],
                 disabled=os.environ.get('NPY_DISABLE_CPU_FEATURES', ''))
+
+
+class KernelsRefused(RuntimeError):
+    """A part asked to run under numpy kernels that ruling 22 refuses."""
+
+
+def kernels_refused(kernels: Optional[Mapping] = None) -> List[str]:
+    """numpy's features in use (its baseline and the dispatched features on) that ruling 22 refuses: X86_V4 and every
+    AVX512 group."""
+    k = numpy_kernels() if kernels is None else kernels
+    used = list(k.get('baseline') or []) + list(k.get('on') or [])
+    return sorted({f for f in used if f in KERNELS_REFUSED or str(f).startswith(KERNELS_REFUSED_PREFIX)})
+
+
+def require_kernels(kernels: Optional[Mapping] = None) -> dict:
+    """Ruling 22: the parts refuse to run where numpy's features in use hold X86_V4 or an AVX512 group (run every E205
+    process under NPY_DISABLE_CPU_FEATURES='X86_V4 AVX512_ICL'); the check is on the features, so a host joining
+    later is held to it too. Returns the kernels in use."""
+    k = numpy_kernels() if kernels is None else dict(kernels)
+    bad = kernels_refused(k)
+    if bad:
+        raise KernelsRefused(f"numpy's kernels in use hold {bad} (ruling 22): run under {KERNELS_ENV}="
+                             f"'{KERNELS_DISABLE}'")
+    return k
 
 
 def _tagged(stem: str, tag: str = '') -> str:
@@ -442,13 +579,14 @@ def e180_windows(stage, al: Mapping, full: np.ndarray, t: np.ndarray) -> Dict[st
 # ---------------------------------------------------------------------------
 # the flies' windows and E196's reader
 
-def flies_windows(path: Optional[Path] = None, glomeruli: Optional[Sequence[str]] = None) -> Dict[str, dict]:
+def flies_windows(path: Optional[Path] = None, glomeruli: Optional[Sequence[str]] = None,
+                  table: Optional[pd.DataFrame] = None) -> Dict[str, dict]:
     """The dendrite flies' window tables (E196's under amendment a1, stage 'pn_dendrite'), per fly (sorted) units x
     megamat odors arrays: 'early', 'late' (trial means over the read repeats, E196's noise units; NaN where the pair is
     not read), 't_early', 't_late' (the pair's mean read times, s after the valve's rise), 'n_read' (its read repeats,
     0 where not read), 'lab' (the lab-window trial mean, noise units, every pair), and 'units', 'odors'. With
-    `glomeruli` only those units are kept (OPEN_POINTS 'glomeruli')."""
-    w = read_exact(windows_path() if path is None else Path(path))
+    `glomeruli` only those units are kept (OPEN_POINTS 'glomeruli'); `table` the window tables already read."""
+    w = table if table is not None else read_exact(windows_path() if path is None else Path(path))
     d = w[w['stage'] == 'pn_dendrite']
     odors = megamat_odors()
     out = {}
@@ -516,6 +654,254 @@ def boot_draws_dendrites(n_orn: int, n_dendrite: int) -> np.ndarray:
     return _E196().boot_draws({'orn': int(n_orn), 'pn_dendrite': int(n_dendrite)})['pn_dendrite']
 
 
+def flies_draws(tables: Optional[pd.DataFrame] = None) -> np.ndarray:
+    """E196's resamples of the dendrite flies, its stages' fly counts read from the window tables."""
+    wt = read_exact(windows_path()) if tables is None else tables
+    return boot_draws_dendrites(int(wt[wt['stage'] == 'orn']['fly'].nunique()),
+                                int(wt[wt['stage'] == 'pn_dendrite']['fly'].nunique()))
+
+
+# ---------------------------------------------------------------------------
+# hal's per-repeat windows (ruling 8)
+
+def read_repeats(path: Optional[Path] = None) -> pd.DataFrame:
+    """hal's per-repeat windows (data/megamat_orn_pn_windows/window_repeats.csv: one row per stage, fly, unit, megamat
+    odor and repeat, as E196's `stage_windows` returns its long rows after `pair_masks`), every float as written. A
+    file without the columns REPEATS_NEED, or with a key twice, is refused."""
+    p = repeats_path() if path is None else Path(path)
+    x = pd.read_csv(p, dtype={'fly': str, 'unit': str, 'odor': str, 'stage': str}, float_precision='round_trip')
+    miss = [c for c in REPEATS_NEED if c not in x.columns]
+    if miss:
+        raise ValueError(f'{p.name}: columns missing {miss}')
+    dup = x.duplicated(list(REPEATS_KEYS))
+    if dup.any():
+        raise ValueError(f'{p.name}: {int(dup.sum())} rows repeat a (stage, fly, unit, odor, repeat)')
+    return x
+
+
+def repeats_windows(long: pd.DataFrame, stage: str = 'pn_dendrite', glomeruli: Optional[Sequence[str]] = None
+                    ) -> Dict[str, dict]:
+    """Per fly (sorted) of a stage its early and late windows as E196's reader takes them, rebuilt from hal's rows by
+    E196's `fly_arrays` unchanged (repeats x units x megamat odors, noise units; the units the fly's rows hold,
+    sorted, as E196's loader_units; NaN where a repeat or a pair is not read). With `glomeruli` only those units."""
+    E = _E196()
+    odors = megamat_odors()
+    x = long[(long['stage'].astype(str) == stage) & long['odor'].isin(odors)]
+    out = {}
+    for f, g in x.groupby('fly', sort=True):
+        units = sorted(set(g['unit'].astype(str)))
+        if glomeruli is not None:
+            units = [u for u in units if u in set(map(str, glomeruli))]
+        a = E.fly_arrays(g.assign(unit=g['unit'].astype(str)), units, odors, N_REPEATS)
+        out[str(f)] = dict(early=a['early'], late=a['late'], units=units)
+    return out
+
+
+def repeats_trial_means(long: pd.DataFrame) -> pd.DataFrame:
+    """The trial means of hal's rows as E196's `part_windows` made the window tables from its long rows: per stage,
+    fly, unit and odor the means of TRIAL_MEAN_COLUMNS (those the file holds), 'repeats_read' (the count of early
+    values) and 'pair_read' (the first)."""
+    cols = [c for c in TRIAL_MEAN_COLUMNS if c in long.columns]
+    agg = {c: (c, 'mean') for c in cols}
+    agg['repeats_read'] = ('early', 'count')
+    if 'pair_read' in long.columns:
+        agg['pair_read'] = ('pair_read', 'first')
+    return long.groupby(['stage', 'fly', 'unit', 'odor']).agg(**agg).reset_index()
+
+
+def _as_bool(s: pd.Series) -> pd.Series:
+    return s.astype(str).str.lower().isin(('true', '1', '1.0'))
+
+
+def compare_trial_means(mine: pd.DataFrame, tables: pd.DataFrame, tol: float = READER_TOL) -> dict:
+    """Identity (ii)'s first clause: hal's trial means against window_tables.csv, row for row on (stage, fly, unit,
+    odor), every column both hold within `tol` (NaN equal to NaN), 'repeats_read' and 'pair_read' equal; a row on one
+    side only fails. Returns holds, the counts and the worst rows."""
+    keys = ['stage', 'fly', 'unit', 'odor']
+    a = mine.assign(**{k: mine[k].astype(str) for k in keys}).set_index(keys)
+    b = tables.assign(**{k: tables[k].astype(str) for k in keys}).set_index(keys)
+    only_a, only_b = sorted(set(a.index) - set(b.index)), sorted(set(b.index) - set(a.index))
+    common = a.index.intersection(b.index)
+    a, b = a.loc[common], b.loc[common]
+    per = {}
+    for c in [c for c in TRIAL_MEAN_COLUMNS if c in a.columns and c in b.columns]:
+        x, y = a[c].to_numpy(dtype=float), b[c].to_numpy(dtype=float)
+        both = np.isnan(x) & np.isnan(y)
+        d = np.where(both, 0.0, np.abs(x - y))
+        d = np.where(np.isnan(d), np.inf, d)
+        per[c] = dict(max_abs_diff=float(d.max()) if len(d) else 0.0, n_over=int((d > tol).sum()))
+    n_rep = int((a['repeats_read'].to_numpy(dtype=float) != b['repeats_read'].to_numpy(dtype=float)).sum()) \
+        if 'repeats_read' in b.columns else None
+    n_pair = int((_as_bool(a['pair_read']).to_numpy() != _as_bool(b['pair_read']).to_numpy()).sum()) \
+        if 'pair_read' in a.columns and 'pair_read' in b.columns else None
+    holds = bool(not only_a and not only_b and all(v['n_over'] == 0 for v in per.values()) and not n_rep
+                 and not n_pair and per)
+    return dict(holds=holds, n_rows=int(len(common)), only_in_file=len(only_a), only_in_tables=len(only_b),
+                columns=per, repeats_read_differ=n_rep, pair_read_differ=n_pair, tol=tol,
+                stages=sorted(set(map(str, common.get_level_values('stage')))) if len(common) else [])
+
+
+def hal_check(path: Optional[Path] = None, repeats: Optional[Path] = None) -> dict:
+    """hal's own check of its file (data/megamat_orn_pn_windows/window_repeats.json): found, and passed where it says
+    so ('passes' True at its top, as E196_window_repeats.py writes it, or 'passed'), its record of the file's sha256
+    against the file's as it stands, and its fields not from the file; 'unknown' where the record names no verdict."""
+    p = hal_check_path() if path is None else Path(path)
+    if not p.exists():
+        return dict(found=False, passed=False, verdict='not on hand', path=str(p))
+    r = json.loads(p.read_text())
+    v = None
+    for k in ('passes', 'passed'):
+        if isinstance(r.get(k), bool):
+            v = r[k]
+            break
+    rp = repeats_path() if repeats is None else Path(repeats)
+    said = (r.get('file') or {}).get('sha256')
+    now = _P()._sha256_file(rp) if rp.exists() else None
+    nff = sorted((((r.get('checks') or {}).get('reader') or {}).get('not_from_file') or {}))
+    return dict(found=True, passed=bool(v) and said == now, verdict='passed' if v else ('unknown' if v is None else
+                                                                                        'failed'),
+                file_sha256_recorded=said, file_sha256_now=now, file_same=bool(said is not None and said == now),
+                not_from_file=nff, host=r.get('host'), time=r.get('time'), script=r.get('script'),
+                commits=(r.get('provenance') or {}).get('code_commits'), path=str(p))
+
+
+# ---------------------------------------------------------------------------
+# the flies' targets and intervals on the 28 (rulings 9, 13, 16)
+
+def _finite(x) -> bool:
+    try:
+        return bool(np.isfinite(float(x)))
+    except (TypeError, ValueError):
+        return False
+
+
+def index_read(x) -> bool:
+    """An index is read where it is finite and not over every bound (E179's INDEX_OVER)."""
+    return _finite(x) and float(x) < INDEX_OVER
+
+
+def flies_reading(trial_means: Mapping[str, Mapping], repeats: Optional[Mapping[str, Mapping]], draws: np.ndarray,
+                  odors: Optional[Sequence[str]] = None) -> dict:
+    """E196's reader on the flies (all seven, their halves, E196's resamples of the seven), on the odors `odors`
+    (default all 17): responders kept from the trial means (`trial_means`, `as_trial_means`'s), the form index from
+    the per-repeat windows (`repeats`, hal's; None: not read). Returns kept, kept_lo, kept_hi, kept_fit, kept_held,
+    index, index_lo, index_hi, index_fit, index_held, index_n_draws, index_n_dropped, fit_index_ok, interval_ok."""
+    all_odors = megamat_odors()
+    tm = mask_odors(trial_means, all_odors, odors) if odors is not None else trial_means
+    rd = dendrite_reader(tm, sorted(tm), draws, index=False)
+    out = dict(odors=list(odors) if odors is not None else list(all_odors), flies=rd['flies'], halves=rd['halves'],
+               kept=rd['kept'], kept_lo=rd['kept_record'].get('lo'), kept_hi=rd['kept_record'].get('hi'),
+               kept_fit=rd['kept_halves']['fit'], kept_held=rd['kept_halves']['held'],
+               rates_early=rd['kept_record'].get('rates_early'), rates_late=rd['kept_record'].get('rates_late'),
+               index=None, index_lo=None, index_hi=None, index_fit=None, index_held=None, index_n_draws=None,
+               index_n_dropped=None, fit_index_ok=None, interval_ok=None,
+               index_status="not read: hal's per-repeat windows not on hand")
+    if repeats is not None:
+        rp = mask_odors(repeats, all_odors, odors) if odors is not None else repeats
+        ri = dendrite_reader(rp, sorted(rp), draws, index=True)
+        if ri['halves'] != rd['halves']:
+            raise RuntimeError("the per-repeat windows' flies or halves differ from the window tables'")
+        out.update(index=ri['index'], index_lo=ri['index_lo'], index_hi=ri['index_hi'],
+                   index_fit=ri['index_halves']['fit'], index_held=ri['index_halves']['held'],
+                   index_n_draws=ri['form']['n_draws'], index_n_dropped=ri['form']['n_dropped'],
+                   kept_from_repeats=ri['kept'], kept_fit_from_repeats=ri['kept_halves']['fit'],
+                   index_status='read')
+        out['fit_index_ok'] = index_read(out['index_fit'])
+        out['interval_ok'] = bool(_finite(out['index_lo']) and _finite(out['index_hi'])
+                                  and int(out['index_n_dropped']) <= INDEX_HALF_MAX_DROPPED)
+    return out
+
+
+def flies_block(trial_means: Mapping[str, Mapping], repeats: Optional[Mapping[str, Mapping]] = None,
+                draws: Optional[np.ndarray] = None, glomeruli: Optional[Sequence[str]] = None) -> dict:
+    """The lock's shared28 block (rulings 9 and 13): the flies read on the 28 glomeruli the model has, all odors
+    ('all') and by odor half ('halves': A, B, `odor_halves`), by `flies_reading`; the index where hal's per-repeat
+    windows are given. `trial_means` and `repeats` are already on the 28 (`flies_windows(glomeruli=...)`,
+    `repeats_windows(glomeruli=...)`)."""
+    if draws is None:
+        draws = flies_draws()
+    oh = odor_halves()
+    blk = dict(glomeruli=list(glomeruli) if glomeruli is not None else None, rule=FLIES_GLOMERULI,
+               all=flies_reading(trial_means, repeats, draws),
+               halves={h: flies_reading(trial_means, repeats, draws, oh[h]) for h in ('A', 'B')},
+               index_status='read' if repeats is not None else "pending: hal's per-repeat windows",
+               source="E196's reader (its kept and form_reading, E179's) on the window tables' trial means (kept) and "
+                      "hal's per-repeat windows (the index), the 28 glomeruli of E135's shared_glomeruli; E196's "
+                      "resamples of the seven flies for the intervals")
+    a = blk['all']
+    blk['stop_for_ruling'] = bool(repeats is not None and not (a['fit_index_ok'] and a['interval_ok']))
+    return blk
+
+
+def ruled_check(block: Mapping) -> dict:
+    """The flies' numbers on the 28 against the rulings' (RULED_SHARED28): unrounded where the rulings give them so
+    (within 1e-12), else to 3 decimals. Reports each; no target is changed to match."""
+    a, hv = block['all'], block['halves']
+    found = dict(kept=a['kept'], kept_fit=a['kept_fit'], kept_held=a['kept_held'], kept_lo=a['kept_lo'],
+                 kept_hi=a['kept_hi'], A_kept_fit=hv['A']['kept_fit'], B_kept_fit=hv['B']['kept_fit'],
+                 A_kept_lo=hv['A']['kept_lo'], A_kept_hi=hv['A']['kept_hi'], B_kept_lo=hv['B']['kept_lo'],
+                 B_kept_hi=hv['B']['kept_hi'])
+    out = {}
+    for k, ruled in RULED_SHARED28.items():
+        v = float(found[k])
+        exact = k in RULED_EXACT
+        ok = abs(v - ruled) <= RULED_EXACT_TOL if exact else abs(round(v, 3) - ruled) < 1e-9
+        out[k] = dict(ruled=ruled, found=v, compared='unrounded' if exact else 'to 3 decimals', ok=bool(ok))
+    return dict(all_ok=all(v['ok'] for v in out.values()), numbers=out,
+                odor_half_A=list(hv['A']['odors']), odor_half_A_ruled=list(ODOR_HALF_A_RULED),
+                odor_half_A_ok=list(hv['A']['odors']) == list(ODOR_HALF_A_RULED))
+
+
+@dataclass(frozen=True)
+class HalfTargets:
+    """One odor half's targets (ruling 13): the fit half's kept and index on its odors (the sizes' targets on that
+    half), the seven flies' intervals on its odors (the reading's on that half), and the fallback's two flags."""
+    kept_fit: float
+    index_fit: Optional[float]
+    kept_interval: Tuple[float, float]
+    index_interval: Optional[Tuple[float, float]]
+    fit_index_ok: bool
+    interval_ok: bool
+
+
+@dataclass(frozen=True)
+class Targets:
+    """The targets and intervals of record (rulings 9, 13, 16): the fit half's kept and index on the 28 (the sizes'),
+    the seven flies' intervals (part 1's), and each odor half's (`HalfTargets`)."""
+    kept_fit: float
+    index_fit: float
+    kept_interval: Tuple[float, float]
+    index_interval: Tuple[float, float]
+    halves: Mapping[str, HalfTargets]
+
+
+def _half_targets(r: Mapping) -> HalfTargets:
+    ii = (float(r['index_lo']), float(r['index_hi'])) if _finite(r.get('index_lo')) and _finite(r.get('index_hi')) \
+        else None
+    return HalfTargets(kept_fit=float(r['kept_fit']),
+                       index_fit=float(r['index_fit']) if _finite(r.get('index_fit')) else None,
+                       kept_interval=(float(r['kept_lo']), float(r['kept_hi'])), index_interval=ii,
+                       fit_index_ok=bool(r.get('fit_index_ok')), interval_ok=bool(r.get('interval_ok')))
+
+
+def targets_of_block(block: Mapping) -> Targets:
+    """The Targets of a shared28 block with its index read (`flies_block` on hal's file); PermissionError where the
+    index on the 28 or its interval is not read (the rulings' new stop rule: viki stops and asks for a ruling)."""
+    a = block['all']
+    if block.get('index_status') != 'read' or not (a.get('fit_index_ok') and a.get('interval_ok')):
+        raise PermissionError("the fit half's index on the 28 or its interval is not read: no term is read (stop and "
+                              'ask for a ruling)')
+    return Targets(kept_fit=float(a['kept_fit']), index_fit=float(a['index_fit']),
+                   kept_interval=(float(a['kept_lo']), float(a['kept_hi'])),
+                   index_interval=(float(a['index_lo']), float(a['index_hi'])),
+                   halves={h: _half_targets(block['halves'][h]) for h in ('A', 'B')})
+
+
+def targets_from_lock(lock: Mapping) -> Targets:
+    """The targets and intervals of record, read from the lock's definitions.flies.shared28 (ruling 9)."""
+    return targets_of_block(lock['definitions']['flies']['shared28'])
+
+
 # ---------------------------------------------------------------------------
 # the model read as the dendrites were
 
@@ -577,15 +963,15 @@ def dendrite_curve(view: Mapping, fly_values: np.ndarray, fly_weights: np.ndarra
 
 def residual_sds(path: Optional[Path] = None) -> Dict[str, float]:
     """The dendrite flies' single-sample residual SD per window (E196's planted_summary.json, stage pn_dendrite,
-    E179's residual_sd of a1's windows)."""
-    p = _shared('results', E196, 'planted_summary.json') if path is None else Path(path)
+    E179's residual_sd of a1's windows; ruling 11: these, E196's saved ones, are of record)."""
+    p = e196_dir() / 'planted_summary.json' if path is None else Path(path)
     sd = json.loads(p.read_text())['stages']['pn_dendrite']['sd']
     return {'early': float(sd['early']), 'late': float(sd['late'])}
 
 
 def noise_draws(flies: Sequence[str], fw: Mapping[str, Mapping], seed: int = DENDRITE_SEED) -> Dict[str, np.ndarray]:
     """Standard normal draws per fly, 2 windows x N_REPEATS x units x odors, from default_rng([seed, the fly's index
-    in `flies`]) (OPEN_POINTS 'noise_seed'): the same draws for every cell, term and size."""
+    in `flies`]): the same draws for every cell, term and size."""
     out = {}
     for i, f in enumerate(flies):
         shape = (2, N_REPEATS) + np.asarray(fw[f]['early']).shape
@@ -593,13 +979,29 @@ def noise_draws(flies: Sequence[str], fw: Mapping[str, Mapping], seed: int = DEN
     return out
 
 
-def model_as_dendrites(view: Mapping, fw: Mapping[str, Mapping], curve, sd: Optional[Mapping[str, float]],
-                       draws: Optional[Mapping[str, np.ndarray]]) -> Dict[str, dict]:
-    """The model read as the dendrites were (the entry's definition; OPEN_POINTS 'sample_time', 'dendrite_reading'):
-    per fly, on its read pairs of the model's glomeruli, the model's evoked rate at the pair's early and late read
-    times through the curve, then (with `sd`) one trial per read repeat with the flies' residual noise of the window
-    (`draws`), the other repeats NaN; repeats x units x odors in E196's noise units, for `dendrite_reader`. Without
-    `sd` one noise-free trial (the index then cannot be read by E179's folds)."""
+def draw_seeds(n: int = N_DRAWS) -> List[int]:
+    """Ruling 12's eight draws: draw s from default_rng([20500 + s, the fly's index]), s = 0 to 7."""
+    return [DENDRITE_SEED + s for s in range(int(n))]
+
+
+def all_noise_draws(flies: Sequence[str], fw: Mapping[str, Mapping], n: int = N_DRAWS) -> List[Dict[str, np.ndarray]]:
+    """The eight draws of ruling 12 (`noise_draws` at each of `draw_seeds`)."""
+    return [noise_draws(flies, fw, s) for s in draw_seeds(n)]
+
+
+def median_read(values: Sequence[float], min_n: int = MIN_DRAWS_READ) -> float:
+    """Ruling 12's reading over the draws: the median of the draws' values that are read (finite; an index over every
+    bound, INDEX_OVER, counts as a value above every interval); NaN ("not read") where fewer than `min_n` draws give
+    one."""
+    v = np.asarray([float(x) if x is not None else np.nan for x in values], dtype=float)
+    v = v[np.isfinite(v)]
+    return float(np.median(v)) if len(v) >= int(min_n) else np.nan
+
+
+def model_samples(view: Mapping, fw: Mapping[str, Mapping], curve) -> Dict[str, dict]:
+    """The model's noise-free samples as the dendrites were read (OPEN_POINTS 'sample_time' (a)): per fly, on its read
+    pairs of the model's glomeruli, the model's evoked rate at the pair's early and late read times through the curve
+    (units x odors, E196's noise units; NaN where the pair is not read), with the pair's read repeats ('n')."""
     out = {}
     for f, x in fw.items():
         units = [u for u in x['units'] if u in view['units']]
@@ -608,64 +1010,121 @@ def model_as_dendrites(view: Mapping, fw: Mapping[str, Mapping], curve, sd: Opti
         e = curve(sample_at(view, units, np.asarray(x['t_early'])[ui]))
         l_ = curve(sample_at(view, units, np.asarray(x['t_late'])[ui]))
         read = n > 0
-        e, l_ = np.where(read, e, np.nan), np.where(read, l_, np.nan)
-        if sd is None:
-            out[f] = dict(early=e[None], late=l_[None], units=units)
-            continue
-        z = np.asarray(draws[f])[:, :, ui, :]
-        rep = np.arange(N_REPEATS)[:, None, None] < n[None]
-        E = np.where(rep, e[None] + float(sd['early']) * z[0], np.nan)
-        L = np.where(rep, l_[None] + float(sd['late']) * z[1], np.nan)
-        out[f] = dict(early=E, late=L, units=units)
+        out[f] = dict(early=np.where(read, e, np.nan), late=np.where(read, l_, np.nan), n=n, ui=ui, units=units)
     return out
 
 
+def with_noise(samples: Mapping[str, Mapping], sd: Optional[Mapping[str, float]],
+               draws: Optional[Mapping[str, np.ndarray]]) -> Dict[str, dict]:
+    """One draw's windows of `model_samples`: one trial per read repeat with the flies' residual noise of the window
+    (`draws[fly]`: 2 x N_REPEATS x the fly's units x odors), the other repeats NaN; repeats x units x odors. Without
+    `sd` one noise-free trial."""
+    out = {}
+    for f, s in samples.items():
+        e, l_ = s['early'], s['late']
+        if sd is None:
+            out[f] = dict(early=e[None], late=l_[None], units=s['units'])
+            continue
+        z = np.asarray(draws[f])[:, :, s['ui'], :]
+        rep = np.arange(N_REPEATS)[:, None, None] < np.asarray(s['n'])[None]
+        out[f] = dict(early=np.where(rep, e[None] + float(sd['early']) * z[0], np.nan),
+                      late=np.where(rep, l_[None] + float(sd['late']) * z[1], np.nan), units=s['units'])
+    return out
+
+
+def model_as_dendrites(view: Mapping, fw: Mapping[str, Mapping], curve, sd: Optional[Mapping[str, float]],
+                       draws: Optional[Mapping[str, np.ndarray]]) -> Dict[str, dict]:
+    """The model read as the dendrites were (the entry's definition) for one draw: `model_samples` then `with_noise`;
+    repeats x units x odors in E196's noise units, for `dendrite_reader`. Without `sd` one noise-free trial (the
+    index then cannot be read by E179's folds)."""
+    return with_noise(model_samples(view, fw, curve), sd, draws)
+
+
+CACHE_MAX = 512
+
+
 class DendriteRead:
-    """The model read as the dendrites were, for one antennal lobe on the stage: `__call__(term, flies, odors)` runs
-    the port with the term and reads it on the flies' pairs and times (E196's reader on `flies`, the odors outside
-    `odors` left out), the curve set on the cell's own lab window (CURVE_ON 'own'), with the flies' noise.
+    """The model read as the dendrites were, for one antennal lobe on the stage: `__call__(term, flies, odors,
+    index)` runs the port with the term (once per term: its samples are cached) and reads it on the flies' pairs and
+    times (E196's reader on `flies`, the odors outside `odors` left out), the curve set on the cell's own lab window
+    (CURVE_ON 'own'), with the flies' noise on each of ruling 12's eight draws; every reading is the median over the
+    draws (`median_read`), each draw's value kept.
 
     Args:
         stage: E178's step-0 stage (E135's PNStage at the 3 s pulse).
         al: an antennal lobe of `al_cells`.
         fw: the flies' windows (`flies_windows`).
         keep: the model's glomeruli read (E135's 28 shared, OPEN_POINTS 'glomeruli').
-        sd: the flies' residual SD per window (`residual_sds`), None for noise-free.
+        sd: the flies' residual SD per window (`residual_sds`), None for noise-free (one reading, no index).
         traces: a callable (stage, al, term) -> (full, t), default `term_traces` (test hook).
+        n_draws: the draws (ruling 12: 8).
+        kernel_tau: beside (ruling 10): the rates through E180's exponential kernel of this time constant (s) before
+            the lab window and the samples; None (of record) for none.
     """
 
     def __init__(self, stage, al: Mapping, fw: Mapping[str, Mapping], keep: Sequence[str],
-                 sd: Optional[Mapping[str, float]] = None, traces: Optional[Callable] = None):
+                 sd: Optional[Mapping[str, float]] = None, traces: Optional[Callable] = None, n_draws: int = N_DRAWS,
+                 kernel_tau: Optional[float] = None):
         self.stage, self.al, self.fw, self.keep, self.sd = stage, al, fw, list(map(str, keep)), sd
         self.traces = term_traces if traces is None else traces
         self.flies = sorted(fw)
-        self.draws = noise_draws(self.flies, fw) if sd is not None else None
+        self.draws = all_noise_draws(self.flies, fw, n_draws) if sd is not None else None
         self.fly_values, self.fly_weights = flies_lab_values(fw, self.keep)
+        self.kernel_tau = None if kernel_tau is None else float(kernel_tau)
         self.n_evals = 0
+        self._cache: Dict[Term, Dict[str, dict]] = {}
 
-    def windows(self, term: Term = NO_TERM) -> Tuple[Dict[str, dict], object]:
+    def samples(self, term: Term = NO_TERM) -> Dict[str, dict]:
+        """The term's noise-free samples (`model_samples`), the port run once per term."""
+        if term in self._cache:
+            return self._cache[term]
         full, t = self.traces(self.stage, self.al, term)
+        if self.kernel_tau is not None:
+            full = _S0().exp_kernel(full, float(t[1] - t[0]), self.kernel_tau)
         view = model_view(full, t, self.stage.glomeruli, self.stage.odors, self.keep)
         del full
         curve = dendrite_curve(view, self.fly_values, self.fly_weights)
         self.n_evals += 1
-        return model_as_dendrites(view, self.fw, curve, self.sd, self.draws), curve
+        s = model_samples(view, self.fw, curve)
+        if len(self._cache) >= CACHE_MAX:
+            self._cache.clear()
+        self._cache[term] = s
+        return s
+
+    def windows(self, term: Term = NO_TERM, draw: int = 0) -> Dict[str, dict]:
+        """One draw's windows of the term (`with_noise`)."""
+        return with_noise(self.samples(term), self.sd, self.draws[draw] if self.draws is not None else None)
 
     def __call__(self, term: Term = NO_TERM, flies: Optional[Sequence[str]] = None,
-                 odors: Optional[Sequence[str]] = None) -> dict:
-        wins, _ = self.windows(term)
-        if odors is not None:
-            wins = mask_odors(wins, megamat_odors(), odors)
-        return dendrite_reader(wins, sorted(self.fw) if flies is None else flies, index=self.sd is not None)
+                 odors: Optional[Sequence[str]] = None, index: bool = True) -> dict:
+        flies = self.flies if flies is None else list(flies)
+        n = len(self.draws) if self.draws is not None else 1
+        index = bool(index and self.sd is not None)
+        kd, idd = [], []
+        for s in range(n):
+            w = self.windows(term, s)
+            if odors is not None:
+                w = mask_odors(w, megamat_odors(), odors)
+            r = dendrite_reader({f: w[f] for f in flies}, flies, index=index)
+            kd.append(float(r['kept']))
+            idd.append(float(r['index']) if index else np.nan)
+        out = dict(kept=median_read(kd, min(MIN_DRAWS_READ, n)), kept_draws=kd, n_draws=n)
+        if index:
+            out.update(index=median_read(idd), index_draws=idd, n_index_read=int(np.isfinite(idd).sum()))
+        return out
 
 
 # ---------------------------------------------------------------------------
 # step 1: the sizes (OPEN_POINTS 'size_solve_single', 'size_solve_pair')
 
-def bisect_down(f: Callable[[float], float], target: float, lo: float, hi: float, n: int = N_BISECT) -> float:
-    """The smallest size s in [lo, hi] (to the bisection's last interval) at which a falling reading f(s) is at or
-    under `target`, given f(lo) > target >= f(hi); the returned s has f(s) <= target."""
-    for _ in range(int(n)):
+def bisect_down(f: Callable[[float], float], target: float, lo: float, hi: float, rtol: float = SIZE_RTOL,
+                n_max: int = N_BISECT_MAX) -> float:
+    """The smallest size s in [lo, hi], to the bracket closed to `rtol` of the size (hi - lo <= rtol hi; rulings 6
+    and 7), at which a falling reading f(s) is at or under `target`, given f(lo) > target >= f(hi); the returned s
+    has f(s) <= target."""
+    for _ in range(int(n_max)):
+        if hi - lo <= float(rtol) * hi:
+            break
         mid = 0.5 * (lo + hi)
         v = f(mid)
         if np.isfinite(v) and v <= target:
@@ -677,34 +1136,37 @@ def bisect_down(f: Callable[[float], float], target: float, lo: float, hi: float
 
 def bracket_up(f: Callable[[float], float], target: float, start: float, n: int = N_DOUBLINGS
                ) -> Tuple[float, float, float]:
-    """A bracket for a falling reading: from `start`, doubled until f is at or under `target`. Returns (lo, hi,
-    f(hi)); hi NaN where it is not reached in `n` doublings."""
+    """A bracket for a falling reading: from `start`, doubled until f is at or under `target`, at most `n` doublings
+    (rulings 6 and 7: 20; the sizes start x 2^k, k = 0 to n, are read). Returns (lo, hi, f(hi)); hi NaN where it is
+    not reached."""
     lo, hi = 0.0, float(start)
-    for _ in range(int(n)):
+    for k in range(int(n) + 1):
         v = f(hi)
         if np.isfinite(v) and v <= target:
             return lo, hi, float(v)
-        lo, hi = hi, 2.0 * hi
-    return lo, np.nan, np.nan
+        if k < int(n):
+            lo, hi = hi, 2.0 * hi
+    return hi, np.nan, np.nan
 
 
 def _with(term: Term, which: str, size: float) -> Term:
     return replace(term, sub=float(size)) if which == 'sub' else replace(term, gain=float(size))
 
 
-def solve_single(read: Callable[[Term], dict], term: Term, target: float = FIT_HALF_KEPT,
-                 which: Optional[str] = None) -> dict:
-    """One size of a term solved to the fit half's responders kept (OPEN_POINTS 'size_solve_single'): the subtraction's
-    ('sub') or the gain's ('gain', `which`; default the term's own), the other size as `term` holds it; `read(term)`
-    returns the fit half's reading (dict with 'kept'). The smallest size whose kept is at or under `target`
-    (`bracket_up` from START_SIZE, then `bisect_down`); 0 where kept is already at or under it without the size; NaN
-    where it is not reached. Returns dict(size, kept, status, n_evals)."""
+def solve_single(read: Callable[..., dict], term: Term, target: float, which: Optional[str] = None,
+                 rtol: float = SIZE_RTOL) -> dict:
+    """One size of a term solved to a responders kept (ruling 6: the fit half's on the 28, from the lock; its reading
+    the median over the eight draws): the subtraction's ('sub') or the gain's ('gain', `which`; default the term's
+    own), the other size as `term` holds it; `read(term, index=False)` returns the reading (dict with 'kept'; the
+    solves to kept need not read the index). The smallest size whose kept is at or under `target` (`bracket_up` from
+    START_SIZE, at most 20 doublings, then `bisect_down` to 1e-3 of the size); 0 where kept is already at or under it
+    without the size; NaN where it is not reached. Returns dict(size, kept, status, n_evals)."""
     which = which or ('gain' if term.kind == 'adapt' else 'sub')
     n = [0]
 
     def f(s):
         n[0] += 1
-        return float(read(_with(term, which, s))['kept'])
+        return float(read(_with(term, which, s), index=False)['kept'])
 
     k0 = f(0.0)
     if np.isfinite(k0) and k0 <= target:
@@ -712,34 +1174,35 @@ def solve_single(read: Callable[[Term], dict], term: Term, target: float = FIT_H
     start = START_SIZE['gain'] if which == 'gain' else START_SIZE[f'sub_{term.sub_kind}']
     lo, hi, _ = bracket_up(f, target, start)
     if not np.isfinite(hi):
-        return dict(size=np.nan, kept=np.nan, status='not reached', n_evals=n[0])
-    s = bisect_down(f, target, lo, hi)
+        return dict(size=np.nan, kept=np.nan, status='not reached', n_evals=n[0], last_size=lo)
+    s = bisect_down(f, target, lo, hi, rtol)
     return dict(size=s, kept=f(s), status='solved', n_evals=n[0])
 
 
-def solve_pair(read: Callable[[Term], dict], term: Term, kept_target: float = FIT_HALF_KEPT,
-               index_target: float = FIT_HALF_INDEX, n: int = N_BISECT) -> dict:
-    """A pair's two sizes (OPEN_POINTS 'size_solve_pair'): along the curve where the fit half's kept is `kept_target`
-    (the subtraction's size solved for each gain size, `solve_single`), the gain size bisected so that the fit half's
-    index is `index_target`, between the subtraction alone (gain 0) and the gain alone (subtraction 0, its gain
-    solved to the kept). 'not reached' where the target index lies outside the two ends' (the pair is not sized).
-    Returns dict(gain, sub, kept, index, ends, status, n_evals)."""
+def solve_pair(read: Callable[..., dict], term: Term, kept_target: float, index_target: float,
+               rtol: float = SIZE_RTOL, n_max: int = N_BISECT_MAX) -> dict:
+    """A pair's two sizes (ruling 7): along the curve where the fit half's kept is `kept_target` (the subtraction's
+    size solved for each gain size, `solve_single`), the gain size bisected so that the fit half's index (the median
+    over the draws) is `index_target` (the fit half's on the 28, from the lock), between the subtraction alone (gain
+    0) and the gain alone (subtraction 0, its gain solved to the kept), to 1e-3 of the gain alone's size. 'not
+    reached' where the target index lies outside the two ends' (the pair is not sized and cannot pass; both ends'
+    indices are written). Returns dict(gain, sub, kept, index, ends, status, n_evals)."""
     evals = [0]
 
-    def rd(tm):
+    def rd(tm, index=False):
         evals[0] += 1
-        return read(tm)
+        return read(tm, index=index)
 
-    g_alone = solve_single(rd, replace(term, sub=0.0, gain=0.0), kept_target, which='gain')
+    g_alone = solve_single(rd, replace(term, sub=0.0, gain=0.0), kept_target, which='gain', rtol=rtol)
     if not np.isfinite(g_alone['size']):
         return dict(gain=np.nan, sub=np.nan, kept=np.nan, index=np.nan, ends={}, status='the gain alone not sized',
                     n_evals=evals[0])
 
     def on_curve(a: float) -> Tuple[float, dict]:
-        s = solve_single(rd, replace(term, gain=float(a), sub=0.0), kept_target, which='sub')
+        s = solve_single(rd, replace(term, gain=float(a), sub=0.0), kept_target, which='sub', rtol=rtol)
         if not np.isfinite(s['size']):
             return np.nan, s
-        r = rd(replace(term, gain=float(a), sub=float(s['size'])))
+        r = rd(replace(term, gain=float(a), sub=float(s['size'])), index=True)
         return float(r.get('index', np.nan)), dict(s, read=r)
 
     a_hi = float(g_alone['size'])
@@ -752,7 +1215,9 @@ def solve_pair(read: Callable[[Term], dict], term: Term, kept_target: float = FI
                     n_evals=evals[0])
     rising = i_hi > i_lo
     lo, hi = 0.0, a_hi
-    for _ in range(int(n)):
+    for _ in range(int(n_max)):
+        if hi - lo <= float(rtol) * a_hi:
+            break
         mid = 0.5 * (lo + hi)
         v, _ = on_curve(mid)
         below = np.isfinite(v) and v < index_target
@@ -766,18 +1231,40 @@ def solve_pair(read: Callable[[Term], dict], term: Term, kept_target: float = FI
                 status='solved', n_evals=evals[0])
 
 
-def solve_sizes(read: Callable[[Term], dict], term: Term) -> dict:
-    """A term's one or two sizes solved on the fit half (`solve_single` to its kept, `solve_pair` also to its index):
-    dict(sub, gain, status, ...)."""
+def solve_sub_at_gain(read: Callable[..., dict], term: Term, gain: float, kept_target: float,
+                      rtol: float = SIZE_RTOL) -> dict:
+    """Ruling 13's fallback for a pair on an odor half whose index is not asked: the pair keeps its all-odor gain and
+    solves its subtraction to the half's responders kept. NaN sizes where the all-odor gain is not sized."""
+    if not _finite(gain):
+        return dict(gain=np.nan, sub=np.nan, kept=np.nan, index=np.nan, status="the all-odor gain not sized",
+                    n_evals=0, fallback=True)
+    s = solve_single(read, replace(term, gain=float(gain), sub=0.0), kept_target, which='sub', rtol=rtol)
+    return dict(gain=float(gain), sub=s['size'], kept=s['kept'], index=np.nan, status=s['status'],
+                n_evals=s['n_evals'], fallback=True)
+
+
+def solve_sizes(read: Callable[..., dict], term: Term, kept_target: float, index_target: Optional[float] = None,
+                fixed_gain: Optional[float] = None) -> dict:
+    """A term's one or two sizes solved on the fit half (`solve_single` to its kept, `solve_pair` also to its index);
+    a pair with `fixed_gain` (ruling 13's fallback) by `solve_sub_at_gain`. dict(sub, gain, status, ...)."""
     if term.kind in PAIRS:
-        r = solve_pair(read, term)
+        if fixed_gain is not None:
+            r = solve_sub_at_gain(read, term, fixed_gain, kept_target)
+        else:
+            if index_target is None:
+                raise ValueError(f'{term.kind}: a pair is sized to an index too')
+            r = solve_pair(read, term, kept_target, index_target)
         return dict(r, sub=r['sub'], gain=r['gain'])
-    r = solve_single(read, term)
+    r = solve_single(read, term, kept_target)
     return dict(r, sub=r['size'] if term.has_sub else 0.0, gain=r['size'] if term.has_gain else 0.0)
 
 
 def sized(term: Term, sizes: Mapping) -> Term:
     return replace(term, sub=float(sizes.get('sub') or 0.0), gain=float(sizes.get('gain') or 0.0))
+
+
+def is_sized(term: Term) -> bool:
+    return bool(np.isfinite(term.sub) and np.isfinite(term.gain))
 
 
 def odor_halves(odors: Optional[Sequence[str]] = None, seed: int = ODOR_HALF_SEED) -> Dict[str, List[str]]:
@@ -789,6 +1276,32 @@ def odor_halves(odors: Optional[Sequence[str]] = None, seed: int = ODOR_HALF_SEE
     return dict(A=[odors[i] for i in a], B=[odors[i] for i in b])
 
 
+ODOR_WAYS: Tuple[Tuple[str, str], ...] = (('A', 'B'), ('B', 'A'))
+
+
+def odor_way_plan(targets: Targets) -> Dict[str, dict]:
+    """Ruling 13's two ways (A to B, B to A): the sizes solved on the fit half's flies on the first half's odors to
+    that half's own fit-half kept (and index, for a pair), the held-out half's flies read on the other half's odors
+    against the seven flies' intervals there. The fallback, fixed before any term: the index is not asked on a way
+    whose sizing half's fit-half index is not read (not finite or over every bound) or whose reading half's interval
+    is not read (over 100 of its 1,000 resamples drop); there a single term is judged on responders kept alone and a
+    pair keeps its all-odor gain and solves its subtraction to the sizing half's kept."""
+    out = {}
+    for x, y in ODOR_WAYS:
+        hx, hy = targets.halves[x], targets.halves[y]
+        why = []
+        if not hx.fit_index_ok or hx.index_fit is None:
+            why.append(f"half {x}'s fit-half index is not read")
+        if not hy.interval_ok or hy.index_interval is None:
+            why.append(f"half {y}'s index interval is not read (over {INDEX_HALF_MAX_DROPPED} resamples drop)")
+        asked = not why
+        out[f'{x}_to_{y}'] = dict(size_on=x, read_on=y, index_asked=asked, why='; '.join(why) or None,
+                                  kept_target=hx.kept_fit, index_target=hx.index_fit if asked else None,
+                                  kept_interval=tuple(hy.kept_interval),
+                                  index_interval=tuple(hy.index_interval) if asked else None)
+    return out
+
+
 # ---------------------------------------------------------------------------
 # step 1: "passes", the letter, step 2's gate (pure)
 
@@ -797,20 +1310,26 @@ def _inside(x, lo: float, hi: float) -> bool:
     return bool(np.isfinite(x) and lo <= x <= hi)
 
 
-def part_held(kept: float, index: float, kept_interval: Sequence[float] = KEPT_INTERVAL,
-              index_interval: Sequence[float] = INDEX_INTERVAL) -> dict:
-    """Part 1 (OPEN_POINTS 'pass_held'): on the held-out half's pairs and times, responders kept and the index inside
-    the flies' intervals (inclusive)."""
-    k, i = _inside(kept, *kept_interval), _inside(index, *index_interval)
-    return dict(ok=bool(k and i), kept=kept, index=index, kept_inside=k, index_inside=i)
+def part_held(kept: float, index: Optional[float], kept_interval: Sequence[float],
+              index_interval: Optional[Sequence[float]]) -> dict:
+    """Part 1 (rulings 16 and 12): on the held-out half's pairs and times, responders kept and the index (medians over
+    the eight draws) inside the flies' intervals on the 28 (inclusive; an index over every bound is above it, one not
+    read is not inside). `index_interval` None: the index is not asked (ruling 13's fallback, on an odor half)."""
+    k = _inside(kept, *kept_interval)
+    asked = index_interval is not None
+    i = _inside(index, *index_interval) if asked else None
+    return dict(ok=bool(k and (i if asked else True)), kept=kept, index=index, kept_inside=k, index_inside=i,
+                index_asked=asked, kept_interval=list(kept_interval),
+                index_interval=list(index_interval) if asked else None)
 
 
-def part_odors(reads: Mapping[str, Mapping[str, float]], kept_interval: Sequence[float] = KEPT_INTERVAL,
-               index_interval: Sequence[float] = INDEX_INTERVAL) -> dict:
-    """Part 2 (OPEN_POINTS 'odor_halves'): sized on one half of the odors, the same on the other half, both ways
-    (`reads`: 'A_to_B', 'B_to_A' -> dict(kept, index) on the other half): each inside the flies' intervals."""
-    per = {k: part_held(v.get('kept', np.nan), v.get('index', np.nan), kept_interval, index_interval)
-           for k, v in reads.items()}
+def part_odors(reads: Mapping[str, Mapping[str, float]], plan: Mapping[str, Mapping]) -> dict:
+    """Part 2 (ruling 13): sized on one half of the odors to that half's fit-half values, the same on the other half
+    against the flies' intervals on that half, both ways (`reads`: 'A_to_B', 'B_to_A' -> dict(kept, index) on the
+    other half; `plan`: `odor_way_plan`); both must hold, the index asked only where the plan asks it."""
+    per = {k: part_held(reads.get(k, {}).get('kept', np.nan), reads.get(k, {}).get('index', np.nan),
+                        p['kept_interval'], p['index_interval'] if p['index_asked'] else None)
+           for k, p in plan.items()}
     return dict(ok=bool(per) and all(v['ok'] for v in per.values()), ways=per)
 
 
@@ -860,19 +1379,26 @@ def cells_of_record() -> List[Tuple[str, str, float]]:
     return [(a, k, float(t)) for a in AL_OF_RECORD for k in TERMS for t in TAUS_S]
 
 
-def step1_letter(identity_ok: bool, passing: Mapping[str, bool]) -> dict:
-    """Step 1's letter: (z) if an identity fails; (d) if no cell of record passes (OPEN_POINTS 'pass_unit'); otherwise
-    none yet (step 2's gate reads it), with the passing cells and whether any is at the fitted antennal lobe
-    (OPEN_POINTS 'letter_3141_only')."""
+def step1_letter(identity_ok: bool, passing: Mapping[str, bool],
+                 passing_beside: Optional[Mapping[str, bool]] = None) -> dict:
+    """Step 1's letter: (z) if an identity fails; (d) if no cell of record passes (ruling 19: the gate counts cells),
+    with any pass at the family's antennal lobe (beside) stated; (e) if a term passes at the cell at 3141 only
+    (ruling 20: a term has passed, step 2 is not run since its gate asks the fitted antennal lobe, and every end needs
+    a letter); otherwise none yet (step 2's gate reads it), with the passing cells at the fitted antennal lobe."""
+    beside = sorted(k for k, v in (passing_beside or {}).items() if v)
     if not identity_ok:
-        return dict(letter='z', text=OUTCOMES['z'], passing=[])
+        return dict(letter='z', text=OUTCOMES['z'], passing=[], passing_beside=beside)
     ok = sorted(k for k, v in passing.items() if v)
     if not ok:
-        return dict(letter='d', text=OUTCOMES['d'], passing=[])
+        return dict(letter='d', text=OUTCOMES['d'], passing=[], passing_beside=beside,
+                    stated=(f"a pass at the family's antennal lobe only (beside): {', '.join(beside)}" if beside
+                            else None))
     fitted = [k for k in ok if k.startswith('fitted_')]
-    return dict(letter=None, passing=ok, passing_fitted=fitted,
-                text=('a term passes at the fitted antennal lobe' if fitted else
-                      'a term passes at the cell at 3141 only (no letter names it: OPEN_POINTS letter_3141_only)'))
+    if not fitted:
+        return dict(letter='e', text=OUTCOMES['e'], why='it passes at the cell at 3141 only', passing=ok,
+                    passing_fitted=[], passing_beside=beside, closes=CLOSES_E_3141)
+    return dict(letter=None, passing=ok, passing_fitted=fitted, passing_beside=beside,
+                text='a term passes at the fitted antennal lobe: step 2\'s gate reads E204\'s letter')
 
 
 def step2_gate(passing: Sequence[str], e204_letter: Optional[str], dendrite_errors: Mapping[str, float],
@@ -911,17 +1437,231 @@ def e204_letter(path: Optional[Path] = None) -> Optional[str]:
 
 
 # ---------------------------------------------------------------------------
+# the boutons' time constant from Remy's frames (ruling 18; in no class)
+
+def tau_grid(lo: float = TAU_GRID_RANGE[0], hi: float = TAU_GRID_RANGE[1], step: float = TAU_GRID_STEP) -> np.ndarray:
+    """Ruling 18's grid: tau from 0.2 s in geometric steps of 2 % while at most 10 s (0.2 x 1.02^k, k = 0 to 197;
+    the last 9.89 s)."""
+    n = int(np.floor(np.log(hi / lo) / np.log1p(step) + 1e-9)) + 1
+    return lo * (1.0 + step) ** np.arange(n)
+
+
+def fit_tau(t: np.ndarray, course: np.ndarray, grid: Optional[np.ndarray] = None,
+            peak_window: Tuple[float, float] = TAU_PEAK_WINDOW, end: float = TAU_FIT_END) -> dict:
+    """Ruling 18's fit on one fly's course: from the fly's highest frame within 0.5 to 1.5 s (t_peak; the first of
+    equal ones) to 3.0 s, floor + amplitude x exp(-(t - t_peak) / tau) by least squares, the floor and amplitude
+    linear at each tau of the grid, tau the grid's value of least squared error (the first of equal ones). A best tau
+    at the grid's first or last value gives none ('at the grid's edge')."""
+    t, y = np.asarray(t, dtype=float), np.asarray(course, dtype=float)
+    g = tau_grid() if grid is None else np.asarray(grid, dtype=float)
+    pw = (t >= peak_window[0] - 1e-6) & (t <= peak_window[1] + 1e-6) & np.isfinite(y)
+    if not pw.any():
+        return dict(tau=None, status='no frame in the peak window')
+    jp = np.flatnonzero(pw)[int(np.argmax(y[pw]))]
+    tp = float(t[jp])
+    m = (t >= tp - 1e-6) & (t <= end + 1e-6) & np.isfinite(y)
+    x, z = t[m] - tp, y[m]
+    if len(z) < 3:
+        return dict(tau=None, t_peak=tp, n_frames=int(len(z)), status='under three frames to fit')
+    sse = np.empty(len(g))
+    par = np.empty((len(g), 2))
+    for i, tau in enumerate(g):
+        A = np.column_stack([np.ones_like(x), np.exp(-x / tau)])
+        p, *_ = np.linalg.lstsq(A, z, rcond=None)
+        par[i] = p
+        sse[i] = float(((A @ p - z) ** 2).sum())
+    k = int(np.argmin(sse))
+    edge = k in (0, len(g) - 1)
+    return dict(tau=None if edge else float(g[k]), best_on_grid=float(g[k]), floor=float(par[k, 0]),
+                amplitude=float(par[k, 1]), sse=float(sse[k]), t_peak=tp, n_frames=int(len(z)), edge=bool(edge),
+                status="at the grid's edge: none" if edge else 'read')
+
+
+def tau_of_stage(per_fly: Mapping[str, Optional[float]], min_flies: int = TAU_MIN_FLIES) -> dict:
+    """The stage's tau (ruling 18): the median over the flies that give one, read where `min_flies` or more do;
+    'words' "not slower than the indicator shows" where it is under 0.8 s (the indicator's decay is 0.53 s)."""
+    v = [float(x) for x in per_fly.values() if x is not None and np.isfinite(float(x))]
+    read = len(v) >= int(min_flies)
+    tau = float(np.median(v)) if read else None
+    words = None
+    if tau is not None and tau < TAU_INDICATOR_S:
+        words = TAU_INDICATOR_WORDS
+    return dict(tau=tau, read=bool(read), n_flies=len(v), n_flies_all=len(per_fly), min_flies=int(min_flies),
+                words=words)
+
+
+def tau_differs(tau: Optional[float], named: Sequence[float] = TAUS_S, share: float = TAU_DIFFERS) -> bool:
+    """Whether the frames' tau differs from both named time constants (1 s and 3 s) by more than a fifth of each."""
+    return bool(tau is not None and all(abs(float(tau) - T) > share * T for T in named))
+
+
+def tau_cells(stage_tau: Mapping) -> List[Tuple[str, str, float]]:
+    """Ruling 18's cells, after the letter, in no class: the five terms at the frames' tau at the two antennal lobes
+    of record, only where the tau is read and differs from both 1 s and 3 s by more than a fifth."""
+    tau = stage_tau.get('tau') if stage_tau else None
+    if not (stage_tau and stage_tau.get('read') and tau_differs(tau)):
+        return []
+    return [(a, k, float(tau)) for a in AL_OF_RECORD for k in TERMS]
+
+
+def bouton_course(path: Path) -> Tuple[np.ndarray, np.ndarray, int]:
+    """One bouton fly's course (E179's decay reader, `decay_fly`'s 'all' group, copied here unchanged in its steps
+    since E179 returns only its fit): its per-frame file's noise variable (F) less each trial's pre-odor mean over its
+    ROIs' pre-odor noise SD, the trials of each megamat odor averaged, the pairs (ROI, odor) above 2 SDs on the window
+    of record (0.5 to 3.0 s), and their mean frame by frame. Returns (frame times, the course, the pairs)."""
+    import xarray as xr
+    from data_prep import remy_per_roi_data as RR
+    E179 = _E179()
+    v = E179.NOISE_VAR[E179.ROI_STAGE[TAU_STAGE]]
+    ds = xr.open_dataset(path)
+    try:
+        t = np.round(ds['time'].to_numpy().astype(float), 6)
+        stims = [str(s) for s in ds['stim'].to_numpy()]
+        x = ds[v].to_numpy().astype(float)
+    finally:
+        ds.close()
+    sd = RR.noise_sd(x, t, E179.PRE_WINDOW)
+    keep = np.isfinite(sd) & (sd > 0)
+    pre = x[..., RR.frame_mask(t, E179.PRE_WINDOW)].mean(axis=-1)
+    Y = ((x - pre[..., None]) / np.where(keep, sd, np.nan)[None, :, None])[:, keep]
+    del x
+    o_t = np.asarray([RR.odor_of_stim(s) for s in stims])
+    M = np.stack([Y[o_t == o].mean(axis=0) for o in E179.odors()], axis=1)          # ROIs x odors x frames
+    rec = M[..., RR.frame_mask(t, E179.WINDOWS[E179.RECORD])].mean(axis=-1)
+    sel = np.isfinite(rec) & (rec > TAU_CRITERION)
+    return t, M[sel].mean(axis=0), int(sel.sum())
+
+
+def bouton_frame_files(lock173: Optional[Mapping] = None) -> Dict[str, Tuple[Path, Optional[str]]]:
+    """The bouton flies' per-frame files as E173's lock holds them (E173's `frame_sources`, the excluded fly 2022-10-21
+    fly02 out): acq -> (path, the lock's sha256)."""
+    E173M, E179 = _E173(), _E179()
+    if lock173 is None:
+        lock173 = json.loads((H.HERE / 'experiments' / 'E173_lock.json').read_text())
+    held = lock173.get('frame_files') or {}
+    out = {}
+    for st, acq, p in E173M.frame_sources():
+        if st != E179.ROI_STAGE[TAU_STAGE]:
+            continue
+        e = held.get(f'frames_{st}_{acq}')
+        out[str(acq)] = (Path(p), e.get('sha256') if e else None)
+    return out
+
+
+def _E173():
+    from experiments import E173_stage_windows as E
+    return E
+
+
+def part_tau_frames(log=print) -> dict:
+    """Ruling 18, flies only: per bouton fly its course (`bouton_course`) from its per-frame file (its sha256 checked
+    against E173's lock), its tau (`fit_tau`), the stage's tau (`tau_of_stage`) and the cells it asks for
+    (`tau_cells`); tau_frames.json and tau_frames.csv (the courses). In no class."""
+    require_kernels()
+    P = _P()
+    t0 = time.time()
+    files = bouton_frame_files()
+    excluded = [a for a in files if a.startswith('2022-10-21__fly02')]
+    if excluded:
+        raise RuntimeError(f'the excluded bouton fly is among the files: {excluded}')
+    per, rows, courses = {}, [], []
+    for acq, (p, sha) in sorted(files.items()):
+        now = P._sha256_file(p)
+        if sha is None or now != sha:
+            raise ValueError(f"{acq}: its per-frame file differs from E173's lock ({now} against {sha})")
+        t, c, n_pairs = bouton_course(p)
+        f = fit_tau(t, c)
+        per[acq] = f.get('tau')
+        rows.append(dict(acq=acq, n_pairs=n_pairs, sha256=now, **f))
+        courses.append(pd.DataFrame(dict(acq=acq, t=t, course=c)))
+        log(f"tau frames {acq}: {n_pairs} pairs, tau {f.get('tau')} ({f['status']}; best on the grid "
+            f"{f.get('best_on_grid')}) ({time.time() - t0:.0f} s)")
+    st = tau_of_stage(per)
+    cells = tau_cells(st)
+    rec = dict(part='tau_frames', script=SCRIPT, rule=tau_rule(), flies=rows, stage=st,
+               differs_from_named=tau_differs(st.get('tau')), cells=[cell_key(*c) for c in cells],
+               cells_words=('the five terms at that tau at the two antennal lobes of record, after the letter, in no '
+                            'class' if cells else 'none: the tau is not read or does not differ from both 1 s and 3 s '
+                            'by more than a fifth'),
+               numpy_kernels=numpy_kernels(), host=P._host(), time=P._now(), seconds=round(time.time() - t0, 1),
+               **P._commits())
+    P._write_json(out_dir() / 'tau_frames.json', rec)
+    pd.concat(courses, ignore_index=True).to_csv(out_dir() / 'tau_frames.csv', index=False)
+    log(f"tau frames: the stage's tau {st['tau']} ({st['n_flies']} of {st['n_flies_all']} flies give one; "
+        f"{st['words'] or ''}); cells {rec['cells']}")
+    return rec
+
+
+def tau_rule() -> dict:
+    """Ruling 18's rule as the lock records it."""
+    return dict(flies="per bouton fly (E173's frame_sources, the excluded fly 2022-10-21 fly02 out; the files' sha256 "
+                      "as E173's lock holds them)",
+                course="E179's decay reader's course: the mean, frame by frame, over the pairs above 2 SDs on the "
+                       'window of record (0.5 to 3.0 s)',
+                fit=('from the fly\'s highest frame within 0.5 to 1.5 s to 3.0 s, floor + amplitude x exp(-(t - '
+                     't_peak) / tau) by least squares, tau on a grid from 0.2 to 10 s in steps of 2 % (0.2 x 1.02^k '
+                     'up to 10 s), the floor and amplitude linear at each tau'),
+                edge="a fly whose best tau is the grid's first or last value gives none",
+                stage='the median, read where three or more of the five flies give one',
+                indicator=f'a tau under {TAU_INDICATOR_S} s is written "{TAU_INDICATOR_WORDS}" (its decay is 0.53 s)',
+                cells='the five terms at that tau at the two antennal lobes of record, after the letter, only where it '
+                      'is read and differs from both 1 s and 3 s by more than a fifth (|tau - T| > T / 5 for each)',
+                grid=dict(lo=TAU_GRID_RANGE[0], hi=TAU_GRID_RANGE[1], step=TAU_GRID_STEP, n=int(len(tau_grid()))),
+                peak_window=list(TAU_PEAK_WINDOW), fit_end=TAU_FIT_END, min_flies=TAU_MIN_FLIES,
+                criterion=TAU_CRITERION, differs=TAU_DIFFERS, in_class=False)
+
+
+# ---------------------------------------------------------------------------
+# the cells beside (rulings 10, 18, 21): after the letter, in no class
+
+def cells_beside(stage_tau: Optional[Mapping] = None, passing: Sequence[str] = ()) -> Dict[str, list]:
+    """The cells read beside, after step 1's letter and in no class: 'family' (ruling 21: the family's own cell and its
+    10, each term at both time constants sized on its own fit half and read as the others); 'frames_tau' (ruling 18:
+    `tau_cells`); 'kernel' (ruling 10: the cells without a term and each passing cell at its sizes of record, read
+    through E180's kernel at E196's dendrite decay, 0.712 s, before the lab window and the samples)."""
+    fam = ['family'] + [cell_key('family', k, t) for k in TERMS for t in TAUS_S]
+    ft = [cell_key(*c) for c in tau_cells(stage_tau or {})]
+    ker = list(ALS) + sorted(str(c) for c in passing)
+    return dict(family=fam, frames_tau=ft, kernel=ker)
+
+
+def cells_beside_words() -> dict:
+    """The lock's `cells_beside`: what is read beside, when, and why (no letter or gate waits on them)."""
+    return dict(
+        family=dict(cells=cells_beside()['family'], ruling='family_beside (21)',
+                    words="the family's 10 cells and its cell without a term, sized on its own fit half and read as "
+                          'the others, once the 20 are classed and posted; no letter or gate waits on them'),
+        frames_tau=dict(cells='the five terms at the frames\' tau at the two antennal lobes of record (up to 10)',
+                        ruling='tau_frames (18)',
+                        words="only where the boutons' tau is read and differs from both 1 s and 3 s by more than a "
+                              'fifth; after the letter'),
+        kernel=dict(cells='the cells without a term (fitted, a3141, family) and each passing cell at its sizes of '
+                          'record', ruling='sample_time (10)',
+                    words="read through E180's kernel at 0.712 s (E196's decay at the dendrites, unrounded "
+                          "0.7119903774295997) before the lab window and the samples; it says how much of a pass the "
+                          "indicator's lag could take"),
+        in_class=False, after='the letter and its post')
+
+
+# ---------------------------------------------------------------------------
 # the lock: definitions and open points
 
-def definitions() -> dict:
-    """The entry's definitions as constants (no data read)."""
+def definitions(shared28: Optional[Mapping] = None) -> dict:
+    """The entry's definitions as ruled (the rulings' section 3), with the flies' targets on the 28 (`shared28`, the
+    `flies_block` the lock records; None: not given)."""
+    s28 = dict(shared28) if shared28 is not None else None
+    a28 = (s28 or {}).get('all') or {}
     return dict(
         pulse_s=PULSE_S,
         port="the numpy port of olfsysm's ORN, LN and PN layers at megamat's 3 s pulse (E180's step 0; E178's "
              "step0_stage, E135's layers); it must return E180's step-0 saved values exactly",
         dendrite_reading=("the PN rates of the 28 shared glomeruli at each fly's own sample times, pair by pair (the "
                           "window tables' early and late times), through the dendrite stage's reading of record, by "
-                          "E196's reader; read on the flies it must return E196's 0.774 and 1.526"),
+                          "E196's reader, as the median over eight draws of the flies' noise. Read on the flies with "
+                          "every glomerulus, the reader must return E196's 0.774 and 1.526 (the index from E196's "
+                          "per-repeat windows, saved by hal). The flies' targets and intervals are then the same "
+                          "reader's on the 28 glomeruli the model has (E196's values hold VA4, 69 of its 1,144 read "
+                          "pairs)"),
         terms={k: dict(words=v, subtraction=k in SUBTRACTIONS, gain=k in GAINS) for k, v in TERM_KINDS.items()},
         term_rule="each zero at the onset, following its drive through one time constant, and acting on the PN's side "
                   "of the lateral term",
@@ -931,21 +1671,38 @@ def definitions() -> dict:
                             words="the fitted model's (additive term 1017, PN gain x1.09) and the cell at 3141; the "
                                   "family's 31.4 beside"),
         n_cells=len(cells_of_record()),
-        sizes=dict(words='solved per cell on the fit half of the dendrite flies: a single term to that half\'s '
-                         'responders kept (0.791), a pair also to its index (1.621); nothing is searched',
-                   kept_target=FIT_HALF_KEPT, index_target=FIT_HALF_INDEX, pairs=list(PAIRS)),
+        sizes=dict(words="solved per cell on the fit half of the dendrite flies: a single term to that half's "
+                         "responders kept on the 28 glomeruli (0.811; 0.791 with VA4), a pair also to its index there "
+                         '(fixed in the lock from the flies before any term; 1.621 with VA4). They are one or two '
+                         'numbers fixed by the recordings; nothing is searched',
+                   kept_target=a28.get('kept_fit'), index_target=a28.get('index_fit'), pairs=list(PAIRS),
+                   reading='the median over the eight draws (ruling 12)', rtol=SIZE_RTOL, max_doublings=N_DOUBLINGS,
+                   with_va4=dict(kept_target=FIT_HALF_KEPT, index_target=FIT_HALF_INDEX)),
         passes=dict(
             held=dict(words="on the held-out half's pairs and times, responders kept and the index inside the flies' "
-                            'intervals (0.725 to 0.827 and 1.343 to 1.741)',
-                      kept_interval=list(KEPT_INTERVAL), index_interval=list(INDEX_INTERVAL)),
-            odors='sized on half of the odors, the same on the other half',
+                            'intervals on the 28 glomeruli (0.739 to 0.854 for responders kept, the index\'s fixed in '
+                            'the lock from the flies before any term; with VA4, 0.725 to 0.827 and 1.343 to 1.741)',
+                      kept_interval=[a28.get('kept_lo'), a28.get('kept_hi')],
+                      index_interval=[a28.get('index_lo'), a28.get('index_hi')], inclusive=True,
+                      with_va4=dict(kept_interval=list(KEPT_INTERVAL), index_interval=list(INDEX_INTERVAL))),
+            odors=dict(words="sized on half of the odors to the fit half's values on those odors, the same on the "
+                             "other half against the flies' intervals on that half, both ways",
+                       halves=dict(A=list(ODOR_HALF_A_RULED), B='the other nine'), ways=['A_to_B', 'B_to_A'],
+                       fallback=("where a half's fit-half index is not finite or over every bound, or over 100 of "
+                                 "its 1,000 resamples drop, the index is not asked on the way that uses it; a single "
+                                 "term is judged there on responders kept alone, a pair keeps its all-odor gain and "
+                                 "solves its subtraction to the half's responders kept"),
+                       max_dropped=INDEX_HALF_MAX_DROPPED, reading=RULING_READINGS['odor_halves']),
             boutons=dict(words="the PN stage read as boutons half of the way or more from the cell's own value to the "
                                "flies' 0.68, its index over 1, on 6 of 8 seed indices", target=BOUTON_TARGET,
                          share=BOUTON_SHARE, min_seed_indices=MIN_SEED_INDICES, n_seed_indices=N_SEED_INDICES),
             dendrites=dict(words="the PN dendrites' error over the lab's window not above the cell's own by more than "
                                  '0.098', spread=PN_DENDRITE_SPREAD, quoted=PN_DENDRITE_SPREAD_QUOTED)),
         flies=dict(kept=FLIES_KEPT, index=FLIES_INDEX, halves_kept=HALVES_KEPT, halves_index=HALVES_INDEX,
-                   source="E196's windows.json, stages.pn_dendrite (under amendment a1)"),
+                   kept_interval=list(KEPT_INTERVAL), index_interval=list(INDEX_INTERVAL),
+                   source="E196's windows.json, stages.pn_dendrite (under amendment a1), every glomerulus: the "
+                          "identity's values (ruling 9)",
+                   shared28=s28),
         step2_gate=dict(words="a term passes at the fitted model's antennal lobe, and E204 gives neither (z) nor (c). At "
                               "most two cells go on, those with the lowest PN dendrites' error",
                         e204_blocking=list(E204_BLOCKING), max_cells=STEP2_MAX_CELLS),
@@ -954,18 +1711,51 @@ def definitions() -> dict:
         stop_rules={'0': 'if an identity fails, the entry ends with (z)',
                     '1': 'if no term passes, the entry ends with (d)'},
         outcomes=dict(OUTCOMES), outcome_order=list(OUTCOME_ORDER), outcomes_beside=list(OUTCOMES_BESIDE),
-        chances=dict(CHANCES))
+        chances=dict(CHANCES), closes_e_3141=CLOSES_E_3141)
 
 
-def implementation() -> dict:
-    """The code's draft choices (each an option of OPEN_POINTS) and constants."""
+def implementation(kernel_tau: Optional[float] = None) -> dict:
+    """The code's choices as ruled and its constants (`kernel_tau`: ruling 10's kernel beside, E196's dendrite decay
+    as windows.json holds it)."""
     return dict(sub_site=SUB_SITE, build_drive=BUILD_DRIVE, rise_drive=RISE_DRIVE, adapt_drive=ADAPT_DRIVE,
-                adapt_gain=ADAPT_GAIN, sample_time=SAMPLE_TIME, glomeruli=GLOMERULI, curve_on=CURVE_ON, noise=NOISE,
+                adapt_gain=ADAPT_GAIN, sample_time=SAMPLE_TIME, glomeruli=GLOMERULI,
+                flies_glomeruli=FLIES_GLOMERULI, curve_on=CURVE_ON, noise=NOISE,
+                draws=dict(n=N_DRAWS, seeds=draw_seeds(), rule="draw s from default_rng([20500 + s, the fly's index "
+                                                                "in the seven dendrite flies, sorted]), s = 0 to 7, "
+                                                                "the same for every cell, term and size",
+                           reading='the median over the draws that give a value (numpy median); not read where '
+                                   'fewer than six do; an index over every bound (1e9) counts as a value above '
+                                   'every interval; each draw\'s value saved',
+                           min_read=MIN_DRAWS_READ),
                 dendrite_seed=DENDRITE_SEED, n_repeats=N_REPEATS, lab_window=list(LAB_WINDOW), criterion=CRITERION,
-                n_bisect=N_BISECT, n_doublings=N_DOUBLINGS, start_size=dict(START_SIZE),
-                odor_half_seed=ODOR_HALF_SEED, identity_tol=IDENTITY_TOL, reader_tol=READER_TOL,
+                size_rtol=SIZE_RTOL, n_doublings=N_DOUBLINGS, n_bisect_max=N_BISECT_MAX, start_size=dict(START_SIZE),
+                solve_words=("the bracket from START_SIZE by doubling (sizes start x 2^k, k = 0 to 20), then bisection "
+                             "until hi - lo <= 1e-3 hi; a pair's gain bisected until hi - lo <= 1e-3 of the gain "
+                             "alone's size; the solves to responders kept read no index"),
+                odor_half_seed=ODOR_HALF_SEED, odor_half_max_dropped=INDEX_HALF_MAX_DROPPED, index_over=INDEX_OVER,
+                identity_tol=IDENTITY_TOL, reader_tol=READER_TOL,
+                kernels_required=dict(env=KERNELS_ENV, value=KERNELS_DISABLE, refused=list(KERNELS_REFUSED),
+                                      refused_prefix=KERNELS_REFUSED_PREFIX,
+                                      words="every E205 process under NPY_DISABLE_CPU_FEATURES='X86_V4 AVX512_ICL' "
+                                            "(numpy's X86_V3 kernels); the parts refuse where the features in use "
+                                            "(baseline and dispatched) hold X86_V4 or an AVX512 group"),
                 numpy_kernels=numpy_kernels(),
+                kernel_beside=dict(tau=kernel_tau, quoted=KERNEL_BESIDE_TAU_QUOTED,
+                                   source="E196's windows.json, stages.pn_dendrite.decay_tau_s",
+                                   kernel="E180's exp_kernel (causal, unit area) on the PN rates before the lab window "
+                                          'and the samples', in_class=False),
+                tau_rule=tau_rule(), readings=dict(RULING_READINGS),
                 e180_cells=list(E180_CELLS), e180_dendrite_columns=list(E180_DENDRITE_COLUMNS))
+
+
+def build_drive_means(stage) -> dict:
+    """Ruling 2's record: megamat's mean ORN input by odor, the build drive's plateau (the mean over every model
+    glomerulus of the ORN delta, Hz; `sub_drive` 'build' settles there while the odor is on)."""
+    m = stage.delta.mean(axis=0)
+    return dict(by_odor={str(k): float(v) for k, v in m.items()}, min=float(m.min()), max=float(m.max()),
+                all_positive=bool((m > 0).all()), n_glomeruli=int(stage.delta.shape[0]),
+                words="the mean over the model's glomeruli of the ORN rates less their spontaneous rates, per odor "
+                      "(its plateau while the odor is on)")
 
 
 def _opt(option: str, means: str) -> dict:
@@ -1241,9 +2031,164 @@ QUOTED_CHECKS: Tuple[dict, ...] = (
 )
 
 
+# the 23 rulings, verbatim from the shared directory's notes/E205_rulings.md, section 1 (by RULINGS_PLANNER), in
+# OPEN_POINTS' order; 'kind' as the note's count: 11 stand as drafted, 5 stand with an addition, 3 differ, 4 had no
+# draft option
+K_STANDS = 'stands as drafted'
+K_ADDITION = 'stands with an addition'
+K_DIFFERS = 'differs'
+K_NO_DRAFT = 'no draft option'
+RULINGS: Tuple[dict, ...] = (
+    dict(id='term_site', n=1, option='a', kind=K_STANDS, changes_entry=False,
+         text="term_site: (a). \"A subtraction from each PN's rate\" is a term on the rate after the lateral term's "
+              "division. (b) puts it inside the tanh, (d) on the LN's side, which the entry's words exclude, and (c) "
+              "lets a pair's gain see a rate the subtraction has not touched."),
+    dict(id='build_drive', n=2, option='a', kind=K_STANDS, changes_entry=False,
+         text="build_drive: (a). \"The antennal lobe's summed input\" is what the LN layer reads, over every model "
+              "glomerulus; its odor part alone keeps the term zero at the onset. (c) would add the LN's dynamics to "
+              "the named time constant. Megamat's 17 means are all positive (17 to 59 Hz), so \"not rectified\" "
+              "changes nothing in step 1. Lock: record those means."),
+    dict(id='rise_drive', n=3, option='a', kind=K_STANDS, changes_entry=False,
+         text="rise_drive: (a). Equal for every odor and PN, whatever panel is run. (b) would make the term depend on "
+              "the panel's other odors."),
+    dict(id='adapt_form', n=4, option='a', kind=K_STANDS, changes_entry=False,
+         text="adapt_form: (a). \"Falls with that PN's own rate\" and \"zero at the onset\" together give the rate "
+              "above the onset step's. (b) would adapt every PN by its spontaneous rate, a static gain."),
+    dict(id='term_state', n=5, option='a', kind=K_STANDS, changes_entry=False,
+         text="term_state: (a). As olfsysm steps its layers, so step 2's option can return the port within 1e-9."),
+    dict(id='size_solve_single', n=6, option='a', kind=K_ADDITION, changes_entry=False,
+         text="size_solve_single: (a), with three additions. Target: the fit half's responders kept on the 28, "
+              "0.8112944901607181 (ruling 9). Reading: the median over the eight draws (ruling 12). Tolerance: the "
+              "bracket is closed to 1e-3 of the size, with at most 20 doublings. Responders kept moves in steps of "
+              "one pair, so nothing finer can be read. The solves to responders kept need not read the index. Why: "
+              "as drafted (40 and 40) a pair costs about 2,200 PN-stage runs a solve and three solves a cell, which "
+              "is days against the entry's \"minutes\". At 1e-3 it is about 20 runs a single solve and under 300 a "
+              "pair's."),
+    dict(id='size_solve_pair', n=7, option='a', kind=K_ADDITION, changes_entry=False,
+         text="size_solve_pair: (a), with the same additions. One root between the single terms, reproducible; (c) "
+              "would size a pair that cannot reach both targets. The index target is the fit half's on the 28, from "
+              "step 0. The gain is bisected to 1e-3 of the gain alone's size. \"Not reached\" stands: the pair is not "
+              "sized and cannot pass, with both ends' indices written."),
+    dict(id='flies_index', n=8, option='a', kind=K_NO_DRAFT, changes_entry=True,
+         text="flies_index: (a) (changes the entry). hal saves E196's per-repeat windows (section 2). E196's reader "
+              "and timing caches are on hal; (b) would redo its timing from the raw files on viki. Identity (ii) then "
+              "asks, on every glomerulus: the file's trial means equal window_tables.csv within 1e-12, and the reader "
+              "returns E196's responders kept and index with their halves and intervals within 1e-12. A failure is "
+              "(z), provided hal's own check of its file passed. (c) replaces the targets. (d) leaves the index "
+              "unchecked and gives none on the 28."),
+    dict(id='glomeruli', n=9, option='b', kind=K_DIFFERS, changes_entry=True,
+         text="glomeruli: (b) (differs; changes the entry's numbers). E196's values hold VA4, 69 of its 1,144 read "
+              "pairs, which has no ORN input in the model. The main goal's like for like compares on what both sides "
+              "have. The identity stays on every glomerulus (0.774 and 1.526). Targets and intervals are the same "
+              "reader on the 28: all flies 0.793, fit half 0.811, held-out half 0.780, interval 0.739 to 0.854 "
+              "(identity_reader.json, beside_shared28). The index on the 28 is read in step 0 from hal's file. Made "
+              "with the flies' numbers in view and no term read. (c) would keep a glomerulus that cannot respond."),
+    dict(id='sample_time', n=10, option='a', kind=K_ADDITION, changes_entry=False,
+         text="sample_time: (a), with (c) beside. The entry's words. Beside, in no class: the cells without a term and "
+              "each passing cell at its sizes of record, read through E180's kernel at 0.712 s (E196's decay at the "
+              "dendrites) before the lab window and the samples. It says how much of a pass the indicator's lag could "
+              "take."),
+    dict(id='dendrite_reading', n=11, option='a', kind=K_STANDS, changes_entry=False,
+         text="dendrite_reading: (a). It is the reading of record's kinds: each cell's own curve, set on its lab "
+              "window and used for both samples; the flies' noise; E196's criterion. (b) would count a term's change "
+              "of level as lost responders in both windows. The SDs stay E196's saved ones (2.481 and 1.968). Where "
+              "hal's file allows, E179's residual_sd is checked against them, beside. Named in the note: a flat "
+              "stand-in reads 0.982 through the windows' unequal noise alone, about a tenth of the fall asked. The "
+              "cells without a term show it."),
+    dict(id='noise_seed', n=12, option='b', kind=K_DIFFERS, changes_entry=False,
+         text="noise_seed: (b), the median (differs). Eight draws, default_rng([20500 + s, the fly's index]) for s = 0 "
+              "to 7, the same for every cell, term and size. Every reading of the model as the dendrites is the "
+              "median over the eight: in the solves, on the held-out half and on the odor halves. Each draw's value "
+              "is saved. Why: the flies' intervals already hold the flies' noise. One draw moves responders kept by "
+              "an SD of 0.030 on the held-out half and 0.033 on the fit half, against an interval half-width of "
+              "0.058. The median of eight moves it by 0.011. An index over every bound counts as above the interval. "
+              "The index is \"not read\" where fewer than six draws give one."),
+    dict(id='odor_halves', n=13, option="a's design with c's targets and intervals", kind=K_DIFFERS, changes_entry=True,
+         text="odor_halves: (a)'s design with (c)'s targets and intervals (differs; changes the entry's line). The "
+              "halves as drafted, split_halves(17, 1, 0): A is 2h, pa, 2-but, eb, ep, t2h, 1-6ol and ms; B the other "
+              "nine. Each way (A to B, B to A): the sizes are solved on the fit half's flies on the first half's "
+              "odors, to that half's own fit-half responders kept (and index, for a pair). The held-out half's flies "
+              "are read on the other odors, against the flies' intervals on those odors (E196's resamples of the "
+              "seven flies). Both ways must hold. Why: the flies differ by odor half. On the 28 the fit half keeps "
+              "0.835 on A and 0.769 on B, with intervals 0.718 to 0.839 and 0.744 to 0.887. The all-odor target "
+              "would missize the term on each half. Fallback, fixed before any term: where a half's fit-half index is "
+              "not finite or over every bound, or over 100 of its 1,000 resamples drop, the index is not asked on the "
+              "way that uses it. A single term is judged there on responders kept alone; a pair keeps its all-odor "
+              "gain and solves its subtraction to the half's responders kept."),
+    dict(id='seed_indices', n=14, option='a', kind=K_STANDS, changes_entry=False,
+         text="seed_indices: (a). E180's step-0 reading is where the entry's 0.92 to 0.94 come from. A seed index is "
+              "a noise seed of one PN stage, not a wiring, and the note says so."),
+    dict(id='pass_dendrites', n=15, option='a', kind=K_STANDS, changes_entry=False,
+         text="pass_dendrites: (a). E180's step-0 clause, at the unrounded 0.09757; T's mean beside."),
+    dict(id='pass_held', n=16, option='a', kind=K_ADDITION, changes_entry=False,
+         text="pass_held: (a), on the 28. Responders kept inside 0.7391362265204686 to 0.8542274855470376, "
+              "inclusive. The index's interval comes from step 0, by E196's resamples on the 28. (b) is not in E196's "
+              "record."),
+    dict(id='al_cells', n=17, option='a', kind=K_STANDS, changes_entry=False,
+         text="al_cells: (a). The stage table's row at 3141 is the gain-1 cell. Addition: every row of identity (i) "
+              "is of record, the fitted cell's 288 values against E178's among them, since E180's step 0 holds no "
+              "fitted cell and 10 of the 20 cells sit on it."),
+    dict(id='tau_frames', n=18, option='a, made precise', kind=K_NO_DRAFT, changes_entry=False,
+         text="tau_frames: (a), made precise; in no class. Per bouton fly (E173's frame_sources, the excluded fly "
+              "out), E179's decay reader's course: the mean, frame by frame, over the pairs above 2 SDs on the window "
+              "of record. From the fly's highest frame within 0.5 to 1.5 s to 3.0 s, fit floor + amplitude x "
+              "exp(-(t - t_peak) / tau) by least squares, tau on a grid from 0.2 to 10 s in steps of 2 %. A fly "
+              "whose best tau is the grid's first or last value gives none. The stage's tau is the median, read "
+              "where three or more of the five flies give one. A tau under 0.8 s is written \"not slower than the "
+              "indicator shows\" (its decay is 0.53 s). (c) reads single frames against a criterion made for window "
+              "means. Its cells, after the letter: the five terms at that tau at the two antennal lobes of record, "
+              "only where it is read and differs from both 1 s and 3 s by more than a fifth."),
+    dict(id='pass_unit', n=19, option='a', kind=K_STANDS, changes_entry=False,
+         text="pass_unit: (a). The gate counts cells (\"at most two cells go on\")."),
+    dict(id='letter_3141_only', n=20, option='c', kind=K_NO_DRAFT, changes_entry=True,
+         text="letter_3141_only: (c) (changes outcome (e)). A term has passed, so (d) is false; step 2 is not run, "
+              "since its gate asks the fitted antennal lobe; and every end needs a letter. A pass at the family's "
+              "antennal lobe only is beside: (d) stands, with the pass stated."),
+    dict(id='family_beside', n=21, option='a', kind=K_STANDS, changes_entry=False,
+         text="family_beside: (a), after the letter. The entry puts it beside. Its 10 cells and its cell without a "
+              "term run once the 20 are classed and posted. No letter or gate waits on them."),
+    dict(id='numpy_kernels', n=22, option='a', kind=K_NO_DRAFT, changes_entry=False,
+         text="numpy_kernels: (a). Every E205 process on viki runs under NPY_DISABLE_CPU_FEATURES='X86_V4 "
+              "AVX512_ICL'. Tolerance 0 stands, and identity (i) of record is that run: all 2,736 values equal. The "
+              "parts refuse to run where numpy's features in use hold X86_V4 or an AVX512 group. The check is on the "
+              "features, so a host joining later is held to it too. (b) loosens \"exactly\" for a host effect that "
+              "can be removed. (c) ends the entry on one."),
+    dict(id='stage_table', n=23, option='as checked, with two lines corrected', kind=K_ADDITION, changes_entry=True,
+         text="stage_table: as checked, with two lines corrected (changes the entry's text). (a) the label is wrong "
+              "and the number stands. (b) the numbers stand: 100 % and 80 % are E197's as ruled, the reference half "
+              "redrawn alone, and the line gains that qualifier. (c) stands."),
+)
+# what the code does where a ruling's words leave a choice (recorded in the lock's implementation)
+RULING_READINGS: Dict[str, str] = {
+    'odor_halves': ("the fallback per way: a way's index is not asked where its sizing half's fit-half index is not "
+                    "read, or its reading half's interval is not read (over 100 of its 1,000 resamples dropped); "
+                    "each condition belongs to the way that uses that half's number"),
+    'noise_seed': ("responders kept takes the same rule as the index (the median over the draws that give one, not "
+                   "read under six); a kept is not read only where a draw's early rate is 0, which does not arise"),
+    'size_solve_single': ('the bracket: sizes start x 2^k for k = 0 to 20 (at most 20 doublings); the bisection stops '
+                          'once hi - lo <= 1e-3 hi'),
+    'tau_frames': ('the grid 0.2 x 1.02^k up to 10 s (198 values, the last 9.89 s); "differs by more than a fifth": '
+                   '|tau - T| > T / 5 for T = 1 s and 3 s'),
+    'family_beside': ("the family's own cell runs with its 10 after the letter (ruling 21), though the rulings' In "
+                      "brief and section 5 count three cells without a term in step 1; no class depends on it"),
+    'flies_index': ("hal's check record is window_repeats.json beside the file in data/megamat_orn_pn_windows/ "
+                    "(hal's E196_window_repeats.py, c48f6bf), not results/E196_input_pulse_windows/; the file's "
+                    "extra columns recording and trial are not read; windows.json's entry_windows, rise_guard, "
+                    "decay_tau_s and carry_share need data the file does not hold and are not asked of it"),
+}
+
+
+def rulings_record() -> Dict[str, dict]:
+    """The lock's `rulings`: every open point's ruling by id (its text verbatim from the rulings note)."""
+    return {r['id']: dict(r, note=RULINGS_NOTE, planner=RULINGS_PLANNER) for r in RULINGS}
+
+
 def rests_on() -> Dict[str, Path]:
     """The files the lock and the identities rest on."""
     return {'window_tables': windows_path(),
+            'window_repeats': repeats_path(),
+            'window_repeats_check': hal_check_path(),
+            'e196_window_repeats_script': H.HERE / 'experiments' / 'E196_window_repeats.py',
             'e196_windows': _shared('results', E196, 'windows.json'),
             'e196_planted_summary': _shared('results', E196, 'planted_summary.json'),
             'e196_lock': H.HERE / 'experiments' / 'E196_lock.json',
@@ -1264,7 +2209,11 @@ CODE_FILES: Tuple[str, ...] = (SCRIPT, 'experiments/E180_step0.py', 'experiments
                                'experiments/E175_flies_pulse_stages.py', 'experiments/E196_input_pulse_windows.py',
                                'experiments/E179_fall_form.py', 'experiments/E135_antennal_lobe_dendrites.py',
                                'experiments/E136_stage_population_fit.py', 'kcq/stage_readings.py',
-                               'kcq/population_fit.py')
+                               'kcq/population_fit.py', 'experiments/E173_stage_windows.py',
+                               'data_prep/remy_per_roi_data.py')
+IDENTITY_II_NAME = 'identity_ii.json'
+FLIES28_NAME = 'flies_shared28.json'
+TAU_NAME = 'tau_frames.json'
 
 
 def step1_written() -> List[str]:
@@ -1272,55 +2221,145 @@ def step1_written() -> List[str]:
     return sorted(str(p) for pat in ('step1*',) for p in out_dir().glob(pat))
 
 
-def lock_draft(log=print) -> dict:
-    """The draft lock: the entry's definitions, the code's draft choices, OPEN_POINTS (each with its options and what
-    each means), the quoted numbers' checks, the identities, the holds, the files it rests on (sha256) and the code's
-    commits. 'status' is 'draft': no term is read under it."""
-    P = _P()
+def _read_out(name: str) -> Optional[dict]:
+    p = out_dir() / name
+    return json.loads(p.read_text()) if p.exists() else None
+
+
+def identities_words() -> dict:
+    """The lock's identities, in full (ruling 8 for (ii), ruling 17 for (i), ruling 18 beside)."""
+    return dict(
+        i=("the port with no term returns E180's step-0 saved values exactly: its cells " + ', '.join(E180_CELLS) +
+           " (step0.csv's PN dendrite errors and pn_inhadd, pn_inhsc, pn_spont_mean per window, half and wiring; "
+           "step0_boutons.csv's rows with and without the kernel per wiring) and the fitted antennal lobe against "
+           "E178's step0.csv 'base-fitted' rows (288 values), bit for bit, every row of record (ruling 17; 2,736 "
+           "values); beside, the traces against E180's port_traces and each term at size 0 against no term, bit "
+           "for bit; under numpy's X86_V3 kernels (ruling 22)"),
+        ii=("on every glomerulus (ruling 8): hal's per-repeat windows (data/megamat_orn_pn_windows/"
+            "window_repeats.csv, by E196's stage_windows unchanged, hal's check passed) have trial means equal to "
+            "window_tables.csv within 1e-12 (every stage, glomerulus, odor and column the two hold), and E196's "
+            "reader on the dendrite windows rebuilt from it (E196's fly_arrays) returns windows.json's responders "
+            "kept (0.774; its interval, halves and the flies' rates) and form index (1.526; its interval, halves and "
+            "dropped resamples) within 1e-12. A failure is (z), provided hal's own check of its file passed. "
+            "windows.json's entry_windows, rise_guard, decay_tau_s and carry_share are not asked of the file (hal's "
+            "not_from_file). Beside: E179's residual_sd of the rebuilt windows against E196's saved SDs (ruling 11)"),
+        iii=("the boutons' time constant from Remy's frames by ruling 18 (tau_frames), in no class; read in step 0 "
+             "from the flies alone, before the lock is final"))
+
+
+def final_not_ready(rec: Mapping) -> List[str]:
+    """Why a lock record cannot be final (empty: it can): identity (ii) in full must hold on hal's file with hal's
+    check passed, the flies' index on the 28 and its interval read (the rulings' stop rules), identity (i) of record
+    exact under the X86_V3 kernels, the boutons' tau read by its rule, every open point ruled, the files on hand."""
+    why = []
+    ii = rec.get('identity_ii') or {}
+    if not ii.get('holds'):
+        why.append('identity (ii) in full does not hold (or was not run)')
+    if not (ii.get('hal_check') or {}).get('passed'):
+        why.append("hal's check of its file has not passed")
+    s28 = ((rec.get('definitions') or {}).get('flies') or {}).get('shared28') or {}
+    if s28.get('index_status') != 'read' or s28.get('stop_for_ruling', True):
+        why.append("the fit half's index on the 28 or its interval is not read")
+    i = rec.get('identity_i') or {}
+    k = i.get('numpy_kernels')
+    if not i.get('exact') or not k or kernels_refused(k):
+        why.append('identity (i) of record is not exact under the X86_V3 kernels')
+    if not rec.get('tau_frames'):
+        why.append("the boutons' tau is not read")
+    if set(p['id'] for p in OPEN_POINTS) - set(rec.get('rulings') or {}):
+        why.append('open points not ruled')
+    if [k for k, v in (rec.get('rests_on') or {}).items() if not v.get('sha256')]:
+        why.append('files not on hand')
+    return why
+
+
+def lock_record(log=print, identity_tag: str = '', status: str = 'draft') -> dict:
+    """The lock: the entry's definitions as ruled (with the flies' targets on the 28, `flies_block`, the index where
+    hal's file is on hand), the code's choices as ruled, the rulings (all 23, verbatim), OPEN_POINTS (each with its
+    options), the quoted numbers' checks, the identities in full and the records of step 0 on hand (identity (i) of
+    record, `identity_tag`; identity (ii) in full; the flies on the 28; the boutons' tau), the chances restated, the
+    cells beside, megamat's build-drive means (ruling 2), the holds, the files it rests on (sha256) and the code's
+    commits. No term is read under a draft."""
+    P, M = _P(), _M178()
+    from experiments import E135_antennal_lobe_dendrites as AL
     inputs = rests_on()
     missing = [k for k, p in inputs.items() if not Path(p).exists()]
     if missing:
         raise FileNotFoundError(f'the lock rests on files not on hand: {missing}')
-    rec = dict(experiment=EXPERIMENT, part='lock', status='draft', script=SCRIPT, entry=ENTRY, planner=PLANNER,
+    gl28 = AL.shared_glomeruli(check=False)
+    i_rec = _read_out(f"{_tagged('identity_port', identity_tag)}.json") if identity_tag else None
+    ii_rec = _read_out(IDENTITY_II_NAME)
+    tau_rec = _read_out(TAU_NAME)
+    # the index on the 28 from hal's file only once identity (ii) in full holds on it
+    reps = read_repeats() if (ii_rec or {}).get('holds') and repeats_path().exists() else None
+    block = flies_block(as_trial_means(flies_windows(glomeruli=gl28)),
+                        repeats_windows(reps, glomeruli=gl28) if reps is not None else None, flies_draws(), gl28)
+    stage, _ = M.step0_stage(log)
+    outs = {n: out_dir() / n for n in ([f"{_tagged('identity_port', identity_tag)}.json"] if identity_tag else []) +
+            [IDENTITY_II_NAME, FLIES28_NAME, TAU_NAME]}
+    rec = dict(experiment=EXPERIMENT, part='lock', status=status, script=SCRIPT, entry=ENTRY, planner=PLANNER,
                spec_note=SPEC_NOTE, canonical_name=CANONICAL_NAME, panel=PANEL,
-               definitions=definitions(), implementation=implementation(),
+               rulings_note=RULINGS_NOTE, rulings_planner=RULINGS_PLANNER, rulings=rulings_record(),
+               definitions=definitions(block), implementation=implementation(kernel_beside_tau()),
                al_cells={k: {kk: vv for kk, vv in v.items()} for k, v in al_cells().items()},
-               cells=[cell_key(*c) for c in cells_of_record()],
-               identities=dict(
-                   i=("the port with no term returns E180's step-0 saved values exactly: its cells " +
-                      ', '.join(E180_CELLS) + " (step0.csv's PN dendrite errors and pn_inhadd, pn_inhsc, "
-                      "pn_spont_mean per window, half and wiring; step0_boutons.csv's rows with and without the "
-                      "kernel per wiring), bit for bit; beside, the traces against E180's port_traces and each term "
-                      "at size 0 against no term bit for bit, and the fitted antennal lobe against E178's "
-                      "step0.csv 'base-fitted' rows"),
-                   ii=("E196's reader on the flies' window tables returns E196's windows.json: responders kept "
-                       "0.7738 with its halves, interval and the flies' rates (within 1e-12); the index where the "
-                       "saved windows allow it (OPEN_POINTS flies_index)"),
-                   iii="the time constant from the boutons' frames: not read before its rule is ruled (tau_frames)"),
+               cells=[cell_key(*c) for c in cells_of_record()], cells_beside=cells_beside_words(),
+               chances_restated=dict(table=dict(CHANCES_RESTATED), why=dict(CHANCES_WHY),
+                                     source=f'{RULINGS_NOTE}, section 4 (the planner\'s estimates)'),
+               build_drive_means=build_drive_means(stage),
+               identities=identities_words(),
+               identity_i=(dict(tag=identity_tag, exact=i_rec.get('exact'), beside_exact=i_rec.get('beside_exact'),
+                                summary=i_rec.get('summary'), numpy_kernels=i_rec.get('numpy_kernels'),
+                                commits={k: i_rec.get(k) for k in ('queue_commit', 'queue_dirty')})
+                           if i_rec else None),
+               identity_ii=(dict(holds=ii_rec.get('holds'), letter=ii_rec.get('letter'),
+                                 hal_check=ii_rec.get('hal_check'), trial_means=ii_rec.get('trial_means'),
+                                 reader_holds=ii_rec.get('reader_holds'), residual_sd=ii_rec.get('residual_sd'),
+                                 numpy_kernels=ii_rec.get('numpy_kernels'))
+                            if ii_rec else None),
+               tau_frames=(dict(stage=tau_rec.get('stage'), flies=[{k: f.get(k) for k in ('acq', 'tau', 'status',
+                                                                                         'best_on_grid', 't_peak',
+                                                                                         'n_pairs')}
+                                                                  for f in tau_rec.get('flies', [])],
+                                cells=tau_rec.get('cells'), differs_from_named=tau_rec.get('differs_from_named'))
+                           if tau_rec else None),
                open_points=[dict(p) for p in OPEN_POINTS], quoted_checks=[dict(q) for q in QUOTED_CHECKS],
                holds=list(HOLDS), concentrations=dict(megamat='10^-3'),
                rests_on={k: P._file_entry(p) for k, p in inputs.items()},
+               step0_outputs={k: P._file_entry(p) for k, p in outs.items() if p.exists()},
                code_files={f: P._file_entry(H.HERE / f) for f in CODE_FILES},
                commits=P._commits(), host=P._host(), time=P._now())
+    if status == 'final':
+        why = final_not_ready(rec)
+        if why:
+            raise PermissionError(f'the lock cannot be final: {why}')
     rec['sha256'] = P._lock_sha(rec)
-    log(f"E205 draft lock: {len(rec['cells'])} cells, {len(OPEN_POINTS)} open points, sha256 {rec['sha256']}")
+    log(f"E205 {status} lock: {len(rec['cells'])} cells, {len(RULINGS)} rulings, the index on the 28 "
+        f"{block['index_status']}, sha256 {rec['sha256']}")
     return rec
 
 
-def part_lock(log=print) -> dict:
-    """Writes the draft lock to experiments/E205_lock.json and results/E205_pn_stage_fall/lock_draft.json, the same
-    bytes; refuses once a step-1 output exists or once the committed lock is final. Then commit the copy."""
+def lock_draft(log=print, identity_tag: str = '') -> dict:
+    """The draft lock (`lock_record` with status 'draft'): no term is read under it."""
+    return lock_record(log, identity_tag, 'draft')
+
+
+def part_lock(log=print, identity_tag: str = '', final: bool = False) -> dict:
+    """Writes the lock to experiments/E205_lock.json and results/E205_pn_stage_fall/lock_draft.json (lock.json with
+    `final`, refused while `final_not_ready`), the same bytes; refuses once a step-1 output exists or once the
+    committed lock is final, and under numpy's AVX-512 kernels. Then commit the copy."""
+    require_kernels()
     P = _P()
     if LOCK_COPY.exists() and json.loads(LOCK_COPY.read_text()).get('status') == 'final':
-        raise RuntimeError(f'{LOCK_COPY.name} is final: the draft is not rewritten')
+        raise RuntimeError(f'{LOCK_COPY.name} is final: the lock is not rewritten')
     found = step1_written()
     if found:
         raise PermissionError(f'step-1 outputs exist ({found[:3]}): the lock comes first')
-    rec = lock_draft(log)
+    rec = lock_record(log, identity_tag, 'final' if final else 'draft')
     txt = json.dumps(P._jsonable(rec), indent=1) + '\n'
     LOCK_COPY.write_text(txt)
-    P._put(out_dir() / LOCK_DRAFT_NAME, lambda q: q.write_text(txt))
-    log(f'wrote {LOCK_COPY} and {out_dir() / LOCK_DRAFT_NAME}; commit {LOCK_COPY.name}')
+    name = LOCK_NAME if final else LOCK_DRAFT_NAME
+    P._put(out_dir() / name, lambda q: q.write_text(txt))
+    log(f'wrote {LOCK_COPY} and {out_dir() / name}; commit {LOCK_COPY.name}')
     return rec
 
 
@@ -1344,6 +2383,10 @@ def require_lock_final() -> dict:
     want = {p['id'] for p in OPEN_POINTS}
     if want - ruled:
         raise PermissionError(f'open points not ruled: {sorted(want - ruled)}')
+    why = final_not_ready(lock)
+    if why:
+        raise PermissionError(f'{LOCK_COPY.name}: {why}')
+    targets_from_lock(lock)
     return lock
 
 
@@ -1422,6 +2465,9 @@ def summarize_identity(tab: pd.DataFrame) -> dict:
     return out
 
 
+IDENTITY_I_OF_RECORD: Tuple[str, ...] = ('i_e180_dendrites', 'i_e180_boutons', 'i_e178_fitted')
+
+
 def identity_port(log=print, tag: str = '') -> dict:
     """Identity (i), with no term read: the port (`term_traces` with no term) on E178's step-0 stage against E180's
     step-0 saved values (`E180_CELLS`: step0.csv and step0_boutons.csv, bit for bit) and, beside, against E180's own
@@ -1491,9 +2537,14 @@ def identity_port(log=print, tag: str = '') -> dict:
     rows.append(pd.DataFrame(tr))
     tab = pd.concat(rows, ignore_index=True)
     summ = summarize_identity(tab)
-    of_record = ('i_e180_dendrites', 'i_e180_boutons')
+    # ruling 17: every row of identity (i) is of record, the fitted cell's 288 values against E178's among them; the
+    # traces and the sizes 0 beside
+    of_record = IDENTITY_I_OF_RECORD
+    n_values = int(sum(summ.get(k, {}).get('n', 0) for k in of_record))
     rec = dict(part='identity_port', script=SCRIPT, exact=bool(all(summ.get(k, {}).get('holds') for k in of_record)),
+               of_record=list(of_record), n_values_of_record=n_values,
                beside_exact=bool(all(v['holds'] for k, v in summ.items() if k not in of_record)), summary=summ,
+               build_drive_means=build_drive_means(stage),
                cells=list(E180_CELLS), stage_identity=srec.get('identity'), numpy_kernels=numpy_kernels(), tag=tag,
                e180_step0=P._file_entry(_shared('results', E180, 'step0.csv')),
                e180_step0_boutons=P._file_entry(_shared('results', E180, 'step0_boutons.csv')),
@@ -1583,8 +2634,9 @@ def identity_reader(log=print, tag: str = '') -> dict:
 
 
 def part_identity(log=print, tag: str = '') -> dict:
-    """Step 0's identities (i) and (ii) (no term read, no size solved); provenance_identity.json (with `tag`, the
-    outputs' names carry it: e.g. 'x86v3' for a run under NPY_DISABLE_CPU_FEATURES='X86_V4 AVX512_ICL')."""
+    """Step 0's identity (i), and E196's kept on the window tables' trial means beside (no term read, no size solved);
+    provenance_identity.json (with `tag`, the outputs' names carry it). Refused under numpy's AVX-512 kernels."""
+    require_kernels()
     P = _P()
     ii = identity_reader(log, tag)
     i = identity_port(log, tag)
@@ -1593,6 +2645,162 @@ def part_identity(log=print, tag: str = '') -> dict:
         part='identity', script=SCRIPT, model=H.model_provenance(orn_deltas=B.panel_input('megamat')),
         numpy_kernels=numpy_kernels(), tag=tag, host=P._host(), time=P._now(), **P._commits()))
     return dict(port=i, reader=ii)
+
+
+READER_KEPT_KEYS: Tuple[str, ...] = ('late_over_early', 'lo', 'hi', 'rate_early', 'rate_late', 'fly_min', 'fly_max',
+                                     'rates_early', 'rates_late')
+READER_FORM_KEYS: Tuple[str, ...] = ('index', 'lo', 'hi', 'n_draws', 'n_dropped', 'halves', 'falls')
+
+
+def compare_values(mine, saved, tol: float = READER_TOL, path: str = '') -> List[dict]:
+    """Numbers (and lists and dicts of them) within `tol`, NaN or None equal to NaN or None; others equal. One row per
+    leaf: path, mine, saved, abs_diff, equal."""
+    if isinstance(saved, dict):
+        rows = []
+        for k in sorted(set(saved) | set(mine if isinstance(mine, dict) else {})):
+            rows += compare_values((mine or {}).get(k) if isinstance(mine, dict) else None, saved.get(k), tol,
+                                   f'{path}.{k}' if path else str(k))
+        return rows
+    if isinstance(saved, (list, tuple)):
+        m = list(mine) if isinstance(mine, (list, tuple)) else []
+        if len(m) != len(saved):
+            return [dict(path=path, mine=str(m)[:80], saved=str(saved)[:80], abs_diff=np.inf, equal=False)]
+        rows = []
+        for i, (a, b) in enumerate(zip(m, saved)):
+            rows += compare_values(a, b, tol, f'{path}[{i}]')
+        return rows
+    na = mine is None or (isinstance(mine, float) and np.isnan(mine))
+    nb = saved is None or (isinstance(saved, float) and np.isnan(saved))
+    if na or nb:
+        return [dict(path=path, mine=mine, saved=saved, abs_diff=0.0 if na and nb else np.inf, equal=bool(na and nb))]
+    if isinstance(saved, (bool, str)) or isinstance(mine, (bool, str)):
+        return [dict(path=path, mine=mine, saved=saved, abs_diff=0.0 if mine == saved else np.inf,
+                     equal=bool(mine == saved))]
+    d = abs(float(mine) - float(saved))
+    return [dict(path=path, mine=float(mine), saved=float(saved), abs_diff=d, equal=bool(d <= tol))]
+
+
+def reader_against_saved(rd: Mapping, saved: Mapping, tol: float = READER_TOL) -> dict:
+    """E196's reader on the rebuilt windows (`dendrite_reader` with the index) against windows.json's stage record:
+    the flies and halves equal; responders kept (READER_KEPT_KEYS), its halves, the form index (READER_FORM_KEYS) and
+    its halves within `tol`. windows.json's NOT_FROM_FILE fields are not asked."""
+    mine = dict(kept={k: rd['kept_record'].get(k) for k in READER_KEPT_KEYS},
+                kept_halves=rd['kept_halves'], form={k: rd['form'].get(k) for k in READER_FORM_KEYS},
+                index_halves=rd['index_halves'])
+    theirs = dict(kept={k: saved['kept'].get(k) for k in READER_KEPT_KEYS}, kept_halves=saved['kept_halves'],
+                  form={k: saved['form'].get(k) for k in READER_FORM_KEYS}, index_halves=saved['index_halves'])
+    rows = compare_values(mine, theirs, tol)
+    flies_eq = list(rd['flies']) == list(saved['flies'])
+    halves_eq = {h: list(v) for h, v in rd['halves'].items()} == {h: list(v) for h, v in saved['halves'].items()}
+    bad = [r for r in rows if not r['equal']]
+    return dict(holds=bool(flies_eq and halves_eq and not bad), flies_equal=flies_eq, halves_equal=halves_eq,
+                n_values=len(rows), n_unequal=len(bad), unequal=bad[:20],
+                max_abs_diff=float(max([r['abs_diff'] for r in rows], default=0.0)), tol=tol,
+                not_asked=list(NOT_FROM_FILE),
+                values=dict(kept=rd['kept'], kept_lo=rd['kept_record'].get('lo'), kept_hi=rd['kept_record'].get('hi'),
+                            kept_halves=rd['kept_halves'], index=rd['index'], index_lo=rd['index_lo'],
+                            index_hi=rd['index_hi'], index_halves=rd['index_halves'],
+                            n_dropped=rd['form'].get('n_dropped')))
+
+
+def identity_ii_compare(long: pd.DataFrame, tables: pd.DataFrame, saved_stage: Mapping, draws: np.ndarray,
+                        sd_saved: Optional[Mapping[str, float]], glomeruli28: Sequence[str], hal: Mapping) -> dict:
+    """Identity (ii) in full (ruling 8) on hal's rows, pure: (1) their trial means against the window tables, every
+    stage and glomerulus (`compare_trial_means`); (2) E196's reader on the dendrite windows rebuilt from them, every
+    glomerulus, against windows.json (`reader_against_saved`). A failure is (z) where hal's own check passed; no
+    letter (stop and ask) where it did not. Beside: E179's residual_sd of the rebuilt windows against E196's saved
+    SDs (ruling 11), and the flies' targets and intervals on the 28 (`flies_block`, the index from these rows), with
+    the rulings' kept numbers checked (`ruled_check`)."""
+    E179 = _E179()
+    tm = compare_trial_means(repeats_trial_means(long), tables)
+    wins = repeats_windows(long, 'pn_dendrite')
+    flies = sorted(wins)
+    rd = dendrite_reader(wins, flies, draws, index=True)
+    rdr = reader_against_saved(rd, saved_stage)
+    holds = bool(tm['holds'] and rdr['holds'])
+    hal_ok = bool(hal.get('passed'))
+    letter = None if holds else ('z' if hal_ok else None)
+    sd_mine = {w: E179.residual_sd([wins[f][w] for f in flies]) for w in ('early', 'late')}
+    sd = dict(mine=sd_mine, saved=dict(sd_saved) if sd_saved else None,
+              abs_diff={w: abs(sd_mine[w] - float(sd_saved[w])) for w in sd_mine} if sd_saved else None,
+              note="ruling 11, beside: E179's residual_sd of the rebuilt dendrite windows (every glomerulus) against "
+                   "E196's planted_summary.json SDs, which stay of record")
+    sd['equal'] = bool(sd_saved and all(v <= READER_TOL for v in sd['abs_diff'].values()))
+    gl = list(map(str, glomeruli28))
+    block = flies_block(_trial_means_of(tables, gl), repeats_windows(long, 'pn_dendrite', gl), draws, gl) \
+        if holds else None
+    return dict(holds=holds, letter=letter,
+                verdict=('holds: the file returns the window tables and E196\'s reader returns windows.json' if holds
+                         else ("fails: (z)" if hal_ok else "fails, but hal's check did not pass: no letter; ask")),
+                trial_means=tm, reader=rdr, reader_holds=rdr['holds'], hal_check=dict(hal), residual_sd=sd,
+                flies=flies, shared28=block, ruled=ruled_check(block) if block else None,
+                stop_for_ruling=bool(block and block['stop_for_ruling']))
+
+
+def _trial_means_of(tables: pd.DataFrame, glomeruli: Sequence[str]) -> Dict[str, dict]:
+    """The window tables' dendrite trial means on `glomeruli` as E196's reader takes them (`as_trial_means`)."""
+    return as_trial_means(flies_windows(glomeruli=glomeruli, table=tables))
+
+
+def part_identity_ii(log=print) -> dict:
+    """Identity (ii) in full on hal's file (`identity_ii_compare`), under the X86_V3 kernels: identity_ii.json, and
+    the flies' targets and intervals on the 28 with the index (flies_shared28.json, rewritten with the index when it
+    holds). No term is read."""
+    require_kernels()
+    P = _P()
+    from experiments import E135_antennal_lobe_dendrites as AL
+    t0 = time.time()
+    hal = hal_check()
+    long = read_repeats()
+    tables = read_exact(windows_path())
+    saved = e196_windows_json()['stages']['pn_dendrite']
+    rec = identity_ii_compare(long, tables, saved, flies_draws(tables), residual_sds(),
+                              AL.shared_glomeruli(check=False), hal)
+    rec.update(part='identity_ii', script=SCRIPT, numpy_kernels=numpy_kernels(),
+               files=dict(window_repeats=P._file_entry(repeats_path()), window_repeats_check=P._file_entry(
+                   hal_check_path()), window_tables=P._file_entry(windows_path()),
+                   e196_windows=P._file_entry(e196_dir() / 'windows.json'),
+                   e196_planted_summary=P._file_entry(e196_dir() / 'planted_summary.json')),
+               host=P._host(), time=P._now(), seconds=round(time.time() - t0, 1), **P._commits())
+    P._write_json(out_dir() / IDENTITY_II_NAME, rec)
+    if rec['holds']:
+        P._write_json(out_dir() / FLIES28_NAME, dict(
+            part='flies28', script=SCRIPT, block=rec['shared28'], ruled=rec['ruled'], index_from=IDENTITY_II_NAME,
+            numpy_kernels=numpy_kernels(), host=P._host(), time=P._now(), **P._commits()))
+    a = (rec['shared28'] or {}).get('all') or {}
+    log(f"identity (ii) in full: {rec['verdict']}; trial means {rec['trial_means']['holds']} "
+        f"({rec['trial_means']['n_rows']} rows), reader {rec['reader_holds']} (max diff "
+        f"{rec['reader']['max_abs_diff']:.3g}); on the 28: index fit {a.get('index_fit')}, interval "
+        f"{a.get('index_lo')} to {a.get('index_hi')}; stop for a ruling {rec['stop_for_ruling']}")
+    return rec
+
+
+def part_flies28(log=print) -> dict:
+    """The flies' responders kept on the 28 glomeruli, all odors and by odor half, from the window tables (rulings 9
+    and 13), checked against the rulings' numbers (`ruled_check`; reported, no target changed); with the index from
+    hal's file once identity (ii) in full holds (identity_ii.json). flies_shared28.json."""
+    require_kernels()
+    P = _P()
+    from experiments import E135_antennal_lobe_dendrites as AL
+    gl28 = AL.shared_glomeruli(check=False)
+    ii = _read_out(IDENTITY_II_NAME)
+    reps = None
+    if (ii or {}).get('holds'):
+        reps = repeats_windows(read_repeats(), glomeruli=gl28)
+    fw28 = flies_windows(glomeruli=gl28)
+    block = flies_block(as_trial_means(fw28), reps, flies_draws(), gl28)
+    block['pairs_read'] = int(sum(int((x['n_read'] > 0).sum()) for x in fw28.values()))
+    chk = ruled_check(block)
+    rec = dict(part='flies28', script=SCRIPT, block=block, ruled=chk,
+               index_from=IDENTITY_II_NAME if reps is not None else None, numpy_kernels=numpy_kernels(),
+               windows=P._file_entry(windows_path()), host=P._host(), time=P._now(), **P._commits())
+    P._write_json(out_dir() / FLIES28_NAME, rec)
+    a, hv = block['all'], block['halves']
+    log(f"flies on the 28: kept {a['kept']:.4f}, fit {a['kept_fit']!r}, held {a['kept_held']:.4f}, interval "
+        f"{a['kept_lo']!r} to {a['kept_hi']!r}; A fit {hv['A']['kept_fit']:.4f} ({hv['A']['kept_lo']:.4f} to "
+        f"{hv['A']['kept_hi']:.4f}), B fit {hv['B']['kept_fit']:.4f} ({hv['B']['kept_lo']:.4f} to "
+        f"{hv['B']['kept_hi']:.4f}); the rulings' numbers {'all returned' if chk['all_ok'] else 'NOT all returned'}")
+    return rec
 
 
 # ---------------------------------------------------------------------------
@@ -1617,81 +2825,252 @@ def read_cell(stage, al: Mapping, term: Term, flies, Fm, lock134, bflies) -> dic
     return dict(dendrite_error=err.get(c['name'], np.nan), boutons=boutons, dendrite_rows=drows)
 
 
-def part_step1(log=print) -> dict:
-    """Step 1 under the final lock (refused before it): per antennal lobe its cell without a term and its 20 + beside
-    cells; per cell the sizes solved on the fit half (`solve_sizes`), the held-out half's reading, the odor halves
-    both ways, the PN stage read as boutons and the dendrites' error (`read_cell`); `passes`; `step1_letter`;
-    `step2_gate` on E204's letter. step1_cells.csv, step1.json."""
+def classify_cell(read: Callable[..., dict], term: Term, targets: Targets, own_cell: Mapping, term_cell: Callable,
+                  halves: Mapping[str, Sequence[str]], oh: Mapping[str, Sequence[str]]) -> dict:
+    """One cell of step 1 (or beside), pure given its readers: the sizes solved on the fit half to the lock's targets
+    on the 28 (`solve_sizes`); the held-out half read at them (part 1); the odor halves both ways by
+    `odor_way_plan` (part 2: sized on each half to its own fit-half values, the fallback where the index is not
+    asked); the PN stage read as boutons and the dendrites' error at the sizes (`term_cell(term)`, parts 3 and 4,
+    against `own_cell`, the antennal lobe without the term); `passes`.
+
+    Args:
+        read: `DendriteRead` of the cell's antennal lobe (read(term, flies, odors, index)).
+        term: the term at its time constant, sizes 0.
+        targets: `targets_from_lock`.
+        own_cell, term_cell: `read_cell`'s record of the antennal lobe without the term, and a callable giving it for
+            a sized term.
+        halves: the dendrite flies' halves (E196's stage_halves); oh: the odor halves (`odor_halves`).
+    """
+    def fit(odors=None):
+        return lambda tm, index=False: read(tm, halves['fit'], odors, index)
+
+    sizes = solve_sizes(fit(), term, targets.kept_fit, targets.index_fit)
+    tm = sized(term, sizes)
+    held = read(tm, halves['held'], None, True) if is_sized(tm) else dict(kept=np.nan, index=np.nan)
+    plan = odor_way_plan(targets)
+    ways = {}
+    for k, p in plan.items():
+        x, y = p['size_on'], p['read_on']
+        # ruling 13's fallback: a pair on a way whose index is not asked keeps its all-odor gain (NaN: not sized)
+        fixed = (float(sizes['gain']) if _finite(sizes.get('gain')) else np.nan) \
+            if (term.kind in PAIRS and not p['index_asked']) else None
+        sz = solve_sizes(fit(oh[x]), term, p['kept_target'], p['index_target'], fixed_gain=fixed)
+        tx = sized(term, sz)
+        r = read(tx, halves['held'], oh[y], p['index_asked']) if is_sized(tx) else dict(kept=np.nan, index=np.nan)
+        ways[k] = dict(sizes=sz, read=r, kept=r.get('kept', np.nan), index=r.get('index', np.nan))
+    pc = term_cell(tm) if is_sized(tm) else dict(dendrite_error=np.nan, boutons={})
+    pr = passes(part_held(held.get('kept', np.nan), held.get('index', np.nan), targets.kept_interval,
+                          targets.index_interval),
+                part_odors({k: dict(kept=v['kept'], index=v['index']) for k, v in ways.items()}, plan),
+                part_boutons(own_cell['boutons'], pc.get('boutons') or {}),
+                part_dendrites(pc.get('dendrite_error'), own_cell['dendrite_error']))
+    return dict(term=dict(kind=term.kind, tau=term.tau), sizes=sizes, sized=dict(sub=tm.sub, gain=tm.gain),
+                held=held, odors=ways, plan=plan, passes=pr, dendrite_error=pc.get('dendrite_error'),
+                boutons=pc.get('boutons'))
+
+
+class Step1Context:
+    """What every cell of step 1 reads under the final lock: the lock's targets, the stage, the flies' windows, the
+    28 glomeruli, the SDs, the halves of the flies and of the odors, E136's flies for E180's readings."""
+
+    def __init__(self, lock: Mapping, log=print, kernel_tau: Optional[float] = None):
+        from experiments import E135_antennal_lobe_dendrites as AL
+        P, S0, R, M = _P(), _S0(), _R(), _M178()
+        self.lock, self.log = lock, log
+        self.targets = targets_from_lock(lock)
+        self.lock134 = R.require_lock()
+        self.als = al_cells()
+        self.fw = flies_windows()
+        self.keep = AL.shared_glomeruli(check=False)
+        self.sd = residual_sds()
+        self.halves = _E196().stage_halves(sorted(self.fw))
+        self.oh = odor_halves()
+        self.kernel_tau = kernel_tau
+        self._ctx = P.e136()
+        self.Fm = self._ctx.__enter__()
+        self.stage, _ = M.step0_stage(log)
+        self.flies = {half: self.Fm.Flies(half, ('pn_dendrite',)) for half in S0.STEP0_HALVES}
+        self.bflies = R.FlyCache()
+        self._dr: Dict[str, DendriteRead] = {}
+        self._own: Dict[str, dict] = {}
+
+    def close(self):
+        self._ctx.__exit__(None, None, None)
+
+    def dr(self, al_name: str) -> DendriteRead:
+        if al_name not in self._dr:
+            self._dr[al_name] = DendriteRead(self.stage, self.als[al_name], self.fw, self.keep, self.sd,
+                                             kernel_tau=self.kernel_tau)
+        return self._dr[al_name]
+
+    def cell(self, al_name: str, term: Term) -> dict:
+        return read_cell(self.stage, self.als[al_name], term, self.flies, self.Fm, self.lock134, self.bflies)
+
+    def own(self, al_name: str) -> dict:
+        """The antennal lobe without a term: E180's readings (parts 3 and 4's own values) and the held-out half read
+        as the dendrites were."""
+        if al_name not in self._own:
+            c = self.cell(al_name, NO_TERM)
+            self._own[al_name] = dict(dendrite_error=c['dendrite_error'], boutons=c['boutons'],
+                                      held=self.dr(al_name)(NO_TERM, self.halves['held'], None, True),
+                                      fit=self.dr(al_name)(NO_TERM, self.halves['fit'], None, True))
+        return self._own[al_name]
+
+    def classify(self, al_name: str, kind: str, tau: float) -> dict:
+        own = self.own(al_name)
+        return classify_cell(self.dr(al_name), Term(kind, float(tau)), self.targets, own,
+                             lambda tm: self.cell(al_name, tm), self.halves, self.oh)
+
+
+def cells_dir() -> Path:
+    d = out_dir() / 'step1_cells'
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def parse_cell(key: str) -> Tuple[str, str, Optional[float]]:
+    """A cell's key ('<al>' or '<al>_<term>_tau<tau>', `cell_key`) as (al, term, tau)."""
+    if key in ALS:
+        return key, '', None
+    for a in ALS:
+        for k in sorted(TERMS, key=len, reverse=True):
+            pre = f'{a}_{k}_tau'
+            if key.startswith(pre):
+                return a, k, float(key[len(pre):].replace('p', '.'))
+    raise ValueError(f'{key}: not a cell')
+
+
+def step1_cell_keys() -> List[str]:
+    """Step 1's cells: the two antennal lobes of record without a term, then the 20 of record."""
+    return list(AL_OF_RECORD) + [cell_key(*c) for c in cells_of_record()]
+
+
+def part_step1(log=print, cell: Optional[str] = None) -> dict:
+    """Step 1 under the final lock (refused before it, and under numpy's AVX-512 kernels): with `cell` that one cell
+    (one process a cell: an antennal lobe without a term, or one of the 20), written to step1_cells/<cell>.json;
+    without, every cell of `step1_cell_keys` in turn, then `part_step1_letter`."""
+    require_kernels()
     lock = require_lock_final()
-    P, S0, R, M = _P(), _S0(), _R(), _M178()
-    from experiments import E135_antennal_lobe_dendrites as AL
-    t0 = time.time()
-    lock134 = R.require_lock()
-    als = al_cells()
-    fw = flies_windows()
-    keep = AL.shared_glomeruli(check=False)
-    sd = residual_sds()
-    halves = _E196().stage_halves(sorted(fw))
-    oh = odor_halves()
-    results, passing, errs = {}, {}, {}
-    with P.e136() as Fm:
-        stage, _ = M.step0_stage(log)
-        flies = {half: Fm.Flies(half, ('pn_dendrite',)) for half in S0.STEP0_HALVES}
-        bflies = R.FlyCache()
-        for al_name in ALS:
-            al = als[al_name]
-            dr = DendriteRead(stage, al, fw, keep, sd)
-            own = read_cell(stage, al, NO_TERM, flies, Fm, lock134, bflies)
-            results[al_name] = dict(own=dict(dendrite_error=own['dendrite_error'], boutons=own['boutons'],
-                                             dendrites=dr(NO_TERM, halves['held'])))
-            for kind in TERMS:
-                for tau in TAUS_S:
-                    key = cell_key(al_name, kind, tau)
-                    term = Term(kind, tau)
-                    fit = lambda tm, odors=None: dr(tm, halves['fit'], odors)
-                    sz = solve_sizes(fit, term)
-                    tm = sized(term, sz)
-                    held = dr(tm, halves['held']) if np.isfinite(tm.sub) and np.isfinite(tm.gain) else {}
-                    ways = {}
-                    for a, b in (('A', 'B'), ('B', 'A')):
-                        sa = solve_sizes(lambda x, o=oh[a]: dr(x, halves['fit'], o), term)
-                        ta = sized(term, sa)
-                        ways[f'{a}_to_{b}'] = dr(ta, halves['held'], oh[b]) if np.isfinite(ta.sub) and \
-                            np.isfinite(ta.gain) else dict(kept=np.nan, index=np.nan)
-                    pc = read_cell(stage, al, tm, flies, Fm, lock134, bflies)
-                    pr = passes(part_held(held.get('kept', np.nan), held.get('index', np.nan)),
-                                part_odors({k: dict(kept=v.get('kept'), index=v.get('index')) for k, v in
-                                            ways.items()}),
-                                part_boutons(own['boutons'], pc['boutons']),
-                                part_dendrites(pc['dendrite_error'], own['dendrite_error']))
-                    results[al_name][key] = dict(sizes=sz, held=held, odors=ways, passes=pr,
-                                                 dendrite_error=pc['dendrite_error'])
-                    if al_name in AL_OF_RECORD:
-                        passing[key] = pr['passes']
-                        errs[key] = pc['dendrite_error']
-                    log(f"step1 {key}: sizes {sz.get('sub')}, {sz.get('gain')}; passes {pr['passes']} "
-                        f"({pr['failed']}) ({time.time() - t0:.0f} s)")
+    P = _P()
+    keys = [cell] if cell else step1_cell_keys()
+    for k in keys:
+        a, kind, _ = parse_cell(k)
+        if a not in AL_OF_RECORD:
+            raise ValueError(f"{k}: not a cell of step 1 (the family's cells are beside, after the letter)")
+    ctx = Step1Context(lock, log)
+    out = {}
+    try:
+        for k in keys:
+            t0 = time.time()
+            a, kind, tau = parse_cell(k)
+            r = dict(own=ctx.own(a)) if not kind else ctx.classify(a, kind, tau)
+            rec = dict(part='step1_cell', cell=k, al=a, lock_sha256=lock['sha256'], result=r,
+                       numpy_kernels=numpy_kernels(), host=P._host(), time=P._now(),
+                       seconds=round(time.time() - t0, 1), **P._commits())
+            P._write_json(cells_dir() / f'{k}.json', rec)
+            out[k] = rec
+            log(f"step1 {k}: " + ('own read' if not kind else
+                                  f"sizes {r['sized']}; passes {r['passes']['passes']} ({r['passes']['failed']})"))
+    finally:
+        ctx.close()
+    if not cell:
+        out['letter'] = part_step1_letter(log)
+    return out
+
+
+def part_step1_letter(log=print) -> dict:
+    """Step 1's letter from the cells' records (refused before the final lock and until every cell is written):
+    `step1_letter` (ruling 20) and `step2_gate` on E204's letter; step1.json, step1_cells.csv."""
+    require_kernels()
+    lock = require_lock_final()
+    P = _P()
+    recs = {}
+    for k in step1_cell_keys():
+        p = cells_dir() / f'{k}.json'
+        if not p.exists():
+            raise FileNotFoundError(f'{k}: no record yet')
+        r = json.loads(p.read_text())
+        if r.get('lock_sha256') != lock['sha256']:
+            raise ValueError(f'{k}: written under another lock')
+        recs[k] = r['result']
+    passing = {k: bool(v['passes']['passes']) for k, v in recs.items() if 'passes' in v}
+    errs = {k: v['dendrite_error'] for k, v in recs.items() if 'passes' in v}
     letter = step1_letter(True, passing)
     gate = step2_gate(letter.get('passing', []), e204_letter(), errs) if letter['letter'] is None else None
     rec = dict(part='step1', script=SCRIPT, lock_sha256=lock['sha256'], letter=letter, gate=gate, passing=passing,
-               results=results, host=P._host(), time=P._now(), seconds=round(time.time() - t0, 1), **P._commits())
+               numpy_kernels=numpy_kernels(), host=P._host(), time=P._now(), **P._commits())
     P._write_json(out_dir() / 'step1.json', rec)
-    rows = [dict(al=a, cell=k, passes=v['passes']['passes'], failed=','.join(v['passes']['failed']),
-                 sub=v['sizes'].get('sub'), gain=v['sizes'].get('gain'), dendrite_error=v['dendrite_error'])
-            for a, r in results.items() for k, v in r.items() if k != 'own']
+    rows = [dict(cell=k, passes=v['passes']['passes'], failed=','.join(v['passes']['failed']),
+                 sub=v['sized']['sub'], gain=v['sized']['gain'], dendrite_error=v['dendrite_error'])
+            for k, v in recs.items() if 'passes' in v]
     pd.DataFrame(rows).to_csv(out_dir() / 'step1_cells.csv', index=False)
+    log(f"step1: letter {letter['letter']} ({letter.get('text')}); passing {letter.get('passing')}")
+    return rec
+
+
+def part_beside(log=print) -> dict:
+    """The cells beside, after step 1's letter and in no class (`cells_beside`): the family's own cell and its 10
+    (ruling 21); the five terms at the frames' tau where ruling 18 asks for them; the cells without a term and each
+    passing cell at its sizes of record read through E180's kernel at E196's dendrite decay (ruling 10). beside.json.
+    Refused before step1.json."""
+    require_kernels()
+    lock = require_lock_final()
+    P = _P()
+    s1 = _read_out('step1.json')
+    if not s1 or s1.get('lock_sha256') != lock['sha256'] or 'letter' not in s1:
+        raise PermissionError('the cells beside run after step 1\'s letter (step1.json under the final lock)')
+    tau_rec = _read_out(TAU_NAME) or {}
+    passing = list((s1.get('letter') or {}).get('passing') or [])
+    cb = cells_beside(tau_rec.get('stage'), passing)
+    out = dict(family={}, frames_tau={}, kernel={})
+    ctx = Step1Context(lock, log)
+    try:
+        out['family']['family'] = dict(own=ctx.own('family'))
+        for k in cb['family'][1:] + cb['frames_tau']:
+            a, kind, tau = parse_cell(k)
+            out['family' if a == 'family' else 'frames_tau'][k] = ctx.classify(a, kind, tau)
+            log(f'beside {k}: passes {out["family" if a == "family" else "frames_tau"][k]["passes"]["passes"]}')
+    finally:
+        ctx.close()
+    kt = kernel_beside_tau()
+    kctx = Step1Context(lock, log, kernel_tau=kt)
+    try:
+        for k in cb['kernel']:
+            a, kind, tau = parse_cell(k)
+            if not kind:
+                out['kernel'][k] = dict(held=kctx.dr(a)(NO_TERM, kctx.halves['held'], None, True))
+                continue
+            r = json.loads((cells_dir() / f'{k}.json').read_text())['result']
+            tm = replace(Term(kind, float(tau)), sub=float(r['sized']['sub']), gain=float(r['sized']['gain']))
+            h = kctx.dr(a)(tm, kctx.halves['held'], None, True)
+            out['kernel'][k] = dict(held=h, part_held=part_held(h['kept'], h.get('index'), kctx.targets.kept_interval,
+                                                                kctx.targets.index_interval))
+    finally:
+        kctx.close()
+    rec = dict(part='beside', script=SCRIPT, lock_sha256=lock['sha256'], cells=cb, kernel_tau=kt, results=out,
+               in_class=False, numpy_kernels=numpy_kernels(), host=P._host(), time=P._now(), **P._commits())
+    P._write_json(out_dir() / 'beside.json', rec)
     return rec
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('--part', required=True, choices=('lock', 'identity', 'step1'))
-    ap.add_argument('--tag', default='', help="the identity outputs' tag (e.g. x86v3, numpy's kernels named)")
+    ap.add_argument('--part', required=True, choices=('lock', 'identity', 'identity_ii', 'flies28', 'tau', 'step1',
+                                                      'step1_letter', 'beside'))
+    ap.add_argument('--tag', default='', help="the identity outputs' tag (e.g. x86v3_<commit>); with --part lock, "
+                                              "the identity (i) record of record")
+    ap.add_argument('--final', action='store_true', help='with --part lock: the final lock (refused until ready)')
+    ap.add_argument('--cell', default=None, help='with --part step1: one cell (one process a cell)')
     a = ap.parse_args(argv)
     if a.part == 'identity':
         part_identity(tag=a.tag)
+    elif a.part == 'lock':
+        part_lock(identity_tag=a.tag, final=a.final)
+    elif a.part == 'step1':
+        part_step1(cell=a.cell)
     else:
-        {'lock': part_lock, 'step1': part_step1}[a.part]()
+        {'identity_ii': part_identity_ii, 'flies28': part_flies28, 'tau': part_tau_frames,
+         'step1_letter': part_step1_letter, 'beside': part_beside}[a.part]()
 
 
 if __name__ == '__main__':
