@@ -241,6 +241,21 @@ def test_results_say_what_came_later(index):
     assert text.startswith('1. E7_fall.md:5-') and '! LATER: docs/decisions.md:9' in text
 
 
+def test_a_later_issue_says_whether_it_is_resolved(index):
+    db, root, (shared, repo) = index
+    title = 'A number of E7 was rounded from a printout, and ' + 'the note was corrected ' * 6
+    (repo / 'unresolved_issues.md').write_text(
+        f'# Unresolved issues\n\n## Open\n\n### E7 is misquoted (2099-01-02)\n\nIn E7.\n\n'
+        f'## Resolved\n\n### {title}(2099-01-01)\n\nIn E7.\n')
+    I.update(db, sources(shared, repo), root=root, embedder=FakeEmbedder())
+    s = searcher(db, root)
+    later = S.as_dict(s, s.search('responders the boutons keep late in the pulse', 1)[0])['later']
+    issues = [x for x in later if x.startswith('unresolved_issues.md')]
+    assert [', resolved)' in x for x in issues] == [False, True]
+    shown = issues[1].split('names E7: ')[1]
+    assert shown.endswith(' …') and title.startswith(shown[:-1]), 'cut between words'
+
+
 def test_a_repeated_passage_is_listed_once(index):
     db, root, (shared, repo) = index
     (shared / 'notes' / 'copy.md').write_text('# A copy\n\nThe boutons keep 0.68 of their responders late in the pulse.\n\n'

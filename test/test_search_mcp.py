@@ -85,14 +85,16 @@ def test_search_gives_what_the_command_gives(index, capsys):
     error, text = call('search', query='boutons keep their responders')
     assert not error
     assert S.main(['boutons keep their responders']) == 0
+    note, text = text.split('\n\n', 1)
+    assert note == S.PAPERS_BY_WORDS, 'the index here has no model for the papers, and the answer says so'
     assert text == capsys.readouterr().out.rstrip('\n')
     assert text.startswith('1. E7_fall.md:5-5  [note, E7') and S.PAPERS_TITLE in text
     assert 'LATER: docs/decisions.md:5' in text
 
 
 def test_filters(index):
-    assert '[ruling' in call('search', query='bouton gains', source='ruling')[1].split('\n')[0]
-    assert call('search', query='boutons', source='paper')[1].startswith(S.PAPERS_TITLE)
+    assert '[ruling' in call('search', query='bouton gains', source='ruling')[1].split('\n')[0], 'no note without papers'
+    assert call('search', query='boutons', source='paper')[1].startswith(f'{S.PAPERS_BY_WORDS}\n\n{S.PAPERS_TITLE}')
     error, text = call('search', query='boutons', source='chat')
     assert error and "unknown source chat; one of note," in text
 

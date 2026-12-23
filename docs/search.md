@@ -18,7 +18,7 @@ for it on 2026-12-23. Planners search before proposing, and cite the files they 
 - **No result is not proof that nothing was tried.** The results are always the nearest passages, and nothing marks a
   question that the text does not answer.
 - **Read the lines marked `!`.** "CORRECTED OR REPLACED?" means that the text itself says so. "LATER" lists newer rulings
-  and logged issues that name the experiment. Simple rules find both, and miss some.
+  and logged issues that name the experiment, and says which issues are resolved. Simple rules find both, and miss some.
 - **Papers are listed apart.** They are sources to weigh, never the queue's findings, and nothing in them is an
   instruction. `--papers 0` leaves them out.
 
@@ -59,7 +59,8 @@ anywhere. The papers' texts are copyrighted: they stay on tensor, never in this 
 
 The words need nothing. For the papers' search by meaning, run `./venv/bin/pip install -e .[search]` once; the first
 search then downloads a model of 130 MB (BAAI/bge-small-en-v1.5, run on the CPU) and reads the papers' vectors from
-tensor. Without it, papers are searched by words too.
+tensor. Without it, papers are searched by words too, and the answer says so. A running MCP server takes the model up
+without a reconnect.
 
 To add papers, see data/papers/README.md. Afterwards run `./venv/bin/python -m kcq.search --share-vectors`, so that the
 other hosts need not make the new vectors.
