@@ -277,3 +277,39 @@ def test_pn_stage_only_archive(tmp_path, monkeypatch):
     assert list(p['ln_inhsc']) == [500.0, 25.07] and list(p['pn_tanhsc']) == [5.3395, 2.98]
     assert list(p['pn_terms']) == ['', '{"gains": {}}'] and list(p['pulse']) == [0.5, 3.0]
     assert 'No KC was run' in (arch / name / 'README.md').read_text()
+
+
+def test_e196_archive_keeps_the_window_columns_and_leaves_the_timing_out(tmp_path, monkeypatch):
+    """E196's reads are copied with their ORN inputs and imposed tables, the recordings' timing caches are not, and
+    params.csv comes from variants.csv alone (its step2.csv and writeup tables are readings), with the read's window and
+    whether it is the imposed arm."""
+    name = 'E196_input_pulse_windows'
+    here, shared = tmp_path / 'repo', tmp_path / 'shared'
+    src, res = here / 'outputs' / name, shared / 'results' / name
+    arch = shared / 'data' / 'model_outputs'
+    monkeypatch.setattr(H, 'HERE', here)
+    monkeypatch.setattr(H, 'shared_dir', lambda: shared)
+    monkeypatch.setattr(H, 'results_dir', lambda e: shared / 'results' / e)
+    monkeypatch.setattr(A, 'ARCHIVE', arch)
+    s = pd.DataFrame(np.ones((3, 2)), columns=['a', 'b'])
+    for f in ('read/A1_early_megamat_real_on_spike_counts', 'read/A1_early_megamat_real_orn',
+              'read/A1_imposed_late_megamat_M1_pn_table', 'timing/2023-05-10_1_megamat1'):
+        p = src / f'{f}.parquet'
+        p.parent.mkdir(parents=True, exist_ok=True)
+        s.to_parquet(p)
+    res.mkdir(parents=True)
+    pd.DataFrame(dict(tag=['A1_early_megamat_real', 'A1_imposed_late_megamat_M1'], base=['A1', 'A1'],
+                      window=['early', 'late'], imposed=[False, True], wiring=['real', 'M1'], fixed_thr=[49.1, 46.0],
+                      pn_inhadd=[1017.3, 1017.3], dendrites=['', "window_dendrite_table('late')"],
+                      table_sha256=['', 'abc'], host=['hal', 'hal'])).to_csv(res / 'variants.csv', index=False)
+    pd.DataFrame(dict(base=['A1'], kept=[0.95])).to_csv(res / 'step2.csv', index=False)
+    pd.DataFrame(dict(base=['A1'], share=[0.15])).to_csv(res / 'writeup_step2_summary.csv', index=False)
+    r = A.archive_experiment(name, 'host')
+    assert (arch / name / 'read' / 'A1_imposed_late_megamat_M1_pn_table.parquet').exists()
+    assert not (arch / name / 'timing').exists() and r['n_variants'] == 1
+    p = pd.read_csv(arch / name / 'params.csv', keep_default_na=False)
+    assert list(p['tag']) == ['A1_early_megamat_real', 'A1_imposed_late_megamat_M1']
+    assert set(p['source_table']) == {'variants.csv'} and list(p['window']) == ['early', 'late']
+    assert list(p['imposed']) == [False, True] and list(p['table_sha256']) == ['', 'abc']
+    assert 'host' not in p.columns
+    assert "E142's imposed arm" in (arch / name / 'README.md').read_text()

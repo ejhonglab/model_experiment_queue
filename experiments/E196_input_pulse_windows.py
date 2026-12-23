@@ -46,11 +46,13 @@ exactly) or a window's (`imposed_dendrites`), ranked onto A1's PN rates as E142 
 
 Parts (CLI `--part`): inventory; lock (the draft; --final, the final lock under a1); allow_traces --words --when
 (records Tom's word in the final lock); identity; windows; planted; score; plan; list; read --lane <host>-<n>;
-step2.
+step2; writeup and variants (the write-up's tables and the archive's parameters, from saved results and runs: no
+trace read, no simulation).
 
 Outputs: results/E196_input_pulse_windows/ (inventory_*.csv, inventory.json, lock_draft.json, lock.json, identity.json,
 windows.json, windows_*.csv, planted.csv, planted_summary.json, classes.json, read_list.csv, reads_<host>_<lane>.csv,
-provenance_read_<host>_<lane>.json, step2.csv, step2.json); window tables (per fly, glomerulus, odor and window) in
+provenance_read_<host>_<lane>.json, step2.csv, step2.json, writeup_*.csv, writeup.json, variants.csv,
+provenance.json); window tables (per fly, glomerulus, odor and window) and their README in
 data/megamat_orn_pn_windows/; the timing caches and model runs in outputs/E196_input_pulse_windows/.
 
 Usage (from the repository root, with -m):
@@ -1543,8 +1545,10 @@ def odor_pooled(long: pd.DataFrame, odors: Sequence[str]) -> pd.DataFrame:
     """Each odor's late over early on the flies pooled (the rulings' measures, beside; strength by odor by window is
     not read): over every read pair of every fly for the odor (`long`'s pair_read rows; trial means over the read
     repeats, noise units), the share whose early mean is above the criterion and the share whose late one is, late
-    over early, and the fly-pairs; the boutons' and claws' per-odor response rate late over early beside (E173's
-    part_flies_entries.csv, criterion 'stage', part 'rate')."""
+    over early, and the fly-pairs; beside, the boutons' and claws' strength-by-odor entries late over early (E173's
+    part_flies_entries.csv, criterion 'stage', part 'rate': each odor's response rate as a multiple of the panel's mean
+    in each window, so their ratio is relative to the window's mean, not a response rate's; `odor_relative` puts this
+    stage's ratios in the same terms)."""
     x = long[long.pair_read.astype(bool)]
     tm = x.groupby(['fly', 'unit', 'odor']).agg(early=('early', 'mean'), late=('late', 'mean')).reset_index()
     rows = []
@@ -2810,6 +2814,282 @@ def part_step2(log=print) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# the write-up's tables and the archive's parameters (from saved results and runs: no trace read, no simulation)
+
+def windows_dir() -> Path:
+    """<shared>/data/megamat_orn_pn_windows/ (step 1's window tables; DIRS['data'] replaces it in tests)."""
+    return Path(DIRS['data']) if 'data' in DIRS else H.shared_dir() / 'data' / WINDOWS_DATA
+
+
+def odor_relative(odors: pd.DataFrame) -> pd.DataFrame:
+    """Each odor's late over early in the terms of E173's strength-by-odor entries (`odor_pooled`'s rows, one or more
+    stages): per stage the odor's late over early over the stage's ratio of the odors' mean response rates, late over
+    early ('stage_ratio_of_means'), which is the odor's rate as a multiple of the odors' mean, late over the same early
+    ('relative'); the boutons' and claws' entry ratios beside are in these terms (E173's are means over flies of each
+    fly's entries, these the flies pooled)."""
+    out = []
+    for _, g in odors.groupby('stage', sort=False):
+        g = g.copy()
+        e, l_ = float(g.rate_early.mean()), float(g.rate_late.mean())
+        m = l_ / e if e > 0 else np.nan
+        out.append(g.assign(stage_ratio_of_means=m, relative=g.late_over_early / m))
+    return pd.concat(out, ignore_index=True) if out else odors.assign(stage_ratio_of_means=np.nan, relative=np.nan)
+
+
+def odor_agreement(rel: pd.DataFrame) -> dict:
+    """Per stage, how the odors' relative late over early (`odor_relative`) follows the boutons' and the claws' entry
+    ratios (a description; a single odor's reading is a lead): over the odors with both values, Pearson r (NaN where
+    either is constant) and the number on the same side of 1."""
+    out = {}
+    for st, g in rel.groupby('stage', sort=False):
+        d = {}
+        for ds in DOWNSTREAM:
+            c = f'{ds}_late_over_early'
+            if c not in g:
+                continue
+            x = g[['relative', c]].dropna()
+            sd = len(x) > 2 and x.relative.std() > 0 and x[c].std() > 0
+            r = float(np.corrcoef(x.relative, x[c])[0, 1]) if sd else np.nan
+            d[ds] = dict(n_odors=int(len(x)), pearson_r=r, same_side=int(((x.relative - 1) * (x[c] - 1) > 0).sum()))
+        out[str(st)] = d
+    return out
+
+
+def step2_shares(step2: pd.DataFrame, flies: Mapping[str, Mapping[str, float]] = DOWNSTREAM,
+                 base_value: float = 1.0) -> pd.DataFrame:
+    """step2.csv's rows with the flies' responders kept and its interval at the stage (`flies`), whether the model's
+    lies inside it, whether the index is over 1, and the share of the way from the base's own value to the flies'
+    ((base_value - kept) / (base_value - the flies'); `step2_class`'s 'a part' asks a third or more)."""
+    s = step2.copy()
+    s['flies_kept'] = s.stage.map({k: v['late_over_early'] for k, v in flies.items()})
+    s['flies_lo'] = s.stage.map({k: v['lo'] for k, v in flies.items()})
+    s['flies_hi'] = s.stage.map({k: v['hi'] for k, v in flies.items()})
+    s['inside'] = (s.kept >= s.flies_lo) & (s.kept <= s.flies_hi)
+    s['index_over_1'] = s['index'] > 1
+    s['share'] = (base_value - s.kept) / (base_value - s.flies_kept)
+    s['third'] = s.share >= 1 / 3
+    return s
+
+
+def input_summary(read_dir: Path, wiring: str = 'real') -> dict:
+    """The inputs step 2 read, from the saved runs (beside): per window the mean of the megamat ORN input table (est.
+    spike deltas, glomeruli x odors; the fitted model's read on `wiring`) and its entries that differ from the record's;
+    per window the mean of the imposed arm's table of PN rates (Hz), which holds A1's own rates rank for rank."""
+    rd = Path(read_dir)
+    orn = {w: pd.read_parquet(rd / f"{read_tag('A1', w, wiring)}_orn.parquet") for w in INPUTS}
+    rec = orn['record'].to_numpy(dtype=float)
+    out = dict(wiring=wiring, orn={w: dict(mean=float(np.nanmean(t.to_numpy(dtype=float))),
+                                          differ_from_record=int((~np.isclose(t.to_numpy(dtype=float), rec)).sum()),
+                                          entries=int(rec.size)) for w, t in orn.items()})
+    m = {w: out['orn'][w]['mean'] for w in INPUTS}
+    out['orn_late_over_early_of_means'] = m['late'] / m['early']
+    tabs = {w: rd / f"{read_tag(IMPOSED_BASE, w, wiring, True)}_pn_table.parquet" for w in INPUTS}
+    if all(p.exists() for p in tabs.values()):
+        out['imposed_pn_table_mean_hz'] = {w: float(np.nanmean(pd.read_parquet(p).to_numpy(dtype=float)))
+                                           for w, p in tabs.items()}
+    return out
+
+
+def part_writeup(log=print) -> dict:
+    """The write-up's tables from step 1's and step 2's results and the saved runs' inputs (no trace read, no
+    simulation): writeup_odors.csv (`odor_relative` of windows_odors.csv), writeup_step2.csv (`step2_shares` of
+    step2.csv) and writeup.json (`odor_agreement`; per arm the ranges of responders kept, the index and the share over
+    the wirings and stages; `input_summary`)."""
+    res = results_dir()
+    rel = odor_relative(pd.read_csv(res / 'windows_odors.csv'))
+    _write_csv(rel, 'writeup_odors.csv')
+    sh = step2_shares(pd.read_csv(res / 'step2.csv'))
+    _write_csv(sh, 'writeup_step2.csv')
+    arms = {}
+    for b, g in sh.groupby('base', sort=False):
+        arms[str(b)] = {c: [float(g[c].min()), float(g[c].max())] for c in ('kept', 'index', 'share')}
+        arms[str(b)].update(inside=int(g.inside.sum()), third=int(g.third.sum()), rows=int(len(g)))
+    rec = dict(odors=odor_agreement(rel), step2=arms, inputs=input_summary(local_dir('read')), host=_host(),
+               time=_now(), commits=_commits())
+    _write_json(res / 'writeup.json', rec)
+    log(f"E196 writeup: {len(rel)} odor rows, {len(sh)} step-2 rows; {rec['odors']}")
+    return rec
+
+
+VARIANT_PARAMS: Tuple[str, ...] = ('fixed_thr', 'wAPLKC_scale', 'wKCAPL_scale', 'wAPLPN_scale', 'wPNAPL_scale',
+                                   'wKCKC_scale')
+
+
+def base_kwargs(base: str, wirings: Sequence[str] = STEP2_WIRINGS) -> dict:
+    """A base's model kwargs beside the family's in its reads (E171's `base_kws` on megamat, which E183's `build_with`
+    passes): A1's PN normalization (pn_inhadd, pn_inhsc), {} for F (the family's, olfsysm's defaults). RuntimeError
+    where they differ between the wirings."""
+    from experiments import E171_oracle_coresponders_stages as E171
+    ks = [dict(E171.base_kws(base, w, PANEL) or {}) for w in wirings]
+    if any(k != ks[0] for k in ks[1:]):
+        raise RuntimeError(f"{base}'s kwargs differ between the wirings {list(wirings)}: {ks}")
+    return _jsonable(ks[0])
+
+
+def input_words(window: str, imposed: bool, dendrites: Optional[str] = None) -> str:
+    """What a read was given (variants.csv's 'input')."""
+    if imposed:
+        return (f"the megamat ORN input of record; A1's PN stage given {dendrites or 'a dendrite table'}, ranked onto "
+                "A1's own PN rates on E135's 28 glomeruli (E142's rule)")
+    if window == 'record':
+        return "the megamat ORN input of record (E134's panel_input)"
+    return (f"the {window} window's megamat ORN input by the lab's path (`window_input`: amendment a1's read pairs of "
+            f"data/{WINDOWS_DATA}/window_tables.csv, the record's value where no fly reads a pair)")
+
+
+def variant_rows(read_dir: Path, reads: pd.DataFrame, rl: pd.DataFrame,
+                 kwargs_by_base: Mapping[str, Mapping]) -> pd.DataFrame:
+    """One row per saved read (read_dir's <tag>_run.json) for the model-output archive's params.csv: its listed read
+    (base, window, wiring, kind, imposed), the saved run whose parameters it used, every parameter as an absolute value
+    with APL on and off (off_), the base's PN normalization (`kwargs_by_base`; an imposed read's from its record, which
+    must agree), its input and the input table's sha256, its response rates, spike counts' maxima and entries that
+    differ from the saved run, and the reads table's host, lane, time and commits. ValueError for a run with no row in
+    the reads or the list."""
+    from experiments.E77_input_screen import frame_sha256
+    rd = Path(read_dir)
+    reads = reads.assign(tag=reads.tag.astype(str)).set_index('tag')
+    rl = rl.assign(tag=rl.tag.astype(str)).set_index('tag')
+    rows, unread = [], []
+    for q in sorted(rd.glob('*_run.json')):
+        d = json.loads(q.read_text())
+        tag = str(d.get('tag') or q.name[:-len('_run.json')])
+        if tag not in reads.index or tag not in rl.index:
+            unread.append(tag)
+            continue
+        row, lr = reads.loc[tag], rl.loc[tag]
+        base, window, imposed = str(lr['base']), str(lr['window']), bool(d.get('imposed'))
+        kw = dict(kwargs_by_base.get(base) or {})
+        imp = d.get('imposed_arm') or {}
+        if imposed:
+            got = dict(pn_inhadd=imp.get('pn_inhadd'), pn_inhsc=imp.get('pn_inhsc'))
+            if kw and not all(np.isclose(float(got[k]), float(kw[k]), rtol=1e-12, atol=0) for k in got):
+                raise ValueError(f"{tag}: the imposed record's normalization {got} is not {base}'s {kw}")
+            kw = got
+        p, poff = d['params'], d['params_off']
+        orn = rd / f'{tag}_orn.parquet'
+        mx = {c: int(np.nanmax(pd.read_parquet(rd / f'{tag}_{f}_spike_counts.parquet').to_numpy(dtype=float)))
+              for c, f in (('on', 'on'), ('off', 'acute_off'))}
+        r = dict(tag=tag, variant=tag, base=base, model=d.get('model'), step='step2', kind=lr['kind'], window=window,
+                 imposed=imposed, panel=d.get('panel', PANEL), wiring=str(lr['wiring']), start=base,
+                 start_run=d.get('start_run'), hold=d.get('hold'), subdir='read', reading=d.get('reading', 'read'),
+                 input=input_words(window, imposed, imp.get('dendrites')),
+                 input_sha256=frame_sha256(pd.read_parquet(orn)) if orn.exists() else None,
+                 **{c: float(p[c]) for c in VARIANT_PARAMS}, **{f'off_{c}': float(poff[c]) for c in VARIANT_PARAMS},
+                 pn_inhadd=kw.get('pn_inhadd'), pn_inhsc=kw.get('pn_inhsc'),
+                 rate_on=float(row['rate_on']), rate_off=float(row['rate_off']), max_count_on=mx['on'],
+                 max_count_off=mx['off'], differ_on=int(row['differ_on']), differ_off=int(row['differ_off']))
+        if imposed:
+            r.update(table_arm='imposed', route=1, pn_stage='A1', dendrites=imp.get('dendrites'),
+                     table_sha256=imp.get('table_sha256'), table_differ_from_e142=imp.get('table_differ_from_e142'),
+                     clip_n_clipped=imp.get('clip_n_clipped'))
+        arm = "E142's imposed arm, " if imposed else ''
+        what = 'the identity' if lr['kind'] == 'identity' else f'the {window} window'
+        r['kind_words'] = (f"{BASE_WORDS[base]}, {arm}{what}: {r['input']}; at {d.get('start_run')}'s parameters, "
+                           "no new hold")
+        r.update({k: row.get(k) for k in ('host', 'lane', 'time', 'queue_commit', 'pyolfsysm_commit')})
+        rows.append(r)
+    if unread:
+        raise ValueError(f'{len(unread)} saved runs have no row in the reads or the list: {sorted(unread)[:5]}')
+    if not rows:
+        raise FileNotFoundError(f'no <tag>_run.json under {rd}')
+    return pd.DataFrame(rows)
+
+
+def provenance_record(variants: pd.DataFrame, kwargs_by_base: Mapping[str, Mapping]) -> dict:
+    """provenance.json for the archive: the script, the lock (sha256 before and after Tom's word, his word, amendment
+    a1), each part's record (host, time, lock, commits) from its JSON, the bases' kwargs (`bases`, by name, which
+    archive_tools/migrate_model_output_params.py reads), the reads' commits, the window tables' sha256, how the inputs
+    were made and how to regenerate."""
+    res = results_dir()
+    lock = _read_json(res / LOCK_NAME)
+    parts = {}
+    for name in ('inventory.json', 'identity.json', 'windows.json', 'planted_summary.json', 'classes.json',
+                 'step2.json', 'writeup.json'):
+        rec = _read_json(res / name)
+        parts[name] = {k: rec.get(k) for k in ('host', 'time', 'lock_sha256', 'commits', 'seconds') if k in rec}
+    wt = windows_dir() / 'window_tables.csv'
+    commits = variants[['queue_commit', 'pyolfsysm_commit']].drop_duplicates().to_dict(orient='records')
+    return dict(
+        experiment=EXPERIMENT, script=SCRIPT, canonical_name=CANONICAL_NAME, entry=ENTRY, spec_note=SPEC_NOTE,
+        rulings='notes/E196_rulings.md',
+        lock=dict(path=f'results/{EXPERIMENT}/{LOCK_NAME}', copy=f'experiments/{LOCK_COPY.name}',
+                  status=lock.get('status'), sha256=lock.get('sha256'),
+                  sha256_before_traces=lock.get('sha256_before_traces'), traces_allowed=lock.get('traces_allowed'),
+                  amendment_a1=lock.get('amendment_a1')),
+        parts=parts, bases={str(b): dict(kw) for b, kw in kwargs_by_base.items()}, base_words=BASE_WORDS,
+        reads=dict(n=int(len(variants)), list=f'results/{EXPERIMENT}/read_list.csv', commits=commits,
+                   tables=sorted(p.name for p in res.glob('reads_*.csv'))),
+        window_tables=dict(path=f'data/{WINDOWS_DATA}/window_tables.csv',
+                           sha256=_sha256_file(wt) if wt.exists() else None),
+        inputs=dict(record=input_words('record', False), early=input_words('early', False),
+                    late=input_words('late', False), imposed=IMPOSED_LEAD, input_path=open_point_lock('input_path'),
+                    input_scale=open_point_lock('input_scale'), no_hold=open_point_lock('no_hold')),
+        imposed_table_tol_hz=IMPOSED_TABLE_TOL_HZ,
+        regenerate=(f"./venv/bin/python -u -m experiments.{EXPERIMENT} --part read --lane <host>-<n> at the read's "
+                    "queue_commit (variants.csv), under the lock, after --part plan; the window inputs need step 1's "
+                    "window tables and identity.json"),
+        written=_now(), host=_host(), **{f'written_{k}': v for k, v in _commits().items()})
+
+
+def open_point_lock(pid: str) -> str:
+    """The reading OPEN_POINTS_LOCK chose for a point."""
+    return next(p['chosen'] for p in OPEN_POINTS_LOCK if p['id'] == pid)
+
+
+def windows_readme(path: Path, windows: Mapping) -> str:
+    """The README of data/megamat_orn_pn_windows/ (written by `part_variants`): what window_tables.csv holds, from
+    which recordings and commit (windows.json's), its rows and sha256."""
+    p = Path(path)
+    n = len(pd.read_csv(p)) if p.exists() else 0
+    c = windows.get('commits') or {}
+    return '\n'.join([
+        '# megamat_orn_pn_windows: the megamat ORN terminals and PN dendrites by window (E196)', '',
+        f"Written by {SCRIPT} (`--part windows`, step 1) on {windows.get('host')} at {windows.get('time')}, queue "
+        f"{c.get('queue_commit', '?')[:7]}; this README by `--part variants`. Read from Tom's own megamat recordings "
+        "(Tom/2p_data/analysis_intermediates/<date>/<fly>/megamat*/best_plane_traces.parquet and the cached trial "
+        "frames), with his word of 2026-12-22 about 16:53 (results/E196_input_pulse_windows/lock.json, traces_allowed). "
+        'No trace or movie is copied: one row per fly, glomerulus and odor.', '',
+        f"`window_tables.csv`: {n} rows, sha256 {_sha256_file(p) if p.exists() else '?'}.", '',
+        "- `stage`: `orn` (the ORN terminals, pebbled > GCaMP6f; the 8 flies left by the identity) or `pn_dendrite` "
+        "(the PN dendrites, GH146 > GCaMP6f; 7 flies). `fly` is `<date>/<fly_num>` as the loaders' tables name it, "
+        "`unit` the glomerulus (the loader's ROI name), `odor` the megamat abbreviation (all at 10^-3).",
+        "- `early_dff`, `late_dff`: amendment a1's samples, each one volume's sample of the glomerulus's plane, dF/F "
+        "against the trial's pre-odor mean, the mean over the pair's read repeats. Early: frame mid-time 0.5 <= t < "
+        "1.25 s after the valve's rise. Late: t >= 2.0 s with the whole frame before the valve's fall. Empty where the "
+        "pair is not read.",
+        "- `early`, `late`: the same in noise units (each ROI's single-volume SD of the pre-odor dF/F about each "
+        "trial's pre-odor mean, pooled over the recording's trials). A response is above 2.",
+        "- `lab_dff`, `lab`: the lab's response window (the mean of the first two volumes from the first odor volume, "
+        "against the pre-odor mean), over all repeats, in dF/F and in the same noise units.",
+        "- `entry_early`, `entry_late`: the entry's first and second samples inside the valve's 3 s (noise units), on "
+        "pairs with two inside on two or more repeats; beside, they turn nothing.",
+        "- `t_early`, `t_late`: the a1 samples' mean times (s after the valve's rise).",
+        "- `repeats_read`: the repeats that hold both a1 samples on a read pair; `pair_read`: a1's rule, two or more "
+        "such repeats; `entry_pair`: the entry's rule beside.", '',
+        "Hard to defend, as the entry named it: a window's dF/F is read as that window's firing, through an indicator "
+        "that carries signal forward. Step 2 turns the ORN rows into the model's input by the lab's path "
+        "(`window_input`), and the dendrite rows into the imposed arm's tables (`window_dendrite_table`).", ''])
+
+
+def part_variants(log=print) -> pd.DataFrame:
+    """The model-output archive's parameters of every saved read (no trace read, no simulation): variants.csv
+    (`variant_rows` on outputs/<EXPERIMENT>/read/ with the reads tables, the read list and each base's kwargs,
+    `base_kwargs`) and provenance.json (`provenance_record`) in results/<EXPERIMENT>/, and the window tables' README
+    in data/megamat_orn_pn_windows/ (`windows_readme`)."""
+    rl, reads = read_list(), reads_table()
+    kw = {b: base_kwargs(b) for b in sorted(set(rl.base.astype(str)))}
+    df = variant_rows(local_dir('read'), reads, rl, kw)
+    _write_csv(df, 'variants.csv')
+    _write_json(results_dir() / 'provenance.json', provenance_record(df, kw))
+    dd = windows_dir()
+    if (dd / 'window_tables.csv').exists():
+        (dd / 'README.md').write_text(windows_readme(dd / 'window_tables.csv', _read_json(results_dir() /
+                                                                                          'windows.json')))
+    log(f'E196 variants: {len(df)} reads, variants.csv and provenance.json ({_now()})')
+    return df
+
+
+# ---------------------------------------------------------------------------
 # the lock (a draft until a planner rules on its open points and Tom allows the traces)
 
 OPEN_POINTS_LOCK: Tuple[dict, ...] = (
@@ -3268,7 +3548,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--part', required=True,
                     choices=('inventory', 'odor_lag', 'lock', 'allow_traces', 'identity', 'windows', 'planted',
-                             'score', 'plan', 'list', 'read', 'step2'))
+                             'score', 'plan', 'list', 'read', 'step2', 'writeup', 'variants'))
     ap.add_argument('--lane', default=None)
     ap.add_argument('--reverse', action='store_true')
     ap.add_argument('--reclaim', action='store_true')
@@ -3292,7 +3572,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         part_read(a.lane, a.reverse, a.reclaim, a.max_rss_gb or None, log=log)
         return
     fn = dict(inventory=part_inventory, odor_lag=part_odor_lag, lock=part_lock, identity=part_identity, windows=part_windows,
-              planted=part_planted, score=part_score, plan=part_plan, list=part_list, step2=part_step2)[a.part]
+              planted=part_planted, score=part_score, plan=part_plan, list=part_list, step2=part_step2,
+              writeup=part_writeup, variants=part_variants)[a.part]
     fn(log=log)
 
 

@@ -3,7 +3,8 @@ on synthetic timings, traces and tables: the planes' sample times, the samples i
 per pair), amendment a1's windows, pair rule, flies and coverage, the lab's window and the identity's tiers, the gate on
 the traces, the early and late samples and their noise unit, the pooled course and the rise guard, planted forms through
 the samples' own times, the classes and the letter under a1, step 2's reads, the lab's input path, combined runs and
-classes, and the lock's draft and final form. No trace, no shared data and no saved run is read."""
+classes, the lock's draft and final form, and the write-up's tables and the archive's parameters on planted saved
+reads. No trace, no shared data and no saved run is read."""
 import dataclasses
 import json
 
@@ -1207,6 +1208,155 @@ def test_read_flies_takes_the_readable_ones(tmp_path, monkeypatch):
     assert M.read_flies('orn', identity=ident) == ['b']
     M._write_json(tmp_path / 'identity.json', ident)
     assert M.read_flies('orn') == ['b'] and M.read_flies('pn_dendrite') == ['c']
+
+
+# ---------------------------------------------------------------------------
+# the write-up's tables and the archive's parameters (saved results and runs only)
+
+def _odor_rows():
+    # two stages, three odors: the dendrites' rates fall by half on average, unevenly over the odors
+    return pd.DataFrame(dict(
+        stage=['orn'] * 3 + ['pn_dendrite'] * 3, odor=['2h', 'IaA', 'pa'] * 2,
+        rate_early=[0.5, 0.4, 0.3, 0.6, 0.4, 0.2], rate_late=[0.5, 0.4, 0.3, 0.45, 0.2, 0.05],
+        late_over_early=[1.0, 1.0, 1.0, 0.75, 0.5, 0.25],
+        pn_bouton_late_over_early=[1.2, 1.0, 0.8, 1.2, 1.0, 0.8],
+        kc_claw_late_over_early=[0.9, 1.0, 1.1, 0.9, 1.0, 1.1]))
+
+
+def test_odor_relative_puts_the_ratios_in_the_entries_terms():
+    rel = M.odor_relative(_odor_rows())
+    d = rel[rel.stage == 'pn_dendrite'].set_index('odor')
+    # the stage's ratio of the odors' mean rates, late over early: 0.7 / 1.2
+    assert d.stage_ratio_of_means.iloc[0] == pytest.approx(0.7 / 1.2)
+    # each odor's rate as a multiple of the odors' mean, late over the same early
+    m_e, m_l = 1.2 / 3, 0.7 / 3
+    assert d.loc['2h', 'relative'] == pytest.approx((0.45 / m_l) / (0.6 / m_e))
+    assert d.loc['pa', 'relative'] == pytest.approx((0.05 / m_l) / (0.2 / m_e))
+    # a stage that keeps every responder reads 1 everywhere
+    assert np.allclose(rel[rel.stage == 'orn'].relative, 1.0)
+    ag = M.odor_agreement(rel)
+    assert ag['pn_dendrite']['pn_bouton']['n_odors'] == 3
+    assert ag['pn_dendrite']['pn_bouton']['pearson_r'] == pytest.approx(1.0)
+    assert ag['pn_dendrite']['kc_claw']['pearson_r'] == pytest.approx(-1.0)
+    # 2h above 1 at both, IaA at 1 at the boutons (neither side), pa below 1 at both
+    assert ag['pn_dendrite']['pn_bouton']['same_side'] == 2
+
+
+def test_step2_shares_reads_the_way_to_the_flies():
+    s2 = pd.DataFrame(dict(base=['A1', 'A1'], imposed=[False, False], wiring=['real', 'real'],
+                           stage=['pn_bouton', 'kc_claw'], kept=[0.95, 0.5], index=[1.2, 0.9]))
+    sh = M.step2_shares(s2).set_index('stage')
+    fb, fc = M.DOWNSTREAM['pn_bouton'], M.DOWNSTREAM['kc_claw']
+    assert sh.loc['pn_bouton', 'share'] == pytest.approx(0.05 / (1 - fb['late_over_early']))
+    assert not sh.loc['pn_bouton', 'inside'] and not sh.loc['pn_bouton', 'third']
+    assert sh.loc['pn_bouton', 'index_over_1'] and not sh.loc['kc_claw', 'index_over_1']
+    assert sh.loc['kc_claw', 'inside'] and sh.loc['kc_claw', 'third']
+    assert sh.loc['kc_claw', 'flies_lo'] == fc['lo'] and sh.loc['kc_claw', 'flies_hi'] == fc['hi']
+
+
+def _saved_read(rd, tag, base, window, wiring, imposed=False, inhadd=1017.3, scale=1.0):
+    """A saved read as save_read leaves it: <tag>_run.json, both conditions' spike counts and the ORN input."""
+    p = dict(fixed_thr=40.0 * scale, wAPLKC_scale=0.2, wKCAPL_scale=1e-4, wAPLPN_scale=0.37, wPNAPL_scale=1e-3,
+             wKCKC_scale=26.4)
+    info = dict(model=base, reading='read', experiment=M.EXPERIMENT, tag=tag, wiring=wiring, panel='megamat',
+                window=window, imposed=imposed, params=p, params_off=dict(p, wAPLKC_scale=0.0, wAPLPN_scale=0.0),
+                start_run=f'{base}_start_{wiring}', host='h', lane='h-1', time='t', hold='none')
+    if imposed:
+        info['imposed_arm'] = dict(pn_inhadd=inhadd, pn_inhsc=598.85, dendrites=f"window_dendrite_table('{window}')",
+                                   table_sha256='abc', table_differ_from_e142=470, clip_n_clipped=1)
+    (rd / f'{tag}_run.json').write_text(json.dumps(info))
+    for c, n in (('on', 7), ('acute_off', 11)):
+        pd.DataFrame(np.arange(6).reshape(3, 2) % n * (n // 7), columns=['2h', 'IaA']).to_parquet(
+            rd / f'{tag}_{c}_spike_counts.parquet')
+    pd.DataFrame(np.full((2, 2), scale), index=['DL5', 'VA2'], columns=['2h', 'IaA']).to_parquet(
+        rd / f'{tag}_orn.parquet')
+
+
+def _reads_and_list(tags):
+    rl = pd.DataFrame([dict(tag=t, base=b, window=w, wiring=g, panel='megamat', imposed=i,
+                            kind='identity' if w == 'record' else 'read', order=k)
+                       for k, (t, b, w, g, i) in enumerate(tags)])
+    reads = rl[['tag']].assign(differ_on=[0, 5, 7][:len(rl)], differ_off=[0, 9, 8][:len(rl)], rate_on=0.09,
+                               rate_off=0.2, host='h', lane='h-1', time='t', queue_commit='q', pyolfsysm_commit='p')
+    return reads, rl
+
+
+def test_variant_rows_one_per_saved_read(tmp_path):
+    rd = tmp_path / 'read'
+    rd.mkdir()
+    tags = [('A1_record_megamat_real', 'A1', 'record', 'real', False),
+            ('F_early_megamat_M1', 'F', 'early', 'M1', False),
+            ('A1_imposed_late_megamat_real', 'A1', 'late', 'real', True)]
+    for t, b, w, g, i in tags:
+        _saved_read(rd, t, b, w, g, i, scale=2.0 if w == 'early' else 1.0)
+    reads, rl = _reads_and_list(tags)
+    kw = dict(A1=dict(pn_inhadd=1017.3, pn_inhsc=598.85), F={})
+    v = M.variant_rows(rd, reads, rl, kw).set_index('tag')
+    assert len(v) == 3 and set(v.variant) == set(v.index)
+    a = v.loc['A1_record_megamat_real']
+    assert a.kind == 'identity' and a.window == 'record' and not a.imposed and a.wiring == 'real'
+    assert a.fixed_thr == 40.0 and a.off_wAPLKC_scale == 0.0 and a.off_wKCKC_scale == 26.4
+    assert a.pn_inhadd == 1017.3 and a.pn_inhsc == 598.85 and a.start_run == 'A1_start_real'
+    assert a.max_count_on == 5 and a.max_count_off == 5 and a.queue_commit == 'q'
+    f = v.loc['F_early_megamat_M1']
+    assert np.isnan(f.pn_inhadd) and f.fixed_thr == 80.0 and f.differ_on == 5
+    assert "early window's megamat ORN input" in f.input and f.input_sha256 != a.input_sha256
+    i = v.loc['A1_imposed_late_megamat_real']
+    assert i.imposed and i.table_arm == 'imposed' and i.pn_stage == 'A1' and i.table_differ_from_e142 == 470
+    assert "window_dendrite_table('late')" in i.input and "imposed arm" in i.kind_words
+    # an imposed record whose normalization is not its base's is refused
+    _saved_read(rd, 'A1_imposed_late_megamat_real', 'A1', 'late', 'real', True, inhadd=31.4)
+    with pytest.raises(ValueError, match='normalization'):
+        M.variant_rows(rd, reads, rl, kw)
+    # a saved run with no row in the reads or the list is refused
+    _saved_read(rd, 'A1_imposed_late_megamat_real', 'A1', 'late', 'real', True)
+    _saved_read(rd, 'A1_late_megamat_real', 'A1', 'late', 'real')
+    with pytest.raises(ValueError, match='no row'):
+        M.variant_rows(rd, reads, rl, kw)
+
+
+def test_part_writeup_and_part_variants(tmp_path, monkeypatch):
+    res, loc, data = tmp_path / 'res', tmp_path / 'local', tmp_path / 'data'
+    for d in (res, loc / 'read', data):
+        d.mkdir(parents=True)
+    monkeypatch.setitem(M.DIRS, 'results', res)
+    monkeypatch.setitem(M.DIRS, 'local', loc)
+    monkeypatch.setitem(M.DIRS, 'data', data)
+    monkeypatch.setattr(M, '_commits', lambda: dict(queue_commit='x'))
+    rd = loc / 'read'
+    tags = [(M.read_tag('A1', w, 'real'), 'A1', w, 'real', False) for w in M.INPUTS]
+    for t, b, w, g, i in tags:
+        _saved_read(rd, t, b, w, g, i, scale={'record': 1.0, 'early': 2.0, 'late': 1.5}[w])
+    for w in M.INPUTS:
+        pd.DataFrame(np.full((2, 2), 10.0)).to_parquet(rd / f"{M.read_tag('A1', w, 'real', True)}_pn_table.parquet")
+    reads, rl = _reads_and_list(tags)
+    rl.to_csv(res / 'read_list.csv', index=False)
+    reads.to_csv(res / 'reads_h_h-1.csv', index=False)
+    _odor_rows().to_csv(res / 'windows_odors.csv', index=False)
+    pd.DataFrame(dict(base=['A1', 'A1'], imposed=[False, False], wiring=['real', 'real'],
+                      stage=['pn_bouton', 'kc_claw'], early=[0.3, 0.3], late=[0.29, 0.29], kept=[0.95, 0.97],
+                      index=[1.2, 1.1])).to_csv(res / 'step2.csv', index=False)
+    rec = M.part_writeup(log=lambda m: None)
+    assert (res / 'writeup_odors.csv').exists() and (res / 'writeup_step2.csv').exists()
+    assert rec['step2']['A1']['kept'] == [0.95, 0.97] and rec['step2']['A1']['third'] == 0
+    assert rec['inputs']['orn']['early']['mean'] == 2.0 and rec['inputs']['orn']['record']['differ_from_record'] == 0
+    assert rec['inputs']['orn_late_over_early_of_means'] == pytest.approx(0.75)
+    assert rec['inputs']['imposed_pn_table_mean_hz'] == dict(record=10.0, early=10.0, late=10.0)
+    # the archive's parameters: no simulation, the bases' kwargs by name
+    monkeypatch.setattr(M, 'base_kwargs', lambda b: dict(A1=dict(pn_inhadd=1017.3, pn_inhsc=598.85))[b])
+    M._write_json(res / 'lock.json', dict(status='locked', sha256='s', sha256_before_traces='b',
+                                          traces_allowed=dict(allowed=True)))
+    M._write_json(res / 'windows.json', dict(host='h', time='t', commits=dict(queue_commit='2977234abc')))
+    pd.DataFrame(dict(fly=['a'], unit=['DL5'], odor=['2h'])).to_csv(data / 'window_tables.csv', index=False)
+    df = M.part_variants(log=lambda m: None)
+    assert len(pd.read_csv(res / 'variants.csv')) == len(df) == 3
+    prov = json.loads((res / 'provenance.json').read_text())
+    assert prov['bases'] == dict(A1=dict(pn_inhadd=1017.3, pn_inhsc=598.85))
+    assert prov['lock']['sha256'] == 's' and prov['reads']['n'] == 3
+    assert prov['window_tables']['sha256'] == M._sha256_file(data / 'window_tables.csv')
+    assert prov['parts']['windows.json']['host'] == 'h' and 'writeup.json' in prov['parts']
+    readme = (data / 'README.md').read_text()
+    assert '1 rows' in readme and 'queue 2977234' in readme and 'No trace or movie is copied' in readme
 
 
 # ---------------------------------------------------------------------------

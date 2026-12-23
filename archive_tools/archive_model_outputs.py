@@ -161,7 +161,10 @@ PARAM_COLS = ['tag', 'variant', 'base', 'config', 'kind', 'point', 'part', 'seed
     'call', 'z_dep',
     # E200's variants.csv: the PN stage's other global parameters (olfsysm's LN scale and additive term, the PN tanh
     # scale; absolute values) and E135's per-glomerulus terms of a rung (JSON: the gains and the lateral terms)
-    'ln_inhsc', 'ln_inhadd', 'pn_tanhsc', 'pn_terms']
+    'ln_inhsc', 'ln_inhadd', 'pn_tanhsc', 'pn_terms',
+    # E196's variants.csv: the window whose measured input a read was given (record, early or late), whether it is
+    # E142's imposed arm, and that arm's dendrite table and the sha256 of its table of PN rates
+    'window', 'imposed', 'dendrites', 'table_sha256']
 # each name once: a name listed twice made a table's column twice in params.csv (E164's prepass_thr_factor and
 # prepass_fixed_thr, E195's pn_claw_to_apl, read back as '<name>.1')
 PARAM_COLS = list(dict.fromkeys(PARAM_COLS))
@@ -301,6 +304,9 @@ PARAMS_TABLES = {
     # E202: one row per read its lanes wrote into the archive (`--part variants`: read/); its reads_*.csv, calls_*.json,
     # points/, score*, step0* and identity_<digest>.* are the reads' records and readings
     'E202_pulse_stage_fit': ('variants.csv',),
+    # E196: one row per read of step 2 (`--part variants`: read/); its reads_*.csv, step2.csv and writeup_*.csv are
+    # the reads' records and readings, its windows_*.csv and inventory_*.csv the recordings'
+    'E196_input_pulse_windows': ('variants.csv',),
 }
 
 # experiments whose archive holds no KC matrices, or other files the README's general text does not describe: a
@@ -312,6 +318,14 @@ README_NOTES = {
         'megamat\'s 17 and the 24 diagnostics; PN rates in Hz after the pulse\'s reading), `fly_<f>_<pulse>` and '
         '`flyB_<f>_<pulse>` the nine model flies at the family\'s setting with inputs (A) and (B). params.csv has one '
         'row per table (tag = the file name), every parameter of its stage as an absolute value.'),
+    'E196_input_pulse_windows': (
+        'Step 2\'s 18 reads in read/ (tag <base>_<window>_megamat_<wiring>, or A1_imposed_<window>_megamat_<wiring> '
+        'for E142\'s imposed arm; the base A1 (the fitted model) or F (the unrefitted family), the window record, early '
+        'or late, the wiring real or M1), in E134\'s step-3 layout with <tag>_orn.parquet (the ORN input the read was '
+        'given) and, for the imposed arm, <tag>_pn_table.parquet (the PN rates imposed). The window inputs were made '
+        'from data/megamat_orn_pn_windows/window_tables.csv (step 1\'s tables from Tom\'s ORN and PN-dendrite '
+        'recordings); no trace is copied here, and the recordings\' timing caches are left out. params.csv has one row '
+        'per read, every parameter as an absolute value with APL on and off.'),
 }
 
 # experiments whose step folders repeat their files' names: per folder pattern (fnmatch on the file's folder under
@@ -329,6 +343,8 @@ DEFAULT_EXCLUDE = {
                                          'E/B/*/refit_D_*', 'E/B/*/E95_f1_*'),
     # E97: part B's per-point claims (lane bookkeeping) and the scoring caches
     'E97_glomerulus_claw_shares': ('claims', 'distances_cache.pkl', 'coresponse_cache.pkl'),
+    # E196: the recordings' timing caches (frame and valve times from ThorSync, step 0's), not model outputs
+    'E196_input_pulse_windows': ('timing',),
 }
 # experiments whose script writes its runs into the archive folder itself, from every host that ran them, so that no
 # host's outputs/<name>/ holds them all: nothing is copied; params.csv, the provenance files (at their paths under
