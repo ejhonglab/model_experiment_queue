@@ -1752,10 +1752,16 @@ def build_drive_means(stage) -> dict:
     """Ruling 2's record: megamat's mean ORN input by odor, the build drive's plateau (the mean over every model
     glomerulus of the ORN delta, Hz; `sub_drive` 'build' settles there while the odor is on)."""
     m = stage.delta.mean(axis=0)
+    d = stage.delta.loc[(stage.delta != 0).any(axis=1)]
+    mi = d.mean(axis=0)
     return dict(by_odor={str(k): float(v) for k, v in m.items()}, min=float(m.min()), max=float(m.max()),
                 all_positive=bool((m > 0).all()), n_glomeruli=int(stage.delta.shape[0]),
                 words="the mean over the model's glomeruli of the ORN rates less their spontaneous rates, per odor "
-                      "(its plateau while the odor is on)")
+                      "(its plateau while the odor is on), over every model glomerulus as the LN layer reads it",
+                over_input_glomeruli=dict(min=float(mi.min()), max=float(mi.max()), n_glomeruli=int(d.shape[0]),
+                                          words="the same means over the glomeruli with ORN input only: the rulings' "
+                                                "'17 to 59 Hz'; the drive's are these times their share of the "
+                                                'model glomeruli'))
 
 
 def _opt(option: str, means: str) -> dict:
@@ -2160,6 +2166,9 @@ RULINGS: Tuple[dict, ...] = (
 )
 # what the code does where a ruling's words leave a choice (recorded in the lock's implementation)
 RULING_READINGS: Dict[str, str] = {
+    'build_drive': ("the drive is the mean over every model glomerulus (54, as the LN layer reads it), 11.5 to 39.0 Hz "
+                    "on megamat; the rulings' '17 to 59 Hz' are the same means over the 36 glomeruli with ORN input; "
+                    "all positive either way, so 'not rectified' changes nothing (build_drive_means)"),
     'odor_halves': ("the fallback per way: a way's index is not asked where its sizing half's fit-half index is not "
                     "read, or its reading half's interval is not read (over 100 of its 1,000 resamples dropped); "
                     "each condition belongs to the way that uses that half's number"),

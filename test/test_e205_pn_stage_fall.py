@@ -908,3 +908,12 @@ def test_step1_is_refused_without_the_index_on_the_28_in_a_final_lock(tmp_path, 
     with pytest.raises(PermissionError):
         M.targets_from_lock(lock)
     assert M.final_not_ready(lock)
+
+
+def test_the_build_drive_means_over_every_model_glomerulus_and_over_those_with_input():
+    st = _stage()
+    b = M.build_drive_means(st)
+    d = st.delta.to_numpy()
+    assert b['n_glomeruli'] == 6 and b['min'] == pytest.approx(d.mean(axis=0).min())
+    assert b['over_input_glomeruli']['n_glomeruli'] == 5
+    assert b['over_input_glomeruli']['max'] == pytest.approx(d[1:].mean(axis=0).max())
