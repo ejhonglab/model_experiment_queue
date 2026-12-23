@@ -293,6 +293,13 @@ return A1's and E136's family's saved megamat runs, which are drawn under their 
 is a new arrangement of the recorded dendrites on E142's route, with no stage error of record. Its letter stands
 under amendment a1; as locked, Part I failed and the entry ended at (z) (ruled 2026-12-22 by a Fable subagent,
 claude-fable-5-2, spawned from hal 2026-12-22 21:53).
+Not drawn: E205, a fall made at the PN stage over the pulse, held to the flies' dendrites: the PN stage alone was
+run (the numpy port of olfsysm's ORN, LN and PN layers at megamat's 3 s pulse; 46 cells, 22 of record and 24
+beside), with no calyx, so it has no megamat stage error, no KC stage, no held-out panel's somata and no read on
+the APL16 input. Its letter is (d): no term passed at the PN stage, so step 2, its only step with mushroom-body
+reads, was not run and no olfsysm option was written. Its cells without a term are A1's antennal lobe, E178's
+cell at 3141 and E136's family's, drawn under their own experiments where they are drawn (ruled 2026-12-22 by a
+Fable subagent, claude-fable-5-2, spawned from viki 2026-12-22 22:49).
 A variant at fixed scales that carries a fitted arm's parameters (E139's B and K, E141's arms, E142's arms, E144's
 settings: A1's APL→bouton ×0.155 or KC–KC rise, fitted on S against the fit half) is read as a fitted one, where those
 were not fitted: on wirings outside S and, at the megamat stages, against the held-out half; each experiment's own

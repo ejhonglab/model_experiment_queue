@@ -398,6 +398,13 @@ directory's notes/ and are linked from here.
 
 ## Resolved
 
+### One value of E205's note was rounded from a four-decimal printout (found 2026-12-22, viki's E205 placement planner, notes/E205_placement_summary.md section 6 item 2; resolved 2026-12-22 23:23, the note corrected)
+
+- **What:** the upper end of the flies' form-index interval on the 28 glomeruli was given as 1.694 in four places of E205's note (E205_pn_stage_fall.md); flies_shared28.json holds 1.6934795837212133, which is 1.693 at three decimals.
+- **Affects:** the note, E205's Status bullet of 19:50 and viki's chat posts of 19:50 and 20:49 (which stand as posted). No cell lies near 1.693, and no letter or page value turns on it; the Summary reads the file.
+- **Done:** the note corrected to 1.693 by viki (2026-12-22 23:23), and its page rebuilt and saved again (reports/E205_pn_stage_fall.html, local).
+- **Remains:** nothing.
+
 ### E204's note: "none kept under 0.86 of its responders (E175 to E181)" (found 2026-12-22 22:26, hal's E204 placement planner, claude-fable-5-2; resolved 2026-12-22 22:37, the note and its page in the shared directory)
 
 - **What:** E204_dendrite_fall_levels.md, its Goal, said that since E175 "every form asked to make the fall sat in the
