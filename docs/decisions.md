@@ -460,3 +460,18 @@ What it changes: E205's step 2 (the option itself) may be coded once E205's gate
 by Tom (2026-12-08 09:26), in the pattern of E191's curve (2026-12-18). It is written in a worktree of olfsysm, off by
 default, and hosts take the new build only with their lanes stopped at a read boundary. If the gate does not pass, no
 olfsysm code is written. Nothing else changes.
+
+## 2026-12-23 about 10:30, Tom (hal's terminal): the hosts other than hal draft the final summaries
+
+Tom's words: "rejoin queue work, but i expect that to be idle and you should receive some instructions from another
+session on new features to add soon. have other hosts draft up final summaries in the meantime". Context: the priority
+list was empty, and the idle-host planner after E206 (notes/idle_host_planner_after_E206.md, section 5) had put five
+options to Tom and Yang, of which B was the final report over all experiments, drafted from the Summary and
+add_to_reports/.
+
+What it changes:
+- Option B is open, as drafts. The final report's rules hold (docs/pages.md, "Notes to keep for the final summary
+  report"; docs/summary_reports.md). Tom did not say how to divide it; hal's division is in chat.md the same morning.
+- Options C (MB-C1 as the carrier of the inhibition among KCs), D (the 3 s pulses as the reading of record) and E (a PN
+  time course inside one run) were not answered, and stay closed until Tom or Yang opens them.
+- hal is kept free for the features that another session will describe.
