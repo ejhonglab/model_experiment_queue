@@ -485,6 +485,40 @@ def test_step2s_gate_on_planted_e204_letters():
     assert M.step2_gate(['fitted_build_tau1'], 'b', errs)['cells'] == ['fitted_build_tau1']
 
 
+def test_step2s_gate_on_e204s_stated_side(tmp_path):
+    passing = ['fitted_build_tau1', 'fitted_adapt_tau3', 'a3141_build_tau1']
+    errs = {'fitted_build_tau1': 0.90, 'fitted_adapt_tau3': 0.85, 'a3141_build_tau1': 0.1}
+    assert M.e204_gate(tmp_path / 'none')['state'] == 'pending'
+    def planted(**kw):
+        (tmp_path / 'classes.json').write_text(json.dumps(kw))
+        return M.e204_gate(tmp_path)
+    g = planted(letter=None, letter_text='no letter, a near-tie, under amendment a1', e205_gate='pending',
+                e205_gate_as_locked='not met')
+    assert g['state'] == 'pending' and M.step2_gate(passing, g, errs)['why'] == "waiting on E204's letter"
+    g = planted(letter='b', letter_text='(b) under amendment a1', amendment='a1', e205_gate='met under amendment a1',
+                e205_gate_as_locked='not met')
+    assert g['state'] == 'met_amended'
+    r = M.step2_gate(passing, g, errs)
+    assert not r['run'] and r['letter'] is None and 'yes from Tom or Yang' in r['why']
+    r = M.step2_gate(passing, g, errs, amended_word='planted: yes')
+    assert r['run'] and r['cells'] == ['fitted_adapt_tau3', 'fitted_build_tau1'] and r['amended_word'] == 'planted: yes'
+    # a near-tie: no bare letter, but E204 states its side met under a1
+    g = planted(letter=None, letter_text='no letter, a near-tie, under amendment a1', e205_gate='met under amendment a1',
+                e205_gate_as_locked='not met')
+    assert g['state'] == 'met_amended' and not M.step2_gate(passing, g, errs)['run']
+    g = planted(letter='c', letter_text='(c) under amendment a1', e205_gate='not met', e205_gate_as_locked='not met')
+    r = M.step2_gate(passing, g, errs)
+    assert g['state'] == 'not_met' and not r['run'] and r['letter'] == 'e'
+    g = planted(letter='a', e205_gate='met', e205_gate_as_locked='met')
+    assert g['state'] == 'met' and M.step2_gate(passing, g, errs)['run']
+    g = planted(letter='a')
+    assert g['state'] == 'met'
+    import pytest
+    with pytest.raises(ValueError):
+        planted(e205_gate='maybe')
+    assert M.E204_AMENDED_WORD is None
+
+
 def test_e204s_letter_is_read_from_its_results(tmp_path):
     assert M.e204_letter(tmp_path / 'none') is None
     (tmp_path / 'step1.json').write_text(json.dumps(dict(outcome=dict(letter='b'))))

@@ -152,6 +152,10 @@ PN_DENDRITE_SPREAD = 0.09757497
 PN_DENDRITE_SPREAD_QUOTED = 0.098
 # step 2's gate and the budget
 E204_BLOCKING: Tuple[str, ...] = ('z', 'c')
+# Tom's or Yang's yes to opening step 2 when E204's side of the gate is met only under E204's amendment a1 (hal,
+# chat.md 2026-12-22 20:11: Tom's yes of 18:12 was "if its gate passes", and as locked E204's side did not). None
+# until one of them says yes; set it, with a commit, to their words, who and when.
+E204_AMENDED_WORD: Optional[str] = None
 STEP2_MAX_CELLS = 2
 BUDGET_MB_READS = 64
 MEGAMAT_BAR = 0.063
@@ -1401,23 +1405,48 @@ def step1_letter(identity_ok: bool, passing: Mapping[str, bool],
                 text='a term passes at the fitted antennal lobe: step 2\'s gate reads E204\'s letter')
 
 
-def step2_gate(passing: Sequence[str], e204_letter: Optional[str], dendrite_errors: Mapping[str, float],
-               stopped: bool = False) -> dict:
+def step2_gate(passing: Sequence[str], e204_letter, dendrite_errors: Mapping[str, float],
+               stopped: bool = False, amended_word: Optional[str] = None) -> dict:
     """The gate of step 2: a term passes at the fitted model's antennal lobe (cells 'fitted_*' among `passing`) and
     E204 gives neither (z) nor (c); at most STEP2_MAX_CELLS cells go on, those with the lowest PN dendrites' error
     (`dendrite_errors`, part 4's reading). (e) where a term passes and step 2 is not run by E204's letter or because
-    Yang or Tom stopped it (`stopped`); 'waiting' while E204 has no letter."""
+    Yang or Tom stopped it (`stopped`); 'waiting' while E204 has no letter.
+
+    `e204_letter` is E204's side as `e204_gate` reads it (a dict with 'state': 'pending', 'met', 'met_amended' or
+    'not_met'), or a bare letter (read as locked). 'met_amended' (E204's side met only under its amendment a1) opens
+    step 2 only with Tom's or Yang's yes to that case (`amended_word`, default E204_AMENDED_WORD; hal, chat.md
+    2026-12-22 20:11); until then step 2 waits, with no letter."""
     fitted = [c for c in passing if str(c).startswith('fitted_')]
     if not fitted:
         return dict(run=False, letter=None, cells=[], why='no term passes at the fitted antennal lobe')
     if stopped:
         return dict(run=False, letter='e', cells=[], why='stopped by Yang or Tom', text=OUTCOMES['e'])
-    if e204_letter is None:
+    if isinstance(e204_letter, Mapping):
+        g = dict(e204_letter)
+        state, said = g.get('state'), g.get('letter_text') or g.get('e205_gate') or g.get('letter')
+    elif e204_letter is None:
+        state, said = 'pending', None
+    else:
+        state = 'not_met' if str(e204_letter) in E204_BLOCKING else 'met'
+        said = f"({e204_letter})"
+    if state == 'pending':
         return dict(run=False, letter=None, cells=[], why="waiting on E204's letter")
-    if str(e204_letter) in E204_BLOCKING:
-        return dict(run=False, letter='e', cells=[], why=f"E204 gives ({e204_letter})", text=OUTCOMES['e'])
+    if state == 'not_met':
+        return dict(run=False, letter='e', cells=[], why=f"E204 gives {said}: its side of the gate is not met",
+                    text=OUTCOMES['e'])
+    word = E204_AMENDED_WORD if amended_word is None else amended_word
+    if state == 'met_amended' and not word:
+        return dict(run=False, letter=None, cells=[], e204_state=state,
+                    why=(f"E204 gives {said}: its side is met under its amendment a1 only, so step 2's olfsysm option "
+                         "waits on a yes from Tom or Yang to that case (Tom's yes of 2026-12-22 18:12 was \"if its gate "
+                         "passes\")"))
+    if state not in ('met', 'met_amended'):
+        raise ValueError(f"E204's side of the gate: unknown state {state!r}")
     order = sorted(fitted, key=lambda c: (float(dendrite_errors.get(c, np.inf)), str(c)))
-    return dict(run=True, letter=None, cells=order[:STEP2_MAX_CELLS], why=f"E204 gives ({e204_letter})")
+    out = dict(run=True, letter=None, cells=order[:STEP2_MAX_CELLS], why=f"E204 gives {said}", e204_state=state)
+    if state == 'met_amended':
+        out['amended_word'] = word
+    return out
 
 
 def e204_letter(path: Optional[Path] = None) -> Optional[str]:
@@ -1434,6 +1463,42 @@ def e204_letter(path: Optional[Path] = None) -> Optional[str]:
             if v:
                 return str(v)
     return None
+
+
+def e204_gate(path: Optional[Path] = None) -> dict:
+    """E204's side of step 2's gate as E204's classes.json states it (hal, chat.md 2026-12-22 20:45): 'e205_gate'
+    ("pending", "met under amendment a1" or "not met", or "met"), 'e205_gate_as_locked', 'letter' (bare; None for a
+    near-tie), 'letter_text' and 'amendment'. Returns those with 'state': 'pending' (no classes.json, or it says
+    pending), 'met', 'met_amended' or 'not_met'. Without an 'e205_gate' field the bare letter is read as locked (via
+    `e204_letter`). Read only."""
+    d = _shared('results', E204) if path is None else Path(path)
+    p = d / 'classes.json'
+    if not p.exists():
+        v = e204_letter(d) if d.exists() else None
+        if v is None:
+            return dict(state='pending', source=None)
+        return dict(state='not_met' if v in E204_BLOCKING else 'met', letter=v, source='letter as locked')
+    r = json.loads(p.read_text())
+    keys = ('letter', 'letter_text', 'amendment', 'as_locked', 'e205_gate', 'e205_gate_as_locked')
+    out = {k: r.get(k) for k in keys if k in r}
+    out['source'] = str(p)
+    g = r.get('e205_gate')
+    if g is None:
+        v = r.get('letter') or (r.get('outcome') or {}).get('letter')
+        out['state'] = 'pending' if not v else ('not_met' if str(v) in E204_BLOCKING else 'met')
+        return out
+    g = str(g).strip().lower()
+    if g == 'pending':
+        out['state'] = 'pending'
+    elif g == 'not met':
+        out['state'] = 'not_met'
+    elif g.startswith('met under amendment'):
+        out['state'] = 'met_amended'
+    elif g == 'met':
+        out['state'] = 'met'
+    else:
+        raise ValueError(f"E204's classes.json: unknown e205_gate {r.get('e205_gate')!r}")
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -3005,8 +3070,10 @@ def part_step1_letter(log=print) -> dict:
     passing = {k: bool(v['passes']['passes']) for k, v in recs.items() if 'passes' in v}
     errs = {k: v['dendrite_error'] for k, v in recs.items() if 'passes' in v}
     letter = step1_letter(True, passing)
-    gate = step2_gate(letter.get('passing', []), e204_letter(), errs) if letter['letter'] is None else None
-    rec = dict(part='step1', script=SCRIPT, lock_sha256=lock['sha256'], letter=letter, gate=gate, passing=passing,
+    e204 = e204_gate()
+    gate = step2_gate(letter.get('passing', []), e204, errs) if letter['letter'] is None else None
+    rec = dict(part='step1', script=SCRIPT, lock_sha256=lock['sha256'], letter=letter, gate=gate, e204=e204,
+               passing=passing,
                numpy_kernels=numpy_kernels(), host=P._host(), time=P._now(), **P._commits())
     P._write_json(out_dir() / 'step1.json', rec)
     rows = [dict(cell=k, passes=v['passes']['passes'], failed=','.join(v['passes']['failed']),
