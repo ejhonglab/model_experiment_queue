@@ -1,7 +1,7 @@
 {
  "experiment": "E206_fall_by_glomerulus",
  "part": "lock",
- "status": "draft",
+ "status": "final",
  "script": "experiments/E206_fall_by_glomerulus.py",
  "entry": "experiment_priorities.md item E206 (planned by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 21:29; moved in and claimed by hal 2026-12-22 22:03 under the idle-host rule; notes/idle_host_planner_after_E204_E205.md, section 2)",
  "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 21:29",
@@ -69,7 +69,8 @@
    },
    "planted": {
     "n_plants": 200,
-    "scales": "found (1, of record), beyond_null (beside)",
+    "scales": "found (scale 1) and beyond_null (scaled to the found share less the null's median); neither alone is of record (R15)",
+    "words": "R15: the note gives both scales and says that the reading returns a planted part of the size found in 96 to 99.5 % of 200 sets",
     "what": "pairs with the glomerulus part out (the line's value plus a residual dealt within its fly), read with nothing planted and with the found means dealt to other glomeruli at each scale",
     "seed": "default_rng([20603, k]); deals default_rng([20603, k, way index, 0 for nothing planted or 1 + the scale's place])"
    }
@@ -89,21 +90,26 @@
   },
   "sizes": {
    "what": "glomerulus g takes s + beta x its profile, not under 0; s E205's size, solved to the fit half's responders kept; beta one number solved on the training pairs; model glomeruli outside the 28 take s",
-   "beta_rule": "change_error",
+   "beta_rule": "glomerulus_part",
    "beta_bound": 2.0,
    "beta_grid": 21,
    "beta_rtol": 0.001,
-   "change_read": "noise_free"
+   "change_read": "noise_free",
+   "beta_rule_what": "R1: beta is the value in its bounds at which the model's glomerulus part on the training pairs comes nearest the profile its sizes are meant to make. The model's glomerulus part: the model's noise-free samples on the training pairs, late on early by the model's own line (least squares on those pairs), each glomerulus's mean residual, not shrunk. The distance: the RMS, over the training pairs, of the model's glomerulus mean less the target at each pair's glomerulus. The target: the dendrites' profile of that sizing for the dendrites' and for the terminals' profile; for a deal, the dealt profile. The search: 21 values over the bounds, golden section to 1e-3 of their width, ties to the smallest |beta|. Saved with each solve: the distance and r at beta 0 and at the solved beta",
+   "beta_rule_beside": "R1: the draft's rule (least change error on the training pairs) for the dendrites' and the terminals' profile at the all-odor sizing, with its beta and its held-out change error, in no class",
+   "bounds": "R2: [-B, B], B = 2 s / max |profile|, both signs; a beta at a bound is recorded 'at the bound' and stands",
+   "s_fixed": "R3: s is E205's saved size, each odor way its own; the fit half's responders kept and index at the solved beta are read and saved for both profiles, and a cell whose kept there leaves 0.739 to 0.854 is named"
   },
   "profiles": {
    "of_record": "dendrites",
    "beside": "terminals",
-   "what": "the dendrites' own from the training flies (of record), and the ORN terminals' from their eight flies (beside)"
+   "what": "the dendrites' own from the training flies (of record), and the ORN terminals' from their eight flies (beside)",
+   "in_lock": "R23: the six profiles step 1 reads, their largest entries and each cell's bounds are the lock's 'profiles'; step 1 stops if the profiles it makes again differ"
   },
   "cell_deals": {
    "n": 20,
    "seed": "default_rng([20604])",
-   "what": "permutations of the dendrites' profile over the 28, each with its own beta"
+   "what": "permutations of the dendrites' profile over the 28, each with its own beta, solved by R1 against its dealt profile"
   },
   "passes": {
    "what": "E205's four tests as its lock defines them: the held-out half, the odor halves both ways, the boutons' bound with an index over 1, and the dendrites' error over the lab's window",
@@ -113,6 +119,19 @@
    "what": "on the held-out half the RMS error of the model's change from early to late, read as the dendrites were, is under the one-size cell's and under 19 or more of the 20 deals'",
    "min_beaten": 19
   },
+  "letter": {
+   "what": "R20: the letter is read by antennal lobe. At an antennal lobe (the fitted; the cell at 3141), on its four cells: (a) where one or more cells pass with the dendrites' profile and the profile adds at every passing cell; (b) where one or more pass and the profile does not add at one of them; no reading where none passes. The letter: (c) where no cell passes at either; else the fitted antennal lobe's reading where a cell passes there, (a) 'at the fitted antennal lobe', or (b); else the reading at 3141, (a) 'at 3141 only', or (b). Beside, always: the other antennal lobe's reading; every passing cell with its place among its 20 deals; at every cell whether the profile adds",
+   "order": [
+    "z",
+    "d",
+    "c",
+    "b",
+    "a"
+   ]
+  },
+  "e_reading": "R21: the terminals' sizes follow the terminals' profile, its beta solved by R1 against the dendrites' profile of the same sizing. Per cell: whether the terminals' held-out change error is at or under the dendrites' profile's ('as well'); whether it is under the one-size cell's; how many of the dendrites' 20 deals it is under; whether its cell passes. With step 0's share, r and variance share, and R11's two r",
+  "both_left_out": "R22: step 0's four ways stay beside; in step 1, on each odor way, the change error on the held-out half's flies on the other half's odors for each profile's sized cell and for the one-size cell at that way's size, in no class, with no deals",
+  "deals_on_tests": "R25: where a cell passes, its 20 deals are read on E205's four tests, each with the same permutation of each sizing's profile, its own beta by R1 and the cell's s; the count that passes goes beside the letter, in no class; coded only if a cell passes",
   "identities": {
    "reader": "E196's reader returns E205's numbers on the 28 exactly",
    "cell": "a vector of equal sizes returns E205's saved one-size cell exactly (fitted_rise_tau1 in step 0; each cell before its step-1 read)",
@@ -837,15 +856,19 @@
   "stage_peak_rss_gb": 21.6,
   "port_run_s": 0.43,
   "identity_cell_s": 113,
-  "step1_port_runs_per_cell": 800,
-  "step1_processes": "one process a cell (--cell), at most 4 at once on hal while about 30 GB must stay available"
+  "step1_port_runs_per_cell": 880,
+  "step1_start_gap_min": 3,
+  "step1_start_min_available_gb": 55,
+  "keep_available_gb": 30,
+  "step1_processes": "R24: one process a cell (--cell), one thread each, as E205's step 1 ran on viki, under nice, python -u and the X86_V3 kernels. A cell starts 3 min or more after the one before (a stage build takes about 135 s), and only with 55 GB or more available on hal: the 30 GB kept, plus one build's peak of about 21.6 GB. hal reads the first cell's resident memory once its build has ended; the count at once is the largest whose steady memory together, plus one build's peak, leaves 30 GB available (at viki's 2.6 GB all eight; at 21.6 GB steady the draft's 4). If available memory falls under 30 GB, the youngest processes are stopped first and started again later; a cell writes its record only at its end, so a stopped cell leaves nothing read.",
+  "entry_compute_line": "R24: \"under an hour, no lane\" holds: about 880 port runs a cell, 10 to 20 min a process, about 40 min in all. \"About 2.6 GB a process\" holds as the steady value on viki only; a build peaks at about 21.6 GB on hal."
  },
  "outcomes": {
   "z": "An identity fails.",
   "d": "The glomerulus part does not return in the flies.",
   "c": "No cell with the dendrites' profile passes.",
-  "b": "A cell passes and its profile does not add beyond its deals.",
-  "a": "A cell passes and its profile adds.",
+  "b": "A cell passes and its profile does not add beyond its deals (R20, by antennal lobe: at the antennal lobe that gives the letter one or more cells pass and the profile does not add at one of them).",
+  "a": "A cell passes and its profile adds (R20, by antennal lobe: at the antennal lobe that gives the letter one or more cells pass and the profile adds at every passing cell).",
   "e": "Beside: how much of the dendrites' glomerulus part the ORN terminals show, and whether their profile does as well as the dendrites' own."
  },
  "outcome_order": [
@@ -870,6 +893,18 @@
   "returns": "9 in 10 that the glomerulus part returns in the flies",
   "pass": "1 in 10 that a cell passes with its profile, 1 in 15 at the fitted antennal lobe",
   "megamat": "1 in 60 that megamat's stage error at the flies' pulses would then fall beyond 0.063 in a later read; none at the half-second pulse"
+ },
+ "chances_ruled": {
+  "z": "1 in 50",
+  "d": "settled: it returns",
+  "c": "about 14 in 15",
+  "b": "about 1 in 70",
+  "a": "about 1 in 33",
+  "a_fitted": "about 1 in 60",
+  "pass": "about 1 in 25",
+  "adds_half_or_more": "the dendrites' profile adds on the held-out change error at half or more of the eight cells, about 3 in 5",
+  "e_as_well": "the terminals' profile does as well as the dendrites' own at half or more of the cells, about 1 in 8; under the one-size cell's, about 1 in 3",
+  "megamat": "megamat's stage error beyond 0.063 at the flies' pulses in a later read, about 1 in 350; none at the half-second pulse"
  },
  "closes": {
   "d_or_c": "No term on the model's PN stage makes the dendrites' fall, with one size or with sizes per glomerulus. The fall stays given as levels only, and nothing follows here.",
@@ -1785,6 +1820,543 @@
   "path": "/local/tensor/Tom/claude_kc_remapping/results/E206_fall_by_glomerulus/step0.json",
   "sha256": "e44cf892d5ee9fa6c0baf32687d2bdeb83000ae3d5ed396cedc5f9848a8f89cf"
  },
+ "profiles": {
+  "cell_profiles": {
+   "all": {
+    "dendrites": {
+     "D": 1.1565451225126926,
+     "DA2": -0.17773017688743017,
+     "DC1": 0.3007433399777627,
+     "DC2": 0.45772257327985716,
+     "DC3": 0.3399419397767966,
+     "DL1": -0.8859283175737873,
+     "DL5": 0.18679342312638075,
+     "DM1": -1.3320367437008214,
+     "DM2": 0.6939000883954032,
+     "DM3": -0.14107587478906825,
+     "DM4": -1.629705238871781,
+     "DM5": -0.06564546757637182,
+     "DM6": 0.5138593637997314,
+     "DP1m": 0.1539984621618009,
+     "VA2": -1.7173820255154022,
+     "VA3": 0.20521173222244685,
+     "VA5": -0.161909057028608,
+     "VA6": 1.447338393888616,
+     "VA7l": -0.4355360970905649,
+     "VA7m": 0.2597603004585232,
+     "VC1": -0.4250656202549202,
+     "VC2": -0.7009156626041603,
+     "VL2a": 0.656468543316263,
+     "VL2p": 0.1776694126788827,
+     "VM2": 0.9243711370301936,
+     "VM3": -0.020674822746786222,
+     "VM7d": 0.7745597184018767,
+     "VM7v": 0.32369266388913953
+    },
+    "terminals": {
+     "D": 0.08016688507001792,
+     "DA2": -0.06661382353275264,
+     "DC1": 0.6643991326550365,
+     "DC2": 0.231009304840254,
+     "DC3": 0.5415862097326024,
+     "DL1": -1.040194764268035,
+     "DL5": -0.26814935464433226,
+     "DM1": -1.0396110940578416,
+     "DM2": 0.1494035745692851,
+     "DM3": 0.7525696938645141,
+     "DM4": -2.3540898785573146,
+     "DM5": 0.2358736919648681,
+     "DM6": 0.7288902497836894,
+     "DP1m": 1.085334995032028,
+     "VA2": -3.0871156522887815,
+     "VA3": 0.048209877329422855,
+     "VA5": 0.05889827583845355,
+     "VA6": 1.1080592370014437,
+     "VA7l": -0.5310324924618963,
+     "VA7m": -0.689275080620618,
+     "VC1": -0.8889566019090859,
+     "VC2": -0.22249477910277424,
+     "VL2a": 1.1681090844376347,
+     "VL2p": 1.5196582381155372,
+     "VM2": 1.21118441886474,
+     "VM3": 0.5928167201338735,
+     "VM7d": 0.8351264414399803,
+     "VM7v": -0.29790306812634254
+    }
+   },
+   "A": {
+    "dendrites": {
+     "D": 0.7923378325105184,
+     "DA2": -0.3759517288698718,
+     "DC1": 0.12735668159059613,
+     "DC2": 0.38415533327173246,
+     "DC3": 0.17109877401391768,
+     "DL1": -1.1404112286851178,
+     "DL5": -0.06760741149119805,
+     "DM1": -0.303332444344929,
+     "DM2": 1.1814382935304746,
+     "DM3": -0.35435392990076187,
+     "DM4": -1.035654685585156,
+     "DM5": 0.11740671169149146,
+     "DM6": 0.5916767261140204,
+     "DP1m": -0.1645855522473704,
+     "VA2": -2.220837100460373,
+     "VA3": 0.07029472403092088,
+     "VA5": -0.11809495713661312,
+     "VA6": 1.637988822414186,
+     "VA7l": 0.09615924283976902,
+     "VA7m": 0.37315550151975313,
+     "VC1": -0.36769179340892655,
+     "VC2": -0.9881169951022495,
+     "VL2a": 0.7463012510595672,
+     "VL2p": 0.12439094390254898,
+     "VM2": 0.9167135597334308,
+     "VM3": -0.05486342667313309,
+     "VM7d": 0.7313136833598074,
+     "VM7v": 0.36037348536935737
+    },
+    "terminals": {
+     "D": -0.1494051115119495,
+     "DA2": 0.12794756266982976,
+     "DC1": 0.16714098909970568,
+     "DC2": 0.0947514272342977,
+     "DC3": 0.5373483271138735,
+     "DL1": -1.0429405896816553,
+     "DL5": -0.6650459788605995,
+     "DM1": 0.08869039530791915,
+     "DM2": -0.016695859566112744,
+     "DM3": 0.03934826580725024,
+     "DM4": -2.262943518997938,
+     "DM5": 0.4609822512854582,
+     "DM6": 0.4833984284010901,
+     "DP1m": 1.4517160212006208,
+     "VA2": -2.806073398121775,
+     "VA3": 0.24687102441750539,
+     "VA5": -0.052263709488439565,
+     "VA6": 0.7543280312563709,
+     "VA7l": 0.016869857423316075,
+     "VA7m": -0.4743469565558152,
+     "VC1": -1.049106248075376,
+     "VC2": -0.5611337174290317,
+     "VL2a": 1.0475464837416852,
+     "VL2p": 1.3124035139405281,
+     "VM2": 1.164121495899234,
+     "VM3": 0.5086422297963606,
+     "VM7d": 0.9935515658642787,
+     "VM7v": -0.24240289272780124
+    }
+   },
+   "B": {
+    "dendrites": {
+     "D": 1.2302208448187117,
+     "DA2": 0.10491043490042518,
+     "DC1": 0.40422995827423375,
+     "DC2": 0.32353702165866693,
+     "DC3": 0.3712597483412829,
+     "DL1": -0.40316440016389066,
+     "DL5": 0.40843987536827236,
+     "DM1": -2.13687836087811,
+     "DM2": -0.11058831505667929,
+     "DM3": 0.05929091244947935,
+     "DM4": -1.1444381727813888,
+     "DM5": -0.21552859756090806,
+     "DM6": 0.31184332950608795,
+     "DP1m": 0.4158176432344401,
+     "VA2": -0.5677063875686625,
+     "VA3": 0.26361990049852513,
+     "VA5": -0.1650454072618064,
+     "VA6": 0.46519127614458533,
+     "VA7l": -0.7098322432612547,
+     "VA7m": 0.04162314488066577,
+     "VC1": -0.23983588548158646,
+     "VC2": -0.2345230749541539,
+     "VL2a": 0.2880282158244176,
+     "VL2p": 0.18879960107549174,
+     "VM2": 0.0,
+     "VM3": -0.0032842675890165764,
+     "VM7d": 0.23333074259542677,
+     "VM7v": 0.0
+    },
+    "terminals": {
+     "D": 0.23661082380418033,
+     "DA2": -0.2107234107153122,
+     "DC1": 1.0087714442821196,
+     "DC2": 0.33113250357957374,
+     "DC3": 0.48653664011749703,
+     "DL1": -0.8962815161491702,
+     "DL5": 0.09607896393120706,
+     "DM1": -1.9683754609729405,
+     "DM2": 0.2528277511881103,
+     "DM3": 1.2664503090324857,
+     "DM4": -2.1523121243033767,
+     "DM5": 0.006273667494928847,
+     "DM6": 0.8370504122666829,
+     "DP1m": 0.6265625762508638,
+     "VA2": -2.936264125185847,
+     "VA3": -0.12119580071181803,
+     "VA5": 0.14788203285143303,
+     "VA6": 1.2749181668797473,
+     "VA7l": -0.907818790496671,
+     "VA7m": -0.777278571853721,
+     "VC1": -0.6365426270295479,
+     "VC2": 0.12426379002537775,
+     "VL2a": 1.1378496399556797,
+     "VL2p": 1.452054334918805,
+     "VM2": 1.0895011122645792,
+     "VM3": 0.5590768638048275,
+     "VM7d": 0.5604264592751471,
+     "VM7v": -0.2996851031043917
+    }
+   }
+  },
+  "max_abs": {
+   "all": {
+    "dendrites": 1.7173820255154022,
+    "terminals": 3.0871156522887815
+   },
+   "A": {
+    "dendrites": 2.220837100460373,
+    "terminals": 2.806073398121775
+   },
+   "B": {
+    "dendrites": 2.13687836087811,
+    "terminals": 2.936264125185847
+   }
+  },
+  "bounds": {
+   "fitted_rise_tau1": {
+    "all": {
+     "dendrites": [
+      -9.098150421896253,
+      9.098150421896253
+     ],
+     "terminals": [
+      -5.061358808639273,
+      5.061358808639273
+     ]
+    },
+    "A": {
+     "dendrites": [
+      -3.863003531741062,
+      3.863003531741062
+     ],
+     "terminals": [
+      -3.0573332715538943,
+      3.0573332715538943
+     ]
+    },
+    "B": {
+     "dendrites": [
+      -11.114343443601715,
+      11.114343443601715
+     ],
+     "terminals": [
+      -8.088509407680338,
+      8.088509407680338
+     ]
+    }
+   },
+   "fitted_rise_tau3": {
+    "all": {
+     "dendrites": [
+      -10.167183096469063,
+      10.167183096469063
+     ],
+     "terminals": [
+      -5.656068468654388,
+      5.656068468654388
+     ]
+    },
+    "A": {
+     "dendrites": [
+      -4.779834762666516,
+      4.779834762666516
+     ],
+     "terminals": [
+      -3.7829496484679375,
+      3.7829496484679375
+     ]
+    },
+    "B": {
+     "dendrites": [
+      -12.595037224739443,
+      12.595037224739443
+     ],
+     "terminals": [
+      -9.166090430743013,
+      9.166090430743013
+     ]
+    }
+   },
+   "fitted_build_tau1": {
+    "all": {
+     "dendrites": [
+      -0.3161607271608948,
+      0.3161607271608948
+     ],
+     "terminals": [
+      -0.17588221860021475,
+      0.17588221860021475
+     ]
+    },
+    "A": {
+     "dendrites": [
+      -0.13928359347512595,
+      0.13928359347512595
+     ],
+     "terminals": [
+      -0.11023452632495116,
+      0.11023452632495116
+     ]
+    },
+    "B": {
+     "dendrites": [
+      -0.40330625365865597,
+      0.40330625365865597
+     ],
+     "terminals": [
+      -0.2935077940903741,
+      0.2935077940903741
+     ]
+    }
+   },
+   "fitted_build_tau3": {
+    "all": {
+     "dendrites": [
+      -0.37359280169911496,
+      0.37359280169911496
+     ],
+     "terminals": [
+      -0.20783204607975017,
+      0.20783204607975017
+     ]
+    },
+    "A": {
+     "dendrites": [
+      -0.11740716482354736,
+      0.11740716482354736
+     ],
+     "terminals": [
+      -0.09292065833863287,
+      0.09292065833863287
+     ]
+    },
+    "B": {
+     "dendrites": [
+      -0.4643163214925716,
+      0.4643163214925716
+     ],
+     "terminals": [
+      -0.33790812328138253,
+      0.33790812328138253
+     ]
+    }
+   },
+   "a3141_rise_tau1": {
+    "all": {
+     "dendrites": [
+      -11.048566418590264,
+      11.048566418590264
+     ],
+     "terminals": [
+      -6.146387603241317,
+      6.146387603241317
+     ]
+    },
+    "A": {
+     "dendrites": [
+      -6.723429026786663,
+      6.723429026786663
+     ],
+     "terminals": [
+      -5.321186764036317,
+      5.321186764036317
+     ]
+    },
+    "B": {
+     "dendrites": [
+      -15.282222234952359,
+      15.282222234952359
+     ],
+     "terminals": [
+      -11.121700435560465,
+      11.121700435560465
+     ]
+    }
+   },
+   "a3141_rise_tau3": {
+    "all": {
+     "dendrites": [
+      -12.760155966709496,
+      12.760155966709496
+     ],
+     "terminals": [
+      -7.098555729116581,
+      7.098555729116581
+     ]
+    },
+    "A": {
+     "dendrites": [
+      -6.789388108148207,
+      6.789388108148207
+     ],
+     "terminals": [
+      -5.373389381080493,
+      5.373389381080493
+     ]
+    },
+    "B": {
+     "dendrites": [
+      -15.309642490158613,
+      15.309642490158613
+     ],
+     "terminals": [
+      -11.141655639691255,
+      11.141655639691255
+     ]
+    }
+   },
+   "a3141_build_tau1": {
+    "all": {
+     "dendrites": [
+      -0.4159560646010694,
+      0.4159560646010694
+     ],
+     "terminals": [
+      -0.23139899803247677,
+      0.23139899803247677
+     ]
+    },
+    "A": {
+     "dendrites": [
+      -0.16401824898570475,
+      0.16401824898570475
+     ],
+     "terminals": [
+      -0.1298105077165171,
+      0.1298105077165171
+     ]
+    },
+    "B": {
+     "dendrites": [
+      -0.4944786022194513,
+      0.4944786022194513
+     ],
+     "terminals": [
+      -0.35985884782525185,
+      0.35985884782525185
+     ]
+    }
+   },
+   "a3141_build_tau3": {
+    "all": {
+     "dendrites": [
+      -0.4460936878736007,
+      0.4460936878736007
+     ],
+     "terminals": [
+      -0.24816474908609437,
+      0.24816474908609437
+     ]
+    },
+    "A": {
+     "dendrites": [
+      -0.20139506175724603,
+      0.20139506175724603
+     ],
+     "terminals": [
+      -0.1593919907082167,
+      0.1593919907082167
+     ]
+    },
+    "B": {
+     "dendrites": [
+      -0.6644841844982275,
+      0.6644841844982275
+     ],
+     "terminals": [
+      -0.4835811134361518,
+      0.4835811134361518
+     ]
+    }
+   }
+  },
+  "fly_halves": {
+   "fit": [
+    "2023-06-24/1",
+    "2023-07-19/1",
+    "2023-07-19/2"
+   ],
+   "held": [
+    "2023-06-22/2",
+    "2023-06-23/1",
+    "2023-07-28/1",
+    "2023-07-28/2"
+   ]
+  },
+  "odor_halves": {
+   "A": [
+    "2h",
+    "pa",
+    "2-but",
+    "eb",
+    "ep",
+    "t2h",
+    "1-6ol",
+    "ms"
+   ],
+   "B": [
+    "IaA",
+    "6al",
+    "1-8ol",
+    "1-5ol",
+    "B-cit",
+    "Lin",
+    "aa",
+    "benz",
+    "va"
+   ]
+  }
+ },
+ "r1_table": {
+  "fit_to_held": {
+   "n_train": 484,
+   "n_test": 591,
+   "coefficient": 1.3421808217702138,
+   "rms_rule": 2.6784098854832936,
+   "rms_at_1": 2.603788552506064,
+   "rms_at_c": 2.6239614512735576,
+   "lower_pct_at_1": 2.7860311217364377,
+   "lower_pct_at_c": 2.0328641446867755
+  },
+  "fit_A_to_held_B": {
+   "n_train": 241,
+   "n_test": 317,
+   "coefficient": 1.6318943722146952,
+   "rms_rule": 2.583364051385152,
+   "rms_at_1": 2.494578904237046,
+   "rms_at_c": 2.557659591523946,
+   "lower_pct_at_1": 3.4368035391876455,
+   "lower_pct_at_c": 0.9949995180673014
+  },
+  "fit_B_to_held_A": {
+   "n_train": 243,
+   "n_test": 274,
+   "coefficient": 1.5659302362806977,
+   "rms_rule": 2.816391433936802,
+   "rms_at_1": 2.8261538595748013,
+   "rms_at_c": 2.8879064852340646,
+   "lower_pct_at_1": -0.3466288641686872,
+   "lower_pct_at_c": -2.539244028210157
+  }
+ },
+ "r11": {
+  "r_fit": 0.8026282340004257,
+  "r_held": 0.34491652447464943,
+  "r_all": 0.6184748024066209,
+  "n_glomeruli": 28,
+  "what": "shrunk profiles over the 28"
+ },
  "open_points": [
   {
    "id": "beta_rule",
@@ -2282,7 +2854,254 @@
    "recommendation": "a"
   }
  ],
- "rulings": {},
+ "rulings": {
+  "beta_rule": {
+   "id": "beta_rule",
+   "number": 1,
+   "kind": "replaced",
+   "ruling": "R1. **beta_rule: replaced.** \u03b2 is the value in its bounds at which the model's glomerulus part on the training pairs comes nearest the profile its sizes are meant to make.\n   - **The model's glomerulus part:** the model's noise-free samples on the training pairs (R4), late on early by the model's own line (least squares on those pairs), each glomerulus's mean residual, not shrunk.\n   - **The distance:** the RMS, over the training pairs, of the model's glomerulus mean less the target at each pair's glomerulus.\n   - **The target:** the dendrites' profile of that sizing for the dendrites' and for the terminals' profile; for a deal, the dealt profile.\n   - **The search:** the draft's: 21 values over the bounds, golden section to 1e-3 of their width, ties to the smallest |\u03b2|. About 31 port runs a solve.\n   - **Saved with each solve:** the distance at \u03b2 0 and at the solved \u03b2, and r between the model's part and the target at both.\n   - **Beside, in no class:** the draft's rule (least change error on the training pairs) for the dendrites' and the terminals' profile at the all-odor sizing, with its \u03b2 and its held-out change error.\n   - **Why:** the draft's rule solves \u03b2 on the very pairs that made the profile, so it undoes the shrinkage. On the recordings the profile then takes a coefficient of 1.34 to 1.63, and the error on the pairs left out falls by less than at coefficient 1, which is the reading step 0 made (probe):\n\n     | the profile added to the late values of the pairs left out: RMS error lower by (%; higher is better; the flies' own numbers) | at coefficient 1 (step 0's reading) | at the coefficient solved in sample |\n     |---|---:|---:|\n     | fit half \u2192 held-out half, every odor | 2.79 | 2.03 (coefficient 1.34) |\n     | fit half on odor half A \u2192 held-out half on B | 3.44 | 0.99 (1.63) |\n     | fit half on odor half B \u2192 held-out half on A | \u22120.35 | \u22122.54 (1.57) |\n\n   - **Two more reasons, my reasoning and not a run.** Least change error lets \u03b2 take up the model's misfit of the overall change, which s was not solved to. And a dealt profile has nothing to fit in sample, so its \u03b2 would sit near 0 and its cell near the one-size cell: \"beyond its deals\" would then say little about unequal sizes.\n   - **Under the ruled rule** every deal makes a glomerulus part of the flies' size on other glomeruli, which is what (b) asks about. The entry's words stand: \u03b2 is one number, solved on the training pairs by a rule in the lock.",
+   "code": "203ab1e444b63a73f71c71ee58748b4a0d6d037e",
+   "code_what": "solve_part_beta (model_rows, model_part, part_distance) in classify_sized_cell; targets the dendrites' profile of the sizing, the dealt profile for a deal; solve_change_beta beside; BETA_RULE 'glomerulus_part'",
+   "note": "notes/E206_rulings.md",
+   "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 22:36"
+  },
+  "beta_bounds": {
+   "id": "beta_bounds",
+   "number": 2,
+   "kind": "stands as drafted",
+   "ruling": "R2. **beta_bounds: (a) stands.** [\u2212B, B] with B = 2 s / max |profile|, both signs. A \u03b2 at a bound is recorded \"at the bound\", stands, and is named in the note.\n   - **Why:** under R1 the sign is the solve's to find. The bound leaves room: on the fit half the read pairs fall by 1.46 noise units on average (2.45 among early responders) and the largest profile entry is 1.72. So sizes near s \u00d7 (1 \u00b1 0.7 to 1.2) are asked, a third to 0.6 of the bound (probe; arithmetic on the flies, not a run). Option (c) would bind near there.",
+   "note": "notes/E206_rulings.md",
+   "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 22:36"
+  },
+  "s_fixed": {
+   "id": "s_fixed",
+   "number": 3,
+   "kind": "stands with an addition",
+   "ruling": "R3. **s_fixed: (a) stands, with an addition.** s is E205's saved size, each odor way its own. The fit half's responders kept and index at the solved \u03b2 are read and saved for both profiles: the draft says so and the code does not yet. A cell whose fit half's responders kept at the solved \u03b2 leaves 0.739 to 0.854 is named.\n   - **Why it does not bias a pass:** nothing of the held-out half or of the odors read enters s or \u03b2.\n   - **The size of the drift (my arithmetic, not a run):** the profile's mean over the 28 is 0.03, so the sizes' mean stays near s. The glomeruli with five or more early responders average \u22120.20, so their sizes rise by about a tenth. That moves responders kept by 0.01 to 0.02 (E205: 0.928 without a term, 0.811 at s), against the flies' interval of 0.739 to 0.854. It can cost a pass as easily as make one.",
+   "code": "203ab1e444b63a73f71c71ee58748b4a0d6d037e",
+   "code_what": "classify_sized_cell reads the fit half at the solved beta for both profiles (kept_fit, index_fit, kept_fit_outside)",
+   "note": "notes/E206_rulings.md",
+   "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 22:36"
+  },
+  "change_read": {
+   "id": "change_read",
+   "number": 4,
+   "kind": "stands as drafted",
+   "ruling": "R4. **change_read: (a) stands.** E205's noise-free samples through the cell's own curve, for R1's solve and for \"the profile adds\". Why: the flies' trial means already carry their noise, and the model's would add the same amount to every cell compared.",
+   "note": "notes/E206_rulings.md",
+   "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 22:36"
+  },
+  "min_pairs": {
+   "id": "min_pairs",
+   "number": 5,
+   "kind": "stands as drafted",
+   "ruling": "R5. **min_pairs: (a) stands: no floor.** Every glomerulus with a training pair enters, shrunk by n / (n + 5).\n   - **Why:** step 0's \"returns\" is of this profile, and a floor returns less in every way (probe):\n\n     | RMS error on the pairs left out lower by (%; higher is better) | no floor (the entry's) | five pairs or more | five early responders or more |\n     |---|---:|---:|---:|\n     | fit half \u2192 held-out half | 2.79 | 2.55 | 2.06 |\n     | held-out half \u2192 fit half | 1.78 | 1.78 | 1.56 |\n     | odor half A \u2192 B | 3.50 | 3.49 | 2.43 |\n     | odor half B \u2192 A | 3.70 | 3.70 | 3.38 |\n\n   - **Named in the note:** the nine glomeruli with under five early responders on the fit half carry 0.29 of the profile's squared size and lean positive (mean +0.53, against \u22120.20 for the others). The profile does not follow response strength, though: r 0.05 with the glomeruli's mean early value, and r 0.98 with the cubic rule's profile (probe).",
+   "note": "notes/E206_rulings.md",
+   "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 22:36"
+  },
+  "odor_halves": {
+   "id": "odor_halves",
+   "number": 6,
+   "kind": "stands as drafted",
+   "ruling": "R6. **odor_halves: (a) stands.** E205's halves (A: 2h, pa, 2-but, eb, ep, t2h, 1-6ol, ms). Why: the same halves as E205's sizes and intervals.",
+   "note": "notes/E206_rulings.md",
+   "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 22:36"
+  },
+  "fly_halves": {
+   "id": "fly_halves",
+   "number": 7,
+   "kind": "stands as drafted",
+   "ruling": "R7. **fly_halves: (a) stands.** E196's halves at each stage. Why: one rule for both stages, and the dendrites' fit half is E205's.",
+   "note": "notes/E206_rulings.md",
+   "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 22:36"
+  },
+  "deal_form": {
+   "id": "deal_form",
+   "number": 8,
+   "kind": "stands as drafted",
+   "ruling": "R8. **deal_form: (a) stands.** Plain permutations, seeded per stage and way. Why: at 28 glomeruli a derangement differs by nothing that can be read.",
+   "note": "notes/E206_rulings.md",
+   "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 22:36"
+  },
+  "returns_strict": {
+   "id": "returns_strict",
+   "number": 9,
+   "kind": "stands as drafted",
+   "ruling": "R9. **returns_strict: (a) stands.** Strictly under both, numpy's linear-interpolation 5th percentile. Why: as written.",
+   "note": "notes/E206_rulings.md",
+   "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 22:36"
+  },
+  "share_null": {
+   "id": "share_null",
+   "number": 10,
+   "kind": "stands as drafted",
+   "ruling": "R10. **share_null: (a) stands.** Labels dealt within each fly, 2,000 deals. Why: it keeps each fly's pairs per glomerulus.",
+   "note": "notes/E206_rulings.md",
+   "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 22:36"
+  },
+  "agreement": {
+   "id": "agreement",
+   "number": 11,
+   "kind": "stands with an addition",
+   "ruling": "R11. **agreement: (a) stands, with two numbers beside.** r 0.631 on the unshrunk means is of record, the profiles' 0.618 beside. Also beside: the terminals' profile against the dendrites' fit half's profile and against their held-out half's.\n   - **Why:** the agreement is unequal between the dendrites' halves: r 0.80 with the fit half's profile and 0.35 with the held-out half's (0.62 with all seven flies'; probe). Step 1 sizes on the fit half and reads the held-out half, so (e) must be read with both.",
+   "code": "203ab1e444b63a73f71c71ee58748b4a0d6d037e",
+   "code_what": "terminals_against_halves, in the lock's r11 (recordings_for_lock)",
+   "note": "notes/E206_rulings.md",
+   "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 22:36"
+  },
+  "controls": {
+   "id": "controls",
+   "number": 12,
+   "kind": "stands as drafted",
+   "ruling": "R12. **controls: (a) stands.** Reported only; (d) rests on the four ways under the line. Why: the entry's stop rule, and all three controls held.",
+   "note": "notes/E206_rulings.md",
+   "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 22:36"
+  },
+  "time_rule": {
+   "id": "time_rule",
+   "number": 13,
+   "kind": "stands as drafted",
+   "ruling": "R13. **time_rule: (a) stands.** The probe's terms. Why: the early sample sits on the rise, and the share did not move (0.133 against 0.134).",
+   "note": "notes/E206_rulings.md",
+   "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 22:36"
+  },
+  "curved_rule": {
+   "id": "curved_rule",
+   "number": 14,
+   "kind": "stands as drafted",
+   "ruling": "R14. **curved_rule: (a) stands.** A cubic. Why: the probe's, and all four ways return under it.",
+   "note": "notes/E206_rulings.md",
+   "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 22:36"
+  },
+  "planted": {
+   "id": "planted",
+   "number": 15,
+   "kind": "stands with an addition",
+   "ruling": "R15. **planted: (a) stands, with one change of words.** The redesign is accepted. Neither scale alone is \"of record\": the note gives both and says that the reading returns a planted part of the size found in 96 to 99.5 % of 200 sets.\n   - **Why the redesign:** it has an honest null. With nothing planted each way returns in 1 to 3.5 % of sets and all four in none, where the entry's literal reading (option c) had every deal beat the profile.\n   - **Why both scales:** a plant at scale 1 gives a share of 0.172, above the found 0.134; at scale 0.80 it gives 0.123, just under. It decides nothing (R12).",
+   "code": "203ab1e444b63a73f71c71ee58748b4a0d6d037e",
+   "code_what": "definitions()['controls']['planted']: scales and words",
+   "note": "notes/E206_rulings.md",
+   "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 22:36"
+  },
+  "exact": {
+   "id": "exact",
+   "number": 16,
+   "kind": "stands as drafted",
+   "ruling": "R16. **exact: (a) stands.** Bit for bit under numpy's X86_V3 kernels. Why: both identities already return so on hal.",
+   "note": "notes/E206_rulings.md",
+   "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 22:36"
+  },
+  "cell_identities": {
+   "id": "cell_identities",
+   "number": 17,
+   "kind": "stands as drafted",
+   "ruling": "R17. **cell_identities: (a) stands.** Step 0 checks one cell, and step 1 checks each of the eight before its read. A failure at any cell is (z); cells already read are then reported in no class. Why: every cell is read on a port shown to be E205's, at no extra build.",
+   "note": "notes/E206_rulings.md",
+   "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 22:36"
+  },
+  "profile_ways": {
+   "id": "profile_ways",
+   "number": 18,
+   "kind": "stands as drafted",
+   "ruling": "R18. **profile_ways: (a) stands.** Each odor way's profile and \u03b2 on the fit half's flies on the sizing half's odors.\n   - **Why:** option (b)'s profile would have seen the odors it is read on.\n   - **Named in advance:** on the recordings the fit half's profile on odor half B does not return on the held-out half's odor half A (error 0.35 % higher), where A to B it does (3.44 % lower; R1's table). The way B to A rests on a profile with no shown return.",
+   "note": "notes/E206_rulings.md",
+   "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 22:36"
+  },
+  "terminal_pairs": {
+   "id": "terminal_pairs",
+   "number": 19,
+   "kind": "stands as drafted",
+   "ruling": "R19. **terminal_pairs: (a) stands.** Every pair of the eight ORN flies; the sizing half's odors on an odor way. Why: they are other flies than the dendrites', so no pair read is shared.",
+   "note": "notes/E206_rulings.md",
+   "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 22:36"
+  },
+  "letter_b_a": {
+   "id": "letter_b_a",
+   "number": 20,
+   "kind": "replaced",
+   "ruling": "R20. **letter_b_a: replaced.** The letter is read by antennal lobe.\n   - **At an antennal lobe** (the fitted; the cell at 3141), on its four cells: (a) where one or more cells pass with the dendrites' profile and the profile adds at every passing cell; (b) where one or more pass and the profile does not add at one of them; no reading where none passes.\n   - **The entry's letter:** (c) where no cell passes at either. Else the fitted antennal lobe's reading where a cell passes there: (a) \"at the fitted antennal lobe\", or (b). Else the reading at 3141: (a) \"at 3141 only\", or (b).\n   - **Beside the letter, always:** the other antennal lobe's reading; every passing cell with its place among its 20 deals; and at every cell, passing or not, whether the profile adds.\n   - **Why:** the order (b) before (a) is the entry's, so one passing cell that does not add keeps (a) from applying where it sits. The cells share one profile and the same 20 deals, so a profile that adds at one passing cell and not at its neighbour is a near-tie, not a result. What follows (a) is asked at the fitted antennal lobe, so that lobe gives the letter.",
+   "code": "203ab1e444b63a73f71c71ee58748b4a0d6d037e",
+   "code_what": "lobe_reading and step1_letter by antennal lobe; OUTCOMES (b), (a); step1_rows",
+   "note": "notes/E206_rulings.md",
+   "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 22:36"
+  },
+  "e_reading": {
+   "id": "e_reading",
+   "number": 21,
+   "kind": "stands with an addition",
+   "ruling": "R21. **e_reading: (a) stands, with a definition and two readings at no port run.**\n   - **The definition:** the terminals' sizes follow the terminals' profile, and its \u03b2 is solved by R1 against the dendrites' profile of the same sizing. The terminals' profile is in the terminals' noise units, and \u03b2 carries the conversion.\n   - **Per cell:** whether the terminals' held-out change error is at or under the dendrites' profile's (\"as well\"); whether it is under the one-size cell's; how many of the dendrites' 20 deals it is under; whether its cell passes. With step 0's share, r and variance share, and R11's two r.\n   - **Option (b), the terminals' own 20 deals, is not run:** 620 more port runs a cell for a reading beside.\n   - **Why:** on the recordings the terminals' profile, scaled on the fit half (coefficient 0.77), raises the held-out half's error by 1.2 %, where the dendrites' own lowers it by 2.8 % (probe). So \"as well as the dendrites' own\" is asked on the held-out half, where the two halves differ (R11).",
+   "code": "203ab1e444b63a73f71c71ee58748b4a0d6d037e",
+   "code_what": "classify_sized_cell's terminals: under_one_size, deals_under; step1_letter's e with step 0's and R11's numbers",
+   "note": "notes/E206_rulings.md",
+   "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 22:36"
+  },
+  "both_left_out": {
+   "id": "both_left_out",
+   "number": 22,
+   "kind": "stands with an addition",
+   "ruling": "R22. **both_left_out: (a) stands, with option (b)'s part at no port run.** Step 0's four ways stay beside. In step 1, on each odor way, the change error on the held-out half's flies on the other half's odors is saved for each profile's sized cell and for the one-size cell at that way's size. In no class, with no deals. Why: the entry puts these ways under step 1, and the terms are already run.",
+   "code": "203ab1e444b63a73f71c71ee58748b4a0d6d037e",
+   "code_what": "classify_sized_cell: err_other_half on each odor way, one_size_ways",
+   "note": "notes/E206_rulings.md",
+   "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 22:36"
+  },
+  "profiles_in_lock": {
+   "id": "profiles_in_lock",
+   "number": 23,
+   "kind": "new",
+   "ruling": "R23. **New: the profiles are numbers in the final lock.** The lock holds the six profiles step 1 reads (the dendrites' fit half's and the terminals', on every odor and on each odor half), their largest entries, and each cell's bounds. It also holds, from the recordings alone, R1's table and R11's two r. Step 1 reads its profiles from the lock and stops if they are not the ones it makes again. Why: the 20 deals are in the lock already, and the reason for R1 should rest on the code, not on a planner's probe.",
+   "code": "203ab1e444b63a73f71c71ee58748b4a0d6d037e",
+   "code_what": "lock_profiles, cell_bounds, r1_table, terminals_against_halves (recordings_for_lock) in lock_record; check_lock_profiles, check_lock_bounds in part_step1",
+   "note": "notes/E206_rulings.md",
+   "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 22:36"
+  },
+  "compute": {
+   "id": "compute",
+   "number": 24,
+   "kind": "new",
+   "ruling": "R24. **New: compute (replaces the lock's cap of 4; amends the entry's Compute line).**\n   - **One process a cell, one thread each,** as E205's step 1 ran on viki, under nice, `python -u` and the X86_V3 kernels.\n   - **Starts apart in time:** a cell starts 3 min or more after the one before (a stage build takes about 135 s), and only with 55 GB or more available on hal: the 30 GB kept, plus one build's peak of about 21.6 GB.\n   - **How many at once:** hal reads the first cell's resident memory once its build has ended. The count is the largest whose steady memory together, plus one build's peak, leaves 30 GB available. At viki's 2.6 GB that is all eight; at 21.6 GB steady it is the draft's 4.\n   - **If available memory falls under 30 GB,** the youngest processes are stopped first and started again later. A cell writes its record only at its end, so a stopped cell leaves nothing read.\n   - **The entry's Compute line:** \"under an hour, no lane\" holds: about 880 port runs a cell, 10 to 20 min a process, about 40 min in all. \"About 2.6 GB a process\" holds as the steady value on viki only; a build peaks at about 21.6 GB on hal.",
+   "code": "203ab1e444b63a73f71c71ee58748b4a0d6d037e",
+   "code_what": "COMPUTE (step1_processes, entry_compute_line, the start gap and memory); part_step1 logs and records its resident memory",
+   "note": "notes/E206_rulings.md",
+   "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 22:36"
+  },
+  "deals_on_tests": {
+   "id": "deals_on_tests",
+   "number": 25,
+   "kind": "new",
+   "ruling": "R25. **New: where a cell passes, its 20 deals are read on E205's four tests.** Each deal takes the same permutation of each sizing's profile, its own \u03b2 by R1, and the cell's s. The count of deals that pass goes beside the letter, in no class, and changes no letter. It is defined here and coded only if a cell passes. Why: (b) says \"unequal sizes help whichever glomeruli take them\", and only the deals' own passes can show that.",
+   "code": "203ab1e444b63a73f71c71ee58748b4a0d6d037e",
+   "code_what": "deals_on_four_tests, a stub; step1_letter's r25 says whether it is owed",
+   "note": "notes/E206_rulings.md",
+   "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 22:36"
+  }
+ },
+ "rulings_note": {
+  "path": "notes/E206_rulings.md",
+  "sha256": "7f75c76c61e4caf781195bb04f7716823e6f30f000444777d61a865e60d789d6",
+  "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 22:36",
+  "provenance": "(ruled by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 22:36)"
+ },
+ "rulings_file": {
+  "path": "experiments/E206_rulings.json",
+  "sha256": "3bb4c1c7fcbf85aef6e8043a41e1b2d0216bf06234ff1517896e2f204a55791f"
+ },
+ "ruling_choices": {
+  "r1_rows": "R1: the model's training pairs are the flies' read pairs (n_read > 0) of the fit half's flies on the sizing's odors whose noise-free samples are finite, the pairs `change_error` reads (`model_rows`)",
+  "r1_r": "R1: 'r between the model's part and the target' is Pearson's r over the glomeruli the training pairs hold, one value per glomerulus (the model's unshrunk mean against the target's value), not weighted by pairs (`part_distance`)",
+  "r1_beside": "R1: the draft's rule beside solves on the same grid and term labels as R1's solve (so the grid's port runs are shared), at the all-odor sizing of both profiles (`solve_change_beta`)",
+  "r1_table": "R1's table: the coefficient solved in sample is the least-squares coefficient of the training pairs' residuals (the line fitted on the training pairs, held) on the profile at each pair's glomerulus, no intercept, as the planner's probe computed it (`in_sample_coefficient`)",
+  "r3_interval": "R3: 'leaves 0.739 to 0.854' is read against E205's lock's interval of responders kept on the 28 (targets.kept_interval, 0.7391 to 0.8542), inclusive as E205's part_held reads it, at the all-odor sizing of each profile",
+  "r11": "R11: the two r are on the shrunk profiles over all 28 glomeruli, 0 where a glomerulus has no pair, as step 0's r on the profiles (0.618) is (`terminals_against_halves`)",
+  "place": "R20: a passing cell's place among its 20 deals is 1 + the deals whose held-out change error is at or under the profile's (1, best, to 21), beside deals_beaten (strictly under, as 'the profile adds')",
+  "r20_where": "R20: (b) is named by the antennal lobe that gives the letter ('at the fitted antennal lobe' or 'at the cell at 3141'), as (a) is ('at the fitted antennal lobe', 'at 3141 only')",
+  "r21": "R21: the terminals' 'under the one-size cell's' and 'how many of the dendrites' 20 deals it is under' are strict, as 'the profile adds' is; 'as well' stays at or under, as drafted",
+  "r22": "R22: the one-size cell of each odor way is at that way's E205 size, read on the held-out half's flies on the other half's odors, as the sized cells of that way are",
+  "r23_check": "R23: step 1 makes the six profiles again and stops before any read unless they equal the lock's exactly after a JSON round trip, on the lock's flies' and odors' halves; each cell's sizes and bounds are checked against the lock's before its read (`check_lock_profiles`, `check_lock_bounds`)",
+  "r24_rss": "R24: each step-1 process logs its resident memory (VmRSS) and peak (VmHWM) once the stage's build has ended, after its identity check and at its end, and records them in its cell record",
+  "r25": "R25: `deals_on_four_tests` is a stub that raises; step 1's letter records whether it is owed (a cell passes), and nothing calls it before then",
+  "final_lock": "the final lock is made from the committed draft (ed59c75) without a second draft: its step 0 record must equal the draft's, and the draft's sha256 is recorded in it"
+ },
  "holds": [
   "no mushroom-body run and no olfsysm change: the PN stage alone in E205's numpy port",
   "no input factor and no search: two numbers per cell (s, E205's size; beta, solved on the training pairs) and a measured profile",
@@ -2364,7 +3183,7 @@
  "code_files": {
   "experiments/E206_fall_by_glomerulus.py": {
    "path": "experiments/E206_fall_by_glomerulus.py",
-   "sha256": "a5ee9c2145846d1b9a51caa30202fed4d3b9d53267913fa64ef24e69e5d7900e"
+   "sha256": "72f1e9e60e9a0fb4181c8c86e662d51a0469f7666119dc0b4c77e77295357368"
   },
   "experiments/E205_pn_stage_fall.py": {
    "path": "experiments/E205_pn_stage_fall.py",
@@ -2388,7 +3207,7 @@
   }
  },
  "commits": {
-  "queue_commit": "67e9c14e227a18ffb4ae05e6a4860c879a346e0e",
+  "queue_commit": "3cb67fbe834dfc010dba4a85b5f120d4fed0c78c",
   "queue_dirty": false,
   "pyolfsysm_commit": "bc3218203e4bcc97acc818523dffb3788e9c0d42",
   "pyolfsysm_dirty": false,
@@ -2398,6 +3217,12 @@
   "hong2p_dirty": false
  },
  "host": "hal",
- "time": "2026-12-22 22:34",
- "sha256": "30522ea767581b9c5236c1a2167cf99689585a808d4e8e91286dc6d46989e86d"
+ "time": "2026-12-22 23:16",
+ "draft": {
+  "sha256": "30522ea767581b9c5236c1a2167cf99689585a808d4e8e91286dc6d46989e86d",
+  "file_sha256": "42a92ce630fa8972464f22c998edc94c88200ae0992dd5e9cb5059c1dcf4c8d1",
+  "commit": "ed59c75dd82147d1866d9be44195d2a947a21d80",
+  "queue_commit": "67e9c14e227a18ffb4ae05e6a4860c879a346e0e"
+ },
+ "sha256": "f28d72ee38bb360371e930698b5e071c7446994945a3cfd5beb1a610d1c53e5e"
 }
