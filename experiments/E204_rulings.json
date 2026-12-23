@@ -149,5 +149,65 @@
    "stands": true,
    "code": "7980a24"
   }
- ]
+ ],
+ "part_I_rulings": {
+  "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 19:58",
+  "provenance": "(ruled by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 19:58)",
+  "when": "2026-12-22 20:11 (handed back and saved verbatim by hal to notes/E204_partI_rulings.md)",
+  "applied_by": "hal 2026-12-22 20:11",
+  "source": "notes/E204_partI_rulings.md (the shared directory), section \"1. Rulings\", P1 to P9, verbatim",
+  "note_sha256": "eb7664ff456d2d3279587a402c7eb832e4ad39ca6d892568d8bdcaa24da501ef",
+  "coded_by": "hal's Opus code subagent (claude-opus-5-5), the code in 8754ab5",
+  "amendment": "amendment_a1",
+  "rulings": [
+   {
+    "id": "P1",
+    "number": 1,
+    "ruling": "**P1. The verdict as locked stays, and the entry goes on under amendment a1.** As locked, Part I failed at 19:46 on arm T's record read at the boutons, on both wirings, and E204 ended at (z). a1 is written after that stop, with Part I's six record reads in view and no early or late read of any arm made.\n- Why: the stop fired on a tolerance the ruling planner set from the wrong comparison, not on the route the check guards."
+   },
+   {
+    "id": "P2",
+    "number": 2,
+    "ruling": "**P2. What failed is ruling 12's tolerance, not arm T's route.**\n- The 0.015 was three times E196's late-against-early movement (at most 0.005). The check it gated sets a record against a record in another noise unit: the same PN rates in another arrangement.\n- E196's own windows, read the same way, moved the boutons' response rate 0.018 to 0.027 above its record read. Those reads were saved by 17:42, before ruling 12 was written.\n- By the diagnosis, every other input of the two runs is identical.\n- Why: the slip is on record in the lock (\"at most 0.005\"), and the numbers that correct it predate the read."
+   },
+   {
+    "id": "P3",
+    "number": 3,
+    "ruling": "**P3. a1 replaces the tolerance with an exact identity of the route.** Under a1, arm T's part of Part I is two checks on each wiring, both needed:\n- (i) As locked: arm T's record table equals E135's rank-for-rank table of its own record, entry for entry. It passed (0 entries differ).\n- (ii) New, \"the route read\": arm T's own route and code given E135's record in trial-noise units, the table E196's identity read used. Before any simulation its table must equal E135's rank-for-rank table exactly and E142's saved table within 1e-9 Hz (E196's tolerance of record). Its run must return E196's saved imposed record read with 0 entries of the spike counts and responses differing, APL on and off.\n- Two reads, so 32 are listed, the entry's budget. Ruling 12's comparison is no check under a1; it stays beside, as locked.\n- Why: an exact check needs no tolerance chosen with the failed value in view, and it tests what this part is for: that the new code's route returns a saved run.",
+    "code": "8754ab5"
+   },
+   {
+    "id": "P4",
+    "number": 4,
+    "ruling": "**P4. Arm T's reference is its own record read, named so.**\n- Its record, early and late reads, their tables, unit, curve and route are as locked.\n- The six record reads made at f6ce6b8 stand and are not made again. Ruling 4 ties later reads to them: a read whose curve differs from its record read's is not scored.\n- Wherever arm T is set beside E196's imposed arm or E142's run, the text says its record read is not theirs.\n- Why: the entry's measures already set the curve, noise and criterion \"once on the arm's record read\"; no measure, class or letter reads E196's run."
+   },
+   {
+    "id": "P5",
+    "number": 5,
+    "ruling": "**P5. Nothing else of the lock changes.**\n- Rulings 1 (unit) and 11 (routes) stand.\n- Ruling 2 (record table) stands on its first two reasons. Its third, that the alternative \"would move Part I's reference\", is withdrawn: the record as ruled does not keep that reference either.\n- Ruling 4 stands. The route read's curve comes from another record; it is none of an arm's three reads and enters no curve check. In the six reads made, arms T and L at the fitted model hold one curve (sha256 14ebe79c…, both wirings).\n- Ruling 12 is replaced by P3. Ruling 16 stands, with \"(z) where Part I fails\" read under a1.\n- Arm L's part of Part I passed as locked and stands. Its reads and the shapes run as listed.\n- Step 0 is not read again: the line, r, the stop rule, the shapes, the classes and their edges are as locked.\n- Why: nothing in view bears on them, and changing them now would be a second design made after a stop."
+   },
+   {
+    "id": "P6",
+    "number": 6,
+    "ruling": "**P6. A failure under a1 is (z), with no second amendment.**\n- If the route read's table or run differs on either wiring, steps 1 and 2 are not run.\n- A route read that does not complete for another cause (a file not found, a crash) is no verdict: a planner says whether it is made again.\n- The planner's chance of (z) under a1: 1 in 25. The other chances stand as ruled at 19:13.\n- Why: one amendment of an identity is a correction; a second would be tuning."
+   },
+   {
+    "id": "P7",
+    "number": 7,
+    "ruling": "**P7. E205's gate, from E204's side.**\n- classes.json's `e205_gate` reads \"pending\", then \"not met\" with (z) or (c), or \"met under amendment a1\" with (a), (b) or a near-tie. `e205_gate_as_locked` reads \"not met\".\n- E204 does not say that \"met under amendment a1\" opens E205's step 2. That step is an olfsysm option, and Tom's yes was \"if its gate passes\"; as locked, this side did not pass.\n- Whether a letter under a1 counts is Tom's or Yang's. E205's steps 0 and 1 need nothing from this.\n- Why: a planner's amendment should not widen a conditional yes to an olfsysm change (docs/decisions.md, 2026-12-08 09:26 and 2026-12-22 18:12).",
+    "code": "8754ab5"
+   },
+   {
+    "id": "P8",
+    "number": 8,
+    "ruling": "**P8. The marking.**\n- Every letter reads \"(x) under amendment a1\", with \"as locked, Part I failed on arm T's record read and the entry ended at (z)\" beside. That holds in the Status, the index row, the note's title and In brief, its page, the Summary, the Calyx page, classes.json and chat.\n- The lock keeps every earlier entry byte for byte and gains `amendment_a1`: both verdicts, the sequence and what was in view. The 19:46 record is kept byte for byte as identity_as_locked.json.\n- a1 may say \"Part I passes under amendment a1\". It may not say that Part I passed as locked, or that arm T's record read returns E196's saved imposed read.\n- If Tom would rather the stop rule held, (z) is the entry's letter and the reads under a1 stand beside it as leads.\n- Why: the form of E196's and E200's amendments.",
+    "code": "8754ab5"
+   },
+   {
+    "id": "P9",
+    "number": 9,
+    "ruling": "**P9. Who decides.** a1 is a planner's amendment, as E192's, E196's and E200's were. docs/decisions.md holds nothing against one, and E204 needs no olfsysm change, no new data and no word to go on. Tom gets one line on it and one question, P7's.\n- Why: \"Tom's to open\" is not written of what his rulings already allow (2026-12-17 09:12); the olfsysm option is the one thing his rulings condition."
+   }
+  ]
+ }
 }
