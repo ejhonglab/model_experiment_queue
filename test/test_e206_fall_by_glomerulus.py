@@ -413,18 +413,50 @@ def test_the_profile_adds():
     assert not M.profile_adds(1.5, 1.8, [2.0] * 18 + [None, np.nan])['adds']
 
 
-def test_the_letter():
-    c = lambda p, a, t=False, w=False: dict(passes=p, adds=dict(adds=a), terminals=dict(passes=t, as_well=w))
-    assert M.step1_letter(False, True, {})['letter'] == 'z'
+def _c(p, a, t=False, w=False, beaten=19, place=2):
+    return dict(passes=p, adds=dict(adds=a, deals_beaten=beaten, place=place, under_one_size=a),
+                terminals=dict(passes=t, as_well=w, under_one_size=w, deals_under=3))
+
+
+def test_the_letter_by_antennal_lobe():
+    c = _c
+    z = M.step1_letter(False, True, {'fitted_rise_tau1': c(True, True)})
+    assert z['letter'] == 'z' and z['in_no_class'] == ['fitted_rise_tau1']
     assert M.step1_letter(True, False, {'fitted_rise_tau1': c(True, True)})['letter'] == 'd'
-    assert M.step1_letter(True, True, {'fitted_rise_tau1': c(False, True)})['letter'] == 'c'
-    b = M.step1_letter(True, True, {'fitted_rise_tau1': c(True, False), 'a3141_rise_tau1': c(False, True)})
-    assert b['letter'] == 'b' and b['passing'] == ['fitted_rise_tau1']
-    a = M.step1_letter(True, True, {'fitted_rise_tau1': c(True, False), 'a3141_rise_tau1': c(True, True)})
-    assert a['letter'] == 'a' and not a['at_fitted'] and a['where'] == 'at the cell at 3141 only'
-    a2 = M.step1_letter(True, True, {'fitted_build_tau3': c(True, True, True, True)})
-    assert a2['at_fitted'] and a2['e']['terminals_pass'] == ['fitted_build_tau3']
-    assert a2['e']['terminals_as_well'] == ['fitted_build_tau3']
+    none = M.step1_letter(True, True, {k: c(False, True) for k in M.cell_keys()})
+    assert none['letter'] == 'c' and none['lobes']['fitted']['reading'] is None and none['passing'] == []
+    assert not none['r25']['owed']
+    # a mixed lobe gives (b): one passing cell adds, one does not, at the fitted antennal lobe
+    mixed = M.step1_letter(True, True, {'fitted_rise_tau1': c(True, True), 'fitted_rise_tau3': c(True, False),
+                                        'a3141_rise_tau1': c(True, True), 'a3141_build_tau1': c(False, False)})
+    assert mixed['letter'] == 'b' and mixed['lobe'] == 'fitted' and mixed['where'] == 'at the fitted antennal lobe'
+    assert mixed['lobes']['fitted']['not_adding'] == ['fitted_rise_tau3'] and mixed['closes'] == M.CLOSES['b']
+    assert mixed['other_lobe'] == dict(lobe='a3141', reading='a')
+    assert [p['cell'] for p in mixed['passing']] == ['a3141_rise_tau1', 'fitted_rise_tau1', 'fitted_rise_tau3']
+    assert mixed['cells']['a3141_build_tau1']['adds'] is False and mixed['cells']['fitted_rise_tau1']['place'] == 2
+    assert mixed['r25']['owed'] and set(mixed['r25']['cells']) == {'a3141_rise_tau1', 'fitted_rise_tau1',
+                                                                   'fitted_rise_tau3'}
+    # (a) at the fitted antennal lobe where every passing cell there adds, whatever 3141 reads
+    a = M.step1_letter(True, True, {'fitted_build_tau3': c(True, True, True, True), 'fitted_rise_tau1': c(False, False),
+                                    'a3141_rise_tau1': c(True, False)})
+    assert a['letter'] == 'a' and a['at_fitted'] and a['where'] == 'at the fitted antennal lobe'
+    assert a['closes'] == M.CLOSES['a_fitted'] and a['other_lobe']['reading'] == 'b'
+    assert a['e']['terminals_pass'] == ['fitted_build_tau3'] and a['e']['terminals_as_well'] == ['fitted_build_tau3']
+    assert a['e']['terminals_deals_under']['fitted_build_tau3'] == 3
+    # no cell passes at the fitted antennal lobe: 3141 gives the letter
+    a3 = M.step1_letter(True, True, {'fitted_rise_tau1': c(False, True), 'a3141_rise_tau1': c(True, True)})
+    assert a3['letter'] == 'a' and not a3['at_fitted'] and a3['where'] == 'at 3141 only'
+    assert a3['closes'] == M.CLOSES['a_3141'] and a3['other_lobe']['reading'] is None
+    b3 = M.step1_letter(True, True, {'a3141_rise_tau1': c(True, True), 'a3141_rise_tau3': c(True, False)},
+                        dict(r11=dict(r_fit=0.8, r_held=0.35)))
+    assert b3['letter'] == 'b' and b3['lobe'] == 'a3141' and b3['where'] == 'at the cell at 3141'
+    assert b3['e']['r11'] == dict(r_fit=0.8, r_held=0.35)
+
+
+def test_r25_is_defined_and_not_coded():
+    with pytest.raises(NotImplementedError):
+        M.deals_on_four_tests()
+    assert 'R25' in M.deals_on_four_tests.__doc__ and 'R25' in M.definitions()['deals_on_tests']
 
 
 def test_cell_keys_profiles_and_deals(tmp_path):
@@ -477,19 +509,300 @@ def test_a_cell_classified_on_planted_readers(tmp_path):
     perms = M.cell_deals(keep)
     r = M.classify_sized_cell(read, dr.samples, cell, 'rise', 1.0, 4.0, {'A_to_B': 3.5, 'B_to_A': 4.5}, profs, perms,
                               keep, model_gl, _targets(), own, fw, halves, oh, log=lambda *a: None)
+    assert r['beta_rule'] == M.BETA_RULE == 'glomerulus_part'
     for name in M.PROFILES:
         p = r['profiles'][name]
         lo, hi = p['beta']['bounds']
         assert lo == -hi and lo <= p['beta']['beta'] <= hi and p['beta']['err'] <= p['beta']['err_at_0']
+        assert p['beta']['rule'] == 'glomerulus_part' and p['beta']['target'] == 'dendrites'
+        assert p['beta']['distance'] == p['beta']['err'] and p['beta']['distance'] <= p['beta']['distance_at_0']
+        assert {'r', 'r_at_0', 'n_pairs', 'n_glomeruli'} <= set(p['beta'])
         assert set(p['odors']) == {'A_to_B', 'B_to_A'} and set(p['passes']['parts']) == {'held', 'odors', 'boutons',
                                                                                           'dendrites'}
         assert p['sizes'][-1] == 4.0                                       # X, outside the 28, takes s
+        # R3: the fit half read at the solved beta, flagged against the flies' interval
+        assert 'kept' in p['fit'] and isinstance(p['kept_fit_outside'], bool) and p['kept_interval'] == [0.74, 0.85]
+        # R22: each odor way's change error on the held-out half's other odors
+        assert all(np.isfinite(v['err_other_half']) for v in p['odors'].values())
+        # R1 beside: the draft's rule at the all-odor sizing
+        bs = p['beside_change_error']
+        assert bs['rule'] == 'change_error' and bs['beta']['rule'] == 'change_error' and np.isfinite(bs['err_held'])
+    assert set(r['one_size_ways']) == {'A_to_B', 'B_to_A'}
+    assert r['one_size_ways']['A_to_B']['s'] == 3.5 and np.isfinite(r['one_size_ways']['B_to_A']['err_other_half'])
     assert len(r['deals']) == 20 and all(np.isfinite(x['err_held']) for x in r['deals'])
+    assert all({'distance', 'distance_at_0', 'r', 'r_at_0'} <= set(x) for x in r['deals'])
     assert r['adds']['n_deals'] == 20 and isinstance(r['passes'], bool) and 'as_well' in r['terminals']
-    # the held-out half read on its flies, each odor way on the other half's odors
+    assert r['adds']['place'] == 1 + sum(x['err_held'] <= r['profiles']['dendrites']['err_held'] for x in r['deals'])
+    t = r['terminals']
+    assert isinstance(t['under_one_size'], bool) and 0 <= t['deals_under'] <= 20 and t['n_deals'] == 20
+    assert t['deals_under'] == sum(t['err_held'] < x['err_held'] for x in r['deals'])
+    # the held-out half read on its flies, the fit half too (R3), each odor way on the other half's odors
     assert ('dendrites', tuple(halves['held']), None, True) in calls
+    assert ('terminals', tuple(halves['fit']), None, True) in calls
     assert any(c[0] == 'dendrites_A' and c[1] == tuple(halves['held']) and c[2] == tuple(oh['B']) for c in calls)
     assert any(c[0] == 'terminals_B' and c[2] == tuple(oh['A']) for c in calls)
+
+
+# ---------------------------------------------------------------------------
+# R1: the model's glomerulus part and its distance to a target, on planted readers whose glomerulus means are linear
+# in the sizes
+
+KAPPA = 0.5
+
+
+def _linear_reader(units, n_fly=4, base=None, seed=3):
+    """A planted reader: on every fly every unit reads every odor, at the same early value per odor (a balanced design,
+    so a glomerulus offset that sums to 0 over the units leaves the line as it is); the model's late value is
+    0.8 early - 0.5 + base_g - KAPPA (size_g - mean size), so that its glomerulus part is base - KAPPA x (sizes less
+    their mean), exactly linear in the sizes. Returns (fw, samples(sizes) on the model glomeruli `units` + ['X'])."""
+    rng = np.random.default_rng(seed)
+    units = list(units)
+    base = np.zeros(len(units)) if base is None else np.asarray(base, dtype=float)
+    fw, early = {}, {}
+    for f in range(n_fly):
+        e = np.tile(rng.gamma(2.0, 3.0, len(ODORS)), (len(units), 1))
+        name = f'd{f}/1'
+        early[name] = e
+        fw[name] = dict(units=units, odors=list(ODORS), early=e, late=0.8 * e - 0.5 + rng.normal(0, 1, e.shape),
+                        n_read=np.full(e.shape, 3), lab=e)
+
+    def samples(sizes):
+        s = np.asarray(sizes, dtype=float)[:len(units)]
+        off = base - KAPPA * (s - s.mean())
+        return {f: dict(early=e, late=0.8 * e - 0.5 + off[:, None], n=np.full(e.shape, 3), ui=list(range(len(units))),
+                        units=units) for f, e in early.items()}
+    return fw, samples
+
+
+def _centered(rng, n):
+    v = rng.uniform(-1.0, 1.0, n)
+    return v - v.mean()
+
+
+def test_model_rows_and_the_distance():
+    units = GL[:4]
+    fw, samples = _linear_reader(units, n_fly=2)
+    s = samples([1.0, 2.0, 3.0, 4.0, 9.0])
+    s['d0/1']['late'][1, 0] = np.nan
+    s['d0/1']['n'][2, :] = 0
+    rows = M.model_rows(s, fw, ['d0/1'])
+    assert list(rows.columns) == list(M.MODEL_ROW_COLUMNS) and len(rows) == 4 * 17 - 1 - 17
+    assert set(rows.unit) == {'G0', 'G1', 'G3'} and set(rows.fly) == {'d0/1'}
+    assert len(M.model_rows(s, fw, ['d0/1', 'd1/1'], odors=ODORS[:3])) == (3 * 3 - 1) + 4 * 3
+    assert len(M.model_rows(s, fw, ['d0/1'], odors=[])) == 0
+    # the part is the glomerulus means about the model's own line: -KAPPA (sizes less their mean)
+    allr = M.model_rows(samples([1.0, 2.0, 3.0, 4.0, 9.0]), fw, ['d0/1', 'd1/1'])
+    m = M.model_part(allr)
+    assert np.allclose(m.reindex(units).to_numpy(), -KAPPA * np.array([-1.5, -0.5, 0.5, 1.5]), atol=1e-9)
+    tgt = {'G0': 0.75, 'G1': 0.25, 'G2': -0.25, 'G3': -0.75}
+    d = M.part_distance(allr, tgt)
+    assert d['distance'] < 1e-9 and d['r'] == pytest.approx(1.0) and d['n_pairs'] == len(allr) and d['n_glomeruli'] == 4
+    d2 = M.part_distance(allr, {g: -v for g, v in tgt.items()})
+    assert d2['distance'] == pytest.approx(2 * np.sqrt(np.mean(np.array([0.75, 0.25, 0.25, 0.75]) ** 2)))
+    assert d2['r'] == pytest.approx(-1.0)
+    with pytest.raises(ValueError):
+        M.part_distance(allr, {'G0': 1.0})
+    assert np.isnan(M.part_distance(allr.iloc[:2], tgt)['distance'])
+
+
+def test_r1_returns_the_planted_beta():
+    rng = np.random.default_rng(11)
+    units = GL[:8]
+    model_gl = list(units) + ['X']
+    p = dict(zip(units, _centered(rng, len(units))))
+    base = _centered(rng, len(units))
+    fw, samples = _linear_reader(units, base=base)
+    flies = sorted(fw)
+    s = 4.0
+    bounds = M.beta_bounds(s, p)
+    for beta_true in (-1.3, 0.6, 2.0):
+        # the target: the model's own part at the planted beta (base - KAPPA beta p)
+        target = {g: base[i] - KAPPA * beta_true * p[g] for i, g in enumerate(units)}
+        r = M.solve_part_beta(lambda b: samples(M.sizes_vector(s, b, p, model_gl)), fw, flies, None, target, bounds)
+        tol = 2 * M.BETA_RTOL * (bounds[1] - bounds[0])
+        assert r['beta'] == pytest.approx(beta_true, abs=tol) and not r['at_bound'], beta_true
+        assert r['distance'] < 1e-2 and r['distance'] <= r['distance_at_0'] and r['rule'] == 'glomerulus_part'
+        assert r['r'] > 0.999 and r['n_glomeruli'] == len(units)
+        assert r['n_evals'] < 45                                          # about 31 port runs a solve
+    # on one odor half alone, the same
+    target = {g: base[i] - KAPPA * 1.1 * p[g] for i, g in enumerate(units)}
+    r = M.solve_part_beta(lambda b: samples(M.sizes_vector(s, b, p, model_gl)), fw, flies, ODORS[:8], target, bounds)
+    assert r['beta'] == pytest.approx(1.1, abs=2 * M.BETA_RTOL * (bounds[1] - bounds[0]))
+    assert r['n_pairs'] == len(flies) * len(units) * 8
+    # the draft's rule beside solves on the change error instead
+    c = M.solve_change_beta(lambda b: samples(M.sizes_vector(s, b, p, model_gl)), fw, flies, None, bounds)
+    assert c['rule'] == 'change_error' and c['bounds'] == list(bounds)
+
+
+def test_deals_and_the_terminals_profile_are_solved_against_their_targets():
+    """Deals against their dealt profile, the terminals' profile against the dendrites'; with the planted part
+    -KAPPA x (sizes less their mean), sizes s + beta x profile: a profile solved against itself gives beta -1/KAPPA, the
+    terminals' q against the dendrites' p gives -(1/KAPPA) <p, q> / <q, q>."""
+    rng = np.random.default_rng(12)
+    units = GL[:8]
+    model_gl = list(units) + ['X']
+    fw, samples = _linear_reader(units)
+    halves = dict(fit=sorted(fw)[:2], held=sorted(fw)[2:])
+    oh = E205.odor_halves(ODORS)
+    vec = {k: (_centered(rng, 8), _centered(rng, 8)) for k in ('all', 'A', 'B')}
+    profs = {k: dict(dendrites=dict(zip(units, d)), terminals=dict(zip(units, 0.3 * d + t)))
+             for k, (d, t) in vec.items()}
+    perms = M.cell_deals(units, n=4)
+    read = lambda tm, flies=None, odors=None, index=True: dict(kept=0.8, index=1.5)
+    cell = lambda tm: dict(dendrite_error=1.05, boutons={w: dict(ratio=0.9, index=0.9, status='read') for w in WIRINGS})
+    own = dict(boutons={w: dict(ratio=0.93, index=0.9, status='read') for w in WIRINGS}, dendrite_error=1.0)
+    out = M.classify_sized_cell(read, lambda tm: samples(tm.sizes), cell, 'rise', 1.0, 4.0,
+                                {'A_to_B': 3.5, 'B_to_A': 4.5}, profs, perms, units, model_gl, _targets(), own, fw,
+                                halves, oh, log=lambda *a: None)
+    d = out['profiles']['dendrites']
+    assert d['beta']['beta'] == pytest.approx(-1 / KAPPA, abs=0.02) and d['beta']['distance'] < 1e-2
+    for wk in ('A_to_B', 'B_to_A'):
+        assert d['odors'][wk]['beta']['beta'] == pytest.approx(-1 / KAPPA, abs=0.02), wk
+    pv, qv = (np.array([profs['all'][n][g] for g in units]) for n in ('dendrites', 'terminals'))
+    want = -(1 / KAPPA) * (pv @ qv) / (qv @ qv)
+    t = out['profiles']['terminals']
+    assert t['beta']['target'] == 'dendrites' and t['beta']['beta'] == pytest.approx(want, abs=0.02)
+    assert abs(want - (-1 / KAPPA)) > 0.1                                # not the beta of its own profile
+    for wk, (x, _) in (('A_to_B', ('A', 'B')), ('B_to_A', ('B', 'A'))):
+        pa, qa = (np.array([profs[x][n][g] for g in units]) for n in ('dendrites', 'terminals'))
+        assert t['odors'][wk]['beta']['beta'] == pytest.approx(-(1 / KAPPA) * (pa @ qa) / (qa @ qa), abs=0.02)
+    # every deal against its own dealt profile: -1/KAPPA, where against the undealt profile it would be another
+    undealt = []
+    for x, perm in zip(out['deals'], perms):
+        dp = np.array([pv[i] for i in perm])
+        assert x['beta'] == pytest.approx(-1 / KAPPA, abs=0.02) and x['distance'] < 1e-2
+        undealt.append(-(1 / KAPPA) * (pv @ dp) / (dp @ dp))
+    assert max(abs(u + 1 / KAPPA) for u in undealt) > 0.5
+
+
+def test_r1s_table_and_r11s_two_r_from_the_recordings(tmp_path):
+    d, o, _, _ = _pairs(tmp_path, prof_sd=1.5)
+    fh, oh = M.fly_halves_of(d), E205.odor_halves(ODORS)
+    t = M.r1_table(d, fh, oh, GL)
+    assert list(t) == list(M.R1_TABLE_WAYS)
+    w = M.ways_read(d, fh, oh, GL, 0, n_deals=50)
+    # at coefficient 1 the table is step 0's reading
+    assert t['fit_to_held']['lower_pct_at_1'] == pytest.approx(w['ways']['fit_to_held']['lower_pct'], abs=1e-12)
+    assert t['fit_A_to_held_B']['lower_pct_at_1'] == pytest.approx(w['beside']['fit_A_to_held_B']['lower_pct'],
+                                                                   abs=1e-12)
+    # solved in sample the shrunk profile takes a coefficient over 1 (the shrinkage undone)
+    assert all(v['coefficient'] > 1.0 for v in t.values())
+    fit = d.fly.isin(fh['fit'])
+    tr, te = d[fit], d[~fit]
+    R = M.fit_rule(tr)
+    pv = M.profile(tr, GL).to_numpy()
+    gi = M._unit_index(tr, GL)
+    c = np.linalg.lstsq(pv[gi][:, None], M.residuals(tr, R), rcond=None)[0][0]
+    assert t['fit_to_held']['coefficient'] == pytest.approx(c, rel=1e-10)
+    r = M.terminals_against_halves(d, o, fh, GL)
+    a = M.stage_agreement(d, o, GL, 5, np.random.default_rng(0))
+    assert r['r_all'] == pytest.approx(a['r_profiles'], abs=1e-12)
+    po = M.profile(o, GL).to_numpy()
+    assert r['r_fit'] == pytest.approx(np.corrcoef(po, M.profile(d[fit], GL).to_numpy())[0, 1])
+    assert r['r_held'] == pytest.approx(np.corrcoef(po, M.profile(d[~fit], GL).to_numpy())[0, 1])
+
+
+def test_the_lock_profiles_and_step_1s_checks_on_them(tmp_path):
+    d, o, _, _ = _pairs(tmp_path)
+    fh, oh = M.fly_halves_of(d), E205.odor_halves(ODORS)
+    sizes = {'fitted_rise_tau1': dict(s=2.0, ways={'A_to_B': 1.5, 'B_to_A': 2.5})}
+    blk = M.lock_profiles(d, o, fh, oh, GL, sizes)
+    pr = M.cell_profiles(d, o, fh['fit'], oh, GL)
+    assert blk['cell_profiles'] == M._json_round(pr) and set(blk['cell_profiles']) == {'all', 'A', 'B'}
+    assert blk['max_abs']['all']['dendrites'] == max(abs(v) for v in pr['all']['dendrites'].values())
+    b = blk['bounds']['fitted_rise_tau1']
+    assert b['all']['terminals'] == list(M.beta_bounds(2.0, pr['all']['terminals']))
+    assert b['A']['dendrites'] == list(M.beta_bounds(1.5, pr['A']['dendrites']))
+    assert b['B']['dendrites'] == list(M.beta_bounds(2.5, pr['B']['dendrites']))
+    lock = dict(profiles=blk, e205_sizes=M._json_round(sizes))
+    assert M.check_lock_profiles(lock, pr, fh, oh) == blk['cell_profiles']
+    M.check_lock_bounds(lock, 'fitted_rise_tau1', sizes['fitted_rise_tau1'], blk['cell_profiles'])
+    bad = json.loads(json.dumps(pr))
+    bad['A']['terminals']['G3'] += 1e-15
+    with pytest.raises(RuntimeError, match='R23'):
+        M.check_lock_profiles(lock, bad, fh, oh)
+    with pytest.raises(RuntimeError, match='halves'):
+        M.check_lock_profiles(lock, pr, dict(fit=fh['held'], held=fh['fit']), oh)
+    with pytest.raises(RuntimeError, match='odor halves'):
+        M.check_lock_profiles(lock, pr, fh, dict(A=oh['B'], B=oh['A']))
+    with pytest.raises(RuntimeError, match='no profiles'):
+        M.check_lock_profiles({}, pr, fh, oh)
+    with pytest.raises(RuntimeError, match='sizes'):
+        M.check_lock_bounds(lock, 'fitted_rise_tau1', dict(s=2.0, ways={'A_to_B': 1.5, 'B_to_A': 2.6}),
+                            blk['cell_profiles'])
+
+
+# ---------------------------------------------------------------------------
+# the rulings
+
+def _note(rulings):
+    body = '\n\n'.join(r['ruling'] for r in rulings)
+    return f'# E206\n\n## In brief\n\n- x\n\n## The rulings\n\n{body}\n\n---\n\n# report\n\nR1. **not this**\n'
+
+
+def _planted_rulings():
+    out = []
+    kinds = {1: 'replaced', 20: 'replaced', 3: 'with an addition', 11: 'with x', 15: 'with y', 21: 'with z',
+             22: 'with w'}
+    for n, rid in enumerate(M.RULING_IDS, start=1):
+        if n > len(M.OPEN_POINTS):
+            text = f'R{n}. **New: {rid}.** Text.\n   - **Why:** a line.\n\n     | a | b |\n     |---|---|'
+        elif kinds.get(n) == 'replaced':
+            text = f'R{n}. **{rid}: replaced.** Text.\n   - a bullet'
+        elif n in kinds:
+            text = f'R{n}. **{rid}: (a) stands, {kinds[n]}.** Text.'
+        else:
+            text = f'R{n}. **{rid}: (a) stands.** Why: as written.'
+        out.append(dict(ruling=text))
+    return out
+
+
+def test_the_rulings_from_a_planted_note(tmp_path, monkeypatch):
+    note = _note(_planted_rulings())
+    rs = M.rulings_from_note(note)
+    assert [r['number'] for r in rs] == list(range(1, 26)) and [r['id'] for r in rs] == list(M.RULING_IDS)
+    assert {k: sum(r['kind'] == k for r in rs) for k in M.RULING_KIND_COUNTS} == M.RULING_KIND_COUNTS
+    assert rs[22]['ruling'].endswith('|---|---|') and rs[0]['ruling'] == 'R1. **beta_rule: replaced.** Text.\n   - a bullet'
+    with pytest.raises(ValueError):
+        M.rulings_from_note(note.replace('R2. **beta_bounds', 'R2. **beta_rule'))
+    with pytest.raises(ValueError):
+        M.rulings_from_note(note.replace('## The rulings', '## Rulings'))
+    # read_rulings on a planted file against the planted note
+    p, notep = tmp_path / 'rulings.json', tmp_path / 'note.md'
+    notep.write_text(note)
+    monkeypatch.setattr(M, 'RULINGS_NOTE_SHA256', M._P()._sha256_file(notep))
+    head = M._last_commit_of(M.H.HERE)
+    rec = dict(planner=M.RULINGS_PLANNER, provenance=M.RULINGS_PROVENANCE,
+               note=dict(path=M.RULINGS_NOTE, sha256=M._P()._sha256_file(notep)),
+               rulings=[dict(r, code=None if r['kind'] == M.K_STANDS else head) for r in rs])
+    p.write_text(json.dumps(rec))
+    assert len(M.read_rulings(p, notep)['rulings']) == 25
+    for change, why in ((lambda q: q['rulings'][0].update(code=None), 'naming its commit'),
+                        (lambda q: q['rulings'][0].update(code='0' * 40), 'does not contain'),
+                        (lambda q: q['rulings'][1].update(ruling=q['rulings'][1]['ruling'] + ' x'), 'verbatim'),
+                        (lambda q: q['rulings'].pop(), 'R1 to R25'),
+                        (lambda q: q['rulings'][4].update(kind=M.K_NEW), 'kinds'),
+                        (lambda q: q.update(provenance='x'), 'provenance'),
+                        (lambda q: q['note'].update(sha256='0' * 64), 'sha256')):
+        q = json.loads(json.dumps(rec))
+        change(q)
+        p.write_text(json.dumps(q))
+        with pytest.raises(RuntimeError, match=why):
+            M.read_rulings(p, notep)
+    with pytest.raises(RuntimeError, match='missing'):
+        M.read_rulings(tmp_path / 'none.json')
+
+
+def test_the_committed_rulings():
+    if not M.RULINGS_COPY.exists():
+        pytest.skip('experiments/E206_rulings.json not written yet')
+    r = M.read_rulings(check_note=False)
+    by = {x['id']: x for x in r['rulings']}
+    assert by['beta_rule']['ruling'].startswith('R1. **beta_rule: replaced.**')
+    assert by['letter_b_a']['kind'] == M.K_REPLACED and by['deals_on_tests']['kind'] == M.K_NEW
+    assert by['profiles_in_lock']['ruling'].startswith('R23. **New: the profiles are numbers in the final lock.**')
+    assert r['provenance'] == '(ruled by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 22:36)'
+    assert set(M.RULING_CHOICES) and all(isinstance(v, str) and v for v in M.RULING_CHOICES.values())
 
 
 # ---------------------------------------------------------------------------
@@ -536,6 +849,89 @@ def test_the_draft_lock_and_its_refusals(tmp_path, monkeypatch):
     M.LOCK_COPY.write_text(json.dumps(dict(lock, status='final')))
     with pytest.raises(RuntimeError):
         M.part_lock(log=lambda *a: None)
+    # R23: the draft holds the profiles, R1's table and R11's two r from the recordings
+    assert set(lock['profiles']['cell_profiles']) == {'all', 'A', 'B'} and set(lock['r1_table']) == set(
+        M.R1_TABLE_WAYS)
+    assert set(lock['profiles']['bounds']) == set(M.cell_keys()) and 'r_fit' in lock['r11']
+    assert lock['rulings'] == {} and lock['ruling_choices'] == M.RULING_CHOICES and 'R23 to R25 not given' in why
+
+
+def _final_setup(tmp_path, monkeypatch):
+    """A committed draft on planted tables, with step 0's identities planted as holding, planted rulings at HEAD and
+    a clean checkout planted."""
+    from kcq import stage_readings as R
+    p, _, _ = _tables(tmp_path)
+    _small(monkeypatch)
+    out = tmp_path / 'out'
+    for k, v in (('windows', p), ('results', out)):
+        monkeypatch.setitem(M.DIRS, k, v)
+    monkeypatch.setattr(M, 'WINDOW_TABLES_SHA256', M._P()._sha256_file(p))
+    monkeypatch.setattr(M, 'shared28', lambda: list(GL))
+    monkeypatch.setattr(M, 'LOCK_COPY', tmp_path / 'E206_lock.json')
+    monkeypatch.setattr(M, 'rests_on', lambda: {'window_tables': p})
+    cellrec = dict(result=dict(sized=dict(sub=1.0), odors={'A_to_B': dict(sizes=dict(sub=1.1)),
+                                                           'B_to_A': dict(sizes=dict(sub=0.9))}))
+    monkeypatch.setattr(M, 'e205_cell', lambda key: cellrec)
+    M.part_step0(log=lambda *a: None, identities=False)
+    s0 = json.loads((out / M.STEP0_NAME).read_text())
+    s0['identities'] = dict(reader=dict(holds=True), cell=dict(holds=True), holds=True)
+    (out / M.STEP0_NAME).write_text(json.dumps(s0))
+    M.part_lock(log=lambda *a: None)
+    monkeypatch.setattr(R, '_committed', lambda path: True)
+    monkeypatch.setattr(M, '_last_commit_of', lambda path: 'd' * 40)
+    clean = dict(M._P()._commits(), queue_dirty=False)
+    monkeypatch.setattr(M._P(), '_commits', lambda: dict(clean))
+    note = _note(_planted_rulings())
+    notep = tmp_path / 'note.md'
+    notep.write_text(note)
+    monkeypatch.setattr(M, 'RULINGS_NOTE_SHA256', M._P()._sha256_file(notep))
+    import subprocess
+    head = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=M.H.HERE, capture_output=True, text=True).stdout.strip()
+    rs = M.rulings_from_note(note)
+    rul = dict(planner=M.RULINGS_PLANNER, provenance=M.RULINGS_PROVENANCE,
+               note=dict(path=M.RULINGS_NOTE, sha256=M.RULINGS_NOTE_SHA256),
+               rulings=[dict(r, code=None if r['kind'] == M.K_STANDS else head) for r in rs])
+    rp = tmp_path / 'E206_rulings.json'
+    rp.write_text(json.dumps(rul))
+    monkeypatch.setattr(M, 'RULINGS_COPY', rp)
+    monkeypatch.setattr(M, 'rulings_note_path', lambda: notep)
+    return out
+
+
+def test_the_final_lock_from_the_committed_draft(tmp_path, monkeypatch):
+    out = _final_setup(tmp_path, monkeypatch)
+    draft = json.loads(M.LOCK_COPY.read_text())
+    rec = M.part_lock(log=lambda *a: None, final=True)
+    assert M.LOCK_COPY.read_bytes() == (out / M.LOCK_NAME).read_bytes()
+    lock = json.loads(M.LOCK_COPY.read_text())
+    assert lock['status'] == 'final' and lock['sha256'] == rec['sha256'] == M._P()._lock_sha(lock)
+    assert set(lock['rulings']) == set(M.RULING_IDS) and lock['rulings']['beta_rule']['number'] == 1
+    assert lock['draft']['sha256'] == draft['sha256'] and lock['draft']['commit'] == 'd' * 40
+    assert lock['step0'] == draft['step0'] and lock['commits']['queue_dirty'] is False
+    assert lock['rulings_file']['sha256'] == M._P()._sha256_file(M.RULINGS_COPY)
+    assert M.final_not_ready(lock) == []
+    assert M.require_lock_final()['sha256'] == lock['sha256']
+    # the final lock is not rewritten
+    with pytest.raises(RuntimeError, match='final'):
+        M.part_lock(log=lambda *a: None, final=True)
+    with pytest.raises(RuntimeError, match='final'):
+        M.part_lock(log=lambda *a: None)
+
+
+def test_the_final_lock_is_refused_when_step0_changed_or_the_checkout_is_dirty(tmp_path, monkeypatch):
+    out = _final_setup(tmp_path, monkeypatch)
+    s0 = json.loads((out / M.STEP0_NAME).read_text())
+    saved = json.dumps(s0)
+    s0['stages'][M.STAGE]['share'] += 1e-9
+    (out / M.STEP0_NAME).write_text(json.dumps(s0))
+    with pytest.raises(RuntimeError, match='changed since the draft'):
+        M.part_lock(log=lambda *a: None, final=True)
+    (out / M.STEP0_NAME).write_text(saved)
+    dirty = dict(M._P()._commits(), queue_dirty=True)
+    monkeypatch.setattr(M._P(), '_commits', lambda: dict(dirty))
+    with pytest.raises(PermissionError, match='not clean'):
+        M.part_lock(log=lambda *a: None, final=True)
+    assert json.loads(M.LOCK_COPY.read_text())['status'] == 'draft'
 
 
 def test_require_lock_final_without_a_lock(tmp_path, monkeypatch):
@@ -565,6 +961,17 @@ def test_the_definitions_are_the_entrys():
     d = M.definitions()
     assert d['returns']['n_deals'] == 2000 and d['cells']['keys'] == M.cell_keys()
     assert len(M.WAYS) == 4 and len(M.WAYS_BESIDE) == 4
+    # as ruled: R1's rule, R15's words, R24's compute, the 25 rulings' ids
+    assert M.BETA_RULE == 'glomerulus_part' and M.BETA_RULE_BESIDE == 'change_error' and M.BETA_BOUND == 2.0
+    assert 'of record' not in d['controls']['planted']['scales'].replace('neither alone is of record', '')
+    assert '96 to 99.5 %' in d['controls']['planted']['words']
+    assert M.COMPUTE['step1_port_runs_per_cell'] == 880 and 'at most 4' not in M.COMPUTE['step1_processes']
+    assert M.COMPUTE['step1_start_gap_min'] == 3 and M.COMPUTE['step1_start_min_available_gb'] == 55
+    assert M.COMPUTE['keep_available_gb'] == 30 and '3 min' in M.COMPUTE['step1_processes']
+    assert len(M.RULING_IDS) == 25 and M.RULING_IDS[:22] == tuple(p['id'] for p in M.OPEN_POINTS)
+    assert M.RULING_IDS[19] == 'letter_b_a' and M.RULING_IDS[22:] == M.NEW_RULINGS
+    assert M.RULINGS_PROVENANCE == '(ruled by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 22:36)'
+    assert M.RULINGS_NOTE_SHA256 == '7f75c76c61e4caf781195bb04f7716823e6f30f000444777d61a865e60d789d6'
 
 
 def test_the_kernel_guard_refuses_avx512(tmp_path, monkeypatch):

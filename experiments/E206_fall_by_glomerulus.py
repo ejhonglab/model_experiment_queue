@@ -25,18 +25,29 @@ Steps (the entry's Design):
    equal sizes through `sized_traces`, this script's wrapper of E205's `pn_layer_term`, returns E205's saved one-size
    cell fitted_rise_tau1 exactly, under E205's kernel rule). Stop rules (`step0_letter`): an identity fails, (z); the
    part does not return at the dendrites in all four ways, (d).
-1. (`part_step1`, refused until the lock is final; written and tested on planted readers, not run) the eight cells
-   (`cell_keys`: E205's subtractions 'rise' and 'build' at 1 s and 3 s, at the fitted antennal lobe and the cell at
-   3141), each first checked against E205's saved one-size cell (`cell_identity`); per glomerulus g the size
-   s + beta x profile_g, not under 0 (`sizes_vector`), s E205's saved size, beta solved on the training pairs by the
-   draft rule (`solve_beta`, `beta_bounds`; an open point); the dendrites' profile (of record), the terminals' (beside)
-   and 20 deals, each with its own beta; "a cell passes" by E205's four tests (`classify_sized_cell`); "the profile
-   adds" (`profile_adds`); the letter (`step1_letter`): the first of (z), (d), (c), (b), (a), with (e) beside.
+1. (`part_step1`, refused until the lock is final) the eight cells (`cell_keys`: E205's subtractions 'rise' and
+   'build' at 1 s and 3 s, at the fitted antennal lobe and the cell at 3141), each first checked against E205's saved
+   one-size cell (`cell_identity`); per glomerulus g the size s + beta x profile_g, not under 0 (`sizes_vector`), s
+   E205's saved size, beta solved on the training pairs by R1's rule (`solve_part_beta`: the model's glomerulus part
+   nearest the target, `model_part`, `part_distance`; within `beta_bounds`); the dendrites' profile (of record), the
+   terminals' (beside, solved against the dendrites' profile) and 20 deals (each solved against its dealt profile);
+   the profiles are the final lock's (R23, `check_lock_profiles`); "a cell passes" by E205's four tests
+   (`classify_sized_cell`); "the profile adds" (`profile_adds`); the letter by antennal lobe (`step1_letter`, R20): the
+   first of (z), (d), (c), (b), (a), with (e) beside.
+
+The rulings (a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 22:36; the shared directory's
+notes/E206_rulings.md, R1 to R25 verbatim in experiments/E206_rulings.json, `read_rulings`) are coded here. Where a
+ruling left a choice, the reading that keeps step 0's numbers unchanged was taken (`RULING_CHOICES`): no function
+step 0 calls is changed, and every new reading of the recordings (R1's table, R11's two r, R23's profiles) is made by
+new functions at the lock (`recordings_for_lock`). R25 is defined and coded only as a stub (`deals_on_four_tests`),
+asked only if a cell passes.
 
 Parts (CLI `--part`): step0 (results/E206_fall_by_glomerulus/step0.json, step0_glomeruli.csv); lock (the draft lock
 with step 0's record and every open point: experiments/E206_lock.json and results/E206_fall_by_glomerulus/
-lock_draft.json, the same bytes); step1 (refused on a draft). Every part runs under E205's kernel rule (numpy's X86_V3
-kernels; `require_kernels`).
+lock_draft.json, the same bytes; with `--final` the final lock from the committed draft and experiments/
+E206_rulings.json, to experiments/E206_lock.json and results/E206_fall_by_glomerulus/lock.json, the same bytes, at a
+clean checkout); step1 (refused on a draft; `--cell` one cell a process, R24); step1_letter (once every cell is
+written). Every part runs under E205's kernel rule (numpy's X86_V3 kernels; `require_kernels`).
 
 Holds (CLAUDE.md, the entry): no mushroom-body run and no olfsysm change; no input factor and no search (two numbers
 per cell, s from E205 and beta solved on the recorded dendrites and a measured profile); the window tables as E196
@@ -47,6 +58,14 @@ Usage (from the repository root, with -m):
     NPY_DISABLE_CPU_FEATURES='X86_V4 AVX512_ICL' OMP_NUM_THREADS=16 OMP_THREAD_LIMIT=16 nice -n 10 \\
         ./venv/bin/python -u -m experiments.E206_fall_by_glomerulus --part step0
     NPY_DISABLE_CPU_FEATURES='X86_V4 AVX512_ICL' ./venv/bin/python -u -m experiments.E206_fall_by_glomerulus --part lock
+    NPY_DISABLE_CPU_FEATURES='X86_V4 AVX512_ICL' ./venv/bin/python -u -m experiments.E206_fall_by_glomerulus \\
+        --part lock --final      # at a clean, pushed commit; then commit experiments/E206_lock.json
+    # step 1, one process a cell, one thread each (R24), each started 3 min or more after the one before:
+    NPY_DISABLE_CPU_FEATURES='X86_V4 AVX512_ICL' OMP_NUM_THREADS=1 OMP_THREAD_LIMIT=1 OPENBLAS_NUM_THREADS=1 \\
+        MKL_NUM_THREADS=1 nice -n 10 ./venv/bin/python -u -m experiments.E206_fall_by_glomerulus --part step1 \\
+        --cell fitted_rise_tau1
+    NPY_DISABLE_CPU_FEATURES='X86_V4 AVX512_ICL' ./venv/bin/python -u -m experiments.E206_fall_by_glomerulus \\
+        --part step1_letter
 """
 from __future__ import annotations
 
@@ -76,6 +95,10 @@ CANONICAL_NAME = "the PN dendrites' fall over the pulse by glomerulus, and a ter
 ENTRY = ("experiment_priorities.md item E206 (planned by " + PLANNER + "; moved in and claimed by hal 2026-12-22 "
          "22:03 under the idle-host rule; notes/idle_host_planner_after_E204_E205.md, section 2)")
 SPEC_NOTE = 'notes/idle_host_planner_after_E204_E205.md'
+RULINGS_NOTE = 'notes/E206_rulings.md'
+RULINGS_NOTE_SHA256 = '7f75c76c61e4caf781195bb04f7716823e6f30f000444777d61a865e60d789d6'   # saved 22:54
+RULINGS_PLANNER = 'a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 22:36'
+RULINGS_COPY = H.HERE / 'experiments' / 'E206_rulings.json'
 PANEL = 'megamat'
 IMPLEMENTED = True
 E205_NAME = E205.EXPERIMENT
@@ -123,9 +146,12 @@ IDENTITY_CELL = 'fitted_rise_tau1'   # step 0's one saved cell (E205's nearest t
 N_CELL_DEALS = 20                    # step 1: 20 permutations of the dendrites' profile, each with its own beta
 MIN_DEALS_BEATEN = 19                # "the profile adds": under 19 or more of the 20 deals'
 PROFILES: Tuple[str, ...] = ('dendrites', 'terminals')   # of record, beside
-# the beta rule (OPEN_POINTS 'beta_rule', 'beta_bounds'; draft): least change error on the training pairs within
-# [-B, B], B = BETA_BOUND x s / max |profile|; a grid of BETA_GRID_N values, then golden section to BETA_RTOL of 2B
-BETA_RULE = 'change_error'
+# the beta rule (R1, replacing the draft's; R2 the bounds as drafted): the beta within [-B, B], B = BETA_BOUND x s /
+# max |profile|, at which the model's glomerulus part on the training pairs comes nearest the target; a grid of
+# BETA_GRID_N values, then golden section to BETA_RTOL of 2B. The draft's rule (least change error on the training
+# pairs) is read beside at the all-odor sizing (BETA_RULE_BESIDE)
+BETA_RULE = 'glomerulus_part'
+BETA_RULE_BESIDE = 'change_error'
 BETA_BOUND = 2.0
 BETA_GRID_N = 21
 BETA_RTOL = 1e-3
@@ -137,8 +163,10 @@ OUTCOMES: Dict[str, str] = {
     'z': 'An identity fails.',
     'd': 'The glomerulus part does not return in the flies.',
     'c': "No cell with the dendrites' profile passes.",
-    'b': 'A cell passes and its profile does not add beyond its deals.',
-    'a': 'A cell passes and its profile adds.',
+    'b': ('A cell passes and its profile does not add beyond its deals (R20, by antennal lobe: at the antennal lobe '
+          'that gives the letter one or more cells pass and the profile does not add at one of them).'),
+    'a': ('A cell passes and its profile adds (R20, by antennal lobe: at the antennal lobe that gives the letter one '
+          'or more cells pass and the profile adds at every passing cell).'),
     'e': ("Beside: how much of the dendrites' glomerulus part the ORN terminals show, and whether their profile does "
           "as well as the dendrites' own."),
 }
@@ -151,6 +179,17 @@ CHANCES_MORE: Dict[str, str] = {
     'pass': '1 in 10 that a cell passes with its profile, 1 in 15 at the fitted antennal lobe',
     'megamat': "1 in 60 that megamat's stage error at the flies' pulses would then fall beyond 0.063 in a later read; "
                'none at the half-second pulse',
+}
+# the rulings planner's chances with step 0 in (notes/E206_rulings.md, the full report's section 3; estimates)
+CHANCES_RULED: Dict[str, str] = {
+    'z': '1 in 50', 'd': 'settled: it returns', 'c': 'about 14 in 15', 'b': 'about 1 in 70', 'a': 'about 1 in 33',
+    'a_fitted': 'about 1 in 60', 'pass': 'about 1 in 25',
+    'adds_half_or_more': "the dendrites' profile adds on the held-out change error at half or more of the eight cells, "
+                         'about 3 in 5',
+    'e_as_well': "the terminals' profile does as well as the dendrites' own at half or more of the cells, about 1 in "
+                 "8; under the one-size cell's, about 1 in 3",
+    'megamat': "megamat's stage error beyond 0.063 at the flies' pulses in a later read, about 1 in 350; none at the "
+               'half-second pulse',
 }
 CLOSES: Dict[str, str] = {
     'd_or_c': ("No term on the model's PN stage makes the dendrites' fall, with one size or with sizes per glomerulus. "
@@ -169,12 +208,22 @@ DESIGN: Tuple[dict, ...] = (
                       'deals', mb_reads=0),
 )
 # compute, as measured on hal (2026-12-22): building E205's stage takes about 135 s and peaks at about 21.6 GB of
-# resident memory per process (the entry's 2.6 GB is not hal's); a port run takes 0.43 s; step 0's identity cell
-# about 113 s in all; step 1 about 800 port runs a cell
-COMPUTE: Dict[str, object] = dict(stage_build_s=135, stage_peak_rss_gb=21.6, port_run_s=0.43, identity_cell_s=113,
-                                  step1_port_runs_per_cell=800,
-                                  step1_processes='one process a cell (--cell), at most 4 at once on hal while '
-                                                  'about 30 GB must stay available')
+# resident memory per process; a port run takes 0.43 s; step 0's identity cell about 113 s in all; step 1 about 880
+# port runs a cell. Step 1's processes as R24 rules them (replacing the draft's cap of 4)
+COMPUTE: Dict[str, object] = dict(
+    stage_build_s=135, stage_peak_rss_gb=21.6, port_run_s=0.43, identity_cell_s=113, step1_port_runs_per_cell=880,
+    step1_start_gap_min=3, step1_start_min_available_gb=55, keep_available_gb=30,
+    step1_processes=("R24: one process a cell (--cell), one thread each, as E205's step 1 ran on viki, under nice, "
+                     "python -u and the X86_V3 kernels. A cell starts 3 min or more after the one before (a stage "
+                     'build takes about 135 s), and only with 55 GB or more available on hal: the 30 GB kept, plus '
+                     "one build's peak of about 21.6 GB. hal reads the first cell's resident memory once its build has "
+                     'ended; the count at once is the largest whose steady memory together, plus one build\'s peak, '
+                     "leaves 30 GB available (at viki's 2.6 GB all eight; at 21.6 GB steady the draft's 4). If "
+                     'available memory falls under 30 GB, the youngest processes are stopped first and started again '
+                     'later; a cell writes its record only at its end, so a stopped cell leaves nothing read.'),
+    entry_compute_line=("R24: \"under an hour, no lane\" holds: about 880 port runs a cell, 10 to 20 min a process, "
+                        "about 40 min in all. \"About 2.6 GB a process\" holds as the steady value on viki only; a "
+                        'build peaks at about 21.6 GB on hal.'))
 HOLDS: Tuple[str, ...] = (
     'no mushroom-body run and no olfsysm change: the PN stage alone in E205\'s numpy port',
     'no input factor and no search: two numbers per cell (s, E205\'s size; beta, solved on the training pairs) and a '
@@ -1045,16 +1094,95 @@ def solve_beta(err: Callable[[float], float], bounds: Tuple[float, float], n_gri
                 grid=[[float(b), float(v)] for b, v in zip(grid, vals)], bounds=[lo, hi])
 
 
+MODEL_ROW_COLUMNS: Tuple[str, ...] = ('fly', 'unit', 'odor', 'early', 'late')
+
+
+def model_rows(samples: Mapping[str, Mapping], fw: Mapping[str, Mapping], flies: Sequence[str],
+               odors: Optional[Sequence[str]] = None) -> pd.DataFrame:
+    """The model's noise-free samples (R4: E205's `model_samples` through the cell's own curve, noise units) on the
+    read pairs of `flies` (n_read > 0; the odors `odors`, default every odor) as long rows, one per pair: fly, unit,
+    odor, early, late. A pair whose samples are not finite is left out (as `change_error` leaves it out)."""
+    keep = None if odors is None else set(map(str, odors))
+    rows = []
+    for f in flies:
+        s, x = samples[f], fw[f]
+        e, l_ = np.asarray(s['early'], dtype=float), np.asarray(s['late'], dtype=float)
+        ok = (np.asarray(s['n']) > 0) & np.isfinite(e) & np.isfinite(l_)
+        if keep is not None:
+            ok &= np.array([str(o) in keep for o in x['odors']])[None, :]
+        ui, oi = np.nonzero(ok)
+        if len(ui):
+            rows.append(pd.DataFrame(dict(fly=str(f), unit=[str(s['units'][i]) for i in ui],
+                                          odor=[str(x['odors'][j]) for j in oi], early=e[ui, oi], late=l_[ui, oi])))
+    if not rows:
+        return pd.DataFrame({c: pd.Series(dtype=float if c in ('early', 'late') else str) for c in MODEL_ROW_COLUMNS})
+    return pd.concat(rows, ignore_index=True)
+
+
+def model_part(rows: pd.DataFrame) -> pd.Series:
+    """R1's model's glomerulus part on its training pairs (`model_rows`): late on early by the model's own line (least
+    squares on those rows, `fit_rule`), each glomerulus's mean residual, not shrunk (`mean_residuals`)."""
+    return mean_residuals(rows)
+
+
+def part_distance(rows: pd.DataFrame, target: Mapping[str, float]) -> dict:
+    """R1's distance of the model's glomerulus part (`model_part` of `rows`) to `target` (glomerulus -> value): the
+    RMS, over the rows (the training pairs), of the model's glomerulus mean less the target at each pair's glomerulus.
+    Beside it r, Pearson's over the glomeruli the rows hold, of the model's means against the target there
+    (RULING_CHOICES 'r1_r'; NaN with fewer than 3 glomeruli or no spread). NaN distance with fewer than 3 rows."""
+    n = int(len(rows))
+    if n < 3:
+        return dict(distance=np.nan, r=np.nan, n_pairs=n, n_glomeruli=0)
+    m = model_part(rows)
+    t = pd.Series({str(k): float(v) for k, v in dict(target).items()}, dtype=float)
+    u = rows['unit'].astype(str).to_numpy()
+    missing = sorted(set(u) - set(t.index))
+    if missing:
+        raise ValueError(f'units without a target: {missing[:5]}')
+    d = m.reindex(u).to_numpy(dtype=float) - t.reindex(u).to_numpy(dtype=float)
+    mv, tv = m.to_numpy(dtype=float), t.reindex(m.index).to_numpy(dtype=float)
+    r = float(np.corrcoef(mv, tv)[0, 1]) if len(mv) > 2 and np.std(mv) > 0 and np.std(tv) > 0 else np.nan
+    return dict(distance=rms(d), r=r, n_pairs=n, n_glomeruli=int(len(m)))
+
+
+def solve_part_beta(samples_at: Callable[[float], Mapping[str, Mapping]], fw: Mapping[str, Mapping],
+                    flies: Sequence[str], odors: Optional[Sequence[str]], target: Mapping[str, float],
+                    bounds: Tuple[float, float]) -> dict:
+    """R1's beta: the value in `bounds` at which the model's glomerulus part on the training pairs (`model_rows` of
+    `flies` on `odors`) comes nearest `target` (`part_distance`), by `solve_beta` unchanged (its grid, golden section
+    and ties); saved with it the distance and r at beta 0 and at the solved beta. `samples_at(beta)` the model's
+    noise-free samples with the sizes at beta."""
+    def part(b: float) -> dict:
+        return part_distance(model_rows(samples_at(b), fw, flies, odors), target)
+
+    out = solve_beta(lambda b: part(b)['distance'], bounds)
+    p0, p1 = part(0.0), part(out['beta'])
+    out.update(rule=BETA_RULE, distance_at_0=p0['distance'], distance=p1['distance'], r_at_0=p0['r'], r=p1['r'],
+               n_pairs=p1['n_pairs'], n_glomeruli=p1['n_glomeruli'])
+    return out
+
+
+def solve_change_beta(samples_at: Callable[[float], Mapping[str, Mapping]], fw: Mapping[str, Mapping],
+                      flies: Sequence[str], odors: Optional[Sequence[str]], bounds: Tuple[float, float]) -> dict:
+    """The draft's rule, beside in no class (R1): the beta in `bounds` of least change error on the training pairs
+    (`change_error` of `flies` on `odors`), by `solve_beta`."""
+    out = solve_beta(lambda b: change_error(samples_at(b), fw, flies, odors), bounds)
+    out['rule'] = BETA_RULE_BESIDE
+    return out
+
+
 def profile_adds(err_profile: float, err_one_size: float, err_deals: Sequence[float],
                  min_beaten: int = MIN_DEALS_BEATEN) -> dict:
     """"The profile adds": on the held-out half its change error under the one-size cell's and under `min_beaten` or
-    more of the deals' (strictly; a deal not read counts as not beaten)."""
+    more of the deals' (strictly; a deal not read counts as not beaten). Beside (R20), its place among the deals: 1 +
+    the deals read at or under its error (1 to n + 1; RULING_CHOICES 'place')."""
     d = np.asarray([float(x) if x is not None else np.nan for x in err_deals], dtype=float)
     beaten = int(np.sum(np.isfinite(d) & (float(err_profile) < d)))
     under_one = bool(np.isfinite(err_profile) and np.isfinite(err_one_size) and err_profile < err_one_size)
+    place = 1 + int(np.sum(np.isfinite(d) & (d <= float(err_profile)))) if np.isfinite(err_profile) else None
     return dict(adds=bool(under_one and beaten >= int(min_beaten)), under_one_size=under_one, deals_beaten=beaten,
                 n_deals=int(len(d)), min_beaten=int(min_beaten), err_profile=float(err_profile),
-                err_one_size=float(err_one_size))
+                err_one_size=float(err_one_size), place=place)
 
 
 def cell_profiles(dend: pd.DataFrame, orn: pd.DataFrame, fit_flies: Sequence[str],
@@ -1089,13 +1217,19 @@ def classify_sized_cell(read, samples: Callable, cell_reader: Callable, kind: st
                         own_cell: Mapping, fw: Mapping[str, Mapping], halves: Mapping[str, Sequence[str]],
                         oh: Mapping[str, Sequence[str]], log=print) -> dict:
     """One cell of step 1, pure given its readers: for each profile (PROFILES) beta solved on the training pairs (the
-    fit half's flies, every odor; `solve_beta` on `change_error`), the held-out half read at its sizes (part 1), each
-    odor way sized on its own half (s E205's size of that way, the profile and beta on the fit half's flies on the
-    sizing half's odors) and read on the other (part 2, E205's `odor_way_plan`), the PN dendrites' error and the
-    boutons at the sizes (`cell_reader`, parts 3 and 4, against `own_cell`), E205's `passes`; the change error on the
-    held-out half of the one-size cell, of each profile and of each of the deals (`perms`, each its own beta on the
-    training pairs); "the profile adds" (`profile_adds`) for the dendrites' profile, and for (e) the terminals'
-    against the dendrites'.
+    fit half's flies, every odor) by R1 (`solve_part_beta`: the model's glomerulus part nearest the target; the
+    target the dendrites' profile of that sizing for both profiles, R21), the held-out half read at its sizes (part
+    1), the fit half read there too (R3: responders kept and index, `kept_fit_outside` where kept leaves the flies'
+    interval, E205's `targets.kept_interval`, inclusive as E205's `part_held`), each odor way sized on its own half (s
+    E205's size of that way, the profile and beta on the fit half's flies on the sizing half's odors, against the
+    dendrites' profile of that half) and read on the other (part 2, E205's `odor_way_plan`), with its change error on
+    the held-out half's flies on the other half's odors (R22, in no class; the one-size cell's at that way's size in
+    `one_size_ways`), the PN dendrites' error and the boutons at the sizes (`cell_reader`, parts 3 and 4, against
+    `own_cell`), E205's `passes`; beside in no class, the draft's rule (`solve_change_beta`) at the all-odor sizing,
+    with its beta and held-out change error (R1); the change error on the held-out half of the one-size cell, of each
+    profile and of each of the deals (`perms`, each its own beta by R1 against its dealt profile); "the profile adds"
+    (`profile_adds`) for the dendrites' profile, and for (e) the terminals' against the dendrites' (R21: 'as well',
+    under the one-size cell's, how many of the dendrites' deals it is under).
 
     Args:
         read: E205's `DendriteRead` of the cell's antennal lobe through `sized_traces` (read(term, flies, odors,
@@ -1115,81 +1249,269 @@ def classify_sized_cell(read, samples: Callable, cell_reader: Callable, kind: st
         sizes = sizes_vector(sz, beta, prof or {}, model_glomeruli)
         return SizedTerm(kind, float(tau), sizes, label)
 
-    def solve(sz: float, prof: Mapping[str, float], label: str, odors=None) -> dict:
-        def err(b):
-            return change_error(samples(term(sz, prof, b, label)), fw, halves['fit'], odors)
-        return solve_beta(err, beta_bounds(sz, prof))
+    def samples_at(sz: float, prof: Optional[Mapping[str, float]], label: str) -> Callable[[float], Mapping]:
+        return lambda b: samples(term(sz, prof, b, label))
+
+    def solve(sz: float, prof: Mapping[str, float], label: str, target: Mapping[str, float], odors=None) -> dict:
+        b = solve_part_beta(samples_at(sz, prof, label), fw, halves['fit'], odors, target, beta_bounds(sz, prof))
+        b['target'] = 'dealt' if label.startswith('deal_') else 'dendrites'
+        return b
 
     def held_err(tm: SizedTerm) -> float:
         return change_error(samples(tm), fw, halves['held'])
 
     plan = E205.odor_way_plan(targets)
     one = term(s, None, 0.0, 'one_size')
-    out = dict(kind=kind, tau=float(tau), s=float(s), s_ways=dict(s_ways), err_held_one_size=held_err(one),
-               profiles={})
+    out = dict(kind=kind, tau=float(tau), s=float(s), s_ways=dict(s_ways), beta_rule=BETA_RULE,
+               err_held_one_size=held_err(one), one_size_ways={}, profiles={})
+    for wk, p in plan.items():
+        out['one_size_ways'][wk] = dict(s=float(s_ways[wk]), err_other_half=change_error(
+            samples(term(s_ways[wk], None, 0.0, 'one_size')), fw, halves['held'], oh[p['read_on']]))
+    lo_k, hi_k = (float(v) for v in targets.kept_interval)
     for name in PROFILES:
         prof = profs['all'][name]
-        b = solve(s, prof, name)
+        b = solve(s, prof, name, profs['all']['dendrites'])
         tm = term(s, prof, b['beta'], name)
         held = read(tm, halves['held'], None, True)
+        fit = read(tm, halves['fit'], None, True)
+        kf = float(fit.get('kept', np.nan)) if fit.get('kept') is not None else np.nan
         ways = {}
         for wk, p in plan.items():
             x, y = p['size_on'], p['read_on']
             px = profs[x][name]
-            bx = solve(s_ways[wk], px, f'{name}_{x}', oh[x])
+            bx = solve(s_ways[wk], px, f'{name}_{x}', profs[x]['dendrites'], oh[x])
             tx = term(s_ways[wk], px, bx['beta'], f'{name}_{x}')
             r = read(tx, halves['held'], oh[y], p['index_asked'])
-            ways[wk] = dict(beta=bx, read=r, kept=r.get('kept', np.nan), index=r.get('index', np.nan))
+            ways[wk] = dict(beta=bx, read=r, kept=r.get('kept', np.nan), index=r.get('index', np.nan),
+                            err_other_half=change_error(samples(tx), fw, halves['held'], oh[y]))
+        bc = solve_change_beta(samples_at(s, prof, name), fw, halves['fit'], None, beta_bounds(s, prof))
+        beside = dict(rule=BETA_RULE_BESIDE, beta=bc, err_held=held_err(term(s, prof, bc['beta'], name)))
         pc = cell_reader(tm)
         pr = E205.passes(E205.part_held(held.get('kept', np.nan), held.get('index', np.nan), targets.kept_interval,
                                         targets.index_interval),
                          E205.part_odors({k: dict(kept=v['kept'], index=v['index']) for k, v in ways.items()}, plan),
                          E205.part_boutons(own_cell['boutons'], pc.get('boutons') or {}),
                          E205.part_dendrites(pc.get('dendrite_error'), own_cell['dendrite_error']))
-        out['profiles'][name] = dict(beta=b, sizes=list(tm.sizes), held=held, odors=ways, passes=pr,
+        out['profiles'][name] = dict(beta=b, sizes=list(tm.sizes), held=held, fit=fit, kept_fit=kf,
+                                     index_fit=fit.get('index', np.nan),
+                                     kept_fit_outside=bool(not (np.isfinite(kf) and lo_k <= kf <= hi_k)),
+                                     kept_interval=[lo_k, hi_k], odors=ways, passes=pr,
                                      dendrite_error=pc.get('dendrite_error'), boutons=pc.get('boutons'),
-                                     err_held=held_err(tm))
-        log(f"  {name}: beta {b['beta']:.4g} (bounds {b['bounds']}); passes {pr['passes']} ({pr['failed']}); "
-            f"held change error {out['profiles'][name]['err_held']:.4f}")
+                                     err_held=held_err(tm), beside_change_error=beside)
+        log(f"  {name}: beta {b['beta']:.4g} (bounds {b['bounds']}{', at the bound' if b['at_bound'] else ''}; "
+            f"distance {b['distance_at_0']:.4f} at 0, {b['distance']:.4f}); passes {pr['passes']} ({pr['failed']}); "
+            f"held change error {out['profiles'][name]['err_held']:.4f}; fit half kept {kf:.4f}"
+            f"{' (outside the interval)' if out['profiles'][name]['kept_fit_outside'] else ''}")
     deals_out = []
     prof_d = profs['all']['dendrites']
     for k, perm in enumerate(perms):
         pk = dealt(prof_d, glomeruli, perm)
-        b = solve(s, pk, f'deal_{k}')
+        b = solve(s, pk, f'deal_{k}', pk)
         deals_out.append(dict(k=k, perm=[int(i) for i in perm], beta=b['beta'], at_bound=b['at_bound'],
+                              distance_at_0=b['distance_at_0'], distance=b['distance'], r_at_0=b['r_at_0'], r=b['r'],
                               err_held=held_err(term(s, pk, b['beta'], f'deal_{k}'))))
     out['deals'] = deals_out
     d = out['profiles']['dendrites']
     out['passes'] = bool(d['passes']['passes'])
     out['adds'] = profile_adds(d['err_held'], out['err_held_one_size'], [x['err_held'] for x in deals_out])
     t = out['profiles']['terminals']
+    ta = profile_adds(t['err_held'], out['err_held_one_size'], [x['err_held'] for x in deals_out])
     out['terminals'] = dict(passes=bool(t['passes']['passes']), err_held=t['err_held'], err_held_dendrites=d['err_held'],
-                            as_well=bool(np.isfinite(t['err_held']) and t['err_held'] <= d['err_held']))
+                            as_well=bool(np.isfinite(t['err_held']) and t['err_held'] <= d['err_held']),
+                            under_one_size=ta['under_one_size'], deals_under=ta['deals_beaten'],
+                            n_deals=ta['n_deals'], beta=t['beta']['beta'])
     return out
 
 
-def step1_letter(identity_ok: bool, returns_ok: bool, cells: Mapping[str, Mapping]) -> dict:
-    """The letter (OPEN_POINTS 'letter_b_a', draft): the first of (z) an identity fails (step 0's or a cell's one-size
-    check), (d) the glomerulus part does not return in the flies, (c) no cell with the dendrites' profile passes, (b)
-    cells pass and no passing cell's profile adds, (a) a passing cell's profile adds (at the fitted antennal lobe, or
-    at 3141 only); (e) beside: the cells whose terminals' profile passes and those where it does as well as the
-    dendrites' own."""
-    beside = dict(terminals_pass=sorted(k for k, c in cells.items() if (c.get('terminals') or {}).get('passes')),
-                  terminals_as_well=sorted(k for k, c in cells.items() if (c.get('terminals') or {}).get('as_well')))
+def deals_on_four_tests(*args, **kwargs) -> dict:
+    """R25 (defined; coded only if a cell passes): where a cell passes, its 20 deals are read on E205's four tests.
+    Each deal takes the same permutation of each sizing's profile (the all-odor sizing's and each odor way's sizing
+    half's), its own beta by R1 (against its dealt profile of that sizing), and the cell's s. The count of deals that
+    pass goes beside the letter, in no class, and changes no letter. Not coded before step 1 (R25: "It is defined here
+    and coded only if a cell passes"); `step1_letter` records whether it is owed."""
+    raise NotImplementedError('R25 is coded only once a cell passes (notes/E206_rulings.md, R25)')
+
+
+LOBE_WHERE: Dict[str, Dict[str, str]] = {
+    'fitted': dict(a='at the fitted antennal lobe', b='at the fitted antennal lobe'),
+    'a3141': dict(a='at 3141 only', b='at the cell at 3141'),
+}
+
+
+def lobe_reading(cells: Mapping[str, Mapping], lobe: str) -> dict:
+    """R20's reading at one antennal lobe, on its cells of `cells` (E205's `parse_cell`): 'a' where one or more cells
+    pass with the dendrites' profile and the profile adds at every passing cell; 'b' where one or more pass and the
+    profile does not add at one of them; None (no reading) where none passes."""
+    keys = sorted(k for k in cells if E205.parse_cell(k)[0] == lobe)
+    passing = [k for k in keys if cells[k].get('passes')]
+    not_adding = [k for k in passing if not (cells[k].get('adds') or {}).get('adds')]
+    reading = None if not passing else ('b' if not_adding else 'a')
+    return dict(lobe=lobe, cells=keys, passing=passing, not_adding=not_adding, reading=reading)
+
+
+def step1_letter(identity_ok: bool, returns_ok: bool, cells: Mapping[str, Mapping],
+                 e_extra: Optional[Mapping] = None) -> dict:
+    """The letter (R20, by antennal lobe): the first of (z) an identity fails (step 0's or a cell's one-size check;
+    the cells already read are then reported in no class, R17), (d) the glomerulus part does not return in the
+    flies, (c) no cell passes at either antennal lobe; else the fitted antennal lobe's reading (`lobe_reading`) where
+    a cell passes there, (a) "at the fitted antennal lobe" or (b); else the reading at 3141, (a) "at 3141 only" or
+    (b). Beside, always: the other antennal lobe's reading; every passing cell with its place among its 20 deals
+    (`profile_adds`' deals_beaten and place); at every cell, passing or not, whether the profile adds; (e) the cells
+    whose terminals' profile passes, does as well as the dendrites' own, is under the one-size cell's, and how many of
+    the dendrites' deals it is under (R21), with `e_extra` (step 0's share, r and variance share, R11's two r); R25's
+    deals on the four tests, owed where a cell passes (`deals_on_four_tests`)."""
+    lobes = {a: lobe_reading(cells, a) for a in AL_OF_RECORD}
+    every = {k: dict(lobe=E205.parse_cell(k)[0], passes=bool(c.get('passes')),
+                     adds=bool((c.get('adds') or {}).get('adds')),
+                     under_one_size=(c.get('adds') or {}).get('under_one_size'),
+                     deals_beaten=(c.get('adds') or {}).get('deals_beaten'), place=(c.get('adds') or {}).get('place'))
+             for k, c in sorted(cells.items())}
+    passing = [dict(cell=k, **v) for k, v in every.items() if v['passes']]
+    tm = {k: (c.get('terminals') or {}) for k, c in cells.items()}
+    e = dict(terminals_pass=sorted(k for k, t in tm.items() if t.get('passes')),
+             terminals_as_well=sorted(k for k, t in tm.items() if t.get('as_well')),
+             terminals_under_one_size=sorted(k for k, t in tm.items() if t.get('under_one_size')),
+             terminals_deals_under={k: t.get('deals_under') for k, t in sorted(tm.items())}, **dict(e_extra or {}))
+    r25 = dict(owed=bool(passing), cells=[p['cell'] for p in passing],
+               status=('owed: a cell passes; its 20 deals are read on the four tests by R25 (deals_on_four_tests), '
+                       'coded now' if passing else 'not asked: no cell passes'))
+    beside = dict(lobes=lobes, cells=every, passing=passing, e=e, r25=r25)
     if not identity_ok:
-        return dict(letter='z', text=OUTCOMES['z'], e=beside)
+        return dict(letter='z', text=OUTCOMES['z'], in_no_class=sorted(cells), **beside)
     if not returns_ok:
-        return dict(letter='d', text=OUTCOMES['d'], closes=CLOSES['d_or_c'], e=beside)
-    passing = sorted(k for k, c in cells.items() if c.get('passes'))
-    if not passing:
-        return dict(letter='c', text=OUTCOMES['c'], passing=[], closes=CLOSES['d_or_c'], e=beside)
-    adding = [k for k in passing if (cells[k].get('adds') or {}).get('adds')]
-    if not adding:
-        return dict(letter='b', text=OUTCOMES['b'], passing=passing, adding=[], closes=CLOSES['b'], e=beside)
-    fitted = [k for k in adding if k.startswith('fitted_')]
-    return dict(letter='a', text=OUTCOMES['a'], passing=passing, adding=adding, at_fitted=bool(fitted),
-                where='at the fitted antennal lobe' if fitted else 'at the cell at 3141 only',
-                closes=CLOSES['a_fitted'] if fitted else CLOSES['a_3141'], e=beside)
+        return dict(letter='d', text=OUTCOMES['d'], closes=CLOSES['d_or_c'], **beside)
+    if not any(v['reading'] for v in lobes.values()):
+        return dict(letter='c', text=OUTCOMES['c'], closes=CLOSES['d_or_c'], **beside)
+    lobe = AL_OF_RECORD[0] if lobes[AL_OF_RECORD[0]]['reading'] else AL_OF_RECORD[1]
+    other = AL_OF_RECORD[1] if lobe == AL_OF_RECORD[0] else AL_OF_RECORD[0]
+    letter = lobes[lobe]['reading']
+    closes = CLOSES['b'] if letter == 'b' else (CLOSES['a_fitted'] if lobe == 'fitted' else CLOSES['a_3141'])
+    return dict(letter=letter, text=OUTCOMES[letter], lobe=lobe, where=LOBE_WHERE[lobe][letter],
+                at_fitted=bool(lobe == 'fitted'), other_lobe=dict(lobe=other, reading=lobes[other]['reading']),
+                closes=closes, **beside)
+
+
+# ---------------------------------------------------------------------------
+# the lock's readings of the recordings (R1's table, R11's two r, R23's profiles and bounds); new functions, so step
+# 0's own functions and numbers stay as they are
+
+R1_TABLE_WAYS: Tuple[str, ...] = ('fit_to_held', 'fit_A_to_held_B', 'fit_B_to_held_A')
+
+
+def in_sample_coefficient(train: pd.DataFrame, test: pd.DataFrame, glomeruli: Sequence[str]) -> dict:
+    """One row of R1's table, on the recordings: the line and the profile on the training pairs; the profile's
+    coefficient solved in sample, c, by least squares of the training pairs' residuals on the profile at each pair's
+    glomerulus, no intercept, the line held (the draft rule's analogue on the flies; RULING_CHOICES 'r1_table'); on
+    the pairs left out the RMS error of the late values with the profile added at coefficient 1 (step 0's reading,
+    `returns_way`'s rms_profile) and at c, each as % under the line's alone (higher is better)."""
+    R = fit_rule(train)
+    pv = profile(train, glomeruli).reindex(list(glomeruli)).to_numpy(dtype=float)
+    gtr, gte = _unit_index(train, glomeruli), _unit_index(test, glomeruli)
+    rtr, rte = residuals(train, R), residuals(test, R)
+    den = float((pv[gtr] ** 2).sum())
+    c = float((rtr * pv[gtr]).sum() / den) if den > 0 else np.nan
+    e0, e1, ec = rms(rte), rms(rte - pv[gte]), rms(rte - c * pv[gte])
+    pct = (lambda e: 100.0 * (e0 - e) / e0 if e0 > 0 else np.nan)
+    return dict(n_train=int(len(train)), n_test=int(len(test)), coefficient=c, rms_rule=e0, rms_at_1=e1, rms_at_c=ec,
+                lower_pct_at_1=pct(e1), lower_pct_at_c=pct(ec))
+
+
+def r1_table(dend: pd.DataFrame, fly_halves: Mapping[str, Sequence[str]], odor_halves: Mapping[str, Sequence[str]],
+             glomeruli: Sequence[str]) -> Dict[str, dict]:
+    """R1's table from the recordings alone (R23): `in_sample_coefficient` on the dendrites' fit half to the held-out
+    half (every odor) and on the fit half's odor half A to the held-out half's B and B to A (`way_masks`)."""
+    m = way_masks(dend, fly_halves, odor_halves)
+    return {w: in_sample_coefficient(dend[m[w][0]], dend[m[w][1]], glomeruli) for w in R1_TABLE_WAYS}
+
+
+def _r(x, y) -> float:
+    x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
+    return float(np.corrcoef(x, y)[0, 1]) if len(x) > 2 and np.std(x) > 0 and np.std(y) > 0 else np.nan
+
+
+def terminals_against_halves(dend: pd.DataFrame, orn: pd.DataFrame, fly_halves: Mapping[str, Sequence[str]],
+                             glomeruli: Sequence[str]) -> dict:
+    """R11's two r beside, from the recordings alone (R23): Pearson r over the glomeruli of the terminals' profile
+    (their eight flies, every odor) against the dendrites' fit half's profile and against their held-out half's
+    (shrunk profiles, `profile`, 0 where a glomerulus has no pair, as step 0's r on the profiles; RULING_CHOICES
+    'r11'); with all seven flies' (step 0's r_profiles) beside."""
+    gl = list(glomeruli)
+    po = profile(orn, gl).to_numpy(dtype=float)
+    f = dend['fly'].astype(str)
+    fit, held = f.isin(list(fly_halves['fit'])).to_numpy(), f.isin(list(fly_halves['held'])).to_numpy()
+    return dict(r_fit=_r(po, profile(dend[fit], gl).to_numpy()), r_held=_r(po, profile(dend[held], gl).to_numpy()),
+                r_all=_r(po, profile(dend, gl).to_numpy()), n_glomeruli=len(gl), what='shrunk profiles over the 28')
+
+
+def cell_bounds(sizes: Mapping, profs: Mapping[str, Mapping[str, Mapping[str, float]]]) -> Dict[str, Dict[str, list]]:
+    """A cell's beta bounds (R2, `beta_bounds`) per sizing and profile: 'all' at its s, each odor way's sizing half
+    ('A', 'B', E205's ODOR_WAYS) at that way's s. The deals share the dendrites' 'all' bounds (a permutation keeps max
+    |profile|). `sizes`: `cell_sizes`."""
+    out = {'all': {n: [float(v) for v in beta_bounds(sizes['s'], profs['all'][n])] for n in PROFILES}}
+    for x, y in E205.ODOR_WAYS:
+        s = sizes['ways'][f'{x}_to_{y}']
+        out[x] = {n: [float(v) for v in beta_bounds(s, profs[x][n])] for n in PROFILES}
+    return out
+
+
+def lock_profiles(dend: pd.DataFrame, orn: pd.DataFrame, fly_halves: Mapping[str, Sequence[str]],
+                  odor_halves: Mapping[str, Sequence[str]], glomeruli: Sequence[str],
+                  sizes: Mapping[str, Mapping]) -> dict:
+    """R23's block: the six profiles step 1 reads (`cell_profiles`: the dendrites' fit half's and the terminals', on
+    every odor and on each odor half), their largest entries (max |profile|), each cell's bounds (`cell_bounds`), and
+    the flies' and odors' halves they were made on; JSON-rounded, as step 1 compares them (`check_lock_profiles`)."""
+    profs = _json_round(cell_profiles(dend, orn, fly_halves['fit'], odor_halves, glomeruli))
+    return dict(cell_profiles=profs,
+                max_abs={k: {n: float(max(abs(float(x)) for x in p.values())) for n, p in v.items()}
+                         for k, v in profs.items()},
+                bounds={c: cell_bounds(sz, profs) for c, sz in sizes.items()},
+                fly_halves={k: list(v) for k, v in fly_halves.items()},
+                odor_halves={k: list(v) for k, v in odor_halves.items()})
+
+
+def recordings_for_lock(step0: Mapping, sizes: Mapping[str, Mapping], table: Optional[pd.DataFrame] = None) -> dict:
+    """What the lock holds from the recordings alone (R23): the profiles and bounds (`lock_profiles`), R1's table
+    (`r1_table`) and R11's two r (`terminals_against_halves`), on step 0's glomeruli, the dendrites' fly halves and the
+    odor halves step 0 recorded, from the window tables of record (sha256 checked)."""
+    gl = list(step0['glomeruli'])
+    t = read_tables()[0] if table is None else table
+    dend, orn = read_pairs(STAGE, gl, t), read_pairs(STAGE_BESIDE, gl, t)
+    fh = step0['stages'][STAGE]['fly_halves']
+    oh = step0['odor_halves']
+    return dict(profiles=lock_profiles(dend, orn, fh, oh, gl, sizes), r1_table=r1_table(dend, fh, oh, gl),
+                r11=terminals_against_halves(dend, orn, fh, gl))
+
+
+def check_lock_profiles(lock: Mapping, profs: Mapping, fly_halves: Mapping[str, Sequence[str]],
+                        odor_halves: Mapping[str, Sequence[str]]) -> dict:
+    """R23: step 1's profiles (`cell_profiles` made again on step 1's flies) must be the lock's, exactly after a JSON
+    round trip, and made on the lock's flies' and odors' halves; RuntimeError otherwise (step 1 stops before any
+    read). Returns the lock's profiles."""
+    blk = lock.get('profiles') or {}
+    if not blk.get('cell_profiles'):
+        raise RuntimeError('R23: the lock holds no profiles')
+    fh = {k: list(v) for k, v in fly_halves.items() if k in ('fit', 'held')}
+    if fh != {k: list(v) for k, v in blk['fly_halves'].items() if k in ('fit', 'held')}:
+        raise RuntimeError(f"R23: step 1's flies' halves {fh} are not the lock's {blk['fly_halves']}")
+    if {k: list(v) for k, v in odor_halves.items()} != blk['odor_halves']:
+        raise RuntimeError(f"R23: step 1's odor halves are not the lock's")
+    mine = _json_round(profs)
+    if mine != blk['cell_profiles']:
+        bad = [f'{k}.{n}' for k in blk['cell_profiles'] for n in blk['cell_profiles'][k]
+               if (mine.get(k) or {}).get(n) != blk['cell_profiles'][k][n]]
+        raise RuntimeError(f'R23: the profiles made again are not the lock\'s ({bad or "keys differ"}): step 1 stops')
+    return blk['cell_profiles']
+
+
+def check_lock_bounds(lock: Mapping, cell: str, sizes: Mapping, profs: Mapping) -> None:
+    """R23: a cell's sizes (E205's, as its identity check read them) and bounds must be the lock's; RuntimeError
+    otherwise."""
+    want = (lock.get('e205_sizes') or {}).get(cell)
+    if _json_round(dict(s=sizes['s'], ways=dict(sizes['ways']))) != want:
+        raise RuntimeError(f"R23: {cell}'s sizes {sizes} are not the lock's {want}")
+    b = _json_round(cell_bounds(sizes, profs))
+    if b != lock['profiles']['bounds'][cell]:
+        raise RuntimeError(f"R23: {cell}'s bounds {b} are not the lock's {lock['profiles']['bounds'][cell]}")
 
 
 # ---------------------------------------------------------------------------
@@ -1409,6 +1731,165 @@ def open_points_record(step0: Optional[Mapping]) -> List[dict]:
 
 
 # ---------------------------------------------------------------------------
+# the rulings (R1 to R25, verbatim in experiments/E206_rulings.json from the shared directory's notes/E206_rulings.md)
+
+# R1 to R22 rule the open points in their order; R23 to R25 are new
+NEW_RULINGS: Tuple[str, ...] = ('profiles_in_lock', 'compute', 'deals_on_tests')
+RULING_IDS: Tuple[str, ...] = tuple(p['id'] for p in OPEN_POINTS) + NEW_RULINGS
+K_STANDS = 'stands as drafted'
+K_ADDITION = 'stands with an addition'
+K_REPLACED = 'replaced'
+K_NEW = 'new'
+RULING_KIND_COUNTS: Dict[str, int] = {K_STANDS: 15, K_ADDITION: 5, K_REPLACED: 2, K_NEW: 3}   # the note's count
+RULINGS_PROVENANCE = f'(ruled by {RULINGS_PLANNER})'
+
+# where a ruling left a choice, the reading taken: each keeps step 0's numbers unchanged (no function step 0 calls is
+# changed; the lock's new readings of the recordings are new functions)
+RULING_CHOICES: Dict[str, str] = {
+    'r1_rows': ("R1: the model's training pairs are the flies' read pairs (n_read > 0) of the fit half's flies on the "
+                "sizing's odors whose noise-free samples are finite, the pairs `change_error` reads (`model_rows`)"),
+    'r1_r': ("R1: 'r between the model's part and the target' is Pearson's r over the glomeruli the training pairs "
+             "hold, one value per glomerulus (the model's unshrunk mean against the target's value), not weighted by "
+             'pairs (`part_distance`)'),
+    'r1_beside': ("R1: the draft's rule beside solves on the same grid and term labels as R1's solve (so the grid's "
+                  'port runs are shared), at the all-odor sizing of both profiles (`solve_change_beta`)'),
+    'r1_table': ("R1's table: the coefficient solved in sample is the least-squares coefficient of the training pairs' "
+                 'residuals (the line fitted on the training pairs, held) on the profile at each pair\'s glomerulus, '
+                 "no intercept, as the planner's probe computed it (`in_sample_coefficient`)"),
+    'r3_interval': ("R3: 'leaves 0.739 to 0.854' is read against E205's lock's interval of responders kept on the 28 "
+                    "(targets.kept_interval, 0.7391 to 0.8542), inclusive as E205's part_held reads it, at the "
+                    'all-odor sizing of each profile'),
+    'r11': ("R11: the two r are on the shrunk profiles over all 28 glomeruli, 0 where a glomerulus has no pair, as "
+            "step 0's r on the profiles (0.618) is (`terminals_against_halves`)"),
+    'place': ("R20: a passing cell's place among its 20 deals is 1 + the deals whose held-out change error is at or "
+              "under the profile's (1, best, to 21), beside deals_beaten (strictly under, as 'the profile adds')"),
+    'r20_where': ("R20: (b) is named by the antennal lobe that gives the letter ('at the fitted antennal lobe' or 'at "
+                  "the cell at 3141'), as (a) is ('at the fitted antennal lobe', 'at 3141 only')"),
+    'r21': ("R21: the terminals' 'under the one-size cell's' and 'how many of the dendrites' 20 deals it is under' are "
+            "strict, as 'the profile adds' is; 'as well' stays at or under, as drafted"),
+    'r22': ("R22: the one-size cell of each odor way is at that way's E205 size, read on the held-out half's flies on "
+            "the other half's odors, as the sized cells of that way are"),
+    'r23_check': ("R23: step 1 makes the six profiles again and stops before any read unless they equal the lock's "
+                  "exactly after a JSON round trip, on the lock's flies' and odors' halves; each cell's sizes and "
+                  'bounds are checked against the lock\'s before its read (`check_lock_profiles`, '
+                  '`check_lock_bounds`)'),
+    'r24_rss': ("R24: each step-1 process logs its resident memory (VmRSS) and peak (VmHWM) once the stage's build "
+                'has ended, after its identity check and at its end, and records them in its cell record'),
+    'r25': ("R25: `deals_on_four_tests` is a stub that raises; step 1's letter records whether it is owed (a cell "
+            'passes), and nothing calls it before then'),
+    'final_lock': ("the final lock is made from the committed draft (ed59c75) without a second draft: its step 0 "
+                   "record must equal the draft's, and the draft's sha256 is recorded in it"),
+}
+
+
+def _ruling_kind(text: str) -> str:
+    head = text.split('**')[1] if text.count('**') >= 2 else ''
+    if head.startswith('New:'):
+        return K_NEW
+    if 'replaced' in head:
+        return K_REPLACED
+    if 'stands, with' in head:
+        return K_ADDITION
+    return K_STANDS
+
+
+def rulings_from_note(text: str) -> List[dict]:
+    """The rulings as the note gives them (its '## The rulings' section, up to the first '---'): one per 'R<n>. '
+    block, its text verbatim (the block's lines, trailing blank lines dropped), its number, the id it rules (R1 to R22
+    the open points in order, R23 to R25 NEW_RULINGS) and its kind (`_ruling_kind`). ValueError if the section, a
+    number or an id does not match."""
+    import re
+    lines = text.splitlines()
+    try:
+        i0 = next(i for i, l_ in enumerate(lines) if l_.strip() == '## The rulings')
+    except StopIteration:
+        raise ValueError("no '## The rulings' section")
+    i1 = next((i for i in range(i0 + 1, len(lines)) if lines[i].strip() == '---'), len(lines))
+    blocks: List[List[str]] = []
+    for l_ in lines[i0 + 1:i1]:
+        if re.match(r'^R\d+\. ', l_):
+            blocks.append([l_])
+        elif blocks:
+            blocks[-1].append(l_)
+    out = []
+    for b in blocks:
+        while b and not b[-1].strip():
+            b.pop()
+        t = '\n'.join(b)
+        n = int(re.match(r'^R(\d+)\. ', t).group(1))
+        if not 1 <= n <= len(RULING_IDS):
+            raise ValueError(f'R{n}: not a ruling of E206')
+        rid = RULING_IDS[n - 1]
+        if n <= len(OPEN_POINTS) and not t.startswith(f'R{n}. **{rid}:'):
+            raise ValueError(f'R{n} does not rule {rid}')
+        out.append(dict(id=rid, number=n, kind=_ruling_kind(t), ruling=t))
+    if [r['number'] for r in out] != list(range(1, len(RULING_IDS) + 1)):
+        raise ValueError(f"the note's rulings are {[r['number'] for r in out]}, not R1 to R{len(RULING_IDS)}")
+    return out
+
+
+def _is_ancestor(commit: str) -> bool:
+    """Whether `commit` names a commit of this repository that HEAD contains (git merge-base --is-ancestor)."""
+    import subprocess
+    r = subprocess.run(['git', 'merge-base', '--is-ancestor', str(commit), 'HEAD'], cwd=H.HERE, capture_output=True,
+                       text=True)
+    return r.returncode == 0
+
+
+def rulings_note_path() -> Optional[Path]:
+    """The shared directory's notes/E206_rulings.md, None where the shared directory is not on hand."""
+    try:
+        return H.shared_dir() / RULINGS_NOTE
+    except FileNotFoundError:
+        return None
+
+
+def read_rulings(path: Optional[Path] = None, note: Optional[Path] = None, check_note: bool = True) -> dict:
+    """The rulings (experiments/E206_rulings.json): R1 to R25 by number with their ids (RULING_IDS), kinds counted as
+    the note counts them (RULING_KIND_COUNTS), every ruling but those that stand as drafted naming the commit of the
+    code that implements it (a commit HEAD contains), the note's sha256 the one saved (RULINGS_NOTE_SHA256), the
+    planner and the provenance line; with `check_note`, where the note is on hand, its sha256 and every ruling's text
+    equal to the note's (`rulings_from_note`). RuntimeError otherwise."""
+    path = RULINGS_COPY if path is None else Path(path)
+    if not path.exists():
+        raise RuntimeError(f'{path.name} is missing: the open points await their rulings')
+    r = json.loads(path.read_text())
+    rs = sorted(r.get('rulings') or [], key=lambda x: int(x.get('number', 0)))
+    if [x.get('number') for x in rs] != list(range(1, len(RULING_IDS) + 1)) or \
+            [x.get('id') for x in rs] != list(RULING_IDS):
+        raise RuntimeError(f'{path.name}: the rulings are not R1 to R{len(RULING_IDS)} on {list(RULING_IDS)}')
+    kinds = {k: sum(x.get('kind') == k for x in rs) for k in RULING_KIND_COUNTS}
+    if kinds != RULING_KIND_COUNTS or any(x.get('kind') not in RULING_KIND_COUNTS for x in rs):
+        raise RuntimeError(f'{path.name}: kinds {kinds}, not the note\'s {RULING_KIND_COUNTS}')
+    bad = [x['id'] for x in rs if x['kind'] != K_STANDS and not x.get('code')]
+    if bad:
+        raise RuntimeError(f'{path.name}: rulings that change the code without naming its commit: {bad}')
+    unknown = sorted({str(x['code']) for x in rs if x.get('code') and not _is_ancestor(str(x['code']))})
+    if unknown:
+        raise RuntimeError(f'{path.name}: code commits HEAD does not contain: {unknown}')
+    if (r.get('note') or {}).get('sha256') != RULINGS_NOTE_SHA256:
+        raise RuntimeError(f"{path.name}: the note's sha256 is not {RULINGS_NOTE_SHA256}")
+    if r.get('planner') != RULINGS_PLANNER or r.get('provenance') != RULINGS_PROVENANCE:
+        raise RuntimeError(f'{path.name}: the planner or the provenance line is not the rulings\'')
+    if check_note:
+        note = rulings_note_path() if note is None else Path(note)
+        if note is not None and note.exists():
+            if _P()._sha256_file(note) != RULINGS_NOTE_SHA256:
+                raise RuntimeError(f'{note}: sha256 is not the saved note\'s {RULINGS_NOTE_SHA256}')
+            want = {x['id']: x for x in rulings_from_note(note.read_text())}
+            diff = [x['id'] for x in rs if x['ruling'] != want[x['id']]['ruling'] or x['kind'] != want[x['id']]['kind']]
+            if diff:
+                raise RuntimeError(f'{path.name}: rulings not verbatim from the note: {diff}')
+    return r
+
+
+def rulings_record(r: Mapping) -> Dict[str, dict]:
+    """The lock's `rulings`: every ruling by id (`read_rulings`' record), its text verbatim, with the note and the
+    planner."""
+    return {x['id']: dict(x, note=RULINGS_NOTE, planner=RULINGS_PLANNER) for x in r['rulings']}
+
+
+# ---------------------------------------------------------------------------
 # step 0's part
 
 def step0_record(log=print, identities: bool = True) -> dict:
@@ -1516,7 +1997,11 @@ def definitions() -> dict:
         agreement=dict(n_resamples=N_RESAMPLES, ci=list(AGREEMENT_CI), seed=f'default_rng([{RESAMPLE_SEED}])'),
         controls=dict(sample_time=dict(rule='time', terms='t, t^2, t^3, t x early, t^2 x early'),
                       curved=dict(rule='cubic', degree=CUBIC_DEGREE),
-                      planted=dict(n_plants=N_PLANTS, scales="found (1, of record), beyond_null (beside)",
+                      planted=dict(n_plants=N_PLANTS,
+                                   scales=("found (scale 1) and beyond_null (scaled to the found share less the "
+                                           "null's median); neither alone is of record (R15)"),
+                                   words=("R15: the note gives both scales and says that the reading returns a "
+                                          'planted part of the size found in 96 to 99.5 % of 200 sets'),
                                    what="pairs with the glomerulus part out (the line's value plus a residual dealt "
                                         'within its fly), read with nothing planted and with the found means dealt to '
                                         'other glomeruli at each scale',
@@ -1528,18 +2013,59 @@ def definitions() -> dict:
         sizes=dict(what="glomerulus g takes s + beta x its profile, not under 0; s E205's size, solved to the fit "
                         "half's responders kept; beta one number solved on the training pairs; model glomeruli "
                         'outside the 28 take s', beta_rule=BETA_RULE, beta_bound=BETA_BOUND, beta_grid=BETA_GRID_N,
-                   beta_rtol=BETA_RTOL, change_read=CHANGE_READ),
+                   beta_rtol=BETA_RTOL, change_read=CHANGE_READ,
+                   beta_rule_what=("R1: beta is the value in its bounds at which the model's glomerulus part on the "
+                                   "training pairs comes nearest the profile its sizes are meant to make. The model's "
+                                   "glomerulus part: the model's noise-free samples on the training pairs, late on "
+                                   "early by the model's own line (least squares on those pairs), each glomerulus's "
+                                   'mean residual, not shrunk. The distance: the RMS, over the training pairs, of the '
+                                   "model's glomerulus mean less the target at each pair's glomerulus. The target: the "
+                                   "dendrites' profile of that sizing for the dendrites' and for the terminals' "
+                                   'profile; for a deal, the dealt profile. The search: 21 values over the bounds, '
+                                   'golden section to 1e-3 of their width, ties to the smallest |beta|. Saved with '
+                                   "each solve: the distance and r at beta 0 and at the solved beta"),
+                   beta_rule_beside=("R1: the draft's rule (least change error on the training pairs) for the "
+                                     "dendrites' and the terminals' profile at the all-odor sizing, with its beta and "
+                                     'its held-out change error, in no class'),
+                   bounds=("R2: [-B, B], B = 2 s / max |profile|, both signs; a beta at a bound is recorded 'at the "
+                           "bound' and stands"),
+                   s_fixed=("R3: s is E205's saved size, each odor way its own; the fit half's responders kept and "
+                            'index at the solved beta are read and saved for both profiles, and a cell whose kept '
+                            'there leaves 0.739 to 0.854 is named')),
         profiles=dict(of_record='dendrites', beside='terminals',
                       what="the dendrites' own from the training flies (of record), and the ORN terminals' from their "
-                           'eight flies (beside)'),
+                           'eight flies (beside)',
+                      in_lock=("R23: the six profiles step 1 reads, their largest entries and each cell's bounds are "
+                               "the lock's 'profiles'; step 1 stops if the profiles it makes again differ")),
         cell_deals=dict(n=N_CELL_DEALS, seed=f'default_rng([{CELL_DEAL_SEED}])', what="permutations of the "
-                        "dendrites' profile over the 28, each with its own beta"),
+                        "dendrites' profile over the 28, each with its own beta, solved by R1 against its dealt "
+                        'profile'),
         passes=dict(what="E205's four tests as its lock defines them: the held-out half, the odor halves both ways, "
                          "the boutons' bound with an index over 1, and the dendrites' error over the lab's window",
                     e205_lock_sha256=E205_LOCK_SHA256),
         adds=dict(what="on the held-out half the RMS error of the model's change from early to late, read as the "
                        "dendrites were, is under the one-size cell's and under 19 or more of the 20 deals'",
                   min_beaten=MIN_DEALS_BEATEN),
+        letter=dict(what=("R20: the letter is read by antennal lobe. At an antennal lobe (the fitted; the cell at "
+                          '3141), on its four cells: (a) where one or more cells pass with the dendrites\' profile and '
+                          'the profile adds at every passing cell; (b) where one or more pass and the profile does '
+                          'not add at one of them; no reading where none passes. The letter: (c) where no cell passes '
+                          "at either; else the fitted antennal lobe's reading where a cell passes there, (a) 'at the "
+                          "fitted antennal lobe', or (b); else the reading at 3141, (a) 'at 3141 only', or (b). "
+                          "Beside, always: the other antennal lobe's reading; every passing cell with its place among "
+                          'its 20 deals; at every cell whether the profile adds'),
+                    order=list(OUTCOME_ORDER)),
+        e_reading=("R21: the terminals' sizes follow the terminals' profile, its beta solved by R1 against the "
+                   "dendrites' profile of the same sizing. Per cell: whether the terminals' held-out change error is "
+                   "at or under the dendrites' profile's ('as well'); whether it is under the one-size cell's; how "
+                   "many of the dendrites' 20 deals it is under; whether its cell passes. With step 0's share, r and "
+                   "variance share, and R11's two r"),
+        both_left_out=("R22: step 0's four ways stay beside; in step 1, on each odor way, the change error on the "
+                       "held-out half's flies on the other half's odors for each profile's sized cell and for the "
+                       "one-size cell at that way's size, in no class, with no deals"),
+        deals_on_tests=("R25: where a cell passes, its 20 deals are read on E205's four tests, each with the same "
+                        "permutation of each sizing's profile, its own beta by R1 and the cell's s; the count that "
+                        'passes goes beside the letter, in no class; coded only if a cell passes'),
         identities=dict(reader="E196's reader returns E205's numbers on the 28 exactly",
                         cell=f"a vector of equal sizes returns E205's saved one-size cell exactly ({IDENTITY_CELL} in "
                              'step 0; each cell before its step-1 read)', tol=IDENTITY_TOL,
@@ -1589,11 +2115,15 @@ def step0_summary(step0: Mapping) -> dict:
                 host=step0.get('host'))
 
 
-def lock_record(log=print, status: str = 'draft') -> dict:
-    """The lock: the entry's definitions, the seeds, the outcomes and their order, the planner's chances, E205's sizes
-    of the eight cells, the 20 deals, step 0's record (step0.json, which must exist), every open point with its
-    options, draft, recommendation and step 0's numbers, the holds, the files it rests on (sha256) and the code's
-    commits. No term is read under a draft."""
+def lock_record(log=print, status: str = 'draft', rulings: Optional[Mapping] = None,
+                draft: Optional[Mapping] = None) -> dict:
+    """The lock: the entry's definitions as ruled, the seeds, the outcomes and their order, the planner's chances (the
+    entry's, and the rulings planner's with step 0 in), E205's sizes of the eight cells, the 20 deals, step 0's record
+    (step0.json, which must exist), from the recordings alone R23's profiles and bounds, R1's table and R11's two r
+    (`recordings_for_lock`), every open point with its options, draft, recommendation and step 0's numbers, the
+    rulings by id where given (`read_rulings`' record; the final lock), the choices the rulings left
+    (RULING_CHOICES), the holds, the files it rests on (sha256) and the code's commits; `draft` (the final lock) the
+    committed draft it replaces. No term is read under a draft."""
     P = _P()
     s0p = out_dir() / STEP0_NAME
     if not s0p.exists():
@@ -1605,32 +2135,42 @@ def lock_record(log=print, status: str = 'draft') -> dict:
         raise FileNotFoundError(f'the lock rests on files not on hand: {missing}')
     sizes = {k: cell_sizes(e205_cell(k)) for k in cell_keys()}
     gl = step0['glomeruli']
+    recs = recordings_for_lock(step0, sizes)
     rec = dict(experiment=EXPERIMENT, part='lock', status=status, script=SCRIPT, entry=ENTRY, planner=PLANNER,
                spec_note=SPEC_NOTE, canonical_name=CANONICAL_NAME, panel=PANEL, definitions=definitions(),
                design=list(DESIGN), cells=cell_keys(), e205_sizes=sizes,
                cell_deals=[[int(i) for i in row] for row in cell_deals(gl)], glomeruli=gl,
-               compute=dict(COMPUTE), outcomes=dict(OUTCOMES), outcome_order=list(OUTCOME_ORDER), outcomes_beside=list(OUTCOMES_BESIDE),
-               chances=dict(CHANCES), chances_more=dict(CHANCES_MORE), closes=dict(CLOSES),
+               compute=dict(COMPUTE), outcomes=dict(OUTCOMES), outcome_order=list(OUTCOME_ORDER),
+               outcomes_beside=list(OUTCOMES_BESIDE), chances=dict(CHANCES), chances_more=dict(CHANCES_MORE),
+               chances_ruled=dict(CHANCES_RULED), closes=dict(CLOSES),
                seeds=dict(deals=DEAL_SEED, share_null=SHARE_NULL_SEED, resamples=RESAMPLE_SEED, plants=PLANT_SEED,
                           cell_deals=CELL_DEAL_SEED),
-               step0=step0_summary(step0), step0_file=P._file_entry(s0p),
-               open_points=open_points_record(step0), rulings={}, holds=list(HOLDS),
+               step0=step0_summary(step0), step0_file=P._file_entry(s0p), **recs,
+               open_points=open_points_record(step0), rulings=rulings_record(rulings) if rulings else {},
+               rulings_note=dict(path=RULINGS_NOTE, sha256=RULINGS_NOTE_SHA256, planner=RULINGS_PLANNER,
+                                 provenance=RULINGS_PROVENANCE),
+               rulings_file=P._file_entry(RULINGS_COPY) if rulings else None,
+               ruling_choices=dict(RULING_CHOICES), holds=list(HOLDS),
                rests_on={k: P._file_entry(p) for k, p in inputs.items()},
                code_files={f: P._file_entry(H.HERE / f) for f in CODE_FILES},
                commits=P._commits(), host=P._host(), time=P._now())
+    if draft is not None:
+        rec['draft'] = dict(draft)
+    rec = json.loads(json.dumps(P._jsonable(rec)))
     if status == 'final':
         why = final_not_ready(rec)
         if why:
             raise PermissionError(f'the lock cannot be final: {why}')
     rec['sha256'] = P._lock_sha(rec)
-    log(f"E206 {status} lock: {len(rec['cells'])} cells, {len(OPEN_POINTS)} open points, step 0's letter "
-        f"{step0['letter']['letter']}, sha256 {rec['sha256']}")
+    log(f"E206 {status} lock: {len(rec['cells'])} cells, {len(OPEN_POINTS)} open points, "
+        f"{len(rec['rulings'])} rulings, step 0's letter {step0['letter']['letter']}, sha256 {rec['sha256']}")
     return rec
 
 
 def final_not_ready(rec: Mapping) -> List[str]:
     """Why a lock record cannot be final (empty: it can): step 0 ran with both identities holding and gives no stop
-    letter, every open point is ruled, the files are on hand."""
+    letter, every open point is ruled and so are R23 to R25, the profiles are in it (R23), the files are on hand, and
+    the code's checkout was clean (queue_dirty false)."""
     why = []
     s0 = rec.get('step0') or {}
     ids = s0.get('identities') or {}
@@ -1640,15 +2180,54 @@ def final_not_ready(rec: Mapping) -> List[str]:
         why.append(f"step 0 gives ({s0['letter']['letter']}): no term is read")
     if set(p['id'] for p in OPEN_POINTS) - set(rec.get('rulings') or {}):
         why.append('open points not ruled')
+    if set(NEW_RULINGS) - set(rec.get('rulings') or {}):
+        why.append('R23 to R25 not given')
+    if not ((rec.get('profiles') or {}).get('cell_profiles')):
+        why.append('the profiles are not in the lock (R23)')
     if [k for k, v in (rec.get('rests_on') or {}).items() if not v.get('sha256')]:
         why.append('files not on hand')
+    if (rec.get('commits') or {}).get('queue_dirty') is not False:
+        why.append('the queue checkout is not clean (queue_dirty is not false)')
     return why
 
 
-def part_lock(log=print) -> dict:
-    """Writes the draft lock to experiments/E206_lock.json and results/E206_fall_by_glomerulus/lock_draft.json, the
-    same bytes; refused once a step-1 output exists, once the committed lock is final, and under numpy's AVX-512
-    kernels. Then commit the copy."""
+def _last_commit_of(path: Path) -> Optional[str]:
+    import subprocess
+    r = subprocess.run(['git', 'log', '-1', '--format=%H', '--', str(path)], cwd=H.HERE, capture_output=True,
+                       text=True)
+    return r.stdout.strip() or None
+
+
+def lock_final(log=print) -> dict:
+    """The final lock: from the committed draft (experiments/E206_lock.json, status 'draft', committed with no change)
+    and the rulings (`read_rulings`), `lock_record` made again with status 'final', every ruling by id and the
+    draft's sha256, file sha256 and commit; RuntimeError where the draft's step 0 record or step0.json changed since
+    the draft was committed."""
+    from kcq import stage_readings as R
+    if not LOCK_COPY.exists():
+        raise RuntimeError(f'{LOCK_COPY.name}: no draft to make final')
+    raw = LOCK_COPY.read_bytes()
+    old = json.loads(raw)
+    if old.get('status') != 'draft':
+        raise RuntimeError(f"{LOCK_COPY.name} is not a draft ({old.get('status')!r})")
+    if not R._committed(LOCK_COPY):
+        raise PermissionError(f'{LOCK_COPY.name}: the draft is not committed (or has uncommitted changes)')
+    rul = read_rulings()
+    import hashlib
+    draft = dict(sha256=old.get('sha256'), file_sha256=hashlib.sha256(raw).hexdigest(),
+                 commit=_last_commit_of(LOCK_COPY), queue_commit=(old.get('commits') or {}).get('queue_commit'))
+    rec = lock_record(log, 'final', rul, draft)
+    for k in ('step0', 'step0_file', 'cell_deals', 'e205_sizes', 'glomeruli', 'cells'):
+        if json.dumps(rec[k], sort_keys=True) != json.dumps(old.get(k), sort_keys=True):
+            raise RuntimeError(f"the lock's {k} changed since the draft was committed")
+    return rec
+
+
+def part_lock(log=print, final: bool = False) -> dict:
+    """Writes the draft lock to experiments/E206_lock.json and results/E206_fall_by_glomerulus/lock_draft.json, or
+    with `final` the final lock (`lock_final`) to experiments/E206_lock.json and results/E206_fall_by_glomerulus/
+    lock.json, the same bytes; refused once a step-1 output exists, once the committed lock is final, and under
+    numpy's AVX-512 kernels. Then commit the copy."""
     E205.require_kernels()
     P = _P()
     if LOCK_COPY.exists() and json.loads(LOCK_COPY.read_text()).get('status') == 'final':
@@ -1656,18 +2235,19 @@ def part_lock(log=print) -> dict:
     found = step1_written()
     if found:
         raise PermissionError(f'step-1 outputs exist ({found[:3]}): the lock comes first')
-    rec = lock_record(log, 'draft')
+    rec = lock_final(log) if final else lock_record(log, 'draft')
     txt = json.dumps(P._jsonable(rec), indent=1) + '\n'
     LOCK_COPY.write_text(txt)
-    P._put(out_dir() / LOCK_DRAFT_NAME, lambda q: q.write_text(txt))
-    log(f'wrote {LOCK_COPY} and {out_dir() / LOCK_DRAFT_NAME}; commit {LOCK_COPY.name}')
+    name = LOCK_NAME if final else LOCK_DRAFT_NAME
+    P._put(out_dir() / name, lambda q: q.write_text(txt))
+    log(f'wrote {LOCK_COPY} and {out_dir() / name}; commit {LOCK_COPY.name}')
     return rec
 
 
 def require_lock_final() -> dict:
     """The committed final lock (status 'final', committed with no change, its sha256 its contents', the same bytes
-    as results/.../lock.json, every open point ruled, step 0 without a stop letter): PermissionError before (a draft
-    is refused)."""
+    as results/.../lock.json, every open point ruled and R23 to R25, the profiles in it, step 0 without a stop letter,
+    made at a clean checkout): PermissionError before (a draft is refused)."""
     P = _P()
     from kcq import stage_readings as R
     if not LOCK_COPY.exists():
@@ -1697,11 +2277,19 @@ def cells_dir() -> Path:
     return d
 
 
+def _memory(P) -> dict:
+    return dict(rss_gb=round(P.rss_gb(), 3), peak_rss_gb=round(P.peak_rss_gb(), 3))
+
+
 def part_step1(log=print, cell: Optional[str] = None) -> dict:
     """Step 1 under the final lock (refused on a draft, and under numpy's AVX-512 kernels): with `cell` that one cell
-    (one process a cell), else every cell of `cell_keys` in turn; each cell first checked against E205's saved one-size
-    cell (`cell_identity`; a failure is recorded and the cell not read further), then `classify_sized_cell`;
-    step1_cells/<cell>.json. Without `cell`, the letter (`part_step1_letter`)."""
+    (one process a cell, R24), else every cell of `cell_keys` in turn. The profiles are made again from the
+    recordings and must be the lock's (R23, `check_lock_profiles`; else RuntimeError before any read); each cell is
+    first checked against E205's saved one-size cell (`cell_identity`; a failure is recorded and the cell not read
+    further), its sizes and bounds against the lock's (`check_lock_bounds`), then `classify_sized_cell` on the lock's
+    profiles; step1_cells/<cell>.json, written only at the cell's end. The process logs its resident memory once the
+    stage's build has ended ('memory after the build'), after the identity check and at the end (R24), and records
+    them. Without `cell`, the letter (`part_step1_letter`)."""
     E205.require_kernels()
     lock = require_lock_final()
     P = _P()
@@ -1712,28 +2300,41 @@ def part_step1(log=print, cell: Optional[str] = None) -> dict:
     gl = list(lock['glomeruli'])
     tables, _ = read_tables()
     dend, orn = read_pairs(STAGE, gl, tables), read_pairs(STAGE_BESIDE, gl, tables)
+    t_build = time.time()
     ctx = E205.Step1Context(e205_lock(), log)
+    mem = dict(after_build=_memory(P), build_s=round(time.time() - t_build, 1))
+    log(f"memory after the build ({mem['build_s']:.0f} s): resident {mem['after_build']['rss_gb']:.2f} GB, peak "
+        f"{mem['after_build']['peak_rss_gb']:.2f} GB")
     out = {}
     try:
-        profs = cell_profiles(dend, orn, ctx.halves['fit'], ctx.oh, gl)
+        profs = check_lock_profiles(lock, cell_profiles(dend, orn, ctx.halves['fit'], ctx.oh, gl), ctx.halves,
+                                    ctx.oh)
         perms = np.asarray(lock['cell_deals'], dtype=int)
         for k in keys:
             t0 = time.time()
             a, kind, tau = E205.parse_cell(k)
             dr = E205.DendriteRead(ctx.stage, ctx.als[a], ctx.fw, ctx.keep, ctx.sd, traces=sized_traces)
             ident = cell_identity(ctx, k, dr, log, traces_beside=False)
+            mem_k = dict(mem, after_identity=_memory(P))
+            log(f"{k}: memory after the identity check: resident {mem_k['after_identity']['rss_gb']:.2f} GB")
             res = None
             if ident['holds']:
+                check_lock_bounds(lock, k, dict(s=ident['s'], ways=ident['s_ways']), profs)
                 own = e205_cell(a)['result']['own']
                 res = classify_sized_cell(dr, dr.samples, lambda tm: read_cell_sized(
                     ctx.stage, ctx.als[a], tm, ctx.flies, ctx.Fm, ctx.lock134, ctx.bflies), kind, tau, ident['s'],
                     ident['s_ways'], profs, perms, gl, list(ctx.stage.glomeruli), ctx.targets, own, ctx.fw,
                     ctx.halves, ctx.oh, log)
+            mem_k['end'] = _memory(P)
             rec = dict(part='step1_cell', cell=k, lock_sha256=lock['sha256'], identity=ident, result=res,
-                       numpy_kernels=E205.numpy_kernels(), host=P._host(), time=P._now(),
-                       seconds=round(time.time() - t0, 1), **P._commits())
+                       n_reader_port_runs=int(dr.n_evals), memory=mem_k, numpy_kernels=E205.numpy_kernels(),
+                       host=P._host(), time=P._now(), seconds=round(time.time() - t0, 1), **P._commits())
             P._write_json(cells_dir() / f'{k}.json', rec)
             out[k] = rec
+            log(f"step1 {k}: identity {'holds' if ident['holds'] else 'FAILS'}; " +
+                (f"passes {res['passes']}, adds {res['adds']['adds']}; " if res else '') +
+                f"{dr.n_evals} port runs by the reader, {rec['seconds']:.0f} s; resident "
+                f"{mem_k['end']['rss_gb']:.2f} GB, peak {mem_k['end']['peak_rss_gb']:.2f} GB")
     finally:
         ctx.close()
     if not cell:
@@ -1741,9 +2342,38 @@ def part_step1(log=print, cell: Optional[str] = None) -> dict:
     return out
 
 
+def step1_rows(recs: Mapping[str, Mapping]) -> List[dict]:
+    """step1_cells.csv's rows, one per cell: its antennal lobe, identity, the dendrites' profile's beta (R1; at the
+    bound), distance and r at 0 and at beta, the fit half's kept and whether it leaves the interval (R3), passes and
+    the parts failed, adds with its deals beaten and place (R20), the held-out change errors, the draft rule's beta
+    and error beside (R1), and the terminals' (R21)."""
+    rows = []
+    for k, r in recs.items():
+        x = r.get('result') or {}
+        d = (x.get('profiles') or {}).get('dendrites') or {}
+        t = (x.get('profiles') or {}).get('terminals') or {}
+        b, ad, te = d.get('beta') or {}, x.get('adds') or {}, x.get('terminals') or {}
+        bs = (d.get('beside_change_error') or {})
+        rows.append(dict(
+            cell=k, lobe=E205.parse_cell(k)[0], identity=r['identity']['holds'], beta=b.get('beta'),
+            beta_at_bound=b.get('at_bound'), distance_at_0=b.get('distance_at_0'), distance=b.get('distance'),
+            r_at_0=b.get('r_at_0'), r=b.get('r'), kept_fit=d.get('kept_fit'),
+            kept_fit_outside=d.get('kept_fit_outside'),
+            passes=x.get('passes'), failed=';'.join((d.get('passes') or {}).get('failed') or []),
+            adds=ad.get('adds'), under_one_size=ad.get('under_one_size'), deals_beaten=ad.get('deals_beaten'),
+            place=ad.get('place'), err_held=d.get('err_held'), err_held_one_size=x.get('err_held_one_size'),
+            beside_beta=(bs.get('beta') or {}).get('beta'), beside_err_held=bs.get('err_held'),
+            terminals_beta=te.get('beta'), terminals_kept_fit_outside=t.get('kept_fit_outside'),
+            terminals_pass=te.get('passes'), terminals_as_well=te.get('as_well'),
+            terminals_under_one_size=te.get('under_one_size'), terminals_deals_under=te.get('deals_under'),
+            terminals_err_held=te.get('err_held')))
+    return rows
+
+
 def part_step1_letter(log=print) -> dict:
     """Step 1's letter from the cells' records (refused before the final lock and until every cell is written):
-    `step1_letter`; step1.json and step1_cells.csv."""
+    `step1_letter` by antennal lobe (R20), (e) with step 0's share, r and variance share and R11's two r (R21);
+    step1.json and step1_cells.csv (`step1_rows`)."""
     E205.require_kernels()
     lock = require_lock_final()
     P = _P()
@@ -1753,18 +2383,18 @@ def part_step1_letter(log=print) -> dict:
         if not p.exists():
             raise FileNotFoundError(f'{p}: every cell first')
         recs[k] = json.loads(p.read_text())
+        if recs[k].get('lock_sha256') != lock['sha256']:
+            raise ValueError(f'{p.name}: read under lock {recs[k].get("lock_sha256")}, not the final lock')
     identity_ok = bool(lock['step0']['identities'].get('holds')) and all(r['identity']['holds'] for r in recs.values())
     cells = {k: (r['result'] or {}) for k, r in recs.items()}
-    letter = step1_letter(identity_ok, bool(lock['step0']['stages'][STAGE]['returns']), cells)
-    rows = [dict(cell=k, identity=r['identity']['holds'], passes=(r['result'] or {}).get('passes'),
-                 adds=((r['result'] or {}).get('adds') or {}).get('adds'),
-                 terminals_pass=((r['result'] or {}).get('terminals') or {}).get('passes'))
-            for k, r in recs.items()]
+    e_extra = dict(step0=lock['step0'].get('e_beside'), r11=lock.get('r11'))
+    letter = step1_letter(identity_ok, bool(lock['step0']['stages'][STAGE]['returns']), cells, e_extra)
+    rows = step1_rows(recs)
     pd.DataFrame(rows).to_csv(out_dir() / 'step1_cells.csv', index=False)
     rec = dict(part='step1', script=SCRIPT, lock_sha256=lock['sha256'], letter=letter, cells=rows,
                numpy_kernels=E205.numpy_kernels(), host=P._host(), time=P._now(), **P._commits())
     P._write_json(out_dir() / 'step1.json', rec)
-    log(f"step 1: ({letter['letter']}) {letter['text']}")
+    log(f"step 1: ({letter['letter']}) {letter['text']}" + (f" {letter['where']}" if letter.get('where') else ''))
     return rec
 
 
@@ -1772,13 +2402,16 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--part', required=True, choices=('step0', 'lock', 'step1', 'step1_letter'))
     ap.add_argument('--cell', default=None, help='with --part step1, one cell (one process a cell)')
+    ap.add_argument('--final', action='store_true', help='with --part lock: the final lock (refused until ready)')
     a = ap.parse_args(argv)
     if a.cell is not None and a.part != 'step1':
         ap.error('--cell is for --part step1')
+    if a.final and a.part != 'lock':
+        ap.error('--final is for --part lock')
     if a.part == 'step0':
         part_step0()
     elif a.part == 'lock':
-        part_lock()
+        part_lock(final=a.final)
     elif a.part == 'step1':
         part_step1(cell=a.cell)
     else:
