@@ -367,7 +367,8 @@ def test_every_model_read_is_refused_under_a_draft(tmp_path, monkeypatch):
     for route in ('e142', 'read'):
         with pytest.raises(M.LockNotFinal):
             M.run_row(rows[route])
-    for fn in (lambda: M.part_read('hal-1', log=lambda m: None), M.part_plan, M.part_identity, M.part_score):
+    for fn in (lambda: M.part_read('hal-1', log=lambda m: None), M.part_plan, M.part_identity, M.part_score,
+               lambda: M.part_amend_a1(log=lambda m: None)):
         with pytest.raises(M.LockNotFinal):
             fn()
 
@@ -548,7 +549,7 @@ def test_part_read_runs_part_i_first_and_waits_on_its_verdict(tmp_path, monkeypa
     ran = []
     monkeypatch.setattr(M, 'run_row', lambda row, lk=None: ran.append(row['tag']) or dict(differ_from_start={}))
 
-    def save(row, rr, lane):
+    def save(row, rr, lane, lock_=None):
         F._append_row(tmp_path / f'reads_test_{lane}.csv', dict(tag=row['tag']))
         return dict(seconds=1.0, rate_on=0.1, rate_off=0.2)
 
@@ -1025,9 +1026,12 @@ def test_committed_lock_is_a_draft_or_final():
     p = M.LOCK_COPY
     if not p.exists():
         pytest.skip('no committed lock yet')
-    rec = json.loads(p.read_text())
-    assert rec['status'] in ('draft', 'locked') and rec['sha256'] == M.lock_sha(rec)
-    assert len(rec['reads']) <= M.READ_CAP
+    text = p.read_text()
+    rec = json.loads(text)
+    # amended (a1), the lock's own sha256 stays the as-locked lock's
+    body = M.as_locked_body(rec)
+    assert rec['status'] in ('draft', 'locked') and rec['sha256'] == M.lock_sha(body)
+    assert len(rec['reads']) <= M.READ_CAP and len(M.listed_reads(rec)) <= M.READ_CAP
     if rec['status'] == 'draft':
         assert all(x['status'] == 'proposed' for x in rec['open_points'])
         with pytest.raises(M.LockNotFinal):
@@ -1036,3 +1040,494 @@ def test_committed_lock_is_a_draft_or_final():
         assert all(x['status'] == 'ruled' for x in rec['open_points'])
         assert all(x['status'] == 'ruled' for x in rec['disagreements'])
         assert M.require_lock_final(rec)['status'] == 'locked'
+    if M.amendments_of(rec):
+        from experiments import E190_glomerulus_apl_site_fits as E190
+        assert M.amendments_of(rec) == [M.A1_KEY] and rec['sha256'] == M.A1_PREVIOUS_LOCK_SHA256
+        assert text == M.lock_text(rec) and E190.amended_from(text, M.lock_text(body))
+        a = dict(rec[M.A1_KEY])
+        w = a.pop('writing')
+        assert w['previous_lock_sha256'] == rec['sha256'] and a == dict(M.AMENDMENT_A1, applied=a['applied'])
+        assert a['applied'].startswith('by hal 2026-12-2') and '<TIME>' not in a['applied']
+        assert len(M.listed_reads(rec)) == 32
+
+
+# ---------------------------------------------------------------------------
+# amendment a1 (notes/E204_partI_rulings.md in the shared directory; P1 to P9 in experiments/E204_rulings.json)
+
+# arm T's tables of the record, early and late rows on the planted stage, by the code before a1 (f6ce6b8's run_t)
+PINNED_T_TABLES = {'record': 'e9bb537565e7ff986d24c244d7ade54da7e202a84ed9a0f02e10119b1cbab2e7',
+                   'early': '3bddf60cb22a3e25b2d8a66edd6e785276964d117d7bc101a2a992228212ae3c',
+                   'late': '7127389ad6cba5b8d924ba7349fc980fa675e33b54a5c825098c5d383c8f989e'}
+PINNED_T_CURVE = '9c1a65e91b34485aad9a9e555b8f6aeb77576fcec0d95ab762ee02423748852b'
+
+
+def _a1_lock(stop=False):
+    """`_final_lock` amended by a1, as `amended_lock_text` writes it."""
+    lk = _final_lock(stop)
+    return json.loads(M.amended_lock_text(M.lock_text(lk), M.a1_record('2026-12-22 20:40'), lk['sha256']))
+
+
+def test_a1_block_is_the_notes_and_its_rows():
+    assert M.A1_RECORD_TEXT.count('<TIME>') == 1 and M.A1_RECORD_TEXT.count(M.A1_SHA_FIELD) == 1
+    a = M.AMENDMENT_A1
+    assert a['id'] == 'a1' and a['provenance'] == M.A1_PROVENANCE
+    assert a['note'] == dict(path=M.A1_NOTE, sha256=M.A1_NOTE_SHA256)
+    assert a['reads'] == [r['tag'] for r in M.a1_rows()] == ['T_A1_route_megamat_real', 'T_A1_route_megamat_M1']
+    assert a['sequence']['the lock final'].endswith(M.A1_PREVIOUS_LOCK_SHA256)
+    assert a['budget'] == '32 listed of 32' and a['verdict_as_locked']['letter'] == M.A1_AS_LOCKED['letter'] == 'z'
+    r = M.a1_record('2026-12-22 20:40')
+    assert r['applied'] == 'by hal 2026-12-22 20:40, as returned'
+    assert list(r) == list(a) and {k: v for k, v in r.items() if k != 'applied'} == {k: v for k, v in a.items()
+                                                                                     if k != 'applied'}
+    # the block as the note holds it (section 3's fenced json after "The lock's block")
+    note = "# x\n\n**The lock's block** (hal and the coder fill the marked fields):\n\n```json\n" + M.A1_RECORD_TEXT + \
+        '\n```\n\n## 4. Status\n'
+    assert M.note_block(note) == M.A1_RECORD_TEXT
+
+
+def test_listed_reads_under_a1_are_32_with_the_route_rows_in_part_i():
+    lk = _final_lock()
+    assert M.listed_reads(lk) == lk['reads']
+    a = _a1_lock()
+    rows = M.listed_reads(a)
+    assert len(rows) == 32 == M.READ_CAP and rows[:30] == lk['reads']
+    route = rows[30:]
+    assert [r['order'] for r in route] == [30, 31] and [r['wiring'] for r in route] == list(M.WIRINGS)
+    assert all(r['part'] == 'I' and r['arm'] == 'T' and r['base'] == 'A1' and r['route'] == 'e142' and
+               r['window'] == 'route' and r['kind'] == 'identity' and r['record_tag'] == r['tag'] and
+               r['line'] is None for r in route)
+    assert all(list(r) == list(lk['reads'][0]) for r in route)
+    # read_list.csv: the 30 rows as before, then the two
+    old = pd.DataFrame(lk['reads']).to_csv(index=False).splitlines()
+    new = pd.DataFrame(rows).to_csv(index=False).splitlines()
+    assert new[:31] == old and len(new) == 33
+    with pytest.raises(RuntimeError, match='budget'):
+        M.listed_reads(dict(a, reads=lk['reads'] + [dict(lk['reads'][0], tag='x', order=99)]))
+
+
+def _amend_setup(tmp_path, monkeypatch, ident_sha=None):
+    """part_amend_a1's inputs planted: the final lock as locked in both copies and committed, identity.json made under
+    it (or under `ident_sha`), the read list of 30 and a saved note holding a1's block."""
+    from experiments import E196_input_pulse_windows as E196
+    monkeypatch.setitem(M.DIRS, 'results', tmp_path / 'res')
+    copy = tmp_path / 'E204_lock.json'
+    monkeypatch.setattr(M, 'LOCK_COPY', copy)
+    monkeypatch.setattr(E196, '_committed', lambda path: True)
+    lk = _final_lock()
+    text = M.lock_text(lk)
+    copy.write_text(text)
+    (M.results_dir() / M.LOCK_NAME).write_text(text)
+    monkeypatch.setattr(M, 'A1_PREVIOUS_LOCK_SHA256', lk['sha256'])
+    ident = dict(lock_sha256=ident_sha or lk['sha256'], ok=False, letter='z', T={}, L={}, time='2026-12-22 19:46')
+    (M.results_dir() / 'identity.json').write_text(json.dumps(ident, indent=1) + '\n')
+    pd.DataFrame(lk['reads']).to_csv(M.results_dir() / 'read_list.csv', index=False)
+    note = tmp_path / 'note.md'
+    note.write_text("# rulings\n\n**The lock's block** (hal and the coder fill the marked fields):\n\n```json\n" +
+                    M.A1_RECORD_TEXT + '\n```\n', encoding='utf-8')
+    monkeypatch.setitem(M.DIRS, 'a1_note', note)
+    monkeypatch.setattr(M, 'A1_NOTE_SHA256', M._sha256_file(note))
+    return lk, text, copy
+
+
+def test_part_amend_a1_keeps_every_entry_and_refuses_a_second(tmp_path, monkeypatch):
+    from experiments import E190_glomerulus_apl_site_fits as E190
+    lk, text, copy = _amend_setup(tmp_path, monkeypatch)
+    res = M.results_dir()
+    old_ident = (res / 'identity.json').read_bytes()
+    old_list = (res / 'read_list.csv').read_text().splitlines()
+    M.part_amend_a1(log=lambda m: None)
+    new = copy.read_text()
+    # every earlier entry byte for byte, the block appended last, both copies the same bytes
+    assert new.startswith(text.rstrip()[:-1].rstrip()) and E190.amended_from(new, text)
+    assert (res / M.LOCK_NAME).read_bytes() == copy.read_bytes()
+    a = json.loads(new)
+    assert list(a) == [*lk, M.A1_KEY] and all(json.dumps(a[k]) == json.dumps(lk[k]) for k in lk)
+    blk = dict(a[M.A1_KEY])
+    w = blk.pop('writing')
+    assert w['previous_lock_sha256'] == lk['sha256'] and w['host'] and w['time'] and 'queue_commit' in w
+    assert blk == dict(M.AMENDMENT_A1, applied=blk['applied']) and '<TIME>' not in blk['applied']
+    # the lock's own sha256 stays the lock's as locked; records under a1 carry the amended file's
+    assert a['sha256'] == lk['sha256'] == M.lock_sha(M.as_locked_body(a))
+    assert M.lock_id(a) == M._sha256_file(copy) != lk['sha256'] and M.lock_id(lk) == lk['sha256']
+    # Part I as locked kept byte for byte, identity.json removed, the read list of 32 (the 30 as before)
+    assert (res / M.IDENTITY_AS_LOCKED).read_bytes() == old_ident and not (res / 'identity.json').exists()
+    rl = (res / 'read_list.csv').read_text().splitlines()
+    assert len(rl) == 33 and rl[:31] == old_list and rl[-1].startswith('I,T,A1,e142,,route,M1,identity')
+    # require_lock_final accepts the amended lock, and still refuses a draft
+    got = M.require_lock_final()
+    assert got[M.A1_KEY]['id'] == 'a1' and M.lock_id(got) == M._sha256_file(copy)
+    assert M.require_lock_final(got)[M.A1_KEY]['id'] == 'a1'
+    with pytest.raises(M.LockNotFinal, match='not final'):
+        M.require_lock_final(dict(status='draft'))
+    # a second a1 is refused
+    with pytest.raises(RuntimeError, match='second a1'):
+        M.part_amend_a1(log=lambda m: None)
+    with pytest.raises(RuntimeError, match='already'):
+        M.amended_lock_text(new, M.a1_record('2026-12-22 21:00'), lk['sha256'])
+    # an amendment over another lock, an earlier entry changed, or the as-locked text not kept byte for byte: refused
+    bad = dict(a, **{M.A1_KEY: dict(a[M.A1_KEY], writing=dict(w, previous_lock_sha256='other'))})
+    with pytest.raises(M.LockNotFinal, match='not written over'):
+        M.require_lock_final(bad)
+    with pytest.raises(M.LockNotFinal, match='sha256'):
+        M.require_lock_final(dict(a, budget=33))
+    for t in (new.replace('"status": "locked"', '"status":  "locked"'), M.lock_text(dict(lk, **{M.A1_KEY: a[M.A1_KEY]}))
+              .replace('\n "status"', '\n  "status"')):
+        copy.write_text(t)
+        (res / M.LOCK_NAME).write_text(t)
+        with pytest.raises(M.LockNotFinal, match='byte for byte'):
+            M.require_lock_final()
+
+
+def test_part_amend_a1_refuses_a_record_or_note_not_ruled_on(tmp_path, monkeypatch):
+    lk, text, copy = _amend_setup(tmp_path, monkeypatch, ident_sha='other')
+    with pytest.raises(PermissionError, match='not made under the lock before a1'):
+        M.part_amend_a1(log=lambda m: None)
+    assert copy.read_text() == text and (M.results_dir() / 'identity.json').exists()
+    assert not (M.results_dir() / M.IDENTITY_AS_LOCKED).exists()
+    lk, text, copy = _amend_setup(tmp_path, monkeypatch)
+    monkeypatch.setattr(M, 'A1_NOTE_SHA256', '0' * 64)
+    with pytest.raises(RuntimeError, match='not the ruled note'):
+        M.part_amend_a1(log=lambda m: None)
+    monkeypatch.setattr(M, 'A1_PREVIOUS_LOCK_SHA256', '1' * 64)
+    with pytest.raises(RuntimeError, match='not the one a1 was ruled on'):
+        M.part_amend_a1(log=lambda m: None)
+    assert copy.read_text() == text
+
+
+def test_run_t_tables_of_record_early_and_late_are_as_before_a1(tmp_path, monkeypatch):
+    _planted_e142(monkeypatch, tmp_path, _window_tables())
+    rows = {r['window']: r for r in M.planned_rows() if r['arm'] == 'T' and r['wiring'] == 'real'}
+    for lock in (_final_lock(), _a1_lock()):
+        for w, sha in PINNED_T_TABLES.items():
+            rr = M.run_t(rows[w], lock)
+            assert rr['arm']['table_sha256'] == sha and rr['arm']['curve']['sha256'] == PINNED_T_CURVE, w
+            assert 'simulated' not in rr['arm'] and rr['arm']['dendrites'] != M.ROUTE_DENDRITES
+
+
+def test_run_t_route_reads_e135s_record_and_checks_both_tables_first(tmp_path, monkeypatch):
+    from experiments import E196_input_pulse_windows as E196
+    seen, orn, saved, pt, E135 = _planted_e142(monkeypatch, tmp_path, _window_tables())
+    # E135's record, in another arrangement than the window tables' record
+    e135_rec = pd.DataFrame([[1.0, 4.0], [3.0, 2.0]], index=['DL5', 'VM2'], columns=['2h', 'IaA'])
+    order = []
+    monkeypatch.setattr(E196, 'imposed_dendrites', lambda window, lock=None, wt=None: order.append(window) or
+                        e135_rec.copy())
+    e142_table, _, _ = E135.arm_table(E135.Arm('megamat', 'imposed'), _Stage(), e135_rec, ['DL5', 'VM2'])
+    tables = {'t': e142_table}
+    monkeypatch.setattr(E196, 'e142_saved_table', lambda tag: order.append(tag) or tables['t'].copy())
+    route = M.a1_rows()[0]
+    with pytest.raises(M.LockNotFinal, match='a1'):
+        M.run_t(route, _final_lock())
+    assert order == []
+    lock = _a1_lock()
+    rr = M.run_t(route, lock)
+    idt = rr['arm']['identity']
+    assert idt['table_differ_from_rank'] == 0 and idt['table_differ_from_e142'] == 0 and rr['arm']['simulated']
+    assert idt['table_tol_hz'] == 1e-9 and idt['e142_table'] == 'megamat_a1stage_imposed_real_pn_table.parquet'
+    # E142's saved table read before E135's record (E196's order)
+    assert order == ['megamat_a1stage_imposed_real', 'record'] and 'build' in seen
+    assert rr['differ_from_start'] == dict(on=0, off=0) and rr['arm']['dendrites'] == M.ROUTE_DENDRITES
+    assert 'x' in rr['arm']['curve'] and np.array_equal(rr['table'].to_numpy(), e142_table.to_numpy())
+    rec_row = next(r for r in M.planned_rows() if r['tag'] == 'T_A1_record_megamat_real')
+    rec_rr = M.run_t(rec_row, lock)
+    assert rec_rr['arm']['table_sha256'] == PINNED_T_TABLES['record'] != rr['arm']['table_sha256']
+    assert rr['arm']['curve']['sha256'] != rec_rr['arm']['curve']['sha256']
+    # within 1e-9 Hz of E142's saved table: run
+    t2 = e142_table.copy()
+    t2.iloc[0, 0] += 5e-10
+    tables['t'] = t2
+    seen.pop('build')
+    assert M.run_t(route, lock)['arm']['identity']['table_differ_from_e142'] == 0 and 'build' in seen
+    # an entry 2e-9 Hz off: a verdict, made without a simulation
+    t3 = e142_table.copy()
+    t3.iloc[0, 0] += 2e-9
+    tables['t'] = t3
+    seen.pop('build')
+    seen.pop('run')
+    rr = M.run_t(route, lock)
+    assert rr['out'] is None and rr['built'] is None and rr['arm']['simulated'] is False
+    assert 'build' not in seen and 'run' not in seen
+    assert rr['arm']['identity']['table_differ_from_e142'] == 1
+    assert rr['arm']['identity']['table_max_abs_diff_from_e142'] == pytest.approx(2e-9, rel=1e-3)
+    assert rr['differ_from_start'] == dict(on=None, off=None)
+    # its row: the checks, no response rate and no entries differing; its table and record saved, no run
+    from kcq import harness as H
+    monkeypatch.setitem(M.DIRS, 'results', tmp_path / 'res')
+    monkeypatch.setitem(M.DIRS, 'local', tmp_path / 'local')
+    monkeypatch.setattr(M, '_commits', lambda: dict(queue_commit='x'))
+    monkeypatch.setattr(H, 'model_provenance', lambda **k: dict(inputs=sorted(k)))
+    monkeypatch.setattr(E135, 'save_point', lambda *a, **k: pytest.fail('no run to save'))
+    out = M.save_read(route, rr, 't-1', lock)
+    assert np.isnan(out['rate_on']) and out['differ_on'] is None and out['simulated'] is False
+    assert out['table_differ_from_e142'] == 1 and out['lock_sha256'] == M.lock_id(lock)
+    d = tmp_path / 'local' / 'read'
+    assert (d / 'T_A1_route_megamat_real_pn_table.parquet').exists()
+    assert json.loads((d / 'T_A1_route_megamat_real_verdict.json').read_text())['lock_sha256'] == M.lock_id(lock)
+    back = M.reads_table().set_index('tag').loc['T_A1_route_megamat_real']
+    assert int(back.table_differ_from_e142) == 1 and not bool(back.simulated) and pd.isna(back.differ_on)
+    # E135's rank for rank not returned: a verdict too, not an error
+    tables['t'] = e142_table
+    monkeypatch.setattr(E135, 'arm_table', lambda *a, **k: (e142_table + 1.0, ['DL5', 'VM2'], {}))
+    rr = M.run_t(route, lock)
+    assert rr['out'] is None and rr['arm']['identity']['table_differ_from_rank'] > 0
+
+
+def _a1_identity_setup(tmp_path, monkeypatch):
+    """Part I as locked made on planted reads (it fails at the boutons, 0.349 against 0.3235, as on 2026-12-22 19:46)
+    and kept, as part_amend_a1 keeps it; the lock then amended by a1, with the two route reads' rows at 0 / 0 / 0.
+    Returns (the amended lock, the planted rates, the route rows, a writer of the route rows)."""
+    from kcq import stage_readings as R
+    from experiments import E196_input_pulse_windows as E196
+    monkeypatch.setitem(M.DIRS, 'results', tmp_path)
+    monkeypatch.setitem(M.DIRS, 'local', tmp_path / 'local')
+    state = dict(lock=_final_lock())
+    monkeypatch.setattr(M, 'require_lock_final', lambda lock_=None: state['lock'])
+    monkeypatch.setattr(M, '_commits', lambda: dict(queue_commit='x'))
+    monkeypatch.setattr(R, 'FlyCache', lambda: None)
+    resp = pd.DataFrame([[1.0, 0.0]], columns=['2h', 'IaA'])
+    cond = lambda: {c: dict(responses=resp.copy(), spike_counts=resp.copy()) for c in ('on', 'off')}
+    monkeypatch.setattr(M, 'load_run', lambda tag: _Run(tag, cond(), {}))
+    monkeypatch.setattr(R, 'load_step3_run', lambda tag, dirs=None: _Run(tag, cond(), {}))
+    kind = lambda tag: ('saved' if tag.startswith('A1_imposed_record') else 'e196' if tag.startswith('A1_imposed')
+                        else 'ours')
+    rates = {('saved', 'saved'): dict(pn_bouton=0.3235, kc_claw=0.285),
+             ('saved', 'ours'): dict(pn_bouton=0.349, kc_claw=0.292),
+             ('ours', 'ours'): dict(pn_bouton=0.324, kc_claw=0.2845),
+             ('saved', 'e196'): dict(pn_bouton=0.342, kc_claw=0.292)}
+    monkeypatch.setattr(E196, 'combined_run', lambda r, e, l: SimpleNamespace(curve=kind(r.tag), window=kind(e.tag)))
+    monkeypatch.setattr(M, 'windows_reading', lambda run, w, flies: {
+        st: dict(early=rates[(run.curve, run.window)][st], late=rates[(run.curve, run.window)][st] + 0.002,
+                 regions_same=True) for st in M.STAGES})
+    rows = [dict(tag=r['tag'], differ_on=6132 if r['arm'] == 'T' else 0, differ_off=0, rate_on=0.0947, rate_off=0.207,
+                 table_differ_from_rank=0 if r['arm'] == 'T' else np.nan) for r in state['lock']['reads'][:6]]
+    pd.DataFrame(rows).to_csv(tmp_path / 'reads_test_t-1.csv', index=False)
+    rec = M.part_identity(log=lambda m: None)
+    assert rec['ok'] is False and rec['letter'] == 'z' and 'amendment' not in rec
+    a1 = _a1_lock()
+    state['lock'] = a1
+    route = {r['wiring']: dict(tag=r['tag'], differ_on=0, differ_off=0, rate_on=0.0915, rate_off=0.2009,
+                               table_differ_from_rank=0, table_differ_from_e142=0, table_max_abs_diff_from_e142=1.4e-14,
+                               simulated=True) for r in M.a1_rows()}
+
+    def write_route(**change):
+        rs = [dict(v, **change.get(w, {})) for w, v in route.items() if change.get(w) != 'drop']
+        pd.DataFrame(rs).to_csv(tmp_path / 'reads_test_t-2.csv', index=False)
+
+    write_route()
+    return a1, rates, write_route
+
+
+def test_part_identity_under_a1_reads_the_route_and_keeps_the_record_as_locked(tmp_path, monkeypatch):
+    a1, rates, write_route = _a1_identity_setup(tmp_path, monkeypatch)
+    as_locked = (tmp_path / 'identity.json').read_bytes()
+    rec = M.part_identity(log=lambda m: None)
+    # the record as locked kept byte for byte, Part I made again under a1
+    assert (tmp_path / M.IDENTITY_AS_LOCKED).read_bytes() == as_locked
+    assert rec['amendment'] == 'a1' and rec['ok'] is True and rec['ok_as_locked'] is False and rec['letter'] is None
+    assert rec['lock_sha256'] == M.lock_id(a1) != a1['sha256'] == rec['lock_sha256_as_locked']
+    assert M.identity_state(a1) is True and M.a1_marking(rec) == dict(amendment='a1', as_locked=M.A1_AS_LOCKED)
+    t = rec['T']['real']
+    assert t['ok'] and t['route_ok'] and t['record']['table_rank_identity'] and t['reference'] == M.A1_REFERENCE_WORDS
+    assert t['record']['differ'] == dict(on=6132, off=0) and t['route']['differ'] == dict(on=0, off=0)
+    assert t['route']['table_differ_from_e142'] == 0 and t['route']['table_tol_hz'] == 1e-9
+    assert rec['L']['A1']['real']['returns_saved_run']
+    # the as-locked comparison made again, equal to the kept record's
+    al = rec['as_locked']
+    assert al['ok'] is False and al['letter'] == 'z' and al['if_values_differ']['differ'] == []
+    assert al['if_values_differ']['n_compared'] > 20 and al['kept']['file'] == M.IDENTITY_AS_LOCKED
+    assert al['T']['M1']['stages']['pn_bouton']['ours'] == 0.349 and not al['T']['M1']['stages']['pn_bouton']['ok']
+    # beside: E196's early and late reads through the saved read's curve, and the route run against E196's read
+    b = rec['beside']['real']
+    assert b['stages']['pn_bouton'] == dict(early=0.342, late=pytest.approx(0.344), regions_same=True)
+    assert b['differ_from_saved'] == dict(early=dict(on=0, off=0), late=dict(on=0, off=0))
+    assert b['route_differ_from_e196'] == dict(tag='T_A1_route_megamat_real', on=0, off=0)
+    # one differing entry of a route run, APL on: (z) under a1
+    write_route(M1=dict(differ_on=1))
+    rec = M.part_identity(log=lambda m: None)
+    assert rec['ok'] is False and rec['letter'] == 'z' and not rec['T']['M1']['ok'] and rec['T']['real']['ok']
+    assert M.identity_state(a1) is False
+    # a table entry 2e-9 Hz off E142's saved table: a verdict without a run, (z)
+    write_route(real=dict(table_differ_from_e142=1, table_max_abs_diff_from_e142=2e-9, simulated=False,
+                          differ_on=np.nan, differ_off=np.nan, rate_on=np.nan, rate_off=np.nan))
+    rec = M.part_identity(log=lambda m: None)
+    assert rec['ok'] is False and rec['T']['real']['route']['differ'] == dict(on=None, off=None)
+    assert rec['T']['real']['route']['simulated'] is False
+    # an as-locked value made again that differs from the kept record's: Part I waits for a planner
+    write_route()
+    rates[('saved', 'ours')]['pn_bouton'] = 0.3491
+    rec = M.part_identity(log=lambda m: None)
+    assert rec['ok'] is None and 'planner' in rec['waits'] and M.identity_state(a1) == M.WAITS
+    assert [d['path'] for d in rec['as_locked']['if_values_differ']['differ']] == [
+        f'T.{w}.stages.pn_bouton.{k}' for w in ('M1', 'real') for k in ('diff', 'ours')]
+    rates[('saved', 'ours')]['pn_bouton'] = 0.349
+    # a route read not done: no verdict
+    write_route(M1='drop')
+    with pytest.raises(RuntimeError, match='not done'):
+        M.part_identity(log=lambda m: None)
+    assert (tmp_path / M.IDENTITY_AS_LOCKED).read_bytes() == as_locked
+
+
+def test_under_a1_the_route_reads_run_first_and_only_an_a1_record_opens_the_steps(tmp_path, monkeypatch):
+    from experiments import E136_stage_population_fit as F
+    import shutil
+    monkeypatch.setitem(M.DIRS, 'results', tmp_path)
+    lock = _a1_lock()
+    monkeypatch.setattr(M, 'require_lock_final', lambda lock_=None: lock)
+    pd.DataFrame(M.listed_reads(lock)).to_csv(tmp_path / 'read_list.csv', index=False)
+    ran = []
+    monkeypatch.setattr(M, 'run_row', lambda row, lk=None: ran.append(row['tag']) or dict(differ_from_start={}))
+
+    def save(row, rr, lane, lock_=None):
+        F._append_row(tmp_path / f'reads_test_{lane}.csv', dict(tag=row['tag']))
+        return dict(seconds=1.0, rate_on=0.1, rate_off=0.2)
+
+    monkeypatch.setattr(M, 'save_read', save)
+    verdict = {}
+
+    def ident(log=print):
+        (tmp_path / 'identity.json').write_text(json.dumps(verdict))
+        return dict(verdict)
+
+    monkeypatch.setattr(M, 'part_identity', ident)
+
+    def reset(v):
+        for f in tmp_path.glob('reads_test_t-*.csv'):
+            f.unlink()
+        (tmp_path / 'identity.json').unlink(missing_ok=True)
+        shutil.rmtree(tmp_path / 'claims', ignore_errors=True)
+        ran.clear()
+        verdict.clear()
+        verdict.update(v)
+        # Part I's six record reads, made as locked
+        pd.DataFrame([dict(tag=r['tag']) for r in lock['reads'][:6]]).to_csv(tmp_path / 'reads_test_old.csv',
+                                                                            index=False)
+
+    route = [r['tag'] for r in M.a1_rows()]
+    a1_ok = dict(ok=True, amendment='a1', lock_sha256=M.lock_id(lock))
+    reset(a1_ok)
+    assert M.part_read('t-1', max_rss_gb=None, log=lambda m: None, wait_s=0, wait_max_s=1) == 26
+    assert ran[:2] == route and set(ran[2:]) == {r['tag'] for r in lock['reads'][6:]} and len(ran) == 26
+    reset(a1_ok)
+    assert M.part_read('t-1', reverse=True, max_rss_gb=None, log=lambda m: None, wait_s=0, wait_max_s=1) == 26
+    assert ran[:2] == route[::-1]
+    # the as-locked record, a record under the lock as locked, one that waits, and (z) under a1 open nothing
+    for v in (dict(ok=True), dict(ok=True, amendment='a1', lock_sha256=lock['sha256']),
+              dict(a1_ok, ok=None, waits='a planner'), dict(a1_ok, ok=False, letter='z')):
+        reset(v)
+        assert M.part_read('t-1', max_rss_gb=None, log=lambda m: None, wait_s=0, wait_max_s=1) == 2, v
+        assert ran == route
+    # identity_state: as locked unchanged; under a1 only a1's record made under the amended lock is a verdict
+    assert M.identity_state(_final_lock(), dict(ok=True)) is True
+    assert M.identity_state(None, dict(ok=False)) is False
+    assert M.identity_state(lock, dict(ok=True)) == M.WAITS and M.identity_state(lock, a1_ok) is True
+
+
+def _a1_ident(lock, ok=True):
+    """Part I's record under a1 as part_score reads it: the as-locked comparison and the beside numbers of the rulings'
+    table (hemibrain and M1 alike)."""
+    st = {'pn_bouton': dict(ours=0.349, theirs=0.3235, own_curve=0.324, tol=0.015),
+          'kc_claw': dict(ours=0.292, theirs=0.285, own_curve=0.2845, tol=0.017)}
+    T = {w: dict(stages=st, somata=dict(on=dict(ours=0.0947, theirs=0.0915), off=dict(ours=0.207, theirs=0.201)))
+         for w in M.WIRINGS}
+    beside = {w: dict(stages={'pn_bouton': dict(early=0.342, late=0.344), 'kc_claw': dict(early=0.292, late=0.288)},
+                      somata=dict(early=dict(on=0.1001, off=0.2), late=dict(on=0.0994, off=0.2)),
+                      differ_from_saved=dict(early=dict(on=7184, off=1), late=dict(on=6901, off=1)))
+              for w in M.WIRINGS}
+    return dict(lock_sha256=M.lock_id(lock), amendment='a1', ok=ok, ok_as_locked=False, letter=None if ok else 'z',
+                T={w: dict(record=dict(differ=dict(on=6132, off=13247)), ok=ok) for w in M.WIRINGS},
+                as_locked=dict(ok=False, letter='z', T=T), beside=beside)
+
+
+def test_part_score_under_a1_marks_the_letter_and_reads_no_route_row(tmp_path, monkeypatch):
+    from experiments import E136_stage_population_fit as F
+    _score_setup(tmp_path, monkeypatch)
+    a1 = _a1_lock()
+    monkeypatch.setattr(M, 'require_lock_final', lambda lock_=None: a1)
+    # the as-locked record ({'ok': True} here, as written by _score_setup) opens nothing
+    with pytest.raises(RuntimeError, match="not Part I's verdict under amendment a1"):
+        M.part_score(log=lambda m: None)
+    (tmp_path / 'identity.json').write_text(json.dumps(_a1_ident(a1)))
+    # the route reads done, with a curve of their own (E135's record's): they enter no arm's reading
+    for r in M.a1_rows():
+        F._append_row(tmp_path / 'reads_test_t-2.csv', dict(tag=r['tag'], curve_sha256='route', rate_on=0.0915,
+                                                            table_differ_from_e142=0, simulated=True))
+    rec = M.part_score(log=lambda m: None)
+    assert rec['amendment'] == 'a1' and rec['as_locked'] == M.A1_AS_LOCKED and rec['complete']
+    oc = rec['outcome']
+    assert oc['letter'] == 'a' and oc['letter_text'] == '(a) under amendment a1' == rec['letter_text']
+    assert oc['as_locked_words'] == M.A1_AS_LOCKED_WORDS == rec['as_locked_words']
+    assert rec['e205_gate'] == 'met under amendment a1' and rec['e205_gate_as_locked'] == 'not met'
+    assert rec['lock_file_sha256'] == M.lock_id(a1) and rec['n_listed'] == 32 == rec['n_done']
+    assert set(rec['keys']) == set(M.STEP1_KEYS) | set(M.STEP2_KEYS)
+    assert all(v['equal'] for v in rec['curves']['within'].values())
+    assert not any('route' in str(t) for v in rec['curves']['within'].values() for p in v['per_wiring'].values()
+                   for t in p['sha256'].values())
+    assert json.loads((tmp_path / 'classes.json').read_text())['e205_gate'] == 'met under amendment a1'
+    # placement.csv: the arms' rows as before, and the as-locked rows of the rulings' numbers table
+    pl = pd.read_csv(tmp_path / 'placement.csv')
+    al = pl[pl.key == 'as_locked']
+    assert len(pl) == 6 * 2 * 4 + 2 * 4 and len(al) == 8 and set(al.measure) == {'pn_bouton', 'kc_claw', 'kc_soma',
+                                                                                    'differ_on'}
+    b = al[(al.wiring == 'M1') & (al.measure == 'pn_bouton')].iloc[0]
+    assert (b.e196_record, b.e196_early, b.e196_late, b.arm_T_record, b.arm_T_record_own_curve, b.tolerance) == (
+        0.3235, 0.342, 0.344, 0.349, 0.324, 0.015)
+    dn = al[(al.wiring == 'real') & (al.measure == 'differ_on')].iloc[0]
+    assert (dn.e196_record, dn.e196_early, dn.e196_late, dn.arm_T_record) == (0, 7184, 6901, 6132)
+    assert al.note.str.startswith(M.A1_AS_LOCKED_WORDS).all() and len(rec['placement']) == len(pl)
+    # a route read not done: E205's gate is pending
+    pd.DataFrame([dict(tag=M.a1_rows()[0]['tag'], curve_sha256='route')]).to_csv(tmp_path / 'reads_test_t-2.csv',
+                                                                                 index=False)
+    rec = M.part_score(log=lambda m: None)
+    assert not rec['complete'] and rec['e205_gate'] == 'pending' and rec['e205_gate_as_locked'] == 'not met'
+    # Part I failed under a1: (z) under a1, nothing scored, the gate not met
+    (tmp_path / 'identity.json').write_text(json.dumps(_a1_ident(a1, ok=False)))
+    rec = M.part_score(log=lambda m: None)
+    assert rec['outcome']['letter'] == 'z' and rec['letter_text'] == '(z) under amendment a1'
+    assert rec['classes'] == {} and rec['e205_gate'] == 'not met' and rec['complete']
+
+
+def test_outcome_under_a1_carries_the_marking_and_e205s_gate():
+    c = lambda cls: dict(cls=cls, letter=M.LETTER_OF_CLASS[cls])
+    mk = M.a1_marking(dict(amendment='a1', ok_as_locked=False))
+    assert mk == dict(amendment='a1', as_locked=M.A1_AS_LOCKED) and M.a1_marking(dict(ok=True)) is None
+    cls = dict(T_A1=c('part'), L_A1=c('boutons_alone'))
+    o, plain = M.outcome(True, False, cls, marking=mk), M.outcome(True, False, cls)
+    assert o['letter'] == 'b' and o['letter_text'] == '(b) under amendment a1' and o['as_locked'] == M.A1_AS_LOCKED
+    assert o['as_locked_words'] == "as locked, Part I failed on arm T's record read and the entry ended at (z)"
+    assert o['e205_gate'] == 'met under amendment a1' and o['e205_gate_as_locked'] == 'not met'
+    # the letter's rule is the lock's: the outcome without the marking is as before
+    extra = ('amendment', 'as_locked', 'as_locked_words', 'letter_text', 'e205_gate', 'e205_gate_as_locked')
+    assert {k: v for k, v in o.items() if k not in extra} == {k: v for k, v in plain.items() if k != 'e205_gate'}
+    assert plain['e205_gate'] == 'met' and not set(extra[:4]) & set(plain)
+    o = M.outcome(True, False, dict(T_A1=c('makes'), L_A1=c('not_carry')), marking=mk)
+    assert o['letter'] is None and o['letter_text'] == 'no letter, a near-tie, under amendment a1'
+    assert o['e205_gate'] == 'met under amendment a1'
+    o = M.outcome(True, False, dict(T_A1=c('not_carry'), L_A1=c('not_carry')), marking=mk)
+    assert o['letter_text'] == '(c) under amendment a1' and o['e205_gate'] == 'not met'
+    o = M.outcome(False, False, {}, marking=mk)
+    assert o['letter_text'] == '(z) under amendment a1' and o['e205_gate'] == 'not met'
+    o = M.outcome(True, False, dict(T_A1=c('makes'), L_A1=c('makes')), complete=False, marking=mk)
+    assert o['e205_gate'] == 'pending' and o['e205_gate_as_locked'] == 'not met'
+    # the three strings of E205's gate under a1
+    assert M.e205_gate('a', True, amended=True) == M.e205_gate(None, True, amended=True) == 'met under amendment a1'
+    assert M.e205_gate('z', True, amended=True) == M.e205_gate('c', True, amended=True) == 'not met'
+    assert M.e205_gate('b', False, amended=True) == 'pending' and M.e205_gate('b', True) == 'met'
+
+
+def test_rulings_keep_the_22_and_hold_part_I_rulings():
+    p = M.RULINGS_COPY
+    text = p.read_text()
+    r = json.loads(text)
+    assert len(r['rulings']) == 22 and M.read_rulings()['rulings'] == r['rulings']
+    if 'part_I_rulings' not in r:
+        pytest.skip('part_I_rulings not yet written')
+    # the 22 byte for byte: the file without part_I_rulings is a prefix of it, but for its closing brace
+    head = json.dumps({k: v for k, v in r.items() if k != 'part_I_rulings'}, indent=1, ensure_ascii=False) + '\n'
+    assert text.startswith(head.rstrip()[:-1].rstrip()) and list(r)[-1] == 'part_I_rulings'
+    pr = r['part_I_rulings']
+    assert [x['id'] for x in pr['rulings']] == [f'P{i}' for i in range(1, 10)]
+    assert all(x['ruling'].startswith(f'**P{i}. ') for i, x in enumerate(pr['rulings'], 1))
+    assert pr['source'].startswith(M.A1_NOTE) and pr['note_sha256'] == M.A1_NOTE_SHA256
+    assert pr['provenance'] == M.A1_PROVENANCE
+    coded = {x['id']: x['code'] for x in pr['rulings'] if x.get('code')}
+    assert set(coded) == {'P3', 'P7', 'P8'} and all(M._is_ancestor(c) for c in coded.values())

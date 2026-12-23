@@ -46,17 +46,32 @@ Steps (the entry's Design): 0 the lock (`part_step0`, `part_lock`; no model); I 
 `part_identity`); 1 arms T and L, early and late; 2 the shapes and the dose. The read list (`planned_rows`, 30 reads,
 32 at most) is in the lock; every read is refused (`require_lock_final`) until the lock is final and committed.
 
-Parts (CLI `--part`): step0; lock (the draft; --final the final lock from experiments/E204_rulings.json); plan; list;
-read --lane <host>-<n> [--reverse]; identity; score.
+Amendment a1 (ruled by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 19:58; the shared directory's
+notes/E204_partI_rulings.md, P1 to P9 in experiments/E204_rulings.json's 'part_I_rulings'): Part I failed as locked at
+19:46 on ruling 12's tolerance, and (z) as locked stays on record. a1 puts an exact identity of arm T's route in that
+tolerance's place (P3): two route reads (`a1_rows`, window 'route'; 32 listed, `listed_reads`), arm T's route given
+E135's record (E196's `imposed_dendrites('record')`), whose table must equal E135's rank-for-rank table exactly and
+E142's saved table within 1e-9 Hz before any simulation, and whose run must return E142's saved run (E196's saved
+imposed record read) with 0 entries differing. No read, table, unit, curve, line, shape, class or letter rule of
+either arm changes. `part_amend_a1` appends the block (AMENDMENT_A1) to the final lock, every earlier entry byte for
+byte, and keeps Part I's record as locked as identity_as_locked.json; `part_identity` under a1 makes Part I again
+(arm T's record table identity as locked and the route reads; the as-locked comparison made again beside, which must
+equal the kept record's within 1e-9); steps 1 and 2 open only on a record made under the amended lock with
+'amendment' 'a1'; every letter is marked "(x) under amendment a1" (`outcome`'s `marking`), and E205's gate reads "met
+under amendment a1" where it is met, "not met" as locked (P7). A failure under a1 is (z), with no second amendment.
+
+Parts (CLI `--part`): step0; lock (the draft; --final the final lock from experiments/E204_rulings.json); amend_a1;
+plan; list; read --lane <host>-<n> [--reverse]; identity; score.
 
 Outputs: results/E204_dendrite_fall_levels/ (step0.json, lock_draft.json, lock.json, read_list.csv,
-reads_<host>_<lane>.csv, provenance_read_<host>_<lane>.json, identity.json, score.csv, window_errors.csv,
-placement.csv, classes.json); the model runs in outputs/E204_dendrite_fall_levels/read/ (archived to
+reads_<host>_<lane>.csv, provenance_read_<host>_<lane>.json, identity.json, identity_as_locked.json, score.csv,
+window_errors.csv, placement.csv, classes.json); the model runs in outputs/E204_dendrite_fall_levels/read/ (archived to
 data/model_outputs/).
 
 Usage (from the repository root, with -m):
     ./venv/bin/python -u -m experiments.E204_dendrite_fall_levels --part lock          # the draft; commit it
     ./venv/bin/python -u -m experiments.E204_dendrite_fall_levels --part lock --final  # once ruled; commit it
+    ./venv/bin/python -u -m experiments.E204_dendrite_fall_levels --part amend_a1      # on a clean checkout; commit it
     ./venv/bin/python -u -m experiments.E204_dendrite_fall_levels --part plan
     OMP_NUM_THREADS=17 OMP_THREAD_LIMIT=17 nice -n 10 ./venv/bin/python -u -m experiments.E204_dendrite_fall_levels \\
         --part read --lane hal-1
@@ -228,6 +243,89 @@ STEP2_KEYS: Tuple[str, ...] = tuple(f'{s}_A1' for s in SHAPES)
 
 
 # ---------------------------------------------------------------------------
+# amendment a1 (ruled by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 19:58; saved by hal 2026-12-22
+# 20:11 as the shared directory's notes/E204_partI_rulings.md: P1 to P9 in its section 1, this code's spec and the
+# lock's block in its section 3). Part I's check of arm T's record read against E196's saved imposed read (ruling 12)
+# is replaced by an exact identity of arm T's route (P3), and nothing else. The constants the lock holds (OPEN_POINTS,
+# OUTCOMES, CLASS_WORDS, SPREADS, ...) are not edited. A1_RECORD_TEXT is the note's block word for word, its two marked
+# fields unfilled: the note's sha256 is filled below (A1_NOTE_SHA256), the time when the lock is amended by
+# `a1_record` (the amending process's clock, `date '+%Y-%m-%d %H:%M'`'s format).
+
+A1_ID = 'a1'
+AMENDMENT_PREFIX = 'amendment_'
+A1_KEY = f'{AMENDMENT_PREFIX}{A1_ID}'
+A1_MARK = 'under amendment a1'
+A1_PROVENANCE = '(ruled by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 19:58)'
+A1_NOTE = 'notes/E204_partI_rulings.md'
+A1_NOTE_SHA256 = 'eb7664ff456d2d3279587a402c7eb832e4ad39ca6d892568d8bdcaa24da501ef'
+# the final lock a1 amends (2fb4ee2): its own sha256 (lock_sha), which identity.json as locked carries
+A1_PREVIOUS_LOCK_SHA256 = '873e3a4404c36a17d73ba2e7ccaec94a88c99a09f5c0d6d2904af264611bf49e'
+A1_TIME_FIELD = '2026-12-22 <TIME>'
+A1_SHA_FIELD = '<sha256 of the saved text>'
+A1_RECORD_TEXT = r'''"amendment_a1": {
+ "id": "a1",
+ "provenance": "(ruled by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 19:58)",
+ "applied": "by hal 2026-12-22 <TIME>, as returned",
+ "note": {"path": "notes/E204_partI_rulings.md", "sha256": "<sha256 of the saved text>"},
+ "amends": "Part I's check of arm T's record read against E196's saved imposed record read (open point 'part_I', ruling 12) and nothing else. Every read, table, unit, curve, route, line, shape, class, edge and the letter rule stand as locked; SPREADS stay the spreads of 'nearer late'",
+ "written": "after Part I failed as locked (2026-12-22 19:46), before any early or late read of any arm",
+ "in_view": "Part I's record of 19:46 (identity.json) and the six record reads' rows; notes/E204_partI_diagnosis.md; E196's step2.csv and its imposed reads' rows; step 0's numbers. No early or late read of E204, no score.csv and no classes.json existed",
+ "sequence": {
+  "Part I's tolerance ruled": "ruling 12, hal's planner spawned 2026-12-22 18:50, saved 19:13",
+  "the lock final": "2fb4ee2, 2026-12-22 19:36, sha256 873e3a4404c36a17d73ba2e7ccaec94a88c99a09f5c0d6d2904af264611bf49e",
+  "Part I's six record reads": "2026-12-22 19:38 to 19:46, queue f6ce6b8",
+  "Part I as locked": "2026-12-22 19:46, failed on arm T's record read at the boutons, both wirings",
+  "the diagnosis": "an Opus subagent, read-only, spawned 19:47, saved 19:55",
+  "this ruling": "planner spawned 2026-12-22 19:58"
+ },
+ "verdict_as_locked": {"ok": false, "letter": "z", "words": "arm T's record read through E196's saved imposed record read's curve: the boutons' response rate 0.3492 against 0.3235 (hemibrain) and 0.3529 against 0.3230 (M1), tolerance 0.015; the claws within 0.017; arm T's table identity and arm L's part pass"},
+ "values_as_locked": {
+  "pn_bouton": {"real": {"ours": 0.3491704374057315, "theirs": 0.3235294117647059, "own_curve": 0.3237807943690297}, "M1": {"ours": 0.35294117647058826, "theirs": 0.32302664655605834, "own_curve": 0.32805429864253394}, "tol": 0.015},
+  "kc_claw": {"real": {"ours": 0.2920950615203101, "theirs": 0.2849317377380752}, "M1": {"ours": 0.29622149288900107, "theirs": 0.2867121097365985}, "tol": 0.017},
+  "e196_windows_pn_bouton": {"real": {"early": 0.341880, "late": 0.344143}, "M1": {"early": 0.350427, "late": 0.345400}, "from": "E196's step2.csv, A1_imposed"}
+ },
+ "checks": {
+  "table_rank_identity": "as locked: arm T's record table equals E135's rank-for-rank table of its own record, entry for entry",
+  "route_read": {"record": "E196's imposed_dendrites('record'): E135's dendrite_means in its fit units", "table": "E135's rank-for-rank table exactly, and E142's saved table within 1e-9 Hz (E196's IMPOSED_TABLE_TOL_HZ, 50a3e7b), before any simulation", "run": "0 entries of the spike counts and responses differ from E142's saved run megamat_a1stage_imposed_<wiring> (E196's A1_imposed_record_megamat_<wiring>), APL on and off", "wirings": ["real", "M1"]},
+  "arm_L": "as locked",
+  "as_locked_again": "the as-locked comparison computed again from the six reads equals identity_as_locked.json's within 1e-9, else Part I waits for a planner"
+ },
+ "reads": ["T_A1_route_megamat_real", "T_A1_route_megamat_M1"],
+ "budget": "32 listed of 32",
+ "reference": "arm T's reference is its own record read, named so (P4); the six record reads of f6ce6b8 stand",
+ "reason": "ruling 12's 0.015 was three times E196's late-against-early movement (at most 0.005); a record against a record in another noise unit is another arrangement of the same PN rates, and E196's own windows moved the boutons 0.018 to 0.027 from its record read",
+ "if_it_fails": "a route read whose table or run differs on either wiring is outcome (z); no second amendment; a read that does not complete for another cause is no verdict and goes to a planner",
+ "marking": "every letter is written '(x) under amendment a1', with 'as locked, Part I failed on arm T's record read and the entry ended at (z)' beside; also the Status, the index row, the note's title and In brief, its page, the Summary and the Calyx page",
+ "may_not": "say that Part I passed as locked, or that arm T's record read returns E196's saved imposed read",
+ "e205_gate": "'pending'; 'not met' with (z) or (c); 'met under amendment a1' with (a), (b) or a near-tie; as locked 'not met'. Whether 'met under amendment a1' opens E205's olfsysm option is Tom's or Yang's (P7)",
+ "chances": {"z": "1 in 25", "others": "as ruled 2026-12-22 19:13"}
+}'''
+AMENDMENT_A1: Dict[str, object] = json.loads(
+    '{' + A1_RECORD_TEXT.replace(A1_SHA_FIELD, A1_NOTE_SHA256) + '}')['amendment_a1']
+# a letter's as-locked verdict, and the words beside every letter under a1 (P8)
+A1_AS_LOCKED: Dict[str, str] = dict(
+    letter='z', why=("Part I failed on arm T's record read at the boutons, both wirings: through E196's saved imposed "
+                     "record read's curve 0.349 against 0.324 (hemibrain) and 0.353 against 0.323 (M1), tolerance "
+                     "0.015 (ruling 12)"))
+A1_AS_LOCKED_WORDS = "as locked, Part I failed on arm T's record read and the entry ended at (z)"
+# E205's gate under a1 (P7); E205_GATE_WORDS, the lock's, beside
+A1_GATE_MET = 'met under amendment a1'
+E205_GATE_AS_LOCKED = 'not met'
+E205_GATE_A1_WORDS = ("E205's gate on this side under amendment a1 (P7): 'pending' until every listed read is done or "
+                      "Part I fails, then 'not met' with (z) or (c) and 'met under amendment a1' with (a), (b) or a "
+                      "near-tie; as locked ('e205_gate_as_locked') 'not met'. Whether 'met under amendment a1' opens "
+                      "E205's olfsysm option is Tom's or Yang's, not this entry's")
+# arm T's reference under a1 (P4)
+A1_REFERENCE_WORDS = ("arm T's own record read, named so (P4): it is not E196's saved imposed record read nor E142's "
+                      "run; the six record reads of f6ce6b8 stand")
+ROUTE_WINDOW = 'route'
+ROUTE_DENDRITES = "E196's imposed_dendrites('record'): E135's dendrite_means in its fit units"
+IDENTITY_AS_LOCKED = 'identity_as_locked.json'
+A1_VALUES_TOL = 1e-9                  # a1's 'as_locked_again': the as-locked comparison made again
+WAITS = 'waits'                       # `identity_state`: a record that opens nothing and is no failure
+
+
+# ---------------------------------------------------------------------------
 # paths and small helpers
 
 def results_dir() -> Path:
@@ -290,6 +388,11 @@ def _E179():
 def _E173():
     from experiments import E173_stage_windows as E173
     return E173
+
+
+def _E190():
+    from experiments import E190_glomerulus_apl_site_fits as E190
+    return E190
 
 
 def _jsonable(x):
@@ -836,22 +939,92 @@ def planned_rows(stop: bool = False) -> List[dict]:
     return rows
 
 
+def a1_rows() -> List[dict]:
+    """Amendment a1's two route reads (P3 (ii); its spec's item 4), after the lock's 30: part 'I', arm 'T', base 'A1',
+    route 'e142', window 'route', kind 'identity', on the hemibrain's wiring and M1, tags T_A1_route_megamat_<wiring>,
+    each its own record_tag, orders 30 and 31; the keys in the lock's rows' order (read_list.csv's columns)."""
+    rows = []
+    for i, w in enumerate(WIRINGS):
+        tag = read_tag('T', 'A1', ROUTE_WINDOW, w)
+        rows.append(dict(part='I', arm='T', base='A1', route='e142', line=None, window=ROUTE_WINDOW, wiring=w,
+                         kind='identity', tag=tag, record_tag=tag, panel=PANEL, order=30 + i))
+    return rows
+
+
+def listed_reads(lock: Mapping) -> List[dict]:
+    """The reads a lock lists: its own (`planned_rows`' as locked), and under amendment a1 a1's two route reads
+    (`a1_rows`) after them. RuntimeError past the budget (READ_CAP), or where a tag or an order repeats."""
+    rows = [dict(r) for r in lock['reads']]
+    if A1_KEY in lock:
+        rows += a1_rows()
+    if len(rows) > READ_CAP:
+        raise RuntimeError(f'{len(rows)} reads listed, the budget is {READ_CAP}')
+    if len({str(r['tag']) for r in rows}) != len(rows) or len({int(r['order']) for r in rows}) != len(rows):
+        raise RuntimeError('a listed tag or order repeats')
+    return rows
+
+
 class LockNotFinal(PermissionError):
     """A model read ran before the committed lock is final."""
+
+
+def amendments_of(lock: Mapping) -> List[str]:
+    """The lock's amendments' keys in their order ('amendment_<id>')."""
+    return [str(k) for k in lock if str(k).startswith(AMENDMENT_PREFIX)]
+
+
+def as_locked_body(lock: Mapping) -> dict:
+    """The lock as locked: every entry but its amendments, in its order."""
+    return {k: v for k, v in lock.items() if not str(k).startswith(AMENDMENT_PREFIX)}
+
+
+def lock_text(lock: Mapping) -> str:
+    """A lock's text as written (`part_lock`'s and E190's `_lock_text`: JSON, indent 1, ASCII, a closing newline)."""
+    return json.dumps(lock, indent=1) + '\n'
+
+
+def lock_id(lock: Mapping) -> str:
+    """The sha256 a record made under a lock carries (identity.json's and classes.json's 'lock_sha256', the reads'
+    rows under an amendment): as locked the lock's own 'sha256' (`lock_sha`); amended, the amended file's sha256 (its
+    text, `lock_text`, which `require_lock_final` holds to be the committed file's bytes). The lock's own 'sha256' stays
+    the as-locked lock's under an amendment, so it cannot tell the two apart."""
+    if not amendments_of(lock):
+        return str(lock.get('sha256'))
+    return hashlib.sha256(lock_text(lock).encode()).hexdigest()
 
 
 def require_lock_final(lock: Optional[Mapping] = None) -> dict:
     """The committed lock, final ('status' 'locked', its sha256 its contents', committed with no uncommitted change and
     the same bytes as the shared copy results/.../lock.json). LockNotFinal otherwise: every model read is refused under
-    a draft. A lock given as a mapping is checked for its status and sha256 only."""
+    a draft. A lock given as a mapping is checked for its status and sha256 only (and its amendments' previous lock).
+
+    An amended lock (amendment a1's spec, item 3) is accepted: its entries without the amendments ('amendment_<id>')
+    must still hash to the lock's own sha256, each amendment's writing must name that sha256 as its previous lock, and
+    the committed file must be the as-locked lock's text with the amendments appended, every earlier entry byte for
+    byte (E190's `amended_from`), and its canonical text (`lock_text`), so that its sha256 is `lock_id`'s."""
     given = lock is not None
-    lock = _read_json(LOCK_COPY) if lock is None else dict(lock)
+    text = None
+    if given:
+        lock = dict(lock)
+    else:
+        text = LOCK_COPY.read_text() if LOCK_COPY.exists() else ''
+        lock = json.loads(text) if text else {}
     if lock.get('status') != 'locked':
         raise LockNotFinal(f"{LOCK_COPY.name} is not final (status {lock.get('status')!r}): its open points await a "
                            "planner's ruling, and no model read is made before the lock")
-    if lock.get('sha256') != lock_sha(lock):
+    body = as_locked_body(lock)
+    if lock.get('sha256') != lock_sha(body):
         raise LockNotFinal("the lock's sha256 does not match its contents")
+    amended = amendments_of(lock)
+    for k in amended:
+        prev = ((lock[k] or {}).get('writing') or {}).get('previous_lock_sha256')
+        if prev != lock.get('sha256'):
+            raise LockNotFinal(f"{k} was not written over this lock (its previous lock {prev}, the lock "
+                               f"{lock.get('sha256')})")
     if not given:
+        if amended and (text != lock_text(lock) or not _E190().amended_from(text, lock_text(body))):
+            raise LockNotFinal(f'{LOCK_COPY.name} is not the lock as locked with its amendments appended, every '
+                               'earlier entry byte for byte')
         if not _E196()._committed(LOCK_COPY):
             raise LockNotFinal(f'{LOCK_COPY.name} is not committed (or has uncommitted changes)')
         shared = results_dir() / LOCK_NAME
@@ -914,6 +1087,21 @@ class _PatchedPN:
         return False
 
 
+def route_record(glomeruli: Sequence[str], odors: Sequence[str]) -> pd.DataFrame:
+    """The route read's record (amendment a1, P3 (ii)): E196's `imposed_dendrites('record')`, E135's dendrite_means in
+    its fit units (the flies' mean of the loader's dendrite table in trial-noise units: E142's own record, the one
+    E196's imposed identity read was given), on `glomeruli` x `odors` (the stage's). RuntimeError where an entry is
+    missing."""
+    t = _E196().imposed_dendrites('record').copy()
+    t.index = [str(i) for i in t.index]
+    t.columns = [str(c) for c in t.columns]
+    out = t.reindex(index=[str(g) for g in glomeruli], columns=[str(o) for o in odors]).astype(float)
+    miss = int((~np.isfinite(out.to_numpy())).sum())
+    if miss:
+        raise RuntimeError(f"E135's record lacks {miss} entries on {len(glomeruli)} x {len(odors)}")
+    return out
+
+
 def run_t(row: Mapping, lock: Optional[Mapping] = None) -> dict:
     """A read of arm T (E196's imposed arm's route, `run_imposed`, with the one curve in place of its rank for rank):
     E142's main arm on A1's own PN stage on the row's wiring at the parameters of E142's saved run there (E196's
@@ -924,7 +1112,19 @@ def run_t(row: Mapping, lock: Optional[Mapping] = None) -> dict:
     (E135's `run_pn_check`, strict, and `imposed_run_check`). A1's point must still be E142's saved run's. The record
     row is Part I's first identity: its table must equal E135's rank-for-rank table (`arm_table` 'imposed') of the
     record's table entry for entry (RuntimeError otherwise, before any simulation); its record carries the curve's
-    points (`Curve.record(points=True)`, in the run's info). Refused before the lock is final."""
+    points (`Curve.record(points=True)`, in the run's info). Refused before the lock is final.
+
+    The route row (window 'route', amendment a1's route read, P3 (ii); its spec's item 5; refused unless the lock holds
+    a1): the record is E196's `imposed_dendrites('record')` (E135's dendrite_means in its fit units, the record E142's
+    and E196's runs were given) on the stage's glomeruli and odors, the curve and the table by `curve_from` and
+    `arm_t_table` as for the other rows. Before any simulation its table is checked against E135's rank-for-rank table
+    of that record (`arm_table` 'imposed', exact) and against E142's saved table of the wiring's run
+    (`E196.e142_saved_table`, within E196's IMPOSED_TABLE_TOL_HZ, 1e-9 Hz); a table that fails either is a verdict,
+    returned without a simulation ('simulated' False, no run, no build). Otherwise it is run as the other rows are, and
+    its spike counts and responses are compared with E142's saved run ('differ_from_e142', as for every row); a run
+    that differs is not refused here, since Part I under a1 reads it (`part_identity`). E142's saved table (parquet) is
+    read before E135's dendrite means, in E196's `run_imposed`'s order. The rows 'record', 'early' and 'late' are built
+    as before a1, byte for byte (their tables, curves and records)."""
     from experiments import E195_apl_drive_stages as E195
     lock = require_lock_final(lock)
     E196 = _E196()
@@ -934,32 +1134,59 @@ def run_t(row: Mapping, lock: Optional[Mapping] = None) -> dict:
     base, wiring, window = str(row['base']), str(row['wiring']), str(row['window'])
     if str(row['arm']) != 'T' or base != 'A1':
         raise ValueError(f"arm T is A1's, not {row['arm']} at {base}")
+    route = window == ROUTE_WINDOW
+    if route and A1_KEY not in lock:
+        raise LockNotFinal(f"{row['tag']}: the route read is amendment a1's, and the lock does not hold a1")
     arm = E196.e142_arm()
     saved = E196.e142_saved(wiring)
     info = dict(saved.info or {})
     pt = dict(info['a1_point'])
     if not E196._same_point(pt, E142.a1_point()):
         raise RuntimeError(f"A1's classed point is no longer the one of E142's {saved.tag}: {pt['z']}")
+    saved_table = E196.e142_saved_table(saved.tag) if route else None
     ctx = E142.Step1(f'E204-{_host()}', a1=dict(info['a1']), identity=False, a1pt=pt)
     stage, srec = ctx.stage(arm.panel, wiring, arm.pn_stage)
     gl = [g for g in ctx.glomeruli if g in stage.glomeruli]
     od = [o for o in e135_odors() if o in stage.odors]
-    wt = window_tables()
-    rec_tab = record_table(wt, gl, od)
+    if route:
+        rec_tab = route_record(gl, od)
+    else:
+        wt = window_tables()
+        rec_tab = record_table(wt, gl, od)
     own = stage.run(reading='preset')
     bounds = stage.rate_bounds()
     curve = curve_from(rec_tab, own, gl)
-    den = rec_tab if window == 'record' else window_table(wt, window, gl, od)
+    den = rec_tab if window in ('record', ROUTE_WINDOW) else window_table(wt, window, gl, od)
     table, trec = arm_t_table(curve, den, own, gl, bounds)
     ident = None
-    if window == 'record':
+    if window in ('record', ROUTE_WINDOW):
         ref, _, _ = E135.arm_table(E135.Arm(arm.panel, arm.table), stage, rec_tab, ctx.glomeruli,
                                    seed=E135.arm_seed(wiring), bounds=bounds)
         n = E196.table_differ(table, ref)
         ident = dict(table_differ_from_rank=n, table_max_abs_diff_from_rank=E196.table_max_abs_diff(table, ref))
-        if n != 0:
+        if n != 0 and not route:
             raise RuntimeError(f"{row['tag']}: the record's table through the curve is not E135's rank-for-rank table "
                                f"({n} entries differ)")
+    if route:
+        n142 = E196.table_differ(table, saved_table, tol=E196.IMPOSED_TABLE_TOL_HZ)
+        ident.update(table_differ_from_e142=n142,
+                     table_max_abs_diff_from_e142=E196.table_max_abs_diff(table, saved_table),
+                     table_tol_hz=E196.IMPOSED_TABLE_TOL_HZ, e142_table=f'{saved.tag}_pn_table.parquet')
+        if ident['table_differ_from_rank'] != 0 or n142 != 0:
+            rec = dict(arm='T', route="E142's main arm on A1's own PN stage at its saved run's parameters (E196's "
+                       "imposed arm)", e142_run=saved.tag, window=window, units='trial-noise (E135 FIT_UNITS)',
+                       dendrites=ROUTE_DENDRITES, dendrites_sha256=_frame_sha(den), table_sha256=_frame_sha(table),
+                       curve=curve.record(points=True), record_sha256=_frame_sha(rec_tab), identity=ident,
+                       set_glomeruli=gl, set_odors=list(trec['set_odors']), past_ends=trec['past_ends'],
+                       clip=trec['clip'], a1_point=pt, pn_inhadd=srec.get('pn_inhadd'),
+                       pn_inhsc=srec.get('pn_inhsc'), port_identity=srec.get('port'), simulated=False,
+                       verdict=("the route's table is not E135's rank-for-rank table of E135's record, or not E142's "
+                                "saved table within 1e-9 Hz: a verdict, made without a simulation (P3, P6)"),
+                       differ_from_e142=dict(on=None, off=None))
+            return dict(out=None, built=None, params={k: float(v) for k, v in info['params'].items()},
+                        params_off={k: float(v) for k, v in info['params_off'].items()}, start_run=saved,
+                        differ_from_start=dict(on=None, off=None), table=table, arm=rec,
+                        seconds=round(time.time() - t0, 1), peak_rss_gb=E195.M._e187()._peak_rss_gb())
     set_od = list(trec['set_odors'])
     kw, _ = E135.arm_input(stage, table, gl, 1, set_odors=set_od)
     orn = E135.panel_orn(arm.panel)
@@ -983,6 +1210,9 @@ def run_t(row: Mapping, lock: Optional[Mapping] = None) -> dict:
                past_ends=trec['past_ends'], clip=trec['clip'], pn_check=pn, imposed_check=imp, a1_point=pt,
                pn_inhadd=srec.get('pn_inhadd'), pn_inhsc=srec.get('pn_inhsc'), port_identity=srec.get('port'),
                differ_from_e142=differ)
+    if route:
+        rec.update(units='trial-noise (E135 FIT_UNITS)', dendrites=ROUTE_DENDRITES, curve=curve.record(points=True),
+                   simulated=True)
     return dict(out=out, built=built, params=params, params_off=params_off, start_run=saved, differ_from_start=differ,
                 table=table, arm=rec, seconds=round(time.time() - t0, 1), peak_rss_gb=E195.M._e187()._peak_rss_gb())
 
@@ -1060,14 +1290,21 @@ def read_list() -> pd.DataFrame:
     return pd.read_csv(p) if p.exists() else pd.DataFrame(columns=['tag', 'order'])
 
 
-def save_read(row: Mapping, rr: Mapping, lane: str) -> dict:
+def save_read(row: Mapping, rr: Mapping, lane: str, lock: Optional[Mapping] = None) -> dict:
     """A read's run in read_dirs with its table of PN rates (E135's `save_point`: <tag>_pn_table.parquet and
     stage_readings' step-3 layout), its row in reads_<host>_<lane>.csv and its provenance (H.model_provenance and the
-    arm's record) in provenance_read_<host>_<lane>.json."""
+    arm's record) in provenance_read_<host>_<lane>.json.
+
+    Under amendment a1: a route row (window 'route') also carries its table's checks ('table_differ_from_e142',
+    'table_max_abs_diff_from_e142') and 'simulated'; a route read whose table failed (no run, `run_t`) saves its table
+    (<tag>_pn_table.parquet) and its record (<tag>_verdict.json) in the first read folder, with no response rate and
+    no entries differing. Every row read under an amended lock (`lock`) carries the amended file's sha256
+    ('lock_sha256', `lock_id`), in its provenance too. Rows read under the lock as locked are written as before."""
     from experiments import E136_stage_population_fit as F
     tag = str(row['tag'])
     built = rr['built']
     arm = rr['arm']
+    simulated = rr.get('out') is not None
     hold = (f"none: the parameters of E142's saved run {rr['start_run'].tag}" if row['route'] == 'e142' else
             "none: the base's saved megamat parameters")
     info = _jsonable(dict(model=str(row['base']), reading='read', experiment=EXPERIMENT, tag=tag, arm=row['arm'],
@@ -1075,13 +1312,22 @@ def save_read(row: Mapping, rr: Mapping, lane: str) -> dict:
                           window=row['window'], route=row['route'], params=rr['params'], params_off=rr['params_off'],
                           start_run=rr['start_run'].tag, host=_host(), lane=lane, time=_now(), hold=hold,
                           arm_record=arm))
-    _E135().save_point(tag, rr['out'], built, info, rr['table'], dirs=read_dirs())
+    amended = lock is not None and bool(amendments_of(lock))
+    if amended:
+        info['lock_sha256'] = lock_id(lock)
+    if simulated:
+        _E135().save_point(tag, rr['out'], built, info, rr['table'], dirs=read_dirs())
+    else:
+        d = read_dirs()[0]
+        rr['table'].to_parquet(d / f'{tag}_pn_table.parquet')
+        _write_json(d / f'{tag}_verdict.json', info)
     clip = arm.get('clip') or {}
     ends = arm.get('past_ends') or {}
     rec = dict(tag=tag, part=str(row['part']), arm=row['arm'], base=row['base'], line=row.get('line'),
                window=row['window'], wiring=row['wiring'], kind=row['kind'], route=row['route'],
                **{f'differ_{c}': v for c, v in rr['differ_from_start'].items()},
-               **{f'rate_{c}': float((rr['out'][c]['responses'].to_numpy(dtype=float) > 0.5).mean())
+               **{f'rate_{c}': (float((rr['out'][c]['responses'].to_numpy(dtype=float) > 0.5).mean()) if simulated
+                                else float('nan'))
                   for c in ('on', 'off')},
                curve_sha256=arm['curve']['sha256'], curve_points_saved='x' in arm['curve'],
                table_sha256=arm['table_sha256'], clip_n_clipped=clip.get('n_clipped'), n_outside=arm.get('n_outside'),
@@ -1090,21 +1336,32 @@ def save_read(row: Mapping, rr: Mapping, lane: str) -> dict:
                table_differ_from_rank=(arm.get('identity') or {}).get('table_differ_from_rank'),
                seconds=rr['seconds'], peak_rss_gb=rr['peak_rss_gb'], host=_host(), lane=lane, time=_now(),
                **_commits())
+    if str(row['window']) == ROUTE_WINDOW:
+        ident = arm.get('identity') or {}
+        rec.update(table_differ_from_e142=ident.get('table_differ_from_e142'),
+                   table_max_abs_diff_from_e142=ident.get('table_max_abs_diff_from_e142'), simulated=simulated)
+    if amended:
+        rec['lock_sha256'] = lock_id(lock)
     F._append_row(results_dir() / f'reads_{_host()}_{lane}.csv', rec)
     pp = results_dir() / f'provenance_read_{_host()}_{lane}.json'
     prov = _read_json(pp) or dict(part='read', lane=lane, script=SCRIPT, points={})
     prov['points'][tag] = dict(params=rr['params'], params_off=rr['params_off'],
-                               model=H.model_provenance(orn_deltas=built.orn), arm=_jsonable(arm))
+                               model=H.model_provenance(**({'orn_deltas': built.orn} if built is not None else {})),
+                               arm=_jsonable(arm))
+    if amended:
+        prov['points'][tag]['lock_sha256'] = lock_id(lock)
     _write_json(pp, prov)
     return rec
 
 
 def part_plan(log=print) -> pd.DataFrame:
-    """Writes read_list.csv from the final lock's read list (no simulation). Refused before the lock is final."""
+    """Writes read_list.csv from the final lock's read list (`listed_reads`: under amendment a1 its two route reads
+    after the lock's 30; no simulation). Refused before the lock is final."""
     lock = require_lock_final()
-    rl = pd.DataFrame(lock['reads'])
+    rl = pd.DataFrame(listed_reads(lock))
     _write_csv(rl, 'read_list.csv')
-    log(f'E204 read list: {len(rl)} reads (stop rule {lock["step0"]["stop"]["stop"]})')
+    log(f'E204 read list: {len(rl)} reads (stop rule {lock["step0"]["stop"]["stop"]}'
+        f'{"; amendment a1" if A1_KEY in lock else ""})')
     return rl
 
 
@@ -1118,12 +1375,21 @@ def part_list(log=print) -> pd.DataFrame:
     return rl
 
 
-def identity_state() -> Optional[bool]:
-    """Part I's verdict as identity.json holds it: True (passed), False (failed: (z)) or None (not yet written)."""
-    p = results_dir() / 'identity.json'
-    if not p.exists():
-        return None
-    return bool(_read_json(p).get('ok'))
+def identity_state(lock: Optional[Mapping] = None, rec: Optional[Mapping] = None):
+    """Part I's verdict as identity.json (or `rec`) holds it: True (passed), False (failed: (z)) or None (not yet
+    written). Under amendment a1 (`lock` holding it; its spec's item 8) only a record made under the amended lock
+    (its 'lock_sha256' the amended lock's, `lock_id`) with 'amendment' 'a1' is a verdict; any other record (the
+    as-locked one among them) and one that waits for a planner ('ok' None) give WAITS, and open nothing."""
+    if rec is None:
+        p = results_dir() / 'identity.json'
+        if not p.exists():
+            return None
+        rec = _read_json(p)
+    if lock is None or A1_KEY not in lock:
+        return bool(rec.get('ok'))
+    if rec.get('amendment') != A1_ID or rec.get('lock_sha256') != lock_id(lock) or rec.get('ok') is None:
+        return WAITS
+    return bool(rec['ok'])
 
 
 def part_read(lane: str, reverse: bool = False, reclaim: bool = False,
@@ -1134,7 +1400,12 @@ def part_read(lane: str, reverse: bool = False, reclaim: bool = False,
     `max_rss_gb` after a read). Part I's identities run first; steps 1 and 2 wait for Part I's verdict (identity.json,
     written by the lane that finds Part I done, `part_identity`): a failed identity stops every lane (outcome (z)),
     and a lane whose only open rows wait on Part I running elsewhere polls every `wait_s` seconds (up to `wait_max_s`).
-    A failed read releases its claim and stops the lane. Refused before the lock is final."""
+    A failed read releases its claim and stops the lane. Refused before the lock is final.
+
+    Under amendment a1 the two route reads are Part I's open rows (the six record reads are done), so a lane runs them
+    first, then Part I under a1 (`part_identity`), then steps 1 and 2, which open only on a record made under the
+    amended lock with 'amendment' 'a1' (`identity_state`): the as-locked record, or one that waits for a planner,
+    stops the lane with nothing run past Part I."""
     from experiments import E134_population_baseline as B
     from experiments import E195_apl_drive_stages as E195
     lock = require_lock_final()
@@ -1146,11 +1417,16 @@ def part_read(lane: str, reverse: bool = False, reclaim: bool = False,
         if not rows:
             break
         part1_open = [r for r in rows if str(r['part']) == 'I']
-        state = identity_state()
+        state = identity_state(lock)
         if not part1_open and state is None:
-            state = bool(part_identity(log=log).get('ok'))
+            state = identity_state(lock, part_identity(log=log))
+        if state == WAITS:
+            log(f"E204 lane {lane}: identity.json is not Part I's verdict under amendment a1, or it waits for a "
+                'planner: steps 1 and 2 are not run')
+            break
         if state is False:
-            log(f'E204 lane {lane}: Part I failed (outcome (z)): steps 1 and 2 are not run')
+            log(f"E204 lane {lane}: Part I failed (outcome (z){' ' + A1_MARK if A1_KEY in lock else ''}): steps 1 "
+                'and 2 are not run')
             break
         if reverse:
             rows = rows[::-1]
@@ -1170,9 +1446,14 @@ def part_read(lane: str, reverse: bool = False, reclaim: bool = False,
             continue
         try:
             rr = run_row(row, lock)
-            out = save_read(row, rr, lane)
-            log(f"E204 {row['tag']}: {out['seconds']:.0f} s, rate on {out['rate_on']:.4f} / off {out['rate_off']:.4f}, "
-                f"differ from its start {rr['differ_from_start']}")
+            out = save_read(row, rr, lane, lock)
+            if str(row['window']) == ROUTE_WINDOW and rr.get('out') is None:
+                log(f"E204 {row['tag']}: {out['seconds']:.0f} s, no simulation: its table fails the route's check "
+                    f"(E135's rank for rank {out.get('table_differ_from_rank')}, E142's saved table "
+                    f"{out.get('table_differ_from_e142')} entries beyond 1e-9 Hz), a verdict")
+            else:
+                log(f"E204 {row['tag']}: {out['seconds']:.0f} s, rate on {out['rate_on']:.4f} / off "
+                    f"{out['rate_off']:.4f}, differ from its start {rr['differ_from_start']}")
             del rr
             gc.collect()
             n += 1
@@ -1343,17 +1624,45 @@ def arm_window_errors(key: str) -> Tuple[pd.DataFrame, dict]:
     return pd.DataFrame(rows), nearer_late(late_err)
 
 
-def e205_gate(letter: Optional[str], complete: bool) -> str:
+def e205_gate(letter: Optional[str], complete: bool, amended: bool = False) -> str:
     """E205's gate on this side (E205_GATE_WORDS; ruling 16): 'pending' until `complete` (every listed read done, or
-    Part I failed), then 'not met' with (z) or (c) and 'met' otherwise ((a), (b) or a near-tie with no letter)."""
+    Part I failed), then 'not met' with (z) or (c) and 'met' otherwise ((a), (b) or a near-tie with no letter); under
+    amendment a1 (`amended`, P7) 'met under amendment a1' in place of 'met' (as locked, E205_GATE_AS_LOCKED)."""
     if not complete:
         return 'pending'
-    return 'not met' if letter in ('z', 'c') else 'met'
+    if letter in ('z', 'c'):
+        return 'not met'
+    return A1_GATE_MET if amended else 'met'
+
+
+def a1_marking(identity: Mapping) -> Optional[dict]:
+    """The marking every letter carries where Part I's record is amendment a1's and Part I did not pass as locked (P8):
+    {'amendment': 'a1', 'as_locked': A1_AS_LOCKED}; None otherwise (a record as locked)."""
+    if identity.get('amendment') == A1_ID and identity.get('ok_as_locked') is False:
+        return dict(amendment=A1_ID, as_locked=dict(A1_AS_LOCKED))
+    return None
+
+
+def marked(out: Mapping, marking: Optional[Mapping], complete: bool) -> dict:
+    """An outcome with amendment a1's marking (P7, P8; its spec's item 9), or as it is where `marking` is None:
+    'amendment' 'a1', 'as_locked' ({letter 'z', why}), 'as_locked_words' (said beside every letter), 'letter_text'
+    ("(x) under amendment a1"; with no letter, the near-tie's or the lead's words, under amendment a1), 'e205_gate'
+    under a1 (`e205_gate` amended) and 'e205_gate_as_locked' ('not met')."""
+    if not marking:
+        return dict(out)
+    let = out.get('letter')
+    if let:
+        txt = f'({let}) {A1_MARK}'
+    else:
+        txt = f"no letter, {'a lead' if out.get('lead') else 'a near-tie'}, {A1_MARK}"
+    return dict(out, amendment=marking['amendment'], as_locked=dict(marking['as_locked']),
+                as_locked_words=A1_AS_LOCKED_WORDS, letter_text=txt, e205_gate=e205_gate(let, complete, amended=True),
+                e205_gate_as_locked=E205_GATE_AS_LOCKED)
 
 
 def outcome(identity_ok: bool, stop: bool, classes: Mapping[str, Mapping], d: Optional[Mapping] = None,
             e: Optional[Mapping[str, bool]] = None, complete: bool = True,
-            named: Optional[Sequence[str]] = None) -> dict:
+            named: Optional[Sequence[str]] = None, marking: Optional[Mapping] = None) -> dict:
     """The letter (OPEN_POINTS 'letter', ruling 16), at the fitted model, each arm on both wirings: (z) where Part I
     fails; with the stop rule, arm T's class alone, as a lead, and no letter; else (a) where both arms make the fall
     (arms T and L at A1 both 'makes'); (b) where both carry a part or more (each 'makes', 'part' or 'boutons_alone',
@@ -1361,10 +1670,11 @@ def outcome(identity_ok: bool, stop: bool, classes: Mapping[str, Mapping], d: Op
     class. Beside: the family's arm L named where its class differs from arm L's at A1 (turning nothing); `named` (the
     score's other differences, e.g. the curves of ruling 4); 'arm_L_not_carry' (ARM_L_FLAG_WORDS: a near-tie in which
     arm L at A1 does not carry on both wirings, said so in the Status and in chat); (d) and (e) ((e) from step 1's
-    arms, the shapes named); 'e205_gate' (`e205_gate`, with `complete`)."""
+    arms, the shapes named); 'e205_gate' (`e205_gate`, with `complete`). With `marking` (`a1_marking`: Part I's
+    verdict under amendment a1) the outcome carries a1's marking (`marked`); the letter's rule is unchanged."""
     if not identity_ok:
-        return dict(letter='z', text=OUTCOMES['z'], beside=[], lead=False, named=list(named or []),
-                    arm_L_not_carry=False, e205_gate=e205_gate('z', complete))
+        return marked(dict(letter='z', text=OUTCOMES['z'], beside=[], lead=False, named=list(named or []),
+                           arm_L_not_carry=False, e205_gate=e205_gate('z', complete)), marking, complete)
     beside, named = [], list(named or [])
     if d and d.get('d'):
         beside.append('d')
@@ -1374,9 +1684,9 @@ def outcome(identity_ok: bool, stop: bool, classes: Mapping[str, Mapping], d: Op
     t = classes.get('T_A1') or {}
     l_ = classes.get('L_A1') or {}
     if stop:
-        return dict(letter=None, lead=True, text=LEAD_WORDS, lead_class=t.get('cls'), beside=beside,
-                    beside_text=[OUTCOMES[b] for b in beside], e_named=e_named, named=named, arm_L_not_carry=False,
-                    e205_gate=e205_gate(None, complete))
+        return marked(dict(letter=None, lead=True, text=LEAD_WORDS, lead_class=t.get('cls'), beside=beside,
+                           beside_text=[OUTCOMES[b] for b in beside], e_named=e_named, named=named,
+                           arm_L_not_carry=False, e205_gate=e205_gate(None, complete)), marking, complete)
     ct, cl = t.get('cls'), l_.get('cls')
     if ct == cl == 'makes':
         letter = 'a'
@@ -1397,34 +1707,32 @@ def outcome(identity_ok: bool, stop: bool, classes: Mapping[str, Mapping], d: Op
         named.append(f"the family's arm L is {fam} (beside, turning nothing)")
     follows = [FOLLOWS[letter if letter in FOLLOWS else 'near_tie']] + ([FOLLOWS['e']] if 'e' in beside else [])
     follows.append(FOLLOWS['either'])
-    return dict(letter=letter, lead=False, text=text, named=named, beside=beside,
-                beside_text=[OUTCOMES[b] for b in beside], e_named=e_named, arm_classes=dict(T=ct, L=cl),
-                arm_L_not_carry=l_flag, arm_L_not_carry_words=ARM_L_FLAG_WORDS if l_flag else None,
-                follows=follows, e205_gate=e205_gate(letter, complete))
+    return marked(dict(letter=letter, lead=False, text=text, named=named, beside=beside,
+                       beside_text=[OUTCOMES[b] for b in beside], e_named=e_named, arm_classes=dict(T=ct, L=cl),
+                       arm_L_not_carry=l_flag, arm_L_not_carry_words=ARM_L_FLAG_WORDS if l_flag else None,
+                       follows=follows, e205_gate=e205_gate(letter, complete)), marking, complete)
 
 
-def part_identity(log=print) -> dict:
-    """Part I's verdict (identity.json; OPEN_POINTS 'part_I', ruling 12): per wiring, arm T's record read (its table was
-    checked against E135's rank-for-rank table before it ran, `run_t`) read as a window of E196's imposed arm's record
-    read (E142's saved run): `windows_reading` of E196's `combined_run(saved, ours, ours)`, so that arm T's record read
-    goes through the curve, noise and criterion set on the saved read, with the regions the same; its boutons' and
-    claws' response rate within the stage's spread (0.015, 0.017, as response rates) of the saved read's own
-    (`combined_run(saved, saved, saved)`); beside, its value through its own curve (`combined_run(ours, ours, ours)`,
-    the draft's reading) and the KC somata's response rates. Per base and wiring, arm L's neutral line against the
-    base's saved run (exact: 0 entries of spike counts and responses differ in either condition), else the record read
-    is the arm's reference and is named so. 'ok' (no (z)) where arm T's identity holds on both wirings."""
+def part_i_as_locked(rows: Sequence[Mapping], reads: pd.DataFrame, flies) -> Tuple[dict, dict, dict]:
+    """Part I's comparison as locked (OPEN_POINTS 'part_I', ruling 12) on its record rows (`rows`, window 'record';
+    `reads` the reads' rows indexed by tag): per wiring, arm T's record read (its table was checked against E135's
+    rank-for-rank table before it ran, `run_t`) read as a window of E196's imposed arm's record read (E142's saved run):
+    `windows_reading` of E196's `combined_run(saved, ours, ours)`, so that arm T's record read goes through the curve,
+    noise and criterion set on the saved read, with the regions the same; its boutons' and claws' response rate within
+    the stage's spread (0.015, 0.017, as response rates) of the saved read's own (`combined_run(saved, saved, saved)`);
+    beside, its value through its own curve (`combined_run(ours, ours, ours)`, the draft's reading) and the KC somata's
+    response rates. Per base and wiring, arm L's neutral line against the base's saved run (exact: 0 entries of spike
+    counts and responses differ in either condition), else the record read is the arm's reference and is named so.
+    Returns (arm T's record, arm L's, the saved imposed record read per wiring)."""
     from kcq import stage_readings as R
-    lock = require_lock_final()
     E196 = _E196()
-    flies = R.FlyCache()
-    reads = reads_table().drop_duplicates('tag', keep='last').set_index('tag')
-    rows = [r for r in lock['reads'] if str(r['part']) == 'I']
-    t_rec, l_rec = {}, {}
+    t_rec, l_rec, refs = {}, {}, {}
     for r in rows:
         tag, w = r['tag'], r['wiring']
         if r['arm'] == 'T':
             run = load_run(tag)
             ref = R.load_step3_run(E196_IMPOSED_RECORD.format(wiring=w), dirs=E196.read_dirs())
+            refs[w] = ref
             ours = windows_reading(E196.combined_run(ref, run, run), w, flies)
             theirs = windows_reading(E196.combined_run(ref, ref, ref), w, flies)
             own = windows_reading(E196.combined_run(run, run, run), w, flies)
@@ -1451,13 +1759,232 @@ def part_identity(log=print) -> dict:
                 tag=tag, differ=d, returns_saved_run=exact,
                 reference=('the base\'s saved run' if exact else f'{tag} (route 1 does not return the base\'s saved '
                                                                   'run: the arm\'s record read is its reference)'))
+    return t_rec, l_rec, refs
+
+
+def part_identity(log=print) -> dict:
+    """Part I's verdict (identity.json). As locked (OPEN_POINTS 'part_I', ruling 12): `part_i_as_locked`'s comparison;
+    'ok' (no (z)) where arm T's identity holds on both wirings.
+
+    Under amendment a1 (the lock holding it; P3, its spec's item 7): Part I's record as locked is kept first
+    (`keep_as_locked`, identity_as_locked.json), and the verdict is a1's (`a1_identity`): arm T passes on a wiring
+    where its record read's table identity holds (as locked) and its route read's table differs from neither E135's
+    rank-for-rank table nor E142's saved table beyond 1e-9 Hz, with 0 entries of its spike counts and responses
+    differing from E142's saved run, APL on and off; arm L's part as locked. The as-locked comparison is made again from
+    the six record reads, kept under 'as_locked', and must equal the kept record's within 1e-9, else Part I waits for a
+    planner ('ok' None, 'waits'). Beside: E196's imposed early and late reads through the saved imposed record read's
+    curve, and the route runs against E196's saved imposed record read (`a1_beside`). The record carries the amended
+    lock's sha256 (`lock_id`) and 'amendment' 'a1'."""
+    from kcq import stage_readings as R
+    lock = require_lock_final()
+    a1 = lock.get(A1_KEY)
+    kept = keep_as_locked(lock['sha256']) if a1 is not None else None
+    flies = R.FlyCache()
+    reads = reads_table().drop_duplicates('tag', keep='last')
+    reads = reads.assign(tag=reads['tag'].astype(str)).set_index('tag')
+    rows = [r for r in listed_reads(lock) if str(r['part']) == 'I']
+    t_rec, l_rec, refs = part_i_as_locked([r for r in rows if str(r['window']) == 'record'], reads, flies)
     ok = bool(t_rec) and all(v['ok'] for v in t_rec.values())
-    rec = dict(lock_sha256=lock.get('sha256'), ok=ok, letter=None if ok else 'z', T=t_rec, L=l_rec, host=_host(),
-               time=_now(), commits=_commits())
+    if a1 is None:
+        rec = dict(lock_sha256=lock.get('sha256'), ok=ok, letter=None if ok else 'z', T=t_rec, L=l_rec, host=_host(),
+                   time=_now(), commits=_commits())
+        _write_json(results_dir() / 'identity.json', rec)
+        log(f"E204 Part I: {'passed' if ok else 'failed (z)'}; arm L's neutral line returns the saved run: "
+            f"{ {b: {w: v['returns_saved_run'] for w, v in x.items()} for b, x in l_rec.items()} }")
+        return rec
+    route = {}
+    for r in rows:
+        if str(r['window']) != ROUTE_WINDOW:
+            continue
+        if str(r['tag']) not in reads.index:
+            raise RuntimeError(f"Part I under amendment a1: the route read {r['tag']} is not done")
+        route[str(r['wiring'])] = dict(reads.loc[str(r['tag'])], tag=str(r['tag']))
+    beside = a1_beside(refs, flies)
+    rec = a1_identity(t_rec, l_rec, ok, route, kept, beside,
+                      record_rows={w: dict(reads.loc[str(v['tag'])]) for w, v in t_rec.items()})
+    rec.update(lock_sha256=lock_id(lock), lock_sha256_as_locked=lock.get('sha256'), host=_host(), time=_now(),
+               commits=_commits())
     _write_json(results_dir() / 'identity.json', rec)
-    log(f"E204 Part I: {'passed' if ok else 'failed (z)'}; arm L's neutral line returns the saved run: "
-        f"{ {b: {w: v['returns_saved_run'] for w, v in x.items()} for b, x in l_rec.items()} }")
+    words = {True: 'passed', False: 'failed (z)', None: f"waits for {rec.get('waits')}"}[rec['ok']]
+    log(f"E204 Part I {A1_MARK}: {words}; as locked: {'passed' if rec['ok_as_locked'] else 'failed'}; the route reads "
+        + '; '.join(f"{w}: table {v['route']['table_differ_from_rank']} / {v['route']['table_differ_from_e142']} "
+                    f"entries off (E135's rank for rank / E142's saved table beyond 1e-9 Hz), run "
+                    f"{v['route']['differ']} entries differing from E142's saved run" for w, v in rec['T'].items())
+        + f"; {len(rec['as_locked']['if_values_differ']['differ'])} of "
+          f"{rec['as_locked']['if_values_differ']['n_compared']} as-locked values differ from the kept record")
     return rec
+
+
+def keep_as_locked(previous_sha256: str) -> dict:
+    """Part I's record as locked (identity.json made under the lock before amendment a1: its 'lock_sha256'
+    `previous_sha256`) kept byte for byte as identity_as_locked.json (P8), never overwritten; the kept record, with its
+    file's sha256 in 'sha256'. PermissionError where there is none to keep, or the record is not the lock's before
+    a1."""
+    dst = results_dir() / IDENTITY_AS_LOCKED
+    if not dst.exists():
+        src = results_dir() / 'identity.json'
+        if not src.exists():
+            raise PermissionError('no record of Part I as locked to keep (identity.json)')
+        data = src.read_bytes()
+        if json.loads(data).get('lock_sha256') != previous_sha256:
+            raise PermissionError(f'identity.json was not made under the lock before a1 ({previous_sha256}): not kept '
+                                  'as locked')
+        with open(dst, 'xb') as fh:
+            fh.write(data)
+    rec = json.loads(dst.read_text())
+    if rec.get('lock_sha256') != previous_sha256:
+        raise PermissionError(f'{IDENTITY_AS_LOCKED} was not made under the lock before a1 ({previous_sha256})')
+    return dict(rec, sha256=_sha256_file(dst))
+
+
+def _leaves(x, path: Tuple[str, ...] = ()):
+    if isinstance(x, Mapping):
+        for k, v in x.items():
+            yield from _leaves(v, path + (str(k),))
+    elif isinstance(x, (list, tuple)):
+        for i, v in enumerate(x):
+            yield from _leaves(v, path + (str(i),))
+    else:
+        yield path, x
+
+
+def as_locked_differences(kept: Mapping, again: Mapping, tol: float = A1_VALUES_TOL) -> dict:
+    """a1's 'as_locked_again' (pure): every value of Part I's record as locked (`kept`: its 'ok', 'letter', 'T' and
+    'L') against the same value made again (`again`): numbers within `tol`, every other value (booleans, words, None)
+    equal, and no value missing on either side; 'differ' lists those that are not, with both values."""
+    a = dict(_leaves(json.loads(json.dumps(_jsonable({k: kept.get(k) for k in ('ok', 'letter', 'T', 'L')})))))
+    b = dict(_leaves(json.loads(json.dumps(_jsonable({k: again.get(k) for k in ('ok', 'letter', 'T', 'L')})))))
+    differ = []
+    for p in sorted(set(a) | set(b)):
+        u, v = a.get(p, 'missing'), b.get(p, 'missing')
+        num = all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in (u, v))
+        if num:
+            same = (np.isnan(u) and np.isnan(v)) or abs(float(u) - float(v)) <= tol
+        else:
+            same = (p in a and p in b) and type(u) is type(v) and u == v
+        if not same:
+            differ.append(dict(path='.'.join(p), as_locked=u, now=v))
+    return dict(tol=tol, n_compared=len(a), differ=differ)
+
+
+def _int_or_none(v) -> Optional[int]:
+    try:
+        return None if v is None or pd.isna(v) else int(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def _float_or_none(v) -> Optional[float]:
+    try:
+        return None if v is None or pd.isna(v) else float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def a1_identity(t_rec: Mapping, l_rec: Mapping, ok_as_locked: bool, route: Mapping[str, Mapping],
+                kept: Mapping, beside: Optional[Mapping] = None,
+                record_rows: Optional[Mapping[str, Mapping]] = None) -> dict:
+    """Part I's verdict under amendment a1 (pure; P3, its spec's item 7).
+
+    Args:
+        t_rec: arm T's record as locked, made again (`part_i_as_locked`), per wiring.
+        l_rec: arm L's, per base and wiring (its part as locked).
+        ok_as_locked: Part I's verdict as locked, made again.
+        route: per wiring the route read's row (the reads' row: 'table_differ_from_rank', 'table_differ_from_e142',
+            'table_max_abs_diff_from_e142', 'differ_on', 'differ_off', 'simulated', 'tag').
+        kept: Part I's record as locked (`keep_as_locked`).
+        beside: `a1_beside`'s record, or None.
+        record_rows: per wiring arm T's record read's row (its 'differ_on' and 'differ_off' from E142's saved run,
+            beside), or None.
+
+    Returns:
+        The record: 'amendment' 'a1'; 'ok' (arm T's record table identity as locked and the route read's table checks
+        and run exact on both wirings), None where the as-locked comparison made again differs from the kept record
+        ('waits'); 'ok_as_locked'; 'letter' (None, or 'z' where 'ok' is False); 'T' per wiring (its record read's table
+        identity, the route read's checks, 'ok', 'reference' its own record read, P4); 'L'; 'as_locked' (the comparison
+        made again, the kept record's file, sha256, time and lock, and `as_locked_differences`); 'beside'.
+    """
+    again = dict(ok=bool(ok_as_locked), letter=None if ok_as_locked else 'z', T=dict(t_rec), L=dict(l_rec))
+    diffs = as_locked_differences(kept, again)
+    T = {}
+    for w in WIRINGS:
+        if w not in t_rec:
+            raise RuntimeError(f"Part I under amendment a1: arm T's record read on {w} is not read")
+        if w not in route:
+            raise RuntimeError(f'Part I under amendment a1: the route read on {w} is not done')
+        rr = route[w]
+        rt = dict(tag=rr.get('tag'), simulated=bool(rr.get('simulated')) if pd.notna(rr.get('simulated')) else None,
+                  table_differ_from_rank=_int_or_none(rr.get('table_differ_from_rank')),
+                  table_differ_from_e142=_int_or_none(rr.get('table_differ_from_e142')),
+                  table_max_abs_diff_from_e142=_float_or_none(rr.get('table_max_abs_diff_from_e142')),
+                  table_tol_hz=_E196().IMPOSED_TABLE_TOL_HZ,
+                  differ=dict(on=_int_or_none(rr.get('differ_on')), off=_int_or_none(rr.get('differ_off'))),
+                  run=E196_IMPOSED_RECORD.format(wiring=w) + " (E142's saved run, megamat_a1stage_imposed_" + w + ')')
+        route_ok = all(v == 0 for v in (rt['table_differ_from_rank'], rt['table_differ_from_e142'],
+                                        rt['differ']['on'], rt['differ']['off']))
+        rec_ok = bool(t_rec[w]['table_rank_identity'])
+        rw = (record_rows or {}).get(w) or {}
+        T[w] = dict(record=dict(tag=t_rec[w]['tag'], table_rank_identity=rec_ok,
+                                differ=dict(on=_int_or_none(rw.get('differ_on')),
+                                            off=_int_or_none(rw.get('differ_off')))),
+                    route=rt, route_ok=bool(route_ok), ok=bool(rec_ok and route_ok), reference=A1_REFERENCE_WORDS)
+    ok = all(v['ok'] for v in T.values())
+    rec = dict(amendment=A1_ID, ok=ok, ok_as_locked=bool(ok_as_locked), letter=None if ok else 'z', T=T, L=dict(l_rec),
+               as_locked=dict(again, kept=dict(file=IDENTITY_AS_LOCKED, sha256=kept.get('sha256'),
+                                               time=kept.get('time'), lock_sha256=kept.get('lock_sha256'),
+                                               ok=kept.get('ok')),
+                              if_values_differ=diffs),
+               beside=dict(beside or {}), marking=A1_AS_LOCKED_WORDS if not ok_as_locked else None,
+               provenance=A1_PROVENANCE)
+    if diffs['differ']:
+        rec.update(ok=None, letter=None,
+                   waits=('a planner: the as-locked comparison made again from the six record reads differs from '
+                          f"{IDENTITY_AS_LOCKED}'s by more than {A1_VALUES_TOL:g} (a1's 'as_locked_again')"))
+    return rec
+
+
+def _n_differ_runs(a, b, cond: str) -> int:
+    """Entries of two runs' spike counts and responses in a condition that differ (E142's `_n_differ`, -1 where their
+    shapes or odors differ)."""
+    E142 = _E196()._E142()
+    d = [E142._n_differ(a.conditions[cond][k], b.conditions[cond][k]) for k in ('spike_counts', 'responses')]
+    return -1 if min(d) < 0 else int(sum(d))
+
+
+def a1_beside(refs: Mapping[str, object], flies) -> dict:
+    """Beside Part I under amendment a1 (its spec's item 7), per wiring with E196's saved imposed record read (`refs`):
+    E196's imposed early and late reads (A1_imposed_<window>_megamat_<wiring>) through the saved read's curve
+    (`windows_reading` of E196's `combined_run(saved, early, late)`, E196 step 2's reading: the boutons' and claws'
+    response rates), their somata's response rates and their entries differing from the saved read; and the route
+    run's entries differing from E196's saved imposed record read itself (P3's words; the verdict reads E142's saved
+    run, the same run). A read not on hand is named, turning nothing."""
+    from kcq import stage_readings as R
+    E196 = _E196()
+    out = {}
+    for w, ref in refs.items():
+        o: dict = dict(reference=ref.tag, curve="E196's saved imposed record read's")
+        tags = {win: E196.read_tag('A1', win, w, True) for win in ('early', 'late')}
+        try:
+            runs = {win: R.load_step3_run(t, dirs=E196.read_dirs()) for win, t in tags.items()}
+        except (FileNotFoundError, OSError, ValueError) as ex:
+            o.update(tags=tags, why=f'not on hand: {ex!r}')
+        else:
+            rd = windows_reading(E196.combined_run(ref, runs['early'], runs['late']), w, flies)
+            o.update(tags=tags, stages={st: dict(early=rd[st]['early'], late=rd[st]['late'],
+                                                 regions_same=bool(rd[st]['regions_same'])) for st in STAGES},
+                     somata={win: {c: float((r.conditions[c]['responses'].to_numpy(dtype=float) > 0.5).mean())
+                                   for c in ('on', 'off')} for win, r in runs.items()},
+                     differ_from_saved={win: {c: _n_differ_runs(r, ref, c) for c in ('on', 'off')}
+                                        for win, r in runs.items()})
+        rt = read_tag('T', 'A1', ROUTE_WINDOW, w)
+        try:
+            run = load_run(rt)
+        except (FileNotFoundError, OSError, ValueError) as ex:
+            o['route_differ_from_e196'] = dict(tag=rt, why=f'not on hand: {ex!r}')
+        else:
+            o['route_differ_from_e196'] = dict(tag=rt, **{c: _n_differ_runs(run, ref, c) for c in ('on', 'off')})
+        out[w] = o
+    return out
 
 
 ARM_ROUTE: Dict[str, str] = {f"{a['arm']}_{a['base']}": a['route'] for a in ARMS}
@@ -1558,6 +2085,44 @@ def read_counts(key: str, reads: pd.DataFrame) -> Dict[str, Dict[str, dict]]:
     return out
 
 
+def as_locked_placement_rows(identity: Mapping) -> List[dict]:
+    """The as-locked rows of the placement table (amendment a1's spec, item 9; the rulings note's numbers table), from
+    Part I's record under a1 (`a1_identity`): per wiring and measure (the boutons' and claws' response rates, the KC
+    somata's with APL on, and the entries of the spike counts and responses differing from E142's saved run with APL
+    on), E196's saved imposed record read, its imposed early and late reads and arm T's record read, each through the
+    saved imposed record read's curve, arm T's record read through its own curve, and ruling 12's tolerance. Arm T's
+    record read is its own reference (P4), not E196's read; the rows say so."""
+    rows = []
+    al = (identity.get('as_locked') or {}).get('T') or {}
+    bes = (identity.get('beside') or {})
+    note = (f"{A1_AS_LOCKED_WORDS}; through E196's saved imposed record read's curve, arm_T_record_own_curve through "
+            "arm T's own; arm T's record read is its own reference (P4), not E196's saved imposed read nor E142's run")
+    for w in WIRINGS:
+        t = al.get(w)
+        if not t:
+            continue
+        b = bes.get(w) or {}
+        bst, bso, bdf = b.get('stages') or {}, b.get('somata') or {}, b.get('differ_from_saved') or {}
+        rt = ((identity.get('T') or {}).get(w) or {}).get('record') or {}
+        vals = {}
+        for st in STAGES:
+            v = t['stages'][st]
+            vals[st] = dict(e196_record=v['theirs'], e196_early=(bst.get(st) or {}).get('early'),
+                            e196_late=(bst.get(st) or {}).get('late'), arm_T_record=v['ours'],
+                            arm_T_record_own_curve=v['own_curve'], tolerance=v['tol'])
+        vals['kc_soma'] = dict(e196_record=t['somata']['on']['theirs'], e196_early=(bso.get('early') or {}).get('on'),
+                               e196_late=(bso.get('late') or {}).get('on'), arm_T_record=t['somata']['on']['ours'],
+                               arm_T_record_own_curve=None, tolerance=None)
+        vals['differ_on'] = dict(e196_record=0, e196_early=(bdf.get('early') or {}).get('on'),
+                                 e196_late=(bdf.get('late') or {}).get('on'),
+                                 arm_T_record=(rt.get('differ') or {}).get('on'), arm_T_record_own_curve=None,
+                                 tolerance=None)
+        for meas, v in vals.items():
+            rows.append(dict(key='as_locked', arm='T', base='A1', route=ROUTE_WORDS['e142'], wiring=w, measure=meas,
+                             **v, note=note))
+    return rows
+
+
 def part_score(log=print) -> dict:
     """The arms' readings (score.csv), their windows' errors (window_errors.csv), the placement table (placement.csv,
     ruling 14), classes with the clip and past-ends counts beside (ruling 6), the curve checks (ruling 4), (d), (e),
@@ -1565,12 +2130,26 @@ def part_score(log=print) -> dict:
     until every listed read is done or Part I failed, and 'arm_L_not_carry'), from the reads listed and done. An arm
     whose three reads' curves differ on a wiring is not scored (named); arm T's curve against arm L's at the fitted
     model is named where it differs by more than OWN_TOL_HZ, turning nothing. Every table that sets the arms side by
-    side names each arm's route (ruling 11). Refused before the lock is final or Part I's verdict."""
+    side names each arm's route (ruling 11). Refused before the lock is final or Part I's verdict.
+
+    Under amendment a1 (its spec's items 8 to 10): the steps are scored only on Part I's record made under the amended
+    lock with 'amendment' 'a1' (`identity_state`; RuntimeError on the as-locked record or one that waits for a
+    planner); the outcome and classes.json carry a1's marking (`a1_marking`, `marked`: 'amendment', 'as_locked',
+    'letter_text' "(x) under amendment a1", 'e205_gate' "met under amendment a1" where met, 'e205_gate_as_locked' "not
+    met"); placement.csv gains the as-locked rows (`as_locked_placement_rows`); the listed reads are the 32
+    (`listed_reads`), and the route reads enter no arm's reading (`key_tags`, the curve checks, the placement table and
+    the counts read 'record', 'early' and 'late' only)."""
     from kcq import stage_readings as R
     lock = require_lock_final()
     ident = _read_json(results_dir() / 'identity.json')
     if not ident:
         raise RuntimeError('Part I has no verdict yet (identity.json)')
+    marking = None
+    if A1_KEY in lock:
+        if identity_state(lock, ident) == WAITS:
+            raise RuntimeError("identity.json is not Part I's verdict under amendment a1 (made under the amended lock, "
+                               "with 'amendment' 'a1'), or it waits for a planner: nothing is scored")
+        marking = a1_marking(ident)
     stop = bool(lock['step0']['stop']['stop'])
     flies = R.FlyCache()
     reads = reads_table().drop_duplicates('tag', keep='last')
@@ -1605,11 +2184,13 @@ def part_score(log=print) -> dict:
             if v.get('same') is False:
                 named.append(f"arm T's and arm L's curves at the fitted model differ by up to {v['max_abs_hz']:.3g} Hz "
                              f"on {w} (ruling 4: one more difference between the arms, turning nothing)")
-    listed = {str(r['tag']) for r in lock['reads']}
+    listed = {str(r['tag']) for r in listed_reads(lock)}
     complete = bool((not ident.get('ok')) or listed <= done)
     d = shape_matters(models)
     oc = outcome(bool(ident.get('ok')), stop, classes, d, {k: v['nearer'] for k, v in near.items()},
-                 complete=complete, named=named)
+                 complete=complete, named=named, marking=marking)
+    if marking:
+        place.extend(as_locked_placement_rows(ident))
     _write_csv(pd.DataFrame(rows), 'score.csv')
     if errs:
         _write_csv(pd.concat(errs, ignore_index=True), 'window_errors.csv')
@@ -1620,8 +2201,14 @@ def part_score(log=print) -> dict:
                arm_L_not_carry=oc['arm_L_not_carry'], curves=dict(within=checks, T_vs_L_A1=tl), placement=place,
                routes=ROUTE_WORDS, d3=D3_WORDS, identity_ok=bool(ident.get('ok')), complete=complete,
                n_listed=len(listed), n_done=len(listed & done), host=_host(), time=_now(), commits=_commits())
+    if marking:
+        rec.update(amendment=oc['amendment'], as_locked=oc['as_locked'], as_locked_words=oc['as_locked_words'],
+                   letter_text=oc['letter_text'], e205_gate_as_locked=oc['e205_gate_as_locked'],
+                   e205_gate_a1_words=E205_GATE_A1_WORDS, lock_file_sha256=lock_id(lock),
+                   identity_lock_sha256=ident.get('lock_sha256'), provenance_a1=A1_PROVENANCE)
     _write_json(results_dir() / 'classes.json', rec)
-    log(f"E204 letter {oc.get('letter')} {oc.get('beside')}, E205's gate {oc['e205_gate']}: {oc['text']}")
+    lt = f" ({oc['letter_text']}; {oc['as_locked_words']})" if marking else ''
+    log(f"E204 letter {oc.get('letter')}{lt} {oc.get('beside')}, E205's gate {oc['e205_gate']}: {oc['text']}")
     return rec
 
 
@@ -1999,9 +2586,113 @@ def part_lock(log=print, final: bool = False) -> dict:
     return rec
 
 
+# ---------------------------------------------------------------------------
+# amendment a1: the lock amended by appending (E200's `amended_lock_text` and `write_amendment`, E190's `amended_lock`
+# and `amended_from`), never made again
+
+def a1_note_path() -> Path:
+    """The saved rulings of amendment a1 (the shared directory's notes/E204_partI_rulings.md)."""
+    return Path(DIRS['a1_note']) if 'a1_note' in DIRS else H.shared_dir() / A1_NOTE
+
+
+def note_block(text: str) -> str:
+    """The lock's block of the rulings note (section 3's fenced json after "**The lock's block**"), as written."""
+    i = text.index("**The lock's block**")
+    j = text.index('```json\n', i) + len('```json\n')
+    return text[j:text.index('\n```', j)]
+
+
+def check_a1_note() -> dict:
+    """The saved note is the one ruled (its sha256 A1_NOTE_SHA256) and its lock's block is A1_RECORD_TEXT, word for
+    word. RuntimeError otherwise."""
+    p = a1_note_path()
+    sha = _sha256_file(p)
+    if sha != A1_NOTE_SHA256:
+        raise RuntimeError(f'{p} has sha256 {sha}, not the ruled note\'s {A1_NOTE_SHA256}')
+    if note_block(p.read_text(encoding='utf-8')) != A1_RECORD_TEXT:
+        raise RuntimeError(f"{p}'s lock block is not A1_RECORD_TEXT")
+    return dict(path=A1_NOTE, sha256=sha)
+
+
+def a1_record(when: str) -> dict:
+    """Amendment a1's block (AMENDMENT_A1, the note's sha256 filled) with its time filled: 'applied' "by hal <when>, as
+    returned", `when` the time the lock is amended (YYYY-MM-DD HH:MM, which on 2026-12-22 fills the block's <TIME>
+    alone). Every other entry as ruled."""
+    rec = json.loads(json.dumps(AMENDMENT_A1))
+    if A1_TIME_FIELD not in rec['applied']:
+        raise RuntimeError(f"a1's 'applied' has no {A1_TIME_FIELD!r} to fill")
+    rec['applied'] = rec['applied'].replace(A1_TIME_FIELD, str(when))
+    if any(f in json.dumps(rec) for f in ('<TIME>', A1_SHA_FIELD)):
+        raise RuntimeError('a marked field of a1 is not filled')
+    return rec
+
+
+def amended_lock_text(old_text: str, amendment: Mapping, previous_sha256: str) -> str:
+    """The lock text `old_text` with `amendment` appended (E190's `amended_lock`: every earlier entry byte for byte, one
+    'amendment_<id>' entry with its writing: time, host, commits, the previous lock's sha256, here the lock's own,
+    `previous_sha256`); an id used before is refused (RuntimeError), and so is a text that would change an earlier
+    entry (E190's `amended_from`)."""
+    E190 = _E190()
+    rec = E190.amended_lock(json.loads(old_text), amendment, previous_sha256)
+    text = E190._lock_text(rec)
+    if not text.startswith(old_text.rstrip()[:-1].rstrip()) or not E190.amended_from(text, old_text):
+        raise RuntimeError('the amendment would change an earlier entry of the lock')
+    return text
+
+
+def write_amendment(amendment: Mapping, previous_sha256: str) -> dict:
+    """An amendment written over the lock (`amended_lock_text`) to experiments/E204_lock.json and results/.../lock.json
+    with the same bytes; refused unless both copies hold the same lock before it. Commit the copy."""
+    old_text = LOCK_COPY.read_text()
+    shared = results_dir() / LOCK_NAME
+    if not shared.exists() or shared.read_text() != old_text:
+        raise RuntimeError(f'{shared} is not {LOCK_COPY.name}: not amended')
+    text = amended_lock_text(old_text, amendment, previous_sha256)
+    LOCK_COPY.write_text(text)
+    tmp = shared.with_name(f'.{LOCK_NAME}.{_host()}.{os.getpid()}.tmp')
+    tmp.write_text(text)
+    os.replace(tmp, shared)
+    return json.loads(text)
+
+
+def part_amend_a1(log=print) -> dict:
+    """Amendment a1 (its spec's item 2): on the committed final lock as locked (its own sha256
+    A1_PREVIOUS_LOCK_SHA256), once (a second a1 is refused), with the saved note checked (`check_a1_note`): Part I's
+    record as locked kept byte for byte as identity_as_locked.json (`keep_as_locked`; refused unless identity.json was
+    made under that lock), the block (`a1_record` at this time) appended to both copies of the lock with the same bytes
+    (`write_amendment`), identity.json removed, and read_list.csv written again with the 32 listed reads
+    (`listed_reads`). No model read. Commit experiments/E204_lock.json before any read."""
+    lock = require_lock_final()
+    if A1_KEY in lock:
+        raise RuntimeError('amendment a1 is in the lock already: a second a1 is refused')
+    if amendments_of(lock):
+        raise RuntimeError(f'the lock holds other amendments ({amendments_of(lock)}): a1 was ruled on the lock as locked')
+    if lock.get('sha256') != A1_PREVIOUS_LOCK_SHA256:
+        raise RuntimeError(f"the lock is {lock.get('sha256')}, not the one a1 was ruled on ({A1_PREVIOUS_LOCK_SHA256})")
+    if list(AMENDMENT_A1['reads']) != [r['tag'] for r in a1_rows()]:
+        raise RuntimeError(f"a1's reads {AMENDMENT_A1['reads']} are not a1_rows'")
+    note = check_a1_note()
+    kept = keep_as_locked(lock['sha256'])
+    ident = results_dir() / 'identity.json'
+    if ident.exists() and ident.read_bytes() != (results_dir() / IDENTITY_AS_LOCKED).read_bytes():
+        raise RuntimeError(f'identity.json is not the record kept as {IDENTITY_AS_LOCKED}: not amended')
+    rec = write_amendment(a1_record(_now()), lock['sha256'])
+    if ident.exists():
+        ident.unlink()
+    rl = pd.DataFrame(listed_reads(rec))
+    _write_csv(rl, 'read_list.csv')
+    log(f"E204: amendment a1 written to {LOCK_COPY} and {results_dir() / LOCK_NAME} (file sha256 "
+        f"{_sha256_file(LOCK_COPY)}; the lock's own sha256 {rec['sha256']}, as locked; over "
+        f"{rec[A1_KEY]['writing']['previous_lock_sha256']}); note {note['sha256'][:12]}; Part I as locked kept as "
+        f"{IDENTITY_AS_LOCKED} ({kept['sha256'][:12]}), identity.json removed; read_list.csv {len(rl)} reads. Commit "
+        f"{LOCK_COPY.name} before any read")
+    return rec
+
+
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('--part', required=True, choices=('step0', 'lock', 'plan', 'list', 'read', 'identity', 'score'))
+    ap.add_argument('--part', required=True,
+                    choices=('step0', 'lock', 'amend_a1', 'plan', 'list', 'read', 'identity', 'score'))
     ap.add_argument('--final', action='store_true', help='with --part lock: the final lock from the rulings')
     ap.add_argument('--lane', default=None)
     ap.add_argument('--reverse', action='store_true')
@@ -2017,7 +2708,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
             raise SystemExit('--lane is required')
         part_read(a.lane, a.reverse, a.reclaim, a.max_rss_gb or None, log=log)
         return
-    dict(step0=part_step0, plan=part_plan, list=part_list, identity=part_identity, score=part_score)[a.part](log=log)
+    dict(step0=part_step0, amend_a1=part_amend_a1, plan=part_plan, list=part_list, identity=part_identity,
+         score=part_score)[a.part](log=log)
 
 
 if __name__ == '__main__':
