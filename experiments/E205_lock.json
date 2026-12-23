@@ -1,7 +1,7 @@
 {
  "experiment": "E205_pn_stage_fall",
  "part": "lock",
- "status": "draft",
+ "status": "final",
  "script": "experiments/E205_pn_stage_fall.py",
  "entry": "experiment_priorities.md item E205 (planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-22 17:43; moved in and claimed by viki 2026-12-22 18:08 under the idle-host rule; notes/idle_host_planner_after_E196.md, section 4)",
  "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-22 17:43",
@@ -2051,7 +2051,7 @@
   }
  },
  "commits": {
-  "queue_commit": "c2702912ba6160275e21ab25e335b90800eb8000",
+  "queue_commit": "5b58b47bfa93391287ad9ca953414aec4162b261",
   "queue_dirty": false,
   "pyolfsysm_commit": "bc3218203e4bcc97acc818523dffb3788e9c0d42",
   "pyolfsysm_dirty": false,
@@ -2061,6 +2061,6 @@
   "hong2p_dirty": false
  },
  "host": "viki",
- "time": "2026-12-22 19:43",
- "sha256": "ac3e24c1870b6af1ed64a8de9044e61e12712dd852b05cff1fb65829d5b20dab"
+ "time": "2026-12-22 19:48",
+ "sha256": "c54b06e25b2f6747aecc5cfac1d2ce69ea58d931420953ec87621bd87cf0eca0"
 }
