@@ -624,7 +624,7 @@ def test_the_kernel_guard_refuses_x86_v4_and_every_avx512_group(monkeypatch):
     # every part refuses under them, before anything else
     monkeypatch.setattr(M, 'numpy_kernels', lambda: dict(AVX512))
     for part in (M.part_lock, M.part_identity, M.part_identity_ii, M.part_flies28, M.part_tau_frames, M.part_step1,
-                 M.part_step1_letter, M.part_beside):
+                 M.part_step1_letter, M.part_beside, M.part_beside_gather):
         with pytest.raises(M.KernelsRefused):
             part(log=lambda *a: None)
     assert M.implementation()['kernels_required']['value'] == 'X86_V4 AVX512_ICL'
@@ -743,6 +743,130 @@ def test_the_cells_beside():
     assert len(M.step1_cell_keys()) == 22
     w = M.cells_beside_words()
     assert not w['in_class'] and '0.712' in w['kernel']['words']
+
+
+FRAMES_TAU = 3.9779189644195707          # tau_frames.json's stage tau (its keys write 3p97792)
+KT = 0.7119903774295997                  # E196's dendrite decay (the kernel beside)
+
+
+class _PlantedContext:
+    """A planted Step1Context: deterministic readings from the cell's antennal lobe, term, sizes and kernel tau."""
+    made = []
+
+    def __init__(self, lock, log=print, kernel_tau=None):
+        self.kernel_tau = kernel_tau
+        self.halves = dict(fit=['f0', 'f1', 'f2'], held=['f3', 'f4', 'f5', 'f6'])
+        self.targets = _targets()
+        _PlantedContext.made.append(kernel_tau)
+
+    def close(self):
+        pass
+
+    def own(self, a):
+        return dict(dendrite_error=0.8 + 0.01 * len(a), boutons={w: dict(ratio=0.93, index=0.9) for w in 'ab'},
+                    held=dict(kept=0.95 - 0.001 * len(a), index=1.0), fit=dict(kept=0.96, index=1.0))
+
+    def dr(self, a):
+        kt = self.kernel_tau or 0.0
+        return lambda tm, flies=None, odors=None, index=True: dict(
+            kept=0.95 - 0.001 * len(a) - kt / 10 - tm.sub / 100 - tm.gain, index=1.0 + tm.sub / 10 + kt)
+
+    def classify(self, a, kind, tau):
+        sub = 0.1 * len(kind) + tau
+        ok = a == 'family' and kind == 'rise' and tau == 1.0
+        return dict(term=dict(kind=kind, tau=tau), sizes=dict(sub=sub, status='solved'), sized=dict(sub=sub, gain=0.0),
+                    held=dict(kept=0.79 + tau / 100, index=1.5), passes=dict(passes=ok, failed=[] if ok else ['held']),
+                    dendrite_error=0.9 + tau / 100, boutons={})
+
+
+def _plant_beside(tmp_path, monkeypatch, passing=(), tau=FRAMES_TAU):
+    """A results folder with step 1's letter and the frames' tau, under a planted final lock; the context planted."""
+    monkeypatch.setitem(M.DIRS, 'results', tmp_path)
+    lock = dict(status='final', sha256='planted')
+    monkeypatch.setattr(M, 'require_lock_final', lambda: lock)
+    monkeypatch.setattr(M, 'kernel_beside_tau', lambda: KT)
+    monkeypatch.setattr(M, 'Step1Context', _PlantedContext)
+    monkeypatch.setattr(M._P(), '_commits', lambda: dict(queue_commit='planted', queue_dirty=False))
+    (tmp_path / 'step1.json').write_text(json.dumps(dict(lock_sha256='planted', letter=dict(
+        letter='d' if not passing else None, passing=list(passing)))))
+    (tmp_path / M.TAU_NAME).write_text(json.dumps(dict(stage=dict(read=True, tau=tau))))
+    for k in passing:
+        (M.cells_dir() / f'{k}.json').write_text(json.dumps(dict(result=dict(sized=dict(sub=2.5, gain=0.0)))))
+    _PlantedContext.made = []
+    return lock
+
+
+def test_the_cells_beside_one_process_a_cell_give_one_process_s_numbers(tmp_path, monkeypatch):
+    lock = _plant_beside(tmp_path, monkeypatch)
+    plan = M.beside_plan(lock)
+    ids = M.beside_cell_ids(lock)
+    assert len(ids) == 11 + 10 + 3 == len(set(ids)) and ids[0] == 'family.family'
+    assert [M.parse_beside_cell(c) for c in ids[-3:]] == [('kernel', a) for a in M.ALS]
+    assert 'kernel.family' in ids and 'family.family' in ids                 # the same key in two groups
+    ft = [c for c in plan['todo'] if c[1] == 'frames_tau']
+    assert len(ft) == 10 and all(c[5] == FRAMES_TAU and c[2].endswith('_tau3p97792') for c in ft)   # tau unrounded
+    for c in ids:
+        assert M.beside_cell_id(*M.parse_beside_cell(c)) == c
+    for bad in ('family', 'step1.fitted', 'kernel.'):
+        with pytest.raises(ValueError):
+            M.parse_beside_cell(bad)
+    # one process: every cell, then the gather
+    one = M.part_beside(log=lambda *a: None)
+    assert _PlantedContext.made == [None, KT]
+    one_rec = json.loads((tmp_path / 'beside.json').read_text())
+    assert set(one_rec['results']) == set(M.BESIDE_GROUPS) and one_rec['kernel_tau'] == KT
+    assert one_rec['results']['family']['family'] == json.loads(json.dumps(dict(own=_PlantedContext(lock).own('family'))))
+    assert one_rec['results']['frames_tau']['fitted_rise_tau3p97792']['tau'] == FRAMES_TAU
+    assert one_rec['results']['kernel']['family']['held']['index'] == pytest.approx(1.0 + KT)
+    assert one['gathered']['cells'] == plan['cells']
+    # one process a cell: the same records' results, and beside.json's results the same
+    for p in M.beside_cells_dir().glob('*.json'):
+        p.unlink()
+    (tmp_path / 'beside.json').unlink()
+    with pytest.raises(FileNotFoundError):
+        M.part_beside_gather(log=lambda *a: None)
+    _PlantedContext.made = []
+    for c in ids:
+        r = M.part_beside(log=lambda *a: None, cell=c)
+        assert list(r) == [c]
+    assert _PlantedContext.made == [None] * 21 + [KT] * 3
+    assert not (tmp_path / 'beside.json').exists()
+    each = M.part_beside_gather(log=lambda *a: None)
+    each_rec = json.loads((tmp_path / 'beside.json').read_text())
+    assert each_rec['results'] == one_rec['results'] and each_rec['cells'] == one_rec['cells']
+    assert set(each['cell_records']) == set(ids) and each_rec['one_process_a_cell']
+    csv = pd.read_csv(tmp_path / 'beside_cells.csv')
+    assert list(csv['cell']) == ids and csv.loc[csv['cell'] == 'family.family_rise_tau1', 'passes'].item()
+    with pytest.raises(ValueError):
+        M.part_beside(log=lambda *a: None, cell='fitted_rise_tau1')            # a step-1 cell is not beside
+    # the gather refuses a record under another lock, of another cell, or at another kernel tau
+    p = M.beside_cells_dir() / 'kernel.fitted.json'
+    good = json.loads(p.read_text())
+    for bad in (dict(good, lock_sha256='other'), dict(good, al='a3141'), dict(good, kernel_tau=0.5),
+                dict(good, numpy_kernels=dict(AVX512))):
+        p.write_text(json.dumps(bad))
+        with pytest.raises(ValueError):
+            M.part_beside_gather(log=lambda *a: None)
+    p.write_text(json.dumps(good))
+    # the family's cells are not read through the kernel, nor the kernel's without it
+    with pytest.raises(ValueError):
+        M.beside_cell(_PlantedContext(lock, kernel_tau=KT), 'family', 'family', 'family', '', None)
+    with pytest.raises(ValueError):
+        M.beside_cell(_PlantedContext(lock), 'kernel', 'fitted', 'fitted', '', None)
+
+
+def test_the_cells_beside_wait_on_the_letter_and_read_a_passing_cell_at_its_sizes(tmp_path, monkeypatch):
+    lock = _plant_beside(tmp_path, monkeypatch, passing=['fitted_rise_tau3'], tau=1.1)
+    ids = M.beside_cell_ids(lock)
+    assert len(ids) == 11 + 0 + 4 and ids[-1] == 'kernel.fitted_rise_tau3'        # 1.1 s: no frames' cells
+    r = M.part_beside(log=lambda *a: None, cell='kernel.fitted_rise_tau3')['kernel.fitted_rise_tau3']['result']
+    assert r['held']['kept'] == pytest.approx(0.95 - 0.006 - KT / 10 - 0.025) and 'part_held' in r
+    (tmp_path / 'step1.json').write_text(json.dumps(dict(lock_sha256='other', letter=dict(letter='d'))))
+    with pytest.raises(PermissionError):
+        M.beside_plan(lock)
+    (tmp_path / 'step1.json').unlink()
+    with pytest.raises(PermissionError):
+        M.part_beside(log=lambda *a: None, cell='family.family')
 
 
 def test_the_kernel_read_beside_runs_the_rates_through_e180s_kernel():

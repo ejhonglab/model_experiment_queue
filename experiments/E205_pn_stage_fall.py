@@ -35,18 +35,19 @@ Steps (the entry's Design, as ruled):
    `--part step1_letter` classes the cells' records.
    Beside, after the letter (`part_beside`, in no class): the family's own cell and its 10 (ruling 21), the five terms
    at the frames' time constant where ruling 18 asks for them, and the cells without a term and each passing cell read
-   through E180's kernel at E196's dendrite decay, 0.712 s (ruling 10).
+   through E180's kernel at E196's dendrite decay, 0.712 s (ruling 10). `--part beside --cell <group>.<cell key>`
+   runs one of them (one process a cell; `beside_cell_ids`), and `--part beside_gather` gathers their records.
 
 Parts (CLI `--part`): lock (the draft lock, or with `--final` the final lock once identity (ii) holds:
 experiments/E205_lock.json and results/E205_pn_stage_fall/lock_draft.json or lock.json, the same bytes); identity
 (identity (i), and E196's kept on trial means); identity_ii (identity (ii) in full on hal's file); flies28; tau;
-step1; step1_letter; beside. Every part refuses to run under numpy's X86_V4 or AVX-512 kernels (ruling 22): run each
-E205 process under NPY_DISABLE_CPU_FEATURES='X86_V4 AVX512_ICL'.
+step1; step1_letter; beside; beside_gather. Every part refuses to run under numpy's X86_V4 or AVX-512 kernels
+(ruling 22): run each E205 process under NPY_DISABLE_CPU_FEATURES='X86_V4 AVX512_ICL'.
 
 Outputs (results/E205_pn_stage_fall/): lock_draft.json (lock.json once final); identity_port_<tag>.csv, .json (i);
 identity_reader_<tag>.json (E196's kept on trial means); identity_ii.json (ii, in full); flies_shared28.json;
 tau_frames.json, tau_frames.csv; provenance_*.json. Step 1: step1_cells/<cell>.json, step1_cells.csv, step1.json;
-beside: beside.json.
+beside: beside_cells/<group>.<cell key>.json, beside.json, beside_cells.csv.
 
 Holds (CLAUDE.md, the entry): no mushroom-body run and no olfsysm change in steps 0 and 1; no input factor and no
 search (one or two sizes per term, solved on the recorded dendrites); the window tables as E196 saved them (no trace
@@ -3084,72 +3085,208 @@ def part_step1_letter(log=print) -> dict:
     return rec
 
 
-def part_beside(log=print) -> dict:
-    """The cells beside, after step 1's letter and in no class (`cells_beside`): the family's own cell and its 10
-    (ruling 21); the five terms at the frames' tau where ruling 18 asks for them; the cells without a term and each
-    passing cell at its sizes of record read through E180's kernel at E196's dendrite decay (ruling 10). beside.json.
-    Refused before step1.json."""
-    require_kernels()
-    lock = require_lock_final()
-    P = _P()
+BESIDE_GROUPS: Tuple[str, ...] = ('family', 'frames_tau', 'kernel')
+BESIDE_SEP = '.'                 # a cell beside's name: '<group>.<cell key>' (the kernel's keys are step 1's too)
+BESIDE_CELL_FIELDS: Tuple[str, ...] = ('host', 'time', 'seconds', 'queue_commit', 'queue_dirty', 'pyolfsysm_commit',
+                                       'pyolfsysm_dirty', 'al_analysis_commit', 'al_analysis_dirty', 'hong2p_commit',
+                                       'hong2p_dirty')
+
+
+def beside_cells_dir() -> Path:
+    d = out_dir() / 'beside_cells'
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def beside_cell_id(group: str, key: str) -> str:
+    """A cell beside's name, '<group>.<cell key>' (`cell_key`): the kernel's cells share their keys with step 1's
+    and the family's, so the group is part of the name."""
+    if group not in BESIDE_GROUPS:
+        raise ValueError(f'{group}: not a group beside {BESIDE_GROUPS}')
+    return f'{group}{BESIDE_SEP}{key}'
+
+
+def parse_beside_cell(cid: str) -> Tuple[str, str]:
+    """A cell beside's name (`beside_cell_id`) as (group, cell key)."""
+    group, sep, key = str(cid).partition(BESIDE_SEP)
+    if not sep or not key or group not in BESIDE_GROUPS:
+        raise ValueError(f'{cid}: not a cell beside (<group>.<cell key>, the group one of {BESIDE_GROUPS})')
+    return group, key
+
+
+def beside_plan(lock: Mapping) -> dict:
+    """What the cells beside read (`cells_beside`), after step 1's letter (step1.json under the final lock;
+    PermissionError before): 'cells' (by group), 'passing' (step 1's passing cells) and 'todo', every cell in the order
+    one process reads it, each (cell id, group, cell key, al, kind, tau): the family's own cell and its 10, the five
+    terms at the frames' tau (unrounded, as tau_frames.json holds it, not as its cell's key writes it), then the
+    kernel's (the cells without a term, then each passing cell)."""
     s1 = _read_out('step1.json')
     if not s1 or s1.get('lock_sha256') != lock['sha256'] or 'letter' not in s1:
         raise PermissionError('the cells beside run after step 1\'s letter (step1.json under the final lock)')
     tau_rec = _read_out(TAU_NAME) or {}
     passing = list((s1.get('letter') or {}).get('passing') or [])
     cb = cells_beside(tau_rec.get('stage'), passing)
-    out = dict(family={}, frames_tau={}, kernel={})
-    ctx = Step1Context(lock, log)
-    try:
-        out['family']['family'] = dict(own=ctx.own('family'))
-        # the frames' tau unrounded (tau_frames.json), not as its cell's key writes it
-        todo = [('family',) + parse_cell(k) for k in cb['family'][1:]] + \
-            [('frames_tau',) + c for c in tau_cells(tau_rec.get('stage') or {})]
-        for group, a, kind, tau in todo:
-            k = cell_key(a, kind, tau)
-            out[group][k] = dict(ctx.classify(a, kind, tau), tau=float(tau))
-            log(f"beside {k}: passes {out[group][k]['passes']['passes']}")
-    finally:
-        ctx.close()
+    todo = []
+    for k in cb['family']:
+        a, kind, tau = parse_cell(k)
+        todo.append((beside_cell_id('family', k), 'family', k, a, kind, tau))
+    for a, kind, tau in tau_cells(tau_rec.get('stage') or {}):
+        k = cell_key(a, kind, tau)
+        todo.append((beside_cell_id('frames_tau', k), 'frames_tau', k, a, kind, float(tau)))
+    for k in cb['kernel']:
+        a, kind, tau = parse_cell(k)
+        todo.append((beside_cell_id('kernel', k), 'kernel', k, a, kind, tau))
+    return dict(cells=cb, passing=passing, todo=todo)
+
+
+def beside_cell_ids(lock: Optional[Mapping] = None) -> List[str]:
+    """The cells beside's names in `beside_plan`'s order (the lock: `require_lock_final` where not given)."""
+    return [c[0] for c in beside_plan(require_lock_final() if lock is None else lock)['todo']]
+
+
+def beside_cell(ctx: 'Step1Context', group: str, key: str, a: str, kind: str, tau: Optional[float]) -> dict:
+    """One cell beside, as beside.json holds it under results[group][key]: the family's own cell (its `own`); a term
+    sized and read as step 1's cells (`classify`, with its tau); in the kernel's group (`ctx` read through E180's
+    kernel), the held-out half without a term, or a passing cell at its sizes of record (step1_cells/<key>.json)
+    with part 1 at them."""
+    if group == 'kernel':
+        if ctx.kernel_tau is None:
+            raise ValueError(f'{key}: the kernel\'s cells read through the kernel (a context with kernel_tau)')
+        if not kind:
+            return dict(held=ctx.dr(a)(NO_TERM, ctx.halves['held'], None, True))
+        r = json.loads((cells_dir() / f'{key}.json').read_text())['result']
+        tm = replace(Term(kind, float(tau)), sub=float(r['sized']['sub']), gain=float(r['sized']['gain']))
+        h = ctx.dr(a)(tm, ctx.halves['held'], None, True)
+        return dict(held=h, part_held=part_held(h['kept'], h.get('index'), ctx.targets.kept_interval,
+                                                ctx.targets.index_interval))
+    if ctx.kernel_tau is not None:
+        raise ValueError(f'{key}: only the kernel\'s cells read through the kernel')
+    if not kind:
+        return dict(own=ctx.own(a))
+    return dict(ctx.classify(a, kind, tau), tau=float(tau))
+
+
+def part_beside(log=print, cell: Optional[str] = None) -> dict:
+    """The cells beside, after step 1's letter and in no class (`cells_beside`, `beside_plan`): the family's own cell
+    and its 10 (ruling 21); the five terms at the frames' tau where ruling 18 asks for them; the cells without a term
+    and each passing cell at its sizes of record read through E180's kernel at E196's dendrite decay (ruling 10).
+    With `cell` (a name of `beside_cell_ids`, '<group>.<cell key>') that one cell (one process a cell), written to
+    beside_cells/<cell>.json; without, every cell in turn in one process (one context for the kernel's cells and one
+    for the others), each written so, then `part_beside_gather` (beside.json). Refused before step1.json."""
+    require_kernels()
+    lock = require_lock_final()
+    P = _P()
+    plan = beside_plan(lock)
+    todo = plan['todo']
+    if cell is not None:
+        todo = [c for c in todo if c[0] == cell]
+        if not todo:
+            raise ValueError(f"{cell}: not a cell beside ({', '.join(c[0] for c in plan['todo'])})")
     kt = kernel_beside_tau()
-    kctx = Step1Context(lock, log, kernel_tau=kt)
-    try:
-        for k in cb['kernel']:
-            a, kind, tau = parse_cell(k)
-            if not kind:
-                out['kernel'][k] = dict(held=kctx.dr(a)(NO_TERM, kctx.halves['held'], None, True))
-                continue
-            r = json.loads((cells_dir() / f'{k}.json').read_text())['result']
-            tm = replace(Term(kind, float(tau)), sub=float(r['sized']['sub']), gain=float(r['sized']['gain']))
-            h = kctx.dr(a)(tm, kctx.halves['held'], None, True)
-            out['kernel'][k] = dict(held=h, part_held=part_held(h['kept'], h.get('index'), kctx.targets.kept_interval,
-                                                                kctx.targets.index_interval))
-    finally:
-        kctx.close()
-    rec = dict(part='beside', script=SCRIPT, lock_sha256=lock['sha256'], cells=cb, kernel_tau=kt, results=out,
-               in_class=False, numpy_kernels=numpy_kernels(), host=P._host(), time=P._now(), **P._commits())
+    out = {}
+    for through_kernel in (False, True):
+        mine = [c for c in todo if (c[1] == 'kernel') == through_kernel]
+        if not mine:
+            continue
+        ctx = Step1Context(lock, log, kernel_tau=kt if through_kernel else None)
+        try:
+            for cid, group, key, a, kind, tau in mine:
+                t0 = time.time()
+                r = beside_cell(ctx, group, key, a, kind, tau)
+                rec = dict(part='beside_cell', cell=cid, group=group, key=key, al=a, kind=kind, tau=tau,
+                           kernel_tau=kt if through_kernel else None, lock_sha256=lock['sha256'], result=r,
+                           in_class=False, numpy_kernels=numpy_kernels(), host=P._host(), time=P._now(),
+                           seconds=round(time.time() - t0, 1), **P._commits())
+                P._write_json(beside_cells_dir() / f'{cid}.json', rec)
+                out[cid] = rec
+                log(f"beside {cid}: " + (f"passes {r['passes']['passes']} ({r['passes']['failed']})" if 'passes' in r
+                                         else 'read'))
+        finally:
+            ctx.close()
+    if cell is None:
+        out['gathered'] = part_beside_gather(log)
+    return out
+
+
+def _beside_row(cid: str, group: str, key: str, r: Mapping) -> dict:
+    """beside_cells.csv's row of one cell beside's result."""
+    held = r.get('held') or ((r.get('own') or {}).get('held')) or {}
+    row = dict(cell=cid, group=group, key=key, passes=None, failed=None, sub=None, gain=None,
+               held_kept=held.get('kept'), held_index=held.get('index'), dendrite_error=None)
+    if 'passes' in r:
+        row.update(passes=r['passes']['passes'], failed=','.join(r['passes']['failed']), sub=r['sized']['sub'],
+                   gain=r['sized']['gain'], dendrite_error=r.get('dendrite_error'))
+    elif 'own' in r:
+        row.update(dendrite_error=r['own'].get('dendrite_error'))
+    elif 'part_held' in r:
+        row.update(passes=r['part_held'].get('ok'))
+    return row
+
+
+def part_beside_gather(log=print) -> dict:
+    """beside.json from the cells' records (beside_cells/<cell>.json; refused before step 1's letter, until every
+    cell of `beside_plan` is written, and where a record is under another lock, of another cell, under refused
+    kernels or, in the kernel's group, at another kernel tau): results[group][key] as one process gives them, each
+    record's host, time, seconds and commits under 'cell_records'; beside_cells.csv."""
+    require_kernels()
+    lock = require_lock_final()
+    P = _P()
+    plan = beside_plan(lock)
+    kt = kernel_beside_tau()
+    out = {g: {} for g in BESIDE_GROUPS}
+    recs, rows = {}, []
+    for cid, group, key, a, kind, tau in plan['todo']:
+        p = beside_cells_dir() / f'{cid}.json'
+        if not p.exists():
+            raise FileNotFoundError(f'{cid}: no record yet')
+        r = json.loads(p.read_text())
+        if r.get('lock_sha256') != lock['sha256']:
+            raise ValueError(f'{cid}: written under another lock')
+        if (r.get('cell'), r.get('group'), r.get('key'), r.get('al'), r.get('kind'), r.get('tau')) != \
+                (cid, group, key, a, kind, tau):
+            raise ValueError(f'{cid}: its record is of another cell')
+        if r.get('kernel_tau') != (kt if group == 'kernel' else None):
+            raise ValueError(f"{cid}: read at kernel tau {r.get('kernel_tau')}, not "
+                             f"{kt if group == 'kernel' else None}")
+        if not isinstance(r.get('numpy_kernels'), Mapping) or kernels_refused(r['numpy_kernels']):
+            raise ValueError(f"{cid}: written under numpy kernels {r.get('numpy_kernels')} (ruling 22)")
+        out[group][key] = r['result']
+        recs[cid] = {f: r.get(f) for f in BESIDE_CELL_FIELDS}
+        rows.append(_beside_row(cid, group, key, r['result']))
+    rec = dict(part='beside', script=SCRIPT, lock_sha256=lock['sha256'], cells=plan['cells'], kernel_tau=kt,
+               results=out, in_class=False, one_process_a_cell=True, cell_records=recs,
+               numpy_kernels=numpy_kernels(), host=P._host(), time=P._now(), **P._commits())
     P._write_json(out_dir() / 'beside.json', rec)
+    pd.DataFrame(rows).to_csv(out_dir() / 'beside_cells.csv', index=False)
+    passing = sorted(k for g in ('family', 'frames_tau') for k, v in out[g].items()
+                     if (v.get('passes') or {}).get('passes'))
+    log(f"beside: {len(plan['todo'])} cells gathered; passing (in no class) {passing}")
     return rec
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--part', required=True, choices=('lock', 'identity', 'identity_ii', 'flies28', 'tau', 'step1',
-                                                      'step1_letter', 'beside'))
+                                                      'step1_letter', 'beside', 'beside_gather'))
     ap.add_argument('--tag', default='', help="the identity outputs' tag (e.g. x86v3_<commit>); with --part lock, "
                                               "the identity (i) record of record")
     ap.add_argument('--final', action='store_true', help='with --part lock: the final lock (refused until ready)')
-    ap.add_argument('--cell', default=None, help='with --part step1: one cell (one process a cell)')
+    ap.add_argument('--cell', default=None, help="with --part step1, one cell; with --part beside, one cell beside "
+                                                 "('<group>.<cell key>', beside_cell_ids); one process a cell")
     a = ap.parse_args(argv)
+    if a.cell is not None and a.part not in ('step1', 'beside'):
+        ap.error('--cell is for --part step1 or --part beside')
     if a.part == 'identity':
         part_identity(tag=a.tag)
     elif a.part == 'lock':
         part_lock(identity_tag=a.tag, final=a.final)
     elif a.part == 'step1':
         part_step1(cell=a.cell)
+    elif a.part == 'beside':
+        part_beside(cell=a.cell)
     else:
         {'identity_ii': part_identity_ii, 'flies28': part_flies28, 'tau': part_tau_frames,
-         'step1_letter': part_step1_letter, 'beside': part_beside}[a.part]()
+         'step1_letter': part_step1_letter, 'beside_gather': part_beside_gather}[a.part]()
 
 
 if __name__ == '__main__':
