@@ -28,9 +28,10 @@ directory's notes/ and are linked from here.
   E204 with E180's settings by stage.
 - **Done:** E204's note (below, under Resolved). E196's note (its Goal, corrected by stage with E181's and E180's values, marked
   "corrected 2026-12-22 22:49") and its page, rebuilt and saved local, by hal 2026-12-22 22:49.
-- **Remains:** the Q&A page (atlas carries the correction in its restatement after E205 is placed, or alone by 23:45; atlas,
-  chat 22:49); the two entries' text and viki's planner note are planners' text applied as returned, and stay as written
-  unless a planner annotates them.
+  The Q&A page add_to_reports/glomerulus_apl_weights_qna.md, corrected in all five places by atlas's restatement (atlas's
+  planner, spawned 2026-12-22 23:27; edits in notes/E204_E205_qna_restatement_edits.json), and its view saved 23:49.
+- **Remains:** the two entries' text (E196 #43, E204 #44) and viki's planner note are planners' text applied as returned,
+  and stay as written unless a planner annotates them; hal's chat post of 16:59 is corrected by its post of 22:48.
 
 ### A score on atlas can miss reads written by other hosts: atlas's NFS mount caches "not found" for 30 min (found 2026-12-15 06:40, atlas's E187 code subagent)
 
