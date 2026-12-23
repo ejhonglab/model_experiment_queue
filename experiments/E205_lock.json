@@ -1,0 +1,1073 @@
+{
+ "experiment": "E205_pn_stage_fall",
+ "part": "lock",
+ "status": "draft",
+ "script": "experiments/E205_pn_stage_fall.py",
+ "entry": "experiment_priorities.md item E205 (planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-22 17:43; moved in and claimed by viki 2026-12-22 18:08 under the idle-host rule; notes/idle_host_planner_after_E196.md, section 4)",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-22 17:43",
+ "spec_note": "notes/idle_host_planner_after_E196.md",
+ "canonical_name": "a fall made at the PN stage over the pulse, held to the flies' dendrites",
+ "panel": "megamat",
+ "definitions": {
+  "pulse_s": 3.0,
+  "port": "the numpy port of olfsysm's ORN, LN and PN layers at megamat's 3 s pulse (E180's step 0; E178's step0_stage, E135's layers); it must return E180's step-0 saved values exactly",
+  "dendrite_reading": "the PN rates of the 28 shared glomeruli at each fly's own sample times, pair by pair (the window tables' early and late times), through the dendrite stage's reading of record, by E196's reader; read on the flies it must return E196's 0.774 and 1.526",
+  "terms": {
+   "build": {
+    "words": "a subtraction from each PN's rate that follows the antennal lobe's summed input (an inhibition that builds)",
+    "subtraction": true,
+    "gain": false
+   },
+   "rise": {
+    "words": "the same subtraction, equal for every odor (a threshold that rises)",
+    "subtraction": true,
+    "gain": false
+   },
+   "adapt": {
+    "words": "a gain on each glomerulus's drive that falls with that PN's own rate (an adaptation)",
+    "subtraction": false,
+    "gain": true
+   },
+   "adapt_build": {
+    "words": "the gain with the subtraction that builds",
+    "subtraction": true,
+    "gain": true
+   },
+   "adapt_rise": {
+    "words": "the gain with the threshold that rises",
+    "subtraction": true,
+    "gain": true
+   }
+  },
+  "term_rule": "each zero at the onset, following its drive through one time constant, and acting on the PN's side of the lateral term",
+  "taus_s": [
+   1.0,
+   3.0
+  ],
+  "tau_beside": "the one read from the boutons' frames (Remy's, 0.2 s apart; E173's files), by a rule in the lock",
+  "antennal_lobes": {
+   "of_record": [
+    "fitted",
+    "a3141"
+   ],
+   "beside": [
+    "family"
+   ],
+   "words": "the fitted model's (additive term 1017, PN gain x1.09) and the cell at 3141; the family's 31.4 beside"
+  },
+  "n_cells": 20,
+  "sizes": {
+   "words": "solved per cell on the fit half of the dendrite flies: a single term to that half's responders kept (0.791), a pair also to its index (1.621); nothing is searched",
+   "kept_target": 0.7914560387057038,
+   "index_target": 1.6208555919408951,
+   "pairs": [
+    "adapt_build",
+    "adapt_rise"
+   ]
+  },
+  "passes": {
+   "held": {
+    "words": "on the held-out half's pairs and times, responders kept and the index inside the flies' intervals (0.725 to 0.827 and 1.343 to 1.741)",
+    "kept_interval": [
+     0.7252142836150002,
+     0.8272111403212674
+    ],
+    "index_interval": [
+     1.3434040712654842,
+     1.7413393769670045
+    ]
+   },
+   "odors": "sized on half of the odors, the same on the other half",
+   "boutons": {
+    "words": "the PN stage read as boutons half of the way or more from the cell's own value to the flies' 0.68, its index over 1, on 6 of 8 seed indices",
+    "target": 0.6782519427728274,
+    "share": 0.5,
+    "min_seed_indices": 6,
+    "n_seed_indices": 8
+   },
+   "dendrites": {
+    "words": "the PN dendrites' error over the lab's window not above the cell's own by more than 0.098",
+    "spread": 0.09757497,
+    "quoted": 0.098
+   }
+  },
+  "flies": {
+   "kept": 0.7738030245984389,
+   "index": 1.526417239757145,
+   "halves_kept": {
+    "fit": 0.7914560387057038,
+    "held": 0.7610247527617408
+   },
+   "halves_index": {
+    "fit": 1.6208555919408951,
+    "held": 1.4650595529065755
+   },
+   "source": "E196's windows.json, stages.pn_dendrite (under amendment a1)"
+  },
+  "step2_gate": {
+   "words": "a term passes at the fitted model's antennal lobe, and E204 gives neither (z) nor (c). At most two cells go on, those with the lowest PN dendrites' error",
+   "e204_blocking": [
+    "z",
+    "c"
+   ],
+   "max_cells": 2
+  },
+  "budget_mb_reads": 64,
+  "megamat_bar": 0.063,
+  "megamat_bar_beside": 0.074,
+  "design": [
+   {
+    "step": 0,
+    "what": "the lock and the identities: the port, the dendrite reader on the flies, the time constant from the boutons' frames",
+    "mb_reads": 0
+   },
+   {
+    "step": 1,
+    "what": "the terms at the PN stage alone: 20 cells and the cells without a term",
+    "mb_reads": 0
+   },
+   {
+    "step": 2,
+    "what": "gated: the term as an olfsysm option; megamat at 3 s and the APL16 input at 2 s on the hemibrain's wiring and M1",
+    "mb_reads": 12
+   },
+   {
+    "step": 3,
+    "what": "gated: the one candidate on the other wirings, validation2 and the mixtures, and at the half-second pulse",
+    "mb_reads": 52
+   }
+  ],
+  "stop_rules": {
+   "0": "if an identity fails, the entry ends with (z)",
+   "1": "if no term passes, the entry ends with (d)"
+  },
+  "outcomes": {
+   "z": "An identity fails. It stops.",
+   "d": "No term passes at the PN stage.",
+   "e": "A term passes, and step 2 is not run: by E204's letter, or stopped by Yang or Tom.",
+   "c": "Megamat's stage error does not fall beyond the bar at the flies' pulses.",
+   "b": "It falls and is megamat only.",
+   "a": "It falls and holds.",
+   "f": "The term moves megamat at the half-second pulse beyond the bar, either way."
+  },
+  "outcome_order": [
+   "z",
+   "d",
+   "e",
+   "c",
+   "b",
+   "a"
+  ],
+  "outcomes_beside": [
+   "f"
+  ],
+  "chances": {
+   "z": "1 in 10",
+   "d": "1 in 2",
+   "e": "1 in 15",
+   "c": "1 in 5",
+   "b": "1 in 10",
+   "a": "1 in 25",
+   "f": "1 in 20"
+  }
+ },
+ "implementation": {
+  "sub_site": "target",
+  "build_drive": "orn_delta_mean",
+  "rise_drive": "stimulus",
+  "adapt_drive": "above_onset",
+  "adapt_gain": "divisive",
+  "sample_time": "pair_mean",
+  "glomeruli": "shared28",
+  "curve_on": "own",
+  "noise": "residual",
+  "dendrite_seed": 20500,
+  "n_repeats": 3,
+  "lab_window": [
+   0.0,
+   3.0
+  ],
+  "criterion": 2.0,
+  "n_bisect": 40,
+  "n_doublings": 40,
+  "start_size": {
+   "sub_build": 1.0,
+   "sub_rise": 10.0,
+   "gain": 0.01
+  },
+  "odor_half_seed": 0,
+  "identity_tol": 0.0,
+  "reader_tol": 1e-12,
+  "numpy_kernels": {
+   "numpy": "2.5.4",
+   "baseline": [
+    "X86_V2"
+   ],
+   "dispatch": [
+    "X86_V3",
+    "X86_V4",
+    "AVX512_ICL",
+    "AVX512_SPR"
+   ],
+   "on": [
+    "X86_V3",
+    "X86_V4",
+    "AVX512_ICL"
+   ],
+   "disabled": ""
+  },
+  "e180_cells": [
+   "a31p4088",
+   "a1000",
+   "a3141"
+  ],
+  "e180_dendrite_columns": [
+   "pn_dendrite",
+   "pn_inhadd",
+   "pn_inhsc",
+   "pn_spont_mean"
+  ]
+ },
+ "al_cells": {
+  "fitted": {
+   "name": "fitted",
+   "pn_kws": {
+    "pn_inhadd": 1017.3029960275284,
+    "pn_inhsc": 598.8538286521416
+   },
+   "z": {
+    "aplpn": -1.8640963510369546,
+    "kckc": 1.1748794887777576,
+    "inhadd": 3.477822174445807,
+    "inhsc": 0.08950048164176685
+   },
+   "term": 1017.3029960275284,
+   "source": "E175's lock, bases.fitted.pn_kws (E136's A1 at its classed point on strength)",
+   "e180_cell": null,
+   "e178_point": "base-fitted"
+  },
+  "a3141": {
+   "name": "a3141",
+   "pn_kws": {
+    "pn_inhadd": 3140.9999999999995,
+    "pn_inhsc": 932.9963506606844
+   },
+   "z": {
+    "inhadd": 4.605208391111403,
+    "inhsc": 0.0
+   },
+   "term": 3141.0,
+   "source": "E180's step-0 cell a3141 (E136's pn_norm_kws at inhadd ln(3141 / 31.4088), the gain 1)",
+   "e180_cell": "a3141",
+   "e178_point": "a3141_g1"
+  },
+  "family": {
+   "name": "family",
+   "pn_kws": {},
+   "z": {
+    "inhadd": 0.0,
+    "inhsc": 0.0
+   },
+   "term": 31.4088,
+   "source": "E180's step-0 cell a31p4088 (E136's pn_norm_kws at inhadd ln(31.4088 / 31.4088), the gain 1)",
+   "e180_cell": "a31p4088",
+   "e178_point": "a31p4088_g1"
+  }
+ },
+ "cells": [
+  "fitted_build_tau1",
+  "fitted_build_tau3",
+  "fitted_rise_tau1",
+  "fitted_rise_tau3",
+  "fitted_adapt_tau1",
+  "fitted_adapt_tau3",
+  "fitted_adapt_build_tau1",
+  "fitted_adapt_build_tau3",
+  "fitted_adapt_rise_tau1",
+  "fitted_adapt_rise_tau3",
+  "a3141_build_tau1",
+  "a3141_build_tau3",
+  "a3141_rise_tau1",
+  "a3141_rise_tau3",
+  "a3141_adapt_tau1",
+  "a3141_adapt_tau3",
+  "a3141_adapt_build_tau1",
+  "a3141_adapt_build_tau3",
+  "a3141_adapt_rise_tau1",
+  "a3141_adapt_rise_tau3"
+ ],
+ "identities": {
+  "i": "the port with no term returns E180's step-0 saved values exactly: its cells a31p4088, a1000, a3141 (step0.csv's PN dendrite errors and pn_inhadd, pn_inhsc, pn_spont_mean per window, half and wiring; step0_boutons.csv's rows with and without the kernel per wiring), bit for bit; beside, the traces against E180's port_traces and each term at size 0 against no term bit for bit, and the fitted antennal lobe against E178's step0.csv 'base-fitted' rows",
+  "ii": "E196's reader on the flies' window tables returns E196's windows.json: responders kept 0.7738 with its halves, interval and the flies' rates (within 1e-12); the index where the saved windows allow it (OPEN_POINTS flies_index)",
+  "iii": "the time constant from the boutons' frames: not read before its rule is ruled (tau_frames)"
+ },
+ "open_points": [
+  {
+   "id": "term_site",
+   "point": "'acting on the PN's side of the lateral term': how each term enters the port's equations",
+   "draft": "a",
+   "constants": "SUB_SITE",
+   "options": [
+    {
+     "option": "a: in olfsysm's PN equation (sim_PN_layer), the LN layer and its lateral term untouched: the subtraction from the equation's target after the lateral term's division (dPN = -PN + spont_pn + 200 tanh((drive + offset) tanhsc / 200 inh) - S), the gain on the glomerulus's ORN delta inside the tanh, before the lateral factor",
+     "means": "a subtraction from the rate (within the PN's 10 ms time constant), weakest responses lose most; step 2 would be one line in sim_PN_layer"
+    },
+    {
+     "option": "b: the subtraction on the drive inside the tanh, (drive - S + offset) tanhsc / 200 inh",
+     "means": "the subtraction is divided by the lateral term and saturates with the tanh: the strong, saturated responses lose less (pushes the index up), the size in ORN Hz"
+    },
+    {
+     "option": "c: the subtraction on the read rate only, max(PN - S, 0), the equation untouched",
+     "means": "the same as (a) for a single term; in a pair the adaptation then sees the rate before the subtraction"
+    },
+    {
+     "option": "d: in the lateral term's denominator (pn_inhadd + 0.25 inhA + 0.75 inhB + S)",
+     "means": "a divisive term on the LN's side, which the entry's words seem to exclude; the strongest fall most (as E180 found for the slowed lateral term)"
+    }
+   ]
+  },
+  {
+   "id": "build_drive",
+   "point": "'a subtraction from each PN's rate that follows the antennal lobe's summed input'",
+   "draft": "a",
+   "constants": "BUILD_DRIVE",
+   "options": [
+    {
+     "option": "a: per odor the mean over the model's glomeruli of the ORN rates less their spontaneous rates (Hz), not rectified",
+     "means": "the input the LN layer reads, odor part only; the size in PN Hz per Hz"
+    },
+    {
+     "option": "b: the sum over glomeruli",
+     "means": "the same as (a) up to the size's unit (x the number of glomeruli)"
+    },
+    {
+     "option": "c: the LN layer's response or its slow conductance inhB",
+     "means": "the lateral term's own state: the drive then carries the LN's dynamics, and the term's time constant is added to tauGB's"
+    },
+    {
+     "option": "d: the mean over the 28 shared glomeruli only",
+     "means": "a narrower \"summed input\"; the odors with input outside the 28 then build less"
+    }
+   ]
+  },
+  {
+   "id": "rise_drive",
+   "point": "'the same subtraction, equal for every odor (a threshold that rises)'",
+   "draft": "a",
+   "constants": "RISE_DRIVE",
+   "options": [
+    {
+     "option": "a: the stimulus row (1 while the odor is on), so the threshold is size x (1 - exp(-t / tau)) Hz from the onset, the same for every odor and PN",
+     "means": "a rising threshold in Hz, odor-blind"
+    },
+    {
+     "option": "b: the build drive averaged over the panel's odors",
+     "means": "equal for every odor but shaped by the mean input's own course (nearly (a) at time constants of seconds)"
+    },
+    {
+     "option": "c: as (a), applied as a threshold on the read rate (term_site c)",
+     "means": "see term_site"
+    }
+   ]
+  },
+  {
+   "id": "adapt_form",
+   "point": "'a gain on each glomerulus's drive that falls with that PN's own rate'",
+   "draft": "a",
+   "constants": "ADAPT_DRIVE, ADAPT_GAIN",
+   "options": [
+    {
+     "option": "a: g = 1 / (1 + a A) on the ORN delta, A the PN's own rate above its rate at the onset step (rectified) through tau",
+     "means": "divisive, never negative; zero for a PN that does not respond"
+    },
+    {
+     "option": "b: A following the PN's total rate (spontaneous included)",
+     "means": "every PN adapts its drive by its spontaneous rate too (a static gain change at seconds)"
+    },
+    {
+     "option": "c: g = exp(-a A) or max(0, 1 - a A)",
+     "means": "other shapes; (c2) can silence a drive entirely"
+    },
+    {
+     "option": "d: the gain on (drive + offset)",
+     "means": "the PN's offset adapts too"
+    }
+   ]
+  },
+  {
+   "id": "term_state",
+   "point": "'each zero at the onset, following its drive through one time constant'",
+   "draft": "a",
+   "constants": "low_pass",
+   "options": [
+    {
+     "option": "a: forward Euler on the 0.5 ms steps, the state 0 up to the onset step, following its drive after the odor's end too",
+     "means": "as olfsysm steps its layers"
+    },
+    {
+     "option": "b: the exact exponential update",
+     "means": "differs by about dt / tau (5e-4) of the state"
+    },
+    {
+     "option": "c: the state reset or frozen at the odor's end",
+     "means": "no effect inside the windows read (all within 0 to 3 s)"
+    }
+   ]
+  },
+  {
+   "id": "size_solve_single",
+   "point": "'a single term to that half's responders kept (0.791)'",
+   "draft": "a",
+   "constants": "solve_single, N_BISECT, START_SIZE",
+   "options": [
+    {
+     "option": "a: bisection on the model read as the dendrites on the fit half's 3 flies, with the reading's noise at a fixed seed: the smallest size whose kept is at or under 0.79146 (kept is a step function of the size under fixed noise); the bracket by doubling from a start; 0 where the antennal lobe alone is at or under it; not reached after 40 doublings",
+     "means": "one number per cell, fixed by the recordings; reaches the target to the step of one pair"
+    },
+    {
+     "option": "b: the same on the noise-free read",
+     "means": "the solve then does not see the noise that the criterion reads through"
+    },
+    {
+     "option": "c: the size at the rounded 0.791",
+     "means": "differs by under a pair"
+    }
+   ]
+  },
+  {
+   "id": "size_solve_pair",
+   "point": "'a pair also to its index (1.621)'",
+   "draft": "a",
+   "constants": "solve_pair",
+   "options": [
+    {
+     "option": "a: along the curve where the fit half keeps 0.79146 (the subtraction solved for each gain size), the gain size bisected to the index 1.62086 between the subtraction alone and the gain alone; 'not reached' (the pair not sized, it cannot pass) where 1.621 lies outside the two ends' indices",
+     "means": "one root, between the single terms; assumes the index moves one way along the curve"
+    },
+    {
+     "option": "b: a 2-D root (Newton) from the single terms' sizes",
+     "means": "may find a root outside the two ends or none; less reproducible under the step-function kept"
+    },
+    {
+     "option": "c: least squares on both targets",
+     "means": "always gives sizes, even where the pair cannot reach both"
+    }
+   ]
+  },
+  {
+   "id": "flies_index",
+   "point": "'read on the flies, it must return E196's 0.774 and 1.526': the index",
+   "draft": "not run",
+   "constants": "part_identity",
+   "options": [
+    {
+     "option": "a: hal (E196's host) saves the per-repeat early and late window values (a new E196 output in data/megamat_orn_pn_windows/, read from the traces under Tom's word of 2026-12-22), then identity (ii) reads the index on them",
+     "means": "the identity as the entry wrote it; E196's folds (E179's) need the repeats, which window_tables.csv (trial means over read repeats) does not hold"
+    },
+    {
+     "option": "b: E205 calls E196's stage_windows itself (reads Tom's traces anew)",
+     "means": "allowed by Tom's word, but not in this phase's brief"
+    },
+    {
+     "option": "c: the index replaced on both sides by a fold-free index on trial means (E179's noise_free_index on the window tables)",
+     "means": "new targets and intervals, not E196's 1.526, 1.621 and 1.343 to 1.741 (a substitute)"
+    },
+    {
+     "option": "d: identity (ii) for the kept alone; the index read on the model only, against E196's saved values",
+     "means": "the reader is checked on the flies for the kept, not for the index"
+    }
+   ]
+  },
+  {
+   "id": "glomeruli",
+   "point": "'the PN rates of the 28 shared glomeruli' against E196's values, which are of every glomerulus the flies' loader holds (VA4 too)",
+   "draft": "a",
+   "constants": "GLOMERULI",
+   "options": [
+    {
+     "option": "a: the model on the 28; the flies' targets and intervals E196's, of all their glomeruli",
+     "means": "the identity returns 0.774; the targets hold VA4's pairs (69 of 1,144 read), which the model cannot read"
+    },
+    {
+     "option": "b: the flies restricted to the 28 for the targets and intervals",
+     "means": "the targets re-read on the same pairs as the model's (identity_reader.json gives the kept there); the index needs flies_index"
+    },
+    {
+     "option": "c: the model's VA4 PN (no ORN input) read as a non-responder",
+     "means": "a fixed non-responder in the model's read pairs"
+    }
+   ]
+  },
+  {
+   "id": "sample_time",
+   "point": "'at each fly's own sample times, pair by pair (the window tables' early and late times)'",
+   "draft": "a",
+   "constants": "SAMPLE_TIME",
+   "options": [
+    {
+     "option": "a: each pair's mean read time (the window tables' t_early, t_late), the PN rate at the nearest 0.5 ms step, less the settled pre-odor mean",
+     "means": "the entry's words; one time per pair and window"
+    },
+    {
+     "option": "b: each read repeat's own time (E196's inventory_samples.csv, times only), one noise trial each",
+     "means": "the times as the flies were sampled, trial by trial"
+    },
+    {
+     "option": "c: the rate through an indicator kernel before sampling (E180's 0.53 s, the boutons' decay, or E196's dendrite decay 0.712 s)",
+     "means": "the dendrites' dF/F lags the rate; a fall within the pulse is smoothed and delayed"
+    },
+    {
+     "option": "d: the mean over the sample's frame",
+     "means": "a few ms; negligible at seconds"
+    },
+    {
+     "option": "e: the times shifted by the odor's arrival lag",
+     "means": "none could be measured (E196's PID line carries no odor signal); times are from the valve's rise, the model's onset at 0"
+    }
+   ]
+  },
+  {
+   "id": "dendrite_reading",
+   "point": "'through the dendrite stage's reading of record'",
+   "draft": "a",
+   "constants": "CURVE_ON, NOISE, dendrite_curve, residual_sds",
+   "options": [
+    {
+     "option": "a: in E196's noise units: kcq's quantile curve (fit_stage_curve, fly-weighted, no noise-aware fit) from the model's lab window (0 to 3 s less the settled pre-odor mean, 28 x 17) to the flies' lab-window trial means (window_tables 'lab', every pair of the 28), set on each cell's own values; the flies' residual SD of each window (E196's planted_summary: early 2.481, late 1.968) on each read repeat; E196's criterion 2.0",
+     "means": "the reading of record's kinds (quantile curve, residual noise, the flies' criterion) in the units E196's reader reads"
+    },
+    {
+     "option": "b: the curve of the antennal lobe without the term held for its terms",
+     "means": "a term's change of the lab window's distribution is then not absorbed by the curve (a subtraction lowers every window, not only the late one)"
+    },
+    {
+     "option": "c: the reading of record literally (the loader's population and units, kcq's set_curve and noise) with E196's criterion",
+     "means": "mixes the loader's units with E196's"
+    },
+    {
+     "option": "d: noise-free (one trial)",
+     "means": "the index then by E179's noise_free_index"
+    }
+   ]
+  },
+  {
+   "id": "noise_seed",
+   "point": "the dendrite read's noise draws",
+   "draft": "a",
+   "constants": "DENDRITE_SEED, noise_draws",
+   "options": [
+    {
+     "option": "a: one generator per fly, default_rng([20500, the fly's index]), the same draws for every cell, term and size",
+     "means": "common draws: the solve and the cells differ by the term alone"
+    },
+    {
+     "option": "b: eight seeds (E136's seed indices), the median or 6 of 8",
+     "means": "as part 3 reads the boutons"
+    }
+   ]
+  },
+  {
+   "id": "odor_halves",
+   "point": "'sized on half of the odors, the same on the other half'",
+   "draft": "a",
+   "constants": "ODOR_HALF_SEED, odor_halves, part_odors",
+   "options": [
+    {
+     "option": "a: the 17 odors split by kcq.population_fit.split_halves(17, 1, 0) (8 and 9); the sizes solved on the fit half's flies on one odor half (to the fit half's 0.791 / 1.621), the held-out half's flies read on the other odor half, kept and index inside the flies' intervals of record, both ways",
+     "means": "held out in flies and odors at once"
+    },
+    {
+     "option": "b: all flies read on the other odor half",
+     "means": "held out in odors only"
+    },
+    {
+     "option": "c: the intervals of the odor half itself",
+     "means": "the kept re-read from the window tables; the index needs flies_index"
+    },
+    {
+     "option": "d: the two odor halves' sizes compared (within a stated ratio)",
+     "means": "a size test, not a reading test"
+    }
+   ]
+  },
+  {
+   "id": "seed_indices",
+   "point": "'the PN stage read as boutons half of the way or more from the cell's own value to the flies' 0.68, its index over 1, on 6 of 8 seed indices'",
+   "draft": "a",
+   "constants": "part_boutons",
+   "options": [
+    {
+     "option": "a: E180's step-0 reading (bouton_readings: the hemibrain's bouton counts of E175's family reads, the bouton stage's reading of record at each of the eight wirings' E136 seed indices, no APL, no kernel): responders late over early (0.5 to 1 against 2 to 3 s) at most own - 0.5 (own - 0.67825), own the same antennal lobe without the term at the same seed index (beyond 0.68 counts), and E179's index of record over 1",
+     "means": "E180's step 0 read the same stage; 'seed indices' as its 'wirings' bouton counts'"
+    },
+    {
+     "option": "b: inside E173's interval (0.625 to 0.732) instead of half of the way",
+     "means": "a stricter test"
+    },
+    {
+     "option": "c: through E180's kernel (0.53 s)",
+     "means": "the boutons' indicator decay"
+    },
+    {
+     "option": "d: eight noise seeds on the hemibrain wiring alone",
+     "means": "the same counts, other seeds"
+    }
+   ]
+  },
+  {
+   "id": "pass_dendrites",
+   "point": "'the PN dendrites' error over the lab's window not above the cell's own by more than 0.098'",
+   "draft": "a",
+   "constants": "part_dendrites",
+   "options": [
+    {
+     "option": "a: E180's pn_dendrite_rows over 0 to 3 s (E175's lab window at the 3 s pulse), the held-out half, the mean over the eight wirings (E136's StageLoss, strength by odor), the cell less the same antennal lobe without the term, at most E175's 0.09757 (unrounded)",
+     "means": "E180's step-0 class's reading"
+    },
+    {
+     "option": "b: the mean over T",
+     "means": "the four held-out wirings"
+    },
+    {
+     "option": "c: against all flies",
+     "means": ""
+    }
+   ]
+  },
+  {
+   "id": "pass_held",
+   "point": "'on the held-out half's pairs and times, responders kept and the index inside the flies' intervals'",
+   "draft": "a",
+   "constants": "part_held",
+   "options": [
+    {
+     "option": "a: the held-out half's 4 flies read with the fit half's sizes; inside E196's 90 % intervals over resampled flies, unrounded (0.72521 to 0.82721; 1.34340 to 1.74134), inclusive",
+     "means": "the entry's numbers"
+    },
+    {
+     "option": "b: the held-out half's own interval",
+     "means": "not in E196's record (needs a resample of its 4 flies and, for the index, flies_index)"
+    }
+   ]
+  },
+  {
+   "id": "al_cells",
+   "point": "'the fitted model's (additive term 1017, PN gain x1.09) and the cell at 3141'",
+   "draft": "a",
+   "constants": "al_cells",
+   "options": [
+    {
+     "option": "a: fitted: E175's lock's pn_kws (pn_inhadd 1017.303, pn_inhsc 598.854 = inhsc_for(1017.3) x 1.0936; E178's base-fitted); 3141: E180's a3141 (inhsc_for(3141), gain 1; the stage table's BK-a3141-g1 row is the fitted model's calyx at it); the family's 31.4 beside (E180's a31p4088)",
+     "means": "identity (i) checks the cells at 31.4 and 3141 against E180 and the fitted one against E178"
+    },
+    {
+     "option": "b: 3141 at E178's gain 0.36",
+     "means": "E178's other cell (its stage table row 0.830430)"
+    },
+    {
+     "option": "c: 3141 at the fitted gain x1.09",
+     "means": "not read before"
+    }
+   ]
+  },
+  {
+   "id": "tau_frames",
+   "point": "'the one read from the boutons' frames (Remy's, 0.2 s apart; E173's files), by a rule in the lock'",
+   "draft": "not read",
+   "constants": "-",
+   "options": [
+    {
+     "option": "a: per bouton fly (E173's per-frame files, data/remy_per_roi/source/, the excluded fly out), the responders' (2 SDs on the window of record) mean course over 0.5 to 3.0 s fitted by r_inf + (r0 - r_inf) exp(-(t - 0.5) / tau), least squares; the median over flies",
+     "means": "the fall's own time constant at the boutons"
+    },
+    {
+     "option": "b: the time at which the pooled responders' fall over 0.5 to 3 s reaches 1 - 1/e of its extent",
+     "means": "model-free; coarse at 0.2 s frames"
+    },
+    {
+     "option": "c: as (a) on the share of pairs above the criterion frame by frame",
+     "means": "the fall of responders kept, the entry's measure, rather than of the level"
+    },
+    {
+     "option": "d: E179's decay after the odor's end (0.53 s)",
+     "means": "the indicator's decay, not the fall's; named to exclude it"
+    }
+   ],
+   "beside": "read beside: its cells (each term at the frames' tau at both antennal lobes) in no class, or classed"
+  },
+  {
+   "id": "pass_unit",
+   "point": "'a term passes' and 'if no term passes'",
+   "draft": "a",
+   "constants": "step1_letter",
+   "options": [
+    {
+     "option": "a: each of the 20 cells (term x tau x antennal lobe of record) is classed; a term passes where any of its cells passes; (d) where no cell passes",
+     "means": "the entry's 20 cells"
+    },
+    {
+     "option": "b: a term passes only where it passes at both time constants",
+     "means": "stricter"
+    }
+   ]
+  },
+  {
+   "id": "letter_3141_only",
+   "point": "a term passes at the cell at 3141 only",
+   "draft": "none",
+   "constants": "step1_letter",
+   "options": [
+    {
+     "option": "a: no letter; stated as \"passes at 3141 only\"; step 2 not run (its gate asks the fitted model's antennal lobe)",
+     "means": "no outcome of the entry names it"
+    },
+    {
+     "option": "b: (d)",
+     "means": "\"no term passes\" read at the fitted antennal lobe"
+    },
+    {
+     "option": "c: (e)",
+     "means": "\"a term passes, and step 2 is not run\""
+    }
+   ]
+  },
+  {
+   "id": "family_beside",
+   "point": "'the family's 31.4 goes beside'",
+   "draft": "a",
+   "constants": "AL_BESIDE",
+   "options": [
+    {
+     "option": "a: each term at both time constants sized on its own fit half and read as the others, in no class",
+     "means": "10 cells more, about a third more compute"
+    },
+    {
+     "option": "b: not read in step 1",
+     "means": ""
+    }
+   ]
+  },
+  {
+   "id": "numpy_kernels",
+   "point": "'it must return that step's saved values exactly' on viki, whose CPU runs numpy's AVX-512 kernels (X86_V4, AVX512_ICL); E180's step 0 ran on atlas, E178's on hal",
+   "draft": "both recorded",
+   "constants": "numpy_kernels, --tag",
+   "options": [
+    {
+     "option": "a: every E205 run on viki under NPY_DISABLE_CPU_FEATURES='X86_V4 AVX512_ICL' (numpy's X86_V3 kernels): identity (i) then holds bit for bit on all 2,736 values and E178's 288 (identity_port_x86v3.json)",
+     "means": "exactly as written; viki's numbers comparable bit for bit with hal's and atlas's"
+    },
+    {
+     "option": "b: viki's default kernels with a tolerance (e.g. 1e-12; E196's imposed arm took 1e-9 Hz for a table made on viki against hal's)",
+     "means": "25 of the 2,736 values differ by at most 8.9e-16 (identity_port.json); the traces equal E180's code bit for bit on viki"
+    },
+    {
+     "option": "c: tolerance 0 on viki's default kernels",
+     "means": "identity (i) fails: (z) by a floating-point effect of the host, not of the code (E180's 18 code files are byte-identical to its step-0 code state)"
+    }
+   ]
+  },
+  {
+   "id": "stage_table",
+   "point": "what the entry's stage table and its Why rest on (checked against the CSVs)",
+   "draft": "as checked",
+   "constants": "QUOTED_CHECKS",
+   "options": [
+    {
+     "option": "a: E174's 0.010 is the fitted model's calyx at the additive term 1000 (BK_a1000_g1, low_on); the family's calyx at 1000 reads 0.005 (F_inhadd1000)",
+     "means": "the entry's \"the family's calyx\" is the wrong label; the number stands"
+    },
+    {
+     "option": "b: E197's 100 % and 80 % are its 'reference' draw (writeup_part_a.csv); its locked 'within' draw gives 0.614 and 0.591, E143's 0.872 and 0.959",
+     "means": "the shares depend on the draw"
+    },
+    {
+     "option": "c: every other quoted number matches its CSV",
+     "means": ""
+    }
+   ]
+  }
+ ],
+ "quoted_checks": [
+  {
+   "what": "the flies (the fit half as the prediction)",
+   "quoted": [
+    0.798,
+    0.817,
+    0.83,
+    0.97,
+    0.856
+   ],
+   "source": "E136_stage_population_fit/measure_strength/writeup_values.csv, arm yardstick_half_to_half, held",
+   "found": [
+    0.798001,
+    0.8168529,
+    0.8302822,
+    0.9696486,
+    0.8563938
+   ],
+   "match": true
+  },
+  {
+   "what": "the fitted model, half-second pulse",
+   "quoted": [
+    0.858,
+    1.005,
+    0.905,
+    0.961,
+    0.934
+   ],
+   "source": "E175_flies_pulse_stages/score_megamat.csv, arm 'fitted@0.5s', T mean",
+   "found": [
+    0.858277,
+    1.004884,
+    0.905382,
+    0.96144,
+    0.934465
+   ],
+   "match": true
+  },
+  {
+   "what": "the fitted model, the flies' pulses",
+   "quoted": [
+    0.941,
+    1.14,
+    0.962,
+    0.98,
+    1.009
+   ],
+   "source": "E175_flies_pulse_stages/score_megamat.csv, arm 'fitted', window record, pn_window lab, T mean",
+   "found": [
+    0.941208,
+    1.139552,
+    0.961772,
+    0.980465,
+    1.00907
+   ],
+   "match": true
+  },
+  {
+   "what": "its calyx at the additive term 3141",
+   "quoted": [
+    0.83,
+    0.985,
+    0.935,
+    1.125,
+    0.975
+   ],
+   "source": "E178_additive_term_pulses/score_megamat.csv, BK-a3141-g1, record, flies' pulse, T mean",
+   "found": [
+    0.830253,
+    0.984584,
+    0.934542,
+    1.125401,
+    0.974725
+   ],
+   "match": true
+  },
+  {
+   "what": "the same with a depletion at 0.03",
+   "quoted": [
+    0.83,
+    0.959,
+    0.878,
+    0.984,
+    0.915
+   ],
+   "source": "E181_bound_and_depletion_terms/score_megamat.csv, E181:BK-a3141-g1-dep0.03@record, T mean",
+   "found": [
+    0.830253,
+    0.959175,
+    0.877635,
+    0.984446,
+    0.915426
+   ],
+   "match": true
+  },
+  {
+   "what": "E197: passes megamat's bar on 100 % and 80 % of resamples",
+   "quoted": [
+    1.0,
+    0.8
+   ],
+   "source": "E197_gate_room/writeup_part_a.csv, fitted, flies' pulse, pn_dendrite+pn_bouton (the 'reference' draw; the locked 'within' draw 0.614 / 0.591)",
+   "found": [
+    1.0,
+    0.795
+   ],
+   "match": true
+  },
+  {
+   "what": "E180's step 0: the PN stage read as boutons keeps 0.92 to 0.94, index under 1; lat4 at 1000 lowers the dendrites' error by 0.120",
+   "quoted": [
+    0.92,
+    0.94,
+    0.12
+   ],
+   "source": "E180_building_inhibition/step0_boutons.csv and step0.csv (held, to3, mean over 8)",
+   "found": [
+    0.917848,
+    0.942186,
+    0.120455
+   ],
+   "match": true
+  },
+  {
+   "what": "E174: response rate 0.010 at the family's calyx at 1000, the flies' 0.050",
+   "quoted": [
+    0.01,
+    0.05
+   ],
+   "source": "E174_pn_gain_ladder/score_low_conc.csv, low_on: 0.010104 is BK_a1000_g1 (the fitted model's calyx); the family's F_inhadd1000 reads 0.005196; low_flies_on 0.049873",
+   "found": [
+    0.010104,
+    0.049873
+   ],
+   "match": false,
+   "note": "the number matches the fitted model's calyx at 1000, not the family's"
+  },
+  {
+   "what": "E175: the fitted model's APL16 somata with APL on worse than the family's beyond their spread",
+   "source": "E175_flies_pulse_stages/classes.json, fitted.fall.panels.apl16.apl16.on: +0.1068, spread 0.0547",
+   "match": true
+  },
+  {
+   "what": "every arm at the fitted model reads 0.941 at the dendrites at the flies' pulses; 0.830 at 3141",
+   "source": "E175 to E181 score_megamat.csv, T mean",
+   "found": [
+    0.941208,
+    0.830253
+   ],
+   "match": true
+  }
+ ],
+ "holds": [
+  "no mushroom-body run and no olfsysm change in steps 0 and 1: the PN stage alone in the numpy port",
+  "no input factor and no search: one or two sizes per term, solved on the recorded dendrites; the time constants named beforehand",
+  "the window tables as E196 saved them under amendment a1 (data/megamat_orn_pn_windows/); no trace read anew",
+  "only Pratyush's hemibrain (the bouton counts of E175's family reads); no bouton given an identity from position or tuning",
+  "only Remy's processed data, without the bouton fly 2022-10-21 fly02; megamat at 10^-3",
+  "APL and its time constant untouched (not the slowed APL Tom declined on 2026-12-13)",
+  "named as hard to defend: time constants named, not measured; one size for every glomerulus; single samples about 1.7 s apart; a term with no named cell or synapse"
+ ],
+ "concentrations": {
+  "megamat": "10^-3"
+ },
+ "rests_on": {
+  "window_tables": {
+   "path": "/local/tensor/Tom/claude_kc_remapping/data/megamat_orn_pn_windows/window_tables.csv",
+   "sha256": "5f530435c480701067be13ed657c78723da6aa493ddafcaaf848f331e522f6b3"
+  },
+  "e196_windows": {
+   "path": "/local/tensor/Tom/claude_kc_remapping/results/E196_input_pulse_windows/windows.json",
+   "sha256": "8165b1f98db86c5b34e86d1ba4dd3fc7f1f4e3e6de5346bbb400c4b82cd01e0d"
+  },
+  "e196_planted_summary": {
+   "path": "/local/tensor/Tom/claude_kc_remapping/results/E196_input_pulse_windows/planted_summary.json",
+   "sha256": "efa621892f9455abdf831355e7d20df17d49fdb4f843ff5167987063486ac625"
+  },
+  "e196_lock": {
+   "path": "experiments/E196_lock.json",
+   "sha256": "37f2894504395eaea983398427aaf0f3cec8f34674bc815434a8fd85b6e3cfc4"
+  },
+  "e180_step0": {
+   "path": "/local/tensor/Tom/claude_kc_remapping/results/E180_building_inhibition/step0.csv",
+   "sha256": "331ab21274094f773976d27d17e392f77dc3a63ad40e99848761965b74993ae0"
+  },
+  "e180_step0_boutons": {
+   "path": "/local/tensor/Tom/claude_kc_remapping/results/E180_building_inhibition/step0_boutons.csv",
+   "sha256": "5a77e7f46e7abf1d2dc5d81cd80002fa670e27b53458d6ca74689150017cb2c9"
+  },
+  "e180_step0_json": {
+   "path": "/local/tensor/Tom/claude_kc_remapping/results/E180_building_inhibition/step0.json",
+   "sha256": "a419cc67c3a00d2085e130462f88b7098bfdd0c2a69a04d8b59a971f1b2d69e9"
+  },
+  "e180_step0_lock": {
+   "path": "experiments/E180_step0_lock.json",
+   "sha256": "60e8e79d406b316f5f3897f2be4df5718d64262e8eeac8a06130d65d5c5aad71"
+  },
+  "e178_step0": {
+   "path": "/local/tensor/Tom/claude_kc_remapping/results/E178_additive_term_pulses/step0.csv",
+   "sha256": "0b9682658efe9378e8b447a1e093ee01f6bc8385d987c1bd660a12e0115bea96"
+  },
+  "e175_lock": {
+   "path": "experiments/E175_lock.json",
+   "sha256": "dbeece254e6e81dd9f40976b88b99f8ac9d1a514147a1dedc066338c4a7cf30b"
+  },
+  "e175_classes": {
+   "path": "/local/tensor/Tom/claude_kc_remapping/results/E175_flies_pulse_stages/classes.json",
+   "sha256": "d81802be4baf758424a584510658cba3dcaf240879c223e305bf80bf5f45e0e1"
+  },
+  "e173_change_summary": {
+   "path": "/local/tensor/Tom/claude_kc_remapping/results/E173_stage_windows/part_change_summary.csv",
+   "sha256": "a39e925d89d66047c144fdf6b5c7fa1f6d17bb3b8c95e4f0375e488fa2f8e8cf"
+  },
+  "e173_lock": {
+   "path": "experiments/E173_lock.json",
+   "sha256": "14828e0ada6148994dcbf09cdc29b813721369a3470a084ee8d86e16854aa2e8"
+  },
+  "e179_classes": {
+   "path": "/local/tensor/Tom/claude_kc_remapping/results/E179_fall_form/classes.json",
+   "sha256": "8fbce2d54a6288134935752315b87b1083b474821f1be05fc20ab4eae7a31f25"
+  },
+  "remy_frames_files": {
+   "path": "/local/tensor/Tom/claude_kc_remapping/data/remy_per_roi/source/files.csv",
+   "sha256": "5d8137d94bfd36bec7a049bd995a9b93e590c78b055093dbe6bf166bc283355b"
+  }
+ },
+ "code_files": {
+  "experiments/E205_pn_stage_fall.py": {
+   "path": "experiments/E205_pn_stage_fall.py",
+   "sha256": "99e99cc8b76edc96c21ff254e6a0b1b5ded605edbaa5ab2220030e4f53b6a5ff"
+  },
+  "experiments/E180_step0.py": {
+   "path": "experiments/E180_step0.py",
+   "sha256": "6929290464129767aa7e8832bb795ea480e1dc35bb2990e43b206251d2f593ed"
+  },
+  "experiments/E178_additive_term_pulses.py": {
+   "path": "experiments/E178_additive_term_pulses.py",
+   "sha256": "f99545554e5dcb5b3024bb1a2544467303f8b8aaaa9c5a0e08615d001735604c"
+  },
+  "experiments/E175_flies_pulse_stages.py": {
+   "path": "experiments/E175_flies_pulse_stages.py",
+   "sha256": "5e25f6a7548e25c0f2d5915b09d12a7ad997a7ec05ace51441234dadba824f63"
+  },
+  "experiments/E196_input_pulse_windows.py": {
+   "path": "experiments/E196_input_pulse_windows.py",
+   "sha256": "16b231948827dba0fd73af4a125fb19c5f3a9935ce25dfd087e9b42c18bbfd46"
+  },
+  "experiments/E179_fall_form.py": {
+   "path": "experiments/E179_fall_form.py",
+   "sha256": "61c9fc84b71a2458754dbd1596720931971aeff1119e0be02753605580057562"
+  },
+  "experiments/E135_antennal_lobe_dendrites.py": {
+   "path": "experiments/E135_antennal_lobe_dendrites.py",
+   "sha256": "4d78145e17dcc3519a6d6fc8200d655248d15d02afef68a8cb23091f6cb412ea"
+  },
+  "experiments/E136_stage_population_fit.py": {
+   "path": "experiments/E136_stage_population_fit.py",
+   "sha256": "f23da46444d230f3aa84d7c76c1f3c7e60a83ea56d5ef72f4b9c9fc583bc94f3"
+  },
+  "kcq/stage_readings.py": {
+   "path": "kcq/stage_readings.py",
+   "sha256": "9078bb7abb2b555a10243b7d07f9a32d2ab3d669f857d0dc513669b1f9cebc13"
+  },
+  "kcq/population_fit.py": {
+   "path": "kcq/population_fit.py",
+   "sha256": "f44aacb92928ce5bca91c26aad8b52c84491faa728aabca9cda5da71def52b0e"
+  }
+ },
+ "commits": {
+  "queue_commit": "b284f91e3b0b8ec95d5ec240331ea73625dcf5cf",
+  "queue_dirty": false,
+  "pyolfsysm_commit": "bc3218203e4bcc97acc818523dffb3788e9c0d42",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ },
+ "host": "viki",
+ "time": "2026-12-22 18:40",
+ "sha256": "073412d6e77de3dd6fbee069e91aff774a5bc0fdd3dae7d6f0a8b6d5352dc84f"
+}
