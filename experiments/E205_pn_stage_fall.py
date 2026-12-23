@@ -41,13 +41,14 @@ Steps (the entry's Design, as ruled):
 Parts (CLI `--part`): lock (the draft lock, or with `--final` the final lock once identity (ii) holds:
 experiments/E205_lock.json and results/E205_pn_stage_fall/lock_draft.json or lock.json, the same bytes); identity
 (identity (i), and E196's kept on trial means); identity_ii (identity (ii) in full on hal's file); flies28; tau;
-step1; step1_letter; beside; beside_gather. Every part refuses to run under numpy's X86_V4 or AVX-512 kernels
-(ruling 22): run each E205 process under NPY_DISABLE_CPU_FEATURES='X86_V4 AVX512_ICL'.
+step1; step1_letter; beside; beside_gather; variants (the model-output archive's parameters and provenance.json,
+from the records alone). Every part refuses to run under numpy's X86_V4 or AVX-512 kernels (ruling 22): run each
+E205 process under NPY_DISABLE_CPU_FEATURES='X86_V4 AVX512_ICL'.
 
 Outputs (results/E205_pn_stage_fall/): lock_draft.json (lock.json once final); identity_port_<tag>.csv, .json (i);
 identity_reader_<tag>.json (E196's kept on trial means); identity_ii.json (ii, in full); flies_shared28.json;
 tau_frames.json, tau_frames.csv; provenance_*.json. Step 1: step1_cells/<cell>.json, step1_cells.csv, step1.json;
-beside: beside_cells/<group>.<cell key>.json, beside.json, beside_cells.csv.
+beside: beside_cells/<group>.<cell key>.json, beside.json, beside_cells.csv; variants.csv and provenance.json.
 
 Holds (CLAUDE.md, the entry): no mushroom-body run and no olfsysm change in steps 0 and 1; no input factor and no
 search (one or two sizes per term, solved on the recorded dendrites); the window tables as E196 saved them (no trace
@@ -3264,10 +3265,98 @@ def part_beside_gather(log=print) -> dict:
     return rec
 
 
+VARIANTS_NAME = 'variants.csv'
+
+
+def _al_columns(lock: Mapping, a: str) -> dict:
+    """An antennal lobe's PN normalization as absolute values (the lock's al_cells; olfsysm's defaults where its
+    pn_kws are empty, the family's)."""
+    from experiments.E3_drive_dependent_gain import PN_INHADD_DEFAULT, PN_INHSC_DEFAULT
+    kws = (lock['al_cells'][a].get('pn_kws') or {})
+    return dict(antennal_lobe=a, pn_inhadd=float(kws.get('pn_inhadd', PN_INHADD_DEFAULT)),
+                pn_inhsc=float(kws.get('pn_inhsc', PN_INHSC_DEFAULT)))
+
+
+def _variant_row(lock: Mapping, tag: str, step: str, group: Optional[str], a: str, kind: str, tau: Optional[float],
+                 r: Mapping, sized: Optional[Mapping], kernel_tau: Optional[float], commit: Optional[str]) -> dict:
+    """variants.csv's row of one cell (`variants_rows`)."""
+    sizes = r.get('sizes') or {}
+    sized = dict(sized if sized is not None else (r.get('sized') or {}))
+    pr = r.get('passes') or {}
+    ph = r.get('part_held') or {}
+    return dict(tag=tag, variant=tag, step=step, beside_group=group, **_al_columns(lock, a), kind=kind or 'none',
+                term_tau=tau, term_sub=float(sized['sub']) if kind and sized.get('sub') is not None else
+                (0.0 if not kind else None),
+                term_gain=float(sized['gain']) if kind and sized.get('gain') is not None else
+                (0.0 if not kind else None),
+                size_status=sizes.get('status') if kind and sizes else ('of record' if kind else None),
+                kernel_tau=kernel_tau, pn_stage_passes=pr.get('passes') if pr else ph.get('ok'),
+                pn_stage_failed=','.join(pr.get('failed') or []) if pr else None, lock_sha256=lock['sha256'],
+                queue_commit=commit)
+
+
+def variants_rows(lock: Mapping) -> List[dict]:
+    """The model-output archive's parameter rows: one per cell of step 1 (step1_cells/<cell>.json) and, once
+    beside.json is written, one per cell beside (tag: its '<group>.<cell key>'; beside_group): the antennal lobe
+    (antennal_lobe) and its PN normalization (pn_inhadd, pn_inhsc, absolute), the term ('kind', 'none' without one),
+    its time constant (term_tau, s) and its sizes as solved on the fit half (term_sub: Hz per Hz of the summed ORN input
+    for 'build', Hz for 'rise'; term_gain: per Hz of the PN's rate above its onset rate; empty where not sized), the
+    solve's status (size_status; 'of record' for a kernel cell read at step 1's sizes), the kernel's tau for the kernel's
+    cells (kernel_tau, s), whether it passes (pn_stage_passes; part 1 alone for a kernel cell with a term) and its
+    failed parts (pn_stage_failed), the lock and the queue commit it ran at. No PN-rate table was saved: every reading is in the records, made again from the lock,
+    these sizes and the code at the commit."""
+    rows = []
+    for k in step1_cell_keys():
+        p = cells_dir() / f'{k}.json'
+        if not p.exists():
+            raise FileNotFoundError(f'{k}: no record yet')
+        rec = json.loads(p.read_text())
+        a, kind, tau = parse_cell(k)
+        r = rec['result'] if kind else (rec['result'].get('own') or {})
+        rows.append(_variant_row(lock, k, 'step1', None, a, kind, tau, r, None, None, rec.get('queue_commit')))
+    b = _read_out('beside.json')
+    if b and b.get('lock_sha256') == lock['sha256']:
+        for cid, group, key, a, kind, tau in beside_plan(lock)['todo']:
+            r = b['results'][group][key]
+            commit = (b.get('cell_records') or {}).get(cid, {}).get('queue_commit') or b.get('queue_commit')
+            sized = None
+            if group == 'kernel' and kind:
+                sized = json.loads((cells_dir() / f'{key}.json').read_text())['result']['sized']
+            if group == 'family' and not kind:
+                r = r.get('own') or {}
+            rows.append(_variant_row(lock, cid, 'beside', group, a, kind, tau, r, sized,
+                                     b['kernel_tau'] if group == 'kernel' else None, commit))
+    return rows
+
+
+def part_variants(log=print) -> dict:
+    """The model-output archive's parameters and provenance, from the records alone (no PN stage is run):
+    results/.../variants.csv (`variants_rows`) and provenance.json (the lock, the commits each part ran at, numpy's
+    kernels and `H.model_provenance()` at this part). Refused before the final lock and step 1's records."""
+    require_kernels()
+    lock = require_lock_final()
+    P = _P()
+    rows = variants_rows(lock)
+    pd.DataFrame(rows).to_csv(out_dir() / VARIANTS_NAME, index=False)
+    s1 = _read_out('step1.json') or {}
+    b = _read_out('beside.json') or {}
+    runs = dict(step1=sorted({r['queue_commit'] for r in rows if r['step'] == 'step1' and r['queue_commit']}),
+                beside=sorted({r['queue_commit'] for r in rows if r['step'] == 'beside' and r['queue_commit']}),
+                step1_letter=s1.get('queue_commit'), beside_gather=b.get('queue_commit'),
+                letter=(s1.get('letter') or {}).get('letter'))
+    rec = dict(part='variants', script=SCRIPT, experiment=EXPERIMENT, lock_sha256=lock['sha256'], runs=runs,
+               n_rows=len(rows), mushroom_body_runs=0, olfsysm_change=False,
+               numpy_kernels=numpy_kernels(), model=H.model_provenance(), host=P._host(), time=P._now(),
+               **P._commits())
+    P._write_json(out_dir() / 'provenance.json', rec)
+    log(f"variants: {len(rows)} rows ({sum(r['step'] == 'beside' for r in rows)} beside); provenance.json")
+    return rec
+
+
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--part', required=True, choices=('lock', 'identity', 'identity_ii', 'flies28', 'tau', 'step1',
-                                                      'step1_letter', 'beside', 'beside_gather'))
+                                                      'step1_letter', 'beside', 'beside_gather', 'variants'))
     ap.add_argument('--tag', default='', help="the identity outputs' tag (e.g. x86v3_<commit>); with --part lock, "
                                               "the identity (i) record of record")
     ap.add_argument('--final', action='store_true', help='with --part lock: the final lock (refused until ready)')
@@ -3286,7 +3375,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         part_beside(cell=a.cell)
     else:
         {'identity_ii': part_identity_ii, 'flies28': part_flies28, 'tau': part_tau_frames,
-         'step1_letter': part_step1_letter, 'beside_gather': part_beside_gather}[a.part]()
+         'step1_letter': part_step1_letter, 'beside_gather': part_beside_gather, 'variants': part_variants}[a.part]()
 
 
 if __name__ == '__main__':

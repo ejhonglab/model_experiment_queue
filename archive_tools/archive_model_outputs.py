@@ -167,7 +167,12 @@ PARAM_COLS = ['tag', 'variant', 'base', 'config', 'kind', 'point', 'part', 'seed
     'window', 'imposed', 'dendrites', 'table_sha256',
     # E204's variants.csv: arm L's line (its name and late = a x early - b), the read the arm's windows are read
     # against, the dendrite tables' unit and the sha256 of the read's curve, dendrite table and record
-    'line', 'line_a', 'line_b', 'record_tag', 'units', 'curve_sha256', 'dendrites_sha256', 'record_sha256']
+    'line', 'line_a', 'line_b', 'record_tag', 'units', 'curve_sha256', 'dendrites_sha256', 'record_sha256',
+    # E205's variants.csv: the cell's step (step1 or beside; 'step' above) and group beside, its antennal lobe (the
+    # PN normalization is pn_inhadd and pn_inhsc above), the term ('kind' above), its time constant and its two sizes
+    # as solved, the solve's status, the kernel's tau beside, and whether the cell passes at the PN stage
+    'beside_group', 'antennal_lobe', 'term_tau', 'term_sub', 'term_gain', 'size_status', 'kernel_tau',
+    'pn_stage_passes', 'pn_stage_failed']
 # each name once: a name listed twice made a table's column twice in params.csv (E164's prepass_thr_factor and
 # prepass_fixed_thr, E195's pn_claw_to_apl, read back as '<name>.1')
 PARAM_COLS = list(dict.fromkeys(PARAM_COLS))
@@ -313,6 +318,9 @@ PARAMS_TABLES = {
     # E204: one row per read (`--part variants`: read/); its reads_*.csv, score.csv, window_errors.csv, placement.csv
     # and writeup_*.csv are the reads' records and readings
     'E204_dendrite_fall_levels': ('variants.csv',),
+    # E205: one row per cell of step 1 and beside (`--part variants`, from the records alone); its step1_cells/,
+    # beside_cells/, step1*.json and beside*.json are the cells' readings
+    'E205_pn_stage_fall': ('variants.csv',),
 }
 
 # experiments whose archive holds no KC matrices, or other files the README's general text does not describe: a
@@ -341,6 +349,14 @@ README_NOTES = {
         'data/megamat_orn_pn_windows/window_tables.csv (E196\'s); no trace is copied here. The shapes are read '
         'against arm L\'s record read at A1. params.csv has one row per read, every parameter as an absolute value '
         'with APL on and off, with the PN stage\'s global parameters and arm L\'s line.'),
+    'E205_pn_stage_fall': (
+        'No KC was run and no PN-rate table was saved: every run is the PN stage alone (E180\'s step-0 port of '
+        'olfsysm\'s ORN, LN and PN layers at megamat\'s 3 s pulse, with a term), read as the PN dendrites and as the '
+        'boutons, and its readings are records in results/E205_pn_stage_fall/ (step1_cells/<cell>.json, '
+        'beside_cells/<group>.<cell key>.json, step1.json, beside.json, the lock lock.json). This folder holds the '
+        'run logs and params.csv, one row per cell (tag = the cell\'s name), with its antennal lobe\'s PN '
+        'normalization, the term, its time constant and its sizes as absolute values; with the lock and the code at '
+        'the commit in provenance.json they make every reading again.'),
 }
 
 # experiments whose step folders repeat their files' names: per folder pattern (fnmatch on the file's folder under

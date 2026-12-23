@@ -624,7 +624,7 @@ def test_the_kernel_guard_refuses_x86_v4_and_every_avx512_group(monkeypatch):
     # every part refuses under them, before anything else
     monkeypatch.setattr(M, 'numpy_kernels', lambda: dict(AVX512))
     for part in (M.part_lock, M.part_identity, M.part_identity_ii, M.part_flies28, M.part_tau_frames, M.part_step1,
-                 M.part_step1_letter, M.part_beside, M.part_beside_gather):
+                 M.part_step1_letter, M.part_beside, M.part_beside_gather, M.part_variants):
         with pytest.raises(M.KernelsRefused):
             part(log=lambda *a: None)
     assert M.implementation()['kernels_required']['value'] == 'X86_V4 AVX512_ICL'
@@ -867,6 +867,46 @@ def test_the_cells_beside_wait_on_the_letter_and_read_a_passing_cell_at_its_size
     (tmp_path / 'step1.json').unlink()
     with pytest.raises(PermissionError):
         M.part_beside(log=lambda *a: None, cell='family.family')
+
+
+def test_the_archives_parameters_from_the_records_alone(tmp_path, monkeypatch):
+    lock = _plant_beside(tmp_path, monkeypatch, passing=['fitted_rise_tau3'])
+    lock['al_cells'] = dict(fitted=dict(pn_kws=dict(pn_inhadd=1017.3, pn_inhsc=598.85)),
+                            a3141=dict(pn_kws=dict(pn_inhadd=3141.0, pn_inhsc=933.0)), family=dict(pn_kws={}))
+    monkeypatch.setattr(M.H, 'model_provenance', lambda **k: dict(planted=True))
+    ctx = _PlantedContext(lock)
+    for k in M.step1_cell_keys():
+        a, kind, tau = M.parse_cell(k)
+        r = dict(own=ctx.own(a)) if not kind else ctx.classify(a, kind, tau)
+        if k == 'fitted_rise_tau3':
+            r = dict(r, sized=dict(sub=2.5, gain=0.0))           # the passing cell's sizes of record
+        (M.cells_dir() / f'{k}.json').write_text(json.dumps(dict(result=r, queue_commit='planted1')))
+    def draft():
+        raise PermissionError('a draft lock')
+    monkeypatch.setattr(M, 'require_lock_final', draft)
+    with pytest.raises(PermissionError):
+        M.part_variants(log=lambda *a: None)
+    monkeypatch.setattr(M, 'require_lock_final', lambda: lock)
+    # before the cells beside: step 1's 22 rows only
+    M.part_variants(log=lambda *a: None)
+    v = pd.read_csv(tmp_path / M.VARIANTS_NAME)
+    assert len(v) == 22 and set(v['step']) == {'step1'}
+    M.part_beside(log=lambda *a: None)
+    rec = M.part_variants(log=lambda *a: None)
+    v = pd.read_csv(tmp_path / M.VARIANTS_NAME, float_precision='round_trip').set_index('tag')
+    assert len(v) == 22 + 11 + 10 + 4 and rec['n_rows'] == 47 and rec['mushroom_body_runs'] == 0
+    assert v.loc['family.family', 'pn_inhadd'] == 31.4088 and v.loc['family.family', 'pn_inhsc'] == 368.6631
+    assert v.loc['fitted', 'kind'] == 'none' and v.loc['fitted', 'term_sub'] == 0.0 and v.loc['fitted', 'pn_inhadd'] == 1017.3
+    assert v.loc['fitted_build_tau1', 'term_sub'] == pytest.approx(0.5 + 1.0) and v.loc['fitted_build_tau1', 'term_tau'] == 1.0
+    assert v.loc['frames_tau.a3141_rise_tau3p97792', 'term_tau'] == FRAMES_TAU
+    assert v.loc['kernel.fitted_rise_tau3', 'term_sub'] == 2.5 and v.loc['kernel.fitted_rise_tau3', 'kernel_tau'] == KT
+    assert v.loc['kernel.fitted_rise_tau3', 'size_status'] == 'of record' and np.isnan(v.loc['kernel.a3141', 'term_tau'])
+    assert v.loc['family.family_rise_tau1', 'pn_stage_passes'] and not v.loc['family.family_build_tau1', 'pn_stage_passes']
+    p = json.loads((tmp_path / 'provenance.json').read_text())
+    assert p['runs']['step1'] == ['planted1'] and p['runs']['beside'] == ['planted'] and p['model'] == dict(planted=True)
+    from archive_tools import archive_model_outputs as A
+    assert set(v.reset_index().columns) - {'lock_sha256', 'queue_commit'} <= set(A.PARAM_COLS)
+    assert A.PARAMS_TABLES[M.EXPERIMENT] == (M.VARIANTS_NAME,) and 'No KC was run' in A.README_NOTES[M.EXPERIMENT]
 
 
 def test_the_kernel_read_beside_runs_the_rates_through_e180s_kernel():
