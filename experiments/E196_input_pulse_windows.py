@@ -3066,6 +3066,9 @@ def windows_readme(path: Path, windows: Mapping) -> str:
         "- `t_early`, `t_late`: the a1 samples' mean times (s after the valve's rise).",
         "- `repeats_read`: the repeats that hold both a1 samples on a read pair; `pair_read`: a1's rule, two or more "
         "such repeats; `entry_pair`: the entry's rule beside.", '',
+        "Each row holds a pair's mean over its read repeats, not each repeat's value. Responders kept can be read back "
+        "from it; E179's form index cannot, since its folds take one repeat for a pair's strength and the others for "
+        "its response.", '',
         "Hard to defend, as the entry named it: a window's dF/F is read as that window's firing, through an indicator "
         "that carries signal forward. Step 2 turns the ORN rows into the model's input by the lab's path "
         "(`window_input`), and the dendrite rows into the imposed arm's tables (`window_dendrite_table`).", ''])

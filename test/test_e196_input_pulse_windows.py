@@ -1357,6 +1357,7 @@ def test_part_writeup_and_part_variants(tmp_path, monkeypatch):
     assert prov['parts']['windows.json']['host'] == 'h' and 'writeup.json' in prov['parts']
     readme = (data / 'README.md').read_text()
     assert '1 rows' in readme and 'queue 2977234' in readme and 'No trace or movie is copied' in readme
+    assert "E179's form index cannot" in readme
 
 
 # ---------------------------------------------------------------------------
