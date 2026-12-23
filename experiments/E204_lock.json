@@ -100,73 +100,73 @@
    "noise": {
     "lines": {
      "fit": {
-      "a": 0.8236484253839682,
-      "b": 0.48260776997764115,
-      "n": 519,
-      "n_bottom": 173,
-      "n_top": 173,
-      "early_bottom": -0.6050775142973615,
-      "late_bottom": -0.9809789118639084,
-      "early_top": 12.457140768789639,
-      "late_top": 9.77769660902238,
-      "mean_early": 4.748037562473169,
-      "mean_late": 3.309132340765749,
-      "mean_fall": 1.4389052217074205
+      "a": 0.8329416263576156,
+      "b": 0.49563184883658784,
+      "n": 484,
+      "n_bottom": 162,
+      "n_top": 161,
+      "early_bottom": -0.6115908305575354,
+      "late_bottom": -1.0050513099065863,
+      "early_top": 12.94894490952886,
+      "late_top": 10.29008338372155,
+      "mean_early": 4.974955042285672,
+      "mean_late": 3.5140370343439318,
+      "mean_fall": 1.460918007941741
      },
      "held": {
-      "a": 0.8246400793399951,
-      "b": 0.5892261346181548,
-      "n": 625,
-      "n_bottom": 209,
-      "n_top": 208,
-      "early_bottom": -0.4321121672774103,
-      "late_bottom": -0.9455631465255756,
-      "early_top": 14.477521788593133,
-      "late_top": 11.349518581773793,
-      "mean_early": 5.608229463786626,
-      "mean_late": 3.918049577769528,
-      "mean_fall": 1.690179886017098
+      "a": 0.8254642626062092,
+      "b": 0.5819916947857422,
+      "n": 591,
+      "n_bottom": 197,
+      "n_top": 197,
+      "early_bottom": -0.45904903145393305,
+      "late_bottom": -0.9609202650349576,
+      "early_top": 14.85893598206993,
+      "late_top": 11.683528938766482,
+      "mean_early": 5.749821962226387,
+      "mean_late": 4.050672917606627,
+      "mean_fall": 1.6991490446197606
      },
      "all": {
-      "a": 0.8261375580937861,
-      "b": 0.5251815629554827,
-      "n": 1144,
-      "n_bottom": 382,
-      "n_top": 381,
-      "early_bottom": -0.5211911293634032,
-      "late_bottom": -0.9557571298679072,
-      "early_top": 13.543558792718345,
-      "late_top": 10.663661025960478,
-      "mean_early": 5.217985061005434,
-      "mean_late": 3.6418012858071496,
-      "mean_fall": 1.5761837751982846
+      "a": 0.8275246721371015,
+      "b": 0.5306054685010821,
+      "n": 1075,
+      "n_bottom": 359,
+      "n_top": 358,
+      "early_bottom": -0.5366458979757904,
+      "late_bottom": -0.9746931892772185,
+      "early_top": 14.001391051273316,
+      "late_top": 11.055891070667215,
+      "mean_early": 5.400951646643777,
+      "mean_late": 3.8090619710957947,
+      "mean_fall": 1.5918896755479826
      }
     },
     "per_fly": {
      "2023-06-22/2": {
-      "a": 0.8830364092250995,
-      "b": 0.828400552392261,
-      "n": 149
+      "a": 0.8914124072558511,
+      "b": 0.8242767286685226,
+      "n": 137
      },
      "2023-06-23/1": {
-      "a": 0.7757894028958442,
-      "b": 0.7416720118076986,
-      "n": 175
+      "a": 0.7778157116091999,
+      "b": 0.7507965559869706,
+      "n": 164
      },
      "2023-06-24/1": {
-      "a": 0.8404250436765549,
-      "b": 0.4825531935664405,
-      "n": 185
+      "a": 0.8443118531438824,
+      "b": 0.4988411265377193,
+      "n": 175
      },
      "2023-07-19/1": {
-      "a": 0.8040022158717375,
-      "b": 0.5232223422805429,
-      "n": 166
+      "a": 0.8054901844603601,
+      "b": 0.5433157633827368,
+      "n": 152
      },
      "2023-07-19/2": {
-      "a": 0.8227163001727589,
-      "b": 0.42459611011529674,
-      "n": 168
+      "a": 0.84006889933132,
+      "b": 0.47876164960358286,
+      "n": 157
      },
      "2023-07-28/1": {
       "a": 0.8088770544028766,
@@ -174,20 +174,20 @@
       "n": 144
      },
      "2023-07-28/2": {
-      "a": 0.8245650910480156,
-      "b": 0.15309827167259882,
-      "n": 157
+      "a": 0.8242680988352026,
+      "b": 0.12422753323335256,
+      "n": 146
      }
     },
     "slope_range": [
-     0.7757894028958442,
-     0.8830364092250995
+     0.7778157116091999,
+     0.8914124072558511
     ],
-    "r": 0.9793004817802731,
-    "n_pairs": 1144,
+    "r": 0.9790531994140756,
+    "n_pairs": 1075,
     "stop": {
      "stop": false,
-     "r": 0.9793004817802731,
+     "r": 0.9790531994140756,
      "r_min": 0.95,
      "b_signs": {
       "fit": 1.0,
@@ -201,73 +201,73 @@
    "dff": {
     "lines": {
      "fit": {
-      "a": 0.8453618615645664,
-      "b": 0.03542239456753426,
-      "n": 519,
-      "n_bottom": 173,
-      "n_top": 173,
-      "early_bottom": -0.05091997091975147,
-      "late_bottom": -0.07846819597506895,
-      "early_top": 1.0252865679591716,
-      "late_top": 0.8313157671595763,
-      "mean_early": 0.3790741939171648,
-      "mean_late": 0.2743446225632701,
-      "mean_fall": 0.10472957135389467
+      "a": 0.8544272262027991,
+      "b": 0.03793597918993991,
+      "n": 484,
+      "n_bottom": 162,
+      "n_top": 161,
+      "early_bottom": -0.050885648671166045,
+      "late_bottom": -0.08141406283757446,
+      "early_top": 1.0699493274504903,
+      "late_top": 0.8762578568411329,
+      "mean_early": 0.3959139178754303,
+      "mean_late": 0.29109674180755185,
+      "mean_fall": 0.10481717606787844
      },
      "held": {
-      "a": 0.830386252650782,
-      "b": 0.042663274086101,
-      "n": 625,
-      "n_bottom": 209,
-      "n_top": 208,
-      "early_bottom": -0.045552893809580004,
-      "late_bottom": -0.08048977087403715,
-      "early_top": 1.0197411756392305,
-      "late_top": 0.8041157794266625,
-      "mean_early": 0.3823840564986085,
-      "mean_late": 0.2666519245909617,
-      "mean_fall": 0.11573213190764677
+      "a": 0.8297735669992655,
+      "b": 0.040806554076542156,
+      "n": 591,
+      "n_bottom": 197,
+      "n_top": 197,
+      "early_bottom": -0.0484875397387555,
+      "late_bottom": -0.08104023288058794,
+      "early_top": 1.0431822259286772,
+      "late_top": 0.82479848256253,
+      "mean_early": 0.3901534378449986,
+      "mean_late": 0.2751330390921944,
+      "mean_fall": 0.11502039875280426
      },
      "all": {
-      "a": 0.8386706843599593,
-      "b": 0.03931511832902648,
-      "n": 1144,
-      "n_bottom": 382,
-      "n_top": 381,
-      "early_bottom": -0.047993014523702214,
-      "late_bottom": -0.07956545266411728,
-      "early_top": 1.021987866193595,
-      "late_top": 0.8177961448191303,
-      "mean_early": 0.38088246674356546,
-      "mean_late": 0.27014188110112614,
-      "mean_fall": 0.1107405856424393
+      "a": 0.8408875459323638,
+      "b": 0.03882029498761287,
+      "n": 1075,
+      "n_bottom": 359,
+      "n_top": 358,
+      "early_bottom": -0.050002436376731754,
+      "late_bottom": -0.080866721003082,
+      "early_top": 1.0553335015426746,
+      "late_top": 0.8485965032648152,
+      "mean_early": 0.39274699350521153,
+      "mean_late": 0.28232041780310874,
+      "mean_fall": 0.11042657570210278
      }
     },
     "per_fly": {
      "2023-06-22/2": {
-      "a": 0.8264154083232453,
-      "b": 0.09698502171940401,
-      "n": 149
+      "a": 0.830325012167709,
+      "b": 0.09526736643947736,
+      "n": 137
      },
      "2023-06-23/1": {
-      "a": 0.7786524934480046,
-      "b": 0.0415444625898837,
-      "n": 175
+      "a": 0.7797524608812109,
+      "b": 0.042860407951684554,
+      "n": 164
      },
      "2023-06-24/1": {
-      "a": 0.8759866340385244,
-      "b": 0.04285894868843973,
-      "n": 185
+      "a": 0.8731677019375734,
+      "b": 0.04350805035846031,
+      "n": 175
      },
      "2023-07-19/1": {
-      "a": 0.8058232790055483,
-      "b": 0.03027581440065815,
-      "n": 166
+      "a": 0.8124497293841867,
+      "b": 0.030717710266406482,
+      "n": 152
      },
      "2023-07-19/2": {
-      "a": 0.8474181325144797,
-      "b": 0.03984053130337971,
-      "n": 168
+      "a": 0.8552909188591419,
+      "b": 0.041349549725194654,
+      "n": 157
      },
      "2023-07-28/1": {
       "a": 0.8529381305371156,
@@ -275,20 +275,20 @@
       "n": 144
      },
      "2023-07-28/2": {
-      "a": 0.8354913327817625,
-      "b": 0.01042870860530909,
-      "n": 157
+      "a": 0.8359014618625208,
+      "b": 0.007241157436012672,
+      "n": 146
      }
     },
     "slope_range": [
-     0.7786524934480046,
-     0.8759866340385244
+     0.7797524608812109,
+     0.8731677019375734
     ],
-    "r": 0.9751058230160169,
-    "n_pairs": 1144,
+    "r": 0.9747126397895204,
+    "n_pairs": 1075,
     "stop": {
      "stop": false,
-     "r": 0.9751058230160169,
+     "r": 0.9747126397895204,
      "r_min": 0.95,
      "b_signs": {
       "fit": 1.0,
@@ -300,9 +300,247 @@
     }
    }
   },
+  "all_glomeruli": {
+   "glomeruli": [
+    "D",
+    "DA2",
+    "DC1",
+    "DC2",
+    "DC3",
+    "DL1",
+    "DL5",
+    "DM1",
+    "DM2",
+    "DM3",
+    "DM4",
+    "DM5",
+    "DM6",
+    "DP1m",
+    "VA2",
+    "VA3",
+    "VA4",
+    "VA5",
+    "VA6",
+    "VA7l",
+    "VA7m",
+    "VC1",
+    "VC2",
+    "VL2a",
+    "VL2p",
+    "VM2",
+    "VM3",
+    "VM7d",
+    "VM7v"
+   ],
+   "by_unit": {
+    "noise": {
+     "lines": {
+      "fit": {
+       "a": 0.8236484253839682,
+       "b": 0.48260776997764115,
+       "n": 519,
+       "n_bottom": 173,
+       "n_top": 173,
+       "early_bottom": -0.6050775142973615,
+       "late_bottom": -0.9809789118639084,
+       "early_top": 12.457140768789639,
+       "late_top": 9.77769660902238,
+       "mean_early": 4.748037562473169,
+       "mean_late": 3.309132340765749,
+       "mean_fall": 1.4389052217074205
+      },
+      "held": {
+       "a": 0.8246400793399951,
+       "b": 0.5892261346181548,
+       "n": 625,
+       "n_bottom": 209,
+       "n_top": 208,
+       "early_bottom": -0.4321121672774103,
+       "late_bottom": -0.9455631465255756,
+       "early_top": 14.477521788593133,
+       "late_top": 11.349518581773793,
+       "mean_early": 5.608229463786626,
+       "mean_late": 3.918049577769528,
+       "mean_fall": 1.690179886017098
+      },
+      "all": {
+       "a": 0.8261375580937861,
+       "b": 0.5251815629554827,
+       "n": 1144,
+       "n_bottom": 382,
+       "n_top": 381,
+       "early_bottom": -0.5211911293634032,
+       "late_bottom": -0.9557571298679072,
+       "early_top": 13.543558792718345,
+       "late_top": 10.663661025960478,
+       "mean_early": 5.217985061005434,
+       "mean_late": 3.6418012858071496,
+       "mean_fall": 1.5761837751982846
+      }
+     },
+     "per_fly": {
+      "2023-06-22/2": {
+       "a": 0.8830364092250995,
+       "b": 0.828400552392261,
+       "n": 149
+      },
+      "2023-06-23/1": {
+       "a": 0.7757894028958442,
+       "b": 0.7416720118076986,
+       "n": 175
+      },
+      "2023-06-24/1": {
+       "a": 0.8404250436765549,
+       "b": 0.4825531935664405,
+       "n": 185
+      },
+      "2023-07-19/1": {
+       "a": 0.8040022158717375,
+       "b": 0.5232223422805429,
+       "n": 166
+      },
+      "2023-07-19/2": {
+       "a": 0.8227163001727589,
+       "b": 0.42459611011529674,
+       "n": 168
+      },
+      "2023-07-28/1": {
+       "a": 0.8088770544028766,
+       "b": 0.4289756042407419,
+       "n": 144
+      },
+      "2023-07-28/2": {
+       "a": 0.8245650910480156,
+       "b": 0.15309827167259882,
+       "n": 157
+      }
+     },
+     "slope_range": [
+      0.7757894028958442,
+      0.8830364092250995
+     ],
+     "r": 0.9793004817802731,
+     "n_pairs": 1144,
+     "stop": {
+      "stop": false,
+      "r": 0.9793004817802731,
+      "r_min": 0.95,
+      "b_signs": {
+       "fit": 1.0,
+       "held": 1.0
+      },
+      "r_low": false,
+      "signs_differ": false,
+      "why": "neither: arm L runs"
+     }
+    },
+    "dff": {
+     "lines": {
+      "fit": {
+       "a": 0.8453618615645664,
+       "b": 0.03542239456753426,
+       "n": 519,
+       "n_bottom": 173,
+       "n_top": 173,
+       "early_bottom": -0.05091997091975147,
+       "late_bottom": -0.07846819597506895,
+       "early_top": 1.0252865679591716,
+       "late_top": 0.8313157671595763,
+       "mean_early": 0.3790741939171648,
+       "mean_late": 0.2743446225632701,
+       "mean_fall": 0.10472957135389467
+      },
+      "held": {
+       "a": 0.830386252650782,
+       "b": 0.042663274086101,
+       "n": 625,
+       "n_bottom": 209,
+       "n_top": 208,
+       "early_bottom": -0.045552893809580004,
+       "late_bottom": -0.08048977087403715,
+       "early_top": 1.0197411756392305,
+       "late_top": 0.8041157794266625,
+       "mean_early": 0.3823840564986085,
+       "mean_late": 0.2666519245909617,
+       "mean_fall": 0.11573213190764677
+      },
+      "all": {
+       "a": 0.8386706843599593,
+       "b": 0.03931511832902648,
+       "n": 1144,
+       "n_bottom": 382,
+       "n_top": 381,
+       "early_bottom": -0.047993014523702214,
+       "late_bottom": -0.07956545266411728,
+       "early_top": 1.021987866193595,
+       "late_top": 0.8177961448191303,
+       "mean_early": 0.38088246674356546,
+       "mean_late": 0.27014188110112614,
+       "mean_fall": 0.1107405856424393
+      }
+     },
+     "per_fly": {
+      "2023-06-22/2": {
+       "a": 0.8264154083232453,
+       "b": 0.09698502171940401,
+       "n": 149
+      },
+      "2023-06-23/1": {
+       "a": 0.7786524934480046,
+       "b": 0.0415444625898837,
+       "n": 175
+      },
+      "2023-06-24/1": {
+       "a": 0.8759866340385244,
+       "b": 0.04285894868843973,
+       "n": 185
+      },
+      "2023-07-19/1": {
+       "a": 0.8058232790055483,
+       "b": 0.03027581440065815,
+       "n": 166
+      },
+      "2023-07-19/2": {
+       "a": 0.8474181325144797,
+       "b": 0.03984053130337971,
+       "n": 168
+      },
+      "2023-07-28/1": {
+       "a": 0.8529381305371156,
+       "b": 0.020845413294250093,
+       "n": 144
+      },
+      "2023-07-28/2": {
+       "a": 0.8354913327817625,
+       "b": 0.01042870860530909,
+       "n": 157
+      }
+     },
+     "slope_range": [
+      0.7786524934480046,
+      0.8759866340385244
+     ],
+     "r": 0.9751058230160169,
+     "n_pairs": 1144,
+     "stop": {
+      "stop": false,
+      "r": 0.9751058230160169,
+      "r_min": 0.95,
+      "b_signs": {
+       "fit": 1.0,
+       "held": 1.0
+      },
+      "r_low": false,
+      "signs_differ": false,
+      "why": "neither: arm L runs"
+     }
+    }
+   },
+   "note": "every loader glomerulus's read pairs (VA4 with E135's 28): the draft's numbers, beside, turning nothing (ruling 7)"
+  },
   "stop": {
    "stop": false,
-   "r": 0.9793004817802731,
+   "r": 0.9790531994140756,
    "r_min": 0.95,
    "b_signs": {
     "fit": 1.0,
@@ -319,24 +557,24 @@
     "mean_fall": 0.0
    },
    "line": {
-    "a": 0.8236484253839682,
-    "b": 0.48260776997764115,
-    "mean_fall": 1.31993167045585
+    "a": 0.8329416263576156,
+    "b": 0.49563184883658784,
+    "mean_fall": 1.3267397471448121
    },
    "scaling": {
-    "a": 0.7220047960681422,
+    "a": 0.7333162338417313,
     "b": 0.0,
-    "mean_fall": 1.31993167045585
+    "mean_fall": 1.3267397471448121
    },
    "subtraction": {
     "a": 1.0,
-    "b": 1.31993167045585,
-    "mean_fall": 1.31993167045585
+    "b": 1.3267397471448121,
+    "mean_fall": 1.3267397471448121
    },
    "dose": {
-    "a": 0.7354726380759523,
-    "b": 0.7239116549664617,
-    "mean_fall": 1.9798975056837749
+    "a": 0.7494124395364234,
+    "b": 0.7434477732548818,
+    "mean_fall": 1.9901096207172175
    }
   },
   "record_table": {
@@ -365,7 +603,7 @@
     "line": {
      "early": {
       "below": 0,
-      "above": 3,
+      "above": 2,
       "n": 476
      },
      "late": {
@@ -436,13 +674,41 @@
     "late": 3.8854867759072436
    },
    "read_pairs": {
+    "lab": 4.292068128865104,
+    "early": 5.400951646643777,
+    "late": 3.8090619710957947,
+    "windows_mean": 4.605006808869787,
+    "n": 1075
+   },
+   "read_pairs_all_glomeruli": {
     "lab": 4.132857947586101,
     "early": 5.217985061005434,
     "late": 3.6418012858071496,
-    "windows_mean": 4.429893173406292
+    "windows_mean": 4.429893173406292,
+    "n": 1144
    },
-   "record_reading_flies_only": 4.296339740066262,
-   "note": "each table's mean over E135's 28 x 17 entries, in the windows' unit; on the entries a window replaces; over the read pairs (each fly's); and the mean over pairs of the reading flies' lab values (information)"
+   "record_reading_flies_only": 4.403708446325846,
+   "record_reading_flies_only_all_glomeruli": 4.296339740066262,
+   "sampling": {
+    "n_entries": 369,
+    "units": "noise",
+    "note": "on the entries held by both kinds of fly (rows with both of the entry's in-pulse samples): per kind the mean over the entries of each entry's mean over its flies (ruling 2)",
+    "read": {
+     "lab": 4.321086609161876,
+     "entry_early": 5.296336250874836,
+     "entry_late": 3.738840349573031,
+     "larger": 5.556920673507836,
+     "n_rows": 893
+    },
+    "not_read": {
+     "lab": 3.1428600022868634,
+     "entry_early": 2.75736237781658,
+     "entry_late": 4.174232892469686,
+     "larger": 5.249533054678196,
+     "n_rows": 986
+    }
+   },
+   "note": "each table's mean over E135's 28 x 17 entries, in the windows' unit; on the entries a window replaces; over the read pairs on the 28 (each fly's; every loader glomerulus beside); the mean over the 28 x 17 pairs of the reading flies' lab values (information); and ruling 2's table of the windows' sampling, of record"
   },
   "windows_file": {
    "path": "<shared>/data/megamat_orn_pn_windows/window_tables.csv",
@@ -1404,10 +1670,12 @@
  "classes": {
   "makes": "makes the fall: inside the flies' intervals at both stages on both wirings (0.62 to 0.73 at the boutons, 0.456 to 0.578 at the claws), with the index over 1",
   "part": "a part: a third of the way or more from the arm's record to the flies' at both stages on both wirings",
-  "boutons_alone": "the boutons' fall alone: the boutons inside the flies' interval with the index over 1 on both wirings, the claws not (proposed reading, OPEN_POINTS 'boutons_alone')",
+  "boutons_alone": "the boutons' fall alone: the boutons a third of the way or more from the arm's record to the flies' on both wirings (0.893 or less kept), where 'a part' fails at the claws (over 0.835 on a wiring) (ruling 15)",
   "not_carry": "does not carry: the boutons keep 0.90 or more on both wirings",
-  "near_tie": "a near-tie: the wirings disagree; it is named and turns no letter",
-  "none": "none of the classes holds on both wirings"
+  "near_tie": "a near-tie: the wirings disagree on the boutons' third of the way or on 'does not carry'; it is named and turns no letter (ruling 15)",
+  "none": "no class: the wirings agree and none of the classes holds on both, as with the boutons between 0.893 and 0.90 kept on both wirings (ruling 15)",
+  "not_read": "not read: a wiring whose record, early and late reads do not keep the same regions at a stage has no kept, no index and no class there, and is named (ruling 13)",
+  "not_scored": "not scored: the curves of the arm's record, early and late reads differ on a wiring (ruling 4); named"
  },
  "letter_of_class": {
   "makes": "a",
@@ -1415,9 +1683,34 @@
   "boutons_alone": "b",
   "not_carry": "c",
   "near_tie": null,
-  "none": null
+  "none": null,
+  "not_read": null,
+  "not_scored": null
  },
+ "carries": [
+  "makes",
+  "part",
+  "boutons_alone"
+ ],
  "outcomes": {
+  "z": "Part I fails. It stops.",
+  "a": "Both arms make the flies' fall at both stages.",
+  "b": "Both arms carry a part or more: a part at both stages, or the boutons' fall alone.",
+  "c": "In both arms the calyx does not carry it: the boutons keep 0.90 or more on both wirings.",
+  "near_tie": "No letter, a near-tie: the arms or the wirings fall on both sides of an edge. Named with each arm's class.",
+  "d": "The shape matters: the line or the subtraction gives an index over 1 where the scaling does not.",
+  "e": "Nearer the late window's flies: megamat's boutons and claws read nearer the late window's flies."
+ },
+ "chances": {
+  "z": "1 in 12",
+  "a": "1 in 15",
+  "b": "3 in 5",
+  "c": "1 in 10",
+  "near_tie": "3 in 20",
+  "d": "1 in 5",
+  "e": "1 in 6"
+ },
+ "outcomes_entry": {
   "z": "An identity fails. It stops.",
   "a": "The calyx makes the flies' fall at both stages from the dendrites' levels.",
   "b": "A part of it at both stages, or the boutons' fall alone.",
@@ -1425,7 +1718,7 @@
   "d": "The shape matters: the line or the subtraction gives an index over 1 where the scaling does not.",
   "e": "Megamat's boutons and claws read nearer the late window's flies."
  },
- "chances": {
+ "chances_entry": {
   "z": "1 in 10",
   "a": "1 in 4",
   "b": "2 in 5",
@@ -1447,9 +1740,17 @@
   "a": "the fall asked of the calyx since E175 is, in whole or in part, the antennal lobe's. E205's gate is met on this side.",
   "b": "the fall asked of the calyx since E175 is, in whole or in part, the antennal lobe's. E205's gate is met on this side.",
   "c": "the calyx takes back a fall made before it. E205's gated step is not run. Stated as it stands.",
+  "near_tie": "a near-tie meets E205's gate, 'neither (z) nor (c)' (ruling 16).",
   "e": "a lead for megamat's stage error at the flies' pulses. It classes nothing.",
   "either": "no fit is made here, and the window of record stays every stage's reading."
  },
+ "e205_gate": "E205's gate on this side: 'met' where the letter is neither (z) nor (c) ((a), (b) or a near-tie, ruling 16), 'not met' with (z) or (c), 'pending' until every listed read is done or Part I fails",
+ "arm_L_flag": "a near-tie in which arm L does not carry on both wirings: said so in the Status and in chat, since arm L is the arm nearest E205's term (ruling 16)",
+ "routes": {
+  "e142": "the saved parameters of E142's step from the PN dendrites to the PN boutons (E142's saved run; arm T)",
+  "read": "the base's own saved megamat parameters (E195's start_of; arm L and the shapes)"
+ },
+ "d3": "arm T's windows sit above its record table because the flies that do not read a pair take their first sample on the rise (ruling 2; step 0's levels['sampling']): arm T's late against early is a fall within the arm, placed above arm L's",
  "sources": {
   "e196_lock_sha256": "d3852dfb5de5f9863654c125982a55088968af89604178c9754d842de3f30fdf",
   "windows_sha256": "5f530435c480701067be13ed657c78723da6aa493ddafcaaf848f331e522f6b3",
@@ -1498,6 +1799,7 @@
    "point": "'the record's dendrite table in the windows' unit'",
    "proposed": "per glomerulus and odor the mean over every dendrite fly with the pair (read or not) of its lab-window trial mean in that unit (window_tables.csv's lab), on E135's 28 glomeruli x megamat's 17 odors (all 476 entries present): the value E196's dendrite_table gives a pair no fly reads",
    "why": "the windows' tables keep the record's value where no fly reads a pair (E196's rule), so the record and both windows are one table in one unit. The alternative: a read pair's record value the mean of the reading flies' lab values, as the windows take theirs (DISAGREEMENTS, the levels)",
+   "reading": "stands (ruling 2). Beside, of record, step 0's levels['sampling'] (`sampling_table`): on the 28 x 17 entries held by both kinds of fly (the seven dendrite flies' rows with both of the entry's in-pulse samples, entry_early and entry_late), per kind (the flies that read the pair, the flies that do not) the mean over the entries of each entry's mean over its flies of the lab window, the first and the second in-pulse sample and the larger of the two (per fly); step 0's read-pair means on the 28 (every loader glomerulus beside)",
    "status": "proposed"
   },
   {
@@ -1512,6 +1814,7 @@
    "point": "'ranked onto the base's own PN rates on E135's 28 glomeruli'",
    "proposed": "the base's own PN rates in olfsysm's 'preset' reading (the reading of pn_rates) by E135's port on the read's own build of the base, checked against olfsysm's layers (check_identity): arm T's on E142's A1 stage (E196's imposed arm's route), arm L's on E196 step 2's build of the base; computed in each read, the curve's sha256 recorded in each read's row and provenance, and the curves of a base compared across its reads in the score",
    "why": "no saved run holds the own rates in the preset reading (E142's saved table holds them rank for rank and clipped), so step 0 has the curve's values and not its rates",
+   "reading": "stands, with ruling 4's addition: within an arm and wiring the curves of its record, early and late reads (their sha256 in the reads' rows) must be equal, else the arm is not scored (class 'not_scored', named); arm T's curve against arm L's at the fitted model on each wiring (the points saved with their record reads, in each run's info 'arm_record' 'curve'; the largest difference over both curves' points): the same within 1e-9 Hz, else named as one more difference between the arms, turning nothing",
    "status": "proposed"
   },
   {
@@ -1526,6 +1829,7 @@
    "point": "the tables' rates against what each PN can reach",
    "proposed": "arm T: E135's rule unchanged (clip_table at its policy 'clip' and 0.1 Hz margin on the 28 glomeruli's set entries), so that its record table is E135's rank-for-rank table; arm L and the shapes: an entry within 1e-9 Hz of the base's own rate is set to it and not clipped (own rates are reachable), every other entry clipped by the same rule; the counts in each read's record",
    "why": "E135's ruling 7; clipping the own rates of arm L's neutral line would move it away from the base's saved run for no reason",
+   "reading": "stands (ruling 6); the clip and past-ends counts of each read go beside each arm's class (classes.json, 'counts': per wiring and window n_clipped, past_ends_below, past_ends_above, n_outside)",
    "status": "proposed"
   },
   {
@@ -1533,6 +1837,7 @@
    "point": "'the line through the bottom and top thirds of the fit half's pairs, sorted by the mean of their two windows'",
    "proposed": "the fit half is E136's of the dendrite flies read under a1 (E196's lock: 2023-06-24/1, 2023-07-19/1, 2023-07-19/2); its pairs every read pair (pair_read) of those flies on every loader glomerulus, each fly's mean over its read repeats in each window; the order sorted stably by the two windows' mean, split in three by np.array_split (sizes within one, the larger first); the line through the bottom third's and the top third's (mean early, mean late)",
    "why": "the entry's words; the planner's probe is reproduced in dF/F (0.845 and 0.035; 0.83 and 0.043)",
+   "reading": "replaced (ruling 7): the fit half's read pairs on E135's 28 glomeruli, the ones the curve, arm T and the model's input have (step 0's by_unit; 484 pairs), otherwise as proposed; every loader glomerulus beside (step 0's all_glomeruli, the draft's 519 pairs with VA4), turning nothing",
    "status": "proposed"
   },
   {
@@ -1540,6 +1845,7 @@
    "point": "'r under 0.95 over the read pairs, or the halves' lines differ in the sign of b'",
    "proposed": "r is Pearson's over every read pair of the seven dendrite flies of the lab's value against the mean of the two windows, in the windows' unit; the halves are E136's fit and held-out halves; b's sign by np.sign (a b of 0 its own); with the stop, the read list is arm T's 6 reads (Part I's 2, step 1's 4) and the shapes are not run either (they are the line's)",
    "why": "the entry's words",
+   "reading": "stands, read on the 28 (ruling 8): r over the read pairs of the seven dendrite flies on E135's 28 glomeruli, the halves' lines on the 28; every loader glomerulus beside",
    "status": "proposed"
   },
   {
@@ -1554,6 +1860,7 @@
    "point": "'the same mean fall as a pure scaling and as a pure subtraction, and the line at 1.5 times its fall'",
    "proposed": "the line's mean fall at the fit half's pairs, (1 - a) e + b with e their mean early value; the scaling late = s x early with (1 - s) e that fall; the subtraction late = early - c with c that fall; the dose a' = 1 - 1.5 (1 - a), b' = 1.5 b; each placed about m as the line is; all read on arm L's route at the fitted model, against arm L's record read there",
    "why": "the entry names the mean fall, not the pairs it is taken over; the line's own pairs are its",
+   "reading": "stands, on ruling 7's pairs (ruling 10): the mean fall and the mean early value of the fit half's read pairs on E135's 28 glomeruli",
    "status": "proposed"
   },
   {
@@ -1561,6 +1868,7 @@
    "point": "'given to the fitted model's PN stage ... as E142's arm was' (arm T); arm L's route; 'no new hold'",
    "proposed": "arm T on E196's imposed arm's route: E142's main arm on A1's own PN stage at the parameters of E142's saved run on the wiring (APL on and off), A1's normalization; arm L and the shapes on E196 step 2's read path at the base's saved megamat parameters (E195's start_of), pn_rates added to the base's kwargs; so arms T and L at the fitted model run at different saved parameters, each read against its own record read",
    "why": "the entry reads arm L's neutral line against 'each base's saved run', which for the family is E171's; arm T is E142's arm, at its saved run's parameters as E196 read it",
+   "reading": "stands (ruling 11); every table that sets the arms side by side names each arm's route (score.csv, window_errors.csv and placement.csv 'route', classes.json 'routes')",
    "status": "proposed"
   },
   {
@@ -1568,6 +1876,7 @@
    "point": "'its read lies within a tolerance fixed in the lock of the saved run of E196's imposed arm'; 'where route 1 does not return it, the arm's record read is its reference'",
    "proposed": "arm T's record read against E196's A1_imposed_record_megamat_<wiring> (E142's saved run, which E196 returned exactly): on each wiring the boutons' and the claws' response rate of the window of record (E179's reader, its curve set on each run's own window) within the stage's spread (0.015, 0.017); the KC somata's response rates beside. Exact agreement is not expected: arm T's record is the lab window in single-sample noise units, E142's table E135's trial-noise units, and their arrangements differ (Spearman 0.978 over the 476 entries). Arm L: 'returns it' where no entry of the spike counts or responses differs in either condition",
    "why": "the entry fixes the tolerance in the lock and names no measure; these are the measures the classes read",
+   "reading": "replaced in one part (ruling 12): arm T's record read is read through the curve, noise and criterion set on E196's saved imposed read, as a window of it (`windows_reading` of E196's combined_run(saved, ours, ours)), with the regions the same, and its boutons' and claws' response rate is within 0.015 and 0.017 (as response rates) of the saved read's own (combined_run(saved, saved, saved)); its value through its own curve (the draft's reading) and the somata's response rates beside. Arm L's part stands",
    "status": "proposed"
   },
   {
@@ -1575,6 +1884,7 @@
    "point": "'by E196's step 2's reader, with the stage's curve, noise and criterion set once on the arm's record read'",
    "proposed": "E196's combined_run of the arm's record, early and late reads, read by E179's model_windows and model_index on each wiring (its seed index in E179's wirings), the curve set on the record read's window; the arm's record value 1 (one input in both windows)",
    "why": "E196's reader, unchanged",
+   "reading": "stands, with ruling 13's precision: a wiring whose record, early and late reads do not keep the same regions at a stage is not read there (no kept and no index at that stage, no class on the wiring: the arm's class is 'not_read') and is named",
    "status": "proposed"
   },
   {
@@ -1582,6 +1892,7 @@
    "point": "'the KC somata's responders, and megamat's boutons and claws in the early and the late window against that window's flies (E173's reader), as the change from the arm's record read'",
    "proposed": "the somata: the model's KC response rate with APL on of the late read over the early read's; the windows: E173's flies_for of the window and half and E136's StageLoss (strength by odor) on the boutons and claws of each read and of the arm's record read, per wiring, on all flies and each half, and the change read minus record",
    "why": "E173's reader, unchanged",
+   "reading": "stands, with ruling 14's addition: a placement table at no extra read (placement.csv, classes.json 'placement'): per arm, wiring and measure each window's value over the arm's record read's, as the mean PN rate on E135's 28 glomeruli (each read's table of PN rates), the response rates at the boutons and the claws (the record read's through its own curve, the windows' through the record read's) and the somata's response rate with APL on; arm T's rows state ruling 2's cause (D3)",
    "status": "proposed"
   },
   {
@@ -1589,6 +1900,7 @@
    "point": "the classes' edges, and 'the boutons' fall alone'",
    "proposed": "'makes': responders kept inside E173's 90 % interval (unrounded: 0.625 to 0.732, 0.456 to 0.578) at both stages on both wirings with the index over 1 (strictly); 'a part': (1 - kept) / (1 - the flies' value) at least 1/3 at both stages on both wirings; 'the boutons' fall alone': the boutons 'makes' on both wirings and the claws on neither; 'does not carry': the boutons keep 0.90 or more on both wirings; the first that holds; a near-tie where the wirings differ on any",
    "why": "the entry's classes; it does not define 'the boutons' fall alone'",
+   "reading": "replaced in one part (ruling 15): 'the boutons' fall alone' is the boutons a third of the way or more on both wirings (0.893 or less kept) where 'a part' fails at the claws (over 0.835 on a wiring); the near-tie test reads the boutons' third of the way and 'does not carry'; boutons between 0.893 and 0.90 on both wirings have no class ('none'); the rest as proposed",
    "status": "proposed"
   },
   {
@@ -1596,6 +1908,7 @@
    "point": "'the first of (z), (a), (b), (c) that applies'; 'a near-tie: the wirings, or arms T and L, disagree; it is named and turns no letter'; arm T 'as a lead' under the stop rule",
    "proposed": "(z) where Part I fails (arm T's identity on either wiring); else the letter on which arms T and L agree at the fitted model ((a) makes, (b) a part or the boutons alone, (c) does not carry); where they disagree, no letter and the near-tie named; the family's arm L named beside where its class differs; under the stop rule arm T's class is given as a lead with no letter",
    "why": "the entry names no rule between the bases; arms T and L are both read at the fitted model",
+   "reading": "replaced (ruling 16): at the fitted model, each arm on both wirings, (z) where Part I fails; (a) where both arms make the fall; (b) where both carry a part or more ('makes', 'part' or 'the boutons' fall alone') and are not both 'makes'; (c) where both do not carry; else no letter, a near-tie named with each arm's class. E205's gate (classes.json 'e205_gate'): met by (a), (b) or a near-tie, not met by (z) or (c), pending until every listed read is done; a near-tie in which arm L does not carry on both wirings is flagged ('arm_L_not_carry'), to be said in the Status and in chat. The family's arm L is named beside where its class differs, turning nothing; under the stop rule arm T's class is a lead, as proposed",
    "status": "proposed"
   },
   {
@@ -1621,9 +1934,22 @@
   }
  ],
  "disagreements": [
-  "E196's imposed arm checks E142's saved table within 1e-9 Hz (50a3e7b: E142's M1 run was made on viki, its A1 PN rates 1.4e-14 Hz off hal's). Arm T's record identity compares two tables made in one process from one stage (the curve and E135's rank rule), so it is exact (0 entries differ); its read is compared with E196's saved imposed read by the tolerance of 'part_I', not entry for entry.",
-  "The entry quotes the flies' intervals rounded (0.62 to 0.73 at the boutons); the code reads E173's unrounded values (0.6250 to 0.7320), as E196's step 2 did.",
-  "The windows sit above the record (step0.json's levels, noise units): on the 417 of 476 entries a window replaces, the record's table averages 3.69, the early window 5.41 and the late 3.89. Two causes: the record averages every fly with the pair, read or not, a window only the flies that read it; and on the read pairs the lab window lies below the two windows' mean (4.13 against 4.43, r 0.98). Arm L takes the record as the windows' mean, as the entry says; arm T reads the levels as they are, so its early read lies above its record read. Information for the planner ('record_table' names the alternative), not a choice."
+  {
+   "id": "D1",
+   "text": "E196's imposed arm checks E142's saved table within 1e-9 Hz (50a3e7b: E142's M1 run was made on viki, its A1 PN rates 1.4e-14 Hz off hal's). Arm T's record identity compares two tables made in one process from one stage (the curve and E135's rank rule), so it is exact (0 entries differ); its read is compared with E196's saved imposed read by the tolerance of 'part_I', not entry for entry.",
+   "status": "proposed"
+  },
+  {
+   "id": "D2",
+   "text": "The entry quotes the flies' intervals rounded (0.62 to 0.73 at the boutons); the code reads E173's unrounded values (0.6250 to 0.7320), as E196's step 2 did.",
+   "status": "proposed"
+  },
+  {
+   "id": "D3",
+   "text": "The windows sit above the record (step0.json's levels, noise units): on the 417 of 476 entries a window replaces, the record's table averages 3.69, the early window 5.41 and the late 3.89. Two causes: the record averages every fly with the pair, read or not, a window only the flies that read it; and on the read pairs the lab window lies below the two windows' mean (4.13 against 4.43, r 0.98). Arm L takes the record as the windows' mean, as the entry says; arm T reads the levels as they are, so its early read lies above its record read. Information for the planner ('record_table' names the alternative), not a choice.",
+   "numbers": "the draft's (ba8b2bc): the read-pair means on every loader glomerulus; step 0's levels hold them on E135's 28 since the rulings ('read_pairs'; 'read_pairs_all_glomeruli' beside)",
+   "status": "proposed"
+  }
  ],
  "realism": "Megamat only, at 10^-3 on both sides: no number involves paa, euc or -aPine, and no APL16 read is made, so no band can be left. Hard to defend, named in advance: single samples about 1.7 s apart read as windows; dF/F read as rates through one curve; the line carried to glomeruli that were not recorded; each window run as its own half-second pulse.",
  "holds": [
@@ -1632,8 +1958,8 @@
   "no trace and nothing from Tom/2p_data is read anew"
  ],
  "commits": {
-  "queue_commit": "e163ac14460f08d00df4a42611ac0847aa196020",
-  "queue_dirty": true,
+  "queue_commit": "7980a243a842d2295b74be2ebac3f818dbb352cc",
+  "queue_dirty": false,
   "pyolfsysm_commit": "bc3218203e4bcc97acc818523dffb3788e9c0d42",
   "pyolfsysm_dirty": false,
   "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
@@ -1642,6 +1968,6 @@
   "hong2p_dirty": false
  },
  "host": "hal",
- "time": "2026-12-22 18:50",
- "sha256": "619ab1206568dbc003d29492a667e218e6982ed8d3ba1a2d8be4ae63be0f876f"
+ "time": "2026-12-22 19:34",
+ "sha256": "b987e846ec37c3239ce94ac6badea6622459fb5ef75565edaa7e5b837426b65c"
 }
