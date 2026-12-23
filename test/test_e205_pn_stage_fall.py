@@ -497,3 +497,10 @@ def test_the_draft_is_not_rewritten_once_step1_has_written(tmp_path, monkeypatch
     (tmp_path / 'E205_lock.json').write_text(json.dumps(dict(status='final')))
     with pytest.raises(RuntimeError):
         M.part_lock(log=lambda *a: None)
+
+
+def test_numpy_kernels_and_tags_are_recorded():
+    k = M.numpy_kernels()
+    assert k['numpy'] == np.__version__ and set(k['on']) <= set(k['dispatch'])
+    assert M._tagged('identity_port') == 'identity_port' and M._tagged('identity_port', 'x86v3') == 'identity_port_x86v3'
+    assert 'numpy_kernels' in [p['id'] for p in M.OPEN_POINTS]

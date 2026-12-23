@@ -282,6 +282,23 @@ def megamat_odors() -> List[str]:
     return list(D.MEGAMAT_ODORS)
 
 
+def numpy_kernels() -> dict:
+    """numpy's SIMD kernels in use (OPEN_POINTS 'numpy_kernels'): its version, baseline, the dispatched features and
+    those on (NPY_DISABLE_CPU_FEATURES turns some off)."""
+    import os
+    try:
+        from numpy._core._multiarray_umath import __cpu_baseline__, __cpu_dispatch__, __cpu_features__
+    except ImportError:              # numpy < 2
+        from numpy.core._multiarray_umath import __cpu_baseline__, __cpu_dispatch__, __cpu_features__
+    return dict(numpy=np.__version__, baseline=list(__cpu_baseline__), dispatch=list(__cpu_dispatch__),
+                on=[k for k in __cpu_dispatch__ if __cpu_features__.get(k)],
+                disabled=os.environ.get('NPY_DISABLE_CPU_FEATURES', ''))
+
+
+def _tagged(stem: str, tag: str = '') -> str:
+    return f'{stem}_{tag}' if tag else stem
+
+
 def read_exact(path: Path) -> pd.DataFrame:
     """A table of record with every float as written (pandas' round-trip parser), the wirings as strings."""
     return pd.read_csv(path, dtype={'wiring': str}, float_precision='round_trip')
@@ -947,6 +964,7 @@ def implementation() -> dict:
                 dendrite_seed=DENDRITE_SEED, n_repeats=N_REPEATS, lab_window=list(LAB_WINDOW), criterion=CRITERION,
                 n_bisect=N_BISECT, n_doublings=N_DOUBLINGS, start_size=dict(START_SIZE),
                 odor_half_seed=ODOR_HALF_SEED, identity_tol=IDENTITY_TOL, reader_tol=READER_TOL,
+                numpy_kernels=numpy_kernels(),
                 e180_cells=list(E180_CELLS), e180_dendrite_columns=list(E180_DENDRITE_COLUMNS))
 
 
@@ -1164,6 +1182,19 @@ OPEN_POINTS: Tuple[dict, ...] = (
          options=[_opt('a: each term at both time constants sized on its own fit half and read as the others, in no '
                        'class', '10 cells more, about a third more compute'),
                   _opt('b: not read in step 1', '')]),
+    dict(id='numpy_kernels', point="'it must return that step's saved values exactly' on viki, whose CPU runs numpy's "
+                                   'AVX-512 kernels (X86_V4, AVX512_ICL); E180\'s step 0 ran on atlas, E178\'s on hal',
+         draft='both recorded', constants='numpy_kernels, --tag',
+         options=[_opt("a: every E205 run on viki under NPY_DISABLE_CPU_FEATURES='X86_V4 AVX512_ICL' (numpy's X86_V3 "
+                       "kernels): identity (i) then holds bit for bit on all 2,736 values and E178's 288 "
+                       '(identity_port_x86v3.json)', "exactly as written; viki's numbers comparable bit for bit with "
+                       "hal's and atlas's"),
+                  _opt("b: viki's default kernels with a tolerance (e.g. 1e-12; E196's imposed arm took 1e-9 Hz for "
+                       "a table made on viki against hal's)", '25 of the 2,736 values differ by at most 8.9e-16 '
+                       '(identity_port.json); the traces equal E180\'s code bit for bit on viki'),
+                  _opt("c: tolerance 0 on viki's default kernels", 'identity (i) fails: (z) by a floating-point '
+                       'effect of the host, not of the code (E180\'s 18 code files are byte-identical to its step-0 '
+                       'code state)')]),
     dict(id='stage_table', point="what the entry's stage table and its Why rest on (checked against the CSVs)",
          draft='as checked', constants='QUOTED_CHECKS',
          options=[_opt("a: E174's 0.010 is the fitted model's calyx at the additive term 1000 (BK_a1000_g1, low_on); "
@@ -1391,11 +1422,12 @@ def summarize_identity(tab: pd.DataFrame) -> dict:
     return out
 
 
-def identity_port(log=print) -> dict:
+def identity_port(log=print, tag: str = '') -> dict:
     """Identity (i), with no term read: the port (`term_traces` with no term) on E178's step-0 stage against E180's
     step-0 saved values (`E180_CELLS`: step0.csv and step0_boutons.csv, bit for bit) and, beside, against E180's own
     `port_traces` (bit for bit), each term at size 0 against no term (bit for bit), and the fitted antennal lobe
-    against E178's step0.csv rows of 'base-fitted' (bit for bit). Writes identity_port.csv and identity_port.json."""
+    against E178's step0.csv rows of 'base-fitted' (bit for bit). Writes identity_port.csv and identity_port.json
+    (with `tag`, identity_port_<tag>.*), with numpy's kernels in use (`numpy_kernels`)."""
     P, S0, R, M = _P(), _S0(), _R(), _M178()
     from experiments import E136_stage_population_fit as F
     t0 = time.time()
@@ -1462,23 +1494,23 @@ def identity_port(log=print) -> dict:
     of_record = ('i_e180_dendrites', 'i_e180_boutons')
     rec = dict(part='identity_port', script=SCRIPT, exact=bool(all(summ.get(k, {}).get('holds') for k in of_record)),
                beside_exact=bool(all(v['holds'] for k, v in summ.items() if k not in of_record)), summary=summ,
-               cells=list(E180_CELLS), stage_identity=srec.get('identity'),
+               cells=list(E180_CELLS), stage_identity=srec.get('identity'), numpy_kernels=numpy_kernels(), tag=tag,
                e180_step0=P._file_entry(_shared('results', E180, 'step0.csv')),
                e180_step0_boutons=P._file_entry(_shared('results', E180, 'step0_boutons.csv')),
                e178_step0=P._file_entry(_shared('results', E178, 'step0.csv')),
                host=P._host(), time=P._now(), seconds=round(time.time() - t0, 1), **P._commits())
-    tab.to_csv(out_dir() / 'identity_port.csv', index=False)
-    P._write_json(out_dir() / 'identity_port.json', rec)
+    tab.to_csv(out_dir() / f"{_tagged('identity_port', tag)}.csv", index=False)
+    P._write_json(out_dir() / f"{_tagged('identity_port', tag)}.json", rec)
     log(f"identity (i): exact {rec['exact']}, beside {rec['beside_exact']}: {json.dumps(P._jsonable(summ))}")
     return rec
 
 
-def identity_reader(log=print) -> dict:
+def identity_reader(log=print, tag: str = '') -> dict:
     """Identity (ii): E196's reader on the flies' window tables (`flies_windows`, trial means) against E196's
     windows.json (stage pn_dendrite): responders kept, its halves, its interval over E196's resamples and the flies'
     rates, within READER_TOL; the index where E179's folds can read the saved windows (they cannot: trial means only,
     OPEN_POINTS 'flies_index'), with its saved values and the quoted numbers recorded; beside (OPEN_POINTS 'glomeruli',
-    option b), the kept on E135's 28 shared glomeruli. Writes identity_reader.json."""
+    option b), the kept on E135's 28 shared glomeruli. Writes identity_reader.json (identity_reader_<tag>.json)."""
     P = _P()
     t0 = time.time()
     saved = json.loads(_shared('results', E196, 'windows.json').read_text())['stages']['pn_dendrite']
@@ -1541,24 +1573,25 @@ def identity_reader(log=print) -> dict:
                quoted=quoted, constants=consts_ok, beside_shared28=beside28,
                verdict=('the kept returns E196\'s exactly; the index cannot be read from the saved windows '
                         '(OPEN_POINTS flies_index)' if kept_ok else "the kept does not return E196's"),
-               windows=P._file_entry(windows_path()),
+               numpy_kernels=numpy_kernels(), tag=tag, windows=P._file_entry(windows_path()),
                e196_windows=P._file_entry(_shared('results', E196, 'windows.json')),
                host=P._host(), time=P._now(), seconds=round(time.time() - t0, 1), **P._commits())
-    P._write_json(out_dir() / 'identity_reader.json', rec)
+    P._write_json(out_dir() / f"{_tagged('identity_reader', tag)}.json", rec)
     log(f"identity (ii): kept {rd['kept']:.10f} (E196 {sk['late_over_early']:.10f}), halves {rd['kept_halves']}, "
         f"exact {kept_ok}; index {index['status']}; on the 28 shared: kept {beside28['kept']:.4f}")
     return rec
 
 
-def part_identity(log=print) -> dict:
-    """Step 0's identities (i) and (ii) (no term read, no size solved); provenance_identity.json."""
+def part_identity(log=print, tag: str = '') -> dict:
+    """Step 0's identities (i) and (ii) (no term read, no size solved); provenance_identity.json (with `tag`, the
+    outputs' names carry it: e.g. 'x86v3' for a run under NPY_DISABLE_CPU_FEATURES='X86_V4 AVX512_ICL')."""
     P = _P()
-    ii = identity_reader(log)
-    i = identity_port(log)
+    ii = identity_reader(log, tag)
+    i = identity_port(log, tag)
     from experiments import E134_population_baseline as B
-    P._write_json(out_dir() / 'provenance_identity.json', dict(
+    P._write_json(out_dir() / f"{_tagged('provenance_identity', tag)}.json", dict(
         part='identity', script=SCRIPT, model=H.model_provenance(orn_deltas=B.panel_input('megamat')),
-        host=P._host(), time=P._now(), **P._commits()))
+        numpy_kernels=numpy_kernels(), tag=tag, host=P._host(), time=P._now(), **P._commits()))
     return dict(port=i, reader=ii)
 
 
@@ -1653,8 +1686,12 @@ def part_step1(log=print) -> dict:
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--part', required=True, choices=('lock', 'identity', 'step1'))
+    ap.add_argument('--tag', default='', help="the identity outputs' tag (e.g. x86v3, numpy's kernels named)")
     a = ap.parse_args(argv)
-    {'lock': part_lock, 'identity': part_identity, 'step1': part_step1}[a.part]()
+    if a.part == 'identity':
+        part_identity(tag=a.tag)
+    else:
+        {'lock': part_lock, 'step1': part_step1}[a.part]()
 
 
 if __name__ == '__main__':
