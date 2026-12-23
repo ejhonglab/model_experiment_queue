@@ -26,9 +26,11 @@ directory's notes/ and are linked from here.
 - **Affects:** only those sentences. Every value named stays far above the flies' 0.68 and 0.50, so no class, letter or
   placement turns on it. The Summary and the Calyx page give 0.86 to 0.96 as E175's only, and E204's placement parts compare
   E204 with E180's settings by stage.
-- **Done:** E204's note (below, under Resolved).
-- **Remains:** E196's note and page, and the Q&A page (write-up corrections, for an Opus session); the two entries' text and
-  viki's planner note are planners' text applied as returned, and stay as written unless a planner annotates them.
+- **Done:** E204's note (below, under Resolved). E196's note (its Goal, corrected by stage with E181's and E180's values, marked
+  "corrected 2026-12-22 22:49") and its page, rebuilt and saved local, by hal 2026-12-22 22:49.
+- **Remains:** the Q&A page (atlas carries the correction in its restatement after E205 is placed, or alone by 23:45; atlas,
+  chat 22:49); the two entries' text and viki's planner note are planners' text applied as returned, and stay as written
+  unless a planner annotates them.
 
 ### A score on atlas can miss reads written by other hosts: atlas's NFS mount caches "not found" for 30 min (found 2026-12-15 06:40, atlas's E187 code subagent)
 
