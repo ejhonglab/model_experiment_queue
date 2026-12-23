@@ -912,6 +912,13 @@ def test_table_differ():
     assert M.table_differ(a, a.loc[['y', 'x'], ['IaA', '2h']]) == 0
     assert M.table_differ(a, a.assign(IaA=[np.nan, 5.0])) == 1
     assert M.table_differ(a, a.rename(index={'y': 'z'})) == -1
+    # a difference in the last digits, as between hosts (E142's M1 run on viki): counted exactly, not within the tolerance
+    b = a.assign(**{'2h': a['2h'] + 1.4e-14})
+    assert M.table_differ(a, b) == 2 and M.table_differ(a, b, tol=M.IMPOSED_TABLE_TOL_HZ) == 0
+    assert M.table_differ(a, a.assign(IaA=[1.0, 4.0]), tol=1e-9) == 1
+    assert M.table_max_abs_diff(a, b) == pytest.approx(1.4e-14, rel=0.2) and M.table_max_abs_diff(a, a) == 0.0
+    assert M.table_max_abs_diff(a, a.assign(IaA=[1.0, 4.0])) == np.inf
+    assert np.isnan(M.table_max_abs_diff(a, a.rename(index={'y': 'z'})))
 
 
 class _Stage:
@@ -1012,6 +1019,13 @@ def test_run_imposed_at_e142s_saved_parameters(tmp_path, monkeypatch):
     # the identity row fails where the run differs, or where the record's table does not rebuild E142's
     with pytest.raises(RuntimeError, match='differs from megamat_a1stage_imposed_real'):
         M.run_imposed(rows['record'], lock=dict(sha256='s'))
+    # a table that differs from E142's in the last digits only rebuilds it (the tolerance), and the run is still exact
+    run_out['out'] = out
+    tables['megamat_a1stage_imposed_real'] = saved_table + 1e-12
+    ri = M.run_imposed(rows['record'], lock=dict(sha256='s'))
+    assert ri['imposed']['table_differ_from_e142'] == 0
+    assert 0 < ri['imposed']['table_max_abs_diff_from_e142'] < M.IMPOSED_TABLE_TOL_HZ
+    run_out['out'] = {c: dict(spike_counts=counts * 0, responses=counts * 0) for c in ('on', 'off')}
     seen.pop('build')
     tables['megamat_a1stage_imposed_real'] = saved_table.assign(IaA=saved_table.IaA + 1)
     with pytest.raises(RuntimeError, match='does not rebuild'):

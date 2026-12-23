@@ -2344,9 +2344,31 @@ def e142_saved_table(tag: str) -> pd.DataFrame:
     raise FileNotFoundError(f'{tag}_pn_table.parquet not in {[str(d) for d in E142.step1_dirs()]}')
 
 
-def table_differ(a: pd.DataFrame, b: pd.DataFrame) -> int:
-    """How many entries of two tables of PN rates differ (labels compared as strings, `b` put in `a`'s order; NaN equal
-    to NaN), -1 where their labels differ."""
+# The imposed identity's table check: E142's M1 run was made on viki, and its A1 PN rates differ from hal's in the last
+# digits (6 entries, at most 1.4e-14 Hz, 2026-12-22); the run's spike counts and responses are still compared exactly.
+IMPOSED_TABLE_TOL_HZ = 1e-9
+
+
+def table_max_abs_diff(a: pd.DataFrame, b: pd.DataFrame) -> float:
+    """The largest absolute difference between two tables of PN rates with the same labels (`b` put in `a`'s order;
+    NaN against NaN counts 0, NaN against a number inf); nan where their labels differ."""
+    if table_differ(a, b) == -1:
+        return float('nan')
+    a = a.copy()
+    b = b.copy()
+    for t in (a, b):
+        t.index = [str(i) for i in t.index]
+        t.columns = [str(c) for c in t.columns]
+    x = a.to_numpy(dtype=float)
+    y = b.loc[list(a.index), list(a.columns)].to_numpy(dtype=float)
+    d = np.where(np.isnan(x) & np.isnan(y), 0.0, np.abs(x - y))
+    d = np.where(np.isnan(d), np.inf, d)
+    return float(d.max()) if d.size else 0.0
+
+
+def table_differ(a: pd.DataFrame, b: pd.DataFrame, tol: float = 0.0) -> int:
+    """How many entries of two tables of PN rates differ by more than `tol` (labels compared as strings, `b` put in
+    `a`'s order; NaN equal to NaN, and unequal to any number), -1 where their labels differ."""
     a = a.copy()
     b = b.copy()
     for t in (a, b):
@@ -2356,7 +2378,11 @@ def table_differ(a: pd.DataFrame, b: pd.DataFrame) -> int:
         return -1
     x = a.to_numpy(dtype=float)
     y = b.loc[list(a.index), list(a.columns)].to_numpy(dtype=float)
-    return int((~((x == y) | (np.isnan(x) & np.isnan(y)))).sum())
+    same = (x == y) | (np.isnan(x) & np.isnan(y))
+    if tol > 0:
+        with np.errstate(invalid='ignore'):
+            same = same | (np.abs(x - y) <= tol)
+    return int((~same).sum())
 
 
 def imposed_dendrites(window: str, lock: Optional[Mapping] = None, wt: Optional[pd.DataFrame] = None) -> pd.DataFrame:
@@ -2424,7 +2450,8 @@ def run_imposed(row: Mapping, lock: Optional[Mapping] = None) -> dict:
     E136's classed point of A1, `a1_point`, has moved since). Simulates: refused before the lock allows the traces.
 
     The identity row (window 'record') must return E142's saved run megamat_a1stage_imposed_<wiring> exactly: its table
-    equal entry for entry to E142's saved <tag>_pn_table.parquet (checked before any simulation), and both conditions'
+    equal entry for entry to E142's saved <tag>_pn_table.parquet within IMPOSED_TABLE_TOL_HZ (checked before any
+    simulation; E142's M1 run was made on viki, its rates differ from hal's in the last digits), and both conditions'
     spike counts and responses equal to the saved run's (E142's `_n_differ`, 0 entries); RuntimeError otherwise. A
     window row's table and run differ from E142's by the window's arrangement alone: the table holds A1's own PN rates
     rank for rank in the window's arrangement, so a fall common to every pair of a window does not enter the model, only
@@ -2452,10 +2479,11 @@ def run_imposed(row: Mapping, lock: Optional[Mapping] = None) -> dict:
     den = imposed_dendrites(window, lock)
     table, set_gl, trec = E135.arm_table(E135.Arm(arm.panel, arm.table), stage, den, ctx.glomeruli,
                                          seed=E135.arm_seed(wiring))
-    tdiff = table_differ(table, saved_table)
+    tdiff = table_differ(table, saved_table, tol=IMPOSED_TABLE_TOL_HZ)
+    tmax = table_max_abs_diff(table, saved_table)
     if window == 'record' and tdiff != 0:
         raise RuntimeError(f"{row['tag']}: the record's dendrite table does not rebuild E142's table of {saved.tag} "
-                           f"({tdiff} entries differ)")
+                           f"({tdiff} entries differ by more than {IMPOSED_TABLE_TOL_HZ:g} Hz)")
     set_od = list(trec['set_odors'])
     kw, _ = E135.arm_input(stage, table, set_gl, 1, set_odors=set_od)
     orn = E135.panel_orn(arm.panel)
@@ -2478,7 +2506,8 @@ def run_imposed(row: Mapping, lock: Optional[Mapping] = None) -> dict:
                dendrites=("E135's dendrite_means (the record)" if window == 'record' else
                           f"window_dendrite_table('{window}')"), dendrites_sha256=frame_sha256(den),
                table_sha256=frame_sha256(table), e142_table_sha256=info.get('table_sha256'),
-               table_differ_from_e142=tdiff, set_glomeruli=list(set_gl), set_odors=set_od,
+               table_differ_from_e142=tdiff, table_max_abs_diff_from_e142=tmax,
+               table_tol_hz=IMPOSED_TABLE_TOL_HZ, set_glomeruli=list(set_gl), set_odors=set_od,
                n_mapped=trec.get('n_mapped'), clip_n_set=clip.get('n_set'), clip_n_clipped=clip.get('n_clipped'),
                clip_named=clip.get('named'), pn_check=pn, imposed_check=imp, a1_point=pt,
                pn_inhadd=srec.get('pn_inhadd'), pn_inhsc=srec.get('pn_inhsc'), port_identity=srec.get('port'))
