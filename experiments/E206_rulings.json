@@ -1,0 +1,207 @@
+{
+ "experiment": "E206_fall_by_glomerulus",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 22:36",
+ "provenance": "(ruled by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 22:36)",
+ "when": "2026-12-22 22:54 (handed back and saved verbatim by hal to notes/E206_rulings.md)",
+ "applied_by": "hal 2026-12-22 23:15",
+ "source": "notes/E206_rulings.md (the shared directory), section \"The rulings\", R1 to R25 verbatim; the code each needs from the full report's section 2",
+ "note": {
+  "path": "notes/E206_rulings.md",
+  "sha256": "7f75c76c61e4caf781195bb04f7716823e6f30f000444777d61a865e60d789d6"
+ },
+ "coded_by": "hal's Opus code subagent (claude-opus-5-5), the code in 203ab1e",
+ "counts": {
+  "stands as drafted": 15,
+  "stands with an addition": 5,
+  "replaced": 2,
+  "new": 3
+ },
+ "choices": {
+  "r1_rows": "R1: the model's training pairs are the flies' read pairs (n_read > 0) of the fit half's flies on the sizing's odors whose noise-free samples are finite, the pairs `change_error` reads (`model_rows`)",
+  "r1_r": "R1: 'r between the model's part and the target' is Pearson's r over the glomeruli the training pairs hold, one value per glomerulus (the model's unshrunk mean against the target's value), not weighted by pairs (`part_distance`)",
+  "r1_beside": "R1: the draft's rule beside solves on the same grid and term labels as R1's solve (so the grid's port runs are shared), at the all-odor sizing of both profiles (`solve_change_beta`)",
+  "r1_table": "R1's table: the coefficient solved in sample is the least-squares coefficient of the training pairs' residuals (the line fitted on the training pairs, held) on the profile at each pair's glomerulus, no intercept, as the planner's probe computed it (`in_sample_coefficient`)",
+  "r3_interval": "R3: 'leaves 0.739 to 0.854' is read against E205's lock's interval of responders kept on the 28 (targets.kept_interval, 0.7391 to 0.8542), inclusive as E205's part_held reads it, at the all-odor sizing of each profile",
+  "r11": "R11: the two r are on the shrunk profiles over all 28 glomeruli, 0 where a glomerulus has no pair, as step 0's r on the profiles (0.618) is (`terminals_against_halves`)",
+  "place": "R20: a passing cell's place among its 20 deals is 1 + the deals whose held-out change error is at or under the profile's (1, best, to 21), beside deals_beaten (strictly under, as 'the profile adds')",
+  "r20_where": "R20: (b) is named by the antennal lobe that gives the letter ('at the fitted antennal lobe' or 'at the cell at 3141'), as (a) is ('at the fitted antennal lobe', 'at 3141 only')",
+  "r21": "R21: the terminals' 'under the one-size cell's' and 'how many of the dendrites' 20 deals it is under' are strict, as 'the profile adds' is; 'as well' stays at or under, as drafted",
+  "r22": "R22: the one-size cell of each odor way is at that way's E205 size, read on the held-out half's flies on the other half's odors, as the sized cells of that way are",
+  "r23_check": "R23: step 1 makes the six profiles again and stops before any read unless they equal the lock's exactly after a JSON round trip, on the lock's flies' and odors' halves; each cell's sizes and bounds are checked against the lock's before its read (`check_lock_profiles`, `check_lock_bounds`)",
+  "r24_rss": "R24: each step-1 process logs its resident memory (VmRSS) and peak (VmHWM) once the stage's build has ended, after its identity check and at its end, and records them in its cell record",
+  "r25": "R25: `deals_on_four_tests` is a stub that raises; step 1's letter records whether it is owed (a cell passes), and nothing calls it before then",
+  "final_lock": "the final lock is made from the committed draft (ed59c75) without a second draft: its step 0 record must equal the draft's, and the draft's sha256 is recorded in it"
+ },
+ "rulings": [
+  {
+   "id": "beta_rule",
+   "number": 1,
+   "kind": "replaced",
+   "ruling": "R1. **beta_rule: replaced.** β is the value in its bounds at which the model's glomerulus part on the training pairs comes nearest the profile its sizes are meant to make.\n   - **The model's glomerulus part:** the model's noise-free samples on the training pairs (R4), late on early by the model's own line (least squares on those pairs), each glomerulus's mean residual, not shrunk.\n   - **The distance:** the RMS, over the training pairs, of the model's glomerulus mean less the target at each pair's glomerulus.\n   - **The target:** the dendrites' profile of that sizing for the dendrites' and for the terminals' profile; for a deal, the dealt profile.\n   - **The search:** the draft's: 21 values over the bounds, golden section to 1e-3 of their width, ties to the smallest |β|. About 31 port runs a solve.\n   - **Saved with each solve:** the distance at β 0 and at the solved β, and r between the model's part and the target at both.\n   - **Beside, in no class:** the draft's rule (least change error on the training pairs) for the dendrites' and the terminals' profile at the all-odor sizing, with its β and its held-out change error.\n   - **Why:** the draft's rule solves β on the very pairs that made the profile, so it undoes the shrinkage. On the recordings the profile then takes a coefficient of 1.34 to 1.63, and the error on the pairs left out falls by less than at coefficient 1, which is the reading step 0 made (probe):\n\n     | the profile added to the late values of the pairs left out: RMS error lower by (%; higher is better; the flies' own numbers) | at coefficient 1 (step 0's reading) | at the coefficient solved in sample |\n     |---|---:|---:|\n     | fit half → held-out half, every odor | 2.79 | 2.03 (coefficient 1.34) |\n     | fit half on odor half A → held-out half on B | 3.44 | 0.99 (1.63) |\n     | fit half on odor half B → held-out half on A | −0.35 | −2.54 (1.57) |\n\n   - **Two more reasons, my reasoning and not a run.** Least change error lets β take up the model's misfit of the overall change, which s was not solved to. And a dealt profile has nothing to fit in sample, so its β would sit near 0 and its cell near the one-size cell: \"beyond its deals\" would then say little about unequal sizes.\n   - **Under the ruled rule** every deal makes a glomerulus part of the flies' size on other glomeruli, which is what (b) asks about. The entry's words stand: β is one number, solved on the training pairs by a rule in the lock.",
+   "code": "203ab1e444b63a73f71c71ee58748b4a0d6d037e",
+   "code_what": "solve_part_beta (model_rows, model_part, part_distance) in classify_sized_cell; targets the dendrites' profile of the sizing, the dealt profile for a deal; solve_change_beta beside; BETA_RULE 'glomerulus_part'"
+  },
+  {
+   "id": "beta_bounds",
+   "number": 2,
+   "kind": "stands as drafted",
+   "ruling": "R2. **beta_bounds: (a) stands.** [−B, B] with B = 2 s / max |profile|, both signs. A β at a bound is recorded \"at the bound\", stands, and is named in the note.\n   - **Why:** under R1 the sign is the solve's to find. The bound leaves room: on the fit half the read pairs fall by 1.46 noise units on average (2.45 among early responders) and the largest profile entry is 1.72. So sizes near s × (1 ± 0.7 to 1.2) are asked, a third to 0.6 of the bound (probe; arithmetic on the flies, not a run). Option (c) would bind near there."
+  },
+  {
+   "id": "s_fixed",
+   "number": 3,
+   "kind": "stands with an addition",
+   "ruling": "R3. **s_fixed: (a) stands, with an addition.** s is E205's saved size, each odor way its own. The fit half's responders kept and index at the solved β are read and saved for both profiles: the draft says so and the code does not yet. A cell whose fit half's responders kept at the solved β leaves 0.739 to 0.854 is named.\n   - **Why it does not bias a pass:** nothing of the held-out half or of the odors read enters s or β.\n   - **The size of the drift (my arithmetic, not a run):** the profile's mean over the 28 is 0.03, so the sizes' mean stays near s. The glomeruli with five or more early responders average −0.20, so their sizes rise by about a tenth. That moves responders kept by 0.01 to 0.02 (E205: 0.928 without a term, 0.811 at s), against the flies' interval of 0.739 to 0.854. It can cost a pass as easily as make one.",
+   "code": "203ab1e444b63a73f71c71ee58748b4a0d6d037e",
+   "code_what": "classify_sized_cell reads the fit half at the solved beta for both profiles (kept_fit, index_fit, kept_fit_outside)"
+  },
+  {
+   "id": "change_read",
+   "number": 4,
+   "kind": "stands as drafted",
+   "ruling": "R4. **change_read: (a) stands.** E205's noise-free samples through the cell's own curve, for R1's solve and for \"the profile adds\". Why: the flies' trial means already carry their noise, and the model's would add the same amount to every cell compared."
+  },
+  {
+   "id": "min_pairs",
+   "number": 5,
+   "kind": "stands as drafted",
+   "ruling": "R5. **min_pairs: (a) stands: no floor.** Every glomerulus with a training pair enters, shrunk by n / (n + 5).\n   - **Why:** step 0's \"returns\" is of this profile, and a floor returns less in every way (probe):\n\n     | RMS error on the pairs left out lower by (%; higher is better) | no floor (the entry's) | five pairs or more | five early responders or more |\n     |---|---:|---:|---:|\n     | fit half → held-out half | 2.79 | 2.55 | 2.06 |\n     | held-out half → fit half | 1.78 | 1.78 | 1.56 |\n     | odor half A → B | 3.50 | 3.49 | 2.43 |\n     | odor half B → A | 3.70 | 3.70 | 3.38 |\n\n   - **Named in the note:** the nine glomeruli with under five early responders on the fit half carry 0.29 of the profile's squared size and lean positive (mean +0.53, against −0.20 for the others). The profile does not follow response strength, though: r 0.05 with the glomeruli's mean early value, and r 0.98 with the cubic rule's profile (probe)."
+  },
+  {
+   "id": "odor_halves",
+   "number": 6,
+   "kind": "stands as drafted",
+   "ruling": "R6. **odor_halves: (a) stands.** E205's halves (A: 2h, pa, 2-but, eb, ep, t2h, 1-6ol, ms). Why: the same halves as E205's sizes and intervals."
+  },
+  {
+   "id": "fly_halves",
+   "number": 7,
+   "kind": "stands as drafted",
+   "ruling": "R7. **fly_halves: (a) stands.** E196's halves at each stage. Why: one rule for both stages, and the dendrites' fit half is E205's."
+  },
+  {
+   "id": "deal_form",
+   "number": 8,
+   "kind": "stands as drafted",
+   "ruling": "R8. **deal_form: (a) stands.** Plain permutations, seeded per stage and way. Why: at 28 glomeruli a derangement differs by nothing that can be read."
+  },
+  {
+   "id": "returns_strict",
+   "number": 9,
+   "kind": "stands as drafted",
+   "ruling": "R9. **returns_strict: (a) stands.** Strictly under both, numpy's linear-interpolation 5th percentile. Why: as written."
+  },
+  {
+   "id": "share_null",
+   "number": 10,
+   "kind": "stands as drafted",
+   "ruling": "R10. **share_null: (a) stands.** Labels dealt within each fly, 2,000 deals. Why: it keeps each fly's pairs per glomerulus."
+  },
+  {
+   "id": "agreement",
+   "number": 11,
+   "kind": "stands with an addition",
+   "ruling": "R11. **agreement: (a) stands, with two numbers beside.** r 0.631 on the unshrunk means is of record, the profiles' 0.618 beside. Also beside: the terminals' profile against the dendrites' fit half's profile and against their held-out half's.\n   - **Why:** the agreement is unequal between the dendrites' halves: r 0.80 with the fit half's profile and 0.35 with the held-out half's (0.62 with all seven flies'; probe). Step 1 sizes on the fit half and reads the held-out half, so (e) must be read with both.",
+   "code": "203ab1e444b63a73f71c71ee58748b4a0d6d037e",
+   "code_what": "terminals_against_halves, in the lock's r11 (recordings_for_lock)"
+  },
+  {
+   "id": "controls",
+   "number": 12,
+   "kind": "stands as drafted",
+   "ruling": "R12. **controls: (a) stands.** Reported only; (d) rests on the four ways under the line. Why: the entry's stop rule, and all three controls held."
+  },
+  {
+   "id": "time_rule",
+   "number": 13,
+   "kind": "stands as drafted",
+   "ruling": "R13. **time_rule: (a) stands.** The probe's terms. Why: the early sample sits on the rise, and the share did not move (0.133 against 0.134)."
+  },
+  {
+   "id": "curved_rule",
+   "number": 14,
+   "kind": "stands as drafted",
+   "ruling": "R14. **curved_rule: (a) stands.** A cubic. Why: the probe's, and all four ways return under it."
+  },
+  {
+   "id": "planted",
+   "number": 15,
+   "kind": "stands with an addition",
+   "ruling": "R15. **planted: (a) stands, with one change of words.** The redesign is accepted. Neither scale alone is \"of record\": the note gives both and says that the reading returns a planted part of the size found in 96 to 99.5 % of 200 sets.\n   - **Why the redesign:** it has an honest null. With nothing planted each way returns in 1 to 3.5 % of sets and all four in none, where the entry's literal reading (option c) had every deal beat the profile.\n   - **Why both scales:** a plant at scale 1 gives a share of 0.172, above the found 0.134; at scale 0.80 it gives 0.123, just under. It decides nothing (R12).",
+   "code": "203ab1e444b63a73f71c71ee58748b4a0d6d037e",
+   "code_what": "definitions()['controls']['planted']: scales and words"
+  },
+  {
+   "id": "exact",
+   "number": 16,
+   "kind": "stands as drafted",
+   "ruling": "R16. **exact: (a) stands.** Bit for bit under numpy's X86_V3 kernels. Why: both identities already return so on hal."
+  },
+  {
+   "id": "cell_identities",
+   "number": 17,
+   "kind": "stands as drafted",
+   "ruling": "R17. **cell_identities: (a) stands.** Step 0 checks one cell, and step 1 checks each of the eight before its read. A failure at any cell is (z); cells already read are then reported in no class. Why: every cell is read on a port shown to be E205's, at no extra build."
+  },
+  {
+   "id": "profile_ways",
+   "number": 18,
+   "kind": "stands as drafted",
+   "ruling": "R18. **profile_ways: (a) stands.** Each odor way's profile and β on the fit half's flies on the sizing half's odors.\n   - **Why:** option (b)'s profile would have seen the odors it is read on.\n   - **Named in advance:** on the recordings the fit half's profile on odor half B does not return on the held-out half's odor half A (error 0.35 % higher), where A to B it does (3.44 % lower; R1's table). The way B to A rests on a profile with no shown return."
+  },
+  {
+   "id": "terminal_pairs",
+   "number": 19,
+   "kind": "stands as drafted",
+   "ruling": "R19. **terminal_pairs: (a) stands.** Every pair of the eight ORN flies; the sizing half's odors on an odor way. Why: they are other flies than the dendrites', so no pair read is shared."
+  },
+  {
+   "id": "letter_b_a",
+   "number": 20,
+   "kind": "replaced",
+   "ruling": "R20. **letter_b_a: replaced.** The letter is read by antennal lobe.\n   - **At an antennal lobe** (the fitted; the cell at 3141), on its four cells: (a) where one or more cells pass with the dendrites' profile and the profile adds at every passing cell; (b) where one or more pass and the profile does not add at one of them; no reading where none passes.\n   - **The entry's letter:** (c) where no cell passes at either. Else the fitted antennal lobe's reading where a cell passes there: (a) \"at the fitted antennal lobe\", or (b). Else the reading at 3141: (a) \"at 3141 only\", or (b).\n   - **Beside the letter, always:** the other antennal lobe's reading; every passing cell with its place among its 20 deals; and at every cell, passing or not, whether the profile adds.\n   - **Why:** the order (b) before (a) is the entry's, so one passing cell that does not add keeps (a) from applying where it sits. The cells share one profile and the same 20 deals, so a profile that adds at one passing cell and not at its neighbour is a near-tie, not a result. What follows (a) is asked at the fitted antennal lobe, so that lobe gives the letter.",
+   "code": "203ab1e444b63a73f71c71ee58748b4a0d6d037e",
+   "code_what": "lobe_reading and step1_letter by antennal lobe; OUTCOMES (b), (a); step1_rows"
+  },
+  {
+   "id": "e_reading",
+   "number": 21,
+   "kind": "stands with an addition",
+   "ruling": "R21. **e_reading: (a) stands, with a definition and two readings at no port run.**\n   - **The definition:** the terminals' sizes follow the terminals' profile, and its β is solved by R1 against the dendrites' profile of the same sizing. The terminals' profile is in the terminals' noise units, and β carries the conversion.\n   - **Per cell:** whether the terminals' held-out change error is at or under the dendrites' profile's (\"as well\"); whether it is under the one-size cell's; how many of the dendrites' 20 deals it is under; whether its cell passes. With step 0's share, r and variance share, and R11's two r.\n   - **Option (b), the terminals' own 20 deals, is not run:** 620 more port runs a cell for a reading beside.\n   - **Why:** on the recordings the terminals' profile, scaled on the fit half (coefficient 0.77), raises the held-out half's error by 1.2 %, where the dendrites' own lowers it by 2.8 % (probe). So \"as well as the dendrites' own\" is asked on the held-out half, where the two halves differ (R11).",
+   "code": "203ab1e444b63a73f71c71ee58748b4a0d6d037e",
+   "code_what": "classify_sized_cell's terminals: under_one_size, deals_under; step1_letter's e with step 0's and R11's numbers"
+  },
+  {
+   "id": "both_left_out",
+   "number": 22,
+   "kind": "stands with an addition",
+   "ruling": "R22. **both_left_out: (a) stands, with option (b)'s part at no port run.** Step 0's four ways stay beside. In step 1, on each odor way, the change error on the held-out half's flies on the other half's odors is saved for each profile's sized cell and for the one-size cell at that way's size. In no class, with no deals. Why: the entry puts these ways under step 1, and the terms are already run.",
+   "code": "203ab1e444b63a73f71c71ee58748b4a0d6d037e",
+   "code_what": "classify_sized_cell: err_other_half on each odor way, one_size_ways"
+  },
+  {
+   "id": "profiles_in_lock",
+   "number": 23,
+   "kind": "new",
+   "ruling": "R23. **New: the profiles are numbers in the final lock.** The lock holds the six profiles step 1 reads (the dendrites' fit half's and the terminals', on every odor and on each odor half), their largest entries, and each cell's bounds. It also holds, from the recordings alone, R1's table and R11's two r. Step 1 reads its profiles from the lock and stops if they are not the ones it makes again. Why: the 20 deals are in the lock already, and the reason for R1 should rest on the code, not on a planner's probe.",
+   "code": "203ab1e444b63a73f71c71ee58748b4a0d6d037e",
+   "code_what": "lock_profiles, cell_bounds, r1_table, terminals_against_halves (recordings_for_lock) in lock_record; check_lock_profiles, check_lock_bounds in part_step1"
+  },
+  {
+   "id": "compute",
+   "number": 24,
+   "kind": "new",
+   "ruling": "R24. **New: compute (replaces the lock's cap of 4; amends the entry's Compute line).**\n   - **One process a cell, one thread each,** as E205's step 1 ran on viki, under nice, `python -u` and the X86_V3 kernels.\n   - **Starts apart in time:** a cell starts 3 min or more after the one before (a stage build takes about 135 s), and only with 55 GB or more available on hal: the 30 GB kept, plus one build's peak of about 21.6 GB.\n   - **How many at once:** hal reads the first cell's resident memory once its build has ended. The count is the largest whose steady memory together, plus one build's peak, leaves 30 GB available. At viki's 2.6 GB that is all eight; at 21.6 GB steady it is the draft's 4.\n   - **If available memory falls under 30 GB,** the youngest processes are stopped first and started again later. A cell writes its record only at its end, so a stopped cell leaves nothing read.\n   - **The entry's Compute line:** \"under an hour, no lane\" holds: about 880 port runs a cell, 10 to 20 min a process, about 40 min in all. \"About 2.6 GB a process\" holds as the steady value on viki only; a build peaks at about 21.6 GB on hal.",
+   "code": "203ab1e444b63a73f71c71ee58748b4a0d6d037e",
+   "code_what": "COMPUTE (step1_processes, entry_compute_line, the start gap and memory); part_step1 logs and records its resident memory"
+  },
+  {
+   "id": "deals_on_tests",
+   "number": 25,
+   "kind": "new",
+   "ruling": "R25. **New: where a cell passes, its 20 deals are read on E205's four tests.** Each deal takes the same permutation of each sizing's profile, its own β by R1, and the cell's s. The count of deals that pass goes beside the letter, in no class, and changes no letter. It is defined here and coded only if a cell passes. Why: (b) says \"unequal sizes help whichever glomeruli take them\", and only the deals' own passes can show that.",
+   "code": "203ab1e444b63a73f71c71ee58748b4a0d6d037e",
+   "code_what": "deals_on_four_tests, a stub; step1_letter's r25 says whether it is owed"
+  }
+ ]
+}
