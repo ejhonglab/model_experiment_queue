@@ -294,7 +294,7 @@ On Tom's hosts: whatever a lab member's machine pushes, every host pulls and run
 included, and hooks run on every tool call. So after each pull, a session on one of Tom's hosts
 lists what the pulled commits touched (`git log --stat origin/main@{1}..origin/main` in this
 repository and al_analysis, `origin/master` in olfsysm and hong2p) and, before running anything,
-reads any change to the hooks and the scripts they run (.claude/settings.json, and in coordination/
+reads any change to the hooks and the scripts they run (.claude/settings.json, .mcp.json, and in coordination/
 session_title_hook.sh, queue_session_hook.sh, queue_guard.py, monitor/presence_hook.py,
 monitor/statusline_capture.py, chat_watch.sh, chat_post.sh), to coordination/'s join_queue.sh,
 approve_push_keys.sh or github_rules.sh, to what pytest runs before any test (pytest.ini,

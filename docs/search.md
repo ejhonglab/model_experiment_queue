@@ -24,6 +24,25 @@ for it on 2026-12-23. Planners search before proposing, and cite the files they 
 
 `--help` lists the options: sources, experiments, dates, number of results, whole passages, JSON.
 
+## As a tool in Claude Code
+
+`.mcp.json` offers the same search to a session and its subagents as an MCP server, `queue-search`, which Claude Code
+starts itself on this host. Nothing listens on the network, and both tools only read.
+
+| tool | what it does |
+|---|---|
+| `mcp__queue-search__search` | the command's search and its options, with the same text as the answer |
+| `mcp__queue-search__read_source` | numbered lines of a file that the search covers, and of no other file |
+
+- **It has to be approved once.** Claude Code asks the user of each checkout about it when a session starts. Until then,
+  and in a session that started before, use the command.
+- **If the tools are not listed,** they may be deferred: look for them with ToolSearch ("queue-search").
+- **After a change to its code,** reconnect the server with `/mcp`, or start a new session.
+- The server (kcq/search_mcp.py) writes out the protocol itself, because the official Python package needs pydantic 2
+  and al_analysis pins pydantic 1 in the same venv.
+
+On the 45 test questions below, the tool and the command gave the same text (2026-12-23).
+
 ## What is in it
 
 | part | files |

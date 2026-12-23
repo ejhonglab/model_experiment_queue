@@ -16,7 +16,7 @@ description = "The KC-remapping experiment queue: experiment scripts, their harn
 dependencies = []
 
 [project.optional-dependencies]
-# the small models of `python -m kcq.search`, run on the CPU; without them it searches by words only
+# the small model with which `python -m kcq.search` searches papers by meaning, run on the CPU; without it, by words
 search = ["onnxruntime", "tokenizers >= 1.0"]
 
 [tool.setuptools]

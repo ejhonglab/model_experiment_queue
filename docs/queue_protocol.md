@@ -89,7 +89,8 @@ the summary passage for E<n>), the files to read (experiment_priorities.md with 
 claims, proposed_experiments.md, the last day of chat.md, the E<n> notes it bears on, this
 file's "The main goal for new experiments" and "Naming and choosing experiments" and, for the
 summary, "Summary reports"), that it searches before proposing (since 2026-12-23:
-`./venv/bin/python -m kcq.search "<question>"`, docs/search.md) for what was tried, ruled out or
+`./venv/bin/python -m kcq.search "<question>"`, or the `queue-search` MCP tools where the session has
+them, docs/search.md) for what was tried, ruled out or
 decided, and cites the files it opened, the exact output form (an entry in the standard form; a
 template passage with `{{...}}` placeholders and no literal numbers), and that it edits nothing and
 posts nowhere: it returns text. One subagent per decision, not one per sentence; a code subagent may

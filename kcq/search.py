@@ -22,7 +22,7 @@ import sqlite3
 import sys
 import textwrap
 from pathlib import Path
-from typing import Dict, List, NamedTuple, Optional, Sequence, Set
+from typing import Callable, Dict, List, NamedTuple, Optional, Sequence, Set, Tuple
 
 import numpy as np
 
@@ -189,6 +189,58 @@ def show(n: int, d: dict, full: bool = False, width: int = 118, chars: int = 700
     return '\n'.join(lines)
 
 
+def open_index(update: bool = True, log: Callable[[str], None] = lambda s: None
+               ) -> Tuple[sqlite3.Connection, Optional[str]]:
+    """This host's index, brought up to date, and the model to search papers with (None if its packages are missing)."""
+    model = I.DEFAULT_MODEL
+    if not (importlib.util.find_spec('onnxruntime') and importlib.util.find_spec('tokenizers')):
+        log("(papers searched by words only: './venv/bin/pip install -e .[search]' adds the model)")
+        model = None
+    db = I.connect()
+    if update:
+        n = I.update(db, I.queue_sources() + paper_sources(), model=model, log=log)
+        if n.get('busy'):
+            log('(another process is updating the index; searching it as it is)')
+        elif n['files'] or n['dropped']:
+            log(f"(index: {n['files']} files read again, {n['dropped']} dropped, {n['passages']} passages)")
+    return db, model
+
+
+def names(text: str) -> Set[str]:
+    return {x.strip() for x in text.split(',') if x.strip()}
+
+
+def find(s: Searcher, query: str, *, k: int = 8, source: str = '', exp: str = '', since: str = '', until: str = '',
+         papers: int = 4) -> Tuple[List[dict], List[dict]]:
+    """The queue's passages and the papers' for a query, as the command and the MCP tool (kcq/search_mcp.py) give them.
+
+    Args:
+        source, exp: comma-separated, as on the command line.
+        papers: passages of papers beside the queue's, when nothing limits the search to the queue's text.
+    """
+    kinds = names(source)
+    if kinds - set(I.KINDS):
+        raise ValueError(f'unknown source {", ".join(sorted(kinds - set(I.KINDS)))}; one of {", ".join(I.KINDS)}')
+    exps = {x.upper() for x in names(exp)}
+    found, papers_found = [], []
+    if kinds != {'paper'}:
+        keep = s.allowed((kinds or set(I.KINDS)) - {'paper'}, exps, since, until)
+        found = [as_dict(s, h) for h in s.search(query, k, keep=keep)]
+    if 'paper' in kinds or not (kinds or exps or since or until):
+        # dates and experiments are the queue's; a paper has a year
+        n = k if kinds == {'paper'} else papers
+        by = 'meaning' if s.model else 'words'
+        papers_found = [as_dict(s, h) for h in s.search(query, n, by, keep=s.allowed({'paper'}))] if n else []
+    return found, papers_found
+
+
+def render(found: List[dict], papers: List[dict], full: bool = False) -> str:
+    parts = [show(n, d, full) for n, d in enumerate(found, 1)]
+    if papers:
+        parts += [PAPERS_TITLE] + [show(n, d, full) for n, d in enumerate(papers, len(found) + 1)]
+    return '\n\n'.join(parts) or 'nothing found'
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     ap = argparse.ArgumentParser(prog='python -m kcq.search', description=__doc__.split('\n')[0],
                                  epilog='Sources: ' + '; '.join(f'{k}: {v}' for k, v in I.KINDS.items()))
@@ -205,45 +257,18 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument('--share-vectors', action='store_true',
                     help="write this host's vectors of the papers to the shared directory, after new papers")
     a = ap.parse_args(argv)
-    kinds = {x.strip() for x in a.source.split(',') if x.strip()}
-    if kinds - set(I.KINDS):
-        ap.error(f'unknown source {sorted(kinds - set(I.KINDS))}; one of {", ".join(I.KINDS)}')
-    model = I.DEFAULT_MODEL
-    if not (importlib.util.find_spec('onnxruntime') and importlib.util.find_spec('tokenizers')):
-        print("(papers searched by words only: './venv/bin/pip install -e .[search]' adds the model)", file=sys.stderr)
-        model = None
-    db = I.connect()
-    if not a.no_update:
-        n = I.update(db, I.queue_sources() + paper_sources(), model=model, log=lambda x: print(x, file=sys.stderr))
-        if n.get('busy'):
-            print('(another process is updating the index; searching it as it is)', file=sys.stderr)
-        elif n['files'] or n['dropped']:
-            print(f"(index: {n['files']} files read again, {n['dropped']} dropped, {n['passages']} passages)",
-                  file=sys.stderr)
+    db, model = open_index(not a.no_update, lambda x: print(x, file=sys.stderr))
     if a.share_vectors:
         print(f'(vectors written to {I.share_vectors(db)})', file=sys.stderr)
     query = ' '.join(a.query)
     if not query:
         return 0
-    s = Searcher(db, model)
-    exps = {x.strip().upper() for x in a.exp.split(',') if x.strip()}
-    own, papers = (kinds or set(I.KINDS)) - {'paper'}, []
-    if kinds != {'paper'}:
-        found = [as_dict(s, h) for h in s.search(query, a.k, keep=s.allowed(own, exps, a.since, a.until))]
-    else:
-        found = []
-    if kinds == {'paper'} or 'paper' in kinds or not (kinds or exps or a.since or a.until):
-        # dates and experiments are the queue's; a paper has a year
-        n = a.k if kinds == {'paper'} else a.papers
-        by = 'meaning' if model else 'words'
-        papers = [as_dict(s, h) for h in s.search(query, n, by, keep=s.allowed({'paper'}))] if n else []
-    if a.json:
-        print(json.dumps(found + papers, indent=1, ensure_ascii=False))
-        return 0
-    parts = [show(n, d, a.full) for n, d in enumerate(found, 1)]
-    if papers:
-        parts += [PAPERS_TITLE] + [show(n, d, a.full) for n, d in enumerate(papers, len(found) + 1)]
-    print('\n\n'.join(parts) or 'nothing found')
+    try:
+        found, papers = find(Searcher(db, model), query, k=a.k, source=a.source, exp=a.exp, since=a.since,
+                             until=a.until, papers=a.papers)
+    except ValueError as e:
+        ap.error(str(e))
+    print(json.dumps(found + papers, indent=1, ensure_ascii=False) if a.json else render(found, papers, a.full))
     return 0
 
 

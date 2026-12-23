@@ -490,3 +490,10 @@ What it changes:
 - Papers' texts stay on tensor (data/papers/), for the lab only. Those built on FAFB, FlyWire or BANC are left out, under
   the ruling of 2026-11-17.
 - No experiment, entry or ruling changes.
+
+## 2026-12-23 11:42, Tom (another session, relayed to hal): the search as an MCP tool
+
+Tom's words: "Add the MCP tool". The search above is also offered to sessions and their planning subagents through
+`.mcp.json` (docs/search.md, "As a tool in Claude Code"); the command stays. Each checkout's user approves the server once.
+`.mcp.json` joins the files that a session on one of Tom's hosts reads after a pull, since it names a program that Claude
+Code starts.
