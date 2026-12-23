@@ -7,6 +7,24 @@ code to the lab's GitHub repositories. This repository holds the experiment scri
 rules (CLAUDE.md) and the tools for adding a machine; the model itself is in olfsysm (its C++
 and, since 2026-11-12, its Python side, pyolfsysm), with al_analysis and hong2p beside it.
 
+## Searching past findings and papers (MCP and vector search)
+
+Claude Code sessions can search what the queue has tried, ruled out or decided, together with about 100 papers from the
+field, through a local **MCP** (Model Context Protocol) server. Its `search` tool finds passages and says which file and
+lines each is from, and its `read_source` tool shows a file at those lines.
+
+- **Papers are found by vector search.** A small embedding model (BAAI/bge-small-en-v1.5, run on the CPU) turns each
+  passage into a vector, and a question is matched to the passages whose vectors are nearest to its own. That finds
+  passages by their meaning, even when they share few words with the question.
+- **The queue's own notes and rulings are found by keyword search** (SQLite's full-text index), because on test
+  questions vector search found fewer of the answers there. The papers came out the other way around.
+- **Everything runs on the host.** The index is one local SQLite file, there is no separate vector database, and no
+  text is sent to an outside service. The papers and most of the notes are on the lab NAS, not in this repository.
+
+The same search is a command: `./venv/bin/python -m kcq.search "<question>"`. [docs/search.md](docs/search.md) has the
+use, the setup and the test results; the code is [kcq/search_mcp.py](kcq/search_mcp.py) (the MCP server),
+[kcq/search.py](kcq/search.py) (the search) and [kcq/search_index.py](kcq/search_index.py) (the index and the vectors).
+
 ## Joining the queue from your machine
 
 You need Linux (Ubuntu, or another distribution with apt; see below for others), with tensor
