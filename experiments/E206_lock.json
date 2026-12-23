@@ -1,0 +1,2403 @@
+{
+ "experiment": "E206_fall_by_glomerulus",
+ "part": "lock",
+ "status": "draft",
+ "script": "experiments/E206_fall_by_glomerulus.py",
+ "entry": "experiment_priorities.md item E206 (planned by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 21:29; moved in and claimed by hal 2026-12-22 22:03 under the idle-host rule; notes/idle_host_planner_after_E204_E205.md, section 2)",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 21:29",
+ "spec_note": "notes/idle_host_planner_after_E204_E205.md",
+ "canonical_name": "the PN dendrites' fall over the pulse by glomerulus, and a term with sizes per glomerulus at the PN stage",
+ "panel": "megamat",
+ "definitions": {
+  "pairs": {
+   "what": "E196's read pairs (a1's rule: two or more repeats holding both samples) on the 28 shared glomeruli (E135's), in noise units, from the shared directory's window tables (trial means over the read repeats), by E205's flies_windows",
+   "window_tables_sha256": "5f530435c480701067be13ed657c78723da6aa493ddafcaaf848f331e522f6b3",
+   "stages": [
+    "pn_dendrite",
+    "orn"
+   ],
+   "stage_of_record": "pn_dendrite",
+   "criterion": 2.0
+  },
+  "rule": {
+   "what": "late = a x early - b, by least squares on the training pairs",
+   "kind": "line"
+  },
+  "profile": {
+   "what": "each glomerulus's mean residual from the common rule on the training pairs, shrunk by n / (n + 5), n its training pairs; a glomerulus with none takes 0",
+   "k": 5.0
+  },
+  "returns": {
+   "what": "on the pairs left out, the RMS error of the late values with the profile added is under the rule's alone and under the 5th percentile of 2,000 deals of the profile to other glomeruli",
+   "ways": [
+    "fit_to_held",
+    "held_to_fit",
+    "A_to_B",
+    "B_to_A"
+   ],
+   "ways_beside": [
+    "fit_A_to_held_B",
+    "fit_B_to_held_A",
+    "held_A_to_fit_B",
+    "held_B_to_fit_A"
+   ],
+   "n_deals": 2000,
+   "percentile": 5.0,
+   "seeds": "default_rng([20600, stage index in ['pn_dendrite', 'orn'], way index in ['fit_to_held', 'held_to_fit', 'A_to_B', 'B_to_A', 'fit_A_to_held_B', 'fit_B_to_held_A', 'held_A_to_fit_B', 'held_B_to_fit_A']])"
+  },
+  "share": {
+   "what": "the glomeruli's share of the residual of late on early in sample, against the labels permuted within fly",
+   "n_null": 2000,
+   "seed": "default_rng([20601, stage index])"
+  },
+  "agreement": {
+   "n_resamples": 1000,
+   "ci": [
+    2.5,
+    97.5
+   ],
+   "seed": "default_rng([20602])"
+  },
+  "controls": {
+   "sample_time": {
+    "rule": "time",
+    "terms": "t, t^2, t^3, t x early, t^2 x early"
+   },
+   "curved": {
+    "rule": "cubic",
+    "degree": 3
+   },
+   "planted": {
+    "n_plants": 200,
+    "scales": "found (1, of record), beyond_null (beside)",
+    "what": "pairs with the glomerulus part out (the line's value plus a residual dealt within its fly), read with nothing planted and with the found means dealt to other glomeruli at each scale",
+    "seed": "default_rng([20603, k]); deals default_rng([20603, k, way index, 0 for nothing planted or 1 + the scale's place])"
+   }
+  },
+  "cells": {
+   "keys": [
+    "fitted_rise_tau1",
+    "fitted_rise_tau3",
+    "fitted_build_tau1",
+    "fitted_build_tau3",
+    "a3141_rise_tau1",
+    "a3141_rise_tau3",
+    "a3141_build_tau1",
+    "a3141_build_tau3"
+   ],
+   "what": "E205's subtraction equal for every odor ('rise') and its subtraction that follows the summed input ('build'), at 1 s and 3 s, at the fitted antennal lobe and the cell at 3141"
+  },
+  "sizes": {
+   "what": "glomerulus g takes s + beta x its profile, not under 0; s E205's size, solved to the fit half's responders kept; beta one number solved on the training pairs; model glomeruli outside the 28 take s",
+   "beta_rule": "change_error",
+   "beta_bound": 2.0,
+   "beta_grid": 21,
+   "beta_rtol": 0.001,
+   "change_read": "noise_free"
+  },
+  "profiles": {
+   "of_record": "dendrites",
+   "beside": "terminals",
+   "what": "the dendrites' own from the training flies (of record), and the ORN terminals' from their eight flies (beside)"
+  },
+  "cell_deals": {
+   "n": 20,
+   "seed": "default_rng([20604])",
+   "what": "permutations of the dendrites' profile over the 28, each with its own beta"
+  },
+  "passes": {
+   "what": "E205's four tests as its lock defines them: the held-out half, the odor halves both ways, the boutons' bound with an index over 1, and the dendrites' error over the lab's window",
+   "e205_lock_sha256": "c54b06e25b2f6747aecc5cfac1d2ce69ea58d931420953ec87621bd87cf0eca0"
+  },
+  "adds": {
+   "what": "on the held-out half the RMS error of the model's change from early to late, read as the dendrites were, is under the one-size cell's and under 19 or more of the 20 deals'",
+   "min_beaten": 19
+  },
+  "identities": {
+   "reader": "E196's reader returns E205's numbers on the 28 exactly",
+   "cell": "a vector of equal sizes returns E205's saved one-size cell exactly (fitted_rise_tau1 in step 0; each cell before its step-1 read)",
+   "tol": 0.0,
+   "kernels": "E205's rule: numpy's X86_V3 kernels"
+  }
+ },
+ "design": [
+  {
+   "step": 0,
+   "what": "the lock and identities; the glomerulus part at the dendrites and at the ORN terminals, their agreement, the controls",
+   "mb_reads": 0
+  },
+  {
+   "step": 1,
+   "what": "the eight cells, each with one size, the dendrites' profile, the terminals' profile and 20 deals",
+   "mb_reads": 0
+  }
+ ],
+ "cells": [
+  "fitted_rise_tau1",
+  "fitted_rise_tau3",
+  "fitted_build_tau1",
+  "fitted_build_tau3",
+  "a3141_rise_tau1",
+  "a3141_rise_tau3",
+  "a3141_build_tau1",
+  "a3141_build_tau3"
+ ],
+ "e205_sizes": {
+  "fitted_rise_tau1": {
+   "s": 7.8125,
+   "ways": {
+    "A_to_B": 4.28955078125,
+    "B_to_A": 11.875
+   }
+  },
+  "fitted_rise_tau3": {
+   "s": 8.73046875,
+   "ways": {
+    "A_to_B": 5.3076171875,
+    "B_to_A": 13.45703125
+   }
+  },
+  "fitted_build_tau1": {
+   "s": 0.271484375,
+   "ways": {
+    "A_to_B": 0.1546630859375,
+    "B_to_A": 0.430908203125
+   }
+  },
+  "fitted_build_tau3": {
+   "s": 0.32080078125,
+   "ways": {
+    "A_to_B": 0.13037109375,
+    "B_to_A": 0.49609375
+   }
+  },
+  "a3141_rise_tau1": {
+   "s": 9.4873046875,
+   "ways": {
+    "A_to_B": 7.4658203125,
+    "B_to_A": 16.328125
+   }
+  },
+  "a3141_rise_tau3": {
+   "s": 10.95703125,
+   "ways": {
+    "A_to_B": 7.5390625,
+    "B_to_A": 16.357421875
+   }
+  },
+  "a3141_build_tau1": {
+   "s": 0.357177734375,
+   "ways": {
+    "A_to_B": 0.18212890625,
+    "B_to_A": 0.5283203125
+   }
+  },
+  "a3141_build_tau3": {
+   "s": 0.383056640625,
+   "ways": {
+    "A_to_B": 0.2236328125,
+    "B_to_A": 0.7099609375
+   }
+  }
+ },
+ "cell_deals": [
+  [
+   5,
+   0,
+   11,
+   12,
+   21,
+   15,
+   6,
+   24,
+   22,
+   4,
+   7,
+   20,
+   18,
+   1,
+   8,
+   3,
+   14,
+   25,
+   9,
+   27,
+   2,
+   19,
+   17,
+   13,
+   10,
+   26,
+   23,
+   16
+  ],
+  [
+   22,
+   25,
+   2,
+   21,
+   1,
+   24,
+   18,
+   14,
+   15,
+   20,
+   23,
+   5,
+   11,
+   16,
+   7,
+   13,
+   6,
+   26,
+   27,
+   9,
+   12,
+   8,
+   3,
+   17,
+   4,
+   10,
+   0,
+   19
+  ],
+  [
+   3,
+   20,
+   26,
+   12,
+   13,
+   19,
+   11,
+   7,
+   16,
+   14,
+   23,
+   6,
+   25,
+   0,
+   2,
+   10,
+   17,
+   18,
+   4,
+   9,
+   22,
+   21,
+   24,
+   5,
+   8,
+   1,
+   27,
+   15
+  ],
+  [
+   18,
+   4,
+   27,
+   16,
+   8,
+   23,
+   13,
+   5,
+   14,
+   15,
+   26,
+   6,
+   17,
+   12,
+   24,
+   3,
+   9,
+   22,
+   10,
+   2,
+   21,
+   7,
+   11,
+   19,
+   1,
+   0,
+   20,
+   25
+  ],
+  [
+   24,
+   25,
+   19,
+   12,
+   3,
+   7,
+   22,
+   13,
+   21,
+   18,
+   26,
+   5,
+   8,
+   20,
+   14,
+   27,
+   10,
+   11,
+   9,
+   15,
+   16,
+   0,
+   23,
+   1,
+   17,
+   2,
+   6,
+   4
+  ],
+  [
+   18,
+   27,
+   5,
+   17,
+   22,
+   26,
+   7,
+   1,
+   16,
+   14,
+   4,
+   3,
+   23,
+   24,
+   12,
+   13,
+   9,
+   20,
+   10,
+   8,
+   2,
+   21,
+   25,
+   0,
+   11,
+   15,
+   6,
+   19
+  ],
+  [
+   18,
+   15,
+   14,
+   3,
+   13,
+   12,
+   22,
+   16,
+   5,
+   23,
+   6,
+   20,
+   27,
+   26,
+   10,
+   17,
+   8,
+   24,
+   21,
+   25,
+   2,
+   11,
+   19,
+   4,
+   1,
+   7,
+   9,
+   0
+  ],
+  [
+   0,
+   27,
+   22,
+   5,
+   13,
+   20,
+   16,
+   6,
+   1,
+   18,
+   21,
+   12,
+   9,
+   26,
+   15,
+   24,
+   17,
+   4,
+   25,
+   11,
+   3,
+   2,
+   19,
+   7,
+   10,
+   14,
+   23,
+   8
+  ],
+  [
+   12,
+   22,
+   15,
+   24,
+   3,
+   1,
+   23,
+   7,
+   4,
+   2,
+   13,
+   8,
+   20,
+   14,
+   19,
+   25,
+   9,
+   6,
+   17,
+   27,
+   26,
+   11,
+   0,
+   10,
+   16,
+   5,
+   18,
+   21
+  ],
+  [
+   25,
+   17,
+   26,
+   9,
+   4,
+   12,
+   3,
+   21,
+   8,
+   16,
+   6,
+   13,
+   20,
+   7,
+   22,
+   27,
+   15,
+   18,
+   5,
+   11,
+   2,
+   24,
+   23,
+   19,
+   1,
+   10,
+   0,
+   14
+  ],
+  [
+   4,
+   1,
+   24,
+   21,
+   2,
+   8,
+   10,
+   15,
+   14,
+   22,
+   27,
+   13,
+   3,
+   20,
+   25,
+   16,
+   26,
+   23,
+   18,
+   11,
+   17,
+   19,
+   9,
+   6,
+   7,
+   12,
+   5,
+   0
+  ],
+  [
+   7,
+   26,
+   2,
+   13,
+   25,
+   12,
+   16,
+   22,
+   23,
+   18,
+   3,
+   11,
+   6,
+   8,
+   21,
+   20,
+   24,
+   10,
+   27,
+   4,
+   9,
+   1,
+   5,
+   17,
+   14,
+   19,
+   15,
+   0
+  ],
+  [
+   14,
+   10,
+   26,
+   4,
+   19,
+   20,
+   5,
+   2,
+   12,
+   22,
+   13,
+   3,
+   1,
+   23,
+   25,
+   21,
+   27,
+   0,
+   11,
+   24,
+   16,
+   17,
+   8,
+   7,
+   6,
+   18,
+   9,
+   15
+  ],
+  [
+   24,
+   11,
+   0,
+   2,
+   13,
+   15,
+   20,
+   25,
+   14,
+   21,
+   3,
+   4,
+   16,
+   23,
+   7,
+   9,
+   10,
+   1,
+   18,
+   27,
+   26,
+   22,
+   5,
+   8,
+   19,
+   17,
+   12,
+   6
+  ],
+  [
+   12,
+   7,
+   27,
+   22,
+   24,
+   21,
+   9,
+   23,
+   20,
+   19,
+   1,
+   3,
+   2,
+   17,
+   25,
+   0,
+   5,
+   18,
+   16,
+   15,
+   11,
+   14,
+   4,
+   6,
+   13,
+   10,
+   8,
+   26
+  ],
+  [
+   0,
+   22,
+   7,
+   4,
+   18,
+   12,
+   16,
+   2,
+   11,
+   9,
+   23,
+   20,
+   13,
+   17,
+   21,
+   24,
+   1,
+   8,
+   27,
+   26,
+   5,
+   19,
+   14,
+   15,
+   25,
+   3,
+   6,
+   10
+  ],
+  [
+   5,
+   14,
+   27,
+   17,
+   26,
+   9,
+   25,
+   10,
+   21,
+   4,
+   20,
+   0,
+   24,
+   6,
+   1,
+   19,
+   23,
+   18,
+   12,
+   8,
+   13,
+   11,
+   15,
+   16,
+   3,
+   2,
+   7,
+   22
+  ],
+  [
+   22,
+   18,
+   0,
+   9,
+   17,
+   7,
+   6,
+   16,
+   13,
+   12,
+   11,
+   14,
+   5,
+   10,
+   26,
+   25,
+   4,
+   15,
+   24,
+   21,
+   2,
+   8,
+   23,
+   1,
+   3,
+   27,
+   20,
+   19
+  ],
+  [
+   12,
+   2,
+   11,
+   27,
+   9,
+   17,
+   26,
+   8,
+   7,
+   19,
+   10,
+   4,
+   3,
+   18,
+   25,
+   16,
+   24,
+   1,
+   5,
+   23,
+   6,
+   21,
+   0,
+   15,
+   22,
+   20,
+   13,
+   14
+  ],
+  [
+   16,
+   17,
+   26,
+   2,
+   12,
+   22,
+   21,
+   6,
+   5,
+   15,
+   14,
+   24,
+   25,
+   27,
+   20,
+   1,
+   10,
+   4,
+   0,
+   13,
+   18,
+   9,
+   8,
+   11,
+   23,
+   19,
+   3,
+   7
+  ]
+ ],
+ "glomeruli": [
+  "D",
+  "DA2",
+  "DC1",
+  "DC2",
+  "DC3",
+  "DL1",
+  "DL5",
+  "DM1",
+  "DM2",
+  "DM3",
+  "DM4",
+  "DM5",
+  "DM6",
+  "DP1m",
+  "VA2",
+  "VA3",
+  "VA5",
+  "VA6",
+  "VA7l",
+  "VA7m",
+  "VC1",
+  "VC2",
+  "VL2a",
+  "VL2p",
+  "VM2",
+  "VM3",
+  "VM7d",
+  "VM7v"
+ ],
+ "compute": {
+  "stage_build_s": 135,
+  "stage_peak_rss_gb": 21.6,
+  "port_run_s": 0.43,
+  "identity_cell_s": 113,
+  "step1_port_runs_per_cell": 800,
+  "step1_processes": "one process a cell (--cell), at most 4 at once on hal while about 30 GB must stay available"
+ },
+ "outcomes": {
+  "z": "An identity fails.",
+  "d": "The glomerulus part does not return in the flies.",
+  "c": "No cell with the dendrites' profile passes.",
+  "b": "A cell passes and its profile does not add beyond its deals.",
+  "a": "A cell passes and its profile adds.",
+  "e": "Beside: how much of the dendrites' glomerulus part the ORN terminals show, and whether their profile does as well as the dendrites' own."
+ },
+ "outcome_order": [
+  "z",
+  "d",
+  "c",
+  "b",
+  "a"
+ ],
+ "outcomes_beside": [
+  "e"
+ ],
+ "chances": {
+  "z": "1 in 20",
+  "d": "1 in 10",
+  "c": "7 in 10",
+  "b": "1 in 20",
+  "a": "1 in 10",
+  "a_fitted": "1 in 15"
+ },
+ "chances_more": {
+  "returns": "9 in 10 that the glomerulus part returns in the flies",
+  "pass": "1 in 10 that a cell passes with its profile, 1 in 15 at the fitted antennal lobe",
+  "megamat": "1 in 60 that megamat's stage error at the flies' pulses would then fall beyond 0.063 in a later read; none at the half-second pulse"
+ },
+ "closes": {
+  "d_or_c": "No term on the model's PN stage makes the dendrites' fall, with one size or with sizes per glomerulus. The fall stays given as levels only, and nothing follows here.",
+  "b": "Unequal sizes help whichever glomeruli take them. Stated, and nothing follows.",
+  "a_fitted": "One question goes to Tom and Yang, whether the olfsysm option of E205's gated step may be coded with a size per glomerulus. Megamat at the flies' pulses is then a new proposal in the form of E205's steps 2 and 3.",
+  "a_3141": "Stated as it stands.",
+  "either": "Nothing is chosen for the half-second reading."
+ },
+ "seeds": {
+  "deals": 20600,
+  "share_null": 20601,
+  "resamples": 20602,
+  "plants": 20603,
+  "cell_deals": 20604
+ },
+ "step0": {
+  "letter": {
+   "letter": null,
+   "step1": true,
+   "text": "the glomerulus part returns in all four ways; step 1 runs under a final lock"
+  },
+  "stages": {
+   "pn_dendrite": {
+    "n_pairs": 1075,
+    "n_flies": 7,
+    "fly_halves": {
+     "fit": [
+      "2023-06-24/1",
+      "2023-07-19/1",
+      "2023-07-19/2"
+     ],
+     "held": [
+      "2023-06-22/2",
+      "2023-06-23/1",
+      "2023-07-28/1",
+      "2023-07-28/2"
+     ]
+    },
+    "share": 0.13364765640495666,
+    "share_null": {
+     "n": 2000,
+     "median": 0.048298834878197444,
+     "p95": 0.07132509181761901,
+     "n_at_or_over": 0
+    },
+    "returns": true,
+    "n_returned": 4,
+    "ways": {
+     "fit_to_held": {
+      "n_train": 484,
+      "n_test": 591,
+      "a": 0.8574245811337287,
+      "b": 0.7516117089469919,
+      "rms_rule": 2.6784098854832936,
+      "rms_profile": 2.603788552506064,
+      "lower_pct": 2.7860311217364377,
+      "deals_p5": 2.683002190244766,
+      "n_deals_as_low": 0,
+      "returns": true
+     },
+     "held_to_fit": {
+      "n_train": 591,
+      "n_test": 484,
+      "a": 0.8300010853933568,
+      "b": 0.7216855518598372,
+      "rms_rule": 2.083254015515955,
+      "rms_profile": 2.0461326743944337,
+      "lower_pct": 1.7818922150176415,
+      "deals_p5": 2.12397477162995,
+      "n_deals_as_low": 2,
+      "returns": true
+     },
+     "A_to_B": {
+      "n_train": 515,
+      "n_test": 560,
+      "a": 0.8230397791182451,
+      "b": 0.861601350545012,
+      "rms_rule": 2.314911601936765,
+      "rms_profile": 2.233871711669023,
+      "lower_pct": 3.5007768849549166,
+      "deals_p5": 2.337396557757632,
+      "n_deals_as_low": 0,
+      "returns": true
+     },
+     "B_to_A": {
+      "n_train": 560,
+      "n_test": 515,
+      "a": 0.8711889544665857,
+      "b": 0.6248071763257678,
+      "rms_rule": 2.654003287894533,
+      "rms_profile": 2.5558023937513625,
+      "lower_pct": 3.700104464492768,
+      "deals_p5": 2.666721810561521,
+      "n_deals_as_low": 1,
+      "returns": true
+     }
+    },
+    "beside": {
+     "fit_A_to_held_B": {
+      "rms_rule": 2.583364051385152,
+      "rms_profile": 2.494578904237046,
+      "lower_pct": 3.4368035391876455,
+      "n_deals_as_low": 3,
+      "returns": true
+     },
+     "fit_B_to_held_A": {
+      "rms_rule": 2.816391433936802,
+      "rms_profile": 2.8261538595748013,
+      "lower_pct": -0.3466288641686872,
+      "n_deals_as_low": 345,
+      "returns": false
+     },
+     "held_A_to_fit_B": {
+      "rms_rule": 1.8384816705443914,
+      "rms_profile": 1.9297588233127476,
+      "lower_pct": -4.964811682964902,
+      "n_deals_as_low": 630,
+      "returns": false
+     },
+     "held_B_to_fit_A": {
+      "rms_rule": 2.376245583652129,
+      "rms_profile": 2.256655878204099,
+      "lower_pct": 5.032716579076327,
+      "n_deals_as_low": 1,
+      "returns": true
+     }
+    },
+    "split_rho": {
+     "median": 0.7333333333333333,
+     "min": 0.6015325670498084,
+     "max": 0.8637110016420362,
+     "n_splits": 35,
+     "rule": "line"
+    },
+    "few_pairs_fit": 6,
+    "few_responders_fit": 9,
+    "fall_more": [
+     "DM4",
+     "DM3",
+     "VA2",
+     "DM1",
+     "VC2",
+     "DL1"
+    ],
+    "fall_less": [
+     "VM7d",
+     "VA6",
+     "DM2",
+     "D",
+     "VM2"
+    ],
+    "rules": {
+     "line": {
+      "share": 0.13364765640495666,
+      "n_returned": 4
+     },
+     "cubic": {
+      "share": 0.13976797440793717,
+      "n_returned": 4
+     },
+     "time": {
+      "share": 0.13293981894794832,
+      "n_returned": 4
+     }
+    }
+   },
+   "orn": {
+    "n_pairs": 1645,
+    "n_flies": 8,
+    "fly_halves": {
+     "fit": [
+      "2023-04-26/2",
+      "2023-04-26/3",
+      "2023-05-08/3",
+      "2023-05-10/1"
+     ],
+     "held": [
+      "2023-04-22/2",
+      "2023-04-22/3",
+      "2023-05-09/1",
+      "2023-06-22/1"
+     ]
+    },
+    "share": 0.19486818381059207,
+    "share_null": {
+     "n": 2000,
+     "median": 0.048281613979905505,
+     "p95": 0.06992468867384405,
+     "n_at_or_over": 0
+    },
+    "returns": true,
+    "n_returned": 4,
+    "ways": {
+     "fit_to_held": {
+      "n_train": 896,
+      "n_test": 749,
+      "a": 0.9998096298740973,
+      "b": 0.017068586324821434,
+      "rms_rule": 2.328419732910217,
+      "rms_profile": 2.19520146383685,
+      "lower_pct": 5.721402683134872,
+      "deals_p5": 2.422322901406461,
+      "n_deals_as_low": 0,
+      "returns": true
+     },
+     "held_to_fit": {
+      "n_train": 749,
+      "n_test": 896,
+      "a": 1.0114093661385402,
+      "b": 0.36469509133878286,
+      "rms_rule": 2.782262188283762,
+      "rms_profile": 2.5771011897801794,
+      "lower_pct": 7.373891625581709,
+      "deals_p5": 2.784342911428082,
+      "n_deals_as_low": 0,
+      "returns": true
+     },
+     "A_to_B": {
+      "n_train": 756,
+      "n_test": 889,
+      "a": 1.0046324899386845,
+      "b": 0.23616421603835455,
+      "rms_rule": 2.556197932562266,
+      "rms_profile": 2.352842745412545,
+      "lower_pct": 7.955377185751939,
+      "deals_p5": 2.579804698859089,
+      "n_deals_as_low": 0,
+      "returns": true
+     },
+     "B_to_A": {
+      "n_train": 889,
+      "n_test": 756,
+      "a": 1.008426400755982,
+      "b": 0.15491568860724525,
+      "rms_rule": 2.6008122500100197,
+      "rms_profile": 2.4241745555244214,
+      "lower_pct": 6.791635747060089,
+      "deals_p5": 2.6546190180396625,
+      "n_deals_as_low": 0,
+      "returns": true
+     }
+    },
+    "beside": {
+     "fit_A_to_held_B": {
+      "rms_rule": 2.1697533029252303,
+      "rms_profile": 1.9970646378608987,
+      "lower_pct": 7.958907809082036,
+      "n_deals_as_low": 0,
+      "returns": true
+     },
+     "fit_B_to_held_A": {
+      "rms_rule": 2.495618203539068,
+      "rms_profile": 2.450036745931497,
+      "lower_pct": 1.8264595739417036,
+      "n_deals_as_low": 10,
+      "returns": true
+     },
+     "held_A_to_fit_B": {
+      "rms_rule": 2.8466921540265013,
+      "rms_profile": 2.7385927113604027,
+      "lower_pct": 3.797370309718859,
+      "n_deals_as_low": 5,
+      "returns": true
+     },
+     "held_B_to_fit_A": {
+      "rms_rule": 2.7119676207570955,
+      "rms_profile": 2.5076687572540917,
+      "lower_pct": 7.533233875630494,
+      "n_deals_as_low": 0,
+      "returns": true
+     }
+    },
+    "split_rho": {
+     "median": 0.8024083196496989,
+     "min": 0.5829228243021346,
+     "max": 0.9020251778872469,
+     "n_splits": 70,
+     "rule": "line"
+    },
+    "few_pairs_fit": 0,
+    "few_responders_fit": 0,
+    "fall_more": [
+     "VA2",
+     "DM4",
+     "DL1",
+     "DM1",
+     "VC1",
+     "VA7m"
+    ],
+    "fall_less": [
+     "VL2p",
+     "VM2",
+     "VL2a",
+     "VA6",
+     "DP1m"
+    ],
+    "rules": {
+     "line": {
+      "share": 0.19486818381059207,
+      "n_returned": 4
+     },
+     "cubic": {
+      "share": 0.1982976441621696,
+      "n_returned": 4
+     },
+     "time": {
+      "share": 0.20783254949581775,
+      "n_returned": 4
+     }
+    }
+   }
+  },
+  "agreement": {
+   "rule": "line",
+   "n_glomeruli": 28,
+   "r": 0.6311313348335656,
+   "rho": 0.5593869731800766,
+   "r_profiles": 0.6184748024066209,
+   "resamples": {
+    "n": 1000,
+    "median": 0.5781320398162109,
+    "lo": 0.3042981075303003,
+    "hi": 0.7777578477115801,
+    "ci": [
+     2.5,
+     97.5
+    ]
+   },
+   "slope": 0.5898514227347782,
+   "variance_share": 0.3983267618087982
+  },
+  "controls": {
+   "sample_times": {
+    "pn_dendrite": {
+     "r_residual_t_early": 0.09390815847537516,
+     "t_early_median": 0.9041613962963263,
+     "t_early_p5": 0.5420188802777778,
+     "t_early_p95": 1.2165786090278459
+    },
+    "orn": {
+     "r_residual_t_early": -0.11897416277098465,
+     "t_early_median": 0.9075543697916828,
+     "t_early_p5": 0.5556256765278249,
+     "t_early_p95": 1.1970538979166652
+    },
+    "t_early_between_stages_r": -0.7738236571639313,
+    "share": {
+     "pn_dendrite": 0.13293981894794832,
+     "orn": 0.20783254949581775
+    },
+    "n_returned": {
+     "pn_dendrite": 4,
+     "orn": 4
+    },
+    "agreement_r": 0.6217650773516196
+   },
+   "curved": {
+    "share": {
+     "pn_dendrite": 0.13976797440793717,
+     "orn": 0.1982976441621696
+    },
+    "n_returned": {
+     "pn_dendrite": 4,
+     "orn": 4
+    },
+    "split_rho": {
+     "pn_dendrite": {
+      "median": 0.7274220032840722,
+      "min": 0.5726495726495726,
+      "max": 0.836343732895457,
+      "n_splits": 35,
+      "rule": "cubic"
+     },
+     "orn": {
+      "median": 0.8139025725232621,
+      "min": 0.6447728516694033,
+      "max": 0.9053092501368364,
+      "n_splits": 70,
+      "rule": "cubic"
+     }
+    }
+   },
+   "planted": {
+    "n_plants": 200,
+    "scales": {
+     "found": 1.0,
+     "beyond_null": 0.7991312069416064
+    },
+    "size_sd": 1.0389927763378042,
+    "size_rms_by_pair": 0.8836282435923671,
+    "share_found": 0.13364765640495666,
+    "by_plant": {
+     "nothing": {
+      "scale": 0.0,
+      "share_median": 0.024125191851019415,
+      "returned_share": {
+       "fit_to_held": 0.035,
+       "held_to_fit": 0.02,
+       "A_to_B": 0.02,
+       "B_to_A": 0.01
+      },
+      "lower_pct_median": {
+       "fit_to_held": -0.8818662827706489,
+       "held_to_fit": -2.034158750995349,
+       "A_to_B": -1.3576998032638026,
+       "B_to_A": -1.4185288843120758
+      },
+      "all_four_share": 0.0
+     },
+     "found": {
+      "scale": 1.0,
+      "share_median": 0.17155893811392164,
+      "returned_share": {
+       "fit_to_held": 1.0,
+       "held_to_fit": 0.995,
+       "A_to_B": 1.0,
+       "B_to_A": 1.0
+      },
+      "lower_pct_median": {
+       "fit_to_held": 5.104848244405074,
+       "held_to_fit": 7.9224007403981815,
+       "A_to_B": 5.804740922578125,
+       "B_to_A": 6.22366013029129
+      },
+      "all_four_share": 0.995
+     },
+     "beyond_null": {
+      "scale": 0.7991312069416064,
+      "share_median": 0.12317239685703898,
+      "returned_share": {
+       "fit_to_held": 1.0,
+       "held_to_fit": 0.98,
+       "A_to_B": 0.985,
+       "B_to_A": 0.995
+      },
+      "lower_pct_median": {
+       "fit_to_held": 3.131475090676873,
+       "held_to_fit": 4.5864483803269,
+       "A_to_B": 3.3475183728399367,
+       "B_to_A": 3.7223189805289127
+      },
+      "all_four_share": 0.96
+     }
+    },
+    "all_four_share": 0.995,
+    "false_all_four_share": 0.0
+   }
+  },
+  "identities": {
+   "reader": {
+    "holds": true,
+    "n_values": 201,
+    "n_unequal": 0,
+    "max_abs_diff": 0.0,
+    "tol": 0.0,
+    "pairs": 1075,
+    "pairs_e205": 1075,
+    "window_tables_sha256": "5f530435c480701067be13ed657c78723da6aa493ddafcaaf848f331e522f6b3",
+    "kept_fit": 0.8112944901607181,
+    "index_fit": 1.5703353546895942
+   },
+   "cell": {
+    "cell": "fitted_rise_tau1",
+    "holds": true,
+    "s": 7.8125,
+    "s_ways": {
+     "A_to_B": 4.28955078125,
+     "B_to_A": 11.875
+    },
+    "n_values": 85,
+    "n_unequal": 0,
+    "max_abs_diff": 0.0,
+    "by_part": {
+     "held": {
+      "n": 20,
+      "n_unequal": 0
+     },
+     "A_to_B": {
+      "n": 20,
+      "n_unequal": 0
+     },
+     "B_to_A": {
+      "n": 20,
+      "n_unequal": 0
+     },
+     "cell": {
+      "n": 25,
+      "n_unequal": 0
+     }
+    },
+    "traces": {
+     "traces_equal": true,
+     "max_abs_diff": 0.0
+    },
+    "tol": 0.0,
+    "e205_record": {
+     "host": "viki",
+     "time": "2026-12-22 20:10",
+     "queue_commit": "9ac73bc7b998d3a4de47084522b3de894bad442e"
+    }
+   },
+   "holds": true
+  },
+  "quoted_checks": [
+   {
+    "what": "pn_dendrite: read pairs and flies on the 28",
+    "quoted": [
+     1075.0,
+     7.0
+    ],
+    "found": [
+     1075.0,
+     7.0
+    ],
+    "decimals": 0,
+    "match": true,
+    "compared": "to the decimals printed"
+   },
+   {
+    "what": "pn_dendrite: the glomerulus share of the residual (line)",
+    "quoted": [
+     0.134
+    ],
+    "found": [
+     0.13364765640495666
+    ],
+    "decimals": 3,
+    "match": true,
+    "compared": "to the decimals printed"
+   },
+   {
+    "what": "pn_dendrite: the share with labels permuted within fly, median / 95th percentile",
+    "quoted": [
+     0.048,
+     0.07
+    ],
+    "found": [
+     0.048298834878197444,
+     0.07132509181761901
+    ],
+    "decimals": 3,
+    "match": null,
+    "compared": "other seeds: as found"
+   },
+   {
+    "what": "pn_dendrite: split-half rho, median (min to max)",
+    "quoted": [
+     0.73,
+     0.6,
+     0.86
+    ],
+    "found": [
+     0.7333333333333333,
+     0.6015325670498084,
+     0.8637110016420362
+    ],
+    "decimals": 2,
+    "match": true,
+    "compared": "to the decimals printed"
+   },
+   {
+    "what": "pn_dendrite: the share with sample-time terms",
+    "quoted": [
+     0.133
+    ],
+    "found": [
+     0.13293981894794832
+    ],
+    "decimals": 3,
+    "match": true,
+    "compared": "to the decimals printed"
+   },
+   {
+    "what": "orn: read pairs and flies on the 28",
+    "quoted": [
+     1645.0,
+     8.0
+    ],
+    "found": [
+     1645.0,
+     8.0
+    ],
+    "decimals": 0,
+    "match": true,
+    "compared": "to the decimals printed"
+   },
+   {
+    "what": "orn: the glomerulus share of the residual (line)",
+    "quoted": [
+     0.195
+    ],
+    "found": [
+     0.19486818381059207
+    ],
+    "decimals": 3,
+    "match": true,
+    "compared": "to the decimals printed"
+   },
+   {
+    "what": "orn: the share with labels permuted within fly, median / 95th percentile",
+    "quoted": [
+     0.048,
+     0.071
+    ],
+    "found": [
+     0.048281613979905505,
+     0.06992468867384405
+    ],
+    "decimals": 3,
+    "match": null,
+    "compared": "other seeds: as found"
+   },
+   {
+    "what": "orn: split-half rho, median (min to max)",
+    "quoted": [
+     0.8,
+     0.58,
+     0.9
+    ],
+    "found": [
+     0.8024083196496989,
+     0.5829228243021346,
+     0.9020251778872469
+    ],
+    "decimals": 2,
+    "match": true,
+    "compared": "to the decimals printed"
+   },
+   {
+    "what": "orn: the share with sample-time terms",
+    "quoted": [
+     0.208
+    ],
+    "found": [
+     0.20783254949581775
+    ],
+    "decimals": 3,
+    "match": true,
+    "compared": "to the decimals printed"
+   },
+   {
+    "what": "dendrites, fit_to_held: RMS error, line alone / with the profile",
+    "quoted": [
+     2.678,
+     2.604
+    ],
+    "found": [
+     2.6784098854832936,
+     2.603788552506064
+    ],
+    "decimals": 3,
+    "match": true,
+    "compared": "to the decimals printed"
+   },
+   {
+    "what": "dendrites, fit_to_held: deals of 2,000 as low",
+    "quoted": [
+     0.0
+    ],
+    "found": [
+     0.0
+    ],
+    "decimals": 0,
+    "match": null,
+    "compared": "other seeds: as found"
+   },
+   {
+    "what": "dendrites, held_to_fit: RMS error, line alone / with the profile",
+    "quoted": [
+     2.083,
+     2.046
+    ],
+    "found": [
+     2.083254015515955,
+     2.0461326743944337
+    ],
+    "decimals": 3,
+    "match": true,
+    "compared": "to the decimals printed"
+   },
+   {
+    "what": "dendrites, held_to_fit: deals of 2,000 as low",
+    "quoted": [
+     3.0
+    ],
+    "found": [
+     2.0
+    ],
+    "decimals": 0,
+    "match": null,
+    "compared": "other seeds: as found"
+   },
+   {
+    "what": "dendrites, A_to_B: RMS error, line alone / with the profile",
+    "quoted": [
+     2.315,
+     2.234
+    ],
+    "found": [
+     2.314911601936765,
+     2.233871711669023
+    ],
+    "decimals": 3,
+    "match": true,
+    "compared": "to the decimals printed"
+   },
+   {
+    "what": "dendrites, A_to_B: deals of 2,000 as low",
+    "quoted": [
+     0.0
+    ],
+    "found": [
+     0.0
+    ],
+    "decimals": 0,
+    "match": null,
+    "compared": "other seeds: as found"
+   },
+   {
+    "what": "dendrites, B_to_A: RMS error, line alone / with the profile",
+    "quoted": [
+     2.654,
+     2.556
+    ],
+    "found": [
+     2.654003287894533,
+     2.5558023937513625
+    ],
+    "decimals": 3,
+    "match": true,
+    "compared": "to the decimals printed"
+   },
+   {
+    "what": "dendrites, B_to_A: deals of 2,000 as low",
+    "quoted": [
+     0.0
+    ],
+    "found": [
+     1.0
+    ],
+    "decimals": 0,
+    "match": null,
+    "compared": "other seeds: as found"
+   },
+   {
+    "what": "dendrites, fit_A_to_held_B (beside): % lower with the profile",
+    "quoted": [
+     3.4
+    ],
+    "found": [
+     3.4368035391876455
+    ],
+    "decimals": 1,
+    "match": true,
+    "compared": "to the decimals printed"
+   },
+   {
+    "what": "dendrites, fit_B_to_held_A (beside): % lower with the profile",
+    "quoted": [
+     -0.3
+    ],
+    "found": [
+     -0.3466288641686872
+    ],
+    "decimals": 1,
+    "match": true,
+    "compared": "to the decimals printed"
+   },
+   {
+    "what": "dendrites, held_A_to_fit_B (beside): % lower with the profile",
+    "quoted": [
+     -5.0
+    ],
+    "found": [
+     -4.964811682964902
+    ],
+    "decimals": 1,
+    "match": true,
+    "compared": "to the decimals printed"
+   },
+   {
+    "what": "dendrites, held_B_to_fit_A (beside): % lower with the profile",
+    "quoted": [
+     5.0
+    ],
+    "found": [
+     5.032716579076327
+    ],
+    "decimals": 1,
+    "match": true,
+    "compared": "to the decimals printed"
+   },
+   {
+    "what": "between the stages: r on the glomeruli's mean residuals",
+    "quoted": [
+     0.63
+    ],
+    "found": [
+     0.6311313348335656
+    ],
+    "decimals": 2,
+    "match": true,
+    "compared": "to the decimals printed"
+   },
+   {
+    "what": "between the stages: r over 1,000 resamples, 2.5th to 97.5th percentile",
+    "quoted": [
+     0.31,
+     0.78
+    ],
+    "found": [
+     0.3042981075303003,
+     0.7777578477115801
+    ],
+    "decimals": 2,
+    "match": null,
+    "compared": "other seeds: as found"
+   },
+   {
+    "what": "the terminals' share of the variance of the dendrites' glomerulus means",
+    "quoted": [
+     0.4
+    ],
+    "found": [
+     0.3983267618087982
+    ],
+    "decimals": 2,
+    "match": true,
+    "compared": "to the decimals printed"
+   },
+   {
+    "what": "the glomeruli's mean early sample times between the stages: r",
+    "quoted": [
+     -0.77
+    ],
+    "found": [
+     -0.7738236571639313
+    ],
+    "decimals": 2,
+    "match": true,
+    "compared": "to the decimals printed"
+   },
+   {
+    "what": "fit half: glomeruli with fewer than 10 read pairs / fewer than 5 early responders",
+    "quoted": [
+     6.0,
+     9.0
+    ],
+    "found": [
+     6.0,
+     9.0
+    ],
+    "decimals": 0,
+    "match": true,
+    "compared": "to the decimals printed"
+   },
+   {
+    "what": "fall more than the rule / less (the six and five most extreme mean residuals)",
+    "quoted": [
+     [
+      "DM4",
+      "DM3",
+      "VA2",
+      "DM1",
+      "VC2",
+      "DL1"
+     ],
+     [
+      "VM7d",
+      "VA6",
+      "DM2",
+      "D",
+      "VM2"
+     ]
+    ],
+    "found": [
+     [
+      "DM4",
+      "DM3",
+      "VA2",
+      "DM1",
+      "VC2",
+      "DL1"
+     ],
+     [
+      "VM7d",
+      "VA6",
+      "DM2",
+      "D",
+      "VM2"
+     ]
+    ],
+    "match": true,
+    "compared": "as sets"
+   }
+  ],
+  "e_beside": {
+   "share_dendrites": 0.13364765640495666,
+   "share_terminals": 0.19486818381059207,
+   "terminals_return": true,
+   "terminals_n_returned": 4,
+   "agreement_r": 0.6311313348335656,
+   "variance_share": 0.3983267618087982
+  },
+  "commits": {
+   "queue_commit": "67e9c14e227a18ffb4ae05e6a4860c879a346e0e",
+   "queue_dirty": false
+  },
+  "time": "2026-12-22 22:34",
+  "host": "hal"
+ },
+ "step0_file": {
+  "path": "/local/tensor/Tom/claude_kc_remapping/results/E206_fall_by_glomerulus/step0.json",
+  "sha256": "e44cf892d5ee9fa6c0baf32687d2bdeb83000ae3d5ed396cedc5f9848a8f89cf"
+ },
+ "open_points": [
+  {
+   "id": "beta_rule",
+   "point": "'beta is one number, solved on the training pairs by a rule in the lock'",
+   "draft": "a",
+   "constants": "BETA_RULE, solve_beta, BETA_GRID_N, BETA_RTOL",
+   "options": [
+    {
+     "option": "a: the beta in its bounds of least RMS error of the model's change from early to late on the training pairs (the fit half's flies, every odor; each odor way: the fit half's flies on the sizing half's odors), read as the dendrites were (CHANGE_READ); a grid of 21 values over the bounds, then golden section to 1e-3 of their width; ties to the smallest |beta|",
+     "means": "the measure 'the profile adds' reads, on the training pairs only; about 31 port runs a solve, about 800 a cell (0.43 s each on hal)"
+    },
+    {
+     "option": "b: the same on the model's late values instead of its change",
+     "means": "the late values carry the curve's level as well as the fall"
+    },
+    {
+     "option": "c: beta by least squares of the model's glomerulus mean residuals (its late on its early, the common rule) on the flies' profile, linearised at beta 0 (one finite difference)",
+     "means": "two port runs a solve; assumes the model responds linearly in beta"
+    },
+    {
+     "option": "d: beta to the fit half's responders kept by glomerulus",
+     "means": "a count, a step function of beta"
+    }
+   ],
+   "recommendation": "a"
+  },
+  {
+   "id": "beta_bounds",
+   "point": "beta's bounds (the entry names none; 'not under 0' clips each size)",
+   "draft": "a",
+   "constants": "BETA_BOUND, beta_bounds",
+   "options": [
+    {
+     "option": "a: [-B, B], B = 2 s / max |profile| over the 28 (no size moves by more than 2 s); a beta at a bound is recorded 'at the bound' and stands",
+     "means": "both signs; the expected sign is negative (larger sizes where the dendrites fall more than the rule)"
+    },
+    {
+     "option": "b: [-B, 0] only, the sign fixed in advance",
+     "means": "excludes a profile read the wrong way round"
+    },
+    {
+     "option": "c: B = 1 s / max |profile|",
+     "means": "narrower: no glomerulus above 2 s or clipped beyond 0"
+    }
+   ],
+   "recommendation": "a",
+   "step0": {
+    "max_abs_profile_fit": 1.7173820255154022
+   }
+  },
+  {
+   "id": "s_fixed",
+   "point": "'s is E205's size, solved to the fit half's responders kept'",
+   "draft": "a",
+   "constants": "cell_sizes",
+   "options": [
+    {
+     "option": "a: s fixed at E205's saved size of the cell (all odors; each odor way its own saved size), beta alone solved; the fit half's responders kept at the solved beta recorded beside",
+     "means": "the entry's words; the kept may move off E205's target with beta"
+    },
+    {
+     "option": "b: s re-solved to the fit half's responders kept at each beta (E205's solve_single)",
+     "means": "two numbers solved jointly; about ten times the port runs"
+    }
+   ],
+   "recommendation": "a"
+  },
+  {
+   "id": "change_read",
+   "point": "'the model's change from early to late, read as the dendrites were'",
+   "draft": "a",
+   "constants": "CHANGE_READ, change_error",
+   "options": [
+    {
+     "option": "a: E205's noise-free samples (model_samples: each read pair's early and late read times, the curve set on the cell's own lab window), late less early, against the flies' trial means, RMS over the pairs pooled",
+     "means": "the flies' values already carry their noise; adding the model's would add a near-constant to every error"
+    },
+    {
+     "option": "b: the median over E205's eight noise draws of the same RMS",
+     "means": "the reading the kept and index take; noisier in beta"
+    }
+   ],
+   "recommendation": "a"
+  },
+  {
+   "id": "min_pairs",
+   "point": "the minimum read pairs or early responders for a glomerulus to enter the profile",
+   "draft": "a",
+   "constants": "SHRINK_K",
+   "options": [
+    {
+     "option": "a: none: every glomerulus with a training pair enters, shrunk by n / (n + 5); none takes 0 (the entry's)",
+     "means": "thin glomeruli are shrunk, not dropped"
+    },
+    {
+     "option": "b: at least 5 training pairs, else 0",
+     "means": "drops the thinnest glomeruli"
+    },
+    {
+     "option": "c: at least 5 early responders (above 2) among the training pairs, else 0",
+     "means": "drops glomeruli that rarely respond on the fit half"
+    }
+   ],
+   "recommendation": "a",
+   "step0_keys": [
+    "few_pairs_fit",
+    "few_responders_fit"
+   ],
+   "step0": {
+    "few_pairs_fit": 6,
+    "few_responders_fit": 9
+   }
+  },
+  {
+   "id": "odor_halves",
+   "point": "whether the odor halves are E205's",
+   "draft": "a",
+   "constants": "E205's odor_halves",
+   "options": [
+    {
+     "option": "a: E205's halves (kcq.population_fit.split_halves(17, 1, 0); A: 2h, pa, 2-but, eb, ep, t2h, 1-6ol, ms), for step 0's ways and step 1's odor ways",
+     "means": "the same halves as E205's targets and its odor test"
+    },
+    {
+     "option": "b: new halves drawn for E206",
+     "means": "breaks the tie to E205's targets on each half"
+    }
+   ],
+   "recommendation": "a"
+  },
+  {
+   "id": "fly_halves",
+   "point": "the flies' halves of each stage",
+   "draft": "a",
+   "constants": "E196's stage_halves",
+   "options": [
+    {
+     "option": "a: E196's (E136's split_halves(n, 1, 0)) at each stage: the dendrites' fit half 2023-06-24/1, 2023-07-19/1, 2023-07-19/2 (E205's), the ORN terminals' their own",
+     "means": "one rule for both stages"
+    },
+    {
+     "option": "b: the terminals' four ways on every pair of all eight flies, the flies' ways skipped",
+     "means": "the terminals have no fit half of record"
+    }
+   ],
+   "recommendation": "a"
+  },
+  {
+   "id": "deal_form",
+   "point": "'2,000 deals of the profile to other glomeruli'",
+   "draft": "a",
+   "constants": "deals, DEAL_SEED",
+   "options": [
+    {
+     "option": "a: permutations of the 28 (a glomerulus may keep its own value), seeded per stage and way",
+     "means": "the usual permutation null; a deal that fixes every glomerulus has chance 1 / 28!"
+    },
+    {
+     "option": "b: derangements (no glomerulus keeps its own value)",
+     "means": "'to other glomeruli' read strictly"
+    }
+   ],
+   "recommendation": "a"
+  },
+  {
+   "id": "returns_strict",
+   "point": "'under the rule's alone and under the 5th percentile of 2,000 deals'",
+   "draft": "a",
+   "constants": "DEAL_PERCENTILE, returns_way",
+   "options": [
+    {
+     "option": "a: strictly under both; the 5th percentile by numpy's linear interpolation",
+     "means": "as written"
+    },
+    {
+     "option": "b: the share of deals at or under it below 0.05",
+     "means": "a p-value form; nearly the same"
+    }
+   ],
+   "recommendation": "a"
+  },
+  {
+   "id": "share_null",
+   "point": "the share's null (the probe's 'glomeruli permuted')",
+   "draft": "a",
+   "constants": "share_null, N_SHARE_NULL, SHARE_NULL_SEED",
+   "options": [
+    {
+     "option": "a: each fly's glomerulus labels dealt among its own glomeruli, the residuals the line's on every pair, 2,000 seeded (the probe drew 500)",
+     "means": "keeps each fly's pairs per glomerulus"
+    },
+    {
+     "option": "b: labels permuted over all pairs",
+     "means": "mixes flies; a looser null"
+    }
+   ],
+   "recommendation": "a"
+  },
+  {
+   "id": "agreement",
+   "point": "'the between-stage agreement over 1,000 resamples of the flies'",
+   "draft": "a",
+   "constants": "stage_agreement, RESAMPLE_SEED",
+   "options": [
+    {
+     "option": "a: Pearson r over the 28 of each stage's glomerulus mean residuals (unshrunk, each stage's line on all its pairs; the probe's 0.63); its median and 2.5th to 97.5th percentile over 1,000 resamples of the flies with replacement at both stages, each its own line; the terminals' share of the variance of the dendrites' means by a line over the glomeruli",
+     "means": "the shrunk profiles' r beside"
+    },
+    {
+     "option": "b: the same on the shrunk profiles",
+     "means": "the profiles step 1 reads"
+    }
+   ],
+   "recommendation": "a",
+   "step0": {
+    "r": 0.6311313348335656,
+    "r_profiles": 0.6184748024066209,
+    "resamples": {
+     "n": 1000,
+     "median": 0.5781320398162109,
+     "lo": 0.3042981075303003,
+     "hi": 0.7777578477115801,
+     "ci": [
+      2.5,
+      97.5
+     ]
+    },
+    "variance_share": 0.3983267618087982
+   }
+  },
+  {
+   "id": "controls",
+   "point": "what the three controls decide",
+   "draft": "a",
+   "constants": "stage_part, planted_control",
+   "options": [
+    {
+     "option": "a: reported only: (d) rests on the four ways under the line alone; the controls say whether the part is the sampling times, the line's shape, or within reach of the reading",
+     "means": "the stop rules as the entry gives them"
+    },
+    {
+     "option": "b: step 1 runs only if the part also returns in all four ways under the cubic rule and with sample-time terms",
+     "means": "a stricter stop rule"
+    }
+   ],
+   "recommendation": "a",
+   "step0_keys": [
+    "controls"
+   ],
+   "step0": {
+    "cubic": {
+     "n_returned": 4,
+     "share": 0.13976797440793717
+    },
+    "time": {
+     "n_returned": 4,
+     "share": 0.13293981894794832
+    },
+    "planted_all_four": 0.995
+   }
+  },
+  {
+   "id": "time_rule",
+   "point": "'sample-time terms'",
+   "draft": "a",
+   "constants": "RULES 'time', design",
+   "options": [
+    {
+     "option": "a: the line with t, t^2, t^3, t x early and t^2 x early, t the pair's early sample time less its mean over the training pairs (the probe's)",
+     "means": "the early sample on the rise"
+    },
+    {
+     "option": "b: also the late sample time's terms",
+     "means": "more terms, little data for them"
+    }
+   ],
+   "recommendation": "a"
+  },
+  {
+   "id": "curved_rule",
+   "point": "'a curved rule in place of the line'",
+   "draft": "a",
+   "constants": "CUBIC_DEGREE",
+   "options": [
+    {
+     "option": "a: a cubic in early by least squares (the probe's)",
+     "means": ""
+    },
+    {
+     "option": "b: a quadratic",
+     "means": ""
+    },
+    {
+     "option": "c: an isotonic rule",
+     "means": "no extrapolation to the pairs left out"
+    }
+   ],
+   "recommendation": "a"
+  },
+  {
+   "id": "planted",
+   "point": "'a planted profile of the size found'",
+   "draft": "a",
+   "constants": "planted_control, N_PLANTS, PLANT_SEED",
+   "options": [
+    {
+     "option": "a: 200 seeded sets of pairs with the glomerulus part out of them (the line's value at each pair's early value plus a residual dealt within its fly), read with nothing planted and with the found glomerulus means (the line on every pair, unshrunk) dealt to other glomeruli and added, at the size found (scale 1, of record) and at the size beyond the null (scaled to the found share less the null's median, beside); the share that return in each way and in all four",
+     "means": "the reading's false return and its power at the size found"
+    },
+    {
+     "option": "b: one plant",
+     "means": "one bool, no rate"
+    },
+    {
+     "option": "c: the found means taken out of the data in sample and dealt back",
+     "means": "taking the means out in sample makes the halves anti-correlated (with nothing planted every deal beat the profile in a dry run), so it has no honest null"
+    },
+    {
+     "option": "d: a normal profile with the found means' SD",
+     "means": "the size without the found shape"
+    }
+   ],
+   "recommendation": "a",
+   "step0_keys": [
+    "controls.planted"
+   ],
+   "step0": {
+    "scales": {
+     "found": 1.0,
+     "beyond_null": 0.7991312069416064
+    },
+    "all_four_share": 0.995,
+    "false_all_four_share": 0.0,
+    "by_plant": {
+     "nothing": {
+      "all_four_share": 0.0,
+      "returned_share": {
+       "fit_to_held": 0.035,
+       "held_to_fit": 0.02,
+       "A_to_B": 0.02,
+       "B_to_A": 0.01
+      }
+     },
+     "found": {
+      "all_four_share": 0.995,
+      "returned_share": {
+       "fit_to_held": 1.0,
+       "held_to_fit": 0.995,
+       "A_to_B": 1.0,
+       "B_to_A": 1.0
+      }
+     },
+     "beyond_null": {
+      "all_four_share": 0.96,
+      "returned_share": {
+       "fit_to_held": 1.0,
+       "held_to_fit": 0.98,
+       "A_to_B": 0.985,
+       "B_to_A": 0.995
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "exact",
+   "point": "what 'returns exactly' means where floats differ",
+   "draft": "a",
+   "constants": "IDENTITY_TOL",
+   "options": [
+    {
+     "option": "a: bit for bit (0), under numpy's X86_V3 kernels (E205's rule): the reader identity on every value of E205's lock's flies block on the 28 and its 1,075 pairs; the cell identity on the held-out half's eight draws, each odor way's draws, the PN dendrites' error and every wiring's bouton reading, and the traces beside",
+     "means": "E205's identity (i) and step 1 ran on viki under the same kernels"
+    },
+    {
+     "option": "b: within 1e-12 (E205's READER_TOL)",
+     "means": "admits last-bit differences between hosts"
+    }
+   ],
+   "recommendation": "a",
+   "step0_keys": [
+    "identities"
+   ],
+   "step0": {
+    "reader": {
+     "holds": true,
+     "max_abs_diff": 0.0
+    },
+    "cell": {
+     "holds": true,
+     "max_abs_diff": 0.0
+    }
+   }
+  },
+  {
+   "id": "cell_identities",
+   "point": "'each one-size cell returns E205's saved cell exactly'",
+   "draft": "a",
+   "constants": "cell_identity, IDENTITY_CELL",
+   "options": [
+    {
+     "option": "a: step 0 checks one saved cell (fitted_rise_tau1, E205's nearest term); step 1 checks each of its eight cells' one-size readings against E205's saved before any new read, and a failure is (z)",
+     "means": "every cell read on a port shown to be E205's"
+    },
+    {
+     "option": "b: all eight in step 0",
+     "means": "eight port checks before the lock; no new read either way"
+    }
+   ],
+   "recommendation": "a"
+  },
+  {
+   "id": "profile_ways",
+   "point": "the profile and beta on the odor ways of 'a cell passes'",
+   "draft": "a",
+   "constants": "cell_profiles",
+   "options": [
+    {
+     "option": "a: each way's profile and beta on the fit half's flies on the sizing half's odors, s that way's E205 size; read on the held-out half's flies on the other half's odors",
+     "means": "as E205 sized each way"
+    },
+    {
+     "option": "b: the all-odor profile and beta on both ways, only s changes",
+     "means": "the profile then saw the odors it is read on"
+    }
+   ],
+   "recommendation": "a"
+  },
+  {
+   "id": "terminal_pairs",
+   "point": "'the ORN terminals' [profile] from their eight flies'",
+   "draft": "a",
+   "constants": "cell_profiles",
+   "options": [
+    {
+     "option": "a: on every pair of the eight ORN flies (every odor for the held-out half; the sizing half's odors on each odor way)",
+     "means": "other flies than the dendrites', so no pair is shared"
+    },
+    {
+     "option": "b: on the ORN terminals' own fit half",
+     "means": "fewer pairs"
+    }
+   ],
+   "recommendation": "a"
+  },
+  {
+   "id": "letter_b_a",
+   "point": "(b) and (a) when several cells pass",
+   "draft": "a",
+   "constants": "step1_letter",
+   "options": [
+    {
+     "option": "a: (a) where any passing cell's profile adds; (b) where cells pass and none adds; (a) at the fitted antennal lobe where such a cell is there, else at 3141 only",
+     "means": "'the first that applies' read cell by cell"
+    },
+    {
+     "option": "b: (b) as soon as one passing cell does not add",
+     "means": "the order read literally"
+    }
+   ],
+   "recommendation": "a"
+  },
+  {
+   "id": "e_reading",
+   "point": "(e): 'whether their profile does as well as the dendrites' own'",
+   "draft": "a",
+   "constants": "classify_sized_cell",
+   "options": [
+    {
+     "option": "a: per cell, the terminals' profile's change error on the held-out half at or under the dendrites' profile's, and whether its cell passes; with step 0's share, r and variance share",
+     "means": ""
+    },
+    {
+     "option": "b: the terminals' profile also against the 20 deals",
+     "means": "twenty more solves a cell"
+    }
+   ],
+   "recommendation": "a"
+  },
+  {
+   "id": "both_left_out",
+   "point": "'the flies-and-odors-both-left-out ways go beside'",
+   "draft": "a",
+   "constants": "WAYS_BESIDE",
+   "options": [
+    {
+     "option": "a: read in step 0 on the recordings beside (four ways), not in step 1",
+     "means": "no extra port runs"
+    },
+    {
+     "option": "b: also step 1's change error on the held-out flies' other odor half, beside",
+     "means": ""
+    }
+   ],
+   "recommendation": "a"
+  }
+ ],
+ "rulings": {},
+ "holds": [
+  "no mushroom-body run and no olfsysm change: the PN stage alone in E205's numpy port",
+  "no input factor and no search: two numbers per cell (s, E205's size; beta, solved on the training pairs) and a measured profile",
+  "the window tables and per-repeat windows as E196 saved them under amendment a1; no trace read anew",
+  "only Pratyush's hemibrain (E205's bouton reading); no bouton given an identity from position or tuning",
+  "only Remy's processed data, without the bouton fly 2022-10-21 fly02; megamat at 10^-3 (no paa, euc or -aPine)",
+  "named as hard to defend: 28 sizes with no named cell or synapse behind any; time constants that are named, not measured; single samples about 1.7 s apart; a profile that the input's own change makes in part"
+ ],
+ "rests_on": {
+  "window_tables": {
+   "path": "/local/tensor/Tom/claude_kc_remapping/data/megamat_orn_pn_windows/window_tables.csv",
+   "sha256": "5f530435c480701067be13ed657c78723da6aa493ddafcaaf848f331e522f6b3"
+  },
+  "window_repeats": {
+   "path": "/local/tensor/Tom/claude_kc_remapping/data/megamat_orn_pn_windows/window_repeats.csv",
+   "sha256": "b77246d9c8961eccded04ff4c84669159314034ecd78429a932bcafc9756c045"
+  },
+  "window_repeats_check": {
+   "path": "/local/tensor/Tom/claude_kc_remapping/data/megamat_orn_pn_windows/window_repeats.json",
+   "sha256": "ad77834e4ae295d80d4dbce282384432c088ab3bfea104e36f49e5a56635c4bd"
+  },
+  "e196_windows": {
+   "path": "/local/tensor/Tom/claude_kc_remapping/results/E196_input_pulse_windows/windows.json",
+   "sha256": "8165b1f98db86c5b34e86d1ba4dd3fc7f1f4e3e6de5346bbb400c4b82cd01e0d"
+  },
+  "e205_lock": {
+   "path": "experiments/E205_lock.json",
+   "sha256": "25e5e7c0916542369a54ea5c4156939f0e9bfc9f3fd34efccec215b2a56307f6"
+  },
+  "e205_flies_shared28": {
+   "path": "/local/tensor/Tom/claude_kc_remapping/results/E205_pn_stage_fall/flies_shared28.json",
+   "sha256": "6b3d46a13ec49f2634352dcf73b732d72e97e23bd1ed94a3e290a2ad52d364ce"
+  },
+  "e205_step1": {
+   "path": "/local/tensor/Tom/claude_kc_remapping/results/E205_pn_stage_fall/step1.json",
+   "sha256": "ce881485716044ff97fb941426bb4d074a46a3c94bea75d4890bf44da890d5b0"
+  },
+  "e205_cell_fitted_rise_tau1": {
+   "path": "/local/tensor/Tom/claude_kc_remapping/results/E205_pn_stage_fall/step1_cells/fitted_rise_tau1.json",
+   "sha256": "00adceda340f5d9e9cbfb8593973abc6960f09118cb515eb27083abaa7122231"
+  },
+  "e205_cell_fitted_rise_tau3": {
+   "path": "/local/tensor/Tom/claude_kc_remapping/results/E205_pn_stage_fall/step1_cells/fitted_rise_tau3.json",
+   "sha256": "2cb96485ef93a1c2b75668067e2fa1d1344a9c059f0e58f988a3f55d4f6758db"
+  },
+  "e205_cell_fitted_build_tau1": {
+   "path": "/local/tensor/Tom/claude_kc_remapping/results/E205_pn_stage_fall/step1_cells/fitted_build_tau1.json",
+   "sha256": "6a8294de8b46af8fec89b8e971835d91d422814c7cf6d90976719b94080224c4"
+  },
+  "e205_cell_fitted_build_tau3": {
+   "path": "/local/tensor/Tom/claude_kc_remapping/results/E205_pn_stage_fall/step1_cells/fitted_build_tau3.json",
+   "sha256": "29ab6da660444fe4eb32df3ebc9975f67b880329a589585687e0b1fb921df7a8"
+  },
+  "e205_cell_a3141_rise_tau1": {
+   "path": "/local/tensor/Tom/claude_kc_remapping/results/E205_pn_stage_fall/step1_cells/a3141_rise_tau1.json",
+   "sha256": "cfde80efba2e8997a6b17dedeaea0b97cd7a789236a638f547308ed693a53566"
+  },
+  "e205_cell_a3141_rise_tau3": {
+   "path": "/local/tensor/Tom/claude_kc_remapping/results/E205_pn_stage_fall/step1_cells/a3141_rise_tau3.json",
+   "sha256": "120144411f66f8e4190be5a23e71da12b95eb49d97be3c1c90713d25353614b3"
+  },
+  "e205_cell_a3141_build_tau1": {
+   "path": "/local/tensor/Tom/claude_kc_remapping/results/E205_pn_stage_fall/step1_cells/a3141_build_tau1.json",
+   "sha256": "89db5d62715fbdc5dfbde05aeeef149c292c8fcfbd8293d6b6453a9e78f4a469"
+  },
+  "e205_cell_a3141_build_tau3": {
+   "path": "/local/tensor/Tom/claude_kc_remapping/results/E205_pn_stage_fall/step1_cells/a3141_build_tau3.json",
+   "sha256": "da8d1d2a6780e04e946021a8b20039853bf24087f8ee2664cc681086e2075679"
+  },
+  "e205_cell_fitted": {
+   "path": "/local/tensor/Tom/claude_kc_remapping/results/E205_pn_stage_fall/step1_cells/fitted.json",
+   "sha256": "c561adf2d3e62aeb693ec7053af8bbfe21757940f4a63133056816c986302c78"
+  },
+  "e205_cell_a3141": {
+   "path": "/local/tensor/Tom/claude_kc_remapping/results/E205_pn_stage_fall/step1_cells/a3141.json",
+   "sha256": "ac41d24d12627a1613f93cfb0ea03284b4f1044c0b1c2fdc098141d91ac9ca48"
+  }
+ },
+ "code_files": {
+  "experiments/E206_fall_by_glomerulus.py": {
+   "path": "experiments/E206_fall_by_glomerulus.py",
+   "sha256": "a5ee9c2145846d1b9a51caa30202fed4d3b9d53267913fa64ef24e69e5d7900e"
+  },
+  "experiments/E205_pn_stage_fall.py": {
+   "path": "experiments/E205_pn_stage_fall.py",
+   "sha256": "45b43949a83766341eb62c546d891ad351e9a27647c58ff4a5be4587c8bf6338"
+  },
+  "experiments/E196_input_pulse_windows.py": {
+   "path": "experiments/E196_input_pulse_windows.py",
+   "sha256": "4c1c83cd392cd0abc8be6947ef0458e92bfecb83c9d8dee4bc7648186fea16d5"
+  },
+  "experiments/E179_fall_form.py": {
+   "path": "experiments/E179_fall_form.py",
+   "sha256": "61c9fc84b71a2458754dbd1596720931971aeff1119e0be02753605580057562"
+  },
+  "experiments/E180_step0.py": {
+   "path": "experiments/E180_step0.py",
+   "sha256": "6929290464129767aa7e8832bb795ea480e1dc35bb2990e43b206251d2f593ed"
+  },
+  "experiments/E135_antennal_lobe_dendrites.py": {
+   "path": "experiments/E135_antennal_lobe_dendrites.py",
+   "sha256": "4d78145e17dcc3519a6d6fc8200d655248d15d02afef68a8cb23091f6cb412ea"
+  }
+ },
+ "commits": {
+  "queue_commit": "67e9c14e227a18ffb4ae05e6a4860c879a346e0e",
+  "queue_dirty": false,
+  "pyolfsysm_commit": "bc3218203e4bcc97acc818523dffb3788e9c0d42",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ },
+ "host": "hal",
+ "time": "2026-12-22 22:34",
+ "sha256": "30522ea767581b9c5236c1a2167cf99689585a808d4e8e91286dc6d46989e86d"
+}
