@@ -300,6 +300,13 @@ the APL16 input. Its letter is (d): no term passed at the PN stage, so step 2, i
 reads, was not run and no olfsysm option was written. Its cells without a term are A1's antennal lobe, E178's
 cell at 3141 and E136's family's, drawn under their own experiments where they are drawn (ruled 2026-12-22 by a
 Fable subagent, claude-fable-5-2, spawned from viki 2026-12-22 22:49).
+Not drawn: E206, the PN dendrites' fall over the pulse by glomerulus, and a term with sizes per glomerulus at the PN
+stage: step 0 read the lab's recordings alone, and step 1 the PN stage alone (E205's numpy port of olfsysm's ORN, LN
+and PN layers at megamat's 3 s pulse; 8 cells, each with one size, two profiles and 20 deals, 200 parameter rows),
+with no calyx, so it has no megamat stage error, no KC stage, no held-out panel's somata and no read on the APL16
+input. Its letter is (c): no cell with the dendrites' profile passes at the PN stage, so megamat was not read with a
+term and no olfsysm option was written. Its one-size cells are E205's saved cells, which are not drawn either (ruled
+2026-12-23 by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-23 00:25).
 A variant at fixed scales that carries a fitted arm's parameters (E139's B and K, E141's arms, E142's arms, E144's
 settings: A1's APL→bouton ×0.155 or KC–KC rise, fitted on S against the fit half) is read as a fitted one, where those
 were not fitted: on wirings outside S and, at the megamat stages, against the held-out half; each experiment's own
