@@ -446,3 +446,17 @@ What it changes:
   (2026-12-20), with 0.074 beside at 3 s.
 - **Remy's time resolution.** The boutons' and claws' windows of record (E173, E179) are already read from Remy's
   recordings, in frames 0.2 s apart.
+
+## 2026-12-22 18:12, Tom (atlas's terminal): E205's olfsysm option, a term at the PN stage that builds over the pulse, may be added if its gate passes
+
+Tom's answer, to a question atlas put after viki's planner moved E205 in (2026-12-22 18:08): "Yes, if its gate passes
+(Recommended)". The question: E205's last, gated step needs a new olfsysm option, a term at the PN stage that builds
+over the pulse, off by default, with every existing output unchanged and tested so; should it be added if E205's gate
+passes? Its cost and odds as given with the question: 12 reads at the flies' pulse, at most 52; the planner's 1 in 8
+that megamat falls beyond 0.063 at 3 s, 1 in 25 that it also holds; nothing can pass at the half-second pulse of record.
+Alternatives offered: "Not yet; ask after steps 0 to 2" and "No".
+
+What it changes: E205's step 2 (the option itself) may be coded once E205's gate passes, as an olfsysm change decided
+by Tom (2026-12-08 09:26), in the pattern of E191's curve (2026-12-18). It is written in a worktree of olfsysm, off by
+default, and hosts take the new build only with their lanes stopped at a read boundary. If the gate does not pass, no
+olfsysm code is written. Nothing else changes.
