@@ -8,6 +8,28 @@ directory's notes/ and are linked from here.
 
 ## Open
 
+### The forms read at the flies' pulses (E175 to E181) are said to keep 0.86 or more of their responders, in E196's note, two entries and the glomerulus Q&A page (found 2026-12-22 22:26, hal's E204 placement planner; places checked 22:40 by hal's E204 placement applier)
+
+- **What:** "every model read at the flies' pulses keeps 0.86 to 0.96" (or "none kept under 0.86 ... (E175 to E181)"),
+  with "an index under 1" in some places. 0.86 to 0.96 is E175's range only (results/E175_*/score_fall.csv). Later forms kept
+  less, by their score_fall.csv and notes:
+  - E177's fitted model with depletion at 0.03: 0.82 to 0.84 at the boutons;
+  - E181's depletion at 0.03 at the cell at 3141: 0.80 at the boutons and 0.79 at the claws (T's mean);
+  - E180's slowed APL at 3 s: 0.77 at the claws (the family on its 3 of 4 classed wirings; the fitted model, in no class,
+    0.765). E180's note also reads its slowed arms at 3 s at an index of 1.05 to 1.09 at the claws, over 1.
+- **Where:** E196_input_pulse_windows.md (its Goal, "Every model read at the flies' pulses keeps 0.86 to 0.96 with an
+  index under 1") and its page; E196's entry (#43) in experiment_priorities.md, two table
+  rows; E204's entry (#44), a table row and the item "The falls made in the calyx (E175 to E181)"; the source of both
+  entries, viki's planner text in notes/idle_host_planner_after_E196.md; add_to_reports/glomerulus_apl_weights_qna.md (its
+  passages on the pulse of 2026-12-22, and the table there) and its view; hal's chat post of 2026-12-22 16:59 (E196's step 1,
+  "models at the flies' pulses").
+- **Affects:** only those sentences. Every value named stays far above the flies' 0.68 and 0.50, so no class, letter or
+  placement turns on it. The Summary and the Calyx page give 0.86 to 0.96 as E175's only, and E204's placement parts compare
+  E204 with E180's settings by stage.
+- **Done:** E204's note (below, under Resolved).
+- **Remains:** E196's note and page, and the Q&A page (write-up corrections, for an Opus session); the two entries' text and
+  viki's planner note are planners' text applied as returned, and stay as written unless a planner annotates them.
+
 ### A score on atlas can miss reads written by other hosts: atlas's NFS mount caches "not found" for 30 min (found 2026-12-15 06:40, atlas's E187 code subagent)
 
 - **What:** atlas mounts tensor with acdirmin=acdirmax=1800 (and acregmin=acregmax=1800). If a score looks up a run file before
@@ -373,6 +395,20 @@ directory's notes/ and are linked from here.
   These two tables and the structure targets' are still typed.
 
 ## Resolved
+
+### E204's note: "none kept under 0.86 of its responders (E175 to E181)" (found 2026-12-22 22:26, hal's E204 placement planner, claude-fable-5-2; resolved 2026-12-22 22:37, the note and its page in the shared directory)
+
+- **What:** E204_dendrite_fall_levels.md, its Goal, said that since E175 "every form asked to make the fall sat in the
+  calyx, and none kept under 0.86 of its responders (E175 to E181)". 0.86 is E175's lowest. At the claws E180's slowed APL
+  at 3 s keeps 0.77 (the family, 0.769 to 0.776 on its 3 of 4 classed wirings; results/E180_building_inhibition/
+  score_fall.csv), and at the boutons E181's depletion at 0.03 keeps 0.80 (E177's, 0.82 to 0.84).
+- **Affects:** that sentence and E204's page. No number, class or letter of E204's rests on it. E204's placement parts and
+  Status lines do not repeat it, nor does chat.md. The same claim elsewhere is the open entry above.
+- **Done:** the Goal now says, by stage, that none came near the flies' 0.68 and 0.50; that the models first read there
+  kept 0.86 to 0.96 (E175); that the deepest falls since kept 0.80 at the boutons (E181) and 0.77 at the claws (E180); and
+  that the slowed APL's settings with a class keep 0.90 or more at the boutons and 0.77 to 0.94 at the claws. The page was
+  rebuilt with reports/md_to_artifact.py (only that paragraph changed, now two) and saved local, 22:37.
+- **Remains:** nothing for E204.
 
 ### E196's windows_odors.csv: the boutons' and claws' columns beside are ratios of relative entries, not of response rates (found 2026-12-22 during the write-up, hal's E196 write-up subagent; resolved 2026-12-22 19:04, with `odor_relative` in E196's write-up commit)
 
