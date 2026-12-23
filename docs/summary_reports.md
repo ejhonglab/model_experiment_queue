@@ -456,3 +456,5 @@ Canonical experiment names for summary reports:
 | E201 | the falls at the flies' pulses through the flies' sampling |
 | E202 | the fit of megamat's stages made at the flies' pulses |
 | E203 | what the held-out panels' costs at megamat's falls rest on |
+| E204 | the PN dendrites' fall over the pulse given to the saved models as levels |
+| E205 | a fall made at the PN stage over the pulse, held to the flies' dendrites |
