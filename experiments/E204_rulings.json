@@ -1,0 +1,153 @@
+{
+ "experiment": "E204_dendrite_fall_levels",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 18:50",
+ "when": "2026-12-22 19:13 (handed back and saved verbatim by hal to notes/E204_rulings.md)",
+ "applied_by": "hal 2026-12-22 19:13",
+ "source": "notes/E204_rulings.md (the shared directory), section \"1. Rulings\" and \"Disagreements\", verbatim",
+ "coded_by": "hal's Opus code subagent (claude-opus-5-5), the code in 7980a24, the draft lock made again in 60e99f2",
+ "rulings": [
+  {
+   "id": "unit",
+   "number": 1,
+   "ruling": "**unit: stands.** Noise units for the tables, the line, r and the stop rule; dF/F beside.",
+   "stands": true
+  },
+  {
+   "id": "record_table",
+   "number": 2,
+   "ruling": "**record_table: stands.** The record stays the mean over every fly with the pair.\n- **Why the windows sit above it (probe, 369 of the 28 × 17 entries held by both kinds of fly):**\n\n  | noise units | lab window | first in-pulse sample | second | larger of the two |\n  |---|---:|---:|---:|---:|\n  | flies that read the pair | 4.32 | 5.30 | 3.74 | 5.56 |\n  | flies that do not | 3.14 | 2.76 | 4.17 | 5.25 |\n\n- The flies that do not read a pair take their first sample on the rise: a median 0.25 s after the valve opens, before 0.5 s on 88 % of their trials, against 0.87 s for read trials (E196's inventory_samples.csv). Their peaks agree.\n- The alternative (the reading flies' lab value) is not a better record, only the lab window at a luckier phase. It would also build the arrangement from one fly on 127 entries and move Part I's reference.",
+   "stands": true,
+   "code": "7980a24"
+  },
+  {
+   "id": "curve",
+   "number": 3,
+   "ruling": "**curve: stands.**",
+   "stands": true
+  },
+  {
+   "id": "own_rates",
+   "number": 4,
+   "ruling": "**own_rates: stands, with an addition.** The score does not yet compare the curves. Within an arm and wiring the three reads' curves must be equal, else the arm is not scored. Arm T's against arm L's at the fitted model: the same within 1e-9 Hz, else named as one more difference between the arms, turning nothing.",
+   "stands": true,
+   "code": "7980a24"
+  },
+  {
+   "id": "outside",
+   "number": 5,
+   "ruling": "**outside: stands.** One entry (DC4, 0.04 Hz over the range).",
+   "stands": true
+  },
+  {
+   "id": "clip",
+   "number": 6,
+   "ruling": "**clip: stands.** The clip and past-ends counts go beside each arm's class.",
+   "stands": true,
+   "code": "7980a24"
+  },
+  {
+   "id": "line_pairs",
+   "number": 7,
+   "ruling": "**line_pairs: replaced.** The line is read on the fit half's read pairs on E135's 28 glomeruli, the ones the curve, arm T and the model's input have. Every loader glomerulus goes beside.\n\n| late = a × early − b, noise units | pairs | a | b |\n|---|---:|---:|---:|\n| fit half, with VA4 (the draft) | 519 | 0.8236 | 0.4826 |\n| fit half, the 28 (ruled; probe) | 484 | 0.8329 | 0.4956 |\n| held-out half, with VA4 | 625 | 0.8246 | 0.5892 |\n| held-out half, the 28 (probe) | 591 | 0.8255 | 0.5820 |\n\nVA4's 69 pairs are weak and fall most (2.37 to 1.04). The model gives VA4 no input, and E205 reads both sides on the 28 (responders kept 0.793 there, 0.774 with VA4). The code's numbers are the ones of record.",
+   "stands": false,
+   "code": "7980a24"
+  },
+  {
+   "id": "stop",
+   "number": 8,
+   "ruling": "**stop: stands, read on the 28.** r is 0.9791 there (0.9793 with VA4; 0.95 asked) and both b are positive, so arm L runs and the list keeps 30 reads.",
+   "stands": true,
+   "code": "7980a24"
+  },
+  {
+   "id": "levels",
+   "number": 9,
+   "ruling": "**levels: stands.** Arm L takes the base's own rates as the windows' mean, as the entry says. The lab value lies under that mean (4.29 against 4.61 on the 28's read pairs, probe), so arm L places the fall lower than arm T. That is recorded (ruling 14), not corrected.",
+   "stands": true
+  },
+  {
+   "id": "shapes",
+   "number": 10,
+   "ruling": "**shapes: stands,** on ruling 7's pairs (probe: scaling 0.733, subtraction 1.327, dose 0.749 and 0.743).",
+   "stands": true,
+   "code": "7980a24"
+  },
+  {
+   "id": "routes",
+   "number": 11,
+   "ruling": "**routes: stands.** Arm T runs at the saved parameters of the step from the PN dendrites to the PN boutons (E142), arm L at the base's own. Every table that sets them side by side says so.",
+   "stands": true,
+   "code": "7980a24"
+  },
+  {
+   "id": "part_I",
+   "number": 12,
+   "ruling": "**part_I: replaced in one part.** Arm T's record read is read through the curve, noise and criterion set on E196's saved imposed read, as a window of it. The tolerances stay 0.015 (boutons) and 0.017 (claws), as response rates.\n- Why: the quantile curve maps each run's pooled values onto the flies' distribution, so through each run's own curve both rates come out near the flies' whatever the run does. This is my reading of kcq/stage_readings.py, not a run.\n- The tolerances are about 4 % and 6 % of those rates (0.34 and 0.29), about three times what E196's re-ranked tables moved them (at most 0.005).\n- The somata's response rates stay beside. Arm L's part stands.",
+   "stands": false,
+   "code": "7980a24"
+  },
+  {
+   "id": "measures",
+   "number": 13,
+   "ruling": "**measures: stands, with one precision.** A wiring whose record, early and late reads do not keep the same regions is not read there (no kept, no index, no class) and is named.",
+   "stands": true,
+   "code": "7980a24"
+  },
+  {
+   "id": "beside",
+   "number": 14,
+   "ruling": "**beside: stands, with an addition.** A placement table at no extra read: each arm's early and late read over its record read, as mean PN rate, responders at the boutons and claws, and the somata's response rate. Probe, with E142's saved table standing in for the own rates:\n\n| mean PN rate on the 28, over the record's 27.9 Hz | early | late | late over early |\n|---|---:|---:|---:|\n| arm T, the tables as they are | 1.25 | 0.98 | 0.78 |\n| arm L, the draft's line | 1.13 | 0.87 | 0.77 |\n\nThe flies' dendrites keep 0.793 of their responders on the 28, their boutons 0.68 and their claws 0.50.",
+   "stands": true,
+   "code": "7980a24"
+  },
+  {
+   "id": "classes",
+   "number": 15,
+   "ruling": "**classes: replaced in one part.** \"The boutons' fall alone\" is the boutons a third of the way or more on both wirings (0.893 or less kept) where \"a part\" fails at the claws (over 0.835 on a wiring).\n- Why: \"does not carry\" is defined on the boutons alone, so this is its counterpart. Under the proposed reading, boutons half of the way with claws a quarter of the way had no class.\n- That case is the likeliest: E196's window inputs moved the claws less than the boutons (0.97 against 0.95 kept).\n- The rest stands. Boutons between 0.893 and 0.90 on both wirings have no class.",
+   "stands": false,
+   "code": "7980a24"
+  },
+  {
+   "id": "letter",
+   "number": 16,
+   "ruling": "**letter: replaced.** At the fitted model, each arm on both wirings:\n- (z) where Part I fails;\n- (a) where both arms make the fall;\n- (b) where both carry a part or more and are not both \"makes\";\n- (c) where both do not carry;\n- else no letter, a near-tie named with each arm's class.\n- Why: the code's own class rule already gives \"a part\" to a wiring that makes the fall beside one that carries a part. Two arms are treated as two wirings are.\n- **For E205's gate:** (a), (b) and a near-tie meet \"neither (z) nor (c)\". A near-tie in which arm L does not carry on both wirings is said so in the Status and in chat, since arm L is the arm nearest E205's term.",
+   "stands": false,
+   "code": "7980a24"
+  },
+  {
+   "id": "shape_matters",
+   "number": 17,
+   "ruling": "**shape_matters: stands.**",
+   "stands": true
+  },
+  {
+   "id": "nearer_late",
+   "number": 18,
+   "ruling": "**nearer_late: stands.** Each read takes its own curve against the window's flies, so the levels gap cannot enter (e).",
+   "stands": true
+  },
+  {
+   "id": "lanes",
+   "number": 19,
+   "ruling": "**lanes: stands.**",
+   "stands": true
+  },
+  {
+   "id": "D1",
+   "ruling": "**D1 (the identity's exactness): stands,** with ruling 12's curve.",
+   "stands": true,
+   "code": "7980a24"
+  },
+  {
+   "id": "D2",
+   "ruling": "**D2 (unrounded intervals): stands.** The code's 0.6250 to 0.7320 and 0.4564 to 0.5780 are of record.",
+   "stands": true
+  },
+  {
+   "id": "D3",
+   "ruling": "**D3 (the windows above the record): no change to either arm.** Arm T reads the levels as measured; the cause is ruling 2's. The note states it wherever arm T's early read is set against its record read.",
+   "stands": true,
+   "code": "7980a24"
+  }
+ ]
+}
