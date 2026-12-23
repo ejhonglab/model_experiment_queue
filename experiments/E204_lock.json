@@ -1,6 +1,6 @@
 {
  "experiment": "E204_dendrite_fall_levels",
- "status": "draft",
+ "status": "locked",
  "script": "experiments/E204_dendrite_fall_levels.py",
  "canonical_name": "the PN dendrites' fall over the pulse given to the saved models as levels",
  "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-22 17:43",
@@ -1792,7 +1792,9 @@
    "point": "'the record's dendrite table in the windows' unit'; 'late = a x early - b' (the planner's probe gave the line in dF/F)",
    "proposed": "the windows' unit is E196's window tables' single-sample noise unit (the columns early, late and lab: each ROI's single-volume pre-odor SD), the unit E196's imposed arm read the windows' dendrite tables in; the line, r and the stop rule are read in that unit, so that the line acts on the curve's own values; in dF/F beside (step 0's by_unit)",
    "why": "the curve maps the windows' unit to rates, so a line in another unit would not act on its values; a per-ROI noise unit and dF/F give the same a to within about 0.02 and a different b",
-   "status": "proposed"
+   "status": "ruled",
+   "ruling": "**unit: stands.** Noise units for the tables, the line, r and the stop rule; dF/F beside.",
+   "stands": true
   },
   {
    "id": "record_table",
@@ -1800,14 +1802,19 @@
    "proposed": "per glomerulus and odor the mean over every dendrite fly with the pair (read or not) of its lab-window trial mean in that unit (window_tables.csv's lab), on E135's 28 glomeruli x megamat's 17 odors (all 476 entries present): the value E196's dendrite_table gives a pair no fly reads",
    "why": "the windows' tables keep the record's value where no fly reads a pair (E196's rule), so the record and both windows are one table in one unit. The alternative: a read pair's record value the mean of the reading flies' lab values, as the windows take theirs (DISAGREEMENTS, the levels)",
    "reading": "stands (ruling 2). Beside, of record, step 0's levels['sampling'] (`sampling_table`): on the 28 x 17 entries held by both kinds of fly (the seven dendrite flies' rows with both of the entry's in-pulse samples, entry_early and entry_late), per kind (the flies that read the pair, the flies that do not) the mean over the entries of each entry's mean over its flies of the lab window, the first and the second in-pulse sample and the larger of the two (per fly); step 0's read-pair means on the 28 (every loader glomerulus beside)",
-   "status": "proposed"
+   "status": "ruled",
+   "ruling": "**record_table: stands.** The record stays the mean over every fly with the pair.\n- **Why the windows sit above it (probe, 369 of the 28 \u00d7 17 entries held by both kinds of fly):**\n\n  | noise units | lab window | first in-pulse sample | second | larger of the two |\n  |---|---:|---:|---:|---:|\n  | flies that read the pair | 4.32 | 5.30 | 3.74 | 5.56 |\n  | flies that do not | 3.14 | 2.76 | 4.17 | 5.25 |\n\n- The flies that do not read a pair take their first sample on the rise: a median 0.25 s after the valve opens, before 0.5 s on 88 % of their trials, against 0.87 s for read trials (E196's inventory_samples.csv). Their peaks agree.\n- The alternative (the reading flies' lab value) is not a better record, only the lab window at a luckier phase. It would also build the arrangement from one fly on 127 entries and move Part I's reference.",
+   "stands": true,
+   "code": "7980a24"
   },
   {
    "id": "curve",
    "point": "'kept as a monotone curve: interpolated between its points and flat past its ends'",
    "proposed": "the points are the record's 476 values and the base's own rates they are ranked onto (E135's rank_assign: tied values share their rates' mean); linear interpolation between points (np.interp), flat past the first and last; the inverse (arm L) linear between the same points, tied rates taking their values' mean",
    "why": "the entry's words; linear is the least that interpolates",
-   "status": "proposed"
+   "status": "ruled",
+   "ruling": "**curve: stands.**",
+   "stands": true
   },
   {
    "id": "own_rates",
@@ -1815,14 +1822,19 @@
    "proposed": "the base's own PN rates in olfsysm's 'preset' reading (the reading of pn_rates) by E135's port on the read's own build of the base, checked against olfsysm's layers (check_identity): arm T's on E142's A1 stage (E196's imposed arm's route), arm L's on E196 step 2's build of the base; computed in each read, the curve's sha256 recorded in each read's row and provenance, and the curves of a base compared across its reads in the score",
    "why": "no saved run holds the own rates in the preset reading (E142's saved table holds them rank for rank and clipped), so step 0 has the curve's values and not its rates",
    "reading": "stands, with ruling 4's addition: within an arm and wiring the curves of its record, early and late reads (their sha256 in the reads' rows) must be equal, else the arm is not scored (class 'not_scored', named); arm T's curve against arm L's at the fitted model on each wiring (the points saved with their record reads, in each run's info 'arm_record' 'curve'; the largest difference over both curves' points): the same within 1e-9 Hz, else named as one more difference between the arms, turning nothing",
-   "status": "proposed"
+   "status": "ruled",
+   "ruling": "**own_rates: stands, with an addition.** The score does not yet compare the curves. Within an arm and wiring the three reads' curves must be equal, else the arm is not scored. Arm T's against arm L's at the fitted model: the same within 1e-9 Hz, else named as one more difference between the arms, turning nothing.",
+   "stands": true,
+   "code": "7980a24"
   },
   {
    "id": "outside",
    "point": "arm L: 'every glomerulus's early and late rates follow through the one curve'",
    "proposed": "a glomerulus-odor rate outside the curve's range of rates (the 28's own rates: the inverse is not defined there) keeps the base's own rate in both windows, counted and listed in the read's record (E142's saved A1 tables show 1 such entry of the 26 other glomeruli's 442 on each wiring, DC4)",
    "why": "'flat past its ends' gives no inverse past them; the alternative is to extend the end segments",
-   "status": "proposed"
+   "status": "ruled",
+   "ruling": "**outside: stands.** One entry (DC4, 0.04 Hz over the range).",
+   "stands": true
   },
   {
    "id": "clip",
@@ -1830,7 +1842,10 @@
    "proposed": "arm T: E135's rule unchanged (clip_table at its policy 'clip' and 0.1 Hz margin on the 28 glomeruli's set entries), so that its record table is E135's rank-for-rank table; arm L and the shapes: an entry within 1e-9 Hz of the base's own rate is set to it and not clipped (own rates are reachable), every other entry clipped by the same rule; the counts in each read's record",
    "why": "E135's ruling 7; clipping the own rates of arm L's neutral line would move it away from the base's saved run for no reason",
    "reading": "stands (ruling 6); the clip and past-ends counts of each read go beside each arm's class (classes.json, 'counts': per wiring and window n_clipped, past_ends_below, past_ends_above, n_outside)",
-   "status": "proposed"
+   "status": "ruled",
+   "ruling": "**clip: stands.** The clip and past-ends counts go beside each arm's class.",
+   "stands": true,
+   "code": "7980a24"
   },
   {
    "id": "line_pairs",
@@ -1838,7 +1853,10 @@
    "proposed": "the fit half is E136's of the dendrite flies read under a1 (E196's lock: 2023-06-24/1, 2023-07-19/1, 2023-07-19/2); its pairs every read pair (pair_read) of those flies on every loader glomerulus, each fly's mean over its read repeats in each window; the order sorted stably by the two windows' mean, split in three by np.array_split (sizes within one, the larger first); the line through the bottom third's and the top third's (mean early, mean late)",
    "why": "the entry's words; the planner's probe is reproduced in dF/F (0.845 and 0.035; 0.83 and 0.043)",
    "reading": "replaced (ruling 7): the fit half's read pairs on E135's 28 glomeruli, the ones the curve, arm T and the model's input have (step 0's by_unit; 484 pairs), otherwise as proposed; every loader glomerulus beside (step 0's all_glomeruli, the draft's 519 pairs with VA4), turning nothing",
-   "status": "proposed"
+   "status": "ruled",
+   "ruling": "**line_pairs: replaced.** The line is read on the fit half's read pairs on E135's 28 glomeruli, the ones the curve, arm T and the model's input have. Every loader glomerulus goes beside.\n\n| late = a \u00d7 early \u2212 b, noise units | pairs | a | b |\n|---|---:|---:|---:|\n| fit half, with VA4 (the draft) | 519 | 0.8236 | 0.4826 |\n| fit half, the 28 (ruled; probe) | 484 | 0.8329 | 0.4956 |\n| held-out half, with VA4 | 625 | 0.8246 | 0.5892 |\n| held-out half, the 28 (probe) | 591 | 0.8255 | 0.5820 |\n\nVA4's 69 pairs are weak and fall most (2.37 to 1.04). The model gives VA4 no input, and E205 reads both sides on the 28 (responders kept 0.793 there, 0.774 with VA4). The code's numbers are the ones of record.",
+   "stands": false,
+   "code": "7980a24"
   },
   {
    "id": "stop",
@@ -1846,14 +1864,19 @@
    "proposed": "r is Pearson's over every read pair of the seven dendrite flies of the lab's value against the mean of the two windows, in the windows' unit; the halves are E136's fit and held-out halves; b's sign by np.sign (a b of 0 its own); with the stop, the read list is arm T's 6 reads (Part I's 2, step 1's 4) and the shapes are not run either (they are the line's)",
    "why": "the entry's words",
    "reading": "stands, read on the 28 (ruling 8): r over the read pairs of the seven dendrite flies on E135's 28 glomeruli, the halves' lines on the 28; every loader glomerulus beside",
-   "status": "proposed"
+   "status": "ruled",
+   "ruling": "**stop: stands, read on the 28.** r is 0.9791 there (0.9793 with VA4; 0.95 asked) and both b are positive, so arm L runs and the list keeps 30 reads.",
+   "stands": true,
+   "code": "7980a24"
   },
   {
    "id": "levels",
    "point": "arm L: 'the base's own PN rates are taken as the mean of the two windows'",
    "proposed": "m = the curve's inverse of each own rate; early (2 m + b) / (1 + a) and late a x early - b, so that their mean is m; on E135's 28 glomeruli the m are the record's values rank for rank, in the model's own arrangement (not the record's: arm L carries the fall onto the base's own rates, arm T the flies' tables); the rates the curve of each level; every glomerulus (all the stage's) and every odor set by pn_rates; the record read the neutral line (a 1, b 0: m in both)",
    "why": "the only levels with mean m on the line",
-   "status": "proposed"
+   "status": "ruled",
+   "ruling": "**levels: stands.** Arm L takes the base's own rates as the windows' mean, as the entry says. The lab value lies under that mean (4.29 against 4.61 on the 28's read pairs, probe), so arm L places the fall lower than arm T. That is recorded (ruling 14), not corrected.",
+   "stands": true
   },
   {
    "id": "shapes",
@@ -1861,7 +1884,10 @@
    "proposed": "the line's mean fall at the fit half's pairs, (1 - a) e + b with e their mean early value; the scaling late = s x early with (1 - s) e that fall; the subtraction late = early - c with c that fall; the dose a' = 1 - 1.5 (1 - a), b' = 1.5 b; each placed about m as the line is; all read on arm L's route at the fitted model, against arm L's record read there",
    "why": "the entry names the mean fall, not the pairs it is taken over; the line's own pairs are its",
    "reading": "stands, on ruling 7's pairs (ruling 10): the mean fall and the mean early value of the fit half's read pairs on E135's 28 glomeruli",
-   "status": "proposed"
+   "status": "ruled",
+   "ruling": "**shapes: stands,** on ruling 7's pairs (probe: scaling 0.733, subtraction 1.327, dose 0.749 and 0.743).",
+   "stands": true,
+   "code": "7980a24"
   },
   {
    "id": "routes",
@@ -1869,7 +1895,10 @@
    "proposed": "arm T on E196's imposed arm's route: E142's main arm on A1's own PN stage at the parameters of E142's saved run on the wiring (APL on and off), A1's normalization; arm L and the shapes on E196 step 2's read path at the base's saved megamat parameters (E195's start_of), pn_rates added to the base's kwargs; so arms T and L at the fitted model run at different saved parameters, each read against its own record read",
    "why": "the entry reads arm L's neutral line against 'each base's saved run', which for the family is E171's; arm T is E142's arm, at its saved run's parameters as E196 read it",
    "reading": "stands (ruling 11); every table that sets the arms side by side names each arm's route (score.csv, window_errors.csv and placement.csv 'route', classes.json 'routes')",
-   "status": "proposed"
+   "status": "ruled",
+   "ruling": "**routes: stands.** Arm T runs at the saved parameters of the step from the PN dendrites to the PN boutons (E142), arm L at the base's own. Every table that sets them side by side says so.",
+   "stands": true,
+   "code": "7980a24"
   },
   {
    "id": "part_I",
@@ -1877,7 +1906,10 @@
    "proposed": "arm T's record read against E196's A1_imposed_record_megamat_<wiring> (E142's saved run, which E196 returned exactly): on each wiring the boutons' and the claws' response rate of the window of record (E179's reader, its curve set on each run's own window) within the stage's spread (0.015, 0.017); the KC somata's response rates beside. Exact agreement is not expected: arm T's record is the lab window in single-sample noise units, E142's table E135's trial-noise units, and their arrangements differ (Spearman 0.978 over the 476 entries). Arm L: 'returns it' where no entry of the spike counts or responses differs in either condition",
    "why": "the entry fixes the tolerance in the lock and names no measure; these are the measures the classes read",
    "reading": "replaced in one part (ruling 12): arm T's record read is read through the curve, noise and criterion set on E196's saved imposed read, as a window of it (`windows_reading` of E196's combined_run(saved, ours, ours)), with the regions the same, and its boutons' and claws' response rate is within 0.015 and 0.017 (as response rates) of the saved read's own (combined_run(saved, saved, saved)); its value through its own curve (the draft's reading) and the somata's response rates beside. Arm L's part stands",
-   "status": "proposed"
+   "status": "ruled",
+   "ruling": "**part_I: replaced in one part.** Arm T's record read is read through the curve, noise and criterion set on E196's saved imposed read, as a window of it. The tolerances stay 0.015 (boutons) and 0.017 (claws), as response rates.\n- Why: the quantile curve maps each run's pooled values onto the flies' distribution, so through each run's own curve both rates come out near the flies' whatever the run does. This is my reading of kcq/stage_readings.py, not a run.\n- The tolerances are about 4 % and 6 % of those rates (0.34 and 0.29), about three times what E196's re-ranked tables moved them (at most 0.005).\n- The somata's response rates stay beside. Arm L's part stands.",
+   "stands": false,
+   "code": "7980a24"
   },
   {
    "id": "measures",
@@ -1885,7 +1917,10 @@
    "proposed": "E196's combined_run of the arm's record, early and late reads, read by E179's model_windows and model_index on each wiring (its seed index in E179's wirings), the curve set on the record read's window; the arm's record value 1 (one input in both windows)",
    "why": "E196's reader, unchanged",
    "reading": "stands, with ruling 13's precision: a wiring whose record, early and late reads do not keep the same regions at a stage is not read there (no kept and no index at that stage, no class on the wiring: the arm's class is 'not_read') and is named",
-   "status": "proposed"
+   "status": "ruled",
+   "ruling": "**measures: stands, with one precision.** A wiring whose record, early and late reads do not keep the same regions is not read there (no kept, no index, no class) and is named.",
+   "stands": true,
+   "code": "7980a24"
   },
   {
    "id": "beside",
@@ -1893,7 +1928,10 @@
    "proposed": "the somata: the model's KC response rate with APL on of the late read over the early read's; the windows: E173's flies_for of the window and half and E136's StageLoss (strength by odor) on the boutons and claws of each read and of the arm's record read, per wiring, on all flies and each half, and the change read minus record",
    "why": "E173's reader, unchanged",
    "reading": "stands, with ruling 14's addition: a placement table at no extra read (placement.csv, classes.json 'placement'): per arm, wiring and measure each window's value over the arm's record read's, as the mean PN rate on E135's 28 glomeruli (each read's table of PN rates), the response rates at the boutons and the claws (the record read's through its own curve, the windows' through the record read's) and the somata's response rate with APL on; arm T's rows state ruling 2's cause (D3)",
-   "status": "proposed"
+   "status": "ruled",
+   "ruling": "**beside: stands, with an addition.** A placement table at no extra read: each arm's early and late read over its record read, as mean PN rate, responders at the boutons and claws, and the somata's response rate. Probe, with E142's saved table standing in for the own rates:\n\n| mean PN rate on the 28, over the record's 27.9 Hz | early | late | late over early |\n|---|---:|---:|---:|\n| arm T, the tables as they are | 1.25 | 0.98 | 0.78 |\n| arm L, the draft's line | 1.13 | 0.87 | 0.77 |\n\nThe flies' dendrites keep 0.793 of their responders on the 28, their boutons 0.68 and their claws 0.50.",
+   "stands": true,
+   "code": "7980a24"
   },
   {
    "id": "classes",
@@ -1901,7 +1939,10 @@
    "proposed": "'makes': responders kept inside E173's 90 % interval (unrounded: 0.625 to 0.732, 0.456 to 0.578) at both stages on both wirings with the index over 1 (strictly); 'a part': (1 - kept) / (1 - the flies' value) at least 1/3 at both stages on both wirings; 'the boutons' fall alone': the boutons 'makes' on both wirings and the claws on neither; 'does not carry': the boutons keep 0.90 or more on both wirings; the first that holds; a near-tie where the wirings differ on any",
    "why": "the entry's classes; it does not define 'the boutons' fall alone'",
    "reading": "replaced in one part (ruling 15): 'the boutons' fall alone' is the boutons a third of the way or more on both wirings (0.893 or less kept) where 'a part' fails at the claws (over 0.835 on a wiring); the near-tie test reads the boutons' third of the way and 'does not carry'; boutons between 0.893 and 0.90 on both wirings have no class ('none'); the rest as proposed",
-   "status": "proposed"
+   "status": "ruled",
+   "ruling": "**classes: replaced in one part.** \"The boutons' fall alone\" is the boutons a third of the way or more on both wirings (0.893 or less kept) where \"a part\" fails at the claws (over 0.835 on a wiring).\n- Why: \"does not carry\" is defined on the boutons alone, so this is its counterpart. Under the proposed reading, boutons half of the way with claws a quarter of the way had no class.\n- That case is the likeliest: E196's window inputs moved the claws less than the boutons (0.97 against 0.95 kept).\n- The rest stands. Boutons between 0.893 and 0.90 on both wirings have no class.",
+   "stands": false,
+   "code": "7980a24"
   },
   {
    "id": "letter",
@@ -1909,46 +1950,63 @@
    "proposed": "(z) where Part I fails (arm T's identity on either wiring); else the letter on which arms T and L agree at the fitted model ((a) makes, (b) a part or the boutons alone, (c) does not carry); where they disagree, no letter and the near-tie named; the family's arm L named beside where its class differs; under the stop rule arm T's class is given as a lead with no letter",
    "why": "the entry names no rule between the bases; arms T and L are both read at the fitted model",
    "reading": "replaced (ruling 16): at the fitted model, each arm on both wirings, (z) where Part I fails; (a) where both arms make the fall; (b) where both carry a part or more ('makes', 'part' or 'the boutons' fall alone') and are not both 'makes'; (c) where both do not carry; else no letter, a near-tie named with each arm's class. E205's gate (classes.json 'e205_gate'): met by (a), (b) or a near-tie, not met by (z) or (c), pending until every listed read is done; a near-tie in which arm L does not carry on both wirings is flagged ('arm_L_not_carry'), to be said in the Status and in chat. The family's arm L is named beside where its class differs, turning nothing; under the stop rule arm T's class is a lead, as proposed",
-   "status": "proposed"
+   "status": "ruled",
+   "ruling": "**letter: replaced.** At the fitted model, each arm on both wirings:\n- (z) where Part I fails;\n- (a) where both arms make the fall;\n- (b) where both carry a part or more and are not both \"makes\";\n- (c) where both do not carry;\n- else no letter, a near-tie named with each arm's class.\n- Why: the code's own class rule already gives \"a part\" to a wiring that makes the fall beside one that carries a part. Two arms are treated as two wirings are.\n- **For E205's gate:** (a), (b) and a near-tie meet \"neither (z) nor (c)\". A near-tie in which arm L does not carry on both wirings is said so in the Status and in chat, since arm L is the arm nearest E205's term.",
+   "stands": false,
+   "code": "7980a24"
   },
   {
    "id": "shape_matters",
    "point": "(d) 'the line or the subtraction gives an index over 1 where the scaling does not'",
    "proposed": "the index over 1 at both stages on both wirings for arm L at the fitted model (step 1) or the subtraction (step 2), and not for the scaling",
    "why": "the classes' 'index over 1' read at both stages and wirings",
-   "status": "proposed"
+   "status": "ruled",
+   "ruling": "**shape_matters: stands.**",
+   "stands": true
   },
   {
    "id": "nearer_late",
    "point": "(e) 'the late read's error under the arm's record read's in the late window by more than the stage's spread, on both wirings against both halves'",
    "proposed": "at the boutons and the claws both; (e) beside where any of step 1's arms (T at the fitted model, L at both bases) is nearer late, the arms named; the shapes' named beside, giving no (e)",
    "why": "the entry's (e) is megamat's boutons and claws together",
-   "status": "proposed"
+   "status": "ruled",
+   "ruling": "**nearer_late: stands.** Each read takes its own curve against the window's flies, so the levels gap cannot enter (e).",
+   "stands": true
   },
   {
    "id": "lanes",
    "point": "the read order",
    "proposed": "hal-1 and hal-2 by claims (E196's part_read); Part I's six first, then steps 1 and 2 once Part I's verdict passes (identity.json, written by the lane that finds Part I done); a lane polls while Part I runs elsewhere",
    "why": "'If arm T's identity fails, it stops'",
-   "status": "proposed"
+   "status": "ruled",
+   "ruling": "**lanes: stands.**",
+   "stands": true
   }
  ],
  "disagreements": [
   {
    "id": "D1",
    "text": "E196's imposed arm checks E142's saved table within 1e-9 Hz (50a3e7b: E142's M1 run was made on viki, its A1 PN rates 1.4e-14 Hz off hal's). Arm T's record identity compares two tables made in one process from one stage (the curve and E135's rank rule), so it is exact (0 entries differ); its read is compared with E196's saved imposed read by the tolerance of 'part_I', not entry for entry.",
-   "status": "proposed"
+   "status": "ruled",
+   "ruling": "**D1 (the identity's exactness): stands,** with ruling 12's curve.",
+   "stands": true,
+   "code": "7980a24"
   },
   {
    "id": "D2",
    "text": "The entry quotes the flies' intervals rounded (0.62 to 0.73 at the boutons); the code reads E173's unrounded values (0.6250 to 0.7320), as E196's step 2 did.",
-   "status": "proposed"
+   "status": "ruled",
+   "ruling": "**D2 (unrounded intervals): stands.** The code's 0.6250 to 0.7320 and 0.4564 to 0.5780 are of record.",
+   "stands": true
   },
   {
    "id": "D3",
    "text": "The windows sit above the record (step0.json's levels, noise units): on the 417 of 476 entries a window replaces, the record's table averages 3.69, the early window 5.41 and the late 3.89. Two causes: the record averages every fly with the pair, read or not, a window only the flies that read it; and on the read pairs the lab window lies below the two windows' mean (4.13 against 4.43, r 0.98). Arm L takes the record as the windows' mean, as the entry says; arm T reads the levels as they are, so its early read lies above its record read. Information for the planner ('record_table' names the alternative), not a choice.",
    "numbers": "the draft's (ba8b2bc): the read-pair means on every loader glomerulus; step 0's levels hold them on E135's 28 since the rulings ('read_pairs'; 'read_pairs_all_glomeruli' beside)",
-   "status": "proposed"
+   "status": "ruled",
+   "ruling": "**D3 (the windows above the record): no change to either arm.** Arm T reads the levels as measured; the cause is ruling 2's. The note states it wherever arm T's early read is set against its record read.",
+   "stands": true,
+   "code": "7980a24"
   }
  ],
  "realism": "Megamat only, at 10^-3 on both sides: no number involves paa, euc or -aPine, and no APL16 read is made, so no band can be left. Hard to defend, named in advance: single samples about 1.7 s apart read as windows; dF/F read as rates through one curve; the line carried to glomeruli that were not recorded; each window run as its own half-second pulse.",
@@ -1958,7 +2016,7 @@
   "no trace and nothing from Tom/2p_data is read anew"
  ],
  "commits": {
-  "queue_commit": "7980a243a842d2295b74be2ebac3f818dbb352cc",
+  "queue_commit": "ba916e8325cbe6aed2c42233f2fbf653aa09cd30",
   "queue_dirty": false,
   "pyolfsysm_commit": "bc3218203e4bcc97acc818523dffb3788e9c0d42",
   "pyolfsysm_dirty": false,
@@ -1968,6 +2026,13 @@
   "hong2p_dirty": false
  },
  "host": "hal",
- "time": "2026-12-22 19:34",
- "sha256": "b987e846ec37c3239ce94ac6badea6622459fb5ef75565edaa7e5b837426b65c"
+ "time": "2026-12-22 19:36",
+ "rulings": {
+  "planner": "a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 18:50",
+  "when": "2026-12-22 19:13 (handed back and saved verbatim by hal to notes/E204_rulings.md)",
+  "applied_by": "hal 2026-12-22 19:13",
+  "source": "notes/E204_rulings.md (the shared directory), section \"1. Rulings\" and \"Disagreements\", verbatim"
+ },
+ "draft_sha256": "b987e846ec37c3239ce94ac6badea6622459fb5ef75565edaa7e5b837426b65c",
+ "sha256": "873e3a4404c36a17d73ba2e7ccaec94a88c99a09f5c0d6d2904af264611bf49e"
 }
