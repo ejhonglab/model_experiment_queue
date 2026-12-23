@@ -279,6 +279,12 @@ stage alone was run (66 PN tables), with no calyx, so it has no megamat stage er
 panel's somata, and the diagnostic odors are no series of the plot. Its 15 settings are saved ones (E136's family
 and A1's antennal lobe, E139's and E174's terms and gains, E135's R1 and R3), drawn under their own experiments
 where they are drawn (ruled 2026-12-21 by a Fable subagent, claude-fable-5-2, spawned from hal 2026-12-21 23:02).
+Not drawn: E196, the megamat ORN terminals and PN dendrites over the pulse, with the saved models on each window's
+measured input: its step 1 read recordings and no model. Step 2's 18 reads are megamat alone on the hemibrain's
+wiring and M1, fewer than four wirings, on window inputs with no response rate held again, so they have no megamat
+stage error of record, no held-out panel and no read on the APL16 input. Each arm's record read is E136's family or
+A1, drawn under those, and the imposed arm is E142's rule on two windows' tables, a lead (ruled 2026-12-22 by a
+Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 19:08).
 A variant at fixed scales that carries a fitted arm's parameters (E139's B and K, E141's arms, E142's arms, E144's
 settings: A1's APL→bouton ×0.155 or KC–KC rise, fitted on S against the fit half) is read as a fitted one, where those
 were not fitted: on wirings outside S and, at the megamat stages, against the held-out half; each experiment's own
