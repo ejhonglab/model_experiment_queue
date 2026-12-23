@@ -374,6 +374,21 @@ directory's notes/ and are linked from here.
 
 ## Resolved
 
+### E196's windows_odors.csv: the boutons' and claws' columns beside are ratios of relative entries, not of response rates (found 2026-12-22 during the write-up, hal's E196 write-up subagent; resolved 2026-12-22 19:04, with `odor_relative` in E196's write-up commit)
+
+- **What:** results/E196_input_pulse_windows/windows_odors.csv puts each odor's late over early at the ORN terminals and
+  PN dendrites (`late_over_early`, a ratio of that odor's response rates) beside `pn_bouton_late_over_early` and
+  `kc_claw_late_over_early`. Those two are E173's strength-by-odor entries, late over early: each odor's response rate as
+  a multiple of the panel's mean in each window (the mean over odors is 1 in each window). So they are relative to the
+  window's mean, and the columns are not like for like: the dendrites' odors average about 0.78 there, the boutons'
+  about 1.
+- **Affects:** only that file's comparison, beside. No class, rule or letter reads those columns, and no Status line,
+  chat post or note quoted them.
+- **Done:** `odor_pooled`'s docstring says what the columns are, and `odor_relative` (`--part writeup`, writeup_odors.csv)
+  divides each stage's ratios by its ratio of the odors' mean response rates, which puts them in the entries' terms.
+  E196's note quotes only those (its "Each odor, beside").
+- **Remains:** nothing.
+
 ### E200's 3 s letter (c) described as "no setting is nearer than another beyond the bar" (found 2026-12-21 22:20, hal's E200 write-up subagent; resolved 2026-12-22 00:40, queue d9c3d38)
 
 - **What:** hal's 22:15 Status line on E200 and its 22:15 chat post say that at 3 s "the order passes, but no setting is
