@@ -217,7 +217,7 @@ Each row is a kind of change, with the first experiment that read it. The later 
 
 **The gains on the stages cost the APL effect.** Each setting that lowers the megamat stage error raises the pattern part (the best family fitted to all megamat stages at once). The weaker antennal-lobe normalization, priced here on the APL effect, is what lowers the error before the calyx there. Refitted to the stages, the bouton path's share falls.
 
-**The inhibition among KCs stays, larger, and there its partners matter.** Under the stage target neither a pooled neuron nor the shuffled matrix holds in its place (the rise of the inhibition among KCs beside the weaker antennal-lobe normalization, along its dose and in other forms).
+**The inhibition among KCs stays, larger, and there the matrix's own structure matters.** Under the stage target neither a pooled neuron nor the shuffled matrix holds in its place. The shuffle also evens the KCs' summed inhibition and removes the matrix's reciprocity, so which part of that structure carries the hold is not separated (the rise of the inhibition among KCs beside the weaker antennal-lobe normalization, along its dose and in other forms).
 
 **The family's co-responders match the flies' on the APL16 panel only.** At megamat's somata its KCs respond together more often than the flies', and an oracle on APL's weights removes about half of that excess (the oracle co-responder suppression in the best family under the stage target, with the same oracle on the family without its breadth weighting of APL).
 
