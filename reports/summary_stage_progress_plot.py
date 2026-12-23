@@ -285,6 +285,14 @@ wiring and M1, fewer than four wirings, on window inputs with no response rate h
 stage error of record, no held-out panel and no read on the APL16 input. Each arm's record read is E136's family or
 A1, drawn under those, and the imposed arm is E142's rule on two windows' tables, a lead (ruled 2026-12-22 by a
 Fable subagent, claude-fable-5-2, spawned from hal 2026-12-22 19:08).
+Not drawn: E204, the PN dendrites' fall over the pulse given to the saved models as levels: its 32 reads are megamat
+alone on the hemibrain's wiring and M1, fewer than four wirings, each on a window's levels at the PN stage with no
+response rate held again. They are read as a fall within an arm, late over early, and not against the stage target,
+so they have no megamat stage error of record, no held-out panel and no read on the APL16 input. Arm L's record reads
+return A1's and E136's family's saved megamat runs, which are drawn under their own experiments; arm T's record read
+is a new arrangement of the recorded dendrites on E142's route, with no stage error of record. Its letter stands
+under amendment a1; as locked, Part I failed and the entry ended at (z) (ruled 2026-12-22 by a Fable subagent,
+claude-fable-5-2, spawned from hal 2026-12-22 21:53).
 A variant at fixed scales that carries a fitted arm's parameters (E139's B and K, E141's arms, E142's arms, E144's
 settings: A1's APL→bouton ×0.155 or KC–KC rise, fitted on S against the fit half) is read as a fitted one, where those
 were not fitted: on wirings outside S and, at the megamat stages, against the held-out half; each experiment's own
