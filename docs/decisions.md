@@ -414,3 +414,35 @@ What it changes:
 - **The pulse stays Tom's and Yang's.** The planner recommended answering it after E196's step 1, E197 and E198 report.
 - **Asked of Tom, not yet answered (as of 13:05):** whether the queue may read his megamat ORN and PN-dendrite traces
   in Tom/2p_data for E196. E196's lock (b0202b8) records `traces_allowed` false until his words are in it.
+
+## 2026-12-22 about 16:50 to 16:56, Tom (hal's terminal): his traces may be read; the half-second pulse stays for now; how the diagnostics were given
+
+Tom's words, in order:
+- "the tom-f-oconnell (or ejhonglab?) repo tom_olfactometer_configs should have glomeruli_diagnostics.yaml with the
+  pulse for the diagnostics. they were all presented before the experimental odors (that's always what i'd do), and in
+  roughly the same order. the first 10, second 10, and last 7 would always be in three consecutive recordings, but the
+  order within each is random (order should be as listed in that YAML file)"
+- "yes the queue may read my ORN and PN dendrite traces. if there's any time resolution at all though, it's very bad.
+  there might be higher time resolution data from remy, perhaps in single plane bouton or KC (claw?) recordings. not
+  sure"
+- "go with planners recommendation on the pulse for now"
+
+Context. Three questions had been open with him: one line on how the diagnostics and megamat were given (E200's ruling
+9), whether E196 may read his megamat ORN and PN-dendrite traces (asked since 2026-12-21), and the pulse at which
+megamat's stages are read (his and Yang's since 2026-12-13).
+
+What it changes:
+- **The diagnostics.** github.com/tom-f-oconnell/tom_olfactometer_configs (public), glomeruli_diagnostics.yaml, at
+  every commit from 1487f86 (2023-04-22) to 073d828 (2024-08-28, the last): a 3 s pulse after 7 s, 3 repeats, 24
+  odors split into recordings by the file's order (`randomly_split_odors_into_runs: False`), and
+  `randomize_presentation_order: False`, whose comment says the odors are then given in the file's order. 24 odors make
+  recordings of 10, 10 and 4, not 7. megamat.yaml has a 3 s pulse and a random order. E200's ruling 9 assumed 3 s for
+  both panels, which holds. The order is now known: the diagnostics came first. E200's ms check flagged nothing, and
+  no letter changes.
+- **The traces.** His words are in E196's lock (2977234). Part I and step 1 ran the same hour.
+- **The pulse.** The half-second pulse stays the reading of record, with 3 s beside, as the planners recommended
+  (notes/E200_to_E202_entries_planner.md, notes/idle_host_planner_after_E203.md). "For now": it can be reopened. The fit
+  at the flies' pulses (E202) is not started. The bar at 3 s was not answered. 0.063 stays the bar of record
+  (2026-12-20), with 0.074 beside at 3 s.
+- **Remy's time resolution.** The boutons' and claws' windows of record (E173, E179) are already read from Remy's
+  recordings, in frames 0.2 s apart.

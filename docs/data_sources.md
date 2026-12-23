@@ -27,6 +27,12 @@ gain from the model itself, but the reports may be worth reading (start with
 apl_synapses_markdown_combined_2026-10-23.md). The per-recording data itself is not in
 that folder.
 
+Tom's olfactometer configs (the stimulus YAMLs his recordings were made with) are in the public repository
+github.com/tom-f-oconnell/tom_olfactometer_configs: glomeruli_diagnostics.yaml, megamat.yaml, validation2.yaml and
+others, with the timing in `pre_pulse_s`, `pulse_s` and `post_pulse_s`. In Tom's words (2026-12-22) the diagnostics
+"were all presented before the experimental odors (that's always what i'd do)", in three consecutive recordings split
+by the file's order (docs/decisions.md, 2026-12-22).
+
 A local copy of my thesis is at ~/src/oconnell_thomas_2026_thesis (clone it from
 github.com/tom-f-oconnell/oconnell_thomas_2026_thesis if missing). The .tex source is
 easier to search than the PDF.
