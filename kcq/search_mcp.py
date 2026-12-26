@@ -1,8 +1,9 @@
 """The search of kcq.search as an MCP server, for the queue's sessions and their planning subagents.
 
 Claude Code starts it over stdio from this repository's .mcp.json (server "queue-search"); nothing listens on the
-network. Both tools only read, and `search` gives what `python -m kcq.search` gives, through the same functions. The
-index is this host's own, and each search first reads the files that changed. A session keeps the code it started with:
+network. The tools only read the queue's files, and give what `python -m kcq.search` gives, through the same functions.
+The index is this host's own, and each search first reads the files that changed. Calls are logged on this host
+(kcq/search_log.py). A session keeps the code it started with:
 after a change here, reconnect the server with /mcp or start a new session. docs/search.md has the use and the setup.
 
 The protocol (https://modelcontextprotocol.io/specification) is written out here, as far as a server with tools needs
@@ -13,9 +14,10 @@ from __future__ import annotations
 import json
 import sys
 import traceback
-from typing import Any, Callable, Dict, IO, NamedTuple, Optional
+from typing import Any, Callable, Dict, IO, List, NamedTuple, Optional
 
 from kcq import search as S
+from kcq import search_experiment, search_log
 from kcq import search_index as I
 from kcq.papers import BARRED
 
@@ -25,12 +27,15 @@ PROTOCOLS = ('2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05')
 INSTRUCTIONS = (
     "Search what the KC-remapping queue has tried, ruled out or decided, and the field's papers. Search before "
     "proposing an experiment, in the queue's own terms and in two or three wordings, then read the source with "
-    "read_source before using a number or a ruling, and cite it.")
+    "read_source before using a number or a ruling, and cite it. If you have an experiment's ID, start with the "
+    "experiment tool.")
 # of a file, in one answer; a longer range is cut, and the answer says where to go on
 MAX_LINES = 400
 MAX_CHARS = 40_000
 
 _embedder: Optional[I.Embedder] = None
+# the places that the call under way has returned, for the log
+_returned: List[str] = []
 
 
 def search(query: str, source: str = '', exp: str = '', since: str = '', until: str = '', results: int = 8,
@@ -44,6 +49,7 @@ def search(query: str, source: str = '', exp: str = '', since: str = '', until: 
                                     since=since, until=until, papers=papers)
     finally:
         db.close()
+    _returned[:] = S.places(found + from_papers)
     text = S.render(found, from_papers, full, S.names(source) == {'paper'})
     # the command says so on stderr, which a session does not see from a server
     return text if model or not from_papers else f'{S.PAPERS_BY_WORDS}\n\n{text}'
@@ -82,6 +88,14 @@ def read_source(file: str, start: int = 1, end: Optional[int] = None) -> str:
     return '\n'.join(head + out)
 
 
+def experiment(id: str) -> str:
+    db, _ = S.open_index(log=lambda x: print(x, file=sys.stderr))
+    try:
+        return search_experiment.about(db, id)
+    finally:
+        db.close()
+
+
 class Tool(NamedTuple):
     run: Callable[..., str]
     description: str
@@ -116,6 +130,12 @@ before using a number or a ruling.""", dict(
         results=_count("Results from the queue, or papers if source is 'paper' (default 8)", 1, 30),
         papers=_count("Passages of field papers listed after the queue's (default 4)", 0, 10),
         full=dict(type='boolean', description='Whole passages instead of their first 700 characters')), ('query',)),
+    'experiment': Tool(experiment, """\
+Look up one experiment by its ID: its state in the index, what its note says it found, which parts of the note were
+corrected, every ruling and logged issue that names it, and the later experiments whose notes do.
+
+Use it instead of a search when you have the ID. The findings are the note's own words, cut if long; read the note with
+read_source before using a number.""", dict(id=_text("One experiment's ID, e.g. 'E174'")), ('id',)),
     'read_source': Tool(read_source, """\
 Read lines of a file that the queue's search covers, to check a result in its place before using or citing it.""", dict(
         file=_text("The file as a search result names it, e.g. 'docs/decisions.md'"),
@@ -148,12 +168,16 @@ def call_tool(params: Dict[str, Any]) -> dict:
             raise ValueError(f'unknown tool {name}')
         given = params.get('arguments') or {}
         check_arguments(TOOLS[name], given)
+        _returned.clear()
         text, error = TOOLS[name].run(**given), False
     except ValueError as e:
         text, error = str(e), True
     except Exception as e:
         traceback.print_exc(file=sys.stderr)
         text, error = f'{type(e).__name__}: {e}. `python -m kcq.search` gives the same search.', True
+    if name in TOOLS:
+        search_log.record('mcp', name, params.get('arguments') or {}, places=[] if error else _returned,
+                          error=text if error else '')
     return dict(content=[dict(type='text', text=text)], isError=error)
 
 

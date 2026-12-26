@@ -26,14 +26,32 @@ for it on 2026-12-23. Planners search before proposing, and cite the files they 
 
 `--help` lists the options: sources, experiments, dates, number of results, whole passages, JSON.
 
+## One experiment, by its ID
+
+`./venv/bin/python -m kcq.search --about E174` gives one experiment's state in the index, what its note says it found (its
+"In brief", "Summary" or "Results"), where its note says that something was corrected, every ruling and logged issue that
+names it, and the later experiments whose notes do. The words are the note's own. An ID typed as a search is a poor
+question: it gave the experiment's own note first for 124 of 204 (2026-12-26).
+
+## The log of searches
+
+Each host logs its searches, lookups and reads in outputs/search/searches.jsonl: the time, the session, the question and
+the places returned (Tom, 2026-12-26). It is gitignored and never leaves the host. `./venv/bin/python -m kcq.search
+--log` sums it up: how many searches found nothing, and of how many the results were opened, at which ranks. It is for
+finding what the search really misses, before anything in the ranking is changed.
+
+- Only reads made with the MCP tool show what was opened. A subagent's calls carry its session's ID.
+- `KC_SEARCH_LOG=0` before a command leaves it out, for tries of the search itself. The tool logs every call.
+
 ## As a tool in Claude Code
 
 `.mcp.json` offers the same search to a session and its subagents as an MCP server, `queue-search`, which Claude Code
-starts itself on this host. Nothing listens on the network, and both tools only read.
+starts itself on this host. Nothing listens on the network, and the tools only read the queue's files.
 
 | tool | what it does |
 |---|---|
 | `mcp__queue-search__search` | the command's search and its options, with the same text as the answer |
+| `mcp__queue-search__experiment` | one experiment by its ID, as `--about` |
 | `mcp__queue-search__read_source` | numbered lines of a file that the search covers, and of no other file |
 
 - **It has to be approved once.** Claude Code asks the user of each checkout about it when a session starts. Until then,

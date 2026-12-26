@@ -159,18 +159,22 @@ class Searcher:
         """Later rulings and logged issues that name the passage's experiment."""
         if not p['exp'] or p['kind'] in ('ruling', 'issue', 'paper'):
             return []
-        rows = self.db.execute(
-            "SELECT f.name, min(p.start) AS start, p.heading, max(p.date) AS date, f.kind FROM passages p "
-            "JOIN files f ON f.id = p.file_id WHERE f.kind IN ('ruling', 'issue') AND ' ' || p.mentions || ' ' LIKE ? "
-            "GROUP BY f.name, p.heading HAVING max(p.date) >= ? ORDER BY date DESC LIMIT ?",
-            (f'% {p["exp"]} %', p['date'][:10], n)).fetchall()
-        out = []
-        for r in rows:
-            parts = r['heading'].split(' > ')
-            settled = ', resolved' if r['kind'] == 'issue' and 'Resolved' in parts[:-1] else ''
-            out.append(f'{r["name"]}:{r["start"]} ({r["date"][:10]}{settled}) names {p["exp"]}: '
-                       + textwrap.shorten(parts[-1], 110, placeholder=' …'))
-        return out
+        return naming(self.db, p['exp'], p['date'][:10], n)
+
+
+def naming(db: sqlite3.Connection, exp: str, since: str = '', n: int = -1) -> List[str]:
+    """The rulings and logged issues that name an experiment, newest first, from a date on; all of them if n is -1."""
+    rows = db.execute(
+        "SELECT f.name, min(p.start) AS start, p.heading, max(p.date) AS date, f.kind FROM passages p "
+        "JOIN files f ON f.id = p.file_id WHERE f.kind IN ('ruling', 'issue') AND ' ' || p.mentions || ' ' LIKE ? "
+        "GROUP BY f.name, p.heading HAVING max(p.date) >= ? ORDER BY date DESC LIMIT ?", (f'% {exp} %', since, n)).fetchall()
+    out = []
+    for r in rows:
+        parts = r['heading'].split(' > ')
+        settled = ', resolved' if r['kind'] == 'issue' and 'Resolved' in parts[:-1] else ''
+        out.append(f'{r["name"]}:{r["start"]} ({r["date"][:10]}{settled}) names {exp}: '
+                   + textwrap.shorten(parts[-1], 110, placeholder=' …'))
+    return out
 
 
 def as_dict(s: Searcher, h: Hit) -> dict:
@@ -281,6 +285,10 @@ def render(found: List[dict], papers: List[dict], full: bool = False, papers_onl
     return '\n\n'.join(parts) or 'nothing found'
 
 
+def places(found: List[dict]) -> List[str]:
+    return [f"{d['name']}:{d['start']}" for d in found]
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     ap = argparse.ArgumentParser(prog='python -m kcq.search', description=__doc__.split('\n')[0],
                                  epilog='Sources: ' + '; '.join(f'{k}: {v}' for k, v in I.KINDS.items()))
@@ -296,18 +304,35 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument('--no-update', action='store_true', help='search the index as it is')
     ap.add_argument('--share-vectors', action='store_true',
                     help="write this host's vectors of the papers to the shared directory, after new papers")
+    ap.add_argument('--about', metavar='E<n>', help="one experiment: its state, its note's findings, later rulings and issues")
+    ap.add_argument('--log', action='store_true', help="sum up this host's log of searches (kcq/search_log.py)")
     a = ap.parse_args(argv)
+    from kcq import search_experiment, search_log
+    if a.log:
+        print(search_log.summary(search_log.read()))
+        return 0
     db, model = open_index(not a.no_update, lambda x: print(x, file=sys.stderr))
     if a.share_vectors:
         print(f'(vectors written to {I.share_vectors(db)})', file=sys.stderr)
+    if a.about:
+        try:
+            print(search_experiment.about(db, a.about))
+        except ValueError as e:
+            search_log.record('command', 'experiment', dict(id=a.about), error=str(e))
+            ap.error(str(e))
+        search_log.record('command', 'experiment', dict(id=a.about))
+        return 0
     query = ' '.join(a.query)
     if not query:
         return 0
+    asked = {k: v for k, v in dict(query=query, source=a.source, exp=a.exp, since=a.since, until=a.until).items() if v}
     try:
         found, papers = find(Searcher(db, model), query, k=a.k, source=a.source, exp=a.exp, since=a.since,
                              until=a.until, papers=a.papers)
     except ValueError as e:
+        search_log.record('command', 'search', asked, error=str(e))
         ap.error(str(e))
+    search_log.record('command', 'search', asked, places=places(found + papers))
     print(json.dumps(found + papers, indent=1, ensure_ascii=False) if a.json else
           render(found, papers, a.full, names(a.source) == {'paper'}))
     return 0
