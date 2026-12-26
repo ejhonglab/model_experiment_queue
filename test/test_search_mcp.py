@@ -99,12 +99,42 @@ def test_filters(index):
     assert error and "unknown source chat; one of note," in text
 
 
+@pytest.mark.parametrize('args, wrong', [
+    (dict(query=''), 'no words to search for'), (dict(query='the of and'), 'no words to search for'),
+    (dict(query='boutons', since='last week'), 'since must be a date as YYYY-MM-DD'),
+    (dict(query='boutons', until='2026/12/01'), 'until must be a date as YYYY-MM-DD'),
+    (dict(query='boutons', since='2026-12-2'), 'since must be a date'),
+    (dict(query='boutons', since='2026-12-20', until='2026-12-01'), 'is after until'),
+    (dict(query='boutons', exp='E7,E999'), 'no passage names E999')])
+def test_arguments_that_could_find_nothing_are_errors(index, args, wrong):
+    error, text = call('search', **args)
+    assert error and wrong in text
+
+
+def test_experiments_are_read_in_any_form(index):
+    want = call('search', query='boutons', exp='E7')
+    assert not want[0] and 'E7_fall.md:5' in want[1]
+    assert all(call('search', query='boutons', exp=x) == want for x in ('e7', '7', ' E7 , E7', 'E7 E7'))
+
+
+def test_the_answer_says_when_only_papers_match(index):
+    assert S.NONE_IN_QUEUE in call('search', query='deplete')[1]
+    assert S.NONE_IN_QUEUE not in call('search', query='deplete', source='paper')[1], 'the queue was not asked'
+    assert S.NONE_IN_QUEUE not in call('search', query='boutons')[1]
+
+
 def test_read_source_gives_numbered_lines(index):
     call('search', query='boutons')
     error, text = call('read_source', file='E7_fall.md', start=3, end=5)
     assert not error
     assert text.split('\n') == ['E7_fall.md, lines 3-5 of 6', '3\t## Results', '4\t',
                                 '5\tThe boutons keep 0.68 of their responders.']
+
+
+def test_read_source_refuses_a_range_that_ends_before_it_starts(index):
+    call('search', query='boutons')
+    error, text = call('read_source', file='E7_fall.md', start=5, end=3)
+    assert error and 'end (3) is before start (5)' in text
 
 
 def test_read_source_reads_only_what_the_search_covers(index):

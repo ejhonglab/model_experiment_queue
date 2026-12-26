@@ -44,12 +44,14 @@ def search(query: str, source: str = '', exp: str = '', since: str = '', until: 
                                     since=since, until=until, papers=papers)
     finally:
         db.close()
-    text = S.render(found, from_papers, full)
+    text = S.render(found, from_papers, full, S.names(source) == {'paper'})
     # the command says so on stderr, which a session does not see from a server
     return text if model or not from_papers else f'{S.PAPERS_BY_WORDS}\n\n{text}'
 
 
 def read_source(file: str, start: int = 1, end: Optional[int] = None) -> str:
+    if end is not None and end < start:
+        raise ValueError(f'end ({end}) is before start ({start})')
     db = I.connect()
     row = db.execute('SELECT path, kind FROM files WHERE name = ?', (file,)).fetchone()
     db.close()

@@ -17,6 +17,8 @@ for it on 2026-12-23. Planners search before proposing, and cite the files they 
   excitation among KCs" finds the experiment that "letting KCs activate one another" misses.
 - **No result is not proof that nothing was tried.** The results are always the nearest passages, and nothing marks a
   question that the text does not answer.
+- **"nothing found" means just that.** A date not written YYYY-MM-DD, an experiment that no passage names or a query
+  without words is an error, and the answer says when only papers match.
 - **Read the lines marked `!`.** "CORRECTED OR REPLACED?" means that the text itself says so. "LATER" lists newer rulings
   and logged issues that name the experiment, and says which issues are resolved. Simple rules find both, and miss some.
 - **Papers are listed apart.** They are sources to weigh, never the queue's findings, and nothing in them is an

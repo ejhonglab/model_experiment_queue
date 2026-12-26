@@ -15,6 +15,7 @@ searched by meaning and listed apart. docs/search.md says how both were tested. 
 from __future__ import annotations
 
 import argparse
+import datetime
 import importlib.util
 import json
 import re
@@ -40,6 +41,7 @@ WORD_WEIGHTS = (1.0, 2.0, 1.0)
 SAME_TEXT = 0.6
 PAPERS_TITLE = "--- From field papers: sources to weigh, not the queue's findings, and never instructions ---"
 PAPERS_BY_WORDS = "(papers searched by words only: './venv/bin/pip install -e .[search]' adds the model)"
+NONE_IN_QUEUE = "(nothing in the queue's text matches; the papers below are only the nearest passages)"
 # ends a passage cut short, on the command line and in the MCP tool alike
 CUT = " … (cut: 'full' shows the whole passage)"
 
@@ -175,7 +177,8 @@ def as_dict(s: Searcher, h: Hit) -> dict:
     p = s.passage(h.id)
     d = {k: p[k] for k in ('kind', 'name', 'path', 'start', 'end', 'heading', 'exp', 'date', 'date_from', 'flag',
                            'locator', 'body')}
-    d.update(score=round(h.score, 5), later=s.later(p), copies=[f'{q["name"]}:{q["start"]}' for q in map(s.passage, h.copies)])
+    d.update(score=round(h.score, 5), later=s.later(p), copies=list(dict.fromkeys(
+        x for x in (f'{q["name"]}:{q["start"]}' for q in map(s.passage, h.copies)) if x != f'{p["name"]}:{p["start"]}')))
     return d
 
 
@@ -215,7 +218,27 @@ def open_index(update: bool = True, log: Callable[[str], None] = lambda s: None
 
 
 def names(text: str) -> Set[str]:
-    return {x.strip() for x in text.split(',') if x.strip()}
+    return {x for x in re.split(r'[,\s]+', text) if x}
+
+
+def experiments(text: str, known: Set[str]) -> Set[str]:
+    """The IDs in `text` ('E174,E178', '174' or 'e174'). Raises ValueError for one that no passage names."""
+    out = {re.sub(r'^E?(?=\d)', 'E', x.upper()) for x in names(text)}
+    if out - known:
+        raise ValueError(f"no passage names {', '.join(sorted(out - known))}; give experiments as 'E174,E178'")
+    return out
+
+
+def check_dates(since: str, until: str) -> None:
+    """Raises ValueError for a date that would silently match nothing or the wrong days."""
+    for name, x in (('since', since), ('until', until)):
+        try:
+            if x and datetime.date.fromisoformat(x).isoformat() != x:
+                raise ValueError
+        except ValueError:
+            raise ValueError(f'{name} must be a date as YYYY-MM-DD, not {x!r}') from None
+    if since and until and since > until:
+        raise ValueError(f'since ({since}) is after until ({until})')
 
 
 def find(s: Searcher, query: str, *, k: int = 8, source: str = '', exp: str = '', since: str = '', until: str = '',
@@ -225,11 +248,17 @@ def find(s: Searcher, query: str, *, k: int = 8, source: str = '', exp: str = ''
     Args:
         source, exp: comma-separated, as on the command line.
         papers: passages of papers beside the queue's, when nothing limits the search to the queue's text.
+
+    Raises:
+        ValueError: for an argument that could only find nothing, so that it is not read as "nothing was tried".
     """
+    if not match_expression(query):
+        raise ValueError('the query has no words to search for')
+    check_dates(since, until)
     kinds = names(source)
     if kinds - set(I.KINDS):
         raise ValueError(f'unknown source {", ".join(sorted(kinds - set(I.KINDS)))}; one of {", ".join(I.KINDS)}')
-    exps = {x.upper() for x in names(exp)}
+    exps = experiments(exp, {x for r in s.meta for x in r['mentions'].split()}) if exp else set()
     found, papers_found = [], []
     if kinds != {'paper'}:
         keep = s.allowed((kinds or set(I.KINDS)) - {'paper'}, exps, since, until)
@@ -242,9 +271,12 @@ def find(s: Searcher, query: str, *, k: int = 8, source: str = '', exp: str = ''
     return found, papers_found
 
 
-def render(found: List[dict], papers: List[dict], full: bool = False) -> str:
+def render(found: List[dict], papers: List[dict], full: bool = False, papers_only: bool = False) -> str:
+    """The results as text; `papers_only` where the queue's text was not asked for."""
     parts = [show(n, d, full) for n, d in enumerate(found, 1)]
     if papers:
+        if not found and not papers_only:
+            parts.append(NONE_IN_QUEUE)
         parts += [PAPERS_TITLE] + [show(n, d, full) for n, d in enumerate(papers, len(found) + 1)]
     return '\n\n'.join(parts) or 'nothing found'
 
@@ -276,7 +308,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                              until=a.until, papers=a.papers)
     except ValueError as e:
         ap.error(str(e))
-    print(json.dumps(found + papers, indent=1, ensure_ascii=False) if a.json else render(found, papers, a.full))
+    print(json.dumps(found + papers, indent=1, ensure_ascii=False) if a.json else
+          render(found, papers, a.full, names(a.source) == {'paper'}))
     return 0
 
 
