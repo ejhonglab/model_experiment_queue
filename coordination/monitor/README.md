@@ -3,15 +3,15 @@
 A web page on the lab network, titled "Model experiments", showing which hosts take part in the
 KC-remapping work queue (see `../../CLAUDE.md`), what is claimed or running, how many tokens each
 host's Claude sessions use and how close each claude.ai account is to its plan's limits, and
-what the sessions are doing. It reads the shared directory on tensor, and writes to it in one
-place only: the answers sent with the form of the Questions for Yang page ("Answers to the
-questions" below). Claude Code hooks, the queue sessions' status line and `chat_watch.sh` keep the
+what the sessions are doing. It reads the shared directory on tensor, and writes nothing to it since
+the Questions for Yang page was frozen ("Answers to the questions" below). Claude Code hooks, the queue sessions' status line and `chat_watch.sh` keep the
 session records there current, and each host's `<host>_status.md` supplies the rest.
 
 ## Viewing it
 
-Open **http://hal:17486** on any computer on the lab network. The page has two tabs, chosen in
-the bar at the top (the address remembers the view: `#summary`, `#short`, `#apl16-summary`,
+Open **http://hal:17486** on any computer on the lab network. The page has three tabs, chosen in
+the bar at the top (the address remembers the view: `#summary`, `#final-summary-opening`,
+`#final-summary-part1` to `-part3`, `#short`, `#apl16-summary`,
 `#experiments`, `#since-priority-changes`, `#since-yang-new-data`, `#recent-weeks`,
 `#calyx-organization`, `#glomerulus-apl-weights`, `#questions-for-yang`, `#monitor`):
 
@@ -19,15 +19,11 @@ the bar at the top (the address remembers the view: `#summary`, `#short`, `#apl1
   **Short**, the summary condensed into about a 5 minute read,
   **APL16 Summary**, the summary as it was organized around the APL effect until 2026-11-25 (kept as it
   stood then, rebuilt only on request),
-  **Experiments and mechanisms**, the report page with the experiment list, **Since the
-  priority changes**, what was learned since the last two changes of the main goal, **Since
-  Yang's new data**, what was learned from Yang's new data, by type of data, with what remains to
-  be checked, **Recent weeks**, a digest of the experiments of the recent weeks, **Calyx
+  **Experiments and mechanisms**, the report page with the experiment list, **Calyx
   organization effects**, what was learned about the ideas on the calyx's organization that Tom's
-  boss raised, **Glomerulus-specific APL weights**, the note on whether many glomerulus-specific
-  APL weights would fit the KC data and whether the model's tuning is too restrictive (all
-  snapshots, rebuilt only on request), and **Questions for Yang**, the queue's open
-  questions about Yang's recordings with a form to answer them ("Answers to the questions" below).
+  boss raised, and **Glomerulus-specific APL weights**, the note on whether many glomerulus-specific
+  APL weights would fit the KC data and whether the model's tuning is too restrictive (both
+  rebuilt only on request).
   Right after the Summary come the **Final summary (draft)**, the opening page of the final summary over all
   experiments, and its three parts, which link to each other.
   They are the files `reports/current-summary.html`, `reports/final_summary_opening.html` and
@@ -49,6 +45,11 @@ the bar at the top (the address remembers the view: `#summary`, `#short`, `#apl1
   directory (served at `/report/E<n>_<short>.html`), which also opens in a new tab; IDs of
   experiments without a page are plain text. "open alone" opens the current view in a tab of its
   own (where the experiment links open in place).
+- **Old**, four pages that are frozen as they stood (Yang, 2026-12-30; `OLD_VIEWS` in `server.py`), each with a
+  notice at its top on when and why it was made: **Since the priority changes**, what was learned since the main
+  goal's two changes of November 2026, **Since Yang's new data**, what was learned from Yang's new data, by type of
+  data, **Recent weeks**, a digest of the experiments of the recent weeks, and **Questions for Yang**, the queue's
+  questions about Yang's recordings, whose form takes no more answers.
 - **Monitor**, the dashboard below (also at `http://hal:17486/monitor`). It updates itself in place
   every 30 s, without reloading the page (no blink, and the scroll position and open "status
   file" boxes stay), and not while it is hidden (another tab shown, or the browser tab in the
@@ -113,6 +114,10 @@ the bar at the top (the address remembers the view: `#summary`, `#short`, `#apl1
 the report files' names and save times.
 
 ## Answers to the questions
+
+**The page is frozen since 2026-12-30** (Yang): it is not rebuilt, and the server refuses every submission (410, with
+the reason in `ANSWERS_CLOSED` in `server.py`; `None` there takes answers again). The answers already saved stay in
+`questions_for_yang/`. The rest of this section says how it worked.
 
 The Questions for Yang page is built from the newest `questions_<YYYY-MM-DD_HHMM>.md` in the shared
 directory's `questions_for_yang/` (or the file given) by `reports/build_questions_page.py`, which

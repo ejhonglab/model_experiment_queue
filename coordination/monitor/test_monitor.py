@@ -462,11 +462,11 @@ def test_http(tmp_path):
     t.start()
     base = 'http://127.0.0.1:{}'.format(httpd.server_address[1])
     try:
-        # / is the tabbed page: Report (Summary, Short, Experiments and mechanisms, Since the priority
-        # changes, Since Yang's new data, Questions for Yang) and Monitor
+        # / is the tabbed page: Report (Summary, Short, Experiments and mechanisms, ...), Monitor and Old (Since the
+        # priority changes, Since Yang's new data, Questions for Yang, ...)
         page = urllib.request.urlopen(base + '/').read().decode()
         assert '<title>Model experiments</title>' in page
-        for label in ('>Report<', '>Monitor<', '>Summary<', '>Short<', '>APL16 Summary<', '>Experiments and mechanisms<',
+        for label in ('>Report<', '>Monitor<', '>Old<', '>Summary<', '>Short<', '>APL16 Summary<', '>Experiments and mechanisms<',
                 '>Since the priority changes<', '>Since Yang&#x27;s new data<', '>Questions for Yang<'):
             assert label in page
         monitor = urllib.request.urlopen(base + '/monitor').read().decode()
@@ -495,6 +495,30 @@ def test_http(tmp_path):
             urllib.request.urlopen(base + '/../etc/passwd')
     finally:
         httpd.shutdown()
+
+
+OLD = ('since-priority-changes', 'since-yang-new-data', 'recent-weeks', 'questions-for-yang')
+
+
+def test_old_tab(tmp_path):
+    """The frozen pages are the sub-tabs of the Old tab and of no other, and apart in the index; their addresses are the
+    ones they had in the Report tab."""
+    make_shared(tmp_path, time.time())
+    reports = tmp_path / 'reports'
+    reports.mkdir()
+    for name in ('current-summary.html', 'current-recent-weeks.html'):
+        (reports / name).write_text('<body>' + name + '</body>')
+    with serving(tmp_path) as base:
+        page = urllib.request.urlopen(base + '/').read().decode()
+        bars = dict(re.findall(r'<div class="subtabs" data-of="(\w+)" hidden>(.*?)</div>', page))
+        shown = {tab: re.findall(r'data-view="([\w-]+)"', bar) for tab, bar in bars.items()}
+        assert shown == dict(report=[v for v in server.REPORTS if v not in OLD], old=list(OLD))
+        tabs = page.split('<div class="tabs">', 1)[1].split('</div>', 1)[0]
+        assert re.findall(r'data-tab="(\w+)" href="#([\w-]+)"', tabs) == [
+            ('report', 'summary'), ('monitor', 'monitor'), ('old', OLD[0])]
+        assert 'current-recent-weeks' in urllib.request.urlopen(base + '/report/recent-weeks').read().decode()
+        index = urllib.request.urlopen(base + '/report/').read().decode()
+        assert index.index('href="summary"') < index.index('Old views') < index.index('href="recent-weeks"')
 
 
 FINAL_VIEWS = ('final-summary-opening', 'final-summary-part1', 'final-summary-part2', 'final-summary-part3')
@@ -530,16 +554,16 @@ def test_final_summary_views(tmp_path):
 @pytest.mark.parametrize('view,label,name,prev,nxt', [
     ('short', 'Short', 'short', 'summary', 'apl16-summary'),
     ('apl16-summary', 'APL16 Summary', 'apl16_summary', 'short', 'experiments'),
-    ('since-priority-changes', 'Since the priority changes', 'since_priority_changes', 'experiments',
+    ('since-priority-changes', 'Since the priority changes', 'since_priority_changes', 'glomerulus-apl-weights',
         'since-yang-new-data'),
     ('since-yang-new-data', "Since Yang's new data", 'since_yang_new_data', 'since-priority-changes',
         'recent-weeks'),
-    ('recent-weeks', 'Recent weeks', 'recent_weeks', 'since-yang-new-data', 'calyx-organization'),
-    ('calyx-organization', 'Calyx organization effects', 'calyx_organization', 'recent-weeks',
+    ('recent-weeks', 'Recent weeks', 'recent_weeks', 'since-yang-new-data', 'questions-for-yang'),
+    ('calyx-organization', 'Calyx organization effects', 'calyx_organization', 'experiments',
         'glomerulus-apl-weights'),
     # a note's page (save_report_copy.py's note_<short>.html) as a view, through its --current link
     ('glomerulus-apl-weights', 'Glomerulus-specific APL weights', 'note_glomerulus_apl_weights_qna',
-        'calyx-organization', 'questions-for-yang'),
+        'calyx-organization', 'since-priority-changes'),
 ])
 def test_digest_views(tmp_path, view, label, name, prev, nxt):
     """The APL16 Summary and the digest pages: their sub-tabs (in REPORTS' order) and frame
@@ -556,14 +580,12 @@ def test_digest_views(tmp_path, view, label, name, prev, nxt):
             'data-view="{}"'.format(nxt))
         # the page's map of views is generated from REPORTS
         views = json.loads(page.split('var V=', 1)[1].split(',F={}', 1)[0])
-        assert views == dict(summary=dict(src='/report/summary', rep=1), short=dict(src='/report/short', rep=1),
-            **{'apl16-summary': dict(src='/report/apl16-summary', rep=1)},
-            experiments=dict(src='/report/experiments', rep=1),
-            monitor=dict(src='/monitor'),
-            **{v: dict(src='/report/' + v, rep=1) for v in (*FINAL_VIEWS, 'since-priority-changes', 'since-yang-new-data',
-                'recent-weeks', 'calyx-organization', 'glomerulus-apl-weights', 'questions-for-yang')})
-        assert list(views) == ['summary', *FINAL_VIEWS, 'short', 'apl16-summary', 'experiments', 'since-priority-changes', 'since-yang-new-data',
-            'recent-weeks', 'calyx-organization', 'glomerulus-apl-weights', 'questions-for-yang', 'monitor']
+        report = ['summary', *FINAL_VIEWS, 'short', 'apl16-summary', 'experiments', 'calyx-organization',
+            'glomerulus-apl-weights']
+        assert views == dict(monitor=dict(src='/monitor', tab='monitor'),
+            **{v: dict(src='/report/' + v, tab='report', rep=1) for v in report},
+            **{v: dict(src='/report/' + v, tab='old', rep=1) for v in OLD})
+        assert list(views) == [*report, *OLD, 'monitor']
         # no copy saved yet: the missing-file page, and nothing listed
         with pytest.raises(urllib.error.HTTPError) as e:
             urllib.request.urlopen(base + '/report/' + view)
@@ -748,7 +770,7 @@ def test_question_titles():
 
 
 def test_questions_view(tmp_path):
-    """The fifth Report view, last in the bar: the questions page, served once its copy is saved."""
+    """The Old tab's last view: the questions page, served once its copy is saved."""
     reports = tmp_path / 'reports'
     reports.mkdir()
     with serving(tmp_path) as base:
@@ -769,7 +791,26 @@ def test_questions_view(tmp_path):
         assert info['questions-for-yang']['file'] == 'questions_for_yang.html'
 
 
-def test_answers_saved(tmp_path):
+def test_answers_closed(tmp_path):
+    """The questions page is frozen: a valid submission is refused with the reason, as a page or as JSON, and writes
+    nothing."""
+    q = questions_dir(tmp_path)
+    fields = [('questions_file', QUESTIONS_NAME), ('answer_1', 'yes')]
+    with serving(tmp_path) as base:
+        status, body = post_answers(base, fields)
+        assert status == 410 and 'Answers not saved' in body and 'frozen since 2026-12-30' in body
+        status, body = post_answers(base, fields, accept='application/json')
+        assert status == 410 and json.loads(body) == dict(ok=False, error=server.ANSWERS_CLOSED)
+    assert answer_files(q) == []
+
+
+@pytest.fixture
+def answers_open(monkeypatch):
+    """The answers form as before the page was frozen."""
+    monkeypatch.setattr(server, 'ANSWERS_CLOSED', None)
+
+
+def test_answers_saved(tmp_path, answers_open):
     """A valid submission writes exactly one new file, named with both times, with the header and the
     non-empty answers under their questions' titles; the page's script gets JSON instead of a page."""
     q = questions_dir(tmp_path)
@@ -808,7 +849,7 @@ def test_answers_saved(tmp_path):
         assert sorted(p.name for p in tmp_path.iterdir()) == ['questions_for_yang']
 
 
-def test_answers_refused(tmp_path, monkeypatch):
+def test_answers_refused(tmp_path, monkeypatch, answers_open):
     """Refused submissions write nothing: a bad or missing questions file, no answer, an answer to a
     question the file does not have, a body over the limit, another content type, too many files."""
     q = questions_dir(tmp_path)

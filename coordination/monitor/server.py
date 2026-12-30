@@ -14,25 +14,21 @@ Reads the shared directory (Tom/claude_kc_remapping under /local/tensor or /mnt/
   and questions_for_yang/questions_*.md (the titles of
   the questions answered through the questions page's form).
 
-It writes in one place only (since 2026-11-15): `POST /api/answers`, the form of the Questions for
-Yang page, saves each submission as a new file in the shared directory's questions_for_yang/,
+It writes in one place only (since 2026-11-15), and nowhere since the Questions for Yang page was frozen on
+2026-12-30 (ANSWERS_CLOSED): `POST /api/answers`, that page's form, saves each submission as a new file in the shared directory's questions_for_yang/,
 answers_<questions file's stamp>__<YYYY-MM-DD_HHMMSS>.txt (`save_answers`; never overwriting, the
 body at most ANSWERS_MAX_BODY bytes, at most ANSWERS_MAX_FILES files per questions file).
 Everything else is read-only.
 
-Serves `/`, a page with two tabs: Report (the default; sub-tabs Summary, the final summary's opening
-page and its three parts (drafts), Short, APL16 Summary, Experiments and mechanisms, Since the
-priority changes, Since Yang's new data, Recent weeks, Calyx organization effects,
-Glomerulus-specific APL weights and Questions for Yang: the latest copies of the summary, the final
-summary, the summary's condensed version, the summary as it stood on 2026-11-25, the report page,
-the page on what was learned since the main goal's last two changes, the page on what was learned
-from Yang's new data, the digest of the recent weeks' experiments, what was learned about the
-calyx's organization, the note on glomerulus-specific APL weights and the questions to Yang with
-their answer form, in the shared directory's reports/ (`REPORTS`), each in its own frame, never
-reloaded by themselves: a note offers a reload when a newer copy is saved) and Monitor (`/monitor`,
-the dashboard; it updates itself in place, without a page reload, and not while it is hidden or
-anything is full screen; query parameters `days`, `tokens` and `group` choose what the usage plots
-show).
+Serves `/`, a page with three tabs: Report (the default; sub-tabs Summary, the final summary's
+opening page and its three parts (drafts), Short, APL16 Summary, Experiments and mechanisms, Calyx
+organization effects and Glomerulus-specific APL weights), Monitor (`/monitor`, the dashboard; it
+updates itself in place, without a page reload, and not while it is hidden or anything is full
+screen; query parameters `days`, `tokens` and `group` choose what the usage plots show) and Old
+(OLD_VIEWS, pages that are frozen: what was learned since the main goal's two changes of November
+2026 and from Yang's new data, the digest of recent weeks and the questions to Yang). The reports
+are the latest copies in the shared directory's reports/ (`REPORTS`), each in its own frame, never
+reloaded by themselves: a note offers a reload when a newer copy is saved.
 Also `/report/<view>` (the report files: `summary`, `final-summary-opening`, `final-summary-part1`
 to `-part3`, `short`, `apl16-summary`, `experiments`, `since-priority-changes`,
 `since-yang-new-data`, `recent-weeks`, `calyx-organization`, `glomerulus-apl-weights`,
@@ -791,7 +787,7 @@ LIVE_SCRIPT = (
     "catch(function(){}).then(function(){last=Date.now();busy=false})}setInterval(function(){if("
     "!busy&&Date.now()-last>=R&&shown())update()},5000)})();")
 
-# the reports shown in the Report tab, in the sub-tabs' order: view (URL hash, /report/<view>) ->
+# the reports shown in the Report tab and the Old tab (OLD_VIEWS), in the sub-tabs' order: view (URL hash, /report/<view>) ->
 # (tab label, file in <shared>/reports/; the current-*.html links that save_report_copy.py keeps
 # pointing at the latest copy). A new view needs only an entry here.
 REPORTS = {
@@ -805,14 +801,16 @@ REPORTS = {
     'short': ('Short', 'current-short.html'),
     'apl16-summary': ('APL16 Summary', 'current-apl16-summary.html'),
     'experiments': ('Experiments and mechanisms', 'current-report.html'),
+    'calyx-organization': ('Calyx organization effects', 'current-calyx-organization.html'),
+    'glomerulus-apl-weights': ('Glomerulus-specific APL weights', 'current-glomerulus-apl-weights.html'),
     'since-priority-changes': ('Since the priority changes', 'current-since-priority-changes.html'),
     'since-yang-new-data': ("Since Yang's new data", 'current-since-yang-new-data.html'),
     'recent-weeks': ('Recent weeks', 'current-recent-weeks.html'),
-    'calyx-organization': ('Calyx organization effects', 'current-calyx-organization.html'),
-    'glomerulus-apl-weights': ('Glomerulus-specific APL weights', 'current-glomerulus-apl-weights.html'),
-    # its page has a form whose answers POST /api/answers saves (ANSWERS_DIR, below)
+    # its page has a form whose answers POST /api/answers saved until it was frozen (ANSWERS_CLOSED, below)
     'questions-for-yang': ('Questions for Yang', 'current-questions-for-yang.html'),
 }
+# the views that are frozen, shown as the sub-tabs of the Old tab (Yang, 2026-12-30)
+OLD_VIEWS = ('since-priority-changes', 'since-yang-new-data', 'recent-weeks', 'questions-for-yang')
 # an experiment's own page in <shared>/reports/ (save_report_copy.py's E<n>_<short>.html), served at
 # /report/<name>; the summary's and the digests' experiment keys and the report page's experiment list
 # link to them with relative links (reports/md_to_artifact.py, experiment_pages)
@@ -824,7 +822,7 @@ NOTE_PAGE = re.compile(r'note_[a-z0-9_]+\.html')
 # a page of the final summary under its file name, as the pages link to each other
 FINAL_PAGE = re.compile(r'final_summary_[a-z0-9]+\.html')
 # added to each report page served: links to other sites open in a new browser tab, not in the frame,
-# and so do the links to experiments' pages from a page shown in the Report tab's frame (the view
+# and so do the links to experiments' pages from a page shown in the tabbed page's frame (the view
 # stays where it was; a page opened alone follows them in place); there a link from one page of the
 # final summary to another shows that page's own view
 REPORT_LINK_SCRIPT = (
@@ -910,17 +908,17 @@ body.shell { height: 100vh; overflow: hidden; display: flex; flex-direction: col
 .missing { padding: 24px 16px; color: var(--muted); }
 """
 
-# the tabbed page: views by URL hash (a REPORTS key or #monitor; default the last report view
-# shown, else Summary; @VIEWS@ is replaced by shell_views()); each view's frame is made on first
+# the tabbed page: views by URL hash (a REPORTS key or #monitor; default the last view shown of the
+# Report tab, else Summary; the Report and Old tabs each go back to the last of their views; @VIEWS@ is replaced by shell_views()); each view's frame is made on first
 # show and only hidden afterwards, so it keeps its scroll position and any figure open in it;
 # report frames are never reloaded by themselves: once a minute (while the page is visible)
 # /api/reports is checked and a note offers the reload when the shown report's file has changed
 # since its frame was loaded
 SHELL_SCRIPT = (
     "(function(){var V=@VIEWS@,F={},seen={},info={},cur=null;function lab(v){var a=document."
-    "querySelector('[data-view=\"'+v+'\"]');return a?a.textContent:v}function last(){"
-    "try{var v=localStorage.getItem('reportView');return V[v]&&V[v].rep?v:'summary'}catch(e){"
-    "return 'summary'}}function getInfo(cb){fetch('/api/reports',{cache:'no-store'}).then(function"
+    "querySelector('[data-view=\"'+v+'\"]');return a?a.textContent:v}function last(t){"
+    "try{var v=localStorage.getItem(t+'View');if(V[v]&&V[v].tab===t)return v}catch(e){}"
+    "for(var k in V)if(V[k].tab===t)return k}function getInfo(cb){fetch('/api/reports',{cache:'no-store'}).then(function"
     "(r){return r.json()}).then(function(d){info=d;cb(d)}).catch(function(){})}function frame(v){if"
     "(!F[v]){var f=document.createElement('iframe');f.src=V[v].src;f.title=lab(v);f.setAttribute("
     "'allow','fullscreen');f.setAttribute('allowfullscreen','');document.getElementById('views')."
@@ -928,16 +926,18 @@ SHELL_SCRIPT = (
     "d[v].mtime})}return F[v]}function note(){var n=document.getElementById('newer'),i=info[cur];"
     "if(cur&&V[cur].rep&&i&&seen[cur]!==undefined&&i.mtime!==seen[cur]){document.getElementById("
     "'newer-text').textContent='newer '+lab(cur)+' saved '+i.updated+':';n.hidden=false}else "
-    "n.hidden=true}function show(v){if(!V[v])v=last();cur=v;frame(v);for(var k in F)F[k].style."
+    "n.hidden=true}function show(v){if(!V[v])v=last('report');cur=v;frame(v);for(var k in F)F[k].style."
     "display=k===v?'block':'none';var t=document.querySelectorAll('.tabs a');for(var i=0;i<t.length"
-    ";i++)t[i].className=(t[i].getAttribute('data-tab')===(V[v].rep?'report':'monitor'))?'on':'';"
+    ";i++)t[i].className=t[i].getAttribute('data-tab')===V[v].tab?'on':'';"
     "var s=document.querySelectorAll('.subtabs a');for(i=0;i<s.length;i++)s[i].className=s[i]."
-    "getAttribute('data-view')===v?'on':'';document.getElementById('subtabs').hidden=!V[v].rep;"
+    "getAttribute('data-view')===v?'on':'';var b=document.querySelectorAll('.subtabs');for(i=0;i<b.length;i++)"
+    "b[i].hidden=b[i].getAttribute('data-of')!==V[v].tab;"
     "document.getElementById('alone').href=V[v].src;document.title=(V[v].rep?lab(v):'Monitor')+"
-    "' \u00b7 Model experiments';if(V[v].rep){try{localStorage.setItem('reportView',v)}catch(e){}"
+    "' \u00b7 Model experiments';if(V[v].rep){try{localStorage.setItem(V[v].tab+'View',v)}catch(e){}"
     "getInfo(note)}else note()}function route(){show((location.hash||'').slice(1))}window."
-    "addEventListener('hashchange',route);document.querySelector('[data-tab=report]')."
-    "addEventListener('click',function(e){e.preventDefault();location.hash=last()});document."
+    "addEventListener('hashchange',route);['report','old'].forEach(function(t){document."
+    "querySelector('.tabs [data-tab='+t+']').addEventListener('click',function(e){"
+    "e.preventDefault();location.hash=last(t)})});document."
     "getElementById('newer-reload').addEventListener('click',function(e){e.preventDefault();var i="
     "info[cur];if(!i||!F[cur])return;F[cur].src=V[cur].src+'?v='+i.mtime;seen[cur]=i.mtime;note()})"
     ";route();setInterval(function(){if(!document.hidden&&cur&&V[cur].rep)getInfo(note)},60000)})"
@@ -945,32 +945,36 @@ SHELL_SCRIPT = (
 
 
 def shell_views():
-    """The tabbed page's views as a JavaScript object: each Report view's frame source (`rep` marks
+    """The tabbed page's views as a JavaScript object: each report's frame source and tab (`rep` marks
     a report) and the Monitor's."""
-    views = {v: dict(src='/report/' + v, rep=1) for v in REPORTS}
-    views['monitor'] = dict(src='/monitor')
+    views = {v: dict(src='/report/' + v, tab='old' if v in OLD_VIEWS else 'report', rep=1) for v in REPORTS}
+    views['monitor'] = dict(src='/monitor', tab='monitor')
     return json.dumps(views, separators=(',', ':'))
 
 
 def render_shell(server_host):
-    """The tabbed page served at `/`: Report (a sub-tab per entry of REPORTS) and Monitor."""
-    sub = ''.join('<a data-view="{0}" href="#{0}">{1}</a>'.format(v, esc(label))
-        for v, (label, _) in REPORTS.items())
+    """The tabbed page served at `/`: Report and Old (a sub-tab per entry of REPORTS, those in OLD_VIEWS
+    under Old) and Monitor."""
+    def subtabs(tab, old):
+        return '<div class="subtabs" data-of="{}" hidden>{}</div>'.format(tab, ''.join(
+            '<a data-view="{0}" href="#{0}">{1}</a>'.format(v, esc(label))
+            for v, (label, _) in REPORTS.items() if (v in OLD_VIEWS) == old))
+    sub = subtabs('report', False) + subtabs('old', True)
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         '<meta name="color-scheme" content="light dark">'
         '<script>{theme}</script>'
         '<title>{title}</title><style>{css}</style></head><body class="shell">'
         '<nav class="bar"><div class="tabs"><a data-tab="report" href="#summary">Report</a>'
-        '<a data-tab="monitor" href="#monitor">Monitor</a></div>'
-        '<div class="subtabs" id="subtabs">{sub}</div>'
+        '<a data-tab="monitor" href="#monitor">Monitor</a>'
+        '<a data-tab="old" href="#{old}" title="pages that are frozen as they stood">Old</a></div>{sub}'
         '<span class="newer" id="newer" hidden><span id="newer-text"></span> '
         '<a href="#" id="newer-reload">reload</a></span><span class="spacer"></span>'
         '<a class="alone" id="alone" href="/report/summary" target="_blank" rel="noopener" '
         'title="this view in a browser tab of its own">open alone</a>'
         '<span class="alone" title="the host serving this page">{host}</span></nav>'
         '<div id="views"></div><script>{script}</script></body></html>').format(
-        theme=THEME_SCRIPT, title=esc(TITLE), css=CSS + SHELL_CSS, sub=sub, host=esc(server_host),
+        theme=THEME_SCRIPT, title=esc(TITLE), css=CSS + SHELL_CSS, sub=sub, old=OLD_VIEWS[0], host=esc(server_host),
         script=SHELL_SCRIPT.replace('@VIEWS@', shell_views()))
 
 
@@ -990,8 +994,8 @@ def report_titles(shared):
 
 
 def report_index(shared):
-    """The page at /report/: links to every Report view whose file exists, then to every note's page
-    and experiment's page in <shared>/reports/ (NOTE_PAGE, EXPERIMENT_PAGE), with their titles from
+    """The page at /report/: links to every Report view whose file exists, then the Old tab's, then every
+    note's page and experiment's page in <shared>/reports/ (NOTE_PAGE, EXPERIMENT_PAGE), with their titles from
     reports/README.md; links are relative, so they resolve to /report/<name>."""
     titles = report_titles(shared)
     try:
@@ -1005,7 +1009,8 @@ def report_index(shared):
     def items(pairs):
         return ''.join('<li><a href="{}">{}</a></li>'.format(esc(href), esc(label)) for href, label in pairs)
     views = [(v, label) for v, (label, _) in REPORTS.items() if report_path(shared, v)]
-    sections = [('Report views', views),
+    sections = [('Report views', [(v, label) for v, label in views if v not in OLD_VIEWS]),
+                ('Old views, frozen', [(v, label) for v, label in views if v in OLD_VIEWS]),
                 ('Notes', [(n, titles.get(n[:-5], n[:-5])) for n in notes]),
                 ('Experiments', [(n, titles.get(n[:-5], n[:-5])) for n in exps])]
     body = ''.join('<h2>{}</h2><ul>{}</ul>'.format(esc(h), items(pairs)) for h, pairs in sections if pairs)
@@ -1044,6 +1049,12 @@ ANSWER_NAME_MAX_CHARS = 200
 # answer files kept per questions file: more submissions are refused (429), which bounds what the
 # endpoint can write to about ANSWERS_MAX_FILES * ANSWERS_MAX_BODY per questions file
 ANSWERS_MAX_FILES = 200
+
+
+# why submissions are refused (410), or None to take them: the page is frozen (Yang, 2026-12-30). The
+# answers already saved stay where they are
+ANSWERS_CLOSED = ('The Questions for Yang page has been frozen since 2026-12-30 and takes no more answers, so '
+    'nothing was saved.')
 
 
 class AnswerError(Exception):
@@ -1823,7 +1834,8 @@ def make_handler(monitor, refresh):
             self.wfile.write(body)
 
         def do_POST(self):
-            """POST /api/answers (the questions page's form; save_answers, the server's only write).
+            """POST /api/answers (the questions page's form; save_answers, the server's only write, unless
+            ANSWERS_CLOSED).
             Replies with JSON if the request accepts it (the page's script), else with a page."""
             if urlparse(self.path).path != '/api/answers':
                 self.send_error(404)
@@ -1832,7 +1844,10 @@ def make_handler(monitor, refresh):
             self.connection.settimeout(60)
             want_json = 'application/json' in (self.headers.get('Accept') or '')
             try:
-                path, n = save_answers(monitor.shared, self.read_form(), self.client_address[0])
+                form = self.read_form()     # read even when refused, so the sender gets the reply
+                if ANSWERS_CLOSED:
+                    raise AnswerError(410, ANSWERS_CLOSED)
+                path, n = save_answers(monitor.shared, form, self.client_address[0])
             except AnswerError as e:
                 ok, status, message = False, e.status, e.message
                 reply = dict(ok=False, error=e.message)
