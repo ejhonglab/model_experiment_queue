@@ -88,7 +88,7 @@ calyx: Where the PN boutons meet the KC claws. In the model, the stages after th
 
 - **2026-12-14 to 12-20: APL's weights by glomerulus.** Gains by glomerulus to and from APL were opened on 2026-12-14 and put first. Screens, fits, a local APL, compartments of the calyx and nonlinear release followed. Each fit fell where it was fitted and failed on odors left out. The experiment that was running on 2026-12-14 ended megamat only, and on 2026-12-20 megamat's bar became the spread over model flies.
 - **2026-12-21 to 12-23: the room that is left, and the fall before the calyx.** A fit with three panels in one loss and a read of what drives APL ended the line on APL. Megamat's gate, its bar at the flies' pulses, the falls there and the control mixtures' reading were read next, and two fits stopped at their first steps. The lab's own recordings then put the flies' fall at the PN dendrites, and three reads followed it.
-- **2026-12-24 to 12-30: no experiment.** The list of what could run was read again, and nothing was moved in. The final report was written, and on 2026-12-30 the bar for a fall read at the flies' pulses was answered.
+- **From 2026-12-23: no further experiment.** As the last read ended, in the night to 2026-12-23, the list of what could run was read again, and nothing was moved in. The final report was opened as drafts that day. On 2026-12-30 the bar for a fall read at the flies' pulses was answered, and the reports were brought to their final versions.
 
 ## Has anything moved the megamat stage error? {#needle}
 
@@ -236,7 +236,7 @@ Each was taken by Tom, unless the entry names Yang.
 
 ## The end state: nothing runs, and what stays open {#running}
 
-- **No experiment is running, and none waits to be run.** The last ended on 2026-12-23. The list of what could run was read again after it, and nothing was moved in ([the room](#room)).
+- **No experiment is running, and none waits to be run.** The last ended on 2026-12-23. The list of what could run was read again as it ended, and nothing was moved in ([the room](#room)).
 - **Open for Tom and Yang: which reading of the control mixtures gates.** As uploaded is the reading of record, with megamat's units beside it. In megamat's units {{json:results/E203_guard_readings/score.json:len(letters.turns) ~ w}} holds of record would turn, the fitted model's own among them, and no cost would. Neither answer starts a model run: the holds would be scored again from saved runs.
 - **Closed until Tom or Yang opens them.** MB-C1 as the carrier of the inhibition among KCs, the flies' pulses as the reading of record with a fit there to follow, and a PN time course inside one run.
 - **Not chosen, and tabled.** A bound on the KCs' late firing has two candidates, and no base is named beside the fitted model. Tabled since 2026-12-10 are the later transplants into the male CNS's right calyx, the older megamat soma flies and the APL16 recordings that are not in the lab's database.
