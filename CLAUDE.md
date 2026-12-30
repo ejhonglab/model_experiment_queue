@@ -789,3 +789,5 @@ fits the measured mixtures better. Alternatives may be proposed (and run beside 
 but the max is the default, and any experiment that used the sum is redone with the max.
 Measured mixture ORN responses (Remy's kiwi / control panels, `natmix_orn_deltas()`) are
 used as measured.
+
+@AGENTS.md
