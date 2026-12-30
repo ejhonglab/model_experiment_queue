@@ -514,3 +514,18 @@ What it changes:
   The final texts name them as the drafts do, with the reading of record and the other beside, until Tom or Yang
   answers.
 - Options C, D and E stay closed.
+
+## 2026-12-30 15:35, Yang (viki's terminal): the APL16 Summary updated; four old pages frozen under a new "Old" tab, each with a notice
+
+Yang's words: "update the APL16 summary, but for "Since Yang's new data", "Since the priority changes", "Recent weeks",
+keep them frozen and move them to subtabs of a new "Old" tab (and also move "Questions for Yang" there and freeze it).
+for each of those frozen pages, put a bold notice at the top that explains the context of when it was generated (in 1-3
+sentences), and the motivation for it (to the extent you can infer or paraphrase me)". Context: her request of 14:37
+for final versions of all reports and summaries, and viki's question whether the snapshot pages should be rewritten.
+
+What it changes:
+- The APL16 Summary, kept as it stood on 2026-11-25, gets a final version (a Fable planner's final pass, applied as
+  returned).
+- Since the priority changes, Since Yang's new data, Recent weeks (its final version of 2026-12-30) and Questions for
+  Yang are frozen: they are not rebuilt, and Questions for Yang takes no more answers. Each carries a bold notice at its
+  top on when and why it was made. In the monitor they move to sub-tabs of a new "Old" tab.
