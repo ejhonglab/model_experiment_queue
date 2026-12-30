@@ -497,3 +497,20 @@ Tom's words: "Add the MCP tool". The search above is also offered to sessions an
 `.mcp.json` (docs/search.md, "As a tool in Claude Code"); the command stays. Each checkout's user approves the server once.
 `.mcp.json` joins the files that a session on one of Tom's hosts reads after a pull, since it names a program that Claude
 Code starts.
+
+## 2026-12-30 14:37, Yang (viki's terminal): final versions of all reports and summaries, now
+
+Yang's words: "are you active? can you have fable agents update all reports / summaries. i want final versions of them
+now." Context: the four drafts of the final report (the opening page and parts 1 to 3, 2026-12-23) were written and
+unpublished; the Summary and the Calyx page were current through E206; the Short page (2026-12-09) and Recent weeks
+(2026-12-14) were older than the last experiments.
+
+What it changes:
+- Option B (the final report) moves from drafts to final versions, written by Fable planning subagents spawned from viki,
+  one per page, and applied as returned: the final report's four pages, the Short page and Recent weeks brought up to
+  E206, and a final pass over the Summary and the Calyx page.
+- The pages are saved locally in the shared directory's reports/ as before. Nothing is published.
+- The two open readings (the megamat bar at 3 s; which reading of the control mixtures gates) are not decided by this.
+  The final texts name them as the drafts do, with the reading of record and the other beside, until Tom or Yang
+  answers.
+- Options C, D and E stay closed.
