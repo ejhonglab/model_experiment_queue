@@ -2,6 +2,8 @@
 
 written 2026-12-14 at Tom's request; brought up to the end of the work on 2026-12-30 at Yang's request; last model experiment: {{meta:last_experiment}}, built: {{meta:generated}}
 
+**This is the page's final version, written on 2026-12-30 when Yang asked for final versions of every report and summary. It covers the experiments completed from 2026-12-14 to the last, on 2026-12-23, and the end state, under the main goal since 2026-11-24: the model's fit at every recorded stage. Tom first asked for it on 2026-11-23, as a concise summary of the latest experiments, and had it rewritten on 2026-12-14 for 2026-11-24 to 2026-12-13 (that version is kept as reports/recent_weeks_2026-12-14.html). It is kept as it stood, frozen on 2026-12-30; the current findings are in the Summary and the final report.**
+
 This page sums up the model experiments that were completed from 2026-12-14 to the end of the work, twenty-four of them. The last ended on 2026-12-23, and none has run since. The weeks from 2026-11-24 to 2026-12-13, which this page covered before, are in the final report, part 2 and part 3.
 
 It is a digest of the Summary tab, which holds every table, figure, method and caveat, and it names each experiment as the Summary does. Each theme has one table with a row per experiment: what it asked, how it came out, the number that decided it and how firm the finding is.

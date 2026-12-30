@@ -49,6 +49,14 @@ change only, so that no other host's content is dropped; `reports/publish_check.
 what the previous copy has that a new build lacks. Per-experiment pages and add_to_reports pages are
 still published.
 
+**Frozen pages, under the "Old" tab (Yang, 2026-12-30).** Since the priority changes, Since Yang's new data, Recent
+weeks (its final version of 2026-12-30) and Questions for Yang are frozen: they are not rebuilt, and Questions for Yang
+takes no more answers (its button is disabled, and the monitor refuses them). Each carries a bold notice at its top on
+when and why it was made (written by a Fable planner, notes/frozen_pages_notices.txt). The notices were put into the
+saved copies in reports/ without rebuilding them, so that the snapshots' values stay as they were, and into the three
+templates and the two built markdown copies of the "since" pages. The monitor shows the four as sub-tabs of an "Old" tab,
+at the same addresses. The paragraphs below describe how each was made.
+
 The Report tab's third view, "Since the priority changes", is a snapshot of what was learned since the main goal's
 last two changes (written at Tom's request, 2026-11-13), rebuilt only on request and not kept current at each completion:
 `./venv/bin/python reports/build_since_priority_changes.py` (from its template; reads only what build_summary.py made), then

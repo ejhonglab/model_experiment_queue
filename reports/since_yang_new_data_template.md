@@ -2,6 +2,8 @@
 
 written 2026-11-16 at Tom's request; last model experiment: {{meta:last_experiment}}, built: {{meta:generated}}
 
+**Written on 2026-11-16, this page covers what Yang's data added from 2026-11-10 on (her KC traces, APL imaging and dual-colour recordings among them) had shown. The main target then was the APL effect on odor-odor distances, pair by pair, replaced on 2026-11-24 by the model's fit at every recorded stage. Tom asked for it: what had been learned since her new data were added, by type of data, with what remained to be checked and what each check could give. It is kept as it stood, frozen on 2026-12-30; the current findings are in the Summary and the final report.**
+
 The program began with two sets of Yang's recordings of KC somata: the 16-odor panel in control flies and with APL output blocked (TNT), as one value per KC and trial, and the recordings at weak odors. From 2026-11-10 on, further material of hers was added in steps: the traces and the noise scale of every KC of the panel recordings, calcium imaging of APL itself in the calyx, recordings of APL and the KC claws together in two colours, tables derived from connectomes in separate work, and her answers on how the recordings were made and how the target should be read. This page gathers what each kind of data has shown, with the model beside the flies wherever a model was compared, and ends with what remains to be checked and what each check could give. It is a digest of the Summary tab, which holds every table, figure and method; each statement names the experiment that it comes from by the name that the summary uses.
 
 [TOC]

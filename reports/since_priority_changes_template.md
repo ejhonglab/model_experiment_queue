@@ -2,6 +2,8 @@
 
 written 2026-11-13 at Tom's request, revised 2026-11-16; last model experiment: {{meta:last_experiment}}, built: {{meta:generated}}
 
+**Written on 2026-11-13 and revised on 2026-11-16, this page covers the experiments from the main goal's two changes on 2026-11-09 to that revision. The main target then was the APL effect on odor-odor distances, pair by pair, replaced on 2026-11-24 by the model's fit at every recorded stage. Tom asked for a snapshot of what had been shown since those changes, then for it to be brought up to date and made coherent; the record gives no further reason. It is kept as it stood, frozen on 2026-12-30; the current findings are in the Summary and the final report.**
+
 This page gathers what has been learned since the main goal for new experiments was changed, twice, on 2026-11-09. It is a digest of the Summary tab, which holds every table, figure and method; each statement names the experiment that it comes from by the name that the summary uses, so that it can be found there. Forty-four experiments are covered, from the one that was running when the goal first changed to those still running on 2026-11-16: forty-one are completed, two are running and one is on hold. The page was first written on 2026-11-13, when thirty of them had been run. It has been revised as a whole, so that what later experiments corrected, and what rests on tables whose use is now on hold, reads here as it stands today.
 
 [TOC]
