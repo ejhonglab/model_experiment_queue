@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Build the "Recent weeks" page from its template (reports/recent_weeks_template.md).
 
-A concise summary of the experiments completed from 2026-11-24 (the stage target) to 2026-12-13 and of the one then
-running, written at Tom's request on 2026-12-14 (it replaced the digest of 2026-11-12 to 11-23) and rebuilt only on request (hosts do not keep it current at each completion, unlike the
-summary). It is built as the other digest pages are (build_summary.page_main: the same template syntax and steps,
+A concise summary of the experiments completed from 2026-12-14 to the last one (E206, 2026-12-23) and of the end
+state, the final version written at Yang's request on 2026-12-30. It replaced the version of 2026-12-14 (Tom's request:
+2026-11-24 to 2026-12-13 and the one then running; its page is kept as reports/recent_weeks_2026-12-14.html in the
+shared directory), which had replaced the digest of 2026-11-12 to 11-23. Rebuilt only on request (hosts do not keep it
+current at each completion, unlike the summary). It is built as the other digest pages are (build_summary.page_main: the same template syntax and steps,
 reading only what build_summary.py already produced), to the shared directory's add_to_reports/recent_weeks.md
 (generated: edit the template, never that file) with its sidecar recent_weeks.values.json, and the page
 outputs/_artifacts/recent_weeks/index.html. Then save the copy the queue monitor shows (Report tab, "Recent

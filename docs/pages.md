@@ -60,9 +60,11 @@ at each completion: `./venv/bin/python reports/build_since_yang_new_data.py` (fr
 reads only what build_summary.py made), then
 `./venv/bin/python reports/save_report_copy.py outputs/_artifacts/since_yang_new_data/index.html since_yang_new_data --current current-since-yang-new-data.html`.
 
-The Report tab's fifth view, "Recent weeks", is a concise summary of the experiments completed from 2026-11-24 to
-2026-12-13 and of the one then running (written at Tom's request, 2026-12-14, replacing the digest of 2026-11-12 to 11-23 of
-2026-11-23), rebuilt only on request and not kept current
+The Report tab's fifth view, "Recent weeks", is a concise summary of the experiments completed from 2026-12-14 to the
+last one (E206, 2026-12-23) and of the end state (the final version, written at Yang's request, 2026-12-30; it replaced the
+version of 2026-12-14, written at Tom's request for 2026-11-24 to 2026-12-13 and the one then running, whose page is kept as
+reports/recent_weeks_2026-12-14.html, and which had replaced the digest of 2026-11-12 to 11-23 of 2026-11-23), rebuilt only
+on request and not kept current
 at each completion: `./venv/bin/python reports/build_recent_weeks.py` (from reports/recent_weeks_template.md; reads only what
 build_summary.py made), then
 `./venv/bin/python reports/save_report_copy.py outputs/_artifacts/recent_weeks/index.html recent_weeks --current current-recent-weeks.html`.
