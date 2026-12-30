@@ -525,7 +525,7 @@ FINAL_VIEWS = ('final-summary-opening', 'final-summary-part1', 'final-summary-pa
 
 
 def test_final_summary_views(tmp_path):
-    """The final summary's four pages: a view each, right after the Summary and marked as drafts, served from their
+    """The final summary's four pages: a view each, right after the Summary, the opening page marked as a draft, served from their
     own files, which their links to each other name too; other names of that form are not served."""
     make_shared(tmp_path, time.time())
     reports = tmp_path / 'reports'
@@ -539,7 +539,8 @@ def test_final_summary_views(tmp_path):
         assert [v for v in server.REPORTS][:6] == ['summary', *FINAL_VIEWS, 'short']
         for view in FINAL_VIEWS:
             assert server.REPORTS[view][1] == view.replace('-', '_') + '.html', 'the link script turns one into the other'
-            assert 'draft' in page.split('href="#{}">'.format(view), 1)[1].split('</a>')[0]
+            label = page.split('href="#{}">'.format(view), 1)[1].split('</a>')[0]
+            assert label.startswith('Final') and ('draft' in label) == (view == 'final-summary-opening')
         for view in FINAL_VIEWS[:2]:
             body = urllib.request.urlopen(base + '/report/' + view).read().decode()
             assert '<h1>' + view + '</h1>' in body and link in body and server.REPORT_LINK_SCRIPT in body
