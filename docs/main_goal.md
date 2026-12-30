@@ -50,7 +50,7 @@ A stage's reading is fixed before any model is read on it. A stage whose verdict
 
 **Fewer wirings in screens and fits (Tom, 2026-12-20 10:11, in hal's terminal).** From the experiment after E193, maps and fits use the hemibrain's wiring and at most one re-draw, and the held-out wirings read only the final candidates. docs/decisions.md, 2026-12-20 10:11, has the words and the context.
 
-**Megamat's bar is 0.063 (Tom, 2026-12-20 10:40, in hal's terminal).** From the experiment after E193, rule 3's bar for a fall of the megamat stage error is 0.063, the spread of that error over the model flies with each ORN fly's own input (E147, T's 36, against the held-out half), in place of the eight wirings' 0.020. It is a lower bound on the flies' own variation. Each stage's and each held-out panel's own spread stays the wirings'. The model population planned at 10:11 (E194) is not run. docs/decisions.md, 2026-12-20 10:40, has the words.
+**Megamat's bar is 0.063 (Tom, 2026-12-20 10:40, in hal's terminal).** From the experiment after E193, rule 3's bar for a fall of the megamat stage error is 0.063, the spread of that error over the model flies with each ORN fly's own input (E147, T's 36, against the held-out half), in place of the eight wirings' 0.020. It is a lower bound on the flies' own variation. Each stage's and each held-out panel's own spread stays the wirings'. The model population planned at 10:11 (E194) is not run. docs/decisions.md, 2026-12-20 10:40, has the words. At the flies' 3 s pulse the bar is 0.063 as well, with 0.074, the same spread read there (E198), written beside it and a fall between the two named a near-tie (Tom, 2026-12-30).
 
 **The panels and their roles.**
 

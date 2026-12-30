@@ -1,9 +1,11 @@
 """Tests for reports/build_final_summary.py (the drafts of the final summaries)."""
+import re
 from pathlib import Path
 
 import pytest
 
 from reports import build_final_summary as B
+from reports.md_to_artifact import inline
 
 
 @pytest.mark.parametrize('arg, want', [('1', 'part1'), ('part2', 'part2'), (' 3 ', 'part3'), ('Opening', 'opening')])
@@ -40,3 +42,15 @@ def test_builds_a_small_template(tmp_path):
     B.main(['2', '--template', str(t), '--out-md', str(out_md), '--out-html', str(out_html)])
     assert out_md.is_file() and out_md.with_suffix('.values.json').is_file()
     assert out_html.is_file() and 'A draft' in out_html.read_text()
+
+
+def test_the_pages_link_to_each_other():
+    """Each page names the others by the file names that save_report_copy.py gives them, and the page builder makes
+    those links; another relative link stays text."""
+    links = {p: set(re.findall(r'\]\((final_summary_\w+\.html)\)', B.paths(p)['template'].read_text())) for p in B.PARTS}
+    parts = {f'final_summary_{p}.html' for p in B.PARTS[:3]}
+    assert links['opening'] == parts
+    assert all('final_summary_opening.html' in links[p] and links[p] <= parts | {'final_summary_opening.html'}
+               for p in B.PARTS[:3])
+    assert inline('[**Part 1.**](final_summary_part1.html)') == '<a href="final_summary_part1.html"><b>Part 1.</b></a>'
+    assert '<a' not in inline('[x](other.html)')

@@ -497,6 +497,36 @@ def test_http(tmp_path):
         httpd.shutdown()
 
 
+FINAL_VIEWS = ('final-summary-opening', 'final-summary-part1', 'final-summary-part2', 'final-summary-part3')
+
+
+def test_final_summary_views(tmp_path):
+    """The final summary's four pages: a view each, right after the Summary and marked as drafts, served from their
+    own files, which their links to each other name too; other names of that form are not served."""
+    make_shared(tmp_path, time.time())
+    reports = tmp_path / 'reports'
+    reports.mkdir()
+    link = '<a href="final_summary_part1.html">Part 1</a>'
+    for view in FINAL_VIEWS[:2]:
+        (reports / (view.replace('-', '_') + '.html')).write_text(
+            '<!doctype html><html><body><h1>' + view + '</h1>' + link + '</body></html>')
+    with serving(tmp_path) as base:
+        page = urllib.request.urlopen(base + '/').read().decode()
+        assert [v for v in server.REPORTS][:6] == ['summary', *FINAL_VIEWS, 'short']
+        for view in FINAL_VIEWS:
+            assert server.REPORTS[view][1] == view.replace('-', '_') + '.html', 'the link script turns one into the other'
+            assert 'draft' in page.split('href="#{}">'.format(view), 1)[1].split('</a>')[0]
+        for view in FINAL_VIEWS[:2]:
+            body = urllib.request.urlopen(base + '/report/' + view).read().decode()
+            assert '<h1>' + view + '</h1>' in body and link in body and server.REPORT_LINK_SCRIPT in body
+            assert urllib.request.urlopen(base + '/report/' + server.REPORTS[view][1]).read().decode() == body
+        for name in ('final-summary-part2', 'final_summary_part2.html', 'final_summary_part1.md', 'final_summary_.html'):
+            with pytest.raises(urllib.error.HTTPError) as e:
+                urllib.request.urlopen(base + '/report/' + name)
+            assert e.value.code == 404, name
+        assert set(json.loads(urllib.request.urlopen(base + '/api/reports').read())) == set(FINAL_VIEWS[:2])
+
+
 @pytest.mark.parametrize('view,label,name,prev,nxt', [
     ('short', 'Short', 'short', 'summary', 'apl16-summary'),
     ('apl16-summary', 'APL16 Summary', 'apl16_summary', 'short', 'experiments'),
@@ -530,9 +560,9 @@ def test_digest_views(tmp_path, view, label, name, prev, nxt):
             **{'apl16-summary': dict(src='/report/apl16-summary', rep=1)},
             experiments=dict(src='/report/experiments', rep=1),
             monitor=dict(src='/monitor'),
-            **{v: dict(src='/report/' + v, rep=1) for v in ('since-priority-changes', 'since-yang-new-data',
+            **{v: dict(src='/report/' + v, rep=1) for v in (*FINAL_VIEWS, 'since-priority-changes', 'since-yang-new-data',
                 'recent-weeks', 'calyx-organization', 'glomerulus-apl-weights', 'questions-for-yang')})
-        assert list(views) == ['summary', 'short', 'apl16-summary', 'experiments', 'since-priority-changes', 'since-yang-new-data',
+        assert list(views) == ['summary', *FINAL_VIEWS, 'short', 'apl16-summary', 'experiments', 'since-priority-changes', 'since-yang-new-data',
             'recent-weeks', 'calyx-organization', 'glomerulus-apl-weights', 'questions-for-yang', 'monitor']
         # no copy saved yet: the missing-file page, and nothing listed
         with pytest.raises(urllib.error.HTTPError) as e:

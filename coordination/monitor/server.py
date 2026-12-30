@@ -20,23 +20,26 @@ answers_<questions file's stamp>__<YYYY-MM-DD_HHMMSS>.txt (`save_answers`; never
 body at most ANSWERS_MAX_BODY bytes, at most ANSWERS_MAX_FILES files per questions file).
 Everything else is read-only.
 
-Serves `/`, a page with two tabs: Report (the default; sub-tabs Summary, Short, APL16 Summary,
-Experiments and mechanisms, Since the priority changes, Since Yang's new data, Recent weeks, Calyx
-organization effects, Glomerulus-specific APL weights and Questions for Yang: the latest copies of
-the summary, its condensed version, the summary as it stood on 2026-11-25, the report page, the page
-on what was learned since the main goal's last two changes, the page on what was learned from Yang's
-new data, the digest of the recent weeks' experiments, what was learned about the calyx's
-organization, the note on glomerulus-specific APL weights and the questions to Yang with their
-answer form, in the shared directory's reports/ (`REPORTS`), each in its own frame, never reloaded
-by themselves: a note offers a reload when a newer copy is saved) and Monitor (`/monitor`, the
-dashboard; it updates itself in place, without a page reload, and not while it is hidden or anything
-is full screen; query parameters `days`, `tokens` and `group` choose what the usage plots show).
-Also `/report/<view>` (the report files: `summary`, `short`, `apl16-summary`, `experiments`,
-`since-priority-changes`, `since-yang-new-data`, `recent-weeks`, `calyx-organization`,
-`glomerulus-apl-weights`, `questions-for-yang`), `/report/E<n>_<short>.html` (an experiment's own page in
-reports/, which the experiment keys and the experiment list link to), `/api/reports` (the views' file
-names and times),
-`/api/state` (the dashboard's data as JSON) and `POST /api/answers` (above).
+Serves `/`, a page with two tabs: Report (the default; sub-tabs Summary, the final summary's opening
+page and its three parts (drafts), Short, APL16 Summary, Experiments and mechanisms, Since the
+priority changes, Since Yang's new data, Recent weeks, Calyx organization effects,
+Glomerulus-specific APL weights and Questions for Yang: the latest copies of the summary, the final
+summary, the summary's condensed version, the summary as it stood on 2026-11-25, the report page,
+the page on what was learned since the main goal's last two changes, the page on what was learned
+from Yang's new data, the digest of the recent weeks' experiments, what was learned about the
+calyx's organization, the note on glomerulus-specific APL weights and the questions to Yang with
+their answer form, in the shared directory's reports/ (`REPORTS`), each in its own frame, never
+reloaded by themselves: a note offers a reload when a newer copy is saved) and Monitor (`/monitor`,
+the dashboard; it updates itself in place, without a page reload, and not while it is hidden or
+anything is full screen; query parameters `days`, `tokens` and `group` choose what the usage plots
+show).
+Also `/report/<view>` (the report files: `summary`, `final-summary-opening`, `final-summary-part1`
+to `-part3`, `short`, `apl16-summary`, `experiments`, `since-priority-changes`,
+`since-yang-new-data`, `recent-weeks`, `calyx-organization`, `glomerulus-apl-weights`,
+`questions-for-yang`), `/report/E<n>_<short>.html` (an experiment's own page in reports/, which the
+experiment keys and the experiment list link to), `/report/final_summary_<part>.html` (the same
+pages as the final summary's views, which link to each other so), `/api/reports` (the views' file
+names and times), `/api/state` (the dashboard's data as JSON) and `POST /api/answers` (above).
 Standard library only, so it runs under any system python3 >= 3.8.
 """
 import argparse
@@ -793,6 +796,12 @@ LIVE_SCRIPT = (
 # pointing at the latest copy). A new view needs only an entry here.
 REPORTS = {
     'summary': ('Summary', 'current-summary.html'),
+    # the final summary's pages have one fixed name each, so they need no current-*.html link; the view is the
+    # file's name with hyphens, which REPORT_LINK_SCRIPT relies on
+    'final-summary-opening': ('Final summary (draft)', 'final_summary_opening.html'),
+    'final-summary-part1': ('Final, part 1 (draft)', 'final_summary_part1.html'),
+    'final-summary-part2': ('Final, part 2 (draft)', 'final_summary_part2.html'),
+    'final-summary-part3': ('Final, part 3 (draft)', 'final_summary_part3.html'),
     'short': ('Short', 'current-short.html'),
     'apl16-summary': ('APL16 Summary', 'current-apl16-summary.html'),
     'experiments': ('Experiments and mechanisms', 'current-report.html'),
@@ -812,14 +821,19 @@ EXPERIMENT_PAGE = re.compile(r'E\d+_[a-z0-9_]+\.html')
 # /report/<name> as a direct link; nothing links to it, and it is a Report view only through a
 # current-*.html link in REPORTS (as 'glomerulus-apl-weights' is)
 NOTE_PAGE = re.compile(r'note_[a-z0-9_]+\.html')
+# a page of the final summary under its file name, as the pages link to each other
+FINAL_PAGE = re.compile(r'final_summary_[a-z0-9]+\.html')
 # added to each report page served: links to other sites open in a new browser tab, not in the frame,
 # and so do the links to experiments' pages from a page shown in the Report tab's frame (the view
-# stays where it was; a page opened alone follows them in place)
+# stays where it was; a page opened alone follows them in place); there a link from one page of the
+# final summary to another shows that page's own view
 REPORT_LINK_SCRIPT = (
     "<script>document.addEventListener('DOMContentLoaded',function(){var a=document."
     "querySelectorAll('a[href]'),f=window.top!==window.self;for(var i=0;i<a.length;i++){var h=a[i]."
     "getAttribute('href');if((/^https?:/i.test(h)&&a[i].host!==location.host)||(f&&"
-    "/^E\\d+_[a-z0-9_]+\\.html$/.test(h))){a[i].target='_blank';a[i].rel='noopener'}}})"
+    "/^E\\d+_[a-z0-9_]+\\.html$/.test(h))){a[i].target='_blank';a[i].rel='noopener'}"
+    "else if(f&&/^final_summary_[a-z0-9]+\\.html$/.test(h)){a[i].target='_top';"
+    "a[i].href='/#'+h.replace('.html','').replace(/_/g,'-')}}})"
     "</script>")
 
 
@@ -849,10 +863,10 @@ def report_info(shared):
 
 
 def experiment_page_path(shared, name):
-    """The file of an experiment's own page or a note's page, <shared>/reports/<name>, or None if `name`
-    is neither page's name (EXPERIMENT_PAGE, NOTE_PAGE), the file is missing or a link leads out of
-    reports/."""
-    if not (EXPERIMENT_PAGE.fullmatch(name) or NOTE_PAGE.fullmatch(name)):
+    """The file of an experiment's own page, a note's page or a page of the final summary,
+    <shared>/reports/<name>, or None if `name` is no such page's name (EXPERIMENT_PAGE, NOTE_PAGE,
+    FINAL_PAGE), the file is missing or a link leads out of reports/."""
+    if not any(p.fullmatch(name) for p in (EXPERIMENT_PAGE, NOTE_PAGE, FINAL_PAGE)):
         return None
     base = os.path.realpath(os.path.join(shared, 'reports'))
     path = os.path.realpath(os.path.join(base, name))

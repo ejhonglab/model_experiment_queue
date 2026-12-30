@@ -33,9 +33,9 @@ realism bands: Four ranges that every model run on the APL16 panel is held to: t
 
 **Three parts, under targets that changed,** each with a key of its experiments:
 
-- **Part 1, the APL16 panel and the APL effect.** KC somata in control flies and in flies with APL output blocked (TNT). The target was first the two KC distance matrices, and then how far APL's output moves each pair of odors apart.
-- **Part 2, the megamat stages.** Since 2026-11-24 the target is the recorded populations at every stage of one panel, megamat, and the APL effect is a test that gates nothing.
-- **Part 3, the flies' pulses, the gains by glomerulus and the room left.** The same target at the pulses that the flies were given, with APL's weights freed by glomerulus.
+- [**Part 1, the APL16 panel and the APL effect.**](final_summary_part1.html) KC somata in control flies and in flies with APL output blocked (TNT). The target was first the two KC distance matrices, and then how far APL's output moves each pair of odors apart.
+- [**Part 2, the megamat stages.**](final_summary_part2.html) Since 2026-11-24 the target is the recorded populations at every stage of one panel, megamat, and the APL effect is a test that gates nothing.
+- [**Part 3, the flies' pulses, the gains by glomerulus and the room left.**](final_summary_part3.html) The same target at the pulses that the flies were given, with APL's weights freed by glomerulus.
 
 **How a model was judged.** Part 1 reads the pattern part of the APL-effect loss against the flies' floor. Parts 2 and 3 read the megamat stage error on strength by odor, in one-fly units: at 1 a model is as far from the flies as one fly is from the others, and lower is better. One half of the flies predicts the other at {{E136/measure_strength/writeup_values.csv:arm=yardstick_half_to_half;stage=four_stages;panel=megamat;condition=on;half=held;statistic=stage_error:value ~ .3f}}.
 

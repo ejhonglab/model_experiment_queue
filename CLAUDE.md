@@ -676,7 +676,8 @@ In short:
   - An improvement lowers the megamat stage error on held-out wirings and held-out flies by more than the wirings'
     spread. It raises no stage's population error and no held-out panel's by more than that stage's own spread.
     From the experiment after E193, the megamat stage error's bar is 0.063, the spread over the model flies with
-    each ORN fly's own input (E147), and each stage's own spread stays the wirings' (Tom, 2026-12-20).
+    each ORN fly's own input (E147), and each stage's own spread stays the wirings' (Tom, 2026-12-20). At the
+    flies' 3 s pulse it is 0.063 too, with 0.074 beside; a fall between them is a near-tie (Tom, 2026-12-30).
   - A view's, a stage's or a single odor's share of an error is a lead, never a result. Near-ties are confirmed on
     held-out flies, wirings or panels.
 - **The panels.** Megamat is fitted. Validation2, the kiwi / control mixtures and the APL16 panel are held out, but

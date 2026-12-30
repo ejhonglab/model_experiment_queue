@@ -8,6 +8,16 @@ directory's notes/ and are linked from here.
 
 ## Open
 
+### Two page builds at once can read a half-written matrix figure (found 2026-12-30, hal)
+
+- **What:** every page build redraws the APL16 matrix figures in results/apl_effect/matrices/ in the shared directory, in
+  place. With several builds running at once, build_short.py stopped with PIL's UnidentifiedImageError on data.png while
+  another build was rewriting it. Run alone, it built.
+- **Affects:** a build that stops, on any host. No saved page is known to be affected: the 24 figures redrawn that day have
+  the same pixels as the ones in the saved pages.
+- **Done:** docs/pages.md says to build one page at a time.
+- **Remains:** write each figure to a temporary name in the same folder and rename it into place.
+
 ### The forms read at the flies' pulses (E175 to E181) are said to keep 0.86 or more of their responders, in E196's note, two entries and the glomerulus Q&A page (found 2026-12-22 22:26, hal's E204 placement planner; places checked 22:40 by hal's E204 placement applier)
 
 - **What:** "every model read at the flies' pulses keeps 0.86 to 0.96" (or "none kept under 0.86 ... (E175 to E181)"),
@@ -398,6 +408,17 @@ directory's notes/ and are linked from here.
   These two tables and the structure targets' are still typed.
 
 ## Resolved
+
+### The Short page gives a finished experiment as not started, and an older bar (found 2026-12-30 14:32, hal, when Tom asked what needs updating; resolved 2026-12-30 15:04, viki)
+
+- **What:** reports/short_template.md was last written 2026-12-07 and built 2026-12-09.
+  - "What was answered for now" says the calyx grid with two more panels in its loss is "approved and not started". It was
+    completed on 2026-12-01 (E158, outcome (c)), and its search never ran.
+  - Its findings give the bar for the megamat stage error as the wirings' spread, 0.020. It is 0.063 since 2026-12-20. The
+    fit's fall, 0.115, exceeds both.
+  - It has nothing on the flies' pulses or on the gains by glomerulus (E173 to E206).
+- **Affects:** the monitor's Short view only. The Summary has all of it.
+- **Resolved** in adf2af6: rewritten through E206 by a Fable planner from viki, at Yang's request of 14:37, and its view saved.
 
 ### One value of E205's note was rounded from a four-decimal printout (found 2026-12-22, viki's E205 placement planner, notes/E205_placement_summary.md section 6 item 2; resolved 2026-12-22 23:23, the note corrected)
 

@@ -28,7 +28,10 @@ the bar at the top (the address remembers the view: `#summary`, `#short`, `#apl1
   APL weights would fit the KC data and whether the model's tuning is too restrictive (all
   snapshots, rebuilt only on request), and **Questions for Yang**, the queue's open
   questions about Yang's recordings with a form to answer them ("Answers to the questions" below).
-  They are the files `reports/current-summary.html`, `reports/current-short.html`,
+  Right after the Summary come the **Final summary (draft)**, the opening page of the final summary over all
+  experiments, and its three parts, which link to each other.
+  They are the files `reports/current-summary.html`, `reports/final_summary_opening.html` and
+  `reports/final_summary_part1.html` to `_part3.html`, `reports/current-short.html`,
   `reports/current-apl16-summary.html`, `reports/current-report.html`,
   `reports/current-since-priority-changes.html`, `reports/current-since-yang-new-data.html`,
   `reports/current-recent-weeks.html`, `reports/current-calyx-organization.html`,

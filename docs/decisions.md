@@ -498,6 +498,25 @@ Tom's words: "Add the MCP tool". The search above is also offered to sessions an
 `.mcp.json` joins the files that a session on one of Tom's hosts reads after a pull, since it names a program that Claude
 Code starts.
 
+## 2026-12-30 14:35, Tom (hal's terminal): the bar at the flies' 3 s pulse as the planners recommend; the final summary's drafts on the monitor
+
+Tom's words: "with with planner recommendations to the extent we have them. i'm not sure i have enough fable usage. i'll
+see if yang is still participating in the queue work". Context: hal had listed the two questions still open, the bar at
+the flies' 3 s pulse (recommended: 0.063, with 0.074 beside) and which reading of the control mixtures gates, and had
+asked whether to add the four pages of the final summary to the monitor's Report tab and to have a Fable planner rewrite
+the Short page.
+
+What it changes:
+- **The bar at the flies' 3 s pulse is answered as recommended** (notes/idle_host_planner_after_E203.md): 0.063 of record,
+  with 0.074 (E198) written beside it, and a fall between the two named a near-tie. No class of record changes (the settings
+  read there keep the 0.030 that their experiments were scored at, E181 and E198), and no read starts.
+- **The control mixtures stay open.** No planner has made a recommendation, so there is none to go with. "As uploaded" stays
+  the reading of record. The question is Tom's and Yang's.
+- **The final summary's four drafts are views of the monitor's Report tab** (docs/pages.md). They stay drafts and
+  unpublished.
+- **The Short page's rewrite** needed a Fable planner, and Tom was unsure of the usage left on Tom's account. Yang asked for
+  the final versions of all pages two minutes later (the entry below), so viki's planners write them.
+
 ## 2026-12-30 14:37, Yang (viki's terminal): final versions of all reports and summaries, now
 
 Yang's words: "are you active? can you have fable agents update all reports / summaries. i want final versions of them

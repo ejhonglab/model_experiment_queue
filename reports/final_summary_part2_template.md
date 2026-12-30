@@ -1,6 +1,6 @@
 # Final summary, part 2: the megamat stages
 
-last model experiment: {{meta:last_experiment}}, edited: {{meta:generated}}. Part 2, the megamat stages, in its final version: the model held to the recordings at every megamat stage, what moved each stage and what the flies on hand can decide. Part 1 has the APL16 panel and the APL effect, part 3 the work that followed, and the opening page joins the three.
+last model experiment: {{meta:last_experiment}}, edited: {{meta:generated}}. Part 2, the megamat stages, in its final version: the model held to the recordings at every megamat stage, what moved each stage and what the flies on hand can decide. [Part 1](final_summary_part1.html) has the APL16 panel and the APL effect, [part 3](final_summary_part3.html) the work that followed, and [the opening page](final_summary_opening.html) joins the three.
 
 [TOC]
 

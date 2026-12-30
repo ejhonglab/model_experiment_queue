@@ -1,6 +1,6 @@
 # Final summary, part 1: the APL16 panel and the APL effect
 
-last model experiment: {{meta:last_experiment}}, edited: {{meta:generated}}. Part 1, the APL16 panel and the APL effect: what blocking APL output does in the flies, and what a model needs for it. This is the final version. Part 2 covers the megamat stages, part 3 the work that followed, and the opening page what the three parts say together.
+last model experiment: {{meta:last_experiment}}, edited: {{meta:generated}}. Part 1, the APL16 panel and the APL effect: what blocking APL output does in the flies, and what a model needs for it. This is the final version. [Part 2](final_summary_part2.html) covers the megamat stages, [part 3](final_summary_part3.html) the work that followed, and [the opening page](final_summary_opening.html) what the three parts say together.
 
 [TOC]
 

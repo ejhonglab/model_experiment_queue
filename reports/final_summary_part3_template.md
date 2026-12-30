@@ -1,6 +1,6 @@
 # Final summary, part 3: the flies' pulses, the gains by glomerulus, the held-out panels and the room left
 
-last model experiment: {{meta:last_experiment}}, edited: {{meta:generated}}. Part 3, the flies' pulses, the gains by glomerulus and the room left, is the last of three parts of the final report, in its final version. Part 1, the APL16 panel and the APL effect, and part 2, the megamat stages, come before it, and the opening page has what the three conclude together.
+last model experiment: {{meta:last_experiment}}, edited: {{meta:generated}}. Part 3, the flies' pulses, the gains by glomerulus and the room left, is the last of three parts of the final report, in its final version. [Part 1](final_summary_part1.html), the APL16 panel and the APL effect, and [part 2](final_summary_part2.html), the megamat stages, come before it, and [the opening page](final_summary_opening.html) has what the three conclude together.
 
 [TOC]
 
