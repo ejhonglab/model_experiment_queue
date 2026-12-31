@@ -1,7 +1,3765 @@
 {
  "experiment": "E208_feedforward_glomerulus_gains",
  "status": "draft",
- "note": "Interface first: a placeholder until `--part lock` writes the definitions. Every read is refused while the status is draft.",
- "sites": {"pnkc": true, "ornpn": true},
- "read_cap": 3600
+ "script": "experiments/E208_feedforward_glomerulus_gains.py",
+ "design": {
+  "status": "the entry of 2026-12-31 10:42 as written, a placeholder: Tom widened the experiment on 2026-12-31 (hal's chat post of 11:29), and a Fable planner's design replaces this block before the lock is made final",
+  "canonical_name": "feedforward gains by glomerulus, on the PN->KC weights and at the ORN->PN step, fitted on megamat's stages at the fitted model",
+  "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-31 10:42",
+  "spec": {
+   "note": "notes/dec31_feedforward_entries.txt",
+   "from": "E208 \u2014 ",
+   "to": "E209 \u2014 "
+  },
+  "read_cap": 3600,
+  "sites_off": [],
+  "cells": {
+   "K": [
+    "pnkc"
+   ],
+   "P": [
+    "ornpn"
+   ],
+   "KP": [
+    "pnkc",
+    "ornpn"
+   ],
+   "KP5": [
+    "pnkc",
+    "ornpn",
+    "aplbouton",
+    "boutonapl",
+    "aplkc",
+    "aplclaw",
+    "kcapl"
+   ]
+  },
+  "steps": [
+   {
+    "id": "0",
+    "kind": "identities",
+    "sites": [
+     "pnkc",
+     "ornpn",
+     "own"
+    ],
+    "budget": 6
+   },
+   {
+    "id": "1",
+    "kind": "maps",
+    "sites": [
+     "pnkc",
+     "ornpn"
+    ],
+    "form": "A1",
+    "budget": 300
+   },
+   {
+    "id": "2",
+    "kind": "fits",
+    "fits": [
+     {
+      "cell": "K",
+      "form": "A1"
+     },
+     {
+      "cell": "P",
+      "form": "A1"
+     },
+     {
+      "cell": "KP",
+      "form": "A1"
+     }
+    ],
+    "tests": "3",
+    "budget": 600
+   },
+   {
+    "id": "3",
+    "kind": "tests",
+    "budget": 700
+   },
+   {
+    "id": "4",
+    "kind": "fits",
+    "fits": [
+     {
+      "cell": "KP5",
+      "form": "A1"
+     }
+    ],
+    "tests": "4",
+    "when": {
+     "step": "2",
+     "fall_at_least": 0.043
+    },
+    "budget": 1200
+   },
+   {
+    "id": "5",
+    "kind": "cross",
+    "of": "2",
+    "forms": [
+     "A1L0",
+     "A1G",
+     "A1ZQ4",
+     "A1-P2-c",
+     "A1-P2-b",
+     "A1-P2-cb",
+     "A1-P4-c",
+     "A1-P4-b",
+     "A1-P4-cb",
+     "A1-S-c",
+     "A1-S-b",
+     "A1-S-cb",
+     "A1-D-c",
+     "A1-D-b",
+     "A1-D-cb"
+    ],
+    "budget": 80
+   },
+   {
+    "id": "6",
+    "kind": "panels",
+    "of": [
+     "2",
+     "4"
+    ],
+    "panels": [
+     "validation2",
+     "apl16",
+     "mixtures"
+    ],
+    "budget": 120
+   }
+  ],
+  "stop": {
+   "step": "2",
+   "fall_over": 0.063,
+   "closes": [
+    "3",
+    "4",
+    "5",
+    "6"
+   ]
+  },
+  "outcomes": {
+   "z": "an identity fails (1 in 30)",
+   "d": "no fit falls where fitted beyond the bar (2 in 5): feedforward gains by glomerulus cannot clear megamat's bar from the fitted model even on the odors that they are fitted to",
+   "c": "a fit falls where fitted and not on the wirings and flies it did not use (1 in 10)",
+   "b": "megamat only (2 in 5): the fall holds on other wirings and flies, and it fails the odor folds or a control, or a stage or a panel pays",
+   "a": "a fit holds (1 in 15): a candidate, which goes to Tom and Yang with its gains listed",
+   "e": "beside, the cross: whether any form of APL or any map changes what the gains do",
+   "f": "beside: whether the fitted gains follow a measured quantity: the hemibrain's PN->KC synapse counts per claw by glomerulus for the PN->KC gains, E135's measured gains for the ORN->PN ones"
+  },
+  "open_points": [
+   {
+    "id": "al_terms",
+    "point": "the other antennal-lobe connections (all those with LNs): which parameters, their ranges and map doses, and how each acts on the PN stage",
+    "code": "one `register_site` call a term (enters 'pn'); then its name in the cells"
+   },
+   {
+    "id": "apl_search",
+    "point": "which forms of APL and maps the fits run in, beside the gains to and from APL",
+    "code": "a fit's 'form' in the steps; its map reads are listed in its own step and count in its budget"
+   },
+   {
+    "id": "stop_against_gate",
+    "point": "the entry's stop rule (no fit falls where fitted by more than 0.063: steps 3 to 6 not run) and step 4's gate (a largest fall of 0.043 or more) disagree between 0.043 and 0.063, which changes whether the fit with APL's five sites is made at all",
+    "code": "as written the stop rule closes step 4 too; take '4' out of stop.closes for the other reading"
+   },
+   {
+    "id": "refit_in_a_form",
+    "point": "the entry's refit inside the form where the fixed gains clear the bar and do not under one linear APL (600 reads)",
+    "code": "not automatic: score_cross.csv marks the forms (falls_only_here); a fits step with that form, in the design or by an amendment, makes it"
+   },
+   {
+    "id": "g_identity",
+    "point": "no identity of record covers one APL unit per glomerulus at the fitted model (E190's cover the family)",
+    "code": "its base read's APL-off run must equal the fitted model's exactly"
+   },
+   {
+    "id": "panels_in_a_form",
+    "point": "no local form has been read on a held-out panel before",
+    "code": "the same read path takes them; the comparison is with the fitted model on the panel"
+   },
+   {
+    "id": "budgets",
+    "point": "the cap and the budgets are the entry's; the widened design needs its own",
+    "code": "a site costs parameters x doses x 2 wirings map reads in every form that it is fitted in"
+   }
+  ]
+ },
+ "entry_text": "2. **E208 \u2014 Feedforward gains by glomerulus, on the PN\u2192KC weights and at the ORN\u2192PN step, fitted on megamat's stages at the fitted model, alone and with the gains to and from APL, then read inside a local APL and under the nonlinear maps (maps and fits on the hemibrain's wiring and one re-draw; one gain per glomerulus and none per odor; no olfsysm change).**\n\n   *How it moves the megamat stage error:* it is the one untried form with levers where megamat's gate has room, and it is not expected to hold. On record (megamat stage error, strength by odor, one-fly units, lower is better, negative nearer the flies):\n\n   | what was read | base and its value | change where it was not fitted | share of the fall kept on odors left out | bar |\n   |---|---|---:|---:|---:|\n   | each glomerulus's PN\u2192KC weights by the hemibrain's synapse counts, fixed (E163) | the family, 0.918 on eight wirings | \u22120.002 | \u2013 | 0.020 |\n   | the same weights scaled toward an equal peak input, fixed, at the powers 0.5 and 1 (E163) | the family, 0.918 | +0.047 and +0.120 | \u2013 | 0.020 |\n   | 36 gains on APL's weights onto the PN boutons, fitted (E190) | the family, 1.049 on T against the held-out half | \u22120.042 | \u22120.34 | 0.020 |\n   | 180 gains at five sites of APL's weights, fitted jointly (E190) | the family, 1.049 | \u22120.034, and \u22120.066 on all eight wirings | \u22120.04 | 0.020 |\n   | the same 180 gains carried to the fitted model, not fitted there (E192) | the fitted model, 0.934 | \u22120.031 | none | 0.063 since 2026-12-20 |\n   | 72 gains at two sites, fitted on megamat, validation2 and the APL16 panel (E193) | the family, 1.049 | \u22120.046 | 0.07 | 0.0214 on its loss |\n\n   - **The chances** (the planner's estimates): 1 in 5 that the two feedforward sites together fall beyond 0.063 from the fitted model on wirings and flies that the fit did not use; 1 in 3 with APL's five sites added; 1 in 15 that such a fall keeps half of itself on odors left out and costs no panel.\n\n   *Why.*\n   - **Tom asked whether feedforward gains per glomerulus were tried in combination with the sweep of APL's gains, a local APL and nonlinear maps** (the per-glomerulus gains inside a local APL, E187; fitted at every site, E190 with its amendment a2; the nonlinear maps, E191). They were not. Every gain of that sweep is on APL's weights, and E191's maps were read with no gain by glomerulus at all.\n   - **The feedforward gains on record are two fixed forms** with no free factor (E163), and the earlier oracle gains were scored on the APL16 panel's distances. A free gain per glomerulus on the feedforward weights was never fitted.\n   - **The room is before the calyx.** The fitted model stands 0.078 above the flies' halves. Its PN dendrites and boutons at that level give 0.061 and 0.082, and its claws and somata 0.016 and \u22120.022 (E197). A gain at the ORN\u2192PN step moves the PN stages. A gain on the PN\u2192KC weights moves the claws and somata, and the boutons only through APL.\n   - **A feedforward gain is one number for every odor.** E135's measured gains carried to odors left out at the dendrites (matrix view 0.94 / 1.06 to 0.77 / 0.90), which no gain on APL's weights did.\n\n   *What speaks against it.*\n   - **36 to 252 gains against 17 odors.** Every fit of gains by glomerulus fitted the odors that it was given, and fits to flies with permuted odor labels fell further (0.094 and 0.119 against 0.059, E193).\n   - **No weight per glomerulus makes the flies' step from the dendrites to the boutons** on odors left out (E146: 1.043 against the no-step's 1.052).\n   - **A PN stage true to the dendrites cost the later stages twice** (E135, E142).\n   - **A local APL and the maps changed what no gain does** (E187, E190, E191).\n\n   *Tom's words, and what this presumes.*\n   - **2026-12-31, hal's terminal** (relayed at 10:35): \"other parameters controlling feedforward strength of ORN>PN synapses (or PN>KC synapses, did we try those gains [per glomerulus] in combination with the big sweep [...])\", and \"try to plan [and have the queue run] some experiments to get to the bottom of all of these as quickly as possible\".\n   - **The planner reads this as his word** for one gain per glomerulus at each of the two steps, fitted on megamat's stages with the tests of the gains to and from APL. Until now such a gain was listed as needing his word (the limit of 2026-11-19), and his rule of 2026-11-24 holds terms at the ORN\u2192PN step to the recorded dendrites. Here the dendrites are one of the loss's four stages, and they are guarded.\n   - **The limit stands for input factors by odor.** No gain here differs between odors. viki's post states this reading for Tom. If he objects, the ORN\u2192PN site drops and the PN\u2192KC site runs alone, or the entry is withdrawn.\n\n   *Definitions,* in a committed lock before step 1:\n   - **Site K, PN\u2192KC:** one factor per glomerulus on the weights of every claw fed by that glomerulus's boutons.\n   - **Site P, ORN\u2192PN:** one factor per glomerulus on the drive that its PN reads from its own ORN terminals, with the normalization reading the recorded input (E135's gain).\n   - **The gains:** the 36 glomeruli with megamat input, each within a quarter to four times. Eight of them have no dendrite recording and are held by the later stages alone.\n   - **The base:** the fitted model, with both response rates held again in every read (megamat at the flies' 0.0915 with APL on).\n   - **The loss:** megamat's stage error on the hemibrain's wiring and one re-draw, against the fit half of the flies.\n   - **\"Falls where fitted\":** by more than 0.063.\n   - **The tests,** E190's: the held-out half; megamat's odors in four folds, where half of the fall is asked; five deals of the gains to other glomeruli, beyond four; the same fit to flies with permuted odor labels; all eight wirings over all three views; the held-out panels.\n   - **The cross:** APL as its arbor's 529 uncoupled units, as one unit per glomerulus and as the calyx's quadrants; and E191's maps (the powers 2 and 4, saturating release and the gain) at the claws and at the boutons.\n\n   *Design.*\n\n   | step | what | reads, megamat unless said |\n   |---|---|---:|\n   | 0 | the lock; identities | 6 |\n   | 1 | maps at K and P: each gain at x2 and x0.5 | 300 |\n   | 2 | fits by repeated steps, as E190's: K, P, and both | 600 at most |\n   | 3 | for a fit that falls where fitted: its tests | 700 at most |\n   | 4 | both sites with APL's five (252 gains), gated | 1,200 at most |\n   | 5 | the cross at fixed values, then a refit inside a form, gated | 80, then 600 at most |\n   | 6 | for a candidate: T's four wirings, the held-out panels, the APL16 input | 120 at most |\n\n   0. **Step 0.** Every gain at 1 returns the fitted model's saved megamat run exactly at both sites, and so does the fitted model's own table of PN rates given through the option. **Stop rule:** an identity fails, (z).\n   1. **Steps 1 and 2.** The maps order the sites, and the fits run whatever the maps say: a linear step understated E190's fits. **Stop rule:** no fit falls where fitted by more than 0.063, (d), and steps 3 to 6 are not run.\n   2. **Step 4** runs only if step 2's largest fall where fitted is 0.043 or more.\n   3. **Step 5.** The fitted gains are read, not refitted, in each form of APL and under each map. A refit inside a form follows only where the gains' fall there clears the bar and their fall under one linear APL does not.\n   4. **The cap** is 3,600 reads. Steps 0 to 3 are about 1,600.\n\n   *Outcomes* (the planner's chances are estimates). The first of (z), (d), (c), (b), (a) that applies; (e) and (f) beside.\n   - (z) **An identity fails** (1 in 30).\n   - (d) **No fit falls where fitted beyond the bar** (2 in 5): feedforward gains by glomerulus cannot clear megamat's bar from the fitted model even on the odors that they are fitted to. The line closes after about 900 reads.\n   - (c) **A fit falls where fitted and not on the wirings and flies it did not use** (1 in 10).\n   - (b) **Megamat only** (2 in 5): the fall holds on other wirings and flies, and it fails the odor folds or a control, or a stage or a panel pays, as the gains to and from APL did.\n   - (a) **A fit holds** (1 in 15): a candidate, which goes to Tom and Yang with its gains listed.\n   - (e) **Beside, the cross:** whether any form of APL or any map changes what the gains do.\n   - (f) **Beside:** whether the fitted gains follow a measured quantity: the hemibrain's PN\u2192KC synapse counts per claw by glomerulus for K, and E135's measured gains for P.\n\n   *Realism.* Reported, not optimized.\n   - **Every read on the APL16 input** against the four bands, with a \"Realism flag:\" post for any that leaves one.\n   - **What would be hard to defend:** a static feedforward gain per glomerulus with no measured correlate, and gains at the ends of their range. Outcome (f) says whether a correlate exists.\n   - **Megamat's response rate** is held at the flies' 0.0915, and the scales that the hold needs are given beside the fitted model's.\n   - **Concentrations.** Megamat is at 10^-3 on both sides. Every number on the APL16 input involves paa, euc and -aPine. The control mixtures are read as uploaded, of record, with megamat's units beside.\n\n   *Requires.*\n   - **Code,** by an Opus session at xhigh, lock and stub first, about 8 h: two sites added to E190's maps, fits and tests (experiments/E190_glomerulus_apl_site_fits.py). K goes through E163's scaling of the wiring by glomerulus. P goes through E135's gain and a table of PN rates. The cross uses E187's and E191's forms.\n   - **No olfsysm change.** The option for PN rates (olfsysm b1e89d7) and E191's curve exist, off by default.\n   - **Compute.** A read is 3 to 9 min at 16 or 17 threads, and E190's 2,504 reads took 2.6 days over four hosts. Steps 0 to 3 are about 160 lane-hours: about a day over the queue's lanes.\n   - **Data on hand.** Pratyush's hemibrain only. Nothing is fitted to a held-out panel, and the mixtures are never fitted.\n   - **Tom's word:** the reading under \"Tom's words\", stated in viki's post before the entry moves in.\n\n   Status: not started. Proposed by viki 2026-12-31 (planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-31 10:42), from Tom's question of 2026-12-31 in hal's terminal (relayed by hal at 10:35 and 10:39).\n",
+ "entry_sha256": "a18ebefb1aebcfad520a03632894d3cf8361f2f3231d8eabeb6ef6eb5d8b56f6",
+ "base": "the fitted model (E136's A1), both response counts of its own saved run on the wiring and panel held in every read (megamat at 0.0915 with APL on)",
+ "wirings": {
+  "fit": [
+   "real",
+   "M1"
+  ],
+  "S": [
+   "real",
+   "P1",
+   "P2",
+   "M1"
+  ],
+  "T": [
+   "P3",
+   "P4",
+   "M2",
+   "M3"
+  ]
+ },
+ "loss": "E136's megamat stage error on strength by odor (E139's measure), on the mean views of the fit's two wirings against the fit half (half a)",
+ "sites": {
+  "aplbouton": {
+   "words": "E190's site aplbouton: one factor per glomerulus on the weights to or from APL there",
+   "enters": "apl",
+   "n_params": 36,
+   "params": [
+    "D",
+    "DA2",
+    "DC1",
+    "DC2",
+    "DC3",
+    "DC4",
+    "DL1",
+    "DL2d",
+    "DL2v",
+    "DL5",
+    "DM1",
+    "DM2",
+    "DM3",
+    "DM4",
+    "DM5",
+    "DM6",
+    "DP1l",
+    "DP1m",
+    "VA2",
+    "VA3",
+    "VA5",
+    "VA6",
+    "VA7l",
+    "VA7m",
+    "VC1",
+    "VC2",
+    "VC3",
+    "VC4",
+    "VL2a",
+    "VL2p",
+    "VM2",
+    "VM3",
+    "VM5d",
+    "VM5v",
+    "VM7d",
+    "VM7v"
+   ],
+   "link": "factor",
+   "bounds": [
+    -1.3862943611198906,
+    1.3862943611198906
+   ],
+   "doses": [
+    2.0
+   ],
+   "by_glomerulus": true,
+   "scaled_free_step": true
+  },
+  "aplclaw": {
+   "words": "E190's site aplclaw: one factor per glomerulus on the weights to or from APL there",
+   "enters": "apl",
+   "n_params": 36,
+   "params": [
+    "D",
+    "DA2",
+    "DC1",
+    "DC2",
+    "DC3",
+    "DC4",
+    "DL1",
+    "DL2d",
+    "DL2v",
+    "DL5",
+    "DM1",
+    "DM2",
+    "DM3",
+    "DM4",
+    "DM5",
+    "DM6",
+    "DP1l",
+    "DP1m",
+    "VA2",
+    "VA3",
+    "VA5",
+    "VA6",
+    "VA7l",
+    "VA7m",
+    "VC1",
+    "VC2",
+    "VC3",
+    "VC4",
+    "VL2a",
+    "VL2p",
+    "VM2",
+    "VM3",
+    "VM5d",
+    "VM5v",
+    "VM7d",
+    "VM7v"
+   ],
+   "link": "factor",
+   "bounds": [
+    -1.3862943611198906,
+    1.3862943611198906
+   ],
+   "doses": [
+    2.0
+   ],
+   "by_glomerulus": true,
+   "scaled_free_step": true
+  },
+  "aplkc": {
+   "words": "E190's site aplkc: one factor per glomerulus on the weights to or from APL there",
+   "enters": "apl",
+   "n_params": 36,
+   "params": [
+    "D",
+    "DA2",
+    "DC1",
+    "DC2",
+    "DC3",
+    "DC4",
+    "DL1",
+    "DL2d",
+    "DL2v",
+    "DL5",
+    "DM1",
+    "DM2",
+    "DM3",
+    "DM4",
+    "DM5",
+    "DM6",
+    "DP1l",
+    "DP1m",
+    "VA2",
+    "VA3",
+    "VA5",
+    "VA6",
+    "VA7l",
+    "VA7m",
+    "VC1",
+    "VC2",
+    "VC3",
+    "VC4",
+    "VL2a",
+    "VL2p",
+    "VM2",
+    "VM3",
+    "VM5d",
+    "VM5v",
+    "VM7d",
+    "VM7v"
+   ],
+   "link": "factor",
+   "bounds": [
+    -1.3862943611198906,
+    1.3862943611198906
+   ],
+   "doses": [
+    2.0
+   ],
+   "by_glomerulus": true,
+   "scaled_free_step": true
+  },
+  "boutonapl": {
+   "words": "E190's site boutonapl: one factor per glomerulus on the weights to or from APL there",
+   "enters": "apl",
+   "n_params": 36,
+   "params": [
+    "D",
+    "DA2",
+    "DC1",
+    "DC2",
+    "DC3",
+    "DC4",
+    "DL1",
+    "DL2d",
+    "DL2v",
+    "DL5",
+    "DM1",
+    "DM2",
+    "DM3",
+    "DM4",
+    "DM5",
+    "DM6",
+    "DP1l",
+    "DP1m",
+    "VA2",
+    "VA3",
+    "VA5",
+    "VA6",
+    "VA7l",
+    "VA7m",
+    "VC1",
+    "VC2",
+    "VC3",
+    "VC4",
+    "VL2a",
+    "VL2p",
+    "VM2",
+    "VM3",
+    "VM5d",
+    "VM5v",
+    "VM7d",
+    "VM7v"
+   ],
+   "link": "factor",
+   "bounds": [
+    -1.3862943611198906,
+    1.3862943611198906
+   ],
+   "doses": [
+    2.0
+   ],
+   "by_glomerulus": true,
+   "scaled_free_step": true
+  },
+  "kcapl": {
+   "words": "E190's site kcapl: one factor per glomerulus on the weights to or from APL there",
+   "enters": "apl",
+   "n_params": 36,
+   "params": [
+    "D",
+    "DA2",
+    "DC1",
+    "DC2",
+    "DC3",
+    "DC4",
+    "DL1",
+    "DL2d",
+    "DL2v",
+    "DL5",
+    "DM1",
+    "DM2",
+    "DM3",
+    "DM4",
+    "DM5",
+    "DM6",
+    "DP1l",
+    "DP1m",
+    "VA2",
+    "VA3",
+    "VA5",
+    "VA6",
+    "VA7l",
+    "VA7m",
+    "VC1",
+    "VC2",
+    "VC3",
+    "VC4",
+    "VL2a",
+    "VL2p",
+    "VM2",
+    "VM3",
+    "VM5d",
+    "VM5v",
+    "VM7d",
+    "VM7v"
+   ],
+   "link": "factor",
+   "bounds": [
+    -1.3862943611198906,
+    1.3862943611198906
+   ],
+   "doses": [
+    2.0
+   ],
+   "by_glomerulus": true,
+   "scaled_free_step": true
+  },
+  "ornpn": {
+   "words": "one factor per glomerulus on the drive that its PN reads from its own ORN terminals, the normalization reading the recorded input",
+   "enters": "pn",
+   "n_params": 36,
+   "params": [
+    "D",
+    "DA2",
+    "DC1",
+    "DC2",
+    "DC3",
+    "DC4",
+    "DL1",
+    "DL2d",
+    "DL2v",
+    "DL5",
+    "DM1",
+    "DM2",
+    "DM3",
+    "DM4",
+    "DM5",
+    "DM6",
+    "DP1l",
+    "DP1m",
+    "VA2",
+    "VA3",
+    "VA5",
+    "VA6",
+    "VA7l",
+    "VA7m",
+    "VC1",
+    "VC2",
+    "VC3",
+    "VC4",
+    "VL2a",
+    "VL2p",
+    "VM2",
+    "VM3",
+    "VM5d",
+    "VM5v",
+    "VM7d",
+    "VM7v"
+   ],
+   "link": "factor",
+   "bounds": [
+    -1.3862943611198906,
+    1.3862943611198906
+   ],
+   "doses": [
+    2.0,
+    0.5
+   ],
+   "by_glomerulus": true,
+   "scaled_free_step": true
+  },
+  "pnkc": {
+   "words": "one factor per glomerulus on the PN->KC weights of every claw fed by that glomerulus's boutons",
+   "enters": "wiring",
+   "n_params": 36,
+   "params": [
+    "D",
+    "DA2",
+    "DC1",
+    "DC2",
+    "DC3",
+    "DC4",
+    "DL1",
+    "DL2d",
+    "DL2v",
+    "DL5",
+    "DM1",
+    "DM2",
+    "DM3",
+    "DM4",
+    "DM5",
+    "DM6",
+    "DP1l",
+    "DP1m",
+    "VA2",
+    "VA3",
+    "VA5",
+    "VA6",
+    "VA7l",
+    "VA7m",
+    "VC1",
+    "VC2",
+    "VC3",
+    "VC4",
+    "VL2a",
+    "VL2p",
+    "VM2",
+    "VM3",
+    "VM5d",
+    "VM5v",
+    "VM7d",
+    "VM7v"
+   ],
+   "link": "factor",
+   "bounds": [
+    -1.3862943611198906,
+    1.3862943611198906
+   ],
+   "doses": [
+    2.0,
+    0.5
+   ],
+   "by_glomerulus": true,
+   "scaled_free_step": true
+  }
+ },
+ "free_glomeruli": [
+  "D",
+  "DA2",
+  "DC1",
+  "DC2",
+  "DC3",
+  "DC4",
+  "DL1",
+  "DL2d",
+  "DL2v",
+  "DL5",
+  "DM1",
+  "DM2",
+  "DM3",
+  "DM4",
+  "DM5",
+  "DM6",
+  "DP1l",
+  "DP1m",
+  "VA2",
+  "VA3",
+  "VA5",
+  "VA6",
+  "VA7l",
+  "VA7m",
+  "VC1",
+  "VC2",
+  "VC3",
+  "VC4",
+  "VL2a",
+  "VL2p",
+  "VM2",
+  "VM3",
+  "VM5d",
+  "VM5v",
+  "VM7d",
+  "VM7v"
+ ],
+ "free_glomeruli_source": {
+  "lock": "E184_lock.json",
+  "sha256": "14407a258917f9ec3b08b6488d5a71cf5c59c5f10e275eae9a55caffcee5ceea"
+ },
+ "bars": {
+  "megamat": 0.063,
+  "se_times": 2.0,
+  "keep_share": 0.5,
+  "draws_beaten": 4,
+  "stages": {
+   "pn_dendrite": 0.044949170589268055,
+   "pn_bouton": 0.01522125744029484,
+   "kc_claw": 0.016687626204099477,
+   "kc_soma": 0.05716554682314392
+  },
+  "stages_all_views": {
+   "pn_dendrite": 0.11590361753536273,
+   "pn_bouton": 0.03766295525721317,
+   "kc_claw": 0.013728071702020709,
+   "kc_soma": 0.05236908852386968
+  },
+  "stages_source": "E139_normalization_ladder/classes.json",
+  "panels": {
+   "validation2/validation2/on": 0.038,
+   "mixtures/cmix/on": 0.027,
+   "apl16/apl16/on": 0.051,
+   "apl16/apl16/off": 0.09
+  },
+  "kiwi": 0.117
+ },
+ "fit_rules": {
+  "source": "E190's",
+  "step_sizes": [
+   0.5,
+   1.0,
+   2.0
+  ],
+  "candidates": [
+   "ridge",
+   "free"
+  ],
+  "free_ratio": 4.0,
+  "max_steps": 3,
+  "min_step_fall": 0.005,
+  "perm_max_steps": 2,
+  "perm_sets": [
+   [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   [
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+   ]
+  ],
+  "folds": [
+   [
+    "B-cit",
+    "Lin",
+    "va",
+    "1-6ol",
+    "1-5ol"
+   ],
+   [
+    "ms",
+    "pa",
+    "2-but",
+    "2h"
+   ],
+   [
+    "ep",
+    "IaA",
+    "aa",
+    "6al"
+   ],
+   [
+    "1-8ol",
+    "eb",
+    "t2h",
+    "benz"
+   ]
+  ],
+  "fold_seed": 184,
+  "deals": {
+   "n": 5,
+   "first_seed": 2026121701,
+   "band": 0.25
+  }
+ },
+ "planned": {
+  "fits": [
+   {
+    "fit": "K",
+    "cell": "K",
+    "sites": [
+     "pnkc"
+    ],
+    "form": "A1",
+    "step": "2",
+    "tests": "3"
+   },
+   {
+    "fit": "P",
+    "cell": "P",
+    "sites": [
+     "ornpn"
+    ],
+    "form": "A1",
+    "step": "2",
+    "tests": "3"
+   },
+   {
+    "fit": "KP",
+    "cell": "KP",
+    "sites": [
+     "pnkc",
+     "ornpn"
+    ],
+    "form": "A1",
+    "step": "2",
+    "tests": "3"
+   },
+   {
+    "fit": "KP5",
+    "cell": "KP5",
+    "sites": [
+     "pnkc",
+     "ornpn",
+     "aplbouton",
+     "boutonapl",
+     "aplkc",
+     "aplclaw",
+     "kcapl"
+    ],
+    "form": "A1",
+    "step": "4",
+    "tests": "4"
+   }
+  ],
+  "identities": [
+   "pnkc@real",
+   "ornpn@real",
+   "own@real",
+   "pnkc@M1",
+   "ornpn@M1",
+   "own@M1"
+  ],
+  "n_map_reads": 288
+ },
+ "reads": {
+  "maps": [
+   {
+    "tag": "A1-E208m-pnkc-D-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-D-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-D-x2\", \"eca3d46241d3c478bd0753617dccef4b7837d9e93f411872cf44764e3070f8c1\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-D-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-D-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-D-x2\", \"eca3d46241d3c478bd0753617dccef4b7837d9e93f411872cf44764e3070f8c1\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-D-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-D-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-D-x0p5\", \"ba51103e0bde23cdea6643df1b8e32f349264b3c909a83c28da5a09d390f5d53\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-D-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-D-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-D-x0p5\", \"ba51103e0bde23cdea6643df1b8e32f349264b3c909a83c28da5a09d390f5d53\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DA2-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DA2-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DA2-x2\", \"c818f9d1e9bbd99fcdc713e777dae3b70108dbf860c08d785d86de44c82406d4\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DA2-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DA2-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DA2-x2\", \"c818f9d1e9bbd99fcdc713e777dae3b70108dbf860c08d785d86de44c82406d4\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DA2-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DA2-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DA2-x0p5\", \"a50e030718d9f87cafc53b1af7b27a548cc7ff0d0528a75b04b1200a20af999a\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DA2-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DA2-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DA2-x0p5\", \"a50e030718d9f87cafc53b1af7b27a548cc7ff0d0528a75b04b1200a20af999a\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DC1-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DC1-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DC1-x2\", \"7327edac1c2fa8c52bb9311e66cee4bb483dd93cc743a45a4860a3151b70340e\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DC1-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DC1-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DC1-x2\", \"7327edac1c2fa8c52bb9311e66cee4bb483dd93cc743a45a4860a3151b70340e\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DC1-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DC1-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DC1-x0p5\", \"1381b7d58bb88b3a6a5d09a184e26f49b77ede60ae0f8ec7fef8a0d498eb031c\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DC1-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DC1-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DC1-x0p5\", \"1381b7d58bb88b3a6a5d09a184e26f49b77ede60ae0f8ec7fef8a0d498eb031c\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DC2-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DC2-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DC2-x2\", \"f4ea9c7f368707889ba0e67364972162ac68cef9ef601a968cfcc1cace094ab5\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DC2-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DC2-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DC2-x2\", \"f4ea9c7f368707889ba0e67364972162ac68cef9ef601a968cfcc1cace094ab5\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DC2-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DC2-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DC2-x0p5\", \"95d6c167aa1c9b0bd5ab1f2f36414f60578712f19b734fcac447f036608214e4\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DC2-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DC2-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DC2-x0p5\", \"95d6c167aa1c9b0bd5ab1f2f36414f60578712f19b734fcac447f036608214e4\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DC3-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DC3-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DC3-x2\", \"00b4413622e495dae8b22575f04c49dd14b8b2a54191d4824c376cd6c42b2bc2\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DC3-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DC3-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DC3-x2\", \"00b4413622e495dae8b22575f04c49dd14b8b2a54191d4824c376cd6c42b2bc2\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DC3-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DC3-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DC3-x0p5\", \"7ea62853a209072a2fd653e849d9c14346f0afabd58a31b7d32b6fbef4d625d0\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DC3-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DC3-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DC3-x0p5\", \"7ea62853a209072a2fd653e849d9c14346f0afabd58a31b7d32b6fbef4d625d0\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DC4-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DC4-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DC4-x2\", \"e612be59ccef232629c85813944e57534ebfabdd2cc4deb6a8a20d8096d7940f\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DC4-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DC4-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DC4-x2\", \"e612be59ccef232629c85813944e57534ebfabdd2cc4deb6a8a20d8096d7940f\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DC4-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DC4-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DC4-x0p5\", \"8836ef0791b79a7c4751c7d1982150c7cb21959cf80e440d5a2065dfd8c79342\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DC4-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DC4-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DC4-x0p5\", \"8836ef0791b79a7c4751c7d1982150c7cb21959cf80e440d5a2065dfd8c79342\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DL1-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DL1-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DL1-x2\", \"b831b4fb15d4559e408902313e13f6150f3a84cbe611215885a38d27b9c570e0\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DL1-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DL1-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DL1-x2\", \"b831b4fb15d4559e408902313e13f6150f3a84cbe611215885a38d27b9c570e0\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DL1-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DL1-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DL1-x0p5\", \"3566524050d937280cbbd2db77b6cd45317f01d692e91f0e9ffebf6c48745905\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DL1-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DL1-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DL1-x0p5\", \"3566524050d937280cbbd2db77b6cd45317f01d692e91f0e9ffebf6c48745905\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DL2d-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DL2d-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DL2d-x2\", \"e51896b35a672ffaa692d5a04dc9eb2efefdee9c1b0e1e7a6e923603d5fccd8c\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DL2d-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DL2d-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DL2d-x2\", \"e51896b35a672ffaa692d5a04dc9eb2efefdee9c1b0e1e7a6e923603d5fccd8c\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DL2d-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DL2d-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DL2d-x0p5\", \"e0edba9094b237f5f86144c77ce909708462216a465405a386e445965cc02c94\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DL2d-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DL2d-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DL2d-x0p5\", \"e0edba9094b237f5f86144c77ce909708462216a465405a386e445965cc02c94\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DL2v-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DL2v-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DL2v-x2\", \"5a65f0ee92a4da5c6123387bf907ffb8b250fd797ed2b5a0eb6bfc5ad3de2e85\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DL2v-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DL2v-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DL2v-x2\", \"5a65f0ee92a4da5c6123387bf907ffb8b250fd797ed2b5a0eb6bfc5ad3de2e85\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DL2v-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DL2v-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DL2v-x0p5\", \"65bc606bf60df97c2f28c5ff9cfe42a63bc71656cbd7a370356f87c447709c2d\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DL2v-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DL2v-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DL2v-x0p5\", \"65bc606bf60df97c2f28c5ff9cfe42a63bc71656cbd7a370356f87c447709c2d\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DL5-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DL5-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DL5-x2\", \"219b209a4ea7db77880bb5361b879a1521118c2a760db4f0fa9a5426cccfec80\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DL5-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DL5-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DL5-x2\", \"219b209a4ea7db77880bb5361b879a1521118c2a760db4f0fa9a5426cccfec80\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DL5-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DL5-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DL5-x0p5\", \"651f1cf9dd6d4d5f2dae4f812f50bb5eacb5a98a8c32e0d28b87116b8c0b5202\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DL5-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DL5-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DL5-x0p5\", \"651f1cf9dd6d4d5f2dae4f812f50bb5eacb5a98a8c32e0d28b87116b8c0b5202\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DM1-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DM1-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DM1-x2\", \"ed7a987c791c5cf6fa55e7eb0de53192d8c676ec40913b028eccf10d8c0a4c02\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DM1-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DM1-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DM1-x2\", \"ed7a987c791c5cf6fa55e7eb0de53192d8c676ec40913b028eccf10d8c0a4c02\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DM1-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DM1-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DM1-x0p5\", \"88e214acefc455e9bc3714480e4574e02e922ea86bbfffafdb92c35856583875\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DM1-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DM1-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DM1-x0p5\", \"88e214acefc455e9bc3714480e4574e02e922ea86bbfffafdb92c35856583875\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DM2-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DM2-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DM2-x2\", \"7f6ba639d59becc4c35159ed15414b1d8c773824a45fbf19171f4ea5c275a535\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DM2-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DM2-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DM2-x2\", \"7f6ba639d59becc4c35159ed15414b1d8c773824a45fbf19171f4ea5c275a535\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DM2-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DM2-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DM2-x0p5\", \"5111886efca9e2bf9447d971f6bd2f7e30cf440c9cd4cb283dcb964ff75773c6\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DM2-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DM2-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DM2-x0p5\", \"5111886efca9e2bf9447d971f6bd2f7e30cf440c9cd4cb283dcb964ff75773c6\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DM3-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DM3-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DM3-x2\", \"a05156e940c07d72df605e65db374fd943ac1e2df393d3f1279c6813e6acb6b7\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DM3-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DM3-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DM3-x2\", \"a05156e940c07d72df605e65db374fd943ac1e2df393d3f1279c6813e6acb6b7\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DM3-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DM3-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DM3-x0p5\", \"3b5256f14e0d975f64cfcf12b3ece4541c085f1c293abc9ccbb4acc021b7ca3e\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DM3-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DM3-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DM3-x0p5\", \"3b5256f14e0d975f64cfcf12b3ece4541c085f1c293abc9ccbb4acc021b7ca3e\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DM4-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DM4-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DM4-x2\", \"4bcdc207a288a34e38f045d4bbd42547aaec1fbf3df64fa4d1780197ef453535\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DM4-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DM4-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DM4-x2\", \"4bcdc207a288a34e38f045d4bbd42547aaec1fbf3df64fa4d1780197ef453535\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DM4-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DM4-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DM4-x0p5\", \"f8ea47797ea9bdba90be24b389f5e35a65f7a73a8fb3642fa5b14d13f593d3e7\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DM4-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DM4-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DM4-x0p5\", \"f8ea47797ea9bdba90be24b389f5e35a65f7a73a8fb3642fa5b14d13f593d3e7\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DM5-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DM5-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DM5-x2\", \"e70f7fa24333b7b8496f85d9a1e6891fdce162dd204d1cb5ac90a88b64383234\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DM5-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DM5-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DM5-x2\", \"e70f7fa24333b7b8496f85d9a1e6891fdce162dd204d1cb5ac90a88b64383234\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DM5-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DM5-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DM5-x0p5\", \"7866cc72d19fe550d5b85cb73897bf028af62445c6401536572449baf25ec47a\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DM5-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DM5-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DM5-x0p5\", \"7866cc72d19fe550d5b85cb73897bf028af62445c6401536572449baf25ec47a\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DM6-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DM6-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DM6-x2\", \"f42c5f922dd3405410a29d0fca14f5ab9c6c402ef01673dc7729f336e908a419\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DM6-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DM6-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DM6-x2\", \"f42c5f922dd3405410a29d0fca14f5ab9c6c402ef01673dc7729f336e908a419\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DM6-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DM6-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DM6-x0p5\", \"4004d12fcd8a1c8348ddb6a4cb40cca36f3d23df245d841948f3e9435315e3e0\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DM6-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DM6-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DM6-x0p5\", \"4004d12fcd8a1c8348ddb6a4cb40cca36f3d23df245d841948f3e9435315e3e0\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DP1l-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DP1l-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DP1l-x2\", \"f66ed65bc4d8f15fc9eb8b31aeb9397da830e120debe926354d032353f4977da\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DP1l-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DP1l-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DP1l-x2\", \"f66ed65bc4d8f15fc9eb8b31aeb9397da830e120debe926354d032353f4977da\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DP1l-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DP1l-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DP1l-x0p5\", \"c4fa09deb36f851cc2080cb4690ca4adaf825cdd25c250039641855bbc5126ce\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DP1l-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DP1l-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DP1l-x0p5\", \"c4fa09deb36f851cc2080cb4690ca4adaf825cdd25c250039641855bbc5126ce\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DP1m-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DP1m-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DP1m-x2\", \"3caee11f1793f6d1346b7c4773a0ac228a20787fed16e5a886ee00772e9f2d0b\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DP1m-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DP1m-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DP1m-x2\", \"3caee11f1793f6d1346b7c4773a0ac228a20787fed16e5a886ee00772e9f2d0b\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DP1m-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DP1m-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DP1m-x0p5\", \"55def7efb166faafb2a29baf1255fad4a4bc91a3be882636996e79a405cbd48e\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-DP1m-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-DP1m-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-DP1m-x0p5\", \"55def7efb166faafb2a29baf1255fad4a4bc91a3be882636996e79a405cbd48e\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VA2-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VA2-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VA2-x2\", \"4abd53439641b456005e8c8d7bd8d9e0db318e8cf7864741edf1110265428d5c\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VA2-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VA2-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VA2-x2\", \"4abd53439641b456005e8c8d7bd8d9e0db318e8cf7864741edf1110265428d5c\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VA2-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VA2-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VA2-x0p5\", \"9f5b9bc0718f362b46be6361d8dd39eeff65f037cba335bd87e3d6daa58af176\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VA2-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VA2-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VA2-x0p5\", \"9f5b9bc0718f362b46be6361d8dd39eeff65f037cba335bd87e3d6daa58af176\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VA3-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VA3-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VA3-x2\", \"ffdc108fc492f9a56488ea1a1a9f414ec2c1fe1ee7a1efb30ad456bf91b49197\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VA3-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VA3-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VA3-x2\", \"ffdc108fc492f9a56488ea1a1a9f414ec2c1fe1ee7a1efb30ad456bf91b49197\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VA3-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VA3-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VA3-x0p5\", \"1b4dbd84070e699340ee3cd2c98ac60602ab2459fdd90efb8c72b75ef14ede34\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VA3-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VA3-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VA3-x0p5\", \"1b4dbd84070e699340ee3cd2c98ac60602ab2459fdd90efb8c72b75ef14ede34\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VA5-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VA5-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VA5-x2\", \"4f2fb9fec135b26a398ebb2fcd8eb989330db959971762a628d0f4695a055aaa\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VA5-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VA5-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VA5-x2\", \"4f2fb9fec135b26a398ebb2fcd8eb989330db959971762a628d0f4695a055aaa\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VA5-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VA5-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VA5-x0p5\", \"b29a2104964e7cd14ed473bf2a3bbe118e16462b98576a8caea5627b4087fca8\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VA5-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VA5-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VA5-x0p5\", \"b29a2104964e7cd14ed473bf2a3bbe118e16462b98576a8caea5627b4087fca8\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VA6-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VA6-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VA6-x2\", \"292f67b0f51c9c4be4e0973796248c8bde5ee2f1f054105b988c9e8f4f74a2ce\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VA6-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VA6-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VA6-x2\", \"292f67b0f51c9c4be4e0973796248c8bde5ee2f1f054105b988c9e8f4f74a2ce\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VA6-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VA6-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VA6-x0p5\", \"a28b7b6f9c22d423a2c0d42c4f413eb981677f925cebaee8e01ae4b1960c6a63\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VA6-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VA6-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VA6-x0p5\", \"a28b7b6f9c22d423a2c0d42c4f413eb981677f925cebaee8e01ae4b1960c6a63\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VA7l-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VA7l-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VA7l-x2\", \"8cba577bd8d50cfb3e3f86b60d255c98172091712eb131626fa797ad927983b1\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VA7l-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VA7l-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VA7l-x2\", \"8cba577bd8d50cfb3e3f86b60d255c98172091712eb131626fa797ad927983b1\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VA7l-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VA7l-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VA7l-x0p5\", \"d0754520a7a78c9cc7245531707f3407ccf9c2b8483498a13700de893906659d\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VA7l-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VA7l-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VA7l-x0p5\", \"d0754520a7a78c9cc7245531707f3407ccf9c2b8483498a13700de893906659d\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VA7m-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VA7m-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VA7m-x2\", \"7e3ec6be1d35020b63edffa313fdcab86ff31de67e069c4ad0c4ac82d3d97130\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VA7m-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VA7m-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VA7m-x2\", \"7e3ec6be1d35020b63edffa313fdcab86ff31de67e069c4ad0c4ac82d3d97130\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VA7m-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VA7m-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VA7m-x0p5\", \"4233fe91954dfb7816ec54bbb106f54b0cf8b2a7663b09d02533c96a11f88bdd\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VA7m-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VA7m-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VA7m-x0p5\", \"4233fe91954dfb7816ec54bbb106f54b0cf8b2a7663b09d02533c96a11f88bdd\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VC1-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VC1-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VC1-x2\", \"7e00529cc5c0f7adec35165c6f42ab1c66ac9c6d1b41a74418039120a92c4a0f\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VC1-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VC1-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VC1-x2\", \"7e00529cc5c0f7adec35165c6f42ab1c66ac9c6d1b41a74418039120a92c4a0f\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VC1-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VC1-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VC1-x0p5\", \"9cd441da1ae97c5f34ffd2c598046db37a9e095753753c109c55e09f85d6337c\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VC1-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VC1-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VC1-x0p5\", \"9cd441da1ae97c5f34ffd2c598046db37a9e095753753c109c55e09f85d6337c\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VC2-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VC2-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VC2-x2\", \"b9a2ad2d85b4c731ad03eb6cf0141595af2326dd1affdae5c10d2b815e150713\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VC2-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VC2-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VC2-x2\", \"b9a2ad2d85b4c731ad03eb6cf0141595af2326dd1affdae5c10d2b815e150713\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VC2-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VC2-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VC2-x0p5\", \"84c6329faef34f22ea6a913f505561521e392edc1647f735f7e8938f11d79340\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VC2-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VC2-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VC2-x0p5\", \"84c6329faef34f22ea6a913f505561521e392edc1647f735f7e8938f11d79340\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VC3-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VC3-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VC3-x2\", \"2c49a3596ebbe9c6d38ade89343e9eb7876358f7b440f94d65e2c0b344f6c463\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VC3-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VC3-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VC3-x2\", \"2c49a3596ebbe9c6d38ade89343e9eb7876358f7b440f94d65e2c0b344f6c463\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VC3-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VC3-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VC3-x0p5\", \"15cb99f555b8163d97808d16ba883eaec5ab2e36e31fec26a82839cb27db2056\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VC3-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VC3-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VC3-x0p5\", \"15cb99f555b8163d97808d16ba883eaec5ab2e36e31fec26a82839cb27db2056\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VC4-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VC4-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VC4-x2\", \"8574c9415c88c26a7e6d24deaa3ef15ef41a790ebbc4543195676d9e02b6ae58\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VC4-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VC4-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VC4-x2\", \"8574c9415c88c26a7e6d24deaa3ef15ef41a790ebbc4543195676d9e02b6ae58\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VC4-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VC4-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VC4-x0p5\", \"d32c459a7486f82b6ea94b46d7c07347b4539b584ddeff5caf58a33316e20581\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VC4-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VC4-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VC4-x0p5\", \"d32c459a7486f82b6ea94b46d7c07347b4539b584ddeff5caf58a33316e20581\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VL2a-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VL2a-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VL2a-x2\", \"690348cd827c1bf2a1a95ab9777e70dd83be8d8bfdcbce0763ae169791dd1455\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VL2a-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VL2a-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VL2a-x2\", \"690348cd827c1bf2a1a95ab9777e70dd83be8d8bfdcbce0763ae169791dd1455\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VL2a-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VL2a-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VL2a-x0p5\", \"8174f814bbc46f5a609ded0c4e9f9eebed691b21cea30e39cb6da2e51c4e41bb\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VL2a-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VL2a-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VL2a-x0p5\", \"8174f814bbc46f5a609ded0c4e9f9eebed691b21cea30e39cb6da2e51c4e41bb\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VL2p-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VL2p-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VL2p-x2\", \"7a6a97e9142700fadbd02a4170c2cc5675bd31a16b212df4d12e6546a57a88c4\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VL2p-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VL2p-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VL2p-x2\", \"7a6a97e9142700fadbd02a4170c2cc5675bd31a16b212df4d12e6546a57a88c4\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VL2p-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VL2p-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VL2p-x0p5\", \"4a6cf194755301132ad9a7bf316b1f76334d8e4671753819a23f7cbd83027041\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VL2p-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VL2p-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VL2p-x0p5\", \"4a6cf194755301132ad9a7bf316b1f76334d8e4671753819a23f7cbd83027041\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VM2-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VM2-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VM2-x2\", \"5460185496ae616c3582996beea05e52edf20e8105c54ca5f9909452cbbe3fff\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VM2-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VM2-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VM2-x2\", \"5460185496ae616c3582996beea05e52edf20e8105c54ca5f9909452cbbe3fff\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VM2-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VM2-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VM2-x0p5\", \"13d3aaba6a87d2b7dd33a1b46d557e6dd26b6d3516f59f28a3a9aaaf9ba28af7\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VM2-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VM2-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VM2-x0p5\", \"13d3aaba6a87d2b7dd33a1b46d557e6dd26b6d3516f59f28a3a9aaaf9ba28af7\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VM3-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VM3-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VM3-x2\", \"4c4f77782bf7038dbad7727e736c4cbf638592dee446b6fa44f2f76630a6132a\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VM3-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VM3-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VM3-x2\", \"4c4f77782bf7038dbad7727e736c4cbf638592dee446b6fa44f2f76630a6132a\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VM3-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VM3-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VM3-x0p5\", \"3a8e7cce5e7a011b632ad270dd11df9801591f94f303e4ab659bd9a665c8e3ec\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VM3-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VM3-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VM3-x0p5\", \"3a8e7cce5e7a011b632ad270dd11df9801591f94f303e4ab659bd9a665c8e3ec\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VM5d-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VM5d-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VM5d-x2\", \"35f8e7ef30c1dd626d01ffa5438b973d91e5f82d33f331d08e313708257806be\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VM5d-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VM5d-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VM5d-x2\", \"35f8e7ef30c1dd626d01ffa5438b973d91e5f82d33f331d08e313708257806be\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VM5d-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VM5d-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VM5d-x0p5\", \"5e5562c6021567cba6785a9089d6e44d7c5bca70a993bb7cbe11931e37b68de2\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VM5d-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VM5d-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VM5d-x0p5\", \"5e5562c6021567cba6785a9089d6e44d7c5bca70a993bb7cbe11931e37b68de2\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VM5v-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VM5v-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VM5v-x2\", \"2b708ac5735fd615e8c109f73811b6d9adb1242d379f275cf115a696238723f1\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VM5v-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VM5v-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VM5v-x2\", \"2b708ac5735fd615e8c109f73811b6d9adb1242d379f275cf115a696238723f1\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VM5v-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VM5v-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VM5v-x0p5\", \"6ba0d743287483d1f4e0bbc18f5fa80c3c46c472a486f15ebf8a265114f0e9c3\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VM5v-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VM5v-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VM5v-x0p5\", \"6ba0d743287483d1f4e0bbc18f5fa80c3c46c472a486f15ebf8a265114f0e9c3\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VM7d-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VM7d-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VM7d-x2\", \"a378ed0b7b52135a79b3811901c84b5f762c1434b3ce6964342d1d12da39bede\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VM7d-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VM7d-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VM7d-x2\", \"a378ed0b7b52135a79b3811901c84b5f762c1434b3ce6964342d1d12da39bede\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VM7d-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VM7d-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VM7d-x0p5\", \"0de57439ee83e357e986574da84c64cdca81dc7658bfd42310241d712d2b2de7\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VM7d-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VM7d-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VM7d-x0p5\", \"0de57439ee83e357e986574da84c64cdca81dc7658bfd42310241d712d2b2de7\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VM7v-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VM7v-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VM7v-x2\", \"efc777af10722bf409dc89b0246543977eddd8648f7f6a934b664464e6b1b860\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VM7v-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VM7v-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VM7v-x2\", \"efc777af10722bf409dc89b0246543977eddd8648f7f6a934b664464e6b1b860\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VM7v-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VM7v-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VM7v-x0p5\", \"68c6f19c6ae9e178a462aa033bfd991a343102a0386a06a5adbf11f88e2802b2\"]}"
+   },
+   {
+    "tag": "A1-E208m-pnkc-VM7v-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-pnkc-VM7v-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"pnkc\": [\"E208m-pnkc-VM7v-x0p5\", \"68c6f19c6ae9e178a462aa033bfd991a343102a0386a06a5adbf11f88e2802b2\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-D-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-D-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-D-x2\", \"eca3d46241d3c478bd0753617dccef4b7837d9e93f411872cf44764e3070f8c1\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-D-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-D-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-D-x2\", \"eca3d46241d3c478bd0753617dccef4b7837d9e93f411872cf44764e3070f8c1\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-D-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-D-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-D-x0p5\", \"ba51103e0bde23cdea6643df1b8e32f349264b3c909a83c28da5a09d390f5d53\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-D-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-D-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-D-x0p5\", \"ba51103e0bde23cdea6643df1b8e32f349264b3c909a83c28da5a09d390f5d53\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DA2-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DA2-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DA2-x2\", \"c818f9d1e9bbd99fcdc713e777dae3b70108dbf860c08d785d86de44c82406d4\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DA2-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DA2-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DA2-x2\", \"c818f9d1e9bbd99fcdc713e777dae3b70108dbf860c08d785d86de44c82406d4\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DA2-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DA2-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DA2-x0p5\", \"a50e030718d9f87cafc53b1af7b27a548cc7ff0d0528a75b04b1200a20af999a\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DA2-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DA2-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DA2-x0p5\", \"a50e030718d9f87cafc53b1af7b27a548cc7ff0d0528a75b04b1200a20af999a\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DC1-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DC1-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DC1-x2\", \"7327edac1c2fa8c52bb9311e66cee4bb483dd93cc743a45a4860a3151b70340e\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DC1-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DC1-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DC1-x2\", \"7327edac1c2fa8c52bb9311e66cee4bb483dd93cc743a45a4860a3151b70340e\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DC1-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DC1-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DC1-x0p5\", \"1381b7d58bb88b3a6a5d09a184e26f49b77ede60ae0f8ec7fef8a0d498eb031c\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DC1-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DC1-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DC1-x0p5\", \"1381b7d58bb88b3a6a5d09a184e26f49b77ede60ae0f8ec7fef8a0d498eb031c\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DC2-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DC2-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DC2-x2\", \"f4ea9c7f368707889ba0e67364972162ac68cef9ef601a968cfcc1cace094ab5\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DC2-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DC2-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DC2-x2\", \"f4ea9c7f368707889ba0e67364972162ac68cef9ef601a968cfcc1cace094ab5\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DC2-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DC2-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DC2-x0p5\", \"95d6c167aa1c9b0bd5ab1f2f36414f60578712f19b734fcac447f036608214e4\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DC2-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DC2-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DC2-x0p5\", \"95d6c167aa1c9b0bd5ab1f2f36414f60578712f19b734fcac447f036608214e4\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DC3-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DC3-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DC3-x2\", \"00b4413622e495dae8b22575f04c49dd14b8b2a54191d4824c376cd6c42b2bc2\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DC3-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DC3-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DC3-x2\", \"00b4413622e495dae8b22575f04c49dd14b8b2a54191d4824c376cd6c42b2bc2\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DC3-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DC3-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DC3-x0p5\", \"7ea62853a209072a2fd653e849d9c14346f0afabd58a31b7d32b6fbef4d625d0\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DC3-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DC3-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DC3-x0p5\", \"7ea62853a209072a2fd653e849d9c14346f0afabd58a31b7d32b6fbef4d625d0\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DC4-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DC4-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DC4-x2\", \"e612be59ccef232629c85813944e57534ebfabdd2cc4deb6a8a20d8096d7940f\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DC4-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DC4-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DC4-x2\", \"e612be59ccef232629c85813944e57534ebfabdd2cc4deb6a8a20d8096d7940f\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DC4-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DC4-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DC4-x0p5\", \"8836ef0791b79a7c4751c7d1982150c7cb21959cf80e440d5a2065dfd8c79342\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DC4-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DC4-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DC4-x0p5\", \"8836ef0791b79a7c4751c7d1982150c7cb21959cf80e440d5a2065dfd8c79342\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DL1-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DL1-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DL1-x2\", \"b831b4fb15d4559e408902313e13f6150f3a84cbe611215885a38d27b9c570e0\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DL1-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DL1-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DL1-x2\", \"b831b4fb15d4559e408902313e13f6150f3a84cbe611215885a38d27b9c570e0\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DL1-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DL1-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DL1-x0p5\", \"3566524050d937280cbbd2db77b6cd45317f01d692e91f0e9ffebf6c48745905\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DL1-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DL1-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DL1-x0p5\", \"3566524050d937280cbbd2db77b6cd45317f01d692e91f0e9ffebf6c48745905\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DL2d-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DL2d-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DL2d-x2\", \"e51896b35a672ffaa692d5a04dc9eb2efefdee9c1b0e1e7a6e923603d5fccd8c\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DL2d-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DL2d-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DL2d-x2\", \"e51896b35a672ffaa692d5a04dc9eb2efefdee9c1b0e1e7a6e923603d5fccd8c\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DL2d-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DL2d-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DL2d-x0p5\", \"e0edba9094b237f5f86144c77ce909708462216a465405a386e445965cc02c94\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DL2d-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DL2d-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DL2d-x0p5\", \"e0edba9094b237f5f86144c77ce909708462216a465405a386e445965cc02c94\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DL2v-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DL2v-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DL2v-x2\", \"5a65f0ee92a4da5c6123387bf907ffb8b250fd797ed2b5a0eb6bfc5ad3de2e85\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DL2v-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DL2v-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DL2v-x2\", \"5a65f0ee92a4da5c6123387bf907ffb8b250fd797ed2b5a0eb6bfc5ad3de2e85\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DL2v-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DL2v-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DL2v-x0p5\", \"65bc606bf60df97c2f28c5ff9cfe42a63bc71656cbd7a370356f87c447709c2d\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DL2v-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DL2v-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DL2v-x0p5\", \"65bc606bf60df97c2f28c5ff9cfe42a63bc71656cbd7a370356f87c447709c2d\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DL5-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DL5-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DL5-x2\", \"219b209a4ea7db77880bb5361b879a1521118c2a760db4f0fa9a5426cccfec80\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DL5-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DL5-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DL5-x2\", \"219b209a4ea7db77880bb5361b879a1521118c2a760db4f0fa9a5426cccfec80\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DL5-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DL5-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DL5-x0p5\", \"651f1cf9dd6d4d5f2dae4f812f50bb5eacb5a98a8c32e0d28b87116b8c0b5202\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DL5-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DL5-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DL5-x0p5\", \"651f1cf9dd6d4d5f2dae4f812f50bb5eacb5a98a8c32e0d28b87116b8c0b5202\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DM1-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DM1-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DM1-x2\", \"ed7a987c791c5cf6fa55e7eb0de53192d8c676ec40913b028eccf10d8c0a4c02\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DM1-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DM1-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DM1-x2\", \"ed7a987c791c5cf6fa55e7eb0de53192d8c676ec40913b028eccf10d8c0a4c02\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DM1-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DM1-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DM1-x0p5\", \"88e214acefc455e9bc3714480e4574e02e922ea86bbfffafdb92c35856583875\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DM1-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DM1-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DM1-x0p5\", \"88e214acefc455e9bc3714480e4574e02e922ea86bbfffafdb92c35856583875\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DM2-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DM2-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DM2-x2\", \"7f6ba639d59becc4c35159ed15414b1d8c773824a45fbf19171f4ea5c275a535\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DM2-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DM2-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DM2-x2\", \"7f6ba639d59becc4c35159ed15414b1d8c773824a45fbf19171f4ea5c275a535\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DM2-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DM2-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DM2-x0p5\", \"5111886efca9e2bf9447d971f6bd2f7e30cf440c9cd4cb283dcb964ff75773c6\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DM2-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DM2-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DM2-x0p5\", \"5111886efca9e2bf9447d971f6bd2f7e30cf440c9cd4cb283dcb964ff75773c6\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DM3-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DM3-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DM3-x2\", \"a05156e940c07d72df605e65db374fd943ac1e2df393d3f1279c6813e6acb6b7\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DM3-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DM3-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DM3-x2\", \"a05156e940c07d72df605e65db374fd943ac1e2df393d3f1279c6813e6acb6b7\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DM3-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DM3-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DM3-x0p5\", \"3b5256f14e0d975f64cfcf12b3ece4541c085f1c293abc9ccbb4acc021b7ca3e\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DM3-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DM3-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DM3-x0p5\", \"3b5256f14e0d975f64cfcf12b3ece4541c085f1c293abc9ccbb4acc021b7ca3e\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DM4-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DM4-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DM4-x2\", \"4bcdc207a288a34e38f045d4bbd42547aaec1fbf3df64fa4d1780197ef453535\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DM4-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DM4-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DM4-x2\", \"4bcdc207a288a34e38f045d4bbd42547aaec1fbf3df64fa4d1780197ef453535\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DM4-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DM4-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DM4-x0p5\", \"f8ea47797ea9bdba90be24b389f5e35a65f7a73a8fb3642fa5b14d13f593d3e7\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DM4-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DM4-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DM4-x0p5\", \"f8ea47797ea9bdba90be24b389f5e35a65f7a73a8fb3642fa5b14d13f593d3e7\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DM5-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DM5-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DM5-x2\", \"e70f7fa24333b7b8496f85d9a1e6891fdce162dd204d1cb5ac90a88b64383234\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DM5-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DM5-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DM5-x2\", \"e70f7fa24333b7b8496f85d9a1e6891fdce162dd204d1cb5ac90a88b64383234\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DM5-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DM5-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DM5-x0p5\", \"7866cc72d19fe550d5b85cb73897bf028af62445c6401536572449baf25ec47a\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DM5-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DM5-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DM5-x0p5\", \"7866cc72d19fe550d5b85cb73897bf028af62445c6401536572449baf25ec47a\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DM6-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DM6-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DM6-x2\", \"f42c5f922dd3405410a29d0fca14f5ab9c6c402ef01673dc7729f336e908a419\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DM6-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DM6-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DM6-x2\", \"f42c5f922dd3405410a29d0fca14f5ab9c6c402ef01673dc7729f336e908a419\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DM6-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DM6-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DM6-x0p5\", \"4004d12fcd8a1c8348ddb6a4cb40cca36f3d23df245d841948f3e9435315e3e0\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DM6-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DM6-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DM6-x0p5\", \"4004d12fcd8a1c8348ddb6a4cb40cca36f3d23df245d841948f3e9435315e3e0\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DP1l-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DP1l-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DP1l-x2\", \"f66ed65bc4d8f15fc9eb8b31aeb9397da830e120debe926354d032353f4977da\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DP1l-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DP1l-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DP1l-x2\", \"f66ed65bc4d8f15fc9eb8b31aeb9397da830e120debe926354d032353f4977da\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DP1l-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DP1l-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DP1l-x0p5\", \"c4fa09deb36f851cc2080cb4690ca4adaf825cdd25c250039641855bbc5126ce\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DP1l-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DP1l-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DP1l-x0p5\", \"c4fa09deb36f851cc2080cb4690ca4adaf825cdd25c250039641855bbc5126ce\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DP1m-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DP1m-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DP1m-x2\", \"3caee11f1793f6d1346b7c4773a0ac228a20787fed16e5a886ee00772e9f2d0b\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DP1m-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DP1m-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DP1m-x2\", \"3caee11f1793f6d1346b7c4773a0ac228a20787fed16e5a886ee00772e9f2d0b\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DP1m-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DP1m-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DP1m-x0p5\", \"55def7efb166faafb2a29baf1255fad4a4bc91a3be882636996e79a405cbd48e\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-DP1m-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-DP1m-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-DP1m-x0p5\", \"55def7efb166faafb2a29baf1255fad4a4bc91a3be882636996e79a405cbd48e\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VA2-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VA2-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VA2-x2\", \"4abd53439641b456005e8c8d7bd8d9e0db318e8cf7864741edf1110265428d5c\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VA2-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VA2-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VA2-x2\", \"4abd53439641b456005e8c8d7bd8d9e0db318e8cf7864741edf1110265428d5c\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VA2-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VA2-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VA2-x0p5\", \"9f5b9bc0718f362b46be6361d8dd39eeff65f037cba335bd87e3d6daa58af176\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VA2-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VA2-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VA2-x0p5\", \"9f5b9bc0718f362b46be6361d8dd39eeff65f037cba335bd87e3d6daa58af176\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VA3-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VA3-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VA3-x2\", \"ffdc108fc492f9a56488ea1a1a9f414ec2c1fe1ee7a1efb30ad456bf91b49197\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VA3-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VA3-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VA3-x2\", \"ffdc108fc492f9a56488ea1a1a9f414ec2c1fe1ee7a1efb30ad456bf91b49197\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VA3-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VA3-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VA3-x0p5\", \"1b4dbd84070e699340ee3cd2c98ac60602ab2459fdd90efb8c72b75ef14ede34\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VA3-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VA3-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VA3-x0p5\", \"1b4dbd84070e699340ee3cd2c98ac60602ab2459fdd90efb8c72b75ef14ede34\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VA5-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VA5-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VA5-x2\", \"4f2fb9fec135b26a398ebb2fcd8eb989330db959971762a628d0f4695a055aaa\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VA5-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VA5-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VA5-x2\", \"4f2fb9fec135b26a398ebb2fcd8eb989330db959971762a628d0f4695a055aaa\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VA5-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VA5-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VA5-x0p5\", \"b29a2104964e7cd14ed473bf2a3bbe118e16462b98576a8caea5627b4087fca8\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VA5-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VA5-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VA5-x0p5\", \"b29a2104964e7cd14ed473bf2a3bbe118e16462b98576a8caea5627b4087fca8\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VA6-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VA6-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VA6-x2\", \"292f67b0f51c9c4be4e0973796248c8bde5ee2f1f054105b988c9e8f4f74a2ce\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VA6-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VA6-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VA6-x2\", \"292f67b0f51c9c4be4e0973796248c8bde5ee2f1f054105b988c9e8f4f74a2ce\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VA6-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VA6-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VA6-x0p5\", \"a28b7b6f9c22d423a2c0d42c4f413eb981677f925cebaee8e01ae4b1960c6a63\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VA6-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VA6-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VA6-x0p5\", \"a28b7b6f9c22d423a2c0d42c4f413eb981677f925cebaee8e01ae4b1960c6a63\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VA7l-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VA7l-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VA7l-x2\", \"8cba577bd8d50cfb3e3f86b60d255c98172091712eb131626fa797ad927983b1\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VA7l-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VA7l-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VA7l-x2\", \"8cba577bd8d50cfb3e3f86b60d255c98172091712eb131626fa797ad927983b1\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VA7l-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VA7l-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VA7l-x0p5\", \"d0754520a7a78c9cc7245531707f3407ccf9c2b8483498a13700de893906659d\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VA7l-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VA7l-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VA7l-x0p5\", \"d0754520a7a78c9cc7245531707f3407ccf9c2b8483498a13700de893906659d\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VA7m-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VA7m-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VA7m-x2\", \"7e3ec6be1d35020b63edffa313fdcab86ff31de67e069c4ad0c4ac82d3d97130\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VA7m-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VA7m-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VA7m-x2\", \"7e3ec6be1d35020b63edffa313fdcab86ff31de67e069c4ad0c4ac82d3d97130\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VA7m-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VA7m-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VA7m-x0p5\", \"4233fe91954dfb7816ec54bbb106f54b0cf8b2a7663b09d02533c96a11f88bdd\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VA7m-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VA7m-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VA7m-x0p5\", \"4233fe91954dfb7816ec54bbb106f54b0cf8b2a7663b09d02533c96a11f88bdd\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VC1-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VC1-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VC1-x2\", \"7e00529cc5c0f7adec35165c6f42ab1c66ac9c6d1b41a74418039120a92c4a0f\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VC1-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VC1-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VC1-x2\", \"7e00529cc5c0f7adec35165c6f42ab1c66ac9c6d1b41a74418039120a92c4a0f\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VC1-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VC1-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VC1-x0p5\", \"9cd441da1ae97c5f34ffd2c598046db37a9e095753753c109c55e09f85d6337c\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VC1-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VC1-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VC1-x0p5\", \"9cd441da1ae97c5f34ffd2c598046db37a9e095753753c109c55e09f85d6337c\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VC2-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VC2-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VC2-x2\", \"b9a2ad2d85b4c731ad03eb6cf0141595af2326dd1affdae5c10d2b815e150713\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VC2-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VC2-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VC2-x2\", \"b9a2ad2d85b4c731ad03eb6cf0141595af2326dd1affdae5c10d2b815e150713\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VC2-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VC2-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VC2-x0p5\", \"84c6329faef34f22ea6a913f505561521e392edc1647f735f7e8938f11d79340\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VC2-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VC2-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VC2-x0p5\", \"84c6329faef34f22ea6a913f505561521e392edc1647f735f7e8938f11d79340\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VC3-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VC3-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VC3-x2\", \"2c49a3596ebbe9c6d38ade89343e9eb7876358f7b440f94d65e2c0b344f6c463\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VC3-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VC3-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VC3-x2\", \"2c49a3596ebbe9c6d38ade89343e9eb7876358f7b440f94d65e2c0b344f6c463\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VC3-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VC3-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VC3-x0p5\", \"15cb99f555b8163d97808d16ba883eaec5ab2e36e31fec26a82839cb27db2056\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VC3-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VC3-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VC3-x0p5\", \"15cb99f555b8163d97808d16ba883eaec5ab2e36e31fec26a82839cb27db2056\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VC4-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VC4-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VC4-x2\", \"8574c9415c88c26a7e6d24deaa3ef15ef41a790ebbc4543195676d9e02b6ae58\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VC4-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VC4-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VC4-x2\", \"8574c9415c88c26a7e6d24deaa3ef15ef41a790ebbc4543195676d9e02b6ae58\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VC4-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VC4-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VC4-x0p5\", \"d32c459a7486f82b6ea94b46d7c07347b4539b584ddeff5caf58a33316e20581\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VC4-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VC4-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VC4-x0p5\", \"d32c459a7486f82b6ea94b46d7c07347b4539b584ddeff5caf58a33316e20581\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VL2a-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VL2a-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VL2a-x2\", \"690348cd827c1bf2a1a95ab9777e70dd83be8d8bfdcbce0763ae169791dd1455\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VL2a-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VL2a-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VL2a-x2\", \"690348cd827c1bf2a1a95ab9777e70dd83be8d8bfdcbce0763ae169791dd1455\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VL2a-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VL2a-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VL2a-x0p5\", \"8174f814bbc46f5a609ded0c4e9f9eebed691b21cea30e39cb6da2e51c4e41bb\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VL2a-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VL2a-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VL2a-x0p5\", \"8174f814bbc46f5a609ded0c4e9f9eebed691b21cea30e39cb6da2e51c4e41bb\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VL2p-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VL2p-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VL2p-x2\", \"7a6a97e9142700fadbd02a4170c2cc5675bd31a16b212df4d12e6546a57a88c4\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VL2p-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VL2p-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VL2p-x2\", \"7a6a97e9142700fadbd02a4170c2cc5675bd31a16b212df4d12e6546a57a88c4\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VL2p-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VL2p-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VL2p-x0p5\", \"4a6cf194755301132ad9a7bf316b1f76334d8e4671753819a23f7cbd83027041\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VL2p-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VL2p-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VL2p-x0p5\", \"4a6cf194755301132ad9a7bf316b1f76334d8e4671753819a23f7cbd83027041\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VM2-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VM2-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VM2-x2\", \"5460185496ae616c3582996beea05e52edf20e8105c54ca5f9909452cbbe3fff\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VM2-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VM2-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VM2-x2\", \"5460185496ae616c3582996beea05e52edf20e8105c54ca5f9909452cbbe3fff\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VM2-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VM2-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VM2-x0p5\", \"13d3aaba6a87d2b7dd33a1b46d557e6dd26b6d3516f59f28a3a9aaaf9ba28af7\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VM2-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VM2-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VM2-x0p5\", \"13d3aaba6a87d2b7dd33a1b46d557e6dd26b6d3516f59f28a3a9aaaf9ba28af7\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VM3-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VM3-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VM3-x2\", \"4c4f77782bf7038dbad7727e736c4cbf638592dee446b6fa44f2f76630a6132a\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VM3-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VM3-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VM3-x2\", \"4c4f77782bf7038dbad7727e736c4cbf638592dee446b6fa44f2f76630a6132a\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VM3-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VM3-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VM3-x0p5\", \"3a8e7cce5e7a011b632ad270dd11df9801591f94f303e4ab659bd9a665c8e3ec\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VM3-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VM3-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VM3-x0p5\", \"3a8e7cce5e7a011b632ad270dd11df9801591f94f303e4ab659bd9a665c8e3ec\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VM5d-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VM5d-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VM5d-x2\", \"35f8e7ef30c1dd626d01ffa5438b973d91e5f82d33f331d08e313708257806be\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VM5d-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VM5d-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VM5d-x2\", \"35f8e7ef30c1dd626d01ffa5438b973d91e5f82d33f331d08e313708257806be\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VM5d-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VM5d-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VM5d-x0p5\", \"5e5562c6021567cba6785a9089d6e44d7c5bca70a993bb7cbe11931e37b68de2\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VM5d-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VM5d-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VM5d-x0p5\", \"5e5562c6021567cba6785a9089d6e44d7c5bca70a993bb7cbe11931e37b68de2\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VM5v-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VM5v-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VM5v-x2\", \"2b708ac5735fd615e8c109f73811b6d9adb1242d379f275cf115a696238723f1\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VM5v-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VM5v-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VM5v-x2\", \"2b708ac5735fd615e8c109f73811b6d9adb1242d379f275cf115a696238723f1\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VM5v-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VM5v-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VM5v-x0p5\", \"6ba0d743287483d1f4e0bbc18f5fa80c3c46c472a486f15ebf8a265114f0e9c3\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VM5v-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VM5v-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VM5v-x0p5\", \"6ba0d743287483d1f4e0bbc18f5fa80c3c46c472a486f15ebf8a265114f0e9c3\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VM7d-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VM7d-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VM7d-x2\", \"a378ed0b7b52135a79b3811901c84b5f762c1434b3ce6964342d1d12da39bede\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VM7d-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VM7d-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VM7d-x2\", \"a378ed0b7b52135a79b3811901c84b5f762c1434b3ce6964342d1d12da39bede\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VM7d-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VM7d-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VM7d-x0p5\", \"0de57439ee83e357e986574da84c64cdca81dc7658bfd42310241d712d2b2de7\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VM7d-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VM7d-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VM7d-x0p5\", \"0de57439ee83e357e986574da84c64cdca81dc7658bfd42310241d712d2b2de7\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VM7v-x2_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VM7v-x2",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VM7v-x2\", \"efc777af10722bf409dc89b0246543977eddd8648f7f6a934b664464e6b1b860\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VM7v-x2_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VM7v-x2",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VM7v-x2\", \"efc777af10722bf409dc89b0246543977eddd8648f7f6a934b664464e6b1b860\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VM7v-x0p5_megamat_real",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VM7v-x0p5",
+    "panel": "megamat",
+    "wiring": "real",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VM7v-x0p5\", \"68c6f19c6ae9e178a462aa033bfd991a343102a0386a06a5adbf11f88e2802b2\"]}"
+   },
+   {
+    "tag": "A1-E208m-ornpn-VM7v-x0p5_megamat_M1",
+    "step": "1",
+    "what": "map",
+    "form": "A1",
+    "label": "E208m-ornpn-VM7v-x0p5",
+    "panel": "megamat",
+    "wiring": "M1",
+    "profiles": "{\"ornpn\": [\"E208m-ornpn-VM7v-x0p5\", \"68c6f19c6ae9e178a462aa033bfd991a343102a0386a06a5adbf11f88e2802b2\"]}"
+   }
+  ]
+ },
+ "choices": [
+  {
+   "id": "factors_not_normalized",
+   "point": "whether a feedforward site's factors are divided by their mean, as E190's",
+   "chosen": "no: the entry defines the factors themselves, and a gain moves its own glomerulus alone; the hold absorbs an overall scale only through the threshold and APL"
+  },
+  {
+   "id": "map_columns",
+   "point": "a map column",
+   "chosen": "two doses: the central difference on each wiring; one dose: the change from the form's base (E190's, at APL's sites, x2 alone); the mean of the two wirings; a parameter with a map read whose hold ended at a bound is left unchanged"
+  },
+  {
+   "id": "free_scale",
+   "point": "the free candidate's dose",
+   "chosen": "E190's: the step's factor has a 90th over 10th percentile of 4 over the site's units: the hemibrain's claws for the PN->KC gains, the glomeruli's PNs (one a glomerulus) for the ORN->PN ones, E190's units at APL's sites; a site without such units takes the step as solved"
+  },
+  {
+   "id": "box",
+   "point": "parameters with other ranges",
+   "chosen": "the fits work in E190's box of +-ln 4, each parameter's coordinate scaled to it by its widest bound; a one-sided range is clipped after the solve"
+  },
+  {
+   "id": "holds_on_T",
+   "point": "'the held-out half' and 'the wirings and flies it did not use'",
+   "chosen": "E190's: a fall on T by more than the bar and twice its standard error against half b (of record) and half a both"
+  },
+  {
+   "id": "folds",
+   "point": "the four odor folds",
+   "chosen": "E190's: the ridge's first step solved without each fold's odors, simulated on the fit's wirings at the size accepted at the first step (1 where none was); the share kept is the folds' pooled fall on their own odors over the first step's fall on the same entries, at least half"
+  },
+  {
+   "id": "deals",
+   "point": "the five deals of the gains to other glomeruli, beyond four",
+   "chosen": "E190's label draws (one permutation of the glomeruli at every site with one parameter a glomerulus, the others kept; correlation with the point within +-0.25; seeds from 2026121701), read on T against half b, for the point of record and, where it is another, the guarded point; a deal is beaten when the point's change is lower by more than 0.063 (E190 used the bar in force then, 0.020)"
+  },
+  {
+   "id": "permuted_flies",
+   "point": "the same fit to flies with permuted odor labels",
+   "chosen": "E190's: two fits (its two sets of ten permutations), the free candidate, at most two steps, their points of record on T; the true fit's fall on T must exceed each one's by more than 0.063"
+  },
+  {
+   "id": "all_views",
+   "point": "'all eight wirings over all three views'",
+   "chosen": "the point's megamat stage error on the eight wirings against all the flies lower than its base's by more than 0.063 and twice its standard error, and no stage worse than its base's beyond that stage's own spread, on strength or over every view (E139's spreads)"
+  },
+  {
+   "id": "base_of_a_form",
+   "point": "what a fit inside a form is compared with",
+   "chosen": "on megamat its form's own base (the same APL without the gains), with the change from the fitted model beside; on the held-out panels the fitted model"
+  },
+  {
+   "id": "outcome_order",
+   "point": "'the first of (z), (d), (c), (b), (a) that applies' with several fits",
+   "chosen": "(c) when no fit that falls where fitted holds on T; (b) when one holds on T and none passes every test; (a) when one passes every test"
+  },
+  {
+   "id": "cross_point",
+   "point": "which gains the cross reads",
+   "chosen": "the point of record of the named step's fit with the largest fall where fitted, on T against half b, each form from its own base; E191's saved bases are used where it has them"
+  },
+  {
+   "id": "candidate_wirings",
+   "point": "a candidate's wirings",
+   "chosen": "the panels on all eight wirings (E190's); megamat on T is read in the tests"
+  },
+  {
+   "id": "cmix",
+   "point": "'the control mixtures are read as uploaded, of record, with megamat's units beside'",
+   "chosen": "E136's `score_panels` (as uploaded, the gate) and `score_e137_beside` (E137's readings, beside)"
+  },
+  {
+   "id": "measured_gains",
+   "point": "(f)'s measured quantities and rule",
+   "chosen": "K: the log of the hemibrain's PN->KC synapses per claw, the mean over a glomerulus's claws (E163's `synapse_claw_weights`); P: the log of E135's gains from all seven PN flies (step1_fits.json, all_flies/all/R2: 28 glomeruli less those not following their terminals); 'follows' at a Spearman \u03c1 over glomeruli with a two-sided permutation p below 0.05, its sign given"
+  }
+ ],
+ "time": "2026-12-31 11:55",
+ "host": "atlas",
+ "queue_commit": "3323775df742b83993eb1dc29ea51275af14d565",
+ "queue_dirty": true,
+ "pyolfsysm_commit": "b23cde41837d82b719fbd6d3e4d4d72349e5dcb2",
+ "pyolfsysm_dirty": false,
+ "al_analysis_commit": "bb1a273b6d38bd0a25c0258adf5ab5598d5ceede",
+ "al_analysis_dirty": false,
+ "hong2p_commit": "56d116129c2f87d953b9cf67727e7ba82ccd3694",
+ "hong2p_dirty": false
 }
