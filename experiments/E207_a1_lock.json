@@ -1,0 +1,319 @@
+{
+ "experiment": "E207_antennal_lobe_sensitivity",
+ "amendment": "a1",
+ "status": "final",
+ "script": "experiments/E207_a1_orn_ln_weights.py",
+ "planner": "a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-31 14:54",
+ "spec": {
+  "file": "notes/dec31_E207_a1_orn_ln_spec.txt",
+  "sha256": "bc82ed717bb972ad48fb92b16d3dfb53421aa91b8a7bd5a2654aa5981df54f38"
+ },
+ "departure": "The specification asks for an `amendments.a1` block in experiments/E207_lock.json. This file stands in for it. E207's lock_core_sha256 covers every entry of its lock but five, so a new block changes it, and E207's code would then refuse its own scored records (step 0, step 1 and the score). Leaving the block out of that hash would have loosened a scored experiment's check afterwards. Ruled by hal's queue session, 2026-12-31: a1 has its own lock, and E207's module and lock stay as they are.",
+ "e207_lock": {
+  "file": "experiments/E207_lock.json",
+  "sha256": "4c1520412e516e26c50f12c1b835dfbdb58288101fa4c208a79243996bc9048d",
+  "core_sha256": "5ab6436dfca5e2413c8a2ca8c1c354898eeaeb9d48f9c429198f080ed29d4c80"
+ },
+ "constants": {
+  "rungs": [
+   "G1",
+   "Wa",
+   "Wb",
+   "C"
+  ],
+  "baseline": {
+   "G1": "G",
+   "Wa": "G1",
+   "Wb": "G1",
+   "C": "G1"
+  },
+  "dealt": [
+   "Wa",
+   "Wb"
+  ],
+  "norms": {
+   "family": {
+    "pn_inhadd": 31.4088,
+    "pn_inhsc": 368.6631
+   },
+   "fitted": {
+    "pn_inhadd": 1017.3029960275284,
+    "pn_inhsc": 598.8538286521416
+   }
+  },
+  "factor_bounds": [
+   0.05,
+   20.0
+  ],
+  "a_bounds": [
+   0.0,
+   2.0
+  ],
+  "w_bounds": [
+   0.25,
+   4.0
+  ],
+  "c_bounds": [
+   0.25,
+   4.0
+  ],
+  "lams": [
+   0.01,
+   0.03,
+   0.1,
+   0.3,
+   1.0,
+   3.0
+  ],
+  "tie": 1e-09,
+  "deal_tag": 2075,
+  "perm_tag": 2071,
+  "n_perm": 20,
+  "n_deal": 20,
+  "min_exceeded": 19,
+  "seed": 0,
+  "keep_se_mult": 2.0,
+  "n_boot_keep": 200,
+  "readings": [
+   "curve_noise",
+   "affine_noise"
+  ],
+  "fit_maxiter": 200,
+  "at_bound": 0.001,
+  "n_deals_rho": 10000,
+  "table": {
+   "knots": [
+    25,
+    25
+   ],
+   "start_s": -0.45,
+   "min_rise": 0.05
+  },
+  "n_scan": 81,
+  "tolerances": {
+   "hz": 1e-09,
+   "point": 1e-09
+  },
+  "identity": {
+   "powers": [
+    0.0,
+    0.5,
+    1.0,
+    2.0
+   ],
+   "factors": [
+    1.0,
+    0.2,
+    5.0
+   ]
+  },
+  "counted_sha256": "f6220b8cb5334454538c65d0f92a7d53fda2d053b22d3f1563bd7e9fbe40402f",
+  "bar": 0.063
+ },
+ "definitions": {
+  "pool": "the LN pool's drive is the mean over the stage's 54 glomeruli of w_g x the ORN rate (E208's weighted_mean), into E135's ln_layer_mean and E207's pn_layer_sens with s = 1 and q = 0; the model has w_g = 1",
+  "G": "E207's rung, as saved",
+  "G1": "G with olfsysm's ln_inhsc times one fitted factor, 1/20 to 20",
+  "Wa": "G1 with w = E208's power_weights of the counted ORN->LN synapses (male CNS, E209's table) to a power a, 0 to 2",
+  "Wb": "G1 with w_g = exp(u_g) for the 36 glomeruli with megamat input, |u_g| <= ln 4, the others at 1; the fit minimizes loss / (G1's fitted loss) + lam x mean(u_g^2)",
+  "C": "the yardstick, never a model and never carried on: G1 with the pool's mean m_pre + c_o x (m_o(t) - m_pre), 0.25 <= c_o <= 4, 17 numbers, fitted on a half's flies over all 17 odors and read on the other half's over the same odors",
+  "kept": "the held-out matrix error, the mean of the two directions, is under the baseline's (G for G1, G1 for Wa and Wb) by more than 2 standard errors of the paired difference over 200 resamplings of the flies, with no rise in either direction, and the fall is above that of at least 19 of 20 fits to permuted odor labels and, for Wa and Wb, of 19 of 20 deals of the weights"
+ },
+ "choices": {
+  "one factor, fitted with the weights": "Wa's 2 numbers and Wb's fit include G1's factor, fitted together with a or u from G1's own fit; C's 17 numbers do not: its factor is G1's, fitted to the same flies and odors",
+  "the factor in the controls": "in a fit to permuted labels Wa, Wb and C hold the factor that rung G1 has on the same flies and odors with the recorded labels, so that a = 0, u = 0 or c = 1 is the baseline; G1's own control refits the factor, which is all it has",
+  "lam's inner fits": "each leaves out one of the outer fit's own folds and is made as the outer one would be on the odors left: G's gains, G1's factor and G1's loss are measured on the fit half's flies and those odors, so the odors left out enter nothing. A fit to all 17 odors leaves out each of the six folds",
+  "the left-out loss": "the root mean square over the fold's odors of the fit flies' mean dendrites less the prediction, through the affine curve of the inner fit's own odors (E135's fold_map), in the outer fit's one-fly units; \"no weights\" counts as the largest lam; within 1e-9 is a tie",
+  "the routine": "L-BFGS-B as E207's, one start (G1's fit), with exact slopes; the one-dimensional fits by E207's scan and bounded search; Wa from the best of a 41 x 21 scan and from G1, the lower of the two",
+  "the table": "the ORN layer is linear and the factor is a scale of the pool's mean, so every rung's rates depend on two numbers per odor: 25 x 25 knots, cubic splines, the exact run at the end; fits.csv gives the largest difference (Hz) of each",
+  "deals": "one permutation of the 36 glomeruli per deal, the same for every fold, direction, rung and normalization",
+  "the halves' weights": "from the fits to each half over all 17 odors, the setting in which C is read",
+  "p of a correlation": "the share of 10,000 deals with a Spearman correlation at least as high (one-sided)",
+  "the diagnostic odors": "C is not read there: its factors belong to megamat's odors",
+  "G1 alone kept": "the specification gives it no letter; it is named 'level', with no step 2",
+  "what the dendrites say of w": "the weights enter only through the pool's level before the odor and its rise with each of 17 odors: 18 numbers for Wb's 36 weights, so the ridge decides the rest, and a single glomerulus's weight is a reading of the fit, not a measurement"
+ },
+ "rulings": {
+  "C": "viki, 2026-12-31 15:05: C stays, as a bound only (an inversion beside permuted-label controls), never a model, never carried on and never 'kept'"
+ },
+ "outcomes": {
+  "z": "an identity fails",
+  "d": "nothing is kept: no weighting of the glomeruli in the LN pool, nor its level, adds to the measured gains on odors left out; the yardstick C gives the most that a pool of its form could reach on these flies",
+  "level": "the pool's level (G1) is kept and no weighting is: the specification gives this no letter and no step 2",
+  "step 2": "a weighting is kept: it takes E207's step 2 as locked (6 reads)"
+ },
+ "glomeruli": [
+  "D",
+  "DA2",
+  "DC1",
+  "DC2",
+  "DC3",
+  "DL1",
+  "DL5",
+  "DM1",
+  "DM2",
+  "DM3",
+  "DM4",
+  "DM5",
+  "DM6",
+  "DP1m",
+  "VA2",
+  "VA3",
+  "VA5",
+  "VA6",
+  "VA7l",
+  "VA7m",
+  "VC1",
+  "VC2",
+  "VL2a",
+  "VL2p",
+  "VM2",
+  "VM3",
+  "VM7d",
+  "VM7v"
+ ],
+ "input_glomeruli": [
+  "D",
+  "DA2",
+  "DC1",
+  "DC2",
+  "DC3",
+  "DC4",
+  "DL1",
+  "DL2d",
+  "DL2v",
+  "DL5",
+  "DM1",
+  "DM2",
+  "DM3",
+  "DM4",
+  "DM5",
+  "DM6",
+  "DP1l",
+  "DP1m",
+  "VA2",
+  "VA3",
+  "VA5",
+  "VA6",
+  "VA7l",
+  "VA7m",
+  "VC1",
+  "VC2",
+  "VC3",
+  "VC4",
+  "VL2a",
+  "VL2p",
+  "VM2",
+  "VM3",
+  "VM5d",
+  "VM5v",
+  "VM7d",
+  "VM7v"
+ ],
+ "counted": {
+  "D": 7231.499999999999,
+  "DA2": 3875.8012820512818,
+  "DC1": 6060.288810483871,
+  "DC2": 3948.4220238095236,
+  "DC3": 4958.090322580645,
+  "DC4": 8172.124505928854,
+  "DL1": 6366.1760730593605,
+  "DL2d": 4513.5,
+  "DL2v": 6658.771929824561,
+  "DL5": 7152.531146179402,
+  "DM1": 9903.294208494208,
+  "DM2": 4432.953866612112,
+  "DM3": 2413.7670007861634,
+  "DM4": 2471.5,
+  "DM5": 1667.0142572944296,
+  "DM6": 4720.878679245283,
+  "DP1l": 12241.635150166852,
+  "DP1m": 16490.0,
+  "VA2": 9121.637391852919,
+  "VA3": 3369.721153846154,
+  "VA5": 2063.3333333333335,
+  "VA6": 7863.288386467144,
+  "VA7l": 2768.4695512820513,
+  "VA7m": 1526.3402777777778,
+  "VC1": 5999.0,
+  "VC2": 3147.0916666666667,
+  "VC3": 7966.5,
+  "VC4": 2877.875,
+  "VL2a": 10122.679487179486,
+  "VL2p": 8106.15873015873,
+  "VM2": 3274.8468253968254,
+  "VM3": 2468.0734767025087,
+  "VM5d": 6473.960441468254,
+  "VM5v": 4153.5,
+  "VM7d": 6058.5,
+  "VM7v": 2850.524456521739
+ },
+ "halves": {
+  "half_a": [
+   "2023-06-24/1",
+   "2023-07-19/1",
+   "2023-07-19/2"
+  ],
+  "half_b": [
+   "2023-06-22/2",
+   "2023-06-23/1",
+   "2023-07-28/1",
+   "2023-07-28/2"
+  ]
+ },
+ "folds": [
+  [
+   "pa",
+   "2-but",
+   "1-6ol"
+  ],
+  [
+   "2h",
+   "eb",
+   "ms"
+  ],
+  [
+   "ep",
+   "t2h",
+   "va"
+  ],
+  [
+   "6al",
+   "B-cit",
+   "Lin"
+  ],
+  [
+   "1-8ol",
+   "1-5ol",
+   "aa"
+  ],
+  [
+   "IaA",
+   "benz"
+  ]
+ ],
+ "directions": [
+  [
+   "half_a",
+   "half_b"
+  ],
+  [
+   "half_b",
+   "half_a"
+  ]
+ ],
+ "inputs_sha256": {
+  "results/E207_antennal_lobe_sensitivity/step0.json": "61efa834023fba5a71a1f577b58b2a2d68b563c14612b88579e8608c156c5992",
+  "results/E207_antennal_lobe_sensitivity/stage_megamat.json": "b85304a97d40b9c90ae3f805a37dec8aa4deccd0e2290fc5eb3572811ef5a713",
+  "results/E207_antennal_lobe_sensitivity/step1_score.json": "2996e63e5b795a4c5d10f0b10ba5f73373a9e4ed499c4e45d5abe6d42f430adc",
+  "results/E207_antennal_lobe_sensitivity/step1/family_G_cross.json": "ec8e3787f476d8f42d9976757a121b92158c3bb4bcc3f170cd9b014fb0d04165",
+  "results/E207_antennal_lobe_sensitivity/step1/family_G_all.json": "cd2d4eac66d9f10204d6a28e3b8c27442385c0c443b006651d556dcb6f1fd7c4",
+  "results/E207_antennal_lobe_sensitivity/step1/fitted_G_cross.json": "1f041503e27a80f11bb7131862b26ab9a7f3ae3fc4b3980b6ba4e4ede2faeebc",
+  "results/E207_antennal_lobe_sensitivity/step1/fitted_G_all.json": "dcdad83e20c8cc4faf12aab50e83eb1d57691465193698bb3f2d7196fd6a13c9",
+  "experiments/E135_lock.json": "e0fae145cf5f28cbe9fc400c5c5ae0126f382d968d72dda16a1505df05aaf43f"
+ },
+ "after": "a kept Wa or Wb takes E207's step 2 as locked (6 reads), and step 3 only as a candidate (bar 0.063 one-fly units); changes no verdict of E207's rungs S, Q and H; E208's lock is untouched and does not wait",
+ "concentrations": "megamat is at 10^-3 on both sides; no number involves paa, euc or -aPine",
+ "time": "2026-12-31 15:33",
+ "host": "hal"
+}
