@@ -1,6 +1,6 @@
 {
  "experiment": "E208_feedforward_glomerulus_gains",
- "status": "draft",
+ "status": "final",
  "script": "experiments/E208_feedforward_glomerulus_gains.py",
  "design": {
   "spec": {
@@ -2461,7 +2461,7 @@
   {
    "id": "candidate",
    "point": "'a candidate'",
-   "chosen": "the fall on T against half b by more than 0.063, its standard error and near-tie beside; the stages on strength in the same reading; the guard is E139's class rule on the eight wirings at E139's spreads, all from the fitted model's saved runs"
+   "chosen": "the fall on T against half b by more than 0.063, its standard error and near-tie beside; the stages on strength in the same reading; the guard is E139's verdict rule on the eight wirings at E139's spreads, all from the fitted model's saved runs"
   },
   {
    "id": "references",
@@ -2574,13 +2574,13 @@
    "chosen": "as uploaded, of record (E136's `score_panels`), with megamat's units beside (E137's)"
   }
  ],
- "time": "2026-12-31 14:12",
+ "time": "2026-12-31 14:21",
  "host": "atlas",
- "queue_commit": "17196e3267613ecc71b2f3435aea5dd533050a71",
- "queue_dirty": true,
+ "queue_commit": "9a30c53492d5425c5ec64995d9a59841bba19277",
+ "queue_dirty": false,
  "pyolfsysm_commit": "b23cde41837d82b719fbd6d3e4d4d72349e5dcb2",
  "pyolfsysm_dirty": false,
- "al_analysis_commit": "a29bfb1e1bb127d8ba201b1aeab487d60008a4e9",
+ "al_analysis_commit": "8890408f2094a739af8e874c3ad21e30b96abf87",
  "al_analysis_dirty": false,
  "hong2p_commit": "56d116129c2f87d953b9cf67727e7ba82ccd3694",
  "hong2p_dirty": false
