@@ -548,3 +548,18 @@ What it changes:
 - Since the priority changes, Since Yang's new data, Recent weeks (its final version of 2026-12-30) and Questions for
   Yang are frozen: they are not rebuilt, and Questions for Yang takes no more answers. Each carries a bold notice at its
   top on when and why it was made. In the monitor they move to sub-tabs of a new "Old" tab.
+
+## 2026-12-31 11:0x, Tom (hal's terminal): every number carries its unit, in interactive replies too
+
+Tom's words: "but give every number a unit (if there is a pair of numbers, like 'x to y', one unit there is fine). add
+a rule to repo CLAUDE.md to the same effect, when answering my questions interactively". Context: hal's reply on E184's
+odor folds gave "-1.70 of the fall" and a set of losses (0.547, 0.581, 0.365 to 0.419) with no unit, and Tom had just
+asked what the fall was and in what units.
+
+What it changes:
+- CLAUDE.md, "Writing results": a paragraph after the context rule. Every number carries its unit, in replies in the
+  terminal as much as in notes and pages: a loss or error in one-fly units, a rate as a fraction of what, a ratio named
+  as a ratio and of what, a count of what, a bar in the unit of the quantity it gates.
+- A pair written as "x to y" needs the unit once.
+- A dimensionless number says so, with what it is a fraction of.
+- This adds to the existing rule that every statistic carries its baseline, direction and target; it does not replace it.

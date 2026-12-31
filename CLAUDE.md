@@ -567,6 +567,14 @@ from the data?); write "response rate ρ fell from 0.68 for the bouton model wit
 APL weights and no per-claw threshold to 0.57 once each claw's input was thresholded at 70 Hz
 (worse; the model-to-data ceiling is ~0.95)".
 
+Every number carries its unit, in replies to me in the terminal chat as much as in notes and
+pages (Tom, 2026-12-31). A loss or an error says what it is measured in (one-fly units), a rate
+says what it is a fraction of, a ratio says it is a ratio and of what, a count says what is
+counted. A bar or a threshold carries the unit of the quantity it gates. For a pair written as
+"x to y" the unit once is enough. A dimensionless number is said to be one, with what it is a
+fraction of ("-1.70 of the fall, a ratio, not one-fly units"). A number quoted without its unit
+is rewritten, not explained afterwards.
+
 In reports, and also in replies to me in the terminal chat, prefer tables (or plots) that
 show the baseline, each variant and the KC data side by side, and keep most numbers out of
 the text: the text should say what moved, which way,
