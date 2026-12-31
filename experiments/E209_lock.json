@@ -1,0 +1,668 @@
+{
+ "experiment": "E209_antennal_lobe_wiring",
+ "status": "final",
+ "written": "2026-12-31 11:57",
+ "host": "viki",
+ "script": "experiments/E209_antennal_lobe_wiring.py",
+ "canonical_name": "what the antennal lobe's wiring predicts, class of connection by class",
+ "entry": "experiment_priorities.md item E209 (proposed by viki 2026-12-31 11:07, planned by a Fable subagent, claude-fable-5-2, spawned from viki 2026-12-31 10:42; steps 0 to 2 claimed by viki 11:33)",
+ "commits": {
+  "queue_commit": "9bb1c60f3f75bd3a1b15daf76ff1407b15ebc2b0",
+  "queue_dirty": false,
+  "pyolfsysm_commit": "bc3218203e4bcc97acc818523dffb3788e9c0d42",
+  "pyolfsysm_dirty": false,
+  "al_analysis_commit": "d891fe786ac5a103ef1ccb40bf108b3b5e16078e",
+  "al_analysis_dirty": false,
+  "hong2p_commit": "484da09afe90ce4dd37e8b9039b1881136b78b68",
+  "hong2p_dirty": false
+ },
+ "datasets": {
+  "hemibrain": {
+   "folder": "data/al_connectome_neuprint/hemibrain_v1.2.1",
+   "dataset": "hemibrain:v1.2.1",
+   "uuid": "31597d95bd844060b0ccc928a1a8a0a4",
+   "last_mod": "2020-12-05 21:53:59",
+   "fetched": "2026-12-31T19:32:08+00:00",
+   "fetch_host": "hal",
+   "fetch_commit": "3323775df742b83993eb1dc29ea51275af14d565",
+   "manifest_sha256": "89ae38cba6e50dffc0c85ebb0adf5365aa2133e6ae8f9db7d70949de7ffee914",
+   "files": {
+    "neurons.parquet": "20fde46ee82596d9b2b6d0fd10e585166eec68c163d875a4bef9a4718141c5aa",
+    "pairs_al.parquet": "18c264259c2087d83c1c6e3c32667887cd53418897dfd9cff359296354d169cc",
+    "rois.json": "61a949379f279c28f0116e34fa075754051df426b23775c0e07213e348ecae75"
+   },
+   "lobes": [
+    "AL(R)"
+   ],
+   "class_rules": [
+    "the hemibrain has no class field: the type-name rule (`class_by_name`): ORN_/TRN_/HRN_<g> a receptor neuron (ORN here) of <g>; a type with 'PN' a PN, multiglomerular (mPN) if it starts with M_, MZ_ or Z_ or its head holds '+', else uniglomerular (uPN) of its head when it reads <g>_<...PN...>; a type starting with lowercase letters or digits and then 'LN' an LN; anything else, and every untyped neuron, other",
+    "glomerulus: the type name's, then the model's name (`model_name`)",
+    "beside: the glomerulus ROI holding most of the neuron's synapses in its lobe (AL-<g>(<side>)), its agreement with the name reported"
+   ],
+   "renames": {
+    "VC3l": "VC3",
+    "VC3m": "VC3"
+   }
+  },
+  "malecns": {
+   "folder": "data/al_connectome_neuprint/male-cns_v1.0.1",
+   "dataset": "male-cns:v1.0.1",
+   "uuid": "29c6e23d5dc9493ea8032a875ac1a891",
+   "last_mod": "2026-03-28 11:56:30.222612573-04:00 / 2026-12-04T05:41:17-05:00 (segment property update)",
+   "fetched": "2026-12-31T19:32:34+00:00",
+   "fetch_host": "hal",
+   "fetch_commit": "3323775df742b83993eb1dc29ea51275af14d565",
+   "manifest_sha256": "7951857507e49302b4ab5b6e67199bb7d496ebbfc08e1d2a6f8be7922bc8dd2b",
+   "files": {
+    "neurons.parquet": "08fbbbe1a9f2a94a934f38a62f65a9761d8aafdeb2b85b0de1dafac3ec9aa496",
+    "pairs_al.parquet": "763156892fd91009879ed4af1089a10ffec2b7b137bbd845829288e711ca6cfe",
+    "rois.json": "d1b5eef719c5ff8081d6c8a42cfdc9e319ca1496e7b67d6a2bddf962f803031f"
+   },
+   "lobes": [
+    "AL(R)",
+    "AL(L)"
+   ],
+   "class_rules": [
+    "the server's class field first: olfactory, thermosensory, hygrosensory -> ORN (subclass the field); ALPN -> PN, uniglomerular (uPN) when the type-name rule gives uPN, else mPN; ALLN -> LN; ALIN, ALON, SEZPN and no class -> other",
+    "glomerulus: the type name's when the name rule gives the same class (ORN or uPN), then the model's name (`model_name`); a receptor neuron or uPN by field whose name gives no glomerulus keeps none",
+    "beside: the type-name rule (`class_by_name`): ORN_/TRN_/HRN_<g> a receptor neuron (ORN here) of <g>; a type with 'PN' a PN, multiglomerular (mPN) if it starts with M_, MZ_ or Z_ or its head holds '+', else uniglomerular (uPN) of its head when it reads <g>_<...PN...>; a type starting with lowercase letters or digits and then 'LN' an LN; anything else, and every untyped neuron, other, with its agreement with the field (inventory_classes.csv)",
+    "beside: the glomerulus ROI holding most of the neuron's synapses in its lobe, its agreement reported",
+    "never read: flywireType, matchingNotes (FlyWire names and matches)"
+   ],
+   "renames": {
+    "VC5": "VC3",
+    "VM6": "VC5",
+    "VM6l": "VC5",
+    "VM6m": "VC5",
+    "VM6v": "VC5"
+   }
+  }
+ },
+ "excluded_columns": {
+  "columns": [
+   "flywireType",
+   "matchingNotes"
+  ],
+  "why": "FlyWire names and matches (CLAUDE.md, \"Connectome data\"): dropped on reading"
+ },
+ "hemispheres": {
+  "hemibrain": "AL(R) only: its only whole lobe (its AL(L) is partial); pairs in the ROI AL(R)",
+  "malecns": "AL(R) and AL(L) each; every quantity, matrix and reach per side, then the mean over the sides that have it (entry by entry); each side reported beside",
+  "neuron_in_lobe": "synapses (pre + post) in the lobe >= 50",
+  "connection": "synapses (PSDs, the fetch's weight) in the lobe >= 3, both ends in the lobe"
+ },
+ "names": {
+  "rule": "a neuron's glomerulus is its type name's in the model's names; the dataset's ROIs AL-<g>(<side>) likewise; one lookup, no chaining",
+  "e97": "E97_glomerulus_claw_shares.BRAIN_RENAMES (hemibrain VC3l, VC3m -> VC3; male CNS VC5 -> VC3, VM6 -> VC5, after data/Male-CNS_Tom's README)",
+  "extra": {
+   "hemibrain": {},
+   "malecns": {
+    "VM6l": "VC5",
+    "VM6m": "VC5",
+    "VM6v": "VC5"
+   }
+  },
+  "model": {
+   "recorded28": [
+    "D",
+    "DA2",
+    "DC1",
+    "DC2",
+    "DC3",
+    "DL1",
+    "DL5",
+    "DM1",
+    "DM2",
+    "DM3",
+    "DM4",
+    "DM5",
+    "DM6",
+    "DP1m",
+    "VA2",
+    "VA3",
+    "VA5",
+    "VA6",
+    "VA7l",
+    "VA7m",
+    "VC1",
+    "VC2",
+    "VL2a",
+    "VL2p",
+    "VM2",
+    "VM3",
+    "VM7d",
+    "VM7v"
+   ],
+   "input36": [
+    "D",
+    "DA2",
+    "DC1",
+    "DC2",
+    "DC3",
+    "DC4",
+    "DL1",
+    "DL2d",
+    "DL2v",
+    "DL5",
+    "DM1",
+    "DM2",
+    "DM3",
+    "DM4",
+    "DM5",
+    "DM6",
+    "DP1l",
+    "DP1m",
+    "VA2",
+    "VA3",
+    "VA5",
+    "VA6",
+    "VA7l",
+    "VA7m",
+    "VC1",
+    "VC2",
+    "VC3",
+    "VC4",
+    "VL2a",
+    "VL2p",
+    "VM2",
+    "VM3",
+    "VM5d",
+    "VM5v",
+    "VM7d",
+    "VM7v"
+   ],
+   "wiring54": [
+    "D",
+    "DA1",
+    "DA2",
+    "DA3",
+    "DA4l",
+    "DA4m",
+    "DC1",
+    "DC2",
+    "DC3",
+    "DC4",
+    "DL1",
+    "DL2d",
+    "DL2v",
+    "DL3",
+    "DL4",
+    "DL5",
+    "DM1",
+    "DM2",
+    "DM3",
+    "DM4",
+    "DM5",
+    "DM6",
+    "DP1l",
+    "DP1m",
+    "V",
+    "VA1d",
+    "VA1v",
+    "VA2",
+    "VA3",
+    "VA4",
+    "VA5",
+    "VA6",
+    "VA7l",
+    "VA7m",
+    "VC1",
+    "VC2",
+    "VC3",
+    "VC4",
+    "VC5",
+    "VL1",
+    "VL2a",
+    "VL2p",
+    "VM1",
+    "VM2",
+    "VM3",
+    "VM4",
+    "VM5d",
+    "VM5v",
+    "VM7d",
+    "VM7v",
+    "VP1d",
+    "VP1m",
+    "VP2",
+    "VP4"
+   ]
+  }
+ },
+ "matched": {
+  "rule": "a glomerulus is matched in a lobe with at least one ORN and one uniglomerular PN among the lobe's members; in the male CNS, matched on at least one side",
+  "held_whole": "the lobe has the glomerulus's ROI, at least one ORN and one uPN, and at least 0.5 of the median ORN count of the three lobes (hemibrain AL(R), male CNS AL(R) and AL(L)) for that glomerulus",
+  "tests": "every quantity of a glomerulus a lobe does not hold whole is NaN in that lobe (its row and column of every matrix too), so it is in no test of that lobe and the male CNS's combined values average the sides that hold it whole; the stop rule counts matched glomeruli; the reach runs over all matched glomeruli of the lobe"
+ },
+ "quantities": {
+  "orn_pn": "n_orn and n_upn (members of the glomerulus), orn_pn_syn (its ORNs onto its uPNs), orn_pn_per_pn (the primary: own ORN input per PN), orn_pn_per_orn, orn_pn_per_pair (per ORN x uPN pair)",
+  "ln_orn_ln_pn": "ln_orn_per_orn, ln_pn_per_pn: every LN's synapses onto the glomerulus's ORNs / uPNs, per ORN / uPN",
+  "orn_ln_pn_ln": "orn_ln_per_orn, pn_ln_per_pn: the other way, per ORN / uPN",
+  "orn_orn": "source x target: ORN(s) -> ORN(t) synapses per ORN pair (n_orn(s) x n_orn(t))",
+  "pn_pn": "source x target: uPN(s) -> uPN(t) synapses per uPN pair (saved, not tested)",
+  "ln_ln": "LN -> LN synapses by type pair (saved, not tested)"
+ },
+ "lateral_matrix": {
+  "definition": "source x target: over the LNs, the share of an LN's input in the lobe (its postsynaptic count there) that comes from the source's ORNs and uPNs, times its synapses onto the target's ORNs per ORN ('pre', the presynaptic path) or onto its uPNs per uPN ('post', the postsynaptic path), summed over the LNs; once over all LNs and once per LN type (the type field)",
+  "diagonal": "left out of every test (the own slope holds a glomerulus's own input)"
+ },
+ "reach": {
+  "definition": "the fewest glomeruli holding 0.9 of an LN's synapses with ORNs and uPNs (both directions, by the partner's glomerulus) over the lobe's matched glomeruli",
+  "broad": "reach >= 0.5 x the lobe's matched glomeruli",
+  "reading": "the model's one shared pool is what the wiring has when broad LNs make at least half of the LNs' output onto ORNs and uPNs, in each lobe; beside: the proportional reference (the reach of a neuron whose synapses follow the glomeruli's totals) and the per-type medians",
+  "control": "reach does not depend on glomerulus labels, so no deal is drawn for it; the lateral matrix's deals (T2) test its specificity"
+ },
+ "recordings": {
+  "e135_files": {
+   "step0_measured_step.csv": {
+    "path": "/local/tensor/Tom/claude_kc_remapping/results/E135_antennal_lobe_dendrites/step0_measured_step.csv",
+    "sha256": "e624a3b56a56994fedc19371eb5252f72cb476aace0d66dc9c26f73adcafd8bf"
+   },
+   "E135_lock.json": {
+    "path": "/tmp/claude-1005/-home-yang-src-kc-queue-model-experiment-queue/1a7cd09a-7d1e-477a-ad71-9656e8ed2e71/scratchpad/wt_e209/experiments/E135_lock.json",
+    "sha256": "e0fae145cf5f28cbe9fc400c5c5ae0126f382d968d72dda16a1505df05aaf43f"
+   }
+  },
+  "reader": "E135's read_units (E134's lock, the population files' sha256 checked there); every number is at 10^-3 (megamat)",
+  "reading_of_record": "orn_dff_pn_noise",
+  "readings_beside": [
+   "dff",
+   "noise"
+  ],
+  "glomeruli": [
+   "D",
+   "DA2",
+   "DC1",
+   "DC2",
+   "DC3",
+   "DL1",
+   "DL5",
+   "DM1",
+   "DM2",
+   "DM3",
+   "DM4",
+   "DM5",
+   "DM6",
+   "DP1m",
+   "VA2",
+   "VA3",
+   "VA5",
+   "VA6",
+   "VA7l",
+   "VA7m",
+   "VC1",
+   "VC2",
+   "VL2a",
+   "VL2p",
+   "VM2",
+   "VM3",
+   "VM7d",
+   "VM7v"
+  ],
+  "odors": [
+   "2h",
+   "IaA",
+   "pa",
+   "2-but",
+   "eb",
+   "ep",
+   "6al",
+   "t2h",
+   "1-8ol",
+   "1-5ol",
+   "1-6ol",
+   "ms",
+   "B-cit",
+   "Lin",
+   "aa",
+   "benz",
+   "va"
+  ],
+  "halves": {
+   "half_a": [
+    "2023-06-24/1",
+    "2023-07-19/1",
+    "2023-07-19/2"
+   ],
+   "half_b": [
+    "2023-06-22/2",
+    "2023-06-23/1",
+    "2023-07-28/1",
+    "2023-07-28/2"
+   ]
+  },
+  "folds": [
+   [
+    "pa",
+    "2-but",
+    "1-6ol"
+   ],
+   [
+    "2h",
+    "eb",
+    "ms"
+   ],
+   [
+    "ep",
+    "t2h",
+    "va"
+   ],
+   [
+    "6al",
+    "B-cit",
+    "Lin"
+   ],
+   [
+    "1-8ol",
+    "1-5ol",
+    "aa"
+   ],
+   [
+    "IaA",
+    "benz"
+   ]
+  ],
+  "gains": "E135's saved step0_measured_step.csv, flies half_a and half_b, recomputed by E135's own functions as an identity (to 1e-9) before any test",
+  "residual": "per half, for each of E135's lock folds: the slope through the origin (dendrites on own terminals, fly means; all 9 ORN flies, the half's PN flies) on the other folds' odors, and the residual of the fold's odors about it (E135's measured_step and residuals)",
+  "sources": "the terminal responses (fly means, all 9 ORN flies, the reading's ORN units) of the 36 input glomeruli, those matched in the dataset"
+ },
+ "control": {
+  "deals": 1000,
+  "seed": "np.random.default_rng([20900, *tag]), one permutation per deal; the dataset index is the order of DATASETS (hemibrain 0, malecns 1); tags: T1 and T1b (dataset, 1, the quantity's index in GAIN_QUANTITIES), T2 and T2b (dataset, 2, the path's index in PATHS), T3 (dataset, 3, path index), T4 (dataset, 4, the quantity's index in SENS_QUANTITIES), step 2 (dataset, 5, the variant's index: combined, then each side, then combined_min1); the same deals on both halves of a test and on every side variant",
+  "step1": "the quantity's glomerulus labels dealt over the matched recorded glomeruli (T1, T4); the lateral matrix's labels dealt over its sources, one permutation on rows and columns (T2, T3)",
+  "step2": "the glomerulus labels dealt over the lobe's matched glomeruli, one permutation on rows and columns"
+ },
+ "predicts": {
+  "step1": "in a dataset: |statistic| above the 0.95 quantile of the deals' |statistic| on both halves of the PN flies, with one sign; a class predicts when it does so in both datasets with one sign (a pass in one dataset only is a lead)",
+  "step2": "a named set is richer than other pairs in a dataset when its mean is above the 0.95 quantile of its deals (one-sided); found when so in both datasets; each pair's percentile among all ordered pairs beside; the matrix over what its margins expect beside"
+ },
+ "tests_step1": [
+  {
+   "id": "T1_orn_pn_per_pn",
+   "quantity": "orn_pn_per_pn",
+   "against": "E135's measured gain by glomerulus (orn_dff_pn_noise)",
+   "statistic": "Spearman ρ over the matched recorded glomeruli",
+   "role": "primary"
+  },
+  {
+   "id": "T1_n_orn",
+   "quantity": "n_orn",
+   "against": "E135's measured gain by glomerulus (orn_dff_pn_noise)",
+   "statistic": "Spearman ρ over the matched recorded glomeruli",
+   "role": "beside"
+  },
+  {
+   "id": "T1_n_upn",
+   "quantity": "n_upn",
+   "against": "E135's measured gain by glomerulus (orn_dff_pn_noise)",
+   "statistic": "Spearman ρ over the matched recorded glomeruli",
+   "role": "beside"
+  },
+  {
+   "id": "T1_orn_pn_per_pair",
+   "quantity": "orn_pn_per_pair",
+   "against": "E135's measured gain by glomerulus (orn_dff_pn_noise)",
+   "statistic": "Spearman ρ over the matched recorded glomeruli",
+   "role": "beside"
+  },
+  {
+   "id": "T1_orn_pn_per_orn",
+   "quantity": "orn_pn_per_orn",
+   "against": "E135's measured gain by glomerulus (orn_dff_pn_noise)",
+   "statistic": "Spearman ρ over the matched recorded glomeruli",
+   "role": "beside"
+  },
+  {
+   "id": "T1b_orn_pn_per_pn_dff",
+   "quantity": "orn_pn_per_pn",
+   "against": "E135's measured gain (dff)",
+   "statistic": "Spearman ρ",
+   "role": "beside"
+  },
+  {
+   "id": "T1b_orn_pn_per_pn_noise",
+   "quantity": "orn_pn_per_pn",
+   "against": "E135's measured gain (noise)",
+   "statistic": "Spearman ρ",
+   "role": "beside"
+  },
+  {
+   "id": "T2_lateral_pre",
+   "quantity": "the lateral matrix over all LNs, presynaptic path",
+   "against": "E135's residual of the dendrites from their terminals, each odor left out of the slope",
+   "statistic": "the mean over targets of Pearson r over the 17 odors between the lateral drive and the residual",
+   "role": "primary"
+  },
+  {
+   "id": "T2_lateral_post",
+   "quantity": "the lateral matrix over all LNs, postsynaptic path",
+   "against": "E135's residual of the dendrites from their terminals, each odor left out of the slope",
+   "statistic": "the mean over targets of Pearson r over the 17 odors between the lateral drive and the residual",
+   "role": "primary"
+  },
+  {
+   "id": "T2b_lateral_pre_dff",
+   "quantity": "the lateral matrix, pre",
+   "against": "the residual (dff)",
+   "statistic": "as T2",
+   "role": "beside"
+  },
+  {
+   "id": "T2b_lateral_pre_noise",
+   "quantity": "the lateral matrix, pre",
+   "against": "the residual (noise)",
+   "statistic": "as T2",
+   "role": "beside"
+  },
+  {
+   "id": "T2b_lateral_post_dff",
+   "quantity": "the lateral matrix, post",
+   "against": "the residual (dff)",
+   "statistic": "as T2",
+   "role": "beside"
+  },
+  {
+   "id": "T2b_lateral_post_noise",
+   "quantity": "the lateral matrix, post",
+   "against": "the residual (noise)",
+   "statistic": "as T2",
+   "role": "beside"
+  },
+  {
+   "id": "T3_lateral_pre_<LN type>",
+   "quantity": "the lateral matrix of one LN type, pre",
+   "against": "the residual",
+   "statistic": "as T2",
+   "role": "beside (many tests: the passes are counted against the number the deals alone would give)"
+  },
+  {
+   "id": "T3_lateral_post_<LN type>",
+   "quantity": "the lateral matrix of one LN type, post",
+   "against": "the residual",
+   "statistic": "as T2",
+   "role": "beside (many tests: the passes are counted against the number the deals alone would give)"
+  },
+  {
+   "id": "T4_ln_orn_per_orn",
+   "quantity": "ln_orn_per_orn",
+   "against": "E135's coefficient on the odor's summed terminal response (total_coef, a measured stand-in for sensitivity to the lobe's lateral input; not the entry's test)",
+   "statistic": "Spearman ρ",
+   "role": "beside"
+  },
+  {
+   "id": "T4_ln_pn_per_pn",
+   "quantity": "ln_pn_per_pn",
+   "against": "E135's coefficient on the odor's summed terminal response (total_coef, a measured stand-in for sensitivity to the lobe's lateral input; not the entry's test)",
+   "statistic": "Spearman ρ",
+   "role": "beside"
+  },
+  {
+   "id": "T4_orn_ln_per_orn",
+   "quantity": "orn_ln_per_orn",
+   "against": "E135's coefficient on the odor's summed terminal response (total_coef, a measured stand-in for sensitivity to the lobe's lateral input; not the entry's test)",
+   "statistic": "Spearman ρ",
+   "role": "beside"
+  },
+  {
+   "id": "T4_pn_ln_per_pn",
+   "quantity": "pn_ln_per_pn",
+   "against": "E135's coefficient on the odor's summed terminal response (total_coef, a measured stand-in for sensitivity to the lobe's lateral input; not the entry's test)",
+   "statistic": "Spearman ρ",
+   "role": "beside"
+  }
+ ],
+ "tests_step2": {
+  "sets": [
+   {
+    "id": "Z1_V_to_VA2",
+    "source": "Zocchi et al. 2022",
+    "what": "V's ORNs to VA2's",
+    "pairs": [
+     [
+      "V",
+      "VA2"
+     ]
+    ],
+    "matrices": [
+     "orn_orn",
+     "pre"
+    ],
+    "role": "primary"
+   },
+   {
+    "id": "Z2_into_DM1",
+    "source": "Zocchi et al. 2022",
+    "what": "onto DM1's ORNs from every other class",
+    "pairs": "every other matched glomerulus -> DM1",
+    "matrices": [
+     "orn_orn",
+     "pre"
+    ],
+    "role": "primary"
+   },
+   {
+    "id": "Z3_into_DL5",
+    "source": "Zocchi et al. 2022",
+    "what": "onto DL5's ORNs from every other class",
+    "pairs": "every other matched glomerulus -> DL5",
+    "matrices": [
+     "orn_orn",
+     "pre"
+    ],
+    "role": "primary"
+   },
+   {
+    "id": "Z4_V_to_DM1",
+    "source": "Zocchi et al. 2022",
+    "what": "V's ORNs to DM1's (CO2's lateral signal there too)",
+    "pairs": [
+     [
+      "V",
+      "DM1"
+     ]
+    ],
+    "matrices": [
+     "orn_orn",
+     "pre"
+    ],
+    "role": "beside"
+   },
+   {
+    "id": "Z5_V_to_DL1",
+    "source": "Zocchi et al. 2022",
+    "what": "V's ORNs to DL1's (CO2's lateral signal there too)",
+    "pairs": [
+     [
+      "V",
+      "DL1"
+     ]
+    ],
+    "matrices": [
+     "orn_orn",
+     "pre"
+    ],
+    "role": "beside"
+   },
+   {
+    "id": "M1_DL1_to_DM1_DM4",
+    "source": "Mohamed et al. 2019",
+    "what": "LNs with input in DL1 and output in DM1 and DM4 (pre- and postsynaptic)",
+    "pairs": [
+     [
+      "DL1",
+      "DM1"
+     ],
+     [
+      "DL1",
+      "DM4"
+     ]
+    ],
+    "matrices": [
+     "pre",
+     "post"
+    ],
+    "role": "primary"
+   },
+   {
+    "id": "M2_DL5_to_DM2_DM3",
+    "source": "Mohamed et al. 2019",
+    "what": "LNs with input in DL5 and output in DM2 and DM3 (presynaptic)",
+    "pairs": [
+     [
+      "DL5",
+      "DM2"
+     ],
+     [
+      "DL5",
+      "DM3"
+     ]
+    ],
+    "matrices": [
+     "pre",
+     "post"
+    ],
+    "role": "primary"
+   }
+  ],
+  "readings": {
+   "primary": "the first matrix of a set, raw, the male CNS's sides combined",
+   "beside": "the other matrix; the matrix over its margins (`over_expected`); each side of the male CNS; every synapse counted (MIN_PAIR_SYN 1, combined_min1)"
+  },
+  "note": "the pairs of Z2 and Z3 run over the lobe's matched glomeruli; the papers' own text (data/papers/text/) names V -> VA2 (CO2, ab1C -> ab1B), DM1 (ab1A) and DL5 (ab4A) receiving lateral input from many classes, and DL1 -> DM1, DM4 (pre- and postsynaptic, HB4-93 LNs) and DL5 -> DM3 and to some extent DM2 (presynaptic, NP3056 LNs)"
+ },
+ "not_readable": [
+  {
+   "source": "Yaksi and Wilson 2010",
+   "why": "lateral excitation through electrical synapses from excitatory LNs: electrical synapses are not in the tables"
+  },
+  {
+   "source": "Das et al. 2017",
+   "why": "electrical synapses (pheromone and food odor): not in the tables"
+  },
+  {
+   "source": "Hong and Wilson 2015 (sensitivity to LN activation by glomerulus)",
+   "why": "the table of values is not on hand (its Supplemental Table 1; hal asked Tom to save it, 2026-12-31 11:32): LN->ORN and LN->PN per ORN or PN against it is a named, unread row"
+  },
+  {
+   "source": "E207's fitted sensitivities",
+   "why": "E207 has not fitted them yet: a named, unread row"
+  }
+ ],
+ "stop_rule": {
+  "rule": "(z) when no dataset matches 20 of the 28 recorded glomeruli; a dataset matching fewer is dropped from steps 1 and 2"
+ },
+ "letter": {
+  "rule": "the first of (z), (d), (c), (b), (a) that applies, from step 1's primary tests (T1 orn_pn_per_pn, T2 pre, T2 post); (e) beside from step 2's named sets; (c), (b) and (a) wait on step 3 (E207's ladder)"
+ },
+ "parameters": {
+  "MIN_PAIR_SYN": 3,
+  "MIN_LOBE_SYN": 50,
+  "REACH_SHARE": 0.9,
+  "BROAD_SHARE": 0.5,
+  "COMPLETE_SHARE": 0.5,
+  "N_DEALS": 1000,
+  "DEAL_SEED": 20900,
+  "PREDICT_Q": 0.95,
+  "STOP_MIN_MATCHED": 20
+ }
+}
